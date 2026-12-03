@@ -85,7 +85,7 @@ Ledger and CHECKLIST rows for the owner's instruction go into the first PR (DJAI
 
 1. Product name (Sonobolt Intros?).
 2. Order maximum 30 tracks (AED 150)? (minimum 3 is decided)
-4. MP3 bitrate (320 kbps?).
-5. Failed track: no charge (recommended) and free re-run on a fault, no re-do for taste?
-6. Any intro option at launch, or fixed 8 bars, riser off?
-7. Launch order: with Mix, or after Mix is live?
+3. MP3 bitrate (320 kbps?).
+4. Failed track: no charge (recommended) and free re-run on a fault, no re-do for taste?
+5. Any intro option at launch, or fixed 8 bars, riser off?
+6. Launch order: with Mix, or after Mix is live?
