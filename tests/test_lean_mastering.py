@@ -67,7 +67,7 @@ def test_never_over_the_ceiling_and_never_clips(make, family):
 
 
 def test_organic_band_is_reached_by_gain_and_a_mild_limiter():
-    for fam, lo, hi in (("rock", 8.0, 12.0), ("hip_hop", 8.0, 12.0)):
+    for fam, lo, hi in (("rock", 8.0, 12.0), ("jazz", 8.0, 12.0)):
         x = pseudo_track()
         rep = M.master_buffer(x, R, fam)
         assert rep["plr_met"] and lo <= rep["plr_db"] <= hi, rep
@@ -122,7 +122,7 @@ def test_transient_check_catches_a_flattened_master():
 
 def test_unknown_genre_aims_at_eight():
     rep = M.master_buffer(dense_track(), R, None)
-    assert rep["target"]["group"] == "unknown" and rep["plr_met"] and 6.0 <= rep["plr_db"] <= 12.0
+    assert rep["target"]["group"] == "shared" and rep["plr_met"] and 6.0 <= rep["plr_db"] <= 12.0
 
 
 def test_sine_is_only_gained_not_limited():
@@ -249,3 +249,14 @@ def test_true_peak_gate_on_known_vectors():
     assert abs(levels.true_peak_db(x) - (-0.5)) < 0.25 and np.abs(x).max() < 0.7
     M.master_buffer(x, R, None)
     assert levels.true_peak_db(x) <= -6.0
+
+
+def test_family_table_and_gates_versus_targets():
+    for f in ("house", "techno", "edm", "trance", "dnb", "dubstep", "trap", "hip_hop", "amapiano", "afrobeats"):
+        assert M.plr_target(f)["plr_lo_db"] == 6.0 and M.plr_target(f)["plr_hi_db"] == 8.0
+    for f in ("rock", "jazz", "soul", "acoustic", "folk", "classical", "country", "metal"):
+        assert M.plr_target(f)["plr_lo_db"] == 8.0 and M.plr_target(f)["plr_hi_db"] == 12.0
+    for f in ("pop", "latin", None, "no_such_family"):
+        assert M.plr_target(f)["aim_db"] == 8.0
+    rep = M.master_buffer(pseudo_track(), R, "house")     # band missed: a reported target, not a failed gate
+    assert rep["gates_passed"] and not rep["targets_met"] and not rep["automated_checks_passed"]

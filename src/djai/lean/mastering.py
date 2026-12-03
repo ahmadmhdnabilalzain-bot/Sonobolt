@@ -49,8 +49,15 @@ PLR_EDM = (6.0, 8.0)
 PLR_ORGANIC = (8.0, 12.0)
 PLR_UNKNOWN = (6.0, 12.0)             # union of the two: genre unknown, aim at 8 (inside both)
 AIM_UNKNOWN = 8.0
-#: families of ``genre_rules.json`` treated as EDM; every other family is live/organic (author's judgement)
-EDM_FAMILIES = frozenset({"house", "techno", "edm", "trap", "amapiano"})
+#: genre family -> PLR group, the one table (coordinator ruling 3 Dec 2026). Unlisted or unknown: "shared", aim 8.
+FAMILY_GROUP = {
+    **dict.fromkeys(("house", "techno", "edm", "trance", "dnb", "dubstep", "trap", "hip_hop", "amapiano", "afrobeats",
+                     "afro"), "edm"),
+    **dict.fromkeys(("rock", "metal", "jazz", "soul", "rnb", "acoustic", "folk", "classical", "country", "ballad"),
+                    "organic"),
+    **dict.fromkeys(("pop", "latin", "reggaeton", "arabic"), "shared"),
+}
+EDM_FAMILIES = frozenset(f for f, g in FAMILY_GROUP.items() if g == "edm")
 LOOKAHEAD_MS = 5.0
 RELEASE_MS = 150.0                    # total, split over RELEASE_STAGES cascaded one-poles
 ATTACK_STAGES = 3                     # cascaded moving averages that smooth the gain over the look-ahead
@@ -71,18 +78,12 @@ REL_GATE_LU = 10.0
 # ---- genre -> target -------------------------------------------------------------------------------------------
 
 def plr_target(family: str | None) -> dict:
-    """Band and aim of the PLR for a genre family name from ``genre_rules.json`` (None / unknown -> 8 dB in 6-12)."""
-    if family in EDM_FAMILIES:
-        lo, hi = PLR_EDM
-        group = "edm"
-    elif family:
-        lo, hi = PLR_ORGANIC
-        group = "organic"
-    else:
-        lo, hi = PLR_UNKNOWN
-        group = "unknown"
-    aim = AIM_UNKNOWN if group == "unknown" else lo + 0.75 * (hi - lo)     # upper part: no more squash than needed
-    return {"group": group, "family": family, "plr_lo_db": lo, "plr_hi_db": hi, "aim_db": aim}
+    """Band and aim of the PLR for a genre family name (``FAMILY_GROUP``; None / unlisted -> 8 dB inside 6-12)."""
+    group = FAMILY_GROUP.get(family, "shared") if family else "shared"
+    lo, hi = {"edm": PLR_EDM, "organic": PLR_ORGANIC, "shared": PLR_UNKNOWN}[group]
+    aim = AIM_UNKNOWN if group == "shared" else lo + 0.75 * (hi - lo)     # upper part: no more squash than needed
+    return {"group": group if family in FAMILY_GROUP or not family else "shared", "family": family,
+            "plr_lo_db": lo, "plr_hi_db": hi, "aim_db": aim}
 
 
 def family_of_decks(decks) -> str | None:
@@ -629,7 +630,10 @@ def master_buffer(out: np.ndarray, rate: int, family: str | None = None, ceiling
               "plr_in_band": bool(plr is not None and lo <= plr <= hi), "limiter_within_cap": limiter_ok,
               "transients_preserved": bool(trow["ok"]), "spectral_balance_kept": bool(spec["ok"]),
               "matched_loudness_ab_ok": bool(ab["ok"])}
-    row.update(mode=mode, passes=passes, pre_gain_db=round(float(pre_db), 2), **after,
+    gates = ("clip_count_zero", "true_peak_under_ceiling", "transients_preserved")   # delivery gates; the rest are targets
+    row.update(gates_passed=all(checks[k] for k in gates), gates=list(gates),
+               targets_met=all(v for k, v in checks.items() if k not in gates),
+               mode=mode, passes=passes, pre_gain_db=round(float(pre_db), 2), **after,
                ceiling_met=bool(after["true_peak_dbtp"] <= ceiling_dbtp and clips == 0),
                plr_met=bool(plr is not None and lo <= plr <= hi), clip_count=clips,
                compressor=crow if mode == "dynamics" else None, limiter=lim or None,

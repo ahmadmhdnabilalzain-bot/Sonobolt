@@ -8,9 +8,10 @@ Stems output is not mastered. Intros use the same mastering as Mix.
 1. **Ceiling (hard):** true peak never over **−6 dBTP** (4× oversampled, BS.1770). Checked on the master buffer, on the
    WAV, and on the decoded MP3 (`encode_within_ceiling` rides down any encoder overshoot).
 2. **Dynamic range (target):** here "DR" means **PLR = true peak − integrated LUFS**. It is *not* the TT DR meter.
-   * EDM family (`house`, `techno`, `edm`, `trap`, `amapiano`): PLR **6–8 dB**, aim 7.5.
-   * Live/organic (every other family in `genre_rules.json`): PLR **8–12 dB**, aim 11.
-   * Genre unknown: aim 8 dB (inside both bands), counted as met anywhere in 6–12.
+   * EDM (`house techno edm trance dnb dubstep trap hip_hop amapiano afrobeats`): PLR **6–8 dB**, aim 7.5.
+   * Live/organic (`rock metal jazz soul rnb acoustic folk classical country ballad`): PLR **8–12 dB**, aim 11.
+   * Pop, latin, reggaeton, arabic and unknown: aim 8 dB (the shared edge), met anywhere in 6–12.
+   One table, `mastering.FAMILY_GROUP` (coordinator ruling 3 Dec 2026).
    The family comes from the engine's genre result (`genre.detect_track`, rhythm and tempo only, majority over the
    decks). Which families count as EDM is the author's judgement, not the owner's list.
 3. **Loudness is the result.** −6 dBTP with PLR 6–8 gives about −14 to −12 LUFS integrated and about −10 LUFS
@@ -52,6 +53,8 @@ listening); `reasons`; method and limits.
 
 "Mix too quiet" now means more than 13 LU under the report's ceiling (below −19 LUFS at −6 dBTP, the quietest correct
 master being PLR 12). "Squashed" means PLR < 6 dB.
+
+**Delivery gates vs targets:** `gates_passed` = clip count 0, ceiling, transients. `targets_met` = the rest (PLR band, limiter cap, spectral, A/B). "Target not met" is a reported result, not a delivery hold.
 
 ## Automated acceptance (nothing depends on a person listening)
 
