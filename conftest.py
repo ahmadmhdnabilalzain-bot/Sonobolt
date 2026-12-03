@@ -1,8 +1,15 @@
 """Root pytest hooks, shared by tests/ and the tool test files run beside them."""
 import os
 import re
+import tempfile
 
 import pytest
+
+# librosa's numba functions cache compiled code next to the source. On a cold runner three xdist workers segfaulted inside a
+# numba gufunc (PR #321 first CI run, 3 Dec 2026); a shared cache written by several workers is the suspected cause, not proven. One directory per worker.
+_worker = os.environ.get("PYTEST_XDIST_WORKER")
+if _worker and "NUMBA_CACHE_DIR" not in os.environ:
+    os.environ["NUMBA_CACHE_DIR"] = os.path.join(tempfile.gettempdir(), f"djai-numba-{_worker}")
 
 # Heavy or optional packages. A module that needs one of them is skipped, not reported as a collection error, so a bare
 # `pip install -e . pytest` checkout still runs everything it can. CI sets DJAI_REQUIRE_DEPS=1: there a missing package
