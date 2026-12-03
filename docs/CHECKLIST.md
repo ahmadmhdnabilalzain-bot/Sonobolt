@@ -433,3 +433,4 @@ Includes track analysis.
 - [x] DJAI-366 Trained classifier head (about 139 kB) counts as model weights under DJAI-037: not in Git; private release, address in docs/SETUP.md. Coordinator's decision. In force.
 - [ ] DJAI-367 Reference-lyrics gate: bigram Dice >= 0.5 against our ASR words; title floor 0.7, artist floor 0.35, duration tolerance 20 s (placeholders until measured). Switch DJAI_LYRICS_REF=on|off. In progress.
 - [x] DJAI-368 Owner: delete duplicated or useless branches, files and code; no dead code, duplicate modules or scaffolding merged. Extends DJAI-193. In force.
+- [ ] DJAI-369 Deep dive of Cd1s/OpenProLink (extension of DJAI-354/355). Deliverable docs/research/deep/openprolink.md (PR number to follow). Rekordbox export stays dropped. In progress.
