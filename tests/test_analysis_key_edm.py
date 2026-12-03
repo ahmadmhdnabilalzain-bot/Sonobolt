@@ -211,3 +211,18 @@ def test_key_segments_pass_through_with_camelot_labels():
     assert block["camelot"] == "8A" and len(block["key_segments"]) == 2 and "key_segments_note" in block
     rec = {"key": block}
     assert not [e for e in schema.validate(rec) if "key_segments" in e or "tuning" in e]
+
+
+def test_record_assemble_fills_key_segments_from_music_json(tmp_path):
+    import json
+    d = tmp_path / "01"
+    d.mkdir()
+    (d / "profile.json").write_text(json.dumps({"camelot": "8A", "key_conf": 0.2}), encoding="utf-8")
+    (d / "music.json").write_text(json.dumps({"key": {"segments": [
+        {"start_bar": 0, "end_bar": 16, "camelot": "8A"}, {"start_bar": 16, "end_bar": 24, "camelot": "9A"}]}}),
+        encoding="utf-8")
+    rec = record.assemble(d, check=False)
+    assert [s["camelot"] for s in rec["key"]["key_segments"]] == ["8A", "9A"]
+    assert not [e for e in schema.validate(rec) if "key_segments" in e]
+    (d / "music.json").unlink()
+    assert "key_segments" not in record.assemble(d, check=False)["key"]
