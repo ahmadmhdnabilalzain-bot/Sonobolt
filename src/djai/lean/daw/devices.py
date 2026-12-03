@@ -540,7 +540,8 @@ class Compressor(Device):
 
 
 class MasterLimiter(Device):
-    """True-peak brickwall at ``ceiling_dbtp`` (DJAI-068) -- ``levels.master_limit``.
+    """True-peak brickwall at ``ceiling_dbtp`` (-3 dBTP working ceiling, DJAI-068; the delivered Mix and Intros are
+    mastered to -6 dBTP by ``mastering.py``) -- ``levels.master_limit``.
 
     It looks ahead and runs on the whole finished master, so it is not a
     streaming device: put it in ``Master.limiter``; the renderer applies it

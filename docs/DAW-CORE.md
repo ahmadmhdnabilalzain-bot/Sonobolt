@@ -13,7 +13,7 @@ not use it yet (see "Adopting it").
 | `timeline.py` | `TempoMap` (beat times; `constant`, `from_bar_bpms`, `from_bars`, `from_grid(analysis["grid"])`), `Position(bar, beat, tick)` 0-based, 960 ticks/beat; position ↔ seconds ↔ frames, `frame = round(s * rate)` |
 | `clips.py` | Sources (`ArraySource` for ndarray/memmap incl. int16, `WavSource` seek-reads files, `LazySource` materialises warped audio on first play and is released after); `Fade` (frames or beats; linear, equal_power, scurve, exp); `AudioClip` (source offset/length, gain, fades, `from_bars` copy-or-warp via `stretch.warp`, `varispeed`); `SampleClip` (one-shots, `from_library(sounds.SoundLibrary)`, `anchor="end"` = last sample right before the event) |
 | `automation.py` | `Lane` breakpoints `(time, value, curve)`, curves linear / exp / scurve / hold, Position or frame times, jumps; dB lanes with `KILL_DB = -96` = silence |
-| `devices.py` | `Gain`, `Pan`, `DJEQ3` (150 Hz / 2.5 kHz isolator with kill; linear-phase FIR by default, `phase="minimum"` LR8/LR4), `Filter` (RBJ lp/hp/bp/notch/bell/shelves, 12/24 dB, smoothed automatable cutoff, Q, gain, wet), `TempoDelay` (tempo-synced feedback echo, HP/LP in the loop), `Reverb` (Freeverb), `Compressor` (soft-knee bus comp), `MasterLimiter` (= `levels.master_limit`, −3 dBTP) |
+| `devices.py` | `Gain`, `Pan`, `DJEQ3` (150 Hz / 2.5 kHz isolator with kill; linear-phase FIR by default, `phase="minimum"` LR8/LR4), `Filter` (RBJ lp/hp/bp/notch/bell/shelves, 12/24 dB, smoothed automatable cutoff, Q, gain, wet), `TempoDelay` (tempo-synced feedback echo, HP/LP in the loop), `Reverb` (Freeverb), `Compressor` (soft-knee bus comp), `MasterLimiter` (= `levels.master_limit`, −3 dBTP working ceiling; delivered masters are −6 dBTP, `docs/MASTERING.md`) |
 | `mixer.py` | `Track` (clips → inserts → fader → pan → output, sends), `Bus`, `Master`, `Arrangement`; routing validation, bus ordering, plugin delay compensation |
 | `render.py` | `render(arr, chunk=2**18, limit=True, envelopes=True, scratch=None)` → `RenderResult` (float32 audio or memmap, per-channel envelopes, limiter report, wall time) |
 | `engineer.py` | The DJ's rules as functions returning lanes/clips/devices (below) |
@@ -54,7 +54,7 @@ res = render(arr)            # master limited to -3 dBTP; res.envelopes["A"]["lo
 
 | Rule | Function | Source |
 | --- | --- | --- |
-| R1 song peak −3 dBTP, master brickwall −3 dBTP | `song_trim_db`, `Master.limiter` | DJAI-068 |
+| R1 song peak −3 dBTP, master brickwall −3 dBTP (working levels; delivered Mix/Intros are mastered to −6 dBTP, `docs/MASTERING.md`) | `song_trim_db`, `Master.limiter` | DJAI-068 |
 | R2 bass swap: incoming low −12 dB bars 1–4, knobs cross bars 5–6, incoming only bar 7, outgoing fades in bar 8 | `bass_swap`; QA `two_bass_seconds` | DJAI-055/068 |
 | R3 effects occupy the last ½–1 bar and end on the downbeat | `fx_window`, `echo_out`, `filter_sweep` | DJAI-058/059 |
 | R4 echo-out: ½-beat echo, HP 250 Hz, send −6 dB, repeats silent at the cue | `echo_out`, `echo_bus_devices` | DJAI-057/058 |

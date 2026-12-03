@@ -112,7 +112,7 @@ class LeanEngine:
         higher, so a worse round is never the output; the report on disk is the delivered round's."""
         from djai.lean import cli      # deferred: the web layer must not load the audio stack at import
         cli.MVSEP_ROOT = None        # analyses exist already; build_deck only reads them
-        args = argparse.Namespace(songs=songs, work=work, out=out, overlap=8, style="djedit", ceiling=-3.0,
+        args = argparse.Namespace(songs=songs, work=work, out=out, overlap=8, style="djedit", ceiling=-6.0,
                                   mvsep_root=None, revise=self.revise_rounds)
         if not self.revise_rounds:
             return cli.render_songs(args)

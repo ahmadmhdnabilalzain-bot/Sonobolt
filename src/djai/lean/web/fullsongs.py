@@ -497,7 +497,7 @@ def render_full_songs(songs: list[Path], work: Path, out: Path, *, revise: int =
                               build_deck=orig, add_outro=add_outro, rate=rate or cli_mod.SAMPLE_RATE,
                               overrides=overrides)
     args = argparse.Namespace(songs=songs, work=Path(work), out=Path(out), overlap=8, style="outro",
-                              ceiling=-3.0, mvsep_root=None, revise=int(revise))
+                              ceiling=-6.0, mvsep_root=None, revise=int(revise))
     keys = tuple(cli_mod.BUILD_KEYS) + (("end_ride_db",) if "end_ride_db" not in cli_mod.BUILD_KEYS else ())
     with _patched(cli_mod, build_deck=deck, BUILD_KEYS=keys):
         if revise <= 0:

@@ -45,6 +45,8 @@ class RenderState:
     prev_end: int | None = None       # previous deck's end, output frames
     prev_tail: tuple | None = None    # previous deck's (offset, stereo tail) for the intro ride
     ho_prev: dict | None = None       # outgoing side of the pending join
+    master_ceiling_dbtp: float = -6.0  # the delivered file's true-peak ceiling (mastering); ``ceiling_dbtp`` is the pre-master working one
+    genre_family: str | None = None   # genre family that picks the PLR band (``mastering.plr_target``)
 
 
 @dataclass

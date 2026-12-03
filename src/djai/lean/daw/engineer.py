@@ -49,7 +49,7 @@ from .devices import Filter, Reverb, TempoDelay
 from .timeline import Position, TempoMap
 
 SONG_PEAK_DBTP = -3.0         # R1
-MASTER_CEILING_DBTP = -3.0    # R1
+MASTER_CEILING_DBTP = -3.0    # R1 (working ceiling; delivered masters are -6 dBTP, mastering.py)
 BASS_KNOB_MIN_DB = -12.0      # R2
 OVERLAP_BARS = 8              # R2
 ECHO_BEATS = 0.5              # R4 (1/8 note)

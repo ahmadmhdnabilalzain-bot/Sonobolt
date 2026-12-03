@@ -442,7 +442,7 @@ class FakeSet:
         monkeypatch.setattr(cli, "build_deck", lambda s, *a, **k: (_song(Path(s).stem, 120.0, 40, exit_bar=32), {}))
         monkeypatch.setattr(cli, "song_versions", lambda r: {})
         monkeypatch.setattr(cli, "plan", self.plan)
-        monkeypatch.setattr(cli, "render", lambda decks, p, out: {"duration_s": 1.0, "master": {}, "vocal_overlap": {}})
+        monkeypatch.setattr(cli, "render", lambda decks, p, out, **kw: {"duration_s": 1.0, "master": {}, "vocal_overlap": {}})
         monkeypatch.setattr(C, "plan_transitions", self.choose)
 
     def choose(self, decks, **kw):
