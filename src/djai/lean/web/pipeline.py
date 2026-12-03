@@ -415,7 +415,7 @@ class JobRun:
         spans = track_spans(result["tracklist"])
         result["track_limit"] = {"max_s": MAX_TRACK_S, "longest_s": max((t["span_s"] for t in spans), default=0.0),
                                  "over": tracks_over_limit(result["tracklist"])}
-        result["version_rendered"] = None if report.get("failed_spans") else report.get("version")          # what the renderer says it made ("clean" only from the clean renderer)
+        result["clean_status"] = (report.get("clean") or {}).get("status")          # the clean renderer's contract: "ok" or "failed" (analysis/clean_edit.py, PR #372); None when nothing clean was made
         result.update(download_url=f"/api/jobs/{job['id']}/mix.mp3",
                       minutes_requested=minutes, order=order, preset=job.get("preset", "dj"),
                       version=job.get("version"),
@@ -453,8 +453,8 @@ class JobRun:
             review.update(held=True, hold_reason=f"a track plays longer than {MAX_TRACK_S:g} seconds",
                           blocking=int(review.get("blocking") or 0) + len(over))
             self.log(f"{len(over)} track(s) play longer than {MAX_TRACK_S:g} s: holding the mix")
-        if self.job.get("version") == "clean" and result.get("version_rendered") != "clean":
-            # owner's rule: a clean order is never shipped explicit. Until the clean renderer (PR-9) reports a clean render,
+        if self.job.get("version") == "clean" and result.get("clean_status") != "ok":
+            # owner's rule: a clean order is never shipped explicit. Until the clean renderer (PR-9) reports clean status ok,
             # a clean order is held like a failed track and never delivered.
             review.update(held=True, hold_reason="a clean version was ordered and the render is not confirmed clean",
                           blocking=int(review.get("blocking") or 0) + 1)

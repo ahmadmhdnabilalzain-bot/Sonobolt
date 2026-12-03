@@ -320,7 +320,7 @@ def test_the_order_page_asks_for_the_version_and_shows_it_in_the_summary(tmp_pat
 
 
 class CleanEngine(VersionEngine):
-    """A renderer that says what it made: ``claim`` is written into the mix report's ``version``."""
+    """A renderer that reports the clean render's status: ``claim`` is written into the mix report's ``clean.status``."""
 
     def __init__(self, claim, failed_spans=None, **kw):
         super().__init__(**kw)
@@ -328,9 +328,8 @@ class CleanEngine(VersionEngine):
 
     def render(self, songs, work, out, version=None):
         rep = super().render(songs, work, out, version)
-        rep["version"] = self.claim
-        if self.failed:
-            rep["failed_spans"] = self.failed
+        if self.claim:
+            rep["clean"] = {"status": self.claim, **({"failed_spans": self.failed} if self.failed else {})}
         (out / "mix_report.json").write_text(json.dumps(rep))
         return rep
 
@@ -347,18 +346,19 @@ def _held(tmp_path, eng, version):
 def test_a_clean_order_with_an_explicit_only_render_is_never_delivered(tmp_path):
     status, job = _held(tmp_path, VersionEngine(), "clean")          # the renderer ignores the version and says nothing
     assert status == "review" and job["review"]["held"] is True and "not confirmed clean" in job["review"]["hold_reason"]
-    status, job = _held(tmp_path / "b", CleanEngine("explicit"), "clean")          # or says it made the explicit one
+    status, job = _held(tmp_path / "b", CleanEngine("failed"), "clean")          # or reports a failed clean render
     assert status == "review"
 
 
-def test_a_clean_order_with_failed_spans_is_held_even_if_the_render_claims_clean(tmp_path):
-    status, _ = _held(tmp_path, CleanEngine("clean", failed_spans=[{"track": "01", "start_s": 10.0}]), "clean")
-    assert status == "review"
+def test_a_clean_order_is_held_when_the_clean_status_is_not_ok(tmp_path):
+    for i, claim in enumerate(("failed", "partial", "")):
+        status, _ = _held(tmp_path / str(i), CleanEngine(claim), "clean")
+        assert status == "review", claim
 
 
-def test_a_clean_order_is_delivered_once_the_render_confirms_clean(tmp_path):
-    status, job = _held(tmp_path, CleanEngine("clean"), "clean")
-    assert status == "done" and job["result"]["version_rendered"] == "clean"
+def test_a_clean_order_is_delivered_once_the_clean_status_is_ok(tmp_path):
+    status, job = _held(tmp_path, CleanEngine("ok"), "clean")
+    assert status == "done" and job["result"]["clean_status"] == "ok"
 
 
 def test_an_explicit_order_is_delivered_without_a_clean_render(tmp_path):
