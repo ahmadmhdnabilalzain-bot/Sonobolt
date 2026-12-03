@@ -1,0 +1,241 @@
+# Track analysis: spec and build plan (3 Dec 2026)
+
+Status: **spec only.** Nothing in this document is built. It audits what `main` (49fd1f2, 3 Dec 2026)
+already does against the owner's list of 3 Dec 2026, defines one output record per track, and splits
+the work into pull requests that several sessions can build in parallel.
+The coordinator records the owner's instruction in the ledger and checklist; this PR does not.
+
+Words used strictly (AGENTS.md): **implemented** = code and unit tests exist; **measured** = a number
+was produced on named songs; **listened** = the owner heard it and accepted it. No analysis feature
+below is *listened*: the owner has never been asked to judge analysis output, and his ear outranks
+every score. Every figure says its method and limits. Heuristic scores are rankings, not probabilities.
+
+## 0. Constraints that shape the design
+
+| Constraint (from the owner and `docs/handover/`) | Consequence for analysis |
+|---|---|
+| Products: **Mix** (single mode, no customer options, each track ≤ 2 min), **Intros**, **Stems** (drums, bass, vocals, melody) | Analysis runs for every product. Anything the owner calls a "setting" must be engine-internal for Mix (section 4). |
+| All outputs stream-only; delivery within 24 h | No download of analysis files; the record is served by the app's own API to the signed-in customer. 24 h leaves room for the slowest (CPU) path: analysis is minutes per song, not hours. |
+| Customer audio stays in the UAE from launch; **no outside API may receive customer audio or lyrics** unless it runs on our own machines | Whisper, Beat This, Cnn14 and the stems all run locally (they do today). LRCLIB (reference lyrics) is the one outside call in the analysis path; it is already off when `DJAI_PRODUCTION=1` (`lyrics_ref.lookup_allowed`). Keep it off. No audio fingerprint service. |
+| ≤ 2 min per Mix track | Key needs ≥ 60 s of material (`setplan.song_profile` extends short sections to 60 s), so it fits. A 2-min cut often holds one chorus, not two: repetition-based sections get **low confidence** and the record must say so rather than guess. |
+| Compute: owner's PC or session workspace; GitHub-hosted runners for source CI; no Ubicloud | Measurements below are CPU on the PC unless a step says "paid GPU" (RunPod, owner approves each spend). |
+
+## 1. Gap table: owner's list against `main`
+
+Columns: *Exists* = file:function → output field. *Measured* = evidence on named songs, with the doc that
+holds it. *Size*: S ≤ 1 day, M ≈ 2–4 days, L > 4 days of one session. "Songs 01–40" are the owner's test songs
+(`docs/SETUP.md`: 01–30 in the private release, 31–40 only on his PC).
+
+| # | Owner item | Exists (implemented) | Measured | Gap | Size |
+|---|---|---|---|---|---|
+| 1 | **BPM and beat grid, dynamic or normal per track** | `grid.estimate_beats` (Beat This! `final0`, CPU) → `grid.build_grid` (constant-tempo comb fit, else cleaned detections) → `grid.refine_grid` (Kalman/RTS tempo curve; constant-vs-curve chosen by held-out drum hits) → `upgrade.upgrade_analysis`, promoted to `analysis.json`: `grid.beats`, `grid.bars`, `grid.bpm`, `grid.regular`, `grid.drift_s`, `grid.method` (`constant_fit`\|`detections`\|`tempo_curve`), `grid.tempo_bpm` (per beat), `grid.bar_confidence`, `grid_v2.refine`, `grid.downbeat_index` for 3/5/6-beat bars after a phase shift (`grid.rebar`). Customer sees only `bpm` (`web/views.public_tracks`). | `docs/ANALYSIS-UPGRADE.md`, songs 01–30, **agreement with drum hits, not accuracy** (no human beat labels): steady songs 2.5–8 ms IQR on 20 of 30; tempo curve cut median spread 7.6 → 5.1 ms, songs over 15 ms 5 → 2 (07: 26 → 6 ms, 10: 28 → 17, 21: 20 → 3). Downbeats: madmom agrees with < 80 % of our bar starts on 03, 17, 26–29. GPU-TEST: same 394 beats / 101 downbeats on CPU and GPU, song 06. | The static/dynamic choice exists but is **not a named output with a reason**; `method` mixes three things. No `tempo_map` as segments, no per-record `mode`. Downbeat accuracy unmeasured against hand labels. Beat 1 is the weakest area by the existing doc. | **M** |
+| 2 | **Key: Camelot and traditional** | `setplan.estimate_key` (chroma CQT, Krumhansl profiles on OTHER+BASS) via `setplan.song_profile` → `profile.json`: `key` ("C major"), `camelot`, `key_conf` (best-minus-second correlation margin, heuristic), `key_detail.runner_up`. `setplan.camelot_code/parse_camelot/camelot_distance`. Used by `mix/keyclash.key_rule`. Customer sees `camelot` and `key` (`web/views.public_tracks`). | `docs/PROGRESS.md`, "Song object" section: key 72 % on GuitarSet (solo guitar, a different kind of music), song-wide key 47 % in one fallback case. **Not measured on our songs 01–40** (no key labels). Published comparison quoted in `docs/ANALYSIS-UPGRADE.md`: Mixed In Key 86 % vs about 70 % for Serato/Rekordbox (2015, someone else's data). | Method is one profile on the played section. No accuracy on our own genres (Arabic, dembow, house). No flat/sharp naming rule (Bb vs A#), no key-change flag, no "ambiguous: relative major/minor" flag. S-KEY (MIT) is on the roadmap, not built. | **M** |
+| 3 | **High-resolution waveform** | `waveform.compute_waveform` / `to_json` / `render_png`: 3 bands (<150 Hz, 150 Hz–2.5 kHz, >2.5 kHz), RMS and peak per column, overview 1,200 columns and detail 150 columns/s (6.7 ms), uint8 base64, ≈ 6 B/column (≈ 220 kB per 4-min song). Written by `upgrade_analysis` as `waveform_v2.json`. `tests/test_lean_waveform.py`. | Size only (docs). No visual or listening check by the owner. | The site prototypes draw waveforms (`site-v3/src/app/world/*`) but **no engine endpoint serves `waveform_v2.json` to the customer**. "High resolution" is undefined: 150/s is DJ-software detail; a zoom level finer than one beat needs a decision (section 4). | **S–M** |
+| 4 | **Phrase info with lyrics breakdown (intro, verse, chorus, pre-chorus, drop…)** | Two parallel systems. (a) `phrases.label_phrases`: Intro/Verse/Chorus/Bridge/Up/Down/Outro spans + confidence + reason, hot cues (`phrases_from_record`, `phrase_cues`), 4-bar lattice (`phrase_lattice`). (b) `structure.run_track` → `structure.json`: sections `verse`/`chorus`/`pre-chorus`/`postchorus`/`inst`/outro-hook with start/end bar and seconds, `lines`, `ref_lines`, per-section `qa`, song `qa`; works from reference lyrics (LRCLIB) **or ASR only** (`asr_lines.pseudo_lines`, the normal case for client uploads). `ears/phrasestart.py` is a critic that *checks* section starts; it produces nothing. | `docs/PROGRESS.md` "Song object": chorus label 91 % with reference lyrics, **19 of 28 ASR-only** (DJAI-077); hook found 15 of 20; line starts F1 0.63 **in-sample**. `docs/ANALYSIS-UPGRADE.md`: sections phrase-aligned on 30 songs, no labelled section starts. | (1) Two label sets must become one `sections` list. (2) **No "drop", "build", "breakdown" for instrumental/EDM tracks**: `phrases` has Up/Down but no lyric-free chorus equivalent, and `structure` needs words. (3) Lyric lines per section exist internally but are not an output field. (4) In production there is no LRCLIB, so quality = the ASR-only 19/28 figure. (5) Short (≤ 2 min) tracks. | **L** |
+| 5 | **Genre** | `genre.classify` / `detect_track`: rhythm-template match on drum stem (8 templates) + tempo + Whisper language + Cnn14 AudioSet tags (`tagger.py`, CC-BY-4.0 weights, local) → family from `genre_rules.json` (15 families: house, techno, edm, hip_hop, trap, rnb, pop, rock, metal, reggaeton, afrobeats, amapiano, arabic, latin, ballad) with a family score (hand-set weights, **not a probability**), BPM range and DJ rules per family. | `docs/PROGRESS.md` "Song object": **13 of 40 correct** (the low end of 13–21: 21 is in-sample; songs 31–40 read 3 of 10). AudioSet has no reggaeton, trap, amapiano or maqsoum class. | Accuracy is too low to ship as a customer-facing label. Families are coarse (no sub-genres, no "Khaleeji", "Shaabi", "Drum & Bass"). Cnn14 features depend on a research cache for the song object. Needs a bigger labelled set and a better model or a calibrated rule layer. | **L** |
+| 6 | **Metadata (song name, artist)** | `lyrics_ref.ffprobe_tags` (ID3 title/artist/album via ffprobe), `lyrics_ref.track_meta` (falls back to the **dev** playlist manifest filename), `web/util` and `web/request_parse` clean filenames ("(Official Video)" etc.) into a title. Customer sees `title`. | None. | No `source` field (tags / filename / user), no artist when tags are empty, no single function used by the web path and the engine, no cleaning of "feat./Remastered" except inside `lyrics_ref.clean_title`. **No fingerprint source is possible without an outside service** (section 4). | **S** |
+| 7 | **High Precision Analysis** (+90 % static / +250 % dynamic time, in the owner's wording) | The parts exist but run in two tiers: base = Beat This `final0` + drum snap (`analyze.snap_grid_to_drums`). Precision tier = `refine_grid` tempo curve, `downbeat.decide_phase` weighted vote (Beat This final0/small0 downbeats, kick, bass flux, chord change, 8-bar stem change), `grid.confirmed_phase_shifts` + `rebar`. | Time: `docs/GPU-TEST.md` (song 06, 3:54): Beat This 8.6 s CPU / 2.3 s GPU; analysis 243 s per song on the PC (≈ 187 s of it Whisper + beats), upgrade + structure + profile ≈ 31 s. **So precision passes add roughly 13 % to a song's analysis, not 90 %/250 %** (method: 31 s ÷ 243 s; rough, from a shared PC). The 90 %/250 % figures are DJ-software marketing, not ours. Quality gain: agreement figures in row 1 only. | The **second tracker `small0` is never run in production**: `upgrade._load_alt` only reads a cached `beats_small0.json` that no code writes. So "high precision" is not actually all on in the web path. No hand-labelled downbeats to prove it helps. madmom is research-licence: do not ship (noted in `ANALYSIS-UPGRADE.md`). | **M** |
+| 8 | **BPM Range Setting** (window, e.g. 98–195, stops half/double-time errors) | Nothing in analysis. Beat This runs with `dbn=False`, no tempo prior. Half/double time is handled **later**, at mix planning (`mix.tempo_frames`, `setplan.bpm_gap`: "83 vs 166 has a gap of 0"). `genre_rules.json` holds a BPM range per family (e.g. house 118–132), unused by the grid. | None. | No window parameter, no octave folding at analysis time, no record of the alternate octave, so a customer-visible BPM can be half or double what a DJ expects (Drum & Bass at 87 instead of 174). Needs a labelled tempo set. | **M** |
+| 9 | **Lyrics, clean / explicit** | `lyrics.transcribe`: faster-whisper `large-v3-turbo`, word timestamps, no VAD (VAD drops sung passages), language voted over the loudest 30 s windows, `drop_hallucinations`, `clean_asr_words`. Words cached as `asr.json` / `asr_mvsep.json`. Words are aligned to bars (`lyrics.bar_tokens`). | `docs/GPU-TEST.md`: 340 / 334 / 344 words for the same song on three devices (not investigated). `lyrics.py` states dialect Arabic and dense rap are weaker. The only error-rate numbers in the docs are on speech clips (FLEURS Arabic 21/45 base, 19/45 small) in the Codex-era part of `docs/PROGRESS.md` (line 716); none on sung lyrics of our songs. | **Nothing explicit/clean exists.** Missing: explicit-word lists (English + Arabic), a matcher that handles Arabic spelling variants, `explicit` flags on words, the clean edit, a way to prove the edit worked, and a decision on which products offer it. | **L** |
+
+### 1.1 Findings that change the plan
+
+1. **High Precision is mostly built but not switched on.** The one missing piece is running `small0` (and caching it) inside `analyze`/`upgrade`. That is a small, measurable change, not a new engine.
+2. **Static vs dynamic already has a decision rule** (held-out drum-hit spread, `refine_grid`). It needs a name, a recorded reason and a tempo map, not a new algorithm.
+3. **Genre is the weakest item** (13 of 40). Several other items lean on it (BPM window prior, section labels for EDM). The BPM window must not depend on genre alone; use it as a prior and fall back to a wide default.
+4. **Sections on a ≤ 2-min track** are a repetition heuristic with one chorus in view. The record must carry `confidence_kind: "heuristic"` and a reason, never a bare label.
+5. **Lyrics text from LRCLIB must never go into the customer record** (third-party content, an outside call). The record holds our own ASR words only.
+6. The existing record is `analysis.json` plus `structure.json`, `profile.json`, `waveform_v2.json`, `asr*.json` in a work folder. There is no single record a customer API can serve.
+
+## 2. Output schema: one JSON analysis record per track
+
+File: `analysis_record.json` in the track's work folder, schema version `analysis_record/1`, assembled from the existing caches by a new assembler (PR-1). Units: seconds from the start of the **original file** (stems are lined up to it, `analyze.align_stems`), BPM in beats per minute, dB re full scale unless stated. Every `score`/`confidence` field is a **heuristic ranking, not a probability**; its `method` says how it was made. A feature that failed or was not run is `{"status": "failed"|"not_run", "reason": "..."}`, never silently absent.
+
+```jsonc
+{
+  "schema": "analysis_record/1",
+  "track_id": "01",
+  "source": {"sha256": "...", "duration_s": 118.4, "sample_rate": 44100, "channels": 2},
+  "engine": {"version": "git sha", "precision": "high", "models": {
+      "beats": "beat_this final0+small0", "asr": "faster-whisper large-v3-turbo",
+      "stems": "bs-roformer/mega53", "tagger": "cnn14"}},
+  "processing": {"runs_on": "own-machine", "outside_calls": [], "elapsed_s": {"beats": 0, "asr": 0, "total": 0}},
+
+  "metadata": {
+    "title": "…", "artist": "…", "album": null,
+    "source": "tags",                        // tags | filename | user | unknown   (no "fingerprint": see section 4)
+    "cleaned_from": "raw string if the title was cleaned", "language": "ar"
+  },
+
+  "bpm": {
+    "value": 128.0,                          // BPM of the reported octave, 3 decimals stored
+    "alternate": {"value": 64.0, "relation": "half"},   // the other octave a DJ may expect, or null
+    "window": {"min": 98, "max": 195, "chosen_by": "genre_prior|default|request", "folded": false},
+    "octave_reason": "fits window; no fold needed"
+  },
+
+  "beat_grid": {
+    "mode": "static",                        // static | dynamic
+    "mode_reason": "constant fit residual 3.1 ms < 25 ms; curve not better on held-out drum hits",
+    "mode_evidence": {"fit_residual_ms": 3.1, "heldout_spread_const_ms": 5.2, "heldout_spread_curve_ms": 5.0},
+    "beats_per_bar": 4,
+    "beats": [0.512, 0.981, "..."],          // every beat, seconds
+    "downbeats": [0.512, 2.387, "..."],      // every bar start, seconds (3/5/6-beat bars after a rebar are legal)
+    "downbeat_beat_index": [0, 4, "..."],    // index into beats[] of each downbeat
+    "tempo_map": [                           // piecewise; static = one entry
+      {"start_s": 0.512, "end_s": 118.0, "bpm": 128.0, "start_beat": 0}
+    ],
+    "bar_confidence": [0.9, "..."],          // per bar, 0..1 heuristic
+    "phase_shifts": [{"at_s": 168.2, "beats_in_bar": 5, "evidence": "vote+beat_this"}],
+    "high_precision": {"applied": true, "second_tracker": "small0", "drum_snap_ms": -3.2,
+                       "downbeat_vote": {"cues": ["final0","small0","kick","bass","chord"], "margin": 0.31}}
+  },
+
+  "key": {
+    "camelot": "8A", "traditional": "A minor", "tonic": "A", "mode": "minor",
+    "enharmonic": "A minor",                 // flat/sharp spelling chosen by a fixed rule (section 4)
+    "margin": 0.07,                          // best minus second correlation: heuristic, not a probability
+    "runner_up": {"camelot": "8B", "traditional": "C major", "relation": "relative"},
+    "ambiguous": true,                       // true when runner-up is relative/fifth neighbour within a set margin
+    "changes": [],                           // [{at_s, camelot}] only when a change is detected (later PR)
+    "method": "chroma_cqt 36 bins/oct x Krumhansl profile on OTHER+BASS stems, played section"
+  },
+
+  "waveform": {
+    "file": "waveform.json",                 // served separately by the API (can be 200+ kB)
+    "bands": ["low<150Hz", "mid150-2500Hz", "high>2500Hz"],
+    "levels": [{"name": "overview", "columns": 1200}, {"name": "detail", "cols_per_s": 150}],
+    "per_column": ["low_rms","low_peak","mid_rms","mid_peak","high_rms","high_peak"],
+    "encoding": "uint8 base64, one scale per track", "bytes": 0
+  },
+
+  "sections": [                              // ONE list; replaces phrases + structure for output
+    {"label": "intro|verse|pre_chorus|chorus|post_chorus|bridge|build|drop|breakdown|instrumental|outro",
+     "start_s": 0.0, "end_s": 15.2, "start_bar": 0, "end_bar": 8, "bars": 8,
+     "label_source": "lyrics_repetition|asr_repetition|energy|reference",   // how the label was decided
+     "score": 0.62, "score_kind": "heuristic", "reason": "…",
+     "lyric_lines": [{"start_s": 16.0, "end_s": 19.1, "text": "…", "word_ids": [12, 13, 14, 15]}],
+     "qa": {"phrase_aligned": true, "repeat_consistent": true}}
+  ],
+  "sections_status": {"status": "ok|low_confidence", "flags": ["single_chorus_in_view"]},
+
+  "genre": {
+    "family": "house", "sub_genre": null,
+    "ranked": [{"family": "house", "score": 0.71}, {"family": "edm", "score": 0.55}],
+    "score_kind": "heuristic",               // hand-set weights, not a probability
+    "evidence": {"rhythm": "four_on_floor", "tempo_bpm": 126, "language": "en", "tags_used": true},
+    "bpm_range_family": [118, 132]
+  },
+
+  "lyrics": {
+    "language": "ar", "language_probability": 0.97, "model": "faster-whisper large-v3-turbo",
+    "words": [{"id": 0, "text": "…", "start_s": 16.02, "end_s": 16.31, "p": 0.93,
+               "explicit": false, "lang": "ar"}],
+    "explicit": true,                        // any word flagged
+    "explicit_spans": [{"word_ids": [212], "start_s": 91.3, "end_s": 91.6, "term_id": "en:…",
+                        "lang": "en", "list": "en-v1", "severity": "strong"}],
+    "wordlists": {"en": "en-v1 sha256…", "ar": "ar-v1 sha256…"},
+    "clean": {"available": true, "method": "vocal_dip", "edited_spans": 1,
+              "residual_check": {"retranscribed": true, "explicit_words_left": 0}},
+    "limits": ["ASR words are estimates; dialect Arabic and dense rap are weaker"]
+  },
+
+  "qa": {"status": "ok|degraded", "flags": [], "limits": ["..."]}
+}
+```
+
+Rules for the record:
+
+- **Stable ids, additive changes.** New fields are added under the same schema version; renamed or removed fields bump `analysis_record/N`. A JSON Schema file (`docs/analysis/analysis-record.schema.json`, PR-1) is the contract; tests validate every record against it.
+- **No third-party lyrics, no paths.** The record contains none of the LRCLIB text, no filesystem paths, no stem file names (the web layer already treats engine messages as able to quote lyrics: `web/jobs.py`).
+- **Stream-only.** The record is served by an authenticated API route to the customer who owns the job and is deleted with the job (DJAI-157). `waveform.json` is a separate response. Nothing is offered as a download.
+- **Size.** Beats and downbeats of a 2-min track are ≈ 4 kB; waveform detail ≈ 110 kB; lyrics words ≈ 30 kB.
+
+## 3. Build plan: independent pull requests
+
+Layout: new code goes in a new package **`src/djai/lean/analysis/`** (AGENTS.md: new product work lives in `lean/`). PR-1 creates the package, the assembler and **one stub module per feature**; every later PR edits **only its own file(s)**, so sessions do not collide. A PR may read existing modules (`grid`, `upgrade`, `setplan`, `structure`, `genre`, `lyrics`) but may edit them only where its row says so, and **no two PRs own the same existing file**. Each PR adds its own measurement note `docs/analysis/measurements/<name>.md` (not a shared scoreboard, which would conflict). Tests are ordinary unit tests plus CI (`lean-tests.yml`); measurement steps are separate from the gate and say what they cost.
+
+Branch names follow `claude/analysis-<name>-<date>`. Models for helper agents per DJAI-300: Sonnet for code and tests, Haiku for mechanical edits, Opus only for judging audio or a paid-run campaign.
+
+| PR | Name | Owns (edit) | Reads only | Depends on | Size |
+|---|---|---|---|---|---|
+| **1** | Schema, assembler, metadata | `analysis/__init__.py`, `analysis/record.py` (assembler), `analysis/schema.py`, `docs/analysis/analysis-record.schema.json`, `analysis/metadata.py`, stub files `beat_grid.py bpm_window.py key.py waveform_record.py sections.py genre_record.py lyrics_record.py explicit.py clean_edit.py`, `tests/test_analysis_record.py`, `cli.py` (one new `analysis` subcommand only) | all existing caches | none | M |
+| **2** | Beat grid: mode, reason, tempo map, High Precision | `analysis/beat_grid.py`; edits to `grid.py`, `upgrade.py`, `downbeat.py` (only this PR) | `analyze.py` | 1 | M |
+| **3** | BPM window and octave folding | `analysis/bpm_window.py`, `analysis/bpm_priors.json` | `genre_rules.json`, grid record | 1 (2 for real data) | M |
+| **4** | Key: Camelot + traditional, ambiguity flag | `analysis/key.py`; edits to `setplan.estimate_key` only | `setplan.py` rest | 1 | M |
+| **5** | Waveform record and endpoint payload | `analysis/waveform_record.py`; edits to `waveform.py` (only this PR) | `upgrade.py` output | 1 | S |
+| **6** | Sections: unify phrases + structure, add drop/build/breakdown, lyric lines | `analysis/sections.py`; edits to `phrases.py`, `structure/*` (only this PR) | `lyrics.py`, ASR cache | 1 | L |
+| **7** | Genre: evaluation set, calibrated rule layer | `analysis/genre_record.py`; edits to `genre.py`, `genre_rules.json`, `tagger.py` (only this PR) | rhythm features | 1 | L |
+| **8** | Lyrics record + explicit detection + word lists | `analysis/lyrics_record.py`, `analysis/explicit.py`, `analysis/wordlists/{en,ar}.txt`, `analysis/wordlists/SOURCES.md`; edits to `lyrics.py` (only this PR) | ASR cache | 1 | L |
+| **9** | Clean edit on the vocal stem + residual check | `analysis/clean_edit.py`, tests with synthetic audio | PR-8 span schema, `audio_io.py`, `stems_local.py` | 1, 8 | M |
+| **10** | Customer API and view: record, waveform, clean flag | `web/routes/analysis.py` (new), `web/views.py`, `web/app.py` (route registration only) | the record | 1 (real data after 2–9) | M |
+| **11** | Evaluation harness and labelled sets | `tools/analysis/*` (loaders, scorers), `docs/analysis/LABELS.md` | all | none | M |
+
+PR-11 can start now: it builds the scorers every other measurement step uses (beat/downbeat F-measure, tempo octave accuracy Acc1/Acc2, key weighted score, section boundary F1, genre top-1, word error rate, explicit-word recall/precision). Each feature PR then runs its own scorer and records the result in its own measurement note.
+
+### 3.1 Per PR: what is built, tests, measurement
+
+**PR-1: schema, assembler, metadata.** Builds the record of section 2 from the existing work-folder caches (`analysis.json`, `structure.json`, `profile.json`, `waveform_v2.json`, `asr*.json`) with a stub per feature that returns `{"status":"not_run"}` until its PR lands. `metadata.build(path, tags, filename)` returns title/artist/`source` (tags, else cleaned filename, else unknown; `user` when the order form supplied it); one cleaner shared by `web/util` and `lyrics_ref.clean_title` (those two files are *not* edited here: the new function is used by new code, and the old ones are switched in PR-10 and PR-6 respectively). Tests: JSON Schema validation of records built from synthetic caches; missing-cache degradation; no paths or third-party lyrics in output; metadata cases (ID3 present, empty, filename "Artist - Title (Official Video).mp3", Arabic filename). *Measurement:* run the assembler over songs 01–40 and report how many fields are `not_run` and how many records validate (CPU, minutes, free).
+
+**PR-2: beat grid.** (a) Output `mode`, `mode_reason`, `mode_evidence` from numbers `refine_grid` already computes (held-out drum spread constant vs curve) and a piecewise `tempo_map` from `tempo_bpm` (merge beats whose local tempo is within 0.5 BPM). (b) **High Precision on by default for the final analysis**: run Beat This `small0` inside `upgrade` (cache `beats_small0.json`, which `_load_alt` already reads) and feed the existing downbeat vote. (c) A `precision="fast"|"high"` argument so the cost of each tier is measurable; the web path uses `high`. Tests: synthetic constant track → `static`; synthetic ramp and step tempo → `dynamic`, map breakpoints within one beat; `fast` and `high` give the same schema; existing `test_lean_grid.py`, `test_lean_downbeat.py` stay green. *Measurement (free CPU):* songs 01–40, `fast` vs `high`: wall time per song (the owner's "+90 % / +250 %" comparison, measured on our code), grid-to-drum-hit IQR (as `docs/ANALYSIS-UPGRADE.md`), and downbeat agreement with the owner's hand-marked bar 1 on a 10-song subset (needs his labels, see Owner decisions). Report agreement and accuracy separately. *Paid GPU:* none needed (Beat This is 8.6 s CPU for 3:54).
+
+**PR-3: BPM window.** Pure function `fold_to_window(bpm, lo, hi) -> (bpm, factor, reason)` plus `window_for(genre_family, hint)`. Default window 70–180 BPM for a general track (stated, to be tuned by PR-11 data), a family window from `bpm_priors.json` when genre confidence is above a floor, always recording `alternate`. Folding by ×2 or ÷2 changes the *reported* BPM and decimates or interpolates `beats[]` consistently (`downbeats` unchanged); the unfolded grid is kept for the mixer, which already handles half/double joins (`mix.tempo_frames`). Tests: 87 ↔ 174 fold both ways; value already in window unchanged; a window that excludes both octaves is refused with a reason; beats stay on the same drum hits after folding. *Measurement (free CPU):* tempo octave accuracy (Acc1 exact within 4 %, Acc2 allowing ×2, ÷2, ×3, ÷3) with and without the window on songs 01–40 (the owner marks the BPM he expects for each: a minute per song) plus a licensed external tempo set if PR-11 finds one with a clear licence. Limit: our 40 songs hold few drum & bass or half-time cases; say so in the note.
+
+**PR-4: key.** Wraps `setplan.estimate_key`, outputs `traditional` with a fixed spelling rule, `margin`, `runner_up`, `ambiguous` (runner-up is the relative key or a fifth neighbour within a fixed margin). Optionally a second method (e.g. S-KEY, MIT) used as a vote if it beats Krumhansl on the labelled set; **not added unless measured better**. Tests: synthetic chords in all 24 keys round-trip to the right Camelot code and traditional name; relative major/minor flagged ambiguous; silent input → `not_run`. *Measurement (free CPU):* weighted key score (MIREX: exact 1.0, fifth 0.5, relative 0.3, parallel 0.2) and exact Camelot match on songs 01–40 with the owner's key labels (he is a DJ; or labels from a key tool he trusts, named in the note) and on a licensed public key set if PR-11 clears one. Report on our songs separately from the public set.
+
+**PR-5: waveform.** Record wrapper: levels, bytes, `file` pointer; a `detail` level choice per the owner decision (150/s or finer, e.g. 300/s). Edits `waveform.py` only to add that level and keep size under a stated cap. Tests: round-trip decode within quantisation error; size cap; column timing = duration × rate. *Measurement:* size and compute time for songs 01–40 (free CPU, seconds each). Not "accepted" until the owner looks at it in the app (PR-10).
+
+**PR-6: sections.** One `sections` list. Order of evidence: lyric repetition (ASR words; reference lines only in dev), else energy/novelty labels for instrumental material (`phrases.label_phrases` up/down, new `build`/`drop`/`breakdown` rules: a drop = bass + kick return after a ≥ 2-bar low-energy build, on a phrase boundary; stated heuristic), else `instrumental`. Every section carries `label_source`, `score`, `reason`; `lyric_lines` from the pseudo-lines already built in `structure/asr_lines.py`. Short tracks set `single_chorus_in_view`. Tests: existing `test_lean_structure*.py` and `test_lean_phrases.py` stay green; new synthetic builds/drops; a song with no vocals gets no chorus label. *Measurement (free CPU):* section boundary F-measure (±0.5 s and ±3 s) and label agreement vs published labels already cached for 30 songs (`section_ref.json`, DJAI-077) **and** vs the owner's labels on 10 songs including 3 EDM tracks for `drop`; ASR-only mode, because that is what production runs. Baseline to beat: chorus label 19 of 28 ASR-only.
+
+**PR-7: genre.** Build the labelled set first (owner labels 40 songs from `docs/SETUP.md` with a family and optional sub-genre), then tune `genre_rules.json` weights on songs 01–20 and test on 21–40 untouched. Report top-1 and top-3, per family, with the confusion table. Add sub-genre only for families that have ≥ 5 labelled songs. Tests: existing `test_lean_genre.py`; rule-table schema; deterministic ranking. *Measurement:* free CPU for rhythm + Cnn14 (CPU inference exists); baseline 13 of 40. A paid GPU is **not** needed for this. A larger audio-tagging model (not chosen) would be a separate decision with a licence check (`third_party/`). Do not show a genre to customers until held-out top-1 and top-3 are stated and the owner agrees the level.
+
+**PR-8: lyrics record and explicit detection.** (a) Record words with ids, times, `p`, `lang`. (b) Matcher: normalise (lower case; Arabic: strip tashkeel and tatweel, unify alef/ya/ta-marbuta, split clitics), match **whole tokens** against the lists (no substring matching, so "Scunthorpe"-type errors do not occur), keep the matched `term_id` and a `severity`. Handle ASR splitting a word in two and word variants with a small edit distance only when the list entry is flagged "fuzzy". (c) Lists in `analysis/wordlists/`: see section 3.2. Tests: matcher unit tests (English, Arabic with and without diacritics, spelling variants, whole-word only, code-switched line); `SOURCES.md` licence check as a test (every list file has a source, licence and date). *Measurement:* **explicit-word recall and precision** on a labelled lyric set: for songs 01–40, the owner or a native-speaker reviewer marks explicit words in the Whisper transcript of 10 songs that contain some (English and Arabic); report recall/precision of the matcher on those words, and separately the ASR word error rate on the 10 songs from hand-corrected lyrics (the ASR is the dominant error; the matcher cannot find a word Whisper never wrote). Free CPU; Whisper CPU is ≈ 178 s per 4-min song, so ≈ 30 min for 10 songs. Wrong-language list use is a flagged limit.
+
+**PR-9: clean edit.** `clean_edit.render(vocal_stem, spans, method, pad_ms)` returns an edited vocal stem; `clean_mix(stems_without_vocal, clean_vocal)` re-sums with our own stems. Methods: `mute` (gate), `dip` (default: −40 dB with 15 ms fades, hides the word but keeps breaths/continuity), `reverse` (play the span backwards, a DJ-style bleep alternative). Pads are applied before and after each span (start −60 ms, end +80 ms by default, to be tuned from measured word-time error). Tests (synthetic): edited span level drops by the stated dB; audio outside span + fades is bit-identical; fades produce no click (max sample step); the sum with the other stems keeps length and alignment (reuse `analyze.align_stems`). *Measurement:* **residual check** = re-transcribe the cleaned vocal stem **and** the cleaned full mix with Whisper and count explicit words still recognised, on the 10 songs of PR-8. Pass bar to state first: 0 explicit words recognised in the cleaned vocal stem; in the cleaned mix report any left (stem bleed means a word can survive in drums/other, since stems are not perfect: scores 7.4–8.9 of 10, `HANDOVER.md`). Free CPU. The owner **listens to 5 edited clips** before anyone says "accepted".
+
+**PR-10: customer API and view.** Routes: `GET /api/jobs/{id}/tracks/{n}/analysis` (record), `.../waveform` (binary/compact JSON), per-track view fields (title, artist, bpm, grid mode, key Camelot + traditional, genre once allowed, section strip, explicit flag), same auth and `no_store` headers as the rest, stream-only, deleted with the job. Uses the PR-1 record; sections of the record that are `not_run` render as "not available". Tests: auth, other customer's job refused, no paths or lyrics from references in the payload, deletion removes the record. *Measurement:* API response size and latency on a 2-min track (free). Real-use check: the owner opens a finished job on the preview app (his ear and eye; `site-v3` is a separate static site and is not touched by this plan).
+
+**PR-11: evaluation harness.** Loaders for owner labels (a small CSV per feature in the private draft release, never in Git: `docs/SETUP.md` records addresses), scorers listed above, a runner that writes the measurement notes in one format (method, songs, metric, limits, "implemented/measured/listened" row). Documents the licence of any external set before it is used. Tests: scorers against hand-computed toy cases. No spend.
+
+### 3.2 Explicit word lists (PR-8): sources and licences
+
+| List | Source | Licence (to re-check at adoption: do not rely on this table) | Use |
+|---|---|---|---|
+| English seed | LDNOOBW "List of Dirty, Naughty, Obscene, and Otherwise Bad Words" (`en`) | CC-BY-4.0 as published in its repository; attribution file required | Seed only; reviewed and trimmed (it contains words that are not profanity for song lyrics) |
+| Arabic seed | LDNOOBW `ar` file | same | Seed; **MSA-biased**, thin on Khaleeji, Egyptian, Levantine and Maghrebi slang and on Arabizi (Latin-script Arabic) |
+| English + Arabic, own curation | Our own list, written and reviewed by native speakers the owner names | Ours (committed as data; no copied third-party text beyond the seeds) | The list that ships; versioned (`en-v1`, `ar-v1`), hash recorded in each record |
+| Severity and context | Our own tags per term (`strong`/`mild`/`slur`), so a later "mild allowed" setting is possible | Ours | Only `strong` + `slur` cleaned by default; owner decides |
+
+Why not a hosted moderation API: it would receive customer lyrics, which is not allowed. Why not an LLM to judge context: same rule unless it runs on our own machine; not needed for a token list. Limits to state in the note: lists are not exhaustive and change; ASR misspells or drops words, especially in singing; some words are explicit only in one dialect or as slurs in context; "clean" means "no listed word was found or remained", never "guaranteed clean".
+
+## 4. Owner decisions
+
+Plain words; each has a recommendation.
+
+1. **High Precision and BPM Range: customer-visible or not?** They read like DJ-software switches. Mix has no options. *Recommend:* engine-internal for all products. High Precision is always on (its cost is small: about 13 % more analysis time by our own numbers, not 90 % or 250 %). The BPM window is chosen from the genre when the engine is sure, else a wide default (70–180), and the other octave is always recorded. If you ever want a customer to set a window, it belongs on Intros and Stems pages first, not Mix.
+2. **Clean version: which products?** Needs the engine PRs 8–9 first. *Recommend:* **Stems** (a clean vocal stem is the simplest case: only that stem is edited) and **Intros** first. **Mix** would need one yes/no box on the order, which breaks "Mix has no options". Your call: no clean Mix, or one box.
+3. **Clean method.** *Recommend* the vocal-stem dip (hides the word, keeps the song flowing, uses only our own stems). Mute and reverse are available. You judge by ear on 5 clips before it ships.
+4. **What counts as explicit?** One list for strong words and slurs, or also milder words? *Recommend:* strong + slurs only for the first version; mild words listed but not cleaned.
+5. **Arabic word list.** Who reviews it? Your word, a named native speaker, or both. Dialects matter: Khaleeji first for the UAE. Without a reviewer the Arabic clean version must not be sold.
+6. **Say "clean" or "cleaned"?** We can only promise "no listed word remained", measured by listening again with the same ASR. *Recommend* the wording "edited to remove listed explicit words", not "guaranteed clean".
+7. **Reference lyrics from LRCLIB.** It sends title and artist (no audio, no lyrics) to a third-party service. *Recommend:* off in production (it already is), kept for development only. This costs quality: 19 of 28 chorus labels right from ASR alone vs 91 % with reference lyrics.
+8. **Fingerprinting for song names.** Name lookup by audio fingerprint needs an outside service that receives audio-derived data. *Recommend:* no. Title and artist come from the file's tags, else the file name, else what the customer typed. The record says which.
+9. **Waveform "high resolution".** Today's detail level is 150 columns per second (6.7 ms), three colour bands. *Recommend:* keep that and add one finer level (300 per second) only if the app shows it zoomed in; costs about 220 kB more per 4 minutes. Do you want it?
+10. **Genre label to customers.** Today's genre is right on 13 of 40 songs at best. *Recommend:* do **not** show genre to customers until PR-7 reaches a level you accept (say, top-1 ≥ 70 % and top-3 ≥ 90 % on songs the engine has not been tuned on); use it inside the engine only.
+11. **Labels from you.** Accuracy needs your ears: BPM you expect and bar 1 for 10 songs; key for 40; family for 40; explicit words in 10 songs; section labels for 10 songs including 3 EDM. About two to three hours of your time in total, in a CSV per feature that stays out of Git. Without them every number stays "agreement", not "accuracy".
+12. **Paid GPU.** Nothing in this plan needs one. Whisper on a RunPod A5000 would cost about US$0.01 per audio hour (method: 8.6 s for a 3:54 song from `docs/GPU-TEST.md`, at the ≈ US$0.27/hour implied by the stems run's US$0.10 per audio hour; ignores pod start-up and model download). CPU on your PC is enough for the 10-song steps (≈ 30 min). Say yes only if you want it faster.
+
+## 5. Order of work and risks
+
+Start together: **PR-1** and **PR-11**. As soon as PR-1 merges: PRs 2, 4, 5, 8 in parallel (no shared files), then 3 (needs 2's real grid), 6 and 7 (the two L items; start the genre labelling now), 9 (needs 8), and 10 last.
+
+| Risk | What we do |
+|---|---|
+| Labels never arrive | Numbers are reported as "agreement with our own detector", and no feature is called accurate. |
+| ASR drops or misspells explicit words, so the clean edit misses them | Residual check by re-transcription; wording in decision 6; Arabic list reviewed by a native speaker before sale. |
+| Stems leak the vocal into other stems | The clean-mix residual check measures it; if words survive, clean Mix is not offered (decision 2). |
+| Genre stays below the bar | The BPM window falls back to the wide default; sections do not depend on genre. |
+| 2-min tracks hold one chorus | `single_chorus_in_view` flag; labels carry `label_source` and `score_kind: "heuristic"`. |
+| Licences of model weights or lists | `SOURCES.md` per list and `third_party/` notices per model; madmom is not shipped; Whisper, Beat This, Cnn14 already run locally. |
+
+What this spec does **not** establish: that any analysis feature is accurate on customer music, that any of it is acceptable to listen to, or that the explicit lists are complete. Those need the measurement steps above and the owner's ear.
