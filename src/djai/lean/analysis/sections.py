@@ -21,6 +21,11 @@ the first section starts at 0.0 s and the last ends at the file's duration. Ever
 ``lyric_lines`` are ``structure.asr_lines.pseudo_lines`` of our own ASR words (no reference text), with
 ``word_ids`` = positions in the ASR cache's word list.
 
+Extra fields for cue building later: ``energy`` 1-8 and ``energy_change_db`` (relative to this track), ``lead_in_s`` (N=4 grid bars
+earlier), ``qa.bar_line`` and ``qa.bar_line_cost`` (8-bar line free, 4-bar a little, else a lot; a cross-check, the lattice
+phase comes from the data, never "bar 0 is beat 1"), ``sections_status.track_end_s``. ``check_invariants`` runs at the end
+of the build.
+
 Limits: the three-band waveform cannot tell kick from bass; thresholds are first values, not tuned, and the
 drop rule is checked on synthetic signals only (no labelled EDM drops). A track of <= 2 min often holds one
 chorus: ``single_chorus_in_view`` marks that and the status becomes ``low_confidence``.
@@ -41,6 +46,10 @@ LYRIC_SOURCES = {"asr_only": "asr_repetition", "lrclib+asr": "reference"}
 QUIET_DB = 3.0                          # intro/outro are this far under the body level
 FADE_DB = 4.0                           # a fade at the end of a drop that starts an outro
 LINE_LEAD_S = 0.4                       # a word may start this long before its line's calibrated onset
+
+LEAD_IN_BARS = 4                        # lead_in_s points this many grid bars before a section start (cue lead-in)
+BAR_LINE_COST = {8: 0.0, 4: 0.25, 0: 1.0}   # DJ-tools study: boundary on an 8-bar line free, 4-bar line a little, else a lot
+END_FLOOR_DB = 40.0                     # the track "ends" at the last bar within this of its loudest bar
 
 # rekordbox phrase names by our label, for mood HIGH (dance) and for the others (INDUSTRY-AND-DATASETS, A.2)
 REKORDBOX_HIGH = {"intro": "Intro", "build": "Up", "breakdown": "Down", "drop": "Chorus", "outro": "Outro"}
@@ -190,6 +199,43 @@ def energy_segments(feat: dict, per_bar: int) -> tuple[list[dict], dict]:
     return merged, {"drops": drops, "novelty": nov, "mood": "high" if drops else None}
 
 
+def check_invariants(secs: list[dict], bars, duration: float) -> list[str]:
+    """Problems with a finished section list (empty = fine): every start is a grid downbeat (the first is 0.0)
+    inside the track, sections tile bars 0..n without gap or overlap, every end is a downbeat or the track end."""
+    bars = np.asarray(bars, float)
+    n = len(bars) - 1
+    bad: list[str] = []
+    prev = 0
+    for i, s in enumerate(secs):
+        a, b = s["start_bar"], s["end_bar"]
+        if a != prev or not a < b <= n:
+            bad.append(f"section {i} bars {a}-{b} do not follow bar {prev} inside 0..{n}")
+        expect = 0.0 if a == 0 else float(bars[a]) if 0 <= a <= n else None
+        if expect is None or abs(s["start_s"] - expect) > 1e-3 or not 0.0 <= s["start_s"] < duration:
+            bad.append(f"section {i} start {s['start_s']} is not on bar {a} inside the track")
+        end = duration if b >= n else float(bars[b]) if 0 <= b <= n else None
+        if end is None or abs(s["end_s"] - end) > 1e-3 or s["end_s"] <= s["start_s"]:
+            bad.append(f"section {i} end {s['end_s']} is not on bar {b}")
+        prev = b
+    if secs and prev != n:
+        bad.append(f"sections end at bar {prev}, grid has {n}")
+    return bad
+
+
+def _energy_fields(out: list[dict], mix: np.ndarray | None) -> None:
+    """``energy`` 1-8 (the section's mean bar level placed between the track's 5th and 95th percentile bar
+    levels) and ``energy_change_db`` against the previous section; heuristic, relative to this track only."""
+    if mix is None or len(mix) < 2:
+        return
+    lo, hi = float(np.percentile(mix, 5)), float(np.percentile(mix, 95))
+    prev = None
+    for s in out:
+        m = float(mix[s["start_bar"]:s["end_bar"]].mean())
+        s["energy"] = int(np.clip(1 + np.floor(8 * (m - lo) / (hi - lo)), 1, 8)) if hi - lo > 1e-6 else 4
+        s["energy_change_db"] = None if prev is None else round(m - prev, 1)
+        prev = m
+
+
 # ------------------------------------------------------------------ lyric lines
 def lyric_lines(words: list[dict]) -> list[dict]:
     """Our own ASR words as ``pseudo_lines`` with ``word_ids`` (positions in ``words``). No reference text."""
@@ -282,6 +328,17 @@ def build_sections(bars, duration: float, *, feat: dict | None, structure: dict 
                     "end_bar": int(b), "bars": int(b - a), "label_source": s["label_source"],
                     "score": round(float(s["score"]), 3), "score_kind": "heuristic", "reason": s["reason"],
                     "lyric_lines": [], "qa": q})
+    mix = None if feat is None else np.asarray(feat["mix_db"], float)
+    _energy_fields(out, mix)
+    for s in out:
+        a = s["start_bar"]
+        k = min(LEAD_IN_BARS, a)
+        s["lead_in_bars"] = int(k)                                   # from the grid's own bar times, not a fixed BPM
+        s["lead_in_s"] = 0.0 if a - k <= 0 else round(float(bars[a - k]), 4)
+        rel = (a - phase) % 8 if a else 0
+        line = 8 if rel == 0 else 4 if rel == 4 else 0                # lattice phase from the data, not "bar 0 is beat 1"
+        s["qa"]["bar_line"] = line
+        s["qa"]["bar_line_cost"] = BAR_LINE_COST[line]
     for ln in lines:
         best, ov = None, 0.0
         for s in out:
@@ -298,8 +355,16 @@ def build_sections(bars, duration: float, *, feat: dict | None, structure: dict 
         flags.append(f"structure_qa_{qa_state}")
     status = "low_confidence" if {"single_chorus_in_view", "no_energy_features"} & set(flags) or \
         any(f.startswith("structure_qa_") for f in flags) else "ok"
+    problems = check_invariants(out, bars, duration)
+    if problems:
+        raise ValueError("section invariants broken: " + "; ".join(problems[:3]))
+    end_s = float(duration)
+    if mix is not None and len(mix) and out:
+        loud = np.flatnonzero(mix >= float(mix.max()) - END_FLOOR_DB)
+        end_s = float(duration if loud[-1] + 1 >= n else bars[loud[-1] + 1])
     return {"sections": out,
             "sections_status": {"status": status, "flags": flags, "mood": mood, "mood_kind": "heuristic",
+                                "track_end_s": round(end_s, 4),
                                 "path": "lyrics+energy" if use_lyrics else "energy",
                                 "drops": [{"bar": d["bar"], "score": d["score"], "build_bars": d["build_bars"]}
                                           for d in info["drops"]],

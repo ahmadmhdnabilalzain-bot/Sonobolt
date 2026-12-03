@@ -11,7 +11,7 @@ import numpy as np
 import pytest
 
 from djai.lean import waveform
-from djai.lean.analysis import record, schema
+from djai.lean.analysis import record, schema, sections
 
 SR = 16000
 BPM = 128.0
@@ -300,3 +300,42 @@ def test_missing_grid_is_not_run_not_a_crash(tmp_path):
     (d / "analysis.json").write_text(json.dumps({"source": {"duration_s": 10.0}}))
     rec = record.assemble(d)
     assert rec["sections"] == [] and rec["sections_status"]["status"] == "not_run"
+
+
+# ------------------------------------------------------------------ cue-building fields and the invariant check
+def test_energy_lead_in_bar_line_and_track_end(edm_track):
+    d, _ = edm_track
+    rec = record.assemble(d)
+    secs = rec["sections"]
+    assert all(1 <= s["energy"] <= 8 for s in secs)
+    drop = next(s for s in secs if s["label"] == "drop" and s["start_bar"] == 12)
+    intro = secs[0]
+    assert drop["energy"] > intro["energy"] and drop["energy_change_db"] > 6.0 and intro["energy_change_db"] is None
+    assert drop["lead_in_bars"] == 4 and drop["lead_in_s"] == pytest.approx(8 * BAR, abs=1e-3)
+    assert secs[0]["lead_in_s"] == 0.0 and secs[0]["lead_in_bars"] == 0
+    assert drop["qa"]["bar_line"] in (4, 8) and drop["qa"]["bar_line_cost"] <= 0.25
+    assert rec["sections_status"]["track_end_s"] == pytest.approx(60 * BAR, abs=0.05)
+
+
+def test_invariant_check_catches_off_bar_starts_gaps_and_overruns():
+    bars = _bars(8)
+    dur = bars[-1]
+    good = [{"start_bar": 0, "end_bar": 4, "start_s": 0.0, "end_s": bars[4]},
+            {"start_bar": 4, "end_bar": 8, "start_s": bars[4], "end_s": dur}]
+    assert sections.check_invariants(good, bars, dur) == []
+    off = [dict(good[0]), {**good[1], "start_s": bars[4] + 0.3}]
+    assert sections.check_invariants(off, bars, dur)
+    gap = [dict(good[0]), {**good[1], "start_bar": 5}]
+    assert sections.check_invariants(gap, bars, dur)
+    outside = [dict(good[0]), {**good[1], "start_s": dur + 1, "end_s": dur + 2}]
+    assert sections.check_invariants(outside, bars, dur)
+    assert sections.check_invariants(good[:1], bars, dur)          # does not reach the last bar
+
+
+def test_the_build_runs_the_invariant_check(monkeypatch, edm_track):
+    d, _ = edm_track
+    monkeypatch.setattr(sections, "check_invariants", lambda *a: ["forced"])
+    with pytest.raises(ValueError, match="invariants"):
+        sections.build_sections(_bars(8), 8 * BAR, feat=None, structure=None, lines=[])
+    rec = record.assemble(d)                                       # the assembler turns it into a failed block
+    assert rec["sections_status"]["status"] == "failed"

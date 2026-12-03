@@ -32,3 +32,11 @@ Limit: these pass on signals the author built; a pass shows the rules do what th
   2 hits/beat) are first values, not tuned.
 - The three-band waveform cannot separate kick from bass; hats can count as hits in a sparse mix.
 - Baseline to beat: chorus label 19 of 28 ASR-only (DJAI-077).
+
+## Added on coordinator input (3 Dec)
+Per section: `energy` 1-8 and `energy_change_db` (relative to this track's bar levels, heuristic), `lead_in_bars` and
+`lead_in_s` (four grid bars earlier, from the grid's bar times), `qa.bar_line` / `qa.bar_line_cost` (8-bar line 0,
+4-bar line 0.25, else 1: a cross-check of the boundaries, not yet a prior in the segmentation; the lattice phase
+comes from the data, so bar 0 is not assumed to be beat 1). `sections_status.track_end_s` = end of the last bar
+within 40 dB of the loudest bar. `check_invariants` (every start on a grid bar inside the track, sections tile the
+grid) runs at the end of the build and is tested. Cue-point building and Mix transition planning are not done here.
