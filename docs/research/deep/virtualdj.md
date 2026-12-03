@@ -160,7 +160,7 @@ For a finished grid compute `support = Σ salience at grid beats with a drum ons
 
 ## 4. Counts
 
-23 findings (F1–F23). Honest split: 9 are "ours is already better, adopt nothing" (F1, F3, F8, F11, F12, F15, F17-F22 partly), 5 are pitfalls or reference constants (F2, F6, F10, F19, F23), and **6 give a build**: F2, F5, F7, F13, F14, F16. The app contributes no engine idea; music-tempo contributes the second-estimator idea.
+23 findings (F1–F23). Grouped by outcome: **build proposals** F2, F5, F7, F13, F14, F16 (F5 and F7 are stages of F14); **ours is already better, adopt nothing** F1, F3, F4 (partly), F8, F11, F12, F17–F22; **pitfalls or reference constants only** F6, F9 (bug), F10, F19, F23; **decision note** F15. The app contributes no engine idea; music-tempo contributes the second-estimator idea.
 
 ## 5. Build order if the coordinator agrees (all inside the spec's PR-2/3/11 lanes, no new product scope)
 
