@@ -143,7 +143,7 @@ def _render(tmp, songs, name, **plan_kw) -> Rendered:
     decks = [s.deck for s in songs]
     p = plan(decks, overlap=8, ramp=8, rate=RATE, **plan_kw)
     out = tmp / name
-    rep = render(decks, p, out, rate=RATE)
+    rep = render(decks, p, out, rate=RATE, master=False)   # checks the engine's own levels against the deck signals
     master = np.asarray(open_wav_frames(out / "mix.wav"), np.float32).mean(axis=1)
     spans = json.loads((out / "deck_spans.json").read_text())["decks"]
     return Rendered(songs, rep, p, out, master, spans)

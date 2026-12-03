@@ -194,3 +194,37 @@ def test_matched_loudness_ab_shows_the_processing_not_the_level():
     assert same["checked"] and abs(same["peak_reduction_db"]) < 0.2
     squashed = M.ab_row(x[:R * 20], np.clip(x[:R * 20], -0.1, 0.1) * 3, R)
     assert squashed["peak_reduction_db"] > same["peak_reduction_db"] + 1.0
+
+
+def test_limiter_leaves_audio_under_the_ceiling_bit_identical():
+    x = tone(-12.0, secs=2.0)
+    ref = x.copy()
+    g = M.limiter_gains(M._peaks(x), 10 ** (-6.1 / 20), R)
+    assert (g == 1.0).all()
+    M._apply(x, 1.0, g, 10 ** (-6.1 / 20))
+    assert np.array_equal(x, ref)
+
+
+def test_limiter_holds_the_true_peak_at_8x_and_moves_the_gain_smoothly():
+    from scipy.signal import resample_poly
+    x = pseudo_track(secs=6, peak_db=-1.0)
+    ceil_db = -6.1
+    ceil = 10 ** (ceil_db / 20)
+    g = M.limiter_gains(M._peaks(x), ceil, R)
+    nb = len(g)
+    xs = (np.arange(len(x)) + 0.5) / M.BLOCK - 0.5
+    gf = np.interp(xs, np.arange(nb), g).astype(np.float32)
+    assert np.abs(np.diff(gf)).max() < 0.005                       # no gain step: it ramps over the look-ahead
+    y = x * gf[:, None]
+    tp8 = 20 * np.log10(np.abs(resample_poly(y, 8, 1, axis=0)).max())
+    assert tp8 <= ceil_db + 0.05 + 0.1                             # ceiling and its 0.1 dB margin, measured at 8x
+    assert g.min() < 0.6                                           # it did act on a 5 dB over (0.55 = -5.2 dB)
+
+
+def test_quantize16_dithers_seeded_and_rechecks_the_ceiling():
+    x = tone(-20.0, secs=1.0) * np.float32(0.5)
+    a, ra = M.quantize16(x, seed=3)
+    b, _ = M.quantize16(x, seed=3)
+    c, _ = M.quantize16(x, seed=4)
+    assert np.array_equal(a, b) and not np.array_equal(a, c)
+    assert a.dtype == np.int16 and ra["ceiling_met"] and ra["clip_count"] == 0

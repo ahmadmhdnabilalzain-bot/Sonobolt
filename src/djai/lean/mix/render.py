@@ -78,7 +78,8 @@ def _ride_and_clamp(st: RenderState) -> dict:
     apply_envelope(st.out, env, st.buf)
     st.buf.drop()
     clamp = stream_master_limit(st.out, st.rate, st.ceiling_dbtp, st.buf)
-    mastered = master_buffer(st.out, st.rate, st.genre_family, st.master_ceiling_dbtp, st.buf)   # 3 Dec 2026: -6 dBTP, PLR band
+    mastered = (master_buffer(st.out, st.rate, st.genre_family, st.master_ceiling_dbtp, st.buf)   # 3 Dec 2026: -6 dBTP, PLR band
+                if st.master else None)
     return {"mode": "gain_ride", "ceiling_dbtp": st.master_ceiling_dbtp, "working_ceiling_dbtp": st.ceiling_dbtp,
             "mastering": mastered, "input_true_peak_dbtp": ride["input_true_peak_dbtp"],
             "output_true_peak_dbtp_estimate": clamp["output_true_peak_dbtp_estimate"],
@@ -377,10 +378,11 @@ def commit_deck(st: RenderState, dk: DeckPass) -> None:
 
 def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPLE_RATE,
            ceiling_dbtp: float = -3.0, master_ceiling_dbtp: float = MASTER_CEILING_DBTP,
-           genre_family: str | None = None) -> dict:
+           genre_family: str | None = None, master: bool = True) -> dict:
     """Render a ``plan`` to ``out_dir`` (mix.wav, mix.mp3, mix_report.json, the critics' signals); returns the report."""
     st = open_render(decks, p, out_dir, rate, ceiling_dbtp)
-    st.master_ceiling_dbtp = master_ceiling_dbtp
+    st.master = master                  # False: tests of the engine's own levels; every delivered render masters
+    st.master_ceiling_dbtp = master_ceiling_dbtp if master else ceiling_dbtp
     st.genre_family = genre_family or family_of_decks(decks)
     for i in range(len(st.decks)):
         dk = warp_deck(st, i)

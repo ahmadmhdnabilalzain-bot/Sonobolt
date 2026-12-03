@@ -12,7 +12,7 @@ Spec, in the owner's order of priority:
 Owner's further hard rules (3 Dec 2026): no clipping (no sample at or over full scale; ``clip_count`` must be 0),
 clean transients (kick and snare attacks not smeared or flattened), no overly aggressive limiting. So the order is:
 gain first, then a **gentle compressor** (2:1, attack 25 ms so attacks pass, release 250 ms, at most 6 dB of reduction,
-the only stage that lowers PLR), and the **limiter is only a safety catch** (look-ahead 5 ms ramp, release 150 ms)
+the only stage that lowers PLR), and the **limiter is only a safety catch** (look-ahead 5 ms, min-hold + 3 cascaded moving averages on the gain, release 150 ms as 2 cascaded one-poles)
 capped at **3 dB of gain reduction at the peak**. If the PLR band cannot be reached inside those caps the transients
 win: the PLR stays higher and the report says ``plr_met: false`` ("target not met"), never a pass.
 
@@ -52,7 +52,9 @@ AIM_UNKNOWN = 8.0
 #: families of ``genre_rules.json`` treated as EDM; every other family is live/organic (author's judgement)
 EDM_FAMILIES = frozenset({"house", "techno", "edm", "trap", "amapiano"})
 LOOKAHEAD_MS = 5.0
-RELEASE_MS = 150.0
+RELEASE_MS = 150.0                    # total, split over RELEASE_STAGES cascaded one-poles
+ATTACK_STAGES = 3                     # cascaded moving averages that smooth the gain over the look-ahead
+RELEASE_STAGES = 2
 MAX_PASSES = 6
 LIMITER_CAP_DB = 3.0                  # the limiter is a safety catch: at most this much gain reduction at the peak
 COMP_RATIO = 2.0                      # gentle compressor: 2:1, slow attack so kick and snare attacks pass
@@ -187,21 +189,46 @@ def _peaks(pcm: np.ndarray) -> np.ndarray:
 def limiter_gains(peaks: np.ndarray, ceiling: float, rate: int) -> np.ndarray:
     """Gain per block (<= 1) that keeps ``peaks`` (linear, already pre-gained) under ``ceiling`` (linear).
 
-    Look-ahead ramp attack (the gain is already down when the peak arrives), exponential release."""
+    The detector is the 4x-oversampled true peak per 32-frame block (``_peaks``). The gain, not the audio, is smoothed:
+    a min-hold over the look-ahead (the gain is already down when the peak arrives), then ``ATTACK_STAGES`` cascaded
+    moving averages (a smooth ramp, no step), then a release of ``RELEASE_STAGES`` cascaded one-poles (instant attack
+    on an already smooth curve, so they never let a peak through). Blocks whose peak is under the ceiling get exactly
+    1.0, so audio below the ceiling passes bit-identical."""
     need = np.minimum(1.0, ceiling / np.maximum(peaks, 1e-9)).astype(np.float64)
     if need.min() >= 1.0:
         return need.astype(np.float32)
     la = max(1, int(round(LOOKAHEAD_MS * rate / 1000 / BLOCK)))
-    held = minimum_filter1d(need, size=2 * la + 1, mode="nearest")     # down from one look-ahead before the peak
-    ramp = uniform_filter1d(held, size=la + 1, mode="nearest", origin=0)  # linear-ish slope instead of a step
-    ramp = np.minimum(ramp, need)                                       # the ramp never lets a peak through
-    rel = float(np.exp(-BLOCK / (RELEASE_MS * rate / 1000)))
-    g = np.empty(len(ramp), np.float32)
-    cur = 1.0
-    for k, t in enumerate(ramp.tolist()):
-        cur = t if t < cur else t + (cur - t) * rel
-        g[k] = cur
-    return g
+    ramp = minimum_filter1d(need, size=2 * la + 1, mode="nearest")      # down from one look-ahead before the peak
+    w = max(1, (2 * la) // ATTACK_STAGES + 1)                           # the cascade's support stays inside the min-hold
+    for _ in range(ATTACK_STAGES):
+        ramp = uniform_filter1d(ramp, size=w, mode="nearest")
+    ramp = np.minimum(ramp, need)                                       # a peak is never let through
+    rel = float(np.exp(-BLOCK / (RELEASE_MS / RELEASE_STAGES * rate / 1000)))
+    g = ramp
+    for _ in range(RELEASE_STAGES):
+        out = np.empty(len(g))
+        cur = 1.0
+        for k, t in enumerate(g.tolist()):
+            cur = t if t < cur else t + (cur - t) * rel
+            out[k] = cur
+        g = out
+    g = np.where(need >= 1.0, np.minimum(g, 1.0), g)
+    return np.where(g > 0.99999, 1.0, g).astype(np.float32)
+
+
+def quantize16(pcm: np.ndarray, ceiling_dbtp: float = MASTER_CEILING_DBTP, seed: int = 0) -> tuple[np.ndarray, dict]:
+    """16-bit PCM with seeded TPDF dither (+-1 LSB triangular), then a final true-peak and clip check.
+
+    Not used by the Mix path (it writes float WAV and MP3); here so any 16-bit export dithers once, last, and re-checks
+    the ceiling after quantising. Returns (int16 frames x channels, row)."""
+    x = np.asarray(pcm, np.float64) * 32768.0
+    for c in range(x.shape[1]):                       # an independent seeded stream per channel
+        rng = np.random.default_rng([seed, c])
+        x[:, c] += rng.random(len(x)) - rng.random(len(x))
+    q = np.clip(np.rint(x), -32768, 32767).astype(np.int16)
+    tp = _db(float(_chunk_tp((q / 32768.0).astype(np.float32), 0, len(q)).max(initial=0.0)))
+    return q, {"seed": seed, "dither": "TPDF 1 LSB, one seeded stream per channel", "true_peak_dbtp": round(float(tp), 2),
+               "ceiling_met": bool(tp <= ceiling_dbtp + 0.05), "clip_count": int(np.count_nonzero(np.abs(q) >= 32767))}
 
 
 def _hop_gain_sq(g: np.ndarray, hops: int, hop: int) -> np.ndarray:

@@ -536,7 +536,7 @@ def test_tempo_cut_echo_and_riser_end_at_the_cut_in_the_mix(tmp_path):
     b.mix = 0.1 * b.mix
     b.mix[:b.bar_frames[8]] = 0.0
     p = plan([a, b], overlap=8, allow_cuts=True, rate=SR)
-    rep = render([a, b], p, tmp_path, rate=SR)
+    rep = render([a, b], p, tmp_path, rate=SR, master=False)
     k = int(round(rep["tempo_cuts"][0]["cut_s"] * SR))
     bar = int(round(SR * 240 / 100))
     mix = np.array(open_wav_frames(tmp_path / "mix.wav"))
@@ -733,7 +733,7 @@ def test_lift_guard_judges_the_finished_join_on_the_grid_bars(tmp_path, bpm_a, b
     a = _hits_deck("a", bpm_a, 40, 30, 20)
     b = _hits_deck("b", bpm_b, 40)
     a.mix, b.mix = 0.3 * a.mix, 0.3 * b.mix                    # master limiter idle
-    rep = render([a, b], plan([a, b], overlap=8, rate=SR), tmp_path, rate=SR)
+    rep = render([a, b], plan([a, b], overlap=8, rate=SR), tmp_path, rate=SR, master=False)
     assert rep["master"]["overlap_rides"][0]["max_cut_db"] > 1.0        # the ride did move
     row = rep["master"]["join_lift_guard"][0]
     bb = np.round(np.array(rep["bar_bounds_s"]) * SR).astype(int)
