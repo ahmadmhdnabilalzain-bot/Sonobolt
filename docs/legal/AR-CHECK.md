@@ -159,3 +159,7 @@ English and Arabic changed together (Terms 369 lines each, same clause-number se
 - **Authorisation documents (Privacy).** Kept while the download right exists, then 6 years after it ends or is revoked. The research report ties no article to 6 years (it calls 6 years a margin); the row cites Civil Transactions Law Article 258 (3-year limitation) and says the 6 years is our choice.
 - **Mix.** Single mode, no options: the "Full songs" row and "choose the style/preset" wording are gone; each track plays at most 2 minutes (2.1, 2.2, 3.1, 10.2). Privacy section 2 still lists "preset" among order details; not changed here.
 - Still true: not blind back-translated for these changes, and no lawyer has reviewed the Arabic.
+
+## Mix pricing and delivery time (3 December 2026)
+
+Owner decisions: a rate of AED 99 per hour, length estimated from the songs (each at most 2 minutes), price shown before payment = rate x estimated length, the customer never pays more than the price shown, roughly 30 songs make an hour; every mix is ready within 24 hours of payment; an order we cannot take is refused before payment with no charge. English and Arabic changed together in the Terms summary, 9.10, 10.2 (the card hold is now the price shown, with no 10% margin; the worked example is AED 165.00 held, AED 160.05 charged, AED 4.95 released), 10.11 and 17.2. Clause 10.1 is unchanged, so the price-parity test still reads the same sentence. Terms are 369 lines in both languages. Not blind back-translated; no lawyer has reviewed the Arabic.
