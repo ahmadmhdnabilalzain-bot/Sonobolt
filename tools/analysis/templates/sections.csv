@@ -1,0 +1,3 @@
+# One row per section START. The first row of a song is its first section (usually 0). The section runs until the next row.
+# label: intro, verse, pre_chorus, chorus, post_chorus, bridge, build, drop, breakdown, instrumental, outro
+track_id,start_s,label

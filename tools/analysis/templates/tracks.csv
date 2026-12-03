@@ -1,0 +1,5 @@
+# One row per song. Leave a cell empty if you did not label it. Keep track_id as text (01, 02 ...).
+# bpm: the tempo you expect, one number. bar1_s: time of the first bar line (83.5 or 1:23.5).
+# key: "A minor", "F#m", "Bb major" or a Camelot code like 8A. genre: one family (house, techno, edm, hip_hop, trap, rnb,
+# pop, rock, metal, reggaeton, afrobeats, amapiano, arabic, latin, ballad).
+track_id,bpm,bar1_s,key,genre,notes
