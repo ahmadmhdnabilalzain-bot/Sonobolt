@@ -277,6 +277,7 @@ def test_exit_low_end_reads_the_low_end_in_the_mix_and_the_deck_alone():
     assert _rows(exit_low_end_db=held["exit_low_end_db"])["exit_low_end"]["status"] == "flag"
 
 
+@pytest.mark.slow
 def test_big_gap_reads_tempo_drums_and_voice_from_the_render():
     a, b, hits = _song_pair()
     mix = a.copy()

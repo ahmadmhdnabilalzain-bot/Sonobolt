@@ -7,6 +7,7 @@ from __future__ import annotations
 from dataclasses import replace
 
 import numpy as np
+import pytest
 
 from djai.lean import chooser as C
 from djai.lean.mix import plan, render
@@ -37,6 +38,7 @@ def _bass_db(x: np.ndarray) -> float:
     return float(20 * np.log10(np.median(np.hypot(i, q)) + 1e-9))
 
 
+@pytest.mark.slow
 def test_incoming_bass_waits_past_the_handover_and_the_kick_does_not(tmp_path):
     a, b = _song("a", 120.0, 40, exit_bar=32), _with_entry_bass(_song("b", 120.0, 32, seed=2))
     _, rep, tracks = _render(tmp_path, a, b, _held(C.short_blend(facts())))
@@ -47,6 +49,7 @@ def test_incoming_bass_waits_past_the_handover_and_the_kick_does_not(tmp_path):
     assert _low_db(tb[h:h + 2 * bar]) > _low_db(tb[h + 2 * bar:h + 4 * bar]) - 15.0
 
 
+@pytest.mark.slow
 def test_the_melody_dip_keeps_the_bass_held(tmp_path, monkeypatch):
     """36 -> 37 measured no change from the hold: the melody dip warped the deck again from its untouched mix."""
     from djai.lean.mix import keyclash
@@ -60,6 +63,7 @@ def test_the_melody_dip_keeps_the_bass_held(tmp_path, monkeypatch):
     assert _bass_db(tb[h:h + 2 * bar - bar // 4]) < _bass_db(tb[h + 2 * bar:h + 4 * bar]) - 12.0
 
 
+@pytest.mark.slow
 def test_the_melody_dip_keeps_a_big_gaps_drums_out(tmp_path, monkeypatch):
     """A deck entering by blend and leaving by a big gap: the dip's second warp used to bring its drums and bass back."""
     from djai.lean.mix import keyclash
@@ -76,6 +80,7 @@ def test_the_melody_dip_keeps_a_big_gaps_drums_out(tmp_path, monkeypatch):
     assert _low_db(np.array(tb[e - 2 * bar:e])) < _low_db(np.array(tb[e - 12 * bar:e - 8 * bar])) - 25.0
 
 
+@pytest.mark.slow
 def test_a_quick_cut_holds_its_bass_the_same_way(tmp_path):
     a, b = _song("a", 120.0, 40, exit_bar=32), _with_entry_bass(_song("b", 120.0, 32, seed=2))
     _, _, tracks = _render(tmp_path, a, b, _held(C.quick_cut(facts())))
@@ -126,6 +131,7 @@ def test_landing_starts_near_the_fall_and_comes_back_slowly():
     assert -1.2 < row["gain_db"] < -0.8
 
 
+@pytest.mark.slow
 def test_big_gap_clears_before_the_handover_and_lands_under_the_fall_limit(tmp_path):
     a, b = _song("a", 108.0, 40, exit_bar=32), _song("b", 128.0, 32, seed=2)
     shape = C.big_gap(facts(gap_pct=17.0, gap_bpm=20.0))
