@@ -126,3 +126,13 @@ The Arabic Terms (summary, 2.1, 2.4, 3.1, 6.6(د), 10.1, 10.2, 10.4, 10.5, 10.7,
 - **Result.** No drift in numbers, amounts, periods, parties or conditions (165.00, 181.50, 160.05 and 21.45 recomputed). Seven wording points, all fixed: «ليس خصمًا» became «ليس تحصيلًا» (a hold is not a charge); the hold «يُبقي ذلك المبلغ محجوزًا على بطاقتك»; the antecedent of "the most you can pay" is now «المبلغ المحجوز»; «مضافًا إليه 10%» agrees with «درهم»; tempo is «سرعة الإيقاع» in 2.4; the malware sentence in Privacy 7 reads «وإذا اشتُبه في ملف أو تعذّر فحصه» (an old error in a changed line); «ميزتَي إصدارات الملفات واللقطات» in Privacy 7.
 - **Terms of the trade.** Hold on a card: «حجز» / «المبلغ المحجوز»; release: «الإفراج عن»; charge: «تحصيل» / «نتقاضى». A mix held for review keeps «تعليق», so the two holds stay apart.
 - **Not done.** No lawyer has reviewed the Arabic.
+
+## Stream-only and licensed download (3 December 2026)
+
+The English Terms (clauses 2.1, 3.3, 5.5, 6.6(d), 6.10 new, 7.4, 9 rewritten with 9.2, 9.8, 9.11 to 9.13, 10.5, 10.7, 11, 12.2, 17.2, 17.4), the Copyright Policy (sections 1, 3, 5, 6) and the Privacy Policy (sections 2, 3, 4, 5, 8 and the new rows for a licensed-download request) changed for the stream-only rule (PR #328). The Arabic texts changed with them.
+
+- **Method.** The Arabic was written directly from the final English by the same agent that edited the English, clause by clause, with the glossary above. No blind back-translation was done for this change, so it has had less checking than the earlier ones. Do that before publication.
+- **Structure check.** Terms: English and Arabic have 375 lines each and the same sequence of clause numbers (9.11, 9.12, 9.13 and 6.10 are new in both). Copyright: 88 and 88 lines. Privacy: 170 and 170 lines. The `site-v3/src/legal` copies are the `docs/legal` files without the HTML comment lines. The Version lines are unchanged (2026-11-09) on purpose; they move with `TERMS_VERSION` when the stream-only build ships.
+- **New terms.** Stream-only: «البث التدفقي فقط». Licensed Download: «التنزيل المرخّص». Authorisation: «التفويض». Record label: «شركة التسجيلات». Rights holder: «صاحب الحقوق». Circumvention: «التحايل». Dormant account: «الحساب الخامل».
+- **Placeholders.** `[OWNER DECISION PENDING]` stays in Latin letters in both languages (Terms 9.13, Privacy sections 4 rows). The claims period for authorisation documents and the dormant-account period are not decided.
+- **Not done.** No lawyer has reviewed the Arabic. Terms 21.6 says the Arabic prevails, so the Arabic and English must be fixed together.
