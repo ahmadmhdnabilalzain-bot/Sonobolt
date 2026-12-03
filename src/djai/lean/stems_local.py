@@ -7,8 +7,8 @@
   No model has a non-commercial licence; what each weights file's licence actually says is in third_party/. No
   averaging, genre routing, band mixing or post-models: the research measured each, and the judge marked them down or
   they gained nothing.
-* ``recipe="sonobolt"`` (opt-in, not the default): the 3-stem Sonobolt audio splitter, ``stems_sonobolt.py``. No
-  separate bass: ``drums`` holds the rhythm stem, and ``bass`` is an approximate low-pass split of it (or silent).
+* ``recipe="sonobolt"`` (opt-in, not the default): the Sonobolt audio splitter, ``stems_sonobolt.py``: drums,
+  a real ``bass`` stem, vocals; ``other`` is the melody and ``melody`` the old drums-and-vocals residual.
 * ``recipe="launch"`` keeps the 4 Nov recipe for comparison: drums BS-Roformer 4-stem, vocals Mega53 blended with
   BS-Roformer 4-stem, bass Mega53.
 * Weights come from pinned URLs, checked by SHA-256 and loaded with ``weights_only=True``.
@@ -82,7 +82,6 @@ SETTINGS = {
     "deecho": {"hz": 3000.0, "pre_ms": 30.0, "atten_db": 12.0},              # None turns it off
     "bass": True,
     "sonobolt_ckpt": None,      # recipe "sonobolt" only: the splitter checkpoint (else DJAI_SONOBOLT_CKPT, else weights_dir)
-    "sonobolt_bass": "lowpass", # recipe "sonobolt" only: the APPROXIMATE low-pass bass split, or "empty" (stems_sonobolt)
 }
 
 DOWNLOAD_TIMEOUT_S = 120.0      # no bytes for this long is a stalled download
