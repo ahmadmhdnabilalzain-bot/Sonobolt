@@ -10,13 +10,13 @@ random model on CPU and only prove the plumbing.
 ```
 python -m tools.stemtrain.own3.train --stage F1|F2|D1 --init <ckpt> --data <dir> --out <dir> \
        --max-usd <n> --max-steps <n> --seed <n> [--usd-per-hour 0.27] [--max-seconds S] [--base <ckpt>] \
-       [--config YAML] [--batch N] [--chunk-s S] [--workers N] [--val held-out|none]
+       [--config YAML] [--batch N] [--chunk-s S] [--workers N] [--val tune-holdout|none]
 ```
 
 - `--init`: a checkpoint `stems_sonobolt.load_checkpoint` reads (F1), or the previous stage's `last.pt` (F2, D1) **plus**
   `--base <the T1a checkpoint>` (architecture source). `tiny` / `tiny:SEED` builds the CPU test model.
 - `--max-usd` is checked every step against `elapsed x --usd-per-hour` (default 0.27, RTX A5000), summed across resumes;
-  `--max-seconds`, `--max-steps` (steps in this run) and the stop rule also end the run. On any stop it writes `best.pt` (highest held-out rhythm SDR; equal to `last.pt` when no validation ran) and `last.pt`
+  `--max-seconds`, `--max-steps` (steps in this run) and the stop rule also end the run. On any stop it writes `best.pt` (highest validation rhythm SDR; equal to `last.pt` when no validation ran) and `last.pt`
   (EMA weights, plain tensors, `weights_only` loads), `resume-state.pt`, `resume-adam.pt`, `summary.json` (`stopped` says why).
 - **Resume**: run the same command again with the same `--out`; it continues from `resume-state.pt` (model, EMA, optimiser,
   step, spend). Data order continues too: item i is a function of `(seed, i)`. A run that has spent its budget stops at once.
@@ -26,16 +26,17 @@ python -m tools.stemtrain.own3.train --stage F1|F2|D1 --init <ckpt> --data <dir>
 
 | Path | Content | Used by |
 |---|---|---|
-| `DIR/licence-safe/` | the licence-safe set at the paths in `tools/qa/stembench/licence_safe_index.json` (`licence_safe_fetch.py fetch`); else `$DJAI_LICENCE_SAFE` | real stems (tune half) and held-out validation clips |
+| `DIR/licence-safe/` | the licence-safe set at the paths in `tools/qa/stembench/licence_safe_index.json` (`licence_safe_fetch.py fetch`); else `$DJAI_LICENCE_SAFE` | real stems (tune half) and validation clips (tune hold-out) |
 | `DIR/drums/**/*.wav\|flac` | StemGMD / E-GMD drum clips, 44.1 kHz (CC BY 4.0), resampled once beforehand | rhythm side of remixes |
 | `DIR/teacher/<id>/{mix,rhythm,vocals}.wav` | teacher-labelled mixes from the current cascade, 44.1 kHz stereo; melody = mix - rhythm - vocals | D1 (required), optional elsewhere |
 
 **Held-out never trains.** A track trains only if `tools/qa/stems_split.py` puts it in `tune` *and* the index's own `split`
 is not `test` (the stricter union; at least 15 tracks excluded). `data.Tracks` refuses a held-out entry by id, `Own3Data`
 re-checks every id, and a teacher/drums folder with a held-out id in an entry name, or a MUSDB/MoisesDB-style path, is
-refused (`test_own3.py`). **Caveat on validation:** the design's stop rule reads held-out rhythm SDR, so `--val held-out`
-(default) *measures* on the 15 held-out clips (read only, never in a batch) and a stop picks the checkpoint by them. That makes
-the held-out score optimistic for G2; use `--val none` if G2 must be untouched, and then pick the checkpoint by step count.
+refused (`test_own3.py`). **Validation (`--val`):** default `tune-holdout`: 3 tune tracks, fixed by a hash of the id (`data.val_split`), are never
+trained on and pick `best.pt` and drive the stop rule; their ids are in `summary.json` (`val_set`). `--val none` skips it.
+`--val held-out` (the G1/G2 test tracks) is refused unless `--i-know-this-biases-g2` is given, because selecting on them biases G2.
+Real-data training therefore uses 12 tracks (about 0.7 h).
 
 Targets: rhythm = drums (+percussion) + bass (+808); vocals; melody = mix - rhythm - vocals. Augmentation (pitch-free):
 cross-song remix (rhythm X, vocals Y, melody Z), StemGMD/E-GMD drums as the rhythm of a remix, per-stem gain -6..+6 dB,

@@ -246,10 +246,10 @@ def test_cli_end_to_end_tiny(synth_root, tmp_path, monkeypatch):
     c.write_text(yaml.safe_dump(cfg(steps=6)))
     out = tmp_path / "out"
     T.main(["--stage", "F1", "--init", "tiny", "--data", str(data), "--out", str(out), "--max-usd", "5", "--max-steps", "4",
-            "--seed", "3", "--config", str(c), "--val", "held-out", "--workers", "0", "--chunk-s", str(CHUNK / 44100)])
+            "--seed", "3", "--config", str(c), "--val", "tune-holdout", "--workers", "0", "--chunk-s", str(CHUNK / 44100)])
     s = json.loads((out / "summary.json").read_text())
     assert (out / "best.pt").exists()
-    assert s["step"] == 4 and s["validations"]                    # validation ran on held-out clips (read only)
+    assert s["step"] == 4 and s["validations"]                    # validation ran on the tune hold-out tracks
     # the next stage starts from this stage's last.pt
     c2 = tmp_path / "f2.yaml"
     c2.write_text(yaml.safe_dump(cfg(stage="F2", steps=6, unfreeze_layers=1, torch_checkpoint=True)))
@@ -265,3 +265,40 @@ def test_d1_requires_teacher_data(synth_root, tmp_path):
     data.mkdir()
     with pytest.raises(SystemExit, match="teacher"):
         T.main(["--stage", "D1", "--init", "tiny", "--data", str(data), "--out", str(tmp_path / "o"), "--max-usd", "1"])
+
+
+def test_val_split_is_tune_only_fixed_and_disjoint_from_training():
+    train, val = D.val_split()
+    ids = lambda es: {e["id"] for e in es}  # noqa: E731
+    assert len(val) == 3 and ids(train).isdisjoint(ids(val))
+    assert (ids(train) | ids(val)) == {e["id"] for e in D.tune_entries()}
+    assert ids(val).isdisjoint(D.heldout_ids()) and ids(train).isdisjoint(D.heldout_ids())
+    assert [e["id"] for e in D.val_split()[1]] == [e["id"] for e in val]
+
+
+def test_no_heldout_id_is_read_in_training_or_validation(synth_root, tmp_path, monkeypatch):
+    read = []
+    real_read, real_clips = D.LS.read_track, D.LS.clips
+    monkeypatch.setattr(D.LS, "read_track", lambda e, r: (read.append(e["id"]), real_read(e, r))[1])
+    monkeypatch.setattr(D.LS, "clips", lambda e, r, count=3, seconds=30: (read.append(e["id"]), real_clips(e, r, count, seconds))[1])
+    data = tmp_path / "data"
+    data.mkdir()
+    (data / "licence-safe").symlink_to(synth_root)
+    c = tmp_path / "f1.yaml"
+    c.write_text(yaml.safe_dump(cfg(steps=8, val_every=2, mix_probs={"real_remix": 1, "real_plain": 1})))
+    out = tmp_path / "o"
+    T.main(["--stage", "F1", "--init", "tiny", "--data", str(data), "--out", str(out), "--max-usd", "5", "--max-steps", "6",
+            "--config", str(c), "--workers", "0", "--chunk-s", str(CHUNK / 44100)])
+    assert read and set(read).isdisjoint(D.heldout_ids())
+    s = json.loads((out / "summary.json").read_text())
+    assert s["val_set"] == [e["id"] for e in D.val_split()[1]] and s["validations"]
+    train_ids = {e["id"] for e in D.val_split()[0]}
+    assert not set(s["val_set"]) & train_ids
+
+
+def test_val_heldout_is_refused_without_the_flag(synth_root, tmp_path):
+    data = tmp_path / "d"
+    data.mkdir()
+    with pytest.raises(SystemExit, match="bias G2"):
+        T.main(["--stage", "F1", "--init", "tiny", "--data", str(data), "--out", str(tmp_path / "o"), "--max-usd", "1",
+                "--val", "held-out"])

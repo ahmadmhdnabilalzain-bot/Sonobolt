@@ -12,6 +12,7 @@ polarity flip of the whole item, soft limiter on the sum. Chunks are 8-10 s.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import sys
@@ -51,6 +52,16 @@ def tune_entries(index: list[dict] | None = None) -> list[dict]:
     return [t for t in index if t["id"] not in bad]
 
 
+VAL_SALT, VAL_TRACKS = "own3-val-20261203:", 3
+
+
+def val_split(index: list[dict] | None = None, n: int = VAL_TRACKS) -> tuple[list[dict], list[dict]]:
+    """(train entries, validation entries): ``n`` tune tracks, fixed by a hash of the id (same in every stage and run),
+    are set aside for checkpoint selection and the stop rule and are never trained on. Held-out tracks are in neither."""
+    tune = sorted(tune_entries(index), key=lambda e: hashlib.sha256((VAL_SALT + e["id"]).encode()).hexdigest())
+    return tune[n:], tune[:n]
+
+
 def assert_no_heldout(ids, bad: set[str] | None = None) -> None:
     bad = heldout_ids() if bad is None else bad
     hit = sorted(set(ids) & bad)
@@ -76,12 +87,12 @@ def rhythm_of(stems: dict[str, np.ndarray]) -> np.ndarray:
 
 
 class Tracks:
-    """Tune-half licence-safe tracks as (rhythm, vocals, melody) float32 arrays, read lazily and cached."""
+    """Tune-half licence-safe tracks (minus the fixed validation tracks of ``val_split``) as (rhythm, vocals, melody) float32 arrays, read lazily and cached."""
 
     def __init__(self, root: Path, entries: list[dict] | None = None, preload: bool = False):
         self.root = Path(root)
         LS.refuse_restricted(self.root)
-        self.entries = tune_entries() if entries is None else entries
+        self.entries = val_split()[0] if entries is None else entries
         assert_no_heldout([e["id"] for e in self.entries])
         self.cache: dict[str, dict[str, np.ndarray]] = {}
         if preload:

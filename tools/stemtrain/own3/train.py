@@ -2,7 +2,7 @@
 Design: docs/stems/OWN-3STEM-MODEL.md section 4 and 7. Never run paid from here: a pod runs this (session T1c's workflow).
 
   python -m tools.stemtrain.own3.train --stage F1|F2|D1 --init CKPT --data DIR --out DIR --max-usd N --max-steps N --seed N
-        [--usd-per-hour 0.27] [--max-seconds S] [--config YAML] [--batch N] [--chunk-s S] [--workers N] [--val held-out|none]
+        [--usd-per-hour 0.27] [--max-seconds S] [--config YAML] [--batch N] [--chunk-s S] [--workers N] [--val tune-holdout|none]
 
 ``--init`` is a Sonobolt checkpoint (``djai.lean.stems_sonobolt.load_checkpoint``), or ``tiny`` / ``tiny:SEED`` for the
 CPU test model. ``--data`` holds ``licence-safe/`` (the index's file paths), ``drums/`` (StemGMD/E-GMD) and ``teacher/``.
@@ -90,15 +90,11 @@ def set_checkpointing(model: torch.nn.Module, on: bool) -> None:
             m.use_torch_checkpoint = on
 
 
-# --------------------------------------------------------------------------- validation (held-out tracks, read only)
-def heldout_clips(root: Path, seconds: int = 30) -> list[dict]:
-    """One window per held-out track: dict(mix, rhythm, vocals, melody) arrays (t, 2). Used only to measure, never to train."""
-    idx = D.LS.load_index()
-    bad = D.heldout_ids(idx)
+# --------------------------------------------------------------------------- validation (read only)
+def val_clips_for(entries: list[dict], root: Path, seconds: int = 30) -> list[dict]:
+    """One window per entry: dict(mix, rhythm, vocals, melody) arrays (t, 2). Used only to measure, never to train."""
     out = []
-    for e in idx:
-        if e["id"] not in bad:
-            continue
+    for e in entries:
         c = D.LS.clips(e, root, count=1, seconds=seconds)
         if not c:
             continue
@@ -271,7 +267,7 @@ def run(cfg: dict, model: torch.nn.Module, data_root: Path, out: Path, *, max_us
                "mean_first5": float(np.mean(losses[:5])) if losses else None, "mean_last5": float(np.mean(losses[-5:])) if losses else None,
                "spent_usd_estimate": round(pos["spent_usd"], 4), "usd_per_hour": usd_per_hour, "elapsed_s": round(pos["elapsed_s"], 1),
                "dispatches": pos["dispatches"], "validations": vals, "device": device, "seed": seed,
-               "trainable_params": sum(p.numel() for p in heads + trunk)}
+               "val_set": [c["id"] for c in val_clips or []], "trainable_params": sum(p.numel() for p in heads + trunk)}
     (out / "summary.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
     log.close()
     return summary
@@ -293,8 +289,10 @@ def main(argv=None) -> None:
     ap.add_argument("--batch", type=int)
     ap.add_argument("--chunk-s", type=float)
     ap.add_argument("--workers", type=int, default=4)
-    ap.add_argument("--val", choices=["held-out", "none"], default="held-out",
-                    help="measure on the held-out clips every val_every steps (read only; never trained on)")
+    ap.add_argument("--val", choices=["tune-holdout", "none", "held-out"], default="tune-holdout",
+                    help="tune-holdout: 3 fixed tune tracks never trained on pick best.pt and the stop rule (default); "
+                         "held-out: the G1/G2 test tracks (refused without --i-know-this-biases-g2)")
+    ap.add_argument("--i-know-this-biases-g2", action="store_true")
     a = ap.parse_args(argv)
     cfg = yaml.safe_load((a.config or CONFIGS / f"{a.stage.lower()}.yaml").read_text(encoding="utf-8"))
     if cfg["stage"] != a.stage:
@@ -313,9 +311,14 @@ def main(argv=None) -> None:
     elif ck.suffix == ".pt" and ck.exists() and "meta" in torch.load(ck, map_location="cpu", weights_only=True):
         raise SystemExit("--init is a checkpoint written by train.py: also pass --base (the T1a checkpoint, for the architecture)")
     clips = None
-    if a.val == "held-out":
+    if a.val == "held-out" and not a.i_know_this_biases_g2:
+        raise SystemExit("--val held-out would select checkpoints on the G1/G2 test tracks and bias G2; "
+                         "use --val tune-holdout, or add --i-know-this-biases-g2")
+    if a.val != "none":
         root = a.data / "licence-safe" if (a.data / "licence-safe").exists() else D.LS.root_dir()
-        clips = heldout_clips(root)
+        idx = D.LS.load_index()
+        ents = D.val_split(idx)[1] if a.val == "tune-holdout" else [e for e in idx if e["id"] in D.heldout_ids(idx)]
+        clips = val_clips_for(ents, root)
     s = run(cfg, model, a.data, a.out, max_usd=a.max_usd, usd_per_hour=a.usd_per_hour, max_steps=a.max_steps,
             max_seconds=a.max_seconds, seed=a.seed, workers=a.workers, val_clips=clips)
     print(json.dumps(s, indent=1))
