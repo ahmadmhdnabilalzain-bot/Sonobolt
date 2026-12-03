@@ -34,6 +34,7 @@ PAD_S = 0.25         # seconds of context on each side of a stretched chunk
 VARISPEED_MAX = 0.02 # largest |ratio-1| rendered by resampling instead of Rubber Band
 COPY_TOL = 2         # frames: a bar this close to native length is copied, not stretched (Zrythm's 2-sample rule)
 DENSE_S = 0.05       # seconds of source time between anchors across a tempo ramp
+CMD_DELAY_S = 0.0    # seconds added to each tempo command time (the stretcher applies a command ahead of the audio it names)
 MERGE_REL = 1e-3     # neighbouring keyframe segments whose tempi differ by less than this share one command
 
 # Rubber Band options per kind of material (FFmpeg `rubberband` filter option names). "default" is the
@@ -258,7 +259,7 @@ def warp_keyframes(src: np.ndarray, anchors, rate: int, profile: str = "default"
     if not np.any(x):
         return np.zeros((n_out, 2), np.float32)
     segs = _segments(a)
-    cmds = "".join(f"{s / rate:.6f} rubberband tempo {t:.9f};\n" for s, t in segs[1:])
+    cmds = "".join(f"{s / rate + CMD_DELAY_S:.6f} rubberband tempo {t:.9f};\n" for s, t in segs[1:])
     cmd_path = None
     try:
         af = f"rubberband=tempo={segs[0][1]:.9f}:{_opts(profile)}"
