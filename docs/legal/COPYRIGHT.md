@@ -6,7 +6,9 @@ The operator of Sonobolt, named in section 2 ("the Operator", "we" or "us"), res
 
 ## 1. How the Service works
 
-Sonobolt is a private tool. Users choose and upload their own audio, and our software makes a mix for that user. We have no catalogue, no public pages and no sharing between users. We do not review uploads for rights before processing. Each user confirms at every upload that they hold the rights for the service they chose, and we keep a record of that confirmation. Audio is deleted under the Audio deletion rule in clause 9.1 of our Terms: songs and stems as soon as the mix render is ready, and the mix when its download period ends, when its download link is cancelled. We keep no backup of any of them. A deletion log, which holds no audio, shows when each file was deleted. Material may already be gone when your notice reaches us. We will tell you if it is, and we will keep the records we hold.
+Sonobolt is a private tool. Users choose and upload their own audio, and our software makes a mix for that user. We have no catalogue, no public pages and no sharing between users. We do not review uploads for rights before processing. Each user confirms at every upload that they hold the rights for the service they chose, and we keep a record of that confirmation. Audio is deleted under the Audio deletion rule in clause 9.1 of our Terms: songs and stems as soon as the mix render is ready, and the mix when the user's account is closed or we otherwise delete it under that clause. We keep no backup of any of them. A deletion log, which holds no audio, shows when each file was deleted. Material may already be gone when your notice reaches us. We will tell you if it is, and we will keep the records we hold.
+
+The Service is stream-only. A mix is made available to the user for streaming within the App and nowhere else, and the user may not download, copy, record or redistribute it (clauses 9.2 and 9.8 of our Terms). A download is allowed only by exception: the user must submit written copyright authorisation, from the record label or other rights holder, for every recording in the mix, and we must approve it (clause 9.11 of our Terms). If you are a rights holder and an authorisation attributed to you is not genuine, or you have withdrawn it, tell our agent (section 2) and we will treat it as a notice under section 5.
 
 ## 2. Our copyright agent
 
@@ -26,7 +28,7 @@ Your notice must be in writing and must include all of the following:
 
 1. Your physical or electronic signature, or that of a person authorised to act for the owner of the right.
 2. The work you say is infringed. If a single notice covers several works, include a representative list.
-3. The material you say is infringing, and enough information for us to find it: the order number or download link if you have it, and otherwise the title, the artist, the date, and how you came to know of it.
+3. The material you say is infringing, and enough information for us to find it: the order number or job link if you have it, and otherwise the title, the artist, the date, and how you came to know of it.
 4. Your name, address, telephone number and email.
 5. A statement that you believe in good faith that the use is not authorised by the owner, its agent or the law.
 6. A statement that the information in the notice is accurate and that you are authorised to act for the owner.
@@ -46,7 +48,7 @@ We will confirm receipt without undue delay, handle your notice in a timely, car
 
 ## 5. What we do when we receive a valid notice
 
-We act quickly. We stop any running job for the material, disable access to it and disable the download link. The material is then deleted under the Audio deletion rule, unless we must keep it for a specific legal claim (clause 9.7 of our Terms). We put the SHA-256 hash of each file named in the notice on a block list, so that the identical file is refused in later jobs. We promptly tell the user and give them a copy or summary of the notice unless the law prevents it, along with our reasons and how they can challenge the decision. We record the notice against the account. We may keep the evidence record and order record for the job, as our Privacy Policy explains.
+We act quickly. We stop any running job for the material, disable access to it, including streaming, and revoke any licensed download of it. The material is then deleted under the Audio deletion rule, unless we must keep it for a specific legal claim (clause 9.7 of our Terms). We put the SHA-256 hash of each file named in the notice on a block list, so that the identical file is refused in later jobs. We promptly tell the user and give them a copy or summary of the notice unless the law prevents it, along with our reasons and how they can challenge the decision. We record the notice against the account. We may keep the evidence record and order record for the job, as our Privacy Policy explains.
 
 ## 6. Counter-notice
 
@@ -59,7 +61,7 @@ If you believe your material was removed by mistake or misidentification, send o
 
 We will promptly send a copy to the person who sent the notice and tell them we will restore the material in 10 business days. We will restore it not less than 10 and not more than 14 business days after we receive the counter-notice, unless our agent first receives notice that they have filed a court action to restrain the alleged infringement.
 
-Because audio is deleted on a schedule, we may no longer hold the material. We cannot restore what has been deleted. In that case we will remove the strike if the counter-notice stands, and you may place a new order subject to our Terms.
+Because audio is deleted under our Terms, we may no longer hold the material, for example because the account was closed. We cannot restore what has been deleted. In that case we will remove the strike if the counter-notice stands, and you may place a new order subject to our Terms.
 
 ## 7. False statements
 

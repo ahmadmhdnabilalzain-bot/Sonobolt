@@ -2,7 +2,7 @@
 
 Version 2026-11-09
 
-These Terms are a contract between you and the Operator named in clause 1.1. Please read clauses 5, 6, 8, 9, 10, 16, 17 and 20 with particular care. They put responsibility for your uploads on you, explain why a mix comes with no right to play it in public, set out the price and the hold on your card, and limit what you can claim from us.
+These Terms are a contract between you and the Operator named in clause 1.1. Please read clauses 5, 6, 8, 9, 10, 16, 17 and 20 with particular care. They put responsibility for your uploads on you, explain why a mix is stream-only and comes with no right to play it in public, set out the price and the hold on your card, and limit what you can claim from us.
 
 In brief, and without replacing the clauses below:
 
@@ -12,8 +12,8 @@ In brief, and without replacing the clauses below:
 - Buying or downloading a song does not by itself give you those rights.
 - We give you no right to play a mix in public. Venues, stores and other businesses need their own licences.
 - The service is private. There is no public sharing and no catalogue, and we do not supply music.
-- We delete your songs and stems as soon as your mix render is ready, and we keep no backup or other copy of them. The finished mix stays for the 24 hours of its link, then it is deleted and the link stops working. A deletion log, with no audio in it, records each file we delete. Records of your order, your confirmations and your invoice, which contain no audio, stay for the periods in our Privacy Policy (clause 9.6).
-- Your mix reaches you as a private download link sent to your account's email address. The link is open for 24 hours from the moment we send it. We keep no backup, so that download is the only copy. A mix not downloaded in time cannot be restored, and another mix is a new order at the full price. If the fault is ours, for example the link never reaches you or does not work, we send it again at no charge (clause 9).
+- We delete your songs and stems as soon as your mix render is ready, and we keep no backup or other copy of them. The finished mix stays available to stream in your account for as long as your account exists, and we warn you before an account is closed (clause 9.12). A deletion log, with no audio in it, records each file we delete. Records of your order, your confirmations and your invoice, which contain no audio, stay for the periods in our Privacy Policy (clause 9.6).
+- The Service is stream-only. Your mix is made available to stream inside the App, and nowhere else. You get no download and no copy, and you may not record or capture the stream (clauses 9.2 and 9.8). A download is available only by exception: you must give us written copyright authorisation from the record label or other rights holder for every recording in the mix, and we must approve it (clause 9.11).
 - You do not choose the length of the mix. We estimate it from your songs and show it, with the price at AED 99 per hour, before you pay. When you confirm, we hold the estimated price plus 10% on your card. We charge only the exact length we deliver, never more than the hold, and we release the rest (clause 10).
 - The Service is for people who live in the United Arab Emirates. If you are a consumer, your rights under UAE consumer law still apply. Clause 18 sets them out.
 
@@ -34,7 +34,7 @@ In brief, and without replacing the clauses below:
 - checks your files and analyses each song;
 - prepares each song for mixing, using software that runs on servers we rent in the United Arab Emirates, including a temporary machine that we start for your order and delete when it ends (where it needs the words in the vocals, our own software finds them, and we use no outside lyrics source);
 - sets the running order, edits the songs, joins them with transitions and renders a single mix; and
-- checks the mix automatically and delivers it by emailing you a private download link.
+- checks the mix automatically and makes it available for you to stream in the App (clause 9.2).
 
 2.2 The Services. For each job you choose one of these services ("Services"). The last column lists the acts each Service needs, which are the acts you license to us for it (clause 6.6).
 
@@ -57,7 +57,7 @@ In brief, and without replacing the clauses below:
 
 3.2 There is no public sharing. The App has no public pages, galleries, search, feeds or user-to-user sharing. We do not publish your uploads or your mix, and we do not make them available to other customers.
 
-3.3 A mix is reached through the private download link we email you, and through your job's private link. Anyone holding either link can open the mix until it is deleted. After that, the job's link still shows the job's status and its invoice, without your name or email, until those records are deleted. Treat both like a password and do not post them.
+3.3 A mix is streamed inside the App, when you are signed in to your account (clause 9.2). Your job's private link shows the job's status and its invoice, without your name or email, until those records are deleted. Treat that link like a password and do not post it.
 
 3.4 We do not use your audio, stems or mixes to train machine-learning models, to build a catalogue or reference library, or for any other customer.
 
@@ -87,7 +87,7 @@ In brief, and without replacing the clauses below:
 
 5.4 One account per person. Keep your details accurate and your access secure, and do not let anyone else use your account. You are responsible for what happens on your account unless it happened without your fault.
 
-5.5 You can delete your account at any time in the App's account settings, on our website, or by writing to support@sonobolt.com. When you do, we cancel unfinished jobs and refund them under clause 10.5, delete all audio we still hold for you, including a mix you have not downloaded, and stop every download link. Clause 9.6 and the Privacy Policy explain which records we must keep after that.
+5.5 You can delete your account at any time in the App's account settings, on our website, or by writing to support@sonobolt.com. When you do, we cancel unfinished jobs and refund them under clause 10.5, delete all audio we still hold for you, including your mixes, and end all access to them (clause 9.12). The App warns you of this before you confirm. Clause 9.6 and the Privacy Policy explain which records we must keep after that.
 
 ## 6. Your uploads and your responsibility
 
@@ -121,13 +121,15 @@ In brief, and without replacing the clauses below:
 
 (c) the duration: from upload until the audio and mix are deleted under clause 9; and
 
-(d) the place: the servers we rent to run the App ("the App's servers"), including the temporary machine that makes your mix, in the country named in our Privacy Policy, and delivery to you by email.
+(d) the place: the servers we rent to run the App ("the App's servers"), including the temporary machine that makes your mix, in the country named in our Privacy Policy, and making the mix available to you to stream in the App.
 
 6.7 If your confirmation is false, you are responsible to us for the harm that follows, under clause 16, and we may refuse further jobs from you.
 
 6.8 New Services. Accepting these Terms at sign-up gives us no licence for a Service that is not in clause 2.2 when you tick the rights box. When we add a Service, you license it only by choosing it and ticking the rights box that names it, under clause 6.6. Any right you do not give us in that way stays with you or with whoever holds it.
 
 6.9 Your music is your responsibility. As between you and us, you alone are responsible for the music you upload, for having the rights to it and for what you do with your mix. This does not limit any duty the law places on us that a contract cannot change.
+
+6.10 Your warranty about your uploads. Each time you upload a file, you represent and warrant that you own it or hold, from the owners of every right in it (the sound recording, the musical composition and the lyrics, and any performance), the written rights described in clause 6.2; that you are entitled to give us the licence in clause 6.6; and that you are not uploading it to obtain from us a copy of the song. You give this warranty again for every job, and it stays true until the job's audio is deleted. A breach is a serious breach for the purposes of clauses 13.1 and 13.2. Clauses 6.5 and 6.7 and clause 16 apply to it.
 
 ## 7. Your mix
 
@@ -137,7 +139,7 @@ In brief, and without replacing the clauses below:
 
 7.3 We license you to use the Added Material only as part of your mix. You may not extract it or sell it separately.
 
-7.4 Unless you hold the rights to do so, you may not sell, distribute, stream or publish a mix.
+7.4 You may not download, copy, sell, distribute, stream outside the App or publish a mix, and you may not let anyone else do so. The only exception is a licensed download approved under clause 9.11, and even then only within the Authorisation and the rights you hold.
 
 7.5 You may not present generated or added vocals as the voice or endorsement of a real person.
 
@@ -153,15 +155,15 @@ In brief, and without replacing the clauses below:
 
 8.5 If you are a business customer, you promise that you hold every licence needed for your use in each place the mix will be played, and you will give us the licence references if we ask.
 
-## 9. Download period and deletion
+## 9. Streaming, licensed download, retention and deletion
 
-9.1 **Audio deletion rule:** we delete your uploads, stems and working files as soon as your mix render is ready, including our automatic check of it. We keep the finished mix until 24 hours after we send its download link, and then we delete it. If a job ends without a mix, we delete everything we hold of its audio when it ends.
+9.1 **Audio deletion rule:** we delete your uploads, stems and working files as soon as your mix render is ready, including our automatic check of it. We keep the finished mix, for streaming in your account, for as long as your account exists (clause 9.12), and then we delete it. If a job ends without a mix, we delete everything we hold of its audio when it ends.
 
-9.2 When your mix is ready we email a private download link to your account's email address, which you confirmed with a code. We send it as soon as the mix is ready. The link works for 24 hours from when we send it, and never beyond 24 hours after the mix was ready. When the mix is deleted under the Audio deletion rule, we cancel the link and it stops working for good. This is the only copy: we keep no backup and cannot restore a mix once it is deleted. Please download it in time and keep your own copy.
+9.2 Stream-only. The Service is a streaming service, and this clause applies to every Service in clause 2.2 and to any other product or feature we offer, including an intro added to your songs. We make each mix available for streaming within the App only, while you are signed in to your account. Subject to clause 9.11, we grant you a limited, personal, non-exclusive, non-transferable, non-sublicensable and revocable licence to stream your mix within the App, for your own use and only as far as your own rights allow (clauses 6, 7 and 8). The licence gives you no right to download, copy, store, export, transfer, publicly perform or redistribute a mix, or any part of it, in any form. The App uses a simple player and no digital rights management. The absence of a technical barrier is not permission to do any act that this clause withholds. We keep no backup of a mix, and we cannot restore one once it is deleted.
 
-9.3 A mix is delivered when we send the email with its download link. A job ends without a mix when it fails, when you withdraw from it, when we stop it, or when we decline a held mix. If our automatic check holds a mix for review (clause 2.4), your songs and stems are deleted on the same rule and only the mix remains. A person must decide within the 24 hours that clause 9.4 gives the job, counted from your confirming the order. If they approve it in time, we deliver it and the 24 hours in the rule start when we send its link. If they decline it, or nobody decides in time, we delete the mix and clause 10.5 applies.
+9.3 A mix is delivered when it is available for you to stream in your account. A job ends without a mix when it fails, when you withdraw from it, when we stop it, or when we decline a held mix. If our automatic check holds a mix for review (clause 2.4), your songs and stems are deleted on the same rule and only the mix remains. A person must decide within the 24 hours that clause 9.4 gives the job, counted from your confirming the order. If they approve it in time, we deliver it. If they decline it, or nobody decides in time, we delete the mix and clause 10.5 applies.
 
-9.4 Deletion is automatic. If a file cannot be removed at the first attempt, a task retries about every 10 minutes, so deletion can happen shortly after the time stated. Your songs are on our servers while your job waits and is processed. We aim to finish in about the length of your mix. A job not finished within 24 hours of your confirming the order fails: we cancel it, release the hold and charge nothing (clause 10.5), and then the rule applies. In every case your songs, stems and mix are gone no later than 48 hours after you confirm the order. Files from an upload interrupted before its job started, and temporary files a crash leaves behind during the quality check, are deleted once they are older than 24 hours. Deletion removes the files from the job's storage; we do not overwrite the disk. We make no backup or snapshot of uploads, stems or mixes. A deletion log records each file we delete by its SHA-256 hash, its size and the time. It holds no audio and no file names, and we can show it to a court or an authority as evidence of deletion.
+9.4 Deletion is automatic. If a file cannot be removed at the first attempt, a task retries about every 10 minutes, so deletion can happen shortly after the time stated. Your songs are on our servers while your job waits and is processed. We aim to finish in about the length of your mix. A job not finished within 24 hours of your confirming the order fails: we cancel it, release the hold and charge nothing (clause 10.5), and then the rule applies. In every case your songs and stems are gone no later than 48 hours after you confirm the order, and a mix from a job that ends without delivery is gone by then too. Files from an upload interrupted before its job started, and temporary files a crash leaves behind during the quality check, are deleted once they are older than 24 hours. Deletion removes the files from the job's storage; we do not overwrite the disk. We make no backup or snapshot of uploads, stems or mixes. Deleting a mix at the end of its retention under clause 9.12 is also automatic. A deletion log records each file we delete by its SHA-256 hash, its size and the time. It holds no audio and no file names, and we can show it to a court or an authority as evidence of deletion.
 
 9.5 We do not send your audio to any outside stem-separation provider.
 
@@ -179,10 +181,33 @@ These contain no audio, and they are designed not to contain lyrics.
 
 9.7 We may keep particular audio longer only where the law, a court or an authority requires it, or where we need it for a specific legal claim, and only for that purpose.
 
-9.8 If you do not download a mix in time, we are not responsible for its loss. We cannot restore it, and another mix is a new order at the full price. This clause does not apply where clause 9.9 does, and it does not affect clause 10.10 or clause 18.
+9.8 Circumvention is prohibited. You may not record, rip, capture, screen-record, tap, intercept or otherwise copy the stream or any mix, or any part of one, by any means, including audio-capture or stream-ripping software, loopback or analogue recording, browser or developer tools, network interception, or any automated means. You may not ask, help or allow anyone else to do so. If we reasonably believe that you have breached this clause, we may suspend your access to one or more mixes or to your account straight away, and we may terminate your account under clause 13. Clause 13.1 applies to our reasons, clause 10.9 applies to refunds, and we may also take any other step the law allows, including a claim under clause 16. This clause does not affect clause 10.10 or clause 18.
 
-9.9 Delivery is our job, so a failure on our side costs you nothing. If our email cannot be sent, we keep trying for up to 24 hours after the mix was ready. If the link has still not reached you by then, we cancel the order, delete the mix and clause 10.5 applies, so you pay nothing. If the link does not reach you or does not work through a fault on our side, tell us at support@sonobolt.com and we will send a new link at no charge while we still hold the mix. It works until the mix is deleted, which is no later than 48 hours after you confirmed the order. If we no longer hold it, we will re-run the job at no cost when you upload the songs again, or refund that order, as you prefer.
+9.9 Delivery is our job, so a failure on our side costs you nothing. If we cannot make the mix available to stream, we keep trying for up to 24 hours after the mix was ready. If it is still not available by then, we cancel the order, delete the mix and clause 10.5 applies, so you pay nothing. If a mix does not play, or does not appear in your account, through a fault on our side, tell us at support@sonobolt.com and we will put it right at no charge while we still hold the mix. If we no longer hold it, we will re-run the job at no cost when you upload the songs again, or refund that order, as you prefer.
+
 9.10 We aim to deliver in about the length of your mix, and a job not finished within 24 hours of your confirming the order fails (clause 9.4). Beyond that we give no delivery time, so do not order a mix for a fixed date or event.
+
+9.11 Licensed download (by exception). A download is not part of the Service. We may, at our sole discretion, allow a download of a mix ("Licensed Download") only on these terms:
+
+(a) Request. You request it in writing at support@sonobolt.com, or through any form the App offers, naming the mix. You must submit, with the request, documentary evidence ("the Authorisation") of copyright authorisation, from the record label or other rights holder, for every recording used in that mix. Where the holder of the rights in a musical composition is a different person, the Authorisation must also come from that person, unless you show that we need no such authorisation.
+
+(b) What the Authorisation must be. It must be (i) in writing and signed, or signed electronically, by the rights holder or by a person with authority to act for it; (ii) specific to the works, naming each recording and its artist, and to the intended use, which here is the download of the mix and the way you will use it; and (iii) verifiable, giving us the name and contact details of the signatory and of the rights holder, so that we can confirm it with them. A general statement, a licence of a kind that is not specific to the works, or proof that you bought or streamed a song, is not an Authorisation (clause 6.3). If it is not in English or Arabic, you must also give us a translation we can rely on.
+
+(c) Our decision. We may verify the Authorisation, including by contacting the rights holder, ask you for more evidence, or refuse the request, at our sole discretion. We will tell you our decision. We are not bound to approve a request, and an approval is not a statement by us that your use is lawful (clause 8.4). Until we approve a request in writing, clause 9.2 applies and no download is available.
+
+(d) Your warranty and indemnity. When you submit an Authorisation you represent and warrant that it is genuine, complete and in force, that it covers every recording in the mix and the use you intend, and that you have not altered it or left anything out. You will indemnify us and our owners, staff and service providers against third-party claims, and the losses, amounts paid to rights holders, costs and reasonable legal fees that follow, arising from the Authorisation being false, incomplete, withdrawn or exceeded, or from your use of a Licensed Download. For a business customer this is on the terms of clause 16.1. For a consumer it is on the terms of, and limited as in, clause 16.2.
+
+(e) What an approval gives you. If we approve, we make that mix available to download, in the way and for the period we tell you, and we give you a limited, personal, non-exclusive, non-transferable and revocable licence to download one copy and use it within the Authorisation and the rights you hold. An approval gives you no right in any song, applies only to the mix and the use named in the request, and does not change clauses 6, 7, 8 and 11 or clause 16.
+
+(f) Revocation. We may revoke a Licensed Download, disable access to the downloadable copy and require you to stop using and to delete every copy you made, if the Authorisation proves false or incomplete, expires or is withdrawn, or if you use the mix beyond its scope. You must tell us at once if you learn that the rights holder has withdrawn or limited the authorisation. Clause 13.1 applies to our reasons, and clause 10.9 applies to refunds.
+
+(g) Fee. A Licensed Download may carry a fee. We have set none at the date of these Terms. Any applicable fee is the one shown at the time of request, and it is payable before we make the download available. You pay nothing for a request we refuse. Clauses 10.1 to 10.3 do not apply to that fee.
+
+(h) Records. We keep the request, the Authorisation and our decision with the evidence record in clause 6.4, for the period stated in the Privacy Policy, and may use them as that clause describes.
+
+9.12 Retention and account closure. A mix stays available to stream in your account for as long as the account exists, subject to clauses 9.8, 9.13 and 13. When your account is closed, whether by you under clause 5.5 or by us under clause 13, your access to every mix ends and we delete the mixes under the Audio deletion rule. Before we close an account, we warn you by email to your account's address and in the App, at least 30 days beforehand for a closure under clause 13.2, and the App warns you before you confirm a closure that you ask for. We may close an account without that warning only where clause 13.2 allows immediate closure, or where the law, a court or an authority requires it. A Licensed Download copy that you already hold is not affected by the closure of the account, unless we revoke it under clause 9.11(f).
+
+9.13 Dormant accounts. [OWNER DECISION PENDING] Whether and when we delete the mixes of an account that has not been used for a set period is not decided. The suggestion is 24 months, with a warning by email at least 30 days before deletion. Until this clause is completed, no account is closed or deleted for inactivity.
 
 ## 10. Price, payment and refunds
 
@@ -194,11 +219,11 @@ These contain no audio, and they are designed not to contain lyrics.
 
 10.4 Payment is through the checkout offered in the App, operated by Stripe on the web, which places the hold in clause 10.2 and takes the final charge. We take no payment except through a checkout you confirm. Your card statement will show QUOTESDONE* SONOBOLT. Until online checkout is switched on, invoices show as unpaid, and we will tell you before any invoice becomes payable. If you pay in the App through Apple's App Store or Google Play, the price shown there before you pay applies, that store collects the payment, and its refund process applies first. If the store charges VAT or another tax on its sale, that is the store's charge, included in its price. Where these Terms or the law give you a refund that the store does not make, we pay it to you ourselves.
 
-10.5 You pay nothing for a mix we do not deliver. If a job fails, or we decline a held mix, or we cannot send its download link, or we stop a job before delivery for any reason, the invoice is voided and nothing is owed. We release the hold and refund anything already collected for it, unless a sanctions law forbids the refund.
+10.5 You pay nothing for a mix we do not deliver. If a job fails, or we decline a held mix, or we cannot make it available to stream, or we stop a job before delivery for any reason, the invoice is voided and nothing is owed. We release the hold and refund anything already collected for it, unless a sanctions law forbids the refund.
 
 10.6 If we collect more than the final price, we refund the difference to your original payment method within 14 days after delivery.
 
-10.7 If a delivered mix is faulty, for example corrupted or materially different from what you ordered, tell us at support@sonobolt.com, ideally before the download period ends. A mix that is shorter or longer than the estimate is not a fault by itself: you pay for the length delivered (clause 10.2). We will re-run the job at no cost or refund that order, as you prefer. We deleted the songs when the render was ready, so a re-run needs you to upload them again. Consumers also keep the remedies in clause 18.
+10.7 If a delivered mix is faulty, for example corrupted or materially different from what you ordered, tell us at support@sonobolt.com as soon as you can. A mix that is shorter or longer than the estimate is not a fault by itself: you pay for the length delivered (clause 10.2). We will re-run the job at no cost or refund that order, as you prefer. We deleted the songs when the render was ready, so a re-run needs you to upload them again. Consumers also keep the remedies in clause 18.
 
 10.8 A difference in taste is not a fault. Refunds for reasons of taste are at our discretion, unless the law gives you a right to one.
 
@@ -213,9 +238,10 @@ You may not:
 - upload audio without the rights described in clause 6, including leaked, stolen or unreleased audio, or audio taken from streaming or video services in breach of their terms or by bypassing protection;
 - upload unlawful content, sexual content involving minors, content inciting violence or hatred, or private recordings of people without the consent the law requires;
 - use the Service to impersonate a real person or imitate their voice in a misleading way;
-- post your download link publicly, or publish, sell or distribute a mix without the rights to do so;
+- record, rip, capture or otherwise copy the stream or a mix, download a mix other than under clause 9.11, or post your job link or let anyone use your account to reach a mix (clauses 7.4 and 9.8);
+- publish, sell or distribute a mix without the rights to do so;
 - use a mix in any public or commercial setting without the licences described in clause 8;
-- give false information in a confirmation, or tick a box for someone else without their authority;
+- give false information in a confirmation, or tick a box for someone else without their authority, or submit an Authorisation that is false, altered or incomplete (clause 9.11);
 - avoid a suspension, a termination or our repeat-infringer policy, including by opening another account;
 - resell the Service or give others access to it without our written agreement;
 - copy, decompile, disassemble or reverse engineer the Service or its software, or try to work out how the Service makes a mix, including by studying or analysing its outputs for that purpose, unless the law gives you a right we cannot exclude;
@@ -229,7 +255,7 @@ Our software, its methods and the way the Service makes a mix are our confidenti
 
 12.1 Our Copyright Policy explains how to complain about material, how to send a counter-notice, and how we handle repeat infringers.
 
-12.2 On a valid notice we may stop a job, delete the material and disable a link. We will tell you, unless the law prevents it, and give you our reasons and your options.
+12.2 On a valid notice we may stop a job, delete the material and disable access to it. We will tell you, unless the law prevents it, and give you our reasons and your options.
 
 12.3 We terminate, in appropriate circumstances, the accounts of users who repeatedly upload without the rights in clause 6, even if they never share a mix.
 
@@ -267,11 +293,11 @@ Payment through Stripe, and getting or paying for the App through Apple's App St
 
 17.1 Nothing in these Terms limits or excludes our liability for death or personal injury caused by negligence, for fraud, for wilful misconduct or gross negligence, for your mandatory consumer rights, or for anything else that the law says cannot be limited or excluded.
 
-17.2 Subject to clauses 17.1 and 17.4, we are not liable for indirect or consequential loss, or for loss of profit, revenue, goodwill or data, or for anything you lose because you did not download a mix during the download period.
+17.2 Subject to clauses 17.1 and 17.4, we are not liable for indirect or consequential loss, or for loss of profit, revenue, goodwill or data, or for anything you lose because your account was closed after we warned you under clause 9.12.
 
 17.3 Subject to clauses 17.1 and 17.4, our total liability for all claims arising in any 12-month period is limited to the greater of (a) what you paid us in those 12 months and (b) AED 400.
 
-17.4 Consumers. Clauses 17.2 and 17.3 do not apply to you. We are liable for loss you suffer that is a foreseeable result of our breaking these Terms or failing to use reasonable care and skill. We are not liable for loss that was not foreseeable when you placed the order, or for loss you could have avoided by downloading your mix during the download period. Because we give no delivery time (clause 9.10), loss from a missed date or event is not foreseeable unless you told us the date in writing before ordering and we accepted it.
+17.4 Consumers. Clauses 17.2 and 17.3 do not apply to you. We are liable for loss you suffer that is a foreseeable result of our breaking these Terms or failing to use reasonable care and skill. We are not liable for loss that was not foreseeable when you placed the order, or for loss you could have avoided by acting on a warning we gave you under clause 9.12. Because we give no delivery time (clause 9.10), loss from a missed date or event is not foreseeable unless you told us the date in writing before ordering and we accepted it.
 
 ## 18. Mandatory consumer rights
 
