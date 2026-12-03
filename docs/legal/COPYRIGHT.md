@@ -59,13 +59,13 @@ If you believe your material was removed by mistake or misidentification, send o
 3. A statement that the information is true and that you believe in good faith the material was removed by mistake or misidentification.
 4. Your name, address, telephone number and email, and your consent to the jurisdiction of the courts of the Emirate of Dubai in any claim by the person who sent the notice.
 
-We will promptly send a copy to the person who sent the notice and tell them we will restore the material in 10 business days. We will restore it not less than 10 and not more than 14 business days after we receive the counter-notice, unless our agent first receives notice that they have filed a court action to restrain the alleged infringement.
+We will promptly send a copy to the person who sent the notice and tell them we will restore the material in 10 business days. We do not claim any legal safe harbour. These steps are our own policy, and if a court or an authority orders otherwise, we follow the order. We will restore it not less than 10 and not more than 14 business days after we receive the counter-notice, unless our agent first receives notice that they have filed a court action to restrain the alleged infringement.
 
 Because audio is deleted under our Terms, we may no longer hold the material, for example because the account was closed. We cannot restore what has been deleted. In that case we will remove the strike if the counter-notice stands, and you may place a new order subject to our Terms.
 
 ## 7. False statements
 
-A person who knowingly and materially misrepresents that material is infringing, or that material was removed by mistake or misidentification, must compensate the harm it causes (Civil Transactions Law, Article 246). US law has a similar rule in section 512(f) of the Copyright Act. We may stop acting on notices from anyone who repeatedly sends notices that are plainly unfounded.
+A person who knowingly and materially misrepresents that material is infringing, or that material was removed by mistake or misidentification, must compensate the harm it causes (Civil Transactions Law, Federal Decree-Law No. 25 of 2025, the general rule on harmful acts, Article 246). US law has a similar rule in section 512(f) of the Copyright Act. We may stop acting on notices from anyone who repeatedly sends notices that are plainly unfounded.
 
 ## 8. Repeat infringers
 
