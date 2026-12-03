@@ -295,7 +295,7 @@ Order: 1 -> 2 -> 3 -> 5 -> 6; 4 any time after 3; 7 after 2 and 3; 8 after 6; 9 
 
 ## 9. Other products
 
-The owner's 24 h rule names mixes. For the rest the same machines carry the load; the 24 h is assumed here until he says otherwise.
+The 24 h deadline covers Intros and Stems as well (coordinator, 3 Dec). The same machines carry the load.
 
 | Product | Work per track | Load of 100 tracks of 3.5 min | Note |
 |---|---|---|---|
@@ -311,8 +311,8 @@ The owner's 24 h rule names mixes. For the rest the same machines carry the load
 
 1. **The UAE provider**, after `HOSTING-OPTIONS-UAE.md`; and the allowlists of 7.2.
 2. **Layout A (one box, lowest bill, single point of failure) or B (two boxes, recommended)** (section 5.4).
-3. **The length estimator**: 30 songs an hour (the owner) or 42 (the code's fit). It moves the price and the sizing by 40%.
-4. **A mastering product spec**, and whether the 24 h also covers Intros and stems.
+3. ~~The length estimator~~ settled: 120 tracks per 4 h is the design point (30 songs an hour, 120 s cap); 168 stays as sensitivity; `pricing.py` changes in the Mix single-mode PR, not here.
+4. **A mastering product spec** (the 24 h already covers Intros and Stems).
 5. **Spend approvals** when the time comes: the T-2 load test and the optional real 4 h order on test audio.
 
 ## 11. Unmeasured; measure before relying on this
