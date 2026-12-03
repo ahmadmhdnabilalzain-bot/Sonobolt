@@ -44,7 +44,7 @@ import soundfile as sf
 from scipy.signal import butter, sosfiltfilt
 
 from . import SAMPLE_RATE, ModelError
-from .audio_io import load
+from .audio_io import load as load_audio
 from . import stems_local as L
 
 NAME = "Sonobolt audio splitter"
@@ -367,7 +367,7 @@ def separate(src, out_dir=None, settings: dict | None = None, *, model_loader=No
     settings)`` defaults to ``load_splitter``. rhythm + vocals + melody == mix to float32 rounding."""
     cfg = {**L.SETTINGS, **(settings or {})}
     started = time.perf_counter()
-    mix = _as_stereo(load(src, SAMPLE_RATE) if isinstance(src, (str, Path)) else src)
+    mix = _as_stereo(load_audio(src, SAMPLE_RATE) if isinstance(src, (str, Path)) else src)
     try:
         model = (model_loader or load_splitter)(checkpoint_path(cfg), cfg)
         stems = split_array(mix, model, cfg, started=started, progress=progress, log=log)
@@ -423,3 +423,39 @@ def separate_to_stems_local(mix: np.ndarray, out: Path, cfg: dict, started: floa
     progress(1.0)
     return {**paths, "rate": SAMPLE_RATE, "seconds": len(mix) / SAMPLE_RATE, "wall_s": time.perf_counter() - started,
             "model": NAME, "bass_approximate": lay["approximate"]}
+
+
+# --------------------------------------------------------------------------- coordinator contract (PR #326)
+def load(ckpt, device: str | None = None):
+    """``f(mix) -> {"rhythm", "vocals", "melody"}``: ``mix`` is (frames, 2) float32 at 44.1 kHz (mono (frames,) is
+    duplicated); the arrays come back (frames, 2) float32 and sum to ``mix``. ``device`` None follows ``stems_local``."""
+    settings = {"device": device} if device else {}
+    model = load_splitter(ckpt, settings)
+
+    def f(mix: np.ndarray) -> dict:
+        return split_array(_as_stereo(mix), model, settings)
+    f.device, f.meta = model.device, model.meta
+    return f
+
+
+def _main(argv=None) -> int:
+    import argparse
+    import json
+    ap = argparse.ArgumentParser(prog="python -m djai.lean.stems_sonobolt",
+                                 description="Cut a Mega53 checkpoint down to the Sonobolt splitter (surgery).")
+    ap.add_argument("--ckpt", required=True, help="Mega53 v1.0.21 checkpoint")
+    ap.add_argument("--config", help="Mega53 yaml (model: section); default is the design doc's reading")
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--report", help="write the metadata as JSON here")
+    ap.add_argument("--rhythm", default="drums", help="comma list of Mega53 heads for rhythm, e.g. drums,bass")
+    ap.add_argument("--dtype", default="float16", choices=("float16", "float32", "bfloat16"))
+    a = ap.parse_args(argv)
+    meta = surgery(a.ckpt, a.out, rhythm_sources=tuple(a.rhythm.split(",")), yaml_path=a.config, dtype=a.dtype)
+    if a.report:
+        Path(a.report).write_text(json.dumps(meta, indent=1), encoding="utf-8")
+    print(json.dumps({k: v for k, v in meta.items() if k != "model"}))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(_main())

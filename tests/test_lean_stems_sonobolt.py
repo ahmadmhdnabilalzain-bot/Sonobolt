@@ -221,3 +221,14 @@ def test_stems_local_recipe_hook(ckpt, tmp_path):
     mix = sf.read(str(tmp_path / "in.wav"), dtype="float32")[0]
     assert np.abs(d + v + m - mix).max() < 1e-5
     assert L.SETTINGS["recipe"] == "cascade"       # the default is unchanged until the model passes its gates
+
+
+def test_load_contract_and_cli(mega_like, ckpt, tmp_path):
+    f = S.load(ckpt, "cpu")
+    mix = song(0.5)
+    r = f(mix)
+    assert set(r) == {"rhythm", "vocals", "melody"} and np.abs(r["rhythm"] + r["vocals"] + r["melody"] - mix).max() < 1e-5
+    torch.save(mega_like.state_dict(), tmp_path / "m.ckpt")
+    # the CLI has no flag for the tiny config, so only its failure path is exercised here (real yaml absent)
+    with pytest.raises(ModelError):
+        S._main(["--ckpt", str(tmp_path / "missing.ckpt"), "--out", str(tmp_path / "o.pt")])
