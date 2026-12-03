@@ -414,6 +414,8 @@ def main(argv=None) -> None:
     a.add_argument("--v2", action="store_true",
                    help="also write analysis_v2.json + waveform_v2.json (tempo curve, voted beat 1, "
                         "phrases, hot cues, QA); analysis.json is left unchanged (djai.lean.upgrade)")
+    an = sub.add_parser("analysis", help="write analysis_record.json (schema analysis_record/1) for track work dirs")
+    an.add_argument("tracks", nargs="+", type=Path, help="track work dirs (WORK/<song>)")
     pr = sub.add_parser("prepare", help="DJ edit per song: 8-bar intro + song + 8-bar outro")
     pr.add_argument("songs", nargs="+", type=Path)
     pr.add_argument("--work", type=Path, required=True)
@@ -475,8 +477,13 @@ def main(argv=None) -> None:
                              "hears less than the critic that ran at the end of the render")
     args = ap.parse_args(argv)
     global MVSEP_ROOT, SECTIONS
-    MVSEP_ROOT = args.mvsep_root
+    MVSEP_ROOT = getattr(args, "mvsep_root", None)
     SECTIONS = getattr(args, "sections", "auto")
+    if args.cmd == "analysis":
+        from .analysis import record as analysis_record      # deferred: nothing else needs the package
+        for t in args.tracks:
+            log.info("wrote %s", analysis_record.write(t))
+        return
     if args.cmd == "analyze":
         for s in args.songs:
             r = analyze(s, args.work / s.stem,
