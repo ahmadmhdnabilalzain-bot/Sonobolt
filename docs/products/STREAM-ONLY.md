@@ -4,9 +4,11 @@ Status: **proposal, no code**. Written 3 Dec 2026 by a helper session for the co
 for this instruction are **not** added here (the brief allowed one file); the coordinator adds the DJAI number and the
 `docs/CHECKLIST.md` line in the first implementation PR (DJAI-131).
 
-**Owner decisions taken 3 Dec 2026 (relayed by the coordinator; ledger DJAI-334):** (1) a finished mix stays in the
-customer's library **as long as the account exists** (until they delete it or close the account, like Spotify); songs and
-stems are still deleted when the mix is ready (DJAI-157). (2) The UI is a **simple player** (play/pause, seek, lock-screen
+**Owner decisions taken 3 Dec 2026 (relayed by the coordinator; ledger DJAI-334):** (1) **Every output (mixes and Intros) is kept 30 days from the moment it is ready, then permanently deleted**; the
+30-day rule is shown on the order page before payment. Owner: "we keep the mixes for a month and we mention the same when
+someone makes the order". (This replaced an earlier same-day decision of account-lifetime retention.) Songs and stems
+are still deleted when the mix is ready (DJAI-157). **Dormant accounts** (12 months without sign-in) are deleted after a
+30-day email notice. **No business accounts**: sign-up is for individuals only. (2) The UI is a **simple player** (play/pause, seek, lock-screen
 controls) with invisible protections behind it (no download button or file URL, sign-in, short-lived signed stream
 pieces, rate limits); **no DRM**. Watermark and AES-128 HLS below stay recommendations, not decisions. (3) **Stream-only covers every product,
 Intros included.** A customer who wants a file must show the record label's or rights holder's written authorisation
@@ -33,8 +35,8 @@ accepted = nothing.** Costs are indicative list prices from third-party pages, n
    first step, **progressive MP3 with Range**. Both are served from our own host behind per-request auth (section 2).
 3. "No download" on the web means **no download button and no full-file URL**. It is a speed bump, not protection: any
    stream can be recorded (section 3). Real DRM costs money and still does not stop recording; not recommended now.
-4. The legal pages change in many places: "24 h link, download it, no backup" becomes "your mix stays in your library
-   while your account exists" (section 4). Storage for that is cheap (about US$0.50 a year for 40 hours of mixes).
+4. The legal pages change in many places: "24 h link, download it, no backup" becomes "available to stream for 30 days
+   after it is ready, then permanently deleted" (section 4). Storage for 30 days is trivial (about US$0.008 per 8 h mix).
 5. Offline listening and guaranteed background behaviour on every phone need a **native app** (Capacitor or React Native);
    that is later work (docs/OWNER-LATER.md lists mobile apps and in-app purchase).
 
@@ -138,45 +140,61 @@ through Sonobolt" in the Terms, never "cannot be copied".
 
 ## 4. Product and legal consequences
 
-**How long can the customer stream? Decided: while the account exists.** Today: link 24 h from the email, mix deleted at
-24 h, hard cap 48 h from the order (`MAX_LIFE_H`, `retention.py`; `app.py:130`). New rule: the finished mix is kept in the
-account's library until the customer deletes it or closes the account (Terms 5.5 already deletes all audio on account
-deletion). Songs and stems are still deleted at render ready (DJAI-157): only the finished mix changes.
+**How long can the customer stream? Decided: 30 days from ready, for every output, then permanent deletion.** Today: link
+24 h from the email, mix deleted at 24 h, hard cap 48 h from the order (`MAX_LIFE_H`, `retention.py`; `app.py:130`). New
+rule: a finished mix or intro is streamable for 30 days counted from the moment it is **ready** (not from the email, which
+removes today's "email send time" dependency in `jobs.py`/`mail.py`), then it is permanently deleted and the deletion is
+logged as today. The library shows "available until <date>". The rule is shown **on the order page before payment**
+(S5) and in the "ready" email. Songs and stems are still deleted at render ready (DJAI-157): only the finished output
+lives 30 days.
 
 **Storage sizing (arithmetic; Azure hot LRS about US$0.018 per GB-month, third-party figure, unverified).** AAC 128 kbps is
-57.6 MB per audio hour, so one hour of mix costs about US$0.001 a month to keep:
-| Customer library | Size | Per month | Per year |
-|---|---|---|---|
-| One 1 h mix | 58 MB | US$0.001 | US$0.01 |
-| 40 h (typical heavy hobbyist, assumed) | 2.3 GB | US$0.04 | US$0.50 |
-| 500 h (a working DJ over years, assumed) | 29 GB | US$0.52 | US$6.2 |
-Against AED 100 (about US$27) per hour sold, keeping a mix a year costs under 0.1 percent of its price. Storage is
-not a reason to cap retention. A cool tier, if used, is cheaper still but adds per-read fees; not needed. If the owner
-later keeps a lossless master, size is about 10 times larger (not proposed).
+57.6 MB per audio hour, so one hour of mix kept for the full 30 days costs about US$0.001:
+| Output | Size | Storage for 30 days |
+|---|---|---|
+| 1 h mix | 58 MB | US$0.001 |
+| 8 h mix (the maximum) | 461 MB | US$0.008 |
+| A customer's 5 maximum mixes live at once | 2.3 GB | US$0.04 |
+Against AED 100 an hour (about US$27) that is well under 0.1 percent of the price. Retention length is not a cost
+question; it is a product and privacy question, and the owner has set it.
 
-**Consequences of account-lifetime retention (new, must be decided or built):**
-- **Infrastructure rule:** the audio store has a lifecycle rule that deletes any audio older than 2 days as a second safeguard
-  (`PRIVACY.md` line 77, `infra/check-audio-store.sh`). Mixes need their **own container without that rule**; uploads and
-  stems keep the 2 day rule. The "2 days" safeguard text then applies to songs and stems only.
-- **Backups:** Terms say "we keep no backup". A library kept for years raises the loss risk (disk failure, a bad deploy).
-  Either keep that promise and accept that a lost mix is re-run or refunded (Terms 10.7), or add geo-redundant storage
-  (ZRS/GRS, a few cents) and change the wording to say we keep redundant copies of the mix only. Owner decision.
-- **Dormant accounts:** keeping audio forever for an unused account conflicts with data-minimisation under the UAE data law.
-  Suggest a notice and deletion after a long inactivity period (for example 24 months after the last sign-in, with
-  two email warnings). Owner decision.
-- **Deletion proof:** the deletion log (SHA-256 per deleted file) and the hash block list for takedowns apply to the library
-  too. Takedown disables the stream and deletes the mix as today.
-- **Account closure and refunds:** closing the account deletes the library (Terms 5.5 already says so); say plainly in the
-  Terms and in the sign-up flow that the customer loses the mixes, and offer a **final reminder before deletion**.
-- **Copyright exposure grows:** the service now holds third-party music (inside mixes) for years instead of 24 hours.
-  The "private tool, no catalogue, no sharing" position in `COPYRIGHT.md` still holds only because streaming is
-  private to the account. Covered by the legal research report (PR #331); the owner decided no lawyer will review (DJAI-336).
+**What changes in the build (S4):**
+- **Storage rule:** the mixes container gets a lifecycle rule that deletes blobs 31 days after creation, as the **second
+  safeguard** behind our own sweep (today's rule is 2 days for all audio, `PRIVACY.md` line 77, `infra/check-audio-store.sh`).
+  Uploads and stems keep the 2 day rule; mixes and HLS segments move to their own container so the rules do not collide.
+  Our deletion job still runs at 30 days and writes the deletion log (SHA-256, size, time).
+- **Backups:** Terms keep "we make no backup". A lost mix inside its 30 days is re-run or refunded (Terms 10.7); the
+  spec adds no redundancy. (No longer an open decision: 30 days of storage does not justify it.)
+- **Optional reminder (proposal, not decided):** one email **3 days before expiry** ("your mix is deleted on <date>").
+  Cheap, reduces "my mix vanished" complaints, and the mail path already exists (`mail.py`). Adds one mail template and
+  one flag on the job so it is sent once; it must not contain a link to audio (only to the account page).
+- **Dormant accounts (owner: 12 months, then deletion after notice; "as per the standards" is left to us):** a daily job
+  in S4 finds accounts with no sign-in for 12 months (needs a `last_sign_in` timestamp written by `routes/auth.py` and
+  stored in `accounts.py`; accounts that never signed in again use the last order or sign-up date), emails a **30-day
+  notice** that the account and its remaining data will be deleted, and deletes it if no sign-in happens in those 30
+  days. Deletion means the same as a customer closing the account (Terms 5.5): audio gone, account details deleted
+  within the time the Privacy Policy states, order, invoice, evidence and deletion-log records kept for their legal
+  periods. A sign-in during the notice period cancels it. The 12 months plus 30 days sits inside the common
+  storage-limitation principle of the UAE data law ("keep no longer than needed"); I have not researched a statutory figure,
+  so the Privacy text should cite the research in PR #331 rather than a number from here.
+- **Deletion proof:** the deletion log and the hash block list for takedowns apply to the 30-day outputs as today.
+  A takedown disables streaming at once and deletes the output.
+- **Account closure:** closing the account deletes any output still held (Terms 5.5 already says so); the sign-up flow and
+  the closure screen say so plainly.
+- **Copyright exposure** is small: third-party music inside mixes is held
+  30 days, not years. The "private tool, no catalogue, no sharing" position in `COPYRIGHT.md` still holds because
+  streaming is private to the account. The research report (PR #331) covers it; the owner decided no lawyer will review
+  (DJAI-336).
+- **No business accounts (owner):** sign-up and Terms are for **individuals acting for private purposes only**: the sign-up
+  form states it (`site-v3/src/app/auth.js`, `account.js`), the checkout declaration repeats it (5a (b)), and no company
+  fields (company name, trade licence, VAT number) are collected. This is a statement of use, not a verification; we
+  cannot detect a business buyer, and the Terms give us the right to close such an account (wording in the legal PR, #328).
 
 **Wording that must change (every place found):**
 - `site-v3/src/legal/TERMS.md` clauses 1 summary (lines 15 to 16), 3.3, 5.5, 9 (title "Download period and deletion",
-  9.1 to 9.4, 9.8, 9.9), 10.5, 10.7, 11 (the "post your download link" line), 12.2, 17.2, 17.4. Delivery becomes "added to
-  your library, to stream while your account exists"; the "no backup, download in time" risk language (9.2, 9.8) goes
-  (or becomes the redundancy wording above); "copy" remedies need
+  9.1 to 9.4, 9.8, 9.9), 10.5, 10.7, 11 (the "post your download link" line), 12.2, 17.2, 17.4. Delivery becomes "ready to stream for
+  30 days, then permanently deleted"; the "download in time" risk language (9.2, 9.8) becomes "stream within the 30
+  days"; the "no backup" sentence stays; "copy" remedies need
   a streaming equivalent (re-run or refund when the stream is faulty).
 - `PRIVACY.md` retention table lines 77 to 82, clause on tokens (about 120), the "download links" in the processors table (60 to 62), and a
   new row: stream logs (session id, bytes served, time) with a retention period. Streaming adds a data category (listening
@@ -190,7 +208,7 @@ later keeps a lossless master, size is about 10 times larger (not proposed).
 - Site copy: `site-v3/src/app/copy.mjs`, FAQ and pricing pages that say "download" or "24 hour link".
 
 **Intros product (PR #324 branch `claude/intros-product-spec-20261203`, AED 5 per track, `docs/products/INTROS-PRODUCT.md`).
-Decided: stream-only too.** Each intro is a short clip played in the same player and kept in the library. A DJ who
+Decided: stream-only too.** Each intro is a short clip played in the same player and kept 30 days like a mix. A DJ who
 needs the file for their own software uses the licensed download exception below. Product risk to note: this makes
 Intros less useful to the DJs who would buy them, so expect the exception path to carry real volume for that product; the
 INTROS spec's delivery section needs the same edit when #324 rebases.
@@ -234,8 +252,8 @@ the site is installable but has no offline behaviour; do not add one for audio.
 | S1 | Streaming endpoint behind account auth | `web/routes/mixes.py`, new `web/streamauth.py`, `web/settings.py` (byte cap, rate limits), `tests/` for these | New `GET /api/jobs/{id}/stream` (A, Range, `no-store`, `inline`), HMAC path token helper, per-session and per-mix byte cap, access log. Remove `download=1`, `/download/{token}` returns 410 with a "listen in your library" page; keep `job_for_token` for old links during one release. |
 | S2 | Player component and Media Session | `site-v3/src/app/player.js` (new), `site-v3/src/app/mixes.js`, `site-v3/src/css/*`, `copy.mjs` | One `<audio>`, controls, chapters from the plan, `setPositionState`, resume position (S1 API `PUT /api/jobs/{id}/position`), keyboard, RTL, no `AudioContext`. Remove the download button (`mixes.js:30`). |
 | S3 | HLS render and delivery | `src/djai/lean/web/hls.py` (new, ffmpeg), `pipeline.py` (one added step after the critic), `routes/mixes.py` (playlist and segment routes), `site-v3/src/app/player.js` (hls.js branch, behind S2) | `ffmpeg -i mix.wav -c:a aac -b:a 128k -f hls -hls_time 6 -hls_segment_type fmp4 -hls_playlist_type vod`; optional AES-128 key file via `-hls_key_info_file`. Delete segments and keys with the mix in `retention.py` (add them to the allowlist, log hashes as today). Vendor hls.js locally, pinned, no CDN (`site-v3/build.mjs` copy list, CSP in `_headers`). |
-| S4 | Retention and mail | `retention.py`, `settings.py`, `mail.py`, `notices.py`, tests | Mix kept until the customer deletes it or the account closes (remove `retention_hours` and the 48 h cap for the **mix only**; keep both for songs and stems); a separate audio container without the 2 day lifecycle rule (`infra/`); a "delete this mix" action; dormant-account sweep if the owner agrees. Email says "ready", with a link to the page. Update `app.refuse_unready_production` limits (`app.py:126 to 135`). |
-| S5 | Legal, copy and checkout declaration | `site-v3/src/pages/{pricing,questions,home,about}.mjs`, `site-v3/src/app/copy.mjs`, `site-v3/src/app/create.js`, `web/routes/orders.py`, `web/accounts.py` / `statements.py` (declaration audit record), `site-v3/src/legal/*` and `docs/legal/*` **only by reference** | See section 5a. Wait for open owner decisions 1 to 3. Terms, Copyright and Privacy text (EN+AR) come from the separate legal PR (#328); do not edit those clauses here. Compliance tests that check the 24 h strings are updated with the text. |
+| S4 | Retention, mail, dormant accounts | `retention.py`, `settings.py` (`retention_hours` 720, measured from ready), `jobs.py` (expiry from ready, not email time), `mail.py`, `notices.py`, `routes/auth.py` + `accounts.py` (`last_sign_in`), new `web/dormant.py`, `infra/` (mixes container with a 31 day lifecycle rule), tests | Section 4: 30 days from ready for every output then permanent deletion and a deletion-log entry; library shows "available until <date>"; "ready" email states the date; optional 3-day expiry reminder (if the owner agrees); daily dormant-account job: 12 months without sign-in, 30-day email notice, deletion unless the account signs in; "delete this output now" action. Update `app.refuse_unready_production` limits (`app.py:126 to 135`): the 48 h cap stays for songs and stems only. Tests: expiry boundary at 30 d, dormant notice then cancel by sign-in, reminder sent once, lifecycle rule present (`infra/tests`). |
+| S5 | Legal, copy, order page and checkout declaration | `site-v3/src/pages/{pricing,questions,home,about}.mjs`, `site-v3/src/app/copy.mjs`, `site-v3/src/app/create.js` (30-day rule shown before payment), `site-v3/src/app/{auth,account}.js` (individuals-only sign-up statement), `web/routes/orders.py`, `web/accounts.py` / `statements.py` (declaration audit record), `site-v3/src/legal/*` and `docs/legal/*` **only by reference** | See section 5a. Wait for open owner decisions 1 to 3. Terms, Copyright and Privacy text (EN+AR) come from the separate legal PR (#328); do not edit those clauses here. Compliance tests that check the 24 h strings are updated with the text. |
 | S6 | Watermark on by default and listening position cleanup | `pipeline.py`, `settings.py`, `docs/SETUP.md` | After owner supplies the key (OWNER-LATER item 5). Measure survival through AAC 128 kbps first (a unit test on a synthetic signal plus one owner-listened real mix; both reported separately). |
 | S8 | Licensed download exception | `web/routes/admin.py`, new `web/authorisations.py`, `web/routes/mixes.py` (signed single-job download route, after S1), `web/retention.py` (authorisation store rule), `site-v3/src/app/mixes.js` (request form and status), admin page in `static/`, tests | Section 4a. Depends on S1 (signed URL helper) and S2. The Terms and Copyright text come from the separate legal PR; S5 only references it and must not edit those clauses. Can run in parallel with S3 to S7. |
 | S7 | Device test report | `docs/STREAM-DEVICE-TEST.md` (new) only | Owner or local session runs the manual checklist below on real phones and writes results. Gate before the words "like Spotify" appear anywhere. |
@@ -285,23 +303,23 @@ Stream-only must not go live piecemeal. These ship in **one release**, and the r
 
 ## 6. Owner decisions
 
-Already taken (3 Dec): stream period = account lifetime; simple player, no DRM.
+Already taken (3 Dec): retention 30 days from ready for every output (shown before payment); dormant accounts 12 months then
+deletion after 30-day notice; no business accounts; simple player, no DRM; Intros stream-only; licensed download exception.
 
 Still open:
 1. **Terms wording.** OK to say "streaming only, copies cannot be made through Sonobolt" and to refund a faulty stream,
    given the customer cannot keep the file?
-2. **Backups.** Keep "no backup" (a lost mix is re-run or refunded), or keep redundant copies of mixes and say so?
-3. **Dormant accounts.** Delete the library after a long inactivity (suggest 24 months, two warnings), or keep forever?
-4. **Release gate.** Confirm that stream-only, new Terms/Copyright/Privacy (EN+AR) and `TERMS_VERSION` re-acceptance go
+2. **Expiry reminder.** Send one email 3 days before deletion? (Recommended.)
+3. **Release gate.** Confirm that stream-only, new Terms/Copyright/Privacy (EN+AR) and `TERMS_VERSION` re-acceptance go
    live together, and the declaration text (section 5a (b)); both checked by research, #331.
-5. **Watermark and AES-128 HLS.** Adopt as the invisible protections behind the simple player? (Recommended; cheap.)
+4. **Watermark and AES-128 HLS.** Adopt as the invisible protections behind the simple player? (Recommended; cheap.)
    Watermark key (OWNER-LATER item 5) needed first.
-6. **Authorisation documents.** Retention length (set from the research, #331), who may approve (owner only or support staff), and whether one
+5. **Authorisation documents.** Retention length (set from the research, #331), who may approve (owner only or support staff), and whether one
    label letter may cover a whole job or must be per song. (Intros itself is decided: stream-only.)
-7. **iPhone promise.** Launch with "listen in Safari" and a device test, and no PWA claim until S7 passes? Native app
+6. **iPhone promise.** Launch with "listen in Safari" and a device test, and no PWA claim until S7 passes? Native app
    (Capacitor) date for offline and guaranteed lock-screen behaviour?
-8. **Format order.** Progressive first then HLS (proposed), or straight to HLS?
-9. **Hosting for audio bytes.** App host at launch (simplest), or Cloudflare R2 for zero egress (terms check first)?
+7. **Format order.** Progressive first then HLS (proposed), or straight to HLS?
+8. **Hosting for audio bytes.** App host at launch (simplest), or Cloudflare R2 for zero egress (terms check first)?
 
 ## Sources (web, read 3 Dec 2026, snippets only; follow the link before relying on a figure)
 
