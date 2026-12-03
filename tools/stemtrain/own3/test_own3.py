@@ -110,8 +110,8 @@ def test_restricted_sets_are_refused(tmp_path):
 def test_targets_sum_to_mix_and_are_deterministic(synth_root, tmp_path):
     ds = make_dataset(synth_root, drums_dir(tmp_path), teacher_dir(tmp_path))
     for i in range(12):
-        mix, st, w = ds[i]
-        assert st.shape == (3, 2, CHUNK) and mix.shape == (2, CHUNK)
+        mix, st, w, mask = ds[i]
+        assert st.shape == (4, 2, CHUNK) and mix.shape == (2, CHUNK) and mask.shape == (5,)
         assert torch.allclose(st.sum(0), mix, atol=1e-5)
         assert float(mix.abs().max()) <= 0.99 + 1e-6
     assert torch.equal(ds[3][0], ds[3][0])
@@ -121,15 +121,31 @@ def test_targets_sum_to_mix_and_are_deterministic(synth_root, tmp_path):
 
 # --------------------------------------------------------------------------- losses
 def test_loss_zero_for_perfect_and_weights_apply():
-    ref = torch.randn(2, 3, 2, 4096) * 0.1
+    ref = torch.randn(2, 4, 2, 4096) * 0.1                  # drums, bass, vocals, melody
     mix = ref.sum(1)
-    out = ref[:, :2]
-    l, parts = LO.total_loss(out, mix, ref)
-    assert float(l) < 1e-5
-    bad = ref[:, :2] + 0.1
+    l, parts = LO.total_loss(ref[:, :3], mix, ref)
+    assert float(l) < 1e-5 and set(parts) == {"loss_drums", "loss_bass", "loss_vocals", "loss_melody", "loss_rhythm"}
+    bad = ref[:, :3] + 0.1
     lw, _ = LO.total_loss(bad, mix, ref, torch.tensor([1.0, 0.0]))
     l1, _ = LO.total_loss(bad[:1], mix[:1], ref[:1])
     assert float(lw) == pytest.approx(float(l1), rel=1e-4)
+
+
+def test_rhythm_sum_term_and_mask():
+    ref = torch.randn(1, 4, 2, 4096) * 0.1
+    mix = ref.sum(1)
+    swap = ref[:, :3].clone()
+    swap[:, 0], swap[:, 1] = ref[:, 1], ref[:, 0]          # drums and bass swapped: per-stem wrong, rhythm sum right
+    _, p = LO.total_loss(swap, mix, ref)
+    assert p["loss_rhythm"] < 1e-5 < p["loss_drums"]
+    # a teacher item with only a rhythm label: drums/bass masked, rhythm supervised
+    mask = torch.tensor([[0, 0, 1, 1, 1.0]])
+    _, p2 = LO.total_loss(swap, mix, ref, mask=mask)
+    assert p2["loss_drums"] == 0.0 and p2["loss_bass"] == 0.0
+
+
+def test_sdr_of_a_silent_reference_is_none():
+    assert LO.sdr(torch.zeros(2, 100), torch.ones(2, 100)) is None
 
 
 # --------------------------------------------------------------------------- training
@@ -138,10 +154,10 @@ def test_one_step_reduces_loss_on_a_fixed_batch(synth_root, tmp_path):
     model = T.tiny_model(0)
     T.set_trainable(model, 0)
     opt = torch.optim.Adam([p for p in model.parameters() if p.requires_grad], lr=3e-3)
-    mix, st, w = (torch.stack(x) for x in zip(*[make_dataset(synth_root)[i] for i in range(2)]))
+    mix, st, w, mk = (torch.stack(x) for x in zip(*[make_dataset(synth_root)[i] for i in range(2)]))
     losses = []
     for _ in range(6):
-        loss, _ = LO.total_loss(model(mix), mix, st, w)
+        loss, _ = LO.total_loss(model(mix), mix, st, w, mk)
         loss.backward(); opt.step(); opt.zero_grad()
         losses.append(float(loss.detach()))
     assert losses[-1] < losses[0]
@@ -232,14 +248,14 @@ def test_wall_clock_stop(synth_root, tmp_path):
 
 
 def test_stop_rule():
-    v = lambda r, o: {"sdr_rhythm": r, "sdr_vocals": o}  # noqa: E731
+    v = lambda r, o: {"sdr_score": r, "sdr_vocals": o}  # noqa: E731
     assert T.stop_rule([v(5, 9), v(6, 9), v(5.5, 9), v(5.4, 9)], 2, 0.2)
     assert T.stop_rule([v(5, 9), v(6, 8.5)], 2, 0.2)
     assert T.stop_rule([v(5, 9), v(6, 9)], 2, 0.2) is None
 
 
 needs_s = pytest.mark.skipif(__import__("importlib").util.find_spec("djai.lean.stems_sonobolt") is None,
-                             reason="reloading a checkpoint needs djai.lean.stems_sonobolt (PR #329)")
+                             reason="reloading a checkpoint needs djai.lean.stems_sonobolt (PR #329, 3-head version)")
 
 
 @needs_s
@@ -325,7 +341,7 @@ def test_real_splitter_module_freeze_selectors_and_reader():
     heads, trunk = T.set_trainable(m, 0)
     train_names = [n for n, p in m.named_parameters() if p.requires_grad]
     assert not trunk and train_names and all(n.startswith("mask_estimators.") for n in train_names)
-    assert {n.split(".")[1] for n in train_names} == {"0", "1", "2"}      # both rhythm parts and vocals train
+    assert len({n.split(".")[1] for n in train_names}) >= 2             # every head trains (rhythm part(s) and vocals, or drums/bass/vocals)
     m2 = S.build(T.TINY_CFG, 2)
     _, t2 = T.set_trainable(m2, 1)
     extra = [n for n, p in m2.named_parameters() if p.requires_grad and not n.startswith("mask_estimators.")]
@@ -338,3 +354,33 @@ def test_real_splitter_module_freeze_selectors_and_reader():
         assert S.read_meta(Path(d) / "x.pt")["stage"] == "F1"
         run = S.load_splitter(Path(d) / "x.pt")
         assert run(np.zeros((1, 2, CHUNK), np.float32)).shape == (1, 2, 2, CHUNK)
+
+
+def test_three_heads_all_train_in_f1_and_bass_is_silent_on_drum_clips(synth_root, tmp_path):
+    m = T.tiny_model(0)
+    heads, trunk = T.set_trainable(m, 0)
+    assert {n.split(".")[1] for n, p in m.named_parameters() if p.requires_grad} == {"0", "1", "2"} and not trunk
+    ds = make_dataset(synth_root, drums_dir(tmp_path), None, {"drums_remix": 1}, length=6)
+    for i in range(6):
+        _, st, _, mask = ds[i]
+        assert float(st[1].abs().max()) == 0.0 and float(mask[1]) == 1.0      # silent bass target, supervised
+
+
+def test_teacher_without_bass_label_masks_drums_and_bass(synth_root, tmp_path):
+    ds = make_dataset(synth_root, None, teacher_dir(tmp_path), {"teacher": 1}, length=4)
+    mix, st, w, mask = ds[0]
+    assert mask.tolist() == [0, 0, 1, 1, 1]
+    assert torch.allclose(st.sum(0), mix, atol=1e-5)
+    d = tmp_path / "teacher" / "mix0"                       # a later bass label: drums.wav + bass.wav are used
+    for k in ("drums", "bass"):
+        sf.write(str(d / f"{k}.wav"), 0.05 * np.ones((CHUNK * 2, 2), np.float32), 44100, subtype="FLOAT")
+    ds2 = make_dataset(synth_root, None, tmp_path / "teacher", {"teacher": 1}, length=40)
+    assert any(ds2[i][3].tolist() == [1, 1, 1, 1, 1] for i in range(40))
+
+
+def test_validation_reports_all_stems_and_the_score(synth_root):
+    clips = T.val_clips_for(D.val_split()[1], synth_root, seconds=1)
+    v = T.validate(T.tiny_model(0), clips, "cpu", CHUNK)
+    for k in ("sdr_drums", "sdr_bass", "sdr_vocals", "sdr_melody", "sdr_rhythm", "sdr_score"):
+        assert k in v
+    assert v["sdr_score"] == pytest.approx((v["sdr_rhythm"] + v["sdr_melody"]) / 2)

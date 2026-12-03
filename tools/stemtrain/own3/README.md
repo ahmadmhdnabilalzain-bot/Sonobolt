@@ -1,8 +1,8 @@
 # own3: training the Sonobolt 3-stem student (rhythm, vocals, melody)
 
 Implements stages F1, F2 and D1 of `docs/stems/OWN-3STEM-MODEL.md` (design branch `claude/own3stem-design-20261203`).
-Model = the Sonobolt splitter from `djai.lean.stems_sonobolt` (session T1a): Mega53 trunk + 2 heads (rhythm, vocals);
-melody = `mix - rhythm - vocals`. **Nothing here has been run on a GPU; no paid run has been made.** The tests use a tiny
+Model = the Sonobolt splitter from `djai.lean.stems_sonobolt` (session T1a): Mega53 trunk + 3 heads (drums, bass, vocals);
+melody = `mix - drums - bass - vocals`. **Nothing here has been run on a GPU; no paid run has been made.** The tests use a tiny
 random model on CPU and only prove the plumbing.
 
 ## Entry point
@@ -39,22 +39,27 @@ trained on and pick `best.pt` and drive the stop rule; their ids are in `summary
 `--val held-out` (the G1/G2 test tracks) is refused unless `--i-know-this-biases-g2` is given, because selecting on them biases G2.
 Real-data training therefore uses 12 tracks (about 0.7 h).
 
-Targets: rhythm = drums (+percussion) + bass (+808); vocals; melody = mix - rhythm - vocals. Augmentation (pitch-free):
+Targets (design amended 3 Dec, owner-approved: bass separate): **drums** (kick, snare, hats, percussion), **bass** (bass guitar, 808), **vocals**, and **melody = mix - drums - bass - vocals** (residual, no head). Model output: 3 heads (drums, bass, vocals). StemGMD/E-GMD clips are drums-only: their bass target is silence (still supervised). Teacher items with only `rhythm.wav` supervise rhythm, vocals and melody (drums/bass masked); `drums.wav` + `bass.wav` beside them (later D1 labels) supervise all four. Augmentation (pitch-free):
 cross-song remix (rhythm X, vocals Y, melody Z), StemGMD/E-GMD drums as the rhythm of a remix, per-stem gain -6..+6 dB,
 channel swap, polarity flip, limiter on the sum (stems scaled together so they still add up). Not implemented: pitch shift,
 same-type mixup, sidechain ducking, synth.py 808 renders (the design lists them; pitch-free was the brief), bar alignment.
 
 ## Losses (`losses.py`)
 
-L1 on the waveform + multi-resolution STFT (windows 4096/2048/1024/512/256, hop 147) on rhythm, vocals and melody, plus a
-sum-consistency L1 (0.1; exact by construction with 2 heads, active with a 3-head model). A per-item weight scales teacher
-items (`teacher_weight`, the distillation lambda).
+Per item: mean over the labelled stems of [L1 waveform + multi-resolution STFT L1 (4096/2048/1024/512/256, hop 147)] on
+drums, bass, vocals and melody (the melody loss is on the residual), **plus 1.0 x** the same loss on drums+bass against the true
+rhythm sum (`rhythm_weight`, keeps the 3-stem customer view good), **plus 0.1 x** sum-consistency L1 (`sum_weight`; zero by
+construction with 3 heads). Every stem weighs 1. Items weigh 1 (real) or `teacher_weight` (1.0). Weights are in `configs/*.yaml`.
+
+**Validation and stop rule:** on the 3 tune hold-out tracks, `metrics.jsonl` gets `sdr_drums`, `sdr_bass`, `sdr_vocals`,
+`sdr_melody`, `sdr_rhythm` (drums+bass sum) and `sdr_score` = mean(rhythm, melody). `best.pt` and the stop rule follow
+`sdr_score` (stop after 2 validations without a rise, or vocals down > 0.2 dB); bass SDR is logged only. A stem silent in a clip is skipped.
 
 ## Stages (configs in `configs/`, batch and LR from the design; GPU hours are the design's estimates, not measurements)
 
 | Stage | Trainable | Batch x chunk | LR | Steps | GPU h (A5000) | US$ at 0.27/h |
 |---|---|---|---|---|---|---|
-| F1 | heads only (trunk frozen: no trunk activations stored) | 4 x 10 s | 1e-5 | 6,000 | 2.2 | 1-2 |
+| F1 | all 3 heads only (trunk frozen: no trunk activations stored) | 4 x 10 s | 1e-5 | 6,000 | 2.2 | 1-2 |
 | F2 | heads + last 4 trunk layers + final norm, gradient checkpointing | 4 x 8 s | 2e-5 heads / 5e-6 trunk | 10,000 | 7.4 | 2-4 |
 | D1 | as F2, mostly teacher mixes | 4 x 8 s | as F2 | 30,000 | 22 | 6-9 |
 

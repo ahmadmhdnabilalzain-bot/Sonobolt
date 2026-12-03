@@ -6,8 +6,10 @@ Sources (all deterministic in (seed, global item index), so a resumed run contin
     ``Tracks`` refuses them by id and ``assert_no_heldout`` re-checks every id that reaches a batch (test_own3.py).
   * drums: StemGMD / E-GMD clips (CC BY 4.0) under ``<data>/drums`` -- the rhythm side of a remix.
   * teacher: ``<data>/teacher/<id>/{mix,rhythm,vocals}.wav`` made by the current cascade; melody = mix - rhythm - vocals.
-Targets: rhythm = drums + bass (+808, percussion lives in the index's "drums" role), vocals, melody = mix - rhythm - vocals.
-Augmentation is pitch-free: cross-song remix (rhythm X, vocals Y, melody Z), gain -6..+6 dB per stem, channel swap,
+Targets (3 Dec amendment, bass separate): drums (kick, snare, hats, percussion), bass (bass guitar, 808), vocals, and melody =
+mix - drums - bass - vocals; rhythm = drums + bass is a derived training term. StemGMD/E-GMD items have a silent bass target.
+Teacher items may carry drums.wav + bass.wav; with only rhythm.wav they supervise rhythm, vocals and melody (mask).
+Augmentation is pitch-free: cross-song remix (drums X, bass W, vocals Y, melody Z), gain -6..+6 dB per stem, channel swap,
 polarity flip of the whole item, soft limiter on the sum. Chunks are 8-10 s.
 """
 from __future__ import annotations
@@ -30,6 +32,7 @@ import licence_safe as LS  # noqa: E402
 import stems_split  # noqa: E402
 
 RATE = 44100
+ROLES = ("drums", "bass", "vocals", "melody")      # target order; rhythm = drums + bass
 AUDIO_EXT = (".wav", ".flac")
 
 
@@ -87,7 +90,7 @@ def rhythm_of(stems: dict[str, np.ndarray]) -> np.ndarray:
 
 
 class Tracks:
-    """Tune-half licence-safe tracks (minus the fixed validation tracks of ``val_split``) as (rhythm, vocals, melody) float32 arrays, read lazily and cached."""
+    """Tune-half licence-safe tracks (minus the fixed validation tracks of ``val_split``) as {drums, bass, vocals, melody} float32 arrays, read lazily and cached."""
 
     def __init__(self, root: Path, entries: list[dict] | None = None, preload: bool = False):
         self.root = Path(root)
@@ -110,8 +113,7 @@ class Tracks:
             n = max(len(v) for v in s.values())
             z = np.zeros((n, 2), np.float32)
             pad = lambda v: np.pad(v, ((0, n - len(v)), (0, 0))).astype(np.float32)  # noqa: E731
-            self.cache[tid] = {"rhythm": pad(rhythm_of(s)), "vocals": pad(s["vocals"]) if "vocals" in s else z,
-                               "melody": pad(s["melody"]) if "melody" in s else z}
+            self.cache[tid] = {k: pad(s[k]) if k in s else z for k in ROLES}      # an absent role is silence
         return self.cache[tid]
 
 
@@ -141,7 +143,7 @@ def window(rng: np.random.Generator, total: int, chunk: int) -> int:
 
 
 class Own3Data(Dataset):
-    """Item i = deterministic function of (seed, start + i): ``(mix (2,t), stems (3,2,t), weight)``.
+    """Item i = deterministic function of (seed, start + i): ``(mix (2,t), stems (4,2,t) = drums, bass, vocals, melody, weight, mask (5,))``.
     ``mix_probs`` picks the source: real_remix (rhythm X, vocals Y, melody Z from tune tracks), real_plain (one song, only
     gain), drums_remix (StemGMD/E-GMD drums as rhythm, vocals and melody from tune tracks), teacher (cascade labels)."""
 
@@ -171,11 +173,14 @@ class Own3Data(Dataset):
     def __len__(self) -> int:
         return self.length
 
-    def _real(self, rng, tid: str, part: str) -> np.ndarray:
+    def _real(self, rng, tid: str, part: str, a: int | None = None) -> np.ndarray:
+        """``chunk`` frames of one stem of one track, from window start ``a`` (random when None)."""
         self.seen.add(tid)
         s = self.tracks.get(tid)[part]
-        return s[(a := window(rng, len(s), self.chunk)):a + self.chunk].copy() if len(s) >= self.chunk else \
-            np.pad(s, ((0, self.chunk - len(s)), (0, 0)))
+        if len(s) < self.chunk:
+            return np.pad(s, ((0, self.chunk - len(s)), (0, 0)))
+        a = window(rng, len(s), self.chunk) if a is None else min(a, len(s) - self.chunk)
+        return s[a:a + self.chunk].copy()
 
     def _gain(self, rng) -> float:
         return float(10 ** (rng.uniform(-self.gain_db, self.gain_db) / 20))
@@ -183,35 +188,41 @@ class Own3Data(Dataset):
     def __getitem__(self, i: int):
         rng = np.random.default_rng((self.seed, self.start + i))
         kind = self.kinds[int(rng.choice(len(self.kinds), p=self.p))]
-        w = 1.0
+        w, mask = 1.0, np.ones(5, np.float32)                 # mask: drums, bass, vocals, melody, rhythm labelled
         if kind == "teacher":
             d = self.teachers[int(rng.integers(len(self.teachers)))]
             n = sf.info(str(d / "mix.wav")).frames
             a = window(rng, n, self.chunk)
             mix, r, v = (read_chunk(d / f"{k}.wav", a, self.chunk) for k in ("mix", "rhythm", "vocals"))
-            m, w = mix - r - v, self.teacher_weight
-            st = np.stack([r, v, m])
+            if (d / "drums.wav").exists() and (d / "bass.wav").exists():      # D1 with a bass label (later)
+                dr, ba = (read_chunk(d / f"{k}.wav", a, self.chunk) for k in ("drums", "bass"))
+            else:                                       # rhythm label only: supervise rhythm, vocals, melody
+                dr, ba, mask[:2] = r, np.zeros_like(r), 0.0
+            st = np.stack([dr, ba, v, mix - r - v])
+            w = self.teacher_weight
         else:
             pick = lambda: self.ids[int(rng.integers(len(self.ids)))]  # noqa: E731
-            if kind == "real_plain":
+            if kind == "real_plain":                    # one song, one aligned window
                 t = pick()
-                st = np.stack([self._real(rng, t, p) for p in ("rhythm", "vocals", "melody")])
-            elif kind == "real_remix":
-                st = np.stack([self._real(rng, pick(), p) for p in ("rhythm", "vocals", "melody")])
-            else:   # drums_remix: a drum clip from StemGMD/E-GMD replaces the rhythm stem
+                n = len(self.tracks.get(t)["drums"])
+                a = window(rng, n, self.chunk)
+                st = np.stack([self._real(rng, t, p, a) for p in ROLES])
+            elif kind == "real_remix":                  # drums X, bass W, vocals Y, melody Z
+                st = np.stack([self._real(rng, pick(), p) for p in ROLES])
+            else:   # drums_remix: a StemGMD/E-GMD clip is the drums; bass is silence (drums-only data)
                 f = self.drums[int(rng.integers(len(self.drums)))]
                 n = sf.info(str(f)).frames
                 r = read_chunk(f, window(rng, n, self.chunk), self.chunk)
-                st = np.stack([r, self._real(rng, pick(), "vocals"), self._real(rng, pick(), "melody")])
-            st = st * np.array([self._gain(rng) for _ in range(3)], np.float32)[:, None, None]
+                st = np.stack([r, np.zeros_like(r), self._real(rng, pick(), "vocals"), self._real(rng, pick(), "melody")])
+            st = st * np.array([self._gain(rng) for _ in range(4)], np.float32)[:, None, None]
         if rng.random() < 0.5:
             st = st[:, :, ::-1]                      # channel swap
         if rng.random() < 0.5:
             st = -st                                  # polarity of the whole item
         mix = st.sum(0)
         peak = float(np.abs(mix).max())
-        if peak > 0.99:                              # limiter on the sum: scale all stems so the three still add up
+        if peak > 0.99:                              # limiter on the sum: scale all stems so they still add up
             st = st * (0.99 / peak)
             mix = st.sum(0)
         return (torch.from_numpy(mix.T.copy().astype(np.float32)), torch.from_numpy(np.ascontiguousarray(st.transpose(0, 2, 1)).astype(np.float32)),
-                torch.tensor(w, dtype=torch.float32))
+                torch.tensor(w, dtype=torch.float32), torch.from_numpy(mask))

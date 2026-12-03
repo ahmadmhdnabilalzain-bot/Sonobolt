@@ -43,19 +43,15 @@ TINY_CFG = dict(dim=16, depth=3, stereo=True, time_transformer_depth=1, freq_tra
 
 
 def tiny_meta() -> dict:
-    return {"name": "Sonobolt audio splitter (tiny test model)", "heads": ["rhythm", "vocals"], "rhythm_parts": 2,
+    return {"name": "Sonobolt audio splitter (tiny test model)", "heads": ["drums", "bass", "vocals"], "rhythm_parts": 1,
             "chunk": 8192, "rate": RATE, "model": {k: list(v) if isinstance(v, tuple) else v for k, v in TINY_CFG.items()}}
 
 
 def tiny_model(seed: int = 0):
-    """A ~100 k-parameter 2-rhythm-part + vocals SonoboltSplitter for the CPU tests (BSRoformer if stems_sonobolt is absent)."""
+    """A ~100 k-parameter 3-head (drums, bass, vocals) BS-RoFormer for the CPU tests; the class SonoboltSplitter extends."""
+    from djai.lean.bs_roformer.bs_roformer import BSRoformer
     torch.manual_seed(seed)
-    try:
-        from djai.lean import stems_sonobolt as S
-        m = S.build(TINY_CFG, 2)
-    except ImportError:
-        from djai.lean.bs_roformer.bs_roformer import BSRoformer
-        m = BSRoformer(stereo=True, num_stems=2, **{k: v for k, v in TINY_CFG.items() if k != "stereo"})
+    m = BSRoformer(num_stems=3, **TINY_CFG)
     m._own3_meta = tiny_meta()
     return m
 
@@ -81,7 +77,7 @@ def build_model(init: str) -> torch.nn.Module:
 
 
 def set_trainable(model: torch.nn.Module, unfreeze_layers: int) -> tuple[list, list]:
-    """Heads (every ``mask_estimators.<i>``: with rhythm_parts=2 both rhythm parts and vocals) always train; the last ``unfreeze_layers`` trunk layers and the final norm train when > 0.
+    """Heads (every ``mask_estimators.<i>``: drums, bass and vocals on the 3-head model; with rhythm_parts=2 both rhythm parts too) always train; the last ``unfreeze_layers`` trunk layers and the final norm train when > 0.
     Returns (head params, trunk params). Everything else is frozen."""
     depth = len(getattr(model, "layers", []))
     keep_layers = tuple(f"layers.{i}." for i in range(max(0, depth - unfreeze_layers), depth)) if unfreeze_layers else ()
@@ -104,42 +100,51 @@ def set_checkpointing(model: torch.nn.Module, on: bool) -> None:
 
 # --------------------------------------------------------------------------- validation (read only)
 def val_clips_for(entries: list[dict], root: Path, seconds: int = 30) -> list[dict]:
-    """One window per entry: dict(mix, rhythm, vocals, melody) arrays (t, 2). Used only to measure, never to train."""
+    """One window per entry: dict(id, mix, drums, bass, vocals, melody) arrays (t, 2); an absent role is silence.
+    Used only to measure, never to train."""
     out = []
     for e in entries:
         c = D.LS.clips(e, root, count=1, seconds=seconds)
         if not c:
             continue
         s = c[0]
-        r = D.rhythm_of(s)
-        z = np.zeros_like(r)
-        v = s.get("vocals", z)
-        m = s.get("melody", z)
-        out.append({"id": e["id"], "mix": r + v + m, "rhythm": r, "vocals": v, "melody": m})
+        n = max(len(v) for v in s.values())
+        st = {k: np.pad(s[k], ((0, n - len(s[k])), (0, 0))) if k in s else np.zeros((n, 2), np.float32) for k in D.ROLES}
+        out.append({"id": e["id"], "mix": sum(st.values()), **st})
     return out
+
+
+def score_of(v: dict) -> float:
+    """The number the stop rule and best.pt follow: mean of rhythm-sum SDR and melody SDR (design amendment, 3 Dec)."""
+    return float(np.mean([v["sdr_rhythm"], v["sdr_melody"]]))
 
 
 @torch.no_grad()
 def validate(model: torch.nn.Module, clips: list[dict], device: str, chunk: int, batch: int = 4) -> dict:
-    """Mean SDR (dB) of rhythm, vocals, melody over the clips; non-overlapping chunks, last one zero-padded."""
+    """Mean SDR (dB) over the clips of drums, bass, vocals, melody and the rhythm sum (drums+bass), plus ``sdr_score`` =
+    mean(rhythm, melody). A stem silent in a clip is skipped for that clip. Non-overlapping chunks, last one zero-padded."""
     was = model.training
     model.eval()
-    sc = {k: [] for k in LO.STEMS}
+    sc = {k: [] for k in (*LO.STEMS, "rhythm")}
     for c in clips:
         x = torch.from_numpy(c["mix"].T.copy())
         n = x.shape[-1]
         pad = (-n) % chunk
         xs = torch.nn.functional.pad(x, (0, pad)).reshape(2, -1, chunk).permute(1, 0, 2)
-        outs = []
-        for i in range(0, len(xs), batch):
-            outs.append(model(xs[i:i + batch].to(device)).float().cpu())
+        outs = [model(xs[i:i + batch].to(device)).float().cpu() for i in range(0, len(xs), batch)]
         out = torch.cat(outs)                                                  # (k, n_heads, 2, chunk)
         out = out.permute(1, 2, 0, 3).reshape(out.shape[1], 2, -1)[..., :n]
         est = LO.split_outputs(out[None], x[None])[0]
-        for j, k in enumerate(LO.STEMS):
-            sc[k].append(LO.sdr(torch.from_numpy(c[k].T.copy()), est[j]))
+        ref = {k: torch.from_numpy(c[k].T.copy()) for k in LO.STEMS}
+        pairs = [(k, ref[k], est[j]) for j, k in enumerate(LO.STEMS)] + [("rhythm", ref["drums"] + ref["bass"], est[0] + est[1])]
+        for k, r, e in pairs:
+            v = LO.sdr(r, e)
+            if v is not None:
+                sc[k].append(v)
     model.train(was)
-    return {f"sdr_{k}": float(np.mean(v)) for k, v in sc.items()} | {"n": len(clips)}
+    res = {f"sdr_{k}": float(np.mean(v)) if v else float("nan") for k, v in sc.items()} | {"n": len(clips)}
+    res["sdr_score"] = score_of(res)
+    return res
 
 
 # --------------------------------------------------------------------------- budget
@@ -167,12 +172,13 @@ class Budget:
 
 
 def stop_rule(vals: list[dict], patience: int, drop_db: float) -> str | None:
-    """Pre-declared (design section 7): no rise in rhythm SDR for ``patience`` validations, or vocals down > drop_db."""
+    """Pre-declared (design section 7, amended): no rise in sdr_score = mean(rhythm-sum SDR, melody SDR) for ``patience``
+    validations, or vocals SDR down more than drop_db from the first validation. Bass SDR is logged, not a stop criterion."""
     if not vals:
         return None
-    best = max(range(len(vals)), key=lambda i: vals[i]["sdr_rhythm"])
+    best = max(range(len(vals)), key=lambda i: vals[i]["sdr_score"])
     if len(vals) - 1 - best >= patience:
-        return f"no rhythm SDR rise for {patience} validations"
+        return f"no rise in (rhythm+melody)/2 SDR for {patience} validations"
     if vals[0]["sdr_vocals"] - vals[-1]["sdr_vocals"] > drop_db:
         return f"vocals SDR fell more than {drop_db} dB"
     return None
@@ -251,16 +257,16 @@ def run(cfg: dict, model: torch.nn.Module, data_root: Path, out: Path, *, max_us
     reason = None
     losses: list[float] = []
     amp = device == "cuda"
-    for mix, ref, w in loader:
+    for mix, ref, w, mask in loader:
         if reason := budget.exhausted():
             break
         if max_steps is not None and pos["step"] - resumed_at >= max_steps or pos["step"] >= total:
             reason = "max steps" if pos["step"] < total else "stage steps done"
             break
-        mix, ref, w = mix.to(device), ref.to(device), w.to(device)
+        mix, ref, w, mask = mix.to(device), ref.to(device), w.to(device), mask.to(device)
         with torch.autocast(device, dtype=torch.bfloat16, enabled=amp):
             outp = model(mix)
-        loss, parts = LO.total_loss(outp, mix, ref, w)
+        loss, parts = LO.total_loss(outp, mix, ref, w, mask, rhythm_weight=cfg.get("rhythm_weight", 1.0), sum_weight=cfg.get("sum_weight", 0.1))
         loss.backward()
         torch.nn.utils.clip_grad_norm_([p for g in groups for p in g["params"]], cfg["grad_clip"])
         opt.step(); opt.zero_grad(set_to_none=True)
@@ -272,7 +278,7 @@ def run(cfg: dict, model: torch.nn.Module, data_root: Path, out: Path, *, max_us
             emit(step=pos["step"], loss=losses[-1], **parts)
         if val_clips and cfg["val_every"] and pos["step"] % cfg["val_every"] == 0:
             vals.append(validate(ema.module, val_clips, device, chunk)); emit(step=pos["step"], val=vals[-1])
-            if vals[-1]["sdr_rhythm"] >= max(v["sdr_rhythm"] for v in vals):
+            if vals[-1]["sdr_score"] >= max(v["sdr_score"] for v in vals):
                 save_weights(out, ema, "best.pt", meta | {"step": pos["step"], "val": vals[-1]})
             if reason := stop_rule(vals, cfg["patience"], cfg["val_drop_db"]):
                 break

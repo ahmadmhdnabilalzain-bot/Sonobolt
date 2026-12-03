@@ -12,6 +12,8 @@ grad_clip: 1.0
 # design: lambda 0.5 beside real stems, 1.0 on unlabelled batches; here teacher items carry weight teacher_weight per item
 mix_probs: {real_remix: 0.15, real_plain: 0.05, drums_remix: 0.2, teacher: 0.6}
 teacher_weight: 1.0
+rhythm_weight: 1.0     # weight of the drums+bass (rhythm-sum) loss term beside the per-stem terms (each stem weight 1)
+sum_weight: 0.1
 save_every: 1000
 val_every: 2000
 patience: 2
