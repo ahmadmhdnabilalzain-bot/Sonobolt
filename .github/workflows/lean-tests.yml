@@ -60,7 +60,7 @@ jobs:
         env:
           TMPDIR: ${{ runner.temp }}
         # Every file under tests/ runs, whatever its name; a new test file cannot be left out.
-        run: python -m pytest -q -n auto -m "$PYTEST_MARK" --durations=25 tests tools/stemlab/test_stemlab.py tools/runpod/test_runpod.py -p no:cacheprovider -o tmp_path_retention_policy=none --basetemp=${{ runner.temp }}/pytest
+        run: python -m pytest -q -n auto -m "$PYTEST_MARK" --durations=25 tests tools/stemlab/test_stemlab.py tools/stemlab/test_own3_eval.py tools/runpod/test_runpod.py -p no:cacheprovider -o tmp_path_retention_policy=none --basetemp=${{ runner.temp }}/pytest
       - name: Site end to end (real Chromium, fake engine, mail dry-run file; no paid service)
         env:
           PYTHONPATH: src
