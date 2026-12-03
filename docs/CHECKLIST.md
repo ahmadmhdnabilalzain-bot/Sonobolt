@@ -397,5 +397,5 @@ Includes track analysis.
 - [ ] DJAI-330 Light fine-tune of Mega53 with teachers from other published models; named "Sonobolt audio splitter" only after it beats the current setup on held-out songs (docs/stems/SCOREBOARD.md). Budget pending owner.
 - [ ] DJAI-331 After the Sonobolt model passes DJAI-330, remove Mega53 and other third-party checkpoints from code (archive tag per DJAI-193); whether a notice stays in third_party/ is the owner's and lawyer's call (DJAI-332). Blocked on DJAI-330.
 - [x] DJAI-332 Owner decision: starting from Mega53 weights only saves training time; the fine-tuned model is Sonobolt's own; licence settled by the owner on his lawyer's advice; no permission request to authors. In force.
-- [ ] DJAI-333 Fourth product: intros for customers' songs, AED 5 per track (intros engine, PR #311). Spec in progress: docs/products/INTROS-PRODUCT.md, coming PR.
+- [ ] DJAI-333 Fourth product: intros for customers' songs, AED 5 per track (intros engine, PR #311). Per-track length 1 to 10 minutes (owner, 3 Dec). Spec in progress: docs/products/INTROS-PRODUCT.md, coming PR.
 - [ ] DJAI-334 Stream-only: no download; in-app simple player, no DRM; playback continues when minimised or phone locked; mixes kept while the account exists. Spec in progress: docs/products/STREAM-ONLY.md. Supersedes the delivery part of DJAI-134.
