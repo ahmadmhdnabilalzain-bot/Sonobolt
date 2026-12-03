@@ -191,6 +191,15 @@ def ensure_stem_check(record: dict, path: Path, work: Path) -> dict:
     return out
 
 
+def _levels(mix, rate) -> dict:
+    """Loudness block and stereo report for the record (reports only; never stops an analysis)."""
+    try:
+        from .levelreport import loudness_block, stereo_report
+        return {**loudness_block(mix, rate), "stereo": stereo_report(mix, rate)}
+    except Exception as exc:
+        return {"error": f"{type(exc).__name__}: {exc}"}
+
+
 def analyze(path: str | Path, work: str | Path, *, asr_model: str = "large-v3-turbo",
             language: str | None = None, force: bool = False,
             mvsep_dir: str | Path | None = None) -> dict:
@@ -253,6 +262,7 @@ def analyze(path: str | Path, work: str | Path, *, asr_model: str = "large-v3-tu
                    "sample_rate": rate, "duration_s": duration},
         "stems": {**stem_info, "paths": {k: str(v) for k, v in stem_paths.items()},
                   "check": stem_check_record(mix, stems, rate, asr["words"])},
+        "levels": _levels(mix, rate),
         "grid": grid.to_json(),
         "grid_drum_snap": snap,
         "lyrics": {"model": asr["model"], "language": asr["language"],
