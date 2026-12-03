@@ -254,7 +254,7 @@ def test_cli_end_to_end_tiny(synth_root, tmp_path, monkeypatch):
     c2 = tmp_path / "f2.yaml"
     c2.write_text(yaml.safe_dump(cfg(stage="F2", steps=6, unfreeze_layers=1, torch_checkpoint=True)))
     out2 = tmp_path / "out2"
-    T.main(["--stage", "F2", "--init", str(out / "last.pt"), "--base", "tiny", "--data", str(data), "--out", str(out2),
+    T.main(["--stage", "F2", "--init", str(out / "last.pt"), "--data", str(data), "--out", str(out2),
             "--max-usd", "5", "--max-steps", "2", "--config", str(c2), "--val", "none", "--workers", "0",
             "--chunk-s", str(CHUNK / 44100)])
     assert json.loads((out2 / "summary.json").read_text())["step"] == 2
@@ -302,3 +302,33 @@ def test_val_heldout_is_refused_without_the_flag(synth_root, tmp_path):
     with pytest.raises(SystemExit, match="bias G2"):
         T.main(["--stage", "F1", "--init", "tiny", "--data", str(data), "--out", str(tmp_path / "o"), "--max-usd", "1",
                 "--val", "held-out"])
+
+
+def test_checkpoints_are_sonobolt_splitter_1_and_reload_without_base(synth_root, tmp_path):
+    run_train(synth_root, tmp_path / "ck", tmp_path, max_usd=10, max_steps=4, seed=0)
+    for name in ("last.pt", "best.pt"):
+        obj = torch.load(tmp_path / "ck" / name, weights_only=True)
+        assert obj["format"] == "sonobolt-splitter-1" and obj["meta"]["stage"] == "F1" and obj["meta"]["rhythm_parts"] == 2
+    m = T.build_model(str(tmp_path / "ck" / "last.pt"))                  # architecture comes from the checkpoint's meta
+    assert m(torch.randn(1, 2, CHUNK)).shape == (1, 2, 2, CHUNK)
+
+
+def test_real_splitter_module_freeze_selectors_and_reader():
+    S = pytest.importorskip("djai.lean.stems_sonobolt")
+    m = S.build(T.TINY_CFG, 2)
+    heads, trunk = T.set_trainable(m, 0)
+    train_names = [n for n, p in m.named_parameters() if p.requires_grad]
+    assert not trunk and train_names and all(n.startswith("mask_estimators.") for n in train_names)
+    assert {n.split(".")[1] for n in train_names} == {"0", "1", "2"}      # both rhythm parts and vocals train
+    m2 = S.build(T.TINY_CFG, 2)
+    _, t2 = T.set_trainable(m2, 1)
+    extra = [n for n, p in m2.named_parameters() if p.requires_grad and not n.startswith("mask_estimators.")]
+    assert t2 and all(n.startswith(("layers.2.", "final_norm")) for n in extra)
+    # a checkpoint we write is read by T1a's own reader
+    import tempfile
+    ema = torch.optim.swa_utils.AveragedModel(m)
+    with tempfile.TemporaryDirectory() as d:
+        T.save_weights(Path(d), ema, "x.pt", {**T.tiny_meta(), "stage": "F1"})
+        assert S.read_meta(Path(d) / "x.pt")["stage"] == "F1"
+        run = S.load_splitter(Path(d) / "x.pt")
+        assert run(np.zeros((1, 2, CHUNK), np.float32)).shape == (1, 2, 2, CHUNK)

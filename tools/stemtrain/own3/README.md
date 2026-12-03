@@ -13,11 +13,12 @@ python -m tools.stemtrain.own3.train --stage F1|F2|D1 --init <ckpt> --data <dir>
        [--config YAML] [--batch N] [--chunk-s S] [--workers N] [--val tune-holdout|none]
 ```
 
-- `--init`: a checkpoint `stems_sonobolt.load_checkpoint` reads (F1), or the previous stage's `last.pt` (F2, D1) **plus**
-  `--base <the T1a checkpoint>` (architecture source). `tiny` / `tiny:SEED` builds the CPU test model.
+- `--init`: a `sonobolt-splitter-1` checkpoint: T1a's `surgery()` output (F1) or the previous stage's `best.pt`/`last.pt` (F2, D1).
+  The model is built from the checkpoint's own `meta` (`model` kwargs, `rhythm_parts`), so `--base` is **not needed** (optional:
+  build from another checkpoint's meta and load `--init`'s weights into it). `tiny` / `tiny:SEED` builds the CPU test model.
 - `--max-usd` is checked every step against `elapsed x --usd-per-hour` (default 0.27, RTX A5000), summed across resumes;
   `--max-seconds`, `--max-steps` (steps in this run) and the stop rule also end the run. On any stop it writes `best.pt` (highest validation rhythm SDR; equal to `last.pt` when no validation ran) and `last.pt`
-  (EMA weights, plain tensors, `weights_only` loads), `resume-state.pt`, `resume-adam.pt`, `summary.json` (`stopped` says why).
+  (EMA weights as a `sonobolt-splitter-1` checkpoint, `meta.stage` = F1/F2/D1, read by `stems_sonobolt.read_meta`/`load_splitter`; saved with `stems_sonobolt.save_checkpoint` when it exists, else the same format written here), `resume-state.pt`, `resume-adam.pt`, `summary.json` (`stopped` says why).
 - **Resume**: run the same command again with the same `--out`; it continues from `resume-state.pt` (model, EMA, optimiser,
   step, spend). Data order continues too: item i is a function of `(seed, i)`. A run that has spent its budget stops at once.
 - `metrics.jsonl`: one row per 10 steps (`loss`, `wave`, `stft`, `sum`, `usd`, `t`) and per validation (`val`: SDR dB of rhythm, vocals, melody).
@@ -63,8 +64,8 @@ setting, 18.3 GB). Memory (F1 6-8 GB, F2 14-18 GB) is an estimate; the first ste
 ```
 D=/workspace/data; M=/workspace/weights/sonobolt-init.ckpt        # T1a's checkpoint
 python -m tools.stemtrain.own3.train --stage F1 --init $M --data $D --out /workspace/f1 --max-usd 3 --seed 0
-python -m tools.stemtrain.own3.train --stage F2 --init /workspace/f1/last.pt --base $M --data $D --out /workspace/f2 --max-usd 5 --seed 0
-python -m tools.stemtrain.own3.train --stage D1 --init /workspace/f2/last.pt --base $M --data $D --out /workspace/d1 --max-usd 10 --seed 0
+python -m tools.stemtrain.own3.train --stage F2 --init /workspace/f1/best.pt --data $D --out /workspace/f2 --max-usd 5 --seed 0
+python -m tools.stemtrain.own3.train --stage D1 --init /workspace/f2/best.pt --data $D --out /workspace/d1 --max-usd 10 --seed 0
 ```
 
 ## Tests (CPU, tiny model, synthetic stems; no network)
@@ -76,7 +77,5 @@ the CLI F1 -> F2 chain, D1 refuses a missing teacher set.
 
 ## Open points
 
-- The T1a interface (`SonoboltSplitter`, `surgery`, `load_checkpoint`) is not on main yet; `train.py` imports `load_checkpoint`
-  lazily and takes the module from the returned object (itself, or `.model/.net/.module/.network`). Freezing finds heads by the
-  parameter name `mask_estimators` and the trunk by `layers.N.` / `final_norm`, as in `bs_roformer.py`. Check both when T1a lands.
+- Built against T1a's `stems_sonobolt.py` (PR #329): `build(meta["model"], rhythm_parts)` + strict load, because `load_splitter` returns an inference closure, not the torch module. Freezing: heads = every `mask_estimators.<i>` (both rhythm parts and vocals), trunk layers = names starting `layers.N.` of the last N, plus `final_norm`; `test_real_splitter_module_…` checks this on the real class and is skipped while the module is absent.
 - Real-data amount is the limit (design section 6): 15 tune tracks, about 0.9 h.

@@ -37,47 +37,59 @@ STATE, ADAM = "resume-state.pt", "resume-adam.pt"
 
 
 # --------------------------------------------------------------------------- model
+TINY_CFG = dict(dim=16, depth=3, stereo=True, time_transformer_depth=1, freq_transformer_depth=1, freqs_per_bands=(513, 512),
+                dim_head=8, heads=2, flash_attn=False, mask_estimator_depth=1, mlp_expansion_factor=2, stft_n_fft=2048,
+                stft_hop_length=512, stft_win_length=2048)
+
+
+def tiny_meta() -> dict:
+    return {"name": "Sonobolt audio splitter (tiny test model)", "heads": ["rhythm", "vocals"], "rhythm_parts": 2,
+            "chunk": 8192, "rate": RATE, "model": {k: list(v) if isinstance(v, tuple) else v for k, v in TINY_CFG.items()}}
+
+
 def tiny_model(seed: int = 0):
-    """A ~100 k-parameter 2-head BS-RoFormer for the CPU tests (same class and parameter names as the real one)."""
-    from djai.lean.bs_roformer.bs_roformer import BSRoformer
+    """A ~100 k-parameter 2-rhythm-part + vocals SonoboltSplitter for the CPU tests (BSRoformer if stems_sonobolt is absent)."""
     torch.manual_seed(seed)
-    return BSRoformer(dim=16, depth=3, stereo=True, num_stems=2, time_transformer_depth=1, freq_transformer_depth=1,
-                      freqs_per_bands=(513, 512), dim_head=8, heads=2, flash_attn=False, mask_estimator_depth=1,
-                      mlp_expansion_factor=2, stft_n_fft=2048, stft_hop_length=512, stft_win_length=2048)
-
-
-def unwrap(obj) -> torch.nn.Module:
-    """The torch module inside whatever ``load_checkpoint`` returns (a module, or an object holding one)."""
-    if isinstance(obj, torch.nn.Module):
-        return obj
-    for name in ("model", "net", "module", "network"):
-        m = getattr(obj, name, None)
-        if isinstance(m, torch.nn.Module):
-            return m
-    raise SystemExit("stems_sonobolt.load_checkpoint returned no torch module (looked for .model/.net/.module/.network)")
+    try:
+        from djai.lean import stems_sonobolt as S
+        m = S.build(TINY_CFG, 2)
+    except ImportError:
+        from djai.lean.bs_roformer.bs_roformer import BSRoformer
+        m = BSRoformer(stereo=True, num_stems=2, **{k: v for k, v in TINY_CFG.items() if k != "stereo"})
+    m._own3_meta = tiny_meta()
+    return m
 
 
 def build_model(init: str) -> torch.nn.Module:
+    """``tiny`` / ``tiny:SEED``, or a ``sonobolt-splitter-1`` checkpoint (T1a's surgery output or a ``last.pt``/``best.pt`` of
+    this script): the model is built from the checkpoint's own ``meta["model"]`` and ``rhythm_parts`` and loaded strictly.
+    ``model._own3_meta`` keeps the checkpoint's metadata for the files we write."""
     if init == "tiny" or init.startswith("tiny:"):
         return tiny_model(int(init.split(":")[1]) if ":" in init else 0)
-    p = Path(init)
     try:
-        from djai.lean.stems_sonobolt import load_checkpoint
-    except ImportError as e:        # session T1a's module is not on this branch yet
-        raise SystemExit(f"djai.lean.stems_sonobolt is not available ({e}); it is built by session T1a") from e
-    return unwrap(load_checkpoint(p))
+        from djai.lean import stems_sonobolt as S
+    except ImportError as e:
+        raise SystemExit(f"djai.lean.stems_sonobolt is not available ({e}); it comes with PR #329") from e
+    obj = torch.load(init, map_location="cpu", weights_only=True)
+    if not isinstance(obj, dict) or obj.get("format") != S.FORMAT:
+        raise SystemExit(f"{init}: not a {S.FORMAT} checkpoint")
+    meta = obj["meta"]
+    model = S.build(meta["model"], int(meta["rhythm_parts"]))
+    model.load_state_dict({k: v.float() if v.is_floating_point() else v for k, v in obj["state_dict"].items()}, strict=True)
+    model._own3_meta = meta
+    return model
 
 
 def set_trainable(model: torch.nn.Module, unfreeze_layers: int) -> tuple[list, list]:
-    """Heads always train; the last ``unfreeze_layers`` trunk layers and the final norm train when > 0.
+    """Heads (every ``mask_estimators.<i>``: with rhythm_parts=2 both rhythm parts and vocals) always train; the last ``unfreeze_layers`` trunk layers and the final norm train when > 0.
     Returns (head params, trunk params). Everything else is frozen."""
     depth = len(getattr(model, "layers", []))
-    keep_layers = {f"layers.{i}." for i in range(max(0, depth - unfreeze_layers), depth)} if unfreeze_layers else set()
+    keep_layers = tuple(f"layers.{i}." for i in range(max(0, depth - unfreeze_layers), depth)) if unfreeze_layers else ()
     heads, trunk = [], []
     for name, p in model.named_parameters():
         if "mask_estimators" in name:
             p.requires_grad_(True); heads.append(p)
-        elif unfreeze_layers and (any(k in name for k in keep_layers) or "final_norm" in name):
+        elif unfreeze_layers and (name.startswith(keep_layers) or name.startswith("final_norm")):
             p.requires_grad_(True); trunk.append(p)
         else:
             p.requires_grad_(False)
@@ -173,9 +185,22 @@ def save_state(out: Path, model, ema, opt, pos: dict) -> None:
         (out / (name + ".tmp")).replace(out / name)
 
 
+FORMAT = "sonobolt-splitter-1"
+
+
 def save_weights(out: Path, ema, name: str, meta: dict) -> None:
-    torch.save({"state_dict": ema.module.state_dict(), "meta": meta}, out / (name + ".tmp"))
-    (out / (name + ".tmp")).replace(out / name)
+    """EMA weights as a ``sonobolt-splitter-1`` checkpoint (what ``stems_sonobolt.load_splitter`` and own3_eval read), float32,
+    ``meta.stage`` = F1/F2/D1. Uses ``stems_sonobolt.save_checkpoint(model, meta, path)`` when T1a has added it."""
+    path = out / name
+    try:
+        from djai.lean.stems_sonobolt import save_checkpoint
+    except ImportError:
+        save_checkpoint = None
+    if save_checkpoint is not None:
+        save_checkpoint(ema.module, meta, path)
+        return
+    torch.save({"format": FORMAT, "meta": meta, "state_dict": ema.module.state_dict()}, path.with_name(name + ".tmp"))
+    path.with_name(name + ".tmp").replace(path)
 
 
 def load_weights(path: Path) -> dict:
@@ -219,7 +244,7 @@ def run(cfg: dict, model: torch.nn.Module, data_root: Path, out: Path, *, max_us
                         drop_last=True)
     log = (out / "metrics.jsonl").open("a", encoding="utf-8")
     emit = lambda **kw: (log.write(json.dumps({"t": round(budget.elapsed(), 1), "usd": round(budget.spent(), 4), **kw}) + "\n"), log.flush())  # noqa: E731
-    meta = {"stage": cfg["stage"], "seed": seed}
+    meta = {**getattr(model, "_own3_meta", {}), "stage": cfg["stage"], "seed": seed, "trained_by": "tools/stemtrain/own3"}
     vals = pos["vals"]
     if val_clips and not vals:
         vals.append(validate(model, val_clips, device, chunk)); emit(step=pos["step"], val=vals[-1])
@@ -276,8 +301,8 @@ def run(cfg: dict, model: torch.nn.Module, data_root: Path, out: Path, *, max_us
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--stage", required=True, choices=["F1", "F2", "D1"])
-    ap.add_argument("--init", required=True, help="T1a checkpoint, 'tiny', or (with --base) an earlier stage's last.pt")
-    ap.add_argument("--base", help="architecture source (T1a checkpoint or 'tiny') when --init is a last.pt of this script")
+    ap.add_argument("--init", required=True, help="sonobolt-splitter-1 checkpoint (T1a's, or an earlier stage's best.pt/last.pt), or 'tiny'")
+    ap.add_argument("--base", help="optional: build the model from this checkpoint's meta and load --init's weights into it (not needed)")
     ap.add_argument("--data", required=True, type=Path)
     ap.add_argument("--out", required=True, type=Path)
     ap.add_argument("--max-usd", required=True, type=float)
@@ -303,13 +328,10 @@ def main(argv=None) -> None:
         cfg["chunk_s"] = a.chunk_s
     if a.stage == "D1" and not D.teacher_dirs(a.data / "teacher"):
         raise SystemExit("stage D1 needs teacher mixes in <data>/teacher/<id>/{mix,rhythm,vocals}.wav")
+    # checkpoints carry their own model kwargs (meta), so --init alone is enough; --base only overrides the architecture source
     model = build_model(a.base if a.base else a.init)
-    ck = Path(a.init)
-    if a.base:                                   # --init is an earlier stage's checkpoint from this script
-        if not (a.out / STATE).exists():
-            model.load_state_dict(load_weights(ck), strict=True)
-    elif ck.suffix == ".pt" and ck.exists() and "meta" in torch.load(ck, map_location="cpu", weights_only=True):
-        raise SystemExit("--init is a checkpoint written by train.py: also pass --base (the T1a checkpoint, for the architecture)")
+    if a.base and not (a.out / STATE).exists():
+        model.load_state_dict(load_weights(Path(a.init)), strict=True)
     clips = None
     if a.val == "held-out" and not a.i_know_this_biases_g2:
         raise SystemExit("--val held-out would select checkpoints on the G1/G2 test tracks and bias G2; "
