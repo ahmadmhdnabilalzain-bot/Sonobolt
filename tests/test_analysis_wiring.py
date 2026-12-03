@@ -153,3 +153,18 @@ def test_gridclick_dev_cli_writes_a_wav_in_the_output_dir(tmp_path):
     assert dest.parent == tmp_path / "out" and dest.name == "trk_click.wav"
     y, sr = sf.read(str(dest))
     assert len(y) == int(round(g.duration * sr)) and np.abs(y).max() > 0.5
+
+
+# ------------------------------------------------------------------------------------ mutation check on grid_qa
+def test_grid_qa_flags_a_known_good_grid_moved_by_20_ms():
+    """The oracle is the synthetic generator's own onset times (timing_synth), never grid.py."""
+    from timing_synth import kick_train
+    from djai.lean.analysis import gridaudit as GA
+    x, truth = kick_train(dur=40.0, attack_ms=2.0)
+    good = GA.audit(x, SR, truth)["timing_offset"]
+    assert good["usable"] and not good["flagged"] and abs(good["offset_ms"]) < 3.0
+    for shift_ms in (20.0, -20.0):
+        mut = GA.audit(x, SR, truth + shift_ms / 1000)["timing_offset"]
+        assert mut["flagged"], mut
+        assert mut["offset_ms"] == pytest.approx(-shift_ms, abs=3.0)      # and it says which way and by how much
+    assert not GA.audit(x, SR, truth + 0.005)["timing_offset"]["flagged"]  # 5 ms is inside the tolerance
