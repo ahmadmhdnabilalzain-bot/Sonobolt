@@ -141,13 +141,13 @@ Includes track analysis.
 - [x] DJAI-001 Upload, pick length, optional request, get a mix. Built. Real-job proof 49/49 in PR #167, unmerged. Done: Built; real-job proof 49 of 49 on the real engine (PR #167); length now comes from the quote (DJAI-222, #236). Not yet live.
 - [ ] DJAI-097 Sign up with Apple, Google; pay by Stripe, Apple Pay, Google Pay. Stubs only, on an unmerged branch. Update 10 Nov: email-code sign-up #224 and Stripe Checkout test mode #230 merged; Apple and Google sign-in not built.
 - [x] DJAI-133 Create-mix flow: sign up, files or zip, track lines. Not built. Next: after accounts. Done: Built and tested: accounts #224, zip or individual files #217, site flow #235. Not yet deployed.
-- [ ] DJAI-134 My mixes, 24 hours, email link. Not built. Code says 48 h. Branch opened, no commits of its own. Update 10 Nov: My mixes #235 and 24 h limit #243 merged; emailed link proven only with dry-run mail.
+- [ ] DJAI-134 My mixes, 24 hours, email link. Delivery part superseded by DJAI-334. Not built. Code says 48 h. Branch opened, no commits of its own. Update 10 Nov: My mixes #235 and 24 h limit #243 merged; emailed link proven only with dry-run mail.
 
 ## Payments and pricing
 
 - [-] DJAI-064 Priced per hour, two presets, keep invoice. Built. Price replaced by 137, 48 h by 134. Superseded by DJAI-137, then DJAI-208 and DJAI-222.
 - [x] DJAI-067 Bill real length, no VAT line, hide clean. Built, tested.
-- [-] DJAI-137 AED 100 an hour flat, Stripe fees absorbed. Not built. Code charges US$50. Superseded by DJAI-208 (AED 99 an hour) and DJAI-222 (quote from the songs).
+- [-] DJAI-137 AED 100 an hour flat, Stripe fees absorbed. Not built. Code charges US$50. Superseded by DJAI-208 (AED 99 an hour) and DJAI-222 (quote from the songs). Price superseded by DJAI-333 (AED 99, 3 Dec 2026).
 - [ ] DJAI-138 Max 8 hours, one file, never segments. One file today. Cap is 6 h; 8 h never rendered.
 - [~] DJAI-142 No VAT on price or invoices. No VAT line today. Next: your accountant checks the registration rule.
 
@@ -391,3 +391,14 @@ Includes track analysis.
 - [ ] DJAI-311 earshot parity first: function-by-function table, CLAP-based describe/match/rank/find/typicality/timeline tags/realness in our code, parity gate against earshot's published held-out figures; taste layers after.
 - [ ] DJAI-312 Ear-test clip upload and dispatch in the local session.
 - [~] DJAI-313 Ear upgrade beyond earshot in the local session; now: finish running work, merge green PRs, clean out superseded logic with evidence, handover + copy-paste prompt.
+- [x] DJAI-327 Coordinator (Opus) plans, reviews, audits and merges only; every task runs in a separate sub session on Haiku 5.5 or Sonnet 5.5 by task. Refines DJAI-300. In force.
+- [x] DJAI-328 Use multiple sub sessions in parallel for independent work, each with clear file ownership. In force.
+- [~] DJAI-329 Sonobolt's own stem splitter inspired by Mega53: rhythm (kick, snare, hi-hat, percussion, bass guitar or 808), vocals, melody. Design in PR #320; data licences in PR #319.
+- [ ] DJAI-330 Light fine-tune of Mega53 with teachers from other published models; named "Sonobolt audio splitter" only after it beats the current setup on held-out songs (docs/stems/SCOREBOARD.md). Budget approved by owner on 3 Dec ("i am fine with the budget"): paid runs stay within the US$12 RunPod balance, each only after its gate and dispatched by the coordinator; anything beyond US$12 needs an owner top-up.
+- [ ] DJAI-331 After the Sonobolt model passes DJAI-330, remove Mega53 and other third-party checkpoints from code (archive tag per DJAI-193); whether a notice stays in third_party/ is the owner's call (DJAI-332). Blocked on DJAI-330.
+- [x] DJAI-332 Owner decision: starting from Mega53 weights only saves training time; the fine-tuned model is Sonobolt's own; licence settled by the owner on his lawyer's advice (his words; DJAI-336 applies to new legal texts only); no permission request to authors. In force.
+- [ ] DJAI-333 Fourth product: Sonobolt Intros; per track AED 5; minimum 3 songs, no maximum; hourly price AED 99 (applies to Mix); MP3 320 kbps; failed tracks not charged, reason shown to customer, no re-order of the same track; riser over bars 7 and 8 on every intro; launches with Mix (owner, 3 Dec). Intros engine, PR #311. Per-track length 1 to 10 minutes (owner, 3 Dec). Spec in progress: docs/products/INTROS-PRODUCT.md, coming PR.
+- [ ] DJAI-334 Stream-only: no download by default (licensed exception: DJAI-335); in-app simple player, no DRM; playback continues when minimised or phone locked; mixes kept while the account exists. Spec in progress: docs/products/STREAM-ONLY.md. Supersedes the delivery part of DJAI-134.
+- [x] DJAI-336 Legal texts (Terms, Copyright, Privacy) are not lawyer-reviewed; checked by documented research against primary UAE law in docs/legal/LEGAL-RESEARCH-2026-12-03.md (separate PR). Owner, 3 Dec. In force.
+- [ ] DJAI-337 Handle at least 20 concurrent orders of 4-hour mixes: queue, scaling, admission control. Turnaround at most 2 times the requested audio length for every order and product, including the 20-order peak (4-hour mix in 8 hours max). Capacity plan: docs/CAPACITY-PLAN.md (separate PR in progress). Owner, 3 Dec.
+- [ ] DJAI-335 Stream-only applies to all products incl. Intros; download only with copyright authorisation from the record label or rights holder, verified and approved by Sonobolt; Terms state this in proper legal language (docs/legal/TERMS.md, COPYRIGHT.md, separate PR in progress).

@@ -140,6 +140,7 @@ def test_dynamics_of_a_click_track_has_a_big_crest():
 
 
 # ------------------------------------------------------------------------------------------- rhythm
+@pytest.mark.slow
 def test_click_track_tempo_bars_and_silence():
     rh = rhythm.analyse(load_clip(clicks(120.0), SR))
     assert rh["bpm"] == pytest.approx(120.0, abs=1.5)
