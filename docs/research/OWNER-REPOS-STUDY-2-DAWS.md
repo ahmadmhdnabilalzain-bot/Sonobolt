@@ -301,3 +301,77 @@ refuses peaks whose `sample_rate` or hash differs from the stream. Tests: local 
 - Mastering code on `main` still targets -3 dBTP; the -6 dBTP change is not in this note's scope.
 - Stars, forks, commit counts and dependency licences (waveform-playlist) were not checked.
 - Not read by any helper: Tone.js playout internals, LMMS Eq/Delay/Flanger, openDAW Signalsmith vocoder and Matchering, Zrythm engine internals, Lemon EQ/reverb and null tests.
+
+## 9. Lemon-Studio in depth (added after the coordinator's scope change)
+
+The coordinator moved LMMS, Zrythm, openDAW and waveform-playlist to dedicated sessions and asked for Lemon-Studio in full depth. Sections 3-8
+stay as a first pass. This section is a second, line-referenced read by the same helper. Line numbers: the ones for
+`dynamics.rs` (DYN) at 345, 391, 455, 511, 523, 536, 593 and `export.rs:461` were re-checked by the coordinator helper with `sed`;
+the rest were checked by the reading helper with `grep -n`, and spans marked "~" may be off by a few lines. Paths are under
+`crates/`. Nothing was run. MAX = `os-engine/src/effects/maximus/mod.rs`.
+
+### 9.1 Techniques with references
+
+| Area | Technique (what, numbers) | Why it keeps transients clean | Ref |
+|---|---|---|---|
+| Limiter time law | `time_ms` = 2 x (501^(v/10000) - 1) ms; defaults look-ahead 2.0 ms, peak window 10 ms, RMS window 1 ms, release base about 43 ms | - | DYN:80, :59 |
+| Detector | Monotonic-deque sliding maximum of max(\|L\|,\|R\|): stereo-linked, O(1) per sample; window at least the look-ahead | Peak seen before it reaches the output | DYN:455-467, :379 |
+| Look-ahead | Ring delay of `look` frames (88 samples at 44.1 kHz), reported to the host as latency | Gain moves before the audio arrives | DYN:511-520, :282; `plugins/lemon-limiter/src/lib.rs`:177,190 |
+| Smoother `Chain` | N one-pole stages in series, N = 1-8, each stage time divided by sqrt(N); coefficient exp(ln 0.01 / t) so a step reaches 99 % in t samples; tiny states flushed at block ends | Adjustable, overshoot-free shape | DYN:95, :101-145, :383-392 |
+| Release | The **held peak**, not the gain, goes through the chain (instant rise, slow fall); gain = limit / peak | No pumping from a gain-domain release | DYN:523-527 |
+| Attack | The **gain** goes through a symmetric chain of 0.8 x look / sqrt(N), so it is already falling when the delayed peak arrives | The clean-transient mechanism | DYN:536, :391 |
+| Overshoot guard | One-poles leave about 0.3 % residual at time t, so the working limit is ceiling x 0.975 (about -0.22 dB), switchable by `FLAG_EXACT_CEILING`; last resort is a hard clip or exponential soft-saturation above a knee | Covers the smoothing residue | DYN:345, :62, :538-556 |
+| Compressor | RMS ring with an f64 running sum (own input or sidechain), same smoothing chain; ratio 1/(1+0.38(51^x-1)) up to about 20:1, negative = expand; log/exp knee shapes | - | DYN:471-510 |
+| Gate | Gain glides to a floor when the peak is under a threshold; processing sleeps after silence for look-ahead + 1.5 s | - | DYN:~530, :424-440 |
+| Not present | No oversampling, no true-peak, no loudness, no dither in the limiter | - | (grep) |
+| Multiband (Press/Maximus) | Chain per band: separation matrix, detector (peak deque or RMS ring), N release stages, **level-to-gain table** (8192 entries per unit up to level 4, interpolated), N attack stages (0.8 x look / sqrt(N)), look-ahead delay with gain on the delayed audio, saturator, wet/dry | Same attack idea per band | MAX:400-512, :161-199, :282-309, :824; `maximus/map.rs`:1-20 |
+| Saturator | Exponential knee as in DYN, or a 65536-entry table of atan(x^h)^(1/h), hardness h = 20 - 19q | Soft rather than hard clip | MAX:210-273 |
+| Crossover (IIR) | One biquad at Q 0.5, or two cascaded at Q 0.7071 (Linkwitz-Riley 4th order), all-pass on LOW and polarity flip so the sum is coherent | - | MAX:730-778 (`k24` :739) |
+| Crossover (FIR) | Length 4 ms (odd), windowed sinc with 4-term Blackman-Harris; **MID = delta - LOW - HIGH**, so bands sum exactly to the input; latency (len-1)/2 reported | Perfect reconstruction | MAX:541-562, :761-776, :849 |
+| Oversampling (Press only) | 0-4 half-band stages (2x-16x), each two paths of three first-order all-passes; band times scale with the factor | Reduces aliasing from the saturator; **not used for true-peak** | MAX:683, :811; `eq/hq.rs`:14-65; `state.rs`:334 |
+| EQ | RBJ-style bilinear sections plus steep variants; "HQ+" biquad fitted to an analogue magnitude to Nyquist; linear-phase mode = gain table, kernel, FFT overlap convolution with the new kernel crossfaded in over four selectable times; 176-tap half-band decimator | - | `eq/design.rs`:213, `matched.rs`:1-12, `lin.rs`:1-17, `hq.rs`:68 |
+| Stretch / resample | Signalsmith Stretch wrapper: `whole` (offline, formant option), `Stream` (realtime, 30 ms interval), `exact` pads short one-shots; windowed-sinc resampler, half width 16 up to ratio 16.5 then round(ratio)+3 to a multiple of 4, cap 512, table mode (error under 4e-7) and exact mode; export resampler Blackman sinc with cutoff at the new Nyquist | - | `os-dsp/src/stretch.rs`:19,25,56,94; `resample.rs`:25-108; `export.rs`:400 |
+| Fades | `fade_curve`: raised cosine bent by tension; fade-in at t + fade-out at -t = 1 exactly (amplitude-complementary); clip fade = in x out x gain plus 5 ms declick when playback starts inside a clip | - | `os-model/src/lib.rs`:1971; `engine.rs`:187-222 |
+| Auto-crossfade | Default tension +-2.289, mid-fade gains 0.644 and 0.356: correlated sums to unity, uncorrelated dips about 2.7 dB mid-fade; equal-power only for pan | Known dip; our DJ overlaps are uncorrelated, so we want equal-power | `crossfade.rs`; `laws.rs`; `os-dsp/level.rs`:37 |
+| Automation | Curve sampled every 64 frames (`PARAM_STEP`), event with frame offset only when the value moved more than 1e-7; automation waits for chain delay so it lines up with late audio | - | `param_auto.rs`:17,196,243; `pdc.rs`:224 |
+| Delay compensation | `Pad` ring delays and a lateness graph over sends | - | `pdc.rs`:17-60, :114 |
+| Export dither | `quantize`: TPDF 1 LSB, xorshift32 with a fixed seed, no shaping; WAV 16/24/32f, FLAC, MP3, OGG; no normalisation, LUFS or true-peak | - | `os-session/src/export.rs`:461 |
+| Onsets / beats | 5 ms frames, dB-rise threshold 12/8/5 dB, -40 dBFS floor, 50 ms minimum gap, zero-cross snap within 2 ms; comb score 60-200 BPM at 0.05 steps, log-bell prior at 120, phase search; never validated against a reference | - | `os-dsp/src/transients.rs`:12,36,57,148 |
+| Peaks / drawing | (min,max) of (L+R)/2 per 64 frames, cached, single level; draw loop is one column per pixel, at most 32 peaks sampled per column, 0.7 px hairline for flat columns, fade shape applied to the drawn height | - | `os-session/src/edit/playlist.rs`:825-846,889; `views/playlist.rs`:1185-1260 |
+| Colour from audio | Per 512-frame block: three band powers plus first moment; sums are additive, so any zoom merges blocks with no new FFT; spectral centroid drives colour | - | `os-dsp/src/tone.rs`:5-30 |
+| Limiter meter UI | Input peak, output peak, analysed level and minimum gain per column; 595 columns of 352 samples; log scale h = ln(2a+1)/ln 9 with +12 dB at the top; metering only while the editor is open | - | DYN:209; `lemon-limiter/src/view.rs`:155-170; `lib.rs`:196 |
+| Meters | Ballistics only, no loudness; spectrum analyser separate | - | `meters.rs`:100; `monitor.rs` |
+
+### 9.2 How they test DSP automatically (a habit worth copying)
+
+- Limiter (DYN:593): reported latency equals 88; the first 88 output samples are exactly 0; settled peak at most 1.0 and above 0.9.
+  DYN:611: look-ahead 0 gives x times 8 within 1e-5. :627: sleeps and wakes at 88 + 66150 samples. :652: compressor takes a 0.9 sine below 0.6, silent sidechain leaves 0.9 +- 0.01.
+  :673: saturation between knee and 1, symmetric. :688: gate tail under 1e-3. :576: knob laws match displayed dB.
+- Half-band (`hq.rs`): :137 decimator delay 44, odd-offset taps under 1e-15, passband error under 2e-3; :164 bit-exact (`to_bits`) sum order; :195 up-then-down keeps a sine within 1e-3.
+- Maximus (MAX:1222): look-ahead accounting test found by null test against FL.
+- Delay compensation (`pdc.rs`:504,550,577): exact impulse positions (176 and 221) and lateness vectors [428,340,0,40]. `param_auto.rs`:308 event offsets.
+- Fades (`os-model/src/lib.rs`:2953-2983): 0 and 1 at the ends within 1e-15, strictly increasing at 13 tensions, mid-value closed form within 1e-12; `engine.rs`:8050, 8128 "crossfades play at unity".
+- Stretch (`stretch.rs`:172-280): pitch within 2 Hz, level within 1.5 dB, `exact` equals the library to under 1 % relative RMS. Resample (:263-338): tone level within 2e-3. Export (:786): dither within +-1 LSB, full scale maps to 32767 / -32768. Transients (:240-293): onsets within 5 ms, BPM within 0.3.
+- Null tests against FL (`fx_null.rs`:158, `pc_null.rs`:189,194): peak difference must stay under `limit_db` (default -120 dBFS), but they are skipped unless an environment variable is set and the reference exports are not in the repo, so CI cannot run them. We have no equivalent reference; our nulls would be self-nulls (same render twice).
+
+Limits: only one commit is visible; the `spec:` documents it cites are not in the repo; the helper did not open the bulk of `engine.rs`, reverb, delay, Love Philter, Tesla, or the limiter editor.
+
+### 9.3 Proposals for our engine from Lemon-Studio
+
+These refine section 4. Efforts are the helper's estimates. All re-implement the idea.
+
+| # | Proposal | Where | Test (automatic) | Effort |
+|---|---|---|---|---|
+| L1 | **Held-peak release + attack-smoothed gain limiter.** Linked detector over the 4x true-peak envelope; sliding max over the look-ahead (`maximum_filter1d`); release on the held peak (not the gain); attack = symmetric smoothing of the gain of about 0.8 x look-ahead; apply to the delayed audio (offline we can use a centred window and avoid the delay). **Improvement over theirs:** an exact hold plus symmetric smoothing can guarantee the ceiling, so no 0.975 margin and no hard clip, with a final measured trim as the guard we already have. | `levels.py` (`block_gains`, `master_limit`), `daw/mixer.py` `MasterLimiter` | Click train and sine bursts at or under the ceiling at 8x measurement; input already under the ceiling bit-identical; latency equals look-ahead and first samples exactly zero (if delayed); no gain step above a bound | M |
+| L2 | **Cascaded one-pole chain, N=1-8 with time/sqrt(N).** For the release and attack shapes. | inside L1 | Step response monotone; 99 % time within 2 % of nominal for N = 1-8 | S |
+| L3 | **True-peak as detector and final QC on every render.** Lemon has none; we already have 4x (`levels.py`). Use the same envelope for detection and the post-render check, fail above -6 dBTP + tolerance. | `levels.py`, `daw/render.py` | Two-sample straddle reads about 3 dB above sample peak; rendered mix at or under target | S |
+| L4 | **Complementary FIR split (MID = delta - LOW - HIGH)**, only if we ever go multiband or want a low-band-protected limiter (limit the bass band separately so kick energy does not pump the highs). | new `daw/` device | Bands sum to the input within -120 dB; delay (L-1)/2 | M |
+| L5 | **Fade tension curve and a 5 ms start-in-clip declick**; for DJ crossfades use equal-power (their own default dips about 2.7 dB for uncorrelated tracks, which is the reason). | `daw/clips.py` | f(0)=0, f(1)=1, monotone; fi+fo=1 (equal-gain) or sum of squares = 1 (equal-power); no step above a bound at the declick | S |
+| L6 | **Automation every 64 frames with latency alignment.** Emit only when the value changes; shift by the chain latency so a lane lines up with late audio. | `daw/automation.py` | Step lane: no sample jump above a bound; impulse through a chain with latency L lands at frame L | S-M |
+| L7 | **Seeded TPDF with one stream per channel** (Lemon shares one noise stream across channels, which correlates the noise). | export in `daw/render.py` | Variance matches theory; inter-channel correlation near 0; same seed byte-identical; silence quantises to {-1,0,1} | S |
+| L8 | **PR-5 level 0 per channel, not only (L+R)/2; x4 levels under a size cap; optional additive 3-band tone blocks** (per 512-frame block, additive so any zoom merges blocks with no FFT) as an extra lane for colouring in the customer view. Our existing 3-band record already carries band energy, so check what it adds before building. | `analysis/waveform_record.py`, `waveform.py` | Each coarse level equals the reduction of the one below; envelope within one quantisation step; size under cap; zoom query returns at most about 2 values per pixel | M |
+| L9 | **Test habits**: deterministic first-N-samples-zero and latency tests; "setting 0 = identity" test; closed-form mid-value tests; self-null regression (same render twice under -120 dB); store peak/TP/RMS as JSON with tolerances instead of golden audio. | `tests/` | (they are the tests) | S |
+
+Where this changes the ranking in section 5: L1 replaces M1's wording (same idea, now with the held-peak release and a stated improvement);
+L7 adds the per-channel stream to M5; L9 is new and cheap. Nothing here is shown to improve our renders: the first step is still to count how
+often today's limiter acts at a -6 dBTP ceiling.
