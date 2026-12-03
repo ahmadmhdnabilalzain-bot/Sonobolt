@@ -7,6 +7,8 @@
   No model has a non-commercial licence; what each weights file's licence actually says is in third_party/. No
   averaging, genre routing, band mixing or post-models: the research measured each, and the judge marked them down or
   they gained nothing.
+* ``recipe="sonobolt"`` (opt-in, not the default): the 3-stem Sonobolt audio splitter, ``stems_sonobolt.py``. No
+  separate bass: ``drums`` holds the rhythm stem and ``bass`` is silent (or an approximate low-pass split).
 * ``recipe="launch"`` keeps the 4 Nov recipe for comparison: drums BS-Roformer 4-stem, vocals Mega53 blended with
   BS-Roformer 4-stem, bass Mega53.
 * Weights come from pinned URLs, checked by SHA-256 and loaded with ``weights_only=True``.
@@ -79,6 +81,8 @@ SETTINGS = {
     "tonal": {"beta": 2.0, "lo_hz": 250.0, "hi_hz": 2000.0, "frames": 31},   # None turns it off
     "deecho": {"hz": 3000.0, "pre_ms": 30.0, "atten_db": 12.0},              # None turns it off
     "bass": True,
+    "sonobolt_ckpt": None,      # recipe "sonobolt" only: the splitter checkpoint (else DJAI_SONOBOLT_CKPT, else weights_dir)
+    "sonobolt_bass": "empty",   # recipe "sonobolt" only: "empty" or the approximate "lowpass" split (stems_sonobolt)
 }
 
 DOWNLOAD_TIMEOUT_S = 120.0      # no bytes for this long is a stalled download
@@ -355,6 +359,9 @@ def separate(mix_path, out_dir, settings: dict | None = None, *, model_loader=lo
 
 
 def _separate(mix: np.ndarray, out: Path, cfg: dict, started: float, model_loader, log, progress) -> dict:
+    if cfg["recipe"] == "sonobolt":     # opt-in 3-stem model; the default stays "cascade" until it passes its gates
+        from . import stems_sonobolt      # deferred: imports this module
+        return stems_sonobolt.separate_to_stems_local(mix, out, cfg, started, model_loader, log, progress)
     recipe = RECIPES[cfg["recipe"]]
     wanted = {*recipe["vocals"], recipe["drums"], *([recipe["bass"]] if cfg["bass"] else [])}
     wanted |= {src for _, src in recipe["passes"] if src}
