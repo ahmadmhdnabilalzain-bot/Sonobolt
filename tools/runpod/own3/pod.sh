@@ -170,16 +170,17 @@ baseline() {   # R0 (today's cascade in 3 stems) and R0c (Mega53 alone), no trai
   finish 0
 }
 
-surgery() {   # Mega53 v1.0.21 -> the 2-head Sonobolt start (rhythm from drums, vocals from vocal): djai.lean.stems_sonobolt.surgery
-  [ -f src/djai/lean/stems_sonobolt/surgery.py ] || { echo "src/djai/lean/stems_sonobolt/surgery.py is not in this tree (session T1a): stopping before the install"; finish 2; }
+surgery() {   # Mega53 v1.0.21 -> the 2-head Sonobolt start (rhythm from drums + bass, vocals from vocal): djai.lean.stems_sonobolt
+  [ -f src/djai/lean/stems_sonobolt.py ] || { echo "src/djai/lean/stems_sonobolt.py is not in this tree (session T1a): stopping before the install"; finish 2; }
   need small_env small_env || finish 1
   need install install || finish 1
   need weights weights mega || finish 1
   local d=$W/weights
-  # ASSUMED CLI of the module built by session T1a (arguments to be reconciled when it merges): the pinned checkpoint and
-  # config in, the cut checkpoint out, a parity report (max |difference| of drums/bass/vocal outputs vs Mega53) as text.
-  need surgery $PY -m djai.lean.stems_sonobolt.surgery --ckpt "$d/mvsep_mega_model_bs_roformer_53_stems_v1.ckpt" \
-    --config "$d/mvsep_mega_model_bs_roformer_53_stems.yaml" --out "$OUT/own3_init.pt" --report "$OUT/surgery_report.json"
+  # CLI of PR #329 (T1a): the pinned checkpoint and config in, the cut checkpoint (format sonobolt-splitter-1) out, a parity
+  # report (outputs vs Mega53's own) as JSON; rhythm = drums + bass heads as R0c, no percussion head
+  need surgery $PY -m djai.lean.stems_sonobolt surgery --ckpt "$d/mvsep_mega_model_bs_roformer_53_stems_v1.ckpt" \
+    --config "$d/mvsep_mega_model_bs_roformer_53_stems.yaml" --out "$OUT/own3_init.pt" --report "$OUT/surgery_report.json" \
+    --rhythm-sources drums,bass --vocals-source vocal
   finish 0
 }
 

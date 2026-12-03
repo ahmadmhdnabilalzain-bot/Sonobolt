@@ -531,7 +531,7 @@
    "dispatch_max_usd": 2.5
   },
   "own3-surgery": {
-   "_note": "Sonobolt own 3-stem model, step S1: runs djai.lean.stems_sonobolt.surgery (session T1a) on Mega53 v1.0.21 (weights fetched and sha256-checked by stems_local) and writes own3_init.pt (about 106 MB at fp16) to the private weights release plus surgery_report.json (parity with Mega53's own outputs). Stops with exit 2 before installing anything when the module is not in the shipped tree. The surgery CLI's argument names are an assumption in tools/runpod/own3/pod.sh to reconcile with T1a. Expected 0.3 h, US$0.2-0.5 (estimate).",
+   "_note": "Sonobolt own 3-stem model, step S1: runs `python -m djai.lean.stems_sonobolt surgery` (session T1a, PR #329; rhythm = drums + bass heads, vocals = vocal head) on Mega53 v1.0.21 (weights fetched and sha256-checked by stems_local) and writes own3_init.pt (about 106 MB at fp16) to the private weights release plus surgery_report.json (parity with Mega53's own outputs). Stops with exit 2 before installing anything when src/djai/lean/stems_sonobolt.py is not in the shipped tree. Expected 0.3 h, US$0.2-0.5 (estimate).",
    "entry": "tools/runpod/own3/surgery.sh",
    "ship": [
     "constraints-lean.txt",

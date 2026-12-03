@@ -35,5 +35,5 @@ step asks the three hosts for file lists from the runner (read-only reports, pai
 repeats it, first prints Mega53's head names (`own3_eval.py heads`, stops if `drums`, `bass` or `vocal` is missing), fetches the 15 tracks in 3 rounds and stops with exit 4 before installing torch unless all 15 are complete and
 sha256-checked (`OWN3_MIN_TRACKS`). The runner's network is not the pod's, so a pass on the runner is a warning that did not
 fire, not a guarantee. `own3-train` and `own3-surgery` stop with exit 2 before the install when `tools/stemtrain/own3/train.py` or
-`src/djai/lean/stems_sonobolt/surgery.py` (sessions T1b and T1a) is not in the shipped tree; the train job's command line follows PR #327's CLI (checked against its report, not run); the surgery job's argument names
-in `tools/runpod/own3/pod.sh` are still an assumption to reconcile with T1a.
+`src/djai/lean/stems_sonobolt.py` (sessions T1b and T1a) is not in the shipped tree; the train job's command line follows PR #327's CLI and the surgery job's follows PR #329's (both taken from the coordinator's
+reports of those PRs, neither run here); `own3_eval.py` loads checkpoints through `stems_sonobolt.load(ckpt, device)`.
