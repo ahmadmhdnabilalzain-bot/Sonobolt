@@ -87,12 +87,12 @@ supports iOS 17.1+ through ManagedMediaSource since 1.5.0 ([hls.js](https://gith
 is truthy, else hls.js, else fall back to option A. Native HLS on iPhone keeps lock-screen behaviour on the OS
 path, which is a reason to prefer it there.
 
-**Recommendation.** Ship **A first behind the new auth (PR 1)**, then B (PR 3) once the player and a device pass exist.
-Reason: A delivers the owner's visible change (no download option, background playback) in days; B is the stronger
-"no single file" posture and costs a week. Bitrate: one rendition, **AAC 128 kbps** (about 58 MB per hour, 461 MB for
+**Decided (coordinator, 3 Dec): progressive audio with Range first (A); HLS (B) later, only if needed.** A delivers the
+owner's visible change (no download option, background playback) in days and is the simplest thing that plays on every
+browser and on the iOS lock screen. B stays in this spec as the later option (S3, not a launch item). Bitrate: one rendition, **AAC 128 kbps** (about 58 MB per hour, 461 MB for
 8 h) or MP3 192 kbps (86 MB per hour, same sound class). A ladder (64/128) only helps weak mobile data; skip at launch.
 
-**Where it is served.** Today the app is FastAPI on Azure with the file on disk (`web/jobs.py`, `retention.py`).
+**Where it is served. Decided (coordinator, 3 Dec): Azure, the same as the app (UAE North from T-3, DJAI-342; RunPod is GPU-only before launch).** Cloudflare R2 is not used at launch. Today the app is FastAPI on Azure with the file on disk (`web/jobs.py`, `retention.py`).
 - *Segment endpoint in the app* (`GET /api/jobs/{id}/hls/{name}`) plus the existing Caddy (deploy/Caddyfile): simplest,
   auth check is one session lookup per request; fine at launch volumes.
 - *Azure Blob + short-lived SAS URLs or Front Door:* offloads bandwidth. Azure egress is not free; third-party pages put it
@@ -131,8 +131,10 @@ audio capture, loopback cable, screen recorder). Options by protection level:
 | 3. Level 2 plus **encrypted HLS (AES-128)** with the key behind the session | Casual `curl` of segments (key needs auth) | Same player-side capture; key is visible to the page | small; the key URL gets the same auth |
 | 4. **Real DRM** (Widevine, FairPlay, PlayReady via EME) | Saving the stream file in the clear on supported browsers; raises effort for tool-based copying | Analogue/loopback recording (always); some audio-only hardware paths are weaker than video L1 | Licence service US$100 to 500 a month for multi-DRM from vendors that publish prices (EZDRM about US$300, PallyCon usage-based, [Gumlet 2026 survey](https://www.gumlet.com/learn/video-drm-cost/)); packaging per codec; Safari needs FairPlay, which needs an Apple Developer deployment package approved only for a service "providing a streaming service to consumers" ([Apple FPS](https://developer.apple.com/streaming/fps/)); Widevine Cloud License Service retirement dated 13 Apr 2027 in one report, so vendor choice matters |
 
-**Owner decided: simple player, no DRM** (level 1 at minimum). Watermark (2) and AES-128 (3) remain my recommended
-additions, cheap and invisible to the customer, not yet decided. Reasons for no DRM: the customer paid for **their own mix of their own songs**
+**Owner decided: simple player, no DRM. Launch protection (coordinator, 3 Dec): short-lived HMAC tokens, a per-user ID
+written into the file metadata, and server-side access logs** (levels 1 and a light form of 2: the ID is in the metadata of any
+licensed download, so a leaked file can be traced unless someone strips the tags, which is easy; it is a deterrent and a
+record, not protection). **AES-128 HLS and an inaudible audio watermark come after launch and are not launch blockers.** Reasons for no DRM: the customer paid for **their own mix of their own songs**
 (Terms: users must hold the rights); the threat is leaked copies and link sharing, not mass piracy of a catalogue, so
 traceability matters more than perfect prevention; DRM adds vendor, Apple approval and months for little extra safety.
 Revisit DRM only if the owner later sells mixes of third-party catalogue. State "Streaming only; copies cannot be made
@@ -223,8 +225,9 @@ by showing written authorisation from the record label or rights holder of **eve
 4. On approval the customer gets a **short-lived signed download for that job only** (single use or a few uses, 10
    minutes, bound to the session). Every download is logged. The right can be revoked (a takedown or a bad document) and
    revocation also ends any future download.
-5. Downloaded files carry the per-order **watermark** if the owner adopts it (open decision 4); the exception is the
-   strongest reason to adopt it, since a downloaded file leaves our control.
+5. Downloaded files carry the **per-user ID in their metadata** at launch (decision 4); the inaudible watermark joins them
+   when S6 ships. Metadata is easy to strip, so say in the Terms only that downloads are marked, not that they are
+   traceable with certainty.
 6. Honest limits: we cannot verify a label's letter is genuine; the admin checks form and consistency, and the customer
    warrants the document is genuine in the Terms. Approval is our decision, not a legal finding about the licence.
 **Retention of authorisation documents:** kept as long as the download right exists, plus a claims period; **length to be set
@@ -249,14 +252,14 @@ the site is installable but has no offline behaviour; do not add one for audio.
 
 | PR | Title | Owner of files (one Sonnet session each) | Notes |
 |---|---|---|---|
-| S1 | Streaming endpoint behind account auth | `web/routes/mixes.py`, new `web/streamauth.py`, `web/settings.py` (byte cap, rate limits), `tests/` for these | New `GET /api/jobs/{id}/stream` (A, Range, `no-store`, `inline`), HMAC path token helper, per-session and per-mix byte cap, access log. Remove `download=1`, `/download/{token}` returns 410 with a "listen in your library" page; keep `job_for_token` for old links during one release. |
+| S1 | Streaming endpoint behind account auth | `web/routes/mixes.py`, new `web/streamauth.py`, `web/settings.py` (byte cap, rate limits), `tests/` for these | New `GET /api/jobs/{id}/stream` (A, Range, `no-store`, `inline`), HMAC path token helper, per-session and per-mix byte cap, access log (account, job, bytes, time, IP as the Privacy text states). Per-user ID in the file metadata (ID3 tag on the served MP3/AAC and on any licensed download; written at stream time or at render, not a watermark). Remove `download=1`, `/download/{token}` returns 410 with a "listen in your library" page; keep `job_for_token` for old links during one release. |
 | S2 | Player component and Media Session | `site-v3/src/app/player.js` (new), `site-v3/src/app/mixes.js`, `site-v3/src/css/*`, `copy.mjs` | One `<audio>`, controls, chapters from the plan, `setPositionState`, resume position (S1 API `PUT /api/jobs/{id}/position`), keyboard, RTL, no `AudioContext`. Remove the download button (`mixes.js:30`). |
-| S3 | HLS render and delivery | `src/djai/lean/web/hls.py` (new, ffmpeg), `pipeline.py` (one added step after the critic), `routes/mixes.py` (playlist and segment routes), `site-v3/src/app/player.js` (hls.js branch, behind S2) | `ffmpeg -i mix.wav -c:a aac -b:a 128k -f hls -hls_time 6 -hls_segment_type fmp4 -hls_playlist_type vod`; optional AES-128 key file via `-hls_key_info_file`. Delete segments and keys with the mix in `retention.py` (add them to the allowlist, log hashes as today). Vendor hls.js locally, pinned, no CDN (`site-v3/build.mjs` copy list, CSP in `_headers`). |
+| S3 | (later, not a launch item) HLS render and delivery | `src/djai/lean/web/hls.py` (new, ffmpeg), `pipeline.py` (one added step after the critic), `routes/mixes.py` (playlist and segment routes), `site-v3/src/app/player.js` (hls.js branch, behind S2) | `ffmpeg -i mix.wav -c:a aac -b:a 128k -f hls -hls_time 6 -hls_segment_type fmp4 -hls_playlist_type vod`; optional AES-128 key file via `-hls_key_info_file`. Delete segments and keys with the mix in `retention.py` (add them to the allowlist, log hashes as today). Vendor hls.js locally, pinned, no CDN (`site-v3/build.mjs` copy list, CSP in `_headers`). |
 | S4 | Retention, mail, dormant accounts | `retention.py`, `settings.py` (`retention_hours` 720, measured from ready), `jobs.py` (expiry from ready, not email time), `mail.py`, `notices.py`, `routes/auth.py` + `accounts.py` (`last_sign_in`), new `web/dormant.py`, `infra/` (mixes container with a 31 day lifecycle rule), tests | Section 4: 30 days from ready for every output then permanent deletion and a deletion-log entry; library shows "available until <date>"; "ready" email states the date; optional 3-day expiry reminder (if the owner agrees); daily dormant-account job: 12 months without sign-in, 30-day email notice, deletion unless the account signs in; "delete this output now" action. Update `app.refuse_unready_production` limits (`app.py:126 to 135`): the 48 h cap stays for songs and stems only. Tests: expiry boundary at 30 d, dormant notice then cancel by sign-in, reminder sent once, lifecycle rule present (`infra/tests`). |
-| S5 | Legal, copy, order page and checkout declaration | `site-v3/src/pages/{pricing,questions,home,about}.mjs`, `site-v3/src/app/copy.mjs`, `site-v3/src/app/create.js` (30-day rule shown before payment), `site-v3/src/app/{auth,account}.js` (individuals-only sign-up statement), `web/routes/orders.py`, `web/accounts.py` / `statements.py` (declaration audit record), `site-v3/src/legal/*` and `docs/legal/*` **only by reference** | See section 5a. Wait for open owner decisions 1 to 3. Terms, Copyright and Privacy text (EN+AR) come from the separate legal PR (#328); do not edit those clauses here. Compliance tests that check the 24 h strings are updated with the text. |
-| S6 | Watermark on by default and listening position cleanup | `pipeline.py`, `settings.py`, `docs/SETUP.md` | After owner supplies the key (OWNER-LATER item 5). Measure survival through AAC 128 kbps first (a unit test on a synthetic signal plus one owner-listened real mix; both reported separately). |
+| S5 | Legal, copy, order page and checkout declaration | `site-v3/src/pages/{pricing,questions,home,about}.mjs`, `site-v3/src/app/copy.mjs`, `site-v3/src/app/create.js` (30-day rule shown before payment), `site-v3/src/app/{auth,account}.js` (individuals-only sign-up statement), `web/routes/orders.py`, `web/accounts.py` / `statements.py` (declaration audit record), `site-v3/src/legal/*` and `docs/legal/*` **only by reference** | See section 5a. Terms, Copyright and Privacy text (EN+AR) come from the separate legal PR (#328); do not edit those clauses here. Compliance tests that check the 24 h strings are updated with the text. |
+| S6 | (after launch) Inaudible watermark on by default, AES-128 HLS key, listening position cleanup | `pipeline.py`, `settings.py`, `docs/SETUP.md` | After owner supplies the key (OWNER-LATER item 5). Measure survival through AAC 128 kbps first (a unit test on a synthetic signal plus one owner-listened real mix; both reported separately). |
 | S8 | Licensed download exception | `web/routes/admin.py`, new `web/authorisations.py`, `web/routes/mixes.py` (signed single-job download route, after S1), `web/retention.py` (authorisation store rule), `site-v3/src/app/mixes.js` (request form and status), admin page in `static/`, tests | Section 4a. Depends on S1 (signed URL helper) and S2. The Terms and Copyright text come from the separate legal PR; S5 only references it and must not edit those clauses. Can run in parallel with S3 to S7. |
-| S7 | Device test report | `docs/STREAM-DEVICE-TEST.md` (new) only | Owner or local session runs the manual checklist below on real phones and writes results. Gate before the words "like Spotify" appear anywhere. |
+| S7 | Device test report | `docs/STREAM-DEVICE-TEST.md` (new) only | Owner or local session runs the manual checklist below on real phones (including the installed iOS PWA) and writes results. **Release copy says only "keeps playing when minimised or locked on supported browsers" and makes no background-playback promise for the installed iOS PWA until this test passes** (coordinator, 3 Dec). Gate before the words "like Spotify" appear anywhere. |
 
 S1 and S2 can run in parallel (S2 mocks the API). S3 depends on S1 and S2. S4 and S5 are independent of S3. S8 needs S1 and S2. Intros
 (PR #324) rebases onto S1 and drops its file delivery.
@@ -306,20 +309,19 @@ Stream-only must not go live piecemeal. These ship in **one release**, and the r
 Already taken (3 Dec): retention 30 days from ready for every output (shown before payment); dormant accounts 12 months then
 deletion after 30-day notice; no business accounts; simple player, no DRM; Intros stream-only; licensed download exception.
 
-Still open:
-1. **Terms wording.** OK to say "streaming only, copies cannot be made through Sonobolt" and to refund a faulty stream,
-   given the customer cannot keep the file?
-2. **Expiry reminder.** Send one email 3 days before deletion? (Recommended.)
-3. **Release gate.** Confirm that stream-only, new Terms/Copyright/Privacy (EN+AR) and `TERMS_VERSION` re-acceptance go
-   live together, and the declaration text (section 5a (b)); both checked by research, #331.
-4. **Watermark and AES-128 HLS.** Adopt as the invisible protections behind the simple player? (Recommended; cheap.)
-   Watermark key (OWNER-LATER item 5) needed first.
-5. **Authorisation documents.** Retention length (set from the research, #331), who may approve (owner only or support staff), and whether one
-   label letter may cover a whole job or must be per song. (Intros itself is decided: stream-only.)
-6. **iPhone promise.** Launch with "listen in Safari" and a device test, and no PWA claim until S7 passes? Native app
-   (Capacitor) date for offline and guaranteed lock-screen behaviour?
-7. **Format order.** Progressive first then HLS (proposed), or straight to HLS?
-8. **Hosting for audio bytes.** App host at launch (simplest), or Cloudflare R2 for zero egress (terms check first)?
+Decided by the coordinator on 3 Dec (technical items; no open owner decisions remain in this spec):
+1. **Terms wording:** handled in PR #328 (EN+AR, research #331); this spec only references it.
+2. **Expiry reminder:** yes. One email 3 days before deletion, no audio link, sent once (S4).
+3. **Release gate and declaration:** yes, as in section 5a (checked by research, #331).
+4. **Watermark and AES-128:** not at launch. Launch uses short-lived HMAC tokens, a per-user ID in file metadata
+   (licensed downloads carry it too) and server access logs. AES-128 HLS and the inaudible watermark come later (S6).
+5. **Authorisation documents:** retention as set by research #331 (the legal session uses its number, or 12 months after
+   the right ends if it gives none). Approver: the owner's admin account. One authorisation may cover a whole order only if
+   it lists every recording; otherwise it is per song.
+6. **iPhone:** no background-playback promise for the installed iOS PWA until a real-device test passes (S7). Copy:
+   "keeps playing when minimised or locked on supported browsers". Native app (Capacitor) date stays in OWNER-LATER.
+7. **Format order:** progressive MP3/AAC with Range first; HLS later if needed.
+8. **Hosting:** Azure, same as the app (UAE North from T-3, DJAI-342); RunPod is GPU-only before launch.
 
 ## Sources (web, read 3 Dec 2026, snippets only; follow the link before relying on a figure)
 
