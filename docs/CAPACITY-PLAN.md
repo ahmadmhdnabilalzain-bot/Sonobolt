@@ -1,7 +1,12 @@
 # Capacity plan: 20 customers at once, each ordering a 4-hour mix
 
 3 December 2026. Design and arithmetic only: nothing here is built, deployed or run, and no paid run was made.
-Owner requirement (3 Dec 2026, verbatim): "the app should be designed well to handle even 20 customers at the same time requested 4 hours mixes".
+Owner requirements (3 Dec 2026, verbatim):
+
+- "the app should be designed well to handle even 20 customers at the same time requested 4 hours mixes".
+- "target finish time is always double the requested length of audio. (4 hours mix should be completed in 8 hours max)".
+
+**Hard requirement used throughout (the 2x rule):** for every order, **turnaround <= 2 x the requested audio length, measured from payment to the finished stream**. For the 20 simultaneous 4 h orders: every one done within 8 h. Section 5A sizes every option against it. It also applies to Sonobolt Intros (2 x the total length of the tracks in the order), stems and mastering.
 
 **How to read the numbers.** Every figure carries a tag.
 
@@ -16,10 +21,11 @@ Prices are the list prices the repo recorded on 9 Nov 2026 (`docs/OPS-PER-USE.md
 
 1. **Today the app cannot do this.** One process, one worker thread, one global lock, one folder of `job.json` files (section 2). With 20 simultaneous 4 h orders: at most 10 are accepted (`max_queue`=10), the rest get "mixer is busy"; on a CPU server every one is refused before payment (stems would take 122 h against the 24 h limit); on a GPU server the single worker finishes about 2 to 4 orders inside the 24 h limit and the rest fail with a void invoice.
 2. **One 4 h order is about 6 to 10 hours of work for one machine** (70 songs, Full songs) **and 10 to 20 hours for a DJ-edit mix** (168 songs) (section 1). Twenty at once is 114 to 196 machine-hours (Full songs). That is only possible if the work is split across many machines: stems on GPUs, per-song analysis in parallel, one render per order.
-3. **The fastest any order can finish is about 3.5 to 4.5 hours**, however much is spent, because one render of a 4 h mix is a single serial job (section 5).
-4. **In a pay-per-use design, speed costs quota and start-up overhead, not a proportional bill.** The compute per order is about the same whether the 20 orders finish in 24 h or in 6 h. Being fast needs many GPUs and CPU cores at once; the limit is whether the cloud grants that quota.
-5. **Recommendation: option (b), Azure UAE North with the queue-and-worker skeleton that options (a) and (c) share** (section 4). It keeps customer audio in the UAE as the owner decided on 9 Nov. Cost per 4 h Full-songs order about US$7 to 14 of compute (US$24 to 29 for a DJ-edit mix on an A10), 6 to 13% of the sale for Full songs. Idle cost stays about US$1 to 2 a month.
-6. **Decisions only the owner can make:** (A) the turnaround target, with what it costs (section 6); (B) whether customer audio may go to RunPod, which is the cheapest and fastest route and is forbidden today.
+3. **The 2x rule is feasible for a 4 h mix but leaves little room.** One render of a 4 h mix is a single serial job of 3.2 to 4.4 h on 4 vCPUs, which takes 40 to 54% of the 8 h; the song work (stems, analysis), the cloud's cold starts and the deletion before "ready" must fit in the rest (section 5A).
+4. **What the 8 h rule needs at the peak (Full songs, 20 orders):** about 11 A5000-equivalent GPUs, 21 to 59 CPU lanes (84 to 235 vCPUs running at once), which is **3 Azure H100 VMs (120 vCPU of quota), or 14 AWS UAE g5.2xlarge (112 vCPU), or 13 Azure A10 VMs (468 vCPU, unrealistic)**. Cost is the same work as before: about US$7 to 14 per order, US$136 to 280 for the 20. For the stress case (168-song DJ-edit orders) double to treble every figure.
+5. **The 2x rule cannot hold for small orders by scaling to zero.** With cold starts, a mix shorter than about 14 to 22 minutes misses 2 x its length; with a warm GPU and CPU pool the limit is about 6 to 12 minutes; below about 6 minutes (for example a 1-minute mix, whose limit would be 2 minutes) **no provisioning can do it with the current engine**. A warm pool costs about US$1,100 a month on AWS UAE (US$3,300 on an Azure A10, US$7,300 on an H100). Section 5A proposes a floor for the owner to decide.
+6. **Recommendation: the queue-and-worker skeleton (section 7), with the GPU on Azure UAE North H100 if its quota is granted, else AWS UAE g5.2xlarge**, both in the UAE as the owner decided on 9 Nov. Options (a) and (c) (RunPod) are cheaper and have the same skeleton but are forbidden for customer audio today.
+7. **Decisions only the owner can make:** (A) the admission rule when the 2x rule cannot be met: **refuse, or accept with a later ETA** (section 5A.4, proposed default: refuse); (B) the minimum order the 2x rule applies to (section 5A.3); (C) whether customer audio may go to RunPod; (D) whether a warm pool is worth about US$1,100 a month. The turnaround target itself is now set by the owner (2x).
 
 ## 1. The workload of one 4-hour order
 
@@ -194,6 +200,8 @@ The idle figure is `OPS-PER-USE.md`'s US$0.75 to 1 for the existing design plus 
 
 ## 5. Turnaround at peak
 
+This section is the first, unconstrained sizing. The binding one, against the owner's 2x rule with cold starts, is **5A**.
+
 Model [E]: all 20 A-orders arrive together; GPU and CPU lanes are perfectly packed; render is one serial job per order on a 4-vCPU container (render path = 1.5 x (render + plan + critic + verify) = 3.4 to 4.5 h); each order's songs fan out over the lanes. **The floor for the last order is about 4.5 h** on 4 vCPUs (about 3 h if an 8-vCPU render were twice as fast as 4, which is **not measured** [U]).
 
 Lanes needed so that all 20 orders are finished within X hours (A, 70 songs; "CPU lane" = one 4-vCPU job running per-song work; render lanes = 20, one per order):
@@ -220,48 +228,121 @@ Reading it: the default consumption-core quota of a Container Apps environment i
 
 The medians assume fair order by deadline; with round robin across accounts in song order, all 20 finish close together near the last-order time instead. The scheduler chooses between "the first customers finish early" and "everyone finishes together"; the plan uses earliest-deadline-first with round robin among accounts.
 
-## 6. Turnaround options and the decision for the owner
+## 5A. The 2x rule: sizing, cold starts, admission
 
-The owner has not set a target; this plan does not invent one. What each choice means (A, 70 songs, 20 orders at once, option b2 / a as the cheap fast row, option b with A10 as the Azure-only row):
+**The rule.** Turnaround <= 2 x requested audio length L, from payment to the finished stream. For L = 4 h: 8 h. "Payment" is the moment `JobManager.begin()` queues the job (`jobs.py:427`); today the clock in the code is `created_at`, set at upload, before payment, so the SLA clock needs its own field (`paid_at`, deadline = `paid_at + 2 x L`). "Finished" is `_publish` (`jobs.py:769`): the mix is ready only after the songs are deleted and hashed (Terms 9.1), so **deletion is on the critical path** (section 3, row 7).
 
-| Choice | All 20 done within | What must be in place | Compute for the 20 | Needs |
+### 5A.1 Time budget of one 4 h order (all [E] unless cited)
+
+| Item | Time | Basis |
+|---|---|---|
+| Render path (plan, render, critic, verify) on 4 vCPUs | 3.2 to 4.4 h | section 1.2 x 1.5; **0.81 to 1.09 minutes per mix minute** for any length |
+| GPU cold start (VM boot, driver image, weights) | 8 min | [R] `OPS-PER-USE.md` 5 to 8 min, unmeasured [U]; RunPod pods about 5 min [M] `GPU-TEST.md` |
+| Container Apps job start and queue pick-up | 1 to 3 min | [U] KEDA polling 30 s default and image pull, not measured |
+| Moving 30 GB of stems to the render worker | about 10 min | [E] 50 MB/s, unmeasured [U] |
+| Deletion and hashing before "ready", 60 GB | about 5 min | [E] SHA-256 at 200 to 400 MB/s, unmeasured [U] |
+| Delivery (record, mail send) | 2 to 5 min | [E] |
+| **Fixed and size-proportional overhead** | about 28 min | 13 min fixed + 0.06 min per mix minute |
+| **Left for stems and per-song analysis** | **about 3.1 h** | 8 h - 4.4 h - 0.47 h, using the slow render so the promise holds at the slow end |
+
+So the song phase of all 20 orders must finish in about **3.1 hours**: that sets the lanes below.
+
+### 5A.2 Workers and GPUs needed at the peak for 20 x 4 h orders in 8 h
+
+Method [E]: window 3.13 h; GPU lanes = 20 x GPU-hours per order / window x 1.15 (15% margin for retries and tails); CPU lanes = 20 x per-song CPU hours (4-vCPU) / window x 1.15; render lanes = 20 (one per order). Peak vCPU = 4 x the larger of CPU lanes and 20.
+
+| Orders | GPU (A5000-equivalent) | As VMs | CPU lanes, per-song phase | Peak vCPU running |
 |---|---|---|---|---|
-| **1. Overnight** | 24 h (the existing hard limit) | 2 GPUs, 3 to 8 CPU lanes, 20 renders | US$136 to 275 (H100 or A10) | the least quota: 80 vCPU on Container Apps + 1 to 2 GPU VMs |
-| **2. Same day** | 12 h | 4 A10 or 2 H100, 8 to 21 CPU lanes | US$136 to 275 | GPU quota of 80 to 144 vCPU |
-| **3. Within a work shift** | 8 h | about 3 H100 or 9 A10 or 9 RunPod workers | US$136 to 275 (US$76 to 130 on RunPod) | GPU quota of 120 to 324 vCPU; or the RunPod decision |
-| **4. As fast as possible** | about 4.5 to 6 h | 5 H100 or 20 A10 or 20 RunPod workers, up to 104 CPU lanes | same compute plus about US$14 of GPU start-ups on Azure | 200 to 720 vCPU GPU quota; very unlikely on Azure alone |
+| 20 x A (Full, 70 songs) | **11.1** | **3 Azure H100 (NC40, 120 vCPU quota)**; or 14 AWS UAE g5.2xlarge (8 vCPU each, 112 quota); or 13 Azure A10 NV36 (36 vCPU each, **468 quota**); or 12 RunPod A5000 pods/workers | 21 to 59 | 84 to 235 |
+| 20 x B (DJ edit, 168 songs) | 26.6 | 7 H100 (280 quota); 34 g5 (272); 30 A10 NV36 (1,080) | 50 to 141 | 201 to 563 |
 
-The compute bill barely moves between rows: it is the same work. What rises with speed is **quota to request, start-up overhead (each Azure GPU VM start bills 0.15 h = US$0.69) and the risk of not getting the capacity**. If no queueing at all is wanted for the first customer, a warm worker is needed, and a warm 4-vCPU / 8 GiB replica costs about US$95 a month idle [E: (4 + 8) x US$0.000003 x 2.63 M s]; a warm GPU VM costs US$3,340 a month, which no row justifies.
+Quota to request, in order of how likely it is to be granted [U, all unverified]: AWS UAE G-family 112 vCPU (small request; default is 0, raised on request, `OPS-PER-USE.md`), Azure H100 120 vCPU (hard to get), Azure Container Apps consumption cores 84 to 235 (an environment setting, [R] Learn: Quotas), Azure A10 NV36 468 vCPU (unrealistic). The smaller Azure A10 sizes (NV12ads, a third of an A10, 8 GB, US$1.298 an hour, 12 vCPU) could fit stems at batch 1 (2.4 GB VRAM [M] `GPU-TEST.md`); not tested [U].
+
+**Cost per peak** (compute, with the SLA sizing): Azure H100 US$136 to 190 + US$4.5 start-ups; AWS UAE g5 US$115 to 170 + US$3.1; Azure A10 US$221 to 275 + US$9; RunPod US$31 to 130; B about 2 to 2.5 times. **Cost per month:** idle US$1 to 2; 20 such peaks a day for a month: H100 US$4,100 to 5,700, AWS US$3,500 to 5,100, A10 US$6,700 to 8,300, RunPod US$900 to 3,900 (as section 4.2, without the warm pool below).
+
+### 5A.3 Small orders, and what the warm pool buys
+
+The render path alone is 0.81 to 1.09 x L, so what is left for everything else is about (1.2 to 0.9) x L minus the cold start. Smallest L the rule can hold, [E] from L >= (fixed + longest per-song path) / (1.94 - render share), with the longest per-song path (stems, analysis of one song at full fan-out) 3 to 6 minutes:
+
+| Provisioning | Fixed delay | Smallest mix that meets 2 x L |
+|---|---|---|
+| Scale to zero (GPU boots per burst) | about 13 min | **14 to 22 min** |
+| Warm GPU and warm CPU worker, 24 hours a day | about 4 min | **6 to 12 min** |
+| Any | | below about 6 min: not possible with the current engine. A 1-minute mix would need to finish in 2 minutes |
+
+Warm pool cost per month [E: price x 730 h]: one warm 4-vCPU / 8 GiB Container Apps replica about US$95 idle (US$315 if busy all the time); one warm GPU: AWS g5.2xlarge US$1,086, Azure A10 US$3,340, Azure H100 US$7,285, RunPod A5000 pod US$197 (RunPod forbidden for customer audio). **Decision (B) for the owner:** the 2x rule for orders under about 20 minutes either needs the warm pool or a floor, for example "2 x L, but never less than 30 minutes". The plan does not invent the floor.
+
+### 5A.4 Admission control when the 2x rule cannot be met: proposed rule
+
+At the quote, before payment, the server simulates the schedule (earliest deadline first, deadline = `paid_at + 2 x L`) on the lanes that are running now plus the lanes the autoscaler could start (limited to the quotas actually granted, with their cold-start delay) and gets a predicted finish F for the new order and for every order already accepted.
+
+1. **Accept** when F <= 0.9 x 2L for the new order **and** every accepted order still meets its own deadline. The ETA shown is F rounded up.
+2. Otherwise the proposed default is **refuse**: 503 with `Retry-After` and "the next start we can promise is about HH:MM". Nothing is held or charged. This is the reading of the owner's word "always": the platform never accepts an order it predicts to miss.
+3. The alternative the owner may choose is **accept with a later ETA, by consent**: the page says "this order will take about X h, not 2 x" and the customer ticks it before paying (only up to the 24 h platform-failure line, `settings.py: MAX_JOB_AGE_LIMIT_H`). This needs the Terms to say what a late order is owed (a discount, a refund) and is the owner's call.
+4. A quote is not a reservation: capacity is held softly for the checkout window (15 minutes, a setting) and **re-checked at payment** (`begin()`); if capacity is gone by then, the card hold is released and the customer is told, so the SLA clock never starts on an order that would miss.
+5. The ETA uses the SLA deadline as the scheduler's priority (PR 2 and 6), replaces `max_queue` (today a bare count), and is shown in the quote and on the job page. L for admission is the quote's hold length (estimate + 10%), the safe side; the SLA is judged on the delivered length.
+
+### 5A.5 How autoscaling reaches the capacity in time
+
+- The unit is a controller tick every 30 s: `desired_gpu = ceil(sum over open orders of remaining GPU-hours / that order's slack)`, slack being the time to its deadline minus its render path and overhead. The same for CPU lanes. Starting a lane is the launcher call; stopping waits for 10 idle minutes (the hour is billed anyway on VMs).
+- **Cold start is inside the budget, not beside it:** GPU boot 8 min is 1.7% of an 8 h window; the controller therefore starts the whole burst's lanes at the first payment, not one per task, and the ETA of an order includes the boot of any lane it needs that is not running.
+- Container Apps job executions (CPU) are event-driven on queue length with `maxExecutions` set from the table in 5A.2; their start is seconds to a few minutes [U].
+- If quota refuses a start, the controller reports `capacity_short` and admission (5A.4) stops accepting; it never starts an order it knows it cannot finish.
+- Known bursts (for example a marketing day) can pre-warm the lanes by schedule; that is the owner's call and costs the hour price of each lane.
+
+### 5A.6 The same rule for the other products
+
+| Product | Work per track of length t | Critical path of one track | What the 2x rule needs |
+|---|---|---|---|
+| **Sonobolt Intros** (AED 5 a track; tracks 1 to 10 min, `INTROS-PRODUCT.md` on PR #324) | stems 0.37 t on a GPU; analysis, words and intro render about 1.4 t on 4 vCPUs [E: "about 5 minutes" for 3.5 min, unmeasured there] | 1.8 t + fixed delay | SLA is 2 x the sum of the tracks. Tracks are independent, so **an order of N tracks needs about 0.2 GPU lanes and 0.7 CPU lanes at any size N**: 20 concurrent orders need about 4 GPUs and 15 CPU lanes. A single 3.5-minute track has an SLA of 7 minutes against 6.3 minutes of work: it fails even warm (4 min fixed) unless Whisper runs on the GPU (about 1.6 min per track, [E] `GPU-TEST.md`). Meets the rule from about 2 tracks warm, 3 tracks cold |
+| **Stems** (the product that returns the separated stems) | 0.37 t on a GPU plus packing | 0.37 t + fixed | Easy at size (0.19 GPU lane per concurrent order); a single 3.5-minute track (SLA 7 min, work 1.3 min) meets it only with a warm GPU (4 min fixed), not cold (13 min) |
+| **Mastering** | not built and not measured in this repo | unknown | **Cannot be sized.** It meets the rule on one lane if it runs at no more than about 1.5 x real time on that lane after the fixed delay; the engine's rate must be measured first |
+
+## 6. Provisioning options and what each costs (the target is the owner's 2x rule)
+
+The owner has now set the target (2 x length), so the choice left is how to reach it and what it costs. All rows hold the 8 h rule for the 20 x 4 h Full-songs case at the sizing of 5A.2:
+
+| Choice | GPU provider | Quota needed | Compute for the 20 | Idle per month | Risk |
+|---|---|---|---|---|---|
+| **1. Azure H100, scale to zero** | 3 H100 VMs | 120 vCPU (hard to get) | US$140 to 195 | US$1 to 2 | quota; boot time unmeasured; large orders only (>= about 14 to 22 min) |
+| **2. AWS UAE g5, scale to zero** | 14 g5.2xlarge | 112 vCPU (small request) | US$118 to 173 | US$1 to 2 | second cloud account and bill; boot time unmeasured |
+| **3. Azure A10 NV36** | 13 VMs | 468 vCPU | US$230 to 285 | US$1 to 2 | quota unrealistic; CUDA on the vGPU unproven (Gate 0) |
+| **4. RunPod serverless or pods** | 12 workers | provider caps [U] | US$31 to 130 | US$1 | **forbidden for customer audio today** (UAE-only rule) |
+| **+ warm pool** (adds to any row) | 1 warm GPU and 1 warm CPU worker | one more lane | none | adds US$1,190 (AWS), US$3,430 (A10), US$7,380 (H100) | removes the cold start; lowers the smallest mix from about 14 to 22 min to about 6 to 12 min |
+
+The compute bill barely moves with speed: the work is fixed. What the 8 h rule buys with money is **quota** and, for small orders, a **warm pool**. The 8 h rule for 4 h orders is the cheap part; the small-order part is the expensive one.
 
 **Decisions only the owner can make**
 
-1. **The turnaround target for 20 simultaneous 4 h orders** (the four rows above) and how much quota risk he accepts. Claude's suggestion: promise "within 24 h" publicly (it is already the platform-failure line), and engineer for 12 h so the promise has margin.
-2. **Whether customer audio may be processed on RunPod.** It is the cheapest and fastest route (US$31 to 130 for the 20 orders, 20 parallel GPUs) and is ruled out by his 9 Nov UAE-only rule. If he says no, everything stays on Azure (or AWS UAE) and the 8 h and 6 h rows depend on quota.
-3. **Whether the 4 h order may be a DJ-edit mix** (168 songs, 2.4 times the work) or Full songs only at 4 h. The brief's 60 to 80 uploads fit Full songs.
+1. **Admission when the rule cannot be met: refuse or accept with a later ETA** (5A.4). Proposed default: refuse.
+2. **The floor for small orders** (5A.3): whether the 2x rule applies to a 5-minute mix, or has a minimum such as "never less than 30 minutes", or he pays for a warm pool.
+3. **Whether customer audio may be processed on RunPod** (it is the cheapest and the quickest to scale and is ruled out by his 9 Nov UAE-only rule).
+4. **Whether a 4 h order may be DJ edit** (168 songs, 2.4 times the work and about 2.3 times the lanes) or Full songs only at 4 h.
+5. **A mastering product spec** so its rate can be measured; it is not sized here.
 
-## 7. Recommendation: option (b), built as a skeleton that does not care which GPU provider
+## 7. Recommendation: the skeleton, with a GPU provider that fits the 2x rule and the UAE rule
 
-**Recommended: option (b)**: Azure UAE North for everything, GPU behind a `Launcher` so the provider is a setting (`DJAI_GPU_PROVIDER` already exists in the OPS design). Reasons: it is the only option that satisfies the UAE-only rule today; the skeleton (queue, store, task split) is identical for (a) and (c), so the owner's RunPod decision changes one adapter, not the design; costs stay at 6 to 13% of the sale for Full songs.
+**Recommended:** the queue-and-worker skeleton below, with the GPU behind a `Launcher` (`DJAI_GPU_PROVIDER` already exists in the OPS design). Provider order, **changed by the 2x rule**: (1) Azure UAE North **H100** if the 120-vCPU quota is granted (3 VMs at the peak); (2) **AWS me-central-1 g5.2xlarge** (14 instances, 112 vCPU, a small quota request) if not; (3) Azure A10 NV36 only if Gate 0 passes **and** about 468 vCPU is granted, which is unlikely. All three keep audio in the UAE. The skeleton (queue, store, task split, scheduler, admission) is identical for the RunPod options (a) and (c), so the owner's RunPod decision changes one adapter, not the design.
 
-- **Cost:** A, per order US$11 to 14 on an A10 (US$7 to 9.5 on an H100 or about US$6 to 8.5 on AWS UAE); 20 orders US$136 to 275; idle US$1 to 2 a month. B US$24 to 29 on an A10.
-- **Turnaround at peak with the quota that is realistic** (4 A10 or 2 H100 VMs): last of 20 in about 8 to 12 h; first in about 4.5 to 5 h.
-- **First gate:** `OPS-PER-USE.md` Gate 0 (CUDA on the NV36 vGPU, boot time, quota). If the A10 vGPU fails, move the launcher to H100 or AWS g5; nothing else changes.
+- **Cost:** A (Full, 70 songs) per order about US$7 to 9.5 on an H100, US$6 to 8.5 on AWS UAE, US$11 to 14 on an A10; 20 orders in 8 h US$115 to 285 depending on provider; idle US$1 to 2 a month; a warm pool adds US$1,190 (AWS), US$3,430 (A10) or US$7,380 (H100) a month and is needed only for mixes under about 14 to 22 minutes (5A.3). B (DJ edit) US$14 to 29 per order.
+- **Turnaround at peak:** every one of the 20 within 8 h by construction (5A.2); the model gives the last order about 7.5 h (the 15% margin absorbs the rest) and the first about 4.5 to 5 h.
+- **First gates:** `OPS-PER-USE.md` Gate 0 (CUDA, boot time, quota) **and** a measured 4 h render (time and RAM), which the 3.1 h song window and the 8 GiB container depend on.
 
 ### PR sequence (small, each testable; docs and code follow the project rules: branch `claude/...`, draft PR, CI green, merge by the coordinator)
 
 | # | PR | Files (new unless noted) | Test that proves it | Size |
 |---|---|---|---|---|
 | 1 | **Load-test harness and baseline** | `tests/test_lean_web_capacity.py`, `tests/loadsim.py` (fake clock, fake engine with scaled sleeps) | Runs 20 x 70 synthetic songs through today's `JobManager`: asserts the baseline numbers of section 3 (10 accepted, 2 to 4 finish) as the measured "before" | S |
-| 2 | **Queue abstraction** | `web/taskqueue.py`: `TaskQueue.put / claim(kinds, lease_s) / heartbeat / complete / fail`; `FileQueue` (the current in-process behaviour); `web/scheduler.py`: pure function choosing the next task (earliest deadline, round robin by account) | Unit tests for the scheduler and lease expiry; harness shows fairness: no account is starved | M |
+| 2 | **Queue abstraction** | `web/taskqueue.py`: `TaskQueue.put / claim(kinds, lease_s) / heartbeat / complete / fail`; `FileQueue` (the current in-process behaviour); `web/scheduler.py`: pure function choosing the next task (earliest SLA deadline `paid_at + 2 x L`, round robin by account); `paid_at` and `sla_deadline` on the job | Unit tests for the scheduler and lease expiry; harness shows fairness: no account is starved | M |
 | 3 | **Job store** | `web/jobstore.py`: `JobStore` interface, `FileJobStore` (today's files, split into job, song rows, event log; ETag by version counter); `jobs.py` reads and writes through it; per-job lock replaces the global lock for status polls | Existing suite unchanged; concurrent-writer test; poll latency stays flat while a job saves | M-L |
 | 4 | **Stage tasks, idempotent and resumable** | `web/tasks.py` (task keys, commit-if-absent outputs, fan-in join); `pipeline.py` split into per-song and whole-mix tasks, still run in one process | Kill the worker at each stage and resume with no repeated stems; duplicate message delivery gives one output; render restart reuses analysis | L |
 | 5 | **Worker process split** | `web/worker_entry.py` (one task per process), web without engine import, removal of `worker.lock` and the `os.environ` edits; `deploy/Dockerfile.worker` | Web runs 2 replicas against one store in a test; harness: 20 orders finish with N workers; a stalled task no longer kills the web process | L |
-| 6 | **Admission control and ETA** | `web/capacity.py` (lanes, per-stage rates read from settings; ETA); `routes/public.py`, `routes/orders.py` (ETA in the quote before payment; refuse above 24 h minus margin); retires `max_queue` and generalises `stems_overrun_hours` | Harness: with fake lanes, the 21st simultaneous order is refused with `Retry-After`, an accepted order's real finish is within 20% of its ETA | M |
+| 6 | **Admission control and ETA (the 5A.4 rule)** | `web/capacity.py` (lanes, per-stage rates and quotas read from settings; EDF simulation; ETA); `DJAI_ADMISSION=strict\|offer`; `routes/public.py`, `routes/orders.py` (ETA in the quote before payment; re-check at `begin()`; refuse when F > 0.9 x 2L); retires `max_queue`, generalises `stems_overrun_hours` | Harness: with fake lanes, the 21st simultaneous order is refused with `Retry-After`, an accepted order's real finish is within 20% of its ETA | M |
 | 7 | **Direct-to-Blob upload** (OPS part B) | `web/blobstore.py`, `routes/orders.py`, `guards.py`, `site-v3/src/create/**` | Fake blob store: 20 x 70 uploads without the app holding the bytes; size and type limits unchanged | L (already planned) |
 | 8 | **Azure Storage Queue and Table Storage adapters** | `web/taskqueue_azure.py`, `web/jobstore_azure.py` | Azurite in CI; the same contract tests as PR 2 and 3 run against both | M |
-| 9 | **GPU stem worker and launcher** | `web/launcher.py` (`start/stop(handle)`; providers `fake`, `azure`, `aws`, `runpod`-test-only, which production refuses), `web/worker_entry.py` stem kind, receipts | Fake provider in CI; the real provider test is a manual workflow on test audio only (Gate 0) | L |
-| 10 | **Autoscale config** | `infra/modules/apps.bicep`, `workers.bicep`: event-driven jobs on queue length (stems, analyse, render lanes), `maxExecutions` per kind, scratch mount, `infra/tests` | `infra-check` compiles it; it states the quota the section 5 table asks for | M |
-| 11 | **20 x 4 h synthetic load test in CI** | extends PR 1: 20 orders x 70 songs and 5 x 168 songs, fake engine with the section 1.2 rates on a simulated clock, fake GPU launcher with start-up delays, injected worker kills | Passes when: all 20 finish within the configured window for N lanes; no task runs twice for one output; fairness bound; ETA error under 20%; the 100-poll status load stays under a latency bound. **No paid GPU, no audio, minutes of wall time** | M |
+| 9 | **GPU stem worker, launcher and autoscale controller** | `web/launcher.py` (`start/stop(handle)`; providers `fake`, `azure`, `aws`, `runpod`-test-only, which production refuses), `web/autoscale.py` (the 30 s controller of 5A.5, `capacity_short`), `web/worker_entry.py` stem kind, receipts | Fake provider in CI; the real provider test is a manual workflow on test audio only (Gate 0) | L |
+| 10 | **Autoscale config** | `infra/modules/apps.bicep`, `workers.bicep`: event-driven jobs on queue length (stems, analyse, render lanes), `maxExecutions` per kind from 5A.2, scratch mount, optional warm pool, `infra/tests` | `infra-check` compiles it; it states the quota the section 5 table asks for | M |
+| 11 | **20 x 4 h synthetic load test in CI** | extends PR 1: 20 orders x 70 songs and 5 x 168 songs, fake engine with the section 1.2 rates on a simulated clock, fake GPU launcher with 8-minute start-ups, injected worker kills, plus Intros, stems and small-mix orders | Passes when: **every order finishes within 2 x its length from payment (the 20 x 4 h within 8 h)** at the lanes of 5A.2; an order the model predicts to miss is refused (strict) or flagged (offer), never silently accepted; no task runs twice for one output; fairness bound; ETA error under 20%; the 100-poll status load stays under a latency bound. **No paid GPU, no audio, minutes of wall time** | M |
 
 Order and dependencies: 1 -> 2 -> 3 -> 4 -> 5 (the split), with 6 beside 5, 7 any time after 3, 8 after 2 and 3, 9 after 5 and Gate 0, 10 after 8 and 9, 11 grows with every PR (its first form is PR 1; the full form lands last). Real runs on real audio (an 8 h or 4 h order) stay a separate owner-approved measurement that replaces the [E] rows of section 1.
 
@@ -276,6 +357,7 @@ Order and dependencies: 1 -> 2 -> 3 -> 4 -> 5 (the split), with 6 beside 5, 7 an
 - Azure Files throughput for a 60 GB scratch folder; `flock` over SMB across replicas.
 - Hash rate of `retention.prehash` on the share.
 - Storage Queue, Table Storage and Blob transaction prices (cents; not read).
+- For the 2x rule: GPU and job cold-start times, stems transfer speed (30 GB), deletion-and-hash time of 60 GB before "ready", Intros per-track CPU time, the mastering rate, and whether the Azure H100 or AWS G quota is granted.
 
 ## 9. Arithmetic
 
