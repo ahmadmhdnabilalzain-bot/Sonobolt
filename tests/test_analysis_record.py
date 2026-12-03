@@ -97,8 +97,9 @@ def test_assemble_with_every_feature_stubbed(tmp_path):
     assert schema.validate(rec) == []
     assert rec["schema"] == "analysis_record/1" and rec["track_id"] == "01"
     assert rec["source"] == {"sha256": "ab" * 32, "duration_s": 118.4, "sample_rate": 44100, "channels": None}
-    for block in ("bpm", "beat_grid", "key", "waveform", "genre", "lyrics"):
+    for block in ("bpm", "beat_grid", "waveform", "genre", "lyrics"):
         assert rec[block]["status"] == "not_run" and "PR-" in rec[block]["reason"]
+    assert rec["key"]["status"] == "not_run" and "profile.json" in rec["key"]["reason"]   # PR-4 is real now
     assert rec["sections"] == [] and rec["sections_status"]["status"] == "not_run"
     assert rec["metadata"]["title"] == "Tamally Maak" and rec["metadata"]["artist"] == "Amr Diab"
     assert rec["metadata"]["source"] == "filename" and rec["metadata"]["language"] == "ar"
