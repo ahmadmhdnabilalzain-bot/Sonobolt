@@ -44,6 +44,7 @@ In brief, and without replacing the clauses below:
 |---|---|---|
 | DJ mix | Trims each song and joins the parts into one mix, with transitions and any Added Material | Copy (including temporary electronic storage), analyse, separate into stems, transcribe, alter tempo and pitch, cut, rearrange, combine, render and deliver your audio and the mix, and use the words our software transcribes from your songs |
 | Full songs | Plays each song whole and joins the songs into one mix, with transitions and any Added Material | The same as DJ mix |
+| Sonobolt Intros | Adds a DJ intro, with a build-up (riser) over bars 7 and 8, to each song you upload, and returns each song as its own MP3 track at 320 kbps. Songs may be 1 to 10 minutes long. Stream-only (clause 9.2) | Copy (including temporary electronic storage), analyse, separate into stems, cut, combine with Added Material, render and deliver your audio and each track |
 
 2.3 A mix may contain material we add: transitions, bridges, generated intros and outros, effects and drum sounds ("Added Material"). It comes from our software and from a sound library of public-domain, openly licensed or software-generated sounds. Anything built from the stems of your own songs, such as an intro looped from a song's own bars, is not Added Material: it is part of your mix and is covered by clauses 6, 7 and 16 like the rest of your audio.
 
@@ -52,6 +53,8 @@ In brief, and without replacing the clauses below:
 2.5 We do not supply music, and we give you no rights in the music you upload.
 
 2.6 New Services. We may add a Service. Before you can choose it, we add it to the table in clause 2.2 with a description of what it does with your files and the acts it needs, and the App shows you that description. You can use it only after accepting that description and confirming your rights for it under clause 6.1. Clause 6.8 explains why.
+
+2.7 Sonobolt Intros. Each song you upload to this Service produces its own result, an "intro track": the song with the intro added. In these Terms, "mix" includes an intro track wherever the context allows, so that clauses 6 to 9 and 11 apply to intro tracks in the same way. You must order at least 3 songs, there is no maximum, and each song must be 1 to 10 minutes long.
 
 ## 3. A private tool
 
@@ -237,6 +240,8 @@ These contain no audio, and they are designed not to contain lyrics.
 10.9 If a mix has been delivered and we later act against it because you breached clause 6, 7, 8 or 11, we do not refund it unless mandatory law requires us to.
 
 10.10 Withdrawing before delivery. Until your mix is ready (its page shows it as ready), you can withdraw from a job without giving a reason, using the "withdraw from contract here" button on your order's page in the App or by writing to support@sonobolt.com. We stop the job, delete the audio we hold for it, charge you nothing for it, release the hold and refund anything already collected within 14 days. A mix is made to your own instructions, so once it is ready the job cannot be withdrawn. Clauses 9.9 and 10.7 still apply.
+
+10.11 Sonobolt Intros. The price is AED 5 per track, shown before you pay, and clauses 10.1 and 10.2 (which price a mix by length) do not apply to this Service. You are charged only for each intro track we deliver. A track we cannot make is not charged. We tell you the reason, and that same track cannot be ordered again. If a hold is placed on your card, we release the part that does not correspond to delivered tracks. Clauses 10.3 to 10.10 apply to this Service, reading "mix" as "intro track".
 
 ## 11. What you may not do
 
