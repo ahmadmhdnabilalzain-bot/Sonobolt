@@ -73,7 +73,8 @@ SCHEMA: dict = {
             # --- tempo evidence and flags (BUILD-LIST items 9-14, package B): all optional, additive ---
             "checks": {"type": "object"}, "integer_snap": {"type": ["object", "null"]},
             "tempo_map_bounded": {"type": "object"}, "headline": {"type": "object"},
-            "second_estimate": {"type": "object"}, "tempo_support": {"type": "object"}
+            "second_estimate": {"type": "object"}, "tempo_support": {"type": "object"},
+            "xcheck_tempo": {"type": "object"}
             # --- end package B block ---
         })),
         "beat_grid": _block(_obj(
