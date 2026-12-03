@@ -27,7 +27,6 @@ import numpy as np
 from .chorus import chorus_lines, line_classes
 
 MIN_LINES = 4          # fewer timed lines: no evidence
-KINDS = ("chorus_candidate", "verse_candidate", "repeat")
 
 
 def _h(text: str) -> str:
@@ -47,7 +46,7 @@ def section_evidence(lines: list[dict], bars=None) -> dict:
         first.setdefault(c, ln)
     cid = {c: _h(" ".join(ln["class_tokens"])) for c, ln in first.items()}
     count = {c: cls.count(c) for c in set(cls)}
-    chorus, info = chorus_lines(cls, ntok=[len(ln["tokens"]) for ln in timed])
+    chorus, _ = chorus_lines(cls, ntok=[len(ln["tokens"]) for ln in timed])
     out["chorus_found"] = bool(chorus)
     kinds = []
     for c in cls:

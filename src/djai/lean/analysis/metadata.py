@@ -94,13 +94,6 @@ _PADDED_NUMBER = re.compile(r"^\s*0\d{1,2}\s*(?:[.\-_)]\s*|\s+-\s+|\s+)")
 _SEPARATED_NUMBER = re.compile(r"^\s*\d{1,3}\s*(?:[.\-_)]\s*|\s+-\s+)")
 
 
-def variant_of(raw: str) -> str | None:
-    """The remix / edit / live bracket of a title ("Club Remix", "Radio Edit"), or None. The analysis record
-    keeps the whole title (``clean_title`` leaves remix names in); this is for callers that want it separately."""
-    m = _BRACKETED_VARIANT.search(raw or "") or _DASH_VARIANT.search(raw or "")
-    return re.sub(r"^[\s\(\[\-–—]+|[\s\)\]]+$", "", m.group(0)) if m else None
-
-
 def query_title(raw: str) -> str:
     """Title for an outside lookup (a lyric reference): everything ``clean_title`` removes, plus remix / edit /
     live / version brackets. The record's own title keeps those (``clean_title``)."""

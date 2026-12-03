@@ -116,7 +116,6 @@ def test_query_title_strips_noise(raw, query):
 def test_remix_name_stays_in_the_metadata_record():
     m = M.build(tags={"title": "Song (Club Remix)", "artist": "A"})
     assert m["title"] == "Song (Club Remix)"
-    assert M.variant_of("Song (Club Remix)") == "Club Remix"
     assert M.clean_title("Song [Explicit]") == "Song"      # the record drops plain noise
     assert M.build(tags={"title": "Song (Official Video)"})["title"] == "Song"
 
