@@ -144,6 +144,15 @@ difference 0°; LR2 `|LP²+HP²|` drops to −73 dB (outputs 180° apart) but wi
 
 ---
 
+**Zero-phase gain formula, digital.** Section 1.3's `1/(1+Ω^{2N})` with `Ω = f/fc` is the analog form. `scipy.signal.butter`
+(bilinear transform) uses `Ω = tan(πf/fs)/tan(πfc/fs)`; the tables in sections 5 and 5.5 were computed with the analog form and
+differ from the digital by under 0.5 dB at the frequencies used (3 kHz for `fc` 1200 Hz: analog −32.05 dB, digital/measured
+−32.5 dB). `stems_bands.gain_db` uses the digital form and the tests check it against filtered sines.
+
+**Already in the repo:** the tuning harness (`TUNING.md`) searches ensemble **crossovers** between models (low from one
+source, high from another, at 150 / 300 / 600 / 2000 Hz) and per-band ensemble weights. That is band splitting between
+*models*, not a post filter on a stem; the two are independent and can be measured together.
+
 ## 2. What lives where in frequency
 
 Frequencies below are **typical ranges from instrument acoustics and mixing references, not measured on our stems**.
@@ -412,7 +421,7 @@ pre-computed `DIR/<track>/{drums,bass,vocals,melody}.wav`, so no new loader is n
 ### Step 0: set the cutoffs from the tune half
 
 On the **tune-half licence-safe tracks** (about 15; `docs/stems/TUNING.md` names: arteshtorm-out-of-control, opticalnoise-mirage,
-wainwright-death-of-ase, -hardcore-1, -trance-17, -under-the-over, albumdb-01, -03, -04, -07, pick-a-side,
+wainwright-death-of-ase, -hardcore-1, -trance-17, -under-the-over, jcmac-let-me-get-a-drink, albumdb-01, -03, -04, -07, pick-a-side,
 van-klimen-cabeza-de-platino, arteshtorm-dull-jungle, vasas-living-room-floor), compute for each **true stem**
 (drums, bass, vocals) the long-term power spectrum and the cumulative energy curve. Set each **E** cutoff where the true
 stem's cumulative energy is ≤ 0.1 % (below the high-pass edge) or ≥ 99.9 % (above the low-pass edge), then round to a
@@ -430,12 +439,12 @@ variable is the rule.
 
 ### Step 2: metrics on the 15 held-out tracks
 
-Held-out tracks: the 15 licence-safe held-out tracks of `docs/stems/TUNING.md` (arteshtorm-baussea, deadrobot-orion,
-deadrobot-web-crawler, pascoe-file-bomb, wainwright-fdt-y, wainwright-sizzle, wainwright-zopiclone,
-jcmac-let-me-get-a-drink, albumdb-02, -05, -06, -08, -09, ten-letters-into-the-light, arteshtorm-mirage-or-quantum,
-arteshtorm-welcome-to-paradtise). **Inconsistency noticed:** the `TUNING.md` table lists 16 held-out and 14 tune names
-though its text says 15 and 15; the authority is the output of `stems_split.assign`, which the eval must read instead of
-copying names from the doc. (wainwright-fdt-y has not run on all arms yet, `HELDOUT-LICENCE-SAFE.md`.)
+Held-out tracks: the 15 licence-safe held-out tracks of `tools/qa/stems_split.py` (`assign`, the authority; run on 3 Dec
+2026): albumdb-02, -05, -06, -08, -09, arteshtorm-baussea, arteshtorm-mirage-or-quantum, arteshtorm-welcome-to-paradtise,
+deadrobot-orion, deadrobot-web-crawler, pascoe-file-bomb, ten-letters-into-the-light, wainwright-fdt-y, wainwright-sizzle,
+wainwright-zopiclone. (The `TUNING.md` table had put jcmac-let-me-get-a-drink on the held-out side; `assign` puts it on the
+tune side, and the table was corrected in the implementation PR.) wainwright-fdt-y has not run on all arms yet
+(`HELDOUT-LICENCE-SAFE.md`).
 
 | Metric | How | Source |
 |---|---|---|
@@ -467,8 +476,9 @@ percentile bootstrap, seed 20261203, as `own3_eval`):
    "for safety".
 
 Reporting: per rule a table of per-track paired differences, the mean and CI for each metric, and the removed-energy
-audit; states that this is **measured on 15 held-out licence-safe tracks**, not listening. The jcmac drums/vocals SDRs
-are excluded from SDR conclusions (role files are not whole stems), as in `HELDOUT-LICENCE-SAFE.md`.
+audit; states that this is **measured on 15 held-out licence-safe tracks**, not listening. jcmac (tune half) has
+role files that are not whole drum and vocal stems (`HELDOUT-LICENCE-SAFE.md`): exclude its drums and vocals SDR from the
+step-0 occupancy curves.
 
 ### Step 4: owner listening (not part of this PR)
 
@@ -536,6 +546,15 @@ of the section-6 leak table. Risk: the model "hides" energy by moving it to the 
 stem), which `own3_eval` G2 catches through the melody SDR and the leak metric.
 
 ---
+
+### 7.4 Implementation status (branch `claude/stems-bands-20261203`, separate draft PR)
+
+`src/djai/lean/stems_bands.py` (rules D1, B1, V1, M1; D2, B2, V3 behind `adaptive`), `tests/test_lean_stems_bands.py`,
+`tools/stemlab/bands_eval.py` + `tools/stemlab/test_bands_eval.py`, the `band_rules` setting (`"off"` default, `"static"`,
+`"adaptive"`, or a list of ids) in `stems_local.SETTINGS`, read by `stems_sonobolt.split_array` and by the cascade in
+`stems_local._separate`. With the setting on, the cascade writes `other` = mix − drums − bass − vocals (after the rules) and the
+legacy `melody` = other + bass; with it off nothing changes. Implemented and unit-tested on synthetic audio only; not run on real
+stems, not heard.
 
 ## 8. Expected benefits and risks (all expectations, none measured)
 
