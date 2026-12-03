@@ -108,12 +108,6 @@ def test_a_forced_redo_that_still_clashes_fails_and_the_row_says_so():
     assert r["remedy"] == "failed" and r["rerendered"] is True
 
 
-def test_shift_candidates_measure_the_options_and_are_not_applied():
-    va, vb = tone([(0.0, 3.0)], 12.0), tone([(0.0, 3.0)], 12.0, 330.0)
-    rows = vg.shift_candidates(va, vb, RATE, bar_s=2.0)
-    assert {r["bars"] for r in rows} == {-2, -1, 0, 1, 2} and rows[0]["seconds"] == 0.0 and rows[-1]["bars"] == 0
-
-
 def test_the_bound_is_the_same_number_in_the_engine_and_the_web_gate():
     from djai.lean.web import planning
     assert planning.VOCAL_CLASH_BOUND_S == vg.BOUND_S == 0.25

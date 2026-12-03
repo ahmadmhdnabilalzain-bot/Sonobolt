@@ -5,14 +5,13 @@ In every blend overlap at most one deck's vocal may be active. "Active" is the e
 defines a second one.
 
 Remedies, in the order the owner's coordinator gave:
-1. Move the handover to a vocal gap within +-2 bars on the phrase line: ``shift_candidates`` only MEASURES the
-   options (seconds of two-vocal overlap for each whole-bar shift of the incoming deck). Applying a shift changes the
-   plan, which this render pass does not own: it is a planner hook, not applied here (``remedy`` never says "shift").
+1. Move the handover to a vocal gap within +-2 bars on the phrase line: a PLANNER change (the incoming body would no
+   longer start on the outgoing chorus end), not made here; the render pass does not own the plan.
 2. Duck the lower-priority vocal (the incoming deck's: the outgoing one is finishing its chorus) over the clash
    windows, fades of ``FADE_S`` (30 ms) or less, edges moved to word boundaries when the ducked deck's words are
    known (``duck_gain``): a word is never cut half way. Without word times the edges sit where the 50 ms activity
    rule found the stem quiet, which is an estimate of a boundary, not proof of one.
-3. Shorten the overlap: also a planner hook (reported as not applied).
+3. Shorten the overlap: also a planner change, not made here.
 
 ``guard_overlap`` then re-measures on the ducked vocal. Past ``BOUND_S`` it re-does the transition once with forced
 ducking (the whole span from the first to the last clash). Still past it: ``remedy`` is "failed" and the pipeline
@@ -33,7 +32,6 @@ from .report import vocal_active
 WIN_S = 0.05
 FADE_S = 0.030            # the longest duck fade (the owner's coordinator: 30 ms or less)
 BOUND_S = 0.25            # two-vocal seconds a transition may keep: a first value, a heuristic bound
-SHIFT_BARS = 2            # handover shifts measured (planner hook)
 
 
 def windows_of(mask: np.ndarray, win_s: float = WIN_S, offset_s: float = 0.0) -> list[tuple[float, float]]:
@@ -94,21 +92,6 @@ def both_seconds(va: np.ndarray, vb: np.ndarray, rate: int, ref_a: np.ndarray | 
     return float(both.sum() * WIN_S), both
 
 
-def shift_candidates(va: np.ndarray, vb: np.ndarray, rate: int, bar_s: float, max_bars: int = SHIFT_BARS) -> list[dict]:
-    """PLANNER HOOK, measured only: the two-vocal seconds if the incoming deck's vocal sat ``k`` whole bars earlier or later
-    (k = -max_bars..max_bars), best first. A shift moves the handover on the phrase line; the render does not apply it."""
-    rows = []
-    for k in range(-max_bars, max_bars + 1):
-        s = int(round(k * bar_s * rate))
-        a, b = (va[s:], vb) if s >= 0 else (va, vb[-s:])
-        n = min(len(a), len(b))
-        if n < int(WIN_S * rate):
-            continue
-        sec, _ = both_seconds(a[:n], b[:n], rate)
-        rows.append({"bars": k, "seconds": round(sec, 2)})
-    return sorted(rows, key=lambda r: (r["seconds"], abs(r["bars"])))
-
-
 def harmonic_clash(outgoing, incoming, overlap_bars: int):          # noqa: ARG001
     """HOOK (not wired): package J's ``mashup.transition_clash(outgoing, incoming, overlap_bars)`` (#373) measures a vocal
     over the other deck's instrumental. Call it here once it is on main; this module does not copy its code."""
@@ -116,8 +99,7 @@ def harmonic_clash(outgoing, incoming, overlap_bars: int):          # noqa: ARG0
 
 
 def guard_overlap(va: np.ndarray, vb: np.ndarray, rate: int, *, words_b: list[tuple[float, float]] | None = None,
-                  ref_a: np.ndarray | None = None, ref_b: np.ndarray | None = None, bound_s: float = BOUND_S,
-                  bar_s: float | None = None) -> dict:
+                  ref_a: np.ndarray | None = None, ref_b: np.ndarray | None = None, bound_s: float = BOUND_S) -> dict:
     """Guard one overlap. ``va`` outgoing, ``vb`` incoming (the one ducked), mono, output-aligned, same length; ``words_b``
     the incoming deck's word spans in seconds from the start of the span (optional). Returns
     ``{before_s, after_s, remedy, windows, rerendered, gain}``: ``gain`` is None when nothing clashes (the render is then
@@ -125,8 +107,6 @@ def guard_overlap(va: np.ndarray, vb: np.ndarray, rate: int, *, words_b: list[tu
     before, both = both_seconds(va, vb, rate, ref_a, ref_b)
     row = {"before_s": round(before, 2), "after_s": round(before, 2), "remedy": "none", "windows": [],
            "rerendered": False, "gain": None}
-    if bar_s:
-        row["shift_candidates"] = shift_candidates(va, vb, rate, bar_s)          # planner hook: measured, not applied
     if before <= 0.0:
         return row
     wins = windows_of(both)
