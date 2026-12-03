@@ -11,6 +11,7 @@ outlives the audio): the type of the exception, or the engine's plain ``ValueErr
 from __future__ import annotations
 
 import contextlib
+import functools
 import inspect
 import json
 import re
@@ -367,7 +368,8 @@ class JobRun:
             paths = [self.source(self.by_id[sid]) for sid in self.order]
             try:
                 with self.mark_scope():
-                    report = self.step("render", self.eng.render, paths, self.tracks, self.out, **self.render_kwargs())
+                    report = self.step("render", functools.partial(self.eng.render, **self.render_kwargs()),
+                                       paths, self.tracks, self.out)
                 break
             except ValueError as exc:
                 bad = next((sid for sid in self.order if re.match(rf"^\s*{sid}(\.\w+)?\b", str(exc))

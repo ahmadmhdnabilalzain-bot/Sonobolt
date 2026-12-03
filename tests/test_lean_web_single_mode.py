@@ -9,6 +9,7 @@ from __future__ import annotations
 import inspect
 import json
 import math
+import re
 from decimal import ROUND_HALF_UP, Decimal
 import sys
 from pathlib import Path
@@ -314,5 +315,5 @@ def test_the_order_page_asks_for_the_version_and_shows_it_in_the_summary(tmp_pat
     with client:
         for path in ("/create/", "/ar/create/"):
             page = client.get(path).text
-            assert 'name="version"' in page and "append(\"version\"" in page.replace("'", '"')
-            assert "!S.version" in page          # nothing is pre-selected and the order cannot continue without it
+            assert 'name="version"' in page and re.search(r'append\("version",\w+\.version\)', page)
+            assert re.search(r"!\w+\.version\|\|", page)          # nothing is pre-selected and the order cannot continue without it
