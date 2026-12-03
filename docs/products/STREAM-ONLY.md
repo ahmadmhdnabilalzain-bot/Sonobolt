@@ -235,13 +235,34 @@ the site is installable but has no offline behaviour; do not add one for audio.
 | S2 | Player component and Media Session | `site-v3/src/app/player.js` (new), `site-v3/src/app/mixes.js`, `site-v3/src/css/*`, `copy.mjs` | One `<audio>`, controls, chapters from the plan, `setPositionState`, resume position (S1 API `PUT /api/jobs/{id}/position`), keyboard, RTL, no `AudioContext`. Remove the download button (`mixes.js:30`). |
 | S3 | HLS render and delivery | `src/djai/lean/web/hls.py` (new, ffmpeg), `pipeline.py` (one added step after the critic), `routes/mixes.py` (playlist and segment routes), `site-v3/src/app/player.js` (hls.js branch, behind S2) | `ffmpeg -i mix.wav -c:a aac -b:a 128k -f hls -hls_time 6 -hls_segment_type fmp4 -hls_playlist_type vod`; optional AES-128 key file via `-hls_key_info_file`. Delete segments and keys with the mix in `retention.py` (add them to the allowlist, log hashes as today). Vendor hls.js locally, pinned, no CDN (`site-v3/build.mjs` copy list, CSP in `_headers`). |
 | S4 | Retention and mail | `retention.py`, `settings.py`, `mail.py`, `notices.py`, tests | Mix kept until the customer deletes it or the account closes (remove `retention_hours` and the 48 h cap for the **mix only**; keep both for songs and stems); a separate audio container without the 2 day lifecycle rule (`infra/`); a "delete this mix" action; dormant-account sweep if the owner agrees. Email says "ready", with a link to the page. Update `app.refuse_unready_production` limits (`app.py:126 to 135`). |
-| S5 | Legal and copy | `site-v3/src/legal/*`, `docs/legal/*`, `site-v3/src/app/copy.mjs`, FAQ pages, `docs/legal/CHECKLIST.md` | Wait for open owner decisions 1 to 3. Terms 9 and Copyright wording is taken from the separate legal PR (licensed download clause); do not edit those clauses here. EN and AR together. Compliance tests in `tests/` check the 24 h strings; update them with the text. |
+| S5 | Legal, copy and checkout declaration | `site-v3/src/pages/{pricing,questions,home,about}.mjs`, `site-v3/src/app/copy.mjs`, `site-v3/src/app/create.js`, `web/routes/orders.py`, `web/accounts.py` / `statements.py` (declaration audit record), `site-v3/src/legal/*` and `docs/legal/*` **only by reference** | See section 5a. Wait for open owner decisions 1 to 3. Terms, Copyright and Privacy text (EN+AR) come from the separate legal PR (#328); do not edit those clauses here. Compliance tests that check the 24 h strings are updated with the text. |
 | S6 | Watermark on by default and listening position cleanup | `pipeline.py`, `settings.py`, `docs/SETUP.md` | After owner supplies the key (OWNER-LATER item 5). Measure survival through AAC 128 kbps first (a unit test on a synthetic signal plus one owner-listened real mix; both reported separately). |
 | S8 | Licensed download exception | `web/routes/admin.py`, new `web/authorisations.py`, `web/routes/mixes.py` (signed single-job download route, after S1), `web/retention.py` (authorisation store rule), `site-v3/src/app/mixes.js` (request form and status), admin page in `static/`, tests | Section 4a. Depends on S1 (signed URL helper) and S2. The Terms and Copyright text come from the separate legal PR; S5 only references it and must not edit those clauses. Can run in parallel with S3 to S7. |
 | S7 | Device test report | `docs/STREAM-DEVICE-TEST.md` (new) only | Owner or local session runs the manual checklist below on real phones and writes results. Gate before the words "like Spotify" appear anywhere. |
 
 S1 and S2 can run in parallel (S2 mocks the API). S3 depends on S1 and S2. S4 and S5 are independent of S3. S8 needs S1 and S2. Intros
 (PR #324) rebases onto S1 and drops its file delivery.
+
+**5a. Release gate and copy that must change together (coordinator, from the legal research in PR #331; owner rule DJAI-338: personal, non-commercial use only).**
+Stream-only must not go live piecemeal. These ship in **one release**, and the release is blocked until all are done:
+- **(a) Copy.** Every line that promises a download or implies commercial or gig use changes with the product:
+  `pricing.mjs`, `questions.mjs`, `app/copy.mjs` ("24 h download"), and the lines the legal research flagged
+  (`home.mjs:312` "hours when nobody is at the decks", `home.mjs:334`, `about.mjs:80` and `:91`). Line numbers are the
+  coordinator's and were not re-checked here; S5 greps for `download`, `24 h`, `gig`, `set`, `club`, `event` and `decks` on all
+  EN and AR page sources. The mail templates (`web/mail.py`) change in S4.
+- **(b) Checkout declaration.** A **required tickbox** before payment (`create.js`, enforced server side in
+  `routes/orders.py`; an order without it is refused): "I own or am licensed to use these recordings and will use the output
+  only for my own private, non-commercial use." It writes a **stored audit record**: account id, order id, time, the exact
+  text and its version (`TERMS_VERSION` and a declaration-text version), and the Terms version accepted; append-only,
+  same retention as the evidence record in `PRIVACY.md`. It is a statement by the customer, not a check by us, and the
+  spec makes no claim that it verifies rights.
+- **(c) Version gate.** Terms, Copyright and Privacy pages (EN+AR, PR #328) and `TERMS_VERSION` (`web/accounts.py`,
+  `statements.py`) are bumped **in the same release**; existing accounts must re-accept the new Terms at next sign-in
+  (the stream-only change removes the download they paid for under the old Terms, so silent change is not acceptable).
+  CI check: the site build fails if a legal page changes without the version bump, or if any page still contains the
+  forbidden strings from (a).
+- The **licensed download exception** (4a) is the one path to a file and is described in the Terms as a private-use
+  licence the rights holder has approved; its wording is in the legal PR, not here.
 
 **Tests**
 - Unit (CI, `pytest`): token HMAC and expiry; wrong account 403; expired 410; Range 206 with `Content-Range`; byte-cap 429;
@@ -271,14 +292,16 @@ Still open:
    given the customer cannot keep the file?
 2. **Backups.** Keep "no backup" (a lost mix is re-run or refunded), or keep redundant copies of mixes and say so?
 3. **Dormant accounts.** Delete the library after a long inactivity (suggest 24 months, two warnings), or keep forever?
-4. **Watermark and AES-128 HLS.** Adopt as the invisible protections behind the simple player? (Recommended; cheap.)
+4. **Release gate.** Confirm that stream-only, new Terms/Copyright/Privacy (EN+AR) and `TERMS_VERSION` re-acceptance go
+   live together, and the exact checkout-declaration text (section 5a (b)) once the lawyer has seen it.
+5. **Watermark and AES-128 HLS.** Adopt as the invisible protections behind the simple player? (Recommended; cheap.)
    Watermark key (OWNER-LATER item 5) needed first.
-5. **Authorisation documents.** Retention length (lawyer), who may approve (owner only or support staff), and whether one
+6. **Authorisation documents.** Retention length (lawyer), who may approve (owner only or support staff), and whether one
    label letter may cover a whole job or must be per song. (Intros itself is decided: stream-only.)
-6. **iPhone promise.** Launch with "listen in Safari" and a device test, and no PWA claim until S7 passes? Native app
+7. **iPhone promise.** Launch with "listen in Safari" and a device test, and no PWA claim until S7 passes? Native app
    (Capacitor) date for offline and guaranteed lock-screen behaviour?
-7. **Format order.** Progressive first then HLS (proposed), or straight to HLS?
-8. **Hosting for audio bytes.** App host at launch (simplest), or Cloudflare R2 for zero egress (terms check first)?
+8. **Format order.** Progressive first then HLS (proposed), or straight to HLS?
+9. **Hosting for audio bytes.** App host at launch (simplest), or Cloudflare R2 for zero egress (terms check first)?
 
 ## Sources (web, read 3 Dec 2026, snippets only; follow the link before relying on a figure)
 
