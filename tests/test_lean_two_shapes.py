@@ -63,6 +63,7 @@ def plans():
             for name, songs in SETS.items() for shape in ("build", "descend")}
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("shape", ["build", "descend"])
 @pytest.mark.parametrize("name", list(SETS))
 def test_neighbour_bpm_gaps_are_not_worse_than_before(plans, name, shape):

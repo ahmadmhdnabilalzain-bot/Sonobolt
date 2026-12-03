@@ -452,7 +452,7 @@ def load(ckpt, device: str | None = None):
     return f
 
 
-def _main(argv=None) -> int:
+def main(argv=None) -> int:
     import argparse
     import json
     ap = argparse.ArgumentParser(prog="python -m djai.lean.stems_sonobolt", description=__doc__.split("\n")[0])
@@ -474,4 +474,4 @@ def _main(argv=None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(_main())
+    raise SystemExit(main())

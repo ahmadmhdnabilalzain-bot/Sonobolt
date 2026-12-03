@@ -1,0 +1,19 @@
+# F1: frozen trunk, train the rhythm and vocals heads (OWN-3STEM-MODEL.md section 4; 3 heads: drums, bass, vocals). ~2.2 GPU h, ~US$1-2 at 0.27/h.
+stage: F1
+chunk_s: 10            # 4 x 10 s fits: no trunk activations are kept while the trunk is frozen (~6-8 GB, estimate)
+batch: 4
+steps: 6000
+lr_head: 1.0e-5
+lr_trunk: 0.0
+unfreeze_layers: 0     # trunk layers (from the last) that train
+torch_checkpoint: false
+ema: 0.999
+grad_clip: 1.0
+mix_probs: {real_remix: 0.4, real_plain: 0.15, drums_remix: 0.45, teacher: 0.0}   # ~25% real, 75% remix/teacher (design)
+teacher_weight: 1.0
+rhythm_weight: 1.0     # weight of the drums+bass (rhythm-sum) loss term beside the per-stem terms (each stem weight 1)
+sum_weight: 0.1
+save_every: 500
+val_every: 1000
+patience: 2            # validation points without a rise in rhythm SDR
+val_drop_db: 0.2       # stop if vocals fall more than this from the first validation
