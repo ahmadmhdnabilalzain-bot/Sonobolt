@@ -103,6 +103,7 @@ def _render(tmp_path, cam_a, cam_b, **ov):
     return rep, np.load(tmp_path / "deck_tracks.npy")[1], o0, b
 
 
+@pytest.mark.slow
 def test_render_reports_dips_and_the_song_ends_at_its_normal_sound(tmp_path):
     rep, on, o0, b = _render(tmp_path / "on", "8A", "9A")
     row = rep["melody_dips"][0]
@@ -115,11 +116,13 @@ def test_render_reports_dips_and_the_song_ends_at_its_normal_sound(tmp_path):
     assert np.allclose(on[o0 + 8 * BAR + 2048:o0 + 12 * BAR], off[o0 + 8 * BAR + 2048:o0 + 12 * BAR], atol=1e-3)
 
 
+@pytest.mark.slow
 def test_melody_eq_off_is_reported(tmp_path):
     rep, *_ = _render(tmp_path, "8A", "9A", melody_eq="off")
     assert rep["melody_dips"][0]["applied"] is False and rep["melody_dips"][0]["reason"] == "melody_eq off"
 
 
+@pytest.mark.slow
 def test_force_keeps_the_hard_key_rule(tmp_path):
     rep, *_, b = _render(tmp_path, "8A", "9A", key_rule="force")
     assert b.info["key_rule"]["other_applied"]
@@ -133,6 +136,7 @@ def test_key_rule_marks_force_as_hard():
     assert not key_rule(deck("8A"), deck("9A"))["hard"]
 
 
+@pytest.mark.slow
 def test_hard_cut_takes_the_melody_out_of_a_stretched_overlap(tmp_path):
     """Rubber Band is not linear: a stretched stem would not cancel in the stretched mix."""
     a = _deck("A", "3A")

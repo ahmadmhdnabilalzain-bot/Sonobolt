@@ -99,6 +99,7 @@ def test_slow_run_stays_in_fast_frame_and_direct_pairs_are_untouched():
     assert all(d.bar_scale is None for d in q["decks"]) and q["joins"][0]["mode"] == "direct"
 
 
+@pytest.mark.slow
 def test_render_halftime_pair_lengths_and_downbeats(tmp_path):
     a = _deck("fast", 140, 40, exit_bar=30, hold=20, clicks=True)
     b = _deck("slow", 72, 30, clicks=True)
@@ -178,6 +179,7 @@ def test_join_uses_exit_and_entry_tempo_of_a_song_that_speeds_up():
         plan([prev, _deck_tempos("t2", [103.0] * 60, exit_bar=44), nxt], rate=RATE)
 
 
+@pytest.mark.slow
 def test_native_bars_copied_and_song_tempo_change_kept_through_ramps(tmp_path):
     # tempo change at bar 30, inside the outgoing approach ramp (hold from bar 36)
     a = _deck_tempos("a", [110.0] * 30 + [114.0] * 20, exit_bar=46, hold=36)
@@ -226,6 +228,7 @@ def _tone_deck(name, bpm, nbars, exit_bar=None, hold=None, lo=0.0, hi=0.0, other
     return d
 
 
+@pytest.mark.slow
 def test_dj_pitch_is_continuous_through_handovers_and_flat_in_overlaps(tmp_path):
     ds = [_tone_deck("a", 120, 40, 32, 24, lo=0.1), _tone_deck("b", 128, 40, 32, 24, lo=0.1),
           _tone_deck("c", 122, 30, lo=0.1)]
@@ -332,6 +335,7 @@ def test_deep_seam_ride_has_no_hold_and_comes_back_without_a_jump(tmp_path, step
     assert rms(h + 17, h + 20) - rms(h, h + 2) > 0.6 * -cut          # it does get back
 
 
+@pytest.mark.slow
 def test_loud_chorus_over_a_quiet_tail_keeps_its_lift_and_a_clean_handover(tmp_path):
     """The critic's two readings. A deep ride lands a little over the outgoing song and returns slowly (the owner's
     notes of 5 Nov 2026), so the step reads over ``SEAM_LU`` but short of blocking, and the slow return spends
@@ -397,6 +401,7 @@ def _check_handover(rep, tmp_path, p, out_native, in_native, chorus_bars):
     return h, bb, g, tr
 
 
+@pytest.mark.slow
 def test_slow_to_fast_handover_on_the_slow_chorus_end(tmp_path):
     # Kaza-like 72 BPM, 8-bar mix chorus (native 26..34) -> 140 BPM
     a = _chorus_deck("slow", 72, 40, chorus=(26, 34))
@@ -417,6 +422,7 @@ def test_slow_to_fast_handover_on_the_slow_chorus_end(tmp_path):
     assert seg(g + 7, g + 8) < 0.6 * seg(g + 4, g + 6)
 
 
+@pytest.mark.slow
 def test_fast_to_slow_handover_with_a_4_native_bar_slow_intro(tmp_path):
     # Blah-Blah-Blah-like 140 BPM, 16-bar mix chorus (34..50) -> 72 BPM
     a = _chorus_deck("fast", 140, 60, chorus=(34, 50))
@@ -498,6 +504,7 @@ def test_tempo_cut_frames_restart_after_the_cut():
     assert p["decks"][1].bar_scale and p["decks"][2].bar_scale is None
 
 
+@pytest.mark.slow
 def test_render_tempo_cut_echo_out_sweep_then_clean_drop(tmp_path):
     from djai.lean.mix import SAMPLE_RATE as SR
     a = _hits_deck("a", 100, 40, 30, 20)
@@ -525,6 +532,7 @@ def test_render_tempo_cut_echo_out_sweep_then_clean_drop(tmp_path):
     assert ev[0]["transition"] == "cut" and ev[0]["overlap_start_s"] == ev[0]["output_s"]
 
 
+@pytest.mark.slow
 def test_tempo_cut_echo_and_riser_end_at_the_cut_in_the_mix(tmp_path):
     """DJAI-058: deck_tracks holds only the dry deck; echo and riser are summed straight
     into the mix. The incoming intro is silent up to its cue, so anything in the mix
@@ -549,6 +557,7 @@ def test_tempo_cut_echo_and_riser_end_at_the_cut_in_the_mix(tmp_path):
     assert np.abs(mix[k - 2 * bar:k - bar].mean(axis=1) - dry[k - 2 * bar:k - bar]).max() < 1e-5
 
 
+@pytest.mark.slow
 def test_direct_join_across_meters_is_a_tempo_cut(tmp_path):
     """120 BPM 4/4 into 122 BPM 3/4: a 3-beat bar on a 4-beat bar is a third of stretch."""
     from djai.lean.mix import SAMPLE_RATE as SR
@@ -587,6 +596,7 @@ def test_short_deck_after_a_cut_in_counts_the_later_entry():
     assert plan([a, m, c], overlap=8, allow_cuts=True, rate=RATE)["cuts"] == [True, True]
 
 
+@pytest.mark.slow
 def test_short_deck_render_plays_all_three_songs(tmp_path):
     from djai.lean.mix import SAMPLE_RATE as SR
     ds = [_hits_deck("a", 120, 30, 24, 12), _hits_deck("m", 122, 12, 12), _hits_deck("c", 124, 20)]
@@ -596,6 +606,7 @@ def test_short_deck_render_plays_all_three_songs(tmp_path):
     assert all(np.abs(t).max() > 0.01 for t in np.load(tmp_path / "deck_tracks.npy"))
 
 
+@pytest.mark.slow
 def test_tempo_cut_reports_the_songs_own_bpm_not_the_bar_frame(tmp_path):
     # the 72 BPM songs are doubled for their blends; the client note must still read 72
     ds = [_deck("f", 144, 26, 24, 12, clicks=True), _deck("s", 72, 16, 14, clicks=True),
@@ -609,6 +620,7 @@ def test_tempo_cut_reports_the_songs_own_bpm_not_the_bar_frame(tmp_path):
     assert (in_["exit_bpm"], in_["entry_bpm"]) == pytest.approx((100, 72), abs=0.5)
 
 
+@pytest.mark.slow
 def test_grid_phase_alignment_tightens_a_blend(tmp_path):
     from djai.lean.mix import SAMPLE_RATE as SR
     a = _hits_deck("a", 120, 40, 30, 20)
@@ -707,6 +719,7 @@ def test_cut_intro_ride_leaves_a_level_bed_alone_and_keeps_its_peaks_in_budget()
     assert g[:hc - beat].min() >= 1.0 - 1e-5
 
 
+@pytest.mark.slow
 def test_tempo_cut_leaves_no_silence_after_an_outgoing_deck_moved_off_the_grid(tmp_path):
     """The blend before a cut moves its deck earlier to line up the hits, so that deck ends
     before the plan grid's cut: the next song must start there, not on the grid."""
@@ -724,6 +737,7 @@ def test_tempo_cut_leaves_no_silence_after_an_outgoing_deck_moved_off_the_grid(t
     assert np.flatnonzero(tr)[0] <= k + 1                           # c sounds from the cut on (fade-in: frame 0 is 0)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("bpm_a, bpm_b, beats", [(120, 124, 4), (72, 138, 4)], ids=["direct", "half_time"])
 def test_lift_guard_judges_the_finished_join_on_the_grid_bars(tmp_path, bpm_a, bpm_b, beats):
     """The critic hears the join after the overlap ride, against the global grid's bars (a slow
