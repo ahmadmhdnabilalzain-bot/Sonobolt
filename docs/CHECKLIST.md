@@ -141,7 +141,7 @@ Includes track analysis.
 - [x] DJAI-001 Upload, pick length, optional request, get a mix. Built. Real-job proof 49/49 in PR #167, unmerged. Done: Built; real-job proof 49 of 49 on the real engine (PR #167); length now comes from the quote (DJAI-222, #236). Not yet live.
 - [ ] DJAI-097 Sign up with Apple, Google; pay by Stripe, Apple Pay, Google Pay. Stubs only, on an unmerged branch. Update 10 Nov: email-code sign-up #224 and Stripe Checkout test mode #230 merged; Apple and Google sign-in not built.
 - [x] DJAI-133 Create-mix flow: sign up, files or zip, track lines. Not built. Next: after accounts. Done: Built and tested: accounts #224, zip or individual files #217, site flow #235. Not yet deployed.
-- [ ] DJAI-134 My mixes, 24 hours, email link. Not built. Code says 48 h. Branch opened, no commits of its own. Update 10 Nov: My mixes #235 and 24 h limit #243 merged; emailed link proven only with dry-run mail.
+- [ ] DJAI-134 My mixes, 24 hours, email link. Delivery part superseded by DJAI-334. Not built. Code says 48 h. Branch opened, no commits of its own. Update 10 Nov: My mixes #235 and 24 h limit #243 merged; emailed link proven only with dry-run mail.
 
 ## Payments and pricing
 
@@ -395,4 +395,7 @@ Includes track analysis.
 - [x] DJAI-328 Use multiple sub sessions in parallel for independent work, each with clear file ownership. In force.
 - [~] DJAI-329 Sonobolt's own stem splitter inspired by Mega53: rhythm (kick, snare, hi-hat, percussion, bass guitar or 808), vocals, melody. Design in PR #320; data licences in PR #319.
 - [ ] DJAI-330 Light fine-tune of Mega53 with teachers from other published models; named "Sonobolt audio splitter" only after it beats the current setup on held-out songs (docs/stems/SCOREBOARD.md). Budget pending owner.
-- [ ] DJAI-331 After the Sonobolt model passes DJAI-330, remove Mega53 and other third-party checkpoints from code (archive tag per DJAI-193); MIT notice stays in third_party/. Blocked on DJAI-330.
+- [x] DJAI-332 Owner decision: starting from Mega53 weights only saves training time; the fine-tuned model is Sonobolt's own; licence settled by the owner on his lawyer's advice; no permission request to authors. In force.
+- [ ] DJAI-333 Fourth product: intros for customers' songs, AED 5 per track (intros engine, PR #311). Spec in progress: docs/products/INTROS-PRODUCT.md, coming PR.
+- [ ] DJAI-334 Stream-only: no download; in-app simple player, no DRM; playback continues when minimised or phone locked; mixes kept while the account exists. Spec in progress: docs/products/STREAM-ONLY.md. Supersedes the delivery part of DJAI-134.
+- [ ] DJAI-331 After the Sonobolt model passes DJAI-330, remove Mega53 and other third-party checkpoints from code (archive tag per DJAI-193); whether a notice stays in third_party/ is the owner's and lawyer's call (DJAI-332). Blocked on DJAI-330.
