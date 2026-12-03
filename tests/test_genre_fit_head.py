@@ -189,7 +189,6 @@ def test_embedding_interface_checks():
         embedding.check_windows(np.ones((2, 8)), 2048)
     with pytest.raises(ValueError, match="NaN"):
         embedding.check_windows(np.array([[np.nan, 1.0]]))
-    assert np.linalg.norm(embedding.l2_normalise(np.array([3.0, 4.0]))) == pytest.approx(1.0)
 
     def fake_source(audio, rate):                                      # an EmbeddingSource: (n_windows, dim)
         return np.ones((6, embedding.EMBEDDING_DIM))

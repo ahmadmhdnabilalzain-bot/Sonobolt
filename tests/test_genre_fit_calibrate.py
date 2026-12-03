@@ -95,4 +95,4 @@ def test_word_for_and_rule_only_cap():
         assert cal.word_for(0.9, d, fam) == "likely"             # capped at "Probably"
         assert cal.word_for(0.05, d, fam) == "unsure"
     assert cal.word_for(0.9, d, "house") == "clear"
-    assert cal.word_text("likely") == "Probably"
+    assert cal.WORDS["likely"] == "Probably"

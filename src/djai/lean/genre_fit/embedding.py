@@ -33,7 +33,3 @@ def check_windows(windows: np.ndarray, dim: int | None = None) -> np.ndarray:
         raise ValueError("embedding contains NaN or inf")
     return w
 
-
-def l2_normalise(v: np.ndarray) -> np.ndarray:
-    n = np.linalg.norm(v, axis=-1, keepdims=True)
-    return v / np.maximum(n, 1e-12)

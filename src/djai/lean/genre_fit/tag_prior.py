@@ -12,6 +12,7 @@ No substring, stemming or fuzzy matching: "Afrobeats" is a family, "Afro-Cuban j
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import unicodedata
@@ -40,7 +41,6 @@ def table() -> dict:
 
 
 def _hash(raw: dict) -> str:
-    import hashlib
     return hashlib.sha256(json.dumps(raw, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
 
 

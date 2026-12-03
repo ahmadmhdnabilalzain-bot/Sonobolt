@@ -112,10 +112,6 @@ def word_for(margin: float, thresholds: dict | None = None, family: str | None =
     return level
 
 
-def word_text(level: str) -> str:
-    return WORDS[level]
-
-
 def check_words(thresholds: dict, margin, correct) -> dict:
     """Accuracy of each word on a given split: n, accuracy, Wilson interval, coverage."""
     m = np.asarray(margin, float)
