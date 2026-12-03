@@ -60,5 +60,6 @@ All of this is from general knowledge and must be checked on each dataset's own 
 * The fused score is a ranking number, not a probability; margins are score gaps. Calibration makes a word's measured accuracy known on one
   validation set; it does not make the margin a probability.
 * The tag prior's usefulness is unmeasured; it ships at weight 0.
-* ID3v1 numbers beyond the standard 0-79 list include a few Winamp extensions (86, 127) taken from memory; check them against a tag
-  sample before relying on them.
+* All 15 ID3v1 numbers in `genre_tag_map.json` were checked on 3 Dec 2026 against the genre table shipped in the `mutagen` package
+  (3 Dance, 7 Hip-Hop, 9 Metal, 13 Pop, 14 R&B, 15 Rap, 17 Rock, 18 Techno, 25 Euro-Techno, 31 Trance, 35 House, 59 Gangsta Rap,
+  79 Hard Rock, 86 Latin, 127 Drum & Bass). That is one library's copy of the table, not the Winamp page itself.
