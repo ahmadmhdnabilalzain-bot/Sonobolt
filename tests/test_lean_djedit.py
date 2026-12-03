@@ -426,6 +426,7 @@ def test_trimmed_edit_renders_sample_exact_joins_on_the_one():
     assert bf[48] / RATE == pytest.approx(ep.played_s, abs=0.01)
 
 
+@pytest.mark.slow
 def test_build_edit_deck_records_variant_and_honours_a_per_deck_budget(tmp_path):
     import json
     from djai.lean.djedit import build_edit_deck
@@ -539,6 +540,7 @@ def _fill_kinds(tl):
     return [(j.get("fill") or {}).get("kind") for j in tl["joins"]]
 
 
+@pytest.mark.slow
 def test_cue_fill_avoids_the_previous_song_and_no_join_repeats_the_one_before(tmp_path):
     import json
     from djai.lean.djedit import build_edit_deck

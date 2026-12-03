@@ -89,6 +89,7 @@ def _on_transients(rec, tol_s=0.006):
     return np.abs(Grid.from_json(rec["grid"]).beats[:, None] - BEATS).min(axis=0).max() < tol_s
 
 
+@pytest.mark.slow
 def test_late_drums_leave_the_grid_on_the_true_transients(tmp_path):
     src, work, _ = _cached(tmp_path)
     rec = analyze(src, work)
@@ -97,6 +98,7 @@ def test_late_drums_leave_the_grid_on_the_true_transients(tmp_path):
     assert rec["stems"]["alignment"]["applied"] and rec["stems"]["alignment"]["lag_frames"] == LATE
 
 
+@pytest.mark.slow
 def test_disk_readers_of_the_record_get_aligned_stems_and_originals_survive(tmp_path):
     src, work, parts = _cached(tmp_path)
     rec = analyze(src, work)
@@ -107,6 +109,7 @@ def test_disk_readers_of_the_record_get_aligned_stems_and_originals_survive(tmp_
     assert A.separate(src, work)["drums"].samefile(work / "stems/htdemucs/song/drums.wav")
 
 
+@pytest.mark.slow
 def test_stale_record_refreshes_from_cache_and_words_move_once(tmp_path, monkeypatch):
     src, work, _ = _cached(tmp_path)
     (work / "analysis.json").write_text(json.dumps(_stale(analyze(src, work))))
@@ -126,6 +129,7 @@ def test_stale_record_refreshes_from_cache_and_words_move_once(tmp_path, monkeyp
     assert json.loads((work / "asr.json").read_text())["words"] == moved
 
 
+@pytest.mark.slow
 def test_refresh_of_a_promoted_record_stays_v2_on_aligned_stems(tmp_path, monkeypatch):
     from djai.lean.upgrade import promote_v2, read_v1, upgrade_analysis
     src, work, _ = _cached(tmp_path)
@@ -143,6 +147,7 @@ def test_refresh_of_a_promoted_record_stays_v2_on_aligned_stems(tmp_path, monkey
     assert json.loads((work / "analysis.json").read_text()) == new
 
 
+@pytest.mark.slow
 def test_refresh_rebuilds_a_cached_structure_on_the_new_timing(tmp_path, monkeypatch):
     from djai.lean import structure
     src, work, _ = _cached(tmp_path)
@@ -163,6 +168,7 @@ def _mvsep(tmp_path):
     return src, work, parts
 
 
+@pytest.mark.slow
 def test_mvsep_stems_are_never_shifted(tmp_path, monkeypatch):
     src, work, parts = _mvsep(tmp_path)
     rec = analyze(src, work, mvsep_dir=tmp_path / "provider")
@@ -172,6 +178,7 @@ def test_mvsep_stems_are_never_shifted(tmp_path, monkeypatch):
     assert np.array_equal(stems["drums"], _late(parts["drums"], 200))
 
 
+@pytest.mark.slow
 def test_old_mvsep_record_is_current_and_never_falls_back_to_separation(tmp_path, monkeypatch):
     src, work, _ = _mvsep(tmp_path)
     analyze(src, work, mvsep_dir=tmp_path / "provider")
@@ -181,6 +188,7 @@ def test_old_mvsep_record_is_current_and_never_falls_back_to_separation(tmp_path
     assert (work / "analysis.json").read_bytes() == before
 
 
+@pytest.mark.slow
 def test_deck_takes_the_stems_of_an_aligned_analysis_verbatim(tmp_path, monkeypatch):
     src, work, parts = _cached(tmp_path)
     rec = analyze(src, work)

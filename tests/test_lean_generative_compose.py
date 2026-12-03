@@ -214,6 +214,7 @@ def root_mode(name: str):
     return root, rest.startswith("m") and not rest.startswith("maj")
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("style,prog,key,tonic", [("house", "Am Dm E Am", "A minor", "A minor"),
                                                    ("pop", "C G Am F", "C major", "C major"),
                                                    ("hip-hop", "Dm Gm A Dm", "D minor", "D minor"),
@@ -231,6 +232,7 @@ def test_chords_and_key_are_recovered_by_the_engines_own_chord_reader(style, pro
     assert ch.decode_key(chroma, dec["states"], bars)["key"] == tonic
 
 
+@pytest.mark.slow
 def test_the_default_style_progressions_are_read_back_as_their_own_chords():
     arr = compose(Conditioning(style="house", bars=8, key="A minor", energy=[0.9], seed=2, tracks=("chords", "bass")))
     dec, chroma, bars = decode(render(arr, RATE), arr, None)
@@ -264,6 +266,7 @@ def kick_times(arr: Arrangement, clock_bpm: float) -> list[float]:
     return [n.step * 60.0 / clock_bpm / 4 for n in arr.notes if n.voice in KICKS]
 
 
+@pytest.mark.slow
 def test_house_kicks_land_on_the_sixteenth_grid_and_tempo_is_recovered():
     arr = compose(Conditioning(style="house", bars=16, bpm=124.0, energy=[0.7], seed=1, tracks=("drums",)))
     kicks = only(arr, KICKS)
@@ -275,6 +278,7 @@ def test_house_kicks_land_on_the_sixteenth_grid_and_tempo_is_recovered():
     assert off.std() < 4.0 and abs(np.median(off)) < 15.0, (off.std(), np.median(off))   # the picker has its own small offset
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("style", STYLES)
 def test_every_style_has_the_asked_tempo(style):
     bpm = {"boom_bap": 90.0, "arabic_pop": 100.0}.get(style, 118.0)
@@ -284,6 +288,7 @@ def test_every_style_has_the_asked_tempo(style):
     assert abs(60.0 / period - bpm) / bpm < 0.005
 
 
+@pytest.mark.slow
 def test_a_drifting_target_grid_is_followed_downbeat_by_downbeat():
     bars = 8
     lengths = 2.0 * np.linspace(1.04, 0.96, bars)                      # about 116 down to 125 bpm
@@ -323,6 +328,7 @@ def mixed():
     return arr, render(arr, RATE)
 
 
+@pytest.mark.slow
 def test_stems_sum_to_the_mix_and_are_the_same_length(mixed):
     arr, audio = mixed
     assert set(audio.stems) == set(arr.tracks())
@@ -332,6 +338,7 @@ def test_stems_sum_to_the_mix_and_are_the_same_length(mixed):
     assert all(np.abs(s).max() > 0.001 for s in audio.stems.values())
 
 
+@pytest.mark.slow
 def test_loudness_target_and_no_clipping(mixed):
     from djai.lean.loudness import _lufs
     arr, audio = mixed
@@ -344,6 +351,7 @@ def test_loudness_target_and_no_clipping(mixed):
         assert np.abs(a2.mix).max() <= 10 ** (-1.0 / 20) + 1e-6
 
 
+@pytest.mark.slow
 def test_render_is_deterministic_and_seed_changes_the_audio(mixed):
     arr, audio = mixed
     again = render(compose(Conditioning(style="tech-house", bars=8, seed=21)), RATE)
@@ -367,6 +375,7 @@ def test_the_kick_ducks_the_bass():
     assert np.sum(a ** 2) < 0.97 * np.sum(b ** 2)
 
 
+@pytest.mark.slow
 def test_generate_writes_stems_mix_json_and_midi(tmp_path):
     arr, audio = generate(Conditioning(style="afro", bars=4, seed=1), out_dir=tmp_path)
     assert (tmp_path / "mix.wav").is_file() and (tmp_path / "arrangement.mid").read_bytes()[:4] == b"MThd"
