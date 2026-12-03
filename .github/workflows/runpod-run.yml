@@ -42,7 +42,7 @@ jobs:
       JOB: ${{ inputs.job }}
       JOB_VERSION: ${{ inputs.version }}
     steps:
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Job against the allow-list (no secret)
@@ -83,7 +83,7 @@ jobs:
       JOB_VERSION: ${{ inputs.version }}
     steps:
       - run: echo "JOB_T0=$(date +%s)" >> "$GITHUB_ENV"   # the pod's life fits inside this job's 6 h
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: RunPod key present

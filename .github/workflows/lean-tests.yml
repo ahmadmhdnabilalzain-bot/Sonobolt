@@ -19,7 +19,7 @@ jobs:
     # 60, not 40: on 10 Nov 2026 the Ubuntu mirror served FFmpeg at 91 kB/s (12.5 min) and two green suites were cut off.
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Free runner disk
         # Hosted runners fill up mid-suite ("Disk quota exceeded", 8 Nov 2026); drop toolchains we never use.
         run: |
