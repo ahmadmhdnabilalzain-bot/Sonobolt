@@ -51,7 +51,6 @@ LEAD_IN_BARS = 4                        # lead_in_s points this many grid bars b
 BAR_LINE_COST = {8: 0.0, 4: 0.25, 0: 1.0}   # DJ-tools study: boundary on an 8-bar line free, 4-bar line a little, else a lot
 END_FLOOR_DB = 40.0                     # the track "ends" at the last bar within this of its loudest bar
 
-AUTOCUE_LADDER_DB = (-36, -42, -48, -54, -60, -66, -72, -78)    # rekordbox AutoCue levels (pyrekordbox F6)
 CONTENT_FLOOR_DB = -60
 FILL_MIN_PREV_BARS = 2
 
