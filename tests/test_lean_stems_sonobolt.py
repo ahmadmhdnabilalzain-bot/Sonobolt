@@ -234,6 +234,6 @@ def test_defaults_cli_and_save_checkpoint(mega_like, tmp_path):
         S.save_checkpoint(model, {**m2, "heads": ["drums", "vocals"]}, tmp_path / "bad.pt")
     # the CLI: argument parsing and the failure path (the tiny config has no yaml)
     with pytest.raises(ModelError):
-        S._main(["surgery", "--ckpt", str(tmp_path / "none.ckpt"), "--out", str(tmp_path / "o.pt"),
+        S.main(["surgery", "--ckpt", str(tmp_path / "none.ckpt"), "--out", str(tmp_path / "o.pt"),
                  "--heads", "drums,bass,vocal"])
     assert json.loads(json.dumps(meta))["name"] == S.NAME

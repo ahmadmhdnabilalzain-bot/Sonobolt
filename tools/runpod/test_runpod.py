@@ -419,7 +419,7 @@ def test_sweep_ends_only_our_pods_an_hour_past_their_deadline():
     pods = [{"id": "old", "name": f"sonobolt-run-smoke-{now - 3601}", "desiredStatus": "RUNNING"},
             {"id": "live", "name": f"sonobolt-run-smoke-{now + 600}", "desiredStatus": "RUNNING"},
             {"id": "grace", "name": f"sonobolt-run-smoke-{now - 3000}", "desiredStatus": "RUNNING"},
-            {"id": "other", "name": f"sonobolt-gpu-test", "desiredStatus": "RUNNING"},
+            {"id": "other", "name": "sonobolt-gpu-test", "desiredStatus": "RUNNING"},
             {"id": "plain", "name": "sonobolt-run-smoke", "desiredStatus": "RUNNING"}]
     api = FakeApi(pods=pods)
     assert R.sweep(api, now) == 0 and api.terminated == ["old"]

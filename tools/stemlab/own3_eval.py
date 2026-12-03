@@ -47,6 +47,7 @@ from __future__ import annotations
 
 import argparse
 import functools
+import importlib
 import json
 import sys
 import time
@@ -319,12 +320,16 @@ def system_r0c(settings: dict | None = None, percussion: bool = False):
 
 
 def system_checkpoint(ckpt: str, device: str | None = None):
-    """A Sonobolt 3-stem checkpoint through the contract of djai.lean.stems_sonobolt (built by another session)."""
+    """A Sonobolt checkpoint through `djai.lean.stems_sonobolt.load` (T1a, PR #329). Stops with a message that names the
+    problem: the module missing from this tree, or the checkpoint file not being there."""
     try:
-        from djai.lean import stems_sonobolt as S
+        S = importlib.import_module("djai.lean.stems_sonobolt")          # honours sys.modules, unlike `from djai.lean import ...`
     except ImportError as e:
-        raise SystemExit(f"{ckpt}: djai.lean.stems_sonobolt is not in this tree yet ({e}); run the checkpoint elsewhere and "
+        raise SystemExit(f"{ckpt}: djai.lean.stems_sonobolt is not in this tree ({e}); run the checkpoint elsewhere and "
                          "pass its stems as a directory (--system DIR)") from None
+    if not Path(ckpt).is_file():
+        raise SystemExit(f"{ckpt}: checkpoint file not found (--system takes r0, r0c, r0c-perc, a directory of stems or a "
+                         "checkpoint file)")
     f = S.load(ckpt, device)
     return lambda mix, track: f(mix)
 

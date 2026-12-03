@@ -324,9 +324,25 @@ def test_reach_probes_each_host_once_and_reports_the_down_one():
     assert O.reach(lambda u: Resp())["ok"]
 
 
-def test_checkpoint_system_without_the_module_stops_with_a_clear_message():
-    with pytest.raises(SystemExit, match="stems_sonobolt"):
+def test_checkpoint_system_without_the_module_stops_with_a_clear_message(monkeypatch):
+    monkeypatch.setitem(sys.modules, "djai.lean.stems_sonobolt", None)          # an import of it now raises ImportError
+    with pytest.raises(SystemExit, match=r"nonexistent\.pt: djai\.lean\.stems_sonobolt is not in this tree"):
         O.system_checkpoint("nonexistent.pt")
+
+
+def test_checkpoint_system_with_the_module_but_no_file_names_the_file(monkeypatch, tmp_path):
+    import types
+    loaded = []
+    monkeypatch.setitem(sys.modules, "djai.lean.stems_sonobolt", types.SimpleNamespace(load=lambda c, d=None: loaded.append(c)))
+    missing = tmp_path / "missing.pt"
+    with pytest.raises(SystemExit, match=r"missing\.pt: checkpoint file not found"):
+        O.system_checkpoint(str(missing))
+    assert loaded == []                                                           # load() was not even called
+    present = tmp_path / "ok.pt"
+    present.write_bytes(b"x")
+    monkeypatch.setitem(sys.modules, "djai.lean.stems_sonobolt",
+                        types.SimpleNamespace(load=lambda c, d=None: (lambda mix: {"rhythm": mix})))
+    assert O.system_checkpoint(str(present))(np.zeros((4, 2), "float32"), "t")["rhythm"].shape == (4, 2)
 
 
 def test_main_compare_and_tracks(tmp_path, capsys):
