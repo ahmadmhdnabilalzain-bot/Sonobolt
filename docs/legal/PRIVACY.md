@@ -90,6 +90,7 @@ We do not send your audio to any outside stem-separation provider. Your audio is
 | Deletion log | 6 years from the deletion |
 | Evidence record | 6 years from the date of the job, then deleted. Why 6 years: under UAE law a claim for harm can be brought up to 3 years after the claimant learns of it (Civil Transactions Law, Article 258), rights holders often learn late, and we need the record while a claim over the job is likely. If a claim or criminal case is pending when the 6 years end, we keep the record for it until it is over |
 | Licensed-download request and authorisation documents | For as long as the download right exists, then for a claims period of [OWNER DECISION PENDING] after it ends or is revoked, then deleted. If a claim is pending when the period ends, we keep them until it is over |
+| Intros: reason record for a track we could not make | For as long as your account exists, so that the same track cannot be ordered again (Terms 10.11): the SHA-256 hash of the upload, a reason code and the date, with no audio and no file name |
 | Order record, including song titles, file names and the hashed IP address | 6 years from the date of the job, then deleted, for the same reason |
 | Block-list hash of a file named in a valid copyright notice | 6 years from the notice |
 | Invoice | 7 years after the end of the calendar year it belongs to, for tax and accounting law |
