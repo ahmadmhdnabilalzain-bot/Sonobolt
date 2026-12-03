@@ -11,6 +11,7 @@ from ..fx import sweep_for
 from ..intro import source_bar_to_prepared
 from ..loudness import rms_db
 from ..transition_fx import FX_TARGET_MARGIN_DB
+from .vocalguard import shorten_overlaps
 from .deck import FIXED_BLEND, INTRO_BARS, TEMPO_CUT, Deck, Shape, bar_beats, bar_scale, cue_bar, vbar
 from .tempo import entry_exit_bpm, native_tempo, tempo_frames
 
@@ -252,6 +253,7 @@ def plan(decks: list[Deck], overlap: int = 8, ramp: int = 16,
         decks, joins = tempo_frames(src, max_tempo_gap_bpm, bpms, allow_cuts=allow_cuts, short_joins=short_joins)
         cuts = [j["mode"] == "cut" for j in joins]
         shapes = _shapes_of(src, techniques, cuts, overlap)
+        shapes, shortened = shorten_overlaps(decks, shapes, cuts, joins, rate)     # one voice per overlap: shorter where they clash
         jov = [0 if c else int(s.overlap) for s, c in zip(shapes, cuts)]     # overlap bars per join
         spans = [_span(i, d, jov[i - 1] if i else 0, shapes[i - 1].intro_bars if i and cuts[i - 1] else None)
                  for i, d in enumerate(decks)]
@@ -277,7 +279,8 @@ def plan(decks: list[Deck], overlap: int = 8, ramp: int = 16,
         j.update({"transition": "cut" if cuts[k] else "blend",
                   "overlap_fast_bars": jov[k], "overlap_native_bars_out": int(jov[k] // so),
                   "overlap_native_bars_in": int(jov[k] // si),
-                  "incoming_intro_native_bars": shapes[k].intro_bars if cuts[k] else INTRO_BARS})
+                  "incoming_intro_native_bars": shapes[k].intro_bars if cuts[k] else INTRO_BARS,
+                  **({"overlap_shortened": shortened[k]} if k in shortened else {})})
     counts = [e - f for f, e in spans]
     starts = [0]
     for k, n in enumerate(counts[:-1]):
