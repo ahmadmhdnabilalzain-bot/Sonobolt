@@ -14,6 +14,7 @@ Status: **implemented, unit-tested on synthetic signals. Not measured on our son
 | 7 | Downbeat evidence from section novelty | `analysis/downbeat_evidence.py` (`novelty_*`) | audio, beats | `beat_grid.downbeat_evidence` |
 | 8 | Start-of-music prior | `analysis/downbeat_evidence.py` (`start_of_music_prior`) | audio, beats | `beat_grid.start_prior` |
 | + | Onset agreement (flux, complex-domain, HFC; analysers study SA-1/2/3) | `analysis/onset_odf.py`, in `grid_qa.onset_agreement` | audio, beats | `beat_grid.grid_qa.onset_agreement` |
+| + | Upload silence audit (-70 dBFS RMS, lead/tail/gaps/valid flags; bpm-detectors C4) | `analysis/audit.py` | audio | none yet (not wired into the record) |
 | + | Beat-support coverage and longest unsupported run (virtualdj study F16) | `analysis/onset_odf.py` (`beat_support`), in `grid_qa.beat_support`; `beat_grid.with_beat_support` adds it to `stability` | audio, beats | `beat_grid.grid_qa.beat_support`, `beat_grid.stability.beat_support` |
 
 `beat_grid.block_from_record` passes the optional blocks through from `grid_v2` when a stage wrote them. The schema
