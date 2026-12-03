@@ -476,6 +476,76 @@
         }
       ]
     },
+    "preflight": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/status_block"
+        },
+        {
+          "type": "object",
+          "required": [
+            "channels",
+            "truncated"
+          ],
+          "properties": {
+            "channels": {
+              "type": "integer"
+            },
+            "mono_source": {
+              "type": "boolean"
+            },
+            "dual_mono": {
+              "type": "boolean"
+            },
+            "anti_phase": {
+              "type": "boolean"
+            },
+            "silent_channel": {
+              "type": "boolean"
+            },
+            "edge_silence": {
+              "type": "boolean"
+            },
+            "abrupt_end": {
+              "type": "boolean"
+            },
+            "truncated": {
+              "type": "boolean"
+            },
+            "short_decode": {
+              "type": "boolean"
+            },
+            "lead_s": {
+              "type": "number"
+            },
+            "tail_s": {
+              "type": "number"
+            },
+            "sample_rate": {
+              "type": "integer"
+            },
+            "decoded_s": {
+              "type": "number"
+            },
+            "container_s": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "rms_floor_dbfs": {
+              "type": "number"
+            },
+            "ffmpeg_error_count": {
+              "type": "integer"
+            },
+            "kind": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
     "key": {
       "oneOf": [
         {

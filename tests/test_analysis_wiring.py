@@ -117,3 +117,39 @@ def test_record_carries_the_silence_audit(tmp_path):
     assert schema.validate(rec) == []
     none = record.assemble(work, track_id="t")
     assert schema.is_status_block(none["audit"]) and schema.validate(none) == []
+
+
+# ------------------------------------------------------------------------------------ preflight and click CLI
+def test_analyze_stores_preflight_and_the_record_carries_the_block(tmp_path):
+    from djai.lean.analysis import preflight as PF
+    m = 0.2 * np.sin(2 * np.pi * 220 * np.arange(SR * 6) / SR)
+    src = tmp_path / "t.wav"
+    sf.write(str(src), np.stack([m, m], axis=1), SR, subtype="FLOAT")
+    pf = PF.preflight(src)
+    work = tmp_path / "work"
+    work.mkdir()
+    (work / "analysis.json").write_text(__import__("json").dumps({"preflight": {**pf, "ffmpeg_errors": ["x"]}}))
+    rec = record.assemble(work, track_id="t")
+    assert rec["preflight"]["dual_mono"] is True and rec["preflight"]["ffmpeg_error_count"] == 1
+    assert "ffmpeg_errors" not in rec["preflight"] and schema.validate(rec) == []
+    empty = tmp_path / "w2"
+    empty.mkdir()
+    assert schema.is_status_block(record.assemble(empty, track_id="t")["preflight"])
+
+
+def test_gridclick_dev_cli_writes_a_wav_in_the_output_dir(tmp_path):
+    import importlib.util
+    import json
+    from pathlib import Path
+    spec = importlib.util.spec_from_file_location("gridclick_cli", Path(__file__).parents[1] / "tools/qa/gridclick.py")
+    cli = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cli)
+    beats = 0.5 + np.arange(32) * 0.5
+    g = G.build_grid(beats, beats[::4], 20.0)
+    work = tmp_path / "trk"
+    work.mkdir()
+    (work / "analysis.json").write_text(json.dumps({"grid": g.to_json()}))
+    dest = cli.main([str(work), str(tmp_path / "out")])
+    assert dest.parent == tmp_path / "out" and dest.name == "trk_click.wav"
+    y, sr = sf.read(str(dest))
+    assert len(y) == int(round(g.duration * sr)) and np.abs(y).max() > 0.5

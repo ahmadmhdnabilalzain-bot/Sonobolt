@@ -10,6 +10,7 @@ import numpy as np
 from scipy.signal import correlate
 
 from . import SAMPLE_RATE, structure, upgrade
+from .analysis.preflight import preflight
 from .audio_io import load, save_wav, write_json
 from .ears.stemcheck import stem_check_record
 from .filehash import sha256_file
@@ -204,6 +205,10 @@ def analyze(path: str | Path, work: str | Path, *, asr_model: str = "large-v3-tu
     if refresh:
         mvsep_dir = None           # same cached stems, only lined up
     rate = SAMPLE_RATE
+    try:                                   # flags on the source before load() makes it stereo (never blocks the job)
+        pre = preflight(path)
+    except Exception:
+        pre = None
     mix = load(path)
     duration = len(mix) / rate
     stem_info = {"model": "htdemucs"}
@@ -258,6 +263,7 @@ def analyze(path: str | Path, work: str | Path, *, asr_model: str = "large-v3-tu
                   "check": stem_check_record(mix, stems, rate, asr["words"])},
         "grid": grid.to_json(),
         "grid_drum_snap": snap,
+        "preflight": pre,
         "lyrics": {"model": asr["model"], "language": asr["language"],
                    "language_probability": asr["language_probability"],
                    "words": len(asr["words"])},
