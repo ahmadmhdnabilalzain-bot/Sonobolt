@@ -22,7 +22,7 @@ draft release `djai-private-runpod-out` (`runpod-<job>-<run id>.zip`), readable 
 **3 Dec 2026, RunPod sweep outage.** The hourly `RunPod sweep` failed 412 times from 16 Nov 16:21 UTC (`URLError: Name or service not known` on `rest.runpod.io`, the same DNS failure as the 16 Nov 18:00 entry above); no pod was checked for leaks in that time. Pods still delete themselves at the deadline in their name, so the sweep is a backstop; no leak is known, but none was ruled out either. `driver.py` now retries DNS failures, then lists and terminates through GraphQL (`api.runpod.io/graphql`) and fails once with `::error::` naming the host. Verified by unit tests only; the first real sweep on main after the merge is the test.
 
 **3 Dec 2026, own 3-stem jobs added (no run yet, nothing spent).** `tools/runpod/jobs.json` now holds `own3-baseline` (R0 and
-R0c on the 15 held-out licence-safe tracks, estimate US$1-2, max_usd at most 2.50), `own3-surgery` (Mega53 v1.0.21 cut to the
+R0c in drums, bass, vocals and melody (rhythm = drums + bass) on the 15 held-out licence-safe tracks, estimate US$1-2, max_usd at most 2.50), `own3-surgery` (Mega53 v1.0.21 cut to the
 Sonobolt 2-head start, US$0.2-0.5, at most 1.00), `own3-train` (version = stage f1 | f2 | d1, or f1-cont | f2-cont | d1-cont to resume the earlier dispatch's --out from the weights release; US$1-2, 2-4, 6-9 over several
 dispatches, at most 4.00 a dispatch) and `own3-eval` (version = init | f1 | f2 | d1; US$0.3-0.6, at most 1.00). All use the
 existing runner: read-only prints the plan, prices and balance without creating a pod; paid needs `max_usd` (hard cap 6.00),

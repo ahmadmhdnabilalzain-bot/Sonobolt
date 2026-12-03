@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Score a 3-stem system (rhythm, vocals, melody) on the 15 held-out licence-safe tracks, paired against R0.
+"""Score a stem system (drums, bass, vocals, melody, and rhythm = drums + bass) on the 15 held-out licence-safe tracks, paired against R0.
 
 Sonobolt (code name DJAI), design docs/stems/OWN-3STEM-MODEL.md (branch claude/own3stem-design-20261203). Nothing here
 spends money or starts a pod; the RunPod jobs `own3-baseline` and `own3-eval` (tools/runpod/jobs.json) call it.
 
-The owner's three stems (3 Dec 2026): **rhythm** = drums + bass + percussion (808 included), **vocals**, **melody** =
-mix - rhythm - vocals. Truth, from the licence-safe index's roles: rhythm = drums + bass, vocals = vocals, melody = the
+The owner's stems (3 Dec 2026; the same day he allowed the bass or 808 as its own stem): **drums** and **bass**, whose
+sum is **rhythm**, **vocals**, and **melody** = mix - drums - bass - vocals. Truth, from the licence-safe index's roles:
+drums, bass, vocals, each as its own role, rhythm = drums + bass, melody = the
 `melody` role (everything else); the mix is the sum of the stems. A track without a vocals role has no vocals SDR (that
 stem is left out of its paired differences, never scored against silence). One 30 s window per track (the best window of
 `licence_safe.windows`), tracks of the held-out half of `tools/qa/stems_split.py` (15 of 30, fixed before any number).
@@ -17,10 +18,10 @@ stem is left out of its paired differences, never scored against silence). One 3
     python tools/stemlab/own3_eval.py compare CAND.json BASE.json --out OUT   # paired table + gates, no model, CPU
 
 Systems: `r0` = today's cascade (stems_local `cascade`: SYH vocals, ep_17 drums on mix minus vocals, Mega53 bass;
-rhythm = drums + bass); `r0c` = Mega53 alone in one pass (rhythm = its drums head + its bass head, its vocal head; the percussion head is left out
+rhythm = drums + bass); `r0c` = Mega53 alone in one pass (drums head, bass head, vocal head; the percussion head is left out
 because it may overlap the drums head, see `system_r0c`);
-`r0c-perc` = the same plus its percussion head; a directory = pre-computed stems `DIR/<track>/{rhythm,vocals,melody}.wav` (any system run elsewhere); anything else =
-a checkpoint file, loaded through `djai.lean.stems_sonobolt.load(ckpt, device)` -> f(mix (n, 2)) -> {rhythm, vocals,
+`r0c-perc` = the same plus its percussion head; a directory = pre-computed stems `DIR/<track>/{drums,bass,vocals,melody}.wav` (rhythm.wav optional) (any system run elsewhere); anything else =
+a checkpoint file, loaded through `djai.lean.stems_sonobolt.load(ckpt, device)` -> f(mix (n, 2)) -> {drums, bass, rhythm, vocals,
 melody} (the module is built by another session; this tool only names the contract).
 
 Method and limits. SDR = 10 log10(sum ref^2 / sum (ref - est)^2) per stem over the window (plain SDR, as
@@ -31,13 +32,16 @@ probability) is reported per track when the module loads, with the rhythm stem p
 Measured on these tracks only; **not listening** (G3 is the owner's ears).
 
 Gates (design section 4, G1/G2; the numbers are the design's):
-  G1 parity (after F1): melody and vocals mean paired SDR >= -0.2 dB and rhythm >= -0.5 dB against R0.
-  G2 gain (after F2), all three must hold: (1) the mean over tracks of (rhythm diff + melody diff) / 2 >= +0.5 dB (the
+  G1 parity (after F1): melody and vocals mean paired SDR >= -0.2 dB, rhythm (drums + bass) and bass >= -0.5 dB against R0.
+     Drums alone is reported, not gated.
+  G2 gain (after F2), all four must hold: (1) the mean over tracks of (rhythm diff + melody diff) / 2 >= +0.5 dB (the
      per-stem SDR gains' paired mean; `G2_COMBINE`), (2) its bootstrap lower bound > 0, (3) the melody-in-rhythm leak
      (`ears.stemcheck_full.check_full`, pair `melody_in_drums` of the 3-stem layout with rhythm as "drums") is not worse
      than R0 by more than 2 dB: mean paired difference candidate - R0 <= +2.0 on both readings (`re_stem_db`, the scored
      one, and `loop_safe_db`), overall and, where the held-out half has tracks of them, for EDM and indie/folk
      separately. Leak levels are dB relative to the destination stem: lower is cleaner, so "worse" is a higher number.
+     (4) bass guard: the bass stem's mean paired SDR difference is >= -0.5 dB (a model that gains rhythm by giving up bass
+     does not pass). R0's bass is Mega53's bass head of the cascade; R0c's is the same head.
 """
 from __future__ import annotations
 
@@ -55,12 +59,14 @@ HERE = Path(__file__).resolve().parent
 QA = HERE.parent / "qa"
 sys.path[:0] = [str(QA), str(QA / "stembench"), str(HERE.parent.parent / "src")]
 
-STEMS = ("rhythm", "vocals", "melody")
+STEMS = ("rhythm", "drums", "bass", "vocals", "melody")      # scored per track; rhythm = drums + bass
+PARTS = ("drums", "bass", "vocals", "melody")                  # what a system outputs; they sum to the mix
 RATE = 44100
 SECONDS = 30
 BOOT = 2000
 SEED = 20261203
-G1_BARS = {"melody": -0.2, "vocals": -0.2, "rhythm": -0.5}      # mean paired dB the candidate may be below R0
+G1_BARS = {"melody": -0.2, "vocals": -0.2, "rhythm": -0.5, "bass": -0.5}      # mean paired dB the candidate may be below R0
+BASS_GUARD_DB = -0.5          # G2: the bass stem may not be worse than R0 by more than this
 G2_BAR_DB = 0.5
 LEAK_MAX_WORSE_DB = 2.0
 LEAK_READINGS = ("re_stem_db", "loop_safe_db")
@@ -75,23 +81,23 @@ def sdr(ref: np.ndarray, est: np.ndarray) -> float:
 
 
 def targets(stems: dict) -> tuple[np.ndarray, dict]:
-    """(mixture, {rhythm, vocals or None, melody}) from a track's role stems. rhythm = drums + bass."""
+    """(mixture, truth) from a track's role stems: drums, bass, vocals as their own roles (None when the track has none),
+    rhythm = drums + bass (None when it has neither), melody = the `melody` role, or the remainder when there is none."""
     mix = sum(stems.values())
-    rhythm = sum((stems[r] for r in ("drums", "bass") if r in stems), np.zeros_like(mix))
-    vocals = stems.get("vocals")
-    melody = stems["melody"] if "melody" in stems else mix - rhythm - (vocals if vocals is not None else 0)
-    return mix, {"rhythm": rhythm, "vocals": vocals, "melody": melody}
+    have = [stems[r] for r in ("drums", "bass") if r in stems]
+    rhythm = sum(have[1:], have[0]) if have else None
+    melody = stems["melody"] if "melody" in stems else mix - (rhythm if rhythm is not None else 0) - (stems.get("vocals") if "vocals" in stems else 0)
+    return mix, {"rhythm": rhythm, "drums": stems.get("drums"), "bass": stems.get("bass"), "vocals": stems.get("vocals"), "melody": melody}
 
 
 def score(truth: dict, est: dict) -> dict:
     """SDR in dB per stem; a stem the track does not have is None."""
-    return {k: (None if truth[k] is None else sdr(truth[k], est[k])) for k in STEMS}
+    return {k: (None if truth.get(k) is None or est.get(k) is None else sdr(truth[k], est[k])) for k in STEMS}
 
 
-def three_from_four(drums, bass, vocals, mix) -> dict:
-    """R0's outputs in the owner's stems: rhythm = drums + bass, melody the remainder (so the three sum to the mix)."""
-    rhythm = drums + bass
-    return {"rhythm": rhythm, "vocals": vocals, "melody": mix - rhythm - vocals}
+def parts_to_stems(drums, bass, vocals, mix) -> dict:
+    """A system's four outputs as the five stems: rhythm = drums + bass, melody the remainder (so the four sum to the mix)."""
+    return {"drums": drums, "bass": bass, "rhythm": drums + bass, "vocals": vocals, "melody": mix - drums - bass - vocals}
 
 
 # ------------------------------------------------------------------ paired statistics
@@ -132,7 +138,7 @@ def paired_table(cand: dict, base: dict, boot: int = BOOT) -> dict:
 def g1(table: dict) -> dict:
     """Parity with R0. Passes when every stem's mean paired difference is at or above its bar."""
     got = {s: table[s]["mean"] for s in STEMS}
-    ok = {s: (got[s] is not None and got[s] >= G1_BARS[s]) for s in STEMS}
+    ok = {s: (got[s] is not None and got[s] >= G1_BARS[s]) for s in G1_BARS}
     return {"gate": "G1 parity", "bars_db": G1_BARS, "mean_db": got, "stem_ok": ok, "pass": all(ok.values())}
 
 
@@ -168,15 +174,18 @@ def g2(cand: dict, base: dict, boot: int = BOOT) -> dict:
         leak_ok = all(leak[rd]["mean"] <= LEAK_MAX_WORSE_DB for rd in LEAK_READINGS) and all(
             leak[rd]["by_genre"].get(g, {"mean_db": 0.0})["mean_db"] <= LEAK_MAX_WORSE_DB
             for rd in LEAK_READINGS for g in LEAK_GENRES)
+    bass = bootstrap_mean(list(paired_diffs(cand, base, "bass").values()), boot)
+    bass_ok = bass["mean"] is not None and bass["mean"] >= BASS_GUARD_DB
     genre = {}
     for g in sorted({_genre(t) for t in both}):
         ts = [t for t in both if _genre(t) == g]
         genre[g] = {"n": len(ts), "mean_db": float(np.mean([(r[t] + m[t]) / 2 for t in ts]))}
     return {"gate": "G2 gain", "combine": G2_COMBINE, "bar_db": G2_BAR_DB, **stat, "pass_core": bool(core),
             "leak_checked": measured, "leak_max_worse_db": LEAK_MAX_WORSE_DB, "leak_diff_db": leak, "leak_ok": leak_ok,
-            "pass": bool(core and leak_ok), "by_genre": genre,
-            "note": "pass = gain >= bar, lower bound > 0 and the melody-in-rhythm leak not worse than R0 by more than the "
-                    "limit; a leak that was not measured fails the gate"}
+            "bass_guard_db": BASS_GUARD_DB, "bass_diff": bass, "bass_ok": bool(bass_ok),
+            "pass": bool(core and leak_ok and bass_ok), "by_genre": genre,
+            "note": "pass = gain >= bar, lower bound > 0, the melody-in-rhythm leak not worse than R0 by more than the limit, "
+                    "and the bass stem not worse than R0 by more than the guard; a leak or bass that was not measured fails the gate"}
 
 
 @functools.lru_cache(maxsize=1)
@@ -231,7 +240,8 @@ def system_from_dir(d: Path):
     import soundfile as sf
 
     def run(mix: np.ndarray, track: str) -> dict:
-        return {k: sf.read(str(Path(d) / track / f"{k}.wav"), dtype="float32", always_2d=True)[0][:len(mix)] for k in STEMS}
+        est = {k: sf.read(str(Path(d) / track / f"{k}.wav"), dtype="float32", always_2d=True)[0][:len(mix)] for k in PARTS}
+        return {**est, "rhythm": est["drums"] + est["bass"]}
     return run
 
 
@@ -249,7 +259,7 @@ def system_r0(settings: dict | None = None):
             sf.write(str(p), mix.astype(np.float32), RATE, subtype="FLOAT")
             r = L.separate(p, Path(d) / "o", {"recipe": "cascade", "bass": True, **(settings or {})})
             est = {k: sf.read(str(r[k]), dtype="float32", always_2d=True)[0] for k in ("drums", "bass", "vocals")}
-        return three_from_four(est["drums"], est["bass"], est["vocals"], mix)
+        return parts_to_stems(est["drums"], est["bass"], est["vocals"], mix)
     return run
 
 
@@ -282,7 +292,8 @@ def head_check(yaml_path: Path | None = None, want=R0C_HEADS) -> dict:
 
 
 def system_r0c(settings: dict | None = None, percussion: bool = False):
-    """Mega53 alone, one pass: rhythm = its drums head + its bass head, vocals = its vocal head, melody = the rest.
+    """Mega53 alone, one pass: drums = its drums head, bass = its bass head (rhythm = their sum), vocals = its vocal head,
+    melody = the rest.
     Not the cascade: no SYH, no ep_17, no tonal cut or de-echo.
 
     **The percussion head is left out unless `percussion=True` (system `r0c-perc`).** The config (read 3 Dec 2026)
@@ -302,8 +313,8 @@ def system_r0c(settings: dict | None = None, percussion: bool = False):
         model = holder.get("m") or holder.setdefault("m", L.load_model("mega_r0c", cfg))
         y = L.augmented(model, mix.T, spec["chunk"], cfg["overlap"], len(spec["heads"]), cfg["tta"], batch=getattr(model, "batch", 1))
         h = {n: y[i].T for i, n in enumerate(spec["heads"])}
-        rhythm = h["drums"] + h["bass"] + (h["percussion"] if percussion else 0)
-        return {"rhythm": rhythm, "vocals": h["vocal"], "melody": mix - rhythm - h["vocal"]}
+        drums = h["drums"] + (h["percussion"] if percussion else 0)
+        return parts_to_stems(drums, h["bass"], h["vocal"], mix)
     return run
 
 
@@ -364,7 +375,7 @@ def evaluate(system, clip_list: list[dict], name: str, use_judge: bool = True, w
         row = score(c["truth"], est)
         row["judge"] = judge_of(c["mix"], est, (work or Path("judge-tmp")) / c["track"]) if use_judge else None
         row["leak"] = leak_fn(c["mix"], est) if leak_fn else None
-        row["sum_error_db"] = float(10 * np.log10(np.sum((c["mix"] - sum(est.values())) ** 2) / (np.sum(c["mix"] ** 2) + 1e-12) + 1e-12))
+        row["sum_error_db"] = float(10 * np.log10(np.sum((c["mix"] - sum(est[k] for k in PARTS)) ** 2) / (np.sum(c["mix"] ** 2) + 1e-12) + 1e-12))
         tracks[c["track"]] = row
     return {"system": name, "seconds_per_track": SECONDS, "tracks": tracks, "skipped": skipped,
             "wall_s": round(time.time() - t0, 1), "method": "plain SDR in dB per stem on one 30 s window per held-out track; "
@@ -388,11 +399,11 @@ def markdown(cand: dict, base: dict | None = None, table: dict | None = None, ga
          f"{len(cand['tracks'])} held-out tracks scored, {len(cand['skipped'])} skipped. SDR in dB, plain SDR on one "
          f"{SECONDS} s window per track; judge is `ears.stemcheck` (0-10 heuristic, rhythm passed as drums). "
          "Measured on these tracks only; not listening.", "",
-         "| Track | Rhythm | Vocals | Melody | Judge |", "|---|---|---|---|---|"]
+         "| Track | Rhythm | Drums | Bass | Vocals | Melody | Judge |", "|---|---|---|---|---|---|---|"]
     for t, r in sorted(_tracks(cand).items()):
-        L.append(f"| {t} | {fmt(r['rhythm'])} | {fmt(r['vocals'])} | {fmt(r['melody'])} | {fmt(r.get('judge'), 1)} |")
+        L.append(f"| {t} | {fmt(r['rhythm'])} | {fmt(r.get('drums'))} | {fmt(r.get('bass'))} | {fmt(r['vocals'])} | {fmt(r['melody'])} | {fmt(r.get('judge'), 1)} |")
     m = means(cand)
-    L.append(f"| **mean** | {fmt(m['rhythm']['mean'])} | {fmt(m['vocals']['mean'])} | {fmt(m['melody']['mean'])} | {fmt(m['judge']['mean'], 1)} |")
+    L.append(f"| **mean** | {fmt(m['rhythm']['mean'])} | {fmt(m.get('drums', {}).get('mean'))} | {fmt(m.get('bass', {}).get('mean'))} | {fmt(m['vocals']['mean'])} | {fmt(m['melody']['mean'])} | {fmt(m['judge']['mean'], 1)} |")
     for s in cand["skipped"]:
         L.append(f"\nSkipped `{s['track']}`: {s['why']}")
     if base is not None and table is not None:
@@ -410,6 +421,8 @@ def markdown(cand: dict, base: dict | None = None, table: dict | None = None, ga
               f"- **G2 gain: {'PASS' if g2r['pass'] else 'FAIL'}**",
               f"  - gain: paired mean of (rhythm, melody) per-stem SDR gains {fmt(g2r['mean'])} dB (interval {fmt(g2r['lo'])} to {fmt(g2r['hi'])}, "
               f"n {g2r['n']}); bar +{G2_BAR_DB} dB and lower bound > 0: {'ok' if g2r['pass_core'] else 'not met'}",
+              f"  - bass guard: paired mean bass diff {fmt(g2r['bass_diff']['mean'])} dB (n {g2r['bass_diff']['n']}); not worse than {g2r['bass_guard_db']}: "
+              f"{'ok' if g2r['bass_ok'] else 'NOT ok'}",
               f"  - melody-in-rhythm leak, candidate minus R0 (dB, higher = more leak; limit +{LEAK_MAX_WORSE_DB}): "
               + (", ".join(f"{rd} {fmt(lk[rd]['mean'])}" for rd in LEAK_READINGS) + f": {'ok' if g2r['leak_ok'] else 'NOT ok'}"
                  if g2r["leak_checked"] else "NOT MEASURED (the gate fails)")]

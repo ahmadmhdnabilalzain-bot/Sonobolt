@@ -93,27 +93,29 @@ limit is US$0.80/h since DJAI-308.
    - (a) As a last resort, run the scoreboard on the licence-safe windows only and say here that the MUSDB rows are
      missing.
 
-## Sonobolt 3-stem model: where its rows will go (3 Dec 2026, nothing measured yet)
+## Sonobolt stem model (drums, bass, vocals, melody): where its rows will go (3 Dec 2026, nothing measured yet)
 
-Design: `docs/stems/OWN-3STEM-MODEL.md` (branch `claude/own3stem-design-20261203`). The owner's three stems are
-**rhythm** (drums + bass + percussion, 808 included), **vocals** and **melody** (mix - rhythm - vocals). The tool
-`tools/stemlab/own3_eval.py` scores any system of three stems on the **15 held-out licence-safe tracks** (the held-out half of
-`tools/qa/stems_split.py`, one 30 s window each) and writes per-stem SDR per track, the `ears.stemcheck` judge where it
-runs, the difference to R0 per stem with a 95 % track-bootstrap interval, and the readings of the design's gates.
-No row exists yet: `own3-baseline` has not run, so **R0 in the owner's stems and R0c are both unmeasured**. The table below
-is the empty shape; each cell is filled from `own3_<system>.json` of a named run, with the run id and the date.
+Design: `docs/stems/OWN-3STEM-MODEL.md` (branch `claude/own3stem-design-20261203`). The owner's stems (3 Dec 2026, and the same
+day: "if you think its better to separate the 808 or bass guitar into a separate stem then do it"): **drums** and **bass**,
+whose sum is **rhythm**, **vocals**, and **melody** = mix - drums - bass - vocals. The tool `tools/stemlab/own3_eval.py`
+scores any such system on the **15 held-out licence-safe tracks** (the held-out half of `tools/qa/stems_split.py`, one 30 s
+window each; truth from the index roles, rhythm = drums + bass) and writes per-stem SDR per track, the `ears.stemcheck` judge
+where it runs, the melody-in-rhythm leak, the difference to R0 per stem with a 95 % track-bootstrap interval, and the
+readings of the gates. No row exists yet: `own3-baseline` has not run, so **R0 and R0c are both unmeasured**. Each cell is
+filled from `own3_<system>.json` of a named run, with the run id and the date.
 
-| System | Rhythm SDR | Vocals SDR | Melody SDR | Judge (0-10) | n tracks | Run |
-|---|---|---|---|---|---|---|
-| R0: cascade (SYH vocals, ep_17 drums on mix minus vocals, Mega53 bass; rhythm = drums + bass) | not measured | not measured | not measured | not measured | | `own3-baseline` |
-| R0c: Mega53 alone, one pass (drums head + bass head = rhythm, vocal head; percussion head left out, see below) | not measured | not measured | not measured | not measured | | `own3-baseline` |
-| Sonobolt F1 / F2 / D1 | not trained | | | | | `own3-train`, `own3-eval` |
+| System | Rhythm SDR | Drums SDR | Bass SDR | Vocals SDR | Melody SDR | Judge (0-10) | n tracks | Run |
+|---|---|---|---|---|---|---|---|---|
+| R0: cascade (SYH vocals, ep_17 drums on mix minus vocals, Mega53 bass head) | not measured | not measured | not measured | not measured | not measured | not measured | | `own3-baseline` |
+| R0c: Mega53 alone, one pass (drums head, bass head, vocal head; percussion head left out, see below) | not measured | not measured | not measured | not measured | not measured | not measured | | `own3-baseline` |
+| Sonobolt F1 / F2 / D1 | not trained | | | | | | | `own3-train`, `own3-eval` |
 
 Reading rules, fixed now: a stem of ours is "better than R0" only when its paired mean difference has a 95 % interval above
 zero (15 tracks give a wide interval; a mean gain with an interval that includes zero is "not resolved"). **G1** (after F1):
-melody and vocals within -0.2 dB of R0 and rhythm within -0.5 dB. **G2** (after F2) passes only when all three hold: (1) the **paired mean of (rhythm, melody) per-stem SDR gains** over R0
+melody and vocals within -0.2 dB of R0, rhythm (drums + bass) and bass within -0.5 dB; drums alone is reported, not gated. **G2** (after F2) passes only when all four hold: (1) the **paired mean of (rhythm, melody) per-stem SDR gains** over R0
 is >= +0.5 dB, (2) its 95 % track-bootstrap lower bound is > 0, and (3) the melody-in-rhythm leak is not worse than R0's by more than
-2 dB. The leak is `ears.stemcheck_full.check_full` on the 3-stem layout with rhythm passed as "drums", pair `melody_in_drums`,
+2 dB, and (4) the bass stem's paired mean SDR is not more than 0.5 dB below R0's (R0's bass is the cascade's Mega53 bass head; a bass that
+could not be scored fails the guard). The leak is `ears.stemcheck_full.check_full` on the 3-stem layout with rhythm passed as "drums", pair `melody_in_drums`,
 read on both its tonal-safe (`re_stem_db`, the scored one) and loop-safe (`loop_safe_db`) readings; levels are dB below the
 destination stem, so a higher number is more leak and "worse" means candidate minus R0 > +2. Both readings must hold, overall
 and for EDM and indie/folk separately. A leak that could not be measured fails G2 (it is not skipped). "Mean of the two" is the
@@ -121,7 +123,7 @@ coordinator's reading of the design's "(rhythm + melody) gain" (one constant, `G
 **R0c and the percussion head.** Mega53's config (v1.0.21, sha256 7e198062..., read 3 Dec 2026) has 53 heads including `drums`
 (index 15), `percussion` (32), `bass` (4) and `vocal` (49), plus kick, snare, hh, toms, congas, tambourine, timpani and
 triangle. The config cannot say whether `drums` already contains the percussion hits, and two independently masked heads can claim
-the same energy, so R0c's rhythm is **drums + bass only**; `r0c-perc` (percussion added) can be measured against it. The first step
+the same energy, so R0c's drums are **its drums head alone**; `r0c-perc` (percussion added) can be measured against it. The first step
 of `own3-baseline` (read-only too) runs `own3_eval.py heads`, which prints these indices and stops if a name is missing.
 **Limits:** a track without a vocals stem has no vocals SDR (left out of that stem's paired differences); the held-out half has
 five AlbumDB tracks of one album and one Freesound pair, so it is not a genre-balanced test; SDR and the judge are not

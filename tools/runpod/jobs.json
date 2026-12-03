@@ -488,7 +488,7 @@
    "dispatch_max_usd": 3.0
   },
   "own3-baseline": {
-   "_note": "Sonobolt own 3-stem model (docs/stems/OWN-3STEM-MODEL.md, step S0). R0 (today's cascade in the owner's 3 stems: rhythm = ep_17 drums on mix-minus-SYH-vocals + Mega53 bass, vocals = SYH, melody = the rest) and R0c (Mega53 alone, one pass: drums + percussion + bass heads, vocal head) on the 15 held-out licence-safe tracks, 30 s each (tools/stemlab/own3_eval.py). Writes own3_r0.json/.md and own3_r0c.json/.md (SDR per stem per track, judge, R0c paired against R0 with a 95% track bootstrap) and reachability.json, text only. The pod first checks that the 15 tracks can be fetched and stops with exit 4 before installing torch when fewer than 15 are complete. Inputs: none. Expected about 1 h, US$1-2 (estimate, not measured).",
+   "_note": "Sonobolt own 3-stem model (docs/stems/OWN-3STEM-MODEL.md, step S0). R0 (today's cascade as drums, bass, vocals, melody, rhythm = drums + bass: ep_17 drums on mix-minus-SYH-vocals, Mega53 bass head, SYH vocals, melody = the rest) and R0c (Mega53 alone, one pass: drums head, bass head, vocal head; no percussion head) on the 15 held-out licence-safe tracks, 30 s each (tools/stemlab/own3_eval.py). Writes own3_r0.json/.md and own3_r0c.json/.md (SDR per stem per track (rhythm, drums, bass, vocals, melody), judge, melody-in-rhythm leak, R0c paired against R0 with a 95% track bootstrap) and reachability.json, text only. The pod first checks that the 15 tracks can be fetched and stops with exit 4 before installing torch when fewer than 15 are complete. Inputs: none. Expected about 1 h, US$1-2 (estimate, not measured).",
    "entry": "tools/runpod/own3/baseline.sh",
    "ship": [
     "constraints-lean.txt",
@@ -531,7 +531,7 @@
    "dispatch_max_usd": 2.5
   },
   "own3-surgery": {
-   "_note": "Sonobolt own 3-stem model, step S1: runs `python -m djai.lean.stems_sonobolt surgery` (session T1a, PR #329; rhythm = drums + bass heads, vocals = vocal head) on Mega53 v1.0.21 (weights fetched and sha256-checked by stems_local) and writes own3_init.pt (about 106 MB at fp16) to the private weights release plus surgery_report.json (parity with Mega53's own outputs). Stops with exit 2 before installing anything when src/djai/lean/stems_sonobolt.py is not in the shipped tree. Expected 0.3 h, US$0.2-0.5 (estimate).",
+   "_note": "Sonobolt own 3-stem model, step S1: runs `python -m djai.lean.stems_sonobolt surgery` (session T1a, PR #329; heads drums, bass, vocal; rhythm = drums + bass) on Mega53 v1.0.21 (weights fetched and sha256-checked by stems_local) and writes own3_init.pt (about 106 MB at fp16) to the private weights release plus surgery_report.json (parity with Mega53's own outputs). Stops with exit 2 before installing anything when src/djai/lean/stems_sonobolt.py is not in the shipped tree. Expected 0.3 h, US$0.2-0.5 (estimate).",
    "entry": "tools/runpod/own3/surgery.sh",
    "ship": [
     "constraints-lean.txt",

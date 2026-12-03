@@ -634,7 +634,7 @@ def test_own3_surgery_ships_the_whole_lean_tree_so_the_t1a_module_arrives_with_i
 def test_own3_scripts_name_every_input_the_jobs_promise():
     sh = Path(__file__).parent.joinpath("own3", "pod.sh").read_text()
     for needle in ["own3_eval.py reach", "licence_safe_fetch.py fetch", "OWN3_MIN_TRACKS", "finish 4", "tools.stemtrain.own3.train",
-                   "--stage", "--init", "--base", "--data", "--max-usd", "--usd-per-hour", "--max-seconds", "resume-state.pt", "resume-adam.pt", "djai.lean.stems_sonobolt surgery", "--rhythm-sources drums,bass", "--vocals-source vocal", "stems_sonobolt.py is not in this tree", "own3_r0.json",
+                   "--stage", "--init", "--base", "--data", "--max-usd", "--usd-per-hour", "--max-seconds", "resume-state.pt", "resume-adam.pt", "djai.lean.stems_sonobolt surgery", "--heads drums,bass,vocal", "stems_sonobolt.py is not in this tree", "own3_r0.json",
                    "runpod-own3-baseline-", "held-out track is in the training data"]:
         assert needle in sh, needle
     for mode in ["baseline", "surgery", "train", "eval"]:

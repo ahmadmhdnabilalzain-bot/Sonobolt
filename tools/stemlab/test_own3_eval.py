@@ -17,11 +17,23 @@ def sig(n=4410, a=1.0):
     return (a * rng.standard_normal((n, 2))).astype("float32")
 
 
-def test_targets_rhythm_is_drums_plus_bass_and_the_three_sum_to_the_mix():
+def test_targets_rhythm_is_drums_plus_bass_and_the_stems_sum_to_the_mix():
     st = {"drums": sig(), "bass": sig(), "vocals": sig(), "melody": sig()}
     mix, t = O.targets(st)
     assert np.allclose(t["rhythm"], st["drums"] + st["bass"])
+    assert np.allclose(t["drums"], st["drums"]) and np.allclose(t["bass"], st["bass"])
     assert np.allclose(t["rhythm"] + t["vocals"] + t["melody"], mix, atol=1e-5)
+    assert np.allclose(t["drums"] + t["bass"] + t["vocals"] + t["melody"], mix, atol=1e-5)
+
+
+def test_track_without_bass_has_no_bass_score_and_rhythm_is_the_drums():
+    st = {"drums": sig(), "vocals": sig(), "melody": sig()}
+    mix, t = O.targets(st)
+    assert t["bass"] is None and np.allclose(t["rhythm"], st["drums"])
+    est = {"drums": t["drums"], "bass": np.zeros_like(mix), "rhythm": t["rhythm"], "vocals": t["vocals"], "melody": t["melody"]}
+    sc = O.score(t, est)
+    assert sc["bass"] is None and sc["drums"] > 60 and sc["rhythm"] > 60
+    assert O.targets({"bass": sig(), "melody": sig()})[1]["drums"] is None
 
 
 def test_track_without_vocals_has_no_vocals_score_and_melody_is_taken_from_the_remainder():
@@ -29,8 +41,8 @@ def test_track_without_vocals_has_no_vocals_score_and_melody_is_taken_from_the_r
     mix, t = O.targets(st)
     assert t["vocals"] is None
     est = {"rhythm": t["rhythm"], "vocals": np.zeros_like(mix), "melody": t["melody"]}
-    s = O.score(t, est)
-    assert s["vocals"] is None and s["rhythm"] > 60 and s["melody"] > 60
+    s = O.score(t, {**est, "drums": t["drums"], "bass": None})
+    assert s["vocals"] is None and s["rhythm"] > 60 and s["melody"] > 60 and s["bass"] is None
     st2 = {"drums": sig(), "vocals": sig()}          # no melody role: the remainder is silence by construction
     mix2, t2 = O.targets(st2)
     assert np.allclose(t2["melody"], 0, atol=1e-5)
@@ -43,10 +55,11 @@ def test_sdr_known_values():
     assert O.sdr(ref, 3 * ref) < 0
 
 
-def test_three_from_four_sums_to_the_mix():
+def test_parts_to_stems_sum_to_the_mix():
     mix, d, b, v = sig(), sig(a=0.3), sig(a=0.3), sig(a=0.3)
-    e = O.three_from_four(d, b, v, mix)
+    e = O.parts_to_stems(d, b, v, mix)
     assert np.allclose(e["rhythm"] + e["vocals"] + e["melody"], mix, atol=1e-5)
+    assert np.allclose(e["drums"] + e["bass"] + e["vocals"] + e["melody"], mix, atol=1e-5)
     assert np.allclose(e["rhythm"], d + b)
 
 
@@ -61,17 +74,18 @@ def test_bootstrap_is_seeded_and_brackets_the_mean():
 
 
 def doc(name, rows):
-    return {"system": name, "tracks": {t: {"rhythm": r, "vocals": v, "melody": m, "judge": None}
-                                       for t, (r, v, m) in rows.items()}, "skipped": []}
+    """rows: track -> (rhythm, vocals, melody[, bass]); drums is the rhythm value, bass defaults to 9.0."""
+    return {"system": name, "tracks": {t: {"rhythm": x[0], "drums": x[0], "bass": x[3] if len(x) > 3 else 9.0, "vocals": x[1],
+                                           "melody": x[2], "judge": None} for t, x in rows.items()}, "skipped": []}
 
 
 TRACKS = [f"t{i}" for i in range(15)]
 
 
-def pair(dr, dv, dm, base_r=5.0, dleak=0.0):
+def pair(dr, dv, dm, base_r=5.0, dleak=0.0, dbass=0.0):
     """R0 and a candidate on 15 tracks; leaks: R0 -40 dB, candidate -40 + dleak on both readings (a list or one number)."""
     base = doc("r0", {t: (base_r, 8.0, 10.0) for t in TRACKS})
-    cand = doc("cand", {t: (base_r + dr[i], 8.0 + dv[i], 10.0 + dm[i]) for i, t in enumerate(TRACKS)})
+    cand = doc("cand", {t: (base_r + dr[i], 8.0 + dv[i], 10.0 + dm[i], 9.0 + dbass) for i, t in enumerate(TRACKS)})
     dl = dleak if isinstance(dleak, list) else [dleak] * 15
     for i, t in enumerate(TRACKS):
         base["tracks"][t]["leak"] = {"re_stem_db": -40.0, "loop_safe_db": -38.0}
@@ -93,9 +107,14 @@ def test_g1_parity_and_each_bar():
     assert O.g1(t)["pass"]
     cand, base = pair([-0.6] * 15, [0] * 15, [0] * 15)          # rhythm 0.1 below its bar
     r = O.g1(O.paired_table(cand, base))
-    assert not r["pass"] and r["stem_ok"] == {"melody": True, "vocals": True, "rhythm": False}
+    assert not r["pass"] and r["stem_ok"] == {"melody": True, "vocals": True, "rhythm": False, "bass": True}
     cand, base = pair([0] * 15, [-0.25] * 15, [0] * 15)         # vocals below -0.2
     assert not O.g1(O.paired_table(cand, base))["pass"]
+    cand, base = pair([0] * 15, [0] * 15, [0] * 15, dbass=-0.6)         # bass 0.1 dB below its bar
+    r = O.g1(O.paired_table(cand, base))
+    assert not r["pass"] and r["stem_ok"]["bass"] is False and r["stem_ok"]["rhythm"] is True
+    cand, base = pair([0] * 15, [0] * 15, [0] * 15, dbass=-0.5)
+    assert O.g1(O.paired_table(cand, base))["pass"]
     empty = {s: {"mean": None} for s in O.STEMS}
     assert not O.g1(empty)["pass"]
 
@@ -133,6 +152,22 @@ def test_g2_leak_must_not_be_worse_than_two_db_and_must_be_measured():
     for row in cand["tracks"].values():
         row["leak"] = {"re_stem_db": -40.0, "loop_safe_db": -38.0 + 2.5}    # only the loop-safe reading is worse
     assert not O.g2(cand, base)["pass"]
+
+
+def test_g2_bass_guard_blocks_a_rhythm_gain_bought_with_the_bass():
+    cand, base = pair([0.8] * 15, [0] * 15, [0.4] * 15, dbass=-0.5)
+    g = O.g2(cand, base)
+    assert g["pass_core"] and g["leak_ok"] and g["bass_ok"] and g["pass"]
+    cand, base = pair([0.8] * 15, [0] * 15, [0.4] * 15, dbass=-0.6)
+    g = O.g2(cand, base)
+    assert g["pass_core"] and g["leak_ok"] and g["bass_ok"] is False and not g["pass"]
+    cand, base = pair([0.8] * 15, [0] * 15, [0.4] * 15, dbass=1.0)          # a better bass is fine
+    assert O.g2(cand, base)["pass"]
+    cand, base = pair([0.8] * 15, [0] * 15, [0.4] * 15)
+    for row in cand["tracks"].values():
+        row["bass"] = None                                                    # bass not scored: the guard fails, it is not skipped
+    g = O.g2(cand, base)
+    assert g["bass_diff"]["mean"] is None and g["bass_ok"] is False and not g["pass"]
 
 
 def test_g2_leak_is_also_checked_for_edm_and_indie_separately():
@@ -214,7 +249,9 @@ def test_r0c_rhythm_leaves_percussion_out_unless_asked(monkeypatch):
     plain = O.system_r0c()(mix, "t")
     perc = O.system_r0c(percussion=True)(mix, "t")
     assert np.allclose(plain["rhythm"], h["drums"] + h["bass"], atol=1e-6)
+    assert np.allclose(plain["drums"], h["drums"], atol=1e-6) and np.allclose(plain["bass"], h["bass"], atol=1e-6)
     assert np.allclose(perc["rhythm"], h["drums"] + h["bass"] + h["percussion"], atol=1e-6)
+    assert np.allclose(perc["drums"], h["drums"] + h["percussion"], atol=1e-6) and np.allclose(perc["bass"], h["bass"], atol=1e-6)
     assert np.allclose(plain["rhythm"] + plain["vocals"] + plain["melody"], mix, atol=1e-5)
 
 
@@ -250,11 +287,12 @@ def test_evaluate_scores_a_perfect_and_a_silent_system_and_skips_failed_tracks()
 def test_directory_system_reads_the_three_stems(tmp_path):
     sf = pytest.importorskip("soundfile")
     mix = sig()
-    for k in O.STEMS:
+    for k in O.PARTS:
         (tmp_path / "t1").mkdir(exist_ok=True)
         sf.write(str(tmp_path / "t1" / f"{k}.wav"), mix / 3, O.RATE, subtype="FLOAT")
     est = O.system_from_dir(tmp_path)(mix, "t1")
-    assert set(est) == set(O.STEMS) and est["melody"].shape == mix.shape
+    assert set(est) == {*O.PARTS, "rhythm"} and est["melody"].shape == mix.shape
+    assert np.allclose(est["rhythm"], est["drums"] + est["bass"])
 
 
 def test_held_out_tracks_are_the_fixed_fifteen_and_disjoint_from_tune():
