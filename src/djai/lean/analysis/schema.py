@@ -88,6 +88,16 @@ SCHEMA: dict = {
             "file": _STR, "bands": {"type": "array", "items": _STR}, "levels": {"type": "array"},
             "per_column": {"type": "array", "items": _STR}, "encoding": _STR,
             "bytes": {"type": "integer", "minimum": 0}})),
+        # Optional, additive (not in "required"): older records stay valid.
+        "spectrum": _block(_obj(["file", "bands", "fps", "frames", "db_min", "db_max", "encoding", "bytes"], {
+            "file": _STR, "bands": {"type": "integer", "minimum": 1}, "fps": _NUM,
+            "frames": {"type": "integer", "minimum": 0}, "db_min": _NUM, "db_max": _NUM, "encoding": _STR,
+            "bytes": {"type": "integer", "minimum": 0}})),
+        "source_quality": _block(_obj(["obw99_hz", "cutoff_hz", "lossy_likely", "hum", "mains_hz"], {
+            "obw99_hz": _NUM_OR_NULL, "cutoff_hz": _NUM_OR_NULL, "lossy_likely": {"type": ["boolean", "null"]},
+            "bandwidth_status": _STR, "hum": {"type": ["boolean", "null"]}, "mains_hz": _NUM_OR_NULL,
+            "hum_harmonics_hz": _NUMS, "hum_level_dbfs": _NUM_OR_NULL, "hum_status": _STR,
+            "score_kind": {"const": "heuristic"}})),
         "sections": {"type": "array", "items": _obj(
             ["label", "start_s", "end_s", "start_bar", "end_bar", "bars", "label_source", "score", "score_kind",
              "reason"], {
