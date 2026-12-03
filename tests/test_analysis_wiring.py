@@ -1,0 +1,115 @@
+"""A4: the wiring. Hot-start in ``grid.estimate_beats``, silence audit in the record, section-novelty and
+start-of-music evidence in the bar-phase vote at weight 0 (today's behaviour) until PR-11 measures them."""
+from __future__ import annotations
+
+import numpy as np
+import pytest
+import soundfile as sf
+from test_analysis_beat_grid import _work
+from timing_synth import SR, kick, place
+
+from djai.lean import downbeat as D
+from djai.lean import grid as G
+from djai.lean.analysis import beat_grid as BG
+from djai.lean.analysis import record, schema
+
+
+# ------------------------------------------------------------------------------------ hot start in estimate_beats
+def _toy(path_str, checkpoint="final0"):
+    y, r = sf.read(path_str, dtype="float32")
+    y = y.mean(axis=1) if y.ndim == 2 else y
+    hop = int(0.01 * r)
+    e = np.sqrt(np.add.reduceat(y.astype(float) ** 2, np.arange(0, len(y) - hop, hop)))
+    d = np.diff(e, prepend=e[0])
+    pk = np.flatnonzero((d > 0.3 * d.max()) & (d >= np.roll(d, 1)) & (d > np.roll(d, -1)))
+    b = pk * hop / r
+    return b, b[::4]
+
+
+def _kick_file(path, start):
+    x = np.zeros(int(8 * SR))
+    for i in range(14):
+        place(x, kick(SR, n_s=0.2), (0.0 if start else 0.3) + i * 0.5)
+    sf.write(str(path), x, SR, subtype="FLOAT")
+
+
+def test_estimate_beats_pads_a_hot_start_and_keeps_the_signature(tmp_path, monkeypatch):
+    monkeypatch.setattr(G, "_estimate_beats_raw", _toy)
+    _kick_file(tmp_path / "hot.wav", True)
+    b, d = G.estimate_beats(str(tmp_path / "hot.wav"))
+    assert abs(b[0]) <= 0.02 and G.estimate_beats.last_hot_start["padded"] is True
+    plain = G.estimate_beats(str(tmp_path / "hot.wav"), hot_start=False)[0]
+    assert plain[0] > 0.2 and G.estimate_beats.last_hot_start is None      # the beat at 0 is lost without the pad
+    _kick_file(tmp_path / "cold.wav", False)
+    G.estimate_beats(str(tmp_path / "cold.wav"))
+    assert G.estimate_beats.last_hot_start["padded"] is False
+
+
+def test_estimate_beats_falls_back_to_the_plain_call_if_the_check_breaks(tmp_path, monkeypatch):
+    monkeypatch.setattr(G, "_estimate_beats_raw", _toy)
+    from djai.lean.analysis import timeline
+
+    def boom(*a, **k):
+        raise RuntimeError("x")
+    monkeypatch.setattr(timeline, "estimate_beats_hot_start", boom)
+    _kick_file(tmp_path / "hot.wav", True)
+    b, _ = G.estimate_beats(str(tmp_path / "hot.wav"))
+    assert len(b) > 5 and G.estimate_beats.last_hot_start is None
+
+
+# ------------------------------------------------------------------------------------ vote at weight 0
+def _profile(best, k=0.9, bpb=4):
+    P = np.full(bpb, 0.1)
+    P[best] = 0.7
+    u = np.zeros(bpb)
+    u[best] = 1.0
+    return {"P": P.tolist(), "u": u.tolist(), "k": k, "bars": 8, "best": best}
+
+
+def test_zero_weight_evidence_leaves_the_vote_unchanged_and_a_weight_moves_it():
+    rng = np.random.default_rng(0)
+    ev = {"kick": rng.random(64)}
+    base = D.vote_phase(ev, 4)
+    zero = D.vote_phase(ev, 4, extra_profiles={"novelty": _profile(2), "start_prior": _profile(3)})
+    assert zero["phase"] == base["phase"] and zero["scores"] == base["scores"] and zero["margin"] == base["margin"]
+    assert zero["weights"]["novelty"] == 0.0 and "novelty" in zero["agree"]
+    w = {**D.WEIGHTS, "novelty": 5.0}
+    moved = D.vote_phase(ev, 4, weights=w, extra_profiles={"novelty": _profile(2)})
+    assert moved["phase"] == 2
+    # decide_phase takes them as keywords too
+    out = D.decide_phase(np.arange(64) * 0.5, 4, 22050, novelty=_profile(1), weights=w, drums=np.zeros(22050 * 32))
+    assert "novelty" in out["weights"] or out["method"] == "no evidence"
+
+
+# ------------------------------------------------------------------------------------ through upgrade_analysis
+def test_upgrade_records_evidence_and_the_vote_phase_is_the_same_as_before(tmp_path):
+    from djai.lean import upgrade as U
+    work, beats = _work(tmp_path)
+    (work / "beats.json").write_text(
+        __import__("json").dumps({"beats": beats.tolist(), "downbeats": beats[1::4].tolist(),
+                                  "hot_start": {"padded": True, "pad_ms": 50.0, "dropped_beats": 0}}))
+    rec = U.upgrade_analysis(work, precision="fast", write=False)
+    v2 = rec["grid_v2"]
+    assert v2["hot_start"]["padded"] is True
+    assert "scores" in v2["downbeat_evidence"] and "profile" not in v2["downbeat_evidence"]
+    assert "vote" in v2["start_prior"] and "profile" not in v2["start_prior"]
+    assert v2["phase_vote"]["weights"].get("novelty") == 0.0
+    block = BG.block_from_record(rec)
+    assert block["hot_start"]["padded"] and "downbeat_evidence" in block and "start_prior" in block
+    again = U.upgrade_analysis(work, precision="fast", write=False, evidence_weights={"novelty": 0.3})
+    assert again["grid_v2"]["phase_vote"]["weights"]["novelty"] == 0.3
+
+
+# ------------------------------------------------------------------------------------ silence audit in the record
+def test_record_carries_the_silence_audit(tmp_path):
+    x = np.concatenate([np.zeros(SR * 2), 0.2 * np.sin(2 * np.pi * 220 * np.arange(SR * 5) / SR)])
+    audio = tmp_path / "t.wav"
+    sf.write(str(audio), x, SR, subtype="FLOAT")
+    work = tmp_path / "work"
+    work.mkdir()
+    rec = record.assemble(work, track_id="t", audio_path=audio)
+    s = rec["audit"]["silence"]
+    assert s["lead_s"] == pytest.approx(2.0, abs=0.1) and s["rms_floor_dbfs"] == -70.0 and "valid" not in s
+    assert schema.validate(rec) == []
+    none = record.assemble(work, track_id="t")
+    assert schema.is_status_block(none["audit"]) and schema.validate(none) == []

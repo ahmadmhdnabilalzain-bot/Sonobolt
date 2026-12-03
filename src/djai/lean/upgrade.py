@@ -43,6 +43,7 @@ from . import SAMPLE_RATE
 from . import downbeat as D
 from . import waveform as W
 from .analysis import beat_grid as BG
+from .analysis import downbeat_evidence as DE
 from .audio_io import load
 from .grid import (SHIFT_MIN_BEATS, SHIFT_MIN_MARGIN, confirmed_phase_shifts, rebar)
 from .grid import (Grid, assign_to_beats, bar_confidence, build_grid, drum_onsets, estimate_beats,
@@ -367,13 +368,16 @@ def _write_json_atomic(path: Path, value, compact: bool = False) -> None:
 def upgrade_analysis(work_dir: str | Path, *, mix_path: str | Path | None = None,
                      alt_beats: str | Path | dict | None = None, waveform: bool = True,
                      png: bool = False, force: bool = False, write: bool = True,
-                     rebar_shifts: bool = True, precision: str = "high") -> dict:
+                     rebar_shifts: bool = True, precision: str = "high",
+                     evidence_weights: dict | None = None) -> dict:
     """Write ``analysis_v2.json`` (+ ``waveform_v2.json``) for one track work dir.
 
     ``alt_beats``: second tracker (Beat This ``small0``) as ``{"beats", "downbeats"}``
     or a JSON path (``{"small0_min": {...}}`` accepted); default
     ``work_dir/beats_small0.json`` when present. ``precision``: ``"high"`` (default, the production path) runs
     ``small0`` when no cached or given second tracker exists; ``"fast"`` never runs it (cost comparison).
+    ``evidence_weights``: weights for the section-novelty and start-of-music evidence in the bar-phase vote
+    (``{"novelty": w, "start_prior": w}``); default 0, so the vote is unchanged until PR-11 measures them.
     Returns the v2 record."""
     from .analyze import refine_entry      # deferred: analyze imports this module (cycle)
 
@@ -421,7 +425,17 @@ def upgrade_analysis(work_dir: str | Path, *, mix_path: str | Path | None = None
     asr = json.loads(asr_path.read_text()) if asr_path else {"words": [], "model": None, "language": None,
                                                             "language_probability": None}
     lyric_lines, first_words = _lyric_lines(work_dir, asr["words"], duration)
+    extra_ev: dict = {}
+    novelty_rec = start_rec = None
+    try:                                      # evidence only; a failure leaves the vote exactly as before
+        novelty_rec = DE.novelty_from_audio(mix, rate, g.beats, g.beats_per_bar)
+        start_rec = DE.start_of_music_prior(mix, rate, g.beats, g.beats_per_bar)
+        extra_ev = {"novelty": novelty_rec.pop("profile"), "start_prior": start_rec.pop("profile")}
+    except Exception as exc:
+        log.warning("downbeat evidence not computed: %s", type(exc).__name__)
+        novelty_rec = start_rec = None
     vote = D.decide_phase(g.beats, g.beats_per_bar, rate, downbeats=d0, alt_downbeats=alt_d,
+                          weights={**D.WEIGHTS, **(evidence_weights or {})}, **extra_ev,
                           lyric_lines=lyric_lines,
                           drums=stems["drums"], bass=stems.get("bass"), other=stems.get("other"),
                           vocals=stems.get("vocals"), words=asr["words"], stems=stems)
@@ -543,6 +557,7 @@ def upgrade_analysis(work_dir: str | Path, *, mix_path: str | Path | None = None
             "phase_vote": vote, "beat_this_phase_segments": segs,
             "refine": rinfo, "second_tracker": "beat_this small0" if alt else None,
             "beat_grid": mode, "precision": precision,
+            "hot_start": raw.get("hot_start"), "downbeat_evidence": novelty_rec, "start_prior": start_rec,
             "high_precision": {"second_tracker": BG.HIGH_PRECISION_TRACKER if alt else None},
             "rebar": {"shifts": shifts, "odd_bars": odd_bars,
                       "rule": "phase-vote section margin >= %.2f AND Beat This downbeat segment, >= %d beats"

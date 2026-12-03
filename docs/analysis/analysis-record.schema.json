@@ -420,6 +420,62 @@
         }
       ]
     },
+    "audit": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/status_block"
+        },
+        {
+          "type": "object",
+          "required": [
+            "silence"
+          ],
+          "properties": {
+            "silence": {
+              "type": "object",
+              "required": [
+                "lead_s",
+                "tail_s",
+                "gaps",
+                "rms_floor_dbfs"
+              ],
+              "properties": {
+                "lead_s": {
+                  "type": "number"
+                },
+                "tail_s": {
+                  "type": "number"
+                },
+                "longest_gap_s": {
+                  "type": "number"
+                },
+                "gaps": {
+                  "type": "array"
+                },
+                "digital_zero_share": {
+                  "type": "number"
+                },
+                "rms_floor_dbfs": {
+                  "type": "number"
+                },
+                "frame_s": {
+                  "type": "number"
+                },
+                "duration_s": {
+                  "type": "number"
+                },
+                "valid_share": {
+                  "type": "number"
+                },
+                "kind": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
     "key": {
       "oneOf": [
         {

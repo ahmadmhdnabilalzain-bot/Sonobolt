@@ -226,6 +226,9 @@ def analyze(path: str | Path, work: str | Path, *, asr_model: str = "large-v3-tu
     else:
         b, d = estimate_beats(str(path))
         raw = {"model": "beat_this final0 (no DBN)", "beats": b.tolist(), "downbeats": d.tolist()}
+        hot = getattr(estimate_beats, "last_hot_start", None)
+        if hot:
+            raw["hot_start"] = hot
         write_json(beats_path, raw)
     grid = build_grid(np.array(raw["beats"]), np.array(raw["downbeats"]), duration)
     grid, snap = snap_grid_to_drums(grid, stems["drums"], SAMPLE_RATE)

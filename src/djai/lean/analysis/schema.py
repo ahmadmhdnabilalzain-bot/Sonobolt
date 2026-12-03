@@ -89,6 +89,11 @@ SCHEMA: dict = {
             "analysis_decoder": _STR, "codec": _STR, "sample_rate": {"type": ["integer", "null"]},
             "start_time_ms": _NUM_OR_NULL, "frame_ms": _NUM_OR_NULL, "gapless_info": {"type": ["boolean", "null"]},
             "playback_lead_ms": _NUM, "assumption": _STR_OR_NULL, "warnings": {"type": "array", "items": _STR}})),
+        # optional: upload silence audit at a -70 dBFS RMS convention (analysis/audit.py)
+        "audit": _block(_obj(["silence"], {"silence": _obj(["lead_s", "tail_s", "gaps", "rms_floor_dbfs"], {
+            "lead_s": _NUM, "tail_s": _NUM, "longest_gap_s": _NUM, "gaps": {"type": "array"},
+            "digital_zero_share": _NUM, "rms_floor_dbfs": _NUM, "frame_s": _NUM, "duration_s": _NUM,
+            "valid_share": _NUM, "kind": _STR})})),
         "key": _block(_obj(["camelot", "traditional", "margin", "ambiguous", "method"], {
             "camelot": {"type": "string", "pattern": "^(1[0-2]|[1-9])[AB]$"}, "traditional": _STR,
             "tonic": _STR, "mode": {"enum": ["major", "minor"]}, "enharmonic": _STR, "margin": _NUM,

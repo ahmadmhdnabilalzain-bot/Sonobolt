@@ -14,7 +14,7 @@ from pathlib import Path
 
 from djai import __version__
 
-from . import (beat_grid, bpm_window, clean_edit, explicit, genre_record, key, lyrics_record, metadata, schema,
+from . import (audit, beat_grid, bpm_window, clean_edit, explicit, genre_record, key, lyrics_record, metadata, schema,
                sections, timeline, waveform_record)
 from .schema import SCHEMA_ID, status_block
 
@@ -122,6 +122,8 @@ def assemble(track_dir: str | Path, *, track_id: str | None = None, audio_path: 
     tl, bad = _guard(timeline.build, ctx)                 # optional block: the delivered file's playback lead
     if bad or tl is not None:
         blocks["timeline"] = bad or tl
+    au, bad = _guard(audit.build, ctx)                    # optional block: upload silence audit
+    blocks["audit"] = bad or au
     sec, bad = _guard(sections.build, ctx)
     if bad or not isinstance(sec, dict) or "sections" not in sec or "sections_status" not in sec:
         sec = {"sections": [], "sections_status": bad or status_block("failed", "sections module returned no blocks")}
