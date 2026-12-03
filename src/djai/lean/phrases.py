@@ -328,3 +328,124 @@ def phrase_lattice(strength, *, unit: int = 4, max_len: int = 16, penalty: dict 
     tail = list(range(out[-1] + unit, n + 1, unit))
     out = head + out + tail
     return {"bars": [int(b) for b in out], "shifts": shifts, "score": round(float(best[end]), 3)}
+
+
+# ---------------------------------------------------------------- bar-lattice novelty and drops (PR-6, study 8.6)
+LOW_COLLAPSE_DB = 9.0     # a bar is "low-energy" when its low band is this far under the track's loud level
+DROP_RETURN_DB = 3.0      # ... and the low band is back within this of the loud level on the drop bar
+BUILD_LENGTHS = (2, 4, 8, 16)   # builds are written in these bar counts; the start snaps up to one of them
+
+
+def novelty_boundaries(bar_db, low_db, *, phrase_bars: int = 4, bias: float = 1.35, min_gap: int = 4,
+                       thresh: float = 2.0) -> dict:
+    """Section boundary candidates (bar indices) from level change, snapped to the bar lattice.
+
+    Bar k scores the change of the next two bars against the previous two, as the sum of the absolute full-band and low-band dB change. The score is multiplied by
+    ``bias`` on the song's 4-bar lattice (the phase ``k % phrase_bars`` whose scores sum highest), so a jump
+    one bar off the lattice is pulled onto it by the stronger lattice neighbour. Peaks are taken greedily,
+    strongest first, at least ``min_gap`` bars apart and at least ``thresh`` dB. A heuristic ranking, not a
+    probability. Returns ``{"bars": [...], "phase": p, "score": {bar: score}}``."""
+    mix = np.asarray(bar_db, float)
+    low = np.asarray(low_db, float)
+    n = len(mix)
+    if n < 3:
+        return {"bars": [], "phase": 0, "score": {}}
+    low = np.maximum(low, float(np.percentile(low, 75)) - 12.0)   # below that the band is silent: its noise is no change
+    raw = np.zeros(n)
+    for k in range(2, n - 1):                   # both windows hold two bars; the ends are never boundaries
+        a, b = k - 2, k + 2
+        raw[k] = abs(mix[k:b].mean() - mix[a:k].mean()) + abs(low[k:b].mean() - low[a:k].mean())
+    phase = int(np.argmax([raw[p::phrase_bars].sum() for p in range(phrase_bars)]))
+    score = raw * np.where(np.arange(n) % phrase_bars == phase, bias, 1.0)
+    picked: list[int] = []
+    for k in np.argsort(-score, kind="stable"):
+        k = int(k)
+        if k < 1 or score[k] < thresh:
+            continue
+        if all(abs(k - p) >= min_gap for p in picked):
+            picked.append(k)
+    picked.sort()
+    return {"bars": picked, "phase": phase, "score": {k: round(float(score[k]), 3) for k in picked}}
+
+
+def _build_window(rise: np.ndarray, pre: int) -> int:
+    """Length (bars, one of ``BUILD_LENGTHS``) of the build at the end of a ``pre``-bar low-energy stretch.
+    ``rise`` is the riser/snare-roll feature of those bars; the build starts at the last bar still near its
+    floor and the length snaps up to a customary 2/4/8/16."""
+    lo, hi = float(rise.min()), float(rise.max())
+    if hi - lo < 1e-9:
+        return min(pre, BUILD_LENGTHS[0])
+    near = np.flatnonzero(rise <= lo + 0.2 * (hi - lo))
+    near = near[near < len(rise) - 1]
+    raw = pre - (int(near[-1]) + 1 if len(near) else 0)       # bars after the last one still at the floor
+    snapped = next((L for L in BUILD_LENGTHS if L >= raw), BUILD_LENGTHS[-1])
+    return min(snapped, pre)
+
+
+def find_drops(mix_db, low_db, high_db, hit_rate, phrase_lines, *, beats_per_bar: int = 4,
+               max_pre: int = 16, min_pre: int = 2, long_pre: int = 4) -> list[dict]:
+    """Drops of a (mostly instrumental) track: a bass-and-kick return after a low-energy build, on a phrase line.
+
+    Rule (a stated heuristic, from the PR-6 spec and study 8.6; thresholds are first values, not tuned):
+    * ``low_ref`` = 75th percentile of the low-band dB; a bar is *low-energy* when its low band is
+      ``LOW_COLLAPSE_DB`` under it (kick and bass gone);
+    * a drop at bar j needs >= ``min_pre`` low-energy bars right before it, the low band back within
+      ``DROP_RETURN_DB`` of ``low_ref`` on bar j and still on bar j+1, and j on a phrase line (a return one bar
+      off a line is pulled onto it; two or more bars off is not a drop);
+    * build evidence in the low-energy stretch: *snare roll* (hits per beat in the last bar >= 2 and >= 1.5x
+      the earlier bars) or *riser* (high band >= 4 dB above its earlier minimum). Without either the stretch
+      must be >= ``long_pre`` bars, otherwise it is a dropout, not a build.
+    The countdown starts eight beats before the drop (``countdown_start_bar``). Low-band return cannot tell kick
+    from bass (three-band input); that is a stated limit. Returns
+    ``[{bar, snapped_from, pre_bars, build_bars, riser, snare_roll, jump_db, countdown_start_bar, score, reason}]``."""
+    mix, low, high = (np.asarray(a, float) for a in (mix_db, low_db, high_db))
+    hits = np.asarray(hit_rate, float)
+    n = len(low)
+    if n < 4:
+        return []
+    ref = float(np.percentile(low, 75))
+    collapsed = low <= ref - LOW_COLLAPSE_DB
+    lines = sorted(int(b) for b in phrase_lines)
+    out: list[dict] = []
+    for j in range(min_pre, n):
+        if collapsed[j] or low[j] < ref - DROP_RETURN_DB or not collapsed[j - 1]:
+            continue
+        if j + 1 < n and low[j + 1] < ref - DROP_RETURN_DB:
+            continue                                   # a one-bar stab, not a returned groove
+        pre = 0
+        while pre < max_pre and j - pre - 1 >= 0 and collapsed[j - pre - 1]:
+            pre += 1
+        if pre < min_pre:
+            continue
+        near = [b for b in lines if abs(b - j) <= 1]
+        if j not in lines:
+            if not near:
+                continue
+            at = min(near, key=lambda b: (abs(b - j), b))
+        else:
+            at = j
+        i0 = j - pre
+        win = slice(i0, j)
+        hr, hd = hits[win], high[win]
+        roll = len(hr) >= 2 and hr[-1] >= 2.0 and hr[-1] >= 1.5 * float(hr[:-1].mean())
+        riser = len(hd) >= 2 and hd[-1] - float(hd[:-1].min()) >= 4.0
+        if not (roll or riser) and pre < long_pre:
+            continue
+        rise = np.zeros(pre)
+        if pre >= 2:
+            def norm(x):
+                span = float(x.max() - x.min())
+                return (x - x.min()) / span if span > 1e-9 else np.zeros_like(x)
+            rise = np.maximum(norm(hr) if roll else np.zeros(pre), norm(hd) if riser else np.zeros(pre))
+        build = _build_window(rise, pre) if (roll or riser) else 0
+        jump = float(low[j] - low[j - 1])
+        score = 0.45 + (0.2 if (roll or riser) else 0.0) + (0.1 if roll and riser else 0.0) \
+            + (0.1 if pre >= long_pre else 0.0) + (0.1 if jump >= 2 * LOW_COLLAPSE_DB else 0.0)
+        cd = max(0, at - int(np.ceil(8 / max(1, beats_per_bar))))
+        evid = ("snare roll + riser" if roll and riser else "snare roll" if roll else "riser" if riser
+                else f"no riser, {pre}-bar low-energy stretch")
+        out.append({"bar": int(at), "snapped_from": int(j) if at != j else None, "pre_bars": int(pre),
+                    "build_bars": int(build), "riser": bool(riser), "snare_roll": bool(roll),
+                    "jump_db": round(jump, 1), "countdown_start_bar": int(cd), "score": round(min(score, 0.95), 2),
+                    "reason": f"low band back +{jump:.0f} dB after {pre} low-energy bars ({evid}); heuristic"})
+    return out
