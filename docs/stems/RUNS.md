@@ -20,3 +20,20 @@ draft release `djai-private-runpod-out` (`runpod-<job>-<run id>.zip`), readable 
 | 16 Nov 2026 17:55-18:10 | 43923646808 (read-only), 43923739438 (paid, max 3.50), 43925488216 (read-only) | `eval-scoreboard` | none started | 0.00 | 11.9352 | **Not started.** The balance (GraphQL, api.runpod.io) read fine, but the runner's pod listing on RunPod's REST host `rest.runpod.io` failed on the GitHub runner with `socket.gaierror: Name or service not known` (DNS) three times in 15 minutes, so the read-only step failed and the paid step never ran. RunPod's status page showed all services operational at 18:08 UTC. The eval-scoreboard run moves to the local session (SCOREBOARD.md, next steps) |
 
 **3 Dec 2026, RunPod sweep outage.** The hourly `RunPod sweep` failed 412 times from 16 Nov 16:21 UTC (`URLError: Name or service not known` on `rest.runpod.io`, the same DNS failure as the 16 Nov 18:00 entry above); no pod was checked for leaks in that time. Pods still delete themselves at the deadline in their name, so the sweep is a backstop; no leak is known, but none was ruled out either. `driver.py` now retries DNS failures, then lists and terminates through GraphQL (`api.runpod.io/graphql`) and fails once with `::error::` naming the host. Verified by unit tests only; the first real sweep on main after the merge is the test.
+
+**3 Dec 2026, own 3-stem jobs added (no run yet, nothing spent).** `tools/runpod/jobs.json` now holds `own3-baseline` (R0 and
+R0c in drums, bass, vocals and melody (rhythm = drums + bass) on the 15 held-out licence-safe tracks, estimate US$1-2, max_usd at most 2.50), `own3-surgery` (Mega53 v1.0.21 cut to the
+Sonobolt 2-head start, US$0.2-0.5, at most 1.00), `own3-train` (version = stage f1 | f2 | d1, or f1-cont | f2-cont | d1-cont to resume the earlier dispatch's --out from the weights release; US$1-2, 2-4, 6-9 over several
+dispatches, at most 4.00 a dispatch) and `own3-eval` (version = init | f1 | f2 | d1; US$0.3-0.6, at most 1.00). All use the
+existing runner: read-only prints the plan, prices and balance without creating a pod; paid needs `max_usd` (hard cap 6.00),
+the printed `baseline` balance and a dispatch from main; a pod is named `sonobolt-run-<job>-<deadline epoch>` and deletes itself
+then, and the hourly sweep ends any that outlive it by an hour. Outputs: text and JSON to the artifact and the
+`djai-private-runpod-out` zip; `own3_*.pt` weights only to the private draft release `djai-private-own3-weights-20261203`;
+no audio (DJAI-037). **Data reachability, with the Zenodo 403 history in mind (16 Nov entry):** 5 of the 15 held-out tracks are
+AlbumDB files on Zenodo, 9 are Internet Archive packs and 2 are Freesound previews. The workflow's `own3_eval.py reach`
+step asks the three hosts for file lists from the runner (read-only reports, paid stops before a pod is created); the pod
+repeats it, first prints Mega53's head names (`own3_eval.py heads`, stops if `drums`, `bass` or `vocal` is missing), fetches the 15 tracks in 3 rounds and stops with exit 4 before installing torch unless all 15 are complete and
+sha256-checked (`OWN3_MIN_TRACKS`). The runner's network is not the pod's, so a pass on the runner is a warning that did not
+fire, not a guarantee. `own3-train` and `own3-surgery` stop with exit 2 before the install when `tools/stemtrain/own3/train.py` or
+`src/djai/lean/stems_sonobolt.py` (sessions T1b and T1a) is not in the shipped tree; the train job's command line follows PR #327's CLI and the surgery job's follows PR #329's (both taken from the coordinator's
+reports of those PRs, neither run here); `own3_eval.py` loads checkpoints through `stems_sonobolt.load(ckpt, device)`.
