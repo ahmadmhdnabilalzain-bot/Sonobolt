@@ -22,14 +22,14 @@
 #
 # Pinned to a patch release, a distro and the multi-arch index digest (2026-11-09). To update: take the digest of the
 # new tag from Docker Hub, build, run the Docker image workflow.
-FROM python:3.11.18-slim-trixie@sha256:07d4824036af339fa1b6ef769cc99d9c10a141769538b52b3b597c84f7a7b535 AS geoip
+FROM python:3.11.18-slim-trixie@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34 AS geoip
 ARG GEOIP_MONTH=
 COPY tools/ops/geoip_dbip.py /tmp/geoip_dbip.py
 RUN mkdir -p /opt/geoip \
  && echo "GeoIP month: ${GEOIP_MONTH:-unset}" \
  && python /tmp/geoip_dbip.py fetch /opt/geoip/dbip-country-lite.csv
 
-FROM python:3.11.18-slim-trixie@sha256:07d4824036af339fa1b6ef769cc99d9c10a141769538b52b3b597c84f7a7b535
+FROM python:3.11.18-slim-trixie@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
 
 ARG TORCH_INDEX=https://download.pytorch.org/whl/cpu
 

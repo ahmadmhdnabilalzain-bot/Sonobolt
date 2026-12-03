@@ -195,6 +195,7 @@ def test_isolated_song_reason_and_as_given():
     assert given["order"] == ["b", "a"]
 
 
+@pytest.mark.slow
 def test_local_search_path_for_large_sets_is_feasible_and_deterministic():
     rng = np.random.default_rng(3)
     codes = [f"{n}{l}" for n in range(1, 13) for l in "AB"]

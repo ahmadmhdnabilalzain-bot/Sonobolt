@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: '17 2 * * *'   # nightly: the whole suite, slow tests included
+  workflow_dispatch:       # the same full run, by hand
 
 permissions:
   contents: read
@@ -13,24 +16,31 @@ concurrency:
   group: lean-tests-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+env:
+  # Pull requests and pushes run the fast set (-m "not slow"); the nightly and a manual run add the slow tests (real audio renders, > 5 s each).
+  # A missing package must fail here, not skip (tests/conftest hook in the root conftest.py).
+  DJAI_REQUIRE_DEPS: '1'
+  PYTEST_MARK: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '' || 'not slow' }}
+
 jobs:
+  # The required branch-protection check is named "test": keep this job id and name.
   test:
     runs-on: ubuntu-latest
     # 60, not 40: on 10 Nov 2026 the Ubuntu mirror served FFmpeg at 91 kB/s (12.5 min) and two green suites were cut off.
-    timeout-minutes: 60
+    timeout-minutes: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 120 || 60 }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Free runner disk
         # Hosted runners fill up mid-suite ("Disk quota exceeded", 8 Nov 2026); drop toolchains we never use.
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
           df -h /
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.11'
       - name: Cache FFmpeg packages
         # The .deb files only (about 69 MB): after the first run apt installs from here instead of the mirror.
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/apt-archives
           key: apt-ffmpeg-${{ runner.os }}-${{ runner.arch }}-v1
@@ -41,17 +51,16 @@ jobs:
           sudo apt-get install -y -q -o Dir::Cache::Archives="$HOME/apt-archives" ffmpeg
           sudo chown -R "$USER" ~/apt-archives
       - name: Install dependencies
-        run: pip install -c constraints-lean.txt numpy scipy librosa soundfile soxr pyloudnorm matplotlib pytest fastapi uvicorn python-multipart httpx ruff
+        run: pip install -c constraints-lean.txt numpy scipy librosa soundfile soxr pyloudnorm matplotlib pytest pytest-xdist fastapi uvicorn python-multipart httpx ruff
       - name: Install the stem model's code (CPU, no weights)
         run: pip install -c constraints-lean.txt --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple torch einops rotary-embedding-torch pyyaml packaging
       - name: Lint lean code
         run: ruff check src/djai/lean
       - name: Run lean tests
         env:
-          PYTHONPATH: src
           TMPDIR: ${{ runner.temp }}
         # Every file under tests/ runs, whatever its name; a new test file cannot be left out.
-        run: python -m pytest -q tests tools/stemlab/test_stemlab.py tools/stemlab/test_own3_eval.py tools/runpod/test_runpod.py -p no:cacheprovider -o tmp_path_retention_policy=none --basetemp=${{ runner.temp }}/pytest
+        run: python -m pytest -q -n auto -m "$PYTEST_MARK" --durations=25 tests tools/stemlab/test_stemlab.py tools/stemlab/test_own3_eval.py tools/runpod/test_runpod.py -p no:cacheprovider -o tmp_path_retention_policy=none --basetemp=${{ runner.temp }}/pytest
       - name: Site end to end (real Chromium, fake engine, mail dry-run file; no paid service)
         env:
           PYTHONPATH: src
