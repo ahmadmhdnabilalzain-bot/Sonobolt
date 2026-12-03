@@ -88,3 +88,87 @@ def test_build_missing_and_malformed(tmp_path):
     broken = TrackContext(track_dir=tmp_path, track_id="t",
                           caches={"waveform": {"format": "djai-waveform-3band", "levels": {"a": {}}}})
     assert WR.build(broken)["status"] == "failed"
+
+
+# ------------------------------------------------------------------ peak pyramid
+def _stereo(dur=6.0):
+    t = np.arange(int(dur * RATE)) / RATE
+    rng = np.random.default_rng(3)
+    left = 0.6 * np.sin(2 * np.pi * 220 * t) + 0.05 * rng.standard_normal(len(t))
+    right = 0.3 * np.sin(2 * np.pi * 330 * t)
+    return np.stack([left, right], axis=1)
+
+
+@pytest.mark.parametrize("bits", [8, 16])
+def test_each_pyramid_level_is_an_exact_reduction_of_the_one_below(bits):
+    pyr = WR.pyramid(_stereo(), RATE, bits=bits)
+    assert [l["scale"] for l in pyr["levels"]] == [1, 4, 16, 64]
+    assert pyr["channel_names"] == ["left", "right", "mix"] and pyr["channels"] == 3
+    for k in range(3):
+        lo, hi = WR.decode_pyramid(pyr, k)
+        nlo, nhi = WR.decode_pyramid(pyr, k + 1)
+        assert nlo.shape[1] == -(-lo.shape[1] // 4)
+        for j in range(nlo.shape[1]):
+            assert np.array_equal(nlo[:, j], lo[:, 4 * j:4 * j + 4].min(axis=1))
+            assert np.array_equal(nhi[:, j], hi[:, 4 * j:4 * j + 4].max(axis=1))
+    assert pyr["levels"][1]["samples_per_pixel"] == 4 * pyr["samples_per_pixel"]
+
+
+def test_pyramid_base_matches_the_samples():
+    x = _stereo(2.0)
+    pyr = WR.pyramid(x, RATE)
+    lo, hi = WR.decode_pyramid(pyr, 0)
+    spp = pyr["samples_per_pixel"]
+    top = 127
+    assert pyr["length"] == lo.shape[1] == -(-len(x) // spp)
+    mix = x.mean(axis=1)
+    seg = mix[5 * spp:6 * spp]
+    assert lo[2, 5] == round(seg.min() * top) and hi[2, 5] == round(seg.max() * top)
+    assert (lo <= hi).all()
+
+
+def test_pyramid_mono_has_only_the_mix_channel():
+    pyr = WR.pyramid(_tone(200, 2.0), RATE)
+    assert pyr["channel_names"] == ["mix"] and pyr["channels"] == 1
+
+
+def test_pyramid_header_hash_and_true_peak():
+    x = _tone(1000, 2.0, amp=0.5)
+    pyr = WR.pyramid(x, RATE)
+    assert len(pyr["sha256"]) == 64 and pyr["sha256_of"] == "float32 samples"
+    assert WR.pyramid(x, RATE)["sha256"] == pyr["sha256"]
+    assert WR.pyramid(x, RATE, sha256="ab" * 32)["sha256"] == "ab" * 32
+    assert pyr["true_peak"] >= pyr["sample_peak"] - 1e-9
+    assert abs(pyr["true_peak"] - 0.5) < 0.01 and abs(pyr["true_peak_dbtp"] - (-6.02)) < 0.2
+    # a sine at fs/4 with 45 degree phase: samples hit 0.707 of the peak, the true peak is the full amplitude
+    t = np.arange(4000)
+    y = np.sin(2 * np.pi * t / 4 + np.pi / 4)
+    py = WR.pyramid(y, RATE)
+    assert py["sample_peak"] < 0.72 and py["true_peak"] > 0.97
+    assert WR.pyramid(np.zeros(1000), RATE)["true_peak_dbtp"] is None
+
+
+@pytest.mark.parametrize("dur", [3.0, 20.0])
+def test_pyramid_size_within_its_cap(dur):
+    rec = WR.make(_stereo(dur), RATE, high_res=True, with_pyramid=True)
+    pyr = rec["pyramid"]
+    assert WR.pyramid_bytes(pyr) <= W_cap(dur, 3)
+    # the 3-band cap is unchanged by the pyramid
+    assert W.payload_bytes(rec) <= W.size_cap_bytes(dur, True)
+    # about 1,200 B/s for stereo + mix at 8 bits
+    assert WR.pyramid_bytes(pyr) < 1300 * dur + 200
+    block = WR.describe(rec)
+    assert block["pyramid"]["bytes"] <= block["pyramid"]["size_cap_bytes"]
+    assert block["pyramid"]["channels"] == ["left", "right", "mix"] and block["pyramid"]["scales"] == [1, 4, 16, 64]
+
+
+def W_cap(dur, ch):
+    return WR.pyramid_cap_bytes(dur, ch)
+
+
+def test_pyramid_block_validates():
+    rec = WR.make(_stereo(3.0), RATE, with_pyramid=True)
+    errors: list[str] = []
+    schema._check(WR.describe(rec), schema.SCHEMA["properties"]["waveform"], schema.SCHEMA, "waveform", errors)
+    assert errors == []
+    assert "pyramid" not in WR.describe(WR.make(_stereo(3.0), RATE))
