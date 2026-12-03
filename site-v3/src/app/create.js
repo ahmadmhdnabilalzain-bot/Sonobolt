@@ -12,7 +12,7 @@ import { swapView, toast, sheet, cache } from './ui.js';
 
 const T = create[LANG];
 const app = $('[data-app]');
-const S = { cfg: null, files: [], move: 'Low to high', noQuote: false, request: '', qt: null, qkey: '', all: false, key: null, id: null, timer: 0, qtimer: 0, seq: 0, dur: new WeakMap(), pend: 0, queue: Promise.resolve() };
+const S = { version: '', cfg: null, files: [], move: 'Low to high', noQuote: false, request: '', qt: null, qkey: '', all: false, key: null, id: null, timer: 0, qtimer: 0, seq: 0, dur: new WeakMap(), pend: 0, queue: Promise.resolve() };
 const OK = /\.(mp3|wav|m4a|flac|zip)$/i, JOB = /job=([0-9a-f]{32})/;
 const STRIPE = /^https:\/\/checkout\.stripe\.com\//;          // the only place an order's payment link may send the browser
 const size = (b) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
@@ -54,6 +54,9 @@ function newView() {
 <button class="link rows-all" type="button" data-all hidden></button>
 <div class="est" data-est hidden><p class="est-l" data-est-line aria-live="polite"></p><p class="small" data-est-hold></p><p class="small" data-est-note></p><div class="go2"><button class="btn btn-line" type="button" data-more>${T.more}</button></div></div>
 <form class="opts" id="opts" data-opts hidden novalidate>
+<fieldset class="o"><legend class="lab">${T.versionQ}</legend>
+<div class="chips">${[['clean', T.versionClean], ['explicit', T.versionExplicit]].map(([v, label]) => `<label class="chip"><input type="radio" name="version" value="${v}" ${S.version === v ? 'checked' : ''}><span>${label}</span></label>`).join('')}</div>
+</fieldset>
 <fieldset class="o"><legend class="lab">${T.moveQ}</legend>
 <div class="chips">${T.moves.map(([v, label]) => `<label class="chip"><input type="radio" name="move" value="${esc(v)}" ${S.move === v ? 'checked' : ''}><span>${label}</span></label>`).join('')}</div>
 </fieldset>
@@ -175,7 +178,7 @@ function describe(error = '') {
   hold.hidden = !q;
   $('[data-est-note]', app).textContent = q ? T.estNote(C.len(e.low_minutes), C.len(e.high_minutes)) : '';
   $('[data-stick-s]', app).textContent = q ? T.stick(C.len(e.minutes), e.price.total) : '';
-  $('[data-continue]', app).disabled = !!error || S.pend > 0 || !(q || (wait && (n >= S.cfg.min_files || zip)));
+  $('[data-continue]', app).disabled = !S.version || !!error || S.pend > 0 || !(q || (wait && (n >= S.cfg.min_files || zip)));
 }
 
 function mountNew() {
@@ -186,7 +189,7 @@ function mountNew() {
   $('[data-all]', app).addEventListener('click', () => { S.all = !S.all; rows(); const b = $('[data-all]', app); b.textContent = S.all ? T.fewer : T.all(S.files.length); });
   const opts = $('[data-opts]', app);
   $('[data-more]', app).addEventListener('click', () => file.click());
-  opts.addEventListener('change', (e) => { const { name, value } = e.target; if (name === 'move') S.move = value; refresh(); });
+  opts.addEventListener('change', (e) => { const { name, value } = e.target; if (name === 'move') S.move = value; if (name === 'version') S.version = value; refresh(); });
   const req = $('[data-req]', app);
   req.addEventListener('input', () => { S.request = req.value; $('[data-req-err]', app).textContent = req.value.length >= 950 ? T.reqMax : ''; S.key = null; });
   opts.addEventListener('submit', (e) => { e.preventDefault(); if (!$('[data-continue]', app).disabled) confirmView(); });
@@ -204,6 +207,7 @@ function confirmView(notice = '') {
 <dl class="sum">
 <div><dt>${T.sSongs}</dt><dd>${S.files.some(isZip) ? S.files.length : C.songs(S.files.length)}</dd></div>
 <div><dt>${T.sLen}</dt><dd dir="auto">${q ? C.len(e.minutes) : T.waitVal}</dd></div>
+<div><dt>${T.sVersion}</dt><dd>${S.version === 'clean' ? T.versionClean : T.versionExplicit}</dd></div>
 <div><dt>${T.sMove}</dt><dd dir="auto">${esc(T.moves.find(([v]) => v === S.move)[1])}</dd></div>
 </dl>
 <p class="small" data-tempo role="status" style="visibility:hidden">${T.tempoOurs}</p>
@@ -237,6 +241,7 @@ function place() {
   if (S.qt && S.qkey === qkey() && !unknown()) fd.append('quote_total', S.qt.quote.total_amount);          // the most the customer was shown; a different price is refused (409) with the new one
   ['rights', 'age', 'residence', 'terms'].forEach((k) => fd.append(k, '1'));
   fd.append('statements_sha256', S.cfg.statement_sha256);          // the wording this page showed (B6)
+  fd.append('version', S.version);          // clean or explicit: chosen by the customer, never assumed
   fd.append('request', requestText());
   S.key = S.key || (crypto.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}0000000000`);          // one key per attempt; a retry reuses it
   const sending = $('[data-sending]', app), meter = new Meter($('[data-prog]', app), { p: 0, pad: 4 }), label = $('[data-sending-t]', app);

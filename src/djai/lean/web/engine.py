@@ -111,12 +111,13 @@ class LeanEngine:
         from djai.lean.cli import edit_span_s      # deferred: the web layer must not load the audio stack at import
         return edit_span_s(record, work_dir) if work_dir is not None else None
 
-    def render(self, songs: list[Path], work: Path, out: Path) -> dict:
+    def render(self, songs: list[Path], work: Path, out: Path, version: str | None = None) -> dict:
         """The mix: every song in the DJ-edit format (DJAI-069, ``style="djedit"``), with
         ``revise_rounds`` self-review rounds. ``revise_render`` keeps a round only if it scores
         higher, so a worse round is never the output; the report on disk is the delivered round's."""
         from djai.lean import cli      # deferred: the web layer must not load the audio stack at import
         cli.MVSEP_ROOT = None        # analyses exist already; build_deck only reads them
+        # ``version`` ("clean" | "explicit", the customer's choice) is accepted and not used yet: the clean edit is built separately
         args = argparse.Namespace(songs=songs, work=work, out=out, overlap=8, style="djedit", ceiling=-3.0,
                                   mvsep_root=None, revise=self.revise_rounds)
         if not self.revise_rounds:

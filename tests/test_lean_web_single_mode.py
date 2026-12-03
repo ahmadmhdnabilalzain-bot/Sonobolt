@@ -260,3 +260,59 @@ def test_the_ordering_page_names_no_style_and_shows_the_guide(tmp_path):
         assert "tracks_per_hour" in page and "name=\"len\"" not in page and "minutes" not in page.split("/api/quote")[1][:120]
         ar = client.get("/ar/create/").text
         assert 'name="style"' not in ar and "tracks_per_hour" in ar
+
+
+# ---------------------------------------------------------------- the one choice: clean or explicit (owner, 3 Dec 2026)
+
+class VersionEngine(FakeEngine):
+    """Takes the customer's version the way ``LeanEngine.render`` does."""
+
+    def __init__(self, **kw):
+        super().__init__(**kw)
+        self.versions = []
+
+    def render(self, songs, work, out, version=None):
+        self.versions.append(version)
+        return super().render(songs, work, out)
+
+
+def test_the_version_is_required_with_no_silent_default(tmp_path):
+    client, _ = make(tmp_path)
+    with client:
+        for missing in (None, "", "both", "Radio"):
+            r = order(client, version=missing)
+            assert r.status_code == 400 and "clean or an explicit" in r.json()["detail"], missing
+        assert list((tmp_path / "data" / "jobs").iterdir()) == []
+
+
+@pytest.mark.parametrize("version", ["clean", "explicit", "  Clean "])
+def test_the_version_is_stored_in_job_json_shown_and_passed_to_the_engine(tmp_path, version):
+    eng = VersionEngine()
+    client, _ = make(tmp_path, eng)
+    want = version.strip().lower()
+    with client:
+        r = order(client, version=version)
+        assert r.status_code == 201, r.text
+        jid = r.json()["id"]
+        j = wait_for(client, jid, lambda j: j["status"] in ("done", "failed"))
+        assert j["status"] == "done", j["error"]
+        stored = json.loads((tmp_path / "data" / "jobs" / jid / "job.json").read_text())
+        assert stored["version"] == want and j["result"]["version"] == want
+        assert eng.versions == [want]
+
+
+def test_an_engine_that_does_not_take_a_version_still_renders(tmp_path):
+    client, _ = make(tmp_path)          # FakeEngine.render has no version parameter
+    with client:
+        r = order(client, version="explicit")
+        j = wait_for(client, r.json()["id"], lambda j: j["status"] in ("done", "failed"))
+        assert j["status"] == "done", j["error"]
+
+
+def test_the_order_page_asks_for_the_version_and_shows_it_in_the_summary(tmp_path):
+    client, _ = make(tmp_path)
+    with client:
+        for path in ("/create/", "/ar/create/"):
+            page = client.get(path).text
+            assert 'name="version"' in page and "append(\"version\"" in page.replace("'", '"')
+            assert "!S.version" in page          # nothing is pre-selected and the order cannot continue without it

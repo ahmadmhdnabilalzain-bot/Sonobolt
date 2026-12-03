@@ -182,7 +182,7 @@ def wait_for(client, job_id, pred, timeout=30.0):          # a ceiling, not a wa
 
 from djai.lean.web.statements import sha256 as _sha, shown as _shown  # noqa: E402
 SHOWN = _sha(_shown(24))
-ORDER = {"rights": "1", "age": "1", "terms": "1", "residence": "1", "statements_sha256": SHOWN, "name": "Test Client", "email": "client@example.com"}
+ORDER = {"version": "explicit", "rights": "1", "age": "1", "terms": "1", "residence": "1", "statements_sha256": SHOWN, "name": "Test Client", "email": "client@example.com"}
 
 
 def post(client, files, request="", **extra):

@@ -111,6 +111,7 @@ export const create = {
     estWait: 'The estimate appears after upload. We can’t count the songs inside a .zip, or a file this browser can’t read, until they arrive. You still pay only for the exact length we deliver.',
     tooLong: (x, y) => `These songs make a mix of about ${x}; the longest we make is ${y}. Please remove some songs.`,
     priceChanged: 'The price changed after we read your songs. Check the new price, then tick the boxes and place the order again.',
+    versionQ: 'Which version?', versionClean: 'Clean', versionExplicit: 'Explicit', versionNeed: 'Choose clean or explicit to continue.', sVersion: 'Version',
     moveQ: 'How should it move?',
     tempoOurs: 'Tempo is ours to set: we order your songs for the smoothest flow. Your choice is the energy direction.',
     moves: [['Low to high', 'Low to high: build the energy, end on a peak'], ['High to low', 'High to low: start strong, end calm']],
@@ -157,6 +158,7 @@ export const create = {
     estWait: 'يظهر التقدير بعد الرفع. لا يمكننا عدّ الأغاني داخل ملف .zip، أو ملف لا يستطيع هذا المتصفح قراءته، قبل وصولها. وتدفع مع ذلك مقابل المدة الدقيقة التي نسلّمها فقط.',  // The estimate appears after upload. We cannot count the songs inside a .zip, or a file this browser cannot read, before they arrive. You still pay only for the exact length we deliver.
     tooLong: (x, y) => `تصنع هذه الأغاني مكساً مدته نحو ${x}، وأطول مكس نصنعه ${y}. يُرجى حذف بعض الأغاني.`,  // These songs make a mix of about x; the longest mix we make is y. Please remove some songs.
     priceChanged: 'تغيّر السعر بعد أن قرأنا أغانيك. راجع السعر الجديد ثم ضع العلامات وأرسل الطلب من جديد.',  // The price changed after we read your songs. Review the new price, then tick the boxes and send the order again.
+    versionQ: 'أي نسخة؟', versionClean: 'نظيفة', versionExplicit: 'صريحة', versionNeed: 'اختر نظيفة أو صريحة للمتابعة.', sVersion: 'النسخة',
     moveQ: 'كيف ينبغي أن يتحرك؟',
     tempoOurs: 'الإيقاع من اختصاصنا: نرتّب أغانيك لأسلس انسياب في المكس. وما تختاره أنت هو اتجاه الطاقة.',
     moves: [['Low to high', 'من الأدنى إلى الأعلى: تصاعد في الطاقة وانتهِ بذروة'], ['High to low', 'من الأعلى إلى الأدنى: ابدأ بقوة وانتهِ هادئاً']],

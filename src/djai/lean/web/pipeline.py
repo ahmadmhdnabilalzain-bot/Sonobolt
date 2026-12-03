@@ -11,6 +11,7 @@ outlives the audio): the type of the exception, or the engine's plain ``ValueErr
 from __future__ import annotations
 
 import contextlib
+import inspect
 import json
 import re
 from pathlib import Path
@@ -366,8 +367,7 @@ class JobRun:
             paths = [self.source(self.by_id[sid]) for sid in self.order]
             try:
                 with self.mark_scope():
-                    report = self.step("render", self.eng.render,
-                                       paths, self.tracks, self.out)
+                    report = self.step("render", self.eng.render, paths, self.tracks, self.out, **self.render_kwargs())
                 break
             except ValueError as exc:
                 bad = next((sid for sid in self.order if re.match(rf"^\s*{sid}(\.\w+)?\b", str(exc))
@@ -386,6 +386,12 @@ class JobRun:
         for sid in self.order:
             self.by_id[sid]["status"] = "in_mix"
         return report
+
+    def render_kwargs(self) -> dict:
+        """The customer's clean/explicit choice, passed to a renderer that takes it (``LeanEngine.render(version=...)``;
+        it changes nothing yet: the clean edit is built separately)."""
+        takes = "version" in inspect.signature(self.eng.render).parameters
+        return {"version": self.job.get("version")} if takes else {}
 
     def verify_mix(self, mix: Path, duration_s: float | None) -> None:
         """The songs are deleted once this passes, and the mix is then the only copy of the work."""
@@ -409,7 +415,7 @@ class JobRun:
                                  "over": tracks_over_limit(result["tracklist"])}
         result.update(download_url=f"/api/jobs/{job['id']}/mix.mp3",
                       minutes_requested=minutes, order=order, preset=job.get("preset", "dj"),
-                      clean=(job.get("clean") or {}).get("status", "not requested"),
+                      clean=(job.get("clean") or {}).get("status", "not requested"), version=job.get("version"),
                       shape=req.get("shape"), shape_text=req.get("shape_text"), start=self.start, end=self.end,
                       skipped=[{"id": s["id"], "title": s["title"], "reason": s.get("error")}
                                for s in self.songs if s["status"] in ("refused", "unplaced", "not_used")],

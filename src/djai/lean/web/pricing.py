@@ -45,6 +45,7 @@ CURRENCY = "AED"
 RATE_PER_HOUR = Decimal("99")          # the only place the price is written
 CLEAN_PER_HOUR = Decimal("20")          # the old share of the base rate; hidden, so never charged
 CLEAN_AVAILABLE = False          # DJAI-067: hidden until clean processing exists
+VERSIONS = ("clean", "explicit")          # the one choice a customer makes before a mix is made (owner, 3 Dec 2026); no default
 CLEAN_COMING_SOON = "Clean mixes are coming soon; this option is not available yet."
 # Length estimate, fitted 9 Nov 2026 on 9 real renders (docs/LENGTH-ESTIMATE.md); tests/test_lean_web_length.py
 # re-fits DJ_* from docs/length-calibration.json and fails if these drift from the data.

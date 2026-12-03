@@ -76,6 +76,7 @@ class CheckedOrder:
     text: str
     preset: str          # the one service (``pricing.SERVICE``): what invoices and the attestation record
     clean: bool
+    version: str          # "clean" or "explicit", chosen by the customer (no default); stored and passed to the engine
     customer: dict
     location: dict          # B5: country, its source, the service area
     account: dict           # A1: who ordered
@@ -182,6 +183,14 @@ def _check_quote(ctx: AppContext, request, clean) -> tuple[dict, str, str, bool]
     return q, text, preset, want_clean
 
 
+def _check_version(version) -> str:
+    """The customer's one choice: a clean or an explicit version. Nothing is assumed when it is missing."""
+    v = (version or "").strip().lower()
+    if v not in pricing.VERSIONS:
+        raise HTTPException(400, "Choose a clean or an explicit version of your mix.")
+    return v
+
+
 def _check_confirmations(rights, age, terms, residence, shown_sha256, retention_hours: float, area: str,
                          preset: str) -> None:
     if (rights or "").strip().lower() not in TRUE:
@@ -253,6 +262,7 @@ def _check_order(ctx: AppContext, http: Request, files: list[UploadFile], form: 
     account = _check_account(ctx, http, preset)
     _check_confirmations(form["rights"], form["age"], form["terms"], form["residence"], form["statements_sha256"],
                          ctx.settings.retention_hours, ctx.settings.service_area, preset)
+    version = _check_version(form["version"])
     location = _check_country(ctx, http)
     customer = _check_customer(ctx, account)
     for f in files:
@@ -262,7 +272,7 @@ def _check_order(ctx: AppContext, http: Request, files: list[UploadFile], form: 
                                      f"({', '.join(ALLOWED_EXTENSIONS)} or .zip).")
     if ctx.manager.queue_full():
         raise HTTPException(503, "The mixer is busy with other mixes. Please try again later.")
-    return CheckedOrder(q, text, preset, want_clean, customer, location, account)
+    return CheckedOrder(q, text, preset, want_clean, version, customer, location, account)
 
 
 async def _save_upload(ctx: AppContext, f: UploadFile, up: Path, used: set[str], total: int) -> dict:
@@ -466,7 +476,7 @@ def _submit(ctx: AppContext, http: Request, job_id: str, jd: Path, stored: list[
                           else {"status": "unpaid", "note": "payment integration pending"}),
               **({"idempotency": order_key} if order_key else {})}
     job = manager.submit(job_id, stored, minutes=float(q["minutes"]), request_text=order.text,
-                         preset=order.preset, clean=order.clean, order=placed,
+                         preset=order.preset, clean=order.clean, version=order.version, order=placed,
                          awaiting_payment=manager.payments is not None)
     if manager.payments is not None:
         url = _start_checkout(ctx, http, job_id, order.customer["email"])
@@ -479,7 +489,7 @@ def router(ctx: AppContext) -> APIRouter:
 
     @r.post("/api/jobs", status_code=201)
     async def create_job(http: Request, files: list[UploadFile] | None = File(None),
-                         request: str | None = Form(None),
+                         request: str | None = Form(None), version: str | None = Form(None),
                          clean: str | None = Form(None), rights: str | None = Form(None),
                          age: str | None = Form(None), terms: str | None = Form(None),
                          residence: str | None = Form(None), quote_total: str | None = Form(None),
@@ -499,7 +509,7 @@ def router(ctx: AppContext) -> APIRouter:
                 return JSONResponse(_body(ctx, known), status_code=201, headers={"Idempotent-Replayed": "true"})
         try:
             return await _create_job(ctx, http, files, key, {
-                "request": request, "clean": clean,
+                "request": request, "version": version, "clean": clean,
                 "rights": rights, "age": age, "terms": terms, "residence": residence,
                 "statements_sha256": statements_sha256}, quote_total)
         finally:

@@ -367,7 +367,7 @@ class JobManager:
             return len(self._pending) >= self.settings.max_queue
 
     def submit(self, job_id: str, files: list[dict], *, minutes: float | None, request_text: str,
-               preset: str = "dj", clean: bool = False, order: dict | None = None,
+               preset: str = "dj", clean: bool = False, version: str | None = None, order: dict | None = None,
                awaiting_payment: bool = False) -> dict:
         """``files``: [{"filename" (original), "stored" (safe name in uploads/), "sha256", "bytes"}].
 
@@ -391,7 +391,7 @@ class JobManager:
         job = {"id": job_id, "status": "awaiting_payment" if awaiting_payment else "queued", "stage": "upload",
                "created_at": now, "updated_at": now,
                "minutes_requested": minutes if minutes else parsed.get("minutes"),
-               "preset": preset, "preset_label": pricing.PRESETS[preset]["label"],
+               "preset": preset, "preset_label": pricing.PRESETS[preset]["label"], "version": version,
                "clean": {"requested": bool(clean), "status": "requested" if clean else "not requested",
                          "note": ("Clean audio processing is a later feature; this mix is rendered "
                                   "from the songs as uploaded.") if clean else ""},

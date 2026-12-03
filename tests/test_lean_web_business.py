@@ -76,7 +76,7 @@ SHOWN = _sha(_shown(24))
 def order(client, files=THREE, **fields):
     if fields.get("name") or fields.get("email"):          # A1: whoever orders is the signed-in account
         sign_in(client, name=fields.pop("name", None) or "Ahmad Test", email=fields.pop("email", None) or "a@example.com")
-    data = {"rights": "1", "age": "1", "terms": "1", "residence": "1", "statements_sha256": SHOWN, "name": "Ahmad Test", "email": "a@example.com",
+    data = {"version": "explicit", "rights": "1", "age": "1", "terms": "1", "residence": "1", "statements_sha256": SHOWN, "name": "Ahmad Test", "email": "a@example.com",
             "request": ""}
     data.update({k: v for k, v in fields.items() if v is not None})
     for k in [k for k, v in fields.items() if v is None]:
@@ -174,7 +174,7 @@ def test_flipping_clean_flag_restores_pricing(tmp_path, clean_on):
 def test_name_and_email_come_from_the_account_not_the_form(tmp_path):
     client, app = make(tmp_path)
     with client:
-        r = client.post("/api/jobs", data={"hours": "1", "rights": "1", "age": "1", "terms": "1",
+        r = client.post("/api/jobs", data={"hours": "1", "version": "explicit", "rights": "1", "age": "1", "terms": "1",
                                            "residence": "1", "statements_sha256": SHOWN, "name": "Typed Name",
                                            "email": "typed@example.com"},
                         files=[("files", (n, d, "audio/mpeg")) for n, d in THREE])

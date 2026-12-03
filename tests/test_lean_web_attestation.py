@@ -19,7 +19,7 @@ from test_lean_web import CREATE_JS, THREE, FakeEngine, sign_in, wait_for  # noq
 from djai.lean.web.statements import sha256 as _sha, shown as _shown  # noqa: E402
 SHOWN = _sha(_shown(24))
 BASE = {"name": "Ahmad Test", "email": "a@example.com"}
-TICKS = {"rights": "1", "age": "1", "terms": "1", "residence": "1", "statements_sha256": SHOWN}
+TICKS = {"version": "explicit", "rights": "1", "age": "1", "terms": "1", "residence": "1", "statements_sha256": SHOWN}
 NOW = 1_800_000_000.0          # 2027-01-15T08:00:00Z
 
 
