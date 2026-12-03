@@ -32,7 +32,7 @@ The chain (``master_buffer``), on the finished mix, in place, in chunks:
 Limits: the search predicts loudness from the energy per 100 ms times the mean squared gain in that window, and
 the reported numbers are then measured again on the result (exact). A mix that cannot reach the band inside the caps,
 or that is silent, is reported with ``plr_met: false`` and a reason. The PLR bands
-are the owner's; which genre family is "EDM" is the author's judgement (``EDM_FAMILIES``). Heuristic, not
+are the owner's; which genre family is "EDM" is the coordinator's ruling (``FAMILY_GROUP``). Heuristic, not
 validated by listening.
 """
 from __future__ import annotations
@@ -57,7 +57,6 @@ FAMILY_GROUP = {
                     "organic"),
     **dict.fromkeys(("pop", "latin", "reggaeton", "arabic"), "shared"),
 }
-EDM_FAMILIES = frozenset(f for f, g in FAMILY_GROUP.items() if g == "edm")
 LOOKAHEAD_MS = 5.0
 RELEASE_MS = 150.0                    # total, split over RELEASE_STAGES cascaded one-poles
 ATTACK_STAGES = 3                     # cascaded moving averages that smooth the gain over the look-ahead
@@ -215,21 +214,6 @@ def limiter_gains(peaks: np.ndarray, ceiling: float, rate: int) -> np.ndarray:
         g = out
     g = np.where(need >= 1.0, np.minimum(g, 1.0), g)
     return np.where(g > 0.99999, 1.0, g).astype(np.float32)
-
-
-def quantize16(pcm: np.ndarray, ceiling_dbtp: float = MASTER_CEILING_DBTP, seed: int = 0) -> tuple[np.ndarray, dict]:
-    """16-bit PCM with seeded TPDF dither (+-1 LSB triangular), then a final true-peak and clip check.
-
-    Not used by the Mix path (it writes float WAV and MP3); here so any 16-bit export dithers once, last, and re-checks
-    the ceiling after quantising. Returns (int16 frames x channels, row)."""
-    x = np.asarray(pcm, np.float64) * 32768.0
-    for c in range(x.shape[1]):                       # an independent seeded stream per channel
-        rng = np.random.default_rng([seed, c])
-        x[:, c] += rng.random(len(x)) - rng.random(len(x))
-    q = np.clip(np.rint(x), -32768, 32767).astype(np.int16)
-    tp = _db(float(_chunk_tp((q / 32768.0).astype(np.float32), 0, len(q)).max(initial=0.0)))
-    return q, {"seed": seed, "dither": "TPDF 1 LSB, one seeded stream per channel", "true_peak_dbtp": round(float(tp), 2),
-               "ceiling_met": bool(tp <= ceiling_dbtp + 0.05), "clip_count": int(np.count_nonzero(np.abs(q) >= 32767))}
 
 
 def _hop_gain_sq(g: np.ndarray, hops: int, hop: int) -> np.ndarray:
