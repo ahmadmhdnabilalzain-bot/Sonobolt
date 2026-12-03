@@ -236,7 +236,7 @@ class Api:
     """RunPod calls through tools/qa/gpu_test/driver.py. Tests replace this object."""
     balance = staticmethod(lambda: D.balance())
     gpu_list = staticmethod(lambda: D.gpu_list())
-    pods = staticmethod(lambda: D.rest("GET", "/pods"))
+    pods = staticmethod(lambda: D.list_pods())
     create = staticmethod(lambda body: D.rest("POST", "/pods", body))
     terminate = staticmethod(lambda pid: D.terminate(pid))
     gone = staticmethod(lambda pid: D.pod_gone(pid))
@@ -659,10 +659,23 @@ def cleanup(api=Api) -> int:
     return 1 if report_pods(api) else 0
 
 
+def list_ours(api, now=None) -> None:
+    """Read-only: prints every `sonobolt-run-*` pod the API shows (id, name, status, deadline). The name's deadline is
+    when the pod deletes itself; the API's creation time is not read, so this is the deadline, not the age."""
+    now = time.time() if now is None else now
+    ours = [p for p in api.pods() if is_ours(p)]
+    print(f"{POD_PREFIX}* pods seen: {len(ours)}")
+    for p in ours:
+        dl = deadline_of(p.get("name"))
+        when = "no deadline in the name" if dl is None else (f"deadline in {int(dl - now)} s" if dl > now else f"deadline passed {int(now - dl)} s ago")
+        print("  pod", p.get("id"), p.get("name"), p.get("desiredStatus"), when)
+
+
 def sweep(api=Api, now=None) -> int:
     """Scheduled. Terminates our pods more than an hour past the deadline in their name (a pod deletes itself at that
     deadline, so one still alive an hour later has leaked). Pods of ours with no readable deadline are reported."""
     now = time.time() if now is None else now
+    list_ours(api, now)
     stale = lambda p: (deadline_of(p.get("name")) or now) + 3600 < now          # noqa: E731
     terminate_ours(api, stale)
     left = 0
@@ -686,6 +699,9 @@ def main(argv) -> int:
         return 2
     try:
         return cmds[argv[1]]()
+    except D.HostUnreachable as e:
+        print(f"::error::RunPod API host did not resolve after {D.DNS_TRIES} tries: {e.host}. No pod was checked or changed.")
+        return 1
     except Refused as e:
         print("REFUSED:", e)
         OUT.mkdir(exist_ok=True)
