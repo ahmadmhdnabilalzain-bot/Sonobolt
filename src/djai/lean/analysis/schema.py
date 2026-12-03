@@ -85,7 +85,11 @@ SCHEMA: dict = {
                 "downbeat_beat_index": {"type": "array", "items": {"type": "integer", "minimum": 0}},
                 "tempo_map": {"type": "array", "items": _obj(["start_s", "end_s", "bpm", "start_beat"], {
                     "start_s": _NUM, "end_s": _NUM, "bpm": _NUM, "start_beat": {"type": "integer"}})},
-                "bar_confidence": _NUMS, "phase_shifts": {"type": "array"}, "high_precision": {"type": "object"}})),
+                "bar_confidence": _NUMS, "phase_shifts": {"type": "array"}, "high_precision": {"type": "object"},
+                # --- package B3: cross-check by an independent tracker (BUILD-LIST item 14), optional ---
+                "crosscheck": {"type": "object"}
+                # --- end package B3 block ---
+            })),
         "key": _block(_obj(["camelot", "traditional", "margin", "ambiguous", "method"], {
             "camelot": {"type": "string", "pattern": "^(1[0-2]|[1-9])[AB]$"}, "traditional": _STR,
             "tonic": _STR, "mode": {"enum": ["major", "minor"]}, "enharmonic": _STR, "margin": _NUM,

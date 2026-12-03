@@ -356,6 +356,9 @@
             },
             "high_precision": {
               "type": "object"
+            },
+            "crosscheck": {
+              "type": "object"
             }
           }
         }
