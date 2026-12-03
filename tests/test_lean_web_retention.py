@@ -563,6 +563,7 @@ def test_a_job_held_back_by_a_failing_deletion_can_still_be_withdrawn(tmp_path, 
         assert not (mgr.job_dir(jid) / "uploads").exists() and not (mgr.job_dir(jid) / "out" / "mix.mp3").exists()
 
 
+@pytest.mark.slow
 def test_a_deletion_that_never_works_alerts_the_operator_once_and_fails_the_job_at_the_age_limit(
         tmp_path, monkeypatch, caplog):
     real = retention._remove

@@ -182,6 +182,7 @@ def _render_deck(name, bpm, nbars, exit_bar=None, lufs=-12.0):
                 exit_bar=exit_bar, info={"choruses": [], "lufs_after_trim": lufs})
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("bpms", [(124, 126, 128), (72, 140, 144)], ids=["direct", "half_double"])
 def test_render_reports_one_effect_per_join_and_keeps_the_echo_out(tmp_path, bpms):
     ds = [_render_deck("a", bpms[0], 50, 40), _render_deck("b", bpms[1], 50, 40, -9.0), _render_deck("c", bpms[2], 40)]

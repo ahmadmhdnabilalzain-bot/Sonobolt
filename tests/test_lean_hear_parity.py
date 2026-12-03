@@ -505,6 +505,7 @@ def test_the_cli_exposes_the_new_ops(toy, tmp_path, capsys):
     assert json.loads(capsys.readouterr().out)["route"] == "clap-moments"
 
 
+@pytest.mark.slow
 def test_every_parity_row_points_at_code_that_exists_and_its_checks_pass():
     res = parity.run()
     assert res["address_errors"] == [], res["address_errors"]
