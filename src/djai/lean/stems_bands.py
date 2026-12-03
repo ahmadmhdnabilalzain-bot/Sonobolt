@@ -176,7 +176,6 @@ def apply_rules(stems: dict, rate: int = SAMPLE_RATE, rules=STATIC, adaptive=())
         if a not in ADAPTIVE:
             raise ValueError(f"adaptive rule {a!r}: one of {ADAPTIVE}")
     orig = {k: np.asarray(stems[k], np.float64) for k in STEMS}
-    removed = {k: [] for k in STEMS}           # parts that stem k receives
     out = {k: v.copy() for k, v in orig.items()}
     rep = {}
 

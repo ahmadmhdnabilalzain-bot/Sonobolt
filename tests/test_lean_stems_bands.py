@@ -137,7 +137,7 @@ def test_cascade_off_is_unchanged_and_on_keeps_the_sum(tmp_path):
     rd = lambda k: sf.read(str(on[k]))[0]
     gap = mix - (rd("drums") + rd("bass") + rd("vocals") + rd("other"))      # 4-stem identity: short by the discarded vocal sub-80 Hz
     assert 0 < (gap ** 2).sum() < 0.02 * (mix ** 2).sum()      # click tails put some energy under 80 Hz in this synthetic song
-    low, hi = B.edge(gap, RATE, "lp", 200.0, 2)[0], B.edge(gap, RATE, "hp", 200.0, 2)[0]
+    hi = B.edge(gap, RATE, "hp", 200.0, 2)[0]
     assert (hi ** 2).sum() < 0.05 * (gap ** 2).sum()                                           # and what is missing is low-frequency
     assert np.abs(rd("melody") - rd("other") - rd("bass")).max() < 1e-5                         # legacy melody = other + bass
 
