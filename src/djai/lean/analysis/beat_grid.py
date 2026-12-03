@@ -25,7 +25,11 @@ import numpy as np
 from ..grid import Grid, refine_grid
 from .schema import status_block
 
-LIMITS = {"beat_interval_cv_pct": 1.0, "max_abs_residual_ms": 20.0, "drift_ms_per_min": 3.0,
+# beat_interval_cv_pct is a reported diagnostic only: Beat This beats are frame-quantised (20 ms), which is
+# zero-mean jitter, not drift, and alone gives a CV above the spec's provisional 1.0 %. The decision rests on the
+# least-squares fit: largest residual, drift and end-to-end drift (and drum offsets).
+QUANTISATION_MS = 20.0
+LIMITS = {"max_abs_residual_ms": 20.0, "drift_ms_per_min": 3.0,
           "end_to_end_drift_ms": 10.0, "drum_offset_range_ms": 15.0}
 MIN_BEATS = 16               # fewer matched beats: the table says "not enough beats", mode is dynamic
 TEMPO_MERGE_BPM = 0.5        # tempo_map: a beat whose local tempo is within this of the segment mean joins it
@@ -37,7 +41,7 @@ HIGH_PRECISION_TRACKER = "small0"
 def _mad_keep(x: np.ndarray, k: float = 3.0) -> np.ndarray:
     med = np.median(x)
     mad = np.median(np.abs(x - med)) * 1.4826
-    return np.abs(x - med) <= k * max(mad, 1e-9)
+    return np.abs(x - med) <= k * max(mad, 0.010)   # floor: quantised beats give MAD ~ 0, which would drop every non-median interval
 
 
 def fit_line(det: np.ndarray, period0: float) -> tuple[float, float]:
@@ -67,7 +71,7 @@ def stability_table(det: np.ndarray, period: float, t0: float, *, drum_offsets_m
     measure is then ``null`` and does not block ``static``, but the table says so)."""
     lim = dict(LIMITS if limits is None else limits)
     det = np.sort(np.asarray(det, float))
-    out = {"beat_interval_cv_pct": None, "max_abs_residual_ms": None, "drift_ms_per_min": None,
+    out = {"beat_interval_cv_pct": None, "beat_interval_cv_corrected_pct": None, "max_abs_residual_ms": None, "drift_ms_per_min": None,
            "end_to_end_drift_ms": None, "drum_offset_range_ms": None, "matched_beats": 0,
            "interval_outliers": 0, "static_ok": False, "failed": [], "thresholds": lim}
     k = np.round((det - t0) / period)
@@ -91,14 +95,17 @@ def stability_table(det: np.ndarray, period: float, t0: float, *, drum_offsets_m
     ok = _mad_keep(ibi)
     out["interval_outliers"] = int((~ok).sum())
     out["beat_interval_cv_pct"] = round(float(ibi[ok].std() / ibi[ok].mean() * 100), 3)
+    # same CV with the variance of a uniform quantisation step (sqrt(2) x step/sqrt(12) per interval) removed
+    q_var = 2 * (QUANTISATION_MS / 1000) ** 2 / 12
+    out["beat_interval_cv_corrected_pct"] = round(float(
+        np.sqrt(max(ibi[ok].var() - q_var, 0.0)) / ibi[ok].mean() * 100), 3)
     out["max_abs_residual_ms"] = round(float(np.abs(rr).max() * 1000), 2)
     slope = float(np.polyfit(tt - tt[0], rr, 1)[0])                      # s per s
     out["drift_ms_per_min"] = round(slope * 60 * 1000, 3)
     out["end_to_end_drift_ms"] = round(float(abs(rr[-1]) * 1000), 2)
     if drum_offsets_ms is not None and len(drum_offsets_ms) >= 2:
         out["drum_offset_range_ms"] = round(float(np.ptp(drum_offsets_ms)), 2)
-    checks = {"beat_interval_cv_pct": out["beat_interval_cv_pct"],
-              "max_abs_residual_ms": out["max_abs_residual_ms"],
+    checks = {"max_abs_residual_ms": out["max_abs_residual_ms"],
               "drift_ms_per_min": abs(out["drift_ms_per_min"]),
               "end_to_end_drift_ms": out["end_to_end_drift_ms"],
               "drum_offset_range_ms": out["drum_offset_range_ms"]}
@@ -163,7 +170,7 @@ def lock_static(grid: Grid, det: np.ndarray, *, offset_s: float = 0.0) -> tuple[
 
 # ------------------------------------------------------------------------------------ mode decision
 def _reason_static(st: dict, resid_ms: float | None) -> str:
-    parts = [f"CV {st['beat_interval_cv_pct']} %", f"max residual {st['max_abs_residual_ms']} ms",
+    parts = [f"max residual {st['max_abs_residual_ms']} ms",
              f"drift {st['drift_ms_per_min']} ms/min", f"end drift {st['end_to_end_drift_ms']} ms"]
     if st["drum_offset_range_ms"] is not None:
         parts.append(f"drum offset range {st['drum_offset_range_ms']} ms")
@@ -212,7 +219,7 @@ def decide(grid0: Grid, raw_beats: np.ndarray, downbeats: np.ndarray, refined: G
         # constant fit says how far from steady the track is.
         _, info, cand = static_candidate(refined)
         ev["static_candidate"] = {"bpm": info["bpm"], **{k: cand[k] for k in
-                                  ("beat_interval_cv_pct", "max_abs_residual_ms", "drift_ms_per_min",
+                                  ("max_abs_residual_ms", "drift_ms_per_min",
                                    "end_to_end_drift_ms", "drum_offset_range_ms", "failed")}}
         if arb:
             why = (f"tempo curve cut held-out drum spread from {arb['input_iqr_ms']} ms (constant) to "
@@ -235,7 +242,7 @@ def decide(grid0: Grid, raw_beats: np.ndarray, downbeats: np.ndarray, refined: G
                                mode="curve")
     curve.beats = np.clip(curve.beats + snap_offset_s, 0, curve.duration)
     ev["static_candidate"] = {"bpm": info["bpm"], **{k: cand[k] for k in
-                              ("beat_interval_cv_pct", "max_abs_residual_ms", "drift_ms_per_min",
+                              ("max_abs_residual_ms", "drift_ms_per_min",
                                "end_to_end_drift_ms", "drum_offset_range_ms", "failed")}}
     ev["curve_vs_detections_ms"] = cinfo.get("curve_vs_detections_ms")
     return curve, {"mode": "dynamic", "mode_reason": _reason_failed(cand), "mode_evidence": ev,

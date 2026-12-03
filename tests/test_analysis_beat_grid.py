@@ -29,10 +29,12 @@ def _clicks(bpm_of_beat, dur=DUR, jitter_ms=1.5, seed=0, t0=0.5):
     return out + rng.normal(0, jitter_ms / 1000, len(out))
 
 
-def _run(beats, dur=DUR, drums=True):
+def _run(beats, dur=DUR, drums=True, true_beats=None):
+    """``true_beats``: where the drums really sit when the detections are quantised or noisy."""
     downs = beats[::4]
     g0 = G.build_grid(beats, downs, dur)
-    onsets = np.sort(np.concatenate([beats, beats + 0.25 * np.gradient(beats)])) if drums else None
+    tb = beats if true_beats is None else true_beats
+    onsets = np.sort(np.concatenate([tb, tb + 0.25 * np.gradient(tb)])) if drums else None
     refined, rinfo = G.refine_grid(g0, beats, downs, onsets=onsets, mode="auto")
     return g0, refined, rinfo, onsets, downs
 
@@ -49,12 +51,36 @@ def test_constant_tempo_is_static_and_passes_the_check():
     st = dec["stability"]
     assert st["static_ok"] and st["failed"] == []
     assert st["max_abs_residual_ms"] < 10 and abs(st["drift_ms_per_min"]) < 1
-    assert "all limits met" in dec["mode_reason"]
+    assert "all limits met" in dec["mode_reason"] and "CV" not in dec["mode_reason"]
     assert g.regular and abs(g.bpm - 128.0) < 0.05
     assert g.bpm == round(g.bpm, 3)                      # stored to 3 decimals
     # one tempo: every grid beat is t0 + k * period
     d = np.diff(g.beats)
     assert np.ptp(d) < 1e-9
+
+
+def _quantised(beats, step=0.02):
+    return np.round(beats / step) * step                  # Beat This output rate: 50 frames per second
+
+
+def test_constant_tempo_snapped_to_a_20ms_grid_is_static():
+    for bpm, seed in ((128.0, 0), (123.456, 1), (96.0, 2)):
+        true = _clicks(lambda k: bpm, jitter_ms=0.0, seed=seed)
+        beats = _quantised(true)
+        g, dec = _decide(beats, true_beats=true)
+        st = dec["stability"]
+        assert dec["mode"] == "static", (bpm, dec["mode_reason"])
+        assert st["static_ok"] and "beat_interval_cv_pct" not in st["failed"]
+        assert st["beat_interval_cv_corrected_pct"] <= st["beat_interval_cv_pct"]
+        assert abs(g.bpm - bpm) < 0.05
+
+
+def test_slow_ramp_on_a_20ms_grid_is_still_dynamic():
+    beats = _quantised(_clicks(lambda k: 128.0 * (1 + 0.003 * k / 250), jitter_ms=0.0))
+    g0 = G.build_grid(beats, beats[::4], DUR)
+    constant, rinfo = G.refine_grid(g0, beats, beats[::4], mode="keep")
+    g, dec = BG.decide(g0, beats, beats[::4], constant, rinfo)
+    assert dec["mode"] == "dynamic" and dec["stability"]["failed"]
 
 
 def test_least_squares_bpm_has_no_buildup_of_drift():
@@ -108,6 +134,7 @@ def test_static_grid_that_fails_the_recheck_switches_to_dynamic():
     assert dec["rechecked"] is True
     assert dec["mode"] == "dynamic"
     assert "max_abs_residual_ms" in dec["mode_reason"] or "drift" in dec["mode_reason"]
+    assert "beat_interval_cv_pct" not in dec["stability"]["failed"]
     assert dec["stability"]["failed"] and dec["stability"]["static_ok"] is False
     assert g.method == "tempo_curve"
 
