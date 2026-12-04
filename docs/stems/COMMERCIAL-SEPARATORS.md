@@ -1,6 +1,6 @@
 # Stem separators we may use commercially: audit and recommendation (step 1, report only)
 
-Sonobolt (code name DJAI). Written 4 December 2026 for the owner's decision of 4 Dec (DJAI-338): our own stem model is
+Sonobolt (code name DJAI). Written 4 December 2026 for the owner's decision of 4 Dec (to be recorded in the ledger by the ledger session, #346): our own stem model is
 on hold; for now use whatever separation is allowed for commercial use. **No product code is changed by this page.**
 It is not legal advice, and nobody has read it as a lawyer (DJAI-336: no lawyer reviews; this is documented research).
 
@@ -24,7 +24,7 @@ It is not legal advice, and nobody has read it as a lawyer (DJAI-336: no lawyer 
 | `cascade` (default) | `stems_local.py` `RECIPES["cascade"]`, `SETTINGS["recipe"]` | SYH Mel-Band Big v1 vocals on the mix, then ep_17 drums on mix minus vocals, Mega53 bass. Local, no audio leaves the machine. |
 | `launch` | same file | ep_17 + Mega53 (vocals blended 0.75/0.25). Kept for comparison. |
 | `htdemucs` | `web/stems.py` `DJAI_STEMS_BACKEND=htdemucs` | Demucs weights; the fallback named in the code. |
-| `sonobolt` (opt-in) | `stems_sonobolt.py`, `SETTINGS["sonobolt_ckpt"]` | Mega53's trunk with three heads, **untrained** surgery (S1). Same licence position as Mega53. On hold with the own model (DJAI-338). |
+| `sonobolt` (opt-in) | `stems_sonobolt.py`, `SETTINGS["sonobolt_ckpt"]` | Mega53's trunk with three heads, **untrained** surgery (S1). Same licence position as Mega53. On hold with the own model (owner decision of 4 Dec). |
 | `own` | `stems_own/` (reference code) | No weights, never default. Not a separator we can use. |
 | MVSEP (hosted) | `web/mvsep.py`, `analyze.import_mvsep`, `cli.py --mvsep-root`, `tools/qa/mvsep_release.py` | Off unless `MVSEP_ENABLED=1` and a key. Never for customer songs (DJAI-110, Terms 9.5). Model: BS-Roformer SW 6-stem. |
 | `tools/qa/stems_*`, `tools/stemlab`, `tools/stemtrain` | measurement only | Scoreboard, held-out and split tools. They *score* models; they are not a product path. Their rows are listed in section 3. |
@@ -222,3 +222,57 @@ outranks it (OWNER-WORKING-RULES).
 and the B gates as runtime checks in the intro builder. **Not measured:** every number a candidate would get here. When
 it exists it should reuse `tools/stemlab/own3_eval.py` and `tools/qa/stems_split.py` so the clips and halves are the
 scoreboard's. I will build it only on the coordinator's go-ahead.
+
+## 8. Option: no separation when the song already has a drum break
+
+Idea (coordinator's, 4 Dec): for a song that already contains a section of full drums and no vocals, use that section
+as it is. No separator runs, so there is no weights licence to read and no GPU cost. **This is a design note only. Nothing
+is built, no song has been scanned, and I do not know how many songs contain such a section.**
+
+### 8.1 How it would find the section
+
+1. **Bars.** Beat This beats and downbeats from `grid.py` (`estimate_beats`, `Grid.bars()`), already in the analysis path.
+   Candidate windows are 4 bars starting on a downbeat, stepped one bar at a time.
+2. **No vocal, no melody.** The repo has no vocal-band detector for a *mix*: `analysis/clean_edit.vocal_activity` and
+   `downbeat.vocal_phrase_starts` read a separated vocal stem, which is what we are avoiding. So this needs a new
+   measure on the mix, and a plain "300 Hz to 3 kHz energy near zero" will not work: kick and snare bodies, toms, and
+   the lower hat and snare crack all put energy in that band. Use the **harmonic** part instead (librosa HPSS, harmonic
+   output): sustained, pitched mid-band energy is a voice, a lead or a pad, and drums contribute little of it. Pass
+   (proposed): harmonic 300 Hz to 3 kHz energy in the window at least 20 dB (proposed) below the song's loudest window's.
+3. **Full drums.** A kick on the beat grid (30 to 120 Hz onsets, at least 3 of 4 beats per bar), a snare or clap on the
+   backbeat, and the percussive fraction of the window's energy above a floor fixed from true-stem clips first.
+4. **Seams.** The window must start and end on a downbeat and not be mid-fill or mid-riser: reuse the `intro.py` and
+   `fills.py` checks rather than a new rule.
+
+### 8.2 What it gives and what it cannot
+
+- It yields **drums plus bass plus whatever else is quiet**, not a drum stem. Bass is harmonic and low: its 30 to 120 Hz
+  body and its 300 to 600 Hz overtones are in the same window, so the section is a rhythm-section loop. For an intro bed
+  that may be fine; for the benchmark's drum SIR it is not comparable, and it cannot supply vocals or any other stem.
+- A **breakdown with a lead or pad** fails step 2; a **vocal-only break** is the opposite. Pop and rap with a continuous vocal or melody may have no
+  qualifying section at all. EDM, house and drum-and-bass often do (drum intros, drop-outs); that is expectation, not a
+  count.
+- Only the song's own audio is used, so the customer's copyright position is unchanged. It removes the model-licence
+  question but not the customer-rights one.
+- **To measure before building:** run the detector on the 30 licence-safe tracks, where true vocal and melody stems exist,
+  and check that every window it picks has true vocal and melody energy below a set line; count how many of the 30 have one.
+  The 25 songs with cached MVSEP stems can serve as an extra reference check (reference only, section 2).
+
+### 8.3 HPSS plus mid/side as a licence-free fallback
+
+- **What is in the repo:** `energy.py` already falls back to `librosa.decompose.hpss` for a percussive source when no
+  drum stem exists (`drum_src = "hpss"`), used for energy features only; `ears/transition_judge.py` also calls HPSS. Nobody
+  has used HPSS output as audio, and no score for it exists. librosa is already a core dependency (ISC licence; the
+  method is a published algorithm, not weights).
+- **HPSS alone:** the percussive output keeps kick and snare transients and drops sustained tones, so it is a rough drum
+  extract. Its failures are structural: consonants, plosives and sibilance are transient and land in the percussive part
+  (vocal in drums, the very leak SIR measures); sustained 808s and tonal toms land in the harmonic part; reverb tails
+  and noise-like hats smear across both.
+- **Mid/side:** vocals are usually centred, so side = L - R removes them. But **kick, snare, bass and often the lead
+  are centred too**, so centre cancellation removes the drums with the vocal; what remains in the side signal is wide
+  material (stereo hats, reverb, pads), which is not the drum stem. Keeping the mid instead keeps the vocal. Pushing
+  HPSS-percussive through a "side-weighted" mix would keep wide hats and lose the kick and snare, so the result is
+  worse for drums than HPSS alone. It also does nothing on mono sources (side is zero).
+- **Bottom line (unmeasured):** expect HPSS (with or without mid/side) to fail the drum SIR > 12 dB gate and to
+  leak vocal consonants; it is useful only as a cheap CPU baseline row in the section 7 benchmark, so that number is on
+  record instead of an opinion. I have not run it.

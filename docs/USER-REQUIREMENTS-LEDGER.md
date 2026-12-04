@@ -629,4 +629,3 @@ No customer tuning field, invented pickup, new kick or blanket body processing.
 Require unchanged3LU actual saved WAV/MP3 seam measurements and existing peak,
 sample/reference/frame/source guards. Source review is not actual acceptance;
 verify on the failing track and another genuine short opening before promotion.
-| DJAI-338 | (4 Dec 2026) Owner decision, relayed by the coordinator: **our own stem model is on hold; for now use whatever stem separation is allowed for commercial use.** Step 1 is a report first: audit every separation path, hosted commercial APIs, one recommended default; no product code until approved. | Report: `docs/stems/COMMERCIAL-SEPARATORS.md` (draft PR, branch `claude/stems-commercial-20261204`). Holds DJAI-330 to 333 (own model). |
