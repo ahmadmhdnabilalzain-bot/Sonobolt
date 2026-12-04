@@ -20,6 +20,8 @@ import intro_inputs as II  # noqa: E402
     ("https://drive.google.com/drive/u/0/folders/1XyZ", "gdrive-folder"),
     ("https://www.dropbox.com/scl/fo/abc/xyz?rlkey=k&dl=0", "dropbox"),
     ("https://www.dropbox.com/s/abc/songs.zip?dl=0", "dropbox"),
+    ("https://www.dropbox.com/t/AbCdEfGh123", "dropbox-transfer"),
+    ("https://dropbox.com/t/AbCdEfGh123?utm=x", "dropbox-transfer"),
     ("https://1drv.ms/u/s!AbCdEf", "onedrive"),
     ("https://onedrive.live.com/?id=1&cid=2", "onedrive"),
     ("https://contoso-my.sharepoint.com/:u:/g/personal/x/y", "onedrive"),
@@ -72,6 +74,8 @@ def test_download_commands_are_https_only_size_capped_and_use_gdown_for_drive(tm
 
     def runner(cmd, capture_output=True, text=True):
         calls.append(cmd)
+        if cmd[0] == "curl":
+            Path(cmd[cmd.index("--output-dir") + 1], "songs.zip").write_bytes(b"PK")
         return subprocess.CompletedProcess(cmd, 0, "", "")
     pub = lambda host, port, proto=0: [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 443))]  # noqa: E731
     F.download("https://drive.google.com/drive/folders/1Xy", tmp_path / "a", "gdrive-folder", runner=runner)
@@ -180,3 +184,96 @@ def test_workflow_takes_the_link_through_the_environment_and_runs_from_main_only
     run_part = wf.split("run: |", 1)[1]
     assert "${{ inputs.url }}" not in run_part and "gdown==" in run_part          # no expansion into the script text; a pinned gdown
     assert "upload-artifact" not in wf
+
+
+# ---------------------------------------------------------------- Dropbox Transfer links (dropbox.com/t/<id>)
+TRANSFER = "https://www.dropbox.com/t/AbCdEfGh123"
+
+
+def test_transfer_link_gets_dl_1_and_keeps_its_path():
+    u = F.dropbox_direct(TRANSFER)
+    assert u == "https://www.dropbox.com/t/AbCdEfGh123?dl=1"
+    assert F.dropbox_direct(TRANSFER + "?dl=0&foo=1").endswith("foo=1&dl=1")
+
+
+def test_find_download_urls_reads_plain_escaped_and_html_entity_links_on_dropbox_hosts_only():
+    html = (r'<a href="https://www.dropbox.com/t/AbCdEfGh123/zip?dl=1&amp;x=1">x</a>'
+            r'<script>{"download_url":"https:\/\/dl.dropboxusercontent.com\/zip_download_get\/Abc?dl=1\u0026t=9"}</script>'
+            r'<a href="https://evil.example/zip?dl=1">no</a><a href="https://www.dropbox.com/about">no</a>'
+            r'<a href="https://www.dropbox.com/t/other/download">maybe</a>')
+    urls = F.find_download_urls(html)
+    assert "https://www.dropbox.com/t/AbCdEfGh123/zip?dl=1&x=1" in urls
+    assert "https://dl.dropboxusercontent.com/zip_download_get/Abc?dl=1&t=9" in urls
+    assert not any("evil.example" in u or u.endswith("/about") for u in urls)
+    assert urls[0].lower().count("dl=1") == 1 and "dl=1" in urls[0].lower()          # dl=1 links first
+
+
+class TransferRunner:
+    """A fake curl: the first request (dl=1 on the Transfer link) answers with `first`, later requests with the next answers."""
+
+    def __init__(self, answers):
+        self.answers, self.calls = list(answers), []
+
+    def __call__(self, cmd, capture_output=True, text=True):
+        self.calls.append(cmd)
+        if cmd[0] != "curl":
+            return subprocess.CompletedProcess(cmd, 0, "", "")
+        kind, payload = self.answers.pop(0) if self.answers else ("fail", None)
+        out = Path(cmd[cmd.index("--output-dir") + 1])
+        if kind == "fail":
+            return subprocess.CompletedProcess(cmd, 22, "", "404")
+        out.mkdir(parents=True, exist_ok=True)
+        (out / ("transfer.zip" if kind == "zip" else "AbCdEfGh123")).write_bytes(payload)
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+
+
+def real_zip(path: Path, members: dict) -> bytes:
+    make_zip(path, members)
+    return path.read_bytes()
+
+
+def test_transfer_dl_1_giving_a_zip_is_taken_as_is(tmp_path):
+    z = real_zip(tmp_path / "t.zip", {"Songs/a.mp3": b"A", "Songs/Disc 2/b.flac": b"B"})
+    r = TransferRunner([("zip", z)])
+    F.download(TRANSFER, tmp_path / "raw", "dropbox-transfer", runner=r)
+    assert len(r.calls) == 1 and r.calls[0][-1] == TRANSFER + "?dl=1"
+    got = F.collect(tmp_path / "raw", tmp_path / "stage")
+    assert sorted(p.name for p in got) == ["a.mp3", "b.flac"] and all(p.parent == tmp_path / "stage" for p in got)          # subfolders flattened
+
+
+def test_transfer_dl_1_giving_html_falls_back_to_the_download_link_in_the_page(tmp_path):
+    z = real_zip(tmp_path / "t.zip", {"x/one.m4a": b"1", "x/y/two.wav": b"2", "x/cover.jpg": b"c"})
+    page = (b"<!DOCTYPE html><html><head></head><body><script>"
+            rb'{"zip":"https:\/\/www.dropbox.com\/t\/AbCdEfGh123\/zip?dl=1\u0026k=7"}</script></body></html>')
+    r = TransferRunner([("html", page), ("zip", z)])
+    F.download(TRANSFER, tmp_path / "raw", "dropbox-transfer", runner=r)
+    assert len(r.calls) == 2 and r.calls[1][-1] == "https://www.dropbox.com/t/AbCdEfGh123/zip?dl=1&k=7"
+    assert [p.name for p in (tmp_path / "raw").iterdir()] == ["transfer.zip"]          # the page itself is gone
+    got = F.collect(tmp_path / "raw", tmp_path / "stage")
+    assert sorted(p.name for p in got) == ["one.m4a", "two.wav"]
+
+
+def test_transfer_page_without_a_download_link_fails_with_a_clear_message(tmp_path):
+    page = b"<html><body>Sign in to download</body></html>"
+    r = TransferRunner([("html", page)])
+    with pytest.raises(SystemExit, match="web page and no download link.*shared link.*Google Drive.*direct link to a zip"):
+        F.download(TRANSFER, tmp_path / "raw", "dropbox-transfer", runner=r)
+
+
+def test_transfer_candidates_that_fail_or_give_pages_end_in_the_same_clear_message(tmp_path):
+    page = b'<html><a href="https://www.dropbox.com/t/AbCdEfGh123/zip?dl=1">z</a><a href="https://www.dropbox.com/t/AbCdEfGh123/download">d</a></html>'
+    r = TransferRunner([("html", page), ("fail", None), ("html", page)])
+    with pytest.raises(SystemExit, match=r"no download link was found.*2 candidate link"):
+        F.download(TRANSFER, tmp_path / "raw", "dropbox-transfer", runner=r)
+
+
+def test_transfer_link_end_to_end_through_the_upload_with_flattened_subfolders(tmp_path, capsys):
+    z = real_zip(tmp_path / "t.zip", {"Album/01 Intro.mp3": b"i" * 8, "Album/Live/02 Live.flac": b"l" * 8, "Album/info.txt": b"t"})
+
+    def fake_download(url, dest, kind, max_gb):
+        assert kind == "dropbox-transfer"
+        F.download(url, dest, kind, max_gb, runner=TransferRunner([("zip", z)]))
+    gh = FakeGh()
+    idx = F.fetch_and_upload(TRANSFER, repo="o/r", downloader=fake_download, runner=gh)
+    assert [(e["order"], e["filename"]) for e in idx["files"]] == [(1, "01 Intro.mp3"), (2, "02 Live.flac")]
+    assert "link kind: dropbox-transfer" in capsys.readouterr().out

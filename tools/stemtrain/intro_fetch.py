@@ -5,7 +5,8 @@ usage: python tools/stemtrain/intro_fetch.py URL [--dry-run] [--release R] [--re
 Runs in the workflow .github/workflows/intro-inputs-fetch.yml (a GitHub-hosted runner, the workflow's own token); cloud sessions
 cannot create releases and the owner is never asked for a GitHub step. The link may be:
 - a Google Drive file or folder (``gdown``; a folder is limited by gdown to its first 50 files: share a zip, or run twice),
-- Dropbox (``?dl=1`` is forced), OneDrive (a file or zip; the shares API turns the link into a direct download),
+- Dropbox (``?dl=1`` is forced; also a Dropbox Transfer link dropbox.com/t/<id>: if ``dl=1`` answers with a web page instead of a zip, the
+  download link inside the page is looked for, otherwise it fails with a clear message), OneDrive (a file or zip; the shares API turns the link into a direct download),
 - a direct https link to an audio file or a zip.
 WeTransfer links need a browser session and are refused with a clear message.
 Only audio is kept (mp3, wav, flac, m4a, aac, ogg, aiff/aif), also from inside zips (an unsafe path in a zip is skipped). Everything else
@@ -46,7 +47,7 @@ def host_of(url: str) -> str:
 
 
 def kind_of(url: str) -> str:
-    """gdrive-file | gdrive-folder | dropbox | onedrive | wetransfer | direct. Only https links are taken."""
+    """gdrive-file | gdrive-folder | dropbox | dropbox-transfer (dropbox.com/t/<id>) | onedrive | wetransfer | direct. Only https links are taken."""
     url = (url or "").strip()
     parts = urllib.parse.urlsplit(url)
     if parts.scheme != "https" or not parts.hostname:
@@ -55,7 +56,7 @@ def kind_of(url: str) -> str:
     if host in DRIVE_HOSTS:
         return "gdrive-folder" if "/folders/" in parts.path or parts.path.rstrip("/").endswith("/folders") else "gdrive-file"
     if host in DROPBOX_HOSTS:
-        return "dropbox"
+        return "dropbox-transfer" if parts.path.startswith("/t/") else "dropbox"
     if host in ONEDRIVE_HOSTS or host.endswith(".sharepoint.com"):
         return "onedrive"
     if host in WETRANSFER_HOSTS:
@@ -96,6 +97,74 @@ def run(cmd: list[str], runner=subprocess.run) -> None:
         raise SystemExit(f"{cmd[0]} failed ({r.returncode}): {tail}")
 
 
+DROPBOX_DOWNLOAD_HOST_SUFFIXES = ("dropbox.com", "dropboxusercontent.com")
+MAX_PAGE_BYTES = 4 << 20
+
+
+def looks_like_html(path: Path) -> bool:
+    try:
+        with open(path, "rb") as f:
+            head = f.read(2048).lstrip().lower()
+    except OSError:
+        return False
+    return head.startswith((b"<!doctype html", b"<html", b"<head", b"<?xml")) or b"<html" in head[:512]
+
+
+def find_download_urls(html: str) -> list[str]:
+    """Dropbox download links inside a Transfer page, best first: https links on a Dropbox host that say dl=1, 'download' or 'zip'."""
+    import re
+    text = html.replace("\\/", "/").replace("\\u0026", "&").replace("&amp;", "&").replace("\\u003d", "=")
+    out: list[str] = []
+    for m in re.finditer(r"https://[A-Za-z0-9._~:/?#\[\]@!$&'()*+,;=%-]+", text):
+        u = m.group(0).rstrip(".,;)'\"")
+        host = host_of(u)
+        if not host.endswith(DROPBOX_DOWNLOAD_HOST_SUFFIXES):
+            continue
+        low = u.lower()
+        if "dl=1" in low or "download" in low or "/zip" in low or "zip_download" in low:
+            if u not in out:
+                out.append(u)
+    out.sort(key=lambda u: (0 if "dl=1" in u.lower() else 1, len(u)))
+    return out
+
+
+def audio_or_zip_files(dest: Path) -> list[Path]:
+    return [p for p in dest.rglob("*") if p.is_file() and p.suffix.lower() in AUDIO_EXT + (".zip",) and not looks_like_html(p)]
+
+
+def fetch_dropbox(url: str, dest: Path, max_gb: float, runner=subprocess.run) -> None:
+    """Dropbox shared links and Transfer links: dl=1 first. A page (HTML) instead of the files: look for the download link inside it."""
+    def curl(target: str) -> None:
+        run(["curl", "-fL", "--proto", "=https", "--proto-redir", "=https", "--max-filesize", str(int(max_gb * (1 << 30))), "--retry", "3",
+             "-sS", "-OJ", "--output-dir", str(dest), target], runner)
+
+    curl(dropbox_direct(url))
+    pages = [p for p in dest.rglob("*") if p.is_file() and looks_like_html(p)]
+    if not pages:
+        if any(p.is_file() for p in dest.rglob("*")):
+            return
+        raise SystemExit("the Dropbox link gave no file")
+    tried: list[str] = []
+    for page in pages:
+        if page.stat().st_size > MAX_PAGE_BYTES:
+            continue
+        candidates = find_download_urls(page.read_text(encoding="utf-8", errors="replace"))
+        page.unlink()
+        for cand in candidates[:5]:
+            tried.append(cand)
+            try:
+                curl(cand)
+            except SystemExit:
+                continue
+            if audio_or_zip_files(dest):
+                return
+            for p in [p for p in dest.rglob("*") if p.is_file() and looks_like_html(p)]:
+                p.unlink()
+    raise SystemExit("the Dropbox link answered with a web page and no download link was found in it"
+                     + (f" ({len(tried)} candidate link(s) did not give files)" if tried else "")
+                     + ": please send a Dropbox shared link (dropbox.com/scl/... or /s/...), a Google Drive link, or a direct link to a zip")
+
+
 def download(url: str, dest: Path, kind: str, max_gb: float = 6.0, runner=subprocess.run, resolve=socket.getaddrinfo) -> None:
     """Fetch the link into dest. gdown for Drive, curl (https only, size-capped, server file name) for the rest."""
     dest.mkdir(parents=True, exist_ok=True)
@@ -111,7 +180,10 @@ def download(url: str, dest: Path, kind: str, max_gb: float = 6.0, runner=subpro
     if kind == "gdrive-file":
         run(["gdown", "--fuzzy", url, "-O", str(dest) + "/"], runner)
         return
-    target = {"dropbox": dropbox_direct, "onedrive": onedrive_direct}.get(kind, lambda u: u)(url)
+    if kind in ("dropbox", "dropbox-transfer"):
+        fetch_dropbox(url, dest, max_gb, runner)
+        return
+    target = {"onedrive": onedrive_direct}.get(kind, lambda u: u)(url)
     if kind == "direct":
         refuse_private_host(target, resolve)
     run(["curl", "-fL", "--proto", "=https", "--proto-redir", "=https", "--max-filesize", str(int(max_gb * (1 << 30))), "--retry", "3",
