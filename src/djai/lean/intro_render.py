@@ -252,7 +252,8 @@ def render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan: 
                 layers.append(intro_fx.snare_roll_layer(snare, rate, entry, beat))
             if "suck_back" in effects:
                 quiet = intro_pick.level_db(vocals[g:g + beat]) < intro_fx.FLOOR_DBFS
-                layers.append(intro_fx.suck_back_layer((other if quiet else vocals)[g:g + beat], rate, entry, beat))
+                src = vocals if not quiet else other if intro_pick.level_db(other[g:g + beat]) >= intro_fx.FLOOR_DBFS else mix   # DJAI-408: never an empty swell
+                layers.append(intro_fx.suck_back_layer(src[g:g + beat], rate, entry, beat))
             if "vocal_echo" in effects:
                 layers.append(intro_fx.echo_layer(vocals[hook[0]:hook[1]], rate, entry, beat, 240.0 / bar_s))
             y = intro_fx.post_fx(y, layers, rate, entry)

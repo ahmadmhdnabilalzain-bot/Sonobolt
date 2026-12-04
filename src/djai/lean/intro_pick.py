@@ -27,6 +27,7 @@ MODERATE_DB = 3.0              # [proposal] "moderate energy": the entry bar is 
 # (``intro_fx.suck_back_layer``, the song's own first beat reversed through the reverb, ending hard on the entry). The
 # render has no short riser: ``riser`` is the 4-bar noise riser, too long for a default, so the swell is the second part.
 SAFE_DEFAULT = ("hp_sweep", "suck_back")
+LAST_BAR_ELEMENT = frozenset({"suck_back", "riser", "snare_roll", "scratch"})    # each one is heard in the last bar and the muted beat
 # Plan flags that are information only: they describe the song or the grid but say nothing against any effect, so they
 # neither pick the fallback rule nor remove effects (``intro_anchor`` raises them; ``intro_render`` reads them separately).
 INFO_FLAGS = frozenset({"whole_song_drift", "whole_song_outliers", "tempo_change_later", "tempo_change_before",
@@ -36,9 +37,8 @@ INFO_FLAGS = frozenset({"whole_song_drift", "whole_song_outliers", "tempo_change
 # safe default.
 GRID_UNSAFE_FLAGS = frozenset({"live_drift", "tempo_change", "tempo_fold_failed"})
 # Clean = the matrix pick reduced to mute / crossfade / HPF sweep, per rule (the mute and the crossfade are under every
-# level). Rules with no sweep of their own take the sweep in Clean, so no level ends bare.
-CLEAN = {1: ["hp_sweep"], "1b": ["hp_sweep"], 2: ["hp_sweep"], 3: ["hp_sweep"], 4: ["hp_sweep"], 5: ["hp_sweep"],
-         "fallback": ["hp_sweep"], "forced": ["hp_sweep"]}
+# level). Clean is the safe default for every rule: the sweep and the last-bar swell, so no level ends bare or on a silent beat.
+CLEAN = {r: list(SAFE_DEFAULT) for r in (1, "1b", 2, 3, 4, 5, "fallback", "forced")}
 LEVELS = ("clean", "club", "hype")
 
 
@@ -143,8 +143,10 @@ def effects_for(level: str, p: dict, *, hook: bool) -> list[str]:
     if level == "clean":
         return list(CLEAN[p["rule"]])
     fx = list(p["effects"])
-    if "hp_sweep" not in fx and "bass_dropout" not in fx:      # DJAI-408: the 2-bar sweep is under every pick that can carry it;
-        fx.append("hp_sweep")                                   # the bass drop-out re-adds the bass layer over the sweep: it stays alone
+    if "hp_sweep" not in fx and "bass_dropout" not in fx:      # DJAI-408: the 2-bar sweep is under every pick that can carry it
+        fx.append("hp_sweep")                                   # (the bass drop-out re-adds the bass layer over the sweep: it stays without)
+    if not LAST_BAR_ELEMENT & set(fx):                          # ... and the last bar carries an element: it also fills the muted beat
+        fx.append("suck_back")
     if level == "hype" and hook and p["primary"] not in ("suck_back", "scratch") and "vocal_echo" not in fx:
         fx.append("vocal_echo")
     assert not ("scratch" in fx and ("riser" in fx or "suck_back" in fx)) and not ("riser" in fx and "suck_back" in fx)

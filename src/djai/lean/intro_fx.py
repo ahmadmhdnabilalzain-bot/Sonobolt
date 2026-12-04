@@ -27,6 +27,7 @@ from .mix.effects import hp_sweep
 # sweep, so the 20-120 Hz band sat at full level until ~1 s before the entry and the "sweep" was a ~1 s notch beside the mute.
 SWEEP_HZ = (30.0, 1200.0)
 SWEEP_BARS = 2
+SWEEP_CURVE = 1.0                             # exponential in time: the cutoff has left the bass by the middle of the sweep (mix.effects default is 1.6)
 SWEEP_BEATS = 4 * SWEEP_BARS
 WIDTH_BARS = 2                                # Side 100 % -> 0 % over the last 2 bars
 MONO_LOOP_DB = -60.0                          # Side this far under Mid: the loop is already mono (skip, flag)
@@ -81,7 +82,7 @@ def shape_loop(loop: np.ndarray, rate: int, entry: int, beat: int, mute_start: i
     y, flags = np.array(loop, copy=True), []
     if "hp_sweep" in effects:
         a = max(0, mute_start - SWEEP_BEATS * beat)
-        y[a:mute_start] = hp_sweep(y[a:mute_start], rate, *SWEEP_HZ)
+        y[a:mute_start] = hp_sweep(y[a:mute_start], rate, *SWEEP_HZ, curve=SWEEP_CURVE)
     if "width_collapse" in effects:
         a = entry - WIDTH_BARS * 4 * beat
         mid, side = (y[a:, 0] + y[a:, 1]) / 2, (y[a:, 0] - y[a:, 1]) / 2

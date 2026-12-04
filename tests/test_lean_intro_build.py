@@ -208,19 +208,19 @@ def test_matrix_rules_fire_in_priority_order_and_say_why():
 
 def test_energy_scales_the_pick_and_never_pairs_a_riser_with_a_suck_back():
     p = intro_pick.pick(sig(bpm=120.0, delta_e_drop_db=2.0))
-    assert intro_pick.effects_for("clean", p, hook=True) == ["hp_sweep"]                 # rule 3 keeps its sweep
+    assert intro_pick.effects_for("clean", p, hook=True) == ["hp_sweep", "suck_back"]                 # rule 3 keeps its sweep
     vs = {"kind": "pickup", "pickup_s": 0.5, "moderate": True}
-    assert intro_pick.effects_for("clean", intro_pick.pick(sig(vocal_start=vs)), hook=True) == ["hp_sweep"]       # rule 1: the mute and the sweep
+    assert intro_pick.effects_for("clean", intro_pick.pick(sig(vocal_start=vs)), hook=True) == ["hp_sweep", "suck_back"]       # rule 1: the mute and the sweep
     assert intro_pick.effects_for("clean", intro_pick.pick(sig(bpm=100.0, delta_e_drop_db=None, r_sub=0.7)),
-                                  hook=True) == ["hp_sweep"]                                                      # rule 4: no drop-out, the sweep
-    assert intro_pick.effects_for("clean", intro_pick.pick(sig(flags=["live_drift"])), hook=True) == ["hp_sweep"]       # fallback: the sweep
+                                  hook=True) == ["hp_sweep", "suck_back"]                                                      # rule 4: no drop-out, the sweep
+    assert intro_pick.effects_for("clean", intro_pick.pick(sig(flags=["live_drift"])), hook=True) == ["hp_sweep", "suck_back"]       # fallback: the sweep
     assert intro_pick.effects_for("clean", intro_pick.pick(sig(bpm=100.0, delta_e_drop_db=None, r_sub=0.3, vocal_start={
-        "kind": "immediate", "pickup_s": 0.0, "moderate": True})), hook=True) == ["hp_sweep"]                        # rule 5: no suck-back, the sweep
-    assert intro_pick.effects_for("club", p, hook=True) == p["effects"]
-    assert intro_pick.effects_for("hype", p, hook=True) == p["effects"] + ["vocal_echo"]       # one support layer at most
-    assert intro_pick.effects_for("hype", p, hook=False) == p["effects"]
+        "kind": "immediate", "pickup_s": 0.0, "moderate": True})), hook=True) == ["hp_sweep", "suck_back"]                        # rule 5: no suck-back, the sweep
+    assert intro_pick.effects_for("club", p, hook=True) == p["effects"] + ["suck_back"]        # DJAI-408: a last-bar element under every pick
+    assert intro_pick.effects_for("hype", p, hook=True) == p["effects"] + ["suck_back", "vocal_echo"]       # one support layer at most
+    assert intro_pick.effects_for("hype", p, hook=False) == p["effects"] + ["suck_back"]
     rise = intro_pick.pick(sig())
-    assert intro_pick.effects_for("clean", rise, hook=False) == ["hp_sweep"]            # rule 2: the riser's Clean is the sweep
+    assert intro_pick.effects_for("clean", rise, hook=False) == ["hp_sweep", "suck_back"]            # rule 2: the riser's Clean is the sweep
     sb = {"primary": "suck_back", "effects": ["suck_back"]}
     assert "vocal_echo" not in intro_pick.effects_for("hype", sb, hook=True)                  # both are vocal
     with pytest.raises(AssertionError):
@@ -433,12 +433,13 @@ def test_every_picked_effect_renders_and_the_edit_passes_qa_at_hype(forced, monk
     monkeypatch.setattr(intro_fx, "CREST_MIN", 1.0)                                       # the fixture's clap is not a crack
     monkeypatch.setattr(intro_fx, "find_hook", lambda v, r, bt, span: (b + beat, b + 2 * beat))
     r = intro_render.render_edit(c.audio, stems_of(c), c.rate, plan, level="hype", family="house", sections=sec)
-    base = [] if ("hp_sweep" in forced or "bass_dropout" in forced) else ["hp_sweep"]       # DJAI-408: the 2-bar sweep under every pick that can carry it
+    base = ([] if ("hp_sweep" in forced or "bass_dropout" in forced) else ["hp_sweep"]) + (
+        [] if {"suck_back", "riser", "snare_roll", "scratch"} & set(forced) else ["suck_back"])   # DJAI-408: the 2-bar sweep and a last-bar element
     want = forced + base + ([] if forced == ["suck_back"] else ["vocal_echo"])             # Hype adds one support layer, never to a suck-back
     assert r["status"] == "ok" and r["level_used"] == "hype" and r["attempts"][0]["effects"] == want
     assert r["qa"].passed and np.array_equal(r["audio"][int(round(r["edit"].entry_s * RATE)):], r["edit"].source)
     clean = intro_render.render_edit(c.audio, stems_of(c), c.rate, plan, level="clean", family="house", sections=sec)
-    assert clean["attempts"][0]["effects"] == ["hp_sweep"] and clean["status"] == "ok"            # every rule keeps the sweep in Clean
+    assert clean["attempts"][0]["effects"] == ["hp_sweep", "suck_back"] and clean["status"] == "ok"            # Clean is the safe default for every rule
 
 
 # --- PR-5: the turntable scratch -------------------------------------------------------------
@@ -478,9 +479,9 @@ def test_scratch_is_rule_1b_after_the_pickup_rule_and_never_with_clean_a_riser_o
     assert p["rule"] == "1b" and p["primary"] == "scratch" and p["effects"] == ["scratch"] and "crest 6.0" in p["why"]
     assert intro_pick.pick(sig(bpm=100.0, scratch=on, vocal_start={"kind": "pickup", "pickup_s": 0.5, "moderate": True}))["rule"] == 1
     assert intro_pick.pick(sig(scratch=on))["rule"] == "1b"                                                  # before the energy rules
-    assert intro_pick.effects_for("clean", p, hook=True) == ["hp_sweep"]                                            # Clean: the sweep
-    assert intro_pick.effects_for("club", p, hook=True) == ["scratch"]
-    assert intro_pick.effects_for("hype", p, hook=True) == ["scratch"]                                       # no echo beside it
+    assert intro_pick.effects_for("clean", p, hook=True) == ["hp_sweep", "suck_back"]                                            # Clean: the sweep
+    assert intro_pick.effects_for("club", p, hook=True) == ["scratch", "hp_sweep"]
+    assert intro_pick.effects_for("hype", p, hook=True) == ["scratch", "hp_sweep"]                           # no echo beside it
     with pytest.raises(AssertionError):
         intro_pick.effects_for("club", {"primary": "scratch", "effects": ["scratch", "riser"]}, hook=False)
 
@@ -565,7 +566,7 @@ def test_a_scratch_edit_passes_qa_and_clean_falls_back_to_the_mute(monkeypatch):
     assert np.array_equal(r["audio"][int(round(e.entry_s * RATE)):], e.source)
     json.dumps(r["pick"])
     clean = intro_render.render_edit(mix, stems, c.rate, plan, level="clean", family="hip_hop")
-    assert clean["attempts"][0]["effects"] == ["hp_sweep"] and clean["status"] == "ok"                              # Clean never scratches
+    assert clean["attempts"][0]["effects"] == ["hp_sweep", "suck_back"] and clean["status"] == "ok"                              # Clean never scratches
     house = intro_render.render_edit(mix, stems, c.rate, plan, level="hype", family="house")
     assert house["pick"]["signals"]["scratch"]["red_light"] == "house" and house["pick"]["rule"] != "1b"
 

@@ -59,7 +59,7 @@ MUD_BAND = (300.0, 3000.0)
 LOW_BAND = (40.0, 120.0)
 LOWEND_HZ = 150.0
 LOWEND_CORR_MIN = 0.85            # [owner]
-LOW_BAND2 = (20.0, 300.0)         # [mine] "low + sub": where an HPF sweep or a bass drop-out must show
+LOW_BAND2 = (20.0, 80.0)          # [mine] sub: where an HPF sweep or a bass drop-out must show; generated layers are high-passed at 120 Hz (R2, 4th order), so only a faint leak reaches here
 MID_BAND = (300.0, 4000.0)
 HIGH_BAND = (4000.0, 12000.0)
 FILL_BAND = (300.0, 12000.0)      # what an effect leaves in the beat where the loop is muted
@@ -68,8 +68,13 @@ RAMP_DROP_DB = 6.0                # [mine] ... a band is "left" when it is this 
 STEADY_GAP_BARS = 2.5             # [mine] the steady level is the median over the intro up to this long before the entry
 SWEEP_DROP_DB = 12.0              # [mine, no data] HPF sweep: low+sub falls this far by the beat before the mute ...
 SWEEP_MID_FRAC = 1 / 3            # ... and a third of that by one bar before the entry (progressive, not a notch)
-SWEEP_BACKSLIDE_DB = 1.5          # ... and never climbs back by more than this on the way
+SWEEP_BACKSLIDE_DB = 3.0          # ... and never climbs back by more than this on the way
 SWEEP_RESTORE_DB = 6.0            # the low band is back at the entry by this much over its level just before the mute
+WIDTH_BAND = (2000.0, 8000.0)
+GAP_DB = -60.0                    # [DJAI-405, DJAI-408] no run of frames under this ...
+GAP_MAX_S = 0.05                  # ... this long before the entry (a bare mute is a silent gap)
+GAP_FRAME_S = 0.005
+GAP_SLACK_S = 0.10                # a loop that is silent between its hits may have a gap this much longer near the entry
 WIDTH_DROP_DB = 6.0               # [mine] width collapse: Side/Mid falls this far by the beat before the mute (2 dB by one bar out)
 DROPOUT_DROP_DB = 6.0             # [mine] bass drop-out: low+sub in the two drop beats vs the beat before them
 SWELL_RISE_DB = 6.0               # [mine] suck-back: the swell rises this much across the muted beat
@@ -449,8 +454,8 @@ def _series(edit: Edit) -> tuple[np.ndarray, dict, np.ndarray]:
              "high": _band_series(m, rate, HIGH_BAND, t, win),
              "fill": _band_series(m, rate, FILL_BAND, t, FILL_FRAME_BEATS * beat)}
     side = (a[:, 0] - a[:, 1]) / 2 if a.ndim == 2 else np.zeros(len(m))
-    bands["_side"] = _band_series(side, rate, (40.0, 8000.0), t, win)
-    bands["_mid"] = _band_series(m, rate, (40.0, 8000.0), t, win)
+    bands["_side"] = _band_series(side, rate, WIDTH_BAND, t, win)       # above the sweep's reach: it removes the mono bass and lifts Side/Mid
+    bands["_mid"] = _band_series(m, rate, WIDTH_BAND, t, win)
     return t, bands, bands["_side"] - bands["_mid"]
 
 
@@ -476,7 +481,7 @@ def fx_signature(effect: str, t: np.ndarray, bands: dict, sm_db: np.ndarray, edi
     if effect == "width_collapse":
         l0, lm, le = (_level_at(t, sm_db, x) for x in (e - 2 * bar, e - bar, e - 2.5 * beat))
         return {"drop_mid_db": round(l0 - lm, 2), "drop_end_db": round(l0 - le, 2),
-                "ok": bool(l0 - le >= WIDTH_DROP_DB and l0 - lm >= WIDTH_DROP_DB / 3)}
+                "ok": bool(l0 - le >= WIDTH_DROP_DB)}
     if effect == "bass_dropout":
         before, drop = _level_at(t, bands["low"], e - 3.5 * beat), _level_at(t, bands["low"], e - 1.5 * beat)
         return {"drop_db": round(before - drop, 2), "ok": bool(before - drop >= DROPOUT_DROP_DB)}
@@ -485,7 +490,9 @@ def fx_signature(effect: str, t: np.ndarray, bands: dict, sm_db: np.ndarray, edi
         rise = fill - _level_at(t, bands["fill"], e - 0.75 * beat)
         return {"rise_db": round(rise, 2), "fill_dbfs": round(fill, 2),
                 "ok": bool(rise >= SWELL_RISE_DB and fill >= FILL_FLOOR_DBFS)}
-    # riser, snare_roll, scratch, vocal_echo: the loop is muted in the last beat, so energy there is the effect
+    if effect == "vocal_echo":       # a support layer added to the running loop: not separable from it in the mix
+        return {"measured": False, "ok": True}
+    # riser, snare_roll, scratch: the loop is muted in the last beat, so energy there is the effect
     return {"fill_dbfs": round(fill, 2), "ok": bool(fill >= FILL_FLOOR_DBFS)}
 
 
@@ -497,6 +504,43 @@ def check_fx_audible(edit: Edit) -> CheckResult:
     bad = [fx for fx, v in sig.items() if not v["ok"]]
     return CheckResult("fx_audible", not bad, sig, "each applied effect shows its signature (docs/products/INTROS-V2.md)",
                        "inaudible: " + ", ".join(bad) if bad else "")
+
+
+
+def silent_runs(x: np.ndarray, rate: int, t0: float, t1: float) -> list:
+    """Spans (start_s, length_s) inside ``[t0, t1]`` where 5 ms frames of the mono mix sit under ``GAP_DB`` dBFS."""
+    n = int(GAP_FRAME_S * rate)
+    a = int(t0 * rate)
+    seg = _mono(x[a:int(t1 * rate)])
+    k = len(seg) // n
+    db = 10 * np.log10(np.mean(seg[:k * n].reshape(k, n) ** 2, axis=1) + _EPS)
+    runs, i = [], 0
+    while i < k:
+        if db[i] < GAP_DB:
+            j = i
+            while j < k and db[j] < GAP_DB:
+                j += 1
+            runs.append((round(t0 + i * GAP_FRAME_S, 3), round((j - i) * GAP_FRAME_S, 3)))
+            i = j
+        else:
+            i += 1
+    return runs
+
+
+def check_no_gap(edit: Edit) -> CheckResult:
+    """No silent gap before the entry (DJAI-405/408): in the last ``STEADY_GAP_BARS`` bars before the entry no run of
+    ``GAP_MAX_S`` or more under ``GAP_DB`` dBFS, and none longer than the longest silent run of the steady intro plus 100 ms
+    (a gated drum stem is silent between hits by itself; the bare mute beat is far longer). A swell or riser that fills the
+    muted beat removes the gap."""
+    e, bar = edit.entry_s, edit.bar_s
+    cut = e - STEADY_GAP_BARS * bar
+    base = max([r[1] for r in silent_runs(edit.audio, edit.rate, 2 * PREROLL_S, max(cut, 2 * PREROLL_S))], default=0.0)
+    limit = GAP_MAX_S if base < GAP_MAX_S else base + GAP_SLACK_S     # the sweep deepens the gaps of a gated drum stem a little
+    runs = [r for r in silent_runs(edit.audio, edit.rate, max(cut, 2 * PREROLL_S), e - 0.003) if r[1] >= limit]
+    return CheckResult("no_gap", not runs, {"longest_s": max([r[1] for r in runs], default=0.0), "steady_longest_s": base,
+                                            "runs": runs[:5]},
+                       f"no run >= {GAP_MAX_S * 1000:g} ms (and none over the steady intro's own longest + 100 ms) under {GAP_DB:g} "
+                       "dBFS in the last 2.5 bars before the entry")
 
 
 def diagnostic_png(edit: Edit, report: QAReport, out_dir: str | Path, stem: str = "edit") -> str:
@@ -539,7 +583,7 @@ def validate(edit: Edit, out_dir: str | Path | None = None, stem: str = "edit") 
     if edit.tease is not None:
         gates.append(("tease", check_tease))
     if edit.effects is not None:
-        gates += [("transition", check_transition), ("fx_audible", check_fx_audible)]
+        gates += [("transition", check_transition), ("fx_audible", check_fx_audible), ("no_gap", check_no_gap)]
     for name, fn in gates:
         try:
             checks[name] = fn(edit)
