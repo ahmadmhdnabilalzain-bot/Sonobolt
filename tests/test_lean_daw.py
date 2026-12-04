@@ -281,6 +281,7 @@ def _scene():
     return arr
 
 
+@pytest.mark.slow
 def test_chunked_render_matches_single_chunk():
     whole = render(_scene(), chunk=1 << 22)
     assert whole.chunks == 1

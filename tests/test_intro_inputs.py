@@ -57,13 +57,14 @@ class FakeGh:
         out, rc = "", 0
         if sub == ["repo", "view"]:
             out = json.dumps({"nameWithOwner": "o/r"})
-        elif sub == ["release", "view"]:
-            rc = 0 if self.release else 1
-        elif sub == ["release", "download"]:
-            if self.index is None:
-                rc = 1
-            else:
-                (Path(cmd[cmd.index("--dir") + 1]) / I.INDEX).write_text(json.dumps(self.index))
+        elif sub[0] == "api" and "/releases?" in cmd[2]:          # the listing: a draft is found here, `gh release view <tag>` would not show it
+            rows = []
+            if self.release:
+                assets = [{"id": 7, "name": I.INDEX, "state": "uploaded"}] if self.index is not None else []
+                rows = [{"tag_name": I.RELEASE, "name": I.RELEASE, "draft": True, "assets": assets}]
+            out = json.dumps(rows)
+        elif sub[0] == "api" and "/releases/assets/7" in cmd[-1]:
+            out = json.dumps(self.index)
         elif sub == ["release", "create"]:
             self.release = True
         elif sub == ["release", "upload"]:

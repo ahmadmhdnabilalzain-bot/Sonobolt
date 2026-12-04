@@ -1,6 +1,6 @@
 """Fetch the owner's songs from a share link and put them into the private intro-test release (DJAI-387).
 
-usage: python tools/stemtrain/intro_fetch.py URL [--dry-run] [--release R] [--repo OWNER/NAME] [--max-gb 6]
+usage: python tools/stemtrain/intro_fetch.py URL [URL ...] [--dry-run] [--release R] [--repo OWNER/NAME] [--max-gb 6]
 
 Runs in the workflow .github/workflows/intro-inputs-fetch.yml (a GitHub-hosted runner, the workflow's own token); cloud sessions
 cannot create releases and the owner is never asked for a GitHub step. The link may be:
@@ -35,7 +35,7 @@ import intro_inputs as II  # noqa: E402
 
 AUDIO_EXT = II.AUDIO_EXT
 DRIVE_HOSTS = {"drive.google.com", "docs.google.com"}
-DROPBOX_HOSTS = {"dropbox.com", "www.dropbox.com", "dl.dropboxusercontent.com"}
+DROPBOX_HOSTS = {"dropbox.com", "www.dropbox.com"}          # *.dropboxusercontent.com (temporary direct links) are plain direct links
 ONEDRIVE_HOSTS = {"1drv.ms", "onedrive.live.com", "onedrive.com", "www.onedrive.com"}
 WETRANSFER_HOSTS = {"wetransfer.com", "we.tl", "www.wetransfer.com"}
 GDOWN_FOLDER_CAP = 50
@@ -260,20 +260,75 @@ def report(files: list[Path], ignored: list) -> None:
     print(f"total duration: {int(total // 60)} min {int(total % 60)} s")
 
 
-def fetch_and_upload(url: str, release: str = II.RELEASE, repo: str | None = None, dry_run: bool = False, max_gb: float = 6.0,
+MAX_LINKS = 200
+
+def split_links(text) -> list[str]:
+    """The links of the `url` input: one or many https links separated by whitespace or newlines (a list is taken as is). Order kept,
+    repeats dropped. A link that is not https is refused by number, never by its text."""
+    parts = text.split() if isinstance(text, str) else [str(t).strip() for t in text]
+    links = list(dict.fromkeys(p for p in parts if p))
+    if not links:
+        raise SystemExit("no link given")
+    if len(links) > MAX_LINKS:
+        raise SystemExit(f"{len(links)} links; at most {MAX_LINKS} in one run")
+    for i, u in enumerate(links, 1):
+        try:
+            kind_of(u)
+        except SystemExit:
+            raise SystemExit(f"link {i} of {len(links)} is not an https URL") from None
+    return links
+
+
+def scrub(text: str) -> str:
+    """A message without any URL in it (tool errors can quote the link)."""
+    import re
+    return re.sub(r"https?://\S+", "<link>", str(text))
+
+
+def mask_links(links: list[str]) -> None:
+    """Tell GitHub Actions to hide each link in every later log line (single-use temp links are secrets). The command line itself is not shown."""
+    for u in links:
+        print(f"::add-mask::{u}", flush=True)
+
+
+def links_from_event(path: str) -> str:
+    """The `url` input read from the workflow event file, so the links never appear in the step's env: block or script text."""
+    with open(path, encoding="utf-8") as f:
+        return str(((json.load(f).get("inputs") or {}).get("url")) or "")
+
+
+def fetch_and_upload(links, release: str = II.RELEASE, repo: str | None = None, dry_run: bool = False, max_gb: float = 6.0,
                      downloader=download, runner=subprocess.run) -> dict:
-    kind = kind_of(url)
-    print(f"link kind: {kind}")
+    """Every link in order into one staging folder, one upload at the end (numbering and the index in one pass). A link that fails or has no
+    audio is skipped and named by its number and host; the run fails only when no link gave any audio. URLs are never printed."""
+    links = split_links(links)
+    n = len(links)
     work = Path(tempfile.mkdtemp(prefix="intro-fetch-"))
     try:
-        raw, stage = work / "raw", work / "audio"
-        downloader(url, raw, kind, max_gb)
+        stage = work / "audio"
         ignored: list = []
-        files = collect(raw, stage, ignored=ignored)
+        files: list[Path] = []
+        failed: list[str] = []
+        for i, url in enumerate(links, 1):
+            kind = kind_of(url)
+            label = f"link {i}/{n} ({host_of(url)}, {kind})"
+            raw = work / f"raw{i}"
+            try:
+                downloader(url, raw, kind, max_gb)
+                got = collect(raw, stage, ignored=ignored)
+                if not got:
+                    raise SystemExit("no audio files in it")
+                files += got
+                print(f"{label}: {len(got)} audio file(s)", flush=True)
+            except (SystemExit, OSError) as e:
+                failed.append(str(i))
+                print(f"::warning::{label}: skipped: {scrub(e)[:300]}", flush=True)
+            finally:
+                shutil.rmtree(raw, ignore_errors=True)          # the downloaded originals are not needed once the audio is staged
         if not files:
-            raise SystemExit(f"no audio files ({', '.join(AUDIO_EXT)}) in that link; {len(ignored)} other file(s) ignored")
+            raise SystemExit(f"nothing succeeded: none of the {n} link(s) gave audio ({', '.join(AUDIO_EXT)})")
+        print(f"links ok: {n - len(failed)} of {n}" + (f"; skipped: {', '.join(failed)}" if failed else ""))
         report(files, ignored)
-        shutil.rmtree(raw, ignore_errors=True)          # the downloaded originals are not needed once the audio is staged
         return II.upload(stage, release, repo, dry_run, run=runner)
     finally:
         shutil.rmtree(work, ignore_errors=True)
@@ -281,13 +336,18 @@ def fetch_and_upload(url: str, release: str = II.RELEASE, repo: str | None = Non
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("url")
+    ap.add_argument("url", nargs="*", help="one or many https links (whitespace separated)")
+    ap.add_argument("--from-event", metavar="PATH", help="read the links from the workflow event file (inputs.url) instead of the command line")
     ap.add_argument("--release", default=II.RELEASE)
     ap.add_argument("--repo", default=None)
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--max-gb", type=float, default=6.0)
+    ap.add_argument("--mask", action="store_true", help="print ::add-mask:: for every link first (GitHub Actions)")
     a = ap.parse_args(argv)
-    fetch_and_upload(a.url, a.release, a.repo, a.dry_run, a.max_gb)
+    links = split_links(links_from_event(a.from_event) if a.from_event else " ".join(a.url))
+    if a.mask or a.from_event:
+        mask_links(links)
+    fetch_and_upload(links, a.release, a.repo, a.dry_run, a.max_gb)
     return 0
 
 

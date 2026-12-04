@@ -187,6 +187,7 @@ def test_other_fixtures_render_and_validate_without_error(kind):
     assert rep.checks["grid"].passed          # exact beats of a steady fixture
 
 
+@pytest.mark.slow
 def test_png_is_written_to_the_output_dir_only(tmp_path):
     e = calibrated(intro_case("house", 0))
     rep = intro_qa.validate(e, out_dir=tmp_path, stem="house")

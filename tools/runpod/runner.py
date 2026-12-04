@@ -366,15 +366,71 @@ exit 0
 AUDIO_EXT = (".mp3", ".wav", ".flac", ".m4a", ".aac", ".ogg", ".aiff", ".aif")
 
 
-def release_assets(tag: str) -> list[str] | None:
-    """Asset names of a release (drafts included), or None when the release does not exist or cannot be read."""
-    r = subprocess.run(["gh", "release", "view", tag, "-R", REPO, "--json", "assets", "-q", "[.assets[].name]"], capture_output=True, text=True)
-    if r.returncode != 0:
+class ReleaseListError(RuntimeError):
+    """`gh api` could not list the repository's releases (no token, no network, an error answer). Not the same as "no such release"."""
+
+
+def _first_line(text: str) -> str:
+    lines = [ln.strip() for ln in (text or "").splitlines() if ln.strip()]
+    return lines[0][:200] if lines else "no message"
+
+
+def find_release(tag: str, run=None, max_pages: int = 10, strict: bool = False) -> dict | None:
+    """The release named `tag` (by tag_name or name), DRAFTS INCLUDED, found by listing the repository's releases. `gh release view <tag>`
+    and the releases/tags/<tag> endpoint do not return a draft that has no git tag, so a draft is only found in the listing.
+    None when there is no such release; with strict=True a failed listing raises ReleaseListError (with gh's first message line) instead."""
+    run = run or subprocess.run          # looked up at call time: tests replace subprocess.run
+    for page in range(1, max_pages + 1):
+        r = run(["gh", "api", f"repos/{REPO}/releases?per_page=100&page={page}"], capture_output=True, text=True)
+        if r.returncode != 0:
+            if strict:
+                raise ReleaseListError(_first_line(r.stderr or r.stdout))
+            return None
+        try:
+            rows = json.loads(r.stdout or "[]")
+        except ValueError:
+            if strict:
+                raise ReleaseListError("the answer was not JSON") from None
+            return None
+        for rel in rows:
+            if tag in (rel.get("tag_name"), rel.get("name")):
+                return rel
+        if len(rows) < 100:
+            return None
+    return None
+
+
+def release_assets(tag: str, run=None, strict: bool = False) -> list[str] | None:
+    """Asset names of a release (drafts included); None when the release does not exist (or, not strict, cannot be listed)."""
+    rel = find_release(tag, run, strict=strict)
+    if rel is None:
         return None
+    return [str(a["name"]) for a in rel.get("assets") or [] if a.get("state", "uploaded") == "uploaded"]
+
+
+def download_release_assets(tag: str, patterns: list[str], dest: Path, run=None) -> list[str]:
+    """Download the assets of release `tag` (a draft too) whose names match one of `patterns`, by asset id. Raises Refused when the release
+    cannot be listed, does not exist, or nothing matches."""
+    run = run or subprocess.run
     try:
-        return [str(x) for x in json.loads(r.stdout or "[]")]
-    except ValueError:
-        return None
+        rel = find_release(tag, run, strict=True)
+    except ReleaseListError as e:
+        raise Refused(f"cannot list releases (gh api failed: {e})") from None
+    if rel is None:
+        raise Refused(f"the release {tag} does not exist")
+    dest.mkdir(parents=True, exist_ok=True)
+    wanted = [a for a in rel.get("assets") or [] if a.get("state", "uploaded") == "uploaded"
+              and any(fnmatch.fnmatch(str(a["name"]), pat) for pat in patterns)]
+    if not wanted:                          # as `gh release download --pattern`: it is an error only when nothing at all matches
+        raise Refused(f"the release {tag} has no asset matching {', '.join(patterns)}")
+    got: list[str] = []
+    for a in wanted:
+        with open(dest / a["name"], "wb") as f:
+            r = run(["gh", "api", "-H", "Accept: application/octet-stream", f"repos/{REPO}/releases/assets/{a['id']}"], stdout=f)
+        if r.returncode != 0:
+            raise Refused(f"could not download {a['name']} from the release {tag}")
+        got.append(a["name"])
+    return got
 
 
 def inputs_problem(job: dict, assets=None) -> str | None:
@@ -382,9 +438,12 @@ def inputs_problem(job: dict, assets=None) -> str | None:
     inp = job.get("inputs")
     if not (inp and job.get("inputs_required")):
         return None
-    names = (assets or release_assets)(inp["release"])
+    try:
+        names = (assets or (lambda tag: release_assets(tag, strict=True)))(inp["release"])
+    except ReleaseListError as e:
+        return f"cannot list releases (gh api failed: {e})"
     if names is None:
-        return f"the input release {inp['release']} does not exist (or cannot be read): upload the songs first"
+        return f"the input release {inp['release']} does not exist: upload the songs first"
     index = [p for p in inp["patterns"] if p.endswith(".json")]
     missing = [p for p in index if p not in names]
     audio = [n for n in names if n.lower().endswith(AUDIO_EXT)]
@@ -403,12 +462,10 @@ def prepare(job: dict, workdir: Path) -> tuple[str, str]:
     inputs = workdir / "inputs"
     inputs.mkdir(exist_ok=True)
     if job.get("inputs"):
-        pats = [x for p in job["inputs"]["patterns"] for x in ("--pattern", p)]
-        subprocess.run(["gh", "release", "download", job["inputs"]["release"], "-R", REPO, "--dir", str(inputs), *pats], check=True)
+        download_release_assets(job["inputs"]["release"], job["inputs"]["patterns"], inputs)
     extra = (job.get("version_inputs") or {}).get(job.get("version"))
     if extra:
-        pats = [x for p in extra for x in ("--pattern", p)]
-        subprocess.run(["gh", "release", "download", job["weights_release"], "-R", REPO, "--dir", str(inputs), *pats], check=True)
+        download_release_assets(job["weights_release"], extra, inputs)
     d = tempfile.mkdtemp()
     subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", f"{d}/k"], check=True)
     return f"{d}/k", Path(f"{d}/k.pub").read_text().strip()
@@ -512,10 +569,9 @@ def digest(src: Path) -> str:
 
 
 def release_is_draft(tag: str, create: bool) -> bool:
-    r = subprocess.run(["gh", "release", "view", tag, "-R", REPO, "--json", "isDraft", "-q", ".isDraft"],
-                       capture_output=True, text=True)
-    if r.returncode == 0:
-        return r.stdout.strip() == "true"
+    rel = find_release(tag)
+    if rel is not None:
+        return bool(rel.get("draft"))
     if not create:
         return False
     c = subprocess.run(["gh", "release", "create", tag, "-R", REPO, "--draft", "--title", tag,

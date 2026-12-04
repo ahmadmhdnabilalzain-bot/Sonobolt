@@ -107,6 +107,7 @@ jobs:
       - name: Balance, prices, plan and budget (read-only)
         env:
           RUNPOD_API_KEY: ${{ secrets.RUNPOD_API_KEY }}
+          GH_TOKEN: ${{ github.token }}          # the inputs check lists this repository's releases through `gh api`
         run: python3 tools/runpod/runner.py dryrun
       # own3-* jobs (docs/stems/OWN-3STEM-MODEL.md): can the hosts of the 15 held-out licence-safe tracks be reached from this
       # runner? Small GETs of file lists, no audio, no RunPod call, no secret needed. Read-only mode reports and goes on;

@@ -209,6 +209,7 @@ def test_judge_without_models_uses_the_measures_variant_and_says_so(tmp_path):
     assert res["source"]["name"] == "clip"
 
 
+@pytest.mark.slow
 def test_a_join_with_a_hole_is_judged_below_reference_and_described(tmp_path):
     w = toy_weights(tmp_path / "w.json")
     x = beat(40.0)

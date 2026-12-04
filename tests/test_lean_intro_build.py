@@ -405,6 +405,7 @@ def _house():
     return c, plan, sec
 
 
+@pytest.mark.slow
 def test_the_picker_runs_inside_the_render_and_the_report_records_signals_rule_and_why():
     c, plan, sec = _house()
     r = intro_render.render_edit(c.audio, stems_of(c), c.rate, plan, level="club", family="house", sections=sec)
@@ -423,6 +424,7 @@ def test_the_picker_runs_inside_the_render_and_the_report_records_signals_rule_a
 
 
 @pytest.mark.parametrize("forced", (["riser", "snare_roll"], ["hp_sweep", "width_collapse"], ["bass_dropout"], ["suck_back"]))
+@pytest.mark.slow
 def test_every_picked_effect_renders_and_the_edit_passes_qa_at_hype(forced, monkeypatch):
     c, plan, sec = _house()
     beat = int(c.bar_s / 4 * c.rate)
@@ -538,6 +540,7 @@ def test_cut_slice_starts_five_ms_before_the_transient_and_is_half_to_most_of_a_
     assert intro_scratch.cut_slice(np.zeros_like(stem), RATE, RATE, beat) is None
 
 
+@pytest.mark.slow
 def test_a_scratch_edit_passes_qa_and_clean_falls_back_to_the_mute(monkeypatch):
     c = intro_case("house", 0)
     beat = int(c.bar_s / 4 * c.rate)
@@ -569,6 +572,7 @@ def test_a_scratch_edit_passes_qa_and_clean_falls_back_to_the_mute(monkeypatch):
 # --- the edit, end to end, on every PR-0 fixture kind ------------------------------------------
 
 @pytest.mark.parametrize("kind", ("house", "pickup", "skit"))
+@pytest.mark.slow
 def test_edit_renders_passes_qa_and_leaves_the_song_part_untouched(kind):
     c, plan, r = edit_of(kind)
     assert plan["status"] == "ok" and r["status"] == "ok", r.get("reason")
@@ -588,6 +592,7 @@ def test_edit_renders_passes_qa_and_leaves_the_song_part_untouched(kind):
     assert r["loop_window"]["bar"] >= 4 and r["stretch"]["stretched"] is False
 
 
+@pytest.mark.slow
 def test_the_attempts_record_the_fallback_ladder_and_a_refusal_names_the_checks():
     c, plan, r = edit_of("skit")
     assert [a["level"] for a in r["attempts"]][-1] == r["level_used"]
@@ -631,6 +636,7 @@ def _sha(p):
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
 
+@pytest.mark.slow
 def test_cli_build_writes_the_edit_and_the_qa_report_and_never_touches_the_source(tmp_path, monkeypatch, capsys):
     c, song = _write_song(tmp_path, "house")
     monkeypatch.setattr("djai.lean.grid.estimate_beats", lambda path: (c.beats, c.downbeats))
@@ -661,6 +667,7 @@ def test_cli_build_refuses_with_a_reason_and_writes_no_audio(tmp_path, monkeypat
         cli.main(["intros", "build", str(song), "--stems", str(tmp_path)])                 # build needs --out
 
 
+@pytest.mark.slow
 def test_the_bass_layer_renders_with_snapped_splices_and_the_family_default_stays_off_under_a_vocal():
     c, plan, _ = edit_of("house")
     r = intro_render.render_edit(c.audio, stems_of(c), c.rate, plan, level="club", family="house", bass_layer=True)
@@ -697,6 +704,7 @@ def test_a_band_limited_source_builds_with_a_warning_and_a_broken_input_is_a_ref
     assert json.loads((tmp_path / "o2" / "lowrate_qa.json").read_text())["status"] == "refused"
 
 
+@pytest.mark.slow
 def test_a_failing_png_is_a_warning_not_a_refusal_and_no_wav_exists_beside_a_refusal(tmp_path, monkeypatch):
     c, song = _write_song(tmp_path, "house")
     monkeypatch.setattr("djai.lean.grid.estimate_beats", lambda path: (c.beats, c.downbeats))
@@ -746,6 +754,7 @@ def test_sections_come_from_the_given_file_the_cached_record_or_a_fresh_analysis
     assert intro_render.find_sections(song, files, out, None) == (None, "no_sections: the analysis found no chorus")
 
 
+@pytest.mark.slow
 def test_build_reports_pick_degraded_when_no_sections_and_uses_them_when_found(tmp_path, monkeypatch):
     c, song = _write_song(tmp_path, "house")
     monkeypatch.setattr("djai.lean.grid.estimate_beats", lambda path: (c.beats, c.downbeats))
