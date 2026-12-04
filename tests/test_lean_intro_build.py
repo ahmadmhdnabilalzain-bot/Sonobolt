@@ -686,8 +686,8 @@ def test_cli_build_writes_a_fallback_edit_where_main_refused_and_refuses_only_wi
     out = tmp_path / "out"
     cli.main(["intros", "build", str(song), "--stems", str(tmp_path / "stems"), "--out", str(out)])
     assert "edit written, tier " in capsys.readouterr().out                  # DJAI-413: main refused no_loop_window here
-    rep = json.loads((out / "drift_qa.json").read_text())
-    assert rep["tier_reasons"]["tier1"] == "no_loop_window" and rep["qa"]["tier"] == rep["tier"] and list(out.glob("*.wav"))
+    rep = json.loads((out / "drift_qa.json").read_text())                   # with #458's retry tier 1 may now keep it (ok_with_issues)
+    assert (rep["tier"] == 1 or rep["tier_reasons"]["tier1"]) and rep["qa"]["tier"] == rep["tier"] and list(out.glob("*.wav"))
     cli.main(["intros", "build", str(song), "--stems", str(tmp_path / "nowhere"), "--out", str(out)])
     assert "REFUSED no_stems" in capsys.readouterr().out
     with pytest.raises(SystemExit):

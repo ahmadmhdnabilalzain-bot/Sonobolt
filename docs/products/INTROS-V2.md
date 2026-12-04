@@ -789,8 +789,8 @@ whenever tier 1 cannot build, and `render_edit(..., keep_failed=True)` returns t
 | tier | name | used when | what it builds |
 | --- | --- | --- | --- |
 | 1 | `drum_loop` | the normal path builds | PR-2/PR-3 drum loop (untouched) |
-| 2 | `rhythm_loop` | plan ok, tier 1 refused (`no_loop_window`, `tempo_far`, ...) | same renderer, window search on **drums + 0.8 x bass**, then on the **mix low-passed at 200 Hz**; tease off |
-| 3 | `mix_loop` | tier 2 not possible or not built; a steady run of tracker downbeats exists (the plan may have refused) | 4 bars of the **full mix** from the song's groove, looped to 8 bars, `hp_sweep` + `suck_back`, last beat muted, 1 LU under the body |
+| (2) | removed | DJAI-368: the drums + bass and mix-low-band retry is part of tier 1 since #458, not a separate tier; tier numbers 3 and 4 are kept | n/a |
+| 3 | `mix_loop` | tier 1 did not build; a steady run of tracker downbeats exists (the plan may have refused) | 4 bars of the **full mix** from the song's groove, looped to 8 bars, `hp_sweep` + `suck_back`, last beat muted, 1 LU under the body |
 | 4 | `opening_extend` | no steady run (or no tracker output at all) | the song's own **first 4 bars** from its first audible sample, looped to 8 bars at the tracker's tempo through a low-pass opening 600 Hz -> 16 kHz, `riser` + `hp_sweep`, then the song from its beginning |
 
 Only a silent file (`silent_file`) or one shorter than two bars of its own tempo (`song_too_short`) is refused: there is nothing to

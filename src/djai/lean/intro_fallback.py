@@ -9,8 +9,7 @@ edit ``ok_with_issues`` and lists the checks. Every tier ends in an audible tran
 Tiers, best to worst; each is used only when the one above it cannot build:
 
 1. ``drum_loop``       the normal 8/16-bar drum loop (``intro_render.render_edit``; this module does not touch it).
-2. ``rhythm_loop``     the same renderer, the loop window chosen on drums + bass, then on the mix's low band (sub 200 Hz),
-                       when the drum stem is too sparse for a window (plan ok, ``no_loop_window`` and the like).
+(2. was ``rhythm_loop``: removed, DJAI-368; the drum loop's own drums+bass / mix-low-band retry, #458, does that.)
 3. ``mix_loop``        4 bars of the full mix from the song's own groove, looped to 8 bars, ``hp_sweep`` + ``suck_back``;
                        needs a steady run of tracker downbeats (the plan may have refused it: live drift, tempo change).
 4. ``opening_extend``  no usable grid at all: the song's own first 4 bars (from the first audible sample), looped to 8
@@ -28,17 +27,15 @@ from scipy.signal import butter, sosfilt
 
 from . import intro_fx, intro_loop, intro_qa, intro_render
 from .analysis.audit import first_audible_s
-from .ears.common import band_sos, to_mono
+from .ears.common import to_mono
 
-TIER_NAMES = {1: "drum_loop", 2: "rhythm_loop", 3: "mix_loop", 4: "opening_extend"}
+TIER_NAMES = {1: "drum_loop", 3: "mix_loop", 4: "opening_extend"}   # tier 2 left (DJAI-368): #458 retries drums+bass and the mix low band inside tier 1
 INTRO_BARS = 8                 # [proposal] length of the tier 3 and 4 intros
 WINDOW_BARS = 4                # [owner, as the drum loop] the looped window
 STEADY_TOL = 0.03              # [proposal] a bar within this share of its run's median bar is steady
 RUN_FULL = 9                   # downbeats of a steady run that holds the entry bar plus a window one window later
 EXPECT_TOL = 0.15              # [proposal] a run's bar within this share of the plan's bar
 RUN_MIN = 5                    # ... or only the window itself, taken from the entry
-BASS_MIX = 0.8                 # [proposal] tier 2a: the bass stem added to the drums for the window search and the loop
-LOW_BAND_HZ = 200.0            # [proposal] tier 2b: the mix low-passed here replaces the drum stem
 OPEN_LPF_HZ = (600.0, 16000.0)  # [proposal] tier 4: the low-pass opens over the whole intro, exponentially
 SWEEP_BLOCK = 2048
 BPM_RANGE = (70.0, 180.0)      # [proposal] the tracker's tempo is folded into this range
@@ -150,32 +147,7 @@ def _refine(mix_mono: np.ndarray, rate: int, t: float) -> float:
     return t if a is None else a
 
 
-# ---------------------------------------------------------------------------------------------- tiers 2, 3, 4
-def tier2(mix, stems, rate, plan, *, render, family=None, sections=None, seed=0) -> tuple[dict | None, str]:
-    """The drum loop's renderer on a rhythm stem built without relying on the drum stem alone: drums + bass, then the mix's
-    low band. Returns ``(result, why)``; result is the best ok / ok_with_issues one, None when neither variant could."""
-    low = band_sos(rate, None, LOW_BAND_HZ)
-    variants = (("drums+bass", stems["drums"] + BASS_MIX * stems["bass"]),
-                ("mix_low_band", sosfilt(low, mix.astype(np.float64), axis=0).astype(np.float32)))
-    best, why = None, []
-    for name, rhythm in variants:
-        try:
-            r = render(mix, {**stems, "drums": rhythm}, rate, plan, family=family, bass_layer=False, seed=seed,
-                       sections=sections, tease="drums", keep_failed=True)
-        except Exception as exc:
-            why.append(f"{name}: error {type(exc).__name__}: {exc}")
-            continue
-        if r["status"] == "refused":
-            why.append(f"{name}: {r['reason']}")
-            continue
-        r.update(tier=2, tier_name=TIER_NAMES[2], rhythm_source=name)
-        if r["status"] == "ok":
-            return r, "; ".join(why)
-        if best is None or len(r["qa"].failed) < len(best["qa"].failed):
-            best = r
-    return best, "; ".join(why)
-
-
+# ---------------------------------------------------------------------------------------------- tiers 3, 4
 def tier3(mix, stems, rate, plan, downbeats, seed) -> tuple[dict | None, str]:
     """4 bars of the full mix from a steady run of tracker downbeats, looped to 8 bars; ``hp_sweep`` + ``suck_back``. The
     run starts at or after the plan's groove when the plan has one; the entry bar is the first of the run and the window is
@@ -231,18 +203,14 @@ def tier4(mix, stems, rate, beats, downbeats, seed) -> tuple[dict | None, str]:
 def build(mix: np.ndarray, stems: dict, rate: int, *, plan: dict | None, downbeats, beats, tier1: str,
           family: str | None = None, sections: dict | None = None, seed: int = 0, render=None) -> dict:
     """The edit for a song the drum loop could not build (``tier1``: why, e.g. ``no_loop_window``, ``live_drift``,
-    ``error: ...``). Walks tiers 2, 3 and 4 and returns the first that builds, with ``tier_reasons`` (why each tier above
+    ``error: ...``). Walks tiers 3 and 4 and returns the first that builds, with ``tier_reasons`` (why each tier above
     it did not). ``status`` is ``ok``, ``ok_with_issues`` (``qa`` lists the failed checks) or ``refused`` (only
     ``silent_file`` / ``song_too_short``: there is nothing to loop)."""
     render = render or intro_render.render_edit
     plan = plan or {}
     reasons = {"tier1": tier1}
-    steps = []
-    if plan.get("status") == "ok" and "n_bars" in plan:
-        steps.append(("tier2", lambda: tier2(mix, stems, rate, plan, render=render, family=family, sections=sections,
-                                             seed=seed)))
-    steps.append(("tier3", lambda: tier3(mix, stems, rate, plan, downbeats, seed)))
-    steps.append(("tier4", lambda: tier4(mix, stems, rate, beats, downbeats, seed)))
+    steps = [("tier3", lambda: tier3(mix, stems, rate, plan, downbeats, seed)),
+             ("tier4", lambda: tier4(mix, stems, rate, beats, downbeats, seed))]
     for name, fn in steps:
         try:
             r, why = fn()

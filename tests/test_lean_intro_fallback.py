@@ -107,22 +107,6 @@ def test_a_song_the_loop_and_the_plan_refuse_gets_the_mix_loop_with_hp_sweep_and
     assert 20 * np.log10(np.sqrt(np.mean(last ** 2)) + 1e-12) > -70       # the suck-back is audible where the loop is muted
 
 
-def test_tier_2_uses_the_plans_grid_with_drums_and_bass_when_the_drum_stem_is_too_sparse():
-    c = intro_case("house", 0)
-    plan, st = plan_of(c), stems_of(c)
-    d = st["drums"].copy()
-    for k in range(1, 14, 2):                                      # every second bar of the drum stem is empty
-        d[int((c.truth["b_groove_s"] + k * c.bar_s - 0.05) * RATE):int((c.truth["b_groove_s"] + (k + 1) * c.bar_s - 0.05) * RATE)] = 0
-    sparse = {**st, "drums": d}
-    t1 = intro_render.render_edit(c.audio, sparse, RATE, plan, level="club", family="house", tease="drums")
-    assert t1["status"] == "refused" and t1["reason"] == "no_loop_window"        # what main stops at
-    r = intro_fallback.build(c.audio, sparse, RATE, plan=plan, downbeats=c.downbeats, beats=c.beats, tier1="no_loop_window",
-                             family="house")
-    assert r["status"] in ("ok", "ok_with_issues") and r["tier"] == 2 and r["tier_name"] == "rhythm_loop"
-    assert r["rhythm_source"] == "drums+bass" and r["tier_reasons"] == {"tier1": "no_loop_window"}
-    assert r["attempts"] and _source_after_entry(r)
-
-
 # ------------------------------------------------------------------------------------ tier 4: no grid at all
 def test_no_downbeats_gets_the_songs_own_opening_looped_through_an_opening_filter_at_the_trackers_tempo():
     d = load("51")
@@ -171,12 +155,12 @@ def test_a_qa_failure_is_ok_with_issues_and_the_default_still_refuses():
 
 
 def test_build_song_writes_the_edit_and_the_tier_for_a_song_that_was_refused_on_main(tmp_path, monkeypatch):
-    """The drift fixture bends all the way through: no loop window (main: refused, no file). Now a tier 2/3 edit is written."""
+    """The drift fixture bends all the way through: no loop window (main: refused, no file). Now an edit is written: tier 1 with issues (#458 retry) or a tier 3/4 one."""
     c, song = _write_song(tmp_path, "drift")
     monkeypatch.setattr("djai.lean.grid.estimate_beats", lambda path: (c.beats, c.downbeats))
     rep = intro_render.build_song(song, tmp_path / "stems" / "drift", tmp_path / "out", family="funk", margin=0.5)
-    assert rep["status"] in ("ok", "ok_with_issues") and rep["tier"] in (2, 3, 4), rep.get("reason")
-    assert rep["tier_reasons"]["tier1"] == "no_loop_window" and rep["qa"]["tier"] == rep["tier"]
+    assert rep["status"] in ("ok", "ok_with_issues") and rep["tier"] in (1, 3, 4), rep.get("reason")
+    assert (rep["tier"] == 1 or rep["tier_reasons"]["tier1"] == "no_loop_window") and rep["qa"]["tier"] == rep["tier"]
     assert (tmp_path / "out" / "drift_edit.wav").exists()
     on_disk = json.loads((tmp_path / "out" / "drift_qa.json").read_text())
     assert on_disk["tier"] == rep["tier"] and on_disk["status"] == rep["status"] and on_disk["qa"]["tier"] == rep["tier"]
@@ -202,7 +186,7 @@ def test_a_normal_song_is_tier_1_and_the_report_says_so(tmp_path, monkeypatch):
 
 
 def test_thresholds_are_starting_values_in_one_place():
-    assert intro_fallback.TIER_NAMES == {1: "drum_loop", 2: "rhythm_loop", 3: "mix_loop", 4: "opening_extend"}
+    assert intro_fallback.TIER_NAMES == {1: "drum_loop", 3: "mix_loop", 4: "opening_extend"}
     assert intro_fallback.INTRO_BARS == 8 and intro_fallback.WINDOW_BARS == 4 and intro_fallback.STEADY_TOL == 0.03
     assert intro_fallback.intro_qa is intro_qa                      # the validator is reused, not copied
 
