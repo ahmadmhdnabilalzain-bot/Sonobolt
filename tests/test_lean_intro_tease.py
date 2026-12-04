@@ -306,10 +306,10 @@ def test_a_melody_that_fails_falls_back_to_drums_with_its_reason_and_the_audio_e
     assert r["tease"]["melody"]["detail"]                                         # the number behind the reason is in the report
 
 
-def test_a_track_opening_on_its_riff_is_refused_redrum_not_built_and_drums_still_works():
+def test_a_track_opening_on_its_riff_falls_back_to_the_drums_intro_with_the_reason_in_the_report():
     c, plan, r = edit_of("riff")
-    assert r["status"] == "refused" and r["reason"] == "redrum_not_built" and r["tease"]["status"] == "refused"
-    assert "not built" in r["tease"]["detail"]
+    assert r["status"] == "ok" and r["tease"]["status"] == "drums_fallback" and r["tease"]["reason"] == "redrum_not_built"
+    assert "not built" in r["tease"]["detail"] and r["qa"].passed
     d = edit_of("riff", tease="drums")[2]
     assert d["status"] == "ok" and d["tease"]["status"] == "drums"                 # PR-2's intro is still available
     assert edit_of("stabs")[2]["status"] == "ok"                                   # a stab from bar 2 on is not a riff on bar 1
@@ -535,11 +535,12 @@ def test_the_tease_yields_its_last_bar_hit_where_the_picker_chose_the_scratch(mo
         assert before > 0 and np.abs(t[last]).max() < 0.01 * before      # only the ring of bar 7's hit is left in bar 8
 
 
-def test_cli_riff_song_is_refused_with_the_reason_and_the_drums_option_builds_it(tmp_path, monkeypatch, capsys):
+def test_cli_riff_song_builds_the_drums_intro_and_says_why(tmp_path, monkeypatch, capsys):
     c, song = _write(tmp_path, "riff")
     monkeypatch.setattr("djai.lean.grid.estimate_beats", lambda path: (c.beats, c.downbeats))
     base = ["intros", "build", str(song), "--stems", str(tmp_path / "stems"), "--family", "house", "--margin", "0.5"]
     cli.main(base + ["--out", str(tmp_path / "t")])
-    assert "REFUSED redrum_not_built" in capsys.readouterr().out and not list((tmp_path / "t").glob("*.wav"))
+    out = capsys.readouterr().out
+    assert "edit written" in out and "redrum_not_built" in out and list((tmp_path / "t").glob("*.wav"))   # a fallback, not a refusal
     cli.main(base + ["--out", str(tmp_path / "d"), "--tease", "drums"])
     assert "edit written" in capsys.readouterr().out and list((tmp_path / "d").glob("*.wav"))
