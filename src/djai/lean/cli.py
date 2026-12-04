@@ -460,10 +460,16 @@ def main(argv=None) -> None:
     st.add_argument("--style", choices=STYLES, default="djedit",
                     help="transition/edit style (see `mix --style`)")
     ip = sub.add_parser("intros", help="intros v2 (docs/products/INTROS-V2.md); `intros plan` prints where each song "
-                                       "enters, no audio written")
-    ip.add_argument("action", choices=("plan",))
+                                       "enters, no audio written; `intros build` writes the edit WAV and its QA report")
+    ip.add_argument("action", choices=("plan", "build"))
     ip.add_argument("songs", nargs="+", type=Path)
-    ip.add_argument("--stems", type=Path, required=True, help="DIR/<song stem>/ holds drums.* and vocals.*")
+    ip.add_argument("--stems", type=Path, required=True,
+                    help="DIR/<song stem>/ holds drums.* and vocals.* (build also bass.* and other.*)")
+    ip.add_argument("--out", type=Path, default=None, help="build: directory for <stem>_edit.wav, _qa.json, _qa.png")
+    ip.add_argument("--energy", choices=("clean", "club", "hype"), default="club",
+                    help="build: Transition Energy to try first; a failing QA falls back hype -> club -> clean")
+    ip.add_argument("--bass", choices=("auto", "on", "off"), default="auto",
+                    help="build: bass layer under the loop (auto: house/techno/reggaeton with no vocal in the loop)")
     ip.add_argument("--full-intro", action="store_true", help="keep the skit/pad/lead-in: no loop, no splice, no FX")
     ip.add_argument("--family", default=None, help="genre family for the intro length (genre_rules.json keys)")
     ip.add_argument("--margin", type=float, default=None, help="genre margin; under 0.15 the length is 8 bars")
@@ -500,13 +506,20 @@ def main(argv=None) -> None:
     MVSEP_ROOT = getattr(args, "mvsep_root", None)
     SECTIONS = getattr(args, "sections", "auto")
     if args.cmd == "intros":
-        from . import intro_anchor       # deferred: pulls the analysis modules
+        from . import intro_anchor, intro_render       # deferred: pull the analysis modules
+        if args.action == "build" and (args.out is None or args.full_intro):
+            ap.error("intros build needs --out and has no --full-intro (the full-intro file is not rendered yet)")
         for s in args.songs:
             try:
-                print(intro_anchor.format_plan(intro_anchor.plan_song(
-                    s, args.stems / s.stem, family=args.family, margin=args.margin, full_intro=args.full_intro)))
+                if args.action == "plan":
+                    print(intro_anchor.format_plan(intro_anchor.plan_song(
+                        s, args.stems / s.stem, family=args.family, margin=args.margin, full_intro=args.full_intro)))
+                else:
+                    print(intro_render.format_build(intro_render.build_song(
+                        s, args.stems / s.stem, args.out, level=args.energy, family=args.family, margin=args.margin,
+                        bass_layer={"auto": None, "on": True, "off": False}[args.bass])))
             except Exception as e:       # one song never stops the batch
-                print(f"{s.name}: FAILED {type(e).__name__}")
+                print(f"{s.name}: FAILED {type(e).__name__}: {e}")
         return
     if args.cmd == "analysis":
         from .analysis import record as analysis_record      # deferred: nothing else needs the package

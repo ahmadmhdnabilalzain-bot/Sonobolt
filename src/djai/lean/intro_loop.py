@@ -1,0 +1,345 @@
+"""Intros v2, PR-2: the drum loop. Plan: docs/products/INTROS-V2.md rules 7-9, 5.4 (bass layer), 7.1, 7.2, G11, G15.
+
+Pure functions on arrays. ``pick_loop`` scores the 4-bar windows of the drums stem with the owner's Method A, ``render_loop``
+copies the winner N/4 times with a splice 5-10 ms before each downbeat transient, ``loop_level_gain`` puts it 1.0 LU
+under the song body, ``apply_mute`` silences the last beat. ``intro_render`` puts them together.
+
+Constants carry a source tag: [owner] the owner's recipe (DJAI-371/380), [#311] a policy taken from the archived PR
+#311, [mine] a starting value with no data behind it. The five score weights are the owner's starting values and are
+**not tuned**: PR-0's real-track table is what measures them (plan rule 7). Heuristic scores are not probabilities.
+
+Reused, not copied (DJAI-368): ``analysis.attack.attack_times``, ``analysis.onset_odf``, ``intro._gap`` and the dead-air
+limits, ``fades.splice_at``/``crossfade_gains``, ``ears.common.band``, ``loudness._lufs``, ``stretch.rubberband``,
+``mashup.vocal_activity``, ``intro_anchor.grid_window_check``.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+import numpy as np
+from scipy.signal import sosfilt
+
+from . import fades, stretch
+from .analysis import attack, onset_odf
+from .ears.common import band, band_sos, to_mono
+from .intro import DONOR_MAX_GAP_DB, DONOR_MIN_WINDOW_DBFS, _gap
+from .intro_anchor import grid_window_check
+from .loudness import _lufs
+from .mashup import vocal_activity
+
+WEIGHTS = {"low": 0.30, "steady": 0.25, "clean": 0.25, "hats": 0.10, "seam": 0.10}   # [owner] starting values, not tuned
+TIE_SHARE = 0.03               # [owner] windows within this share of the best total: the earlier one wins
+FIRST_K = 1                    # [owner] windows start 4 bars apart from the anchor; the first 2 bars are excluded
+TAIL_EXCLUDE_BARS = 4          # [owner] the last 4 bars of the track are excluded
+BARS_PER_WINDOW = 4
+BAR_SPREAD = 0.03              # [mine] each bar of a window within this share of the median bar (4/4 only)
+FADE_DB = 3.0                  # [mine] per-bar drum RMS steps all one way and totals more than this: a fade
+LOW_HZ = 120.0                 # S_low band upper edge [owner]
+HATS_BAND = (4000.0, 14000.0)  # S_hats band [owner]
+CLEAN_WEIGHTS = (1.5, 0.5)     # [owner] vocal and other weights in S_clean
+SEAM_TAIL_S = 0.1              # [owner] the 100 ms compared at a seam
+SEAM_BANDS = 12                # [mine] log-spaced bands of the seam spectrum
+SEAM_DIST_DB = 12.0            # [mine] mean band difference at which S_seam reaches 0
+CRASH_RISE_DB = 6.0            # [mine] last 100 ms of the window's 4-14 kHz level over the bar ends before it
+ROLL_ONSETS = 6                # [mine] drum onsets in the last 250 ms with shrinking gaps
+ROLL_WINDOW_S = 0.25
+BASS_FAMILIES = ("house", "techno", "reggaeton")   # [owner] families that get the bass layer by default
+BASS_VOCAL_MAX = 0.02          # [mine] "near zero" vocal-active share of the window for the default
+BASS_BLEND = 0.4               # [owner 30-50 %, my pick] bass stem under the loop
+STRETCH_MIN = 0.002            # [mine] tempo difference under this: sample-exact, no stretch
+STRETCH_RANGE = (0.92, 1.08)   # [mine] outside it: refused `tempo_far`
+STRETCH_PAD_S = 0.3            # context either side of a stretched window
+LOOP_UNDER_BODY_LU = 1.0       # [mine] loop LUFS = body LUFS - this (middle of the QA band -2.5..+0.5)
+BODY_BARS = 16                 # the body is the first 16 bars of the song after the entry (as intro_qa)
+MUTE_BEATS = 1                 # [owner / DJAI-380] one beat for every length
+MUTE_FADE_S = 0.015            # [mine] fade-out that ends where the mute starts
+MUTE_GUARD_S = 0.002           # [mine] the fade ends this long before the muted beat's attack
+SNAP_WINDOW_MS = (5.0, 10.0)   # [owner] where a splice may end, before the downbeat attack
+ATTACK_BAND = (20.0, 150.0)    # kick band: the QA validator measures attacks in it too
+PREROLL_S = 0.010              # [mine] the file starts this long before the first attack
+FADE_IN_S = 0.006              # [#311 DJAI-322] fade-in on the first samples; ends before the first transient
+
+
+# --------------------------------------------------------------------------------------- grid of attack times
+def attack_near(x: np.ndarray, rate: int, t: float) -> float | None:
+    """Attack time (s) of the drum hit within 15 ms of ``t`` in the kick band, on a local slice (the envelope is
+    otherwise computed over the whole song for every call)."""
+    a = max(0.0, t - 0.3)
+    seg = x[int(a * rate):int((t + 0.4) * rate)]
+    if len(seg) < int(0.1 * rate):
+        return None
+    v = attack.attack_times(seg, rate, np.array([t - a]), band=ATTACK_BAND)[0]
+    return None if np.isnan(v) else float(a + v)
+
+
+def downbeat_grid(drums: np.ndarray, rate: int, b0: float, bar_s: float, n_bars: int) -> tuple[np.ndarray, np.ndarray]:
+    """Attack-placed downbeat times for bars 0..``n_bars`` from the attack-placed ``b0``: each is predicted from the
+    one before it (the bar length is re-estimated from the whole run so far) and moved onto the drum attack within
+    15 ms. ``(times, hit)``: ``hit`` is False where there was no usable attack and the prediction stands in."""
+    x = to_mono(drums)
+    t, hit, est = [float(b0)], [True], float(bar_s)
+    for k in range(1, n_bars + 1):
+        pred = t[-1] + est
+        a = attack_near(x, rate, pred)
+        t.append(pred if a is None else a)
+        hit.append(a is not None)
+        if k >= 4:
+            est = (t[-1] - t[0]) / k
+    return np.array(t), np.array(hit)
+
+
+def beats_from_downbeats(downbeats: np.ndarray) -> np.ndarray:
+    """Four beats per bar, spaced evenly between consecutive downbeats (the last bar's beats are left out)."""
+    d = np.asarray(downbeats, float)
+    return np.concatenate([d[:-1, None] + (d[1:] - d[:-1])[:, None] * np.arange(4) / 4.0], axis=0).ravel()
+
+
+# --------------------------------------------------------------------------------------- rule 7: scoring
+@dataclass
+class Window:
+    k: int                          # phrase index counted from the anchor (4 bars each)
+    bar: int                        # first bar (counted from B0)
+    start_s: float                  # attack time of its first downbeat
+    end_s: float                    # attack time of the downbeat that ends it
+    raw: dict = field(default_factory=dict)
+    scores: dict = field(default_factory=dict)
+    total: float | None = None
+    rejected: str | None = None
+
+    @property
+    def period_s(self) -> float:
+        return self.end_s - self.start_s
+
+    def to_json(self) -> dict:
+        return {"k": self.k, "bar": self.bar, "start_s": round(self.start_s, 4), "end_s": round(self.end_s, 4),
+                "scores": {k: round(v, 4) for k, v in self.scores.items()},
+                "total": None if self.total is None else round(self.total, 4), "rejected": self.rejected}
+
+
+def _ms_db(x: np.ndarray) -> float:
+    return float(10 * np.log10(np.mean(np.square(x, dtype=np.float64)) + 1e-12))
+
+
+def _seg(x: np.ndarray, rate: int, a: float, b: float) -> np.ndarray:
+    return x[int(round(a * rate)):int(round(b * rate))]
+
+
+def _spectrum_db(x: np.ndarray, rate: int) -> np.ndarray:
+    """Level (dB) in ``SEAM_BANDS`` log-spaced bands between 60 Hz and 14 kHz."""
+    if len(x) < 64:
+        return np.full(SEAM_BANDS, -120.0)
+    p = np.abs(np.fft.rfft(x * np.hanning(len(x)))) ** 2 / len(x)
+    f = np.fft.rfftfreq(len(x), 1 / rate)
+    edges = np.geomspace(60.0, 14000.0, SEAM_BANDS + 1)
+    return np.array([10 * np.log10(p[(f >= lo) & (f < hi)].sum() + 1e-12) for lo, hi in zip(edges, edges[1:])])
+
+
+def _similarity(a: np.ndarray, b: np.ndarray, rate: int) -> float:
+    """1 = identical spectrum and level, 0 at ``SEAM_DIST_DB`` mean band difference."""
+    d = float(np.mean(np.abs(_spectrum_db(a, rate) - _spectrum_db(b, rate))))
+    return max(0.0, 1.0 - d / SEAM_DIST_DB)
+
+
+def _cosine(a: np.ndarray, b: np.ndarray) -> float:
+    n = min(len(a), len(b))
+    d = float(np.linalg.norm(a[:n]) * np.linalg.norm(b[:n]))
+    return 0.0 if d <= 1e-12 else float(np.dot(a[:n], b[:n]) / d)
+
+
+def _ends_on_crash_or_roll(drums: np.ndarray, rate: int, bar_ends: list[float], fn: np.ndarray, fps: float) -> bool:
+    """Crash [mine]: the 4-14 kHz level of the last 100 ms is >= 6 dB over the same span at the ends of the bars
+    before it. Roll [mine]: >= 6 drum onsets in the last 250 ms with gaps that do not grow."""
+    hf = band(drums, rate, *HATS_BAND)
+    tails = [_ms_db(_seg(hf, rate, e - SEAM_TAIL_S, e)) for e in bar_ends]
+    crash = tails[-1] - float(np.median(tails[:-1])) >= CRASH_RISE_DB
+    idx, _ = onset_odf.peaks(fn, fps)
+    t = onset_odf.peak_times(idx, fps)
+    last = t[t >= bar_ends[-1] - ROLL_WINDOW_S]
+    last = last[last <= bar_ends[-1]]
+    gaps = np.diff(last)
+    roll = len(last) >= ROLL_ONSETS and bool(np.all(np.diff(gaps) <= 1e-3))
+    return bool(crash or roll)
+
+
+def score_windows(drums: np.ndarray, vocals: np.ndarray, other: np.ndarray, rate: int, grid: np.ndarray,
+                  hit: np.ndarray, anchor_bar: int, n_bars: int) -> list[Window]:
+    """Score every 4-bar window ``W_k`` from the anchor (k >= 1, ending at least 4 bars before the end of the track).
+    ``grid``/``hit``: ``downbeat_grid`` from B0. Hard filters first (rule 7); the five scores then, each in 0-1
+    (S_low and S_hats are divided by the loudest candidate's value; the others are 0-1 by construction)."""
+    dm, vm, om = to_mono(drums), to_mono(vocals), to_mono(other)
+    wins: list[Window] = []
+    k = FIRST_K
+    while anchor_bar + (k + 1) * BARS_PER_WINDOW <= n_bars - TAIL_EXCLUDE_BARS and \
+            anchor_bar + (k + 1) * BARS_PER_WINDOW < len(grid):
+        b = anchor_bar + k * BARS_PER_WINDOW
+        w = Window(k, b, float(grid[b]), float(grid[b + BARS_PER_WINDOW]))
+        wins.append(w)
+        d = _seg(dm, rate, w.start_s, w.end_s)
+        edges = grid[b:b + BARS_PER_WINDOW + 1]
+        bars = np.diff(edges)
+        db = [_ms_db(_seg(dm, rate, a, c)) for a, c in zip(edges, edges[1:])]
+        steps = np.diff(db)
+        gap, floor = _gap(d, rate)
+        chk = grid_window_check(np.where(hit[b:b + BARS_PER_WINDOW + 1], edges, np.nan))
+        if np.any(np.abs(bars / np.median(bars) - 1.0) > BAR_SPREAD):
+            w.rejected = "not_4_4"
+        elif not chk["ok"]:
+            w.rejected = chk["reason"]
+        elif (np.all(steps > 0) or np.all(steps < 0)) and abs(db[-1] - db[0]) > FADE_DB:
+            w.rejected = "fade"
+        elif gap > DONOR_MAX_GAP_DB or floor < DONOR_MIN_WINDOW_DBFS:
+            w.rejected = "dead_air"
+        fn, fps = onset_odf.odf(d, rate, "flux")
+        rel = np.round((edges - edges[0]) * fps).astype(int)
+        env = [fn[rel[i]:rel[i + 1]] for i in range(BARS_PER_WINDOW)]
+        e_d, e_v, e_o = (float(np.mean(np.square(_seg(x, rate, w.start_s, w.end_s), dtype=np.float64)))
+                         for x in (dm, vm, om))
+        w.raw = {"low": float(np.sqrt(np.mean(band(d, rate, None, LOW_HZ) ** 2))),
+                 "hats": float(np.sqrt(np.mean(band(d, rate, *HATS_BAND) ** 2))),
+                 "steady": 0.5 * (_cosine(env[0], env[1]) + _cosine(env[0], env[2])),
+                 "clean": e_d / (e_d + CLEAN_WEIGHTS[0] * e_v + CLEAN_WEIGHTS[1] * e_o + 1e-12)}
+        ends = [float(e) for e in edges[1:]]
+        if _ends_on_crash_or_roll(d, rate, [e - w.start_s for e in ends], fn, fps):
+            w.raw["seam"] = 0.0
+        else:
+            t4, t3 = ends[3], ends[2]
+            s_end = _similarity(_seg(dm, rate, t4 - SEAM_TAIL_S, t4), _seg(dm, rate, t3 - SEAM_TAIL_S, t3), rate)
+            s_start = _similarity(_seg(dm, rate, w.start_s, w.start_s + SEAM_TAIL_S),
+                                  _seg(dm, rate, ends[3], ends[3] + SEAM_TAIL_S), rate)
+            w.raw["seam"] = 0.5 * (s_end + s_start)
+        k += 1
+    top = {m: max((w.raw[m] for w in wins), default=0.0) for m in ("low", "hats")}
+    for w in wins:
+        if w.raw:
+            w.scores = {"low": w.raw["low"] / top["low"] if top["low"] > 0 else 0.0,
+                        "hats": w.raw["hats"] / top["hats"] if top["hats"] > 0 else 0.0,
+                        "steady": max(0.0, w.raw["steady"]), "clean": w.raw["clean"], "seam": w.raw["seam"]}
+            if w.rejected is None:
+                w.total = sum(WEIGHTS[m] * w.scores[m] for m in WEIGHTS)
+    return wins
+
+
+def pick_loop(windows: list[Window]) -> dict:
+    """Highest total wins; among windows within 3 % of it the earlier one (rule 7). ``no_loop_window`` when none
+    survives the hard filters."""
+    ok = [w for w in windows if w.total is not None]
+    if not ok:
+        return {"status": "refused", "reason": "no_loop_window", "window": None,
+                "candidates": [w.to_json() for w in windows]}
+    best = max(w.total for w in ok)
+    win = min((w for w in ok if w.total >= best * (1.0 - TIE_SHARE)), key=lambda w: w.k)
+    return {"status": "ok", "reason": None, "window": win, "candidates": [w.to_json() for w in windows]}
+
+
+def wants_bass(family: str | None, vocals: np.ndarray, rate: int, win: Window, override: bool | None) -> bool:
+    """Bass layer under the loop: the customer's choice, else house/techno/reggaeton when the window's vocal-active
+    share is at most 2 % (rule 7, optional bass layer)."""
+    if override is not None:
+        return override
+    if family not in BASS_FAMILIES:
+        return False
+    va = vocal_activity(to_mono(_seg(np.asarray(vocals), rate, win.start_s, win.end_s)), rate)
+    return bool(len(va) and va.mean() <= BASS_VOCAL_MAX)
+
+
+# --------------------------------------------------------------------------------------- 7.1: elastic stretch
+def stretch_window(src: np.ndarray, rate: int, start_s: float, end_s: float, target_bar_s: float) -> dict:
+    """One static ratio for the whole window (not keyframes) so its bars match ``target_bar_s``, the bar length of
+    the song's first 8 bars. No stretch under 0.2 % difference; outside 0.92-1.08 refused ``tempo_far``.
+    Returns the material to loop (``src``) with the window's attack ``start_s`` and length ``period_s`` in it."""
+    bar = (end_s - start_s) / BARS_PER_WINDOW
+    tempo = bar / target_bar_s
+    out = {"status": "ok", "tempo": round(tempo, 5), "stretched": False, "src": src, "start_s": start_s,
+           "period_s": end_s - start_s, "engine": None}
+    if abs(tempo - 1.0) < STRETCH_MIN:
+        return out
+    if not STRETCH_RANGE[0] <= tempo <= STRETCH_RANGE[1]:
+        return {**out, "status": "refused", "reason": "tempo_far"}
+    a, b = max(0.0, start_s - STRETCH_PAD_S), min(len(src) / rate, end_s + STRETCH_PAD_S)
+    finer = stretch.has_finer_engine()
+    y = stretch.rubberband(_seg(src, rate, a, b), tempo, rate, finer=finer)
+    # the stretched slice is a new signal: find its first and last downbeat attacks again
+    s0 = attack_near(to_mono(y), rate, (start_s - a) / tempo)
+    s1 = attack_near(to_mono(y), rate, (end_s - a) / tempo)
+    if s0 is None or s1 is None:
+        return {**out, "status": "refused", "reason": "stretch_lost_attack"}
+    return {**out, "src": y, "start_s": s0, "period_s": s1 - s0, "stretched": True,
+            "engine": "finer (R3)" if finer else "default (this ffmpeg build lists no R3 engine)"}
+
+
+# --------------------------------------------------------------------------------------- rule 9: loop and splices
+def snap_lead_ms(low: np.ndarray, rate: int, attack_s: float, lead_ms: float) -> float:
+    """Where the splice may end for a bass layer (7.2): the positive-going zero crossing of the < 120 Hz signal
+    ``low`` nearest to ``lead_ms`` inside 5-10 ms before ``attack_s``; ``lead_ms`` itself when there is none."""
+    lo = int(round((attack_s - SNAP_WINDOW_MS[1] * 1e-3) * rate))
+    hi = int(round((attack_s - SNAP_WINDOW_MS[0] * 1e-3) * rate))
+    seg = low[lo - 1:hi + 1]
+    z = np.flatnonzero((seg[:-1] < 0) & (seg[1:] >= 0)) + lo
+    if not len(z):
+        return lead_ms
+    want = attack_s * rate - lead_ms * 1e-3 * rate
+    return float((attack_s * rate - z[np.argmin(np.abs(z - want))]) / rate * 1e3)
+
+
+def place(src: np.ndarray, n: int, shift: int) -> np.ndarray:
+    """``src`` on a buffer of ``n`` frames, ``out[i] = src[i + shift]`` where that exists, zeros elsewhere."""
+    out = np.zeros((n, 2), np.float32)
+    a, b = max(0, -shift), min(n, len(src) - shift)
+    if b > a:
+        out[a:b] = src[a + shift:b + shift]
+    return out
+
+
+def lowpass(x: np.ndarray, rate: int) -> np.ndarray:
+    return sosfilt(band_sos(rate, None, LOW_HZ), to_mono(x).astype(np.float64))
+
+
+def render_loop(src: np.ndarray, rate: int, start_s: float, period_s: float, reps: int, *,
+                snap: bool = False) -> dict:
+    """``reps`` copies of the 4-bar window of ``src`` (attack ``start_s``, length ``period_s``): copy ``r`` has its first
+    attack at ``PREROLL_S + r * period``. Each seam is ``fades.splice_at``: a crossfade that ends 5-10 ms before the
+    downbeat's attack and fades the previous copy into the source just before the window, so the hit is never inside
+    the fade. ``snap``: end the crossfade on a positive-going zero crossing of the < 120 Hz signal (bass layer).
+    The file starts ``PREROLL_S`` before the first attack with a ``FADE_IN_S`` ramp. Returns the loop (it ends at
+    ``entry``, the attack of the song's first downbeat), the seam attack times and the pre-roll."""
+    pre = int(round(PREROLL_S * rate))
+    p = int(round(period_s * rate))
+    a0 = int(round(start_s * rate))
+    entry = pre + reps * p
+    out = place(src, entry, a0 - pre)
+    seams = []
+    for r in range(1, reps):
+        at = pre + r * p
+        nxt = place(src, entry, a0 - at)
+        lead = fades.SPLICE_LEAD_MS
+        if snap:
+            lead = snap_lead_ms(lowpass(nxt, rate), rate, at / rate, lead)
+        out = fades.splice_at(out, nxt, rate, at / rate, lead_ms=lead)
+        seams.append(at / rate)
+    k = int(round(FADE_IN_S * rate))
+    out[:k] *= np.linspace(0.0, 1.0, k, endpoint=False, dtype=np.float32)[:, None]
+    return {"loop": out, "entry": entry, "seams_s": seams, "period": p, "preroll": pre}
+
+
+def loop_level_gain(loop: np.ndarray, body: np.ndarray, rate: int, source_peak: float) -> dict:
+    """Gain (dB) that puts the loop's integrated LUFS ``LOOP_UNDER_BODY_LU`` under the song body's, held below the source
+    sample peak (the intro never exceeds it). ``limited`` says the peak cap won over the loudness target."""
+    li, lb = _lufs(loop, rate), _lufs(body, rate)
+    if li is None or lb is None:
+        return {"status": "refused", "reason": "level_unmeasurable", "gain_db": None}
+    want = lb - LOOP_UNDER_BODY_LU - li
+    peak = float(np.abs(loop).max())
+    cap = 20 * np.log10(source_peak / peak) if peak > 0 else 0.0
+    return {"status": "ok", "reason": None, "gain_db": float(min(want, cap)), "wanted_db": float(want),
+            "limited": bool(cap < want), "loop_lufs": li, "body_lufs": lb}
+
+
+def apply_mute(loop: np.ndarray, rate: int, entry: int, beat: int, beats: int = MUTE_BEATS) -> np.ndarray:
+    """Zero the loop over the last ``beats`` beats before ``entry``; a ``MUTE_FADE_S`` fade-out ends just before the muted
+    beat's attack, so the beat that is muted is not heard half."""
+    y = np.array(loop, copy=True)
+    m = entry - beats * beat - int(round(MUTE_GUARD_S * rate))
+    f = int(round(MUTE_FADE_S * rate))
+    y[m - f:m] *= np.linspace(1.0, 0.0, f, endpoint=False, dtype=np.float32)[:, None]
+    y[m:] = 0.0
+    return y
