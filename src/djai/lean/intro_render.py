@@ -248,7 +248,6 @@ def _render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan:
         part = np.arange(len(env)) < split                 # the two parts add up to the layer the gains describe
         bass_early = bass_full * np.where(part, env, 0.0)[:, None].astype(np.float32)
         bass_late = bass_full * np.where(part, 0.0, env)[:, None].astype(np.float32)
-    mute_start = entry - beat - int(round(intro_loop.MUTE_GUARD_S * rate))
     bar_s = period / 4 / rate
     out["pick"] = chosen = _choose(mix, stems, rate, plan, sections, att_g, target, base, rl["preroll"], beat,
                                    st["stretched"], family)
@@ -274,27 +273,15 @@ def _render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan:
             dropout = "bass_dropout" in effects
             if with_bass and tease_on and not dropout:
                 base_t = base_t + bass_late          # PR-3's own bass blend on the last bars
-            y, fl = intro_fx.shape_loop(base_t, rate, entry, beat, mute_start, effects)
+            bl = None
             if dropout:                              # #430's drop-out, driven by the bass layer
                 bl = bass_full if tease_on else intro_loop.render_loop(bass, rate, st["start_s"], st["period_s"],
                                                                       reps)["loop"] * gain
-                y = intro_fx.bass_dropout(y, bl, rate, entry, beat, mute_start)
-            if "scratch" in effects:
-                y = intro_scratch.thin_drums(y, rate, entry, beat, mute_start)
-            y = intro_loop.apply_mute(y, rate, entry, beat)
-            layers = []
-            if "scratch" in effects:
-                layers.append(intro_scratch.scratch_layer(sl, y, rate, entry, beat))
-            if "riser" in effects:
-                layers.append(intro_fx.riser_layer(y, rate, entry, beat, seed))
-            if "snare_roll" in effects:
-                layers.append(intro_fx.snare_roll_layer(snare, rate, entry, beat))
-            if "suck_back" in effects:
-                quiet = intro_pick.level_db(vocals[g:g + beat]) < intro_fx.FLOOR_DBFS
-                layers.append(intro_fx.suck_back_layer((other if quiet else vocals)[g:g + beat], rate, entry, beat))
-            if "vocal_echo" in effects:
-                layers.append(intro_fx.echo_layer(vocals[hook[0]:hook[1]], rate, entry, beat, 240.0 / bar_s))
-            y = intro_fx.post_fx(y, layers, rate, entry)
+            y, tail = intro_fx.last_bar_transition(          # DJAI-408/368: the one last-bar path (sweep, mute, layers, makeup)
+                base_t, rate, entry, beat, effects, mix=mix, vocals=vocals, other=other, first=g, seed=seed,
+                peak=float(np.abs(mix).max()), bass=bl, scratch_slice=sl, snare=snare, bpm=240.0 / bar_s,
+                hook=None if hook is None else vocals[hook[0]:hook[1]])
+            fl, makeup = tail["flags"], tail["makeup_db"]
             audio, p = _assemble(y, mix, vocals, rate, entry, g, plan, snap)
             tp = intro_qa.true_peak(audio[:entry], rate)
             if tp > peak_limit:                  # keep the intro's true peak at the source's (or -0.3 dBTP): one gain trim
@@ -308,11 +295,12 @@ def _render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan:
                                  entry / rate, rl["seams_s"] + [hand], mix[g:], None,
                                  [] if p is None else [(entry / rate - p, entry / rate)],
                                  tease=tz_layer, tease_vocal=None if use is None else use["vocal"],
-                                 tease_low_exempt=False if use is None else use["low_exempt"])
+                                 tease_low_exempt=False if use is None else use["low_exempt"],
+                                 effects=[e for e in effects if not (e == "width_collapse" and "mono_loop" in fl)])
             qa = intro_qa.validate(edit)
             out["attempts"].append({"level": lvl, "effects": effects, "flags": fl, "passed": qa.passed,
                                     "failed": qa.failed, "tease": use is not None, "bass_blend": with_bass and tease_on,
-                                    "tease_yielded_to_scratch": use is not None and "scratch" in effects})
+                                    "tease_yielded_to_scratch": use is not None and "scratch" in effects, "makeup_db": makeup})
             if qa.passed:
                 out.update(status="ok", reason=None, audio=audio, edit=edit, qa=qa, level_used=lvl,
                            layers={"drums": drums_b, "bass": (bass_early + bass_late) if with_bass and tease_on else None,

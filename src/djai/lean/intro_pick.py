@@ -27,18 +27,18 @@ MODERATE_DB = 3.0              # [proposal] "moderate energy": the entry bar is 
 # (``intro_fx.suck_back_layer``, the song's own first beat reversed through the reverb, ending hard on the entry). The
 # render has no short riser: ``riser`` is the 4-bar noise riser, too long for a default, so the swell is the second part.
 SAFE_DEFAULT = ("hp_sweep", "suck_back")
+LAST_BAR_ELEMENT = frozenset({"suck_back", "riser", "snare_roll", "scratch"})    # each one is heard in the last bar and the muted beat
 # Plan flags that are information only: they describe the song or the grid but say nothing against any effect, so they
 # neither pick the fallback rule nor remove effects (``intro_anchor`` raises them; ``intro_render`` reads them separately).
 INFO_FLAGS = frozenset({"whole_song_drift", "whole_song_outliers", "tempo_change_later", "tempo_change_before",
-                        "tempo_folded", "has_dj_intro", "b0_unrefined", "tempo_event_ignored", "live_drift_local_ok", "b0_from_fit"})
+                        "tempo_folded", "has_dj_intro", "b0_unrefined", "tempo_event_ignored", "live_drift_local_ok", "b0_from_fit", "b0_fit_rejected"})
 # Flags that really make a grid-timed effect unsafe: with no usable bar grid, the bar-long effects (riser, snare roll,
 # width collapse, scratch, bass drop-out) land off the beat. Only these select the fallback rule, which keeps the beat-level
 # safe default.
 GRID_UNSAFE_FLAGS = frozenset({"live_drift", "tempo_change", "tempo_fold_failed"})
 # Clean = the matrix pick reduced to mute / crossfade / HPF sweep, per rule (the mute and the crossfade are under every
-# level). Rules with no sweep of their own take the sweep in Clean, so no level ends bare.
-CLEAN = {1: ["hp_sweep"], "1b": ["hp_sweep"], 2: ["hp_sweep"], 3: ["hp_sweep"], 4: ["hp_sweep"], 5: ["hp_sweep"],
-         "fallback": ["hp_sweep"], "forced": ["hp_sweep"]}
+# level). Clean is the safe default for every rule: the sweep and the last-bar swell, so no level ends bare or on a silent beat.
+CLEAN = {r: list(SAFE_DEFAULT) for r in (1, "1b", 2, 3, 4, 5, "fallback", "forced")}
 LEVELS = ("clean", "club", "hype")
 
 
@@ -111,8 +111,8 @@ def pick(sig: dict) -> dict:
         return {"rule": "fallback", "primary": None, "effects": list(SAFE_DEFAULT),
                 "why": f"grid flags {unsafe}: bar-timed effects are unsafe, the beat-level default stays"}
     if vs["kind"] == "pickup":      # the pickup overlay is added after the mute and the sweep, so the sweep does not mask it
-        return {"rule": 1, "primary": "hp_sweep", "effects": ["hp_sweep"],
-                "why": f"vocal pickup of {vs['pickup_s']} s: the beat-4 mute lets it speak, the sweep leads it in"}
+        return {"rule": 1, "primary": "hp_sweep", "effects": list(SAFE_DEFAULT),
+                "why": f"vocal pickup of {vs['pickup_s']} s: the beat-4 mute lets it speak, the sweep and the swell lead it in"}
     sc = sig["scratch"]
     if sc["eligible"]:                       # DJAI-398: BPM 80-115, a sharp first 0.5 beat, no red light (Clean is stripped later)
         return {"rule": "1b", "primary": "scratch", "effects": ["scratch"],
@@ -134,7 +134,8 @@ def pick(sig: dict) -> dict:
 
 def effects_for(level: str, p: dict, *, hook: bool) -> list[str]:
     """Transition Energy applied to a pick. Clean: per rule, the mute and the crossfade only, plus the HPF sweep for the
-    riser rule (2) and the sweep rule (3) (``CLEAN``); it never scratches. Club: the pick. Hype: the pick plus at most one
+    riser rule (2) and the sweep rule (3) (``CLEAN``); it never scratches. Club: the pick plus the 2-bar HPF sweep when it
+    has none (not under the bass drop-out). Hype: the same plus at most one
     compatible support layer: the vocal echo throw when a hook was found and the primary is neither the suck-back nor the
     scratch (all are vocal); never a riser with a suck-back or a scratch."""
     if level not in LEVELS:
@@ -142,6 +143,10 @@ def effects_for(level: str, p: dict, *, hook: bool) -> list[str]:
     if level == "clean":
         return list(CLEAN[p["rule"]])
     fx = list(p["effects"])
+    if "hp_sweep" not in fx and "bass_dropout" not in fx:      # DJAI-408: the 2-bar sweep is under every pick that can carry it
+        fx.append("hp_sweep")                                   # (the bass drop-out re-adds the bass layer over the sweep: it stays without)
+    if not LAST_BAR_ELEMENT & set(fx):                          # ... and the last bar carries an element: it also fills the muted beat
+        fx.append("suck_back")
     if level == "hype" and hook and p["primary"] not in ("suck_back", "scratch") and "vocal_echo" not in fx:
         fx.append("vocal_echo")
     assert not ("scratch" in fx and ("riser" in fx or "suck_back" in fx)) and not ("riser" in fx and "suck_back" in fx)
