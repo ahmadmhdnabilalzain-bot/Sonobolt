@@ -34,6 +34,9 @@ GROOVE_MIN_ONSETS = 4          # [mine] or this many drum-stem onsets in a bar
 GROOVE_RUN_BARS = 2            # [mine] bars b and b+1 must both qualify: one impact is not the anchor
 GRID_STD_MS = 5.0              # [owner] downbeat-interval std over a window must be under this
 GRID_CHECK_BARS = 8            # [owner] bars after the anchor that are checked
+DOWNBEAT_SEARCH_MS = 60.0      # [mine] how far from a tracker downbeat a drum hit still counts as that downbeat's hit
+GRID_MISSING_FRAC = 0.12       # [mine] share of window downbeats that may lack a drum attack (1 of 9)
+GRID_RETRY_SHIFTS = 3          # [mine] when the first window fails, try it shifted by 1..3 bars before refusing
 FILE_START_LEAD_S = 0.010      # [mine] full-intro output starts this long before the first audible sample
 FULL_INTRO_FADE_S = 0.006      # [#311 DJAI-322] fade-in the exporter applies; ends before the first transient
 DJ_INTRO_BARS = 8              # [owner] bars from the anchor that are inspected
@@ -58,26 +61,40 @@ def start_class(first_audible: float, b0: float, bar_s: float) -> str:
 
 
 # --------------------------------------------------------------------------------------- rule 3: grid check
-def grid_window_check(attack_downbeats_s) -> dict:
-    """Std (ms) of the intervals between attack-placed downbeats over one window. Beat This times are quantised
-    to 20 ms (``beat_grid.QUANTISATION_MS``), so the input must be attack times, never raw tracker downbeats.
-    ``ok`` needs at least 3 downbeats, all with a usable attack, and std < ``GRID_STD_MS``."""
+def grid_window_check(attack_downbeats_s, *, max_missing: int | None = None) -> dict:
+    """Std (ms) of the per-bar intervals between attack-placed downbeats over one window. Beat This times are
+    quantised to 20 ms (``beat_grid.QUANTISATION_MS``), so the input must be attack times, never raw tracker
+    downbeats; NaN marks a downbeat with no usable drum attack (a fill, a drop-out, a soft kick).
+
+    A NaN keeps its place in the sequence: the interval between two valid downbeats ``k`` bars apart is divided by
+    ``k``, so a gap never inflates the std. Up to ``max_missing`` NaNs are tolerated (default
+    ``floor(GRID_MISSING_FRAC * n)``: 1 of 9 downbeats, none of 5) and at least 3 downbeats must be valid.
+    ``ok`` needs that and std < ``GRID_STD_MS``. Pass ``max_missing=len(window)`` to measure without gating."""
     t = np.asarray(attack_downbeats_s, float)
-    out = {"n": int(len(t)), "std_ms": None, "limit_ms": GRID_STD_MS, "ok": False, "reason": None}
-    if len(t) < 3:
-        out["reason"] = "fewer than 3 downbeats"
-    elif np.isnan(t).any():
-        out["reason"] = "a downbeat has no usable attack"
+    n = int(len(t))
+    valid = np.flatnonzero(~np.isnan(t))
+    allowed = int(GRID_MISSING_FRAC * n) if max_missing is None else int(max_missing)
+    out = {"n": n, "n_valid": int(len(valid)), "std_ms": None, "limit_ms": GRID_STD_MS, "ok": False, "reason": None}
+    if len(valid) < 3:
+        out["reason"] = "fewer than 3 downbeats" if n < 3 else "fewer than 3 downbeats with a usable attack"
+        return out
+    per_bar = np.diff(t[valid]) / np.diff(valid)
+    out["std_ms"] = round(float(np.std(per_bar)) * 1000, 3)
+    if n - len(valid) > allowed:
+        out["reason"] = f"{n - len(valid)} downbeats without a usable attack (at most {allowed})"
     else:
-        out["std_ms"] = round(float(np.std(np.diff(t))) * 1000, 3)
         out["ok"] = out["std_ms"] < GRID_STD_MS
         out["reason"] = "ok" if out["ok"] else "live_drift"
     return out
 
 
 def attack_downbeats(drums: np.ndarray, rate: int, downbeats) -> np.ndarray:
-    """Tracker downbeats moved onto the 10 % attack rise of the drum stem (NaN where there is no hit)."""
-    return attack.attack_times(drums, rate, np.asarray(downbeats, float))
+    """Tracker downbeats moved onto the 10 % attack rise of the drum stem. The search is wider than the beat
+    placement's +-15 ms (``DOWNBEAT_SEARCH_MS``) on purpose: a hit that is late or early by more than that is
+    drift, and it must show up in the std with its real offset, not be dropped as "no attack" (a drifting drummer
+    would then pass through the missing-attack tolerance). NaN only where there is no drum hit near the downbeat
+    (a fill or a drop-out)."""
+    return attack.attack_times(drums, rate, np.asarray(downbeats, float), search_ms=DOWNBEAT_SEARCH_MS)
 
 
 # --------------------------------------------------------------------------------------- rule 4: B_groove
@@ -223,9 +240,18 @@ def plan_anchor(mix: np.ndarray, drums: np.ndarray, vocals: np.ndarray, rate: in
     bg = g["bar"]
     out.update(b_groove_bar=bg, b_groove_s=b0 + bg * bar_s, groove_median_rms=g["median_rms"])
     k = int(round((out["b_groove_s"] - db[0]) / bar_s))          # tracker downbeat index of the groove bar
-    window = att[max(0, k):k + GRID_CHECK_BARS + 1]
-    chk = grid_window_check(window)
-    out["grid_check"] = {"first_8_bars": chk, "whole_song": grid_window_check(att[~np.isnan(att)])}
+    chk, shift = None, 0
+    for shift in range(GRID_RETRY_SHIFTS + 1):
+        window = att[max(0, k) + shift:max(0, k) + shift + GRID_CHECK_BARS + 1]
+        if len(window) < GRID_CHECK_BARS + 1 and shift:
+            break
+        res = grid_window_check(window)
+        chk = chk or res                                 # the report shows the first window if none passes
+        if res["ok"]:
+            chk = res
+            break
+    out["grid_check"] = {"first_8_bars": chk, "window_shift_bars": shift if chk["ok"] else None,
+                         "whole_song": grid_window_check(att, max_missing=len(att))}
     drift = []
     if not chk["ok"]:
         drift.append("live_drift")

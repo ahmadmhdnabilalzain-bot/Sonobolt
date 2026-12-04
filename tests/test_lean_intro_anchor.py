@@ -114,9 +114,58 @@ def test_ramp_is_flagged():
     assert not A.grid_window_check(t)["ok"]
 
 
-def test_grid_check_refuses_nan_and_short_windows():
+def test_grid_check_refuses_short_windows_and_a_gap_in_a_short_window():
     assert A.grid_window_check([1.0, 3.0])["reason"] == "fewer than 3 downbeats"
-    assert not A.grid_window_check([1.0, 3.0, np.nan, 7.0])["ok"]
+    assert not A.grid_window_check([1.0, 3.0, np.nan, 7.0])["ok"]       # 1 of 4 missing: no tolerance on short windows
+    assert not A.grid_window_check([np.nan, np.nan, 5.0, np.nan])["ok"]
+
+
+def _bars(n=9, bar=1.88, t0=0.1, sigma_ms=0.0, seed=0):
+    return t0 + np.arange(n) * bar + np.random.default_rng(seed).normal(0, sigma_ms * 1e-3, n)
+
+
+def test_one_missing_attack_in_nine_passes_two_fail():
+    t = _bars(sigma_ms=1.0)
+    for i in (0, 3, 8):                                  # a drop-out at the start, middle or end of the window
+        w = t.copy()
+        w[i] = np.nan
+        r = A.grid_window_check(w)
+        assert r["ok"] and r["n_valid"] == 8 and r["std_ms"] < 5.0, (i, r)
+    w = t.copy()
+    w[[2, 5]] = np.nan
+    r = A.grid_window_check(w)
+    assert not r["ok"] and "2 downbeats without a usable attack" in r["reason"]
+
+
+def test_gap_does_not_inflate_the_std():
+    """The interval across a missing downbeat spans 2 bars; per-bar it is the same as its neighbours."""
+    t = _bars(n=123, sigma_ms=1.0, seed=3)
+    w = t.copy()
+    w[::7] = np.nan
+    whole = A.grid_window_check(w, max_missing=len(w))
+    ref = A.grid_window_check(t, max_missing=0)
+    assert whole["std_ms"] == pytest.approx(ref["std_ms"], abs=1.0) and whole["std_ms"] < 3.0
+    assert whole["n_valid"] == len(w) - len(w[::7])
+    naive = float(np.std(np.diff(w[~np.isnan(w)]))) * 1000
+    assert naive > 500                                   # the old measurement: the 2-bar intervals dominated
+
+
+def test_real_drift_still_fails_with_a_gap():
+    t = np.cumsum(np.full(9, 1.88) * np.linspace(1.0, 0.97, 9))
+    t[4] = np.nan
+    assert not A.grid_window_check(t)["ok"]
+
+
+def test_plan_retries_the_next_window_when_the_first_has_two_missing_attacks():
+    mix, drums, voc, t0 = _song(n_bars=60)
+    kb = drums.copy()
+    for b in (2, 5):                                     # silence the kick/snare on two downbeats of the first window
+        i = int((t0 + b * BAR - 0.02) * SR)
+        kb[i:i + int(0.4 * SR)] = 0.0
+    p = A.plan_anchor(kb + voc, kb, voc, SR, tracker(58, t0), family="pop", margin=0.5)
+    assert p["status"] == "ok", p
+    assert p["grid_check"]["window_shift_bars"] in (1, 2, 3)
+    assert p["grid_check"]["first_8_bars"]["ok"]
 
 
 # ----------------------------------------------------------------------------------- rule 4 (T4)
@@ -291,3 +340,12 @@ def test_cli_parses_intros_plan():
     import djai.lean.cli as cli
     with pytest.raises(SystemExit):          # --stems is required
         cli.main(["intros", "plan", "a.wav"])
+
+
+def test_late_hits_count_as_drift_not_as_missing_attacks():
+    """With 8 ms jitter some hits fall outside the beat placement's +-15 ms; they must show up with their real
+    offset (std over 5 ms) and not be dropped into the one-missing-attack tolerance."""
+    for seed in range(10):
+        x = drum_stem(12, t0=0.5, jitter_ms=8.0, seed=seed)
+        r = A.grid_window_check(A.attack_downbeats(x, SR, tracker(9, 0.5))[:9])
+        assert r["n_valid"] == 9 and not r["ok"], (seed, r)
