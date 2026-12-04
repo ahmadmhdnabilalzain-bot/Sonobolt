@@ -3,7 +3,7 @@
 usage: python tools/stemtrain/intro_inputs.py FOLDER [--release djai-private-intro-test-inputs] [--repo OWNER/NAME] [--dry-run]
 
 The job `stems-batch` (tools/runpod/jobs.json) reads only this release; no song that already exists in the project is used.
-Every audio file directly in FOLDER (mp3, wav, flac, m4a, aac, aiff/aif) becomes one asset ``NN-<sha256[:12]>.<ext>`` and one entry
+Every audio file directly in FOLDER (mp3, wav, flac, m4a, aac, ogg, aiff/aif) becomes one asset ``NN-<sha256[:12]>.<ext>`` and one entry
 (order = its song id, original filename, sha256, bytes, asset name) of ``intro-inputs.json`` in the same release. Run it again with more
 songs: files already in the index (same sha256) keep their id, new ones get the next numbers, nothing is renumbered, so the `songs`
 input of a dispatch stays valid. The asset names carry no title, but the index keeps each original file name (private draft release only). The release is created as a draft when it does not exist. Never audio in Git (DJAI-037): a
@@ -22,7 +22,7 @@ from pathlib import Path
 
 RELEASE = "djai-private-intro-test-inputs"
 INDEX = "intro-inputs.json"
-AUDIO_EXT = (".mp3", ".wav", ".flac", ".m4a", ".aac", ".aiff", ".aif")
+AUDIO_EXT = (".mp3", ".wav", ".flac", ".m4a", ".aac", ".ogg", ".aiff", ".aif")
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
