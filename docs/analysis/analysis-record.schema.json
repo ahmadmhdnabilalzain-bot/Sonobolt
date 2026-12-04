@@ -481,6 +481,125 @@
         }
       ]
     },
+    "spectrum": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/status_block"
+        },
+        {
+          "type": "object",
+          "required": [
+            "file",
+            "bands",
+            "fps",
+            "frames",
+            "db_min",
+            "db_max",
+            "encoding",
+            "bytes"
+          ],
+          "properties": {
+            "file": {
+              "type": "string"
+            },
+            "bands": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "fps": {
+              "type": "number"
+            },
+            "frames": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "db_min": {
+              "type": "number"
+            },
+            "db_max": {
+              "type": "number"
+            },
+            "encoding": {
+              "type": "string"
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      ]
+    },
+    "source_quality": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/status_block"
+        },
+        {
+          "type": "object",
+          "required": [
+            "obw99_hz",
+            "cutoff_hz",
+            "lossy_likely",
+            "hum",
+            "mains_hz"
+          ],
+          "properties": {
+            "obw99_hz": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "cutoff_hz": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "lossy_likely": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "bandwidth_status": {
+              "type": "string"
+            },
+            "hum": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "mains_hz": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "hum_harmonics_hz": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            "hum_level_dbfs": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "hum_status": {
+              "type": "string"
+            },
+            "score_kind": {
+              "const": "heuristic"
+            }
+          }
+        }
+      ]
+    },
     "sections": {
       "type": "array",
       "items": {
