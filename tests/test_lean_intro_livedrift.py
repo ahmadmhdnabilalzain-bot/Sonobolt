@@ -76,8 +76,20 @@ def test_song_18_live_drift_plans_on_measured_bar_starts():
     assert len(s) > 20 and np.all(np.diff(s) > 0) and s[-1] <= p["duration_s"]
 
 
-def test_song_20_is_steady_in_the_short_local_window():
+def test_song_20_entry_bar_is_the_median_consistent_bar_not_the_half_bar():
+    """Extra tracker downbeats on the half bars near the opening (3.52, 4.52, 5.02, 6.04 ...) made the entry bar 1.0 s (240 BPM);
+    the whole-song median is 2.02 s. The plan takes the median-consistent bar and flags `tempo_folded`. On main: bar_s 1.0."""
+    from test_lean_intro_real import load
+    d = load("20")
+    med = float(np.median(np.diff(d["db"])))
+    assert med == np.float64(med) and abs(med - 2.02) < 0.01
     p = _real("20")
     assert p["status"] == "ok", p
-    assert "live_drift_local_ok" in p["flags"] and "live_drift" not in p["flags"]
-    assert p["grid_check"]["local_window"]["ok"] and not p["grid_check"]["first_8_bars"]["ok"]
+    assert abs(p["bar_s"] - 2.02) < 0.03 and 110 < p["bpm"] < 125
+    assert "tempo_folded" in p["flags"] and p["tempo_fold"]["reason"] == "entry_bar_vs_song_median"
+    assert p["b0_s"] < p["duration_s"] and p["n_bars"] == int((p["duration_s"] - p["b0_s"]) // p["bar_s"])
+
+
+def test_an_entry_bar_that_is_not_half_or_double_the_median_is_left_alone():
+    p, _ = _plan([2.0] * 90)
+    assert "tempo_folded" not in p["flags"]
