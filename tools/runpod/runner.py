@@ -56,6 +56,7 @@ OUT = Path("runpod-out")
 NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,40}")
 RELEASE = re.compile(r"djai-private-[a-z0-9-]{1,80}")
 VERSION = re.compile(r"[a-z0-9][a-z0-9-]{0,19}")
+SONGS = re.compile(r"[0-9]{1,3}(,[0-9]{1,3}){0,99}")          # workflow input `songs`: order numbers, only for jobs with takes_songs
 REPO = D.REPO
 # The job's own summaries, printed into the workflow log after a run (a reader that cannot open artifact storage still
 # sees what passed), at most DIGEST_MAX_BYTES in all; and the release that holds a zip of each run's text outputs.
@@ -518,7 +519,19 @@ def listen_tag(job: dict, today: str | None = None) -> str | None:
 # ------------------------------------------------------------------ commands
 def job_from_env(exists=None) -> dict:
     job = validate_job(os.environ.get("JOB", ""), load("jobs.json"), exists or git_has)
-    return with_version(job, os.environ.get("JOB_VERSION", ""))
+    return with_songs(with_version(job, os.environ.get("JOB_VERSION", "")), os.environ.get("JOB_SONGS", ""))
+
+
+def with_songs(job: dict, songs: str) -> dict:
+    """The workflow input `songs` (comma-separated order numbers) is taken only by jobs with takes_songs; empty means all."""
+    songs = re.sub(r"\s*,\s*", ",", songs.strip())          # spaces around commas only: "6 7" stays invalid, not 67
+    if not songs:
+        return job
+    if not job.get("takes_songs"):
+        raise Refused(f"job {job['name']} takes no songs (got {songs!r})")
+    if not SONGS.fullmatch(songs):
+        raise Refused(f"songs must be order numbers separated by commas, like 6,7,30 (got {songs!r})")
+    return {**job, "songs": songs}
 
 
 def with_version(job: dict, version: str) -> dict:
@@ -637,7 +650,8 @@ def run_pod(api, job, g, life, disk, keys, workdir) -> dict | None:
             "ports": ["22/tcp"], "minVCPUPerGPU": 4, "minRAMPerGPU": 16,
             "dockerEntrypoint": ["/bin/bash", "-c"], "dockerStartCmd": [BOOT],
             "env": {"PUBLIC_KEY": pub, "POD_EXPIRES_AT": str(int(created_at + life)), "JOB_ENTRY": job["entry"],
-                    "FETCH_S": str(FETCH_S), **({"JOB_VERSION": job["version"]} if job.get("version") else {})}}
+                    "FETCH_S": str(FETCH_S), **({"JOB_VERSION": job["version"]} if job.get("version") else {}),
+                    **({"JOB_SONGS": job["songs"]} if job.get("songs") else {})}}
     try:
         pod = api.create(body)
     except GraphqlNoCapacity as e:          # the GraphQL create said no capacity: no pod exists, so no charge
@@ -691,7 +705,7 @@ def rehearse() -> int:
     k, pub = prepare(job, workdir)
     env = {"PUBLIC_KEY": pub, "POD_EXPIRES_AT": str(int(time.time() + 3600)), "JOB_ENTRY": job["entry"],
            "FETCH_S": str(FETCH_S), "REHEARSE": "1",
-           **({"JOB_VERSION": job["version"]} if job.get("version") else {})}
+           **({"JOB_VERSION": job["version"]} if job.get("version") else {}), **({"JOB_SONGS": job["songs"]} if job.get("songs") else {})}
     args = ["docker", "run", "-d", "--name", "runpod-rehearsal", "-p", "127.0.0.1:2222:22"] + [x for n in env for x in ("-e", n)]
     subprocess.run(args + ["--entrypoint", "/bin/bash", job["image"], "-c", BOOT], env={**os.environ, **env}, check=True,
                    stdout=subprocess.DEVNULL)

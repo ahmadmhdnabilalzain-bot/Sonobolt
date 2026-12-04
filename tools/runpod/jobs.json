@@ -731,6 +731,56 @@
      "own3-train-*-own3_d1_best.pt"
     ]
    }
+  },
+  "stems-batch": {
+   "_note": "Batch stems for the owner's intro tests: tools/stemtrain/listen_render.py --batch. Workflow input `version` = the stems_local recipe (cascade = today's production cascade; launch = the 4 Nov recipe), input `songs` = order numbers of the private release djai-private-playlist24-inputs-20261015 (empty = all, e.g. 6,7,30). Per song drums, vocals, bass and melody as 24-bit FLAC in one zip (NN-slug.zip) plus batch.json (per-song audio and wall seconds, an upper-bound cost, `remaining` = songs not started before the deadline, `failed`) to the private draft release djai-private-stems-batch-<recipe>-<UTC date>. Resume: songs already zipped are skipped, and a run stopped by its deadline or limit still returns the finished songs; re-dispatch with `songs` = batch.json `remaining`+`failed`. Never Git (DJAI-037). Estimate US$0.04-0.06 per song (not measured on a GPU); the pod's money limit is max_usd, so size it as 0.06 x songs + 0.2 (24 songs about US$1.7).",
+   "entry": "tools/stemtrain/jobs/stems-batch.sh",
+   "ship": [
+    "constraints-lean.txt",
+    "src/djai/__init__.py",
+    "src/djai/lean",
+    "tools/stemtrain",
+    "tools/qa/stembench",
+    "tools/qa/stems_heldout.py"
+   ],
+   "image": "runpod/pytorch:1.6.0-cu1281-torch2130-ubuntu2204",
+   "gpus": [
+    "NVIDIA RTX A5000",
+    "NVIDIA RTX A4500",
+    "NVIDIA L4",
+    "NVIDIA RTX PRO 4000 Blackwell",
+    "NVIDIA A40",
+    "NVIDIA RTX A6000",
+    "NVIDIA GeForce RTX 3090",
+    "NVIDIA GeForce RTX 4090",
+    "NVIDIA RTX 6000 Ada Generation",
+    "NVIDIA L40S"
+   ],
+   "min_vram_gb": 20,
+   "max_price_per_hr": 0.8,
+   "disk_gb": 60,
+   "max_hours": 2.5,
+   "inputs": {
+    "release": "djai-private-playlist24-inputs-20261015",
+    "patterns": [
+     "*.mp3",
+     "playlist24-inputs.json"
+    ]
+   },
+   "run_order": 0,
+   "est_usd_low": 0.96,
+   "est_usd_high": 1.44,
+   "dispatch_max_usd": 2.0,
+   "versions": [
+    "cascade",
+    "launch"
+   ],
+   "listen_release_prefix": "djai-private-stems-batch",
+   "listen_globs": [
+    "*.zip",
+    "batch.json"
+   ],
+   "takes_songs": true
   }
  }
 }
