@@ -213,7 +213,9 @@ def _write_spectrum(mix: np.ndarray, rate: int, work: Path) -> None:
 
 def analyze(path: str | Path, work: str | Path, *, asr_model: str = "large-v3-turbo",
             language: str | None = None, force: bool = False,
-            mvsep_dir: str | Path | None = None) -> dict:
+            mvsep_dir: str | Path | None = None, given_stems: dict[str, Path] | None = None) -> dict:
+    """``given_stems``: ``{drums, bass, other, vocals: path}`` the caller already separated (``intros build --stems``): they are
+    aligned to the mix and used as they are, and nothing is separated again."""
     path, work = Path(path), Path(work)
     work.mkdir(parents=True, exist_ok=True)
     record_path = work / "analysis.json"
@@ -239,8 +241,8 @@ def analyze(path: str | Path, work: str | Path, *, asr_model: str = "large-v3-tu
         else:
             stem_paths, stem_info = import_mvsep(Path(mvsep_dir), mix, work)
     else:
-        found = separate(path, work)
-        stem_info["model"] = stem_model_name(found)
+        found = given_stems or separate(path, work)
+        stem_info["model"] = "given by the caller" if given_stems else stem_model_name(found)
         stem_paths, stem_info["alignment"] = align_to_mix(mix, found, work)
     stems = load_stems(stem_paths, len(mix))
 

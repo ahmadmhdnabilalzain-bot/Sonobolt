@@ -662,12 +662,12 @@ bass layer that itself fails QA give PR-2's intro unchanged.
 | no eligible bar (every melody bar has vocal, or the melody is silent) | drums (+bass) | `no_vocal_free_window` |
 | the best bars are pads | drums | `dense_pads` (+ the best crest) |
 | high-band flatness > 0.5 with >= -40 dB of the window in 6-16 kHz | drums | `separation_artefacts` |
-| the first groove bar already carries the melody (eligible, not a pad, within 6 dB of the median playing bar) | **refused** | `redrum_not_built` |
+| the first groove bar already carries the melody (eligible, not a pad, within 6 dB of the median playing bar) | drums (+bass) **(was: refused; most real songs carry the melody on the groove bar)** | `redrum_not_built` |
 | the tease builds but fails `intro_qa` at Hype, Club and Clean | drums + the bass layer, then (if that fails) PR-2's intro | `tease_qa_failed: <checks>` |
 
 **Re-Drum (iconic riff on bar 1) is not built.** It changes the song's own audio (drums under the original opening) and
-needs its own QA (the validator's intro/body split does not describe it); too big for this PR, so that song is refused
-`redrum_not_built` in tease mode and the report says it is not built. `--tease drums` still gives it PR-2's intro. "Iconic"
+needs its own QA (the validator's intro/body split does not describe it); too big for this PR, so that song falls back to
+the drums intro (`redrum_not_built` in `tease.reason`, the report says it is not built). `--tease drums` still gives it PR-2's intro. "Iconic"
 cannot be detected: the proxy is "the melody plays, non-pad, on the first groove bar", which also refuses songs whose bar 1
 melody is merely a pad-free chord.
 
@@ -708,3 +708,16 @@ songs (`djai.lean intros build ... --analysis ...`, report `tease.*`) is the fir
 ### 14.6 With PR-4's picker and PR-5's scratch
 
 One edit, one ladder (PR-4's `LADDER` x the variants: tease + bass, bass alone, PR-2's intro). The picker's effects run on the sum of drums, bass layer and tease, as before. **Scratch:** it plays over the last bar, so when the picker chose it the tease yields its last-bar hit (`layers["tease"]` has none there; the report's attempt says `tease_yielded_to_scratch`); the earlier tease bars and the bass layer stay. No other effect layer is treated this way: the riser, snare roll, suck-back and vocal echo ride over the tease's last-bar hit unchanged, which is untested for sound and is the next thing to listen to (nobody has).
+
+
+## 14. Real-song fixes (song 1, 4 Dec; PR #441)
+
+Found by running the builder on a real Arabic-pop song (127.66 BPM, real stems). Starting values [proposal]; the song's own result is the only measurement.
+
+- **Stretch:** a tempo ratio under 1 % is resampled (`stretch.varispeed`), not time-stretched: attacks stay exact, pitch moves under 17 cents; the report's `stretch.engine` names the method and the cents.
+- **Loop windows:** judged by `intro_anchor.grid_fit_check` (4 of the window's 5 downbeats need an attack; outliers tolerated) with the anchor's 60 ms attack search; the zero-tolerance rule is gone.
+- **Analysis:** `analyze.analyze(given_stems=...)` reuses the stems `intros build` was given; no second separation.
+- **Tease:** `redrum_not_built` falls back to the drums intro (reason in `tease.reason`), no longer a refusal.
+- **QA `grid`:** judged by `grid_fit_check` on the attack-placed beats (>= 8 with an attack, median/p90 residual, outliers tolerated) instead of "90 % of the beats have an attack", which refused a real song with a kick on 57 % of its beats. It still fails closed with fewer than 8 attacked beats or no kick-band energy (under -50 dBFS RMS in the first 45 s), and on real drift (the beats do not fit one line).
+- **QA `grid`, second pass (song 1, entry error 933 ms):** the fit uses the intro's beats only (the song's body after the entry is judged by the plan; its fit is reported as `grid_fit_body_info`, not gated). The entry is judged on its own attack when that is within 60 ms of where it should be, otherwise on the intro's fitted line folded to the nearest whole bar (tolerance 5 ms on the extrapolated line, 2 ms on its own attack); never on another beat's attack.
+- **True peak:** the renderer trims the intro by one gain so its true peak is at most max(source true peak, -0.3 dBTP); the QA limit is max(source, -0.3) + 0.1 dB, so a master that is already over -0.3 dBTP as supplied (DJAI-389) is not refused for it. The report records `peak_trim_db` when a trim was applied.
