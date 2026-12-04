@@ -724,3 +724,54 @@ Found by running the builder on a real Arabic-pop song (127.66 BPM, real stems).
 - **QA `grid`:** judged by `grid_fit_check` on the attack-placed beats (>= 8 with an attack, median/p90 residual, outliers tolerated) instead of "90 % of the beats have an attack", which refused a real song with a kick on 57 % of its beats. It still fails closed with fewer than 8 attacked beats or no kick-band energy (under -50 dBFS RMS in the first 45 s), and on real drift (the beats do not fit one line).
 - **QA `grid`, second pass (song 1, entry error 933 ms):** the fit uses the intro's beats only (the song's body after the entry is judged by the plan; its fit is reported as `grid_fit_body_info`, not gated). The entry is judged on its own attack when that is within 60 ms of where it should be, otherwise on the intro's fitted line folded to the nearest whole bar (tolerance 5 ms on the extrapolated line, 2 ms on its own attack); never on another beat's attack.
 - **True peak:** the renderer trims the intro by one gain so its true peak is at most max(source true peak, -0.3 dBTP); the QA limit is max(source, -0.3) + 0.1 dB, so a master that is already over -0.3 dBTP as supplied (DJAI-389) is not refused for it. The report records `peak_trim_db` when a trim was applied.
+
+## 15. Re-Drum: the drum loop under the song's own opening riff (owner spec DJAI-390..393; built 4 Dec 2026)
+
+**Status words.** *Implemented*: `intro_tease.redrum_span`, `redrum_build`, `redrum_audio`, with tests; **not yet called by the
+render** (the render session owns `intro_render.py`; the exact hook is below), so today a riff song still reports tease
+`drums_fallback` / `redrum_not_built`. *Measured on these songs*: **no real recording**. The decision numbers come from the
+owner's song 03 fixture (`tests/fixtures/intro_real/intro_real_03.json`, DJAI-407) and the coordinator's measurement (bar 4 at
+-18.8 dB against a median of -29.8 dB); the signal path is tested on a synthetic song (`intro_case("house", melody="riff_open")`).
+*Listening accepted*: none (DJAI-352).
+
+**What it is.** A song that enters on its own riff has no room for a drum-only intro, and the melody tease would play the very
+riff the song then opens with (`redrum_not_built`). Re-Drum keeps what a club edit would skip, the song's own opening (the bars
+before the groove enters at `B_groove`), and puts the drum loop under it. The groove then plays as in the source.
+
+| Item | Rule |
+|---|---|
+| Trigger | `choose_source`: the first groove bar carries the melody (eligible, not a pad, within 6 dB of the median playing bar). Its result now carries `riff_bar`, `riff_db`, `median_db`. `plan_tease` still returns `fallback` / `redrum_not_built`, unchanged |
+| Span | `redrum_span(bg, N)`: the last `min(N, bg)` bars of the opening, rounded down to whole 4-bar loops; under 4 bars: `redrum_opening_short`. Song 03's numbers (drums at -39 dB for 8 bars, then -27 dB) give an 8-bar opening |
+| Loop | the drum window `pick_loop` chose, copied every 4 bars. **Copy `r` sits on the song's own opening bar `4r`**, not on a clock of its own, so the drums stay on the riff's grid; the opening's downbeats are counted back from the entry attack at the groove's own bar length (fit over the 8 bars after `bg`; the opening has no kick to measure) |
+| Entry | the groove's downbeat, as the validator sees it in the mix. The drums leave 7.5 ms before its attack (8 ms equal-gain fade, the rule of every splice here); from the entry the audio is the source, sample for sample (tested) |
+| Level | the loop gain is searched in 0.5 dB steps over -30..+9 dB so that the opening plus drums lands 0.5 LU under the body's integrated LUFS (the louder end of the QA band -2.5..+0.5 LU [proposal]), never over the source's sample peak. An opening already over that target by 1 LU refuses `redrum_opening_too_loud`; a song with no song left after the opening, `redrum_song_too_short` |
+| Not applied | Transition Energy FX, the last-beat mute, the melody tease, the bass layer: the song's own opening is what plays |
+
+**Tested on the synthetic song:** grid, splice and loudness pass; mud misses by 0.03 dB at the full riff level (the riff is mid-heavy
+by design and the mud gate was written for drum intros), passes with the riff 3 dB lower. That is a fixture number, not a
+finding about real songs; on real songs the QA failing is the designed fallback (drums-only intro).
+
+**Hook the render needs** (one call site, after `tz = intro_tease.plan_tease(...)` in `render_edit`; `win` is the loop window
+after its attack refinement, `grid` and `bg` as already there):
+
+```python
+if tease_on and tz.get("reason") == "redrum_not_built":
+    rd = intro_tease.redrum_build(mix, drums, rate, window=(win.start_s, win.end_s), grid=grid, bg=bg,
+                                  bars=plan["intro"]["bars"], source_peak=float(np.abs(mix).max()))
+    if rd["status"] == "ok":
+        edit = intro_qa.Edit(rd["audio"], rate, rd["bpm"], rd["beats"], rd["entry_s"], rd["splices_s"], rd["source"], None, [])
+        qa = intro_qa.validate(edit)
+        # qa.passed: out.update(status="ok", audio=rd["audio"], edit=edit, qa=qa, level_used="redrum",
+        #            tease={"status": "redrum", "mode": "redrum", "gain_db": rd["gain_db"], "bars": rd["bars"],
+        #                   "start_s": rd["start_s"], "intro_lufs": rd["intro_lufs"], "body_lufs": rd["body_lufs"]}); return out
+        # else fall through to the drums-only variants with reason "redrum_qa_failed: <qa.failed>"
+    # rd["status"] == "refused": fall through with reason "redrum_" + rd["reason"] (already prefixed where it starts redrum_)
+```
+
+`level_used` is read by `format_build`; give it a value for the Re-Drum edit. The edit is longer than the song by `bars` of
+nothing: it is the song itself from `rd["start_s"]`, so the file's length is the source's from that point.
+
+**Limits.** The drum window is copied unstretched; a window whose tempo is more than about 1 % off the song's drifts by up to
+20 ms inside a 4-bar copy before the next copy re-anchors it (the render already refuses windows over 1 % off, #444). The
+opening's grid is extrapolated back from the groove, so a song whose opening has a different tempo (a rubato intro) puts the
+drums off it; nothing here detects that. The loop is the song's own drum stem, so a stem with bleed brings the bleed under the riff.

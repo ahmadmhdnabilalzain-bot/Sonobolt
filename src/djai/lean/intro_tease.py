@@ -226,9 +226,10 @@ def choose_source(rows: list[dict], sections: dict | None, family: str | None, f
     if first_bar < len(rows):                                   # (d) the song opens on its own riff
         r0 = rows[first_bar]
         if r0["eligible"] and not r0["pad_like"] and med is not None and r0["level_db"] >= med + RIFF_REL_DB:
-            return {"status": "fallback", "reason": "redrum_not_built",
-                    "detail": f"bar {first_bar} carries the melody ({r0['level_db']:.1f} dB, median {med:.1f}): the "
-                              "'Re-Drum' edit (drums under the original opening) is not built"}
+            return {"status": "fallback", "reason": "redrum_not_built", "riff_bar": first_bar,
+                    "riff_db": r0["level_db"], "median_db": med,
+                    "detail": f"bar {first_bar} carries the melody ({r0['level_db']:.1f} dB, median {med:.1f}): the song "
+                              "opens on its own riff; the drums go under it (`redrum_audio`) or the intro falls back to drums"}
     free = [r for r in rows if r["eligible"]]
     if not free:
         return {"status": "fallback", "reason": "no_vocal_free_window",
@@ -480,3 +481,138 @@ def plan_tease(stems: dict, rate: int, grid: np.ndarray, plan: dict, geometry: d
                arrangement={"rule": "root_note", "bars": list(range(first, n_bars)), "beat": 1},
                tail={"overhang_ms": OVERHANG_S * 1000, "fade_end_db": OVERHANG_END_DB})
     return rep
+
+
+# ======================================================================================= Re-Drum
+# The song opens on its own riff, so there is no room for a drum intro before it: the drum loop goes UNDER the song's
+# original opening bars instead. The edit is the song from B_groove with the loop added over its first N bars; the loop
+# stops on the entry bar's downbeat (the same 8 ms equal-gain fade that ends 7.5 ms before the attack as every splice
+# here) and the song after that is the source, sample for sample. No Transition Energy FX and no mute: the song's own
+# opening is what plays. Built by ``redrum_audio``; ``intro_render`` decides when to call it (plan_tease says
+# ``redrum_not_built`` with the riff numbers) and runs ``intro_qa.validate`` on it like on any edit.
+REDRUM_UNDER_BODY_LU = 0.5     # [mine] opening + drums land this far under the body: the louder end of the QA band (-2.5..+0.5 LU), as the riff already fills the mids and the drums are what lowers the mud ratio
+REDRUM_GAIN_DB = (-30.0, 9.0)  # [mine] the loop's gain against its own level in the mix
+REDRUM_STEP_DB = 0.5           # [mine] resolution of the gain search
+REDRUM_TOO_LOUD_LU = 1.0       # [mine] the opening alone already over the target by this much: the drums do not fit
+
+
+def redrum_audio(mix: np.ndarray, loop: np.ndarray, rate: int, *, g: int, pre: int, entry: int, body: np.ndarray,
+                 source_peak: float) -> dict:
+    """The song with ``loop`` (the drum stem's loop, ``entry`` frames long, its first attack ``pre`` frames in, at the
+    stem's own level) added under its first N bars. ``g``: the sample of the song's first groove attack in ``mix``;
+    the file starts ``pre`` frames before it (as every edit does) and ``entry`` is where the loop ends, so the song's own
+    audio runs unchanged from ``entry`` on. ``body``: the song's first 16 bars from the entry (the loudness reference).
+
+    The loop gain is searched in ``REDRUM_STEP_DB`` steps over ``REDRUM_GAIN_DB``: the opening plus drums is put
+    ``REDRUM_UNDER_BODY_LU`` under the body's integrated LUFS (the intro target of ``intro_loop.loop_level_gain``) without
+    the sample peak passing the source's. If the bare opening is already over the target by ``REDRUM_TOO_LOUD_LU`` the
+    result is ``status="refused"``, ``reason="redrum_opening_too_loud"``. Returns ``audio``, ``gain_db``, ``intro_lufs``,
+    ``body_lufs``, ``limited_by_peak`` and the fade's ``fade_end`` frame."""
+    from . import intro_loop
+    from .loudness import _lufs
+    n = len(mix) - g + pre
+    if n <= entry + int(rate):
+        return {"status": "refused", "reason": "redrum_song_too_short"}       # no song left after the opening
+    song = intro_loop.place(mix, n, g - pre)
+    lead = int(round(fades.SPLICE_LEAD_MS * 1e-3 * rate))
+    nf = max(1, int(round(fades.SPLICE_MS * 1e-3 * rate)))
+    end = entry - lead
+    w = np.zeros(n, np.float32)
+    w[:end - nf] = 1.0
+    w[end - nf:end] = fades.crossfade_gains(nf, 1.0)[0]          # the loop leaves 7.5 ms before the entry attack
+    drums = np.zeros((n, 2), np.float32)
+    drums[:entry] = loop[:entry]
+    drums *= w[:, None]
+    out = {"status": "refused", "reason": None, "fade_end": end}
+    lb = _lufs(body, rate)
+    if lb is None:
+        return {**out, "reason": "level_unmeasurable"}
+    target = lb - REDRUM_UNDER_BODY_LU
+    bare = _lufs(song[pre:entry], rate)
+    if bare is not None and bare > target + REDRUM_TOO_LOUD_LU:
+        return {**out, "reason": "redrum_opening_too_loud", "intro_lufs": round(bare, 2), "body_lufs": round(lb, 2)}
+    steps = np.arange(REDRUM_GAIN_DB[0], REDRUM_GAIN_DB[1] + 1e-9, REDRUM_STEP_DB)
+
+    def mixed(i: int) -> tuple[np.ndarray, float | None]:
+        y = song + drums * np.float32(10 ** (steps[i] / 20.0))
+        return y, _lufs(y[pre:entry], rate)
+
+    lo_i, hi_i = 0, len(steps) - 1               # LUFS rises with the gain: the loudest step that stays at the target
+    while lo_i < hi_i:
+        mid = (lo_i + hi_i + 1) // 2
+        li = mixed(mid)[1]
+        if li is not None and li <= target:
+            lo_i = mid
+        else:
+            hi_i = mid - 1
+    i = lo_i
+    limited = False
+    while i > 0 and float(np.abs(mixed(i)[0]).max()) > source_peak:     # never over the source's own sample peak
+        i -= 1
+        limited = True
+    y, li = mixed(i)
+    if li is None:
+        return {**out, "reason": "level_unmeasurable"}
+    return {"status": "ok", "reason": None, "audio": y.astype(np.float32), "gain_db": float(steps[i]), "intro_lufs": li,
+            "body_lufs": lb, "target_lufs": target, "limited_by_peak": limited, "fade_end": end}
+
+
+REDRUM_MIN_BARS = 4            # [mine] an opening shorter than one loop is not worth a Re-Drum edit
+
+
+def redrum_span(bg: int, n_bars: int) -> int | None:
+    """How many bars of the original opening get the drums: the opening is the ``bg`` bars before the groove enters, the
+    edit uses its last ``min(n_bars, bg)`` bars rounded down to whole 4-bar loops. None when that is under
+    ``REDRUM_MIN_BARS`` (``redrum_opening_short``)."""
+    k = (min(n_bars, bg) // 4) * 4
+    return k if k >= REDRUM_MIN_BARS else None
+
+
+def redrum_build(mix: np.ndarray, drums: np.ndarray, rate: int, *, window: tuple[float, float], grid: np.ndarray,
+                 bg: int, bars: int, source_peak: float) -> dict:
+    """The whole Re-Drum edit. The song's own opening, the last ``bars`` bars before the groove enters at bar ``bg``, is kept
+    (a club edit would skip it) and the drum loop goes under it; the groove then plays as in the source, so the entry is the
+    groove's own downbeat and the song after it is the source, sample for sample. The drums never overlap the song's own
+    drums: they stop 7.5 ms before the entry attack.
+
+    ``window``: ``(start_s, end_s)`` of the attack-placed 4-bar drum window ``intro_loop.pick_loop`` chose; ``grid``:
+    ``intro_loop.downbeat_grid`` (attack-placed downbeats from B0, s). The opening has no kick to place downbeats on, so its
+    bars are the groove's own bar length (a fit over the 8 bars after ``bg``) counted back from the entry; loop copy ``r``
+    sits on the opening's bar ``4r``, and its seam is ``fades.splice_at`` (as ``intro_loop.render_loop``).
+
+    Returns ``status="ok"`` with ``audio`` and the arguments of ``intro_qa.Edit`` (``bpm``, ``beats``, ``entry_s``,
+    ``splices_s``, ``source``) plus ``gain_db``/``intro_lufs``/``body_lufs``/``limited_by_peak``/``bars``/``start_s``, or
+    ``status="refused"`` with ``reason`` (redrum_opening_short, redrum_opening_too_loud, redrum_song_too_short,
+    level_unmeasurable)."""
+    from . import intro_loop
+    grid = np.asarray(grid, float)
+    bars = redrum_span(bg, bars) or 0
+    if bars < REDRUM_MIN_BARS or bg + 1 >= len(grid):
+        return {"status": "refused", "reason": "redrum_opening_short"}
+    last = min(len(grid) - 1, bg + 8)
+    bar_s = float(np.polyfit(np.arange(last - bg + 1), grid[bg:last + 1], 1)[0])
+    att = intro_loop.attack_near(to_mono(mix), rate, float(grid[bg]))     # the entry attack as the validator sees it (the mix)
+    t_in = float(grid[bg]) if att is None else att
+    opening = t_in + (np.arange(-bars, 1)) * bar_s                # downbeats of the opening, the last one is the entry
+    pre = int(round(intro_loop.PREROLL_S * rate))
+    t0 = float(opening[0])
+    g = int(round(t0 * rate))
+    entry = pre + int(round((opening[-1] - t0) * rate))
+    a0 = int(round(window[0] * rate))
+    out = intro_loop.place(drums, entry, a0 - pre)
+    seams = []
+    for r in range(1, bars // intro_loop.BARS_PER_WINDOW):
+        at = pre + int(round((opening[intro_loop.BARS_PER_WINDOW * r] - t0) * rate))
+        out = fades.splice_at(out, intro_loop.place(drums, entry, a0 - at), rate, at / rate)
+        seams.append(at / rate)
+    k = int(round(intro_loop.FADE_IN_S * rate))
+    out[:k] *= np.linspace(0.0, 1.0, k, endpoint=False, dtype=np.float32)[:, None]
+    body_end = int(round(grid[min(len(grid) - 1, bg + intro_loop.BODY_BARS)] * rate))
+    body = mix[int(round(t_in * rate)):body_end]
+    rd = redrum_audio(mix, out, rate, g=g, pre=pre, entry=entry, body=body, source_peak=source_peak)
+    if rd["status"] != "ok":
+        return rd
+    times = np.concatenate([opening[:-1], grid[bg:] + (t_in - grid[bg])])
+    beats = intro_loop.beats_from_downbeats(times) - (g - pre) / rate
+    return {**rd, "bpm": 240.0 / bar_s, "beats": beats, "entry_s": entry / rate, "splices_s": seams + [entry / rate],
+            "source": intro_loop.place(mix, len(rd["audio"]), g - pre), "entry": entry, "g": g, "pre": pre, "bars": bars, "start_s": t0}
