@@ -402,8 +402,10 @@ def test_a_failed_job_cancels_the_hold(tmp_path):
         jid = order(client)["id"]
         pay_for(app, gw, jid)
         wait_for(client, jid, lambda j: j["status"] == "failed")
+        # The job turns "failed" first; the worker thread then calls the gateway and only afterwards records "released".
+        # Wait for that last step (a ceiling, not a delay), not for the gateway call alone.
         t0 = time.time()
-        while not gw.names("cancel") and time.time() - t0 < 10:
+        while payment(app, jid)["status"] != "released" and time.time() - t0 < 30:
             time.sleep(0.02)
         assert gw.names("cancel") == [("cancel", "pi_test_1", "cancel-pi_test_1")] and gw.names("capture") == []
         assert app.state.manager.invoices.get(jid)["status"] == "void"
