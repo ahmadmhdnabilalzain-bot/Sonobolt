@@ -184,3 +184,15 @@ def test_cli_writes_verdicts_and_exit_code(tmp_path, capsys):
     assert saved["01-a"]["pass"] is True and saved["02-b"]["failed"] == ["lb_shape"]
     (tmp_path / "02-b_review.json").unlink()
     assert iv.main([str(tmp_path)]) == 0
+
+
+def test_the_render_saves_review_numbers_as_plain_json(tmp_path):
+    import json
+
+    import numpy as np
+
+    from djai.lean.intro_render import _save_review_data
+    out = tmp_path / "x_review_data.json"
+    _save_review_data({"a": np.float64(1.5), "b": np.arange(3), "c": [{"d": np.int64(2)}], "png": tmp_path / "p.png"}, out)
+    got = json.loads(out.read_text())
+    assert got["a"] == 1.5 and got["b"] == [0, 1, 2] and got["c"] == [{"d": 2}] and got["png"].endswith("p.png")
