@@ -269,7 +269,8 @@ def render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan: 
                                  entry / rate, rl["seams_s"] + [hand], mix[g:], None,
                                  [] if p is None else [(entry / rate - p, entry / rate)],
                                  tease=tz_layer, tease_vocal=None if use is None else use["vocal"],
-                                 tease_low_exempt=False if use is None else use["low_exempt"])
+                                 tease_low_exempt=False if use is None else use["low_exempt"],
+                                 effects=[e for e in effects if not (e == "width_collapse" and "mono_loop" in fl)])
             qa = intro_qa.validate(edit)
             out["attempts"].append({"level": lvl, "effects": effects, "flags": fl, "passed": qa.passed,
                                     "failed": qa.failed, "tease": use is not None, "bass_blend": with_bass and tease_on,

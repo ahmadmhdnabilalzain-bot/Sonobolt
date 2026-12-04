@@ -8,6 +8,8 @@ the edit is refused or falls back; it never goes to a human (DJAI-352).
 3. ``loudness``  intro vs the first 16 bars of the body, whole-file true peak and LUFS vs the source;
 4. ``mud``       300 Hz-3 kHz over 40-120 Hz against the chorus, and low-end L/R correlation;
 5. ``tease``     (PR-3, only with a tease) no energy under 180 Hz, no vocal-stem energy in the tease's source window.
+6. ``transition`` (DJAI-408, when ``Edit.effects`` is set) the intro leaves its steady state at least one bar before the entry;
+7. ``fx_audible`` (DJAI-408, when ``Edit.effects`` is set) every effect the pick claims shows its signature in the render.
 
 Every threshold is a **starting value** (``[owner]`` = the owner's number, ``[mine]`` = chosen here, to be measured on
 the benchmark and changed only with numbers). A check that cannot judge (too few usable attacks, a body with no audio)
@@ -57,6 +59,23 @@ MUD_BAND = (300.0, 3000.0)
 LOW_BAND = (40.0, 120.0)
 LOWEND_HZ = 150.0
 LOWEND_CORR_MIN = 0.85            # [owner]
+LOW_BAND2 = (20.0, 300.0)         # [mine] "low + sub": where an HPF sweep or a bass drop-out must show
+MID_BAND = (300.0, 4000.0)
+HIGH_BAND = (4000.0, 12000.0)
+FILL_BAND = (300.0, 12000.0)      # what an effect leaves in the beat where the loop is muted
+RAMP_MIN_BARS = 1.0               # [DJAI-408, owner: "sudden switch"] the intro leaves its steady state >= 1 bar before the entry ...
+RAMP_DROP_DB = 6.0                # [mine] ... a band is "left" when it is this far under its steady level
+STEADY_GAP_BARS = 2.5             # [mine] the steady level is the median over the intro up to this long before the entry
+SWEEP_DROP_DB = 12.0              # [mine, no data] HPF sweep: low+sub falls this far by the beat before the mute ...
+SWEEP_MID_FRAC = 1 / 3            # ... and a third of that by one bar before the entry (progressive, not a notch)
+SWEEP_BACKSLIDE_DB = 1.5          # ... and never climbs back by more than this on the way
+SWEEP_RESTORE_DB = 6.0            # the low band is back at the entry by this much over its level just before the mute
+WIDTH_DROP_DB = 6.0               # [mine] width collapse: Side/Mid falls this far by the beat before the mute (2 dB by one bar out)
+DROPOUT_DROP_DB = 6.0             # [mine] bass drop-out: low+sub in the two drop beats vs the beat before them
+SWELL_RISE_DB = 6.0               # [mine] suck-back: the swell rises this much across the muted beat
+FILL_FLOOR_DBFS = -55.0           # [mine] something is heard in the muted beat (riser, roll, swell, scratch, echo)
+FX_FRAME_BEATS = 1.0              # band levels are measured on one-beat frames (a kick per frame, so the series is smooth), hop a quarter beat
+FILL_FRAME_BEATS = 0.5            # ... except the fill in the muted beat, on half a beat
 _EPS = 1e-12
 
 
@@ -80,6 +99,7 @@ class Edit:
     tease: np.ndarray | None = None           # the melody-tease layer on the export's time axis (PR-3), or None
     tease_vocal: np.ndarray | None = None     # the vocal-stem slice under the tease's source window and overhang
     tease_low_exempt: bool = False            # a root-note (bass) tease holds low frequencies by design
+    effects: list | None = None               # DJAI-408: the effects that were APPLIED (None = legacy edit, the two gates are skipped)
 
     @property
     def bar_s(self) -> float:
@@ -354,6 +374,131 @@ def check_mud(edit: Edit) -> CheckResult:
 
 # --- 5 diagnostic PNG (not a gate) ---------------------------------------------------------------
 
+
+# --- 6 transition span and 7 audible effects (DJAI-408) ---------------------------------------------------------
+# Owner, songs 03, 04 and 31: "sudden switch and no effect". QA used to pass an intro whose "sweep" was a one-second
+# notch beside the mute. These two gates measure the render itself, in numbers, on band-level series over the span before
+# the entry; the pure functions (``hp_sweep_signature``, ``ramp_span_bars``) take plain ``(times, dB)`` series so a
+# measured series can be tested without audio. Limits: heuristics on band energy, thresholds are starting values with no
+# listening data behind them; they cannot say an effect sounds good, only that it is there.
+
+def _interp(t: np.ndarray, db: np.ndarray, at: float) -> float:
+    return float(np.interp(at, t, db))
+
+
+def hp_sweep_signature(t, db, entry_s: float, bar_s: float, beat_s: float) -> dict:
+    """HPF sweep: ``db`` is the low+sub level at times ``t`` (s). The level must fall progressively over the last two bars:
+    by ``SWEEP_MID_FRAC * SWEEP_DROP_DB`` at one bar before the entry and ``SWEEP_DROP_DB`` at 2.5 beats before it (the
+    last beat is the mute and a suck-back swell starts 2 beats out, so it is read before both), never climb back more than ``SWEEP_BACKSLIDE_DB`` on the way, and be back at the entry
+    (``SWEEP_RESTORE_DB`` over the level before the mute; only when the series reaches past the entry)."""
+    t, db = np.asarray(t, float), np.asarray(db, float)
+    p0, pm, pe = entry_s - 2 * bar_s, entry_s - bar_s, entry_s - 2.5 * beat_s
+    l0, lm, le = _interp(t, db, p0), _interp(t, db, pm), _interp(t, db, pe)
+    path = np.interp(np.linspace(p0, pe, 12), t, db)
+    back = float(np.max(path - np.minimum.accumulate(path)))
+    out = {"drop_mid_db": round(l0 - lm, 2), "drop_end_db": round(l0 - le, 2), "backslide_db": round(back, 2),
+           "restore_db": None}
+    if t[-1] >= entry_s + 0.5 * beat_s:
+        out["restore_db"] = round(_interp(t, db, entry_s + 0.5 * beat_s) - le, 2)
+    out["ok"] = bool(out["drop_end_db"] >= SWEEP_DROP_DB and out["drop_mid_db"] >= SWEEP_MID_FRAC * SWEEP_DROP_DB
+                     and back <= SWEEP_BACKSLIDE_DB and (out["restore_db"] is None or out["restore_db"] >= SWEEP_RESTORE_DB))
+    return out
+
+
+def ramp_span_bars(t, bands: dict, entry_s: float, bar_s: float, beat_s: float) -> dict:
+    """How long before the entry the intro has been leaving its steady state. ``bands`` maps a name to its dB series at ``t``.
+    The steady level of a band is its median over the intro up to ``STEADY_GAP_BARS`` before the entry; scanning back from
+    the mute beat on a quarter-beat step, the span is the contiguous run in which at least one band sits ``RAMP_DROP_DB``
+    or more under it. None when the intro is too short to hold a steady level of one bar (fail closed)."""
+    t = np.asarray(t, float)
+    hi = entry_s - STEADY_GAP_BARS * bar_s
+    sel = (t >= 0.0) & (t <= hi)
+    if hi - max(0.0, float(t[0])) < RAMP_MIN_BARS * bar_s or sel.sum() < 4:
+        return {"span_bars": None, "ok": False}
+    steady = {k: float(np.median(np.asarray(v, float)[sel])) for k, v in bands.items()}
+    step = beat_s / 4
+    k, n = 2, 0                       # frames are one beat long and centred: the last one that ends before the entry is 2 steps out
+    while entry_s - k * step >= t[0]:
+        at = entry_s - k * step
+        if max(steady[b] - _interp(t, np.asarray(v, float), at) for b, v in bands.items()) < RAMP_DROP_DB:
+            break
+        n += 1
+        k += 1
+    span = (n + 1) * step / bar_s if n else 0.0          # distance from the entry to the centre of the earliest frame in the run
+    return {"span_bars": round(span, 2), "ok": bool(span >= RAMP_MIN_BARS)}
+
+
+def _band_series(x: np.ndarray, rate: int, band: tuple[float, float], t: np.ndarray, win_s: float) -> np.ndarray:
+    sos = butter(4, [band[0], min(band[1], 0.45 * rate)], btype="band", fs=rate, output="sos")
+    y = sosfilt(sos, x)
+    e = np.concatenate([[0.0], np.cumsum(y * y)])
+    a = np.clip(((t - win_s / 2) * rate).astype(int), 0, len(y))
+    b = np.clip(((t + win_s / 2) * rate).astype(int), 0, len(y))
+    return 10 * np.log10((e[b] - e[a]) / np.maximum(b - a, 1) + _EPS)
+
+
+def _series(edit: Edit) -> tuple[np.ndarray, dict, np.ndarray]:
+    """Band levels (dB) on a quarter-beat hop from the start to one beat after the entry, and the Side/Mid ratio (dB)."""
+    rate, beat = edit.rate, 60.0 / edit.bpm
+    end = int((edit.entry_s + 1.5 * beat) * rate)
+    a = np.asarray(edit.audio[:end], np.float64)
+    m = a.mean(axis=1) if a.ndim == 2 else a
+    t = np.arange(FX_FRAME_BEATS * beat / 2, end / rate - FX_FRAME_BEATS * beat / 2, beat / 4)
+    win = FX_FRAME_BEATS * beat
+    bands = {"low": _band_series(m, rate, LOW_BAND2, t, win), "mid": _band_series(m, rate, MID_BAND, t, win),
+             "high": _band_series(m, rate, HIGH_BAND, t, win),
+             "fill": _band_series(m, rate, FILL_BAND, t, FILL_FRAME_BEATS * beat)}
+    side = (a[:, 0] - a[:, 1]) / 2 if a.ndim == 2 else np.zeros(len(m))
+    bands["_side"] = _band_series(side, rate, (40.0, 8000.0), t, win)
+    bands["_mid"] = _band_series(m, rate, (40.0, 8000.0), t, win)
+    return t, bands, bands["_side"] - bands["_mid"]
+
+
+def check_transition(edit: Edit) -> CheckResult:
+    """No hard cut (DJAI-408): scanning back from the entry, some band (low+sub, mid, high) must sit 6 dB or more under the
+    intro's steady level for a contiguous stretch of at least one bar. The mute beat counts (it is the last beat of it)."""
+    t, bands, _ = _series(edit)
+    r = ramp_span_bars(t, {k: bands[k] for k in ("low", "mid", "high")}, edit.entry_s, edit.bar_s, 60.0 / edit.bpm)
+    detail = "" if r["span_bars"] is not None else "the intro is too short to hold a steady level: cannot judge"
+    return CheckResult("transition", r["ok"], {"span_bars": r["span_bars"]},
+                       f"a band >= {RAMP_DROP_DB:g} dB under its steady level for >= {RAMP_MIN_BARS:g} bar before the entry", detail)
+
+
+def _level_at(t, db, at):
+    return _interp(t, db, at)
+
+
+def fx_signature(effect: str, t: np.ndarray, bands: dict, sm_db: np.ndarray, edit: Edit) -> dict:
+    """The signature of one effect in the render, measured on the band series. Every entry has ``ok``."""
+    beat, bar, e = 60.0 / edit.bpm, edit.bar_s, edit.entry_s
+    if effect == "hp_sweep":
+        return hp_sweep_signature(t, bands["low"], e, bar, beat)
+    if effect == "width_collapse":
+        l0, lm, le = (_level_at(t, sm_db, x) for x in (e - 2 * bar, e - bar, e - 2.5 * beat))
+        return {"drop_mid_db": round(l0 - lm, 2), "drop_end_db": round(l0 - le, 2),
+                "ok": bool(l0 - le >= WIDTH_DROP_DB and l0 - lm >= WIDTH_DROP_DB / 3)}
+    if effect == "bass_dropout":
+        before, drop = _level_at(t, bands["low"], e - 3.5 * beat), _level_at(t, bands["low"], e - 1.5 * beat)
+        return {"drop_db": round(before - drop, 2), "ok": bool(before - drop >= DROPOUT_DROP_DB)}
+    fill = _level_at(t, bands["fill"], e - 0.25 * beat)
+    if effect == "suck_back":
+        rise = fill - _level_at(t, bands["fill"], e - 0.75 * beat)
+        return {"rise_db": round(rise, 2), "fill_dbfs": round(fill, 2),
+                "ok": bool(rise >= SWELL_RISE_DB and fill >= FILL_FLOOR_DBFS)}
+    # riser, snare_roll, scratch, vocal_echo: the loop is muted in the last beat, so energy there is the effect
+    return {"fill_dbfs": round(fill, 2), "ok": bool(fill >= FILL_FLOOR_DBFS)}
+
+
+def check_fx_audible(edit: Edit) -> CheckResult:
+    """Every applied effect shows its signature (DJAI-408). A pass is not possible with an inaudible effect; with no effect
+    applied the check passes and the ``transition`` gate carries the load."""
+    t, bands, sm = _series(edit)
+    sig = {fx: fx_signature(fx, t, bands, sm, edit) for fx in (edit.effects or [])}
+    bad = [fx for fx, v in sig.items() if not v["ok"]]
+    return CheckResult("fx_audible", not bad, sig, "each applied effect shows its signature (docs/products/INTROS-V2.md)",
+                       "inaudible: " + ", ".join(bad) if bad else "")
+
+
 def diagnostic_png(edit: Edit, report: QAReport, out_dir: str | Path, stem: str = "edit") -> str:
     """Top: +-200 ms waveform around the song entry with the downbeat and the splice windows marked; bottom: the
     full-track spectrum strip. Written to ``out_dir`` as ``<stem>_qa.png``; never to Git."""
@@ -393,6 +538,8 @@ def validate(edit: Edit, out_dir: str | Path | None = None, stem: str = "edit") 
     gates = [("grid", check_grid), ("splice", check_splice), ("loudness", check_loudness), ("mud", check_mud)]
     if edit.tease is not None:
         gates.append(("tease", check_tease))
+    if edit.effects is not None:
+        gates += [("transition", check_transition), ("fx_audible", check_fx_audible)]
     for name, fn in gates:
         try:
             checks[name] = fn(edit)

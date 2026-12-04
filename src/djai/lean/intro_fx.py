@@ -22,8 +22,12 @@ from . import fades, fx
 from .ears.common import band, to_mono
 from .mix.effects import hp_sweep
 
-SWEEP_HZ = (30.0, 700.0)                      # [owner, rule 3] 2-beat HPF sweep
-SWEEP_BEATS = 2
+# DJAI-408: the sweep spans the last 2 bars before the mute (8 beats), not 2 beats. Measured on song 31 (rule 1, main
+# 9c7d3430): with 2 beats, 30 -> 700 Hz and the 1.6 curve, the cutoff stays under 120 Hz for the first ~two thirds of the
+# sweep, so the 20-120 Hz band sat at full level until ~1 s before the entry and the "sweep" was a ~1 s notch beside the mute.
+SWEEP_HZ = (30.0, 1200.0)
+SWEEP_BARS = 2
+SWEEP_BEATS = 4 * SWEEP_BARS
 WIDTH_BARS = 2                                # Side 100 % -> 0 % over the last 2 bars
 MONO_LOOP_DB = -60.0                          # Side this far under Mid: the loop is already mono (skip, flag)
 RISER_PRESET = "up_white_bp_classic"          # an existing `fx` uplifter
@@ -71,12 +75,12 @@ class Layer:
 # --------------------------------------------------------------------------------------- loop-shaping effects
 def shape_loop(loop: np.ndarray, rate: int, entry: int, beat: int, mute_start: int, effects: list[str]) -> tuple[
         np.ndarray, list[str]]:
-    """The effects that change the loop itself, before the mute: the HPF sweep (``mix.effects.hp_sweep``, 30 -> 700 Hz)
-    over the 2 beats before ``mute_start``; the width collapse over the last 2 bars. Returns the loop and the flags
+    """The effects that change the loop itself, before the mute: the HPF sweep (``mix.effects.hp_sweep``, 30 -> 1200 Hz)
+    over the 2 bars before ``mute_start``; the width collapse over the last 2 bars. Returns the loop and the flags
     (``mono_loop`` when the width collapse had nothing to collapse)."""
     y, flags = np.array(loop, copy=True), []
     if "hp_sweep" in effects:
-        a = mute_start - SWEEP_BEATS * beat
+        a = max(0, mute_start - SWEEP_BEATS * beat)
         y[a:mute_start] = hp_sweep(y[a:mute_start], rate, *SWEEP_HZ)
     if "width_collapse" in effects:
         a = entry - WIDTH_BARS * 4 * beat

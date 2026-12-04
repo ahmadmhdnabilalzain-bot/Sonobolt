@@ -111,8 +111,8 @@ def pick(sig: dict) -> dict:
         return {"rule": "fallback", "primary": None, "effects": list(SAFE_DEFAULT),
                 "why": f"grid flags {unsafe}: bar-timed effects are unsafe, the beat-level default stays"}
     if vs["kind"] == "pickup":      # the pickup overlay is added after the mute and the sweep, so the sweep does not mask it
-        return {"rule": 1, "primary": "hp_sweep", "effects": ["hp_sweep"],
-                "why": f"vocal pickup of {vs['pickup_s']} s: the beat-4 mute lets it speak, the sweep leads it in"}
+        return {"rule": 1, "primary": "hp_sweep", "effects": list(SAFE_DEFAULT),
+                "why": f"vocal pickup of {vs['pickup_s']} s: the beat-4 mute lets it speak, the sweep and the swell lead it in"}
     sc = sig["scratch"]
     if sc["eligible"]:                       # DJAI-398: BPM 80-115, a sharp first 0.5 beat, no red light (Clean is stripped later)
         return {"rule": "1b", "primary": "scratch", "effects": ["scratch"],
@@ -134,7 +134,8 @@ def pick(sig: dict) -> dict:
 
 def effects_for(level: str, p: dict, *, hook: bool) -> list[str]:
     """Transition Energy applied to a pick. Clean: per rule, the mute and the crossfade only, plus the HPF sweep for the
-    riser rule (2) and the sweep rule (3) (``CLEAN``); it never scratches. Club: the pick. Hype: the pick plus at most one
+    riser rule (2) and the sweep rule (3) (``CLEAN``); it never scratches. Club: the pick plus the 2-bar HPF sweep when it
+    has none (not under the bass drop-out). Hype: the same plus at most one
     compatible support layer: the vocal echo throw when a hook was found and the primary is neither the suck-back nor the
     scratch (all are vocal); never a riser with a suck-back or a scratch."""
     if level not in LEVELS:
@@ -142,6 +143,8 @@ def effects_for(level: str, p: dict, *, hook: bool) -> list[str]:
     if level == "clean":
         return list(CLEAN[p["rule"]])
     fx = list(p["effects"])
+    if "hp_sweep" not in fx and "bass_dropout" not in fx:      # DJAI-408: the 2-bar sweep is under every pick that can carry it;
+        fx.append("hp_sweep")                                   # the bass drop-out re-adds the bass layer over the sweep: it stays alone
     if level == "hype" and hook and p["primary"] not in ("suck_back", "scratch") and "vocal_echo" not in fx:
         fx.append("vocal_echo")
     assert not ("scratch" in fx and ("riser" in fx or "suck_back" in fx)) and not ("riser" in fx and "suck_back" in fx)

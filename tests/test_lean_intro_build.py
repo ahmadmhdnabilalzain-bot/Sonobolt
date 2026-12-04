@@ -433,7 +433,8 @@ def test_every_picked_effect_renders_and_the_edit_passes_qa_at_hype(forced, monk
     monkeypatch.setattr(intro_fx, "CREST_MIN", 1.0)                                       # the fixture's clap is not a crack
     monkeypatch.setattr(intro_fx, "find_hook", lambda v, r, bt, span: (b + beat, b + 2 * beat))
     r = intro_render.render_edit(c.audio, stems_of(c), c.rate, plan, level="hype", family="house", sections=sec)
-    want = forced + ([] if forced == ["suck_back"] else ["vocal_echo"])                   # Hype adds one support layer, never to a suck-back
+    base = [] if ("hp_sweep" in forced or "bass_dropout" in forced) else ["hp_sweep"]       # DJAI-408: the 2-bar sweep under every pick that can carry it
+    want = forced + base + ([] if forced == ["suck_back"] else ["vocal_echo"])             # Hype adds one support layer, never to a suck-back
     assert r["status"] == "ok" and r["level_used"] == "hype" and r["attempts"][0]["effects"] == want
     assert r["qa"].passed and np.array_equal(r["audio"][int(round(r["edit"].entry_s * RATE)):], r["edit"].source)
     clean = intro_render.render_edit(c.audio, stems_of(c), c.rate, plan, level="clean", family="house", sections=sec)
@@ -577,7 +578,7 @@ def test_edit_renders_passes_qa_and_leaves_the_song_part_untouched(kind):
     c, plan, r = edit_of(kind)
     assert plan["status"] == "ok" and r["status"] == "ok", r.get("reason")
     assert r["qa"].passed and r["level_used"] in intro_render.LADDER and set(r["qa"].checks) == {
-        "grid", "splice", "loudness", "mud"}
+        "grid", "splice", "loudness", "mud", "transition", "fx_audible"}
     e = r["edit"]
     entry = int(round(e.entry_s * RATE))
     n_bars = plan["intro"]["bars"]
@@ -656,7 +657,7 @@ def test_cli_build_writes_the_edit_and_the_qa_report_and_never_touches_the_sourc
     assert _sha(song) == before
     assert "edit written" in capsys.readouterr().out
     rep = json.loads((out / "house_qa.json").read_text())
-    assert rep["status"] == "ok" and rep["qa"]["passed"] and set(rep["qa"]["checks"]) == {"grid", "splice", "loudness", "mud"}
+    assert rep["status"] == "ok" and rep["qa"]["passed"] and set(rep["qa"]["checks"]) == {"grid", "splice", "loudness", "mud", "transition", "fx_audible"}
     assert "listening accepted: none" in rep["claims"] and rep["level_used"] in ("club", "clean")
     edit = audio_io.load(out / "house_edit.wav")
     assert len(edit) > len(c.audio) and (out / "house_qa.png").exists()
