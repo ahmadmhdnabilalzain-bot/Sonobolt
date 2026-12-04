@@ -4,9 +4,9 @@ usage: python tools/stemtrain/intro_inputs.py FOLDER [--release djai-private-int
 
 The job `stems-batch` (tools/runpod/jobs.json) reads only this release; no song that already exists in the project is used.
 Every audio file directly in FOLDER (mp3, wav, flac, m4a, aac, aiff/aif) becomes one asset ``NN-<sha256[:12]>.<ext>`` and one entry
-(order = its song id, filename, sha256, bytes, asset name) of ``intro-inputs.json`` in the same release. Run it again with more
+(order = its song id, original filename, sha256, bytes, asset name) of ``intro-inputs.json`` in the same release. Run it again with more
 songs: files already in the index (same sha256) keep their id, new ones get the next numbers, nothing is renumbered, so the `songs`
-input of a dispatch stays valid. The release is created as a draft when it does not exist. Never audio in Git (DJAI-037): a
+input of a dispatch stays valid. The asset names carry no title, but the index keeps each original file name (private draft release only). The release is created as a draft when it does not exist. Never audio in Git (DJAI-037): a
 FOLDER inside this repository is refused. Needs `gh` logged in with write access (the owner's own machine or a session with it).
 --dry-run prints what would be uploaded and touches nothing.
 """
@@ -98,7 +98,7 @@ def upload(folder: Path, release: str = RELEASE, repo: str | None = None, dry_ru
             "--notes", "The owner's own songs for the intro tests (DJAI-386). Private. Never in Git."], run)
     by_name = {p.name: p for p in files}
     with tempfile.TemporaryDirectory() as d:
-        for e in new:                       # the asset is named for its order and hash, so the filename never leaks into the release
+        for e in new:                       # the asset is named for its order and hash (the index, not the asset name, keeps the original file name)
             src = by_name[e["filename"]]
             dst = Path(d) / e["asset"]["name"]
             try:
