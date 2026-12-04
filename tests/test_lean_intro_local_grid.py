@@ -61,10 +61,12 @@ def test_a_song_whose_tempo_changes_after_bar_40_plans_and_flags_it():
     assert "tempo_change_later" in p["flags"] and "live_drift" not in p["flags"]
 
 
-def test_a_tempo_change_inside_the_entry_region_still_refuses():
+def test_a_tempo_change_inside_the_entry_region_plans_on_the_measured_bar_starts():
+    """DJAI-406: no refusal. The plan is ok, flagged `tempo_change`, and carries the song's own bar starts."""
     bars = [STEADY] * 4 + [60.0 / 138.0 * 4] * 40
     p = plan_of(song(bars))
-    assert p["status"] == "refused" and p["reason"] in ("tempo_change", "live_drift"), p
+    assert p["status"] == "ok", p
+    assert ("tempo_change" in p["flags"] or "live_drift" in p["flags"]) and len(p["bar_starts_s"]) > 8
 
 
 def test_loop_candidates_are_limited_to_the_entry_tempo():
@@ -174,7 +176,7 @@ def test_a_tempo_event_inside_a_perfect_window_is_the_detectors_error(monkeypatc
     assert p["status"] == "ok" and "tempo_event_ignored" in p["flags"] and p["tempo_events_in_window"], p
 
 
-def test_a_tempo_event_under_one_percent_is_ignored_and_a_real_one_in_a_loose_window_refuses_with_detail(monkeypatch):
+def test_a_tempo_event_under_one_percent_is_ignored_and_a_real_one_in_a_loose_window_plans_with_detail(monkeypatch):
     s = song([STEADY] * 40)
     _fake_events(monkeypatch, 5.0, 124.0, 124.5)
     assert plan_of(s)["status"] == "ok"
@@ -186,9 +188,9 @@ def test_a_tempo_event_under_one_percent_is_ignored_and_a_real_one_in_a_loose_wi
     _fake_events(monkeypatch, 5.0, 124.0, 130.0)
     p = plan_of(loose)
     assert jit is not None
-    if p["status"] == "refused":
-        assert p["reason"] == "tempo_change" and p["detail"]["tempo_events"][0]["bar_change_frac"] > 0.04
-        assert p["detail"]["window_median_abs_ms"] >= intro_anchor.TIGHT_FIT_MS
+    if "tempo_change" in p["flags"]:                    # DJAI-406: planned, flagged, measured bar starts exposed
+        assert p["status"] == "ok" and p["detail"]["tempo_events"][0]["bar_change_frac"] > 0.04
+        assert p["detail"]["window_median_abs_ms"] >= intro_anchor.TIGHT_FIT_MS and p["bar_starts_s"]
     else:
         assert "tempo_event_ignored" in p["flags"]       # the jitter happened to be tight enough: still a decided outcome
 

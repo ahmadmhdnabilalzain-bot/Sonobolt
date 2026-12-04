@@ -46,6 +46,9 @@ ENTRY_BARS = 24                # [proposal] the bar length of the song's first b
 BPM_FOLD_ABOVE = 180.0         # [proposal] a grid faster than this is read as double time (tracker counting half bars): fold to half
 FIT_MIN_VALID = 5              # [proposal] downbeats with a drum attack needed in a 9-downbeat window
 GRID_MISSING_FRAC = 0.12       # [mine] share of window downbeats that may lack a drum attack (1 of 9)
+LOCAL_CHECK_BARS = 2       # [proposal] short local window when the 8-bar window drifts: entry to entry + this many bars
+LOCAL_MIN_VALID = 3        # [proposal] downbeats with an attack the short window needs (entry, +1, +2)
+ENTRY_MEDIAN_RATIO_TOL = 0.03   # [proposal] entry bar within this of half / double the whole-song downbeat median: a fold miss
 GRID_RETRY_SHIFTS = 3          # [mine] when the first window fails, try it shifted by 1..3 bars before refusing
 FILE_START_LEAD_S = 0.010      # [mine] full-intro output starts this long before the first audible sample
 FULL_INTRO_FADE_S = 0.006      # [#311 DJAI-322] fade-in the exporter applies; ends before the first transient
@@ -255,6 +258,17 @@ FOLD_TOL_MS = 40.0             # [proposal] a downbeat this far from the half-ba
 FOLD_BAR_TOL = 0.02            # [proposal] the folded bar must be twice the half bar within this share, else no fold
 
 
+def steady_from(downbeats, bar: float, *, run: int = 4, tol: float = 0.05) -> np.ndarray:
+    """Indices of the sorted ``downbeats`` from the first one that starts ``run`` consecutive bars each within ``tol`` of
+    ``bar`` (a [proposal] rule): drops the extra downbeats the tracker put on half bars before the grid settles."""
+    d = np.diff(np.asarray(downbeats, float))
+    ok = np.abs(d / bar - 1.0) <= tol
+    for i in range(0, len(ok) - run + 1):
+        if ok[i:i + run].all():
+            return np.arange(i, len(downbeats))
+    return np.arange(0)
+
+
 def fold_lattice(downbeats, levels=None) -> tuple[np.ndarray, dict]:
     """The lattice part of ``fold_double_time`` on plain numbers: ``(indices, info)``, ``indices`` into the sorted
     ``downbeats`` that are kept. ``levels``: one drum level per downbeat (the kick-band RMS around it); ``None`` falls back to
@@ -388,7 +402,19 @@ def plan_from_measurements(*, first_audible, downbeats, attack_all, levels_all=N
     else:
         att = att_all
     bar_song = float(np.median(np.diff(db)))
-    bar_s = float(np.median(np.diff(db[:ENTRY_BARS + 1])))      # a drifting song's median bar is not the bar at its start
+    bar_s = float(np.median(np.diff(db[:ENTRY_BARS + 1])))
+    ratio = bar_s / bar_song if bar_song > 0 else 1.0
+    if fold_tempo and len(db) >= 8 and any(abs(ratio / r - 1.0) <= ENTRY_MEDIAN_RATIO_TOL for r in (0.5, 2.0)):
+        # the entry's bar is half (or double) the song's median: extra downbeats on the half bars near the opening (song 20:
+        # 3.52, 4.52, 5.02, 6.04 ahead of a steady 2.02 s grid). Keep the downbeats from where the grid settles on the median bar, flag it folded.
+        keep = steady_from(db, bar_song)
+        if len(keep) >= 8:
+            db, att = db[keep], att[keep]
+            out["flags"].append("tempo_folded")
+            out["tempo_fold"] = {"folded": True, "reason": "entry_bar_vs_song_median", "bar_entry_s": round(bar_s, 4),
+                                 "bar_song_median_s": round(bar_song, 4), "kept": int(len(keep))}
+            bar_song = float(np.median(np.diff(db)))
+            bar_s = float(np.median(np.diff(db[:ENTRY_BARS + 1])))      # a drifting song's median bar is not the bar at its start
     ok0 = not np.isnan(att[0])
     b0 = float(att[0]) if ok0 else float(db[0])
     if not ok0:
@@ -448,9 +474,27 @@ def plan_from_measurements(*, first_audible, downbeats, attack_all, levels_all=N
         out["flags"].append("whole_song_outliers")      # tracker downbeats in the wrong place elsewhere: reported only
     if whole["drift"] or grid_mode == "dynamic":
         out["flags"].append("whole_song_drift")         # the grid bends somewhere: reported; the intro needs only its local region
-    drift = []
+    measured = False        # plan on the song's own measured bar starts (`bar_starts_s`): local grid drifts or the tempo changes
     if not chk["ok"]:
-        drift.append("live_drift")           # the groove window itself (entry to entry + 8 bars) is not one straight grid
+        # the 8-bar window is not one straight grid (live playing). DJAI-406: that is not a refusal. Judge the short local
+        # window (entry to entry + 2 bars, shifted like the long one); steady there -> plan normally, `live_drift_local_ok`
+        # is information. Drifting even there -> plan on the song's own measured downbeats (`bar_starts_s`, grid-unsafe flag
+        # `live_drift` so the picker keeps to beat-level effects); the renderer places each copy at its measured bar start.
+        loc = None
+        for sh in range(GRID_RETRY_SHIFTS + 1):
+            lo_l = out["b_groove_s"] + (sh - 0.5) * bar_s
+            hi_l = out["b_groove_s"] + (sh + LOCAL_CHECK_BARS + 0.5) * bar_s
+            r = grid_fit_check(att[(db >= lo_l) & (db <= hi_l)], bar_s, min_valid=LOCAL_MIN_VALID)
+            loc = loc or r
+            if r["ok"]:
+                loc = r
+                break
+        out["grid_check"]["local_window"] = loc
+        if loc["ok"]:
+            out["flags"].append("live_drift_local_ok")
+        else:
+            out["flags"].append("live_drift")
+            measured = True
     if beats is not None:
         ev = tempo_change_flags(beats)["events"]
         lo, hi = out["b_groove_s"], out["b_groove_s"] + GRID_CHECK_BARS * bar_s
@@ -466,16 +510,17 @@ def plan_from_measurements(*, first_audible, downbeats, attack_all, levels_all=N
         if inside and not (real and not tight):
             out["flags"].append("tempo_event_ignored")      # under 1 % or the window's own fit is near perfect: the detector is off
         elif real:
-            drift.append("tempo_change")
+            out["flags"].append("tempo_change")     # DJAI-406: no refusal; planned on the measured bar starts, flagged grid-unsafe
             out["detail"] = {"tempo_events": inside, "window_median_abs_ms": chk["median_abs_ms"]}
+            measured = True
         if any(e["at_s"] > hi for e in ev):
             out["flags"].append("tempo_change_later")   # after the entry region: the loop search keeps to its tempo (intro_loop)
         elif any(e["at_s"] <= lo + bar_s / 4.0 for e in ev):
             out["flags"].append("tempo_change_before")
-    if drift:
-        out["flags"].extend(sorted(set(drift)))
-        out["reason"] = drift[0]
-        return out
+    if measured:
+        sel = db >= out["b_groove_s"] - bar_s / 2.0
+        starts = np.where(np.isnan(att[sel]), db[sel], att[sel])
+        out["bar_starts_s"] = [round(float(t), 4) for t in starts if t <= duration_s]
 
     dj = dj_info(drums_db, bg, bar_s)
     out["has_dj_intro"] = dj
