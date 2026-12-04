@@ -361,9 +361,12 @@ attack times); the song part is sample-identical; an Intro + Outro file has both
 
 Rule [owner]: in the first 8 bars from the anchor, drum RMS >= 0.5 x the median **and** vocal energy < 0.05. The vocal
 measure is read as the share of 50 ms frames that `mashup.vocal_activity` marks active (< 5 %) [mine; the owner's unit
-is not stated]. Status `has_dj_intro`: the song is **skipped, the customer is told, nothing is charged** (a refusal row
-like any other; the billing hook belongs to the web job, `web/jobs.py`, outside these PRs, and stays a gap there). Test: a
-synthetic song whose first 16 bars are drums + bass only is detected 20/20; the same song with vocals at bar 3 is not;
+is not stated]. **Superseded by the owner, 4 Dec 2026: "dont skip any song. song 4 need an intro".** The detection stays but is
+**information only**: the plan carries the flag `has_dj_intro` and the report shows it; the song is **never skipped or refused**.
+Its intro is built as for any other song: entry at the song's own start (`B_groove`, bar 0 in the normal case) and the loop from
+the best window. General rule from the owner: no song is skipped; any remaining refusal is a real failure to fix, not a policy
+skip. Test: a synthetic song whose first 16 bars are drums + bass only is flagged 20/20 and still planned; the same song with
+vocals at bar 3 is not flagged;
 benchmark case 5 (section 8.4).
 
 ### 7.6 MP3 encoder delay

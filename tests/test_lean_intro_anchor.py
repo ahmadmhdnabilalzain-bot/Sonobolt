@@ -302,7 +302,7 @@ def test_drums_only_start_is_a_dj_intro():
     drums = drum_stem(n_bars, t0=0.5)
     voc = vocal_stem(len(drums), [(0.5 + 20 * BAR, 0.5 + 38 * BAR)])
     p = A.plan_anchor(drums + voc, drums, voc, SR, tracker(38, 0.5))
-    assert p["status"] == "not_needed" and p["reason"] == "has_dj_intro"
+    assert p["status"] == "ok" and "has_dj_intro" in p["flags"]       # owner, 4 Dec: flagged, never skipped
 
 
 def test_format_plan_and_refusal_line():

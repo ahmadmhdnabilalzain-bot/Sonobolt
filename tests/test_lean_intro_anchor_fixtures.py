@@ -55,7 +55,7 @@ def test_drift_fixture_is_flagged_not_refused_by_the_anchor():
 
 def test_dj_intro_is_detected():
     p = _plan(intro_case("dj_intro"))
-    assert p["status"] == "not_needed" and p["reason"] == "has_dj_intro" and "nothing built" in p["message"]
+    assert p["status"] == "ok" and "has_dj_intro" in p["flags"] and p["entry_s"] == pytest.approx(0.0, abs=0.01)
 
 
 def test_every_kind_has_a_test():

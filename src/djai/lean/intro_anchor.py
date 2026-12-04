@@ -40,7 +40,6 @@ FIT_P90_MS = 25.0              # [proposal] 90th percentile of |attack - fitted 
 FIT_OUTLIER_MS = 40.0          # [proposal] a downbeat this far from the fitted line is not on the grid (spurious tracker downbeat)
 FIT_MAX_OUTLIER_FRAC = 0.15    # [proposal] more than this share off the line: the grid is not one straight line (drift, tempo change)
 FIT_DRIFT_OUTLIER_FRAC = 0.4   # [proposal] more than this share off the line over a whole song: the grid bends (drift, tempo change)
-NOT_NEEDED_MESSAGE = "already starts with a DJ-friendly drum intro; nothing built"
 TIGHT_FIT_MS = 1.0             # [proposal] a window whose fit has median residual under this and no dropped point holds no tempo change
 TEMPO_EVENT_MIN_FRAC = 0.01    # [proposal] a tempo-change event inside the window must move the local bar by more than this
 ENTRY_BARS = 24                # [proposal] the bar length of the song's first bars (not its median) sets the rigid grid that finds B_groove
@@ -316,7 +315,7 @@ def plan_anchor(mix: np.ndarray, drums: np.ndarray, vocals: np.ndarray, rate: in
     vocal pickup before ``B_groove`` goes in ``pickup_s`` for PR-2 to overlay on the last intro bar. Full intro:
     no loop; the output starts ``FILE_START_LEAD_S`` before the first audible sample.
     Refusals: ``status`` is ``refused`` with ``reason`` in silent_file, no_downbeats, grid_after_audio, no_groove,
-    live_drift, tempo_change. ``not_needed`` (reason has_dj_intro): the song already opens with a drum intro; not a failure."""
+    live_drift, tempo_change. A song that already opens with a drum intro (``has_dj_intro``) is NOT refused or skipped (owner, 4 Dec): the flag is information only."""
     out: dict = {"status": "refused", "reason": None, "mode": "full" if full_intro else "club",
                  "method": "rules 1-6 and 7.5 of docs/products/INTROS-V2.md; thresholds are starting values, "
                            "not probabilities, not tuned on real songs", "flags": []}
@@ -416,9 +415,8 @@ def plan_anchor(mix: np.ndarray, drums: np.ndarray, vocals: np.ndarray, rate: in
     va = vocal_activity(to_mono(vocals), rate)
     dj = has_dj_intro(track.drums_db, va, ACTIVITY_WIN_S, anchor_bar=bg, bar_s=bar_s)
     out["has_dj_intro"] = dj
-    if dj["has_dj_intro"]:
-        out.update(status="not_needed", reason="has_dj_intro", message=NOT_NEEDED_MESSAGE)   # not a failure: nothing to build
-        return out
+    if dj["has_dj_intro"]:                    # owner, 4 Dec: no song is skipped. Info only; the intro is built as usual
+        out["flags"].append("has_dj_intro")
     out["intro"] = intro_bars_for(family, margin, 240.0 / bar_s)
     pickup = None
     if cls == "pickup" and bg == 0:
@@ -459,8 +457,6 @@ def plan_song(song, stems_dir, *, family: str | None = None, margin: float | Non
 
 def format_plan(p: dict) -> str:
     """One line per song: start class, B0, B_groove, N and the grid check. Numbers only; no claim about sound."""
-    if p.get("status") == "not_needed":
-        return f"{p.get('song', '?')}: not needed, {p.get('message', NOT_NEEDED_MESSAGE)}"
     if p.get("status") != "ok":
         return f"{p.get('song', '?')}: REFUSED {p.get('reason')}"
     if p["mode"] == "full":

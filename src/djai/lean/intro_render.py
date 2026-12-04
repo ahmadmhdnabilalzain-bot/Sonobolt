@@ -375,9 +375,6 @@ def _build(song: Path, files: dict[str, Path], out_dir: Path, rep: dict, level: 
     plan = intro_anchor.plan_anchor(mix, stems["drums"], stems["vocals"], SAMPLE_RATE, downbeats, family=family,
                                     margin=margin, beats=beats)
     rep["plan"] = {k: v for k, v in plan.items() if k != "qualifying"}
-    if plan["status"] == "not_needed":        # the song already opens with a drum intro: nothing to build, not a failure
-        rep.update(status="not_needed", reason=plan["reason"], message=plan.get("message"))
-        return
     if plan["status"] != "ok":
         rep["reason"] = plan["reason"]
         return
@@ -403,8 +400,6 @@ def _build(song: Path, files: dict[str, Path], out_dir: Path, rep: dict, level: 
 
 
 def format_build(rep: dict) -> str:
-    if rep["status"] == "not_needed":
-        return f"{rep['song']}: not needed, {rep.get('message')}"
     if rep["status"] != "ok":
         return f"{rep['song']}: REFUSED {rep['reason']}" + (f"  WARNING {', '.join(rep['warnings'])}"
                                                            if rep.get("warnings") else "")

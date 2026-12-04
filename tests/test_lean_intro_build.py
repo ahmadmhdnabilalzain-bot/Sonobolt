@@ -613,9 +613,11 @@ def test_house_loop_is_the_four_bar_window_after_the_anchor_repeated_four_times(
     assert np.abs(first - second).max() < 0.02 * np.abs(first).max()
 
 
-def test_a_song_with_a_dj_intro_is_refused_with_its_reason():
+def test_a_song_with_a_dj_intro_is_flagged_and_still_gets_an_intro():
+    """Owner, 4 Dec: no song is skipped. ``has_dj_intro`` is information; the plan is ok and the edit is built."""
     c, plan, r = edit_of("dj_intro")
-    assert plan["status"] == "not_needed" and plan["reason"] == "has_dj_intro" and r is None
+    assert plan["status"] == "ok" and "has_dj_intro" in plan["flags"] and plan["has_dj_intro"]["has_dj_intro"]
+    assert plan["b_groove_bar"] == 0 and r is not None and r["status"] == "ok", r and r.get("reason")
 
 
 def test_the_drift_fixture_is_flagged_by_the_plan_and_refused_at_the_loop_not_at_the_anchor():
