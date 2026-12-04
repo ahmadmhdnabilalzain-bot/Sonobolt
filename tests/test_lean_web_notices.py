@@ -151,7 +151,9 @@ def test_a_download_is_counted_with_its_first_and_last_time_and_logs_no_link(tmp
         assert d == {"count": 2, "first_at": t1, "last_at": t1 + 90}
         assert client.get(link, headers={"Range": "bytes=100-"}).status_code == 206          # a player's later range: same download
         assert mgr._jobs[jid]["downloads"]["count"] == 2
-        assert client.get(link, headers={"Range": "bytes=0-99"}).status_code == 206
+        assert client.get(link, headers={"Range": "bytes=0-99"}).status_code == 206          # a bounded range is a peek, not a play
+        assert mgr._jobs[jid]["downloads"]["count"] == 2
+        assert client.get(link, headers={"Range": "bytes=0-"}).status_code == 206          # a media element's first fetch
         assert mgr._jobs[jid]["downloads"]["count"] == 3
         lines = [r.getMessage() for r in caplog.records if "mix_downloaded" in r.getMessage()]
         assert len(lines) == 3 and all(jid in x for x in lines)

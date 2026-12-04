@@ -42,10 +42,14 @@ import numpy as np
 from . import SAMPLE_RATE
 from . import downbeat as D
 from . import waveform as W
+from .analysis import beat_grid as BG
+from .analysis import attack as AT
+from .analysis import downbeat_evidence as DE
+from .analysis import gridaudit as GQ
 from .audio_io import load
 from .grid import (SHIFT_MIN_BEATS, SHIFT_MIN_MARGIN, confirmed_phase_shifts, rebar)
-from .grid import (Grid, assign_to_beats, bar_confidence, build_grid, drum_onsets, phase_segments,
-                   refine_grid, _nearest)
+from .grid import (Grid, assign_to_beats, bar_confidence, build_grid, drum_onsets, estimate_beats,
+                   phase_segments, refine_grid, _nearest)
 from .lyrics import bar_tokens
 from .lyrics_ref import reference_lines
 from .phrases import bar_db, label_phrases, phrase_cues
@@ -300,6 +304,23 @@ def qa_checks(grid: Grid, *, raw_beats: np.ndarray, strong_onsets: np.ndarray, d
 
 # --- main entry point -----------------------------------------------------------------------
 
+def ensure_second_tracker(work_dir: Path, audio: Path) -> dict | None:
+    """High Precision (spec 3.1, PR-2): run Beat This ``small0`` for real and cache it as
+    ``beats_small0.json`` (the file ``_load_alt`` reads). A failure (the package or its weights are missing)
+    returns None and the grid is built without the second tracker; the record says so."""
+    out = work_dir / "beats_small0.json"
+    if out.exists():
+        return json.loads(out.read_text())
+    try:
+        b, d = estimate_beats(str(audio), checkpoint="small0")
+    except Exception as exc:        # missing package, weights or audio: precision falls back, never fails the job
+        log.warning("second tracker small0 not run: %s", type(exc).__name__)
+        return None
+    rec = {"model": "beat_this small0 (no DBN)", "beats": b.tolist(), "downbeats": d.tolist()}
+    _write_json_atomic(out, rec)
+    return rec
+
+
 def _load_alt(work_dir: Path, alt_beats) -> dict | None:
     if isinstance(alt_beats, dict):
         return alt_beats
@@ -349,14 +370,21 @@ def _write_json_atomic(path: Path, value, compact: bool = False) -> None:
 def upgrade_analysis(work_dir: str | Path, *, mix_path: str | Path | None = None,
                      alt_beats: str | Path | dict | None = None, waveform: bool = True,
                      png: bool = False, force: bool = False, write: bool = True,
-                     rebar_shifts: bool = True) -> dict:
+                     rebar_shifts: bool = True, precision: str = "high",
+                     evidence_weights: dict | None = None) -> dict:
     """Write ``analysis_v2.json`` (+ ``waveform_v2.json``) for one track work dir.
 
     ``alt_beats``: second tracker (Beat This ``small0``) as ``{"beats", "downbeats"}``
     or a JSON path (``{"small0_min": {...}}`` accepted); default
-    ``work_dir/beats_small0.json`` when present. Returns the v2 record."""
+    ``work_dir/beats_small0.json`` when present. ``precision``: ``"high"`` (default, the production path) runs
+    ``small0`` when no cached or given second tracker exists; ``"fast"`` never runs it (cost comparison).
+    ``evidence_weights``: weights for the section-novelty and start-of-music evidence in the bar-phase vote
+    (``{"novelty": w, "start_prior": w}``); default 0, so the vote is unchanged until PR-11 measures them.
+    Returns the v2 record."""
     from .analyze import refine_entry      # deferred: analyze imports this module (cycle)
 
+    if precision not in ("fast", "high"):
+        raise ValueError(f"precision must be 'fast' or 'high', got {precision!r}")
     work_dir = Path(work_dir)
     out_path = work_dir / "analysis_v2.json"
     if out_path.exists() and not force:
@@ -377,21 +405,48 @@ def upgrade_analysis(work_dir: str | Path, *, mix_path: str | Path | None = None
     raw = json.loads((work_dir / "beats.json").read_text())
     b0, d0 = np.asarray(raw["beats"], float), np.asarray(raw["downbeats"], float)
     alt = _load_alt(work_dir, alt_beats)
+    if alt is None and precision == "high":
+        alt = ensure_second_tracker(work_dir, src)
     alt_b = np.asarray(alt["beats"], float) if alt else None
     alt_d = np.asarray(alt["downbeats"], float) if alt else None
 
     # --- grid
     on_t, on_s = drum_onsets(stems["drums"], rate)
     strong = on_t[on_s >= np.percentile(on_s, 50)] if len(on_s) else on_t
-    g = build_grid(b0, d0, duration)
-    g, rinfo = refine_grid(g, b0, d0, alt_beats=alt_b, onsets=strong, mode="auto")
+    g0 = build_grid(b0, d0, duration)
+    g, rinfo = refine_grid(g0, b0, d0, alt_beats=alt_b, onsets=strong, mode="auto")
     rinfo.pop("bars", None)
     g, snap = snap_offset(g, stems["drums"], rate)
+    # static or dynamic, by the stability table (spec 3.3); a locked static grid is re-checked, a failure
+    # turns the track dynamic (curve grid, drum snap applied again)
+    snap_s = snap["offset_ms"] / 1000 if snap.get("applied") else 0.0
+    g, mode = BG.decide(g0, b0, d0, g, rinfo, onsets=strong, alt_beats=alt_b, snap_offset_s=snap_s)
+    mode["stability"]["drum_offsets_8bar_ms"] = [round(x, 2) for x in
+                                                 BG.drum_offsets_by_window(g.beats, strong, g.beats_per_bar)]
+    # timing reports on the final grid (reported, not applied: the grid is not moved by them)
+    timing_rec = qa_rec = half_rec = None
+    try:
+        _, timing_rec = AT.place_on_attack(stems["drums"], rate, g.beats, mode="shift" if g.regular else "per_beat")
+        qa_rec = GQ.audit(mix, rate, g.beats, g.beats_per_bar)
+        half_rec = BG.half_beat_check(mix, rate, g.beats)
+        mode["stability"] = BG.with_beat_support(mode["stability"], qa_rec["beat_support"])
+    except Exception as exc:
+        log.warning("timing reports not computed: %s", type(exc).__name__)
     asr_path = next((p for p in (work_dir / "asr_mvsep.json", work_dir / "asr.json") if p.exists()), None)
     asr = json.loads(asr_path.read_text()) if asr_path else {"words": [], "model": None, "language": None,
                                                             "language_probability": None}
     lyric_lines, first_words = _lyric_lines(work_dir, asr["words"], duration)
+    extra_ev: dict = {}
+    novelty_rec = start_rec = None
+    try:                                      # evidence only; a failure leaves the vote exactly as before
+        novelty_rec = DE.novelty_from_audio(mix, rate, g.beats, g.beats_per_bar)
+        start_rec = DE.start_of_music_prior(mix, rate, g.beats, g.beats_per_bar)
+        extra_ev = {"novelty": novelty_rec.pop("profile"), "start_prior": start_rec.pop("profile")}
+    except Exception as exc:
+        log.warning("downbeat evidence not computed: %s", type(exc).__name__)
+        novelty_rec = start_rec = None
     vote = D.decide_phase(g.beats, g.beats_per_bar, rate, downbeats=d0, alt_downbeats=alt_d,
+                          weights={**D.WEIGHTS, **(evidence_weights or {})}, **extra_ev,
                           lyric_lines=lyric_lines,
                           drums=stems["drums"], bass=stems.get("bass"), other=stems.get("other"),
                           vocals=stems.get("vocals"), words=asr["words"], stems=stems)
@@ -512,6 +567,10 @@ def upgrade_analysis(work_dir: str | Path, *, mix_path: str | Path | None = None
             "bar_confidence": g.bar_confidence, "bar_evidence": conf,
             "phase_vote": vote, "beat_this_phase_segments": segs,
             "refine": rinfo, "second_tracker": "beat_this small0" if alt else None,
+            "beat_grid": mode, "precision": precision,
+            "hot_start": raw.get("hot_start"), "downbeat_evidence": novelty_rec, "start_prior": start_rec,
+            "timing": timing_rec, "grid_qa": qa_rec, "half_beat": half_rec,
+            "high_precision": {"second_tracker": BG.HIGH_PRECISION_TRACKER if alt else None},
             "rebar": {"shifts": shifts, "odd_bars": odd_bars,
                       "rule": "phase-vote section margin >= %.2f AND Beat This downbeat segment, >= %d beats"
                               % (SHIFT_MIN_MARGIN, SHIFT_MIN_BEATS)},

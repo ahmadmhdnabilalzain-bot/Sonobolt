@@ -97,12 +97,29 @@ class Grid:
         return float(np.interp(t, self.beats, self.tempo_bpm))
 
 
-def estimate_beats(path: str, checkpoint: str = "final0") -> tuple[np.ndarray, np.ndarray]:
+def _estimate_beats_raw(path: str, checkpoint: str = "final0") -> tuple[np.ndarray, np.ndarray]:
     from beat_this.inference import File2Beats     # deferred: beat_this pulls in torch, only beat tracking needs it
 
     model = File2Beats(checkpoint_path=checkpoint, device="cpu", dbn=False)
     beats, downbeats = model(str(path))
     return np.asarray(beats, float), np.asarray(downbeats, float)
+
+
+def estimate_beats(path: str, checkpoint: str = "final0", *, hot_start: bool = True) -> tuple[np.ndarray, np.ndarray]:
+    """Beat This beats and downbeats. A file that starts at full level is tracked with 50 ms of silence in front so
+    beat 1 is not swallowed (``analysis.timeline.estimate_beats_hot_start``); beats are mapped back. The padding
+    info ``{"padded", "pad_ms", ...}`` is left on ``estimate_beats.last_hot_start`` for the caller's record
+    (None if the check could not run). ``hot_start=False`` is the plain call."""
+    estimate_beats.last_hot_start = None
+    if hot_start:
+        try:
+            from .analysis.timeline import estimate_beats_hot_start      # deferred: analysis imports this module
+            b, d, info = estimate_beats_hot_start(path, lambda p: _estimate_beats_raw(p, checkpoint))
+            estimate_beats.last_hot_start = info
+            return b, d
+        except Exception:        # the pre-check must never fail a job: fall back to the plain call
+            pass
+    return _estimate_beats_raw(path, checkpoint)
 
 
 def _longest_run(mask: np.ndarray) -> int:

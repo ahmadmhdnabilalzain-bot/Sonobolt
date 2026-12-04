@@ -52,7 +52,7 @@ def test_api_description_only_on_request_and_never_in_production(tmp_path):
 
 def test_a_malformed_request_is_told_only_that(tmp_path):
     with client(tmp_path) as c:
-        for path, body in (("/api/quote", {"preset": "dj", "song_seconds": "abc"}), ("/api/parse", {"text": "x" * 10_001})):
+        for path, body in (("/api/quote", {"song_seconds": "abc"}), ("/api/parse", {"text": "x" * 10_001})):
             r = c.post(path, json=body)
             assert r.status_code == 422 and r.json() == {"detail": INVALID_REQUEST}, path
             assert "pydantic" not in r.text and "loc" not in r.json()
@@ -70,7 +70,7 @@ def test_an_unexpected_error_shows_no_trace_path_or_name(tmp_path):
 
 def test_public_quote_and_config_carry_no_method(tmp_path):
     with client(tmp_path) as c:
-        quote = c.post("/api/quote", json={"preset": "dj", "song_seconds": [200.0, 210.0, 190.0]})
+        quote = c.post("/api/quote", json={"song_seconds": [200.0, 210.0, 190.0]})
         assert quote.status_code == 200
         assert "method" not in quote.json()["estimate"]
         config = c.get("/api/config").json()
@@ -203,7 +203,7 @@ def test_ip_deposit_holds_no_engine(tmp_path):
     dep = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(dep)
     assert all(not p.startswith("src/djai/lean/") or p.startswith("src/djai/lean/web/") for p in dep.FRONT + dep.WEB)
-    engine_web = {"pipeline.py", "planning.py", "engine.py", "stems.py", "quality.py", "fullsongs.py", "mvsep.py", "jobs.py"}
+    engine_web = {"pipeline.py", "planning.py", "engine.py", "stems.py", "quality.py", "mvsep.py", "jobs.py"}
     assert not {Path(p).name for p in dep.WEB} & engine_web
     doc, facts = dep.build_html(ROOT, 2)
     assert facts["withheld_files"] > 0 and facts["deposited_files"] == len(dep.FRONT + dep.WEB)
