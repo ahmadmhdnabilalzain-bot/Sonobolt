@@ -794,10 +794,19 @@ def test_analyze_uses_the_given_stems_and_never_separates_again(tmp_path, monkey
     song = tmp_path / "s.wav"
     audio_io.save_wav(song, intro_case("house").audio[:RATE * 4], RATE)
     given = {k: song for k in ("drums", "bass", "other", "vocals")}
-    monkeypatch.setattr(az, "separate", lambda *a, **k: (_ for _ in ()).throw(AssertionError("separated again")))
+    class PastTheStems(Exception):
+        pass
+
+    def separated(*a, **k):
+        raise AssertionError("separated again")
+
+    def tracker(path):
+        raise PastTheStems
+
+    monkeypatch.setattr(az, "separate", separated)
     monkeypatch.setattr(az, "align_to_mix", lambda mix, found, work: (found, {"applied": False}))
-    monkeypatch.setattr(az, "estimate_beats", lambda path: (_ for _ in ()).throw(StopIteration("past the stems")))
-    with pytest.raises(StopIteration):                                              # reached the beat tracker: the stems stage was done
+    monkeypatch.setattr(az, "estimate_beats", tracker)
+    with pytest.raises(PastTheStems):                                               # reached the beat tracker: the stems stage was done
         az.analyze(song, tmp_path / "w", given_stems=given)
 
 
