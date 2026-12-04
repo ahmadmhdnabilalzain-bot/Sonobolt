@@ -28,7 +28,7 @@ import soundfile as sf
 from scipy.ndimage import maximum_filter1d
 from scipy.signal import find_peaks, stft
 
-from . import tagger
+from . import tagger, vote
 from .ears.common import resample, to_mono
 
 RULES_PATH = Path(__file__).with_name("genre_rules.json")
@@ -218,8 +218,9 @@ def tagger_available() -> bool:
     return (_panns_dir() / "checkpoint.pth").is_file()
 
 
-def tag_scores(x: np.ndarray, rate: int) -> dict[str, float]:
-    """Mean Cnn14 score per label over TAG_WINDOWS 10 s windows across the song."""
+def tag_windows(x: np.ndarray, rate: int) -> tuple[list[np.ndarray], list[np.ndarray]]:
+    """Per-window Cnn14 scores (527 each) and fc1 embeddings (2048 each) over TAG_WINDOWS 10 s windows,
+    evenly spaced from 10 % to 90 % of the song's free span, so the whole song is sampled, not only its start."""
     global _TAGGER
     if _TAGGER is None:
         _TAGGER = tagger.Cnn14Inference(_panns_dir())
@@ -227,8 +228,35 @@ def tag_scores(x: np.ndarray, rate: int) -> dict[str, float]:
     width = int(TAG_WINDOW_S * TAG_RATE)
     span = max(0, len(y) - width)
     starts = np.linspace(0.1 * span, 0.9 * span, TAG_WINDOWS).astype(int)
-    mean = np.mean([_TAGGER(y[s:s + width]) for s in starts], axis=0)
-    return {row["display_name"]: round(float(p), 4) for row, p in zip(_TAGGER.labels, mean) if p >= 0.005}
+    out = [_TAGGER.embed(y[s:s + width]) for s in starts]
+    return [o[0] for o in out], [o[1] for o in out]
+
+
+def _named(scores: np.ndarray, floor: float = 0.005) -> dict[str, float]:
+    return {row["display_name"]: round(float(p), 4) for row, p in zip(_TAGGER.labels, scores) if p >= floor}
+
+
+def tag_scores(x: np.ndarray, rate: int) -> dict[str, float]:
+    """Mean Cnn14 score per label over TAG_WINDOWS 10 s windows across the song."""
+    return _named(np.mean(tag_windows(x, rate)[0], axis=0))
+
+
+def window_tag_scores(x: np.ndarray, rate: int) -> list[dict[str, float]]:
+    """Per-window label scores (the windows ``tag_scores`` averages), for ``classify_windows``."""
+    return [_named(w) for w in tag_windows(x, rate)[0]]
+
+
+def classify_windows(features: dict, window_tags: list[dict], table: dict | None = None) -> dict:
+    """``classify`` on the mean of the windows' tags, plus ``vote``: each window classified on its own and the
+    families voted with ``vote.vote``. ``vote["agreement"]`` is the share of windows whose own best family is the
+    voted one; ``vote["certainty"]`` is clear / likely / unclear and ``vote["label"]`` is None when unclear.
+    A heuristic share of windows, not a probability; the rhythm and tempo evidence is the same in every window."""
+    table = table or rules()
+    labels = sorted({k for w in window_tags for k in w})
+    mean = {k: sum(w.get(k, 0.0) for w in window_tags) / len(window_tags) for k in labels}
+    out = classify(features, mean, table)
+    out["vote"] = vote.vote([classify(features, w, table)["scores"] for w in window_tags])
+    return out
 
 
 def bar_starts(beats, downbeats, grid_bpm: float, beats_per_bar: int) -> np.ndarray:
@@ -271,8 +299,12 @@ def track_features(track_dir: str | Path, *, use_tags: bool = True) -> tuple[dic
 
 
 def detect_track(track_dir: str | Path, *, use_tags: bool = True) -> dict:
-    features, tags = track_features(track_dir, use_tags=use_tags)
-    return classify(features, tags)
+    track = Path(track_dir)
+    if use_tags and tagger_available():
+        analysis = json.loads((track / "analysis.json").read_text(encoding="utf-8"))
+        windows = window_tag_scores(*_sound(track, analysis["source"]["path"]))
+        return classify_windows(rhythm_of_track(track), windows)
+    return classify(rhythm_of_track(track), None)
 
 
 def main() -> None:
