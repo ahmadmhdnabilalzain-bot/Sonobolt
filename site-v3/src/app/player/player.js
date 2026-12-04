@@ -6,7 +6,7 @@
 import { parseWaveform } from './waveform-data.js';
 import { createLoop } from './loop.js';
 import { createStallDetector } from './health.js';
-import { audibleTime } from './clock.js';
+import { audibleTime, toAnalysisTime } from './clock.js';
 
 const finitePos = (v) => Number.isFinite(v) && v > 0;
 
@@ -24,7 +24,9 @@ export function createPlayer({ audio, doc = typeof document !== 'undefined' ? do
   const position = () => Number.isFinite(audio.currentTime) ? audio.currentTime : 0;
   function emitTime() {
     const t = position();
-    emit('time', { t, audible: audibleTime({ t, playing, startPos, outputLatency: latency() }), duration: duration() });
+    const audible = audibleTime({ t, playing, startPos, outputLatency: latency() });
+    // `analysis`: the same moment on the timeline the grid, sections and waveform were measured on.
+    emit('time', { t, audible, analysis: toAnalysisTime(audible, track && track.record ? track.record.leadS : 0), duration: duration() });
     syncPosition();
   }
 
