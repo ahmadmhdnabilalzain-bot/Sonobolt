@@ -479,8 +479,9 @@ def post_fx(loop: np.ndarray, layers: list[Layer], rate: int, entry: int) -> np.
     y *= duck[:, None]
     for layer in layers:
         x = sosfilt(hp, np.asarray(layer.audio, np.float64), axis=0).astype(np.float32)
-        if layer.hard_cut:
+        if layer.hard_cut:                      # DJAI-429: it runs to the entry, closed by a 3 ms fade (no step, no click)
             x[entry:] = 0.0
+            x[entry - r:entry] *= np.linspace(1.0, 0.0, r, endpoint=False, dtype=np.float32)[:, None]
         else:
             cut = entry - int(round(CUT_BEFORE_S * rate))
             x[cut:] = 0.0
