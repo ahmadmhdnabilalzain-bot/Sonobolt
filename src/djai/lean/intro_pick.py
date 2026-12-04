@@ -30,7 +30,7 @@ SAFE_DEFAULT = ("hp_sweep", "suck_back")
 # Plan flags that are information only: they describe the song or the grid but say nothing against any effect, so they
 # neither pick the fallback rule nor remove effects (``intro_anchor`` raises them; ``intro_render`` reads them separately).
 INFO_FLAGS = frozenset({"whole_song_drift", "whole_song_outliers", "tempo_change_later", "tempo_change_before",
-                        "tempo_folded", "has_dj_intro", "b0_unrefined", "tempo_event_ignored"})
+                        "tempo_folded", "has_dj_intro", "b0_unrefined", "tempo_event_ignored", "live_drift_local_ok"})
 # Flags that really make a grid-timed effect unsafe: with no usable bar grid, the bar-long effects (riser, snare roll,
 # width collapse, scratch, bass drop-out) land off the beat. Only these select the fallback rule, which keeps the beat-level
 # safe default.

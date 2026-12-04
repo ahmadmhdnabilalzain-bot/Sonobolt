@@ -46,6 +46,8 @@ ENTRY_BARS = 24                # [proposal] the bar length of the song's first b
 BPM_FOLD_ABOVE = 180.0         # [proposal] a grid faster than this is read as double time (tracker counting half bars): fold to half
 FIT_MIN_VALID = 5              # [proposal] downbeats with a drum attack needed in a 9-downbeat window
 GRID_MISSING_FRAC = 0.12       # [mine] share of window downbeats that may lack a drum attack (1 of 9)
+LOCAL_CHECK_BARS = 2       # [proposal] short local window when the 8-bar window drifts: entry to entry + this many bars
+LOCAL_MIN_VALID = 3        # [proposal] downbeats with an attack the short window needs (entry, +1, +2)
 GRID_RETRY_SHIFTS = 3          # [mine] when the first window fails, try it shifted by 1..3 bars before refusing
 FILE_START_LEAD_S = 0.010      # [mine] full-intro output starts this long before the first audible sample
 FULL_INTRO_FADE_S = 0.006      # [#311 DJAI-322] fade-in the exporter applies; ends before the first transient
@@ -450,7 +452,27 @@ def plan_from_measurements(*, first_audible, downbeats, attack_all, levels_all=N
         out["flags"].append("whole_song_drift")         # the grid bends somewhere: reported; the intro needs only its local region
     drift = []
     if not chk["ok"]:
-        drift.append("live_drift")           # the groove window itself (entry to entry + 8 bars) is not one straight grid
+        # the 8-bar window is not one straight grid (live playing). DJAI-406: that is not a refusal. Judge the short local
+        # window (entry to entry + 2 bars, shifted like the long one); steady there -> plan normally, `live_drift_local_ok`
+        # is information. Drifting even there -> plan on the song's own measured downbeats (`bar_starts_s`, grid-unsafe flag
+        # `live_drift` so the picker keeps to beat-level effects); the renderer places each copy at its measured bar start.
+        loc = None
+        for sh in range(GRID_RETRY_SHIFTS + 1):
+            lo_l = out["b_groove_s"] + (sh - 0.5) * bar_s
+            hi_l = out["b_groove_s"] + (sh + LOCAL_CHECK_BARS + 0.5) * bar_s
+            r = grid_fit_check(att[(db >= lo_l) & (db <= hi_l)], bar_s, min_valid=LOCAL_MIN_VALID)
+            loc = loc or r
+            if r["ok"]:
+                loc = r
+                break
+        out["grid_check"]["local_window"] = loc
+        if loc["ok"]:
+            out["flags"].append("live_drift_local_ok")
+        else:
+            out["flags"].append("live_drift")
+            sel = db >= out["b_groove_s"] - bar_s / 2.0
+            starts = np.where(np.isnan(att[sel]), db[sel], att[sel])
+            out["bar_starts_s"] = [round(float(t), 4) for t in starts if t <= duration_s]
     if beats is not None:
         ev = tempo_change_flags(beats)["events"]
         lo, hi = out["b_groove_s"], out["b_groove_s"] + GRID_CHECK_BARS * bar_s
