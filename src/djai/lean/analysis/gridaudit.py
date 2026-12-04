@@ -31,6 +31,8 @@ from __future__ import annotations
 import numpy as np
 from scipy.signal import resample_poly
 
+from .attack import attack_offset
+
 ANALYSIS_RATE = 22050
 FRAME = 1024
 HOP = 128                          # 5.8 ms at 22.05 kHz
@@ -47,6 +49,8 @@ HALF_TEMPO_RATIO = 0.9             # half-beat / on-beat energy at or above this
 DOUBLE_TEMPO_RATIO = 0.5           # weaker alternate beat / stronger alternate beat at or below this
 MIN_ON_BEAT = 0.4                  # on-beat ratio (to section mean) below this: nothing to judge
 MIN_BEATS = 8
+TIMING_SEARCH_MS = 30.0            # how far from the grid the attack search looks (wider than the placement's 15 ms)
+TIMING_FLAG_MS = 10.0              # median attack-to-beat offset at or above this: the grid is off the hits
 PLATEAU = 0.97                     # shifts within this share of the best energy count as one plateau
 
 
@@ -100,10 +104,6 @@ def band_share(x: np.ndarray, band: tuple[float, float], rate: int) -> float:
     f = np.fft.rfftfreq(len(y), 1 / rate)
     tot = float(p.sum())
     return float(p[(f >= band[0]) & (f < band[1])].sum() / tot) if tot > 0 else 0.0
-
-
-def _frame_time(i, rate: int) -> np.ndarray:
-    return (np.asarray(i, float) * HOP + FRAME / 2) / rate
 
 
 def energy_at(env: np.ndarray, fps: float, times: np.ndarray, tol_s: float, lag_s: float) -> np.ndarray:
@@ -194,12 +194,17 @@ def audit(x: np.ndarray, rate: int, beats: np.ndarray, beats_per_bar: int = 4, *
             "best_shift_ms": round(sf["shift_s"] * 1000, 1), "shift_gain": round(sf["shift_gain"], 2),
             "tempo_band": "low" if use_low else "full"})
     n = len(sections)
+    ao = attack_offset(x, rate, beats, search_ms=TIMING_SEARCH_MS)
+    timing = {"offset_ms": ao["offset_ms"], "spread_ms": ao["spread_ms"], "usable": ao["usable"],
+              "flagged": bool(ao["usable"] and abs(ao["offset_ms"]) >= TIMING_FLAG_MS),
+              "method": f"median (10 % attack rise - beat) within +-{TIMING_SEARCH_MS:g} ms; flag at {TIMING_FLAG_MS:g} ms"}
     from . import onset_odf                      # lazy: onset_odf imports to_analysis_rate from this module
     agree, support = onset_odf.grid_figures(x, rate, beats)
     return {
         "method": f"onset-energy audit, {section_bars}-bar sections, STFT {FRAME}/{HOP} at {ANALYSIS_RATE} Hz, "
                   "log-compressed positive flux; tempo-octave hints from the 20-150 Hz band",
         "sections": sections,
+        "timing_offset": timing,
         "onset_agreement": agree,
         "beat_support": support,
         "summary": {"sections": n, "ok": counts.get("ok", 0),

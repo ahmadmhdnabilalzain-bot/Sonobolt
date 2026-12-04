@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
-from timing_synth import SR, kick, kick_train
+from timing_synth import SR, kick_train
 
 from djai.lean.analysis import attack as A
 from djai.lean.analysis import audit as AU

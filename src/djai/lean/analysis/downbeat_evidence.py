@@ -43,7 +43,6 @@ MIN_SHARE = 0.45
 START_FLOOR_DB = -65.0
 PRIOR_K_MAX = 0.25
 KICK_PEAK_FRAC = 0.5
-SILENT_FRAC, STRONG_FRAC = 0.10, 0.70
 LOW_BAND_SHARE = 1e-3              # less of the spectrum than this below 150 Hz: no kick, pickup check unknown
 
 
@@ -173,18 +172,6 @@ def beat_levels_dbfs(x: np.ndarray, rate: int, beats: np.ndarray) -> np.ndarray:
         if len(seg):
             out[j] = 10 * np.log10(np.mean(seg ** 2) + 1e-12)
     return out
-
-
-def silent_lead_index(strengths: np.ndarray) -> int:
-    """F11: if beat 0's onset strength is below 10 % of the strongest of the first eight, the first of beats 1-3
-    reaching 70 % of that maximum; else 0. A hint for a tie-break, never an override."""
-    s = np.asarray(strengths, float)[:8]
-    if len(s) < 4 or s.max() <= 0 or s[0] >= SILENT_FRAC * s.max():
-        return 0
-    for j in (1, 2, 3):
-        if s[j] >= STRONG_FRAC * s.max():
-            return j
-    return 0
 
 
 def start_of_music_prior(x: np.ndarray, rate: int, beats: np.ndarray, beats_per_bar: int = 4, *,

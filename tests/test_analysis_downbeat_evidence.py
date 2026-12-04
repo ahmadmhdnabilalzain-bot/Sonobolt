@@ -5,7 +5,6 @@ import numpy as np
 import pytest
 from timing_synth import SR, kick, place, sectioned
 
-from djai import lean  # noqa: F401  (package import check)
 from djai.lean import downbeat as DB
 from djai.lean.analysis import downbeat_evidence as DE
 
@@ -106,10 +105,3 @@ def test_no_kick_keeps_the_vote_at_half_strength_and_silence_votes_nothing():
     s = DE.start_of_music_prior(np.zeros(SR * 30), SR, np.arange(0, 48) * 0.5)
     assert s["vote"] is None and s["profile"]["k"] == 0.0
     assert DE.start_of_music_prior(x, SR, beats[:3])["reason"] == "too few beats"
-
-
-def test_silent_lead_index_tiebreak_rule():
-    assert DE.silent_lead_index([0.05, 0.2, 1.0, 0.9, 1, 1, 1, 1]) == 2        # beat 0 silent; beat 1 (0.2) too weak
-    assert DE.silent_lead_index([0.05, 0.8, 1.0, 0.9, 1, 1, 1, 1]) == 1
-    assert DE.silent_lead_index([0.5, 0.8, 1.0, 0.9, 1, 1, 1, 1]) == 0         # beat 0 audible: unchanged
-    assert DE.silent_lead_index([0.0, 0.0]) == 0

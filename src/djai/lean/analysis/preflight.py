@@ -110,3 +110,15 @@ def preflight(path, *, max_s: float | None = None) -> dict:
            "truncated": bool(err or short), "short_decode": short, "ffmpeg_errors": err[:3],
            "kind": "flags, not gates"}
     return out
+
+
+def build(ctx) -> dict:
+    """Record block ``preflight`` from the flags ``analyze.analyze`` stored in ``analysis.json`` before decoding the
+    source (the record has no path to the source). Error text is reduced to a count."""
+    from .schema import status_block
+    pf = (ctx.caches.get("analysis") or {}).get("preflight")
+    if not isinstance(pf, dict) or "channels" not in pf:
+        return status_block("not_run", "source preflight not stored in analysis.json")
+    out = {k: v for k, v in pf.items() if k != "ffmpeg_errors"}
+    out["ffmpeg_error_count"] = len(pf.get("ffmpeg_errors") or [])
+    return out
