@@ -17,6 +17,14 @@ from djai.lean.loudness import _lufs
 RATE = SAMPLE_RATE
 
 
+@pytest.fixture(autouse=True)
+def _no_real_analysis(monkeypatch):
+    """`intros build` runs the real analysis (stems, ASR) when it finds no record; tests never do."""
+    def refuse(song, work):
+        raise RuntimeError("analysis stubbed out")
+    monkeypatch.setattr(intro_render, "_run_analysis", refuse)
+
+
 def stems_of(case):
     L = case.layers
     return {"drums": L["drums"], "vocals": L["vocal"], "bass": L["bass"], "other": L["pad"]}
@@ -199,12 +207,19 @@ def test_matrix_rules_fire_in_priority_order_and_say_why():
 
 def test_energy_scales_the_pick_and_never_pairs_a_riser_with_a_suck_back():
     p = intro_pick.pick(sig(bpm=120.0, delta_e_drop_db=2.0))
-    assert intro_pick.effects_for("clean", p, hook=True) == ["hp_sweep"]
+    assert intro_pick.effects_for("clean", p, hook=True) == ["hp_sweep"]                 # rule 3 keeps its sweep
+    vs = {"kind": "pickup", "pickup_s": 0.5, "moderate": True}
+    assert intro_pick.effects_for("clean", intro_pick.pick(sig(vocal_start=vs)), hook=True) == []                  # rule 1: the mute
+    assert intro_pick.effects_for("clean", intro_pick.pick(sig(bpm=100.0, delta_e_drop_db=None, r_sub=0.7)),
+                                  hook=True) == []                                                                # rule 4: the mute, no drop-out
+    assert intro_pick.effects_for("clean", intro_pick.pick(sig(flags=["live_drift"])), hook=True) == []             # fallback: the crossfade
+    assert intro_pick.effects_for("clean", intro_pick.pick(sig(bpm=100.0, delta_e_drop_db=None, r_sub=0.3, vocal_start={
+        "kind": "immediate", "pickup_s": 0.0, "moderate": True})), hook=True) == []                                  # rule 5: no suck-back
     assert intro_pick.effects_for("club", p, hook=True) == p["effects"]
     assert intro_pick.effects_for("hype", p, hook=True) == p["effects"] + ["vocal_echo"]       # one support layer at most
     assert intro_pick.effects_for("hype", p, hook=False) == p["effects"]
     rise = intro_pick.pick(sig())
-    assert intro_pick.effects_for("clean", rise, hook=False) == []
+    assert intro_pick.effects_for("clean", rise, hook=False) == ["hp_sweep"]            # rule 2: the riser's Clean is the sweep
     sb = {"primary": "suck_back", "effects": ["suck_back"]}
     assert "vocal_echo" not in intro_pick.effects_for("hype", sb, hook=True)                  # both are vocal
     with pytest.raises(AssertionError):
@@ -419,7 +434,7 @@ def test_every_picked_effect_renders_and_the_edit_passes_qa_at_hype(forced, monk
     assert r["status"] == "ok" and r["level_used"] == "hype" and r["attempts"][0]["effects"] == want
     assert r["qa"].passed and np.array_equal(r["audio"][int(round(r["edit"].entry_s * RATE)):], r["edit"].source)
     clean = intro_render.render_edit(c.audio, stems_of(c), c.rate, plan, level="clean", family="house", sections=sec)
-    assert clean["attempts"][0]["effects"] == [e for e in forced if e == "hp_sweep"] and clean["status"] == "ok"
+    assert clean["attempts"][0]["effects"] == [] and clean["status"] == "ok"            # the forced test rule has no Clean sweep
 
 
 # --- the edit, end to end, on every PR-0 fixture kind ------------------------------------------
@@ -566,3 +581,50 @@ def test_a_failing_png_is_a_warning_not_a_refusal_and_no_wav_exists_beside_a_ref
     monkeypatch.setattr("djai.lean.audio_io.save_wav", lambda *a, **k: 1 / 0)       # a write failure: refused, no WAV
     rep = intro_render.build_song(song, tmp_path / "stems" / "house", tmp_path / "out2", family="house", margin=0.5)
     assert rep["status"] == "refused" and not list((tmp_path / "out2").glob("*.wav"))
+
+
+def test_a_pickup_is_seen_over_the_owners_full_0_3_to_1_8_seconds_at_any_tempo():
+    bar = 4 * 60.0 / 90.0                                          # 2.67 s: half a bar is 1.33 s, under a 1.5 s pickup
+    vocals = np.zeros((10 * RATE, 2), np.float32)
+    vocals[int(1.5 * RATE):3 * RATE] = 0.3 * np.random.default_rng(0).standard_normal((int(1.5 * RATE), 2))
+    mix = vocals + 0.01
+    v = intro_pick.vocal_start(vocals, mix, RATE, 3.0, bar)        # B_first at 3.0 s, the vocal runs 1.5 s up to it
+    assert v["kind"] == "pickup" and v["pickup_s"] == pytest.approx(1.5, abs=0.05)
+    vocals[:] = 0
+    vocals[int(0.5 * RATE):3 * RATE] = 0.3 * np.random.default_rng(1).standard_normal((int(2.5 * RATE), 2))
+    assert intro_pick.vocal_start(vocals, mix, RATE, 3.0, bar)["pickup_s"] == pytest.approx(1.8, abs=0.05)   # capped at 1.8 s
+
+
+def test_sections_come_from_the_given_file_the_cached_record_or_a_fresh_analysis_else_the_pick_is_degraded(tmp_path, monkeypatch):
+    rec = {"chorus": {"occurrences": [{"start_bar": 2, "end_bar": 6}]}, "grid": {"bars": [0.0, 2.0, 4.0, 6.0]},
+           "first_vocal_bar": 1}
+    want = {"chorus1_s": 4.0, "verse_s": 2.0}
+    song, stems, out = tmp_path / "s.wav", tmp_path / "stems" / "s", tmp_path / "out"
+    stems.mkdir(parents=True)
+    given = tmp_path / "given.json"
+    given.write_text(json.dumps(rec))
+    assert intro_render.find_sections(song, stems, out, given) == (want, None)                       # 1 --analysis
+    assert intro_render.find_sections(song, stems, out, tmp_path / "gone.json")[1].startswith("no_sections: ")
+    assert intro_render.find_sections(song, stems, out, None)[1].startswith("no_sections: analysis failed")   # nothing cached, analysis fails
+    (stems / "analysis.json").write_text(json.dumps(rec))
+    assert intro_render.find_sections(song, stems, out, None) == (want, None)                        # 2 the cached record
+    (stems / "analysis.json").unlink()
+    ran = []
+    monkeypatch.setattr(intro_render, "_run_analysis", lambda s, w: ran.append(w) or rec)
+    assert intro_render.find_sections(song, stems, out, None) == (want, None) and ran == [out / "s_analysis"]    # 3 a fresh run, cached in --out
+    monkeypatch.setattr(intro_render, "_run_analysis", lambda s, w: {"chorus": {"occurrences": []}})
+    assert intro_render.find_sections(song, stems, out, None) == (None, "no_sections: the analysis found no chorus")
+
+
+def test_build_reports_pick_degraded_when_no_sections_and_uses_them_when_found(tmp_path, monkeypatch):
+    c, song = _write_song(tmp_path, "house")
+    monkeypatch.setattr("djai.lean.grid.estimate_beats", lambda path: (c.beats, c.downbeats))
+    bars = [float(c.truth["b_groove_s"] + k * c.bar_s) for k in range(12)]
+    rec = {"chorus": {"occurrences": [{"start_bar": 6, "end_bar": 12}]}, "grid": {"bars": bars}, "first_vocal_bar": 0}
+    sd = tmp_path / "stems" / "house"
+    bad = intro_render.build_song(song, sd, tmp_path / "o1", family="house", margin=0.5)
+    assert bad["status"] == "ok" and bad["pick_degraded"].startswith("no_sections: analysis failed")
+    assert bad["pick"]["signals"]["delta_e_drop_db"] is None
+    (sd / "analysis.json").write_text(json.dumps(rec))
+    good = intro_render.build_song(song, sd, tmp_path / "o2", family="house", margin=0.5)
+    assert "pick_degraded" not in good and good["pick"]["signals"]["delta_e_drop_db"] is not None and good["pick"]["rule"] == 3

@@ -9,24 +9,21 @@ rules choose an effect from four numbers, so a pick is a heuristic, not a judgem
 from __future__ import annotations
 
 import numpy as np
-from scipy.signal import butter, sosfilt
 
+from . import stem_gates
 from .ears.common import to_mono
 from .intro_anchor import _pickup_before
 
 PICKUP_MIN_S = 0.3             # [owner] a vocal pickup of at least this long before B_first
-PICKUP_MAX_S = 1.8             # [owner] ... and at most this; the detector looks back half a bar, so under 120 BPM it is shorter
+PICKUP_MAX_S = 1.8             # [owner] ... and at most this: the look-back is 1.8 s at any tempo
 DE_DROP_DB = 4.0               # [owner] chorus-1 bar 1 over the bar before it
 RISER_MIN_BPM = 124.0          # [owner]
 SWEEP_BPM = (116.0, 132.0)     # [owner]
 BASS_BPM = (85.0, 116.0)       # [owner]
 R_SUB_HIGH = 0.5               # [proposal] share of sustained notes at or over this is "high"
-SUSTAINED_S, SHORT_S = 0.3, 0.2    # [owner] a note over 0.3 s is sustained, under 0.2 s short
-NOTE_FRAME_S = 0.01            # [proposal] bass envelope frame
-NOTE_ABS_DB = -60.0            # [proposal] and above this level, so a silent stem holds no note
-NOTE_FLOOR_DB = -12.0          # [proposal] a note is a run of frames within this of the stem's 95th percentile level
 MODERATE_DB = 3.0              # [proposal] "moderate energy": the entry bar is at most this over the song's median bar
-PRIMARIES = ("riser", "hp_sweep", "bass_dropout", "suck_back")
+# Clean = the matrix pick reduced to mute / crossfade / HPF sweep, per rule (the mute and the crossfade are under every level)
+CLEAN = {1: [], "1b": [], 2: ["hp_sweep"], 3: ["hp_sweep"], 4: [], 5: [], "fallback": [], "forced": []}
 LEVELS = ("clean", "club", "hype")
 
 
@@ -43,24 +40,18 @@ def delta_e_drop(mix: np.ndarray, rate: int, chorus1_s: float, bar_s: float) -> 
 
 
 def r_sub(bass: np.ndarray, rate: int) -> float | None:
-    """Share of sustained bass notes (> 0.3 s) among the sustained and the short (< 0.2 s) ones. Notes are runs of
-    10 ms frames of the bass stem's low band within 12 dB of its 95th-percentile level [proposal; the B3 detector of
-    #424 is not on main]. None when the stem holds no such note."""
-    x = sosfilt(butter(4, 250.0, "low", fs=rate, output="sos"), to_mono(bass).astype(np.float64))
-    n = int(NOTE_FRAME_S * rate)
-    f = len(x) // n
-    db = 10 * np.log10(np.mean(x[:f * n].reshape(f, n) ** 2, axis=1) + 1e-12)
-    on = (db > np.percentile(db, 95) + NOTE_FLOOR_DB) & (db > NOTE_ABS_DB)
-    edges = np.flatnonzero(np.diff(np.concatenate(([0], on.astype(int), [0]))))
-    dur = (edges[1::2] - edges[::2]) * NOTE_FRAME_S
-    sustained, short = int(np.sum(dur > SUSTAINED_S)), int(np.sum(dur < SHORT_S))
+    """Share of sustained bass notes (> 0.3 s) among the sustained and the short (< 0.2 s) ones, from the sub-bass events of
+    ``stem_gates.sub_events`` (the B3 detector of #424, band 30-120 Hz). None when the stem holds no such note."""
+    dur = np.array([e["duration_s"] for e in stem_gates.sub_events(stem_gates._band(stem_gates.mono(bass), rate,
+                                                                                    *stem_gates.SUB_BAND_HZ), rate)])
+    sustained, short = int(np.sum(dur > stem_gates.LONG_EVENT_S)), int(np.sum(dur < stem_gates.SHORT_EVENT_S))
     return sustained / (sustained + short) if sustained + short else None
 
 
 def vocal_start(vocals: np.ndarray, mix: np.ndarray, rate: int, entry_s: float, bar_s: float) -> dict:
     """``pickup`` (vocal running up to B_first for 0.3-1.8 s), ``immediate`` (vocal in the first beat of the song, no
     pickup) or ``none``; ``moderate`` says the entry bar is at most 3 dB over the song's median bar [proposal]."""
-    p = _pickup_before(vocals, rate, entry_s, bar_s)
+    p = _pickup_before(vocals, rate, entry_s, 2 * PICKUP_MAX_S)     # the detector looks back half its 'bar': the owner's full 1.8 s
     beat = int(round(bar_s / 4 * rate))
     e = int(round(entry_s * rate))
     first = to_mono(vocals)[e:e + beat]
@@ -118,13 +109,13 @@ def pick(sig: dict) -> dict:
 
 
 def effects_for(level: str, p: dict, *, hook: bool) -> list[str]:
-    """Transition Energy applied to a pick. Clean: only the HPF sweep survives (the mute and the crossfade are under
-    every level). Club: the pick. Hype: the pick plus at most one compatible support layer: the vocal echo throw when a
+    """Transition Energy applied to a pick. Clean: per rule, the mute and the crossfade only, plus the HPF sweep for the
+    riser rule (2) and the sweep rule (3) (``CLEAN``). Club: the pick. Hype: the pick plus at most one compatible support layer: the vocal echo throw when a
     hook was found and the primary is not the suck-back (both are vocal); never a riser with a suck-back."""
     if level not in LEVELS:
         raise ValueError(f"unknown level {level!r}; choose from {LEVELS}")
     if level == "clean":
-        return [e for e in p["effects"] if e == "hp_sweep"]
+        return list(CLEAN[p["rule"]])
     fx = list(p["effects"])
     if level == "hype" and hook and p["primary"] != "suck_back" and "vocal_echo" not in fx:
         fx.append("vocal_echo")

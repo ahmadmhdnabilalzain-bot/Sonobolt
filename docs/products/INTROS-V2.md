@@ -512,11 +512,9 @@ It replaces the genre-Auto of section 6.4 (`plan_fx`, `bpm_class` are gone). **I
 nothing is measured on real songs or listened to.** `[owner]` = the owner's number, `[proposal]` = mine, no data behind it.
 
 **Four signals** (recorded in the report as `pick.signals`): BPM from the grid; `delta_e_drop_db` = RMS dB of chorus-1 bar 1 minus
-the bar before it (needs `--analysis analysis.json`; without sections it is `null` and rules 2 and 3 do not fire);
-`r_sub` = share of sustained (> 0.3 s) among sustained and short (< 0.2 s) bass notes, "high" at >= 0.5 [proposal; the B3 detector
-of #424 is not on main, so it is a local 10 ms-frame detector, 12 dB under the stem's p95 and above -60 dBFS, [proposal]];
-`vocal_start` = `pickup` (vocal running up to B_first for 0.3-1.8 s, `intro_anchor._pickup_before`, which looks back half a bar, so
-under 120 BPM the longest it sees is shorter than 1.8 s), `immediate` (vocal in the first beat) or `none`; "moderate energy" =
+the bar before it (sections: `--analysis`, else the cached record in the stems or `--out` directory, else `analyze.analyze` runs and caches in `--out`; if none is available the report says `pick_degraded: no_sections: <reason>`, ΔE is `null` and rules 2 and 3 do not fire);
+`r_sub` = share of sustained (> 0.3 s) among sustained and short (< 0.2 s) bass notes, from `stem_gates.sub_events` (the B3 detector of #424, 30-120 Hz band), "high" at >= 0.5 [proposal];
+`vocal_start` = `pickup` (vocal running up to B_first for 0.3-1.8 s, `intro_anchor._pickup_before` with a 1.8 s look-back at any tempo), `immediate` (vocal in the first beat) or `none`; "moderate energy" =
 the entry bar at most 3 dB over the song's median bar [proposal].
 
 **Rules in priority order** (first match wins; the beat-4 mute is under every pick): 1 pickup -> mute only; 2 BPM >= 124 and
@@ -526,7 +524,7 @@ suck-back. Fallback (grid flags, or nothing matches) -> no FX, the pre-transient
 
 **Guardrails:** the snare roll only when the loop's beat-2 snare has a crest factor (peak / RMS over 50 ms) above 4.0, else the HPF
 sweep takes its place (recorded in `pick.guardrails`); a stretched loop gets no bass drop-out (the bass is not stretched); a riser is
-never paired with a suck-back (`effects_for` asserts it). **Transition Energy:** Clean keeps only the HPF sweep of the pick; Club is
+never paired with a suck-back (`effects_for` asserts it). **Transition Energy:** Clean is the pick reduced per rule to mute / crossfade / HPF sweep (`intro_pick.CLEAN`: rules 2 and 3 keep an HPF sweep; rules 1, 4, 5, the scratch and the fallback keep only the beat-4 mute and the crossfade); Club is
 the pick; Hype adds at most one support layer, the vocal echo throw when a hook was found and the primary is not the suck-back.
 The QA fallback Hype -> Club -> Clean is unchanged.
 
