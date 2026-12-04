@@ -504,3 +504,42 @@ None. The four earlier questions are decided (DJAI-380, top of this page) and th
 rule in section 8.4. Uncalibrated starting values I chose, each **to be measured on the benchmark** and changed only
 with numbers: the loop gain target (-1.0 LU), the fade/crash/roll definitions, the 40 s cap, the mute/FX parameters in
 section 6, the "melodic" rule, the de-bleed gate settings, the Quick Edit threshold and the DJ-drop limits.
+
+## 12. PR-4: effect picker and stem-sourced FX (owner spec DJAI-394/396)
+
+Built in `intro_pick.py` (signals, rules, Transition Energy scaling) and `intro_fx.py` (renderers and the shared `post_fx`).
+It replaces the genre-Auto of section 6.4 (`plan_fx`, `bpm_class` are gone). **Implemented and tested on synthetic fixtures only;
+nothing is measured on real songs or listened to.** `[owner]` = the owner's number, `[proposal]` = mine, no data behind it.
+
+**Four signals** (recorded in the report as `pick.signals`): BPM from the grid; `delta_e_drop_db` = RMS dB of chorus-1 bar 1 minus
+the bar before it (needs `--analysis analysis.json`; without sections it is `null` and rules 2 and 3 do not fire);
+`r_sub` = share of sustained (> 0.3 s) among sustained and short (< 0.2 s) bass notes, "high" at >= 0.5 [proposal; the B3 detector
+of #424 is not on main, so it is a local 10 ms-frame detector, 12 dB under the stem's p95 and above -60 dBFS, [proposal]];
+`vocal_start` = `pickup` (vocal running up to B_first for 0.3-1.8 s, `intro_anchor._pickup_before`, which looks back half a bar, so
+under 120 BPM the longest it sees is shorter than 1.8 s), `immediate` (vocal in the first beat) or `none`; "moderate energy" =
+the entry bar at most 3 dB over the song's median bar [proposal].
+
+**Rules in priority order** (first match wins; the beat-4 mute is under every pick): 1 pickup -> mute only; 2 BPM >= 124 and
+dE > +4 dB -> 4-bar sidechained noise riser + snare roll; 3 116 <= BPM <= 132 and dE <= +4 dB -> 2-beat HPF sweep 30 -> 700 Hz +
+width collapse; 4 85 <= BPM < 116 and high R_sub -> bass drop-out (tape stop is not built); 5 immediate vocal at moderate energy ->
+suck-back. Fallback (grid flags, or nothing matches) -> no FX, the pre-transient crossfade. The report keeps `rule` and `why`.
+
+**Guardrails:** the snare roll only when the loop's beat-2 snare has a crest factor (peak / RMS over 50 ms) above 4.0, else the HPF
+sweep takes its place (recorded in `pick.guardrails`); a stretched loop gets no bass drop-out (the bass is not stretched); a riser is
+never paired with a suck-back (`effects_for` asserts it). **Transition Energy:** Clean keeps only the HPF sweep of the pick; Club is
+the pick; Hype adds at most one support layer, the vocal echo throw when a hook was found and the primary is not the suck-back.
+The QA fallback Hype -> Club -> Clean is unchanged.
+
+**The four FX** (`4 bars` = the last 4 bars; "bar 8" = the last bar, for 16-bar intros too): (1) *reverse suck-back*: first beat of the
+vocals at B_first (the melody when it is below -45 dBFS) + 1.5 s of silence, a numpy Freeverb (room 0.85, damping 0.4), reversed,
+trimmed to 2 beats, HPF 250 Hz, exponential fade-in -36 -> -6 dBFS, hard cut at the entry (exempt from R3's 5 ms cut by the owner's spec);
+(2) *vocal echo throw*: an isolated 1-2 beat vocal hook in verse 1 / pre-chorus (a run of active 50 ms frames with a beat of silence
+either side [proposal]), BPF 400 Hz-3 kHz, ping-pong delay 45 % feedback (1/4 under 100 BPM, else dotted 1/8 [proposal]), from bar N-1
+beat 1, faded out by the entry, loop ducked 2.5 dB; (3) *snare roll*: the beat-2 snare as a 1/8-note slice starting 5 ms before its
+transient, bar N: quarters on beats 1-2, eighths on beat 3, three sixteenths on beat 4 (the fourth silent), HPF sweep 120 Hz -> 1.2 kHz
+and -4 -> 0 dB; (4) *bass drop-out*: the bass stem at 50 % over the last 4 bars up to bar N beat 2, muted at beat 3 by a 10 ms fade
+ending on a zero crossing, drums high-passed at 150 Hz for the drop; the bass layer is a gain envelope on the bass track, so the
+melody/bass blend of PR-3 can feed it.
+
+**Not measured / known limits:** the thresholds marked [proposal]; the picker on real songs (the owner's songs are the first measurement);
+the sidechain pump (-6 dB, 120 ms) is a starting value; `--analysis` must supply the chorus (no section finder is run by `intros build`).
