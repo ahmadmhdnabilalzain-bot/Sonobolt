@@ -75,6 +75,7 @@ def test_tuning_offset_is_estimated_and_removed(cents):
     assert abs(key.estimate_edm(_chords(2, "minor", 0.0), RATE)["tuning_cents"]) < 8
 
 
+@pytest.mark.slow
 def test_relative_pairs_with_the_same_notes_are_told_apart():
     """Minor-key and major-key songs that share a scale (A minor / C major) over a vi-IV-I-V style loop."""
     hits = 0

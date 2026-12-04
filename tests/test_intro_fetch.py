@@ -132,8 +132,8 @@ class FakeGh:
     def __call__(self, cmd, capture_output=True, text=True, check=False):
         self.calls.append(cmd)
         sub, rc = cmd[1:3], 0
-        if sub == ["release", "view"] or sub == ["release", "download"]:
-            rc = 1
+        if sub[0] == "api" and "/releases?" in cmd[2]:
+            out = "[]"          # no release yet
         elif sub == ["release", "upload"]:
             f = Path(cmd[-1])
             self.uploaded.append((f.name, f.read_bytes()))

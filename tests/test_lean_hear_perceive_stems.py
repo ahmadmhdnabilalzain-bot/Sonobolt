@@ -81,6 +81,7 @@ def run(st, mix, truth=None, **kw):
                              truth=None if truth is None else {k: (v, SR) for k, v in truth.items()}, **kw)
 
 
+@pytest.mark.slow
 def test_without_models_the_learned_layers_are_named_unavailable():
     st, mix = parts()
     res = run(st, mix)
@@ -114,6 +115,7 @@ def test_the_true_stem_turns_a_dull_vocal_into_a_named_top_end_loss():
     assert res["truth"]["sdr_db"] is not None
 
 
+@pytest.mark.slow
 def test_usable_alone_reads_the_learned_quality_against_the_truth():
     st, mix = parts()
     noisy = st["vocals"] + 0.3 * np.random.default_rng(2).standard_normal(len(mix)).astype(np.float32)
@@ -131,6 +133,7 @@ def test_api_stems_needs_a_stem_map_and_returns_json():
     assert ok["kind"] == "stems" and "vocals" in ok["stems"] and json.dumps(ok)
 
 
+@pytest.mark.slow
 def test_the_learned_bleed_reading_does_not_vote_by_default():
     st, mix = parts()
     dirty = run({**st, "vocals": st["vocals"] + 0.8 * st["drums"]}, mix, tagger_model=FlatTagger())["stems"]["vocals"]
