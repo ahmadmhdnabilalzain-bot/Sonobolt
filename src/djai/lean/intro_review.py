@@ -108,9 +108,14 @@ def counter_labels(beats, entry_s: float, intro_bars: int | None = None) -> dict
     return {"labels": labels, "ok": bool(abs(b[ie] - entry_s) <= period / 2), "bars": n}
 
 
-def kick_marks(x: np.ndarray, rate: int, beats, t_max: float) -> list[dict]:
+KICK_WEAK = 0.6                 # [mine] a hit whose 20-150 Hz peak is under this fraction of the median hit's is not a kick (a bass note, a ghost)
+
+
+def kick_marks(x: np.ndarray, rate: int, beats, t_max: float, *, weak: list | None = None) -> list[dict]:
     """The kick attack nearest each beat up to ``t_max`` (20-150 Hz rise, ``analysis.attack``); beats with no kick
-    are left out. ``offset_ms`` = attack - beat line; ``flagged`` when it is beyond ``KICK_TOL_S``."""
+    are left out, and so are beats whose hit is under ``KICK_WEAK`` of the median hit's low-band peak (beat 3 of a
+    kick-snare-bass pattern: nothing there to put on the line; they go to ``weak`` if given). ``offset_ms`` = attack - beat
+    line; ``flagged`` when it is beyond ``KICK_TOL_S``."""
     b = np.asarray([t for t in beats if t <= t_max], float)
     if len(b) == 0:
         return []
@@ -118,13 +123,309 @@ def kick_marks(x: np.ndarray, rate: int, beats, t_max: float) -> list[dict]:
     seg = _mono(x[i0:i1])
     t = attack.attack_times(seg, rate, b - i0 / rate, search_ms=KICK_SEARCH_MS, band=KICK_BAND,
                              tau_ms=KICK_TAU_MS) + i0 / rate
-    out = []
+    sos = butter(4, KICK_BAND, btype="band", fs=rate, output="sos")
+    lo = np.abs(sosfilt(sos, seg))
+    w = max(1, int(0.010 * rate))
+    env = np.convolve(lo, np.ones(w) / w, "same")
+    hits = []
     for beat, a in zip(b, t):
         if np.isfinite(a):
-            off = float(a - beat)
-            out.append({"beat_s": round(float(beat), 4), "attack_s": round(float(a), 4), "offset_ms": round(off * 1e3, 2),
-                        "flagged": bool(abs(off) > KICK_TOL_S)})
+            k = int((a - i0 / rate) * rate)
+            hits.append((beat, a, float(env[max(0, k):k + int(0.08 * rate)].max(initial=0.0))))
+    med = float(np.median([h[2] for h in hits])) if hits else 0.0
+    out = []
+    for beat, a, pk in hits:
+        off = float(a - beat)
+        row = {"beat_s": round(float(beat), 4), "attack_s": round(float(a), 4), "offset_ms": round(off * 1e3, 2),
+               "flagged": bool(abs(off) > KICK_TOL_S)}
+        if pk < KICK_WEAK * med:
+            if weak is not None:
+                weak.append(row)
+            continue
+        out.append(row)
     return out
+
+
+DEAD_AIR_DBFS = -60.0           # [mine] first sound = first 10 ms window above this
+BASS_BAND = (20.0, 150.0)
+BASS_BLOCK_DB = 6.0             # [mine] bar 1 of the intro within this of its loudest low band = a solid block, not an entrance
+CLICK_RATIO = 8.0               # [mine] a seam sample jump (2nd difference) this many x the local RMS of it is a click
+CLICK_WIN_S, CLICK_ZONE_S = 0.1, 0.005
+LEAD_IN_DB = -40.0              # [mine] energy in the 30 ms before the first kick this far under its peak = a lead-in
+
+
+def kick_drift(marks: list[dict]) -> dict:
+    """Linear fit of kick offset against time: ``slope_ms_per_s`` (drift), ``median_ms`` (constant offset),
+    ``span_ms`` = slope x the time covered. Needs 4 marks."""
+    if len(marks) < 4:
+        return {"n": len(marks), "median_ms": None, "slope_ms_per_s": None, "span_ms": None}
+    t = np.array([m["beat_s"] for m in marks])
+    o = np.array([m["offset_ms"] for m in marks])
+    s = float(np.polyfit(t, o, 1)[0])
+    return {"n": len(marks), "median_ms": round(float(np.median(o)), 2), "slope_ms_per_s": round(s, 3),
+            "span_ms": round(s * float(t[-1] - t[0]), 2)}
+
+
+def intro_checks(x: np.ndarray, rate: int, beats, entry_s: float, bar_s: float) -> dict:
+    """DJAI-428 numbers: beats and bars before the switch (a whole 8 or 16 bars = 32 or 64 beats), the dead air
+    (``dead_air_s``: digital silence before the first sound) and the first beat, and the intro's low band (20-150 Hz RMS, dB)
+    per bar with ``bass_block`` when bar 1 is already within ``BASS_BLOCK_DB`` of the loudest bar (no gradual entrance).
+    Estimates from the output signal; the bar count is the switch time over the bar length, the beat count the beats
+    before the switch."""
+    m = _mono(x)
+    beats_a = np.asarray([t for t in beats if t < entry_s - 1e-3], float)
+    n_beats = int(len(beats_a))
+    bars = entry_s / bar_s if bar_s > 0 else 0.0
+    w = max(1, int(0.010 * rate))
+    nw = len(m) // w
+    rms = np.sqrt((m[:nw * w].reshape(nw, w) ** 2).mean(axis=1) + 1e-20)
+    live = np.nonzero(20 * np.log10(rms) > DEAD_AIR_DBFS)[0]
+    first_sound = float(live[0] * w / rate) if len(live) else None
+    first_beat = float(beats_a[0]) if len(beats_a) else None
+    nb = int(round(bars))
+    sos = butter(4, BASS_BAND, btype="band", fs=rate, output="sos")
+    low = sosfilt(sos, m[:int(entry_s * rate)])
+    per = []
+    for k in range(nb):
+        seg = low[int(k * bar_s * rate):int((k + 1) * bar_s * rate)]
+        per.append(round(float(20 * np.log10(np.sqrt((seg ** 2).mean()) + 1e-12)), 2) if len(seg) else None)
+    vals = [v for v in per if v is not None]
+    block = bool(vals) and vals[0] >= max(vals) - BASS_BLOCK_DB
+    return {"beats": n_beats, "bars": round(bars, 2),
+            "whole_8_or_16": bool(nb in (8, 16) and abs(bars - nb) < 0.1 and n_beats in (32, 64)),
+            "first_sound_s": None if first_sound is None else round(first_sound, 3),
+            "first_beat_s": None if first_beat is None else round(first_beat, 3),
+            "dead_air_s": None if first_sound is None else round(first_sound, 3),
+            "bass_db_per_bar": per, "bass_block": block}
+
+
+def _db(v: float) -> float:
+    return round(float(20 * np.log10(max(v, 1e-12))), 2)
+
+
+def click_count(x: np.ndarray, rate: int, t: float) -> dict:
+    """Sample jumps at time ``t``: the largest second difference within 5 ms of it against the RMS of the second difference
+    in the 100 ms around (the zone excluded). ``click`` when the ratio exceeds ``CLICK_RATIO``. A hard drum hit that
+    starts exactly at a seam also trips it; the picture shows where."""
+    m = _mono(x)
+    a, b = int(max(0, t - CLICK_WIN_S) * rate), int(min(len(m), t + CLICK_WIN_S) * rate)
+    d2 = np.abs(np.diff(m[a:b], 2))
+    if len(d2) < 16:
+        return {"t": round(float(t), 4), "ratio": None, "click": False}
+    c, z = int((t * rate) - a), int(CLICK_ZONE_S * rate)
+    zone = d2[max(0, c - z):c + z]
+    rest = np.concatenate([d2[:max(0, c - z)], d2[c + z:]])
+    ratio = float(zone.max() / (np.sqrt((rest ** 2).mean()) + 1e-12)) if len(zone) and len(rest) else 0.0
+    return {"t": round(float(t), 4), "ratio": round(ratio, 2), "click": bool(ratio > CLICK_RATIO)}
+
+
+def seam_checks(x: np.ndarray, rate: int, seams, entry_s: float, beats, bar_s: float) -> dict:
+    """DJAI-429 numbers, all measured on the output: sample-jump ``clicks`` at the loop joins and the switch; ``dc``
+    per channel (mean of the intro); ``noise_floor_db`` between kicks (median of the quietest 20 ms in each beat's tail, over
+    the intro); ``mono_low_loss_db`` (20-150 Hz: mono sum against the mean channel level, 0 = none, negative = phase
+    loss); the first kick's ``rise_ms`` (10-90 % of its peak) and ``lead_in`` (energy in the 30 ms before it); and
+    ``double_downbeat`` (two low-band attacks within a 1/16 note of each other at the switch)."""
+    x = np.asarray(x, np.float64)
+    st = x if x.ndim == 2 else np.stack([x, x], 1)
+    m = st.mean(axis=1)
+    n = int(entry_s * rate)
+    clicks = [click_count(x, rate, t) for t in [*seams, entry_s]]
+    dc = [_db(abs(float(st[:n, c].mean()))) for c in range(st.shape[1])]
+    sos = butter(4, BASS_BAND[1], btype="low", fs=rate, output="sos")
+    lo = sosfilt(sos, st[:n], axis=0)
+    e_mono = float(np.sqrt((lo.mean(axis=1) ** 2).mean()))
+    e_ch = float(np.sqrt((lo ** 2).mean()))
+    loss = _db(e_mono / (e_ch + 1e-12)) if e_ch > 1e-9 else None
+    w = int(0.020 * rate)
+    b = [t for t in beats if t < entry_s - 1e-3]
+    floors = []
+    for t0, t1 in zip(b[:-1], b[1:]):
+        seg = m[int((t0 + 0.12) * rate):int((t1 - 0.01) * rate)]
+        if len(seg) >= 2 * w:
+            r = np.sqrt((seg[:len(seg) // w * w].reshape(-1, w) ** 2).mean(axis=1))
+            floors.append(_db(float(r.min())))
+    first = None
+    if b:
+        a0 = max(0, int((b[0] - 0.03) * rate))
+        seg = np.abs(m[a0:int((b[0] + 0.06) * rate)])
+        if len(seg) and seg.max() > 1e-6:
+            pk = float(seg.max())
+            i10 = int(np.argmax(seg >= 0.1 * pk))
+            i90 = int(np.argmax(seg >= 0.9 * pk))
+            pre = seg[:max(1, i10 - int(0.002 * rate))]
+            lead = _db(float(np.sqrt((pre ** 2).mean())) / pk)
+            first = {"rise_ms": round((i90 - i10) / rate * 1e3, 2), "lead_in_db": lead, "lead_in": bool(lead > LEAD_IN_DB)}
+    dd = None
+    if bar_s > 0:
+        env = np.abs(sosfilt(sos, m - m.mean()))
+        sm = max(1, int(0.010 * rate))
+        env = np.convolve(env, np.ones(sm) / sm, "same")
+        a, c = int(max(0, entry_s - bar_s / 8) * rate), int(min(len(env), entry_s + bar_s / 8) * rate)
+        from scipy.signal import find_peaks
+        if c - a > 8 and env[a:c].max() > 0:
+            pk, _ = find_peaks(env[a:c], height=0.5 * env[a:c].max(), distance=max(1, int(0.015 * rate)))
+            ts = (pk + a) / rate
+            gap = float(np.diff(ts).min()) if len(ts) > 1 else None
+            dd = {"attacks": int(len(ts)), "min_gap_ms": None if gap is None else round(gap * 1e3, 1),
+                  "double": bool(gap is not None and gap < bar_s / 16)}
+    return {"clicks": clicks, "click_count": int(sum(c["click"] for c in clicks)), "dc_db": dc,
+            "noise_floor_db": round(float(np.median(floors)), 2) if floors else None,
+            "mono_low_loss_db": loss, "first_kick": first, "double_downbeat": dd}
+
+
+SUB_HZ = 30.0
+ONE_SIDED_DB, FALSE_DROP_DB, IDENTICAL_DB = 3.0, 3.0, 1.0   # [mine] flag limits
+HILLS_DB = -20.0                # [mine] sub-30 Hz level in the gaps within this of its level at the kicks = rolling hills
+MAIN_S = 30.0                   # the "main part" is this many seconds after the switch
+
+
+def _band_rms_db(m: np.ndarray, rate: int, lo: float | None, hi: float | None) -> float:
+    if len(m) == 0:
+        return -120.0
+    if lo is not None and hi is not None:
+        sos = butter(4, (lo, hi), btype="band", fs=rate, output="sos")
+    elif hi is not None:
+        sos = butter(4, hi, btype="low", fs=rate, output="sos")
+    else:
+        sos = butter(4, lo, btype="high", fs=rate, output="sos")
+    return _db(float(np.sqrt((sosfilt(sos, m) ** 2).mean())))
+
+
+def mix_checks(x: np.ndarray, rate: int, entry_s: float, bar_s: float, beats) -> dict:
+    """DJAI-430 numbers from the output (report only, none is a verdict): ``low_lr`` (< 150 Hz left-right level
+    difference and correlation of the intro; ``flag`` when the correlation is negative or one side is
+    ``ONE_SIDED_DB`` louder); ``sub30`` (energy under 30 Hz, dB, and ``hills``: its level in the gaps between kicks within
+    ``HILLS_DB`` of its level at the kicks); ``level`` (K-weighted loudness of the
+    intro and of the ``MAIN_S`` after the switch, ``ramp_db`` = main - intro, ``false_drop`` when under ``FALSE_DROP_DB``;
+    ``density`` = broadband attacks per second in each); ``last_bars`` (the last 2 bars against bar 1: band level changes
+    in dB, ``thinner``/``thicker``, ``identical`` when every band is within ``IDENTICAL_DB``)."""
+    from scipy.signal import find_peaks
+    st = np.asarray(x, np.float64)
+    st = st if st.ndim == 2 else np.stack([st, st], 1)
+    n, m = int(entry_s * rate), st.mean(axis=1)
+    intro = st[:n]
+    sos = butter(4, 150.0, btype="low", fs=rate, output="sos")
+    lo = sosfilt(sos, intro, axis=0)
+    rl, rr = float(np.sqrt((lo[:, 0] ** 2).mean())), float(np.sqrt((lo[:, 1] ** 2).mean()))
+    corr = float(np.corrcoef(lo[:, 0], lo[:, 1])[0, 1]) if rl > 1e-9 and rr > 1e-9 else None
+    diff = _db(rl) - _db(rr)
+    low_lr = {"diff_db": round(diff, 2), "corr": None if corr is None else round(corr, 3),
+              "flag": bool((corr is not None and corr < 0) or abs(diff) > ONE_SIDED_DB)}
+    # sub 30 Hz
+    sub = sosfilt(butter(4, SUB_HZ, btype="low", fs=rate, output="sos"), m[:n])
+    env = np.abs(sub)
+    kick_lv, gap_lv = [], []
+    b = [t for t in beats if t < entry_s - 1e-3]
+    for t0, t1 in zip(b[:-1], b[1:]):
+        k = env[int(t0 * rate):int((t0 + 0.08) * rate)]
+        g = env[int((t0 + 0.15) * rate):int((t1 - 0.02) * rate)]
+        if len(k) and len(g):
+            kick_lv.append(float(np.sqrt((k ** 2).mean())))
+            gap_lv.append(float(np.sqrt((g ** 2).mean())))
+    hills = None
+    if kick_lv and np.median(kick_lv) > 1e-9:
+        hills = bool(_db(float(np.median(gap_lv)) / float(np.median(kick_lv))) > HILLS_DB)
+    sub30 = {"db": _db(float(np.sqrt((sub ** 2).mean()))), "hills": hills}
+    def density(seg: np.ndarray) -> float:
+        if len(seg) < rate // 2:
+            return 0.0
+        e = np.abs(seg)
+        w = max(1, int(0.010 * rate))
+        e = np.convolve(e, np.ones(w) / w, "same")[::w]
+        pk, _ = find_peaks(e, prominence=0.2 * e.max() if e.max() > 0 else 1.0, distance=5)
+        return round(len(pk) / (len(seg) / rate), 2)
+
+    main = st[n:n + int(MAIN_S * rate)]
+    li, lm = short_term_lufs(intro, rate, LOUD_WIN_S, LOUD_HOP_S), (short_term_lufs(main, rate, LOUD_WIN_S, LOUD_HOP_S) if len(main) > rate else None)
+    mi = float(np.mean(li[1][np.isfinite(li[1]) & (li[1] > -70)])) if np.any(li[1] > -70) else None
+    mm = float(np.mean(lm[1][np.isfinite(lm[1]) & (lm[1] > -70)])) if lm is not None and np.any(lm[1] > -70) else None
+    ramp = None if mi is None or mm is None else round(mm - mi, 2)
+    level = {"intro_lufs": None if mi is None else round(mi, 2), "main_lufs": None if mm is None else round(mm, 2), "ramp_db": ramp,
+             "false_drop": None if ramp is None else bool(abs(ramp) < FALSE_DROP_DB),
+             "density_intro": density(m[:n]), "density_main": density(main.mean(axis=1)) if len(main) else None}
+    # last 2 bars against bar 1
+    bs = int(bar_s * rate)
+    last = {}
+    if bar_s > 0 and n >= 4 * bs:
+        a, z = m[:bs], m[n - 2 * bs:n]
+        bands = {"low": (None, 150.0), "mid": (150.0, 4000.0), "high": (4000.0, None)}
+        ch = {k: round(_band_rms_db(z, rate, *v) - _band_rms_db(a, rate, *v), 2) for k, v in bands.items()}
+        tot = _db(float(np.sqrt((z ** 2).mean()))) - _db(float(np.sqrt((a ** 2).mean())))
+        last = {"band_change_db": ch, "total_change_db": round(tot, 2),
+                "identical": bool(max(abs(v) for v in ch.values()) < IDENTICAL_DB),
+                "thinner": bool(tot < -IDENTICAL_DB), "thicker": bool(tot > IDENTICAL_DB)}
+    return {"low_lr": low_lr, "sub30": sub30, "level": level, "last_bars": last}
+
+
+RISER_DB_PER_BEAT = 1.5         # [mine] high-band energy rising at least this per beat over the last bar = a riser
+DROP_DB = 6.0                  # [mine] low band of beats 3-4 this far under beats 1-2 (or fewer kicks) = a drum drop
+BEAT4_PEAK_DBFS = -1.0         # [owner DJAI-432] beat 4 peaking at or over this is flagged
+TAIL_LINE_DB = -20.0           # [mine] still this loud (re beat-4 peak) in the last 10 ms before the switch = the tail crosses the line
+BASS_UNDER_VOCAL_DB = 3.0      # [mine] bass within this of the vocal energy on beat 4 (or louder) = bass under the pickup
+TRANSIENT_FLAG_MS = 10.0       # [owner DJAI-432]
+
+
+def _rms_db(seg: np.ndarray) -> float:
+    return _db(float(np.sqrt((np.asarray(seg, np.float64) ** 2).mean()))) if len(seg) else -120.0
+
+
+def last_bar_checks(x: np.ndarray, rate: int, entry_s: float, bar_s: float, vocal=None) -> dict:
+    """DJAI-432 numbers for the last bar before the switch (all from the output; ``vocal`` = the edit's vocal layer, else a
+    300-3400 Hz proxy): ``beats`` (per beat: kick count in 20-150 Hz, low-band and > 4 kHz level in dB), ``hf_slope_db_per_beat``,
+    ``kind`` = ``riser`` (high band rising), ``drum drop`` (kicks or low band gone from beats 3-4) or ``flat (flag)``;
+    ``beat4_peak_dbfs`` against ``beat1_original_dbfs`` (the song's first beat after the switch), ``beat4_flag``; ``tail``
+    (level in the last 10 ms before the switch re the beat-4 peak, ``crosses_line``); ``bass_vs_vocal`` (beat 4: bass minus vocal
+    energy, ``flag`` when the bass is within ``BASS_UNDER_VOCAL_DB`` of the vocal); ``first_transient`` (the song's first
+    broadband attack against the switch line in ms: ``gap`` when later, ``early`` when earlier, ``double spike`` when two
+    attacks stand within a 1/16 note; ``flag`` over ``TRANSIENT_FLAG_MS``). Heuristics, not a verdict."""
+    from scipy.signal import find_peaks
+    m = _mono(x)
+    beat = bar_s / 4
+    e = int(entry_s * rate)
+    if bar_s <= 0 or e < int(bar_s * rate):
+        return {}
+    lo_f = butter(4, (20.0, 150.0), btype="band", fs=rate, output="sos")
+    hi_f = butter(4, 4000.0, btype="high", fs=rate, output="sos")
+    lo, hi = sosfilt(lo_f, m), sosfilt(hi_f, m)
+    envl = np.convolve(np.abs(lo), np.ones(int(0.010 * rate)) / int(0.010 * rate), "same")
+    a0 = e - int(bar_s * rate)
+    bar_peak = float(envl[a0:e].max()) + 1e-12
+    beats = []
+    for i in range(4):
+        a, b = a0 + int(i * beat * rate), a0 + int((i + 1) * beat * rate)
+        pk, _ = find_peaks(envl[a:b], height=0.5 * bar_peak, distance=int(0.05 * rate))
+        beats.append({"beat": i + 1, "kicks": int(len(pk)), "low_db": _rms_db(lo[a:b]), "high_db": _rms_db(hi[a:b])})
+    hs = float(np.polyfit(np.arange(4), [b["high_db"] for b in beats], 1)[0])
+    drop = (beats[2]["kicks"] + beats[3]["kicks"] < beats[0]["kicks"] + beats[1]["kicks"]
+            or (beats[2]["low_db"] + beats[3]["low_db"]) / 2 < (beats[0]["low_db"] + beats[1]["low_db"]) / 2 - DROP_DB)
+    kind = "riser" if hs >= RISER_DB_PER_BEAT else "drum drop" if drop else "flat (flag)"
+    b4 = slice(a0 + int(3 * beat * rate), e)
+    p4 = _db(float(np.abs(m[b4]).max())) if len(m[b4]) else -120.0
+    src1 = m[e:e + int(beat * rate)]
+    p1 = _db(float(np.abs(src1).max())) if len(src1) else None
+    tail_db = _rms_db(m[e - int(0.010 * rate):e]) - p4
+    vsig = _mono(vocal)[b4] if vocal is not None else sosfilt(butter(4, PROXY_BAND, btype="band", fs=rate, output="sos"), m)[b4]
+    v_db, bass_db = _rms_db(vsig), _rms_db(lo[b4])
+    bv = None if v_db < -70 else round(bass_db - v_db, 2)
+    # the song's first transient against the line
+    w0, w1 = e - int(bar_s / 16 * rate), e + int(bar_s / 16 * rate)
+    sm = max(1, int(0.012 * rate))
+    env = np.convolve(np.abs(m), np.ones(sm) / sm, "same")
+    ft = None
+    if w1 <= len(env) and env[w0:w1].max() > 1e-6:
+        pk, _ = find_peaks(env[w0:w1], height=0.5 * env[w0:w1].max(), distance=max(1, int(0.020 * rate)))
+        if len(pk):
+            first = float(np.argmax(np.abs(m[w0:w1]) > 0.1 * np.abs(m[w0:w1]).max()) + w0 - e) / rate * 1e3
+            off = first
+            kind_t = "double spike" if len(pk) > 1 else "gap" if off > TRANSIENT_FLAG_MS else "early" if off < -TRANSIENT_FLAG_MS else "on the line"
+            ft = {"offset_ms": round(off, 2), "attacks": int(len(pk)), "kind": kind_t,
+                  "flag": bool(abs(off) > TRANSIENT_FLAG_MS or len(pk) > 1)}
+    return {"beats": beats, "hf_slope_db_per_beat": round(hs, 2), "kind": kind,
+            "beat4_peak_dbfs": p4, "beat1_original_dbfs": p1, "beat4_flag": bool(p4 >= BEAT4_PEAK_DBFS),
+            "tail": {"db_at_line": round(tail_db, 2), "crosses_line": bool(tail_db > TAIL_LINE_DB)},
+            "bass_vs_vocal": {"bass_db": bass_db, "vocal_db": v_db, "bass_minus_vocal_db": bv,
+                              "flag": bool(bv is not None and bv > -BASS_UNDER_VOCAL_DB)},
+            "first_transient": ft}
 
 
 def loudness_line(x: np.ndarray, rate: int) -> dict:
@@ -263,7 +564,8 @@ def review_data(edit_audio: np.ndarray, rate: int, report: dict, *, vocal=None, 
     s0, s1 = max(0.0, entry - SPEC_BARS * bar_s), min(dur, entry + bar_s / 4)
     fx = fx_rows(fx_timeline if fx_timeline is not None else report.get("fx_timeline"))
     kicks_from = "drum layer of the edit" if drums is not None else "output (low band)"
-    kicks = kick_marks(drums if drums is not None else x, rate, beats, z1)
+    weak: list = []
+    kicks = kick_marks(drums if drums is not None else x, rate, beats, z1, weak=weak)
     seams = [round(float(s), 4) for s in report.get("seams_s", []) if abs(float(s) - entry) > 1e-3]
     return {"rate": rate, "duration_s": round(dur, 4), "switch_s": round(entry, 4), "bar_s": round(bar_s, 4),
             "zoom_s": [round(z0, 4), round(z1, 4)], "spectrogram_s": [round(s0, 4), round(s1, 4)],
@@ -271,7 +573,11 @@ def review_data(edit_audio: np.ndarray, rate: int, report: dict, *, vocal=None, 
             "beats": [round(float(t), 4) for t in beats if t <= z1],
             "counter": counter_labels(beats[beats <= z1 + 1e-9] if len(beats) else beats, entry, report.get("intro_bars")),
             "kicks": {"source": kicks_from, "tol_ms": KICK_TOL_S * 1e3, "marks": kicks,
-                      "flagged": sum(k["flagged"] for k in kicks), "of": len(kicks)},
+                      "flagged": sum(k["flagged"] for k in kicks), "of": len(kicks),
+                      "weak_skipped": len(weak)},
+            "intro": intro_checks(x, rate, beats, entry, bar_s), "kick_drift": kick_drift(kicks),
+            "seam": seam_checks(x, rate, report.get("seams_s", []), entry, beats, bar_s),
+            "mix": mix_checks(x, rate, entry, bar_s, beats), "last_bar": last_bar_checks(x, rate, entry, bar_s, vocal),
             "loudness": loudness_line(x, rate), "vocal": vocal_lane(x, rate, vocal),
             "phrases": phrase_marks(report, analysis, entry, bar_s, dur),
             "clipping": {"thresh_dbtp": CLIP_DBTP, "ticks": clip_ticks(x, rate)},
@@ -436,7 +742,20 @@ def render_review_png(edit_audio, rate: int, report: dict, out_path, *, source=N
 
     k = d["kicks"]
     head = title or "intro review"
-    sub = (f"switch {entry:.2f} s | kicks {k['of'] - k['flagged']}/{k['of']} within {KICK_TOL_S * 1e3:.0f} ms of the line "
+    ic, dr, sm = d["intro"], d["kick_drift"], d["seam"]
+    head = f"{head} | intro {ic['bars']:g} bars"
+    sub = (f"{ic['beats']} beats{'' if ic['whole_8_or_16'] else ' (NOT 8/16 bars)'} | dead air {ic['dead_air_s']} s | "
+           f"bass {'SOLID from bar 1' if ic['bass_block'] else 'enters gradually'} | kick drift {dr['slope_ms_per_s']} ms/s | "
+           f"clicks {sm['click_count']} | noise floor {sm['noise_floor_db']} dB | mono low loss {sm['mono_low_loss_db']} dB | "
+           f"double downbeat {(sm['double_downbeat'] or {}).get('double')}\n"
+           f"low L/R {d['mix']['low_lr']['diff_db']} dB corr {d['mix']['low_lr']['corr']}{' FLAG' if d['mix']['low_lr']['flag'] else ''} | "
+           f"sub30 {d['mix']['sub30']['db']} dB | "
+           f"intro vs main {d['mix']['level']['ramp_db']} dB{' FALSE DROP' if d['mix']['level']['false_drop'] else ''} | "
+           f"last bars {'IDENTICAL to bar 1' if d['mix']['last_bars'].get('identical') else 'differ from bar 1'}\n"
+           f"last bar {d['last_bar'].get('kind')} | beat 4 peak {d['last_bar'].get('beat4_peak_dbfs')} dBFS"
+           f"{' FLAG' if d['last_bar'].get('beat4_flag') else ''} | tail {'CROSSES the line' if (d['last_bar'].get('tail') or {}).get('crosses_line') else 'ends before it'} | "
+           f"first transient {(d['last_bar'].get('first_transient') or {}).get('kind')} {(d['last_bar'].get('first_transient') or {}).get('offset_ms')} ms\n"
+           f"switch {entry:.2f} s | kicks {k["of"] - k["flagged"]}/{k["of"]} (+{k["weak_skipped"]} weak hits not counted) within {KICK_TOL_S * 1e3:.0f} ms of the line "
            f"({k['source']}) | clip ticks {len(d['clipping']['ticks'])} (> {CLIP_DBTP:g} dBTP) | vocal lane: {d['vocal']['source']} "
            f"| phrases from {d['phrases']['source']}")
     lanes = [("fx", 0.55, fx_lane), ("vocal", 0.3, vocal_lane_draw), ("corr", 0.6, corr_lane), ("original", 1.3, orig_lane)]

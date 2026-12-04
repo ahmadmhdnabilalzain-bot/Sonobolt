@@ -62,6 +62,7 @@ MUTE_FADE_S = 0.015            # [mine] fade-out that ends where the mute starts
 MUTE_GUARD_S = 0.002           # [mine] the fade ends this long before the muted beat's attack
 SNAP_WINDOW_MS = (5.0, 10.0)   # [owner] where a splice may end, before the downbeat attack
 ATTACK_BAND = (20.0, 150.0)    # kick band: the QA validator measures attacks in it too
+ATTACK_TAU_MS = 2.0            # [DJAI-428] envelope smoothing of every attack time: at 1 ms the 20-150 Hz ripple puts the "attack" up to 25 ms after the real onset (song 38: loop edges 24 ms late)
 PREROLL_S = 0.010              # [mine] the file starts this long before the first attack
 HANDOVER_BANDS = {"sub": (30.0, 100.0), "low": (100.0, 400.0), "mid": (400.0, 4000.0)}   # as intro_qa.HANDOVER_BANDS
 LIMITER_GR_MAX_DB = 2.0        # [proposal] when the peak cap holds the level under the target, a limiter may take at most this much gain reduction
@@ -81,7 +82,8 @@ def attack_near(x: np.ndarray, rate: int, t: float) -> float | None:
     seg = x[int(a * rate):int((t + 0.4) * rate)]
     if len(seg) < int(0.1 * rate):
         return None
-    v = attack.attack_times(seg, rate, np.array([t - a]), band=ATTACK_BAND, search_ms=DOWNBEAT_SEARCH_MS)[0]
+    v = attack.attack_times(seg, rate, np.array([t - a]), band=ATTACK_BAND, search_ms=DOWNBEAT_SEARCH_MS,
+                           tau_ms=ATTACK_TAU_MS)[0]
     return None if np.isnan(v) else float(a + v)
 
 
