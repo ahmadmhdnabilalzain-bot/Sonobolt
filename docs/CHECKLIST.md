@@ -482,3 +482,4 @@ Includes track analysis.
 - [ ] DJAI-415 Owner, song 02 "Ya Ghayeb" (main fa835df6): NOT accepted. Measured digital silence of about 400 ms before the switch (17.4 to 17.8 s) breaks DJAI-405. Same no-effect and hard-switch defect as DJAI-410/414.
 - [x] DJAI-416 Owner: "all what you have shared with me so far are fine in terms of the drum loop used for the intro, the issue is always the last bar". Drum loop choice accepted by ear on songs 31, 01 and 02; do not change loop selection for them. The defect is the last bar and transition. Transition work has priority.
 - [ ] DJAI-417 Owner, song 03 "Sabry Aleel" (main fa835df6): same last-bar defect as DJAI-414/415 (no audible effect, sudden switch). Loop raised no complaint. Extends DJAI-416.
+- [ ] DJAI-418 Owner, song 04 "Akhasmak Ah" (main fa835df6): same last-bar defect (no audible effect, sudden switch). Loop raised no complaint. Extends DJAI-416/417.
