@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       url:
-        description: a share link (Google Drive, Dropbox, OneDrive) or a direct https link to an audio file or a zip
+        description: one or many https links separated by whitespace or newlines - share links (Google Drive, Dropbox, OneDrive) or direct links to an audio file or a zip. Links are masked in the log
         required: true
         type: string
       dry_run:
@@ -33,7 +33,6 @@ jobs:
       - name: Download, keep the audio, upload to the private draft release
         env:
           GH_TOKEN: ${{ github.token }}
-          LINK: ${{ inputs.url }}              # through the environment, never expanded into the script text
           DRY_RUN: ${{ inputs.dry_run }}
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
@@ -42,4 +41,5 @@ jobs:
           export PATH="$RUNNER_TEMP/v/bin:$PATH"
           args=()
           [ "$DRY_RUN" = true ] && args+=(--dry-run)
-          python3 tools/stemtrain/intro_fetch.py "$LINK" --repo "$GITHUB_REPOSITORY" "${args[@]}"
+          # the links are read from the workflow event file: not in this step's env: block, not in this script text, masked in every later log line
+          python3 tools/stemtrain/intro_fetch.py --from-event "$GITHUB_EVENT_PATH" --repo "$GITHUB_REPOSITORY" "${args[@]}"

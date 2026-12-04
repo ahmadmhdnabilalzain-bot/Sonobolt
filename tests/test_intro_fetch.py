@@ -150,12 +150,12 @@ def test_fetch_and_upload_reuses_the_intro_inputs_numbering_and_index(tmp_path, 
     gh = FakeGh()
     idx = F.fetch_and_upload("https://drive.google.com/drive/folders/1Xy", repo="o/r", downloader=fake_download, runner=gh)
     out = capsys.readouterr().out
-    assert "link kind: gdrive-folder" in out and "audio files kept: 3; other files ignored: 2" in out
+    assert "gdrive-folder" in out and "audio files kept: 3; other files ignored: 2" in out
     assert [(e["order"], e["filename"]) for e in idx["files"]] == [(1, "alpha.wav"), (2, "Mid.m4a"), (3, "Zeta.mp3")]       # intro_inputs' name order
     assert gh.uploaded[-1][0] == II.INDEX and json.loads(gh.uploaded[-1][1])["files"] == idx["files"]
     assert sorted(n for n, _ in gh.uploaded[:-1]) == sorted(e["asset"]["name"] for e in idx["files"])
     assert any(c[1:3] == ["release", "create"] and "--draft" in c for c in gh.calls)
-    assert "http" not in out.replace("link kind", "")          # the link itself is not echoed
+    assert "http" not in out          # the link itself is not echoed
 
 
 def test_a_link_with_no_audio_fails_and_uploads_nothing(tmp_path):
@@ -163,7 +163,7 @@ def test_a_link_with_no_audio_fails_and_uploads_nothing(tmp_path):
         dest.mkdir(parents=True)
         (dest / "a.pdf").write_bytes(b"d")
     gh = FakeGh()
-    with pytest.raises(SystemExit, match="no audio files"):
+    with pytest.raises(SystemExit, match="nothing succeeded"):
         F.fetch_and_upload("https://example.com/x.zip", repo="o/r", downloader=fake_download, runner=gh)
     assert gh.uploaded == [] and not any(c[1:3] == ["release", "create"] for c in gh.calls)
 
@@ -177,12 +177,12 @@ def test_dry_run_lists_and_touches_no_release(tmp_path):
     assert gh.uploaded == [] and not any(c[1:3] in (["release", "create"], ["release", "upload"]) for c in gh.calls)
 
 
-def test_workflow_takes_the_link_through_the_environment_and_runs_from_main_only():
+def test_workflow_reads_the_links_from_the_event_file_never_from_env_or_script_text():
     wf = (Path(__file__).resolve().parents[1] / ".github/workflows/intro-inputs-fetch.yml").read_text()
     assert "workflow_dispatch" in wf and "contents: write" in wf and "github.ref == 'refs/heads/main'" in wf
-    assert 'LINK: ${{ inputs.url }}' in wf and '"$LINK"' in wf
     run_part = wf.split("run: |", 1)[1]
-    assert "${{ inputs.url }}" not in run_part and "gdown==" in run_part          # no expansion into the script text; a pinned gdown
+    assert "--from-event" in run_part and "$GITHUB_EVENT_PATH" in run_part and "gdown==" in run_part
+    assert "inputs.url" not in run_part and "LINK:" not in wf and "${{ inputs.url }}" not in wf          # not in env: (GitHub prints env values), not in the script
     assert "upload-artifact" not in wf
 
 
@@ -276,4 +276,101 @@ def test_transfer_link_end_to_end_through_the_upload_with_flattened_subfolders(t
     gh = FakeGh()
     idx = F.fetch_and_upload(TRANSFER, repo="o/r", downloader=fake_download, runner=gh)
     assert [(e["order"], e["filename"]) for e in idx["files"]] == [(1, "01 Intro.mp3"), (2, "02 Live.flac")]
-    assert "link kind: dropbox-transfer" in capsys.readouterr().out
+    assert "dropbox-transfer" in capsys.readouterr().out
+
+
+# ---------------------------------------------------------------- many links in one run
+def tmp_links(n):
+    return [f"https://uc{i}.dl.dropboxusercontent.com/cd/0/get/SECRETTOKEN{i}/file?x=1" for i in range(1, n + 1)]
+
+
+def test_dropbox_temporary_direct_links_are_plain_direct_links():
+    assert F.kind_of("https://uc123abc.dl.dropboxusercontent.com/cd/0/get/Abc/file") == "direct"
+    assert F.kind_of("https://dl.dropboxusercontent.com/s/abc/song.mp3") == "direct"
+
+
+def test_split_links_on_whitespace_and_newlines_keeps_order_drops_repeats():
+    a, b, c = tmp_links(3)
+    assert F.split_links(f"{a}\n{b}  {c}\r\n\t{a}\n") == [a, b, c]
+    assert F.split_links([a, " ", b]) == [a, b]
+    assert F.split_links(a) == [a]
+    with pytest.raises(SystemExit, match="no link given"):
+        F.split_links("  \n ")
+    with pytest.raises(SystemExit, match=r"at most 200"):
+        F.split_links([f"https://example.com/{i}.mp3" for i in range(201)])
+
+
+def test_a_bad_link_is_refused_by_number_and_its_text_is_never_in_the_message():
+    a = tmp_links(1)[0]
+    with pytest.raises(SystemExit) as e:
+        F.split_links(f"{a} http://insecure.example/SECRETTOKEN9.mp3")
+    assert "link 2 of 2" in str(e.value) and "SECRETTOKEN" not in str(e.value) and "insecure" not in str(e.value)
+
+
+def many_download(fail=(), no_audio=(), leak=False):
+    def dl(url, dest, kind, max_gb):
+        i = int(url.split("SECRETTOKEN")[1].split("/")[0])
+        dest.mkdir(parents=True)
+        if i in fail:
+            raise SystemExit(f"curl failed (22): The requested URL returned error: 403 {url}" if leak else "curl failed (22): 403")
+        if i in no_audio:
+            (dest / "readme.txt").write_text("x")
+            return
+        (dest / f"Song {i:02d}.mp3").write_bytes(bytes([i]) * 16)
+    return dl
+
+
+def test_many_links_are_downloaded_in_order_and_uploaded_once_with_one_numbering(capsys):
+    links = tmp_links(4)
+    gh = FakeGh()
+    idx = F.fetch_and_upload(" ".join(links), repo="o/r", downloader=many_download(), runner=gh)
+    out = capsys.readouterr().out
+    assert [(e["order"], e["filename"]) for e in idx["files"]] == [(i, f"Song {i:02d}.mp3") for i in range(1, 5)]
+    assert sum(1 for c in gh.calls if c[1:3] == ["release", "create"]) == 1                # one release, one pass
+    assert [n for n, _ in gh.uploaded][-1] == II.INDEX and len(gh.uploaded) == 5            # 4 songs + the index, once
+    assert "links ok: 4 of 4" in out and "link 1/4" in out and "link 4/4" in out
+
+
+def test_a_failed_link_is_skipped_and_named_by_number_the_run_goes_on(capsys):
+    links = tmp_links(5)
+    gh = FakeGh()
+    idx = F.fetch_and_upload(links, repo="o/r", downloader=many_download(fail=(2,), no_audio=(4,), leak=True), runner=gh)
+    out = capsys.readouterr().out
+    assert [e["filename"] for e in idx["files"]] == ["Song 01.mp3", "Song 03.mp3", "Song 05.mp3"]
+    assert "link 2/5" in out and "skipped" in out and "link 4/5" in out and "no audio files in it" in out
+    assert "links ok: 3 of 5; skipped: 2, 4" in out
+    assert "::warning::" in out
+
+
+def test_all_links_failing_fails_the_run_and_uploads_nothing():
+    links = tmp_links(3)
+    gh = FakeGh()
+    with pytest.raises(SystemExit, match=r"nothing succeeded: none of the 3 link"):
+        F.fetch_and_upload(links, repo="o/r", downloader=many_download(fail=(1, 2, 3)), runner=gh)
+    assert gh.uploaded == [] and not any(c[1:3] == ["release", "create"] for c in gh.calls)
+
+
+def test_the_log_never_prints_a_url_even_when_a_tool_error_quotes_it(capsys):
+    links = tmp_links(3)
+    F.fetch_and_upload(links, repo="o/r", downloader=many_download(fail=(2,), leak=True), runner=FakeGh())
+    out = capsys.readouterr().out
+    assert "SECRETTOKEN" not in out and "https://" not in out and "dropboxusercontent.com/cd" not in out
+    assert "<link>" in out          # the quoted link in the tool error was replaced
+
+
+def test_scrub_replaces_every_url():
+    assert F.scrub("a https://x.example/p?q=1 b http://y.example/z") == "a <link> b <link>"
+
+
+def test_masking_prints_one_add_mask_command_per_link_before_anything_else(tmp_path, capsys, monkeypatch):
+    links = tmp_links(3)
+    event = tmp_path / "event.json"
+    event.write_text(json.dumps({"inputs": {"url": "\n".join(links), "dry_run": "false"}}))
+    monkeypatch.setattr(F, "fetch_and_upload", lambda *a, **k: print("fetching"))
+    assert F.main(["--from-event", str(event)]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[:3] == [f"::add-mask::{u}" for u in links] and lines[3] == "fetching"
+    assert F.links_from_event(str(event)).split() == links
+    event.write_text(json.dumps({"inputs": {}}))
+    with pytest.raises(SystemExit, match="no link given"):
+        F.main(["--from-event", str(event)])
