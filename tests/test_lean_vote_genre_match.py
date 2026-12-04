@@ -3,7 +3,6 @@
 These establish the logic (agreement share, abstention, exact vs substring, scripts kept). They say nothing about
 accuracy on real songs: not measured.
 """
-import numpy as np
 import pytest
 
 from djai.lean import energy, genre, genre_match, textkey, vote
