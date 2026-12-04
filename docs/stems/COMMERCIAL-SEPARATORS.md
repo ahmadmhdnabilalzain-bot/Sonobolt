@@ -123,8 +123,8 @@ outranks, DJAI working rules). Nothing here was run on audio; no money was spent
 
 This is the method for choosing among the separators that section 2 allows. **It is a specification. No code for it
 exists, no separator has been run through it, and the thresholds in A are the owner's; those in B and C marked
-"proposed" are mine.** The coordinator's message cites a rule DJAI-352 ("acceptance is automated only"); that ID is not
-in the ledger on `main` (last entry DJAI-337), so I have not relied on its wording.
+"proposed" are mine.** DJAI-352 ("acceptance is automated only; the owner verifies or listens to nothing", ledger PR #346, not yet
+on `main`) applies: every step below is an automated number, and the ranking ends in an automated order.
 
 ### 7.1 Candidates and where they run
 
@@ -200,12 +200,12 @@ check 1 passes by construction: the listening baseline's sum residual was -123.6
 
 Each proxy is computed on the clip and, where truth exists, on the true stems too. **The owner gave no thresholds for
 these, and none are invented here:** a pass line is fixed from the true-stem values on the tune half before any model's
-held-out number is read (the repo's rule, `docs/stems/TUNING.md`). A proxy is a heuristic, not listening; the owner's ear
-outranks it (OWNER-WORKING-RULES).
+held-out number is read (the repo's rule, `docs/stems/TUNING.md`). A proxy is a heuristic, not listening, and not a
+probability. Implemented definitions are in `src/djai/lean/stem_gates.py`; where they differ from this table the code wins.
 
 | Listening check | Proxy (proposed) |
 |---|---|
-| Vocal syllables in the drum gaps | Find hits from the drum stem's onset envelope. In each inter-hit gap (120 ms after a hit to 20 ms before the next), take the 300 Hz to 3 kHz envelope of the drum stem and its 3 to 8 Hz modulation (syllable rate). Score: modulation energy as dB below the same measure on the vocal stem. Higher = leakier. |
+| Vocal syllables in the drum gaps | Find hits from the drum stem's onset envelope. In each inter-hit gap (120 ms after a hit to 20 ms before the next), score the drum stem's 300 Hz to 3 kHz level in dB relative to the vocal stem's level in the same gaps (`leak_db`, higher = leakier), and report the envelope correlation between the two inside the gaps. As built, no 3 to 8 Hz modulation analysis: gaps of 100 to 300 ms are too short for it. |
 | 808 sustain continuity in bass | For each sub-bass note found in the mix's 30 to 120 Hz band, compare the bass stem's envelope with the mix's. Score: the largest dip (dB) inside the note that the mix does not have; also the fraction of note length where the stem is under the mix by more than 6 dB. |
 | Snare, hi-hat transients and 5 to 12 kHz sibilance in vocals | Score A: 5 to 12 kHz energy in the vocal stem in +/-20 ms windows at drum-stem onsets, dB below the vocal stem's 5 to 12 kHz level elsewhere. Score B: correlation of the vocal stem's 5 to 12 kHz envelope with the drum stem's onset flux. |
 | Melody transient loss vs the mix | Take the 2 to 8 kHz transient-to-body ratio (spectral flux peaks over the RMS) at melody onsets in the mix minus true drums and vocals (truth) or minus the separated drums and vocals (no truth). Score: how many dB the melody stem's ratio falls below that reference. |
@@ -216,12 +216,26 @@ outranks it (OWNER-WORKING-RULES).
 2. Gate A (7.3) pass count over scored clips.
 3. Rank the survivors by **drum SIR first** (mean over drum-scored clips with its 95 % interval), then by the number of B gates
    passed, then by C proxies against the true-stem line, then by cost per song. A model under 4.5 dB SDR on any stem is out.
-4. The owner listens to the top two. The score does not replace that (DJAI-089, 152).
+4. No listening step: acceptance is automated only (DJAI-352). The order above, over the 15 clips, is the recommendation.
 
-**Not built:** the museval wrapper, the B and C metrics, a job entry, a `--songs` option for batch runs on arbitrary songs,
-and the B gates as runtime checks in the intro builder. **Not measured:** every number a candidate would get here. When
-it exists it should reuse `tools/stemlab/own3_eval.py` and `tools/qa/stems_split.py` so the clips and halves are the
-scoreboard's. I will build it only on the coordinator's go-ahead.
+### 7.7 What is built (4 Dec 2026, separate PR)
+
+- `src/djai/lean/stem_gates.py` (numpy and scipy only, importable by the intro builder): B1 `sum_residual`, B2 `vocal_drum_corr`,
+  B3 `kick_808`, `check_b`, the four C proxies and `proxies_c`, `calibrate_lines`, `passes_c`. Each constant says whether
+  it is the owner's number or my proposal.
+- `tools/stemlab/gates_eval.py`: the museval wrapper `bss`, `gate_a`, `calibrate` (tune half, true stems), `evaluate`
+  (held-out half), `rank`. It reuses `own3_eval.clips`, `ids_of`, `make_system` and `stems_split`.
+- **museval 0.4.1 is MIT** (PyPI metadata `License: MIT`, read 4 Dec). It imports `musdb` at the top level (MIT, PyPI
+  metadata), which pulls `stempeg` and `ffmpeg-python`; `stempeg`'s PyPI licence field is **empty** and I did not read its
+  repository licence (blocked). It is an evaluation-time extra (`pip install .[stem-eval]`) for the pod or the PC, never
+  imported by the product.
+- Tests on synthetic signals only. **Nothing has run on real clips:** the licence-safe audio is on archive.org and
+  Zenodo, which this session cannot reach, so the pass lines of the C proxies are **not yet calibrated** and no separator
+  has a number. `gates_eval.py calibrate` writes them on the pod or the PC from the 15 tune-half tracks' true stems.
+- Known limits of the metrics: B2 compares against 0.15 as the owner stated; true stems may already exceed it (section
+  7.4). The sub-bass event detector uses a causal filter and fixed thresholds that were set on synthetic notes; real 808s
+  with glides and overlapping kicks need a check on true stems before the B3 numbers mean anything. museval's SIR and SAR on
+  30 s clips of lossy stems carry the stems' own coding noise.
 
 ## 8. Option: no separation when the song already has a drum break
 
@@ -276,3 +290,46 @@ is built, no song has been scanned, and I do not know how many songs contain suc
 - **Bottom line (unmeasured):** expect HPSS (with or without mid/side) to fail the drum SIR > 12 dB gate and to
   leak vocal consonants; it is useful only as a cheap CPU baseline row in the section 7 benchmark, so that number is on
   record instead of an opinion. I have not run it.
+
+## 9. Paid hosted separators at up to US$0.10 a track (owner, 4 Dec: "i dont mind paying 0.1 usd per track if the quality is good")
+
+The budget in per-minute terms: a typical 3.5 minute (210 s) track at US$0.10 is **US$0.029 per audio minute**. All vendor
+sites except GitHub and PyPI were unreachable today and Firecrawl had no credits, so **every vendor fact below is from a
+search snippet or from this repo's 4 Nov research, marked as such, and none is a quoted term.** "Unverified" means: do not rely on it.
+
+| Vendor | (a) Price per 3.5 min track | (b) Hosted or on-prem | (c) Data terms | (d) 4-stem with bass | (e) Trial key |
+|---|---|---|---|---|---|
+| **LALAL.AI** | Unit: "minutes = file duration x number of selected stem types" (its own help text, snippet). Drums + bass + vocals = 3 x 3.5 = 10.5 min; all four = 14 min. Consumer plans quoted by G2 (Feb 2026, snippet): Lite US$9.99/month for 90 Fast min, Pro US$19.99/month for 250 Fast min, so US$0.08 to 0.11 per minute: **about US$0.84 to 1.55 per 4-stem track, US$0.63 to 1.17 for 3 stems, 6 to 15 times the budget.** Enterprise or pay-as-you-go prices unknown. | Hosted API v1 (upload, split, check, download, delete; licence key). A B2B on-server or AWS deployment exists (older blog, 3 months minimum, may be out of date). | Retention period: not found. A delete call exists. Business page says "no data is shared with third parties" (snippet). DPA, region, no-training: not read. Repo record (4 Nov): operator OmniSale GmbH, user "solely responsible", indemnity, no resale of the service. | Yes: presets list vocals, drums, bass, other (snippet). | Docs say a licence key; whether a free trial key exists: not found. |
+| **AudioShake** | Billing: credits, by source length and target model, partial minutes rounded up (developer.audioshake.ai/billing, snippet). **Rate not found.** A third-party site says about US$1 a minute (unverified); at that rate US$3.50 a track, 35 times the budget. Enterprise: contact sales. | "API & SDK" product; on-device and on-prem availability: not read. | Says its separation data is licensed (vendor statement, `docs/STEM-MODELS-RESEARCH.md`). Retention, DPA, region, no-training: not read. | Not read (marketing lists vocals, drums, bass, other). | Dashboard purchase of credits; free credits: not found. |
+| **Music.AI** (Moises' B2B platform) | Pay-as-you-go tier "free", "per-minute pricing on all modules", Professional plan US$25/month with a US$25 credit (xpay.sh aggregator read May 2026, secondhand). **No rate found.** Moises' consumer API: US$0.10 a minute on SourceForge (unverified) = US$0.35 a track. | Hosted; "Get a Demo" path. | Aggregator lists **48 h temporary storage** (secondhand): over our 24 h promise unless deleted by API; DPA, region, no-training: not read. Repo record (4 Nov): Moises terms, Utah law, AAA arbitration, user warrants rights, commercial output "with limits". Says its separation data is licensed (vendor statement). | Stem separation is a module; bass and 4-stem set: not read. | Free pay-as-you-go account per aggregator (unverified). |
+| **MVSEP API** | Credits: standard models cost the whole minutes (3 credits for 3:30), minimum 1 (credits page, snippet). At US$0.0167 per credit (our guard in `web/mvsep.py`, 4 Nov) = **about US$0.05 a track**; at third-party US$0.0091 per credit about US$0.03. **Inside the budget.** | Hosted only. | **Fails c today:** Uzbek sole proprietor, upload kept 1 day and outputs 3 days plus 24 h, no SCCs, no Art. 28 DPA (repo record 4 Nov). Credits page also shows a "Security incident (October 2026)" notice (snippet), unread. | Yes (SW 6-stem: drums, bass, vocals, other, guitar, piano). The SW weights' own licence is unstated (section 2). | Free tier limited API access (snippet). |
+| **Fadr** | US$0.05 a minute (fadr.com/docs/api-billing, snippet) = US$0.175 a track, 1.75x the budget. | Hosted | Not read | Not read | Not read |
+| **Gaudio (GSEP)** | US$0.065 a minute (gaudiolab.com developers pricing, snippet) = US$0.23 a track | Hosted | Not read; vendor does not release weights (research) | Not read | Not read |
+| StemSplit, Pixazo | US$0.10 to 0.17 a minute; US$0.30 a minute (snippets) = US$0.35 to 1.05 a track | Hosted | Not read | Not read | Not read |
+
+**Reading.** On the snippets, only MVSEP's credit pricing fits US$0.10 a track, and it fails the data-terms criterion (no DPA, 3-day
+retention, Uzbekistan). Fadr and Gaudio are about 2 times over, Music.AI/Moises and StemSplit 3 to 4 times over, LALAL.AI 6 to
+15 times, AudioShake about 35 times at the unverified rate. A budget of US$0.10 does not buy a vendor with explicitly licensed
+training data (AudioShake, Music.AI) at consumer or list rates; enterprise volume pricing could change that and only the
+vendor can say. **No vendor can be called passing until it clears the section 7 benchmark on the 15 clean clips (DJAI-383)**;
+a paid trial run is the only way to get its stems, so the benchmark needs a key first.
+
+**Prerequisites for any hosted vendor (not done, none is built):**
+1. A Terms 9.5 and Privacy change: today they say "We do not send your audio to any outside stem-separation provider". The owner's
+   4 Dec decision to pay supersedes DJAI-110 for this question; it still leaves the customer-rights warranty (their songs
+   leave our server) and the 24 h deletion promise.
+2. The vendor must delete the upload and outputs at once (a delete endpoint, as LALAL.AI documents) or within our 24 h; a
+   2 or 3 day retention contradicts the promise.
+3. A processor agreement or equivalent, and the processing region (UAE PDPL cross-border transfer, `docs/legal/PDPL-RECORD.md`);
+   no vendor's region could be read.
+4. A written statement that uploads are not used for training; none could be read.
+5. An enterprise or API agreement where the public terms only rest on the user's warranty of rights (MVSEP, LALAL.AI, Moises).
+6. `MVSEP_ENABLED` and `web/stems.py` already hold a hosted backend; a vendor needs the same shape plus a cost guard
+   (`web/mvsep.py` has one). Not touched here.
+
+**Pages the owner, or a run with these hosts allowed, must read** (exact clauses, price, region, retention, DPA, no-training, trial):
+- LALAL.AI: https://www.lalal.ai/api/ , https://www.lalal.ai/api/v1/docs/ , https://www.lalal.ai/pricing/ , https://www.lalal.ai/terms-and-conditions/ , https://www.lalal.ai/privacy-policy/ , https://www.lalal.ai/business-solutions/
+- AudioShake: https://developer.audioshake.ai/billing , the Models page of the same docs (per-model rates), https://www.audioshake.ai/features/ai-stem-separation , its terms and privacy pages, and a sales quote request
+- Music.AI and Moises: https://music.ai/pricing , https://music.ai/docs/getting-started/introduction/ , https://music.ai/terms , https://moises.ai/terms/ , https://developer.moises.ai
+- MVSEP: https://mvsep.com/terms , https://mvsep.com/privacy-policy , https://mvsep.com/credits , https://mvsep.com/full_api , and the October 2026 security notice
+- Fadr: https://fadr.com/docs/api-billing ; Gaudio: https://www.gaudiolab.com/developers/resources/pricing
