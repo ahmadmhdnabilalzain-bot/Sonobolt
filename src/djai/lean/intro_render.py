@@ -198,6 +198,11 @@ def render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan: 
         return out
     gain = np.float32(10 ** (lv["gain_db"] / 20))
     base = rl["loop"] * gain
+    if lv["limiter"]:                                      # the peak cap held the level under the target: a limiter takes the rest
+        base, out["limiter_gr_db"] = intro_loop.limit_peak(base, float(np.abs(mix).max()), rate)
+        out["limiter_gr_db"] = round(out["limiter_gr_db"], 2)
+    if lv["limited"]:
+        out["level_short_db"] = round(lv["wanted_db"] - lv["gain_db"], 2)          # the target is out of reach within the limiter's budget
     two_bars = mix[g:g + int(round(intro_qa.HANDOVER_BARS * plan["bar_s"] * rate))]
     base, out["handover_trim"] = intro_loop.match_entry_bands(base, rl["preroll"], two_bars, rate, lv["body_lufs"])
     loop_gap = max([b - a for a, b in intro_qa._silent_runs(base[rl["preroll"]:], rate)], default=0.0)

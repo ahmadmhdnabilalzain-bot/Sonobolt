@@ -172,8 +172,10 @@ def test_mute_silences_the_last_beat_and_the_gain_puts_the_loop_one_lu_under_the
     lv = intro_loop.loop_level_gain(loop, body, RATE, float(np.abs(c.audio).max()))
     assert lv["status"] == "ok" and not lv["limited"]
     assert _lufs(loop * 10 ** (lv["gain_db"] / 20), RATE) == pytest.approx(_lufs(body, RATE) - 1.0, abs=0.05)
-    capped = intro_loop.loop_level_gain(loop, body, RATE, 0.001)
-    assert capped["limited"] and np.abs(loop).max() * 10 ** (capped["gain_db"] / 20) <= 0.001 * 1.0001
+    capped = intro_loop.loop_level_gain(loop, body, RATE, 0.001)                  # a source peak far under what the target needs
+    assert capped["limited"] and capped["limiter"] and capped["gain_db"] == pytest.approx(capped["cap_db"] + 2.0)    # 2 dB of limiter at most
+    out, gr = intro_loop.limit_peak(loop * 10 ** (capped["gain_db"] / 20), 0.001, RATE)
+    assert np.abs(out).max() <= 0.001 * 1.0001 and 0 < gr <= 2.5
     beat = int(c.bar_s * RATE / 4)
     y = intro_loop.apply_mute(loop, RATE, len(loop), beat)
     assert np.abs(y[len(loop) - beat:]).max() == 0.0
@@ -587,7 +589,7 @@ def test_edit_renders_passes_qa_and_leaves_the_song_part_untouched(kind):
     beat = int(bar * RATE / 4)
     gap = r["audio"][entry - beat:entry - int(0.03 * RATE)]
     assert 20 * np.log10(np.abs(gap).max() + 1e-12) > -60                                      # no bare silent beat: a fill or the loop plays
-    assert np.abs(r["audio"]).max() <= np.abs(c.audio).max() * 1.0001                        # never over the source peak
+    assert np.abs(r["audio"]).max() <= max(np.abs(c.audio).max(), 10 ** (-0.3 / 20))          # rule 11: no hotter than max(source, -0.3 dBTP)
     assert r["loop_window"]["bar"] >= 4 and r["stretch"]["stretched"] is False
 
 

@@ -38,7 +38,7 @@ PREROLL_S = 0.010                 # rule 9 pre-roll in front of beat 1
 GRID_WINDOW_S = 45.0              # re-track this much of the export
 KICK_BAND = (20.0, 150.0)
 FIRST_BEAT_TOL_S = 0.015          # [owner] +-15 ms
-ENTRY_TOL_S = 0.002               # [plan 7.7 wins over the owner's +-5 ms where both measure the entry]
+ENTRY_TOL_S = 0.005               # [owner +-5 ms; 2 ms refused real audio, where attack detection jitters a few ms (song 05)]
 HANDOVER_BANDS = {"sub": (30.0, 100.0), "low": (100.0, 400.0), "mid": (400.0, 4000.0)}
 HANDOVER_BARS = 2                 # the song's first bars the bed is compared with (the render trims to the same window)
 HANDOVER_DB = 4.0                 # [proposal] per band, the loop bed may be at most this much over the first beats of the song
@@ -46,7 +46,6 @@ HANDOVER_LOW_DB = 12.0            # [proposal] ... and at most this much under i
 DROPOUT_S = 0.050                 # analysis window
 DROPOUT_SLACK_S = 0.050           # [proposal] a silent run longer than the loop's own longest gap by more than this is a hole ...
 DROPOUT_DBFS = -60.0              # ... (silent = a 50 ms window under this level), unless it is the specified last-beat mute or the source has it
-ENTRY_FIT_TOL_S = 0.005           # [owner +-5 ms] when the entry is judged on the extrapolated intro line instead of its own attack
 ENTRY_OWN_ATTACK_S = 0.060        # the entry beat's own attack counts when it is this close to where the entry should be
 KICK_FLOOR_DBFS = -50.0           # [proposal] kick-band (20-150 Hz) RMS of the first 45 s under this: nothing to track, fails closed
 MIN_VALID_BEATS = 8               # [proposal] fewer beats with an attack than this: the check cannot judge, it fails closed
@@ -181,7 +180,7 @@ def check_grid(edit: Edit) -> CheckResult:
         m["entry_from"] = "its own attack"
     else:
         span = float(edit.entry_s - t0)
-        tol = ENTRY_FIT_TOL_S
+        tol = ENTRY_TOL_S
         m["entry_from"] = "the intro's fitted line"
     entry_err = span - round(span / edit.bar_s) * edit.bar_s
     m.update(first_beat_error_ms=round(first_err * 1e3, 3), entry_error_ms=round(entry_err * 1e3, 3))

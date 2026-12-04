@@ -60,6 +60,8 @@ SNAP_WINDOW_MS = (5.0, 10.0)   # [owner] where a splice may end, before the down
 ATTACK_BAND = (20.0, 150.0)    # kick band: the QA validator measures attacks in it too
 PREROLL_S = 0.010              # [mine] the file starts this long before the first attack
 HANDOVER_BANDS = {"sub": (30.0, 100.0), "low": (100.0, 400.0), "mid": (400.0, 4000.0)}   # as intro_qa.HANDOVER_BANDS
+LIMITER_GR_MAX_DB = 2.0        # [proposal] when the peak cap holds the level under the target, a limiter may take at most this much gain reduction
+LIMITER_LOOKAHEAD_S = 0.005    # [proposal]
 TRIM_MARGIN_DB = 3.0           # [proposal] a band is trimmed to this far over the song's level (the QA allows 4), not all the way down
 TRIM_MAX_DB = 15.0             # [proposal] the most a band is lowered to meet the song's level at the entry
 TRIM_LUFS_FLOOR_LU = -2.3      # [proposal] ... and the intro stays at least this far over the QA floor (-2.5 LU) under the body
@@ -336,16 +338,32 @@ def render_loop(src: np.ndarray, rate: int, start_s: float, period_s: float, rep
 
 
 def loop_level_gain(loop: np.ndarray, body: np.ndarray, rate: int, source_peak: float) -> dict:
-    """Gain (dB) that puts the loop's integrated LUFS ``LOOP_UNDER_BODY_LU`` under the song body's, held below the source
-    sample peak (the intro never exceeds it). ``limited`` says the peak cap won over the loudness target."""
+    """Gain (dB) that puts the loop's integrated LUFS ``LOOP_UNDER_BODY_LU`` under the song body's. The peak cap (the intro never
+    exceeds the source sample peak) wins, except that up to ``LIMITER_GR_MAX_DB`` of limiter gain reduction may be spent to
+    reach the target: ``limiter`` says the gain is over the cap and ``limit_peak`` must follow; ``limited`` says the target
+    was still not reached."""
     li, lb = _lufs(loop, rate), _lufs(body, rate)
     if li is None or lb is None:
         return {"status": "refused", "reason": "level_unmeasurable", "gain_db": None}
     want = lb - LOOP_UNDER_BODY_LU - li
     peak = float(np.abs(loop).max())
     cap = 20 * np.log10(source_peak / peak) if peak > 0 else 0.0
-    return {"status": "ok", "reason": None, "gain_db": float(min(want, cap)), "wanted_db": float(want),
-            "limited": bool(cap < want), "loop_lufs": li, "body_lufs": lb}
+    gain = float(min(want, cap + LIMITER_GR_MAX_DB))
+    return {"status": "ok", "reason": None, "gain_db": gain, "wanted_db": float(want), "cap_db": float(cap),
+            "limiter": bool(gain > cap), "limited": bool(gain < want), "loop_lufs": li, "body_lufs": lb}
+
+
+def limit_peak(x: np.ndarray, ceiling: float, rate: int) -> tuple[np.ndarray, float]:
+    """A transparent look-ahead limiter: the gain falls ahead of each sample over ``ceiling`` (5 ms look-ahead, smoothed over the
+    same span) and returns after it; no sample ends over ``ceiling``. Returns the signal and the largest gain reduction (dB)."""
+    n = max(1, int(LIMITER_LOOKAHEAD_S * rate))
+    a = np.abs(x).max(axis=1) if x.ndim == 2 else np.abs(x)
+    need = np.minimum(1.0, ceiling / np.maximum(a, 1e-12))
+    low = np.lib.stride_tricks.sliding_window_view(np.pad(need, (n, n), constant_values=1.0), 2 * n + 1).min(axis=1)
+    g = np.convolve(np.pad(low, (n, n), mode="edge"), np.ones(n) / n, "same")[n:n + len(need)]
+    g = np.minimum(g, need)                      # the smoothing may not let a peak through
+    y = x * g[:, None] if x.ndim == 2 else x * g
+    return y.astype(np.float32), float(-20 * np.log10(max(g.min(), 1e-6)))
 
 
 def apply_mute(loop: np.ndarray, rate: int, entry: int, beat: int, beats: int = MUTE_BEATS) -> np.ndarray:
