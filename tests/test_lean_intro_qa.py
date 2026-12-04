@@ -267,7 +267,7 @@ def test_a_jittery_body_after_a_clean_intro_does_not_fail_the_intro_and_is_repor
     assert not r.measured["grid_fit_body_info"]["ok"] or r.measured["grid_fit_body_info"]["p90_ms"] > 10     # visible, not a gate
 
 
-def test_dropout_allows_the_specified_last_beat_mute_and_catches_a_loop_that_is_a_bit_short():
+def test_dropout_catches_a_bare_muted_beat_and_a_loop_that_is_a_bit_short():
     case = intro_case("house", 6)
     e = calibrated(case)
     r = intro_qa.check_dropout(e)
@@ -275,8 +275,12 @@ def test_dropout_allows_the_specified_last_beat_mute_and_catches_a_loop_that_is_
     beat = int(e.bar_s / 4 * RATE)
     entry = int(round(e.entry_s * RATE))
     muted = e.audio.copy()
-    muted[entry - beat:entry] = 0.0                                    # the owner's mute: one beat of exact zeros
-    assert intro_qa.check_dropout(Edit(muted, RATE, e.bpm, e.beats, e.entry_s, e.splices_s, e.source)).passed
+    muted[entry - beat:entry] = 0.0                                    # a bare mute: one beat of exact zeros (the owner heard a sudden drop)
+    bare = intro_qa.check_dropout(Edit(muted, RATE, e.bpm, e.beats, e.entry_s, e.splices_s, e.source))
+    assert not bare.passed and "silence" in bare.detail
+    filled = muted.copy()
+    filled[entry - beat:entry - 200] = 0.01 * np.random.default_rng(0).standard_normal((beat - 200, 2)).astype(np.float32)   # a fill plays in it
+    assert intro_qa.check_dropout(Edit(filled, RATE, e.bpm, e.beats, e.entry_s, e.splices_s, e.source)).passed
     short = e.audio.copy()
     cut = entry - 12 * beat                                            # a loop 400 ms short of its slot leaves a hole earlier on
     short[cut:cut + int(0.4 * RATE)] = 0.0

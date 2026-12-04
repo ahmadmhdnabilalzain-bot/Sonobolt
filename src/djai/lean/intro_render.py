@@ -20,6 +20,7 @@ import numpy as np
 from . import SAMPLE_RATE, audio_io, fades, intro_fx, intro_loop, intro_pick, intro_qa, intro_scratch, intro_tease
 from .ears.common import to_mono
 
+FILL_MIN_DBFS = -40.0                          # [proposal] a layer fills the last beat when its RMS there is over this; only then is the bed muted
 LADDER = ("hype", "club", "clean")             # Transition Energy fallback order (plan section 9)
 STEM_NAMES = ("drums", "vocals", "bass")       # plus "other" or "melody"
 LOW_BANDWIDTH_HZ = 16000.0                     # [mine] a source with (almost) nothing above this is band-limited
@@ -243,7 +244,6 @@ def render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan: 
                 y = intro_fx.bass_dropout(y, bl, rate, entry, beat, mute_start)
             if "scratch" in effects:
                 y = intro_scratch.thin_drums(y, rate, entry, beat, mute_start)
-            y = intro_loop.apply_mute(y, rate, entry, beat)
             layers = []
             if "scratch" in effects:
                 layers.append(intro_scratch.scratch_layer(sl, y, rate, entry, beat))
@@ -256,6 +256,14 @@ def render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan: 
                 layers.append(intro_fx.suck_back_layer((other if quiet else vocals)[g:g + beat], rate, entry, beat))
             if "vocal_echo" in effects:
                 layers.append(intro_fx.echo_layer(vocals[hook[0]:hook[1]], rate, entry, beat, 240.0 / bar_s))
+            # owner listening, 4 Dec: a bare silent beat reads as a sudden drop. The bed is muted over the last beat only when a
+            # layer is measured playing in the gap (over -40 dBFS RMS: a riser, swell, echo, roll, scratch) or the vocal pickup
+            # plays there; otherwise the loop runs to the splice.
+            gap = sum((layer.audio[entry - beat:entry - int(0.01 * rate)] for layer in layers), np.zeros((1, 2)))
+            fill_db = intro_pick.level_db(gap) if layers else -120.0
+            out["last_beat_fill_db"] = round(float(fill_db), 1)
+            if fill_db > FILL_MIN_DBFS or plan.get("pickup_s"):
+                y = intro_loop.apply_mute(y, rate, entry, beat)
             y = intro_fx.post_fx(y, layers, rate, entry)
             audio, p = _assemble(y, mix, vocals, rate, entry, g, plan, snap)
             tp = intro_qa.true_peak(audio[:entry], rate)

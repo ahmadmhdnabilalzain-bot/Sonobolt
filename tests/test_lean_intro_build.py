@@ -586,8 +586,7 @@ def test_edit_renders_passes_qa_and_leaves_the_song_part_untouched(kind):
     assert np.array_equal(r["audio"][entry:], e.source)                                      # song part: sample-identical
     beat = int(bar * RATE / 4)
     gap = r["audio"][entry - beat:entry - int(0.03 * RATE)]
-    fx_here = "riser" in r["attempts"][-1]["effects"]
-    assert plan.get("pickup_s") or fx_here or 20 * np.log10(np.abs(gap).max() + 1e-12) < -60   # last beat muted
+    assert 20 * np.log10(np.abs(gap).max() + 1e-12) > -60                                      # no bare silent beat: a fill or the loop plays
     assert np.abs(r["audio"]).max() <= np.abs(c.audio).max() * 1.0001                        # never over the source peak
     assert r["loop_window"]["bar"] >= 4 and r["stretch"]["stretched"] is False
 

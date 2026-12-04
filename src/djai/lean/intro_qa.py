@@ -46,7 +46,6 @@ HANDOVER_LOW_DB = 12.0            # [proposal] ... and at most this much under i
 DROPOUT_S = 0.050                 # analysis window
 DROPOUT_SLACK_S = 0.050           # [proposal] a silent run longer than the loop's own longest gap by more than this is a hole ...
 DROPOUT_DBFS = -60.0              # ... (silent = a 50 ms window under this level), unless it is the specified last-beat mute or the source has it
-MUTE_SLACK = 1.05                 # the last-beat mute may run this many beats before the entry (fade and guard included)
 ENTRY_FIT_TOL_S = 0.005           # [owner +-5 ms] when the entry is judged on the extrapolated intro line instead of its own attack
 ENTRY_OWN_ATTACK_S = 0.060        # the entry beat's own attack counts when it is this close to where the entry should be
 KICK_FLOOR_DBFS = -50.0           # [proposal] kick-band (20-150 Hz) RMS of the first 45 s under this: nothing to track, fails closed
@@ -408,18 +407,16 @@ def _silent_runs(x: np.ndarray, rate: int) -> list[tuple[float, float]]:
 
 
 def check_dropout(edit: Edit) -> CheckResult:
-    """No hole in the edit: no 50 ms window under -60 dBFS before the entry except the specified last-beat mute (the one beat
-    before the entry), and none after the entry that the source does not have at the same place."""
+    """No hole in the edit: no silence longer than the loop's own longest gap (+ 50 ms) before the entry, the last beat included
+    (the mute is only allowed under a fill that plays in it), and none after the entry that the source does not have."""
     limit = (f"no silence (50 ms windows under {DROPOUT_DBFS:g} dBFS) longer than the loop's own longest gap + {DROPOUT_SLACK_S * 1e3:g} ms, "
-             f"except the last-beat mute (<= {MUTE_SLACK:g} beat before the entry); none in the song part that the source lacks")
+             f"anywhere before the entry (a bare muted beat included); none in the song part that the source lacks")
     r = edit.rate
     e = int(round(edit.entry_s * r))
-    beat = edit.bar_s / 4
     fails = []
     holes = []
     for a, b in _silent_runs(edit.audio[:e], r):
-        b = min(b, edit.entry_s - MUTE_SLACK * beat)                 # what lies in the mute's slot is the specified mute
-        if b - a > edit.loop_gap_s + DROPOUT_SLACK_S:
+        if b - a > edit.loop_gap_s + DROPOUT_SLACK_S:                # no exemption: a bare muted beat is a hole (owner, 4 Dec)
             holes.append((round(a, 3), round(b, 3)))
     if holes:
         fails.append(f"silence of {sum(b - a for a, b in holes) * 1e3:.0f} ms in the intro at {holes[0][0]} s")
