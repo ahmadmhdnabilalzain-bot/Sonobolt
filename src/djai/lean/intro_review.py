@@ -755,7 +755,7 @@ def render_review_png(edit_audio, rate: int, report: dict, out_path, *, source=N
            f"last bar {d['last_bar'].get('kind')} | beat 4 peak {d['last_bar'].get('beat4_peak_dbfs')} dBFS"
            f"{' FLAG' if d['last_bar'].get('beat4_flag') else ''} | tail {'CROSSES the line' if (d['last_bar'].get('tail') or {}).get('crosses_line') else 'ends before it'} | "
            f"first transient {(d['last_bar'].get('first_transient') or {}).get('kind')} {(d['last_bar'].get('first_transient') or {}).get('offset_ms')} ms\n"
-           f"switch {entry:.2f} s | kicks {k["of"] - k["flagged"]}/{k["of"]} (+{k["weak_skipped"]} weak hits not counted) within {KICK_TOL_S * 1e3:.0f} ms of the line "
+           f"switch {entry:.2f} s | kicks {k['of'] - k['flagged']}/{k['of']} (+{k['weak_skipped']} weak hits not counted) within {KICK_TOL_S * 1e3:.0f} ms of the line "
            f"({k['source']}) | clip ticks {len(d['clipping']['ticks'])} (> {CLIP_DBTP:g} dBTP) | vocal lane: {d['vocal']['source']} "
            f"| phrases from {d['phrases']['source']}")
     lanes = [("fx", 0.55, fx_lane), ("vocal", 0.3, vocal_lane_draw), ("corr", 0.6, corr_lane), ("original", 1.3, orig_lane)]
