@@ -811,3 +811,36 @@ Tier 3's seam is the tracker's downbeat refined to the nearest kick-band attack,
 starts on its own beat grid at the tracker's tempo. QA (grid, splice, loudness, mud) was written for drum intros and fails these
 edits more often (`ok_with_issues`), by design. Implemented; tested on synthetic stems placed on the owner songs' real beats and
 downbeats (09, 20, 51 for tier 3; 51 for tier 4); listening accepted: none.
+
+## 17. The review picture (DJAI-411/419-422; built 4 Dec 2026)
+
+`intro_review.render_review_png(edit_audio, rate, report, out_path, source=, vocal=, drums=, analysis=)` writes one PNG per
+edit for the owner's review by picture (`<stem>_review.png`; `_build` calls it after the QA picture and records
+`review_png`; a failure is a warning, never a refusal). It extends `waveform.render_png` (new optional `overlay`, `lanes`,
+`bottom_panels`, `scale`, `after_layout`) and returns every number it drew, plus the pixel box of each waveform panel.
+
+Panels: full preview; zoom of the last 8 bars of the intro + 4 bars after the switch; spectrogram of the last 2 bars
+(+1 beat). Lanes: 3-band waveform with the switch and loop joins (`seams_s`); the effect overlay (4th colour, magenta)
+and name strip from `fx_timeline` (nothing is drawn when the report has none); beat grid, kick attacks, a `bar.beat`
+counter up to the switch (switch = bar N+1) and kicks more than 20 ms off their line in red; loudness (K-weighted, 400 ms
+windows); vocal lane (the edit's vocal layer if given, else a 300-3400 Hz proxy, said on the picture); phrase marks after
+the switch (analysis record bars, else the edit's tempo), first vocal, first chorus; clipping ticks (true peak > -0.3 dBTP);
+low-band (< 150 Hz) L/R correlation against 0.85; digital silence of 150 ms or more; the original song's waveform aligned
+at the switch.
+
+Starting values, not measured on real songs: kick tolerance 20 ms, kick search +-60 ms, silence -80 dBFS for 150 ms,
+vocal gap merge 0.25 s. Limits: the kick is a signal-level attack of the 20-150 Hz energy; a kick over 60 ms off its line is
+missing, not flagged; the vocal proxy lights up for snares and pads; true peak is a 4x estimate on loud blocks. It helps a
+listener look; it is not a verdict. Tests: `tests/test_lean_intro_review.py` (synthetic songs, each lane against its data).
+
+### 17.1 The review page (PR B)
+
+`intro_review_page.write_review_page(data, png, audio, out_html)` writes `<stem>_review.html` (+ `<stem>_review.json`) next to the
+edit; `write_index(folder)` writes `index.html` (song, status, tier, link; refused songs first). `_build` writes the page after the
+picture, linking the edit's WAV. The page holds the audio and the picture by relative path, a playhead on each panel that follows
+playback (the site player's `clock.js` latency compensation, inlined from that file), click-to-seek on the picture, and a note box:
+each note is stamped with the playing time and the `bar.beat` there, kept in the browser, downloaded as `<stem>_notes.json`
+(owner notes go to the coordinator, then become QA rules). No server, no CDN, no network call, no tracking (tested: no `http(s)://`,
+`fetch`, beacon). Limits: a click maps by the figure's pixel box (about 5 ms a pixel on the zoom, 10-20 ms on the full preview);
+a browser that cannot decode the file shows picture and notes without sound. Tests: `tests/test_lean_intro_review_page.py`
+(includes a Chromium click, seek, playhead and download check, skipped where Playwright is absent).

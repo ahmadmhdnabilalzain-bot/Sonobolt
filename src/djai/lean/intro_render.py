@@ -301,6 +301,7 @@ def _render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan:
                                  tease_low_exempt=False if use is None else use["low_exempt"],
                                  effects=[e for e in effects if not (e == "width_collapse" and "mono_loop" in fl)])
             qa = intro_qa.validate(edit)
+            out["last_try"] = (audio, edit)                     # the review picture shows a refused edit too (DJAI-411)
             out["attempts"].append({"level": lvl, "effects": effects, "flags": fl, "passed": qa.passed,
                                     "failed": qa.failed, "tease": use is not None, "bass_blend": with_bass and tease_on,
                                     "tease_yielded_to_scratch": use is not None and "scratch" in effects, "makeup_db": makeup})
@@ -428,16 +429,17 @@ def _build(song: Path, files: dict[str, Path], out_dir: Path, rep: dict, level: 
                 rep["pick_degraded"] = why
             r = render_edit(mix, stems, SAMPLE_RATE, plan, level=level, family=family, bass_layer=bass_layer, seed=seed,
                             sections=sections, tease=tease, key=_key_of(stems, SAMPLE_RATE), keep_failed=True)
-            rep.update({k: v for k, v in r.items() if k not in ("audio", "edit", "qa", "layers")})
+            rep.update({k: v for k, v in r.items() if k not in ("audio", "edit", "qa", "layers", "last_try")})
     except Exception as exc:          # tier 1 failed hard: the fallback chain still builds an intro (DJAI-413)
         r = {"status": "refused", "reason": f"error: {type(exc).__name__}: {exc}"}
     if plan is not None and plan["status"] != "ok":
         r = {"status": "refused", "reason": plan["reason"]}
+    tier1_try = r.get("last_try") if r is not None else None      # the review picture of a refused tier-1 attempt (DJAI-411)
     if r["status"] == "refused":
         tier1 = r["reason"]
         r = intro_fallback.build(mix, stems, SAMPLE_RATE, plan=plan, downbeats=downbeats, beats=beats, tier1=tier1,
                                  family=family, sections=sections, seed=seed, render=render_edit)
-        rep.update({k: v for k, v in r.items() if k not in ("audio", "edit", "qa", "layers", "status", "reason")})
+        rep.update({k: v for k, v in r.items() if k not in ("audio", "edit", "qa", "layers", "status", "reason", "last_try")})
     else:
         r.update(tier=1, tier_name=intro_fallback.TIER_NAMES[1], tier_reasons={})
         rep.update(tier=1, tier_name=intro_fallback.TIER_NAMES[1], tier_reasons={})
@@ -446,6 +448,8 @@ def _build(song: Path, files: dict[str, Path], out_dir: Path, rep: dict, level: 
         rep["qa"]["tier"] = r.get("tier")
     if r["status"] == "refused":
         rep["reason"] = r["reason"]
+        if tier1_try is not None:             # no tier built an edit, but the owner listens to the refused try too (DJAI-411)
+            _write_review(song, out_dir, rep, tier1_try[1], tier1_try[0], status="refused", reason=r["reason"])
         return
     try:                                      # the PNG is a diagnostic, not a gate: its failure never refuses the edit
         rep["qa"]["png"] = intro_qa.diagnostic_png(r["edit"], r["qa"], out_dir, song.stem)
@@ -455,6 +459,26 @@ def _build(song: Path, files: dict[str, Path], out_dir: Path, rep: dict, level: 
     audio_io.save_wav(out_dir / f"{song.stem}_edit.wav", r["audio"], SAMPLE_RATE)      # last: nothing after it can refuse
     rep["status"] = r["status"]
     rep["reason"] = None if r["status"] == "ok" else r["reason"]
+    _write_review(song, out_dir, rep, r["edit"], r["audio"], status=r["status"], reason=rep["reason"])
+
+
+def _write_review(song: Path, out_dir: Path, rep: dict, edit, audio, *, status: str, reason: str | None) -> None:
+    """The review picture and page of every edit that was built, whatever its status (DJAI-411, 419-422); never a gate.
+    A refused try gets ``<stem>_refused_try.wav``, never ``<stem>_edit.wav``."""
+    from . import intro_review, intro_review_page     # deferred: matplotlib is heavy
+    try:
+        title = f"{song.stem}: ok" if status == "ok" else f"{song.stem}: {status.upper().replace('_', ' ')} {reason or ''}".strip()
+        rv = intro_review.render_edit_review(edit, rep, out_dir / f"{song.stem}_review.png", title=title)
+        rep["review_png"] = rv["png"]
+        wav = out_dir / f"{song.stem}_edit.wav"
+        if status == "refused":
+            wav = out_dir / f"{song.stem}_refused_try.wav"
+            audio_io.save_wav(wav, audio, SAMPLE_RATE)
+        intro_review_page.write_review_page(rv, rv["png"], wav, out_dir / f"{song.stem}_review.html", title=song.stem,
+                                            status=status, tier=rep.get("tier_name") or rep.get("level_used"))
+    except Exception as exc:
+        rep["review_png"] = None
+        rep.setdefault("warnings", []).append(f"review_png_unavailable: {type(exc).__name__}")
 
 
 def format_build(rep: dict) -> str:
