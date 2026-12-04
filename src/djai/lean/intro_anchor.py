@@ -539,7 +539,9 @@ def plan_from_measurements(*, first_audible, downbeats, attack_all, levels_all=N
     if measured:
         sel = db >= out["b_groove_s"] - bar_s / 2.0
         starts = np.where(np.isnan(att[sel]), db[sel], att[sel])
-        out["bar_starts_s"] = [round(float(t), 4) for t in starts if t <= duration_s]
+        keep_t = starts <= duration_s
+        out["bar_starts_s"] = [round(float(t), 4) for t in starts[keep_t]]
+        out["bar_starts_hit"] = [bool(h) for h in (~np.isnan(att[sel]))[keep_t]]      # False: the tracker's downbeat stands in
 
     dj = dj_info(drums_db, bg, bar_s)
     out["has_dj_intro"] = dj

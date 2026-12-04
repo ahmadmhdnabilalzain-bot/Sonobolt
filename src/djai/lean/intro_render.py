@@ -142,10 +142,14 @@ def render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan: 
     out: dict = {"status": "refused", "reason": None, "flags": list(plan.get("flags", []))}
     drums, vocals, bass, other = (stems[k] for k in ("drums", "vocals", "bass", "other"))
     bg, n_bars = plan["b_groove_bar"], plan["n_bars"]
-    grid, hit = intro_loop.downbeat_grid(drums, rate, plan["b0_s"], plan["bar_s"], n_bars)
+    measured = bool(plan.get("bar_starts_s"))             # drift / tempo change: the song's own measured bar starts
+    if measured:
+        grid, hit = intro_loop.grid_from_plan(plan)
+    else:
+        grid, hit = intro_loop.downbeat_grid(drums, rate, plan["b0_s"], plan["bar_s"], n_bars)
     target = float(np.polyfit(np.arange(GRID_FIT_BARS + 1), grid[bg:bg + GRID_FIT_BARS + 1], 1)[0])   # the entry's local bar
     live = "whole_song_drift" in out["flags"] or "tempo_change_later" in out["flags"]
-    pick = intro_loop.pick_loop(intro_loop.score_windows(drums, vocals, other, rate, grid, hit, bg, n_bars, target),
+    pick = intro_loop.pick_loop(intro_loop.score_windows(drums, vocals, other, rate, grid, hit, bg, n_bars, target, measured=measured),
                                 intro_loop.TIE_SHARE_LIVE if live else intro_loop.TIE_SHARE)
     out["loop_candidates"] = pick["candidates"]
     if pick["status"] != "ok":
@@ -167,7 +171,7 @@ def render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan: 
     for edge in ("start_s", "end_s"):
         t = intro_loop.attack_near(to_mono(ref), rate, getattr(win, edge))
         setattr(win, edge, getattr(win, edge) if t is None else t)
-    st = intro_loop.stretch_window(src, rate, win.start_s, win.end_s, target)
+    st = intro_loop.stretch_any(src, rate, win, target)
     out["stretch"] = {k: st[k] for k in ("tempo", "stretched", "engine")}
     if st["status"] != "ok":
         out["reason"] = st["reason"]
@@ -182,7 +186,7 @@ def render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan: 
     body = mix[g:int(round(grid[min(bg + intro_loop.BODY_BARS, len(grid) - 1)] * rate))]
     bass_unit = None                                       # the bass stem looped like the drums, unit scale, no bar gains
     if tease_on:
-        bst = intro_loop.stretch_window(bass, rate, win.start_s, win.end_s, target)     # the same ratio as the drums
+        bst = intro_loop.stretch_any(bass, rate, win, target)     # the same ratio as the drums
         if bst["status"] != "ok":
             out["reason"] = bst["reason"]
             return out

@@ -109,6 +109,7 @@ class Window:
     scores: dict = field(default_factory=dict)
     total: float | None = None
     rejected: str | None = None
+    edges: list | None = None       # measured mode: the 5 attack times that bound its 4 bars (bars differ in length)
 
     @property
     def period_s(self) -> float:
@@ -166,12 +167,17 @@ def _ends_on_crash_or_roll(drums: np.ndarray, rate: int, bar_ends: list[float], 
 
 
 def score_windows(drums: np.ndarray, vocals: np.ndarray, other: np.ndarray, rate: int, grid: np.ndarray,
-                  hit: np.ndarray, anchor_bar: int, n_bars: int, target_bar_s: float | None = None) -> list[Window]:
+                  hit: np.ndarray, anchor_bar: int, n_bars: int, target_bar_s: float | None = None,
+                  measured: bool = False) -> list[Window]:
     """Score every 4-bar window ``W_k`` from the anchor (k >= 1, ending at least 4 bars before the end of the track).
     ``grid``/``hit``: ``downbeat_grid`` from B0. Hard filters first (rule 7); the five scores then, each in 0-1
     (S_low and S_hats are divided by the loudest candidate's value; the others are 0-1 by construction).
     ``target_bar_s``: the entry's local bar length; a window whose own bar differs by more than ``LOOP_TEMPO_TOL`` is
-    rejected ``tempo_off_entry`` (a song that drifts or changes tempo keeps its loop at the entry's tempo)."""
+    rejected ``tempo_off_entry`` (a song that drifts or changes tempo keeps its loop at the entry's tempo).
+    ``measured`` (the plan carries ``bar_starts_s``: the grid drifts or the tempo changes): ``grid`` holds the song's own
+    measured bar starts, bars may differ in length, so the 4/4, entry-tempo and straight-line tests are replaced by: all 5
+    edges carry a drum attack (``no_attacks``) and every bar can be retimed to the entry's bar within ``STRETCH_RANGE``
+    (``tempo_far``); the window keeps its ``edges`` and ``retime_window`` makes each bar the entry's length."""
     dm, vm, om = to_mono(drums), to_mono(vocals), to_mono(other)
     wins: list[Window] = []
     k = FIRST_K
@@ -188,15 +194,28 @@ def score_windows(drums: np.ndarray, vocals: np.ndarray, other: np.ndarray, rate
         gap, floor = _gap(d, rate)
         chk = grid_fit_check(np.where(hit[b:b + BARS_PER_WINDOW + 1], edges, np.nan), float(np.median(bars)),
                              min_valid=WINDOW_MIN_VALID)
-        if np.any(np.abs(bars / np.median(bars) - 1.0) > BAR_SPREAD):
+        fading = (np.all(steps > 0) or np.all(steps < 0)) and abs(db[-1] - db[0]) > FADE_DB
+        dead = gap > DONOR_MAX_GAP_DB or floor < DONOR_MIN_WINDOW_DBFS
+        if measured:
+            w.edges = [float(e) for e in edges]
+            ratio = bars / (target_bar_s if target_bar_s else float(np.median(bars)))
+            if not bool(np.all(hit[b:b + BARS_PER_WINDOW + 1])):
+                w.rejected = "no_attacks"
+            elif np.any(ratio < STRETCH_RANGE[0]) or np.any(ratio > STRETCH_RANGE[1]):
+                w.rejected = "tempo_far"
+            elif fading:
+                w.rejected = "fade"
+            elif dead:
+                w.rejected = "dead_air"
+        elif np.any(np.abs(bars / np.median(bars) - 1.0) > BAR_SPREAD):
             w.rejected = "not_4_4"
         elif target_bar_s is not None and abs(float(np.mean(bars)) / target_bar_s - 1.0) > LOOP_TEMPO_TOL:
             w.rejected = "tempo_off_entry"
         elif not chk["ok"]:
             w.rejected = chk["reason"]
-        elif (np.all(steps > 0) or np.all(steps < 0)) and abs(db[-1] - db[0]) > FADE_DB:
+        elif fading:
             w.rejected = "fade"
-        elif gap > DONOR_MAX_GAP_DB or floor < DONOR_MIN_WINDOW_DBFS:
+        elif dead:
             w.rejected = "dead_air"
         fn, fps = onset_odf.odf(d, rate, "flux")
         rel = np.round((edges - edges[0]) * fps).astype(int)
@@ -280,6 +299,55 @@ def stretch_window(src: np.ndarray, rate: int, start_s: float, end_s: float, tar
         return {**out, "status": "refused", "reason": "stretch_lost_attack"}
     return {**out, "src": y, "start_s": s0, "period_s": s1 - s0, "stretched": True,
             "engine": "finer (R3)" if finer else "default (this ffmpeg build lists no R3 engine)"}
+
+
+def grid_from_plan(plan: dict) -> tuple[np.ndarray, np.ndarray]:
+    """The downbeat grid of a plan that carries ``bar_starts_s`` (the song's own measured bar starts from the entry):
+    ``(times, hit)`` indexed like ``downbeat_grid`` (bar 0 = B0), the bars before the entry filled in at ``bar_s``."""
+    bg = int(plan["b_groove_bar"])
+    starts = np.asarray(plan["bar_starts_s"], float)
+    got = np.asarray(plan.get("bar_starts_hit", np.ones(len(starts), bool)), bool)
+    pre = starts[0] - float(plan["bar_s"]) * np.arange(bg, 0, -1)
+    return np.concatenate([pre, starts]), np.concatenate([np.zeros(bg, bool), got])
+
+
+def retime_window(src: np.ndarray, rate: int, edges: list[float], target_bar_s: float) -> dict:
+    """The measured-grid counterpart of ``stretch_window``: each of the window's 4 bars (bounds ``edges``, attack times)
+    is stretched to ``target_bar_s`` on its own (varispeed under ``VARISPEED_BELOW``, else the time stretcher) and the bars
+    are joined at their downbeats by the same splice as the loop seams. Returns the material in the shape of
+    ``stretch_window``: attack ``start_s`` of the first bar and ``period_s`` = 4 bars of the entry's length."""
+    pad = STRETCH_PAD_S
+    n = int(round((2 * pad + BARS_PER_WINDOW * target_bar_s) * rate))
+    out = np.zeros((n, 2), np.float32)
+    for i in range(BARS_PER_WINDOW):
+        a, c = edges[i], edges[i + 1]
+        tempo = (c - a) / target_bar_s
+        if not STRETCH_RANGE[0] <= tempo <= STRETCH_RANGE[1]:
+            return {"status": "refused", "reason": "tempo_far", "tempo": round(tempo, 5)}
+        lo, hi = max(0.0, a - pad), min(len(src) / rate, c + pad)
+        seg = np.asarray(src)[int(lo * rate):int(hi * rate)]
+        if abs(tempo - 1.0) < STRETCH_MIN:
+            y, lead = seg, a - lo
+        elif abs(tempo - 1.0) < VARISPEED_BELOW:
+            y, lead = stretch.varispeed(seg, tempo, rate), (a - lo) / tempo
+        else:
+            y = stretch.rubberband(seg, tempo, rate, finer=stretch.has_finer_engine())
+            lead = (a - lo) / tempo
+            found = attack_near(to_mono(y), rate, lead)       # the stretched slice is a new signal: find the attack again
+            lead = lead if found is None else found
+        at = pad + i * target_bar_s
+        shift = int(round((lead - at) * rate))
+        nxt = place(y, n, shift)
+        out = nxt if i == 0 else fades.splice_at(out, nxt, rate, at, lead_ms=fades.SPLICE_LEAD_MS)
+    return {"status": "ok", "tempo": 1.0, "stretched": True, "src": out, "start_s": pad,
+            "period_s": BARS_PER_WINDOW * target_bar_s, "engine": "per-bar retime (measured grid)"}
+
+
+def stretch_any(src: np.ndarray, rate: int, win: Window, target_bar_s: float) -> dict:
+    """``stretch_window`` for a window on a straight grid, ``retime_window`` for one on the measured grid."""
+    if win.edges is None:
+        return stretch_window(src, rate, win.start_s, win.end_s, target_bar_s)
+    return retime_window(src, rate, [win.start_s, *win.edges[1:-1], win.end_s], target_bar_s)
 
 
 # --------------------------------------------------------------------------------------- rule 9: loop and splices
