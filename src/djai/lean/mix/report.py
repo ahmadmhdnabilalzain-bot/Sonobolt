@@ -119,18 +119,23 @@ def vocal_overlap_spans(spans: list[tuple[int, np.ndarray]], rate: int) -> dict:
             "method": "50 ms vocal-stem RMS > deck p95-15 dB and > -45 dBFS on two decks"}
 
 
-def vocal_active(t: np.ndarray, rate: int, win_s: float = 0.05, ref: np.ndarray | None = None) -> np.ndarray:
+def vocal_top_db(src: np.ndarray, rate: int, win_s: float = 0.05) -> float:
+    """The stem's own 95th-percentile 50 ms level in dB (the reference of the activity rule), -90 for a silent stem."""
+    win = int(win_s * rate)
+    m = len(src) // win
+    rdb = 10 * np.log10(np.mean(src[:m * win].reshape(m, win).astype(np.float64) ** 2, axis=1) + 1e-12) if m else np.zeros(0)
+    return float(np.percentile(rdb[rdb > -90], 95)) if np.any(rdb > -90) else -90.0
+
+
+def vocal_active(t: np.ndarray, rate: int, win_s: float = 0.05, ref: np.ndarray | None = None,
+                 top_db: float | None = None) -> np.ndarray:
     """Per ``win_s`` window: is this deck's vocal stem active? RMS above (the reference's 95th percentile - 15 dB) and above
     -45 dBFS; the reference is the whole stem (``ref``, default ``t`` itself). The one activity rule of the engine: the report,
     the clash guard (``vocalguard``) and the critics use it. Stem bleed and the thresholds make it an estimate of singing."""
     win = int(win_s * rate)
     n = len(t) // win
     db = 10 * np.log10(np.mean(t[:n * win].reshape(n, win).astype(np.float64) ** 2, axis=1) + 1e-12)
-    src = t if ref is None else ref
-    m = len(src) // win
-    rdb = 10 * np.log10(np.mean(src[:m * win].reshape(m, win).astype(np.float64) ** 2, axis=1)
-                        + 1e-12) if m else db
-    top = np.percentile(rdb[rdb > -90], 95) if np.any(rdb > -90) else -90
+    top = vocal_top_db(t if ref is None else ref, rate, win_s) if top_db is None else top_db
     return (db > top - 15) & (db > -45)
 
 

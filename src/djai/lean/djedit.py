@@ -1397,6 +1397,19 @@ def _prepared_timeline(rc: _RenderState, tl: dict, ep: EditPlan) -> dict:
     return tl
 
 
+def words_prepared_s(words: list[dict], tl: dict, rate: int) -> list[tuple[float, float]]:
+    """The ASR words as (start_s, end_s) on the prepared deck's own timeline (``tl``'s segment frames), for the clash guard:
+    a word belongs to the block whose source frames hold its start, and a word running past the block's end is cut there.
+    The generated intro has no words; a deck without ASR words gives []."""
+    out = []
+    for (a, b), o in zip(tl["segment_src_frames"], tl["segment_out_frames"]):
+        for w in words or []:
+            s, e = float(w["start"]) * rate, float(w["end"]) * rate
+            if a <= s < b:
+                out.append(((o + s - a) / rate, (o + min(e, b) - a) / rate))
+    return sorted(out)
+
+
 def render_edit(mix: np.ndarray, stems: dict, grid: Grid, ep: EditPlan, rate: int, *,
                 words: list[dict] | None = None, seed: int = 0, fills: bool = True,
                 overrides: dict | None = None) -> tuple[dict, dict]:
@@ -1519,7 +1532,8 @@ def build_edit_deck(name: str, rec: dict, mix: np.ndarray, stems: dict, grid: Gr
                       "first_vocal_s": float(grid.bars[s0.src_start_bar]),
                       "tempo_hold_bar": ep.tempo_hold_out_bar, "style": "djedit",
                       "edit_variant": ep.edit_variant, "played_s": ep.played_s,
-                      "max_play_s": ep.budget_s})
+                      "max_play_s": ep.budget_s,
+                      "words_prepared_s": words_prepared_s(words, tl, rate)})
     if tl.get("bed_other_prefix") is not None:
         deck.intro_other = tl["bed_other_prefix"]
     deck.entry_bass = entry_bass_of(stems, tl["segment_out_frames"][0], tl["segment_src_frames"][0], bars)
