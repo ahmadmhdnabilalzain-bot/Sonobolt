@@ -335,7 +335,7 @@ def plan_anchor(mix: np.ndarray, drums: np.ndarray, vocals: np.ndarray, rate: in
     Refusals: ``status`` is ``refused`` with ``reason`` in silent_file, no_downbeats, grid_after_audio, no_groove,
     live_drift, tempo_change. A song that already opens with a drum intro (``has_dj_intro``) is NOT refused or skipped (owner, 4 Dec): the flag is information only."""
     db = np.sort(np.asarray(downbeats, float))
-    dur = len(to_mono(drums)) / rate
+    dur = min(len(to_mono(mix)), len(to_mono(drums))) / rate    # the audio that exists: a longer stem is not more song
 
     def bars(b0: float, bar_s: float):
         track = analyse("drums", {"drums": drums}, rate, 240.0 / bar_s, downbeat_s=b0)
@@ -404,32 +404,45 @@ def plan_from_measurements(*, first_audible, downbeats, attack_all, levels_all=N
         out["reason"] = cls
         return out
 
-    n_bars = int((duration_s - b0) // bar_s)
-    drums_db, kick, ons = bars(b0, bar_s)
-    ones = np.full(len(drums_db), GROOVE_MIN_KICKS)
-    g = groove_bar(drums_db, ones if kick is None else kick, ones if ons is None else ons)
-    out["n_bars"] = n_bars
-    if g["bar"] is None:
-        out["reason"] = "no_groove"
-        return out
-    bg = g["bar"]
-    out.update(b_groove_bar=bg, b_groove_s=b0 + bg * bar_s, groove_median_rms=g["median_rms"])
-    chk, shift = None, 0
-    for shift in range(GRID_RETRY_SHIFTS + 1):           # the window is picked by time, so a spurious tracker downbeat
-        lo = out["b_groove_s"] + (shift - 0.5) * bar_s   # before it cannot move it
-        hi = out["b_groove_s"] + (shift + GRID_CHECK_BARS + 0.5) * bar_s
-        if shift and hi > db[-1] + 0.5 * bar_s:
+    for _pass in range(2):      # pass 2 only when the entry's fitted bar differs from the first estimate: the bar count and
+        # every per-bar array must come from the FINAL bar length (song 05: the first 25 raw downbeats include
+        # beat-spaced spurious ones, median 1.62 s, the fitted entry bar is 2.0005 s; counting with 1.62 gave 119 bars)
+        n_bars = max(0, int((duration_s - b0) // bar_s))     # whole bars that fit in the audio, from b0 to its end
+        out["duration_s"] = round(float(duration_s), 3)
+        drums_db, kick, ons = bars(b0, bar_s)
+        drums_db = np.asarray(drums_db, float)[:n_bars]       # a bar grid never runs past the audio, whatever the callback measured
+        kick = None if kick is None else np.asarray(kick)[:n_bars]
+        ons = None if ons is None else np.asarray(ons)[:n_bars]
+        ones = np.full(len(drums_db), GROOVE_MIN_KICKS)
+        g = groove_bar(drums_db, ones if kick is None else kick, ones if ons is None else ons)
+        out["n_bars"] = n_bars
+        if g["bar"] is None:
+            out["reason"] = "no_groove"
+            return out
+        bg = g["bar"]
+        out.update(b_groove_bar=bg, b_groove_s=b0 + bg * bar_s, groove_median_rms=g["median_rms"])
+        chk, shift = None, 0
+        for shift in range(GRID_RETRY_SHIFTS + 1):           # the window is picked by time, so a spurious tracker downbeat
+            lo = out["b_groove_s"] + (shift - 0.5) * bar_s   # before it cannot move it
+            hi = out["b_groove_s"] + (shift + GRID_CHECK_BARS + 0.5) * bar_s
+            if shift and hi > db[-1] + 0.5 * bar_s:
+                break
+            res = grid_fit_check(att[(db >= lo) & (db <= hi)], bar_s)
+            chk = chk or res                                 # the report shows the first window if none passes
+            if res["ok"]:
+                chk = res
+                break
+        out["grid_check"] = {"first_8_bars": chk, "window_shift_bars": shift if chk["ok"] else None,
+                             "whole_song": grid_fit_check(att, bar_s)}
+        fit_bar = chk["bar_fit_ms"] / 1000.0 if chk["ok"] and chk["bar_fit_ms"] else None
+        if fit_bar is None:
             break
-        res = grid_fit_check(att[(db >= lo) & (db <= hi)], bar_s)
-        chk = chk or res                                 # the report shows the first window if none passes
-        if res["ok"]:
-            chk = res
-            break
-    out["grid_check"] = {"first_8_bars": chk, "window_shift_bars": shift if chk["ok"] else None,
-                         "whole_song": grid_fit_check(att, bar_s)}
-    if chk["ok"] and chk["bar_fit_ms"]:
         out["bar_s_song_median"] = bar_song
-        out.update(bar_s=chk["bar_fit_ms"] / 1000.0, bpm=round(240.0 / (chk["bar_fit_ms"] / 1000.0), 3))   # the entry's own bar
+        redo = _pass == 0 and abs(fit_bar - bar_s) > 1e-3 * bar_s   # 0.1 %: below that the counts do not change
+        bar_s = fit_bar
+        out.update(bar_s=bar_s, bpm=round(240.0 / bar_s, 3))      # the entry's own bar
+        if not redo:
+            break
     whole = out["grid_check"]["whole_song"]
     if not whole["ok"] and not whole["drift"]:
         out["flags"].append("whole_song_outliers")      # tracker downbeats in the wrong place elsewhere: reported only

@@ -202,7 +202,7 @@ def test_matrix_rules_fire_in_priority_order_and_say_why():
     assert intro_pick.pick(sig(bpm=100.0, delta_e_drop_db=None, r_sub=0.3, vocal_start={**vs("immediate"), "moderate": False}
                                ))["rule"] == "fallback"
     for p in (intro_pick.pick(sig(flags=["live_drift"])), intro_pick.pick(sig(bpm=150.0, delta_e_drop_db=None))):
-        assert p["rule"] == "fallback" and p["effects"] == [] and p["primary"] is None
+        assert p["rule"] == "fallback" and p["effects"] == ["hp_sweep", "suck_back"] and p["primary"] is None   # DJAI-408
     assert intro_pick.pick(sig(delta_e_drop_db=None))["rule"] == "fallback"            # no sections: the chorus rules do not fire
 
 
@@ -210,12 +210,12 @@ def test_energy_scales_the_pick_and_never_pairs_a_riser_with_a_suck_back():
     p = intro_pick.pick(sig(bpm=120.0, delta_e_drop_db=2.0))
     assert intro_pick.effects_for("clean", p, hook=True) == ["hp_sweep"]                 # rule 3 keeps its sweep
     vs = {"kind": "pickup", "pickup_s": 0.5, "moderate": True}
-    assert intro_pick.effects_for("clean", intro_pick.pick(sig(vocal_start=vs)), hook=True) == []                  # rule 1: the mute
+    assert intro_pick.effects_for("clean", intro_pick.pick(sig(vocal_start=vs)), hook=True) == ["hp_sweep"]       # rule 1: the mute and the sweep
     assert intro_pick.effects_for("clean", intro_pick.pick(sig(bpm=100.0, delta_e_drop_db=None, r_sub=0.7)),
-                                  hook=True) == []                                                                # rule 4: the mute, no drop-out
-    assert intro_pick.effects_for("clean", intro_pick.pick(sig(flags=["live_drift"])), hook=True) == []             # fallback: the crossfade
+                                  hook=True) == ["hp_sweep"]                                                      # rule 4: no drop-out, the sweep
+    assert intro_pick.effects_for("clean", intro_pick.pick(sig(flags=["live_drift"])), hook=True) == ["hp_sweep"]       # fallback: the sweep
     assert intro_pick.effects_for("clean", intro_pick.pick(sig(bpm=100.0, delta_e_drop_db=None, r_sub=0.3, vocal_start={
-        "kind": "immediate", "pickup_s": 0.0, "moderate": True})), hook=True) == []                                  # rule 5: no suck-back
+        "kind": "immediate", "pickup_s": 0.0, "moderate": True})), hook=True) == ["hp_sweep"]                        # rule 5: no suck-back, the sweep
     assert intro_pick.effects_for("club", p, hook=True) == p["effects"]
     assert intro_pick.effects_for("hype", p, hook=True) == p["effects"] + ["vocal_echo"]       # one support layer at most
     assert intro_pick.effects_for("hype", p, hook=False) == p["effects"]
@@ -416,7 +416,7 @@ def test_the_picker_runs_inside_the_render_and_the_report_records_signals_rule_a
     json.dumps(p)
     none = intro_render.render_edit(c.audio, stems_of(c), c.rate, plan, level="club", family="house")
     assert none["pick"]["signals"]["delta_e_drop_db"] is None and none["pick"]["rule"] == "fallback"   # no sections: the chorus rules do not fire
-    assert none["pick"]["effects"] == [] and none["status"] == "ok"
+    assert none["pick"]["effects"] == ["hp_sweep", "suck_back"] and none["status"] == "ok"   # DJAI-408
     assert intro_render.sections_from_record({"chorus": {"occurrences": [{"start_bar": 2, "end_bar": 6}]},
                                               "grid": {"bars": [0.0, 2.0, 4.0, 6.0]}, "first_vocal_bar": 1}) == {
         "chorus1_s": 4.0, "verse_s": 2.0}
@@ -437,7 +437,7 @@ def test_every_picked_effect_renders_and_the_edit_passes_qa_at_hype(forced, monk
     assert r["status"] == "ok" and r["level_used"] == "hype" and r["attempts"][0]["effects"] == want
     assert r["qa"].passed and np.array_equal(r["audio"][int(round(r["edit"].entry_s * RATE)):], r["edit"].source)
     clean = intro_render.render_edit(c.audio, stems_of(c), c.rate, plan, level="clean", family="house", sections=sec)
-    assert clean["attempts"][0]["effects"] == [] and clean["status"] == "ok"            # the forced test rule has no Clean sweep
+    assert clean["attempts"][0]["effects"] == ["hp_sweep"] and clean["status"] == "ok"            # every rule keeps the sweep in Clean
 
 
 # --- PR-5: the turntable scratch -------------------------------------------------------------
@@ -477,7 +477,7 @@ def test_scratch_is_rule_1b_after_the_pickup_rule_and_never_with_clean_a_riser_o
     assert p["rule"] == "1b" and p["primary"] == "scratch" and p["effects"] == ["scratch"] and "crest 6.0" in p["why"]
     assert intro_pick.pick(sig(bpm=100.0, scratch=on, vocal_start={"kind": "pickup", "pickup_s": 0.5, "moderate": True}))["rule"] == 1
     assert intro_pick.pick(sig(scratch=on))["rule"] == "1b"                                                  # before the energy rules
-    assert intro_pick.effects_for("clean", p, hook=True) == []                                               # Clean falls to the mute
+    assert intro_pick.effects_for("clean", p, hook=True) == ["hp_sweep"]                                            # Clean: the sweep
     assert intro_pick.effects_for("club", p, hook=True) == ["scratch"]
     assert intro_pick.effects_for("hype", p, hook=True) == ["scratch"]                                       # no echo beside it
     with pytest.raises(AssertionError):
@@ -564,7 +564,7 @@ def test_a_scratch_edit_passes_qa_and_clean_falls_back_to_the_mute(monkeypatch):
     assert np.array_equal(r["audio"][int(round(e.entry_s * RATE)):], e.source)
     json.dumps(r["pick"])
     clean = intro_render.render_edit(mix, stems, c.rate, plan, level="clean", family="hip_hop")
-    assert clean["attempts"][0]["effects"] == [] and clean["status"] == "ok"                                  # Clean never scratches
+    assert clean["attempts"][0]["effects"] == ["hp_sweep"] and clean["status"] == "ok"                              # Clean never scratches
     house = intro_render.render_edit(mix, stems, c.rate, plan, level="hype", family="house")
     assert house["pick"]["signals"]["scratch"]["red_light"] == "house" and house["pick"]["rule"] != "1b"
 
@@ -844,3 +844,56 @@ def test_a_hot_source_builds_with_the_intro_no_hotter_than_the_source(monkeypatc
 def intro_qa_true_peak(x):
     from djai.lean import intro_qa
     return intro_qa.true_peak(x, RATE)
+
+
+# --- DJAI-408: every default intro has an audible transition effect ------------------------------------------------
+# The flags are the real ones the owner's songs 03 and 04 produced (plain data); they failed on main: the picker returned
+# the fallback rule with no effects as soon as any plan flag was present.
+
+def test_song_03_flags_do_not_force_a_bare_fallback_and_keep_the_effects():
+    flags = ["b0_unrefined", "whole_song_outliers", "tempo_change_before"]
+    p = intro_pick.pick(sig(flags=flags))
+    assert p["rule"] == 2 and p["effects"] == ["riser", "snare_roll"] and "grid flags" not in p["why"]    # the chorus rule decides
+    q = intro_pick.pick(sig(flags=flags, bpm=150.0, delta_e_drop_db=None))                               # no rule matches: the default
+    assert q["rule"] == "fallback" and q["effects"] == ["hp_sweep", "suck_back"] and "grid flags" not in q["why"]
+
+
+def test_song_04_has_dj_intro_flag_does_not_force_a_bare_fallback():
+    p = intro_pick.pick(sig(flags=["has_dj_intro"], bpm=100.0, delta_e_drop_db=None, r_sub=0.3))
+    assert p["rule"] == "fallback" and p["effects"] == ["hp_sweep", "suck_back"] and "grid flags" not in p["why"]
+    assert intro_pick.pick(sig(flags=["has_dj_intro"], bpm=100.0, delta_e_drop_db=None, r_sub=0.7))["rule"] == 4
+
+
+def test_no_sections_still_has_an_effect():
+    for bpm in (100.0, 120.0, 128.0, 150.0):                      # pick_degraded 'no_sections': delta_e_drop_db is None
+        p = intro_pick.pick(sig(bpm=bpm, delta_e_drop_db=None))
+        assert p["effects"], p
+    p = intro_pick.pick(sig(bpm=128.0, delta_e_drop_db=None, flags=["b0_unrefined"]))
+    assert p["rule"] == "fallback" and p["effects"] == ["hp_sweep", "suck_back"]
+
+
+def test_info_flags_never_change_the_pick_and_unsafe_flags_are_named():
+    base = intro_pick.pick(sig())
+    for f in sorted(intro_pick.INFO_FLAGS):
+        assert intro_pick.pick(sig(flags=[f])) == base, f
+    for f in sorted(intro_pick.GRID_UNSAFE_FLAGS):
+        p = intro_pick.pick(sig(flags=[f]))
+        assert p["rule"] == "fallback" and p["effects"] and f in p["why"]
+
+
+def test_every_rule_at_every_level_ends_with_an_audible_effect_unless_forced_off():
+    on = {"eligible": True, "crest": 6.0, "source": "vocals"}
+    pickup = {"kind": "pickup", "pickup_s": 0.5, "moderate": True}
+    imm = {"kind": "immediate", "pickup_s": 0.0, "moderate": True}
+    picks = [sig(vocal_start=pickup), sig(scratch=on, bpm=100.0), sig(), sig(bpm=120.0, delta_e_drop_db=2.0),
+             sig(bpm=100.0, delta_e_drop_db=None, r_sub=0.7), sig(bpm=100.0, delta_e_drop_db=None, r_sub=0.3, vocal_start=imm),
+             sig(bpm=150.0, delta_e_drop_db=None), sig(flags=["live_drift"]), sig(flags=["has_dj_intro", "b0_unrefined"])]
+    seen = set()
+    for s_ in picks:
+        p = intro_pick.pick(s_)
+        seen.add(p["rule"])
+        for lvl in intro_pick.LEVELS:
+            for hook in (True, False):
+                assert intro_pick.effects_for(lvl, p, hook=hook), (p["rule"], lvl)
+    assert seen == {1, "1b", 2, 3, 4, 5, "fallback"}
+    assert set(intro_pick.CLEAN) >= seen | {"forced"} and all(intro_pick.CLEAN.values())
