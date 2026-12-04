@@ -21,7 +21,7 @@ from .schema import SCHEMA_ID, status_block
 
 RECORD_NAME = "analysis_record.json"
 CACHES = {"analysis": "analysis.json", "structure": "structure.json", "profile": "profile.json",
-          "waveform": "waveform_v2.json"}
+          "waveform": "waveform_v2.json", "music": "music.json"}
 RUNS_ON = "own-machine"
 
 
