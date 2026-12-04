@@ -10,6 +10,11 @@ Inputs read: PR #311 (`claude/quirky-albattani-c1g46s`: `intros.py`, `native_int
 to that branch, for the train to its branch. Owner decisions: ledger DJAI-371 (4 Dec 2026), as relayed by the
 coordinator; this PR does not touch the ledger or the checklist.
 
+Updates of 4 Dec (relayed by the coordinator the same day): the owner's Method A scoring (rule 7), DJ cues stay dropped
+(DJAI-357), elastic loop tempo, sub-bass-safe splices, outro edit, transition FX with a three-level Energy control, product
+options, and a benchmark suite that is built first. They are in section 2 (rules 3, 7, 10, 11) and sections 5 to 8. Every
+item is **planned only**.
+
 Owner decisions, as the plan uses them:
 
 1. **Anchor.** After the drum intro the song plays from its first rhythmic downbeat, `B_groove`, not from the first vocal.
@@ -22,7 +27,7 @@ Owner decisions, as the plan uses them:
 
 "Train" = what PR #404 adds. Target paths are under `src/djai/lean/`. New files are `intro_anchor.py` (steps 1-4 and
 the length rule) and `intro_loop.py` (loop, splice use, polish). Gaps are numbered G1-G15 with rows 5 and 7 not gaps: **13 gaps**, 10 from the
-recipe steps (G1-G4, G6, G8-G12) and 3 that the owner decisions imply (G13-G15). Two recipe steps are deliberately not built (rows 5 and 7).
+recipe steps (G1-G4, G6, G8-G12) and 3 that the owner decisions imply (G13-G15). Two recipe steps are deliberately not built (rows 5 and 7). The later owner items (sections 5 to 8) are counted separately: they are planned features, listed with their own tests, not gaps in this table.
 
 | # | Recipe step | #311 today (file:line) | Train adds | Gap | Exact change (target: function) |
 |---|---|---|---|---|---|
@@ -30,8 +35,8 @@ recipe steps (G1-G4, G6, G8-G12) and 3 that the owner decisions imply (G13-G15).
 | G2 | 1b. B0 from the beat/downbeat model on the first 30 s; start within 150 ms of B0 is clean; a pickup keeps B0 as the anchor and is overlaid on the last intro bar | No B0, no clean-start test. A pickup exists only as the vocal stem in the last half bar before the *cue*: `intro.py:283` `vocal_pickup`, `native_intro.py:225` `bar_pickups` (`PICKUP_BAR_FRACTION` 0.5, line 115), overlaid by `intro.py:417` (`assemble_prefix` `preroll`) or kept in place by `build_native_intro` (line 576). | `grid.estimate_beats` pads a hot start by 50 ms (`analysis/timeline.py` `pad_hot_start`, BUILD-LIST 3), so beat 1 of a song that starts at full level is not swallowed. `analysis/attack.py` `place_on_attack` (BUILD-LIST 1) puts B0 on the 10 % attack rise. `analysis/downbeat_evidence.py` `start_of_music_prior` (BUILD-LIST 8) scores a start-of-music downbeat. | No code relates the first audible sample to B0. | `intro_anchor.py`: `start_class(first_audible_s, b0_s, bar_s)` returns `clean` (|first_audible - B0| <= 150 ms), `pickup` (B0 - first_audible > 150 ms and <= half a bar) or `lead_in` (longer: not a pickup). B0 is the first downbeat of the track's grid, attack-placed (`attack.place_on_attack`). The pickup span `[first_audible, B0)` is the source mix, unmodified, overlaid on the last intro bar by `intro_loop.render_loop`. Reuse `bar_pickups` logic only for the case `B_groove > B0` (vocal-stem pickup before the groove bar, see rule 4 below), moved here. |
 | G3 | 1c. `B_groove` = first downbeat whose drum-stem bar RMS >= 0.4 x the song's median bar drum energy, spectral flux as support | The nearest thing is `native_intro.py:386` `drum_floor` = p90 of drum bar levels - 25 dB (about 5.6 % of the p90 amplitude, a different and much looser test) used inside a window search. `native_intro.py:271` `effective_cue` finds the first *sung* entry after the groove starts, not the groove. Kick hits: `kick_slots`/`kick_hits` (lines 141, 155; `GROOVE_MIN_KICKS` 2, line 124). | `mashup.py` `analyse` (per-bar `drums_db`, `bass_db`, `vocal_db`), `vocal_activity`; `analysis/gridaudit.py` `band_flux` (kick band 20-150 Hz); `analysis/onset_odf.py` `peaks`. | No groove-anchor detector exists. | `intro_anchor.py`: `groove_bar(drums_db, kick_hits, onset_peaks, b0_bar)`: first bar `b >= B0` with `drums_db[b] >= median(drums_db) - 7.96 dB` (0.4 x amplitude) **and** support (>= 2 kick-band hits, or >= 4 drum-stem onsets in the bar) **and** the same for bar `b+1`. `kick_slots`/`kick_hits` move here from `native_intro.py` unchanged. Per-bar levels from `mashup.analyse` on the rigid grid. |
 | G4 | 2. Grid: tracker downbeats, downbeat-interval std < 5 ms | One boolean, `grid.regular` (`cli.py:166`, `grid_regular` gate in `find_native_intro`), from a residual-std test of 25 ms (`grid.py` `build_grid`). | `analysis/beat_grid.py` `stability_table`, `lock_static`, `decide` (static or dynamic, with a reason); `analysis/tempo_map.py` `segments` and `tempo_change_flags` (BUILD-LIST 12, 13); `analysis/gridaudit.py` `audit` (`grid_qa`); `analysis/attack.py`. Beat This beats are frame-quantised at 20 ms (`beat_grid.py:33`), so **raw tracker downbeats cannot pass a 5 ms std**. | The 5 ms test exists nowhere, and measured on raw tracker times it would fail every song. | `intro_anchor.py`: `grid_window_check(attack_downbeats_s)` returns the std of attack-to-attack downbeat intervals, in ms, over a window; the downbeats are `attack.attack_times` of the drum stem at the grid downbeats. Applied to (a) the chosen loop window, (b) the first 8 bars after the anchor, (c) the whole song as a flag. Pass = std < 5 ms. A song whose `beat_grid.decide` says `dynamic` or whose windows (a)/(b) fail is flagged `live_drift`; the window may move, otherwise the song is refused with that reason (no warp, see row 5). |
-| 5 (no gap) | 2b. Optional: warp live drift to a rigid grid | Not present. | BUILD-LIST 23 (`stretch.warp_keyframes`) is **not built**. Owner note: keyframe warp failed on FFmpeg block timing. | Deliberately none. | **Not in v2.** Live drift is detected and flagged (G4), never repaired. Revisit only if a measured number of private-release songs are refused for it (section 4, T11). |
-| G6 | 3A. Loop source: score every 4-bar window of the drums (+bass) stem by drum energy / transient density minus vocal bleed; pick the best | `intro.py:131` `select_donor`: 4-bar windows on the chorus bar phase (`(k - phase_bar) % 4`), score at `intro.py:207`: 2.0 x repetition - coupling - 0.15 x drum deficit - 0.2 x drum spread - 0.12 x vocal level + **3.0 x harmonic fit to the cue** - seam terms, +1.5 for the 4 bars before the cue (`intro.py:220`), -100 for a tempo mismatch with the cue bars > 2 % (`intro.py:232`). The bed is drums + bass + a restrained OTHER (`intro_audio.make_intro`), with a 4-tier vocal-bleed policy (`full`, `other_down`, `drums_bass`). The vocal reference is recomputed locally (`intro.py:196`). | `mashup.vocal_activity` (50 ms, p95 - 15 dB and > -45 dBFS) and `mix/report.vocal_active` (same rule). `analysis/onset_odf.py` `peaks` for transient density. `analysis/sections.py` for a drop. | The scoring is keyed to the first vocal (cue), uses melody (OTHER) and has no transient-density term. | `intro_loop.py`: `score_windows(stems, rigid_grid, anchor_bar)` and `pick_loop(...)`. Windows start on any bar (no `phase_bar`); content = `drums + bass` only. Score = z(drum RMS) + z(onsets per bar) - bleed, where bleed = share of 50 ms frames of the vocal stem that `mashup.vocal_activity` marks active inside the window, plus #311's `drum_vocal_coupling` (`intro.py:80`, kept). Kept from #311: repetition, spread, dead-air gap, seam excess (`select_donor`). Re-targeted: `harmonic_fit` and `tempo_mismatch` compare against the **anchor** bars `B_groove..B_groove+3`, not the cue; harmonic fit uses bass chroma only (no OTHER). Removed: the `other_down`/`full` tiers (a drums + bass bed needs no melody policy), `pre_cue` bonus, `phase_bar`. No "drop" bonus: the owner says the post-drop window often wins, so the test records where winners land (T6) and does not force it. |
+| 5 (no gap) | 2b. Optional: warp live drift to a rigid grid | Not present. | BUILD-LIST 23 (`stretch.warp_keyframes`) is **not built**. Owner note: keyframe warp failed on FFmpeg block timing. | Deliberately none. | **Keyframe warp is not in v2.** Live drift is detected and flagged (G4) and, for the loop only, rescued by one static stretch ratio (section 7.1). Revisit only if a measured number of private-release songs are refused for it (section 4, T11). |
+| G6 | 3A. Loop source: the owner's five-score Method A (rule 7) | `intro.py:131` `select_donor`, scored at `intro.py:207` (repetition, drum deficit, spread, vocal level, harmonic fit to the cue, seam terms, cue bonus); bed = drums + bass + restrained OTHER (`intro_audio.make_intro`); vocal reference recomputed locally (`intro.py:196`). | `mashup.analyse` per-bar `drums_db`/`bass_db`/`other_db`/`vocal_db`; `mashup.vocal_activity` = `mix/report.vocal_active`; `analysis/onset_odf.py` `odf`; `grid.kick_strength`; `ears.common.band` for band RMS. | #311's score is keyed to the cue, has no low-band, hi-hat or crash/roll terms, and mixes melody into the loop. | `intro_loop.py`: `score_windows` and `pick_loop` implement rule 7 (weights 0.30 / 0.25 / 0.25 / 0.10 / 0.10, the owner's starting values, to be measured). Reused from `intro.py` as imports, not copies: `_gap`, `_onset_env`, `loop_seam`. Dropped: harmonic fit, cue bonus, coupling term, OTHER tiers, `phase_bar`. |
 | 7 (no gap) | 3B. Method B: band-energy fallback without stems | Not present. | n/a | None: stems are always present. | **Not needed.** No stems = refusal row `no_stems`. No code. |
 | G8 | 4. Length: 8 bars hip-hop/pop/reggaeton/trap, 16 house/techno/EDM/trance | `INTRO_BARS = 8` (`native_intro.py:85`; `mix.deck.INTRO_BARS`, every deck). The loop is 4 bars twice (`intro.py` `prepare_track`). | `analysis/genre_record.py` (`family`, `margin`), `analysis/bpm_priors.json` (`genre_margin_floor` 0.15), `genre_rules.json` family list. | No genre-to-length rule. | `intro_anchor.py`: `intro_bars_for(family, margin, bpm)` with the table in section 2, rule 6. `intro_loop.render_loop` repeats the 4-bar window `N/4` times. `INTRO_BARS` stays untouched for Mix decks. |
 | G9 | 5a. Splices at every loop seam: 5-10 ms equal power, placed 5-10 ms before the downbeat transient | `LOOP_XFADE_BEATS = 0.25` (`intro.py:51`), i.e. 1/16 bar = about 117 ms at 128 BPM, raised-cosine from the phrase tail into the source preroll (`intro.py:308` `smooth_loop_seam`); a 3 ms ease when the preroll is unusable ("direct"). Not tied to a transient. | `fades.py` `crossfade_gains(n, rho)` (equal power at rho 0, equal gain when coherent), `crossfade`, `declick` (5 ms); `analysis/attack.py` `attack_times` (10 % rise) to find the transient. | Seam is 15x longer than the owner's, not aligned to an attack. | `fades.py`: add `splice_at(out_audio, in_audio, rate, attack_s, *, length_ms=8.0, lead_ms=7.5)`: crossfade of `length_ms` that **ends** `lead_ms` before `attack_s`, using `crossfade_gains` with the measured correlation. Loop seam uses it at attack-placed downbeat `d_k` of the window start; the incoming clip is the source audio just before the window, so the kick attack itself is never inside the fade. `smooth_loop_seam` and `LOOP_XFADE_BEATS` are not used by v2. |
@@ -63,8 +68,7 @@ intro bar [owner]; the 0.5 bar limit [#311 `PICKUP_BAR_FRACTION`]. Longer = `lea
 
 **Rule 3: grid check.** Over the first 8 bars from the anchor and over the loop window (rule 7): std of
 attack-to-attack downbeat intervals < 5 ms [owner]. On the whole song, `beat_grid.decide` mode `static`
-[train] and no `tempo_change_flags` [train] inside either window. Fail: flag `live_drift` or `tempo_change`; a different
-window is tried (rule 7); if none passes, refuse with that reason. No warp [row 5].
+[train] and no `tempo_change_flags` [train] inside either window. Fail: flag `live_drift` or `tempo_change`. A different window is tried (rule 7). A drifting song is then rescued by the single-ratio loop stretch of section 7.1 (not a keyframe warp); if that fails too, refuse with the reason. No keyframe warp [row 5].
 Tracker quantisation 20 ms [train, `beat_grid.QUANTISATION_MS`] is why the std is taken on attack times, not tracker times.
 
 **Rule 4: `B_groove`.** Per-bar drum-stem RMS from the rigid grid. Bar `b >= B0` qualifies when drum RMS >= 0.4 x the
@@ -87,15 +91,32 @@ opening has no attack to align to. Whichever mode, the song after the hand-over 
 `afrobeats`, `arabic` [mine]. Genre margin < 0.15 [train `genre_margin_floor`] or unknown family: 8 [mine]. If
 `N = 16` would exceed 40 s (BPM < 96) use 8 [mine]. The families are the 17 keys of `genre_rules.json`.
 
-**Rule 7: loop source (method A).** Stems `drums + bass`. Candidates are all 4-bar windows `[k, k+4)` starting on any bar. A window may lie anywhere in the song, before or after the anchor, because the loop is copied out of the stems. Candidate
-filter: window grid check (rule 3); tempo within 2 % of the anchor bars [#311 `tempo_mismatch` 0.02]; no gap > 15 dB
-under its mean [#311 `DONOR_MAX_GAP_DB`] nor below -45 dBFS [#311 `DONOR_MIN_WINDOW_DBFS`]; drum spread <= 6 dB
-[#311 `DONOR_MAX_SPREAD_DB`]; repetition >= 0.5 [#311 `DONOR_MIN_REPETITION`]. Score = drum RMS and onsets-per-bar (z over
-the candidates) minus bleed (share of 50 ms vocal-active frames [train `vocal_activity`], plus
-`drum_vocal_coupling` over 0.15 [#311 `COUPLING_OK`] at weight 5 [#311]) plus 3.0 x bass-chroma fit to the first 4 anchor bars
-[#311 weight, uncalibrated] minus seam excess over 3 dB at 0.15 [#311]. The weights of the two new terms
-(drum z, onset z) are 1.0 each [mine]. Highest score wins; ties go to the earlier window. No candidate: refuse
-(`no_loop_window`). Method B is not built.
+**Rule 7: loop source (method A, the owner's scoring of 4 Dec).** Candidates are 4-bar windows of the **drums stem**,
+stepped by 4-bar phrases counted from the anchor: `W_k = Drums[B_4k : B_4(k+1)]`; the first 2 bars and the last 4 bars of
+the track are excluded [owner], so the first candidate is `k = 1`. Hard filters before scoring: exactly 16 beats (4/4
+only; a window whose downbeat spacing is not 4 beats is rejected, the `odd` test of `select_donor`) [owner]; the grid check
+of rule 3; no fade-in or fade-out (per-bar drum RMS steps all of one sign over the 4 bars and a total change > 3 dB)
+[mine]; no dead air (a 0.4 s stretch > 15 dB under the window mean or under -45 dBFS) [#311 `DONOR_MAX_GAP_DB`,
+`DONOR_MIN_WINDOW_DBFS`]. Each score is normalised to 0-1 over the candidates:
+
+| Score | Weight | Definition [owner] | Existing code it maps to |
+|---|---|---|---|
+| `S_low` | 30 % | RMS of the drums window below 120 Hz, relative to the loudest 4-bar drum window in the track | `ears.common.band(x, rate, None, 120)`; `grid.kick_strength` (30-120 Hz) as the cross-check |
+| `S_steady` | 25 % | mean cosine similarity of the onset-strength envelopes of bar 1 vs bar 2 and bar 1 vs bar 3 | `analysis/onset_odf.odf`; #311 `intro._onset_env` (same job, import one) |
+| `S_clean` | 25 % | `E_d / (E_d + 1.5 E_v + 0.5 E_o)` over the window, E = mean square of the drums, vocal and other stems | `mashup.analyse` per-bar `drums_db`, `vocal_db`, `other_db` (dB to power, averaged over the 4 bars) |
+| `S_hats` | 10 % | RMS 4-14 kHz of the drums window, relative to the track's highest 4-bar value | `ears.common.band(x, rate, 4000, 14000)` |
+| `S_seam` | 10 % | last 100 ms of bar 4 against the last 100 ms of bar 3 (spectral and level distance, 1 = identical), and the start of bar 1 against the start of bar 5 in the source; 0 for a window that ends on a crash or an unresolved roll | `intro.loop_seam` (level step); crash = a >= 6 dB rise of the 4-14 kHz band in the last 100 ms with no decay inside the window; roll = >= 6 drum onsets in the last 250 ms with shrinking gaps [crash and roll definitions mine] |
+
+Total = 0.30 `S_low` + 0.25 `S_steady` + 0.25 `S_clean` + 0.10 `S_hats` + 0.10 `S_seam`; highest wins; windows within 3 % of
+the best total: the earlier one [owner]. **The weights are the owner's starting values, not tuned.** PR-0's benchmark and
+the T11 report on private songs are what measure them; they change only with those numbers in the PR. No candidate:
+refuse (`no_loop_window`). Method B is not built.
+
+**Optional bass layer** [owner]: for families `house`, `techno` (tech house is read as `house`) and `reggaeton`, when the
+vocal-active share (`mashup.vocal_activity`: 50 ms frames, p95 - 15 dB and > -45 dBFS) in `W_best` is <= 2 % [mine: "near
+zero"], blend 40 % [owner 30-50 %, my pick] of the bass stem of the same window under the loop. The customer control
+"drums only / drums + sub-bass" (section 5.4) overrides the family default. Sub-bass-safe splices (section 7.2) apply
+only when the bass layer is on.
 
 **Rule 8: loop render and level.** Loop = 4-bar window copied at attack-placed downbeats, repeated `N/4` times, `N` bars
 total, at the song's bar length. Gain per `loop_level_gain` (row G15); peak cap [#311 `BED_PEAK_MARGIN_DB` 1.5].
@@ -106,14 +127,19 @@ measured correlation (equal power when uncorrelated, which is the owner's law; e
 the same material, which avoids a +3 dB bump at a loop seam) [train]. Output starts 10 ms before the first attack
 (`fade_in` 6 ms [#311 DJAI-322] ends before it) [mine].
 
-**Rule 10: polish.** Mute the last `m` beats of the loop bed before the hand-over: `m = 1` for `N = 8`, `m = 2` for
-`N = 16` [owner 1-2, my pick per length]; 5 ms `declick` at the mute start [train]. Pickup overlay added after
-the mute. Optional HPF sweep, off by default [owner "optional"]: 20 -> 250 Hz [owner] over the 2 beats before
-the mute [mine], exponential in frequency [mine], cutoff updated every 64 frames [train item 28].
+**Rule 10: transition FX.** Replaced by section 6, which merges the recipe's mute and HPF sweep with the owner's later
+effects: one shared post-FX stage, three customer levels (Clean / Club / Hype), and the concrete effect chosen from the
+BPM. The recipe's "mute the last 1-2 beats" is section 6's beat-4 mute (`m` beats, 15 ms fade; `m` = 1 for `N = 8`, 2 for
+`N = 16`); the recipe's "HPF sweep 20 -> 250 Hz over the last 2 beats" is its preset `light`. There is one sweep function.
 
-**Rule 11: export.** Uniform gain so the true peak is -3 dBTP, no compression or limiting [#311 `CEILING_DBTP`]; MP3 + JSON
-+ markdown report; per-song failure never stops the batch; `--resume` as in #311. Minimum song length 60 s
-[#311 `MIN_SONG_SECONDS`, enforced before stem separation].
+**Rule 11: export, level and tags.** Edits are **not remastered** [coordinator, 4 Dec]. No uniform gain to a ceiling (this
+replaces #311's -3 dBTP gain, `CEILING_DBTP`): the song part is sample-identical to the source. Output true peak <=
+source true peak + 0.1 dB **and** <= -0.3 dBTP; integrated LUFS within +-1.0 LU of the source. If the source peak is above
+-0.3 dBTP, one downward gain of exactly (-0.3 - source TP) is applied to the whole file and recorded; if that is more
+than 1.0 dB the song is refused `peak_limited` (the LUFS rule would fail). The -6 dBTP mastering ceiling (DJAI-347)
+applies only to an edit that goes through the mastering chain, which `intros` does not. MP3 320 kbps with the LAME/Info
+header, as `audio_io.encode_mp3` already writes it; WAV master kept (`--keep-wav`). Minimum song length 60 s [#311
+`MIN_SONG_SECONDS`, enforced before stem separation]. Per-song failure never stops the batch; `--resume` as in #311.
 
 ## 3. What of #311 changes or goes (no junk)
 
@@ -123,7 +149,7 @@ the mute [mine], exponential in frequency [mine], cutoff updated every 64 frames
 |---|---|---|---|
 | Native intro finder and builder (windows ending on the first vocal, kick-copy, fill to 8, native riser) | `native_intro.py` (686 lines): `find_native_intro` 342, `build_native_intro` 576, `find_kick_loop` 166, `kick_layer` 187, `passage_loop`, `intro_equivalents`, `add_intro_riser` 488 | **Remove.** Keep and move: `kick_slots`, `kick_hits` (to `intro_anchor.py`), `bar_pickups` logic (rule 4 pickup), `measure_intro_seam` 541 (generalised from 8 bars to N, used as an acceptance metric, section 4) | The song no longer starts at "the 8 clean bars before the first vocal"; the intro is always a drums + bass loop, so there is no native passage, no fill and no kick to copy in |
 | `effective_cue`, `ENTRY_*`, `CUE_*`, `MAX_ENTRY_BAR` | `native_intro.py:271` | Remove | Everything is keyed to the first sung entry |
-| Riser (`pick_riser`, `riser_gain`, `add_intro_riser`, `RISER_*`, `intro_riser` args of `build_deck`) | `native_intro.py`, `cli.py:129-141,195` | Remove | Off by default since 1 Dec; replaced by the mute (row G11). The `fx` bank stays for Mix |
+| Riser (`pick_riser`, `riser_gain`, `add_intro_riser`, `RISER_*`, `intro_riser` args of `build_deck`) | `native_intro.py`, `cli.py:129-141,195` | Remove | Off by default since 1 Dec. Section 6's riser is built from the existing `fx.render_fx` presets, not from this code. The `fx` bank stays for Mix |
 | `confirmed.py`, `confirm-requests` / `confirm-apply`, `analyze()` hook | `confirmed.py` (154), `cli.py`, `analyze.py` (17 lines), 2 test files | Remove from the intros set | They exist to fix the cue (first vocal). The anchor is a groove bar found from stems and grid. Open question 3 asks whether Mix still wants it |
 | Generated bed path for intros (`prepare_track` with `make_intro`, `restrain_accompaniment`, `other_down` tiers, `assemble_prefix`) | `intro.py`, `intro_audio.py` | **Keep for Mix** (`mix.deck`, every deck has an 8-bar intro); intros v2 does not call it | Mix is not part of this change. `select_donor` is *copied into `intro_loop.py` and trimmed* (rule 7), then the two copies are compared in PR-2 so the helpers (`_gap`, `_onset_env`, `drum_vocal_coupling`, `loop_seam`) are imported from `intro.py`, not duplicated |
 | `intros.py` run loop, report rows, markdown, `fade_in`, `--resume`, uniform gain | `intros.py` | **Keep, adapt** | Only the `cli.build_deck(...native_intro...)` call changes to the new pipeline; report row fields change (anchor, B0, start class, N, loop bar, splice list, polish) |
@@ -134,7 +160,7 @@ the mute [mine], exponential in frequency [mine], cutoff updated every 64 frames
 | Tests | `test_lean_native_intro.py` (940), `test_lean_confirmed*.py` (247), most of `test_lean_intro_flags.py`, `test_lean_intros*.py` | Remove those for removed code; rewrite the rest to section 4 | |
 
 Recommendation: **do not merge #311 and then strip it.** About 600 of `native_intro.py`'s 686 lines and all of
-`confirmed.py` would be merged and removed within days. Land v2 as three PRs off main (section 5) that carry over only
+`confirmed.py` would be merged and removed within days. Land v2 as the PRs of section 9, not as edits on top of #311, that carry over only
 the kept pieces above, then tag `archive/intros-311-20261204`, remove the branch, and close #311 (AGENTS.md, DJAI-193). The
 owner decides this (open question 3).
 
@@ -155,44 +181,286 @@ about the synthetic song or the private set named in the row. Seeds: 20 per case
 | T3 pickup | 2, 9 | a vocal/snare pickup of 0.25 bar before bar 1; same with 0.5 and 0.75 bar | anchor == B0 for 0.25 and 0.5 bar (within 2 ms); 0.75 bar = `lead_in`, skipped in club edit; the overlaid pickup differs from the source by <= 1e-4 (full scale) outside the 8 ms fade; its onset lands at output downbeat - pickup length +-1 ms |
 | T4 skit | 4, 5 | 4 / 6 / 8 bars of beatless pad with speech, then the groove; drum bleed at 0.3 x and 0.5 x median in the skit bars (boundary of 0.4) | `B_groove` == truth bar, 20/20; bleed 0.3 x -> skipped, 0.5 x -> `B_groove` is the first bleed bar (the boundary does what the rule says); a one-bar impact 3 x median inside the pad is **not** the anchor; club output has no sample of the skit (normalised cross-correlation of the skit against the whole output < 0.1); `--full-intro` output after the hand-over equals the source from `t_audible` to the end (max abs diff <= 1e-6 after undoing the uniform gain) |
 | T5 live drift | 3 | drummer jitter sigma 2 ms, 5 ms, 8 ms and a +2 % tempo ramp | sigma 2 ms: std < 5 ms, passes 20/20; sigma 8 ms and the ramp: std >= 5 ms, flagged `live_drift` 20/20; a window with std >= 5 ms is never used as a loop; no warp applied (sample-identical song part) |
-| T6 loop source | 7 | song with a vocal-bled verse (bars 0-8), a weak-drum break, a strong drop at bar 16, and a second clean drop at bar 40 | winner starts inside a drop; its vocal-active share <= 5 %; a window with 20 % more drum RMS but 30 % vocal-active share loses (bleed outweighs energy); the winner's bar index is written to the report (records whether "just after the first drop" wins, no mark) |
+| T6 loop source | 7 | one song with three 4-bar windows after the anchor: a fill-heavy window (snare rolls, a crash on the last beat), a vocal-bleed window (vocal at -20 dBFS leaking into the drums) and a clean groove, in all 6 orders, 20 seeds; plus a fade-in window, a 3/4 window and a window with a 2 s dead stretch | the clean groove wins 100 % of runs; the fade, 3/4 and dead-air windows never win; every score is in [0,1] and the weights sum to 1.00; a window within 3 % of the best total but later loses to the earlier one; vocal-active share of the winner <= 2 %; the winner's bar index goes in the report (does "just after the first drop" win? recorded, no mark) |
 | T7 lengths | 6 | hip-hop 90 BPM, pop 100, reggaeton 95, trap 140, house 124, techno 130, EDM 128; every one of the 17 families; margin 0.1; 70 BPM house | N = 8 for the four owner families, 16 for house/techno/edm, as the table; margin < 0.15 gives 8; 70 BPM house gives 8 (40 s cap); intro length equals `N x bar_s` within 1 ms |
 | T8 splice | 9 | click-kick track at 90 and 128 BPM; seam length swept 5, 8, 10 ms and lead 5, 7.5, 10 ms | splice ends 5-10 ms before the 10 % attack, +-1 ms; kick attack time in the output within 0.5 ms of the grid; kick peak after the splice >= 0.98 x source peak; no seam click: `measure_intro_seam` `seam_jump_excess_db` and `seam_click_db` below the `ears.introcheck` limits (`SEAM_JUMP_DB`, `SEAM_CLICK_DB`) at every seam and at the hand-over; for identical material the summed gain stays within 0.5 dB of unity |
-| T9 polish | 10 | 8-bar and 16-bar renders, sweep on and off | the last `m` beats of the bed: peak <= -80 dBFS (muted) while a pickup overlay, if any, is intact; 5 ms ramp at the mute start; sweep on: energy under 100 Hz in the last two pre-mute beats >= 20 dB below the first two; sweep off: sample-identical to the unswept render; the mute never touches the song part |
-| T10 level and export | 8, 11 | every case above | loop drums + bass bar RMS within 3 dB of the song's over the first 4 anchor bars; true peak = -3.0 +-0.1 dBTP; song part sample-identical to the source after undoing the single gain (<= 1e-6); same input twice gives byte-identical audio |
-| T11 private songs | all | the 30 private-release songs; stems for 01-24 and 29 from the MVSEP release, the rest from `stems_local` | **Gates (100 % of songs not refused):** length, splice placement, song-part identity, peak and level as T8-T10; no vocal-active share above 5 % in the loop window; `B_groove >= B0`. **Reported, no mark** (first measurements, DJAI-352 forbids tuning to the ear): share of songs `clean`/`pickup`/`lead_in`; share with `B_groove > B0`; grid-check pass rate; refusals by reason; where the loop winners sit (bar index and section). Target, not gate: <= 20 % refused [mine]; if more, the report names the reasons and the constant is *not* relaxed in the same PR |
+| T9 FX and polish | 10, 8 | section 6's tests, one per effect, on 8-bar and 16-bar renders | as listed in section 6; plus the shared stage: FX bus below 120 Hz in the window B1 +-5 ms is below -60 dBFS, and the song part is untouched |
+| T10 level and export | 8, 11 | every case above | loop drums bar RMS within 3 dB of the song's drums over the first 4 anchor bars; output true peak <= source true peak + 0.1 dB and <= -0.3 dBTP; integrated LUFS within +-1.0 LU of the source; song part sample-identical to the source (<= 1e-6, after undoing the one recorded gain if any); same input twice gives byte-identical audio |
+| T11 private songs | all | the 30 private-release songs; stems for 01-24 and 29 from the MVSEP release, the rest from `stems_local` | **Gates (100 % of songs not refused):** length, splice placement, song-part identity, peak and loudness as T8-T10, the drift test of section 7.7; no vocal-active share above 5 % in the loop window; `B_groove >= B0`. **Reported, no mark** (first measurements, DJAI-352 forbids tuning to the ear): share of songs `clean`/`pickup`/`lead_in`; share with `B_groove > B0`; grid-check pass rate; refusals by reason; where the loop winners sit (bar index and section). Target, not gate: <= 20 % refused [mine]; if more, the report names the reasons and the constant is *not* relaxed in the same PR |
 
 What the acceptance cannot say: that any of it sounds right. The reports say "implemented / measured on these
 songs / listening accepted: none" and stop there.
 
-## 5. PR breakdown and order
+## 5. Edge cases, outputs, performance, controls
 
-All three branch from main **after #404 merges** (they import `analysis/audit.py`, `attack.py`, `timeline.py`,
-`beat_grid.py`, `tempo_map.py`, `mashup.py`, `fades.py`). Until it merges, a PR can be stacked on `claude/peaceful-mayer-5lwyub`.
-Each PR has its own unit tests and green CI; none changes Mix.
+Status of every row: **planned**. "Gap" = no code exists; "exists" = code to reuse. Tests follow DJAI-352: a failed check
+means the song is refused or falls back, never that the owner reviews it by hand.
 
-1. **PR-1 Anchor** (`intro_anchor.py`, `analysis/audit.py` `first_audible_s`, `tools/analysis/synth_testset.py`
-   `intro_case`, `intros plan` CLI that prints start class, B0, `B_groove`, N and the grid check per song, no audio).
-   Tests T1-T5, T7. Gives the first real-song numbers (T11 reported part) with no audio rendering risk.
-2. **PR-2 Loop, splice, polish** (`intro_loop.py`, `fades.splice_at`, `measure_intro_seam` generalised and moved,
-   helpers imported from `intro.py`). Tests T6, T8, T9, T10 (render side). Needs PR-1's interface (`anchor` dict) but
-   not its CLI; can be built in parallel by a second agent that owns `intro_loop.py` and `fades.py` while PR-1's
-   owner keeps `intro_anchor.py`, `audit.py`, `synth_testset.py`; merge order 1 then 2.
-3. **PR-3 Command and cleanup** (`intros.py`, `cli.py intros --full-intro --hpf-sweep`, `intro_flags.py`,
-   `intro_rules.py`, port of `MIN_SONG_SECONDS` and its tests, `docs/LEAN-PIPELINE.md` section, `HANDOVER.md` "Latest
-   results", private-song runner and report, T11). Same PR: tag `archive/intros-311-20261204`, close #311, delete its
-   branch (AGENTS.md, DJAI-193); permanent local deletion stays the owner's.
+### 5.1 Edge cases
 
-Helper models (DJAI-300): coordinator on Opus; Sonnet for PR-1 and PR-2 code and tests; Haiku for the mechanical
-removals in PR-3; the T11 measurement run is a measurement campaign (Opus judges only the numbers, not audio).
+| Item | Method and limits | Maps to | Test |
+|---|---|---|---|
+| Half/double time under 85 BPM | If the BPM after `bpm_window` folding is < 85 **and** the doubled tempo lies in the genre window or `octave_ambiguous` is set, the intro length is counted at the doubled tempo: `N = 8` becomes 4 real bars (one pass of the 4-bar window, no loop seam), `N = 16` becomes 8 [mine]. Otherwise unchanged. The 40 s cap of rule 6 stays. Limit: depends on the BPM fold being right | exists: `bpm_window.fold_to_window`, `choose`, `octave_ambiguous`, `prior_logp`; gap: the length rule in `intros.intro_bars_for` | synthetic trap at 70 BPM with `bpm_alt` set: 4 real bars; same tempo with a house label (no double reading): unchanged; 90 BPM: unchanged |
+| Exactly 16 beats | A window is a candidate only if its four bars are 4 beats each (`downbeat_beats` spacing); 2/4, 3/4 and odd bars are rejected; a song with no 4/4 window is refused `meter_not_4_4` | exists: the `odd` check in `intro.select_donor`, `grid.downbeat_beats` | T6 (3/4 window never wins); synthetic 3/4 song refused |
+| Fade-in / fade-out windows | Rejected when the four per-bar drum RMS values step in one direction and the total change is > 3 dB [mine] | gap (small): `intro_loop.is_fade`; levels from `mashup.analyse` | T6 (fade window never wins); a steady window with +-1 dB bar noise passes |
+| Mono compatibility | Crossfade and bass blend must not cancel in L+R: the crossfade correlation is measured on the sides actually mixed (`fades.correlation`), the bass layer is summed in phase with the drums, and a source flagged `anti_phase`/`dual_mono` by `preflight.channel_flags` is handled in mono (no width FX). The mono-fold report of PR #385 (open) is the song-level input once it lands | exists: `fades.correlation`, `crossfade_gains`; `analysis/preflight.channel_flags`; PR #385 mono-fold block (open, not on main) | the L+R energy of the rendered intro is within 1.5 dB of the mean of the L and R energies over the whole intro, and through every splice the L+R level never dips > 1 dB below its neighbours; an anti-phase fixture is flagged and gets no width FX |
 
-## 6. Open questions (only the owner can answer)
+### 5.2 Outputs
 
-1. **Full intro mode:** the drum loop still goes in front of the kept skit/pad (the plan), or does a song that opens
-   with a skit get no loop at all in this mode?
+| Item | Decision | Maps to | Test |
+|---|---|---|---|
+| Hot cues, Rekordbox XML, Serato GEOB, Traktor | **Decided: dropped** ("keep it dropped", DJAI-357 stands). Not planned, not an open question. No crate/folder export either. | n/a | none (nothing to test); a test asserts that no cue/XML/GEOB writer exists in `intros` |
+| Camelot key in the key tag, BPM tag, filename `Artist - Title (8A - 126 BPM - Intro Edit).mp3` | Planned as an **option, default off**. Camelot from the analysis key (`analysis/key_notation.to_camelot`), BPM = the song's BPM rounded to an integer, artist and title from the analysis metadata (`analysis/metadata.clean_title`, `split_artists`). Limit: `audio_io.MP3_CLEAN` strips all metadata (DJAI-272: the delivered file names no tool); the tags are added **on top of** it with `-metadata` for TKEY, TBPM, artist and title only, so no tool name appears. A missing artist or title drops that part of the filename, a placeholder (`is_placeholder`) counts as missing. Folder sorting is just the filename sorting by key then BPM; no crate files. | exists: `key_notation`, `metadata`; gap: tag writing in `audio_io.encode_mp3` | decode the MP3's tags with ffprobe: TKEY and TBPM equal the report values; no `encoder`/`TSSE` tag; the filename matches the pattern; a song without artist gets `Title (8A - 126 BPM - Intro Edit).mp3` |
+| Own output directory, originals untouched | Already a rule (AGENTS.md); `run_intros` writes to `--out` | exists | the source file's SHA-256 is unchanged after a run |
+| "Needs review" report | There is no manual review (DJAI-352). Songs that fail grid confidence, `no_groove`, `no_loop_window`, `peak_limited`, `live_drift` (unrescued) are **refused** with a reason row, or fall back to the Clean level where the transition FX are the cause. The report lists refusals and fallbacks per rule id | exists: `intro_flags`, `intro_rules`, `refused_row` | T11 report; every refused song has a flag and a reason; no song has an empty status |
+
+### 5.3 Performance
+
+| Item | Decision | Maps to | Test |
+|---|---|---|---|
+| Fast path: clean instrumental 4-bar section from the mix without separation | **Not viable under the new anchor.** `B_groove` is defined on the drums stem and rule 7 scores the drums stem, so separation is needed before either decision. A mix-only loop would also carry melody, contradicting the drums-only loop. Not in v2. If the owner wants it later it is a separate "instrumental loop" mode with its own tests. | gap | none |
+| FP16 GPU separation | Not in the intros PRs. Checked: `stems_local.py` has no half-precision path (no `half()`, autocast or bfloat16 found). Belongs to the stems work (DJAI-182, 185); intros only calls the existing separator | gap, outside this plan | none |
+| Stems cached by source SHA-256 | Partly exists: the analysis and the stems are cached per song in `WORK/<stem>/` (`analyze.py`, `load_stems`), so switching between 8 and 16 bars (or Intro/Outro) re-renders from cached stems without re-separating. The cache is keyed by **file stem**, not by content hash; `energy.py` keys only its lookup cache by SHA-256. A renamed or replaced file with the same stem would reuse stale stems | exists (by stem); gap: content key | switching `N` between two runs performs zero separator calls (counted with a stub); replacing the audio under the same file stem invalidates the cache (SHA-256 recorded in `analysis.json` and compared) |
+
+### 5.4 Controls (customer-visible)
+
+| Control | Values | Maps to |
+|---|---|---|
+| Length | Auto (rule 6, default), 8 bars, 16 bars | `intros.run_intros(bars=...)`; the 40 s cap still applies to a forced 16 |
+| Loop content | Drums only (default), Drums + sub-bass (rule 7 family default can be overridden) | `intro_loop.pick_loop(bass_layer=...)` |
+| Transition Energy | Clean / Club (default) / Hype (section 6) | `intro_fx.plan_fx(level, bpm, ...)` |
+| Product | Intro (default), Outro, Intro + Outro (section 7.4) | `intros.run_intros(product=...)` |
+| Mode | Club edit (default) / Full intro (rule 5) | `--full-intro` |
+| A/B preview of bars 7-10 against the original start | The report gives the render's bar-7-to-10 span (`preview_span_s`) and the source's first 4 bars (`original_span_s`); the site-v3 player (BUILD-LIST 39-43: PRs #375 and #376, both open) plays them if it can load a file plus two spans. Until they merge this is a gap on the site side, not an engine one | PRs #375/#376 (open) |
+| Non-destructive output | own directory, source unchanged | exists |
+
+## 6. Transition FX
+
+All planned, none built. One post-FX stage, `intro_fx.post_fx`, applies the golden rules to every effect's output; no
+effect repeats them. The customer sees **one** control, "Transition Energy". Recommendation: the per-effect dropdown
+is **not** a customer control; it stays as a hidden `--fx <name|none>` option for tests and for the owner's own trials,
+so the customer interface stays one setting (the owner can still choose "None" by picking Clean).
+
+### 6.1 Reuse first (DJAI-368)
+
+| Need | Existing code | Fit |
+|---|---|---|
+| HPF sweep | `mix/effects.hp_sweep(x, rate, f0, f1, curve)`: STFT mask, cutoff rising exponentially, starts dry with a 20 ms crossfade, tested in Mix | **Reuse, one sweep function.** The owner's biquad with carried state is a different implementation of the same effect; the STFT version already has no block-edge clicks, so the plan keeps it and adds only the parameters (`f0`, `f1`, last 15 ms dry). Presets: `light` 20 -> 250 Hz (the recipe's), `subtle` 30 -> 800 Hz, `dramatic` 30 -> 2500 Hz, `club` 30 -> 600 Hz. If PR-2 measures a zipper click or a failed monotonic test, switch to the sosfilt biquad then; not before |
+| Riser | `fx.render_fx` presets `uplifter`, `whoosh`, `tonal_riser` (noise through a rising filter, seeded, `PEAK_CAP_REL` 0.5, `transition_fx.RISER_PATH`) | Reuse with a preset tuned to band-pass Q 4, 200 Hz -> 8 kHz, gain -40 -> -12 dBFS, cut 5 ms before B1; PR-2 checks that `FxPreset` can express it, else adds the preset to `fx.py` (the bank, not a second generator) |
+| Snare roll | `fills.make_fill`, `transition_fx.ROLLS` (`snare_roll`) | Reuse the roll **grid**; the owner's source is a snare slice cut from `W_best` itself (gap: slice finder) |
+| Reverse / suck-back | `transition_fx` `reverse`, `sucker`, `rev_cymbal` presets (library sounds) | The owner's version reverses the song's own first beats from B_first: gap; fall back to `sucker` when the slice is unusable |
+| Echo | `mix/effects.echo_out` (high-passed at 250 Hz, feedback 0.5, mono-in repeats) | Reuse the structure; the dub throw needs ping-pong, a 400 Hz-3 kHz band-pass and feedback 0.45: gap (a parameter extension, not a second echo) |
+| Duck / sidechain | `mix/effects` lift guard, `mix._place_riser` levels | check reuse in PR-2 |
+| Width, tape stop, sub-kill | none | gap |
+| Crossfade law and declick | `fades.crossfade_gains`, `declick` | reuse (rule 9) |
+
+### 6.2 Effects
+
+Positions are counted back from `B1`, the downbeat where the song enters. "dry" = untouched loop audio.
+
+| # | Effect | DSP | Limits | Test (CI, synthetic) |
+|---|---|---|---|---|
+| 1 | HPF sweep | `hp_sweep` over the last 2 or 4 beats of the loop, exponential cutoff (presets above), last 15 ms before B1 dry | the drums-only loop has little below 150 Hz after the sweep: that is the point; on a loop with no bass the effect is mild | energy below 100 Hz falls monotonically across the sweep (per-beat values, tolerance 0.5 dB); no discontinuity at STFT hop edges: max sample step across a 512-sample boundary <= 3 x the p99 step elsewhere |
+| 2 | Beat-4 mute | the last `m` beats of the loop bed go to silence with a 15 ms fade-out; optional: the detected vocal pickup plays solo in the gap (rule 2/4 pickup span) | merged with the recipe's "mute the last 1-2 beats" | gap RMS < -60 dBFS with no pickup; with a pickup only the vocal-stem energy is present (loop-stem residual < -60 dBFS in the gap) |
+| 3 | Noise riser | seeded pink or white noise over the last 2 or 4 bars, band-pass Q 4 sweeping 200 Hz -> 8 kHz, gain exponential -40 -> -12 dBFS, cut 5 ms before B1; optional -6 dB sidechain pump on each quarter note | deterministic by seed (the song's file stem hash, as `native_seed`) | envelope peak within 5 ms before the cut; identical bytes on two runs; the item-(g) peak and LUFS rules still pass |
+| 4 | Snare roll | the loudest 1-5 kHz hit in `W_best`, a 1-beat slice from 5 ms before it; final bar: eighths on beats 1-2, sixteenths on beat 3, beat 4 silent or one hit; HPF rising 150 Hz -> 1.2 kHz, gain -6 -> 0 dB | refuse when no clear snare (the hit must be >= 6 dB over the window's median 1-5 kHz level [mine]); fall back to effect 1 | every roll hit within +-2 ms of its grid slot; fallback taken on a snare-less fixture |
+| 5 | Reverse suck-back | 1-2 beats from B_first reverberated or exponentially decayed, reversed, faded -36 -> -9 dBFS, peak lands on B1 | uses the song's own audio before it plays: the slice is also heard normally right after, which is the effect | swell peak within 5 ms before B1 |
+| 6 | Stereo width collapse | M/S over the last 2 bars: Side scaled 100 % -> 0 % | none when the loop is already mono (skip, flag `mono_loop`) | inter-channel correlation >= 0.99 by the last intro sample; the song's first bar is untouched (byte-identical) |
+| 7 | Tape stop | last 1-2 beats resampled with a continuous rate curve 1.0 -> 0.15, then a 10 ms fade | pitch falls: avoid on a loop with sustained tonal content (bass layer on) -> Hype picks the riser instead | the rate curve is monotonic non-increasing; no click (max sample step <= 3 x the p99 step before it); silent (< -60 dBFS) by B1 - 5 ms |
+| 8 | Dub echo throw | the last snare hit (beat 4 of bar N-1, or beat 2 of bar N) goes to a stereo ping-pong delay, dotted eighth or quarter, feedback 0.45, band-pass 400 Hz-3 kHz; the dry drums after it are muted; the tail may run into the song's bar 1 but stays high-passed | refuse when no snare there; the tail under the song is a mix of two things, so it is the only FX allowed past B1 - 5 ms (golden rule R3) | echo taps within +-2 ms of the grid; each tap lower than the one before; tail energy below 120 Hz < -60 dBFS |
+| 9 | Sub-kill | 24 dB/oct HPF at 140 Hz over the last 2 beats (static, last 15 ms dry) | the simple alternative to 1; used when the sweep test fails or the loop has a bass layer | energy below 100 Hz drops >= 20 dB across that region |
+
+### 6.3 Golden rules, one shared stage
+
+| Rule | Method | Test |
+|---|---|---|
+| R1 | when a riser or reverse swell plays over the last beat, duck the loop by 2.0 dB [owner 1.5-2.5, my pick]; the sum must satisfy rule 11 (peak <= source + 0.1 dB and <= -0.3 dBTP; the owner's "0 dBFS" is looser, the stricter applies) | duck depth measured 2.0 +-0.5 dB; peak rule holds on the sum |
+| R2 | every generated layer (riser, swell, echo) passes a steep 120 Hz HPF (4th order, 24 dB/oct) | each layer's energy below 80 Hz < -40 dB re its total |
+| R3 | all FX are cut or ducked by B1 - 5 ms, except a high-passed echo tail | in B1 +-5 ms the FX bus energy below 120 Hz is < -60 dBFS |
+
+### 6.4 Energy levels and the Auto choice
+
+Auto uses the analysis genre and the BPM **after** `bpm_window`'s fold; **the BPM decides** when they disagree (an
+effect is a tempo feel, a genre label is a vote), and a disagreement is recorded as `fx_genre_conflict`.
+
+| BPM class | Range | Typical genres | Club (default) | Hype |
+|---|---|---|---|---|
+| A | 85-115 | hip-hop, R&B, reggaeton, pop | beat-4 mute (`m` = 1) + width collapse; suck-back instead of the mute when the loop is melodic (definition below) and BPM <= 100 | tape stop; suck-back if melodic |
+| B | 118-132 | house, disco | 2-beat HPF sweep (30 -> 600 Hz) + width collapse | 4-bar noise riser (sidechain pump); plus snare roll from 128 BPM up |
+| C | 133-175 | EDM, techno, trance, DnB | 2-beat HPF sweep + width collapse | 4-bar noise riser + snare roll |
+
+Gaps closed [mine]: 115-118 BPM belongs to class B if the family is house/disco/edm/techno, else class A; below 85 uses the
+doubled tempo of section 5.1 and then the table; above 175 is class C. Clean (any BPM): no FX, the pre-transient splices
+only, plus the beat-4 mute only if the customer ticks it. "Melodic" [mine, uncalibrated]: over the first 8 anchor bars the
+median of `other_db - drums_db` (`mashup.analyse`) is >= -6 dB, i.e. the melody stem is within 6 dB of the drums. Where a
+chosen effect refuses (no snare, mono loop), the Club fallback is the sweep, then Clean. Test: for each class and level a
+synthetic song at a representative BPM gets the effect in the table; the 115-118 and >175 cases get the stated class; a
+house-labelled song at 90 BPM gets class A and the conflict flag.
+
+## 7. Further planned items
+
+### 7.1 Elastic loop tempo for drifting live and classic tracks
+
+Method: measure the local BPM over the first 8 bars from B_first (least squares over attack-placed downbeats, the
+`tempo_map.segments` machinery on that span). Stretch the chosen 4-bar `W_best` loop by **one static ratio** to that
+tempo, with Rubber Band in fine mode. This is a single-ratio stretch of a short loop, not keyframe stretching, which was
+dropped because FFmpeg applies tempo changes only in about 23 ms blocks. Limits: ratio within 0.92-1.08, else refuse
+`tempo_far` [mine]; no stretch when the two tempos differ by < 0.2 %, so clean songs stay sample-exact [mine]; one ratio
+cannot follow a tempo that moves *inside* the 8 bars, so the check below can still fail. **Rubber Band availability**:
+the `ffmpeg` on this box has the `rubberband` filter and `stretch.rubberband(pcm, tempo, rate)` already calls it
+(`stretch.py:34`); `pyrubberband` and the `rubberband` binary are **not** installed here and are not needed. Whether this
+FFmpeg build exposes the R3 engine (`engine=finer`) is **not verified**: PR-2 checks it first and uses the default engine
+with a note if absent. The target box (the owner's PC, `docs/SETUP.md` says ffmpeg with rubberband on PATH) is assumed, not
+checked. Test: a synthetic live track with sigma 8 ms jitter and a 1.5 % ramp; after the stretch, the re-tracked
+(attack-placed) loop downbeats match the song's first 8 bars: mean bar length within 0.2 % and cumulative downbeat offset
+within 5 ms (the grid gate) at bar 8; an unstretched control fails that test.
+
+### 7.2 Sub-bass-safe splices (drums + bass mode)
+
+Method: before slicing, the bass layer goes through a 30 Hz linear-phase FIR HPF (no rumble to click). Each splice point is
+then snapped to a **positive-going zero crossing of the < 120 Hz low-pass signal**: the nearest qualifying crossing inside
+the owner's window (5-10 ms before the 10 % attack, rule 9); if none lies inside that window, fall back to the short
+fade of rule 9. The snap moves the splice by at most the window width, so the transient is still never inside the fade.
+Limits: linear-phase FIR delays by half its length, compensated; a loop with no bass layer skips this. Test: on a
+synthetic kick + 45 Hz sub-bass loop, the maximum step of the < 120 Hz band across the seam is <= 3 x the p99 step of that
+band elsewhere in the loop (a plain 8 ms crossfade at a random phase is the failing control), and the splice still ends 5-10
+ms before the attack.
+
+### 7.3 De-bleed gate on the isolated drum loop
+
+Method: a frequency-dependent fast-attack expander on the drums window, 3 bands (< 120 Hz, 120 Hz-4 kHz, > 4 kHz),
+attack 1 ms, release 40 ms, threshold set per band from the window's own inter-hit floor, ratio 2:1 [all mine,
+uncalibrated]; gate open on every drum onset, expand between hits. Applied only when the window's vocal-active share is
+1-5 % (above 5 % the window loses in rule 7 anyway). Default **off** until PR-2's test shows the numbers. **X = 6 dB, Y =
+0.5 dB** [mine]: inter-hit residual RMS (frames where the onset envelope is < 10 % of its peak) drops by >= 6 dB while every
+hit peak stays within 0.5 dB, and the kick-band peaks within 0.5 dB. Test: synthetic drums plus a vocal-like noise band
+injected at -35 dBFS between hits. Nothing like it exists in the repo (gap).
+
+### 7.4 Outro edit (2-for-1)
+
+Method: append `N` bars of the same `W_best` after the last true downbeat before the fade or end: the mirror of rule 4,
+the last bar (counting back from the end, before `audit` tail silence) whose drum RMS is >= 0.4 x the median and has support;
+songs that end on a fade are cut at the downbeat where the fade is below -6 dB of its level [mine]. Same grid, splice
+(rule 9) and checks; the loop stops with a 15 ms fade on a downbeat. Product option Intro / Outro / Intro + Outro
+(section 5.4). Test: the outro's first loop downbeat is an integer number of bars after the last song downbeat (+-2 ms on
+attack times); the song part is sample-identical; an Intro + Outro file has both, with the same loop.
+
+### 7.5 Already-has-DJ-intro detection
+
+Rule [owner]: in the first 8 bars from the anchor, drum RMS >= 0.5 x the median **and** vocal energy < 0.05. The vocal
+measure is read as the share of 50 ms frames that `mashup.vocal_activity` marks active (< 5 %) [mine; the owner's unit
+is not stated]. Status `has_dj_intro`: the song is **skipped, the customer is told, nothing is charged** (a refusal row
+like any other; the billing hook belongs to the web job, `web/jobs.py`, outside these PRs, and stays a gap there). Test: a
+synthetic song whose first 16 bars are drums + bass only is detected 20/20; the same song with vocals at bar 3 is not;
+benchmark case 5 (section 8.4).
+
+### 7.6 MP3 encoder delay
+
+`audio_io.encode_mp3` already writes the LAME/Info header (the "Lavf" mark is kept on purpose, DJAI-272; `libmp3lame` is
+present in this box's FFmpeg). Test: decode the MP3 with ffmpeg and compare to the WAV master: the first-downbeat time
+(attack-placed) differs by <= 1 ms; the same test on a file encoded without the header is the failing control. WAV (32-bit
+float, kept with `--keep-wav`) and AIFF (24-bit, new, a one-line `ffmpeg -c:a pcm_s24be`) are offered as lossless outputs;
+AIFF is 24-bit with TPDF dither [mine].
+
+### 7.7 Automated audio tests on every output (item g)
+
+- **Grid drift:** re-track the export (attack-placed downbeats). The distance from the intro's first downbeat to the
+  song's first downbeat is an integer number of 4-bar units, +-2 ms. The raw tracker is quantised at 20 ms, so the test
+  measures attack times, not tracker times; in CI the fixtures are exact.
+- **Loudness:** integrated LUFS (`loudness._lufs`) within +-1.0 LU of the source.
+- **True peak:** output <= source + 0.1 dB and <= -0.3 dBTP (rule 11). Our house ceiling differs: -6 dBTP (DJAI-347)
+  applies only through the mastering chain, which edits do not use. Where an input is above -0.3 dBTP the stricter -0.3 wins
+  and the gain is recorded.
+
+## 8. Product options that depend on other work
+
+All three need work outside this plan and are built after PR-3.
+
+### 8.1 Quick Edit ("1 chorus")
+
+Keep intro + verse 1 + chorus 1; at the downbeat that ends chorus 1 splice in the `N`-bar `W_best` outro; verse 2 and
+chorus 2 are removed on bar boundaries. Depends on the analysis section labels (`structure/sections.py`, and PR #397 /
+the sections session, which stacks on #387; neither is on main): **no second section finder is written**. Refuse and offer
+the normal edit when chorus 1 is not found with confidence >= 0.6 [mine; the sections work defines its own score, this
+threshold is replaced by its documented one when #397 lands]. Test: the cut is on a downbeat within +-2 ms; the re-tracked grid
+is continuous across the cut (interval std < 5 ms); no vocal cut mid-word (`vocal_active` is false at the cut, within 50 ms).
+
+### 8.2 Acapella-out outro
+
+When the song ends on a chorus with strong vocals (vocal-active share >= 60 % over the last 8 bars [mine]), the last 4
+bars are the vocal stem only with a high-passed echo tail (R2). **Clean-version rule:** if the order is the clean
+version, the exposed acapella must be the clean (masked) vocal (`analysis/clean_edit.py` censor spans); if the clean report
+is not `ok`, acapella-out is refused. Test: non-vocal stems in those bars are < -60 dBFS; the clean check passes; a
+fixture with an unmasked explicit word in the exposed bars is refused.
+
+### 8.3 Customer DJ drop / voice tag
+
+One uploaded WAV, aligned so it ends on bar 8 beat 4 (bar `N` for 16), just before B_first; the loop is ducked by 4 dB
+while the drop is active (envelope follower on the drop); R2 and R3 apply (120 Hz HPF, cut by B1 - 5 ms). Limits (all
+mine, to be confirmed): WAV only, 44.1 or 48 kHz (resampled), <= 8 s and <= 5 MB, shorter than the intro, loudness matched to
+the loop's RMS. **Retention:** deleted with the job (DJAI-157); saving to the customer's account is a separate, later
+feature and needs the account system, which does not exist yet; no storage place is invented here. Test: the drop's end
+within +-5 ms of B1 - one beat; measured duck depth 4.0 +-0.5 dB; rule 11 holds; a 12 s file, an MP3 and a 96 kHz file are
+refused with reasons.
+
+### 8.4 Benchmark of five edge cases (built first)
+
+The owner asked for this **before any DSP tuning**; it is PR-0.
+
+| Case | CI fixture (numpy, no recordings, DJAI-037) | Real-track layer |
+|---|---|---|
+| 1. clean 4/4 house | kick + clap + hat + bass at 124 BPM, 3 sections, noise-band "vocal" in the second | one private-release house song named by address in `docs/SETUP.md` |
+| 2. 2-beat vocal pickup | the same song with a noise "vocal" starting 2 beats before bar 1 | one song with an audible pickup |
+| 3. 15 s spoken skit or pad | 15 s of pad plus a noise "speech" band with no drums, then the groove | one song with a skit |
+| 4. live funk/disco with drift | beat grid jittered sigma 8 ms and a 1.5 % ramp, built by resampling segments | one live recording |
+| 5. already has a 16-bar DJ intro | 16 bars of drums + bass, then the song | one such track |
+
+The CI layer is `tools/analysis/synth_testset.py` `intro_case` (section 4); every intro, outro and FX test runs on it.
+The real-track layer is a script that runs the five named songs on the session workspace or the owner's PC and prints a
+pass/fail table with the section 4 pass marks; the five songs are listed by release asset address in `docs/SETUP.md`
+(the PR adds the rows once the owner names them, open question 6). No recording is committed.
+
+## 9. PR breakdown and order
+
+Core: four PRs (PR-0 to PR-3), then two option PRs that wait on other work. All branch from main **after #404 merges**
+(they import `analysis/audit.py`, `attack.py`, `timeline.py`, `beat_grid.py`, `tempo_map.py`, `mashup.py`, `fades.py`); until
+then a PR can be stacked on `claude/peaceful-mayer-5lwyub`. Each PR has its own unit tests and green CI; none changes Mix.
+
+0. **PR-0 Benchmark suite, first** (owner: before any DSP tuning). `tools/analysis/synth_testset.py` `intro_case` (five edge
+   cases of section 8.4 plus the click/kick fixtures of section 4), the real-track runner script that prints a pass/fail
+   table, the `docs/SETUP.md` rows for the five named songs. No product code; the tests exercise the (still missing)
+   functions only through the interfaces named here, so the first run is a table of expected failures.
+1. **PR-1 Anchor** (`intro_anchor.py`, `analysis/audit.py` `first_audible_s`, `has_dj_intro`, `intro_bars_for`, `intros plan`
+   CLI that prints start class, B0, `B_groove`, N and the grid check per song, no audio). Tests T1-T5, T7, section 7.5.
+   Gives the first real-song numbers with no audio rendering risk.
+2. **PR-2 Loop, splices, FX** (`intro_loop.py` with rule 7 and the elastic stretch, `fades.splice_at`, sub-bass-safe snap,
+   de-bleed gate (default off), `intro_fx.py` with the shared post-FX stage and effects 1-9, `measure_intro_seam` generalised
+   and moved, helpers imported from `intro.py`). Tests T6, T8, T9, T10, sections 6.2-6.3 and 5.1-5.3. Needs PR-1's `anchor`
+   dict but not its CLI, so a second agent can own `intro_loop.py`, `intro_fx.py`, `fades.py` while PR-1's owner keeps
+   `intro_anchor.py`, `audit.py`; merge 1 then 2. The weights of rule 7 are measured on PR-0's real-track table before
+   they are changed.
+3. **PR-3 Command and cleanup** (`intros.py`, `cli.py intros --full-intro --energy --fx`, `intro_flags.py`, `intro_rules.py`,
+   port of `MIN_SONG_SECONDS` and its tests, `docs/LEAN-PIPELINE.md` section, `HANDOVER.md` "Latest results", the T11
+   private-song report). Same PR: tag `archive/intros-311-20261204`, close #311, delete its branch (AGENTS.md, DJAI-193);
+   permanent local deletion stays the owner's.
+4. **PR-4 Outro and tags** (outro edit 7.4, ID3 key/BPM tags and filename option, AIFF output, SHA-256 stem-cache key).
+   After PR-3.
+5. **PR-5 and later, each waits for its dependency:** Quick Edit (needs the sections work #397/#387), acapella-out (needs
+   the clean report `ok`), customer DJ drop (needs the web upload path and a retention decision), A/B preview (needs the
+   site-v3 player, #375/#376).
+
+Helper models (DJAI-300): coordinator on Opus; Sonnet for PR-0 to PR-2 code and tests; Haiku for the mechanical removals in
+PR-3; the T11 and benchmark measurement runs are a measurement campaign (Opus reads the numbers, nobody judges audio).
+
+## 10. Open questions (only the owner can answer)
+
+1. **Full intro mode:** the drum loop still goes in front of the kept skit/pad (the plan), or does a song that opens with
+   a skit get no loop at all in this mode?
 2. **0.4 x median bar drum energy:** amplitude (RMS, -8 dB, the plan) or power (-4 dB)? And the length table for the
    families you did not name (plan: `dnb`, `dubstep`, `amapiano` 16 bars; `rnb`, `rock`, `metal`, `ballad`, `latin`,
    `afrobeats`, `arabic` 8; unknown 8). Is that right?
-3. **#311:** supersede it with PR-1 to PR-3 and archive it (the plan, and `confirmed.json` / the riser go with it), or
-   merge it first? And does Mix still need `confirmed.json`?
+3. **#311:** supersede it with PR-0 to PR-3 and archive it (`confirmed.json` and the riser go with it), or merge it first?
+   And does Mix still need `confirmed.json`?
 4. **Mute length:** 1 beat for 8-bar intros and 2 for 16-bar (the plan, your 1-2 range), or one value for all?
+5. **Benchmark songs:** which five private-release songs are the real-track layer (house, pickup, skit, live drift,
+   already-has-a-DJ-intro)? Nothing else in this plan needs you to pick songs.
