@@ -363,7 +363,7 @@ exit 0
 '''
 
 
-AUDIO_EXT = (".mp3", ".wav", ".flac", ".m4a", ".aac", ".aiff", ".aif")
+AUDIO_EXT = (".mp3", ".wav", ".flac", ".m4a", ".aac", ".ogg", ".aiff", ".aif")
 
 
 def release_assets(tag: str) -> list[str] | None:
