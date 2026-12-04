@@ -5,6 +5,7 @@
   measured correlation ``rho`` the pair is divided by ``sqrt(a^2 + b^2 + 2 rho a b)``, which holds the
   power of ``a*x + b*y`` constant for signals of correlation ``rho``: rho=0 is the plain cos/sin
   equal-power law, rho=1 gives gains that sum to 1 (a coherent splice does not bump +3 dB).
+* ``splice_at``: a crossfade that ends a few ms before a transient, so the hit itself is never inside the fade.
 * ``declick``: a short linear ramp on any clip edge that does not already sit at zero.
 
 Measured behaviour is in tests/test_lean_fades.py; nothing here has been listened to.
@@ -13,6 +14,8 @@ from __future__ import annotations
 
 import numpy as np
 
+SPLICE_MS = 8.0         # [owner 5-10 ms, my pick] length of a splice crossfade
+SPLICE_LEAD_MS = 7.5    # [owner 5-10 ms, my pick] the crossfade ends this long before the transient
 DECLICK_MS = 5.0        # clip-edge ramp length
 DECLICK_TOL = 1e-4      # an edge already within this of zero is left alone
 
@@ -50,6 +53,25 @@ def crossfade(out_tail: np.ndarray, in_head: np.ndarray, rho: float | None = Non
     go, gi = crossfade_gains(len(out_tail), r)
     shape = (-1,) + (1,) * (np.ndim(out_tail) - 1)
     return (out_tail * go.reshape(shape) + in_head * gi.reshape(shape)).astype(np.asarray(out_tail).dtype)
+
+
+def splice_at(out_audio: np.ndarray, in_audio: np.ndarray, rate: int, attack_s: float, *,
+              length_ms: float = SPLICE_MS, lead_ms: float = SPLICE_LEAD_MS) -> np.ndarray:
+    """``out_audio`` until the splice, ``in_audio`` after it, joined by a crossfade of ``length_ms`` that ends
+    ``lead_ms`` before ``attack_s`` (the attack time of the downbeat that ``in_audio`` brings). Both signals are
+    on the same time axis and the same length; the gains come from ``crossfade_gains`` with the measured
+    correlation of the two clips. Samples before the fade are exactly ``out_audio``, after it exactly ``in_audio``."""
+    if len(out_audio) != len(in_audio):
+        raise ValueError("splice parts must have the same length")
+    n = max(1, int(round(length_ms * 1e-3 * rate)))
+    end = int(round((attack_s - lead_ms * 1e-3) * rate))
+    start = end - n
+    if start < 0 or end > len(out_audio):
+        raise ValueError("splice does not fit inside the signal")
+    y = np.array(in_audio, copy=True)
+    y[:start] = out_audio[:start]
+    y[start:end] = crossfade(out_audio[start:end], in_audio[start:end])
+    return y
 
 
 # ---- declick ----------------------------------------------------------------------------------------------
