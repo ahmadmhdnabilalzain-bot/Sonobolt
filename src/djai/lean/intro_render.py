@@ -197,6 +197,9 @@ def render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan: 
         return out
     gain = np.float32(10 ** (lv["gain_db"] / 20))
     base = rl["loop"] * gain
+    two_bars = mix[g:g + int(round(intro_qa.HANDOVER_BARS * plan["bar_s"] * rate))]
+    base, out["handover_trim"] = intro_loop.match_entry_bands(base, rl["preroll"], two_bars, rate, lv["body_lufs"])
+    loop_gap = max([b - a for a, b in intro_qa._silent_runs(base[rl["preroll"]:], rate)], default=0.0)
     pure = base                                            # PR-2's intro: the drums loop at its own loudness target
     bass_full = bass_early = bass_late = None
     if bass_unit is not None:
@@ -266,7 +269,7 @@ def render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan: 
             edit = intro_qa.Edit(audio, rate, 240.0 / bar_s, _edit_beats(grid, bg, att_g, entry, period, reps, rate),
                                  entry / rate, rl["seams_s"] + [hand], mix[g:], None,
                                  [] if p is None else [(entry / rate - p, entry / rate)],
-                                 tease=tz_layer, tease_vocal=None if use is None else use["vocal"],
+                                 loop_gap_s=loop_gap, bed=base_t, tease=tz_layer, tease_vocal=None if use is None else use["vocal"],
                                  tease_low_exempt=False if use is None else use["low_exempt"])
             qa = intro_qa.validate(edit)
             out["attempts"].append({"level": lvl, "effects": effects, "flags": fl, "passed": qa.passed,

@@ -183,7 +183,7 @@ def test_mud_catches_an_antiphase_low_end(seed):
 def test_other_fixtures_render_and_validate_without_error(kind):
     case = intro_case(kind, 0)
     rep = intro_qa.validate(calibrated(case))
-    assert set(rep.checks) == {"grid", "splice", "loudness", "mud"}
+    assert set(rep.checks) == {"grid", "splice", "loudness", "mud", "dropout", "handover"}
     assert rep.checks["grid"].passed          # exact beats of a steady fixture
 
 
@@ -200,7 +200,7 @@ def test_a_check_that_raises_fails_closed():
     e = calibrated(intro_case("house", 0))
     e.audio = e.audio[:10]
     rep = intro_qa.validate(e)
-    assert not rep.passed and all(not c.passed for c in rep.checks.values())
+    assert not rep.passed and all(not c.passed for k, c in rep.checks.items() if k != "dropout")      # a 10-sample edit holds no 50 ms window to call a hole
 
 
 def test_grid_judges_the_fit_not_the_share_of_beats_that_have_a_kick(monkeypatch):
@@ -265,3 +265,43 @@ def test_a_jittery_body_after_a_clean_intro_does_not_fail_the_intro_and_is_repor
     r = intro_qa.check_grid(e)
     assert r.passed and r.measured["grid_fit"]["ok"], r.detail
     assert not r.measured["grid_fit_body_info"]["ok"] or r.measured["grid_fit_body_info"]["p90_ms"] > 10     # visible, not a gate
+
+
+def test_dropout_allows_the_specified_last_beat_mute_and_catches_a_loop_that_is_a_bit_short():
+    case = intro_case("house", 6)
+    e = calibrated(case)
+    r = intro_qa.check_dropout(e)
+    assert r.passed, r.detail
+    beat = int(e.bar_s / 4 * RATE)
+    entry = int(round(e.entry_s * RATE))
+    muted = e.audio.copy()
+    muted[entry - beat:entry] = 0.0                                    # the owner's mute: one beat of exact zeros
+    assert intro_qa.check_dropout(Edit(muted, RATE, e.bpm, e.beats, e.entry_s, e.splices_s, e.source)).passed
+    short = e.audio.copy()
+    cut = entry - 12 * beat                                            # a loop 400 ms short of its slot leaves a hole earlier on
+    short[cut:cut + int(0.4 * RATE)] = 0.0
+    bad = intro_qa.check_dropout(Edit(short, RATE, e.bpm, e.beats, e.entry_s, e.splices_s, e.source))
+    assert not bad.passed and "silence" in bad.detail and bad.measured["holes"]
+    twobeats = e.audio.copy()
+    twobeats[entry - 2 * beat:entry] = 0.0                             # two beats of silence is more than the mute
+    assert not intro_qa.check_dropout(Edit(twobeats, RATE, e.bpm, e.beats, e.entry_s, e.splices_s, e.source)).passed
+    body = e.audio.copy()
+    body[entry + 3 * RATE:entry + 3 * RATE + int(0.4 * RATE)] = 0.0   # the song part must not lose audio the source has
+    assert "song part" in intro_qa.check_dropout(Edit(body, RATE, e.bpm, e.beats, e.entry_s, e.splices_s, e.source)).detail
+
+
+def test_handover_fails_a_bed_far_heavier_than_the_song_and_passes_a_lighter_one():
+    case = intro_case("house", 7)
+    e = calibrated(case)
+    entry = int(round(e.entry_s * RATE))
+    e.bed = e.audio[:entry].copy()
+    assert intro_qa.check_handover(e).passed
+    from scipy.signal import butter, sosfilt
+    low = sosfilt(butter(4, 100, "low", fs=RATE, output="sos"), e.bed, axis=0).astype(np.float32)
+    e.bed = e.bed + 3.0 * low                                          # a sub-heavy bed: the song 1 case
+    r = intro_qa.check_handover(e)
+    assert not r.passed and "sub" in r.detail and r.measured["sub_db"] > 4
+    e.bed = e.audio[:entry] * 0.4                                      # a quieter bed under a fuller song is natural
+    assert intro_qa.check_handover(e).passed
+    short = Edit(e.audio[:RATE // 10], RATE, e.bpm, e.beats, 0.05)
+    assert not intro_qa.check_handover(short).passed                   # too little audio: fails closed

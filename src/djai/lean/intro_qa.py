@@ -39,6 +39,14 @@ GRID_WINDOW_S = 45.0              # re-track this much of the export
 KICK_BAND = (20.0, 150.0)
 FIRST_BEAT_TOL_S = 0.015          # [owner] +-15 ms
 ENTRY_TOL_S = 0.002               # [plan 7.7 wins over the owner's +-5 ms where both measure the entry]
+HANDOVER_BANDS = {"sub": (30.0, 100.0), "low": (100.0, 400.0), "mid": (400.0, 4000.0)}
+HANDOVER_BARS = 2                 # the song's first bars the bed is compared with (the render trims to the same window)
+HANDOVER_DB = 4.0                 # [proposal] per band, the loop bed may be at most this much over the first beats of the song
+HANDOVER_LOW_DB = 12.0            # [proposal] ... and at most this much under it (a drums-only bed under a song that brings its bass and voice in is natural)
+DROPOUT_S = 0.050                 # analysis window
+DROPOUT_SLACK_S = 0.050           # [proposal] a silent run longer than the loop's own longest gap by more than this is a hole ...
+DROPOUT_DBFS = -60.0              # ... (silent = a 50 ms window under this level), unless it is the specified last-beat mute or the source has it
+MUTE_SLACK = 1.05                 # the last-beat mute may run this many beats before the entry (fade and guard included)
 ENTRY_FIT_TOL_S = 0.005           # [owner +-5 ms] when the entry is judged on the extrapolated intro line instead of its own attack
 ENTRY_OWN_ATTACK_S = 0.060        # the entry beat's own attack counts when it is this close to where the entry should be
 KICK_FLOOR_DBFS = -50.0           # [proposal] kick-band (20-150 Hz) RMS of the first 45 s under this: nothing to track, fails closed
@@ -80,6 +88,8 @@ class Edit:
     tease: np.ndarray | None = None           # the melody-tease layer on the export's time axis (PR-3), or None
     tease_vocal: np.ndarray | None = None     # the vocal-stem slice under the tease's source window and overhang
     tease_low_exempt: bool = False            # a root-note (bass) tease holds low frequencies by design
+    bed: np.ndarray | None = None             # the loop bed before the mute and the FX: the handover is judged on it, since the FX change the last bars on purpose
+    loop_gap_s: float = 0.15                  # the longest silent run of the loop material itself (render measures it; the default suits hand-made edits)
 
     @property
     def bar_s(self) -> float:
@@ -387,10 +397,67 @@ def diagnostic_png(edit: Edit, report: QAReport, out_dir: str | Path, stem: str 
     return str(path)
 
 
+def _silent_runs(x: np.ndarray, rate: int) -> list[tuple[float, float]]:
+    """Runs (start s, end s) of 50 ms windows whose RMS is under ``DROPOUT_DBFS``, in whole-window steps."""
+    w = int(DROPOUT_S * rate)
+    n = len(x) // w
+    db = 10 * np.log10(np.mean(_mono(x[:n * w]).reshape(n, w) ** 2, axis=1) + _EPS)
+    quiet = np.concatenate(([False], db < DROPOUT_DBFS, [False]))
+    edges = np.flatnonzero(np.diff(quiet.astype(int)))
+    return [(a * DROPOUT_S, b * DROPOUT_S) for a, b in zip(edges[::2], edges[1::2])]
+
+
+def check_dropout(edit: Edit) -> CheckResult:
+    """No hole in the edit: no 50 ms window under -60 dBFS before the entry except the specified last-beat mute (the one beat
+    before the entry), and none after the entry that the source does not have at the same place."""
+    limit = (f"no silence (50 ms windows under {DROPOUT_DBFS:g} dBFS) longer than the loop's own longest gap + {DROPOUT_SLACK_S * 1e3:g} ms, "
+             f"except the last-beat mute (<= {MUTE_SLACK:g} beat before the entry); none in the song part that the source lacks")
+    r = edit.rate
+    e = int(round(edit.entry_s * r))
+    beat = edit.bar_s / 4
+    fails = []
+    holes = []
+    for a, b in _silent_runs(edit.audio[:e], r):
+        b = min(b, edit.entry_s - MUTE_SLACK * beat)                 # what lies in the mute's slot is the specified mute
+        if b - a > edit.loop_gap_s + DROPOUT_SLACK_S:
+            holes.append((round(a, 3), round(b, 3)))
+    if holes:
+        fails.append(f"silence of {sum(b - a for a, b in holes) * 1e3:.0f} ms in the intro at {holes[0][0]} s")
+    if edit.source is not None:
+        n = min(len(edit.audio) - e, len(edit.source))
+        src_quiet = {round(a, 2) for a, _ in _silent_runs(edit.source[:n], r)}
+        extra = [a for a, b in _silent_runs(edit.audio[e:e + n], r) if b - a > DROPOUT_SLACK_S and round(a, 2) not in src_quiet]
+        if extra:
+            fails.append(f"silence in the song part at +{extra[0]:.2f} s that the source does not have")
+    return CheckResult("dropout", not fails, {"holes": holes}, limit, "; ".join(fails))
+
+
+def check_handover(edit: Edit) -> CheckResult:
+    """The intro hands over at the song's energy per band: sub, low and mid RMS of the loop bed (before the mute and the FX,
+    which change the last bars on purpose; the last three audible beats before the entry when no bed is given) against the first
+    two bars of the song, each at most 4 dB over and 12 dB under."""
+    limit = f"sub/low/mid RMS of the loop bed no more than {HANDOVER_DB:g} dB over, and no more than {HANDOVER_LOW_DB:g} dB under, the first beats of the song"
+    r = edit.rate
+    e = int(round(edit.entry_s * r))
+    beat = int(round(edit.bar_s / 4 * r))
+    before = edit.audio[e - 4 * beat:e - beat - int(0.02 * r)] if edit.bed is None else edit.bed[int(0.02 * r):e]
+    after = edit.audio[e:e + HANDOVER_BARS * 4 * beat]
+    if len(before) < beat or len(after) < beat:
+        return CheckResult("handover", False, {}, limit, "cannot judge: too little audio around the entry (fails closed)")
+    m, fails = {}, []
+    for name, band in HANDOVER_BANDS.items():
+        d = _band_rms_db(before, r, band) - _band_rms_db(after, r, band)
+        m[f"{name}_db"] = round(d, 2)
+        if d > HANDOVER_DB or d < -HANDOVER_LOW_DB:
+            fails.append(f"{name} is {d:+.1f} dB at the entry")
+    return CheckResult("handover", not fails, m, limit, "; ".join(fails))
+
+
 def validate(edit: Edit, out_dir: str | Path | None = None, stem: str = "edit") -> QAReport:
-    """Run the four gates; with ``out_dir`` also write the diagnostic PNG. A check that raises is a failed check."""
+    """Run the six gates (five when there is no tease: grid, splice, loudness, mud, dropout, handover; the tease check joins); with ``out_dir`` also write the diagnostic PNG. A check that raises is a failed check."""
     checks: dict[str, CheckResult] = {}
-    gates = [("grid", check_grid), ("splice", check_splice), ("loudness", check_loudness), ("mud", check_mud)]
+    gates = [("grid", check_grid), ("splice", check_splice), ("loudness", check_loudness), ("mud", check_mud),
+             ("dropout", check_dropout), ("handover", check_handover)]
     if edit.tease is not None:
         gates.append(("tease", check_tease))
     for name, fn in gates:

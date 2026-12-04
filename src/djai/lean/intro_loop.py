@@ -59,6 +59,11 @@ MUTE_GUARD_S = 0.002           # [mine] the fade ends this long before the muted
 SNAP_WINDOW_MS = (5.0, 10.0)   # [owner] where a splice may end, before the downbeat attack
 ATTACK_BAND = (20.0, 150.0)    # kick band: the QA validator measures attacks in it too
 PREROLL_S = 0.010              # [mine] the file starts this long before the first attack
+HANDOVER_BANDS = {"sub": (30.0, 100.0), "low": (100.0, 400.0), "mid": (400.0, 4000.0)}   # as intro_qa.HANDOVER_BANDS
+TRIM_MARGIN_DB = 3.0           # [proposal] a band is trimmed to this far over the song's level (the QA allows 4), not all the way down
+TRIM_MAX_DB = 15.0             # [proposal] the most a band is lowered to meet the song's level at the entry
+TRIM_LUFS_FLOOR_LU = -2.3      # [proposal] ... and the intro stays at least this far over the QA floor (-2.5 LU) under the body
+TRIM_STEPS = (1.0, 0.75, 0.5, 0.25, 0.0)
 FADE_IN_S = 0.006              # [#311 DJAI-322] fade-in on the first samples; ends before the first transient
 
 
@@ -352,3 +357,24 @@ def apply_mute(loop: np.ndarray, rate: int, entry: int, beat: int, beats: int = 
     y[m - f:m] *= np.linspace(1.0, 0.0, f, endpoint=False, dtype=np.float32)[:, None]
     y[m:] = 0.0
     return y
+
+
+def match_entry_bands(loop: np.ndarray, pre: int, ref: np.ndarray, rate: int, body_lufs: float) -> tuple[np.ndarray, dict]:
+    """Lower the loop's sub, low and mid bands to the song's own levels over its first bars (``ref``), so the intro hands over
+    at the entry's energy: a gain per band, never above 0 dB (the loop is only trimmed) and at most ``TRIM_MAX_DB``, applied
+    through zero-phase band filters. The trim is scaled back in steps until the intro's LUFS is no lower than
+    ``TRIM_LUFS_FLOOR_LU`` under the body (the loudness check's floor). Returns the loop and ``{"gains_db", "strength"}``."""
+    levels, parts, gains = {}, {}, {}
+    for name, (lo, hi) in HANDOVER_BANDS.items():
+        x = band(loop[pre:], rate, lo, hi, zero_phase=True)
+        r = band(ref, rate, lo, hi, zero_phase=True)
+        parts[name] = band(loop, rate, lo, hi, zero_phase=True)
+        levels[name] = (_ms_db(to_mono(x)), _ms_db(to_mono(r)))
+        gains[name] = float(np.clip(levels[name][1] + TRIM_MARGIN_DB - levels[name][0], -TRIM_MAX_DB, 0.0))
+    y = loop
+    for s in TRIM_STEPS:
+        y = loop + sum((10 ** (s * g / 20) - 1.0) * parts[n] for n, g in gains.items()).astype(np.float32)
+        lufs = _lufs(y[pre:], rate)
+        if s == 0.0 or (lufs is not None and lufs >= body_lufs + TRIM_LUFS_FLOOR_LU):
+            return y.astype(np.float32), {"gains_db": {n: round(s * g, 2) for n, g in gains.items()}, "strength": s}
+    return y, {"gains_db": {}, "strength": 0.0}

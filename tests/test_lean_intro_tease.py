@@ -279,7 +279,7 @@ def test_the_tease_level_per_bar_is_6_6_4_2_db_under_the_chorus_level_of_the_ste
 
 def test_a_tease_end_to_end_passes_every_gate_and_keeps_the_loudness_band():
     c, plan, r = edit_of("stabs")
-    assert r["status"] == "ok" and r["qa"].passed and set(r["qa"].checks) == {"grid", "splice", "loudness", "mud", "tease"}
+    assert r["status"] == "ok" and r["qa"].passed and set(r["qa"].checks) == {"grid", "splice", "loudness", "mud", "dropout", "handover", "tease"}
     lm = r["qa"].checks["loudness"].measured
     assert -2.5 <= lm["intro_minus_body_lu"] <= 0.5 and lm["true_peak_dbtp"] <= -0.3
     tm = r["qa"].checks["tease"].measured

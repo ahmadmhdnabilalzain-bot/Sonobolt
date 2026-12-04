@@ -577,7 +577,7 @@ def test_edit_renders_passes_qa_and_leaves_the_song_part_untouched(kind):
     c, plan, r = edit_of(kind)
     assert plan["status"] == "ok" and r["status"] == "ok", r.get("reason")
     assert r["qa"].passed and r["level_used"] in intro_render.LADDER and set(r["qa"].checks) == {
-        "grid", "splice", "loudness", "mud"}
+        "grid", "splice", "loudness", "mud", "dropout", "handover"}
     e = r["edit"]
     entry = int(round(e.entry_s * RATE))
     n_bars = plan["intro"]["bars"]
@@ -647,7 +647,7 @@ def test_cli_build_writes_the_edit_and_the_qa_report_and_never_touches_the_sourc
     assert _sha(song) == before
     assert "edit written" in capsys.readouterr().out
     rep = json.loads((out / "house_qa.json").read_text())
-    assert rep["status"] == "ok" and rep["qa"]["passed"] and set(rep["qa"]["checks"]) == {"grid", "splice", "loudness", "mud"}
+    assert rep["status"] == "ok" and rep["qa"]["passed"] and set(rep["qa"]["checks"]) == {"grid", "splice", "loudness", "mud", "dropout", "handover"}
     assert "listening accepted: none" in rep["claims"] and rep["level_used"] in ("club", "clean")
     edit = audio_io.load(out / "house_edit.wav")
     assert len(edit) > len(c.audio) and (out / "house_qa.png").exists()
@@ -835,3 +835,21 @@ def test_a_hot_source_builds_with_the_intro_no_hotter_than_the_source(monkeypatc
 def intro_qa_true_peak(x):
     from djai.lean import intro_qa
     return intro_qa.true_peak(x, RATE)
+
+
+def test_the_loop_is_trimmed_toward_the_songs_bands_without_going_under_the_loudness_floor():
+    c = intro_case("house")
+    r = RATE
+    pre = int(0.01 * r)
+    rng = np.random.default_rng(0)
+    loop = (0.3 * rng.standard_normal((6 * r, 2))).astype(np.float32)
+    loop += (0.6 * np.sin(2 * np.pi * 60 * np.arange(6 * r) / r))[:, None].astype(np.float32)        # a heavy sub
+    ref = c.audio[:2 * r]
+    body = _lufs(ref, r)
+    y, rep = intro_loop.match_entry_bands(loop, pre, ref, r, body)
+    assert rep["gains_db"]["sub"] < -3 and rep["gains_db"]["mid"] <= 0 and rep["strength"] > 0
+    from djai.lean import intro_qa as qa
+    assert qa._band_rms_db(y, r, qa.HANDOVER_BANDS["sub"]) < qa._band_rms_db(loop, r, qa.HANDOVER_BANDS["sub"]) - 3   # the sub fell
+    assert _lufs(y[pre:], r) >= body + intro_loop.TRIM_LUFS_FLOOR_LU - 0.05 or rep["strength"] == 0.0
+    same, none = intro_loop.match_entry_bands(loop * 0.001, pre, ref, r, body)                       # a bed under the song is left alone
+    assert all(g == 0.0 for g in none["gains_db"].values()) and np.allclose(same, loop * 0.001, atol=1e-6)
