@@ -11,6 +11,7 @@ from .. import SAMPLE_RATE
 from ..audio_io import decode_to_wav, encode_mp3, true_peak_dbtp, write_json
 from ..gainride import apply_envelope, plan_encoder_correction, ride_row
 from ..manifest import run_manifest
+from ..mastering import MASTER_CEILING_DBTP, family_of_decks, master_buffer
 from ..stretch import warp
 from .align import PHASE_BARS, align_incoming
 from .buffer import (SIGNALS_F32_MAX_MIN, WAV_KEEP_MAX_S, WavBuffer, open_wav_frames, ride_wav,
@@ -72,13 +73,16 @@ def open_render(decks: list[Deck], p: dict, out_dir: str | Path, rate: int, ceil
 def _ride_and_clamp(st: RenderState) -> dict:
     """The master on the render buffer: the gain ride planned in ``place_join_effects`` (owner rule 9 Nov 2026: ease
     the gain down over ~10 s before a loud peak and back up after it; no compression, no brickwall), then the
-    true-peak clamp as last resort. DJAI-068: songs arrive peak-normalised to -3 dBTP, so there is no make-up gain.
-    Returns the limiter row."""
+    true-peak clamp as last resort (both at the working ceiling, -3 dBTP, DJAI-068), then ``mastering.master_buffer``:
+    the delivered file's -6 dBTP ceiling and PLR band (owner decision 3 Dec 2026). Returns the limiter row."""
     env, ride = st.ride
     apply_envelope(st.out, env, st.buf)
     st.buf.drop()
     clamp = stream_master_limit(st.out, st.rate, st.ceiling_dbtp, st.buf)
-    return {"mode": "gain_ride", "ceiling_dbtp": st.ceiling_dbtp, "input_true_peak_dbtp": ride["input_true_peak_dbtp"],
+    mastered = (master_buffer(st.out, st.rate, st.genre_family, st.master_ceiling_dbtp, st.buf)   # 3 Dec 2026: -6 dBTP, PLR band
+                if st.master else None)
+    return {"mode": "gain_ride", "ceiling_dbtp": st.master_ceiling_dbtp, "working_ceiling_dbtp": st.ceiling_dbtp,
+            "mastering": mastered, "input_true_peak_dbtp": ride["input_true_peak_dbtp"],
             "output_true_peak_dbtp_estimate": clamp["output_true_peak_dbtp_estimate"],
             # the critic reads these two: the largest gain taken off anywhere, and the share of time a true limiter works
             "max_gain_reduction_db": max(ride["max_gain_reduction_db"], clamp["max_gain_reduction_db"]),
@@ -130,10 +134,10 @@ def _master_files(st: RenderState) -> tuple:
     st.out = None                     # release the mapping before the buffer is finalised
     st.buf.finalize(n_frames)         # mix.wav is complete on disk (header + trimmed length)
     mp3 = st.out_dir / "mix.mp3"
-    marked = mark_master(st.wav, st.rate, st.ceiling_dbtp)      # off unless the job asked (DJAI-301); never raises
+    marked = mark_master(st.wav, st.rate, st.master_ceiling_dbtp)      # off unless the job asked (DJAI-301); never raises
     if marked is not None:
         lim["watermark"] = marked
-    lim["encoder_correction"] = encode_within_ceiling(st.wav, mp3, st.rate, st.ceiling_dbtp)
+    lim["encoder_correction"] = encode_within_ceiling(st.wav, mp3, st.rate, st.master_ceiling_dbtp)
     lim["ceiling_exceeded"] = lim["encoder_correction"]["ceiling_exceeded"]
     return lim, true_peak_dbtp(st.wav), true_peak_dbtp(mp3), n_frames
 
@@ -374,9 +378,13 @@ def commit_deck(st: RenderState, dk: DeckPass) -> None:
 
 
 def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPLE_RATE,
-           ceiling_dbtp: float = -3.0) -> dict:
+           ceiling_dbtp: float = -3.0, master_ceiling_dbtp: float = MASTER_CEILING_DBTP,
+           genre_family: str | None = None, master: bool = True) -> dict:
     """Render a ``plan`` to ``out_dir`` (mix.wav, mix.mp3, mix_report.json, the critics' signals); returns the report."""
     st = open_render(decks, p, out_dir, rate, ceiling_dbtp)
+    st.master = master                  # False: tests of the engine's own levels; every delivered render masters
+    st.master_ceiling_dbtp = master_ceiling_dbtp if master else ceiling_dbtp
+    st.genre_family = genre_family or family_of_decks(decks)
     for i in range(len(st.decks)):
         dk = warp_deck(st, i)
         deck_curves(st, dk)

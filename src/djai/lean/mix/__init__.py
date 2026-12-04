@@ -53,8 +53,9 @@ Timeline rules
   3rd chorus when one is detected (DJAI-022/023), else plays to its end.
 * Each deck gets one uniform channel trim so all songs play at the same
   integrated loudness (a DJ's gain knob); no per-section level changes.
-* One uniform master gain then sets the true peak to ``ceiling_dbtp``; no compression or
-  limiting (DJAI-026).
+* The mix is built under a -3 dBTP working ceiling (gain ride, DJAI-026/068), then ``mastering.master_buffer``
+  masters the finished file to -6 dBTP and the genre family's PLR band (3 Dec 2026): one transparent
+  look-ahead limiter plus gain, no other compression.
 * Beat alignment (ears critique, 4 Nov 2026): before an incoming deck is summed,
   its 2-9 kHz onset envelope (hats/snares/claps: the drum part) in overlap bars
   1..N-1 is cross-correlated with the outgoing deck's as placed; the incoming deck
