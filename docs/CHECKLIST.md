@@ -479,3 +479,4 @@ Includes track analysis.
 - [x] DJAI-412 Owner decision (option a): the render session may commit and push to its own claude/ branch (#445).
 - [x] DJAI-413 Owner: "and all songs need to have an intro. thats not optional". Every song gets an intro edit; refusal is not an allowed outcome. The engine falls back tier by tier to a guaranteed intro with an audible transition effect. QA findings are reported alongside the audio, not used to withhold it (extends DJAI-406/411).
 - [ ] DJAI-414 Owner, song 01 "Badna Nwalee El Jaw" (main fa835df6, QA-refused for splice): intro loop accepted by ear; transition NOT accepted (no audible effect on the last bar, abrupt switch). Same systematic defect as DJAI-410 (extends DJAI-410/413).
+- [ ] DJAI-415 Owner, song 02 "Ya Ghayeb" (main fa835df6): NOT accepted. Measured digital silence of about 400 ms before the switch (17.4 to 17.8 s) breaks DJAI-405. Same no-effect and hard-switch defect as DJAI-410/414.
