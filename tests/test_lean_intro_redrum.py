@@ -41,7 +41,10 @@ def build(riff_gain=1.0, **kw):
 
 
 def edit_of(rd):
-    return intro_qa.Edit(rd["audio"], RATE, rd["bpm"], rd["beats"], rd["entry_s"], rd["splices_s"], rd["source"], None, [])
+    # the QA's source is the song from the entry on (with the pre-roll before it), as ``intro_render`` gives it: ``dropout`` compares
+    # the song part of the audio with it at the same place
+    return intro_qa.Edit(rd["audio"], RATE, rd["bpm"], rd["beats"], rd["entry_s"], rd["splices_s"], rd["source"][rd["entry"] - rd["pre"]:],
+                         None, [], source_lead_s=rd["pre"] / RATE)
 
 
 # --- the decision, from the owner's song 03 numbers -------------------------------------------------------------

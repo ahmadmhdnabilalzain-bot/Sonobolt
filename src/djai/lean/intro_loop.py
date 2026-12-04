@@ -50,6 +50,7 @@ BASS_BLEND = 0.4               # [owner 30-50 %, my pick] bass stem under the lo
 LOOP_TEMPO_TOL = 0.01          # [proposal] a loop window's bar must be within this share of the entry's local bar (1 % varispeed)
 TIE_SHARE_LIVE = 0.10          # [proposal] live songs: windows within this share of the best total, the one nearest the entry wins
 STRETCH_MIN = 0.002            # [mine] tempo difference under this: sample-exact, no stretch
+VARISPEED_DRUMS = 0.03         # [proposal] ... and under this when the intro has no melodic layer (about 51 cents on drums)
 VARISPEED_BELOW = 0.01         # [proposal] under this tempo difference resample (pitch moves under 17 cents), do not time-stretch
 STRETCH_RANGE = (0.92, 1.08)   # [mine] outside it: refused `tempo_far`
 RETIME_LEAD_S = 0.015          # [mine] bar bounds of a retimed window sit this long before the downbeat attacks (the join's crossfade ends before the hit)
@@ -62,6 +63,13 @@ MUTE_GUARD_S = 0.002           # [mine] the fade ends this long before the muted
 SNAP_WINDOW_MS = (5.0, 10.0)   # [owner] where a splice may end, before the downbeat attack
 ATTACK_BAND = (20.0, 150.0)    # kick band: the QA validator measures attacks in it too
 PREROLL_S = 0.010              # [mine] the file starts this long before the first attack
+HANDOVER_BANDS = {"sub": (30.0, 100.0), "low": (100.0, 400.0), "mid": (400.0, 4000.0)}   # as intro_qa.HANDOVER_BANDS
+LIMITER_GR_MAX_DB = 2.0        # [proposal] when the peak cap holds the level under the target, a limiter may take at most this much gain reduction
+LIMITER_LOOKAHEAD_S = 0.005    # [proposal]
+TRIM_MARGIN_DB = 3.0           # [proposal] a band is trimmed to this far over the song's level (the QA allows 4), not all the way down
+TRIM_MAX_DB = 15.0             # [proposal] the most a band is lowered to meet the song's level at the entry
+TRIM_LUFS_FLOOR_LU = -2.3      # [proposal] ... and the intro stays at least this far over the QA floor (-2.5 LU) under the body
+TRIM_STEPS = (1.0, 0.75, 0.5, 0.25, 0.0)
 FADE_IN_S = 0.006              # [#311 DJAI-322] fade-in on the first samples; ends before the first transient
 
 
@@ -272,9 +280,10 @@ def wants_bass(family: str | None, vocals: np.ndarray, rate: int, win: Window, o
 
 
 # --------------------------------------------------------------------------------------- 7.1: elastic stretch
-def stretch_window(src: np.ndarray, rate: int, start_s: float, end_s: float, target_bar_s: float) -> dict:
+def stretch_window(src: np.ndarray, rate: int, start_s: float, end_s: float, target_bar_s: float, *,
+                   varispeed_below: float = VARISPEED_BELOW) -> dict:
     """One static ratio for the whole window (not keyframes) so its bars match ``target_bar_s``, the bar length of
-    the song's first 8 bars. No stretch under 0.2 % difference; under 1 % varispeed (resampling, exact attacks); outside 0.92-1.08 refused ``tempo_far``.
+    the song's first 8 bars. No stretch under 0.2 % difference; under ``varispeed_below`` (1 %; 3 % for a drums-only intro) varispeed (resampling, exact attacks); outside 0.92-1.08 refused ``tempo_far``.
     Returns the material to loop (``src``) with the window's attack ``start_s`` and length ``period_s`` in it."""
     bar = (end_s - start_s) / BARS_PER_WINDOW
     tempo = bar / target_bar_s
@@ -285,7 +294,7 @@ def stretch_window(src: np.ndarray, rate: int, start_s: float, end_s: float, tar
     if not STRETCH_RANGE[0] <= tempo <= STRETCH_RANGE[1]:
         return {**out, "status": "refused", "reason": "tempo_far"}
     a, b = max(0.0, start_s - STRETCH_PAD_S), min(len(src) / rate, end_s + STRETCH_PAD_S)
-    if abs(tempo - 1.0) < VARISPEED_BELOW:
+    if abs(tempo - 1.0) < varispeed_below:
         # resampling keeps every attack exactly where the ratio puts it; a time-stretcher smears them at this ratio
         y = stretch.varispeed(_seg(src, rate, a, b), tempo, rate)
         cents = 1200 * np.log2(1.0 / tempo)
@@ -334,10 +343,10 @@ def retime_window(src: np.ndarray, rate: int, edges: list[float], target_bar_s: 
             "period_s": BARS_PER_WINDOW * bar / rate, "engine": "per-bar retime (measured grid)"}
 
 
-def stretch_any(src: np.ndarray, rate: int, win: Window, target_bar_s: float) -> dict:
-    """``stretch_window`` for a window on a straight grid, ``retime_window`` for one on the measured grid."""
+def stretch_any(src: np.ndarray, rate: int, win: Window, target_bar_s: float, *, varispeed_below: float = VARISPEED_BELOW) -> dict:
+    """``stretch_window`` for a window on a straight grid, ``retime_window`` for one on the measured grid (which never resamples)."""
     if win.edges is None:
-        return stretch_window(src, rate, win.start_s, win.end_s, target_bar_s)
+        return stretch_window(src, rate, win.start_s, win.end_s, target_bar_s, varispeed_below=varispeed_below)
     return retime_window(src, rate, win.edges, target_bar_s)
 
 
@@ -396,16 +405,32 @@ def render_loop(src: np.ndarray, rate: int, start_s: float, period_s: float, rep
 
 
 def loop_level_gain(loop: np.ndarray, body: np.ndarray, rate: int, source_peak: float) -> dict:
-    """Gain (dB) that puts the loop's integrated LUFS ``LOOP_UNDER_BODY_LU`` under the song body's, held below the source
-    sample peak (the intro never exceeds it). ``limited`` says the peak cap won over the loudness target."""
+    """Gain (dB) that puts the loop's integrated LUFS ``LOOP_UNDER_BODY_LU`` under the song body's. The peak cap (the intro never
+    exceeds the source sample peak) wins, except that up to ``LIMITER_GR_MAX_DB`` of limiter gain reduction may be spent to
+    reach the target: ``limiter`` says the gain is over the cap and ``limit_peak`` must follow; ``limited`` says the target
+    was still not reached."""
     li, lb = _lufs(loop, rate), _lufs(body, rate)
     if li is None or lb is None:
         return {"status": "refused", "reason": "level_unmeasurable", "gain_db": None}
     want = lb - LOOP_UNDER_BODY_LU - li
     peak = float(np.abs(loop).max())
     cap = 20 * np.log10(source_peak / peak) if peak > 0 else 0.0
-    return {"status": "ok", "reason": None, "gain_db": float(min(want, cap)), "wanted_db": float(want),
-            "limited": bool(cap < want), "loop_lufs": li, "body_lufs": lb}
+    gain = float(min(want, cap + LIMITER_GR_MAX_DB))
+    return {"status": "ok", "reason": None, "gain_db": gain, "wanted_db": float(want), "cap_db": float(cap),
+            "limiter": bool(gain > cap), "limited": bool(gain < want), "loop_lufs": li, "body_lufs": lb}
+
+
+def limit_peak(x: np.ndarray, ceiling: float, rate: int) -> tuple[np.ndarray, float]:
+    """A transparent look-ahead limiter: the gain falls ahead of each sample over ``ceiling`` (5 ms look-ahead, smoothed over the
+    same span) and returns after it; no sample ends over ``ceiling``. Returns the signal and the largest gain reduction (dB)."""
+    n = max(1, int(LIMITER_LOOKAHEAD_S * rate))
+    a = np.abs(x).max(axis=1) if x.ndim == 2 else np.abs(x)
+    need = np.minimum(1.0, ceiling / np.maximum(a, 1e-12))
+    low = np.lib.stride_tricks.sliding_window_view(np.pad(need, (n, n), constant_values=1.0), 2 * n + 1).min(axis=1)
+    g = np.convolve(np.pad(low, (n, n), mode="edge"), np.ones(n) / n, "same")[n:n + len(need)]
+    g = np.minimum(g, need)                      # the smoothing may not let a peak through
+    y = x * g[:, None] if x.ndim == 2 else x * g
+    return y.astype(np.float32), float(-20 * np.log10(max(g.min(), 1e-6)))
 
 
 def apply_mute(loop: np.ndarray, rate: int, entry: int, beat: int, beats: int = MUTE_BEATS) -> np.ndarray:
@@ -417,3 +442,24 @@ def apply_mute(loop: np.ndarray, rate: int, entry: int, beat: int, beats: int = 
     y[m - f:m] *= np.linspace(1.0, 0.0, f, endpoint=False, dtype=np.float32)[:, None]
     y[m:] = 0.0
     return y
+
+
+def match_entry_bands(loop: np.ndarray, pre: int, ref: np.ndarray, rate: int, body_lufs: float) -> tuple[np.ndarray, dict]:
+    """Lower the loop's sub, low and mid bands to the song's own levels over its first bars (``ref``), so the intro hands over
+    at the entry's energy: a gain per band, never above 0 dB (the loop is only trimmed) and at most ``TRIM_MAX_DB``, applied
+    through zero-phase band filters. The trim is scaled back in steps until the intro's LUFS is no lower than
+    ``TRIM_LUFS_FLOOR_LU`` under the body (the loudness check's floor). Returns the loop and ``{"gains_db", "strength"}``."""
+    levels, parts, gains = {}, {}, {}
+    for name, (lo, hi) in HANDOVER_BANDS.items():
+        x = band(loop[pre:], rate, lo, hi, zero_phase=True)
+        r = band(ref, rate, lo, hi, zero_phase=True)
+        parts[name] = band(loop, rate, lo, hi, zero_phase=True)
+        levels[name] = (_ms_db(to_mono(x)), _ms_db(to_mono(r)))
+        gains[name] = float(np.clip(levels[name][1] + TRIM_MARGIN_DB - levels[name][0], -TRIM_MAX_DB, 0.0))
+    y = loop
+    for s in TRIM_STEPS:
+        y = loop + sum((10 ** (s * g / 20) - 1.0) * parts[n] for n, g in gains.items()).astype(np.float32)
+        lufs = _lufs(y[pre:], rate)
+        if s == 0.0 or (lufs is not None and lufs >= body_lufs + TRIM_LUFS_FLOOR_LU):
+            return y.astype(np.float32), {"gains_db": {n: round(s * g, 2) for n, g in gains.items()}, "strength": s}
+    return y, {"gains_db": {}, "strength": 0.0}
