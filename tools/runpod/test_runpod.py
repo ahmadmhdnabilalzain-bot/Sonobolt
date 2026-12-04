@@ -1068,7 +1068,7 @@ def test_inputs_problem_missing_empty_incomplete_and_ready():
 
 
 def test_prepare_refuses_before_any_pod_when_the_input_release_is_empty(tmp_path, monkeypatch):
-    monkeypatch.setattr(R, "release_assets", lambda tag: None)
+    monkeypatch.setattr(R, "release_assets", lambda tag, **k: None)
     calls = []
     monkeypatch.setattr(R.subprocess, "run", lambda *a, **k: calls.append(a) or None)
     with pytest.raises(R.Refused, match="does not exist"):
@@ -1080,7 +1080,7 @@ def test_dryrun_reports_an_empty_input_release_and_creates_nothing(paid_env, mon
     paid_env["jobs.json"]["jobs"]["stems-batch"] = json.loads((Path(R.HERE) / "jobs.json").read_text())["jobs"]["stems-batch"]
     monkeypatch.setenv("JOB", "stems-batch")
     monkeypatch.setenv("JOB_VERSION", "cascade")
-    monkeypatch.setattr(R, "release_assets", lambda tag: [])
+    monkeypatch.setattr(R, "release_assets", lambda tag, **k: [])
     api = FakeApi()
     assert R.dryrun(api) == 0 and api.created == []
     assert "paid and rehearse would refuse: the input release djai-private-intro-test-inputs is empty or incomplete" in capsys.readouterr().out
@@ -1205,3 +1205,42 @@ def test_release_is_draft_uses_the_listing_and_does_not_create_an_existing_draft
     monkeypatch.setattr(R.subprocess, "run", gh)
     assert R.release_is_draft("djai-private-intro-test-inputs", create=True) is True
     assert not any(c[1:3] == ["release", "create"] for c in gh.calls)
+
+
+# ------------------------------------------------------------------ a failing `gh api` is not "the release does not exist" (read-only run 47260584815: no GH_TOKEN)
+def failing_gh(stderr, rc=4):
+    return lambda cmd, capture_output=False, text=False, stdout=None: subprocess.CompletedProcess(cmd, rc, "", stderr)
+
+
+def test_inputs_problem_names_a_gh_failure_instead_of_saying_the_release_does_not_exist(monkeypatch):
+    j = stems_batch()
+    monkeypatch.setattr(R.subprocess, "run", failing_gh("gh: To use GitHub CLI in automation, set the GH_TOKEN environment variable.\nsecond line"))
+    msg = R.inputs_problem(j)
+    assert msg == "cannot list releases (gh api failed: gh: To use GitHub CLI in automation, set the GH_TOKEN environment variable.)"
+    assert "does not exist" not in msg and "second line" not in msg
+    monkeypatch.setattr(R.subprocess, "run", failing_gh("", rc=1))
+    assert R.inputs_problem(j) == "cannot list releases (gh api failed: no message)"
+    monkeypatch.setattr(R.subprocess, "run", lambda cmd, **k: subprocess.CompletedProcess(cmd, 0, "<html>", ""))
+    assert "not JSON" in R.inputs_problem(j)
+    monkeypatch.setattr(R.subprocess, "run", FakeRel([]))
+    assert R.inputs_problem(j) == "the input release djai-private-intro-test-inputs does not exist: upload the songs first"
+
+
+def test_find_release_non_strict_still_answers_none_on_a_failure_and_strict_raises():
+    gh = failing_gh("boom")
+    assert R.find_release("x", gh) is None and R.release_assets("x", gh) is None
+    with pytest.raises(R.ReleaseListError, match="boom"):
+        R.find_release("x", gh, strict=True)
+
+
+def test_download_and_prepare_refuse_with_the_gh_message_when_the_listing_fails(tmp_path):
+    with pytest.raises(R.Refused, match=r"cannot list releases \(gh api failed: HTTP 401"):
+        R.download_release_assets("djai-private-intro-test-inputs", ["*"], tmp_path, failing_gh("HTTP 401: Bad credentials"))
+
+
+def test_every_workflow_step_that_calls_the_release_listing_has_a_token():
+    import re
+    wf = (Path(R.HERE).parent.parent / ".github/workflows/runpod-run.yml").read_text()
+    step = re.search(r"- name: Balance, prices, plan and budget \(read-only\)\n(.*?)\n      (?:#|- name)", wf, re.S).group(1)
+    assert "GH_TOKEN: ${{ github.token }}" in step and "runner.py dryrun" in step
+    assert "runner.py run" in wf and wf.count("GH_TOKEN: ${{ github.token }}") >= 5

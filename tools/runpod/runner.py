@@ -366,17 +366,31 @@ exit 0
 AUDIO_EXT = (".mp3", ".wav", ".flac", ".m4a", ".aac", ".ogg", ".aiff", ".aif")
 
 
-def find_release(tag: str, run=None, max_pages: int = 10) -> dict | None:
+class ReleaseListError(RuntimeError):
+    """`gh api` could not list the repository's releases (no token, no network, an error answer). Not the same as "no such release"."""
+
+
+def _first_line(text: str) -> str:
+    lines = [ln.strip() for ln in (text or "").splitlines() if ln.strip()]
+    return lines[0][:200] if lines else "no message"
+
+
+def find_release(tag: str, run=None, max_pages: int = 10, strict: bool = False) -> dict | None:
     """The release named `tag` (by tag_name or name), DRAFTS INCLUDED, found by listing the repository's releases. `gh release view <tag>`
-    and the releases/tags/<tag> endpoint do not return a draft that has no git tag, so a draft is only found in the listing."""
+    and the releases/tags/<tag> endpoint do not return a draft that has no git tag, so a draft is only found in the listing.
+    None when there is no such release; with strict=True a failed listing raises ReleaseListError (with gh's first message line) instead."""
     run = run or subprocess.run          # looked up at call time: tests replace subprocess.run
     for page in range(1, max_pages + 1):
         r = run(["gh", "api", f"repos/{REPO}/releases?per_page=100&page={page}"], capture_output=True, text=True)
         if r.returncode != 0:
+            if strict:
+                raise ReleaseListError(_first_line(r.stderr or r.stdout))
             return None
         try:
             rows = json.loads(r.stdout or "[]")
         except ValueError:
+            if strict:
+                raise ReleaseListError("the answer was not JSON") from None
             return None
         for rel in rows:
             if tag in (rel.get("tag_name"), rel.get("name")):
@@ -386,21 +400,24 @@ def find_release(tag: str, run=None, max_pages: int = 10) -> dict | None:
     return None
 
 
-def release_assets(tag: str, run=None) -> list[str] | None:
-    """Asset names of a release (drafts included), or None when the release does not exist or cannot be read."""
-    rel = find_release(tag, run)
+def release_assets(tag: str, run=None, strict: bool = False) -> list[str] | None:
+    """Asset names of a release (drafts included); None when the release does not exist (or, not strict, cannot be listed)."""
+    rel = find_release(tag, run, strict=strict)
     if rel is None:
         return None
     return [str(a["name"]) for a in rel.get("assets") or [] if a.get("state", "uploaded") == "uploaded"]
 
 
 def download_release_assets(tag: str, patterns: list[str], dest: Path, run=None) -> list[str]:
-    """Download the assets of release `tag` (a draft too) whose names match one of `patterns`, by asset id. Raises when the release or an
-    expected pattern is missing."""
+    """Download the assets of release `tag` (a draft too) whose names match one of `patterns`, by asset id. Raises Refused when the release
+    cannot be listed, does not exist, or nothing matches."""
     run = run or subprocess.run
-    rel = find_release(tag, run)
+    try:
+        rel = find_release(tag, run, strict=True)
+    except ReleaseListError as e:
+        raise Refused(f"cannot list releases (gh api failed: {e})") from None
     if rel is None:
-        raise Refused(f"the release {tag} does not exist (or cannot be read)")
+        raise Refused(f"the release {tag} does not exist")
     dest.mkdir(parents=True, exist_ok=True)
     wanted = [a for a in rel.get("assets") or [] if a.get("state", "uploaded") == "uploaded"
               and any(fnmatch.fnmatch(str(a["name"]), pat) for pat in patterns)]
@@ -421,9 +438,12 @@ def inputs_problem(job: dict, assets=None) -> str | None:
     inp = job.get("inputs")
     if not (inp and job.get("inputs_required")):
         return None
-    names = (assets or release_assets)(inp["release"])
+    try:
+        names = (assets or (lambda tag: release_assets(tag, strict=True)))(inp["release"])
+    except ReleaseListError as e:
+        return f"cannot list releases (gh api failed: {e})"
     if names is None:
-        return f"the input release {inp['release']} does not exist (or cannot be read): upload the songs first"
+        return f"the input release {inp['release']} does not exist: upload the songs first"
     index = [p for p in inp["patterns"] if p.endswith(".json")]
     missing = [p for p in index if p not in names]
     audio = [n for n in names if n.lower().endswith(AUDIO_EXT)]
