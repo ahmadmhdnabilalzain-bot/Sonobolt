@@ -423,7 +423,7 @@ def test_the_picker_runs_inside_the_render_and_the_report_records_signals_rule_a
     assert intro_render.sections_from_record({"chorus": {"occurrences": []}}) is None
 
 
-@pytest.mark.parametrize("forced", (["riser", "snare_roll"], ["hp_sweep", "width_collapse"], ["bass_dropout"], ["suck_back"]))
+@pytest.mark.parametrize("forced", (["riser", "snare_roll"], ["hp_sweep", "width_collapse"], ["suck_back"]))
 @pytest.mark.slow
 def test_every_picked_effect_renders_and_the_edit_passes_qa_at_hype(forced, monkeypatch):
     c, plan, sec = _house()
@@ -440,6 +440,17 @@ def test_every_picked_effect_renders_and_the_edit_passes_qa_at_hype(forced, monk
     assert r["qa"].passed and np.array_equal(r["audio"][int(round(r["edit"].entry_s * RATE)):], r["edit"].source)
     clean = intro_render.render_edit(c.audio, stems_of(c), c.rate, plan, level="clean", family="house", sections=sec)
     assert clean["attempts"][0]["effects"] == ["hp_sweep", "suck_back"] and clean["status"] == "ok"            # Clean is the safe default for every rule
+
+
+@pytest.mark.slow
+def test_the_bass_dropout_alone_is_a_hard_cut_and_falls_to_the_clean_default(monkeypatch):
+    """DJAI-408: the drop-out spans 2 beats, under the 1-bar transition gate, so QA sends it down the ladder to Clean."""
+    c, plan, sec = _house()
+    monkeypatch.setattr(intro_pick, "pick", lambda s: {"rule": "forced", "primary": "bass_dropout", "effects": ["bass_dropout"],
+                                                       "why": "t"})
+    r = intro_render.render_edit(c.audio, stems_of(c), c.rate, plan, level="hype", family="house", sections=sec)
+    assert r["status"] == "ok" and r["level_used"] == "clean" and r["attempts"][0]["failed"] == ["transition"]
+    assert r["attempts"][-1]["effects"] == ["hp_sweep", "suck_back"]
 
 
 # --- PR-5: the turntable scratch -------------------------------------------------------------
