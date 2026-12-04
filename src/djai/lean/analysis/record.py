@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import os
 from dataclasses import dataclass, field
+from typing import Callable
 from pathlib import Path
 
 from djai import __version__
@@ -34,6 +35,8 @@ class TrackContext:
     flags: list = field(default_factory=list)
     audio_path: Path | None = None            # private input for tag reading; never copied to the record
     filename: str | None = None
+    # (start_s, end_s) -> (stems_or_mix, rate): audio for one span, for features that need it (key.section_keys).
+    audio_loader: Callable | None = None
 
 
 def _load_json(path: Path, flags: list, name: str):

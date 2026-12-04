@@ -83,7 +83,11 @@ SCHEMA: dict = {
             "camelot": {"type": "string", "pattern": "^(1[0-2]|[1-9])[AB]$"}, "traditional": _STR,
             "tonic": _STR, "mode": {"enum": ["major", "minor"]}, "enharmonic": _STR, "margin": _NUM,
             "runner_up": {"type": ["object", "null"]}, "ambiguous": {"type": "boolean"},
-            "changes": {"type": "array"}, "method": _STR})),
+            "changes": {"type": "array"}, "method": _STR,
+            "section_keys": {"type": "array", "items": _obj(["start", "end", "camelot", "traditional", "margin"], {
+                "start": _NUM, "end": _NUM, "camelot": {"type": "string", "pattern": "^(1[0-2]|[1-9])[AB]$"},
+                "traditional": _STR, "margin": _NUM, "ambiguous": {"type": "boolean"}})},
+            "section_keys_basis": {"enum": ["sections", "fixed_30s"]}, "section_keys_note": _STR})),
         "waveform": _block(_obj(["file", "bands", "levels", "per_column", "encoding", "bytes"], {
             "file": _STR, "bands": {"type": "array", "items": _STR}, "levels": {"type": "array"},
             "per_column": {"type": "array", "items": _STR}, "encoding": _STR,

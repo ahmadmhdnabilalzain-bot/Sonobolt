@@ -388,6 +388,49 @@
             },
             "method": {
               "type": "string"
+            },
+            "section_keys": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "start",
+                  "end",
+                  "camelot",
+                  "traditional",
+                  "margin"
+                ],
+                "properties": {
+                  "start": {
+                    "type": "number"
+                  },
+                  "end": {
+                    "type": "number"
+                  },
+                  "camelot": {
+                    "type": "string",
+                    "pattern": "^(1[0-2]|[1-9])[AB]$"
+                  },
+                  "traditional": {
+                    "type": "string"
+                  },
+                  "margin": {
+                    "type": "number"
+                  },
+                  "ambiguous": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            },
+            "section_keys_basis": {
+              "enum": [
+                "sections",
+                "fixed_30s"
+              ]
+            },
+            "section_keys_note": {
+              "type": "string"
             }
           }
         }
