@@ -39,3 +39,29 @@ def test_a_normal_grid_is_not_folded():
     db = 0.2 + np.arange(110) * 2.4
     p = _plan(db, None)
     assert "tempo_folded" not in p["flags"] and abs(p["bar_s"] - 2.4) < 0.03
+
+
+# ---- the owner's real songs 45 and 50 (numbers only, tests/fixtures/intro_real)
+def test_song_50_first_bars_are_free_time_and_the_plan_lands_at_the_median_tempo():
+    """Real song 50: the first 32 downbeats (30-59 s) are beat-spaced (0.54 s) with half bars in between, then a 92 s gap, then
+    a steady 2.4 s grid. Main planned bpm 413.8, bar 0.58 s, 675 bars. The entry bar (0.58) is a quarter of the median (2.4)
+    within 8 %: the downbeats before the grid settles are dropped, `tempo_folded`."""
+    from test_lean_intro_real import plan
+    p = plan("50")
+    assert p["status"] == "ok", p
+    assert "tempo_folded" in p["flags"] and abs(p["bar_s"] - 2.4) < 0.03 and 95 < p["bpm"] < 105
+    assert p["n_bars"] == int((p["duration_s"] - p["b0_s"]) // p["bar_s"]) and p["n_bars"] < 130
+
+
+def test_song_45_unrefined_b0_is_moved_to_the_attack_phase_and_the_detector_error_is_ignored():
+    """Real song 45: the first downbeats (5.04 .. 18.86 s) have no drum attack (a drumless intro), the grid sits 185 ms away from
+    the tracker's phase, so the render found 0 usable attacks. The plan moves B0 to the window's attack fit; the tempo events
+    (29 % and 48 % bar change) inside a window that fits to 3.6 ms are the detector's error."""
+    import numpy as np
+    from test_lean_intro_real import load, plan
+    p = plan("45")
+    d = load("45")
+    assert p["status"] == "ok", p
+    assert "b0_from_fit" in p["flags"] and "tempo_event_ignored" in p["flags"] and "tempo_change" not in p["flags"]
+    near = np.nanmin(np.abs(d["att"] - p["b_groove_s"]))
+    assert near < 0.02, near                                   # the groove entry sits on a measured drum attack

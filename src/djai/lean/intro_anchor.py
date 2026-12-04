@@ -40,6 +40,7 @@ FIT_P90_MS = 25.0              # [proposal] 90th percentile of |attack - fitted 
 FIT_OUTLIER_MS = 40.0          # [proposal] a downbeat this far from the fitted line is not on the grid (spurious tracker downbeat)
 FIT_MAX_OUTLIER_FRAC = 0.15    # [proposal] more than this share off the line: the grid is not one straight line (drift, tempo change)
 FIT_DRIFT_OUTLIER_FRAC = 0.4   # [proposal] more than this share off the line over a whole song: the grid bends (drift, tempo change)
+BIG_EVENT_FRAC = 0.05          # [proposal] a tempo event this big inside a straight window is the detector's error
 TIGHT_FIT_MS = 1.0             # [proposal] a window whose fit has median residual under this and no dropped point holds no tempo change
 TEMPO_EVENT_MIN_FRAC = 0.01    # [proposal] a tempo-change event inside the window must move the local bar by more than this
 ENTRY_BARS = 24                # [proposal] the bar length of the song's first bars (not its median) sets the rigid grid that finds B_groove
@@ -48,7 +49,7 @@ FIT_MIN_VALID = 5              # [proposal] downbeats with a drum attack needed 
 GRID_MISSING_FRAC = 0.12       # [mine] share of window downbeats that may lack a drum attack (1 of 9)
 LOCAL_CHECK_BARS = 2       # [proposal] short local window when the 8-bar window drifts: entry to entry + this many bars
 LOCAL_MIN_VALID = 3        # [proposal] downbeats with an attack the short window needs (entry, +1, +2)
-ENTRY_MEDIAN_RATIO_TOL = 0.03   # [proposal] entry bar within this of half / double the whole-song downbeat median: a fold miss
+ENTRY_MEDIAN_RATIO_TOL = 0.08   # [proposal] entry bar within this of half / double the whole-song downbeat median: a fold miss
 GRID_RETRY_SHIFTS = 3          # [mine] when the first window fails, try it shifted by 1..3 bars before refusing
 FILE_START_LEAD_S = 0.010      # [mine] full-intro output starts this long before the first audible sample
 FULL_INTRO_FADE_S = 0.006      # [#311 DJAI-322] fade-in the exporter applies; ends before the first transient
@@ -469,8 +470,21 @@ def plan_from_measurements(*, first_audible, downbeats, attack_all, levels_all=N
         redo = _pass == 0 and abs(fit_bar - bar_s) > 1e-3 * bar_s   # 0.1 %: below that the counts do not change
         bar_s = fit_bar
         out.update(bar_s=bar_s, bpm=round(240.0 / bar_s, 3))      # the entry's own bar
+        if not ok0 and _pass == 0 and chk["line"] is not None:
+            # B0 is the tracker's downbeat (no drum attack there: an intro without drums, song 45). The window's own attack
+            # fit knows where the grid really sits: move B0 to that phase, within the same bar, and measure again from it.
+            t0_fit, slope = chk["line"]
+            b0_fit = t0_fit + round((b0 - t0_fit) / slope) * slope
+            if abs(b0_fit - b0) > 0.01:
+                b0 = float(b0_fit)
+                out.update(b0_s=b0)
+                out["flags"].append("b0_from_fit")
+                redo = True
         if not redo:
             break
+    n_final = max(0, int((duration_s - out["b0_s"]) // out["bar_s"]))
+    if n_final < out["n_bars"]:                             # the last fit moved the bar a hair: the count follows the final bar
+        out["n_bars"] = n_final
     whole = out["grid_check"]["whole_song"]
     if not whole["ok"] and not whole["drift"]:
         out["flags"].append("whole_song_outliers")      # tracker downbeats in the wrong place elsewhere: reported only
@@ -507,8 +521,11 @@ def plan_from_measurements(*, first_audible, downbeats, attack_all, levels_all=N
             e["bar_change_frac"] = round(abs(e["after_bpm"] - e["before_bpm"]) / max(e["before_bpm"], 1e-9), 4)
         out["tempo_events_in_window"] = inside
         real = [e for e in inside if e["bar_change_frac"] > TEMPO_EVENT_MIN_FRAC]
-        tight = (chk["ok"] and chk["median_abs_ms"] is not None and chk["median_abs_ms"] < TIGHT_FIT_MS
-                 and not chk["n_outliers"])        # a point the fit had to drop can be the change itself
+        big = any(e["bar_change_frac"] >= BIG_EVENT_FRAC for e in real)
+        tight = (chk["ok"] and chk["median_abs_ms"] is not None and not chk["n_outliers"]
+                 and chk["median_abs_ms"] < (FIT_MEDIAN_MS if big else TIGHT_FIT_MS))   # a dropped point can be the change itself
+        # a change of 5 % or more inside the window would bend nine measured attacks by hundreds of ms; a straight fit
+        # (median under the fit limit, nothing dropped) says the detector is wrong (song 45: 29 % and 48 % events, 3.6 ms fit)
         if inside and not (real and not tight):
             out["flags"].append("tempo_event_ignored")      # under 1 % or the window's own fit is near perfect: the detector is off
         elif real:

@@ -77,7 +77,7 @@ def test_song_03_the_event_at_the_entry_is_before_the_window_and_the_plan_is_ok(
     p = plan("03")
     assert p["status"] == "ok", p
     entry = p["b_groove_s"]
-    assert entry == pytest.approx(9.74, abs=0.05)
+    assert entry == pytest.approx(9.83, abs=0.03)       # B0 moved to the attack fit (was the tracker's 9.74; the song's attack is 9.898)
     near = [e for e in ev if entry <= e["at_s"] <= entry + 0.5]
     assert near and near[0]["at_s"] - entry < p["bar_s"] / 4.0                       # the event the old rule counted as inside
     assert near[0]["before_bpm"] == pytest.approx(163.65, abs=1.0) and near[0]["after_bpm"] == pytest.approx(100.0, abs=1.0)
