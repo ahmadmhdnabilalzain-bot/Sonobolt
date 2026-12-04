@@ -10,6 +10,7 @@ import numpy as np
 from scipy.signal import correlate
 
 from . import SAMPLE_RATE, structure, upgrade
+from .analysis import source_quality, spectrum
 from .analysis.preflight import preflight
 from .audio_io import load, save_wav, write_json
 from .ears.stemcheck import stem_check_record
@@ -19,6 +20,7 @@ from .lyrics import bar_tokens, transcribe
 from .sections import bar_features, find_choruses, first_vocal_bar, refine_boundaries
 
 STEMS = ("drums", "bass", "other", "vocals")
+LOSSLESS_SUFFIXES = (".wav", ".flac", ".aif", ".aiff")      # containers that can hold a lossless master
 
 
 MVSEP_PARTS = {"drums": ("drums",), "bass": ("bass",), "vocals": ("vocals",),
@@ -192,6 +194,23 @@ def ensure_stem_check(record: dict, path: Path, work: Path) -> dict:
     return out
 
 
+def _source_quality(mix: np.ndarray, rate: int, path: Path) -> dict | None:
+    """Source-quality flags of the decoded input (never blocks the job)."""
+    try:
+        return source_quality.compute(mix, rate, path.suffix.lower() in LOSSLESS_SUFFIXES)
+    except Exception:
+        return None
+
+
+def _write_spectrum(mix: np.ndarray, rate: int, work: Path) -> None:
+    """The spectrogram strip sidecar ``spectrum.json``, served beside the waveform (never blocks the job)."""
+    try:
+        upgrade._write_json_atomic(work / spectrum.SIDECAR, spectrum.strip_to_json(spectrum.build_strip(mix, rate)),
+                                   compact=True)
+    except Exception:
+        pass
+
+
 def analyze(path: str | Path, work: str | Path, *, asr_model: str = "large-v3-turbo",
             language: str | None = None, force: bool = False,
             mvsep_dir: str | Path | None = None) -> dict:
@@ -264,6 +283,7 @@ def analyze(path: str | Path, work: str | Path, *, asr_model: str = "large-v3-tu
         "grid": grid.to_json(),
         "grid_drum_snap": snap,
         "preflight": pre,
+        "source_quality": _source_quality(mix, rate, path),
         "lyrics": {"model": asr["model"], "language": asr["language"],
                    "language_probability": asr["language_probability"],
                    "words": len(asr["words"])},
@@ -283,6 +303,7 @@ def analyze(path: str | Path, work: str | Path, *, asr_model: str = "large-v3-tu
             "Vocal activity is a stem-level threshold (95th percentile - 15 dB), not phonation truth.",
         ],
     }
+    _write_spectrum(mix, rate, work)
     if old is not None and int(old.get("version", 1)) >= 2:
         # promoted: stay on the v2 grid. analysis.json stays as it was until promote_v2
         # replaces it, so a crash here is detected and redone

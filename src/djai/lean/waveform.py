@@ -33,7 +33,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
-from scipy.signal import butter, sosfiltfilt
+from scipy.signal import butter, sosfilt, sosfiltfilt
 
 BANDS = ("low", "mid", "high")
 EDGES_HZ = (150.0, 2500.0)
@@ -71,17 +71,25 @@ class Waveform:
         return self.levels[name]
 
 
+def _zero_phase(sos, x: np.ndarray) -> np.ndarray:
+    """Zero-phase filtering that also accepts inputs shorter than the filter's default padding (down to one
+    sample, which is filtered causally: no zero-phase pass exists for a single sample)."""
+    if len(x) < 2:
+        return sosfilt(sos, x)
+    pad = 3 * (2 * len(sos) + 1)
+    return sosfiltfilt(sos, x, padlen=None if len(x) > pad else len(x) - 1)
+
+
 def split_bands(x: np.ndarray, rate: int, edges=EDGES_HZ, order: int = 4) -> dict:
-    """Mono signal -> {low, mid, high} zero-phase band signals (float32)."""
+    """Mono signal -> {low, mid, high} zero-phase band signals (float32). ``mid`` is what the low and high bands
+    leave of the input, so low + mid + high is the input (to float32 rounding) at every frequency."""
     x = np.asarray(x, np.float64)
     lo, hi = edges
     nyq = rate / 2
-    out = {
-        "low": sosfiltfilt(butter(order, lo / nyq, "lowpass", output="sos"), x),
-        "mid": sosfiltfilt(butter(order, [lo / nyq, hi / nyq], "bandpass", output="sos"), x),
-        "high": sosfiltfilt(butter(order, hi / nyq, "highpass", output="sos"), x),
-    }
-    return {k: v.astype(np.float32) for k, v in out.items()}
+    low = _zero_phase(butter(order, lo / nyq, "lowpass", output="sos"), x)
+    high = _zero_phase(butter(order, hi / nyq, "highpass", output="sos"), x)
+    return {"low": low.astype(np.float32), "mid": (x - low - high).astype(np.float32),
+            "high": high.astype(np.float32)}
 
 
 def _columns(band: np.ndarray, starts: np.ndarray) -> tuple[np.ndarray, np.ndarray]:

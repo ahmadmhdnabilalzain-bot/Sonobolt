@@ -229,7 +229,7 @@ def test_hum_says_insufficient_audio_for_short_input():
 def test_the_source_quality_block_validates_in_a_record():
     rate = 44100
     x = np.convolve(_noise(rate, 8), firwin(1025, 16000, fs=rate), mode="same") + _hum(rate, 8, 50.0)
-    block = source_quality.build(x, rate)
+    block = source_quality.compute(x, rate)
     assert block["lossy_likely"] is True and block["hum"] is True and block["mains_hz"] == 50.0
     assert not [e for e in schema.validate({"source_quality": block}) if "source_quality" in e]
     json.dumps(block)
