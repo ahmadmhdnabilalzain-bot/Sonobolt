@@ -17,7 +17,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import SAMPLE_RATE, audio_io, fades, intro_fx, intro_loop, intro_pick, intro_qa, intro_scratch, intro_tease
+from . import SAMPLE_RATE, audio_io, fades, intro_anchor, intro_fx, intro_loop, intro_pick, intro_qa, intro_scratch, intro_tease
 from .ears.common import to_mono
 
 LADDER = ("hype", "club", "clean")             # Transition Energy fallback order (plan section 9)
@@ -168,11 +168,24 @@ def _render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan:
     if measured:
         grid, hit = intro_loop.grid_from_plan(plan)
     else:
-        grid, hit = intro_loop.downbeat_grid(drums, rate, plan["b0_s"], plan["bar_s"], n_bars)
+        # the attacks that place the grid: the drum stem's, or the mix's kick region when the plan found the drum stem too sparse
+        att_sig = intro_anchor.mix_low_band(mix, rate) if plan.get("attack_source") == "mix_low" else drums
+        grid, hit = intro_loop.downbeat_grid(att_sig, rate, plan["b0_s"], plan["bar_s"], n_bars)
     target = float(np.polyfit(np.arange(GRID_FIT_BARS + 1), grid[bg:bg + GRID_FIT_BARS + 1], 1)[0])   # the entry's local bar
     live = "whole_song_drift" in out["flags"] or "tempo_change_later" in out["flags"]
-    pick = intro_loop.pick_loop(intro_loop.score_windows(drums, vocals, other, rate, grid, hit, bg, n_bars, target, measured=measured),
-                                intro_loop.TIE_SHARE_LIVE if live else intro_loop.TIE_SHARE)
+
+    def _pick(d):
+        return intro_loop.pick_loop(intro_loop.score_windows(d, vocals, other, rate, grid, hit, bg, n_bars, target, measured=measured),
+                                    intro_loop.TIE_SHARE_LIVE if live else intro_loop.TIE_SHARE)
+
+    pick = _pick(drums)
+    out["attack_source"] = plan.get("attack_source", "drums")
+    out["loop_source"] = "drums"
+    if pick["status"] != "ok" and any(c["rejected"] == "dead_air" for c in pick["candidates"]):
+        both = drums + bass                       # the drum stem alone is below the dead-air floor: drums + bass carry the loop
+        again = _pick(both)
+        if again["status"] == "ok":
+            drums, pick, out["loop_source"] = both, again, "drums_bass"
     out["loop_candidates"] = pick["candidates"]
     if pick["status"] != "ok":
         out["reason"] = pick["reason"]

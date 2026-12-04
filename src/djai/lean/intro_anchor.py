@@ -17,6 +17,7 @@ tempo_change_flags``, ``mashup.analyse`` (per-bar drum level) and ``mashup.vocal
 from __future__ import annotations
 
 import numpy as np
+from scipy.signal import butter, sosfiltfilt
 
 from .analysis import attack, gridaudit, onset_odf
 from .analysis.audit import first_audible_s
@@ -154,6 +155,13 @@ def grid_fit_check(attack_downbeats_s, bar_s: float, *, min_valid: int = FIT_MIN
     else:
         out["ok"], out["reason"] = True, "ok"
     return out
+
+
+def mix_low_band(mix: np.ndarray, rate: int) -> np.ndarray:
+    """The full mix's kick region (``ATTACK_ALT_BAND`` Hz), zero-phase 4th-order Butterworth, mono: the attack source for a song
+    whose drum stem has too few hits to place the grid."""
+    sos = butter(4, ATTACK_ALT_BAND, btype="bandpass", fs=rate, output="sos")
+    return sosfiltfilt(sos, to_mono(mix).astype(np.float64)).astype(np.float32)
 
 
 def attack_downbeats(drums: np.ndarray, rate: int, downbeats) -> np.ndarray:
@@ -315,6 +323,8 @@ def fold_lattice(downbeats, levels=None) -> tuple[np.ndarray, dict]:
     return order[np.array(sel)], info
 
 
+ATTACK_SHARE_MIN = 0.5           # [proposal] fewer downbeats than this share with a drum-stem attack: take the mix's low-band attacks
+ATTACK_ALT_BAND = (40.0, 150.0)  # [owner] Hz, the kick region of the full mix
 BAR_SNAP_FRAC = 0.35           # [proposal] a tracker downbeat within this share of the local bar of the expected start is that bar's start
 
 
@@ -399,22 +409,28 @@ def plan_anchor(mix: np.ndarray, drums: np.ndarray, vocals: np.ndarray, rate: in
         va = vocal_activity(to_mono(vocals), rate)
         return has_dj_intro(drums_db, va, ACTIVITY_WIN_S, anchor_bar=anchor_bar, bar_s=bar_s)
 
+    att_drums = attack_downbeats(drums, rate, db) if len(db) >= 4 else np.zeros(0)
+    alt = None
+    if len(db) >= 4 and float(np.mean(~np.isnan(att_drums))) < ATTACK_SHARE_MIN:     # a sparse drum stem: measure the mix's kick region too
+        alt = attack_downbeats(mix_low_band(mix, rate), rate, db)
     return plan_from_measurements(
-        first_audible=first_audible_s(mix, rate), downbeats=db,
-        attack_all=attack_downbeats(drums, rate, db) if len(db) >= 4 else np.zeros(0),
+        first_audible=first_audible_s(mix, rate), downbeats=db, attack_alt_all=alt,
+        attack_all=att_drums,
         levels_all=downbeat_levels(drums, rate, db) if len(db) >= 4 and fold_tempo else None,
         duration_s=dur, bars=bars, dj_info=dj, pickup_before=lambda t, bar_s: _pickup_before(vocals, rate, t, bar_s),
         beats=beats, family=family, margin=margin, grid_mode=grid_mode, full_intro=full_intro, fold_tempo=fold_tempo)
 
 
-def plan_from_measurements(*, first_audible, downbeats, attack_all, levels_all=None, duration_s: float, bars, dj_info,
+def plan_from_measurements(*, first_audible, downbeats, attack_all, attack_alt_all=None, levels_all=None, duration_s: float, bars, dj_info,
                            pickup_before=None, beats=None, family: str | None = None, margin: float | None = None,
                            grid_mode: str | None = None, full_intro: bool = False, fold_tempo: bool = True) -> dict:
     """The anchor rules on measured numbers instead of audio (``plan_anchor`` measures, this decides). ``downbeats``: the
     tracker's, sorted; ``attack_all``: the attack time of each (NaN where no hit); ``levels_all``: drum level at each (for the
     double-time fold; ``None``: the fold sees all equal); ``bars(b0, bar_s) -> (drums_db, kick_hits, drum_onsets)`` (the
     last two may be ``None``: support taken as given); ``dj_info(drums_db, anchor_bar, bar_s)``: the ``has_dj_intro`` dict;
-    ``pickup_before(t, bar_s)``: seconds of vocal pickup before ``t`` (``None``: none). Regression tests replay real
+    ``pickup_before(t, bar_s)``: seconds of vocal pickup before ``t`` (``None``: none). ``attack_alt_all``: the attack time of each
+    downbeat measured on the mix's low band; used in place of the drum stem's when fewer than ``ATTACK_SHARE_MIN`` of the
+    downbeats have a drum attack and the mix finds more (``attack_source`` reports which). Regression tests replay real
     songs' measured lists through this function (tests/fixtures/intro_real, numbers only)."""
     out: dict = {"status": "refused", "reason": None, "mode": "full" if full_intro else "club",
                  "method": "rules 1-6 and 7.5 of docs/products/INTROS-V2.md; thresholds are starting values, "
@@ -429,6 +445,14 @@ def plan_from_measurements(*, first_audible, downbeats, attack_all, levels_all=N
         out["reason"] = "no_downbeats"
         return out
     att_all = np.asarray(attack_all, float)
+    out["attack_source"] = "drums"
+    if attack_alt_all is not None and len(att_all):
+        alt_all = np.asarray(attack_alt_all, float)
+        share_d, share_a = float(np.mean(~np.isnan(att_all))), float(np.mean(~np.isnan(alt_all)))
+        out["attack_share"] = {"drums": round(share_d, 3), "mix_low": round(share_a, 3)}
+        if share_d < ATTACK_SHARE_MIN and share_a > share_d:
+            att_all = np.where(np.isnan(alt_all), att_all, alt_all)         # the mix's kick region places the grid
+            out["attack_source"] = "mix_low"
     if fold_tempo:
         idx, fold = fold_lattice(db, levels_all)
         if fold["folded"]:
