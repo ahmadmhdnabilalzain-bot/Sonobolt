@@ -325,3 +325,24 @@ def test_a_splice_whose_window_is_the_source_itself_is_not_judged_against_the_lo
     e.audio[entry - 100:entry + 100] += 0.2 * np.random.default_rng(0).standard_normal((200, 2)).astype(np.float32)   # a real click there
     bad = intro_qa.check_splice(e)
     assert not bad.measured["splices"][-1].get("identical_to_source")
+
+
+def _riser_edit(click=False):
+    r, bpm = 22050, 120.0
+    bar = 240.0 / bpm
+    n = int(6 * bar * r)
+    t = np.arange(n) / r
+    rng = np.random.default_rng(3)
+    entry = 4 * bar
+    x = 0.1 * np.sin(2 * np.pi * 110 * t)
+    ramp = np.clip((t - (entry - bar)) / bar, 0, 1) * (t < entry)
+    x = x + (rng.standard_normal(n) * 0.04 * ramp ** 2)        # a riser: noise rising to the switch
+    if click:
+        x[int(entry * r):] += 0.5                              # a DC step at the switch: a real click
+    a = np.stack([x, x], 1).astype(np.float32)
+    return intro_qa.Edit(a, r, bpm, np.arange(16) * bar / 4, entry, [entry])
+
+
+def test_splice_a_deliberate_build_into_the_switch_is_not_a_click_but_a_step_is():
+    assert intro_qa.check_splice(_riser_edit()).passed
+    assert not intro_qa.check_splice(_riser_edit(click=True)).passed
