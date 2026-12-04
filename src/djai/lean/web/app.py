@@ -4,16 +4,15 @@ Run: ``uvicorn djai.lean.web.app:app --host 0.0.0.0 --port 8000``
 
 Endpoints
 * ``GET  /``                      the single-page UI (static/index.html)
-* ``GET  /api/config``            upload limits, allowed extensions, clean_available
+* ``GET  /api/config``            upload limits, allowed extensions
 * ``POST /api/parse``             preview what a request text means ({text, titles})
 * ``POST /api/jobs/{id}/withdraw`` stop the order until delivery; the invoice goes void (Terms 10.10)
-* ``POST /api/quote``             mix-length estimate + price from the songs' lengths ({preset, clean, song_seconds});
+* ``POST /api/quote``             mix-length estimate + price from the songs' lengths ({song_seconds});
                                   the answer is {estimate, quote} (docs/LENGTH-ESTIMATE.md, "API");
-                                  clean=true -> 400 "coming soon" while pricing.CLEAN_AVAILABLE is False
-* ``POST /api/jobs``              multipart ``files`` (repeat; audio files or zips, see zipsafe.py), ``preset``,
-                                  ``clean``, ``rights``, ``age``, ``terms``, ``request``, optional ``quote_total`` (the maximum
+* ``POST /api/jobs``              multipart ``files`` (repeat; audio files or zips, see zipsafe.py),
+                                  ``version`` (clean|explicit, required), ``rights``, ``age``, ``terms``, ``request``, optional ``quote_total`` (the maximum
                                   price the customer was shown; a different one -> 409) -> job id; the server reads the
-                                  songs' lengths itself, estimates the mix, holds the estimate plus 10% (``quote``);
+                                  songs' lengths itself, estimates the mix, holds exactly that price (``quote``);
                                   400 without all ticks, one evidence record per job (DJAI-106);
                                   403 for a repeat infringer's email (COPYRIGHT.md 8). Header ``Idempotency-Key``
                                   (16-128 chars, optional): a retry with the same key returns the first order.

@@ -123,6 +123,36 @@ def compute_waveform(x: np.ndarray, rate: int, *, overview_cols: int = 1200,
     return Waveform(rate=rate, duration=duration, levels=out, edges_hz=tuple(edges))
 
 
+# --- levels and size cap (analysis record, PR-5) ----------------------------------------
+
+OVERVIEW_COLS = 1200
+DETAIL_COLS_PER_S = 150.0          # "standard detail": DJ-software resolution, 6.7 ms per column
+HIGH_RES_COLS_PER_S = 300.0        # optional finer level "detail_hi", 3.3 ms per column
+HIGH_RES_LEVEL = "detail_hi"
+BYTES_PER_COLUMN = 6               # low/mid/high x (rms, peak), uint8
+HIGH_RES_MAX_S = 600.0             # longer tracks drop the finer level (cap: 1.1 MB raw, 1.5 MB as base64 JSON)
+
+
+def column_count(duration_s: float, cols_per_s: float) -> int:
+    """Number of columns a level of ``cols_per_s`` has for ``duration_s`` (what ``compute_waveform`` builds)."""
+    return max(1, int(round(duration_s * cols_per_s)))
+
+
+def size_cap_bytes(duration_s: float, high_res: bool = False) -> int:
+    """Raw (before base64) column bytes allowed for one track: overview + 150/s detail, plus 300/s when
+    ``high_res``. About 216 kB for 4 min standard and 432 kB more for the finer level (1,800 B per second);
+    the base64 JSON file is 4/3 of this plus a few hundred bytes of header."""
+    cols = OVERVIEW_COLS + column_count(duration_s, DETAIL_COLS_PER_S)
+    if high_res:
+        cols += column_count(duration_s, HIGH_RES_COLS_PER_S)
+    return BYTES_PER_COLUMN * cols
+
+
+def payload_bytes(rec: dict) -> int:
+    """Raw column bytes held by an exported record (sum over its levels)."""
+    return sum(BYTES_PER_COLUMN * int(lvl["columns"]) for lvl in rec["levels"].values())
+
+
 # --- export ---------------------------------------------------------------------------
 
 def _scale(wf: Waveform) -> float:

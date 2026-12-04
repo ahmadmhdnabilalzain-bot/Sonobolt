@@ -1,0 +1,23 @@
+{
+ "_note": "Alias table: normalised (NFKC + casefold) exact strings to one of our families. Exact matching only, no substring or fuzzy match: 'Hip-Hop/Rap' is split on separators and each part is looked up. Add an alias only after seeing the string in a real tag. The ID3v1 numbers are the standard 0-79 list plus Winamp extensions; only the numbers that map to a family are listed.",
+ "aliases": {
+  "house": ["house", "deep house", "tech house", "progressive house", "electro house", "future house", "tropical house", "afro house", "club house", "chicago house", "acid house"],
+  "techno": ["techno", "minimal techno", "detroit techno", "hard techno", "acid techno", "minimal", "euro-techno"],
+  "edm": ["edm", "electronic dance music", "electronic", "electronica", "dance", "trance", "progressive trance", "psytrance", "big room", "electropop dance", "eurodance"],
+  "dnb": ["drum and bass", "drum & bass", "drum n bass", "drum'n'bass", "drum n' bass", "dnb", "d&b", "jungle", "liquid funk", "neurofunk"],
+  "dubstep": ["dubstep", "brostep", "riddim", "uk garage dubstep", "post-dubstep"],
+  "hip_hop": ["hip hop", "hip-hop", "hiphop", "rap", "hip-hop/rap", "hip hop/rap", "gangsta rap", "gangsta", "east coast hip hop", "west coast hip hop", "conscious hip hop", "boom bap"],
+  "trap": ["trap", "trap music", "southern hip hop", "drill", "uk drill", "cloud rap", "mumble rap"],
+  "rnb": ["r&b", "rnb", "r and b", "rhythm and blues", "r&b/soul", "soul", "neo soul", "neo-soul", "contemporary r&b", "funk", "urban"],
+  "pop": ["pop", "pop music", "synthpop", "synth-pop", "dance pop", "electropop", "k-pop", "kpop", "j-pop", "teen pop", "indie pop", "pop rock"],
+  "rock": ["rock", "classic rock", "hard rock", "alternative rock", "alternative", "indie rock", "punk", "punk rock", "grunge", "soft rock", "progressive rock", "psychedelic rock", "folk rock", "blues rock", "garage rock"],
+  "metal": ["metal", "heavy metal", "death metal", "black metal", "thrash metal", "doom metal", "metalcore", "nu metal", "power metal", "hardcore"],
+  "reggaeton": ["reggaeton", "reggaetón", "reguetón", "regueton", "dembow", "perreo"],
+  "afrobeats": ["afrobeats", "afrobeat", "afro beats", "afro-pop", "afropop", "afro pop", "afro swing", "naija", "afrobeats/afropop", "alté"],
+  "amapiano": ["amapiano", "ama piano", "gqom", "south african house", "kwaito", "private school piano"],
+  "arabic": ["arabic", "arabic pop", "arab pop", "arabic music", "arab", "khaleeji", "khaliji", "shaabi", "sha3bi", "mahraganat", "rai", "raï", "dabke", "tarab", "oriental", "middle eastern", "عربي"],
+  "latin": ["latin", "latin pop", "salsa", "bachata", "merengue", "cumbia", "latin music", "latino", "bossa nova", "mambo", "tango", "latin urban", "urbano latino", "regional mexican", "banda", "norteño"],
+  "ballad": ["ballad", "ballads", "power ballad", "love songs", "slow", "slow jams", "romantic"]
+ },
+ "id3v1": {"3": "edm", "7": "hip_hop", "9": "metal", "13": "pop", "14": "rnb", "15": "hip_hop", "17": "rock", "18": "techno", "25": "techno", "31": "edm", "35": "house", "59": "hip_hop", "79": "rock", "86": "latin", "127": "dnb"}
+}

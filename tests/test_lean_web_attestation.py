@@ -18,8 +18,8 @@ from test_lean_web import CREATE_JS, THREE, FakeEngine, sign_in, wait_for  # noq
 
 from djai.lean.web.statements import sha256 as _sha, shown as _shown  # noqa: E402
 SHOWN = _sha(_shown(24))
-BASE = {"preset": "dj", "name": "Ahmad Test", "email": "a@example.com"}
-TICKS = {"rights": "1", "age": "1", "terms": "1", "residence": "1", "statements_sha256": SHOWN}
+BASE = {"name": "Ahmad Test", "email": "a@example.com"}
+TICKS = {"version": "explicit", "rights": "1", "age": "1", "terms": "1", "residence": "1", "statements_sha256": SHOWN}
 NOW = 1_800_000_000.0          # 2027-01-15T08:00:00Z
 
 
@@ -144,11 +144,10 @@ def test_page_ticks_start_unticked_and_render_the_recorded_wording(tmp_path):
     assert "['rights', 'age', 'residence', 'terms'].forEach((k) => fd.append(k, '1'))" in page
     for box in ("rights", "age", "terms", "residence"):
         assert statements.shown(24)[box]["en"] not in page          # rendered from config only
-    assert "fd.append('statements_sha256', S.cfg.statements_sha256[S.preset])" in page
-    assert cfg["statements"]["dj"] == statements.shown(24) and cfg["statements_sha256"]["dj"] == SHOWN
-    assert "for the Full songs service" in cfg["statements"]["full"]["rights"]["en"]
-    assert "for the DJ mix service" in cfg["statements"]["dj"]["rights"]["en"]
-    assert "خدمة «أغانٍ كاملة»" in cfg["statements"]["full"]["rights"]["ar"]
+    assert "fd.append('statements_sha256', S.cfg.statement_sha256)" in page
+    assert cfg["statement"] == statements.shown(24) and cfg["statement_sha256"] == SHOWN
+    assert "for the DJ mix service" in cfg["statement"]["rights"]["en"]
+    assert "statements" not in cfg and "presets" not in cfg          # one mix, one wording
     assert "2026-11-05" not in page
 
 

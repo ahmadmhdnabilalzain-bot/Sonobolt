@@ -11,13 +11,15 @@ outlives the audio): the type of the exception, or the engine's plain ``ValueErr
 from __future__ import annotations
 
 import contextlib
+import functools
+import inspect
 import json
 import re
 from pathlib import Path
 
 from .. import ModelError
 from . import pricing, shape
-from .planning import build_tracklist, plan_set, tempo_cut_notes
+from .planning import VOCAL_CLASH_BOUND_S, MAX_TRACK_S, PLAN_TOL_S, build_tracklist, plan_set, tempo_cut_notes, track_spans, tracks_over_limit
 from .quality import review_from_critique, quality_summary
 from .util import atomic_write_json, event, link_or_copy
 from .views import left_out_notes
@@ -70,7 +72,6 @@ class JobRun:
         self.jd = manager.job_dir(job["id"])
         self.songs_dir, self.tracks, self.out = self.jd / "songs", self.jd / "work" / "tracks", self.jd / "out"
         self.songs = job["songs"]
-        self.full = job.get("preset") == "full"
         self.req = job["request"]
         self.minutes = job.get("minutes_requested")
         # filled in by the stages, in this order
@@ -132,8 +133,6 @@ class JobRun:
     def prepare(self) -> None:
         for d in (self.songs_dir, self.tracks, self.out):
             d.mkdir(parents=True, exist_ok=True)
-        if self.full and not callable(getattr(self.eng, "render_full_songs", None)):
-            raise JobError("The Full songs preset is not available on this server yet.")
         if not self.mgr.disk_ok(songs=len(self.songs), minutes=float(self.job.get("minutes_requested") or 0)):
             raise JobError("The server is short of disk space, so this mix could not be made. Nothing is owed "
                            "for it. Please try again later.")
@@ -229,7 +228,7 @@ class JobRun:
             s["bpm"] = round(float(rec.get("grid", {}).get("bpm", 0.0)), 1) or None
             s["choruses"] = len((st or {}).get("choruses") or occ)     # the DJ edit plays structure.json
             s["status"], s["analysed"] = "analysed", True
-            if not s["choruses"] and not self.full:   # Full songs play to their end: no chorus needed
+            if not s["choruses"]:
                 self.refuse(s, "no chorus found, so there is no place to mix out of it")
                 continue
             self.stage("analysis", progress=(i + 1) / len(todo))
@@ -254,8 +253,7 @@ class JobRun:
                 return None
         rec = attempt("upgrade", self.source(s), cdir) or rec
         st = attempt("structure", cdir)
-        if self.job.get("preset") != "full":     # the chooser's hook, chords and key: without them its moves that need them don't play
-            attempt("music", cdir)
+        attempt("music", cdir)          # the chooser's hook, chords and key: without them its moves that need them don't play
         return rec, st
 
     # ---------------------------------------------------------------- planning
@@ -292,20 +290,35 @@ class JobRun:
 
     def measure_played_minutes(self) -> None:
         ids = {p["id"] for p in self.profiles}
-        if self.full:     # the whole song plays; its intro overlaps the previous outro
-            self.played = {sid: float(self.by_id[sid]["duration_s"]) / 60.0 for sid in ids}
-        else:
-            # DJ-edit lengths (DJAI-069): intro + chorus copy + verse 1 .. mix-out chorus
-            self.played = {sid: float(self.eng.played_minutes(self.recs[sid], work_dir=self.tracks / sid))
-                           for sid in ids}
+        # DJ-edit lengths (DJAI-069): intro + chorus copy + verse 1 .. mix-out chorus, at most 120 s a song (DJAI-075)
+        self.played = {sid: float(self.eng.played_minutes(self.recs[sid], work_dir=self.tracks / sid)) for sid in ids}
+        self.drop_over_limit(ids)
         est = (self.job.get("order") or {}).get("estimate")
         if est:          # for the owner: how the songs' analysed length compares with the estimate the customer was quoted
             self.log(f"the songs play {sum(self.played.values()):.0f} min before overlaps; the order estimated a mix "
                      f"of {est['length']} ({est['low_length']} to {est['high_length']})")
 
+    def drop_over_limit(self, ids: set[str]) -> None:
+        """Every track is heard for at most ``planning.MAX_TRACK_S`` (owner, 3 Dec 2026). The edit planner already picks
+        the richest variant that fits; a song whose shortest edit is still longer cannot be made to fit, so it is
+        left out here (the render never sees it) rather than played too long."""
+        span = getattr(self.eng, "edit_span_s", None)
+        if not callable(span):
+            return
+        for sid in sorted(ids):
+            try:
+                s = span(self.recs[sid], work_dir=self.tracks / sid)
+            except Exception:          # noqa: BLE001 - a plan that cannot be made is the renderer's to refuse
+                continue
+            if s is not None and s > MAX_TRACK_S + PLAN_TOL_S:
+                self.refuse(self.by_id[sid], "it cannot be shortened to the 2 minutes every track gets in a mix")
+                self.played.pop(sid, None)
+        self.profiles = [p for p in self.profiles if p["id"] in self.played]
+        self.need(self.profiles, "after the 2-minute limit")
+
     def choose_order(self) -> None:
         req, by_id = self.req, self.by_id
-        # The set is bound to what was priced and held (``self.minutes``: the estimate plus 10%). The planner counts
+        # The set is bound to what was priced and held (``self.minutes``: the estimate shown, held on the card, owner 3 Dec 2026: the customer never pays more than that price, so the planner targets it). The planner counts
         # played minutes before the overlaps (0.90 to 1.19 per mix minute in the renders, 1.13 pooled), so ``hold x
         # PLAYED_PER_MIX`` expects the mix to stay inside the hold and keeps the songs that fit. The worst recorded render
         # would still reach about 1.25 x the hold: that is our GPU cost, never the customer's bill (never above the
@@ -355,7 +368,7 @@ class JobRun:
             paths = [self.source(self.by_id[sid]) for sid in self.order]
             try:
                 with self.mark_scope():
-                    report = self.step("render", self.eng.render_full_songs if self.full else self.eng.render,
+                    report = self.step("render", functools.partial(self.eng.render, **self.render_kwargs()),
                                        paths, self.tracks, self.out)
                 break
             except ValueError as exc:
@@ -376,6 +389,12 @@ class JobRun:
             self.by_id[sid]["status"] = "in_mix"
         return report
 
+    def render_kwargs(self) -> dict:
+        """The customer's clean/explicit choice, passed to a renderer that takes it (``LeanEngine.render(version=...)``;
+        it changes nothing yet: the clean edit is built separately)."""
+        takes = "version" in inspect.signature(self.eng.render).parameters
+        return {"version": self.job.get("version")} if takes else {}
+
     def verify_mix(self, mix: Path, duration_s: float | None) -> None:
         """The songs are deleted once this passes, and the mix is then the only copy of the work."""
         unreadable = "Rendering finished without a readable mix."
@@ -393,9 +412,16 @@ class JobRun:
         job, req, order, minutes = self.job, self.req, self.order, self.minutes
         prof_by = {p["id"]: p for p in self.profiles}
         result = build_tracklist(report, order, self.by_id, prof_by)
+        spans = track_spans(result["tracklist"])
+        result["track_limit"] = {"max_s": MAX_TRACK_S, "longest_s": max((t["span_s"] for t in spans), default=0.0),
+                                 "over": tracks_over_limit(result["tracklist"])}
+        clash = [r for r in report.get("vocal_clash") or []]
+        result["vocal_clash"] = {"bound_s": VOCAL_CLASH_BOUND_S, "transitions": clash,
+                                 "failed": [r for r in clash if float(r.get("after_s") or 0.0) > VOCAL_CLASH_BOUND_S]}
+        result["clean_status"] = (report.get("clean") or {}).get("status")          # the clean renderer's contract: "ok" or "failed" (analysis/clean_edit.py, PR #372); None when nothing clean was made
         result.update(download_url=f"/api/jobs/{job['id']}/mix.mp3",
                       minutes_requested=minutes, order=order, preset=job.get("preset", "dj"),
-                      clean=(job.get("clean") or {}).get("status", "not requested"),
+                      version=job.get("version"),
                       shape=req.get("shape"), shape_text=req.get("shape_text"), start=self.start, end=self.end,
                       skipped=[{"id": s["id"], "title": s["title"], "reason": s.get("error")}
                                for s in self.songs if s["status"] in ("refused", "unplaced", "not_used")],
@@ -425,6 +451,22 @@ class JobRun:
         """The check reads the render's scratch, which goes with the songs."""
         self.stage("rendering", progress=0.92, detail="checking the mix")
         review = self.check_quality()
+        over = (result.get("track_limit") or {}).get("over")
+        if over:          # the 2-minute rule is the owner's: a mix that breaks it is never sent without a person's look
+            review.update(held=True, hold_reason=f"a track plays longer than {MAX_TRACK_S:g} seconds",
+                          blocking=int(review.get("blocking") or 0) + len(over))
+            self.log(f"{len(over)} track(s) play longer than {MAX_TRACK_S:g} s: holding the mix")
+        failed = (result.get("vocal_clash") or {}).get("failed")
+        if failed:          # two voices over each other past the bound, after the guard's remedies: never delivered
+            review.update(held=True, hold_reason=f"two vocals overlap for more than {VOCAL_CLASH_BOUND_S:g} seconds in a transition",
+                          blocking=int(review.get("blocking") or 0) + len(failed))
+            self.log(f"{len(failed)} transition(s) keep two vocals over each other: holding the mix")
+        if self.job.get("version") == "clean" and result.get("clean_status") != "ok":
+            # owner's rule: a clean order is never shipped explicit. Until the clean renderer (PR-9) reports clean status ok,
+            # a clean order is held like a failed track and never delivered.
+            review.update(held=True, hold_reason="a clean version was ordered and the render is not confirmed clean",
+                          blocking=int(review.get("blocking") or 0) + 1)
+            self.log("clean version ordered but the render is not confirmed clean: holding the mix")
         with self.mgr._lock:
             self.job["result"] = result
             self.job["review"] = review

@@ -1,0 +1,3 @@
+# Optional and slow: every beat of a song you chose to mark, one row each. kind is beat or downbeat (a downbeat is also a beat).
+# Only songs listed here get a beat F-measure.
+track_id,time_s,kind

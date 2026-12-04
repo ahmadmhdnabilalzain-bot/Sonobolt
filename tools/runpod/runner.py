@@ -28,6 +28,7 @@ import json
 import math
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -85,6 +86,90 @@ def no_capacity(e) -> bool:
     except Exception:          # noqa: BLE001
         return False
     return any(m in body for m in NO_CAPACITY)
+
+
+class GraphqlNoCapacity(Exception):
+    """The GraphQL create answered with RunPod's no-capacity text: no pod exists, so try the next card."""
+
+
+# The GraphQL create (tools/runpod: used only when rest.runpod.io does not resolve, so the REST request was never sent).
+# Field names are RunPod's GraphQL schema as we know it, NOT yet exercised against the live API: `gql_input_fields` asks the
+# API itself (a read-only introspection query) and the create is refused, nothing sent, if one of them is missing.
+GQL_INPUT = "PodFindAndDeployOnDemandInput"
+GQL_CREATE_FIELDS = ("cloudType", "gpuCount", "volumeInGb", "containerDiskInGb", "minVcpuCount", "minMemoryInGb", "gpuTypeId",
+                     "name", "imageName", "dockerArgs", "ports", "env")
+GQL_POD_REQUIRED = ("id", "costPerHr")          # the price must be readable from the answer: an unknown price is refused
+
+
+def gql_type_fields(type_name: str, kind: str = "inputFields", gql=None) -> set:
+    """The field names RunPod's GraphQL API says a type has (read-only introspection)."""
+    gql = gql or D.gql
+    t = (gql('query { __type(name: "%s") { %s { name } } }' % (type_name, kind)) or {}).get("__type")
+    return {f["name"] for f in (t or {}).get(kind) or []}
+
+
+def gql_str(v: str) -> str:
+    return json.dumps(str(v))          # a JSON string is a valid GraphQL string literal
+
+
+def gql_create_mutation(body: dict, pod_fields: list[str]) -> str:
+    """podFindAndDeployOnDemand with the REST body's content: same name, image, card, disk, ports, env, no volume.
+    The pod's start command goes in `dockerArgs` as `/bin/bash -c <script>` (REST's dockerEntrypoint + dockerStartCmd)."""
+    if body.get("volumeInGb"):
+        raise RuntimeError("GraphQL create: the body asks for a volume; refused")
+    script = shlex.quote(body["dockerStartCmd"][0])
+    env = ", ".join("{key: %s, value: %s}" % (gql_str(k), gql_str(v)) for k, v in sorted(body["env"].items()))
+    args = {"cloudType": "SECURE", "gpuCount": "1", "volumeInGb": "0", "containerDiskInGb": str(int(body["containerDiskInGb"])),
+            "minVcpuCount": str(int(body.get("minVCPUPerGPU", 4))), "minMemoryInGb": str(int(body.get("minRAMPerGPU", 16))),
+            "gpuTypeId": gql_str(body["gpuTypeIds"][0]), "name": gql_str(body["name"]), "imageName": gql_str(body["imageName"]),
+            "dockerArgs": gql_str("/bin/bash -c " + script), "ports": gql_str(",".join(body["ports"])), "env": "[%s]" % env}
+    inner = ", ".join(f"{k}: {v}" for k, v in args.items())
+    return "mutation { podFindAndDeployOnDemand(input: {%s}) { %s } }" % (inner, " ".join(pod_fields))
+
+
+def create_via_graphql(body: dict, gql=None) -> dict:
+    """Create the pod through api.runpod.io. Returns {id, costPerHr, volumeInGb, _via: "graphql"} (price as RunPod
+    answered it; None when it did not). Raises GraphqlNoCapacity (no pod), or RuntimeError / OSError when the outcome is
+    unclear or the call was refused (the caller sweeps our pods by name and stops)."""
+    gql = gql or D.gql
+    inputs, have = gql_type_fields(GQL_INPUT, "inputFields", gql), gql_type_fields("Pod", "fields", gql)          # two reads
+    missing = [f for f in GQL_CREATE_FIELDS if f not in inputs]
+    if missing:
+        raise RuntimeError(f"GraphQL create: {GQL_INPUT} has no field(s) {missing}; nothing was sent")
+    no_pod_fields = [f for f in GQL_POD_REQUIRED if f not in have]
+    if no_pod_fields:
+        raise RuntimeError(f"GraphQL create: Pod has no field(s) {no_pod_fields}; nothing was sent")
+    try:
+        data = gql(gql_create_mutation(body, [*GQL_POD_REQUIRED, *(["volumeInGb"] if "volumeInGb" in have else [])]))
+    except RuntimeError as e:
+        if any(m in str(e).lower() for m in NO_CAPACITY):
+            raise GraphqlNoCapacity(str(e)[:200]) from None
+        raise
+    pod = (data or {}).get("podFindAndDeployOnDemand")
+    if not pod or not pod.get("id"):
+        raise RuntimeError("GraphQL create answered without a pod id")
+    print(f"pod {pod['id']} created through GraphQL (api.runpod.io)", flush=True)
+    return {"id": pod["id"], "costPerHr": pod.get("costPerHr"), "volumeInGb": pod.get("volumeInGb") or 0, "_via": "graphql"}
+
+
+def graphql_create_check(gql=None) -> dict:
+    """Read-only: does RunPod's GraphQL API have the fields `create_via_graphql` uses? (introspection only, nothing created)"""
+    gql = gql or D.gql
+    ins, pod = gql_type_fields(GQL_INPUT, "inputFields", gql), gql_type_fields("Pod", "fields", gql)
+    return {"input_missing": [f for f in GQL_CREATE_FIELDS if f not in ins], "pod_missing": [f for f in GQL_POD_REQUIRED if f not in pod],
+            "ok": all(f in ins for f in GQL_CREATE_FIELDS) and all(f in pod for f in GQL_POD_REQUIRED)}
+
+
+def create_pod(body: dict, rest=None, gql=None) -> dict:
+    """POST /pods on rest.runpod.io. Only when that host did not resolve (HostUnreachable: the request never left this
+    runner, so no pod can exist) the same pod is created through GraphQL. Any REST answer (no capacity, auth, 4xx, 5xx) or
+    a timeout propagates unchanged, with today's handling in run_pod."""
+    rest = rest or (lambda b: D.rest("POST", "/pods", b))
+    try:
+        return rest(body)
+    except D.HostUnreachable as e:
+        print(f"::warning::{e.host} unreachable; creating the pod through GraphQL (api.runpod.io)")
+        return create_via_graphql(body, gql)
 
 
 def is_ours(p) -> bool:
@@ -237,7 +322,8 @@ class Api:
     balance = staticmethod(lambda: D.balance())
     gpu_list = staticmethod(lambda: D.gpu_list())
     pods = staticmethod(lambda: D.list_pods())
-    create = staticmethod(lambda body: D.rest("POST", "/pods", body))
+    create = staticmethod(lambda body: create_pod(body))
+    create_check = staticmethod(lambda: graphql_create_check())
     terminate = staticmethod(lambda pid: D.terminate(pid))
     gone = staticmethod(lambda pid: D.pod_gone(pid))
     address = staticmethod(lambda pid, limit_s: D.ssh_address(pid, limit_s))
@@ -483,6 +569,14 @@ def dryrun(api=Api) -> int:
         print("paid and rehearse would refuse: not at this ref:", ", ".join(missing))
     ours = [p for p in api.pods() if str(p.get("name", "")).startswith(POD_PREFIX)]
     print("pods named", POD_PREFIX + "*:", len(ours))
+    check = getattr(api, "create_check", None)
+    if check:          # the GraphQL create is a fallback for when rest.runpod.io does not resolve: say whether it could work
+        try:
+            rep["graphql_create"] = check()
+            print("GraphQL create fallback:", "fields present" if rep["graphql_create"]["ok"] else f"NOT usable, missing {rep['graphql_create']}")
+        except (OSError, RuntimeError) as e:          # noqa: BLE001 -- information only, never fails the read-only run
+            rep["graphql_create"] = {"ok": None, "error": f"{type(e).__name__}"}
+            print("GraphQL create fallback: not checked,", type(e).__name__)
     OUT.mkdir(exist_ok=True)
     (OUT / "readonly.json").write_text(json.dumps(rep, indent=1))
     return 0
@@ -546,22 +640,29 @@ def run_pod(api, job, g, life, disk, keys, workdir) -> dict | None:
                     "FETCH_S": str(FETCH_S), **({"JOB_VERSION": job["version"]} if job.get("version") else {})}}
     try:
         pod = api.create(body)
-    except OSError as e:          # HTTPError, timeouts, resets
+    except GraphqlNoCapacity as e:          # the GraphQL create said no capacity: no pod exists, so no charge
+        print(f"{g['id']}: no capacity (GraphQL create: {e}); trying the next card")
+        return None
+    except (OSError, RuntimeError) as e:          # HTTPError, timeouts, resets; GraphQL errors and refusals
         if isinstance(e, D.urllib.error.HTTPError) and no_capacity(e):          # no pod exists, so no charge
             print(f"{g['id']}: no capacity (create answered {e.code}); trying the next card")
             return None
-        # a 5xx or a timeout may have created the pod anyway: end every pod of ours and do not try another card
+        # a 5xx or a timeout may have created the pod anyway: end every pod of ours (found by name, through GraphQL when
+        # REST does not resolve) and do not try another card, so there is never a second pod
         print(f"{g['id']}: create failed ({getattr(e, 'code', type(e).__name__)}); terminating our pods")
         terminate_ours(api)
         raise CreateFailed(f"POST /pods failed with {getattr(e, 'code', type(e).__name__)}, not a no-capacity answer") from None
     pid = pod["id"]
+    price_unknown = pod.get("_via") == "graphql" and not (pod.get("adjustedCostPerHr") or pod.get("costPerHr"))
     rate = float(pod.get("adjustedCostPerHr") or pod.get("costPerHr") or g["price"])
     rec = {"gpu": g["id"], "listed_price": g["price"], "cost_per_hr": rate, "disk_usd_per_hr": disk, "pod_id": pid,
            "pod_life_s": life, "worst_case_usd": round((g["price"] + disk) * life / 3600, 4)}
     print(f"pod {pid} on {g['id']} at {rate} USD/h, life {life} s, worst case US${rec['worst_case_usd']}", flush=True)
     why, code = None, None
     try:
-        if rate > g["price"] + 0.005 or rate > float(job["max_price_per_hr"]) or (pod.get("volumeInGb") or 0) > 0 \
+        if price_unknown:
+            why = "refused: the GraphQL answer gave no price for the pod"
+        elif rate > g["price"] + 0.005 or rate > float(job["max_price_per_hr"]) or (pod.get("volumeInGb") or 0) > 0 \
                 or pod.get("networkVolume"):
             why = "refused: price or storage is not what was asked for"
         else:

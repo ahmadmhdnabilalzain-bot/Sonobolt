@@ -67,7 +67,9 @@ from scipy.signal import resample_poly
 from .lyrics import drop_hallucinations
 
 WEIGHTS = {"downbeats": 0.30, "second_tracker": 0.10, "kick": 0.20, "bass": 0.10,
-           "harmony": 0.15, "vocals": 0.0, "lyric_lines": 0.0, "phrase": 0.08}
+           "harmony": 0.15, "vocals": 0.0, "lyric_lines": 0.0, "phrase": 0.08,
+           # analysis/downbeat_evidence.py: reported but not counted (weight 0) until PR-11 measures them
+           "novelty": 0.0, "start_prior": 0.0}
 LOW_MARGIN = 0.12          # margin below this is flagged (heuristic, see report)
 LOW_RATE = 11025
 
@@ -389,8 +391,10 @@ def beat_evidence(beats: np.ndarray, bpb: int, rate: int, *, downbeats=None, alt
 
 
 def vote_phase(evidence: dict, bpb: int, *, section_bars: int = 16, weights: dict = WEIGHTS,
-               low_margin: float = LOW_MARGIN) -> dict:
-    """Song-level and per-section phase votes from ``beat_evidence`` arrays."""
+               low_margin: float = LOW_MARGIN, extra_profiles: dict | None = None) -> dict:
+    """Song-level and per-section phase votes from ``beat_evidence`` arrays. ``extra_profiles`` are ready-made
+    evidence profiles (``{"P","u","k","bars","best"}``, e.g. ``downbeat_evidence``) for the song-level vote only; a
+    profile whose weight is 0 is reported in ``agree`` and changes nothing."""
     n = len(next(iter(evidence.values()))) if evidence else 0
 
     def profiles(lo, hi):
@@ -400,6 +404,7 @@ def vote_phase(evidence: dict, bpb: int, *, section_bars: int = 16, weights: dic
         return out
 
     glob = profiles(0, n)
+    glob.update({e: p for e, p in (extra_profiles or {}).items() if p is not None})
     res = combine(glob, bpb, weights)
     res["evidence"] = {e: {k: p[k] for k in ("P", "k", "best", "bars") if k in p} |
                        ({"phrase_bar_offset": p["phrase_bar_offset"]} if "phrase_bar_offset" in p else {})
@@ -417,7 +422,7 @@ def vote_phase(evidence: dict, bpb: int, *, section_bars: int = 16, weights: dic
                          "low_margin": bool(c["margin"] < low_margin)})
     res["sections"] = sections
     res["shift_suspects"] = [s for s in sections if s["differs"] and s["margin"] >= low_margin]
-    res["weights"] = {e: weights[e] for e in evidence if e in weights}
+    res["weights"] = {e: weights[e] for e in (*evidence, *(extra_profiles or {})) if e in weights}
     res["method"] = ("weighted vote: sum_e w_e * consistency_e * shape_e[phase]; margin = best - "
                      "second score (heuristic, not a probability)")
     return res
@@ -427,6 +432,9 @@ def decide_phase(beats: np.ndarray, bpb: int, rate: int, **inputs) -> dict:
     """``beat_evidence`` + ``vote_phase`` in one call; ``inputs`` are the keyword
     arguments of ``beat_evidence`` plus ``section_bars``/``weights``/``low_margin``."""
     opts = {k: inputs.pop(k) for k in ("section_bars", "weights", "low_margin") if k in inputs}
+    extra = {k: inputs.pop(k) for k in ("novelty", "start_prior") if k in inputs}
+    if extra:
+        opts["extra_profiles"] = extra
     ev = beat_evidence(beats, bpb, rate, **inputs)
     if not ev:
         return {"phase": 0, "margin": 0.0, "low_margin": True, "sections": [], "evidence": {},

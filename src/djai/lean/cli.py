@@ -121,8 +121,7 @@ def build_deck(path: Path, work: Path, *, last: bool, rate: int = SAMPLE_RATE,
     """``overrides``: per-deck engine parameters from the revise loop
     (``BUILD_KEYS`` shape the edit/intro, ``MIX_KEYS`` are read by
     ``render_songs``/``mix.render`` from ``deck.info['overrides']``)."""
-    # default stays "chorus" for library callers (web full-songs preset relies on
-    # last=True/outro=False = intro + whole song); the CLI defaults to "djedit"
+    # default stays "chorus" for library callers; the CLI and the web mix use "djedit"
     ov = dict(overrides or {})
     rec = analyze(path, work, mvsep_dir=(MVSEP_ROOT / path.stem) if MVSEP_ROOT else None)
     grid = grid_of(rec)
@@ -353,6 +352,19 @@ def played_minutes(rec: dict, ov: int = 8, *, style: str = "chorus",
     return (8 + end - rec["first_vocal_bar"] - ov) * (bars[1] - bars[0]) / 60.0
 
 
+def edit_span_s(rec: dict, work_dir: Path) -> float | None:
+    """Seconds the DJ edit plays of one song, from its intro entering under the previous song to the end of its mix
+    chorus (``EditPlan.played_s``): the span the 120 s rule (``djedit.MAX_PLAY_S``) limits. None when no edit can be
+    planned. The plan already chose the richest variant that fits; a song whose shortest plan is longer still comes
+    back longer than the limit, which is how the web pipeline finds it."""
+    try:
+        w = djedit.load_words(work_dir, rec)
+        return float(djedit.plan_edit(djedit.load_structure(work_dir, rec, w, mode=SECTIONS), rec, grid_of(rec),
+                                      words=w).played_s)
+    except (ValueError, KeyError, FileNotFoundError):
+        return None
+
+
 def run_set(args) -> dict:
     """Client flow: analyse every song, plan the order, pick songs for the target
     duration, render with the standard transition and report."""
@@ -414,6 +426,8 @@ def main(argv=None) -> None:
     a.add_argument("--v2", action="store_true",
                    help="also write analysis_v2.json + waveform_v2.json (tempo curve, voted beat 1, "
                         "phrases, hot cues, QA); analysis.json is left unchanged (djai.lean.upgrade)")
+    an = sub.add_parser("analysis", help="write analysis_record.json (schema analysis_record/1) for track work dirs")
+    an.add_argument("tracks", nargs="+", type=Path, help="track work dirs (WORK/<song>)")
     pr = sub.add_parser("prepare", help="DJ edit per song: 8-bar intro + song + 8-bar outro")
     pr.add_argument("songs", nargs="+", type=Path)
     pr.add_argument("--work", type=Path, required=True)
@@ -475,8 +489,13 @@ def main(argv=None) -> None:
                              "hears less than the critic that ran at the end of the render")
     args = ap.parse_args(argv)
     global MVSEP_ROOT, SECTIONS
-    MVSEP_ROOT = args.mvsep_root
+    MVSEP_ROOT = getattr(args, "mvsep_root", None)
     SECTIONS = getattr(args, "sections", "auto")
+    if args.cmd == "analysis":
+        from .analysis import record as analysis_record      # deferred: nothing else needs the package
+        for t in args.tracks:
+            log.info("wrote %s", analysis_record.write(t))
+        return
     if args.cmd == "analyze":
         for s in args.songs:
             r = analyze(s, args.work / s.stem,
