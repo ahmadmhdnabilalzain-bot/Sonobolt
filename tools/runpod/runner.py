@@ -363,8 +363,42 @@ exit 0
 '''
 
 
+AUDIO_EXT = (".mp3", ".wav", ".flac", ".m4a", ".aac", ".aiff", ".aif")
+
+
+def release_assets(tag: str) -> list[str] | None:
+    """Asset names of a release (drafts included), or None when the release does not exist or cannot be read."""
+    r = subprocess.run(["gh", "release", "view", tag, "-R", REPO, "--json", "assets", "-q", "[.assets[].name]"], capture_output=True, text=True)
+    if r.returncode != 0:
+        return None
+    try:
+        return [str(x) for x in json.loads(r.stdout or "[]")]
+    except ValueError:
+        return None
+
+
+def inputs_problem(job: dict, assets=None) -> str | None:
+    """For a job with inputs_required: why its input release cannot feed a run (missing, no index, no audio), else None."""
+    inp = job.get("inputs")
+    if not (inp and job.get("inputs_required")):
+        return None
+    names = (assets or release_assets)(inp["release"])
+    if names is None:
+        return f"the input release {inp['release']} does not exist (or cannot be read): upload the songs first"
+    index = [p for p in inp["patterns"] if p.endswith(".json")]
+    missing = [p for p in index if p not in names]
+    audio = [n for n in names if n.lower().endswith(AUDIO_EXT)]
+    if missing or not audio:
+        return (f"the input release {inp['release']} is empty or incomplete: "
+                + (f"no {', '.join(missing)}; " if missing else "") + ("no audio files" if not audio else f"{len(audio)} audio file(s)"))
+    return None
+
+
 def prepare(job: dict, workdir: Path) -> tuple[str, str]:
     """code.tgz of the job's paths at HEAD, its inputs from a private draft release, a throwaway SSH key."""
+    problem = inputs_problem(job)
+    if problem:
+        raise Refused(problem)          # before any pod exists: US$0
     subprocess.run(["git", "archive", "--format=tar.gz", "-o", str(workdir / "code.tgz"), "HEAD", *job["ship"]], check=True)
     inputs = workdir / "inputs"
     inputs.mkdir(exist_ok=True)
@@ -595,6 +629,12 @@ def dryrun(api=Api) -> int:
             print(f"pod life on {cards[0]['id']} at that cap: {life / 3600:.2f} h")
     if missing:
         print("paid and rehearse would refuse: not at this ref:", ", ".join(missing))
+    problem = inputs_problem(job)
+    rep["inputs_problem"] = problem
+    if problem:
+        print("paid and rehearse would refuse:", problem)
+    elif job.get("inputs_required"):
+        print("inputs: present in", job["inputs"]["release"])
     ours = [p for p in api.pods() if str(p.get("name", "")).startswith(POD_PREFIX)]
     print("pods named", POD_PREFIX + "*:", len(ours))
     check = getattr(api, "create_check", None)

@@ -174,3 +174,25 @@ def test_batch_main_writes_batch_json_with_timing_cost_and_exit_code(tmp_path, m
         LR.main([str(tmp_path), str(tmp_path / "o"), "--batch", "--recipe", "nope", "--zip-dir", str(z)])
     with pytest.raises(SystemExit, match="--zip-dir"):
         LR.main([str(tmp_path), str(tmp_path / "o"), "--batch"])
+
+
+def test_batch_reads_the_index_it_is_given_and_refuses_a_missing_or_empty_one(tmp_path):
+    make_many(tmp_path)
+    (tmp_path / "intro-inputs.json").write_text(json.dumps({"files": []}))
+    with pytest.raises(SystemExit, match="lists no songs"):
+        LR.batch_songs(tmp_path, "all", "intro-inputs.json")
+    with pytest.raises(SystemExit, match="not in the inputs"):
+        LR.batch_songs(tmp_path, "all", "nope.json")
+    # the owner's songs: any audio format, ids = their order in the index
+    files = []
+    for order, ext in ((1, ".m4a"), (2, ".wav")):
+        name = f"{order:02d}-q{ext}"
+        data = f"own {order}".encode()
+        (tmp_path / name).write_bytes(data)
+        files.append({"order": order, "filename": f"My Song {order}{ext}", "sha256": hashlib.sha256(data).hexdigest(), "asset": {"name": name}})
+    (tmp_path / "intro-inputs.json").write_text(json.dumps({"files": files}))
+    got = LR.pick(tmp_path, LR.batch_songs(tmp_path, "2,1", "intro-inputs.json"), "intro-inputs.json")
+    assert [(g["order"], g["title"]) for g in got] == [(2, "My Song 2"), (1, "My Song 1")]
+    rows = LR.render(tmp_path, tmp_path / "o", "baseline", [], separate=fake_separate, wanted=LR.batch_songs(tmp_path, "all", "intro-inputs.json"),
+                     zip_dir=tmp_path / "z", batch={"skipped": [], "remaining": [], "next_song_s": 1.0}, index="intro-inputs.json")
+    assert [r["order"] for r in rows] == [1, 2]
