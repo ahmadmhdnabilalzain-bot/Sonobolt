@@ -33,6 +33,8 @@ ALIASES = {
     "amapiano": "amapiano", "piano": "amapiano",
     "arabic": "arabic", "arab": "arabic", "arabicpop": "arabic", "khaleeji": "arabic", "khaliji": "arabic",
     "shaabi": "arabic", "sha3bi": "arabic", "عربي": "arabic", "عربية": "arabic",
+    "mahraganat": "arabic", "rai": "arabic", "dabke": "arabic", "tarab": "arabic",
+    "gqom": "amapiano", "kwaito": "amapiano", "drill": "trap", "ukdrill": "trap",
     "latin": "latin", "latino": "latin", "latinpop": "latin", "salsa": "latin", "bachata": "latin", "cumbia": "latin",
     "pop": "pop", "popmusic": "pop", "kpop": "kpop", "synthpop": "synthpop", "dancepop": "pop",
     "rock": "rock", "punkrock": "punkrock", "hardrock": "hardrock", "altrock": "altrock", "alternativerock": "altrock",
@@ -44,7 +46,7 @@ ALIASES = {
 # canonical key -> family name used in genre_rules.json (None: no family in that table)
 FAMILIES = {
     "house": "house", "deephouse": "house", "techhouse": "house", "progressivehouse": "house",
-    "techno": "techno", "trance": "edm", "dubstep": "edm", "drumandbass": "edm", "ukgarage": "edm",
+    "techno": "techno", "trance": "edm", "dubstep": "dubstep", "drumandbass": "dnb", "ukgarage": "edm",
     "edm": "edm", "electronic": "edm",
     "hiphop": "hip_hop", "trap": "trap", "rnb": "rnb", "soul": "rnb", "funk": "rnb",
     "pop": "pop", "kpop": "pop", "synthpop": "pop",

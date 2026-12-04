@@ -29,6 +29,9 @@ from scipy.ndimage import maximum_filter1d
 from scipy.signal import find_peaks, stft
 
 from . import tagger, vote
+from .analysis import metadata
+from .genre_fit import calibrate, head as fit_head, tag_prior
+from .genre_fit.measure import class_manifest
 from .ears.common import resample, to_mono
 
 RULES_PATH = Path(__file__).with_name("genre_rules.json")
@@ -145,22 +148,31 @@ def _relative_tags(tags: dict, table: dict) -> dict:
     return {label: strength * tags.get(label, 0.0) / top for label in labels}
 
 
-CLEAR_MARGIN = 0.30     # score gaps, same units as family_score; provisional, see docs/analysis/measurements/genre.md
-LIKELY_MARGIN = 0.15
+LIKELY_MARGIN = calibrate.DEFAULT["likely_margin"]     # hand-set score gaps, provisional, see docs/analysis/measurements/genre.md
 STRONG_RHYTHM = 0.6     # without tags the template match itself must be this good for more than "unsure"
 
 
+def fit_config() -> dict:
+    """Optional fitted parts, from the environment (a path or a number each); unset means today's behaviour.
+    ``DJAI_GENRE_HEAD``: embedding head JSON (a trained artefact from the private release);
+    ``DJAI_GENRE_THRESHOLDS``: fitted certainty margins; ``DJAI_GENRE_TAG_WEIGHT``: weight of the file's genre tag
+    as a prior, 0 to ``tag_prior.MAX_WEIGHT`` (default 0)."""
+    return {"genre_head": os.environ.get(fit_head.ENV_PATH), "thresholds": os.environ.get("DJAI_GENRE_THRESHOLDS"),
+            "tag_weight": float(os.environ.get("DJAI_GENRE_TAG_WEIGHT") or 0.0)}
+
+
+def _thresholds(classes: list[str], fused: bool) -> dict:
+    return calibrate.load_thresholds(fit_config()["thresholds"], class_manifest(classes)["sha256"], "fused" if fused else "rules")
+
+
 def certainty(margin: float, ranked: list[str], scores: dict, *, tags_used: bool, pattern: str,
-              rhythm_score: float = 0.0) -> dict:
+              rhythm_score: float = 0.0, thresholds: dict | None = None) -> dict:
     """How sure the family call is, in plain words. ``margin`` is the best family score minus the second
     one: a heuristic gap between hand-set scores, not a probability. Without audio tags the call
-    stays "unsure" unless the drum pattern is a strong match: rhythm alone cannot tell rock from pop or soul."""
-    if margin >= CLEAR_MARGIN:
-        level = "clear"
-    elif margin >= LIKELY_MARGIN:
-        level = "likely"
-    else:
-        level = "unsure"
+    stays "unsure" unless the drum pattern is a strong match: rhythm alone cannot tell rock from pop or soul.
+    The two margins are the hand-set 0.30 / 0.15 unless ``thresholds`` (fitted, ``genre_fit.calibrate``) are given.
+    Families with no open labelled audio (arabic, amapiano, reggaeton, afrobeats) never get above "Probably"."""
+    level = calibrate.word_for(margin, thresholds or calibrate.DEFAULT, ranked[0])
     capped = ""
     if level != "unsure" and not tags_used and (pattern in ("sparse", "unclear") or rhythm_score < STRONG_RHYTHM):
         level, capped = "unsure", " (no audio tags and the drum pattern is not a strong match)"
@@ -176,10 +188,17 @@ def certainty(margin: float, ranked: list[str], scores: dict, *, tags_used: bool
             "close_alternatives": close}
 
 
-def classify(features: dict, tags: dict | None = None, table: dict | None = None) -> dict:
+def classify(features: dict, tags: dict | None = None, table: dict | None = None, *, tag_text: str | None = None,
+             embeddings: np.ndarray | None = None) -> dict:
     """Rank the families from rhythm, tempo, sung language and (when given) AudioSet tags.
-    The weights and each family's evidence are in the table."""
+    The weights and each family's evidence are in the table.
+
+    Optional, all off unless configured (``fit_config``): ``tag_text`` (the file's genre tag) adds a weak prior of weight
+    ``DJAI_GENRE_TAG_WEIGHT`` (default 0, never above ``tag_prior.MAX_WEIGHT``); ``embeddings`` (per-window Cnn14
+    vectors) go through the head at ``DJAI_GENRE_HEAD`` and are fused with the rule scores. Without a configured head
+    and weight the result is the rule layer's own."""
     table = table or rules()
+    config = fit_config()
     rhythm = match_rhythm(features, table["rhythms"])
     w = table["weights"]
     bpm = features["bpm"]
@@ -193,16 +212,42 @@ def classify(features: dict, tags: dict | None = None, table: dict | None = None
         total += w["tags"] * max(k * relative.get(label, 0.0) for label, k in fam["tags"].items())
         total += w["language"] * fam.get("language", {}).get(language, 0.0)
         ranked[name] = round(total, 3)
+    if tag_text and config["tag_weight"] > 0:
+        ranked = tag_prior.apply_prior(ranked, tag_prior.weak_prior(tag_text, list(ranked)), config["tag_weight"])
+    families = list(table["families"])
+    head = _head(families) if embeddings is not None else None
+    if head is not None:
+        fused = fit_head.predict_family(ranked, families, head, embeddings)
+        if fused["head_used"]:
+            ranked = {f: round(v, 3) for f, v in fused["scores"].items()}
     order = sorted(ranked, key=lambda f: (-ranked[f], f))      # equal scores: alphabetical, so the call is stable
     margin = ranked[order[0]] - ranked[order[1]]
-    return {"family": order[0], "family_score": ranked[order[0]],
+    head_used = head is not None and fused["head_used"]
+    return {"family": order[0], "family_score": ranked[order[0]], "head_used": head_used,
             "margin": round(margin, 3), "margin_kind": "heuristic score gap, not a probability",
             "certainty": certainty(margin, order, ranked, tags_used=bool(tags), pattern=rhythm["pattern"],
-                                   rhythm_score=rhythm["score"]),
+                                   rhythm_score=rhythm["score"], thresholds=_thresholds(families, head_used)),
             "alternatives": order[1:3], "rhythm": rhythm, "bpm": round(bpm, 1), "tags_used": bool(tags),
             "scores": ranked, "rules": table["families"][order[0]]["dj"],
-            "method": "hand-set weights over template correlation, tempo range, sung language and AudioSet tag scores",
+            "method": "hand-set weights over template correlation, tempo range, sung language and AudioSet tag scores"
+                      + ("; fused with an embedding head" if head_used else ""),
             "limits": "family_score is a ranking number, not a probability; see docs/PROGRESS.md"}
+
+
+_HEADS: dict[str, fit_head.Head] = {}
+
+
+def _head(families: list[str]) -> fit_head.Head | None:
+    """The configured head (loaded once per path), or None. A configured path that is wrong raises: a head the owner
+    asked for is never silently skipped."""
+    path = fit_config()["genre_head"]
+    if not path:
+        return None
+    if path not in _HEADS:
+        _HEADS[path] = fit_head.load_head(path)
+    if not set(_HEADS[path].classes) <= set(families):
+        raise ValueError(f"head {path} has classes the rule table lacks: {sorted(set(_HEADS[path].classes) - set(families))}")
+    return _HEADS[path]
 
 
 def _panns_dir() -> Path:
@@ -241,12 +286,8 @@ def tag_scores(x: np.ndarray, rate: int) -> dict[str, float]:
     return _named(np.mean(tag_windows(x, rate)[0], axis=0))
 
 
-def window_tag_scores(x: np.ndarray, rate: int) -> list[dict[str, float]]:
-    """Per-window label scores (the windows ``tag_scores`` averages), for ``classify_windows``."""
-    return [_named(w) for w in tag_windows(x, rate)[0]]
-
-
-def classify_windows(features: dict, window_tags: list[dict], table: dict | None = None) -> dict:
+def classify_windows(features: dict, window_tags: list[dict], table: dict | None = None, *, tag_text: str | None = None,
+                     embeddings: np.ndarray | None = None) -> dict:
     """``classify`` on the mean of the windows' tags, plus ``vote``: each window classified on its own and the
     families voted with ``vote.vote``. ``vote["agreement"]`` is the share of windows whose own best family is the
     voted one; ``vote["certainty"]`` is clear / likely / unclear and ``vote["label"]`` is None when unclear.
@@ -254,7 +295,7 @@ def classify_windows(features: dict, window_tags: list[dict], table: dict | None
     table = table or rules()
     labels = sorted({k for w in window_tags for k in w})
     mean = {k: sum(w.get(k, 0.0) for w in window_tags) / len(window_tags) for k in labels}
-    out = classify(features, mean, table)
+    out = classify(features, mean, table, tag_text=tag_text, embeddings=embeddings)
     out["vote"] = vote.vote([classify(features, w, table)["scores"] for w in window_tags])
     return out
 
@@ -302,8 +343,11 @@ def detect_track(track_dir: str | Path, *, use_tags: bool = True) -> dict:
     track = Path(track_dir)
     if use_tags and tagger_available():
         analysis = json.loads((track / "analysis.json").read_text(encoding="utf-8"))
-        windows = window_tag_scores(*_sound(track, analysis["source"]["path"]))
-        return classify_windows(rhythm_of_track(track), windows)
+        scores, embeddings = tag_windows(*_sound(track, analysis["source"]["path"]))      # one forward pass for both
+        tag_text = metadata.read_genre_tag(track.parent.parent / analysis["source"]["path"].replace(chr(92), "/")) \
+            if fit_config()["tag_weight"] > 0 else None
+        return classify_windows(rhythm_of_track(track), [_named(w) for w in scores], tag_text=tag_text,
+                                embeddings=np.stack(embeddings))
     return classify(rhythm_of_track(track), None)
 
 

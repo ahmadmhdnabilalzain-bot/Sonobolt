@@ -2,6 +2,7 @@ import subprocess
 
 import pytest
 
+from djai.lean import genre_match
 from djai.lean.analysis import metadata
 from djai.lean.genre_fit import tag_prior as tp
 
@@ -53,17 +54,10 @@ def test_prior_is_never_an_override():
     assert tp.MAX_WEIGHT < 0.15                                          # below the 'Probably' margin
 
 
-def test_agreement_three_valued():
-    assert tp.agreement("house", "house") is True
-    assert tp.agreement("house", "techno") is False
-    assert tp.agreement(None, "techno") is None
-
-
-def test_alias_table_has_no_conflicts_and_known_families():
-    t = tp.table()
-    assert len(t["alias"]) > 100
-    assert {"arabic", "amapiano", "reggaeton", "afrobeats"} <= set(t["alias"].values())
-    assert len(t["sha256"]) == 64
+def test_uses_the_one_alias_table_of_genre_match():
+    """No second table: every family the tag prior can return comes from genre_match or the ID3v1 codes."""
+    assert tp.normalise_genre_tag("Mahraganat")["family"] == genre_match.family_of("Mahraganat") == "arabic"
+    assert set(tp.ID3V1.values()) <= set(genre_match.FAMILIES.values())
 
 
 def test_read_genre_tag_from_ffprobe(monkeypatch, tmp_path):

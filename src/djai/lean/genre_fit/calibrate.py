@@ -151,9 +151,10 @@ def save_thresholds(path: str | Path, thresholds: dict) -> None:
     Path(path).write_text(json.dumps(thresholds, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
-def load_thresholds(path: str | Path | None, classes_sha256: str | None = None) -> dict:
+def load_thresholds(path: str | Path | None, classes_sha256: str | None = None, score_source: str | None = None) -> dict:
     """The fitted config at ``path``, or the hand-set default when ``path`` is None, missing, malformed, unfitted or made
-    for another class list (``classes_sha256`` given and different). Never raises: a bad file means the default."""
+    for another class list (``classes_sha256`` given and different) or another kind of score (``score_source`` given and
+    different: margins of rule scores and of fused scores are not on the same scale). Never raises: a bad file means the default."""
     if not path:
         return dict(DEFAULT)
     try:
@@ -162,6 +163,8 @@ def load_thresholds(path: str | Path | None, classes_sha256: str | None = None) 
                 or not 0 < float(t["likely_margin"]) <= float(t["clear_margin"])):
             return dict(DEFAULT)
         if classes_sha256 and t.get("classes_sha256") != classes_sha256:
+            return dict(DEFAULT)
+        if score_source and t.get("score_source") != score_source:
             return dict(DEFAULT)
         return t
     except (OSError, ValueError, KeyError, TypeError):

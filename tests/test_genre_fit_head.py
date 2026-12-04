@@ -3,7 +3,7 @@ import json
 import numpy as np
 import pytest
 
-from djai.lean.genre_fit import RULE_ONLY_FAMILIES, calibrate, embedding, head as H
+from djai.lean.genre_fit import RULE_ONLY_FAMILIES, calibrate, head as H
 from djai.lean.genre_fit import measure as m
 
 CLASSES = ["house", "techno", "pop"]
@@ -181,18 +181,14 @@ def test_rule_only_family_call_is_capped_at_probably():
     assert calibrate.word_for(out["margin"], calibrate.DEFAULT, out["family"]) == "likely"
 
 
-def test_embedding_interface_checks():
-    assert embedding.check_windows(np.ones(8)).shape == (1, 8)
+def test_embedding_window_checks():
+    assert H.check_windows(np.ones(8)).shape == (1, 8)
     with pytest.raises(ValueError):
-        embedding.check_windows(np.ones((0, 8)))
+        H.check_windows(np.ones((0, 8)))
     with pytest.raises(ValueError, match="dimension"):
-        embedding.check_windows(np.ones((2, 8)), 2048)
+        H.check_windows(np.ones((2, 8)), 2048)
     with pytest.raises(ValueError, match="NaN"):
-        embedding.check_windows(np.array([[np.nan, 1.0]]))
-
-    def fake_source(audio, rate):                                      # an EmbeddingSource: (n_windows, dim)
-        return np.ones((6, embedding.EMBEDDING_DIM))
-    assert embedding.check_windows(fake_source(np.zeros(10), 32000), embedding.EMBEDDING_DIM).shape == (6, 2048)
+        H.check_windows(np.array([[np.nan, 1.0]]))
 
 
 def test_full_pipeline_through_the_harness():

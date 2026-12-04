@@ -76,7 +76,7 @@ def test_exact_membership_not_substring(tag, wanted, expected):
 
 def test_families_and_unknown_genres():
     assert genre_match.family_of("Deep House") == "house" and genre_match.family_of("Punk Rock") == "rock"
-    assert genre_match.family_of("Drum & Bass") == "edm"
+    assert genre_match.family_of("Drum & Bass") == "dnb" and genre_match.family_of("Dubstep") == "dubstep"
     assert genre_match.family_of("Zydeco") is None
 
 
