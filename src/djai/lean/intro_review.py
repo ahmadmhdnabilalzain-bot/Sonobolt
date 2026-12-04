@@ -447,12 +447,16 @@ def render_review_png(edit_audio, rate: int, report: dict, out_path, *, source=N
     def after_layout(fig, axes):
         per = 2 + len(lanes)
         w, h = fig.get_size_inches() * dpi
-        for i, (t0, t1) in enumerate([(0.0, d["duration_s"]), tuple(d["zoom_s"])]):
-            ax = axes[per * i]
-            bb = ax.get_position()
-            geom.append({"t0": float(t0), "t1": float(t1), "left_px": round(float(bb.x0 * w), 1), "right_px": round(float(bb.x1 * w), 1),
-                         "top_px": round(float((1 - bb.y1) * h), 1), "bottom_px": round(float((1 - bb.y0) * h), 1)})
-        d["geometry"] = {"width_px": int(round(w)), "height_px": int(round(h)), "panels": geom}
+        box = lambda ax: ax.get_position()                                      # noqa: E731
+        rows = [(0.0, d["duration_s"], axes[0], axes[per - 1]), (*d["zoom_s"], axes[per], axes[2 * per - 1]),
+                (*d["spectrogram_s"], axes[2 * per + 0], axes[2 * per + 0])]
+        for t0, t1, top, bottom in rows:
+            bt, bb = box(top), box(bottom)
+            geom.append({"t0": float(t0), "t1": float(t1), "left_px": round(float(bt.x0 * w), 1),
+                         "right_px": round(float(bt.x1 * w), 1), "top_px": round(float((1 - bt.y1) * h), 1),
+                         "bottom_px": round(float((1 - bb.y0) * h), 1)})
+        d["geometry"] = {"width_px": int(round(w)), "height_px": int(round(h)), "panels": geom,
+                         "note": "panels: full preview, zoom, spectrogram; top/bottom span the waveform and its lanes"}
 
     path = render_png(wf, out_path, beats=d["beats"], zooms=[tuple(d["zoom_s"])], title=head + "\n" + sub, scale=scale,
                       overlay=overlay, lanes=lanes, bottom_panels=[(1.4, spectro)], dpi=dpi, after_layout=after_layout)

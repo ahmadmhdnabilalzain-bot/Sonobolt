@@ -395,7 +395,7 @@ def build_song(song: str | Path, stems_dir: str | Path, out_dir: str | Path, *, 
 
 def _build(song: Path, files: dict[str, Path], out_dir: Path, rep: dict, level: str, family: str | None,
            margin: float | None, bass_layer: bool | None, analysis: str | Path | None, tease: str = "tease") -> None:
-    from . import grid, intro_anchor, intro_review     # deferred: Beat This, the analysis modules and matplotlib are heavy
+    from . import grid, intro_anchor, intro_review, intro_review_page     # deferred: Beat This, the analysis modules and matplotlib are heavy
     mix = audio_io.load(song)
     warn = bandwidth_warning(mix, SAMPLE_RATE)
     rep["warnings"] = [warn] if warn else []
@@ -425,7 +425,11 @@ def _build(song: Path, files: dict[str, Path], out_dir: Path, rep: dict, level: 
         rep["qa"]["png"] = None
         rep["warnings"].append(f"png_unavailable: {type(exc).__name__}")
     try:                                      # the review picture (DJAI-411/419-422), also a diagnostic and never a gate
-        rep["review_png"] = intro_review.render_edit_review(r["edit"], rep, out_dir / f"{song.stem}_review.png")["png"]
+        rv = intro_review.render_edit_review(r["edit"], rep, out_dir / f"{song.stem}_review.png")
+        rep["review_png"] = rv["png"]
+        intro_review_page.write_review_page(rv, rv["png"], out_dir / f"{song.stem}_edit.wav",      # the page for the owner (DJAI-411)
+                                            out_dir / f"{song.stem}_review.html", title=song.stem, status="ok",
+                                            tier=r.get("level_used"))
     except Exception as exc:
         rep["review_png"] = None
         rep["warnings"].append(f"review_png_unavailable: {type(exc).__name__}")

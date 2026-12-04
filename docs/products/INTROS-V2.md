@@ -796,3 +796,15 @@ Starting values, not measured on real songs: kick tolerance 20 ms, kick search +
 vocal gap merge 0.25 s. Limits: the kick is a signal-level attack of the 20-150 Hz energy; a kick over 60 ms off its line is
 missing, not flagged; the vocal proxy lights up for snares and pads; true peak is a 4x estimate on loud blocks. It helps a
 listener look; it is not a verdict. Tests: `tests/test_lean_intro_review.py` (synthetic songs, each lane against its data).
+
+### 16.1 The review page (PR B)
+
+`intro_review_page.write_review_page(data, png, audio, out_html)` writes `<stem>_review.html` (+ `<stem>_review.json`) next to the
+edit; `write_index(folder)` writes `index.html` (song, status, tier, link; refused songs first). `_build` writes the page after the
+picture, linking the edit's WAV. The page holds the audio and the picture by relative path, a playhead on each panel that follows
+playback (the site player's `clock.js` latency compensation, inlined from that file), click-to-seek on the picture, and a note box:
+each note is stamped with the playing time and the `bar.beat` there, kept in the browser, downloaded as `<stem>_notes.json`
+(owner notes go to the coordinator, then become QA rules). No server, no CDN, no network call, no tracking (tested: no `http(s)://`,
+`fetch`, beacon). Limits: a click maps by the figure's pixel box (about 5 ms a pixel on the zoom, 10-20 ms on the full preview);
+a browser that cannot decode the file shows picture and notes without sound. Tests: `tests/test_lean_intro_review_page.py`
+(includes a Chromium click, seek, playhead and download check, skipped where Playwright is absent).
