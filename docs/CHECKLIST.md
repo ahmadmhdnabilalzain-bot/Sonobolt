@@ -454,3 +454,7 @@ Includes track analysis.
 - [ ] DJAI-387 Owner test songs in two stages: 3 songs attached in the chat (intro test, results checked first), then 60 or more songs from a link. Refines DJAI-386. Planned; waiting for the 3 songs.
 - [ ] DJAI-388 Owner: owner-song intro test runs only on the INTROS-V2 engine once on main (PR-0, PR-1, PR-2, QA gate); no baseline run on the old intro engine. In force; waiting for INTROS-V2 on main.
 - [x] DJAI-389 Owner: owner tests use real-world inputs as supplied (old or low-bitrate included), never swapped for better copies; report shows builds, warns or refuses, with reason (song 4 of the 3-song set is an 87 kbps MP3). In force.
+- [ ] DJAI-390 Melody stem blueprint: 1 to 2-bar motif, zero vocal overlap, stabs over pads; 8-bar and 16-bar arrangements; Drums Only / Drums + Tease toggle. Planned, INTROS-V2 PR-3.
+- [ ] DJAI-391 Melody rules: tail preservation (150 to 250 ms, exponential fade); fallbacks to drums plus bass or Intro Beat Add / Re-Drum; root-note alternative; genre rules. Planned, INTROS-V2 PR-3.
+- [ ] DJAI-392 Melody frequency map (HPF 200 Hz at 24 dB/oct, dip at 350 Hz, core 800 Hz to 3.5 kHz, low-pass 4 to 6 kHz) and bar 5 to 9 sweep; default Drums + Tease when gates pass, else Drums Only with reason. Supersedes the static 2.5 kHz of DJAI-390. Planned, INTROS-V2 PR-3.
+- [x] DJAI-393 Rationale: zero low-end collision, progressive opening, full-spectrum release at the drop. Information only.
