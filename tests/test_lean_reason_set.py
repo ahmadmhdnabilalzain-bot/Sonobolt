@@ -223,7 +223,7 @@ def test_every_song_plays_and_every_pairing_says_why():
 
 
 def test_every_term_has_a_source_and_a_written_reason():
-    assert set(sl.RULES) == {"tempo_step", "chord_clash", "energy_role", "word_link"}
+    assert set(sl.RULES) == {"tempo_step", "chord_clash", "energy_role", "word_link", "timbre"}
     assert all(len(r["source"]) > 20 and len(r["reason"]) > 20 for r in sl.RULES.values())
 
 

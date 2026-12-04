@@ -108,7 +108,7 @@ def test_result_carries_dj_rules_and_no_claim_of_probability():
 def test_rule_table_is_complete_and_cites_or_flags_every_family():
     table = genre.rules()
     want = {"house", "techno", "edm", "hip_hop", "trap", "rnb", "pop", "rock", "metal", "reggaeton",
-            "afrobeats", "amapiano", "arabic", "latin", "ballad"}
+            "afrobeats", "amapiano", "arabic", "latin", "ballad", "dnb", "dubstep"}
     assert set(table["families"]) == want
     fields = {"phrase_bars", "transition_bars", "style", "fx", "bass", "energy", "tempo_blend_pct", "sources", "judgement"}
     for fam in table["families"].values():

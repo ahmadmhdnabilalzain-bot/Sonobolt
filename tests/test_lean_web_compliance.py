@@ -19,8 +19,8 @@ from test_lean_web import CREATE_JS, THREE, FakeEngine, sign_in, wait_for  # noq
 from djai.lean.web.statements import sha256 as _sha, shown as _shown  # noqa: E402
 SHOWN = _sha(_shown(24))
 NAME, EMAIL = "Unique Customer", "unique.customer@example.com"
-ORDER = {"preset": "dj", "name": NAME, "email": EMAIL, "request": "keep my secret order",
-         "rights": "1", "age": "1", "terms": "1", "residence": "1", "statements_sha256": SHOWN}
+ORDER = {"name": NAME, "email": EMAIL, "request": "keep my secret order",
+         "version": "explicit", "rights": "1", "age": "1", "terms": "1", "residence": "1", "statements_sha256": SHOWN}
 NOTICE = {"kind": "copyright", "signature": "R. Holder", "work": "My Work", "material": "order 123",
           "name": "R. Holder", "address": "1 Main St", "phone": "+1 555 0100", "email": "r@example.org",
           "good_faith": "1", "accurate": "1"}
@@ -80,7 +80,7 @@ def strike(client, jid):
 def test_no_commercial_wording_on_the_page_or_in_the_config(env):
     shown = env.get("/create/").text + env.get("/api/config").text
     assert not re.search(r"(?<!no-)\bstores?\b|\bvenues?\b|say it right|\bhits?\b|\bchart", shown, re.I)
-    assert "Full songs" in shown                                        # the preset itself stays
+    assert "DJ mix" in shown or "dj" in shown.lower()                    # the one service stays
 
 
 @pytest.mark.parametrize("path", sorted(p for p in WEB.rglob("*") if p.suffix in (".py", ".html")),

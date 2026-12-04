@@ -21,6 +21,7 @@ import numpy as np
 XFADE = 256          # frames of crossfade between independently stretched chunks
 PAD_S = 0.25         # seconds of context on each side of a stretched chunk
 VARISPEED_MAX = 0.02 # largest |ratio-1| rendered by resampling instead of Rubber Band
+COPY_TOL = 2         # frames: a bar this close to native length is copied, not stretched
 
 
 def varispeed(pcm: np.ndarray, tempo: float, rate: int) -> np.ndarray:
@@ -58,10 +59,31 @@ def _stretch_exact(src: np.ndarray, a: int, b: int, out_len: int, rate: int, kee
     return seg
 
 
+def is_native(src_len: int, out_len: int) -> bool:
+    """True when a bar of ``src_len`` source frames played in ``out_len`` frames needs no stretch."""
+    return abs(int(src_len) - int(out_len)) <= COPY_TOL
+
+
+def check_warp(src_bounds, out_lens, n_src: int | None = None) -> None:
+    """Raise ``ValueError`` naming the first bad bar of a bar-wise warp map: source bounds that start at >= 0 and strictly
+    increase, positive output lengths and (when ``n_src`` is given) no bound past the source end."""
+    if len(src_bounds) != len(out_lens) + 1:
+        raise ValueError(f"warp map needs len(src_bounds) == len(out_lens) + 1, got {len(src_bounds)} and {len(out_lens)}")
+    if src_bounds[0] < 0:
+        raise ValueError(f"bar 0: source bound {src_bounds[0]} is before the start")
+    for i, ol in enumerate(out_lens):
+        if ol <= 0:
+            raise ValueError(f"bar {i}: output length {ol} is not positive")
+        if src_bounds[i + 1] <= src_bounds[i]:
+            raise ValueError(f"bar {i}: source bounds {src_bounds[i]}..{src_bounds[i + 1]} do not increase")
+        if n_src is not None and src_bounds[i + 1] > n_src:
+            raise ValueError(f"bar {i}: source bound {src_bounds[i + 1]} is past the source end {n_src}")
+
+
 def warp(src: np.ndarray, src_bounds: list[int], out_lens: list[int], rate: int, keep_pitch: bool = False) -> np.ndarray:
     """Render bars [src_bounds[i], src_bounds[i+1]) to ``out_lens[i]`` frames each.
     ``keep_pitch``: Rubber Band for every stretched bar, however small the move."""
-    assert len(src_bounds) == len(out_lens) + 1
+    check_warp(src_bounds, out_lens)
     total = int(sum(out_lens))
     out = np.zeros((total + XFADE, 2), np.float32)
     # group consecutive bars by "copy" vs "stretch at the same ratio"
@@ -70,14 +92,17 @@ def warp(src: np.ndarray, src_bounds: list[int], out_lens: list[int], rate: int,
     n = len(out_lens)
     while i < n:
         a, b = src_bounds[i], src_bounds[i + 1]
-        copy = (b - a) == out_lens[i]
+        copy = is_native(b - a, out_lens[i])
         ratio = (b - a) / out_lens[i]
         j = i + 1
         while j < n:
             a2, b2 = src_bounds[j], src_bounds[j + 1]
-            c2 = (b2 - a2) == out_lens[j]
+            c2 = is_native(b2 - a2, out_lens[j])
             # +-1 frame rounding between equal-tempo bars must not split a run
             if c2 != copy or (not copy and abs((b2 - a2) / out_lens[j] - ratio) > 1e-3 * ratio):
+                break
+            # a copied run reads the source at 1:1, so its bars may not drift apart by more than COPY_TOL in total
+            if copy and not is_native(src_bounds[j + 1] - src_bounds[i], sum(out_lens[i:j + 1])):
                 break
             j += 1
         runs.append((i, j, copy))
