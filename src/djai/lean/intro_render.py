@@ -24,6 +24,7 @@ LADDER = ("hype", "club", "clean")             # Transition Energy fallback orde
 STEM_NAMES = ("drums", "vocals", "bass")       # plus "other" or "melody"
 LOW_BANDWIDTH_HZ = 16000.0                     # [mine] a source with (almost) nothing above this is band-limited
 LOW_BANDWIDTH_DB = -60.0                       # [mine] "almost nothing": energy above it this far under the total
+PEAK_TRIM_MARGIN_DB = 0.05                     # [proposal] the trim lands this far under the limit
 GRID_FIT_BARS = 8                              # bars from the anchor that give the target tempo (rule 7.1)
 
 
@@ -133,7 +134,7 @@ def render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan: 
     need chorus 1 do not fire; the tease uses the same two numbers). ``tease``: ``tease`` (default) adds the melody tease of
     ``intro_tease`` and the bass layer to the last bars; ``drums`` keeps PR-2's intro. A tease that cannot be built
     (``out["tease"]["reason"]``) or that fails QA falls back to drums + the bass layer, then to PR-2's intro, before any
-    refusal; only ``redrum_not_built`` refuses. Where the picker chose the scratch, the tease yields its last-bar hit.
+    refusal (``redrum_not_built``, a track that opens on its own riff, falls back to drums too). Where the picker chose the scratch, the tease yields its last-bar hit.
     ``key``: a ``setplan.estimate_key`` dict or a callable returning one (called only when the melody tease failed).
     ``status`` is ``ok`` (``audio``, ``edit``, ``qa``, ``layers`` set), or ``refused`` with ``reason``."""
     if tease not in intro_tease.TEASES:
@@ -212,14 +213,11 @@ def render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan: 
                                    st["stretched"], family)
     hook, snare, sl = chosen.pop("hook"), chosen.pop("snare"), chosen.pop("slice")
     out["attempts"] = []
+    peak_limit = max(intro_qa.true_peak(mix[g:], rate), intro_qa.PEAK_CEIL_DBTP)     # a hot source is not asked to be quieter
     tz = {"requested": tease, "status": "drums"}
     if tease_on:
         tz = intro_tease.plan_tease(stems, rate, grid, plan, {"pre": rl["preroll"], "period": period, "entry": entry,
                                                               "beat": beat}, family=family, sections=sections, key=key)
-        if tz["status"] == "refused":
-            out["tease"] = {k: v for k, v in tz.items() if k not in ("layer", "last", "vocal")}
-            out["reason"] = tz["reason"]
-            return out
     tz_failed: list[str] = []                    # the gates the tease failed, for the drums-only fallback's reason
     # variants, in order: the tease with the bass layer; the bass layer alone; PR-2's intro (only after a tease request)
     variants = ([(tz, True)] if tz["status"] == "used" else []) + ([(None, True), (None, False)] if tease_on else
@@ -257,6 +255,11 @@ def render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan: 
                 layers.append(intro_fx.echo_layer(vocals[hook[0]:hook[1]], rate, entry, beat, 240.0 / bar_s))
             y = intro_fx.post_fx(y, layers, rate, entry)
             audio, p = _assemble(y, mix, vocals, rate, entry, g, plan, snap)
+            tp = intro_qa.true_peak(audio[:entry], rate)
+            if tp > peak_limit:                  # keep the intro's true peak at the source's (or -0.3 dBTP): one gain trim
+                y = y * np.float32(10 ** ((peak_limit - tp - PEAK_TRIM_MARGIN_DB) / 20))
+                audio, p = _assemble(y, mix, vocals, rate, entry, g, plan, snap)
+                out["peak_trim_db"] = round(peak_limit - tp - PEAK_TRIM_MARGIN_DB, 2)
             # a pickup of the source mix is heard from its start, coherent with the song through the entry (the loop is
             # muted there), so the splice to judge is where it comes in; the hit after it carries the source's own edge
             hand = entry / rate - p if p and plan["b_groove_bar"] == 0 else entry / rate

@@ -30,6 +30,7 @@ from scipy.signal import butter, sosfilt, sosfiltfilt
 from . import audio_io
 from .analysis import attack, gridaudit, spectrum
 from .fades import correlation
+from .intro_anchor import grid_fit_check
 from .loudness import _lufs
 
 # --- thresholds: starting values ---------------------------------------------------------
@@ -38,8 +39,8 @@ GRID_WINDOW_S = 45.0              # re-track this much of the export
 KICK_BAND = (20.0, 150.0)
 FIRST_BEAT_TOL_S = 0.015          # [owner] +-15 ms
 ENTRY_TOL_S = 0.002               # [plan 7.7 wins over the owner's +-5 ms where both measure the entry]
-INTERVAL_TOL = 0.015              # [owner] +-1.5 % of 60/BPM
-MIN_USABLE = 0.90                 # fewer usable attacks than this: the check cannot judge, it fails closed
+KICK_FLOOR_DBFS = -50.0           # [proposal] kick-band (20-150 Hz) RMS of the first 45 s under this: nothing to track, fails closed
+MIN_VALID_BEATS = 8               # [proposal] fewer beats with an attack than this: the check cannot judge, it fails closed
 SPLICE_HALF_S = 0.005             # +-5 ms around a splice
 SPLICE_RATIO_MAX = 1.5            # [owner] 1.5, in the kick-safe form (against one bar earlier)
 HF_HZ = 12000.0
@@ -136,28 +137,28 @@ def refine_beats(edit: Edit) -> np.ndarray:
 
 def check_grid(edit: Edit) -> CheckResult:
     limit = (f"beat 1 within {FIRST_BEAT_TOL_S * 1e3:g} ms of the {PREROLL_S * 1e3:g} ms pre-roll; entry a whole number of bars "
-             f"({ENTRY_TOL_S * 1e3:g} ms) from beat 1; intervals within {INTERVAL_TOL * 100:g} % of 60/BPM; "
-             f">= {MIN_USABLE * 100:g} % usable attacks")
+             f"({ENTRY_TOL_S * 1e3:g} ms) from beat 1; the attack-placed beats fit one grid line "
+             f"(`intro_anchor.grid_fit_check`: median/p90 residual, outliers tolerated, at least {MIN_VALID_BEATS} beats with an attack)")
     t = refine_beats(edit)
     n = len(t)
     usable = t[np.isfinite(t)]
-    share = len(usable) / n if n else 0.0
-    m: dict = {"n_beats": int(n), "usable_share": round(share, 3)}
-    if n < 8 or share < MIN_USABLE:
-        return CheckResult("grid", False, m, limit, "cannot judge: too few beats with a usable attack (fails closed)")
+    m: dict = {"n_beats": int(n), "usable_share": round(len(usable) / n if n else 0.0, 3)}
+    # a song's kick may sit on some beats only: the grid is judged on the beats that have an attack (a line fit that drops
+    # outliers), not on how many do
+    fit = grid_fit_check(t, 60.0 / edit.bpm, min_valid=MIN_VALID_BEATS)
+    m["grid_fit"] = {k: fit[k] for k in ("n_valid", "n_outliers", "median_abs_ms", "p90_ms", "ok", "reason")}
+    kick_db = _band_rms_db(edit.audio[:int(GRID_WINDOW_S * edit.rate)], edit.rate, KICK_BAND)
+    m["kick_band_dbfs"] = round(kick_db, 1)
+    if n < 8 or len(usable) < MIN_VALID_BEATS or kick_db < KICK_FLOOR_DBFS:
+        return CheckResult("grid", False, m, limit, "cannot judge: too few beats with a usable attack, or no kick-band "
+                                                    "energy to place them on (fails closed)")
     first_err = float(usable[0] - PREROLL_S)
     # the entry is judged against beat 1 of the intro, both attack-refined, so the attack's own offset from the hit
     # cancels: (entry - beat 1) must be a whole number of bars (plan 7.7)
     nearest = usable[np.argmin(np.abs(usable - edit.entry_s))]
     span = float(nearest - usable[0])
     entry_err = span - round(span / edit.bar_s) * edit.bar_s
-    period = 60.0 / edit.bpm
-    # intervals only between consecutive beats that both have an attack
-    ok = np.isfinite(t[:-1]) & np.isfinite(t[1:])
-    iv = np.diff(t)[ok]
-    iv_err = float(np.max(np.abs(iv / period - 1.0))) if len(iv) else float("inf")
-    m.update(first_beat_error_ms=round(first_err * 1e3, 3), entry_error_ms=round(entry_err * 1e3, 3),
-             max_interval_error_pct=round(iv_err * 100, 3))
+    m.update(first_beat_error_ms=round(first_err * 1e3, 3), entry_error_ms=round(entry_err * 1e3, 3))
     try:       # grid_qa as a second witness: reported, not a gate
         sm = gridaudit.audit(edit.audio[:int(GRID_WINDOW_S * edit.rate)], edit.rate, usable)["summary"]
         m["grid_qa"] = {"ok_share": sm["ok_share"], "flagged": sm["flagged"]}
@@ -168,8 +169,8 @@ def check_grid(edit: Edit) -> CheckResult:
         fails.append(f"beat 1 is {first_err * 1e3:+.1f} ms from the pre-roll")
     if abs(entry_err) > ENTRY_TOL_S:
         fails.append(f"song entry is {entry_err * 1e3:+.1f} ms off the bar grid of the intro")
-    if iv_err > INTERVAL_TOL:
-        fails.append(f"a beat interval is {iv_err * 100:.1f} % off")
+    if not fit["ok"]:
+        fails.append(f"the beats do not fit one grid line ({fit['reason']})")
     return CheckResult("grid", not fails, m, limit, "; ".join(fails))
 
 
@@ -214,7 +215,7 @@ def check_splice(edit: Edit) -> CheckResult:
 
 # --- 3 loudness ------------------------------------------------------------------------------
 
-def _true_peak(x: np.ndarray, rate: int) -> float:
+def true_peak(x: np.ndarray, rate: int) -> float:
     with tempfile.TemporaryDirectory() as d:
         p = Path(d) / "tp.wav"
         audio_io.save_wav(p, np.asarray(x, np.float32), rate)
@@ -222,8 +223,7 @@ def _true_peak(x: np.ndarray, rate: int) -> float:
 
 
 def check_loudness(edit: Edit) -> CheckResult:
-    limit = (f"intro - body in {LUFS_BAND[0]:g}..{LUFS_BAND[1]:+g} LU; true peak <= source + {PEAK_SLACK_DB:g} dB and "
-             f"<= {PEAK_CEIL_DBTP:g} dBTP; file LUFS within +-{FILE_LUFS_TOL:g} of the source")
+    limit = (f"intro - body in {LUFS_BAND[0]:g}..{LUFS_BAND[1]:+g} LU; true peak <= max(source, {PEAK_CEIL_DBTP:g} dBTP) + {PEAK_SLACK_DB:g} dB; file LUFS within +-{FILE_LUFS_TOL:g} of the source")
     r = edit.rate
     e = int(round(edit.entry_s * r))
     intro, body = edit.audio[:e], edit.audio[e:e + int(BODY_BARS * edit.bar_s * r)]
@@ -232,19 +232,20 @@ def check_loudness(edit: Edit) -> CheckResult:
     if li is None or lb is None:
         return CheckResult("loudness", False, m, limit, "cannot judge: intro or body too short or silent (fails closed)")
     delta = li - lb
-    peak = _true_peak(edit.audio, r)
+    peak = true_peak(edit.audio, r)
     m.update(intro_minus_body_lu=round(delta, 2), true_peak_dbtp=round(peak, 2))
     fails = []
     if not LUFS_BAND[0] <= delta <= LUFS_BAND[1]:
         fails.append(f"intro is {delta:+.1f} LU from the body")
-    if peak > PEAK_CEIL_DBTP:
-        fails.append(f"true peak {peak:.2f} dBTP is above {PEAK_CEIL_DBTP:g}")
+    ceiling = PEAK_CEIL_DBTP
     if edit.source is not None:
-        sp, sl, fl = _true_peak(edit.source, r), _lufs(edit.source, r), _lufs(edit.audio, r)
+        sp, sl, fl = true_peak(edit.source, r), _lufs(edit.source, r), _lufs(edit.audio, r)
         m.update(source_true_peak_dbtp=round(sp, 2), file_minus_source_lu=None if sl is None or fl is None else
                  round(fl - sl, 2))
-        if peak > sp + PEAK_SLACK_DB:
-            fails.append(f"true peak is {peak - sp:+.2f} dB over the source")
+        ceiling = max(sp, PEAK_CEIL_DBTP)        # a hot source as supplied (DJAI-389) is not refused for its own master
+    if peak > ceiling + PEAK_SLACK_DB:
+        fails.append(f"true peak {peak:.2f} dBTP is over max(source, {PEAK_CEIL_DBTP:g}) = {ceiling:.2f} dBTP (+{PEAK_SLACK_DB:g})")
+    if edit.source is not None:
         if sl is not None and fl is not None and abs(fl - sl) > FILE_LUFS_TOL:
             fails.append(f"file loudness is {fl - sl:+.1f} LU from the source")
     else:

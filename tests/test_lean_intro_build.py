@@ -799,3 +799,21 @@ def test_analyze_uses_the_given_stems_and_never_separates_again(tmp_path, monkey
     monkeypatch.setattr(az, "estimate_beats", lambda path: (_ for _ in ()).throw(StopIteration("past the stems")))
     with pytest.raises(StopIteration):                                              # reached the beat tracker: the stems stage was done
         az.analyze(song, tmp_path / "w", given_stems=given)
+
+
+def test_a_hot_source_builds_with_the_intro_no_hotter_than_the_source(monkeypatch):
+    c, plan, _ = _house()
+    scale = 1.17 / np.abs(c.audio).max()
+    mix = (c.audio * scale).astype(np.float32)
+    stems = {k: (v * scale).astype(np.float32) for k, v in stems_of(c).items()}
+    plan = intro_anchor.plan_anchor(mix, stems["drums"], stems["vocals"], c.rate, c.downbeats, family="house", margin=0.5)
+    r = intro_render.render_edit(mix, stems, c.rate, plan, level="club", family="house")
+    assert r["status"] == "ok", r.get("reason")
+    m = r["qa"].checks["loudness"].measured
+    assert m["source_true_peak_dbtp"] > 0 and m["true_peak_dbtp"] <= m["source_true_peak_dbtp"] + 0.1
+    assert intro_qa_true_peak(r["audio"][:int(r["edit"].entry_s * RATE)]) <= m["source_true_peak_dbtp"] + 0.1
+
+
+def intro_qa_true_peak(x):
+    from djai.lean import intro_qa
+    return intro_qa.true_peak(x, RATE)

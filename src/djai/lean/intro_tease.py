@@ -427,13 +427,13 @@ def plan_tease(stems: dict, rate: int, grid: np.ndarray, plan: dict, geometry: d
     tease failed), or None.
 
     Returns ``{"status": "used", "layer", "vocal", "low_exempt", ...}`` or ``{"status": "fallback", "reason", ...}``
-    (drums + bass only; ``reason`` names why) or ``{"status": "refused", "reason": "redrum_not_built"}``."""
+    (drums + bass only; ``reason`` names why) or ``{"status": "fallback", "reason": "redrum_not_built", "detail"}`` (the track opens on its own riff: the drums intro)."""
     n_bars = plan["intro"]["bars"]
     rows = bar_stats(stems["other"], stems["vocals"], rate, grid)
     src = choose_source(rows, sections, family, plan["b_groove_bar"], stems["other"], rate)
     rep = {"requested": "tease", "melody": {k: v for k, v in src.items() if k not in ("row",)}}
     if src.get("reason") == "redrum_not_built":
-        return {**rep, "status": "refused", "reason": "redrum_not_built", "detail": src["detail"]}
+        return {**rep, "status": "fallback", "reason": "redrum_not_built", "detail": src["detail"]}
     arr = arrangement(n_bars, family)
     bar_f = geometry["period"] / 4.0
     entry = geometry["entry"]

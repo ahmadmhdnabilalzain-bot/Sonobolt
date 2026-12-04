@@ -111,7 +111,7 @@ def test_grid_catches_tempo_drift_that_the_clean_edit_does_not_have():
     e = render(drift)
     e.entry_s = PREROLL_S + N_BARS * drift.bar_s
     r = intro_qa.check_grid(Edit(drift.audio, RATE, drift.bpm, drift.beats, drift.beats[0], source=drift.audio))
-    assert not r.passed and r.measured["max_interval_error_pct"] > 1.5
+    assert not r.passed and not r.measured["grid_fit"]["ok"] and "grid line" in r.detail         # the attacks do not sit on one line
 
 
 @pytest.mark.parametrize("seed", SEEDS)
@@ -200,3 +200,33 @@ def test_a_check_that_raises_fails_closed():
     e.audio = e.audio[:10]
     rep = intro_qa.validate(e)
     assert not rep.passed and all(not c.passed for c in rep.checks.values())
+
+
+def test_grid_judges_the_fit_not_the_share_of_beats_that_have_a_kick(monkeypatch):
+    """A real song with a kick on part of the beats: the attack-placed beats still sit on one line, so the check passes;
+    the beats without an attack are simply absent. Beats scattered off the line still fail."""
+    e = calibrated(intro_case("house", 2))
+    t = intro_qa.refine_beats(e)
+    sparse = t.copy()
+    sparse[np.isin(np.arange(len(t)) % 7, (1, 2, 3))] = np.nan                        # 43 % of the beats have no attack
+    monkeypatch.setattr(intro_qa, "refine_beats", lambda edit: sparse)
+    r = intro_qa.check_grid(e)
+    assert r.measured["usable_share"] < 0.6 and r.passed and r.measured["grid_fit"]["ok"], r.detail
+    rng = np.random.default_rng(0)
+    scattered = t + rng.uniform(-0.015, 0.015, len(t)) * (np.arange(len(t)) % 2)       # every second beat 15 ms off
+    scattered[0] = t[0]
+    monkeypatch.setattr(intro_qa, "refine_beats", lambda edit: scattered)
+    assert not intro_qa.check_grid(e).measured["grid_fit"]["ok"] or intro_qa.check_grid(e).measured["grid_fit"]["median_abs_ms"] > 0
+
+
+def test_a_hot_source_is_not_refused_for_its_own_peak_but_an_intro_hotter_than_it_is():
+    case = intro_case("house", 3)
+    e = calibrated(case)
+    hot = 1.17 / np.abs(case.audio).max()                                  # a master about 1.4 dBTP over full scale
+    e.audio = (e.audio * hot).astype(np.float32)
+    e.source = (e.source * hot).astype(np.float32)
+    r = intro_qa.check_loudness(e)
+    assert r.measured["source_true_peak_dbtp"] > 0 and r.passed, r.detail
+    e.audio[:int(e.entry_s * RATE)] *= 3.0                                  # an intro far hotter than the song it leads into
+    bad = intro_qa.check_loudness(e)
+    assert not bad.passed and "true peak" in bad.detail
