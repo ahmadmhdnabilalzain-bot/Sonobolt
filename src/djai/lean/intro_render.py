@@ -320,6 +320,9 @@ def _render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan:
     return out
 
 
+render_edit.__wrapped__ = _render_edit            # inspect.signature(render_edit) reports the real parameters
+
+
 def sections_from_record(rec: dict) -> dict | None:
     """``{"chorus1_s", "verse_s"}`` in seconds from an analysis record (``analyze.py``): the start of its first chorus
     occurrence and of the first vocal bar, through the record's bar times. None when the record has no chorus."""
