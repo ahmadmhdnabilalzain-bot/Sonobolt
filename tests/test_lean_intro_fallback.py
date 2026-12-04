@@ -228,3 +228,6 @@ def test_no_tier_leaves_a_silent_gap_before_the_switch():
     t4 = intro_fallback.build(s["mix"], s["stems"], RATE, plan=None, downbeats=None, beats=s["beats"], tier1="x")
     assert (t3["tier"], t4["tier"]) == (3, 4)
     assert _longest_silence_ms(t3) <= 30.0 and _longest_silence_ms(t4) <= 30.0
+    for r in (t3, t4):                                             # the FX session's gates (DJAI-408) judge the fallback tiers too
+        assert {"no_gap", "fx_audible", "transition"} <= set(r["qa"].checks)
+        assert {"no_gap", "fx_audible", "transition"} & set(r["qa"].failed) == set(), (r["tier"], r["qa"].failed)

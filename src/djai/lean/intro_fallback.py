@@ -26,7 +26,7 @@ from __future__ import annotations
 import numpy as np
 from scipy.signal import butter, sosfilt
 
-from . import intro_fx, intro_loop, intro_pick, intro_qa, intro_render
+from . import intro_fx, intro_loop, intro_qa, intro_render
 from .analysis.audit import first_audible_s
 from .ears.common import band_sos, to_mono
 
@@ -122,16 +122,8 @@ def _loop_edit(mix: np.ndarray, stems: dict, rate: int, *, win_start_s: float, n
     y = rl["loop"] * gain
     if sweep:
         y = lpf_sweep(y, rate, pre, entry, *OPEN_LPF_HZ)
-    mute_start = entry - beat - int(round(intro_loop.MUTE_GUARD_S * rate))
-    y, _ = intro_fx.shape_loop(y, rate, entry, beat, mute_start, effects)
-    y = intro_loop.apply_mute(y, rate, entry, beat)
-    layers = []
-    if "riser" in effects:
-        layers.append(intro_fx.riser_layer(y, rate, entry, beat, seed))
-    if "suck_back" in effects:
-        quiet = intro_pick.level_db(vocals[g:g + beat]) < intro_fx.FLOOR_DBFS
-        layers.append(intro_fx.suck_back_layer((other if quiet else vocals)[g:g + beat], rate, entry, beat))
-    y = intro_fx.post_fx(y, layers, rate, entry)
+    y, tail = intro_fx.last_bar_transition(y, rate, entry, beat, effects, mix=mix, vocals=vocals, other=other, first=g,
+                                           seed=seed, peak=float(np.abs(mix).max()))   # DJAI-408/368: the one last-bar path
     plan = {"pickup_s": None, "b_groove_bar": 0}
     audio, _ = intro_render._assemble(y, mix, vocals, rate, entry, g, plan, False)
     peak_limit = max(intro_qa.true_peak(mix[g:], rate), intro_qa.PEAK_CEIL_DBTP)
@@ -140,7 +132,8 @@ def _loop_edit(mix: np.ndarray, stems: dict, rate: int, *, win_start_s: float, n
         y = y * np.float32(10 ** ((peak_limit - tp - PEAK_TRIM_MARGIN_DB) / 20))
         audio, _ = intro_render._assemble(y, mix, vocals, rate, entry, g, plan, False)
     edit = intro_qa.Edit(audio, rate, 240.0 / bar_s, intro_render._edit_beats(grid, bg, g_s, entry, period, reps, rate),
-                         entry / rate, rl["seams_s"] + [entry / rate], mix[g:], None, [])
+                         entry / rate, rl["seams_s"] + [entry / rate], mix[g:], None, [],
+                         effects=[e for e in effects if not (e == "width_collapse" and "mono_loop" in tail["flags"])])
     try:
         qa = intro_qa.validate(edit)
     except Exception as exc:                              # the gate advises; its own failure never removes the audio
