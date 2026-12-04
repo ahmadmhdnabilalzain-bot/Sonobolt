@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 from djai.lean.analysis import metadata, record, schema
-from djai.lean.analysis import (beat_grid, bpm_window, clean_edit, explicit, genre_record, key, lyrics_record,
+from djai.lean.analysis import (beat_grid, bpm_window, clean_edit, genre_record, key, lyrics_record,
                                 sections, waveform_record)
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -97,9 +97,10 @@ def test_assemble_with_every_feature_stubbed(tmp_path):
     assert schema.validate(rec) == []
     assert rec["schema"] == "analysis_record/1" and rec["track_id"] == "01"
     assert rec["source"] == {"sha256": "ab" * 32, "duration_s": 118.4, "sample_rate": 44100, "channels": None}
-    for block in ("bpm", "beat_grid", "waveform", "genre", "lyrics"):
+    for block in ("bpm", "beat_grid", "waveform", "genre"):
         assert rec[block]["status"] == "not_run" and "PR-" in rec[block]["reason"]
     assert rec["key"]["status"] == "not_run" and "profile.json" in rec["key"]["reason"]   # PR-4 is real now
+    assert rec["lyrics"]["status"] == "not_run"              # PR-8: no ASR cache in this track
     assert rec["sections"] == [] and rec["sections_status"]["status"] == "not_run"
     assert rec["metadata"]["title"] == "Tamally Maak" and rec["metadata"]["artist"] == "Amr Diab"
     assert rec["metadata"]["source"] == "filename" and rec["metadata"]["language"] == "ar"
@@ -152,7 +153,7 @@ def test_a_real_block_from_a_module_is_kept_and_lyrics_hooks_run(tmp_path, monke
     monkeypatch.setattr(lyrics_record, "build", lambda ctx: dict(lyr))
     rec = record.assemble(_track(tmp_path, **{"analysis.json": ANALYSIS}))
     assert rec["key"]["camelot"] == "8A" and "key_not_run" not in rec["qa"]["flags"]
-    assert rec["lyrics"]["explicit"]["status"] == "not_run"          # explicit.apply stub
+    assert rec["lyrics"]["explicit"] is False                       # explicit.apply (PR-8): no listed word
     assert rec["lyrics"]["clean"]["available"] is False             # clean_edit.apply stub
     assert schema.validate(rec) == []
 
@@ -182,11 +183,11 @@ def test_write_and_assembling_twice_is_deterministic(tmp_path):
 
 
 def test_every_stub_returns_a_marker_the_schema_accepts():
-    for mod in (beat_grid, bpm_window, key, waveform_record, genre_record, lyrics_record):
+    for mod in (beat_grid, bpm_window, key, waveform_record, genre_record):
         out = mod.build(None)
         assert schema.is_status_block(out) and out["status"] == "not_run"
     assert sections.build(None)["sections"] == []
-    assert explicit.apply(None, {"words": []})["explicit"]["status"] == "not_run"
+    assert lyrics_record.build(None)["status"] == "not_run"          # PR-8: real, not a stub, but no ASR here
     assert clean_edit.apply(None, {"words": []})["clean"]["status"] == "not_run"
 
 

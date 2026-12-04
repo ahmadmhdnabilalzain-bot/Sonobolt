@@ -1072,6 +1072,11 @@
             "explicit_spans": {
               "type": "array"
             },
+            "explicit_reason": {
+              "enum": [
+                "arabic_song_clean_by_policy"
+              ]
+            },
             "wordlists": {
               "type": "object"
             },
