@@ -400,3 +400,23 @@ def test_plan_passes_a_steady_song_whose_groove_window_has_two_silent_downbeats(
     p = A.plan_anchor(kb + voc, kb, voc, SR, tracker(58, t0), family="pop", margin=0.5)
     assert p["status"] == "ok" and p["grid_check"]["window_shift_bars"] == 0, p
     assert p["grid_check"]["first_8_bars"]["n_valid"] == 7
+
+
+def test_whole_song_phase_slips_are_reported_not_drift():
+    """Song 1 shape: steady grid, about a quarter of the tracker downbeats in the wrong place (phase slips)."""
+    rng = np.random.default_rng(4)
+    t = _grid(150, sigma_ms=5.0)
+    bad = rng.random(150) < 0.27
+    t[bad] += rng.choice([-0.5, 0.45, 0.7], bad.sum())
+    r = A.grid_fit_check(t, 1.88)
+    assert not r["ok"] and not r["drift"] and r["reason"] == "outliers", r
+    assert r["median_abs_ms"] < 10 and r["p90_ms"] < 25
+
+
+def test_drift_flag_is_set_for_drift_and_tempo_change_not_for_a_steady_grid():
+    ramp = 1.88 * np.linspace(1.0, 1.02, 150)
+    t1 = 0.1 + np.concatenate([[0.0], np.cumsum(ramp[:-1])]) + np.random.default_rng(0).normal(0, 0.005, 150)
+    steps = np.concatenate([np.full(75, 1.88), np.full(75, 1.88 * 120 / 126)])
+    t2 = 0.1 + np.concatenate([[0.0], np.cumsum(steps[:-1])]) + np.random.default_rng(0).normal(0, 0.005, 150)
+    assert A.grid_fit_check(t1, 1.88)["drift"] and A.grid_fit_check(t2, 1.88)["drift"]
+    assert not A.grid_fit_check(_grid(150), 1.88)["drift"]

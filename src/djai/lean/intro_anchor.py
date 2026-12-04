@@ -39,6 +39,7 @@ FIT_MEDIAN_MS = 10.0           # [proposal] median |attack - fitted grid| at mos
 FIT_P90_MS = 25.0              # [proposal] 90th percentile of |attack - fitted grid| at most this
 FIT_OUTLIER_MS = 40.0          # [proposal] a downbeat this far from the fitted line is not on the grid (spurious tracker downbeat)
 FIT_MAX_OUTLIER_FRAC = 0.15    # [proposal] more than this share off the line: the grid is not one straight line (drift, tempo change)
+FIT_DRIFT_OUTLIER_FRAC = 0.4   # [proposal] more than this share off the line over a whole song: the grid bends (drift, tempo change)
 FIT_MIN_VALID = 5              # [proposal] downbeats with a drum attack needed in a 9-downbeat window
 GRID_MISSING_FRAC = 0.12       # [mine] share of window downbeats that may lack a drum attack (1 of 9)
 GRID_RETRY_SHIFTS = 3          # [mine] when the first window fails, try it shifted by 1..3 bars before refusing
@@ -108,7 +109,8 @@ def grid_fit_check(attack_downbeats_s, bar_s: float, *, min_valid: int = FIT_MIN
     t = np.asarray(attack_downbeats_s, float)
     v = t[~np.isnan(t)]
     out = {"n": int(len(t)), "n_valid": int(len(v)), "n_outliers": None, "median_abs_ms": None, "p90_ms": None,
-           "bar_fit_ms": None, "limits_ms": [FIT_MEDIAN_MS, FIT_P90_MS], "ok": False, "reason": None}
+           "bar_fit_ms": None, "limits_ms": [FIT_MEDIAN_MS, FIT_P90_MS], "ok": False, "drift": False,
+           "reason": None}
     if len(v) < max(3, min_valid):
         out["reason"] = f"only {len(v)} downbeats with a usable attack (need {max(3, min_valid)})"
         return out
@@ -125,14 +127,18 @@ def grid_fit_check(attack_downbeats_s, bar_s: float, *, min_valid: int = FIT_MIN
     out["n_outliers"] = n_out
     out["bar_fit_ms"] = round(float(slope) * 1000, 3)
     if keep.sum() < max(3, min_valid - 1):
-        out["reason"] = "live_drift"
+        out["reason"], out["drift"] = "live_drift", True
         return out
     r = np.abs(res[keep]) * 1000
     out["median_abs_ms"] = round(float(np.median(r)), 3)
     out["p90_ms"] = round(float(np.percentile(r, 90)), 3)
+    # ``drift``: the line itself is bad (inlier residuals too big) or most points are off it. A minority of points in
+    # the wrong place (tracker phase slips in a sparse section) is not drift: ok is False, drift is False.
+    out["drift"] = bool(out["median_abs_ms"] > FIT_MEDIAN_MS or out["p90_ms"] > FIT_P90_MS
+                        or n_out > FIT_DRIFT_OUTLIER_FRAC * len(v))
     if n_out > FIT_MAX_OUTLIER_FRAC * len(v):
-        out["reason"] = "live_drift"
-    elif out["median_abs_ms"] > FIT_MEDIAN_MS or out["p90_ms"] > FIT_P90_MS:
+        out["reason"] = "live_drift" if out["drift"] else "outliers"
+    elif out["drift"]:
         out["reason"] = "live_drift"
     else:
         out["ok"], out["reason"] = True, "ok"
@@ -303,9 +309,12 @@ def plan_anchor(mix: np.ndarray, drums: np.ndarray, vocals: np.ndarray, rate: in
             break
     out["grid_check"] = {"first_8_bars": chk, "window_shift_bars": shift if chk["ok"] else None,
                          "whole_song": grid_fit_check(att, bar_s)}
+    whole = out["grid_check"]["whole_song"]
+    if not whole["ok"] and not whole["drift"]:
+        out["flags"].append("whole_song_outliers")      # tracker downbeats in the wrong place elsewhere: reported only
     drift = []
-    if not chk["ok"] or not out["grid_check"]["whole_song"]["ok"]:
-        drift.append("live_drift")           # the groove window, or the whole song, is not one straight grid
+    if not chk["ok"] or whole["drift"]:
+        drift.append("live_drift")           # the groove window is not straight, or the whole grid bends
     if grid_mode == "dynamic":
         drift.append("live_drift")
     if beats is not None:
