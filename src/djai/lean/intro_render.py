@@ -204,8 +204,12 @@ def _build(song: Path, files: dict[str, Path], out_dir: Path, rep: dict, level: 
     if r["status"] != "ok":
         rep["reason"] = r["reason"]
         return
-    audio_io.save_wav(out_dir / f"{song.stem}_edit.wav", r["audio"], SAMPLE_RATE)
-    rep["qa"]["png"] = intro_qa.diagnostic_png(r["edit"], r["qa"], out_dir, song.stem)
+    try:                                      # the PNG is a diagnostic, not a gate: its failure never refuses the edit
+        rep["qa"]["png"] = intro_qa.diagnostic_png(r["edit"], r["qa"], out_dir, song.stem)
+    except Exception as exc:
+        rep["qa"]["png"] = None
+        rep["warnings"].append(f"png_unavailable: {type(exc).__name__}")
+    audio_io.save_wav(out_dir / f"{song.stem}_edit.wav", r["audio"], SAMPLE_RATE)      # last: nothing after it can refuse
     rep["status"], rep["reason"] = "ok", None
 
 
@@ -216,4 +220,4 @@ def format_build(rep: dict) -> str:
     w = rep["loop_window"]
     warn = f"  WARNING {', '.join(rep['warnings'])}" if rep.get("warnings") else ""
     return (f"{rep['song']}: edit written, level {rep['level_used']}, loop bars {w['bar']}-{w['bar'] + 4} "
-            f"(total {w['total']}), QA passed; {rep['qa']['png']}{warn}")
+            f"(total {w['total']}), QA passed; {rep['qa']['png'] or 'no PNG'}{warn}")

@@ -350,3 +350,18 @@ def test_a_band_limited_source_builds_with_a_warning_and_a_broken_input_is_a_ref
     bad = intro_render.build_song(song, sd, tmp_path / "o2")
     assert bad["status"] == "refused" and bad["reason"].startswith("error: ZeroDivisionError")
     assert json.loads((tmp_path / "o2" / "lowrate_qa.json").read_text())["status"] == "refused"
+
+
+def test_a_failing_png_is_a_warning_not_a_refusal_and_no_wav_exists_beside_a_refusal(tmp_path, monkeypatch):
+    c, song = _write_song(tmp_path, "house")
+    monkeypatch.setattr("djai.lean.grid.estimate_beats", lambda path: (c.beats, c.downbeats))
+
+    def no_matplotlib(*a, **k):
+        raise ModuleNotFoundError("matplotlib")
+    monkeypatch.setattr("djai.lean.intro_qa.diagnostic_png", no_matplotlib)
+    rep = intro_render.build_song(song, tmp_path / "stems" / "house", tmp_path / "out", family="house", margin=0.5)
+    assert rep["status"] == "ok" and rep["qa"]["png"] is None and "png_unavailable: ModuleNotFoundError" in rep["warnings"]
+    assert (tmp_path / "out" / "house_edit.wav").exists() and not list((tmp_path / "out").glob("*.png"))
+    monkeypatch.setattr("djai.lean.audio_io.save_wav", lambda *a, **k: 1 / 0)       # a write failure: refused, no WAV
+    rep = intro_render.build_song(song, tmp_path / "stems" / "house", tmp_path / "out2", family="house", margin=0.5)
+    assert rep["status"] == "refused" and not list((tmp_path / "out2").glob("*.wav"))
