@@ -57,7 +57,7 @@ def test_fixtures_have_exact_labels_and_are_deterministic(kind):
 def test_fixture_labels_match_the_five_cases():
     house, pick, skit, drift, dj = (intro_case(k) for k in KINDS)
     assert np.allclose(np.diff(house.beats), 60 / 124)
-    assert pick.truth["pickup_s"] == pytest.approx(2 * 60 / 124) and pick.truth["vocal_spans"][0][0] == 0.0
+    assert pick.truth["pickup_s"] == pytest.approx(60 / 124) and pick.truth["vocal_spans"][0][0] == 0.0
     assert skit.truth["skit_s"] == pytest.approx(8 * house.bar_s) and 14.5 < skit.truth["skit_s"] < 16
     ibi = np.diff(drift.beats)
     assert np.std(ibi - np.polyval(np.polyfit(np.arange(len(ibi)), ibi, 1), np.arange(len(ibi)))) > 0.008

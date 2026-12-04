@@ -233,6 +233,45 @@ def _tie_break(bpm, inside, win, rhythm, support=None):
     return None, ""
 
 
+# ------------------------------------------------------------------------------ per-window tempos
+CLUSTER_BIN = 0.03              # +-3 % (about 0.043 octave) in log2 space
+RUNNER_UP_SHARE = 0.30          # the runner-up cluster holds >= 30 % of the windows: octave_ambiguous
+
+
+def aggregate_windows(tempos, *, centre: float | None = None) -> dict:
+    """Octave-aware aggregate of per-window tempos (study bpm-detectors-1 B4). A median of 5 x 128 and 5 x 64 is
+    96, a tempo no window supports; here the tempos are clustered in log2 space (a tempo joins a cluster whose
+    running centre is within +-3 %), the cluster with the most windows wins (a tie goes to the one nearer
+    ``centre``, default the geometric centre of the default window), and the reported tempo is the median
+    *inside* that cluster. ``octave_ambiguous`` when the runner-up holds at least 30 % of the windows.
+
+    Returns ``{bpm, agreement, octave_ambiguous, clusters: [{bpm, windows}]}`` (clusters by size, then by
+    nearness to ``centre``); ``agreement`` = share of windows in the winning cluster. Empty input: ``bpm`` None."""
+    v = np.asarray([t for t in tempos if t and t > 0], float)
+    if not len(v):
+        return {"bpm": None, "agreement": 0.0, "octave_ambiguous": False, "clusters": []}
+    lo, hi = default_window()
+    centre = centre or math.sqrt(lo * hi)
+    groups: list[list[float]] = []
+    for t in sorted(v):
+        for g in groups:
+            if abs(math.log2(t / float(np.median(g)))) <= math.log2(1 + CLUSTER_BIN):
+                g.append(t)
+                break
+        else:
+            groups.append([t])
+    groups.sort(key=lambda g: (-len(g), abs(math.log2(float(np.median(g)) / centre))))
+    clusters = [{"bpm": round(float(np.median(g)), 3), "windows": len(g)} for g in groups]
+    runner = clusters[1]["windows"] / len(v) if len(clusters) > 1 else 0.0
+    return {"bpm": clusters[0]["bpm"], "agreement": round(clusters[0]["windows"] / len(v), 3),
+            "octave_ambiguous": bool(runner >= RUNNER_UP_SHARE), "clusters": clusters}
+
+
+def cluster_of(bpm: float, clusters: list[dict]) -> int:
+    """Index of the cluster whose tempo is nearest ``bpm`` in log2 space."""
+    return int(np.argmin([abs(math.log2(bpm / c["bpm"])) for c in clusters]))
+
+
 # ------------------------------------------------------------------------------------- folding a grid
 def fold_grid(beats, downbeat_idx, beats_per_bar: int, factor: float) -> dict:
     """Fold the beat list by ``factor`` (2 = insert the midpoint of every interval, 0.5 = keep every second beat,
@@ -350,7 +389,7 @@ def _genre_of(ctx) -> dict:
 
 
 def from_grid(grid: dict, genre: dict | None = None, *, onset: tuple | None = None, hits: tuple | None = None,
-              second_estimate: float | None = None, xcheck: tuple | None = None) -> dict:
+              second_estimate: float | None = None, xcheck: tuple | None = None, acf: dict | None = None) -> dict:
     """The ``bpm`` block from a ``beat_grid`` block (``beats``, ``downbeat_beat_index``, ``beats_per_bar``,
     ``tempo_map``) and an optional ``{family, margin, rhythm}``.
 
@@ -359,7 +398,9 @@ def from_grid(grid: dict, genre: dict | None = None, *, onset: tuple | None = No
     heights)`` of drum onsets (gives the whole-BPM snap its hit support), ``second_estimate`` = the second
     estimator's tempo (item 14 hook), ``xcheck`` = ``(onset_times, strengths)`` for the IOI-cluster estimator in
     ``xcheck_tempo`` (item 14): it fills ``second_estimate`` when none is given, writes ``xcheck_tempo`` and
-    can set ``octave_ambiguous`` (never clear it) and an ``alternate`` from the evidence at twice the tempo."""
+    can set ``octave_ambiguous`` (never clear it) and an ``alternate`` from the evidence at twice the tempo;
+    ``acf`` = ``tempo_acf.windowed`` output on the audio, reported as ``xcheck_tempo.audio_acf`` with its
+    agreement with the detected tempo, and it too can only set ``octave_ambiguous``."""
     genre = genre or {"family": None, "margin": None, "rhythm": None}
     beats = np.asarray(grid["beats"], float)
     if len(beats) < 2:
@@ -397,7 +438,15 @@ def from_grid(grid: dict, genre: dict | None = None, *, onset: tuple | None = No
         flag = {**flag, "note": "whole/half BPM explains the beats; the least-squares fit is unchanged"}
     block["integer_flag"] = flag
     xc = _xcheck(det, factor, xcheck, block) if xcheck is not None else None
-    if xc is not None and second_estimate is None and xc["estimate"].get("bpm"):
+    if acf is not None and "bpm" in acf:
+        xc = xc or {}
+        xc["audio_acf"] = {**{k: acf[k] for k in ("bpm", "agreement", "octave_ambiguous", "clusters", "tempo_change",
+                                                 "change_points", "skipped", "limits") if k in acf},
+                           "agreement_with_grid": xcheck_tempo.agreement(det, acf)}
+        if acf["octave_ambiguous"]:
+            block["octave_ambiguous"] = True
+            block["octave_reason"] += "; the per-window audio tempos split between two octaves (tempo_acf)"
+    if xc is not None and second_estimate is None and xc.get("estimate", {}).get("bpm"):
         second_estimate = xc["estimate"]["bpm"]
     block.update(_tempo_checks(grid, beats, det, factor, onset, hits, support, second_estimate))
     if xc is not None:
@@ -469,4 +518,9 @@ def build(ctx) -> dict:
     grid = beat_grid.build(ctx)
     if grid.get("status"):
         return status_block("not_run", "no beat_grid to read a tempo from: " + str(grid.get("reason", "")))
-    return from_grid(grid, _genre_of(ctx))
+    on = xcheck_tempo.load_drum_onsets(ctx)       # cached by upgrade_analysis; absent = beat-list evidence only
+    acf = (xcheck_tempo.load_drum_cache(ctx) or {}).get("acf")
+    if on is None:
+        return from_grid(grid, _genre_of(ctx), acf=acf)
+    return from_grid(grid, _genre_of(ctx), onset=(coh.envelope_from_times(on[0], on[1]), coh.HOP_S), hits=on,
+                     xcheck=on, acf=acf)

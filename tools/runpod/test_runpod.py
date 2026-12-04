@@ -935,7 +935,9 @@ def test_stems_batch_job_is_bounded_audio_goes_to_a_private_draft_release_never_
     j = R.validate_job("stems-batch", jobs)
     assert j["entry"] == "tools/stemtrain/jobs/stems-batch.sh" and "tools/stemtrain" in j["ship"] and j["takes_songs"] is True
     assert j["versions"] == ["cascade", "launch"] and j["max_price_per_hr"] <= 0.80 and j["dispatch_max_usd"] <= b["per_run_cap_usd"]
-    assert j["inputs"]["release"] == "djai-private-playlist24-inputs-20261015" and "playlist24-inputs.json" in j["inputs"]["patterns"]
+    # DJAI-386: only the owner's own songs, from a dedicated private release; no existing song release
+    assert j["inputs"]["release"] == "djai-private-intro-test-inputs" and "intro-inputs.json" in j["inputs"]["patterns"] and j["inputs_required"] is True
+    assert "playlist24" not in json.dumps(j) and {"*.mp3", "*.wav", "*.flac", "*.m4a", "*.aac", "*.aiff"} <= set(j["inputs"]["patterns"])
     assert j["listen_release_prefix"] == "djai-private-stems-batch" and j["listen_globs"] == ["*.zip", "batch.json"]
     assert R.listen_tag(R.with_version(j, "cascade"), "20261204") == "djai-private-stems-batch-cascade-20261204"
     assert j["est_usd_low"] == pytest.approx(24 * 0.04) and j["est_usd_high"] == pytest.approx(24 * 0.06)          # per song US$0.04-0.06 x 24
@@ -963,8 +965,51 @@ def test_stems_batch_script_calls_batch_mode_with_the_recipe_and_songs_and_keeps
     assert "pod_entry.sh batch" in (root / "tools/stemtrain/jobs/stems-batch.sh").read_text()
     pod = (root / "tools/stemtrain/pod_entry.sh").read_text()
     batch = pod.split("batch() {", 1)[1].split("\n}\n", 1)[0]
-    for needle in ('--batch --recipe "$rec"', '--songs "${JOB_SONGS:-all}"', '--zip-dir "$OUT/batch"', '"$W/batch-flac"', "--deadline"):
+    for needle in ('--batch --index intro-inputs.json --recipe "$rec"', '--songs "${JOB_SONGS:-all}"', '--zip-dir "$OUT/batch"', '"$W/batch-flac"', "--deadline"):
         assert needle in batch, needle
     assert "batch) batch ;;" in pod
     wf = (root / ".github/workflows/runpod-run.yml").read_text()
     assert wf.count("JOB_SONGS: ${{ inputs.songs }}") == 2 and "songs:" in wf
+
+
+# ------------------------------------------------------------------ stems-batch reads only the owner's songs; an empty or missing release is refused with no pod
+def stems_batch():
+    return R.with_version(R.validate_job("stems-batch", R.load("jobs.json")), "cascade")
+
+
+def test_inputs_problem_missing_empty_incomplete_and_ready():
+    j = stems_batch()
+    assert "does not exist" in R.inputs_problem(j, lambda tag: None)
+    assert "no intro-inputs.json" in R.inputs_problem(j, lambda tag: []) and "no audio files" in R.inputs_problem(j, lambda tag: [])
+    assert "no audio files" in R.inputs_problem(j, lambda tag: ["intro-inputs.json"])
+    assert "no intro-inputs.json" in R.inputs_problem(j, lambda tag: ["01-abc.mp3"])
+    assert R.inputs_problem(j, lambda tag: ["intro-inputs.json", "01-abc.m4a", "02-def.WAV"]) is None
+    asked = []
+    R.inputs_problem(j, lambda tag: asked.append(tag) or ["intro-inputs.json", "01-a.flac"])
+    assert asked == ["djai-private-intro-test-inputs"]
+    assert R.inputs_problem(R.validate_job("listen-render", R.load("jobs.json")), lambda tag: None) is None          # other jobs: untouched
+
+
+def test_prepare_refuses_before_any_pod_when_the_input_release_is_empty(tmp_path, monkeypatch):
+    monkeypatch.setattr(R, "release_assets", lambda tag: None)
+    calls = []
+    monkeypatch.setattr(R.subprocess, "run", lambda *a, **k: calls.append(a) or None)
+    with pytest.raises(R.Refused, match="does not exist"):
+        R.prepare(stems_batch(), tmp_path)
+    assert calls == []          # no git archive, no download, no ssh key: nothing was started
+
+
+def test_dryrun_reports_an_empty_input_release_and_creates_nothing(paid_env, monkeypatch, capsys):
+    paid_env["jobs.json"]["jobs"]["stems-batch"] = json.loads((Path(R.HERE) / "jobs.json").read_text())["jobs"]["stems-batch"]
+    monkeypatch.setenv("JOB", "stems-batch")
+    monkeypatch.setenv("JOB_VERSION", "cascade")
+    monkeypatch.setattr(R, "release_assets", lambda tag: [])
+    api = FakeApi()
+    assert R.dryrun(api) == 0 and api.created == []
+    assert "paid and rehearse would refuse: the input release djai-private-intro-test-inputs is empty or incomplete" in capsys.readouterr().out
+
+
+def test_pod_script_reads_the_owners_index_not_the_playlist():
+    pod = (Path(R.HERE).parent.parent / "tools/stemtrain/pod_entry.sh").read_text()
+    batch = pod.split("batch() {", 1)[1].split("\n}\n", 1)[0]
+    assert "--index intro-inputs.json" in batch and "playlist24" not in batch

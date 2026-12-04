@@ -8,7 +8,8 @@ usage: PYTHONPATH=src python tools/stemtrain/listen_render.py IN_DIR OUT_DIR --v
 - ``best``: the same recipe with each ``--part`` head swapped for its fine-tuned model (tools/stemtrain/eval_parts.py's
   ``register``/``recipe``). Needs at least one part; without one it refuses (a "best" that is the baseline is not "best").
 
-Batch mode (``--batch``, job stems-batch in tools/runpod/jobs.json): any songs of the same index (``--songs all`` or
+Batch mode (``--batch``, job stems-batch in tools/runpod/jobs.json): any songs of an index (``--index``; the owner's songs, DJAI-386:
+``intro-inputs.json`` of the private release djai-private-intro-test-inputs, uploaded by tools/stemtrain/intro_inputs.py) (``--songs all`` or
 ``6,7,30``) with any recipe of stems_local.RECIPES (``--recipe``, default the production cascade): one zip of the four FLACs per
 song (``NN-slug.zip``, no audio in Git) in ``--zip-dir``, plus ``batch.json`` (per-song audio and wall seconds, an upper-bound cost,
 what is left when ``--deadline`` stopped it). A song whose zip exists is skipped, so a rerun resumes; songs that did not finish
@@ -34,6 +35,7 @@ import numpy as np
 import soundfile as sf
 
 HERE = Path(__file__).resolve().parent
+INDEX = "playlist24-inputs.json"          # the listening set's index; batch mode takes --index (the owner's intro-test songs)
 sys.path.insert(0, str(HERE))
 
 # Fixed here so baseline and best use the same songs: order numbers of the playlist24 index (10 Nov 2026 reading).
@@ -63,26 +65,35 @@ def sha256(path: Path) -> str:
     return h.hexdigest()
 
 
-def batch_songs(in_dir: Path, spec: str) -> tuple:
-    """(order, role, hint) for `all` or a comma list of order numbers of the playlist index; unknown numbers raise."""
-    idx = json.loads((in_dir / "playlist24-inputs.json").read_text(encoding="utf-8"))
+def load_index(in_dir: Path, index: str = INDEX) -> dict:
+    path = in_dir / index
+    if not path.exists():
+        raise SystemExit(f"{index} is not in the inputs: no songs to split")
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def batch_songs(in_dir: Path, spec: str, index: str = INDEX) -> tuple:
+    """(order, role, hint) for `all` or a comma list of order numbers of the index; unknown numbers raise."""
+    idx = load_index(in_dir, index)
     have = sorted(f["order"] for f in idx["files"])
     want = have if spec.strip() in ("", "all") else [int(x) for x in spec.split(",") if x.strip()]
     absent = [o for o in want if o not in have]
     if absent:
-        raise SystemExit(f"song(s) {absent} are not in playlist24-inputs.json")
+        raise SystemExit(f"song(s) {absent} are not in {index}")
+    if not have:
+        raise SystemExit(f"{index} lists no songs")
     return tuple((o, "batch", "") for o in dict.fromkeys(want))
 
 
-def pick(in_dir: Path, wanted=SONGS) -> list[dict]:
-    """The wanted songs from the playlist index: order, title, file (sha256-checked). Raises if one is absent or altered."""
-    idx = json.loads((in_dir / "playlist24-inputs.json").read_text(encoding="utf-8"))
+def pick(in_dir: Path, wanted=SONGS, index: str = INDEX) -> list[dict]:
+    """The wanted songs from the index: order, title, file (sha256-checked). Raises if one is absent or altered."""
+    idx = load_index(in_dir, index)
     by_order = {f["order"]: f for f in idx["files"]}
     out = []
     for order, role, hint in wanted:
         f = by_order.get(order)
         if f is None:
-            raise SystemExit(f"song {order} is not in playlist24-inputs.json")
+            raise SystemExit(f"song {order} is not in {index}")
         path = in_dir / f["asset"]["name"]
         if not path.exists():
             raise SystemExit(f"{f['asset']['name']} is not in the inputs")
@@ -136,7 +147,8 @@ def sheet(version: str, rows: list[dict], model_note: str) -> str:
 
 
 def render(in_dir: Path, out_dir: Path, version: str, parts: list, seconds: float | None = None, separate=None,
-           wanted=SONGS, recipe: str = "cascade", zip_dir: Path | None = None, deadline: float | None = None, batch: dict | None = None) -> list[dict]:
+           wanted=SONGS, recipe: str = "cascade", zip_dir: Path | None = None, deadline: float | None = None, batch: dict | None = None,
+           index: str = INDEX) -> list[dict]:
     import tempfile
 
     from djai.lean import stems_local as L
@@ -153,7 +165,7 @@ def render(in_dir: Path, out_dir: Path, version: str, parts: list, seconds: floa
         L.RECIPES[recipe] = E.recipe(names)
     rows = []
     out_dir.mkdir(parents=True, exist_ok=True)
-    for s in pick(in_dir, wanted):
+    for s in pick(in_dir, wanted, index):
         src = s["path"]
         d = out_dir / f"{s['order']:02d}-{slug(s['title'])}"
         if zip_dir is not None:
@@ -213,13 +225,13 @@ def main_batch(a) -> int:
     if a.zip_dir is None:
         raise SystemExit("--batch needs --zip-dir")
     t0 = time.time()
-    wanted = batch_songs(a.in_dir, a.songs)
+    wanted = batch_songs(a.in_dir, a.songs, a.index)
     batch = {"skipped": [], "remaining": [], "next_song_s": 300.0}          # 5 minutes until the first song has been timed
     failed, rows = [], []
     for w in wanted:                       # one song at a time: a failing song is recorded and the rest still run
         try:
             rows += render(a.in_dir, a.out_dir, "baseline", [], a.seconds, wanted=(w,), recipe=a.recipe, zip_dir=a.zip_dir,
-                           deadline=a.deadline, batch=batch)
+                           deadline=a.deadline, batch=batch, index=a.index)
         except Exception as e:             # noqa: BLE001 -- recorded in batch.json; the exit code says so
             failed.append({"order": w[0], "error": f"{type(e).__name__}: {str(e)[:200]}"})
             print(f"song {w[0]} failed: {e}", flush=True)
@@ -242,6 +254,7 @@ def main(argv=None) -> int:
     ap.add_argument("out_dir", type=Path)
     ap.add_argument("--version", choices=("baseline", "best"), default="baseline")
     ap.add_argument("--batch", action="store_true", help="batch mode: see the docstring (needs --zip-dir)")
+    ap.add_argument("--index", default=INDEX, help="batch: the index json in IN_DIR (default the playlist; the owner's songs: intro-inputs.json)")
     ap.add_argument("--songs", default="all", help="batch: `all` or order numbers, e.g. 6,7,30")
     ap.add_argument("--recipe", default="cascade", help="batch: a key of stems_local.RECIPES")
     ap.add_argument("--zip-dir", type=Path, default=None, help="batch: where the per-song zips go")

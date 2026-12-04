@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createPlayer } from '../src/app/player/player.js';
 import { createLoop } from '../src/app/player/loop.js';
 import { createStallDetector } from '../src/app/player/health.js';
-import { audibleTime, contextLatency, createLatencyProbe } from '../src/app/player/clock.js';
+import { audibleTime, contextLatency, createLatencyProbe, toAnalysisTime, toElementTime } from '../src/app/player/clock.js';
 import { probeRange } from '../src/app/player/probe.js';
 
 const record = (durationS = 30) => ({ gamma: 1, scale: 1, duration_s: durationS, levels: { detail: { cols_per_s: 2, data: new Uint8Array(durationS * 2 * 6) } } });
@@ -187,4 +187,21 @@ test('range probe: 206 supported, 200 unsupported, throw or opaque unknown, alwa
   assert.equal(await probeRange('/m', f(0, { type: 'opaque' })), 'unknown');
   assert.equal(await probeRange('/m', async () => { throw new Error('net'); }), 'unknown');
   assert.ok(seen.every((i) => i.cache === 'no-store' && i.headers.Range === 'bytes=0-1'));
+});
+
+test('playback lead: the record carries it, the player reports analysis time behind element time, seeks go the other way', async () => {
+  const withLead = { ...record(30), playback_lead_ms: 50 };
+  const { audio, p } = make();
+  await p.load({ src: '/a', record: withLead });
+  assert.equal(p.track.record.leadS, 0.05);
+  const s = p.play(); audio.plays[0].res(); await s;
+  let last; p.on('time', (t) => { last = t; });
+  audio.currentTime = 10; audio.fire('seeked');
+  assert.ok(Math.abs(last.analysis - 9.95) < 1e-9 && last.t === 10);
+  assert.equal(toElementTime(9.95, 0.05), 10);
+  assert.equal(toAnalysisTime(0.01, 0.05), 0, 'never before the start');
+  for (const bad of [undefined, null, NaN, -20, 'x']) {
+    const { p: q } = make(); await q.load({ src: '/a', record: { ...record(30), playback_lead_ms: bad } });
+    assert.equal(q.track.record.leadS, 0, `lead ${bad} is ignored`);
+  }
 });

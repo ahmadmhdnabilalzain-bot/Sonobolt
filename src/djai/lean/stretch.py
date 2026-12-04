@@ -14,6 +14,7 @@ with short raised-cosine crossfades. Pitch is preserved by Rubber Band.
 """
 from __future__ import annotations
 
+import functools
 import subprocess
 
 import numpy as np
@@ -32,10 +33,24 @@ def varispeed(pcm: np.ndarray, tempo: float, rate: int) -> np.ndarray:
                          quality="VHQ").astype(np.float32)
 
 
-def rubberband(pcm: np.ndarray, tempo: float, rate: int, pitch: float = 1.0) -> np.ndarray:
-    """Time-stretch stereo float32 PCM; output length ≈ len/tempo. ``pitch``: frequency ratio."""
+@functools.lru_cache(maxsize=1)
+def has_finer_engine() -> bool:
+    """True when this FFmpeg's ``rubberband`` filter offers the R3 ("finer") engine. The option comes with
+    Rubber Band 3; a build linked to Rubber Band 2 lists no ``engine`` option (the case on the session box)."""
+    try:
+        help_ = subprocess.run(["ffmpeg", "-hide_banner", "-h", "filter=rubberband"], capture_output=True,
+                               text=True, check=True).stdout
+    except (OSError, subprocess.CalledProcessError):
+        return False
+    return "engine" in help_ and "finer" in help_
+
+
+def rubberband(pcm: np.ndarray, tempo: float, rate: int, pitch: float = 1.0, *, finer: bool = False) -> np.ndarray:
+    """Time-stretch stereo float32 PCM; output length ≈ len/tempo. ``pitch``: frequency ratio. ``finer``: use the
+    R3 engine when ``has_finer_engine()``, the default engine otherwise."""
+    engine = ":engine=finer" if finer and has_finer_engine() else ""
     cmd = ["ffmpeg", "-v", "error", "-f", "f32le", "-ar", str(rate), "-ac", "2", "-i", "-",
-           "-af", f"rubberband=tempo={tempo:.9f}:pitch={pitch:.9f}:pitchq=quality:transients=mixed",
+           "-af", f"rubberband=tempo={tempo:.9f}:pitch={pitch:.9f}:pitchq=quality:transients=mixed{engine}",
            "-f", "f32le", "-ar", str(rate), "-ac", "2", "-"]
     out = subprocess.run(cmd, input=np.ascontiguousarray(pcm, "<f4").tobytes(),
                          capture_output=True, check=True).stdout

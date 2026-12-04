@@ -12,6 +12,11 @@ export function audibleTime({ t, playing, startPos = 0, outputLatency = 0 }) {
   return Math.max(startPos, t - lat);
 }
 
+/** The analysis timeline (where the grid, sections and waveform were measured) for a time on the element's timeline. */
+export const toAnalysisTime = (elementT, leadS = 0) => Math.max(0, elementT - clean(leadS));
+/** The element time at which the sound measured at `analysisT` is played. Seeks use this. */
+export const toElementTime = (analysisT, leadS = 0) => analysisT + clean(leadS);
+
 /** outputLatency + baseLatency of an AudioContext, 0 where the browser does not say (Safari has no outputLatency). */
 export const contextLatency = (ctx) => (ctx ? clean(ctx.outputLatency) + clean(ctx.baseLatency) : 0);
 

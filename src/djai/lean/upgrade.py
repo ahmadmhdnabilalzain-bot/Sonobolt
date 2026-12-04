@@ -46,6 +46,7 @@ from .analysis import beat_grid as BG
 from .analysis import attack as AT
 from .analysis import downbeat_evidence as DE
 from .analysis import gridaudit as GQ
+from .analysis import phase_hist, tempo_acf
 from .audio_io import load
 from .grid import (SHIFT_MIN_BEATS, SHIFT_MIN_MARGIN, confirmed_phase_shifts, rebar)
 from .grid import (Grid, assign_to_beats, bar_confidence, build_grid, drum_onsets, estimate_beats,
@@ -432,6 +433,11 @@ def upgrade_analysis(work_dir: str | Path, *, mix_path: str | Path | None = None
         mode["stability"] = BG.with_beat_support(mode["stability"], qa_rec["beat_support"])
     except Exception as exc:
         log.warning("timing reports not computed: %s", type(exc).__name__)
+    (work_dir / "drum_onsets.json").write_text(      # read by analysis.bpm_window and beat_grid.crosscheck
+        json.dumps({"times": np.round(on_t, 4).tolist(), "strengths": np.round(on_s, 3).tolist(),
+                    "offbeat": phase_hist.offbeat_check(stems["drums"], rate, g.beats),
+                    "acf": {k: v for k, v in tempo_acf.windowed(mix, rate).items() if k != "windows"}}),
+        encoding="utf-8")
     asr_path = next((p for p in (work_dir / "asr_mvsep.json", work_dir / "asr.json") if p.exists()), None)
     asr = json.loads(asr_path.read_text()) if asr_path else {"words": [], "model": None, "language": None,
                                                             "language_probability": None}
