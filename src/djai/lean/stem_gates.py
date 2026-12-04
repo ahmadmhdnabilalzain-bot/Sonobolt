@@ -91,9 +91,11 @@ def sum_residual(mix: np.ndarray, stems: dict, rate: int) -> dict:
 
 
 # ----------------------------------------------------------------------------------------------- B2
-def vocal_drum_corr(vocals: np.ndarray, drums: np.ndarray, rate: int) -> dict:
+def vocal_drum_corr(vocals: np.ndarray, drums: np.ndarray, rate: int, limit: float = VOCAL_DRUM_CORR_MAX) -> dict:
     """Pearson correlation of the 300 Hz - 3 kHz RMS envelopes of the vocal and drum stems, over the frames where either
-    is above ``ACTIVE_DBFS``. ``corr`` is None when there are too few active frames (e.g. an instrumental)."""
+    is above ``ACTIVE_DBFS``. ``corr`` is None when there are too few active frames (e.g. an instrumental). ``limit`` is the
+    owner's 0.15 unless a song has a *measured exception*: where its true stems exceed 0.15, the line is the truth value + 0.05
+    (coordinator, 4 Dec); pass that value in, and record it as an exception, not a new default."""
     v = _band(mono(vocals), rate, *MID_BAND_HZ)
     d = _band(mono(drums), rate, *MID_BAND_HZ)
     ev, ed = _fit(envelope(v, rate), envelope(d, rate))
@@ -101,7 +103,7 @@ def vocal_drum_corr(vocals: np.ndarray, drums: np.ndarray, rate: int) -> dict:
     if act.sum() < MIN_ACTIVE_FRAMES or np.std(ev[act]) < 1e-9 or np.std(ed[act]) < 1e-9:
         return {"corr": None, "frames": int(act.sum()), "pass": None}
     c = float(np.corrcoef(ev[act], ed[act])[0, 1])
-    return {"corr": c, "frames": int(act.sum()), "pass": bool(c < VOCAL_DRUM_CORR_MAX)}
+    return {"corr": c, "frames": int(act.sum()), "limit": limit, "pass": bool(c < limit)}
 
 
 # ----------------------------------------------------------------------------------------------- B3
@@ -171,10 +173,10 @@ def kick_808(drums: np.ndarray, bass: np.ndarray, rate: int) -> dict:
             "pass": None if frac is None else bool(frac >= EVENT_PASS_FRACTION and flips <= max(0, (1 - EVENT_PASS_FRACTION) * long_n))}
 
 
-def check_b(mix: np.ndarray, est: dict, rate: int) -> dict:
+def check_b(mix: np.ndarray, est: dict, rate: int, vocal_limit: float = VOCAL_DRUM_CORR_MAX) -> dict:
     """B1 to B3 on a separator's raw outputs ``est`` = {drums, bass, vocals, melody} (any may be missing)."""
     out = {"sum": sum_residual(mix, {k: v for k, v in est.items() if k != "rhythm"}, rate)}
-    out["vocal_in_drums"] = vocal_drum_corr(est["vocals"], est["drums"], rate) if "vocals" in est and "drums" in est else None
+    out["vocal_in_drums"] = vocal_drum_corr(est["vocals"], est["drums"], rate, vocal_limit) if "vocals" in est and "drums" in est else None
     out["kick_808"] = kick_808(est["drums"], est["bass"], rate) if "drums" in est and "bass" in est else None
     return out
 

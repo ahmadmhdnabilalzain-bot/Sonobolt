@@ -60,6 +60,16 @@ def test_vocal_in_drums_correlation_rises_with_leak():
     assert leak["corr"] > 0.5 and not leak["pass"]
 
 
+def test_vocal_in_drums_limit_can_be_raised_for_a_measured_exception():
+    est = _layout()
+    leaky = est["drums"] + 0.3 * est["vocals"]
+    base = G.vocal_drum_corr(est["vocals"], leaky, SR)
+    assert not base["pass"] and base["limit"] == 0.15
+    raised = G.vocal_drum_corr(est["vocals"], leaky, SR, limit=base["corr"] + 0.05)
+    assert raised["pass"] and raised["limit"] > 0.15
+    assert G.check_b(sum(est.values()), {**est, "drums": leaky}, SR, vocal_limit=base["corr"] + 0.05)["vocal_in_drums"]["pass"]
+
+
 def test_vocal_in_drums_is_none_for_a_silent_vocal():
     est = _layout()
     r = G.vocal_drum_corr(np.zeros_like(est["vocals"]), est["drums"], SR)
