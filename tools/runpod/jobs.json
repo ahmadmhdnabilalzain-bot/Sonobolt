@@ -731,6 +731,31 @@
      "own3-train-*-own3_d1_best.pt"
     ]
    }
+  },
+  "runpod-smoke": {
+   "_note": "End-to-end proof of the RunPod path (create, start command, run, copy back, terminate) for the owner's intro tests: tools/runpod/smoke/smoke.sh runs nvidia-smi and a 10 s CUDA matmul check with the image's own torch, installs and downloads nothing, writes text only. The script ends in about 5-8 minutes (estimate: boot + 10 s of work + copy back), US$0.03-0.10 on a card at most US$0.40/h; max_hours 0.5 is the runner's 30-minute minimum pod life (a pod that hangs is deleted at 30 minutes, at most about US$0.20).",
+   "entry": "tools/runpod/smoke/smoke.sh",
+   "ship": [
+    "tools/runpod/smoke"
+   ],
+   "image": "runpod/pytorch:1.6.0-cu1281-torch2130-ubuntu2204",
+   "gpus": [
+    "NVIDIA RTX 4000 Ada Generation",
+    "NVIDIA RTX A4500",
+    "NVIDIA RTX A5000",
+    "NVIDIA GeForce RTX 3090",
+    "NVIDIA L4"
+   ],
+   "min_vram_gb": 16,
+   "max_price_per_hr": 0.4,
+   "disk_gb": 20,
+   "max_hours": 0.5,
+   "inputs": null,
+   "weights_release": null,
+   "run_order": 0,
+   "est_usd_low": 0.03,
+   "est_usd_high": 0.2,
+   "dispatch_max_usd": 0.3
   }
  }
 }
