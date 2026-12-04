@@ -22,8 +22,23 @@ SWEEP_BPM = (116.0, 132.0)     # [owner]
 BASS_BPM = (85.0, 116.0)       # [owner]
 R_SUB_HIGH = 0.5               # [proposal] share of sustained notes at or over this is "high"
 MODERATE_DB = 3.0              # [proposal] "moderate energy": the entry bar is at most this over the song's median bar
-# Clean = the matrix pick reduced to mute / crossfade / HPF sweep, per rule (the mute and the crossfade are under every level)
-CLEAN = {1: [], "1b": [], 2: ["hp_sweep"], 3: ["hp_sweep"], 4: [], 5: [], "fallback": [], "forced": []}
+# DJAI-408: every default intro has an audible transition effect at the switch into the song. The safe default is an HPF
+# sweep over the 2 beats before the mute (``intro_fx.shape_loop``) plus the reverse swell over the last 2 beats
+# (``intro_fx.suck_back_layer``, the song's own first beat reversed through the reverb, ending hard on the entry). The
+# render has no short riser: ``riser`` is the 4-bar noise riser, too long for a default, so the swell is the second part.
+SAFE_DEFAULT = ("hp_sweep", "suck_back")
+# Plan flags that are information only: they describe the song or the grid but say nothing against any effect, so they
+# neither pick the fallback rule nor remove effects (``intro_anchor`` raises them; ``intro_render`` reads them separately).
+INFO_FLAGS = frozenset({"whole_song_drift", "whole_song_outliers", "tempo_change_later", "tempo_change_before",
+                        "tempo_folded", "has_dj_intro", "b0_unrefined", "tempo_event_ignored"})
+# Flags that really make a grid-timed effect unsafe: with no usable bar grid, the bar-long effects (riser, snare roll,
+# width collapse, scratch, bass drop-out) land off the beat. Only these select the fallback rule, which keeps the beat-level
+# safe default.
+GRID_UNSAFE_FLAGS = frozenset({"live_drift", "tempo_fold_failed"})
+# Clean = the matrix pick reduced to mute / crossfade / HPF sweep, per rule (the mute and the crossfade are under every
+# level). Rules with no sweep of their own take the sweep in Clean, so no level ends bare.
+CLEAN = {1: ["hp_sweep"], "1b": ["hp_sweep"], 2: ["hp_sweep"], 3: ["hp_sweep"], 4: ["hp_sweep"], 5: ["hp_sweep"],
+         "fallback": ["hp_sweep"], "forced": ["hp_sweep"]}
 LEVELS = ("clean", "club", "hype")
 
 
@@ -86,15 +101,18 @@ def signals(mix: np.ndarray, vocals: np.ndarray, bass: np.ndarray, other: np.nda
 
 def pick(sig: dict) -> dict:
     """The owner's rules in priority order. ``primary`` is the one driver of the intro; ``effects`` what it needs
-    (the beat-4 mute is under every pick and not listed). Fallback when no rule fires or the grid flags say the song
-    is not trustworthy: no effects, the plain pre-transient crossfade."""
+    (the beat-4 mute is under every pick and not listed). Fallback when no rule fires or the grid cannot time a bar-long
+    effect (``GRID_UNSAFE_FLAGS``): the safe default (``SAFE_DEFAULT``), never an empty list (DJAI-408). Info-only flags
+    (``INFO_FLAGS``) never change the choice."""
     bpm, de, vs = sig["bpm"], sig["delta_e_drop_db"], sig["vocal_start"]
     high_sub = sig["r_sub"] is not None and sig["r_sub"] >= R_SUB_HIGH
-    if sig["flags"]:
-        return {"rule": "fallback", "primary": None, "effects": [], "why": f"grid flags {sig['flags']}"}
-    if vs["kind"] == "pickup":
-        return {"rule": 1, "primary": None, "effects": [],
-                "why": f"vocal pickup of {vs['pickup_s']} s: the beat-4 mute lets it speak"}
+    unsafe = sorted(set(sig["flags"]) & GRID_UNSAFE_FLAGS)
+    if unsafe:
+        return {"rule": "fallback", "primary": None, "effects": list(SAFE_DEFAULT),
+                "why": f"grid flags {unsafe}: bar-timed effects are unsafe, the beat-level default stays"}
+    if vs["kind"] == "pickup":      # the pickup overlay is added after the mute and the sweep, so the sweep does not mask it
+        return {"rule": 1, "primary": "hp_sweep", "effects": ["hp_sweep"],
+                "why": f"vocal pickup of {vs['pickup_s']} s: the beat-4 mute lets it speak, the sweep leads it in"}
     sc = sig["scratch"]
     if sc["eligible"]:                       # DJAI-398: BPM 80-115, a sharp first 0.5 beat, no red light (Clean is stripped later)
         return {"rule": "1b", "primary": "scratch", "effects": ["scratch"],
@@ -111,7 +129,7 @@ def pick(sig: dict) -> dict:
     if vs["kind"] == "immediate" and vs["moderate"]:
         return {"rule": 5, "primary": "suck_back", "effects": ["suck_back"],
                 "why": "a vocal on beat 1 at moderate energy"}
-    return {"rule": "fallback", "primary": None, "effects": [], "why": "no rule matched"}
+    return {"rule": "fallback", "primary": None, "effects": list(SAFE_DEFAULT), "why": "no rule matched: the safe default"}
 
 
 def effects_for(level: str, p: dict, *, hook: bool) -> list[str]:
