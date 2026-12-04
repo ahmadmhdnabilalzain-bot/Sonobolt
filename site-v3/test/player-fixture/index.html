@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>player fixture</title>
+<style>body{margin:0;background:#111;color:#ddd;font:14px monospace}#host{width:900px}</style></head>
+<body>
+<button id="play">play</button> <button id="zoom">zoom in</button>
+<div id="host"></div>
+<script type="module">
+import { mountPlayer } from '/player/mount.js';
+const record = await (await fetch('/record.json')).json();
+const audio = new Audio();
+audio.preload = 'auto';
+const sb = mountPlayer({ host: document.getElementById('host'), audio, src: '/tone.wav', record, sections: record.sections, metadata: { title: 'Test tone' } });
+window.sb = sb; window.audio = audio;
+document.getElementById('play').onclick = () => sb.play();
+document.getElementById('zoom').onclick = () => sb.zoomBy(2);
+document.title = 'ready';
+</script></body></html>
