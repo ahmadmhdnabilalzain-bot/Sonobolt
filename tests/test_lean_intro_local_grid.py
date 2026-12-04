@@ -191,3 +191,22 @@ def test_a_tempo_event_under_one_percent_is_ignored_and_a_real_one_in_a_loose_wi
         assert p["detail"]["window_median_abs_ms"] >= intro_anchor.TIGHT_FIT_MS
     else:
         assert "tempo_event_ignored" in p["flags"]       # the jitter happened to be tight enough: still a decided outcome
+
+
+def test_song_03_the_opening_settling_into_the_groove_is_not_a_tempo_change_in_the_window(monkeypatch):
+    """Real song 03 (owner's, measured numbers only): the entry is at 9.74 s, bar 2.3998 s; the detector's event is at 9.84 s,
+    163.65 -> 99.99 BPM, 100 ms after the entry: free time settling into the groove. It is before the window, not in it."""
+    s = song([STEADY] * 40)
+    mix, stems, db, beats = s
+    entry = 0.0                                                    # the synthetic song enters at its first bar
+    _fake_events(monkeypatch, entry + 0.1, 163.65, 99.99)          # 100 ms after the entry, 39 % bar change
+    p = plan_of(s)
+    assert p["status"] == "ok" and "tempo_change_before" in p["flags"], p
+    assert not p["tempo_events_in_window"]
+
+
+def test_an_event_after_the_first_beat_of_the_window_is_still_inside_it(monkeypatch):
+    s = song([STEADY] * 40)
+    _fake_events(monkeypatch, STEADY * 3, 124.0, 150.0)            # three bars into the window
+    p = plan_of(s)
+    assert p["tempo_events_in_window"] and p["tempo_events_in_window"][0]["bar_change_frac"] > 0.2

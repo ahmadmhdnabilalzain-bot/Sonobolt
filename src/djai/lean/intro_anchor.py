@@ -391,7 +391,9 @@ def plan_anchor(mix: np.ndarray, drums: np.ndarray, vocals: np.ndarray, rate: in
     if beats is not None:
         ev = tempo_change_flags(beats)["events"]
         lo, hi = out["b_groove_s"], out["b_groove_s"] + GRID_CHECK_BARS * bar_s
-        inside = [e for e in ev if lo <= e["at_s"] <= hi]
+        # an event within one beat of the entry is the opening settling into the groove (free time, then the pulse), not a
+        # change inside the window: it counts as "before"
+        inside = [e for e in ev if lo + bar_s / 4.0 < e["at_s"] <= hi]
         for e in inside:
             e["bar_change_frac"] = round(abs(e["after_bpm"] - e["before_bpm"]) / max(e["before_bpm"], 1e-9), 4)
         out["tempo_events_in_window"] = inside
@@ -405,7 +407,7 @@ def plan_anchor(mix: np.ndarray, drums: np.ndarray, vocals: np.ndarray, rate: in
             out["detail"] = {"tempo_events": inside, "window_median_abs_ms": chk["median_abs_ms"]}
         if any(e["at_s"] > hi for e in ev):
             out["flags"].append("tempo_change_later")   # after the entry region: the loop search keeps to its tempo (intro_loop)
-        elif any(e["at_s"] < lo for e in ev):
+        elif any(e["at_s"] <= lo + bar_s / 4.0 for e in ev):
             out["flags"].append("tempo_change_before")
     if drift:
         out["flags"].extend(sorted(set(drift)))
