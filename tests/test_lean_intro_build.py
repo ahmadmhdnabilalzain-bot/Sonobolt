@@ -4,13 +4,14 @@ Engineering tests on synthetic songs: they show the engine builds and gates thes
 sound right (nothing here was listened to, nothing measured on real songs)."""
 import hashlib
 import json
+from pathlib import Path
 
 import numpy as np
 import pytest
 from scipy.signal import butter, sosfilt
 
 from djai.lean import (SAMPLE_RATE, audio_io, cli, fades, intro_anchor, intro_fx, intro_loop, intro_pick, intro_render,
-                       intro_scratch, stretch)
+                       intro_qa, intro_review, intro_scratch, stretch)
 from djai.lean.intro_fixtures import intro_case
 from djai.lean.ears.common import to_mono as to_mono_
 from djai.lean.loudness import _lufs
@@ -172,8 +173,10 @@ def test_mute_silences_the_last_beat_and_the_gain_puts_the_loop_one_lu_under_the
     lv = intro_loop.loop_level_gain(loop, body, RATE, float(np.abs(c.audio).max()))
     assert lv["status"] == "ok" and not lv["limited"]
     assert _lufs(loop * 10 ** (lv["gain_db"] / 20), RATE) == pytest.approx(_lufs(body, RATE) - 1.0, abs=0.05)
-    capped = intro_loop.loop_level_gain(loop, body, RATE, 0.001)
-    assert capped["limited"] and np.abs(loop).max() * 10 ** (capped["gain_db"] / 20) <= 0.001 * 1.0001
+    capped = intro_loop.loop_level_gain(loop, body, RATE, 0.001)                  # a source peak far under what the target needs
+    assert capped["limited"] and capped["limiter"] and capped["gain_db"] == pytest.approx(capped["cap_db"] + 2.0)    # 2 dB of limiter at most
+    out, gr = intro_loop.limit_peak(loop * 10 ** (capped["gain_db"] / 20), 0.001, RATE)
+    assert np.abs(out).max() <= 0.001 * 1.0001 and 0 < gr <= 2.5
     beat = int(c.bar_s * RATE / 4)
     y = intro_loop.apply_mute(loop, RATE, len(loop), beat)
     assert np.abs(y[len(loop) - beat:]).max() == 0.0
@@ -208,19 +211,19 @@ def test_matrix_rules_fire_in_priority_order_and_say_why():
 
 def test_energy_scales_the_pick_and_never_pairs_a_riser_with_a_suck_back():
     p = intro_pick.pick(sig(bpm=120.0, delta_e_drop_db=2.0))
-    assert intro_pick.effects_for("clean", p, hook=True) == ["hp_sweep"]                 # rule 3 keeps its sweep
+    assert intro_pick.effects_for("clean", p, hook=True) == ["hp_sweep", "suck_back"]                 # rule 3 keeps its sweep
     vs = {"kind": "pickup", "pickup_s": 0.5, "moderate": True}
-    assert intro_pick.effects_for("clean", intro_pick.pick(sig(vocal_start=vs)), hook=True) == ["hp_sweep"]       # rule 1: the mute and the sweep
+    assert intro_pick.effects_for("clean", intro_pick.pick(sig(vocal_start=vs)), hook=True) == ["hp_sweep", "suck_back"]       # rule 1: the mute and the sweep
     assert intro_pick.effects_for("clean", intro_pick.pick(sig(bpm=100.0, delta_e_drop_db=None, r_sub=0.7)),
-                                  hook=True) == ["hp_sweep"]                                                      # rule 4: no drop-out, the sweep
-    assert intro_pick.effects_for("clean", intro_pick.pick(sig(flags=["live_drift"])), hook=True) == ["hp_sweep"]       # fallback: the sweep
+                                  hook=True) == ["hp_sweep", "suck_back"]                                                      # rule 4: no drop-out, the sweep
+    assert intro_pick.effects_for("clean", intro_pick.pick(sig(flags=["live_drift"])), hook=True) == ["hp_sweep", "suck_back"]       # fallback: the sweep
     assert intro_pick.effects_for("clean", intro_pick.pick(sig(bpm=100.0, delta_e_drop_db=None, r_sub=0.3, vocal_start={
-        "kind": "immediate", "pickup_s": 0.0, "moderate": True})), hook=True) == ["hp_sweep"]                        # rule 5: no suck-back, the sweep
-    assert intro_pick.effects_for("club", p, hook=True) == p["effects"]
-    assert intro_pick.effects_for("hype", p, hook=True) == p["effects"] + ["vocal_echo"]       # one support layer at most
-    assert intro_pick.effects_for("hype", p, hook=False) == p["effects"]
+        "kind": "immediate", "pickup_s": 0.0, "moderate": True})), hook=True) == ["hp_sweep", "suck_back"]                        # rule 5: no suck-back, the sweep
+    assert intro_pick.effects_for("club", p, hook=True) == p["effects"] + ["suck_back"]        # DJAI-408: a last-bar element under every pick
+    assert intro_pick.effects_for("hype", p, hook=True) == p["effects"] + ["suck_back", "vocal_echo"]       # one support layer at most
+    assert intro_pick.effects_for("hype", p, hook=False) == p["effects"] + ["suck_back"]
     rise = intro_pick.pick(sig())
-    assert intro_pick.effects_for("clean", rise, hook=False) == ["hp_sweep"]            # rule 2: the riser's Clean is the sweep
+    assert intro_pick.effects_for("clean", rise, hook=False) == ["hp_sweep", "suck_back"]            # rule 2: the riser's Clean is the sweep
     sb = {"primary": "suck_back", "effects": ["suck_back"]}
     assert "vocal_echo" not in intro_pick.effects_for("hype", sb, hook=True)                  # both are vocal
     with pytest.raises(AssertionError):
@@ -423,7 +426,7 @@ def test_the_picker_runs_inside_the_render_and_the_report_records_signals_rule_a
     assert intro_render.sections_from_record({"chorus": {"occurrences": []}}) is None
 
 
-@pytest.mark.parametrize("forced", (["riser", "snare_roll"], ["hp_sweep", "width_collapse"], ["bass_dropout"], ["suck_back"]))
+@pytest.mark.parametrize("forced", (["riser", "snare_roll"], ["hp_sweep", "width_collapse"], ["suck_back"]))
 @pytest.mark.slow
 def test_every_picked_effect_renders_and_the_edit_passes_qa_at_hype(forced, monkeypatch):
     c, plan, sec = _house()
@@ -433,11 +436,24 @@ def test_every_picked_effect_renders_and_the_edit_passes_qa_at_hype(forced, monk
     monkeypatch.setattr(intro_fx, "CREST_MIN", 1.0)                                       # the fixture's clap is not a crack
     monkeypatch.setattr(intro_fx, "find_hook", lambda v, r, bt, span: (b + beat, b + 2 * beat))
     r = intro_render.render_edit(c.audio, stems_of(c), c.rate, plan, level="hype", family="house", sections=sec)
-    want = forced + ([] if forced == ["suck_back"] else ["vocal_echo"])                   # Hype adds one support layer, never to a suck-back
+    base = ([] if ("hp_sweep" in forced or "bass_dropout" in forced) else ["hp_sweep"]) + (
+        [] if {"suck_back", "riser", "snare_roll", "scratch"} & set(forced) else ["suck_back"])   # DJAI-408: the 2-bar sweep and a last-bar element
+    want = forced + base + ([] if forced == ["suck_back"] else ["vocal_echo"])             # Hype adds one support layer, never to a suck-back
     assert r["status"] == "ok" and r["level_used"] == "hype" and r["attempts"][0]["effects"] == want
-    assert r["qa"].passed and np.array_equal(r["audio"][int(round(r["edit"].entry_s * RATE)):], r["edit"].source)
+    assert r["qa"].passed and np.array_equal(r["audio"][int(round(r["edit"].entry_s * RATE)):], r["edit"].source_body)
     clean = intro_render.render_edit(c.audio, stems_of(c), c.rate, plan, level="clean", family="house", sections=sec)
-    assert clean["attempts"][0]["effects"] == ["hp_sweep"] and clean["status"] == "ok"            # every rule keeps the sweep in Clean
+    assert clean["attempts"][0]["effects"] == ["hp_sweep", "suck_back"] and clean["status"] == "ok"            # Clean is the safe default for every rule
+
+
+@pytest.mark.slow
+def test_the_bass_dropout_alone_is_a_hard_cut_and_falls_to_the_clean_default(monkeypatch):
+    """DJAI-408: the drop-out spans 2 beats, under the 1-bar transition gate, so QA sends it down the ladder to Clean."""
+    c, plan, sec = _house()
+    monkeypatch.setattr(intro_pick, "pick", lambda s: {"rule": "forced", "primary": "bass_dropout", "effects": ["bass_dropout"],
+                                                       "why": "t"})
+    r = intro_render.render_edit(c.audio, stems_of(c), c.rate, plan, level="hype", family="house", sections=sec)
+    assert r["status"] == "ok" and r["level_used"] == "clean" and r["attempts"][0]["failed"] == ["transition"]
+    assert r["attempts"][-1]["effects"] == ["hp_sweep", "suck_back"]
 
 
 # --- PR-5: the turntable scratch -------------------------------------------------------------
@@ -477,9 +493,9 @@ def test_scratch_is_rule_1b_after_the_pickup_rule_and_never_with_clean_a_riser_o
     assert p["rule"] == "1b" and p["primary"] == "scratch" and p["effects"] == ["scratch"] and "crest 6.0" in p["why"]
     assert intro_pick.pick(sig(bpm=100.0, scratch=on, vocal_start={"kind": "pickup", "pickup_s": 0.5, "moderate": True}))["rule"] == 1
     assert intro_pick.pick(sig(scratch=on))["rule"] == "1b"                                                  # before the energy rules
-    assert intro_pick.effects_for("clean", p, hook=True) == ["hp_sweep"]                                            # Clean: the sweep
-    assert intro_pick.effects_for("club", p, hook=True) == ["scratch"]
-    assert intro_pick.effects_for("hype", p, hook=True) == ["scratch"]                                       # no echo beside it
+    assert intro_pick.effects_for("clean", p, hook=True) == ["hp_sweep", "suck_back"]                                            # Clean: the sweep
+    assert intro_pick.effects_for("club", p, hook=True) == ["scratch", "hp_sweep"]
+    assert intro_pick.effects_for("hype", p, hook=True) == ["scratch", "hp_sweep"]                           # no echo beside it
     with pytest.raises(AssertionError):
         intro_pick.effects_for("club", {"primary": "scratch", "effects": ["scratch", "riser"]}, hook=False)
 
@@ -559,12 +575,15 @@ def test_a_scratch_edit_passes_qa_and_clean_falls_back_to_the_mute(monkeypatch):
     r = intro_render.render_edit(mix, stems, c.rate, plan, level="hype", family="hip_hop")
     sc = r["pick"]["signals"]["scratch"]
     assert sc["bpm_ok"] and sc["crest_ok"] and sc["eligible"] and r["pick"]["rule"] == "1b"                    # the report says which held
-    assert r["status"] == "ok" and r["attempts"][0]["effects"] == ["scratch"] and r["level_used"] == "hype" and r["qa"].passed
+    # DJAI-408: the scratch plays over the last bar and leaves the muted beat bare, so fx_audible fails it and the ladder ends at
+    # the Clean default (sweep + swell); the scratch is picked and rendered, but QA does not let it ship alone
+    assert r["status"] == "ok" and r["attempts"][0]["effects"] == ["scratch", "hp_sweep"] and r["attempts"][0]["failed"] == ["fx_audible"]
+    assert r["level_used"] == "clean" and r["qa"].passed
     e = r["edit"]
-    assert np.array_equal(r["audio"][int(round(e.entry_s * RATE)):], e.source)
+    assert np.array_equal(r["audio"][int(round(e.entry_s * RATE)):], e.source_body)
     json.dumps(r["pick"])
     clean = intro_render.render_edit(mix, stems, c.rate, plan, level="clean", family="hip_hop")
-    assert clean["attempts"][0]["effects"] == ["hp_sweep"] and clean["status"] == "ok"                              # Clean never scratches
+    assert clean["attempts"][0]["effects"] == ["hp_sweep", "suck_back"] and clean["status"] == "ok"                              # Clean never scratches
     house = intro_render.render_edit(mix, stems, c.rate, plan, level="hype", family="house")
     assert house["pick"]["signals"]["scratch"]["red_light"] == "house" and house["pick"]["rule"] != "1b"
 
@@ -577,18 +596,17 @@ def test_edit_renders_passes_qa_and_leaves_the_song_part_untouched(kind):
     c, plan, r = edit_of(kind)
     assert plan["status"] == "ok" and r["status"] == "ok", r.get("reason")
     assert r["qa"].passed and r["level_used"] in intro_render.LADDER and set(r["qa"].checks) == {
-        "grid", "splice", "loudness", "mud"}
+        "grid", "splice", "loudness", "mud", "dropout", "handover", "transition", "fx_audible", "no_gap"}
     e = r["edit"]
     entry = int(round(e.entry_s * RATE))
     n_bars = plan["intro"]["bars"]
     bar = 4 * 60.0 / e.bpm
     assert e.entry_s == pytest.approx(intro_loop.PREROLL_S + n_bars * bar, abs=0.002)        # N bars, +-2 ms
-    assert np.array_equal(r["audio"][entry:], e.source)                                      # song part: sample-identical
+    assert np.array_equal(r["audio"][entry:], e.source_body)                                      # song part: sample-identical
     beat = int(bar * RATE / 4)
     gap = r["audio"][entry - beat:entry - int(0.03 * RATE)]
-    fx_here = "riser" in r["attempts"][-1]["effects"]
-    assert plan.get("pickup_s") or fx_here or 20 * np.log10(np.abs(gap).max() + 1e-12) < -60   # last beat muted
-    assert np.abs(r["audio"]).max() <= np.abs(c.audio).max() * 1.0001                        # never over the source peak
+    assert 20 * np.log10(np.abs(gap).max() + 1e-12) > -60                                      # no bare silent beat: a fill or the loop plays
+    assert np.abs(r["audio"]).max() <= max(np.abs(c.audio).max(), 10 ** (-0.3 / 20))          # rule 11: no hotter than max(source, -0.3 dBTP)
     assert r["loop_window"]["bar"] >= 4 and r["stretch"]["stretched"] is False
 
 
@@ -597,7 +615,7 @@ def test_the_attempts_record_the_fallback_ladder_and_a_refusal_names_the_checks(
     c, plan, r = edit_of("skit")
     assert [a["level"] for a in r["attempts"]][-1] == r["level_used"]
     assert all(not a["passed"] for a in r["attempts"][:-1]) and r["attempts"][-1]["passed"]
-    broken = dict(plan, bar_s=plan["bar_s"] * 1.5)                   # a grid that does not fit the song: the gate must catch it
+    broken = dict(plan, b0_s=plan["b0_s"] + 0.25)         # a grid half a beat off the hits (past the 60 ms search): the gate must catch it
     bad = intro_render.render_edit(c.audio, stems_of(c), c.rate, broken, level="hype", family="house")
     assert bad["status"] == "refused" and (bad["reason"].startswith("qa_failed") or bad["reason"] == "no_loop_window")
 
@@ -625,7 +643,9 @@ def test_the_drift_fixture_is_flagged_by_the_plan_and_refused_at_the_loop_not_at
     This 12-bar fixture bends all the way through, so every loop window fails."""
     c, plan, r = edit_of("drift")
     assert plan["status"] == "ok" and "whole_song_drift" in plan["flags"]
-    assert r["status"] == "refused" and r["reason"] == "no_loop_window"
+    # refused at the loop: no window on the drum stem, or (the drums + bass retry for a drum stem below the dead-air floor) a
+    # window whose splice QA fails
+    assert r["status"] == "refused" and (r["reason"] == "no_loop_window" or r["reason"].startswith("qa_failed"))
 
 
 # --- the command: djai.lean intros build SONG --stems DIR --out DIR -----------------------------
@@ -656,20 +676,21 @@ def test_cli_build_writes_the_edit_and_the_qa_report_and_never_touches_the_sourc
     assert _sha(song) == before
     assert "edit written" in capsys.readouterr().out
     rep = json.loads((out / "house_qa.json").read_text())
-    assert rep["status"] == "ok" and rep["qa"]["passed"] and set(rep["qa"]["checks"]) == {"grid", "splice", "loudness", "mud"}
+    assert rep["status"] == "ok" and rep["qa"]["passed"] and set(rep["qa"]["checks"]) == {"grid", "splice", "loudness", "mud", "dropout", "handover", "transition", "fx_audible", "no_gap"}
     assert "listening accepted: none" in rep["claims"] and rep["level_used"] in ("club", "clean")
     edit = audio_io.load(out / "house_edit.wav")
     assert len(edit) > len(c.audio) and (out / "house_qa.png").exists()
     assert sorted(p.name for p in tmp_path.iterdir()) == ["house.wav", "out", "stems"]      # nothing written beside the source
 
 
-def test_cli_build_refuses_with_a_reason_and_writes_no_audio(tmp_path, monkeypatch, capsys):
+def test_cli_build_writes_a_fallback_edit_where_main_refused_and_refuses_only_without_stems(tmp_path, monkeypatch, capsys):
     c, song = _write_song(tmp_path, "drift")
     monkeypatch.setattr("djai.lean.grid.estimate_beats", lambda path: (c.beats, c.downbeats))
     out = tmp_path / "out"
     cli.main(["intros", "build", str(song), "--stems", str(tmp_path / "stems"), "--out", str(out)])
-    assert "REFUSED no_loop_window" in capsys.readouterr().out
-    assert json.loads((out / "drift_qa.json").read_text())["reason"] == "no_loop_window" and not list(out.glob("*.wav"))
+    assert "edit written, tier " in capsys.readouterr().out                  # DJAI-413: main refused no_loop_window here
+    rep = json.loads((out / "drift_qa.json").read_text())                   # with #458's retry tier 1 may now keep it (ok_with_issues)
+    assert (rep["tier"] == 1 or rep["tier_reasons"]["tier1"]) and rep["qa"]["tier"] == rep["tier"] and list(out.glob("*.wav"))
     cli.main(["intros", "build", str(song), "--stems", str(tmp_path / "nowhere"), "--out", str(out)])
     assert "REFUSED no_stems" in capsys.readouterr().out
     with pytest.raises(SystemExit):
@@ -690,7 +711,7 @@ def test_edits_are_not_remastered_peak_and_loudness_follow_the_source():
     m = r["qa"].checks["loudness"].measured
     assert m["true_peak_dbtp"] <= m["source_true_peak_dbtp"] + 0.1 and m["true_peak_dbtp"] <= -0.3
     assert abs(m["file_minus_source_lu"]) <= 1.0 and np.array_equal(r["audio"][int(round(r["edit"].entry_s * RATE)):],
-                                                                    r["edit"].source)
+                                                                    r["edit"].source_body)
 
 
 def test_a_band_limited_source_builds_with_a_warning_and_a_broken_input_is_a_refusal_not_a_crash(tmp_path, monkeypatch):
@@ -708,9 +729,9 @@ def test_a_band_limited_source_builds_with_a_warning_and_a_broken_input_is_a_ref
     assert rep["warnings"] == ["low_bandwidth"] and rep["status"] in ("ok", "refused") and rep["reason"] != "error"
     assert (rep["status"] == "ok") == (tmp_path / "o1" / "lowrate_edit.wav").exists()
     monkeypatch.setattr("djai.lean.grid.estimate_beats", lambda path: 1 / 0)
-    bad = intro_render.build_song(song, sd, tmp_path / "o2")
-    assert bad["status"] == "refused" and bad["reason"].startswith("error: ZeroDivisionError")
-    assert json.loads((tmp_path / "o2" / "lowrate_qa.json").read_text())["status"] == "refused"
+    bad = intro_render.build_song(song, sd, tmp_path / "o2")        # DJAI-413: a tracker failure is a warning, tier 4 builds
+    assert bad["status"] in ("ok", "ok_with_issues") and bad["tier"] == 4 and "beat_tracker_failed: ZeroDivisionError" in bad["warnings"]
+    assert json.loads((tmp_path / "o2" / "lowrate_qa.json").read_text())["tier"] == 4
 
 
 @pytest.mark.slow
@@ -723,10 +744,31 @@ def test_a_failing_png_is_a_warning_not_a_refusal_and_no_wav_exists_beside_a_ref
     monkeypatch.setattr("djai.lean.intro_qa.diagnostic_png", no_matplotlib)
     rep = intro_render.build_song(song, tmp_path / "stems" / "house", tmp_path / "out", family="house", margin=0.5)
     assert rep["status"] == "ok" and rep["qa"]["png"] is None and "png_unavailable: ModuleNotFoundError" in rep["warnings"]
-    assert (tmp_path / "out" / "house_edit.wav").exists() and not list((tmp_path / "out").glob("*.png"))
+    assert (tmp_path / "out" / "house_edit.wav").exists() and not list((tmp_path / "out").glob("*_qa.png"))
     monkeypatch.setattr("djai.lean.audio_io.save_wav", lambda *a, **k: 1 / 0)       # a write failure: refused, no WAV
     rep = intro_render.build_song(song, tmp_path / "stems" / "house", tmp_path / "out2", family="house", margin=0.5)
     assert rep["status"] == "refused" and not list((tmp_path / "out2").glob("*.wav"))
+
+
+@pytest.mark.slow
+def test_a_refused_edit_still_gets_its_review_picture_with_the_reason_in_the_title(tmp_path, monkeypatch):
+    """DJAI-411: the owner listens to and looks at refused intros too. The picture is a diagnostic, never a gate."""
+    c, song = _write_song(tmp_path, "house")
+    monkeypatch.setattr("djai.lean.grid.estimate_beats", lambda path: (c.beats, c.downbeats))
+    bad = intro_qa.QAReport({"grid": intro_qa.CheckResult("grid", False, {}, "", "forced")})
+    monkeypatch.setattr("djai.lean.intro_qa.validate", lambda edit, *a, **k: bad)
+    titles = []
+    real = intro_review.render_review_png
+    monkeypatch.setattr("djai.lean.intro_review.render_review_png",
+                        lambda *a, **k: titles.append(k.get("title")) or real(*a, **k))
+    rep = intro_render.build_song(song, tmp_path / "stems" / "house", tmp_path / "out", family="house", margin=0.5)
+    assert rep["status"] == "refused" and rep["reason"].startswith("qa_failed")
+    assert rep["review_png"] == str(tmp_path / "out" / "house_review.png") and Path(rep["review_png"]).is_file()
+    assert titles == [f"house: REFUSED {rep['reason']}"]
+    assert not (tmp_path / "out" / "house_edit.wav").exists() and "last_try" not in rep
+    assert (tmp_path / "out" / "house_refused_try.wav").is_file()                  # the attempt, to listen to; never named as the edit
+    page = (tmp_path / "out" / "house_review.html").read_text()
+    assert "house_refused_try.wav" in page and '"status":"refused"' in page
 
 
 def test_a_pickup_is_seen_over_the_owners_full_0_3_to_1_8_seconds_at_any_tempo():
@@ -897,3 +939,35 @@ def test_every_rule_at_every_level_ends_with_an_audible_effect_unless_forced_off
                 assert intro_pick.effects_for(lvl, p, hook=hook), (p["rule"], lvl)
     assert seen == {1, "1b", 2, 3, 4, 5, "fallback"}
     assert set(intro_pick.CLEAN) >= seen | {"forced"} and all(intro_pick.CLEAN.values())
+
+
+def test_the_loop_is_trimmed_toward_the_songs_bands_without_going_under_the_loudness_floor():
+    c = intro_case("house")
+    r = RATE
+    pre = int(0.01 * r)
+    rng = np.random.default_rng(0)
+    loop = (0.3 * rng.standard_normal((6 * r, 2))).astype(np.float32)
+    loop += (0.6 * np.sin(2 * np.pi * 60 * np.arange(6 * r) / r))[:, None].astype(np.float32)        # a heavy sub
+    ref = c.audio[:2 * r]
+    body = _lufs(ref, r)
+    y, rep = intro_loop.match_entry_bands(loop, pre, ref, r, body)
+    assert rep["gains_db"]["sub"] < -3 and rep["gains_db"]["mid"] <= 0 and rep["strength"] > 0
+    from djai.lean import intro_qa as qa
+    assert qa._band_rms_db(y, r, qa.HANDOVER_BANDS["sub"]) < qa._band_rms_db(loop, r, qa.HANDOVER_BANDS["sub"]) - 3   # the sub fell
+    assert _lufs(y[pre:], r) >= body + intro_loop.TRIM_LUFS_FLOOR_LU - 0.05 or rep["strength"] == 0.0
+    same, none = intro_loop.match_entry_bands(loop * 0.001, pre, ref, r, body)                       # a bed under the song is left alone
+    assert all(g == 0.0 for g in none["gains_db"].values()) and np.allclose(same, loop * 0.001, atol=1e-6)
+
+
+def test_a_drums_only_intro_is_resampled_up_to_three_percent_a_melodic_one_only_under_one():
+    c = intro_case("house")
+    d, bar = c.layers["drums"], c.bar_s
+    grid, _ = intro_loop.downbeat_grid(d, RATE, c.downbeats[0], bar, 10)
+    target = bar * 1.016                                                          # song 07: the loop is 1.6 % off the song's tempo
+    melodic = intro_loop.stretch_window(d, RATE, grid[2], grid[6], target)
+    assert melodic["engine"].startswith(("default", "finer"))                     # the 1 % limit: the time-stretcher
+    drums = intro_loop.stretch_window(d, RATE, grid[2], grid[6], target, varispeed_below=intro_loop.VARISPEED_DRUMS)
+    assert drums["status"] == "ok" and drums["engine"].startswith("varispeed") and "cents" in drums["engine"]
+    assert drums["period_s"] / 4 == pytest.approx(target, rel=1e-6)               # the attacks sit exactly where the ratio puts them
+    over = intro_loop.stretch_window(d, RATE, grid[2], grid[6], bar * 1.05, varispeed_below=intro_loop.VARISPEED_DRUMS)
+    assert over["engine"].startswith(("default", "finer"))                        # 5 %: still the stretcher

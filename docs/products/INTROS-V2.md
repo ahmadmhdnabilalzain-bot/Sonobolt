@@ -56,7 +56,7 @@ recipe steps (G1-G4, G6, G8-G12) and 3 that the owner decisions imply (G13-G15).
 | G8 | 4. Length: 8 bars hip-hop/pop/reggaeton/trap, 16 house/techno/EDM/trance | `INTRO_BARS = 8` (`native_intro.py:85`; `mix.deck.INTRO_BARS`, every deck). The loop is 4 bars twice (`intro.py` `prepare_track`). | `analysis/genre_record.py` (`family`, `margin`), `analysis/bpm_priors.json` (`genre_margin_floor` 0.15), `genre_rules.json` family list. | No genre-to-length rule. | `intro_anchor.py`: `intro_bars_for(family, margin, bpm)` with the table in section 2, rule 6. `intro_loop.render_loop` repeats the 4-bar window `N/4` times. `INTRO_BARS` stays untouched for Mix decks. |
 | G9 | 5a. Splices at every loop seam: 5-10 ms equal power, placed 5-10 ms before the downbeat transient | `LOOP_XFADE_BEATS = 0.25` (`intro.py:51`), i.e. 1/16 bar = about 117 ms at 128 BPM, raised-cosine from the phrase tail into the source preroll (`intro.py:308` `smooth_loop_seam`); a 3 ms ease when the preroll is unusable ("direct"). Not tied to a transient. | `fades.py` `crossfade_gains(n, rho)` (equal power at rho 0, equal gain when coherent), `crossfade`, `declick` (5 ms); `analysis/attack.py` `attack_times` (10 % rise) to find the transient. | Seam is 15x longer than the owner's, not aligned to an attack. | `fades.py`: add `splice_at(out_audio, in_audio, rate, attack_s, *, length_ms=8.0, lead_ms=7.5)`: crossfade of `length_ms` that **ends** `lead_ms` before `attack_s`, using `crossfade_gains` with the measured correlation. Loop seam uses it at attack-placed downbeat `d_k` of the window start; the incoming clip is the source audio just before the window, so the kick attack itself is never inside the fade. `smooth_loop_seam` and `LOOP_XFADE_BEATS` are not used by v2. |
 | G10 | 5b. Splice at the hand-over into the song | `intro.py` fade-out of 1/16 bar then body from the cue with a 3 ms fade-in (`intro.py` `fin = int(0.003 * rate)`); native path: sample-identical, no splice (`native_intro.py:576`). | same | Fade length and placement. | `intro_loop.render_loop`: the last loop bar hands over with `splice_at` ending `lead_ms` before the **attack** of `B_groove` (attack-placed). The song is sample-identical from the end of the splice on; before it, the song's own audio (skipped section) fades in for `length_ms`. |
-| G11 | 6a. Mute the last 1-2 beats before the song enters | Riser in the last half bar, off by default (`native_intro.py:488` `add_intro_riser`, DJAI-319); generated path adds a final-bar roll `intro_audio.py:162,228` (`make_intro` `transition_lift`, `source_drum_sweep` line 59). | `fades.declick` 5 ms. | No mute. | `intro_loop.apply_polish(loop, bar_s, beats, mute_beats)`: zero the loop bed over the last `mute_beats` beats before the hand-over (1 beat for every length, DJAI-380), 15 ms fade-out at the mute start (section 6.2). The pickup overlay (G2) is added after the mute, so it is never muted. |
+| G11 | 6a. Mute the last 1-2 beats before the song enters (**now only under a fill, section 15**) | Riser in the last half bar, off by default (`native_intro.py:488` `add_intro_riser`, DJAI-319); generated path adds a final-bar roll `intro_audio.py:162,228` (`make_intro` `transition_lift`, `source_drum_sweep` line 59). | `fades.declick` 5 ms. | No mute. | `intro_loop.apply_polish(loop, bar_s, beats, mute_beats)`: zero the loop bed over the last `mute_beats` beats before the hand-over (1 beat for every length, DJAI-380), 15 ms fade-out at the mute start (section 6.2). The pickup overlay (G2) is added after the mute, so it is never muted. |
 | G12 | 6b. Optional HPF sweep 20 -> 250 Hz over the last 2 beats | None. | BUILD-LIST 28 (automation curves, PCHIP every 64 frames) is not built. | No sweep. | `intro_loop.apply_polish(..., hpf_sweep=False)`: when true, 2nd-order Butterworth HPF, cutoff exponential 20 -> 250 Hz over the 2 beats immediately before the mute, cutoff updated every 64 frames (the BUILD-LIST 28 cadence; use the item 28 helper if it has merged, else a 10-line local function that item 28 later replaces). Default **off**. |
 | G13 | Mode switch: club edit vs full intro (decision 2) | None; #311 always starts the song at the first vocal and drops everything before the native window (`native_intro.py:576` `dropped_frames`). | n/a | No mode. | `intros.py` `run_intros(..., full_intro=False)`, CLI `--full-intro`. Club: song from `B_groove` with the loop. Full: **no loop, no splice, no FX** (rule 5, DJAI-380). |
 | G14 | (implied) Start of the exported file | 6 ms raised-cosine fade-in on the first samples (`intros.py:31,56`, DJAI-322). | n/a | The loop's first kick would sit inside that fade. | `intro_loop.render_loop` starts the output 10 ms before the first loop attack, so the 6 ms fade ends before the transient. `fade_in` itself is kept. |
@@ -274,7 +274,7 @@ Positions are counted back from `B1`, the downbeat where the song enters. "dry" 
 | # | Effect | DSP | Limits | Test (CI, synthetic) |
 |---|---|---|---|---|
 | 1 | HPF sweep | `hp_sweep` over the last 2 or 4 beats of the loop, exponential cutoff (presets above), last 15 ms before B1 dry | the drums-only loop has little below 150 Hz after the sweep: that is the point; on a loop with no bass the effect is mild | energy below 100 Hz falls monotonically across the sweep (per-beat values, tolerance 0.5 dB); no discontinuity at STFT hop edges: max sample step across a 512-sample boundary <= 3 x the p99 step elsewhere |
-| 2 | Beat-4 mute | the last `m` beats of the loop bed go to silence with a 15 ms fade-out; optional: the detected vocal pickup plays solo in the gap (rule 2/4 pickup span) | merged with the recipe's "mute the last 1-2 beats" | gap RMS < -60 dBFS with no pickup; with a pickup only the vocal-stem energy is present (loop-stem residual < -60 dBFS in the gap) |
+| 2 | Beat-4 mute (**only under a fill**, section 15) | the last `m` beats of the loop bed go to silence with a 15 ms fade-out; optional: the detected vocal pickup plays solo in the gap (rule 2/4 pickup span) | merged with the recipe's "mute the last 1-2 beats" | gap RMS < -60 dBFS with no pickup; with a pickup only the vocal-stem energy is present (loop-stem residual < -60 dBFS in the gap) |
 | 3 | Noise riser | seeded pink or white noise over the last 2 or 4 bars, band-pass Q 4 sweeping 200 Hz -> 8 kHz, gain exponential -40 -> -12 dBFS, cut 5 ms before B1; optional -6 dB sidechain pump on each quarter note | deterministic by seed (the song's file stem hash, as `native_seed`) | envelope peak within 5 ms before the cut; identical bytes on two runs; the item-(g) peak and LUFS rules still pass |
 | 4 | Snare roll | the loudest 1-5 kHz hit in `W_best`, a 1-beat slice from 5 ms before it; final bar: eighths on beats 1-2, sixteenths on beat 3, beat 4 silent or one hit; HPF rising 150 Hz -> 1.2 kHz, gain -6 -> 0 dB | refuse when no clear snare (the hit must be >= 6 dB over the window's median 1-5 kHz level [mine]); fall back to effect 1 | every roll hit within +-2 ms of its grid slot; fallback taken on a snare-less fixture |
 | 5 | Reverse suck-back | 1-2 beats from B_first reverberated or exponentially decayed, reversed, faded -36 -> -9 dBFS, peak lands on B1 | uses the song's own audio before it plays: the slice is also heard normally right after, which is the effect | swell peak within 5 ms before B1 |
@@ -303,7 +303,7 @@ effect is a tempo feel, a genre label is a vote), and a disagreement is recorded
 | C | 133-175 | EDM, techno, trance, DnB | 2-beat HPF sweep + width collapse | 4-bar noise riser + snare roll |
 
 Gaps closed [mine]: 115-118 BPM belongs to class B if the family is house/disco/edm/techno, else class A; below 85 uses the
-doubled tempo of section 5.1 and then the table; above 175 is class C. Clean (any BPM): no FX, the pre-transient splices, plus the one-beat beat-4 mute (DJAI-380: the mute belongs to Clean). "Melodic" [mine, uncalibrated]: over the first 8 anchor bars the
+doubled tempo of section 5.1 and then the table; above 175 is class C. Clean (any BPM): no FX and the pre-transient splices; **no mute unless a fill plays in the last beat** (the 4 Dec listen replaced DJAI-380's mute-in-Clean: a bare silent beat reads as a sudden drop). "Melodic" [mine, uncalibrated]: over the first 8 anchor bars the
 median of `other_db - drums_db` (`mashup.analyse`) is >= -6 dB, i.e. the melody stem is within 6 dB of the drums. Where a
 chosen effect refuses (no snare, mono loop), the Club fallback is the sweep, then Clean. Test: for each class and level a
 synthetic song at a representative BPM gets the effect in the table; the 115-118 and >175 cases get the stated class; a
@@ -759,7 +759,8 @@ if tease_on and tz.get("reason") == "redrum_not_built":
     rd = intro_tease.redrum_build(mix, drums, rate, window=(win.start_s, win.end_s), grid=grid, bg=bg,
                                   bars=plan["intro"]["bars"], source_peak=float(np.abs(mix).max()))
     if rd["status"] == "ok":
-        edit = intro_qa.Edit(rd["audio"], rate, rd["bpm"], rd["beats"], rd["entry_s"], rd["splices_s"], rd["source"], None, [])
+        edit = intro_qa.Edit(rd["audio"], rate, rd["bpm"], rd["beats"], rd["entry_s"], rd["splices_s"],
+                             rd["source"][rd["entry"] - rd["pre"]:], None, [], source_lead_s=rd["pre"] / rate)   # the song from the entry (dropout/loudness compare there)
         qa = intro_qa.validate(edit)
         # qa.passed: out.update(status="ok", audio=rd["audio"], edit=edit, qa=qa, level_used="redrum",
         #            tease={"status": "redrum", "mode": "redrum", "gain_db": rd["gain_db"], "bars": rd["bars"],
@@ -775,3 +776,89 @@ nothing: it is the song itself from `rd["start_s"]`, so the file's length is the
 20 ms inside a 4-bar copy before the next copy re-anchors it (the render already refuses windows over 1 % off, #444). The
 opening's grid is extrapolated back from the groove, so a song whose opening has a different tempo (a rubato intro) puts the
 drums off it; nothing here detects that. The loop is the song's own drum stem, so a stem with bleed brings the bleed under the riff.
+
+## 16. Every song gets an intro: the fallback chain (owner rule DJAI-413, built 4 Dec 2026)
+
+> "all songs need to have an intro. thats not optional" (DJAI-413). QA advises; the owner listens to everything (DJAI-411).
+
+Before: the plan refused (`live_drift`, `tempo_change`, `grid`, `no_groove`), no loop window qualified (`no_loop_window`), a step
+raised, or QA failed at every level, and `build_song` wrote no edit. Now `intro_render.build_song` calls `intro_fallback.build`
+whenever tier 1 cannot build, and `render_edit(..., keep_failed=True)` returns the attempt with the fewest failed checks as
+`ok_with_issues` instead of refusing. Code: `src/djai/lean/intro_fallback.py`; the render change is one parameter, the
+`keep_failed` tracking and the `build_song` hook.
+
+| tier | name | used when | what it builds |
+| --- | --- | --- | --- |
+| 1 | `drum_loop` | the normal path builds | PR-2/PR-3 drum loop (untouched) |
+| (2) | removed | DJAI-368: the drums + bass and mix-low-band retry is part of tier 1 since #458, not a separate tier; tier numbers 3 and 4 are kept | n/a |
+| 3 | `mix_loop` | tier 1 did not build; a steady run of tracker downbeats exists (the plan may have refused) | 4 bars of the **full mix** from the song's groove, looped to 8 bars, `hp_sweep` + `suck_back`, last beat muted, 1 LU under the body |
+| 4 | `opening_extend` | no steady run (or no tracker output at all) | the song's own **first 4 bars** from its first audible sample, looped to 8 bars at the tracker's tempo through a low-pass opening 600 Hz -> 16 kHz, `riser` + `hp_sweep`, then the song from its beginning |
+
+Only a silent file (`silent_file`) or one shorter than two bars of its own tempo (`song_too_short`) is refused: there is nothing to
+loop.
+
+Starting values ([proposal], nothing measured on real songs): a bar is steady within 3 % of its run's median; a full run is 9
+downbeats (entry bar, a window one window later), a short run 5 (the window from the entry); run bar within 15 % of the plan's
+bar when the plan has one; the tracker's tempo is the median beat interval folded into 70-180 BPM (`tempo_assumed` at 120 BPM
+when there is neither beats nor downbeats; e.g. the tracker raised); intro length 8 bars for tiers 3/4.
+
+Report fields: `tier`, `tier_name`, `tier_reasons` (why each tier above did not build, e.g. `{"tier1": "no_loop_window"}`), and
+`qa.tier` in `<song>_qa.json`; `status` is `ok`, `ok_with_issues` (`qa.failed` lists the checks; the WAV is written) or `refused`.
+Every tier has a transition effect: tier 1/2 through the picker's ladder (Clean still has the HPF sweep), tier 3 `hp_sweep` +
+`suck_back` (a vocal or, when the vocal is silent, the melody), tier 4 the riser, the HPF sweep and the opening filter.
+
+**Limits.** Tiers 3 and 4 are full-mix loops, so the vocal and the melody are inside them; nothing picks a vocal-free window.
+Tier 3's seam is the tracker's downbeat refined to the nearest kick-band attack, not a verified beat; tier 4 assumes the song
+starts on its own beat grid at the tracker's tempo. QA (grid, splice, loudness, mud) was written for drum intros and fails these
+edits more often (`ok_with_issues`), by design. Implemented; tested on synthetic stems placed on the owner songs' real beats and
+downbeats (09, 20, 51 for tier 3; 51 for tier 4); listening accepted: none.
+
+## 17. The review picture (DJAI-411/419-422; built 4 Dec 2026)
+
+`intro_review.render_review_png(edit_audio, rate, report, out_path, source=, vocal=, drums=, analysis=)` writes one PNG per
+edit for the owner's review by picture (`<stem>_review.png`; `_build` calls it after the QA picture and records
+`review_png`; a failure is a warning, never a refusal). It extends `waveform.render_png` (new optional `overlay`, `lanes`,
+`bottom_panels`, `scale`, `after_layout`) and returns every number it drew, plus the pixel box of each waveform panel.
+
+Panels: full preview; zoom of the last 8 bars of the intro + 4 bars after the switch; spectrogram of the last 2 bars
+(+1 beat). Lanes: 3-band waveform with the switch and loop joins (`seams_s`); the effect overlay (4th colour, magenta)
+and name strip from `fx_timeline` (nothing is drawn when the report has none); beat grid, kick attacks, a `bar.beat`
+counter up to the switch (switch = bar N+1) and kicks more than 20 ms off their line in red; loudness (K-weighted, 400 ms
+windows); vocal lane (the edit's vocal layer if given, else a 300-3400 Hz proxy, said on the picture); phrase marks after
+the switch (analysis record bars, else the edit's tempo), first vocal, first chorus; clipping ticks (true peak > -0.3 dBTP);
+low-band (< 150 Hz) L/R correlation against 0.85; digital silence of 150 ms or more; the original song's waveform aligned
+at the switch.
+
+Starting values, not measured on real songs: kick tolerance 20 ms, kick search +-60 ms, silence -80 dBFS for 150 ms,
+vocal gap merge 0.25 s. Limits: the kick is a signal-level attack of the 20-150 Hz energy; a kick over 60 ms off its line is
+missing, not flagged; the vocal proxy lights up for snares and pads; true peak is a 4x estimate on loud blocks. It helps a
+listener look; it is not a verdict. Tests: `tests/test_lean_intro_review.py` (synthetic songs, each lane against its data).
+
+### 17.1 The review page (PR B)
+
+`intro_review_page.write_review_page(data, png, audio, out_html)` writes `<stem>_review.html` (+ `<stem>_review.json`) next to the
+edit; `write_index(folder)` writes `index.html` (song, status, tier, link; refused songs first). `_build` writes the page after the
+picture, linking the edit's WAV. The page holds the audio and the picture by relative path, a playhead on each panel that follows
+playback (the site player's `clock.js` latency compensation, inlined from that file), click-to-seek on the picture, and a note box:
+each note is stamped with the playing time and the `bar.beat` there, kept in the browser, downloaded as `<stem>_notes.json`
+(owner notes go to the coordinator, then become QA rules). No server, no CDN, no network call, no tracking (tested: no `http(s)://`,
+`fetch`, beacon). Limits: a click maps by the figure's pixel box (about 5 ms a pixel on the zoom, 10-20 ms on the full preview);
+a browser that cannot decode the file shows picture and notes without sound. Tests: `tests/test_lean_intro_review_page.py`
+(includes a Chromium click, seek, playhead and download check, skipped where Playwright is absent).
+
+## 18. Hand-over checks from the owner's listen of song 1 (PR follow-up to #441)
+
+The owner heard "a sudden drop at 14 s" on song 1. Measured: (1) 400 ms of exact zeros before the entry, which is the **specified last-beat mute** (DJAI-380, one beat = 0.470 s at 127.66 BPM), not a hole; whether the owner wants the mute kept, shortened or softened is his decision; (2) the loop's sub was about 10-15 dB over the song's at the entry (a 150 s section's loop under a lighter section's entry).
+
+- **No bare mute:** superseded by DJAI-408's `intro_fx.last_bar_transition` (the last beat is muted and always filled by a swell/riser layer). The conditional mute of this PR (`last_beat_fill_db`, `FILL_MIN_DBFS`) is dropped; `dropout` below is the gate that proves no bare beat is left.
+- **QA `dropout`:** no silence (50 ms windows under -60 dBFS) longer than the loop's own longest gap + 50 ms, a bare muted beat included (no exemption); none in the song part that the source does not have at the same place. The loop's own gap is measured by the render (`Edit.loop_gap_s`): a separated drum stem can hold beat-long silences, so a fixed 50 ms limit would refuse real drum loops. [proposal]
+- **`dropout` and `no_gap` (DJAI-408) together:** `no_gap` measures the rendered intro against its own steady gaps (limit 2x the steady longest run + 50 ms, so a sweep over a gated drum stem is tolerated); `dropout` measures against `Edit.loop_gap_s`, the longest silent run of the loop bed before the sweep and the mute, + 50 ms. Both must pass: the swell that `last_bar_transition` puts into the muted beat is what keeps the last beat under both limits. Measured by the intro tests only (synthetic songs); no real recording yet.
+- **QA `handover`:** sub (30-100 Hz), low (100-400 Hz) and mid (400 Hz-4 kHz) RMS of the loop bed (before the mute and the FX, which change the last bars on purpose) against the song's first two bars: at most 4 dB over and at most 12 dB under [proposal; one-sided, because a drums-only bed under a song that brings its bass and voice in is natural, while a bed heavier than the song is the song-1 drop].
+- **Render:** `intro_loop.match_entry_bands` trims the bed's sub/low/mid toward the song's levels over its first two bars (negative gains only, to 3 dB over the song's level, at most 15 dB), scaled back until the intro stays no lower than 2.3 LU under the body (the loudness check's floor is 2.5). The report records `handover_trim`.
+- **Not done:** loop windows are not yet scored on how well their bands match the entry, nor preferred near the entry; on song 1 the trim may not reach 4 dB without breaking the loudness floor, and then the check refuses the edit, which is what it is for.
+
+**Songs 05-07 (4 Dec):**
+- **Entry tolerance** 5 ms for both the entry's own attack and the fitted line [proposal]: attack detection on real audio jitters a few ms.
+- **Level:** when the peak cap holds the intro under its LUFS target, a 5 ms look-ahead limiter may take up to 2 dB of gain reduction to reach it (`limiter_gr_db`); beyond that the report says `level_short_db`. The true-peak trim after it is unchanged.
+- **Varispeed** up to 3 % (about 51 cents) when the intro has no melodic layer; in tease mode a 1-3 % difference turns the tease off for that edit (`tease_off`), since a resample moves a melody's pitch audibly. Under 1 % varispeed for every intro; above 3 % the time-stretcher.
+- **Splice at the entry:** the QA is given 20 ms of the source before the song's first sample (`source_lead_s`); a splice window in which the output is the source itself (the crossfade ended 7.5 ms before it) is not judged against the loop's last bar, because a hotter song attack than the loop's is the song, not a click we made (song 06: R 1.51, HF +5 dB). A window that differs from the source is still judged as before. Not verified on song 06 itself.
