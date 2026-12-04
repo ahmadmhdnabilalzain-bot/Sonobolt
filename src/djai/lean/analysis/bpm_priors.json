@@ -1,0 +1,14 @@
+{
+  "version": "bpm_windows/1",
+  "about": "Reported-BPM windows per genre family (docs/analysis/ANALYSIS-SPEC.md section 3.3). The dnb, dubstep and trap rows are DJ convention, not measured; every other family window is read from lean/genre_rules.json (hand-set, not validated on labelled tempo). Heuristic, tuned later on PR-11 data.",
+  "default_window": [70, 180],
+  "genre_margin_floor": 0.15,
+  "families": {
+    "dnb": {"window": [160, 180], "alternate": "half", "note": "170ish full time; the 80-90 view is recorded as the alternate"},
+    "dubstep": {"window": [135, 150], "alternate": "half", "note": "140 convention; the 67-75 half-time feel is the alternate"},
+    "trap": {"window": [130, 170], "alternate": "half", "note": "both views kept; which is primary is owner decision 13"}
+  },
+  "prior": {"centre_bpm": 120, "sigma_octaves": 0.6, "decisive_log_gap": 0.5,
+            "note": "log2-Gaussian tempo prior; stated constants, not measured. A tie-break gap below decisive_log_gap leaves the detected value and sets octave_ambiguous."},
+  "integer": {"max_delta_bpm": 0.05, "max_resid_ms": 8.0, "note": "flag only; never overwrites the least-squares fit"}
+}

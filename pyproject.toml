@@ -47,7 +47,7 @@ markers = [
 ]
 
 [tool.setuptools.package-data]
-djai = ["lean/hear/*.json", "lean/ears/*.json", "lean/genre_rules.json", "lean/web/static/*"]
+djai = ["lean/hear/*.json", "lean/ears/*.json", "lean/genre_rules.json", "lean/analysis/bpm_priors.json", "lean/web/static/*"]
 
 [tool.ruff]
 target-version = "py311"
