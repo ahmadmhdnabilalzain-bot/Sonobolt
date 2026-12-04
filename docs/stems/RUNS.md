@@ -39,3 +39,16 @@ fire, not a guarantee. `own3-train` and `own3-surgery` stop with exit 2 before t
 reports of those PRs, neither run here); `own3_eval.py` loads checkpoints through `stems_sonobolt.load(ckpt, device)`.
 
 **3 Dec 2026 23:31 UTC, `own3-baseline`, paid, max_usd 2.00 (run 47228072917): failed at pod creation, no pod, cost 0.00 by the runner's estimate** (balance 11.9352 before; not re-read after). Allow-list, balance, plan, head check and reachability (15 of 15, Zenodo included) passed; then `POST /pods` to `rest.runpod.io` failed DNS (3 tries), the runner stopped as designed (it tries no other card after a non-capacity create error), and cleanup listed 0 pods of ours. No baseline numbers. Same DNS failure as 16 Nov and the sweep outage. Fix in this branch: `create_pod` in `tools/runpod/runner.py` creates the pod through GraphQL (`podFindAndDeployOnDemand`) only when the REST host did not resolve. **The GraphQL field names are not yet tested against the live API**: the create reads the API's own schema first and sends nothing if a field is missing, and read-only runs print that check (`GraphQL create fallback: ...`).
+
+### 2026-12-04 - own3-baseline run 47236478858: GraphQL create answered 400 (no pod, US$0)
+
+- Log: REST `rest.runpod.io` did not resolve (3 tries) in this run and in 47236309129, 47228072917 and 47227744531, so on GitHub runners
+  REST DNS failure is persistent (4 of 4 runs). The runner already falls back to GraphQL after the 3 tries (about 6 s lost).
+- The 400 came from the first GraphQL call of the create, the introspection read (`__type`); the read-only run's "not checked,
+  HTTPError" is the same call. The body was never logged, so the cause is **probable, not proven**: api.runpod.io refuses introspection.
+  The mutation itself was never sent.
+- Fix: `driver.gql` now raises `GqlError` with the HTTP status and the error messages and paths (never the key); introspection that
+  answers an error is a warning and the create goes ahead, because RunPod validates the mutation itself and a rejected one creates
+  no pod; the "create failed" line now carries the message. Read-only cannot validate the mutation without sending it: when
+  introspection is not served the check says so (`ok: null`). Whether `podFindAndDeployOnDemand` and the field names are right is still untested on the live API.
+

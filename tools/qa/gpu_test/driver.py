@@ -98,10 +98,38 @@ def rest(method, path, body=None):
     return http(method, REST + path, key(), body)
 
 
+class GqlError(RuntimeError):
+    """A GraphQL answer with errors, or an HTTP error status from api.runpod.io. `.code` is the HTTP status (None when the
+    answer was 200 with an `errors` list); the text holds the messages and paths only, never the key or any data."""
+
+    def __init__(self, text, code=None):
+        super().__init__(text)
+        self.code = code
+
+
+def gql_errors_text(errors) -> str:
+    out = []
+    for e in errors or []:
+        if isinstance(e, dict):
+            path = ".".join(str(x) for x in e.get("path") or [])
+            out.append(str(e.get("message"))[:300] + (f" (path {path})" if path else ""))
+        else:
+            out.append(str(e)[:300])
+    return "; ".join(out)
+
+
 def gql(query):
-    r = http("POST", GQL, key(), {"query": query})
+    try:
+        r = http("POST", GQL, key(), {"query": query})
+    except urllib.error.HTTPError as e:          # api.runpod.io answers a rejected query with 4xx and an errors body: show it
+        try:
+            body = json.loads(e.read().decode("utf-8", "replace"))
+        except Exception:          # noqa: BLE001
+            body = None
+        detail = gql_errors_text((body or {}).get("errors")) if isinstance(body, dict) else ""
+        raise GqlError(f"GraphQL: HTTP {e.code}" + (f": {detail}" if detail else " (no readable error body)"), e.code) from None
     if r.get("errors"):         # messages only: an answer's data could hold account details
-        raise RuntimeError("GraphQL: " + "; ".join(str(e.get("message"))[:200] for e in r["errors"]))
+        raise GqlError("GraphQL: " + gql_errors_text(r["errors"]))
     return r["data"]
 
 
