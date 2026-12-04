@@ -255,20 +255,20 @@ FOLD_TOL_MS = 40.0             # [proposal] a downbeat this far from the half-ba
 FOLD_BAR_TOL = 0.02            # [proposal] the folded bar must be twice the half bar within this share, else no fold
 
 
-def fold_double_time(drums: np.ndarray, rate: int, downbeats) -> tuple[np.ndarray, dict]:
-    """Beat This sometimes puts "downbeats" on every half bar of a song at 70-105 BPM, which reads as 140-210 BPM. When the
-    grid is faster than ``BPM_FOLD_ABOVE``: index every downbeat on the half-bar lattice by its TIME (``round((t - t0) /
-    half_bar)``, so missing and spurious downbeats do not shift the others), drop those more than ``FOLD_TOL_MS`` off the
-    line, keep one hit per lattice slot, and keep the slots of one parity: the one whose drum hits (kick band) are stronger
-    on average (the real bar 1 carries the kick, the half bar between may not). The folded bar must come out at twice the half
-    bar within ``FOLD_BAR_TOL`` or nothing is folded (``reason``). ``{"folded", "bpm_from", "bpm_to", "phase", "reason"}``.
-    A heuristic, not proof: a song that is really that fast is folded wrongly; the caller can pass ``fold_tempo=False``."""
-    db = np.sort(np.asarray(downbeats, float))
+def fold_lattice(downbeats, levels=None) -> tuple[np.ndarray, dict]:
+    """The lattice part of ``fold_double_time`` on plain numbers: ``(indices, info)``, ``indices`` into the sorted
+    ``downbeats`` that are kept. ``levels``: one drum level per downbeat (the kick-band RMS around it); ``None`` falls back to
+    1 where the downbeat has any level at all (all equal: phase 0)."""
+    db = np.asarray(downbeats, float)
+    order = np.argsort(db, kind="stable")
+    db = db[order]
+    lv = None if levels is None else np.asarray(levels, float)[order]
+    everything = np.arange(len(db))
     bar = float(np.median(np.diff(db))) if len(db) > 1 else 0.0
     info = {"folded": False, "bpm_from": round(240.0 / bar, 3) if bar > 0 else None, "bpm_to": None, "phase": None,
             "reason": None}
     if bar <= 0 or 240.0 / bar <= BPM_FOLD_ABOVE or len(db) < 8:
-        return db, info
+        return order[everything], info
     d = np.diff(db)
     half = float(np.median(d / np.maximum(1.0, np.round(d / bar))))
     k = np.round((db - db[0]) / half)
@@ -282,25 +282,43 @@ def fold_double_time(drums: np.ndarray, rate: int, downbeats) -> tuple[np.ndarra
         if int(k[i]) not in best or abs(res[i]) < abs(res[best[int(k[i])]]):
             best[int(k[i])] = int(i)
     slots = sorted(best)
-    x = to_mono(drums)
-    level = {}
-    for sl in slots:
-        t = db[best[sl]]
-        seg = x[max(0, int((t - 0.02) * rate)):int((t + 0.12) * rate)]
-        level[sl] = float(np.sqrt(np.mean(np.square(seg, dtype=np.float64)))) if len(seg) else 0.0
+    level = {sl: (1.0 if lv is None else float(lv[best[sl]])) for sl in slots}
     mean = [np.mean([level[sl] for sl in slots if sl % 2 == par] or [0.0]) for par in (0, 1)]
     phase = int(mean[1] > mean[0])
-    out = db[[best[sl] for sl in slots if sl % 2 == phase]]
-    if len(out) < 4:
+    sel = [best[sl] for sl in slots if sl % 2 == phase]
+    if len(sel) < 4:
         info["reason"] = "too few downbeats left after folding"
-        return db, info
+        return order[everything], info
     dk = np.diff(np.array([sl for sl in slots if sl % 2 == phase]))          # lattice steps, even numbers
-    folded = float(np.median(np.diff(out) / np.maximum(1.0, dk / 2.0)))
+    folded = float(np.median(np.diff(db[sel]) / np.maximum(1.0, dk / 2.0)))
     if abs(folded / (2.0 * half) - 1.0) > FOLD_BAR_TOL:
         info["reason"] = f"folded bar {folded:.3f} s is not twice the half bar {half:.3f} s"
-        return db, info
+        return order[everything], info
     info.update(folded=True, bpm_to=round(240.0 / folded, 3), phase=phase)
-    return out, info
+    return order[np.array(sel)], info
+
+
+def downbeat_levels(drums: np.ndarray, rate: int, downbeats) -> np.ndarray:
+    """RMS of the drum stem from 20 ms before to 120 ms after each downbeat (the real bar 1 carries the kick)."""
+    x = to_mono(drums)
+    out = np.zeros(len(downbeats))
+    for i, t in enumerate(np.asarray(downbeats, float)):
+        seg = x[max(0, int((t - 0.02) * rate)):int((t + 0.12) * rate)]
+        out[i] = float(np.sqrt(np.mean(np.square(seg, dtype=np.float64)))) if len(seg) else 0.0
+    return out
+
+
+def fold_double_time(drums: np.ndarray, rate: int, downbeats) -> tuple[np.ndarray, dict]:
+    """Beat This sometimes puts "downbeats" on every half bar of a song at 70-105 BPM, which reads as 140-210 BPM. When the
+    grid is faster than ``BPM_FOLD_ABOVE``: index every downbeat on the half-bar lattice by its TIME (``round((t - t0) /
+    half_bar)``, so missing and spurious downbeats do not shift the others), drop those more than ``FOLD_TOL_MS`` off the
+    line, keep one hit per lattice slot, and keep the slots of one parity: the one whose drum hits (kick band) are stronger
+    on average (the real bar 1 carries the kick, the half bar between may not). The folded bar must come out at twice the half bar
+    within ``FOLD_BAR_TOL`` or nothing is folded (``reason``). ``{"folded", "bpm_from", "bpm_to", "phase", "reason"}``.
+    A heuristic, not proof: a song that is really that fast is folded wrongly; the caller can pass ``fold_tempo=False``."""
+    db = np.sort(np.asarray(downbeats, float))
+    idx, info = fold_lattice(db, downbeat_levels(drums, rate, db))
+    return db[idx], info
 
 
 def plan_anchor(mix: np.ndarray, drums: np.ndarray, vocals: np.ndarray, rate: int, downbeats, *,
@@ -316,29 +334,61 @@ def plan_anchor(mix: np.ndarray, drums: np.ndarray, vocals: np.ndarray, rate: in
     no loop; the output starts ``FILE_START_LEAD_S`` before the first audible sample.
     Refusals: ``status`` is ``refused`` with ``reason`` in silent_file, no_downbeats, grid_after_audio, no_groove,
     live_drift, tempo_change. A song that already opens with a drum intro (``has_dj_intro``) is NOT refused or skipped (owner, 4 Dec): the flag is information only."""
+    db = np.sort(np.asarray(downbeats, float))
+    dur = len(to_mono(drums)) / rate
+
+    def bars(b0: float, bar_s: float):
+        track = analyse("drums", {"drums": drums}, rate, 240.0 / bar_s, downbeat_s=b0)
+        kick, ons = hit_counts(drums, rate, b0, bar_s, len(track.drums_db))
+        return track.drums_db, kick, ons
+
+    def dj(drums_db, anchor_bar: int, bar_s: float) -> dict:
+        va = vocal_activity(to_mono(vocals), rate)
+        return has_dj_intro(drums_db, va, ACTIVITY_WIN_S, anchor_bar=anchor_bar, bar_s=bar_s)
+
+    return plan_from_measurements(
+        first_audible=first_audible_s(mix, rate), downbeats=db,
+        attack_all=attack_downbeats(drums, rate, db) if len(db) >= 4 else np.zeros(0),
+        levels_all=downbeat_levels(drums, rate, db) if len(db) >= 4 and fold_tempo else None,
+        duration_s=dur, bars=bars, dj_info=dj, pickup_before=lambda t, bar_s: _pickup_before(vocals, rate, t, bar_s),
+        beats=beats, family=family, margin=margin, grid_mode=grid_mode, full_intro=full_intro, fold_tempo=fold_tempo)
+
+
+def plan_from_measurements(*, first_audible, downbeats, attack_all, levels_all=None, duration_s: float, bars, dj_info,
+                           pickup_before=None, beats=None, family: str | None = None, margin: float | None = None,
+                           grid_mode: str | None = None, full_intro: bool = False, fold_tempo: bool = True) -> dict:
+    """The anchor rules on measured numbers instead of audio (``plan_anchor`` measures, this decides). ``downbeats``: the
+    tracker's, sorted; ``attack_all``: the attack time of each (NaN where no hit); ``levels_all``: drum level at each (for the
+    double-time fold; ``None``: the fold sees all equal); ``bars(b0, bar_s) -> (drums_db, kick_hits, drum_onsets)`` (the
+    last two may be ``None``: support taken as given); ``dj_info(drums_db, anchor_bar, bar_s)``: the ``has_dj_intro`` dict;
+    ``pickup_before(t, bar_s)``: seconds of vocal pickup before ``t`` (``None``: none). Regression tests replay real
+    songs' measured lists through this function (tests/fixtures/intro_real, numbers only)."""
     out: dict = {"status": "refused", "reason": None, "mode": "full" if full_intro else "club",
                  "method": "rules 1-6 and 7.5 of docs/products/INTROS-V2.md; thresholds are starting values, "
                            "not probabilities, not tuned on real songs", "flags": []}
-    t_aud = first_audible_s(mix, rate)
+    t_aud = first_audible
     out["first_audible_s"] = t_aud
     if t_aud is None:
         out["reason"] = "silent_file"
         return out
-    db = np.sort(np.asarray(downbeats, float))
+    db = np.asarray(downbeats, float)
     if len(db) < 4:
         out["reason"] = "no_downbeats"
         return out
+    att_all = np.asarray(attack_all, float)
     if fold_tempo:
-        db, fold = fold_double_time(drums, rate, db)
+        idx, fold = fold_lattice(db, levels_all)
         if fold["folded"]:
             out["flags"].append("tempo_folded")
             out["tempo_fold"] = fold
         elif fold["reason"]:
             out["flags"].append("tempo_fold_failed")
             out["tempo_fold"] = fold
+        db, att = db[idx], att_all[idx]
+    else:
+        att = att_all
     bar_song = float(np.median(np.diff(db)))
     bar_s = float(np.median(np.diff(db[:ENTRY_BARS + 1])))      # a drifting song's median bar is not the bar at its start
-    att = attack_downbeats(drums, rate, db)
     ok0 = not np.isnan(att[0])
     b0 = float(att[0]) if ok0 else float(db[0])
     if not ok0:
@@ -354,10 +404,10 @@ def plan_anchor(mix: np.ndarray, drums: np.ndarray, vocals: np.ndarray, rate: in
         out["reason"] = cls
         return out
 
-    n_bars = int((len(to_mono(drums)) / rate - b0) // bar_s)
-    track = analyse("drums", {"drums": drums}, rate, 240.0 / bar_s, downbeat_s=b0)
-    kick, ons = hit_counts(drums, rate, b0, bar_s, len(track.drums_db))
-    g = groove_bar(track.drums_db, kick, ons)
+    n_bars = int((duration_s - b0) // bar_s)
+    drums_db, kick, ons = bars(b0, bar_s)
+    ones = np.full(len(drums_db), GROOVE_MIN_KICKS)
+    g = groove_bar(drums_db, ones if kick is None else kick, ones if ons is None else ons)
     out["n_bars"] = n_bars
     if g["bar"] is None:
         out["reason"] = "no_groove"
@@ -414,8 +464,7 @@ def plan_anchor(mix: np.ndarray, drums: np.ndarray, vocals: np.ndarray, rate: in
         out["reason"] = drift[0]
         return out
 
-    va = vocal_activity(to_mono(vocals), rate)
-    dj = has_dj_intro(track.drums_db, va, ACTIVITY_WIN_S, anchor_bar=bg, bar_s=bar_s)
+    dj = dj_info(drums_db, bg, bar_s)
     out["has_dj_intro"] = dj
     if dj["has_dj_intro"]:                    # owner, 4 Dec: no song is skipped. Info only; the intro is built as usual
         out["flags"].append("has_dj_intro")
@@ -424,7 +473,7 @@ def plan_anchor(mix: np.ndarray, drums: np.ndarray, vocals: np.ndarray, rate: in
     if cls == "pickup" and bg == 0:
         pickup = (t_aud, b0)                           # the source mix [first audible, B0), unmodified
     elif bg > 0:                                       # skit/pad skipped; only a vocal pickup before B_groove stays
-        p = _pickup_before(vocals, rate, out["b_groove_s"], bar_s)
+        p = 0.0 if pickup_before is None else pickup_before(out["b_groove_s"], bar_s)
         if p > 0:
             pickup = (out["b_groove_s"] - p, out["b_groove_s"])
     out.update(status="ok", reason=None, entry_s=out["b_groove_s"], loop=True, pickup_s=pickup,
