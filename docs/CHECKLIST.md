@@ -435,3 +435,4 @@ Includes track analysis.
 - [x] DJAI-368 Owner: delete duplicated or useless branches, files and code; no dead code, duplicate modules or scaffolding merged. Extends DJAI-193. In force.
 - [ ] DJAI-369 Deep dive of Cd1s/OpenProLink (extension of DJAI-354/355). Deliverable docs/research/deep/openprolink.md (PR #401). Rekordbox export stays dropped. In progress.
 - [x] DJAI-370 Owner: "i am not an expert to do that on github". Never ask the owner to do GitHub steps; archive points recorded as commit SHAs in docs/PROGRESS.md when tags cannot be pushed. In force.
+- [ ] DJAI-371 Intro recipe (owner-pasted, recorded as data): beat tracker, rigid grid, 4-bar drum window, 8 or 16 bars by genre, 5 to 10 ms splices, mute last beats before drop, optional HPF sweep. Gap check against #311 pending owner go-ahead. Planned.
