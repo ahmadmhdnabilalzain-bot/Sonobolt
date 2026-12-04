@@ -110,8 +110,8 @@ def test_grid_catches_tempo_drift_that_the_clean_edit_does_not_have():
     drift = intro_case("drift", 1)
     e = render(drift)
     e.entry_s = PREROLL_S + N_BARS * drift.bar_s
-    r = intro_qa.check_grid(Edit(drift.audio, RATE, drift.bpm, drift.beats, drift.beats[0], source=drift.audio))
-    assert not r.passed and not r.measured["grid_fit"]["ok"] and "grid line" in r.detail         # the attacks do not sit on one line
+    r = intro_qa.check_grid(Edit(drift.audio, RATE, drift.bpm, drift.beats, drift.beats[16], source=drift.audio))   # a drifting intro
+    assert not r.passed and ("grid line" in r.detail or "entry" in r.detail)                      # the drift shows in the fit or at the entry
 
 
 @pytest.mark.parametrize("seed", SEEDS)
@@ -230,3 +230,37 @@ def test_a_hot_source_is_not_refused_for_its_own_peak_but_an_intro_hotter_than_i
     e.audio[:int(e.entry_s * RATE)] *= 3.0                                  # an intro far hotter than the song it leads into
     bad = intro_qa.check_loudness(e)
     assert not bad.passed and "true peak" in bad.detail
+
+
+def test_a_missing_kick_on_the_entry_beat_is_judged_on_the_fitted_line_never_on_another_beat(monkeypatch):
+    e = calibrated(intro_case("house", 4))
+    t = intro_qa.refine_beats(e)
+    k = int(np.argmin(np.abs(e.beats - e.entry_s)))
+    assert np.isfinite(t[k])
+    own = intro_qa.check_grid(e)
+    assert own.passed and own.measured["entry_from"] == "its own attack"
+    gone = t.copy()
+    gone[k] = np.nan                                              # the entry beat's kick is not detected
+    gone[k + 1] = np.nan                                          # nor the next: the nearest attack is now a beat or two away
+    monkeypatch.setattr(intro_qa, "refine_beats", lambda edit: gone)
+    r = intro_qa.check_grid(e)
+    assert r.passed and r.measured["entry_from"] == "the intro's fitted line", r.detail
+    assert abs(r.measured["entry_error_ms"]) < 5                 # not half a beat or a beat, as the nearest-attack rule gave
+    monkeypatch.setattr(intro_qa, "refine_beats", lambda edit: gone)
+    late = intro_case("house", 4)
+    e2 = calibrated(late)
+    e2.entry_s += 0.012                                           # an entry 12 ms off the intro's line is still caught
+    assert "entry" in intro_qa.check_grid(e2).detail
+
+
+def test_a_jittery_body_after_a_clean_intro_does_not_fail_the_intro_and_is_reported_as_info(monkeypatch):
+    e = calibrated(intro_case("house", 5))
+    t = intro_qa.refine_beats(e)
+    rng = np.random.default_rng(1)
+    body = e.beats >= e.entry_s - 1e-6
+    jittery = t.copy()
+    jittery[body] = jittery[body] + rng.uniform(-0.03, 0.03, body.sum())      # the song's own live jitter, +-30 ms
+    monkeypatch.setattr(intro_qa, "refine_beats", lambda edit: jittery)
+    r = intro_qa.check_grid(e)
+    assert r.passed and r.measured["grid_fit"]["ok"], r.detail
+    assert not r.measured["grid_fit_body_info"]["ok"] or r.measured["grid_fit_body_info"]["p90_ms"] > 10     # visible, not a gate

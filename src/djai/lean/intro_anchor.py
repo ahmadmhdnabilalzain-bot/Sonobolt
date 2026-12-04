@@ -109,7 +109,7 @@ def grid_fit_check(attack_downbeats_s, bar_s: float, *, min_valid: int = FIT_MIN
     t = np.asarray(attack_downbeats_s, float)
     v = t[~np.isnan(t)]
     out = {"n": int(len(t)), "n_valid": int(len(v)), "n_outliers": None, "median_abs_ms": None, "p90_ms": None,
-           "bar_fit_ms": None, "limits_ms": [FIT_MEDIAN_MS, FIT_P90_MS], "ok": False, "drift": False,
+           "bar_fit_ms": None, "line": None, "limits_ms": [FIT_MEDIAN_MS, FIT_P90_MS], "ok": False, "drift": False,
            "reason": None}
     if len(v) < max(3, min_valid):
         out["reason"] = f"only {len(v)} downbeats with a usable attack (need {max(3, min_valid)})"
@@ -126,6 +126,7 @@ def grid_fit_check(attack_downbeats_s, bar_s: float, *, min_valid: int = FIT_MIN
     n_out = int((~keep).sum())
     out["n_outliers"] = n_out
     out["bar_fit_ms"] = round(float(slope) * 1000, 3)
+    out["line"] = (float(icpt), float(slope))            # time = line[0] + line[1] * k, k counted in ``bar_s`` steps from the first point
     if keep.sum() < max(3, min_valid - 1):
         out["reason"], out["drift"] = "live_drift", True
         return out

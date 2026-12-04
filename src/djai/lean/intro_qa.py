@@ -39,6 +39,8 @@ GRID_WINDOW_S = 45.0              # re-track this much of the export
 KICK_BAND = (20.0, 150.0)
 FIRST_BEAT_TOL_S = 0.015          # [owner] +-15 ms
 ENTRY_TOL_S = 0.002               # [plan 7.7 wins over the owner's +-5 ms where both measure the entry]
+ENTRY_FIT_TOL_S = 0.005           # [owner +-5 ms] when the entry is judged on the extrapolated intro line instead of its own attack
+ENTRY_OWN_ATTACK_S = 0.060        # the entry beat's own attack counts when it is this close to where the entry should be
 KICK_FLOOR_DBFS = -50.0           # [proposal] kick-band (20-150 Hz) RMS of the first 45 s under this: nothing to track, fails closed
 MIN_VALID_BEATS = 8               # [proposal] fewer beats with an attack than this: the check cannot judge, it fails closed
 SPLICE_HALF_S = 0.005             # +-5 ms around a splice
@@ -137,26 +139,41 @@ def refine_beats(edit: Edit) -> np.ndarray:
 
 def check_grid(edit: Edit) -> CheckResult:
     limit = (f"beat 1 within {FIRST_BEAT_TOL_S * 1e3:g} ms of the {PREROLL_S * 1e3:g} ms pre-roll; entry a whole number of bars "
-             f"({ENTRY_TOL_S * 1e3:g} ms) from beat 1; the attack-placed beats fit one grid line "
+             f"({ENTRY_TOL_S * 1e3:g} ms) from beat 1; the attack-placed intro beats fit one grid line "
              f"(`intro_anchor.grid_fit_check`: median/p90 residual, outliers tolerated, at least {MIN_VALID_BEATS} beats with an attack)")
     t = refine_beats(edit)
+    beats = np.asarray(edit.beats, float)
+    beats = beats[beats <= GRID_WINDOW_S]
     n = len(t)
     usable = t[np.isfinite(t)]
     m: dict = {"n_beats": int(n), "usable_share": round(len(usable) / n if n else 0.0, 3)}
-    # a song's kick may sit on some beats only: the grid is judged on the beats that have an attack (a line fit that drops
-    # outliers), not on how many do
-    fit = grid_fit_check(t, 60.0 / edit.bpm, min_valid=MIN_VALID_BEATS)
-    m["grid_fit"] = {k: fit[k] for k in ("n_valid", "n_outliers", "median_abs_ms", "p90_ms", "ok", "reason")}
+    period = 60.0 / edit.bpm
+    # the intro's own beats decide the grid; the song's body after the entry is judged by the plan, so its fit is info only
+    is_intro = beats < edit.entry_s - 0.5 * period
+    fit = grid_fit_check(t[is_intro], period, min_valid=MIN_VALID_BEATS)
+    body = grid_fit_check(t[~is_intro], period, min_valid=MIN_VALID_BEATS)
+    keys = ("n_valid", "n_outliers", "median_abs_ms", "p90_ms", "ok", "reason")
+    m["grid_fit"] = {k: fit[k] for k in keys}
+    m["grid_fit_body_info"] = {k: body[k] for k in keys}
     kick_db = _band_rms_db(edit.audio[:int(GRID_WINDOW_S * edit.rate)], edit.rate, KICK_BAND)
     m["kick_band_dbfs"] = round(kick_db, 1)
-    if n < 8 or len(usable) < MIN_VALID_BEATS or kick_db < KICK_FLOOR_DBFS:
-        return CheckResult("grid", False, m, limit, "cannot judge: too few beats with a usable attack, or no kick-band "
-                                                    "energy to place them on (fails closed)")
+    if n < 8 or fit["line"] is None or kick_db < KICK_FLOOR_DBFS:
+        return CheckResult("grid", False, m, limit, "cannot judge: too few intro beats with a usable attack, or no "
+                                                    "kick-band energy to place them on (fails closed)")
     first_err = float(usable[0] - PREROLL_S)
-    # the entry is judged against beat 1 of the intro, both attack-refined, so the attack's own offset from the hit
-    # cancels: (entry - beat 1) must be a whole number of bars (plan 7.7)
-    nearest = usable[np.argmin(np.abs(usable - edit.entry_s))]
-    span = float(nearest - usable[0])
+    # the entry beat's own attack when it has one within 60 ms of where it should be; otherwise the fitted line of the
+    # intro beats, folded to the nearest whole bar. Never a different beat's attack.
+    t0, step = fit["line"]
+    k = int(np.argmin(np.abs(beats - edit.entry_s)))
+    own = t[k] if np.isfinite(t[k]) and abs(t[k] - edit.entry_s) <= ENTRY_OWN_ATTACK_S else None
+    if own is not None:
+        span = float(own - usable[0])
+        tol = ENTRY_TOL_S
+        m["entry_from"] = "its own attack"
+    else:
+        span = float(edit.entry_s - t0)
+        tol = ENTRY_FIT_TOL_S
+        m["entry_from"] = "the intro's fitted line"
     entry_err = span - round(span / edit.bar_s) * edit.bar_s
     m.update(first_beat_error_ms=round(first_err * 1e3, 3), entry_error_ms=round(entry_err * 1e3, 3))
     try:       # grid_qa as a second witness: reported, not a gate
@@ -167,7 +184,7 @@ def check_grid(edit: Edit) -> CheckResult:
     fails = []
     if abs(first_err) > FIRST_BEAT_TOL_S:
         fails.append(f"beat 1 is {first_err * 1e3:+.1f} ms from the pre-roll")
-    if abs(entry_err) > ENTRY_TOL_S:
+    if abs(entry_err) > tol:
         fails.append(f"song entry is {entry_err * 1e3:+.1f} ms off the bar grid of the intro")
     if not fit["ok"]:
         fails.append(f"the beats do not fit one grid line ({fit['reason']})")
