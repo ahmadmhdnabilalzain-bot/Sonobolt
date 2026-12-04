@@ -97,14 +97,3 @@ def test_the_playback_lead_is_in_the_record_only_when_known():
     assert lead > 25 and to_json(wf, playback_lead_ms=lead)["playback_lead_ms"] == round(lead, 3)
     assert to_json(wf, playback_lead_ms=0)["playback_lead_ms"] == 0
 
-
-def test_upgrade_gives_no_lead_when_ffprobe_cannot_read_the_file(monkeypatch):
-    from djai.lean import upgrade
-    from djai.lean.analysis import timeline
-
-    def refuse(path):
-        raise RuntimeError("ffprobe failed: FileNotFoundError")
-    monkeypatch.setattr(timeline, "probe", refuse)
-    assert upgrade._playback_lead_ms("song.mp3") is None
-    monkeypatch.setattr(timeline, "probe", lambda p: {"streams": [{"codec_name": "flac", "start_time": "0.0"}]})
-    assert upgrade._playback_lead_ms("song.flac") == 0.0

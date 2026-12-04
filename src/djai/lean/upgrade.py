@@ -46,7 +46,6 @@ from .analysis import beat_grid as BG
 from .analysis import attack as AT
 from .analysis import downbeat_evidence as DE
 from .analysis import gridaudit as GQ
-from .analysis import timeline as TL
 from .audio_io import load
 from .grid import (SHIFT_MIN_BEATS, SHIFT_MIN_MARGIN, confirmed_phase_shifts, rebar)
 from .grid import (Grid, assign_to_beats, bar_confidence, build_grid, drum_onsets, estimate_beats,
@@ -71,14 +70,6 @@ QA_LIMITS = {
     "pickup_beats": 0.55,          # a section's first word may start this early (structure.py)
     "lyric_cue_gain": 3,           # flag when another phase puts >= 3 more first words on beat 1
 }
-
-
-def _playback_lead_ms(path) -> float | None:
-    """The file's playback lead for the web player; None when ffprobe cannot read it (the player then assumes 0)."""
-    try:
-        return TL.playback_lead_ms(path)["playback_lead_ms"]
-    except RuntimeError:
-        return None
 
 
 def snap_offset(grid: Grid, drums: np.ndarray, rate: int) -> tuple[Grid, dict]:
@@ -540,7 +531,6 @@ def upgrade_analysis(work_dir: str | Path, *, mix_path: str | Path | None = None
     if waveform:
         wf = W.compute_waveform(mix, rate)
         rec = W.to_json(wf, beats=g.beats, bars=g.bars, phrases=phrases, cues=cues["hot"],
-                        playback_lead_ms=_playback_lead_ms(v1["source"]["path"]),
                         meta={"bpm": round(g.bpm, 3), "key": key.get("key"), "camelot": key.get("camelot")})
         W.write_json(work_dir / "waveform_v2.json", rec)
         wf_rel = "waveform_v2.json"
