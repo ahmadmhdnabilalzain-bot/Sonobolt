@@ -118,3 +118,107 @@ rest on the user's warranty of rights, which Sonobolt cannot truthfully give for
 Quotes marked "read 4 Dec" come from GitHub pages read through a fetcher agent today; the others are earlier repo research
 and may have changed. Search snippets are not primary sources. SDR and the judge are not listening (owner's ear
 outranks, DJAI working rules). Nothing here was run on audio; no money was spent.
+
+## 7. Selection method and automated benchmark (owner's criteria, relayed 4 Dec; nothing built or run yet)
+
+This is the method for choosing among the separators that section 2 allows. **It is a specification. No code for it
+exists, no separator has been run through it, and the thresholds in A are the owner's; those in B and C marked
+"proposed" are mine.** The coordinator's message cites a rule DJAI-352 ("acceptance is automated only"); that ID is not
+in the ledger on `main` (last entry DJAI-337), so I have not relied on its wording.
+
+### 7.1 Candidates and where they run
+
+| Candidate | Why in | RunPod today |
+|---|---|---|
+| R0 cascade (ep_17, SYH Big v1, Mega53 bass) | today's default | `own3_eval.py` already runs it (`own3-baseline`, never run yet) |
+| R0c Mega53 alone, one pass (drums, bass, vocal heads) | one model, one pass, lower cost | same job |
+| SYH Mel-Band 4-stem large (apache-2.0 tag) | explicit-tag fallback (section 5) | in `tools/stemlab/pod.py` list; repo to pin |
+| Demucs htdemucs_ft, BS-Roformer SW | reference rows only, unstated licence; not eligible as the product | `eval-competitors` set |
+
+Cost: `own3-baseline` is estimated at US$1 to 2 for two systems on 15 clips (own estimate in `tools/runpod/jobs.json`,
+not a measurement). Adding two more systems and the metrics below is a few more dollars; CPU time for museval's SIR and
+SAR is the unknown (see 7.3).
+
+### 7.2 Ground truth: usable, with limits
+
+The 15 held-out clips of `tools/qa/stems_split.py` (list in `docs/stems/TUNING.md`: 7 EDM, 5 indie/folk from one album,
+1 other, 2 rock/metal) come from `licence_safe_index.json`, whose 30 tracks are all CC0-1.0 (8), CC-BY-4.0 (18) or
+CC-BY-3.0 (4). CC BY needs attribution (kept in `third_party/licence-safe-music/NOTICE.md`). That makes them
+**commercially clean as evaluation truth; MUSDB18 stays out (DJAI-212, DJAI-240).** Limits that matter for these gates:
+
+- Vocal truth exists only where the track has vocals (17 of the 30 do, fewer of the 15). Vocal SDR, SIR and the vocal-in-drum
+  gates cannot be scored on the instrumental tracks.
+- 16 of the 30 tracks are lossy MP3 or Ogg stems (`LICENCE-SAFE-SET.md`), which lowers SDR and SIR ceilings for everyone alike.
+- No trap or 808 track with true stems qualified (`LICENCE-SAFE-SET.md`), so the owner's 808 thresholds are tested only
+  on synth bass in EDM; nothing here measures a real 808 in a rap mix.
+- Role mapping can be wrong: on `jcmac` the "drums" file is a single drum take (SDR -4.2 dB for every recipe,
+  `HELDOUT-LICENCE-SAFE.md`). That track is excluded from drum and vocal gates unless its roles are fixed.
+- Clips are 30 s windows chosen by a fixed rule; 15 clips from about 11 producers is a small sample and the intervals will be wide.
+- The cloud session cannot reach archive.org or Zenodo; the pod fetches them (`licence_safe_fetch.py`, sha256-checked).
+
+### 7.3 A. With ground truth (per clip, per stem)
+
+Metric: museval BSS-eval **SDR, SIR, SAR**. The repo today computes only global SDR (MDX style, `bench.py`: "as museval's
+global SDR with no distortion filter") and the judge; **museval is not used anywhere in `tools/`, so SIR and SAR are new
+code and a new dependency.** Report museval's per-frame median (its convention) and the repo's global SDR, and say
+which is which. The owner's numbers, as relayed:
+
+| Stem | Pass | Notes |
+|---|---|---|
+| Drums | SDR > 6.5 dB **and** SIR > 12 dB | SIR is the lead number for intros ("a slightly dull drum stem beats one with vocal bleed") |
+| Bass / 808 | SDR > 5.5 dB | |
+| Every stem | SAR > 7 dB | |
+| Any stem | SDR under 4.5 dB = unusable | hard fail |
+
+Where it stands against the first gate (existing numbers, global SDR, **3 clips, 20 s, not museval**): cascade drums
+6.83, launch 6.73 (`HELDOUT-LICENCE-SAFE.md`). That is a thin pass over 6.5 on 3 clips, SIR unmeasured. Gate 0's EDM
+windows had 10 of 13 with a melody or vocal leak into drums at -28 dB or louder and a median judge score of 5.9
+(`SCOREBOARD.md`), which is the failure SIR is meant to catch.
+
+Reading: a model must clear every row on every scored clip, or be reported as "passes N of M clips". Mean and a 95 %
+track bootstrap are reported beside the pass counts, as in `stems_scoreboard.py`.
+
+### 7.4 B. Without ground truth (also per-song runtime gates in the intro builder)
+
+All computed on the separator's **raw outputs** (before any "melody = mix - drums - vocals" completion; otherwise
+check 1 passes by construction: the listening baseline's sum residual was -123.6 to -128.9 dB for that reason).
+
+1. **Sum to original.** Residual r = (sum of the model's stems) - mix. Pass: RMS of r below -25 dBFS, full song. Also
+   (proposed) the energy below 120 Hz of the stem sum within 1 dB of the mix's, to catch kick or 808 cancellation. If
+   `stems_bands` rules drop the vocal's sub-80 Hz part, add it back before the check, as the owner says.
+2. **Vocal in drums.** Band-pass 300 Hz to 3 kHz on the vocal and drum stems, RMS envelope (proposed: 20 ms window, 10 ms
+   hop), Pearson r over frames where either stem is above -60 dBFS. Pass: r < 0.15. **Caveat:** real vocals and drums are
+   musically correlated; run the same metric on the true stems of the 15 clips and report it. If the truth already sits
+   above 0.15 on some songs, the threshold cannot be met there and the gate must be a delta against truth instead. That
+   is a call for the owner after seeing the truth values.
+3. **Kick versus 808.** Sub-bass events (proposed: onset in the 30 to 120 Hz band, duration to -20 dB of the peak).
+   Under 200 ms: at least 80 % (proposed) of the event's energy in drums. Over 300 ms: at least 80 % in bass. 200 to
+   300 ms: reported, not gated. Flag an 808 tail whose energy share flips between the two stems inside one note
+   (proposed: more than 30 % swing across the tail).
+
+### 7.5 C. The owner's "DJ ear test" as automated proxies
+
+Each proxy is computed on the clip and, where truth exists, on the true stems too. **The owner gave no thresholds for
+these, and none are invented here:** a pass line is fixed from the true-stem values on the tune half before any model's
+held-out number is read (the repo's rule, `docs/stems/TUNING.md`). A proxy is a heuristic, not listening; the owner's ear
+outranks it (OWNER-WORKING-RULES).
+
+| Listening check | Proxy (proposed) |
+|---|---|
+| Vocal syllables in the drum gaps | Find hits from the drum stem's onset envelope. In each inter-hit gap (120 ms after a hit to 20 ms before the next), take the 300 Hz to 3 kHz envelope of the drum stem and its 3 to 8 Hz modulation (syllable rate). Score: modulation energy as dB below the same measure on the vocal stem. Higher = leakier. |
+| 808 sustain continuity in bass | For each sub-bass note found in the mix's 30 to 120 Hz band, compare the bass stem's envelope with the mix's. Score: the largest dip (dB) inside the note that the mix does not have; also the fraction of note length where the stem is under the mix by more than 6 dB. |
+| Snare, hi-hat transients and 5 to 12 kHz sibilance in vocals | Score A: 5 to 12 kHz energy in the vocal stem in +/-20 ms windows at drum-stem onsets, dB below the vocal stem's 5 to 12 kHz level elsewhere. Score B: correlation of the vocal stem's 5 to 12 kHz envelope with the drum stem's onset flux. |
+| Melody transient loss vs the mix | Take the 2 to 8 kHz transient-to-body ratio (spectral flux peaks over the RMS) at melody onsets in the mix minus true drums and vocals (truth) or minus the separated drums and vocals (no truth). Score: how many dB the melody stem's ratio falls below that reference. |
+
+### 7.6 Ranking and recommendation rule
+
+1. Eligibility: licence mark from section 2 (explicit only; "unstated" and "non-commercial" rows are reference rows, not candidates).
+2. Gate A (7.3) pass count over scored clips.
+3. Rank the survivors by **drum SIR first** (mean over drum-scored clips with its 95 % interval), then by the number of B gates
+   passed, then by C proxies against the true-stem line, then by cost per song. A model under 4.5 dB SDR on any stem is out.
+4. The owner listens to the top two. The score does not replace that (DJAI-089, 152).
+
+**Not built:** the museval wrapper, the B and C metrics, a job entry, a `--songs` option for batch runs on arbitrary songs,
+and the B gates as runtime checks in the intro builder. **Not measured:** every number a candidate would get here. When
+it exists it should reuse `tools/stemlab/own3_eval.py` and `tools/qa/stems_split.py` so the clips and halves are the
+scoreboard's. I will build it only on the coordinator's go-ahead.
