@@ -151,3 +151,99 @@ def test_the_gate_holds_a_mix_whose_forced_redo_still_clashes(tmp_path):
 def test_the_gate_delivers_a_mix_inside_the_bound(tmp_path):
     status, job = _run(tmp_path, 0.2)
     assert status == "done" and job["result"]["vocal_clash"]["failed"] == []
+
+
+# ---------------------------------------------------------------- K2: the plan shortens an overlap that would have two voices
+
+def _deck(name, voc_bars, exit_bar=None, nbars=40, bar_n=RATE):
+    """One bar a second; vocals sing in the given (first, last+1) bars."""
+    from djai.lean.mix import Deck
+    v = np.zeros(nbars * bar_n + bar_n, np.float32)
+    for a, b in voc_bars:
+        t = np.arange((b - a) * bar_n) / RATE
+        v[a * bar_n:b * bar_n] = 0.3 * np.sin(2 * np.pi * 330 * t)
+    st = np.stack((v, v), axis=1)
+    return Deck(name=name, mix=st, vocals=st, bar_frames=[i * bar_n for i in range(nbars + 1)], bpm=240.0, beats_per_bar=4,
+                exit_bar=exit_bar, info={})
+
+
+def _joins(mode="direct"):
+    return [{"mode": mode}]
+
+
+def test_a_clean_overlap_keeps_its_length():
+    from djai.lean.mix.deck import Shape
+    a = _deck("A", [(10, 20)], exit_bar=30)                       # silent over its last 8 bars
+    b = _deck("B", [(12, 30)])                                    # cue at bar 8: its intro (bars 0-8) is silent
+    shapes, notes = vg.shorten_overlaps([a, b], [Shape(overlap=8)], [False], _joins(), RATE)
+    assert shapes[0].overlap == 8 and notes == {}
+
+
+def test_an_overlap_with_two_voices_is_shortened_to_the_longest_that_is_clean():
+    from djai.lean.mix.deck import Shape
+    a = _deck("A", [(10, 26)], exit_bar=30)          # sings until bar 26: the first 4 of an 8-bar overlap (bars 22-30) clash...
+    b = _deck("B", [(0, 8)])                         # ...with the incoming intro singing over all of its bars 0-8
+    s8 = Shape(overlap=8)
+    clash8 = vg.overlap_clash_s(a, 30, b, 8, 8, RATE)
+    assert clash8 >= 3.5                              # bars 22-26 sing together
+    shapes, notes = vg.shorten_overlaps([a, b], [s8], [False], _joins(), RATE)
+    assert shapes[0].overlap == 4 and notes[0]["from"] == 8 and notes[0]["to"] == 4
+    assert vg.overlap_clash_s(a, 30, b, 8, 4, RATE) <= vg.BOUND_S and notes[0]["two_vocal_s"] <= vg.BOUND_S
+
+
+def test_half_and_double_time_joins_keep_an_even_overlap():
+    from djai.lean.mix.deck import Shape
+    a = _deck("A", [(10, 28)], exit_bar=30)
+    b = _deck("B", [(0, 8)])
+    shapes, notes = vg.shorten_overlaps([a, b], [Shape(overlap=8)], [False], _joins("half"), RATE)
+    assert shapes[0].overlap % 2 == 0 and shapes[0].overlap < 8
+
+
+def test_a_tempo_cut_and_a_deck_without_vocals_are_left_alone():
+    from djai.lean.mix.deck import TEMPO_CUT, Shape
+    a, b = _deck("A", [(10, 28)], exit_bar=30), _deck("B", [(0, 8)])
+    assert vg.shorten_overlaps([a, b], [TEMPO_CUT], [True], _joins("cut"), RATE) == ([TEMPO_CUT], {})
+    a.vocals = None
+    assert vg.shorten_overlaps([a, b], [Shape(overlap=8)], [False], _joins(), RATE)[1] == {}
+
+
+def test_plan_records_a_shortened_overlap_in_the_join_and_in_join_overlap():
+    from djai.lean.mix import plan
+    a = _deck("A", [(10, 26)], exit_bar=30)
+    b = _deck("B", [(0, 8)])
+    b.bpm = a.bpm
+    p = plan([a, b], overlap=8, rate=RATE)
+    assert p["join_overlap"][0] < 8 and p["joins"][0]["overlap_shortened"]["from"] == 8
+    assert p["joins"][0]["overlap_fast_bars"] == p["join_overlap"][0]
+
+
+# ---------------------------------------------------------------- K2: word times from the edit reach the guard
+
+def test_words_prepared_s_maps_source_words_through_the_blocks():
+    from djai.lean.djedit import words_prepared_s
+    tl = {"segment_src_frames": [[0, 0], [10 * RATE, 14 * RATE], [30 * RATE, 36 * RATE]],
+          "segment_out_frames": [0, 8 * RATE, 12 * RATE]}
+    words = [{"start": 11.0, "end": 11.5}, {"start": 13.8, "end": 14.6}, {"start": 31.0, "end": 31.4}, {"start": 20.0, "end": 20.5}]
+    got = words_prepared_s(words, tl, RATE)
+    assert got == [(9.0, 9.5), (11.8, 12.0), (13.0, 13.4)]          # the second is cut at its block's end; 20.0 is in no block
+    assert words_prepared_s([], tl, RATE) == [] and words_prepared_s(None, tl, RATE) == []
+
+
+def test_words_reach_output_time_through_the_render_bar_map():
+    dk = SimpleNamespace(d=SimpleNamespace(info={"words_prepared_s": [(1.0, 1.5), (3.0, 3.5)]}), o0=2 * RATE,
+                         src_b=[0, RATE, 2 * RATE, 3 * RATE, 4 * RATE], local=np.array([0, 2 * RATE, 4 * RATE, 6 * RATE, 8 * RATE]))
+    # the deck is stretched to twice its length (each native bar plays as two output bars' worth) and starts at 2 s
+    assert vg.words_output_s(dk, RATE) == [(4.0, 5.0), (8.0, 9.0)]
+    assert vg.words_output_s(SimpleNamespace(d=SimpleNamespace(info={})), RATE) == []
+
+
+def test_the_guard_uses_the_decks_words_when_it_has_them(tmp_path):
+    va, vb = tone([(0.0, 4.0)], 6.0), tone([(0.6, 1.5), (1.7, 2.5), (2.7, 3.6)], 6.0, 330.0)
+    st, dk = _fake(tmp_path, va, vb)
+    dk.d.info["words_prepared_s"] = [(0.6, 1.5), (1.7, 2.5), (2.7, 3.6)]
+    dk.src_b, dk.local = [0, 6 * RATE], np.array([0, 6 * RATE])
+    vg.guard_render(st, dk)
+    assert st.vocal_clash[0]["after_s"] <= vg.BOUND_S
+    for a, b in dk.d.info["words_prepared_s"]:
+        seg = dk.vv_full[int(a * RATE):int(b * RATE)]
+        assert (seg == 0).all() or (seg == vb[int(a * RATE):int(b * RATE)]).all()          # a word is ducked whole or kept whole

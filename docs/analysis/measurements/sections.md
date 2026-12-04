@@ -52,3 +52,12 @@ Implemented, synthetic tests only (`tests/test_analysis_sections_cues.py`), noth
   Never on the last section. A heuristic with no human labels.
 - `phrases.phrase_mood` -> `sections_status.mood`, `mood_reason`, `vocal_share`. High mood reports verse/bridge as
   breakdown, pre-chorus as build, post-chorus as chorus (`qa.relabelled_from`). rekordbox's own mood choice is unknown.
+
+## Reference-lyric evidence (branch claude/analysis-lyrics-evidence-20261203)
+`structure.json` gains `evidence` (from `refevidence.section_evidence`: line kinds, repeat ids, times, blocks; hashes and times only)
+when reference lyrics were aligned (development; LRCLIB is off in production, so nothing changes there). `sections` weighs it
+against audio repetition for chorus/verse sections: vote = 0.4 x evidence chorus share + 0.6 x audio chorus share (analysis
+`chorus.occurrences`, 0.5 when none, +-0.1 from `repeat_consistent`); a label flips only when the vote is >= 0.1 from 0.5.
+Evidence alone cannot make a chorus against zero audio repetition, and strong audio keeps a chorus against a verse vote.
+Weights are first values, not tuned; synthetic word times only; not measured on real songs. The reference-path structure
+lock hashes were re-recorded once for the new key (the old hashes reproduce with the key removed).

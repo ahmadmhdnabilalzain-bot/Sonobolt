@@ -328,7 +328,8 @@ def checkpoint_path(settings: dict | None = None) -> Path:
 def split_array(mix: np.ndarray, model: L.Model, settings: dict | None = None, *, chunk: int | None = None,
                 started: float | None = None, progress=lambda f: None, log=lambda m: None) -> dict:
     """``mix`` (frames, 2) -> {"drums", "bass", "vocals", "melody", "rhythm"} each (frames, 2) float32, where
-    melody = mix - drums - bass - vocals and rhythm = drums + bass."""
+    melody = mix - drums - bass - vocals and rhythm = drums + bass. ``settings["band_rules"]`` None (the default) applies
+    ``BAND_RULES_DEFAULT`` ("static"); "off" returns the raw model output."""
     cfg = {**L.SETTINGS, **(settings or {})}
     started = time.perf_counter() if started is None else started
     chunk = chunk or getattr(model, "chunk", CHUNK)
@@ -347,11 +348,15 @@ def split_array(mix: np.ndarray, model: L.Model, settings: dict | None = None, *
     stems = {n: y[j].T.astype(np.float32) for j, n in enumerate(names)}
     stems["melody"] = (mix - stems["drums"] - stems["bass"] - stems["vocals"]).astype(np.float32)
     stems["rhythm"] = stems["drums"] + stems["bass"]
-    return apply_band_rules(stems, cfg)
+    band = (settings or {}).get("band_rules", cfg.get("band_rules"))
+    return apply_band_rules(stems, {**cfg, "band_rules": BAND_RULES_DEFAULT if band is None else band})
+
+
+BAND_RULES_DEFAULT = "static"      # the own model always applies the owner's band rules (3 Dec 2026); "off" must be asked for
 
 
 def apply_band_rules(stems: dict, cfg: dict) -> dict:
-    """``cfg["band_rules"]``: "off" (default, the stems come back untouched), "static" (D1, B1, V1, M1) or "adaptive"
+    """``cfg["band_rules"]``: "off" (this function's default: the stems come back untouched; ``split_array`` defaults to "static"), "static" (D1, B1, V1, M1) or "adaptive"
     (static plus D2, B2, V3), or a list of rule ids. Energy an edge removes goes to a named stem, so the four stems
     still sum to the mix, except the vocal sub-80 Hz part (rule V1), which is thrown away: sum of the four stems = mix - that
     part (owner, 3 Dec 2026); rhythm is recomputed. docs/stems/BANDPASS-STUDY.md; implemented, not measured, not heard."""
@@ -439,11 +444,16 @@ def separate_to_stems_local(mix: np.ndarray, out: Path, cfg: dict, started: floa
 
 
 # --------------------------------------------------------------------------- the contract with eval and training
-def load(ckpt, device: str | None = None):
+def load(ckpt, device: str | None = None, band_rules: str | list | None = None):
     """``f(mix) -> {"drums", "bass", "vocals", "melody", "rhythm"}``: ``mix`` is (frames, 2) float32 at 44.1 kHz (mono
-    (frames,) is duplicated); the arrays come back (frames, 2) float32, drums + bass + vocals + melody == mix and
-    rhythm = drums + bass. ``device`` None follows ``stems_local``."""
+    (frames,) is duplicated); the arrays come back (frames, 2) float32 and rhythm = drums + bass. ``device`` None follows
+    ``stems_local``. ``band_rules`` None is the splitter's default, ``BAND_RULES_DEFAULT`` ("static", the owner's band rules,
+    docs/stems/BANDPASS-STUDY.md): then drums + bass + vocals + melody == mix minus the vocals' sub-80 Hz part (thrown
+    away by rule V1). ``"off"`` gives the raw model output, where the four sum to the mix to float rounding (use it for a
+    baseline, e.g. ``tools/stemlab/bands_eval.py`` input)."""
     settings = {"device": device} if device else {}
+    if band_rules is not None:
+        settings["band_rules"] = band_rules
     model = load_splitter(ckpt, settings)
 
     def f(mix: np.ndarray) -> dict:

@@ -37,6 +37,34 @@ def frame_valid(x: np.ndarray, rate: int, *, floor_db: float = FLOOR_DBFS, frame
     return 10 * np.log10(ss / cnt + 1e-20) > floor_db
 
 
+AUDIBLE_FLOOR_DBFS = -50.0     # owner's recipe, DJAI-371: first audible sample
+AUDIBLE_WIN_S = 0.010
+AUDIBLE_HOP_S = 0.005
+
+
+def first_audible_s(x: np.ndarray, rate: int, *, floor_db: float = AUDIBLE_FLOOR_DBFS,
+                    win_s: float = AUDIBLE_WIN_S, hop_s: float = AUDIBLE_HOP_S) -> float | None:
+    """Time (s) of the first sample that is audible: inside the first ``win_s`` window (hop ``hop_s``, mono mean)
+    whose RMS is above ``floor_db`` dBFS, the first sample whose absolute value is at least the floor.
+    ``None`` when no window qualifies (digital silence or everything under the floor). The -70 dBFS floor of
+    ``silence_report`` is a different job (tempo-window validity) and is not used here."""
+    y = np.asarray(x, np.float64)
+    y = y.mean(axis=1) if y.ndim == 2 else y
+    n, hop = max(1, int(round(win_s * rate))), max(1, int(round(hop_s * rate)))
+    if len(y) < n:
+        return None
+    floor = 10.0 ** (floor_db / 20.0)
+    starts = np.arange(0, len(y) - n + 1, hop)
+    csum = np.concatenate([[0.0], np.cumsum(y * y)])
+    rms = np.sqrt((csum[starts + n] - csum[starts]) / n)
+    hit = np.flatnonzero(rms > floor)
+    if not len(hit):
+        return None
+    a = int(starts[hit[0]])
+    j = np.flatnonzero(np.abs(y[a:a + n]) >= floor)
+    return (a + (int(j[0]) if len(j) else 0)) / rate
+
+
 def silence_report(x: np.ndarray, rate: int, *, floor_db: float = FLOOR_DBFS, frame_s: float = FRAME_S,
                    min_gap_s: float = MIN_GAP_S) -> dict:
     y = np.asarray(x)

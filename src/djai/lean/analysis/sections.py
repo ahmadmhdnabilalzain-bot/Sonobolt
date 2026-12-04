@@ -54,6 +54,10 @@ END_FLOOR_DB = 40.0                     # the track "ends" at the last bar withi
 CONTENT_FLOOR_DB = -60
 FILL_MIN_PREV_BARS = 2
 
+EVIDENCE_WEIGHT = 0.4                   # reference-lyric evidence vs audio repetition (0.6): audio wins a one-line mismatch
+EVIDENCE_MARGIN = 0.1                   # a label flips only when the weighted vote is this far from 0.5
+EVIDENCE_MIN_BARS = 2                   # bars with a reference line needed before a section is judged
+
 # rekordbox phrase names by our label, for mood HIGH (dance) and for the others (INDUSTRY-AND-DATASETS, A.2)
 REKORDBOX_HIGH = {"intro": "Intro", "build": "Up", "breakdown": "Down", "drop": "Chorus", "outro": "Outro"}
 REKORDBOX_OTHER = {"intro": "Intro", "verse": "Verse", "chorus": "Chorus", "bridge": "Bridge", "outro": "Outro"}
@@ -308,6 +312,69 @@ def detect_fill(feat: dict, bars: np.ndarray, end_bar: int, per_bar: int) -> dic
             "score_kind": "heuristic"}
 
 
+def evidence_bar_kinds(evidence: dict | None, bars) -> list:
+    """Per bar, the kind of the reference line sung longest in it (``chorus_candidate`` / ``verse_candidate`` /
+    ``repeat``) or None, from the stored evidence lines (hashes and times, no text)."""
+    n = len(bars) - 1
+    out: list = [None] * max(n, 0)
+    lines = (evidence or {}).get("lines") or []
+    if not lines or n < 1:
+        return out
+    for k in range(n):
+        best, ov = None, 0.0
+        for ln in lines:
+            o = min(ln["end_s"], bars[k + 1]) - max(ln["start_s"], bars[k])
+            if o > ov:
+                best, ov = ln["kind"], o
+        out[k] = best
+    return out
+
+
+def apply_evidence(owned: list[dict], kinds: list, audio: list[tuple[int, int]]) -> list[dict]:
+    """Weigh reference-lyric evidence against audio repetition for sections labelled chorus or verse.
+
+    ``ev`` = share of the section's evidence bars that are ``chorus_candidate`` (needs >= ``EVIDENCE_MIN_BARS``);
+    ``aud`` = share of its bars inside a chorus occurrence of the audio analysis (``analysis.json`` ``chorus``),
+    0.5 when the audio gave none, nudged +-0.1 by ``qa.repeat_consistent``. Vote = ``EVIDENCE_WEIGHT`` * ev +
+    (1 - ``EVIDENCE_WEIGHT``) * aud: chorus when >= 0.5. A label flips only when the vote is >= ``EVIDENCE_MARGIN``
+    away from 0.5, so one misheard or edited line cannot override strong audio repetition (audio 1.0 and
+    evidence 0.0 still vote chorus; evidence 1.0 and audio 0.0 still vote verse). Heuristic weights, not tuned.
+    Returns one note per judged section."""
+    notes = []
+    for s in owned:
+        if s["label"] not in ("chorus", "verse"):
+            continue
+        a, b = s["start_bar"], s["end_bar"]
+        ks = [k for k in kinds[a:b] if k is not None]
+        if len(ks) < EVIDENCE_MIN_BARS:
+            continue
+        ev = sum(1 for k in ks if k == "chorus_candidate") / len(ks)
+        cover = sum(max(0, min(b, y) - max(a, x)) for x, y in audio) / max(1, b - a) if audio else 0.5
+        rc = s["qa"].get("repeat_consistent")
+        aud = float(np.clip(cover + (0.1 if rc is True else -0.1 if rc is False else 0.0), 0.0, 1.0))
+        vote = EVIDENCE_WEIGHT * ev + (1 - EVIDENCE_WEIGHT) * aud
+        want = "chorus" if vote >= 0.5 else "verse"
+        ev_says = "chorus" if ev >= 0.5 else "verse"
+        state = ("agrees" if ev_says == s["label"] else "kept_by_audio") if want == s["label"] else "conflict"
+        note = {"start_bar": a, "label": s["label"], "evidence_chorus_share": round(ev, 2),
+                "audio_chorus_share": round(aud, 2), "vote": round(vote, 2), "result": state}
+        if state == "agrees":
+            s["score"] = min(1.0, s["score"] + 0.1)
+        elif state == "kept_by_audio":
+            s["score"] = round(s["score"] * 0.85, 3)
+        elif abs(vote - 0.5) >= EVIDENCE_MARGIN:
+            s["qa"]["relabelled_from"] = s["label"]
+            s["reason"] += f"; reference-lyric evidence and audio vote {want} ({vote:.2f})"
+            s["label"], s["score"], note["result"] = want, min(s["score"], 0.5), "relabelled"
+        else:
+            s["score"] = round(s["score"] * 0.85, 3)
+            note["result"] = "conflict_kept"
+        s["qa"]["lyric_evidence"] = note["result"]
+        s["qa"]["lyric_evidence_vote"] = note["vote"]
+        notes.append(note)
+    return notes
+
+
 # ------------------------------------------------------------------ lyric lines
 def lyric_lines(words: list[dict]) -> list[dict]:
     """Our own ASR words as ``pseudo_lines`` with ``word_ids`` (positions in ``words``). No reference text."""
@@ -327,7 +394,7 @@ def _is_lyric_structure(structure: dict | None) -> bool:
 
 
 def build_sections(bars, duration: float, *, feat: dict | None, structure: dict | None, lines: list[dict],
-                   per_bar: int = 4, content: dict | None = None) -> dict:
+                   per_bar: int = 4, content: dict | None = None, audio_chorus: list | None = None) -> dict:
     """Pure core of ``build``. ``bars`` = downbeat times (n + 1 entries for n complete bars)."""
     bars = np.asarray(bars, float)
     n = len(bars) - 1
@@ -361,6 +428,11 @@ def build_sections(bars, duration: float, *, feat: dict | None, structure: dict 
                                      if isinstance(q.get(k), (bool, np.bool_))}})
             elif s["label"] in PLAIN_LABELS:
                 plain.append((a, b, PLAIN_LABELS[s["label"]]))
+
+    ev_notes = []
+    ev = (structure or {}).get("evidence")
+    if use_lyrics and isinstance(ev, dict) and ev.get("lines"):
+        ev_notes = apply_evidence(owned, evidence_bar_kinds(ev, bars), audio_chorus or [])
 
     taken = np.zeros(max(n, 0), bool)
     for s in owned:
@@ -458,6 +530,10 @@ def build_sections(bars, duration: float, *, feat: dict | None, structure: dict 
             "sections_status": {"status": status, "flags": flags, "mood": mood, "mood_kind": "heuristic",
                                 "mood_reason": mood_reason, "vocal_share": round(vocal_share, 3),
                                 "track_end_s": round(end_s, 4), **({"content": content} if content else {}),
+                                **({"lyric_evidence": {k: ev[k] for k in ("method", "n_lines", "chorus_found", "lines",
+                                                                          "blocks") if k in ev},
+                                    "lyric_evidence_judged": ev_notes} if ev_notes or (
+                                    isinstance(ev, dict) and ev.get("lines")) else {}),
                                 "path": "lyrics+energy" if use_lyrics else "energy",
                                 "drops": [{"bar": d["bar"], "score": d["score"], "build_bars": d["build_bars"]}
                                           for d in info["drops"]],
@@ -473,6 +549,12 @@ def _bars_of(ctx) -> tuple[np.ndarray | None, int, float | None]:
         return None, 4, None
     dur = (a.get("source") or {}).get("duration_s")
     return np.asarray(bars, float), int(grid.get("beats_per_bar") or 4), float(dur) if dur else float(bars[-1])
+
+
+def _audio_chorus(ctx) -> list[tuple[int, int]]:
+    occ = ((ctx.caches.get("analysis") or {}).get("chorus") or {}).get("occurrences") or []
+    return [(int(o["start_bar"]), int(o["end_bar"])) for o in occ if isinstance(o, dict)
+            and "start_bar" in o and "end_bar" in o]
 
 
 def build(ctx) -> dict:
@@ -501,4 +583,4 @@ def build(ctx) -> dict:
         except (KeyError, ValueError, TypeError):
             content = None
     return build_sections(bars, duration, feat=feat, structure=ctx.caches.get("structure"), lines=lines,
-                          per_bar=per_bar, content=content)
+                          per_bar=per_bar, content=content, audio_chorus=_audio_chorus(ctx))

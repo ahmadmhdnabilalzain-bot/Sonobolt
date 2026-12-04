@@ -41,7 +41,7 @@ STEMS_ORDER = ["stems-finetune-smoke", "listen-render", "eval-scoreboard", "eval
 
 
 OWN3 = {"own3-baseline", "own3-surgery", "own3-train", "own3-eval"}          # tools/runpod/own3; tests at the end of this file
-NOT_STEMS = {"alm-ear-test"} | OWN3          # jobs outside tools/stemtrain (alm-ear-test DJAI-310; its own test below)
+NOT_STEMS = {"alm-ear-test", "runpod-smoke", "stems-batch"} | OWN3          # jobs outside tools/stemtrain (alm-ear-test DJAI-310; its own test below)
 
 
 def test_every_committed_job_is_valid_and_costed_within_the_cap():
@@ -866,3 +866,105 @@ def test_dryrun_prints_the_graphql_create_check_and_creates_nothing(paid_env, mo
     assert json.loads(Path("runpod-out/readonly.json").read_text())["graphql_create"]["ok"] is False
     api.create_check = lambda: (_ for _ in ()).throw(OSError("net down"))
     assert R.dryrun(api) == 0                                                  # information only: never fails the read-only run
+
+
+# ------------------------------------------------------------------ the 400 of run 47236478858: introspection refused, error bodies shown
+def test_graphql_create_request_body_is_exactly_this():
+    """The whole mutation text for BODY, as sent to api.runpod.io (a change to it must be deliberate)."""
+    import shlex
+    m = R.gql_create_mutation(BODY, ["id", "costPerHr", "volumeInGb"])
+    script = json.dumps("/bin/bash -c " + shlex.quote(BODY["dockerStartCmd"][0]))
+    assert m == ('mutation { podFindAndDeployOnDemand(input: {cloudType: SECURE, gpuCount: 1, volumeInGb: 0, containerDiskInGb: 80, '
+                 'minVcpuCount: 4, minMemoryInGb: 16, gpuTypeId: "NVIDIA RTX A5000", name: "sonobolt-run-smoke-1796400000", '
+                 'imageName: "runpod/pytorch:1.6.0-cu1281-torch2130-ubuntu2204", dockerArgs: ' + script + ', ports: "22/tcp", '
+                 'env: [{key: "FETCH_S", value: "600"}, {key: "JOB_ENTRY", value: "tools/x/e.sh"}, '
+                 '{key: "POD_EXPIRES_AT", value: "1796400000"}, {key: "PUBLIC_KEY", value: "ssh-ed25519 AAAA t"}]}) '
+                 '{ id costPerHr volumeInGb } }')
+
+
+def test_introspection_refused_with_400_still_creates_and_says_so(capsys):
+    class NoIntrospection(FakeGql):
+        def __call__(self, q):
+            if "__type" in q:
+                self.queries.append(q)
+                raise R.D.GqlError("GraphQL: HTTP 400: introspection is disabled", 400)
+            return super().__call__(q)
+    gql = NoIntrospection()
+    pod = R.create_pod(BODY, rest=dns_down, gql=gql)
+    assert pod["id"] == "gqlpod" and len(gql.mutations()) == 1
+    assert "introspection unavailable" in capsys.readouterr().out
+    assert R.graphql_create_check(NoIntrospection())["ok"] is None
+
+
+def test_gql_http_error_shows_message_and_path_never_the_key(monkeypatch):
+    import io
+    import urllib.error
+    monkeypatch.setenv("RUNPOD_API_KEY", "SECRET-KEY-123")
+    body = json.dumps({"errors": [{"message": 'Unknown argument "foo" on field "podFindAndDeployOnDemand"', "path": ["podFindAndDeployOnDemand"]}]})
+
+    def boom(*a, **k):
+        raise urllib.error.HTTPError("https://api.runpod.io/graphql", 400, "Bad Request", {}, io.BytesIO(body.encode()))
+    monkeypatch.setattr(R.D, "http", boom)
+    with pytest.raises(R.D.GqlError) as ei:
+        R.D.gql("query { x }")
+    text = str(ei.value)
+    assert ei.value.code == 400 and 'Unknown argument "foo"' in text and "(path podFindAndDeployOnDemand)" in text
+    assert "SECRET-KEY-123" not in text
+    monkeypatch.setattr(R.D, "http", lambda *a, **k: (_ for _ in ()).throw(
+        urllib.error.HTTPError("u", 400, "Bad Request", {}, io.BytesIO(b"<html>nope</html>"))))
+    with pytest.raises(R.D.GqlError, match="HTTP 400 \\(no readable error body\\)"):
+        R.D.gql("query { x }")
+
+
+# ------------------------------------------------------------------ runpod-smoke: the cheapest end-to-end proof of the RunPod path
+def test_runpod_smoke_is_tiny_bounded_and_text_only():
+    jobs, b = R.load("jobs.json"), R.load("budget.json")
+    j = R.validate_job("runpod-smoke", jobs, lambda p: (Path(R.HERE).parent.parent / p).exists())
+    assert j["entry"] == "tools/runpod/smoke/smoke.sh" and j["ship"] == ["tools/runpod/smoke"]
+    assert j["max_hours"] <= 0.5 and j["dispatch_max_usd"] <= 0.30 and j["est_usd_high"] <= 0.20 and j["max_price_per_hr"] <= 0.40
+    assert j["inputs"] is None and j["weights_release"] is None and "own3" not in json.dumps(j)
+    # a card at the job's price ceiling still gets at least the minimum pod life inside the US$0.30 dispatch
+    life = R.pod_life_s(0.40, 20 * R.DISK_USD_PER_GB_MONTH / 730, 0.30, j["max_hours"], 3600)
+    assert life >= R.MIN_POD_S          # else the runner refuses with "no card gets 30 minutes of pod life"
+    assert j["dispatch_max_usd"] <= b["per_run_cap_usd"]
+
+
+# ------------------------------------------------------------------ stems-batch: any songs of the playlist release, any recipe, one zip per song
+def test_stems_batch_job_is_bounded_audio_goes_to_a_private_draft_release_never_git():
+    jobs, b = R.load("jobs.json"), R.load("budget.json")
+    j = R.validate_job("stems-batch", jobs)
+    assert j["entry"] == "tools/stemtrain/jobs/stems-batch.sh" and "tools/stemtrain" in j["ship"] and j["takes_songs"] is True
+    assert j["versions"] == ["cascade", "launch"] and j["max_price_per_hr"] <= 0.80 and j["dispatch_max_usd"] <= b["per_run_cap_usd"]
+    assert j["inputs"]["release"] == "djai-private-playlist24-inputs-20261015" and "playlist24-inputs.json" in j["inputs"]["patterns"]
+    assert j["listen_release_prefix"] == "djai-private-stems-batch" and j["listen_globs"] == ["*.zip", "batch.json"]
+    assert R.listen_tag(R.with_version(j, "cascade"), "20261204") == "djai-private-stems-batch-cascade-20261204"
+    assert j["est_usd_low"] == pytest.approx(24 * 0.04) and j["est_usd_high"] == pytest.approx(24 * 0.06)          # per song US$0.04-0.06 x 24
+    with pytest.raises(R.Refused, match="needs version"):
+        R.with_version(j, "")
+    with pytest.raises(R.Refused, match="needs version"):
+        R.with_version(j, "best")
+
+
+def test_songs_input_is_only_for_jobs_that_take_it_and_must_be_order_numbers():
+    jobs = R.load("jobs.json")
+    j = R.with_version(R.validate_job("stems-batch", jobs), "launch")
+    assert R.with_songs(j, "") is j and R.with_songs(j, " 6, 7,30 ")["songs"] == "6,7,30"
+    for bad in ("6;rm -rf /", "a,b", "6,,7", "1000", "-1", "6 7", ",6"):
+        with pytest.raises(R.Refused, match="order numbers"):
+            R.with_songs(j, bad)
+    other = R.validate_job("listen-render", jobs)
+    assert R.with_songs(other, "") is other
+    with pytest.raises(R.Refused, match="takes no songs"):
+        R.with_songs(other, "6")
+
+
+def test_stems_batch_script_calls_batch_mode_with_the_recipe_and_songs_and_keeps_audio_out_of_git_and_the_artifact():
+    root = Path(R.HERE).parent.parent
+    assert "pod_entry.sh batch" in (root / "tools/stemtrain/jobs/stems-batch.sh").read_text()
+    pod = (root / "tools/stemtrain/pod_entry.sh").read_text()
+    batch = pod.split("batch() {", 1)[1].split("\n}\n", 1)[0]
+    for needle in ('--batch --recipe "$rec"', '--songs "${JOB_SONGS:-all}"', '--zip-dir "$OUT/batch"', '"$W/batch-flac"', "--deadline"):
+        assert needle in batch, needle
+    assert "batch) batch ;;" in pod
+    wf = (root / ".github/workflows/runpod-run.yml").read_text()
+    assert wf.count("JOB_SONGS: ${{ inputs.songs }}") == 2 and "songs:" in wf

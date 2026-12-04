@@ -6,85 +6,51 @@ family scores, with a default weight of 0 until a measurement (agreement on the 
 says it helps. It never overrides the audio: ``apply_prior`` adds ``weight * prior`` to scores and a weight above
 ``MAX_WEIGHT`` is refused, so a tag alone cannot beat a clear audio margin (the margin thresholds are 0.30 and 0.15).
 
-Matching is exact after NFKC + casefold + whitespace squeeze. The whole string is tried first, then each part split on
-``;`` ``,`` ``/`` ``|`` and ``\\`` (so "Hip-Hop/Rap" is found whole as an alias and "Rock/Pop" yields two candidates).
-No substring, stemming or fuzzy matching: "Afrobeats" is a family, "Afro-Cuban jazz" is None.
+The alias and family tables are ``genre_match`` (exact match after its key normalisation, no substrings); this module adds
+only the ID3v1 numeric codes ("(17)", "17"), which ``genre_match`` has no use for. The whole string is tried first, so
+"Drum & Bass" is one genre, then each part split on ``; , / |``.
 """
 from __future__ import annotations
 
-import hashlib
-import json
 import re
-import unicodedata
-from pathlib import Path
 
-TABLE_PATH = Path(__file__).with_name("genre_tag_map.json")
-MAX_WEIGHT = 0.10          # below LIKELY_MARGIN 0.15: a tag can break a tie, never overturn a margin
-_SPLIT = re.compile(r"[;,/|\\]+")
-_ID3V1 = re.compile(r"^\(\s*(\d{1,3})\s*\)\s*(.*)$")
-_TABLE: dict | None = None
+from .. import genre_match
 
-
-def table() -> dict:
-    """``{"alias": {normalised string: family}, "id3v1": {number: family}}`` from the JSON, built once."""
-    global _TABLE
-    if _TABLE is None:
-        raw = json.loads(TABLE_PATH.read_text(encoding="utf-8"))
-        alias: dict[str, str] = {}
-        for family, names in raw["aliases"].items():
-            for name in names:
-                key = normalise_text(name)
-                if alias.setdefault(key, family) != family:
-                    raise ValueError(f"alias {name!r} maps to two families")
-        _TABLE = {"alias": alias, "id3v1": dict(raw["id3v1"]), "sha256": _hash(raw)}
-    return _TABLE
+MAX_WEIGHT = 0.10          # below the 0.15 "Probably" margin: a tag can break a tie, never overturn a margin
+# ID3v1 number -> family. Checked 3 Dec 2026 against the genre table shipped in the mutagen package.
+ID3V1 = {3: "edm", 7: "hip_hop", 9: "metal", 13: "pop", 14: "rnb", 15: "hip_hop", 17: "rock", 18: "techno",
+         25: "techno", 31: "edm", 35: "house", 59: "hip_hop", 79: "rock", 86: "latin", 127: "dnb"}
+_CODE = re.compile(r"^\(\s*(\d{1,3})\s*\)\s*(.*)$|^(\d{1,3})$")
 
 
-def _hash(raw: dict) -> str:
-    return hashlib.sha256(json.dumps(raw, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
-
-
-def normalise_text(text: str) -> str:
-    """NFKC, casefold, collapse whitespace."""
-    return re.sub(r"\s+", " ", unicodedata.normalize("NFKC", text or "").casefold()).strip()
+def _pieces(piece: str) -> list[tuple[str, str]]:
+    """``(family, matched text)`` for one genre string: an ID3v1 code, then any text after "(17)"."""
+    found = []
+    m = _CODE.match(piece.strip())
+    if m:
+        code = int(m.group(1) or m.group(3))
+        if code in ID3V1:
+            found.append((ID3V1[code], f"id3v1:{code}"))
+        piece = m.group(2) or ""
+    fam = genre_match.family_of(piece)
+    if fam:
+        found.append((fam, genre_match.canonical(piece)))
+    return found
 
 
 def normalise_genre_tag(text: str | None) -> dict | None:
-    """``{"family", "candidates", "matched", "raw"}`` for a tag string, or None when nothing in it is a known alias.
+    """``{"family", "candidates", "matched", "raw"}`` for a tag string, or None when nothing in it is known.
     ``family`` is the first match in tag order; ``candidates`` lists every distinct family found, in order."""
     if not text or not str(text).strip():
         return None
-    t = table()
     raw = str(text)
-    found: list[tuple[str, str]] = []
-
-    def add(piece: str) -> None:
-        key = normalise_text(piece)
-        m = _ID3V1.match(key)
-        if m:                                    # "(17)" or "(17)Rock": number first, then any text after it
-            fam = t["id3v1"].get(str(int(m.group(1))))
-            if fam:
-                found.append((fam, f"id3v1:{int(m.group(1))}"))
-            key = normalise_text(m.group(2))
-        elif key.isdigit() and str(int(key)) in t["id3v1"] and len(key) <= 3:
-            found.append((t["id3v1"][str(int(key))], f"id3v1:{int(key)}"))
-            return
-        if key in t["alias"]:
-            found.append((t["alias"][key], key))
-
-    whole = normalise_text(raw)
-    if whole in t["alias"]:
-        found.append((t["alias"][whole], whole))
-    else:
-        for piece in _SPLIT.split(raw):
-            if piece.strip():
-                add(piece)
+    found = _pieces(raw) if genre_match.family_of(raw) or _CODE.match(raw.strip()) else []
+    if not found:
+        for piece in genre_match.split_genres(raw):
+            found += _pieces(piece)
     if not found:
         return None
-    cands: list[str] = []
-    for fam, _ in found:
-        if fam not in cands:
-            cands.append(fam)
+    cands = list(dict.fromkeys(f for f, _ in found))
     return {"family": cands[0], "candidates": cands, "matched": [m for _, m in found], "raw": raw}
 
 
@@ -104,9 +70,3 @@ def apply_prior(scores: dict[str, float], prior: dict[str, float], weight: float
     if not 0.0 <= weight <= MAX_WEIGHT:
         raise ValueError(f"tag prior weight must be in [0, {MAX_WEIGHT}]; the tag is a weak prior, never an override")
     return {f: round(s + weight * prior.get(f, 0.0), 6) for f, s in scores.items()}
-
-
-def agreement(tag_family: str | None, audio_family: str) -> bool | None:
-    """True/False when the tag mapped to a family, None when it did not (no evidence either way). For the weak-label
-    audit on the owner's songs: report the rate with a Wilson interval, never call it accuracy."""
-    return None if tag_family is None else tag_family == audio_family

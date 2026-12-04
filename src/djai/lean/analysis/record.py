@@ -16,7 +16,7 @@ from pathlib import Path
 from djai import __version__
 
 from . import (audit, beat_grid, bpm_window, clean_edit, explicit, genre_record, key, lyrics_record, metadata,
-               preflight, schema, sections, timeline, waveform_record)
+               preflight, schema, sections, source_quality, spectrum, timeline, waveform_record)
 from .schema import SCHEMA_ID, status_block
 
 RECORD_NAME = "analysis_record.json"
@@ -127,6 +127,10 @@ def assemble(track_dir: str | Path, *, track_id: str | None = None, audio_path: 
         blocks["timeline"] = bad or tl
     au, bad = _guard(audit.build, ctx)                    # optional block: upload silence audit
     blocks["audit"] = bad or au
+    for name, mod in (("spectrum", spectrum), ("source_quality", source_quality)):
+        got, bad = _guard(mod.build, ctx)                 # optional blocks: present only once analyze has stored them
+        if bad or not schema.is_status_block(got) or got["status"] != "not_run":
+            blocks[name] = bad or got
     pf, bad = _guard(preflight.build, ctx)                # optional block: flags on the source file
     blocks["preflight"] = bad or pf
     sec, bad = _guard(sections.build, ctx)

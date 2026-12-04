@@ -89,6 +89,7 @@ from pathlib import Path
 
 import numpy as np
 
+from .fades import correlation, crossfade_gains, declick
 from .grid import Grid, played_bpm
 from .intro import prepare_track
 from .loudness import rms_db
@@ -1250,8 +1251,9 @@ def _outgoing_tail_frames(rc: _RenderState, k: int, n: int, info: dict) -> int:
     return T if T > n else 0
 
 
-def _stitch_seam(rc: _RenderState, k: int, P: int, T: int, n: int, fo: np.ndarray, fi: np.ndarray) -> None:
-    """Equal-power crossfade into block k ending on its downbeat, the incoming pickup
+def _stitch_seam(rc: _RenderState, k: int, P: int, T: int, n: int) -> None:
+    """Crossfade into block k ending on its downbeat (``fades.crossfade_gains``: equal-power for uncorrelated material,
+    equal-gain for the coherent splice a seam inside one song usually is, the correlation measured on the seam), the incoming pickup
     vocal (``P`` frames) and the outgoing word tail (``T`` frames) laid over it."""
     out_m, out_v, voc, mix = rc.out_m, rc.out_v, rc.voc, rc.mix
     J, a, prev_end = rc.offs[k], rc.spans[k][0], rc.spans[k - 1][1]
@@ -1267,6 +1269,8 @@ def _stitch_seam(rc: _RenderState, k: int, P: int, T: int, n: int, fo: np.ndarra
     no_pre = P or k in rc.mute_notes
     pre_v = np.zeros_like(old_v) if no_pre else voc[a - n:a]
     pre_m = mix[a - n:a] - (voc[a - n:a] if no_pre else 0)
+    g_out, g_in = crossfade_gains(n, correlation(old_m, pre_m))
+    fo, fi = g_out.astype(np.float32)[:, None], g_in.astype(np.float32)[:, None]
     if T:
         out_m[J - n:J] = (old_m - old_v) * fo + old_v + pre_m * fi
         out_v[J - n:J] = old_v + pre_v * fi
@@ -1344,9 +1348,6 @@ def _place_seam_fill(rc: _RenderState, k: int, info: dict) -> None:
 def _join_blocks(rc: _RenderState) -> None:
     """Stitch every block onto the one before it and log the join."""
     n = int(XFADE_S * rc.rate)
-    th = (np.arange(n) + 0.5) / n * (np.pi / 2)
-    fo = np.cos(th).astype(np.float32)[:, None]
-    fi = np.sin(th).astype(np.float32)[:, None]
     segs = rc.segs
     for k in range(1, len(segs)):
         J = rc.offs[k]
@@ -1358,7 +1359,7 @@ def _join_blocks(rc: _RenderState) -> None:
         info.update(rc.mute_notes.get(k, {}))
         # outgoing word tail carried across the join (only without an incoming pickup)
         T = 0 if P else _outgoing_tail_frames(rc, k, n, info)
-        _stitch_seam(rc, k, P, T, n, fo, fi)
+        _stitch_seam(rc, k, P, T, n)
         info["vocal_tail_frames"] = int(T)
         _carry_chorus_into_verse(rc, k, info)
         if rc.fills:
@@ -1397,6 +1398,19 @@ def _prepared_timeline(rc: _RenderState, tl: dict, ep: EditPlan) -> dict:
     return tl
 
 
+def words_prepared_s(words: list[dict], tl: dict, rate: int) -> list[tuple[float, float]]:
+    """The ASR words as (start_s, end_s) on the prepared deck's own timeline (``tl``'s segment frames), for the clash guard:
+    a word belongs to the block whose source frames hold its start, and a word running past the block's end is cut there.
+    The generated intro has no words; a deck without ASR words gives []."""
+    out = []
+    for (a, b), o in zip(tl["segment_src_frames"], tl["segment_out_frames"]):
+        for w in words or []:
+            s, e = float(w["start"]) * rate, float(w["end"]) * rate
+            if a <= s < b:
+                out.append(((o + s - a) / rate, (o + min(e, b) - a) / rate))
+    return sorted(out)
+
+
 def render_edit(mix: np.ndarray, stems: dict, grid: Grid, ep: EditPlan, rate: int, *,
                 words: list[dict] | None = None, seed: int = 0, fills: bool = True,
                 overrides: dict | None = None) -> tuple[dict, dict]:
@@ -1417,7 +1431,8 @@ def render_edit(mix: np.ndarray, stems: dict, grid: Grid, ep: EditPlan, rate: in
     _cue_join(rc, tl, p0, p0_silent)
     _mute_block_starts(rc)
     _join_blocks(rc)
-    return {"mix": rc.out_m, "vocals": rc.out_v}, _prepared_timeline(rc, tl, ep)
+    # a clip edge that is not already at zero gets the 5 ms ramp (the intro's first frame, the release's last)
+    return {"mix": declick(rc.out_m, rate), "vocals": declick(rc.out_v, rate)}, _prepared_timeline(rc, tl, ep)
 
 
 def word_checks(ep: EditPlan, tl: dict, words: list[dict], grid: Grid, rate: int,
@@ -1519,7 +1534,8 @@ def build_edit_deck(name: str, rec: dict, mix: np.ndarray, stems: dict, grid: Gr
                       "first_vocal_s": float(grid.bars[s0.src_start_bar]),
                       "tempo_hold_bar": ep.tempo_hold_out_bar, "style": "djedit",
                       "edit_variant": ep.edit_variant, "played_s": ep.played_s,
-                      "max_play_s": ep.budget_s})
+                      "max_play_s": ep.budget_s,
+                      "words_prepared_s": words_prepared_s(words, tl, rate)})
     if tl.get("bed_other_prefix") is not None:
         deck.intro_other = tl["bed_other_prefix"]
     deck.entry_bass = entry_bass_of(stems, tl["segment_out_frames"][0], tl["segment_src_frames"][0], bars)

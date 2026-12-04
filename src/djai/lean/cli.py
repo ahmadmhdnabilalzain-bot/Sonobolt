@@ -459,6 +459,14 @@ def main(argv=None) -> None:
                     help="target total duration; songs are taken in planned order until it is reached")
     st.add_argument("--style", choices=STYLES, default="djedit",
                     help="transition/edit style (see `mix --style`)")
+    ip = sub.add_parser("intros", help="intros v2 (docs/products/INTROS-V2.md); `intros plan` prints where each song "
+                                       "enters, no audio written")
+    ip.add_argument("action", choices=("plan",))
+    ip.add_argument("songs", nargs="+", type=Path)
+    ip.add_argument("--stems", type=Path, required=True, help="DIR/<song stem>/ holds drums.* and vocals.*")
+    ip.add_argument("--full-intro", action="store_true", help="keep the skit/pad/lead-in: no loop, no splice, no FX")
+    ip.add_argument("--family", default=None, help="genre family for the intro length (genre_rules.json keys)")
+    ip.add_argument("--margin", type=float, default=None, help="genre margin; under 0.15 the length is 8 bars")
     m = sub.add_parser("mix")
     m.add_argument("songs", nargs="+", type=Path)
     m.add_argument("--work", type=Path, required=True)
@@ -491,6 +499,15 @@ def main(argv=None) -> None:
     global MVSEP_ROOT, SECTIONS
     MVSEP_ROOT = getattr(args, "mvsep_root", None)
     SECTIONS = getattr(args, "sections", "auto")
+    if args.cmd == "intros":
+        from . import intro_anchor       # deferred: pulls the analysis modules
+        for s in args.songs:
+            try:
+                print(intro_anchor.format_plan(intro_anchor.plan_song(
+                    s, args.stems / s.stem, family=args.family, margin=args.margin, full_intro=args.full_intro)))
+            except Exception as e:       # one song never stops the batch
+                print(f"{s.name}: FAILED {type(e).__name__}")
+        return
     if args.cmd == "analysis":
         from .analysis import record as analysis_record      # deferred: nothing else needs the package
         for t in args.tracks:

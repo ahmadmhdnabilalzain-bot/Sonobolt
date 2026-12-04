@@ -5,7 +5,7 @@ Three jobs, all pure functions of arrays so synthetic click tracks can test them
 * ``stability_table``: the owner's rule "a static grid must have a stable tempo with no drift" as five numbers
   (beat-interval CV, largest residual, drift per minute, end-to-end drift, drum-offset range) against
   provisional limits.
-* ``lock_static``: least-squares BPM over all detected beats, stored to 3 decimals, grid ``t0 + k * period``.
+* ``lock_static``: least-squares BPM over all detected beats, stored to ``BPM_DECIMALS`` (5) decimals, grid ``t0 + k * period``.
 * ``decide``: the same table chooses the mode and re-checks a locked static grid; a failing static grid becomes
   ``dynamic`` (tempo curve) with the failed measure named in ``mode_reason``.
 
@@ -33,6 +33,7 @@ from .schema import status_block
 QUANTISATION_MS = 20.0
 LIMITS = {"max_abs_residual_ms": 20.0, "drift_ms_per_min": 3.0,
           "end_to_end_drift_ms": 10.0, "drum_offset_range_ms": 15.0}
+BPM_DECIMALS = 5             # stored BPM precision of a locked static grid (drift: see lock_static)
 MIN_BEATS = 16               # fewer matched beats: the table says "not enough beats", mode is dynamic
 TEMPO_MERGE_BPM = 0.5        # tempo_map: a beat whose local tempo is within this of the segment mean joins it
 DRUM_WINDOW_BARS = 8
@@ -146,10 +147,12 @@ def drum_offsets_by_window(beats: np.ndarray, onsets: np.ndarray, bpb: int, *, b
 # ------------------------------------------------------------------------------------ static lock
 def lock_static(grid: Grid, det: np.ndarray, *, offset_s: float = 0.0) -> tuple[Grid, dict]:
     """Rebuild a constant-tempo grid from the detected beats: one BPM by least squares over all of them, stored
-    to 3 decimals, every beat ``t0 + k * 60 / bpm``. ``offset_s`` is a constant shift to keep (the drum snap)."""
+    to ``BPM_DECIMALS`` decimals, every beat ``t0 + k * 60 / bpm``. The stored BPM is what the grid is built from,
+    so rounding error accumulates as drift: 3 decimals drifted about 1.8 ms over 1000 beats at 128 BPM, 5 decimals
+    stay under 0.03 ms. ``offset_s`` is a constant shift to keep (the drum snap)."""
     period0 = 60.0 / grid.bpm
     period, t0 = fit_line(det, period0)
-    bpm = round(60.0 / period, 3)
+    bpm = round(60.0 / period, BPM_DECIMALS)
     period = 60.0 / bpm                       # the stored BPM is the one the grid uses, so the check sees it
     # re-derive t0 for the rounded period (least squares with the slope fixed)
     k = np.round((np.asarray(det, float) - t0) / period)
@@ -240,7 +243,7 @@ def decide(grid0: Grid, raw_beats: np.ndarray, downbeats: np.ndarray, refined: G
     if cand["static_ok"]:
         return locked, {"mode": "static", "mode_reason": _reason_static(cand, None), "mode_evidence": ev,
                         "stability": cand, "rechecked": True,
-                        "lock": {"bpm": info["bpm"], "bpm_decimals": 3, "method": "least squares over all detected beats"}}
+                        "lock": {"bpm": info["bpm"], "bpm_decimals": BPM_DECIMALS, "method": "least squares over all detected beats"}}
     # a constant grid that fails the check becomes dynamic: rebuild with the tempo curve
     curve, cinfo = refine_grid(grid0, raw, np.asarray(downbeats, float), alt_beats=alt_beats, onsets=drums,
                                mode="curve")
