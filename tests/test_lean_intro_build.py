@@ -572,7 +572,10 @@ def test_a_scratch_edit_passes_qa_and_clean_falls_back_to_the_mute(monkeypatch):
     r = intro_render.render_edit(mix, stems, c.rate, plan, level="hype", family="hip_hop")
     sc = r["pick"]["signals"]["scratch"]
     assert sc["bpm_ok"] and sc["crest_ok"] and sc["eligible"] and r["pick"]["rule"] == "1b"                    # the report says which held
-    assert r["status"] == "ok" and r["attempts"][0]["effects"] == ["scratch"] and r["level_used"] == "hype" and r["qa"].passed
+    # DJAI-408: the scratch plays over the last bar and leaves the muted beat bare, so fx_audible fails it and the ladder ends at
+    # the Clean default (sweep + swell); the scratch is picked and rendered, but QA does not let it ship alone
+    assert r["status"] == "ok" and r["attempts"][0]["effects"] == ["scratch", "hp_sweep"] and r["attempts"][0]["failed"] == ["fx_audible"]
+    assert r["level_used"] == "clean" and r["qa"].passed
     e = r["edit"]
     assert np.array_equal(r["audio"][int(round(e.entry_s * RATE)):], e.source)
     json.dumps(r["pick"])
@@ -599,8 +602,7 @@ def test_edit_renders_passes_qa_and_leaves_the_song_part_untouched(kind):
     assert np.array_equal(r["audio"][entry:], e.source)                                      # song part: sample-identical
     beat = int(bar * RATE / 4)
     gap = r["audio"][entry - beat:entry - int(0.03 * RATE)]
-    fx_here = "riser" in r["attempts"][-1]["effects"]
-    assert plan.get("pickup_s") or fx_here or 20 * np.log10(np.abs(gap).max() + 1e-12) < -60   # last beat muted
+    assert 20 * np.log10(np.abs(gap).max() + 1e-12) > -60       # DJAI-405/408: the muted beat is filled (swell or riser), never bare silence
     assert np.abs(r["audio"]).max() <= np.abs(c.audio).max() * 1.0001                        # never over the source peak
     assert r["loop_window"]["bar"] >= 4 and r["stretch"]["stretched"] is False
 
