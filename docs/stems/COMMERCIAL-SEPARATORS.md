@@ -189,8 +189,9 @@ check 1 passes by construction: the listening baseline's sum residual was -123.6
 2. **Vocal in drums.** Band-pass 300 Hz to 3 kHz on the vocal and drum stems, RMS envelope (proposed: 20 ms window, 10 ms
    hop), Pearson r over frames where either stem is above -60 dBFS. Pass: r < 0.15. **Caveat:** real vocals and drums are
    musically correlated; run the same metric on the true stems of the 15 clips and report it. If the truth already sits
-   above 0.15 on some songs, the threshold cannot be met there and the gate must be a delta against truth instead. That
-   is a call for the owner after seeing the truth values.
+   above 0.15 on some songs, the threshold cannot be met there and the gate must be a delta against truth instead. Rule
+   (coordinator, 4 Dec): keep 0.15 as the absolute line; where the true stems of a held-out song exceed it, that song's line
+   becomes the truth value + 0.05, recorded as a measured exception and not a new default (`vocal_drum_corr(..., limit=)`).
 3. **Kick versus 808.** Sub-bass events (proposed: onset in the 30 to 120 Hz band, duration to -20 dB of the peak).
    Under 200 ms: at least 80 % (proposed) of the event's energy in drums. Over 300 ms: at least 80 % in bass. 200 to
    300 ms: reported, not gated. Flag an 808 tail whose energy share flips between the two stems inside one note
@@ -212,6 +213,7 @@ probability. Implemented definitions are in `src/djai/lean/stem_gates.py`; where
 
 ### 7.6 Ranking and recommendation rule
 
+0. Scope, 4 Dec: the museval wrapper and the C proxies are built but deferred until the own model resumes; the intro tests use the B gates on the songs the owner supplies (DJAI-386, 387), with today's cascade.
 1. Eligibility: licence mark from section 2 (explicit only; "unstated" and "non-commercial" rows are reference rows, not candidates).
 2. Gate A (7.3) pass count over scored clips.
 3. Rank the survivors by **drum SIR first** (mean over drum-scored clips with its 95 % interval), then by the number of B gates
@@ -291,7 +293,9 @@ is built, no song has been scanned, and I do not know how many songs contain suc
   leak vocal consonants; it is useful only as a cheap CPU baseline row in the section 7 benchmark, so that number is on
   record instead of an opinion. I have not run it.
 
-## 9. Paid hosted separators at up to US$0.10 a track (owner, 4 Dec: "i dont mind paying 0.1 usd per track if the quality is good")
+## 9. DEFERRED: own model planned before launch (DJAI-382, 385). Paid hosted separators at up to US$0.10 a track (owner, 4 Dec: "i dont mind paying 0.1 usd per track if the quality is good")
+
+**Deferred by the owner (4 Dec): before launch this question is solved by our own model; for now intro tests use today's cascade, nothing from it is shipped, and no trial keys are taken. What follows is what was found before the deferral, kept as is and not to be acted on.**
 
 The budget in per-minute terms: a typical 3.5 minute (210 s) track at US$0.10 is **US$0.029 per audio minute**. All vendor
 sites except GitHub and PyPI were unreachable today and Firecrawl had no credits, so **every vendor fact below is from a
