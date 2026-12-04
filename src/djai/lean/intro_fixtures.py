@@ -11,7 +11,7 @@
 
 ``melody=`` (PR-3, the melody tease) adds one more layer, ``layers["melody"]``, the stand-in for the melody ("other") stem:
 ``stabs`` (a plucked chord on beat 1 of bars 1-5, vocal-free), ``pad`` (a constant chord everywhere), ``artefact``
-(high-frequency noise bursts on beat 1 of bars 1-5), ``riff`` (stabs from bar 0) and ``vocal_overlap`` (stabs only under
+(high-frequency noise bursts on beat 1 of bars 1-5), ``riff`` (stabs from bar 0), ``riff_open`` (the same riff over a bare 4-bar opening: no drums, no bass) and ``vocal_overlap`` (stabs only under
 the vocal, bars 6-11). With ``melody=None`` (the default) the output is byte-identical to PR-0/PR-2.
 
 Limits: these are engineering fixtures. A noise band is not a voice, a sine bass is not a bass guitar, and nothing here
@@ -30,7 +30,7 @@ from . import SAMPLE_RATE
 KINDS = ("house", "pickup", "skit", "drift", "dj_intro")
 DRIFT_JITTER_S = 0.008          # beat jitter sigma of the drift fixture (the plan's 8 ms)
 DRIFT_RAMP = 0.015              # tempo ramp of the drift fixture (the plan's 1.5 %)
-MELODIES = ("stabs", "pad", "artefact", "riff", "vocal_overlap")
+MELODIES = ("stabs", "pad", "artefact", "riff", "vocal_overlap", "riff_open")
 STAB_HZ = (440.0, 554.4, 659.3)  # the plucked chord of the ``stabs`` melody
 _BASE = {"house": 124.0, "pickup": 124.0, "skit": 124.0, "drift": 100.0, "dj_intro": 124.0}
 
@@ -154,7 +154,8 @@ def _melody(kind: str, rng: np.random.Generator, rate: int, n: int, groove_start
     m = np.zeros((n, 2), np.float32)
     if kind == "pad":
         return _pad(rng, rate, n), list(range(n_bars))
-    bars = {"stabs": range(1, 6), "artefact": range(1, 6), "riff": range(0, 6), "vocal_overlap": range(6, 12)}[kind]
+    bars = {"stabs": range(1, 6), "artefact": range(1, 6), "riff": range(0, 6), "riff_open": range(0, 6),
+                                                      "vocal_overlap": range(6, 12)}[kind]
     hit = _stab(rate) if kind != "artefact" else _noise_burst(rng, rate, 2000.0, 16000.0, 0.4, 0.06)
     for b in bars:
         _add(m, hit, groove_start + b * bar, rate, 0.5)
@@ -173,7 +174,7 @@ def intro_case(kind: str, seed: int = 0, rate: int = SAMPLE_RATE, melody: str | 
     bar = 4 * 60.0 / bpm
     truth: dict = {"kind": kind}
     # layout in bars of groove: a (drums + bass) and b (the same plus the vocal)
-    n_a, n_b = (16, 8) if kind == "dj_intro" else (6, 6)
+    n_a, n_b = (16, 8) if kind == "dj_intro" else (10, 8) if melody == "riff_open" else (6, 6)
     lead_s = {"house": 0.0, "pickup": 60.0 / bpm, "skit": 0.0, "drift": 0.0, "dj_intro": 0.0}[kind]
     skit_bars = 8 if kind == "skit" else 0
     groove_start = lead_s + skit_bars * bar            # time of the first groove downbeat (B_groove)
@@ -182,6 +183,10 @@ def intro_case(kind: str, seed: int = 0, rate: int = SAMPLE_RATE, melody: str | 
     n = int(dur * rate)
     beats = _beat_times(kind, bpm, n_bars * 4, groove_start, rng)
     drums, bass = _groove(kind, rate, n, beats, bpm, rng)
+    if melody == "riff_open":                        # the song opens on its riff alone: no drums, no bass for 4 bars
+        cut = int((groove_start + 4 * bar) * rate)
+        drums[:cut] = 0.0
+        bass[:cut] = 0.0
     vocal = np.zeros((n, 2), np.float32)
     pad = np.zeros((n, 2), np.float32)
 

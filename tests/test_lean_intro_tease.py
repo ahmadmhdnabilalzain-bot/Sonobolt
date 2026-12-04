@@ -58,7 +58,7 @@ def test_the_default_fixtures_are_unchanged_and_each_melody_adds_one_layer():
     assert "melody" not in base.layers and base.truth.get("melody") is None
     for m in MELODIES:
         c = intro_case("house", 0, melody=m)
-        assert c.layers["melody"].shape == base.layers["drums"].shape and c.truth["melody"]["kind"] == m
+        assert c.layers["melody"].shape == c.layers["drums"].shape and c.truth["melody"]["kind"] == m   # riff_open is a longer song
         assert np.abs(c.layers["melody"]).max() > 0 and np.allclose(c.audio, sum(c.layers.values()), atol=1e-6)
     assert np.array_equal(intro_case("house", 0, melody="stabs").audio, intro_case("house", 0, melody="stabs").audio)
     with pytest.raises(ValueError):
@@ -309,7 +309,7 @@ def test_a_melody_that_fails_falls_back_to_drums_with_its_reason_and_the_audio_e
 def test_a_track_opening_on_its_riff_falls_back_to_the_drums_intro_with_the_reason_in_the_report():
     c, plan, r = edit_of("riff")
     assert r["status"] == "ok" and r["tease"]["status"] == "drums_fallback" and r["tease"]["reason"] == "redrum_not_built"
-    assert "not built" in r["tease"]["detail"] and r["qa"].passed
+    assert "opens on its own riff" in r["tease"]["detail"] and r["qa"].passed
     d = edit_of("riff", tease="drums")[2]
     assert d["status"] == "ok" and d["tease"]["status"] == "drums"                 # PR-2's intro is still available
     assert edit_of("stabs")[2]["status"] == "ok"                                   # a stab from bar 2 on is not a riff on bar 1
