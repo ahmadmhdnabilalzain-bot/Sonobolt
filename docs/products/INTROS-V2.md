@@ -775,3 +775,24 @@ nothing: it is the song itself from `rd["start_s"]`, so the file's length is the
 20 ms inside a 4-bar copy before the next copy re-anchors it (the render already refuses windows over 1 % off, #444). The
 opening's grid is extrapolated back from the groove, so a song whose opening has a different tempo (a rubato intro) puts the
 drums off it; nothing here detects that. The loop is the song's own drum stem, so a stem with bleed brings the bleed under the riff.
+
+## 16. The review picture (DJAI-411/419-422; built 4 Dec 2026)
+
+`intro_review.render_review_png(edit_audio, rate, report, out_path, source=, vocal=, drums=, analysis=)` writes one PNG per
+edit for the owner's review by picture (`<stem>_review.png`; `_build` calls it after the QA picture and records
+`review_png`; a failure is a warning, never a refusal). It extends `waveform.render_png` (new optional `overlay`, `lanes`,
+`bottom_panels`, `scale`, `after_layout`) and returns every number it drew, plus the pixel box of each waveform panel.
+
+Panels: full preview; zoom of the last 8 bars of the intro + 4 bars after the switch; spectrogram of the last 2 bars
+(+1 beat). Lanes: 3-band waveform with the switch and loop joins (`seams_s`); the effect overlay (4th colour, magenta)
+and name strip from `fx_timeline` (nothing is drawn when the report has none); beat grid, kick attacks, a `bar.beat`
+counter up to the switch (switch = bar N+1) and kicks more than 20 ms off their line in red; loudness (K-weighted, 400 ms
+windows); vocal lane (the edit's vocal layer if given, else a 300-3400 Hz proxy, said on the picture); phrase marks after
+the switch (analysis record bars, else the edit's tempo), first vocal, first chorus; clipping ticks (true peak > -0.3 dBTP);
+low-band (< 150 Hz) L/R correlation against 0.85; digital silence of 150 ms or more; the original song's waveform aligned
+at the switch.
+
+Starting values, not measured on real songs: kick tolerance 20 ms, kick search +-60 ms, silence -80 dBFS for 150 ms,
+vocal gap merge 0.25 s. Limits: the kick is a signal-level attack of the 20-150 Hz energy; a kick over 60 ms off its line is
+missing, not flagged; the vocal proxy lights up for snares and pads; true peak is a 4x estimate on loud blocks. It helps a
+listener look; it is not a verdict. Tests: `tests/test_lean_intro_review.py` (synthetic songs, each lane against its data).

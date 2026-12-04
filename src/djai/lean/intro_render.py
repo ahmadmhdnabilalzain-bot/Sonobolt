@@ -395,7 +395,7 @@ def build_song(song: str | Path, stems_dir: str | Path, out_dir: str | Path, *, 
 
 def _build(song: Path, files: dict[str, Path], out_dir: Path, rep: dict, level: str, family: str | None,
            margin: float | None, bass_layer: bool | None, analysis: str | Path | None, tease: str = "tease") -> None:
-    from . import grid, intro_anchor         # deferred: Beat This and the analysis modules are heavy
+    from . import grid, intro_anchor, intro_review     # deferred: Beat This, the analysis modules and matplotlib are heavy
     mix = audio_io.load(song)
     warn = bandwidth_warning(mix, SAMPLE_RATE)
     rep["warnings"] = [warn] if warn else []
@@ -424,6 +424,11 @@ def _build(song: Path, files: dict[str, Path], out_dir: Path, rep: dict, level: 
     except Exception as exc:
         rep["qa"]["png"] = None
         rep["warnings"].append(f"png_unavailable: {type(exc).__name__}")
+    try:                                      # the review picture (DJAI-411/419-422), also a diagnostic and never a gate
+        rep["review_png"] = intro_review.render_edit_review(r["edit"], rep, out_dir / f"{song.stem}_review.png")["png"]
+    except Exception as exc:
+        rep["review_png"] = None
+        rep["warnings"].append(f"review_png_unavailable: {type(exc).__name__}")
     audio_io.save_wav(out_dir / f"{song.stem}_edit.wav", r["audio"], SAMPLE_RATE)      # last: nothing after it can refuse
     rep["status"], rep["reason"] = "ok", None
 
