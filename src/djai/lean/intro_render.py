@@ -297,6 +297,7 @@ def _render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan:
                                  tease=tz_layer, tease_vocal=None if use is None else use["vocal"],
                                  tease_low_exempt=False if use is None else use["low_exempt"])
             qa = intro_qa.validate(edit)
+            out["last_try"] = (audio, edit)                     # the review picture shows a refused edit too (DJAI-411)
             out["attempts"].append({"level": lvl, "effects": effects, "flags": fl, "passed": qa.passed,
                                     "failed": qa.failed, "tease": use is not None, "bass_blend": with_bass and tease_on,
                                     "tease_yielded_to_scratch": use is not None and "scratch" in effects})
@@ -413,9 +414,18 @@ def _build(song: Path, files: dict[str, Path], out_dir: Path, rep: dict, level: 
     r = render_edit(mix, stems, SAMPLE_RATE, plan, level=level, family=family, bass_layer=bass_layer,
                     seed=zlib.crc32(song.stem.encode()),
                     sections=sections, tease=tease, key=_key_of(stems, SAMPLE_RATE))
-    rep.update({k: v for k, v in r.items() if k not in ("audio", "edit", "qa", "layers")})
+    rep.update({k: v for k, v in r.items() if k not in ("audio", "edit", "qa", "layers", "last_try")})
     if "qa" in r:
         rep["qa"] = r["qa"].to_json()
+    edit = r.get("edit") or (r.get("last_try") or (None, None))[1]
+    if edit is not None:                      # the review picture of every edit that was built, refused ones too (DJAI-411); never a gate
+        try:
+            why = "ok" if r["status"] == "ok" else f"REFUSED {r['reason']}"
+            rep["review_png"] = intro_review.render_edit_review(edit, rep, out_dir / f"{song.stem}_review.png",
+                                                                title=f"{song.stem}: {why}")["png"]
+        except Exception as exc:
+            rep["review_png"] = None
+            rep["warnings"].append(f"review_png_unavailable: {type(exc).__name__}")
     if r["status"] != "ok":
         rep["reason"] = r["reason"]
         return
@@ -424,11 +434,6 @@ def _build(song: Path, files: dict[str, Path], out_dir: Path, rep: dict, level: 
     except Exception as exc:
         rep["qa"]["png"] = None
         rep["warnings"].append(f"png_unavailable: {type(exc).__name__}")
-    try:                                      # the review picture (DJAI-411/419-422), also a diagnostic and never a gate
-        rep["review_png"] = intro_review.render_edit_review(r["edit"], rep, out_dir / f"{song.stem}_review.png")["png"]
-    except Exception as exc:
-        rep["review_png"] = None
-        rep["warnings"].append(f"review_png_unavailable: {type(exc).__name__}")
     audio_io.save_wav(out_dir / f"{song.stem}_edit.wav", r["audio"], SAMPLE_RATE)      # last: nothing after it can refuse
     rep["status"], rep["reason"] = "ok", None
 

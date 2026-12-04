@@ -34,8 +34,6 @@ verdict. Nothing is written but the PNG.
 """
 from __future__ import annotations
 
-from pathlib import Path
-
 import numpy as np
 from scipy.signal import butter, resample_poly, sosfilt
 
@@ -301,7 +299,7 @@ def render_review_png(edit_audio, rate: int, report: dict, out_path, *, source=N
     from matplotlib.patches import Rectangle     # deferred with matplotlib
     x = np.asarray(edit_audio, np.float32)
     d = review_data(x, rate, report, vocal=vocal, drums=drums, analysis=analysis, fx_timeline=fx_timeline)
-    entry, bar_s = d["switch_s"], d["bar_s"]
+    entry = d["switch_s"]
     wf = compute_waveform(x, rate)
     scale = _scale(wf)
     src_wf = compute_waveform(np.asarray(source, np.float32), rate) if source is not None else None

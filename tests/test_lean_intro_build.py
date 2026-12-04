@@ -4,13 +4,14 @@ Engineering tests on synthetic songs: they show the engine builds and gates thes
 sound right (nothing here was listened to, nothing measured on real songs)."""
 import hashlib
 import json
+from pathlib import Path
 
 import numpy as np
 import pytest
 from scipy.signal import butter, sosfilt
 
 from djai.lean import (SAMPLE_RATE, audio_io, cli, fades, intro_anchor, intro_fx, intro_loop, intro_pick, intro_render,
-                       intro_scratch, stretch)
+                       intro_qa, intro_review, intro_scratch, stretch)
 from djai.lean.intro_fixtures import intro_case
 from djai.lean.ears.common import to_mono as to_mono_
 from djai.lean.loudness import _lufs
@@ -723,10 +724,28 @@ def test_a_failing_png_is_a_warning_not_a_refusal_and_no_wav_exists_beside_a_ref
     monkeypatch.setattr("djai.lean.intro_qa.diagnostic_png", no_matplotlib)
     rep = intro_render.build_song(song, tmp_path / "stems" / "house", tmp_path / "out", family="house", margin=0.5)
     assert rep["status"] == "ok" and rep["qa"]["png"] is None and "png_unavailable: ModuleNotFoundError" in rep["warnings"]
-    assert (tmp_path / "out" / "house_edit.wav").exists() and not list((tmp_path / "out").glob("*.png"))
+    assert (tmp_path / "out" / "house_edit.wav").exists() and not list((tmp_path / "out").glob("*_qa.png"))
     monkeypatch.setattr("djai.lean.audio_io.save_wav", lambda *a, **k: 1 / 0)       # a write failure: refused, no WAV
     rep = intro_render.build_song(song, tmp_path / "stems" / "house", tmp_path / "out2", family="house", margin=0.5)
     assert rep["status"] == "refused" and not list((tmp_path / "out2").glob("*.wav"))
+
+
+@pytest.mark.slow
+def test_a_refused_edit_still_gets_its_review_picture_with_the_reason_in_the_title(tmp_path, monkeypatch):
+    """DJAI-411: the owner listens to and looks at refused intros too. The picture is a diagnostic, never a gate."""
+    c, song = _write_song(tmp_path, "house")
+    monkeypatch.setattr("djai.lean.grid.estimate_beats", lambda path: (c.beats, c.downbeats))
+    bad = intro_qa.QAReport({"grid": intro_qa.CheckResult("grid", False, {}, "", "forced")})
+    monkeypatch.setattr("djai.lean.intro_qa.validate", lambda edit, *a, **k: bad)
+    titles = []
+    real = intro_review.render_review_png
+    monkeypatch.setattr("djai.lean.intro_review.render_review_png",
+                        lambda *a, **k: titles.append(k.get("title")) or real(*a, **k))
+    rep = intro_render.build_song(song, tmp_path / "stems" / "house", tmp_path / "out", family="house", margin=0.5)
+    assert rep["status"] == "refused" and rep["reason"].startswith("qa_failed")
+    assert rep["review_png"] == str(tmp_path / "out" / "house_review.png") and Path(rep["review_png"]).is_file()
+    assert titles == [f"house: REFUSED {rep['reason']}"]
+    assert not list((tmp_path / "out").glob("*.wav")) and "last_try" not in rep
 
 
 def test_a_pickup_is_seen_over_the_owners_full_0_3_to_1_8_seconds_at_any_tempo():
