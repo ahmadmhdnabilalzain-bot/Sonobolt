@@ -82,12 +82,12 @@ def test_riser_last_bar_is_heard_rises_into_beat_4_and_has_no_digital_silence(ef
     assert (
         _zero_runs_ms(y[entry - 8 * beat : entry], c.rate) < 20.0
     )  # no digital silence in the last 2 bars
-    assert info["shape"] == "riser" and len(info["bleed"]) == beat
+    assert info["shape"] == "riser" and len(info["bleed"]) == 0  # the song after the entry stays the source
 
 
 def test_riser_brightens_peaks_on_beat_4_keeps_headroom_and_does_not_slam():
     c, intro, song, beat, entry, y, info, g, beats = _run(["hp_sweep"])
-    hi = band(to_mono(y[entry - 4 * beat : entry]), c.rate, 4000.0, 12000.0)
+    hi = band(to_mono(y[entry - 4 * beat : entry]), c.rate, *intro_fx.BUILD_BAND_HZ)
     per = [
         10 * np.log10(np.mean(hi[i * beat : (i + 1) * beat] ** 2) + 1e-12)
         for i in range(4)
@@ -103,7 +103,8 @@ def test_riser_brightens_peaks_on_beat_4_keeps_headroom_and_does_not_slam():
     )  # the song comes in under 6 dB over beat 4: no slam
 
 
-def test_the_riser_tail_bleeds_over_the_bar_line_and_decays():
+def test_the_riser_tail_bleeds_over_the_bar_line_and_decays(monkeypatch):
+    monkeypatch.setattr(intro_fx, "BLEED_INTO_SONG", True)  # off by default: the song part is pinned as untouched
     c, intro, song, beat, entry, y, info, g, beats = _run(["hp_sweep"])
     bl = info["bleed"]
     head, tail = _db(bl[: beat // 8]), _db(bl[-beat // 8 :])
@@ -174,7 +175,8 @@ def test_riser_edit_still_passes_the_existing_last_bar_gates():
         assert res.passed, (res.id, res.measured)
 
 
-def test_suck_back_with_a_reference_ends_3_db_under_the_groove_whatever_the_tail():
+def test_suck_back_with_a_reference_ends_3_db_under_the_groove_whatever_the_tail(monkeypatch):
+    monkeypatch.setattr(intro_fx, "SUCK_END_REL_DB", -3.0)  # opt-in; the default (None) keeps main's peak-normalised swell
     beat, entry = RATE // 2, 8 * 4 * (RATE // 2)
     rng = np.random.default_rng(0)
     for amp in (0.01, 0.3):
