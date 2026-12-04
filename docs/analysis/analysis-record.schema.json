@@ -377,6 +377,9 @@
             },
             "start_prior": {
               "type": "object"
+            },
+            "crosscheck": {
+              "type": "object"
             }
           }
         }
@@ -664,6 +667,118 @@
             },
             "section_keys_note": {
               "type": "string"
+            },
+            "second_method": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/status_block"
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "camelot",
+                    "traditional",
+                    "margin",
+                    "method"
+                  ],
+                  "properties": {
+                    "camelot": {
+                      "type": "string",
+                      "pattern": "^(1[0-2]|[1-9])[AB]$"
+                    },
+                    "traditional": {
+                      "type": "string"
+                    },
+                    "tonic": {
+                      "type": "string"
+                    },
+                    "mode": {
+                      "enum": [
+                        "major",
+                        "minor"
+                      ]
+                    },
+                    "margin": {
+                      "type": "number"
+                    },
+                    "correlation": {
+                      "type": "number"
+                    },
+                    "runner_up": {
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "tuning_cents": {
+                      "type": "number"
+                    },
+                    "tuning_strength": {
+                      "type": "number"
+                    },
+                    "bass_weight": {
+                      "type": "number"
+                    },
+                    "method": {
+                      "type": "string"
+                    },
+                    "note": {
+                      "type": "string"
+                    }
+                  }
+                }
+              ]
+            },
+            "tuning_cents": {
+              "type": "number"
+            },
+            "key_segments": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "start_bar",
+                  "end_bar",
+                  "camelot",
+                  "traditional"
+                ],
+                "properties": {
+                  "start_bar": {
+                    "type": "integer"
+                  },
+                  "end_bar": {
+                    "type": "integer"
+                  },
+                  "camelot": {
+                    "type": "string",
+                    "pattern": "^(1[0-2]|[1-9])[AB]$"
+                  },
+                  "traditional": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "key_segments_note": {
+              "type": "string"
+            },
+            "method_agreement": {
+              "type": "object",
+              "required": [
+                "agrees",
+                "relation"
+              ],
+              "properties": {
+                "agrees": {
+                  "type": "boolean"
+                },
+                "relation": {
+                  "type": "string"
+                },
+                "voted": {
+                  "type": "boolean"
+                }
+              }
             }
           }
         }

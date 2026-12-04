@@ -90,7 +90,9 @@ SCHEMA: dict = {
                 "stability": {"type": "object"},   # may carry an optional ``beat_support`` object
                 "timing": {"type": "object"}, "hot_start": {"type": "object"}, "half_beat": {"type": "object"},
                 "grid_qa": {"type": "object"}, "downbeat_evidence": {"type": "object"},
-                "start_prior": {"type": "object"}})),
+                "start_prior": {"type": "object"},
+                # --- package B3: cross-check by an independent tracker (BUILD-LIST item 14), optional ---
+                "crosscheck": {"type": "object"}})),
         # optional: the playback-lead contract of the delivered file (analysis/timeline.py)
         "timeline": _block(_obj(["playback_lead_ms", "codec", "gapless_info"], {
             "analysis_decoder": _STR, "codec": _STR, "sample_rate": {"type": ["integer", "null"]},

@@ -77,3 +77,11 @@ def test_coherence_on_the_onset_envelope_agrees_across_rates(onsets):
         vals.append((COH.tempo_coherence(env, COH.HOP_S, BPM), COH.tempo_coherence(env, COH.HOP_S, BPM * 1.03)))
     assert max(v[0] for v in vals) - min(v[0] for v in vals) < 0.05 and all(v[0] > 0.8 for v in vals)
     assert all(v[1] < 0.4 for v in vals)
+
+
+def test_the_beat_cross_check_agrees_across_rates(onsets):
+    from djai.lean.analysis import xcheck_beatroot as B
+    res = {r: B.track(*onsets[r]) for r in RATES}
+    tempos = [v["tempo"] for v in res.values()]
+    assert all(abs(t - BPM) < 1.0 or abs(t - 2 * BPM) < 2.0 for t in tempos), tempos
+    assert max(tempos) - min(tempos) < 0.2, tempos

@@ -24,6 +24,7 @@ import numpy as np
 
 from ..grid import Grid, refine_grid
 from . import gridaudit
+from . import xcheck_beatroot
 from .schema import status_block
 
 # beat_interval_cv_pct is a reported diagnostic only: Beat This beats are frame-quantised (20 ms), which is
@@ -460,4 +461,4 @@ def build(ctx) -> dict:
     rec = ctx.caches.get("analysis")
     if not rec or not isinstance(rec.get("grid"), dict):
         return status_block("not_run", "analysis.json has no grid: track not analysed (beat_grid, PR-2)")
-    return block_from_record(rec, _load_beats(ctx))
+    return xcheck_beatroot.attach(ctx, block_from_record(rec, _load_beats(ctx)))   # package B3 wiring: beat_grid.crosscheck
