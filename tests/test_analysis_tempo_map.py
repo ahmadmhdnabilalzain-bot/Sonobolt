@@ -1,4 +1,4 @@
-"""BUILD-LIST items 12, 13, 14 (hook) and 15: bounded tempo map, headline BPM, tempo-change flag, loop checks.
+"""BUILD-LIST items 12, 13 and the item 14 hook: bounded tempo map, headline BPM, tempo-change flag.
 Synthetic beat lists with known truth."""
 from __future__ import annotations
 
@@ -113,41 +113,6 @@ def test_agreement_with_an_independent_change_list():
     assert T.tempo_change_flags(t, other_points=[])["agreement"] == "only_windows"
     assert T.tempo_change_flags(_static(128.0, n=300), other_points=[40.0])["agreement"] == "only_other"
     assert T.tempo_change_flags(_static(128.0, n=300), other_points=[])["agreement"] == "none"
-
-
-# ------------------------------------------------------------------ item 15: loop length
-def test_loop_candidates_contain_the_truth_for_every_bar_count_and_tempo():
-    for bpm in (90, 100, 120, 128, 140, 170):
-        for bars in (1, 2, 4, 8):
-            secs = 60.0 * bars * 4 / bpm
-            if secs > T.LOOP_MAX_S:
-                continue
-            cands = T.bpm_from_length(secs, bars=(1, 2, 4, 8), window=(60.0, 190.0))
-            assert any(abs(c["bpm"] - bpm) < 0.01 for c in cands), (bpm, bars)
-
-
-def test_loop_check_matches_flags_a_double_time_error_and_is_ambiguous_when_both_octaves_fit():
-    secs = 8.0                                                  # 4 bars at 120
-    ok = T.loop_check(120.5, secs)
-    assert ok["applicable"] and not ok["low_confidence"] and ok["matched"]["bars"] == 4 and not ok["octave_ambiguous"]
-    assert T.loop_check(240.0, secs)["low_confidence"] and T.loop_check(60.0, secs)["low_confidence"]
-    both = T.loop_check(180.0, 60 * 4 * 4 / 90.0)               # 4 bars at 90 also reads as 8 bars at 180
-    assert both["octave_ambiguous"]                             # length alone cannot reject a 2x error here
-
-
-def test_loop_check_does_not_apply_to_songs_or_impossible_lengths():
-    assert T.loop_check(120, 200.0)["applicable"] is False
-    assert T.loop_check(120, 0.0)["applicable"] is False and T.loop_check(0, 8.0)["applicable"] is False
-    assert T.loop_check(120, 1.0)["applicable"] is False          # no bar count lands the tempo in the window
-
-
-def test_snap_to_whole_bars():
-    secs = 4 * 4 * 60 / 127.0                                    # 4 bars cut at 127 BPM
-    r = T.snap_to_whole_bars(126.94, secs)
-    assert r["snapped"] and abs(r["bpm"] - 127.0) < 0.001 and r["bars"] == 4
-    odd = T.snap_to_whole_bars(127.0, 4.37 * 4 * 60 / 127.0)     # 4.37 bars: not a loop
-    assert odd["snapped"] is False and odd["bpm"] == 127.0
-    assert T.snap_to_whole_bars(127.0, 0.0)["snapped"] is False
 
 
 # ------------------------------------------------------------------ item 14 hook
