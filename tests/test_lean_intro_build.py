@@ -663,13 +663,14 @@ def test_cli_build_writes_the_edit_and_the_qa_report_and_never_touches_the_sourc
     assert sorted(p.name for p in tmp_path.iterdir()) == ["house.wav", "out", "stems"]      # nothing written beside the source
 
 
-def test_cli_build_refuses_with_a_reason_and_writes_no_audio(tmp_path, monkeypatch, capsys):
+def test_cli_build_writes_a_fallback_edit_where_main_refused_and_refuses_only_without_stems(tmp_path, monkeypatch, capsys):
     c, song = _write_song(tmp_path, "drift")
     monkeypatch.setattr("djai.lean.grid.estimate_beats", lambda path: (c.beats, c.downbeats))
     out = tmp_path / "out"
     cli.main(["intros", "build", str(song), "--stems", str(tmp_path / "stems"), "--out", str(out)])
-    assert "REFUSED no_loop_window" in capsys.readouterr().out
-    assert json.loads((out / "drift_qa.json").read_text())["reason"] == "no_loop_window" and not list(out.glob("*.wav"))
+    assert "edit written, tier " in capsys.readouterr().out                  # DJAI-413: main refused no_loop_window here
+    rep = json.loads((out / "drift_qa.json").read_text())
+    assert rep["tier_reasons"]["tier1"] == "no_loop_window" and rep["qa"]["tier"] == rep["tier"] and list(out.glob("*.wav"))
     cli.main(["intros", "build", str(song), "--stems", str(tmp_path / "nowhere"), "--out", str(out)])
     assert "REFUSED no_stems" in capsys.readouterr().out
     with pytest.raises(SystemExit):
