@@ -17,17 +17,20 @@ from __future__ import annotations
 
 import base64
 import json
+from pathlib import Path
 
 import numpy as np
 from scipy.signal import get_window
 
 from .bands import band_edges, reduce_bands
+from .schema import status_block
 
 DB_FLOOR = -120.0
 DB_MIN = -96.0
 DB_MAX = 0.0
 MIN_SAMPLES = 256
 STRIP_SCHEMA = "spectrum_strip/1"
+SIDECAR = "spectrum.json"
 CAP_BYTES_PER_4_MIN = 600_000
 DEFAULT_BANDS = 32
 DEFAULT_FPS = 10
@@ -43,6 +46,16 @@ def mono(x) -> np.ndarray:
     elif x.ndim != 1:
         raise ValueError("expected a mono or (frames, channels) signal")
     return np.nan_to_num(x, nan=0.0, posinf=0.0, neginf=0.0)
+
+
+def to_channels(x) -> list[np.ndarray]:
+    """Float64 channels of a mono or (frames, channels) signal (one array for mono); NaN/inf become 0."""
+    x = np.asarray(x, dtype=np.float64)
+    if x.ndim == 1:
+        return [mono(x)]
+    if x.ndim != 2 or x.shape[1] < 1:
+        raise ValueError("expected a mono or (frames, channels) signal")
+    return [mono(x[:, c]) for c in range(x.shape[1])]
 
 
 def to_dbfs(mean_square) -> np.ndarray:
@@ -152,8 +165,23 @@ def level_db(byte_values) -> np.ndarray:
     return DB_MIN + np.asarray(byte_values, dtype=np.float64) / 255.0 * (DB_MAX - DB_MIN)
 
 
-def record_block(doc: dict, file: str = "spectrum.json") -> dict:
+def record_block(doc: dict, file: str = SIDECAR) -> dict:
     """The ``spectrum`` block of analysis_record/1: a reference to the sidecar, not the data."""
     return {"file": file, "bands": doc["bands"], "fps": doc["fps"], "frames": doc["frames"],
             "db_min": doc["db_min"], "db_max": doc["db_max"], "encoding": "uint8 base64 (see file header)",
             "bytes": len(json.dumps(doc, separators=(",", ":")).encode("utf-8"))}
+
+
+def build(ctx) -> dict:
+    """Record block ``spectrum``: a reference to the sidecar ``spectrum.json`` that ``analyze`` wrote beside the
+    record. Read directly (not through the cache list) so a track without one is ``not_run``, not a QA flag."""
+    path = Path(ctx.track_dir) / SIDECAR
+    if not path.is_file():
+        return status_block("not_run", f"{SIDECAR} not found")
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        if doc.get("schema") != STRIP_SCHEMA:
+            return status_block("failed", f"{SIDECAR} is not a {STRIP_SCHEMA} file")
+        return record_block(doc, SIDECAR)
+    except (OSError, ValueError, KeyError, TypeError):
+        return status_block("failed", f"{SIDECAR} is malformed")

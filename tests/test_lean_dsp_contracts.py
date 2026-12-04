@@ -1,7 +1,6 @@
 """DSP contracts: filter responses at several rates, crossover sums, short and 8-bit inputs, no NaN or -Inf.
 
-All signals are generated here. Where a contract fails on today's code the test says so with the measured
-numbers (strict xfail, so it turns red the day the code is fixed and the marker must go).
+All signals are generated here.
 """
 from __future__ import annotations
 
@@ -90,18 +89,15 @@ def _crossover_deviation_db(rate):
 
 
 @pytest.mark.parametrize("rate", RATES)
-def test_the_three_band_split_sum_stays_inside_its_measured_envelope(rate):
-    """Today's split: sum of the three bands is -0.20 / +0.28 dB (44.1 kHz, tones 25 Hz..0.4 fs). Pins it so it cannot get worse."""
+def test_the_three_band_split_sums_to_unity_at_every_rate(rate):
+    """Before the fix the sum was -0.197 / +0.275 dB (44.1 kHz, worst near 127 Hz and 2.0 kHz); ``mid`` is now the remainder."""
     dev, _ = _crossover_deviation_db(rate)
-    assert dev.min() > -0.30 and dev.max() < 0.40, (dev.min(), dev.max())
+    assert np.abs(dev).max() < 0.01, (dev.min(), dev.max())
 
 
-@pytest.mark.xfail(strict=True, reason="waveform.split_bands sums to -0.197 / +0.275 dB at 44.1 kHz (worst near 127 Hz and "
-                   "2.0 kHz), not unity: the band-pass is not power-complementary to its neighbours. Not changed here: "
-                   "the waveform PR (#341) is not merged, and the fix (mid = x - low - high) moves the mid band's look.")
-def test_the_three_band_split_sums_to_unity_within_0_05_db():
-    dev, _ = _crossover_deviation_db(44100)
-    assert np.abs(dev).max() < 0.05
+def test_the_three_band_split_reconstructs_noise_to_float32_precision():
+    x = np.random.default_rng(7).normal(0, 0.2, 44100 * 2)
+    assert np.max(np.abs(sum(waveform.split_bands(x, 44100).values()) - x)) < 1e-6
 
 
 def test_the_mix_overlap_split_reconstructs_the_input_exactly():
@@ -154,7 +150,7 @@ def test_the_new_analysers_never_raise_and_never_output_nan_or_inf(name):
         "strip": spectrum.build_strip(x, rate),
         "bandwidth": bandwidth.measure(x, rate),
         "hum": hum.detect(x, rate),
-        "source_quality": source_quality.build(x, rate),
+        "source_quality": source_quality.compute(x, rate),
         "power_spectrum": spectrum.power_spectrum(x, rate)[1],
     }
     assert _all_finite(outputs) == []
@@ -194,8 +190,9 @@ def test_waveform_columns_are_finite_on_short_8_bit_silent_and_dc_input(name):
         assert all(np.all(np.isfinite(v)) for v in (*lvl.rms.values(), *lvl.peak.values()))
 
 
-@pytest.mark.xfail(strict=True, raises=ValueError, reason="waveform.compute_waveform raises ValueError ('input vector x must be "
-                   "greater than padlen') for inputs of 1..~15 samples: sosfiltfilt needs padlen samples. Not changed here "
-                   "(waveform.py is left alone until the waveform PR #341 merges).")
-def test_waveform_does_not_raise_on_a_one_sample_input():
-    waveform.compute_waveform(FIXTURES["one_sample"], 44100)
+@pytest.mark.parametrize("n", [1, 2, 3, 5, 15, 16, 30])
+def test_waveform_handles_inputs_of_a_few_samples(n):
+    x = 0.3 + 0.1 * (np.arange(n) % 2)
+    wf = waveform.compute_waveform(x, 44100)
+    assert all(np.all(np.isfinite(v)) for lvl in wf.levels.values() for v in (*lvl.rms.values(), *lvl.peak.values()))
+    assert np.allclose(sum(waveform.split_bands(x, 44100).values()), x, atol=1e-6)
