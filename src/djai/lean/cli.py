@@ -468,6 +468,10 @@ def main(argv=None) -> None:
     ip.add_argument("--out", type=Path, default=None, help="build: directory for <stem>_edit.wav, _qa.json, _qa.png")
     ip.add_argument("--energy", choices=("clean", "club", "hype"), default="club",
                     help="build: Transition Energy to try first; a failing QA falls back hype -> club -> clean")
+    ip.add_argument("--analysis", type=Path, default=None,
+                    help="build: analysis.json of the song (chorus 1 position for the effect picker). Default: the cached "
+                         "record in the stems or --out directory, else analyze.analyze runs and caches it in --out; "
+                         "without sections the report says pick_degraded")
     ip.add_argument("--bass", choices=("auto", "on", "off"), default="auto",
                     help="build: bass layer under the loop (auto: house/techno/reggaeton with no vocal in the loop)")
     ip.add_argument("--full-intro", action="store_true", help="keep the skit/pad/lead-in: no loop, no splice, no FX")
@@ -517,7 +521,7 @@ def main(argv=None) -> None:
                 else:
                     print(intro_render.format_build(intro_render.build_song(
                         s, args.stems / s.stem, args.out, level=args.energy, family=args.family, margin=args.margin,
-                        bass_layer={"auto": None, "on": True, "off": False}[args.bass])))
+                        bass_layer={"auto": None, "on": True, "off": False}[args.bass], analysis=args.analysis)))
             except Exception as e:       # one song never stops the batch
                 print(f"{s.name}: FAILED {type(e).__name__}: {e}")
         return
