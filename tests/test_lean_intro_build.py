@@ -640,7 +640,9 @@ def test_the_drift_fixture_is_flagged_by_the_plan_and_refused_at_the_loop_not_at
     This 12-bar fixture bends all the way through, so every loop window fails."""
     c, plan, r = edit_of("drift")
     assert plan["status"] == "ok" and "whole_song_drift" in plan["flags"]
-    assert r["status"] == "refused" and r["reason"] == "no_loop_window"
+    # refused at the loop: no window on the drum stem, or (the drums + bass retry for a drum stem below the dead-air floor) a
+    # window whose splice QA fails
+    assert r["status"] == "refused" and (r["reason"] == "no_loop_window" or r["reason"].startswith("qa_failed"))
 
 
 # --- the command: djai.lean intros build SONG --stems DIR --out DIR -----------------------------
@@ -683,8 +685,9 @@ def test_cli_build_refuses_with_a_reason_and_writes_no_audio(tmp_path, monkeypat
     monkeypatch.setattr("djai.lean.grid.estimate_beats", lambda path: (c.beats, c.downbeats))
     out = tmp_path / "out"
     cli.main(["intros", "build", str(song), "--stems", str(tmp_path / "stems"), "--out", str(out)])
-    assert "REFUSED no_loop_window" in capsys.readouterr().out
-    assert json.loads((out / "drift_qa.json").read_text())["reason"] == "no_loop_window" and not list(out.glob("*.wav"))
+    assert "REFUSED " in capsys.readouterr().out
+    reason = json.loads((out / "drift_qa.json").read_text())["reason"]
+    assert (reason == "no_loop_window" or reason.startswith("qa_failed")) and not list(out.glob("*.wav"))
     cli.main(["intros", "build", str(song), "--stems", str(tmp_path / "nowhere"), "--out", str(out)])
     assert "REFUSED no_stems" in capsys.readouterr().out
     with pytest.raises(SystemExit):

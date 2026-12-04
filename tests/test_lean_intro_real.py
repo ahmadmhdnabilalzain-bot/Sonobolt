@@ -24,6 +24,8 @@ def load(n: str) -> dict:
     d = json.loads((FIX / f"intro_real_{n}.json").read_text())
     d["att"] = np.array([np.nan if x is None else x for x in d["attack_downbeats_s"]], float)
     d["db"] = np.array(d["downbeats_s"], float)
+    d["att_mix_low"] = (np.array([np.nan if x is None else x for x in d["attack_downbeats_mix_low_s"]], float)
+                        if "attack_downbeats_mix_low_s" in d else None)
     return d
 
 
@@ -41,7 +43,7 @@ def plan(n: str, **kw) -> dict:
         return A.has_dj_intro(drums_db, np.zeros(10 ** 5, bool), 0.05, anchor_bar=bg, bar_s=bar_s)
 
     return A.plan_from_measurements(
-        first_audible=float(db[0]), downbeats=db, attack_all=d["att"], levels_all=np.where(np.isfinite(d["att"]), 1.0, 0.0),
+        first_audible=float(db[0]), downbeats=db, attack_all=d["att"], attack_alt_all=d["att_mix_low"], levels_all=np.where(np.isfinite(d["att"]), 1.0, 0.0),
         duration_s=dur, bars=bars, dj_info=dj, beats=np.array(d["beats_s"], float), family="pop", margin=0.5, **kw)
 
 
