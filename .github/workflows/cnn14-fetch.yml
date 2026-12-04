@@ -1,0 +1,29 @@
+name: Cnn14 fetch
+
+# Manual only. Downloads the PANNs Cnn14 checkpoint (Zenodo 3987831, CC-BY-4.0) and its label files, verifies them
+# against the size and MD5 pinned in src/djai/lean/tagger.py, builds the directory tagger.py expects and uploads it
+# ONLY to the private DRAFT release djai-private-models (a published release of that name is refused). Nothing goes to
+# Git or to a workflow artifact. Fails closed: any size, hash or shape mismatch stops the job before the upload.
+# No secrets: the job uses the workflow's own GITHUB_TOKEN for the release. tools/analysis/cnn14_fetch.py has the rules.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write   # create or update the private draft release. The job holds no other secret
+
+jobs:
+  fetch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - name: Download, verify, upload to the private draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PYTHONPATH: src
+        run: python tools/analysis/cnn14_fetch.py --dest "$RUNNER_TEMP/panns-cnn14" --upload

@@ -1,0 +1,80 @@
+name: Genre tags-only measurement
+
+# Manual only. Scores a licence-clean FMA small subset with the Cnn14 tags (no rhythm layer) on this CPU runner and runs the
+# measurement harness. Needs the model directory in the private draft release djai-private-models (run cnn14-fetch.yml
+# first; this job fails if it is missing). Only FMA tracks whose licence is plain CC-BY or CC0 / public domain are used
+# (tools/analysis/genre_tag_measure.py: no NC, ND or SA). Audio and scores never go to Git or to a workflow artifact:
+# scores.csv, report.json and cost.json go to the private draft release djai-private-measurements; the summary is printed.
+# Result wording: "implemented", "measured on these tracks", never "listening accepted".
+on:
+  workflow_dispatch:
+    inputs:
+      per_class:
+        description: tracks per FMA genre to score (4 genres; about 4 to 8 s of CPU each)
+        default: '100'
+        type: string
+
+permissions:
+  contents: write   # read the private model release, write the private measurement release. No other secret
+
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PYTHONPATH: src
+      FMA_BASE: https://os.unil.cloud.switch.ch/fma
+      PER_CLASS: ${{ inputs.per_class }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - name: Free runner disk (fma_small.zip is 7.2 GB)
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+      - name: Install ffmpeg and the CPU Python packages
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+          pip install -c constraints-lean.txt numpy scipy soundfile soxr
+          pip install -c constraints-lean.txt --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple torch
+      - name: Cnn14 model directory from the private release (fails if absent)
+        run: |
+          mkdir -p models/panns-cnn14
+          gh release download djai-private-models -R "$GITHUB_REPOSITORY" -p panns-cnn14-model.tar.gz -D "$RUNNER_TEMP"
+          tar -xzf "$RUNNER_TEMP/panns-cnn14-model.tar.gz" -C models/panns-cnn14
+          python -c "from djai.lean import tagger; print('Cnn14 verified:', tagger.installed_manifest()['classes'], 'classes')"
+      - name: FMA metadata and the licence-clean subset
+        run: |
+          mkdir -p "$RUNNER_TEMP/fma" out
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/fma/fma_metadata.zip" "$FMA_BASE/fma_metadata.zip"
+          sha256sum "$RUNNER_TEMP/fma/fma_metadata.zip"
+          unzip -q -o "$RUNNER_TEMP/fma/fma_metadata.zip" fma_metadata/tracks.csv -d "$RUNNER_TEMP/fma"
+          python tools/analysis/genre_tag_measure.py select "$RUNNER_TEMP/fma/fma_metadata/tracks.csv" out/subset.csv out/paths.txt --per-class "$PER_CLASS"
+      - name: FMA small audio (only the selected files are kept)
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/fma/fma_small.zip" "$FMA_BASE/fma_small.zip"
+          sha256sum "$RUNNER_TEMP/fma/fma_small.zip"
+          unzip -q -o "$RUNNER_TEMP/fma/fma_small.zip" $(cat out/paths.txt | tr '\n' ' ') -d "$RUNNER_TEMP/fma-audio"
+          rm "$RUNNER_TEMP/fma/fma_small.zip"
+          find "$RUNNER_TEMP/fma-audio" -name '*.mp3' | wc -l
+      - name: Score with the Cnn14 tags (CPU)
+        run: python tools/analysis/genre_tag_measure.py score out/subset.csv "$RUNNER_TEMP/fma-audio" out/scores.csv out/cost.json
+      - name: Measurement harness
+        run: |
+          python -m djai.lean.genre_fit.measure out/scores.csv out/report.json --classes Electronic,Hip-Hop,Pop,Rock
+          python -c "import json; r=json.load(open('out/report.json')); print(json.dumps({k: r[k] for k in ('n_tracks','n_artists','top1','top3','macro_f1','split')}, indent=1)); print(json.dumps(r['per_class'], indent=1)); print(json.dumps(r['coverage_vs_accuracy'], indent=1)); print(json.dumps(json.load(open('out/cost.json')), indent=1))"
+      - name: Results to the private draft release djai-private-measurements (never Git, never an artifact)
+        run: |
+          python - <<'PY'
+          import sys
+          sys.path.insert(0, ".")
+          from tools.analysis.cnn14_fetch import ensure_draft
+          ensure_draft("djai-private-measurements")
+          PY
+          zip -q "$RUNNER_TEMP/genre-tags-$GITHUB_RUN_ID.zip" out/scores.csv out/report.json out/cost.json out/subset.csv
+          gh release upload djai-private-measurements "$RUNNER_TEMP/genre-tags-$GITHUB_RUN_ID.zip" --clobber -R "$GITHUB_REPOSITORY"
