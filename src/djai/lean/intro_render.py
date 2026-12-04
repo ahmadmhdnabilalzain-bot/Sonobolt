@@ -149,7 +149,7 @@ def render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan: 
 
 def _render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan: dict, *, level: str = "club",
                 family: str | None = None, bass_layer: bool | None = None, seed: int = 0,
-                sections: dict | None = None, tease: str = "tease", key=None) -> dict:
+                sections: dict | None = None, tease: str = "tease", key=None, keep_failed: bool = False) -> dict:
     """One edit for a ``plan_anchor`` result with ``status == "ok"`` and a loop. ``level``: the Transition Energy to try
     first; it falls back Hype -> Club -> Clean on a QA failure. ``bass_layer``: ``None`` = the family default.
     ``sections``: ``{"chorus1_s", "verse_s"}`` in source seconds (from the analysis record; None = unknown, the rules that
@@ -158,7 +158,9 @@ def _render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan:
     (``out["tease"]["reason"]``) or that fails QA falls back to drums + the bass layer, then to PR-2's intro, before any
     refusal (``redrum_not_built``, a track that opens on its own riff, falls back to drums too). Where the picker chose the scratch, the tease yields its last-bar hit.
     ``key``: a ``setplan.estimate_key`` dict or a callable returning one (called only when the melody tease failed).
-    ``status`` is ``ok`` (``audio``, ``edit``, ``qa``, ``layers`` set), or ``refused`` with ``reason``."""
+    ``keep_failed`` (DJAI-413: QA advises, it does not delete audio): when every attempt fails QA, return the attempt with the
+    fewest failed checks as ``status == "ok_with_issues"`` (``qa.failed`` lists them) instead of ``refused``.
+    ``status`` is ``ok`` (``audio``, ``edit``, ``qa``, ``layers`` set), ``ok_with_issues`` or ``refused`` with ``reason``."""
     if tease not in intro_tease.TEASES:
         raise ValueError(f"tease must be one of {intro_tease.TEASES}, not {tease!r}")
     out: dict = {"status": "refused", "reason": None, "flags": list(plan.get("flags", []))}
@@ -258,6 +260,7 @@ def _render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan:
     if tease_on:
         tz = intro_tease.plan_tease(stems, rate, grid, plan, {"pre": rl["preroll"], "period": period, "entry": entry,
                                                               "beat": beat}, family=family, sections=sections, key=key)
+    best = None                                  # keep_failed: the attempt with the fewest failed checks
     tz_failed: list[str] = []                    # the gates the tease failed, for the drums-only fallback's reason
     # variants, in order: the tease with the bass layer; the bass layer alone; PR-2's intro (only after a tease request)
     variants = ([(tz, True)] if tz["status"] == "used" else []) + ([(None, True), (None, False)] if tease_on else
@@ -301,6 +304,10 @@ def _render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan:
             out["attempts"].append({"level": lvl, "effects": effects, "flags": fl, "passed": qa.passed,
                                     "failed": qa.failed, "tease": use is not None, "bass_blend": with_bass and tease_on,
                                     "tease_yielded_to_scratch": use is not None and "scratch" in effects, "makeup_db": makeup})
+            if keep_failed and (best is None or len(qa.failed) < len(best["qa"].failed)):
+                best = {"audio": audio, "edit": edit, "qa": qa, "level_used": lvl,
+                        "layers": {"drums": drums_b, "bass": (bass_early + bass_late) if with_bass and tease_on else None,
+                                   "tease": tz_layer}}
             if qa.passed:
                 out.update(status="ok", reason=None, audio=audio, edit=edit, qa=qa, level_used=lvl,
                            layers={"drums": drums_b, "bass": (bass_early + bass_late) if with_bass and tease_on else None,
@@ -318,6 +325,9 @@ def _render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan:
             tz_failed = sorted({c for a in out["attempts"] if a["tease"] for c in a["failed"]})
     out["reason"] = "qa_failed: " + ", ".join(qa.failed)
     out["qa"] = qa
+    if best is not None:
+        out.update(status="ok_with_issues", reason="qa_failed: " + ", ".join(best["qa"].failed), **best)
+        out["tease"] = {"requested": tease, "status": "drums_fallback", "reason": "qa_failed"}
     return out
 
 
@@ -396,28 +406,45 @@ def build_song(song: str | Path, stems_dir: str | Path, out_dir: str | Path, *, 
 
 def _build(song: Path, files: dict[str, Path], out_dir: Path, rep: dict, level: str, family: str | None,
            margin: float | None, bass_layer: bool | None, analysis: str | Path | None, tease: str = "tease") -> None:
-    from . import grid, intro_anchor         # deferred: Beat This and the analysis modules are heavy
+    from . import grid, intro_anchor, intro_fallback         # deferred: Beat This and the analysis modules are heavy
     mix = audio_io.load(song)
     warn = bandwidth_warning(mix, SAMPLE_RATE)
     rep["warnings"] = [warn] if warn else []
     stems = _load_stems(files, len(mix))
-    beats, downbeats = grid.estimate_beats(str(song))
-    plan = intro_anchor.plan_anchor(mix, stems["drums"], stems["vocals"], SAMPLE_RATE, downbeats, family=family,
-                                    margin=margin, beats=beats)
-    rep["plan"] = {k: v for k, v in plan.items() if k != "qualifying"}
-    if plan["status"] != "ok":
-        rep["reason"] = plan["reason"]
-        return
-    sections, why = find_sections(song, files, out_dir, analysis)
-    if why:
-        rep["pick_degraded"] = why
-    r = render_edit(mix, stems, SAMPLE_RATE, plan, level=level, family=family, bass_layer=bass_layer,
-                    seed=zlib.crc32(song.stem.encode()),
-                    sections=sections, tease=tease, key=_key_of(stems, SAMPLE_RATE))
-    rep.update({k: v for k, v in r.items() if k not in ("audio", "edit", "qa", "layers")})
+    try:
+        beats, downbeats = grid.estimate_beats(str(song))
+    except Exception as exc:          # no tracker output is not a reason for no intro: tier 4 needs no grid (DJAI-413)
+        beats, downbeats = np.zeros(0), np.zeros(0)
+        rep["warnings"].append(f"beat_tracker_failed: {type(exc).__name__}")
+    seed = zlib.crc32(song.stem.encode())
+    plan, sections, r = None, None, None
+    try:
+        plan = intro_anchor.plan_anchor(mix, stems["drums"], stems["vocals"], SAMPLE_RATE, downbeats, family=family,
+                                        margin=margin, beats=beats)
+        rep["plan"] = {k: v for k, v in plan.items() if k != "qualifying"}
+        if plan["status"] == "ok":
+            sections, why = find_sections(song, files, out_dir, analysis)
+            if why:
+                rep["pick_degraded"] = why
+            r = render_edit(mix, stems, SAMPLE_RATE, plan, level=level, family=family, bass_layer=bass_layer, seed=seed,
+                            sections=sections, tease=tease, key=_key_of(stems, SAMPLE_RATE), keep_failed=True)
+            rep.update({k: v for k, v in r.items() if k not in ("audio", "edit", "qa", "layers")})
+    except Exception as exc:          # tier 1 failed hard: the fallback chain still builds an intro (DJAI-413)
+        r = {"status": "refused", "reason": f"error: {type(exc).__name__}: {exc}"}
+    if plan is not None and plan["status"] != "ok":
+        r = {"status": "refused", "reason": plan["reason"]}
+    if r["status"] == "refused":
+        tier1 = r["reason"]
+        r = intro_fallback.build(mix, stems, SAMPLE_RATE, plan=plan, downbeats=downbeats, beats=beats, tier1=tier1,
+                                 family=family, sections=sections, seed=seed, render=render_edit)
+        rep.update({k: v for k, v in r.items() if k not in ("audio", "edit", "qa", "layers", "status", "reason")})
+    else:
+        r.update(tier=1, tier_name=intro_fallback.TIER_NAMES[1], tier_reasons={})
+        rep.update(tier=1, tier_name=intro_fallback.TIER_NAMES[1], tier_reasons={})
     if "qa" in r:
         rep["qa"] = r["qa"].to_json()
-    if r["status"] != "ok":
+        rep["qa"]["tier"] = r.get("tier")
+    if r["status"] == "refused":
         rep["reason"] = r["reason"]
         return
     try:                                      # the PNG is a diagnostic, not a gate: its failure never refuses the edit
@@ -426,17 +453,20 @@ def _build(song: Path, files: dict[str, Path], out_dir: Path, rep: dict, level: 
         rep["qa"]["png"] = None
         rep["warnings"].append(f"png_unavailable: {type(exc).__name__}")
     audio_io.save_wav(out_dir / f"{song.stem}_edit.wav", r["audio"], SAMPLE_RATE)      # last: nothing after it can refuse
-    rep["status"], rep["reason"] = "ok", None
+    rep["status"] = r["status"]
+    rep["reason"] = None if r["status"] == "ok" else r["reason"]
 
 
 def format_build(rep: dict) -> str:
-    if rep["status"] != "ok":
-        return f"{rep['song']}: REFUSED {rep['reason']}" + (f"  WARNING {', '.join(rep['warnings'])}"
-                                                           if rep.get("warnings") else "")
-    w = rep["loop_window"]
     warn = f"  WARNING {', '.join(rep['warnings'])}" if rep.get("warnings") else ""
+    if rep["status"] not in ("ok", "ok_with_issues"):
+        return f"{rep['song']}: REFUSED {rep['reason']}" + warn
+    tier = f"tier {rep.get('tier')} {rep.get('tier_name')}"
+    w = rep.get("loop_window") or {}
+    where = f", loop bars {w['bar']}-{w['bar'] + 4} (total {w['total']})" if rep.get("tier") in (1, 2) and w else ""
     tz = rep.get("tease") or {}
     tease = f", tease {tz.get('status')}" + (f" ({tz.get('mode')})" if tz.get("status") == "used" else
-                                              f" ({tz.get('reason')})" if tz.get("reason") else "")
-    return (f"{rep['song']}: edit written, level {rep['level_used']}, loop bars {w['bar']}-{w['bar'] + 4} "
-            f"(total {w['total']}){tease}, QA passed; {rep['qa']['png'] or 'no PNG'}{warn}")
+                                              f" ({tz.get('reason')})" if tz.get("reason") else "") if tz else ""
+    qa = "QA passed" if rep["status"] == "ok" else f"QA ISSUES {', '.join(rep['qa']['failed'])}"
+    return (f"{rep['song']}: edit written, {tier}, level {rep.get('level_used')}{where}{tease}, {qa}; "
+            f"{rep['qa']['png'] or 'no PNG'}{warn}")
