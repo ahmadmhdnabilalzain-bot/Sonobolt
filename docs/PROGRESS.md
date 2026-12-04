@@ -1,5 +1,11 @@
 # Implementation and verification record
 
+## 3 December 2026 — One mix, no options (#366)
+
+The customer picks no style or length: one DJ mix, each track audible for at most 120 s (planned by `djedit`, a longer
+song is left out, a render that breaks it is held), priced as the estimate from the songs at AED 99/h per minute with a
+hold equal to that price. The one choice is clean or explicit. Left main: web/fullsongs.py (full-song downloads) removed by #366; restore from commit 5beb4b760fb55c3d90dc8151462da549f8eb0def.
+
 ## 10 November 2026 — Two mix shapes, ordered by energy and BPM together (DJAI-230, DJAI-234)
 
 The Create page offers two movements, English and Arabic: "Low to high: build the energy, end on a peak" (default,

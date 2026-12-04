@@ -58,7 +58,7 @@ PAYMENT_STATUS = {          # payment state -> (invoice status, note)
     "captured": ("paid", "paid by card"),
     "released": (STATUS_UNPAID, "unpaid (the card hold was released; nothing was charged)"),
     "refunded": (STATUS_UNPAID, "refunded to your card")}
-PRESET_AR = {**{k: p["label_ar"] for k, p in pricing.PRESETS.items()}, "clean": "مكس نظيف"}   # ..., clean mix
+PRESET_AR = {**{k: p["label_ar"] for k, p in pricing.PRESETS.items()}}
 BILLING_QUOTED = ("quote for the requested length; the final amount is set from the delivered "
                   "mix length when the mix is ready, never more than this quote")
 BILLING_FINAL = "billed for the delivered mix length (pro-rata per minute, at most the quote)"
@@ -103,8 +103,6 @@ class InvoiceStore:
             now = self.clock()
             number = self._next_number(datetime.fromtimestamp(now, timezone.utc).year)
             unit = {"mix_per_hour": pricing.money(pricing.RATE_PER_HOUR)}
-            if quote["clean"]:
-                unit["clean_per_hour"] = pricing.money(pricing.CLEAN_PER_HOUR)
             inv = {"number": number, "issued_at": now, "issued_at_iso": iso(now),
                    "seller": SELLER, "seller_details": self.seller, "job_id": job_id,
                    "customer": {"name": customer.get("name", ""), "email": customer.get("email", "")},
@@ -114,7 +112,6 @@ class InvoiceStore:
                    "requested": {"hours": quote["hours"], "minutes": quote["minutes"],
                                  "length": quote["length"]},
                    "delivered": None,
-                   "clean": quote["clean"],
                    "unit_prices": unit,
                    "quote": {"lines": quote["lines"], "total_amount": quote["total_amount"]},
                    "quoted_total": quote["total_amount"],
@@ -143,7 +140,7 @@ class InvoiceStore:
                 return inv
             inv.setdefault("requested", {"hours": inv["hours"], "minutes": inv["minutes"], "length": inv["length"]})
             inv.setdefault("quoted_total", inv["total_amount"])      # invoices issued before DJAI-067
-            q = {"preset": inv["preset"], "clean": inv["clean"], "minutes": inv["requested"]["minutes"],
+            q = {"preset": inv["preset"], "minutes": inv["requested"]["minutes"],
                  "total_amount": inv["quoted_total"]}
             b = pricing.bill_delivered(q, delivered_seconds)
             inv["delivered"] = {"duration_s": b["delivered_seconds"], "minutes": b["delivered_minutes"],
@@ -349,9 +346,6 @@ def render_html(inv: dict, retention_hours: float = 24) -> str:
                        f"at most {maximum}",
                        f"قيد الانتظار — يُحدَّد المبلغ النهائي وفق المدة المسلَّمة عند جاهزية المكس، بحد أقصى {maximum}")
         # "pending: the final amount is set by the delivered length when the mix is ready, at most ..."
-    clean_row = (f"<dt class=\"pair\">{bi('Clean mix', 'مكس نظيف')}</dt><dd class=\"pair\">"
-                 f"{bi('yes — requested (clean processing is a later feature)', 'نعم — مطلوب (المعالجة النظيفة ميزة لاحقة)')}</dd>"
-                 if inv["clean"] else "")          # "yes, requested (clean processing is a later feature)"
     final = inv.get("billing", "final") == "final"
     total_label = bi(f"Total ({cur})" if final else f"Quoted total (maximum) ({cur})",
                      "الإجمالي (درهم إماراتي)" if final else "إجمالي عرض السعر (الحد الأقصى) (درهم إماراتي)")
@@ -437,7 +431,6 @@ def render_html(inv: dict, retention_hours: float = 24) -> str:
   <dt class="pair">{bi('Style', 'النوع')}</dt><dd class="pair">{bi(inv['preset_label'], PRESET_AR.get(inv['preset'], ''))}</dd>
   <dt class="pair">{bi('Requested length', 'المدة المطلوبة')}</dt><dd class="pair">{bi(f"{req['length']} ({req['hours']:g} h)", _length_ar(req.get('minutes', round(req['hours'] * 60))))}</dd>
   <dt class="pair">{bi('Delivered length', 'المدة المسلَّمة')}</dt><dd class="pair">{delivered}</dd>
-  {clean_row}
  </dl>
 </section>
 <section>

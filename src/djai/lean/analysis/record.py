@@ -10,17 +10,18 @@ from __future__ import annotations
 import json
 import os
 from dataclasses import dataclass, field
+from typing import Callable
 from pathlib import Path
 
 from djai import __version__
 
-from . import (beat_grid, bpm_window, clean_edit, explicit, genre_record, key, lyrics_record, metadata, schema,
-               sections, timeline, waveform_record)
+from . import (audit, beat_grid, bpm_window, clean_edit, explicit, genre_record, key, lyrics_record, metadata,
+               preflight, schema, sections, timeline, waveform_record)
 from .schema import SCHEMA_ID, status_block
 
 RECORD_NAME = "analysis_record.json"
 CACHES = {"analysis": "analysis.json", "structure": "structure.json", "profile": "profile.json",
-          "waveform": "waveform_v2.json"}
+          "waveform": "waveform_v2.json", "music": "music.json"}
 RUNS_ON = "own-machine"
 
 
@@ -34,6 +35,8 @@ class TrackContext:
     flags: list = field(default_factory=list)
     audio_path: Path | None = None            # private input for tag reading; never copied to the record
     filename: str | None = None
+    # (start_s, end_s) -> (stems_or_mix, rate): audio for one span, for features that need it (key.section_keys).
+    audio_loader: Callable | None = None
 
 
 def _load_json(path: Path, flags: list, name: str):
@@ -122,6 +125,10 @@ def assemble(track_dir: str | Path, *, track_id: str | None = None, audio_path: 
     tl, bad = _guard(timeline.build, ctx)                 # optional block: the delivered file's playback lead
     if bad or tl is not None:
         blocks["timeline"] = bad or tl
+    au, bad = _guard(audit.build, ctx)                    # optional block: upload silence audit
+    blocks["audit"] = bad or au
+    pf, bad = _guard(preflight.build, ctx)                # optional block: flags on the source file
+    blocks["preflight"] = bad or pf
     sec, bad = _guard(sections.build, ctx)
     if bad or not isinstance(sec, dict) or "sections" not in sec or "sections_status" not in sec:
         sec = {"sections": [], "sections_status": bad or status_block("failed", "sections module returned no blocks")}
@@ -135,12 +142,18 @@ def assemble(track_dir: str | Path, *, track_id: str | None = None, audio_path: 
                 break
             lyr = nxt
 
+    content = (sec.get("sections_status") or {}).get("content")          # first/last sound, from the waveform
+    src_block = _source(ctx)
+    if isinstance(content, dict):
+        src_block["content_start_s"] = content["content_start_s"]
+        src_block["content_end_s"] = content["content_end_s"]
+
     status_of = {**blocks, "lyrics": lyr, "sections": sec["sections_status"]}
     marked = {n: b["status"] for n, b in sorted(status_of.items()) if schema.is_status_block(b)}
     limits = ["Scores and confidences are heuristic rankings, not probabilities.",
               "A block marked not_run or failed was not produced for this track."]
     record = {
-        "schema": SCHEMA_ID, "track_id": ctx.track_id, "source": _source(ctx), "engine": _engine(ctx),
+        "schema": SCHEMA_ID, "track_id": ctx.track_id, "source": src_block, "engine": _engine(ctx),
         "processing": _processing(ctx), "metadata": meta, **blocks, **sec, "lyrics": lyr,
         "qa": {"status": "degraded" if flags or "failed" in marked.values() else "ok",
                "flags": flags + [f"{n}_{state}" for n, state in marked.items()], "limits": limits},

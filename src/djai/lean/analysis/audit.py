@@ -76,3 +76,23 @@ def window_valid(report: dict, start_s: float, end_s: float, *, min_share: float
     v = np.asarray(report["valid"], bool)
     a, b = max(0, int(start_s // fs)), min(len(v), int(np.ceil(end_s / fs)))
     return bool(b > a and v[a:b].mean() >= min_share)
+
+
+def summary(report: dict) -> dict:
+    """The record form: the report without the per-frame ``valid`` list (one flag per 100 ms is too long for a
+    multi-hour upload)."""
+    return {k: v for k, v in report.items() if k != "valid"}
+
+
+def build(ctx) -> dict:
+    """Record block ``audit``: ``{"silence": summary}`` for the delivered file, or a status block without audio."""
+    from .. import audio_io
+    from .schema import status_block
+    path = getattr(ctx, "audio_path", None)
+    if path is None or not path.is_file():
+        return status_block("not_run", "no audio file given to audit")
+    try:
+        x = audio_io.load(path)
+    except Exception as exc:                       # decode failure: marked, not raised
+        return status_block("failed", f"{type(exc).__name__} decoding the file")
+    return {"silence": summary(silence_report(x, audio_io.SAMPLE_RATE))}

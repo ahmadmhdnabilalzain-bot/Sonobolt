@@ -6,6 +6,7 @@ import logging
 import subprocess
 
 import numpy as np
+import pytest
 from test_lean_golden import RATE, _song
 
 from djai import __version__
@@ -13,6 +14,7 @@ from djai.lean import manifest
 from djai.lean.mix import plan, render
 
 
+@pytest.mark.slow
 def test_render_writes_the_manifest_into_mix_report(tmp_path, monkeypatch):
     monkeypatch.delenv("DJAI_SOUND_LIB", raising=False)
     decks = [_song("alpha", 124.0, 12, 1, 110.0, exit_bar=10, hold=2), _song("bravo", 124.0, 12, 2, 146.83)]

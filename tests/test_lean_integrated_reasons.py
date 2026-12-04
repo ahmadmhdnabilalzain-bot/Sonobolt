@@ -424,8 +424,8 @@ def test_190_songs_read_each_song_once_and_compare_hashes(monkeypatch):
     assert took < 2.0, took
 
 
-@pytest.mark.parametrize("preset, ran", [("dj", ["upgrade", "structure", "music"]), ("full", ["upgrade", "structure"])])
-def test_the_job_pipeline_runs_the_music_step_on_a_dj_mix_only(preset, ran):
+@pytest.mark.parametrize("preset, ran", [("dj", ["upgrade", "structure", "music"])])          # the one mix (owner, 3 Dec 2026)
+def test_the_job_pipeline_runs_the_music_step_on_the_mix(preset, ran):
     from pathlib import Path
 
     from djai.lean.web.pipeline import JobRun

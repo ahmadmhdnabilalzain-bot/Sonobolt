@@ -86,24 +86,66 @@ SCHEMA: dict = {
                 "tempo_map": {"type": "array", "items": _obj(["start_s", "end_s", "bpm", "start_beat"], {
                     "start_s": _NUM, "end_s": _NUM, "bpm": _NUM, "start_beat": {"type": "integer"}})},
                 "bar_confidence": _NUMS, "phase_shifts": {"type": "array"}, "high_precision": {"type": "object"},
+                # optional timing blocks (BUILD-LIST package A); each is absent when its stage did not run
+                "stability": {"type": "object"},   # may carry an optional ``beat_support`` object
+                "timing": {"type": "object"}, "hot_start": {"type": "object"}, "half_beat": {"type": "object"},
+                "grid_qa": {"type": "object"}, "downbeat_evidence": {"type": "object"},
+                "start_prior": {"type": "object"},
                 # --- package B3: cross-check by an independent tracker (BUILD-LIST item 14), optional ---
-                "crosscheck": {"type": "object"}
-                # --- end package B3 block ---
-            })),
+                "crosscheck": {"type": "object"}})),
         # optional: the playback-lead contract of the delivered file (analysis/timeline.py)
         "timeline": _block(_obj(["playback_lead_ms", "codec", "gapless_info"], {
             "analysis_decoder": _STR, "codec": _STR, "sample_rate": {"type": ["integer", "null"]},
             "start_time_ms": _NUM_OR_NULL, "frame_ms": _NUM_OR_NULL, "gapless_info": {"type": ["boolean", "null"]},
             "playback_lead_ms": _NUM, "assumption": _STR_OR_NULL, "warnings": {"type": "array", "items": _STR}})),
+        # optional: upload silence audit at a -70 dBFS RMS convention (analysis/audit.py)
+        "audit": _block(_obj(["silence"], {"silence": _obj(["lead_s", "tail_s", "gaps", "rms_floor_dbfs"], {
+            "lead_s": _NUM, "tail_s": _NUM, "longest_gap_s": _NUM, "gaps": {"type": "array"},
+            "digital_zero_share": _NUM, "rms_floor_dbfs": _NUM, "frame_s": _NUM, "duration_s": _NUM,
+            "valid_share": _NUM, "kind": _STR})})),
+        # optional: flags on the source file, read before decoding (analysis/preflight.py); flags, not gates
+        "preflight": _block(_obj(["channels", "truncated"], {
+            "channels": {"type": "integer"}, "mono_source": {"type": "boolean"}, "dual_mono": {"type": "boolean"},
+            "anti_phase": {"type": "boolean"}, "silent_channel": {"type": "boolean"},
+            "edge_silence": {"type": "boolean"}, "abrupt_end": {"type": "boolean"}, "truncated": {"type": "boolean"},
+            "short_decode": {"type": "boolean"}, "lead_s": _NUM, "tail_s": _NUM, "sample_rate": {"type": "integer"},
+            "decoded_s": _NUM, "container_s": _NUM_OR_NULL, "rms_floor_dbfs": _NUM,
+            "ffmpeg_error_count": {"type": "integer"}, "kind": _STR})),
         "key": _block(_obj(["camelot", "traditional", "margin", "ambiguous", "method"], {
             "camelot": {"type": "string", "pattern": "^(1[0-2]|[1-9])[AB]$"}, "traditional": _STR,
             "tonic": _STR, "mode": {"enum": ["major", "minor"]}, "enharmonic": _STR, "margin": _NUM,
             "runner_up": {"type": ["object", "null"]}, "ambiguous": {"type": "boolean"},
-            "changes": {"type": "array"}, "method": _STR})),
+            "changes": {"type": "array"}, "method": _STR,
+            "section_keys": {"type": "array", "items": _obj(["start", "end", "camelot", "traditional", "margin"], {
+                "start": _NUM, "end": _NUM, "camelot": {"type": "string", "pattern": "^(1[0-2]|[1-9])[AB]$"},
+                "traditional": _STR, "margin": _NUM, "ambiguous": {"type": "boolean"}})},
+            "section_keys_basis": {"enum": ["sections", "fixed_30s"]}, "section_keys_note": _STR,
+            "second_method": _block(_obj(["camelot", "traditional", "margin", "method"], {
+                "camelot": {"type": "string", "pattern": "^(1[0-2]|[1-9])[AB]$"}, "traditional": _STR,
+                "tonic": _STR, "mode": {"enum": ["major", "minor"]}, "margin": _NUM, "correlation": _NUM,
+                "runner_up": {"type": ["object", "null"]}, "tuning_cents": _NUM, "tuning_strength": _NUM,
+                "bass_weight": _NUM, "method": _STR, "note": _STR})),
+            "tuning_cents": _NUM,
+            "key_segments": {"type": "array", "items": _obj(["start_bar", "end_bar", "camelot", "traditional"], {
+                "start_bar": {"type": "integer"}, "end_bar": {"type": "integer"},
+                "camelot": {"type": "string", "pattern": "^(1[0-2]|[1-9])[AB]$"}, "traditional": _STR})},
+            "key_segments_note": _STR,
+            "method_agreement": _obj(["agrees", "relation"], {
+                "agrees": {"type": "boolean"}, "relation": _STR, "voted": {"type": "boolean"}})})),
         "waveform": _block(_obj(["file", "bands", "levels", "per_column", "encoding", "bytes"], {
             "file": _STR, "bands": {"type": "array", "items": _STR}, "levels": {"type": "array"},
             "per_column": {"type": "array", "items": _STR}, "encoding": _STR,
             "bytes": {"type": "integer", "minimum": 0}})),
+        # Optional, additive (not in "required"): older records stay valid.
+        "spectrum": _block(_obj(["file", "bands", "fps", "frames", "db_min", "db_max", "encoding", "bytes"], {
+            "file": _STR, "bands": {"type": "integer", "minimum": 1}, "fps": _NUM,
+            "frames": {"type": "integer", "minimum": 0}, "db_min": _NUM, "db_max": _NUM, "encoding": _STR,
+            "bytes": {"type": "integer", "minimum": 0}})),
+        "source_quality": _block(_obj(["obw99_hz", "cutoff_hz", "lossy_likely", "hum", "mains_hz"], {
+            "obw99_hz": _NUM_OR_NULL, "cutoff_hz": _NUM_OR_NULL, "lossy_likely": {"type": ["boolean", "null"]},
+            "bandwidth_status": _STR, "hum": {"type": ["boolean", "null"]}, "mains_hz": _NUM_OR_NULL,
+            "hum_harmonics_hz": _NUMS, "hum_level_dbfs": _NUM_OR_NULL, "hum_status": _STR,
+            "score_kind": {"const": "heuristic"}})),
         "sections": {"type": "array", "items": _obj(
             ["label", "start_s", "end_s", "start_bar", "end_bar", "bars", "label_source", "score", "score_kind",
              "reason"], {
@@ -128,7 +170,8 @@ SCHEMA: dict = {
                 "id": {"type": "integer"}, "text": _STR, "start_s": _NUM, "end_s": _NUM, "p": _NUM_OR_NULL,
                 "explicit": {"type": "boolean"}, "lang": _STR_OR_NULL})},
             "explicit": {"oneOf": [{"type": "boolean"}, {"$ref": "#/$defs/status_block"}]},
-            "explicit_spans": {"type": "array"}, "wordlists": {"type": "object"},
+            "explicit_spans": {"type": "array"},
+            "explicit_reason": {"enum": ["arabic_song_clean_by_policy"]}, "wordlists": {"type": "object"},
             "clean": {"type": "object"}, "limits": {"type": "array", "items": _STR}})),
         "qa": _obj(["status", "flags", "limits"], {
             "status": {"enum": ["ok", "degraded"]}, "flags": {"type": "array", "items": _STR},

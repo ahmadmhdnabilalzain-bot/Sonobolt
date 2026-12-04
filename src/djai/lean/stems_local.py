@@ -7,6 +7,8 @@
   No model has a non-commercial licence; what each weights file's licence actually says is in third_party/. No
   averaging, genre routing, band mixing or post-models: the research measured each, and the judge marked them down or
   they gained nothing.
+* ``recipe="sonobolt"`` (opt-in, not the default): the Sonobolt audio splitter, ``stems_sonobolt.py``: drums,
+  a real ``bass`` stem, vocals; ``other`` is the melody and ``melody`` the old drums-and-vocals residual.
 * ``recipe="launch"`` keeps the 4 Nov recipe for comparison: drums BS-Roformer 4-stem, vocals Mega53 blended with
   BS-Roformer 4-stem, bass Mega53.
 * Weights come from pinned URLs, checked by SHA-256 and loaded with ``weights_only=True``.
@@ -79,6 +81,8 @@ SETTINGS = {
     "tonal": {"beta": 2.0, "lo_hz": 250.0, "hi_hz": 2000.0, "frames": 31},   # None turns it off
     "deecho": {"hz": 3000.0, "pre_ms": 30.0, "atten_db": 12.0},              # None turns it off
     "bass": True,
+    "band_rules": "off",        # "off" | "static" | "adaptive" | a list of rule ids: stems_bands.py, docs/stems/BANDPASS-STUDY.md
+    "sonobolt_ckpt": None,      # recipe "sonobolt" only: the splitter checkpoint (else DJAI_SONOBOLT_CKPT, else weights_dir)
 }
 
 DOWNLOAD_TIMEOUT_S = 120.0      # no bytes for this long is a stalled download
@@ -355,6 +359,9 @@ def separate(mix_path, out_dir, settings: dict | None = None, *, model_loader=lo
 
 
 def _separate(mix: np.ndarray, out: Path, cfg: dict, started: float, model_loader, log, progress) -> dict:
+    if cfg["recipe"] == "sonobolt":     # opt-in 3-stem model; the default stays "cascade" until it passes its gates
+        from . import stems_sonobolt      # deferred: imports this module
+        return stems_sonobolt.separate_to_stems_local(mix, out, cfg, started, model_loader, log, progress)
     recipe = RECIPES[cfg["recipe"]]
     wanted = {*recipe["vocals"], recipe["drums"], *([recipe["bass"]] if cfg["bass"] else [])}
     wanted |= {src for _, src in recipe["passes"] if src}
@@ -387,6 +394,13 @@ def _separate(mix: np.ndarray, out: Path, cfg: dict, started: float, model_loade
     stems = {"drums": drums, "vocals": vocals, "melody": mix - drums - vocals}
     if cfg["bass"]:
         stems["bass"] = est[recipe["bass"]]
+        if cfg.get("band_rules", "off") not in (None, False, "off"):
+            # 4-stem layout: other = mix - drums - bass - vocals; the legacy melody file stays other + bass
+            from . import stems_sonobolt      # deferred: imports this module
+            four = stems_sonobolt.apply_band_rules(
+                {"drums": drums, "bass": stems["bass"], "vocals": vocals, "melody": mix - drums - stems["bass"] - vocals}, cfg)
+            stems = {"drums": four["drums"], "vocals": four["vocals"], "bass": four["bass"], "other": four["melody"],
+                     "melody": four["melody"] + four["bass"]}
     paths = {}
     for k, v in stems.items():
         tmp, paths[k] = out / f".{k}.tmp.wav", out / f"{k}.wav"

@@ -145,13 +145,13 @@ def test_customer_signs_up_orders_sees_the_mix_and_downloads_it(server):
         expect(page.locator("[data-note]")).to_contain_text("MP3, WAV, M4A or FLAC")          # a file we cannot use is said so, and not added
         expect(page.locator(".row")).to_have_count(2)
         expect(page.locator("[data-est-line]")).to_have_text("Your mix: about 4 min · AED 6.60")          # 46 s + 2 songs, at AED 99 an hour
-        expect(page.locator("[data-est-hold]")).to_have_text("We hold up to AED 8.25 and charge only the exact length delivered.")          # 5 min: the estimate plus 10%
+        expect(page.locator("[data-est-hold]")).to_have_text("We hold exactly AED 6.60 on your card, charge only the exact length delivered, and release the rest.")          # the hold is the price shown
         expect(page.locator("[data-est-note]")).to_contain_text("most mixes land between")
         expect(page.locator("[data-more]")).to_have_text("Add more songs")
         page.set_input_files("[data-file]", wavs[2])          # adding a song changes the estimate and the hold
         expect(page.locator(".row")).to_have_count(3)
         expect(page.locator("[data-est-line]")).to_have_text("Your mix: about 5 min · AED 8.25")
-        expect(page.locator("[data-est-hold]")).to_contain_text("AED 9.90")
+        expect(page.locator("[data-est-hold]")).to_contain_text("We hold exactly AED 8.25")
         page.click(".row-x >> nth=2")
         expect(page.locator(".row")).to_have_count(2)
         expect(page.locator("[data-est-line]")).to_have_text("Your mix: about 4 min · AED 6.60")
@@ -159,6 +159,10 @@ def test_customer_signs_up_orders_sees_the_mix_and_downloads_it(server):
         expect(page.locator(".row")).to_have_count(3)
         expect(page.locator("[data-est-line]")).to_contain_text("The estimate appears after upload")
         expect(page.locator("[data-est-hold]")).to_be_hidden()
+        expect(page.locator("[data-continue]")).to_be_disabled()          # the one choice is not made yet: clean or explicit, no default
+        expect(page.locator("input[name=version]:checked")).to_have_count(0)
+        expect(page.locator("input[name=style]")).to_have_count(0)          # no mix style to choose
+        page.click("label.chip:has(input[name=version][value=explicit])")
         expect(page.locator("[data-continue]")).to_be_enabled()
         page.wait_for_timeout(400)
         if shots:
@@ -212,7 +216,7 @@ def test_customer_signs_up_orders_sees_the_mix_and_downloads_it(server):
         page.goto(f"{base}/ar/create/")
         page.set_input_files("[data-file]", wavs[:2])
         expect(page.locator("[data-est-line]")).to_have_text(re.compile(r"^مكسك: نحو .*AED 6\.60"))
-        expect(page.locator("[data-est-hold]")).to_contain_text("نحجز حتى")
+        expect(page.locator("[data-est-hold]")).to_contain_text("نحجز")
 
         # one order only: the key made at the first click was kept for the whole attempt
         assert len(list((tmp_path / "data" / "jobs").glob("*/job.json"))) == 1
@@ -261,9 +265,11 @@ def test_with_stripe_on_the_order_goes_to_checkout_and_the_return_finds_the_job(
             page.wait_for_url(f"{base}/create/")
             page.set_input_files("[data-file]", songs)
             expect(page.locator("[data-est-line]")).to_have_text("Your mix: about 5 min · AED 8.25")
-            expect(page.locator("[data-est-hold]")).to_contain_text("We hold up to AED 9.90")
+            expect(page.locator("[data-est-hold]")).to_contain_text("We hold exactly AED 8.25")
+            page.click("label.chip:has(input[name=version][value=explicit])")
             page.click("[data-continue]")
-            expect(page.locator("[data-order]")).to_contain_text("never more than AED 9.90")
+            expect(page.locator("[data-order]")).to_contain_text("never more than AED 8.25")
+            expect(page.locator("[data-order]")).to_contain_text("Explicit")          # the choice is on the order summary
             for k in ("rights", "age", "residence", "terms"):
                 page.check(f"[data-t={k}]")
             page.click("[data-place]")
@@ -271,7 +277,7 @@ def test_with_stripe_on_the_order_goes_to_checkout_and_the_return_finds_the_job(
             (job_id,) = app.state.manager._jobs
             assert len(gw.names("create_checkout")) == 1
             (_, params, _), = gw.names("create_checkout")
-            assert params["line_items"][0]["price_data"]["unit_amount"] == 990          # the hold is the 9.90 the page showed
+            assert params["line_items"][0]["price_data"]["unit_amount"] == 825          # the hold is the 8.25 the page showed
 
             page.goto(f"{base}/#job={job_id}")          # Stripe's return address: the older page forwards it
             page.wait_for_url(f"{base}/create/#job={job_id}")

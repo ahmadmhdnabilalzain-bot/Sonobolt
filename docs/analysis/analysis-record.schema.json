@@ -357,6 +357,27 @@
             "high_precision": {
               "type": "object"
             },
+            "stability": {
+              "type": "object"
+            },
+            "timing": {
+              "type": "object"
+            },
+            "hot_start": {
+              "type": "object"
+            },
+            "half_beat": {
+              "type": "object"
+            },
+            "grid_qa": {
+              "type": "object"
+            },
+            "downbeat_evidence": {
+              "type": "object"
+            },
+            "start_prior": {
+              "type": "object"
+            },
             "crosscheck": {
               "type": "object"
             }
@@ -426,6 +447,132 @@
         }
       ]
     },
+    "audit": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/status_block"
+        },
+        {
+          "type": "object",
+          "required": [
+            "silence"
+          ],
+          "properties": {
+            "silence": {
+              "type": "object",
+              "required": [
+                "lead_s",
+                "tail_s",
+                "gaps",
+                "rms_floor_dbfs"
+              ],
+              "properties": {
+                "lead_s": {
+                  "type": "number"
+                },
+                "tail_s": {
+                  "type": "number"
+                },
+                "longest_gap_s": {
+                  "type": "number"
+                },
+                "gaps": {
+                  "type": "array"
+                },
+                "digital_zero_share": {
+                  "type": "number"
+                },
+                "rms_floor_dbfs": {
+                  "type": "number"
+                },
+                "frame_s": {
+                  "type": "number"
+                },
+                "duration_s": {
+                  "type": "number"
+                },
+                "valid_share": {
+                  "type": "number"
+                },
+                "kind": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "preflight": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/status_block"
+        },
+        {
+          "type": "object",
+          "required": [
+            "channels",
+            "truncated"
+          ],
+          "properties": {
+            "channels": {
+              "type": "integer"
+            },
+            "mono_source": {
+              "type": "boolean"
+            },
+            "dual_mono": {
+              "type": "boolean"
+            },
+            "anti_phase": {
+              "type": "boolean"
+            },
+            "silent_channel": {
+              "type": "boolean"
+            },
+            "edge_silence": {
+              "type": "boolean"
+            },
+            "abrupt_end": {
+              "type": "boolean"
+            },
+            "truncated": {
+              "type": "boolean"
+            },
+            "short_decode": {
+              "type": "boolean"
+            },
+            "lead_s": {
+              "type": "number"
+            },
+            "tail_s": {
+              "type": "number"
+            },
+            "sample_rate": {
+              "type": "integer"
+            },
+            "decoded_s": {
+              "type": "number"
+            },
+            "container_s": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "rms_floor_dbfs": {
+              "type": "number"
+            },
+            "ffmpeg_error_count": {
+              "type": "integer"
+            },
+            "kind": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
     "key": {
       "oneOf": [
         {
@@ -477,6 +624,161 @@
             },
             "method": {
               "type": "string"
+            },
+            "section_keys": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "start",
+                  "end",
+                  "camelot",
+                  "traditional",
+                  "margin"
+                ],
+                "properties": {
+                  "start": {
+                    "type": "number"
+                  },
+                  "end": {
+                    "type": "number"
+                  },
+                  "camelot": {
+                    "type": "string",
+                    "pattern": "^(1[0-2]|[1-9])[AB]$"
+                  },
+                  "traditional": {
+                    "type": "string"
+                  },
+                  "margin": {
+                    "type": "number"
+                  },
+                  "ambiguous": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            },
+            "section_keys_basis": {
+              "enum": [
+                "sections",
+                "fixed_30s"
+              ]
+            },
+            "section_keys_note": {
+              "type": "string"
+            },
+            "second_method": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/status_block"
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "camelot",
+                    "traditional",
+                    "margin",
+                    "method"
+                  ],
+                  "properties": {
+                    "camelot": {
+                      "type": "string",
+                      "pattern": "^(1[0-2]|[1-9])[AB]$"
+                    },
+                    "traditional": {
+                      "type": "string"
+                    },
+                    "tonic": {
+                      "type": "string"
+                    },
+                    "mode": {
+                      "enum": [
+                        "major",
+                        "minor"
+                      ]
+                    },
+                    "margin": {
+                      "type": "number"
+                    },
+                    "correlation": {
+                      "type": "number"
+                    },
+                    "runner_up": {
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "tuning_cents": {
+                      "type": "number"
+                    },
+                    "tuning_strength": {
+                      "type": "number"
+                    },
+                    "bass_weight": {
+                      "type": "number"
+                    },
+                    "method": {
+                      "type": "string"
+                    },
+                    "note": {
+                      "type": "string"
+                    }
+                  }
+                }
+              ]
+            },
+            "tuning_cents": {
+              "type": "number"
+            },
+            "key_segments": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "start_bar",
+                  "end_bar",
+                  "camelot",
+                  "traditional"
+                ],
+                "properties": {
+                  "start_bar": {
+                    "type": "integer"
+                  },
+                  "end_bar": {
+                    "type": "integer"
+                  },
+                  "camelot": {
+                    "type": "string",
+                    "pattern": "^(1[0-2]|[1-9])[AB]$"
+                  },
+                  "traditional": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "key_segments_note": {
+              "type": "string"
+            },
+            "method_agreement": {
+              "type": "object",
+              "required": [
+                "agrees",
+                "relation"
+              ],
+              "properties": {
+                "agrees": {
+                  "type": "boolean"
+                },
+                "relation": {
+                  "type": "string"
+                },
+                "voted": {
+                  "type": "boolean"
+                }
+              }
             }
           }
         }
@@ -522,6 +824,125 @@
             "bytes": {
               "type": "integer",
               "minimum": 0
+            }
+          }
+        }
+      ]
+    },
+    "spectrum": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/status_block"
+        },
+        {
+          "type": "object",
+          "required": [
+            "file",
+            "bands",
+            "fps",
+            "frames",
+            "db_min",
+            "db_max",
+            "encoding",
+            "bytes"
+          ],
+          "properties": {
+            "file": {
+              "type": "string"
+            },
+            "bands": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "fps": {
+              "type": "number"
+            },
+            "frames": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "db_min": {
+              "type": "number"
+            },
+            "db_max": {
+              "type": "number"
+            },
+            "encoding": {
+              "type": "string"
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      ]
+    },
+    "source_quality": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/status_block"
+        },
+        {
+          "type": "object",
+          "required": [
+            "obw99_hz",
+            "cutoff_hz",
+            "lossy_likely",
+            "hum",
+            "mains_hz"
+          ],
+          "properties": {
+            "obw99_hz": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "cutoff_hz": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "lossy_likely": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "bandwidth_status": {
+              "type": "string"
+            },
+            "hum": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "mains_hz": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "hum_harmonics_hz": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            "hum_level_dbfs": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "hum_status": {
+              "type": "string"
+            },
+            "score_kind": {
+              "const": "heuristic"
             }
           }
         }
@@ -765,6 +1186,11 @@
             },
             "explicit_spans": {
               "type": "array"
+            },
+            "explicit_reason": {
+              "enum": [
+                "arabic_song_clean_by_policy"
+              ]
             },
             "wordlists": {
               "type": "object"

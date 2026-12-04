@@ -24,13 +24,13 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8,<9", "PyYAML==6.0.2"]
-rhythm = ["torch==2.8.0", "torchaudio==2.8.0", "beat-this==1.1.0"]
-understanding = ["torch==2.8.0", "torchaudio==2.8.0", "openai-whisper==20250625", "faster-whisper==1.2.1"]
+rhythm = ["torch==2.15.0", "torchaudio==2.11.1", "beat-this==1.1.0"]
+understanding = ["torch==2.15.0", "torchaudio==2.11.1", "openai-whisper==20250625", "faster-whisper==1.2.1"]
 structure = ["all-in-one-infer==3.1.0", "madmom-infer==0.2.0", "demucs-infer==4.2.2"]
 
 notes = ["onnxruntime==1.30.0", "soxr==1.1.0"]
-audio-text = ["torch==2.8.0", "transformers==5.17.0"]
-stems-local = ["torch", "einops==0.8.2", "rotary-embedding-torch==0.9.1", "PyYAML==6.0.3", "packaging"]
+audio-text = ["torch==2.15.0", "transformers==5.17.0"]
+stems-local = ["torch==2.15.0", "einops==0.8.2", "rotary-embedding-torch==0.9.1", "PyYAML==6.0.3", "packaging"]
 
 [project.scripts]
 djai = "djai.lean.cli:main"
@@ -40,10 +40,14 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["src"]
 addopts = "-ra"
+markers = [
+    "slow: renders real audio or takes more than 5 s (measured 3 Dec 2026); PR CI runs -m \"not slow\", the nightly runs everything",
+]
 
 [tool.setuptools.package-data]
-djai = ["lean/hear/*.json", "lean/ears/*.json", "lean/genre_rules.json", "lean/analysis/bpm_priors.json", "lean/web/static/*"]
+djai = ["lean/hear/*.json", "lean/ears/*.json", "lean/genre_rules.json", "lean/analysis/bpm_priors.json", "lean/web/static/*", "lean/analysis/wordlists/*.txt", "lean/analysis/wordlists/*.json"]
 
 [tool.ruff]
 target-version = "py311"

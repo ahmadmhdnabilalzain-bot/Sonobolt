@@ -28,7 +28,7 @@ import soundfile as sf
 from scipy.ndimage import maximum_filter1d
 from scipy.signal import find_peaks, stft
 
-from . import tagger
+from . import tagger, vote
 from .ears.common import resample, to_mono
 
 RULES_PATH = Path(__file__).with_name("genre_rules.json")
@@ -125,7 +125,7 @@ def match_rhythm(features: dict, table: dict | None = None) -> dict:
         rotations[name] = 4 * int(np.argmax(correlations))
         lo, hi = row["bpm"]
         scores[name] = round(max(correlations) - (0.0 if lo <= features["bpm"] <= hi else row.get("off_tempo_penalty", 0.0)), 3)
-    order = sorted(scores, key=scores.get, reverse=True)
+    order = sorted(scores, key=lambda n: (-scores[n], n))
     contrast = max(1.0 - float(b.mean()) for b in bands)     # bands are scaled to a peak of 1
     clear = scores[order[0]] >= table["sparse"]["unclear_below"] and contrast >= table["sparse"]["flat_below"]
     pattern = order[0] if clear else "unclear"
@@ -145,6 +145,37 @@ def _relative_tags(tags: dict, table: dict) -> dict:
     return {label: strength * tags.get(label, 0.0) / top for label in labels}
 
 
+CLEAR_MARGIN = 0.30     # score gaps, same units as family_score; provisional, see docs/analysis/measurements/genre.md
+LIKELY_MARGIN = 0.15
+STRONG_RHYTHM = 0.6     # without tags the template match itself must be this good for more than "unsure"
+
+
+def certainty(margin: float, ranked: list[str], scores: dict, *, tags_used: bool, pattern: str,
+              rhythm_score: float = 0.0) -> dict:
+    """How sure the family call is, in plain words. ``margin`` is the best family score minus the second
+    one: a heuristic gap between hand-set scores, not a probability. Without audio tags the call
+    stays "unsure" unless the drum pattern is a strong match: rhythm alone cannot tell rock from pop or soul."""
+    if margin >= CLEAR_MARGIN:
+        level = "clear"
+    elif margin >= LIKELY_MARGIN:
+        level = "likely"
+    else:
+        level = "unsure"
+    capped = ""
+    if level != "unsure" and not tags_used and (pattern in ("sparse", "unclear") or rhythm_score < STRONG_RHYTHM):
+        level, capped = "unsure", " (no audio tags and the drum pattern is not a strong match)"
+    close = [f for f in ranked[1:3] if scores[ranked[0]] - scores[f] < LIKELY_MARGIN]
+    words = {"clear": "Fairly sure", "likely": "Probably", "unsure": "Not sure"}[level]
+    text = f"{words}: best guess {ranked[0].replace('_', ' ')}"
+    if close:
+        text += "; " + " and ".join(f.replace("_", " ") for f in close) + " scored almost the same"
+    if not tags_used:
+        text += "; read from the drum pattern and tempo only, no audio tags"
+    text += f"{capped}. A heuristic ranking, not a measured chance"
+    return {"level": level, "text": text, "margin": round(margin, 3), "margin_kind": "heuristic",
+            "close_alternatives": close}
+
+
 def classify(features: dict, tags: dict | None = None, table: dict | None = None) -> dict:
     """Rank the families from rhythm, tempo, sung language and (when given) AudioSet tags.
     The weights and each family's evidence are in the table."""
@@ -162,9 +193,12 @@ def classify(features: dict, tags: dict | None = None, table: dict | None = None
         total += w["tags"] * max(k * relative.get(label, 0.0) for label, k in fam["tags"].items())
         total += w["language"] * fam.get("language", {}).get(language, 0.0)
         ranked[name] = round(total, 3)
-    order = sorted(ranked, key=ranked.get, reverse=True)
+    order = sorted(ranked, key=lambda f: (-ranked[f], f))      # equal scores: alphabetical, so the call is stable
+    margin = ranked[order[0]] - ranked[order[1]]
     return {"family": order[0], "family_score": ranked[order[0]],
-            "margin": round(ranked[order[0]] - ranked[order[1]], 3),
+            "margin": round(margin, 3), "margin_kind": "heuristic score gap, not a probability",
+            "certainty": certainty(margin, order, ranked, tags_used=bool(tags), pattern=rhythm["pattern"],
+                                   rhythm_score=rhythm["score"]),
             "alternatives": order[1:3], "rhythm": rhythm, "bpm": round(bpm, 1), "tags_used": bool(tags),
             "scores": ranked, "rules": table["families"][order[0]]["dj"],
             "method": "hand-set weights over template correlation, tempo range, sung language and AudioSet tag scores",
@@ -184,8 +218,9 @@ def tagger_available() -> bool:
     return (_panns_dir() / "checkpoint.pth").is_file()
 
 
-def tag_scores(x: np.ndarray, rate: int) -> dict[str, float]:
-    """Mean Cnn14 score per label over TAG_WINDOWS 10 s windows across the song."""
+def tag_windows(x: np.ndarray, rate: int) -> tuple[list[np.ndarray], list[np.ndarray]]:
+    """Per-window Cnn14 scores (527 each) and fc1 embeddings (2048 each) over TAG_WINDOWS 10 s windows,
+    evenly spaced from 10 % to 90 % of the song's free span, so the whole song is sampled, not only its start."""
     global _TAGGER
     if _TAGGER is None:
         _TAGGER = tagger.Cnn14Inference(_panns_dir())
@@ -193,8 +228,35 @@ def tag_scores(x: np.ndarray, rate: int) -> dict[str, float]:
     width = int(TAG_WINDOW_S * TAG_RATE)
     span = max(0, len(y) - width)
     starts = np.linspace(0.1 * span, 0.9 * span, TAG_WINDOWS).astype(int)
-    mean = np.mean([_TAGGER(y[s:s + width]) for s in starts], axis=0)
-    return {row["display_name"]: round(float(p), 4) for row, p in zip(_TAGGER.labels, mean) if p >= 0.005}
+    out = [_TAGGER.embed(y[s:s + width]) for s in starts]
+    return [o[0] for o in out], [o[1] for o in out]
+
+
+def _named(scores: np.ndarray, floor: float = 0.005) -> dict[str, float]:
+    return {row["display_name"]: round(float(p), 4) for row, p in zip(_TAGGER.labels, scores) if p >= floor}
+
+
+def tag_scores(x: np.ndarray, rate: int) -> dict[str, float]:
+    """Mean Cnn14 score per label over TAG_WINDOWS 10 s windows across the song."""
+    return _named(np.mean(tag_windows(x, rate)[0], axis=0))
+
+
+def window_tag_scores(x: np.ndarray, rate: int) -> list[dict[str, float]]:
+    """Per-window label scores (the windows ``tag_scores`` averages), for ``classify_windows``."""
+    return [_named(w) for w in tag_windows(x, rate)[0]]
+
+
+def classify_windows(features: dict, window_tags: list[dict], table: dict | None = None) -> dict:
+    """``classify`` on the mean of the windows' tags, plus ``vote``: each window classified on its own and the
+    families voted with ``vote.vote``. ``vote["agreement"]`` is the share of windows whose own best family is the
+    voted one; ``vote["certainty"]`` is clear / likely / unclear and ``vote["label"]`` is None when unclear.
+    A heuristic share of windows, not a probability; the rhythm and tempo evidence is the same in every window."""
+    table = table or rules()
+    labels = sorted({k for w in window_tags for k in w})
+    mean = {k: sum(w.get(k, 0.0) for w in window_tags) / len(window_tags) for k in labels}
+    out = classify(features, mean, table)
+    out["vote"] = vote.vote([classify(features, w, table)["scores"] for w in window_tags])
+    return out
 
 
 def bar_starts(beats, downbeats, grid_bpm: float, beats_per_bar: int) -> np.ndarray:
@@ -237,8 +299,12 @@ def track_features(track_dir: str | Path, *, use_tags: bool = True) -> tuple[dic
 
 
 def detect_track(track_dir: str | Path, *, use_tags: bool = True) -> dict:
-    features, tags = track_features(track_dir, use_tags=use_tags)
-    return classify(features, tags)
+    track = Path(track_dir)
+    if use_tags and tagger_available():
+        analysis = json.loads((track / "analysis.json").read_text(encoding="utf-8"))
+        windows = window_tag_scores(*_sound(track, analysis["source"]["path"]))
+        return classify_windows(rhythm_of_track(track), windows)
+    return classify(rhythm_of_track(track), None)
 
 
 def main() -> None:

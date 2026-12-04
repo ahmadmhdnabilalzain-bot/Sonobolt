@@ -23,6 +23,7 @@ from dataclasses import replace
 import numpy as np
 
 from ..grid import Grid, refine_grid
+from . import gridaudit
 from . import xcheck_beatroot
 from .schema import status_block
 
@@ -36,6 +37,8 @@ MIN_BEATS = 16               # fewer matched beats: the table says "not enough b
 TEMPO_MERGE_BPM = 0.5        # tempo_map: a beat whose local tempo is within this of the segment mean joins it
 DRUM_WINDOW_BARS = 8
 HIGH_PRECISION_TRACKER = "small0"
+# optional blocks of the beat_grid record written by other stages under ``grid_v2``; passed through when present
+OPTIONAL_BLOCKS = ("timing", "hot_start", "half_beat", "grid_qa", "downbeat_evidence", "start_prior")
 
 
 # ------------------------------------------------------------------------------------ stability table
@@ -251,6 +254,109 @@ def decide(grid0: Grid, raw_beats: np.ndarray, downbeats: np.ndarray, refined: G
                        k: cinfo.get(k) for k in ("applied", "tempo_range_bpm", "curve_vs_detections_ms")}}
 
 
+def with_beat_support(stability: dict, support: dict) -> dict:
+    """A copy of the stability table with the ``beat_support`` figure (``onset_odf.beat_support``) added:
+    ``{"support", "unsupported_run_max", "beats_supported_share", "flags", ...}``. It does not change ``static_ok``
+    or ``failed``: coverage is reported next to the five numbers, not yet part of the static/dynamic gate."""
+    return {**stability, "beat_support": support}
+
+
+# ------------------------------------------------------------------------------------ half-beat check
+HALF_BEAT_BANDS = {"kick": gridaudit.KICK_BAND, "clap": gridaudit.CLAP_BAND, "hat": gridaudit.HAT_BAND}
+HALF_BEAT_WEIGHTS = {"kick": 1.0, "clap": 0.5, "hat": 0.5}      # clap: +, hat: - (an off-beat hat supports the grid)
+HALF_BEAT_SCORE_LIMIT = -0.25      # on-beat score at or below this: the grid looks half a beat off
+HALF_BEAT_PHASE_LIMIT = 0.3        # and the kick body sits more than this fraction of a beat from the grid
+PHASE_BAND = (20.0, 70.0)
+MIN_PHASE_CLARITY = 0.10
+MIN_BAND_SHARE = 1e-3             # a band with less than this share of the spectral energy has no term
+HALF_BEAT_COMPRESS = 30.0          # gentler log compression than the audit's, so a quiet leak stays small
+SILENT_FRAC = 0.002                # mean band energy at beat+half-beat positions below this share of its peak: no term
+
+
+def kick_phase_offset(x: np.ndarray, rate: int, beats: np.ndarray) -> dict:
+    """Where the kick body sits relative to the grid, as a fraction of a beat in [-0.5, 0.5).
+
+    Sub-bass (20-70 Hz) onset flux, summed as a phasor at the beat period (fractional beat position from the
+    actual beat times, so a tempo curve works): ``offset_beats`` > 0 = the kick lands after the grid beat.
+    ``clarity`` = |phasor| / total flux, 0 (no periodic kick) to 1. ``ok`` is False for silence or clarity under
+    ``MIN_PHASE_CLARITY``. The flux frame is about 20 ms early on a kick (STFT edge), a bias of about 0.04 beat
+    at 120 BPM, small against the 0.3 limit."""
+    beats = np.asarray(beats, float)
+    y, r = gridaudit.to_analysis_rate(x, rate)
+    flux, fps = gridaudit.band_flux(y, r, PHASE_BAND)
+    out = {"offset_beats": None, "clarity": 0.0, "ok": False}
+    if len(flux) < 4 or len(beats) < 4 or flux.max() <= 0:
+        return out
+    t = (np.arange(len(flux)) * gridaudit.HOP + gridaudit.FRAME / 2) / r
+    inside = (t >= beats[0]) & (t <= beats[-1])
+    if not inside.any():
+        return out
+    w, f = flux[inside], np.interp(t[inside], beats, np.arange(len(beats)))
+    z = np.sum(w * np.exp(-2j * np.pi * f))
+    out["clarity"] = round(float(abs(z) / max(w.sum(), 1e-12)), 4)
+    out["offset_beats"] = round(float((-np.angle(z) / (2 * np.pi) + 0.5) % 1.0 - 0.5), 4)
+    out["ok"] = out["clarity"] >= MIN_PHASE_CLARITY
+    return out
+
+
+def half_beat_check(x: np.ndarray, rate: int, beats: np.ndarray, *, padded: bool = False) -> dict:
+    """Is the grid half a beat off the groove? Reported as a *suspicion*; the grid is not changed.
+
+    Three terms, each ``(on - off) / (on + off)`` for the band's onset energy on the beats vs midway between them:
+    kick (20-150 Hz, +), clap (600-4000 Hz, +), hat (4000-10000 Hz, -; a hat on the half beat supports the grid).
+    ``score`` is their weighted mean over the bands that have energy, in [-1, 1]; +1 = on the beat. The grid is
+    ``suspect`` only if the score is at or below ``HALF_BEAT_SCORE_LIMIT`` **and** the kick phase
+    (``kick_phase_offset``) is more than ``HALF_BEAT_PHASE_LIMIT`` of a beat from the grid (ratio alone broke as
+    many grids as it fixed in the published rule this follows). No kick evidence = neutral (never suspect), so a
+    kickless intro is left alone.
+
+    ``padded=True`` skips the check (``status: skipped``): run it on the original audio, not a hot-start-padded
+    copy. Heuristic: a score, not a probability; not measured on real songs."""
+    out = {"suspect": False, "score": None, "terms": {}, "kick_phase": None, "status": "ok", "reason": "",
+           "score_kind": "heuristic"}
+    if padded:
+        out.update(status="skipped", reason="padded audio inflates the gating ratio; check the original")
+        return out
+    beats = np.asarray(beats, float)
+    if len(beats) < gridaudit.MIN_BEATS:
+        out.update(status="skipped", reason="too few beats")
+        return out
+    y, r = gridaudit.to_analysis_rate(x, rate)
+    lag = gridaudit.FRAME / 2 / r
+    mids = 0.5 * (beats[:-1] + beats[1:])
+    terms, num, den = {}, 0.0, 0.0
+    for name, band in HALF_BEAT_BANDS.items():
+        env, fps = gridaudit.band_flux(y, r, band, compress=HALF_BEAT_COMPRESS)
+        if not len(env) or env.max() <= 0 or gridaudit.band_share(y, band, r) < MIN_BAND_SHARE:
+            terms[name] = None                                        # no energy in this band at all
+            continue
+        on = gridaudit.energy_at(env, fps, beats, gridaudit.BEAT_TOL_S, lag).sum()
+        off = gridaudit.energy_at(env, fps, mids, gridaudit.BEAT_TOL_S, lag).sum()
+        if on + off <= SILENT_FRAC * len(beats) * env.max():         # band is effectively silent at the grid
+            terms[name] = None
+            continue
+        v = float((on - off) / (on + off))
+        terms[name] = round(v, 4)
+        sign = -1.0 if name == "hat" else 1.0
+        num += HALF_BEAT_WEIGHTS[name] * sign * v
+        den += HALF_BEAT_WEIGHTS[name]
+    out["terms"] = terms
+    if terms.get("kick") is None or den <= 0:
+        out["reason"] = "no kick evidence: neutral"
+        return out
+    out["score"] = round(num / den, 4)
+    kp = kick_phase_offset(x, rate, beats)
+    out["kick_phase"] = kp
+    phase_far = kp["ok"] and abs(kp["offset_beats"]) > HALF_BEAT_PHASE_LIMIT
+    low = out["score"] <= HALF_BEAT_SCORE_LIMIT
+    out["suspect"] = bool(low and phase_far)
+    out["reason"] = ("score %.2f and kick phase %.2f beat: grid looks half a beat off" % (out["score"], kp["offset_beats"])
+                     if out["suspect"] else
+                     "on-beat score and kick phase agree with the grid" if not low and not phase_far else
+                     "score and kick phase disagree: not flagged")
+    return out
+
+
 # ------------------------------------------------------------------------------------ tempo map
 def tempo_map(beats: np.ndarray, tempo_bpm: list | None, bpm: float, *, merge_bpm: float = TEMPO_MERGE_BPM) -> list[dict]:
     """Piecewise-constant tempo: consecutive beats whose local tempo is within ``merge_bpm`` of the running
@@ -340,6 +446,9 @@ def block_from_record(rec: dict, raw: tuple | None = None) -> dict:
                          for o in (v2.get("rebar") or {}).get("odd_bars", [])],
         "high_precision": high,
     }
+    for key in OPTIONAL_BLOCKS:                      # optional fields written by the timing stages (item 1-8)
+        if isinstance(v2.get(key), dict):
+            block[key] = v2[key]
     if flags:
         block["mode_evidence"] = {**block["mode_evidence"], "flags": flags}
     return block
