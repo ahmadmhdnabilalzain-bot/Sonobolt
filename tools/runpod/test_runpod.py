@@ -866,3 +866,51 @@ def test_dryrun_prints_the_graphql_create_check_and_creates_nothing(paid_env, mo
     assert json.loads(Path("runpod-out/readonly.json").read_text())["graphql_create"]["ok"] is False
     api.create_check = lambda: (_ for _ in ()).throw(OSError("net down"))
     assert R.dryrun(api) == 0                                                  # information only: never fails the read-only run
+
+
+# ------------------------------------------------------------------ the 400 of run 47236478858: introspection refused, error bodies shown
+def test_graphql_create_request_body_is_exactly_this():
+    """The whole mutation text for BODY, as sent to api.runpod.io (a change to it must be deliberate)."""
+    import shlex
+    m = R.gql_create_mutation(BODY, ["id", "costPerHr", "volumeInGb"])
+    script = json.dumps("/bin/bash -c " + shlex.quote(BODY["dockerStartCmd"][0]))
+    assert m == ('mutation { podFindAndDeployOnDemand(input: {cloudType: SECURE, gpuCount: 1, volumeInGb: 0, containerDiskInGb: 80, '
+                 'minVcpuCount: 4, minMemoryInGb: 16, gpuTypeId: "NVIDIA RTX A5000", name: "sonobolt-run-smoke-1796400000", '
+                 'imageName: "runpod/pytorch:1.6.0-cu1281-torch2130-ubuntu2204", dockerArgs: ' + script + ', ports: "22/tcp", '
+                 'env: [{key: "FETCH_S", value: "600"}, {key: "JOB_ENTRY", value: "tools/x/e.sh"}, '
+                 '{key: "POD_EXPIRES_AT", value: "1796400000"}, {key: "PUBLIC_KEY", value: "ssh-ed25519 AAAA t"}]}) '
+                 '{ id costPerHr volumeInGb } }')
+
+
+def test_introspection_refused_with_400_still_creates_and_says_so(capsys):
+    class NoIntrospection(FakeGql):
+        def __call__(self, q):
+            if "__type" in q:
+                self.queries.append(q)
+                raise R.D.GqlError("GraphQL: HTTP 400: introspection is disabled", 400)
+            return super().__call__(q)
+    gql = NoIntrospection()
+    pod = R.create_pod(BODY, rest=dns_down, gql=gql)
+    assert pod["id"] == "gqlpod" and len(gql.mutations()) == 1
+    assert "introspection unavailable" in capsys.readouterr().out
+    assert R.graphql_create_check(NoIntrospection())["ok"] is None
+
+
+def test_gql_http_error_shows_message_and_path_never_the_key(monkeypatch):
+    import io
+    import urllib.error
+    monkeypatch.setenv("RUNPOD_API_KEY", "SECRET-KEY-123")
+    body = json.dumps({"errors": [{"message": 'Unknown argument "foo" on field "podFindAndDeployOnDemand"', "path": ["podFindAndDeployOnDemand"]}]})
+
+    def boom(*a, **k):
+        raise urllib.error.HTTPError("https://api.runpod.io/graphql", 400, "Bad Request", {}, io.BytesIO(body.encode()))
+    monkeypatch.setattr(R.D, "http", boom)
+    with pytest.raises(R.D.GqlError) as ei:
+        R.D.gql("query { x }")
+    text = str(ei.value)
+    assert ei.value.code == 400 and 'Unknown argument "foo"' in text and "(path podFindAndDeployOnDemand)" in text
+    assert "SECRET-KEY-123" not in text
+    monkeypatch.setattr(R.D, "http", lambda *a, **k: (_ for _ in ()).throw(
+        urllib.error.HTTPError("u", 400, "Bad Request", {}, io.BytesIO(b"<html>nope</html>"))))
+    with pytest.raises(R.D.GqlError, match="HTTP 400 \\(no readable error body\\)"):
+        R.D.gql("query { x }")

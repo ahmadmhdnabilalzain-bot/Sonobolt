@@ -127,18 +127,30 @@ def gql_create_mutation(body: dict, pod_fields: list[str]) -> str:
     return "mutation { podFindAndDeployOnDemand(input: {%s}) { %s } }" % (inner, " ".join(pod_fields))
 
 
+def introspect(gql) -> tuple[set, set] | None:
+    """(input field names, Pod field names), or None when RunPod's GraphQL answers the introspection query with an error
+    (a 400 means the API does not serve introspection; nothing was created either way)."""
+    try:
+        return gql_type_fields(GQL_INPUT, "inputFields", gql), gql_type_fields("Pod", "fields", gql)
+    except RuntimeError as e:
+        print(f"::warning::GraphQL introspection unavailable ({str(e)[:300]}); creating without the field check", flush=True)
+        return None
+
+
 def create_via_graphql(body: dict, gql=None) -> dict:
     """Create the pod through api.runpod.io. Returns {id, costPerHr, volumeInGb, _via: "graphql"} (price as RunPod
     answered it; None when it did not). Raises GraphqlNoCapacity (no pod), or RuntimeError / OSError when the outcome is
     unclear or the call was refused (the caller sweeps our pods by name and stops)."""
     gql = gql or D.gql
-    inputs, have = gql_type_fields(GQL_INPUT, "inputFields", gql), gql_type_fields("Pod", "fields", gql)          # two reads
-    missing = [f for f in GQL_CREATE_FIELDS if f not in inputs]
-    if missing:
-        raise RuntimeError(f"GraphQL create: {GQL_INPUT} has no field(s) {missing}; nothing was sent")
-    no_pod_fields = [f for f in GQL_POD_REQUIRED if f not in have]
-    if no_pod_fields:
-        raise RuntimeError(f"GraphQL create: Pod has no field(s) {no_pod_fields}; nothing was sent")
+    seen = introspect(gql)          # two reads; None when the API serves no introspection (the create itself then validates)
+    have = {"volumeInGb"} if seen is None else seen[1]
+    if seen is not None:
+        missing = [f for f in GQL_CREATE_FIELDS if f not in seen[0]]
+        if missing:
+            raise RuntimeError(f"GraphQL create: {GQL_INPUT} has no field(s) {missing}; nothing was sent")
+        no_pod_fields = [f for f in GQL_POD_REQUIRED if f not in have]
+        if no_pod_fields:
+            raise RuntimeError(f"GraphQL create: Pod has no field(s) {no_pod_fields}; nothing was sent")
     try:
         data = gql(gql_create_mutation(body, [*GQL_POD_REQUIRED, *(["volumeInGb"] if "volumeInGb" in have else [])]))
     except RuntimeError as e:
@@ -155,7 +167,10 @@ def create_via_graphql(body: dict, gql=None) -> dict:
 def graphql_create_check(gql=None) -> dict:
     """Read-only: does RunPod's GraphQL API have the fields `create_via_graphql` uses? (introspection only, nothing created)"""
     gql = gql or D.gql
-    ins, pod = gql_type_fields(GQL_INPUT, "inputFields", gql), gql_type_fields("Pod", "fields", gql)
+    seen = introspect(gql)
+    if seen is None:
+        return {"input_missing": [], "pod_missing": [], "ok": None, "note": "introspection not served; the create validates the request itself"}
+    ins, pod = seen
     return {"input_missing": [f for f in GQL_CREATE_FIELDS if f not in ins], "pod_missing": [f for f in GQL_POD_REQUIRED if f not in pod],
             "ok": all(f in ins for f in GQL_CREATE_FIELDS) and all(f in pod for f in GQL_POD_REQUIRED)}
 
@@ -573,10 +588,12 @@ def dryrun(api=Api) -> int:
     if check:          # the GraphQL create is a fallback for when rest.runpod.io does not resolve: say whether it could work
         try:
             rep["graphql_create"] = check()
-            print("GraphQL create fallback:", "fields present" if rep["graphql_create"]["ok"] else f"NOT usable, missing {rep['graphql_create']}")
+            ok = rep["graphql_create"]["ok"]
+            print("GraphQL create fallback:", "fields present" if ok else "not checked, introspection not served (the create validates itself)"
+                  if ok is None else f"NOT usable, missing {rep['graphql_create']}")
         except (OSError, RuntimeError) as e:          # noqa: BLE001 -- information only, never fails the read-only run
-            rep["graphql_create"] = {"ok": None, "error": f"{type(e).__name__}"}
-            print("GraphQL create fallback: not checked,", type(e).__name__)
+            rep["graphql_create"] = {"ok": None, "error": str(e)[:300]}
+            print("GraphQL create fallback: not checked,", type(e).__name__, str(e)[:300])
     OUT.mkdir(exist_ok=True)
     (OUT / "readonly.json").write_text(json.dumps(rep, indent=1))
     return 0
@@ -649,7 +666,7 @@ def run_pod(api, job, g, life, disk, keys, workdir) -> dict | None:
             return None
         # a 5xx or a timeout may have created the pod anyway: end every pod of ours (found by name, through GraphQL when
         # REST does not resolve) and do not try another card, so there is never a second pod
-        print(f"{g['id']}: create failed ({getattr(e, 'code', type(e).__name__)}); terminating our pods")
+        print(f"{g['id']}: create failed ({getattr(e, 'code', type(e).__name__)}): {str(e)[:400]}; terminating our pods")
         terminate_ours(api)
         raise CreateFailed(f"POST /pods failed with {getattr(e, 'code', type(e).__name__)}, not a no-capacity answer") from None
     pid = pod["id"]
