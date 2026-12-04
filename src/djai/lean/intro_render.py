@@ -17,7 +17,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import SAMPLE_RATE, audio_io, fades, intro_fx, intro_loop, intro_qa
+from . import SAMPLE_RATE, audio_io, fades, intro_fx, intro_loop, intro_pick, intro_qa, intro_scratch
 from .ears.common import to_mono
 
 LADDER = ("hype", "club", "clean")             # Transition Energy fallback order (plan section 9)
@@ -92,11 +92,45 @@ def _edit_beats(grid: np.ndarray, bg: int, att_g: float, entry: int, period: int
     return np.concatenate([intro, song])
 
 
+def _choose(mix, stems, rate, plan, sections, att_g, bar_s, base, first_attack, beat, stretched, family=None) -> dict:
+    """The picker's decision with its four signals, the guardrails applied: no snare roll unless the loop's snare has a crest
+    factor over 4.0 (else the HPF sweep), no bass drop-out on a stretched loop (the bass is not stretched). Also carries
+    the ``hook`` (vocal span for the echo throw) and the ``snare`` slice, which the report leaves out."""
+    sig = intro_pick.signals(mix, stems["vocals"], stems["bass"], stems["other"], rate, entry_s=att_g, bar_s=bar_s,
+                             sections=sections, flags=[f for f in plan.get("flags", [])], family=family)
+    p = intro_pick.pick(sig)
+    p = {**p, "signals": sig, "effects": list(p["effects"]), "guardrails": []}
+    snare = intro_fx.snare_slice(base, rate, beat, first_attack)
+    if "snare_roll" in p["effects"] and (snare is None or snare[1] <= intro_fx.CREST_MIN):
+        p["effects"] = [e for e in p["effects"] if e != "snare_roll"] + ["hp_sweep"]
+        p["guardrails"].append(f"snare crest {None if snare is None else round(snare[1], 2)} <= {intro_fx.CREST_MIN:g}: "
+                               "HPF sweep instead of the roll")
+    if "bass_dropout" in p["effects"] and stretched:
+        p["effects"].remove("bass_dropout")
+        p["guardrails"].append("loop is stretched: no bass drop-out")
+    sl = None
+    if "scratch" in p["effects"]:
+        src = stems["vocals"] if sig["scratch"]["source"] == "vocals" else stems["other"]
+        sl = intro_scratch.cut_slice(src, rate, int(round(att_g * rate)), int(round(bar_s / 4 * rate)))
+        if sl is None:
+            p["effects"].remove("scratch")
+            p["guardrails"].append("no transient to slice at B_first: no scratch")
+    hook = None
+    if sections and sections.get("chorus1_s") is not None:
+        v0 = sections.get("verse_s") or 0.0
+        h = intro_fx.find_hook(stems["vocals"], rate, int(round(bar_s / 4 * rate)),
+                               (int(v0 * rate), int(sections["chorus1_s"] * rate)))
+        hook = h
+    return {**p, "hook": hook, "snare": None if snare is None else snare[0], "slice": sl}
+
+
 def render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan: dict, *, level: str = "club",
-                family: str | None = None, bass_layer: bool | None = None, seed: int = 0) -> dict:
+                family: str | None = None, bass_layer: bool | None = None, seed: int = 0,
+                sections: dict | None = None) -> dict:
     """One edit for a ``plan_anchor`` result with ``status == "ok"`` and a loop. ``level``: the Transition Energy to try
     first; it falls back Hype -> Club -> Clean on a QA failure. ``bass_layer``: ``None`` = the family default.
-    ``status`` is ``ok`` (``audio``, ``edit``, ``qa`` set), or ``refused`` with ``reason``."""
+    ``sections``: ``{"chorus1_s", "verse_s"}`` in source seconds (from the analysis record; None = unknown, the rules that
+    need chorus 1 do not fire). ``status`` is ``ok`` (``audio``, ``edit``, ``qa`` set), or ``refused`` with ``reason``."""
     out: dict = {"status": "refused", "reason": None, "flags": list(plan.get("flags", []))}
     drums, vocals, bass, other = (stems[k] for k in ("drums", "vocals", "bass", "other"))
     bg, n_bars = plan["b_groove_bar"], plan["n_bars"]
@@ -133,17 +167,36 @@ def render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan: 
     if lv["status"] != "ok":
         out["reason"] = lv["reason"]
         return out
-    base = rl["loop"] * np.float32(10 ** (lv["gain_db"] / 20))
+    gain = np.float32(10 ** (lv["gain_db"] / 20))
+    base = rl["loop"] * gain
     mute_start = entry - beat - int(round(intro_loop.MUTE_GUARD_S * rate))
     bar_s = period / 4 / rate
+    out["pick"] = chosen = _choose(mix, stems, rate, plan, sections, att_g, target, base, rl["preroll"], beat,
+                                   st["stretched"], family)
+    hook, snare, sl = chosen.pop("hook"), chosen.pop("snare"), chosen.pop("slice")
     out["attempts"] = []
     for lvl in LADDER[LADDER.index(level):]:
-        fxp = intro_fx.plan_fx(lvl, 240.0 / bar_s, family)
-        y, fl = intro_fx.shape_loop(base, rate, entry, beat, mute_start, fxp["effects"])
+        effects = intro_pick.effects_for(lvl, chosen, hook=hook is not None)
+        y, fl = intro_fx.shape_loop(base, rate, entry, beat, mute_start, effects)
+        if "bass_dropout" in effects:
+            bl = intro_loop.render_loop(bass, rate, st["start_s"], st["period_s"], reps)["loop"] * gain
+            y = intro_fx.bass_dropout(y, bl, rate, entry, beat, mute_start)
+        if "scratch" in effects:
+            y = intro_scratch.thin_drums(y, rate, entry, beat, mute_start)
         y = intro_loop.apply_mute(y, rate, entry, beat)
-        layers = [intro_fx.riser_bus(y, rate, entry, 4 * beat, intro_fx.RISER_BARS[fxp["bpm_class"]], seed)] \
-            if "riser" in fxp["effects"] else []
-        y = intro_fx.post_fx(y, layers, rate, entry, 4 * beat)
+        layers = []
+        if "scratch" in effects:
+            layers.append(intro_scratch.scratch_layer(sl, y, rate, entry, beat))
+        if "riser" in effects:
+            layers.append(intro_fx.riser_layer(y, rate, entry, beat, seed))
+        if "snare_roll" in effects:
+            layers.append(intro_fx.snare_roll_layer(snare, rate, entry, beat))
+        if "suck_back" in effects:
+            quiet = intro_pick.level_db(vocals[g:g + beat]) < intro_fx.FLOOR_DBFS
+            layers.append(intro_fx.suck_back_layer((other if quiet else vocals)[g:g + beat], rate, entry, beat))
+        if "vocal_echo" in effects:
+            layers.append(intro_fx.echo_layer(vocals[hook[0]:hook[1]], rate, entry, beat, 240.0 / bar_s))
+        y = intro_fx.post_fx(y, layers, rate, entry)
         audio, p = _assemble(y, mix, vocals, rate, entry, g, plan, snap)
         # a pickup of the source mix is heard from its start, coherent with the song through the entry (the loop is
         # muted there), so the splice to judge is where it comes in; the hit after it carries the source's own edge
@@ -152,8 +205,8 @@ def render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan: 
                              entry / rate, rl["seams_s"] + [hand], mix[g:], None,
                              [] if p is None else [(entry / rate - p, entry / rate)])
         qa = intro_qa.validate(edit)
-        out["attempts"].append({"level": lvl, "effects": fxp["effects"], "skipped": fxp["skipped"],
-                                "flags": fxp["flags"] + fl, "passed": qa.passed, "failed": qa.failed})
+        out["attempts"].append({"level": lvl, "effects": effects, "flags": fl, "passed": qa.passed,
+                                "failed": qa.failed})
         if qa.passed:
             out.update(status="ok", reason=None, audio=audio, edit=edit, qa=qa, level_used=lvl)
             return out
@@ -162,8 +215,46 @@ def render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan: 
     return out
 
 
+def sections_from_record(rec: dict) -> dict | None:
+    """``{"chorus1_s", "verse_s"}`` in seconds from an analysis record (``analyze.py``): the start of its first chorus
+    occurrence and of the first vocal bar, through the record's bar times. None when the record has no chorus."""
+    occ = (rec.get("chorus") or {}).get("occurrences") or []
+    bars = rec.get("grid", {}).get("bars") or []
+    if not occ or occ[0]["start_bar"] >= len(bars):
+        return None
+    cue = rec.get("first_vocal_bar")
+    return {"chorus1_s": float(bars[occ[0]["start_bar"]]),
+            "verse_s": float(bars[cue]) if cue is not None and cue < len(bars) else 0.0}
+
+
+def _run_analysis(song: Path, work: Path) -> dict:
+    """The existing analysis entry point (``analyze.analyze``: stems, ASR, chorus search; cached as ``work/analysis.json``)."""
+    from .analyze import analyze         # deferred: it pulls the whole analysis stack
+    return analyze(song, work)
+
+
+def find_sections(song: Path, stems_dir: Path, out_dir: Path, analysis: str | Path | None) -> tuple[dict | None, str | None]:
+    """The chorus position for the picker: the ``--analysis`` file, else the song's cached record (``stems_dir/analysis.json``
+    or the one a former run cached in ``out_dir``), else a fresh ``analyze.analyze`` cached in ``out_dir``. Returns
+    ``(sections, None)`` or ``(None, "no_sections: <why>")``: the report then says ``pick_degraded`` and the rules that need
+    chorus 1 do not fire."""
+    cached = out_dir / f"{song.stem}_analysis"
+    for path in ([Path(analysis)] if analysis else [stems_dir / "analysis.json", cached / "analysis.json"]):
+        if path.exists():
+            sec = sections_from_record(json.loads(path.read_text()))
+            return (sec, None) if sec else (None, f"no_sections: {path.name} holds no chorus")
+    if analysis:
+        return None, f"no_sections: {analysis} not found"
+    try:
+        sec = sections_from_record(_run_analysis(song, cached))
+    except Exception as exc:
+        return None, f"no_sections: analysis failed ({type(exc).__name__}: {exc})"
+    return (sec, None) if sec else (None, "no_sections: the analysis found no chorus")
+
+
 def build_song(song: str | Path, stems_dir: str | Path, out_dir: str | Path, *, level: str = "club",
-               family: str | None = None, margin: float | None = None, bass_layer: bool | None = None) -> dict:
+               family: str | None = None, margin: float | None = None, bass_layer: bool | None = None,
+               analysis: str | Path | None = None) -> dict:
     """``song`` + its stems (``drums|vocals|bass|other.*`` in ``stems_dir``) -> ``<stem>_edit.wav`` and ``<stem>_qa.json``
     (plus ``<stem>_qa.png``) in ``out_dir``. Reads the song, writes only there. A refusal writes the JSON alone."""
     song, stems_dir, out_dir = Path(song), Path(stems_dir), Path(out_dir)
@@ -175,7 +266,7 @@ def build_song(song: str | Path, stems_dir: str | Path, out_dir: str | Path, *, 
         rep["reason"] = "no_stems"
     else:
         try:
-            _build(song, files, out_dir, rep, level, family, margin, bass_layer)
+            _build(song, files, out_dir, rep, level, family, margin, bass_layer, analysis)
         except Exception as exc:        # never a crash, never a silent edit: a refusal that says what failed
             rep.update(status="refused", reason=f"error: {type(exc).__name__}: {exc}")
     (out_dir / f"{song.stem}_qa.json").write_text(json.dumps(rep, indent=1, default=_plain))
@@ -183,7 +274,7 @@ def build_song(song: str | Path, stems_dir: str | Path, out_dir: str | Path, *, 
 
 
 def _build(song: Path, files: dict[str, Path], out_dir: Path, rep: dict, level: str, family: str | None,
-           margin: float | None, bass_layer: bool | None) -> None:
+           margin: float | None, bass_layer: bool | None, analysis: str | Path | None) -> None:
     from . import grid, intro_anchor         # deferred: Beat This and the analysis modules are heavy
     mix = audio_io.load(song)
     warn = bandwidth_warning(mix, SAMPLE_RATE)
@@ -196,8 +287,12 @@ def _build(song: Path, files: dict[str, Path], out_dir: Path, rep: dict, level: 
     if plan["status"] != "ok":
         rep["reason"] = plan["reason"]
         return
+    sections, why = find_sections(song, files["drums"].parent, out_dir, analysis)
+    if why:
+        rep["pick_degraded"] = why
     r = render_edit(mix, stems, SAMPLE_RATE, plan, level=level, family=family, bass_layer=bass_layer,
-                    seed=zlib.crc32(song.stem.encode()))
+                    seed=zlib.crc32(song.stem.encode()),
+                    sections=sections)
     rep.update({k: v for k, v in r.items() if k not in ("audio", "edit", "qa")})
     if "qa" in r:
         rep["qa"] = r["qa"].to_json()

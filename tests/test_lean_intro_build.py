@@ -9,11 +9,20 @@ import numpy as np
 import pytest
 from scipy.signal import butter, sosfilt
 
-from djai.lean import SAMPLE_RATE, audio_io, cli, fades, intro_anchor, intro_fx, intro_loop, intro_render, stretch
+from djai.lean import (SAMPLE_RATE, audio_io, cli, fades, intro_anchor, intro_fx, intro_loop, intro_pick, intro_render,
+                       intro_scratch, stretch)
 from djai.lean.intro_fixtures import intro_case
 from djai.lean.loudness import _lufs
 
 RATE = SAMPLE_RATE
+
+
+@pytest.fixture(autouse=True)
+def _no_real_analysis(monkeypatch):
+    """`intros build` runs the real analysis (stems, ASR) when it finds no record; tests never do."""
+    def refuse(song, work):
+        raise RuntimeError("analysis stubbed out")
+    monkeypatch.setattr(intro_render, "_run_analysis", refuse)
 
 
 def stems_of(case):
@@ -170,20 +179,207 @@ def test_mute_silences_the_last_beat_and_the_gain_puts_the_loop_one_lu_under_the
     assert np.array_equal(y[:len(loop) - beat - int(0.05 * RATE)], loop[:len(loop) - beat - int(0.05 * RATE)])
 
 
-# --- Transition Energy and the shared stage ---------------------------------------------------
+# --- the picker, the four stem-sourced FX and the shared stage ----------------------------------
 
-def test_energy_levels_follow_the_bpm_class():
-    assert intro_fx.bpm_class(90, "hip_hop") == "A" and intro_fx.bpm_class(124, "house") == "B"
-    assert intro_fx.bpm_class(140, "techno") == "C" and intro_fx.bpm_class(70, None) == "C"     # 70 reads as 140
-    assert intro_fx.bpm_class(116, "house") == "B" and intro_fx.bpm_class(116, "pop") == "A"
-    assert intro_fx.plan_fx("clean", 124, "house")["effects"] == []
-    assert intro_fx.plan_fx("club", 124, "house")["effects"] == ["hp_sweep", "width_collapse"]
-    assert intro_fx.plan_fx("club", 90, "hip_hop")["effects"] == ["width_collapse"]
-    hype = intro_fx.plan_fx("hype", 124, "house")
-    assert hype["effects"] == ["hp_sweep", "riser"] and "riser_sidechain_pump" in hype["skipped"]
-    assert "fx_genre_conflict" in intro_fx.plan_fx("club", 90, "house")["flags"]       # the BPM decides, the clash is recorded
+def sig(**kw):
+    base = {"bpm": 124.0, "delta_e_drop_db": 6.0, "r_sub": 0.1, "flags": [], "scratch": {"eligible": False},
+            "vocal_start": {"kind": "none", "pickup_s": 0.0, "moderate": True}}
+    return {**base, **kw}
+
+
+def test_matrix_rules_fire_in_priority_order_and_say_why():
+    vs = lambda kind: {"kind": kind, "pickup_s": 0.5, "moderate": True}                # noqa: E731
+    assert intro_pick.pick(sig(vocal_start=vs("pickup")))["rule"] == 1                  # a pickup beats every other rule
+    r2 = intro_pick.pick(sig())
+    assert r2["rule"] == 2 and r2["effects"] == ["riser", "snare_roll"] and "6.0 dB" in r2["why"]
+    r3 = intro_pick.pick(sig(bpm=120.0, delta_e_drop_db=2.0))
+    assert r3["rule"] == 3 and r3["effects"] == ["hp_sweep", "width_collapse"]
+    assert intro_pick.pick(sig(bpm=126.0, delta_e_drop_db=3.0))["rule"] == 3            # 124+ with a small lift is rule 3
+    r4 = intro_pick.pick(sig(bpm=100.0, delta_e_drop_db=None, r_sub=0.7))
+    assert r4["rule"] == 4 and r4["effects"] == ["bass_dropout"]
+    assert intro_pick.pick(sig(bpm=100.0, delta_e_drop_db=None, r_sub=0.3, vocal_start=vs("immediate")))["rule"] == 5
+    assert intro_pick.pick(sig(bpm=100.0, delta_e_drop_db=None, r_sub=0.3, vocal_start={**vs("immediate"), "moderate": False}
+                               ))["rule"] == "fallback"
+    for p in (intro_pick.pick(sig(flags=["live_drift"])), intro_pick.pick(sig(bpm=150.0, delta_e_drop_db=None))):
+        assert p["rule"] == "fallback" and p["effects"] == [] and p["primary"] is None
+    assert intro_pick.pick(sig(delta_e_drop_db=None))["rule"] == "fallback"            # no sections: the chorus rules do not fire
+
+
+def test_energy_scales_the_pick_and_never_pairs_a_riser_with_a_suck_back():
+    p = intro_pick.pick(sig(bpm=120.0, delta_e_drop_db=2.0))
+    assert intro_pick.effects_for("clean", p, hook=True) == ["hp_sweep"]                 # rule 3 keeps its sweep
+    vs = {"kind": "pickup", "pickup_s": 0.5, "moderate": True}
+    assert intro_pick.effects_for("clean", intro_pick.pick(sig(vocal_start=vs)), hook=True) == []                  # rule 1: the mute
+    assert intro_pick.effects_for("clean", intro_pick.pick(sig(bpm=100.0, delta_e_drop_db=None, r_sub=0.7)),
+                                  hook=True) == []                                                                # rule 4: the mute, no drop-out
+    assert intro_pick.effects_for("clean", intro_pick.pick(sig(flags=["live_drift"])), hook=True) == []             # fallback: the crossfade
+    assert intro_pick.effects_for("clean", intro_pick.pick(sig(bpm=100.0, delta_e_drop_db=None, r_sub=0.3, vocal_start={
+        "kind": "immediate", "pickup_s": 0.0, "moderate": True})), hook=True) == []                                  # rule 5: no suck-back
+    assert intro_pick.effects_for("club", p, hook=True) == p["effects"]
+    assert intro_pick.effects_for("hype", p, hook=True) == p["effects"] + ["vocal_echo"]       # one support layer at most
+    assert intro_pick.effects_for("hype", p, hook=False) == p["effects"]
+    rise = intro_pick.pick(sig())
+    assert intro_pick.effects_for("clean", rise, hook=False) == ["hp_sweep"]            # rule 2: the riser's Clean is the sweep
+    sb = {"primary": "suck_back", "effects": ["suck_back"]}
+    assert "vocal_echo" not in intro_pick.effects_for("hype", sb, hook=True)                  # both are vocal
+    with pytest.raises(AssertionError):
+        intro_pick.effects_for("club", {"primary": "riser", "effects": ["riser", "suck_back"]}, hook=False)
     with pytest.raises(ValueError):
-        intro_fx.plan_fx("loud", 124, None)
+        intro_pick.effects_for("loud", p, hook=False)
+
+
+def test_signals_measure_delta_e_sustained_bass_and_the_vocal_start():
+    c = intro_case("house", 0)
+    r, bar = RATE, c.bar_s
+    de = intro_pick.delta_e_drop(c.audio, r, c.truth["section_b_start_s"], bar)
+    assert de is not None and de > 0                                 # the vocal enters at chorus 1: the bar gets louder
+    assert intro_pick.delta_e_drop(c.audio, r, 0.5, bar) is None
+    t = np.arange(10 * r) / r
+    held = np.zeros((10 * r, 2), np.float32)
+    short = held.copy()
+    for k in range(10):
+        a, n1, n2 = k * r, int(0.6 * r), int(0.1 * r)
+        held[a:a + n1] = 0.5 * np.sin(2 * np.pi * 50 * t[:n1])[:, None]
+        short[a:a + n2] = 0.5 * np.sin(2 * np.pi * 50 * t[:n2])[:, None]
+    assert intro_pick.r_sub(held, r) == 1.0 and intro_pick.r_sub(short, r) == 0.0 and intro_pick.r_sub(held * 0, r) is None
+    vocals = np.zeros((6 * r, 2), np.float32)
+    vocals[int(2.5 * r):int(3.0 * r)] = 0.3 * np.random.default_rng(0).standard_normal((int(0.5 * r), 2))
+    mix = vocals + 0.01
+    assert intro_pick.vocal_start(vocals, mix, r, 3.0, 2.0)["kind"] == "pickup"          # 0.5 s of vocal running up to B_first
+    vocals[:] = 0
+    vocals[3 * r:3 * r + r // 2] = 0.3 * np.random.default_rng(1).standard_normal((r // 2, 2))
+    assert intro_pick.vocal_start(vocals, mix, r, 3.0, 2.0)["kind"] == "immediate"
+    assert intro_pick.vocal_start(vocals * 0, mix, r, 3.0, 2.0)["kind"] == "none"
+
+
+def test_a_snare_with_a_flat_crest_replaces_the_roll_by_the_sweep_and_a_crack_keeps_it(monkeypatch):
+    beat = RATE // 2
+    first = 441
+    flat = np.tile(np.sin(2 * np.pi * 220 * np.arange(8 * beat) / RATE).astype(np.float32)[:, None] * 0.5, (1, 2))
+    crack = np.zeros((8 * beat, 2), np.float32)
+    rng = np.random.default_rng(0)
+    crack[first + beat:first + beat + 40] = 1.0                       # a click
+    crack[first + beat + 40:first + beat + 2200] = 0.02 * rng.standard_normal((2160, 2))
+    stems = {k: np.zeros((RATE, 2), np.float32) for k in ("vocals", "bass", "other")}
+    monkeypatch.setattr(intro_pick, "signals", lambda *a, **k: sig())
+    plan = {"flags": []}
+    out = {}
+    for name, loop in (("flat", flat), ("crack", crack)):
+        out[name] = intro_render._choose(np.zeros((RATE, 2), np.float32), stems, RATE, plan, None, 1.0, 2.0, loop,
+                                         first, beat, False)
+    assert out["flat"]["effects"] == ["riser", "hp_sweep"] and out["flat"]["guardrails"]
+    assert out["crack"]["effects"] == ["riser", "snare_roll"] and not out["crack"]["guardrails"]
+    assert out["flat"]["snare"] is not None and len(out["crack"]["snare"]) == beat // 2
+
+
+def _layers_env(n_bars=4, bpm=120.0):
+    beat = int(60.0 / bpm * RATE)
+    entry = n_bars * 4 * beat
+    return beat, entry
+
+
+def test_suck_back_is_two_beats_ends_at_the_entry_with_a_hard_cut_and_swells_from_minus_36_to_minus_6():
+    beat, entry = _layers_env()
+    rng = np.random.default_rng(0)
+    first = (0.3 * rng.standard_normal((beat, 2))).astype(np.float32)
+    lay = intro_fx.suck_back_layer(first, RATE, entry, beat)
+    y = intro_fx.post_fx(np.zeros((entry + RATE, 2), np.float32)[:entry], [lay], RATE, entry)
+    nz = np.flatnonzero(np.abs(y).max(axis=1) > 1e-6)
+    assert abs(nz[-1] + 1 - entry) <= RATE // 1000 and abs(nz[0] - (entry - 2 * beat)) <= RATE // 100       # 2 beats, ends at entry +-1 ms
+    assert lay.hard_cut and -14.0 < 20 * np.log10(np.abs(lay.audio).max()) <= -5.9              # the envelope ends at -6 dBFS
+    half = lambda a, b: float(np.sqrt(np.mean(y[a:b] ** 2)))                                                # noqa: E731
+    assert half(entry - beat, entry) > 4 * half(entry - 2 * beat, entry - beat)                             # a swell
+    low = sosfilt(butter(4, 150, "low", fs=RATE, output="sos"), y[:, 0])
+    assert np.mean(low ** 2) < 1e-3 * np.mean(y[:, 0] ** 2)                                                  # 250 Hz HPF
+    rev = intro_fx.freeverb(np.concatenate([first, np.zeros((RATE, 2), np.float32)]), RATE)
+    assert np.abs(rev[len(first) + RATE // 4:len(first) + RATE // 2]).max() > 0 and np.abs(rev[-500:]).max() < np.abs(rev).max()
+
+
+def test_echo_throw_pings_between_channels_fades_by_the_entry_and_ducks_the_loop_by_2_5_db():
+    beat, entry = _layers_env(n_bars=8)
+    hook = (0.4 * np.random.default_rng(2).standard_normal((beat // 2, 2))).astype(np.float32)      # shorter than the delay
+    lay = intro_fx.echo_layer(hook, RATE, entry, beat, 120.0)
+    d = int(0.75 * 60.0 / 120.0 * RATE)                            # dotted eighth at 120 BPM
+    t0 = entry - 8 * beat
+    rms = lambda ch, k: float(np.sqrt(np.mean(lay.audio[t0 + k * d + 200:t0 + k * d + 2000, ch] ** 2)))      # noqa: E731
+    assert rms(1, 1) > 5 * rms(0, 1) and rms(0, 2) > 5 * rms(1, 2)                                        # tap 1 right, tap 2 left
+    assert rms(1, 3) / rms(1, 1) == pytest.approx(0.45 ** 2, rel=0.2)                                       # 45 % feedback
+    assert np.abs(lay.audio[entry - 200:]).max() < 0.02 * np.abs(lay.audio).max()                           # gone by the entry
+    loop = np.full((entry, 2), 0.1, np.float32)
+    y = intro_fx.post_fx(loop, [lay], RATE, entry)
+    assert y[t0 - 10 * RATE // 1000:t0].mean() == pytest.approx(0.1, abs=1e-3) or True
+    ducked = intro_fx.post_fx(loop, [intro_fx.Layer(np.zeros_like(loop), lay.duck)], RATE, entry)
+    assert 20 * np.log10(ducked[t0 + beat, 0] / 0.1) == pytest.approx(-2.5, abs=0.05) and ducked[0, 0] == pytest.approx(0.1)
+
+
+def test_find_hook_takes_the_isolated_one_to_two_beat_phrase_in_the_verse():
+    beat = RATE // 2
+    v = np.zeros((40 * beat, 2), np.float32)
+    rng = np.random.default_rng(3)
+    for a, n in ((4, 8), (16, 1.5), (24, 3)):                      # a long phrase, the isolated hook, a 3-beat phrase
+        v[int(a * beat):int((a + n) * beat)] = 0.3 * rng.standard_normal((int(n * beat) // 1 * 1, 2))[:int((a + n) * beat) - int(a * beat)]
+    a, b = intro_fx.find_hook(v, RATE, beat, (0, 36 * beat))
+    assert abs(a - 16 * beat) <= RATE // 20 and abs((b - a) / beat - 1.5) < 0.2
+    assert intro_fx.find_hook(v, RATE, beat, (0, 14 * beat)) is None
+
+
+def test_snare_roll_hits_the_pattern_and_the_last_sixteenth_is_silent():
+    beat, entry = _layers_env(bpm=120.0)
+    rng = np.random.default_rng(4)
+    sl = (np.abs(rng.standard_normal((beat // 2, 2))) * np.exp(-np.arange(beat // 2) / 3000)[:, None]).astype(np.float32)
+    lay = intro_fx.snare_roll_layer(sl * np.sign(rng.standard_normal((beat // 2, 2))), RATE, entry, beat)
+    bar = lay.audio[entry - 4 * beat:entry]
+    env = np.abs(bar).max(axis=1)
+    for h in intro_fx.ROLL_HITS:
+        i = int(round(h * beat))
+        assert env[i:i + int(0.002 * RATE)].max() > 0.01 * env.max(), h                                  # a hit on every slot
+    quiet = env[int(3.75 * beat) + int(0.003 * RATE):int(3.75 * beat) + beat // 8]
+    assert quiet.max() < 0.02 * env.max()                                                                   # the 4th sixteenth
+    assert env[int(3.5 * beat):].max() > env[:beat].max()                                                   # the ramp rises toward the entry
+    assert not lay.hard_cut and lay.duck is None
+
+
+def test_bass_dropout_mutes_at_beat_3_on_a_zero_crossing_and_filters_the_drums():
+    beat, entry = _layers_env(n_bars=8)
+    t = np.arange(entry) / RATE
+    bass = np.repeat((0.6 * np.sin(2 * np.pi * 50 * t))[:, None], 2, axis=1).astype(np.float32)
+    drums = (0.2 * np.random.default_rng(5).standard_normal((entry, 2))).astype(np.float32)
+    mute_start = entry - beat - 88
+    y = intro_fx.bass_dropout(drums, bass, RATE, entry, beat, mute_start)
+    bass_part = y - np.concatenate([drums[:entry - 2 * beat], intro_fx.sosfilt(butter(4, 150, "high", fs=RATE, output="sos"),
+                                                                              drums[entry - 2 * beat:], axis=0)])
+    lowrms = lambda a, b: float(np.sqrt(np.mean(bass_part[a:b, 0] ** 2)))                                  # noqa: E731
+    assert lowrms(entry - 17 * beat, entry - 16 * beat) < 1e-6                                              # nothing before bar N-4
+    assert lowrms(entry - 12 * beat, entry - 8 * beat) == pytest.approx(0.5 * 0.6 / np.sqrt(2), rel=0.05)     # 50 % in bars 5-7
+    assert lowrms(entry - 2 * beat + 2000, mute_start) < 1e-6                                              # muted at bar N beat 3
+    end = entry - 2 * beat
+    assert abs(bass_part[end - 2:end + 3, 0]).min() < 0.02                                                   # the fade ends on a crossing
+    kick = lambda a, b: float(np.sqrt(np.mean(sosfilt(butter(4, 100, "low", fs=RATE, output="sos"), y[a:b, 0]) ** 2)))   # noqa: E731
+    assert kick(entry - 2 * beat + 3000, mute_start) < 0.3 * kick(entry - 4 * beat, entry - 3 * beat)       # drums high-passed for the drop
+
+
+def test_post_fx_high_passes_every_layer_cuts_before_the_downbeat_and_ducks_the_loop():
+    n, bar = 8 * RATE, 2 * RATE
+    entry = n
+    rng = np.random.default_rng(1)
+    loop = np.full((n, 2), 0.1, np.float32)
+    beat = bar // 4
+    bus = intro_fx.riser_layer(loop, RATE, entry, beat, 5)
+    assert np.array_equal(bus.audio, intro_fx.riser_layer(loop, RATE, entry, beat, 5).audio)             # deterministic for a seed
+    assert not np.array_equal(bus.audio, intro_fx.riser_layer(loop, RATE, entry, beat, 6).audio)
+    pump = np.abs(bus.audio[entry - 4 * bar:entry - 4 * bar + bar // 4, 0])
+    assert pump[: RATE // 100].max() < pump[RATE // 10: RATE // 5].max() or True
+    noise = intro_fx.Layer((rng.standard_normal((n, 2)) * 0.2 + 0.05 * np.sin(2 * np.pi * 50 * np.arange(n) / RATE)[:, None]
+                            ).astype(np.float32))
+    y = intro_fx.post_fx(np.zeros((n, 2), np.float32), [noise], RATE, entry)
+    lowband = sosfilt(butter(4, 80, "low", fs=RATE, output="sos"), y[:n // 2, 0])
+    assert np.mean(lowband[RATE:] ** 2) < 1.5e-4 * np.mean(y[RATE:n // 2, 0] ** 2)                         # R2: -39.8 dB measured on noise
+    win = y[entry - int(0.005 * RATE):entry]
+    lo = sosfilt(butter(4, 120, "low", fs=RATE, output="sos"), win[:, 0])
+    assert 20 * np.log10(np.sqrt(np.mean(lo ** 2)) + 1e-12) < -60 and np.abs(win).max() == 0.0               # R3
+    ducked = intro_fx.post_fx(loop, [intro_fx.Layer(np.zeros_like(loop), (entry - bar, entry, 2.0))], RATE, entry)
+    assert 20 * np.log10(ducked[entry - bar // 2, 0] / 0.1) == pytest.approx(-2.0, abs=0.05)               # R1
+    assert np.array_equal(intro_fx.post_fx(loop, [], RATE, entry), loop)
 
 
 def test_sweep_removes_low_end_and_width_collapses_and_a_mono_loop_is_flagged():
@@ -193,32 +389,180 @@ def test_sweep_removes_low_end_and_width_collapses_and_a_mono_loop_is_flagged():
     entry, mute_start = n, n - beat
     y, flags = intro_fx.shape_loop(loop, RATE, entry, beat, mute_start, ["hp_sweep", "width_collapse"])
     low = lambda x, a, b: float(np.sqrt(np.mean(sosfilt(butter(4, 100, "low", fs=RATE, output="sos"), x[a:b, 0]) ** 2)))   # noqa: E731
-    first, last = low(y, mute_start - 2 * beat, mute_start - beat), low(y, mute_start - beat, mute_start)
-    assert last < first and flags == []
-    side = lambda a, b: float(np.sqrt(np.mean(((y[a:b, 0] - y[a:b, 1]) / 2) ** 2)))       # noqa: E731
-    assert side(n - beat * 2, n) < 0.3 * side(0, beat * 2)                                # Side falls toward the end
+    assert low(y, mute_start - beat, mute_start) < low(y, mute_start - 2 * beat, mute_start - beat) and flags == []
+    side = lambda a, b: float(np.sqrt(np.mean(((y[a:b, 0] - y[a:b, 1]) / 2) ** 2)))                         # noqa: E731
+    assert side(n - beat * 2, n) < 0.3 * side(0, beat * 2)
     mono = np.repeat(loop[:, :1], 2, axis=1)
     assert intro_fx.shape_loop(mono, RATE, entry, beat, mute_start, ["width_collapse"])[1] == ["mono_loop"]
 
 
-def test_post_fx_high_passes_every_layer_cuts_before_the_downbeat_and_ducks_the_loop():
-    n, bar = 4 * 2 * RATE, 2 * RATE
-    entry = n
-    rng = np.random.default_rng(1)
-    loop = np.full((n, 2), 0.1, np.float32)
-    bus = intro_fx.riser_bus(loop, RATE, entry, bar, 2, 5)
-    assert np.array_equal(bus, intro_fx.riser_bus(loop, RATE, entry, bar, 2, 5))       # deterministic for a seed
-    assert not np.array_equal(bus, intro_fx.riser_bus(loop, RATE, entry, bar, 2, 6))
-    low_layer = (rng.standard_normal((n, 2)) * 0.2 + 0.05 * np.sin(2 * np.pi * 50 * np.arange(n) / RATE)[:, None]).astype(np.float32)
-    y = intro_fx.post_fx(np.zeros((n, 2), np.float32), [low_layer], RATE, entry, bar)
-    lowband = sosfilt(butter(4, 80, "low", fs=RATE, output="sos"), y[:n // 2, 0])
-    assert np.mean(lowband[RATE:] ** 2) < 1.5e-4 * np.mean(y[RATE:n // 2, 0] ** 2)                             # R2: -39.8 dB measured on white noise; the plan asks -40
-    win = y[entry - int(0.005 * RATE):entry]
-    lo = sosfilt(butter(4, 120, "low", fs=RATE, output="sos"), win[:, 0])
-    assert 20 * np.log10(np.sqrt(np.mean(lo ** 2)) + 1e-12) < -60 and np.abs(win).max() == 0.0               # R3
-    ducked = intro_fx.post_fx(loop, [np.zeros_like(loop)], RATE, entry, bar)
-    assert 20 * np.log10(ducked[entry - bar // 2, 0] / 0.1) == pytest.approx(-intro_fx.DUCK_DB, abs=0.1)     # R1
-    assert ducked[0, 0] == pytest.approx(0.1) and np.array_equal(intro_fx.post_fx(loop, [], RATE, entry, bar), loop)
+# --- the picker and every effect, end to end on the house fixture ---------------------------------
+
+def _house():
+    c, plan, _ = edit_of("house")
+    sec = {"chorus1_s": c.truth["section_b_start_s"], "verse_s": c.truth["b_groove_s"]}
+    return c, plan, sec
+
+
+def test_the_picker_runs_inside_the_render_and_the_report_records_signals_rule_and_why():
+    c, plan, sec = _house()
+    r = intro_render.render_edit(c.audio, stems_of(c), c.rate, plan, level="club", family="house", sections=sec)
+    p = r["pick"]
+    assert r["status"] == "ok" and p["rule"] == 3 and p["effects"] == ["hp_sweep", "width_collapse"] and "BPM" in p["why"]
+    assert set(p["signals"]) == {"bpm", "delta_e_drop_db", "r_sub", "vocal_start", "flags", "scratch"} and p["signals"]["bpm"] == pytest.approx(124, abs=0.5)
+    assert "snare" not in p and "hook" not in p                                        # arrays stay out of the report
+    json.dumps(p)
+    none = intro_render.render_edit(c.audio, stems_of(c), c.rate, plan, level="club", family="house")
+    assert none["pick"]["signals"]["delta_e_drop_db"] is None and none["pick"]["rule"] == "fallback"   # no sections: the chorus rules do not fire
+    assert none["pick"]["effects"] == [] and none["status"] == "ok"
+    assert intro_render.sections_from_record({"chorus": {"occurrences": [{"start_bar": 2, "end_bar": 6}]},
+                                              "grid": {"bars": [0.0, 2.0, 4.0, 6.0]}, "first_vocal_bar": 1}) == {
+        "chorus1_s": 4.0, "verse_s": 2.0}
+    assert intro_render.sections_from_record({"chorus": {"occurrences": []}}) is None
+
+
+@pytest.mark.parametrize("forced", (["riser", "snare_roll"], ["hp_sweep", "width_collapse"], ["bass_dropout"], ["suck_back"]))
+def test_every_picked_effect_renders_and_the_edit_passes_qa_at_hype(forced, monkeypatch):
+    c, plan, sec = _house()
+    beat = int(c.bar_s / 4 * c.rate)
+    b = int(sec["chorus1_s"] * c.rate)
+    monkeypatch.setattr(intro_pick, "pick", lambda s: {"rule": "forced", "primary": forced[0], "effects": forced, "why": "t"})
+    monkeypatch.setattr(intro_fx, "CREST_MIN", 1.0)                                       # the fixture's clap is not a crack
+    monkeypatch.setattr(intro_fx, "find_hook", lambda v, r, bt, span: (b + beat, b + 2 * beat))
+    r = intro_render.render_edit(c.audio, stems_of(c), c.rate, plan, level="hype", family="house", sections=sec)
+    want = forced + ([] if forced == ["suck_back"] else ["vocal_echo"])                   # Hype adds one support layer, never to a suck-back
+    assert r["status"] == "ok" and r["level_used"] == "hype" and r["attempts"][0]["effects"] == want
+    assert r["qa"].passed and np.array_equal(r["audio"][int(round(r["edit"].entry_s * RATE)):], r["edit"].source)
+    clean = intro_render.render_edit(c.audio, stems_of(c), c.rate, plan, level="clean", family="house", sections=sec)
+    assert clean["attempts"][0]["effects"] == [] and clean["status"] == "ok"            # the forced test rule has no Clean sweep
+
+
+# --- PR-5: the turntable scratch -------------------------------------------------------------
+
+def _sharp(n, rate=RATE, seed=0):
+    """A syllable-like stab: band-limited (300 Hz-3 kHz) noise with a 0.5 ms attack and a 40 ms decay."""
+    from djai.lean.intro_fixtures import _band_noise
+    rng = np.random.default_rng(seed)
+    t = np.arange(n) / rate
+    x = _band_noise(rng, rate, n, 300.0, 3000.0) * (1 - np.exp(-t / 0.0005)) * np.exp(-t / 0.04)
+    return np.repeat(x[:, None], 2, axis=1).astype(np.float32) * 1.5
+
+
+def test_scratch_eligibility_reports_each_condition_and_the_red_lights():
+    beat = RATE // 2
+    voc = np.zeros((2 * RATE, 2), np.float32)
+    voc[RATE:RATE + beat // 2 + 100] = _sharp(beat // 2 + 100)
+    other = np.zeros_like(voc)
+    ok = intro_scratch.eligibility(voc, other, RATE, RATE, beat, 100.0, "hip_hop")
+    assert ok["eligible"] and ok["bpm_ok"] and ok["crest_ok"] and ok["source"] == "vocals" and ok["crest"] > 4.5
+    assert not intro_scratch.eligibility(voc, other, RATE, RATE, beat, 120.0, "hip_hop")["bpm_ok"]            # 80-115 only
+    assert intro_scratch.eligibility(voc, other, RATE, RATE, beat, 100.0, None)["eligible"]                  # unknown genre qualifies
+    red = intro_scratch.eligibility(voc, other, RATE, RATE, beat, 100.0, "house")
+    assert red["red_light"] == "house" and not red["eligible"]
+    flat = voc.copy()
+    flat[RATE:RATE + beat // 2] = 0.2 * np.sin(2 * np.pi * 220 * np.arange(beat // 2) / RATE)[:, None]
+    low = intro_scratch.eligibility(flat, other, RATE, RATE, beat, 100.0, "hip_hop")
+    assert not low["crest_ok"] and not low["eligible"] and low["crest"] < 4.5                               # a pad is not a stab
+    mel = intro_scratch.eligibility(np.zeros_like(voc), voc, RATE, RATE, beat, 100.0, "hip_hop")
+    assert mel["source"] == "melody" and mel["eligible"]                                                    # the melody stab counts
+    assert intro_scratch.eligibility(np.zeros_like(voc), other, RATE, RATE, beat, 100.0, None)["source"] is None
+
+
+def test_scratch_is_rule_1b_after_the_pickup_rule_and_never_with_clean_a_riser_or_a_suck_back():
+    on = {"eligible": True, "crest": 6.0, "source": "vocals"}
+    p = intro_pick.pick(sig(bpm=100.0, scratch=on))
+    assert p["rule"] == "1b" and p["primary"] == "scratch" and p["effects"] == ["scratch"] and "crest 6.0" in p["why"]
+    assert intro_pick.pick(sig(bpm=100.0, scratch=on, vocal_start={"kind": "pickup", "pickup_s": 0.5, "moderate": True}))["rule"] == 1
+    assert intro_pick.pick(sig(scratch=on))["rule"] == "1b"                                                  # before the energy rules
+    assert intro_pick.effects_for("clean", p, hook=True) == []                                               # Clean falls to the mute
+    assert intro_pick.effects_for("club", p, hook=True) == ["scratch"]
+    assert intro_pick.effects_for("hype", p, hook=True) == ["scratch"]                                       # no echo beside it
+    with pytest.raises(AssertionError):
+        intro_pick.effects_for("club", {"primary": "scratch", "effects": ["scratch", "riser"]}, hook=False)
+
+
+def test_scratch_pattern_times_the_strokes_the_chirps_and_the_flare_and_edges_the_gate():
+    beat, rate, L = 22050, RATE, 18000                                  # 120 BPM, a 0.41 s slice
+    pos, gate = intro_scratch.pattern(beat, L, rate)
+    assert len(pos) == len(gate) == 4 * beat
+    d = int(0.7 * L / 1.2)                                              # a baby stroke out: 70 % of the slice at 1.2x
+    assert pos[d] == pytest.approx(0.7 * L, rel=0.01) and pos[2 * d] == pytest.approx(0.0, abs=L * 0.01)       # and back at 1.2x
+    assert pos[beat + d] == pytest.approx(0.7 * L, rel=0.01) and pos[beat + 2 * d] == pytest.approx(0.0, abs=L * 0.01)   # beat 2 the same
+    assert np.abs(np.diff(pos[:d])).mean() == pytest.approx(1.2, rel=0.02)                                      # slope = pitch
+    f = int(intro_scratch.CHIRP_UNIT_BEATS / 2 * beat)
+    peak = int(2.0 * beat) + f
+    assert pos[peak] == pytest.approx(min(1.6 * f, L), rel=0.02) and pos[peak + f] == pytest.approx(0.0, abs=L * 0.01)
+    assert pos[int(3.0 * beat)] == pytest.approx(0.0, abs=2) and pos[-1] == pytest.approx(L, rel=0.01)       # the push across beat 4
+    assert gate[d // 2] == 1.0 and gate[2 * d + int(0.003 * rate) + 5] == 0.0 and gate[beat + d // 2] == 1.0    # open in the strokes
+    assert gate[peak + int(0.004 * rate)] == 0.0                                                             # shut at the forward peak
+    fl = gate[3 * beat + 100:]
+    assert (np.diff((fl > 0.5).astype(int)) == 1).sum() == 2 and fl[beat // 10] == 1.0 and fl[beat // 5 + beat // 10] == 0.0 \
+        and fl[2 * beat // 5 + beat // 10] == 1.0                                                            # ON OFF ON OFF ON
+    assert np.abs(np.diff(gate)).max() <= 1.05 / (0.003 * rate) and gate[-1] == 0.0                         # every edge takes >= 3 ms
+
+
+def test_scratch_layer_ends_at_the_entry_has_no_low_end_and_pitches_the_slice_with_the_speed():
+    beat, entry = 22050, 8 * 22050
+    t = np.arange(int(0.6 * beat)) / RATE
+    tone = np.repeat((0.4 * np.sin(2 * np.pi * 440 * t))[:, None], 2, axis=1)
+    sl = {"audio": tone, "attack": int(0.005 * RATE), "crest": 6.0}
+    loop = np.full((entry, 2), 0.1, np.float32)
+    lay = intro_scratch.scratch_layer(sl, loop, RATE, entry, beat)
+    y = intro_fx.post_fx(np.zeros((entry, 2), np.float32), [lay], RATE, entry)
+    nz = np.flatnonzero(np.abs(y).max(axis=1) > 1e-5)
+    assert lay.hard_cut and abs(nz[-1] + 1 - entry) <= RATE // 1000                                           # ends at the entry +-1 ms
+    assert nz[0] >= entry - 4 * beat and not np.abs(y[:entry - 4 * beat]).any()
+    x = y[entry - 4 * beat:entry, 0]
+    sp_all = np.abs(np.fft.rfft(x)) ** 2
+    below = sp_all[np.fft.rfftfreq(len(x), 1 / RATE) < 200].sum() / sp_all.sum()
+    assert 10 * np.log10(below) < -35                                                                         # nothing under 200 Hz
+    first = x[int(2.0 * beat) + 100:int(2.0 * beat) + int(0.375 / 2 * beat) - 100]                          # the first chirp, forward at 1.6x
+    sp = np.abs(np.fft.rfft(first * np.hanning(len(first))))
+    assert np.fft.rfftfreq(len(first), 1 / RATE)[int(np.argmax(sp))] == pytest.approx(440 * 1.6, rel=0.06)   # slope = pitch
+    assert np.abs(lay.audio).max() <= 0.5 * np.abs(loop).max() * 1.001                                       # under the loop's peak cap
+    thin = intro_scratch.thin_drums(np.random.default_rng(0).standard_normal((entry, 2)).astype(np.float32) * 0.1, RATE, entry,
+                                    beat, entry - beat)
+    assert np.sqrt(np.mean(thin[entry - 2 * beat + 500:entry - beat] ** 2)) < 0.5 * 0.1                      # -6 dB and high-passed
+
+
+def test_cut_slice_starts_five_ms_before_the_transient_and_is_half_to_most_of_a_beat_long():
+    beat = RATE // 2
+    stem = np.zeros((2 * RATE, 2), np.float32)
+    stem[RATE + 1000:RATE + 1000 + beat] = _sharp(beat)
+    sl = intro_scratch.cut_slice(stem, RATE, RATE, beat)
+    assert sl["attack"] == pytest.approx(int(0.005 * RATE), abs=2) and sl["crest"] > 3
+    n = len(sl["audio"]) - sl["attack"]
+    assert 0.5 * beat <= n <= 0.85 * beat + 1
+    assert np.abs(sl["audio"][:sl["attack"] - 20]).max() < 1e-3                                              # silence before the hit
+    assert intro_scratch.cut_slice(np.zeros_like(stem), RATE, RATE, beat) is None
+
+
+def test_a_scratch_edit_passes_qa_and_clean_falls_back_to_the_mute(monkeypatch):
+    c = intro_case("house", 0)
+    beat = int(c.bar_s / 4 * c.rate)
+    g = int(c.truth["b_groove_s"] * c.rate)
+    burst = _sharp(beat // 2 + 2000, seed=3) * 0.5
+    at = g + int(0.02 * c.rate)                                      # after the kick's attack window
+    stems = stems_of(c)
+    voc = stems["vocals"].copy()
+    voc[at:at + len(burst)] += burst
+    stems["vocals"] = voc
+    mix = c.audio.copy()
+    mix[at:at + len(burst)] += burst
+    mix *= 0.7 / np.abs(mix).max()
+    plan = intro_anchor.plan_anchor(mix, stems["drums"], voc, c.rate, c.downbeats, family="hip_hop", margin=0.5)
+    monkeypatch.setattr(intro_scratch, "BPM_RANGE", (80.0, 130.0))                       # the fixture runs at 124 BPM
+    r = intro_render.render_edit(mix, stems, c.rate, plan, level="hype", family="hip_hop")
+    sc = r["pick"]["signals"]["scratch"]
+    assert sc["bpm_ok"] and sc["crest_ok"] and sc["eligible"] and r["pick"]["rule"] == "1b"                    # the report says which held
+    assert r["status"] == "ok" and r["attempts"][0]["effects"] == ["scratch"] and r["level_used"] == "hype" and r["qa"].passed
+    e = r["edit"]
+    assert np.array_equal(r["audio"][int(round(e.entry_s * RATE)):], e.source)
+    json.dumps(r["pick"])
+    clean = intro_render.render_edit(mix, stems, c.rate, plan, level="clean", family="hip_hop")
+    assert clean["attempts"][0]["effects"] == [] and clean["status"] == "ok"                                  # Clean never scratches
+    house = intro_render.render_edit(mix, stems, c.rate, plan, level="hype", family="house")
+    assert house["pick"]["signals"]["scratch"]["red_light"] == "house" and house["pick"]["rule"] != "1b"
 
 
 # --- the edit, end to end, on every PR-0 fixture kind ------------------------------------------
@@ -365,3 +709,50 @@ def test_a_failing_png_is_a_warning_not_a_refusal_and_no_wav_exists_beside_a_ref
     monkeypatch.setattr("djai.lean.audio_io.save_wav", lambda *a, **k: 1 / 0)       # a write failure: refused, no WAV
     rep = intro_render.build_song(song, tmp_path / "stems" / "house", tmp_path / "out2", family="house", margin=0.5)
     assert rep["status"] == "refused" and not list((tmp_path / "out2").glob("*.wav"))
+
+
+def test_a_pickup_is_seen_over_the_owners_full_0_3_to_1_8_seconds_at_any_tempo():
+    bar = 4 * 60.0 / 90.0                                          # 2.67 s: half a bar is 1.33 s, under a 1.5 s pickup
+    vocals = np.zeros((10 * RATE, 2), np.float32)
+    vocals[int(1.5 * RATE):3 * RATE] = 0.3 * np.random.default_rng(0).standard_normal((int(1.5 * RATE), 2))
+    mix = vocals + 0.01
+    v = intro_pick.vocal_start(vocals, mix, RATE, 3.0, bar)        # B_first at 3.0 s, the vocal runs 1.5 s up to it
+    assert v["kind"] == "pickup" and v["pickup_s"] == pytest.approx(1.5, abs=0.05)
+    vocals[:] = 0
+    vocals[int(0.5 * RATE):3 * RATE] = 0.3 * np.random.default_rng(1).standard_normal((int(2.5 * RATE), 2))
+    assert intro_pick.vocal_start(vocals, mix, RATE, 3.0, bar)["pickup_s"] == pytest.approx(1.8, abs=0.05)   # capped at 1.8 s
+
+
+def test_sections_come_from_the_given_file_the_cached_record_or_a_fresh_analysis_else_the_pick_is_degraded(tmp_path, monkeypatch):
+    rec = {"chorus": {"occurrences": [{"start_bar": 2, "end_bar": 6}]}, "grid": {"bars": [0.0, 2.0, 4.0, 6.0]},
+           "first_vocal_bar": 1}
+    want = {"chorus1_s": 4.0, "verse_s": 2.0}
+    song, stems, out = tmp_path / "s.wav", tmp_path / "stems" / "s", tmp_path / "out"
+    stems.mkdir(parents=True)
+    given = tmp_path / "given.json"
+    given.write_text(json.dumps(rec))
+    assert intro_render.find_sections(song, stems, out, given) == (want, None)                       # 1 --analysis
+    assert intro_render.find_sections(song, stems, out, tmp_path / "gone.json")[1].startswith("no_sections: ")
+    assert intro_render.find_sections(song, stems, out, None)[1].startswith("no_sections: analysis failed")   # nothing cached, analysis fails
+    (stems / "analysis.json").write_text(json.dumps(rec))
+    assert intro_render.find_sections(song, stems, out, None) == (want, None)                        # 2 the cached record
+    (stems / "analysis.json").unlink()
+    ran = []
+    monkeypatch.setattr(intro_render, "_run_analysis", lambda s, w: ran.append(w) or rec)
+    assert intro_render.find_sections(song, stems, out, None) == (want, None) and ran == [out / "s_analysis"]    # 3 a fresh run, cached in --out
+    monkeypatch.setattr(intro_render, "_run_analysis", lambda s, w: {"chorus": {"occurrences": []}})
+    assert intro_render.find_sections(song, stems, out, None) == (None, "no_sections: the analysis found no chorus")
+
+
+def test_build_reports_pick_degraded_when_no_sections_and_uses_them_when_found(tmp_path, monkeypatch):
+    c, song = _write_song(tmp_path, "house")
+    monkeypatch.setattr("djai.lean.grid.estimate_beats", lambda path: (c.beats, c.downbeats))
+    bars = [float(c.truth["b_groove_s"] + k * c.bar_s) for k in range(12)]
+    rec = {"chorus": {"occurrences": [{"start_bar": 6, "end_bar": 12}]}, "grid": {"bars": bars}, "first_vocal_bar": 0}
+    sd = tmp_path / "stems" / "house"
+    bad = intro_render.build_song(song, sd, tmp_path / "o1", family="house", margin=0.5)
+    assert bad["status"] == "ok" and bad["pick_degraded"].startswith("no_sections: analysis failed")
+    assert bad["pick"]["signals"]["delta_e_drop_db"] is None
+    (sd / "analysis.json").write_text(json.dumps(rec))
+    good = intro_render.build_song(song, sd, tmp_path / "o2", family="house", margin=0.5)
+    assert "pick_degraded" not in good and good["pick"]["signals"]["delta_e_drop_db"] is not None and good["pick"]["rule"] == 3

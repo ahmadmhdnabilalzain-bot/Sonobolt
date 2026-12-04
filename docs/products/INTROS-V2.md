@@ -504,3 +504,78 @@ None. The four earlier questions are decided (DJAI-380, top of this page) and th
 rule in section 8.4. Uncalibrated starting values I chose, each **to be measured on the benchmark** and changed only
 with numbers: the loop gain target (-1.0 LU), the fade/crash/roll definitions, the 40 s cap, the mute/FX parameters in
 section 6, the "melodic" rule, the de-bleed gate settings, the Quick Edit threshold and the DJ-drop limits.
+
+## 12. PR-4: effect picker and stem-sourced FX (owner spec DJAI-394/396)
+
+Built in `intro_pick.py` (signals, rules, Transition Energy scaling) and `intro_fx.py` (renderers and the shared `post_fx`).
+It replaces the genre-Auto of section 6.4 (`plan_fx`, `bpm_class` are gone). **Implemented and tested on synthetic fixtures only;
+nothing is measured on real songs or listened to.** `[owner]` = the owner's number, `[proposal]` = mine, no data behind it.
+
+**Four signals** (recorded in the report as `pick.signals`): BPM from the grid; `delta_e_drop_db` = RMS dB of chorus-1 bar 1 minus
+the bar before it (sections: `--analysis`, else the cached record in the stems or `--out` directory, else `analyze.analyze` runs and caches in `--out`; if none is available the report says `pick_degraded: no_sections: <reason>`, ΔE is `null` and rules 2 and 3 do not fire);
+`r_sub` = share of sustained (> 0.3 s) among sustained and short (< 0.2 s) bass notes, from `stem_gates.sub_events` (the B3 detector of #424, 30-120 Hz band), "high" at >= 0.5 [proposal];
+`vocal_start` = `pickup` (vocal running up to B_first for 0.3-1.8 s, `intro_anchor._pickup_before` with a 1.8 s look-back at any tempo), `immediate` (vocal in the first beat) or `none`; "moderate energy" =
+the entry bar at most 3 dB over the song's median bar [proposal].
+
+**Rules in priority order** (first match wins; the beat-4 mute is under every pick): 1 pickup -> mute only; 2 BPM >= 124 and
+dE > +4 dB -> 4-bar sidechained noise riser + snare roll; 3 116 <= BPM <= 132 and dE <= +4 dB -> 2-beat HPF sweep 30 -> 700 Hz +
+width collapse; 4 85 <= BPM < 116 and high R_sub -> bass drop-out (tape stop is not built); 5 immediate vocal at moderate energy ->
+suck-back. Fallback (grid flags, or nothing matches) -> no FX, the pre-transient crossfade. The report keeps `rule` and `why`.
+
+**Guardrails:** the snare roll only when the loop's beat-2 snare has a crest factor (peak / RMS over 50 ms) above 4.0, else the HPF
+sweep takes its place (recorded in `pick.guardrails`); a stretched loop gets no bass drop-out (the bass is not stretched); a riser is
+never paired with a suck-back (`effects_for` asserts it). **Transition Energy:** Clean is the pick reduced per rule to mute / crossfade / HPF sweep (`intro_pick.CLEAN`: rules 2 and 3 keep an HPF sweep; rules 1, 4, 5, the scratch and the fallback keep only the beat-4 mute and the crossfade); Club is
+the pick; Hype adds at most one support layer, the vocal echo throw when a hook was found and the primary is not the suck-back.
+The QA fallback Hype -> Club -> Clean is unchanged.
+
+**The four FX** (`4 bars` = the last 4 bars; "bar 8" = the last bar, for 16-bar intros too): (1) *reverse suck-back*: first beat of the
+vocals at B_first (the melody when it is below -45 dBFS) + 1.5 s of silence, a numpy Freeverb (room 0.85, damping 0.4), reversed,
+trimmed to 2 beats, HPF 250 Hz, exponential fade-in -36 -> -6 dBFS, hard cut at the entry (exempt from R3's 5 ms cut by the owner's spec);
+(2) *vocal echo throw*: an isolated 1-2 beat vocal hook in verse 1 / pre-chorus (a run of active 50 ms frames with a beat of silence
+either side [proposal]), BPF 400 Hz-3 kHz, ping-pong delay 45 % feedback (1/4 under 100 BPM, else dotted 1/8 [proposal]), from bar N-1
+beat 1, faded out by the entry, loop ducked 2.5 dB; (3) *snare roll*: the beat-2 snare as a 1/8-note slice starting 5 ms before its
+transient, bar N: quarters on beats 1-2, eighths on beat 3, three sixteenths on beat 4 (the fourth silent), HPF sweep 120 Hz -> 1.2 kHz
+and -4 -> 0 dB; (4) *bass drop-out*: the bass stem at 50 % over the last 4 bars up to bar N beat 2, muted at beat 3 by a 10 ms fade
+ending on a zero crossing, drums high-passed at 150 Hz for the drop; the bass layer is a gain envelope on the bass track, so the
+melody/bass blend of PR-3 can feed it.
+
+**Not measured / known limits:** the thresholds marked [proposal]; the picker on real songs (the owner's songs are the first measurement);
+the sidechain pump (-6 dB, 120 ms) is a starting value; `--analysis` must supply the chorus (no section finder is run by `intros build`).
+
+## 13. PR-5: the turntable scratch (owner spec DJAI-397/398)
+
+`intro_scratch.py` builds a one-bar scratch in the last intro bar from the song's own first syllable or stab; picker rule **1b** sits
+between rule 1 (pickup -> mute) and the energy rules. **Implemented and tested on synthetic fixtures only; nothing measured on real
+songs, nothing listened to.** The audio is a heuristic imitation of the owner's recipe, not a model of a turntablist.
+
+**Reuse:** the groove is read with `scratch.read_groove` (the windowed-sinc, speed-tracking reader of `scratch.py`: backward motion plays
+reversed, the slope of the position curve is the pitch, no aliasing at 1.6x). That replaces the owner's "cubic interpolation", which
+aliases at speed. `scratch.py`'s technique tables, RIAA/cartridge chain and sample chooser are **not** used: the owner's pattern is not one
+of its `Technique`s and its chain has no place in this recipe. No scratch code is duplicated.
+
+**Slice:** the first transient in the vocals (else the melody) within the first 0.5 beat at B_first, starting 5 ms before it, 0.5-0.85
+beat long (the owner's 0.5-1.0, shortened so the baby scratch's out-and-back at 1.2x fits one beat [proposal]), high-passed at 250 Hz.
+The "first sharp melody stab of chorus 1" fallback was superseded by DJAI-398: the melody counts only at B_first.
+
+**Interpretations (coordinator calls, 4 Dec; acceptance is automated, DJAI-352):** beat 3 is two 3/8-beat units, the flare runs to the entry, the level is -9 dB [proposal, QA-driven], the slice is at most 0.85 beat, and the clip comes before the band-pass.
+
+**Pattern** (beats of the last bar, 0-based): beats 1 and 2: baby scratch, 0 -> 70 % of the slice at 1.2x and back at 1.2x, fader open;
+beat 3, first 3/4: two double-chirp units at 1.6x with the fader shut at each forward peak [my reading of "two 1/8 double chirps"; each
+unit is 3/8 beat]; beat 4: a forward push 0 -> 100 % of the slice across the beat with the fader ON/OFF/ON/OFF/ON in five equal bursts
+(3 clicks), the last burst closing as the song enters [the owner's "4.0-4.75" window would leave a quarter-beat gap; this ends at the
+entry]. Every fader edge is 3 ms. **Polish:** soft clip tanh(1.5x), then band-pass 300 Hz-6.5 kHz (8th order, one filter run, state carried
+over the whole layer), then back to the signal's own peak so the true-peak rule holds (no `np.clip`). The owner's order was band-pass
+then clip; clipping first keeps the clip's products out of the low end (measured on the synthetic tone: -46 dB under 200 Hz, against
+-17 dB the other way). Placed 9 dB under the loop [proposal; at -6 dB the QA mud check failed on the fixture]; the drums are high-passed at
+400 Hz and 6 dB down on beats 3-4 (the owner's second option).
+
+**Auto-select (DJAI-398)**, all must hold: (1) 80 <= BPM <= 115; (2) the first 0.5 beat at B_first has crest factor above 4.5 (vocals, else
+melody); (3) Transition Energy is not Clean (`effects_for` strips it, the edit falls to the beat-4 mute). Red lights, never a scratch:
+genre family house, tech_house, techno, melodic_techno, trance, dnb; four-on-the-floor at 120-145 BPM is outside (1) already; low-crest
+material fails (2); a pickup is rule 1. An unknown family qualifies. The report (`pick.signals.scratch`) says which of bpm_ok, crest, red
+light held. The scratch is the primary driver: no riser, no suck-back, and the Hype echo throw is not added beside it (asserted).
+"Hype prefers scratch when eligible" and "Club uses it when it is the matrix pick" come out the same way: when eligible the matrix pick is
+the scratch, Hype keeps it without a support layer, Clean drops it.
+
+**Not measured:** the crest threshold 4.5 is the owner's, its fit to real syllables is unknown; the slice-length cap, chirp-unit length,
+level and the 8th-order band are [proposal]; how it sounds is untested.
