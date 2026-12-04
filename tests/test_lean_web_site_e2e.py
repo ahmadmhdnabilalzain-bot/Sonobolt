@@ -266,10 +266,10 @@ def test_with_stripe_on_the_order_goes_to_checkout_and_the_return_finds_the_job(
             page.set_input_files("[data-file]", songs)
             expect(page.locator("[data-est-line]")).to_have_text("Your mix: about 5 min · AED 8.25")
             expect(page.locator("[data-est-hold]")).to_contain_text("We hold exactly AED 8.25")
-            page.click("label.chip:has(input[name=version][value=clean])")
+            page.click("label.chip:has(input[name=version][value=explicit])")
             page.click("[data-continue]")
             expect(page.locator("[data-order]")).to_contain_text("never more than AED 8.25")
-            expect(page.locator("[data-order]")).to_contain_text("Clean")          # the choice is on the order summary
+            expect(page.locator("[data-order]")).to_contain_text("Explicit")          # the choice is on the order summary
             for k in ("rights", "age", "residence", "terms"):
                 page.check(f"[data-t={k}]")
             page.click("[data-place]")
