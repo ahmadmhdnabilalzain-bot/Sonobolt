@@ -52,6 +52,7 @@ TIE_SHARE_LIVE = 0.10          # [proposal] live songs: windows within this shar
 STRETCH_MIN = 0.002            # [mine] tempo difference under this: sample-exact, no stretch
 VARISPEED_BELOW = 0.01         # [proposal] under this tempo difference resample (pitch moves under 17 cents), do not time-stretch
 STRETCH_RANGE = (0.92, 1.08)   # [mine] outside it: refused `tempo_far`
+RETIME_LEAD_S = 0.015          # [mine] bar bounds of a retimed window sit this long before the downbeat attacks (the join's crossfade ends before the hit)
 STRETCH_PAD_S = 0.3            # context either side of a stretched window
 LOOP_UNDER_BODY_LU = 1.0       # [mine] loop LUFS = body LUFS - this (middle of the QA band -2.5..+0.5)
 BODY_BARS = 16                 # the body is the first 16 bars of the song after the entry (as intro_qa)
@@ -197,7 +198,7 @@ def score_windows(drums: np.ndarray, vocals: np.ndarray, other: np.ndarray, rate
         fading = (np.all(steps > 0) or np.all(steps < 0)) and abs(db[-1] - db[0]) > FADE_DB
         dead = gap > DONOR_MAX_GAP_DB or floor < DONOR_MIN_WINDOW_DBFS
         if measured:
-            w.edges = [float(e) for e in edges]
+            w.edges = [float(e) for e in grid[max(b - 1, 0):b + BARS_PER_WINDOW + 2]]       # one bar of context each side
             ratio = bars / (target_bar_s if target_bar_s else float(np.median(bars)))
             if not bool(np.all(hit[b:b + BARS_PER_WINDOW + 1])):
                 w.rejected = "no_attacks"
@@ -312,42 +313,32 @@ def grid_from_plan(plan: dict) -> tuple[np.ndarray, np.ndarray]:
 
 
 def retime_window(src: np.ndarray, rate: int, edges: list[float], target_bar_s: float) -> dict:
-    """The measured-grid counterpart of ``stretch_window``: each of the window's 4 bars (bounds ``edges``, attack times)
-    is stretched to ``target_bar_s`` on its own (varispeed under ``VARISPEED_BELOW``, else the time stretcher) and the bars
-    are joined at their downbeats by the same splice as the loop seams. Returns the material in the shape of
-    ``stretch_window``: attack ``start_s`` of the first bar and ``period_s`` = 4 bars of the entry's length."""
-    pad = STRETCH_PAD_S
-    n = int(round((2 * pad + BARS_PER_WINDOW * target_bar_s) * rate))
-    out = np.zeros((n, 2), np.float32)
-    for i in range(BARS_PER_WINDOW):
-        a, c = edges[i], edges[i + 1]
-        tempo = (c - a) / target_bar_s
-        if not STRETCH_RANGE[0] <= tempo <= STRETCH_RANGE[1]:
-            return {"status": "refused", "reason": "tempo_far", "tempo": round(tempo, 5)}
-        lo, hi = max(0.0, a - pad), min(len(src) / rate, c + pad)
-        seg = np.asarray(src)[int(lo * rate):int(hi * rate)]
-        if abs(tempo - 1.0) < STRETCH_MIN:
-            y, lead = seg, a - lo
-        elif abs(tempo - 1.0) < VARISPEED_BELOW:
-            y, lead = stretch.varispeed(seg, tempo, rate), (a - lo) / tempo
-        else:
-            y = stretch.rubberband(seg, tempo, rate, finer=stretch.has_finer_engine())
-            lead = (a - lo) / tempo
-            found = attack_near(to_mono(y), rate, lead)       # the stretched slice is a new signal: find the attack again
-            lead = lead if found is None else found
-        at = pad + i * target_bar_s
-        shift = int(round((lead - at) * rate))
-        nxt = place(y, n, shift)
-        out = nxt if i == 0 else fades.splice_at(out, nxt, rate, at, lead_ms=fades.SPLICE_LEAD_MS)
-    return {"status": "ok", "tempo": 1.0, "stretched": True, "src": out, "start_s": pad,
-            "period_s": BARS_PER_WINDOW * target_bar_s, "engine": "per-bar retime (measured grid)"}
+    """The measured-grid counterpart of ``stretch_window``: ``edges`` are the attack times of the window's 5 downbeats with one
+    bar of context on each side (7 edges). ``stretch.warp`` renders every bar to the entry's bar length on its own (Rubber Band
+    for every bar, ``keep_pitch``: the bars of one window then have the same attack character; varispeed on some and
+    Rubber Band on others made the seam's kick 3x sharper on one side, which the splice QA reads as a click), the bar bounds placed ``RETIME_LEAD_S`` before the attacks so each
+    join's crossfade ends before a hit. Returns the material in the shape of ``stretch_window``: attack ``start_s`` of the
+    window's first bar and ``period_s`` = 4 bars of the entry's length."""
+    e = np.asarray(edges, float)
+    ratio = np.diff(e) / target_bar_s
+    if np.any(ratio < STRETCH_RANGE[0]) or np.any(ratio > STRETCH_RANGE[1]):
+        return {"status": "refused", "reason": "tempo_far", "tempo": round(float(ratio.flat[np.argmax(np.abs(ratio - 1))]), 5)}
+    bounds = [int(round((t - RETIME_LEAD_S) * rate)) for t in e]
+    if bounds[0] < 0:
+        return {"status": "refused", "reason": "no_context", "tempo": 1.0}
+    bar = int(round(target_bar_s * rate))
+    y = stretch.warp(np.asarray(src, np.float32), bounds, [bar] * (len(e) - 1), rate, keep_pitch=True)
+    first = bar / rate + RETIME_LEAD_S / float(ratio[1])             # where the window's first attack should now sit
+    found = attack_near(to_mono(y), rate, first)                    # the warped bar is a new signal: find the hit again
+    return {"status": "ok", "tempo": 1.0, "stretched": True, "src": y, "start_s": first if found is None else found,
+            "period_s": BARS_PER_WINDOW * bar / rate, "engine": "per-bar retime (measured grid)"}
 
 
 def stretch_any(src: np.ndarray, rate: int, win: Window, target_bar_s: float) -> dict:
     """``stretch_window`` for a window on a straight grid, ``retime_window`` for one on the measured grid."""
     if win.edges is None:
         return stretch_window(src, rate, win.start_s, win.end_s, target_bar_s)
-    return retime_window(src, rate, [win.start_s, *win.edges[1:-1], win.end_s], target_bar_s)
+    return retime_window(src, rate, win.edges, target_bar_s)
 
 
 # --------------------------------------------------------------------------------------- rule 9: loop and splices

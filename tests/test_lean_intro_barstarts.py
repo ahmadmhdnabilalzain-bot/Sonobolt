@@ -22,10 +22,10 @@ def _kicks(times, n_s=20.0):
 
 
 def test_retime_puts_every_bar_on_the_entry_grid():
-    edges = [2.0, 3.95, 5.9, 7.84, 9.8]                        # bars 1.95, 1.95, 1.94, 1.96 s; the entry's bar is 1.95
-    drums = _kicks(edges + [1.0, 11.0])
+    edges = [0.05, 2.0, 3.95, 5.9, 7.84, 9.8, 11.7]            # bars 1.95, 1.95, 1.94, 1.96, 1.9 s; one bar of context each side
+    drums = _kicks(edges)
     r = intro_loop.retime_window(drums, RATE, edges, 1.95)
-    assert r["status"] == "ok" and r["period_s"] == pytest.approx(4 * 1.95)
+    assert r["status"] == "ok" and r["period_s"] == pytest.approx(4 * 1.95, abs=1e-3)
     y = r["src"]
     for i in range(5):
         t = intro_loop.attack_near(y[:, 0], RATE, r["start_s"] + i * 1.95)
@@ -33,7 +33,7 @@ def test_retime_puts_every_bar_on_the_entry_grid():
 
 
 def test_retime_refuses_a_bar_far_from_the_entry_bar():
-    edges = [2.0, 4.0, 6.0, 8.0, 10.0]
+    edges = [0.0, 2.0, 4.0, 6.0, 8.0, 10.0, 12.0]
     r = intro_loop.retime_window(_kicks(edges), RATE, edges, 1.6)           # 25 % away
     assert r["status"] == "refused" and r["reason"] == "tempo_far"
 
