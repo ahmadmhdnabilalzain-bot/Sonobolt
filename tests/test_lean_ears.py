@@ -292,6 +292,7 @@ def build_report_only():
         return (out / "mix_report.json").read_text()
 
 
+@pytest.mark.slow
 def test_clean_mix_has_no_high_severity_findings(clean):
     high = [(f["code"], f["severity"], f["title"]) for f in clean["findings"] if f["effective_severity"] >= 0.5]
     assert not high, high

@@ -280,6 +280,7 @@ def _work(tmp_path):
     return work, beats
 
 
+@pytest.mark.slow
 def test_upgrade_writes_the_decision_and_the_assembler_reads_it(tmp_path):
     from djai.lean import upgrade as U
     work, beats = _work(tmp_path)
@@ -294,6 +295,7 @@ def test_upgrade_writes_the_decision_and_the_assembler_reads_it(tmp_path):
     assert block["tempo_map"][0]["bpm"] == pytest.approx(120.0, abs=0.01)
 
 
+@pytest.mark.slow
 def test_high_precision_is_the_default_and_runs_the_second_tracker(tmp_path, monkeypatch):
     from djai.lean import upgrade as U
     work, beats = _work(tmp_path)

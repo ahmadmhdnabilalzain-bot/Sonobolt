@@ -241,6 +241,7 @@ def _slide_set():
             enumerate([0.30, 0.50, 0.70, 0.90, 0.82, 0.74, 0.66, 0.58, 0.95])]
 
 
+@pytest.mark.slow
 def test_running_drop_rule_prevents_long_decline():
     kw = dict(energy_shape="build", shape_weight=0.0, rank_weight=0.0, bpm_shape_weight=2.0,
               max_energy_jump=None)

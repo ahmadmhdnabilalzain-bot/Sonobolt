@@ -49,7 +49,7 @@ ruff check src/djai/lean
 python -m pytest -q tests/test_lean_grid.py tests/test_lean_fx.py -p no:cacheprovider
 ```
 
-The full suite is the long `pytest` line in `lean-tests.yml` (40 minutes timeout in CI). Run the fast files above while developing; open a PR to get the full run.
+**Test tiers (DJAI-338).** `lean-tests.yml` has two tiers. The required check is the job `test`: the fast tier, `pytest -m "not slow"` with xdist (`-n auto`), plus ruff, on every PR and push to main; target 10 minutes or less on `ubuntu-latest`. Tests that take more than about 5 s (measured with `--durations`, not guessed) carry `@pytest.mark.slow` (registered in `pyproject.toml`). The job `test-full` (not required, red on failure) runs everything, slow tests and the browser end-to-end included, on push to main, nightly (02:17 UTC) and by hand (`workflow_dispatch`); on PRs the browser end-to-end runs as `site-e2e`, beside `test`. Locally: `python -m pytest -n auto -m "not slow" tests` for the fast tier, no `-m` for everything. A new test that takes more than 5 s must be marked slow.
 
 ## 4. Environment variables
 
