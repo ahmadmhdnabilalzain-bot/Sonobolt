@@ -439,6 +439,7 @@ def test_fast_to_slow_handover_with_a_4_native_bar_slow_intro(tmp_path):
     assert h["incoming_body_start_s"] == pytest.approx(h["handover_s"], abs=1e-3)
 
 
+@pytest.mark.slow
 def test_direct_pair_handover_fields(tmp_path):
     a = _chorus_deck("a", 124, 40, chorus=(16, 32))
     b = _chorus_deck("b", 128, 30)
@@ -762,6 +763,7 @@ def test_lift_guard_judges_the_finished_join_on_the_grid_bars(tmp_path, bpm_a, b
 
 # ---------------------------------------------------------------- the handover as the ear compares it
 
+@pytest.mark.slow
 def test_seam_ride_judges_the_bars_the_song_leaves_through(tmp_path):
     """An integrated reading hides a song falling 6 LU in its last bars, and the next song jumps."""
     a = _noise_deck("a", 120, 40, -14.0, exit_bar=32, hold=24)

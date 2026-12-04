@@ -24,12 +24,26 @@ import numpy as np
 from scipy.optimize import minimize
 
 from . import RULE_ONLY_FAMILIES
-from .embedding import check_windows
 from .measure import LeakageError, class_manifest, softmax
 
 SCHEMA = 1
 KIND = "genre_embedding_head"
 ENV_PATH = "DJAI_GENRE_HEAD"
+
+
+def check_windows(windows: np.ndarray, dim: int | None = None) -> np.ndarray:
+    """Validate and return a float64 ``(n_windows, dim)`` array: 2-D, non-empty, finite, ``dim`` columns when given.
+    A 1-D vector (already averaged) is accepted as one window."""
+    w = np.asarray(windows, float)
+    if w.ndim == 1:
+        w = w[None, :]
+    if w.ndim != 2 or w.shape[0] == 0:
+        raise ValueError(f"embedding windows must be (n_windows, dim), got shape {w.shape}")
+    if dim is not None and w.shape[1] != dim:
+        raise ValueError(f"embedding dimension {w.shape[1]} != expected {dim}")
+    if not np.isfinite(w).all():
+        raise ValueError("embedding contains NaN or inf")
+    return w
 
 
 @dataclass

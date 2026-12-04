@@ -10,6 +10,7 @@ from .bars import PICKUP_BEATS
 from .checks import check_cues, level_check_sections, pick_cues, split_breakdowns, structure_qa, vocal_gap_verses
 from .onsets import onset_refiner
 from .phrase import phrase_snap
+from .refevidence import section_evidence
 from .reference import splice_unreferenced
 from .sections import sections_from_analysis, sections_from_lines
 
@@ -68,8 +69,10 @@ def build_structure(record: dict, words: list[dict], ref: dict | None, *,
     lines: list[dict] = []
     asr_info: dict | None = None
     ref_lines = reference_lines(ref) if ref else []
+    evidence = None
     if ref_lines:
         lines, info = align_lines(ref_lines, words, record["source"].get("duration_s"))
+        evidence = section_evidence([ln for ln in lines if ln.get("ref_index") is not None])
         reference = _reference_summary(ref, info)
         dur = record["source"].get("duration_s")
         if ref.get("duration") and dur and abs(ref["duration"] - dur) > 5:
@@ -131,6 +134,8 @@ def build_structure(record: dict, words: list[dict], ref: dict | None, *,
     st["qa"] = structure_qa(st, phrase_qa)
     st["qa"]["title_hook"] = hook_info
     st["section_reference"] = sec_ref_info
+    if evidence is not None and evidence["lines"]:       # hashes and times only, never lyric text
+        st["evidence"] = {k: evidence[k] for k in ("method", "n_lines", "chorus_found", "lines", "blocks")}
     if asr_info is not None:
         st["asr_lines"] = asr_info
     return st

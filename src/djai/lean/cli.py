@@ -459,6 +459,28 @@ def main(argv=None) -> None:
                     help="target total duration; songs are taken in planned order until it is reached")
     st.add_argument("--style", choices=STYLES, default="djedit",
                     help="transition/edit style (see `mix --style`)")
+    ip = sub.add_parser("intros", help="intros v2 (docs/products/INTROS-V2.md); `intros plan` prints where each song "
+                                       "enters, no audio written; `intros build` writes the edit WAV and its QA report")
+    ip.add_argument("action", choices=("plan", "build"))
+    ip.add_argument("songs", nargs="+", type=Path)
+    ip.add_argument("--stems", type=Path, required=True,
+                    help="DIR/<song stem>/ holds drums.* and vocals.* (build also bass.* and other.*)")
+    ip.add_argument("--out", type=Path, default=None, help="build: directory for <stem>_edit.wav, _qa.json, _qa.png")
+    ip.add_argument("--energy", choices=("clean", "club", "hype"), default="club",
+                    help="build: Transition Energy to try first; a failing QA falls back hype -> club -> clean")
+    ip.add_argument("--analysis", type=Path, default=None,
+                    help="build: analysis.json of the song (chorus 1 position for the effect picker). Default: the cached "
+                         "record in the stems or --out directory, else analyze.analyze runs and caches it in --out; "
+                         "without sections the report says pick_degraded")
+    ip.add_argument("--bass", choices=("auto", "on", "off"), default="auto",
+                    help="build: bass layer under the loop (auto: house/techno/reggaeton with no vocal in the loop)")
+    ip.add_argument("--tease", choices=("drums", "tease"), default="tease",
+                    help="build: tease (default) adds a filtered stab of the song's melody stem to the last bars; drums "
+                         "keeps the drums-only intro. Sits beside --energy; a tease that cannot be built or fails QA "
+                         "falls back to drums with the reason in the report")
+    ip.add_argument("--full-intro", action="store_true", help="keep the skit/pad/lead-in: no loop, no splice, no FX")
+    ip.add_argument("--family", default=None, help="genre family for the intro length (genre_rules.json keys)")
+    ip.add_argument("--margin", type=float, default=None, help="genre margin; under 0.15 the length is 8 bars")
     m = sub.add_parser("mix")
     m.add_argument("songs", nargs="+", type=Path)
     m.add_argument("--work", type=Path, required=True)
@@ -491,6 +513,23 @@ def main(argv=None) -> None:
     global MVSEP_ROOT, SECTIONS
     MVSEP_ROOT = getattr(args, "mvsep_root", None)
     SECTIONS = getattr(args, "sections", "auto")
+    if args.cmd == "intros":
+        from . import intro_anchor, intro_render       # deferred: pull the analysis modules
+        if args.action == "build" and (args.out is None or args.full_intro):
+            ap.error("intros build needs --out and has no --full-intro (the full-intro file is not rendered yet)")
+        for s in args.songs:
+            try:
+                if args.action == "plan":
+                    print(intro_anchor.format_plan(intro_anchor.plan_song(
+                        s, args.stems / s.stem, family=args.family, margin=args.margin, full_intro=args.full_intro)))
+                else:
+                    print(intro_render.format_build(intro_render.build_song(
+                        s, args.stems / s.stem, args.out, level=args.energy, family=args.family, margin=args.margin,
+                        bass_layer={"auto": None, "on": True, "off": False}[args.bass], analysis=args.analysis,
+                        tease=args.tease)))
+            except Exception as e:       # one song never stops the batch
+                print(f"{s.name}: FAILED {type(e).__name__}: {e}")
+        return
     if args.cmd == "analysis":
         from .analysis import record as analysis_record      # deferred: nothing else needs the package
         for t in args.tracks:

@@ -33,7 +33,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
-from scipy.signal import butter, sosfiltfilt
+from scipy.signal import butter, sosfilt, sosfiltfilt
 
 BANDS = ("low", "mid", "high")
 EDGES_HZ = (150.0, 2500.0)
@@ -71,17 +71,25 @@ class Waveform:
         return self.levels[name]
 
 
+def _zero_phase(sos, x: np.ndarray) -> np.ndarray:
+    """Zero-phase filtering that also accepts inputs shorter than the filter's default padding (down to one
+    sample, which is filtered causally: no zero-phase pass exists for a single sample)."""
+    if len(x) < 2:
+        return sosfilt(sos, x)
+    pad = 3 * (2 * len(sos) + 1)
+    return sosfiltfilt(sos, x, padlen=None if len(x) > pad else len(x) - 1)
+
+
 def split_bands(x: np.ndarray, rate: int, edges=EDGES_HZ, order: int = 4) -> dict:
-    """Mono signal -> {low, mid, high} zero-phase band signals (float32)."""
+    """Mono signal -> {low, mid, high} zero-phase band signals (float32). ``mid`` is what the low and high bands
+    leave of the input, so low + mid + high is the input (to float32 rounding) at every frequency."""
     x = np.asarray(x, np.float64)
     lo, hi = edges
     nyq = rate / 2
-    out = {
-        "low": sosfiltfilt(butter(order, lo / nyq, "lowpass", output="sos"), x),
-        "mid": sosfiltfilt(butter(order, [lo / nyq, hi / nyq], "bandpass", output="sos"), x),
-        "high": sosfiltfilt(butter(order, hi / nyq, "highpass", output="sos"), x),
-    }
-    return {k: v.astype(np.float32) for k, v in out.items()}
+    low = _zero_phase(butter(order, lo / nyq, "lowpass", output="sos"), x)
+    high = _zero_phase(butter(order, hi / nyq, "highpass", output="sos"), x)
+    return {"low": low.astype(np.float32), "mid": (x - low - high).astype(np.float32),
+            "high": high.astype(np.float32)}
 
 
 def _columns(band: np.ndarray, starts: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -174,8 +182,10 @@ def quantize(wf: Waveform, level: str, gamma: float = 0.6, scale: float | None =
 
 
 def to_json(wf: Waveform, *, beats=None, bars=None, phrases=None, cues=None,
-            gamma: float = 0.6, levels=None, meta: dict | None = None) -> dict:
-    """Compact web-player record (see module doc for the byte layout)."""
+            gamma: float = 0.6, levels=None, meta: dict | None = None,
+            playback_lead_ms: float | None = None) -> dict:
+    """Compact web-player record (see module doc for the byte layout). ``playback_lead_ms`` is the lead of
+    ``analysis.timeline`` (how much later a decoder that does not trim plays every event); the player adds it."""
     s = _scale(wf)
     rec = {"format": "djai-waveform-3band", "version": 1, "rate": wf.rate,
            "duration_s": round(wf.duration, 4), "bands_hz": [0, wf.edges_hz[0], wf.edges_hz[1], wf.rate / 2],
@@ -195,6 +205,8 @@ def to_json(wf: Waveform, *, beats=None, bars=None, phrases=None, cues=None,
                           for p in phrases]
     if cues is not None:
         rec["cues"] = cues
+    if playback_lead_ms is not None:
+        rec["playback_lead_ms"] = round(float(playback_lead_ms), 3)
     if meta:
         rec["meta"] = meta
     return rec
@@ -252,23 +264,38 @@ def _phrase_strip(ax, phrases, t0, t1):
 def render_png(wf: Waveform, path: str | Path, *, beats=None, bars=None, phrases=None, cues=None,
                zooms: list[tuple[float, float]] | None = None, title: str | None = None,
                bar_numbers_every: int = 4, gamma: float = 0.6, mode: str = "3band",
-               bar_confidence=None) -> Path:
+               bar_confidence=None, overlay=None, lanes=None, bottom_panels=None, scale: float | None = None,
+               dpi: int = 110, after_layout=None) -> Path:
     """PNG: full-track overview (phrase strip, cue markers, 16-bar lines) plus one
     detail panel per ``zooms`` window (beat lines thin, bar lines thick with bar
     numbers, phrase strip, cues). ``bar_confidence`` (one value per bar) tints
-    bar lines red where the grid is uncertain."""
+    bar lines red where the grid is uncertain.
+
+    Optional lanes (the intro review picture, ``intro_review``; all ``None`` leaves the output as before):
+    ``overlay(ax, t0, t1, detail)`` draws on top of every waveform panel; ``lanes`` is a list of
+    ``(name, height, draw)`` strips under every panel's phrase strip, each ``draw(ax, t0, t1, detail)``;
+    ``bottom_panels`` is a list of ``(height, draw(ax))`` panels under all of them; ``scale`` overrides the
+    amplitude scale (default: the loudest peak of ``wf``); ``after_layout(fig, axes)`` is called once the layout is final,
+    just before saving (for pixel positions)."""
     import matplotlib     # deferred: matplotlib is heavy, only the PNG overview needs it
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt     # deferred: same reason (matplotlib)
 
     zooms = list(zooms or [])
+    lanes = list(lanes or [])
+    bottom_panels = list(bottom_panels or [])
     n_panels = 1 + len(zooms)
     heights = []
     for _ in range(n_panels):
-        heights += [3.0, 0.35]
-    fig, axes = plt.subplots(2 * n_panels, 1, figsize=(16, 2.0 + 2.6 * n_panels),
-                             gridspec_kw={"height_ratios": heights}, facecolor="#101014")
-    scale = _scale(wf)
+        heights += [3.0, 0.35] + [h for _, h, _ in lanes]
+    heights += [h for h, _ in bottom_panels]
+    per = 2 + len(lanes)                       # axes per panel: waveform, phrase strip, lanes
+    fig_h = 2.0 + 2.6 * n_panels + (0.5 * (sum(h for _, h, _ in lanes) * n_panels + sum(h for h, _ in bottom_panels))
+                                    if lanes or bottom_panels else 0.0)
+    fig, axes = plt.subplots(len(heights), 1, figsize=(16, fig_h), gridspec_kw={"height_ratios": heights},
+                             facecolor="#101014")
+    axes = np.atleast_1d(axes)
+    scale = _scale(wf) if scale is None else scale
     bars = np.asarray(bars, float) if bars is not None else None
     beats = np.asarray(beats, float) if beats is not None else None
 
@@ -303,33 +330,59 @@ def render_png(wf: Waveform, path: str | Path, *, beats=None, bars=None, phrases
                         fontsize=7, va="bottom")
         ax.set_xlabel("")
 
+    def lane_axes(base: int, t0: float, t1: float, detail: bool):
+        for j, (_, _, draw) in enumerate(lanes):
+            ax = axes[base + 2 + j]
+            ax.set_facecolor("#16161a")
+            ax.set_xlim(t0, t1)
+            ax.tick_params(colors="#aaa", labelsize=6)
+            for sp in ax.spines.values():
+                sp.set_visible(False)
+            draw(ax, t0, t1, detail)
+
     lvl = wf.levels["overview"]
     t = lvl.times(wf.rate)
     _draw_3band(axes[0], t, lvl, scale, gamma, mode)
     deco(axes[0], 0, wf.duration, detail=False)
+    if overlay is not None:
+        overlay(axes[0], 0, wf.duration, False)
     _phrase_strip(axes[1], phrases, 0, wf.duration)
     axes[1].set_facecolor("#202024")
     axes[1].tick_params(colors="#aaa", labelsize=7)
+    lane_axes(0, 0, wf.duration, False)
     det = wf.levels["detail"]
     tdet = det.times(wf.rate)
     for i, (z0, z1) in enumerate(zooms):
-        ax, axp = axes[2 + 2 * i], axes[3 + 2 * i]
+        base = per * (1 + i)
+        ax, axp = axes[base], axes[base + 1]
         a, b = np.searchsorted(tdet, z0), np.searchsorted(tdet, z1) + 1
         sub = WaveLevel(name="detail", cols_per_s=det.cols_per_s, starts=det.starts[a:b],
                         rms={k: v[a:b] for k, v in det.rms.items()},
                         peak={k: v[a:b] for k, v in det.peak.items()})
         _draw_3band(ax, tdet[a:b], sub, scale, gamma, mode)
         deco(ax, z0, z1, detail=True)
+        if overlay is not None:
+            overlay(ax, z0, z1, True)
         ax.set_title(f"detail {z0:.1f}-{z1:.1f} s ({det.cols_per_s:.0f} columns/s)",
                      color="#ccc", fontsize=8, loc="left")
         _phrase_strip(axp, phrases, z0, z1)
         axp.set_facecolor("#202024")
         axp.tick_params(colors="#aaa", labelsize=7)
+        lane_axes(base, z0, z1, True)
+    for k, (_, draw) in enumerate(bottom_panels):
+        ax = axes[per * n_panels + k]
+        ax.set_facecolor("#101014")
+        ax.tick_params(colors="#aaa", labelsize=7)
+        for sp in ax.spines.values():
+            sp.set_visible(False)
+        draw(ax)
     if title:
         fig.suptitle(title, color="#eee", fontsize=10, x=0.01, ha="left")
     fig.tight_layout()
+    if after_layout is not None:
+        after_layout(fig, axes)
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(path, dpi=110, facecolor=fig.get_facecolor())
+    fig.savefig(path, dpi=dpi, facecolor=fig.get_facecolor())
     plt.close(fig)
     return path

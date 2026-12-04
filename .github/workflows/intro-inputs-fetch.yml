@@ -1,0 +1,45 @@
+name: Intro inputs fetch
+
+# Manual only. Fetches the owner's own songs (DJAI-387) from a share link and adds them to the private DRAFT release
+# djai-private-intro-test-inputs, which the RunPod job `stems-batch` reads (DJAI-386: only the owner's songs). Cloud sessions
+# cannot create releases and the owner is never asked for a GitHub step, so this runs on a GitHub-hosted runner with the
+# workflow's own token. Link kinds: Google Drive file or folder, Dropbox, OneDrive file or zip, a direct zip/audio link.
+# Audio only is kept (also from zips). The log shows counts, names and durations. Nothing goes to Git or to a workflow artifact.
+# tools/stemtrain/intro_fetch.py has the rules; the file naming and the index are tools/stemtrain/intro_inputs.py.
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: one or many https links separated by whitespace or newlines - share links (Google Drive, Dropbox, OneDrive) or direct links to an audio file or a zip. Links are masked in the log
+        required: true
+        type: string
+      dry_run:
+        description: list what would be uploaded and upload nothing
+        default: false
+        type: boolean
+
+permissions:
+  contents: write   # create or append to the private draft release. The job holds no other secret
+
+jobs:
+  fetch:
+    if: github.ref == 'refs/heads/main'          # branch code never writes the release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download, keep the audio, upload to the private draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/v"
+          "$RUNNER_TEMP/v/bin/pip" install -q gdown==5.2.0
+          export PATH="$RUNNER_TEMP/v/bin:$PATH"
+          args=()
+          [ "$DRY_RUN" = true ] && args+=(--dry-run)
+          # the links are read from the workflow event file: not in this step's env: block, not in this script text, masked in every later log line
+          python3 tools/stemtrain/intro_fetch.py --from-event "$GITHUB_EVENT_PATH" --repo "$GITHUB_REPOSITORY" "${args[@]}"

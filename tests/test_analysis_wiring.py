@@ -82,6 +82,7 @@ def test_zero_weight_evidence_leaves_the_vote_unchanged_and_a_weight_moves_it():
 
 
 # ------------------------------------------------------------------------------------ through upgrade_analysis
+@pytest.mark.slow
 def test_upgrade_records_evidence_and_the_vote_phase_is_the_same_as_before(tmp_path):
     from djai.lean import upgrade as U
     work, beats = _work(tmp_path)

@@ -56,12 +56,13 @@ OUT = Path("runpod-out")
 NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,40}")
 RELEASE = re.compile(r"djai-private-[a-z0-9-]{1,80}")
 VERSION = re.compile(r"[a-z0-9][a-z0-9-]{0,19}")
+SONGS = re.compile(r"[0-9]{1,3}(,[0-9]{1,3}){0,99}")          # workflow input `songs`: order numbers, only for jobs with takes_songs
 REPO = D.REPO
 # The job's own summaries, printed into the workflow log after a run (a reader that cannot open artifact storage still
 # sees what passed), at most DIGEST_MAX_BYTES in all; and the release that holds a zip of each run's text outputs.
 DIGEST_FILES = ("status.json", "steps.jsonl", "fetch_summary.json", "gate0_summary.json", "gate0_skipped.json",
                 "clips_skipped.json", "preflight.json", "resume_check.json", "train_summary.json", "pilot_summary.json", "gpu.txt",
-                "scoreboard_heldout.md", "scoreboard.md", "scoreboard_parts.md", "tune.md")
+                "scoreboard_heldout.md", "scoreboard.md", "scoreboard_parts.md", "tune.md", "batch.json")
 DIGEST_MAX_BYTES = 60_000
 OUT_RELEASE = "djai-private-runpod-out"
 
@@ -127,18 +128,30 @@ def gql_create_mutation(body: dict, pod_fields: list[str]) -> str:
     return "mutation { podFindAndDeployOnDemand(input: {%s}) { %s } }" % (inner, " ".join(pod_fields))
 
 
+def introspect(gql) -> tuple[set, set] | None:
+    """(input field names, Pod field names), or None when RunPod's GraphQL answers the introspection query with an error
+    (a 400 means the API does not serve introspection; nothing was created either way)."""
+    try:
+        return gql_type_fields(GQL_INPUT, "inputFields", gql), gql_type_fields("Pod", "fields", gql)
+    except RuntimeError as e:
+        print(f"::warning::GraphQL introspection unavailable ({str(e)[:300]}); creating without the field check", flush=True)
+        return None
+
+
 def create_via_graphql(body: dict, gql=None) -> dict:
     """Create the pod through api.runpod.io. Returns {id, costPerHr, volumeInGb, _via: "graphql"} (price as RunPod
     answered it; None when it did not). Raises GraphqlNoCapacity (no pod), or RuntimeError / OSError when the outcome is
     unclear or the call was refused (the caller sweeps our pods by name and stops)."""
     gql = gql or D.gql
-    inputs, have = gql_type_fields(GQL_INPUT, "inputFields", gql), gql_type_fields("Pod", "fields", gql)          # two reads
-    missing = [f for f in GQL_CREATE_FIELDS if f not in inputs]
-    if missing:
-        raise RuntimeError(f"GraphQL create: {GQL_INPUT} has no field(s) {missing}; nothing was sent")
-    no_pod_fields = [f for f in GQL_POD_REQUIRED if f not in have]
-    if no_pod_fields:
-        raise RuntimeError(f"GraphQL create: Pod has no field(s) {no_pod_fields}; nothing was sent")
+    seen = introspect(gql)          # two reads; None when the API serves no introspection (the create itself then validates)
+    have = {"volumeInGb"} if seen is None else seen[1]
+    if seen is not None:
+        missing = [f for f in GQL_CREATE_FIELDS if f not in seen[0]]
+        if missing:
+            raise RuntimeError(f"GraphQL create: {GQL_INPUT} has no field(s) {missing}; nothing was sent")
+        no_pod_fields = [f for f in GQL_POD_REQUIRED if f not in have]
+        if no_pod_fields:
+            raise RuntimeError(f"GraphQL create: Pod has no field(s) {no_pod_fields}; nothing was sent")
     try:
         data = gql(gql_create_mutation(body, [*GQL_POD_REQUIRED, *(["volumeInGb"] if "volumeInGb" in have else [])]))
     except RuntimeError as e:
@@ -155,7 +168,10 @@ def create_via_graphql(body: dict, gql=None) -> dict:
 def graphql_create_check(gql=None) -> dict:
     """Read-only: does RunPod's GraphQL API have the fields `create_via_graphql` uses? (introspection only, nothing created)"""
     gql = gql or D.gql
-    ins, pod = gql_type_fields(GQL_INPUT, "inputFields", gql), gql_type_fields("Pod", "fields", gql)
+    seen = introspect(gql)
+    if seen is None:
+        return {"input_missing": [], "pod_missing": [], "ok": None, "note": "introspection not served; the create validates the request itself"}
+    ins, pod = seen
     return {"input_missing": [f for f in GQL_CREATE_FIELDS if f not in ins], "pod_missing": [f for f in GQL_POD_REQUIRED if f not in pod],
             "ok": all(f in ins for f in GQL_CREATE_FIELDS) and all(f in pod for f in GQL_POD_REQUIRED)}
 
@@ -347,18 +363,109 @@ exit 0
 '''
 
 
+AUDIO_EXT = (".mp3", ".wav", ".flac", ".m4a", ".aac", ".ogg", ".aiff", ".aif")
+
+
+class ReleaseListError(RuntimeError):
+    """`gh api` could not list the repository's releases (no token, no network, an error answer). Not the same as "no such release"."""
+
+
+def _first_line(text: str) -> str:
+    lines = [ln.strip() for ln in (text or "").splitlines() if ln.strip()]
+    return lines[0][:200] if lines else "no message"
+
+
+def find_release(tag: str, run=None, max_pages: int = 10, strict: bool = False) -> dict | None:
+    """The release named `tag` (by tag_name or name), DRAFTS INCLUDED, found by listing the repository's releases. `gh release view <tag>`
+    and the releases/tags/<tag> endpoint do not return a draft that has no git tag, so a draft is only found in the listing.
+    None when there is no such release; with strict=True a failed listing raises ReleaseListError (with gh's first message line) instead."""
+    run = run or subprocess.run          # looked up at call time: tests replace subprocess.run
+    for page in range(1, max_pages + 1):
+        r = run(["gh", "api", f"repos/{REPO}/releases?per_page=100&page={page}"], capture_output=True, text=True)
+        if r.returncode != 0:
+            if strict:
+                raise ReleaseListError(_first_line(r.stderr or r.stdout))
+            return None
+        try:
+            rows = json.loads(r.stdout or "[]")
+        except ValueError:
+            if strict:
+                raise ReleaseListError("the answer was not JSON") from None
+            return None
+        for rel in rows:
+            if tag in (rel.get("tag_name"), rel.get("name")):
+                return rel
+        if len(rows) < 100:
+            return None
+    return None
+
+
+def release_assets(tag: str, run=None, strict: bool = False) -> list[str] | None:
+    """Asset names of a release (drafts included); None when the release does not exist (or, not strict, cannot be listed)."""
+    rel = find_release(tag, run, strict=strict)
+    if rel is None:
+        return None
+    return [str(a["name"]) for a in rel.get("assets") or [] if a.get("state", "uploaded") == "uploaded"]
+
+
+def download_release_assets(tag: str, patterns: list[str], dest: Path, run=None) -> list[str]:
+    """Download the assets of release `tag` (a draft too) whose names match one of `patterns`, by asset id. Raises Refused when the release
+    cannot be listed, does not exist, or nothing matches."""
+    run = run or subprocess.run
+    try:
+        rel = find_release(tag, run, strict=True)
+    except ReleaseListError as e:
+        raise Refused(f"cannot list releases (gh api failed: {e})") from None
+    if rel is None:
+        raise Refused(f"the release {tag} does not exist")
+    dest.mkdir(parents=True, exist_ok=True)
+    wanted = [a for a in rel.get("assets") or [] if a.get("state", "uploaded") == "uploaded"
+              and any(fnmatch.fnmatch(str(a["name"]), pat) for pat in patterns)]
+    if not wanted:                          # as `gh release download --pattern`: it is an error only when nothing at all matches
+        raise Refused(f"the release {tag} has no asset matching {', '.join(patterns)}")
+    got: list[str] = []
+    for a in wanted:
+        with open(dest / a["name"], "wb") as f:
+            r = run(["gh", "api", "-H", "Accept: application/octet-stream", f"repos/{REPO}/releases/assets/{a['id']}"], stdout=f)
+        if r.returncode != 0:
+            raise Refused(f"could not download {a['name']} from the release {tag}")
+        got.append(a["name"])
+    return got
+
+
+def inputs_problem(job: dict, assets=None) -> str | None:
+    """For a job with inputs_required: why its input release cannot feed a run (missing, no index, no audio), else None."""
+    inp = job.get("inputs")
+    if not (inp and job.get("inputs_required")):
+        return None
+    try:
+        names = (assets or (lambda tag: release_assets(tag, strict=True)))(inp["release"])
+    except ReleaseListError as e:
+        return f"cannot list releases (gh api failed: {e})"
+    if names is None:
+        return f"the input release {inp['release']} does not exist: upload the songs first"
+    index = [p for p in inp["patterns"] if p.endswith(".json")]
+    missing = [p for p in index if p not in names]
+    audio = [n for n in names if n.lower().endswith(AUDIO_EXT)]
+    if missing or not audio:
+        return (f"the input release {inp['release']} is empty or incomplete: "
+                + (f"no {', '.join(missing)}; " if missing else "") + ("no audio files" if not audio else f"{len(audio)} audio file(s)"))
+    return None
+
+
 def prepare(job: dict, workdir: Path) -> tuple[str, str]:
     """code.tgz of the job's paths at HEAD, its inputs from a private draft release, a throwaway SSH key."""
+    problem = inputs_problem(job)
+    if problem:
+        raise Refused(problem)          # before any pod exists: US$0
     subprocess.run(["git", "archive", "--format=tar.gz", "-o", str(workdir / "code.tgz"), "HEAD", *job["ship"]], check=True)
     inputs = workdir / "inputs"
     inputs.mkdir(exist_ok=True)
     if job.get("inputs"):
-        pats = [x for p in job["inputs"]["patterns"] for x in ("--pattern", p)]
-        subprocess.run(["gh", "release", "download", job["inputs"]["release"], "-R", REPO, "--dir", str(inputs), *pats], check=True)
+        download_release_assets(job["inputs"]["release"], job["inputs"]["patterns"], inputs)
     extra = (job.get("version_inputs") or {}).get(job.get("version"))
     if extra:
-        pats = [x for p in extra for x in ("--pattern", p)]
-        subprocess.run(["gh", "release", "download", job["weights_release"], "-R", REPO, "--dir", str(inputs), *pats], check=True)
+        download_release_assets(job["weights_release"], extra, inputs)
     d = tempfile.mkdtemp()
     subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", f"{d}/k"], check=True)
     return f"{d}/k", Path(f"{d}/k.pub").read_text().strip()
@@ -462,10 +569,9 @@ def digest(src: Path) -> str:
 
 
 def release_is_draft(tag: str, create: bool) -> bool:
-    r = subprocess.run(["gh", "release", "view", tag, "-R", REPO, "--json", "isDraft", "-q", ".isDraft"],
-                       capture_output=True, text=True)
-    if r.returncode == 0:
-        return r.stdout.strip() == "true"
+    rel = find_release(tag)
+    if rel is not None:
+        return bool(rel.get("draft"))
     if not create:
         return False
     c = subprocess.run(["gh", "release", "create", tag, "-R", REPO, "--draft", "--title", tag,
@@ -518,7 +624,19 @@ def listen_tag(job: dict, today: str | None = None) -> str | None:
 # ------------------------------------------------------------------ commands
 def job_from_env(exists=None) -> dict:
     job = validate_job(os.environ.get("JOB", ""), load("jobs.json"), exists or git_has)
-    return with_version(job, os.environ.get("JOB_VERSION", ""))
+    return with_songs(with_version(job, os.environ.get("JOB_VERSION", "")), os.environ.get("JOB_SONGS", ""))
+
+
+def with_songs(job: dict, songs: str) -> dict:
+    """The workflow input `songs` (comma-separated order numbers) is taken only by jobs with takes_songs; empty means all."""
+    songs = re.sub(r"\s*,\s*", ",", songs.strip())          # spaces around commas only: "6 7" stays invalid, not 67
+    if not songs:
+        return job
+    if not job.get("takes_songs"):
+        raise Refused(f"job {job['name']} takes no songs (got {songs!r})")
+    if not SONGS.fullmatch(songs):
+        raise Refused(f"songs must be order numbers separated by commas, like 6,7,30 (got {songs!r})")
+    return {**job, "songs": songs}
 
 
 def with_version(job: dict, version: str) -> dict:
@@ -567,16 +685,24 @@ def dryrun(api=Api) -> int:
             print(f"pod life on {cards[0]['id']} at that cap: {life / 3600:.2f} h")
     if missing:
         print("paid and rehearse would refuse: not at this ref:", ", ".join(missing))
+    problem = inputs_problem(job)
+    rep["inputs_problem"] = problem
+    if problem:
+        print("paid and rehearse would refuse:", problem)
+    elif job.get("inputs_required"):
+        print("inputs: present in", job["inputs"]["release"])
     ours = [p for p in api.pods() if str(p.get("name", "")).startswith(POD_PREFIX)]
     print("pods named", POD_PREFIX + "*:", len(ours))
     check = getattr(api, "create_check", None)
     if check:          # the GraphQL create is a fallback for when rest.runpod.io does not resolve: say whether it could work
         try:
             rep["graphql_create"] = check()
-            print("GraphQL create fallback:", "fields present" if rep["graphql_create"]["ok"] else f"NOT usable, missing {rep['graphql_create']}")
+            ok = rep["graphql_create"]["ok"]
+            print("GraphQL create fallback:", "fields present" if ok else "not checked, introspection not served (the create validates itself)"
+                  if ok is None else f"NOT usable, missing {rep['graphql_create']}")
         except (OSError, RuntimeError) as e:          # noqa: BLE001 -- information only, never fails the read-only run
-            rep["graphql_create"] = {"ok": None, "error": f"{type(e).__name__}"}
-            print("GraphQL create fallback: not checked,", type(e).__name__)
+            rep["graphql_create"] = {"ok": None, "error": str(e)[:300]}
+            print("GraphQL create fallback: not checked,", type(e).__name__, str(e)[:300])
     OUT.mkdir(exist_ok=True)
     (OUT / "readonly.json").write_text(json.dumps(rep, indent=1))
     return 0
@@ -637,7 +763,8 @@ def run_pod(api, job, g, life, disk, keys, workdir) -> dict | None:
             "ports": ["22/tcp"], "minVCPUPerGPU": 4, "minRAMPerGPU": 16,
             "dockerEntrypoint": ["/bin/bash", "-c"], "dockerStartCmd": [BOOT],
             "env": {"PUBLIC_KEY": pub, "POD_EXPIRES_AT": str(int(created_at + life)), "JOB_ENTRY": job["entry"],
-                    "FETCH_S": str(FETCH_S), **({"JOB_VERSION": job["version"]} if job.get("version") else {})}}
+                    "FETCH_S": str(FETCH_S), **({"JOB_VERSION": job["version"]} if job.get("version") else {}),
+                    **({"JOB_SONGS": job["songs"]} if job.get("songs") else {})}}
     try:
         pod = api.create(body)
     except GraphqlNoCapacity as e:          # the GraphQL create said no capacity: no pod exists, so no charge
@@ -649,7 +776,7 @@ def run_pod(api, job, g, life, disk, keys, workdir) -> dict | None:
             return None
         # a 5xx or a timeout may have created the pod anyway: end every pod of ours (found by name, through GraphQL when
         # REST does not resolve) and do not try another card, so there is never a second pod
-        print(f"{g['id']}: create failed ({getattr(e, 'code', type(e).__name__)}); terminating our pods")
+        print(f"{g['id']}: create failed ({getattr(e, 'code', type(e).__name__)}): {str(e)[:400]}; terminating our pods")
         terminate_ours(api)
         raise CreateFailed(f"POST /pods failed with {getattr(e, 'code', type(e).__name__)}, not a no-capacity answer") from None
     pid = pod["id"]
@@ -677,7 +804,11 @@ def run_pod(api, job, g, life, disk, keys, workdir) -> dict | None:
     except Exception as e:          # noqa: BLE001 - recorded; the pod is still terminated below
         why = f"runner error: {type(e).__name__}: {str(e)[:200]}"
     finally:
-        rec["terminated_confirmed"] = api.terminate(pid)
+        try:
+            rec["terminated_confirmed"] = api.terminate(pid)
+        except Exception as e:          # noqa: BLE001 - the record and the final sweep ("Terminate our pods") still run
+            rec["terminated_confirmed"] = False
+            print(f"terminate failed: {type(e).__name__}: {str(e)[:200]}", flush=True)
         rec["billed_s_estimate"] = round(time.time() - created_at)
         rec["cost_estimate_usd"] = round((rate + disk) * rec["billed_s_estimate"] / 3600, 4)
         rec["ended"], rec["exit_code"] = why, code
@@ -691,7 +822,7 @@ def rehearse() -> int:
     k, pub = prepare(job, workdir)
     env = {"PUBLIC_KEY": pub, "POD_EXPIRES_AT": str(int(time.time() + 3600)), "JOB_ENTRY": job["entry"],
            "FETCH_S": str(FETCH_S), "REHEARSE": "1",
-           **({"JOB_VERSION": job["version"]} if job.get("version") else {})}
+           **({"JOB_VERSION": job["version"]} if job.get("version") else {}), **({"JOB_SONGS": job["songs"]} if job.get("songs") else {})}
     args = ["docker", "run", "-d", "--name", "runpod-rehearsal", "-p", "127.0.0.1:2222:22"] + [x for n in env for x in ("-e", n)]
     subprocess.run(args + ["--entrypoint", "/bin/bash", job["image"], "-c", BOOT], env={**os.environ, **env}, check=True,
                    stdout=subprocess.DEVNULL)

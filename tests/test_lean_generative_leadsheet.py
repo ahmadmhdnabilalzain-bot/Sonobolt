@@ -112,6 +112,7 @@ def test_audition_render_is_quiet_stereo_of_the_right_length():
     assert ls.LeadSheet(16).render().max() == 0.0
 
 
+@pytest.mark.slow
 def test_the_engines_own_finders_feed_a_sheet():
     """Chords and melody come out of ``music.chords`` and ``music.melody`` on synthetic audio and land on the right steps."""
     sr, bpm, bars = 22050, 120, 8

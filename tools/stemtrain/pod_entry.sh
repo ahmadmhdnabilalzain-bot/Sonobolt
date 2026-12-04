@@ -6,6 +6,7 @@
 #   bash tools/stemtrain/pod_entry.sh eval            # eval-scoreboard: the eligible public models, cascade, tuning
 #   bash tools/stemtrain/pod_entry.sh competitors     # eval-competitors: every other public model, same songs
 #   bash tools/stemtrain/pod_entry.sh parts           # eval-parts: the fine-tuned parts against the cascade, same songs
+#   bash tools/stemtrain/pod_entry.sh batch           # stems-batch: any songs, any recipe, one zip of 4 FLACs per song (JOB_VERSION, JOB_SONGS)
 #   bash tools/stemtrain/pod_entry.sh listen          # listen-render: 3 songs x 4 stems as FLAC for the owner's ears (JOB_VERSION)
 #
 # Contract (runner.py BOOT): the working directory holds the shipped paths; IN_DIR (inputs from a private draft release,
@@ -363,6 +364,15 @@ listen() {   # listen-render: the owner's listening set (DJAI-275). JOB_VERSION 
   need listen $PY tools/stemtrain/listen_render.py "$IN" "$OUT/listen" --version "$ver" "${args[@]}" ${REHEARSE:+--seconds 8}
 }
 
+batch() {   # stems-batch: per-song zips of drums/vocals/bass/melody FLAC for any of the owner's songs in intro-inputs.json (JOB_VERSION = recipe, JOB_SONGS = ids)
+  local rec=${JOB_VERSION:-cascade}
+  need install install || return 1
+  need weights weights bsr4 syh mega || return 1
+  # FLACs stay on the pod's work disk; only the zips and batch.json go to OUT (-> the private draft release, never Git)
+  need batch $PY tools/stemtrain/listen_render.py "$IN" "$W/batch-flac" --batch --index intro-inputs.json --recipe "$rec" --songs "${JOB_SONGS:-all}" \
+    --zip-dir "$OUT/batch" --deadline "$(( DEADLINE - 120 ))" --usd-per-hr "$USD_PER_HR" ${REHEARSE:+--seconds 8}
+}
+
 log "mode $MODE head $HEAD, $(left) s to the deadline, rehearse=${REHEARSE:-0}"
 case $MODE in
   smoke) smoke ;;
@@ -371,6 +381,7 @@ case $MODE in
   competitors) eval_all b ;;
   parts) parts ;;
   listen) listen ;;
+  batch) batch ;;
   *) echo "unknown mode $MODE"; exit 2 ;;
 esac
 rc=$?

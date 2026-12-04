@@ -6,6 +6,12 @@
 * ``cutoff_hz``: where the spectrum falls off a cliff (at least ``MIN_DROP_DB`` between the 1.5 kHz below and the
   1.5 kHz above, steepest point wins), the signature of an MP3/AAC low-pass. ``None`` when there is no cliff.
 
+Stereo input is judged on the per-bin maximum of the two channels' spectra, so content in one channel only (a side
+signal above the cutoff) is not hidden by the mean. ``verdict`` says what the wall means for the file: ``full_band``
+(no wall), ``upsampled`` (the wall sits at an older, lower Nyquist, 22.05 or 24 kHz in a 88.2 kHz or higher file, as
+an exact resample leaves it), ``fake_lossless`` (a wall in a file whose container is lossless) or ``lossy_source``
+(a wall, container not known to be lossless).
+
 ``lossy_likely`` is a heuristic flag, not a probability: some old recordings and band-limited sources roll off
 sharply with no lossy encode in their history. Clips shorter than ``MIN_SECONDS`` and silence give ``None``
 fields and a ``status`` saying why; nothing is guessed. Not measured on our songs yet.
@@ -14,7 +20,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from ..analysis.spectrum import mono, power_spectrum
+from ..analysis.spectrum import power_spectrum, to_channels
 
 MIN_SECONDS = 1.0
 MIN_DROP_DB = 25.0
@@ -74,13 +80,31 @@ def find_cutoff(freqs: np.ndarray, power: np.ndarray, min_drop_db: float = MIN_D
             "steepness_db_per_khz": None if steep is None else round(steep, 1)}
 
 
-def measure(x, rate: int) -> dict:
-    """Occupied bandwidth and lossy cutoff of a mono or (frames, channels) signal."""
-    x = mono(x)
-    empty = {"obw99_hz": None, "cutoff_hz": None, "lossy_likely": None, "drop_db": None, "steepness_db_per_khz": None}
-    if len(x) < MIN_SECONDS * rate:
+# Original Nyquist frequencies (Hz) of common sample rates: a resampled file has its wall there.
+ORIGINAL_NYQUISTS = (8000.0, 11025.0, 12000.0, 16000.0, 22050.0, 24000.0)
+UPSAMPLE_MARGIN_HZ = 700.0
+
+
+def verdict(cutoff_hz, rate: int, container_lossless: bool | None = None) -> str:
+    """What a wall (or none) means for the file, see the module doc. ``unknown`` when there is nothing to judge."""
+    if cutoff_hz is None:
+        return "full_band"
+    for nyq0 in ORIGINAL_NYQUISTS:
+        if abs(cutoff_hz - nyq0) <= UPSAMPLE_MARGIN_HZ and rate >= 4 * nyq0 - 1000:
+            return "upsampled"                  # the file's rate is at least twice the original rate
+    return "fake_lossless" if container_lossless else "lossy_source"
+
+
+def measure(x, rate: int, container_lossless: bool | None = None) -> dict:
+    """Occupied bandwidth, lossy cutoff and verdict of a mono or (frames, channels) signal."""
+    chans = to_channels(x)
+    empty = {"obw99_hz": None, "cutoff_hz": None, "lossy_likely": None, "drop_db": None, "steepness_db_per_khz": None,
+             "verdict": None}
+    if len(chans[0]) < MIN_SECONDS * rate:
         return {**empty, "status": "insufficient_audio", "reason": f"need at least {MIN_SECONDS:g} s of audio"}
-    freqs, ms, _ = power_spectrum(x, rate)
+    spectra = [power_spectrum(c, rate) for c in chans]
+    freqs = spectra[0][0]
+    ms = np.max([sp[1] for sp in spectra], axis=0)                       # per-channel maximum, bin by bin
     if float(ms.sum()) < SILENCE_MS:
         return {**empty, "status": "silent", "reason": "no signal power"}
     lo, hi = _obw(freqs, ms)
@@ -88,6 +112,7 @@ def measure(x, rate: int) -> dict:
     return {"status": "ok", "obw99_hz": round(hi - lo, 0), "obw99_low_hz": round(lo, 0), "obw99_high_hz": round(hi, 0),
             "cutoff_hz": cliff["cutoff_hz"], "drop_db": cliff["drop_db"],
             "steepness_db_per_khz": cliff["steepness_db_per_khz"], "lossy_likely": cliff["cutoff_hz"] is not None,
+            "verdict": verdict(cliff["cutoff_hz"], rate, container_lossless),
             "score_kind": "heuristic",
             "limits": ["a sharp natural roll-off (old or band-limited source) also reads as a cutoff",
                        "needs at least 1 s of audio and content above 5 kHz to judge"]}

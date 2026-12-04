@@ -220,6 +220,7 @@ def test_weak_joins_become_findings_without_an_engine_fix():
 
 
 # ---------------------------------------------------------------- end to end on a small render
+@pytest.mark.slow
 def test_critique_judges_each_join_and_limits_the_score(tmp_path):
     from test_lean_ears import build
     from djai.lean.ears import critique

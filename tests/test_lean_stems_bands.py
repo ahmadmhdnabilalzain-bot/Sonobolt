@@ -154,3 +154,38 @@ def test_sonobolt_hook_off_static_and_list():
             assert 0 < ((mix - sum(new[k] for k in B.STEMS)) ** 2).sum() < 0.01 * (mix ** 2).sum()
         assert np.allclose(new["rhythm"], new["drums"] + new["bass"])
     assert S.apply_band_rules(st, {"band_rules": ["B1"]})["drums"] is not None
+
+
+# ----------------------------------------------------------------------------- the own model applies the rules by default
+def fake_splitter(chunk=16384):
+    """A model of three fixed fractions of its input (drums, bass, vocals): enough to drive split_array without torch."""
+    gains = (0.3, 0.2, 0.25)
+
+    def run(chunks):
+        return np.stack([g * chunks for g in gains], 1).astype(np.float32)
+    run.meta = {"heads": ["drums", "bass", "vocals"]}
+    run.chunk, run.device, run.batch = chunk, "fake", 1
+    return run
+
+
+def test_split_array_defaults_to_the_band_rules_and_off_is_raw():
+    from djai.lean import stems_sonobolt as S
+    assert S.BAND_RULES_DEFAULT == "static" and L.SETTINGS["band_rules"] is None
+    rng = np.random.default_rng(3)
+    mix = (0.2 * rng.standard_normal((3 * RATE, 2))).astype(np.float32)
+    raw = S.split_array(mix, fake_splitter(), {"band_rules": "off"})
+    assert np.abs(raw["drums"] + raw["bass"] + raw["vocals"] + raw["melody"] - mix).max() < 1e-6
+    default = S.split_array(mix, fake_splitter())
+    expect, rep = B.apply_rules(raw, RATE, B.STATIC)
+    for k in ("drums", "bass", "vocals", "melody", "rhythm"):
+        assert np.allclose(default[k], expect[k], atol=1e-6), k
+    assert not np.allclose(default["bass"], raw["bass"])                     # the rules did something
+    assert B.check_sum(default, mix, 1e-6, rep["discarded"]) < 1e-6            # sum + the discarded vocal sub-80 Hz == mix
+    assert np.allclose(default["rhythm"], default["drums"] + default["bass"], atol=1e-7)
+    assert np.array_equal(S.split_array(mix, fake_splitter(), {"band_rules": ["B1"]})["vocals"], raw["vocals"])   # explicit list
+
+
+def test_cascade_default_is_still_off(tmp_path):
+    (tmp_path / "a").mkdir()
+    off = run_cascade(tmp_path / "a", tonal=None, deecho=None)        # settings: band_rules left at None
+    assert "other" not in off

@@ -53,7 +53,7 @@ def test_constant_tempo_is_static_and_passes_the_check():
     assert st["max_abs_residual_ms"] < 10 and abs(st["drift_ms_per_min"]) < 1
     assert "all limits met" in dec["mode_reason"] and "CV" not in dec["mode_reason"]
     assert g.regular and abs(g.bpm - 128.0) < 0.05
-    assert g.bpm == round(g.bpm, 3)                      # stored to 3 decimals
+    assert g.bpm == round(g.bpm, BG.BPM_DECIMALS)        # stored to BPM_DECIMALS decimals
     # one tempo: every grid beat is t0 + k * period
     d = np.diff(g.beats)
     assert np.ptp(d) < 1e-9
@@ -280,6 +280,7 @@ def _work(tmp_path):
     return work, beats
 
 
+@pytest.mark.slow
 def test_upgrade_writes_the_decision_and_the_assembler_reads_it(tmp_path):
     from djai.lean import upgrade as U
     work, beats = _work(tmp_path)
@@ -294,6 +295,7 @@ def test_upgrade_writes_the_decision_and_the_assembler_reads_it(tmp_path):
     assert block["tempo_map"][0]["bpm"] == pytest.approx(120.0, abs=0.01)
 
 
+@pytest.mark.slow
 def test_high_precision_is_the_default_and_runs_the_second_tracker(tmp_path, monkeypatch):
     from djai.lean import upgrade as U
     work, beats = _work(tmp_path)
@@ -309,3 +311,18 @@ def test_high_precision_is_the_default_and_runs_the_second_tracker(tmp_path, mon
     assert rec["grid_v2"]["precision"] == "high" and rec["grid_v2"]["second_tracker"]
     block = BG.block_from_record(rec)
     assert block["high_precision"]["applied"] and block["high_precision"]["second_tracker"] == "small0"
+
+
+def test_locked_grid_drifts_under_1_ms_over_1000_beats_at_128_bpm():
+    """The stored BPM is what the grid is built from, so its rounding is drift. Truth: 128.0005 BPM, a value that
+    3 decimals cannot hold: rounded to 128.001 the grid spreads 1.8 ms over 1000 beats. The measure is the range of
+    the signed error from the true line (a constant offset is not drift)."""
+    true_bpm, n = 128.0005, 1000
+    period = 60.0 / true_bpm
+    truth = 0.5 + np.arange(n + 20) * period
+    g0 = G.build_grid(truth, truth[::4], truth[-1] + 1.0)
+    g, info = BG.lock_static(g0, truth)
+    j = np.round((g.beats - truth[0]) / period).astype(int)         # which true beat each grid beat is
+    err_ms = (g.beats - (truth[0] + j * period)) * 1000
+    assert len(g.beats) >= n and np.ptp(err_ms) < 1.0
+    assert info["bpm"] == round(info["bpm"], BG.BPM_DECIMALS) and BG.BPM_DECIMALS >= 4

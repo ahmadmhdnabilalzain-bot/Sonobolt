@@ -34,6 +34,9 @@ REPO = os.environ.get("GITHUB_REPOSITORY", "ahmadmhdnabilalzain-bot/Sonobolt")
 OUT = Path("gpu-test-out")
 IN = "/root/in"
 PORTS_QUERY = "query { myself { pods { id runtime { ports { ip isIpPublic privatePort publicPort } } } } }"
+# One pod's runtime ports (RunPod's documented `pod` query; introspection is off on api.runpod.io, so it cannot be checked ahead).
+# `runtime` is null while the pod boots.
+POD_QUERY = 'query { pod(input: {podId: "%s"}) { id desiredStatus runtime { uptimeInSeconds ports { ip isIpPublic privatePort publicPort type } } } }'
 
 # The pod's whole start command. It deletes itself at POD_EXPIRES_AT whatever happens to this runner; the age survives
 # a container restart. It waits for the runner to push its work, and to fetch the last results before it deletes itself
@@ -58,6 +61,8 @@ exit 0
 
 DNS_TRIES = 3                       # a name that does not resolve is retried this often, waiting 2 s, then 4 s
 SLEEP = time.sleep                  # tests replace it
+SLEEP_POLL = time.sleep             # the pause between address polls; tests replace it
+UNREACHABLE: set = set()            # hosts that did not resolve on every try: later calls try them once (no waiting), a success clears it
 
 
 class HostUnreachable(OSError):
@@ -75,17 +80,21 @@ def is_dns(e):
 def http(method, url, token, body=None):
     data = None if body is None else json.dumps(body).encode()
     h = {"Authorization": f"Bearer {token}", "User-Agent": "gpu-test", "Content-Type": "application/json"}
-    for attempt in range(DNS_TRIES):
+    host = urllib.parse.urlsplit(url).hostname
+    tries = 1 if host in UNREACHABLE else DNS_TRIES          # a host already known not to resolve: one quick try, no 2 s + 4 s waits per call
+    for attempt in range(tries):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, data=data, headers=h, method=method), timeout=120) as r:
                 got = r.read()
+            UNREACHABLE.discard(host)
             return json.loads(got) if got else None
         except urllib.error.URLError as e:
             if not is_dns(e):
                 raise
-            host = urllib.parse.urlsplit(url).hostname
-            print(f"DNS: {host} did not resolve (try {attempt + 1} of {DNS_TRIES})")
-            if attempt + 1 == DNS_TRIES:
+            if tries > 1:
+                print(f"DNS: {host} did not resolve (try {attempt + 1} of {tries})")
+            if attempt + 1 == tries:
+                UNREACHABLE.add(host)
                 raise HostUnreachable(host) from e
             SLEEP(2 << attempt)
 
@@ -98,10 +107,38 @@ def rest(method, path, body=None):
     return http(method, REST + path, key(), body)
 
 
+class GqlError(RuntimeError):
+    """A GraphQL answer with errors, or an HTTP error status from api.runpod.io. `.code` is the HTTP status (None when the
+    answer was 200 with an `errors` list); the text holds the messages and paths only, never the key or any data."""
+
+    def __init__(self, text, code=None):
+        super().__init__(text)
+        self.code = code
+
+
+def gql_errors_text(errors) -> str:
+    out = []
+    for e in errors or []:
+        if isinstance(e, dict):
+            path = ".".join(str(x) for x in e.get("path") or [])
+            out.append(str(e.get("message"))[:300] + (f" (path {path})" if path else ""))
+        else:
+            out.append(str(e)[:300])
+    return "; ".join(out)
+
+
 def gql(query):
-    r = http("POST", GQL, key(), {"query": query})
+    try:
+        r = http("POST", GQL, key(), {"query": query})
+    except urllib.error.HTTPError as e:          # api.runpod.io answers a rejected query with 4xx and an errors body: show it
+        try:
+            body = json.loads(e.read().decode("utf-8", "replace"))
+        except Exception:          # noqa: BLE001
+            body = None
+        detail = gql_errors_text((body or {}).get("errors")) if isinstance(body, dict) else ""
+        raise GqlError(f"GraphQL: HTTP {e.code}" + (f": {detail}" if detail else " (no readable error body)"), e.code) from None
     if r.get("errors"):         # messages only: an answer's data could hold account details
-        raise RuntimeError("GraphQL: " + "; ".join(str(e.get("message"))[:200] for e in r["errors"]))
+        raise GqlError("GraphQL: " + gql_errors_text(r["errors"]))
     return r["data"]
 
 
@@ -235,12 +272,24 @@ def pod_gone(pid):
         return False
 
 
+def is_not_found(e) -> bool:
+    """RunPod's answer for a pod that no longer exists (it deletes itself when its entry ends): 404 on REST, 'pod not found' on GraphQL."""
+    return getattr(e, "code", None) == 404 or "not found" in str(e).lower()
+
+
 def terminate_call(pid):
-    """One termination request: REST DELETE, or GraphQL podTerminate when rest.runpod.io does not resolve."""
+    """One termination request: REST DELETE, or GraphQL podTerminate when rest.runpod.io does not resolve. A pod that is already gone
+    (self-deleted at the end of its entry, run 47260706057) is the goal reached, not an error."""
     try:
-        rest("DELETE", f"/pods/{pid}")
-    except HostUnreachable:
-        gql('mutation { podTerminate(input: {podId: "%s"}) }' % pid.replace('"', ""))
+        try:
+            rest("DELETE", f"/pods/{pid}")
+        except HostUnreachable:
+            gql('mutation { podTerminate(input: {podId: "%s"}) }' % pid.replace('"', ""))
+    except (OSError, RuntimeError) as e:
+        if is_not_found(e):
+            print("terminate: the pod is already gone")
+            return
+        raise
 
 
 def terminate(pid):
@@ -248,7 +297,7 @@ def terminate(pid):
     for _ in range(6):
         try:
             terminate_call(pid)
-        except OSError as e:
+        except (OSError, RuntimeError) as e:          # an API hiccup or a GraphQL error: the check below decides
             print("terminate answered", getattr(e, "code", type(e).__name__))
         SLEEP(10)
         if pod_gone(pid):
@@ -256,23 +305,51 @@ def terminate(pid):
     return False
 
 
+def ssh_from_runtime(runtime):
+    """(ip, public port for 22) from a pod's `runtime` object, or None. `runtime` is null while the pod boots; ports may be null or partial."""
+    for x in (runtime or {}).get("ports") or []:
+        if x.get("privatePort") == 22 and x.get("isIpPublic") and x.get("ip") and x.get("publicPort"):
+            return x["ip"], x["publicPort"]
+    return None
+
+
+def gql_ssh_address(pid):
+    """The same address through api.runpod.io (rest.runpod.io does not resolve on GitHub's runners): the `pod` query, and the
+    `myself { pods }` list that earlier runs have used if the `pod` query is refused. None while the pod has no public port yet."""
+    try:
+        pod = gql(POD_QUERY % str(pid).replace('"', ""))["pod"]
+        return ssh_from_runtime((pod or {}).get("runtime"))
+    except RuntimeError as e:          # GqlError: the query was refused; do not give up on the address, use the list
+        print("pod query refused, using the pod list:", str(e)[:200])
+    for q in gql(PORTS_QUERY)["myself"]["pods"] or []:
+        if q.get("id") == pid:
+            return ssh_from_runtime(q.get("runtime"))
+    return None
+
+
 def ssh_address(pid, limit_s):
-    """Public IP and port for 22, once RunPod has them."""
+    """Public IP and port for 22, once RunPod has them. REST when rest.runpod.io resolves, else GraphQL."""
     t = time.time()
     while time.time() - t < limit_s:
         try:
-            p = rest("GET", f"/pods/{pid}")
-            port = (p.get("portMappings") or {}).get("22")
-            if p.get("publicIp") and port:
-                return p["publicIp"], port
-            for q in gql(PORTS_QUERY)["myself"]["pods"]:
-                if q["id"] == pid:
-                    for x in (q.get("runtime") or {}).get("ports") or []:
-                        if x["privatePort"] == 22 and x["isIpPublic"]:
-                            return x["ip"], x["publicPort"]
+            try:
+                p = rest("GET", f"/pods/{pid}")
+            except HostUnreachable:
+                addr = gql_ssh_address(pid)
+                if addr:
+                    return addr
+            else:
+                port = (p.get("portMappings") or {}).get("22")
+                if p.get("publicIp") and port:
+                    return p["publicIp"], port
+                for q in gql(PORTS_QUERY)["myself"]["pods"]:
+                    if q["id"] == pid:
+                        addr = ssh_from_runtime(q.get("runtime"))
+                        if addr:
+                            return addr
         except (OSError, RuntimeError) as e:
-            print("address not readable yet:", type(e).__name__)
-        time.sleep(15)
+            print("address not readable yet:", type(e).__name__, str(e)[:200])
+        SLEEP_POLL(15)
     return None
 
 

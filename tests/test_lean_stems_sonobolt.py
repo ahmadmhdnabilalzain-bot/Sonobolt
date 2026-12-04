@@ -18,7 +18,7 @@ TINY = dict(dim=32, depth=1, stereo=True, time_transformer_depth=1, freq_transfo
             flash_attn=False, stft_n_fft=2048, stft_hop_length=512, stft_win_length=2048, mask_estimator_depth=2,
             mlp_expansion_factor=2)
 CHUNK = 8192
-FAST = {"overlap": 2.0, "tta": ((0, False, False),), "device": "cpu"}
+FAST = {"overlap": 2.0, "tta": ((0, False, False),), "device": "cpu", "band_rules": "off"}       # raw model output: the four sum to the mix
 
 
 def tiny_cfg():
@@ -207,7 +207,7 @@ def test_stems_local_recipe_hook(ckpt, tmp_path):
 
 
 def test_load_contract(ckpt):
-    f = S.load(ckpt, "cpu")
+    f = S.load(ckpt, "cpu", band_rules="off")      # the splitter defaults to the band rules; "off" is the raw model output
     mix = song(0.5)
     r = f(mix)
     assert set(r) == set(STEMS5)

@@ -5,35 +5,37 @@ on:
     branches: [main]
   pull_request:
   schedule:
-    - cron: '17 2 * * *'   # nightly: the whole suite, slow tests included
-  workflow_dispatch:       # the same full run, by hand
+    - cron: '17 2 * * *'   # nightly: test-full, the whole suite, slow tests included
+  workflow_dispatch:       # test-full by hand
 
 permissions:
   contents: read
 
 # One run per PR head: a new commit replaces the old run. Main runs always finish.
 concurrency:
-  group: lean-tests-${{ github.ref }}
+  group: lean-tests-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  # Pull requests and pushes run the fast set (-m "not slow"); the nightly and a manual run add the slow tests (real audio renders, > 5 s each).
+  # `test` (the required check) runs the fast tier: -m "not slow", under 10 minutes. `test-full` runs everything, slow tests included,
+  # on push to main, nightly and by hand; it is not required, but it fails red. Tiers: docs/SETUP.md, "Test tiers".
   # A missing package must fail here, not skip (tests/conftest hook in the root conftest.py).
   DJAI_REQUIRE_DEPS: '1'
-  PYTEST_MARK: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '' || 'not slow' }}
+  TEST_FILES: tests tools/stemlab/test_stemlab.py tools/stemlab/test_own3_eval.py tools/stemlab/test_gates_eval.py tools/runpod/test_runpod.py
 
 jobs:
-  # The required branch-protection check is named "test": keep this job id and name.
+  # The required branch-protection check is named "test": keep this job id and name. Fast tier only; it must stay under 10 minutes.
   test:
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
     runs-on: ubuntu-latest
-    # 60, not 40: on 10 Nov 2026 the Ubuntu mirror served FFmpeg at 91 kB/s (12.5 min) and two green suites were cut off.
-    timeout-minutes: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 120 || 60 }}
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
       - name: Free runner disk
         # Hosted runners fill up mid-suite ("Disk quota exceeded", 8 Nov 2026); drop toolchains we never use.
+        # In the background (the rm took 90 s in the foreground): it finishes while apt and pip run.
         run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo nohup rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL >/dev/null 2>&1 &
           df -h /
       - uses: actions/setup-python@v7
         with:
@@ -60,7 +62,51 @@ jobs:
         env:
           TMPDIR: ${{ runner.temp }}
         # Every file under tests/ runs, whatever its name; a new test file cannot be left out.
-        run: python -m pytest -q -n auto -m "$PYTEST_MARK" --durations=25 tests tools/stemlab/test_stemlab.py tools/stemlab/test_own3_eval.py tools/runpod/test_runpod.py -p no:cacheprovider -o tmp_path_retention_policy=none --basetemp=${{ runner.temp }}/pytest
+        run: python -m pytest -q -n auto -m "not slow" --durations=40 $TEST_FILES -p no:cacheprovider -o tmp_path_retention_policy=none --basetemp=${{ runner.temp }}/pytest
+      - name: Disk left after tests
+        if: always()
+        run: df -h / /tmp ${{ runner.temp }}
+
+  # Not required. Everything, slow tests included (real audio renders), plus the browser end-to-end. A failure is a red job.
+  test-full:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    # 120, not 40: a mirror served FFmpeg at 91 kB/s once (10 Nov 2026) and green suites were cut off.
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+      - name: Free runner disk
+        # Hosted runners fill up mid-suite ("Disk quota exceeded", 8 Nov 2026); drop toolchains we never use.
+        # In the background (the rm took 90 s in the foreground): it finishes while apt and pip run.
+        run: |
+          sudo nohup rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL >/dev/null 2>&1 &
+          df -h /
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - name: Cache FFmpeg packages
+        # The .deb files only (about 69 MB): after the first run apt installs from here instead of the mirror.
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/apt-archives
+          key: apt-ffmpeg-${{ runner.os }}-${{ runner.arch }}-v1
+      - name: Install FFmpeg
+        run: |
+          mkdir -p ~/apt-archives/partial
+          sudo apt-get update -q
+          sudo apt-get install -y -q -o Dir::Cache::Archives="$HOME/apt-archives" ffmpeg
+          sudo chown -R "$USER" ~/apt-archives
+      - name: Install dependencies
+        run: pip install -c constraints-lean.txt numpy scipy librosa soundfile soxr pyloudnorm matplotlib pytest pytest-xdist fastapi uvicorn python-multipart httpx ruff
+      - name: Install the stem model's code (CPU, no weights)
+        run: pip install -c constraints-lean.txt --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple torch einops rotary-embedding-torch pyyaml packaging
+      - name: Lint lean code
+        run: ruff check src/djai/lean
+      - name: Run lean tests
+        env:
+          TMPDIR: ${{ runner.temp }}
+        # Every file under tests/ runs, whatever its name; a new test file cannot be left out.
+        run: python -m pytest -q -n auto --durations=60 $TEST_FILES -p no:cacheprovider -o tmp_path_retention_policy=none --basetemp=${{ runner.temp }}/pytest
       - name: Site end to end (real Chromium, fake engine, mail dry-run file; no paid service)
         env:
           PYTHONPATH: src
@@ -72,3 +118,23 @@ jobs:
       - name: Disk left after tests
         if: always()
         run: df -h / /tmp ${{ runner.temp }}
+
+  # Not required. The same end-to-end check that used to run inside `test`; it runs beside it so it is off the required path.
+  site-e2e:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install -c constraints-lean.txt numpy scipy librosa soundfile soxr pyloudnorm matplotlib pytest pytest-xdist fastapi uvicorn python-multipart httpx playwright
+      - name: Site end to end (real Chromium, fake engine, mail dry-run file; no paid service)
+        env:
+          PYTHONPATH: src
+          TMPDIR: ${{ runner.temp }}
+        run: |
+          python -m playwright install --with-deps chromium
+          python -m pytest -q tests/test_lean_web_site_e2e.py -p no:cacheprovider -o tmp_path_retention_policy=none --basetemp=${{ runner.temp }}/pytest-site

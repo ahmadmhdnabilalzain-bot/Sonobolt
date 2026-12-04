@@ -244,3 +244,25 @@ def test_a_late_send_cannot_keep_the_mix_past_48_hours_from_the_order(tmp_path, 
         assert f"{until:%H:%M}" in to(tmp_path, CUSTOMER)[-1]["text"]
         clock.t = expires + 60
         assert mgr.cleanup_expired() == [jid]                                     # and the mix goes then
+
+
+def test_a_failed_send_is_never_seen_while_the_job_is_still_marked_busy(tmp_path, monkeypatch):
+    """The flake of ``test_a_late_send_cannot_keep_the_mix_past_48_hours_from_the_order``: ``mail.attempt`` counted a failed
+    try under the lock, but released the job's busy mark only afterwards (in ``finally``). A reader that saw the new attempt
+    count and called ``attempt`` again in that gap was refused as busy, so its retry did nothing and ``expires_at`` stayed
+    None. The count and the release now change together; the failure event fires after both."""
+    seen = []
+    real_event = mail.event
+
+    def spy(name, **kw):
+        if name == "mail_failed":
+            seen.append(kw["job"] in mgr._mail_busy)
+        return real_event(name, **kw)
+    monkeypatch.setattr(mail, "event", spy)
+    monkeypatch.setattr(mail, "transport", lambda s, m: (_ for _ in ()).throw(OSError("down")))
+    client, mgr = make(tmp_path)
+    with client:
+        jid = post(client, THREE[:2]).json()["id"]
+        wait_for(client, jid, lambda j: j["status"] == "done")
+        assert seen and not any(seen)
+        assert jid not in mgr._mail_busy and mgr._jobs[jid]["delivery"]["attempts"] >= 1

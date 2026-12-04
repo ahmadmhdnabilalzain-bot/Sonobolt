@@ -41,7 +41,7 @@ STEMS_ORDER = ["stems-finetune-smoke", "listen-render", "eval-scoreboard", "eval
 
 
 OWN3 = {"own3-baseline", "own3-surgery", "own3-train", "own3-eval"}          # tools/runpod/own3; tests at the end of this file
-NOT_STEMS = {"alm-ear-test"} | OWN3          # jobs outside tools/stemtrain (alm-ear-test DJAI-310; its own test below)
+NOT_STEMS = {"alm-ear-test", "runpod-smoke", "stems-batch"} | OWN3          # jobs outside tools/stemtrain (alm-ear-test DJAI-310; its own test below)
 
 
 def test_every_committed_job_is_valid_and_costed_within_the_cap():
@@ -471,6 +471,7 @@ def test_mirror_zips_text_outputs_into_the_draft_release_and_refuses_audio(tmp_p
 
 # ------------------------------------------------------------------ DNS retry, GraphQL fallback, loud failure
 import socket  # noqa: E402
+import subprocess  # noqa: E402
 import urllib.error  # noqa: E402
 
 D = R.D
@@ -492,6 +493,13 @@ class FakeResp:
 
     def read(self):
         return json.dumps(self.payload).encode()
+
+
+@pytest.fixture(autouse=True)
+def no_unreachable_memory(monkeypatch):
+    """The driver remembers hosts that did not resolve (one quick try afterwards); every test starts with none."""
+    monkeypatch.setattr(D, "UNREACHABLE", set())
+    monkeypatch.setattr(D, "SLEEP_POLL", lambda s: None)
 
 
 @pytest.fixture
@@ -866,3 +874,412 @@ def test_dryrun_prints_the_graphql_create_check_and_creates_nothing(paid_env, mo
     assert json.loads(Path("runpod-out/readonly.json").read_text())["graphql_create"]["ok"] is False
     api.create_check = lambda: (_ for _ in ()).throw(OSError("net down"))
     assert R.dryrun(api) == 0                                                  # information only: never fails the read-only run
+
+
+# ------------------------------------------------------------------ the 400 of run 47236478858: introspection refused, error bodies shown
+def test_graphql_create_request_body_is_exactly_this():
+    """The whole mutation text for BODY, as sent to api.runpod.io (a change to it must be deliberate)."""
+    import shlex
+    m = R.gql_create_mutation(BODY, ["id", "costPerHr", "volumeInGb"])
+    script = json.dumps("/bin/bash -c " + shlex.quote(BODY["dockerStartCmd"][0]))
+    assert m == ('mutation { podFindAndDeployOnDemand(input: {cloudType: SECURE, gpuCount: 1, volumeInGb: 0, containerDiskInGb: 80, '
+                 'minVcpuCount: 4, minMemoryInGb: 16, gpuTypeId: "NVIDIA RTX A5000", name: "sonobolt-run-smoke-1796400000", '
+                 'imageName: "runpod/pytorch:1.6.0-cu1281-torch2130-ubuntu2204", dockerArgs: ' + script + ', ports: "22/tcp", '
+                 'env: [{key: "FETCH_S", value: "600"}, {key: "JOB_ENTRY", value: "tools/x/e.sh"}, '
+                 '{key: "POD_EXPIRES_AT", value: "1796400000"}, {key: "PUBLIC_KEY", value: "ssh-ed25519 AAAA t"}]}) '
+                 '{ id costPerHr volumeInGb } }')
+
+
+def test_introspection_refused_with_400_still_creates_and_says_so(capsys):
+    class NoIntrospection(FakeGql):
+        def __call__(self, q):
+            if "__type" in q:
+                self.queries.append(q)
+                raise R.D.GqlError("GraphQL: HTTP 400: introspection is disabled", 400)
+            return super().__call__(q)
+    gql = NoIntrospection()
+    pod = R.create_pod(BODY, rest=dns_down, gql=gql)
+    assert pod["id"] == "gqlpod" and len(gql.mutations()) == 1
+    assert "introspection unavailable" in capsys.readouterr().out
+    assert R.graphql_create_check(NoIntrospection())["ok"] is None
+
+
+def test_gql_http_error_shows_message_and_path_never_the_key(monkeypatch):
+    import io
+    import urllib.error
+    monkeypatch.setenv("RUNPOD_API_KEY", "SECRET-KEY-123")
+    body = json.dumps({"errors": [{"message": 'Unknown argument "foo" on field "podFindAndDeployOnDemand"', "path": ["podFindAndDeployOnDemand"]}]})
+
+    def boom(*a, **k):
+        raise urllib.error.HTTPError("https://api.runpod.io/graphql", 400, "Bad Request", {}, io.BytesIO(body.encode()))
+    monkeypatch.setattr(R.D, "http", boom)
+    with pytest.raises(R.D.GqlError) as ei:
+        R.D.gql("query { x }")
+    text = str(ei.value)
+    assert ei.value.code == 400 and 'Unknown argument "foo"' in text and "(path podFindAndDeployOnDemand)" in text
+    assert "SECRET-KEY-123" not in text
+    monkeypatch.setattr(R.D, "http", lambda *a, **k: (_ for _ in ()).throw(
+        urllib.error.HTTPError("u", 400, "Bad Request", {}, io.BytesIO(b"<html>nope</html>"))))
+    with pytest.raises(R.D.GqlError, match="HTTP 400 \\(no readable error body\\)"):
+        R.D.gql("query { x }")
+
+
+# ------------------------------------------------------------------ runpod-smoke: the cheapest end-to-end proof of the RunPod path
+def test_runpod_smoke_is_tiny_bounded_and_text_only():
+    jobs, b = R.load("jobs.json"), R.load("budget.json")
+    j = R.validate_job("runpod-smoke", jobs, lambda p: (Path(R.HERE).parent.parent / p).exists())
+    assert j["entry"] == "tools/runpod/smoke/smoke.sh" and j["ship"] == ["tools/runpod/smoke"]
+    assert j["max_hours"] <= 0.5 and j["dispatch_max_usd"] <= 0.30 and j["est_usd_high"] <= 0.20 and j["max_price_per_hr"] <= 0.40
+    assert j["inputs"] is None and j["weights_release"] is None and "own3" not in json.dumps(j)
+    # a card at the job's price ceiling still gets at least the minimum pod life inside the US$0.30 dispatch
+    life = R.pod_life_s(0.40, 20 * R.DISK_USD_PER_GB_MONTH / 730, 0.30, j["max_hours"], 3600)
+    assert life >= R.MIN_POD_S          # else the runner refuses with "no card gets 30 minutes of pod life"
+    assert j["dispatch_max_usd"] <= b["per_run_cap_usd"]
+
+
+# ------------------------------------------------------------------ stems-batch: any songs of the playlist release, any recipe, one zip per song
+def test_stems_batch_job_is_bounded_audio_goes_to_a_private_draft_release_never_git():
+    jobs, b = R.load("jobs.json"), R.load("budget.json")
+    j = R.validate_job("stems-batch", jobs)
+    assert j["entry"] == "tools/stemtrain/jobs/stems-batch.sh" and "tools/stemtrain" in j["ship"] and j["takes_songs"] is True
+    assert j["versions"] == ["cascade", "launch"] and j["max_price_per_hr"] <= 0.80 and j["dispatch_max_usd"] <= b["per_run_cap_usd"]
+    # DJAI-386: only the owner's own songs, from a dedicated private release; no existing song release
+    assert j["inputs"]["release"] == "djai-private-intro-test-inputs" and "intro-inputs.json" in j["inputs"]["patterns"] and j["inputs_required"] is True
+    assert "playlist24" not in json.dumps(j) and {"*.mp3", "*.wav", "*.flac", "*.m4a", "*.aac", "*.aiff"} <= set(j["inputs"]["patterns"])
+    assert j["listen_release_prefix"] == "djai-private-stems-batch" and j["listen_globs"] == ["*.zip", "batch.json"]
+    assert R.listen_tag(R.with_version(j, "cascade"), "20261204") == "djai-private-stems-batch-cascade-20261204"
+    assert j["est_usd_low"] == pytest.approx(24 * 0.04) and j["est_usd_high"] == pytest.approx(24 * 0.06)          # per song US$0.04-0.06 x 24
+    with pytest.raises(R.Refused, match="needs version"):
+        R.with_version(j, "")
+    with pytest.raises(R.Refused, match="needs version"):
+        R.with_version(j, "best")
+
+
+def test_songs_input_is_only_for_jobs_that_take_it_and_must_be_order_numbers():
+    jobs = R.load("jobs.json")
+    j = R.with_version(R.validate_job("stems-batch", jobs), "launch")
+    assert R.with_songs(j, "") is j and R.with_songs(j, " 6, 7,30 ")["songs"] == "6,7,30"
+    for bad in ("6;rm -rf /", "a,b", "6,,7", "1000", "-1", "6 7", ",6"):
+        with pytest.raises(R.Refused, match="order numbers"):
+            R.with_songs(j, bad)
+    other = R.validate_job("listen-render", jobs)
+    assert R.with_songs(other, "") is other
+    with pytest.raises(R.Refused, match="takes no songs"):
+        R.with_songs(other, "6")
+
+
+def test_stems_batch_script_calls_batch_mode_with_the_recipe_and_songs_and_keeps_audio_out_of_git_and_the_artifact():
+    root = Path(R.HERE).parent.parent
+    assert "pod_entry.sh batch" in (root / "tools/stemtrain/jobs/stems-batch.sh").read_text()
+    pod = (root / "tools/stemtrain/pod_entry.sh").read_text()
+    batch = pod.split("batch() {", 1)[1].split("\n}\n", 1)[0]
+    for needle in ('--batch --index intro-inputs.json --recipe "$rec"', '--songs "${JOB_SONGS:-all}"', '--zip-dir "$OUT/batch"', '"$W/batch-flac"', "--deadline"):
+        assert needle in batch, needle
+    assert "batch) batch ;;" in pod
+    wf = (root / ".github/workflows/runpod-run.yml").read_text()
+    assert wf.count("JOB_SONGS: ${{ inputs.songs }}") == 2 and "songs:" in wf
+
+
+# ------------------------------------------------------------------ the pod's SSH address through GraphQL when rest.runpod.io does not resolve (paid smoke 47240794233)
+POD_RUNNING = {"data": {"pod": {"id": "p1", "desiredStatus": "RUNNING", "runtime": {"uptimeInSeconds": 40, "ports": [
+    {"ip": "10.0.0.5", "isIpPublic": False, "privatePort": 22, "publicPort": 22, "type": "tcp"},
+    {"ip": "203.0.113.7", "isIpPublic": True, "privatePort": 22, "publicPort": 41022, "type": "tcp"}]}}}}
+POD_BOOTING = {"data": {"pod": {"id": "p1", "desiredStatus": "RUNNING", "runtime": None}}}
+
+
+def test_pod_query_text_is_exactly_this():
+    assert D.POD_QUERY % "p1" == ('query { pod(input: {podId: "p1"}) { id desiredStatus runtime { uptimeInSeconds '
+                                  'ports { ip isIpPublic privatePort publicPort type } } } }')
+    seen = []
+    D_gql = D.gql
+    try:
+        D.gql = lambda q: seen.append(q) or {"pod": None}
+        assert D.gql_ssh_address('a"b') is None
+    finally:
+        D.gql = D_gql
+    assert seen == [D.POD_QUERY % "ab"]          # a quote in an id cannot break out of the string
+
+
+def test_ssh_from_runtime_takes_the_public_port_for_22_and_tolerates_null_and_partial_data():
+    assert D.ssh_from_runtime(POD_RUNNING["data"]["pod"]["runtime"]) == ("203.0.113.7", 41022)
+    for bad in (None, {}, {"ports": None}, {"ports": []}, {"ports": [{"privatePort": 22}]},
+                {"ports": [{"ip": "10.0.0.5", "isIpPublic": False, "privatePort": 22, "publicPort": 22}]},
+                {"ports": [{"ip": "1.2.3.4", "isIpPublic": True, "privatePort": 8888, "publicPort": 9}]}):
+        assert D.ssh_from_runtime(bad) is None
+
+
+def test_address_through_graphql_when_rest_is_down_waits_through_a_null_runtime(net):
+    calls, hosts = net
+    hosts["rest.runpod.io"] = [dns_error()]
+    hosts["api.runpod.io"] = [POD_BOOTING, POD_BOOTING, POD_RUNNING]
+    assert D.ssh_address("p1", 600) == ("203.0.113.7", 41022)
+    gql_calls = [c for c in calls if c[0] == "api.runpod.io"]
+    assert len(gql_calls) == 3 and all(b'pod(input: {podId: \\"p1\\"})' in c[2] for c in gql_calls)
+    # REST: 3 tries (2 s + 4 s of waiting) on the first poll only; later polls try once and fall back at once
+    assert [c for c in calls if c[0] == "sleep"] == [("sleep", 2), ("sleep", 4)]
+    assert [c[0] for c in calls if c[0] == "rest.runpod.io"].count("rest.runpod.io") == 3 + 1 + 1
+
+
+def test_address_falls_back_to_the_pod_list_when_the_pod_query_is_refused(net):
+    calls, hosts = net
+    hosts["rest.runpod.io"] = [dns_error()]
+    refused = {"errors": [{"message": 'Cannot query field "pod" on type "Query".'}]}
+    listing = {"data": {"myself": {"pods": [{"id": "other", "runtime": None}, {"id": "p1", "runtime": POD_RUNNING["data"]["pod"]["runtime"]}]}}}
+    hosts["api.runpod.io"] = [refused, listing]
+    assert D.ssh_address("p1", 600) == ("203.0.113.7", 41022)
+    assert b"myself { pods { id runtime" in [c for c in calls if c[0] == "api.runpod.io"][-1][2]
+
+
+def test_address_not_found_returns_none_at_the_limit_and_never_raises(net):
+    _, hosts = net
+    hosts["rest.runpod.io"] = [dns_error()]
+    hosts["api.runpod.io"] = [POD_BOOTING]
+    assert D.ssh_address("p1", 0) is None
+
+
+def test_a_host_that_did_not_resolve_is_tried_once_next_time_and_forgiven_when_it_answers(net):
+    calls, hosts = net
+    hosts["rest.runpod.io"] = [dns_error(), dns_error(), dns_error(), dns_error(), [{"id": "a"}]]
+    with pytest.raises(D.HostUnreachable):
+        D.rest("GET", "/pods")
+    assert "rest.runpod.io" in D.UNREACHABLE
+    with pytest.raises(D.HostUnreachable):
+        D.rest("GET", "/pods")          # one try, no sleep
+    assert [c[0] for c in calls].count("rest.runpod.io") == 4 and [c for c in calls if c[0] == "sleep"] == [("sleep", 2), ("sleep", 4)]
+    assert D.rest("GET", "/pods") == [{"id": "a"}] and "rest.runpod.io" not in D.UNREACHABLE
+
+
+# ------------------------------------------------------------------ stems-batch reads only the owner's songs; an empty or missing release is refused with no pod
+def stems_batch():
+    return R.with_version(R.validate_job("stems-batch", R.load("jobs.json")), "cascade")
+
+
+def test_inputs_problem_missing_empty_incomplete_and_ready():
+    j = stems_batch()
+    assert "does not exist" in R.inputs_problem(j, lambda tag: None)
+    assert "no intro-inputs.json" in R.inputs_problem(j, lambda tag: []) and "no audio files" in R.inputs_problem(j, lambda tag: [])
+    assert "no audio files" in R.inputs_problem(j, lambda tag: ["intro-inputs.json"])
+    assert "no intro-inputs.json" in R.inputs_problem(j, lambda tag: ["01-abc.mp3"])
+    assert R.inputs_problem(j, lambda tag: ["intro-inputs.json", "01-abc.m4a", "02-def.WAV"]) is None
+    asked = []
+    R.inputs_problem(j, lambda tag: asked.append(tag) or ["intro-inputs.json", "01-a.flac"])
+    assert asked == ["djai-private-intro-test-inputs"]
+    assert R.inputs_problem(R.validate_job("listen-render", R.load("jobs.json")), lambda tag: None) is None          # other jobs: untouched
+
+
+def test_prepare_refuses_before_any_pod_when_the_input_release_is_empty(tmp_path, monkeypatch):
+    monkeypatch.setattr(R, "release_assets", lambda tag, **k: None)
+    calls = []
+    monkeypatch.setattr(R.subprocess, "run", lambda *a, **k: calls.append(a) or None)
+    with pytest.raises(R.Refused, match="does not exist"):
+        R.prepare(stems_batch(), tmp_path)
+    assert calls == []          # no git archive, no download, no ssh key: nothing was started
+
+
+def test_dryrun_reports_an_empty_input_release_and_creates_nothing(paid_env, monkeypatch, capsys):
+    paid_env["jobs.json"]["jobs"]["stems-batch"] = json.loads((Path(R.HERE) / "jobs.json").read_text())["jobs"]["stems-batch"]
+    monkeypatch.setenv("JOB", "stems-batch")
+    monkeypatch.setenv("JOB_VERSION", "cascade")
+    monkeypatch.setattr(R, "release_assets", lambda tag, **k: [])
+    api = FakeApi()
+    assert R.dryrun(api) == 0 and api.created == []
+    assert "paid and rehearse would refuse: the input release djai-private-intro-test-inputs is empty or incomplete" in capsys.readouterr().out
+
+
+def test_pod_script_reads_the_owners_index_not_the_playlist():
+    pod = (Path(R.HERE).parent.parent / "tools/stemtrain/pod_entry.sh").read_text()
+    batch = pod.split("batch() {", 1)[1].split("\n}\n", 1)[0]
+    assert "--index intro-inputs.json" in batch and "playlist24" not in batch
+
+
+# ------------------------------------------------------------------ the GraphQL create must send the job's image, the same as the REST create (paid smoke 47247753092)
+def test_graphql_and_rest_creates_send_the_same_image_for_a_job(paid_env, tmp_path):
+    job = {**JOB, "name": "smoke", "image": "runpod/pytorch:1.6.0-cu1281-torch2130-ubuntu2204"}
+    sent = {}
+
+    def run(via):
+        api = FakeApi()
+        api.address = lambda pid, s: None
+        gql = FakeGql()
+        if via == "rest":
+            api.create = lambda body: sent.setdefault("rest", body) and R.create_pod(body, rest=lambda b: {"id": "restpod", "costPerHr": 0.27}, gql=gql)
+        else:
+            api.create = lambda body: sent.setdefault("gql_body", body) and R.create_pod(body, rest=dns_down, gql=gql)
+        R.run_pod(api, job, ROWS[1], 3600, 0.02, ("k", "pub"), tmp_path)
+        return gql
+    run("rest")
+    gql = run("graphql")
+    assert sent["rest"]["imageName"] == sent["gql_body"]["imageName"] == job["image"]          # one body feeds both paths
+    (m,) = gql.mutations()
+    assert 'imageName: "runpod/pytorch:1.6.0-cu1281-torch2130-ubuntu2204"' in m
+    assert "templateId" not in m          # no template: the image named above is the whole environment
+
+
+# ------------------------------------------------------------------ a DRAFT release is found by listing releases (read-only run 47259153719: "does not exist")
+class FakeRel:
+    """A fake `gh`: `gh api repos/.../releases?per_page=100&page=N` lists the releases (drafts included); `gh release view/download <tag>` would
+    not show a draft with no git tag, so a command of that kind fails."""
+
+    def __init__(self, releases, per_page=100):
+        self.releases, self.calls, self.per_page = releases, [], per_page
+
+    def __call__(self, cmd, capture_output=False, text=False, stdout=None):
+        self.calls.append(cmd)
+        if cmd[1:3] == ["release", "view"] or cmd[1:3] == ["release", "download"]:
+            return subprocess.CompletedProcess(cmd, 1, "", "release not found")
+        if cmd[1] == "api" and "/releases?" in cmd[2]:
+            page = int(cmd[2].split("&page=")[1])
+            rows = self.releases[(page - 1) * self.per_page: page * self.per_page]
+            return subprocess.CompletedProcess(cmd, 0, json.dumps(rows), "")
+        if cmd[1] == "api" and "/releases/assets/" in cmd[-1]:
+            stdout.write(f"BYTES-OF-{cmd[-1].rsplit('/', 1)[1]}".encode())
+            return subprocess.CompletedProcess(cmd, 0, None, "")
+        raise AssertionError(cmd)
+
+
+INTRO_DRAFT = {"tag_name": "untagged-abc123", "name": "djai-private-intro-test-inputs", "draft": True, "assets": [
+    {"id": 11, "name": "01-04397b923f8e.mp3", "state": "uploaded"}, {"id": 12, "name": "02-71106ed5a883.mp3", "state": "uploaded"},
+    {"id": 13, "name": "intro-inputs.json", "state": "uploaded"}, {"id": 14, "name": "half.mp3", "state": "starter"}]}
+
+
+def test_a_draft_release_found_by_listing_counts_as_present(monkeypatch):
+    gh = FakeRel([{"tag_name": "v1", "name": "v1", "draft": False, "assets": []}, INTRO_DRAFT])
+    rel = R.find_release("djai-private-intro-test-inputs", gh)
+    assert rel["draft"] is True and rel["tag_name"] == "untagged-abc123"          # matched by name: an untagged draft has no real tag
+    assert R.release_assets("djai-private-intro-test-inputs", gh) == ["01-04397b923f8e.mp3", "02-71106ed5a883.mp3", "intro-inputs.json"]          # half-uploaded asset left out
+    assert R.release_assets("djai-private-nothing", gh) is None
+    assert not any(c[1:3] == ["release", "view"] for c in gh.calls)
+
+
+def test_listing_is_paged_so_a_draft_beyond_the_first_100_releases_is_found():
+    rows = [{"tag_name": f"t{i}", "name": f"t{i}", "draft": False, "assets": []} for i in range(100)] + [INTRO_DRAFT]
+    gh = FakeRel(rows)
+    assert R.find_release("djai-private-intro-test-inputs", gh)["draft"] is True
+    assert sum(1 for c in gh.calls if "/releases?" in c[2]) == 2
+
+
+def test_inputs_problem_is_none_for_a_draft_with_the_index_and_audio_and_names_what_is_missing_otherwise(monkeypatch):
+    j = stems_batch()
+    monkeypatch.setattr(R.subprocess, "run", FakeRel([INTRO_DRAFT]))
+    assert R.inputs_problem(j) is None          # the real path: find_release by listing, no `gh release view`
+    only_index = {**INTRO_DRAFT, "assets": [a for a in INTRO_DRAFT["assets"] if a["name"] == "intro-inputs.json"]}
+    monkeypatch.setattr(R.subprocess, "run", FakeRel([only_index]))
+    assert "no audio files" in R.inputs_problem(j)
+    monkeypatch.setattr(R.subprocess, "run", FakeRel([]))
+    assert "does not exist" in R.inputs_problem(j)
+
+
+def test_download_release_assets_takes_a_draft_by_asset_id_and_writes_the_files(tmp_path):
+    gh = FakeRel([INTRO_DRAFT])
+    got = R.download_release_assets("djai-private-intro-test-inputs", ["intro-inputs.json", "*.mp3", "*.wav"], tmp_path, gh)
+    assert sorted(got) == ["01-04397b923f8e.mp3", "02-71106ed5a883.mp3", "intro-inputs.json"]          # *.wav matched nothing: only an empty match is an error
+    assert (tmp_path / "intro-inputs.json").read_bytes() == b"BYTES-OF-13" and (tmp_path / "01-04397b923f8e.mp3").read_bytes() == b"BYTES-OF-11"
+    assert not (tmp_path / "half.mp3").exists()
+    with pytest.raises(R.Refused, match="has no asset matching"):
+        R.download_release_assets("djai-private-intro-test-inputs", ["*.flac"], tmp_path / "x", gh)
+    with pytest.raises(R.Refused, match="does not exist"):
+        R.download_release_assets("djai-private-other", ["*"], tmp_path / "y", gh)
+
+
+def test_prepare_downloads_the_inputs_of_a_draft_release(tmp_path, monkeypatch):
+    gh = FakeRel([INTRO_DRAFT])
+    real_run = R.subprocess.run
+
+    def run(cmd, *a, **k):
+        if cmd[0] == "git":
+            Path(cmd[cmd.index("-o") + 1]).write_bytes(b"tgz")
+            return subprocess.CompletedProcess(cmd, 0)
+        if cmd[0] == "ssh-keygen":
+            Path(cmd[-1]).write_text("k")
+            Path(cmd[-1] + ".pub").write_text("ssh-ed25519 AAAA t")
+            return subprocess.CompletedProcess(cmd, 0)
+        return gh(cmd, *a, **k)
+    monkeypatch.setattr(R.subprocess, "run", run)
+    key, pub = R.prepare(stems_batch(), tmp_path)
+    assert pub.startswith("ssh-ed25519") and (tmp_path / "inputs" / "intro-inputs.json").exists() and len(list((tmp_path / "inputs").glob("*.mp3"))) == 2
+    assert R.subprocess.run is run and real_run is not run
+
+
+def test_release_is_draft_uses_the_listing_and_does_not_create_an_existing_draft(monkeypatch):
+    gh = FakeRel([INTRO_DRAFT])
+    monkeypatch.setattr(R.subprocess, "run", gh)
+    assert R.release_is_draft("djai-private-intro-test-inputs", create=True) is True
+    assert not any(c[1:3] == ["release", "create"] for c in gh.calls)
+
+
+# ------------------------------------------------------------------ a failing `gh api` is not "the release does not exist" (read-only run 47260584815: no GH_TOKEN)
+def failing_gh(stderr, rc=4):
+    return lambda cmd, capture_output=False, text=False, stdout=None: subprocess.CompletedProcess(cmd, rc, "", stderr)
+
+
+def test_inputs_problem_names_a_gh_failure_instead_of_saying_the_release_does_not_exist(monkeypatch):
+    j = stems_batch()
+    monkeypatch.setattr(R.subprocess, "run", failing_gh("gh: To use GitHub CLI in automation, set the GH_TOKEN environment variable.\nsecond line"))
+    msg = R.inputs_problem(j)
+    assert msg == "cannot list releases (gh api failed: gh: To use GitHub CLI in automation, set the GH_TOKEN environment variable.)"
+    assert "does not exist" not in msg and "second line" not in msg
+    monkeypatch.setattr(R.subprocess, "run", failing_gh("", rc=1))
+    assert R.inputs_problem(j) == "cannot list releases (gh api failed: no message)"
+    monkeypatch.setattr(R.subprocess, "run", lambda cmd, **k: subprocess.CompletedProcess(cmd, 0, "<html>", ""))
+    assert "not JSON" in R.inputs_problem(j)
+    monkeypatch.setattr(R.subprocess, "run", FakeRel([]))
+    assert R.inputs_problem(j) == "the input release djai-private-intro-test-inputs does not exist: upload the songs first"
+
+
+def test_find_release_non_strict_still_answers_none_on_a_failure_and_strict_raises():
+    gh = failing_gh("boom")
+    assert R.find_release("x", gh) is None and R.release_assets("x", gh) is None
+    with pytest.raises(R.ReleaseListError, match="boom"):
+        R.find_release("x", gh, strict=True)
+
+
+def test_download_and_prepare_refuse_with_the_gh_message_when_the_listing_fails(tmp_path):
+    with pytest.raises(R.Refused, match=r"cannot list releases \(gh api failed: HTTP 401"):
+        R.download_release_assets("djai-private-intro-test-inputs", ["*"], tmp_path, failing_gh("HTTP 401: Bad credentials"))
+
+
+def test_every_workflow_step_that_calls_the_release_listing_has_a_token():
+    import re
+    wf = (Path(R.HERE).parent.parent / ".github/workflows/runpod-run.yml").read_text()
+    step = re.search(r"- name: Balance, prices, plan and budget \(read-only\)\n(.*?)\n      (?:#|- name)", wf, re.S).group(1)
+    assert "GH_TOKEN: ${{ github.token }}" in step and "runner.py dryrun" in step
+    assert "runner.py run" in wf and wf.count("GH_TOKEN: ${{ github.token }}") >= 5
+
+
+# ------------------------------------------------------------------ a pod that deleted itself is "gone", not an error (run 47260706057: `pod not found to terminate`)
+def test_terminate_call_treats_pod_not_found_as_gone_on_graphql_and_rest(monkeypatch, capsys):
+    monkeypatch.setattr(D, "rest", lambda *a, **k: (_ for _ in ()).throw(D.HostUnreachable("rest.runpod.io")))
+    monkeypatch.setattr(D, "gql", lambda q: (_ for _ in ()).throw(D.GqlError("GraphQL: pod not found to terminate (path podTerminate)")))
+    D.terminate_call("p1")
+    assert "already gone" in capsys.readouterr().out
+    monkeypatch.setattr(D, "rest", lambda *a, **k: (_ for _ in ()).throw(urllib.error.HTTPError("u", 404, "Not Found", {}, None)))
+    D.terminate_call("p1")
+    monkeypatch.setattr(D, "gql", lambda q: (_ for _ in ()).throw(D.GqlError("GraphQL: something else")))
+    monkeypatch.setattr(D, "rest", lambda *a, **k: (_ for _ in ()).throw(D.HostUnreachable("rest.runpod.io")))
+    with pytest.raises(D.GqlError, match="something else"):
+        D.terminate_call("p1")
+
+
+def test_terminate_confirms_gone_after_a_not_found_and_survives_a_graphql_error(monkeypatch):
+    monkeypatch.setattr(D, "SLEEP", lambda s: None)
+    monkeypatch.setattr(D, "terminate_call", lambda pid: (_ for _ in ()).throw(D.GqlError("GraphQL: pod not found to terminate")))
+    monkeypatch.setattr(D, "pod_gone", lambda pid: True)
+    assert D.terminate("p1") is True
+    monkeypatch.setattr(D, "pod_gone", lambda pid: False)
+    assert D.terminate("p1") is False          # six tries, no crash
+
+
+def test_run_pod_keeps_its_record_when_terminate_itself_fails(paid_env, tmp_path, capsys):
+    api = FakeApi()
+    api.address = lambda pid, s: None
+    api.terminate = lambda pid: (_ for _ in ()).throw(D.GqlError("GraphQL: boom"))
+    rec = R.run_pod(api, {**JOB, "name": "smoke"}, ROWS[1], 3600, 0.02, ("k", "pub"), tmp_path)
+    assert rec["terminated_confirmed"] is False and rec["ended"] == "no public SSH address within the boot limit" and "cost_estimate_usd" in rec
+    assert "terminate failed: GqlError" in capsys.readouterr().out
+
+
+def test_batch_json_is_in_the_log_digest(tmp_path):
+    (tmp_path / "batch").mkdir()
+    (tmp_path / "batch" / "batch.json").write_text('{"per_song": [{"order": 1, "wall_s": 232.1}], "remaining": []}')
+    out = R.digest(tmp_path)
+    assert "batch.json" in out and "232.1" in out

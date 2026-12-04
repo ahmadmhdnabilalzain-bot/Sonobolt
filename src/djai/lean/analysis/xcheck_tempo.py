@@ -20,6 +20,8 @@ Estimators work in seconds, never in hop counts, so the result does not depend o
 """
 from __future__ import annotations
 
+import json
+
 import numpy as np
 
 MAX_IOI_S = 2.5
@@ -194,3 +196,29 @@ def agreement(grid_bpm: float, estimate: dict, *, exact_tol: float = 0.005, tol:
         return {"status": "not_run", "reason": estimate.get("reason", "estimator gave no tempo")}
     rel = compare_estimates(grid_bpm, estimate["bpm"], tol=tol)
     return {**rel, "exact": bool(abs(estimate["bpm"] / grid_bpm - 1.0) <= exact_tol)}
+
+
+def load_drum_cache(ctx) -> dict | None:
+    """The drum-onset cache of the analysis stage: ``{"times": [...], "strengths": [...], "offbeat": {...}}``
+    from ``drum_onsets.json`` in the track folder (or ``ctx.caches["drum_onsets"]``); None if absent/unreadable."""
+    data = (getattr(ctx, "caches", None) or {}).get("drum_onsets")
+    p = getattr(ctx, "track_dir", None)
+    if data is None and p is not None and (p / "drum_onsets.json").is_file():
+        try:
+            data = json.loads((p / "drum_onsets.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+    return data if isinstance(data, dict) and isinstance(data.get("times"), list) else None
+
+
+def load_drum_onsets(ctx) -> tuple[np.ndarray, np.ndarray] | None:
+    """``(times, strengths)`` from the drum-onset cache, or None (also when it holds no onsets)."""
+    data = load_drum_cache(ctx)
+    if data is None:
+        return None
+    try:
+        t = np.asarray(data["times"], float)
+        s = np.asarray(data.get("strengths") or np.ones(len(t)), float)
+    except (TypeError, ValueError):
+        return None
+    return (t, s) if t.ndim == 1 and len(t) and t.shape == s.shape else None

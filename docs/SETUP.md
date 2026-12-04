@@ -49,7 +49,7 @@ ruff check src/djai/lean
 python -m pytest -q tests/test_lean_grid.py tests/test_lean_fx.py -p no:cacheprovider
 ```
 
-The full suite is the long `pytest` line in `lean-tests.yml` (40 minutes timeout in CI). Run the fast files above while developing; open a PR to get the full run.
+**Test tiers (DJAI-338).** `lean-tests.yml` has two tiers. The required check is the job `test`: the fast tier, `pytest -m "not slow"` with xdist (`-n auto`), plus ruff, on every PR and push to main; target 10 minutes or less on `ubuntu-latest`. Tests that take more than about 5 s (measured with `--durations`, not guessed) carry `@pytest.mark.slow` (registered in `pyproject.toml`). The job `test-full` (not required, red on failure) runs everything, slow tests and the browser end-to-end included, on push to main, nightly (02:17 UTC) and by hand (`workflow_dispatch`); on PRs the browser end-to-end runs as `site-e2e`, beside `test`. Locally: `python -m pytest -n auto -m "not slow" tests` for the fast tier, no `-m` for everything. A new test that takes more than 5 s must be marked slow.
 
 ## 4. Environment variables
 
@@ -121,6 +121,22 @@ gh release download djai-claude-handover-20261016 -R $R -p 'djai-source-recovery
 ```
 
 The handover release is a recovery archive of the October 2026 session (source snapshot, audits and CI artifacts), not needed to run the engine; pull only the small files you need. The release asset names, counts and sizes above were read with `gh release view <tag> -R ... --json assets`; nothing was downloaded to produce this page. The extraction layout was confirmed by listing a tar on the owner's PC (`tar tf work/stems-tar/01-stems.tar`). The `NN.mp3` renaming and the `mvsep/NN` layout are what `analyze_song.sh` and `render_set.sh` assume (`--mvsep-root mvsep`); the PC has 40 inputs (01 to 40), of which 31 to 40 are in none of these releases.
+
+### The owner's own songs for the intro tests (DJAI-386, DJAI-387)
+
+The `stems-batch` RunPod job reads only the private draft release `djai-private-intro-test-inputs` (index `intro-inputs.json`, one asset `NN-<sha12>.<ext>` per song; song id = its number). No existing song release is used. To fill it from a share link, nobody opens GitHub: a session dispatches the workflow `.github/workflows/intro-inputs-fetch.yml` (input `url`; optional `dry_run` lists the audio and uploads nothing). It runs on a GitHub-hosted runner with the workflow's own token, takes ONE OR MANY links in the `url` input (whitespace or newlines between them; each is downloaded in order, a failed one is skipped and named by its number, the run fails only if none gave audio; the links are read from the event file and masked, never printed; Dropbox temporary links `*.dropboxusercontent.com` count as direct files named by the server) of these kinds: a Google Drive file or folder (gdown lists at most 50 files of a folder: send a zip or two folders), Dropbox (shared links and Transfer links `dropbox.com/t/<id>`: `dl=1` first, then the download link inside the page; a zip is unpacked and its subfolders flattened), OneDrive (a file or zip) or a direct https link to a zip or audio file, and keeps audio only (mp3, flac, wav, m4a, aac, ogg, aiff), also from inside zips. WeTransfer links fail with a message (they need a browser session). Numbering and the index are `tools/stemtrain/intro_inputs.py` (the same tool uploads a local folder: `python tools/stemtrain/intro_inputs.py FOLDER --dry-run`); a second run adds only new songs and keeps every earlier number. The log shows counts, names and durations only; audio never goes in Git or in a workflow artifact. A `stems-batch` dispatch is refused with no pod and no spend while the release is empty.
+
+### Intro benchmark songs (PR-0, INTROS-V2 plan 8.4)
+
+Five edge cases, read by address by `python -m djai.lean.intro_bench --inputs <folder> [--fetch]` (refuses in CI; output to a folder outside Git). Release `djai-private-playlist24-inputs-20261015`. The picks come from song titles by the plan's author and are **unverified**; the runner keeps the first candidate that meets the case criterion, otherwise the case is synthetic-only.
+
+| Case | Pick (asset) | Backup |
+|---|---|---|
+| 1 clean 4/4 house | `30-87184f57f336287374289bb6bee725c1fc6ed61547867dbe9e4aabc0e29426fd.mp3` | `22-931686d67d04e3f60b33bce1e5846f31019aa5e9647a1e6e9d1812a5e36eb37c.mp3` |
+| 2 2-beat vocal pickup | `16-2c77520cfa5ff937999a81132a90a6b6aadef3d7b54bcd569d3c2b15f354e169.mp3` | `06-5d31a5ddbff4e4b70b9181941715312f2ed0787b983cc25f5f152468725c1d30.mp3` |
+| 3 15 s skit or pad | `05-d0a3cd7fc93187991266b6244c0b408fa0444950fd17179f43a9b196f0f7fb23.mp3` | `27-e050dc7fc9c1764ebe6fd57f6f5b969917bc4d6f5675497ce8a58acc84282e12.mp3` |
+| 4 live funk with drift | `26-b242b8f98e34edebca73e1b524a468a44b33f95235e25585ae7002f447deb385.mp3` | `27-e050dc7fc9c1764ebe6fd57f6f5b969917bc4d6f5675497ce8a58acc84282e12.mp3` |
+| 5 already has a 16-bar DJ intro | none (synthetic-only) | |
 
 Then analyse and render with the helper scripts: `tools/local/analyze_song.sh 06 mvsep`, `tools/local/render_set.sh myset <worktree folder under $DJ containing src/> 1 06 19 22`.
 

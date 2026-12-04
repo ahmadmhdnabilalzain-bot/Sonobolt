@@ -18,7 +18,11 @@ on:
         type: choice
         options: [read-only, rehearse, paid]
       version:
-        description: only for jobs with versions (listen-render; baseline or best. own3-train; f1, f2 or d1. own3-eval; init, f1, f2 or d1), else leave empty
+        description: only for jobs with versions (listen-render; baseline or best. stems-batch; the recipe, cascade or launch. own3-train; f1, f2 or d1. own3-eval; init, f1, f2 or d1), else leave empty
+        default: ''
+        type: string
+      songs:
+        description: only for stems-batch, the order numbers of the songs to split, like 6,7,30 (empty = all of the playlist release)
         default: ''
         type: string
       max_usd:
@@ -41,6 +45,7 @@ jobs:
     env:
       JOB: ${{ inputs.job }}
       JOB_VERSION: ${{ inputs.version }}
+      JOB_SONGS: ${{ inputs.songs }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -78,9 +83,13 @@ jobs:
     concurrency:
       group: runpod            # shared with gpu-test.yml: one RunPod pod at a time, so two runs cannot both pass the floor check
       cancel-in-progress: false
+      # GitHub keeps only ONE pending run per group (a newer pending run replaces the older one), and a paid run needs
+      # `baseline` equal to the exact current balance, so paid runs cannot be queued ahead. Dispatch one at a time:
+      # read-only first, then the paid run with that balance, and wait for it to end before the next.
     env:
       JOB: ${{ inputs.job }}
       JOB_VERSION: ${{ inputs.version }}
+      JOB_SONGS: ${{ inputs.songs }}
     steps:
       - run: echo "JOB_T0=$(date +%s)" >> "$GITHUB_ENV"   # the pod's life fits inside this job's 6 h
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -101,6 +110,7 @@ jobs:
       - name: Balance, prices, plan and budget (read-only)
         env:
           RUNPOD_API_KEY: ${{ secrets.RUNPOD_API_KEY }}
+          GH_TOKEN: ${{ github.token }}          # the inputs check lists this repository's releases through `gh api`
         run: python3 tools/runpod/runner.py dryrun
       # own3-* jobs (docs/stems/OWN-3STEM-MODEL.md): can the hosts of the 15 held-out licence-safe tracks be reached from this
       # runner? Small GETs of file lists, no audio, no RunPod call, no secret needed. Read-only mode reports and goes on;

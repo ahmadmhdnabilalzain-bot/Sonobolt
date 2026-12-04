@@ -911,6 +911,21 @@
                 "null"
               ]
             },
+            "wall_db": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "bandwidth_verdict": {
+              "enum": [
+                "full_band",
+                "upsampled",
+                "fake_lossless",
+                "lossy_source",
+                null
+              ]
+            },
             "bandwidth_status": {
               "type": "string"
             },
@@ -939,6 +954,33 @@
               ]
             },
             "hum_status": {
+              "type": "string"
+            },
+            "clipped": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "clip_scaled": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "clip_share": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "peak_dbfs": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "clip_status": {
               "type": "string"
             },
             "score_kind": {
