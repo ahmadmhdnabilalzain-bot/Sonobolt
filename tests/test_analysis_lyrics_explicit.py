@@ -406,7 +406,8 @@ def test_assembled_record_with_asr_is_valid_and_carries_the_lyrics_block(tmp_pat
     assert schema.validate(rec) == [] and schema.leaks(rec) == []
     lyr = rec["lyrics"]
     assert lyr["explicit"] is True and len(lyr["explicit_spans"]) == 2
-    assert lyr["clean"]["available"] is False and "lyrics_not_run" not in rec["qa"]["flags"]
+    assert lyr["clean"]["available"] is True and lyr["clean"]["edited_spans"] == 2        # PR-9: censor spans planned
+    assert "lyrics_not_run" not in rec["qa"]["flags"]
 
 
 def test_assembled_record_for_an_arabic_song_is_valid_and_clean(tmp_path):
