@@ -30,6 +30,7 @@ def tempo_cut_notes(report: dict, by_id: dict) -> list[str]:
 
 MAX_TRACK_S = 120.0          # the owner's rule (3 Dec 2026); tests keep it equal to pricing.MAX_TRACK_SECONDS and djedit.MAX_PLAY_S
 PLAN_TOL_S = 0.25            # grid rounding allowance of the plan (``djedit.PLAY_TOL_S``)
+VOCAL_CLASH_BOUND_S = 0.25   # two-vocal seconds a transition may keep: a first value, a heuristic bound (= mix.vocalguard.BOUND_S, tested equal)
 RENDER_TOL_S = 2.0           # what the render may add to the plan (tempo ramps, fades): a bound chosen here, not measured
 
 

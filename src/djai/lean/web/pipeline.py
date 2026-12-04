@@ -19,7 +19,7 @@ from pathlib import Path
 
 from .. import ModelError
 from . import pricing, shape
-from .planning import MAX_TRACK_S, PLAN_TOL_S, build_tracklist, plan_set, tempo_cut_notes, track_spans, tracks_over_limit
+from .planning import VOCAL_CLASH_BOUND_S, MAX_TRACK_S, PLAN_TOL_S, build_tracklist, plan_set, tempo_cut_notes, track_spans, tracks_over_limit
 from .quality import review_from_critique, quality_summary
 from .util import atomic_write_json, event, link_or_copy
 from .views import left_out_notes
@@ -415,6 +415,9 @@ class JobRun:
         spans = track_spans(result["tracklist"])
         result["track_limit"] = {"max_s": MAX_TRACK_S, "longest_s": max((t["span_s"] for t in spans), default=0.0),
                                  "over": tracks_over_limit(result["tracklist"])}
+        clash = [r for r in report.get("vocal_clash") or []]
+        result["vocal_clash"] = {"bound_s": VOCAL_CLASH_BOUND_S, "transitions": clash,
+                                 "failed": [r for r in clash if float(r.get("after_s") or 0.0) > VOCAL_CLASH_BOUND_S]}
         result["clean_status"] = (report.get("clean") or {}).get("status")          # the clean renderer's contract: "ok" or "failed" (analysis/clean_edit.py, PR #372); None when nothing clean was made
         result.update(download_url=f"/api/jobs/{job['id']}/mix.mp3",
                       minutes_requested=minutes, order=order, preset=job.get("preset", "dj"),
@@ -453,6 +456,11 @@ class JobRun:
             review.update(held=True, hold_reason=f"a track plays longer than {MAX_TRACK_S:g} seconds",
                           blocking=int(review.get("blocking") or 0) + len(over))
             self.log(f"{len(over)} track(s) play longer than {MAX_TRACK_S:g} s: holding the mix")
+        failed = (result.get("vocal_clash") or {}).get("failed")
+        if failed:          # two voices over each other past the bound, after the guard's remedies: never delivered
+            review.update(held=True, hold_reason=f"two vocals overlap for more than {VOCAL_CLASH_BOUND_S:g} seconds in a transition",
+                          blocking=int(review.get("blocking") or 0) + len(failed))
+            self.log(f"{len(failed)} transition(s) keep two vocals over each other: holding the mix")
         if self.job.get("version") == "clean" and result.get("clean_status") != "ok":
             # owner's rule: a clean order is never shipped explicit. Until the clean renderer (PR-9) reports clean status ok,
             # a clean order is held like a failed track and never delivered.
