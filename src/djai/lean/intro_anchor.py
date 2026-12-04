@@ -335,7 +335,7 @@ def plan_anchor(mix: np.ndarray, drums: np.ndarray, vocals: np.ndarray, rate: in
     Refusals: ``status`` is ``refused`` with ``reason`` in silent_file, no_downbeats, grid_after_audio, no_groove,
     live_drift, tempo_change. A song that already opens with a drum intro (``has_dj_intro``) is NOT refused or skipped (owner, 4 Dec): the flag is information only."""
     db = np.sort(np.asarray(downbeats, float))
-    dur = len(to_mono(drums)) / rate
+    dur = min(len(to_mono(mix)), len(to_mono(drums))) / rate    # the audio that exists: a longer stem is not more song
 
     def bars(b0: float, bar_s: float):
         track = analyse("drums", {"drums": drums}, rate, 240.0 / bar_s, downbeat_s=b0)
@@ -404,8 +404,12 @@ def plan_from_measurements(*, first_audible, downbeats, attack_all, levels_all=N
         out["reason"] = cls
         return out
 
-    n_bars = int((duration_s - b0) // bar_s)
+    n_bars = max(0, int((duration_s - b0) // bar_s))     # whole bars that fit in the audio, from b0 to its end
+    out["duration_s"] = round(float(duration_s), 3)
     drums_db, kick, ons = bars(b0, bar_s)
+    drums_db = np.asarray(drums_db, float)[:n_bars]       # a bar grid never runs past the audio, whatever the callback measured
+    kick = None if kick is None else np.asarray(kick)[:n_bars]
+    ons = None if ons is None else np.asarray(ons)[:n_bars]
     ones = np.full(len(drums_db), GROOVE_MIN_KICKS)
     g = groove_bar(drums_db, ones if kick is None else kick, ones if ons is None else ons)
     out["n_bars"] = n_bars
