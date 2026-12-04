@@ -255,6 +255,7 @@ def _pickup_before(vocals: np.ndarray, rate: int, t_s: float, bar_s: float) -> f
 
 
 FOLD_TOL_MS = 40.0             # [proposal] a downbeat this far from the half-bar lattice is spurious and dropped before folding
+BPM_SANE_MAX = 190.0           # [proposal] a folded grid must land at or under this (fold by 2, or by 4 when 2 is not enough)
 FOLD_BAR_TOL = 0.02            # [proposal] the folded bar must be twice the half bar within this share, else no fold
 
 
@@ -284,7 +285,8 @@ def fold_lattice(downbeats, levels=None) -> tuple[np.ndarray, dict]:
     if bar <= 0 or 240.0 / bar <= BPM_FOLD_ABOVE or len(db) < 8:
         return order[everything], info
     d = np.diff(db)
-    half = float(np.median(d / np.maximum(1.0, np.round(d / bar))))
+    f = 2 if 240.0 / bar / 2.0 <= BPM_SANE_MAX else 4      # the bar must land in a sane range: fold by 2, else by 4
+    half = float(np.median(d / np.maximum(1.0, np.round(d / bar))))   # the lattice step (a beat for f = 4, a half bar for f = 2)
     k = np.round((db - db[0]) / half)
     keep = np.ones(len(db), bool)
     for _ in range(2):
@@ -297,18 +299,18 @@ def fold_lattice(downbeats, levels=None) -> tuple[np.ndarray, dict]:
             best[int(k[i])] = int(i)
     slots = sorted(best)
     level = {sl: (1.0 if lv is None else float(lv[best[sl]])) for sl in slots}
-    mean = [np.mean([level[sl] for sl in slots if sl % 2 == par] or [0.0]) for par in (0, 1)]
-    phase = int(mean[1] > mean[0])
-    sel = [best[sl] for sl in slots if sl % 2 == phase]
+    mean = [np.mean([level[sl] for sl in slots if sl % f == par] or [0.0]) for par in range(f)]
+    phase = int(np.argmax(mean))
+    sel = [best[sl] for sl in slots if sl % f == phase]
     if len(sel) < 4:
         info["reason"] = "too few downbeats left after folding"
         return order[everything], info
-    dk = np.diff(np.array([sl for sl in slots if sl % 2 == phase]))          # lattice steps, even numbers
-    folded = float(np.median(np.diff(db[sel]) / np.maximum(1.0, dk / 2.0)))
-    if abs(folded / (2.0 * half) - 1.0) > FOLD_BAR_TOL:
-        info["reason"] = f"folded bar {folded:.3f} s is not twice the half bar {half:.3f} s"
+    dk = np.diff(np.array([sl for sl in slots if sl % f == phase]))          # lattice steps, multiples of f
+    folded = float(np.median(np.diff(db[sel]) / np.maximum(1.0, dk / float(f))))
+    if abs(folded / (f * half) - 1.0) > FOLD_BAR_TOL:
+        info["reason"] = f"folded bar {folded:.3f} s is not {f} times the lattice step {half:.3f} s"
         return order[everything], info
-    info.update(folded=True, bpm_to=round(240.0 / folded, 3), phase=phase)
+    info.update(folded=True, bpm_to=round(240.0 / folded, 3), phase=phase, factor=f)
     return order[np.array(sel)], info
 
 
@@ -404,7 +406,7 @@ def plan_from_measurements(*, first_audible, downbeats, attack_all, levels_all=N
     bar_song = float(np.median(np.diff(db)))
     bar_s = float(np.median(np.diff(db[:ENTRY_BARS + 1])))
     ratio = bar_s / bar_song if bar_song > 0 else 1.0
-    if fold_tempo and len(db) >= 8 and any(abs(ratio / r - 1.0) <= ENTRY_MEDIAN_RATIO_TOL for r in (0.5, 2.0)):
+    if fold_tempo and len(db) >= 8 and any(abs(ratio / r - 1.0) <= ENTRY_MEDIAN_RATIO_TOL for r in (0.25, 0.5, 2.0, 4.0)):
         # the entry's bar is half (or double) the song's median: extra downbeats on the half bars near the opening (song 20:
         # 3.52, 4.52, 5.02, 6.04 ahead of a steady 2.02 s grid). Keep the downbeats from where the grid settles on the median bar, flag it folded.
         keep = steady_from(db, bar_song)
