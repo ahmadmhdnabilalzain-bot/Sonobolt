@@ -27,6 +27,8 @@ LOW_BANDWIDTH_HZ = 16000.0                     # [mine] a source with (almost) n
 LOW_BANDWIDTH_DB = -60.0                       # [mine] "almost nothing": energy above it this far under the total
 PEAK_TRIM_MARGIN_DB = 0.05                     # [proposal] the trim lands this far under the limit
 GRID_FIT_BARS = 8                              # bars from the anchor that give the target tempo (rule 7.1)
+PICKUP_DUCK_DB = 6.0                           # [mine] DJAI-432: the intro (drums, bass, fill) sits this much lower under the song's vocal pickup
+PICKUP_DUCK_RAMP_S = 0.015
 
 
 def _plain(o):
@@ -60,19 +62,44 @@ def _load_stems(files: dict[str, Path], frames: int) -> dict[str, np.ndarray]:
     return out
 
 
+def pickup_duck(n: int, rate: int, start: int, end: int, db: float = PICKUP_DUCK_DB) -> np.ndarray:
+    """Gain curve (length ``n``): 1.0, lowered by ``db`` over ``[start, end)`` with ``PICKUP_DUCK_RAMP_S`` ramps in and out
+    (DJAI-432: the intro's drums and bass go under the song's vocal pickup)."""
+    gcurve = np.ones(n, np.float32)
+    start, end = max(0, start), min(n, end)
+    if end <= start:
+        return gcurve
+    lo = np.float32(10 ** (-db / 20))
+    r = max(1, int(round(PICKUP_DUCK_RAMP_S * rate)))
+    gcurve[start:end] = lo
+    a = max(0, start - r)
+    gcurve[a:start] = np.linspace(1.0, lo, start - a, endpoint=False, dtype=np.float32)
+    b = min(n, end + r)
+    gcurve[end:b] = np.linspace(lo, 1.0, b - end, endpoint=False, dtype=np.float32)
+    return gcurve
+
+
 def _assemble(y: np.ndarray, mix: np.ndarray, vocals: np.ndarray, rate: int, entry: int, g: int, plan: dict,
-              snap: bool) -> tuple[np.ndarray, float | None]:
+              snap: bool, bleed: np.ndarray | None = None) -> tuple[np.ndarray, float | None]:
     """The loop ``y`` (ends at ``entry``) spliced into the song, whose first groove attack is source sample ``g``; the
-    vocal or mix pickup of the plan overlaid on the last bar. Returns the audio and the pickup length (s)."""
+    vocal or mix pickup of the plan overlaid on the last bar, the loop ducked ``PICKUP_DUCK_DB`` under it; ``bleed`` (the
+    riser's tail, ``intro_fx.last_bar_transition``) added from the entry on, over the bar line. Returns the audio and the
+    pickup length (s)."""
     n = entry + len(mix) - g
     loop_buf = np.zeros((n, 2), np.float32)
     loop_buf[:entry] = y[:entry]
-    song = intro_loop.place(mix, n, g - entry)
+    pickup = plan.get("pickup_s")
     lead = fades.SPLICE_LEAD_MS
+    if pickup:
+        loop_buf *= pickup_duck(n, rate, entry - int(round((pickup[1] - pickup[0]) * rate)),
+                                int(round(entry - lead * 1e-3 * rate)))[:, None]
+    song = intro_loop.place(mix, n, g - entry)
     if snap:
         lead = intro_loop.snap_lead_ms(intro_loop.lowpass(song, rate), rate, entry / rate, lead)
     out = fades.splice_at(loop_buf, song, rate, entry / rate, lead_ms=lead)
-    pickup = plan.get("pickup_s")
+    if bleed is not None and len(bleed):
+        k = min(len(bleed), n - entry)
+        out[entry:entry + k] += bleed[:k]
     if not pickup:
         return out, None
     p = pickup[1] - pickup[0]
@@ -301,13 +328,15 @@ def _render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan:
             y, tail = intro_fx.last_bar_transition(          # DJAI-408/368: the one last-bar path (sweep, mute, layers, makeup)
                 base_t, rate, entry, beat, effects, mix=mix, vocals=vocals, other=other, first=g, seed=seed,
                 peak=float(np.abs(mix).max()), bass=bl, scratch_slice=sl, snare=snare, bpm=240.0 / bar_s,
-                hook=None if hook is None else vocals[hook[0]:hook[1]])
-            fl, makeup = tail["flags"], tail["makeup_db"]
-            audio, p = _assemble(y, mix, vocals, rate, entry, g, plan, snap)
+                hook=None if hook is None else vocals[hook[0]:hook[1]],
+                shape="drop" if plan.get("pickup_s") else "riser")     # DJAI-432: a vocal pickup gets the drum drop
+            fl, makeup, bleed = tail["flags"], tail["makeup_db"], tail["bleed"]
+            audio, p = _assemble(y, mix, vocals, rate, entry, g, plan, snap, bleed)
             tp = intro_qa.true_peak(audio[:entry], rate)
             if tp > peak_limit:                  # keep the intro's true peak at the source's (or -0.3 dBTP): one gain trim
-                y = y * np.float32(10 ** ((peak_limit - tp - PEAK_TRIM_MARGIN_DB) / 20))
-                audio, p = _assemble(y, mix, vocals, rate, entry, g, plan, snap)
+                trim = np.float32(10 ** ((peak_limit - tp - PEAK_TRIM_MARGIN_DB) / 20))
+                y, bleed = y * trim, bleed * trim
+                audio, p = _assemble(y, mix, vocals, rate, entry, g, plan, snap, bleed)
                 out["peak_trim_db"] = round(peak_limit - tp - PEAK_TRIM_MARGIN_DB, 2)
             # a pickup of the source mix is heard from its start, coherent with the song through the entry (the loop is
             # muted there), so the splice to judge is where it comes in; the hit after it carries the source's own edge
@@ -321,7 +350,7 @@ def _render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan:
                                  effects=[e for e in effects if not (e == "width_collapse" and "mono_loop" in fl)])
             qa = intro_qa.validate(edit)
             out["last_try"] = (audio, edit)                     # the review picture shows a refused edit too (DJAI-411)
-            out["attempts"].append({"level": lvl, "effects": effects, "flags": fl, "passed": qa.passed,
+            out["attempts"].append({"level": lvl, "effects": effects, "flags": fl, "passed": qa.passed, "shape": tail["shape"],
                                     "failed": qa.failed, "tease": use is not None, "bass_blend": with_bass and tease_on,
                                     "tease_yielded_to_scratch": use is not None and "scratch" in effects, "makeup_db": makeup})
             if keep_failed and (best is None or len(qa.failed) < len(best["qa"].failed)):
