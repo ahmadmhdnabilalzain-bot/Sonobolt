@@ -610,11 +610,7 @@ bar **plus the 200 ms overhang** and the next 200 ms's peak against the bar's.
 | stab-like | crest >= 12 dB **and** gap share >= 0.30; score = crest/20 + gaps - 0.5 x next-hit ratio | crest 23.2 / 8.9 / 29.5 dB; gaps 0.89 / 0.00 / 0.92 |
 | pad-like | crest < 10 dB **and** frame-level spread < 2 dB | the fixture pad is 1 dB under the crest limit and 0.7 dB under the spread limit: thin margins, a real pad may land either side |
 
-Choice: the best stab-like eligible bar; with none, the bar just before Chorus 1 (`record["sections"]`, label `chorus`) if it
-is eligible and not pad-like; else `dense_pads`. Sections are read from `analysis_record.json` through `--record DIR`
-(`DIR/<song stem>/analysis_record.json`, key `sections`); with none, the chorus level is the 90th percentile of the playing
-bars (`chorus_level.source` says which) and there is no turnaround fallback. No section detector was added.
-Pop/reggaeton/afrobeats prefer a `pre_chorus` section when the record has one. Limit: a bar-wise scan finds a periodic stab,
+Choice: the best stab-like eligible bar; with none, the bar just before chorus 1 if it is eligible and not pad-like; else `dense_pads`. Chorus 1 comes from PR-4's `intro_render.find_sections` (`--analysis`, the cached record, or a fresh `analyze` run; `{chorus1_s, verse_s}`); the tease adds no section reader and no option. The chorus level is the melody stem's mean-square level over 4 bars from chorus 1 [proposal]; with no sections, the 90th percentile of the playing bars (`chorus_level.source` says which) and no turnaround fallback. The record has no pre-chorus label, so pop/reggaeton/afrobeats look for their pluck in the 8 bars before chorus 1 [proposal] and otherwise scan everywhere. Limit: a bar-wise scan finds a periodic stab,
 not "the hook"; it cannot tell a catchy riff from a repeated chord stab.
 
 ### 14.2 Arrangement, sound, tail (DJAI-391)
@@ -648,7 +644,7 @@ splices snapped to a zero crossing, `intro_loop.render_loop(snap=True)`) times a
 **0.5** (amplitude, as PR-2's 0.4) on the last four bars (bars 5-8 of 8, 13-16 of 16); before them 0.4 only when the family
 (house, techno, reggaeton, plus pop and afrobeats under the tease) or `--bass on` asked for bass, else silence. A change of gain
 is an 8 ms equal-gain ramp ending 7.5 ms before the bar's downbeat (`bass_envelope`), so there is no step inside a bass note.
-The same loop gain (`loop_level_gain`, 1.0 LU under the body) scales drums and bass together; the loop's seam attacks are
+The same loop gain (`loop_level_gain`, 1.0 LU under the body) scales drums and bass together; PR-4's `bass_dropout` (50 % on the last 4 bars, cut at bar-N beat 3) is driven by this layer (`bass_full`, the stem's loop at the loop's level) instead of its own whole-loop render, and when it is picked the tease's own late bass blend is left out so the two never add; the early 40 % part stays; the loop's seam attacks are
 measured on drums plus that early bass, because the kick-band validator hears both (without this the grid check missed the
 entry by 2.7 ms on the pop fixture). PR-2's whole-loop bass blend is used only with `--tease drums`.
 
@@ -705,6 +701,10 @@ fallbacks: tease + bass layer at the requested Energy -> Club -> Clean -> bass l
 selection rule, the turnaround fallback, the filters' measured responses, the tail, the delay taps, every arrangement row and
 the layer's bars, drums-only before the first hit and a sample-identical song after the entry, the -5 dB level, every
 fallback and its reason, the root note (cut, synthesis, no key, weak key, lazy key), the QA check and its fallback to drums,
-the CLI flag and `--record`. They do **not** show that a tease sounds good, that the thresholds hold on real stems (separated
+the CLI flag and `--analysis`, the scratch yielding its bar. They do **not** show that a tease sounds good, that the thresholds hold on real stems (separated
 stems bleed, pads have transients, real stabs ring under vocals), or that the key is right. The T11-style run on the private
-songs (`djai.lean intros build ... --record ...`, report `tease.*`) is the first real measurement and has not been done.
+songs (`djai.lean intros build ... --analysis ...`, report `tease.*`) is the first real measurement and has not been done.
+
+### 14.6 With PR-4's picker and PR-5's scratch
+
+One edit, one ladder (PR-4's `LADDER` x the variants: tease + bass, bass alone, PR-2's intro). The picker's effects run on the sum of drums, bass layer and tease, as before. **Scratch:** it plays over the last bar, so when the picker chose it the tease yields its last-bar hit (`layers["tease"]` has none there; the report's attempt says `tease_yielded_to_scratch`); the earlier tease bars and the bass layer stay. No other effect layer is treated this way: the riser, snare roll, suck-back and vocal echo ride over the tease's last-bar hit unchanged, which is untested for sound and is the next thing to listen to (nobody has).

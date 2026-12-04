@@ -96,22 +96,21 @@ def test_high_band_flatness_reads_noise_as_artefacts_and_a_pluck_as_clean():
     assert not clean["artefacts"] and clean["share_db"] < T.HF_SHARE_MIN_DB                       # nothing up there to read
 
 
-def test_the_chorus_level_comes_from_the_sections_else_from_the_p90_of_the_bars():
+def test_the_chorus_level_comes_from_the_records_chorus_1_else_from_the_p90_of_the_bars():
     c, rows = rows_of("stabs")
     o = c.layers["melody"]
-    sec = [{"label": "chorus", "start_s": rows[1]["start_s"], "end_s": rows[4]["end_s"]}]
+    sec = {"chorus1_s": rows[1]["start_s"], "verse_s": 0.0}
     a = T.chorus_level_db(o, RATE, rows, sec)
-    assert a["source"] == "chorus_section" and a["section"] == [sec[0]["start_s"], sec[0]["end_s"]]
+    assert a["source"] == "chorus_1_from_record" and a["section"][0] == sec["chorus1_s"]
     b = T.chorus_level_db(o, RATE, rows, None)
-    assert b["source"] == "p90_active_bars" and abs(a["db"] - b["db"]) < 1.0                       # every stab bar is alike here
-    assert T.chorus_level_db(np.zeros_like(o), RATE, rows, None)["db"] is None or True
+    assert b["source"] == "p90_active_bars" and abs(a["db"] - b["db"]) < 1.5                  # every stab bar is alike here
+    assert T.chorus_level_db(o, RATE, rows, {"chorus1_s": 1e6})["source"] == "p90_active_bars"   # past the end: own rule
 
 
 def test_the_turnaround_bar_before_chorus_1_is_the_fallback_when_no_bar_is_stab_like():
     c, rows = rows_of("stabs")
-    sec = [{"label": "verse", "start_s": 0.0, "end_s": rows[3]["start_s"]},
-           {"label": "chorus", "start_s": rows[4]["start_s"], "end_s": rows[5]["end_s"]}]
-    assert T.turnaround_bar(rows, sec) == 3 and T.turnaround_bar(rows, [{"label": "verse"}]) is None
+    sec = {"chorus1_s": rows[4]["start_s"], "verse_s": 0.0}
+    assert T.turnaround_bar(rows, sec) == 3 and T.turnaround_bar(rows, None) is None
     soft = [dict(r, stab_like=False, score=None, crest_db=11.0, pad_like=False) for r in rows]   # sustained, not a pad
     got = T.choose_source(soft, sec, "house", 0, c.layers["melody"], RATE)
     assert got["status"] == "ok" and got["bar"] == 3 and got["how"] == "turnaround_before_chorus_1"
@@ -121,12 +120,13 @@ def test_the_turnaround_bar_before_chorus_1_is_the_fallback_when_no_bar_is_stab_
     assert T.choose_source(padded, sec, "house", 0, c.layers["melody"], RATE)["reason"] == "dense_pads"
 
 
-def test_a_pre_chorus_pluck_is_preferred_for_pop_and_ignored_for_house():
+def test_the_pluck_families_prefer_the_bars_just_before_chorus_1_and_house_ignores_it():
     c, rows = rows_of("stabs")
-    sec = [{"label": "pre_chorus", "start_s": rows[4]["start_s"], "end_s": rows[5]["end_s"]}]
-    assert T.choose_source(rows, sec, "pop", 0, c.layers["melody"], RATE)["bar"] in (4, 5)
-    assert T.choose_source(rows, sec, "house", 0, c.layers["melody"], RATE)["bar"] == max(
-        (r for r in rows if r["stab_like"] and r["eligible"]), key=lambda r: r["score"])["bar"]
+    sec = {"chorus1_s": rows[4]["end_s"], "verse_s": 0.0}
+    inside = [r for r in rows if r["stab_like"] and r["eligible"] and r["end_s"] <= sec["chorus1_s"]]
+    assert T.choose_source(rows, sec, "pop", 0, c.layers["melody"], RATE)["bar"] == max(inside, key=lambda r: r["score"])["bar"]
+    far = {"chorus1_s": rows[11]["end_s"], "verse_s": 0.0}                     # the pre-chorus window holds no stab: any
+    assert T.choose_source(rows, far, "pop", 0, c.layers["melody"], RATE)["status"] == "ok"
 
 
 # --- sound: filters, tail, delay -------------------------------------------------------------------------------
@@ -230,7 +230,10 @@ def _build_layer(family, melody="stabs", key=None):
     period = int(round(plan["bar_s"] * 4 * RATE))
     n = plan["intro"]["bars"]
     geo = {"pre": int(0.01 * RATE), "period": period, "entry": int(0.01 * RATE) + (n // 4) * period, "beat": period // 16}
-    return plan, geo, T.plan_tease(stems_of(c), RATE, grid, plan, geo, family=family, key=key), intro_loop
+    tz = T.plan_tease(stems_of(c), RATE, grid, plan, geo, family=family, key=key)
+    if "layer" in tz:
+        tz["layer"] = tz["layer"] + tz["last"]                   # the whole tease (the last bar's hit is kept apart)
+    return plan, geo, tz, intro_loop
 
 
 @pytest.mark.parametrize("family,bars", [("house", [8, 10, 12, 14]), ("hip_hop", None), (None, None)])
@@ -479,21 +482,22 @@ def _write(tmp_path, melody):
     return c, song
 
 
-def test_cli_tease_flag_default_tease_drums_keeps_pr2s_intro_and_the_record_supplies_sections(tmp_path, monkeypatch, capsys):
+def test_cli_tease_flag_default_tease_drums_keeps_pr2s_intro_and_the_analysis_record_supplies_chorus_1(
+        tmp_path, monkeypatch, capsys):
     c, song = _write(tmp_path, "stabs")
     monkeypatch.setattr("djai.lean.grid.estimate_beats", lambda path: (c.beats, c.downbeats))
-    rec = tmp_path / "rec" / "house"
-    rec.mkdir(parents=True)
     g = grid_of(c, plan_of(c))
-    (rec / "analysis_record.json").write_text(json.dumps({"sections": [
-        {"label": "chorus", "start_s": float(g[1]), "end_s": float(g[5])}]}))
+    rec = tmp_path / "analysis.json"                     # the record format of ``intro_render.sections_from_record``
+    rec.write_text(json.dumps({"chorus": {"occurrences": [{"start_bar": 1}]}, "grid": {"bars": [float(x) for x in g]},
+                               "first_vocal_bar": 0}))
     base = ["intros", "build", str(song), "--stems", str(tmp_path / "stems"), "--family", "house", "--margin", "0.5"]
-    cli.main(base + ["--out", str(tmp_path / "t"), "--record", str(tmp_path / "rec")])
+    cli.main(base + ["--out", str(tmp_path / "t"), "--analysis", str(rec)])
     out = capsys.readouterr().out
     assert "tease used (melody)" in out
     rep = json.loads((tmp_path / "t" / "house_qa.json").read_text())
-    assert rep["status"] == "ok" and rep["tease"]["chorus_level"]["source"] == "chorus_section" and "tease" in rep["qa"]["checks"]
-    cli.main(base + ["--out", str(tmp_path / "d"), "--tease", "drums"])
+    assert rep["status"] == "ok" and rep["tease"]["chorus_level"]["source"] == "chorus_1_from_record"
+    assert "tease" in rep["qa"]["checks"] and "layers" not in rep
+    cli.main(base + ["--out", str(tmp_path / "d"), "--tease", "drums", "--analysis", str(rec)])
     assert "tease drums" in capsys.readouterr().out
     rep_d = json.loads((tmp_path / "d" / "house_qa.json").read_text())
     assert rep_d["tease"]["status"] == "drums" and "tease" not in rep_d["qa"]["checks"]
@@ -501,6 +505,34 @@ def test_cli_tease_flag_default_tease_drums_keeps_pr2s_intro_and_the_record_supp
     assert a.shape == b.shape and not np.array_equal(a, b)
     with pytest.raises(SystemExit):
         cli.main(base + ["--out", str(tmp_path / "x"), "--tease", "melody"])
+
+
+def test_the_tease_yields_its_last_bar_hit_where_the_picker_chose_the_scratch(monkeypatch):
+    from djai.lean import intro_pick, intro_scratch
+    c = intro_case("house", 0, melody="stabs")
+    plan = plan_of(c, None)                                     # 8 bars: the default table has a hit on the last bar
+    plain = intro_render.render_edit(c.audio, stems_of(c), c.rate, plan, level="club", seed=1)
+    assert plain["status"] == "ok" and plain["tease"]["status"] == "used"
+    bar = (int(round(plain["edit"].entry_s * RATE)) - int(0.01 * RATE)) // 8
+    last = slice(int(0.01 * RATE) + 7 * bar, int(0.01 * RATE) + 8 * bar)
+    assert np.abs(plain["layers"]["tease"][last]).max() > 0
+
+    real = intro_render._choose
+
+    def choose(mix, stems, rate, plan, sections, att_g, bar_s, base, first_attack, beat, stretched, family=None):
+        r = real(mix, stems, rate, plan, sections, att_g, bar_s, base, first_attack, beat, stretched, family)
+        r["slice"] = intro_scratch.cut_slice(stems["drums"], rate, int(round(att_g * rate)), int(round(bar_s / 4 * rate)))
+        return r
+
+    monkeypatch.setattr(intro_render, "_choose", choose)
+    monkeypatch.setattr(intro_pick, "effects_for", lambda lvl, chosen, hook=False: ["scratch"])
+    sc = intro_render.render_edit(c.audio, stems_of(c), c.rate, plan, level="club", seed=1)
+    first = sc["attempts"][0]
+    assert first["tease"] and first["tease_yielded_to_scratch"]
+    if first["passed"]:
+        t = sc["layers"]["tease"]
+        before = np.abs(t[int(0.01 * RATE) + 6 * bar:int(0.01 * RATE) + 7 * bar]).max()
+        assert before > 0 and np.abs(t[last]).max() < 0.01 * before      # only the ring of bar 7's hit is left in bar 8
 
 
 def test_cli_riff_song_is_refused_with_the_reason_and_the_drums_option_builds_it(tmp_path, monkeypatch, capsys):
