@@ -199,6 +199,7 @@ def test_the_master_ride_moves_bars_only_inside_its_windows(rendered_set, tmp_pa
     assert plain["master"]["limiter"]["ride"]["n_rides"] == 0
 
 
+@pytest.mark.slow
 def test_render_matches_golden(rendered):
     if os.environ.get("DJAI_UPDATE_GOLDEN"):
         GOLDEN.parent.mkdir(exist_ok=True)

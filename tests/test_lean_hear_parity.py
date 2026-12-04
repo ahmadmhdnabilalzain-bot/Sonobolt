@@ -430,6 +430,7 @@ def test_timeline_detail_adds_events_sections_loudness_and_cues(toy):
 
 
 # ------------------------------------------------------------------------------------------- realness fusion
+@pytest.mark.slow
 def test_the_clap_head_is_fused_with_the_measurement_head(toy, monkeypatch):
     be, _ = toy
     rng = np.random.default_rng(0)

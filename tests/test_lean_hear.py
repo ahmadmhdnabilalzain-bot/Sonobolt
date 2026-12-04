@@ -150,6 +150,7 @@ def test_click_track_tempo_bars_and_silence():
     assert quiet["bpm"] is None and quiet["note"]
 
 
+@pytest.mark.slow
 def test_fast_and_slow_tempi_fold_into_the_dj_range():
     for bpm, want in ((90.0, 90.0), (140.0, 140.0)):
         got = rhythm.analyse(load_clip(clicks(bpm), SR))["bpm"]

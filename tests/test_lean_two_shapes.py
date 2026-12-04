@@ -75,6 +75,7 @@ def test_neighbour_bpm_gaps_are_not_worse_than_before(plans, name, shape):
 
 @pytest.mark.parametrize("shape", ["build", "descend"])
 @pytest.mark.parametrize("name", list(SETS))
+@pytest.mark.slow
 def test_energy_follows_the_shape_and_is_not_worse_than_before(plans, name, shape):
     old, new = plans[(name, shape)]
     t_new = _trend([p["energy"] for p in new], shape)

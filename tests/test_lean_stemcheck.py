@@ -74,6 +74,7 @@ def test_phase_altered_ghost_is_caught_without_the_waveform_match(song):
     assert rep["numbers"]["leak"]["vocals_in_drums"]["re_stem_db"] < -38   # the projection alone misses it
 
 
+@pytest.mark.slow
 def test_late_stem_and_late_set_are_reported_and_measured_after_alignment(song):
     st = song["stems"]
     rep = run(song, {**st, "vocals": np.roll(st["vocals"], 1105, axis=0)})
@@ -122,6 +123,7 @@ def test_si_sdr_and_sdr_against_truth():
     assert B.si_sdr(0.5 * r, r) > 100 > B.sdr(0.5 * r, r)
 
 
+@pytest.mark.slow
 def test_cli_and_engine_record(song, tmp_path, capsys):
     import soundfile as sf
     for k, v in {"mix": song["mix"], **song["stems"]}.items():
