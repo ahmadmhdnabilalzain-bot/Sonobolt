@@ -98,3 +98,22 @@ def test_legacy_edits_without_effects_skip_the_two_gates():
     assert set(intro_qa.validate(e).checks) == {"grid", "splice", "loudness", "mud"}
     e.effects = []
     assert {"transition", "fx_audible"} <= set(intro_qa.validate(e).checks)
+
+
+def test_last_bar_transition_is_one_call_and_passes_all_three_gates():
+    c = intro_case("house", 0)
+    r, bar = c.rate, c.bar_s
+    beat = int(round(bar / 4 * r))
+    b0 = c.truth["b_groove_s"]
+    loop = (c.layers["drums"] + c.layers["bass"])[int(b0 * r):int((b0 + 4 * bar) * r)]
+    intro = np.concatenate([loop, loop])
+    song = c.audio[int(b0 * r):]
+    y, info = intro_fx.last_bar_transition(intro, r, len(intro), beat, swell_src=song[:beat], peak=float(np.abs(c.audio).max()))
+    e = Edit(np.concatenate([y, song]).astype(np.float32), r, c.bpm, np.arange(32) * 60.0 / c.bpm, len(intro) / r, [len(intro) / r], song,
+             effects=["hp_sweep", "suck_back"])
+    assert info["flags"] == [] and info["mute_start"] < len(intro)
+    for gate in (intro_qa.check_fx_audible, intro_qa.check_transition, intro_qa.check_no_gap):
+        res = gate(e)
+        assert res.passed, (res.id, res.measured)
+    with pytest.raises(ValueError):
+        intro_fx.last_bar_transition(intro, r, len(intro), beat)

@@ -265,6 +265,31 @@ def echo_layer(hook: np.ndarray, rate: int, entry: int, beat: int, bpm: float) -
 
 
 # --------------------------------------------------------------------------------------- the shared stage
+def last_bar_transition(loop: np.ndarray, rate: int, entry: int, beat: int, effects=("hp_sweep", "suck_back"), *,
+                        swell_src: np.ndarray | None = None, seed: int = 0, peak: float = 1.0) -> tuple[np.ndarray, dict]:
+    """The audible ending of an intro as one call (DJAI-408), for the paths that have no ``render_edit`` attempt loop (fallback
+    tiers): sweep over the 2 bars before the mute -> the 1-beat mute -> the layers (``suck_back`` needs ``swell_src``, the
+    song's first beat as the picker's source rule chooses it; ``riser`` rides on the muted loop) -> ``post_fx`` ->
+    ``loudness_makeup`` to the loudness of ``loop`` without the effects. Returns ``(intro, {"flags", "makeup_db", "mute_start"})``.
+    The default ``effects`` are ``intro_pick.SAFE_DEFAULT``; ``intro_qa.check_fx_audible`` / ``check_no_gap`` /
+    ``check_transition`` judge the result on the assembled edit."""
+    from . import intro_loop
+    fx_list = list(effects)
+    if "suck_back" in fx_list and swell_src is None:
+        raise ValueError("suck_back needs swell_src: the song's first beat (vocal, melody stem or mix)")
+    mute_start = entry - beat - int(round(intro_loop.MUTE_GUARD_S * rate))
+    y, flags = shape_loop(loop, rate, entry, beat, mute_start, fx_list)
+    y = intro_loop.apply_mute(y, rate, entry, beat)
+    layers = []
+    if "suck_back" in fx_list:
+        layers.append(suck_back_layer(swell_src[:beat], rate, entry, beat))
+    if "riser" in fx_list:
+        layers.append(riser_layer(y, rate, entry, beat, seed))
+    y = post_fx(y, layers, rate, entry)
+    y, makeup = loudness_makeup(loop, y, rate, entry, peak)
+    return y, {"flags": flags, "makeup_db": makeup, "mute_start": mute_start}
+
+
 def post_fx(loop: np.ndarray, layers: list[Layer], rate: int, entry: int) -> np.ndarray:
     """The shared stage: every generated layer passes R2 (4th-order 120 Hz high-pass) and R3 (cut to zero 5 ms before the
     downbeat; the suck-back, by the owner's spec, runs to the entry and is cut there); each layer's R1 duck lowers the loop
