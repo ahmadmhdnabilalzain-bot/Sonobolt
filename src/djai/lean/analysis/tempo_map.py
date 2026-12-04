@@ -68,8 +68,7 @@ def segments(beats, *, eps_ms: float = EPS_MS) -> list[dict]:
         if n - a < MIN_PIECE_BEATS:      # a lone trailing beat: its own piece, previous period, error 0
             prev = out[-1]
             out.append({"start_s": round(float(t[a]), 5), "end_s": round(float(t[a]), 5), "bpm": prev["bpm"],
-                        "period_s": prev["period_s"], "start_beat": int(a), "n_beats": 1, "max_err_ms": 0.0,
-                        "_t0": float(t[a]), "_period": prev["_period"]})
+                        "period_s": prev["period_s"], "start_beat": int(a), "n_beats": 1, "max_err_ms": 0.0})
             break
         b = a + MIN_PIECE_BEATS          # exclusive end; two beats always fit exactly
         best = _line(t[a:b])
@@ -82,23 +81,13 @@ def segments(beats, *, eps_ms: float = EPS_MS) -> list[dict]:
         out.append({"start_s": round(float(t0), 5), "end_s": round(float(t0 + period * (b - a - 1)), 5),
                     "bpm": round(60.0 / period, 3), "period_s": round(float(period), 8),
                     "start_beat": int(a), "n_beats": int(b - a),
-                    "max_err_ms": round(err * 1000, 3), "_t0": t0, "_period": period})
+                    "max_err_ms": round(err * 1000, 3)})
         a = b
     return out
 
 
-def reconstruct(pieces: list[dict], n_beats: int | None = None) -> np.ndarray:
-    """Beat times implied by ``pieces`` (each piece steps its fitted period from its fitted start). Works on the
-    unrounded fit stored by ``segments``; for a rounded record use ``reconstruct_rounded``."""
-    out = []
-    for p in pieces:
-        out.extend(p["_t0"] + p["_period"] * np.arange(p["n_beats"]))
-    return np.asarray(out[:n_beats] if n_beats else out, float)
-
-
 def reconstruct_rounded(pieces: list[dict]) -> np.ndarray:
-    """Beat times a reader gets from the *stored* fields only: ``start_s`` plus ``k * period_s``. Differs from
-    ``reconstruct`` by the rounding of ``start_s`` and ``period_s``."""
+    """Beat times a reader gets from the stored fields only: ``start_s`` plus ``k * period_s`` per piece."""
     out = []
     for p in pieces:
         out.extend(p["start_s"] + p["period_s"] * np.arange(p["n_beats"]))
@@ -117,7 +106,7 @@ def tempo_map_block(beats, *, eps_ms: float = EPS_MS) -> dict:
     used = t[:len(rec)]
     realised = float(np.abs(rec - used).max() * 1000) if len(rec) else 0.0
     return {"eps_ms": eps_ms, "max_err_ms": round(realised, 3),
-            "pieces": [{k: v for k, v in p.items() if not k.startswith("_")} for p in pieces],
+            "pieces": pieces,
             "method": "greedy least-squares pieces; a piece closes before the first beat the line misses by eps_ms",
             "limits": ["The bound covers beats inside pieces as stored (start_s to 10 us, period_s to 10 ns).",
                        "Tight eps on frame-quantised beats gives many short pieces; eps is a reader's choice."]}

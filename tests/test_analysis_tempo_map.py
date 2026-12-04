@@ -56,7 +56,6 @@ def test_stored_fields_reproduce_the_beats_within_the_bound():
     blk = T.tempo_map_block(t, eps_ms=2.0)
     rec = T.reconstruct_rounded(T.segments(t, eps_ms=2.0))
     assert np.abs(rec - t[:len(rec)]).max() * 1000 <= 2.0 and blk["eps_ms"] == 2.0
-    assert all("_t0" not in p and "_period" not in p for p in blk["pieces"])
 
 
 def test_too_few_beats():

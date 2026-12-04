@@ -43,6 +43,7 @@ from . import SAMPLE_RATE
 from . import downbeat as D
 from . import waveform as W
 from .analysis import beat_grid as BG
+from .analysis import phase_hist, tempo_acf
 from .audio_io import load
 from .grid import (SHIFT_MIN_BEATS, SHIFT_MIN_MARGIN, confirmed_phase_shifts, rebar)
 from .grid import (Grid, assign_to_beats, bar_confidence, build_grid, drum_onsets, estimate_beats,
@@ -417,6 +418,11 @@ def upgrade_analysis(work_dir: str | Path, *, mix_path: str | Path | None = None
     g, mode = BG.decide(g0, b0, d0, g, rinfo, onsets=strong, alt_beats=alt_b, snap_offset_s=snap_s)
     mode["stability"]["drum_offsets_8bar_ms"] = [round(x, 2) for x in
                                                  BG.drum_offsets_by_window(g.beats, strong, g.beats_per_bar)]
+    (work_dir / "drum_onsets.json").write_text(      # read by analysis.bpm_window and beat_grid.crosscheck
+        json.dumps({"times": np.round(on_t, 4).tolist(), "strengths": np.round(on_s, 3).tolist(),
+                    "offbeat": phase_hist.offbeat_check(stems["drums"], rate, g.beats),
+                    "acf": {k: v for k, v in tempo_acf.windowed(mix, rate).items() if k != "windows"}}),
+        encoding="utf-8")
     asr_path = next((p for p in (work_dir / "asr_mvsep.json", work_dir / "asr.json") if p.exists()), None)
     asr = json.loads(asr_path.read_text()) if asr_path else {"words": [], "model": None, "language": None,
                                                             "language_probability": None}
