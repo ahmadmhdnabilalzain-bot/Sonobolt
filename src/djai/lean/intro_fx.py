@@ -265,26 +265,55 @@ def echo_layer(hook: np.ndarray, rate: int, entry: int, beat: int, bpm: float) -
 
 
 # --------------------------------------------------------------------------------------- the shared stage
+def _level_db(x: np.ndarray) -> float:
+    return float(10 * np.log10(np.mean(np.square(x, dtype=np.float64)) + 1e-12))
+
+
+def swell_source(vocals: np.ndarray, other: np.ndarray, mix: np.ndarray, first: int, beat: int) -> np.ndarray:
+    """The first beat of the song the suck-back swell is built from: the vocal stem, or the melody stem when the vocal is
+    under ``FLOOR_DBFS``, or the mix when that is quiet too (DJAI-408: never an empty swell)."""
+    for stem in (vocals, other):
+        if _level_db(stem[first:first + beat]) >= FLOOR_DBFS:
+            return stem[first:first + beat]
+    return mix[first:first + beat]
+
+
 def last_bar_transition(loop: np.ndarray, rate: int, entry: int, beat: int, effects=("hp_sweep", "suck_back"), *,
-                        swell_src: np.ndarray | None = None, seed: int = 0, peak: float = 1.0) -> tuple[np.ndarray, dict]:
-    """The audible ending of an intro as one call (DJAI-408), for the paths that have no ``render_edit`` attempt loop (fallback
-    tiers): sweep over the 2 bars before the mute -> the 1-beat mute -> the layers (``suck_back`` needs ``swell_src``, the
-    song's first beat as the picker's source rule chooses it; ``riser`` rides on the muted loop) -> ``post_fx`` ->
-    ``loudness_makeup`` to the loudness of ``loop`` without the effects. Returns ``(intro, {"flags", "makeup_db", "mute_start"})``.
-    The default ``effects`` are ``intro_pick.SAFE_DEFAULT``; ``intro_qa.check_fx_audible`` / ``check_no_gap`` /
-    ``check_transition`` judge the result on the assembled edit."""
-    from . import intro_loop
+                        mix=None, vocals=None, other=None, first: int = 0, swell_src=None, seed: int = 0, peak: float = 1.0,
+                        bass=None, scratch_slice=None, snare=None, hook=None, bpm: float | None = None
+                        ) -> tuple[np.ndarray, dict]:
+    """The audible ending of an intro, the one last-bar path (DJAI-408, DJAI-368): ``render_edit``'s attempts and the fallback
+    tiers both call it. In order: the loop-shaping effects (``shape_loop``: the 2-bar sweep, the width collapse) -> the bass
+    drop-out (needs ``bass``, the bass layer aligned with ``loop``) -> the scratch's drum thinning -> the 1-beat mute -> the
+    layers (scratch ``scratch_slice``; riser; snare roll ``snare``; the swell from ``swell_src`` or, when that is None, from
+    ``swell_source(vocals, other, mix, first, beat)``; the vocal echo from ``hook`` = the isolated vocal slice, at ``bpm``)
+    -> ``post_fx`` -> ``loudness_makeup`` to the loudness of ``loop`` without the effects, never past ``peak``.
+    Returns ``(intro, {"flags", "makeup_db", "mute_start"})``. Default ``effects`` are ``intro_pick.SAFE_DEFAULT``;
+    ``intro_qa.check_fx_audible`` / ``check_no_gap`` / ``check_transition`` judge the assembled edit."""
+    from . import intro_loop, intro_scratch
     fx_list = list(effects)
     if "suck_back" in fx_list and swell_src is None:
-        raise ValueError("suck_back needs swell_src: the song's first beat (vocal, melody stem or mix)")
+        if vocals is None or other is None or mix is None:
+            raise ValueError("suck_back needs swell_src, or vocals + other + mix and the first sample of the song")
+        swell_src = swell_source(vocals, other, mix, first, beat)
     mute_start = entry - beat - int(round(intro_loop.MUTE_GUARD_S * rate))
     y, flags = shape_loop(loop, rate, entry, beat, mute_start, fx_list)
+    if "bass_dropout" in fx_list:
+        y = bass_dropout(y, bass, rate, entry, beat, mute_start)
+    if "scratch" in fx_list:
+        y = intro_scratch.thin_drums(y, rate, entry, beat, mute_start)
     y = intro_loop.apply_mute(y, rate, entry, beat)
     layers = []
-    if "suck_back" in fx_list:
-        layers.append(suck_back_layer(swell_src[:beat], rate, entry, beat))
+    if "scratch" in fx_list:
+        layers.append(intro_scratch.scratch_layer(scratch_slice, y, rate, entry, beat))
     if "riser" in fx_list:
         layers.append(riser_layer(y, rate, entry, beat, seed))
+    if "snare_roll" in fx_list:
+        layers.append(snare_roll_layer(snare, rate, entry, beat))
+    if "suck_back" in fx_list:
+        layers.append(suck_back_layer(swell_src[:beat], rate, entry, beat))
+    if "vocal_echo" in fx_list:
+        layers.append(echo_layer(hook, rate, entry, beat, bpm))
     y = post_fx(y, layers, rate, entry)
     y, makeup = loudness_makeup(loop, y, rate, entry, peak)
     return y, {"flags": flags, "makeup_db": makeup, "mute_start": mute_start}

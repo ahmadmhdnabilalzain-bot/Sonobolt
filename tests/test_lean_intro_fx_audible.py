@@ -117,3 +117,13 @@ def test_last_bar_transition_is_one_call_and_passes_all_three_gates():
         assert res.passed, (res.id, res.measured)
     with pytest.raises(ValueError):
         intro_fx.last_bar_transition(intro, r, len(intro), beat)
+
+
+def test_swell_source_falls_back_from_the_vocal_to_the_melody_stem_to_the_mix():
+    beat = 4410
+    loud = np.full((beat * 2, 2), 0.1, np.float32)
+    quiet = np.zeros_like(loud)
+    assert intro_fx.swell_source(loud, quiet, quiet, 0, beat) is not None
+    assert np.array_equal(intro_fx.swell_source(loud, quiet, quiet + 0.5, 0, beat), loud[:beat])           # the vocal when it is there
+    assert np.array_equal(intro_fx.swell_source(quiet, loud, quiet + 0.5, 0, beat), loud[:beat])          # else the melody stem
+    assert np.array_equal(intro_fx.swell_source(quiet, quiet, loud + 0.2, 0, beat), (loud + 0.2)[:beat])  # else the mix: never empty
