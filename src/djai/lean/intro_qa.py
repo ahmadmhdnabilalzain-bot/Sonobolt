@@ -86,12 +86,18 @@ class Edit:
     tease: np.ndarray | None = None           # the melody-tease layer on the export's time axis (PR-3), or None
     tease_vocal: np.ndarray | None = None     # the vocal-stem slice under the tease's source window and overhang
     tease_low_exempt: bool = False            # a root-note (bass) tease holds low frequencies by design
+    source_lead_s: float = 0.0                # seconds of the source before the song's first sample that ``source`` also holds (the entry window needs them)
     bed: np.ndarray | None = None             # the loop bed before the mute and the FX: the handover is judged on it, since the FX change the last bars on purpose
     loop_gap_s: float = 0.15                  # the longest silent run of the loop material itself (render measures it; the default suits hand-made edits)
 
     @property
     def bar_s(self) -> float:
         return 4 * 60.0 / self.bpm
+
+    @property
+    def source_body(self) -> np.ndarray | None:
+        """The source from the song's first sample on (``source`` without its lead)."""
+        return None if self.source is None else self.source[int(round(self.source_lead_s * self.rate)):]
 
 
 @dataclass
@@ -226,6 +232,15 @@ def check_splice(edit: Edit) -> CheckResult:
         if ref_t - SPLICE_HALF_S < 0:
             rows.append({"t_s": round(float(s), 4), "skipped": "no bar before it"})
             continue
+        if edit.source is not None and edit.source_lead_s > 0:
+            # where the output in the window is the source itself (the crossfade ended before it) there is no splice to judge
+            i = int(round((s - SPLICE_HALF_S - edit.entry_s + edit.source_lead_s) * edit.rate))
+            j = i + int(round(2 * SPLICE_HALF_S * edit.rate))
+            o0 = int(round((s - SPLICE_HALF_S) * edit.rate))
+            if i >= 0 and j <= len(edit.source) and np.sqrt(np.mean((x[o0:o0 + j - i] - _mono(edit.source[i:j])) ** 2)) \
+                    <= 1e-3 * (np.sqrt(np.mean(_mono(edit.source[i:j]) ** 2)) + _EPS):
+                rows.append({"t_s": round(float(s), 4), "identical_to_source": True})
+                continue
         md, md_ref = _max_diff(x, s, edit.rate), _max_diff(x, ref_t, edit.rate)
         ratio = md / max(md_ref, 1e-9)
         hf, hf_ref = _hf_db(hp, s, edit.rate), _hf_db(hp, ref_t, edit.rate)
@@ -264,7 +279,7 @@ def check_loudness(edit: Edit) -> CheckResult:
         fails.append(f"intro is {delta:+.1f} LU from the body")
     ceiling = PEAK_CEIL_DBTP
     if edit.source is not None:
-        sp, sl, fl = true_peak(edit.source, r), _lufs(edit.source, r), _lufs(edit.audio, r)
+        sp, sl, fl = true_peak(edit.source_body, r), _lufs(edit.source_body, r), _lufs(edit.audio, r)
         m.update(source_true_peak_dbtp=round(sp, 2), file_minus_source_lu=None if sl is None or fl is None else
                  round(fl - sl, 2))
         ceiling = max(sp, PEAK_CEIL_DBTP)        # a hot source as supplied (DJAI-389) is not refused for its own master
@@ -420,8 +435,8 @@ def check_dropout(edit: Edit) -> CheckResult:
     if holes:
         fails.append(f"silence of {sum(b - a for a, b in holes) * 1e3:.0f} ms in the intro at {holes[0][0]} s")
     if edit.source is not None:
-        n = min(len(edit.audio) - e, len(edit.source))
-        src_quiet = {round(a, 2) for a, _ in _silent_runs(edit.source[:n], r)}
+        n = min(len(edit.audio) - e, len(edit.source_body))
+        src_quiet = {round(a, 2) for a, _ in _silent_runs(edit.source_body[:n], r)}
         extra = [a for a, b in _silent_runs(edit.audio[e:e + n], r) if b - a > DROPOUT_SLACK_S and round(a, 2) not in src_quiet]
         if extra:
             fails.append(f"silence in the song part at +{extra[0]:.2f} s that the source does not have")

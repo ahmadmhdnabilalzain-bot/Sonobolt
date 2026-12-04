@@ -309,3 +309,19 @@ def test_handover_fails_a_bed_far_heavier_than_the_song_and_passes_a_lighter_one
     assert intro_qa.check_handover(e).passed
     short = Edit(e.audio[:RATE // 10], RATE, e.bpm, e.beats, 0.05)
     assert not intro_qa.check_handover(short).passed                   # too little audio: fails closed
+
+
+def test_a_splice_whose_window_is_the_source_itself_is_not_judged_against_the_loop():
+    """The entry window after the crossfade is the song's own audio: a hotter song attack than the loop's last bar (song 06:
+    R 1.51, HF +5 dB) is the song, not a click we made. A window that differs from the source is still judged."""
+    case = intro_case("house", 8)
+    e = calibrated(case)
+    lead = int(0.02 * RATE)
+    entry = int(round(e.entry_s * RATE))
+    e.source = e.audio[entry - lead:].copy()                    # the song as the QA is given it, with 20 ms before its first sample
+    e.source_lead_s = lead / RATE
+    r = intro_qa.check_splice(e)
+    assert r.passed and r.measured["splices"][-1].get("identical_to_source"), r.measured
+    e.audio[entry - 100:entry + 100] += 0.2 * np.random.default_rng(0).standard_normal((200, 2)).astype(np.float32)   # a real click there
+    bad = intro_qa.check_splice(e)
+    assert not bad.measured["splices"][-1].get("identical_to_source")

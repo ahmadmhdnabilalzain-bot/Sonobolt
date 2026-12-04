@@ -256,7 +256,7 @@ def test_drums_only_before_the_first_hit_and_the_song_is_untouched_after_the_ent
     d = edit_of("stabs", tease="drums")[2]
     assert r["tease"]["status"] == "used" and d["tease"]["status"] == "drums"
     entry = int(round(r["edit"].entry_s * RATE))
-    assert np.array_equal(r["audio"][entry:], d["audio"][entry:]) and np.array_equal(r["audio"][entry:], r["edit"].source)
+    assert np.array_equal(r["audio"][entry:], d["audio"][entry:]) and np.array_equal(r["audio"][entry:], r["edit"].source_body)
     bar = (entry - int(0.01 * RATE)) / plan["intro"]["bars"]
     first = r["tease"]["arrangement"]["hits"][0][0]
     nz = np.flatnonzero(np.abs(r["layers"]["tease"]).max(axis=1) > 0)

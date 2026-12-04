@@ -437,7 +437,7 @@ def test_every_picked_effect_renders_and_the_edit_passes_qa_at_hype(forced, monk
     r = intro_render.render_edit(c.audio, stems_of(c), c.rate, plan, level="hype", family="house", sections=sec)
     want = forced + ([] if forced == ["suck_back"] else ["vocal_echo"])                   # Hype adds one support layer, never to a suck-back
     assert r["status"] == "ok" and r["level_used"] == "hype" and r["attempts"][0]["effects"] == want
-    assert r["qa"].passed and np.array_equal(r["audio"][int(round(r["edit"].entry_s * RATE)):], r["edit"].source)
+    assert r["qa"].passed and np.array_equal(r["audio"][int(round(r["edit"].entry_s * RATE)):], r["edit"].source_body)
     clean = intro_render.render_edit(c.audio, stems_of(c), c.rate, plan, level="clean", family="house", sections=sec)
     assert clean["attempts"][0]["effects"] == [] and clean["status"] == "ok"            # the forced test rule has no Clean sweep
 
@@ -563,7 +563,7 @@ def test_a_scratch_edit_passes_qa_and_clean_falls_back_to_the_mute(monkeypatch):
     assert sc["bpm_ok"] and sc["crest_ok"] and sc["eligible"] and r["pick"]["rule"] == "1b"                    # the report says which held
     assert r["status"] == "ok" and r["attempts"][0]["effects"] == ["scratch"] and r["level_used"] == "hype" and r["qa"].passed
     e = r["edit"]
-    assert np.array_equal(r["audio"][int(round(e.entry_s * RATE)):], e.source)
+    assert np.array_equal(r["audio"][int(round(e.entry_s * RATE)):], e.source_body)
     json.dumps(r["pick"])
     clean = intro_render.render_edit(mix, stems, c.rate, plan, level="clean", family="hip_hop")
     assert clean["attempts"][0]["effects"] == [] and clean["status"] == "ok"                                  # Clean never scratches
@@ -585,7 +585,7 @@ def test_edit_renders_passes_qa_and_leaves_the_song_part_untouched(kind):
     n_bars = plan["intro"]["bars"]
     bar = 4 * 60.0 / e.bpm
     assert e.entry_s == pytest.approx(intro_loop.PREROLL_S + n_bars * bar, abs=0.002)        # N bars, +-2 ms
-    assert np.array_equal(r["audio"][entry:], e.source)                                      # song part: sample-identical
+    assert np.array_equal(r["audio"][entry:], e.source_body)                                      # song part: sample-identical
     beat = int(bar * RATE / 4)
     gap = r["audio"][entry - beat:entry - int(0.03 * RATE)]
     assert 20 * np.log10(np.abs(gap).max() + 1e-12) > -60                                      # no bare silent beat: a fill or the loop plays
@@ -598,7 +598,7 @@ def test_the_attempts_record_the_fallback_ladder_and_a_refusal_names_the_checks(
     c, plan, r = edit_of("skit")
     assert [a["level"] for a in r["attempts"]][-1] == r["level_used"]
     assert all(not a["passed"] for a in r["attempts"][:-1]) and r["attempts"][-1]["passed"]
-    broken = dict(plan, bar_s=plan["bar_s"] * 1.5)                   # a grid that does not fit the song: the gate must catch it
+    broken = dict(plan, b0_s=plan["b0_s"] + 0.25)         # a grid half a beat off the hits (past the 60 ms search): the gate must catch it
     bad = intro_render.render_edit(c.audio, stems_of(c), c.rate, broken, level="hype", family="house")
     assert bad["status"] == "refused" and (bad["reason"].startswith("qa_failed") or bad["reason"] == "no_loop_window")
 
@@ -682,7 +682,7 @@ def test_edits_are_not_remastered_peak_and_loudness_follow_the_source():
     m = r["qa"].checks["loudness"].measured
     assert m["true_peak_dbtp"] <= m["source_true_peak_dbtp"] + 0.1 and m["true_peak_dbtp"] <= -0.3
     assert abs(m["file_minus_source_lu"]) <= 1.0 and np.array_equal(r["audio"][int(round(r["edit"].entry_s * RATE)):],
-                                                                    r["edit"].source)
+                                                                    r["edit"].source_body)
 
 
 def test_a_band_limited_source_builds_with_a_warning_and_a_broken_input_is_a_refusal_not_a_crash(tmp_path, monkeypatch):

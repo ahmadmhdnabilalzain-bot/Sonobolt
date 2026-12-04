@@ -20,6 +20,7 @@ import numpy as np
 from . import SAMPLE_RATE, audio_io, fades, intro_fx, intro_loop, intro_pick, intro_qa, intro_scratch, intro_tease
 from .ears.common import to_mono
 
+SOURCE_LEAD_S = 0.020                          # the QA gets this much of the source before the entry, to judge the entry window against it
 FILL_MIN_DBFS = -40.0                          # [proposal] a layer fills the last beat when its RMS there is over this; only then is the bed muted
 LADDER = ("hype", "club", "clean")             # Transition Energy fallback order (plan section 9)
 STEM_NAMES = ("drums", "vocals", "bass")       # plus "other" or "melody"
@@ -231,6 +232,7 @@ def render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan: 
                                    st["stretched"], family)
     hook, snare, sl = chosen.pop("hook"), chosen.pop("snare"), chosen.pop("slice")
     out["attempts"] = []
+    lead_src = int(SOURCE_LEAD_S * rate)
     peak_limit = max(intro_qa.true_peak(mix[g:], rate), intro_qa.PEAK_CEIL_DBTP)     # a hot source is not asked to be quieter
     tz = {"requested": tease, "status": "drums"}
     if tease_on:
@@ -289,9 +291,9 @@ def render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan: 
             # muted there), so the splice to judge is where it comes in; the hit after it carries the source's own edge
             hand = entry / rate - p if p and plan["b_groove_bar"] == 0 else entry / rate
             edit = intro_qa.Edit(audio, rate, 240.0 / bar_s, _edit_beats(grid, bg, att_g, entry, period, reps, rate),
-                                 entry / rate, rl["seams_s"] + [hand], mix[g:], None,
+                                 entry / rate, rl["seams_s"] + [hand], mix[max(0, g - lead_src):], None,
                                  [] if p is None else [(entry / rate - p, entry / rate)],
-                                 loop_gap_s=loop_gap, bed=base_t, tease=tz_layer, tease_vocal=None if use is None else use["vocal"],
+                                 loop_gap_s=loop_gap, bed=base_t, source_lead_s=min(g, lead_src) / rate, tease=tz_layer, tease_vocal=None if use is None else use["vocal"],
                                  tease_low_exempt=False if use is None else use["low_exempt"])
             qa = intro_qa.validate(edit)
             out["attempts"].append({"level": lvl, "effects": effects, "flags": fl, "passed": qa.passed,
