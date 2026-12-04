@@ -22,8 +22,13 @@ from . import fades, fx
 from .ears.common import band, to_mono
 from .mix.effects import hp_sweep
 
-SWEEP_HZ = (30.0, 700.0)                      # [owner, rule 3] 2-beat HPF sweep
-SWEEP_BEATS = 2
+# DJAI-408: the sweep spans the last 2 bars before the mute (8 beats), not 2 beats. Measured on song 31 (rule 1, main
+# 9c7d3430): with 2 beats, 30 -> 700 Hz and the 1.6 curve, the cutoff stays under 120 Hz for the first ~two thirds of the
+# sweep, so the 20-120 Hz band sat at full level until ~1 s before the entry and the "sweep" was a ~1 s notch beside the mute.
+SWEEP_HZ = (30.0, 1200.0)
+SWEEP_BARS = 2
+SWEEP_CURVE = 1.0                             # exponential in time: the cutoff has left the bass by the middle of the sweep (mix.effects default is 1.6)
+SWEEP_BEATS = 4 * SWEEP_BARS
 WIDTH_BARS = 2                                # Side 100 % -> 0 % over the last 2 bars
 MONO_LOOP_DB = -60.0                          # Side this far under Mid: the loop is already mono (skip, flag)
 RISER_PRESET = "up_white_bp_classic"          # an existing `fx` uplifter
@@ -68,16 +73,33 @@ class Layer:
     hard_cut: bool = False
 
 
+MAKEUP_MAX_DB = 2.5                           # [mine] the 2-bar sweep thins the intro; give back at most this much loudness
+
+
+def loudness_makeup(ref: np.ndarray, y: np.ndarray, rate: int, entry: int, peak: float = 1.0) -> tuple[np.ndarray, float]:
+    """The intro with the effects on, raised to the integrated loudness of ``ref`` (the same loop without them) by at most
+    ``MAKEUP_MAX_DB`` and never past a sample ``peak`` (the source's) (DJAI-408: the 2-bar HPF sweep takes about 1.3 LU off a short intro; the calibrated loop-to-body target
+    would otherwise be missed). Returns ``(y, gain_dB)``; never lowers, 0 dB when either level cannot be measured."""
+    from .loudness import _lufs
+    a, b = _lufs(np.asarray(ref[:entry], np.float32), rate), _lufs(np.asarray(y[:entry], np.float32), rate)
+    if not (np.isfinite(a) and np.isfinite(b)):
+        return y, 0.0
+    top = float(np.abs(y[:entry]).max())
+    room = 20 * np.log10(peak / top) if top > 0 else 0.0
+    g = float(np.clip(min(a - b, room), 0.0, MAKEUP_MAX_DB))
+    return (y * np.float32(10 ** (g / 20)) if g else y), round(g, 2)
+
+
 # --------------------------------------------------------------------------------------- loop-shaping effects
 def shape_loop(loop: np.ndarray, rate: int, entry: int, beat: int, mute_start: int, effects: list[str]) -> tuple[
         np.ndarray, list[str]]:
-    """The effects that change the loop itself, before the mute: the HPF sweep (``mix.effects.hp_sweep``, 30 -> 700 Hz)
-    over the 2 beats before ``mute_start``; the width collapse over the last 2 bars. Returns the loop and the flags
+    """The effects that change the loop itself, before the mute: the HPF sweep (``mix.effects.hp_sweep``, 30 -> 1200 Hz)
+    over the 2 bars before ``mute_start``; the width collapse over the last 2 bars. Returns the loop and the flags
     (``mono_loop`` when the width collapse had nothing to collapse)."""
     y, flags = np.array(loop, copy=True), []
     if "hp_sweep" in effects:
-        a = mute_start - SWEEP_BEATS * beat
-        y[a:mute_start] = hp_sweep(y[a:mute_start], rate, *SWEEP_HZ)
+        a = max(0, mute_start - SWEEP_BEATS * beat)
+        y[a:mute_start] = hp_sweep(y[a:mute_start], rate, *SWEEP_HZ, curve=SWEEP_CURVE)
     if "width_collapse" in effects:
         a = entry - WIDTH_BARS * 4 * beat
         mid, side = (y[a:, 0] + y[a:, 1]) / 2, (y[a:, 0] - y[a:, 1]) / 2
@@ -243,6 +265,60 @@ def echo_layer(hook: np.ndarray, rate: int, entry: int, beat: int, bpm: float) -
 
 
 # --------------------------------------------------------------------------------------- the shared stage
+def _level_db(x: np.ndarray) -> float:
+    return float(10 * np.log10(np.mean(np.square(x, dtype=np.float64)) + 1e-12))
+
+
+def swell_source(vocals: np.ndarray, other: np.ndarray, mix: np.ndarray, first: int, beat: int) -> np.ndarray:
+    """The first beat of the song the suck-back swell is built from: the vocal stem, or the melody stem when the vocal is
+    under ``FLOOR_DBFS``, or the mix when that is quiet too (DJAI-408: never an empty swell)."""
+    for stem in (vocals, other):
+        if _level_db(stem[first:first + beat]) >= FLOOR_DBFS:
+            return stem[first:first + beat]
+    return mix[first:first + beat]
+
+
+def last_bar_transition(loop: np.ndarray, rate: int, entry: int, beat: int, effects=("hp_sweep", "suck_back"), *,
+                        mix=None, vocals=None, other=None, first: int = 0, swell_src=None, seed: int = 0, peak: float = 1.0,
+                        bass=None, scratch_slice=None, snare=None, hook=None, bpm: float | None = None
+                        ) -> tuple[np.ndarray, dict]:
+    """The audible ending of an intro, the one last-bar path (DJAI-408, DJAI-368): ``render_edit``'s attempts and the fallback
+    tiers both call it. In order: the loop-shaping effects (``shape_loop``: the 2-bar sweep, the width collapse) -> the bass
+    drop-out (needs ``bass``, the bass layer aligned with ``loop``) -> the scratch's drum thinning -> the 1-beat mute -> the
+    layers (scratch ``scratch_slice``; riser; snare roll ``snare``; the swell from ``swell_src`` or, when that is None, from
+    ``swell_source(vocals, other, mix, first, beat)``; the vocal echo from ``hook`` = the isolated vocal slice, at ``bpm``)
+    -> ``post_fx`` -> ``loudness_makeup`` to the loudness of ``loop`` without the effects, never past ``peak``.
+    Returns ``(intro, {"flags", "makeup_db", "mute_start"})``. Default ``effects`` are ``intro_pick.SAFE_DEFAULT``;
+    ``intro_qa.check_fx_audible`` / ``check_no_gap`` / ``check_transition`` judge the assembled edit."""
+    from . import intro_loop, intro_scratch
+    fx_list = list(effects)
+    if "suck_back" in fx_list and swell_src is None:
+        if vocals is None or other is None or mix is None:
+            raise ValueError("suck_back needs swell_src, or vocals + other + mix and the first sample of the song")
+        swell_src = swell_source(vocals, other, mix, first, beat)
+    mute_start = entry - beat - int(round(intro_loop.MUTE_GUARD_S * rate))
+    y, flags = shape_loop(loop, rate, entry, beat, mute_start, fx_list)
+    if "bass_dropout" in fx_list:
+        y = bass_dropout(y, bass, rate, entry, beat, mute_start)
+    if "scratch" in fx_list:
+        y = intro_scratch.thin_drums(y, rate, entry, beat, mute_start)
+    y = intro_loop.apply_mute(y, rate, entry, beat)
+    layers = []
+    if "scratch" in fx_list:
+        layers.append(intro_scratch.scratch_layer(scratch_slice, y, rate, entry, beat))
+    if "riser" in fx_list:
+        layers.append(riser_layer(y, rate, entry, beat, seed))
+    if "snare_roll" in fx_list:
+        layers.append(snare_roll_layer(snare, rate, entry, beat))
+    if "suck_back" in fx_list:
+        layers.append(suck_back_layer(swell_src[:beat], rate, entry, beat))
+    if "vocal_echo" in fx_list:
+        layers.append(echo_layer(hook, rate, entry, beat, bpm))
+    y = post_fx(y, layers, rate, entry)
+    y, makeup = loudness_makeup(loop, y, rate, entry, peak)
+    return y, {"flags": flags, "makeup_db": makeup, "mute_start": mute_start}
+
+
 def post_fx(loop: np.ndarray, layers: list[Layer], rate: int, entry: int) -> np.ndarray:
     """The shared stage: every generated layer passes R2 (4th-order 120 Hz high-pass) and R3 (cut to zero 5 ms before the
     downbeat; the suck-back, by the owner's spec, runs to the entry and is cut there); each layer's R1 duck lowers the loop
