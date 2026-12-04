@@ -1089,3 +1089,26 @@ def test_pod_script_reads_the_owners_index_not_the_playlist():
     pod = (Path(R.HERE).parent.parent / "tools/stemtrain/pod_entry.sh").read_text()
     batch = pod.split("batch() {", 1)[1].split("\n}\n", 1)[0]
     assert "--index intro-inputs.json" in batch and "playlist24" not in batch
+
+
+# ------------------------------------------------------------------ the GraphQL create must send the job's image, the same as the REST create (paid smoke 47247753092)
+def test_graphql_and_rest_creates_send_the_same_image_for_a_job(paid_env, tmp_path):
+    job = {**JOB, "name": "smoke", "image": "runpod/pytorch:1.6.0-cu1281-torch2130-ubuntu2204"}
+    sent = {}
+
+    def run(via):
+        api = FakeApi()
+        api.address = lambda pid, s: None
+        gql = FakeGql()
+        if via == "rest":
+            api.create = lambda body: sent.setdefault("rest", body) and R.create_pod(body, rest=lambda b: {"id": "restpod", "costPerHr": 0.27}, gql=gql)
+        else:
+            api.create = lambda body: sent.setdefault("gql_body", body) and R.create_pod(body, rest=dns_down, gql=gql)
+        R.run_pod(api, job, ROWS[1], 3600, 0.02, ("k", "pub"), tmp_path)
+        return gql
+    run("rest")
+    gql = run("graphql")
+    assert sent["rest"]["imageName"] == sent["gql_body"]["imageName"] == job["image"]          # one body feeds both paths
+    (m,) = gql.mutations()
+    assert 'imageName: "runpod/pytorch:1.6.0-cu1281-torch2130-ubuntu2204"' in m
+    assert "templateId" not in m          # no template: the image named above is the whole environment
