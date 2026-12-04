@@ -1,4 +1,4 @@
-"""Bounded tempo map, headline BPM, tempo-change flag and loop-length cross-check (BUILD-LIST items 12, 13, 15).
+"""Bounded tempo map, headline BPM and tempo-change flag (BUILD-LIST items 12, 13).
 
 Pure functions of beat times and numbers, tested on synthetic grids.
 
@@ -12,9 +12,6 @@ Pure functions of beat times and numbers, tested on synthetic grids.
   is a jump of the windowed least-squares tempo; a *phase jump* is the same tempo with the next window's beats
   displaced from the previous window's line by a sizeable part of a beat. Both are located to a beat by a
   two-line change-point fit.
-* ``bpm_from_length`` / ``loop_check`` / ``snap_to_whole_bars`` (item 15; 355 20, 358 11, 361 16): for short loops
-  whose length is a whole number of bars, the tempo follows from the length. Used as a cross-check that can mark
-  a tracker value low-confidence, never to overwrite it.
 * ``compare_estimates``: the hook for the second independent estimator (item 14, pending the VirtualDJ /
   music-tempo study). It only classifies how two tempos relate.
 
@@ -34,11 +31,6 @@ TEMPO_JUMP_BPM = 1.0              # and at least TEMPO_JUMP_FRAC of the tempo
 TEMPO_JUMP_FRAC = 0.01
 PHASE_JUMP_BEATS = 0.15           # displacement, in beats, of the next window against the previous line
 PHASE_JUMP_MIN_MS = 40.0
-LOOP_BARS = (1, 2, 4, 8)
-LOOP_TOL = 0.015                  # tracker vs candidate (355 20)
-LOOP_MAX_S = 20.0
-SNAP_BAR_TOL = 0.05               # absolute error in bars (358 11)
-SNAP_TEMPO_TOL = 0.05
 
 
 # --------------------------------------------------------------------------------------- tempo map
@@ -68,8 +60,7 @@ def segments(beats, *, eps_ms: float = EPS_MS) -> list[dict]:
         if n - a < MIN_PIECE_BEATS:      # a lone trailing beat: its own piece, previous period, error 0
             prev = out[-1]
             out.append({"start_s": round(float(t[a]), 5), "end_s": round(float(t[a]), 5), "bpm": prev["bpm"],
-                        "period_s": prev["period_s"], "start_beat": int(a), "n_beats": 1, "max_err_ms": 0.0,
-                        "_t0": float(t[a]), "_period": prev["_period"]})
+                        "period_s": prev["period_s"], "start_beat": int(a), "n_beats": 1, "max_err_ms": 0.0})
             break
         b = a + MIN_PIECE_BEATS          # exclusive end; two beats always fit exactly
         best = _line(t[a:b])
@@ -82,23 +73,13 @@ def segments(beats, *, eps_ms: float = EPS_MS) -> list[dict]:
         out.append({"start_s": round(float(t0), 5), "end_s": round(float(t0 + period * (b - a - 1)), 5),
                     "bpm": round(60.0 / period, 3), "period_s": round(float(period), 8),
                     "start_beat": int(a), "n_beats": int(b - a),
-                    "max_err_ms": round(err * 1000, 3), "_t0": t0, "_period": period})
+                    "max_err_ms": round(err * 1000, 3)})
         a = b
     return out
 
 
-def reconstruct(pieces: list[dict], n_beats: int | None = None) -> np.ndarray:
-    """Beat times implied by ``pieces`` (each piece steps its fitted period from its fitted start). Works on the
-    unrounded fit stored by ``segments``; for a rounded record use ``reconstruct_rounded``."""
-    out = []
-    for p in pieces:
-        out.extend(p["_t0"] + p["_period"] * np.arange(p["n_beats"]))
-    return np.asarray(out[:n_beats] if n_beats else out, float)
-
-
 def reconstruct_rounded(pieces: list[dict]) -> np.ndarray:
-    """Beat times a reader gets from the *stored* fields only: ``start_s`` plus ``k * period_s``. Differs from
-    ``reconstruct`` by the rounding of ``start_s`` and ``period_s``."""
+    """Beat times a reader gets from the stored fields only: ``start_s`` plus ``k * period_s`` per piece."""
     out = []
     for p in pieces:
         out.extend(p["start_s"] + p["period_s"] * np.arange(p["n_beats"]))
@@ -117,7 +98,7 @@ def tempo_map_block(beats, *, eps_ms: float = EPS_MS) -> dict:
     used = t[:len(rec)]
     realised = float(np.abs(rec - used).max() * 1000) if len(rec) else 0.0
     return {"eps_ms": eps_ms, "max_err_ms": round(realised, 3),
-            "pieces": [{k: v for k, v in p.items() if not k.startswith("_")} for p in pieces],
+            "pieces": pieces,
             "method": "greedy least-squares pieces; a piece closes before the first beat the line misses by eps_ms",
             "limits": ["The bound covers beats inside pieces as stored (start_s to 10 us, period_s to 10 ns).",
                        "Tight eps on frame-quantised beats gives many short pieces; eps is a reader's choice."]}
@@ -264,61 +245,6 @@ def tempo_change_flags(beats, *, window_s: float = WINDOW_S, other_points=None) 
         agree = any(abs(m - y) <= window_s / 2 for m in mine for y in theirs)
         out["agreement"] = "agree" if agree else "only_windows" if mine else "only_other" if theirs else "none"
     return out
-
-
-# ------------------------------------------------------------------------------ loop-length checks
-def bpm_from_length(seconds: float, *, bars=LOOP_BARS, beats_per_bar: int = 4, window=(70.0, 180.0)) -> list[dict]:
-    """Tempo candidates of a loop that is a whole number of bars long: ``60 * bars * beats_per_bar / seconds``
-    for each bar count, kept when inside ``window``. Pure arithmetic: it knows nothing about the audio."""
-    if seconds <= 0:
-        return []
-    out = []
-    for b in bars:
-        v = 60.0 * b * beats_per_bar / seconds
-        if window[0] <= v <= window[1]:
-            out.append({"bars": int(b), "bpm": round(v, 3)})
-    return out
-
-
-def loop_check(tracker_bpm: float, seconds: float, *, bars=LOOP_BARS, beats_per_bar: int = 4,
-               window=(70.0, 180.0), tol: float = LOOP_TOL, max_seconds: float = LOOP_MAX_S) -> dict:
-    """Cross-check a tracker tempo against the loop length of a short clip.
-
-    ``{applicable, candidates, matched, low_confidence, octave_ambiguous}``. ``low_confidence`` is true when the
-    clip is a plausible loop (``seconds <= max_seconds``), there is at least one candidate in ``window``, and
-    the tracker value is more than ``tol`` (1.5 %) from every one. ``octave_ambiguous`` is true when two
-    candidates are a factor 2 apart: the length alone cannot tell a 2x error, so a matching value is then only
-    weak support. Never changes the tracker value."""
-    cands = bpm_from_length(seconds, bars=bars, beats_per_bar=beats_per_bar, window=window)
-    base = {"applicable": False, "candidates": cands, "matched": None, "low_confidence": False,
-            "octave_ambiguous": False}
-    if seconds > max_seconds or seconds <= 0 or tracker_bpm <= 0:
-        return {**base, "reason": "not a short loop" if seconds > max_seconds else "no tempo or length"}
-    if not cands:
-        return {**base, "reason": "no bar count puts the length in the tempo window"}
-    amb = any(abs(a["bpm"] / b["bpm"] - 2.0) < 0.02 for a in cands for b in cands if a is not b)
-    hit = next((c for c in cands if abs(tracker_bpm - c["bpm"]) / c["bpm"] <= tol), None)
-    return {**base, "applicable": True, "matched": hit, "low_confidence": hit is None, "octave_ambiguous": amb,
-            "reason": ("tracker tempo matches a whole-bar length" if hit else
-                       f"tracker tempo is more than {tol:.1%} from every whole-bar candidate")}
-
-
-def snap_to_whole_bars(bpm: float, seconds: float, *, beats_per_bar: int = 4, bar_tol: float = SNAP_BAR_TOL,
-                       tempo_tol: float = SNAP_TEMPO_TOL) -> dict:
-    """Loop snap (study 358 11): ``bars = seconds * bpm / (60 * beats_per_bar)``. If the absolute error to the
-    nearest whole bar is <= ``bar_tol`` and the implied tempo is within ``tempo_tol`` of ``bpm``, the snapped
-    tempo is ``bars * 60 * beats_per_bar / seconds``. The tolerance is absolute in bars, so a long file with a
-    little drift is refused. For clips exported as loops, never for songs."""
-    if bpm <= 0 or seconds <= 0:
-        return {"snapped": False, "bpm": bpm, "bars": None}
-    bars = seconds * bpm / (60.0 * beats_per_bar)
-    k = round(bars)
-    if k < 1 or abs(bars - k) > bar_tol:
-        return {"snapped": False, "bpm": bpm, "bars": round(bars, 3)}
-    implied = k * 60.0 * beats_per_bar / seconds
-    if abs(implied - bpm) / bpm > tempo_tol:
-        return {"snapped": False, "bpm": bpm, "bars": round(bars, 3)}
-    return {"snapped": True, "bpm": round(implied, 3), "bars": int(k)}
 
 
 # --------------------------------------------------------------------- second estimator (item 14 hook)

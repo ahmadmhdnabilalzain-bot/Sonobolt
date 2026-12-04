@@ -758,7 +758,7 @@
    "dispatch_max_usd": 0.3
   },
   "stems-batch": {
-   "_note": "Batch stems for the owner's intro tests: tools/stemtrain/listen_render.py --batch. Workflow input `version` = the stems_local recipe (cascade = today's production cascade; launch = the 4 Nov recipe), input `songs` = order numbers of the private release djai-private-playlist24-inputs-20261015 (empty = all, e.g. 6,7,30). Per song drums, vocals, bass and melody as 24-bit FLAC in one zip (NN-slug.zip) plus batch.json (per-song audio and wall seconds, an upper-bound cost, `remaining` = songs not started before the deadline, `failed`) to the private draft release djai-private-stems-batch-<recipe>-<UTC date>. Resume: songs already zipped are skipped, and a run stopped by its deadline or limit still returns the finished songs; re-dispatch with `songs` = batch.json `remaining`+`failed`. Never Git (DJAI-037). Estimate US$0.04-0.06 per song (not measured on a GPU); the pod's money limit is max_usd, so size it as 0.06 x songs + 0.2 (24 songs about US$1.7).",
+   "_note": "Batch stems for the owner's intro tests: tools/stemtrain/listen_render.py --batch. Workflow input `version` = the stems_local recipe (cascade = today's production cascade; launch = the 4 Nov recipe), input `songs` = order numbers in intro-inputs.json of the private draft release djai-private-intro-test-inputs, which holds ONLY the owner's own songs (DJAI-386: no existing song is used; upload them with tools/stemtrain/intro_inputs.py; empty `songs` = all, e.g. 6,7,30). The run is refused with no pod and no spend while that release is missing or empty (inputs_required). Per song drums, vocals, bass and melody as 24-bit FLAC in one zip (NN-slug.zip) plus batch.json (per-song audio and wall seconds, an upper-bound cost, `remaining` = songs not started before the deadline, `failed`) to the private draft release djai-private-stems-batch-<recipe>-<UTC date>. Resume: songs already zipped are skipped, and a run stopped by its deadline or limit still returns the finished songs; re-dispatch with `songs` = batch.json `remaining`+`failed`. Never Git (DJAI-037). Estimate US$0.04-0.06 per song (not measured on a GPU); the pod's money limit is max_usd, so size it as 0.06 x songs + 0.2 (24 songs about US$1.7).",
    "entry": "tools/stemtrain/jobs/stems-batch.sh",
    "ship": [
     "constraints-lean.txt",
@@ -786,10 +786,16 @@
    "disk_gb": 60,
    "max_hours": 2.5,
    "inputs": {
-    "release": "djai-private-playlist24-inputs-20261015",
+    "release": "djai-private-intro-test-inputs",
     "patterns": [
+     "intro-inputs.json",
      "*.mp3",
-     "playlist24-inputs.json"
+     "*.wav",
+     "*.flac",
+     "*.m4a",
+     "*.aac",
+     "*.aiff",
+     "*.aif"
     ]
    },
    "run_order": 0,
@@ -805,7 +811,8 @@
     "*.zip",
     "batch.json"
    ],
-   "takes_songs": true
+   "takes_songs": true,
+   "inputs_required": true
   }
  }
 }

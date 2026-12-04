@@ -86,3 +86,14 @@ def test_render_png_with_grid_phrases_and_cues(tmp_path):
                          cues=cues, zooms=[(2.0, 6.0)], title="test", mode=mode,
                          bar_confidence=[1.0, 0.2, 1.0, 1.0])
         assert out.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n" and out.stat().st_size > 5000
+
+
+def test_the_playback_lead_is_in_the_record_only_when_known():
+    from djai.lean.analysis import timeline
+    wf = compute_waveform(_tone(440, dur=1.0), RATE)
+    assert "playback_lead_ms" not in to_json(wf)
+    mp3 = {"streams": [{"codec_name": "mp3", "sample_rate": "44100", "start_time": "0.025057"}]}
+    lead = timeline.lead_from_probe(mp3)["playback_lead_ms"]
+    assert lead > 25 and to_json(wf, playback_lead_ms=lead)["playback_lead_ms"] == round(lead, 3)
+    assert to_json(wf, playback_lead_ms=0)["playback_lead_ms"] == 0
+

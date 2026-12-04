@@ -26,11 +26,10 @@ Pure numpy; deterministic; no audio."""
 from __future__ import annotations
 
 import contextlib
-import json
 
 import numpy as np
 
-from . import xcheck_tempo
+from . import phase_hist, xcheck_tempo
 
 SPAWN_S = 5.0
 DEDUP_PERIOD_S = 0.020
@@ -227,16 +226,23 @@ def compare(ours_beats, theirs: dict, ours_bpm: float | None = None) -> dict:
             "beat_f_measure_70ms": round(f, 3), "phase_offset_ms": round(phase_ms, 1)}
 
 
-def crosscheck_block(onsets, strengths, ours_beats, ours_bpm: float | None = None) -> dict:
-    """The ``beat_grid.crosscheck`` record sub-block: the cross-check's summary and its agreement with the
-    main tracker. ``not_run`` marker when there is nothing to track."""
+def crosscheck_block(onsets, strengths, ours_beats, ours_bpm: float | None = None, offbeat: dict | None = None) -> dict:
+    """The ``beat_grid.crosscheck`` record sub-block: the cross-check's summary, its agreement with the main
+    tracker, and the independent phase (onset histogram vote, plus the raw-amplitude off-beat check when the
+    analysis stage cached it). ``not_run`` marker when there is nothing to track."""
     th = track(onsets, strengths)
     if "tempo" not in th:
         return {"status": "not_run", "reason": th.get("reason", "no cross-check")}
     cmp = compare(ours_beats, th, ours_bpm)
+    beats = np.sort(np.asarray(ours_beats, float))
+    period = float(np.median(np.diff(beats))) if len(beats) > 1 else 0.0
+    phase = phase_hist.agreement(phase_hist.phase_vote(onsets, period, strengths), beats) if period > 0 else \
+        {"status": "not_run", "reason": "no beat period"}
+    if offbeat is not None:
+        phase["offbeat_check"] = offbeat
     return {"method": "multi-agent tracker on drum onsets (BeatRoot-style), independent of the neural tracker",
             "tempo": th["tempo"], "n_beats": len(th["beats"]), "score": th["score"], "agents_alive": th["agents_alive"],
-            "start_s": th["start_s"], "agreement": cmp,
+            "start_s": th["start_s"], "agreement": cmp, "phase": phase,
             "limits": ["Agreement with the main tracker, not accuracy of either.",
                        "More octave and half-bar-phase errors than the neural tracker; swing, live or tempo-changing "
                        "songs will disagree, which is a signal.",
@@ -244,23 +250,13 @@ def crosscheck_block(onsets, strengths, ours_beats, ours_bpm: float | None = Non
 
 
 def attach(ctx, block: dict) -> dict:
-    """Wiring for ``beat_grid.build``: adds ``crosscheck`` to the block. Reads ``drum_onsets.json``
-    (``{"times": [...], "strengths": [...]}``) from the track folder or ``ctx.caches["drum_onsets"]``; absent
-    means a ``not_run`` marker (no stage writes that cache yet)."""
+    """Wiring for ``beat_grid.build``: adds ``crosscheck`` to the block, from the drum onsets the analysis stage
+    cached (``xcheck_tempo.load_drum_onsets``); ``not_run`` marker when none are cached."""
     if not isinstance(block, dict) or "status" in block:
         return block
-    data = (getattr(ctx, "caches", {}) or {}).get("drum_onsets")
-    p = getattr(ctx, "track_dir", None)
-    if data is None and p is not None and (p / "drum_onsets.json").is_file():
-        try:
-            data = json.loads((p / "drum_onsets.json").read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            data = None
-    if not isinstance(data, dict) or "times" not in data:
+    on = xcheck_tempo.load_drum_onsets(ctx)
+    if on is None:
         return {**block, "crosscheck": {"status": "not_run", "reason": "no drum onsets cached for this track"}}
-    try:
-        cc = crosscheck_block(data["times"], data.get("strengths"), block["beats"],
-                              (block.get("tempo_map") or [{}])[0].get("bpm"))
-    except (TypeError, ValueError, KeyError):
-        cc = {"status": "failed", "reason": "drum onsets could not be read"}
-    return {**block, "crosscheck": cc}
+    return {**block, "crosscheck": crosscheck_block(on[0], on[1], block["beats"],
+                                                    (block.get("tempo_map") or [{}])[0].get("bpm"),
+                                                    offbeat=xcheck_tempo.load_drum_cache(ctx).get("offbeat"))}

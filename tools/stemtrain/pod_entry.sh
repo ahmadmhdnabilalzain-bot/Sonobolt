@@ -364,12 +364,12 @@ listen() {   # listen-render: the owner's listening set (DJAI-275). JOB_VERSION 
   need listen $PY tools/stemtrain/listen_render.py "$IN" "$OUT/listen" --version "$ver" "${args[@]}" ${REHEARSE:+--seconds 8}
 }
 
-batch() {   # stems-batch: per-song zips of drums/vocals/bass/melody FLAC for any songs of the playlist index (JOB_VERSION = recipe, JOB_SONGS = ids)
+batch() {   # stems-batch: per-song zips of drums/vocals/bass/melody FLAC for any of the owner's songs in intro-inputs.json (JOB_VERSION = recipe, JOB_SONGS = ids)
   local rec=${JOB_VERSION:-cascade}
   need install install || return 1
   need weights weights bsr4 syh mega || return 1
   # FLACs stay on the pod's work disk; only the zips and batch.json go to OUT (-> the private draft release, never Git)
-  need batch $PY tools/stemtrain/listen_render.py "$IN" "$W/batch-flac" --batch --recipe "$rec" --songs "${JOB_SONGS:-all}" \
+  need batch $PY tools/stemtrain/listen_render.py "$IN" "$W/batch-flac" --batch --index intro-inputs.json --recipe "$rec" --songs "${JOB_SONGS:-all}" \
     --zip-dir "$OUT/batch" --deadline "$(( DEADLINE - 120 ))" --usd-per-hr "$USD_PER_HR" ${REHEARSE:+--seconds 8}
 }
 

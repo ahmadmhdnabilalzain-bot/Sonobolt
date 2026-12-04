@@ -30,6 +30,7 @@ structure = ["all-in-one-infer==3.1.0", "madmom-infer==0.2.0", "demucs-infer==4.
 
 notes = ["onnxruntime==1.30.0", "soxr==1.1.0"]
 audio-text = ["torch==2.15.0", "transformers==5.17.0"]
+stem-eval = ["museval==0.4.1"]   # evaluation only (tools/stemlab/gates_eval.py); MIT, pulls musdb and stempeg
 stems-local = ["torch==2.15.0", "einops==0.8.2", "rotary-embedding-torch==0.9.1", "PyYAML==6.0.3", "packaging"]
 
 [project.scripts]
