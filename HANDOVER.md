@@ -1,6 +1,6 @@
 # Sonobolt (code name DJAI): handover
 
-> **Latest: read `docs/handover/2026-11-16.md` first** (state at the end of 16 Nov; next session: the owner's local session, which starts with the ordered list in `docs/OWNER-LATER.md`). The 10 Nov handover is `docs/handover/2026-11-10-evening.md`.
+> **Latest: read `docs/handover/2026-12-04-intros.md` first** (4 Dec 2026: Intros v2 on the owner's 52 songs, work on HOLD by the owner (DJAI-424); open PRs in merge order and the decisions waiting for him). The 16 Nov handover is `docs/handover/2026-11-16.md`; the 10 Nov one is `docs/handover/2026-11-10-evening.md`.
 
 
 Written 5 November 2026. This file is the entry point and the source of truth for where the work stands (DJAI-187). It replaces `CLAUDE_HANDOVER_20261016.md` and `CLAUDE_HANDOVER_20261104.md`, now in `docs/archive/`. A cloud session, a local session or a new developer should be able to carry on from here. Facts below were checked against `main` and GitHub on 5 November; anything not checked says so.
