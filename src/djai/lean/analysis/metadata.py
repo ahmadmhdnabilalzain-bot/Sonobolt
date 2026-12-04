@@ -194,3 +194,16 @@ def build(path: str | Path | None = None, tags: dict | None = None, filename: st
                 return _meta(title, artist, None, "filename", was, language)
     return _meta(None, str(tags.get("artist") or "").strip() or None,
                  str(tags.get("album") or "").strip() or None, "unknown", None, language)
+
+
+def read_genre_tag(path: str | Path) -> str | None:
+    """The raw ``genre`` container tag (ID3 TCON, Vorbis GENRE, MP4 ``©gen``) as text, or None. Local ``ffprobe`` only.
+    Kept apart from ``read_tags`` so that function's result is unchanged. The text is whatever the uploader had:
+    normalise it with ``djai.lean.genre_fit.tag_prior``, which turns it into a weak prior and never an override."""
+    try:
+        out = subprocess.run(["ffprobe", "-v", "quiet", "-print_format", "json", "-show_format", str(path)],
+                             capture_output=True, text=True, timeout=30, check=True).stdout
+        tags = {k.lower(): v for k, v in (json.loads(out).get("format", {}).get("tags") or {}).items()}
+    except Exception:
+        return None
+    return str(tags.get("genre") or "").strip() or None
