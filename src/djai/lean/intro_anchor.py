@@ -40,6 +40,10 @@ FIT_P90_MS = 25.0              # [proposal] 90th percentile of |attack - fitted 
 FIT_OUTLIER_MS = 40.0          # [proposal] a downbeat this far from the fitted line is not on the grid (spurious tracker downbeat)
 FIT_MAX_OUTLIER_FRAC = 0.15    # [proposal] more than this share off the line: the grid is not one straight line (drift, tempo change)
 FIT_DRIFT_OUTLIER_FRAC = 0.4   # [proposal] more than this share off the line over a whole song: the grid bends (drift, tempo change)
+TIGHT_FIT_MS = 1.0             # [proposal] a window whose fit has median residual under this and no dropped point holds no tempo change
+TEMPO_EVENT_MIN_FRAC = 0.01    # [proposal] a tempo-change event inside the window must move the local bar by more than this
+ENTRY_BARS = 24                # [proposal] the bar length of the song's first bars (not its median) sets the rigid grid that finds B_groove
+BPM_FOLD_ABOVE = 180.0         # [proposal] a grid faster than this is read as double time (tracker counting half bars): fold to half
 FIT_MIN_VALID = 5              # [proposal] downbeats with a drum attack needed in a 9-downbeat window
 GRID_MISSING_FRAC = 0.12       # [mine] share of window downbeats that may lack a drum attack (1 of 9)
 GRID_RETRY_SHIFTS = 3          # [mine] when the first window fails, try it shifted by 1..3 bars before refusing
@@ -114,11 +118,13 @@ def grid_fit_check(attack_downbeats_s, bar_s: float, *, min_valid: int = FIT_MIN
     if len(v) < max(3, min_valid):
         out["reason"] = f"only {len(v)} downbeats with a usable attack (need {max(3, min_valid)})"
         return out
-    k = np.round((v - v[0]) / bar_s)
+    d = np.diff(v)                                       # the bar length of THIS stretch, not the song's median
+    local = float(np.median(d / np.maximum(1.0, np.round(d / bar_s))))
+    k = np.round((v - v[0]) / local)
     keep = np.ones(len(v), bool)
     for _ in range(2):                                   # fit, drop points off the line, fit again
-        if len(np.unique(k[keep])) < 2:
-            out["reason"] = "fewer than 2 distinct bars"
+        if len(np.unique(k[keep])) < 2:                  # the points do not lie on one line: not an error, a bent grid
+            out["reason"], out["drift"], out["n_outliers"] = "live_drift", True, int((~keep).sum())
             return out
         slope, icpt = np.polyfit(k[keep], v[keep], 1)
         res = v - (icpt + slope * k)
@@ -245,9 +251,79 @@ def _pickup_before(vocals: np.ndarray, rate: int, t_s: float, bar_s: float) -> f
     return frames / rate
 
 
+FOLD_TOL_MS = 40.0             # [proposal] a downbeat this far from the half-bar lattice is spurious and dropped before folding
+FOLD_BAR_TOL = 0.02            # [proposal] the folded bar must be twice the half bar within this share, else no fold
+
+
+def fold_lattice(downbeats, levels=None) -> tuple[np.ndarray, dict]:
+    """The lattice part of ``fold_double_time`` on plain numbers: ``(indices, info)``, ``indices`` into the sorted
+    ``downbeats`` that are kept. ``levels``: one drum level per downbeat (the kick-band RMS around it); ``None`` falls back to
+    1 where the downbeat has any level at all (all equal: phase 0)."""
+    db = np.asarray(downbeats, float)
+    order = np.argsort(db, kind="stable")
+    db = db[order]
+    lv = None if levels is None else np.asarray(levels, float)[order]
+    everything = np.arange(len(db))
+    bar = float(np.median(np.diff(db))) if len(db) > 1 else 0.0
+    info = {"folded": False, "bpm_from": round(240.0 / bar, 3) if bar > 0 else None, "bpm_to": None, "phase": None,
+            "reason": None}
+    if bar <= 0 or 240.0 / bar <= BPM_FOLD_ABOVE or len(db) < 8:
+        return order[everything], info
+    d = np.diff(db)
+    half = float(np.median(d / np.maximum(1.0, np.round(d / bar))))
+    k = np.round((db - db[0]) / half)
+    keep = np.ones(len(db), bool)
+    for _ in range(2):
+        slope, icpt = np.polyfit(k[keep], db[keep], 1)
+        res = db - (icpt + slope * k)
+        keep = np.abs(res) <= FOLD_TOL_MS * 1e-3
+    best: dict[int, int] = {}
+    for i in np.flatnonzero(keep):
+        if int(k[i]) not in best or abs(res[i]) < abs(res[best[int(k[i])]]):
+            best[int(k[i])] = int(i)
+    slots = sorted(best)
+    level = {sl: (1.0 if lv is None else float(lv[best[sl]])) for sl in slots}
+    mean = [np.mean([level[sl] for sl in slots if sl % 2 == par] or [0.0]) for par in (0, 1)]
+    phase = int(mean[1] > mean[0])
+    sel = [best[sl] for sl in slots if sl % 2 == phase]
+    if len(sel) < 4:
+        info["reason"] = "too few downbeats left after folding"
+        return order[everything], info
+    dk = np.diff(np.array([sl for sl in slots if sl % 2 == phase]))          # lattice steps, even numbers
+    folded = float(np.median(np.diff(db[sel]) / np.maximum(1.0, dk / 2.0)))
+    if abs(folded / (2.0 * half) - 1.0) > FOLD_BAR_TOL:
+        info["reason"] = f"folded bar {folded:.3f} s is not twice the half bar {half:.3f} s"
+        return order[everything], info
+    info.update(folded=True, bpm_to=round(240.0 / folded, 3), phase=phase)
+    return order[np.array(sel)], info
+
+
+def downbeat_levels(drums: np.ndarray, rate: int, downbeats) -> np.ndarray:
+    """RMS of the drum stem from 20 ms before to 120 ms after each downbeat (the real bar 1 carries the kick)."""
+    x = to_mono(drums)
+    out = np.zeros(len(downbeats))
+    for i, t in enumerate(np.asarray(downbeats, float)):
+        seg = x[max(0, int((t - 0.02) * rate)):int((t + 0.12) * rate)]
+        out[i] = float(np.sqrt(np.mean(np.square(seg, dtype=np.float64)))) if len(seg) else 0.0
+    return out
+
+
+def fold_double_time(drums: np.ndarray, rate: int, downbeats) -> tuple[np.ndarray, dict]:
+    """Beat This sometimes puts "downbeats" on every half bar of a song at 70-105 BPM, which reads as 140-210 BPM. When the
+    grid is faster than ``BPM_FOLD_ABOVE``: index every downbeat on the half-bar lattice by its TIME (``round((t - t0) /
+    half_bar)``, so missing and spurious downbeats do not shift the others), drop those more than ``FOLD_TOL_MS`` off the
+    line, keep one hit per lattice slot, and keep the slots of one parity: the one whose drum hits (kick band) are stronger
+    on average (the real bar 1 carries the kick, the half bar between may not). The folded bar must come out at twice the half bar
+    within ``FOLD_BAR_TOL`` or nothing is folded (``reason``). ``{"folded", "bpm_from", "bpm_to", "phase", "reason"}``.
+    A heuristic, not proof: a song that is really that fast is folded wrongly; the caller can pass ``fold_tempo=False``."""
+    db = np.sort(np.asarray(downbeats, float))
+    idx, info = fold_lattice(db, downbeat_levels(drums, rate, db))
+    return db[idx], info
+
+
 def plan_anchor(mix: np.ndarray, drums: np.ndarray, vocals: np.ndarray, rate: int, downbeats, *,
                 family: str | None = None, margin: float | None = None, beats=None,
-                grid_mode: str | None = None, full_intro: bool = False) -> dict:
+                grid_mode: str | None = None, full_intro: bool = False, fold_tempo: bool = True) -> dict:
     """Everything PR-2 needs to know about where this song enters, or the reason it is refused.
 
     ``downbeats``: Beat This downbeats of the mix (20 ms quantised; made on a hot-start-padded file by
@@ -257,21 +333,62 @@ def plan_anchor(mix: np.ndarray, drums: np.ndarray, vocals: np.ndarray, rate: in
     vocal pickup before ``B_groove`` goes in ``pickup_s`` for PR-2 to overlay on the last intro bar. Full intro:
     no loop; the output starts ``FILE_START_LEAD_S`` before the first audible sample.
     Refusals: ``status`` is ``refused`` with ``reason`` in silent_file, no_downbeats, grid_after_audio, no_groove,
-    live_drift, tempo_change, has_dj_intro."""
+    live_drift, tempo_change. A song that already opens with a drum intro (``has_dj_intro``) is NOT refused or skipped (owner, 4 Dec): the flag is information only."""
+    db = np.sort(np.asarray(downbeats, float))
+    dur = len(to_mono(drums)) / rate
+
+    def bars(b0: float, bar_s: float):
+        track = analyse("drums", {"drums": drums}, rate, 240.0 / bar_s, downbeat_s=b0)
+        kick, ons = hit_counts(drums, rate, b0, bar_s, len(track.drums_db))
+        return track.drums_db, kick, ons
+
+    def dj(drums_db, anchor_bar: int, bar_s: float) -> dict:
+        va = vocal_activity(to_mono(vocals), rate)
+        return has_dj_intro(drums_db, va, ACTIVITY_WIN_S, anchor_bar=anchor_bar, bar_s=bar_s)
+
+    return plan_from_measurements(
+        first_audible=first_audible_s(mix, rate), downbeats=db,
+        attack_all=attack_downbeats(drums, rate, db) if len(db) >= 4 else np.zeros(0),
+        levels_all=downbeat_levels(drums, rate, db) if len(db) >= 4 and fold_tempo else None,
+        duration_s=dur, bars=bars, dj_info=dj, pickup_before=lambda t, bar_s: _pickup_before(vocals, rate, t, bar_s),
+        beats=beats, family=family, margin=margin, grid_mode=grid_mode, full_intro=full_intro, fold_tempo=fold_tempo)
+
+
+def plan_from_measurements(*, first_audible, downbeats, attack_all, levels_all=None, duration_s: float, bars, dj_info,
+                           pickup_before=None, beats=None, family: str | None = None, margin: float | None = None,
+                           grid_mode: str | None = None, full_intro: bool = False, fold_tempo: bool = True) -> dict:
+    """The anchor rules on measured numbers instead of audio (``plan_anchor`` measures, this decides). ``downbeats``: the
+    tracker's, sorted; ``attack_all``: the attack time of each (NaN where no hit); ``levels_all``: drum level at each (for the
+    double-time fold; ``None``: the fold sees all equal); ``bars(b0, bar_s) -> (drums_db, kick_hits, drum_onsets)`` (the
+    last two may be ``None``: support taken as given); ``dj_info(drums_db, anchor_bar, bar_s)``: the ``has_dj_intro`` dict;
+    ``pickup_before(t, bar_s)``: seconds of vocal pickup before ``t`` (``None``: none). Regression tests replay real
+    songs' measured lists through this function (tests/fixtures/intro_real, numbers only)."""
     out: dict = {"status": "refused", "reason": None, "mode": "full" if full_intro else "club",
                  "method": "rules 1-6 and 7.5 of docs/products/INTROS-V2.md; thresholds are starting values, "
                            "not probabilities, not tuned on real songs", "flags": []}
-    t_aud = first_audible_s(mix, rate)
+    t_aud = first_audible
     out["first_audible_s"] = t_aud
     if t_aud is None:
         out["reason"] = "silent_file"
         return out
-    db = np.sort(np.asarray(downbeats, float))
+    db = np.asarray(downbeats, float)
     if len(db) < 4:
         out["reason"] = "no_downbeats"
         return out
-    bar_s = float(np.median(np.diff(db)))
-    att = attack_downbeats(drums, rate, db)
+    att_all = np.asarray(attack_all, float)
+    if fold_tempo:
+        idx, fold = fold_lattice(db, levels_all)
+        if fold["folded"]:
+            out["flags"].append("tempo_folded")
+            out["tempo_fold"] = fold
+        elif fold["reason"]:
+            out["flags"].append("tempo_fold_failed")
+            out["tempo_fold"] = fold
+        db, att = db[idx], att_all[idx]
+    else:
+        att = att_all
+    bar_song = float(np.median(np.diff(db)))
+    bar_s = float(np.median(np.diff(db[:ENTRY_BARS + 1])))      # a drifting song's median bar is not the bar at its start
     ok0 = not np.isnan(att[0])
     b0 = float(att[0]) if ok0 else float(db[0])
     if not ok0:
@@ -287,10 +404,10 @@ def plan_anchor(mix: np.ndarray, drums: np.ndarray, vocals: np.ndarray, rate: in
         out["reason"] = cls
         return out
 
-    n_bars = int((len(to_mono(drums)) / rate - b0) // bar_s)
-    track = analyse("drums", {"drums": drums}, rate, 240.0 / bar_s, downbeat_s=b0)
-    kick, ons = hit_counts(drums, rate, b0, bar_s, len(track.drums_db))
-    g = groove_bar(track.drums_db, kick, ons)
+    n_bars = int((duration_s - b0) // bar_s)
+    drums_db, kick, ons = bars(b0, bar_s)
+    ones = np.full(len(drums_db), GROOVE_MIN_KICKS)
+    g = groove_bar(drums_db, ones if kick is None else kick, ones if ons is None else ons)
     out["n_bars"] = n_bars
     if g["bar"] is None:
         out["reason"] = "no_groove"
@@ -310,36 +427,53 @@ def plan_anchor(mix: np.ndarray, drums: np.ndarray, vocals: np.ndarray, rate: in
             break
     out["grid_check"] = {"first_8_bars": chk, "window_shift_bars": shift if chk["ok"] else None,
                          "whole_song": grid_fit_check(att, bar_s)}
+    if chk["ok"] and chk["bar_fit_ms"]:
+        out["bar_s_song_median"] = bar_song
+        out.update(bar_s=chk["bar_fit_ms"] / 1000.0, bpm=round(240.0 / (chk["bar_fit_ms"] / 1000.0), 3))   # the entry's own bar
     whole = out["grid_check"]["whole_song"]
     if not whole["ok"] and not whole["drift"]:
         out["flags"].append("whole_song_outliers")      # tracker downbeats in the wrong place elsewhere: reported only
+    if whole["drift"] or grid_mode == "dynamic":
+        out["flags"].append("whole_song_drift")         # the grid bends somewhere: reported; the intro needs only its local region
     drift = []
-    if not chk["ok"] or whole["drift"]:
-        drift.append("live_drift")           # the groove window is not straight, or the whole grid bends
-    if grid_mode == "dynamic":
-        drift.append("live_drift")
+    if not chk["ok"]:
+        drift.append("live_drift")           # the groove window itself (entry to entry + 8 bars) is not one straight grid
     if beats is not None:
         ev = tempo_change_flags(beats)["events"]
         lo, hi = out["b_groove_s"], out["b_groove_s"] + GRID_CHECK_BARS * bar_s
-        if any(lo <= e["at_s"] <= hi for e in ev):
+        # an event within one beat of the entry is the opening settling into the groove (free time, then the pulse), not a
+        # change inside the window: it counts as "before"
+        inside = [e for e in ev if lo + bar_s / 4.0 < e["at_s"] <= hi]
+        for e in inside:
+            e["bar_change_frac"] = round(abs(e["after_bpm"] - e["before_bpm"]) / max(e["before_bpm"], 1e-9), 4)
+        out["tempo_events_in_window"] = inside
+        real = [e for e in inside if e["bar_change_frac"] > TEMPO_EVENT_MIN_FRAC]
+        tight = (chk["ok"] and chk["median_abs_ms"] is not None and chk["median_abs_ms"] < TIGHT_FIT_MS
+                 and not chk["n_outliers"])        # a point the fit had to drop can be the change itself
+        if inside and not (real and not tight):
+            out["flags"].append("tempo_event_ignored")      # under 1 % or the window's own fit is near perfect: the detector is off
+        elif real:
             drift.append("tempo_change")
+            out["detail"] = {"tempo_events": inside, "window_median_abs_ms": chk["median_abs_ms"]}
+        if any(e["at_s"] > hi for e in ev):
+            out["flags"].append("tempo_change_later")   # after the entry region: the loop search keeps to its tempo (intro_loop)
+        elif any(e["at_s"] <= lo + bar_s / 4.0 for e in ev):
+            out["flags"].append("tempo_change_before")
     if drift:
         out["flags"].extend(sorted(set(drift)))
-        out["reason"] = drift[0]                       # PR-2 may still rescue this by moving the loop window (rule 3)
+        out["reason"] = drift[0]
         return out
 
-    va = vocal_activity(to_mono(vocals), rate)
-    dj = has_dj_intro(track.drums_db, va, ACTIVITY_WIN_S, anchor_bar=bg, bar_s=bar_s)
+    dj = dj_info(drums_db, bg, bar_s)
     out["has_dj_intro"] = dj
-    if dj["has_dj_intro"]:
-        out["reason"] = "has_dj_intro"
-        return out
+    if dj["has_dj_intro"]:                    # owner, 4 Dec: no song is skipped. Info only; the intro is built as usual
+        out["flags"].append("has_dj_intro")
     out["intro"] = intro_bars_for(family, margin, 240.0 / bar_s)
     pickup = None
     if cls == "pickup" and bg == 0:
         pickup = (t_aud, b0)                           # the source mix [first audible, B0), unmodified
     elif bg > 0:                                       # skit/pad skipped; only a vocal pickup before B_groove stays
-        p = _pickup_before(vocals, rate, out["b_groove_s"], bar_s)
+        p = 0.0 if pickup_before is None else pickup_before(out["b_groove_s"], bar_s)
         if p > 0:
             pickup = (out["b_groove_s"] - p, out["b_groove_s"])
     out.update(status="ok", reason=None, entry_s=out["b_groove_s"], loop=True, pickup_s=pickup,

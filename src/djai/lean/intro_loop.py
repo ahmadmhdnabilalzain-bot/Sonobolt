@@ -47,6 +47,8 @@ ROLL_WINDOW_S = 0.25
 BASS_FAMILIES = ("house", "techno", "reggaeton")   # [owner] families that get the bass layer by default
 BASS_VOCAL_MAX = 0.02          # [mine] "near zero" vocal-active share of the window for the default
 BASS_BLEND = 0.4               # [owner 30-50 %, my pick] bass stem under the loop
+LOOP_TEMPO_TOL = 0.01          # [proposal] a loop window's bar must be within this share of the entry's local bar (1 % varispeed)
+TIE_SHARE_LIVE = 0.10          # [proposal] live songs: windows within this share of the best total, the one nearest the entry wins
 STRETCH_MIN = 0.002            # [mine] tempo difference under this: sample-exact, no stretch
 VARISPEED_BELOW = 0.01         # [proposal] under this tempo difference resample (pitch moves under 17 cents), do not time-stretch
 STRETCH_RANGE = (0.92, 1.08)   # [mine] outside it: refused `tempo_far`
@@ -164,10 +166,12 @@ def _ends_on_crash_or_roll(drums: np.ndarray, rate: int, bar_ends: list[float], 
 
 
 def score_windows(drums: np.ndarray, vocals: np.ndarray, other: np.ndarray, rate: int, grid: np.ndarray,
-                  hit: np.ndarray, anchor_bar: int, n_bars: int) -> list[Window]:
+                  hit: np.ndarray, anchor_bar: int, n_bars: int, target_bar_s: float | None = None) -> list[Window]:
     """Score every 4-bar window ``W_k`` from the anchor (k >= 1, ending at least 4 bars before the end of the track).
     ``grid``/``hit``: ``downbeat_grid`` from B0. Hard filters first (rule 7); the five scores then, each in 0-1
-    (S_low and S_hats are divided by the loudest candidate's value; the others are 0-1 by construction)."""
+    (S_low and S_hats are divided by the loudest candidate's value; the others are 0-1 by construction).
+    ``target_bar_s``: the entry's local bar length; a window whose own bar differs by more than ``LOOP_TEMPO_TOL`` is
+    rejected ``tempo_off_entry`` (a song that drifts or changes tempo keeps its loop at the entry's tempo)."""
     dm, vm, om = to_mono(drums), to_mono(vocals), to_mono(other)
     wins: list[Window] = []
     k = FIRST_K
@@ -186,6 +190,8 @@ def score_windows(drums: np.ndarray, vocals: np.ndarray, other: np.ndarray, rate
                              min_valid=WINDOW_MIN_VALID)
         if np.any(np.abs(bars / np.median(bars) - 1.0) > BAR_SPREAD):
             w.rejected = "not_4_4"
+        elif target_bar_s is not None and abs(float(np.mean(bars)) / target_bar_s - 1.0) > LOOP_TEMPO_TOL:
+            w.rejected = "tempo_off_entry"
         elif not chk["ok"]:
             w.rejected = chk["reason"]
         elif (np.all(steps > 0) or np.all(steps < 0)) and abs(db[-1] - db[0]) > FADE_DB:
@@ -222,15 +228,15 @@ def score_windows(drums: np.ndarray, vocals: np.ndarray, other: np.ndarray, rate
     return wins
 
 
-def pick_loop(windows: list[Window]) -> dict:
-    """Highest total wins; among windows within 3 % of it the earlier one (rule 7). ``no_loop_window`` when none
-    survives the hard filters."""
+def pick_loop(windows: list[Window], tie_share: float = TIE_SHARE) -> dict:
+    """Highest total wins; among windows within ``tie_share`` (3 %) of it the earlier one, i.e. the one nearest the entry
+    (rule 7). ``no_loop_window`` when none survives the hard filters."""
     ok = [w for w in windows if w.total is not None]
     if not ok:
         return {"status": "refused", "reason": "no_loop_window", "window": None,
                 "candidates": [w.to_json() for w in windows]}
     best = max(w.total for w in ok)
-    win = min((w for w in ok if w.total >= best * (1.0 - TIE_SHARE)), key=lambda w: w.k)
+    win = min((w for w in ok if w.total >= best * (1.0 - tie_share)), key=lambda w: w.k)
     return {"status": "ok", "reason": None, "window": win, "candidates": [w.to_json() for w in windows]}
 
 

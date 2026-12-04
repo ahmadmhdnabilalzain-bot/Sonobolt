@@ -613,10 +613,19 @@ def test_house_loop_is_the_four_bar_window_after_the_anchor_repeated_four_times(
     assert np.abs(first - second).max() < 0.02 * np.abs(first).max()
 
 
-@pytest.mark.parametrize("kind,reason", (("drift", "live_drift"), ("dj_intro", "has_dj_intro")))
-def test_drift_and_a_song_with_a_dj_intro_are_refused_with_their_reason(kind, reason):
-    c, plan, r = edit_of(kind)
-    assert plan["status"] == "refused" and plan["reason"] == reason and r is None
+def test_a_song_with_a_dj_intro_is_flagged_and_still_gets_an_intro():
+    """Owner, 4 Dec: no song is skipped. ``has_dj_intro`` is information; the plan is ok and the edit is built."""
+    c, plan, r = edit_of("dj_intro")
+    assert plan["status"] == "ok" and "has_dj_intro" in plan["flags"] and plan["has_dj_intro"]["has_dj_intro"]
+    assert plan["b_groove_bar"] == 0 and r is not None and r["status"] == "ok", r and r.get("reason")
+
+
+def test_the_drift_fixture_is_flagged_by_the_plan_and_refused_at_the_loop_not_at_the_anchor():
+    """Local-grid policy: a bending grid is a flag; the song is refused only if no steady loop window or entry region is left.
+    This 12-bar fixture bends all the way through, so every loop window fails."""
+    c, plan, r = edit_of("drift")
+    assert plan["status"] == "ok" and "whole_song_drift" in plan["flags"]
+    assert r["status"] == "refused" and r["reason"] == "no_loop_window"
 
 
 # --- the command: djai.lean intros build SONG --stems DIR --out DIR -----------------------------
@@ -659,8 +668,8 @@ def test_cli_build_refuses_with_a_reason_and_writes_no_audio(tmp_path, monkeypat
     monkeypatch.setattr("djai.lean.grid.estimate_beats", lambda path: (c.beats, c.downbeats))
     out = tmp_path / "out"
     cli.main(["intros", "build", str(song), "--stems", str(tmp_path / "stems"), "--out", str(out)])
-    assert "REFUSED live_drift" in capsys.readouterr().out
-    assert json.loads((out / "drift_qa.json").read_text())["reason"] == "live_drift" and not list(out.glob("*.wav"))
+    assert "REFUSED no_loop_window" in capsys.readouterr().out
+    assert json.loads((out / "drift_qa.json").read_text())["reason"] == "no_loop_window" and not list(out.glob("*.wav"))
     cli.main(["intros", "build", str(song), "--stems", str(tmp_path / "nowhere"), "--out", str(out)])
     assert "REFUSED no_stems" in capsys.readouterr().out
     with pytest.raises(SystemExit):
