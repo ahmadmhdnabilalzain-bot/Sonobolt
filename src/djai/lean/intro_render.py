@@ -125,7 +125,29 @@ def _choose(mix, stems, rate, plan, sections, att_g, bar_s, base, first_attack, 
     return {**p, "hook": hook, "snare": None if snare is None else snare[0], "slice": sl}
 
 
-def render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan: dict, *, level: str = "club",
+def render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan: dict, **kw) -> dict:
+    """``_render_edit`` below. A plan with ``bar_starts_s`` is first rendered on its measured bar starts; if that does not
+    build (no loop window, a retime refusal, a QA failure at every level), the same plan is rendered on the evenly spaced
+    grid it would have had without them, so the measured path never turns a song that builds that way into a refusal
+    (DJAI-406). ``fallback`` names which grid the returned edit used."""
+    out = _render_edit(mix, stems, rate, plan, **kw)
+    if not plan.get("bar_starts_s"):
+        return out
+    if out["status"] == "ok":
+        out["fallback"] = None
+        return out
+    even = {k: v for k, v in plan.items() if k not in ("bar_starts_s", "bar_starts_hit")}
+    again = _render_edit(mix, stems, rate, even, **kw)
+    if again["status"] == "ok":
+        again["fallback"] = "even_grid"
+        again["measured_reason"] = out.get("reason")
+        return again
+    out["fallback"] = "even_grid_also_refused"
+    out["even_reason"] = again.get("reason")
+    return out
+
+
+def _render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan: dict, *, level: str = "club",
                 family: str | None = None, bass_layer: bool | None = None, seed: int = 0,
                 sections: dict | None = None, tease: str = "tease", key=None) -> dict:
     """One edit for a ``plan_anchor`` result with ``status == "ok"`` and a loop. ``level``: the Transition Energy to try
@@ -142,10 +164,14 @@ def render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan: 
     out: dict = {"status": "refused", "reason": None, "flags": list(plan.get("flags", []))}
     drums, vocals, bass, other = (stems[k] for k in ("drums", "vocals", "bass", "other"))
     bg, n_bars = plan["b_groove_bar"], plan["n_bars"]
-    grid, hit = intro_loop.downbeat_grid(drums, rate, plan["b0_s"], plan["bar_s"], n_bars)
+    measured = bool(plan.get("bar_starts_s"))             # drift / tempo change: the song's own measured bar starts
+    if measured:
+        grid, hit = intro_loop.grid_from_plan(plan)
+    else:
+        grid, hit = intro_loop.downbeat_grid(drums, rate, plan["b0_s"], plan["bar_s"], n_bars)
     target = float(np.polyfit(np.arange(GRID_FIT_BARS + 1), grid[bg:bg + GRID_FIT_BARS + 1], 1)[0])   # the entry's local bar
     live = "whole_song_drift" in out["flags"] or "tempo_change_later" in out["flags"]
-    pick = intro_loop.pick_loop(intro_loop.score_windows(drums, vocals, other, rate, grid, hit, bg, n_bars, target),
+    pick = intro_loop.pick_loop(intro_loop.score_windows(drums, vocals, other, rate, grid, hit, bg, n_bars, target, measured=measured),
                                 intro_loop.TIE_SHARE_LIVE if live else intro_loop.TIE_SHARE)
     out["loop_candidates"] = pick["candidates"]
     if pick["status"] != "ok":
@@ -167,7 +193,7 @@ def render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan: 
     for edge in ("start_s", "end_s"):
         t = intro_loop.attack_near(to_mono(ref), rate, getattr(win, edge))
         setattr(win, edge, getattr(win, edge) if t is None else t)
-    st = intro_loop.stretch_window(src, rate, win.start_s, win.end_s, target)
+    st = intro_loop.stretch_any(src, rate, win, target)
     out["stretch"] = {k: st[k] for k in ("tempo", "stretched", "engine")}
     if st["status"] != "ok":
         out["reason"] = st["reason"]
@@ -182,7 +208,7 @@ def render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan: 
     body = mix[g:int(round(grid[min(bg + intro_loop.BODY_BARS, len(grid) - 1)] * rate))]
     bass_unit = None                                       # the bass stem looped like the drums, unit scale, no bar gains
     if tease_on:
-        bst = intro_loop.stretch_window(bass, rate, win.start_s, win.end_s, target)     # the same ratio as the drums
+        bst = intro_loop.stretch_any(bass, rate, win, target)     # the same ratio as the drums
         if bst["status"] != "ok":
             out["reason"] = bst["reason"]
             return out
@@ -292,6 +318,9 @@ def render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan: 
     out["reason"] = "qa_failed: " + ", ".join(qa.failed)
     out["qa"] = qa
     return out
+
+
+render_edit.__wrapped__ = _render_edit            # inspect.signature(render_edit) reports the real parameters
 
 
 def sections_from_record(rec: dict) -> dict | None:
