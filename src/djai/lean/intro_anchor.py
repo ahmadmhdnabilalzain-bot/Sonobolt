@@ -450,7 +450,7 @@ def plan_from_measurements(*, first_audible, downbeats, attack_all, levels_all=N
         out["flags"].append("whole_song_outliers")      # tracker downbeats in the wrong place elsewhere: reported only
     if whole["drift"] or grid_mode == "dynamic":
         out["flags"].append("whole_song_drift")         # the grid bends somewhere: reported; the intro needs only its local region
-    drift = []
+    measured = False        # plan on the song's own measured bar starts (`bar_starts_s`): local grid drifts or the tempo changes
     if not chk["ok"]:
         # the 8-bar window is not one straight grid (live playing). DJAI-406: that is not a refusal. Judge the short local
         # window (entry to entry + 2 bars, shifted like the long one); steady there -> plan normally, `live_drift_local_ok`
@@ -470,9 +470,7 @@ def plan_from_measurements(*, first_audible, downbeats, attack_all, levels_all=N
             out["flags"].append("live_drift_local_ok")
         else:
             out["flags"].append("live_drift")
-            sel = db >= out["b_groove_s"] - bar_s / 2.0
-            starts = np.where(np.isnan(att[sel]), db[sel], att[sel])
-            out["bar_starts_s"] = [round(float(t), 4) for t in starts if t <= duration_s]
+            measured = True
     if beats is not None:
         ev = tempo_change_flags(beats)["events"]
         lo, hi = out["b_groove_s"], out["b_groove_s"] + GRID_CHECK_BARS * bar_s
@@ -488,16 +486,17 @@ def plan_from_measurements(*, first_audible, downbeats, attack_all, levels_all=N
         if inside and not (real and not tight):
             out["flags"].append("tempo_event_ignored")      # under 1 % or the window's own fit is near perfect: the detector is off
         elif real:
-            drift.append("tempo_change")
+            out["flags"].append("tempo_change")     # DJAI-406: no refusal; planned on the measured bar starts, flagged grid-unsafe
             out["detail"] = {"tempo_events": inside, "window_median_abs_ms": chk["median_abs_ms"]}
+            measured = True
         if any(e["at_s"] > hi for e in ev):
             out["flags"].append("tempo_change_later")   # after the entry region: the loop search keeps to its tempo (intro_loop)
         elif any(e["at_s"] <= lo + bar_s / 4.0 for e in ev):
             out["flags"].append("tempo_change_before")
-    if drift:
-        out["flags"].extend(sorted(set(drift)))
-        out["reason"] = drift[0]
-        return out
+    if measured:
+        sel = db >= out["b_groove_s"] - bar_s / 2.0
+        starts = np.where(np.isnan(att[sel]), db[sel], att[sel])
+        out["bar_starts_s"] = [round(float(t), 4) for t in starts if t <= duration_s]
 
     dj = dj_info(drums_db, bg, bar_s)
     out["has_dj_intro"] = dj

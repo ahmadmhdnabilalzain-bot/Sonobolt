@@ -50,3 +50,34 @@ def test_drifting_even_locally_plans_on_the_measured_bar_starts():
 def test_a_steady_song_has_neither_flag():
     p, _ = _plan([2.0] * 90)
     assert p["status"] == "ok" and "live_drift" not in p["flags"] and "live_drift_local_ok" not in p["flags"]
+
+
+# ---- the owner's real songs 09, 18, 20 (numbers only, tests/fixtures/intro_real). Each was refused `live_drift` on main.
+def _real(n):
+    from test_lean_intro_real import plan
+    return plan(n)
+
+
+def test_song_09_tempo_change_in_the_window_plans_on_measured_bar_starts():
+    """137.5 -> 120.6 BPM at 73 s, inside the window (12 % bar change): main refused. Planned and flagged now."""
+    p = _real("09")
+    assert p["status"] == "ok", p
+    assert "tempo_change" in p["flags"] and "live_drift" in p["flags"]
+    s = np.array(p["bar_starts_s"])
+    assert len(s) > 100 and np.all(np.diff(s) > 0) and s[-1] <= p["duration_s"]
+    assert abs(s[0] - p["b_groove_s"]) < p["bar_s"]
+
+
+def test_song_18_live_drift_plans_on_measured_bar_starts():
+    p = _real("18")
+    assert p["status"] == "ok", p
+    assert "live_drift" in p["flags"]
+    s = np.array(p["bar_starts_s"])
+    assert len(s) > 20 and np.all(np.diff(s) > 0) and s[-1] <= p["duration_s"]
+
+
+def test_song_20_is_steady_in_the_short_local_window():
+    p = _real("20")
+    assert p["status"] == "ok", p
+    assert "live_drift_local_ok" in p["flags"] and "live_drift" not in p["flags"]
+    assert p["grid_check"]["local_window"]["ok"] and not p["grid_check"]["first_8_bars"]["ok"]

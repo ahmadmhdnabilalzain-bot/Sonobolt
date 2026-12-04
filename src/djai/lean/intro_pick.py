@@ -34,7 +34,7 @@ INFO_FLAGS = frozenset({"whole_song_drift", "whole_song_outliers", "tempo_change
 # Flags that really make a grid-timed effect unsafe: with no usable bar grid, the bar-long effects (riser, snare roll,
 # width collapse, scratch, bass drop-out) land off the beat. Only these select the fallback rule, which keeps the beat-level
 # safe default.
-GRID_UNSAFE_FLAGS = frozenset({"live_drift", "tempo_fold_failed"})
+GRID_UNSAFE_FLAGS = frozenset({"live_drift", "tempo_change", "tempo_fold_failed"})
 # Clean = the matrix pick reduced to mute / crossfade / HPF sweep, per rule (the mute and the crossfade are under every
 # level). Rules with no sweep of their own take the sweep in Clean, so no level ends bare.
 CLEAN = {1: ["hp_sweep"], "1b": ["hp_sweep"], 2: ["hp_sweep"], 3: ["hp_sweep"], 4: ["hp_sweep"], 5: ["hp_sweep"],

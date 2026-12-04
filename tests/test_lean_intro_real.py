@@ -30,7 +30,7 @@ def load(n: str) -> dict:
 def plan(n: str, **kw) -> dict:
     d = load(n)
     db, dbb, fb = d["db"], np.array(d["drums_db_per_bar"], float), d["bar_s_first8"]
-    dur = float(db[-1] + 2 * fb)
+    dur = float(d.get("duration_s") or db[-1] + 2 * fb)
 
     def bars(b0, bar_s):
         t = b0 + np.arange(int((dur - b0) // bar_s)) * bar_s
