@@ -1,4 +1,4 @@
-"""Mastering for Mix and Intros output (owner decision 3 Dec 2026; replaces the -3 dBTP ceiling of DJAI-068).
+"""Mastering for Mix output (owner decision 3 Dec 2026; replaces the -3 dBTP ceiling of DJAI-068).
 
 Spec, in the owner's order of priority:
 
@@ -97,13 +97,24 @@ def family_of_decks(decks) -> str | None:
 
 
 def detect_family(track_dir) -> dict | None:
-    """The engine's genre result for an analysed song dir (``genre.detect_track``, rhythm and tempo only; family, score and
-    margin as plain numbers), or None."""
+    """The genre family of an analysed song dir: the record's ``genre`` block (``profile.json``, then ``analysis.json``;
+    a block with a ``status`` or no ``family`` is not a result), else ``genre.detect_track`` (rhythm and tempo only),
+    else None. Returns ``{family, ...}`` as plain numbers."""
+    import json
+    from pathlib import Path
+    for name in ("profile.json", "analysis.json"):
+        try:
+            g = (json.loads((Path(track_dir) / name).read_text(encoding="utf-8")) or {}).get("genre")
+        except (OSError, ValueError):
+            continue
+        if isinstance(g, dict) and "status" not in g and g.get("family"):
+            return {"family": g["family"], "source": name}
     try:
         from . import genre
         r = genre.detect_track(track_dir, use_tags=False)
-        return {"family": r["family"], "family_score": float(r["family_score"]), "margin": float(r["margin"])}
-    except Exception:                      # no analysis files or stems yet: the master falls back to the default band
+        return {"family": r["family"], "family_score": float(r["family_score"]), "margin": float(r["margin"]),
+                "source": "genre.detect_track"}
+    except Exception:                      # no analysis files or stems yet: the master falls back to the shared band
         return None
 
 

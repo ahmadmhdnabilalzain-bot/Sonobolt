@@ -3,7 +3,7 @@
 # usage: scripts/ship.sh "PR title" "PR body"
 set -e
 cd "$(git rev-parse --show-toplevel)"
-B=$(git branch --show-current); R=ahmadmhdnabilalzain-bot/djai-engine
+B=$(git branch --show-current); R=ahmadmhdnabilalzain-bot/Sonobolt
 git fetch -q origin main
 git -c user.name="Claude" -c user.email="noreply@anthropic.com" merge -q --no-edit origin/main
 git push -q -u origin "$B"

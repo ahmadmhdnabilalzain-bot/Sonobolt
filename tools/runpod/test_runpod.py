@@ -40,7 +40,8 @@ STEMS_ORDER = ["stems-finetune-smoke", "listen-render", "eval-scoreboard", "eval
                "train-bass", "train-bass-cont", "eval-parts", "listen-render"]    # listen-render: baseline, then best    # docs/stems/LAUNCH-ORDER.md
 
 
-NOT_STEMS = {"alm-ear-test"}          # the one job outside tools/stemtrain (DJAI-310); its own test below
+OWN3 = {"own3-baseline", "own3-surgery", "own3-train", "own3-eval"}          # tools/runpod/own3; tests at the end of this file
+NOT_STEMS = {"alm-ear-test"} | OWN3          # jobs outside tools/stemtrain (alm-ear-test DJAI-310; its own test below)
 
 
 def test_every_committed_job_is_valid_and_costed_within_the_cap():
@@ -418,7 +419,7 @@ def test_sweep_ends_only_our_pods_an_hour_past_their_deadline():
     pods = [{"id": "old", "name": f"sonobolt-run-smoke-{now - 3601}", "desiredStatus": "RUNNING"},
             {"id": "live", "name": f"sonobolt-run-smoke-{now + 600}", "desiredStatus": "RUNNING"},
             {"id": "grace", "name": f"sonobolt-run-smoke-{now - 3000}", "desiredStatus": "RUNNING"},
-            {"id": "other", "name": f"sonobolt-gpu-test", "desiredStatus": "RUNNING"},
+            {"id": "other", "name": "sonobolt-gpu-test", "desiredStatus": "RUNNING"},
             {"id": "plain", "name": "sonobolt-run-smoke", "desiredStatus": "RUNNING"}]
     api = FakeApi(pods=pods)
     assert R.sweep(api, now) == 0 and api.terminated == ["old"]
@@ -466,3 +467,402 @@ def test_mirror_zips_text_outputs_into_the_draft_release_and_refuses_audio(tmp_p
     (R.OUT / "eval-scoreboard" / "vocals.flac").write_bytes(b"fLaC")
     calls.clear()
     assert R.mirror(run) == 0 and calls == []                    # audio never leaves through the mirror
+
+
+# ------------------------------------------------------------------ DNS retry, GraphQL fallback, loud failure
+import socket  # noqa: E402
+import urllib.error  # noqa: E402
+
+D = R.D
+
+
+def dns_error():
+    return urllib.error.URLError(socket.gaierror(-2, "Name or service not known"))
+
+
+class FakeResp:
+    def __init__(self, payload):
+        self.payload = payload
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+    def read(self):
+        return json.dumps(self.payload).encode()
+
+
+@pytest.fixture
+def net(monkeypatch):
+    """urllib replaced: `hosts` maps a hostname to a list of answers (an exception is raised, anything else returned)."""
+    calls, hosts = [], {}
+
+    def urlopen(req, timeout=0):
+        host = req.full_url.split("/")[2]
+        calls.append((host, req.get_method(), req.data))
+        ans = hosts[host].pop(0) if len(hosts[host]) > 1 else hosts[host][0]
+        if isinstance(ans, Exception):
+            raise ans
+        return FakeResp(ans)
+
+    monkeypatch.setattr(D.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(D, "SLEEP", lambda s: calls.append(("sleep", s)))
+    monkeypatch.setenv("RUNPOD_API_KEY", "k")
+    return calls, hosts
+
+
+def test_dns_failure_is_retried_with_backoff_then_succeeds(net):
+    calls, hosts = net
+    hosts["rest.runpod.io"] = [dns_error(), [{"id": "a"}]]
+    assert D.list_pods() == [{"id": "a"}]
+    assert [c for c in calls if c[0] == "sleep"] == [("sleep", 2)] and "api.runpod.io" not in {c[0] for c in calls}
+
+
+def test_rest_host_down_falls_back_to_graphql(net):
+    calls, hosts = net
+    hosts["rest.runpod.io"] = [dns_error()]
+    hosts["api.runpod.io"] = [{"data": {"myself": {"pods": [{"id": "g", "name": "sonobolt-run-x-1", "desiredStatus": "RUNNING"}]}}}]
+    assert D.list_pods()[0]["id"] == "g"
+    assert [c[0] for c in calls if c[0] != "sleep"] == ["rest.runpod.io"] * 3 + ["api.runpod.io"]      # 3 tries, then GraphQL
+    assert [c for c in calls if c[0] == "sleep"] == [("sleep", 2), ("sleep", 4)]
+    assert b"myself { pods { id name desiredStatus } }" in calls[-1][2]
+
+
+def test_both_hosts_down_raises_naming_both(net):
+    _, hosts = net
+    hosts["rest.runpod.io"] = [dns_error()]
+    hosts["api.runpod.io"] = [dns_error()]
+    with pytest.raises(D.HostUnreachable) as e:
+        D.list_pods()
+    assert "rest.runpod.io" in str(e.value) and "api.runpod.io" in str(e.value)
+
+
+def test_http_errors_are_not_retried_or_rerouted(net):
+    calls, hosts = net
+    hosts["rest.runpod.io"] = [urllib.error.HTTPError("u", 401, "no", {}, io.BytesIO(b""))]
+    with pytest.raises(urllib.error.HTTPError):
+        D.list_pods()
+    assert [c[0] for c in calls] == ["rest.runpod.io"]
+
+
+def test_terminate_uses_graphql_when_rest_host_is_down(net):
+    calls, hosts = net
+    hosts["rest.runpod.io"] = [dns_error()]
+    hosts["api.runpod.io"] = [{"data": {"podTerminate": None, "myself": {"pods": []}}}]
+    assert D.terminate("pod9") is True
+    muts = [c for c in calls if c[0] == "api.runpod.io" and b"podTerminate" in c[2]]
+    assert muts and b"pod9" in muts[0][2]
+
+
+def test_sweep_main_prints_one_error_naming_the_host_and_exits_1(monkeypatch, capsys):
+    def boom(*a):
+        raise D.HostUnreachable("rest.runpod.io and api.runpod.io")
+    monkeypatch.setattr(R.Api, "pods", staticmethod(boom))
+    assert R.main(["runner.py", "sweep"]) == 1
+    out = capsys.readouterr().out
+    assert out.count("::error::") == 1 and "rest.runpod.io" in out
+
+
+def test_sweep_lists_our_pods_with_status_and_deadline(capsys):
+    now = 2_000_000_000
+    api = FakeApi(pods=[{"id": "p1", "name": f"sonobolt-run-smoke-{now + 600}", "desiredStatus": "RUNNING"},
+                        {"id": "p2", "name": "sonobolt-gpu-test", "desiredStatus": "RUNNING"}])
+    assert R.sweep(api, now) == 0
+    out = capsys.readouterr().out
+    assert "pods seen: 1" in out and "p1" in out and "RUNNING" in out and "deadline in 600 s" in out and "p2" not in out.split("pods seen")[1].split("running within")[0]
+
+
+# ------------------------------------------------------------------ own3-* jobs (docs/stems/OWN-3STEM-MODEL.md)
+def test_own3_jobs_are_valid_bounded_and_text_or_weights_only():
+    jobs, b = R.load("jobs.json"), R.load("budget.json")
+    assert OWN3 <= set(jobs["jobs"])
+    for name in OWN3:
+        j = R.validate_job(name, jobs)
+        assert j["entry"].startswith("tools/runpod/own3/") and "tools/runpod/own3" in j["ship"]
+        assert j["max_price_per_hr"] <= 0.80 and j["max_hours"] <= 5.5 and 0 < j["dispatch_max_usd"] <= b["per_run_cap_usd"]
+        assert 0 < j["est_usd_low"] <= j["est_usd_high"] <= j["dispatch_max_usd"] + 1e-9 or name == "own3-train"
+        assert j["weights_release"] == "djai-private-own3-weights-20261203" and R.RELEASE.fullmatch(j["weights_release"])
+        assert j["weights_globs"] == ["*.ckpt", "*.pt", "*.pth", "*.safetensors"]          # weights to the draft release, never audio
+        assert "own3_eval.py" in " ".join(j["ship"]) or name == "own3-surgery"
+
+
+def test_own3_baseline_costs_one_to_two_dollars_and_takes_no_version():
+    j = R.validate_job("own3-baseline", R.load("jobs.json"))
+    assert (j["est_usd_low"], j["est_usd_high"]) == (1.0, 2.0) and j["dispatch_max_usd"] >= 2.0
+    assert j["inputs"] is None and "versions" not in j
+    with pytest.raises(R.Refused, match="takes no version"):
+        R.with_version(j, "f1")
+
+
+def test_own3_train_stage_is_the_version_and_inputs_chain_through_the_weights_release():
+    jobs = R.load("jobs.json")
+    j = R.validate_job("own3-train", jobs)
+    assert j["versions"] == ["f1", "f2", "d1", "f1-cont", "f2-cont", "d1-cont"]
+    for v in j["versions"]:
+        assert R.with_version(j, v)["version"] == v
+    for bad in ["", "f3", "F1", "f1cont"]:
+        with pytest.raises(R.Refused, match="needs version"):
+            R.with_version(j, bad)
+    vi = j["version_inputs"]
+    assert set(vi) == set(j["versions"])
+    init = "own3-surgery-*-own3_init.pt"
+    assert vi["f1"] == [init]
+    assert set(vi["f2"]) == {"own3-train-*-own3_f1_best.pt", init}          # F2/D1 also need the surgery output (--base)
+    assert {"own3-train-*-own3_f2_best.pt", init, "own3-data-*.tar"} == set(vi["d1"])
+    for st in ("f1", "f2", "d1"):                                           # a resume restores the whole --out of the last dispatch
+        assert set(vi[f"{st}-cont"]) == set(vi[st]) | {f"own3-train-*-own3_{st}_{x}" for x in ("best.pt", "last.pt", "resume-state.pt", "resume-adam.pt")}
+        assert not any("resume" in x for x in vi[st])                       # a fresh start asks for none (the download would fail)
+    assert j["inputs"] == {"release": "djai-private-runpod-out", "patterns": ["runpod-own3-baseline-*.zip"]}     # R0's numbers
+    assert R.fnmatch.fnmatch("own3-train-123-own3_f1_best.pt", vi["f2"][0] if "f1_best" in vi["f2"][0] else vi["f2"][1])
+    assert R.fnmatch.fnmatch("own3-surgery-9-own3_init.pt", init)
+    assert R.fnmatch.fnmatch("own3-train-77-own3_f2_resume-adam.pt", "own3-train-*-own3_f2_resume-adam.pt")
+
+
+def test_own3_eval_versions_name_the_checkpoint_and_need_r0():
+    j = R.validate_job("own3-eval", R.load("jobs.json"))
+    assert j["versions"] == ["init", "f1", "f2", "d1"] and j["inputs"]["patterns"] == ["runpod-own3-baseline-*.zip"]
+    assert set(j["version_inputs"]) == set(j["versions"])
+
+
+def test_own3_surgery_ships_the_whole_lean_tree_so_the_t1a_module_arrives_with_it():
+    j = R.validate_job("own3-surgery", R.load("jobs.json"))
+    assert "src/djai/lean" in j["ship"] and j["inputs"] is None and j["dispatch_max_usd"] <= 1.0
+
+
+def test_own3_scripts_name_every_input_the_jobs_promise():
+    sh = Path(__file__).parent.joinpath("own3", "pod.sh").read_text()
+    for needle in ["own3_eval.py reach", "licence_safe_fetch.py fetch", "OWN3_MIN_TRACKS", "finish 4", "tools.stemtrain.own3.train",
+                   "--stage", "--init", "--base", "--data", "--max-usd", "--usd-per-hour", "--max-seconds", "resume-state.pt", "resume-adam.pt", "djai.lean.stems_sonobolt surgery", "--heads drums,bass,vocal", "stems_sonobolt.py is not in this tree", "own3_r0.json",
+                   "runpod-own3-baseline-", "held-out track is in the training data"]:
+        assert needle in sh, needle
+    for mode in ["baseline", "surgery", "train", "eval"]:
+        assert f"pod.sh {mode}" in Path(__file__).parent.joinpath("own3", f"{mode}.sh").read_text()
+
+
+@pytest.mark.parametrize("name,version", [("own3-baseline", ""), ("own3-surgery", ""), ("own3-train", "f1"), ("own3-eval", "f2")])
+def test_own3_read_only_runs_end_to_end_without_creating_a_pod(name, version, monkeypatch, tmp_path):
+    """read-only = dryrun: balance, prices, the plan, the budget, pods listing. No pod, no key use beyond reads."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("JOB", name)
+    monkeypatch.setenv("JOB_VERSION", version)
+    api = FakeApi(balance=13.5, rows=ROWS)
+    assert R.dryrun(api) == 0
+    assert api.created == [] and api.terminated == []
+    rep = json.loads(Path("runpod-out/readonly.json").read_text())
+    assert rep["job"] == name and rep["plan"] and rep["balance"] == 13.5
+
+
+def test_own3_pod_is_named_with_its_deadline_and_gets_the_stage_but_no_secret(paid_env, tmp_path):
+    job = {**json.loads(Path(R.HERE / "jobs.json").read_text())["jobs"]["own3-train"], "name": "own3-train", "version": "f1"}
+    api = FakeApi()
+    api.address = lambda pid, s: None
+    t = R.time.time()
+    R.run_pod(api, job, ROWS[1], 3000, 0.02, ("k", "ssh-ed25519 PUB"), tmp_path)
+    body = api.created[0]
+    assert body["name"].startswith("sonobolt-run-own3-train-") and R.deadline_of(body["name"]) == int(body["env"]["POD_EXPIRES_AT"])
+    assert abs(R.deadline_of(body["name"]) - (t + 3000)) < 5 and R.is_ours(body)
+    assert body["env"]["JOB_VERSION"] == "f1" and body["env"]["JOB_ENTRY"] == "tools/runpod/own3/train.sh"
+    assert set(body["env"]) == {"PUBLIC_KEY", "POD_EXPIRES_AT", "JOB_ENTRY", "FETCH_S", "JOB_VERSION"}
+    assert api.terminated == ["pod1"]
+
+
+def test_own3_paid_life_is_cut_to_max_usd(paid_env, monkeypatch):
+    job = {**json.loads(Path(R.HERE / "jobs.json").read_text())["jobs"]["own3-baseline"], "gpus": JOB["gpus"]}
+    paid_env["jobs.json"] = {"jobs": {"own3-baseline": job}}
+    monkeypatch.setenv("JOB", "own3-baseline")
+    monkeypatch.setenv("MAX_USD", "0.80")
+    seen = {}
+    R.run(FakeApi(), lambda api, j, g, life, disk, keys, wd: seen.update(life=life) or {"ended": "done", "exit_code": 0})
+    assert seen["life"] <= (0.80 / (0.27 + 0.01)) * 3600 - 300 + 1           # (price + disk) x life <= max_usd, less the safety margin
+    monkeypatch.setenv("MAX_USD", "6.50")
+    with pytest.raises(R.Refused, match="at most"):
+        R.run(FakeApi(), lambda *a: pytest.fail("no pod"))
+
+
+# ------------------------------------------------------------------ pod creation through GraphQL when rest.runpod.io does not resolve
+# Every transport is a mock: no test here reaches RunPod or the network.
+BODY = {"name": "sonobolt-run-smoke-1796400000", "imageName": "runpod/pytorch:1.6.0-cu1281-torch2130-ubuntu2204", "gpuTypeIds": ["NVIDIA RTX A5000"],
+        "gpuCount": 1, "cloudType": "SECURE", "interruptible": False, "containerDiskInGb": 80, "volumeInGb": 0, "ports": ["22/tcp"],
+        "minVCPUPerGPU": 4, "minRAMPerGPU": 16, "dockerEntrypoint": ["/bin/bash", "-c"],
+        "dockerStartCmd": ['echo "$HOME" && echo \'quoted\' $(date)\nexit 0\n'],
+        "env": {"PUBLIC_KEY": "ssh-ed25519 AAAA t", "POD_EXPIRES_AT": "1796400000", "JOB_ENTRY": "tools/x/e.sh", "FETCH_S": "600"}}
+
+
+class FakeGql:
+    """Answers the two introspection reads and records every query; `create` is what the mutation does."""
+
+    def __init__(self, create=None, inputs=R.GQL_CREATE_FIELDS, pod_fields=("id", "name", "costPerHr", "volumeInGb")):
+        self.queries, self.create, self.inputs, self.pod_fields = [], create, inputs, pod_fields
+
+    def __call__(self, q):
+        self.queries.append(q)
+        if "__type" in q:
+            names = self.inputs if "inputFields" in q else self.pod_fields
+            return {"__type": {("inputFields" if "inputFields" in q else "fields"): [{"name": n} for n in names]}}
+        if self.create is None:
+            return {"podFindAndDeployOnDemand": {"id": "gqlpod", "costPerHr": 0.27, "volumeInGb": 0}}
+        return self.create(q)
+
+    def mutations(self):
+        return [q for q in self.queries if q.startswith("mutation")]
+
+
+def dns_down(body):
+    raise R.D.HostUnreachable("rest.runpod.io")
+
+
+def test_rest_create_ok_never_touches_graphql():
+    gql = FakeGql()
+    assert R.create_pod(BODY, rest=lambda b: {"id": "restpod", "costPerHr": 0.27}, gql=gql) == {"id": "restpod", "costPerHr": 0.27}
+    assert gql.queries == []
+
+
+def test_rest_dns_failure_creates_the_same_pod_through_graphql():
+    gql = FakeGql()
+    pod = R.create_pod(BODY, rest=dns_down, gql=gql)
+    assert pod == {"id": "gqlpod", "costPerHr": 0.27, "volumeInGb": 0, "_via": "graphql"}
+    (m,) = gql.mutations()
+    for needle in ['name: "sonobolt-run-smoke-1796400000"', 'imageName: "runpod/pytorch:1.6.0-cu1281-torch2130-ubuntu2204"',
+                   'gpuTypeId: "NVIDIA RTX A5000"', "cloudType: SECURE", "gpuCount: 1", "volumeInGb: 0", "containerDiskInGb: 80",
+                   "minVcpuCount: 4", "minMemoryInGb: 16", 'ports: "22/tcp"', '{key: "PUBLIC_KEY", value: "ssh-ed25519 AAAA t"}',
+                   '{key: "POD_EXPIRES_AT", value: "1796400000"}', '{key: "JOB_ENTRY"', "podFindAndDeployOnDemand", "id costPerHr volumeInGb"]:
+        assert needle in m, needle
+    assert "interruptible" not in m and "networkVolume" not in m          # secure cloud, no volume: as the REST body
+    # the start script is carried whole as `/bin/bash -c '<script>'` inside one GraphQL string
+    import shlex
+    args = json.loads(m.split("dockerArgs: ", 1)[1].split(', ports:', 1)[0])
+    assert shlex.split(args) == ["/bin/bash", "-c", BODY["dockerStartCmd"][0]]
+    assert len(gql.queries) == 3 and "__type" in gql.queries[0] and "__type" in gql.queries[1]          # introspection first, then one create
+
+
+def test_graphql_create_with_a_volume_in_the_body_is_refused_unsent():
+    gql = FakeGql()
+    with pytest.raises(RuntimeError, match="volume"):
+        R.create_pod({**BODY, "volumeInGb": 20}, rest=dns_down, gql=gql)
+    assert gql.mutations() == []
+
+
+def test_graphql_missing_fields_stop_before_anything_is_sent():
+    gql = FakeGql(inputs=[f for f in R.GQL_CREATE_FIELDS if f != "dockerArgs"])
+    with pytest.raises(RuntimeError, match=r"no field\(s\) \['dockerArgs'\]; nothing was sent"):
+        R.create_pod(BODY, rest=dns_down, gql=gql)
+    assert gql.mutations() == []
+    gql = FakeGql(pod_fields=("id", "name"))                                    # no costPerHr: the price could not be read
+    with pytest.raises(RuntimeError, match=r"Pod has no field"):
+        R.create_pod(BODY, rest=dns_down, gql=gql)
+    assert gql.mutations() == []
+
+
+@pytest.mark.parametrize("err", [http_error(500, b'{"error":"There are no instances currently available"}'), http_error(401, b"unauthorized"),
+                                 http_error(400, b"bad request"), TimeoutError("timed out")])
+def test_any_rest_answer_or_timeout_keeps_todays_behaviour_and_never_calls_graphql(err):
+    gql = FakeGql()
+
+    def rest(b):
+        raise err
+    with pytest.raises(type(err)):
+        R.create_pod(BODY, rest=rest, gql=gql)
+    assert gql.queries == []
+
+
+def test_run_pod_refuses_a_graphql_pod_dearer_than_the_plan_and_terminates_it(paid_env, tmp_path):
+    api = FakeApi()
+    gql = FakeGql(create=lambda q: {"podFindAndDeployOnDemand": {"id": "gqlpod", "costPerHr": 0.95, "volumeInGb": 0}})
+    api.create = lambda body: R.create_pod(body, rest=dns_down, gql=gql)
+    rec = R.run_pod(api, {**JOB, "name": "smoke"}, ROWS[1], 3600, 0.02, ("k", "pub"), tmp_path)          # ROWS[1]: listed 0.27
+    assert rec["ended"].startswith("refused") and api.terminated == ["gqlpod"] and rec["pod_id"] == "gqlpod"
+
+
+def test_run_pod_refuses_a_graphql_pod_whose_price_is_unknown_and_terminates_it(paid_env, tmp_path):
+    api = FakeApi()
+    gql = FakeGql(create=lambda q: {"podFindAndDeployOnDemand": {"id": "gqlpod", "costPerHr": None}})
+    api.create = lambda body: R.create_pod(body, rest=dns_down, gql=gql)
+    rec = R.run_pod(api, {**JOB, "name": "smoke"}, ROWS[1], 3600, 0.02, ("k", "pub"), tmp_path)
+    assert rec["ended"] == "refused: the GraphQL answer gave no price for the pod" and api.terminated == ["gqlpod"]
+
+
+def test_graphql_pod_at_the_listed_price_goes_on_to_the_ssh_step(paid_env, tmp_path):
+    api = FakeApi()
+    api.address = lambda pid, s: None                                                # stops at "no public SSH", the step after the checks
+    gql = FakeGql()
+    api.create = lambda body: R.create_pod(body, rest=dns_down, gql=gql)
+    rec = R.run_pod(api, {**JOB, "name": "smoke"}, ROWS[1], 3600, 0.02, ("k", "pub"), tmp_path)
+    assert rec["ended"] == "no public SSH address within the boot limit" and rec["pod_id"] == "gqlpod" and api.terminated == ["gqlpod"]
+
+
+def test_graphql_timeout_after_send_sweeps_our_pods_by_name_then_stops(paid_env, tmp_path):
+    api = FakeApi(pods=[{"id": "maybe", "name": "sonobolt-run-smoke-1796400000", "desiredStatus": "RUNNING"},
+                        {"id": "theirs", "name": "owner-pod", "desiredStatus": "RUNNING"}])
+    seen = []
+
+    def create(q):
+        seen.append(q)
+        raise TimeoutError("timed out")
+
+    gql = FakeGql(create=create)
+    api.create = lambda body: R.create_pod(body, rest=dns_down, gql=gql)
+    with pytest.raises(R.CreateFailed):
+        R.run_pod(api, {**JOB, "name": "smoke"}, ROWS[1], 3600, 0.02, ("k", "pub"), tmp_path)
+    assert api.terminated == ["maybe"] and len(seen) == 1          # swept by name (ours only), one create attempt
+
+
+def test_paid_run_makes_one_graphql_create_attempt_after_an_unclear_outcome(paid_env):
+    api = FakeApi(pods=[{"id": "maybe", "name": "sonobolt-run-smoke-1", "desiredStatus": "RUNNING"}])
+    tries = []
+
+    def create(q):
+        tries.append(q)
+        raise RuntimeError("GraphQL: something unexpected")
+
+    gql = FakeGql(create=create)
+    api.create = lambda body: R.create_pod(body, rest=dns_down, gql=gql)
+    assert R.run(api) == 1 and len(tries) == 1 and api.terminated == ["maybe"]          # no second card, no second pod
+    assert "create failed" in json.loads(Path("runpod-out/run.json").read_text())["ended"]
+
+
+def test_graphql_no_capacity_tries_the_next_card_without_a_sweep(paid_env, tmp_path):
+    api = FakeApi(pods=[{"id": "other", "name": "sonobolt-run-smoke-1", "desiredStatus": "RUNNING"}])
+
+    def create(q):
+        raise RuntimeError("GraphQL: There are no longer any instances available with the requested specifications")
+
+    gql = FakeGql(create=create)
+    api.create = lambda body: R.create_pod(body, rest=dns_down, gql=gql)
+    assert R.run_pod(api, {**JOB, "name": "smoke"}, ROWS[1], 3600, 0.02, ("k", "pub"), tmp_path) is None
+    assert api.terminated == []
+
+
+def test_graphql_answer_without_a_pod_id_is_an_unclear_outcome(paid_env, tmp_path):
+    api = FakeApi(pods=[{"id": "maybe", "name": "sonobolt-run-smoke-1", "desiredStatus": "RUNNING"}])
+    gql = FakeGql(create=lambda q: {"podFindAndDeployOnDemand": None})
+    api.create = lambda body: R.create_pod(body, rest=dns_down, gql=gql)
+    with pytest.raises(R.CreateFailed):
+        R.run_pod(api, {**JOB, "name": "smoke"}, ROWS[1], 3600, 0.02, ("k", "pub"), tmp_path)
+    assert api.terminated == ["maybe"]
+
+
+def test_cleanup_and_sweep_find_a_graphql_created_pod_by_name(paid_env):
+    now = int(R.time.time())
+    api = FakeApi(pods=[{"id": "gqlpod", "name": f"sonobolt-run-own3-baseline-{now - 7200}", "desiredStatus": "RUNNING"}])
+    assert R.sweep(api, now) == 0
+    assert api.terminated == ["gqlpod"]          # the sweep lists pods through D.list_pods, which falls back to GraphQL; pod names are the same
+
+
+def test_graphql_create_check_reports_missing_fields_read_only():
+    ok = R.graphql_create_check(FakeGql())
+    assert ok["ok"] and ok["input_missing"] == [] and ok["pod_missing"] == []
+    bad = R.graphql_create_check(FakeGql(inputs=("name",), pod_fields=("id",)))
+    assert not bad["ok"] and "dockerArgs" in bad["input_missing"] and bad["pod_missing"] == ["costPerHr"]
+
+
+def test_dryrun_prints_the_graphql_create_check_and_creates_nothing(paid_env, monkeypatch, capsys):
+    api = FakeApi()
+    api.create_check = lambda: R.graphql_create_check(FakeGql(inputs=("name",)))
+    monkeypatch.setenv("JOB", "smoke")
+    assert R.dryrun(api) == 0 and api.created == []
+    assert "GraphQL create fallback: NOT usable" in capsys.readouterr().out
+    assert json.loads(Path("runpod-out/readonly.json").read_text())["graphql_create"]["ok"] is False
+    api.create_check = lambda: (_ for _ in ()).throw(OSError("net down"))
+    assert R.dryrun(api) == 0                                                  # information only: never fails the read-only run

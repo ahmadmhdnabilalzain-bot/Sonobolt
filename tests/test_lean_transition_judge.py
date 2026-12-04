@@ -273,6 +273,7 @@ def _song(seconds: int, note_hz: float, beat_s: float, seed: int) -> np.ndarray:
     return (x + hit).astype(np.float32)
 
 
+@pytest.mark.slow
 def test_study_finds_a_blend_and_its_length(study):
     fade = 16 * SR
     a, b = _song(200, 220.0, 0.5, 1), _song(200, 523.0, 0.5, 2)
@@ -287,6 +288,7 @@ def test_study_finds_a_blend_and_its_length(study):
     assert set(t["band_envelope_2s"]) == {"subs", "bass", "low-mids", "mids", "presence", "air"}
 
 
+@pytest.mark.slow
 def test_study_writes_numbers_only_and_refuses_git(study, tmp_path, monkeypatch):
     assert not study.outside_git(TOOL)                      # this repository
     monkeypatch.setattr(study, "outside_git", lambda p: True)

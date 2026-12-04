@@ -53,7 +53,6 @@ import json
 import math
 import re
 import time
-import unicodedata
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -61,6 +60,7 @@ from typing import Protocol
 
 import numpy as np
 
+from . import textkey
 from .audio_io import to_mono
 
 ANALYSIS_RATE = 22050
@@ -396,8 +396,8 @@ class EnergyProvider(Protocol):
 
 
 def _words(s: str) -> list[str]:
-    s = unicodedata.normalize("NFKD", s or "").encode("ascii", "ignore").decode().lower()
-    return re.sub(r"[^a-z0-9 ]+", " ", s).split()
+    """Title/artist tokens: NFKC + casefold, every script kept (Arabic, Cyrillic and CJK titles no longer vanish)."""
+    return textkey.tokens(s)
 
 
 def clean_title(title: str) -> str:
@@ -421,7 +421,7 @@ class ReccoBeatsProvider:
     def _get(self, path: str, **params):
         url = f"{self.base}/{path}" + (("?" + urllib.parse.urlencode(params)) if params else "")
         req = urllib.request.Request(url, headers={"Accept": "application/json",
-                                                   "User-Agent": "djai-engine/0.1 (energy lookup)"})
+                                                   "User-Agent": "sonobolt/0.1 (energy lookup)"})
         last = None
         for attempt in range(3):
             try:

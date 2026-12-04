@@ -119,25 +119,26 @@ def vocal_overlap_spans(spans: list[tuple[int, np.ndarray]], rate: int) -> dict:
             "method": "50 ms vocal-stem RMS > deck p95-15 dB and > -45 dBFS on two decks"}
 
 
+def vocal_active(t: np.ndarray, rate: int, win_s: float = 0.05, ref: np.ndarray | None = None) -> np.ndarray:
+    """Per ``win_s`` window: is this deck's vocal stem active? RMS above (the reference's 95th percentile - 15 dB) and above
+    -45 dBFS; the reference is the whole stem (``ref``, default ``t`` itself). The one activity rule of the engine: the report,
+    the clash guard (``vocalguard``) and the critics use it. Stem bleed and the thresholds make it an estimate of singing."""
+    win = int(win_s * rate)
+    n = len(t) // win
+    db = 10 * np.log10(np.mean(t[:n * win].reshape(n, win).astype(np.float64) ** 2, axis=1) + 1e-12)
+    src = t if ref is None else ref
+    m = len(src) // win
+    rdb = 10 * np.log10(np.mean(src[:m * win].reshape(m, win).astype(np.float64) ** 2, axis=1)
+                        + 1e-12) if m else db
+    top = np.percentile(rdb[rdb > -90], 95) if np.any(rdb > -90) else -90
+    return (db > top - 15) & (db > -45)
+
+
 def vocal_overlap(tracks: list[np.ndarray], rate: int, win_s: float = 0.05,
                   refs: list[np.ndarray] | None = None) -> dict:
-    """Seconds where two or more decks' vocal stems are simultaneously active.
-
-    Activity = 50 ms RMS above (track 95th percentile - 15 dB) and above -45 dBFS.
-    Stem bleed and the threshold make this an estimate, not phonation truth.
-    """
-    win = int(win_s * rate)
-    acts = []
-    for k, t in enumerate(tracks):
-        n = len(t) // win
-        db = 10 * np.log10(np.mean(t[:n * win].reshape(n, win).astype(np.float64) ** 2, axis=1)
-                           + 1e-12)
-        src = refs[k] if refs is not None else t
-        m = len(src) // win
-        rdb = 10 * np.log10(np.mean(src[:m * win].reshape(m, win).astype(np.float64) ** 2, axis=1)
-                            + 1e-12) if m else db
-        ref = np.percentile(rdb[rdb > -90], 95) if np.any(rdb > -90) else -90
-        acts.append((db > ref - 15) & (db > -45))
+    """Seconds where two or more decks' vocal stems are simultaneously active (``vocal_active``'s rule).
+    Stem bleed and the threshold make this an estimate, not phonation truth."""
+    acts = [vocal_active(t, rate, win_s, None if refs is None else refs[k]) for k, t in enumerate(tracks)]
     n = min(len(a) for a in acts)
     both = np.sum(np.stack([a[:n] for a in acts]), axis=0) >= 2
     idx = np.nonzero(both)[0]
@@ -185,6 +186,7 @@ def build_report(st: RenderState, master: np.ndarray, lim: dict, gain_db: float,
         "join_techniques": [sh.technique for sh in p["shapes"]],
         "tempo_cuts": cut_rows,
         "client_notes": [r["note"] for r in cut_rows],
+        "vocal_clash": st.vocal_clash,
         "vocal_overlap": vocal_overlap_spans(
             [(sp["offset_frames"], (lambda f=out_dir / sp["vocal"]: np.load(f))) for sp in spans], rate),
         "song_loudness_lufs": song_loudness(master, decks, p, bounds, rate),

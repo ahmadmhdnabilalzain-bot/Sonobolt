@@ -6,11 +6,13 @@ Commands: dryrun (read-only), rehearse (the pod's script in the same image on th
 run (paid), cleanup (always)."""
 import json
 import os
+import socket
 import subprocess
 import sys
 import tempfile
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -28,7 +30,7 @@ IMAGE = "runpod/pytorch:1.6.0-cu1281-torch2130-ubuntu2204"
 INPUT_TAG = "djai-private-playlist24-inputs-20261015"
 SONGS = ("06", "19", "22")
 REST, GQL = "https://rest.runpod.io/v1", "https://api.runpod.io/graphql"
-REPO = os.environ.get("GITHUB_REPOSITORY", "ahmadmhdnabilalzain-bot/djai-engine")
+REPO = os.environ.get("GITHUB_REPOSITORY", "ahmadmhdnabilalzain-bot/Sonobolt")
 OUT = Path("gpu-test-out")
 IN = "/root/in"
 PORTS_QUERY = "query { myself { pods { id runtime { ports { ip isIpPublic privatePort publicPort } } } } }"
@@ -54,12 +56,38 @@ exit 0
 '''
 
 
+DNS_TRIES = 3                       # a name that does not resolve is retried this often, waiting 2 s, then 4 s
+SLEEP = time.sleep                  # tests replace it
+
+
+class HostUnreachable(OSError):
+    """The host's name did not resolve on every try (DNS), so nothing was asked of RunPod. `.host` names it."""
+
+    def __init__(self, host):
+        super().__init__(f"cannot resolve {host}")
+        self.host = host
+
+
+def is_dns(e):
+    return isinstance(e, urllib.error.URLError) and isinstance(e.reason, socket.gaierror)
+
+
 def http(method, url, token, body=None):
     data = None if body is None else json.dumps(body).encode()
     h = {"Authorization": f"Bearer {token}", "User-Agent": "gpu-test", "Content-Type": "application/json"}
-    with urllib.request.urlopen(urllib.request.Request(url, data=data, headers=h, method=method), timeout=120) as r:
-        got = r.read()
-    return json.loads(got) if got else None
+    for attempt in range(DNS_TRIES):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, data=data, headers=h, method=method), timeout=120) as r:
+                got = r.read()
+            return json.loads(got) if got else None
+        except urllib.error.URLError as e:
+            if not is_dns(e):
+                raise
+            host = urllib.parse.urlsplit(url).hostname
+            print(f"DNS: {host} did not resolve (try {attempt + 1} of {DNS_TRIES})")
+            if attempt + 1 == DNS_TRIES:
+                raise HostUnreachable(host) from e
+            SLEEP(2 << attempt)
 
 
 def key():
@@ -107,7 +135,7 @@ def dryrun():
             print(f"{r['price']:.3f} {r['vram']:>3} GB stock {r['stock']} {r['id']}")
     print("plan:", [(r["id"], r["price"]) for r in plan(rows)][:MAX_CARDS])
     gql(PORTS_QUERY)     # checks the query against RunPod's schema before a pod depends on it
-    pods = rest("GET", "/pods")
+    pods = list_pods()
     print("pods on the account:", len(pods), "named", POD_NAME + ":", sum(p.get("name") == POD_NAME for p in pods))
     return 0
 
@@ -187,21 +215,42 @@ def drive(box, limit_s, gone=lambda: False):
 
 
 # ------------------------------------------------------------------ pods
+def list_pods():
+    """Every pod as {id, name, desiredStatus}. REST first (rest.runpod.io); if that host does not resolve, the GraphQL API
+    (api.runpod.io, which answers the balance and GPU reads on the same runners). Both unreachable: HostUnreachable naming both."""
+    try:
+        return rest("GET", "/pods")
+    except HostUnreachable as e:
+        print(f"::warning::{e.host} unreachable; listing pods through GraphQL (api.runpod.io)")
+        try:
+            return gql("query { myself { pods { id name desiredStatus } } }")["myself"]["pods"] or []
+        except HostUnreachable as e2:
+            raise HostUnreachable(f"{e.host} and {e2.host}") from e2
+
+
 def pod_gone(pid):
     try:
-        return not any(p.get("id") == pid for p in rest("GET", "/pods"))
+        return not any(p.get("id") == pid for p in list_pods())
     except OSError:     # an API hiccup says nothing about the pod (HTTPError and URLError are OSErrors)
         return False
+
+
+def terminate_call(pid):
+    """One termination request: REST DELETE, or GraphQL podTerminate when rest.runpod.io does not resolve."""
+    try:
+        rest("DELETE", f"/pods/{pid}")
+    except HostUnreachable:
+        gql('mutation { podTerminate(input: {podId: "%s"}) }' % pid.replace('"', ""))
 
 
 def terminate(pid):
     """DELETE by id, then confirm it has gone. True when gone."""
     for _ in range(6):
         try:
-            rest("DELETE", f"/pods/{pid}")
+            terminate_call(pid)
         except OSError as e:
             print("terminate answered", getattr(e, "code", type(e).__name__))
-        time.sleep(10)
+        SLEEP(10)
         if pod_gone(pid):
             return True
     return False
@@ -331,10 +380,10 @@ def rehearse():
 def cleanup():
     """Always. Terminates by name only ours, lists every pod as id, status and name, and fails on any still there."""
     bad = 0
-    for p in rest("GET", "/pods"):
+    for p in list_pods():
         if p.get("name") == POD_NAME:
             print("terminating", p["id"], "gone:", terminate(p["id"]))
-    for p in rest("GET", "/pods"):
+    for p in list_pods():
         print("pod", p.get("id"), p.get("desiredStatus"), p.get("name"))
         if p.get("desiredStatus") != "TERMINATED":
             bad += 1

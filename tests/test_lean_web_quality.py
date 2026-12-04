@@ -102,7 +102,7 @@ def test_short_set_keeps_the_whole_energy_curve():
 
 # ---------------------------------------------------------------- LeanEngine adapter (no real render)
 
-def test_lean_engine_dj_preset_renders_djedit(monkeypatch, tmp_path):
+def test_lean_engine_renders_djedit(monkeypatch, tmp_path):
     from djai.lean import cli
     seen = {}
 
@@ -112,9 +112,7 @@ def test_lean_engine_dj_preset_renders_djedit(monkeypatch, tmp_path):
     monkeypatch.setattr(cli, "render_songs", fake_render)
     LeanEngine(0).render([tmp_path / "01.mp3"], tmp_path, tmp_path / "out")
     assert seen["style"] == "djedit"
-    monkeypatch.setattr(cli, "build_deck", lambda *a, **kw: None)
-    LeanEngine().render_full_songs([tmp_path / "01.mp3"], tmp_path, tmp_path / "out", revise=0)
-    assert seen["style"] == "outro"                       # full-songs preset unchanged
+    assert not hasattr(LeanEngine, "render_full_songs")          # the one mix: no other renderer (owner, 3 Dec 2026)
 
 
 def test_lean_engine_played_minutes_uses_djedit_lengths(monkeypatch, tmp_path):

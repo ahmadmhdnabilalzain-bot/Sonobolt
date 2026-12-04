@@ -167,6 +167,7 @@ def test_dataset_chunks_are_aligned_and_the_mix_is_the_sum(tmp_path):
     assert np.allclose(song["mixture"], sum(song[k] for k in synth.STEMS))
 
 
+@pytest.mark.slow
 def test_training_loop_lowers_the_loss_on_a_tiny_model():
     """The real train_step on a 1-layer BS-RoFormer overfitting one synthetic chunk: the loss falls."""
     from djai.lean.bs_roformer.bs_roformer import BSRoformer
@@ -183,6 +184,7 @@ def test_training_loop_lowers_the_loss_on_a_tiny_model():
     assert losses[-1] < 0.8 * losses[0]
 
 
+@pytest.mark.slow
 def test_resume_files_restore_model_optimiser_ema_and_rng_exactly(tmp_path):
     """A dispatch that stops at the pod's deadline writes two files; the next one continues bit for bit."""
     from torch.optim.swa_utils import AveragedModel, get_ema_multi_avg_fn

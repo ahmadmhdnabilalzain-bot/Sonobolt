@@ -711,6 +711,7 @@ def test_unknown_emails_count_and_lock_like_known_ones(env):
     assert answers["layla@example.com"] == answers["nobody@example.com"]
 
 
+@pytest.mark.slow
 def test_sign_in_takes_the_same_time_for_known_and_unknown_emails(tmp_path, monkeypatch):
     import statistics
     from djai.lean.web import compliance

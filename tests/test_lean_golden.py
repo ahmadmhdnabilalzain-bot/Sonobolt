@@ -179,6 +179,7 @@ def rendered(rendered_set):
     return fingerprint(*rendered_set)
 
 
+@pytest.mark.slow
 def test_the_master_ride_moves_bars_only_inside_its_windows(rendered_set, tmp_path):
     """The same set with no master ride differs from it only where a ride was reported, and by no more than
     the ride's depth: nothing else in the master moves a bar."""

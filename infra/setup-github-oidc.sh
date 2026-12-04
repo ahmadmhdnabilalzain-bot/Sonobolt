@@ -25,7 +25,7 @@ set -euo pipefail
 
 SUBSCRIPTION_ID=${SUBSCRIPTION_ID:-cef64f52-2166-4c4e-bf81-362fed6b1ca8}
 RESOURCE_GROUP=${RESOURCE_GROUP:-sonobolt-uae}
-REPO=${REPO:-ahmadmhdnabilalzain-bot/djai-engine}
+REPO=${REPO:-ahmadmhdnabilalzain-bot/Sonobolt}
 DEPLOY_ENV=${DEPLOY_ENV:-azure-production}
 APP_NAME=${APP_NAME:-sonobolt-deploy}
 CRED_NAME=github-${DEPLOY_ENV}

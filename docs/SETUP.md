@@ -21,8 +21,8 @@ Linux (Debian or Ubuntu, as in CI): `sudo apt-get install -y ffmpeg libsndfile1`
 ## 2. Clone and run the setup script
 
 ```sh
-git clone https://github.com/ahmadmhdnabilalzain-bot/djai-engine.git
-cd djai-engine
+git clone https://github.com/ahmadmhdnabilalzain-bot/Sonobolt.git
+cd Sonobolt
 bash tools/local/setup.sh            # LEAN_ROOT defaults to $HOME/djai-lean; or: bash tools/local/setup.sh /path/you/like
 ```
 
@@ -71,7 +71,8 @@ The full suite is the long `pytest` line in `lean-tests.yml` (40 minutes timeout
 | `DJAI_PANNS_DIR`, `DJAI_EARS_PYLIB`, `AUDIOBOX_CKPT` | optional model and asset locations for genre and the learned ears | unset |
 | `DJAI_AUDIOBOX_DIR` | the hear perception layer (`hear perceive/judge/stems`): Audiobox Aesthetics `model.safetensors` (415 MB, CC-BY-4.0, sha256 a5a3c241..., from huggingface.co/facebook/audiobox-aesthetics) plus a `manifest.json` of SHA-256; code `audiobox_aesthetics==0.0.4` installed `--no-deps` into `DJAI_EARS_PYLIB` | unset (perception fields are reported as unavailable) |
 | `DJAI_CLAP_DIR` | the hear text-to-sound layer (`hear match/rank/find --in/ab`, calibrated `describe`, the CLAP head of `realness`): LAION `larger_clap_general` at Hub revision 16c8cc3, `model.safetensors` (776 MB, card licence apache-2.0, sha256 c3d0e564...) with `config.json`, `preprocessor_config.json`, `vocab.json`, `merges.txt`, `README.md` and a `manifest.json` written by `python -m djai.lean.hear.clap manifest DIR`; run in plain numpy, no torch; the pickle on main is not used | `models/laion-larger-clap-general` (unset: text-to-sound fields are reported as unavailable) |
-| `DJAI_LYRICS_LOOKUP` | `1` allows the LRCLIB lyrics request, `0` forbids it (`lyrics_ref.py`) | off when `DJAI_PRODUCTION=1`, on otherwise |
+| `DJAI_LYRICS_REF` | `on` (default) / `off`: allow the LRCLIB reference-lyrics request (title, artist, duration only; text stays in the job work dir, never in the record, logs or Git); `off` = transcribed words only (`lyrics_ref.py`) | on |
+| `DJAI_LYRICS_REF_TIMEOUT_S` | per-request timeout of that lookup; failure or timeout falls back to ASR-only | 15 |
 | `DJAI_BUILD_SHA` | commit recorded in the manifest of an image built without git | falls back to the checkout's commit |
 | `DJAI_DATA`, `DJAI_PUBLIC_URL`, `DJAI_SITE_URL`, `DJAI_LEGAL_DIR`, `DJAI_ADMIN_TOKEN`, `DJAI_ALLOWED_ORIGINS`, `DJAI_TRUST_PROXY`, `DJAI_DEV_AUTH` | web app: data folder (`./djai-data`), links in emails, marketing site origin, legal documents folder (`docs/legal`), admin token, CORS origins, proxy trust, development sign-in (refused in production) | see `web/settings.py` and `deploy/README.md` |
 | `DJAI_PRODUCTION`, `DJAI_OPERATOR_ADDRESS`, `DJAI_OPERATOR_ADDRESS_AR`, `DJAI_HOSTING_PROVIDER`, `DJAI_SERVER_COUNTRY`, `DJAI_EMAIL_PROVIDER`, `DJAI_EMAIL_PROVIDER_COUNTRY`, `DJAI_SWAP_ENCRYPTED`, `DJAI_AUDIT_EMAIL` | `DJAI_PRODUCTION=1` refuses to start without the owner's facts and working mail, scanner, country check and payment keys (`web/app.py`) | unset in development |
@@ -99,7 +100,7 @@ Other models are fetched by the libraries that use them on first use into `HF_HO
 
 ## 6. Test songs (private draft releases)
 
-The owner's test songs and his MVSEP reference stems are not in Git. They are assets of three **draft** (private) releases of `ahmadmhdnabilalzain-bot/djai-engine`. You need `gh auth login` as an account with access to the repository; that login is the account owner's action, not something a script does for you. Draft releases are visible to `gh release list` and `gh release view` for such an account; if a tag does not resolve, list them through the API: `gh api repos/ahmadmhdnabilalzain-bot/djai-engine/releases --jq '.[] | select(.draft) | .tag_name'`.
+The owner's test songs and his MVSEP reference stems are not in Git. They are assets of three **draft** (private) releases of `ahmadmhdnabilalzain-bot/Sonobolt`. You need `gh auth login` as an account with access to the repository; that login is the account owner's action, not something a script does for you. Draft releases are visible to `gh release list` and `gh release view` for such an account; if a tag does not resolve, list them through the API: `gh api repos/ahmadmhdnabilalzain-bot/Sonobolt/releases --jq '.[] | select(.draft) | .tag_name'`.
 
 | Tag | Assets (listed 5 Nov 2026) | Total |
 |---|---|---|
@@ -110,7 +111,7 @@ The owner's test songs and his MVSEP reference stems are not in Git. They are as
 Fetch (do this only when you need them; the totals above are real):
 
 ```sh
-R=ahmadmhdnabilalzain-bot/djai-engine; W=<LEAN_ROOT>/work
+R=ahmadmhdnabilalzain-bot/Sonobolt; W=<LEAN_ROOT>/work
 gh release download djai-private-playlist24-inputs-20261015 -R $R -p '*.mp3' -p '*.json' -D $W/inputs
 # the scripts expect inputs/NN.mp3: drop the hash from the names
 cd $W/inputs && for f in [0-9][0-9]-*.mp3; do mv "$f" "${f%%-*}.mp3"; done

@@ -45,6 +45,7 @@ def truth_leak(rep, src, dst):
     return rep["truth"][dst]["interference_db"][src]
 
 
+@pytest.mark.slow
 def test_true_stems_read_clean_in_every_pair(song):
     """Rule: independent sources read as chance. On true stems every scored reading is under its warn line (the
     bench's parts are exactly in tune, the worst case for chance coherence); bass pairs are reported, unscored and
@@ -61,6 +62,7 @@ def test_true_stems_read_clean_in_every_pair(song):
     assert all(v < -60 for t in rep["truth"].values() for v in t["interference_db"].values())
 
 
+@pytest.mark.slow
 def test_sub_bass_leak_below_60_hz_is_read_and_the_old_judge_missed_it(song):
     """Rule J3 with the calibrated outcome: a 42 Hz 808 leaked into the drums at -20 dB is read by the loop-safe
     reading within its MUSDB train spread, in the band below 150 Hz, and reported; the old judge (60 Hz up, bass
@@ -79,6 +81,7 @@ def test_sub_bass_leak_below_60_hz_is_read_and_the_old_judge_missed_it(song):
     assert rep["old"]["leak"]["melody_in_drums"]["re_stem_db"] < C.THRESHOLDS["melody_in_drums_db"][0]
 
 
+@pytest.mark.slow
 def test_side_only_leak_is_read_and_the_old_judge_missed_it(song):
     """Rule J3: stems are read on L, R and side. A vocal leaked into the drums in anti-phase (side only, the mid
     untouched) at -32 dB (the calibrated level, warn + 6) reads within the train spread of side-only leaks; the old
@@ -141,6 +144,7 @@ def _turned(x, deg):
     return (h.real * np.cos(np.radians(deg)) - h.imag * np.sin(np.radians(deg))).astype(np.float32)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("deg", [45, 90])
 def test_a_phase_turned_leak_still_reads_at_its_level(song, deg):
     """Rule J2: turning the leaked copy's phase (a Hilbert rotation of 45 or 90 degrees) must not hide it. The old
@@ -194,6 +198,7 @@ def _drop(r, case, key):
     return r["alone"][key] - r[case][key]
 
 
+@pytest.mark.slow
 def test_copies_at_delays_the_judge_did_not_draw_do_not_hide_a_leak(seeded):
     """Rule: with the delays secret, 4 copies of the source at other delays move neither reading by more than its
     train spread (2 sigma). Bench, fixed seed: tonal-safe -0.4 dB, loop-safe -0.5 dB."""
@@ -223,6 +228,7 @@ def _no_scored_leak(stems, tag):
         assert x is None or x < F._limits_db(p.split("_in_")[1])[0], (tag, p, v)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(**TEMPOS)
 def test_clean_bench_songs_with_808_have_no_scored_leak(index):
     """Rule: no false finding on clean stems at any tempo. The bench songs with an 808 bass (the validation set's
@@ -231,6 +237,7 @@ def test_clean_bench_songs_with_808_have_no_scored_leak(index):
     _no_scored_leak(V.with_bass(B.build_song(index, dur=20.0, lib=None))["stems"], index)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(**TEMPOS)
 def test_held_out_style_tempos_clean_and_injected(index):
     """Rule: the calibrated chance level holds on songs it was not chosen on, at four tempos. Every scored reading
@@ -247,6 +254,7 @@ def masked(song):
     return B.mask_separator(song["stems"], song["mix"], leak=0.15)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("k,lo,gap,under", [
     (1.0, 150.0, 2.0, 4.0),
     pytest.param(1.0, 60.0, 10.0, 1.5, marks=pytest.mark.xfail(strict=True, reason=(
@@ -270,6 +278,7 @@ def test_projection_debleed_cannot_game_the_leak_reading(song, masked, k, lo, ga
     assert -under <= off <= TOL["tonal_safe"]["vocals_drums"][1] + 0.5
 
 
+@pytest.mark.slow
 def test_a_debleed_that_removes_a_real_leak_is_credited(song):
     """Rule J2, other side: where the leak really is a scaled copy of the source, removing it is right, and the
     reading falls with truth, under the warn line."""
@@ -280,6 +289,7 @@ def test_a_debleed_that_removes_a_real_leak_is_credited(song):
     assert rep["leak"]["vocals_in_drums"]["re_stem_db"] < C.THRESHOLDS["vocals_in_drums_db"][0]
 
 
+@pytest.mark.slow
 def test_an_independent_reference_is_used_and_labelled(song, masked):
     """Rule J2: ``refs`` replaces our own stem as the reference for that source (the reading changes) and the report
     says so. No accuracy is claimed for it: this mask reference read 3.9 dB under truth, outside the train spread."""
@@ -305,6 +315,7 @@ def test_truth_mode_numbers_on_known_errors():
     assert t["bleedless"] < 100 and t["sdr_db"] == pytest.approx(20.0, abs=0.3)
 
 
+@pytest.mark.slow
 def test_an_unvalidated_pair_is_reported_but_carries_no_finding(song):
     """Rule J4: a pair whose reading does not track truth on the validation set (rho < 0.6, or under 10
     separations) is reported, marked unvalidated, and does not move score_full."""
@@ -341,6 +352,7 @@ def test_shipped_validation_table_backs_the_pairs_it_names():
             assert F.validated(tab, lay, p) == (r["rho"] is not None and r["rho"] >= 0.6)
 
 
+@pytest.mark.slow
 def test_the_old_score_is_kept_under_its_old_name(song):
     """Rule: earlier numbers stay interpretable. ``score`` in the full report is exactly ``stemcheck.check``'s score
     on the same input (bass summed into the melody, as the engine's record does)."""
@@ -350,6 +362,7 @@ def test_the_old_score_is_kept_under_its_old_name(song):
     assert rep["score"] == C.check(song["mix"], T["drums"], T["vocals"], T["melody"] + T["bass"], RATE, song["words"])["score"]
 
 
+@pytest.mark.slow
 def test_three_windows_report_mean_minimum_and_spread(song):
     """Rule J4: three windows instead of one. A leak in the last third only shows in that window, so the spread
     is wide and the mean lies between the windows."""

@@ -26,7 +26,8 @@ def _env_float(name: str, default: float) -> float:
 class Settings:
     data_dir: Path = field(default_factory=lambda: Path(os.environ.get("DJAI_DATA", "./djai-data")))
     max_file_mb: float = field(default_factory=lambda: _env_float("DJAI_MAX_UPLOAD_MB", 100))
-    # a 4 h DJ mix needs ≈170 songs (≈1.4 min each, docs/LENGTH-ESTIMATE.md), a 4 h full-songs mix ≈70
+    # every track plays 2 minutes at most, so a 4 h mix needs at least 120 tracks (pricing.min_tracks) and, by the length
+    # estimate (≈86 s a track, docs/LENGTH-ESTIMATE.md), about 170: the file limit must stay above both
     max_total_mb: float = field(default_factory=lambda: _env_float("DJAI_MAX_TOTAL_MB", 8000))
     max_files: int = field(default_factory=lambda: int(_env_float("DJAI_MAX_FILES", 250)))
     retention_hours: float = field(default_factory=lambda: _env_float("DJAI_RETENTION_HOURS", 24))

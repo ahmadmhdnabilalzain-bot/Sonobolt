@@ -3,6 +3,7 @@ They establish the labelling rules on a constructed song, not label accuracy on
 real recordings (there are no human phrase annotations for the 30-song set)."""
 import numpy as np
 
+from djai.lean import phrases as P
 from djai.lean.phrases import LABELS, label_phrases, phrase_cues, phrases_from_record
 
 # intro 8 | verse 16 | build 4 | chorus 16 | verse 16 | breakdown 8 | chorus 16 | bridge 8 | chorus 8 | outro 12
@@ -100,3 +101,50 @@ def test_phrases_from_an_analysis_record():
     ph = phrases_from_record(rec)
     assert [p["label"] for p in ph][:3] == ["Intro", "Verse", "Up"]
     assert next(p for p in ph if p["label"] == "Chorus")["confidence"] > 0.9
+
+
+# ---------------------------------------------------------------- PR-6: novelty boundaries and drops (study 8.6)
+def _bar_levels(low, mix_extra=0.0):
+    low = np.asarray(low, float)
+    return low + mix_extra, low
+
+
+def test_build_then_jump_gives_a_drop_on_the_jump_bar():
+    low = np.array([10.0] * 8 + [-60.0] * 4 + [10.0] * 12)
+    high = np.concatenate([np.full(8, -40.0), [-40.0, -30.0, -20.0, -10.0], np.full(12, -30.0)])
+    hits = np.concatenate([np.zeros(10), [1.0, 4.0], np.full(12, 2.0)])
+    mix, low = _bar_levels(low)
+    drops = P.find_drops(mix, low, high, hits, {8, 12, 16, 20}, beats_per_bar=4)
+    assert [d["bar"] for d in drops] == [12]
+    d = drops[0]
+    assert d["pre_bars"] == 4 and d["build_bars"] in (2, 4) and (d["riser"] or d["snare_roll"])
+    assert d["countdown_start_bar"] == 10                       # eight beats = two 4/4 bars before the drop
+    assert 0 < d["score"] <= 0.95 and "heuristic" in d["reason"]
+
+
+def test_an_off_lattice_jump_is_pulled_to_the_lattice_and_two_bars_off_is_refused():
+    low = np.array([10.0] * 8 + [-60.0] * 5 + [10.0] * 11)       # returns on bar 13
+    flat = np.zeros(24)
+    mix, low = _bar_levels(low)
+    near = P.find_drops(mix, low, np.concatenate([np.full(12, -40.0), [-20.0], np.full(11, -40.0)]), flat,
+                        {8, 12, 16}, beats_per_bar=4)
+    assert [(d["bar"], d["snapped_from"]) for d in near] == [(12, 13)]
+    assert P.find_drops(mix, low, flat, flat, {8, 16}, beats_per_bar=4) == []
+    nov = P.novelty_boundaries(*_bar_levels(np.array([0.0] * 9 + [12.0] * 15)))
+    assert len(nov["bars"]) == 1 and nov["bars"][0] in (8, 9)
+
+
+def test_novelty_prefers_the_lattice_and_keeps_four_bars_apart():
+    mix = np.array([0.0] * 8 + [6.0] * 8 + [0.0] * 8)
+    nov = P.novelty_boundaries(mix, mix)
+    assert nov["bars"] == [8, 16]
+    shifted = np.array([0.0] * 8 + [3.0] * 1 + [6.0] * 7 + [0.0] * 8)
+    assert all(b2 - b1 >= 4 for b1, b2 in zip(P.novelty_boundaries(shifted, shifted)["bars"],
+                                             P.novelty_boundaries(shifted, shifted)["bars"][1:]))
+
+
+def test_no_bass_jump_gives_no_drop():
+    mix = np.array([10.0] * 8 + [4.0] * 4 + [10.0] * 12)       # quieter, but kick and bass never leave
+    high = np.concatenate([np.full(8, -40.0), [-40.0, -30.0, -20.0, -10.0], np.full(12, -30.0)])
+    low = np.array([10.0] * 8 + [4.0] * 4 + [10.0] * 12)
+    assert P.find_drops(mix, low, high, np.zeros(24), {8, 12, 16}, beats_per_bar=4) == []

@@ -18,7 +18,7 @@ has been run; the costs are estimates (the 10 Nov price reading, hours uncertain
 Card price limit: US$0.80/h per card since 16 Nov 2026 (owner, DJAI-308; was US$0.60/h). The US$24 total and each
 job's `max_usd` are unchanged: a dearer card only shortens the pod's life within the same cap.
 
-## Order (R = `gh workflow run runpod-run.yml -R ahmadmhdnabilalzain-bot/djai-engine --ref main`)
+## Order (R = `gh workflow run runpod-run.yml -R ahmadmhdnabilalzain-bot/Sonobolt --ref main`)
 
 Inputs of the workflow: `job`, `version` (only `listen-render`: `baseline` or `best`; empty for every other job), `mode` (`read-only` | `rehearse` | `paid`), `max_usd` (paid only, at most 6.00),
 `baseline` (paid only, the balance in USD from the read-only run). `<bal>` below is that printed number.
@@ -30,7 +30,7 @@ Inputs of the workflow: `job`, `version` (only `listen-render`: `baseline` or `b
 | 2 | `eval-scoreboard` | `mode=read-only`, then `mode=paid max_usd=3.50 baseline=<bal>` | 1.30 to 3.40 | 4.47 | Artifact has `stemlab_results.json`, `parts_cascade.jsonl`, `scoreboard.md/json`; since DJAI-297 also `tune.md/json`, `tune_rows.jsonl` and `scoreboard_heldout.md/json` (docs/stems/TUNING.md: the public models a product may use, tuned on the tune half, reported on the held-out half) |
 | 2b | `eval-competitors` (DJAI-297) | `mode=read-only`, then `mode=paid max_usd=2.50 baseline=<bal>` | 0.80 to 2.40 | 6.87 | Every public model whose licence keeps it out of the product, on the same clips: the bar the Sonobolt names must clear. Its `stemlab_results.json` joins step 2's in the final table |
 | 3a | `train-drums` (the pilot, DJAI-268) | `mode=read-only`, then `mode=paid max_usd=3.40 baseline=<bal>` | up to 3.40 | 7.87 | Weights and `resume-state.pt`, `resume-adam.pt` in the draft release |
-| 3b | `train-drums-cont`, only if 3a did not finish and the pilot did not fail | `mode=paid max_usd=3.40 baseline=<bal>` | up to 2.60 | 10.47 | Delete the superseded resume pair first: `gh release delete-asset djai-private-stemtrain-weights-20261110 <asset> -R ahmadmhdnabilalzain-bot/djai-engine` |
+| 3b | `train-drums-cont`, only if 3a did not finish and the pilot did not fail | `mode=paid max_usd=3.40 baseline=<bal>` | up to 2.60 | 10.47 | Delete the superseded resume pair first: `gh release delete-asset djai-private-stemtrain-weights-20261110 <asset> -R ahmadmhdnabilalzain-bot/Sonobolt` |
 | 4 | `eval-parts` (drums) | `mode=paid max_usd=1.00 baseline=<bal>` | 0.30 to 0.62 | 11.09 | **Pilot test (DJAI-268):** median melody-in-drums leak on the 13 EDM windows at least 3 dB below ep_17 on both readings, else stop drums and do not start 5 |
 | 5a | `train-bass` | `mode=read-only`, then `mode=paid max_usd=3.40 baseline=<bal>` | up to 3.40 | 14.49 | **Needs the owner's refill** (the balance after step 4 is about 3 or less). Raise the floor in a commit by the refill |
 | 5b | `train-bass-cont`, only if needed | `mode=paid max_usd=3.40 baseline=<bal>` | up to 2.60 | 17.09 | as 3b, with the `train-bass` resume pair |
@@ -46,9 +46,9 @@ Melody has no training run: "Sonobolt Melody" would be the remainder of the othe
 Full commands for one row, as a pattern:
 
 ```
-gh workflow run runpod-run.yml -R ahmadmhdnabilalzain-bot/djai-engine --ref main -f job=<job> -f mode=read-only
+gh workflow run runpod-run.yml -R ahmadmhdnabilalzain-bot/Sonobolt --ref main -f job=<job> -f mode=read-only
 gh run watch ; (read the balance in the log)
-gh workflow run runpod-run.yml -R ahmadmhdnabilalzain-bot/djai-engine --ref main -f job=<job> -f mode=paid -f max_usd=<max> -f baseline=<bal>
+gh workflow run runpod-run.yml -R ahmadmhdnabilalzain-bot/Sonobolt --ref main -f job=<job> -f mode=paid -f max_usd=<max> -f baseline=<bal>
 ```
 
 ## The scoreboard step (DJAI-241 table)
@@ -58,8 +58,8 @@ cascade) and at step 4 and 6 (`scoreboard_parts.*`, parts only). The **final tab
 the artifacts of runs 2 and 6, on any machine:
 
 ```
-gh run download <run id of eval-scoreboard> -R ahmadmhdnabilalzain-bot/djai-engine -D art2
-gh run download <run id of last eval-parts>  -R ahmadmhdnabilalzain-bot/djai-engine -D art6
+gh run download <run id of eval-scoreboard> -R ahmadmhdnabilalzain-bot/Sonobolt -D art2
+gh run download <run id of last eval-parts>  -R ahmadmhdnabilalzain-bot/Sonobolt -D art6
 python tools/qa/stems_scoreboard.py art2/*/stemlab_results.json art2/*/parts_cascade.jsonl art6/*/parts.jsonl --out scoreboard
 ```
 

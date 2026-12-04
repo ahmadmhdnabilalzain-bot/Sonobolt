@@ -1,7 +1,7 @@
-# Mastering of Mix and Intros output
+# Mastering of Mix output
 
 Owner decision, 3 Dec 2026. Replaces DJAI-068's −3 dBTP ceiling. Code: `src/djai/lean/mastering.py`.
-Stems output is not mastered. Intros use the same mastering as Mix.
+Stems output is not mastered. Intro edits are not remastered either (INTROS-V2: true peak no higher than the source + 0.1 dB and never above −0.3 dBTP, LUFS within ±1.0 LU); the −6 dBTP ceiling applies to Mix output only.
 
 ## The rule, in priority order
 
@@ -41,7 +41,7 @@ The mix is still built under the −3 dBTP working ceiling (song peak matching, 
   150 ms exponential, **never more than 3 dB of reduction at the peak**. A last per-sample clamp and a true-peak re-measure
   with trim guarantee the ceiling; both are reported (`frames_clamped`).
 
-## Report (`mix_report.json` → `master.limiter.mastering`, and `mastering` in each Intros row)
+## Report (`mix_report.json` → `master.limiter.mastering`)
 
 target (group, family, band, aim); input and output true peak, integrated, max short-term, PLR; `ceiling_met`, `plr_met`,
 `clip_count`; `limiter` (cap, max and mean gain reduction, fraction of time active); `compressor` (ratio, times, depth,

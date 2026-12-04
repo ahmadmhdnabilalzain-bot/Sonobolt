@@ -518,17 +518,17 @@ stays within US$24. Each paid run's `run.json` records the expected and the esti
 Every paid run starts with a read-only run, whose printed balance is the `baseline` of the paid run:
 
 ```
-gh workflow run runpod-run.yml -R ahmadmhdnabilalzain-bot/djai-engine --ref main -f job=stems-finetune-smoke -f mode=read-only
-gh workflow run runpod-run.yml -R ahmadmhdnabilalzain-bot/djai-engine --ref main -f job=stems-finetune-smoke -f mode=paid -f max_usd=1.00 -f baseline=<balance>
-gh workflow run runpod-run.yml -R ahmadmhdnabilalzain-bot/djai-engine --ref main -f job=eval-scoreboard -f mode=read-only
-gh workflow run runpod-run.yml -R ahmadmhdnabilalzain-bot/djai-engine --ref main -f job=eval-scoreboard -f mode=paid -f max_usd=3.50 -f baseline=<balance>
-gh workflow run runpod-run.yml -R ahmadmhdnabilalzain-bot/djai-engine --ref main -f job=train-drums -f mode=read-only
-gh workflow run runpod-run.yml -R ahmadmhdnabilalzain-bot/djai-engine --ref main -f job=train-drums -f mode=paid -f max_usd=3.40 -f baseline=<balance>
-gh workflow run runpod-run.yml -R ahmadmhdnabilalzain-bot/djai-engine --ref main -f job=train-drums-cont -f mode=paid -f max_usd=3.40 -f baseline=<balance>
-gh workflow run runpod-run.yml -R ahmadmhdnabilalzain-bot/djai-engine --ref main -f job=eval-parts -f mode=paid -f max_usd=1.00 -f baseline=<balance>
-gh workflow run runpod-run.yml -R ahmadmhdnabilalzain-bot/djai-engine --ref main -f job=train-bass -f mode=paid -f max_usd=3.40 -f baseline=<balance>
-gh workflow run runpod-run.yml -R ahmadmhdnabilalzain-bot/djai-engine --ref main -f job=train-bass-cont -f mode=paid -f max_usd=3.40 -f baseline=<balance>
-gh workflow run runpod-run.yml -R ahmadmhdnabilalzain-bot/djai-engine --ref main -f job=eval-parts -f mode=paid -f max_usd=1.00 -f baseline=<balance>
+gh workflow run runpod-run.yml -R ahmadmhdnabilalzain-bot/Sonobolt --ref main -f job=stems-finetune-smoke -f mode=read-only
+gh workflow run runpod-run.yml -R ahmadmhdnabilalzain-bot/Sonobolt --ref main -f job=stems-finetune-smoke -f mode=paid -f max_usd=1.00 -f baseline=<balance>
+gh workflow run runpod-run.yml -R ahmadmhdnabilalzain-bot/Sonobolt --ref main -f job=eval-scoreboard -f mode=read-only
+gh workflow run runpod-run.yml -R ahmadmhdnabilalzain-bot/Sonobolt --ref main -f job=eval-scoreboard -f mode=paid -f max_usd=3.50 -f baseline=<balance>
+gh workflow run runpod-run.yml -R ahmadmhdnabilalzain-bot/Sonobolt --ref main -f job=train-drums -f mode=read-only
+gh workflow run runpod-run.yml -R ahmadmhdnabilalzain-bot/Sonobolt --ref main -f job=train-drums -f mode=paid -f max_usd=3.40 -f baseline=<balance>
+gh workflow run runpod-run.yml -R ahmadmhdnabilalzain-bot/Sonobolt --ref main -f job=train-drums-cont -f mode=paid -f max_usd=3.40 -f baseline=<balance>
+gh workflow run runpod-run.yml -R ahmadmhdnabilalzain-bot/Sonobolt --ref main -f job=eval-parts -f mode=paid -f max_usd=1.00 -f baseline=<balance>
+gh workflow run runpod-run.yml -R ahmadmhdnabilalzain-bot/Sonobolt --ref main -f job=train-bass -f mode=paid -f max_usd=3.40 -f baseline=<balance>
+gh workflow run runpod-run.yml -R ahmadmhdnabilalzain-bot/Sonobolt --ref main -f job=train-bass-cont -f mode=paid -f max_usd=3.40 -f baseline=<balance>
+gh workflow run runpod-run.yml -R ahmadmhdnabilalzain-bot/Sonobolt --ref main -f job=eval-parts -f mode=paid -f max_usd=1.00 -f baseline=<balance>
 ```
 
 Free first: `-f mode=rehearse` runs any of these on the GitHub runner's CPU with no RunPod key (tiny settings,
@@ -537,8 +537,8 @@ Free first: `-f mode=rehearse` runs any of these on the GitHub runner's CPU with
 in its `tools/runpod/jobs.json`; none was rehearsed for this change. Before the first paid run,
 `tools/runpod/budget.json` needs `balance_floor_usd` committed on main (0.0 while the balance is under US$24).
 Before each `-cont` dispatch, delete the superseded resume pair so the runner does not move them:
-`gh release delete-asset djai-private-stemtrain-weights-20261110 <asset> -R ahmadmhdnabilalzain-bot/djai-engine`.
-The table: `gh run download <run id> -R ahmadmhdnabilalzain-bot/djai-engine` gives `scoreboard.md` and
+`gh release delete-asset djai-private-stemtrain-weights-20261110 <asset> -R ahmadmhdnabilalzain-bot/Sonobolt`.
+The table: `gh run download <run id> -R ahmadmhdnabilalzain-bot/Sonobolt` gives `scoreboard.md` and
 `scoreboard.json`; adding the eval-parts rows is
 `python tools/qa/stems_scoreboard.py stemlab_results.json parts_cascade.jsonl parts.jsonl --out scoreboard`.
 

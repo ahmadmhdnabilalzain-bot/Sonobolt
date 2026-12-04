@@ -74,8 +74,8 @@ class CheckedOrder:
     be (a placeholder until the songs are read); ``_price_order`` replaces it with the real quote."""
     quote: dict
     text: str
-    preset: str
-    clean: bool
+    preset: str          # the one service (``pricing.SERVICE``): what invoices and the attestation record
+    version: str          # "clean" or "explicit", chosen by the customer (no default); stored and passed to the engine
     customer: dict
     location: dict          # B5: country, its source, the service area
     account: dict           # A1: who ordered
@@ -165,23 +165,28 @@ def _check_files(ctx: AppContext, files: list[UploadFile]) -> None:
         raise HTTPException(400, f"Too many files (max {settings.max_files}).")
 
 
-def _check_quote(ctx: AppContext, request, preset, clean) -> tuple[dict, str, str, bool]:
-    """Request text, preset and clean flag: (placeholder quote, text, preset, clean). The length of the mix is not
+def _check_quote(ctx: AppContext, request) -> tuple[dict, str, str]:
+    """Request text: (placeholder quote, text, service). The length of the mix is not
     asked: it is estimated from the songs once they are stored and read (``_price_order``)."""
     settings = ctx.settings
     text = (request or "").strip()
     if len(text) > 1000:
         raise HTTPException(400, "Request text is too long (max 1000 characters).")
-    preset = (preset or "dj").strip().lower()
-    if preset not in pricing.PRESETS:
-        raise HTTPException(400, "Choose a preset: DJ mix or Full songs.")
-    want_clean = (clean or "").strip().lower() in TRUE
+    preset = pricing.SERVICE["id"]          # there is one mix: no style or mode is asked (owner, 3 Dec 2026)
     try:
-        q = pricing.quote(preset, settings.max_minutes / 60.0, want_clean, min_minutes=settings.min_minutes,
+        q = pricing.quote(settings.max_minutes / 60.0, min_minutes=settings.min_minutes,
                           max_minutes=settings.max_minutes)
     except pricing.PricingError as exc:
         raise HTTPException(400, str(exc)) from None
-    return q, text, preset, want_clean
+    return q, text, preset
+
+
+def _check_version(version) -> str:
+    """The customer's one choice: a clean or an explicit version. Nothing is assumed when it is missing."""
+    v = (version or "").strip().lower()
+    if v not in pricing.VERSIONS:
+        raise HTTPException(400, "Choose a clean or an explicit version of your mix.")
+    return v
 
 
 def _check_confirmations(rights, age, terms, residence, shown_sha256, retention_hours: float, area: str,
@@ -251,10 +256,11 @@ def _check_customer(ctx: AppContext, account: dict) -> dict:
 def _check_order(ctx: AppContext, http: Request, files: list[UploadFile], form: dict) -> CheckedOrder:
     """Everything that can be refused before a byte is stored, in the order a customer meets it."""
     _check_files(ctx, files)
-    q, text, preset, want_clean = _check_quote(ctx, form["request"], form["preset"], form["clean"])
+    q, text, preset = _check_quote(ctx, form["request"])
     account = _check_account(ctx, http, preset)
     _check_confirmations(form["rights"], form["age"], form["terms"], form["residence"], form["statements_sha256"],
                          ctx.settings.retention_hours, ctx.settings.service_area, preset)
+    version = _check_version(form["version"])
     location = _check_country(ctx, http)
     customer = _check_customer(ctx, account)
     for f in files:
@@ -264,7 +270,7 @@ def _check_order(ctx: AppContext, http: Request, files: list[UploadFile], form: 
                                      f"({', '.join(ALLOWED_EXTENSIONS)} or .zip).")
     if ctx.manager.queue_full():
         raise HTTPException(503, "The mixer is busy with other mixes. Please try again later.")
-    return CheckedOrder(q, text, preset, want_clean, customer, location, account)
+    return CheckedOrder(q, text, preset, version, customer, location, account)
 
 
 async def _save_upload(ctx: AppContext, f: UploadFile, up: Path, used: set[str], total: int) -> dict:
@@ -420,7 +426,7 @@ def _price_order(ctx: AppContext, jd: Path, job_id: str, stored: list[dict], ord
                                      f"between {MIN_SONG_SECONDS} seconds and {settings.max_song_minutes:g} minutes). "
                                      "Please check them and add more.")
         _check_capacity(ctx, sum(secs), len(stored))
-        priced = quote_for(ctx, order.preset, secs, order.clean)
+        priced = quote_for(ctx, secs)
         q = priced["quote"]
         if not ctx.manager.disk_ok(songs=len(stored), minutes=float(q["minutes"])):
             event("upload_refused", reason="disk", songs=len(stored), minutes=q["minutes"])
@@ -468,7 +474,7 @@ def _submit(ctx: AppContext, http: Request, job_id: str, jd: Path, stored: list[
                           else {"status": "unpaid", "note": "payment integration pending"}),
               **({"idempotency": order_key} if order_key else {})}
     job = manager.submit(job_id, stored, minutes=float(q["minutes"]), request_text=order.text,
-                         preset=order.preset, clean=order.clean, order=placed,
+                         preset=order.preset, version=order.version, order=placed,
                          awaiting_payment=manager.payments is not None)
     if manager.payments is not None:
         url = _start_checkout(ctx, http, job_id, order.customer["email"])
@@ -481,8 +487,8 @@ def router(ctx: AppContext) -> APIRouter:
 
     @r.post("/api/jobs", status_code=201)
     async def create_job(http: Request, files: list[UploadFile] | None = File(None),
-                         request: str | None = Form(None), preset: str | None = Form("dj"),
-                         clean: str | None = Form(None), rights: str | None = Form(None),
+                         request: str | None = Form(None), version: str | None = Form(None),
+                         rights: str | None = Form(None),
                          age: str | None = Form(None), terms: str | None = Form(None),
                          residence: str | None = Form(None), quote_total: str | None = Form(None),
                          statements_sha256: str | None = Form(None)):
@@ -501,7 +507,7 @@ def router(ctx: AppContext) -> APIRouter:
                 return JSONResponse(_body(ctx, known), status_code=201, headers={"Idempotent-Replayed": "true"})
         try:
             return await _create_job(ctx, http, files, key, {
-                "request": request, "preset": preset, "clean": clean,
+                "request": request, "version": version,
                 "rights": rights, "age": age, "terms": terms, "residence": residence,
                 "statements_sha256": statements_sha256}, quote_total)
         finally:

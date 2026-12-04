@@ -35,6 +35,7 @@ class RenderState:
     overlaps: list[tuple] = field(default_factory=list)       # (start, end, reference start) per handover, output frames
     risers: list[dict] = field(default_factory=list)          # (pcm, end frame) placed once every deck is in
     cut_rows: list[dict] = field(default_factory=list)        # per tempo cut: what each side did (report "tempo_cuts")
+    vocal_clash: list[dict] = field(default_factory=list)    # per blend: two-vocal seconds before/after the guard (vocalguard)
     handovers: list[dict] = field(default_factory=list)       # per join: handover / chorus end / body start (DJAI-076)
     lift_windows: dict = field(default_factory=dict)          # join k -> (abs start, incoming deck pcm before its cue, cue frame)
     cue_windows: list[tuple] = field(default_factory=list)    # tempo-cut decks: (cue frame, bar, beats, window, deck index)
