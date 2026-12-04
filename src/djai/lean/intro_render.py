@@ -142,7 +142,10 @@ def render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan: 
     drums, vocals, bass, other = (stems[k] for k in ("drums", "vocals", "bass", "other"))
     bg, n_bars = plan["b_groove_bar"], plan["n_bars"]
     grid, hit = intro_loop.downbeat_grid(drums, rate, plan["b0_s"], plan["bar_s"], n_bars)
-    pick = intro_loop.pick_loop(intro_loop.score_windows(drums, vocals, other, rate, grid, hit, bg, n_bars))
+    target = float(np.polyfit(np.arange(GRID_FIT_BARS + 1), grid[bg:bg + GRID_FIT_BARS + 1], 1)[0])   # the entry's local bar
+    live = "whole_song_drift" in out["flags"] or "tempo_change_later" in out["flags"]
+    pick = intro_loop.pick_loop(intro_loop.score_windows(drums, vocals, other, rate, grid, hit, bg, n_bars, target),
+                                intro_loop.TIE_SHARE_LIVE if live else intro_loop.TIE_SHARE)
     out["loop_candidates"] = pick["candidates"]
     if pick["status"] != "ok":
         out["reason"] = pick["reason"]
@@ -163,7 +166,6 @@ def render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan: 
     for edge in ("start_s", "end_s"):
         t = intro_loop.attack_near(to_mono(ref), rate, getattr(win, edge))
         setattr(win, edge, getattr(win, edge) if t is None else t)
-    target = float(np.polyfit(np.arange(GRID_FIT_BARS + 1), grid[bg:bg + GRID_FIT_BARS + 1], 1)[0])
     st = intro_loop.stretch_window(src, rate, win.start_s, win.end_s, target)
     out["stretch"] = {k: st[k] for k in ("tempo", "stretched", "engine")}
     if st["status"] != "ok":

@@ -45,9 +45,12 @@ def test_skit_is_skipped_in_club_and_kept_in_full():
     assert full["loop"] is False and full["entry_s"] == pytest.approx(0.0, abs=1e-6)
 
 
-def test_drift_is_refused():
+def test_drift_fixture_is_flagged_not_refused_by_the_anchor():
+    """Local-grid policy: the groove window (entry to entry + 8 bars) decides the anchor, a bending whole grid is a flag.
+    The 12-bar drift fixture is steady enough over its first bars; the loop stage then finds no steady window."""
     p = _plan(intro_case("drift"))
-    assert p["status"] == "refused" and p["reason"] == "live_drift" and "live_drift" in p["flags"]
+    assert p["status"] == "ok" and "whole_song_drift" in p["flags"]
+    assert p["grid_check"]["whole_song"]["drift"]
 
 
 def test_dj_intro_is_detected():
