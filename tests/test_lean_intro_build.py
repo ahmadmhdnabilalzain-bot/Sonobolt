@@ -322,3 +322,31 @@ def test_the_bass_layer_renders_with_snapped_splices_and_the_family_default_stay
     assert r["status"] == "ok" and r["bass_layer"] and r["qa"].passed
     auto = intro_render.render_edit(c.audio, stems_of(c), c.rate, plan, level="clean", family="house")
     assert auto["bass_layer"] is False                      # the loop window holds the fixture's vocal: not "near zero"
+
+
+def test_edits_are_not_remastered_peak_and_loudness_follow_the_source():
+    c, plan, r = edit_of("house")
+    m = r["qa"].checks["loudness"].measured
+    assert m["true_peak_dbtp"] <= m["source_true_peak_dbtp"] + 0.1 and m["true_peak_dbtp"] <= -0.3
+    assert abs(m["file_minus_source_lu"]) <= 1.0 and np.array_equal(r["audio"][int(round(r["edit"].entry_s * RATE)):],
+                                                                    r["edit"].source)
+
+
+def test_a_band_limited_source_builds_with_a_warning_and_a_broken_input_is_a_refusal_not_a_crash(tmp_path, monkeypatch):
+    c = intro_case("house", 0)
+    lp = butter(8, 16000, "low", fs=RATE, output="sos")
+    song = tmp_path / "lowrate.wav"
+    audio_io.save_wav(song, sosfilt(lp, c.audio, axis=0).astype(np.float32), RATE)
+    sd = tmp_path / "stems" / "lowrate"
+    sd.mkdir(parents=True)
+    for name, layer in (("drums", "drums"), ("vocals", "vocal"), ("bass", "bass"), ("other", "pad")):
+        audio_io.save_wav(sd / f"{name}.wav", sosfilt(lp, c.layers[layer], axis=0).astype(np.float32), RATE)
+    monkeypatch.setattr("djai.lean.grid.estimate_beats", lambda path: (c.beats, c.downbeats))
+    assert intro_render.bandwidth_warning(c.audio, RATE) in (None, "low_bandwidth")
+    rep = intro_render.build_song(song, sd, tmp_path / "o1", family="house", margin=0.5)
+    assert rep["warnings"] == ["low_bandwidth"] and rep["status"] in ("ok", "refused") and rep["reason"] != "error"
+    assert (rep["status"] == "ok") == (tmp_path / "o1" / "lowrate_edit.wav").exists()
+    monkeypatch.setattr("djai.lean.grid.estimate_beats", lambda path: 1 / 0)
+    bad = intro_render.build_song(song, sd, tmp_path / "o2")
+    assert bad["status"] == "refused" and bad["reason"].startswith("error: ZeroDivisionError")
+    assert json.loads((tmp_path / "o2" / "lowrate_qa.json").read_text())["status"] == "refused"

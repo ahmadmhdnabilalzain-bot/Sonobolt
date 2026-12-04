@@ -22,12 +22,24 @@ from .ears.common import to_mono
 
 LADDER = ("hype", "club", "clean")             # Transition Energy fallback order (plan section 9)
 STEM_NAMES = ("drums", "vocals", "bass")       # plus "other" or "melody"
+LOW_BANDWIDTH_HZ = 16000.0                     # [mine] a source with (almost) nothing above this is band-limited
+LOW_BANDWIDTH_DB = -60.0                       # [mine] "almost nothing": energy above it this far under the total
 GRID_FIT_BARS = 8                              # bars from the anchor that give the target tempo (rule 7.1)
 
 
 def _plain(o):
     """JSON for the numpy values the report holds."""
     return o.tolist() if isinstance(o, np.ndarray) else o.item() if isinstance(o, np.generic) else str(o)
+
+
+def bandwidth_warning(mix: np.ndarray, rate: int) -> str | None:
+    """``low_bandwidth`` when the source holds under -60 dB of its energy above 16 kHz (a low-bitrate MP3 or an
+    upsampled file). A warning, not a refusal: the QA checks compare the edit with the same source, so the edit is still
+    built; a heuristic from the spectrum, not proof of the source's history."""
+    from scipy.signal import welch
+    f, p = welch(np.asarray(mix, np.float64).mean(axis=1), rate, nperseg=4096)
+    hi = p[f >= LOW_BANDWIDTH_HZ].sum() / (p.sum() + 1e-30)
+    return "low_bandwidth" if 10 * np.log10(hi + 1e-30) < LOW_BANDWIDTH_DB else None
 
 
 def _stem_files(stems_dir: Path) -> dict[str, Path] | None:
@@ -154,7 +166,6 @@ def build_song(song: str | Path, stems_dir: str | Path, out_dir: str | Path, *, 
                family: str | None = None, margin: float | None = None, bass_layer: bool | None = None) -> dict:
     """``song`` + its stems (``drums|vocals|bass|other.*`` in ``stems_dir``) -> ``<stem>_edit.wav`` and ``<stem>_qa.json``
     (plus ``<stem>_qa.png``) in ``out_dir``. Reads the song, writes only there. A refusal writes the JSON alone."""
-    from . import grid, intro_anchor         # deferred: Beat This and the analysis modules are heavy
     song, stems_dir, out_dir = Path(song), Path(stems_dir), Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     rep: dict = {"song": song.name, "status": "refused", "reason": None,
@@ -163,33 +174,46 @@ def build_song(song: str | Path, stems_dir: str | Path, out_dir: str | Path, *, 
     if files is None:
         rep["reason"] = "no_stems"
     else:
-        mix = audio_io.load(song)
-        stems = _load_stems(files, len(mix))
-        beats, downbeats = grid.estimate_beats(str(song))
-        plan = intro_anchor.plan_anchor(mix, stems["drums"], stems["vocals"], SAMPLE_RATE, downbeats, family=family,
-                                        margin=margin, beats=beats)
-        rep["plan"] = {k: v for k, v in plan.items() if k != "qualifying"}
-        if plan["status"] != "ok":
-            rep["reason"] = plan["reason"]
-        else:
-            r = render_edit(mix, stems, SAMPLE_RATE, plan, level=level, family=family, bass_layer=bass_layer,
-                            seed=zlib.crc32(song.stem.encode()))
-            rep.update({k: v for k, v in r.items() if k not in ("audio", "edit", "qa")})
-            if "qa" in r:
-                rep["qa"] = r["qa"].to_json()
-            if r["status"] == "ok":
-                audio_io.save_wav(out_dir / f"{song.stem}_edit.wav", r["audio"], SAMPLE_RATE)
-                rep["qa"]["png"] = intro_qa.diagnostic_png(r["edit"], r["qa"], out_dir, song.stem)
-                rep["status"], rep["reason"] = "ok", None
-            else:
-                rep["reason"] = r["reason"]
+        try:
+            _build(song, files, out_dir, rep, level, family, margin, bass_layer)
+        except Exception as exc:        # never a crash, never a silent edit: a refusal that says what failed
+            rep.update(status="refused", reason=f"error: {type(exc).__name__}: {exc}")
     (out_dir / f"{song.stem}_qa.json").write_text(json.dumps(rep, indent=1, default=_plain))
     return rep
 
 
+def _build(song: Path, files: dict[str, Path], out_dir: Path, rep: dict, level: str, family: str | None,
+           margin: float | None, bass_layer: bool | None) -> None:
+    from . import grid, intro_anchor         # deferred: Beat This and the analysis modules are heavy
+    mix = audio_io.load(song)
+    warn = bandwidth_warning(mix, SAMPLE_RATE)
+    rep["warnings"] = [warn] if warn else []
+    stems = _load_stems(files, len(mix))
+    beats, downbeats = grid.estimate_beats(str(song))
+    plan = intro_anchor.plan_anchor(mix, stems["drums"], stems["vocals"], SAMPLE_RATE, downbeats, family=family,
+                                    margin=margin, beats=beats)
+    rep["plan"] = {k: v for k, v in plan.items() if k != "qualifying"}
+    if plan["status"] != "ok":
+        rep["reason"] = plan["reason"]
+        return
+    r = render_edit(mix, stems, SAMPLE_RATE, plan, level=level, family=family, bass_layer=bass_layer,
+                    seed=zlib.crc32(song.stem.encode()))
+    rep.update({k: v for k, v in r.items() if k not in ("audio", "edit", "qa")})
+    if "qa" in r:
+        rep["qa"] = r["qa"].to_json()
+    if r["status"] != "ok":
+        rep["reason"] = r["reason"]
+        return
+    audio_io.save_wav(out_dir / f"{song.stem}_edit.wav", r["audio"], SAMPLE_RATE)
+    rep["qa"]["png"] = intro_qa.diagnostic_png(r["edit"], r["qa"], out_dir, song.stem)
+    rep["status"], rep["reason"] = "ok", None
+
+
 def format_build(rep: dict) -> str:
     if rep["status"] != "ok":
-        return f"{rep['song']}: REFUSED {rep['reason']}"
+        return f"{rep['song']}: REFUSED {rep['reason']}" + (f"  WARNING {', '.join(rep['warnings'])}"
+                                                           if rep.get("warnings") else "")
     w = rep["loop_window"]
+    warn = f"  WARNING {', '.join(rep['warnings'])}" if rep.get("warnings") else ""
     return (f"{rep['song']}: edit written, level {rep['level_used']}, loop bars {w['bar']}-{w['bar'] + 4} "
-            f"(total {w['total']}), QA passed; {rep['qa']['png']}")
+            f"(total {w['total']}), QA passed; {rep['qa']['png']}{warn}")
