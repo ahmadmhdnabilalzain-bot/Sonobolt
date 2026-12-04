@@ -466,3 +466,4 @@ Includes track analysis.
 - [x] DJAI-399 Owner: run the 3-song intro test after everything, including scratch: once INTROS-V2 PR-2, PR-3, PR-4 and PR-5 are all on main; no intermediate test. Refines DJAI-388. In force; waiting for PR-5.
 - [x] DJAI-400 Owner: any stalling sub session? The coordinator checks sub-sessions every 5 minutes, flags and acts on stalls (session-only 5-minute check). In force.
 - [x] DJAI-401 Owner: "update" (asked repeatedly). Short status reports on demand. In force.
+- [ ] DJAI-402 Owner: "of couse i allow". Approved: intro-inputs-fetch workflow on the GitHub runner downloads the owner's songs from his share link into private draft release djai-private-intro-test-inputs for the RunPod stems-batch. No audio in Git (DJAI-037); only owner songs (DJAI-386). In progress (RunPod session's PR).

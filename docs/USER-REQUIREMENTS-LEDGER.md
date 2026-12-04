@@ -472,6 +472,7 @@ or call unresolved candidates ready for rendering.
 | DJAI-399 | (4 Dec 2026, owner, relayed by the coordinator) "after everything including scratch" | The owner's 3-song intro test (DJAI-387) runs once INTROS-V2 PR-2, PR-3 (melody tease), PR-4 (stem FX and effect picker) and PR-5 (scratch) are all on main. No intermediate test runs. Refines DJAI-388. Status: in force; waiting for PR-5 on main. |
 | DJAI-400 | (4 Dec 2026, owner, relayed by the coordinator) "any stalling sub session? ping your self every 5 minutes for updates from them" | The coordinator checks the sub-sessions every 5 minutes, flags any stalled session, and acts on it. Runs as a session-only 5-minute check. Status: in force. |
 | DJAI-401 | (4 Dec 2026, owner, relayed by the coordinator) "update" (asked repeatedly) | The owner expects short status reports on demand. Status: in force. |
+| DJAI-402 | (4 Dec 2026, owner, relayed by the coordinator) "of couse i allow" | Approved: an `intro-inputs-fetch` workflow, run on the GitHub runner, downloads the owner's own songs from a share link he sends and appends them to the private draft release `djai-private-intro-test-inputs` for the RunPod stems-batch. The audio never goes in Git (DJAI-037). The release holds only the owner's songs (DJAI-386). Answers the coordinator's question whether a workflow may fetch the songs, because cloud sessions cannot create releases themselves. Status: in progress (the RunPod session's PR). |
 
 ## Required update workflow
 
