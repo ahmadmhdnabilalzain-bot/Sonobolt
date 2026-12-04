@@ -316,6 +316,42 @@ def fold_lattice(downbeats, levels=None) -> tuple[np.ndarray, dict]:
     return order[np.array(sel)], info
 
 
+BAR_SNAP_FRAC = 0.35           # [proposal] a tracker downbeat within this share of the local bar of the expected start is that bar's start
+
+
+def regularize_bar_starts(downbeats, attacks, t0: float, bar_s: float, duration_s: float) -> tuple[np.ndarray, np.ndarray]:
+    """One bar start per bar from ``t0`` on, from the tracker's downbeats and their attacks (NaN: none). Each next start is the
+    downbeat (the attack time where there is one) nearest to ``previous + local bar`` within ``BAR_SNAP_FRAC`` of the local
+    bar; extra downbeats (beats, onsets, a doubled grid) closer than that are skipped, and where the tracker has no downbeat
+    the expected start is interpolated (``hit`` False). The local bar is the median of the last four bars, so a drift or a
+    tempo change is followed. ``(starts, hit)``."""
+    db = np.asarray(downbeats, float)
+    att = np.asarray(attacks, float)
+    i0 = int(np.argmin(np.abs(db - t0)))
+    near = abs(db[i0] - t0) <= BAR_SNAP_FRAC * bar_s
+    first = att[i0] if near and not np.isnan(att[i0]) else (db[i0] if near else t0)
+    starts, hit = [float(first)], [bool(near and not np.isnan(att[i0]))]
+    local = float(bar_s)
+    while True:
+        exp = starts[-1] + local
+        if exp > duration_s - 0.5 * local:
+            break
+        k = np.flatnonzero(np.abs(db - exp) <= BAR_SNAP_FRAC * local)
+        if len(k):
+            j = k[np.argmin(np.abs(db[k] - exp))]
+            has = not np.isnan(att[j])
+            t = float(att[j] if has else db[j])
+            if t <= starts[-1] + 0.5 * local:               # never go backwards or double up
+                t, has = exp, False
+        else:
+            t, has = exp, False
+        starts.append(t)
+        hit.append(bool(has))
+        if len(starts) >= 5:
+            local = float(np.median(np.diff(starts[-5:])))
+    return np.array(starts), np.array(hit, bool)
+
+
 def downbeat_levels(drums: np.ndarray, rate: int, downbeats) -> np.ndarray:
     """RMS of the drum stem from 20 ms before to 120 ms after each downbeat (the real bar 1 carries the kick)."""
     x = to_mono(drums)
@@ -542,9 +578,9 @@ def plan_from_measurements(*, first_audible, downbeats, attack_all, levels_all=N
         elif any(e["at_s"] <= lo + bar_s / 4.0 for e in ev):
             out["flags"].append("tempo_change_before")
     if measured:
-        sel = db >= out["b_groove_s"] - bar_s / 2.0
-        starts = np.where(np.isnan(att[sel]), db[sel], att[sel])
-        out["bar_starts_s"] = [round(float(t), 4) for t in starts if t <= duration_s]
+        starts, got = regularize_bar_starts(db, att, out["b_groove_s"], bar_s, duration_s)
+        out["bar_starts_s"] = [round(float(t), 4) for t in starts]
+        out["bar_starts_hit"] = [bool(h) for h in got]      # False: no drum attack, the tracker's downbeat or an interpolated bar stands in
 
     dj = dj_info(drums_db, bg, bar_s)
     out["has_dj_intro"] = dj
