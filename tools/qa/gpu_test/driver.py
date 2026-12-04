@@ -272,12 +272,24 @@ def pod_gone(pid):
         return False
 
 
+def is_not_found(e) -> bool:
+    """RunPod's answer for a pod that no longer exists (it deletes itself when its entry ends): 404 on REST, 'pod not found' on GraphQL."""
+    return getattr(e, "code", None) == 404 or "not found" in str(e).lower()
+
+
 def terminate_call(pid):
-    """One termination request: REST DELETE, or GraphQL podTerminate when rest.runpod.io does not resolve."""
+    """One termination request: REST DELETE, or GraphQL podTerminate when rest.runpod.io does not resolve. A pod that is already gone
+    (self-deleted at the end of its entry, run 47260706057) is the goal reached, not an error."""
     try:
-        rest("DELETE", f"/pods/{pid}")
-    except HostUnreachable:
-        gql('mutation { podTerminate(input: {podId: "%s"}) }' % pid.replace('"', ""))
+        try:
+            rest("DELETE", f"/pods/{pid}")
+        except HostUnreachable:
+            gql('mutation { podTerminate(input: {podId: "%s"}) }' % pid.replace('"', ""))
+    except (OSError, RuntimeError) as e:
+        if is_not_found(e):
+            print("terminate: the pod is already gone")
+            return
+        raise
 
 
 def terminate(pid):
@@ -285,7 +297,7 @@ def terminate(pid):
     for _ in range(6):
         try:
             terminate_call(pid)
-        except OSError as e:
+        except (OSError, RuntimeError) as e:          # an API hiccup or a GraphQL error: the check below decides
             print("terminate answered", getattr(e, "code", type(e).__name__))
         SLEEP(10)
         if pod_gone(pid):

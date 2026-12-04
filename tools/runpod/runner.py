@@ -62,7 +62,7 @@ REPO = D.REPO
 # sees what passed), at most DIGEST_MAX_BYTES in all; and the release that holds a zip of each run's text outputs.
 DIGEST_FILES = ("status.json", "steps.jsonl", "fetch_summary.json", "gate0_summary.json", "gate0_skipped.json",
                 "clips_skipped.json", "preflight.json", "resume_check.json", "train_summary.json", "pilot_summary.json", "gpu.txt",
-                "scoreboard_heldout.md", "scoreboard.md", "scoreboard_parts.md", "tune.md")
+                "scoreboard_heldout.md", "scoreboard.md", "scoreboard_parts.md", "tune.md", "batch.json")
 DIGEST_MAX_BYTES = 60_000
 OUT_RELEASE = "djai-private-runpod-out"
 
@@ -804,7 +804,11 @@ def run_pod(api, job, g, life, disk, keys, workdir) -> dict | None:
     except Exception as e:          # noqa: BLE001 - recorded; the pod is still terminated below
         why = f"runner error: {type(e).__name__}: {str(e)[:200]}"
     finally:
-        rec["terminated_confirmed"] = api.terminate(pid)
+        try:
+            rec["terminated_confirmed"] = api.terminate(pid)
+        except Exception as e:          # noqa: BLE001 - the record and the final sweep ("Terminate our pods") still run
+            rec["terminated_confirmed"] = False
+            print(f"terminate failed: {type(e).__name__}: {str(e)[:200]}", flush=True)
         rec["billed_s_estimate"] = round(time.time() - created_at)
         rec["cost_estimate_usd"] = round((rate + disk) * rec["billed_s_estimate"] / 3600, 4)
         rec["ended"], rec["exit_code"] = why, code
