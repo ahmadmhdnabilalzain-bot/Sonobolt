@@ -60,3 +60,15 @@ def test_a_song_shorter_than_its_entry_has_no_bars_not_a_negative_count():
     p = A.plan_from_measurements(first_audible=0.1, downbeats=db, attack_all=db, duration_s=0.05, bars=lambda b0, bs: ([], None, None),
                                  dj_info=lambda x, bg, bs: {"has_dj_intro": False})
     assert p["n_bars"] == 0 and p["status"] == "refused" and p["reason"] == "no_groove"
+
+
+def test_song_05_bar_count_comes_from_the_final_bar_not_the_first_estimate():
+    """Real song 05's measured lists (fixture, numbers only): the first 25 raw downbeats hold beat-spaced spurious ones (median
+    1.62 s) while the entry's fitted bar is 2.0 s. The bar count and the per-bar arrays must use the final bar. On main
+    ``n_bars`` was 119 (counted at 1.62 s, bar_s replaced afterwards) and the groove sat at 24.4 s."""
+    from test_lean_intro_real import plan
+    p = plan("05")
+    assert p["status"] == "ok", p
+    assert p["bar_s"] == pytest.approx(2.0, abs=0.01)
+    assert p["n_bars"] == int((p["duration_s"] - p["b0_s"]) // p["bar_s"])        # 97 here, 119 on main
+    assert p["n_bars"] * p["bar_s"] + p["b0_s"] <= p["duration_s"]
