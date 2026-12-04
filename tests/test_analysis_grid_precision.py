@@ -27,13 +27,13 @@ def test_a_bpm_rounded_to_two_decimals_drifts_past_one_millisecond():
     assert np.abs(drift).max() * 1000 > 5.0
 
 
-def test_our_locked_grid_accumulates_at_most_the_three_decimal_rounding_error():
-    """Finding, not a pass: the static lock stores the BPM to 3 decimals and builds the grid from that stored
-    value, so it does accumulate the rounding. From the first beat the error grows linearly to at most
-    ``0.0005 / bpm * duration`` (1.8 ms over 1000 beats at 128 BPM) plus noise; measured 1.46 ms at 128.0004.
-    So "under 1 ms over 1000 beats" holds only when the stored tempo is within 0.00027 BPM of the fitted one
-    (four decimals would guarantee it); the study's 1 ms is not met in the worst case. We assert the bound
-    that does hold, and that two decimals would be far worse (previous test)."""
+def test_our_locked_grid_accumulates_at_most_its_rounding_error():
+    """The static lock stores the BPM to ``BPM_DECIMALS`` decimals (5 since #409) and builds the grid from that stored
+    value, so from the first beat the rounding error grows linearly to at most ``0.5e-DECIMALS / bpm * duration``
+    plus fit noise. At 5 decimals that is under 0.02 ms over 1000 beats at 128 BPM, so the study's "under 1 ms over
+    1000 beats" holds; with 3 decimals it did not in the worst case (1.46 ms measured at 128.0004)."""
+    from djai.lean.analysis.beat_grid import BPM_DECIMALS
+    half_step = 0.5 * 10.0 ** -BPM_DECIMALS
     worst = 0.0
     for true in (128.0004, 128.0049, 127.9966, 127.5, 121.0003):
         dur = N_BEATS * 60 / true + 1.0
@@ -41,11 +41,11 @@ def test_our_locked_grid_accumulates_at_most_the_three_decimal_rounding_error():
         assert dec["mode"] == "static", true
         n = min(len(g.beats), N_BEATS)
         err = np.abs(g.beats[:n] - (g.beats[0] + np.arange(n) * 60.0 / true)) * 1000
-        bound = (n - 1) * (60 / true) * (0.0005 / true) * 1000 + 0.3          # rounding drift + fit noise, ms
+        bound = (n - 1) * (60 / true) * (half_step / true) * 1000 + 0.3          # rounding drift + fit noise, ms
         assert err.max() < bound, (true, err.max(), bound)
-        assert g.bpm == round(g.bpm, 3)
+        assert g.bpm == round(g.bpm, BPM_DECIMALS)
         worst = max(worst, float(err.max()))
-    assert worst < 2.0, worst
+    assert worst < 1.0, worst
 
 
 def _beat_of_time(rec: np.ndarray, t):
