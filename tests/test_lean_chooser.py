@@ -281,6 +281,7 @@ def test_a_blend_the_plan_cannot_play_falls_back_to_the_tempo_cut():
     assert p["shapes"][0] is TEMPO_CUT and p["join_overlap"] == [0]
 
 
+@pytest.mark.slow
 def test_pitch_quality_passes_a_clean_copy_and_fails_a_smeared_one():
     rng = np.random.default_rng(3)
     x = np.zeros((RATE * 4, 2), np.float32)
@@ -466,6 +467,7 @@ class FakeSet:
         return self.cli.render_songs(self.args, overrides, cache)
 
 
+@pytest.mark.slow
 def test_a_revise_round_plays_its_own_decks_under_the_first_rounds_picks(monkeypatch, tmp_path):
     fake = FakeSet(monkeypatch, tmp_path, [C.quick_cut(facts())])
     cache: dict = {}
@@ -489,6 +491,7 @@ def test_a_revise_round_plays_the_pitch_shift_again_on_its_own_deck(monkeypatch,
     assert b.info["pitch_semitones"] == 1 and b.info["trim_override_db"] == -1.0
 
 
+@pytest.mark.slow
 def test_a_revise_rounds_shorter_overlap_reaches_the_chosen_blends(monkeypatch, tmp_path):
     fake = FakeSet(monkeypatch, tmp_path, [C.long_blend(facts())])
     cache: dict = {}

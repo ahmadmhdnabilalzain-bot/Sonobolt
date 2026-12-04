@@ -70,16 +70,40 @@ def gh(args: list[str], run=subprocess.run, check=True):
     return run(["gh", *args], capture_output=True, text=True, check=check)
 
 
+def find_release(release: str, repo: str, run=subprocess.run, max_pages: int = 10) -> dict | None:
+    """The release named `release` (tag_name or name), drafts included, by listing the repository's releases: `gh release view/download <tag>`
+    does not find a draft that has no git tag. (The same rule as tools/runpod/runner.py find_release.)"""
+    for page in range(1, max_pages + 1):
+        r = run(["gh", "api", f"repos/{repo}/releases?per_page=100&page={page}"], capture_output=True, text=True)
+        if r.returncode != 0:
+            return None
+        try:
+            rows = json.loads(r.stdout or "[]")
+        except ValueError:
+            return None
+        for rel in rows:
+            if release in (rel.get("tag_name"), rel.get("name")):
+                return rel
+        if len(rows) < 100:
+            return None
+    return None
+
+
 def existing_index(release: str, repo: str, run=subprocess.run) -> dict | None:
     """The release's current index, or None when the release or the index does not exist."""
-    with tempfile.TemporaryDirectory() as d:
-        r = run(["gh", "release", "download", release, "-R", repo, "--dir", d, "--pattern", INDEX], capture_output=True, text=True)
-        f = Path(d) / INDEX
-        return json.loads(f.read_text(encoding="utf-8")) if r.returncode == 0 and f.exists() else None
+    rel = find_release(release, repo, run)
+    asset = next((a for a in (rel or {}).get("assets") or [] if a.get("name") == INDEX), None)
+    if asset is None:
+        return None
+    r = run(["gh", "api", "-H", "Accept: application/octet-stream", f"repos/{repo}/releases/assets/{asset['id']}"], capture_output=True, text=True)
+    try:
+        return json.loads(r.stdout) if r.returncode == 0 else None
+    except ValueError:
+        return None
 
 
 def release_exists(release: str, repo: str, run=subprocess.run) -> bool:
-    return run(["gh", "release", "view", release, "-R", repo], capture_output=True, text=True).returncode == 0
+    return find_release(release, repo, run) is not None
 
 
 def upload(folder: Path, release: str = RELEASE, repo: str | None = None, dry_run: bool = False, run=subprocess.run) -> dict:

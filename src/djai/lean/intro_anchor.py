@@ -34,6 +34,15 @@ GROOVE_MIN_ONSETS = 4          # [mine] or this many drum-stem onsets in a bar
 GROOVE_RUN_BARS = 2            # [mine] bars b and b+1 must both qualify: one impact is not the anchor
 GRID_STD_MS = 5.0              # [owner] downbeat-interval std over a window must be under this
 GRID_CHECK_BARS = 8            # [owner] bars after the anchor that are checked
+DOWNBEAT_SEARCH_MS = 60.0      # [mine] how far from a tracker downbeat a drum hit still counts as that downbeat's hit
+FIT_MEDIAN_MS = 10.0           # [proposal] median |attack - fitted grid| at most this
+FIT_P90_MS = 25.0              # [proposal] 90th percentile of |attack - fitted grid| at most this
+FIT_OUTLIER_MS = 40.0          # [proposal] a downbeat this far from the fitted line is not on the grid (spurious tracker downbeat)
+FIT_MAX_OUTLIER_FRAC = 0.15    # [proposal] more than this share off the line: the grid is not one straight line (drift, tempo change)
+FIT_DRIFT_OUTLIER_FRAC = 0.4   # [proposal] more than this share off the line over a whole song: the grid bends (drift, tempo change)
+FIT_MIN_VALID = 5              # [proposal] downbeats with a drum attack needed in a 9-downbeat window
+GRID_MISSING_FRAC = 0.12       # [mine] share of window downbeats that may lack a drum attack (1 of 9)
+GRID_RETRY_SHIFTS = 3          # [mine] when the first window fails, try it shifted by 1..3 bars before refusing
 FILE_START_LEAD_S = 0.010      # [mine] full-intro output starts this long before the first audible sample
 FULL_INTRO_FADE_S = 0.006      # [#311 DJAI-322] fade-in the exporter applies; ends before the first transient
 DJ_INTRO_BARS = 8              # [owner] bars from the anchor that are inspected
@@ -58,26 +67,91 @@ def start_class(first_audible: float, b0: float, bar_s: float) -> str:
 
 
 # --------------------------------------------------------------------------------------- rule 3: grid check
-def grid_window_check(attack_downbeats_s) -> dict:
-    """Std (ms) of the intervals between attack-placed downbeats over one window. Beat This times are quantised
-    to 20 ms (``beat_grid.QUANTISATION_MS``), so the input must be attack times, never raw tracker downbeats.
-    ``ok`` needs at least 3 downbeats, all with a usable attack, and std < ``GRID_STD_MS``."""
+def grid_window_check(attack_downbeats_s, *, max_missing: int | None = None) -> dict:
+    """Std (ms) of the per-bar intervals between attack-placed downbeats over one window. Beat This times are
+    quantised to 20 ms (``beat_grid.QUANTISATION_MS``), so the input must be attack times, never raw tracker
+    downbeats; NaN marks a downbeat with no usable drum attack (a fill, a drop-out, a soft kick).
+
+    A NaN keeps its place in the sequence: the interval between two valid downbeats ``k`` bars apart is divided by
+    ``k``, so a gap never inflates the std. Up to ``max_missing`` NaNs are tolerated (default
+    ``floor(GRID_MISSING_FRAC * n)``: 1 of 9 downbeats, none of 5) and at least 3 downbeats must be valid.
+    ``ok`` needs that and std < ``GRID_STD_MS``. Pass ``max_missing=len(window)`` to measure without gating."""
     t = np.asarray(attack_downbeats_s, float)
-    out = {"n": int(len(t)), "std_ms": None, "limit_ms": GRID_STD_MS, "ok": False, "reason": None}
-    if len(t) < 3:
-        out["reason"] = "fewer than 3 downbeats"
-    elif np.isnan(t).any():
-        out["reason"] = "a downbeat has no usable attack"
+    n = int(len(t))
+    valid = np.flatnonzero(~np.isnan(t))
+    allowed = int(GRID_MISSING_FRAC * n) if max_missing is None else int(max_missing)
+    out = {"n": n, "n_valid": int(len(valid)), "std_ms": None, "limit_ms": GRID_STD_MS, "ok": False, "reason": None}
+    if len(valid) < 3:
+        out["reason"] = "fewer than 3 downbeats" if n < 3 else "fewer than 3 downbeats with a usable attack"
+        return out
+    per_bar = np.diff(t[valid]) / np.diff(valid)
+    out["std_ms"] = round(float(np.std(per_bar)) * 1000, 3)
+    if n - len(valid) > allowed:
+        out["reason"] = f"{n - len(valid)} downbeats without a usable attack (at most {allowed})"
     else:
-        out["std_ms"] = round(float(np.std(np.diff(t))) * 1000, 3)
         out["ok"] = out["std_ms"] < GRID_STD_MS
         out["reason"] = "ok" if out["ok"] else "live_drift"
     return out
 
 
+def grid_fit_check(attack_downbeats_s, bar_s: float, *, min_valid: int = FIT_MIN_VALID) -> dict:
+    """Robust grid-fit test (replaces the interval-std test for the anchor window; the 5 ms interval std is
+    below the ~7 ms jitter of a single attack measurement, so it refused steady programmed songs).
+
+    Fits ``time = t0 + k * bar`` to the downbeats that have a drum attack (NaN = none: a fill or drop-out is simply
+    absent). The bar index ``k`` comes from the time (``round((t - t_first) / bar_s)``), not from the tracker's
+    count, so a spurious extra tracker downbeat does not shift the others. Points more than ``FIT_OUTLIER_MS``
+    off the first fit are dropped and the line is refitted. ``ok``: at least ``min_valid`` valid downbeats, at
+    most ``FIT_MAX_OUTLIER_FRAC`` of them dropped, median |residual| <= ``FIT_MEDIAN_MS`` and 90th percentile
+    <= ``FIT_P90_MS`` on the rest. All thresholds are [proposal] values, not tuned on real songs. A tempo drift
+    or change bends the points off one line, so most of them end up dropped or with large residuals: not ok.
+    ``bar_fit_ms`` is the fitted bar length."""
+    t = np.asarray(attack_downbeats_s, float)
+    v = t[~np.isnan(t)]
+    out = {"n": int(len(t)), "n_valid": int(len(v)), "n_outliers": None, "median_abs_ms": None, "p90_ms": None,
+           "bar_fit_ms": None, "limits_ms": [FIT_MEDIAN_MS, FIT_P90_MS], "ok": False, "drift": False,
+           "reason": None}
+    if len(v) < max(3, min_valid):
+        out["reason"] = f"only {len(v)} downbeats with a usable attack (need {max(3, min_valid)})"
+        return out
+    k = np.round((v - v[0]) / bar_s)
+    keep = np.ones(len(v), bool)
+    for _ in range(2):                                   # fit, drop points off the line, fit again
+        if len(np.unique(k[keep])) < 2:
+            out["reason"] = "fewer than 2 distinct bars"
+            return out
+        slope, icpt = np.polyfit(k[keep], v[keep], 1)
+        res = v - (icpt + slope * k)
+        keep = np.abs(res) <= FIT_OUTLIER_MS * 1e-3
+    n_out = int((~keep).sum())
+    out["n_outliers"] = n_out
+    out["bar_fit_ms"] = round(float(slope) * 1000, 3)
+    if keep.sum() < max(3, min_valid - 1):
+        out["reason"], out["drift"] = "live_drift", True
+        return out
+    r = np.abs(res[keep]) * 1000
+    out["median_abs_ms"] = round(float(np.median(r)), 3)
+    out["p90_ms"] = round(float(np.percentile(r, 90)), 3)
+    # ``drift``: the line itself is bad (inlier residuals too big) or most points are off it. A minority of points in
+    # the wrong place (tracker phase slips in a sparse section) is not drift: ok is False, drift is False.
+    out["drift"] = bool(out["median_abs_ms"] > FIT_MEDIAN_MS or out["p90_ms"] > FIT_P90_MS
+                        or n_out > FIT_DRIFT_OUTLIER_FRAC * len(v))
+    if n_out > FIT_MAX_OUTLIER_FRAC * len(v):
+        out["reason"] = "live_drift" if out["drift"] else "outliers"
+    elif out["drift"]:
+        out["reason"] = "live_drift"
+    else:
+        out["ok"], out["reason"] = True, "ok"
+    return out
+
+
 def attack_downbeats(drums: np.ndarray, rate: int, downbeats) -> np.ndarray:
-    """Tracker downbeats moved onto the 10 % attack rise of the drum stem (NaN where there is no hit)."""
-    return attack.attack_times(drums, rate, np.asarray(downbeats, float))
+    """Tracker downbeats moved onto the 10 % attack rise of the drum stem. The search is wider than the beat
+    placement's +-15 ms (``DOWNBEAT_SEARCH_MS``) on purpose: a hit that is late or early by more than that is
+    drift, and it must show up in the std with its real offset, not be dropped as "no attack" (a drifting drummer
+    would then pass through the missing-attack tolerance). NaN only where there is no drum hit near the downbeat
+    (a fill or a drop-out)."""
+    return attack.attack_times(drums, rate, np.asarray(downbeats, float), search_ms=DOWNBEAT_SEARCH_MS)
 
 
 # --------------------------------------------------------------------------------------- rule 4: B_groove
@@ -222,13 +296,25 @@ def plan_anchor(mix: np.ndarray, drums: np.ndarray, vocals: np.ndarray, rate: in
         return out
     bg = g["bar"]
     out.update(b_groove_bar=bg, b_groove_s=b0 + bg * bar_s, groove_median_rms=g["median_rms"])
-    k = int(round((out["b_groove_s"] - db[0]) / bar_s))          # tracker downbeat index of the groove bar
-    window = att[max(0, k):k + GRID_CHECK_BARS + 1]
-    chk = grid_window_check(window)
-    out["grid_check"] = {"first_8_bars": chk, "whole_song": grid_window_check(att[~np.isnan(att)])}
+    chk, shift = None, 0
+    for shift in range(GRID_RETRY_SHIFTS + 1):           # the window is picked by time, so a spurious tracker downbeat
+        lo = out["b_groove_s"] + (shift - 0.5) * bar_s   # before it cannot move it
+        hi = out["b_groove_s"] + (shift + GRID_CHECK_BARS + 0.5) * bar_s
+        if shift and hi > db[-1] + 0.5 * bar_s:
+            break
+        res = grid_fit_check(att[(db >= lo) & (db <= hi)], bar_s)
+        chk = chk or res                                 # the report shows the first window if none passes
+        if res["ok"]:
+            chk = res
+            break
+    out["grid_check"] = {"first_8_bars": chk, "window_shift_bars": shift if chk["ok"] else None,
+                         "whole_song": grid_fit_check(att, bar_s)}
+    whole = out["grid_check"]["whole_song"]
+    if not whole["ok"] and not whole["drift"]:
+        out["flags"].append("whole_song_outliers")      # tracker downbeats in the wrong place elsewhere: reported only
     drift = []
-    if not chk["ok"]:
-        drift.append("live_drift")
+    if not chk["ok"] or whole["drift"]:
+        drift.append("live_drift")           # the groove window is not straight, or the whole grid bends
     if grid_mode == "dynamic":
         drift.append("live_drift")
     if beats is not None:
@@ -293,5 +379,5 @@ def format_plan(p: dict) -> str:
         return f"{p['song']}: full intro, starts {p['entry_s']:.3f} s, no loop"
     g = p["grid_check"]["first_8_bars"]
     return (f"{p['song']}: {p['start_class']}  B0 {p['b0_s']:.3f} s  B_groove bar {p['b_groove_bar']} "
-            f"({p['b_groove_s']:.3f} s)  N {p['intro']['bars']}  grid std {g['std_ms']} ms "
+            f"({p['b_groove_s']:.3f} s)  N {p['intro']['bars']}  grid median {g['median_abs_ms']} ms "
             f"({'pass' if g['ok'] else 'FAIL'})")
