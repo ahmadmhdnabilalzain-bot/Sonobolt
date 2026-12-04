@@ -167,6 +167,20 @@ Full detail, sizes and commands: `docs/SETUP.md`, sections 5 to 7. Draft release
 
 ## Latest results
 
+**4 Dec 2026, merge train #404 on main, and ledger PR #346 merged up to main.** Source of this summary: the coordinator's merge report. Three words are kept apart throughout: **implemented** (code on main), **measured** (a number from real songs), **accepted** (the owner has listened and said yes). Most of what follows is implemented with synthetic tests only. Nothing below is measured on the owner's songs or accepted by his ear unless it says so.
+
+- **Merged on 4 Dec (35 PRs, shown as merged):** #334, #340, #341, #343, #344, #345, #347, #348, #351, #352, #362, #366, #368, #370 to #377, #379, #382, #387, #389 to #392, #394 to #396, #398, #400 and #402, plus #407 (fixes the notices-test race). The train itself is #404.
+- **Analysis record blocks are on main (implemented):** key, waveform, lyrics, beat grid, BPM window, sections, genre and clean-edit.
+- **Mix (implemented):** single mode at 120 s per track, with the vocal clash guard (DJAI-360) and the customer player. Not measured on real songs.
+- **Beat-grid timing (implemented):** packages A1 to A4, B, B2 and B3.
+- **Stretch D (implemented):** keyframe stretch dropped.
+- **RunPod runner fix (#377, implemented).**
+- **Intros:** PR #311 is archived (not merged). INTROS-V2 is planned in PR #406, not merged. Nothing in intros is accepted.
+- **Ledger:** PR #346 holds DJAI-327 to DJAI-381 (owner instructions of 3 and 4 Dec, plus the coordinator's calls, each labelled). Planned items are not implemented.
+- **Not accepted or measured by the owner's ear:** every item above. Acceptance is automated where DJAI-352 says so; the owner's ear is not a gate for new work.
+
+Earlier results (5 and 10 Nov) follow, unchanged; they predate this merge train.
+
 **10 Nov 2026, cloud session (newest first; the table below is 5 Nov).** Detail: `docs/handover/2026-11-10.md` (branch `claude/handover-20261110`).
 - **Blocker for every merge: GitHub Actions billing.** Since 10:30 UTC every job is refused ("recent account payments have failed or your spending limit needs to be increased"; the repo is private). Nothing merges without green CI on the exact head, so #248, #252, #256, #246, #239 and the rest wait. Owner: GitHub > Settings > Billing and plans.
 - Merged: #247 (green at its exact head). #248 was updated with main and then hit the billing refusal.
