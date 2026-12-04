@@ -259,6 +259,9 @@
             },
             "tempo_support": {
               "type": "object"
+            },
+            "xcheck_tempo": {
+              "type": "object"
             }
           }
         }

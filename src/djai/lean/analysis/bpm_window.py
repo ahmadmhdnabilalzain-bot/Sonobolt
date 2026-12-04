@@ -37,7 +37,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import beat_grid, tempo_map
+from . import beat_grid, tempo_map, xcheck_tempo
 from . import coherence as coh      # the module; ``coherence`` below is the old beat-comb helper
 from .schema import status_block
 
@@ -350,14 +350,16 @@ def _genre_of(ctx) -> dict:
 
 
 def from_grid(grid: dict, genre: dict | None = None, *, onset: tuple | None = None, hits: tuple | None = None,
-              second_estimate: float | None = None) -> dict:
+              second_estimate: float | None = None, xcheck: tuple | None = None) -> dict:
     """The ``bpm`` block from a ``beat_grid`` block (``beats``, ``downbeat_beat_index``, ``beats_per_bar``,
     ``tempo_map``) and an optional ``{family, margin, rhythm}``.
 
     Optional evidence, each of which only adds flags or breaks an octave tie: ``onset`` = ``(envelope,
     frame_s)`` of the drum onset flux (gives the soft score and audio-based coherence), ``hits`` = ``(times,
     heights)`` of drum onsets (gives the whole-BPM snap its hit support), ``second_estimate`` = the second
-    estimator's tempo (item 14 hook; None until that estimator exists)."""
+    estimator's tempo (item 14 hook), ``xcheck`` = ``(onset_times, strengths)`` for the IOI-cluster estimator in
+    ``xcheck_tempo`` (item 14): it fills ``second_estimate`` when none is given, writes ``xcheck_tempo`` and
+    can set ``octave_ambiguous`` (never clear it) and an ``alternate`` from the evidence at twice the tempo."""
     genre = genre or {"family": None, "margin": None, "rhythm": None}
     beats = np.asarray(grid["beats"], float)
     if len(beats) < 2:
@@ -394,8 +396,34 @@ def from_grid(grid: dict, genre: dict | None = None, *, onset: tuple | None = No
     if flag:
         flag = {**flag, "note": "whole/half BPM explains the beats; the least-squares fit is unchanged"}
     block["integer_flag"] = flag
+    xc = _xcheck(det, factor, xcheck, block) if xcheck is not None else None
+    if xc is not None and second_estimate is None and xc["estimate"].get("bpm"):
+        second_estimate = xc["estimate"]["bpm"]
     block.update(_tempo_checks(grid, beats, det, factor, onset, hits, support, second_estimate))
+    if xc is not None:
+        block["xcheck_tempo"] = xc
     return block
+
+
+def _xcheck(det: float, factor: float, xcheck: tuple, block: dict) -> dict:
+    """The IOI-cluster second opinion. Adds to the block only: ``octave_ambiguous`` can become True (never
+    False) and, when the reported value is the detected one and the double tempo has support, ``alternate``
+    becomes that double with ``source: "xcheck_tempo"``. ``value`` is never changed."""
+    onsets, strengths = xcheck
+    est = xcheck_tempo.tempo_from_onsets(onsets, strengths)
+    ev = xcheck_tempo.octave_evidence(onsets, strengths, det)
+    out = {"estimate": {k: v for k, v in est.items() if k != "limits"}, "octave_evidence": ev,
+           "agreement": xcheck_tempo.agreement(det, est), "limits": est.get("limits", [])}
+    if "status" not in ev and ev["octave_ambiguous"]:
+        block["octave_ambiguous"] = True
+        block["octave_reason"] += (f"; onset evidence at x2 is {ev['ratio_2x']:.2f} of the detected tempo's "
+                                   "(xcheck_tempo), so both octaves have support")
+        if factor == 1.0:
+            lo, hi = block["window"]["min"], block["window"]["max"]
+            v2 = det * 2
+            block["alternate"] = {"value": round(v2, 3), "factor": 2.0, "in_window": lo <= v2 <= hi,
+                                  "source": "xcheck_tempo"}
+    return out
 
 
 def _tempo_checks(grid, beats, det, factor, onset, hits, support, second_estimate) -> dict:
