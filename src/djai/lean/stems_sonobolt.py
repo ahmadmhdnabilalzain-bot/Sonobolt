@@ -347,7 +347,21 @@ def split_array(mix: np.ndarray, model: L.Model, settings: dict | None = None, *
     stems = {n: y[j].T.astype(np.float32) for j, n in enumerate(names)}
     stems["melody"] = (mix - stems["drums"] - stems["bass"] - stems["vocals"]).astype(np.float32)
     stems["rhythm"] = stems["drums"] + stems["bass"]
-    return stems
+    return apply_band_rules(stems, cfg)
+
+
+def apply_band_rules(stems: dict, cfg: dict) -> dict:
+    """``cfg["band_rules"]``: "off" (default, the stems come back untouched), "static" (D1, B1, V1, M1) or "adaptive"
+    (static plus D2, B2, V3), or a list of rule ids. Energy an edge removes goes to a named stem, so the four stems
+    still sum to the mix, except the vocal sub-80 Hz part (rule V1), which is thrown away: sum of the four stems = mix - that
+    part (owner, 3 Dec 2026); rhythm is recomputed. docs/stems/BANDPASS-STUDY.md; implemented, not measured, not heard."""
+    mode = cfg.get("band_rules", "off")
+    if mode in (None, False, "off"):
+        return stems
+    from . import stems_bands as B      # deferred: scipy only, but nothing needs it while the rules are off
+    rules, adaptive = (B.STATIC, B.ADAPTIVE) if mode == "adaptive" else (B.STATIC, ()) if mode == "static" else (tuple(mode), ())
+    new, _ = B.apply_rules(stems, SAMPLE_RATE, rules, adaptive)
+    return new
 
 
 def _as_stereo(x: np.ndarray) -> np.ndarray:

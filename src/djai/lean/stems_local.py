@@ -81,6 +81,7 @@ SETTINGS = {
     "tonal": {"beta": 2.0, "lo_hz": 250.0, "hi_hz": 2000.0, "frames": 31},   # None turns it off
     "deecho": {"hz": 3000.0, "pre_ms": 30.0, "atten_db": 12.0},              # None turns it off
     "bass": True,
+    "band_rules": "off",        # "off" | "static" | "adaptive" | a list of rule ids: stems_bands.py, docs/stems/BANDPASS-STUDY.md
     "sonobolt_ckpt": None,      # recipe "sonobolt" only: the splitter checkpoint (else DJAI_SONOBOLT_CKPT, else weights_dir)
 }
 
@@ -393,6 +394,13 @@ def _separate(mix: np.ndarray, out: Path, cfg: dict, started: float, model_loade
     stems = {"drums": drums, "vocals": vocals, "melody": mix - drums - vocals}
     if cfg["bass"]:
         stems["bass"] = est[recipe["bass"]]
+        if cfg.get("band_rules", "off") not in (None, False, "off"):
+            # 4-stem layout: other = mix - drums - bass - vocals; the legacy melody file stays other + bass
+            from . import stems_sonobolt      # deferred: imports this module
+            four = stems_sonobolt.apply_band_rules(
+                {"drums": drums, "bass": stems["bass"], "vocals": vocals, "melody": mix - drums - stems["bass"] - vocals}, cfg)
+            stems = {"drums": four["drums"], "vocals": four["vocals"], "bass": four["bass"], "other": four["melody"],
+                     "melody": four["melody"] + four["bass"]}
     paths = {}
     for k, v in stems.items():
         tmp, paths[k] = out / f".{k}.tmp.wav", out / f"{k}.wav"
