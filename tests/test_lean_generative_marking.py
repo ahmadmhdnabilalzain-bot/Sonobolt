@@ -150,6 +150,7 @@ def test_render_master_still_delivers_an_mp3_when_marking_fails(tmp_path, monkey
     buf = type("B", (), {"finalize": lambda self, n: calls.append(n)})()
     st = type("St", (), {})()
     st.wav, st.rate, st.ceiling_dbtp, st.out_dir, st.out, st.buf = p, SAMPLE_RATE, -3.0, tmp_path, np.zeros((1, 2), np.float32), buf
+    st.master_ceiling_dbtp = -3.0
     monkeypatch.setattr(r, "_ride_and_clamp", lambda s: {})
 
     def boom(*a, **k):

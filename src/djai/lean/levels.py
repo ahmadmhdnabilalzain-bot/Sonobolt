@@ -1,4 +1,9 @@
-"""Level rules (DJAI-068).
+"""Level rules (DJAI-068) -- the *working* levels before mastering.
+
+Since 3 Dec 2026 the delivered Mix and Intros files are mastered by ``mastering.py`` to a -6 dBTP ceiling and a PLR
+band (it replaced DJAI-068's -3 dBTP ceiling). The -3 dBTP values below are the pre-master working level the
+engine builds the mix at (song peak matching, the gain ride); ``MASTER_CEILING_DBTP`` here is that working ceiling,
+not the delivered one (``mastering.MASTER_CEILING_DBTP``).
 
 * Every song is gained so its own true peak (on the part that is played) sits at
   ``SONG_PEAK_DBTP`` (-3 dBTP): a song peaking at -6 gets +3 dB, one peaking at
@@ -18,7 +23,7 @@ from scipy.ndimage import maximum_filter1d
 from scipy.signal import resample_poly
 
 SONG_PEAK_DBTP = -3.0
-MASTER_CEILING_DBTP = -3.0
+MASTER_CEILING_DBTP = -3.0     # working ceiling before mastering; the delivered ceiling is mastering.MASTER_CEILING_DBTP
 OVERSAMPLE = 4
 BLOCK = 32
 CHUNK = 1 << 20          # frames per processing chunk

@@ -30,9 +30,10 @@
 * **Limiter activity** (``master.limiter``): max gain reduction > 3 dB or > 25 %
   of the time limited -- mastering practice: 1-2 dB of brickwall reduction is
   transparent, beyond ~3-4 dB on dense material transients flatten and the
-  mix pumps. Also PLR (true peak - integrated loudness) < 7 dB.
-* **Whole mix too quiet**: integrated < -16 LUFS (streaming platforms normalise
-  to about -14 LUFS; DJ/club mixes sit around -8..-11).
+  mix pumps. Also PLR (true peak - integrated loudness) < 6 dB (the floor of the EDM band).
+* **Whole mix too quiet**: integrated more than 13 LU under the report's ceiling, i.e. below -19 LUFS at the
+  -6 dBTP ceiling: the quietest correct master there is a live/organic one at PLR 12 (owner decision 3 Dec 2026,
+  ``mastering.py``: ceiling -6 dBTP, PLR 6-8 EDM / 8-12 organic, so -14 LUFS is normal and -12 LUFS is loud).
 * **Dead air**: 0.4 s windows below -55 dBFS RMS inside the mix (0.9);
   holes: short-term loudness > 10 LU below the surrounding 10 s for < 3 s.
 * **Energy flow** (DJAI-071): per-song energy 0..1 from ``energy.json``
@@ -57,7 +58,8 @@ SONG_LU = 1.5
 GR_DB = 3.0
 GR_FRACTION = 0.25
 DEAD_DBFS = -55.0
-QUIET_LUFS = -16.0
+QUIET_BELOW_CEILING_LU = 13.0   # the quietest correct master: PLR 12 (organic band) plus 1 LU of slack
+PLR_FLOOR_DB = 6.0              # the EDM band's floor (mastering.PLR_EDM)
 ENERGY_DROP = 0.15
 BURIED_DB = 8.0
 SWELL_LU = 3.0
@@ -274,23 +276,24 @@ def critique(ctx, env: np.ndarray | None = None) -> list[Finding]:
              "plr_db": ctx.master_measures["plr_db"]},
             {"action": "reduce_pre_limiter_gain", "param": "cli loudness target / deck.trim_db (all)",
              "delta_db": -float(max(1.0, gr - 1.5))}))
-    if integ is not None and integ < QUIET_LUFS:
+    quiet = ceiling - QUIET_BELOW_CEILING_LU
+    if integ is not None and integ < quiet:
         out.append(Finding(
-            "levels", "mix_too_quiet", None, ramp(QUIET_LUFS - integ, 0.0, 6.0, 0.25, 0.45),
+            "levels", "mix_too_quiet", None, ramp(quiet - integ, 0.0, 6.0, 0.25, 0.45),
             "The whole mix is quiet",
-            f"Integrated loudness {integ:.1f} LUFS: well under streaming normalisation (-14) and far "
-            "under club/DJ-mix levels (-8..-11); next to other mixes it sounds weak. Bring the songs up "
-            "(peak-matched trims) and let the limiter catch only the overlaps.",
+            f"Integrated loudness {integ:.1f} LUFS with a {ceiling:.1f} dBTP ceiling: more than "
+            f"{QUIET_BELOW_CEILING_LU:g} LU under it, quieter than any master in the PLR 6-12 dB bands "
+            "(about -14 LUFS is normal at -6 dBTP). Bring the songs up and let the mastering limiter catch the peaks.",
             {"integrated_lufs": round(integ, 2), "true_peak_dbtp": round(tp, 2)},
             {"action": "raise_pre_limiter_gain", "param": "deck.trim_db (all) / levels.SONG_PEAK_DBTP",
-             "delta_db": float(min(6.0, QUIET_LUFS + 2.0 - integ))}))
+             "delta_db": float(min(6.0, quiet + 2.0 - integ))}))
     plr = ctx.master_measures["plr_db"]
-    if plr is not None and plr < 7.0 and not (gr > GR_DB):
+    if plr is not None and plr < PLR_FLOOR_DB and not (gr > GR_DB):
         out.append(Finding(
-            "levels", "low_plr", None, ramp(7.0 - plr, 0.0, 3.0, 0.2, 0.5), "Mix sounds squashed",
+            "levels", "low_plr", None, ramp(PLR_FLOOR_DB - plr, 0.0, 3.0, 0.2, 0.5), "Mix sounds squashed",
             f"Peak-to-loudness ratio {plr:.1f} dB: very dense, little punch left.",
             {"plr_db": plr}, {"action": "reduce_pre_limiter_gain", "param": "deck.trim_db (all)",
-                              "delta_db": -(7.0 - plr)}))
+                              "delta_db": -(PLR_FLOOR_DB - plr)}))
     # ---- dead air and holes
     p = db(gm.dead_air_power)                   # power_env(mono, SR, 0.4, 0.1)
     t = np.arange(len(p)) * 0.1 + 0.2

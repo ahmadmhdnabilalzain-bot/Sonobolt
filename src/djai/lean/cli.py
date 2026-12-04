@@ -17,13 +17,14 @@ from pathlib import Path
 import numpy as np
 
 from .grid import played_bpm
-from . import SAMPLE_RATE, djedit, ears, levels, revise_loop, setplan, upgrade
+from . import SAMPLE_RATE, djedit, ears, levels, mastering, revise_loop, setplan, upgrade
 from .analyze import align_stems, analyze, grid_of, load_stems  # noqa: F401 (align_stems: public here too)
 from .audio_io import encode_mp3, load, save_wav, true_peak_dbtp, write_json
 from .intro import prepare_track, source_bar_to_prepared
 from .limiter import limit
 from .loudness import rms_db
 from .manifest import song_versions
+from .mastering import MASTER_CEILING_DBTP
 from .mix import Deck, add_outro, plan, render
 from .transition_fx import _cue_fill
 
@@ -406,7 +407,7 @@ def run_set(args) -> dict:
         log.info("note: %s", note)
     margs = argparse.Namespace(songs=songs, work=args.work, out=args.out,
                                overlap=getattr(args, "overlap", 8), style=args.style,
-                               ceiling=getattr(args, "ceiling", -3.0), mvsep_root=args.mvsep_root,
+                               ceiling=getattr(args, "ceiling", MASTER_CEILING_DBTP), mvsep_root=args.mvsep_root,
                                revise=getattr(args, "revise", 0))
     if margs.revise:
         rep = revise_loop.revise_render(margs)
@@ -452,7 +453,7 @@ def main(argv=None) -> None:
     st.add_argument("--overlap", type=int, default=8, choices=range(4, 9))
     st.add_argument("--fixed-joins", action="store_true",
                     help="no transition chooser: the old fixed 8-bar blend and tempo cut on every join")
-    st.add_argument("--ceiling", type=float, default=-3.0)
+    st.add_argument("--ceiling", type=float, default=MASTER_CEILING_DBTP, help="true-peak ceiling of the delivered file, dBTP (default -6, the owner's hard rule)")
     st.add_argument("--start", default=None, help="song stem that must open the set")
     st.add_argument("--end", default=None, help="song stem that must close the set")
     st.add_argument("--minutes", type=float, default=None,
@@ -493,7 +494,7 @@ def main(argv=None) -> None:
                         "-> chorus), next intro under the last 8 bars of that chorus; "
                         "chorus: next intro rides under the last bars of chorus 2 (DJAI-003); "
                         "outro: chorus 2 -> 8-bar outro, next intro plays under the outro")
-    m.add_argument("--ceiling", type=float, default=-3.0)
+    m.add_argument("--ceiling", type=float, default=MASTER_CEILING_DBTP, help="true-peak ceiling of the delivered file, dBTP (default -6, the owner's hard rule)")
     m.add_argument("--revise", type=int, default=0, metavar="N",
                    help="self-review loop: render, critique (djai.lean.ears), apply the revise plan "
                         "to per-deck engine parameters and re-render up to N times; the best-scoring "
@@ -728,8 +729,8 @@ def render_songs(args, overrides: dict | None = None, cache: dict | None = None)
         decks.append(d)
         recs.append(r)
         log.info("prepared %d/%d %s", i + 1, len(args.songs), s.stem)
-    # DJAI-068: peak matching. Every song is gained so its played part peaks at
-    # -3 dBTP; the master is a -3 dBTP brickwall (mix.render). LUFS is reported only.
+    # DJAI-068: peak matching. Every song is gained so its played part peaks at -3 dBTP (the pre-master working level);
+    # mix.render then masters the finished mix to -6 dBTP and the genre family's PLR band (mastering.py, 3 Dec 2026).
     rows = levels.song_peak_trims(decks, SAMPLE_RATE)
     for d, r in zip(decks, rows):
         dt = float((d.info.get("overrides") or {}).get("trim_db", 0.0))
@@ -756,7 +757,7 @@ def render_songs(args, overrides: dict | None = None, cache: dict | None = None)
             setattr(d, attr, np.load(f, mmap_mode="r"))
         d.info["peak_limiter"] = linfo
     for d in decks:
-        d.info["loudness_target"] = "peak -3 dBTP (DJAI-068)"
+        d.info["loudness_target"] = "songs peak-matched at -3 dBTP (DJAI-068); master -6 dBTP, PLR band by genre (mastering.py)"
     log.info("peak trims: %s", ", ".join(f"{r['name']} {r['trim_db']:+.1f}" for r in rows))
     mixov = overrides.get("_mix") or {}
     # DJAI-064: every client song plays; a join no tempo relation can blend is a tempo cut
@@ -766,7 +767,9 @@ def render_songs(args, overrides: dict | None = None, cache: dict | None = None)
         if shapes and "overlap" in mixov:      # a revise round's shorter overlap reaches the chosen blends too
             shapes = [replace(s, overlap=min(s.overlap, int(mixov["overlap"]))) if s.overlap else s for s in shapes]
     p = plan(decks, overlap=int(mixov.get("overlap", args.overlap)), allow_cuts=True, techniques=shapes)
-    rep = render(decks, p, args.out)
+    for d, s in zip(decks, args.songs):                 # the engine's genre result picks the PLR band (mastering.py)
+        d.info.setdefault("genre", mastering.detect_family(args.work / s.stem))
+    rep = render(decks, p, args.out, master_ceiling_dbtp=getattr(args, "ceiling", MASTER_CEILING_DBTP))
     rep["tracks"] = [{"name": d.name, "bpm": d.bpm, **d.info} for d in decks]
     manifest = rep.setdefault("manifest", {})
     manifest["songs"] = [{"name": d.name, **song_versions(r)} for d, r in zip(decks, recs)]
