@@ -17,7 +17,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import SAMPLE_RATE, audio_io, fades, intro_fx, intro_loop, intro_pick, intro_qa
+from . import SAMPLE_RATE, audio_io, fades, intro_fx, intro_loop, intro_pick, intro_qa, intro_scratch
 from .ears.common import to_mono
 
 LADDER = ("hype", "club", "clean")             # Transition Energy fallback order (plan section 9)
@@ -92,12 +92,12 @@ def _edit_beats(grid: np.ndarray, bg: int, att_g: float, entry: int, period: int
     return np.concatenate([intro, song])
 
 
-def _choose(mix, stems, rate, plan, sections, att_g, bar_s, base, first_attack, beat, stretched) -> dict:
+def _choose(mix, stems, rate, plan, sections, att_g, bar_s, base, first_attack, beat, stretched, family=None) -> dict:
     """The picker's decision with its four signals, the guardrails applied: no snare roll unless the loop's snare has a crest
     factor over 4.0 (else the HPF sweep), no bass drop-out on a stretched loop (the bass is not stretched). Also carries
     the ``hook`` (vocal span for the echo throw) and the ``snare`` slice, which the report leaves out."""
-    sig = intro_pick.signals(mix, stems["vocals"], stems["bass"], rate, entry_s=att_g, bar_s=bar_s, sections=sections,
-                             flags=[f for f in plan.get("flags", [])])
+    sig = intro_pick.signals(mix, stems["vocals"], stems["bass"], stems["other"], rate, entry_s=att_g, bar_s=bar_s,
+                             sections=sections, flags=[f for f in plan.get("flags", [])], family=family)
     p = intro_pick.pick(sig)
     p = {**p, "signals": sig, "effects": list(p["effects"]), "guardrails": []}
     snare = intro_fx.snare_slice(base, rate, beat, first_attack)
@@ -108,13 +108,20 @@ def _choose(mix, stems, rate, plan, sections, att_g, bar_s, base, first_attack, 
     if "bass_dropout" in p["effects"] and stretched:
         p["effects"].remove("bass_dropout")
         p["guardrails"].append("loop is stretched: no bass drop-out")
+    sl = None
+    if "scratch" in p["effects"]:
+        src = stems["vocals"] if sig["scratch"]["source"] == "vocals" else stems["other"]
+        sl = intro_scratch.cut_slice(src, rate, int(round(att_g * rate)), int(round(bar_s / 4 * rate)))
+        if sl is None:
+            p["effects"].remove("scratch")
+            p["guardrails"].append("no transient to slice at B_first: no scratch")
     hook = None
     if sections and sections.get("chorus1_s") is not None:
         v0 = sections.get("verse_s") or 0.0
         h = intro_fx.find_hook(stems["vocals"], rate, int(round(bar_s / 4 * rate)),
                                (int(v0 * rate), int(sections["chorus1_s"] * rate)))
         hook = h
-    return {**p, "hook": hook, "snare": None if snare is None else snare[0]}
+    return {**p, "hook": hook, "snare": None if snare is None else snare[0], "slice": sl}
 
 
 def render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan: dict, *, level: str = "club",
@@ -165,8 +172,8 @@ def render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan: 
     mute_start = entry - beat - int(round(intro_loop.MUTE_GUARD_S * rate))
     bar_s = period / 4 / rate
     out["pick"] = chosen = _choose(mix, stems, rate, plan, sections, att_g, target, base, rl["preroll"], beat,
-                                   st["stretched"])
-    hook, snare = chosen.pop("hook"), chosen.pop("snare")
+                                   st["stretched"], family)
+    hook, snare, sl = chosen.pop("hook"), chosen.pop("snare"), chosen.pop("slice")
     out["attempts"] = []
     for lvl in LADDER[LADDER.index(level):]:
         effects = intro_pick.effects_for(lvl, chosen, hook=hook is not None)
@@ -174,8 +181,12 @@ def render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan: 
         if "bass_dropout" in effects:
             bl = intro_loop.render_loop(bass, rate, st["start_s"], st["period_s"], reps)["loop"] * gain
             y = intro_fx.bass_dropout(y, bl, rate, entry, beat, mute_start)
+        if "scratch" in effects:
+            y = intro_scratch.thin_drums(y, rate, entry, beat, mute_start)
         y = intro_loop.apply_mute(y, rate, entry, beat)
         layers = []
+        if "scratch" in effects:
+            layers.append(intro_scratch.scratch_layer(sl, y, rate, entry, beat))
         if "riser" in effects:
             layers.append(intro_fx.riser_layer(y, rate, entry, beat, seed))
         if "snare_roll" in effects:

@@ -541,3 +541,41 @@ melody/bass blend of PR-3 can feed it.
 
 **Not measured / known limits:** the thresholds marked [proposal]; the picker on real songs (the owner's songs are the first measurement);
 the sidechain pump (-6 dB, 120 ms) is a starting value; `--analysis` must supply the chorus (no section finder is run by `intros build`).
+
+## 13. PR-5: the turntable scratch (owner spec DJAI-397/398)
+
+`intro_scratch.py` builds a one-bar scratch in the last intro bar from the song's own first syllable or stab; picker rule **1b** sits
+between rule 1 (pickup -> mute) and the energy rules. **Implemented and tested on synthetic fixtures only; nothing measured on real
+songs, nothing listened to.** The audio is a heuristic imitation of the owner's recipe, not a model of a turntablist.
+
+**Reuse:** the groove is read with `scratch.read_groove` (the windowed-sinc, speed-tracking reader of `scratch.py`: backward motion plays
+reversed, the slope of the position curve is the pitch, no aliasing at 1.6x). That replaces the owner's "cubic interpolation", which
+aliases at speed. `scratch.py`'s technique tables, RIAA/cartridge chain and sample chooser are **not** used: the owner's pattern is not one
+of its `Technique`s and its chain has no place in this recipe. No scratch code is duplicated.
+
+**Slice:** the first transient in the vocals (else the melody) within the first 0.5 beat at B_first, starting 5 ms before it, 0.5-0.85
+beat long (the owner's 0.5-1.0, shortened so the baby scratch's out-and-back at 1.2x fits one beat [proposal]), high-passed at 250 Hz.
+The "first sharp melody stab of chorus 1" fallback was superseded by DJAI-398: the melody counts only at B_first.
+
+**Interpretations (coordinator calls, 4 Dec; acceptance is automated, DJAI-352):** beat 3 is two 3/8-beat units, the flare runs to the entry, the level is -9 dB [proposal, QA-driven], the slice is at most 0.85 beat, and the clip comes before the band-pass.
+
+**Pattern** (beats of the last bar, 0-based): beats 1 and 2: baby scratch, 0 -> 70 % of the slice at 1.2x and back at 1.2x, fader open;
+beat 3, first 3/4: two double-chirp units at 1.6x with the fader shut at each forward peak [my reading of "two 1/8 double chirps"; each
+unit is 3/8 beat]; beat 4: a forward push 0 -> 100 % of the slice across the beat with the fader ON/OFF/ON/OFF/ON in five equal bursts
+(3 clicks), the last burst closing as the song enters [the owner's "4.0-4.75" window would leave a quarter-beat gap; this ends at the
+entry]. Every fader edge is 3 ms. **Polish:** soft clip tanh(1.5x), then band-pass 300 Hz-6.5 kHz (8th order, one filter run, state carried
+over the whole layer), then back to the signal's own peak so the true-peak rule holds (no `np.clip`). The owner's order was band-pass
+then clip; clipping first keeps the clip's products out of the low end (measured on the synthetic tone: -46 dB under 200 Hz, against
+-17 dB the other way). Placed 9 dB under the loop [proposal; at -6 dB the QA mud check failed on the fixture]; the drums are high-passed at
+400 Hz and 6 dB down on beats 3-4 (the owner's second option).
+
+**Auto-select (DJAI-398)**, all must hold: (1) 80 <= BPM <= 115; (2) the first 0.5 beat at B_first has crest factor above 4.5 (vocals, else
+melody); (3) Transition Energy is not Clean (`effects_for` strips it, the edit falls to the beat-4 mute). Red lights, never a scratch:
+genre family house, tech_house, techno, melodic_techno, trance, dnb; four-on-the-floor at 120-145 BPM is outside (1) already; low-crest
+material fails (2); a pickup is rule 1. An unknown family qualifies. The report (`pick.signals.scratch`) says which of bpm_ok, crest, red
+light held. The scratch is the primary driver: no riser, no suck-back, and the Hype echo throw is not added beside it (asserted).
+"Hype prefers scratch when eligible" and "Club uses it when it is the matrix pick" come out the same way: when eligible the matrix pick is
+the scratch, Hype keeps it without a support layer, Clean drops it.
+
+**Not measured:** the crest threshold 4.5 is the owner's, its fit to real syllables is unknown; the slice-length cap, chirp-unit length,
+level and the 8th-order band are [proposal]; how it sounds is untested.

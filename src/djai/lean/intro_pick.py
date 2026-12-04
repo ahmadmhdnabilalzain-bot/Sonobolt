@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from . import stem_gates
+from . import intro_scratch, stem_gates
 from .ears.common import to_mono
 from .intro_anchor import _pickup_before
 
@@ -71,15 +71,17 @@ def vocal_start(vocals: np.ndarray, mix: np.ndarray, rate: int, entry_s: float, 
     return out
 
 
-def signals(mix: np.ndarray, vocals: np.ndarray, bass: np.ndarray, rate: int, *, entry_s: float, bar_s: float,
-            sections: dict | None, flags: list[str]) -> dict:
+def signals(mix: np.ndarray, vocals: np.ndarray, bass: np.ndarray, other: np.ndarray, rate: int, *, entry_s: float,
+            bar_s: float, sections: dict | None, flags: list[str], family: str | None = None) -> dict:
     """The four signals of the picker. ``sections``: ``{"chorus1_s", ...}`` from the analysis record (None = unknown)."""
     de = None
     if sections and sections.get("chorus1_s") is not None:
         de = delta_e_drop(mix, rate, float(sections["chorus1_s"]), bar_s)
     return {"bpm": round(240.0 / bar_s, 2), "delta_e_drop_db": None if de is None else round(de, 2),
             "r_sub": None if (r := r_sub(bass, rate)) is None else round(r, 3),
-            "vocal_start": vocal_start(vocals, mix, rate, entry_s, bar_s), "flags": list(flags)}
+            "vocal_start": vocal_start(vocals, mix, rate, entry_s, bar_s), "flags": list(flags),
+            "scratch": intro_scratch.eligibility(vocals, other, rate, int(round(entry_s * rate)),
+                                                 int(round(bar_s / 4 * rate)), 240.0 / bar_s, family)}
 
 
 def pick(sig: dict) -> dict:
@@ -93,6 +95,10 @@ def pick(sig: dict) -> dict:
     if vs["kind"] == "pickup":
         return {"rule": 1, "primary": None, "effects": [],
                 "why": f"vocal pickup of {vs['pickup_s']} s: the beat-4 mute lets it speak"}
+    sc = sig["scratch"]
+    if sc["eligible"]:                       # DJAI-398: BPM 80-115, a sharp first 0.5 beat, no red light (Clean is stripped later)
+        return {"rule": "1b", "primary": "scratch", "effects": ["scratch"],
+                "why": f"{bpm} BPM in {intro_scratch.BPM_RANGE}, crest {sc['crest']} > {intro_scratch.CREST_MIN:g} in the {sc['source']}"}
     if de is not None and bpm >= RISER_MIN_BPM and de > DE_DROP_DB:
         return {"rule": 2, "primary": "riser", "effects": ["riser", "snare_roll"],
                 "why": f"{bpm} BPM >= {RISER_MIN_BPM:g} and the chorus lifts {de} dB (> {DE_DROP_DB:g})"}
@@ -110,14 +116,15 @@ def pick(sig: dict) -> dict:
 
 def effects_for(level: str, p: dict, *, hook: bool) -> list[str]:
     """Transition Energy applied to a pick. Clean: per rule, the mute and the crossfade only, plus the HPF sweep for the
-    riser rule (2) and the sweep rule (3) (``CLEAN``). Club: the pick. Hype: the pick plus at most one compatible support layer: the vocal echo throw when a
-    hook was found and the primary is not the suck-back (both are vocal); never a riser with a suck-back."""
+    riser rule (2) and the sweep rule (3) (``CLEAN``); it never scratches. Club: the pick. Hype: the pick plus at most one
+    compatible support layer: the vocal echo throw when a hook was found and the primary is neither the suck-back nor the
+    scratch (all are vocal); never a riser with a suck-back or a scratch."""
     if level not in LEVELS:
         raise ValueError(f"unknown level {level!r}; choose from {LEVELS}")
     if level == "clean":
         return list(CLEAN[p["rule"]])
     fx = list(p["effects"])
-    if level == "hype" and hook and p["primary"] != "suck_back" and "vocal_echo" not in fx:
+    if level == "hype" and hook and p["primary"] not in ("suck_back", "scratch") and "vocal_echo" not in fx:
         fx.append("vocal_echo")
-    assert not ("riser" in fx and "suck_back" in fx)         # one primary driver per intro
+    assert not ("scratch" in fx and ("riser" in fx or "suck_back" in fx)) and not ("riser" in fx and "suck_back" in fx)
     return fx

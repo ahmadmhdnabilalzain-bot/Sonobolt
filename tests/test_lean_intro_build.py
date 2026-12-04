@@ -10,7 +10,7 @@ import pytest
 from scipy.signal import butter, sosfilt
 
 from djai.lean import (SAMPLE_RATE, audio_io, cli, fades, intro_anchor, intro_fx, intro_loop, intro_pick, intro_render,
-                       stretch)
+                       intro_scratch, stretch)
 from djai.lean.intro_fixtures import intro_case
 from djai.lean.loudness import _lufs
 
@@ -182,7 +182,7 @@ def test_mute_silences_the_last_beat_and_the_gain_puts_the_loop_one_lu_under_the
 # --- the picker, the four stem-sourced FX and the shared stage ----------------------------------
 
 def sig(**kw):
-    base = {"bpm": 124.0, "delta_e_drop_db": 6.0, "r_sub": 0.1, "flags": [],
+    base = {"bpm": 124.0, "delta_e_drop_db": 6.0, "r_sub": 0.1, "flags": [], "scratch": {"eligible": False},
             "vocal_start": {"kind": "none", "pickup_s": 0.0, "moderate": True}}
     return {**base, **kw}
 
@@ -260,7 +260,7 @@ def test_a_snare_with_a_flat_crest_replaces_the_roll_by_the_sweep_and_a_crack_ke
     rng = np.random.default_rng(0)
     crack[first + beat:first + beat + 40] = 1.0                       # a click
     crack[first + beat + 40:first + beat + 2200] = 0.02 * rng.standard_normal((2160, 2))
-    stems = {"vocals": np.zeros((RATE, 2), np.float32), "bass": np.zeros((RATE, 2), np.float32)}
+    stems = {k: np.zeros((RATE, 2), np.float32) for k in ("vocals", "bass", "other")}
     monkeypatch.setattr(intro_pick, "signals", lambda *a, **k: sig())
     plan = {"flags": []}
     out = {}
@@ -409,7 +409,7 @@ def test_the_picker_runs_inside_the_render_and_the_report_records_signals_rule_a
     r = intro_render.render_edit(c.audio, stems_of(c), c.rate, plan, level="club", family="house", sections=sec)
     p = r["pick"]
     assert r["status"] == "ok" and p["rule"] == 3 and p["effects"] == ["hp_sweep", "width_collapse"] and "BPM" in p["why"]
-    assert set(p["signals"]) == {"bpm", "delta_e_drop_db", "r_sub", "vocal_start", "flags"} and p["signals"]["bpm"] == pytest.approx(124, abs=0.5)
+    assert set(p["signals"]) == {"bpm", "delta_e_drop_db", "r_sub", "vocal_start", "flags", "scratch"} and p["signals"]["bpm"] == pytest.approx(124, abs=0.5)
     assert "snare" not in p and "hook" not in p                                        # arrays stay out of the report
     json.dumps(p)
     none = intro_render.render_edit(c.audio, stems_of(c), c.rate, plan, level="club", family="house")
@@ -435,6 +435,134 @@ def test_every_picked_effect_renders_and_the_edit_passes_qa_at_hype(forced, monk
     assert r["qa"].passed and np.array_equal(r["audio"][int(round(r["edit"].entry_s * RATE)):], r["edit"].source)
     clean = intro_render.render_edit(c.audio, stems_of(c), c.rate, plan, level="clean", family="house", sections=sec)
     assert clean["attempts"][0]["effects"] == [] and clean["status"] == "ok"            # the forced test rule has no Clean sweep
+
+
+# --- PR-5: the turntable scratch -------------------------------------------------------------
+
+def _sharp(n, rate=RATE, seed=0):
+    """A syllable-like stab: band-limited (300 Hz-3 kHz) noise with a 0.5 ms attack and a 40 ms decay."""
+    from djai.lean.intro_fixtures import _band_noise
+    rng = np.random.default_rng(seed)
+    t = np.arange(n) / rate
+    x = _band_noise(rng, rate, n, 300.0, 3000.0) * (1 - np.exp(-t / 0.0005)) * np.exp(-t / 0.04)
+    return np.repeat(x[:, None], 2, axis=1).astype(np.float32) * 1.5
+
+
+def test_scratch_eligibility_reports_each_condition_and_the_red_lights():
+    beat = RATE // 2
+    voc = np.zeros((2 * RATE, 2), np.float32)
+    voc[RATE:RATE + beat // 2 + 100] = _sharp(beat // 2 + 100)
+    other = np.zeros_like(voc)
+    ok = intro_scratch.eligibility(voc, other, RATE, RATE, beat, 100.0, "hip_hop")
+    assert ok["eligible"] and ok["bpm_ok"] and ok["crest_ok"] and ok["source"] == "vocals" and ok["crest"] > 4.5
+    assert not intro_scratch.eligibility(voc, other, RATE, RATE, beat, 120.0, "hip_hop")["bpm_ok"]            # 80-115 only
+    assert intro_scratch.eligibility(voc, other, RATE, RATE, beat, 100.0, None)["eligible"]                  # unknown genre qualifies
+    red = intro_scratch.eligibility(voc, other, RATE, RATE, beat, 100.0, "house")
+    assert red["red_light"] == "house" and not red["eligible"]
+    flat = voc.copy()
+    flat[RATE:RATE + beat // 2] = 0.2 * np.sin(2 * np.pi * 220 * np.arange(beat // 2) / RATE)[:, None]
+    low = intro_scratch.eligibility(flat, other, RATE, RATE, beat, 100.0, "hip_hop")
+    assert not low["crest_ok"] and not low["eligible"] and low["crest"] < 4.5                               # a pad is not a stab
+    mel = intro_scratch.eligibility(np.zeros_like(voc), voc, RATE, RATE, beat, 100.0, "hip_hop")
+    assert mel["source"] == "melody" and mel["eligible"]                                                    # the melody stab counts
+    assert intro_scratch.eligibility(np.zeros_like(voc), other, RATE, RATE, beat, 100.0, None)["source"] is None
+
+
+def test_scratch_is_rule_1b_after_the_pickup_rule_and_never_with_clean_a_riser_or_a_suck_back():
+    on = {"eligible": True, "crest": 6.0, "source": "vocals"}
+    p = intro_pick.pick(sig(bpm=100.0, scratch=on))
+    assert p["rule"] == "1b" and p["primary"] == "scratch" and p["effects"] == ["scratch"] and "crest 6.0" in p["why"]
+    assert intro_pick.pick(sig(bpm=100.0, scratch=on, vocal_start={"kind": "pickup", "pickup_s": 0.5, "moderate": True}))["rule"] == 1
+    assert intro_pick.pick(sig(scratch=on))["rule"] == "1b"                                                  # before the energy rules
+    assert intro_pick.effects_for("clean", p, hook=True) == []                                               # Clean falls to the mute
+    assert intro_pick.effects_for("club", p, hook=True) == ["scratch"]
+    assert intro_pick.effects_for("hype", p, hook=True) == ["scratch"]                                       # no echo beside it
+    with pytest.raises(AssertionError):
+        intro_pick.effects_for("club", {"primary": "scratch", "effects": ["scratch", "riser"]}, hook=False)
+
+
+def test_scratch_pattern_times_the_strokes_the_chirps_and_the_flare_and_edges_the_gate():
+    beat, rate, L = 22050, RATE, 18000                                  # 120 BPM, a 0.41 s slice
+    pos, gate = intro_scratch.pattern(beat, L, rate)
+    assert len(pos) == len(gate) == 4 * beat
+    d = int(0.7 * L / 1.2)                                              # a baby stroke out: 70 % of the slice at 1.2x
+    assert pos[d] == pytest.approx(0.7 * L, rel=0.01) and pos[2 * d] == pytest.approx(0.0, abs=L * 0.01)       # and back at 1.2x
+    assert pos[beat + d] == pytest.approx(0.7 * L, rel=0.01) and pos[beat + 2 * d] == pytest.approx(0.0, abs=L * 0.01)   # beat 2 the same
+    assert np.abs(np.diff(pos[:d])).mean() == pytest.approx(1.2, rel=0.02)                                      # slope = pitch
+    f = int(intro_scratch.CHIRP_UNIT_BEATS / 2 * beat)
+    peak = int(2.0 * beat) + f
+    assert pos[peak] == pytest.approx(min(1.6 * f, L), rel=0.02) and pos[peak + f] == pytest.approx(0.0, abs=L * 0.01)
+    assert pos[int(3.0 * beat)] == pytest.approx(0.0, abs=2) and pos[-1] == pytest.approx(L, rel=0.01)       # the push across beat 4
+    assert gate[d // 2] == 1.0 and gate[2 * d + int(0.003 * rate) + 5] == 0.0 and gate[beat + d // 2] == 1.0    # open in the strokes
+    assert gate[peak + int(0.004 * rate)] == 0.0                                                             # shut at the forward peak
+    fl = gate[3 * beat + 100:]
+    assert (np.diff((fl > 0.5).astype(int)) == 1).sum() == 2 and fl[beat // 10] == 1.0 and fl[beat // 5 + beat // 10] == 0.0 \
+        and fl[2 * beat // 5 + beat // 10] == 1.0                                                            # ON OFF ON OFF ON
+    assert np.abs(np.diff(gate)).max() <= 1.05 / (0.003 * rate) and gate[-1] == 0.0                         # every edge takes >= 3 ms
+
+
+def test_scratch_layer_ends_at_the_entry_has_no_low_end_and_pitches_the_slice_with_the_speed():
+    beat, entry = 22050, 8 * 22050
+    t = np.arange(int(0.6 * beat)) / RATE
+    tone = np.repeat((0.4 * np.sin(2 * np.pi * 440 * t))[:, None], 2, axis=1)
+    sl = {"audio": tone, "attack": int(0.005 * RATE), "crest": 6.0}
+    loop = np.full((entry, 2), 0.1, np.float32)
+    lay = intro_scratch.scratch_layer(sl, loop, RATE, entry, beat)
+    y = intro_fx.post_fx(np.zeros((entry, 2), np.float32), [lay], RATE, entry)
+    nz = np.flatnonzero(np.abs(y).max(axis=1) > 1e-5)
+    assert lay.hard_cut and abs(nz[-1] + 1 - entry) <= RATE // 1000                                           # ends at the entry +-1 ms
+    assert nz[0] >= entry - 4 * beat and not np.abs(y[:entry - 4 * beat]).any()
+    x = y[entry - 4 * beat:entry, 0]
+    sp_all = np.abs(np.fft.rfft(x)) ** 2
+    below = sp_all[np.fft.rfftfreq(len(x), 1 / RATE) < 200].sum() / sp_all.sum()
+    assert 10 * np.log10(below) < -35                                                                         # nothing under 200 Hz
+    first = x[int(2.0 * beat) + 100:int(2.0 * beat) + int(0.375 / 2 * beat) - 100]                          # the first chirp, forward at 1.6x
+    sp = np.abs(np.fft.rfft(first * np.hanning(len(first))))
+    assert np.fft.rfftfreq(len(first), 1 / RATE)[int(np.argmax(sp))] == pytest.approx(440 * 1.6, rel=0.06)   # slope = pitch
+    assert np.abs(lay.audio).max() <= 0.5 * np.abs(loop).max() * 1.001                                       # under the loop's peak cap
+    thin = intro_scratch.thin_drums(np.random.default_rng(0).standard_normal((entry, 2)).astype(np.float32) * 0.1, RATE, entry,
+                                    beat, entry - beat)
+    assert np.sqrt(np.mean(thin[entry - 2 * beat + 500:entry - beat] ** 2)) < 0.5 * 0.1                      # -6 dB and high-passed
+
+
+def test_cut_slice_starts_five_ms_before_the_transient_and_is_half_to_most_of_a_beat_long():
+    beat = RATE // 2
+    stem = np.zeros((2 * RATE, 2), np.float32)
+    stem[RATE + 1000:RATE + 1000 + beat] = _sharp(beat)
+    sl = intro_scratch.cut_slice(stem, RATE, RATE, beat)
+    assert sl["attack"] == pytest.approx(int(0.005 * RATE), abs=2) and sl["crest"] > 3
+    n = len(sl["audio"]) - sl["attack"]
+    assert 0.5 * beat <= n <= 0.85 * beat + 1
+    assert np.abs(sl["audio"][:sl["attack"] - 20]).max() < 1e-3                                              # silence before the hit
+    assert intro_scratch.cut_slice(np.zeros_like(stem), RATE, RATE, beat) is None
+
+
+def test_a_scratch_edit_passes_qa_and_clean_falls_back_to_the_mute(monkeypatch):
+    c = intro_case("house", 0)
+    beat = int(c.bar_s / 4 * c.rate)
+    g = int(c.truth["b_groove_s"] * c.rate)
+    burst = _sharp(beat // 2 + 2000, seed=3) * 0.5
+    at = g + int(0.02 * c.rate)                                      # after the kick's attack window
+    stems = stems_of(c)
+    voc = stems["vocals"].copy()
+    voc[at:at + len(burst)] += burst
+    stems["vocals"] = voc
+    mix = c.audio.copy()
+    mix[at:at + len(burst)] += burst
+    mix *= 0.7 / np.abs(mix).max()
+    plan = intro_anchor.plan_anchor(mix, stems["drums"], voc, c.rate, c.downbeats, family="hip_hop", margin=0.5)
+    monkeypatch.setattr(intro_scratch, "BPM_RANGE", (80.0, 130.0))                       # the fixture runs at 124 BPM
+    r = intro_render.render_edit(mix, stems, c.rate, plan, level="hype", family="hip_hop")
+    sc = r["pick"]["signals"]["scratch"]
+    assert sc["bpm_ok"] and sc["crest_ok"] and sc["eligible"] and r["pick"]["rule"] == "1b"                    # the report says which held
+    assert r["status"] == "ok" and r["attempts"][0]["effects"] == ["scratch"] and r["level_used"] == "hype" and r["qa"].passed
+    e = r["edit"]
+    assert np.array_equal(r["audio"][int(round(e.entry_s * RATE)):], e.source)
+    json.dumps(r["pick"])
+    clean = intro_render.render_edit(mix, stems, c.rate, plan, level="clean", family="hip_hop")
+    assert clean["attempts"][0]["effects"] == [] and clean["status"] == "ok"                                  # Clean never scratches
+    house = intro_render.render_edit(mix, stems, c.rate, plan, level="hype", family="house")
+    assert house["pick"]["signals"]["scratch"]["red_light"] == "house" and house["pick"]["rule"] != "1b"
 
 
 # --- the edit, end to end, on every PR-0 fixture kind ------------------------------------------
