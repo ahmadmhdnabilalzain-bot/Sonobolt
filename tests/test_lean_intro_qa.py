@@ -1,0 +1,202 @@
+"""INTROS-V2 PR-0: synthetic fixtures and the post-render QA validator, each check against its own injected defect.
+
+Engineering tests on synthetic songs: they say the checks catch these defects, not that real edits sound right."""
+import numpy as np
+import pytest
+
+from djai.lean import fades, intro_qa
+from djai.lean.intro_fixtures import KINDS, intro_case
+from djai.lean.intro_qa import PREROLL_S, Edit
+
+RATE = 44100
+N_BARS = 8
+SEEDS = range(20)
+
+
+def render(case, n_bars=N_BARS, intro_gain_db=0.0, loop_bars=4):
+    """The reference edit: pre-roll, a drums+bass loop of ``loop_bars`` bars repeated to ``n_bars`` (equal-power seams),
+    then the whole song from its start. Returns (Edit, loop samples) with exact beats and splice times."""
+    r, bar = case.rate, case.bar_s
+    b0 = case.truth["b_groove_s"]
+    loop = (case.layers["drums"] + case.layers["bass"])[int(b0 * r):int((b0 + loop_bars * bar) * r)]
+    pre = int(PREROLL_S * r)
+    reps = n_bars // loop_bars
+    intro = np.concatenate([loop] * reps) * 10 ** (intro_gain_db / 20)
+    song = case.audio[int(b0 * r):]                       # the song part starts at its first groove downbeat
+    audio = np.concatenate([np.zeros((pre, 2), np.float32), intro.astype(np.float32), song])
+    entry = PREROLL_S + n_bars * bar
+    splices = [PREROLL_S + k * loop_bars * bar for k in range(1, reps)] + [entry]
+    beats = np.concatenate([PREROLL_S + np.arange(n_bars * 4) * 60.0 / case.bpm, entry + case.beats - b0])
+    return Edit(audio, r, case.bpm, beats, entry, splices, song, skip_s=[])
+
+
+def calibrated(case, **kw):
+    """Reference edit with the intro put 1 dB under the body, as the plan's loop-gain target does."""
+    from djai.lean.loudness import _lufs
+    e = render(case, **kw)
+    r = e.rate
+    body = e.audio[int(e.entry_s * r):int((e.entry_s + 16 * e.bar_s) * r)]
+    intro = e.audio[:int(e.entry_s * r)]
+    g = (_lufs(body, r) - 1.0) - _lufs(intro, r)
+    e.audio[:int(e.entry_s * r)] *= 10 ** (g / 20)
+    return e
+
+
+# --- fixtures -------------------------------------------------------------------------
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_fixtures_have_exact_labels_and_are_deterministic(kind):
+    a, b = intro_case(kind, 3), intro_case(kind, 3)
+    assert np.array_equal(a.audio, b.audio) and not np.array_equal(a.audio, intro_case(kind, 4).audio)
+    assert a.audio.dtype == np.float32 and a.audio.shape[1] == 2 and np.abs(a.audio).max() <= 0.71
+    assert np.allclose(a.audio, sum(a.layers.values()), atol=1e-5)
+    assert len(a.beats) == a.truth["groove_bars"] * 4 and np.array_equal(a.downbeats, a.beats[::4])
+    assert a.truth["b_groove_s"] == pytest.approx(a.beats[0])
+
+
+def test_fixture_labels_match_the_five_cases():
+    house, pick, skit, drift, dj = (intro_case(k) for k in KINDS)
+    assert np.allclose(np.diff(house.beats), 60 / 124)
+    assert pick.truth["pickup_s"] == pytest.approx(2 * 60 / 124) and pick.truth["vocal_spans"][0][0] == 0.0
+    assert skit.truth["skit_s"] == pytest.approx(8 * house.bar_s) and 14.5 < skit.truth["skit_s"] < 16
+    ibi = np.diff(drift.beats)
+    assert np.std(ibi - np.polyval(np.polyfit(np.arange(len(ibi)), ibi, 1), np.arange(len(ibi)))) > 0.008
+    assert drift.beats[-1] - drift.beats[0] < 47 * 0.6 * 0.995          # the 1.5 % ramp shortens the song
+    assert dj.truth["dj_intro_bars"] == 16 and dj.truth["song_entry_s"] == pytest.approx(16 * dj.bar_s)
+    # the skit has no drum onsets before B_groove, the DJ intro has no vocal before the song entry
+    assert np.abs(skit.layers["drums"][:int(skit.truth["skit_s"] * RATE) - 100]).max() == 0
+    assert np.abs(dj.layers["vocal"][:int(dj.truth["song_entry_s"] * RATE)]).max() == 0
+
+
+# --- the clean render passes every gate -----------------------------------------------------
+
+@pytest.mark.parametrize("seed", SEEDS)
+def test_clean_render_passes_all_checks(seed):
+    case = intro_case("house", seed)
+    e = calibrated(case)
+    # the tracker's raw beats are 20 ms quantised: the validator must refine them to attacks
+    e.beats = np.round(e.beats / 0.02) * 0.02
+    rep = intro_qa.validate(e)
+    assert rep.passed, rep.to_json()
+
+
+# --- each check fails its own injected defect, 20/20 ----------------------------------------
+
+@pytest.mark.parametrize("seed", SEEDS)
+def test_grid_catches_entry_shifted_8ms(seed):
+    case = intro_case("house", seed)
+    e = calibrated(case)
+    shift = int(0.008 * RATE)
+    e.audio = np.concatenate([e.audio[:int(e.entry_s * RATE)], np.zeros((shift, 2), np.float32),
+                              e.audio[int(e.entry_s * RATE):]])       # the song comes in 8 ms late
+    e.beats = np.where(e.beats >= e.entry_s - 1e-6, e.beats + 0.008, e.beats)     # the tracker follows the late song
+    e.beats = np.round(e.beats / 0.02) * 0.02
+    r = intro_qa.check_grid(e)
+    assert not r.passed and "entry" in r.detail and r.measured["entry_error_ms"] == pytest.approx(8, abs=1.5)
+
+
+@pytest.mark.parametrize("seed", SEEDS)
+def test_grid_fails_closed_without_attacks(seed):
+    case = intro_case("house", seed)
+    e = calibrated(case)
+    e.audio = np.random.default_rng(seed).standard_normal(e.audio.shape).astype(np.float32) * 1e-4   # no beats at all
+    r = intro_qa.check_grid(e)
+    assert not r.passed and "fails closed" in r.detail
+
+
+def test_grid_catches_tempo_drift_that_the_clean_edit_does_not_have():
+    clean = intro_qa.check_grid(calibrated(intro_case("house", 1)))
+    assert clean.passed
+    drift = intro_case("drift", 1)
+    e = render(drift)
+    e.entry_s = PREROLL_S + N_BARS * drift.bar_s
+    r = intro_qa.check_grid(Edit(drift.audio, RATE, drift.bpm, drift.beats, drift.beats[0], source=drift.audio))
+    assert not r.passed and r.measured["max_interval_error_pct"] > 1.5
+
+
+@pytest.mark.parametrize("seed", SEEDS)
+def test_splice_catches_a_seam_with_no_fade(seed):
+    case = intro_case("house", seed)
+    e = calibrated(case)
+    assert intro_qa.check_splice(e).passed
+    for s_ in e.splices_s[:-1]:                  # a hard cut: the 9 ms after each seam come from 0.25 ms later in the loop
+        i = int(s_ * RATE)
+        e.audio[i:i + 400] = e.audio[i + 11:i + 411]
+    r = intro_qa.check_splice(e)
+    assert not r.passed and "splice" in r.detail
+
+
+def test_splice_equal_power_crossfade_of_the_loop_is_clean():
+    case = intro_case("house", 2)
+    e = calibrated(case)
+    n = int(0.008 * RATE)
+    s = int(e.splices_s[0] * RATE)
+    e.audio[s - n:s] = fades.crossfade(e.audio[s - n:s].copy(), e.audio[s - n - int(4 * case.bar_s * RATE):s - int(4 * case.bar_s * RATE)].copy())
+    assert intro_qa.check_splice(e).passed
+
+
+@pytest.mark.parametrize("seed", SEEDS)
+@pytest.mark.parametrize("db", [-6.0, 6.0])
+def test_loudness_catches_intro_6db_off(seed, db):
+    case = intro_case("house", seed)
+    e = calibrated(case)
+    e.audio[:int(e.entry_s * RATE)] *= 10 ** (db / 20)
+    r = intro_qa.check_loudness(e)
+    assert not r.passed and "LU from the body" in r.detail
+
+
+def test_loudness_peak_rule_and_source_comparison():
+    case = intro_case("house", 5)
+    e = calibrated(case)
+    assert intro_qa.check_loudness(e).passed
+    hot = e.audio.copy()
+    hot[int(e.entry_s * RATE) + 1000] = 0.995                      # a single hot sample: above -0.3 dBTP
+    e.audio = hot
+    r = intro_qa.check_loudness(e)
+    assert not r.passed and "true peak" in r.detail
+
+
+@pytest.mark.parametrize("seed", SEEDS)
+def test_mud_catches_a_melody_and_vocal_heavy_intro(seed):
+    case = intro_case("house", seed)
+    e = calibrated(case)
+    n = int(e.entry_s * RATE)
+    v = case.layers["vocal"][int(case.truth["section_b_start_s"] * RATE):]
+    e.audio[:n] += np.tile(v, (n // len(v) + 1, 1))[:n] * 3.0               # speech band into the intro
+    r = intro_qa.check_mud(e)
+    assert not r.passed and "R_mud" in r.detail
+
+
+@pytest.mark.parametrize("seed", SEEDS)
+def test_mud_catches_an_antiphase_low_end(seed):
+    case = intro_case("house", seed)
+    e = calibrated(case)
+    n = int(e.entry_s * RATE)
+    e.audio[:n, 1] *= -1.0                       # right channel flipped: kick and bass cancel in mono
+    r = intro_qa.check_mud(e)
+    assert not r.passed and "correlation" in r.detail
+
+
+# --- the other fixtures and the PNG ---------------------------------------------------------
+
+@pytest.mark.parametrize("kind", ["pickup", "skit", "dj_intro"])
+def test_other_fixtures_render_and_validate_without_error(kind):
+    case = intro_case(kind, 0)
+    rep = intro_qa.validate(calibrated(case))
+    assert set(rep.checks) == {"grid", "splice", "loudness", "mud"}
+    assert rep.checks["grid"].passed          # exact beats of a steady fixture
+
+
+def test_png_is_written_to_the_output_dir_only(tmp_path):
+    e = calibrated(intro_case("house", 0))
+    rep = intro_qa.validate(e, out_dir=tmp_path, stem="house")
+    assert rep.png == str(tmp_path / "house_qa.png") and (tmp_path / "house_qa.png").stat().st_size > 5000
+    assert rep.to_json()["png"] == rep.png
+    assert intro_qa.validate(e).png is None
+
+
+def test_a_check_that_raises_fails_closed():
+    e = calibrated(intro_case("house", 0))
+    e.audio = e.audio[:10]
+    rep = intro_qa.validate(e)
+    assert not rep.passed and all(not c.passed for c in rep.checks.values())
