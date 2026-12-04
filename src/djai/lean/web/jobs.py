@@ -45,8 +45,7 @@ in status ``review`` -- not delivered, invoice not finalized -- until
 ``JobManager.resolve_review`` approves (-> done) or declines (-> failed, invoice void);
 see ``Settings.hold_rejected`` / ``hold_unchecked`` / ``quality_check``.
 
-Orders (DJAI-064, DJAI-067): every job carries ``preset`` ("dj" | "full"), ``clean``
-(DJ only, hidden while ``pricing.CLEAN_AVAILABLE`` is False), ``order`` (customer,
+Orders (DJAI-064, DJAI-067): every job carries ``preset`` (the one service, "dj": no mix style is chosen), ``version`` (the customer's clean/explicit choice), ``order`` (customer,
 rights acceptance, quote, length estimate) and an invoice in ``DATA_DIR/invoices/``,
 issued with the quote and finalized for the delivered mix length when the job is done. Finished jobs get ``expires_at``;
 ``retention.py`` deletes what is left of their audio after that.
@@ -367,7 +366,7 @@ class JobManager:
             return len(self._pending) >= self.settings.max_queue
 
     def submit(self, job_id: str, files: list[dict], *, minutes: float | None, request_text: str,
-               preset: str = "dj", clean: bool = False, order: dict | None = None,
+               preset: str = "dj", version: str | None = None, order: dict | None = None,
                awaiting_payment: bool = False) -> dict:
         """``files``: [{"filename" (original), "stored" (safe name in uploads/), "sha256", "bytes"}].
 
@@ -391,10 +390,7 @@ class JobManager:
         job = {"id": job_id, "status": "awaiting_payment" if awaiting_payment else "queued", "stage": "upload",
                "created_at": now, "updated_at": now,
                "minutes_requested": minutes if minutes else parsed.get("minutes"),
-               "preset": preset, "preset_label": pricing.PRESETS[preset]["label"],
-               "clean": {"requested": bool(clean), "status": "requested" if clean else "not requested",
-                         "note": ("Clean audio processing is a later feature; this mix is rendered "
-                                  "from the songs as uploaded.") if clean else ""},
+               "preset": preset, "preset_label": pricing.PRESETS[preset]["label"], "version": version,
                "order": order, "invoice": None,
                "request": parsed, "songs": songs,
                "stages": {s: {"state": "pending", "progress": 0.0, "detail": ""} for s in STAGES},
@@ -405,8 +401,7 @@ class JobManager:
         job["log"].append(f"{time.strftime('%H:%M:%S')} {line}")
         for u in parsed["understood"]:
             job["log"].append(f"{time.strftime('%H:%M:%S')} request: {u}")
-        job["log"].append(f"{time.strftime('%H:%M:%S')} preset: {job['preset_label']}"
-                          + (", clean mix requested (processing not available yet)" if clean else ""))
+        job["log"].append(f"{time.strftime('%H:%M:%S')} preset: {job['preset_label']}, version: {version}")
         if order.get("quote"):
             inv = self.invoices.create(job_id, customer=order.get("customer") or {}, quote=order["quote"])
             job["invoice"] = public_summary(inv)

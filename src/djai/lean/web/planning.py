@@ -28,6 +28,28 @@ def tempo_cut_notes(report: dict, by_id: dict) -> list[str]:
     return out
 
 
+MAX_TRACK_S = 120.0          # the owner's rule (3 Dec 2026); tests keep it equal to pricing.MAX_TRACK_SECONDS and djedit.MAX_PLAY_S
+PLAN_TOL_S = 0.25            # grid rounding allowance of the plan (``djedit.PLAY_TOL_S``)
+RENDER_TOL_S = 2.0           # what the render may add to the plan (tempo ramps, fades): a bound chosen here, not measured
+
+
+def track_spans(tracklist: list[dict]) -> list[dict]:
+    """How long each track is audible in a rendered mix: from the moment it enters (its intro under the previous
+    track) to the moment it has fully left (the end of its handover; the end of the mix for the last), in seconds.
+    ``tracklist`` is ``build_tracklist(...)["tracklist"]``."""
+    out = []
+    for row in tracklist:
+        if row.get("start_s") is None or row.get("end_s") is None:
+            continue
+        out.append({"id": row["id"], "title": row.get("title"), "span_s": round(float(row["end_s"]) - float(row["start_s"]), 2)})
+    return out
+
+
+def tracks_over_limit(tracklist: list[dict], limit: float = MAX_TRACK_S, tol: float = RENDER_TOL_S) -> list[dict]:
+    """The tracks audible for more than ``limit`` seconds (plus ``tol``)."""
+    return [t for t in track_spans(tracklist) if t["span_s"] > limit + tol]
+
+
 def _even_pick(order: list[str], played: dict[str, float], minutes: float) -> list[str]:
     """Fewest songs, spread evenly over the planned order (first and last kept),
     whose played minutes reach ``minutes``: a shortened set keeps the whole energy

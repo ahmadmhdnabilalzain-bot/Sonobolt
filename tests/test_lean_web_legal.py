@@ -63,13 +63,13 @@ def test_invoice_names_the_seller_in_both_languages_without_tax(tmp_path):
 
 def _letterhead_states(tmp_path):
     """One invoice per state the page shows: quoted unpaid, quoted held on the card, final paid, final capped with
-    the customer named (the admin view), void, and a clean request."""
+    the customer named (the admin view), and void."""
     from djai.lean.web import pricing
     store = invoices.InvoiceStore(tmp_path / "inv", clock=lambda: 1794300000.0)
     customer = {"name": "Layla Haddad", "email": "layla@example.ae"}
 
-    def new(jid, preset="dj", clean=False):
-        store.create(jid, customer=customer, quote={**pricing.quote(preset, 2), "clean": clean})
+    def new(jid):
+        store.create(jid, customer=customer, quote=pricing.quote(2))
         return jid
 
     held = new("b" * 32)
@@ -80,11 +80,10 @@ def _letterhead_states(tmp_path):
     store.set_payment(paid, {"status": "captured", "intent": "pi_2", "captured_amount": "176.55"})
     capped = new("d" * 32)
     store.finalize(capped, 3 * 3600)
-    void = new("e" * 32, preset="full")
+    void = new("e" * 32)
     store.void(void, "the mix could not be made")
     states = {name: {k: v for k, v in store.get(jid).items() if k != "customer"}
-              for name, jid in (("quoted", new("a" * 32)), ("held", held), ("paid", paid), ("void", void),
-                                ("clean", new("f" * 32, clean=True)))}
+              for name, jid in (("quoted", new("a" * 32)), ("held", held), ("paid", paid), ("void", void))}
     states["named"] = store.get(capped)
     return states
 
@@ -114,7 +113,6 @@ def test_invoice_is_a_sonobolt_letterhead_in_every_state(tmp_path):
     assert 'class="status void"' in invoices.render_html(states["void"])
     assert "Layla Haddad" in invoices.render_html(states["named"])
     assert "not shown on this link" in invoices.render_html(states["held"])
-    assert "clean processing is a later feature" in invoices.render_html(states["clean"])
 
 
 def test_invoice_letterhead_assets_are_served_under_the_page_policy(tmp_path):
@@ -254,14 +252,14 @@ def test_uae_residence_tick_by_default_and_dubai_behind_the_switch(tmp_path):
     from djai.lean.web import statements
     with make(tmp_path) as client:
         cfg = client.get("/api/config").json()
-        assert cfg["statements"]["dj"]["residence"]["en"] == ("I live in the United Arab Emirates and I am there now, "
+        assert cfg["statement"]["residence"]["en"] == ("I live in the United Arab Emirates and I am there now, "
                                                          "and I am not named on a sanctions list.")
     with make(tmp_path / "dubai", service_area="AE-DU") as client:
         cfg = client.get("/api/config").json()
-        assert cfg["statements"]["dj"]["residence"]["en"].startswith("I live in the Emirate of Dubai")
-        assert "إمارة دبي" in cfg["statements"]["dj"]["residence"]["ar"]
+        assert cfg["statement"]["residence"]["en"].startswith("I live in the Emirate of Dubai")
+        assert "إمارة دبي" in cfg["statement"]["residence"]["ar"]
         dubai_hash = statements.sha256(statements.shown(24, "AE-DU"))
-        assert cfg["statements_sha256"]["dj"] == dubai_hash != ORDER["statements_sha256"]
+        assert cfg["statement_sha256"] == dubai_hash != ORDER["statements_sha256"]
         files = [("files", (n, d, "audio/mpeg")) for n, d in THREE]
         assert client.post("/api/jobs", data={**ORDER}, files=files).status_code == 409
         r = client.post("/api/jobs", data={**ORDER, "statements_sha256": dubai_hash},
