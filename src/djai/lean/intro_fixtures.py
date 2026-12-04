@@ -4,7 +4,7 @@
 (drums, bass, vocal, pad), so a test never has to estimate the truth it is checking against:
 
 * ``house``    clean 4/4 house at 124 BPM: kick, clap, hat, bass; a noise-band "vocal" in the second section;
-* ``pickup``   the same song with the "vocal" starting 2 beats before bar 1;
+* ``pickup``   the same song with the "vocal" starting 1 beat (a quarter bar, clearly inside the pickup class) before bar 1;
 * ``skit``     8 bars (about 15 s) of beatless pad plus noise "speech", then the groove;
 * ``drift``    a live funk groove at 100 BPM: beat jitter sigma 8 ms and a 1.5 % tempo ramp;
 * ``dj_intro`` 16 bars of drums + bass only, then the song.
@@ -144,7 +144,7 @@ def intro_case(kind: str, seed: int = 0, rate: int = SAMPLE_RATE) -> Case:
     truth: dict = {"kind": kind}
     # layout in bars of groove: a (drums + bass) and b (the same plus the vocal)
     n_a, n_b = (16, 8) if kind == "dj_intro" else (6, 6)
-    lead_s = {"house": 0.0, "pickup": 2 * 60.0 / bpm, "skit": 0.0, "drift": 0.0, "dj_intro": 0.0}[kind]
+    lead_s = {"house": 0.0, "pickup": 60.0 / bpm, "skit": 0.0, "drift": 0.0, "dj_intro": 0.0}[kind]
     skit_bars = 8 if kind == "skit" else 0
     groove_start = lead_s + skit_bars * bar            # time of the first groove downbeat (B_groove)
     n_bars = n_a + n_b
@@ -159,7 +159,7 @@ def intro_case(kind: str, seed: int = 0, rate: int = SAMPLE_RATE) -> Case:
     vocal_spans: list[tuple[float, float]] = []
     if kind in ("house", "drift", "pickup"):
         if kind == "pickup":
-            vocal_spans.append((0.0, lead_s))          # a vocal starts 2 beats before bar 1 and runs into it
+            vocal_spans.append((0.0, lead_s))          # a vocal starts 1 beat before bar 1 and runs into it
             truth["pickup_s"] = lead_s
         vocal_spans.append((b_start, groove_start + n_bars * bar))
     elif kind == "dj_intro":
