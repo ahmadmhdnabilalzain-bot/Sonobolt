@@ -23,7 +23,7 @@ from . import fades, stretch
 from .analysis import attack, onset_odf
 from .ears.common import band, band_sos, to_mono
 from .intro import DONOR_MAX_GAP_DB, DONOR_MIN_WINDOW_DBFS, _gap
-from .intro_anchor import grid_window_check
+from .intro_anchor import DOWNBEAT_SEARCH_MS, grid_fit_check
 from .loudness import _lufs
 from .mashup import vocal_activity
 
@@ -32,6 +32,7 @@ TIE_SHARE = 0.03               # [owner] windows within this share of the best t
 FIRST_K = 1                    # [owner] windows start 4 bars apart from the anchor; the first 2 bars are excluded
 TAIL_EXCLUDE_BARS = 4          # [owner] the last 4 bars of the track are excluded
 BARS_PER_WINDOW = 4
+WINDOW_MIN_VALID = 4           # [proposal] of the window's 5 downbeats at least this many carry a drum attack (one missing kick is a fill)
 BAR_SPREAD = 0.03              # [mine] each bar of a window within this share of the median bar (4/4 only)
 FADE_DB = 3.0                  # [mine] per-bar drum RMS steps all one way and totals more than this: a fade
 LOW_HZ = 120.0                 # S_low band upper edge [owner]
@@ -47,6 +48,7 @@ BASS_FAMILIES = ("house", "techno", "reggaeton")   # [owner] families that get t
 BASS_VOCAL_MAX = 0.02          # [mine] "near zero" vocal-active share of the window for the default
 BASS_BLEND = 0.4               # [owner 30-50 %, my pick] bass stem under the loop
 STRETCH_MIN = 0.002            # [mine] tempo difference under this: sample-exact, no stretch
+VARISPEED_BELOW = 0.01         # [proposal] under this tempo difference resample (pitch moves under 17 cents), do not time-stretch
 STRETCH_RANGE = (0.92, 1.08)   # [mine] outside it: refused `tempo_far`
 STRETCH_PAD_S = 0.3            # context either side of a stretched window
 LOOP_UNDER_BODY_LU = 1.0       # [mine] loop LUFS = body LUFS - this (middle of the QA band -2.5..+0.5)
@@ -62,20 +64,20 @@ FADE_IN_S = 0.006              # [#311 DJAI-322] fade-in on the first samples; e
 
 # --------------------------------------------------------------------------------------- grid of attack times
 def attack_near(x: np.ndarray, rate: int, t: float) -> float | None:
-    """Attack time (s) of the drum hit within 15 ms of ``t`` in the kick band, on a local slice (the envelope is
-    otherwise computed over the whole song for every call)."""
+    """Attack time (s) of the drum hit within ``DOWNBEAT_SEARCH_MS`` (60 ms, as the anchor) of ``t`` in the kick band, on a
+    local slice (the envelope is otherwise computed over the whole song for every call)."""
     a = max(0.0, t - 0.3)
     seg = x[int(a * rate):int((t + 0.4) * rate)]
     if len(seg) < int(0.1 * rate):
         return None
-    v = attack.attack_times(seg, rate, np.array([t - a]), band=ATTACK_BAND)[0]
+    v = attack.attack_times(seg, rate, np.array([t - a]), band=ATTACK_BAND, search_ms=DOWNBEAT_SEARCH_MS)[0]
     return None if np.isnan(v) else float(a + v)
 
 
 def downbeat_grid(drums: np.ndarray, rate: int, b0: float, bar_s: float, n_bars: int) -> tuple[np.ndarray, np.ndarray]:
     """Attack-placed downbeat times for bars 0..``n_bars`` from the attack-placed ``b0``: each is predicted from the
     one before it (the bar length is re-estimated from the whole run so far) and moved onto the drum attack within
-    15 ms. ``(times, hit)``: ``hit`` is False where there was no usable attack and the prediction stands in."""
+    60 ms. ``(times, hit)``: ``hit`` is False where there was no usable attack and the prediction stands in."""
     x = to_mono(drums)
     t, hit, est = [float(b0)], [True], float(bar_s)
     for k in range(1, n_bars + 1):
@@ -180,7 +182,8 @@ def score_windows(drums: np.ndarray, vocals: np.ndarray, other: np.ndarray, rate
         db = [_ms_db(_seg(dm, rate, a, c)) for a, c in zip(edges, edges[1:])]
         steps = np.diff(db)
         gap, floor = _gap(d, rate)
-        chk = grid_window_check(np.where(hit[b:b + BARS_PER_WINDOW + 1], edges, np.nan))
+        chk = grid_fit_check(np.where(hit[b:b + BARS_PER_WINDOW + 1], edges, np.nan), float(np.median(bars)),
+                             min_valid=WINDOW_MIN_VALID)
         if np.any(np.abs(bars / np.median(bars) - 1.0) > BAR_SPREAD):
             w.rejected = "not_4_4"
         elif not chk["ok"]:
@@ -245,7 +248,7 @@ def wants_bass(family: str | None, vocals: np.ndarray, rate: int, win: Window, o
 # --------------------------------------------------------------------------------------- 7.1: elastic stretch
 def stretch_window(src: np.ndarray, rate: int, start_s: float, end_s: float, target_bar_s: float) -> dict:
     """One static ratio for the whole window (not keyframes) so its bars match ``target_bar_s``, the bar length of
-    the song's first 8 bars. No stretch under 0.2 % difference; outside 0.92-1.08 refused ``tempo_far``.
+    the song's first 8 bars. No stretch under 0.2 % difference; under 1 % varispeed (resampling, exact attacks); outside 0.92-1.08 refused ``tempo_far``.
     Returns the material to loop (``src``) with the window's attack ``start_s`` and length ``period_s`` in it."""
     bar = (end_s - start_s) / BARS_PER_WINDOW
     tempo = bar / target_bar_s
@@ -256,6 +259,12 @@ def stretch_window(src: np.ndarray, rate: int, start_s: float, end_s: float, tar
     if not STRETCH_RANGE[0] <= tempo <= STRETCH_RANGE[1]:
         return {**out, "status": "refused", "reason": "tempo_far"}
     a, b = max(0.0, start_s - STRETCH_PAD_S), min(len(src) / rate, end_s + STRETCH_PAD_S)
+    if abs(tempo - 1.0) < VARISPEED_BELOW:
+        # resampling keeps every attack exactly where the ratio puts it; a time-stretcher smears them at this ratio
+        y = stretch.varispeed(_seg(src, rate, a, b), tempo, rate)
+        cents = 1200 * np.log2(1.0 / tempo)
+        return {**out, "src": y, "start_s": (start_s - a) / tempo, "period_s": (end_s - start_s) / tempo, "stretched": True,
+                "engine": f"varispeed (resampling; pitch {cents:+.1f} cents)"}
     finer = stretch.has_finer_engine()
     y = stretch.rubberband(_seg(src, rate, a, b), tempo, rate, finer=finer)
     # the stretched slice is a new signal: find its first and last downbeat attacks again

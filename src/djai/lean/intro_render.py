@@ -301,26 +301,26 @@ def sections_from_record(rec: dict) -> dict | None:
             "verse_s": float(bars[cue]) if cue is not None and cue < len(bars) else 0.0}
 
 
-def _run_analysis(song: Path, work: Path) -> dict:
+def _run_analysis(song: Path, work: Path, stems: dict[str, Path]) -> dict:
     """The existing analysis entry point (``analyze.analyze``: stems, ASR, chorus search; cached as ``work/analysis.json``)."""
     from .analyze import analyze         # deferred: it pulls the whole analysis stack
-    return analyze(song, work)
+    return analyze(song, work, given_stems=stems)
 
 
-def find_sections(song: Path, stems_dir: Path, out_dir: Path, analysis: str | Path | None) -> tuple[dict | None, str | None]:
-    """The chorus position for the picker: the ``--analysis`` file, else the song's cached record (``stems_dir/analysis.json``
+def find_sections(song: Path, files: dict[str, Path], out_dir: Path, analysis: str | Path | None) -> tuple[dict | None, str | None]:
+    """The chorus position for the picker: the ``--analysis`` file, else the song's cached record (``<stems dir>/analysis.json``
     or the one a former run cached in ``out_dir``), else a fresh ``analyze.analyze`` cached in ``out_dir``. Returns
     ``(sections, None)`` or ``(None, "no_sections: <why>")``: the report then says ``pick_degraded`` and the rules that need
     chorus 1 do not fire."""
     cached = out_dir / f"{song.stem}_analysis"
-    for path in ([Path(analysis)] if analysis else [stems_dir / "analysis.json", cached / "analysis.json"]):
+    for path in ([Path(analysis)] if analysis else [files["drums"].parent / "analysis.json", cached / "analysis.json"]):
         if path.exists():
             sec = sections_from_record(json.loads(path.read_text()))
             return (sec, None) if sec else (None, f"no_sections: {path.name} holds no chorus")
     if analysis:
         return None, f"no_sections: {analysis} not found"
     try:
-        sec = sections_from_record(_run_analysis(song, cached))
+        sec = sections_from_record(_run_analysis(song, cached, files))
     except Exception as exc:
         return None, f"no_sections: analysis failed ({type(exc).__name__}: {exc})"
     return (sec, None) if sec else (None, "no_sections: the analysis found no chorus")
@@ -373,7 +373,7 @@ def _build(song: Path, files: dict[str, Path], out_dir: Path, rep: dict, level: 
     if plan["status"] != "ok":
         rep["reason"] = plan["reason"]
         return
-    sections, why = find_sections(song, files["drums"].parent, out_dir, analysis)
+    sections, why = find_sections(song, files, out_dir, analysis)
     if why:
         rep["pick_degraded"] = why
     r = render_edit(mix, stems, SAMPLE_RATE, plan, level=level, family=family, bass_layer=bass_layer,

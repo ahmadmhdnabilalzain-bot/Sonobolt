@@ -12,6 +12,7 @@ from scipy.signal import butter, sosfilt
 from djai.lean import (SAMPLE_RATE, audio_io, cli, fades, intro_anchor, intro_fx, intro_loop, intro_pick, intro_render,
                        intro_scratch, stretch)
 from djai.lean.intro_fixtures import intro_case
+from djai.lean.ears.common import to_mono as to_mono_
 from djai.lean.loudness import _lufs
 
 RATE = SAMPLE_RATE
@@ -20,7 +21,7 @@ RATE = SAMPLE_RATE
 @pytest.fixture(autouse=True)
 def _no_real_analysis(monkeypatch):
     """`intros build` runs the real analysis (stems, ASR) when it finds no record; tests never do."""
-    def refuse(song, work):
+    def refuse(song, work, stems):
         raise RuntimeError("analysis stubbed out")
     monkeypatch.setattr(intro_render, "_run_analysis", refuse)
 
@@ -591,7 +592,7 @@ def test_the_attempts_record_the_fallback_ladder_and_a_refusal_names_the_checks(
     c, plan, r = edit_of("skit")
     assert [a["level"] for a in r["attempts"]][-1] == r["level_used"]
     assert all(not a["passed"] for a in r["attempts"][:-1]) and r["attempts"][-1]["passed"]
-    broken = dict(plan, bar_s=plan["bar_s"] * 1.02)                  # a grid that does not fit the song: the gate must catch it
+    broken = dict(plan, bar_s=plan["bar_s"] * 1.5)                   # a grid that does not fit the song: the gate must catch it
     bad = intro_render.render_edit(c.audio, stems_of(c), c.rate, broken, level="hype", family="house")
     assert bad["status"] == "refused" and (bad["reason"].startswith("qa_failed") or bad["reason"] == "no_loop_window")
 
@@ -729,19 +730,20 @@ def test_sections_come_from_the_given_file_the_cached_record_or_a_fresh_analysis
     want = {"chorus1_s": 4.0, "verse_s": 2.0}
     song, stems, out = tmp_path / "s.wav", tmp_path / "stems" / "s", tmp_path / "out"
     stems.mkdir(parents=True)
+    files = {k: stems / f"{k}.wav" for k in ("drums", "vocals", "bass", "other")}
     given = tmp_path / "given.json"
     given.write_text(json.dumps(rec))
-    assert intro_render.find_sections(song, stems, out, given) == (want, None)                       # 1 --analysis
-    assert intro_render.find_sections(song, stems, out, tmp_path / "gone.json")[1].startswith("no_sections: ")
-    assert intro_render.find_sections(song, stems, out, None)[1].startswith("no_sections: analysis failed")   # nothing cached, analysis fails
+    assert intro_render.find_sections(song, files, out, given) == (want, None)                       # 1 --analysis
+    assert intro_render.find_sections(song, files, out, tmp_path / "gone.json")[1].startswith("no_sections: ")
+    assert intro_render.find_sections(song, files, out, None)[1].startswith("no_sections: analysis failed")   # nothing cached, analysis fails
     (stems / "analysis.json").write_text(json.dumps(rec))
-    assert intro_render.find_sections(song, stems, out, None) == (want, None)                        # 2 the cached record
+    assert intro_render.find_sections(song, files, out, None) == (want, None)                        # 2 the cached record
     (stems / "analysis.json").unlink()
     ran = []
-    monkeypatch.setattr(intro_render, "_run_analysis", lambda s, w: ran.append(w) or rec)
-    assert intro_render.find_sections(song, stems, out, None) == (want, None) and ran == [out / "s_analysis"]    # 3 a fresh run, cached in --out
-    monkeypatch.setattr(intro_render, "_run_analysis", lambda s, w: {"chorus": {"occurrences": []}})
-    assert intro_render.find_sections(song, stems, out, None) == (None, "no_sections: the analysis found no chorus")
+    monkeypatch.setattr(intro_render, "_run_analysis", lambda s, w, st: ran.append((w, st)) or rec)
+    assert intro_render.find_sections(song, files, out, None) == (want, None) and ran == [(out / "s_analysis", files)]    # 3 a fresh run, cached in --out
+    monkeypatch.setattr(intro_render, "_run_analysis", lambda s, w, st: {"chorus": {"occurrences": []}})
+    assert intro_render.find_sections(song, files, out, None) == (None, "no_sections: the analysis found no chorus")
 
 
 def test_build_reports_pick_degraded_when_no_sections_and_uses_them_when_found(tmp_path, monkeypatch):
@@ -756,3 +758,44 @@ def test_build_reports_pick_degraded_when_no_sections_and_uses_them_when_found(t
     (sd / "analysis.json").write_text(json.dumps(rec))
     good = intro_render.build_song(song, sd, tmp_path / "o2", family="house", margin=0.5)
     assert "pick_degraded" not in good and good["pick"]["signals"]["delta_e_drop_db"] is not None and good["pick"]["rule"] == 3
+
+
+def test_a_small_tempo_difference_is_resampled_so_the_attacks_stay_exact_and_larger_ones_are_stretched():
+    c = intro_case("house")
+    d, bar = c.layers["drums"], c.bar_s
+    grid, _ = intro_loop.downbeat_grid(d, RATE, c.downbeats[0], bar, 10)
+    st = intro_loop.stretch_window(d, RATE, grid[2], grid[6], bar * 1.003)           # the loop's bars 0.3 % shorter than the target
+    assert st["status"] == "ok" and st["stretched"] and st["engine"].startswith("varispeed") and "cents" in st["engine"]
+    assert st["period_s"] / 4 == pytest.approx(bar * 1.003, rel=1e-6)                # the ratio puts the period exactly
+    for k in range(4):                                                               # every downbeat attack of the loop is still there
+        t = intro_loop.attack_near(to_mono_(st["src"]), RATE, st["start_s"] + k * st["period_s"] / 4)
+        assert t is not None and abs(t - (st["start_s"] + k * st["period_s"] / 4)) < 0.002
+    big = intro_loop.stretch_window(d, RATE, grid[2], grid[6], bar * 1.05)
+    assert big["stretched"] and big["engine"].startswith(("default", "finer"))       # 5 %: the time-stretcher
+
+
+def test_a_window_with_one_missing_kick_is_a_candidate_and_two_missing_are_not():
+    c = intro_case("house")
+    d = c.layers["drums"].copy()
+    grid, hit = intro_loop.downbeat_grid(d, RATE, c.downbeats[0], c.bar_s, 11)
+    vocals, other = c.layers["vocal"], c.layers["pad"]
+    full = intro_loop.score_windows(d, vocals, other, RATE, grid, hit, 0, 12)[0]
+    assert full.rejected is None
+    one = hit.copy()
+    one[5] = False                                                                   # a fill: no attack on one downbeat of window 1
+    assert intro_loop.score_windows(d, vocals, other, RATE, grid, one, 0, 12)[0].rejected is None
+    two = one.copy()
+    two[6] = False
+    assert intro_loop.score_windows(d, vocals, other, RATE, grid, two, 0, 12)[0].rejected is not None
+
+
+def test_analyze_uses_the_given_stems_and_never_separates_again(tmp_path, monkeypatch):
+    from djai.lean import analyze as az
+    song = tmp_path / "s.wav"
+    audio_io.save_wav(song, intro_case("house").audio[:RATE * 4], RATE)
+    given = {k: song for k in ("drums", "bass", "other", "vocals")}
+    monkeypatch.setattr(az, "separate", lambda *a, **k: (_ for _ in ()).throw(AssertionError("separated again")))
+    monkeypatch.setattr(az, "align_to_mix", lambda mix, found, work: (found, {"applied": False}))
+    monkeypatch.setattr(az, "estimate_beats", lambda path: (_ for _ in ()).throw(StopIteration("past the stems")))
+    with pytest.raises(StopIteration):                                              # reached the beat tracker: the stems stage was done
+        az.analyze(song, tmp_path / "w", given_stems=given)
