@@ -83,6 +83,9 @@ jobs:
     concurrency:
       group: runpod            # shared with gpu-test.yml: one RunPod pod at a time, so two runs cannot both pass the floor check
       cancel-in-progress: false
+      # GitHub keeps only ONE pending run per group (a newer pending run replaces the older one), and a paid run needs
+      # `baseline` equal to the exact current balance, so paid runs cannot be queued ahead. Dispatch one at a time:
+      # read-only first, then the paid run with that balance, and wait for it to end before the next.
     env:
       JOB: ${{ inputs.job }}
       JOB_VERSION: ${{ inputs.version }}

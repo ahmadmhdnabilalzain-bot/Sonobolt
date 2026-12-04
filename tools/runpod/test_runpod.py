@@ -1244,3 +1244,42 @@ def test_every_workflow_step_that_calls_the_release_listing_has_a_token():
     step = re.search(r"- name: Balance, prices, plan and budget \(read-only\)\n(.*?)\n      (?:#|- name)", wf, re.S).group(1)
     assert "GH_TOKEN: ${{ github.token }}" in step and "runner.py dryrun" in step
     assert "runner.py run" in wf and wf.count("GH_TOKEN: ${{ github.token }}") >= 5
+
+
+# ------------------------------------------------------------------ a pod that deleted itself is "gone", not an error (run 47260706057: `pod not found to terminate`)
+def test_terminate_call_treats_pod_not_found_as_gone_on_graphql_and_rest(monkeypatch, capsys):
+    monkeypatch.setattr(D, "rest", lambda *a, **k: (_ for _ in ()).throw(D.HostUnreachable("rest.runpod.io")))
+    monkeypatch.setattr(D, "gql", lambda q: (_ for _ in ()).throw(D.GqlError("GraphQL: pod not found to terminate (path podTerminate)")))
+    D.terminate_call("p1")
+    assert "already gone" in capsys.readouterr().out
+    monkeypatch.setattr(D, "rest", lambda *a, **k: (_ for _ in ()).throw(urllib.error.HTTPError("u", 404, "Not Found", {}, None)))
+    D.terminate_call("p1")
+    monkeypatch.setattr(D, "gql", lambda q: (_ for _ in ()).throw(D.GqlError("GraphQL: something else")))
+    monkeypatch.setattr(D, "rest", lambda *a, **k: (_ for _ in ()).throw(D.HostUnreachable("rest.runpod.io")))
+    with pytest.raises(D.GqlError, match="something else"):
+        D.terminate_call("p1")
+
+
+def test_terminate_confirms_gone_after_a_not_found_and_survives_a_graphql_error(monkeypatch):
+    monkeypatch.setattr(D, "SLEEP", lambda s: None)
+    monkeypatch.setattr(D, "terminate_call", lambda pid: (_ for _ in ()).throw(D.GqlError("GraphQL: pod not found to terminate")))
+    monkeypatch.setattr(D, "pod_gone", lambda pid: True)
+    assert D.terminate("p1") is True
+    monkeypatch.setattr(D, "pod_gone", lambda pid: False)
+    assert D.terminate("p1") is False          # six tries, no crash
+
+
+def test_run_pod_keeps_its_record_when_terminate_itself_fails(paid_env, tmp_path, capsys):
+    api = FakeApi()
+    api.address = lambda pid, s: None
+    api.terminate = lambda pid: (_ for _ in ()).throw(D.GqlError("GraphQL: boom"))
+    rec = R.run_pod(api, {**JOB, "name": "smoke"}, ROWS[1], 3600, 0.02, ("k", "pub"), tmp_path)
+    assert rec["terminated_confirmed"] is False and rec["ended"] == "no public SSH address within the boot limit" and "cost_estimate_usd" in rec
+    assert "terminate failed: GqlError" in capsys.readouterr().out
+
+
+def test_batch_json_is_in_the_log_digest(tmp_path):
+    (tmp_path / "batch").mkdir()
+    (tmp_path / "batch" / "batch.json").write_text('{"per_song": [{"order": 1, "wall_s": 232.1}], "remaining": []}')
+    out = R.digest(tmp_path)
+    assert "batch.json" in out and "232.1" in out
