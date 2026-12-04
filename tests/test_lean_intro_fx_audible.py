@@ -95,7 +95,7 @@ def test_width_collapse_signature_follows_the_side_signal():
 def test_legacy_edits_without_effects_skip_the_two_gates():
     e = _edit([])
     e.effects = None
-    assert set(intro_qa.validate(e).checks) == {"grid", "splice", "loudness", "mud"}
+    assert set(intro_qa.validate(e).checks) == {"grid", "splice", "loudness", "mud", "dropout", "handover"}
     e.effects = []
     assert {"transition", "fx_audible"} <= set(intro_qa.validate(e).checks)
 

@@ -40,8 +40,14 @@ PREROLL_S = 0.010                 # rule 9 pre-roll in front of beat 1
 GRID_WINDOW_S = 45.0              # re-track this much of the export
 KICK_BAND = (20.0, 150.0)
 FIRST_BEAT_TOL_S = 0.015          # [owner] +-15 ms
-ENTRY_TOL_S = 0.002               # [plan 7.7 wins over the owner's +-5 ms where both measure the entry]
-ENTRY_FIT_TOL_S = 0.005           # [owner +-5 ms] when the entry is judged on the extrapolated intro line instead of its own attack
+ENTRY_TOL_S = 0.005               # [owner +-5 ms; 2 ms refused real audio, where attack detection jitters a few ms (song 05)]
+HANDOVER_BANDS = {"sub": (30.0, 100.0), "low": (100.0, 400.0), "mid": (400.0, 4000.0)}
+HANDOVER_BARS = 2                 # the song's first bars the bed is compared with (the render trims to the same window)
+HANDOVER_DB = 4.0                 # [proposal] per band, the loop bed may be at most this much over the first beats of the song
+HANDOVER_LOW_DB = 12.0            # [proposal] ... and at most this much under it (a drums-only bed under a song that brings its bass and voice in is natural)
+DROPOUT_S = 0.050                 # analysis window
+DROPOUT_SLACK_S = 0.050           # [proposal] a silent run longer than the loop's own longest gap by more than this is a hole ...
+DROPOUT_DBFS = -60.0              # ... (silent = a 50 ms window under this level), unless it is the specified last-beat mute or the source has it
 ENTRY_OWN_ATTACK_S = 0.060        # the entry beat's own attack counts when it is this close to where the entry should be
 KICK_FLOOR_DBFS = -50.0           # [proposal] kick-band (20-150 Hz) RMS of the first 45 s under this: nothing to track, fails closed
 MIN_VALID_BEATS = 8               # [proposal] fewer beats with an attack than this: the check cannot judge, it fails closed
@@ -106,10 +112,18 @@ class Edit:
     tease_vocal: np.ndarray | None = None     # the vocal-stem slice under the tease's source window and overhang
     tease_low_exempt: bool = False            # a root-note (bass) tease holds low frequencies by design
     effects: list | None = None               # DJAI-408: the effects that were APPLIED (None = legacy edit, the two gates are skipped)
+    source_lead_s: float = 0.0                # seconds of the source before the song's first sample that ``source`` also holds (the entry window needs them)
+    bed: np.ndarray | None = None             # the loop bed before the mute and the FX: the handover is judged on it, since the FX change the last bars on purpose
+    loop_gap_s: float = 0.15                  # the longest silent run of the loop material itself (render measures it; the default suits hand-made edits)
 
     @property
     def bar_s(self) -> float:
         return 4 * 60.0 / self.bpm
+
+    @property
+    def source_body(self) -> np.ndarray | None:
+        """The source from the song's first sample on (``source`` without its lead)."""
+        return None if self.source is None else self.source[int(round(self.source_lead_s * self.rate)):]
 
 
 @dataclass
@@ -198,7 +212,7 @@ def check_grid(edit: Edit) -> CheckResult:
         m["entry_from"] = "its own attack"
     else:
         span = float(edit.entry_s - t0)
-        tol = ENTRY_FIT_TOL_S
+        tol = ENTRY_TOL_S
         m["entry_from"] = "the intro's fitted line"
     entry_err = span - round(span / edit.bar_s) * edit.bar_s
     m.update(first_beat_error_ms=round(first_err * 1e3, 3), entry_error_ms=round(entry_err * 1e3, 3))
@@ -244,6 +258,15 @@ def check_splice(edit: Edit) -> CheckResult:
         if ref_t - SPLICE_HALF_S < 0:
             rows.append({"t_s": round(float(s), 4), "skipped": "no bar before it"})
             continue
+        if edit.source is not None and edit.source_lead_s > 0:
+            # where the output in the window is the source itself (the crossfade ended before it) there is no splice to judge
+            i = int(round((s - SPLICE_HALF_S - edit.entry_s + edit.source_lead_s) * edit.rate))
+            j = i + int(round(2 * SPLICE_HALF_S * edit.rate))
+            o0 = int(round((s - SPLICE_HALF_S) * edit.rate))
+            if i >= 0 and j <= len(edit.source) and np.sqrt(np.mean((x[o0:o0 + j - i] - _mono(edit.source[i:j])) ** 2)) \
+                    <= 1e-3 * (np.sqrt(np.mean(_mono(edit.source[i:j]) ** 2)) + _EPS):
+                rows.append({"t_s": round(float(s), 4), "identical_to_source": True})
+                continue
         md, md_ref = _max_diff(x, s, edit.rate), _max_diff(x, ref_t, edit.rate)
         ratio = md / max(md_ref, 1e-9)
         hf, hf_ref = _hf_db(hp, s, edit.rate), _hf_db(hp, ref_t, edit.rate)
@@ -282,7 +305,7 @@ def check_loudness(edit: Edit) -> CheckResult:
         fails.append(f"intro is {delta:+.1f} LU from the body")
     ceiling = PEAK_CEIL_DBTP
     if edit.source is not None:
-        sp, sl, fl = true_peak(edit.source, r), _lufs(edit.source, r), _lufs(edit.audio, r)
+        sp, sl, fl = true_peak(edit.source_body, r), _lufs(edit.source_body, r), _lufs(edit.audio, r)
         m.update(source_true_peak_dbtp=round(sp, 2), file_minus_source_lu=None if sl is None or fl is None else
                  round(fl - sl, 2))
         ceiling = max(sp, PEAK_CEIL_DBTP)        # a hot source as supplied (DJAI-389) is not refused for its own master
@@ -577,10 +600,65 @@ def diagnostic_png(edit: Edit, report: QAReport, out_dir: str | Path, stem: str 
     return str(path)
 
 
+def _silent_runs(x: np.ndarray, rate: int) -> list[tuple[float, float]]:
+    """Runs (start s, end s) of 50 ms windows whose RMS is under ``DROPOUT_DBFS``, in whole-window steps."""
+    w = int(DROPOUT_S * rate)
+    n = len(x) // w
+    db = 10 * np.log10(np.mean(_mono(x[:n * w]).reshape(n, w) ** 2, axis=1) + _EPS)
+    quiet = np.concatenate(([False], db < DROPOUT_DBFS, [False]))
+    edges = np.flatnonzero(np.diff(quiet.astype(int)))
+    return [(a * DROPOUT_S, b * DROPOUT_S) for a, b in zip(edges[::2], edges[1::2])]
+
+
+def check_dropout(edit: Edit) -> CheckResult:
+    """No hole in the edit: no silence longer than the loop's own longest gap (+ 50 ms) before the entry, the last beat included
+    (the mute is only allowed under a fill that plays in it), and none after the entry that the source does not have."""
+    limit = (f"no silence (50 ms windows under {DROPOUT_DBFS:g} dBFS) longer than the loop's own longest gap + {DROPOUT_SLACK_S * 1e3:g} ms, "
+             f"anywhere before the entry (a bare muted beat included); none in the song part that the source lacks")
+    r = edit.rate
+    e = int(round(edit.entry_s * r))
+    fails = []
+    holes = []
+    for a, b in _silent_runs(edit.audio[:e], r):
+        if b - a > edit.loop_gap_s + DROPOUT_SLACK_S:                # no exemption: a bare muted beat is a hole (owner, 4 Dec)
+            holes.append((round(a, 3), round(b, 3)))
+    if holes:
+        fails.append(f"silence of {sum(b - a for a, b in holes) * 1e3:.0f} ms in the intro at {holes[0][0]} s")
+    if edit.source is not None:
+        n = min(len(edit.audio) - e, len(edit.source_body))
+        src_quiet = {round(a, 2) for a, _ in _silent_runs(edit.source_body[:n], r)}
+        extra = [a for a, b in _silent_runs(edit.audio[e:e + n], r) if b - a > DROPOUT_SLACK_S and round(a, 2) not in src_quiet]
+        if extra:
+            fails.append(f"silence in the song part at +{extra[0]:.2f} s that the source does not have")
+    return CheckResult("dropout", not fails, {"holes": holes}, limit, "; ".join(fails))
+
+
+def check_handover(edit: Edit) -> CheckResult:
+    """The intro hands over at the song's energy per band: sub, low and mid RMS of the loop bed (before the mute and the FX,
+    which change the last bars on purpose; the last three audible beats before the entry when no bed is given) against the first
+    two bars of the song, each at most 4 dB over and 12 dB under."""
+    limit = f"sub/low/mid RMS of the loop bed no more than {HANDOVER_DB:g} dB over, and no more than {HANDOVER_LOW_DB:g} dB under, the first beats of the song"
+    r = edit.rate
+    e = int(round(edit.entry_s * r))
+    beat = int(round(edit.bar_s / 4 * r))
+    before = edit.audio[e - 4 * beat:e - beat - int(0.02 * r)] if edit.bed is None else edit.bed[int(0.02 * r):e]
+    after = edit.audio[e:e + HANDOVER_BARS * 4 * beat]
+    if len(before) < beat or len(after) < beat:
+        return CheckResult("handover", False, {}, limit, "cannot judge: too little audio around the entry (fails closed)")
+    m, fails = {}, []
+    for name, band in HANDOVER_BANDS.items():
+        d = _band_rms_db(before, r, band) - _band_rms_db(after, r, band)
+        m[f"{name}_db"] = round(d, 2)
+        if d > HANDOVER_DB or d < -HANDOVER_LOW_DB:
+            fails.append(f"{name} is {d:+.1f} dB at the entry")
+    return CheckResult("handover", not fails, m, limit, "; ".join(fails))
+
+
 def validate(edit: Edit, out_dir: str | Path | None = None, stem: str = "edit") -> QAReport:
-    """Run the four gates; with ``out_dir`` also write the diagnostic PNG. A check that raises is a failed check."""
+    """Run the six gates (five when there is no tease: grid, splice, loudness, mud, dropout, handover; the tease check joins); with ``out_dir`` also write the diagnostic PNG. A check that raises is a failed check."""
     checks: dict[str, CheckResult] = {}
-    gates = [("grid", check_grid), ("splice", check_splice), ("loudness", check_loudness), ("mud", check_mud)]
+    gates = [("grid", check_grid), ("splice", check_splice), ("loudness", check_loudness), ("mud", check_mud),
+             ("dropout", check_dropout), ("handover", check_handover)]
     if edit.tease is not None:
         gates.append(("tease", check_tease))
     if edit.effects is not None:

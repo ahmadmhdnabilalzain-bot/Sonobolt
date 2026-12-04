@@ -20,6 +20,7 @@ import numpy as np
 from . import SAMPLE_RATE, audio_io, fades, intro_fx, intro_loop, intro_pick, intro_qa, intro_scratch, intro_tease
 from .ears.common import to_mono
 
+SOURCE_LEAD_S = 0.020                          # the QA gets this much of the source before the entry, to judge the entry window against it
 LADDER = ("hype", "club", "clean")             # Transition Energy fallback order (plan section 9)
 STEM_NAMES = ("drums", "vocals", "bass")       # plus "other" or "melody"
 LOW_BANDWIDTH_HZ = 16000.0                     # [mine] a source with (almost) nothing above this is band-limited
@@ -180,6 +181,14 @@ def _render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan:
     win = pick["window"]
     out["loop_window"] = win.to_json()
     tease_on = tease == "tease"
+    target = float(np.polyfit(np.arange(GRID_FIT_BARS + 1), grid[bg:bg + GRID_FIT_BARS + 1], 1)[0])
+    ratio = (win.end_s - win.start_s) / intro_loop.BARS_PER_WINDOW / target
+    vs_max = intro_loop.VARISPEED_DRUMS
+    if tease_on and intro_loop.VARISPEED_BELOW <= abs(ratio - 1.0) < vs_max:
+        # a resample of 1-3 % moves the pitch up to 51 cents: fine on drums, not under a melodic layer. The tease would not
+        # follow it, so this edit is the drums intro (and says so)
+        tease_on = False
+        out["tease_off"] = f"loop tempo differs {abs(ratio - 1.0) * 100:.1f} % from the song: resampled, drums intro only"
     if tease_on and bass_layer is None and family in intro_tease.PLUCK_FAMILIES:
         bass_layer = True                                  # pop/reggaeton/afrobeats: bars 1-4 are drums + bass
     early = intro_loop.wants_bass(family, vocals, rate, win, bass_layer)
@@ -193,7 +202,7 @@ def _render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan:
     for edge in ("start_s", "end_s"):
         t = intro_loop.attack_near(to_mono(ref), rate, getattr(win, edge))
         setattr(win, edge, getattr(win, edge) if t is None else t)
-    st = intro_loop.stretch_any(src, rate, win, target)
+    st = intro_loop.stretch_any(src, rate, win, target, varispeed_below=vs_max if not tease_on else intro_loop.VARISPEED_BELOW)
     out["stretch"] = {k: st[k] for k in ("tempo", "stretched", "engine")}
     if st["status"] != "ok":
         out["reason"] = st["reason"]
@@ -208,7 +217,7 @@ def _render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan:
     body = mix[g:int(round(grid[min(bg + intro_loop.BODY_BARS, len(grid) - 1)] * rate))]
     bass_unit = None                                       # the bass stem looped like the drums, unit scale, no bar gains
     if tease_on:
-        bst = intro_loop.stretch_any(bass, rate, win, target)     # the same ratio as the drums
+        bst = intro_loop.stretch_any(bass, rate, win, target, varispeed_below=intro_loop.VARISPEED_BELOW)     # the same ratio as the drums
         if bst["status"] != "ok":
             out["reason"] = bst["reason"]
             return out
@@ -225,6 +234,14 @@ def _render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan:
         return out
     gain = np.float32(10 ** (lv["gain_db"] / 20))
     base = rl["loop"] * gain
+    if lv["limiter"]:                                      # the peak cap held the level under the target: a limiter takes the rest
+        base, out["limiter_gr_db"] = intro_loop.limit_peak(base, float(np.abs(mix).max()), rate)
+        out["limiter_gr_db"] = round(out["limiter_gr_db"], 2)
+    if lv["limited"]:
+        out["level_short_db"] = round(lv["wanted_db"] - lv["gain_db"], 2)          # the target is out of reach within the limiter's budget
+    two_bars = mix[g:g + int(round(intro_qa.HANDOVER_BARS * plan["bar_s"] * rate))]
+    base, out["handover_trim"] = intro_loop.match_entry_bands(base, rl["preroll"], two_bars, rate, lv["body_lufs"])
+    loop_gap = max([b - a for a, b in intro_qa._silent_runs(base[rl["preroll"]:], rate)], default=0.0)
     pure = base                                            # PR-2's intro: the drums loop at its own loudness target
     bass_full = bass_early = bass_late = None
     if bass_unit is not None:
@@ -240,6 +257,7 @@ def _render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan:
                                    st["stretched"], family)
     hook, snare, sl = chosen.pop("hook"), chosen.pop("snare"), chosen.pop("slice")
     out["attempts"] = []
+    lead_src = int(SOURCE_LEAD_S * rate)
     peak_limit = max(intro_qa.true_peak(mix[g:], rate), intro_qa.PEAK_CEIL_DBTP)     # a hot source is not asked to be quieter
     tz = {"requested": tease, "status": "drums"}
     if tease_on:
@@ -279,8 +297,9 @@ def _render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan:
             # muted there), so the splice to judge is where it comes in; the hit after it carries the source's own edge
             hand = entry / rate - p if p and plan["b_groove_bar"] == 0 else entry / rate
             edit = intro_qa.Edit(audio, rate, 240.0 / bar_s, _edit_beats(grid, bg, att_g, entry, period, reps, rate),
-                                 entry / rate, rl["seams_s"] + [hand], mix[g:], None,
+                                 entry / rate, rl["seams_s"] + [hand], mix[max(0, g - lead_src):], None,
                                  [] if p is None else [(entry / rate - p, entry / rate)],
+                                 loop_gap_s=loop_gap, bed=base_t, source_lead_s=min(g, lead_src) / rate,
                                  tease=tz_layer, tease_vocal=None if use is None else use["vocal"],
                                  tease_low_exempt=False if use is None else use["low_exempt"],
                                  effects=[e for e in effects if not (e == "width_collapse" and "mono_loop" in fl)])
