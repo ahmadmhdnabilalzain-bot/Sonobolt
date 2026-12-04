@@ -1,4 +1,4 @@
-"""Mastering for Mix and Intros output (owner decision 3 Dec 2026; replaces the -3 dBTP ceiling of DJAI-068).
+"""Mastering for Mix output (owner decision 3 Dec 2026; replaces the -3 dBTP ceiling of DJAI-068).
 
 Spec, in the owner's order of priority:
 

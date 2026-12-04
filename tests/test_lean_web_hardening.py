@@ -53,13 +53,13 @@ def test_twenty_megabyte_parse_body_is_refused_fast(env):
 
 
 def test_every_json_route_refuses_a_body_over_64_kb_and_takes_a_normal_one(env):
-    big = json.dumps({"preset": "dj", "song_seconds": [180.0] * 20_000})
+    big = json.dumps({"song_seconds": [180.0] * 20_000})
     assert len(big) > guards.JSON_BODY_MAX
     for path in ("/api/quote", "/api/parse", "/api/jobs/0123456789abcdef0123456789abcdef/withdraw", "/copyright"):
         assert env.post(path, content=big).status_code == 413, path
     ok = env.post("/api/parse", json={"text": "start calm, end high energy", "titles": ["01 Alpha.mp3", "02 Beta.mp3"]})
     assert ok.status_code == 200
-    assert env.post("/api/quote", json={"preset": "dj", "song_seconds": [180.0, 200.0]}).status_code == 200
+    assert env.post("/api/quote", json={"song_seconds": [180.0, 200.0]}).status_code == 200
 
 
 def test_a_body_without_a_length_is_refused_on_the_json_routes(env):

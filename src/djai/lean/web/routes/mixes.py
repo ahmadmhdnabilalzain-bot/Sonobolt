@@ -1,6 +1,8 @@
 """What a customer does with a job once it exists: watch it, withdraw it, download the mix, read the invoice."""
 from __future__ import annotations
 
+import re
+
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 
@@ -10,6 +12,17 @@ from ..context import AppContext, job_or_404
 from ..invoices import render_html
 from ..views import public_job
 from ..sitepage import SITE, site_page
+
+def _starts_a_play(range_header: str | None) -> bool:
+    """True when this request is the start of a whole fetch, so it counts once (DJAI-334).
+
+    Counted: no ``Range`` header, or the open-ended ``bytes=0-`` a media element sends first. Not counted: any
+    bounded range (a ``bytes=0-1`` support probe, a ``bytes=0-99`` peek) and any later range (a seek, a resume).
+    A probe or partial read is not a play, and neither is a malformed header."""
+    if range_header is None:
+        return True
+    return re.fullmatch(r"\s*bytes\s*=\s*0\s*-\s*", range_header, re.IGNORECASE) is not None
+
 
 def named_invoice(ctx: AppContext, job_id: str) -> dict:
     """The invoice with the customer's name and email; only the admin routes may show it."""
@@ -107,10 +120,11 @@ def router(ctx: AppContext) -> APIRouter:
         p = manager.mix_path(job["id"])
         if p is None:
             raise HTTPException(404, "No mix at this link. Check that the link is complete.")
-        if request.headers.get("range", "bytes=0-").startswith("bytes=0-"):          # later Range requests are the same download
+        if _starts_a_play(request.headers.get("range")):
             notices.record_download(manager, job["id"])
         return FileResponse(p, media_type="audio/mpeg", filename=f"sonobolt-mix-{job['id'][:8]}.mp3",
-                            headers={"Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex"})
+                            headers={"Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex",
+                                     "Cache-Control": "private, no-store, no-transform"})
 
     @r.get("/api/jobs/{job_id}/invoice")
     def job_invoice(job_id: str):

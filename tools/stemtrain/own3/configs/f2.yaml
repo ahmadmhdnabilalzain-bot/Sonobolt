@@ -1,0 +1,19 @@
+# F2: partial unfreeze, last 4 trunk layers + heads (design section 4). ~7.4 GPU h, ~US$2-4. Start from F1's last.pt.
+stage: F2
+chunk_s: 8             # ~14-18 GB at 4 x 8 s with checkpointing (estimate); fallback --batch 2 --chunk-s 3 (the ep_17 setting)
+batch: 4
+steps: 10000
+lr_head: 2.0e-5
+lr_trunk: 5.0e-6
+unfreeze_layers: 4
+torch_checkpoint: true
+ema: 0.999
+grad_clip: 1.0
+mix_probs: {real_remix: 0.4, real_plain: 0.15, drums_remix: 0.45, teacher: 0.0}
+teacher_weight: 1.0
+rhythm_weight: 1.0     # weight of the drums+bass (rhythm-sum) loss term beside the per-stem terms (each stem weight 1)
+sum_weight: 0.1
+save_every: 500
+val_every: 1000
+patience: 2
+val_drop_db: 0.2

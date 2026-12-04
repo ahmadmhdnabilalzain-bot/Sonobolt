@@ -24,8 +24,8 @@ Licence-safe tracks (15 tune, 15 held-out):
 
 | Half | Tracks |
 |---|---|
-| tune | arteshtorm-out-of-control, opticalnoise-mirage, wainwright-death-of-ase, wainwright-hardcore-1, wainwright-trance-17, wainwright-under-the-over (EDM); albumdb-01, -03, -04, -07 (indie/folk); pick-a-side (other); van-klimen-cabeza-de-platino (pop); arteshtorm-dull-jungle (rock/metal); vasas-living-room-floor (world/funk) |
-| held-out | arteshtorm-baussea, deadrobot-orion, deadrobot-web-crawler, pascoe-file-bomb, wainwright-fdt-y, wainwright-sizzle, wainwright-zopiclone (EDM); jcmac-let-me-get-a-drink (hip-hop); albumdb-02, -05, -06, -08, -09 (indie/folk); ten-letters-into-the-light (other); arteshtorm-mirage-or-quantum, arteshtorm-welcome-to-paradtise (rock/metal) |
+| tune | arteshtorm-out-of-control, opticalnoise-mirage, wainwright-death-of-ase, wainwright-hardcore-1, wainwright-trance-17, wainwright-under-the-over (EDM); jcmac-let-me-get-a-drink (hip-hop); albumdb-01, -03, -04, -07 (indie/folk); pick-a-side (other); van-klimen-cabeza-de-platino (pop); arteshtorm-dull-jungle (rock/metal); vasas-living-room-floor (world/funk) |
+| held-out | arteshtorm-baussea, deadrobot-orion, deadrobot-web-crawler, pascoe-file-bomb, wainwright-fdt-y, wainwright-sizzle, wainwright-zopiclone (EDM); albumdb-02, -05, -06, -08, -09 (indie/folk); ten-letters-into-the-light (other); arteshtorm-mirage-or-quantum, arteshtorm-welcome-to-paradtise (rock/metal) |
 
 MUSDB18-HQ test tracks (10 tune, 10 held-out; the three pop/ballad tracks are picked from the audio when the clips are
 cut, so their sides follow from the rule then):

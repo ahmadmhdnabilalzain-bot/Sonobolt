@@ -11,7 +11,7 @@ set -euo pipefail
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 DJ="${1:-${DJ:-$HOME/djai-lean}}"
 constraints="$repo/constraints-lean.txt"
-[ -f "$constraints" ] || { echo "ERROR: $constraints not found; run this from a full clone of djai-engine" >&2; exit 1; }
+[ -f "$constraints" ] || { echo "ERROR: $constraints not found; run this from a full clone of Sonobolt" >&2; exit 1; }
 say() { printf '\n== %s\n' "$*"; }
 
 # --- 1. Python 3.11 (constraints-lean.txt and CI are 3.11; pyproject allows >=3.11,<3.13) -------------------------

@@ -90,6 +90,7 @@ def test_without_models_the_learned_layers_are_named_unavailable():
     assert "HEURISTIC" in res["label"] and json.dumps(res, default=float)
 
 
+@pytest.mark.slow
 def test_drums_injected_into_the_vocal_are_heard_as_bleed(monkeypatch):
     monkeypatch.setattr(stems, "LEARNED_BLEED_VOTES", True)      # off in the product: Cnn14 did not hear real bleed
     st, mix = parts()
@@ -101,6 +102,7 @@ def test_drums_injected_into_the_vocal_are_heard_as_bleed(monkeypatch):
     assert dirty["worst_seconds"] and dirty["worst_seconds"][0]["start_s"] is not None
 
 
+@pytest.mark.slow
 def test_the_true_stem_turns_a_dull_vocal_into_a_named_top_end_loss():
     from scipy.signal import butter, sosfiltfilt
     st, mix = parts()

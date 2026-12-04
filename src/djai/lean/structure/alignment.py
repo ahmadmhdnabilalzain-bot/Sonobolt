@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from .. import lyrics_ref
 from .tokens import MATCH_SIM, TokenSim, clean_words, tokenize
 
 
@@ -173,13 +174,22 @@ def _fill_unmatched(lines: list[dict], duration: float | None) -> None:
         ln["source"] = "ref_offset"
 
 
-def align_lines(ref: list[dict], words: list[dict], duration: float | None = None) -> tuple[list[dict], dict]:
+def align_lines(ref: list[dict], words: list[dict], duration: float | None = None,
+                gate: float | None = lyrics_ref.TEXT_GATE_DICE) -> tuple[list[dict], dict]:
     """Give every reference lyric line an onset in THIS file.
 
     ``ref``: [{"t": seconds|None, "text": str}] (empty text = gap marker, dropped);
     ``words``: Whisper words [{"start","end","word","p"}].
     Returns (lines, info); each line has text tokens, ``t_ref``, ``onset``,
-    ``end``, ``source`` ("asr" | "ref_offset" | None), ``n_matched``."""
+    ``end``, ``source`` ("asr" | "ref_offset" | None), ``n_matched``.
+
+    Wrong-song guard: when ``gate`` is set and the bigram Dice between the reference text and these ASR words is
+    below it (``lyrics_ref.text_gate``), nothing is aligned: ``([], info)`` with ``info["rejected"] = "text_gate"``
+    and ``info["dice"]``. ``gate=None`` skips the check. Too little text on either side -> no rejection."""
+    g = lyrics_ref.text_gate(ref, words, gate) if gate is not None else None
+    if g is not None and not g["ok"]:
+        return [], {"lines": 0, "matched_lines": 0, "coverage": 0.0, "offset_s": None, "passes": 0,
+                    "asr_tokens": 0, "rejected": "text_gate", "dice": g["dice"], "flags": ["ref_rejected_text_gate"]}
     lines = []
     for r in ref:
         toks = tokenize(r.get("text", ""))
@@ -231,4 +241,6 @@ def align_lines(ref: list[dict], words: list[dict], duration: float | None = Non
     info = {"lines": len(lines), "matched_lines": matched,
             "coverage": matched / len(lines) if lines else 0.0,
             "offset_s": global_off, "passes": passes, "asr_tokens": len(wtok)}
+    if g is not None and g["checked"]:
+        info["dice"] = g["dice"]
     return lines, info

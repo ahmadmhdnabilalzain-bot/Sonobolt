@@ -152,6 +152,7 @@ def test_each_join_has_its_own_overlap():
     assert p["starts"][1] == 32 - 4 and p["starts"][2] == p["starts"][1] + (32 - 4)
 
 
+@pytest.mark.slow
 def test_blend_exit_shape_bass_timing(tmp_path):
     """A's low end is gone 2 bars before it leaves, its voice is up to its last beat, and by bar 7 all the bass is B's (DJAI-055)."""
     a, b = _song("a", 120.0, 40, exit_bar=32), _song("b", 120.0, 32, seed=2)
@@ -173,6 +174,7 @@ def test_blend_exit_shape_bass_timing(tmp_path):
     assert v_bar > 10 * np.log10(np.mean(va[20 * bar:24 * bar] ** 2) + 1e-12) - 1.0     # voice still up
 
 
+@pytest.mark.slow
 def test_quick_cut_lands_on_the_line_with_nothing_overlapping(tmp_path):
     a, b = _song("a", 120.0, 40, exit_bar=32), _song("b", 128.0, 32, seed=2)
     shape = C.quick_cut(facts(gap_pct=6.0))
@@ -187,6 +189,7 @@ def test_quick_cut_lands_on_the_line_with_nothing_overlapping(tmp_path):
     assert "too far apart" not in rep["tempo_cuts"][0]["note"]
 
 
+@pytest.mark.slow
 def test_landing_on_the_line_drops_the_unplayed_cue_fill_from_the_report(tmp_path):
     a, b = _song("a", 120.0, 40, exit_bar=32), _song("b", 120.0, 32, seed=2)
     b.info["djedit"] = {"joins": [{"kind": "intro->chorus_copy", "fill": {"kind": "snare_roll"}}, {"kind": "chorus_copy->body", "fill": {"kind": "x"}}]}
@@ -194,6 +197,7 @@ def test_landing_on_the_line_drops_the_unplayed_cue_fill_from_the_report(tmp_pat
     assert b.info["djedit"]["joins"][0]["fill"] is None and b.info["djedit"]["joins"][1]["fill"] == {"kind": "x"}
 
 
+@pytest.mark.slow
 def test_pickup_is_carried_into_a_landing_on_the_line(tmp_path):
     a, b = _song("a", 120.0, 40, exit_bar=32), _song("b", 120.0, 32, seed=2, pickup=4000)
     bar = b.bar_frames[1]
@@ -205,6 +209,7 @@ def test_pickup_is_carried_into_a_landing_on_the_line(tmp_path):
     assert np.abs(np.array(mix[0])[32 * a.bar_frames[1] - 300:32 * a.bar_frames[1]]).max() < 0.2       # A out of its way
 
 
+@pytest.mark.slow
 def test_big_gap_pulls_drums_and_bass(tmp_path):
     a, b = _song("a", 108.0, 40, exit_bar=32), _song("b", 128.0, 32, seed=2)
     shape = C.big_gap(facts(gap_pct=17.0, gap_bpm=20.0))
@@ -240,6 +245,7 @@ def _big_gap_output(tmp_path, a, b):
     return mix, int(round(rep["tempo_cuts"][0]["handover_s"] * RATE))
 
 
+@pytest.mark.slow
 def test_big_gap_voice_and_echo_are_gone_on_the_one(tmp_path):
     """DJAI-058: no effect past the one. The incoming deck is silent here, so anything after it would be A's."""
     a, b = _voice_only(_song("a", 108.0, 40, exit_bar=32)), _silent_with_pickup("b", 128.0, 0)
@@ -249,6 +255,7 @@ def test_big_gap_voice_and_echo_are_gone_on_the_one(tmp_path):
     assert np.abs(mix[h:h + 2 * beat]).max(initial=0.0) < 1e-4           # (the file ends where the sound does)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("bpm_a, bpm_b", [(108.0, 128.0), (128.0, 108.0)], ids=["up", "down"])
 def test_big_gap_held_voice_clears_before_the_next_songs_pickup(tmp_path, bpm_a, bpm_b):
     """DJAI-004, never two lead vocals: the pickup comes in at its own speed, whichever song is the faster."""
@@ -259,6 +266,7 @@ def test_big_gap_held_voice_clears_before_the_next_songs_pickup(tmp_path, bpm_a,
     assert np.abs(mix[h - pickup:h]).max(initial=0.0) < 1e-4
 
 
+@pytest.mark.slow
 def test_big_gap_echo_stops_for_a_pickup_even_when_a_stopped_singing_first(tmp_path):
     pickup = 6000
     a = _song("a", 120.0, 40, exit_bar=32)
@@ -470,6 +478,7 @@ def test_a_revise_round_plays_its_own_decks_under_the_first_rounds_picks(monkeyp
     assert fake.seen[1][1] == fake.seen[0][1]
 
 
+@pytest.mark.slow
 def test_a_revise_round_plays_the_pitch_shift_again_on_its_own_deck(monkeypatch, tmp_path):
     fake = FakeSet(monkeypatch, tmp_path, [replace(C.long_blend(facts()), semitones=1)])
     monkeypatch.setattr(C, "pitched", lambda d, s, rate=RATE: replace(d, info={**d.info, "pitch_semitones": s}))

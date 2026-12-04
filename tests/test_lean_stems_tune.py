@@ -97,6 +97,7 @@ def _fake_pod(tmp_path, n_clips=8, seconds=2):
     return work, res, cat
 
 
+@pytest.mark.slow
 def test_tuning_picks_on_the_tune_half_and_reports_only_the_held_out_half(tmp_path):
     work, res, cat = _fake_pod(tmp_path)
     t = T.run(work, res, cat, eligible, workers=2)

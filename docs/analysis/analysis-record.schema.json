@@ -1,0 +1,1240 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "analysis_record/1",
+  "title": "Track analysis record",
+  "type": "object",
+  "required": [
+    "schema",
+    "track_id",
+    "source",
+    "engine",
+    "processing",
+    "metadata",
+    "bpm",
+    "beat_grid",
+    "key",
+    "waveform",
+    "sections",
+    "sections_status",
+    "genre",
+    "lyrics",
+    "qa"
+  ],
+  "$defs": {
+    "status_block": {
+      "type": "object",
+      "required": [
+        "status",
+        "reason"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "not_run",
+            "failed"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  },
+  "properties": {
+    "schema": {
+      "const": "analysis_record/1"
+    },
+    "track_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "sha256",
+        "duration_s",
+        "sample_rate",
+        "channels"
+      ],
+      "properties": {
+        "sha256": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "duration_s": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "sample_rate": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "channels": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      }
+    },
+    "engine": {
+      "type": "object",
+      "required": [
+        "version",
+        "precision",
+        "models"
+      ],
+      "properties": {
+        "version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "precision": {
+          "enum": [
+            "fast",
+            "high",
+            "unknown"
+          ]
+        },
+        "models": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "processing": {
+      "type": "object",
+      "required": [
+        "runs_on",
+        "outside_calls",
+        "elapsed_s"
+      ],
+      "properties": {
+        "runs_on": {
+          "type": "string"
+        },
+        "outside_calls": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "elapsed_s": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "required": [
+        "title",
+        "artist",
+        "album",
+        "source",
+        "cleaned_from",
+        "language"
+      ],
+      "properties": {
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "artist": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "album": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source": {
+          "enum": [
+            "tags",
+            "filename",
+            "user",
+            "unknown"
+          ]
+        },
+        "cleaned_from": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "language": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "bpm": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/status_block"
+        },
+        {
+          "type": "object",
+          "required": [
+            "value"
+          ],
+          "properties": {
+            "value": {
+              "type": "number"
+            },
+            "alternate": {
+              "type": [
+                "object",
+                "null"
+              ]
+            },
+            "window": {
+              "type": "object",
+              "required": [
+                "min",
+                "max",
+                "chosen_by",
+                "folded"
+              ],
+              "properties": {
+                "min": {
+                  "type": "number"
+                },
+                "max": {
+                  "type": "number"
+                },
+                "chosen_by": {
+                  "enum": [
+                    "genre_prior",
+                    "default",
+                    "request"
+                  ]
+                },
+                "folded": {
+                  "type": "boolean"
+                }
+              }
+            },
+            "octave_reason": {
+              "type": "string"
+            },
+            "checks": {
+              "type": "object"
+            },
+            "integer_snap": {
+              "type": [
+                "object",
+                "null"
+              ]
+            },
+            "tempo_map_bounded": {
+              "type": "object"
+            },
+            "headline": {
+              "type": "object"
+            },
+            "second_estimate": {
+              "type": "object"
+            },
+            "tempo_support": {
+              "type": "object"
+            },
+            "xcheck_tempo": {
+              "type": "object"
+            }
+          }
+        }
+      ]
+    },
+    "beat_grid": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/status_block"
+        },
+        {
+          "type": "object",
+          "required": [
+            "mode",
+            "mode_reason",
+            "beats_per_bar",
+            "beats",
+            "downbeats",
+            "downbeat_beat_index",
+            "tempo_map"
+          ],
+          "properties": {
+            "mode": {
+              "enum": [
+                "static",
+                "dynamic"
+              ]
+            },
+            "mode_reason": {
+              "type": "string"
+            },
+            "mode_evidence": {
+              "type": "object"
+            },
+            "beats_per_bar": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "beats": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            "downbeats": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            "downbeat_beat_index": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "tempo_map": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "start_s",
+                  "end_s",
+                  "bpm",
+                  "start_beat"
+                ],
+                "properties": {
+                  "start_s": {
+                    "type": "number"
+                  },
+                  "end_s": {
+                    "type": "number"
+                  },
+                  "bpm": {
+                    "type": "number"
+                  },
+                  "start_beat": {
+                    "type": "integer"
+                  }
+                }
+              }
+            },
+            "bar_confidence": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            "phase_shifts": {
+              "type": "array"
+            },
+            "high_precision": {
+              "type": "object"
+            },
+            "stability": {
+              "type": "object"
+            },
+            "timing": {
+              "type": "object"
+            },
+            "hot_start": {
+              "type": "object"
+            },
+            "half_beat": {
+              "type": "object"
+            },
+            "grid_qa": {
+              "type": "object"
+            },
+            "downbeat_evidence": {
+              "type": "object"
+            },
+            "start_prior": {
+              "type": "object"
+            },
+            "crosscheck": {
+              "type": "object"
+            }
+          }
+        }
+      ]
+    },
+    "timeline": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/status_block"
+        },
+        {
+          "type": "object",
+          "required": [
+            "playback_lead_ms",
+            "codec",
+            "gapless_info"
+          ],
+          "properties": {
+            "analysis_decoder": {
+              "type": "string"
+            },
+            "codec": {
+              "type": "string"
+            },
+            "sample_rate": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "start_time_ms": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "frame_ms": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "gapless_info": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "playback_lead_ms": {
+              "type": "number"
+            },
+            "assumption": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "warnings": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "audit": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/status_block"
+        },
+        {
+          "type": "object",
+          "required": [
+            "silence"
+          ],
+          "properties": {
+            "silence": {
+              "type": "object",
+              "required": [
+                "lead_s",
+                "tail_s",
+                "gaps",
+                "rms_floor_dbfs"
+              ],
+              "properties": {
+                "lead_s": {
+                  "type": "number"
+                },
+                "tail_s": {
+                  "type": "number"
+                },
+                "longest_gap_s": {
+                  "type": "number"
+                },
+                "gaps": {
+                  "type": "array"
+                },
+                "digital_zero_share": {
+                  "type": "number"
+                },
+                "rms_floor_dbfs": {
+                  "type": "number"
+                },
+                "frame_s": {
+                  "type": "number"
+                },
+                "duration_s": {
+                  "type": "number"
+                },
+                "valid_share": {
+                  "type": "number"
+                },
+                "kind": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "preflight": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/status_block"
+        },
+        {
+          "type": "object",
+          "required": [
+            "channels",
+            "truncated"
+          ],
+          "properties": {
+            "channels": {
+              "type": "integer"
+            },
+            "mono_source": {
+              "type": "boolean"
+            },
+            "dual_mono": {
+              "type": "boolean"
+            },
+            "anti_phase": {
+              "type": "boolean"
+            },
+            "silent_channel": {
+              "type": "boolean"
+            },
+            "edge_silence": {
+              "type": "boolean"
+            },
+            "abrupt_end": {
+              "type": "boolean"
+            },
+            "truncated": {
+              "type": "boolean"
+            },
+            "short_decode": {
+              "type": "boolean"
+            },
+            "lead_s": {
+              "type": "number"
+            },
+            "tail_s": {
+              "type": "number"
+            },
+            "sample_rate": {
+              "type": "integer"
+            },
+            "decoded_s": {
+              "type": "number"
+            },
+            "container_s": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "rms_floor_dbfs": {
+              "type": "number"
+            },
+            "ffmpeg_error_count": {
+              "type": "integer"
+            },
+            "kind": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "key": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/status_block"
+        },
+        {
+          "type": "object",
+          "required": [
+            "camelot",
+            "traditional",
+            "margin",
+            "ambiguous",
+            "method"
+          ],
+          "properties": {
+            "camelot": {
+              "type": "string",
+              "pattern": "^(1[0-2]|[1-9])[AB]$"
+            },
+            "traditional": {
+              "type": "string"
+            },
+            "tonic": {
+              "type": "string"
+            },
+            "mode": {
+              "enum": [
+                "major",
+                "minor"
+              ]
+            },
+            "enharmonic": {
+              "type": "string"
+            },
+            "margin": {
+              "type": "number"
+            },
+            "runner_up": {
+              "type": [
+                "object",
+                "null"
+              ]
+            },
+            "ambiguous": {
+              "type": "boolean"
+            },
+            "changes": {
+              "type": "array"
+            },
+            "method": {
+              "type": "string"
+            },
+            "section_keys": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "start",
+                  "end",
+                  "camelot",
+                  "traditional",
+                  "margin"
+                ],
+                "properties": {
+                  "start": {
+                    "type": "number"
+                  },
+                  "end": {
+                    "type": "number"
+                  },
+                  "camelot": {
+                    "type": "string",
+                    "pattern": "^(1[0-2]|[1-9])[AB]$"
+                  },
+                  "traditional": {
+                    "type": "string"
+                  },
+                  "margin": {
+                    "type": "number"
+                  },
+                  "ambiguous": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            },
+            "section_keys_basis": {
+              "enum": [
+                "sections",
+                "fixed_30s"
+              ]
+            },
+            "section_keys_note": {
+              "type": "string"
+            },
+            "second_method": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/status_block"
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "camelot",
+                    "traditional",
+                    "margin",
+                    "method"
+                  ],
+                  "properties": {
+                    "camelot": {
+                      "type": "string",
+                      "pattern": "^(1[0-2]|[1-9])[AB]$"
+                    },
+                    "traditional": {
+                      "type": "string"
+                    },
+                    "tonic": {
+                      "type": "string"
+                    },
+                    "mode": {
+                      "enum": [
+                        "major",
+                        "minor"
+                      ]
+                    },
+                    "margin": {
+                      "type": "number"
+                    },
+                    "correlation": {
+                      "type": "number"
+                    },
+                    "runner_up": {
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "tuning_cents": {
+                      "type": "number"
+                    },
+                    "tuning_strength": {
+                      "type": "number"
+                    },
+                    "bass_weight": {
+                      "type": "number"
+                    },
+                    "method": {
+                      "type": "string"
+                    },
+                    "note": {
+                      "type": "string"
+                    }
+                  }
+                }
+              ]
+            },
+            "tuning_cents": {
+              "type": "number"
+            },
+            "key_segments": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "start_bar",
+                  "end_bar",
+                  "camelot",
+                  "traditional"
+                ],
+                "properties": {
+                  "start_bar": {
+                    "type": "integer"
+                  },
+                  "end_bar": {
+                    "type": "integer"
+                  },
+                  "camelot": {
+                    "type": "string",
+                    "pattern": "^(1[0-2]|[1-9])[AB]$"
+                  },
+                  "traditional": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "key_segments_note": {
+              "type": "string"
+            },
+            "method_agreement": {
+              "type": "object",
+              "required": [
+                "agrees",
+                "relation"
+              ],
+              "properties": {
+                "agrees": {
+                  "type": "boolean"
+                },
+                "relation": {
+                  "type": "string"
+                },
+                "voted": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "waveform": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/status_block"
+        },
+        {
+          "type": "object",
+          "required": [
+            "file",
+            "bands",
+            "levels",
+            "per_column",
+            "encoding",
+            "bytes"
+          ],
+          "properties": {
+            "file": {
+              "type": "string"
+            },
+            "bands": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "levels": {
+              "type": "array"
+            },
+            "per_column": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "encoding": {
+              "type": "string"
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      ]
+    },
+    "spectrum": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/status_block"
+        },
+        {
+          "type": "object",
+          "required": [
+            "file",
+            "bands",
+            "fps",
+            "frames",
+            "db_min",
+            "db_max",
+            "encoding",
+            "bytes"
+          ],
+          "properties": {
+            "file": {
+              "type": "string"
+            },
+            "bands": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "fps": {
+              "type": "number"
+            },
+            "frames": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "db_min": {
+              "type": "number"
+            },
+            "db_max": {
+              "type": "number"
+            },
+            "encoding": {
+              "type": "string"
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      ]
+    },
+    "source_quality": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/status_block"
+        },
+        {
+          "type": "object",
+          "required": [
+            "obw99_hz",
+            "cutoff_hz",
+            "lossy_likely",
+            "hum",
+            "mains_hz"
+          ],
+          "properties": {
+            "obw99_hz": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "cutoff_hz": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "lossy_likely": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "bandwidth_status": {
+              "type": "string"
+            },
+            "hum": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "mains_hz": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "hum_harmonics_hz": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            "hum_level_dbfs": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "hum_status": {
+              "type": "string"
+            },
+            "score_kind": {
+              "const": "heuristic"
+            }
+          }
+        }
+      ]
+    },
+    "sections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "label",
+          "start_s",
+          "end_s",
+          "start_bar",
+          "end_bar",
+          "bars",
+          "label_source",
+          "score",
+          "score_kind",
+          "reason"
+        ],
+        "properties": {
+          "label": {
+            "enum": [
+              "intro",
+              "verse",
+              "pre_chorus",
+              "chorus",
+              "post_chorus",
+              "bridge",
+              "build",
+              "drop",
+              "breakdown",
+              "instrumental",
+              "outro"
+            ]
+          },
+          "start_s": {
+            "type": "number"
+          },
+          "end_s": {
+            "type": "number"
+          },
+          "start_bar": {
+            "type": "integer"
+          },
+          "end_bar": {
+            "type": "integer"
+          },
+          "bars": {
+            "type": "integer"
+          },
+          "label_source": {
+            "enum": [
+              "lyrics_repetition",
+              "asr_repetition",
+              "energy",
+              "reference"
+            ]
+          },
+          "score": {
+            "type": "number"
+          },
+          "score_kind": {
+            "const": "heuristic"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "lyric_lines": {
+            "type": "array"
+          },
+          "qa": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "sections_status": {
+      "type": "object",
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "ok",
+            "low_confidence",
+            "not_run",
+            "failed"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        },
+        "flags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "genre": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/status_block"
+        },
+        {
+          "type": "object",
+          "required": [
+            "family",
+            "ranked",
+            "score_kind"
+          ],
+          "properties": {
+            "family": {
+              "type": "string"
+            },
+            "sub_genre": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "ranked": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "family",
+                  "score"
+                ],
+                "properties": {
+                  "family": {
+                    "type": "string"
+                  },
+                  "score": {
+                    "type": "number"
+                  }
+                }
+              }
+            },
+            "score_kind": {
+              "const": "heuristic"
+            },
+            "evidence": {
+              "type": "object"
+            },
+            "bpm_range_family": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "lyrics": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/status_block"
+        },
+        {
+          "type": "object",
+          "required": [
+            "language",
+            "model",
+            "words",
+            "explicit",
+            "clean",
+            "limits"
+          ],
+          "properties": {
+            "language": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "language_probability": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "model": {
+              "type": "string"
+            },
+            "words": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "text",
+                  "start_s",
+                  "end_s"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "integer"
+                  },
+                  "text": {
+                    "type": "string"
+                  },
+                  "start_s": {
+                    "type": "number"
+                  },
+                  "end_s": {
+                    "type": "number"
+                  },
+                  "p": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "explicit": {
+                    "type": "boolean"
+                  },
+                  "lang": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            },
+            "explicit": {
+              "oneOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "$ref": "#/$defs/status_block"
+                }
+              ]
+            },
+            "explicit_spans": {
+              "type": "array"
+            },
+            "explicit_reason": {
+              "enum": [
+                "arabic_song_clean_by_policy"
+              ]
+            },
+            "wordlists": {
+              "type": "object"
+            },
+            "clean": {
+              "type": "object"
+            },
+            "limits": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "qa": {
+      "type": "object",
+      "required": [
+        "status",
+        "flags",
+        "limits"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "ok",
+            "degraded"
+          ]
+        },
+        "flags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "limits": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

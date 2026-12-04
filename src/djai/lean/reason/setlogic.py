@@ -25,6 +25,7 @@ from pathlib import Path
 import numpy as np
 
 from .. import setplan as sp
+from .. import timbre
 from ..djedit import choose_copy, full_choruses
 from ..music import chords as ch
 from ..music.clash import N_FFT, Passage, clash
@@ -41,6 +42,8 @@ CHORD_ROOT = 0.71       # reason.song.CHORD_ROOT: root right on GuitarSet player
 CHORD_TRUST = 0.5       # first guess (reason.predict.TRUST_MIN agrees): under this the chords are not used at all
 ENERGY_STEP_WEIGHT = 1.0 # the worst small-step reading costs one full tempo step: a preference under the hard limits
 WORD_BONUS = 0.5        # a preference: worth a sixth of a total rub, so it only settles near-ties
+TIMBRE_BONUS = 0.5      # a pair that sounds alike (timbre.similarity 1) costs this much less: same size as a word link, so it
+                        # only settles near-ties. No embedding on either song = 0. Author's judgement, not fitted
 WINDOW_BARS = 8         # the last 8 bars of the mix chorus and the first 8 of the chorus that opens the song
 
 RULES = {
@@ -66,6 +69,12 @@ RULES = {
                   "long play 1 of 16.",
         "reason": "The same word ending A and starting B links the songs. It is a preference and never a cost: "
                   "little sign of it in long play, and transcripts are noisy."},
+    "timbre": {
+        "source": "docs/research/deep/tagging-similarity.md: mean Cnn14 embedding cosine as a soft 'sounds like' term. "
+                  "Implemented and unit-tested on synthetic vectors; not measured on real songs.",
+        "reason": "Songs that sound alike (cosine of mean Cnn14 embeddings, rescaled) blend with less of a jolt, so the "
+                  "order prefers them when tempo, chords and energy are otherwise equal. It is a preference only, "
+                  "never a block, and songs with no embedding are not affected. The score is heuristic, not a probability."},
 }
 
 
@@ -229,11 +238,18 @@ def energy_step_cost(step: float, direction: int, max_drop, max_jump) -> float:
     return ENERGY_STEP_WEIGHT * (1.0 - sp._energy_term(step, direction)) + sp.energy_rule_cost(step, direction, max_drop, max_jump)
 
 
+def timbre_bonus(a: dict, b: dict) -> float:
+    """Cost taken off a pair that sounds alike (0..TIMBRE_BONUS); 0 when either song has no embedding."""
+    sim = timbre.similarity(a, b)
+    return TIMBRE_BONUS * sim if sim is not None else 0.0
+
+
 def pair_cost(a: dict, b: dict, direction: int, cfg: dict) -> float:
     """What this pairing costs before the position terms; ``explain`` breaks the same sum into named terms."""
     memo = cfg.setdefault("clash_memo", {})
     c = chord_clash(a, b, memo)
     return (tempo_cost(a, b)[0] + (CLASH_WEIGHT * c["clash"] / 100.0 if c else 0.0) - (WORD_BONUS if word_linked(a, b, memo) else 0.0)
+            - timbre_bonus(a, b)
             + energy_step_cost(float(b["energy"]) - float(a["energy"]), direction, cfg["max_drop"], cfg["max_jump"]))
 
 
@@ -284,6 +300,10 @@ def explain(ordered: list[dict], shape: str, pr, avoid=None) -> dict:
                                                 role=role[k], energy_step=round(step, 3), rule_excess=round(excess, 3))]
         if word_linked(a, b, pr.cfg.get("clash_memo")):
             terms.append(_term("word_link", -WORD_BONUS, "A's last word is B's first", linked=True))
+        sim = timbre.similarity(a, b)
+        if sim is not None:
+            terms.append(_term("timbre", -TIMBRE_BONUS * sim, f"{a['id']} and {b['id']} sound {timbre.similarity_words(sim)} "
+                               f"(heuristic score {sim:.2f}, not a probability)", similarity=round(sim, 3)))
         says = "; ".join(t["says"] for t in sorted(terms, key=lambda t: -abs(t["cost"])))
         pairs.append({"from": a["id"], "to": b["id"], "roles": [role[k - 1], role[k]], "terms": terms,
                       "cost": round(sum(t["cost"] for t in terms), 3), "sentence": f"{a['id']} into {b['id']}: {says}."})
