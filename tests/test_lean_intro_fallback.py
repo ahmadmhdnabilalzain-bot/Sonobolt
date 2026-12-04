@@ -205,3 +205,26 @@ def test_thresholds_are_starting_values_in_one_place():
     assert intro_fallback.TIER_NAMES == {1: "drum_loop", 2: "rhythm_loop", 3: "mix_loop", 4: "opening_extend"}
     assert intro_fallback.INTRO_BARS == 8 and intro_fallback.WINDOW_BARS == 4 and intro_fallback.STEADY_TOL == 0.03
     assert intro_fallback.intro_qa is intro_qa                      # the validator is reused, not copied
+
+
+def _longest_silence_ms(r: dict, floor_db: float = -60.0) -> float:
+    """The longest run of 10 ms blocks under ``floor_db`` before the entry (the owner's defect: digital silence before the switch)."""
+    e = int(round(r["edit"].entry_s * RATE))
+    x = np.abs(r["audio"][:e]).max(axis=1)
+    w = int(0.01 * RATE)
+    db = 20 * np.log10(np.array([x[i:i + w].max() for i in range(0, e - w, w)]) + 1e-12)
+    run = best = 0
+    for v in db:
+        run = run + 1 if v < floor_db else 0
+        best = max(best, run)
+    return best * 10.0
+
+
+def test_no_tier_leaves_a_silent_gap_before_the_switch():
+    """Owner: the defect on heard songs is digital silence (0.3-0.5 s) before the switch. Tiers 3 and 4 fill the muted last beat
+    with the suck-back / the riser (the same ``intro_fx`` calls as tier 1, so they inherit the FX session's fixes)."""
+    s = numbers_song("51", 0.0, 80.0)
+    t3 = intro_fallback.build(s["mix"], s["stems"], RATE, plan={"status": "refused"}, downbeats=s["db"], beats=s["beats"], tier1="x")
+    t4 = intro_fallback.build(s["mix"], s["stems"], RATE, plan=None, downbeats=None, beats=s["beats"], tier1="x")
+    assert (t3["tier"], t4["tier"]) == (3, 4)
+    assert _longest_silence_ms(t3) <= 30.0 and _longest_silence_ms(t4) <= 30.0
