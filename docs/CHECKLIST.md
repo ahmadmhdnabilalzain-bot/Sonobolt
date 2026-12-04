@@ -458,3 +458,6 @@ Includes track analysis.
 - [ ] DJAI-391 Melody rules: tail preservation (150 to 250 ms, exponential fade); fallbacks to drums plus bass or Intro Beat Add / Re-Drum; root-note alternative; genre rules. Planned, INTROS-V2 PR-3.
 - [ ] DJAI-392 Melody frequency map (HPF 200 Hz at 24 dB/oct, dip at 350 Hz, core 800 Hz to 3.5 kHz, low-pass 4 to 6 kHz) and bar 5 to 9 sweep; default Drums + Tease when gates pass, else Drums Only with reason. Supersedes the static 2.5 kHz of DJAI-390. Planned, INTROS-V2 PR-3.
 - [x] DJAI-393 Rationale: zero low-end collision, progressive opening, full-spectrum release at the drop. Information only.
+- [ ] DJAI-394 Four stem-sourced transition effects (reverse suck-back, vocal echo throw, snare roll, 808 drop-out) with the bar 5 to 9 timeline. Planned, INTROS-V2 PR-3.
+- [ ] DJAI-395 Progressive arrangement summary (bars 1 to 4 drums; bars 5 to 8 bass, melody stab, sweep; one bar-8 FX). Information. Planned.
+- [ ] DJAI-396 Automated effect picker from BPM, delta E_drop, R_sub and V_start with a priority matrix and guardrails; replaces genre-Auto; Transition Energy scales it (Clean, Club, Hype). Planned, INTROS-V2 PR-3.
