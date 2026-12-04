@@ -94,7 +94,7 @@ def test_regularize_interpolates_gaps_and_skips_extra_downbeats():
     assert starts[0] == 10.0 and starts[-1] <= 40.0
 
 
-@pytest.mark.parametrize("n", ["09", "18"])
+@pytest.mark.parametrize("n", ["09", "18", "51"])
 def test_real_song_bar_starts_are_one_per_bar(n):
     from test_lean_intro_real import plan
     p = plan(n)
