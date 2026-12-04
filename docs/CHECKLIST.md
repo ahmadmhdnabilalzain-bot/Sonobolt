@@ -452,3 +452,4 @@ Includes track analysis.
 - [x] DJAI-385 Owner: shipping separator decided before launch; own model resumes before launch. Now: cascade for internal intro testing only, not shipped. Priority: end-to-end intro build tests (INTROS-V2 PR-0, PR-1, PR-2). Vendor comparison deferred. In force.
 - [x] DJAI-386 Owner: intro tests (stems-batch, real-track intro benchmark) use only owner-supplied songs; not the 24-song playlist release or other held songs. Refines DJAI-385. In force.
 - [ ] DJAI-387 Owner test songs in two stages: 3 songs attached in the chat (intro test, results checked first), then 60 or more songs from a link. Refines DJAI-386. Planned; waiting for the 3 songs.
+- [ ] DJAI-388 Owner: owner-song intro test runs only on the INTROS-V2 engine once on main (PR-0, PR-1, PR-2, QA gate); no baseline run on the old intro engine. In force; waiting for INTROS-V2 on main.
