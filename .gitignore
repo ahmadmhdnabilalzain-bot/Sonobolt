@@ -31,3 +31,6 @@ input/
 models/
 .runtime/
 *.pyc
+
+# runtime data written by tests and jobs (DJAI-037: never commit generated output)
+djai-data/
