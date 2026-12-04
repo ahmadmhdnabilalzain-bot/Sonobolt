@@ -40,6 +40,7 @@ FIT_P90_MS = 25.0              # [proposal] 90th percentile of |attack - fitted 
 FIT_OUTLIER_MS = 40.0          # [proposal] a downbeat this far from the fitted line is not on the grid (spurious tracker downbeat)
 FIT_MAX_OUTLIER_FRAC = 0.15    # [proposal] more than this share off the line: the grid is not one straight line (drift, tempo change)
 FIT_DRIFT_OUTLIER_FRAC = 0.4   # [proposal] more than this share off the line over a whole song: the grid bends (drift, tempo change)
+B0_FIT_MAX_FRAC = 0.125        # [proposal] B0 may move to the attack fit by at most this share of a bar (song 45: 0.08 yes, song 07: 0.35 no)
 BIG_EVENT_FRAC = 0.05          # [proposal] a tempo event this big inside a straight window is the detector's error
 TIGHT_FIT_MS = 1.0             # [proposal] a window whose fit has median residual under this and no dropped point holds no tempo change
 TEMPO_EVENT_MIN_FRAC = 0.01    # [proposal] a tempo-change event inside the window must move the local bar by more than this
@@ -511,7 +512,11 @@ def plan_from_measurements(*, first_audible, downbeats, attack_all, levels_all=N
             # fit knows where the grid really sits: move B0 to that phase, within the same bar, and measure again from it.
             t0_fit, slope = chk["line"]
             b0_fit = t0_fit + round((b0 - t0_fit) / slope) * slope
-            if abs(b0_fit - b0) > 0.01:
+            if abs(b0_fit - b0) > B0_FIT_MAX_FRAC * bar_s:
+                # a phase jump, not a refinement (song 07: the tracker's early downbeats are free time, 0.64 s = 0.35 bar off
+                # the grid the attacks fit): keep the tracker's phase and say so
+                out["flags"].append("b0_fit_rejected")
+            elif abs(b0_fit - b0) > 0.01:
                 b0 = float(b0_fit)
                 out.update(b0_s=b0)
                 out["flags"].append("b0_from_fit")
