@@ -125,7 +125,29 @@ def _choose(mix, stems, rate, plan, sections, att_g, bar_s, base, first_attack, 
     return {**p, "hook": hook, "snare": None if snare is None else snare[0], "slice": sl}
 
 
-def render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan: dict, *, level: str = "club",
+def render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan: dict, **kw) -> dict:
+    """``_render_edit`` below. A plan with ``bar_starts_s`` is first rendered on its measured bar starts; if that does not
+    build (no loop window, a retime refusal, a QA failure at every level), the same plan is rendered on the evenly spaced
+    grid it would have had without them, so the measured path never turns a song that builds that way into a refusal
+    (DJAI-406). ``fallback`` names which grid the returned edit used."""
+    out = _render_edit(mix, stems, rate, plan, **kw)
+    if not plan.get("bar_starts_s"):
+        return out
+    if out["status"] == "ok":
+        out["fallback"] = None
+        return out
+    even = {k: v for k, v in plan.items() if k not in ("bar_starts_s", "bar_starts_hit")}
+    again = _render_edit(mix, stems, rate, even, **kw)
+    if again["status"] == "ok":
+        again["fallback"] = "even_grid"
+        again["measured_reason"] = out.get("reason")
+        return again
+    out["fallback"] = "even_grid_also_refused"
+    out["even_reason"] = again.get("reason")
+    return out
+
+
+def _render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan: dict, *, level: str = "club",
                 family: str | None = None, bass_layer: bool | None = None, seed: int = 0,
                 sections: dict | None = None, tease: str = "tease", key=None) -> dict:
     """One edit for a ``plan_anchor`` result with ``status == "ok"`` and a loop. ``level``: the Transition Energy to try

@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 from test_lean_intro_local_grid import RATE, STEADY, plan_of, song
 
-from djai.lean import intro_loop, intro_render
+from djai.lean import intro_anchor, intro_loop, intro_render
 
 
 def _kicks(times, n_s=20.0):
@@ -80,3 +80,36 @@ def test_a_straight_grid_still_uses_the_predicted_grid():
     assert "bar_starts_s" not in p
     r = intro_render.render_edit(mix, stems, RATE, p, level="clean", family="house", tease="drums")
     assert r["status"] == "ok" and r["stretch"]["engine"] != "per-bar retime (measured grid)"
+
+
+# ---- bar starts are one per bar (real 09 and 18 on c1d40a17: starts at beat spacing, and jumps of 15-50 s over missing downbeats)
+def test_regularize_interpolates_gaps_and_skips_extra_downbeats():
+    bar = 2.0
+    real = 10.0 + bar * np.arange(12)
+    db = np.sort(np.concatenate([np.delete(real, [4, 5, 6]), [11.0, 13.1, 15.0, 17.0]]))   # three bars missing, beat-spaced extras
+    att = db.copy()
+    starts, hit = intro_anchor.regularize_bar_starts(db, att, 10.0, bar, 40.0)
+    assert np.all(np.abs(np.diff(starts) - bar) < 0.2)                 # one start per bar, no 15 s jump, no 1 s double
+    assert list(np.flatnonzero(~hit[:11])) == [4, 5, 6]                  # the missing bars are interpolated, flagged no attack
+    assert starts[0] == 10.0 and starts[-1] <= 40.0
+
+
+@pytest.mark.parametrize("n", ["09", "18"])
+def test_real_song_bar_starts_are_one_per_bar(n):
+    from test_lean_intro_real import plan
+    p = plan(n)
+    s = np.array(p["bar_starts_s"])
+    d = np.diff(s)
+    assert d.min() > 0.6 * p["bar_s"] and d.max() < 1.4 * np.median(d) * 1.3, (d.min(), d.max())
+    assert len(s) >= 0.8 * (p["duration_s"] - s[0]) / p["bar_s"]
+
+
+def test_a_measured_render_that_fails_falls_back_to_the_even_grid():
+    """DJAI-406: the measured path must never turn a song that builds on the even grid into a refusal."""
+    mix, stems, db, beats = song([STEADY] * 40)
+    p = plan_of((mix, stems, db, beats))
+    assert "bar_starts_s" not in p and intro_render.render_edit(mix, stems, RATE, p, level="clean", family="house",
+                                                                 tease="drums")["status"] == "ok"
+    bad = {**p, "bar_starts_s": [p["b_groove_s"] + i * p["bar_s"] for i in range(30)], "bar_starts_hit": [False] * 30}
+    r = intro_render.render_edit(mix, stems, RATE, bad, level="clean", family="house", tease="drums")
+    assert r["status"] == "ok" and r["fallback"] == "even_grid" and r["measured_reason"] == "no_loop_window"
