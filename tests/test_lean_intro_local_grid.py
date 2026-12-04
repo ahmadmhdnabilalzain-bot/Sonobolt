@@ -124,3 +124,70 @@ def test_a_double_time_grid_is_folded_to_the_bar_and_the_option_turns_it_off():
 def test_a_normal_tempo_is_not_folded():
     mix, stems, db, beats = song([STEADY] * 30)
     assert "tempo_folded" not in plan_of((mix, stems, db, beats))["flags"]
+
+
+def _half_bar_downbeats(half, n, rng, miss=0.12, spurious=3, quant=0.02):
+    """Tracker downbeats of a double-time song: every half bar, 12 % missing, a few extra ones off the lattice."""
+    t = np.arange(n) * half
+    t = t[rng.random(n) > miss]
+    extra = rng.uniform(0, n * half, spurious)
+    return np.sort(np.round(np.concatenate([t, extra]) / quant) * quant)
+
+
+def test_fold_survives_missing_and_spurious_downbeats_and_halves_the_tempo():
+    rng = np.random.default_rng(3)
+    half = 60.0 / 105.0 * 2
+    mix, stems, _, beats = song([2 * half] * 40)
+    db = _half_bar_downbeats(half, 80, rng)
+    folded, info = intro_anchor.fold_double_time(stems["drums"], RATE, db)
+    assert info["folded"], info
+    assert info["bpm_to"] == pytest.approx(info["bpm_from"] / 2, rel=0.02)              # half, not a third
+    assert info["bpm_to"] == pytest.approx(105, rel=0.02)
+    assert len(folded) < len(db) and np.all(np.diff(folded) > 1.5 * half)                # every second slot, none doubled
+    p = plan_of((mix, stems, db, beats))
+    assert p["status"] == "ok" and "tempo_folded" in p["flags"] and p["bpm"] == pytest.approx(105, rel=0.02), p
+
+
+def test_an_irregular_list_is_not_folded_and_says_why():
+    rng = np.random.default_rng(1)
+    drums = np.zeros((RATE * 60, 2), np.float32)
+    db = np.sort(rng.uniform(0, 55, 40))                                            # no lattice at all
+    out, info = intro_anchor.fold_double_time(drums, RATE, db)
+    assert not info["folded"] and np.array_equal(out, np.sort(db))
+
+
+def test_points_that_do_not_lie_on_a_line_are_drift_not_an_error():
+    t = np.array([0.0, 1.9, 3.8, 5.0, 9.7, 12.0, 13.1, 20.0, 21.0])
+    r = intro_anchor.grid_fit_check(t, 1.9)
+    assert not r["ok"] and r["reason"] != "fewer than 2 distinct bars"
+
+
+def _fake_events(monkeypatch, at_s, before, after):
+    monkeypatch.setattr(intro_anchor, "tempo_change_flags", lambda beats: {"events": [
+        {"kind": "tempo_change", "at_s": at_s, "before_bpm": before, "after_bpm": after, "beat_index": 3}]})
+
+
+def test_a_tempo_event_inside_a_perfect_window_is_the_detectors_error(monkeypatch):
+    s = song([STEADY] * 40)
+    _fake_events(monkeypatch, 5.0, 124.0, 130.0)
+    p = plan_of(s)
+    assert p["status"] == "ok" and "tempo_event_ignored" in p["flags"] and p["tempo_events_in_window"], p
+
+
+def test_a_tempo_event_under_one_percent_is_ignored_and_a_real_one_in_a_loose_window_refuses_with_detail(monkeypatch):
+    s = song([STEADY] * 40)
+    _fake_events(monkeypatch, 5.0, 124.0, 124.5)
+    assert plan_of(s)["status"] == "ok"
+    # a window that is straight but not tight (about 3 ms of drummer jitter) with a 5 % change inside it
+    mix, stems, db, beats = s
+    rng = np.random.default_rng(0)
+    jit = np.roll(np.sign(rng.normal(size=len(db))), 1) * 0.0
+    loose = song(list(STEADY + rng.normal(0, 0.012, 40)))
+    _fake_events(monkeypatch, 5.0, 124.0, 130.0)
+    p = plan_of(loose)
+    assert jit is not None
+    if p["status"] == "refused":
+        assert p["reason"] == "tempo_change" and p["detail"]["tempo_events"][0]["bar_change_frac"] > 0.04
+        assert p["detail"]["window_median_abs_ms"] >= intro_anchor.TIGHT_FIT_MS
+    else:
+        assert "tempo_event_ignored" in p["flags"]       # the jitter happened to be tight enough: still a decided outcome

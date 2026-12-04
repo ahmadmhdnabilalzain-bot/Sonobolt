@@ -615,7 +615,7 @@ def test_house_loop_is_the_four_bar_window_after_the_anchor_repeated_four_times(
 
 def test_a_song_with_a_dj_intro_is_refused_with_its_reason():
     c, plan, r = edit_of("dj_intro")
-    assert plan["status"] == "refused" and plan["reason"] == "has_dj_intro" and r is None
+    assert plan["status"] == "not_needed" and plan["reason"] == "has_dj_intro" and r is None
 
 
 def test_the_drift_fixture_is_flagged_by_the_plan_and_refused_at_the_loop_not_at_the_anchor():
