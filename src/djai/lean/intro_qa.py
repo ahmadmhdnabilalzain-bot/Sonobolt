@@ -1,12 +1,13 @@
 """Post-render QA validator for an intro or outro edit (INTROS-V2 plan section 9, DJAI-381).
 
-``validate(edit)`` runs four gate checks on a rendered edit and, if asked, writes a diagnostic PNG. A failed gate means
+``validate(edit)`` runs four gate checks (a fifth, ``tease``, when the edit has a melody tease) on a rendered edit and, if asked, writes a diagnostic PNG. A failed gate means
 the edit is refused or falls back; it never goes to a human (DJAI-352).
 
 1. ``grid``      attack-refined beats of the first 45 s: beat 1 near the pre-roll, the song entry on a beat, steady intervals;
 2. ``splice``    click at every splice against the same beat position one bar earlier;
 3. ``loudness``  intro vs the first 16 bars of the body, whole-file true peak and LUFS vs the source;
-4. ``mud``       300 Hz-3 kHz over 40-120 Hz against the chorus, and low-end L/R correlation.
+4. ``mud``       300 Hz-3 kHz over 40-120 Hz against the chorus, and low-end L/R correlation;
+5. ``tease``     (PR-3, only with a tease) no energy under 180 Hz, no vocal-stem energy in the tease's source window.
 
 Every threshold is a **starting value** (``[owner]`` = the owner's number, ``[mine]`` = chosen here, to be measured on
 the benchmark and changed only with numbers). A check that cannot judge (too few usable attacks, a body with no audio)
@@ -73,6 +74,9 @@ class Edit:
     source: np.ndarray | None = None
     chorus_s: tuple | None = None
     skip_s: list = field(default_factory=list)
+    tease: np.ndarray | None = None           # the melody-tease layer on the export's time axis (PR-3), or None
+    tease_vocal: np.ndarray | None = None     # the vocal-stem slice under the tease's source window and overhang
+    tease_low_exempt: bool = False            # a root-note (bass) tease holds low frequencies by design
 
     @property
     def bar_s(self) -> float:
@@ -248,6 +252,42 @@ def check_loudness(edit: Edit) -> CheckResult:
     return CheckResult("loudness", not fails, m, limit, "; ".join(fails))
 
 
+# --- 5 tease (PR-3) ------------------------------------------------------------------------
+
+def check_tease(edit: Edit) -> CheckResult:
+    """The melody tease holds no energy under 180 Hz (<= -30 dB re its total) and the vocal stem is near zero over the
+    window it was cut from (``intro_tease.VOCAL_MAX_DB`` over the window plus overhang). A root-note tease is exempt from
+    the low-end limit (it is a bass note); it is not exempt from the vocal rule. An empty layer or a missing vocal slice
+    fails closed."""
+    from .intro_tease import LOW_QA_DB, LOW_QA_HZ, VOCAL_MAX_DB, _ms_db
+    limit = (f"energy under {LOW_QA_HZ:g} Hz <= {LOW_QA_DB:g} dB re the tease (melody tease only); vocal stem over the "
+             f"source window <= {VOCAL_MAX_DB:g} dBFS")
+    layer = edit.tease
+    if layer is None or not np.any(layer):
+        return CheckResult("tease", False, {}, limit, "no tease layer to judge (fails closed)")
+    m: dict = {}
+    fails = []
+    x = _mono(layer)
+    total = float(np.sum(x * x)) + _EPS
+    low = float(np.sum(sosfilt(butter(8, LOW_QA_HZ, "low", fs=edit.rate, output="sos"), x) ** 2)) + _EPS
+    m["low_db"] = round(10 * np.log10(low / total), 2)
+    if edit.tease_low_exempt:
+        m["low_end"] = "exempt (root-note bass stab)"
+    elif m["low_db"] > LOW_QA_DB:
+        fails.append(f"tease holds {m['low_db']:.1f} dB under {LOW_QA_HZ:g} Hz")
+    if edit.tease_vocal is None:
+        m["vocal_db"] = None
+        if edit.tease_low_exempt:                 # a synthesised root note has no source window at all
+            m["vocal"] = "n/a (synthesised root note: no source window)"
+        else:
+            fails.append("source window's vocal slice not given (fails closed)")
+    else:
+        m["vocal_db"] = round(_ms_db(_mono(edit.tease_vocal)), 2)
+        if m["vocal_db"] > VOCAL_MAX_DB:
+            fails.append(f"vocal stem {m['vocal_db']:.1f} dBFS in the tease window")
+    return CheckResult("tease", not fails, m, limit, "; ".join(fails))
+
+
 # --- 4 vocal / mud and low end -----------------------------------------------------------------
 
 def _chorus(edit: Edit) -> np.ndarray | None:
@@ -332,7 +372,10 @@ def diagnostic_png(edit: Edit, report: QAReport, out_dir: str | Path, stem: str 
 def validate(edit: Edit, out_dir: str | Path | None = None, stem: str = "edit") -> QAReport:
     """Run the four gates; with ``out_dir`` also write the diagnostic PNG. A check that raises is a failed check."""
     checks: dict[str, CheckResult] = {}
-    for name, fn in (("grid", check_grid), ("splice", check_splice), ("loudness", check_loudness), ("mud", check_mud)):
+    gates = [("grid", check_grid), ("splice", check_splice), ("loudness", check_loudness), ("mud", check_mud)]
+    if edit.tease is not None:
+        gates.append(("tease", check_tease))
+    for name, fn in gates:
         try:
             checks[name] = fn(edit)
         except Exception as exc:     # fail closed: an unmeasurable edit is not shipped

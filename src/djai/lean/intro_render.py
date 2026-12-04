@@ -17,7 +17,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import SAMPLE_RATE, audio_io, fades, intro_fx, intro_loop, intro_pick, intro_qa, intro_scratch
+from . import SAMPLE_RATE, audio_io, fades, intro_fx, intro_loop, intro_pick, intro_qa, intro_scratch, intro_tease
 from .ears.common import to_mono
 
 LADDER = ("hype", "club", "clean")             # Transition Energy fallback order (plan section 9)
@@ -126,11 +126,18 @@ def _choose(mix, stems, rate, plan, sections, att_g, bar_s, base, first_attack, 
 
 def render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan: dict, *, level: str = "club",
                 family: str | None = None, bass_layer: bool | None = None, seed: int = 0,
-                sections: dict | None = None) -> dict:
+                sections: dict | None = None, tease: str = "tease", key=None) -> dict:
     """One edit for a ``plan_anchor`` result with ``status == "ok"`` and a loop. ``level``: the Transition Energy to try
     first; it falls back Hype -> Club -> Clean on a QA failure. ``bass_layer``: ``None`` = the family default.
     ``sections``: ``{"chorus1_s", "verse_s"}`` in source seconds (from the analysis record; None = unknown, the rules that
-    need chorus 1 do not fire). ``status`` is ``ok`` (``audio``, ``edit``, ``qa`` set), or ``refused`` with ``reason``."""
+    need chorus 1 do not fire; the tease uses the same two numbers). ``tease``: ``tease`` (default) adds the melody tease of
+    ``intro_tease`` and the bass layer to the last bars; ``drums`` keeps PR-2's intro. A tease that cannot be built
+    (``out["tease"]["reason"]``) or that fails QA falls back to drums + the bass layer, then to PR-2's intro, before any
+    refusal; only ``redrum_not_built`` refuses. Where the picker chose the scratch, the tease yields its last-bar hit.
+    ``key``: a ``setplan.estimate_key`` dict or a callable returning one (called only when the melody tease failed).
+    ``status`` is ``ok`` (``audio``, ``edit``, ``qa``, ``layers`` set), or ``refused`` with ``reason``."""
+    if tease not in intro_tease.TEASES:
+        raise ValueError(f"tease must be one of {intro_tease.TEASES}, not {tease!r}")
     out: dict = {"status": "refused", "reason": None, "flags": list(plan.get("flags", []))}
     drums, vocals, bass, other = (stems[k] for k in ("drums", "vocals", "bass", "other"))
     bg, n_bars = plan["b_groove_bar"], plan["n_bars"]
@@ -142,11 +149,19 @@ def render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan: 
         return out
     win = pick["window"]
     out["loop_window"] = win.to_json()
-    snap = intro_loop.wants_bass(family, vocals, rate, win, bass_layer)
-    out["bass_layer"] = snap
+    tease_on = tease == "tease"
+    if tease_on and bass_layer is None and family in intro_tease.PLUCK_FAMILIES:
+        bass_layer = True                                  # pop/reggaeton/afrobeats: bars 1-4 are drums + bass
+    early = intro_loop.wants_bass(family, vocals, rate, win, bass_layer)
+    snap = early and not tease_on                          # PR-2's whole-loop blend; with the tease the bass is its own layer
+    out["bass_layer"] = early
     src = drums + intro_loop.BASS_BLEND * bass if snap else drums
-    for edge in ("start_s", "end_s"):          # the loop's own attacks, measured on the material that is looped
-        t = intro_loop.attack_near(to_mono(src), rate, getattr(win, edge))
+    # the loop's own attacks, measured on the material the validator will hear at bar 1: the drums plus the bass that
+    # plays with them there (the whole-loop blend of PR-2, or the tease's bass layer on bars 1-4 at 0.4, where the family
+    # asked for bass), as the kick band sees both
+    ref = drums + intro_loop.BASS_BLEND * bass if early else drums
+    for edge in ("start_s", "end_s"):
+        t = intro_loop.attack_near(to_mono(ref), rate, getattr(win, edge))
         setattr(win, edge, getattr(win, edge) if t is None else t)
     target = float(np.polyfit(np.arange(GRID_FIT_BARS + 1), grid[bg:bg + GRID_FIT_BARS + 1], 1)[0])
     st = intro_loop.stretch_window(src, rate, win.start_s, win.end_s, target)
@@ -162,54 +177,113 @@ def render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan: 
     att_g = float(grid[bg]) if att_g is None else att_g
     g = int(round(att_g * rate))
     body = mix[g:int(round(grid[min(bg + intro_loop.BODY_BARS, len(grid) - 1)] * rate))]
-    lv = intro_loop.loop_level_gain(rl["loop"][rl["preroll"]:], body, rate, float(np.abs(mix).max()))
+    bass_unit = None                                       # the bass stem looped like the drums, unit scale, no bar gains
+    if tease_on:
+        bst = intro_loop.stretch_window(bass, rate, win.start_s, win.end_s, target)     # the same ratio as the drums
+        if bst["status"] != "ok":
+            out["reason"] = bst["reason"]
+            return out
+        bass_unit = intro_loop.render_loop(bst["src"], rate, st["start_s"], st["period_s"], reps, snap=True)["loop"]
+        gains = intro_tease.bass_gains(plan["intro"]["bars"], early)
+        env = intro_tease.bass_envelope(entry, rl["preroll"], period, gains, rate)
+        out["bass_blend"] = {"gains_per_bar": gains, "late_bars": intro_tease.BASS_LATE_BARS,
+                             "note": "own layer in out['layers']['bass']; not pre-mixed into the drums"}
+    both = rl["loop"] if bass_unit is None else rl["loop"] + bass_unit * env[:, None]
+    lv = intro_loop.loop_level_gain(both[rl["preroll"]:], body, rate, float(np.abs(mix).max()))
     out["level"] = {k: v for k, v in lv.items() if k not in ("status", "reason")}
     if lv["status"] != "ok":
         out["reason"] = lv["reason"]
         return out
     gain = np.float32(10 ** (lv["gain_db"] / 20))
     base = rl["loop"] * gain
+    pure = base                                            # PR-2's intro: the drums loop at its own loudness target
+    bass_full = bass_early = bass_late = None
+    if bass_unit is not None:
+        lv0 = intro_loop.loop_level_gain(rl["loop"][rl["preroll"]:], body, rate, float(np.abs(mix).max()))
+        pure = rl["loop"] * np.float32(10 ** (lv0["gain_db"] / 20)) if lv0["status"] == "ok" else base
+        bass_full = bass_unit * gain                       # at the loop's own level: what ``bass_dropout`` takes
+        split = rl["preroll"] + int(round((plan["intro"]["bars"] - intro_tease.BASS_LATE_BARS) * period / 4))
+        part = np.arange(len(env)) < split                 # the two parts add up to the layer the gains describe
+        bass_early = bass_full * np.where(part, env, 0.0)[:, None].astype(np.float32)
+        bass_late = bass_full * np.where(part, 0.0, env)[:, None].astype(np.float32)
     mute_start = entry - beat - int(round(intro_loop.MUTE_GUARD_S * rate))
     bar_s = period / 4 / rate
     out["pick"] = chosen = _choose(mix, stems, rate, plan, sections, att_g, target, base, rl["preroll"], beat,
                                    st["stretched"], family)
     hook, snare, sl = chosen.pop("hook"), chosen.pop("snare"), chosen.pop("slice")
     out["attempts"] = []
-    for lvl in LADDER[LADDER.index(level):]:
-        effects = intro_pick.effects_for(lvl, chosen, hook=hook is not None)
-        y, fl = intro_fx.shape_loop(base, rate, entry, beat, mute_start, effects)
-        if "bass_dropout" in effects:
-            bl = intro_loop.render_loop(bass, rate, st["start_s"], st["period_s"], reps)["loop"] * gain
-            y = intro_fx.bass_dropout(y, bl, rate, entry, beat, mute_start)
-        if "scratch" in effects:
-            y = intro_scratch.thin_drums(y, rate, entry, beat, mute_start)
-        y = intro_loop.apply_mute(y, rate, entry, beat)
-        layers = []
-        if "scratch" in effects:
-            layers.append(intro_scratch.scratch_layer(sl, y, rate, entry, beat))
-        if "riser" in effects:
-            layers.append(intro_fx.riser_layer(y, rate, entry, beat, seed))
-        if "snare_roll" in effects:
-            layers.append(intro_fx.snare_roll_layer(snare, rate, entry, beat))
-        if "suck_back" in effects:
-            quiet = intro_pick.level_db(vocals[g:g + beat]) < intro_fx.FLOOR_DBFS
-            layers.append(intro_fx.suck_back_layer((other if quiet else vocals)[g:g + beat], rate, entry, beat))
-        if "vocal_echo" in effects:
-            layers.append(intro_fx.echo_layer(vocals[hook[0]:hook[1]], rate, entry, beat, 240.0 / bar_s))
-        y = intro_fx.post_fx(y, layers, rate, entry)
-        audio, p = _assemble(y, mix, vocals, rate, entry, g, plan, snap)
-        # a pickup of the source mix is heard from its start, coherent with the song through the entry (the loop is
-        # muted there), so the splice to judge is where it comes in; the hit after it carries the source's own edge
-        hand = entry / rate - p if p and plan["b_groove_bar"] == 0 else entry / rate
-        edit = intro_qa.Edit(audio, rate, 240.0 / bar_s, _edit_beats(grid, bg, att_g, entry, period, reps, rate),
-                             entry / rate, rl["seams_s"] + [hand], mix[g:], None,
-                             [] if p is None else [(entry / rate - p, entry / rate)])
-        qa = intro_qa.validate(edit)
-        out["attempts"].append({"level": lvl, "effects": effects, "flags": fl, "passed": qa.passed,
-                                "failed": qa.failed})
-        if qa.passed:
-            out.update(status="ok", reason=None, audio=audio, edit=edit, qa=qa, level_used=lvl)
+    tz = {"requested": tease, "status": "drums"}
+    if tease_on:
+        tz = intro_tease.plan_tease(stems, rate, grid, plan, {"pre": rl["preroll"], "period": period, "entry": entry,
+                                                              "beat": beat}, family=family, sections=sections, key=key)
+        if tz["status"] == "refused":
+            out["tease"] = {k: v for k, v in tz.items() if k not in ("layer", "last", "vocal")}
+            out["reason"] = tz["reason"]
             return out
+    tz_failed: list[str] = []                    # the gates the tease failed, for the drums-only fallback's reason
+    # variants, in order: the tease with the bass layer; the bass layer alone; PR-2's intro (only after a tease request)
+    variants = ([(tz, True)] if tz["status"] == "used" else []) + ([(None, True), (None, False)] if tease_on else
+                                                                     [(None, False)])
+    for use, with_bass in variants:
+        drums_b = base if with_bass or not tease_on else pure
+        for lvl in LADDER[LADDER.index(level):]:
+            effects = intro_pick.effects_for(lvl, chosen, hook=hook is not None)
+            tz_layer = None                      # the tease on this attempt: it yields its last-bar hit to the scratch
+            if use is not None:
+                tz_layer = use["layer"] + (0.0 if "scratch" in effects else use["last"])
+            base_t = drums_b + (bass_early if with_bass and tease_on else 0.0) + (0.0 if tz_layer is None else tz_layer)
+            dropout = "bass_dropout" in effects
+            if with_bass and tease_on and not dropout:
+                base_t = base_t + bass_late          # PR-3's own bass blend on the last bars
+            y, fl = intro_fx.shape_loop(base_t, rate, entry, beat, mute_start, effects)
+            if dropout:                              # #430's drop-out, driven by the bass layer
+                bl = bass_full if tease_on else intro_loop.render_loop(bass, rate, st["start_s"], st["period_s"],
+                                                                      reps)["loop"] * gain
+                y = intro_fx.bass_dropout(y, bl, rate, entry, beat, mute_start)
+            if "scratch" in effects:
+                y = intro_scratch.thin_drums(y, rate, entry, beat, mute_start)
+            y = intro_loop.apply_mute(y, rate, entry, beat)
+            layers = []
+            if "scratch" in effects:
+                layers.append(intro_scratch.scratch_layer(sl, y, rate, entry, beat))
+            if "riser" in effects:
+                layers.append(intro_fx.riser_layer(y, rate, entry, beat, seed))
+            if "snare_roll" in effects:
+                layers.append(intro_fx.snare_roll_layer(snare, rate, entry, beat))
+            if "suck_back" in effects:
+                quiet = intro_pick.level_db(vocals[g:g + beat]) < intro_fx.FLOOR_DBFS
+                layers.append(intro_fx.suck_back_layer((other if quiet else vocals)[g:g + beat], rate, entry, beat))
+            if "vocal_echo" in effects:
+                layers.append(intro_fx.echo_layer(vocals[hook[0]:hook[1]], rate, entry, beat, 240.0 / bar_s))
+            y = intro_fx.post_fx(y, layers, rate, entry)
+            audio, p = _assemble(y, mix, vocals, rate, entry, g, plan, snap)
+            # a pickup of the source mix is heard from its start, coherent with the song through the entry (the loop is
+            # muted there), so the splice to judge is where it comes in; the hit after it carries the source's own edge
+            hand = entry / rate - p if p and plan["b_groove_bar"] == 0 else entry / rate
+            edit = intro_qa.Edit(audio, rate, 240.0 / bar_s, _edit_beats(grid, bg, att_g, entry, period, reps, rate),
+                                 entry / rate, rl["seams_s"] + [hand], mix[g:], None,
+                                 [] if p is None else [(entry / rate - p, entry / rate)],
+                                 tease=tz_layer, tease_vocal=None if use is None else use["vocal"],
+                                 tease_low_exempt=False if use is None else use["low_exempt"])
+            qa = intro_qa.validate(edit)
+            out["attempts"].append({"level": lvl, "effects": effects, "flags": fl, "passed": qa.passed,
+                                    "failed": qa.failed, "tease": use is not None, "bass_blend": with_bass and tease_on,
+                                    "tease_yielded_to_scratch": use is not None and "scratch" in effects})
+            if qa.passed:
+                out.update(status="ok", reason=None, audio=audio, edit=edit, qa=qa, level_used=lvl,
+                           layers={"drums": drums_b, "bass": (bass_early + bass_late) if with_bass and tease_on else None,
+                                   "tease": tz_layer})
+                if "bass_blend" in out:
+                    out["bass_blend"]["used"] = with_bass and tease_on
+                out["tease"] = {k: v for k, v in (use or tz).items() if k not in ("layer", "last", "vocal")}
+                if use is None and tz["status"] == "used":    # the tease was built but failed QA at every level
+                    out["tease"] = {**out["tease"], "status": "drums_fallback",
+                                    "reason": "tease_qa_failed: " + ", ".join(tz_failed)}
+                elif use is None and tease_on:
+                    out["tease"] = {**out["tease"], "status": "drums_fallback"}
+                return out
+        if use is not None:
+            tz_failed = sorted({c for a in out["attempts"] if a["tease"] for c in a["failed"]})
     out["reason"] = "qa_failed: " + ", ".join(qa.failed)
     out["qa"] = qa
     return out
@@ -252,9 +326,21 @@ def find_sections(song: Path, stems_dir: Path, out_dir: Path, analysis: str | Pa
     return (sec, None) if sec else (None, "no_sections: the analysis found no chorus")
 
 
+def _key_of(stems: dict[str, np.ndarray], rate: int):
+    """A callable for ``render_edit``: the existing key code (``setplan.estimate_key`` on the harmonic stems), run only
+    when the melody tease failed; None when it cannot run (no librosa)."""
+    def key():
+        try:
+            from .setplan import estimate_key
+            return estimate_key({"other": stems["other"], "bass": stems["bass"]}, rate)
+        except ImportError:
+            return None
+    return key
+
+
 def build_song(song: str | Path, stems_dir: str | Path, out_dir: str | Path, *, level: str = "club",
                family: str | None = None, margin: float | None = None, bass_layer: bool | None = None,
-               analysis: str | Path | None = None) -> dict:
+               analysis: str | Path | None = None, tease: str = "tease") -> dict:
     """``song`` + its stems (``drums|vocals|bass|other.*`` in ``stems_dir``) -> ``<stem>_edit.wav`` and ``<stem>_qa.json``
     (plus ``<stem>_qa.png``) in ``out_dir``. Reads the song, writes only there. A refusal writes the JSON alone."""
     song, stems_dir, out_dir = Path(song), Path(stems_dir), Path(out_dir)
@@ -266,7 +352,7 @@ def build_song(song: str | Path, stems_dir: str | Path, out_dir: str | Path, *, 
         rep["reason"] = "no_stems"
     else:
         try:
-            _build(song, files, out_dir, rep, level, family, margin, bass_layer, analysis)
+            _build(song, files, out_dir, rep, level, family, margin, bass_layer, analysis, tease)
         except Exception as exc:        # never a crash, never a silent edit: a refusal that says what failed
             rep.update(status="refused", reason=f"error: {type(exc).__name__}: {exc}")
     (out_dir / f"{song.stem}_qa.json").write_text(json.dumps(rep, indent=1, default=_plain))
@@ -274,7 +360,7 @@ def build_song(song: str | Path, stems_dir: str | Path, out_dir: str | Path, *, 
 
 
 def _build(song: Path, files: dict[str, Path], out_dir: Path, rep: dict, level: str, family: str | None,
-           margin: float | None, bass_layer: bool | None, analysis: str | Path | None) -> None:
+           margin: float | None, bass_layer: bool | None, analysis: str | Path | None, tease: str = "tease") -> None:
     from . import grid, intro_anchor         # deferred: Beat This and the analysis modules are heavy
     mix = audio_io.load(song)
     warn = bandwidth_warning(mix, SAMPLE_RATE)
@@ -292,8 +378,8 @@ def _build(song: Path, files: dict[str, Path], out_dir: Path, rep: dict, level: 
         rep["pick_degraded"] = why
     r = render_edit(mix, stems, SAMPLE_RATE, plan, level=level, family=family, bass_layer=bass_layer,
                     seed=zlib.crc32(song.stem.encode()),
-                    sections=sections)
-    rep.update({k: v for k, v in r.items() if k not in ("audio", "edit", "qa")})
+                    sections=sections, tease=tease, key=_key_of(stems, SAMPLE_RATE))
+    rep.update({k: v for k, v in r.items() if k not in ("audio", "edit", "qa", "layers")})
     if "qa" in r:
         rep["qa"] = r["qa"].to_json()
     if r["status"] != "ok":
@@ -314,5 +400,8 @@ def format_build(rep: dict) -> str:
                                                            if rep.get("warnings") else "")
     w = rep["loop_window"]
     warn = f"  WARNING {', '.join(rep['warnings'])}" if rep.get("warnings") else ""
+    tz = rep.get("tease") or {}
+    tease = f", tease {tz.get('status')}" + (f" ({tz.get('mode')})" if tz.get("status") == "used" else
+                                              f" ({tz.get('reason')})" if tz.get("reason") else "")
     return (f"{rep['song']}: edit written, level {rep['level_used']}, loop bars {w['bar']}-{w['bar'] + 4} "
-            f"(total {w['total']}), QA passed; {rep['qa']['png'] or 'no PNG'}{warn}")
+            f"(total {w['total']}){tease}, QA passed; {rep['qa']['png'] or 'no PNG'}{warn}")

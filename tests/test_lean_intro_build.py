@@ -636,7 +636,7 @@ def test_cli_build_writes_the_edit_and_the_qa_report_and_never_touches_the_sourc
     before = _sha(song)
     out = tmp_path / "out"
     cli.main(["intros", "build", str(song), "--stems", str(tmp_path / "stems"), "--out", str(out),
-              "--family", "house", "--margin", "0.5", "--energy", "club"])
+              "--family", "house", "--margin", "0.5", "--energy", "club", "--tease", "drums"])   # PR-2's intro: no tease check
     assert _sha(song) == before
     assert "edit written" in capsys.readouterr().out
     rep = json.loads((out / "house_qa.json").read_text())
