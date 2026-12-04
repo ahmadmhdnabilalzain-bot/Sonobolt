@@ -494,6 +494,13 @@ class FakeResp:
         return json.dumps(self.payload).encode()
 
 
+@pytest.fixture(autouse=True)
+def no_unreachable_memory(monkeypatch):
+    """The driver remembers hosts that did not resolve (one quick try afterwards); every test starts with none."""
+    monkeypatch.setattr(D, "UNREACHABLE", set())
+    monkeypatch.setattr(D, "SLEEP_POLL", lambda s: None)
+
+
 @pytest.fixture
 def net(monkeypatch):
     """urllib replaced: `hosts` maps a hostname to a list of answers (an exception is raised, anything else returned)."""
@@ -968,3 +975,72 @@ def test_stems_batch_script_calls_batch_mode_with_the_recipe_and_songs_and_keeps
     assert "batch) batch ;;" in pod
     wf = (root / ".github/workflows/runpod-run.yml").read_text()
     assert wf.count("JOB_SONGS: ${{ inputs.songs }}") == 2 and "songs:" in wf
+
+
+# ------------------------------------------------------------------ the pod's SSH address through GraphQL when rest.runpod.io does not resolve (paid smoke 47240794233)
+POD_RUNNING = {"data": {"pod": {"id": "p1", "desiredStatus": "RUNNING", "runtime": {"uptimeInSeconds": 40, "ports": [
+    {"ip": "10.0.0.5", "isIpPublic": False, "privatePort": 22, "publicPort": 22, "type": "tcp"},
+    {"ip": "203.0.113.7", "isIpPublic": True, "privatePort": 22, "publicPort": 41022, "type": "tcp"}]}}}}
+POD_BOOTING = {"data": {"pod": {"id": "p1", "desiredStatus": "RUNNING", "runtime": None}}}
+
+
+def test_pod_query_text_is_exactly_this():
+    assert D.POD_QUERY % "p1" == ('query { pod(input: {podId: "p1"}) { id desiredStatus runtime { uptimeInSeconds '
+                                  'ports { ip isIpPublic privatePort publicPort type } } } }')
+    seen = []
+    D_gql = D.gql
+    try:
+        D.gql = lambda q: seen.append(q) or {"pod": None}
+        assert D.gql_ssh_address('a"b') is None
+    finally:
+        D.gql = D_gql
+    assert seen == [D.POD_QUERY % "ab"]          # a quote in an id cannot break out of the string
+
+
+def test_ssh_from_runtime_takes_the_public_port_for_22_and_tolerates_null_and_partial_data():
+    assert D.ssh_from_runtime(POD_RUNNING["data"]["pod"]["runtime"]) == ("203.0.113.7", 41022)
+    for bad in (None, {}, {"ports": None}, {"ports": []}, {"ports": [{"privatePort": 22}]},
+                {"ports": [{"ip": "10.0.0.5", "isIpPublic": False, "privatePort": 22, "publicPort": 22}]},
+                {"ports": [{"ip": "1.2.3.4", "isIpPublic": True, "privatePort": 8888, "publicPort": 9}]}):
+        assert D.ssh_from_runtime(bad) is None
+
+
+def test_address_through_graphql_when_rest_is_down_waits_through_a_null_runtime(net):
+    calls, hosts = net
+    hosts["rest.runpod.io"] = [dns_error()]
+    hosts["api.runpod.io"] = [POD_BOOTING, POD_BOOTING, POD_RUNNING]
+    assert D.ssh_address("p1", 600) == ("203.0.113.7", 41022)
+    gql_calls = [c for c in calls if c[0] == "api.runpod.io"]
+    assert len(gql_calls) == 3 and all(b'pod(input: {podId: \\"p1\\"})' in c[2] for c in gql_calls)
+    # REST: 3 tries (2 s + 4 s of waiting) on the first poll only; later polls try once and fall back at once
+    assert [c for c in calls if c[0] == "sleep"] == [("sleep", 2), ("sleep", 4)]
+    assert [c[0] for c in calls if c[0] == "rest.runpod.io"].count("rest.runpod.io") == 3 + 1 + 1
+
+
+def test_address_falls_back_to_the_pod_list_when_the_pod_query_is_refused(net):
+    calls, hosts = net
+    hosts["rest.runpod.io"] = [dns_error()]
+    refused = {"errors": [{"message": 'Cannot query field "pod" on type "Query".'}]}
+    listing = {"data": {"myself": {"pods": [{"id": "other", "runtime": None}, {"id": "p1", "runtime": POD_RUNNING["data"]["pod"]["runtime"]}]}}}
+    hosts["api.runpod.io"] = [refused, listing]
+    assert D.ssh_address("p1", 600) == ("203.0.113.7", 41022)
+    assert b"myself { pods { id runtime" in [c for c in calls if c[0] == "api.runpod.io"][-1][2]
+
+
+def test_address_not_found_returns_none_at_the_limit_and_never_raises(net):
+    _, hosts = net
+    hosts["rest.runpod.io"] = [dns_error()]
+    hosts["api.runpod.io"] = [POD_BOOTING]
+    assert D.ssh_address("p1", 0) is None
+
+
+def test_a_host_that_did_not_resolve_is_tried_once_next_time_and_forgiven_when_it_answers(net):
+    calls, hosts = net
+    hosts["rest.runpod.io"] = [dns_error(), dns_error(), dns_error(), dns_error(), [{"id": "a"}]]
+    with pytest.raises(D.HostUnreachable):
+        D.rest("GET", "/pods")
+    assert "rest.runpod.io" in D.UNREACHABLE
+    with pytest.raises(D.HostUnreachable):
+        D.rest("GET", "/pods")          # one try, no sleep
+    assert [c[0] for c in calls].count("rest.runpod.io") == 4 and [c for c in calls if c[0] == "sleep"] == [("sleep", 2), ("sleep", 4)]
+    assert D.rest("GET", "/pods") == [{"id": "a"}] and "rest.runpod.io" not in D.UNREACHABLE
