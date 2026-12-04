@@ -35,6 +35,11 @@ GROOVE_RUN_BARS = 2            # [mine] bars b and b+1 must both qualify: one im
 GRID_STD_MS = 5.0              # [owner] downbeat-interval std over a window must be under this
 GRID_CHECK_BARS = 8            # [owner] bars after the anchor that are checked
 DOWNBEAT_SEARCH_MS = 60.0      # [mine] how far from a tracker downbeat a drum hit still counts as that downbeat's hit
+FIT_MEDIAN_MS = 10.0           # [proposal] median |attack - fitted grid| at most this
+FIT_P90_MS = 25.0              # [proposal] 90th percentile of |attack - fitted grid| at most this
+FIT_OUTLIER_MS = 40.0          # [proposal] a downbeat this far from the fitted line is not on the grid (spurious tracker downbeat)
+FIT_MAX_OUTLIER_FRAC = 0.15    # [proposal] more than this share off the line: the grid is not one straight line (drift, tempo change)
+FIT_MIN_VALID = 5              # [proposal] downbeats with a drum attack needed in a 9-downbeat window
 GRID_MISSING_FRAC = 0.12       # [mine] share of window downbeats that may lack a drum attack (1 of 9)
 GRID_RETRY_SHIFTS = 3          # [mine] when the first window fails, try it shifted by 1..3 bars before refusing
 FILE_START_LEAD_S = 0.010      # [mine] full-intro output starts this long before the first audible sample
@@ -85,6 +90,52 @@ def grid_window_check(attack_downbeats_s, *, max_missing: int | None = None) -> 
     else:
         out["ok"] = out["std_ms"] < GRID_STD_MS
         out["reason"] = "ok" if out["ok"] else "live_drift"
+    return out
+
+
+def grid_fit_check(attack_downbeats_s, bar_s: float, *, min_valid: int = FIT_MIN_VALID) -> dict:
+    """Robust grid-fit test (replaces the interval-std test for the anchor window; the 5 ms interval std is
+    below the ~7 ms jitter of a single attack measurement, so it refused steady programmed songs).
+
+    Fits ``time = t0 + k * bar`` to the downbeats that have a drum attack (NaN = none: a fill or drop-out is simply
+    absent). The bar index ``k`` comes from the time (``round((t - t_first) / bar_s)``), not from the tracker's
+    count, so a spurious extra tracker downbeat does not shift the others. Points more than ``FIT_OUTLIER_MS``
+    off the first fit are dropped and the line is refitted. ``ok``: at least ``min_valid`` valid downbeats, at
+    most ``FIT_MAX_OUTLIER_FRAC`` of them dropped, median |residual| <= ``FIT_MEDIAN_MS`` and 90th percentile
+    <= ``FIT_P90_MS`` on the rest. All thresholds are [proposal] values, not tuned on real songs. A tempo drift
+    or change bends the points off one line, so most of them end up dropped or with large residuals: not ok.
+    ``bar_fit_ms`` is the fitted bar length."""
+    t = np.asarray(attack_downbeats_s, float)
+    v = t[~np.isnan(t)]
+    out = {"n": int(len(t)), "n_valid": int(len(v)), "n_outliers": None, "median_abs_ms": None, "p90_ms": None,
+           "bar_fit_ms": None, "limits_ms": [FIT_MEDIAN_MS, FIT_P90_MS], "ok": False, "reason": None}
+    if len(v) < max(3, min_valid):
+        out["reason"] = f"only {len(v)} downbeats with a usable attack (need {max(3, min_valid)})"
+        return out
+    k = np.round((v - v[0]) / bar_s)
+    keep = np.ones(len(v), bool)
+    for _ in range(2):                                   # fit, drop points off the line, fit again
+        if len(np.unique(k[keep])) < 2:
+            out["reason"] = "fewer than 2 distinct bars"
+            return out
+        slope, icpt = np.polyfit(k[keep], v[keep], 1)
+        res = v - (icpt + slope * k)
+        keep = np.abs(res) <= FIT_OUTLIER_MS * 1e-3
+    n_out = int((~keep).sum())
+    out["n_outliers"] = n_out
+    out["bar_fit_ms"] = round(float(slope) * 1000, 3)
+    if keep.sum() < max(3, min_valid - 1):
+        out["reason"] = "live_drift"
+        return out
+    r = np.abs(res[keep]) * 1000
+    out["median_abs_ms"] = round(float(np.median(r)), 3)
+    out["p90_ms"] = round(float(np.percentile(r, 90)), 3)
+    if n_out > FIT_MAX_OUTLIER_FRAC * len(v):
+        out["reason"] = "live_drift"
+    elif out["median_abs_ms"] > FIT_MEDIAN_MS or out["p90_ms"] > FIT_P90_MS:
+        out["reason"] = "live_drift"
+    else:
+        out["ok"], out["reason"] = True, "ok"
     return out
 
 
@@ -239,22 +290,22 @@ def plan_anchor(mix: np.ndarray, drums: np.ndarray, vocals: np.ndarray, rate: in
         return out
     bg = g["bar"]
     out.update(b_groove_bar=bg, b_groove_s=b0 + bg * bar_s, groove_median_rms=g["median_rms"])
-    k = int(round((out["b_groove_s"] - db[0]) / bar_s))          # tracker downbeat index of the groove bar
     chk, shift = None, 0
-    for shift in range(GRID_RETRY_SHIFTS + 1):
-        window = att[max(0, k) + shift:max(0, k) + shift + GRID_CHECK_BARS + 1]
-        if len(window) < GRID_CHECK_BARS + 1 and shift:
+    for shift in range(GRID_RETRY_SHIFTS + 1):           # the window is picked by time, so a spurious tracker downbeat
+        lo = out["b_groove_s"] + (shift - 0.5) * bar_s   # before it cannot move it
+        hi = out["b_groove_s"] + (shift + GRID_CHECK_BARS + 0.5) * bar_s
+        if shift and hi > db[-1] + 0.5 * bar_s:
             break
-        res = grid_window_check(window)
+        res = grid_fit_check(att[(db >= lo) & (db <= hi)], bar_s)
         chk = chk or res                                 # the report shows the first window if none passes
         if res["ok"]:
             chk = res
             break
     out["grid_check"] = {"first_8_bars": chk, "window_shift_bars": shift if chk["ok"] else None,
-                         "whole_song": grid_window_check(att, max_missing=len(att))}
+                         "whole_song": grid_fit_check(att, bar_s)}
     drift = []
-    if not chk["ok"]:
-        drift.append("live_drift")
+    if not chk["ok"] or not out["grid_check"]["whole_song"]["ok"]:
+        drift.append("live_drift")           # the groove window, or the whole song, is not one straight grid
     if grid_mode == "dynamic":
         drift.append("live_drift")
     if beats is not None:
@@ -319,5 +370,5 @@ def format_plan(p: dict) -> str:
         return f"{p['song']}: full intro, starts {p['entry_s']:.3f} s, no loop"
     g = p["grid_check"]["first_8_bars"]
     return (f"{p['song']}: {p['start_class']}  B0 {p['b0_s']:.3f} s  B_groove bar {p['b_groove_bar']} "
-            f"({p['b_groove_s']:.3f} s)  N {p['intro']['bars']}  grid std {g['std_ms']} ms "
+            f"({p['b_groove_s']:.3f} s)  N {p['intro']['bars']}  grid median {g['median_abs_ms']} ms "
             f"({'pass' if g['ok'] else 'FAIL'})")

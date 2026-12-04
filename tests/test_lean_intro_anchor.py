@@ -156,18 +156,6 @@ def test_real_drift_still_fails_with_a_gap():
     assert not A.grid_window_check(t)["ok"]
 
 
-def test_plan_retries_the_next_window_when_the_first_has_two_missing_attacks():
-    mix, drums, voc, t0 = _song(n_bars=60)
-    kb = drums.copy()
-    for b in (2, 5):                                     # silence the kick/snare on two downbeats of the first window
-        i = int((t0 + b * BAR - 0.02) * SR)
-        kb[i:i + int(0.4 * SR)] = 0.0
-    p = A.plan_anchor(kb + voc, kb, voc, SR, tracker(58, t0), family="pop", margin=0.5)
-    assert p["status"] == "ok", p
-    assert p["grid_check"]["window_shift_bars"] in (1, 2, 3)
-    assert p["grid_check"]["first_8_bars"]["ok"]
-
-
 # ----------------------------------------------------------------------------------- rule 4 (T4)
 def _bars_db(levels):
     return 20 * np.log10(np.asarray(levels, float) + 1e-9)
@@ -309,13 +297,6 @@ def test_silent_file_and_too_few_downbeats_are_refused():
     assert A.plan_anchor(mix, drums, voc, SR, [t0, t0 + BAR])["reason"] == "no_downbeats"
 
 
-def test_drifting_grid_is_refused_as_live_drift():
-    mix, drums, voc, t0 = _song()
-    jittered = drum_stem(40, t0=t0, jitter_ms=8.0, seed=4)
-    p = A.plan_anchor(jittered + voc, jittered, voc, SR, tracker(38, t0))
-    assert p["status"] == "refused" and p["reason"] == "live_drift" and "live_drift" in p["flags"]
-
-
 def test_drums_only_start_is_a_dj_intro():
     n_bars = 40
     drums = drum_stem(n_bars, t0=0.5)
@@ -349,3 +330,73 @@ def test_late_hits_count_as_drift_not_as_missing_attacks():
         x = drum_stem(12, t0=0.5, jitter_ms=8.0, seed=seed)
         r = A.grid_window_check(A.attack_downbeats(x, SR, tracker(9, 0.5))[:9])
         assert r["n_valid"] == 9 and not r["ok"], (seed, r)
+
+
+def test_plan_retries_a_shifted_window_when_the_first_has_too_few_attacks():
+    mix, drums, voc, t0 = _song(n_bars=60)
+    kb = drums.copy()
+    for b in (1, 2, 3, 4, 5):                            # no hit on 5 of the first 9 downbeats (rest of each bar plays): under 5 valid
+        i = int((t0 + b * BAR - 0.02) * SR)
+        kb[i:i + int(0.17 * SR)] = 0.0
+    p = A.plan_anchor(kb + voc, kb, voc, SR, tracker(58, t0), family="pop", margin=0.5)
+    assert p["status"] == "ok", p
+    assert p["grid_check"]["window_shift_bars"] in (1, 2, 3) and p["grid_check"]["first_8_bars"]["ok"]
+
+
+# ----------------------------------------------------------------------------------- robust grid fit
+def _grid(n=150, bar=1.88, t0=0.1, sigma_ms=7.0, seed=0):
+    return t0 + np.arange(n) * bar + np.random.default_rng(seed).normal(0, sigma_ms * 1e-3, n)
+
+
+def test_fit_passes_a_steady_grid_with_attack_jitter_and_missing_hits():
+    """Song 1 shape: steady tempo, ~7 ms attack jitter, about a fifth of the downbeats without a drum hit."""
+    rng = np.random.default_rng(1)
+    t = _grid()
+    t[rng.random(len(t)) < 0.22] = np.nan
+    r = A.grid_fit_check(t, 1.88)
+    assert r["ok"], r
+    assert r["median_abs_ms"] < 10 and r["bar_fit_ms"] == pytest.approx(1880, abs=1.0)
+    w = _grid(9, seed=2)
+    w[[2, 6]] = np.nan                                   # two of nine missing: the interval-std rule refused, 7 valid here
+    assert A.grid_fit_check(w, 1.88)["ok"]
+
+
+def test_fit_ignores_spurious_tracker_downbeats():
+    t = _grid(30)
+    t = np.sort(np.concatenate([t, [t[10] + 0.24, t[20] + 0.9]]))      # extra downbeats 240 ms and half a bar late
+    r = A.grid_fit_check(t, 1.88)
+    assert r["ok"] and r["n_outliers"] == 2, r
+
+
+def test_fit_needs_five_valid_downbeats_in_a_window():
+    w = _grid(9)
+    w[:5] = np.nan
+    assert not A.grid_fit_check(w, 1.88)["ok"]           # 4 valid
+    w = _grid(9)
+    w[:4] = np.nan
+    assert A.grid_fit_check(w, 1.88)["ok"]               # 5 valid
+
+
+def test_fit_rejects_a_two_percent_tempo_drift_over_the_song():
+    bar = 1.88 * np.linspace(1.0, 1.02, 150)             # period ramps by 2 % across the song
+    t = 0.1 + np.concatenate([[0.0], np.cumsum(bar[:-1])]) + np.random.default_rng(0).normal(0, 0.005, 150)
+    r = A.grid_fit_check(t, 1.88)
+    assert not r["ok"] and r["reason"] == "live_drift", r
+
+
+def test_fit_rejects_a_tempo_change():
+    bars = np.concatenate([np.full(75, 1.88), np.full(75, 1.88 * 120 / 126)])    # 120 to 126 BPM halfway
+    t = 0.1 + np.concatenate([[0.0], np.cumsum(bars[:-1])]) + np.random.default_rng(0).normal(0, 0.005, 150)
+    r = A.grid_fit_check(t, 1.88)
+    assert not r["ok"], r
+
+
+def test_plan_passes_a_steady_song_whose_groove_window_has_two_silent_downbeats():
+    mix, drums, voc, t0 = _song(n_bars=60)
+    kb = drums.copy()
+    for b in (1, 4):
+        i = int((t0 + b * BAR - 0.02) * SR)
+        kb[i:i + int(0.4 * SR)] = 0.0
+    p = A.plan_anchor(kb + voc, kb, voc, SR, tracker(58, t0), family="pop", margin=0.5)
+    assert p["status"] == "ok" and p["grid_check"]["window_shift_bars"] == 0, p
+    assert p["grid_check"]["first_8_bars"]["n_valid"] == 7
