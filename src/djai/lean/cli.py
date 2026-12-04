@@ -474,6 +474,10 @@ def main(argv=None) -> None:
                          "without sections the report says pick_degraded")
     ip.add_argument("--bass", choices=("auto", "on", "off"), default="auto",
                     help="build: bass layer under the loop (auto: house/techno/reggaeton with no vocal in the loop)")
+    ip.add_argument("--tease", choices=("drums", "tease"), default="tease",
+                    help="build: tease (default) adds a filtered stab of the song's melody stem to the last bars; drums "
+                         "keeps the drums-only intro. Sits beside --energy; a tease that cannot be built or fails QA "
+                         "falls back to drums with the reason in the report")
     ip.add_argument("--full-intro", action="store_true", help="keep the skit/pad/lead-in: no loop, no splice, no FX")
     ip.add_argument("--family", default=None, help="genre family for the intro length (genre_rules.json keys)")
     ip.add_argument("--margin", type=float, default=None, help="genre margin; under 0.15 the length is 8 bars")
@@ -521,7 +525,8 @@ def main(argv=None) -> None:
                 else:
                     print(intro_render.format_build(intro_render.build_song(
                         s, args.stems / s.stem, args.out, level=args.energy, family=args.family, margin=args.margin,
-                        bass_layer={"auto": None, "on": True, "off": False}[args.bass], analysis=args.analysis)))
+                        bass_layer={"auto": None, "on": True, "off": False}[args.bass], analysis=args.analysis,
+                        tease=args.tease)))
             except Exception as e:       # one song never stops the batch
                 print(f"{s.name}: FAILED {type(e).__name__}: {e}")
         return

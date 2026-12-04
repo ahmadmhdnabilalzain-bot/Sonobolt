@@ -9,6 +9,11 @@
 * ``drift``    a live funk groove at 100 BPM: beat jitter sigma 8 ms and a 1.5 % tempo ramp;
 * ``dj_intro`` 16 bars of drums + bass only, then the song.
 
+``melody=`` (PR-3, the melody tease) adds one more layer, ``layers["melody"]``, the stand-in for the melody ("other") stem:
+``stabs`` (a plucked chord on beat 1 of bars 1-5, vocal-free), ``pad`` (a constant chord everywhere), ``artefact``
+(high-frequency noise bursts on beat 1 of bars 1-5), ``riff`` (stabs from bar 0) and ``vocal_overlap`` (stabs only under
+the vocal, bars 6-11). With ``melody=None`` (the default) the output is byte-identical to PR-0/PR-2.
+
 Limits: these are engineering fixtures. A noise band is not a voice, a sine bass is not a bass guitar, and nothing here
 says how real songs behave (that is the real-track runner, ``intro_bench``). Levels and the section layout are
 fixed choices, not measurements.
@@ -25,6 +30,8 @@ from . import SAMPLE_RATE
 KINDS = ("house", "pickup", "skit", "drift", "dj_intro")
 DRIFT_JITTER_S = 0.008          # beat jitter sigma of the drift fixture (the plan's 8 ms)
 DRIFT_RAMP = 0.015              # tempo ramp of the drift fixture (the plan's 1.5 %)
+MELODIES = ("stabs", "pad", "artefact", "riff", "vocal_overlap")
+STAB_HZ = (440.0, 554.4, 659.3)  # the plucked chord of the ``stabs`` melody
 _BASE = {"house": 124.0, "pickup": 124.0, "skit": 124.0, "drift": 100.0, "dj_intro": 124.0}
 
 
@@ -134,10 +141,33 @@ def _groove(kind: str, rate: int, n: int, beats: np.ndarray, bpm: float, rng: np
     return drums, bass
 
 
-def intro_case(kind: str, seed: int = 0, rate: int = SAMPLE_RATE) -> Case:
-    """One benchmark song of ``KINDS`` with its labels. Same ``(kind, seed, rate)`` gives the same samples."""
+def _stab(rate: int) -> np.ndarray:
+    """A plucked chord: 3 sines (``STAB_HZ``), 1 ms attack, 90 ms decay, 0.4 s long."""
+    n = int(0.4 * rate)
+    t = np.arange(n) / rate
+    return (sum(np.sin(2 * np.pi * f * t) for f in STAB_HZ) / 3.0 * _env(n, rate, 0.001, 0.09)).astype(np.float32)
+
+
+def _melody(kind: str, rng: np.random.Generator, rate: int, n: int, groove_start: float, bar: float,
+            n_bars: int) -> tuple[np.ndarray, list[int]]:
+    """``(layer, bars)``: the melody-stem stand-in and the groove bars (from B_groove) that carry a hit."""
+    m = np.zeros((n, 2), np.float32)
+    if kind == "pad":
+        return _pad(rng, rate, n), list(range(n_bars))
+    bars = {"stabs": range(1, 6), "artefact": range(1, 6), "riff": range(0, 6), "vocal_overlap": range(6, 12)}[kind]
+    hit = _stab(rate) if kind != "artefact" else _noise_burst(rng, rate, 2000.0, 16000.0, 0.4, 0.06)
+    for b in bars:
+        _add(m, hit, groove_start + b * bar, rate, 0.5)
+    return m, list(bars)
+
+
+def intro_case(kind: str, seed: int = 0, rate: int = SAMPLE_RATE, melody: str | None = None) -> Case:
+    """One benchmark song of ``KINDS`` with its labels. Same ``(kind, seed, rate, melody)`` gives the same samples.
+    ``melody`` (one of ``MELODIES`` or None) adds ``layers["melody"]`` and puts it in the mix."""
     if kind not in KINDS:
         raise ValueError(f"unknown kind {kind!r}; choose from {KINDS}")
+    if melody is not None and melody not in MELODIES:
+        raise ValueError(f"unknown melody {melody!r}; choose from {MELODIES}")
     rng = np.random.default_rng([KINDS.index(kind), seed])
     bpm = _BASE[kind]
     bar = 4 * 60.0 / bpm
@@ -182,7 +212,11 @@ def intro_case(kind: str, seed: int = 0, rate: int = SAMPLE_RATE) -> Case:
         truth["dj_intro_bars"] = 16
         truth["song_entry_s"] = groove_start + 16 * bar
     layers = {"drums": drums, "bass": bass, "vocal": vocal, "pad": pad}
-    audio = (drums + bass + vocal + pad).astype(np.float32)
+    if melody is not None:
+        layers["melody"], melody_bars = _melody(melody, np.random.default_rng([KINDS.index(kind), seed, 7]), rate, n,
+                                                groove_start, bar, n_bars)
+        truth["melody"] = {"kind": melody, "bars": melody_bars}
+    audio = sum(layers.values()).astype(np.float32)
     peak = float(np.abs(audio).max())
     scale = 0.7 / peak if peak > 0 else 1.0           # the mix peaks at 0.7 (about -3 dBFS); layers scale with it
     audio *= scale

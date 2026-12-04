@@ -579,3 +579,132 @@ the scratch, Hype keeps it without a support layer, Clean drops it.
 
 **Not measured:** the crest threshold 4.5 is the owner's, its fit to real syllables is unknown; the slice-length cap, chirp-unit length,
 level and the 8th-order band are [proposal]; how it sounds is untested.
+## 14. PR-3: the melody tease (implemented 4 Dec 2026; ledger DJAI-390..395)
+
+**Numbering.** In the coordinator's numbering of 4 Dec, PR-3 is the melody tease; section 10's former "PR-3 command and
+cleanup" is a later PR. Branch `claude/intros-v2-pr3-20261204`, stacked on PR #426 (the intro builder); rebase onto main when
+#426 lands.
+
+**Ledger.** The owner's rows DJAI-390..399 are in the ledger PR #346, which owns the ledger and checklist; this PR does not edit them. Implementation status: implemented, synthetic fixtures only, listening accepted: none.
+
+**Status words (AGENTS.md).** *Implemented*: yes, `src/djai/lean/intro_tease.py`, hooks in `intro_render`, `intro_qa`,
+`intro_fixtures`, `cli`. *Measured on these songs*: **no real song**; the numbers below are from the synthetic fixtures
+(`intro_case(..., melody=...)`). *Listening accepted*: **none** (the owner does not listen, DJAI-352). Every [proposal] is a
+starting value chosen on those fixtures, not a calibrated threshold, and every score is a heuristic, not a probability.
+
+**What it does.** `djai.lean intros build ... --tease {drums,tease}` (default `tease`; `drums` is PR-2's intro, byte for
+byte). With `tease`, one 1-bar motif (2 bars for the hip-hop loop) of the melody ("other") stem is added to the intro's
+last bars; the drum loop, Transition Energy (`--energy`, unchanged), mute and the song after the entry are PR-2's. Everything
+the tease does not use is reused: `fades.declick`, `hear.probes.peaking` (the bell), `ears.common.band_sos` (every filter),
+`intro_loop.downbeat_grid`, `intro_fx`, `setplan.estimate_key`, `intro_qa.validate`.
+
+### 14.1 Source (DJAI-390)
+
+Per bar of the drum-attack downbeat grid, on the melody stem: mean-square level, crest factor (peak over RMS), gap share
+(10 ms frames more than 20 dB under the bar's loudest frame), spread of the frame levels, the vocal stem's level over the
+bar **plus the 200 ms overhang** and the next 200 ms's peak against the bar's.
+
+| Class | Rule [proposal] | Fixture values (stab / pad / noise burst) |
+|---|---|---|
+| eligible | melody bar level > -45 dBFS **and** vocal stem <= -50 dBFS over bar + overhang **and** no 50 ms vocal frame over -42 dBFS | the tail rule is why bar 5 of the fixture (vocal starts at bar 6) is not eligible |
+| stab-like | crest >= 12 dB **and** gap share >= 0.30; score = crest/20 + gaps - 0.5 x next-hit ratio | crest 23.2 / 8.9 / 29.5 dB; gaps 0.89 / 0.00 / 0.92 |
+| pad-like | crest < 10 dB **and** frame-level spread < 2 dB | the fixture pad is 1 dB under the crest limit and 0.7 dB under the spread limit: thin margins, a real pad may land either side |
+
+Choice: the best stab-like eligible bar; with none, the bar just before Chorus 1 (`record["sections"]`, label `chorus`) if it
+is eligible and not pad-like; else `dense_pads`. Sections are read from `analysis_record.json` through `--record DIR`
+(`DIR/<song stem>/analysis_record.json`, key `sections`); with none, the chorus level is the 90th percentile of the playing
+bars (`chorus_level.source` says which) and there is no turnaround fallback. No section detector was added.
+Pop/reggaeton/afrobeats prefer a `pre_chorus` section when the record has one. Limit: a bar-wise scan finds a periodic stab,
+not "the hook"; it cannot tell a catchy riff from a repeated chord stab.
+
+### 14.2 Arrangement, sound, tail (DJAI-391)
+
+`intro_tease.arrangement(n_bars, family)` is the table, tested bar by bar. Default: 8 bars (owner's update of 4 Dec,
+DJAI-394, replacing the flat -5 dB): bars 5-6 LPF 1.5 kHz at -6 dB, bar 7 3.5 kHz at -4 dB, bar 8 6 kHz at -2 dB, muted on beat 4;
+16 bars: bars 9-12 1.8 kHz at -6 dB, 13-16 6 kHz at -3 dB. The pop pluck takes the first three of those rows; the hip-hop loop
+keeps its own 1.5 kHz at -5 dB (DJAI-392). Interpretations, mine, to be
+confirmed: (1) the 16-bar dB values are re the melody stem's chorus level, like the 8-bar -5 dB; (2) bar 8 (16) carries the
+stab on beat 1 and the loop's existing last-beat mute (`intro_loop.apply_mute`, one beat for every length, DJAI-380) is the
+"mute the melody on beat 4"; the HPF sweep alternative is Transition Energy's `hp_sweep`, which passes the tease too;
+(3) "20 % wet" is a 0.2 send added to the dry stab (dry stays unity, so the tease level is the stab's level); the ping-pong
+delay has 6 repeats [proposal]; (4) the light sub on bars 5-8 of a 16-bar intro is not built (the bass layer of PR-2
+covers it when on).
+
+Chain per hit: slice (6 ms before the attack to the bar end + 200 ms) -> `fades.declick` -> HPF 200 Hz (4th order = 24
+dB/oct) -> bell -2.5 dB at 350 Hz (Q 1 [proposal]) -> LPF (2nd order = 12 dB/oct) at the bar's cutoff -> level to the melody
+stem's chorus level + the bar's dB -> stereo delay (1/8 = beat/2; dotted = x1.5 for house/techno). Filter tests measure
+the HPF slope (>= 22 dB at 100 Hz, > 20 dB per octave below), the bell (-2 to -4 dB at 350 Hz including the HPF's share),
+the core (800 Hz-3.5 kHz within 0.6 dB with the LPF open) and the LPF (-3 dB at the corner, -12 to -17 dB an octave up).
+
+**Tail:** the overhang is 200 ms [owner 150-250], faded exponentially to -40 dB at its end [proposal]; if a new hit starts
+inside it (the next bar's stab at the bar line), the overhang is cut 3 ms before that hit, so two aligned copies are never
+summed; a sustained note is not a hit. The slice end is declicked; there is no cut at the bar line. A tease cut by the
+intro's end is faded over 3 ms.
+
+### 14.2b Bass blend (DJAI-395) and the layers PR-4 builds on
+
+With `--tease tease` the bass/808 stem is its own layer: the stem's loop (same window and stretch ratio as the drums, its own
+splices snapped to a zero crossing, `intro_loop.render_loop(snap=True)`) times a per-bar gain, `intro_tease.bass_gains`:
+**0.5** (amplitude, as PR-2's 0.4) on the last four bars (bars 5-8 of 8, 13-16 of 16); before them 0.4 only when the family
+(house, techno, reggaeton, plus pop and afrobeats under the tease) or `--bass on` asked for bass, else silence. A change of gain
+is an 8 ms equal-gain ramp ending 7.5 ms before the bar's downbeat (`bass_envelope`), so there is no step inside a bass note.
+The same loop gain (`loop_level_gain`, 1.0 LU under the body) scales drums and bass together; the loop's seam attacks are
+measured on drums plus that early bass, because the kick-band validator hears both (without this the grid check missed the
+entry by 2.7 ms on the pop fixture). PR-2's whole-loop bass blend is used only with `--tease drums`.
+
+`render_edit(...)["layers"]` returns `drums`, `bass` and `tease` as separate arrays on the intro's time axis (not JSON; the
+file report leaves them out). They are summed before the Transition Energy effects and the last-beat mute, so **the PR-4 bass
+drop-out from bar 8 beat 3 is a gain envelope on `layers["bass"]`** followed by the same sum and FX (the PR-4 owner re-runs
+`intro_fx.shape_loop`/`apply_mute` on the new sum). The bar-8 drop-out, snare roll, echo throw, suck-back and the effect picker
+are not built here. A tease that falls back keeps the bass layer (the "drums (+bass)" of DJAI-392); only `--tease drums` and a
+bass layer that itself fails QA give PR-2's intro unchanged.
+
+### 14.3 Fallbacks and the root-note alternative (DJAI-392)
+
+| Case | Result | Reason in `tease.reason` |
+|---|---|---|
+| no eligible bar (every melody bar has vocal, or the melody is silent) | drums (+bass) | `no_vocal_free_window` |
+| the best bars are pads | drums | `dense_pads` (+ the best crest) |
+| high-band flatness > 0.5 with >= -40 dB of the window in 6-16 kHz | drums | `separation_artefacts` |
+| the first groove bar already carries the melody (eligible, not a pad, within 6 dB of the median playing bar) | **refused** | `redrum_not_built` |
+| the tease builds but fails `intro_qa` at Hype, Club and Clean | drums + the bass layer, then (if that fails) PR-2's intro | `tease_qa_failed: <checks>` |
+
+**Re-Drum (iconic riff on bar 1) is not built.** It changes the song's own audio (drums under the original opening) and
+needs its own QA (the validator's intro/body split does not describe it); too big for this PR, so that song is refused
+`redrum_not_built` in tease mode and the report says it is not built. `--tease drums` still gives it PR-2's intro. "Iconic"
+cannot be detected: the proxy is "the melody plays, non-pad, on the first groove bar", which also refuses songs whose bar 1
+melody is merely a pad-free chord.
+
+**Root note.** When the melody tease fails and a key is known (`key` dict or callable, from `setplan.estimate_key` on
+the other + bass stems; the callable runs only when needed), a one-beat stab from the bass stem: the loudest vocal-free beat 1
+whose strongest partial (30-400 Hz FFT) is the tonic's pitch class, low-passed at 500 Hz [proposal], at -10 dB under the median
+beat-1 level of the bass stem, on beat 1 of the last four bars (bars 5-8; 13-16 of 16). If no bass note is on the tonic: a
+synthesised sine of the tonic in the C2 octave with a 250 ms decay, only when the key's best-minus-second correlation margin
+is >= 0.03 [proposal]; below that, or with no key, drums. The key is a global heuristic (relative major/minor and fifths are
+close), so the root can be wrong; the bass-cut route verifies it against the audio, the synthesis route does not.
+
+**Genre rules** use the existing family keys: house, techno (every 2 bars, dotted 1/8); hip_hop, trap, rnb (2-bar motif when
+the next bar is also eligible, else 1 bar, repeated over the last four bars, LPF 1.5 kHz, -5 dB, the loop's beat-4 mute on the
+last bar); pop, reggaeton, afrobeats (3 plucks, the bass layer forced on for the drums+bass bars 1-4 unless the customer
+set `--bass`); every other family and `None`: the default. A 16-bar hip-hop/pop table uses the last 8 bars [proposal;
+those families are 8-bar families under rule 6, so it only applies to a forced length].
+
+### 14.4 QA (DJAI-393)
+
+`intro_qa.check_tease`, run by `validate` only when an edit has a tease: energy below 180 Hz of the tease layer <= -30 dB re
+its total (8th-order low-pass; **waived for a root-note tease**, a bass note by definition), and the vocal stem over the
+source window plus overhang <= -50 dBFS (always, for the synthesised root too: not applicable, it has no window). An empty
+layer or a missing vocal slice fails closed. The other four checks (grid, splice, loudness incl. true peak <= source + 0.1 dB
+and <= -0.3 dBTP and +-1 LU, mud) run on the edit with the tease in it. On the house fixture the tease edit measured:
+intro -1.02 LU from the body, true peak -3.1 dBTP (source -3.1), tease band below 180 Hz -47 dB, vocal -120 dBFS. Order of
+fallbacks: tease + bass layer at the requested Energy -> Club -> Clean -> bass layer alone (same ladder) -> PR-2's drums-only intro (same ladder) -> refusal.
+
+### 14.5 Tests and what they do not show
+
+`tests/test_lean_intro_tease.py`, synthetic only: fixtures (stabs, pad, artefact noise, riff at bar 1, vocal overlap), every
+selection rule, the turnaround fallback, the filters' measured responses, the tail, the delay taps, every arrangement row and
+the layer's bars, drums-only before the first hit and a sample-identical song after the entry, the -5 dB level, every
+fallback and its reason, the root note (cut, synthesis, no key, weak key, lazy key), the QA check and its fallback to drums,
+the CLI flag and `--record`. They do **not** show that a tease sounds good, that the thresholds hold on real stems (separated
+stems bleed, pads have transients, real stabs ring under vocals), or that the key is right. The T11-style run on the private
+songs (`djai.lean intros build ... --record ...`, report `tease.*`) is the first real measurement and has not been done.
