@@ -328,6 +328,7 @@ def attempt(manager, job: dict) -> bool:
             d["next_at"] = manager.clock() + RETRY_S[min(d["attempts"], len(RETRY_S)) - 1]
             d["last_error"] = type(exc).__name__
             _record(manager, job)
+            manager._mail_busy.discard(job["id"])          # in the same locked step as the attempt count: nobody sees one without the other
         event("mail_failed", job=job["id"], error=type(exc).__name__, attempts=d["attempts"])
         return False
     else:
@@ -341,6 +342,7 @@ def attempt(manager, job: dict) -> bool:
             d.pop("last_error", None)
             job["expires_at"] = expires          # the time the email states is the time that holds
             _record(manager, job)
+            manager._mail_busy.discard(job["id"])          # with the state change, as in the failure branch
         manager.invoices.delivered(job["id"], d["sent_at"])          # Terms 9.3: delivered when the link goes
         event("mail_sent", job=job["id"])
         return True
