@@ -73,6 +73,21 @@ class Layer:
     hard_cut: bool = False
 
 
+MAKEUP_MAX_DB = 2.5                           # [mine] the 2-bar sweep thins the intro; give back at most this much loudness
+
+
+def loudness_makeup(ref: np.ndarray, y: np.ndarray, rate: int, entry: int) -> tuple[np.ndarray, float]:
+    """The intro with the effects on, raised to the integrated loudness of ``ref`` (the same loop without them) by at most
+    ``MAKEUP_MAX_DB`` (DJAI-408: the 2-bar HPF sweep takes about 1.3 LU off a short intro; the calibrated loop-to-body target
+    would otherwise be missed). Returns ``(y, gain_dB)``; never lowers, 0 dB when either level cannot be measured."""
+    from .loudness import _lufs
+    a, b = _lufs(np.asarray(ref[:entry], np.float32), rate), _lufs(np.asarray(y[:entry], np.float32), rate)
+    if not (np.isfinite(a) and np.isfinite(b)):
+        return y, 0.0
+    g = float(np.clip(a - b, 0.0, MAKEUP_MAX_DB))
+    return (y * np.float32(10 ** (g / 20)) if g else y), round(g, 2)
+
+
 # --------------------------------------------------------------------------------------- loop-shaping effects
 def shape_loop(loop: np.ndarray, rate: int, entry: int, beat: int, mute_start: int, effects: list[str]) -> tuple[
         np.ndarray, list[str]]:

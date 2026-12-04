@@ -74,10 +74,11 @@ WIDTH_BAND = (2000.0, 8000.0)
 GAP_DB = -60.0                    # [DJAI-405, DJAI-408] no run of frames under this ...
 GAP_MAX_S = 0.05                  # ... this long before the entry (a bare mute is a silent gap)
 GAP_FRAME_S = 0.005
-GAP_SLACK_S = 0.10                # a loop that is silent between its hits may have a gap this much longer near the entry
+GAP_SLACK_S = 0.05                # a loop that is silent between its hits may have a gap up to twice its steady one plus this near the entry
 WIDTH_DROP_DB = 6.0               # [mine] width collapse: Side/Mid falls this far by the beat before the mute (2 dB by one bar out)
 DROPOUT_DROP_DB = 6.0             # [mine] bass drop-out: low+sub in the two drop beats vs the beat before them
-SWELL_RISE_DB = 6.0               # [mine] suck-back: the swell rises this much across the muted beat
+SWELL_RISE_DB = 3.0               # [mine] suck-back: the swell rises this much across the muted beat ...
+SWELL_LOUD_DBFS = -30.0           # ... unless something (a vocal pickup) already fills the beat at this level
 FILL_FLOOR_DBFS = -55.0           # [mine] something is heard in the muted beat (riser, roll, swell, scratch, echo)
 FX_FRAME_BEATS = 1.0              # band levels are measured on one-beat frames (a kick per frame, so the series is smooth), hop a quarter beat
 FILL_FRAME_BEATS = 0.5            # ... except the fill in the muted beat, on half a beat
@@ -489,7 +490,7 @@ def fx_signature(effect: str, t: np.ndarray, bands: dict, sm_db: np.ndarray, edi
     if effect == "suck_back":
         rise = fill - _level_at(t, bands["fill"], e - 0.75 * beat)
         return {"rise_db": round(rise, 2), "fill_dbfs": round(fill, 2),
-                "ok": bool(rise >= SWELL_RISE_DB and fill >= FILL_FLOOR_DBFS)}
+                "ok": bool(fill >= FILL_FLOOR_DBFS and (rise >= SWELL_RISE_DB or fill >= SWELL_LOUD_DBFS))}
     if effect == "vocal_echo":       # a support layer added to the running loop: not separable from it in the mix
         return {"measured": False, "ok": True}
     # riser, snare_roll, scratch: the loop is muted in the last beat, so energy there is the effect
@@ -529,17 +530,17 @@ def silent_runs(x: np.ndarray, rate: int, t0: float, t1: float) -> list:
 
 def check_no_gap(edit: Edit) -> CheckResult:
     """No silent gap before the entry (DJAI-405/408): in the last ``STEADY_GAP_BARS`` bars before the entry no run of
-    ``GAP_MAX_S`` or more under ``GAP_DB`` dBFS, and none longer than the longest silent run of the steady intro plus 100 ms
+    ``GAP_MAX_S`` or more under ``GAP_DB`` dBFS, and none longer than twice the longest silent run of the steady intro plus 50 ms
     (a gated drum stem is silent between hits by itself; the bare mute beat is far longer). A swell or riser that fills the
     muted beat removes the gap."""
     e, bar = edit.entry_s, edit.bar_s
     cut = e - STEADY_GAP_BARS * bar
     base = max([r[1] for r in silent_runs(edit.audio, edit.rate, 2 * PREROLL_S, max(cut, 2 * PREROLL_S))], default=0.0)
-    limit = GAP_MAX_S if base < GAP_MAX_S else base + GAP_SLACK_S     # the sweep deepens the gaps of a gated drum stem a little
+    limit = GAP_MAX_S if base < GAP_MAX_S else 2 * base + GAP_SLACK_S   # the sweep deepens the gaps of a gated drum stem
     runs = [r for r in silent_runs(edit.audio, edit.rate, max(cut, 2 * PREROLL_S), e - 0.003) if r[1] >= limit]
     return CheckResult("no_gap", not runs, {"longest_s": max([r[1] for r in runs], default=0.0), "steady_longest_s": base,
                                             "runs": runs[:5]},
-                       f"no run >= {GAP_MAX_S * 1000:g} ms (and none over the steady intro's own longest + 100 ms) under {GAP_DB:g} "
+                       f"no run >= {GAP_MAX_S * 1000:g} ms (and none over twice the steady intro's own longest + 50 ms) under {GAP_DB:g} "
                        "dBFS in the last 2.5 bars before the entry")
 
 

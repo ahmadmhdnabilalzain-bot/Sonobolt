@@ -590,7 +590,7 @@ def test_edit_renders_passes_qa_and_leaves_the_song_part_untouched(kind):
     c, plan, r = edit_of(kind)
     assert plan["status"] == "ok" and r["status"] == "ok", r.get("reason")
     assert r["qa"].passed and r["level_used"] in intro_render.LADDER and set(r["qa"].checks) == {
-        "grid", "splice", "loudness", "mud", "transition", "fx_audible"}
+        "grid", "splice", "loudness", "mud", "transition", "fx_audible", "no_gap"}
     e = r["edit"]
     entry = int(round(e.entry_s * RATE))
     n_bars = plan["intro"]["bars"]
@@ -669,7 +669,7 @@ def test_cli_build_writes_the_edit_and_the_qa_report_and_never_touches_the_sourc
     assert _sha(song) == before
     assert "edit written" in capsys.readouterr().out
     rep = json.loads((out / "house_qa.json").read_text())
-    assert rep["status"] == "ok" and rep["qa"]["passed"] and set(rep["qa"]["checks"]) == {"grid", "splice", "loudness", "mud", "transition", "fx_audible"}
+    assert rep["status"] == "ok" and rep["qa"]["passed"] and set(rep["qa"]["checks"]) == {"grid", "splice", "loudness", "mud", "transition", "fx_audible", "no_gap"}
     assert "listening accepted: none" in rep["claims"] and rep["level_used"] in ("club", "clean")
     edit = audio_io.load(out / "house_edit.wav")
     assert len(edit) > len(c.audio) and (out / "house_qa.png").exists()

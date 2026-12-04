@@ -257,6 +257,7 @@ def render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan: 
             if "vocal_echo" in effects:
                 layers.append(intro_fx.echo_layer(vocals[hook[0]:hook[1]], rate, entry, beat, 240.0 / bar_s))
             y = intro_fx.post_fx(y, layers, rate, entry)
+            y, makeup = intro_fx.loudness_makeup(base_t, y, rate, entry)      # DJAI-408: the sweep thins the intro
             audio, p = _assemble(y, mix, vocals, rate, entry, g, plan, snap)
             tp = intro_qa.true_peak(audio[:entry], rate)
             if tp > peak_limit:                  # keep the intro's true peak at the source's (or -0.3 dBTP): one gain trim
@@ -275,7 +276,7 @@ def render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan: 
             qa = intro_qa.validate(edit)
             out["attempts"].append({"level": lvl, "effects": effects, "flags": fl, "passed": qa.passed,
                                     "failed": qa.failed, "tease": use is not None, "bass_blend": with_bass and tease_on,
-                                    "tease_yielded_to_scratch": use is not None and "scratch" in effects})
+                                    "tease_yielded_to_scratch": use is not None and "scratch" in effects, "makeup_db": makeup})
             if qa.passed:
                 out.update(status="ok", reason=None, audio=audio, edit=edit, qa=qa, level_used=lvl,
                            layers={"drums": drums_b, "bass": (bass_early + bass_late) if with_bass and tease_on else None,
