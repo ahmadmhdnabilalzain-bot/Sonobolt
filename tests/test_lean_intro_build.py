@@ -708,9 +708,9 @@ def test_a_band_limited_source_builds_with_a_warning_and_a_broken_input_is_a_ref
     assert rep["warnings"] == ["low_bandwidth"] and rep["status"] in ("ok", "refused") and rep["reason"] != "error"
     assert (rep["status"] == "ok") == (tmp_path / "o1" / "lowrate_edit.wav").exists()
     monkeypatch.setattr("djai.lean.grid.estimate_beats", lambda path: 1 / 0)
-    bad = intro_render.build_song(song, sd, tmp_path / "o2")
-    assert bad["status"] == "refused" and bad["reason"].startswith("error: ZeroDivisionError")
-    assert json.loads((tmp_path / "o2" / "lowrate_qa.json").read_text())["status"] == "refused"
+    bad = intro_render.build_song(song, sd, tmp_path / "o2")        # DJAI-413: a tracker failure is a warning, tier 4 builds
+    assert bad["status"] in ("ok", "ok_with_issues") and bad["tier"] == 4 and "beat_tracker_failed: ZeroDivisionError" in bad["warnings"]
+    assert json.loads((tmp_path / "o2" / "lowrate_qa.json").read_text())["tier"] == 4
 
 
 @pytest.mark.slow

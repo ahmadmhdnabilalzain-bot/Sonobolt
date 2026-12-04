@@ -775,3 +775,39 @@ nothing: it is the song itself from `rd["start_s"]`, so the file's length is the
 20 ms inside a 4-bar copy before the next copy re-anchors it (the render already refuses windows over 1 % off, #444). The
 opening's grid is extrapolated back from the groove, so a song whose opening has a different tempo (a rubato intro) puts the
 drums off it; nothing here detects that. The loop is the song's own drum stem, so a stem with bleed brings the bleed under the riff.
+
+## 16. Every song gets an intro: the fallback chain (owner rule DJAI-413, built 4 Dec 2026)
+
+> "all songs need to have an intro. thats not optional" (DJAI-413). QA advises; the owner listens to everything (DJAI-411).
+
+Before: the plan refused (`live_drift`, `tempo_change`, `grid`, `no_groove`), no loop window qualified (`no_loop_window`), a step
+raised, or QA failed at every level, and `build_song` wrote no edit. Now `intro_render.build_song` calls `intro_fallback.build`
+whenever tier 1 cannot build, and `render_edit(..., keep_failed=True)` returns the attempt with the fewest failed checks as
+`ok_with_issues` instead of refusing. Code: `src/djai/lean/intro_fallback.py`; the render change is one parameter, the
+`keep_failed` tracking and the `build_song` hook.
+
+| tier | name | used when | what it builds |
+| --- | --- | --- | --- |
+| 1 | `drum_loop` | the normal path builds | PR-2/PR-3 drum loop (untouched) |
+| 2 | `rhythm_loop` | plan ok, tier 1 refused (`no_loop_window`, `tempo_far`, ...) | same renderer, window search on **drums + 0.8 x bass**, then on the **mix low-passed at 200 Hz**; tease off |
+| 3 | `mix_loop` | tier 2 not possible or not built; a steady run of tracker downbeats exists (the plan may have refused) | 4 bars of the **full mix** from the song's groove, looped to 8 bars, `hp_sweep` + `suck_back`, last beat muted, 1 LU under the body |
+| 4 | `opening_extend` | no steady run (or no tracker output at all) | the song's own **first 4 bars** from its first audible sample, looped to 8 bars at the tracker's tempo through a low-pass opening 600 Hz -> 16 kHz, `riser` + `hp_sweep`, then the song from its beginning |
+
+Only a silent file (`silent_file`) or one shorter than two bars of its own tempo (`song_too_short`) is refused: there is nothing to
+loop.
+
+Starting values ([proposal], nothing measured on real songs): a bar is steady within 3 % of its run's median; a full run is 9
+downbeats (entry bar, a window one window later), a short run 5 (the window from the entry); run bar within 15 % of the plan's
+bar when the plan has one; the tracker's tempo is the median beat interval folded into 70-180 BPM (`tempo_assumed` at 120 BPM
+when there is neither beats nor downbeats; e.g. the tracker raised); intro length 8 bars for tiers 3/4.
+
+Report fields: `tier`, `tier_name`, `tier_reasons` (why each tier above did not build, e.g. `{"tier1": "no_loop_window"}`), and
+`qa.tier` in `<song>_qa.json`; `status` is `ok`, `ok_with_issues` (`qa.failed` lists the checks; the WAV is written) or `refused`.
+Every tier has a transition effect: tier 1/2 through the picker's ladder (Clean still has the HPF sweep), tier 3 `hp_sweep` +
+`suck_back` (a vocal or, when the vocal is silent, the melody), tier 4 the riser, the HPF sweep and the opening filter.
+
+**Limits.** Tiers 3 and 4 are full-mix loops, so the vocal and the melody are inside them; nothing picks a vocal-free window.
+Tier 3's seam is the tracker's downbeat refined to the nearest kick-band attack, not a verified beat; tier 4 assumes the song
+starts on its own beat grid at the tracker's tempo. QA (grid, splice, loudness, mud) was written for drum intros and fails these
+edits more often (`ok_with_issues`), by design. Implemented; tested on synthetic stems placed on the owner songs' real beats and
+downbeats (09, 20, 51 for tier 3; 51 for tier 4); listening accepted: none.
