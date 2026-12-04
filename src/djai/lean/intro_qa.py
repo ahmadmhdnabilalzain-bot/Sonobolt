@@ -39,6 +39,7 @@ from .loudness import _lufs
 PREROLL_S = 0.010                 # rule 9 pre-roll in front of beat 1
 GRID_WINDOW_S = 45.0              # re-track this much of the export
 KICK_BAND = (20.0, 150.0)
+KICK_TAU_MS = 2.0              # [DJAI-428] the loop placement (intro_loop.ATTACK_TAU_MS) and the review measure attacks with it
 FIRST_BEAT_TOL_S = 0.015          # [owner] +-15 ms
 ENTRY_TOL_S = 0.005               # [owner +-5 ms; 2 ms refused real audio, where attack detection jitters a few ms (song 05)]
 HANDOVER_BANDS = {"sub": (30.0, 100.0), "low": (100.0, 400.0), "mid": (400.0, 4000.0)}
@@ -174,7 +175,7 @@ def refine_beats(edit: Edit) -> np.ndarray:
     b = np.asarray(edit.beats, float)
     b = b[b <= GRID_WINDOW_S]
     head = edit.audio[:int((GRID_WINDOW_S + 0.5) * edit.rate)]
-    return attack.attack_times(head, edit.rate, b, band=KICK_BAND)
+    return attack.attack_times(head, edit.rate, b, band=KICK_BAND, tau_ms=KICK_TAU_MS)
 
 
 def check_grid(edit: Edit) -> CheckResult:
@@ -245,6 +246,9 @@ def _hf_db(hp: np.ndarray, centre: float, rate: int) -> float:
     return float(10 * np.log10(np.mean(seg * seg) + _EPS)) if len(seg) else -120.0
 
 
+SPLICE_LEAD_S = 0.020              # [DJAI-428 follow-up] the splice is also judged against the signal this long before it
+
+
 def check_splice(edit: Edit) -> CheckResult:
     """Per splice: ``R = max|diff|`` of the +-5 ms window over the same window one bar earlier (the kick-safe form), plus
     the energy above 12 kHz. The owner's raw form (against the mean |diff| of the surrounding 50 ms) is reported."""
@@ -268,8 +272,14 @@ def check_splice(edit: Edit) -> CheckResult:
                 rows.append({"t_s": round(float(s), 4), "identical_to_source": True})
                 continue
         md, md_ref = _max_diff(x, s, edit.rate), _max_diff(x, ref_t, edit.rate)
-        ratio = md / max(md_ref, 1e-9)
         hf, hf_ref = _hf_db(hp, s, edit.rate), _hf_db(hp, ref_t, edit.rate)
+        # a deliberate build (riser, sweep) runs right up to the switch: it is judged against the signal just before the
+        # seam (SPLICE_LEAD_S earlier) as well as one bar earlier, and the louder of the two is the reference, so a build is
+        # not a click while a jump out of a quiet moment, or a spike over the build itself, still is
+        near = s - SPLICE_LEAD_S
+        if near - SPLICE_HALF_S >= 0:
+            md_ref, hf_ref = max(md_ref, _max_diff(x, near, edit.rate)), max(hf_ref, _hf_db(hp, near, edit.rate))
+        ratio = md / max(md_ref, 1e-9)
         i0, i1 = int((s - 0.05) * edit.rate), int((s + 0.05) * edit.rate)
         raw = md / max(float(np.mean(np.abs(np.diff(x[max(i0, 0):i1])))), 1e-9)
         rows.append({"t_s": round(float(s), 4), "ratio": round(ratio, 3), "hf_db_over_ref": round(hf - hf_ref, 2),

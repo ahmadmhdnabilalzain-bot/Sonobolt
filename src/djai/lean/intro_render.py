@@ -115,9 +115,38 @@ def _assemble(y: np.ndarray, mix: np.ndarray, vocals: np.ndarray, rate: int, ent
     return out + intro_loop.place(src, n, g - entry) * w[:, None], p
 
 
-def _edit_beats(grid: np.ndarray, bg: int, att_g: float, entry: int, period: int, reps: int, rate: int) -> np.ndarray:
+SONG_BEATS_FIT = 32                  # song beats whose kick attacks give the constant offset of the tracker's grid
+SONG_SHIFT_MIN_N = 6                 # ... needs this many usable attacks
+SONG_SHIFT_MAX_S = 0.060
+SONG_SHIFT_TIGHT_S, SONG_SHIFT_SHARE = 0.015, 0.6      # [mine] this share of the offsets within 15 ms of their median
+
+
+def song_beat_shift(mono: np.ndarray, rate: int, beats_src: np.ndarray) -> float | None:
+    """Median of (kick attack - beat time) over the first ``SONG_BEATS_FIT`` of ``beats_src`` (source seconds) that have an
+    attack within 60 ms (``intro_loop.attack_near``); None with fewer than ``SONG_SHIFT_MIN_N``. The tracker's beats sit a
+    constant 10-40 ms off the kicks on some songs (14, 19: -31 .. -36 ms measured on the owner's renders); the median is
+    the constant part, so one syncopated hit does not move it."""
+    off = []
+    for t in np.asarray(beats_src, float)[:SONG_BEATS_FIT]:
+        a = intro_loop.attack_near(mono, rate, float(t))
+        if a is not None and abs(a - t) <= SONG_SHIFT_MAX_S:
+            off.append(a - t)
+    if len(off) < SONG_SHIFT_MIN_N:
+        return None
+    med = float(np.median(off))
+    if np.mean(np.abs(np.asarray(off) - med) <= SONG_SHIFT_TIGHT_S) < SONG_SHIFT_SHARE:
+        return None                                  # the hits do not agree on one offset (syncopation): leave the grid alone
+    return med
+
+
+def _edit_beats(grid: np.ndarray, bg: int, att_g: float, entry: int, period: int, reps: int, rate: int,
+                mix_mono: np.ndarray | None = None) -> np.ndarray:
+    """The edit's beat lines: the intro's even beats from the loop start, then the song's beats. With ``mix_mono`` the song's
+    beats are shifted by ``song_beat_shift`` so they sit on the song's kicks (the intro is already placed on attacks)."""
     intro = intro_loop.PREROLL_S + np.arange(reps * 16) * (period / 16 / rate)
-    song = intro_loop.beats_from_downbeats(entry / rate + (grid[bg:] - att_g))
+    src = intro_loop.beats_from_downbeats(grid[bg:])
+    shift = None if mix_mono is None else song_beat_shift(mix_mono, rate, src)
+    song = entry / rate + (src - att_g) + (shift or 0.0)
     return np.concatenate([intro, song])
 
 
@@ -341,7 +370,7 @@ def _render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan:
             # a pickup of the source mix is heard from its start, coherent with the song through the entry (the loop is
             # muted there), so the splice to judge is where it comes in; the hit after it carries the source's own edge
             hand = entry / rate - p if p and plan["b_groove_bar"] == 0 else entry / rate
-            edit = intro_qa.Edit(audio, rate, 240.0 / bar_s, _edit_beats(grid, bg, att_g, entry, period, reps, rate),
+            edit = intro_qa.Edit(audio, rate, 240.0 / bar_s, _edit_beats(grid, bg, att_g, entry, period, reps, rate, to_mono(mix)),
                                  entry / rate, rl["seams_s"] + [hand], mix[max(0, g - lead_src):], None,
                                  [] if p is None else [(entry / rate - p, entry / rate)],
                                  loop_gap_s=loop_gap, bed=base_t, source_lead_s=min(g, lead_src) / rate,
@@ -510,13 +539,30 @@ def _build(song: Path, files: dict[str, Path], out_dir: Path, rep: dict, level: 
     _write_review(song, out_dir, rep, r["edit"], r["audio"], status=r["status"], reason=rep["reason"])
 
 
+SWEEP_BARS = ("hp_sweep", "width_collapse")        # the effects ``intro_fx.shape_loop`` spreads over the last 2 bars
+
+
+def fx_timeline(edit) -> list[dict]:
+    """The last-bar effects of ``edit`` for the review picture's effect lane: ``[{name, start_s, end_s, approx}]``.
+    APPROXIMATE: ``last_bar_transition`` does not return per-effect times, so they are derived from ``Edit.effects``, the
+    switch and the bar length (sweeps: the last 2 bars; the muted last beat; every other effect: the last bar)."""
+    if not edit.effects or not edit.bpm:
+        return []
+    bar, beat = 240.0 / edit.bpm, 60.0 / edit.bpm
+    e = float(edit.entry_s)
+    out = [{"name": str(n), "start_s": max(0.0, e - (2 * bar if n in SWEEP_BARS else bar)), "end_s": e, "approx": True}
+           for n in edit.effects]
+    out.append({"name": "last-beat mute", "start_s": max(0.0, e - beat), "end_s": e, "approx": True})
+    return out
+
+
 def _write_review(song: Path, out_dir: Path, rep: dict, edit, audio, *, status: str, reason: str | None) -> None:
     """The review picture and page of every edit that was built, whatever its status (DJAI-411, 419-422); never a gate.
     A refused try gets ``<stem>_refused_try.wav``, never ``<stem>_edit.wav``."""
     from . import intro_review, intro_review_page     # deferred: matplotlib is heavy
     try:
         title = f"{song.stem}: ok" if status == "ok" else f"{song.stem}: {status.upper().replace('_', ' ')} {reason or ''}".strip()
-        rv = intro_review.render_edit_review(edit, rep, out_dir / f"{song.stem}_review.png", title=title)
+        rv = intro_review.render_edit_review(edit, {**rep, "fx_timeline": fx_timeline(edit)}, out_dir / f"{song.stem}_review.png", title=title)
         rep["review_png"] = rv["png"]
         wav = out_dir / f"{song.stem}_edit.wav"
         if status == "refused":
