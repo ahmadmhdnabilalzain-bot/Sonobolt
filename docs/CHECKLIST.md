@@ -461,3 +461,4 @@ Includes track analysis.
 - [ ] DJAI-394 Four stem-sourced transition effects (reverse suck-back, vocal echo throw, snare roll, 808 drop-out) with the bar 5 to 9 timeline. Planned, INTROS-V2 PR-3.
 - [ ] DJAI-395 Progressive arrangement summary (bars 1 to 4 drums; bars 5 to 8 bass, melody stab, sweep; one bar-8 FX). Information. Planned.
 - [ ] DJAI-396 Automated effect picker from BPM, delta E_drop, R_sub and V_start with a priority matrix and guardrails; replaces genre-Auto; Transition Energy scales it (Clean, Club, Hype). Planned, INTROS-V2 PR-3.
+- [ ] DJAI-397 DSP turntable scratch from the stems (no sample packs): vocal syllable slice, time-varying resampling with crossfader, bar-8 pattern, polish, auto-select for hip-hop and related genres. Built as INTROS-V2 PR-5 after PR-4; sits after the pickup rule in the DJAI-396 picker; sole primary driver; never on Clean. Planned.
