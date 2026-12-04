@@ -152,6 +152,14 @@ def render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan: 
     win = pick["window"]
     out["loop_window"] = win.to_json()
     tease_on = tease == "tease"
+    target = float(np.polyfit(np.arange(GRID_FIT_BARS + 1), grid[bg:bg + GRID_FIT_BARS + 1], 1)[0])
+    ratio = (win.end_s - win.start_s) / intro_loop.BARS_PER_WINDOW / target
+    vs_max = intro_loop.VARISPEED_DRUMS
+    if tease_on and intro_loop.VARISPEED_BELOW <= abs(ratio - 1.0) < vs_max:
+        # a resample of 1-3 % moves the pitch up to 51 cents: fine on drums, not under a melodic layer. The tease would not
+        # follow it, so this edit is the drums intro (and says so)
+        tease_on = False
+        out["tease_off"] = f"loop tempo differs {abs(ratio - 1.0) * 100:.1f} % from the song: resampled, drums intro only"
     if tease_on and bass_layer is None and family in intro_tease.PLUCK_FAMILIES:
         bass_layer = True                                  # pop/reggaeton/afrobeats: bars 1-4 are drums + bass
     early = intro_loop.wants_bass(family, vocals, rate, win, bass_layer)
@@ -165,8 +173,8 @@ def render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan: 
     for edge in ("start_s", "end_s"):
         t = intro_loop.attack_near(to_mono(ref), rate, getattr(win, edge))
         setattr(win, edge, getattr(win, edge) if t is None else t)
-    target = float(np.polyfit(np.arange(GRID_FIT_BARS + 1), grid[bg:bg + GRID_FIT_BARS + 1], 1)[0])
-    st = intro_loop.stretch_window(src, rate, win.start_s, win.end_s, target)
+    st = intro_loop.stretch_window(src, rate, win.start_s, win.end_s, target, varispeed_below=vs_max if not tease_on else
+                                   intro_loop.VARISPEED_BELOW)
     out["stretch"] = {k: st[k] for k in ("tempo", "stretched", "engine")}
     if st["status"] != "ok":
         out["reason"] = st["reason"]
@@ -181,7 +189,8 @@ def render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan: 
     body = mix[g:int(round(grid[min(bg + intro_loop.BODY_BARS, len(grid) - 1)] * rate))]
     bass_unit = None                                       # the bass stem looped like the drums, unit scale, no bar gains
     if tease_on:
-        bst = intro_loop.stretch_window(bass, rate, win.start_s, win.end_s, target)     # the same ratio as the drums
+        bst = intro_loop.stretch_window(bass, rate, win.start_s, win.end_s, target,
+                                        varispeed_below=intro_loop.VARISPEED_BELOW)     # the same ratio as the drums
         if bst["status"] != "ok":
             out["reason"] = bst["reason"]
             return out

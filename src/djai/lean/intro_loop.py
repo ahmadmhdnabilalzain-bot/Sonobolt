@@ -48,6 +48,7 @@ BASS_FAMILIES = ("house", "techno", "reggaeton")   # [owner] families that get t
 BASS_VOCAL_MAX = 0.02          # [mine] "near zero" vocal-active share of the window for the default
 BASS_BLEND = 0.4               # [owner 30-50 %, my pick] bass stem under the loop
 STRETCH_MIN = 0.002            # [mine] tempo difference under this: sample-exact, no stretch
+VARISPEED_DRUMS = 0.03         # [proposal] ... and under this when the intro has no melodic layer (about 51 cents on drums)
 VARISPEED_BELOW = 0.01         # [proposal] under this tempo difference resample (pitch moves under 17 cents), do not time-stretch
 STRETCH_RANGE = (0.92, 1.08)   # [mine] outside it: refused `tempo_far`
 STRETCH_PAD_S = 0.3            # context either side of a stretched window
@@ -253,9 +254,10 @@ def wants_bass(family: str | None, vocals: np.ndarray, rate: int, win: Window, o
 
 
 # --------------------------------------------------------------------------------------- 7.1: elastic stretch
-def stretch_window(src: np.ndarray, rate: int, start_s: float, end_s: float, target_bar_s: float) -> dict:
+def stretch_window(src: np.ndarray, rate: int, start_s: float, end_s: float, target_bar_s: float, *,
+                   varispeed_below: float = VARISPEED_BELOW) -> dict:
     """One static ratio for the whole window (not keyframes) so its bars match ``target_bar_s``, the bar length of
-    the song's first 8 bars. No stretch under 0.2 % difference; under 1 % varispeed (resampling, exact attacks); outside 0.92-1.08 refused ``tempo_far``.
+    the song's first 8 bars. No stretch under 0.2 % difference; under ``varispeed_below`` (1 %; 3 % for a drums-only intro) varispeed (resampling, exact attacks); outside 0.92-1.08 refused ``tempo_far``.
     Returns the material to loop (``src``) with the window's attack ``start_s`` and length ``period_s`` in it."""
     bar = (end_s - start_s) / BARS_PER_WINDOW
     tempo = bar / target_bar_s
@@ -266,7 +268,7 @@ def stretch_window(src: np.ndarray, rate: int, start_s: float, end_s: float, tar
     if not STRETCH_RANGE[0] <= tempo <= STRETCH_RANGE[1]:
         return {**out, "status": "refused", "reason": "tempo_far"}
     a, b = max(0.0, start_s - STRETCH_PAD_S), min(len(src) / rate, end_s + STRETCH_PAD_S)
-    if abs(tempo - 1.0) < VARISPEED_BELOW:
+    if abs(tempo - 1.0) < varispeed_below:
         # resampling keeps every attack exactly where the ratio puts it; a time-stretcher smears them at this ratio
         y = stretch.varispeed(_seg(src, rate, a, b), tempo, rate)
         cents = 1200 * np.log2(1.0 / tempo)

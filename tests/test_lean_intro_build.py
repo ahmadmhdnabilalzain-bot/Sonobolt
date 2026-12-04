@@ -854,3 +854,17 @@ def test_the_loop_is_trimmed_toward_the_songs_bands_without_going_under_the_loud
     assert _lufs(y[pre:], r) >= body + intro_loop.TRIM_LUFS_FLOOR_LU - 0.05 or rep["strength"] == 0.0
     same, none = intro_loop.match_entry_bands(loop * 0.001, pre, ref, r, body)                       # a bed under the song is left alone
     assert all(g == 0.0 for g in none["gains_db"].values()) and np.allclose(same, loop * 0.001, atol=1e-6)
+
+
+def test_a_drums_only_intro_is_resampled_up_to_three_percent_a_melodic_one_only_under_one():
+    c = intro_case("house")
+    d, bar = c.layers["drums"], c.bar_s
+    grid, _ = intro_loop.downbeat_grid(d, RATE, c.downbeats[0], bar, 10)
+    target = bar * 1.016                                                          # song 07: the loop is 1.6 % off the song's tempo
+    melodic = intro_loop.stretch_window(d, RATE, grid[2], grid[6], target)
+    assert melodic["engine"].startswith(("default", "finer"))                     # the 1 % limit: the time-stretcher
+    drums = intro_loop.stretch_window(d, RATE, grid[2], grid[6], target, varispeed_below=intro_loop.VARISPEED_DRUMS)
+    assert drums["status"] == "ok" and drums["engine"].startswith("varispeed") and "cents" in drums["engine"]
+    assert drums["period_s"] / 4 == pytest.approx(target, rel=1e-6)               # the attacks sit exactly where the ratio puts them
+    over = intro_loop.stretch_window(d, RATE, grid[2], grid[6], bar * 1.05, varispeed_below=intro_loop.VARISPEED_DRUMS)
+    assert over["engine"].startswith(("default", "finer"))                        # 5 %: still the stretcher
