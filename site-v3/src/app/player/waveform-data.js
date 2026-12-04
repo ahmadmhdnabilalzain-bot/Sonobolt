@@ -44,5 +44,6 @@ export function decodeRecord(rec) {
   const list = Object.values(levels);
   if (!list.length) throw new Error('waveform record has no levels');
   const finest = list.reduce((a, b) => (b.colsPerS > a.colsPerS ? b : a));
-  return { durationS: Number(rec.duration_s) || 0, levels, finest, scale, gamma, beats: rec.beats || [], bars: rec.bars || [], phrases: rec.phrases || [] };
+  const lead = Number(rec.playback_lead_ms);          // analysis.timeline: how much later a decoder that does not trim plays every event
+  return { durationS: Number(rec.duration_s) || 0, leadS: Number.isFinite(lead) && lead > 0 ? lead / 1000 : 0, levels, finest, scale, gamma, beats: rec.beats || [], bars: rec.bars || [], phrases: rec.phrases || [] };
 }

@@ -3,7 +3,7 @@
 import { createPlayer } from './player.js';
 import { createPyramid } from './pyramid.js';
 import { createWaveformView } from './view.js';
-import { createLatencyProbe } from './clock.js';
+import { createLatencyProbe, toElementTime } from './clock.js';
 import { createSectionLookup } from './sections.js';
 import { gridLines } from './grid.js';
 import { rulerTicks } from './ruler.js';
@@ -57,13 +57,13 @@ export function mountPlayer({ host, audio, src, record, sections = [], metadata,
   scroller.addEventListener('scroll', drawOverlay, { passive: true });
 
   let lastLabel = null;
-  player.on('time', ({ audible }) => {
-    const x = audible * pps;
+  player.on('time', ({ analysis }) => {
+    const x = analysis * pps;
     playhead.style.transform = `translate3d(${x}px,0,0)`;
-    playhead.setAttribute('data-t', audible.toFixed(3));
+    playhead.setAttribute('data-t', analysis.toFixed(3));
     const s = scroller.scrollLeft, w = viewW();
     if (player.playing && (x > s + w * 0.92 || x < s)) scroller.scrollLeft = Math.max(0, x - w * 0.1);          // follow the playhead
-    const sec = lookup.atTime(audible), name = sec ? sec.label || sec.name || '' : '';
+    const sec = lookup.atTime(analysis), name = sec ? sec.label || sec.name || '' : '';
     if (name !== lastLabel) { lastLabel = name; label.textContent = name; }
   });
 
@@ -87,7 +87,7 @@ export function mountPlayer({ host, audio, src, record, sections = [], metadata,
   }, { passive: false });
   wave.content.addEventListener('pointerdown', (e) => {
     const r = wave.content.getBoundingClientRect();
-    player.seek((e.clientX - r.left) / pps);
+    player.seek(toElementTime((e.clientX - r.left) / pps, decoded.leadS));
   });
 
   player.load({ src, record, metadata });

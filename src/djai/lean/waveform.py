@@ -174,8 +174,10 @@ def quantize(wf: Waveform, level: str, gamma: float = 0.6, scale: float | None =
 
 
 def to_json(wf: Waveform, *, beats=None, bars=None, phrases=None, cues=None,
-            gamma: float = 0.6, levels=None, meta: dict | None = None) -> dict:
-    """Compact web-player record (see module doc for the byte layout)."""
+            gamma: float = 0.6, levels=None, meta: dict | None = None,
+            playback_lead_ms: float | None = None) -> dict:
+    """Compact web-player record (see module doc for the byte layout). ``playback_lead_ms`` is the lead of
+    ``analysis.timeline`` (how much later a decoder that does not trim plays every event); the player adds it."""
     s = _scale(wf)
     rec = {"format": "djai-waveform-3band", "version": 1, "rate": wf.rate,
            "duration_s": round(wf.duration, 4), "bands_hz": [0, wf.edges_hz[0], wf.edges_hz[1], wf.rate / 2],
@@ -195,6 +197,8 @@ def to_json(wf: Waveform, *, beats=None, bars=None, phrases=None, cues=None,
                           for p in phrases]
     if cues is not None:
         rec["cues"] = cues
+    if playback_lead_ms is not None:
+        rec["playback_lead_ms"] = round(float(playback_lead_ms), 3)
     if meta:
         rec["meta"] = meta
     return rec
