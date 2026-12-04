@@ -251,3 +251,14 @@ def test_family_table_and_gates_versus_targets():
         assert M.plr_target(f)["aim_db"] == 8.0
     rep = M.master_buffer(pseudo_track(), R, "house")     # band missed: a reported target, not a failed gate
     assert rep["gates_passed"] and not rep["targets_met"] and not rep["automated_checks_passed"]
+
+
+def test_family_comes_from_the_record_before_detection(tmp_path):
+    import json
+    assert M.detect_family(tmp_path) is None                       # nothing there: unknown, no crash
+    (tmp_path / "analysis.json").write_text(json.dumps({"genre": {"family": "rock"}}))
+    assert M.detect_family(tmp_path)["family"] == "rock"
+    (tmp_path / "profile.json").write_text(json.dumps({"genre": {"family": "techno", "margin": 0.3}}))
+    assert M.detect_family(tmp_path) == {"family": "techno", "source": "profile.json"}
+    (tmp_path / "profile.json").write_text(json.dumps({"genre": {"status": "unavailable", "family": "techno"}}))
+    assert M.detect_family(tmp_path)["source"] == "analysis.json"
