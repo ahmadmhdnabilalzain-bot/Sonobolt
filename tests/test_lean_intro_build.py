@@ -760,7 +760,10 @@ def test_a_refused_edit_still_gets_its_review_picture_with_the_reason_in_the_tit
     assert rep["status"] == "refused" and rep["reason"].startswith("qa_failed")
     assert rep["review_png"] == str(tmp_path / "out" / "house_review.png") and Path(rep["review_png"]).is_file()
     assert titles == [f"house: REFUSED {rep['reason']}"]
-    assert not list((tmp_path / "out").glob("*.wav")) and "last_try" not in rep
+    assert not (tmp_path / "out" / "house_edit.wav").exists() and "last_try" not in rep
+    assert (tmp_path / "out" / "house_refused_try.wav").is_file()                  # the attempt, to listen to; never named as the edit
+    page = (tmp_path / "out" / "house_review.html").read_text()
+    assert "house_refused_try.wav" in page and '"status":"refused"' in page
 
 
 def test_a_pickup_is_seen_over_the_owners_full_0_3_to_1_8_seconds_at_any_tempo():

@@ -167,7 +167,7 @@ def test_picture_is_written_fast_with_every_lane(edit, tmp_path):
     assert d["spectrogram_s"][0] == pytest.approx(e.entry_s - 2 * e.bar_s, abs=1e-3)
     assert d["kicks"]["of"] > 20 and d["kicks"]["flagged"] == 0
     g = d["geometry"]
-    assert len(g["panels"]) == 2 and all(p["right_px"] > p["left_px"] for p in g["panels"])
+    assert len(g["panels"]) == 3 and all(p["right_px"] > p["left_px"] for p in g["panels"])
     from PIL import Image
     im = np.asarray(Image.open(out).convert("RGB")).astype(int)
     assert im.shape[1] == g["width_px"] and im.shape[0] == g["height_px"]
