@@ -176,7 +176,7 @@ def test_riser_edit_still_passes_the_existing_last_bar_gates():
 
 
 def test_suck_back_with_a_reference_ends_3_db_under_the_groove_whatever_the_tail(monkeypatch):
-    monkeypatch.setattr(intro_fx, "SUCK_END_REL_DB", -3.0)  # opt-in; the default (None) keeps main's peak-normalised swell
+    monkeypatch.setattr(intro_fx, "SUCK_END_REL_DB", -3.0)  # the default, pinned here
     beat, entry = RATE // 2, 8 * 4 * (RATE // 2)
     rng = np.random.default_rng(0)
     for amp in (0.01, 0.3):
@@ -269,3 +269,16 @@ def test_pickup_edit_ducks_the_loop_but_not_the_pickup():
         0.1 * 10 ** (-intro_render.PICKUP_DUCK_DB / 20), rel=1e-3
     )
     assert out[entry - 4 * beat, 0] == pytest.approx(0.1, rel=1e-6)
+
+
+def test_mud_and_loudness_are_advisory_and_never_fail_the_report():
+    """DJAI-435: mud and loudness are measured and reported, never a failure (on main a mud miss refused the tease and the
+    louder swell this PR needs, PR #463)."""
+    ok = intro_qa.CheckResult("grid", True, {}, "")
+    rep = intro_qa.QAReport({"grid": ok, "mud": intro_qa.CheckResult("mud", False, {"r_mud_intro_db": -14.6}, "6 dB"),
+                             "loudness": intro_qa.CheckResult("loudness", False, {}, "")})
+    assert rep.passed and rep.failed == [] and rep.advisory == ["mud", "loudness"]
+    j = rep.to_json()
+    assert j["passed"] and j["advisory"] == ["mud", "loudness"] and not j["checks"]["mud"]["passed"]
+    rep.checks["splice"] = intro_qa.CheckResult("splice", False, {}, "")
+    assert not rep.passed and rep.failed == ["splice"]

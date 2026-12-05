@@ -45,6 +45,9 @@ CUT_RAMP_S = 0.003
 # 1 reverse suck-back [owner]
 REVERB_ROOM, REVERB_DAMP, REVERB_TAIL_S = 0.85, 0.4, 1.5
 SUCK_HP_HZ, SUCK_DB = 250.0, (-36.0, -6.0)
+SUCK_LP_HZ = 11000.0                          # [mine] PR #463: a swell placed against the groove is low-passed here. Its >12 kHz content at the
+                                              # hard cut read as a click at the splice (pickup fixture: HF +3.03 dB over the bar before, limit +3;
+                                              # with this low-pass -11.9 dB), the band the build floor's fill also stays under (BUILD_BAND_HZ)
 FLOOR_DBFS = -45.0                            # the vocal at B_first is "silent" below this: use the melody
 # 2 vocal echo throw [owner]
 ECHO_BAND = (400.0, 3000.0)
@@ -78,7 +81,10 @@ BUILD_BAND_ORDER = 8                          # [mine] steep skirts: no fill lea
 BUILD_BAND_HZ = (5000.0, 10000.0)             # [mine] the fill is a bright noise riser: over the mud band (QA: 300-3000 Hz) and under the >12 kHz band the splice check reads as a click
 BUILD_WEIGHTING = "k"                         # [mine] the floor and the groove are read K-weighted (BS.1770, what a LUFS meter shows):
                                               # full-band RMS is ruled by the sub a sweep takes out and asks for a hiss as loud as the kick
-SUCK_END_REL_DB: float | None = None          # [mine] None: the swell is peak-normalised as on main; a number places its last quarter beat that far under the groove (louder swells tripped mud, quieter ones fx_audible on the fixtures)
+SUCK_END_REL_DB: float | None = -3.0          # [mine] the swell's last quarter beat sits this far under the groove (None: peak-normalised as on main).
+                                              # Peak-normalised, the swell sat 10-15 dB under the build floor's fill and was masked by it (suck_back's
+                                              # fx_audible signature: 0.2-0.4 dB rise, -30.3..-30.6 dBFS fill on 4 test fixtures, CI on PR #463).
+                                              # At -3 it can raise the intro's 300-3000 Hz share (mud); mud is advisory (DJAI-435, intro_qa.ADVISORY)
 LOW_MONO_HZ = 150.0                           # DJAI-430: the intro's Side under this is removed (the bass is mono)
 RUMBLE_HZ = 28.0                              # DJAI-430: zero-phase 2nd-order high-pass on the intro (no sub rumble, no DC)
 # DJAI-432: the last bar takes one of two shapes. "riser": the floor above, a wedge that grows and brightens to beat 4 and
@@ -126,7 +132,7 @@ def loudness_makeup(ref: np.ndarray, y: np.ndarray, rate: int, entry: int, peak:
 # --------------------------------------------------------------------------------------- loop-shaping effects
 def shape_loop(loop: np.ndarray, rate: int, entry: int, beat: int, mute_start: int, effects: list[str]) -> tuple[
         np.ndarray, list[str]]:
-    """The effects that change the loop itself, before the mute: the HPF sweep (``mix.effects.hp_sweep``, 30 -> 600 Hz)
+    """The effects that change the loop itself, before the mute: the HPF sweep (``mix.effects.hp_sweep``, 30 -> 1200 Hz)
     over the 2 bars before ``mute_start``; the width collapse over the last 2 bars. Returns the loop and the flags
     (``mono_loop`` when the width collapse had nothing to collapse)."""
     y, flags = np.array(loop, copy=True), []
@@ -250,7 +256,8 @@ def suck_back_layer(first_beat: np.ndarray, rate: int, entry: int, beat: int, re
     padded with 1.5 s of silence, through the reverb (room 0.85, damping 0.4), reversed, trimmed to exactly 2 beats,
     high-passed at 250 Hz, faded in exponentially from -36 to -6 dBFS (of its peak); it ends at the entry with a hard cut.
     ``ref_db`` (the loop's groove level, dBFS mono RMS): the same 30 dB swell is placed so its last quarter beat sits
-    ``SUCK_END_REL_DB`` under it, whatever the crest factor of the reverb tail (peak-normalised, it sat far under the loop)."""
+    ``SUCK_END_REL_DB`` under it, whatever the crest factor of the reverb tail (peak-normalised, it sat far under the loop),
+    after a ``SUCK_LP_HZ`` low-pass (nothing over 12 kHz at the hard cut, where the splice check listens for a click)."""
     x = np.concatenate([first_beat, np.zeros((int(REVERB_TAIL_S * rate), 2), np.float32)])
     y = (x + freeverb(x, rate) * 8.0)[::-1][-2 * beat:]
     y = sosfilt(butter(4, SUCK_HP_HZ, "high", fs=rate, output="sos"), y, axis=0)
@@ -258,6 +265,7 @@ def suck_back_layer(first_beat: np.ndarray, rate: int, entry: int, beat: int, re
     db = np.linspace(SUCK_DB[0], SUCK_DB[1], 2 * beat)
     y = (y * (10 ** (db / 20))[:, None]).astype(np.float32)
     if ref_db is not None:
+        y = sosfilt(butter(4, SUCK_LP_HZ, "low", fs=rate, output="sos"), y.astype(np.float64), axis=0).astype(np.float32)
         end = _level_db(to_mono(y[-max(1, beat // 4):]))
         if end > -100.0:
             y = y * np.float32(10 ** ((ref_db + SUCK_END_REL_DB - end) / 20))

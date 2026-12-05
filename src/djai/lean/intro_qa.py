@@ -140,6 +140,12 @@ class CheckResult:
                 "detail": self.detail}
 
 
+# DJAI-435 (owner, 5 Dec 2026): mud and loudness are advisory. They are measured and reported (``QAReport.advisory``, the
+# report's "advisory" list) but never fail a song, refuse an intro, trigger a fallback tier, or veto a last-bar build or
+# effect; the owner's findings are the last bar and the missing effect, never mud or loudness.
+ADVISORY = ("mud", "loudness")
+
+
 @dataclass
 class QAReport:
     checks: dict[str, CheckResult]
@@ -147,14 +153,20 @@ class QAReport:
 
     @property
     def passed(self) -> bool:
-        return all(c.passed for c in self.checks.values())
+        """Every blocking check passed (``ADVISORY`` checks are measured and reported, never blocking: DJAI-435)."""
+        return not self.failed
 
     @property
     def failed(self) -> list[str]:
-        return [k for k, c in self.checks.items() if not c.passed]
+        return [k for k, c in self.checks.items() if not c.passed and k not in ADVISORY]
+
+    @property
+    def advisory(self) -> list[str]:
+        """The advisory checks that did not pass (DJAI-435): reported beside the result, never a failure."""
+        return [k for k, c in self.checks.items() if not c.passed and k in ADVISORY]
 
     def to_json(self) -> dict:
-        return {"passed": self.passed, "failed": self.failed, "png": self.png,
+        return {"passed": self.passed, "failed": self.failed, "advisory": self.advisory, "png": self.png,
                 "checks": {k: c.to_json() for k, c in self.checks.items()}}
 
 
