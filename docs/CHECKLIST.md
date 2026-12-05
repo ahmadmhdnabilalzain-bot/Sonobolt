@@ -506,3 +506,4 @@ Includes track analysis.
 - [ ] DJAI-440 Owner, 5 Dec: "Thats too tight. We need to be realistic with tolerance"; "Within 1 bpm it should be fine as tolerance" (drift, tempo change); "Up to 100 ms is fine" (read as grid error). Limits loosened after PR #463; measured error stays in reports. Planned.
 - [ ] DJAI-441 Owner, 5 Dec: check all parameters and tolerances; be realistic for old and live recordings, not a free pass; the rejection count is far too high. Inventory and real-song diagnosis running. In progress.
 - [x] DJAI-442 Owner, 5 Dec: "Not_4_4? What is that". Answered (bar spread over 3 %); limit audited under DJAI-441. Answered.
+- [ ] DJAI-443 Owner, 5 Dec: audit only the generated intro and its join, not the whole song; a song that drifts after the entry (Dancing Queen, about 100 to 101 BPM) is fine; the intro is fixed at the entry's tempo. Whole-song drift and later tempo changes become advisory; loop retimed to the entry tempo. Planned.
