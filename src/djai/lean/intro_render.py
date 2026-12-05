@@ -556,6 +556,23 @@ def fx_timeline(edit) -> list[dict]:
     return out
 
 
+def _save_review_data(rv: dict, path: Path) -> None:
+    """The review numbers beside the picture, so ``intro_verdict`` judges the real measurements and not a re-estimate."""
+    import json
+
+    def plain(v):
+        if isinstance(v, dict):
+            return {str(k): plain(x) for k, x in v.items()}
+        if isinstance(v, (list, tuple)):
+            return [plain(x) for x in v]
+        if hasattr(v, "item") and getattr(v, "ndim", 1) == 0:
+            return v.item()
+        if hasattr(v, "tolist"):
+            return v.tolist()
+        return v if isinstance(v, (str, int, float, bool)) or v is None else str(v)
+    path.write_text(json.dumps(plain(rv), indent=1))
+
+
 def _write_review(song: Path, out_dir: Path, rep: dict, edit, audio, *, status: str, reason: str | None) -> None:
     """The review picture and page of every edit that was built, whatever its status (DJAI-411, 419-422); never a gate.
     A refused try gets ``<stem>_refused_try.wav``, never ``<stem>_edit.wav``."""
@@ -564,6 +581,7 @@ def _write_review(song: Path, out_dir: Path, rep: dict, edit, audio, *, status: 
         title = f"{song.stem}: ok" if status == "ok" else f"{song.stem}: {status.upper().replace('_', ' ')} {reason or ''}".strip()
         rv = intro_review.render_edit_review(edit, {**rep, "fx_timeline": fx_timeline(edit)}, out_dir / f"{song.stem}_review.png", title=title)
         rep["review_png"] = rv["png"]
+        _save_review_data(rv, out_dir / f"{song.stem}_review_data.json")   # the numbers the code verdict reads (DJAI-434)
         wav = out_dir / f"{song.stem}_edit.wav"
         if status == "refused":
             wav = out_dir / f"{song.stem}_refused_try.wav"

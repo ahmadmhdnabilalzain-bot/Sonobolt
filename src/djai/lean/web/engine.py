@@ -118,7 +118,7 @@ class LeanEngine:
         from djai.lean import cli      # deferred: the web layer must not load the audio stack at import
         cli.MVSEP_ROOT = None        # analyses exist already; build_deck only reads them
         # ``version`` ("clean" | "explicit", the customer's choice) is accepted and not used yet: the clean edit is built separately
-        args = argparse.Namespace(songs=songs, work=work, out=out, overlap=8, style="djedit", ceiling=-3.0,
+        args = argparse.Namespace(songs=songs, work=work, out=out, overlap=8, style="djedit", ceiling=-6.0,
                                   mvsep_root=None, revise=self.revise_rounds)
         if not self.revise_rounds:
             return cli.render_songs(args)

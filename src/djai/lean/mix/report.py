@@ -163,8 +163,8 @@ def build_report(st: RenderState, master: np.ndarray, lim: dict, gain_db: float,
         "duration_s": n_frames / rate, "events": events,
         "transition_fx": [r["effect"] for r in riser_levels],
         "master": {"uniform_gain_db": gain_db, "wav_true_peak_dbtp": wav_tp,
-                   "mp3_true_peak_dbtp": mp3_tp, "ceiling_dbtp": ceiling_dbtp,
-                   "compression": False, "limiting": True, "limiter": lim,
+                   "mp3_true_peak_dbtp": mp3_tp, "ceiling_dbtp": st.master_ceiling_dbtp,
+                   "compression": False, "limiting": True, "limiter": lim, "mastering": lim.get("mastering"),
                    "overlap_rides": rides, "risers": riser_levels, "join_lift_guard": lift_rows},
         # each bar's planned tempo: the song's recorded tempo (5-bar median) x the DJ's
         # pitch ratio, so a song's own tempo changes show here; the DJ's moves alone

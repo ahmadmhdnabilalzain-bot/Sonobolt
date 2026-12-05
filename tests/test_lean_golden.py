@@ -164,7 +164,8 @@ def render_golden_set(out: Path, *, ride: bool = True) -> dict:
                  _song("charlie", 100.0, 20, 3, 98.0, exit_bar=16),                 # tempo cut
                  _song("delta", 128.0, 16, 4, 130.81, stem_intro=True)]
         return render(decks, plan(decks, overlap=8, allow_cuts=True, rate=RATE,
-                                  techniques=[EXIT_BLEND, BIG_GAP, TEMPO_CUT]), out, rate=RATE)
+                                  techniques=[EXIT_BLEND, BIG_GAP, TEMPO_CUT]), out, rate=RATE,
+                      master=False)       # the golden pins the engine's own levels; mastering has tests/test_lean_mastering.py
 
 
 @pytest.fixture(scope="module")
