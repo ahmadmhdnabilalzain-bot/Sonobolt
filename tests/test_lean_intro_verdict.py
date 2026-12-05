@@ -60,7 +60,7 @@ def clean() -> dict:
             "t": t,
             "lufs": [-30.0 if x < 1.9 else v for x, v in zip(t, lufs)],
         },
-        "clipping": {"thresh_dbtp": -0.3, "ticks": []},
+        "clipping": {"thresh_dbtp": -1.0, "ticks": []},
         "silences": [],
     }
 
@@ -81,6 +81,7 @@ def test_clean_passes():
     assert (
         v["failed"] == [] and v["unmeasured"] == [] and v["pass"] and v["last_bar_pass"]
     )
+    assert v["notes"] == [] and v["reasons"] == []
     assert set(v["checks"]) == set(iv.CHECKS)
     assert all(
         c["passed"] is True and c["rubric"] and c["limit"] for c in v["checks"].values()
@@ -114,8 +115,8 @@ CASES = [
     ("energy_ramp", mutate(("mix", "level", "ramp_db"), 1.0)),
     ("loudness_slam", slam),
     ("clipping", mutate(("clipping", "ticks"), [{"t": 1.0, "dbtp": -0.5}])),
-    ("dead_air", mutate(("intro", "dead_air_s"), 0.5)),
-    ("silent_hole", mutate(("silences",), [[3.0, 3.4]])),
+    ("dead_air", mutate(("intro", "dead_air_s"), 0.08)),
+    ("silent_hole", mutate(("silences",), [[3.0, 3.4]])),      # before the switch (3.8 s): our intro
     ("seam_clicks", mutate(("seam", "click_count"), 1)),
     ("phase_cancel", mutate(("seam", "mono_low_loss_db"), -8.0)),
     ("lead_in", mutate(("seam", "first_kick", "lead_in"), False)),
@@ -134,22 +135,109 @@ CASES = [
 ]
 
 
+# DJAI-444 / DJAI-435: these measure the original recording or loudness, so crossing the limit is a note, never a failure
+NOTE_ONLY = {
+    "stripped_start": "advisory",
+    "energy_ramp": "advisory",
+    "loudness_slam": "advisory",
+    "dc_offset": "source",
+    "noise_floor": "source",
+    "lb_first_transient": "source",
+}
+
+
 def test_every_check_has_a_case():
     assert {c for c, _ in CASES} == set(iv.CHECKS)
 
 
 @pytest.mark.parametrize("cid,change", CASES, ids=[c for c, _ in CASES])
-def test_check_fails_when_number_crosses_limit(cid, change):
+def test_check_fails_or_notes_when_number_crosses_limit(cid, change):
     d = change(copy.deepcopy(clean()))
     v = iv.verdict(d)
+    c = v["checks"][cid]
+    assert c["passed"] is False
+    if cid in NOTE_ONLY:
+        assert c["scope"] == NOTE_ONLY[cid] and c["status"] == "note"
+        assert v["failed"] == [] and v["pass"] and v["last_bar_pass"]
+        assert [n["check"] for n in v["notes"]] == [cid]
+        return
+    assert c["scope"] == "intro" and c["status"] == "fail"
     assert v["failed"] == [cid], v["failed"]
     assert not v["pass"]
-    assert v["checks"][cid]["passed"] is False
     assert (cid in v["last_bar_failed"]) == cid.startswith("lb_")
     assert v["last_bar_pass"] == (not cid.startswith("lb_"))
 
 
-def test_missing_measurement_is_unmeasured_not_a_pass():
+@pytest.mark.parametrize("cid,change", CASES, ids=[c for c, _ in CASES])
+def test_every_failure_and_note_says_check_measured_limit_time_and_bar_beat(cid, change):
+    """DJAI-437: the exact reason is in the text, never a bare check id."""
+    v = iv.verdict(change(copy.deepcopy(clean())))
+    text = v["checks"][cid]["text"]
+    assert text.startswith(cid) and "measured" in text and "limit" in text and "where:" in text
+    assert "bar " in text and " beat " in text and " s" in text, text
+    assert (text in v["reasons"]) == (cid not in NOTE_ONLY)
+    assert (text in [n["text"] for n in v["notes"]]) == (cid in NOTE_ONLY)
+
+
+def test_tolerances_are_50_ms():
+    """DJAI-445 / DJAI-447: 50 ms for the kick grid, the first transient and the silence in our intro."""
+    assert iv.KICK_TOL_MS == 50.0 and iv.FIRST_TRANSIENT_MAX_MS == 50.0 and iv.DEAD_AIR_MAX_S == 0.05
+    assert iv.CLIP_DBTP_MAX == -1.0
+    ok = clean()
+    ok["intro"]["dead_air_s"] = 0.05
+    assert iv.verdict(ok)["checks"]["dead_air"]["passed"] is True
+    ok["intro"]["dead_air_s"] = 0.051
+    assert iv.verdict(ok)["failed"] == ["dead_air"]
+
+
+def test_a_timing_error_above_25_ms_inside_the_limit_is_an_advisory_note_on_a_passing_check():
+    d = clean()
+    d["kicks"]["marks"] = [{"beat_s": 5.7, "attack_s": 5.74, "offset_ms": 40.0, "flagged": False}]
+    d["last_bar"]["first_transient"].update(offset_ms=30.0, flag=False)
+    v = iv.verdict(d)
+    assert v["pass"] and v["failed"] == []
+    k, t = v["checks"]["grid_kicks"], v["checks"]["lb_first_transient"]
+    assert k["status"] == "pass" and k["measured"]["max_abs_offset_ms"] == 40.0
+    assert "+40.0 ms" in k["text"] and "5.740 s (bar" in k["text"] and "25 ms" in k["text"]
+    assert t["status"] == "pass" and "+30.0 ms" in t["text"]
+    d["last_bar"]["first_transient"].update(offset_ms=20.0)
+    assert iv.verdict(d)["checks"]["lb_first_transient"]["text"] == ""        # inside 25 ms: no note
+
+
+def test_a_click_at_a_loop_join_is_a_failure_with_its_time_and_bar_beat():
+    d = clean()
+    d["seam"]["click_count"] = 1
+    d["seam"]["clicks"] = [{"t": 1.9, "ratio": 9.0, "click": True}]
+    v = iv.verdict(d)
+    assert v["failed"] == ["seam_clicks"]
+    assert "click at 1.900 s (bar 2 beat 1)" in v["checks"]["seam_clicks"]["text"]
+
+
+def test_a_gap_or_clipping_inside_the_untouched_song_body_is_a_note_not_a_failure():
+    d = clean()
+    d["silences"] = [[10.0, 10.4]]                                     # after the switch (3.8 s): the original recording
+    d["clipping"]["ticks"] = [{"t": 20.0, "dbtp": -0.2}]
+    v = iv.verdict(d)
+    assert v["pass"] and v["failed"] == []
+    assert {n["check"] for n in v["notes"]} == {"silent_hole", "clipping"}
+    assert v["checks"]["silent_hole"]["scope"] == v["checks"]["clipping"]["scope"] == "source"
+    assert "10.000 s" in v["checks"]["silent_hole"]["text"] and "20.000 s" in v["checks"]["clipping"]["text"]
+    d["clipping"]["ticks"].append({"t": 2.0, "dbtp": -0.5})            # one tick in the intro we generate: a hard failure
+    d["silences"].append([2.0, 2.3])
+    assert set(iv.verdict(d)["failed"]) == {"silent_hole", "clipping"}
+
+
+def test_the_peak_ceiling_is_minus_1_dbtp_and_an_old_review_threshold_is_not_trusted():
+    d = clean()
+    d["clipping"]["ticks"] = [{"t": 1.0, "dbtp": -0.8}]
+    assert iv.verdict(d)["failed"] == ["clipping"]
+    d["clipping"] = {"thresh_dbtp": -0.3, "ticks": []}                 # only ticks above -0.3 were recorded: cannot say none are over -1
+    v = iv.verdict(d)
+    assert v["checks"]["clipping"]["passed"] is None and v["failed"] == []
+
+
+def test_missing_measurement_is_a_note_not_a_failure():
+    """DJAI-444: "not measured" is a note, not a failure; a review where nothing was measured still passes nothing."""
     d = clean()
     del d["last_bar"]["beat4_peak_dbfs"]
     del d["seam"]["click_count"]
@@ -157,14 +245,25 @@ def test_missing_measurement_is_unmeasured_not_a_pass():
     assert (
         v["checks"]["lb_headroom"]["passed"] is None
         and v["checks"]["lb_headroom"]["reason"] == "not measured"
+        and v["checks"]["lb_headroom"]["status"] == "note"
     )
     assert set(v["unmeasured"]) == {"lb_headroom", "seam_clicks"}
-    assert v["failed"] == [] and v["pass"] is False and v["last_bar_pass"] is False
+    assert v["failed"] == [] and v["pass"] is True and v["last_bar_pass"] is True
+    assert {n["check"] for n in v["notes"]} == {"lb_headroom", "seam_clicks"}
+    assert all("not measured" in n["text"] and "where:" in n["text"] for n in v["notes"])
 
 
-def test_empty_review_is_all_unmeasured():
+def test_empty_review_is_all_unmeasured_and_passes_nothing():
     v = iv.verdict({"song": "x", "status": "ok"})
-    assert v["pass"] is False and len(v["unmeasured"]) == len(iv.CHECKS)
+    assert v["pass"] is False and len(v["unmeasured"]) == len(iv.CHECKS) and v["failed"] == []
+
+
+def test_the_table_prints_the_reasons_and_notes():
+    d = clean()
+    d["last_bar"]["kind"] = "flat (flag)"
+    d["seam"]["noise_floor_db"] = -40.0
+    out = iv.format_table({"s": iv.verdict(d)})
+    assert "lb_shape FAILED" in out and "noise_floor note" in out and "never a failure" in out
 
 
 def test_cli_writes_verdicts_and_exit_code(tmp_path, capsys):

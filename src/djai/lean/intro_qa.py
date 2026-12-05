@@ -40,8 +40,9 @@ PREROLL_S = 0.010                 # rule 9 pre-roll in front of beat 1
 GRID_WINDOW_S = 45.0              # re-track this much of the export
 KICK_BAND = (20.0, 150.0)
 KICK_TAU_MS = 2.0              # [DJAI-428] the loop placement (intro_loop.ATTACK_TAU_MS) and the review measure attacks with it
-FIRST_BEAT_TOL_S = 0.015          # [owner] +-15 ms
-ENTRY_TOL_S = 0.005               # [owner +-5 ms; 2 ms refused real audio, where attack detection jitters a few ms (song 05)]
+FIRST_BEAT_TOL_S = 0.050          # [owner DJAI-445] every timing-alignment tolerance is 50 ms (was 15 ms)
+ENTRY_TOL_S = 0.050               # [owner DJAI-445] 50 ms (was 5 ms; 2 ms refused real audio, where attack detection jitters a few ms, song 05)
+TIMING_NOTE_S = 0.025             # [owner DJAI-445] a measured timing error above this is reported as an advisory note, never a failure
 HANDOVER_BANDS = {"sub": (30.0, 100.0), "low": (100.0, 400.0), "mid": (400.0, 4000.0)}
 HANDOVER_BARS = 2                 # the song's first bars the bed is compared with (the render trims to the same window)
 HANDOVER_DB = 4.0                 # [proposal] per band, the loop bed may be at most this much over the first beats of the song
@@ -49,17 +50,16 @@ HANDOVER_LOW_DB = 12.0            # [proposal] ... and at most this much under i
 DROPOUT_S = 0.050                 # analysis window
 DROPOUT_SLACK_S = 0.050           # [proposal] a silent run longer than the loop's own longest gap by more than this is a hole ...
 DROPOUT_DBFS = -60.0              # ... (silent = a 50 ms window under this level), unless it is the specified last-beat mute or the source has it
-ENTRY_OWN_ATTACK_S = 0.060        # the entry beat's own attack counts when it is this close to where the entry should be
+ENTRY_OWN_ATTACK_S = 0.120        # the entry beat's own attack counts when it is this close to where the entry should be (more than twice the 50 ms entry tolerance, DJAI-445: at 60 ms a 55-70 ms error fell back to the fitted line and read as 0; still under half a beat)
 KICK_FLOOR_DBFS = -50.0           # [proposal] kick-band (20-150 Hz) RMS of the first 45 s under this: nothing to track, fails closed
 MIN_VALID_BEATS = 8               # [proposal] fewer beats with an attack than this: the check cannot judge, it fails closed
-SPLICE_HALF_S = 0.005             # +-5 ms around a splice
+SPLICE_HALF_S = 0.050             # [owner DJAI-447] measurement window 50 ms either side of a splice (was +-5 ms); the click check (intro_review.click_count, intro_verdict CLICK_MAX) keeps its own 5 ms zone
 SPLICE_RATIO_MAX = 1.5            # [owner] 1.5, in the kick-safe form (against one bar earlier)
 HF_HZ = 12000.0
 HF_MARGIN_DB = 3.0                # [mine]
 LUFS_BAND = (-2.5, 0.5)           # [owner] intro minus body
 FILE_LUFS_TOL = 1.0               # [plan 7.7] whole file vs source
-PEAK_SLACK_DB = 0.1               # whole-file true peak <= source + this
-PEAK_CEIL_DBTP = -0.3             # and <= this
+PEAK_CEIL_DBTP = -1.0             # [owner DJAI-447] one ceiling, -1 dBTP, for the intro we generate (was -0.3 and source + 0.1); peaks in the untouched song body are a note
 BODY_BARS = 16
 MUD_MARGIN_DB = 6.0               # [mine] "clearly lower"
 MUD_BAND = (300.0, 3000.0)
@@ -73,7 +73,7 @@ FILL_BAND = (300.0, 12000.0)      # what an effect leaves in the beat where the 
 RAMP_MIN_BARS = 1.0               # [DJAI-408, owner: "sudden switch"] the intro leaves its steady state >= 1 bar before the entry ...
 RAMP_DROP_DB = 6.0                # [mine] ... a band is "left" when it is this far under its steady level
 STEADY_GAP_BARS = 2.5             # [mine] the steady level is the median over the intro up to this long before the entry
-SWEEP_DROP_DB = 12.0              # [mine, no data] HPF sweep: low+sub falls this far by the beat before the mute ...
+SWEEP_DROP_DB = 8.0               # [proposal, no data; was 12 (a guess): a false 'inaudible' flag drops the effect the owner asked for] HPF sweep: low+sub falls this far by the beat before the mute ...
 SWEEP_MID_FRAC = 1 / 3            # ... and a third of that by one bar before the entry (progressive, not a notch)
 SWEEP_BACKSLIDE_DB = 3.0          # ... and never climbs back by more than this on the way
 SWEEP_RESTORE_DB = 6.0            # the low band is back at the entry by this much over its level just before the mute
@@ -82,9 +82,9 @@ GAP_DB = -60.0                    # [DJAI-405, DJAI-408] no run of frames under 
 GAP_MAX_S = 0.05                  # ... this long before the entry (a bare mute is a silent gap)
 GAP_FRAME_S = 0.005
 GAP_SLACK_S = 0.05                # a loop that is silent between its hits may have a gap up to twice its steady one plus this near the entry
-WIDTH_DROP_DB = 6.0               # [mine] width collapse: Side/Mid falls this far by the beat before the mute (2 dB by one bar out)
+WIDTH_DROP_DB = 4.0               # [proposal, no data; was 6 (a guess)] width collapse: Side/Mid falls this far by the beat before the mute (2 dB by one bar out)
 DROPOUT_DROP_DB = 6.0             # [mine] bass drop-out: low+sub in the two drop beats vs the beat before them
-SWELL_RISE_DB = 3.0               # [mine] suck-back: the swell rises this much across the muted beat ...
+SWELL_RISE_DB = 2.0               # [proposal, no data; was 3 (a guess)] suck-back: the swell rises this much across the muted beat ...
 SWELL_LOUD_DBFS = -30.0           # ... unless something (a vocal pickup) already fills the beat at this level
 FILL_FLOOR_DBFS = -55.0           # [mine] something is heard in the muted beat (riser, roll, swell, scratch, echo)
 FX_FRAME_BEATS = 1.0              # band levels are measured on one-beat frames (a kick per frame, so the series is smooth), hop a quarter beat
@@ -127,6 +127,18 @@ class Edit:
         return None if self.source is None else self.source[int(round(self.source_lead_s * self.rate)):]
 
 
+def where_text(t: float, entry_s: float, bar_s: float) -> str:
+    """``12.345 s (bar 5 beat 2)``: the time in the output and its bar.beat (DJAI-437). Bar 1 starts ``round(entry/bar)``
+    bars before the switch, so the switch is bar N+1 beat 1 of an N-bar intro; a time before bar 1 reads as bar 0 or less."""
+    if not bar_s or bar_s <= 0:
+        return f"{t:.3f} s"
+    n = int(round(entry_s / bar_s))
+    k = (t - (entry_s - n * bar_s)) / bar_s
+    bar = int(np.floor(k + 1e-9))
+    beat = int(np.floor((k - bar) * 4 + 1e-9)) + 1
+    return f"{t:.3f} s (bar {bar + 1} beat {min(beat, 4)})"
+
+
 @dataclass
 class CheckResult:
     id: str
@@ -134,10 +146,11 @@ class CheckResult:
     measured: dict
     limit: str
     detail: str = ""
+    notes: list = field(default_factory=list)      # advisory notes that never fail the check (DJAI-444/445), each with its exact measurement
 
     def to_json(self) -> dict:
         return {"id": self.id, "passed": bool(self.passed), "measured": self.measured, "limit": self.limit,
-                "detail": self.detail}
+                "detail": self.detail, "notes": list(self.notes)}
 
 
 # DJAI-435 (owner, 5 Dec 2026): mud and loudness are advisory. They are measured and reported (``QAReport.advisory``, the
@@ -165,9 +178,27 @@ class QAReport:
         """The advisory checks that did not pass (DJAI-435): reported beside the result, never a failure."""
         return [k for k, c in self.checks.items() if not c.passed and k in ADVISORY]
 
+    @property
+    def reasons(self) -> list[dict]:
+        """Every failure, advisory miss and note in plain words (DJAI-437): ``{"check", "kind", "text"}`` with kind
+        ``failure`` (blocking), ``advisory`` (mud, loudness: DJAI-435) or ``note``. A failure or advisory text carries the
+        check name, the measured value, the limit, the time and the bar.beat (from the check's ``detail`` and ``limit``)."""
+        out = []
+        for k, c in self.checks.items():
+            if not c.passed:
+                kind = "advisory" if k in ADVISORY else "failure"
+                out.append({"check": k, "kind": kind, "text": f"{k} ({kind}): {c.detail or 'did not pass'} [limit: {c.limit}]"})
+            out += [{"check": k, "kind": "note", "text": f"{k} (note): {n}"} for n in c.notes]
+        return out
+
+    @property
+    def reason_text(self) -> str:
+        """One line per reason, for the report and the ``reason`` field (never a bare check id)."""
+        return "; ".join(r["text"] for r in self.reasons if r["kind"] == "failure")
+
     def to_json(self) -> dict:
         return {"passed": self.passed, "failed": self.failed, "advisory": self.advisory, "png": self.png,
-                "checks": {k: c.to_json() for k, c in self.checks.items()}}
+                "reasons": self.reasons, "checks": {k: c.to_json() for k, c in self.checks.items()}}
 
 
 def _mono(x: np.ndarray) -> np.ndarray:
@@ -211,7 +242,8 @@ def check_grid(edit: Edit) -> CheckResult:
     kick_db = _band_rms_db(edit.audio[:int(GRID_WINDOW_S * edit.rate)], edit.rate, KICK_BAND)
     m["kick_band_dbfs"] = round(kick_db, 1)
     if n < 8 or fit["line"] is None or kick_db < KICK_FLOOR_DBFS:
-        return CheckResult("grid", False, m, limit, "cannot judge: too few intro beats with a usable attack, or no "
+        return CheckResult("grid", False, m, limit, f"cannot judge: {n} beats, kick-band level {kick_db:.1f} dBFS (floor {KICK_FLOOR_DBFS:g}), "
+                                                    f"{fit['n_valid']} intro beats with an attack (need {MIN_VALID_BEATS}): too few usable attacks or no "
                                                     "kick-band energy to place them on (fails closed)")
     first_err = float(usable[0] - PREROLL_S)
     # the entry beat's own attack when it has one within 60 ms of where it should be; otherwise the fitted line of the
@@ -234,37 +266,64 @@ def check_grid(edit: Edit) -> CheckResult:
         m["grid_qa"] = {"ok_share": sm["ok_share"], "flagged": sm["flagged"]}
     except Exception:    # a witness must never break the gate
         m["grid_qa"] = None
-    fails = []
+    fails, notes = [], []
+    w_first, w_entry = where_text(float(usable[0]), edit.entry_s, edit.bar_s), where_text(edit.entry_s, edit.entry_s, edit.bar_s)
     if abs(first_err) > FIRST_BEAT_TOL_S:
-        fails.append(f"beat 1 is {first_err * 1e3:+.1f} ms from the pre-roll")
+        fails.append(f"beat 1 is {first_err * 1e3:+.1f} ms from the pre-roll (limit {FIRST_BEAT_TOL_S * 1e3:g} ms) at {w_first}")
+    elif abs(first_err) > TIMING_NOTE_S:
+        notes.append(f"beat 1 is {first_err * 1e3:+.1f} ms from the pre-roll at {w_first}: inside the {FIRST_BEAT_TOL_S * 1e3:g} ms limit, "
+                     f"above the {TIMING_NOTE_S * 1e3:g} ms advisory level")
     if abs(entry_err) > tol:
-        fails.append(f"song entry is {entry_err * 1e3:+.1f} ms off the bar grid of the intro")
+        fails.append(f"song entry is {entry_err * 1e3:+.1f} ms off the bar grid of the intro (limit {tol * 1e3:g} ms) at {w_entry}")
+    elif abs(entry_err) > TIMING_NOTE_S:
+        notes.append(f"song entry is {entry_err * 1e3:+.1f} ms off the bar grid at {w_entry}: inside the {tol * 1e3:g} ms limit, "
+                     f"above the {TIMING_NOTE_S * 1e3:g} ms advisory level")
     if not fit["ok"]:
-        fails.append(f"the beats do not fit one grid line ({fit['reason']})")
-    return CheckResult("grid", not fails, m, limit, "; ".join(fails))
+        fails.append(f"the intro beats do not fit one grid line: {fit['reason']} (median {fit['median_abs_ms']} ms, p90 {fit['p90_ms']} ms, "
+                     f"{fit['n_valid']} beats with an attack)")
+    return CheckResult("grid", not fails, m, limit, "; ".join(fails), notes)
 
 
 # --- 2 splice ------------------------------------------------------------------------------
 
-def _max_diff(x: np.ndarray, centre: float, rate: int) -> float:
-    i0 = max(1, int(round((centre - SPLICE_HALF_S) * rate)))
-    i1 = min(len(x), int(round((centre + SPLICE_HALF_S) * rate)))
+def _max_diff(x: np.ndarray, a: float, b: float, rate: int) -> float:
+    """Largest sample-to-sample step of ``x`` between ``a`` and ``b`` seconds."""
+    i0, i1 = max(1, int(round(a * rate))), min(len(x), int(round(b * rate)))
     return float(np.max(np.abs(np.diff(x[i0 - 1:i1])))) if i1 - i0 > 1 else 0.0
 
 
-def _hf_db(hp: np.ndarray, centre: float, rate: int) -> float:
-    i0, i1 = max(0, int(round((centre - SPLICE_HALF_S) * rate))), int(round((centre + SPLICE_HALF_S) * rate))
-    seg = hp[i0:i1]
+def _hf_db(hp: np.ndarray, a: float, b: float, rate: int) -> float:
+    seg = hp[max(0, int(round(a * rate))):int(round(b * rate))]
     return float(10 * np.log10(np.mean(seg * seg) + _EPS)) if len(seg) else -120.0
 
 
-SPLICE_LEAD_S = 0.020              # [DJAI-428 follow-up] the splice is also judged against the signal this long before it
+IDENTICAL_HALF_S = 0.005           # the "output is the source itself" test around the entry keeps +-5 ms (not a timing tolerance, DJAI-447)
+SPLICE_GUARD_S = 0.001             # the build reference window ends this long before the splice: it never contains the join
+
+
+def _after_half(edit: Edit, x: np.ndarray, s: float) -> float:
+    """How far after the splice the window reaches. ``SPLICE_HALF_S`` (50 ms) both sides, except at the hand-over into the song when
+    the output from 5 ms after the entry on is the source itself: that is the original's first hit (hotter than the loop's bar before
+    it, song 06), not a join we made, so the window stops ``IDENTICAL_HALF_S`` after the entry. The join itself, a click at the entry
+    sample, is inside both windows."""
+    if edit.source is None or edit.source_lead_s <= 0 or abs(s - edit.entry_s) > 1e-3:
+        return SPLICE_HALF_S
+    r = edit.rate
+    o0, o1 = int(round((s + IDENTICAL_HALF_S) * r)), int(round((s + SPLICE_HALF_S) * r))
+    i0 = int(round(edit.source_lead_s * r)) + (o0 - int(round(edit.entry_s * r)))
+    n = min(o1 - o0, len(x) - o0, len(edit.source) - i0)
+    if n < int(0.005 * r) or i0 < 0:
+        return SPLICE_HALF_S
+    seg, src = x[o0:o0 + n], _mono(edit.source[i0:i0 + n])
+    same = np.sqrt(np.mean((seg - src) ** 2)) <= 1e-3 * (np.sqrt(np.mean(src ** 2)) + _EPS)
+    return IDENTICAL_HALF_S if same else SPLICE_HALF_S
 
 
 def check_splice(edit: Edit) -> CheckResult:
     """Per splice: ``R = max|diff|`` of the +-5 ms window over the same window one bar earlier (the kick-safe form), plus
     the energy above 12 kHz. The owner's raw form (against the mean |diff| of the surrounding 50 ms) is reported."""
-    limit = f"R <= {SPLICE_RATIO_MAX:g}; >12 kHz energy <= reference + {HF_MARGIN_DB:g} dB (one bar earlier)"
+    limit = (f"R <= {SPLICE_RATIO_MAX:g}; >12 kHz energy <= reference + {HF_MARGIN_DB:g} dB (one bar earlier and the {2 * SPLICE_HALF_S * 1e3:g} ms "
+             f"before the splice), in a +-{SPLICE_HALF_S * 1e3:g} ms window")
     x = _mono(edit.audio)
     hp = sosfiltfilt(butter(4, HF_HZ, btype="high", fs=edit.rate, output="sos"), x) if edit.rate > 2.4 * HF_HZ else \
         np.zeros_like(x)
@@ -276,28 +335,35 @@ def check_splice(edit: Edit) -> CheckResult:
             continue
         if edit.source is not None and edit.source_lead_s > 0:
             # where the output in the window is the source itself (the crossfade ended before it) there is no splice to judge
-            i = int(round((s - SPLICE_HALF_S - edit.entry_s + edit.source_lead_s) * edit.rate))
-            j = i + int(round(2 * SPLICE_HALF_S * edit.rate))
-            o0 = int(round((s - SPLICE_HALF_S) * edit.rate))
+            # (this identity test keeps its own +-5 ms: it asks whether the crossfade ended before the entry, which the caller's source lead
+            # of 20 ms can show; it is not a timing tolerance)
+            h = IDENTICAL_HALF_S
+            i = int(round((s - h - edit.entry_s + edit.source_lead_s) * edit.rate))
+            j = i + int(round(2 * h * edit.rate))
+            o0 = int(round((s - h) * edit.rate))
             if i >= 0 and j <= len(edit.source) and np.sqrt(np.mean((x[o0:o0 + j - i] - _mono(edit.source[i:j])) ** 2)) \
                     <= 1e-3 * (np.sqrt(np.mean(_mono(edit.source[i:j]) ** 2)) + _EPS):
                 rows.append({"t_s": round(float(s), 4), "identical_to_source": True})
                 continue
-        md, md_ref = _max_diff(x, s, edit.rate), _max_diff(x, ref_t, edit.rate)
-        hf, hf_ref = _hf_db(hp, s, edit.rate), _hf_db(hp, ref_t, edit.rate)
-        # a deliberate build (riser, sweep) runs right up to the switch: it is judged against the signal just before the
-        # seam (SPLICE_LEAD_S earlier) as well as one bar earlier, and the louder of the two is the reference, so a build is
-        # not a click while a jump out of a quiet moment, or a spike over the build itself, still is
-        near = s - SPLICE_LEAD_S
-        if near - SPLICE_HALF_S >= 0:
-            md_ref, hf_ref = max(md_ref, _max_diff(x, near, edit.rate)), max(hf_ref, _hf_db(hp, near, edit.rate))
+        after = _after_half(edit, x, s)
+        win = lambda c: (c - SPLICE_HALF_S, c + after, edit.rate)                    # noqa: E731
+        md, md_ref = _max_diff(x, *win(s)), _max_diff(x, *win(ref_t))
+        hf, hf_ref = _hf_db(hp, *win(s)), _hf_db(hp, *win(ref_t))
+        # a deliberate build (riser, sweep) runs right up to the switch: it is judged against the 50 ms window just before the splice
+        # window as well as one bar earlier, and the louder of the two is the reference, so a build is not a click while a jump out
+        # of a quiet moment, or a spike over the build itself, still is. The build window is the 100 ms before the join and stops
+        # SPLICE_GUARD_S short of it, so it never holds the click it is a reference for.
+        if s - 2 * SPLICE_HALF_S >= 0:
+            near = (s - 2 * SPLICE_HALF_S, s - SPLICE_GUARD_S, edit.rate)
+            md_ref, hf_ref = max(md_ref, _max_diff(x, *near)), max(hf_ref, _hf_db(hp, *near))
         ratio = md / max(md_ref, 1e-9)
         i0, i1 = int((s - 0.05) * edit.rate), int((s + 0.05) * edit.rate)
         raw = md / max(float(np.mean(np.abs(np.diff(x[max(i0, 0):i1])))), 1e-9)
         rows.append({"t_s": round(float(s), 4), "ratio": round(ratio, 3), "hf_db_over_ref": round(hf - hf_ref, 2),
                      "raw_owner_ratio": round(raw, 2)})
         if ratio > SPLICE_RATIO_MAX or hf - hf_ref > HF_MARGIN_DB:
-            fails.append(f"splice at {s:.3f} s: R={ratio:.2f}, HF {hf - hf_ref:+.1f} dB")
+            fails.append(f"splice at {where_text(s, edit.entry_s, edit.bar_s)}: max sample jump is {ratio:.2f}x the reference (limit {SPLICE_RATIO_MAX:g}), "
+                         f"energy above {HF_HZ / 1e3:g} kHz is {hf - hf_ref:+.1f} dB over it (limit {HF_MARGIN_DB:g}), in a +-{SPLICE_HALF_S * 1e3:g} ms window")
     return CheckResult("splice", not fails, {"splices": rows}, limit, "; ".join(fails))
 
 
@@ -311,34 +377,43 @@ def true_peak(x: np.ndarray, rate: int) -> float:
 
 
 def check_loudness(edit: Edit) -> CheckResult:
-    limit = (f"intro - body in {LUFS_BAND[0]:g}..{LUFS_BAND[1]:+g} LU; true peak <= max(source, {PEAK_CEIL_DBTP:g} dBTP) + {PEAK_SLACK_DB:g} dB; file LUFS within +-{FILE_LUFS_TOL:g} of the source")
+    """Advisory (DJAI-435). The true-peak ceiling is -1 dBTP, one rule, on the intro we generate (``audio[:entry]``, DJAI-447); a
+    peak in the untouched song body is a note with its time and bar.beat (DJAI-444), not a failure."""
+    limit = (f"intro - body in {LUFS_BAND[0]:g}..{LUFS_BAND[1]:+g} LU; true peak of the intro <= {PEAK_CEIL_DBTP:g} dBTP "
+             f"(the song body's peak is a note); file LUFS within +-{FILE_LUFS_TOL:g} of the source")
     r = edit.rate
     e = int(round(edit.entry_s * r))
     intro, body = edit.audio[:e], edit.audio[e:e + int(BODY_BARS * edit.bar_s * r)]
     li, lb = _lufs(intro, r), _lufs(body, r)
     m: dict = {"intro_lufs": None if li is None else round(li, 2), "body_lufs": None if lb is None else round(lb, 2)}
     if li is None or lb is None:
-        return CheckResult("loudness", False, m, limit, "cannot judge: intro or body too short or silent (fails closed)")
+        return CheckResult("loudness", False, m, limit, f"cannot judge: intro ({len(intro) / r:.2f} s) or body ({len(body) / r:.2f} s) too short or silent "
+                                                         "(fails closed)")
     delta = li - lb
     peak = true_peak(edit.audio, r)
-    m.update(intro_minus_body_lu=round(delta, 2), true_peak_dbtp=round(peak, 2))
-    fails = []
+    intro_peak = true_peak(intro, r)
+    m.update(intro_minus_body_lu=round(delta, 2), true_peak_dbtp=round(peak, 2), intro_true_peak_dbtp=round(intro_peak, 2))
+    fails, notes = [], []
     if not LUFS_BAND[0] <= delta <= LUFS_BAND[1]:
-        fails.append(f"intro is {delta:+.1f} LU from the body")
-    ceiling = PEAK_CEIL_DBTP
+        fails.append(f"intro is {delta:+.1f} LU from the body (limit {LUFS_BAND[0]:g}..{LUFS_BAND[1]:+g} LU), measured over the whole intro 0 to "
+                     f"{where_text(edit.entry_s, edit.entry_s, edit.bar_s)}")
+    if intro_peak > PEAK_CEIL_DBTP:
+        fails.append(f"true peak of the intro is {intro_peak:.2f} dBTP (limit {PEAK_CEIL_DBTP:g} dBTP), somewhere in 0 to "
+                     f"{where_text(edit.entry_s, edit.entry_s, edit.bar_s)}")
+    if len(edit.audio) > e:
+        body_peak = true_peak(edit.audio[e:], r)
+        m["body_true_peak_dbtp"] = round(body_peak, 2)
+        if body_peak > PEAK_CEIL_DBTP:
+            notes.append(f"the song body peaks at {body_peak:.2f} dBTP, over {PEAK_CEIL_DBTP:g} dBTP; it is the original recording, not our intro")
     if edit.source is not None:
         sp, sl, fl = true_peak(edit.source_body, r), _lufs(edit.source_body, r), _lufs(edit.audio, r)
         m.update(source_true_peak_dbtp=round(sp, 2), file_minus_source_lu=None if sl is None or fl is None else
                  round(fl - sl, 2))
-        ceiling = max(sp, PEAK_CEIL_DBTP)        # a hot source as supplied (DJAI-389) is not refused for its own master
-    if peak > ceiling + PEAK_SLACK_DB:
-        fails.append(f"true peak {peak:.2f} dBTP is over max(source, {PEAK_CEIL_DBTP:g}) = {ceiling:.2f} dBTP (+{PEAK_SLACK_DB:g})")
-    if edit.source is not None:
         if sl is not None and fl is not None and abs(fl - sl) > FILE_LUFS_TOL:
-            fails.append(f"file loudness is {fl - sl:+.1f} LU from the source")
+            fails.append(f"file loudness is {fl - sl:+.1f} LU from the source (limit +-{FILE_LUFS_TOL:g} LU), whole file")
     else:
-        m["source"] = "not given: peak and LUFS compared with the ceiling only"
-    return CheckResult("loudness", not fails, m, limit, "; ".join(fails))
+        m["source"] = "not given: the intro peak and LUFS are compared with the ceiling only"
+    return CheckResult("loudness", not fails, m, limit, "; ".join(fails), notes)
 
 
 # --- 5 tease (PR-3) ------------------------------------------------------------------------
@@ -406,7 +481,7 @@ def check_mud(edit: Edit) -> CheckResult:
     intro = _without(edit.audio[:int(edit.entry_s * r)], r, 0.0, edit.skip_s)
     chorus = _chorus(edit)
     if len(intro) < r // 2 or chorus is None:
-        return CheckResult("mud", False, {}, limit, "cannot judge: intro or chorus too short (fails closed)")
+        return CheckResult("mud", False, {}, limit, f"cannot judge: intro {len(intro) / r:.2f} s or chorus too short (fails closed)")
 
     def r_mud(x):
         return _band_rms_db(x, r, MUD_BAND) - _band_rms_db(x, r, LOW_BAND)
@@ -417,9 +492,10 @@ def check_mud(edit: Edit) -> CheckResult:
     m = {"r_mud_intro_db": round(ri, 2), "r_mud_chorus_db": round(rc, 2), "lowend_correlation": round(rho, 3)}
     fails = []
     if ri > rc - MUD_MARGIN_DB:
-        fails.append(f"intro R_mud {ri:.1f} dB is not {MUD_MARGIN_DB:g} dB under the chorus {rc:.1f} dB")
+        fails.append(f"intro R_mud {ri:.1f} dB is not {MUD_MARGIN_DB:g} dB under the chorus {rc:.1f} dB (limit: at most {rc - MUD_MARGIN_DB:.1f} dB), "
+                     f"over the whole intro 0 to {where_text(edit.entry_s, edit.entry_s, edit.bar_s)}")
     if rho <= LOWEND_CORR_MIN:
-        fails.append(f"low-end L/R correlation {rho:.2f}")
+        fails.append(f"low-end L/R correlation {rho:.2f} (limit above {LOWEND_CORR_MIN:g}), over the whole intro")
     return CheckResult("mud", not fails, m, limit, "; ".join(fails))
 
 
@@ -510,7 +586,14 @@ def check_transition(edit: Edit) -> CheckResult:
     intro's steady level for a contiguous stretch of at least one bar. The mute beat counts (it is the last beat of it)."""
     t, bands, _ = _series(edit)
     r = ramp_span_bars(t, {k: bands[k] for k in ("low", "mid", "high")}, edit.entry_s, edit.bar_s, 60.0 / edit.bpm)
-    detail = "" if r["span_bars"] is not None else "the intro is too short to hold a steady level: cannot judge"
+    w = where_text(edit.entry_s, edit.entry_s, edit.bar_s)
+    if r["span_bars"] is None:
+        detail = "the intro is too short to hold a steady level: cannot judge"
+    elif not r["ok"]:
+        detail = (f"the intro leaves its steady state only {r['span_bars']:g} bars before the entry at {w} "
+                  f"(limit {RAMP_MIN_BARS:g} bar): a sudden switch")
+    else:
+        detail = ""
     return CheckResult("transition", r["ok"], {"span_bars": r["span_bars"]},
                        f"a band >= {RAMP_DROP_DB:g} dB under its steady level for >= {RAMP_MIN_BARS:g} bar before the entry", detail)
 
@@ -542,14 +625,21 @@ def fx_signature(effect: str, t: np.ndarray, bands: dict, sm_db: np.ndarray, edi
     return {"fill_dbfs": round(fill, 2), "ok": bool(fill >= FILL_FLOOR_DBFS)}
 
 
+def _fx_numbers(v: dict) -> str:
+    return ", ".join(f"{k} {x}" for k, x in v.items() if k != "ok" and x is not None) or "nothing measurable"
+
+
 def check_fx_audible(edit: Edit) -> CheckResult:
     """Every applied effect shows its signature (DJAI-408). A pass is not possible with an inaudible effect; with no effect
     applied the check passes and the ``transition`` gate carries the load."""
     t, bands, sm = _series(edit)
     sig = {fx: fx_signature(fx, t, bands, sm, edit) for fx in (edit.effects or [])}
     bad = [fx for fx, v in sig.items() if not v["ok"]]
-    return CheckResult("fx_audible", not bad, sig, "each applied effect shows its signature (docs/products/INTROS-V2.md)",
-                       "inaudible: " + ", ".join(bad) if bad else "")
+    w = where_text(edit.entry_s, edit.entry_s, edit.bar_s)
+    detail = "; ".join(f"{fx} not audible, measured {_fx_numbers(sig[fx])}, before the entry at {w}" for fx in bad)
+    return CheckResult("fx_audible", not bad, sig,
+                       f"each applied effect shows its signature (sweep {SWEEP_DROP_DB:g} dB, width {WIDTH_DROP_DB:g} dB, swell {SWELL_RISE_DB:g} dB "
+                       "[proposal, no listening data]; docs/products/INTROS-V2.md)", detail)
 
 
 
@@ -583,10 +673,13 @@ def check_no_gap(edit: Edit) -> CheckResult:
     base = max([r[1] for r in silent_runs(edit.audio, edit.rate, 2 * PREROLL_S, max(cut, 2 * PREROLL_S))], default=0.0)
     limit = GAP_MAX_S if base < GAP_MAX_S else 2 * base + GAP_SLACK_S   # the sweep deepens the gaps of a gated drum stem
     runs = [r for r in silent_runs(edit.audio, edit.rate, max(cut, 2 * PREROLL_S), e - 0.003) if r[1] >= limit]
+    first = runs[0] if runs else None
+    detail = "" if not runs else (f"silent run of {max(r[1] for r in runs) * 1e3:.0f} ms under {GAP_DB:g} dBFS (limit {limit * 1e3:.0f} ms), first at "
+                                  f"{where_text(first[0], e, bar)}")
     return CheckResult("no_gap", not runs, {"longest_s": max([r[1] for r in runs], default=0.0), "steady_longest_s": base,
                                             "runs": runs[:5]},
                        f"no run >= {GAP_MAX_S * 1000:g} ms (and none over twice the steady intro's own longest + 50 ms) under {GAP_DB:g} "
-                       "dBFS in the last 2.5 bars before the entry")
+                       "dBFS in the last 2.5 bars before the entry", detail)
 
 
 def diagnostic_png(edit: Edit, report: QAReport, out_dir: str | Path, stem: str = "edit") -> str:
@@ -645,13 +738,15 @@ def check_dropout(edit: Edit) -> CheckResult:
         if b - a > edit.loop_gap_s + DROPOUT_SLACK_S:                # no exemption: a bare muted beat is a hole (owner, 4 Dec)
             holes.append((round(a, 3), round(b, 3)))
     if holes:
-        fails.append(f"silence of {sum(b - a for a, b in holes) * 1e3:.0f} ms in the intro at {holes[0][0]} s")
+        fails.append(f"silence of {max(b - a for a, b in holes) * 1e3:.0f} ms in the intro, first at {where_text(holes[0][0], edit.entry_s, edit.bar_s)} "
+                     f"(limit {(edit.loop_gap_s + DROPOUT_SLACK_S) * 1e3:.0f} ms: the loop's own longest gap {edit.loop_gap_s * 1e3:.0f} ms + {DROPOUT_SLACK_S * 1e3:g} ms)")
     if edit.source is not None:
         n = min(len(edit.audio) - e, len(edit.source_body))
         src_quiet = {round(a, 2) for a, _ in _silent_runs(edit.source_body[:n], r)}
         extra = [a for a, b in _silent_runs(edit.audio[e:e + n], r) if b - a > DROPOUT_SLACK_S and round(a, 2) not in src_quiet]
         if extra:
-            fails.append(f"silence in the song part at +{extra[0]:.2f} s that the source does not have")
+            fails.append(f"silence in the song part at {where_text(edit.entry_s + extra[0], edit.entry_s, edit.bar_s)} that the source does not have "
+                         f"(limit {DROPOUT_SLACK_S * 1e3:g} ms)")
     return CheckResult("dropout", not fails, {"holes": holes}, limit, "; ".join(fails))
 
 
@@ -672,7 +767,8 @@ def check_handover(edit: Edit) -> CheckResult:
         d = _band_rms_db(before, r, band) - _band_rms_db(after, r, band)
         m[f"{name}_db"] = round(d, 2)
         if d > HANDOVER_DB or d < -HANDOVER_LOW_DB:
-            fails.append(f"{name} is {d:+.1f} dB at the entry")
+            fails.append(f"{name} band is {d:+.1f} dB between the loop bed and the song's first {HANDOVER_BARS} bars (limit -{HANDOVER_LOW_DB:g}..+{HANDOVER_DB:g} dB) "
+                         f"at the entry {where_text(edit.entry_s, edit.entry_s, edit.bar_s)}")
     return CheckResult("handover", not fails, m, limit, "; ".join(fails))
 
 

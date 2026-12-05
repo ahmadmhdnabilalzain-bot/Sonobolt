@@ -2,13 +2,22 @@
 
 ``verdict(review)`` takes the dict ``intro_review.review_data`` returns (the numbers the review picture is drawn from)
 and answers every picture-review rubric item that those numbers can measure with a named check:
-``{"pass", "failed", "unmeasured", "last_bar_pass", "checks": {id: {"passed", "measured", "limit", "rubric"}}}``.
+``{"pass", "failed", "notes", "unmeasured", "last_bar_pass", "checks": {id: {"passed", "scope", "status", "measured",
+"limit", "rubric", "where", "text"}}}``.
 
 Rules:
-- ``passed`` is True or False, or None with ``reason: "not measured"`` when a number the check needs is missing from the
-  review. Unmeasured is never a silent pass: the song's ``pass`` needs every check measured and passed.
-- The last bar matters most (owner, DJAI-432): its checks carry ``"priority": "last_bar"``, and any of them failing fails
-  the song, as does any other failing check; ``last_bar_pass`` reports them on their own.
+- ``passed`` is the raw measurement: True or False, or None with ``reason: "not measured"`` when a number the check needs is
+  missing from the review. What it *does* is set by ``scope`` and ``status`` (owner, DJAI-444):
+  ``scope`` ``intro`` = a defect in the intro we generate or its join (can fail the song); ``source`` = a property of the
+  original recording (noise floor, DC offset, a gap or peak in the untouched song body, the original's first transient):
+  never a failure, reported as a note with the exact measurement; ``advisory`` = loudness (DJAI-435): a note, never a failure.
+  ``status`` is ``pass``, ``fail`` (intro scope, ``passed`` False) or ``note`` (a source or advisory miss, or a number that
+  was not measured: "not measured" is a note, not a failure).
+- ``pass`` is True when no check has status ``fail`` and at least one check was measured (an empty review passes nothing).
+  The last bar matters most (owner, DJAI-432): its checks carry ``"priority": "last_bar"``; ``last_bar_pass`` reports them
+  on their own (no last-bar intro failure).
+- Every ``fail`` and ``note`` carries ``text``: the check, the measured value, the limit, the time and the bar.beat in plain
+  words (DJAI-437). A timing error above 25 ms that is still inside its 50 ms limit is a note on a passing check.
 - Every limit is tagged ``[owner DJAI-xxx]`` when the owner stated it, ``[mine]`` when it is an estimate. The numbers
   underneath are heuristics measured on the rendered audio, not probabilities. A pass means "none of these measured flags
   fired", not "listening accepted" (DJAI-433 keeps the listening step).
@@ -29,9 +38,8 @@ from pathlib import Path
 NOT_MEASURED = "not measured"
 
 # --- limits -------------------------------------------------------------------------------------------------------
-KICK_TOL_MS = (
-    20.0  # [owner DJAI-428/421] a kick this far off its grid line is off the grid
-)
+KICK_TOL_MS = 50.0  # [owner DJAI-445] a kick this far off its grid line is off the grid (was 20 ms, DJAI-428/421)
+TIMING_NOTE_MS = 25.0  # [owner DJAI-445] a measured timing error above this is an advisory note, never a failure
 KICK_FLAGGED_SHARE_MAX = 0.10  # [mine] share of kicks allowed beyond the tolerance (the owner gave 20 ms, not a share)
 KICK_MIN_FOUND = 4  # [mine] fewer kicks than this cannot judge a grid
 INTRO_BARS = (8, 16)  # [owner DJAI-428] an 8 or 16 bar phrase
@@ -41,9 +49,11 @@ FIRST_BAR_BELOW_MAIN_DB = (
 FALSE_DROP_DB = 3.0  # [mine] main part at least this far above the intro (same limit as intro_review)
 SLAM_LU = 6.0  # [mine] short-term loudness jump over the switch above this = a slam
 SLAM_WIN_S = 1.0  # [mine] window each side of the switch
-CLIP_DBTP_MAX = -1.0  # [owner DJAI-428] a true peak over this is clipping; the owner stated "-1 dBTP" via the coordinator
+CLIP_DBTP_MAX = -1.0  # [owner DJAI-428/447] a true peak of the intro over this is clipping: one rule, -1 dBTP, same as intro_qa.PEAK_CEIL_DBTP
 CLIP_TICKS_MAX = 0  # [mine] no tick allowed
-DEAD_AIR_MAX_S = 0.10  # [owner DJAI-428] "even half a second of silence throws off a DJ"; 0.1 s is [mine]
+DEAD_AIR_MAX_S = (
+    0.05  # [owner DJAI-447] silence in our intro is limited to 50 ms (was 0.1 s)
+)
 SILENT_HOLE_MAX = (
     0  # [owner DJAI-427] no silent hole before or after the switch (zoom window)
 )
@@ -65,9 +75,19 @@ LOW_CORR_MIN = 0.85  # [owner intro_qa.LOWEND_CORR_MIN] left/right low-band corr
 BEAT4_PEAK_MAX_DBFS = (
     -1.0
 )  # [owner DJAI-432] beat 4 under this: headroom for beat 1 of the original
-FIRST_TRANSIENT_MAX_MS = 10.0  # [owner DJAI-432] the original's first transient within about 10 ms of the grid line
+FIRST_TRANSIENT_MAX_MS = 50.0  # [owner DJAI-445] the original's first transient within 50 ms of the grid line (was 10 ms, DJAI-432); a note either way (DJAI-444)
 
 _LAST_BAR = "last_bar"
+
+# scope of each check (DJAI-444, DJAI-435): "intro" can fail; "source" and "advisory" are notes with the exact measurement.
+_SCOPE = {
+    "stripped_start": "advisory",
+    "energy_ramp": "advisory",
+    "loudness_slam": "advisory",  # loudness (DJAI-435)
+    "dc_offset": "source",
+    "noise_floor": "source",
+    "lb_first_transient": "source",  # measure the original (DJAI-444)
+}  # silent_hole and clipping split by time
 
 
 def _g(d, *path):
@@ -78,6 +98,18 @@ def _g(d, *path):
         else:
             return None
     return d
+
+
+def _at(r: dict, t) -> str:
+    """``12.345 s (bar 5 beat 2)`` for output time ``t`` in review ``r`` (DJAI-437); just the seconds when the review has no switch."""
+    from .intro_qa import where_text
+
+    sw, bar = _g(r, "switch_s"), _g(r, "bar_s")
+    if not _num(t):
+        return "time not recorded"
+    if not _num(sw) or not _num(bar) or bar <= 0:
+        return f"{float(t):.3f} s"
+    return where_text(float(t), float(sw), float(bar))
 
 
 def _num(v) -> bool:
@@ -92,8 +124,11 @@ def _res(
     *,
     priority: str | None = None,
     note: str | None = None,
+    scope: str | None = None,
 ) -> dict:
     out = {"passed": passed, "measured": measured, "limit": limit, "rubric": rubric}
+    if scope:
+        out["scope"] = scope
     if passed is None:
         out["reason"] = NOT_MEASURED
     if priority:
@@ -123,7 +158,7 @@ def _loud(review: dict):
 def _grid_kicks(r: dict) -> dict:
     lim = (
         f"at most {KICK_FLAGGED_SHARE_MAX:.0%} of kicks beyond {KICK_TOL_MS:g} ms from their grid line "
-        f"[owner DJAI-428/421 for 20 ms; share limit mine], at least {KICK_MIN_FOUND} kicks found"
+        f"[owner DJAI-445 for 50 ms; share limit mine], at least {KICK_MIN_FOUND} kicks found"
     )
     fl, of = _g(r, "kicks", "flagged"), _g(r, "kicks", "of")
     if not _num(fl) or not _num(of) or of < KICK_MIN_FOUND:
@@ -131,11 +166,28 @@ def _grid_kicks(r: dict) -> dict:
             None, {"flagged": fl, "of": of}, lim, "DJAI-428 1 (beat grid on the kicks)"
         )
     share = fl / of
+    m = {"flagged": fl, "of": of, "share": round(share, 3)}
+    marks = [
+        k
+        for k in (_g(r, "kicks", "marks") or [])
+        if isinstance(k, dict) and _num(k.get("offset_ms"))
+    ]
+    note = None
+    if marks:
+        worst = max(marks, key=lambda k: abs(k["offset_ms"]))
+        m["max_abs_offset_ms"] = round(abs(worst["offset_ms"]), 2)
+        m["worst_kick_s"] = worst.get("attack_s", worst.get("beat_s"))
+        if abs(worst["offset_ms"]) > TIMING_NOTE_MS:
+            note = (
+                f"advisory: the worst kick is {worst['offset_ms']:+.1f} ms off its grid line at "
+                f"{_at(r, m['worst_kick_s'])} (above {TIMING_NOTE_MS:g} ms; the failure limit is {KICK_TOL_MS:g} ms)"
+            )
     return _res(
         share <= KICK_FLAGGED_SHARE_MAX,
-        {"flagged": fl, "of": of, "share": round(share, 3)},
+        m,
         lim,
         "DJAI-428 1 (beat grid on the kicks)",
+        note=note,
     )
 
 
@@ -210,22 +262,58 @@ def _loudness_slam(r: dict) -> dict:
 
 def _clipping(r: dict) -> dict:
     lim = (
-        f"{CLIP_TICKS_MAX} true-peak ticks over the review's threshold ({CLIP_DBTP_MAX:g} dBTP asked by the owner via the coordinator; "
-        "the review records ticks only above its own threshold, -0.3 dBTP = intro_qa PEAK_CEIL_DBTP) [owner DJAI-428; count mine]"
+        f"{CLIP_TICKS_MAX} true-peak ticks over {CLIP_DBTP_MAX:g} dBTP in the intro we generate (before the switch) "
+        "[owner DJAI-428/447; count mine]; a tick in the untouched song body is a note"
     )
     ticks, thr = _g(r, "clipping", "ticks"), _g(r, "clipping", "thresh_dbtp")
     if not isinstance(ticks, list) or not _num(thr):
         return _res(None, {"thresh_dbtp": thr}, lim, "DJAI-428 3 (brickwall clipping)")
+    if (
+        thr > CLIP_DBTP_MAX + 1e-9
+    ):  # an older review recorded only the ticks above a looser threshold
+        return _res(
+            None,
+            {"thresh_dbtp": thr},
+            lim,
+            "DJAI-428 3 (brickwall clipping)",
+            note=f"the review recorded ticks only above {thr:g} dBTP, the limit is {CLIP_DBTP_MAX:g} dBTP",
+        )
+    sw = _g(r, "switch_s")
+    ticks = (
+        [c for c in ticks if isinstance(c, dict) and _num(c.get("t"))]
+        if ticks and isinstance(ticks[0], dict)
+        else ticks
+    )
+    intro = [c for c in ticks if not _num(sw) or not isinstance(c, dict) or c["t"] < sw]
+    body = [c for c in ticks if c not in intro]
+    m = {
+        "ticks_over": len(ticks),
+        "intro_ticks_over": len(intro),
+        "body_ticks_over": len(body),
+        "thresh_dbtp": thr,
+    }
+    first = (
+        (intro or body)[0]
+        if (intro or body) and isinstance((intro or body)[0], dict)
+        else None
+    )
+    if first is not None:
+        m["first_t"] = first["t"]
+        m["first_dbtp"] = first.get("dbtp")
     return _res(
-        len(ticks) <= CLIP_TICKS_MAX,
-        {"ticks_over": len(ticks), "thresh_dbtp": thr},
+        len(intro) <= CLIP_TICKS_MAX,
+        m,
         lim,
         "DJAI-428 3 (brickwall clipping)",
+        scope="intro" if intro or not body else "source",
+        note=None
+        if intro or not body
+        else f"{len(body)} tick(s) over {CLIP_DBTP_MAX:g} dBTP in the untouched song body (original recording)",
     )
 
 
 def _dead_air(r: dict) -> dict:
-    lim = f"first sound within {DEAD_AIR_MAX_S:g} s of the start [owner DJAI-428 for the rule; limit mine]"
+    lim = f"first sound within {DEAD_AIR_MAX_S:g} s of the start [owner DJAI-447: silence in our intro at most 50 ms]"
     v = _g(r, "intro", "dead_air_s")
     return _res(
         None if not _num(v) else v <= DEAD_AIR_MAX_S,
@@ -236,13 +324,39 @@ def _dead_air(r: dict) -> dict:
 
 
 def _silent_hole(r: dict) -> dict:
-    lim = f"{SILENT_HOLE_MAX} digital silences of 150 ms or more in the zoom window [owner DJAI-427]"
+    lim = (
+        f"{SILENT_HOLE_MAX} digital silences of 150 ms or more in the intro we generate (before the switch) [owner DJAI-427, DJAI-447]; "
+        "a gap inside the untouched song body is a note [owner DJAI-444]"
+    )
     s = _g(r, "silences")
+    if not isinstance(s, list):
+        return _res(
+            None,
+            {"silences": s},
+            lim,
+            "DJAI-427 (no silent hole before or after the switch)",
+        )
+    sw = _g(r, "switch_s")
+    pairs = [
+        x
+        for x in s
+        if isinstance(x, (list, tuple)) and len(x) == 2 and _num(x[0]) and _num(x[1])
+    ]
+    intro = [x for x in pairs if not _num(sw) or x[0] < sw]
+    body = [x for x in pairs if x not in intro]
+    m = {"silences": s, "intro_silences": len(intro), "body_silences": len(body)}
+    if intro or body:
+        a0, b0 = (intro or body)[0]
+        m["first_start_s"], m["first_length_s"] = a0, round(b0 - a0, 3)
     return _res(
-        None if not isinstance(s, list) else len(s) <= SILENT_HOLE_MAX,
-        {"silences": s},
+        len(intro) <= SILENT_HOLE_MAX,
+        m,
         lim,
         "DJAI-427 (no silent hole before or after the switch)",
+        scope="intro" if intro or not body else "source",
+        note=None
+        if intro or not body
+        else f"{len(body)} silent gap(s) in the untouched song body (original recording)",
     )
 
 
@@ -409,7 +523,10 @@ def _lb_bass_vocal(r: dict) -> dict:
 
 
 def _lb_first_transient(r: dict) -> dict:
-    lim = f"the original's first transient within {FIRST_TRANSIENT_MAX_MS:g} ms of the grid line, one spike [owner DJAI-432]"
+    lim = (
+        f"the original's first transient within {FIRST_TRANSIENT_MAX_MS:g} ms of the grid line, one spike [owner DJAI-445 for 50 ms, DJAI-432]; "
+        "it is the original recording, so a miss is a note [owner DJAI-444]"
+    )
     ft = _g(r, "last_bar", "first_transient")
     if not isinstance(ft, dict) or "flag" not in ft:
         return _res(
@@ -419,16 +536,24 @@ def _lb_first_transient(r: dict) -> dict:
             "DJAI-432 3 (micro-gap or overlap at the splice)",
             priority=_LAST_BAR,
         )
+    off = ft.get("offset_ms")
+    note = None
+    if not bool(ft["flag"]) and _num(off) and abs(off) > TIMING_NOTE_MS:
+        note = (
+            f"advisory: the original's first transient is {off:+.1f} ms from the grid line (above {TIMING_NOTE_MS:g} ms; "
+            f"the limit is {FIRST_TRANSIENT_MAX_MS:g} ms)"
+        )
     return _res(
         not bool(ft["flag"]),
         {
-            "offset_ms": ft.get("offset_ms"),
+            "offset_ms": off,
             "attacks": ft.get("attacks"),
             "kind": ft.get("kind"),
         },
         lim,
         "DJAI-432 3 (micro-gap or overlap at the splice)",
         priority=_LAST_BAR,
+        note=note,
     )
 
 
@@ -460,28 +585,143 @@ CHECKS = {
 }
 
 
+def _where(cid: str, r: dict, res: dict) -> str:
+    """Where in the output the check looked: the time and bar.beat of the offending spot when the review records it, else
+    the span it measured (DJAI-437)."""
+    sw, bar = _g(r, "switch_s"), _g(r, "bar_s")
+    m = res.get("measured") if isinstance(res.get("measured"), dict) else {}
+    if not _num(sw) or not _num(bar):
+        return "time not recorded in the review"
+    whole = f"the whole intro, {_at(r, 0.0)} to {_at(r, sw)}"
+    if cid == "grid_kicks":
+        return (
+            f"worst kick at {_at(r, m['worst_kick_s'])}"
+            if _num(m.get("worst_kick_s"))
+            else whole
+        )
+    if cid in ("stripped_start", "bass_gradual", "dead_air", "lead_in"):
+        return f"bar 1, {_at(r, 0.0)}"
+    if cid in (
+        "intro_length",
+        "energy_ramp",
+        "loudness_slam",
+        "double_downbeat",
+        "lb_first_transient",
+    ):
+        return f"the switch, {_at(r, sw)}"
+    if cid == "clipping":
+        return (
+            f"first tick at {_at(r, m['first_t'])}" if _num(m.get("first_t")) else whole
+        )
+    if cid == "silent_hole":
+        return (
+            f"first silence at {_at(r, m['first_start_s'])}"
+            if _num(m.get("first_start_s"))
+            else whole
+        )
+    if cid == "seam_clicks":
+        bad = [
+            c["t"]
+            for c in (_g(r, "seam", "clicks") or [])
+            if isinstance(c, dict) and c.get("click") and _num(c.get("t"))
+        ]
+        return (
+            f"click at {_at(r, bad[0])}"
+            if bad
+            else f"the loop joins and the switch ({_at(r, sw)})"
+        )
+    if cid == "turnaround":
+        return f"the last 2 bars, from {_at(r, sw - 2 * bar)}"
+    if cid == "lb_headroom":
+        return f"beat 4 of the last bar, {_at(r, sw - bar / 4)}"
+    if cid.startswith("lb_"):
+        return f"the last bar, from {_at(r, sw - bar)}"
+    return whole
+
+
+def _fmt_measured(m) -> str:
+    if isinstance(m, dict):
+        return (
+            ", ".join(
+                f"{k} {v}"
+                for k, v in m.items()
+                if k not in ("silences", "bass_db_per_bar")
+            )
+            or "nothing recorded"
+        )
+    return "nothing recorded" if m is None else str(m)
+
+
+def _describe(cid: str, r: dict, res: dict) -> str:
+    """The plain-words reason (DJAI-437): the check, what was measured, the limit, where, and the scope."""
+    scope = res["scope"]
+    head = {"fail": "FAILED", "note": "note", "pass": "passed"}[res["status"]]
+    if res["passed"] is None:
+        body = f"not measured ({res.get('note') or 'a number the check needs is missing from the review'})"
+    else:
+        body = f"measured {_fmt_measured(res['measured'])}; limit {res['limit']}"
+        if res.get("note"):
+            body += f"; {res['note']}"
+    tail = {
+        "source": " This is the original recording, not our intro: a note, never a failure.",
+        "advisory": " Loudness is advisory: a note, never a failure.",
+    }.get(scope, "")
+    return f"{cid} {head} ({scope}): {body}; where: {res['where']}.{tail}"
+
+
 def verdict(review: dict) -> dict:
     """The code's verdict on one render's review numbers (see the module docstring)."""
+    review = review if isinstance(review, dict) else {}
     checks = {}
     for cid, fn in CHECKS.items():
         try:
-            checks[cid] = fn(review if isinstance(review, dict) else {})
+            res = fn(review)
         except (
             TypeError,
             ValueError,
             KeyError,
             ZeroDivisionError,
         ) as exc:  # a malformed number is unmeasured, not a pass
-            checks[cid] = {**_res(None, None, "", "n/a"), "error": type(exc).__name__}
-    failed = [c for c, v in checks.items() if v["passed"] is False]
+            res = {**_res(None, None, "", "n/a"), "error": type(exc).__name__}
+        res.setdefault("scope", _SCOPE.get(cid, "intro"))
+        if res["passed"] is True:
+            res["status"] = "pass"
+        elif res["passed"] is False and res["scope"] == "intro":
+            res["status"] = "fail"
+        else:  # a source or advisory miss, or a number that was not measured: a note (DJAI-444)
+            res["status"] = "note"
+        try:
+            res["where"] = _where(cid, review, res)
+        except (TypeError, ValueError, KeyError):
+            res["where"] = "time not recorded in the review"
+        res["text"] = (
+            _describe(cid, review, res)
+            if res["status"] != "pass" or res.get("note")
+            else ""
+        )
+        checks[cid] = res
+    failed = [c for c, v in checks.items() if v["status"] == "fail"]
     unmeasured = [c for c, v in checks.items() if v["passed"] is None]
+    advisory = [
+        c
+        for c, v in checks.items()
+        if v["scope"] == "advisory" and v["passed"] is False
+    ]
+    notes = [
+        {"check": c, "scope": v["scope"], "text": v["text"]}
+        for c, v in checks.items()
+        if v["text"] and v["status"] != "fail"
+    ]
     lb = [c for c, v in checks.items() if v.get("priority") == _LAST_BAR]
     return {
-        "pass": not failed and not unmeasured,
+        "pass": not failed and len(unmeasured) < len(checks),
         "failed": failed,
+        "advisory": advisory,
+        "notes": notes,
         "unmeasured": unmeasured,
-        "last_bar_pass": all(checks[c]["passed"] is True for c in lb),
+        "last_bar_pass": not any(c in failed for c in lb),
         "last_bar_failed": [c for c in lb if c in failed],
+        "reasons": [checks[c]["text"] for c in failed],
         "checks": checks,
     }
 
@@ -547,13 +787,15 @@ def verdict_folder(folder: str | Path, recompute: bool = False) -> dict:
 
 
 def format_table(res: dict) -> str:
-    rows = [f"{'song':<22} {'verdict':<7} {'last bar':<8} failed / unmeasured"]
+    rows = [f"{'song':<22} {'verdict':<7} {'last bar':<8} failed / notes"]
     for song, v in res.items():
         rows.append(
             f"{song:<22} {'PASS' if v['pass'] else 'FAIL':<7} {'ok' if v['last_bar_pass'] else 'FAIL':<8} "
             f"{','.join(v['failed']) or '-'}"
-            + (f" / unmeasured: {len(v['unmeasured'])}" if v["unmeasured"] else "")
+            + (f" / notes: {len(v['notes'])}" if v["notes"] else "")
         )
+        rows += [f"    {t}" for t in v["reasons"]]
+        rows += [f"    {n['text']}" for n in v["notes"]]
     n_pass = sum(v["pass"] for v in res.values())
     rows.append(f"{n_pass} PASS, {len(res) - n_pass} FAIL of {len(res)}")
     return "\n".join(rows)

@@ -82,17 +82,43 @@ def test_clean_render_passes_all_checks(seed):
 
 # --- each check fails its own injected defect, 20/20 ----------------------------------------
 
-@pytest.mark.parametrize("seed", SEEDS)
-def test_grid_catches_entry_shifted_8ms(seed):
+def _shifted(seed, ms):
     case = intro_case("house", seed)
     e = calibrated(case)
-    shift = int(0.008 * RATE)
+    shift = int(ms / 1e3 * RATE)
     e.audio = np.concatenate([e.audio[:int(e.entry_s * RATE)], np.zeros((shift, 2), np.float32),
-                              e.audio[int(e.entry_s * RATE):]])       # the song comes in 8 ms late
-    e.beats = np.where(e.beats >= e.entry_s - 1e-6, e.beats + 0.008, e.beats)     # the tracker follows the late song
+                              e.audio[int(e.entry_s * RATE):]])       # the song comes in late
+    e.beats = np.where(e.beats >= e.entry_s - 1e-6, e.beats + ms / 1e3, e.beats)     # the tracker follows the late song
     e.beats = np.round(e.beats / 0.02) * 0.02
+    return e
+
+
+@pytest.mark.parametrize("seed", SEEDS)
+def test_grid_catches_entry_shifted_70ms(seed):
+    """DJAI-445: the entry tolerance is 50 ms (was 5 ms, when this case shifted the entry by 8 ms); 70 ms still fails."""
+    r = intro_qa.check_grid(_shifted(seed, 70))
+    assert not r.passed and "entry" in r.detail and r.measured["entry_error_ms"] == pytest.approx(70, abs=12)
+    assert "limit 50 ms" in r.detail and "bar " in r.detail and " beat " in r.detail      # DJAI-437: measured, limit, time, bar.beat
+
+
+@pytest.mark.parametrize("seed", range(5))
+def test_grid_tolerates_a_8ms_entry_shift_but_reports_the_measured_error(seed):
+    e = _shifted(seed, 8)
     r = intro_qa.check_grid(e)
-    assert not r.passed and "entry" in r.detail and r.measured["entry_error_ms"] == pytest.approx(8, abs=1.5)
+    assert r.passed, r.detail
+    assert r.measured["entry_error_ms"] == pytest.approx(8, abs=12) and "first_beat_error_ms" in r.measured
+    assert intro_qa.ENTRY_TOL_S == intro_qa.FIRST_BEAT_TOL_S == 0.050 and intro_qa.TIMING_NOTE_S == 0.025
+
+
+def test_a_timing_error_between_25_and_50_ms_passes_with_an_advisory_note_naming_the_number():
+    e = _shifted(0, 40)
+    r = intro_qa.check_grid(e)
+    err = r.measured["entry_error_ms"]
+    assert abs(err) > 25, err                      # the fixture must really sit in the advisory band
+    assert r.passed and r.detail == ""
+    assert any("advisory" in n and f"{err:+.1f} ms" in n and "bar " in n for n in r.notes), r.notes
+    rep = intro_qa.QAReport({"grid": r})
+    assert rep.passed and any(x["kind"] == "note" and x["text"].startswith("grid (note)") for x in rep.reasons)
 
 
 @pytest.mark.parametrize("seed", SEEDS)
@@ -111,7 +137,10 @@ def test_grid_catches_tempo_drift_that_the_clean_edit_does_not_have():
     e = render(drift)
     e.entry_s = PREROLL_S + N_BARS * drift.bar_s
     r = intro_qa.check_grid(Edit(drift.audio, RATE, drift.bpm, drift.beats, drift.beats[16], source=drift.audio))   # a drifting intro
-    assert not r.passed and ("grid line" in r.detail or "entry" in r.detail)                      # the drift shows in the fit or at the entry
+    # DJAI-445: the drift fixture's entry error (about 36 ms) is inside the new 50 ms limit; it no longer fails, but it is measured
+    # and reported with an advisory note (it used to fail the 5 ms entry limit)
+    assert r.passed and abs(r.measured["entry_error_ms"]) > 25 and r.notes and "advisory" in r.notes[0]
+    assert clean.notes == []
 
 
 @pytest.mark.parametrize("seed", SEEDS)
@@ -150,10 +179,21 @@ def test_loudness_peak_rule_and_source_comparison():
     e = calibrated(case)
     assert intro_qa.check_loudness(e).passed
     hot = e.audio.copy()
-    hot[int(e.entry_s * RATE) + 1000] = 0.995                      # a single hot sample: above -0.3 dBTP
+    hot[int(e.entry_s * RATE) + 1000] = 0.995                      # a single hot sample in the SONG body: a note, not a failure
     e.audio = hot
     r = intro_qa.check_loudness(e)
-    assert not r.passed and "true peak" in r.detail
+    assert "true peak" not in r.detail and r.measured["body_true_peak_dbtp"] > -1.0
+    assert any("song body peaks" in n and "original recording" in n for n in r.notes)
+    hot2 = calibrated(case).audio.copy()
+    hot2[1000] = 0.99                                              # one hot sample in the intro we generate: over -1 dBTP
+    e2 = calibrated(case)
+    e2.audio = hot2
+    r2 = intro_qa.check_loudness(e2)
+    assert not r2.passed and "true peak of the intro" in r2.detail and "limit -1 dBTP" in r2.detail and "bar " in r2.detail
+    assert intro_qa.PEAK_CEIL_DBTP == -1.0 and not hasattr(intro_qa, "PEAK_SLACK_DB")
+    mid = calibrated(case)
+    mid.audio[1000] = 0.95                                         # about -0.45 dBFS: passed the old -0.3 ceiling, fails the new -1 ceiling
+    assert not intro_qa.check_loudness(mid).passed
 
 
 @pytest.mark.parametrize("seed", SEEDS)
@@ -220,17 +260,21 @@ def test_grid_judges_the_fit_not_the_share_of_beats_that_have_a_kick(monkeypatch
     assert not intro_qa.check_grid(e).measured["grid_fit"]["ok"] or intro_qa.check_grid(e).measured["grid_fit"]["median_abs_ms"] > 0
 
 
-def test_a_hot_source_is_not_refused_for_its_own_peak_but_an_intro_hotter_than_it_is():
+def test_a_hot_source_body_is_a_note_never_a_peak_failure_but_an_intro_over_minus_1_dbtp_fails():
+    """DJAI-447/444: one ceiling, -1 dBTP, on the intro we generate; the untouched body of a hot master is a note."""
     case = intro_case("house", 3)
     e = calibrated(case)
     hot = 1.17 / np.abs(case.audio).max()                                  # a master about 1.4 dBTP over full scale
     e.audio = (e.audio * hot).astype(np.float32)
     e.source = (e.source * hot).astype(np.float32)
+    n = int(e.entry_s * RATE)
+    e.audio[:n] *= 10 ** ((-3.0 - intro_qa.true_peak(e.audio[:n], RATE)) / 20)      # our intro sits at -3 dBTP
     r = intro_qa.check_loudness(e)
-    assert r.measured["source_true_peak_dbtp"] > 0 and r.passed, r.detail
-    e.audio[:int(e.entry_s * RATE)] *= 3.0                                  # an intro far hotter than the song it leads into
+    assert r.measured["source_true_peak_dbtp"] > 0 and "true peak" not in r.detail, r.detail
+    assert r.measured["body_true_peak_dbtp"] > 0 and any("song body peaks" in x for x in r.notes)
+    e.audio[:n] *= 3.0                                                      # an intro far hotter than the song it leads into
     bad = intro_qa.check_loudness(e)
-    assert not bad.passed and "true peak" in bad.detail
+    assert not bad.passed and "true peak of the intro" in bad.detail
 
 
 def test_a_missing_kick_on_the_entry_beat_is_judged_on_the_fitted_line_never_on_another_beat(monkeypatch):
@@ -250,7 +294,7 @@ def test_a_missing_kick_on_the_entry_beat_is_judged_on_the_fitted_line_never_on_
     monkeypatch.setattr(intro_qa, "refine_beats", lambda edit: gone)
     late = intro_case("house", 4)
     e2 = calibrated(late)
-    e2.entry_s += 0.012                                           # an entry 12 ms off the intro's line is still caught
+    e2.entry_s += 0.070                                           # an entry 70 ms off the intro's line is still caught (limit 50 ms, DJAI-445)
     assert "entry" in intro_qa.check_grid(e2).detail
 
 
@@ -346,3 +390,49 @@ def _riser_edit(click=False):
 def test_splice_a_deliberate_build_into_the_switch_is_not_a_click_but_a_step_is():
     assert intro_qa.check_splice(_riser_edit()).passed
     assert not intro_qa.check_splice(_riser_edit(click=True)).passed
+
+
+# --- DJAI-445/447: the splice window is 50 ms, a deliberate click still fails ---------------------------------------------
+
+def test_the_splice_window_is_50_ms_and_the_build_reference_window_stops_short_of_the_join():
+    assert intro_qa.SPLICE_HALF_S == 0.050 and 0 < intro_qa.SPLICE_GUARD_S <= 0.005
+
+
+@pytest.mark.parametrize("seed", range(5))
+def test_a_deliberate_click_at_a_loop_join_still_fails_with_the_50_ms_window(seed):
+    e = calibrated(intro_case("house", seed))
+    assert intro_qa.check_splice(e).passed
+    s = e.splices_s[0]
+    i = int(round(s * RATE))
+    e.audio[i:] *= 0.7                                          # a level step
+    e.audio[i:i + 3] += np.float32(0.8)                         # and a three-sample spike: a click at the join
+    r = intro_qa.check_splice(e)
+    assert not r.passed, r.measured
+    assert "max sample jump" in r.detail and "limit 1.5" in r.detail and "bar " in r.detail and "+-50 ms window" in r.detail
+
+
+def test_a_dc_step_click_at_the_loop_join_fails_even_when_the_signal_around_it_is_loud():
+    e = calibrated(intro_case("house", 2))
+    i = int(round(e.splices_s[0] * RATE))
+    e.audio[i:i + 40] += np.float32(0.6)                        # a 1 ms plateau on top of the loop: a pop
+    assert not intro_qa.check_splice(e).passed
+
+
+def test_the_reasons_of_a_report_carry_check_measured_limit_and_time_and_name_advisories_and_notes():
+    e = calibrated(intro_case("house", 5))
+    e.audio[1000] = 0.99                                        # over -1 dBTP in the intro: loudness is advisory
+    rep = intro_qa.validate(e)
+    assert "loudness" in rep.advisory and "loudness" not in rep.failed
+    kinds = {r["check"]: r["kind"] for r in rep.reasons}
+    assert kinds.get("loudness") == "advisory"
+    text = next(r["text"] for r in rep.reasons if r["check"] == "loudness")
+    assert "true peak of the intro" in text and "limit" in text and "bar " in text
+    j = rep.to_json()
+    assert j["reasons"] and "notes" in j["checks"]["loudness"]
+
+
+def test_where_text_gives_time_and_bar_beat():
+    assert intro_qa.where_text(0.0, 8.0, 2.0) == "0.000 s (bar 1 beat 1)"
+    assert intro_qa.where_text(8.0, 8.0, 2.0) == "8.000 s (bar 5 beat 1)"
+    assert intro_qa.where_text(7.55, 8.0, 2.0) == "7.550 s (bar 4 beat 4)"
+    assert intro_qa.where_text(1.0, 0.0, 0.0) == "1.000 s"

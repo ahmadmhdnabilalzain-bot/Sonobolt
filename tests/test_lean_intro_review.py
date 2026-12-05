@@ -65,11 +65,16 @@ def test_kicks_on_grid_are_not_flagged_and_a_late_kick_is(edit):
     assert len(ok) >= 8 and not any(k["flagged"] for k in ok)
     assert max(abs(k["offset_ms"]) for k in ok) < intro_review.KICK_TOL_S * 1e3
     off = np.array(e.beats, float)
-    off[6] += 0.035                                        # the line is 35 ms after the kick
+    off[6] += 0.035                                        # the line is 35 ms after the kick: inside the 50 ms tolerance (DJAI-445)
+    near = intro_review.kick_marks(drums, e.rate, off, 10.0)
+    hit = [k for k in near if abs(k["beat_s"] - off[6]) < 1e-3]
+    assert hit and not hit[0]["flagged"] and -42 < hit[0]["offset_ms"] < -28 and sum(k["flagged"] for k in near) == 0
+    off[6] += 0.020                                        # 55 ms: over it (a kick more than the 60 ms search from its line is a missing kick)
     bad = intro_review.kick_marks(drums, e.rate, off, 10.0)
     hit = [k for k in bad if abs(k["beat_s"] - off[6]) < 1e-3]
-    assert hit and hit[0]["flagged"] and -42 < hit[0]["offset_ms"] < -28
+    assert hit and hit[0]["flagged"] and -62 < hit[0]["offset_ms"] < -48
     assert sum(k["flagged"] for k in bad) == 1
+    assert intro_review.KICK_TOL_S == 0.050
 
 
 def test_loop_seams_are_the_reports_and_the_switch_is_not_a_seam(edit):
@@ -109,10 +114,13 @@ def test_phrase_marks_from_analysis_and_from_tempo(edit):
 def test_clipping_ticks_at_the_over(edit):
     _, e = edit
     x = np.zeros((e.rate * 4, 2), np.float32)
-    x[int(1.5 * e.rate)] = [0.99, 0.99]                          # -0.09 dBFS sample peak, over -0.3
-    x[int(2.5 * e.rate)] = [0.90, 0.90]                          # under the line
+    x[int(1.5 * e.rate)] = [0.99, 0.99]                          # -0.09 dBFS sample peak, over -1
+    x[int(2.5 * e.rate)] = [0.80, 0.80]                          # -1.9 dBFS: under the line (-1 dBTP, DJAI-447)
     t = intro_review.clip_ticks(x, e.rate)
-    assert len(t) == 1 and abs(t[0]["t"] - 1.5) < 0.001 and t[0]["dbtp"] > -0.3
+    assert intro_review.CLIP_DBTP == -1.0
+    assert len(t) == 1 and abs(t[0]["t"] - 1.5) < 0.001 and t[0]["dbtp"] > -1.0
+    x[int(3.0 * e.rate)] = [0.92, 0.92]                          # -0.7 dBFS: over the new ceiling, under the old -0.3
+    assert len(intro_review.clip_ticks(x, e.rate)) == 2
     assert intro_review.clip_ticks(e.audio, e.rate) == []        # the fixture peaks at 0.7
 
 
@@ -121,7 +129,7 @@ def test_intersample_peak_is_found_between_samples():
     t = np.arange(r) / r
     x = np.sin(2 * np.pi * 11025 * t + np.pi / 4) * 0.99          # samples at +-0.70: true peak 0.99
     ticks = intro_review.clip_ticks(np.stack([x, x], 1).astype(np.float32), r)
-    assert ticks and ticks[0]["dbtp"] > -0.3
+    assert ticks and ticks[0]["dbtp"] > -1.0
 
 
 def test_low_band_correlation_is_one_for_mono_and_minus_one_for_antiphase():
@@ -166,6 +174,7 @@ def test_picture_is_written_fast_with_every_lane(edit, tmp_path):
     assert d["zoom_s"][1] == pytest.approx(e.entry_s + 4 * e.bar_s, abs=1e-3)
     assert d["spectrogram_s"][0] == pytest.approx(e.entry_s - 2 * e.bar_s, abs=1e-3)
     assert d["kicks"]["of"] > 20 and d["kicks"]["flagged"] == 0
+    assert isinstance(d["reasons"], list) and isinstance(d["notes"], list) and isinstance(d["verdict_pass"], bool)   # DJAI-437: the exact reasons ride with the numbers
     g = d["geometry"]
     assert len(g["panels"]) == 3 and all(p["right_px"] > p["left_px"] for p in g["panels"])
     from PIL import Image

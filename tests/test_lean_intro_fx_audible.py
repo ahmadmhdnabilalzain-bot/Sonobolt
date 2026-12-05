@@ -127,3 +127,44 @@ def test_swell_source_falls_back_from_the_vocal_to_the_melody_stem_to_the_mix():
     assert np.array_equal(intro_fx.swell_source(loud, quiet, quiet + 0.5, 0, beat), loud[:beat])           # the vocal when it is there
     assert np.array_equal(intro_fx.swell_source(quiet, loud, quiet + 0.5, 0, beat), loud[:beat])          # else the melody stem
     assert np.array_equal(intro_fx.swell_source(quiet, quiet, loud + 0.2, 0, beat), (loud + 0.2)[:beat])  # else the mix: never empty
+
+
+# --- DJAI-445 follow-up: the fx_audible thresholds were guesses with no data; loosened so a false "inaudible" does not drop the effect ----
+
+def test_fx_audible_thresholds_are_loosened_proposals():
+    """sweep 12 -> 8 dB, width 6 -> 4 dB, swell 3 -> 2 dB: tagged [proposal] (no listening data); the check is not removed."""
+    assert (intro_qa.SWEEP_DROP_DB, intro_qa.WIDTH_DROP_DB, intro_qa.SWELL_RISE_DB) == (8.0, 4.0, 2.0)
+    r = _edit(["hp_sweep"])
+    assert "[proposal" in intro_qa.check_fx_audible(r).limit and "8 dB" in intro_qa.check_fx_audible(r).limit
+
+
+def test_a_sweep_that_falls_9_db_is_audible_now_and_one_that_falls_6_is_still_not():
+    t = np.arange(0.0, ENTRY + 1.0, 0.02)
+    def sweep(depth):
+        return np.interp(t, [0, ENTRY - 2 * BAR, ENTRY - 2.5 * BEAT, ENTRY - BEAT, ENTRY + 0.2],
+                         [63.7, 63.7, 63.7 - depth, 0.0, 63.0])
+    nine = intro_qa.hp_sweep_signature(t, sweep(9.0), ENTRY, BAR, BEAT)
+    assert nine["drop_end_db"] >= 8 and nine["ok"]                       # 9 dB: failed the old 12 dB limit
+    assert not intro_qa.hp_sweep_signature(t, sweep(6.0), ENTRY, BAR, BEAT)["ok"]
+
+
+def test_width_and_swell_signatures_use_the_loosened_limits():
+    e = _edit(["suck_back"])
+    t, bands, sm = intro_qa._series(e)
+    beat, ent = 60.0 / e.bpm, e.entry_s
+    width = np.interp(t, [0, ent - 2 * e.bar_s, ent - 2.5 * beat, ent + 1], [0.0, 0.0, -4.5, -4.5])      # Side/Mid falls 4.5 dB: over 4, under 6
+    sig = intro_qa.fx_signature("width_collapse", t, bands, width, e)
+    assert sig["ok"] and 4 <= sig["drop_end_db"] < 6
+    b2 = dict(bands, fill=np.interp(t, [0, ent - 0.75 * beat, ent - 0.25 * beat, ent + 1], [-50.0, -45.0, -42.5, -42.5]))
+    sw = intro_qa.fx_signature("suck_back", t, b2, sm, e)          # a 2.5 dB rise, fill at -42.5 dBFS (above the floor, under the 'already loud' level)
+    assert sw["ok"] and 2 <= sw["rise_db"] < 3
+
+
+def test_an_inaudible_effect_names_the_effect_the_measured_numbers_and_where():
+    claimed = _edit([])
+    claimed.effects = ["hp_sweep"]
+    r = intro_qa.check_fx_audible(claimed)
+    assert not r.passed
+    assert "hp_sweep not audible, measured" in r.detail and "drop_end_db" in r.detail and "bar 9 beat 1" in r.detail
+    tr = intro_qa.check_transition(claimed)
+    assert not tr.passed and "bars before the entry" in tr.detail and "limit 1 bar" in tr.detail and "bar 9 beat 1" in tr.detail
