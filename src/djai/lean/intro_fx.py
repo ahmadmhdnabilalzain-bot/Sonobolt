@@ -25,7 +25,8 @@ from .mix.effects import hp_sweep
 # DJAI-408: the sweep spans the last 2 bars before the mute (8 beats), not 2 beats. Measured on song 31 (rule 1, main
 # 9c7d3430): with 2 beats, 30 -> 700 Hz and the 1.6 curve, the cutoff stays under 120 Hz for the first ~two thirds of the
 # sweep, so the 20-120 Hz band sat at full level until ~1 s before the entry and the "sweep" was a ~1 s notch beside the mute.
-SWEEP_HZ = (30.0, 1200.0)
+SWEEP_HZ = (30.0, 1200.0)                     # as on main. 600 Hz kept the last bar of song 39 nearer its groove, but on the
+                                              # test fixtures it tripped the splice and mud checks (CI on PR #463); the build floor fills instead
 SWEEP_BARS = 2
 SWEEP_CURVE = 1.0                             # exponential in time: the cutoff has left the bass by the middle of the sweep (mix.effects default is 1.6)
 SWEEP_BEATS = 4 * SWEEP_BARS
@@ -44,6 +45,9 @@ CUT_RAMP_S = 0.003
 # 1 reverse suck-back [owner]
 REVERB_ROOM, REVERB_DAMP, REVERB_TAIL_S = 0.85, 0.4, 1.5
 SUCK_HP_HZ, SUCK_DB = 250.0, (-36.0, -6.0)
+SUCK_LP_HZ = 11000.0                          # [mine] PR #463: a swell placed against the groove is low-passed here. Its >12 kHz content at the
+                                              # hard cut read as a click at the splice (pickup fixture: HF +3.03 dB over the bar before, limit +3;
+                                              # with this low-pass -11.9 dB), the band the build floor's fill also stays under (BUILD_BAND_HZ)
 FLOOR_DBFS = -45.0                            # the vocal at B_first is "silent" below this: use the melody
 # 2 vocal echo throw [owner]
 ECHO_BAND = (400.0, 3000.0)
@@ -62,6 +66,41 @@ CREST_WIN_S = 0.05
 BASS_LEVEL = 0.5                              # 40-60 %, 50 % used
 BASS_FADE_S = 0.010
 DROP_HP_HZ = 150.0
+# the build floor (DJAI-405..430: the last bar is heard and builds into the first beat; no hole, no slam). Measured on the
+# renders of 3 Dec (songs 39, 07, 21; scratchpad measurements in the PR): the bar before the entry sat 9-13 dB under the
+# loop's groove (the 30 -> 1200 Hz sweep leaves little of a drum loop, the last beat is muted, the swell was peak-normalised
+# from a quiet reverb tail), the muted beat 13-16 dB under it, and the song then came in that much over it. The floor is
+# the least the last two bars may sit at, re the loop's own groove level; where the loop and its layers fall under it, a
+# noise riser (``BUILD_PRESET``) fills exactly the difference.
+BUILD_BARS = 2
+BUILD_DB = (-10.0, -4.0)                      # [mine] the floor rises from 10 dB under the groove 2 bars out to 4 dB under it at the entry (K-weighted)
+BUILD_FRAME_S = 0.02                          # [mine] level frames of the floor
+BUILD_SMOOTH_S = 0.04                         # [mine] the fill's envelope is smoothed over this (no zipper)
+BUILD_PRESET = RISER_PRESET
+BUILD_BAND_ORDER = 8                          # [mine] steep skirts: no fill leaks under 3 kHz into the mud band
+BUILD_BAND_HZ = (5000.0, 10000.0)             # [mine] the fill is a bright noise riser: over the mud band (QA: 300-3000 Hz) and under the >12 kHz band the splice check reads as a click
+BUILD_WEIGHTING = "k"                         # [mine] the floor and the groove are read K-weighted (BS.1770, what a LUFS meter shows):
+                                              # full-band RMS is ruled by the sub a sweep takes out and asks for a hiss as loud as the kick
+SUCK_END_REL_DB: float | None = -3.0          # [mine] the swell's last quarter beat sits this far under the groove (None: peak-normalised as on main).
+                                              # Peak-normalised, the swell sat 10-15 dB under the build floor's fill and was masked by it (suck_back's
+                                              # fx_audible signature: 0.2-0.4 dB rise, -30.3..-30.6 dBFS fill on 4 test fixtures, CI on PR #463).
+                                              # At -3 it can raise the intro's 300-3000 Hz share (mud); mud is advisory (DJAI-435, intro_qa.ADVISORY)
+LOW_MONO_HZ = 150.0                           # DJAI-430: the intro's Side under this is removed (the bass is mono)
+RUMBLE_HZ = 28.0                              # DJAI-430: zero-phase 2nd-order high-pass on the intro (no sub rumble, no DC)
+# DJAI-432: the last bar takes one of two shapes. "riser": the floor above, a wedge that grows and brightens to beat 4 and
+# bleeds over the bar line; "drop" (the song enters with a vocal pickup): the drums stop after beat 1 of the last bar and
+# only a thin, fading reverb tail of that beat plus the pickup are left.
+SHAPES = ("riser", "drop")
+SEAM_TAPER_S = 0.03                           # [mine] the fill eases off this long before the entry ...
+SEAM_TAPER_DB = -4.0                          # ... by this much (the splice check compares the seam with the bar before it)
+BLEED_INTO_SONG = False                       # [mine] off: the song after the entry is the source, untouched (pinned by tests);
+                                              # DJAI-432's tail over the bar line waits for the owner to choose between the two
+BLEED_BEATS = 1.0                             # [mine] the riser's tail runs this long into the song ...
+BLEED_DECAY_DB = 30.0                         # ... falling this much over it (not sliced at the bar line)
+DROP_KEEP_BEATS = 1                           # drop: the loop plays beat 1 of the last bar, then stops
+DROP_TAIL_DB = -8.0                           # [mine] drop: the reverb tail of beat 1 starts this far under the groove
+DROP_FLOOR_DB = -18.0                         # [mine] drop: nothing in the last 3 beats falls under this (no dead air)
+LASTBAR_PEAK_DBFS = -3.0                      # [mine] DJAI-432: the last bar keeps this much headroom (beat 1 of the song keeps its punch)
 
 
 @dataclass
@@ -212,17 +251,26 @@ def freeverb(x: np.ndarray, rate: int, room: float = REVERB_ROOM, damp: float = 
     return out.astype(np.float32)
 
 
-def suck_back_layer(first_beat: np.ndarray, rate: int, entry: int, beat: int) -> Layer:
+def suck_back_layer(first_beat: np.ndarray, rate: int, entry: int, beat: int, ref_db: float | None = None) -> Layer:
     """Reverse suck-back: the first beat of the song's vocals (the caller passes the melody when the vocal is silent),
     padded with 1.5 s of silence, through the reverb (room 0.85, damping 0.4), reversed, trimmed to exactly 2 beats,
-    high-passed at 250 Hz, faded in exponentially from -36 to -6 dBFS; it ends at the entry with a hard cut."""
+    high-passed at 250 Hz, faded in exponentially from -36 to -6 dBFS (of its peak); it ends at the entry with a hard cut.
+    ``ref_db`` (the loop's groove level, dBFS mono RMS): the same 30 dB swell is placed so its last quarter beat sits
+    ``SUCK_END_REL_DB`` under it, whatever the crest factor of the reverb tail (peak-normalised, it sat far under the loop),
+    after a ``SUCK_LP_HZ`` low-pass (nothing over 12 kHz at the hard cut, where the splice check listens for a click)."""
     x = np.concatenate([first_beat, np.zeros((int(REVERB_TAIL_S * rate), 2), np.float32)])
     y = (x + freeverb(x, rate) * 8.0)[::-1][-2 * beat:]
     y = sosfilt(butter(4, SUCK_HP_HZ, "high", fs=rate, output="sos"), y, axis=0)
     y = y / (np.abs(y).max() + 1e-12)
     db = np.linspace(SUCK_DB[0], SUCK_DB[1], 2 * beat)
+    y = (y * (10 ** (db / 20))[:, None]).astype(np.float32)
+    if ref_db is not None:
+        y = sosfilt(butter(4, SUCK_LP_HZ, "low", fs=rate, output="sos"), y.astype(np.float64), axis=0).astype(np.float32)
+        end = _level_db(to_mono(y[-max(1, beat // 4):]))
+        if end > -100.0:
+            y = y * np.float32(10 ** ((ref_db + SUCK_END_REL_DB - end) / 20))
     bus = np.zeros((entry, 2), np.float32)
-    bus[entry - 2 * beat:] = y * (10 ** (db / 20)).astype(np.float32)[:, None]
+    bus[entry - 2 * beat:] = y
     return Layer(bus, hard_cut=True)
 
 
@@ -269,6 +317,94 @@ def _level_db(x: np.ndarray) -> float:
     return float(10 * np.log10(np.mean(np.square(x, dtype=np.float64)) + 1e-12))
 
 
+def _weigh(x: np.ndarray, rate: int) -> np.ndarray:
+    """``x`` (mono) K-weighted (``loudness.k_weight``) when ``BUILD_WEIGHTING`` is ``k``, else as it is."""
+    if BUILD_WEIGHTING != "k":
+        return x
+    from .loudness import k_weight
+    return k_weight(x, rate)
+
+
+def groove_db(loop: np.ndarray, rate: int, entry: int, beat: int, weighted: bool = False) -> float:
+    """The loop's steady level (mono RMS, dBFS) the build floor is measured against: bars N-3 and N-2 (before the 2-bar
+    sweep and any last-bar effect), or the whole loop before the last 2 bars when the intro is shorter. ``weighted``:
+    read through ``BUILD_WEIGHTING``."""
+    a, b = max(0, entry - 16 * beat), max(0, entry - 8 * beat)
+    seg = to_mono(loop[a:b] if b - a >= beat else loop[:max(beat, b)])
+    return _level_db(_weigh(seg, rate) if weighted else seg)
+
+
+def _moving_rms(x: np.ndarray, n: int) -> np.ndarray:
+    """RMS over a centred ``n``-sample window; the edges repeat the end samples' power (no fall-off at the ends)."""
+    n = max(1, min(int(n), len(x)))
+    p = np.pad(np.square(x, dtype=np.float64), (n // 2, n - 1 - n // 2), mode="edge")
+    return np.sqrt(np.maximum(np.convolve(p, np.ones(n) / n, "valid"), 0.0))
+
+
+def build_layer(y: np.ndarray, rate: int, entry: int, beat: int, ref_db: float, seed: int = 0,
+                floor_db: tuple[float, float] = BUILD_DB, bleed: bool = True) -> tuple[Layer, np.ndarray]:
+    """The build floor (DJAI-405..430): over the last ``BUILD_BARS`` bars before ``entry`` the floor rises linearly in dB
+    from ``BUILD_DB[0]`` to ``BUILD_DB[1]`` re ``ref_db`` (the groove read through ``BUILD_WEIGHTING``). Where ``y`` (the intro with its effects and layers) sits under
+    it in ``BUILD_FRAME_S`` frames (read in the same band), a noise riser (``BUILD_PRESET`` band-passed to ``BUILD_BAND_HZ``,
+    so R2's 120 Hz high-pass holds; flattened to unit
+    level) is added at exactly the missing level (power sum), its envelope smoothed over ``BUILD_SMOOTH_S``. Nothing is
+    added where the intro is already loud enough, so a sweep or a swell that carries the bar is heard as it is.
+    Returns the layer (R2 applied, running to the entry: ``hard_cut``) and its tail past the entry (``BLEED_BEATS``,
+    falling ``BLEED_DECAY_DB``; empty when ``bleed`` is off), the same noise without a break at the bar line."""
+    n = min(entry, BUILD_BARS * 4 * beat)
+    a = entry - n
+    bus = np.zeros((entry, 2), np.float32)
+    nb = int(round(BLEED_BEATS * beat)) if bleed else 0
+    if n < beat:
+        return Layer(bus, hard_cut=True), np.zeros((0, 2), np.float32)
+    floor = 10 ** ((ref_db + np.linspace(floor_db[0], floor_db[1], n)) / 20)
+    frame = int(BUILD_FRAME_S * rate)
+    have = _moving_rms(_weigh(to_mono(y[a:entry]), rate), frame)
+    need = np.sqrt(np.maximum(floor ** 2 - have ** 2, 0.0))
+    k = max(1, int(BUILD_SMOOTH_S * rate))
+    need = np.convolve(np.pad(need, (k // 2, k - 1 - k // 2), mode="edge"), np.ones(k) / k, "valid")
+    m = min(n, int(SEAM_TAPER_S * rate))
+    if m and SEAM_TAPER_DB:
+        need[n - m:] *= 10 ** (np.linspace(0.0, SEAM_TAPER_DB, m) / 20)
+    noise = fx.render_fx(BUILD_PRESET, n + nb, rate, seed + 1, beats=(n + nb) / beat)
+    noise = sosfilt(butter(BUILD_BAND_ORDER, BUILD_BAND_HZ, "band", fs=rate, output="sos"), noise.astype(np.float64), axis=0)
+    noise = np.repeat(noise.mean(axis=1, keepdims=True), 2, axis=1)    # mono: it adds no width (width_collapse, DJAI-430)
+    unit = noise / np.maximum(_moving_rms(_weigh(to_mono(noise), rate), 4 * frame), 1e-9)[:, None]
+    bus[a:entry] = (unit[:n] * need[:, None]).astype(np.float32)
+    decay = need[-1] * 10 ** (-BLEED_DECAY_DB * np.arange(nb) / max(1, nb) / 20)
+    return Layer(bus, hard_cut=True), (unit[n:] * decay[:, None]).astype(np.float32)
+
+
+def drop_tail_layer(y: np.ndarray, rate: int, entry: int, beat: int, ref_db: float) -> Layer:
+    """Drop shape (DJAI-432): the reverb (``freeverb``) of the loop's beat 1 of the last bar, high-passed at 250 Hz, starting
+    ``DROP_TAIL_DB`` under the groove where the drums stop and fading by itself over the last 3 beats: a tapering tail,
+    not a cut to silence."""
+    a = entry - 4 * beat
+    src = np.concatenate([y[a:a + beat], np.zeros((3 * beat, 2), np.float32)])
+    wet = sosfilt(butter(4, SUCK_HP_HZ, "high", fs=rate, output="sos"), freeverb(src, rate).astype(np.float64), axis=0)
+    wet = wet[beat:4 * beat]
+    wet = np.repeat(wet.mean(axis=1, keepdims=True), 2, axis=1)        # mono, as the riser fill
+    head = _level_db(to_mono(wet[:max(1, beat // 4)]))
+    bus = np.zeros((entry, 2), np.float32)
+    if head > -100.0:
+        bus[entry - 3 * beat:] = (wet * 10 ** ((ref_db + DROP_TAIL_DB - head) / 20)).astype(np.float32)
+    return Layer(bus, hard_cut=True)
+
+
+def tidy_low_end(y: np.ndarray, rate: int) -> np.ndarray:
+    """DJAI-430: no Side under ``LOW_MONO_HZ`` (the bass is mono, nothing cancels in a mono sum) and a zero-phase
+    ``RUMBLE_HZ`` high-pass (no sub rumble between the kicks, no DC). Zero-phase, so no attack moves."""
+    from scipy.signal import sosfiltfilt
+    if len(y) < 4 * rate // 10:
+        return np.array(y, copy=True)
+    x = sosfiltfilt(butter(2, RUMBLE_HZ, "high", fs=rate, output="sos"), np.asarray(y, np.float64), axis=0)
+    side = (x[:, 0] - x[:, 1]) / 2
+    side_low = sosfiltfilt(butter(4, LOW_MONO_HZ, "low", fs=rate, output="sos"), side)
+    x[:, 0] -= side_low
+    x[:, 1] += side_low
+    return x.astype(np.float32)
+
+
 def swell_source(vocals: np.ndarray, other: np.ndarray, mix: np.ndarray, first: int, beat: int) -> np.ndarray:
     """The first beat of the song the suck-back swell is built from: the vocal stem, or the melody stem when the vocal is
     under ``FLOOR_DBFS``, or the mix when that is quiet too (DJAI-408: never an empty swell)."""
@@ -280,30 +416,40 @@ def swell_source(vocals: np.ndarray, other: np.ndarray, mix: np.ndarray, first: 
 
 def last_bar_transition(loop: np.ndarray, rate: int, entry: int, beat: int, effects=("hp_sweep", "suck_back"), *,
                         mix=None, vocals=None, other=None, first: int = 0, swell_src=None, seed: int = 0, peak: float = 1.0,
-                        bass=None, scratch_slice=None, snare=None, hook=None, bpm: float | None = None
-                        ) -> tuple[np.ndarray, dict]:
+                        bass=None, scratch_slice=None, snare=None, hook=None, bpm: float | None = None,
+                        shape: str = "riser") -> tuple[np.ndarray, dict]:
     """The audible ending of an intro, the one last-bar path (DJAI-408, DJAI-368): ``render_edit``'s attempts and the fallback
     tiers both call it. In order: the loop-shaping effects (``shape_loop``: the 2-bar sweep, the width collapse) -> the bass
     drop-out (needs ``bass``, the bass layer aligned with ``loop``) -> the scratch's drum thinning -> the 1-beat mute -> the
     layers (scratch ``scratch_slice``; riser; snare roll ``snare``; the swell from ``swell_src`` or, when that is None, from
     ``swell_source(vocals, other, mix, first, beat)``; the vocal echo from ``hook`` = the isolated vocal slice, at ``bpm``)
-    -> ``post_fx`` -> ``loudness_makeup`` to the loudness of ``loop`` without the effects, never past ``peak``.
-    Returns ``(intro, {"flags", "makeup_db", "mute_start"})``. Default ``effects`` are ``intro_pick.SAFE_DEFAULT``;
+    -> ``post_fx`` -> the build floor (``build_layer``: the last 2 bars never fall more than 6 -> 1.5 dB under the
+    groove) -> ``loudness_makeup`` to the loudness of ``loop`` without the effects, never past ``peak`` (a look-ahead
+    limiter takes any sample over it). The loop first loses its low Side and its sub rumble (``tidy_low_end``).
+    ``shape`` (DJAI-432): ``riser`` (the floor, a wedge to beat 4 whose tail bleeds into the song: ``info["bleed"]``,
+    added after the splice by ``intro_render._assemble``) or ``drop`` (the drums stop after beat 1 of the last bar; a
+    fading reverb tail and a low floor are left, for a song that enters with a vocal pickup). The last bar's peak stays
+    under ``LASTBAR_PEAK_DBFS`` (and ``peak``).
+    Returns ``(intro, {"flags", "makeup_db", "mute_start", "groove_db", "shape", "bleed"})``. Default ``effects`` are ``intro_pick.SAFE_DEFAULT``;
     ``intro_qa.check_fx_audible`` / ``check_no_gap`` / ``check_transition`` judge the assembled edit."""
     from . import intro_loop, intro_scratch
     fx_list = list(effects)
+    if shape not in SHAPES:
+        raise ValueError(f"shape must be one of {SHAPES}, not {shape!r}")
     if "suck_back" in fx_list and swell_src is None:
         if vocals is None or other is None or mix is None:
             raise ValueError("suck_back needs swell_src, or vocals + other + mix and the first sample of the song")
         swell_src = swell_source(vocals, other, mix, first, beat)
     mute_start = entry - beat - int(round(intro_loop.MUTE_GUARD_S * rate))
+    loop = tidy_low_end(loop, rate)
+    ref = groove_db(loop, rate, entry, beat)
     y, flags = shape_loop(loop, rate, entry, beat, mute_start, fx_list)
     if "bass_dropout" in fx_list:
         y = bass_dropout(y, bass, rate, entry, beat, mute_start)
     if "scratch" in fx_list:
         y = intro_scratch.thin_drums(y, rate, entry, beat, mute_start)
-    y = intro_loop.apply_mute(y, rate, entry, beat)
-    layers = []
+    y = intro_loop.apply_mute(y, rate, entry, beat, 4 - DROP_KEEP_BEATS if shape == "drop" else intro_loop.MUTE_BEATS)
+    layers = [drop_tail_layer(y, rate, entry, beat, ref)] if shape == "drop" else []
     if "scratch" in fx_list:
         layers.append(intro_scratch.scratch_layer(scratch_slice, y, rate, entry, beat))
     if "riser" in fx_list:
@@ -311,12 +457,26 @@ def last_bar_transition(loop: np.ndarray, rate: int, entry: int, beat: int, effe
     if "snare_roll" in fx_list:
         layers.append(snare_roll_layer(snare, rate, entry, beat))
     if "suck_back" in fx_list:
-        layers.append(suck_back_layer(swell_src[:beat], rate, entry, beat))
+        layers.append(suck_back_layer(swell_src[:beat], rate, entry, beat, ref_db=None if SUCK_END_REL_DB is None else ref))
     if "vocal_echo" in fx_list:
         layers.append(echo_layer(hook, rate, entry, beat, bpm))
     y = post_fx(y, layers, rate, entry)
+    floor = BUILD_DB if shape == "riser" else (DROP_FLOOR_DB, DROP_FLOOR_DB)
+    ref_p = groove_db(loop, rate, entry, beat, weighted=True)
+    fill, bleed = build_layer(y, rate, entry, beat, ref_p, seed, floor, bleed=shape == "riser" and BLEED_INTO_SONG)   # the floor, on what is there now
+    y = y + fill.audio                              # R2 is applied inside; it runs to the entry and on as ``bleed``
     y, makeup = loudness_makeup(loop, y, rate, entry, peak)
-    return y, {"flags": flags, "makeup_db": makeup, "mute_start": mute_start}
+    g = 10 ** (makeup / 20)
+    bleed = bleed * np.float32(g)
+    a = max(0, entry - 4 * beat)
+    cap = min(peak, 10 ** (LASTBAR_PEAK_DBFS / 20))
+    if float(np.abs(y[a:entry]).max()) > cap:       # headroom on the last bar: a look-ahead limiter on its overs only
+        y[a:entry], _ = intro_loop.limit_peak(y[a:entry], cap, rate)
+        bleed = bleed * np.float32(min(1.0, cap / max(float(np.abs(bleed).max()) if len(bleed) else 0.0, 1e-9)))
+    if float(np.abs(y[:entry]).max()) > peak:       # nothing in the intro clips
+        y[:entry], _ = intro_loop.limit_peak(y[:entry], peak, rate)
+    return y, {"flags": flags, "makeup_db": makeup, "mute_start": mute_start, "groove_db": round(ref, 2), "shape": shape,
+               "bleed": bleed}
 
 
 def post_fx(loop: np.ndarray, layers: list[Layer], rate: int, entry: int) -> np.ndarray:
@@ -337,8 +497,9 @@ def post_fx(loop: np.ndarray, layers: list[Layer], rate: int, entry: int) -> np.
     y *= duck[:, None]
     for layer in layers:
         x = sosfilt(hp, np.asarray(layer.audio, np.float64), axis=0).astype(np.float32)
-        if layer.hard_cut:
+        if layer.hard_cut:                      # DJAI-429: it runs to the entry, closed by a 3 ms fade (no step, no click)
             x[entry:] = 0.0
+            x[entry - r:entry] *= np.linspace(1.0, 0.0, r, endpoint=False, dtype=np.float32)[:, None]
         else:
             cut = entry - int(round(CUT_BEFORE_S * rate))
             x[cut:] = 0.0

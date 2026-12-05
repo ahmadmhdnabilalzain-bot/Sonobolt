@@ -122,12 +122,14 @@ def _loop_edit(mix: np.ndarray, stems: dict, rate: int, *, win_start_s: float, n
     y, tail = intro_fx.last_bar_transition(y, rate, entry, beat, effects, mix=mix, vocals=vocals, other=other, first=g,
                                            seed=seed, peak=float(np.abs(mix).max()))   # DJAI-408/368: the one last-bar path
     plan = {"pickup_s": None, "b_groove_bar": 0}
-    audio, _ = intro_render._assemble(y, mix, vocals, rate, entry, g, plan, False)
+    bleed = tail["bleed"]                                  # the riser's tail runs over the bar line (DJAI-432)
+    audio, _ = intro_render._assemble(y, mix, vocals, rate, entry, g, plan, False, bleed)
     peak_limit = max(intro_qa.true_peak(mix[g:], rate), intro_qa.PEAK_CEIL_DBTP)
     tp = intro_qa.true_peak(audio[:entry], rate)
     if tp > peak_limit:
-        y = y * np.float32(10 ** ((peak_limit - tp - PEAK_TRIM_MARGIN_DB) / 20))
-        audio, _ = intro_render._assemble(y, mix, vocals, rate, entry, g, plan, False)
+        trim = np.float32(10 ** ((peak_limit - tp - PEAK_TRIM_MARGIN_DB) / 20))
+        y, bleed = y * trim, bleed * trim
+        audio, _ = intro_render._assemble(y, mix, vocals, rate, entry, g, plan, False, bleed)
     edit = intro_qa.Edit(audio, rate, 240.0 / bar_s, intro_render._edit_beats(grid, bg, g_s, entry, period, reps, rate),
                          entry / rate, rl["seams_s"] + [entry / rate], mix[g:], None, [],
                          effects=[e for e in effects if not (e == "width_collapse" and "mono_loop" in tail["flags"])])

@@ -575,12 +575,12 @@ def test_a_scratch_edit_passes_qa_and_clean_falls_back_to_the_mute(monkeypatch):
     r = intro_render.render_edit(mix, stems, c.rate, plan, level="hype", family="hip_hop")
     sc = r["pick"]["signals"]["scratch"]
     assert sc["bpm_ok"] and sc["crest_ok"] and sc["eligible"] and r["pick"]["rule"] == "1b"                    # the report says which held
-    # DJAI-408: the scratch plays over the last bar and leaves the muted beat bare, so fx_audible fails it and the ladder ends at
-    # the Clean default (sweep + swell); the scratch is picked and rendered, but QA does not let it ship alone
-    # the bare beat also trips the dropout gate (#445: any 50 ms window under -60 dBFS), so both gates name it
+    # DJAI-408: the scratch plays over the last bar. On main it left the muted beat bare, so fx_audible and the dropout gate
+    # (#445) failed it and the ladder ended at Clean. PR #463 (DJAI-405..432): the build floor fills the muted beat, so the
+    # scratch attempt passes every gate and ships at the level asked for
     assert r["status"] == "ok" and r["attempts"][0]["effects"] == ["scratch", "hp_sweep"]
-    assert r["attempts"][0]["failed"] == ["dropout", "fx_audible"]
-    assert r["level_used"] == "clean" and r["qa"].passed
+    assert r["attempts"][0]["failed"] == [] and len(r["attempts"]) == 1
+    assert r["level_used"] == "hype" and r["qa"].passed
     e = r["edit"]
     assert np.array_equal(r["audio"][int(round(e.entry_s * RATE)):], e.source_body)
     json.dumps(r["pick"])
@@ -640,14 +640,17 @@ def test_a_song_with_a_dj_intro_is_flagged_and_still_gets_an_intro():
     assert plan["b_groove_bar"] == 0 and r is not None and r["status"] == "ok", r and r.get("reason")
 
 
-def test_the_drift_fixture_is_flagged_by_the_plan_and_refused_at_the_loop_not_at_the_anchor():
+def test_the_drift_fixture_is_flagged_by_the_plan_not_refused_at_the_anchor_and_its_loop_is_judged_by_qa():
     """Local-grid policy: a bending grid is a flag; the song is refused only if no steady loop window or entry region is left.
-    This 12-bar fixture bends all the way through, so every loop window fails."""
+    The drum stem of this 12-bar fixture bends all the way through; the drums + bass retry finds one window (bars 4-8, within
+    1 % of the entry tempo), so the decision is QA's, and the grid check is the one that would catch a loop that drifts.
+    PR #463: on main this edit was refused with ``qa_failed: dropout`` only, i.e. by the bare muted beat (#445's dropout gate),
+    not by drift; with the last bar filled it passes every check, grid included, and keeps the plan's drift flag."""
     c, plan, r = edit_of("drift")
     assert plan["status"] == "ok" and "whole_song_drift" in plan["flags"]
-    # refused at the loop: no window on the drum stem, or (the drums + bass retry for a drum stem below the dead-air floor) a
-    # window whose splice QA fails
-    assert r["status"] == "refused" and (r["reason"] == "no_loop_window" or r["reason"].startswith("qa_failed"))
+    assert r["loop_source"] == "drums_bass" and r["loop_window"]["rejected"] is None
+    assert r["status"] == "ok" and r["qa"].passed and r["qa"].checks["grid"].passed, r.get("reason")
+    assert "whole_song_drift" in r["flags"]
 
 
 # --- the command: djai.lean intros build SONG --stems DIR --out DIR -----------------------------

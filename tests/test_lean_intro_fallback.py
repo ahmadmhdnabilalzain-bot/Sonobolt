@@ -97,7 +97,8 @@ def test_a_song_the_loop_and_the_plan_refuse_gets_the_mix_loop_with_hp_sweep_and
     assert r["status"] in ("ok", "ok_with_issues"), r["tier_reasons"]
     assert r["tier"] == 3 and r["tier_name"] == "mix_loop" and r["tier_reasons"] == {"tier1": "live_drift"}
     assert r["effects"] == ["hp_sweep", "suck_back"]
-    assert (r["status"] == "ok") == r["qa"].passed and r["qa"].failed == [c for c in r["qa"].checks if not r["qa"].checks[c].passed]
+    blocking = [c for c in r["qa"].checks if not r["qa"].checks[c].passed and c not in intro_qa.ADVISORY]   # DJAI-435: mud, loudness advise
+    assert (r["status"] == "ok") == r["qa"].passed and r["qa"].failed == blocking
     assert _source_after_entry(r)                                  # the song after the entry is the source, sample for sample
     bar = float(np.median(np.diff(s["db"])))
     assert r["edit"].entry_s == pytest.approx(intro_fallback.INTRO_BARS * bar, rel=0.04)
@@ -138,11 +139,23 @@ def test_an_irregular_grid_falls_through_tier_3_to_tier_4_and_nothing_to_loop_is
 
 
 # ------------------------------------------------------------------------------------ QA advises, build_song writes
-def test_a_qa_failure_is_ok_with_issues_and_the_default_still_refuses():
+def test_a_qa_failure_is_ok_with_issues_and_the_default_still_refuses(monkeypatch):
     c = intro_case("house", 0)
     plan = plan_of(c)
-    broken = dict(plan, bar_s=plan["bar_s"] * 1.5)                 # a grid that does not fit the song: the gate fails it
+    broken = dict(plan, bar_s=plan["bar_s"] * 1.5)                 # a grid that does not fit the song
     st = stems_of(c)
+    # PR #463: this edit's only failed check was mud, which is advisory now (DJAI-435): it ships "ok" with mud reported.
+    # The keep_failed contract is then pinned with a blocking failure (splice) forced onto every attempt.
+    first = intro_render.render_edit(c.audio, st, RATE, broken, level="clean", family="house", tease="drums")
+    if first["status"] == "ok":
+        assert first["qa"].passed and set(first["qa"].advisory) <= set(intro_qa.ADVISORY)
+        real = intro_qa.validate
+
+        def with_a_click(edit):
+            rep = real(edit)
+            rep.checks["splice"] = intro_qa.CheckResult("splice", False, {}, "forced", "forced")
+            return rep
+        monkeypatch.setattr(intro_qa, "validate", with_a_click)
     refused = intro_render.render_edit(c.audio, st, RATE, broken, level="clean", family="house", tease="drums")
     kept = intro_render.render_edit(c.audio, st, RATE, broken, level="clean", family="house", tease="drums", keep_failed=True)
     if refused["status"] == "refused" and refused["reason"].startswith("qa_failed"):
