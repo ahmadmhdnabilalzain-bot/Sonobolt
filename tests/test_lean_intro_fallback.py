@@ -132,10 +132,10 @@ def test_an_irregular_grid_falls_through_tier_3_to_tier_4_and_nothing_to_loop_is
     assert r["tier"] == 4 and r["tier_reasons"]["tier3"] == "no steady run of downbeats" and r["tempo"]["flag"] is None
     silent = {k: np.zeros_like(v) for k, v in s["stems"].items()}
     z = intro_fallback.build(np.zeros_like(s["mix"]), silent, RATE, plan=None, downbeats=None, beats=None, tier1="silent_file")
-    assert z["status"] == "refused" and z["reason"] == "silent_file"
+    assert z["status"] == "refused" and z["reason"] == "silent_file" and "no audible sample" in z["message"] and "dBFS" in z["message"]
     short = {k: v[:int(3 * RATE)] for k, v in s["stems"].items()}
     t = intro_fallback.build(s["mix"][:int(3 * RATE)], short, RATE, plan=None, downbeats=None, beats=None, tier1="x")
-    assert t["status"] == "refused" and t["reason"] == "song_too_short"
+    assert t["status"] in ("ok", "ok_with_issues") and t["tier"] == 5 and "song_too_short" in t["tier_reasons"]["tier4"]   # was a refusal before the last-resort tier
 
 
 # ------------------------------------------------------------------------------------ QA advises, build_song writes
@@ -199,7 +199,7 @@ def test_a_normal_song_is_tier_1_and_the_report_says_so(tmp_path, monkeypatch):
 
 
 def test_thresholds_are_starting_values_in_one_place():
-    assert intro_fallback.TIER_NAMES == {1: "drum_loop", 3: "mix_loop", 4: "opening_extend"}
+    assert intro_fallback.TIER_NAMES == {1: "drum_loop", 3: "mix_loop", 4: "opening_extend", 5: "last_resort"}
     assert intro_fallback.INTRO_BARS == 8 and intro_fallback.WINDOW_BARS == 4 and intro_fallback.STEADY_TOL == 0.03
     assert intro_fallback.intro_qa is intro_qa                      # the validator is reused, not copied
 

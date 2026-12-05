@@ -27,7 +27,8 @@ from .ears.common import to_mono
 from .intro import vocal_pickup
 from .mashup import ACTIVITY_WIN_S, SILENT_DB, analyse, vocal_activity
 
-CLEAN_TOL_S = 0.150            # [owner] |first audible - B0| <= this: clean start
+CLEAN_TOL_S = 0.500            # [owner DJAI-448] |first audible - B0| <= this: clean start (songs start up to ~500 ms off the downbeat)
+PICKUP_OVERLAY_MIN_S = 0.150   # [was CLEAN_TOL_S] a clean start whose first sound is this much ahead of B0 still has that lead overlaid on the last intro bar (the splice at the entry is judged on it)
 PICKUP_BAR_FRACTION = 0.5      # [#311 PICKUP_BAR_FRACTION] longest pickup, in bars; longer is a lead_in
 GROOVE_RATIO = 0.4             # [owner; amplitude (RMS) ratio, -7.96 dB, DJAI-380] bar drum RMS / median bar drum RMS
 GROOVE_MIN_KICKS = 2           # [#311 GROOVE_MIN_KICKS] kick-band hits in a bar
@@ -36,15 +37,13 @@ GROOVE_RUN_BARS = 2            # [mine] bars b and b+1 must both qualify: one im
 GRID_STD_MS = 5.0              # [owner] downbeat-interval std over a window must be under this
 GRID_CHECK_BARS = 8            # [owner] bars after the anchor that are checked
 DOWNBEAT_SEARCH_MS = 60.0      # [mine] how far from a tracker downbeat a drum hit still counts as that downbeat's hit
-FIT_MEDIAN_MS = 10.0           # [proposal] median |attack - fitted grid| at most this
-FIT_P90_MS = 25.0              # [proposal] 90th percentile of |attack - fitted grid| at most this
-FIT_OUTLIER_MS = 40.0          # [proposal] a downbeat this far from the fitted line is not on the grid (spurious tracker downbeat)
+FIT_MEDIAN_MS = 50.0           # [owner DJAI-445] median |attack - fitted grid| at most this
+FIT_P90_MS = 50.0              # [owner DJAI-445] 90th percentile of |attack - fitted grid| at most this
+FIT_OUTLIER_MS = 50.0          # [owner DJAI-445] a downbeat this far from the fitted line is not on the grid (spurious tracker downbeat)
 FIT_MAX_OUTLIER_FRAC = 0.15    # [proposal] more than this share off the line: the grid is not one straight line (drift, tempo change)
 FIT_DRIFT_OUTLIER_FRAC = 0.4   # [proposal] more than this share off the line over a whole song: the grid bends (drift, tempo change)
 B0_FIT_MAX_FRAC = 0.125        # [proposal] B0 may move to the attack fit by at most this share of a bar (song 45: 0.08 yes, song 07: 0.35 no)
-BIG_EVENT_FRAC = 0.05          # [proposal] a tempo event this big inside a straight window is the detector's error
-TIGHT_FIT_MS = 1.0             # [proposal] a window whose fit has median residual under this and no dropped point holds no tempo change
-TEMPO_EVENT_MIN_FRAC = 0.01    # [proposal] a tempo-change event inside the window must move the local bar by more than this
+TEMPO_EVENT_NOTE_FRAC = 0.01   # [proposal] DJAI-447: not a gate. A tempo event inside the entry window is always reported; one under this share is flagged ``tempo_event_minor``
 ENTRY_BARS = 24                # [proposal] the bar length of the song's first bars (not its median) sets the rigid grid that finds B_groove
 BPM_FOLD_ABOVE = 180.0         # [proposal] a grid faster than this is read as double time (tracker counting half bars): fold to half
 FIT_MIN_VALID = 5              # [proposal] downbeats with a drum attack needed in a 9-downbeat window
@@ -66,8 +65,8 @@ SHORT_FAMILIES = ("hip_hop", "pop", "reggaeton", "trap", "rnb", "rock", "metal",
 
 # --------------------------------------------------------------------------------------- rule 2: start class
 def start_class(first_audible: float, b0: float, bar_s: float) -> str:
-    """``clean``, ``pickup``, ``lead_in`` or ``grid_after_audio`` (the last is a refusal: the grid starts after
-    the music does, which cannot be right)."""
+    """``clean``, ``pickup``, ``lead_in`` or ``grid_after_audio`` (the grid starts more than ``CLEAN_TOL_S`` after the
+    music does; DJAI-448: not a refusal, ``plan_from_measurements`` hands it to the grid-free tier 4 with the offset as a note)."""
     gap = b0 - first_audible
     if abs(gap) <= CLEAN_TOL_S:
         return "clean"
@@ -104,22 +103,25 @@ def grid_window_check(attack_downbeats_s, *, max_missing: int | None = None) -> 
     return out
 
 
-def grid_fit_check(attack_downbeats_s, bar_s: float, *, min_valid: int = FIT_MIN_VALID) -> dict:
+def grid_fit_check(attack_downbeats_s, bar_s: float, *, min_valid: int = FIT_MIN_VALID, median_ms: float = FIT_MEDIAN_MS,
+                   p90_ms: float = FIT_P90_MS, outlier_ms: float = FIT_OUTLIER_MS,
+                   max_outlier_frac: float = FIT_MAX_OUTLIER_FRAC) -> dict:
     """Robust grid-fit test (replaces the interval-std test for the anchor window; the 5 ms interval std is
     below the ~7 ms jitter of a single attack measurement, so it refused steady programmed songs).
 
     Fits ``time = t0 + k * bar`` to the downbeats that have a drum attack (NaN = none: a fill or drop-out is simply
     absent). The bar index ``k`` comes from the time (``round((t - t_first) / bar_s)``), not from the tracker's
-    count, so a spurious extra tracker downbeat does not shift the others. Points more than ``FIT_OUTLIER_MS``
+    count, so a spurious extra tracker downbeat does not shift the others. Points more than ``outlier_ms``
     off the first fit are dropped and the line is refitted. ``ok``: at least ``min_valid`` valid downbeats, at
-    most ``FIT_MAX_OUTLIER_FRAC`` of them dropped, median |residual| <= ``FIT_MEDIAN_MS`` and 90th percentile
-    <= ``FIT_P90_MS`` on the rest. All thresholds are [proposal] values, not tuned on real songs. A tempo drift
+    most ``max_outlier_frac`` of them dropped, median |residual| <= ``median_ms`` and 90th percentile
+    <= ``p90_ms`` on the rest. The four limits default to the module constants (50 ms each, owner DJAI-445; the
+    outlier share is a [proposal]); callers with their own scale pass them as keyword arguments. A tempo drift
     or change bends the points off one line, so most of them end up dropped or with large residuals: not ok.
     ``bar_fit_ms`` is the fitted bar length."""
     t = np.asarray(attack_downbeats_s, float)
     v = t[~np.isnan(t)]
     out = {"n": int(len(t)), "n_valid": int(len(v)), "n_outliers": None, "median_abs_ms": None, "p90_ms": None,
-           "bar_fit_ms": None, "line": None, "limits_ms": [FIT_MEDIAN_MS, FIT_P90_MS], "ok": False, "drift": False,
+           "bar_fit_ms": None, "line": None, "limits_ms": [median_ms, p90_ms], "outlier_ms": outlier_ms, "ok": False, "drift": False,
            "reason": None}
     if len(v) < max(3, min_valid):
         out["reason"] = f"only {len(v)} downbeats with a usable attack (need {max(3, min_valid)})"
@@ -134,7 +136,7 @@ def grid_fit_check(attack_downbeats_s, bar_s: float, *, min_valid: int = FIT_MIN
             return out
         slope, icpt = np.polyfit(k[keep], v[keep], 1)
         res = v - (icpt + slope * k)
-        keep = np.abs(res) <= FIT_OUTLIER_MS * 1e-3
+        keep = np.abs(res) <= outlier_ms * 1e-3
     n_out = int((~keep).sum())
     out["n_outliers"] = n_out
     out["bar_fit_ms"] = round(float(slope) * 1000, 3)
@@ -147,9 +149,9 @@ def grid_fit_check(attack_downbeats_s, bar_s: float, *, min_valid: int = FIT_MIN
     out["p90_ms"] = round(float(np.percentile(r, 90)), 3)
     # ``drift``: the line itself is bad (inlier residuals too big) or most points are off it. A minority of points in
     # the wrong place (tracker phase slips in a sparse section) is not drift: ok is False, drift is False.
-    out["drift"] = bool(out["median_abs_ms"] > FIT_MEDIAN_MS or out["p90_ms"] > FIT_P90_MS
+    out["drift"] = bool(out["median_abs_ms"] > median_ms or out["p90_ms"] > p90_ms
                         or n_out > FIT_DRIFT_OUTLIER_FRAC * len(v))
-    if n_out > FIT_MAX_OUTLIER_FRAC * len(v):
+    if n_out > max_outlier_frac * len(v):
         out["reason"] = "live_drift" if out["drift"] else "outliers"
     elif out["drift"]:
         out["reason"] = "live_drift"
@@ -396,8 +398,9 @@ def plan_anchor(mix: np.ndarray, drums: np.ndarray, vocals: np.ndarray, rate: in
     Club edit (default): the song is entered at ``entry_s`` = the attack of ``B_groove``; a ``pickup`` span or a
     vocal pickup before ``B_groove`` goes in ``pickup_s`` for PR-2 to overlay on the last intro bar. Full intro:
     no loop; the output starts ``FILE_START_LEAD_S`` before the first audible sample.
-    Refusals: ``status`` is ``refused`` with ``reason`` in silent_file, no_downbeats, grid_after_audio, no_groove,
-    live_drift, tempo_change. A song that already opens with a drum intro (``has_dj_intro``) is NOT refused or skipped (owner, 4 Dec): the flag is information only."""
+    Refusals: ``status`` is ``refused`` with ``reason`` in silent_file, no_downbeats, no_groove (the fallback chain then
+    builds from tier 3 or 4; only a silent file or a song under 2 bars gets no intro). ``grid_after_audio`` is ``status`` ``fallback``
+    (DJAI-448): tier 4 with the measured offset in ``note``. Drift and tempo events are flags, never refusals. A song that already opens with a drum intro (``has_dj_intro``) is NOT refused or skipped (owner, 4 Dec): the flag is information only."""
     db = np.sort(np.asarray(downbeats, float))
     dur = min(len(to_mono(mix)), len(to_mono(drums))) / rate    # the audio that exists: a longer stem is not more song
 
@@ -491,7 +494,13 @@ def plan_from_measurements(*, first_audible, downbeats, attack_all, attack_alt_a
                    fade_in_s=FULL_INTRO_FADE_S)
         return out
     if cls == "grid_after_audio":
-        out["reason"] = cls
+        # DJAI-448: not a refusal (music starts after the grid's first downbeat). The song's own start is the anchor the grid-free tier 4 uses; the measured offset is a note.
+        off = b0 - t_aud
+        out.update(status="fallback", reason=cls, grid_after_audio_s=round(float(-off), 3), entry_s=None, loop=False)
+        out["note"] = (f"grid_after_audio: the first audible sound (at {t_aud:.3f} s) is {-off * 1000:.0f} ms after the first downbeat B0 ({b0:.3f} s) "
+                       f"(limit for a clean start {CLEAN_TOL_S * 1000:.0f} ms, DJAI-448); not a refusal: the intro is built from the "
+                       f"song's own opening (tier 4, no grid needed)")
+        out["flags"].append("grid_after_audio")
         return out
 
     for _pass in range(2):      # pass 2 only when the entry's fitted bar differs from the first estimate: the bar count and
@@ -585,17 +594,28 @@ def plan_from_measurements(*, first_audible, downbeats, attack_all, attack_alt_a
         for e in inside:
             e["bar_change_frac"] = round(abs(e["after_bpm"] - e["before_bpm"]) / max(e["before_bpm"], 1e-9), 4)
         out["tempo_events_in_window"] = inside
-        real = [e for e in inside if e["bar_change_frac"] > TEMPO_EVENT_MIN_FRAC]
-        big = any(e["bar_change_frac"] >= BIG_EVENT_FRAC for e in real)
-        tight = (chk["ok"] and chk["median_abs_ms"] is not None and not chk["n_outliers"]
-                 and chk["median_abs_ms"] < (FIT_MEDIAN_MS if big else TIGHT_FIT_MS))   # a dropped point can be the change itself
-        # a change of 5 % or more inside the window would bend nine measured attacks by hundreds of ms; a straight fit
-        # (median under the fit limit, nothing dropped) says the detector is wrong (song 45: 29 % and 48 % events, 3.6 ms fit)
-        if inside and not (real and not tight):
-            out["flags"].append("tempo_event_ignored")      # under 1 % or the window's own fit is near perfect: the detector is off
-        elif real:
+        # DJAI-440/447: an event is never a refusal and no size of it gates anything. Every event in the window is reported
+        # with its measured change; the intro is retimed to the entry's local tempo (the fitted entry bar, or the measured
+        # bar starts when the fit bends). Only the detector-error test below decides if the window's own fit contradicts it.
+        # The window's own attack fit decides, at the 50 ms alignment limit (DJAI-445), whether the entry window is one
+        # straight grid at its local tempo (the fitted bar is that tempo): then the events are notes only. When the fit bends the
+        # intro is planned on the measured bar starts. Neither case refuses or depends on how big the event is.
+        straight = bool(chk["ok"] and chk["median_abs_ms"] is not None and not chk["n_outliers"])
+        if inside and straight:
+            out["flags"].append("tempo_event_ignored")      # the window's fit is straight at the entry's tempo: the events are notes
+            out["tempo_note"] = (f"tempo_event_ignored: {len(inside)} tempo event(s) in the 8-bar entry window "
+                                 f"(largest {max(e['bar_change_frac'] for e in inside) * 100:.2f} % change) but the window's attack fit is "
+                                 f"straight (median {chk['median_abs_ms']} ms against the {FIT_MEDIAN_MS:.0f} ms limit, nothing off the line); "
+                                 f"a note, not a refusal: the intro uses the entry's fitted bar")
+        elif inside:
             out["flags"].append("tempo_change")     # DJAI-406: no refusal; planned on the measured bar starts, flagged grid-unsafe
+            if max(e["bar_change_frac"] for e in inside) <= TEMPO_EVENT_NOTE_FRAC:
+                out["flags"].append("tempo_event_minor")
             out["detail"] = {"tempo_events": inside, "window_median_abs_ms": chk["median_abs_ms"]}
+            out["tempo_note"] = (f"tempo_change: {len(inside)} tempo event(s) in the 8-bar entry window "
+                                 f"(largest {max(e['bar_change_frac'] for e in inside) * 100:.2f} % change, first at "
+                                 f"{min(e['at_s'] for e in inside):.2f} s); the window's attack fit is not straight "
+                                 f"(limit {FIT_MEDIAN_MS:.0f} ms); a note, not a refusal: the intro is retimed to the entry's own tempo")
             measured = True
         if any(e["at_s"] > hi for e in ev):
             out["flags"].append("tempo_change_later")   # after the entry region: the loop search keeps to its tempo (intro_loop)
@@ -612,7 +632,7 @@ def plan_from_measurements(*, first_audible, downbeats, attack_all, attack_alt_a
         out["flags"].append("has_dj_intro")
     out["intro"] = intro_bars_for(family, margin, 240.0 / bar_s)
     pickup = None
-    if cls == "pickup" and bg == 0:
+    if (cls == "pickup" or (cls == "clean" and b0 - t_aud > PICKUP_OVERLAY_MIN_S)) and bg == 0:
         pickup = (t_aud, b0)                           # the source mix [first audible, B0), unmodified
     elif bg > 0:                                       # skit/pad skipped; only a vocal pickup before B_groove stays
         p = 0.0 if pickup_before is None else pickup_before(out["b_groove_s"], bar_s)
@@ -650,6 +670,8 @@ def plan_song(song, stems_dir, *, family: str | None = None, margin: float | Non
 
 def format_plan(p: dict) -> str:
     """One line per song: start class, B0, B_groove, N and the grid check. Numbers only; no claim about sound."""
+    if p.get("status") == "fallback":
+        return f"{p.get('song', '?')}: FALLBACK {p.get('reason')} (tier 4, no grid needed): {p.get('note')}"
     if p.get("status") != "ok":
         return f"{p.get('song', '?')}: REFUSED {p.get('reason')}"
     if p["mode"] == "full":

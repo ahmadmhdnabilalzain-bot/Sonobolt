@@ -619,7 +619,14 @@ def test_the_attempts_record_the_fallback_ladder_and_a_refusal_names_the_checks(
     assert all(not a["passed"] for a in r["attempts"][:-1]) and r["attempts"][-1]["passed"]
     broken = dict(plan, b0_s=plan["b0_s"] + 0.25)         # a grid half a beat off the hits (past the 60 ms search): the gate must catch it
     bad = intro_render.render_edit(c.audio, stems_of(c), c.rate, broken, level="hype", family="house")
-    assert bad["status"] == "refused" and (bad["reason"].startswith("qa_failed") or bad["reason"] == "no_loop_window")
+    # DJAI-450 (owner: "there is no excuse not to generate an intro"): a grid the gate dislikes is never a refusal. The bad input
+    # builds an intro (ok, or ok_with_issues with ``qa_failed: <checks>`` as the reason); the grid check keeps its measured
+    # fit and its limit in the report, so the reason is readable (DJAI-437).
+    assert bad["status"] in ("ok", "ok_with_issues") and bad["status"] != "refused"
+    assert bad["reason"] is None if bad["status"] == "ok" else bad["reason"].startswith("qa_failed")
+    grid = bad["qa"].checks["grid"]
+    assert grid.limit and "median/p90 residual" in grid.limit and "grid_fit" in grid.measured and "median_abs_ms" in grid.measured["grid_fit"]
+    assert bad["attempts"] and bad["attempts"][-1]["level"] == bad["level_used"]
 
 
 def test_house_loop_is_the_four_bar_window_after_the_anchor_repeated_four_times():
@@ -647,10 +654,11 @@ def test_the_drift_fixture_is_flagged_by_the_plan_not_refused_at_the_anchor_and_
     PR #463: on main this edit was refused with ``qa_failed: dropout`` only, i.e. by the bare muted beat (#445's dropout gate),
     not by drift; with the last bar filled it passes every check, grid included, and keeps the plan's drift flag."""
     c, plan, r = edit_of("drift")
-    assert plan["status"] == "ok" and "whole_song_drift" in plan["flags"]
+    assert plan["status"] == "ok" and "whole_song_drift" not in plan["flags"]     # 50 ms limit (DJAI-445): median 18 ms is one grid
+    assert plan["grid_check"]["whole_song"]["ok"]
     assert r["loop_source"] == "drums_bass" and r["loop_window"]["rejected"] is None
     assert r["status"] == "ok" and r["qa"].passed and r["qa"].checks["grid"].passed, r.get("reason")
-    assert "whole_song_drift" in r["flags"]
+    assert "whole_song_drift" not in r["flags"]
 
 
 # --- the command: djai.lean intros build SONG --stems DIR --out DIR -----------------------------

@@ -14,8 +14,10 @@ Tiers, best to worst; each is used only when the one above it cannot build:
                        needs a steady run of tracker downbeats (the plan may have refused it: live drift, tempo change).
 4. ``opening_extend``  no usable grid at all: the song's own first 4 bars (from the first audible sample), looped to 8
                        bars at the tracker's tempo through a low-pass that opens (600 Hz -> 16 kHz), a riser and an
-                       HPF sweep, then the song from its beginning. Only a silent file or one shorter than 2 bars of its
-                       own tempo cannot get an intro (``silent_file``, ``song_too_short``).
+                       HPF sweep, then the song from its beginning; needs 2 bars of audio at the tracker's tempo.
+5. ``last_resort``     (owner: "there is no excuse not to generate an intro") whatever audio exists after the first audible
+                       sample, up to 2 bars (all of it when shorter), looped 8 times with the same effects. Only audio with no
+                       audible sample at all gets no intro (``silent_file``, with the measurement in ``message``).
 
 Starting values only ([proposal] unless marked): nothing here is measured on real songs and nothing has been listened to.
 The tier used is in the report (``tier``, ``tier_name``, ``tier_reasons``) and in its ``qa`` block.
@@ -25,11 +27,11 @@ from __future__ import annotations
 import numpy as np
 from scipy.signal import butter, sosfilt
 
-from . import intro_fx, intro_loop, intro_qa, intro_render
+from . import intro_anchor, intro_fx, intro_loop, intro_qa, intro_render
 from .analysis.audit import first_audible_s
 from .ears.common import to_mono
 
-TIER_NAMES = {1: "drum_loop", 3: "mix_loop", 4: "opening_extend"}   # tier 2 left (DJAI-368): #458 retries drums+bass and the mix low band inside tier 1
+TIER_NAMES = {1: "drum_loop", 3: "mix_loop", 4: "opening_extend", 5: "last_resort"}   # tier 2 left (DJAI-368): #458 retries drums+bass and the mix low band inside tier 1
 INTRO_BARS = 8                 # [proposal] length of the tier 3 and 4 intros
 WINDOW_BARS = 4                # [owner, as the drum loop] the looped window
 STEADY_TOL = 0.03              # [proposal] a bar within this share of its run's median bar is steady
@@ -192,7 +194,8 @@ def tier4(mix, stems, rate, beats, downbeats, seed) -> tuple[dict | None, str]:
     while n_bars > MIN_OPEN_BARS and (n_bars * bar_s * (1 + INTRO_BARS // n_bars) > avail or INTRO_BARS % n_bars):
         n_bars //= 2
     if n_bars * bar_s * 2 > avail:
-        return None, "song_too_short"
+        return None, (f"song_too_short: {max(avail, 0.0):.2f} s of audio after the first audible sound at {t_aud:.2f} s; "
+                      f"2 bars at {bpm:.1f} BPM need {2 * bar_s:.2f} s (the last-resort tier loops what exists)")
     grid = t_aud + np.arange(int(avail // bar_s) + 1) * bar_s
     effects = ["riser", "hp_sweep"]
     r = _loop_edit(mix, stems, rate, win_start_s=t_aud, n_win_bars=n_bars, period_s=n_bars * bar_s, g_s=t_aud, grid=grid,
@@ -201,18 +204,69 @@ def tier4(mix, stems, rate, beats, downbeats, seed) -> tuple[dict | None, str]:
     return r, ""
 
 
+def tier5(mix, stems, rate, beats, downbeats, seed) -> tuple[dict | None, str]:
+    """The last resort (owner: "there is no excuse not to generate an intro"): whatever audio exists after the first audible
+    sample, up to 2 bars at the tracker's tempo (all of it when that is shorter than 2 bars), looped 8 times, the riser and the
+    HPF sweep, then the song from its beginning. No grid, groove, window or length condition can stop it. Only audio with no
+    audible sample at all returns None, with the measurement in the reason."""
+    n = len(mix)
+    peak = float(np.abs(mix).max()) if n else 0.0
+    t_aud = first_audible_s(mix, rate) if n else None
+    if t_aud is None:
+        return None, (f"silent_file: no audible sample in {n / rate:.2f} s of audio (peak "
+                      f"{20 * np.log10(max(peak, 1e-12)):.1f} dBFS; audible means at or above -50 dBFS over 10 ms)")
+    bpm, flag = tracker_bpm(beats, downbeats)
+    bar_s = 240.0 / bpm
+    avail = n / rate - t_aud
+    period = min(2.0 * bar_s, avail)
+    grid = t_aud + np.arange(2) * period
+    r = _loop_edit(mix, stems, rate, win_start_s=t_aud, n_win_bars=1, period_s=period, g_s=t_aud, grid=grid, bg=0,
+                   effects=["riser", "hp_sweep"], sweep=True, seed=seed, tier=5)
+    r["tempo"] = {"bpm": round(bpm, 2), "flag": flag, "source": "tracker" if flag is None else "assumed"}
+    r["loop_window"]["bars"] = round(period / bar_s, 3)
+    return r, ""
+
+
+def reason_note(tier1: str, plan: dict | None, downbeats) -> str | None:
+    """Plain words for why the better tiers did not build: the check, what was measured, the limit (DJAI-437)."""
+    plan = plan or {}
+    reason = plan.get("reason") or str(tier1).split(":")[0]
+    if reason == "grid_after_audio" and plan.get("note"):
+        return plan["note"]
+    if reason == "no_downbeats":
+        n = 0 if downbeats is None else len(downbeats)
+        return f"no_downbeats: the tracker found {n} downbeats; at least 4 are needed to read a grid"
+    if reason == "no_groove":
+        return (f"no_groove: none of the {plan.get('n_bars', 'song')} bars passed the groove rule (drum RMS at least "
+                f"{intro_anchor.GROOVE_RATIO} x the median bar's {plan.get('groove_median_rms', 'unmeasured')}, and "
+                f"{intro_anchor.GROOVE_MIN_KICKS} kicks or {intro_anchor.GROOVE_MIN_ONSETS} drum onsets, in {intro_anchor.GROOVE_RUN_BARS} bars in a row)")
+    if reason == "no_loop_window":
+        return ("no_loop_window: every 4-bar window failed a hard filter (fade over "
+                f"{intro_loop.FADE_DB} dB, dead air, fewer than {intro_loop.WINDOW_RELAX_VALID} drum attacks, or a bar more than "
+                f"{(1 - intro_loop.STRETCH_RANGE[0]) * 100:.0f} % off the entry tempo); see the loop report for each window's measured value")
+    return None
+
+
 # ---------------------------------------------------------------------------------------------- the chain
 def build(mix: np.ndarray, stems: dict, rate: int, *, plan: dict | None, downbeats, beats, tier1: str,
           family: str | None = None, sections: dict | None = None, seed: int = 0, render=None) -> dict:
     """The edit for a song the drum loop could not build (``tier1``: why, e.g. ``no_loop_window``, ``live_drift``,
     ``error: ...``). Walks tiers 3 and 4 and returns the first that builds, with ``tier_reasons`` (why each tier above
     it did not). ``status`` is ``ok``, ``ok_with_issues`` (``qa`` lists the failed checks) or ``refused`` (only
-    ``silent_file`` / ``song_too_short``: there is nothing to loop)."""
+    ``silent_file``: no audible sample, with the measurement in ``message``; tier 5 loops whatever audio exists). ``no_groove`` walks tiers 3 and 4 as any plan refusal;
+    ``grid_after_audio`` (DJAI-448) goes straight to tier 4 with the plan's note in ``tier_reasons``."""
     render = render or intro_render.render_edit
     plan = plan or {}
     reasons = {"tier1": tier1}
     steps = [("tier3", lambda: tier3(mix, stems, rate, plan, downbeats, seed)),
              ("tier4", lambda: tier4(mix, stems, rate, beats, downbeats, seed))]
+    steps.append(("tier5", lambda: tier5(mix, stems, rate, beats, downbeats, seed)))
+    note = reason_note(tier1, plan, downbeats)
+    if plan.get("reason") == "grid_after_audio":
+        # DJAI-448: the grid starts after the music does, so no tracker grid is trusted: straight to the tier that needs none,
+        # with the measured offset kept as a note.
+        reasons["tier3"] = "skipped: grid_after_audio, the tier needs a trusted grid"
+        steps = steps[1:]
     for name, fn in steps:
         try:
             r, why = fn()
@@ -220,7 +274,10 @@ def build(mix: np.ndarray, stems: dict, rate: int, *, plan: dict | None, downbea
             r, why = None, f"error {type(exc).__name__}: {exc}"
         if r is not None:
             r["tier_reasons"] = {**reasons, **({name: why} if why else {})}
+            r["note"] = note
             r["reason"] = None if r["status"] == "ok" else "qa_failed: " + ", ".join(r["qa"].failed)
             return r
         reasons[name] = why
-    return {"status": "refused", "reason": reasons.get("tier4", "no_tier"), "tier": None, "tier_reasons": reasons}
+    why = reasons.get("tier5", "no_tier")
+    code = why.split(":")[0]
+    return {"status": "refused", "reason": code, "message": f"no intro can be built: {why}", "tier": None, "tier_reasons": reasons}
