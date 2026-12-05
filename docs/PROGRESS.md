@@ -9965,3 +9965,28 @@ The long frames are scene builds (shader compiles and texture uploads) while scr
 **Not tested:** any real iPhone or Galaxy, Safari, Samsung Internet, heat over minutes, a real thumb (synthesised touch flicks did not scroll this headless Chrome on any page, so the scroll runs use wheel steps), real networks. **60 fps on iPhone 13 and Galaxy S22 is not established.** Open the preview with `?hud` on the phone for its own frame times. Range is still the weakest picture (murky up close), as the first critics said. An independent checker (Sonnet) compared the page with the site's other pages; its fixes (own-button flag, a 14 px gap, the headline's text scrim, the reduced-motion rule) are in.
 
 Archived 4 Dec 2026: PR #311 intros (first-vocal anchor), commit 4424ca24bdc276017aa176b844bbb740c5318912, branch claude/quirky-albattani-c1g46s. Superseded by INTROS-V2 (#406), DJAI-380.
+
+## Instagram launch Reel (14 Nov 2026, DJAI-314, DJAI-315)
+
+Remotion project in `marketing/launch-reel/` (sources, cut sheet and licences in its README and `AUDIO-SOURCES.md`). Output: 1080 x 1920, 30 fps, 33.58 s, H.264 High (limited-range BT.709 yuv420p, CRF 12, faststart), AAC 320 kbps 48 kHz, -12.8 LUFS integrated, true peak -1.4 dBFS.
+
+**Checked:** typecheck and lint clean; every scene reviewed as rendered stills and as frames taken from the finished MP4, at rest and mid-motion; the white flashes start at 5.167 s and 32.733 s, against grid beats at 5.164 s and 32.703 s (within one frame at 30 fps); bass onsets in the finished file match the bed alone (beat 44: 19.033 s against 19.034 s), so the encode adds no audio offset; no media is in Git.
+
+**Not checked:** nobody has listened to it (the bed's vocal-free status rests on its Pixabay page); playback in the Instagram app, its safe zones on a real phone, and its own re-encode; Arabic.
+
+### Versions B and C (DJAI-316)
+
+- **B "Timeline":** 30.14 s, music-1 at 143.4 BPM, −11.6 LUFS, true peak −1.2 dBFS.
+- **C "Record":** 31.04 s, music-3 at 89 BPM, −12.3 LUFS, true peak −1.5 dBFS. 53 MB at CRF 12, because the fine rings of type cost bitrate.
+- **Format:** both are 1080 x 1920, 30 fps, limited-range BT.709.
+- **Checked:** typecheck clean; frames reviewed from both final MP4s. In C, the symbol grid broke the brand rule "never double it", so it now repeats only the symbol's seam. The record's rings now carry Mix facts only, so Studio and Visuals never appear without "coming soon".
+- **Version A after the clock refactor:** a still re-rendered after the change matches the earlier render.
+- **Not checked:** listening, and playback in the Instagram app.
+
+### Version A, second cut (DJAI-318)
+
+- **Format:** 42.18 s, 1080 x 1920, 30 fps, limited-range BT.709, −13.1 LUFS, true peak −1.4 dBFS.
+- **Music:** re-edited from 25 whole bars of music-2 (`tools/build_bed.py`). The worst sample jump at a join is 1.19× the track's own 99.9th percentile, so the joins don't click.
+- **Text:** a masked word reveal replaces the typing.
+- **Checked:** typecheck clean; 29 stills reviewed, including mid-reveal and mid-exit frames, plus one wrap fix (the place lines now sit at 92 px, one line each); the white flashes start at 8.633 s and 41.333 s, against grid beats at 8.606 s and 41.309 s (within one frame).
+- **Not checked:** listening, and Instagram playback.
