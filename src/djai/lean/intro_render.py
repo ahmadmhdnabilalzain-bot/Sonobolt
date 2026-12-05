@@ -231,7 +231,9 @@ def _render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan:
         att_sig = intro_anchor.mix_low_band(mix, rate) if plan.get("attack_source") == "mix_low" else drums
         grid, hit = intro_loop.downbeat_grid(att_sig, rate, plan["b0_s"], plan["bar_s"], n_bars)
     target = float(np.polyfit(np.arange(GRID_FIT_BARS + 1), grid[bg:bg + GRID_FIT_BARS + 1], 1)[0])   # the entry's local bar
-    live = "whole_song_drift" in out["flags"] or "tempo_change_later" in out["flags"]
+    # DJAI-443/444: whole-song drift and later tempo changes are notes only; they no longer widen the loop tie-break.
+    # ``live`` follows the entry window only: its grid is not one straight line (``live_drift``) or a tempo change sits inside it.
+    live = "live_drift" in out["flags"] or "tempo_change" in out["flags"]
 
     def _pick(d):
         return intro_loop.pick_loop(intro_loop.score_windows(d, vocals, other, rate, grid, hit, bg, n_bars, target, measured=measured),

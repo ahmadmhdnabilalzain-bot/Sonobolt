@@ -46,12 +46,12 @@ def test_grid_from_plan_is_indexed_like_the_downbeat_grid():
 
 
 def _drifting_song():
-    rng = np.random.default_rng(1)
-    return song(list(STEADY * (1 + rng.uniform(-0.05, 0.05, 70))))
+    rng = np.random.default_rng(2)       # +-7 % bars, seed 2: at the 50 ms limit (DJAI-445) +-5 % bars are one straight grid, this stays bent
+    return song(list(STEADY * (1 + rng.uniform(-0.07, 0.07, 70))))
 
 
 def test_a_drifting_song_gets_a_loop_window_on_its_measured_bar_starts():
-    """Bars 5 % either side of the mean: every straight-grid window was rejected (`not_4_4`, `tempo_off_entry`, hard filters until DJAI-440) and the render
+    """Bars 7 % either side of the mean: every straight-grid window was rejected (`not_4_4`, `tempo_off_entry`, hard filters until DJAI-440) and the render
     had no loop window (main). On the measured grid the window is found, its bars are retimed and the intro's own grid fits."""
     mix, stems, db, beats = _drifting_song()
     p = plan_of((mix, stems, db, beats))

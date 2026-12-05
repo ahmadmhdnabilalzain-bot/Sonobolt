@@ -30,7 +30,7 @@ def test_clean_house():
 def test_pickup_keeps_b0_and_overlays_the_lead():
     c = intro_case("pickup")
     p = _plan(c)
-    assert p["status"] == "ok" and p["start_class"] == "pickup"
+    assert p["status"] == "ok" and p["start_class"] == "clean"     # the fixture's 1-beat lead is 484 ms: clean since CLEAN_TOL_S is 500 ms (DJAI-448); the lead is still overlaid
     assert p["b0_s"] == pytest.approx(c.truth["b_groove_s"], abs=0.005)
     a, b = p["pickup_s"]
     assert a == pytest.approx(0.0, abs=0.01) and b - a == pytest.approx(c.truth["pickup_s"], abs=0.01)
@@ -49,8 +49,9 @@ def test_drift_fixture_is_flagged_not_refused_by_the_anchor():
     """Local-grid policy: the groove window (entry to entry + 8 bars) decides the anchor, a bending whole grid is a flag.
     The 12-bar drift fixture is steady enough over its first bars; the loop stage then finds no steady window."""
     p = _plan(intro_case("drift"))
-    assert p["status"] == "ok" and "whole_song_drift" in p["flags"]
-    assert p["grid_check"]["whole_song"]["drift"]
+    assert p["status"] == "ok"
+    w = p["grid_check"]["whole_song"]       # at the owner's 50 ms limit (DJAI-445) the 8 ms-jitter, 1.5 % ramp fixture is one grid (median 18 ms), so no drift note
+    assert w["ok"] and not w["drift"] and w["median_abs_ms"] < 50.0 and "whole_song_drift" not in p["flags"]
 
 
 def test_dj_intro_is_detected():
