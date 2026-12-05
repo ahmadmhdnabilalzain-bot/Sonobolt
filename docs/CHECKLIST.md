@@ -503,3 +503,6 @@ Includes track analysis.
 - [ ] DJAI-437 Owner, 5 Dec, Q3: "why would something fails? I need to know the exact reason". Each QA failure reports check, measured value, limit, time and bar.beat in plain words, in the report, picture, page and verdict. Planned.
 - [ ] DJAI-438 Owner, 5 Dec, Q4: "scratches are not required now, will be done later". The scratch rule is off by default; code kept. Rule 4 (bass drop-out) unanswered. Planned.
 - [ ] DJAI-439 Owner, 5 Dec, Q5: "yea confirmed". The 2-bar sweep replaces the 2-beat 30 to 700 Hz sweep; INTROS-V2 section 12 is updated after PR #463 fixes the final cutoffs. Confirmed.
+- [ ] DJAI-440 Owner, 5 Dec: "Thats too tight. We need to be realistic with tolerance"; "Within 1 bpm it should be fine as tolerance" (drift, tempo change); "Up to 100 ms is fine" (read as grid error). Limits loosened after PR #463; measured error stays in reports. Planned.
+- [ ] DJAI-441 Owner, 5 Dec: check all parameters and tolerances; be realistic for old and live recordings, not a free pass; the rejection count is far too high. Inventory and real-song diagnosis running. In progress.
+- [x] DJAI-442 Owner, 5 Dec: "Not_4_4? What is that". Answered (bar spread over 3 %); limit audited under DJAI-441. Answered.
