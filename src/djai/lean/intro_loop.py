@@ -23,7 +23,7 @@ from . import fades, stretch
 from .analysis import attack, onset_odf
 from .ears.common import band, band_sos, to_mono
 from .intro import DONOR_MAX_GAP_DB, DONOR_MIN_WINDOW_DBFS, _gap
-from .intro_anchor import DOWNBEAT_SEARCH_MS, grid_fit_check
+from .intro_anchor import DOWNBEAT_SEARCH_MS
 from .loudness import _lufs
 from .mashup import vocal_activity
 
@@ -32,8 +32,11 @@ TIE_SHARE = 0.03               # [owner] windows within this share of the best t
 FIRST_K = 1                    # [owner] windows start 4 bars apart from the anchor; the first 2 bars are excluded
 TAIL_EXCLUDE_BARS = 4          # [owner] the last 4 bars of the track are excluded
 BARS_PER_WINDOW = 4
-WINDOW_MIN_VALID = 4           # [proposal] of the window's 5 downbeats at least this many carry a drum attack (one missing kick is a fill)
-BAR_SPREAD = 0.03              # [mine] each bar of a window within this share of the median bar (4/4 only)
+WINDOW_MIN_VALID = 3           # [proposal, DJAI-445] of the window's 5 downbeats at least this many carry a drum attack (two missing kicks are fills)
+WINDOW_RELAX_VALID = 2         # [proposal] the relaxed second pass takes windows with this many attacks; fewer is a hard `no_attacks`
+WINDOW_FIT_TOL_S = 0.050       # [owner DJAI-445] timing tolerance: a downbeat attack within this of the window's grid line is on the grid
+RETIME_SPREAD = 0.03           # [mine] a window whose bars differ from its median bar by more than this is retimed bar by bar, not by one ratio
+TEMPO_PENALTY_WEIGHT = 0.05    # [proposal] score taken off for tempo distance: weight * (mean |bar / entry bar - 1| / 0.08), 0.08 = the stretch range edge
 FADE_DB = 3.0                  # [mine] per-bar drum RMS steps all one way and totals more than this: a fade
 LOW_HZ = 120.0                 # S_low band upper edge [owner]
 HATS_BAND = (4000.0, 14000.0)  # S_hats band [owner]
@@ -47,7 +50,6 @@ ROLL_WINDOW_S = 0.25
 BASS_FAMILIES = ("house", "techno", "reggaeton")   # [owner] families that get the bass layer by default
 BASS_VOCAL_MAX = 0.02          # [mine] "near zero" vocal-active share of the window for the default
 BASS_BLEND = 0.4               # [owner 30-50 %, my pick] bass stem under the loop
-LOOP_TEMPO_TOL = 0.01          # [proposal] a loop window's bar must be within this share of the entry's local bar (1 % varispeed)
 TIE_SHARE_LIVE = 0.10          # [proposal] live songs: windows within this share of the best total, the one nearest the entry wins
 STRETCH_MIN = 0.002            # [mine] tempo difference under this: sample-exact, no stretch
 VARISPEED_DRUMS = 0.03         # [proposal] ... and under this when the intro has no melodic layer (about 51 cents on drums)
@@ -120,16 +122,70 @@ class Window:
     scores: dict = field(default_factory=dict)
     total: float | None = None
     rejected: str | None = None
-    edges: list | None = None       # measured mode: the 5 attack times that bound its 4 bars (bars differ in length)
+    edges: list | None = None       # per-bar retime: the 7 attack times that bound its 4 bars plus a bar of context each side
+    defects: list = field(default_factory=list)   # every filter the window failed: {name, measured, limit, hard, why}
+    relaxed_total: float | None = None            # total of a window that failed only soft filters (the relaxed second pass)
+    tempo_dist: float | None = None               # mean |bar / entry bar - 1| of its bars
+    relaxed: bool = False
+    note: str | None = None
 
     @property
     def period_s(self) -> float:
         return self.end_s - self.start_s
 
+    @property
+    def hard(self) -> bool:
+        """A real defect (fade, dead air, tempo out of range, fewer than 2 attacks). A window carrying only ``rejected`` (built by
+        hand) counts as hard."""
+        return any(d["hard"] for d in self.defects) or (self.rejected is not None and not self.defects)
+
     def to_json(self) -> dict:
-        return {"k": self.k, "bar": self.bar, "start_s": round(self.start_s, 4), "end_s": round(self.end_s, 4),
-                "scores": {k: round(v, 4) for k, v in self.scores.items()},
-                "total": None if self.total is None else round(self.total, 4), "rejected": self.rejected}
+        first = next((d for d in self.defects if d["name"] == self.rejected), None)
+        out = {"k": self.k, "bar": self.bar, "start_s": round(self.start_s, 4), "end_s": round(self.end_s, 4),
+               "scores": {k: round(v, 4) for k, v in self.scores.items()},
+               "total": None if self.total is None else round(self.total, 4), "rejected": self.rejected,
+               "measured": None if first is None else first["measured"], "limit": None if first is None else first["limit"],
+               "why": None if first is None else first["why"],
+               "defects": [dict(d) for d in self.defects],
+               "tempo_dist": None if self.tempo_dist is None else round(self.tempo_dist, 4)}
+        if self.relaxed:
+            out.update(relaxed=True, note=self.note)
+        return out
+
+
+def _defect(name: str, measured, limit, why: str, hard: bool) -> dict:
+    return {"name": name, "measured": measured, "limit": limit, "why": why, "hard": hard}
+
+
+def window_fit(edges: np.ndarray, hit: np.ndarray, *, tol_s: float = WINDOW_FIT_TOL_S, min_on_line: int = WINDOW_MIN_VALID) -> dict:
+    """Timing scatter of a window's downbeat attacks about their straight line (bar index against attack time). The
+    downbeats of a window are consecutive bars, so the bar index is the position. Two passes: fit, drop the attacks more than
+    ``tol_s`` off the line, fit again. ``ok``: at least ``min_on_line`` attacks lie within ``tol_s`` of the line (this is the
+    median, 90th-percentile and outlier tolerance at once: all three are ``tol_s``). With fewer than 3 attacks a line has no
+    scatter to measure: ``measurable`` False, ``ok`` True (the attack count carries that case).
+    Local to this module because ``intro_anchor.grid_fit_check`` takes only ``min_valid`` and fixes its tolerances in the
+    ``FIT_*`` constants, which another PR owns."""
+    k = np.flatnonzero(np.asarray(hit, bool)).astype(float)
+    t = np.asarray(edges, float)[k.astype(int)]
+    out = {"n_valid": int(len(k)), "n_on_line": int(len(k)), "measurable": len(k) >= 3, "ok": True, "max_abs_ms": None,
+           "limit_on_line": min_on_line, "tol_ms": round(tol_s * 1e3, 1)}
+    if len(k) < 3:
+        return out
+    keep = np.ones(len(k), bool)
+    res = np.zeros(len(k))
+    for _ in range(3):
+        if keep.sum() < 2:
+            break
+        slope, icpt = np.polyfit(k[keep], t[keep], 1)
+        res = t - (icpt + slope * k)
+        new = np.abs(res) <= tol_s
+        if np.array_equal(new, keep):
+            break
+        keep = new
+    out["n_on_line"] = int(keep.sum())
+    out["max_abs_ms"] = round(float(np.abs(res).max()) * 1e3, 1)
+    out["ok"] = bool(keep.sum() >= min(min_on_line, len(k)))
+    return out
 
 
 def _ms_db(x: np.ndarray) -> float:
@@ -181,14 +237,19 @@ def score_windows(drums: np.ndarray, vocals: np.ndarray, other: np.ndarray, rate
                   hit: np.ndarray, anchor_bar: int, n_bars: int, target_bar_s: float | None = None,
                   measured: bool = False) -> list[Window]:
     """Score every 4-bar window ``W_k`` from the anchor (k >= 1, ending at least 4 bars before the end of the track).
-    ``grid``/``hit``: ``downbeat_grid`` from B0. Hard filters first (rule 7); the five scores then, each in 0-1
-    (S_low and S_hats are divided by the loudest candidate's value; the others are 0-1 by construction).
-    ``target_bar_s``: the entry's local bar length; a window whose own bar differs by more than ``LOOP_TEMPO_TOL`` is
-    rejected ``tempo_off_entry`` (a song that drifts or changes tempo keeps its loop at the entry's tempo).
-    ``measured`` (the plan carries ``bar_starts_s``: the grid drifts or the tempo changes): ``grid`` holds the song's own
-    measured bar starts, bars may differ in length, so the 4/4, entry-tempo and straight-line tests are replaced by: all 5
-    edges carry a drum attack (``no_attacks``) and every bar can be retimed to the entry's bar within ``STRETCH_RANGE``
-    (``tempo_far``); the window keeps its ``edges`` and ``retime_window`` makes each bar the entry's length."""
+    ``grid``/``hit``: ``downbeat_grid`` from B0. The five scores each in 0-1 (S_low and S_hats are divided by the loudest
+    candidate's value; the others are 0-1 by construction), minus a small tempo-distance penalty.
+
+    The loop is generated, so it is retimed to the entry's bar length (``target_bar_s``, else the window's own median bar)
+    and a window's tempo is no reason to refuse it (DJAI-440/443/447). Filters, every one recorded on the window as a
+    ``defects`` entry ``{name, measured, limit, why, hard}``; ``rejected`` names the first (hard ones first):
+      * hard (a real defect, never relaxed): ``tempo_far`` (a bar needs more than ``STRETCH_RANGE``), ``fade``, ``dead_air``,
+        ``no_attacks`` with fewer than ``WINDOW_RELAX_VALID`` (2) of the 5 downbeats carrying a drum attack;
+      * soft (only the relaxed second pass of ``pick_loop`` may use the window): ``no_attacks`` with 2 of 5 (limit
+        ``WINDOW_MIN_VALID`` = 3) and ``grid_fit``, fewer than 3 attacks within 50 ms of the window's grid line.
+    Windows with uneven bars (more than ``RETIME_SPREAD`` from the median) get ``edges`` and are retimed bar by bar; on the
+    measured grid (``measured``: the plan carries ``bar_starts_s``) bars always differ and are, so the line fit is skipped there.
+    Tempo distance costs ``TEMPO_PENALTY_WEIGHT`` (0.05) at the edge of the stretch range, so a closer window wins ties."""
     dm, vm, om = to_mono(drums), to_mono(vocals), to_mono(other)
     wins: list[Window] = []
     k = FIRST_K
@@ -200,34 +261,49 @@ def score_windows(drums: np.ndarray, vocals: np.ndarray, other: np.ndarray, rate
         d = _seg(dm, rate, w.start_s, w.end_s)
         edges = grid[b:b + BARS_PER_WINDOW + 1]
         bars = np.diff(edges)
+        med = float(np.median(bars))
         db = [_ms_db(_seg(dm, rate, a, c)) for a, c in zip(edges, edges[1:])]
         steps = np.diff(db)
         gap, floor = _gap(d, rate)
-        chk = grid_fit_check(np.where(hit[b:b + BARS_PER_WINDOW + 1], edges, np.nan), float(np.median(bars)),
-                             min_valid=WINDOW_MIN_VALID)
-        fading = (np.all(steps > 0) or np.all(steps < 0)) and abs(db[-1] - db[0]) > FADE_DB
-        dead = gap > DONOR_MAX_GAP_DB or floor < DONOR_MIN_WINDOW_DBFS
-        if measured:
+        h = np.asarray(hit[b:b + BARS_PER_WINDOW + 1], bool)
+        n_valid = int(h.sum())
+        ratio = bars / (target_bar_s if target_bar_s else med)
+        w.tempo_dist = float(np.mean(np.abs(ratio - 1.0)))
+        uneven = bool(np.any(np.abs(bars / med - 1.0) > RETIME_SPREAD))
+        if measured or (uneven and b >= 1 and b + BARS_PER_WINDOW + 1 < len(grid)):
             w.edges = [float(e) for e in grid[max(b - 1, 0):b + BARS_PER_WINDOW + 2]]       # one bar of context each side
-            ratio = bars / (target_bar_s if target_bar_s else float(np.median(bars)))
-            if not bool(np.all(hit[b:b + BARS_PER_WINDOW + 1])):
-                w.rejected = "no_attacks"
-            elif np.any(ratio < STRETCH_RANGE[0]) or np.any(ratio > STRETCH_RANGE[1]):
-                w.rejected = "tempo_far"
-            elif fading:
-                w.rejected = "fade"
-            elif dead:
-                w.rejected = "dead_air"
-        elif np.any(np.abs(bars / np.median(bars) - 1.0) > BAR_SPREAD):
-            w.rejected = "not_4_4"
-        elif target_bar_s is not None and abs(float(np.mean(bars)) / target_bar_s - 1.0) > LOOP_TEMPO_TOL:
-            w.rejected = "tempo_off_entry"
-        elif not chk["ok"]:
-            w.rejected = chk["reason"]
-        elif fading:
-            w.rejected = "fade"
-        elif dead:
-            w.rejected = "dead_air"
+        defects: list[dict] = []
+        if np.any(ratio < STRETCH_RANGE[0]) or np.any(ratio > STRETCH_RANGE[1]):
+            far = float(ratio[np.argmax(np.abs(ratio - 1.0))])
+            defects.append(_defect("tempo_far", round(far, 4), list(STRETCH_RANGE),
+                                   f"a bar needs a stretch of {far:.3f}x to reach the entry's bar; the limit is "
+                                   f"{STRETCH_RANGE[0]}-{STRETCH_RANGE[1]}x", True))
+        fading = (np.all(steps > 0) or np.all(steps < 0)) and abs(db[-1] - db[0]) > FADE_DB
+        if fading:
+            defects.append(_defect("fade", round(abs(db[-1] - db[0]), 2), FADE_DB,
+                                   f"the drum level steps one way by {abs(db[-1] - db[0]):.1f} dB over the 4 bars (a fade); "
+                                   f"the limit is {FADE_DB} dB", True))
+        if gap > DONOR_MAX_GAP_DB or floor < DONOR_MIN_WINDOW_DBFS:
+            bad_gap = gap > DONOR_MAX_GAP_DB
+            defects.append(_defect("dead_air", round(float(gap if bad_gap else floor), 2),
+                                   DONOR_MAX_GAP_DB if bad_gap else DONOR_MIN_WINDOW_DBFS,
+                                   (f"a dead stretch of {gap:.1f} dB below the window's level; the limit is {DONOR_MAX_GAP_DB} dB"
+                                    if bad_gap else f"the window's floor is {floor:.1f} dBFS; the limit is "
+                                                    f"{DONOR_MIN_WINDOW_DBFS} dBFS"), True))
+        if n_valid < WINDOW_MIN_VALID:
+            hard = n_valid < WINDOW_RELAX_VALID
+            defects.append(_defect("no_attacks", n_valid, WINDOW_MIN_VALID,
+                                   f"only {n_valid} of the 5 downbeats carry a drum attack; the limit is {WINDOW_MIN_VALID}"
+                                   + ("" if hard else " (usable by the relaxed pass)"), hard))
+        if not measured and not uneven and n_valid >= 3:
+            fit = window_fit(edges, h)
+            if not fit["ok"]:
+                defects.append(_defect("grid_fit", fit["n_on_line"], fit["limit_on_line"],
+                                       f"only {fit['n_on_line']} of {fit['n_valid']} downbeat attacks lie within "
+                                       f"{fit['tol_ms']:g} ms of the window's grid line (worst {fit['max_abs_ms']} ms); "
+                                       f"the limit is {fit['limit_on_line']}", False))
+        w.defects = sorted(defects, key=lambda x: not x["hard"])
+        w.rejected = w.defects[0]["name"] if w.defects else None
         fn, fps = onset_odf.odf(d, rate, "flux")
         rel = np.round((edges - edges[0]) * fps).astype(int)
         env = [fn[rel[i]:rel[i + 1]] for i in range(BARS_PER_WINDOW)]
@@ -253,21 +329,55 @@ def score_windows(drums: np.ndarray, vocals: np.ndarray, other: np.ndarray, rate
             w.scores = {"low": w.raw["low"] / top["low"] if top["low"] > 0 else 0.0,
                         "hats": w.raw["hats"] / top["hats"] if top["hats"] > 0 else 0.0,
                         "steady": max(0.0, w.raw["steady"]), "clean": w.raw["clean"], "seam": w.raw["seam"]}
+            score = sum(WEIGHTS[m] * w.scores[m] for m in WEIGHTS)
+            score -= TEMPO_PENALTY_WEIGHT * min(1.0, w.tempo_dist / (1.0 - STRETCH_RANGE[0]))
             if w.rejected is None:
-                w.total = sum(WEIGHTS[m] * w.scores[m] for m in WEIGHTS)
+                w.total = score
+            elif not w.hard:
+                w.relaxed_total = score
     return wins
+
+
+def _best(ok: list[Window], key, tie_share: float) -> Window:
+    best = max(key(w) for w in ok)
+    return min((w for w in ok if key(w) >= best * (1.0 - tie_share)), key=lambda w: w.k)
 
 
 def pick_loop(windows: list[Window], tie_share: float = TIE_SHARE) -> dict:
     """Highest total wins; among windows within ``tie_share`` (3 %) of it the earlier one, i.e. the one nearest the entry
-    (rule 7). ``no_loop_window`` when none survives the hard filters."""
+    (rule 7).
+
+    Relaxed second pass: when no window survives, the windows that failed ONLY soft filters (``grid_fit``, 2 of 5 attacks) are
+    scored the same way and the best one is returned, status ``ok`` with ``relaxed`` True and a ``note`` naming each relaxed
+    filter with its measured value and limit. ``no_loop_window`` only when every window has a hard defect (fade, dead air,
+    ``tempo_far``, fewer than 2 attacks) or there is no window. The refusal carries ``counts`` (windows per failed filter, every
+    defect counted), ``hard_counts`` (the hard ones) and a plain-words ``message``."""
     ok = [w for w in windows if w.total is not None]
-    if not ok:
-        return {"status": "refused", "reason": "no_loop_window", "window": None,
-                "candidates": [w.to_json() for w in windows]}
-    best = max(w.total for w in ok)
-    win = min((w for w in ok if w.total >= best * (1.0 - tie_share)), key=lambda w: w.k)
-    return {"status": "ok", "reason": None, "window": win, "candidates": [w.to_json() for w in windows]}
+    cands = [w.to_json() for w in windows]
+    if ok:
+        return {"status": "ok", "reason": None, "window": _best(ok, lambda w: w.total, tie_share), "relaxed": False,
+                "note": None, "candidates": cands}
+    soft = [w for w in windows if not w.hard and w.relaxed_total is not None]
+    if soft:
+        win = _best(soft, lambda w: w.relaxed_total, tie_share)
+        win.relaxed = True
+        win.note = "relaxed " + "; ".join(f"{d['name']}: measured {d['measured']}, limit {d['limit']} ({d['why']})"
+                                          for d in win.defects)
+        win.total = win.relaxed_total
+        return {"status": "ok", "reason": None, "window": win, "relaxed": True, "note": win.note,
+                "relaxed_filters": [d["name"] for d in win.defects], "candidates": [w.to_json() for w in windows]}
+    counts: dict[str, int] = {}
+    hard_counts: dict[str, int] = {}
+    for w in windows:
+        for d in w.defects or ([{"name": w.rejected, "hard": True}] if w.rejected else []):
+            counts[d["name"]] = counts.get(d["name"], 0) + 1
+            if d["hard"]:
+                hard_counts[d["name"]] = hard_counts.get(d["name"], 0) + 1
+    msg = (f"{len(windows)} windows, every one has a real defect: "
+           + ", ".join(f"{n} {c}" for n, c in sorted(hard_counts.items(), key=lambda x: -x[1]))) if windows \
+        else "no 4-bar window fits between the anchor and the last 4 bars"
+    return {"status": "refused", "reason": "no_loop_window", "window": None, "relaxed": False, "note": None,
+            "n_windows": len(windows), "counts": counts, "hard_counts": hard_counts, "message": msg, "candidates": cands}
 
 
 def wants_bass(family: str | None, vocals: np.ndarray, rate: int, win: Window, override: bool | None) -> bool:

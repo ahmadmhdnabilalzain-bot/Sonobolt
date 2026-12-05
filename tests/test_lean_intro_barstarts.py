@@ -51,8 +51,8 @@ def _drifting_song():
 
 
 def test_a_drifting_song_gets_a_loop_window_on_its_measured_bar_starts():
-    """Bars 5 % either side of the mean: every straight-grid window is rejected (`not_4_4`, `tempo_off_entry`) and the render
-    has no loop window (main). On the measured grid the window is found, its bars are retimed and the intro's own grid fits."""
+    """Bars 5 % either side of the mean: every straight-grid window was rejected (`not_4_4`, `tempo_off_entry`, hard filters until DJAI-440) and the render
+    had no loop window (main). On the measured grid the window is found, its bars are retimed and the intro's own grid fits."""
     mix, stems, db, beats = _drifting_song()
     p = plan_of((mix, stems, db, beats))
     assert p["status"] == "ok" and p["bar_starts_s"] and len(p["bar_starts_hit"]) == len(p["bar_starts_s"])

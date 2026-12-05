@@ -127,6 +127,18 @@ the best total: the earlier one [owner]. **The weights are the owner's starting 
 the T11 report on private songs are what measure them; they change only with those numbers in the PR. No candidate:
 refuse (`no_loop_window`). Method B is not built.
 
+**Flexible window filters (DJAI-440/443/445/447, implemented and unit-tested, not measured on the owner's songs, not listening
+accepted).** We generate the intro, so every candidate window is retimed to the entry's bar length (one ratio for an even
+window, bar by bar for a window whose bars differ by more than 3 %); a song whose tempo wanders is not refused for it. The old
+hard filters `tempo_off_entry` (1 %) and `not_4_4` (3 %) are gone: a bar that needs more than the 0.92-1.08 stretch is
+`tempo_far`, anything closer is a candidate that pays a small tempo-distance penalty (`TEMPO_PENALTY_WEIGHT` 0.05 at the edge of the
+range [proposal]). Hard defects, never relaxed: `fade`, `dead_air`, `tempo_far`, fewer than 2 of the 5 downbeats with a drum
+attack. A window needs 3 of 5 attacks (`WINDOW_MIN_VALID`, was 4) and at least 3 of them within 50 ms of the window's grid line
+(owner's timing tolerance). Soft filters: 2 of 5 attacks, grid scatter. If no window survives, a relaxed second pass takes the
+best window that failed only soft filters: status `ok`, `relaxed: true`, and a `note` naming each relaxed filter with its measured
+value and limit. `no_loop_window` is returned only when every window has a hard defect; its payload carries `counts` per filter,
+and every rejected window has `rejected`, `measured`, `limit` and `why`. Mud and loudness never fail a song.
+
 **Optional bass layer** [owner]: for families `house`, `techno` (tech house is read as `house`) and `reggaeton`, when the
 vocal-active share (`mashup.vocal_activity`: 50 ms frames, p95 - 15 dB and > -45 dBFS) in `W_best` is <= 2 % [mine: "near
 zero"], blend 40 % [owner 30-50 %, my pick] of the bass stem of the same window under the loop. The customer control

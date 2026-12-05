@@ -69,7 +69,9 @@ def test_a_tempo_change_inside_the_entry_region_plans_on_the_measured_bar_starts
     assert ("tempo_change" in p["flags"] or "live_drift" in p["flags"]) and len(p["bar_starts_s"]) > 8
 
 
-def test_loop_candidates_are_limited_to_the_entry_tempo():
+def test_loop_candidates_are_retimed_to_the_entry_tempo_not_refused_for_it():
+    """DJAI-440/443/447: `tempo_off_entry` (1 %) and `not_4_4` (3 %) are no longer hard filters. A window at another tempo
+    is a candidate with a small tempo-distance penalty; only a bar needing more than the 0.92-1.08 stretch is `tempo_far`."""
     mix, stems, downbeats, beats = song([STEADY] * 40 + [60.0 / 132.0 * 4] * 20)
     drums = stems["drums"]
     plan = plan_of((mix, stems, downbeats, beats))
@@ -78,13 +80,17 @@ def test_loop_candidates_are_limited_to_the_entry_tempo():
     target = float(np.polyfit(np.arange(9), grid[bg:bg + 9], 1)[0])
     wins = intro_loop.score_windows(drums, stems["vocals"], stems["other"], RATE, grid, hit, bg, plan["n_bars"], target)
     assert any(w.rejected is None for w in wins if w.bar + 4 <= 40)                  # windows before the change survive
-    assert all(w.rejected is not None for w in wins if w.bar >= 40)                  # none at or after it
+    after = [w for w in wins if w.bar >= 40]                                         # 132 BPM against 128: 3 % faster, now retimed
+    assert after and all(w.rejected != "tempo_off_entry" for w in after)
+    assert any(w.rejected is None for w in after)
+    before = max(w.tempo_dist for w in wins if w.bar + 4 <= 40)
+    assert min(w.tempo_dist for w in after if w.rejected is None) > before          # and they pay for the distance
     off = intro_loop.score_windows(drums, stems["vocals"], stems["other"], RATE, grid, hit, bg, plan["n_bars"],
-                                   target * 1.03)                                    # an entry 3 % away: no window fits
-    assert off and all(w.rejected == "tempo_off_entry" for w in off)
-    near = intro_loop.score_windows(drums, stems["vocals"], stems["other"], RATE, grid, hit, bg, plan["n_bars"],
-                                    target * 1.005)                                  # inside the 1 % limit
-    assert any(w.rejected is None for w in near)
+                                   target * 1.03)                                    # an entry 3 % away: every window is retimed
+    assert off and not any(w.rejected in ("tempo_off_entry", "not_4_4") for w in off) and any(w.rejected is None for w in off)
+    far = intro_loop.score_windows(drums, stems["vocals"], stems["other"], RATE, grid, hit, bg, plan["n_bars"],
+                                   target * 1.12)                                    # 12 % away: out of the stretch range
+    assert far and all(w.rejected == "tempo_far" for w in far)
 
 
 def test_live_songs_tie_break_toward_the_entry():
