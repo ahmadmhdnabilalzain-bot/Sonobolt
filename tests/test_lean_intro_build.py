@@ -837,7 +837,7 @@ def test_a_small_tempo_difference_is_resampled_so_the_attacks_stay_exact_and_lar
     assert big["stretched"] and big["engine"].startswith(("default", "finer"))       # 5 %: the time-stretcher
 
 
-def test_a_window_with_one_missing_kick_is_a_candidate_and_two_missing_are_not():
+def test_a_window_with_one_or_two_missing_kicks_is_a_candidate_and_three_missing_are_not():
     c = intro_case("house")
     d = c.layers["drums"].copy()
     grid, hit = intro_loop.downbeat_grid(d, RATE, c.downbeats[0], c.bar_s, 11)
@@ -848,8 +848,12 @@ def test_a_window_with_one_missing_kick_is_a_candidate_and_two_missing_are_not()
     one[5] = False                                                                   # a fill: no attack on one downbeat of window 1
     assert intro_loop.score_windows(d, vocals, other, RATE, grid, one, 0, 12)[0].rejected is None
     two = one.copy()
-    two[6] = False
-    assert intro_loop.score_windows(d, vocals, other, RATE, grid, two, 0, 12)[0].rejected is not None
+    two[6] = False                                                                   # WINDOW_MIN_VALID 4 -> 3 (DJAI-445): 3 of 5 still counts
+    assert intro_loop.score_windows(d, vocals, other, RATE, grid, two, 0, 12)[0].rejected is None
+    three = two.copy()
+    three[7] = False                                                                 # 2 of 5: only the relaxed pass may use it
+    w3 = intro_loop.score_windows(d, vocals, other, RATE, grid, three, 0, 12)[0]
+    assert w3.rejected == "no_attacks" and not w3.hard
 
 
 def test_analyze_uses_the_given_stems_and_never_separates_again(tmp_path, monkeypatch):
