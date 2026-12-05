@@ -179,14 +179,19 @@ def test_last_bar_beat4_peak_tail_and_transient():
     cut = loud.copy()
     cut[int((ent - 0.05) * R):int(ent * R)] = 0
     assert not intro_review.last_bar_checks(cut, R, ent, BAR)["tail"]["crosses_line"]
-    # first transient: the song's kick 25 ms late = gap; kicks 20 ms apart = double spike
+    # first transient: the song's kick 25 ms late is on the line (50 ms limit, DJAI-445), 70 ms late = gap; kicks 30 ms apart = double spike
     base = np.zeros_like(x)
     k = kick()[:, None]
-    late = base.copy()
+    on = base.copy()
     a = int((ent + 0.025) * R)
+    on[a:a + len(k)] += k
+    ft = intro_review.last_bar_checks(on + 0.0, R, ent, BAR)["first_transient"]
+    assert ft["kind"] == "on the line" and not ft["flag"] and 20 < ft["offset_ms"] < 40
+    late = base.copy()
+    a = int((ent + 0.070) * R)
     late[a:a + len(k)] += k
     ft = intro_review.last_bar_checks(late + 0.0, R, ent, BAR)["first_transient"]
-    assert ft["kind"] == "gap" and ft["flag"] and 20 < ft["offset_ms"] < 40
+    assert ft["kind"] == "gap" and ft["flag"] and 60 < ft["offset_ms"] < 80
     dbl = base.copy()
     for off in (0.0, 0.030):
         a = int((ent + off) * R)
@@ -234,3 +239,48 @@ def test_edit_beats_apply_the_song_shift_and_keep_the_intro():
     plain = intro_render._edit_beats(grid, 0, 0.0, entry, period, 1, R)
     fit = intro_render._edit_beats(grid, 0, 0.0, entry, period, 1, R, x)
     assert np.allclose(plain[:16], fit[:16]) and abs(np.median(fit[16:] - plain[16:]) - 0.030) < 0.006
+
+
+# --- DJAI-447/437/435/444: the click check keeps its own zone, and the picture/report says exactly why -------------------------
+
+def test_a_deliberate_click_at_a_join_is_still_caught_through_review_numbers_and_the_verdict():
+    """The splice measurement window grew to 50 ms (intro_qa), but the click check (CLICK_MAX = 0) keeps its 5 ms zone and still sees a
+    sample jump at a loop join: review numbers -> verdict fails with the click's time and bar.beat."""
+    from djai.lean import intro_verdict
+
+    assert intro_review.CLICK_ZONE_S == 0.005 and intro_verdict.CLICK_MAX == 0
+    tt = np.arange(int(10 * BAR * R)) / R
+    x = np.stack([0.3 * np.sin(2 * np.pi * 100 * tt)] * 2, 1).astype(np.float32)
+    beats = np.arange(36) * BEAT
+    entry = 8 * BAR
+    clean = intro_review.seam_checks(x, R, [4 * BAR], entry, beats, BAR)
+    assert clean["click_count"] == 0
+    clicked = x.copy()
+    i = int(4 * BAR * R)
+    clicked[i : i + 2] += 0.9                                    # a two-sample spike on the join
+    seam = intro_review.seam_checks(clicked, R, [4 * BAR], entry, beats, BAR)
+    assert seam["click_count"] >= 1
+    v = intro_verdict.verdict({"switch_s": entry, "bar_s": BAR, "seam": seam})
+    assert v["checks"]["seam_clicks"]["status"] == "fail" and "seam_clicks" in v["failed"]
+    assert f"click at {4 * BAR:.3f} s (bar 5 beat 1)" in v["checks"]["seam_clicks"]["text"]
+
+
+def test_reason_lines_put_failures_then_advisory_and_source_notes_on_the_picture_with_exact_numbers():
+    d = {"switch_s": 16.0, "bar_s": 2.0, "last_bar": {"kind": "flat (flag)", "hf_slope_db_per_beat": 0.1},
+         "mix": {"level": {"main_lufs": -14.0, "ramp_db": 1.0}}, "seam": {"noise_floor_db": -40.0}}
+    lines = intro_review.reason_lines(d)
+    assert lines[0].startswith("lb_shape FAILED (intro)") and "flat (flag)" in lines[0] and "bar 8 beat 1" in lines[0]
+    joined = "\n".join(lines)
+    assert "energy_ramp note (advisory)" in joined and "ramp_db 1.0" in joined and "Loudness is advisory" in joined
+    assert "noise_floor note (source)" in joined and "-40" in joined
+    assert d["reasons"] and d["notes"] and d["verdict_pass"] is False
+    assert all("not measured" not in ln for ln in lines)
+
+
+def test_reason_lines_say_nothing_extra_for_a_clean_review_and_cap_the_picture_at_four_lines():
+    assert intro_review.reason_lines({"switch_s": 16.0, "bar_s": 2.0}) == []
+    d = {"switch_s": 16.0, "bar_s": 2.0, "seam": {"noise_floor_db": -40.0, "dc_db": [-20.0, -20.0]},
+         "mix": {"level": {"main_lufs": -14.0, "ramp_db": 1.0}}, "loudness": {"t": [0.0, 20.0], "lufs": [-12.0, -12.0]},
+         "last_bar": {"kind": "flat (flag)", "beat4_peak_dbfs": -0.2, "tail": {"crosses_line": True, "db_at_line": -3.0}}}
+    lines = intro_review.reason_lines(d)
+    assert len(lines) <= intro_review.REASON_LINES_MAX + 1 and lines[-1].startswith("... ") and len(d["reasons"]) >= 3

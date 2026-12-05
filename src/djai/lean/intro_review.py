@@ -23,8 +23,8 @@ Report keys (all optional but ``entry_s``): ``entry_s`` the switch, ``beats`` th
 time, used when there is no analysis record). ``analysis`` (an ``analyze.py`` record) gives bar times,
 ``first_vocal_bar`` and ``chorus.occurrences``.
 
-Starting values, not measured on real songs: ``KICK_TOL_S`` 20 ms (the owner's DJAI-421 number), kick search +-60 ms,
-``CLIP_DBTP`` -0.3 (``intro_qa.PEAK_CEIL_DBTP``), digital silence = under -80 dBFS for 150 ms or more.
+Starting values, not measured on real songs: ``KICK_TOL_S`` 50 ms (the owner's DJAI-445 number), kick search +-60 ms,
+``CLIP_DBTP`` -1.0 (``intro_qa.PEAK_CEIL_DBTP``, DJAI-447), digital silence = under -80 dBFS for 150 ms or more.
 
 Limits: the kick attack is a signal-level rise of the 20-150 Hz energy, not a perceptual onset; a kick more than 60 ms
 from its line is not found (shown as a missing kick, not flagged). With no vocal layer the vocal lane is a mid-band
@@ -43,7 +43,7 @@ from .loudness import short_term_lufs
 from .mashup import ACTIVITY_WIN_S, vocal_activity
 from .waveform import _draw_3band, _scale, compute_waveform, render_png
 
-KICK_TOL_S = 0.020              # [owner DJAI-421] a kick this far from its beat line is flagged
+KICK_TOL_S = 0.050              # [owner DJAI-445] a kick this far from its beat line is flagged (was 20 ms, DJAI-421)
 KICK_SEARCH_MS = 60.0           # [mine] look this far from the line for the kick
 KICK_BAND = (20.0, 150.0)
 KICK_TAU_MS = 3.0               # [mine] envelope smoothing: 1 ms (the grid's value) leaves 100 Hz ripple peaks that win a +-60 ms search
@@ -362,7 +362,7 @@ DROP_DB = 6.0                  # [mine] low band of beats 3-4 this far under bea
 BEAT4_PEAK_DBFS = -1.0         # [owner DJAI-432] beat 4 peaking at or over this is flagged
 TAIL_LINE_DB = -20.0           # [mine] still this loud (re beat-4 peak) in the last 10 ms before the switch = the tail crosses the line
 BASS_UNDER_VOCAL_DB = 3.0      # [mine] bass within this of the vocal energy on beat 4 (or louder) = bass under the pickup
-TRANSIENT_FLAG_MS = 10.0       # [owner DJAI-432]
+TRANSIENT_FLAG_MS = 50.0       # [owner DJAI-445] the original's first transient this far from the line is flagged (was 10 ms, DJAI-432); a note in the verdict (DJAI-444)
 
 
 def _rms_db(seg: np.ndarray) -> float:
@@ -595,6 +595,27 @@ def _interp(ax, t0, t1, tt, vv):
     return np.asarray(tt)[m], np.asarray(vv, float)[m]
 
 
+REASON_LINES_MAX = 4            # [mine] reasons printed on the picture; the rest are in ``review_data["reasons"]`` / ``["notes"]``
+REASON_CHARS = 190              # [mine] a reason line is cut at this many characters on the picture (the full text is in the data)
+
+
+def reason_lines(d: dict) -> list[str]:
+    """The exact reasons for the picture title (DJAI-437): the verdict's failures first, then its notes (loudness is
+    advisory, DJAI-435; the original recording's issues are notes, DJAI-444), each in plain words with the check, the
+    measured value, the limit, the time and the bar.beat. ``d`` gains ``reasons`` and ``notes`` (the full texts)."""
+    from . import intro_verdict
+
+    v = intro_verdict.verdict(d)
+    d["reasons"] = list(v["reasons"])
+    d["notes"] = [n["text"] for n in v["notes"]]
+    d["verdict_pass"] = bool(v["pass"])
+    cut = lambda t: t if len(t) <= REASON_CHARS else t[:REASON_CHARS - 1] + "~"      # noqa: E731
+    lines = [cut(t) for t in d["reasons"]] + [cut(t) for t in d["notes"] if "not measured" not in t]
+    extra = len(d["reasons"]) + len(d["notes"]) - len(lines[:REASON_LINES_MAX])
+    lines = lines[:REASON_LINES_MAX]
+    return lines + ([f"... {extra} more in review_data reasons/notes"] if extra > 0 and lines else [])
+
+
 def render_review_png(edit_audio, rate: int, report: dict, out_path, *, source=None, vocal=None, drums=None,
                       analysis=None, fx_timeline=None, title: str | None = None, dpi: int = 100) -> dict:
     """Write the review PNG to ``out_path`` and return ``review_data`` plus ``png`` and ``geometry`` (the pixel box
@@ -750,7 +771,7 @@ def render_review_png(edit_audio, rate: int, report: dict, out_path, *, source=N
            f"double downbeat {(sm['double_downbeat'] or {}).get('double')}\n"
            f"low L/R {d['mix']['low_lr']['diff_db']} dB corr {d['mix']['low_lr']['corr']}{' FLAG' if d['mix']['low_lr']['flag'] else ''} | "
            f"sub30 {d['mix']['sub30']['db']} dB | "
-           f"intro vs main {d['mix']['level']['ramp_db']} dB{' FALSE DROP' if d['mix']['level']['false_drop'] else ''} | "
+           f"intro vs main {d['mix']['level']['ramp_db']} dB{' FALSE DROP' if d['mix']['level']['false_drop'] else ''} (loudness: advisory note) | "
            f"last bars {'IDENTICAL to bar 1' if d['mix']['last_bars'].get('identical') else 'differ from bar 1'}\n"
            f"last bar {d['last_bar'].get('kind')} | beat 4 peak {d['last_bar'].get('beat4_peak_dbfs')} dBFS"
            f"{' FLAG' if d['last_bar'].get('beat4_flag') else ''} | tail {'CROSSES the line' if (d['last_bar'].get('tail') or {}).get('crosses_line') else 'ends before it'} | "
@@ -758,6 +779,9 @@ def render_review_png(edit_audio, rate: int, report: dict, out_path, *, source=N
            f"switch {entry:.2f} s | kicks {k['of'] - k['flagged']}/{k['of']} (+{k['weak_skipped']} weak hits not counted) within {KICK_TOL_S * 1e3:.0f} ms of the line "
            f"({k['source']}) | clip ticks {len(d['clipping']['ticks'])} (> {CLIP_DBTP:g} dBTP) | vocal lane: {d['vocal']['source']} "
            f"| phrases from {d['phrases']['source']}")
+    rl = reason_lines(d)
+    if rl:
+        sub += "\n" + "\n".join(rl)
     lanes = [("fx", 0.55, fx_lane), ("vocal", 0.3, vocal_lane_draw), ("corr", 0.6, corr_lane), ("original", 1.3, orig_lane)]
     geom: list[dict] = []
 
