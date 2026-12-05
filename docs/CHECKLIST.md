@@ -514,3 +514,13 @@ Includes track analysis.
 - [ ] DJAI-448 Owner, 5 Dec: songs start up to about 500 ms early or late; clean-start limit 150 ms becomes 500 ms, beyond it is a note; grid_after_audio falls back instead of refusing. Planned.
 - [ ] DJAI-449 Owner, 5 Dec: songs 15 (clean drum loop 31 to 45 s) and 21 (15 to 30 s) have clean loops; all no_loop_window songs do. Test cases: engine must find a window there or name the rejecting filter with value and limit. Planned.
 - [ ] DJAI-450 Owner, 5 Dec: "There is no excuse not to generate an intro." Every song gets an intro; no refusal for quality, grid, groove or window; last-resort tier plus a test forcing each refusal reason; only unreadable or silent audio errors. Planned.
+- [ ] DJAI-451 Owner, 5 Dec: not satisfied at all with the current engine output; he will share his own earlier tracks with and without intros as the reference for what the engine should produce. Recorded in HANDOVER.md. Waiting for the examples.
+- [ ] DJAI-452 Owner, 5 Dec: beat grid on the review waveform like rekordbox (a line per beat, taller downbeat lines, bar counts, intro and body in different colours) so the reviewer can check it. Planned.
+- [ ] DJAI-453 Owner, 5 Dec: the reviewer will later be a Sonnet model through the API; fixed rules alone will not work, it must adapt, learn and intervene in the render. Planned, later.
+- [ ] DJAI-454 Owner, 5 Dec: the website needs a media player for streaming. Planned.
+- [ ] DJAI-455 Owner, 5 Dec: commercial accounts as well, in January. Planned.
+- [ ] DJAI-456 Owner, 5 Dec: tracks available offline in the app, like Spotify. Planned.
+- [ ] DJAI-457 Owner, 5 Dec: a proper effects library with at least 20 to 30 variations. Planned.
+- [ ] DJAI-458 Owner, 5 Dec: another agent in the app for lyrics that can browse the internet to confirm song structure and metadata. Planned.
+- [x] DJAI-459 Owner, 5 Dec: share the render in zips of 10, the last of 12. Batches 1 to 4 sent; superseded by DJAI-460.
+- [x] DJAI-460 Owner, 5 Dec: the output lost the songs' metadata; give one zip with all songs and their original metadata. Done (all52.zip). Output always keeps the original tags.
