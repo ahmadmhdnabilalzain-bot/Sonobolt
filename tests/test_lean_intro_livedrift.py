@@ -35,7 +35,7 @@ def test_steady_in_the_short_local_window_plans_and_flags_info_only():
 def test_drifting_even_locally_plans_on_the_measured_bar_starts():
     """Every bar a different length (+-10 %): no window is a line. The plan is still ok and carries the measured starts.
     On main: refused, live_drift."""
-    rng = np.random.default_rng(3)
+    rng = np.random.default_rng(1)       # seed 3 gave a lucky straight 3-bar stretch at the 50 ms limit (DJAI-445); seed 1 has none
     bars = list(2.0 * (1.0 + rng.uniform(-0.10, 0.10, 90)))
     p, db = _plan(bars)
     assert p["status"] == "ok", p

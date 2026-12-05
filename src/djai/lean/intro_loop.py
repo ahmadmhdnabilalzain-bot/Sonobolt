@@ -23,7 +23,7 @@ from . import fades, stretch
 from .analysis import attack, onset_odf
 from .ears.common import band, band_sos, to_mono
 from .intro import DONOR_MAX_GAP_DB, DONOR_MIN_WINDOW_DBFS, _gap
-from .intro_anchor import DOWNBEAT_SEARCH_MS
+from .intro_anchor import DOWNBEAT_SEARCH_MS, grid_fit_check
 from .loudness import _lufs
 from .mashup import vocal_activity
 
@@ -158,33 +158,32 @@ def _defect(name: str, measured, limit, why: str, hard: bool) -> dict:
 
 
 def window_fit(edges: np.ndarray, hit: np.ndarray, *, tol_s: float = WINDOW_FIT_TOL_S, min_on_line: int = WINDOW_MIN_VALID) -> dict:
-    """Timing scatter of a window's downbeat attacks about their straight line (bar index against attack time). The
-    downbeats of a window are consecutive bars, so the bar index is the position. Two passes: fit, drop the attacks more than
-    ``tol_s`` off the line, fit again. ``ok``: at least ``min_on_line`` attacks lie within ``tol_s`` of the line (this is the
-    median, 90th-percentile and outlier tolerance at once: all three are ``tol_s``). With fewer than 3 attacks a line has no
-    scatter to measure: ``measurable`` False, ``ok`` True (the attack count carries that case).
-    Local to this module because ``intro_anchor.grid_fit_check`` takes only ``min_valid`` and fixes its tolerances in the
-    ``FIT_*`` constants, which another PR owns."""
-    k = np.flatnonzero(np.asarray(hit, bool)).astype(float)
-    t = np.asarray(edges, float)[k.astype(int)]
+    """Timing scatter of a window's downbeat attacks about their straight line, by ``intro_anchor.grid_fit_check`` with the
+    median, 90th-percentile and outlier tolerance all set to ``tol_s`` (50 ms, owner DJAI-445). ``ok``: at least ``min_on_line``
+    attacks lie within ``tol_s`` of the line (so the outlier share allowed is whatever leaves that many on it). With fewer
+    than 3 attacks a line has no scatter to measure: ``measurable`` False, ``ok`` True (the attack count carries that case).
+    ``n_on_line`` and ``max_abs_ms`` (worst of all the attacks about the final line) are for the report."""
+    k = np.flatnonzero(np.asarray(hit, bool))
+    t = np.asarray(edges, float)[k]
     out = {"n_valid": int(len(k)), "n_on_line": int(len(k)), "measurable": len(k) >= 3, "ok": True, "max_abs_ms": None,
            "limit_on_line": min_on_line, "tol_ms": round(tol_s * 1e3, 1)}
     if len(k) < 3:
         return out
-    keep = np.ones(len(k), bool)
-    res = np.zeros(len(k))
-    for _ in range(3):
-        if keep.sum() < 2:
-            break
-        slope, icpt = np.polyfit(k[keep], t[keep], 1)
-        res = t - (icpt + slope * k)
-        new = np.abs(res) <= tol_s
-        if np.array_equal(new, keep):
-            break
-        keep = new
-    out["n_on_line"] = int(keep.sum())
-    out["max_abs_ms"] = round(float(np.abs(res).max()) * 1e3, 1)
-    out["ok"] = bool(keep.sum() >= min(min_on_line, len(k)))
+    need = min(min_on_line, len(k))
+    bar = float(np.median(np.diff(np.asarray(edges, float)))) if len(edges) > 1 else 1.0
+    tol_ms = tol_s * 1e3
+    fit = grid_fit_check(t, bar, min_valid=3, median_ms=tol_ms, p90_ms=tol_ms, outlier_ms=tol_ms,
+                                      max_outlier_frac=(len(k) - need) / len(k) + 1e-9)
+    n_out = fit["n_outliers"]
+    out["n_on_line"] = len(k) - (len(k) if n_out is None else n_out)
+    if fit["line"] is not None:
+        icpt, slope = fit["line"]
+        idx = np.round((t - t[0]) / slope)
+    else:                                         # the points would not lie on one line: report the scatter about a plain fit
+        idx = np.round((t - t[0]) / bar)
+        slope, icpt = np.polyfit(idx, t, 1) if len(np.unique(idx)) > 1 else (bar, float(t[0]))
+    out["max_abs_ms"] = round(float(np.abs(t - (icpt + slope * idx)).max()) * 1e3, 1)
+    out["ok"] = bool(out["n_on_line"] >= need)
     return out
 
 

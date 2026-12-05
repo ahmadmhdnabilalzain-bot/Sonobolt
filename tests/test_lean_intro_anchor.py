@@ -82,9 +82,10 @@ def test_first_audible_is_a_sample_not_a_window_start():
 
 # ----------------------------------------------------------------------------------- rule 2 (T2)
 @pytest.mark.parametrize("gap,cls", [(0.0, "clean"), (0.1, "clean"), (0.14, "clean"), (-0.1, "clean"),
-                                     (0.16, "pickup"), (0.4, "pickup"), (BAR / 2, "pickup"),
+                                     (0.16, "clean"), (0.4, "clean"), (0.49, "clean"), (-0.49, "clean"),     # CLEAN_TOL_S 0.500, DJAI-448
+                                     (0.51, "pickup"), (BAR / 2, "pickup"),
                                      (BAR / 2 + 0.05, "lead_in"), (3 * BEAT, "lead_in"),
-                                     (-0.16, "grid_after_audio")])
+                                     (-0.16, "clean"), (-0.51, "grid_after_audio"), (-0.9, "grid_after_audio")])
 def test_start_class(gap, cls):
     assert A.start_class(1.0 - gap, 1.0, BAR) == cls
 
