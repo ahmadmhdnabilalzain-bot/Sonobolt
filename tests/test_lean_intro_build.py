@@ -577,7 +577,9 @@ def test_a_scratch_edit_passes_qa_and_clean_falls_back_to_the_mute(monkeypatch):
     assert sc["bpm_ok"] and sc["crest_ok"] and sc["eligible"] and r["pick"]["rule"] == "1b"                    # the report says which held
     # DJAI-408: the scratch plays over the last bar and leaves the muted beat bare, so fx_audible fails it and the ladder ends at
     # the Clean default (sweep + swell); the scratch is picked and rendered, but QA does not let it ship alone
-    assert r["status"] == "ok" and r["attempts"][0]["effects"] == ["scratch", "hp_sweep"] and r["attempts"][0]["failed"] == ["fx_audible"]
+    # the bare beat also trips the dropout gate (#445: any 50 ms window under -60 dBFS), so both gates name it
+    assert r["status"] == "ok" and r["attempts"][0]["effects"] == ["scratch", "hp_sweep"]
+    assert r["attempts"][0]["failed"] == ["dropout", "fx_audible"]
     assert r["level_used"] == "clean" and r["qa"].passed
     e = r["edit"]
     assert np.array_equal(r["audio"][int(round(e.entry_s * RATE)):], e.source_body)
@@ -751,8 +753,9 @@ def test_a_failing_png_is_a_warning_not_a_refusal_and_no_wav_exists_beside_a_ref
 
 
 @pytest.mark.slow
-def test_a_refused_edit_still_gets_its_review_picture_with_the_reason_in_the_title(tmp_path, monkeypatch):
-    """DJAI-411: the owner listens to and looks at refused intros too. The picture is a diagnostic, never a gate."""
+def test_an_edit_that_fails_qa_still_gets_its_review_picture_with_the_reason_in_the_title(tmp_path, monkeypatch):
+    """DJAI-411 and DJAI-413: QA advises and never deletes audio. An edit that fails QA ships as ``ok_with_issues`` (a
+    refusal means that no edit could be built at all), and its review picture and page carry the reason."""
     c, song = _write_song(tmp_path, "house")
     monkeypatch.setattr("djai.lean.grid.estimate_beats", lambda path: (c.beats, c.downbeats))
     bad = intro_qa.QAReport({"grid": intro_qa.CheckResult("grid", False, {}, "", "forced")})
@@ -762,13 +765,13 @@ def test_a_refused_edit_still_gets_its_review_picture_with_the_reason_in_the_tit
     monkeypatch.setattr("djai.lean.intro_review.render_review_png",
                         lambda *a, **k: titles.append(k.get("title")) or real(*a, **k))
     rep = intro_render.build_song(song, tmp_path / "stems" / "house", tmp_path / "out", family="house", margin=0.5)
-    assert rep["status"] == "refused" and rep["reason"].startswith("qa_failed")
+    assert rep["status"] == "ok_with_issues" and rep["reason"] == "qa_failed: grid"
     assert rep["review_png"] == str(tmp_path / "out" / "house_review.png") and Path(rep["review_png"]).is_file()
-    assert titles == [f"house: REFUSED {rep['reason']}"]
-    assert not (tmp_path / "out" / "house_edit.wav").exists() and "last_try" not in rep
-    assert (tmp_path / "out" / "house_refused_try.wav").is_file()                  # the attempt, to listen to; never named as the edit
+    assert titles == [f"house: OK WITH ISSUES {rep['reason']}"]
+    assert (tmp_path / "out" / "house_edit.wav").is_file()                       # shipped, labelled with its issues
+    assert not (tmp_path / "out" / "house_refused_try.wav").exists()
     page = (tmp_path / "out" / "house_review.html").read_text()
-    assert "house_refused_try.wav" in page and '"status":"refused"' in page
+    assert "house_edit.wav" in page and '"status":"ok_with_issues"' in page
 
 
 def test_a_pickup_is_seen_over_the_owners_full_0_3_to_1_8_seconds_at_any_tempo():
