@@ -524,3 +524,6 @@ Includes track analysis.
 - [ ] DJAI-458 Owner, 5 Dec: another agent in the app for lyrics that can browse the internet to confirm song structure and metadata. Planned.
 - [x] DJAI-459 Owner, 5 Dec: share the render in zips of 10, the last of 12. Batches 1 to 4 sent; superseded by DJAI-460.
 - [x] DJAI-460 Owner, 5 Dec: the output lost the songs' metadata; give one zip with all songs and their original metadata. Done (all52.zip). Output always keeps the original tags.
+- [x] DJAI-461 Owner, 21 Dec: audit every line and make a detailed plan of upgrades and fixes. Plan in `docs/AUDIT-20261221.md`; the fixes themselves are not started.
+- [ ] DJAI-462 Owner, 21 Dec: add the Google API, because the project needs a model that can listen. Access works; the listening bench and the reviewer are planned (E1 to E3).
+- [x] DJAI-463 Owner, 21 Dec: "all gemini models hear in mono?" Answered: yes for the five tested; our code measures stereo.
