@@ -540,3 +540,4 @@ Includes track analysis.
 - [ ] DJAI-474 Owner, 21 Dec: engine as strong as professional DJ and production software; launch with intros, mixes and genre change (for example pop to Afrobeat). Research and plan come after the intros.
 - [ ] DJAI-475 Owner, 21 Dec: fully automated by two expert agents, a DJ and a producer/engineer, with their own knowledge, tools (simulated decks and mixer included) and correction loop. Design comes with the DJAI-474 plan.
 - [ ] DJAI-476 Owner, 21 Dec: for now he hears new test renders before the listening model does.
+- [ ] DJAI-477 Owner, 21 Dec: the engine sees every finished file on a beat grid as DJs do (waveform, grid, kick positions, drift) and acts on it. In progress.
