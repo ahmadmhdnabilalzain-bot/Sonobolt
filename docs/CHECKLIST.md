@@ -537,3 +537,4 @@ Includes track analysis.
 - [ ] DJAI-471 Owner, 21 Dec: accept instrumentals; RunPod allowed when faster; compare with originals through official previews. In progress.
 - [ ] DJAI-472 Owner, 21 Dec: the listening API checks every finished file, customers' included, as a verifying stage in the code. In progress; the Privacy Policy and Terms must name Google first.
 - [ ] DJAI-473 Owner, 21 Dec: host in the UAE later; website and app open only from the UAE. Cloudflare rule for the site, country check on every page of the app. Planned.
+- [ ] DJAI-474 Owner, 21 Dec: engine as strong as professional DJ and production software; launch with intros, mixes and genre change (for example pop to Afrobeat). Research and plan come after the intros.
