@@ -529,9 +529,10 @@ Includes track analysis.
 - [x] DJAI-463 Owner, 21 Dec: "all gemini models hear in mono?" Answered: yes for the five tested; our code measures stereo.
 - [x] DJAI-464 Owner, 21 Dec: fixes go to up to 10 parallel Sonnet helpers with a clear spec each. In use.
 - [ ] DJAI-465 Owner, 21 Dec: repository private at the end of the build; launch includes streaming, built last. Open.
-- [ ] DJAI-466 Owner, 21 Dec: Gemini is the standing listening auditor and must show and explain each fault. In progress; customer audio still excluded.
+- [ ] DJAI-466 Owner, 21 Dec: Gemini is the standing listening auditor and must show and explain each fault. In progress; customer files: DJAI-472.
 - [ ] DJAI-467 Owner, 21 Dec: riser across bars 7 to 8 of the 8-bar intro, from bar 6 on some songs. In progress.
 - [ ] DJAI-468 Owner, 21 Dec: whole song remade to one exact tempo; supersedes the untouched-body rule. In progress.
 - [ ] DJAI-469 Owner, 21 Dec: intro level even with the song. In progress.
 - [ ] DJAI-470 Owner, 21 Dec: the owner's 40 reference edits are the intro target (`docs/products/INTROS-V3.md`); clean stems and a kick library. In progress; mixing waits.
 - [ ] DJAI-471 Owner, 21 Dec: accept instrumentals; RunPod allowed when faster; compare with originals through official previews. In progress.
+- [ ] DJAI-472 Owner, 21 Dec: the listening API checks every finished file, customers' included, as a verifying stage in the code. In progress; the Privacy Policy and Terms must name Google first.
