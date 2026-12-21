@@ -536,3 +536,4 @@ Includes track analysis.
 - [ ] DJAI-470 Owner, 21 Dec: the owner's 40 reference edits are the intro target (`docs/products/INTROS-V3.md`); clean stems and a kick library. In progress; mixing waits.
 - [ ] DJAI-471 Owner, 21 Dec: accept instrumentals; RunPod allowed when faster; compare with originals through official previews. In progress.
 - [ ] DJAI-472 Owner, 21 Dec: the listening API checks every finished file, customers' included, as a verifying stage in the code. In progress; the Privacy Policy and Terms must name Google first.
+- [ ] DJAI-473 Owner, 21 Dec: host in the UAE later; website and app open only from the UAE. Cloudflare rule for the site, country check on every page of the app. Planned.
