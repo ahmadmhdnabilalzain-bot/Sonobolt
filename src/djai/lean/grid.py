@@ -613,17 +613,17 @@ def piecewise_segments(det: np.ndarray, *, tol: float = 0.045, window: int = 16,
     return pieces
 
 
-def _counting_change(det: np.ndarray, pieces: list[dict], periods: list[float], downbeats: np.ndarray) -> bool:
-    """True when two neighbouring pieces are one tempo counted two ways: their beat periods are 3:2 and the
-    downbeats of both keep the same bar, ``T`` = 3 short beats = 2 long ones (compound metre, e.g. 6/8). The
-    tracker may also mark every half bar, so a downbeat gap of ``T`` or ``T``/2 counts. A real 3:2 tempo change
-    moves the downbeat spacing with it and does not match."""
+def _counting_change(det: np.ndarray, pieces: list[dict], downbeats: np.ndarray) -> bool:
+    """True when two neighbouring pieces are one tempo counted two ways: their beat periods are 3:2 or 3:1 and
+    the downbeats of both keep the same bar, ``T`` = 2 long beats (compound metre, e.g. 6/8). The tracker may
+    also mark every half bar, so a downbeat gap of ``T`` or ``T``/2 counts. A real tempo change moves the
+    downbeat spacing with it and does not match. Compares the detected periods, before any double-time rule."""
     downbeats = np.sort(np.asarray(downbeats, float))
     for i in range(len(pieces) - 1):
-        short, long = sorted(periods[i:i + 2])
-        if abs(long / short - 1.5) > 0.03:
+        short, long = sorted(pc["period"] for pc in pieces[i:i + 2])
+        if min(abs(long / short / r - 1.0) for r in (1.5, 3.0)) > 0.02:
             continue
-        bar, same = 3.0 * short, []
+        bar, same = 2.0 * long, []
         for pc in pieces[i:i + 2]:
             span = downbeats[(downbeats >= det[pc["first"]]) & (downbeats <= det[pc["stop"] - 1])]
             per_bar = bar / np.median(np.diff(span)) if len(span) >= 4 else 0.0
@@ -639,17 +639,19 @@ def _piecewise_grid(grid: Grid, det: np.ndarray, downbeats: np.ndarray,
     falls on a beat: the earlier piece stops half a period before the next piece's first beat. Each piece follows
     the grid's double-time rule on its own (bar shorter than ``min_bar_s``: every other beat). The pieces come
     from the detections alone, not from the input grid, which may have dropped a whole tempo section. A change
-    of counting only (``_counting_change``) is no tempo change: None, so the single-level grid is kept."""
+    of counting only (``_counting_change``) is no tempo change: None, so the single-level grid is kept. Limit:
+    a track with both a counting change and a real tempo change also gets None (the tempo curve handles it)."""
     det = np.sort(np.asarray(det, float))
     pieces = piecewise_segments(det)
     if pieces is None:
         return None
-    periods = [pc["period"] * (2 if grid.beats_per_bar * pc["period"] < min_bar_s else 1) for pc in pieces]
-    if _counting_change(det, pieces, periods, downbeats):
+    if _counting_change(det, pieces, downbeats):
         return None
     beats, tempo, anchors = [], [], []
-    for i, (pc, p) in enumerate(zip(pieces, periods)):
-        a = pc["anchor_s"]
+    for i, pc in enumerate(pieces):
+        p, a = pc["period"], pc["anchor_s"]
+        if grid.beats_per_bar * p < min_bar_s:
+            p *= 2
         if i == 0:
             a -= p * np.floor(a / p + 1e-6)
         stop = grid.duration if i + 1 == len(pieces) else pieces[i + 1]["anchor_s"] - 0.5 * p
