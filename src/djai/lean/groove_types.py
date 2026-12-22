@@ -83,3 +83,4 @@ class Check:
     at_s: float | None = None
     bar: int | None = None  # 1-based, counted from the intro's beat 1
     judged: bool = True  # False: too little evidence, so ``passed`` says nothing
+    advisory: bool = False  # reported as a note, never counted against the file (DJAI-435)

@@ -620,3 +620,17 @@ def test_a_break_of_the_song_is_its_own_even_half_an_analysis_sample_away(loop, 
     ours = song.copy()
     ours[18 * 4 * BEAT:18 * 4 * BEAT + BEAT] *= 0.01
     assert not _by_name(ours, source=source)["song_gaps"].passed
+
+
+def test_loudness_is_a_note_and_never_fails_the_file(loop):
+    quiet = loop * 0.1
+    check = _by_name(quiet)["loudness"]
+    assert check.advisory and not check.passed and check.value < -20
+    result = fc.summary(fc.check(quiet))
+    assert result["passed"] and "loudness" not in result["failed"] and check.why in result["notes"]
+    assert _by_name(quiet, loudness_capped=True)["loudness"].passed
+
+
+def test_capped_excuses_only_a_quieter_file(loop):
+    loud = loop * (10 ** ((-8.0 - _by_name(loop)["loudness"].value) / 20))
+    assert not _by_name(loud, loudness_capped=True)["loudness"].passed

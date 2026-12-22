@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 
-from djai.lean import file_check
+from djai.lean import file_check, loudness
 from djai.lean import groove_finish as gf
 from djai.lean.groove_types import Groove, Song
 
@@ -44,7 +44,17 @@ def _groove(n_bars=8, gain=1.0, entry=4, **report) -> Groove:
     return Groove(audio, n_bars, entry, "stems", 0, 4, layers, dict(report))
 
 
-def test_layout_level_peak_and_untouched_song():
+@pytest.fixture
+def unlevelled(monkeypatch):
+    """``finish`` without its last stage, the published loudness (DJAI-496): for tests of what it builds before that,
+    which compare one finished file with another or with the song's own samples."""
+    def keep(audio, rate):
+        return audio, {"gain_db": 0.0, "reason": None, "true_peak_dbtp": round(gf.true_peak_db(audio), 2)}
+
+    monkeypatch.setattr(gf, "to_standard", keep)
+
+
+def test_layout_level_peak_and_untouched_song(unlevelled):
     song = _song()
     e = gf.finish(_groove(gain=0.75), song, shape="straight")
     assert e.beat0 == 441 and e.entry == 441 + 8 * BAR and e.intro_bars == 8
@@ -184,7 +194,7 @@ def _quiet_entry(db: float) -> Song:
     return song
 
 
-def test_level_follows_the_fullest_part():
+def test_level_follows_the_fullest_part(unlevelled):
     e = gf.finish(_beat(), _quiet_entry(-4.0), shape="straight")
     lv = e.report["level"]
     assert -2.5 <= lv["under_fullest_db"] <= -1.5 and abs(lv["after_db"]["rms"]) <= 3.0
@@ -199,7 +209,7 @@ def test_very_quiet_entry_keeps_the_intro_up_and_says_so():
     assert any("fullest" in w for w in e.report["warnings"])
 
 
-def test_a_continuous_groove_is_left_as_the_song_and_glides_to_its_level():
+def test_a_continuous_groove_is_left_as_the_song_and_glides_to_its_level(unlevelled):
     song = _song(bars=20)
     a, b = 0, 8 * BAR
     layers = {k: np.array(v[a:b]) for k, v in song.stems.items() if k != "vocals"}
@@ -223,7 +233,7 @@ def test_no_step_where_the_lead_in_starts_or_at_the_switch():
         assert step[at - RATE // 20 : at + RATE // 20].max() <= 1.5 * usual
 
 
-def test_thin_bass_entry_is_judged_against_the_entry_like_the_file_check():
+def test_thin_bass_entry_is_judged_against_the_entry_like_the_file_check(unlevelled):
     song = _song(bars=24)
     song.stems["bass"][4 * BAR : 12 * BAR] *= 0.3
     song.mix = sum(song.stems.values()).astype(np.float32)
@@ -458,3 +468,28 @@ def test_a_repair_that_makes_a_file_check_worse_is_left_out_and_named(monkeypatc
     e = gf.finish(_groove(continuous=True), _song())
     assert any(line.startswith("even_bars") and "intro_steady" in line for line in e.report["repairs_dropped"])
     assert _bar_db(e, 2) - _bar_db(e, 1) < 2.0
+
+
+def test_a_level_nudge_moves_the_intro_only():
+    loud = gf.nudge_intro(np.ones((100000, 2), np.float32), 50000, RATE / 2, 1.5)
+    assert loud[0, 0] == pytest.approx(10 ** (1.5 / 20), rel=1e-4) and np.all(loud[50000:] == 1.0)
+
+
+def test_the_finished_file_is_measured_and_reported_at_its_final_level():
+    e = gf.finish(_groove(), _song(), shape="straight")
+    level, peak = e.report["loudness"], e.report["peak"]["true_peak_dbtp"]
+    assert level["after_lufs"] == pytest.approx(loudness._lufs(e.audio, RATE), abs=0.01)
+    assert peak == level["true_peak_dbtp"] == pytest.approx(gf.true_peak_db(e.audio), abs=0.01) and peak <= -1.0
+    assert level["capped"] and level["shortfall_lu"] > 0       # drum hits far above the loudness: the cap binds
+    assert any(w.startswith("loudness: ") for w in e.report["warnings"])
+    assert e.report["level"]["file_gain_db"] == pytest.approx(level["gain_db"], abs=0.01)
+
+
+def test_without_limiting_the_song_is_untouched_but_for_one_gain():
+    song = _song(drum=0.02, bass=0.3)                          # a steady bass under small drums: room for the gain
+    layers = {k: v for k, v in _bars(8, drum=0.02, bass=0.3).items() if k != "vocals"}
+    e = gf.finish(Groove(sum(layers.values()), 8, 4, "stems", 0, 4, layers, {}), song, shape="straight")
+    level = e.report["loudness"]
+    assert level["max_limiter_reduction_db"] == 0.0 and level["after_lufs"] == pytest.approx(-14.0, abs=0.1)
+    gain = 10 ** (e.report["level"]["file_gain_db"] / 20)
+    np.testing.assert_allclose(e.audio[e.entry:], song.mix[song.at(4):] * gain, atol=2e-3)

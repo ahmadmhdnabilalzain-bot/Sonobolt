@@ -12,7 +12,8 @@ line in the report. Dead silence after the song's last sound is cut to one secon
 taken out, or one bar under a level intro) are raised, and silence inside it gets the groove's own drums,
 the same beat of another bar, or the ring of the beat
 before (``even_bars``, ``fill_holes``). A beat-only intro is set about 2 dB under the fullest 8 bars that follow (INTROS-V3 acceptance 2),
-judged by ``file_check``. The true peak of the whole file is held under -1 dBTP. The beat is never muted or stretched.
+judged by ``file_check``. The true peak of the whole file is held under -1 dBTP. Last,
+``standard_level`` puts the whole file at the published loudness (DJAI-496). The beat is never muted or stretched.
 
 Shapes (``auto`` picks ``continuous``, ``lead_in``, ``straight`` or ``riser`` and reports why): ``lead_in``,
 ``straight``, ``riser``, ``fill``, ``riser+fill``, ``drop`` (the last three only when asked for).
@@ -28,12 +29,14 @@ from __future__ import annotations
 from dataclasses import replace
 
 import numpy as np
-from scipy.ndimage import maximum_filter1d, uniform_filter1d
+from scipy.ndimage import maximum_filter1d
 from scipy.signal import butter, resample_poly, sosfilt, sosfiltfilt
 
-from . import fades, file_check, fx, groove_loop, limiter, loudness
+from . import fades, file_check, fx, groove_loop, loudness
 from .groove_types import BEATS, STEMS, Edit, Groove, Song
 from .intro_fx import freeverb
+from .limiter import peak_envelope, smooth_gain, true_peak_db
+from .standard_level import CEILING_DBTP, CODEC_MARGIN_DB, to_standard
 
 SHAPES = ("lead_in", "straight", "riser", "fill", "riser+fill", "drop")
 
@@ -70,16 +73,8 @@ MAX_LEVEL_GAIN_DB = (
     12.0  # more than this means the groove itself is wrong; report it instead
 )
 
-CEILING_DBTP = -1.0  # the acceptance limit
-CODEC_MARGIN_DB = 0.3  # aim this far under it: MP3 encoding moved peaks up by as much on measured songs
 MAX_INTRO_GR_DB = 3.0  # the intro may not be limited by more than this
-LOOKAHEAD_MS = 5.0
-RELEASE_MS = 80.0
-SMOOTH_MS = (
-    2.0  # rounds the gain's attack; shorter than the look-ahead, so the ceiling holds
-)
 SETTLE_MS = 20.0  # the gain is back at 1 by the switch: no release tail into the song
-OVERSAMPLE = 4  # BS.1770 true peak
 
 LEAD_LEVEL_DB = -10.0  # the song's bar before the entry this close to the groove can lead in
 LEAD_DRUMS_DB = -12.0  # ... under this its own drums do not keep the beat, so the groove's are laid under it
@@ -724,30 +719,11 @@ def click_ratio(x: np.ndarray, rate: int, a: int, b: int) -> float:
 # ---- peak ---------------------------------------------------------------------------------------------------
 
 
-def peak_envelope(x: np.ndarray, block: int = 1 << 18, pad: int = 64) -> np.ndarray:
-    """Per frame, the largest 4x-oversampled sample of either channel at or next to it (chunked: songs are long)."""
-    env = np.zeros(len(x), np.float32)
-    for a in range(0, len(x), block):
-        lo, hi = max(0, a - pad), min(len(x), a + block + pad)
-        up = resample_poly(x[lo:hi].astype(np.float32), OVERSAMPLE, 1, axis=0)
-        top = np.abs(up).reshape(hi - lo, -1).max(axis=1)
-        n = min(block, len(x) - a)
-        env[a : a + n] = top[a - lo : a - lo + n]
-    return maximum_filter1d(env, 3)
-
-
-def true_peak_db(x: np.ndarray) -> float:
-    return float(20 * np.log10(peak_envelope(x).max() + 1e-12)) if len(x) else -240.0
-
-
 def limit_gain(env: np.ndarray, ceiling: float, rate: int, switch: int) -> np.ndarray:
     """Stereo-linked look-ahead gain that keeps ``env * gain <= ceiling``. From ``switch`` on it has no memory of
     the intro, so the song cannot pump."""
     need = np.minimum(1.0, ceiling / np.maximum(env, 1e-9)).astype(np.float32)
-    g = limiter.gain_curve(
-        env[:, None], ceiling, rate, lookahead_ms=LOOKAHEAD_MS, release_ms=RELEASE_MS
-    )
-    g = np.minimum(uniform_filter1d(g, max(1, int(SMOOTH_MS * 1e-3 * rate))), need)
+    g = smooth_gain(env, ceiling, rate)
     a = max(0, switch - int(SETTLE_MS * 1e-3 * rate))
     if switch > a:
         g[a:switch] = np.minimum(
@@ -774,10 +750,16 @@ def trim_end(rest: np.ndarray, rate: int) -> tuple[np.ndarray, float]:
     return out, (len(rest) - keep) / rate
 
 
-def finish(groove: Groove, song: Song, *, shape: str = "auto", seed: int = 0) -> Edit:
+def finish(groove: Groove, song: Song, *, shape: str = "auto", seed: int = 0, level_nudge_db: float = 0.0) -> Edit:
     """Join ``groove`` to ``song`` at ``groove.entry_bar`` and finish the file (see the module docstring). The repairs
     of the intro (``REPAIRS``) are kept only if the finished file's checks come out no worse than without them; the
-    ones left out are named in ``report["repairs_dropped"]``."""
+    ones left out are named in ``report["repairs_dropped"]``. Last, the whole file goes to the published loudness.
+    ``level_nudge_db`` moves the intro against the song (a listener's "louder" or "quieter")."""
+    return publish(_repaired(groove, song, shape, seed), level_nudge_db)
+
+
+def _repaired(groove: Groove, song: Song, shape: str, seed: int) -> Edit:
+    """The joined file with the repairs that its checks gain by, before the published loudness."""
     def build(repairs) -> tuple[Edit, set]:
         did: set = set()
         return _finish(groove, song, shape, seed, set(repairs), did), did
@@ -808,8 +790,45 @@ def finish(groove: Groove, song: Song, *, shape: str = "auto", seed: int = 0) ->
     return best
 
 
+def nudge_intro(audio: np.ndarray, entry: int, beat: float, db: float) -> np.ndarray:
+    """``audio`` with the intro (up to frame ``entry``) ``db`` louder or quieter, back to 0 dB over the beat before the
+    switch so the song is untouched."""
+    ramp = max(entry - int(round(beat)), 0)
+    gain = np.ones(len(audio), np.float32)
+    gain[:ramp] = 10 ** (db / 20)
+    gain[ramp:entry] = np.linspace(10 ** (db / 20), 1.0, entry - ramp, dtype=np.float32)
+    return audio * gain[:, None]
+
+
+def publish(edit: Edit, level_nudge_db: float = 0.0) -> Edit:
+    """``edit`` at the published loudness (``standard_level``, DJAI-496), its report brought up to the final audio."""
+    audio, entry, pre, rate = edit.audio, edit.entry, edit.beat0, edit.rate
+    bar = BEATS * 60.0 / edit.bpm * rate
+    if level_nudge_db:
+        audio = nudge_intro(audio, entry, bar / BEATS, level_nudge_db)
+    audio, level = to_standard(audio, rate)
+    measured, fit = _measure(audio, rate, edit.bpm, entry, bar, pre)
+    was, last = edit.report["level"], entry - int(round(bar))
+    warnings = list(edit.report["warnings"])
+    if level["reason"]:
+        warnings.append("loudness: " + level["reason"])
+    if fit["cannot_meet"]:
+        warnings.append("outside the limits: " + ", ".join(fit["cannot_meet"]))
+    report = {
+        **edit.report,
+        "warnings": warnings,
+        "level": {**was, "file_gain_db": round(was["file_gain_db"] + level["gain_db"], 2), **measured, **fit,
+                  "last_bar_change_db": round(_db(audio[last:entry]) - _db(audio[pre:last]), 2)},
+        "loudness": level,
+        "peak": {**edit.report["peak"], "true_peak_dbtp": level["true_peak_dbtp"]},
+    }
+    if level_nudge_db:
+        report["level_nudge_db"] = level_nudge_db
+    return replace(edit, audio=audio, report=report)
+
+
 def _finish(groove: Groove, song: Song, shape: str, seed: int, repairs: set, did: set) -> Edit:
-    """``finish`` with the repairs named in ``repairs``; the ones that changed something are added to ``did``."""
+    """The joined file with the repairs named in ``repairs``; the ones that changed something are added to ``did``."""
     rate, bar = song.rate, song.bar
     beat = bar / BEATS
     n = int(round(groove.n_bars * bar))
@@ -1022,13 +1041,10 @@ def _finish(groove: Groove, song: Song, shape: str, seed: int, repairs: set, did
         peak = CEILING_DBTP - CODEC_MARGIN_DB
 
     at = int(np.argmin(g[:entry]))
-    measured, fit = _measure(audio, rate, song.bpm, entry, bar, pre)
     warnings = [level_warning] if level_warning else []
     if bass_given_up:
         how = "left as the song has it" if own_music else "matched to the song's fullest part instead"
         warnings.append(f"the intro's bass cannot be matched to the song right after the entry: {how}")
-    if fit["cannot_meet"]:
-        warnings.append("outside the limits: " + ", ".join(fit["cannot_meet"]))
     report = {
         "shape": shape_used,
         "reason": reason,
@@ -1044,10 +1060,7 @@ def _finish(groove: Groove, song: Song, shape: str, seed: int, repairs: set, did
             "intro_gain_db": round(gain_db, 2),
             "file_gain_db": round(float(20 * np.log10(master)), 2),
             "bass_shelf_db": round(shelf_db, 2),
-            **measured,
-            **fit,
             **matching,
-            "last_bar_change_db": round(_db(audio[entry - bar_n : entry]) - _db(audio[pre : entry - bar_n]), 2),
         },
         "peak": {
             "true_peak_dbtp": round(peak, 2),

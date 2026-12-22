@@ -20,7 +20,7 @@ import numpy as np
 from scipy.ndimage import median_filter
 from scipy.signal import butter, fftconvolve, lfilter, resample_poly, sosfilt
 
-from . import SAMPLE_RATE, audio_io
+from . import SAMPLE_RATE, audio_io, loudness, standard_level
 from .groove_types import BEATS, Check
 
 # analysis
@@ -1373,6 +1373,21 @@ def check_mono(x: np.ndarray, rate: int) -> Check:
     )
 
 
+def check_loudness(x: np.ndarray, rate: int, capped: bool) -> Check:
+    """Integrated loudness against the published level (DJAI-496). Advisory: a note, never a refusal. ``capped``: the
+    finishing step reported that the limiter's cap keeps this file under the level, so quieter passes."""
+    value = loudness._lufs(x, rate)
+    target, tol = standard_level.TARGET_LUFS, standard_level.TOLERANCE_LU
+    if value is None:
+        return Check("loudness", False, None, target, "Not judged: the file has no measurable loudness.",
+                     judged=False, advisory=True)
+    excused = capped and value < target
+    why = f"The file is {value:.1f} LUFS; the published level is {target:.0f} +-{tol:.1f}."
+    if excused and target - value > tol:
+        why += " It stays quieter because its peaks leave no more room within the limiting allowed."
+    return Check("loudness", bool(abs(value - target) <= tol or excused), value, target, why, advisory=True)
+
+
 def check(
     audio_or_path,
     *,
@@ -1381,9 +1396,11 @@ def check(
     rate: int = SAMPLE_RATE,
     mp3_allowance_db: float = 0.0,
     source: np.ndarray | None = None,
+    loudness_capped: bool = False,
 ) -> list[Check]:
     """Every check on a finished file. ``bpm`` is the tempo the file claims; without it a whole number is expected.
-    ``source`` is the untouched song at ``rate``, mono or ``(frames, channels)``, at the file's tempo."""
+    ``source`` is the untouched song at ``rate``, mono or ``(frames, channels)``, at the file's tempo.
+    ``loudness_capped``: the file was reported as kept under the published level by the limiter's cap."""
     if isinstance(audio_or_path, (str, Path)):
         x = audio_io.load(audio_or_path, rate)
     else:
@@ -1428,19 +1445,22 @@ def check(
         check_clicks(x, rate, grid, intro_bars, source),
         check_peak(x, rate, mp3_allowance_db),
         check_mono(x, rate),
+        check_loudness(x, rate, loudness_capped),
     ]
     return checks
 
 
 def summary(checks: list[Check]) -> dict:
-    """JSON-able verdict. ``passed`` needs every check judged and passed; what could not be judged is listed apart."""
-    failed = [c for c in checks if c.judged and not c.passed]
-    unjudged = [c for c in checks if not c.judged and c.name not in WARNING_ONLY]
+    """JSON-able verdict. ``passed`` needs every check judged and passed; what could not be judged is listed apart.
+    Advisory checks (DJAI-435) are in ``checks`` and, when not met, in ``notes``; they do not decide ``passed``."""
+    failed = [c for c in checks if c.judged and not c.passed and not c.advisory]
+    unjudged = [c for c in checks if not c.judged and not c.advisory and c.name not in WARNING_ONLY]
     return {"passed": bool(checks) and not failed and not unjudged,
             "failed": [c.name for c in failed],
             "warnings": [c.why for c in checks if c.why.startswith("Warning:")],
             "not_judged": [c.name for c in unjudged],
             "why": [c.why for c in failed + unjudged],
+            "notes": [c.why for c in checks if c.advisory and not (c.judged and c.passed)],
             "checks": {c.name: {"passed": bool(c.passed), "judged": bool(c.judged),
                                 "value": None if c.value is None else round(float(c.value), 3),
                                 "limit": None if c.limit is None else float(c.limit),

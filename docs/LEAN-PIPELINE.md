@@ -132,3 +132,23 @@ Status: **implemented and unit-tested; not measured on real songs.** No listenin
 * **Window voting** (`lean/vote.py`, `genre.classify_windows`). The family is voted over per-window classifications; `agreement` is the share of windows that agree, mapped to `clear` (>= 0.75), `likely` (>= 0.5) or `unclear`, which also needs a margin and at least two windows. When unclear the label is None: it abstains. Agreement is a heuristic share of windows, not a probability; cut points are not fitted.
 * **Genre strings** (`lean/genre_match.py`). Exact whole-genre matching (`Punk Rock` does not match `rock`, `Warehouse` does not match `house`), an author-written alias table and family table (coverage on real tag spellings not measured). `lean/textkey.py` makes Unicode-safe keys (NFKC + casefold, all scripts kept, Latin accents folded); `energy._words` uses it, so Arabic, Cyrillic and CJK titles no longer vanish.
 * **Measurement helper** (`tools/qa/similarity_eval.py`): same-artist / same-album precision@k and artist-disjoint tag-Jaccard@k over a list of embeddings, with chance baselines and an artist-disjoint split. Waiting for a real-song run.
+
+## Published loudness of the intro edits (DJAI-496)
+
+Status: **implemented, tested on synthetic audio; not measured on real songs, not listened to.**
+
+`groove_finish.finish` ends with `standard_level.to_standard`: every finished intro edit is meant to leave at **-14.0
+LUFS** integrated (ITU-R BS.1770-5, `loudness._lufs`) with a true peak of at most **-1 dBTP** (aimed 0.3 dB under for
+the MP3 encode).
+
+* One static gain on the whole file (pre-roll, intro, song), so the balance between intro and song stays.
+* Peaks that would pass the ceiling meet `limiter.smooth_gain`: stereo-linked, 5 ms look-ahead, attack rounded over
+  2 ms, 80 ms release. It takes at most 3 dB (on top of what the intro's own limiter took); a file that needs more
+  stays quieter.
+* Report block `finish.loudness`: `before_lufs`, `after_lufs`, `gain_db`, `max_limiter_reduction_db`,
+  `fraction_limited`, `true_peak_dbtp`, `shortfall_lu`, `capped`, `reason`. `finish.level.file_gain_db` is the file's
+  whole static gain. Silent or shorter than 0.4 s: passed through, with the reason.
+* `file_check` measures `loudness` on the decoded MP3: within 0.5 LU, or quieter when `capped`. It is advisory
+  (DJAI-435): a note in the report, never a failed file and never a rebuild.
+* Not covered: DJ mixes. `mix.render` keeps its -3 dBTP working ceiling (`levels`, `gainride`) and `mastering.py`
+  (-6 dBTP, PLR band by genre).
