@@ -332,3 +332,36 @@ def test_a_real_drift_is_warped_out_and_a_steady_file_is_left_alone():
     same = {"drums": drifting(0.0), "mix": drifting(0.0)}
     kept, info = ot.polish(same, RATE, 120.0, beat0)
     assert not info["applied"] and kept is same
+
+
+def _bars_of(pulses, beat, bars):
+    """Drums at ``pulses`` (in beats from the bar line, with a gain) of ``bars`` bars of ``beat`` s."""
+    rng = np.random.default_rng(0)
+    t = np.arange(int(0.12 * RATE)) / RATE
+    x = np.zeros(int(bars * 4 * beat * RATE) + RATE, np.float32)
+    sounds = {"kick": np.sin(2 * np.pi * 60 * t) * np.exp(-t / 0.03),
+              "snare": rng.standard_normal(len(t)) * np.exp(-t / 0.02) * 0.3}
+    for bar in range(bars):
+        for at, name, gain in pulses:
+            a = int(round((4 * bar + at) * beat * RATE))
+            x[a : a + len(t)] += (gain * sounds[name]).astype(np.float32)
+    return np.stack((x, x), axis=1)
+
+
+def test_a_tracker_counting_a_beat_and_a_third_is_counted_again():
+    beat = 60.0 / 124
+    x = _bars_of([(0, "kick", 1.0), (1, "snare", 1.0), (2, "kick", 0.7), (3, "snare", 1.0)], beat, 24)
+    counted = np.arange(0, 24 * 4 * beat, beat * 4 / 3)        # 93 BPM: three of them are one bar
+    found = ot.dotted_count(x, RATE, beat * 4 / 3)
+    assert found is not None and found["tracked_bpm"] == 93.0 and found["bpm"] == 124.0
+    s = ot.remake(x.copy(), {"drums": x, **{n: np.zeros_like(x) for n in ("bass", "vocals", "other")}},
+                  counted, counted[::3], RATE)
+    assert s.bpm == 124 and s.report["downbeat_votes"].count(0) == 3
+
+
+@pytest.mark.parametrize("per_bar", [3, 4])
+def test_a_beat_the_drums_pulse_on_is_left_as_tracked(per_bar):
+    beat = 60.0 / 93
+    one = _bars_of([(0, "kick", 1.0), *[(i, "snare", 0.8) for i in range(1, per_bar)]], beat, 1)
+    x = np.concatenate([one[: int(round(per_bar * beat * RATE))]] * 24)     # ``per_bar`` beats to the bar
+    assert ot.dotted_count(x, RATE, beat) is None
