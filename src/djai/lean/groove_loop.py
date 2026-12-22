@@ -114,6 +114,7 @@ CROP_GONE = 0.5                      # ... and this much weaker on the other sid
 LEAD_DRUM_GAPS = 1                   # the song's own lead-in may drop the drums for this many bars (its own build-up)
 LEAD_BASS_GAPS = 2                   # ... and the bass for this many
 PREROLL_S = 0.010                    # as groove_finish.PREROLL_S: that module imports this one
+APART_BARS = 2                       # an opening split into music and bare drums: at least this many bars of each
 ON_ONE_OF = 6                        # loops looked through for one whose low drum lands on beat 1
 LEAD_SILENT_DB = 30.0                # this far under the song's level is silence at the entry
 DRUMLESS_VERSE_BARS = 16             # verse 1 of a song without drums, when the section map names no chorus
@@ -1406,6 +1407,17 @@ def _silent_start(ph: "_Phrases") -> bool:
                 and (under(music + song.stems["drums"]) > QUIET_UNDER_DB).sum() > n // 2)
 
 
+def _split_opening(ph: "_Phrases") -> bool:
+    """An opening in which the music and the beat take turns: bars of music without the drums, then bars of drums with
+    nothing over them, and at most one bar with both. As an intro it changes its sound world half way (DJAI-511, 515).
+    An opening of music alone stays (a beat goes under it), and so does one of drums alone or one that builds up."""
+    e = ph.entry
+    bars = range(max(ph.first, e - ph.n), e)
+    beat = np.array([ph.states[b] == "full" for b in bars], bool)
+    music = np.array([bool(ph.present["bass"][b] or ph.present["other"][b]) for b in bars], bool)
+    return bool((beat & music).sum() <= 1 and (beat & ~music).sum() >= APART_BARS and (music & ~beat).sum() >= APART_BARS)
+
+
 def _lands_on_one(ph: "_Phrases", c: dict) -> bool:
     """The loop's own low drum or clap says where beat 1 is: ``file_check.check_start`` over two turns of it, after
     the pre-roll the finished file has (``groove_finish.PREROLL_S``)."""
@@ -1458,7 +1470,8 @@ def build(
         }
     bar = int(np.clip(entry["entry_bar"], 0, max(song.bars - 2, 0)))
     ph = _Phrases(song, f, {**entry, "entry_bar": bar}, n_bars, int(np.clip(opening_from or 0, 0, bar)))
-    replaced = _replacement(ph) if window is None and (not own_opening or _silent_start(ph)) else []
+    split = window is None and own_opening and _split_opening(ph)
+    replaced = _replacement(ph) if window is None and (not own_opening or split or _silent_start(ph)) else []
     if not own_opening and not replaced:
         raise ValueError("no loop of the song can stand in for its opening")
     opening = ph.opening() if window is None and not replaced else None
@@ -1514,7 +1527,8 @@ def build(
         "candidates": ranked[:8],
     }
     if replaced:
-        report["opening_replaced"] = "the song's own start is long and near silent: the intro is full bars of the song"
+        why_replaced = "its music and its drums take turns" if split else "it is long and near silent"
+        report["opening_replaced"] = f"the song's own start is not used, {why_replaced}: the intro is full bars of the song"
     report["voice_replaced_bars"] = ph.replaced_bars(best["segments"]) if best["tier"] == "o" else []
     groove = Groove(audio=audio, n_bars=n_bars, entry_bar=bar, source=source, window_bar=w, window_bars=length,
                     layers=layers, report=report)

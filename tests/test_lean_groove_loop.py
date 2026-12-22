@@ -511,6 +511,25 @@ def test_a_long_start_that_holds_its_music_and_a_short_silent_one_stay_the_songs
     assert "opening_replaced" not in gl.build(short, verse_bar=8).report
 
 
+def test_an_opening_of_music_then_bare_drums_gives_way_to_bars_with_both():
+    verse = lambda k: FULL + (("vocals",) if not 24 <= k < 28 else ())     # noqa: E731
+    split = make_song(40, lambda k: ("other",) if k < 4 else (("drums",) if k < 8 else verse(k)))
+    groove = gl.build(split, verse_bar=8)
+    assert "take turns" in groove.report["opening_replaced"] and groove.entry_bar == 8
+    assert groove.report["needs_beat_bars"] == [] and groove.report["usable"]
+    assert {w for w, *_ in groove.report["segments"]} == {24} and groove.source == "mix"      # the bars nobody sings on
+
+
+@pytest.mark.parametrize("opening", [
+    lambda k: ("other",),                                                  # music alone: a beat goes under it
+    lambda k: ("drums",),                                                  # drums alone: a DJ intro
+    lambda k: ("other",) if k < 4 else FULL,                               # a build-up
+    lambda k: ("drums",) if k < 4 else ("drums", "bass")])
+def test_an_opening_that_holds_or_builds_stays_the_songs_own(opening):
+    song = make_song(40, lambda k: opening(k) if k < 8 else FULL + ("vocals",))
+    assert "opening_replaced" not in gl.build(song, verse_bar=8).report
+
+
 def test_the_replacement_keeps_to_what_the_verse_plays():
     verse = ("drums", "other", "vocals")                                  # a verse without a bass line
     song = make_song(40, lambda k: () if k < 13 else (("other",) if k < 16 else (verse if k < 24 else FULL)))

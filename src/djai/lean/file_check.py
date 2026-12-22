@@ -57,6 +57,8 @@ START_LIMIT_MS = 20.0  # first sound: beat 1 belongs at 10 ms (INTROS-V3), decod
 START_BEAT_MS = 60.0  # how near the file's start the folded beat of the first bars must peak (an onset reads late)
 START_ONE_SIDE = 0.35  # low hits on and between the beats: the smaller under this share of the larger is not a drum
 START_DRUM = 0.5  # low hits weaker than this against the low band's strongest place in the beat say nothing
+TRESILLO = (0, 3, 6)  # sixteenths of two beats where a 3-3-2 low drum plays (Khaleeji, dembow, Afrobeats)
+TRESILLO_CLEAR = 0.5  # every other sixteenth at most this share of the weakest of the three
 BACKBEAT_MIN = 0.25  # a clap or snare: how much odd and even beats must differ (mid band) to place it in the beat
 SWITCH_LIMIT_MS = 5.0  # INTROS-V3 acceptance 4: the switch lands on a bar line within this
 SWITCH_BARS = 4  # bars each side of the switch whose hits are compared
@@ -436,6 +438,19 @@ def band_rise(x: np.ndarray, lo: float, hi: float, hop: int = HOP) -> np.ndarray
     return np.maximum(0.0, np.diff(e, prepend=0.0))
 
 
+def starts_three_three_two(low: np.ndarray) -> bool:
+    """The low band's rises (``beat_folds``: beats x ``BEAT_BINS``) play 3-3-2 over every two beats, counted from the
+    start: its hits off the beat belong to the pattern. Started half a beat late the same pattern is on other steps."""
+    pairs = len(low) // 2
+    if not pairs:
+        return False
+    two = np.median(low[: pairs * 2].reshape(pairs, -1), axis=0)
+    step = BEAT_BINS // 4
+    steps = np.array([np.roll(two, step // 2 - k * step)[:step].max() for k in range(8)])
+    rest = np.delete(steps, TRESILLO).max()
+    return bool(steps[list(TRESILLO)].min() > 0 and rest <= TRESILLO_CLEAR * steps[list(TRESILLO)].min())
+
+
 def check_start(mono: np.ndarray, bpm: float) -> Check:
     """Sound within ``START_LIMIT_MS`` of the file's start, and beat 1 there rather than half a beat away.
 
@@ -444,6 +459,7 @@ def check_start(mono: np.ndarray, bpm: float) -> Check:
     hits that differ between odd and even beats: clap, snare) and the mid band as a whole both say the opposite. Low hits on both sides (a kick and an
     off-beat bass) are settled by the backbeat only, and
     not at all when a fill leaves the mid band in doubt (``BACKBEAT_CLEAR``) and the top band says the opposite. Otherwise the check is not judged.
+    A low drum that plays 3-3-2 from the start is on it, whatever its hits between the beats (``starts_three_three_two``).
 
     Limits: set on synthetic patterns. A bass about three times louder than the kick is taken for the kick, and
     without a clap or snare nothing corrects that. A file half a beat off with a clap on the off-beat and nothing
@@ -502,6 +518,8 @@ def check_start(mono: np.ndarray, bpm: float) -> Check:
     def unknown(why):
         return verdict(False, None, f"Where beat 1 is cannot be told: {why}.", judged=False)
 
+    if starts_three_three_two(low):
+        return good
     if drum == "on":
         if back == mid_side == "half":
             return unknown("the low drum is on the start but the clap or snare is half a beat off")

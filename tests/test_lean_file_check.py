@@ -517,6 +517,19 @@ def test_off_beat_bass_is_not_a_fault_and_half_a_beat_off_never_passes(gain, fre
         assert "cannot be told" in good.why
 
 
+def test_a_three_three_two_drum_is_on_the_start_and_half_a_beat_late_is_not():
+    kick, x = _tone(55, 0.22, 0.08), np.zeros(96 * BEAT)
+    for pair in range(48):
+        for sixteenth in (0, 3, 6):
+            a = pair * 2 * BEAT + sixteenth * BEAT // 4
+            part = kick[: len(x) - a]
+            x[a : a + len(part)] += 0.5 * part
+    x = np.repeat(x[:, None], 2, axis=1).astype(np.float32)
+    assert _start(x).passed
+    late = _start(x[BEAT // 2 :])
+    assert not late.passed, late.why
+
+
 def test_half_a_beat_off_fails_the_whole_file(loop):
     result = fc.summary(fc.check(loop[BEAT // 2 :]))
     assert "beat_one" in result["failed"]
