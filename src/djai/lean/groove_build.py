@@ -88,6 +88,8 @@ GAP_JOIN_S = 1.5        # breaths shorter than this do not end a stretch
 GAP_MIN_S = 4.0         # shorter is a shout or leak, not a passed-over line
 GAP_CHUNK_S = 28.0      # one decoding window of the transcriber
 GAP_LEVEL_DB = -20.0    # every clip is transcribed at this level
+LESS_ROOM = (0.3, 0.0)  # the melody's thinning when the full strength costs one of these checks (DJAI-505)
+ROOM_COSTS = {"intro_level", "intro_steady", "intro_bass"}
 NO_VOICE_DB = -60.0     # the reading of a bar without any leftover voice
 LINE_TOL_BEATS = 0.5    # ... and the same allowance in the check that no lyric line is before the entry
 START_LIMIT_BARS = 9  # beat 1 to the first sung phrase (DJAI-478): our 8 bars and one of pickup
@@ -843,12 +845,12 @@ def ladder(song: Song, groove: Groove, loop: Groove | None, trace: list, seed: i
         )
 
 
-def _attempt(label: str, make, shape: str, song: Song, trace: list, seed: int, debug: Path | None,
-             level_db: float = 0.0, sung: tuple = (False, None)) -> dict:
-    groove = make()
-    laid, sounding = lay_beat(song, groove, trace)
+def _finished(label: str, laid: Groove, amount: float, shape: str, song: Song, sounding: Song, groove: Groove, trace: list,
+              seed: int, level_db: float, sung: tuple) -> dict:
+    """The file with ``amount`` of the melody's thinning in its intro, and its checks."""
+    rooms = _module("melody_room")
     with _stage(trace, f"melody_room:{label}") as line:
-        laid, room = _module("melody_room").make_room(laid, sounding)
+        laid, room = rooms.make_room(laid, sounding, amount=amount)
         line.update(decision="thinned" if room["cuts_db"] else "left", reason=str(room))
     with _stage(trace, f"groove_finish:{label}") as line:
         edit = _module("groove_finish").finish(laid, sounding, shape=shape, seed=seed, level_nudge_db=level_db)
@@ -868,20 +870,30 @@ def _attempt(label: str, make, shape: str, song: Song, trace: list, seed: int, d
             decision="pass" if not failed else f"{len(failed)} failed",
             reason="; ".join(c.why for c in failed) or None,
         )
+    return {"laid": laid, "edit": edit, "checks": checks, "score": score(checks), "thinned": bool(room["cuts_db"])}
+
+
+def _attempt(label: str, make, shape: str, song: Song, trace: list, seed: int, debug: Path | None,
+             level_db: float = 0.0, sung: tuple = (False, None)) -> dict:
+    groove = make()
+    laid, sounding = lay_beat(song, groove, trace)
+
+    def finished(amount: float) -> dict:
+        return _finished(label, laid, amount, shape, song, sounding, groove, trace, seed, level_db, sung)
+
+    out = finished(_module("melody_room").AMOUNT)
+    if out["thinned"] and ROOM_COSTS & {c.name for c in failures(out["checks"])}:
+        for amount in LESS_ROOM:                             # a quiet intro cannot spare as much of its melody
+            less = finished(amount)
+            if less["score"] < out["score"]:
+                out = less
+            if not failures(out["checks"]):
+                break
     if debug is not None:
-        audio_io.save_wav(debug / f"02_groove_{label}.wav", laid.audio, song.rate)
-        audio_io.save_wav(debug / f"03_edit_{label}.wav", edit.audio, edit.rate)
-    return {
-        "label": label,
-        "groove": groove,
-        "laid": laid,
-        "edit": edit,
-        "checks": checks,
-        "score": score(checks),
-        "shape": shape,
-        "level_db": level_db,
-        "sung": sung,
-    }
+        audio_io.save_wav(debug / f"02_groove_{label}.wav", out["laid"].audio, song.rate)
+        audio_io.save_wav(debug / f"03_edit_{label}.wav", out["edit"].audio, out["edit"].rate)
+    del out["thinned"]
+    return {"label": label, "groove": groove, "shape": shape, "level_db": level_db, "sung": sung, **out}
 
 
 def best_edit(

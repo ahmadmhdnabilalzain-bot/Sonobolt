@@ -930,3 +930,24 @@ def test_a_last_bar_that_is_all_pickup_has_no_leftover_voice_to_judge(monkeypatc
     report = {"continuous": True, "pickup_in_audio_beats": 4.0}
     groove = Groove(np.zeros_like(voice), 8, 8, "mix", 0, 8, {}, report)
     assert groove_build._vocal_residues(song, groove)[-1] == groove_build.NO_VOICE_DB
+
+
+@pytest.mark.parametrize("failing, thinned, tried, kept", [
+    ({}, True, [0.6], 0.6),                                                      # nothing lost: the owner's strength
+    ({0.6: "intro_level"}, True, [0.6, 0.3], 0.3),                               # the first strength that passes
+    ({0.6: "intro_level", 0.3: "intro_level", 0.0: "intro_level"}, True, [0.6, 0.3, 0.0], 0.6),    # not the room's doing
+    ({0.6: "intro_level"}, False, [0.6], 0.6),                                   # nothing was thinned
+    ({0.6: "clicks"}, True, [0.6], 0.6),
+])
+def test_the_melody_is_thinned_less_where_the_full_strength_costs_a_level_check(monkeypatch, failing, thinned, tried, kept):
+    amounts = []
+
+    def finished(label, laid, amount, *rest):
+        amounts.append(amount)
+        checks = [Check(failing[amount], False, 1.0, 1.0, "")] if amount in failing else []
+        return {"laid": amount, "edit": None, "checks": checks, "score": groove_build.score(checks), "thinned": thinned}
+
+    monkeypatch.setattr(groove_build, "_finished", finished)
+    monkeypatch.setattr(groove_build, "lay_beat", lambda song, groove, trace: (groove, song))
+    out = groove_build._attempt("first", lambda: None, "auto", None, [], 0, None)
+    assert (amounts, out["laid"]) == (tried, kept)
