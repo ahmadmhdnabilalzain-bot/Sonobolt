@@ -357,3 +357,52 @@ def test_a_continuous_intro_louder_than_its_verse_is_the_songs_own_and_stays():
 def test_an_intro_well_under_its_verse_is_raised_close_to_it():
     e = gf.finish(_groove(gain=0.7), _song(), shape="straight")
     assert 1.5 <= e.report["level"]["intro_gain_db"] <= 2.6
+
+
+def _scaled(gains: dict, **report) -> Groove:
+    """An 8-bar intro of the song's own music with ``{bar: dB}`` turned on some bars."""
+    groove = _groove(continuous=True, segments=[[0, 8, "lead"]], **report)
+    env = np.ones(len(groove.audio), np.float32)
+    for k, db in gains.items():
+        env[k * BAR:(k + 1) * BAR] = 10 ** (db / 20)
+    groove.audio *= env[:, None]
+    groove.layers = {name: x * env[:, None] for name, x in groove.layers.items()}
+    return groove
+
+
+def _bar_db(e, k):
+    return gf.levels(e.audio[e.beat0 + k * BAR:e.beat0 + (k + 1) * BAR], RATE)["rms"]
+
+
+def test_one_bar_that_falls_out_is_raised_and_a_rise_over_several_bars_is_left():
+    e = gf.finish(_scaled({5: -5.0}), _song())
+    assert abs(_bar_db(e, 5) - _bar_db(e, 1)) < 1.5 and list(e.report["bars_raised_db"]) == ["bar 6"]
+    for gains in ({4: -6.0, 5: -6.0, 6: -6.0, 7: -6.0}, {5: 3.0}, {0: -3.0, 5: -5.0}):
+        assert gf.finish(_scaled(gains), _song()).report["bars_raised_db"] == {}
+
+
+def test_bars_left_quieter_by_taking_their_voice_out_are_raised():
+    groove = _scaled({4: -4.5, 5: -4.5, 6: -4.5, 7: -4.5}, voice_replaced_bars=[4, 5, 6, 7])
+    e = gf.finish(groove, _song())
+    assert all(abs(_bar_db(e, k) - _bar_db(e, 1)) < 2.0 for k in (4, 5, 6))
+    assert set(e.report["bars_raised_db"]) == {"bar 5", "bar 6", "bar 7"}      # the last bar may break down
+
+
+def test_silence_inside_the_intro_gets_the_grooves_own_drums():
+    groove = _groove(continuous=True)
+    a, b = 4 * BAR + 2 * BEAT, 4 * BAR + 3 * BEAT + BEAT // 2
+    for x in (groove.audio, *groove.layers.values()):
+        x[a:b] = 0.0
+    e = gf.finish(groove, _song())
+    assert np.abs(e.audio[e.beat0 + a:e.beat0 + a + BEAT // 4]).max() > 0.05
+    assert [bar for bar, _ in e.report["holes_filled"]] == [5]
+    assert gf.finish(_groove(continuous=True), _song()).report["holes_filled"] == []
+
+
+def test_an_own_intro_the_file_check_finds_too_quiet_is_raised_to_pass_it():
+    song = _song()
+    quiet = 10 ** (-3.6 / 20)
+    groove = _groove(gain=quiet, continuous=True)
+    assert not gf.level_checks(np.concatenate([groove.audio, song.mix[song.at(4):]]), RATE, BPM, 8)[0].passed
+    e = gf.finish(groove, song)
+    assert gf.level_checks(e.audio, RATE, BPM, 8)[0].passed
