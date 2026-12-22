@@ -433,3 +433,29 @@ def test_a_voice_left_in_the_other_stem_is_cleaned_out_of_the_bar_it_was_taken_f
     heard = gl.render_like(song.stems["vocals"], song, groove)
     assert stem_clean.residue_db(groove.audio[a:b], heard[a:b], song.rate) <= -20.0
     assert stem_clean.residue_db(song.instrumental[a:b], heard[a:b], song.rate) > -20.0   # the plain sum would fail
+
+
+def _faint(shared):
+    """A voice 15 dB under the instruments in opening bar 3; ``shared``: half of the same sound is in ``other`` too."""
+    song = make_song(32, lambda k: FULL + (("vocals",) if k >= 8 else ()))
+    a, b = song.at(3), song.at(4)
+    voice = np.random.default_rng(5).normal(0.0, 0.03, b - a).astype(np.float32)[:, None]
+    pad = _tone(500.0, b - a, 0.1)[:, None]                               # loud instruments: the voice is far under them
+    song.stems["other"][a:b] += pad
+    song.mix[a:b] += pad
+    for name in ("vocals", "other") if shared else ("vocals",):
+        song.stems[name][a:b] += voice
+    song.mix[a:b] += (2.0 if shared else 1.0) * voice
+    return song, a, b
+
+
+def test_a_faint_voice_over_the_limit_is_taken_out_and_an_instrument_split_between_the_stems_stays():
+    song, a, b = _faint(shared=False)
+    assert -20.0 < stem_clean.residue_db(song.mix[a:b], song.stems["vocals"][a:b], song.rate) < -8.0
+    groove = gl.build(song, verse_bar=8)
+    assert groove.report["voice_replaced_bars"] == [3]
+    assert stem_clean.residue_db(groove.audio[a:b], song.stems["vocals"][a:b], song.rate) <= -20.0
+    song, a, b = _faint(shared=True)
+    groove = gl.build(song, verse_bar=8)
+    assert groove.report["voice_replaced_bars"] == []
+    np.testing.assert_allclose(groove.audio[a:b], song.mix[a:b], atol=1e-6)

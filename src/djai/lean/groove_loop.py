@@ -119,6 +119,7 @@ QUIET_LIFT_DB = 6.0                  # most the opening's own music is raised; m
 NEAR_EMPTY_UNDER_DB = 30.0           # an opening this far under holds nothing worth raising: straight to borrowing
 BED_UNDER_DB = 10.0                  # borrowed bass and music sit here, inside the owner's 8 to 12 dB under
 VOICE_LEFT_DB = -20.0                # a voice taken out of a bar may still explain this much of it (the file check's line)
+SPLIT_STEM_DB = -15.0                # a vocal stem the other stem explains better than this is an instrument cut in two
 HOLE_DB = 3.0                        # intro bar 8 may be this much over verse bar 1; more is heard as a hole
 LEAK_UNDER_OTHER_DB = 10.0           # ... and no further than this under the other stem: fainter than that is its leak
 BREAK_BARS = 2                       # a silent stretch this long is the song's own break and stays
@@ -990,7 +991,8 @@ class _Phrases:
         pickup_from = self.entry * BEATS - (int(np.ceil(self.pickup + PICKUP_PAD_BEATS)) if self.pickup else 0)
         loud = _db(f.stem["vocals"]) - ref_groove > OPENING_VOICE_DB
         loud[max(pickup_from, 0) : self.entry * BEATS] = False         # the pickup belongs to verse 1: it stays
-        self.heard = _voice_not_leak(f, loud.reshape(-1, BEATS).any(axis=1), self.entry)
+        self.loud = loud.reshape(-1, BEATS).any(axis=1)
+        self.heard = _voice_not_leak(f, self.loud, self.entry)
         self.instrumental = song.instrumental
         self.other = _mono(song.stems["other"])
         self.groove_mono = _mono(self.instrumental)
@@ -1000,6 +1002,21 @@ class _Phrases:
         self.states = beat_layer.drum_states(song)               # the one definition of a bar with a beat
         self.windows: dict = {}
         self.tier_o = False
+
+    def faint_voices(self) -> np.ndarray:
+        """Opening bars with a voice far under the instruments that is still too much for the intro: the vocal stem
+        explains more of the mix than the file may hold (``VOICE_LEFT_DB``), and it is not a part of the instruments
+        (the other stem explains next to none of it)."""
+        song, out = self.song, np.zeros(self.f.bars, bool)
+        stop = song.at(self.entry) - int(round((self.pickup + PICKUP_PAD_BEATS) * song.bar / BEATS)) if self.pickup else song.at(self.entry)
+        for b in np.flatnonzero(self.loud[: self.entry] & ~self.heard[: self.entry]):
+            a, c = max(song.at(b), 0), min(song.at(b + 1), stop)
+            if c - a < song.bar / BEATS:
+                continue
+            voice = song.stems["vocals"][a:c]
+            out[b] = (stem_clean.residue_db(song.mix[a:c], voice, song.rate) > VOICE_LEFT_DB
+                      and stem_clean.residue_db(voice, song.stems["other"][a:c], song.rate) < SPLIT_STEM_DB)
+        return out
 
     def scored(self, w: int, length: int) -> dict:
         if (w, length) not in self.windows:
@@ -1050,6 +1067,7 @@ class _Phrases:
         e = self.entry - o                              # bars the opening has
         if e < 2:
             return None
+        self.heard |= self.faint_voices()
         lead = (o, min(e, n), "lead")
         if e >= n:
             return [(self.entry - n, n, "lead")]
