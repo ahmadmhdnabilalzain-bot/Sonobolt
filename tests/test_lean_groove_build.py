@@ -936,6 +936,7 @@ def test_a_last_bar_that_is_all_pickup_has_no_leftover_voice_to_judge(monkeypatc
     ({}, True, [0.6], 0.6),                                                      # nothing lost: the owner's strength
     ({0.6: "intro_level"}, True, [0.6, 0.3], 0.3),                               # the first strength that passes
     ({0.6: "intro_level", 0.3: "intro_level", 0.0: "intro_level"}, True, [0.6, 0.3, 0.0], 0.6),    # not the room's doing
+    ({0.6: "intro_vocal"}, True, [0.6, 0.3], 0.3),                               # a leftover voice comes through
     ({0.6: "intro_level"}, False, [0.6], 0.6),                                   # nothing was thinned
     ({0.6: "clicks"}, True, [0.6], 0.6),
 ])

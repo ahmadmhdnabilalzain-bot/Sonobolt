@@ -4,6 +4,7 @@ import json
 
 import numpy as np
 import pytest
+from scipy.signal import butter, sosfiltfilt
 
 from djai.lean import audio_io, file_check as fc
 
@@ -403,6 +404,17 @@ def test_one_louder_bar_is_not_steady(loop, bar):
     x[(bar - 1) * 4 * BEAT : bar * 4 * BEAT] *= 10 ** (3 / 20)
     check = _by_name(x)["intro_steady"]
     assert not check.passed and check.bar == bar and check.value == pytest.approx(3, abs=0.2)
+
+
+def test_a_verse_that_drops_the_songs_bass_does_not_make_the_intros_bass_wrong(loop):
+    x = loop * 0.4
+    low = sosfiltfilt(butter(4, 200, "lowpass", fs=RATE, output="sos"), x, axis=0)
+    a, b = 8 * 4 * BEAT, 16 * 4 * BEAT
+    x[a:b] -= 0.8 * low[a:b]                                       # verse 1 without most of its bass
+    check = _by_name(x)["intro_bass"]
+    assert check.passed and "fullest" in check.why
+    x[:a] += 1.0 * low[:a]                                         # ... and an intro with more than the song ever has
+    assert not _by_name(x)["intro_bass"].passed
 
 
 def test_intro_louder_than_the_song(loop):

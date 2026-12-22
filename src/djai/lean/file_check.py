@@ -762,7 +762,8 @@ def check_level(mono: np.ndarray, bpm: float, intro_bars: int) -> list[Check]:
     """Intro level (whole and bass) against the song's fullest 8 bars and the 8 bars after the switch, and steadiness
     of bars 1 to 6. An intro level with the bars it runs into passes (down to ``FULL_FLOOR_DB`` under the fullest part).
     Otherwise, only when the song enters too quietly to match both, the fullest part decides: at most ``FULL_UNDER_DB``
-    under it. Over the fullest part by more than ``AFTER_RANGE_DB`` never passes."""
+    under it. Over the fullest part by more than ``AFTER_RANGE_DB`` never passes. The bass is compared with the bars it
+    runs into; where the verse itself drops the song's bass, an intro at the fullest part's bass is right too."""
     bar = 240.0 / bpm * ASR
     body = sosfilt(butter(2, 30, "highpass", fs=ASR, output="sos"), mono)
     low = sosfilt(butter(4, 120, "lowpass", fs=ASR, output="sos"), body)
@@ -801,7 +802,9 @@ def check_level(mono: np.ndarray, bpm: float, intro_bars: int) -> list[Check]:
                     else (after, float(np.sign(after)) * AFTER_RANGE_DB))
     out = [Check("intro_level", bool(full_ok and after_ok), value, limit, text, switch_s, intro_bars + 1)]
     bass_full, bass_after = against(low, bass)
-    bass_diff, name = (bass_full, where) if quiet_entry and not runs_on else (bass_after, f"the {size} bars after the switch")
+    thin_verse = bass_after - bass_full > BASS_RANGE_DB and abs(bass_after) > BASS_RANGE_DB
+    bass_diff, name = ((bass_full, where) if thin_verse or (quiet_entry and not runs_on)
+                       else (bass_after, f"the {size} bars after the switch"))
     out.append(Check("intro_bass", bool(abs(bass_diff) <= BASS_RANGE_DB), bass_diff,
                      float(np.sign(bass_diff)) * BASS_RANGE_DB, f"The intro's bass is {side(bass_diff)} {name}.",
                      switch_s, intro_bars + 1))
