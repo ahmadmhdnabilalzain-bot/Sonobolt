@@ -1,6 +1,7 @@
 """Ear audit on synthetic audio with a fake ear and a fake transport: heard-twice rule, code checks, every failure path."""
 from __future__ import annotations
 
+import io
 import json
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -428,3 +429,42 @@ def test_the_record_keeps_the_cost_of_a_failed_listen(tmp_path, monkeypatch):
     out = ea.verify(write(tmp_path, loop()), bpm=BPM, intro_bars=BARS, out_dir=tmp_path / "out")
     ear = json.loads((tmp_path / "out" / "audit.json").read_text())["ear"]
     assert out["status"] == "not_heard" and ear["cost_usd"] == out["cost_usd"] > 0
+
+
+def _noise(level: float) -> np.ndarray:
+    return level * np.random.default_rng(3).standard_normal(len(loop(20))).astype(np.float32)
+
+
+def _changed(kind: str) -> np.ndarray:
+    """A 20-bar loop with a little top end and one fault of ``kind``, just past its limit."""
+    x, hiss, switch = loop(20), _noise(0.01), int(GEO.switch_s * SR)
+    if kind == "intro_quiet":
+        x[:switch] *= 10 ** (-4.2 / 20)
+    elif kind == "intro_loud":
+        x[:switch] *= 10 ** (1.7 / 20)
+    elif kind == "abrupt_switch":
+        x[switch:] *= 10 ** (7 / 20)
+    elif kind == "weak_bass":
+        x[:switch] = 0.3 * ea._band(x, SR, high=ea.BASS_HZ)[:switch]
+    elif kind == "muffled":
+        hiss[:switch] *= 0.2
+    elif kind == "riser_unresolved":
+        hiss[int(GEO.at(7) * SR) : int(GEO.at(8) * SR)] *= 10
+    return x + hiss
+
+
+@pytest.mark.parametrize("kind", ["intro_quiet", "intro_loud", "abrupt_switch", "weak_bass", "muffled", "riser_unresolved"])
+def test_level_tone_and_riser_checks_can_fail_and_pass(kind):
+    assert ea.measure(finding(kind), _changed(kind), GEO)["status"] == "confirmed"
+    assert ea.measure(finding(kind), _changed("none"), GEO)["status"] == "not confirmed"
+
+
+def test_the_clip_and_its_bar_times_match_the_grid():
+    """24 kHz mono, and bar times counted from the start of the clip that is sent, not of the file."""
+    geo = ea.Geometry(BPM, 20)
+    wav = ea.wav_bytes(np.concatenate((loop(26), np.zeros(SR, np.float32))), SR, 12.01, 52.01)
+    data, rate = sf.read(io.BytesIO(wav))
+    assert rate == ea.EAR_RATE and data.ndim == 1 and len(data) / rate == pytest.approx(40, abs=0.01)
+    text = ea.prompt_for(geo, 12.01, 52.01)
+    assert "bar 7 at 0.00 s; bar 8 at 2.00 s" in text and "bar 6 at" not in text
+    assert "original song starts at bar 21" in text
