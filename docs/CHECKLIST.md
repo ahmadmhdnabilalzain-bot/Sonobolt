@@ -568,3 +568,4 @@ Includes track analysis.
 - [ ] DJAI-501 Owner, 22 Dec: order of work: intros verified, engine upgrades, mixing with varied transitions (scratches, effects, loops, word-match loops), then the app. The regular transition is enough to launch.
 - [ ] DJAI-502 Owner, 22 Dec: scratch lessons must be heard, not only transcribed; the DJ agent must look up, apply and test that knowledge; simulated DJ controller approved.
 - [ ] DJAI-503 Owner, 22 Dec: last stage: player, streaming, analysis shown (BPM and the rest), offline saving inside the app, no file downloads; tracks stay in the account always (30-day deletion of DJAI-341 to be changed in spec, terms and code).
+- [ ] DJAI-504 Owner, 22 Dec: score the upgraded engine against the old baseline on 88 songs (done, `docs/analysis/SCOREBOARD.md`), then find why beats come 10 to 20 ms late (cause found; the fix was reverted under the keep rule, so analyze-only grids are still late).

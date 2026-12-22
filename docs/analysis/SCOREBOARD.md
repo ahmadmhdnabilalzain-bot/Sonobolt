@@ -150,7 +150,7 @@ All 88 songs, same splits, scoring unchanged. Both engines were run on the same 
 (engine fingerprint `9cdc401773e92593`, the baseline's) and `2580e10` (`dfc21d6442716b3f`). The harness already calls
 the upgraded path (`upgrade_analysis`, `promote_v2`, then the record), so there is no second entry to score. The
 `2580e10` column does not include the two later fixes on this branch (drum snap `d087b94`, counting change
-`b6b1e06`). The old re-run differs a little from the baseline table above (for example synthetic grid offset 11.8 ms
+`b6b1e06`, both measured further down). The old re-run differs a little from the baseline table above (for example synthetic grid offset 11.8 ms
 against 11.5 ms). Nothing here has been listened to.
 
 **Held-out, main changes:** key exact 56.2 -> 96.9 %, phrase boundary F 0.5 s 45.0 -> 62.1 %, grid offset 12.3 ->
@@ -163,7 +163,7 @@ Downbeat F 98.9 -> 11.4. The tracker's beats change counting level partway throu
 (`grid.piecewise_segments`) took that for a tempo change (87.99 BPM at 0.4 s, 131.97 BPM at 27.0 s, 3:2, on a
 one-tempo song) while the bar stayed 3 beats long, so bars in the first piece were 1.5 times too long. `b6b1e06`
 keeps one level when both pieces' downbeats keep the same bar. Of the 88 songs' cached tracker beats only this song
-is affected; its scores with the fix are not measured yet.
+is affected. Its scores with the fix are below.
 
 Each cell is `778f9b4 -> 2580e10` (songs counted). Rates are in percent.
 
@@ -238,3 +238,45 @@ Listed from beat F 70 ms: 0.02, grid offset, median abs ms: 3, voice claimed on 
 | synth_hard/voice_03 | tune | grid drift, median abs ms | 7.3 | 18.9 |
 | synth_hard/voice_03 | tune | phrase boundary F 0.5 s | 57.1 | 54.5 |
 | synth_hard/voice_03 | tune | phrase boundary F 1 bar | 57.1 | 54.5 |
+
+## Late beats (beats 10 to 20 ms late on synthetic, AAM and Candombe)
+
+**Cause.** The drum snap (`analyze.snap_grid_to_drums`, `upgrade.snap_offset`) timed hits at the peak of an onset
+strength envelope (`grid.drum_onsets`). On signals with known onsets that peak sits 4 to 15 ms after the start of the
+hit, depending on attack shape and noise floor. Median signed beat error on the 32 synthetic songs: tracker `final0`
++5.1 ms, `small0` +10.4 ms, analyze-only grid (v1) +11.3 ms, scored grid (v2) -0.3 ms. So v2 is not late any more
+(`analysis/beat_grid.py` `align_offset` removes it when the drum hits are tight); the analyze-only grid still is.
+
+**Fix tried, then reverted** (`d087b94`, reverted by `10d3f39`): time each hit at its 10 % energy rise
+(`analysis.attack.attack_times`), no constant offset. Measured on all 88 songs together with the 6/8 fix
+(`six_eight_02` left out below, so this is the drum snap alone).
+
+| median signed beat error, analyze-only grid (ms, + = late) | before | with fix |
+|---|---|---|
+| synthetic (32) | 11.3 | -0.9 |
+| AAM (12) | 15.8 | 0.8 |
+| Candombe (6) | 20.6 | 8.4 |
+| Groove (8) | -2.8 | -9.6 |
+| GuitarSet (24) | 4.1 | 4.1 |
+
+| scored grid (v2), beat F 20 ms, % | tune | held-out |
+|---|---|---|
+| synthetic | 91.0 -> 92.6 (16) | 93.0 -> 95.2 (15) |
+| AAM | 73.5 -> 78.0 (6) | 80.7 -> 80.7 (6) |
+| Groove | 94.1 -> 91.6 (3) | 46.7 -> 42.9 (5) |
+| Candombe, GuitarSet | unchanged | unchanged |
+| all | 80.2 -> 81.3 (40) | 78.1 -> 78.4 (41) |
+
+It fails the rule "nothing else gets clearly worse": held-out Groove fell (one song 76.6 -> 59.2 %, offset -8.4 ->
+-17.5 ms). The new timing reads synthetic drum hits -0.5 ms from the label and Groove hits -14.4 ms (10 songs, median
+of per-song medians; drum-only audio): those drummers play ahead of the labelled click, so a grid placed on the hits
+moves away from the labels. To restore the fix: `git revert 10d3f39`.
+
+## 6/8 counting change (`b6b1e06`, `d25f03d`), kept
+
+Final state of the branch (drum snap reverted), synthetic set re-run: of 32 songs only `six_eight_02` (held-out)
+differs from `2580e10`. The other sets were not re-run; the rule reads only the cached tracker beats and downbeats,
+and on all 88 songs it fires only for this one. Scores on it, before and with the fix: downbeat F 11.4 -> 97.9 %, phrase boundary F 0.5 s 0.0 -> 60.0 %, 1 bar 44.4 -> 60.0 %, beat F 70 ms
+57.0 -> 38.8 %, grid drift 4.3 -> 15.9 ms. The beat score falls because the labels count 88 BPM and the grid now
+counts 132 for the whole song, as the old engine did; the bar starts are what the fix restores.
+
