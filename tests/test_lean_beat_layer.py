@@ -241,7 +241,8 @@ def test_every_hit_is_on_the_exact_grid_at_another_rate_and_tempo(library):
     song = Song(silent + tone, {k: silent for k in ("drums", "bass", "vocals", "other")}, bpm, 0, bars, rate)
     out = bl.make_beat(song, bars, family="trap", library=library, seed=2)
     assert len(out["audio"]) == int(round(bars * 240 * rate / bpm))
-    assert abs(out["report"]["level_vs_song_db"] - bl.UNDER_SONG_DB) < 0.5
+    under = 10 * np.log10(np.mean(out["audio"] ** 2) / np.mean(song.mix ** 2))
+    assert -1.5 < under < 0.6, "the drum-only reference intros measure -1.0 to +0.6 dB"
     pad = rate // 10
     for role, steps in (("kick", (0, 6, 10)), ("snare", (8,))):
         x = np.abs(np.pad(out["layers"][role].max(axis=1), (pad, 0)))
@@ -251,3 +252,28 @@ def test_every_hit_is_on_the_exact_grid_at_another_rate_and_tempo(library):
                 near = x[int(want) - rate // 200 : int(want) + rate // 50]
                 rise = int(np.argmax(near >= 0.3 * near.max())) - rate // 200
                 assert abs(rise) / rate < 0.002, (role, bar, step)
+
+
+def test_a_loud_song_does_not_push_the_beat_over_the_ceiling(library):
+    song = _song(drum_gain=0.0, music=0.6)
+    audio = bl.make_beat(song, 2, family="house", library=library)["audio"]
+    assert 0.8 < np.abs(audio).max() <= 10 ** (-1.0 / 20) + 1e-4
+
+
+def test_swing_and_the_pickup_kick_are_heard_at_their_places(library):
+    song = _song(drum_gain=0.0)
+    out = bl.make_beat(song, 4, family="hip_hop", library=library)  # boombap: kick on 0, 7, 10, swing 0.18
+    env = bl._envelope(np.pad(out["layers"]["kick"][:, 0], (2000, 0)), RATE, 0.001)
+    for bar, step in ((1, 7.18), (3, 14.0)):
+        want = int(round((bar + step / 16) * song.bar))
+        assert abs(bl.attack(env, 2000 + want, RATE) - 2000 - want) / RATE < 0.003, step
+
+
+def test_the_added_layer_itself_sounds_on_the_drum_attacks(library):
+    song = _song(snare=(), drum_gain=0.4, music=0.15)
+    groove = _groove(song)
+    layer = bl.reinforce(groove, song, library=library, force=True).layers["beat"]
+    mine = bl._attack_env(np.pad(layer[:, 0], (4000, 0)), RATE, "kick")
+    for k in range(1, 8):
+        want = int(round(k * song.bar / 2))
+        assert abs(bl.attack(mine, 4000 + want, RATE, 0.075) - 4000 - want) / RATE < bl.MAX_FLAM_S, k
