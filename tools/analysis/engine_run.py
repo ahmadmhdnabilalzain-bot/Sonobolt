@@ -13,6 +13,7 @@ key change is quick. A failing step is recorded; what was made before it is stil
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import json
 import logging
@@ -26,6 +27,8 @@ ROOT = Path(__file__).resolve().parents[2]
 ENGINE_DIR = ROOT / "src" / "djai"
 DEFAULT_ASR = "large-v3-turbo"
 VOCAL_LINE_GAP_S = 1.0
+TOO_SHORT = "Track too short for chorus search"
+SHORT_NOTE = "short_file_no_chorus_search"
 log = logging.getLogger("tools.analysis.engine_run")
 
 
@@ -104,14 +107,41 @@ def _analyze(audio: Path, track: Path, cache: Path, asr_model: str) -> None:
     track.mkdir(parents=True, exist_ok=True)
     if asr_cache.exists():
         shutil.copy(asr_cache, track / "asr.json")
-    analyze(audio, track, asr_model=asr_model, given_stems=stems)
-    if not asr_cache.exists() and (track / "asr.json").exists():
-        asr_cache.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy(track / "asr.json", asr_cache)
+    try:
+        analyze(audio, track, asr_model=asr_model, given_stems=stems)
+    finally:                                      # keep the transcript even when a later part of analyze fails
+        if not asr_cache.exists() and (track / "asr.json").exists():
+            asr_cache.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(track / "asr.json", asr_cache)
+
+
+@contextlib.contextmanager
+def _without_chorus_search():
+    """The engine refuses files under about 23 bars because the chorus search has too little to compare
+    (``sections.find_choruses``). Public excerpt sets are that short, so the harness skips ONLY that search."""
+    from djai.lean import analyze as module
+
+    original = module.mix_points
+    module.mix_points = lambda *a, **k: {"occurrences": [], "evidence": None}
+    try:
+        yield
+    finally:
+        module.mix_points = original
+
+
+def _analyze_any_length(audio: Path, track: Path, cache: Path, asr_model: str, notes: list[str]) -> None:
+    try:
+        _analyze(audio, track, cache, asr_model)
+    except ValueError as exc:
+        if str(exc) != TOO_SHORT:
+            raise
+        notes.append(SHORT_NOTE)
+        with _without_chorus_search():
+            _analyze(audio, track, cache, asr_model)
 
 
 def run_engine(audio: Path, work: Path, cache: Path, asr_model: str = DEFAULT_ASR) -> dict:
-    """The full analysis of one file. Returns {"prediction", "seconds", "errors"}."""
+    """The full analysis of one file. Returns {"prediction", "seconds", "errors", "notes"}."""
     from djai.lean import setplan
     from djai.lean.analysis import record as analysis_record
     from djai.lean.structure import run_track
@@ -120,8 +150,8 @@ def run_engine(audio: Path, work: Path, cache: Path, asr_model: str = DEFAULT_AS
     if work.exists():
         shutil.rmtree(work)
     track = work / "tracks" / "01"                       # setplan.song_profile wants a numbered folder
-    steps = _Steps()
-    steps.run("analyze", lambda: _analyze(audio, track, cache, asr_model))
+    steps, notes = _Steps(), []
+    steps.run("analyze", lambda: _analyze_any_length(audio, track, cache, asr_model, notes))
     if "analyze" not in steps.errors:
         steps.run("upgrade", lambda: promote_v2(track, upgrade_analysis(track, mix_path=audio)))
         steps.run("structure", lambda: run_track(track, offline=True))
@@ -130,7 +160,7 @@ def run_engine(audio: Path, work: Path, cache: Path, asr_model: str = DEFAULT_AS
     prediction = prediction_from_record(record) if record else None
     if record:
         (track / "analysis_record.json").write_text(json.dumps(record), encoding="utf-8")
-    return {"prediction": prediction, "seconds": steps.seconds, "errors": steps.errors}
+    return {"prediction": prediction, "seconds": steps.seconds, "errors": steps.errors, "notes": notes}
 
 
 def main(argv=None) -> int:

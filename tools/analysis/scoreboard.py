@@ -146,7 +146,7 @@ def score_programs(cases: list[dict], out: Path, programs: list[str]) -> dict:
             pred = (res or {}).get("prediction") or C.empty_prediction()
             errors = (res or {}).get("errors", {"run": "no result"})
             songs.append({"id": case["id"], "dataset": case["dataset"], "split": case["split"],
-                          "tags": case.get("tags", []), "errors": errors,
+                          "tags": case.get("tags", []), "errors": errors, "notes": (res or {}).get("notes", []),
                           "seconds": (res or {}).get("seconds"), "scores": S.score(case, pred, provides)})
         report["programs"][program] = {"songs": songs, "groups": group(songs)}
     return report
@@ -191,6 +191,9 @@ def markdown(report: dict) -> str:
         lines += _table(["metric", *names], [
             [label, *(_cell(m, programs[p]["groups"]["all"]["metrics"].get(m)) for p in names)]
             for m, (label, _) in S.METRICS.items() if m in engine["all"]["metrics"]])
+    short = sum(E.SHORT_NOTE in s["notes"] for s in programs[ENGINE]["songs"])
+    if short:
+        lines += ["", f"{short} short files were analysed without the chorus search (the engine refuses them)."]
     failed = [s for s in programs[ENGINE]["songs"] if s["errors"]]
     if failed:
         lines += ["", f"### Songs with a failed engine step ({len(failed)})", ""]
