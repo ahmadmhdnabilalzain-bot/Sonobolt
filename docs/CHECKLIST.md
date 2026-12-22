@@ -551,3 +551,4 @@ Includes track analysis.
 - [ ] DJAI-485 Owner, 22 Dec: previews of test songs 13, 23, 28 accepted ("perfect"); the engine must reproduce them by itself. In progress.
 - [ ] DJAI-486 Owner, 22 Dec: quiet openings get the beat plus the song's own music under it. In progress.
 - [ ] DJAI-487 Owner, 22 Dec: a film scene or talk before verse 1 that is not in the lyrics is not the song's opening. In progress.
+- [ ] DJAI-488 Owner, 22 Dec: the stage-2 agents get the engine's functions as tools, lyrics and section map included. Stage 2.
