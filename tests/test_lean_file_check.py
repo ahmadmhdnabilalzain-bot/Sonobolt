@@ -229,3 +229,17 @@ def test_reads_an_mp3(loop, tmp_path):
 def test_empty_file_fails_with_a_reason():
     checks = fc.check(np.zeros((RATE, 2), np.float32))
     assert not fc.summary(checks)["passed"] and checks[0].why
+
+
+def test_loudness_is_a_note_and_never_fails_the_file(loop):
+    quiet = loop * 0.1
+    check = _by_name(quiet)["loudness"]
+    assert check.advisory and not check.passed and check.value < -20
+    result = fc.summary(fc.check(quiet))
+    assert result["passed"] and "loudness" not in result["failed"] and check.why in result["notes"]
+    assert _by_name(quiet, loudness_capped=True)["loudness"].passed
+
+
+def test_capped_excuses_only_a_quieter_file(loop):
+    loud = loop * (10 ** ((-8.0 - _by_name(loop)["loudness"].value) / 20))
+    assert not _by_name(loud, loudness_capped=True)["loudness"].passed

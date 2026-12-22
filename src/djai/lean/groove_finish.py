@@ -3,8 +3,8 @@
 ``finish(groove, song)`` lays out 10 ms of pre-roll, the groove, then the song from ``groove.entry_bar``. It may add one
 treatment to the last bars (a noise riser, a drum fill, or a clean drop), keeps the song's vocal pickup, puts the intro
 about 2 dB under the fullest 8 bars that follow (INTROS-V3 acceptance 2) with one gain, turns its bass by a few dB with a
-low shelf if it is off, keeps the last bar from jumping, and holds the true peak of the whole file under -1 dBTP. The
-beat is never muted or stretched.
+low shelf if it is off, keeps the last bar from jumping, and holds the true peak of the whole file under -1 dBTP. Last,
+``standard_level`` puts the whole file at the published loudness (DJAI-496). The beat is never muted or stretched.
 
 Shapes (``auto`` picks one from measured facts and reports why): ``straight``, ``riser``, ``fill``, ``riser+fill``,
 ``drop``.
@@ -18,12 +18,14 @@ on beat 2 or 4; nothing here has been listened to.
 from __future__ import annotations
 
 import numpy as np
-from scipy.ndimage import maximum_filter1d, uniform_filter1d
-from scipy.signal import butter, resample_poly, sosfilt, sosfiltfilt
+from scipy.ndimage import maximum_filter1d
+from scipy.signal import butter, sosfilt, sosfiltfilt
 
-from . import fades, fx, limiter, loudness
+from . import fades, fx, loudness
 from .groove_types import BEATS, STEMS, Edit, Groove, Song
 from .intro_fx import freeverb
+from .limiter import peak_envelope, smooth_gain, true_peak_db
+from .standard_level import CEILING_DBTP, CODEC_MARGIN_DB, to_standard
 
 SHAPES = ("straight", "riser", "fill", "riser+fill", "drop")
 
@@ -49,16 +51,8 @@ MAX_LEVEL_GAIN_DB = (
     12.0  # more than this means the groove itself is wrong; report it instead
 )
 
-CEILING_DBTP = -1.0  # the acceptance limit
-CODEC_MARGIN_DB = 0.3  # aim this far under it: MP3 encoding moved peaks up by as much on measured songs
 MAX_INTRO_GR_DB = 3.0  # the intro may not be limited by more than this
-LOOKAHEAD_MS = 5.0
-RELEASE_MS = 80.0
-SMOOTH_MS = (
-    2.0  # rounds the gain's attack; shorter than the look-ahead, so the ceiling holds
-)
 SETTLE_MS = 20.0  # the gain is back at 1 by the switch: no release tail into the song
-OVERSAMPLE = 4  # BS.1770 true peak
 
 THIN_DRUM_DB = (
     -9.0
@@ -438,30 +432,11 @@ def click_ratio(x: np.ndarray, rate: int, a: int, b: int) -> float:
 # ---- peak ---------------------------------------------------------------------------------------------------
 
 
-def peak_envelope(x: np.ndarray, block: int = 1 << 18, pad: int = 64) -> np.ndarray:
-    """Per frame, the largest 4x-oversampled sample of either channel at or next to it (chunked: songs are long)."""
-    env = np.zeros(len(x), np.float32)
-    for a in range(0, len(x), block):
-        lo, hi = max(0, a - pad), min(len(x), a + block + pad)
-        up = resample_poly(x[lo:hi].astype(np.float32), OVERSAMPLE, 1, axis=0)
-        top = np.abs(up).reshape(hi - lo, -1).max(axis=1)
-        n = min(block, len(x) - a)
-        env[a : a + n] = top[a - lo : a - lo + n]
-    return maximum_filter1d(env, 3)
-
-
-def true_peak_db(x: np.ndarray) -> float:
-    return float(20 * np.log10(peak_envelope(x).max() + 1e-12)) if len(x) else -240.0
-
-
 def limit_gain(env: np.ndarray, ceiling: float, rate: int, switch: int) -> np.ndarray:
     """Stereo-linked look-ahead gain that keeps ``env * gain <= ceiling``. From ``switch`` on it has no memory of
     the intro, so the song cannot pump."""
     need = np.minimum(1.0, ceiling / np.maximum(env, 1e-9)).astype(np.float32)
-    g = limiter.gain_curve(
-        env[:, None], ceiling, rate, lookahead_ms=LOOKAHEAD_MS, release_ms=RELEASE_MS
-    )
-    g = np.minimum(uniform_filter1d(g, max(1, int(SMOOTH_MS * 1e-3 * rate))), need)
+    g = smooth_gain(env, ceiling, rate)
     a = max(0, switch - int(SETTLE_MS * 1e-3 * rate))
     if switch > a:
         g[a:switch] = np.minimum(
@@ -474,8 +449,19 @@ def limit_gain(env: np.ndarray, ceiling: float, rate: int, switch: int) -> np.nd
 # ---- finish -------------------------------------------------------------------------------------------------
 
 
-def finish(groove: Groove, song: Song, *, shape: str = "auto", seed: int = 0) -> Edit:
-    """Join ``groove`` to ``song`` at ``groove.entry_bar`` and finish the file (see the module docstring)."""
+def nudge_intro(audio: np.ndarray, entry: int, beat: float, db: float) -> np.ndarray:
+    """``audio`` with the intro (up to frame ``entry``) ``db`` louder or quieter, back to 0 dB over the beat before the
+    switch so the song is untouched."""
+    ramp = max(entry - int(round(beat)), 0)
+    gain = np.ones(len(audio), np.float32)
+    gain[:ramp] = 10 ** (db / 20)
+    gain[ramp:entry] = np.linspace(10 ** (db / 20), 1.0, entry - ramp, dtype=np.float32)
+    return audio * gain[:, None]
+
+
+def finish(groove: Groove, song: Song, *, shape: str = "auto", seed: int = 0, level_nudge_db: float = 0.0) -> Edit:
+    """Join ``groove`` to ``song`` at ``groove.entry_bar`` and finish the file (see the module docstring).
+    ``level_nudge_db`` moves the intro against the song (a listener's "louder" or "quieter")."""
     rate, bar = song.rate, song.bar
     beat = bar / BEATS
     n = int(round(groove.n_bars * bar))
@@ -603,9 +589,17 @@ def finish(groove: Groove, song: Song, *, shape: str = "auto", seed: int = 0) ->
         master *= trim
         peak = CEILING_DBTP - CODEC_MARGIN_DB
 
+    if level_nudge_db:
+        audio = nudge_intro(audio, entry, beat, level_nudge_db)
+    # the published level (DJAI-496) is decided here, on the whole file; all that is measured below is the final audio
+    audio, level = to_standard(audio, rate)
+    file_gain_db = float(20 * np.log10(master)) + level["gain_db"]
+    peak = level["true_peak_dbtp"]
     at = int(np.argmin(g[:entry]))
     measured, fit = _measure(audio, rate, entry, bar, pre)
     warnings = [level_warning] if level_warning else []
+    if level["reason"]:
+        warnings.append("loudness: " + level["reason"])
     if fit["cannot_meet"]:
         warnings.append("outside the limits: " + ", ".join(fit["cannot_meet"]))
     report = {
@@ -617,14 +611,15 @@ def finish(groove: Groove, song: Song, *, shape: str = "auto", seed: int = 0) ->
         "level": {
             "before_db": {k: round(before[k] - entry_levels[k], 2) for k in before},
             "intro_gain_db": round(gain_db, 2),
-            "file_gain_db": round(float(20 * np.log10(master)), 2),
+            "file_gain_db": round(file_gain_db, 2),
             "bass_shelf_db": round(shelf_db, 2),
             **measured,
             **fit,
             "last_bar_change_db": round(_db(audio[entry - bar_n : entry]) - _db(audio[pre : entry - bar_n]), 2),
         },
+        "loudness": level,
         "peak": {
-            "true_peak_dbtp": round(peak, 2),
+            "true_peak_dbtp": peak,
             "max_gain_reduction_db": round(gr_db, 2),
             "at_s": round(at / rate, 3) if gr_db > 0.01 else None,
             "bar": int((at - pre) // bar) + 1 if gr_db > 0.01 else None,
@@ -644,6 +639,8 @@ def finish(groove: Groove, song: Song, *, shape: str = "auto", seed: int = 0) ->
             )
         },
     }
+    if level_nudge_db:
+        report["level_nudge_db"] = level_nudge_db
     return Edit(audio, song.bpm, pre, entry, groove.n_bars, rate, report)
 
 

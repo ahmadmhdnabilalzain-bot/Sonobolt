@@ -253,8 +253,8 @@ def severity(name: str) -> int:
 
 
 def failures(checks: list) -> list:
-    """The checks that were judged and did not pass."""
-    return [c for c in checks if c.judged and not c.passed]
+    """The checks that were judged and did not pass. Advisory ones (DJAI-435) are reported, never counted."""
+    return [c for c in checks if c.judged and not c.passed and not c.advisory]
 
 
 def grid_checks(path_or_audio, edit: Edit) -> tuple[dict | None, list]:
@@ -365,29 +365,16 @@ def ladder(song: Song, groove: Groove, loop: Groove | None, trace: list, seed: i
         )
 
 
-def _nudge_level(edit: Edit, db: float) -> Edit:
-    """``edit`` with the intro ``db`` louder or quieter, back to 0 dB over the beat before the switch so the song is
-    untouched. The export keeps the true peak in bounds."""
-    beat = int(round(60.0 / edit.bpm * edit.rate))
-    ramp = max(edit.entry - beat, 0)
-    gain = np.ones(len(edit.audio), np.float32)
-    gain[:ramp] = 10 ** (db / 20)
-    gain[ramp:edit.entry] = np.linspace(10 ** (db / 20), 1.0, edit.entry - ramp, dtype=np.float32)
-    report = {**edit.report, "level_nudge_db": db}
-    return replace(edit, audio=edit.audio * gain[:, None], report=report)
-
-
 def _attempt(label: str, make, shape: str, song: Song, trace: list, seed: int, debug: Path | None,
              level_db: float = 0.0, sung: tuple = (False, None)) -> dict:
     groove = make()
     with _stage(trace, f"groove_finish:{label}") as line:
-        edit = _module("groove_finish").finish(groove, song, shape=shape, seed=seed)
+        edit = _module("groove_finish").finish(groove, song, shape=shape, seed=seed, level_nudge_db=level_db)
         line.update(decision=edit.report.get("shape", shape), reason=edit.report.get("reason"))
-    if level_db:
-        edit = _nudge_level(edit, level_db)
     with _stage(trace, f"file_check:{label}") as line:
         checks = _module("file_check").check(
-            edit.audio, bpm=edit.bpm, intro_bars=edit.intro_bars, rate=edit.rate
+            edit.audio, bpm=edit.bpm, intro_bars=edit.intro_bars, rate=edit.rate,
+            loudness_capped=edit.report.get("loudness", {}).get("capped", False),
         )
         vocal = vocal_check(song, groove)
         checks = [*checks, vocal]
@@ -816,7 +803,8 @@ def _build(
                                                     "share_within_10ms", "source")}
     rep["grid_picture"] = _grid_picture(measured, target, out_dir / f"{song_path.stem}_grid.png", edit, warnings)
     failed = [c.why for c in failures(final)]
-    failed += [f"{c.name} was not judged, so it is not a pass: {c.why}" for c in final if not c.judged]
+    failed += [f"{c.name} was not judged, so it is not a pass: {c.why}" for c in final if not c.judged and not c.advisory]
+    warnings += [f"note: {c.why}" for c in final if c.advisory and not c.passed]
     if any(c.name in ("grid_drift", "song_drift") for c in failures(final)):
         failed.append("a rebuild does not cure drift: the tempo map is made by one_tempo")
     if song.report.get("confidence") == "low":

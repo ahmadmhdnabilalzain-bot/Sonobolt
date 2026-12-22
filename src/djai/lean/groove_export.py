@@ -160,7 +160,8 @@ def decoded_checks(mp3: Path, edit: Edit) -> list:
     )  # deferred: a sibling stage, and only needed when a file exists
 
     return file_check.check(
-        str(mp3), bpm=edit.bpm, intro_bars=edit.intro_bars, rate=edit.rate
+        str(mp3), bpm=edit.bpm, intro_bars=edit.intro_bars, rate=edit.rate,
+        loudness_capped=edit.report.get("loudness", {}).get("capped", False),
     )
 
 

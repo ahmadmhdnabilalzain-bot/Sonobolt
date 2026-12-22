@@ -81,7 +81,7 @@ class Stubs:
             "report": {"made": True},
         }
 
-    def finish(self, groove, song, *, shape="auto", seed=0):
+    def finish(self, groove, song, *, shape="auto", seed=0, level_nudge_db=0.0):
         used = "riser" if shape == "auto" else shape
         audio = np.concatenate(
             [
@@ -98,7 +98,7 @@ class Stubs:
             441 + len(groove.audio),
             groove.n_bars,
             RATE,
-            {"shape": used, "reason": "stub"},
+            {"shape": used, "reason": "stub", **({"level_nudge_db": level_nudge_db} if level_nudge_db else {})},
         )
 
     def check(self, x, **kw):
@@ -276,11 +276,6 @@ def test_level_action_changes_the_intro_and_not_the_song(stubs, song, tmp_path):
     ]
     rep = _run(song, tmp_path)
     assert rep["finish"]["level_nudge_db"] == groove_build.LEVEL_STEP_DB
-    edit = Edit(np.ones((100000, 2), np.float32), BPM, 0, 50000, 2)
-    loud = groove_build._nudge_level(edit, 1.5).audio
-    assert loud[0, 0] == pytest.approx(10 ** (1.5 / 20), rel=1e-4) and np.all(
-        loud[50000:] == 1.0
-    )
 
 
 def test_not_heard_is_not_asked_again_and_is_delivered_with_the_reason(stubs, song, tmp_path):
