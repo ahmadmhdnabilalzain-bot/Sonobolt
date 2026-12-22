@@ -548,3 +548,4 @@ Includes track analysis.
 - [ ] DJAI-482 Owner, 22 Dec: mixes keep the song's order (verse 1, chorus 1, verse 2, switch in chorus 2); chorus-first dropped. In progress.
 - [ ] DJAI-483 Owner, 22 Dec: lyrics-based section map feeds the intro engine. In progress.
 - [ ] DJAI-484 Owner, 22 Dec: opening longer than 8 bars keeps its last 8. In progress.
+- [ ] DJAI-485 Owner, 22 Dec: previews of test songs 13, 23, 28 accepted ("perfect"); the engine must reproduce them by itself. In progress.
