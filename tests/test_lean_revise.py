@@ -534,9 +534,9 @@ def test_cli_set_passes_shape_options_and_revise(tmp_path, monkeypatch):
         return {"order": [p["id"] for p in profiles][::-1]}
     monkeypatch.setattr(setplan, "plan_order", plan_order)
     monkeypatch.setattr(rl, "revise_render", lambda a: seen.setdefault("rev", (a.revise, [s.stem for s in a.songs])))
-    songs = [tmp_path / f"{n}.mp3" for n in ("a", "b", "c")]
+    songs = [tmp_path / f"{n}.mp3" for n in ("01", "02", "03")]
     cli.main(["set", *map(str, songs), "--work", str(tmp_path / "tracks"), "--out", str(tmp_path / "o"),
               "--shape", "peak_end", "--cooldown", "2", "--max-running-drop", "0.1", "--revise", "1"])
     assert seen["plan"]["energy_shape"] == "peak_end" and seen["plan"]["cooldown"] == 2
     assert seen["plan"]["max_running_drop"] == 0.1
-    assert seen["rev"] == (1, ["c", "b", "a"])
+    assert seen["rev"] == (1, ["03", "02", "01"])
