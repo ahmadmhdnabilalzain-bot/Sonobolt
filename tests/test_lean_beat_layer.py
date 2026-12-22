@@ -231,3 +231,23 @@ def test_a_missing_sound_library_is_reported(library, tmp_path, monkeypatch):
     warnings = bl.make_beat(song, 2, family="house")["report"]["warnings"]
     assert any("sound library" in w for w in warnings)
     assert not any(str(tmp_path) in w for w in warnings), "a private path"
+
+
+def test_every_hit_is_on_the_exact_grid_at_another_rate_and_tempo(library):
+    """97 BPM at 48 kHz: neither the bar nor the 16th is a whole number of frames, so rounding the period would drift."""
+    rate, bpm, bars = 48000, 97.0, 16
+    silent = np.zeros((int(round(bars * 240 * rate / bpm)), 2), np.float32)
+    tone = 0.1 * np.sin(2 * np.pi * 440 * np.arange(len(silent)) / rate)[:, None].astype(np.float32)
+    song = Song(silent + tone, {k: silent for k in ("drums", "bass", "vocals", "other")}, bpm, 0, bars, rate)
+    out = bl.make_beat(song, bars, family="trap", library=library, seed=2)
+    assert len(out["audio"]) == int(round(bars * 240 * rate / bpm))
+    assert abs(out["report"]["level_vs_song_db"] - bl.UNDER_SONG_DB) < 0.5
+    pad = rate // 10
+    for role, steps in (("kick", (0, 6, 10)), ("snare", (8,))):
+        x = np.abs(np.pad(out["layers"][role].max(axis=1), (pad, 0)))
+        for bar in range(bars):
+            for step in steps:
+                want = pad + (bar * 16 + step) * 15 * rate / bpm
+                near = x[int(want) - rate // 200 : int(want) + rate // 50]
+                rise = int(np.argmax(near >= 0.3 * near.max())) - rate // 200
+                assert abs(rise) / rate < 0.002, (role, bar, step)
