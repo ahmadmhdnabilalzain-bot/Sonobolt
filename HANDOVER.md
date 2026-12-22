@@ -167,7 +167,9 @@ Full detail, sizes and commands: `docs/SETUP.md`, sections 5 to 7. Draft release
 
 ## Latest results
 
-**22 Dec 2026, 22:40 UTC, first mixes from the new intro files (DJAI-501).** Implemented: a finished groove file becomes a deck of the mixer (`groove_deck.py`) and the owner's regular transition (`mix.deck.REGULAR`: bass switch over the 8-bar intro, low-pass, small echo, riser). Measured on two transitions between accepted songs: drums within 1 to 3 ms, no overlapping voices, chorus end and verse 1 on the same frame. Not heard by the owner yet; the command line and the app do not use it yet.
+**22 Dec 2026, 23:08 UTC, mixes from the command line (DJAI-501, 496, 499).** Implemented: `mix --style groove` builds the new intro files and joins them with the regular transition; `--varied-joins` lets the chooser pick; a loop roll exists as a further transition. Measured: run end to end on two songs; six songs with varied transitions, every hand-over on the exact frame, no overlapping voices; a mix stays at -14 LUFS without a compressor. Five sample transitions sent to the owner, none heard yet. The app still uses the older intros.
+
+**22 Dec 2026, 22:40 UTC, first mixes from the new intro files (DJAI-501).** Implemented: a finished groove file becomes a deck of the mixer (`groove_deck.py`) and the owner's regular transition (`mix.deck.REGULAR`: bass switch over the 8-bar intro, low-pass, small echo, riser). Measured on two transitions between accepted songs: drums within 1 to 3 ms, no overlapping voices, chorus end and verse 1 on the same frame. Not heard by the owner yet.
 
 **22 Dec 2026, 20:20 UTC, the listening check (DJAI-510).** Implemented: a file fails the listening stage only for what the model heard. Measured on files the owner judged: every earlier "fail" there came from our own code and was no better than a coin; a "describe each bar first" question cannot judge a file alone either (5 of 10 rejected and 4 of 10 accepted refused), but between two versions of a song it was right twice, undecided three times, never wrong. Details: `docs/research/AI-EAR.md`. The Google credit has run out.
 
