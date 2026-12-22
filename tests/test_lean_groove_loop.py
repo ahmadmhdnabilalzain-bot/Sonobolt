@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 
 from djai.lean import groove_loop as gl
+from djai.lean import stem_clean
 from djai.lean.groove_types import STEMS, Song
 
 RATE = 22050
@@ -402,3 +403,59 @@ def test_a_quiet_but_continuous_verse_is_verse_one():
 def test_called_out_words_with_gaps_are_not_verse_one():
     song = _voice(lambda k, b: 1.0 if k >= 20 or (k >= 8 and b in (0, 3)) else 0.0)
     assert 19.5 <= gl.vocal_onset(song, gl.features(song)) <= 20.0
+
+
+def test_a_repeated_opening_bar_does_not_play_verse_ones_pickup_early():
+    song = _sung_from(2)
+    a, b = song.at(1.75), song.at(2)                                     # one beat of pickup into verse 1
+    for x in (song.stems["vocals"], song.mix):
+        x[a:b] += _tone(700.0, b - a, 0.15)[:, None]
+    groove = gl.build(song, verse_bar=2)
+    assert groove.report["entry"]["pickup_beats"] == pytest.approx(1.0, abs=0.2)
+    voice = gl.render_like(song.stems["vocals"], song, groove)
+    for bar in (1, 3, 5):                                                # the same song bar, repeated
+        x, y = song.at(bar + 0.75) + 500, song.at(bar + 1) - 500
+        assert np.abs(voice[x:y]).max() > 0.1                            # the voice is on that stretch of the song
+        np.testing.assert_allclose(groove.audio[x:y], gl.render_like(song.instrumental, song, groove)[x:y], atol=1e-6)
+    x, y = song.at(7.75) + 500, song.at(8) - 500                         # ... and the run into verse 1 keeps it
+    np.testing.assert_allclose(groove.audio[x:y], gl.render_like(song.mix, song, groove)[x:y], atol=1e-6)
+    assert set(groove.report["voice_replaced_bars"]) == {1, 3, 5}
+
+
+def test_a_voice_left_in_the_other_stem_is_cleaned_out_of_the_bar_it_was_taken_from():
+    song = make_song(32, lambda k: FULL + (("vocals",) if k >= 8 else ()))
+    a, b = song.at(3), song.at(4)
+    voice = np.random.default_rng(5).normal(0.0, 0.12, b - a).astype(np.float32)[:, None]
+    for x, amp in ((song.stems["vocals"], 1.0), (song.stems["other"], 0.6), (song.mix, 1.6)):
+        x[a:b] += amp * voice                                            # 0.6 of it stayed with the instruments
+    groove = gl.build(song, verse_bar=8)
+    assert groove.report["voice_replaced_bars"] == [3]
+    heard = gl.render_like(song.stems["vocals"], song, groove)
+    assert stem_clean.residue_db(groove.audio[a:b], heard[a:b], song.rate) <= -20.0
+    assert stem_clean.residue_db(song.instrumental[a:b], heard[a:b], song.rate) > -20.0   # the plain sum would fail
+
+
+def _faint(shared):
+    """A voice 15 dB under the instruments in opening bar 3; ``shared``: half of the same sound is in ``other`` too."""
+    song = make_song(32, lambda k: FULL + (("vocals",) if k >= 8 else ()))
+    a, b = song.at(3), song.at(4)
+    voice = np.random.default_rng(5).normal(0.0, 0.03, b - a).astype(np.float32)[:, None]
+    pad = _tone(500.0, b - a, 0.1)[:, None]                               # loud instruments: the voice is far under them
+    song.stems["other"][a:b] += pad
+    song.mix[a:b] += pad
+    for name in ("vocals", "other") if shared else ("vocals",):
+        song.stems[name][a:b] += voice
+    song.mix[a:b] += (2.0 if shared else 1.0) * voice
+    return song, a, b
+
+
+def test_a_faint_voice_over_the_limit_is_taken_out_and_an_instrument_split_between_the_stems_stays():
+    song, a, b = _faint(shared=False)
+    assert -20.0 < stem_clean.residue_db(song.mix[a:b], song.stems["vocals"][a:b], song.rate) < -8.0
+    groove = gl.build(song, verse_bar=8)
+    assert groove.report["voice_replaced_bars"] == [3]
+    assert stem_clean.residue_db(groove.audio[a:b], song.stems["vocals"][a:b], song.rate) <= -20.0
+    song, a, b = _faint(shared=True)
+    groove = gl.build(song, verse_bar=8)
+    assert groove.report["voice_replaced_bars"] == []
+    np.testing.assert_allclose(groove.audio[a:b], song.mix[a:b], atol=1e-6)
