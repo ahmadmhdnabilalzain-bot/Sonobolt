@@ -558,3 +558,4 @@ Includes track analysis.
 - [x] DJAI-492 Owner, 22 Dec: keep building while he sleeps; his own decisions are collected for when he is back. He is back since 07:00 UTC.
 - [ ] DJAI-493 Owner, 22 Dec: a RunPod machine for the song rebuilds (stated $1.28 an hour). Running; it is deleted when the rebuilds are done.
 - [x] DJAI-494 Owner, 22 Dec: full songs 07, 19, 40, 41 and 42 accepted by listening (eight accepted so far).
+- [ ] DJAI-495 Owner, 22 Dec: songs 08, 11, 25, 27 and 31 accepted by ear on a phone speaker; loudness, grid, references and intro structure must be proven by measurement. First comparison with his 40 reference intros done on the 13 accepted songs: grid steadier than the references, loudness about 5 LU lower. Open: one loudness level; the comparison as a step in the engine.
