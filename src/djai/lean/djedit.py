@@ -94,6 +94,7 @@ from .grid import Grid, played_bpm
 from .intro import prepare_track
 from .loudness import rms_db
 from .lyrics import normalize
+from .sections import is_instrumental
 
 INTRO_BARS = 8
 MIX_WINDOW_BARS = 8
@@ -275,7 +276,7 @@ def derive_structure(analysis: dict, words: list[dict]) -> dict:
             continue
         fw, pu = first_word(words, bars[s], bar_s, [t for j, t in enumerate(starts) if j != i])
         choruses.append(_section("chorus", len(choruses) + 1, s, e, bars, fw, pu, None))
-    cue = analysis.get("first_vocal_bar")
+    cue = None if is_instrumental(analysis) else analysis.get("first_vocal_bar")
     entry = analysis.get("vocal_entry") or {}
     verse1 = None
     first_ch = choruses[0]["start_bar"] if choruses else None

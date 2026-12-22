@@ -77,7 +77,7 @@ def test_instrumental_is_analysed_and_can_be_mixed(tmp_path, monkeypatch, form, 
     occ = rec["chorus"]["occurrences"]
     assert occ and all(0 <= o["start_bar"] < o["end_bar"] <= 40 for o in occ)
     st = LeanEngine().structure(work)                 # raises when the DJ edit cannot be planned
-    assert st.get("choruses") and st.get("mix_chorus")
+    assert st.get("choruses") and st.get("mix_chorus") and st["verse1"] is None
 
 
 def test_the_upgrade_keeps_the_mix_points_and_the_planner_can_read_the_song(tmp_path, monkeypatch):
