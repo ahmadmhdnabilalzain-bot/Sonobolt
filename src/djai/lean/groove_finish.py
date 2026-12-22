@@ -11,7 +11,8 @@ first full bar (unless the song does), and gets a 3 dB shelf only when its bass 
 line in the report. Dead silence after the song's last sound is cut to one second. Bars of the song's own intro that fall out (a voice
 taken out, or one bar under a level intro) are raised, and silence inside it gets the groove's own drums,
 the same beat of another bar, or the ring of the beat
-before (``even_bars``, ``fill_holes``). A beat-only intro is set about 2 dB under the fullest 8 bars that follow (INTROS-V3 acceptance 2),
+before (``even_bars``, ``fill_holes``). Bars 1 to 6 that the file check finds just out of level are turned by
+1 dB at most (``level_bars``); more than that is the song's own shape and is left. A beat-only intro is set about 2 dB under the fullest 8 bars that follow (INTROS-V3 acceptance 2),
 judged by ``file_check``. The true peak of the whole file is held under -1 dBTP. Last,
 ``standard_level`` puts the whole file at the published loudness (DJAI-496). The beat is never muted or stretched.
 
@@ -117,7 +118,10 @@ TAME_WORTH_LU = 1.0  # ... and only when the whole file comes at least this much
 TAME_SPLIT_HZ = 120.0  # the bass and the rest each keep their level: one gain on both would thin the bass
 TAME_STEPS = 8
 TAME_BACK_S = 0.25  # the made-up level goes back to the song's over this long, this long before the switch
-REPAIRS = ("hand_over", "even_bars", "fill_holes", "heard_level", "lift")  # of the intro; each kept only if no file check gets worse
+REPAIRS = ("hand_over", "even_bars", "fill_holes", "heard_level", "lift", "level_bars")  # of the intro; each kept
+# only if no file check gets worse
+EVEN_MOST_DB = 1.0  # no bar is turned further than this to bring bars 1 to 6 level: more would reshape the song's music
+EVEN_LEVEL_DB = 0.5  # with it, the bars that are not loud may be raised this far for a level that is just short
 FILL_GAIN = (0.2, 2.0)  # a borrowed beat takes the level of the bar it goes into
 HOLE_TAIL_DB = -30.0  # the ring of the beat before it, this far under the intro, where no drums can fill the hole
 STEADY_ROOM_DB = 0.1
@@ -237,6 +241,57 @@ def lift_to_level(build, gain_db: float, rate: int, bpm: float, intro_bars: int)
             return gain_db, {}
         hold = {steady.bar - 1: -excess if " over " in steady.why else excess}
     return float(want), hold
+
+
+def gentle_bars(levels_db: list[float], short_db: float) -> dict[int, float]:
+    """``{intro bar (0 = first): dB}`` that brings bars 1 to 6 (``levels_db``: bars 1 to the last but one, as the file
+    check reads them) inside the steadiness limit, each turned by ``EVEN_MOST_DB`` at most: a loud bar down, a soft one
+    up. An intro that is also ``short_db`` under its level gets it from the bars that are not loud, when that is no more
+    than ``EVEN_LEVEL_DB``. Empty when the bars are level already or a gentle move cannot level them."""
+    b = np.asarray(levels_db, np.float64)
+    count = min(6, len(b))
+    near = STEADY_LIMIT_DB - STEADY_ROOM_DB
+    if count < 3 or np.max(np.abs(b[:count] - np.median(b[:count]))) <= STEADY_LIMIT_DB:
+        return {}
+
+    def power_db(x: np.ndarray) -> float:
+        return float(10 * np.log10(np.mean(10 ** (x / 10))))
+
+    def levelled(lift: float) -> np.ndarray:
+        g = np.where(b <= np.median(b[:count]) + near / 2, lift, 0.0)
+        for _ in range(8):  # the median moves with the bars: a few rounds settle it
+            now = b[:count] + g[:count]
+            m = np.median(now)
+            g[:count] += np.clip(m - near - now, 0.0, None) + np.clip(m + near - now, None, 0.0)
+        return g
+
+    def gentle(g: np.ndarray, most: float) -> bool:
+        now = b[:count] + g[:count]
+        return np.max(np.abs(g)) <= most and np.max(np.abs(now - np.median(now))) <= STEADY_LIMIT_DB
+
+    chosen = levelled(0.0)
+    if short_db > 0:
+        for lift in np.arange(0.05, EVEN_LEVEL_DB + 1e-9, 0.05):
+            g = levelled(float(lift))
+            if power_db(b + g) - power_db(b) >= short_db + 0.03 and gentle(g, EVEN_MOST_DB):
+                chosen = g
+                break
+    if not gentle(chosen, EVEN_MOST_DB):
+        return {}
+    return {int(k): float(chosen[k]) for k in np.flatnonzero(np.abs(chosen) >= 0.02)}
+
+
+def level_bars(audio: np.ndarray, rate: int, bpm: float, intro_bars: int) -> dict[int, float]:
+    """``gentle_bars`` for the finished ``audio``, its bars read as ``file_check.check_level`` reads them."""
+    bar = 240.0 / bpm * file_check.ASR
+    head = audio[: int(round((intro_bars + file_check.FULL_SEARCH_BARS) * 240.0 / bpm * rate)) + rate]
+    g = int(np.gcd(file_check.ASR, rate))
+    mono = resample_poly(head.mean(axis=1, dtype=np.float64), file_check.ASR // g, rate // g)
+    body = sosfilt(butter(2, BODY_HZ, "high", fs=file_check.ASR, output="sos"), mono)
+    found = {c.name: c for c in file_check.check_level(mono, bpm, intro_bars)}
+    level = found["intro_level"]
+    short = level.limit - level.value if not level.passed and level.value is not None and level.value < 0 else 0.0
+    return gentle_bars([_db(body[int(k * bar) : int((k + 1) * bar)]) for k in range(intro_bars - 1)], short)
 
 
 def keep_last_bar(body: np.ndarray, added: np.ndarray, bar: int) -> tuple[float, float]:
@@ -1103,6 +1158,12 @@ def _finish(groove: Groove, song: Song, shape: str, seed: int, repairs: set, did
         if hold:
             groove = turn_bars(groove, song, hold)  # ``assemble`` reads ``groove``: the next build has it
             raised.update({f"bar {k + 1} held": round(float(db), 2) for k, db in hold.items()})
+    if own_music and "level_bars" in repairs:
+        turned = level_bars(assemble(gain_db, shelf_db)[0], rate, song.bpm, groove.n_bars)
+        if turned:
+            did.add("level_bars")
+            groove = turn_bars(groove, song, turned)
+            raised.update({f"bar {k + 1} evened": round(db, 2) for k, db in turned.items()})
 
     for attempt in range(2):
         audio, fade_at, added = assemble(gain_db, shelf_db)

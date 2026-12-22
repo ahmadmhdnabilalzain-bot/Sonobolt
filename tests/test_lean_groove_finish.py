@@ -587,3 +587,33 @@ def test_hits_are_tamed_only_when_the_file_gets_louder_by_it(monkeypatch):
 def _noise(seconds: int, peak: float) -> np.ndarray:
     x = np.random.default_rng(8).standard_normal((seconds * 44100, 2)).astype(np.float32)
     return x * (peak / np.abs(x).max())
+
+
+def test_bars_just_out_of_level_are_turned_gently():
+    loud = gf.gentle_bars([-18.0, -18.0, -18.0, -18.0, -18.0, -15.7, -18.0], 0.0)
+    assert list(loud) == [5] and -0.5 < loud[5] < -0.3                               # the loud bar comes down
+    soft = gf.gentle_bars([-16.2, -13.5, -13.5, -13.5, -13.5, -13.5, -13.5], 0.0)
+    assert list(soft) == [0] and 0.7 < soft[0] < 0.9                                 # the soft one comes up
+    assert gf.gentle_bars([-18.0] * 7, 0.0) == {}                                    # level already
+    assert gf.gentle_bars([-13.0, -13.0, -13.0, -13.0, -19.0, -20.0, -19.0], 0.0) == {}  # the song's own fall
+    assert gf.gentle_bars([-18.0] * 5 + [-15.2, -15.2], 0.0)[5] < 0                  # 0.9 dB: still gentle
+    assert gf.gentle_bars([-18.0] * 5 + [-14.5, -18.0], 0.0) == {}                   # 1.6 dB: not
+
+
+def test_a_level_just_short_comes_from_the_bars_that_are_not_loud():
+    bars = np.array([-18.2, -17.6, -17.3, -18.2, -18.2, -15.8, -14.4])
+    turned = gf.gentle_bars(list(bars), 0.1)
+    after = bars + [turned.get(k, 0.0) for k in range(7)]
+    mean = lambda x: 10 * np.log10(np.mean(10 ** (x / 10)))  # noqa: E731
+    assert mean(after) - mean(bars) >= 0.1
+    assert np.max(np.abs(after[:6] - np.median(after[:6]))) <= gf.STEADY_LIMIT_DB
+    assert max(abs(v) for v in turned.values()) <= gf.EVEN_MOST_DB and turned.get(6, 0.0) == 0.0
+
+
+def test_one_bar_just_over_the_steadiness_limit_is_brought_inside_it():
+    song, groove = _song(), _scaled({5: 2.4})
+    e = gf.finish(groove, song)
+    steady = {c.name: c for c in file_check.check(e.audio, bpm=BPM, intro_bars=8, rate=RATE)}["intro_steady"]
+    assert steady.passed and list(e.report["bars_raised_db"]) == ["bar 6 evened"]
+    assert -gf.EVEN_MOST_DB <= e.report["bars_raised_db"]["bar 6 evened"] < 0
+    assert gf.finish(_scaled({5: 1.0}), song).report["bars_raised_db"] == {}         # inside the limit: untouched
