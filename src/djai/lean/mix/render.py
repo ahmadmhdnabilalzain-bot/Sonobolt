@@ -17,7 +17,7 @@ from .align import PHASE_BARS, align_incoming
 from .buffer import (SIGNALS_F32_MAX_MIN, WAV_KEEP_MAX_S, WavBuffer, open_wav_frames, ride_wav,
                      stream_master_limit)
 from .deck import INTRO_BARS, Deck, bar_beats, cue_bar, vbar
-from .effects import echo_and_riser, hp_sweep, place_join_effects
+from .effects import echo_and_riser, hp_sweep, lp_sweep, place_join_effects
 from .keyclash import key_rule, tame_melody
 from .overlap import deck_curves, mix_deck_chunks
 from .plan import chorus_end_native, _join_units
@@ -361,6 +361,9 @@ def commit_deck(st: RenderState, dk: DeckPass) -> None:
         # (the bass leaves first), the echo-out on the last bar carries it out
         s_f = int(local[max(0, n - dk.shape_out.sweep_bars * u_out["out"])])
         y[s_f:local[n]] = hp_sweep(y[s_f:local[n]], rate)
+    elif outgoing and dk.shape_out.low_pass_bars:
+        s_f = int(local[max(0, n - dk.shape_out.low_pass_bars * u_out["out"])])
+        y[s_f:local[n]] = lp_sweep(y[s_f:local[n]], rate)
     _join_windows(st, dk)
     out[o0:o0 + length] += y[:len(out) - o0]
     _carry_pickup(st, dk)

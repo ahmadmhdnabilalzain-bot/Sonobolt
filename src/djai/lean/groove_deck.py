@@ -108,6 +108,7 @@ def deck_of(name: str, song: Song, edit: Edit, *, entry_bar: int, pickup_beats: 
     out, why = exit_bar(song.report.get("song_map"), entry_bar, min(song.bars, entry_bar + len(lines) - 1 - INTRO_BARS))
     deck.exit_bar = INTRO_BARS + out - entry_bar
     deck.info["exit"] = {"source_bar": out, "prepared_bar": deck.exit_bar, "policy": why, "style": "groove"}
+    deck.info["played_s"] = round((lines[deck.exit_bar] - lines[0]) / song.rate, 2)   # intro included; DJAI-075 reads it
     a, b = lines[max(INTRO_BARS, deck.exit_bar - EXIT_STEM_BARS)], lines[min(deck.exit_bar + 1, len(lines) - 1)]
     deck.exit_stems = {"start": a, "drums": stem("drums", a, b), "bass": stem("bass", a, b)}
     return deck

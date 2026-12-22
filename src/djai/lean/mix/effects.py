@@ -17,6 +17,8 @@ from .state import RenderState
 ECHO_SEND = 0.6           # echo-out return level on the outgoing song's last bar (DJAI-057)
 RISER_PEAK_REL = 1.0      # riser peak = RMS of the outgoing song's previous bar (about -10 dB re its peaks)
 CUT_SWEEP_HZ = (40.0, 1800.0)   # ... cutoff rising from / to (the bass leaves first, the echo carries the rest)
+LOW_PASS_HZ = (16000.0, 900.0)  # a blend's low-pass knob on the outgoing song, from / to: the voice still reads at the end
+LOW_PASS_CURVE = 1.0      # ... turned evenly (in octaves)
 EFFECT_TAIL_BEATS = 0.0   # how far past the one an effect rings: none, no exception (DJAI-058). ``reason.predict`` reads this
 CUT_SWEEP_XFADE_S = 0.02  # ... dry-to-wet at its start: the filtered start differs from the dry audio for ~15 ms
 DIP_OUT_S = 0.005         # the lift guard's incoming dip is gone this long before the downbeat
@@ -50,6 +52,17 @@ def hp_sweep(x: np.ndarray, rate: int, f0: float = CUT_SWEEP_HZ[0], f1: float = 
     mids at the end). The reflect padding plus the mask leave the first ~15 ms off
     the dry signal (80 Hz at 0.4: 0.13 at sample 0), so it starts dry and crossfades
     to the filtered audio over ``CUT_SWEEP_XFADE_S``: the first sample is ``x[0]``."""
+    return _filter_knob(x, rate, f0, f1, curve, high_pass=True)
+
+
+def lp_sweep(x: np.ndarray, rate: int, f0: float = LOW_PASS_HZ[0], f1: float = LOW_PASS_HZ[1],
+             curve: float = LOW_PASS_CURVE) -> np.ndarray:
+    """The low-pass knob turned down across ``x`` (a blend's last bars): ``hp_sweep``'s mirror, the top closes first."""
+    return _filter_knob(x, rate, f0, f1, curve, high_pass=False)
+
+
+def _filter_knob(x: np.ndarray, rate: int, f0: float, f1: float, curve: float, *, high_pass: bool) -> np.ndarray:
+    """``x`` through a filter whose cutoff moves exponentially from ``f0`` to ``f1``; its first sample is ``x[0]``."""
     x = np.asarray(x, np.float32)
     n = len(x)
     if n < 4096:
@@ -63,7 +76,7 @@ def hp_sweep(x: np.ndarray, rate: int, f0: float = CUT_SWEEP_HZ[0], f1: float = 
     for a in range(0, len(pad) - n_fft + 1, hop):
         u = float(np.clip((a + n_fft // 2 - n_fft) / max(1, n - 1), 0.0, 1.0))
         fc = f0 * (f1 / f0) ** (u ** curve)
-        mask = 1.0 / np.sqrt(1.0 + (fc / f) ** 8)
+        mask = 1.0 / np.sqrt(1.0 + (fc / f if high_pass else f / fc) ** 8)
         seg = pad[a:a + n_fft] * win[:, None]
         out[a:a + n_fft] += np.fft.irfft(np.fft.rfft(seg, axis=0) * mask[:, None], n=n_fft, axis=0) * win[:, None]
         norm[a:a + n_fft] += win ** 2

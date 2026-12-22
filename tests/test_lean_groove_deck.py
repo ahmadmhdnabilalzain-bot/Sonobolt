@@ -1,10 +1,14 @@
 """The bridge from a finished groove file to the mixer (``groove_deck``)."""
+from dataclasses import replace
+
 import numpy as np
 import pytest
 
 from djai.lean import groove_deck as gd
 from djai.lean.groove_types import Edit, Song
-from djai.lean.mix import plan
+from djai.lean.mix import plan, render
+from djai.lean.mix.deck import REGULAR
+from djai.lean.mix.effects import lp_sweep
 
 RATE = 8000
 BPM = 120
@@ -37,6 +41,7 @@ def test_the_deck_reads_the_file_on_its_exact_bar_lines_with_the_songs_voice_at_
     assert not deck.vocals[: cue - beat].any()
     assert np.allclose(deck.vocals[cue - beat:cue + 50], song.stems["vocals"][song.at(4) - beat:song.at(4) + 50] * 0.5, atol=1e-4)
     assert deck.exit_bar == 8 + 36 - 4 and deck.info["exit"]["source_bar"] == 36
+    assert deck.info["played_s"] == 2.0 * 40
     window = deck.exit_stems
     assert window["start"] == deck.bar_frames[deck.exit_bar - 8]
     assert np.allclose(window["bass"][:50], song.stems["bass"][song.at(28):song.at(28) + 50] * 0.5, atol=1e-4)
@@ -75,3 +80,29 @@ def test_a_file_that_does_not_fit_is_refused():
     short.intro_bars = 4
     with pytest.raises(ValueError, match="8 bars"):
         gd.deck_of("a", song, short, entry_bar=4)
+
+
+def test_the_low_pass_knob_starts_dry_and_leaves_the_voice():
+    rate = 44100
+    t = np.arange(2 * rate) / rate
+    for hz, kept in ((300, True), (8000, False)):
+        x = np.stack([np.sin(2 * np.pi * hz * t)] * 2, axis=1).astype(np.float32) * 0.5
+        y = lp_sweep(x, rate)
+        assert y[0, 0] == x[0, 0] and np.allclose(y[: rate // 20], x[: rate // 20], atol=0.05)
+        assert (np.abs(y[-rate // 5: -rate // 50]).max() > 0.45) == kept
+        assert kept or np.abs(y[-rate // 5: -rate // 50]).max() < 0.01
+
+
+def test_the_regular_transition_closes_the_top_of_the_song_that_leaves(tmp_path):
+    song = _song(sections=CHORUSES)
+    top = {}
+    for name, shape in (("with", REGULAR), ("without", replace(REGULAR, low_pass_bars=0))):
+        decks = [gd.deck_of(n, song, _edit(song, 4), entry_bar=4, last=n == "b") for n in ("a", "b")]
+        planned = plan(decks, rate=RATE, techniques=[shape])
+        report = render(decks, planned, tmp_path / name, rate=RATE, master=False)
+        assert report["handovers"][0]["ok"]
+        leaving = np.load(tmp_path / name / "deck_signals" / "01_a_track.npy")
+        end = decks[0].bar_frames[decks[0].exit_bar]
+        top[name] = [float(np.std(np.diff(leaving[end - k * BAR // 2:end - k * BAR // 2 + BAR // 4]))) for k in (8, 1)]
+    assert top["with"][0] == pytest.approx(top["without"][0], rel=0.02)     # two bars before the knob moves
+    assert top["with"][1] < 0.6 * top["without"][1]
