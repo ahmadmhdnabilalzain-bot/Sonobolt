@@ -35,9 +35,9 @@ METHODS = {
         "limits": "a guess. Songs that start on the 'and', hold the kick back, or are in 3/4 or 6/8 break it. "
                   "`confidence` is the margin between the best and second-best position, not a probability"},
     "key": {
-        "method": "setplan.estimate_key: CQT chroma summed over time, Pearson-correlated with 24 Krumhansl-Kessler "
-                  "profiles",
-        "limits": "global key only; confidence is best-minus-second correlation, a heuristic margin. Relative major/"
+        "method": "setplan.estimate_key: tuning-corrected chroma, bass and triads scored by weights fitted on "
+                  "labelled audio (analysis.key_model)",
+        "limits": "global key only; confidence is the lead over the second key, a heuristic margin. Relative major/"
                   "minor and fifth neighbours are often close. Not meaningful for atonal or drum-only audio"},
 }
 

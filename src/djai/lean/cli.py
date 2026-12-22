@@ -416,6 +416,15 @@ def run_set(args) -> dict:
     return rep
 
 
+def _analysed_audio(track_dir: Path) -> Path | None:
+    """The song file a work folder was analysed from, or None when it is not there any more."""
+    record = track_dir / "analysis.json"
+    if not record.exists():
+        return None
+    source = (json.loads(record.read_text(encoding="utf-8")).get("source") or {}).get("path")
+    return Path(source) if source and Path(source).is_file() else None
+
+
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(prog="djai.lean")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -549,7 +558,7 @@ def main(argv=None) -> None:
     if args.cmd == "analysis":
         from .analysis import record as analysis_record      # deferred: nothing else needs the package
         for t in args.tracks:
-            log.info("wrote %s", analysis_record.write(t))
+            log.info("wrote %s", analysis_record.write(t, audio_path=_analysed_audio(t)))
         return
     if args.cmd == "analyze":
         for s in args.songs:

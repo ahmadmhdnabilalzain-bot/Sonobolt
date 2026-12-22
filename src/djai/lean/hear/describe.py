@@ -12,6 +12,7 @@ import numpy as np
 
 from .. import energy as energy_model
 from .. import genre as genre_rules
+from ..setplan import KEY_SURE_MARGIN
 from . import classes, measure, rhythm, semantic, shape, timeline as tl
 from .audio import Clip, load_clip
 from .words import clock, hz, join_words, r
@@ -183,7 +184,7 @@ def summary(d: dict) -> str:
     if d.get("key"):
         k = d["key"]
         s.append(f"Key {k['key']} ({k['camelot']}), low confidence margin {k['confidence']}."
-                 if (k["confidence"] or 0) < 0.05 else f"Key {k['key']} ({k['camelot']}), margin {k['confidence']}.")
+                 if (k["confidence"] or 0) < KEY_SURE_MARGIN else f"Key {k['key']} ({k['camelot']}), margin {k['confidence']}.")
     ld = d["loudness"]
     if ld["integrated_lufs"] is not None:
         s.append(f"Loudness {ld['integrated_lufs']:.1f} LUFS, true peak {ld['true_peak_dbtp']:.1f} dBTP"

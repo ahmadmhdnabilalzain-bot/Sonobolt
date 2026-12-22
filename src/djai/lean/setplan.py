@@ -37,9 +37,9 @@ DJ rules encoded here (user requirements, playlist #24 work):
   unsure). The older ``estimate_energy`` heuristic is kept as
   ``energy_heuristic`` for comparison.
 
-Everything here is heuristic. The key estimate is a chroma/key-profile
-correlation (Krumhansl–Kessler by default) whose "confidence" is only the
-margin between the best and second-best key correlation; the energy scores are
+Everything here is heuristic. The key estimate scores tuning-corrected chroma,
+bass and triads with weights fitted on labelled audio (``analysis.key_model``);
+its "confidence" is only the lead of the best key over the second; the energy scores are
 regressions/weighted sums of audio descriptors, not probabilities or
 perceptual measurements.
 """
@@ -69,7 +69,8 @@ MAX_ENERGY_JUMP = 0.25         # build: ... and at most this much more energetic
 ENERGY_RULE_PENALTY = 5.0      # per violating joint (+ ENERGY_RULE_SLOPE x excess); BPM breaks cost 100
 ENERGY_RULE_SLOPE = 110.0      # so a 0.5 drop (calm song after a peak) costs 5 + 55: a calm song
                                # straight after a peak (DJAI-071) outweighs a tidier rank order
-PROFILE_VERSION = 1
+PROFILE_VERSION = 2            # 2: fitted key estimate (DJAI-491); older cached keys are measured again
+KEY_SURE_MARGIN = 0.2          # key confidence from which a key relation counts in full
 PITCHES = ("C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
 
 # Key profiles, index 0 = tonic. Krumhansl & Kessler (1982) probe-tone ratings;
@@ -522,7 +523,7 @@ def song_profile(nn, work_dir: str | Path, *, force: bool = False,
             "key": key["key"], "camelot": key["camelot"], "key_conf": key["confidence"],
             "energy": est["energy"], "components": est["components"],
             "normalised": est["normalised"], "extra": est["extra"],
-            "key_detail": {k: key[k] for k in ("correlation", "runner_up", "method")},
+            "key_detail": {k: key[k] for k in ("correlation", "runner_up", "method", "tuning_cents", "mode_certain") if k in key},
             "section": {"first_bar": first, "end_bar": end, "start_s": round(t0, 3),
                         "end_s": round(t1, 3)},
             "version": PROFILE_VERSION, "source_sha256": sha,
@@ -630,7 +631,7 @@ def transition_score(a: dict, b: dict, direction: int = 1, *,
 
     bpm: 1 - gap/10 (half/double pairs -0.1, they need a half-time blend);
     key: Camelot relation (same 1, adjacent .85, relative .8, diagonal .4, else 0),
-    pulled toward 0.5 when either key confidence < 0.05 (or unknown);
+    pulled toward 0.5 when either key confidence < ``KEY_SURE_MARGIN`` (or unknown);
     energy: ``_energy_term`` for the step b - a in ``direction``;
     timbre: ``TIMBRE_WEIGHT`` x ``timbre.similarity`` (cosine of the songs' mean Cnn14 embeddings), added only when both
     profiles carry an embedding, so a feasible score can reach 1 + TIMBRE_WEIGHT; absent embedding = no term.
@@ -647,7 +648,7 @@ def transition_score(a: dict, b: dict, direction: int = 1, *,
         rel, dist = camelot_relation(ca, cb), camelot_distance(ca, cb)
         s_key = KEY_RELATION_SCORE.get(rel, 0.0)
         conf = min(float(a.get("key_conf") or 0.0), float(b.get("key_conf") or 0.0))
-        s_key = 0.5 + min(1.0, conf / 0.05) * (s_key - 0.5)
+        s_key = 0.5 + min(1.0, conf / KEY_SURE_MARGIN) * (s_key - 0.5)
     else:
         rel, dist, s_key = "unknown", None, 0.5
     step = float(b["energy"]) - float(a["energy"])

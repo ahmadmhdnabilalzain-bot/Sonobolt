@@ -202,6 +202,10 @@ def qa_checks(grid: Grid, *, raw_beats: np.ndarray, strong_onsets: np.ndarray, d
     m["half_bar_margin"] = vote.get("half_bar_margin")
     if vote.get("low_margin"):
         flag("beat1_low_margin", "warn", f"phase vote margin {vote.get('margin')} < {D.LOW_MARGIN}")
+    m["beat1_certainty"] = vote.get("certainty")
+    if vote.get("verdict") == "uncertain":
+        flag("beat1_uncertain", "warn", f"beat 1 is not sure (certainty {vote.get('certainty')}); the next best is beat "
+                                        f"{vote.get('runner_up')} of the tracked beats")
     secs = vote.get("sections", [])
     low = [s for s in secs if s["low_margin"]]
     if secs and len(low) / len(secs) > 0.3:
@@ -513,7 +517,7 @@ def upgrade_analysis(work_dir: str | Path, *, mix_path: str | Path | None = None
         p = json.loads(prof.read_text())
         if p.get("key"):
             key = {"key": p["key"], "camelot": p.get("camelot"), "confidence": p.get("key_conf"),
-                   "method": "profile.json (setplan.estimate_key, Krumhansl on OTHER+BASS)"}
+                   "method": "profile.json (setplan.estimate_key, on OTHER+BASS)"}
     if key is None:
         k = estimate_key({"other": stems["other"], "bass": stems["bass"]}, rate)
         key = {kk: k.get(kk) for kk in ("key", "camelot", "confidence", "method")}
