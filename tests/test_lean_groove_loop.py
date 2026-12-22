@@ -191,10 +191,11 @@ def test_window_avoids_a_fill_and_crash():
     assert groove.window_bar + groove.window_bars not in (4, 8, 16)      # the loop never ends on a fill and crash
 
 
-def test_no_drums_is_reported_unusable_but_still_returns_audio():
-    groove = gl.build(make_song(16, lambda k: ("other", "bass")))
+def test_a_window_without_the_songs_drums_is_reported_unusable_but_still_returns_audio():
+    song = make_song(16, lambda k: ("other", "bass") if k < 8 else FULL)
+    groove = gl.build(song, entry_bar=12, window={"window_bar": 0, "window_bars": 4})
     assert not groove.report["usable"]
-    assert groove.report["why"]
+    assert "no drums" in groove.report["why"]
     assert len(groove.audio) == int(round(8 * BAR))
 
 
@@ -466,3 +467,27 @@ def test_only_an_opening_whose_last_bars_fall_away_counts_as_fallen():
     assert gl.fallen_bars(np.array([-14.0, -14, -14, -14, -14, -14, -14, -22])) == []   # one bar: the song's own stop
     assert gl.fallen_bars(np.array([-20.0, -19, -15, -15, -14, -14, -14, -14])) == []   # it rises
     assert gl.fallen_bars(np.array([-14.0, -14, -14, -14, -14, -14, -17, -17])) == []   # not far enough
+
+
+def test_a_song_without_drums_loops_its_own_music_with_a_beat_under_it():
+    song = make_song(40, lambda k: ("bass", "other") + (("vocals",) if k >= 1 else ()))
+    groove = gl.build(song)
+    assert groove.report["usable"], groove.report["why"]
+    assert groove.layers["other"].any() and groove.report["needs_beat_bars"] == list(range(8))
+    under = gl.beat_under(gl.match_stems(song)[0], groove)
+    assert under["intro"].any() and {r["source"] for r in under["report"]["runs"]} == {"made"}
+    # verse 1 gets the beat, not the whole song
+    assert groove.report["verse_needs_beat_bars"][-1] == groove.entry_bar + gl.DRUMLESS_VERSE_BARS - 1
+    song.report["song_map"] = {"sections": [{"label": "verse", "start_bar": 0}, {"label": "chorus", "start_bar": 12}]}
+    assert gl.build(song).report["verse_needs_beat_bars"][-1] == 11
+
+
+def test_a_drumless_song_that_starts_in_silence_gets_the_intros_music_until_it_sounds():
+    song = make_song(40, lambda k: ("bass", "other") + (("vocals",) if k >= 1 else ()))
+    for x in (song.mix, *song.stems.values()):
+        x[: int(BAR / 2)] = 0.0
+    groove = gl.build(song, entry_bar=0)
+    under = gl.beat_under(gl.match_stems(song)[0], groove)
+    assert under["report"]["music_carried_s"] == pytest.approx((BAR / 2 + BAR / 8) / RATE, abs=0.05)
+    quarter = under["song"][: int(BAR / 2)].reshape(2, -1)
+    assert np.sqrt((quarter**2).mean(axis=1)).min() > 0.02                  # no hole before the song starts

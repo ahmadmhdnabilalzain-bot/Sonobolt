@@ -94,6 +94,10 @@ KICK_CLEAR = 0.6  # the low band's own correlation before it has a say in a slid
 KICK_NEAR = 0.03  # beats: kicks this close together are one place
 KICK_AGREE = 0.45  # share of the kicks at that place before the grid is moved to it
 KICK_REACH = 0.17  # beats: farther than this it is as likely a sixteenth pattern as a misplaced grid
+DOTTED_REACH = 0.015  # a tracked period is this exact when the drums' repeats are looked for
+DOTTED_PATTERN = 0.3  # the drums must repeat this clearly every three tracked beats before they are counted again
+DOTTED_OVER = 2.0  # ... and this many times as clearly as every 4, and 1.5 and 0.75 as clearly as 2 and 1
+RECOUNT_OFF = 0.2  # beats: a downbeat farther than this from a whole number of beats is not one
 SPEED_LOUD_PCT = 4.0  # a local tempo change above this is named: it can be heard
 EXACT_MS = 4.5  # drum drift the better of the two readers must be under
 EXACT_CEILING_MS = 8.0  # and neither may be above
@@ -1342,6 +1346,58 @@ def _fold_tracked(beats: np.ndarray, period: float) -> np.ndarray:
     return beats
 
 
+def dotted_count(drums: np.ndarray, rate: int, period: float) -> dict | None:
+    """Facts when the tracker counted beats of one and a third (93 BPM for a 124 BPM song): the drums repeat every
+    three tracked beats and not every four, and their pulse is three quarters of the tracked beat. A song in three
+    beats to the bar pulses on the tracked beat itself and is left as it is. None: count as tracked."""
+    env, times = onset_envelope(drums, rate)
+    if 60 / (0.75 * period) > BPM_RANGE[1] + 0.5 or len(env) < 2 or times[-1] < 16 * period:
+        return None
+    x = env - env.mean()
+    power = float(x @ x)
+    if power <= 0:
+        return None
+    step = ATTACK_HOP / rate
+    at = {}
+    for beats in (0.75, 1.0, 1.5, 2.0, 3.0, 4.0):
+        lag = beats * period / step
+        lags = range(max(int(lag * (1 - DOTTED_REACH)), 1), min(int(np.ceil(lag * (1 + DOTTED_REACH))), len(x) - 1) + 1)
+        at[beats] = max((float(x[:-k] @ x[k:]) for k in lags), default=0.0) / power
+    if at[3.0] < DOTTED_PATTERN or any(at[short] < DOTTED_OVER * at[long] for short, long in
+                                       ((3.0, 4.0), (1.5, 2.0), (0.75, 1.0))):
+        return None
+    return {"tracked_bpm": round(60 / period, 2), "bpm": round(80 / period, 2),
+            "repeats": {f"{k:g}": round(v, 2) for k, v in at.items()}}
+
+
+def recount_dotted(downbeats: np.ndarray, beat: float) -> tuple[np.ndarray, np.ndarray]:
+    """``(beats, downbeats)`` counted again at ``beat`` s, from the tracked downbeats. A tracker that counts one and a
+    third beats still hears the bar (three of its beats), and its beats in between come and go between the two counts.
+    Only downbeats one bar apart are trusted. From the longest run of them outwards, one is kept when it lies a whole
+    number of beats from the one kept before it, or belongs to a run of a whole phrase (the drums may come back from a
+    break off the old count); the beats divide each stretch between two kept ones evenly."""
+    down = np.unique(np.asarray(downbeats, float))
+    bar = np.abs(np.diff(down) / (BEATS * beat) - 1) < RUN_TOL
+    if not bar.any():
+        return np.zeros(0), down[:0]
+    edges = np.flatnonzero(np.diff(np.concatenate(([0], bar.astype(int), [0]))))
+    starts, ends = edges[::2], edges[1::2]                        # runs of bars: downbeats ``a`` to ``b``
+    first = starts[int(np.argmax(ends - starts))]
+    phrase = {down[i] for a, b in zip(starts, ends) if b - a >= BEATS for i in range(a, b + 1)}
+    trusted = down[np.append(bar, False) | np.insert(bar, 0, False)]
+    kept = [down[first]]
+    for side in (trusted[trusted > down[first]], trusted[trusted < down[first]][::-1]):
+        at = down[first]
+        for d in side:
+            n = abs(d - at) / beat
+            if n >= 0.5 * BEATS and (abs(n - round(n)) <= RECOUNT_OFF or d in phrase):
+                kept.append(d)
+                at = d
+    kept = np.sort(kept)
+    beats = [np.linspace(a, b, int(round((b - a) / beat)), endpoint=False) for a, b in zip(kept[:-1], kept[1:])]
+    return np.concatenate([*beats, kept[-1:]]), kept
+
+
 def remake(
     mix: np.ndarray,
     stems: dict[str, np.ndarray],
@@ -1382,6 +1438,14 @@ def remake(
         return np.where(np.abs(times[j] - ts) < 0.05, strength[j], 0.0)
 
     k, t, numbering = number_beats(beats, period, weight_at)
+    dotted = dotted_count(stems["drums"], rate, period)
+    counted, downs_again = recount_dotted(downbeats, 0.75 * period) if dotted else (np.zeros(0), downbeats)
+    dotted = dotted if len(counted) >= 16 else None
+    if dotted:
+        beats, downbeats, period = counted, downs_again, 0.75 * period
+        k, t, numbering = number_beats(beats, period, weight_at)
+        reasons.append(f"the tracker counted {dotted['tracked_bpm']:g} BPM; the drums repeat every three of those beats "
+                       f"and pulse at {dotted['bpm']:g} BPM, so the song was counted there")
     ks, beat_t, map_info = beat_map(k, t, times, strength, duration, period)
     weight = map_info.pop("weight")
     inside = (beat_t >= 0) & (beat_t <= duration)
@@ -1520,6 +1584,7 @@ def remake(
     if numbering["uncounted_gaps"] and not (straight or steady):
         reasons.append("a passage could not be counted in whole beats")
     report = {
+        "dotted_count": dotted,
         "native_bpm": round(native, 3),
         "bpm": target,
         "tempo_change_pct": round(100 * (target / native - 1), 3),

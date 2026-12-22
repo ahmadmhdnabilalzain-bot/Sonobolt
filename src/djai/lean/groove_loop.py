@@ -112,6 +112,8 @@ CROP_HELD = (0.6, 1.6)               # a partial this steady across an instant i
 CROP_GONE = 0.5                      # ... and this much weaker on the other side of the cut, it has been cut off
 LEAD_DRUM_GAPS = 1                   # the song's own lead-in may drop the drums for this many bars (its own build-up)
 LEAD_BASS_GAPS = 2                   # ... and the bass for this many
+LEAD_SILENT_DB = 30.0                # this far under the song's level is silence at the entry
+DRUMLESS_VERSE_BARS = 16             # verse 1 of a song without drums, when the section map names no chorus
 PICKUP_PAD_BEATS = 0.125             # the pickup is taken from the mix from this much before its first note
 OPENING_VOICE_DB = -20.0             # the own opening stays the untouched mix unless a voice is this loud under the groove
 QUIET_UNDER_DB = 12.0                # intro bar whose music (beat aside) is this far under the fullest part's: too quiet
@@ -755,7 +757,27 @@ def beat_under(song: Song, groove: Groove) -> dict:
     under = beat_layer.underlay(song, bars, phase_bar=groove.entry_bar)
     layer = under["audio"]
     intro = render_like(layer, song, groove) if report["needs_beat_bars"] else zero
+    if _drumless(beat_layer.drum_states(song)):
+        _carry_music(layer, song, groove, under["report"])
     return {"intro": intro, "song": layer, "report": under["report"]}
+
+
+def _carry_music(layer: np.ndarray, song: Song, groove: Groove, report: dict) -> None:
+    """A song without drums may start its entry bar in silence, where a made beat leaves holes between its hits. The
+    intro's own music then goes on (its repeat) into ``layer`` until the song sounds, fading out over half a beat."""
+    beat = int(round(song.bar / BEATS))
+    at, frame = song.at(groove.entry_bar), int(0.01 * song.rate)
+    heard = _mono(song.mix[at : at + int(round(song.bar))])
+    level = _db(np.mean(np.square(heard[: len(heard) // frame * frame].reshape(-1, frame)), axis=1))
+    loud = np.flatnonzero(level > _measured_db(song.mix) - LEAD_SILENT_DB)
+    silent = (loud[0] if len(loud) else len(level)) * frame
+    if silent < beat / 2:
+        return
+    n = min(silent + beat // 2, len(groove.audio), len(layer) - at)
+    tail = groove.audio[:n].copy()
+    tail[silent:] *= np.linspace(1.0, 0.0, len(tail) - silent, dtype=np.float32)[:, None]
+    layer[at : at + n] += tail
+    report["music_carried_s"] = round(n / song.rate, 2)
 
 
 def _bed_window(ph: "_Phrases") -> int | None:
@@ -906,9 +928,16 @@ def _levels(song: Song, audio: np.ndarray, bars: np.ndarray) -> dict:
     return {**{name: round(float(v), 1) for name, v in zip(BANDS, bands - inst)}, "total_vs_song": round(total - mix, 1)}
 
 
-def _unusable(f: Features, best: dict) -> str | None:
+def _drumless(states: list[str]) -> bool:
+    """The song has no drums of its own anywhere (beat_layer.drum_states)."""
+    return bool(states) and all(s == "none" for s in states)
+
+
+def _unusable(f: Features, best: dict, drumless: bool = False) -> str | None:
+    """Why the loop cannot carry the intro; None when it can. A drumless song's loop is its own music: a window
+    without drums is what there is, and beat_under lays the made beat under it."""
     sl = _beats(best["window_bar"], best["window_bars"])
-    if float(_db(f.stem["drums"][sl].mean()) - _db(f.groove[sl].mean())) < NO_DRUMS_DB:
+    if not drumless and float(_db(f.stem["drums"][sl].mean()) - _db(f.groove[sl].mean())) < NO_DRUMS_DB:
         return "the best window has no drums to speak of"
     if best["parts"]["missing"] >= MISSING_WEIGHT * SPARSE_BADNESS:
         return "the song never plays a full enough groove: the best window is missing layers"
@@ -1128,7 +1157,13 @@ class _Phrases:
         return [i for i, b in enumerate(bars) if self.states[b] != "full"]
 
     def verse_needs_beat(self) -> list[int]:
-        """Song bars from the entry until the song's own drums have entered: two full bars in a row."""
+        """Song bars from the entry until the song's own drums have entered: two full bars in a row. In a song without
+        drums they never do: the beat stays under verse 1, up to the first chorus of the section map."""
+        if _drumless(self.states):
+            sections = (self.song.report.get("song_map") or {}).get("sections") or []
+            chorus = [x["start_bar"] for x in sections if x["label"] == "chorus" and x["start_bar"] > self.entry]
+            end = min(chorus) if chorus else self.entry + DRUMLESS_VERSE_BARS
+            return list(range(self.entry, min(end, self.f.bars)))
         b = self.entry
         while b < self.f.bars and self.states[b : b + 2] != ["full", "full"][: self.f.bars - b]:
             b += 1
@@ -1351,7 +1386,7 @@ def build(
     w, length = best["window_bar"], best["window_bars"]
     source = best["source"] if melody else "stems"
     opened = best["tier"] == "o" or best["continuous"]
-    why = None if opened else _unusable(f, best)      # the opening is never rejected: it gets a beat where it has none
+    why = None if opened else _unusable(f, best, _drumless(ph.states))   # the opening is never rejected: it gets a beat
     report = {
         "entry": entry,
         "continuous": continuous,
