@@ -37,3 +37,10 @@ def test_two_songs_with_the_same_tags_get_two_files(tmp_path, monkeypatch, capsy
     cli.main(["intros", "build", "one.mp3", "two.mp3", "three.mp3", "--stems", str(tmp_path), "--out", str(tmp_path),
               "--engine", "groove"])
     assert names[0] == "A - T.mp3" and len(set(names)) == 3
+
+
+def test_prepare_does_not_offer_the_groove_style(tmp_path, capsys):
+    """Its report reads the older edits: every song would come back refused."""
+    with pytest.raises(SystemExit):
+        cli.main(["prepare", "one.mp3", "--work", str(tmp_path), "--out", str(tmp_path), "--style", "groove"])
+    assert "--style" in capsys.readouterr().err

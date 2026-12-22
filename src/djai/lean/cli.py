@@ -472,7 +472,8 @@ def main(argv=None) -> None:
     pr.add_argument("songs", nargs="+", type=Path)
     pr.add_argument("--work", type=Path, required=True)
     pr.add_argument("--out", type=Path, required=True)
-    pr.add_argument("--style", choices=STYLES, default="djedit",
+    # a groove file is built and checked by ``intros build --engine groove``: this report reads the older edits only
+    pr.add_argument("--style", choices=[s for s in STYLES if s != "groove"], default="djedit",
                     help="djedit (default): 8-bar intro -> verse 1 .. chorus 2 + outro; "
                          "chorus/outro: 8-bar intro + song + outro after chorus 3")
     st = sub.add_parser("set", help="plan the order (BPM/key/energy) and render the whole set")
