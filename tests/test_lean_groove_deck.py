@@ -1,4 +1,5 @@
 """The bridge from a finished groove file to the mixer (``groove_deck``)."""
+import json
 from dataclasses import replace
 from types import SimpleNamespace
 
@@ -9,8 +10,8 @@ from djai.lean import audio_io
 from djai.lean import groove_deck as gd
 from djai.lean.groove_types import Edit, Groove, Song
 from djai.lean.mix import plan, render
-from djai.lean.mix.deck import REGULAR, ROLL
-from djai.lean.mix.effects import loop_roll, lp_sweep
+from djai.lean.mix.deck import REGULAR, ROLL, WORD_LOOP
+from djai.lean.mix.effects import loop_roll, lp_sweep, word_loop
 
 RATE = 8000
 BPM = 120
@@ -139,6 +140,52 @@ def test_a_roll_leaves_the_entry_and_the_song_before_it_alone(tmp_path):
     for kind in (audio, voice):
         moved = np.flatnonzero(np.abs(kind["plain"] - kind["roll"]) > 1e-3)
         assert out - 2 * BAR <= moved[0] and out - BAR // 2 < moved[-1] < out
+
+
+def test_a_word_loop_repeats_the_beat_from_the_word_and_keeps_what_was_before_it():
+    beat, at = BAR / 4, 700
+    x = np.random.default_rng(4).standard_normal((2 * BAR, 2)).astype(np.float32) * 0.1
+    y = word_loop(x, at, beat, RATE)
+    skip = int(0.004 * RATE) + 1
+    assert len(y) == len(x) and np.array_equal(y[:at], x[:at])
+    for k in range(int((len(x) - at) / beat)):
+        a, b = at + round(k * beat), at + round((k + 1) * beat)
+        assert np.allclose(y[a + skip:b], x[at + skip:at + b - a], atol=1e-6), k
+
+
+def _heard(song, *beats_before_exit_and_word):
+    """``song`` with words heard so many beats before its hand-over at bar 36, each half a beat long."""
+    beat = BAR / 4
+    song.words = [{"word": w, "start": (song.at(36) - k * beat) / RATE, "end": (song.at(36) - (k - 0.5) * beat) / RATE}
+                  for k, w in beats_before_exit_and_word]
+    return song
+
+
+def test_the_word_to_loop_is_the_last_one_of_meaning_with_room_before_the_hand_over():
+    song = _heard(_song(sections=CHORUSES), (12, "river"), (6, "mountain"), (5, "the"), (1, "thunder"))
+    deck = gd.deck_of("a", song, _edit(song, 4), entry_bar=4)
+    word, out = deck.info["words"]["leave"], deck.bar_frames[40]
+    assert -0.15 * RATE <= word["at"] - (out - 6 * BAR / 4) <= 0.05 * RATE + 1
+    assert "mountain" not in json.dumps(deck.info) and "words" not in song.report and "mountain" not in repr(song)
+    assert gd.deck_of("b", _heard(song, (1, "thunder")), _edit(song, 4), entry_bar=4).info["words"]["leave"] is None
+
+
+def test_a_song_that_enters_on_the_word_the_other_leaves_on_is_a_match():
+    song = _heard(_song(sections=CHORUSES), (128, "Mountain!"), (6, "mountain"))        # bar 4 is 128 beats before bar 36
+    words = gd.deck_of("a", song, _edit(song, 4), entry_bar=4).info["words"]
+    assert words["enter"]["id"] == words["leave"]["id"]
+
+
+def test_a_word_loop_changes_only_the_leaving_song_from_the_word_on(tmp_path):
+    song = _heard(_song(sections=CHORUSES), (6, "mountain"))
+    audio = {}
+    for name, shape in (("plain", replace(WORD_LOOP, word=False)), ("loop", WORD_LOOP)):
+        decks = _pair(song)
+        render(decks, plan(decks, allow_cuts=True, techniques=[shape]), tmp_path / name, master=False)
+        audio[name] = np.load(tmp_path / name / "deck_signals" / "01_a_track.npy")
+    out = decks[0].bar_frames[40]
+    moved = np.flatnonzero(np.abs(audio["plain"] - audio["loop"]) > 1e-3)
+    assert decks[0].info["words"]["leave"]["at"] < moved[0] and moved[-1] < out
 
 
 def _laid(song):

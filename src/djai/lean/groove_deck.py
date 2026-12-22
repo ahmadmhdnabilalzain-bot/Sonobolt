@@ -21,6 +21,7 @@ from pathlib import Path
 
 import numpy as np
 
+from . import edge_words
 from .groove_types import BEATS, Edit, Groove, Song
 from .mix.deck import ENTRY_BASS_BARS, EXIT_STEM_BARS, INTRO_BARS, Deck
 
@@ -28,7 +29,7 @@ PHRASE_BARS = 4          # a song hands over a whole number of these after verse
 SNAP_BARS = 1            # a chorus end this close to such a line is on it (the map may be one bar off)
 MIN_BODY_BARS = 16       # verse 1 and a chorus: a hand-over before this many bars of song is not taken
 NO_CHORUS_BARS = 64      # no usable chorus: this many bars of song, or all full phrases of a shorter one
-SAVED_FORMAT = 2         # raised when a saved deck of an older shape must be built again
+SAVED_FORMAT = 3         # raised when a saved deck of an older shape must be built again
 SURE = ("high", "medium")    # ``song_map`` levels of a section name that may drive a transition
 SAME_SONG = 0.9          # least correlation of the file's song part with the song
 
@@ -154,6 +155,10 @@ def deck_of(name: str, song: Song, edit: Edit, *, entry_bar: int, pickup_beats: 
     deck.exit_bar = INTRO_BARS + out - entry_bar
     deck.info["exit"] = {"source_bar": out, "prepared_bar": deck.exit_bar, "policy": why, "style": "groove"}
     deck.info["known"] = known(song, entry_bar, out)
+    beat = song.bar / BEATS
+    leave = edge_words.leaving(song.words, song.stems["vocals"], song.at(out), beat, song.rate)
+    enter = edge_words.entering(song.words, song.at(entry_bar), beat, song.rate)
+    deck.info["words"] = {side: {**w, "at": w["at"] - shift} if w else None for side, w in (("leave", leave), ("enter", enter))}
     deck.info["played_s"] = round((lines[deck.exit_bar] - lines[0]) / song.rate, 2)   # intro included; DJAI-075 reads it
     a, b = lines[max(INTRO_BARS, deck.exit_bar - EXIT_STEM_BARS)], lines[min(deck.exit_bar + 1, len(lines) - 1)]
     deck.exit_stems = {"start": a, "drums": stem("drums", a, b), "bass": stem("bass", a, b)}

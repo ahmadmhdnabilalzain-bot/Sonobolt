@@ -84,6 +84,24 @@ def loop_roll(x: np.ndarray, rate: int) -> np.ndarray:
     return out[:len(x)]
 
 
+def word_loop(x: np.ndarray, at: int, beat: float, rate: int) -> np.ndarray:
+    """``x`` with the beat from frame ``at`` (a word's start) repeated to its end: a DJ's one-beat loop button. A loop of a
+    whole beat keeps the drums in step wherever it starts, so it can start on the word."""
+    x = np.asarray(x, np.float32)
+    start, tail = int(ROLL_IN_S * rate), int(ROLL_OUT_S * rate)
+    word = x[at:at + int(beat) + 1 + tail]
+    lines = [at + int(round(k * beat)) for k in range(int((len(x) - at) / beat) + 2)]
+    out = np.zeros((lines[-1] + tail, x.shape[1]), np.float32)
+    out[:at] = x[:at]
+    for a, b in zip(lines, lines[1:]):
+        piece = word[:b - a + tail].copy()
+        if a > at:
+            piece[:start] *= np.linspace(0.0, 1.0, start, endpoint=False, dtype=np.float32)[:, None]
+        piece[-tail:] *= np.linspace(1.0, 0.0, tail, dtype=np.float32)[:, None]
+        out[a:a + len(piece)] += piece
+    return out[:len(x)]
+
+
 def _filter_knob(x: np.ndarray, rate: int, f0: float, f1: float, curve: float, *, high_pass: bool) -> np.ndarray:
     """``x`` through a filter whose cutoff moves exponentially from ``f0`` to ``f1``; its first sample is ``x[0]``."""
     x = np.asarray(x, np.float32)

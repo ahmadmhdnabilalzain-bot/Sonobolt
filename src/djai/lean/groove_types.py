@@ -27,6 +27,7 @@ class Song:
     bars: int  # full bars from beat0
     rate: int = SAMPLE_RATE
     report: dict = field(default_factory=dict)  # what was done to get here, JSON-able
+    words: list[dict] = field(default_factory=list, repr=False)  # heard words {word, start, end} (s); memory only, never in ``report``
 
     @property
     def bar(self) -> float:

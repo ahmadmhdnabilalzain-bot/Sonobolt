@@ -1,7 +1,7 @@
 """The deck: one prepared song, and how its bars read (bar lines, tempo, beats)."""
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 
@@ -54,6 +54,7 @@ class Shape:
     sweep_bars: int = CUT_SWEEP_BARS    # nothing overlaps: outgoing high-pass sweep, native bars
     low_pass_bars: int = 0              # a blend: the outgoing song's low-pass knob closes over this many native bars
     roll: bool = False                  # the outgoing song's last two native bars are a loop roll (``effects.loop_roll``)
+    word: bool = False                  # the outgoing song's word (``info["words"]``) loops to the handover (``effects.word_loop``)
     echo: bool = True                   # echo-out on the outgoing song's last native bar
     effect: bool = True                 # the join's riser or fill (``transition_fx``)
     fade_beats: float | None = None     # outgoing fade before the handover; None: its whole last native bar
@@ -77,6 +78,8 @@ FIXED_BLEND = Shape()
 REGULAR = Shape(technique="regular", overlap=8, low_pass_bars=2, fade_beats=1.0, low_out_bars=2)
 # the regular transition with a loop roll in place of the low-pass and the echo; the roll itself ends on the one
 ROLL = Shape(technique="roll", overlap=8, roll=True, echo=False, fade_beats=0.125, low_out_bars=2)
+# the same with one sung word held in a loop of one beat until the next song lands
+WORD_LOOP = replace(ROLL, technique="word_loop", roll=False, word=True)
 TEMPO_CUT = Shape(technique="tempo_cut", family="quick_cut", overlap=0)
 
 

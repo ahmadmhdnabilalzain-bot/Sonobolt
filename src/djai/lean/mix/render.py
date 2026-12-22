@@ -17,7 +17,7 @@ from .align import PHASE_BARS, align_incoming
 from .buffer import (SIGNALS_F32_MAX_MIN, WAV_KEEP_MAX_S, WavBuffer, open_wav_frames, ride_wav,
                      stream_master_limit)
 from .deck import INTRO_BARS, Deck, bar_beats, cue_bar, vbar
-from .effects import echo_and_riser, hp_sweep, loop_roll, lp_sweep, place_join_effects
+from .effects import echo_and_riser, hp_sweep, loop_roll, lp_sweep, place_join_effects, word_loop
 from .keyclash import key_rule, tame_melody
 from .overlap import deck_curves, mix_deck_chunks
 from .plan import chorus_end_native, _join_units
@@ -254,6 +254,13 @@ def warp_deck(st: RenderState, i: int) -> DeckPass:
         src_mix, src_voc = (np.array(z[:int(src_b[-1]) + int(rate)], np.float32) for z in (src_mix, src_voc))
         for z in (src_mix, src_voc):
             z[a:b] = loop_roll(z[a:b], rate)
+    held = (d.info.get("words") or {}).get("leave") if shape_out is not None and shape_out.word else None
+    if held is not None:
+        # native frames, the voice with it, as for the roll: from the word to the handover
+        a, b = int(held["at"]), int(src_b[n])
+        src_mix, src_voc = (np.array(z[:int(src_b[-1]) + int(rate)], np.float32) for z in (src_mix, src_voc))
+        for z in (src_mix, src_voc):
+            z[a - int(rate):b] = word_loop(z[a - int(rate):b], int(rate), rate * 60.0 / d.bpm, rate)
     keep_pitch = bool(p.get("keep_pitch"))
     m = warp(src_mix, src_b, out_l, rate, keep_pitch)
     v = warp(src_voc, src_b, out_l, rate, keep_pitch)

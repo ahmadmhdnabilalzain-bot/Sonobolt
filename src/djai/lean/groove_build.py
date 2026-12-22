@@ -416,7 +416,7 @@ def section_map(song: Song, song_path: Path, work: Path, length_s: float, trace:
             heard_s = round(time.perf_counter() - started, 1)
             mix.unlink(missing_ok=True)
             vocals.unlink(missing_ok=True)
-            song.report["song_map"] = result
+            song.report["song_map"], song.words = result, words
             note = _decide_entry(song, result)
             table = song.report["entry_table"]
             lyrics = (result.get("lyrics") or {}).get("status") or "not looked up"
