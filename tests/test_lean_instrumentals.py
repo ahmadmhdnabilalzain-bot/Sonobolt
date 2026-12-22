@@ -211,3 +211,47 @@ def test_the_web_job_says_why_a_song_was_left_out(tmp_path, error, reason):
     with pytest.raises(JobError):
         run.analyse()
     assert song["error"] == reason
+
+
+@pytest.mark.parametrize("chorus,left_out", [
+    ({"occurrences": [], "reason": "Track too short for chorus search: 20 bars, at least 23 needed"}, True),
+    ({"occurrences": [{"start_bar": 8, "end_bar": 16}]}, False)])
+def test_the_web_job_leaves_out_a_song_the_record_calls_too_short(tmp_path, chorus, left_out):
+    from djai.lean.web.pipeline import JobError, JobRun
+
+    refined = []
+
+    class Manager:
+        engine = settings = None
+
+        def job_dir(self, _):
+            return tmp_path
+
+        def _stage(self, *a, **kw):
+            pass
+
+        def _log(self, *a):
+            pass
+
+        def _step(self, job, name, fn, *args, song=None):
+            return fn(*args)
+
+    class Engine:
+        def analyze(self, source, track_dir, mvsep_dir):
+            return {"chorus": chorus, "grid": {"bpm": 120.0}}
+
+        def upgrade(self, source, track_dir):
+            refined.append(track_dir)
+
+    song = {"id": "01", "title": "one", "status": "queued", "ext": ".wav"}
+    manager = Manager()
+    manager.engine, manager.settings = Engine(), type("S", (), {"min_files": 1})()
+    run = JobRun(manager, {"id": "j", "songs": [song], "request": {}})
+    if left_out:
+        with pytest.raises(JobError):
+            run.analyse()
+        assert song["status"] == "refused" and song["error"] == "too short to find a place to mix out of it"
+        assert not refined and "analysed" not in song
+    else:
+        run.analyse()
+        assert song["status"] == "analysed" and refined

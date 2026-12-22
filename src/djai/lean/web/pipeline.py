@@ -223,6 +223,11 @@ class JobRun:
             except Exception as exc:          # the type only: job.json outlives the audio
                 self.refuse(s, ANALYSIS_REASONS.get(str(exc)) or f"analysis failed ({type(exc).__name__})")
                 continue
+            why = str((rec.get("chorus") or {}).get("reason", ""))       # the engine answers instead of raising
+            verdict = next((text for key, text in ANALYSIS_REASONS.items() if why.startswith(key)), None)
+            if verdict:
+                self.refuse(s, verdict)
+                continue
             self.stage("analysis", progress=(i + 0.5) / len(todo),
                        detail=f"song {i + 1} of {len(todo)}: {s['title']} (sections)")
             rec, st = self.refine_analysis(s, cdir, rec)
