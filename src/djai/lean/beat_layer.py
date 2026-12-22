@@ -637,6 +637,9 @@ def make_beat(
             warnings.append(f"no usable pattern in the song and no known family ({family or 'none given'}): a neutral "
                             "pulse with no backbeat was used; pass family= (for example 'arabic') and listen")
     lib = _resolve(library)
+    named = library or os.environ.get("DJAI_SOUND_LIB")
+    if named and not isinstance(library, sounds.SoundLibrary) and not Path(named).is_dir():
+        warnings.append("the sound library folder is missing: synthesised drums were used")
     root = fundamental(song.stems["bass"], rate)
     rng = np.random.default_rng(seed)
     picks, layers = {}, {}

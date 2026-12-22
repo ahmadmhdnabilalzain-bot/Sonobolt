@@ -220,3 +220,14 @@ def test_the_clap_stand_in_obeys_the_licence_rule(tmp_path):
     for entry in claps[1:]:
         entry.license = "CC-BY-4.0"
     assert {bl._pick(lib, "snare", "snare", 0.6, 55.0, seed)[0].path for seed in range(40)} == {claps[0].path}
+
+
+def test_a_missing_sound_library_is_reported(library, tmp_path, monkeypatch):
+    monkeypatch.setattr(bl, "_library", lambda root: library)
+    song = _song(drum_gain=0.0)
+    monkeypatch.delenv("DJAI_SOUND_LIB", raising=False)
+    assert not any("sound library" in w for w in bl.make_beat(song, 2, family="house")["report"]["warnings"])
+    monkeypatch.setenv("DJAI_SOUND_LIB", str(tmp_path / "gone"))
+    warnings = bl.make_beat(song, 2, family="house")["report"]["warnings"]
+    assert any("sound library" in w for w in warnings)
+    assert not any(str(tmp_path) in w for w in warnings), "a private path"
