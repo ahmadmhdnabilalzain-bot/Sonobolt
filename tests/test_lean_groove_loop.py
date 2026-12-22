@@ -459,3 +459,10 @@ def test_a_faint_voice_over_the_limit_is_taken_out_and_an_instrument_split_betwe
     groove = gl.build(song, verse_bar=8)
     assert groove.report["voice_replaced_bars"] == []
     np.testing.assert_allclose(groove.audio[a:b], song.mix[a:b], atol=1e-6)
+
+
+def test_only_an_opening_whose_last_bars_fall_away_counts_as_fallen():
+    assert gl.fallen_bars(np.array([-17.0, -14, -12, -13, -18, -20, -20, -20])) == [4, 5, 6, 7]
+    assert gl.fallen_bars(np.array([-14.0, -14, -14, -14, -14, -14, -14, -22])) == []   # one bar: the song's own stop
+    assert gl.fallen_bars(np.array([-20.0, -19, -15, -15, -14, -14, -14, -14])) == []   # it rises
+    assert gl.fallen_bars(np.array([-14.0, -14, -14, -14, -14, -14, -17, -17])) == []   # not far enough
