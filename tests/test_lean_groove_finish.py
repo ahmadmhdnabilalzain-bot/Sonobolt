@@ -538,3 +538,12 @@ def test_an_intro_near_its_verse_gets_no_raise_whatever_comes_later():
     song = _song(bars=20)
     song.mix[song.at(12):] *= 2.0                                                     # a chorus after the verse
     assert gf.heard_raise(_groove(continuous=True), song, song.at(4), 0.0)[0] == 0.0
+
+
+def test_a_cut_made_for_deep_bass_is_taken_back_as_far_as_the_intro_is_heard_under_its_verse():
+    song = _song(bars=16)
+    groove = _groove(continuous=False)
+    groove.audio = (groove.audio * 10 ** (1 / 20)).astype(np.float32)          # as heard: 1 dB over its verse
+    extra, facts = gf.heard_raise(groove, song, song.at(4), -3.5)
+    under = facts["intro_heard_under_next_bars_db"]
+    assert extra > 0.5 and under - (-3.5 + extra) == pytest.approx(gf.HEARD_RAISED_TO_DB, abs=0.05)
