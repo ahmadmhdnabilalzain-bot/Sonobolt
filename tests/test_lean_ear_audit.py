@@ -241,6 +241,8 @@ def test_a_rejected_claim_does_not_hide_what_the_sweep_measured(tmp_path, monkey
     ({"DJAI_EAR_AUDIT": "0", "DJAI_PRODUCTION": "1"}, "switched off"),
     ({"DJAI_PRODUCTION": "1"}, "in production"),
     ({"DJAI_EAR_AUDIT": "yes"}, "neither 0 nor 1"),
+    ({"DJAI_EAR_AUDIT": ""}, "neither 0 nor 1"),
+    ({"DJAI_EAR_AUDIT": " "}, "neither 0 nor 1"),
     ({"DJAI_EAR_AUDIT": "true", "DJAI_PRODUCTION": "1"}, "neither 0 nor 1"),
 ])
 def test_sending_off_opens_no_connection(tmp_path, monkeypatch, env, reason):

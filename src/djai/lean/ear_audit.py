@@ -274,17 +274,19 @@ def wav_bytes(mono: np.ndarray, rate: int, start_s: float, end_s: float) -> byte
 
 
 def sending_allowed() -> tuple[bool, str]:
-    """The one switch for audio leaving the machine: (allowed, plain reason). Anything unrecognised counts as off.
+    """The one switch for audio leaving the machine: (allowed, plain reason). Anything unrecognised, empty
+    included, counts as off.
 
     Off by default in production because the published Privacy Policy still says audio stays in the UAE; the deployer sets
     ``DJAI_EAR_AUDIT=1`` once the policy names the receiver.
     """
-    value = os.environ.get(SWITCH_ENV, "").strip()
+    value = os.environ.get(SWITCH_ENV)
+    value = None if value is None else value.strip()
     if value == "1":
         return True, f"switched on ({SWITCH_ENV}=1)"
     if value == "0":
         return False, f"listening is switched off ({SWITCH_ENV}=0)"
-    if value:
+    if value is not None:
         return False, f"listening is switched off: {SWITCH_ENV} is neither 0 nor 1"
     if os.environ.get(PRODUCTION_ENV, "").strip() not in ("", "0"):
         return False, f"listening is switched off in production until {SWITCH_ENV}=1 (privacy policy not updated yet)"
