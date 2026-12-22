@@ -440,6 +440,22 @@ def earlier_voice(song: Song, f: Features, onset: float) -> float | None:
     return None
 
 
+def held_voice(song: Song, bar: int, until: float) -> float | None:
+    """Position (bars from beat0) from which verse 1's voice (``vocal_onset``) is heard at the entry bar ``bar``, a
+    pickup before it at most, and goes on to ``until``: voice on CALLS_SHARE of the beats in between, the first of them
+    voiced. None when it is not: a few calls and a long wait are not singing."""
+    song = match_stems(song)[0]
+    onset = vocal_onset(song, features(song))
+    if onset is None:
+        return None
+    start = max(onset, bar - PICKUP_MAX_BEATS / BEATS)
+    first, on = _sung_beats(song)
+    voiced = on[max(int(np.floor(start * BEATS)) - first, 0) : max(int(until * BEATS) - first, 0)]
+    if not len(voiced) or not voiced[:2].any() or voiced.mean() < CALLS_SHARE:
+        return None
+    return float(start)
+
+
 def fullness_db(f: Features, bar: int) -> float:
     """Level of the mix over the eight bars from ``bar``."""
     bar = int(np.clip(bar, 0, max(f.bars - FULLNESS_BARS, 0)))

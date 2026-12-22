@@ -49,6 +49,10 @@ Our 8 bars replace the song's own instrumental opening. A song with vocals enter
 sung phrase, at most 1 bar earlier for a pickup, however long or full its opening is. From the file's start to the first
 sung phrase there are at most 9 bars. `file_check` cannot see this, so `groove_build` checks it from the vocal stem and
 reports it as `instrumental_start`. The opening is allowed, and often best, as the source of our intro's loop.
+The first sung phrase is the first real line of the matched lyrics, or the voice stem's own reading when that line
+starts late: verse 1's voice is heard at the entry bar (a pickup before it at most) and goes on to the line. Lyrics often
+miss an "oh" or a repeated call, and a line can be written to start a bar in. Not after a scene (DJAI-487).
+
 Songs with no vocals keep their start, or their first full-groove phrase.
 
 ## Phrase (DJAI-479)

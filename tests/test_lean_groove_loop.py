@@ -515,3 +515,19 @@ def test_the_replacement_keeps_to_what_the_verse_plays():
     groove = gl.build(song, verse_bar=16)
     assert "opening_replaced" in groove.report and groove.report["usable"]
     assert all(16 <= w < 24 for w, *_ in groove.report["segments"])       # not the louder, bassier part after it
+
+
+@pytest.mark.parametrize("sung,line,held", [
+    (range(8, 32), 10.0, 8.0),       # sung from the entry, the lyrics' line starts two bars in
+    (range(12, 32), 12.0, None),     # nobody sings before the line
+    (range(8, 32), 8.0, None),       # the line starts at the entry: nothing to add
+])
+def test_a_voice_held_from_the_entry_to_a_late_line_is_found(sung, line, held):
+    song = make_song(32, lambda k: FULL + (("vocals",) if k in sung else ()))
+    found = gl.held_voice(song, 8, line)
+    assert found is None if held is None else found == pytest.approx(held, abs=0.1)
+
+
+def test_a_call_and_a_long_wait_are_not_held_singing():
+    song = make_song(32, lambda k: FULL + (("vocals",) if k == 8 or k >= 16 else ()))
+    assert gl.held_voice(song, 8, 16.0) is None

@@ -704,9 +704,17 @@ def song_drift(song: Song) -> Check:
 
 
 def sung_from(song: Song, groove: Groove, loop: Groove | None) -> tuple[bool, float | None]:
-    """``(known, vocal_onset_bar)`` as ``groove_loop`` found it; None when the song is not sung."""
+    """``(known, vocal_onset_bar)`` as ``groove_loop`` found it; None when the song is not sung.
+
+    With matched lyrics it is the first real line, so a film scene or called-out words before it are not the singing. A
+    line can also start late: the song sings on the entry bar without words the lyrics match ("oh", a repeated call, a
+    line written to start a bar in). The song's own vocal stem then says so: a voice held from the entry to that line.
+    Not after a scene, where what is heard before the line is the talk."""
     if song.report.get("first_real"):
-        return True, float(song.report["first_real"]["at"])     # what is heard earlier is not the song's singing
+        line = float(song.report["first_real"]["at"])
+        entry = (loop or groove).entry_bar
+        held = None if song.report.get("scene") else _module("groove_loop").held_voice(song, entry, line)
+        return True, line if held is None else held
     try:
         entry = (loop or groove).report.get("entry") or _module("groove_loop").choose_entry(song, **_verse(song))
         return True, entry["vocal_onset_bar"]
