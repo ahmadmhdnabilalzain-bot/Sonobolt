@@ -75,8 +75,8 @@ These rules come before "Phrase" where they differ.
 1. Verse 1 is never cut, moved or skipped. The section map (lyrics matched to the file) says where it starts; the first
    sustained sung phrase is the fallback, and the report says which one was used.
 2. The song's own opening is the first choice of material for our 8 bars. Exactly 8 bars: played as it is. Shorter: the
-   opening is extended to 8 with its own phrase. Longer: the last 8 bars, running into verse 1 without a cut (whole
-   opening against last 8 is an open question to the owner).
+   opening is extended to 8 with its own phrase. Longer: the last 8 bars, running into verse 1 without a cut
+   (DJAI-484).
 3. Where the opening has no full beat, a beat is added under it: the song's own drum bars first, a made beat only when the
    song has no drums. Its melody is not replaced by a loop from later in the song.
 4. A verse 1 without drums gets the same beat under it, from its first bar until the song's own drums enter, so the beat
