@@ -35,6 +35,7 @@ CEILING_DBTP = -1.0  # true peak allowed in the decoded MP3 (INTROS-V3 acceptanc
 TRIM_MARGIN_DB = 0.15  # lands under the ceiling although the next encode's overshoot differs a little
 ENCODE_TRIES = 4  # each try removes the measured excess; more than this means something else is wrong
 NAME_MAX = 180  # characters of a file name, safe on every file system once a folder is in front
+NAME_BYTES = 200  # and UTF-8 bytes: Linux stops at 255, Arabic letters take two, CJK three
 # Where rekordbox places time 0 of a CBR MP3 with an "Info" header, relative to a gapless decoder (ffmpeg, whose
 # timeline every time in this package uses): the Info frame played as silence (1152 samples) plus encoder delay (576)
 # plus decoder delay (529) = 2257 samples at 44.1 kHz. Two independent third-party measurements agree (about 51 ms and
@@ -106,7 +107,8 @@ def file_name(tags: dict, source_stem: str, *, number: int | None = None) -> str
         )
     head = f"{number:02d}" if number is not None else ""
     name = " - ".join(p for p in (head, body) if p) or "intro"
-    return name[:NAME_MAX].rstrip(" .") + ".mp3"
+    name = name[:NAME_MAX].encode()[:NAME_BYTES].decode("utf-8", "ignore")
+    return name.rstrip(" .") + ".mp3"
 
 
 def _encode(

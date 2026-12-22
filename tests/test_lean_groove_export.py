@@ -6,6 +6,7 @@ import subprocess
 import sys
 import types
 import xml.etree.ElementTree as ET
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -218,3 +219,13 @@ def test_a_second_path_to_the_source_is_not_overwritten(tmp_path):
     before = source.read_bytes()
     rep = groove_export.export(_edit(_noise(1.0, 0.1)), source, tmp_path, number=7, recheck=False)
     assert source.read_bytes() == before and rep["name"].endswith("(Intro).mp3")
+
+
+def test_long_non_latin_tags_still_make_a_file(tmp_path):
+    source = _source(tmp_path, cover=False, tags=False)
+    tagged = tmp_path / "ar.mp3"
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-i", str(source), "-metadata", "title=" + "\u0623" * 120,
+         "-metadata", "artist=" + "\u0628" * 60, str(tagged)], check=True)  # fmt: skip
+    rep = groove_export.export(_edit(_noise(1.0, 0.1)), tagged, tmp_path / "out", suffix=True, recheck=False)
+    assert Path(rep["path"]).is_file() and len(rep["name"].encode()) <= 255
