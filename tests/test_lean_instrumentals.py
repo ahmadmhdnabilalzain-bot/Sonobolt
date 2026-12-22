@@ -77,7 +77,19 @@ def test_instrumental_is_analysed_and_can_be_mixed(tmp_path, monkeypatch, form, 
     occ = rec["chorus"]["occurrences"]
     assert occ and all(0 <= o["start_bar"] < o["end_bar"] <= 40 for o in occ)
     st = LeanEngine().structure(work)                 # raises when the DJ edit cannot be planned
-    assert st.get("choruses") and st.get("mix_chorus")
+    assert st.get("choruses") and st.get("mix_chorus") and st["verse1"] is None
+
+
+@pytest.mark.parametrize("style", ["chorus", "outro"])
+def test_an_instrumental_can_be_mixed_in_the_other_styles(tmp_path, monkeypatch, style):
+    """These styles read the vocal onset of ``vocal_entry``, which an instrumental does not have."""
+    from djai.lean import cli
+    monkeypatch.setattr(A, "transcribe", _no_words)
+    monkeypatch.setattr(cli, "beat_check", lambda *a, **k: {})           # the beat model is not installed here
+    mix, work, stems = _prepare(tmp_path, _song(40, "parts", "none"))
+    A.analyze(mix, work, given_stems=stems)
+    deck, _ = cli.build_deck(mix, work, last=False, style=style)
+    assert "vocal_after_intro_s" not in deck.info["quality"]
 
 
 def test_the_upgrade_keeps_the_mix_points_and_the_planner_can_read_the_song(tmp_path, monkeypatch):
@@ -100,6 +112,29 @@ def test_loudest_part_is_the_mix_point():
     db[24:32] = db[48:56] = -10.0
     out = loudest_phrases({"mix_db": db, "nbars": 64}, 0)
     assert [(o["start_bar"], o["end_bar"]) for o in out["occurrences"]] == [(24, 32), (48, 56)]
+
+
+def test_the_loudest_opening_is_left_as_lead_in():
+    from djai.lean.sections import loudest_phrases
+    db = np.full(48, -20.0)
+    db[0:8] = -5.0
+    db[24:32] = db[32:40] = -10.0
+    out = loudest_phrases({"mix_db": db, "nbars": 48}, 0)
+    assert [o["start_bar"] for o in out["occurrences"]] == [24, 32]
+
+
+def test_a_sung_entry_with_too_few_words_falls_back_to_level(monkeypatch):
+    """Under 30 words there are no lyrics to search by: no repeated section, or only ones before the entry, is not a
+    refusal."""
+    from djai.lean import sections as S
+    n = 48
+    feat = {"chroma": np.ones((n, 48)) / np.sqrt(48), "mix_db": np.zeros(n), "vocal_active": np.ones(n, bool), "nbars": n}
+    few = [["la"]] * 29 + [[] for _ in range(n - 29)]
+    assert S.mix_points(feat, few, cue=0)["evidence"] == "energy_only"
+    early = {"occurrences": [{"start_bar": 0, "end_bar": 8}], "evidence": "chroma_energy", "window_bars": 8}
+    monkeypatch.setattr(S, "find_choruses", lambda *a, **k: early)           # only before the entry: trimmed away
+    out = S.mix_points(feat, few, cue=16)
+    assert out["evidence"] == "energy_only" and out["occurrences"][0]["start_bar"] == 24
 
 
 def test_a_sung_song_keeps_its_old_search_and_old_refusal(monkeypatch):

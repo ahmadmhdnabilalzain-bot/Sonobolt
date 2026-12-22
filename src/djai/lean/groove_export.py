@@ -15,6 +15,7 @@ Limits:
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import tempfile
@@ -35,6 +36,7 @@ CEILING_DBTP = -1.0  # true peak allowed in the decoded MP3 (INTROS-V3 acceptanc
 TRIM_MARGIN_DB = 0.15  # lands under the ceiling although the next encode's overshoot differs a little
 ENCODE_TRIES = 4  # each try removes the measured excess; more than this means something else is wrong
 NAME_MAX = 180  # characters of a file name, safe on every file system once a folder is in front
+NAME_BYTES = 200  # and UTF-8 bytes: Linux stops at 255, Arabic letters take two, CJK three
 # Where rekordbox places time 0 of a CBR MP3 with an "Info" header, relative to a gapless decoder (ffmpeg, whose
 # timeline every time in this package uses): the Info frame played as silence (1152 samples) plus encoder delay (576)
 # plus decoder delay (529) = 2257 samples at 44.1 kHz. Two independent third-party measurements agree (about 51 ms and
@@ -42,6 +44,7 @@ NAME_MAX = 180  # characters of a file name, safe on every file system once a fo
 REKORDBOX_MP3_OFFSET_S = 2257 / 44100
 TEXT_TAGS = ("title", "artist", "album")  # copied to the MP3
 HINT_TAGS = ("genre", "language")  # read for beat_layer only, never written
+_CONTROL = re.compile(r"[\x00-\x1f\x7f\ud800-\udfff\ufffe\uffff]+")  # not allowed in XML
 
 
 def read_tags(path: str | Path) -> dict:
@@ -56,7 +59,7 @@ def read_tags(path: str | Path) -> dict:
             "format_tags:stream_tags:stream=codec_type",
             "-of",
             "json",
-            str(path),
+            str(Path(path).absolute()),  # a leading "-" or "name:" is not an option or protocol
         ],
         capture_output=True,
         check=True,
@@ -67,9 +70,8 @@ def read_tags(path: str | Path) -> dict:
     # Ogg keeps tags on the audio stream, everything else on the container: the container wins
     sources = [s.get("tags", {}) for s in streams if s.get("codec_type") == "audio"]
     for tags in [*sources, info.get("format", {}).get("tags", {})]:
-        merged.update(
-            {k.lower(): str(v).strip() for k, v in tags.items() if str(v).strip()}
-        )
+        clean = {k.lower(): _CONTROL.sub(" ", str(v)).strip() for k, v in tags.items()}
+        merged.update({k: v for k, v in clean.items() if v})
     result = {k: merged[k] for k in (*TEXT_TAGS, *HINT_TAGS) if k in merged}
     year = re.search(
         r"(?:19|20)\d\d",
@@ -106,7 +108,8 @@ def file_name(tags: dict, source_stem: str, *, number: int | None = None) -> str
         )
     head = f"{number:02d}" if number is not None else ""
     name = " - ".join(p for p in (head, body) if p) or "intro"
-    return name[:NAME_MAX].rstrip(" .") + ".mp3"
+    name = name[:NAME_MAX].encode()[:NAME_BYTES].decode("utf-8", "ignore")
+    return name.rstrip(" .") + ".mp3"
 
 
 def _encode(
@@ -177,7 +180,7 @@ def export(
     Returns ``{path, name, tags, true_peak_dbtp, trim_db, peak_ok, beat1_s, entry_s, duration_s, bpm, checks}``;
     times are on the gapless-decoded timeline. ``checks`` is None without ``recheck``.
     """
-    source, out_dir = Path(source), Path(out_dir)
+    source, out_dir = Path(source).absolute(), Path(out_dir).absolute()  # ffmpeg reads "-x" and "a:" wrongly
     out_dir.mkdir(parents=True, exist_ok=True)
     found = read_tags(source)
     tags = {k: found[k] for k in TEXT_TAGS if k in found}
@@ -187,31 +190,30 @@ def export(
         tags["TYER"] = found["year"]  # ID3v2.3 year frame
     tags["TBPM"] = str(int(round(edit.bpm)))
     target = out_dir / file_name(found, source.stem, number=number)
-    if target.resolve() == source.resolve():  # original audio is never overwritten
+    if target.exists() and target.samefile(source):  # original audio is never overwritten, whatever the spelling
         target = target.with_name(f"{target.stem} (Intro).mp3")
     audio = np.asarray(edit.audio, np.float32)
-    peak = float(np.max(np.abs(audio))) if len(audio) else 0.0
-    trim_db = (
-        min(0.0, CEILING_DBTP - TRIM_MARGIN_DB - 20 * np.log10(peak))
-        if peak > 0
-        else 0.0
-    )
+    if not (np.isfinite(audio).all() and np.any(audio)):
+        raise ValueError("the edit audio is empty, silent or holds NaN: no file written")
+    trim_db = min(0.0, CEILING_DBTP - TRIM_MARGIN_DB - 20 * np.log10(float(np.abs(audio).max())))
     cover = bool(found.get("cover"))
-    with tempfile.TemporaryDirectory() as tmp:
-        wav = Path(tmp) / "edit.wav"
+    # built aside and moved in whole: a failure leaves nothing that looks like a delivery
+    with tempfile.TemporaryDirectory(dir=out_dir, prefix=".export-") as tmp:
+        wav, part = Path(tmp) / "edit.wav", Path(tmp) / "part.mp3"
         for attempt in range(ENCODE_TRIES):
             audio_io.save_wav(wav, audio * np.float32(10 ** (trim_db / 20)), edit.rate)
             try:
-                _encode(wav, source, target, tags, cover)
+                _encode(wav, source, part, tags, cover)
             except subprocess.CalledProcessError:
                 if not cover:
                     raise
                 cover = False  # a cover ffmpeg cannot copy must not cost the file
-                _encode(wav, source, target, tags, cover)
-            true_peak = audio_io.true_peak_dbtp(target)
+                _encode(wav, source, part, tags, cover)
+            true_peak = audio_io.true_peak_dbtp(part)
             if true_peak <= CEILING_DBTP or attempt == ENCODE_TRIES - 1:
                 break
             trim_db -= true_peak - CEILING_DBTP + TRIM_MARGIN_DB
+        os.replace(part, target)
     return {
         "path": str(target),
         "name": target.name,

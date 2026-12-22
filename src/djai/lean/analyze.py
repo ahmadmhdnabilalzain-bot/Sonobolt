@@ -17,7 +17,7 @@ from .ears.stemcheck import stem_check_record
 from .filehash import sha256_file
 from .grid import Grid, build_grid, estimate_beats, resolve_half_bar_phase
 from .lyrics import bar_tokens, transcribe
-from .sections import bar_features, first_vocal_bar, mix_points
+from .sections import NO_VOCAL_ENTRY, bar_features, first_vocal_bar, mix_points
 
 STEMS = ("drums", "bass", "other", "vocals")
 LOSSLESS_SUFFIXES = (".wav", ".flac", ".aif", ".aiff")      # containers that can hold a lossless master
@@ -287,7 +287,7 @@ def analyze(path: str | Path, work: str | Path, *, asr_model: str = "large-v3-tu
         sung = first_vocal_bar(feat, tokens)
     except ValueError:                      # nobody sings: an instrumental, not a failure
         sung = None
-        cue, entry = 0, {"note": "no sustained vocal entry"}
+        cue, entry = 0, {"note": NO_VOCAL_ENTRY}
     else:
         sung, entry = refine_entry(stems["vocals"], grid, sung, SAMPLE_RATE)
         cue = sung

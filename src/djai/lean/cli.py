@@ -60,7 +60,7 @@ def edit_quality(deck: Deck, tl: dict, stems: dict, grid, rate: int) -> dict:
          "pickup_s": tl["pickup_frames"] / rate}
     q.update(beat_check(deck, rate))
     entry = deck.info.get("vocal_entry") or {}
-    if entry:
+    if "onset_s" in entry:          # an instrumental records only a note
         # where the first vocal sounds relative to the end of the intro (0 = right on it)
         q["vocal_after_intro_s"] = round(float(entry["onset_s"] - grid.bars[deck.info["cue_bar"]]), 2)
         q["vocal_pickup"] = bool(entry.get("pickup"))
@@ -521,6 +521,16 @@ def main(argv=None) -> None:
         from . import intro_anchor, intro_render       # deferred: pull the analysis modules
         if args.action == "build" and (args.out is None or args.full_intro):
             ap.error("intros build needs --out and has no --full-intro (the full-intro file is not rendered yet)")
+        if args.engine == "groove":
+            unused = [flag for flag, given in (
+                ("--energy", args.energy != "club"), ("--analysis", args.analysis is not None),
+                ("--bass", args.bass != "auto"), ("--tease", args.tease != "tease"),
+                ("--family", args.family is not None), ("--margin", args.margin is not None)) if given]
+            if args.action != "build":
+                ap.error("--engine groove is for intros build; intros plan shows the v2 anchor")
+            if unused:
+                ap.error(f"--engine groove has no {', '.join(unused)} (v2 options)")
+        names: set[str] = set()                        # groove files of this batch
         for s in args.songs:
             try:
                 if args.action == "plan":
@@ -528,7 +538,8 @@ def main(argv=None) -> None:
                         s, args.stems / s.stem, family=args.family, margin=args.margin, full_intro=args.full_intro)))
                 elif args.engine == "groove":
                     from . import groove_build             # deferred: the groove stages pull scipy and soxr
-                    print(groove_build.format_build(groove_build.build_song(s, args.stems / s.stem, args.out)))
+                    print(groove_build.format_build(groove_build.build_song(
+                        s, args.stems / s.stem, args.out, number=_free_number(s, names))))
                 else:
                     print(intro_render.format_build(intro_render.build_song(
                         s, args.stems / s.stem, args.out, level=args.energy, family=args.family, margin=args.margin,
@@ -565,6 +576,22 @@ def main(argv=None) -> None:
     else:
         render_songs(args)
     remove_scratch(args, before)
+
+
+def _free_number(song: Path, names: set[str]) -> int | None:
+    """None, or a track number for a song whose tags would give it the file name of an earlier song of the batch: the groove
+    export names files by artist and title and overwrites. The name it will get is added to ``names``."""
+    from . import groove_export             # deferred: as groove_build
+    try:
+        tags = groove_export.read_tags(song)
+    except Exception:          # noqa: BLE001 - unreadable tags: build_song says what is wrong with the file
+        tags = {}
+    number, n = None, 0
+    while (name := groove_export.file_name(tags, song.stem, number=number).lower()) in names:
+        n += 1
+        number = n
+    names.add(name)
+    return number
 
 
 def _scratch_files(out: Path) -> dict[Path, int]:

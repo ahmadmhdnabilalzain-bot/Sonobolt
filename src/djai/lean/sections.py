@@ -176,6 +176,14 @@ def find_choruses(feat: dict, tokens: list[list[str]] | None, window: int = 8) -
     return best
 
 
+NO_VOCAL_ENTRY = "no sustained vocal entry"     # ``vocal_entry.note`` of a song nobody sings; its first_vocal_bar is 0
+
+
+def is_instrumental(record: dict) -> bool:
+    """Nobody sings in this analysis record: its ``first_vocal_bar`` 0 is no cue and starts no verse."""
+    return (record.get("vocal_entry") or {}).get("note") == NO_VOCAL_ENTRY
+
+
 MIN_SUNG_WORDS = 30          # the word count under which the chorus search has no lyrics to go on (``find_choruses``)
 NO_REPEAT = "No repeated vocal section found"
 

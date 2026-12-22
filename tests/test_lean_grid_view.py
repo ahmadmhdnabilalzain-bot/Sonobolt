@@ -125,3 +125,27 @@ def test_picture_is_phone_width_with_an_arabic_title(tmp_path):
 def test_bad_tempo_is_refused():
     with pytest.raises(ValueError):
         grid_view.measure(np.zeros(R * 4, np.float32), bpm=0)
+
+
+def test_picture_shows_readings_far_off_the_grid(tmp_path, monkeypatch):
+    import matplotlib.pyplot as plt
+
+    audio = _drums(shift=lambda bar: 55, voice=False)
+    m = grid_view.measure(audio, bpm=BPM, beat1_s=BEAT1)
+    assert min(w["offset_ms"] for w in m["windows"]) > 45
+    limits = []
+    monkeypatch.setattr(plt, "close", lambda fig: limits.append(fig.axes[-1].get_ylim()))
+    grid_view.picture(m, audio, tmp_path / "late.png")
+    low, high = limits[0]
+    assert all(low < w["offset_ms"] < high for w in m["windows"])
+
+
+def test_a_pass_on_part_of_the_file_says_so():
+    audio = _drums(voice=False).copy()
+    half = len(audio) // 2
+    audio[half:] = np.random.default_rng(3).standard_normal(len(audio) - half).astype(np.float32) * 0.05
+    m, checks = _checks(audio)
+    got = f"{m['windows_judged']} of {len(m['windows'])}"
+    assert m["windows_judged"] < len(m["windows"])
+    for name in ("grid_drift", "grid_offset"):
+        assert checks[name].passed and checks[name].judged and got in checks[name].why

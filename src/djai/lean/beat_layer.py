@@ -36,7 +36,9 @@ HIT_MIN = {
     "kick": 0.45,
     "snare": 0.45,
     "hat": 0.35,
-}  # share of the band's loud (p95) rise that counts as a hit
+}  # share of the band's loud rise (p99 over time, see _Drums.onsets) that counts as a hit
+SELDOM_S = 4.0  # an instrument that is there at all hits at least this often (a bar at 60 BPM)
+LOUD_OF_STRONG = 0.5  # the loud rise is at least this share of the strong hits'; p99 reads 0.43-0.95 when it works
 BAND_FLOOR_DB = (
     -35.0
 )  # a band this far under the whole drum stem holds no instrument of its own
@@ -281,12 +283,16 @@ class _Drums:
         env = self.env[role]
         step = max(int(0.012 * self.rate), 1)
         rise = np.maximum(env - np.concatenate((np.zeros(step), env[:-step])), 0)
-        loud = np.percentile(rise[::64], 99.0)
+        peaks, _ = find_peaks(rise, distance=int(MIN_GAP_S[role] * self.rate))
+        if not len(peaks):
+            return np.zeros(0, int), np.zeros(0)
+        # a snare once or twice a slow bar fills under 1 % of the time: the percentile then reads the hats' leak
+        seldom = max(int(np.ceil(self.n / (SELDOM_S * self.rate))), 1)
+        strong = float(np.median(np.sort(rise[peaks])[-seldom:]))
+        loud = max(np.percentile(rise[::64], 99.0), LOUD_OF_STRONG * strong)
         if loud <= 0:
             return np.zeros(0, int), np.zeros(0)
-        peaks, _ = find_peaks(
-            rise, height=HIT_MIN[role] * loud, distance=int(MIN_GAP_S[role] * self.rate)
-        )
+        peaks = peaks[rise[peaks] >= HIT_MIN[role] * loud]
         times = [attack(self.att[role], int(p), self.rate, LOOK_BACK_S[role]) for p in peaks]
         keep = [
             (p if t is None else t, min(rise[p] / loud, 1.0))
@@ -353,7 +359,7 @@ def _no_click(m: np.ndarray) -> np.ndarray:
     out = m.copy()
     kick, snare = m[:, 0] > 0, m[:, 1]
     alone = snare[~kick & (snare > 0)]
-    shared = snare[kick & (snare > 0)]
+    shared = snare[kick]  # kicks without a snare hit count as 0: they show that the kick does not click through
     need = max(0.55, 0.8 * float(np.median(alone)) if len(alone) else 0.0,
                1.35 * float(np.percentile(shared, 20)) if len(shared) else 0.0)
     out[:, 1][kick & (snare < need)] = 0
@@ -506,14 +512,16 @@ def _pick(
     }[role]
     if role == "snare" and snare_is == "tek":
         category = "perc_other"
-    pool = [
-        e
-        for e in lib.entries_for(category)
-        if not e.uncertain and e.license in ("CC0-1.0", "unknown")
-    ]
 
+    def free(name):
+        return [e for e in lib.entries_for(name) if not e.uncertain and e.license in ("CC0-1.0", "unknown")]
+
+    pool = free(category)
+    if category == "perc_other":  # the category also holds log and talking drums, which play notes
+        pool = [e for e in pool if "darbuka" in e.name]
     if not pool and role == "snare":  # a library without hand drums or snares: a clap will do
-        pool = [e for e in lib.entries_for("clap") if not e.uncertain]
+        snare_is = "clap"
+        pool = free("clap")
 
     def fits(e):
         if role == "kick":
@@ -571,9 +579,8 @@ def _place(
     if cut:
         fade = min(int(0.0005 * rate), n)
         seg[:fade] *= np.linspace(0, 1, fade)[:, None]
-    if cut + n < len(hit):
-        fade = min(int(0.005 * rate), n)
-        seg[-fade:] *= np.linspace(1, 0, fade)[:, None]
+    fade = min(int(0.005 * rate), n)  # always: samples also stop while they still ring
+    seg[-fade:] *= np.linspace(1, 0, fade)[:, None]
     out[a : a + n] += seg
 
 
@@ -651,6 +658,9 @@ def make_beat(
             warnings.append(f"no usable pattern in the song and no known family ({family or 'none given'}): a neutral "
                             "pulse with no backbeat was used; pass family= (for example 'arabic') and listen")
     lib = _resolve(library)
+    named = library or os.environ.get("DJAI_SOUND_LIB")
+    if named and not isinstance(library, sounds.SoundLibrary) and not Path(named).is_dir():
+        warnings.append("the sound library folder is missing: synthesised drums were used")
     root = fundamental(song.stems["bass"], rate)
     rng = np.random.default_rng(seed)
     picks, layers = {}, {}
@@ -762,7 +772,7 @@ def _hit_level(
 ) -> float:
     """RMS in dB of ``x`` over the ``length_s`` after each hit."""
     n = int(length_s * rate)
-    parts = [x[t : t + n] for t in times if t < len(x)]
+    parts = [x[max(t, 0) : t + n] for t in times if t < len(x)]
     return _db(np.concatenate(parts)) if parts else -120.0
 
 
@@ -862,7 +872,7 @@ class _StemCheck:
         ``t``, and the shift that best lays the sample's rise on the stem's. None: the stem shows no hit to judge."""
         rate, song, groove = self.song.rate, self.song, self.groove
         period = groove.window_bars * song.bar
-        at = song.at(groove.window_bar) + t - int(round(int(t // period) * period))
+        at = song.at(groove.window_bar) + t - int(round(int(max(t, 0) // period) * period))
         before, after, reach = int(0.05 * rate), int(0.08 * rate), int(0.06 * rate)
         if at - before - reach < 0:  # the first bar of the song: pad with the silence before it
             stem, at = np.pad(self.stem, (before + reach, 0)), at + before + reach
@@ -915,7 +925,9 @@ def reinforce(
         return unchanged("the groove names no song window, so no hit can be checked against the drum stem")
     rate = song.rate
     drums = _groove_drums(groove, song)[0]
-    d = _Drums(drums, rate)
+    # the end of the loop leads into its start: without it beat 1 has no rise to time and is placed 6 ms late
+    lead = min(int(0.2 * rate), len(drums))
+    d = _Drums(np.concatenate((drums[-lead:], drums)), rate)
     lib = _resolve(library)
     total = _db(groove.audio)
     drum_low = _band(_mono(drums), rate, *BANDS["kick"])
@@ -923,12 +935,15 @@ def reinforce(
     add = np.zeros_like(base)
     info: dict = {}
     for role in ("kick", "snare"):
-        times = d.onsets(role)[0]
+        times, strength = d.onsets(role)
+        near = times >= lead - int(SEARCH_S * rate)  # a hit just before frame 0 is beat 1's
+        times, strength = times[near] - lead, strength[near]
+        found = times
         if (
             role == "snare"
         ):  # a kick's click also reaches the snare band: keep hits with real mid energy
             level = np.array(
-                [_hit_level(d.env["snare"], [t], rate, 0.04) for t in times]
+                [_hit_level(d.env["snare"], [t + lead], rate, 0.04) for t in times]
             )
             times = times[level > np.percentile(level, 75) - 6] if len(times) else times
         detected = times
@@ -967,7 +982,7 @@ def reinforce(
         if not len(times):
             info[role] = {"added": False, "reason": "no hit can be placed", "dropped": dropped}
             continue
-        velocity = d.onsets(role)[1][np.isin(d.onsets(role)[0], times)]
+        velocity = strength[np.isin(found, times)]
         layer = np.zeros_like(base)
         for t, v in zip(times, velocity):
             _place(layer, hit, onset, t + lag, sign * (0.7 + 0.3 * v), rate)

@@ -43,6 +43,11 @@ DRIFT_LIMIT_MS = 15.0  # INTROS-V3 acceptance 1
 STEP_GAIN = 0.5  # a jump is believed only if it halves what a line alone leaves unexplained
 STEP_LIMIT_MS = 20.0  # a jump between the windows before and after one point
 BPM_TOL = 0.03  # 60 ms over four minutes at 128 BPM
+STRAY_BEATS, STRAY_RUN = 32, 4  # another tempo or meter must hold over this many windows of this many beats
+STRAY_LAGS = (2.7, 6.3)  # repeats looked for, in beats: from 48 % faster to 36 % slower, and bars of 3 (or 6)
+STRAY_CORR = 0.35  # a repeat weaker than this proves nothing
+STRAY_RATIO = 0.6  # the 4- and 8-beat repeats against the best one; 13 synthetic 4/4 patterns stay over 0.95
+STRAY_KICK = 0.5  # kick attacks against the file's usual (compressed: 20 dB under): a drumless riff repeats as it likes
 JUDGED_MIN = 0.3  # below this share of windows the tempo is "not verified", which fails
 START_LIMIT_MS = 20.0  # first sound: beat 1 belongs at 10 ms (INTROS-V3), decoding already removes the MP3 delay
 START_BEAT_MS = 60.0  # how near the file's start the folded beat of the first bars must peak (an onset reads late)
@@ -76,9 +81,10 @@ CROP_BAND = (200.0, 2000.0)  # where a sung or played lead note lives
 PEAK_LIMIT_DBTP = -1.0
 CHORD_LO_HI = (60.0, 2000.0)  # where bass and chords are read from the full mix
 CHORD_MARGIN = 0.06  # chord changes must favour another beat over beat 1 by this share (see check_switch)
+STILL_BAR = 0.02  # harmony this alike from bar to bar (one held chord, or drums alone: at most 0.005 on synthetic music)
+STILL_BEAT = 0.15  # ... that also changes less than this on every beat of the bar has no chord changes to read
 DRUM_LEAN = 0.05  # kick or snare parity needed before an odd-beat shift is believed
 PEAK_TAPS = 16  # samples each side for the interpolation
-PEAK_POINTS = 20000  # largest samples looked between: enough for a clipped master
 MONO_LIMIT_DB = -3.0  # bass level of the mono sum against the stereo channels
 
 
@@ -245,6 +251,39 @@ def fit_step(t: np.ndarray, ms: np.ndarray, w: np.ndarray) -> tuple[np.ndarray, 
     return best[1], best[2], best[3]
 
 
+def stray_stretch(env: np.ndarray, bpm: float) -> tuple[float, float] | None:
+    """``(start in seconds, beats of the ``bpm`` grid after which the music repeats)`` of the first long stretch whose
+    beat clearly does not repeat every 4 (or 8) beats of the grid: another tempo, or not 4/4. None when there is none.
+    Comparing windows cannot see this: hits of a tempo in a simple ratio to ``bpm`` fall into the same places again.
+    A stretch whose beats meet the grid again after 4 or 8 beats (half, double, 3 to 4, 5 to 4) still looks right.
+    Set on synthetic patterns only."""
+    beat = 60.0 / bpm * ASR / HOP
+    size, near = int(STRAY_BEATS * beat), 2
+    soft = np.array([np.convolve(band, np.ones(5) / 5, "same") for band in env])  # 15 ms: one attack is one hump
+    lo, hi = int(STRAY_LAGS[0] * beat), int(STRAY_LAGS[1] * beat)
+    weight = np.array(BAND_WEIGHT)[:, None]
+    starts = range(0, soft.shape[1] - size + 1, int(WIN_STEP * beat))
+    kick = np.array([np.sort(soft[0, a : a + size])[-STRAY_BEATS:].mean() for a in starts])  # its attacks
+    run: list[tuple[int, float]] = []
+    for a, drums in zip(starts, kick > STRAY_KICK * np.median(kick) if len(kick) else kick):
+        x = soft[:, a : a + size]
+        x = x - x.mean(axis=1, keepdims=True)
+        x = x / (np.sqrt((x * x).mean(axis=1, keepdims=True)) + 1e-9)
+        spec = np.abs(np.fft.rfft(x, 2 * size, axis=1)) ** 2
+        corr = np.fft.irfft((spec * weight).sum(axis=0))[: size // 2]
+        corr /= corr[0] * (1.0 - np.arange(len(corr)) / size) + 1e-9
+        bar = max(corr[int(k * beat) - near : int(k * beat) + near + 2].max() for k in (BEATS, 2 * BEATS))
+        lag = lo + int(np.argmax(corr[lo:hi]))
+        found = drums and corr[lag] > STRAY_CORR and bar < STRAY_RATIO * corr[lag]
+        if not found or (run and abs(lag / run[0][1] - 1.0) > 0.01):
+            run = []
+        if found:
+            run.append((a, float(lag)))
+        if len(run) == STRAY_RUN:
+            return run[0][0] * HOP / ASR, run[0][1] / beat
+    return None
+
+
 def timing(mono: np.ndarray, bpm: float | None = None) -> dict:
     """Independent tempo and drift of mono audio at ``ASR``. ``bpm`` only narrows the search to within 2 %."""
     env = onset_envelopes(mono)
@@ -281,7 +320,8 @@ def timing(mono: np.ndarray, bpm: float | None = None) -> dict:
     ms = np.unwrap(ms, period=beat_ms)  # whole beats are the same phase
     coef, jump, k = fit_step(t[ok], ms, np.minimum(support[ok], 3.0))
     rest = ms - coef[0] - coef[1] * t[ok] - np.where(np.arange(len(ms)) >= k, jump, 0.0)
-    return dict(bpm=b * (1.0 - coef[1] / 1000.0), frac=float(ok.mean()), t=t[ok], ms=rest, jump=jump, step=k)
+    return dict(bpm=b * (1.0 - coef[1] / 1000.0), frac=float(ok.mean()), t=t[ok], ms=rest, jump=jump, step=k,
+                stray=stray_stretch(env, b))
 
 
 def check_tempo(mono: np.ndarray, bpm: float | None) -> tuple[Check, float]:
@@ -325,6 +365,16 @@ def check_tempo(mono: np.ndarray, bpm: float | None) -> tuple[Check, float]:
             f"The beat slips {abs(drift):.0f} ms {'late' if drift > 0 else 'early'} by bar "
             f"{int(at * found / 240) + 1} ({_clock(at)}); {share}.",
             at,
+        )
+    if r["stray"]:
+        where, beats = r["stray"]
+        return check(
+            False,
+            None,
+            None,
+            f"From about bar {int(where * found / 240) + 1} ({_clock(where)}) the beat repeats every {beats:.1f} beats of "
+            f"the {found:.0f} BPM grid, not every 4: another tempo, or not 4/4.",
+            where,
         )
     if abs(found - round(found)) > BPM_TOL or (
         bpm is not None and abs(found - bpm) > BPM_TOL
@@ -436,6 +486,20 @@ def chord_votes(chroma: np.ndarray, start: int = 0) -> np.ndarray:
     return votes / (votes.sum() + 1e-9)
 
 
+def chords_move(chroma: np.ndarray, start: int) -> bool:
+    """False when the harmony from beat ``start`` stands still, so ``chord_votes`` would only share out the small colour
+    changes the drums make on every bar. A chord loop of one bar moves inside the bar, a longer one between bars."""
+    pairs = chroma[start:-1] + chroma[start + 1:]
+    pairs = pairs / (np.linalg.norm(pairs, axis=1, keepdims=True) + 1e-9)
+
+    def change(lag):                                               # per beat, how unlike the music ``lag`` beats on
+        return 1 - (pairs[:-lag] * pairs[lag:]).sum(axis=1)
+
+    inside = change(2)
+    between = max(change(lag).mean() for lag in (BEATS, 2 * BEATS))
+    return bool(between > STILL_BAR or max(inside[k::BEATS].mean() for k in range(BEATS)) > STILL_BEAT)
+
+
 def switch_offset(chroma: np.ndarray, low: np.ndarray, high: np.ndarray, start: int) -> int:
     """Beats after the grid's beat 1 at which the song after ``start`` really counts "1"; 0 when nothing says so.
     Chord changes must clearly favour that beat. For an odd offset the drums must agree: the kick on that beat and
@@ -467,6 +531,9 @@ def check_switch(mono: np.ndarray, bpm: float, intro_bars: int) -> Check:
     if len(chroma) < start + 4 * BEATS:
         return Check("switch_on_bar", False, None, 0.0, "The song after the switch is too short to judge its bar lines.",
                      at, bar, judged=False)
+    if not chords_move(chroma, start):
+        return Check("switch_on_bar", False, None, 0.0, "The harmony after the switch never changes, so its bar lines "
+                     "cannot be read from it.", at, bar, judged=False)
     off = switch_offset(chroma, low, high, start)
     if off:
         return Check("switch_on_bar", False, float(off), 0.0,
@@ -617,17 +684,22 @@ def spike_scores(x: np.ndarray, rate: int) -> np.ndarray:
     size = 1 << 15
     err = np.zeros_like(x)
     order = 16
-    for a in range(0, len(x) - size + 1, size):
+    starts = list(range(0, len(x) - size + 1, size))
+    if starts and starts[-1] + size < len(x):
+        starts.append(len(x) - size)  # the rest of the file: one more block, overlapping the one before
+    done = 0
+    for a in starts:
         seg = x[a : a + size]
+        fresh, done = done - a, a + size  # frames of this block an earlier one has judged
         r = np.array([seg[: size - k] @ seg[k:] for k in range(order + 1)])
         if r[0] < 1e-9:
             continue
         r[0] *= 1.0001
         toeplitz = r[np.abs(np.subtract.outer(np.arange(order), np.arange(order)))]
         coef = np.r_[1.0, -np.linalg.solve(toeplitz, r[1:])]
-        err[a : a + size] = lfilter(coef, [1.0], x[max(0, a - order) : a + size])[
-            -size:
-        ]
+        err[a + fresh : a + size] = lfilter(
+            coef, [1.0], x[max(0, a - order) : a + size]
+        )[-size:][fresh:]
     power = np.concatenate(([0.0], np.cumsum(err * err)))
 
     def around(half):
@@ -898,26 +970,18 @@ def check_crop(mono: np.ndarray, bpm: float, intro_bars: int) -> Check:
 
 
 def true_peak_dbtp(x: np.ndarray) -> tuple[float, int]:
-    """Four-times interpolated peak in dBTP and the frame it is at. Only the points between the largest samples (within
-    6 dB of the top, at most ``PEAK_POINTS`` per channel) are interpolated, with a windowed sinc."""
+    """Four-times interpolated peak in dBTP and the frame it is at. Every sample is looked at: in a clipped master
+    millions share the top level, and the peak between two of them can be anywhere."""
     taps = np.arange(-PEAK_TAPS, PEAK_TAPS + 1)
-    offsets = np.array([0.0, 0.25, 0.5, 0.75])[:, None]
-    kernel = np.sinc(taps[None, :] - offsets) * np.kaiser(len(taps) + 2, 6.0)[1:-1]
+    window = np.kaiser(len(taps) + 2, 6.0)[1:-1]
     best, frame = 0.0, 0
     for channel in x.T:
-        padded = np.pad(np.asarray(channel, dtype=np.float64), PEAK_TAPS + 1)
-        mag = np.abs(padded)
-        at = np.flatnonzero(mag >= 0.5 * mag.max())
-        if len(at) > PEAK_POINTS:
-            at = at[np.argpartition(mag[at], -PEAK_POINTS)[-PEAK_POINTS:]]
-        at = np.unique(np.r_[at - 1, at])                          # the peak may lie either side of a large sample
-        at = at[(at >= PEAK_TAPS) & (at < len(padded) - PEAK_TAPS)]
-        if not len(at):
-            continue
-        peaks = np.abs(padded[at[:, None] + taps] @ kernel.T).max(axis=1)
-        k = int(np.argmax(peaks))
-        if peaks[k] > best:
-            best, frame = float(peaks[k]), int(at[k]) - PEAK_TAPS - 1
+        padded = np.pad(np.asarray(channel, dtype=np.float64), PEAK_TAPS)
+        for offset in (0.0, 0.25, 0.5, 0.75):
+            peaks = np.abs(np.convolve(padded, (np.sinc(taps - offset) * window)[::-1], "valid"))
+            k = int(np.argmax(peaks))
+            if peaks[k] > best:
+                best, frame = float(peaks[k]), k
     return float(20 * np.log10(best + 1e-12)), frame
 
 
@@ -986,6 +1050,9 @@ def check(
                 "The file is empty, silent or shorter than two seconds.", judged=True
             )
         ]
+    if not np.isfinite(x).all():                                   # else every number below is nan and says nothing
+        at = float(np.argmin(np.isfinite(x).all(axis=1)) / rate)
+        return [Check("audio", False, None, None, f"The file is damaged: samples that are not numbers from {_clock(at)}.", at)]
     mid = x.mean(axis=1).astype(np.float64)
     g = np.gcd(ASR, rate)
     mono = resample_poly(mid, ASR // g, rate // g) if rate != ASR else mid
