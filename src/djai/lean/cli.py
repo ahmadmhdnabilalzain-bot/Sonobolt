@@ -362,9 +362,9 @@ def edit_warnings(r: dict) -> list[str]:
 def played_minutes(rec: dict, ov: int = 8, *, style: str = "chorus",
                    work_dir: Path | None = None) -> float:
     """Approximate time a song occupies in a set: intro + cue..end of chorus 2
-    (``style='djedit'`` with ``work_dir``: intro + verse 1..chorus 2)."""
+    (``style`` 'djedit' or 'groove' with ``work_dir``: intro + verse 1..chorus 2, in the song's own order)."""
     bars = rec["grid"]["bars"]
-    if style == "djedit" and work_dir is not None:
+    if style in ("djedit", "groove") and work_dir is not None:
         try:
             w = djedit.load_words(work_dir, rec)
             ep = djedit.plan_edit(djedit.load_structure(work_dir, rec, w, mode=SECTIONS), rec, grid_of(rec), words=w)
@@ -387,6 +387,17 @@ def edit_span_s(rec: dict, work_dir: Path) -> float | None:
                                       words=w).played_s)
     except (ValueError, KeyError, FileNotFoundError):
         return None
+
+
+def set_input_error(songs: list[Path], work: Path) -> str | None:
+    """Why ``set`` cannot run on these inputs, said before the slow analysis: the planner (``setplan.song_profile``) finds
+    a song at ``<root>/tracks/<two-digit number>``."""
+    if work.name != "tracks":
+        return f"--work must be a folder named tracks (got {work.name}): the set planner looks for WORK/../tracks/NN"
+    wrong = [p.name for p in songs if not (p.stem.isascii() and p.stem.isdigit() and p.stem == f"{int(p.stem):02d}")]
+    if wrong:
+        return f"song files must be named by number, 01, 02, ... (got {', '.join(wrong)})"
+    return None
 
 
 def run_set(args) -> dict:
@@ -612,6 +623,9 @@ def main(argv=None) -> None:
         return
     before = _scratch_files(args.out)
     if args.cmd == "set":
+        problem = set_input_error(args.songs, args.work)
+        if problem:
+            ap.error(problem)
         run_set(args)
         remove_scratch(args, before)
         return

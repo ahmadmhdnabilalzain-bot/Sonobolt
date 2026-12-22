@@ -44,3 +44,16 @@ def test_prepare_does_not_offer_the_groove_style(tmp_path, capsys):
     with pytest.raises(SystemExit):
         cli.main(["prepare", "one.mp3", "--work", str(tmp_path), "--out", str(tmp_path), "--style", "groove"])
     assert "--style" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("song, work, said", [("01.mp3", "work", "named tracks"), ("one.mp3", "tracks", "named by number"),
+                                              ("1.mp3", "tracks", "named by number")])
+def test_set_refuses_inputs_its_planner_cannot_find_before_any_analysis(tmp_path, capsys, monkeypatch, song, work, said):
+    monkeypatch.setattr(cli, "analyze", lambda *a, **k: pytest.fail("the slow analysis ran first"))
+    with pytest.raises(SystemExit):
+        cli.main(["set", song, "--work", str(tmp_path / work), "--out", str(tmp_path / "out")])
+    assert said in capsys.readouterr().err
+
+
+def test_set_accepts_numbered_songs_in_a_tracks_folder(tmp_path):
+    assert cli.set_input_error([tmp_path / "01.mp3", tmp_path / "42.flac"], tmp_path / "tracks") is None
