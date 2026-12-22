@@ -135,21 +135,24 @@ KEY_RELATION_SCORE = {"same": 1.0, "adjacent": 0.85, "relative": 0.8, "diagonal"
 
 # ---------------------------------------------------------------- key
 
-def estimate_key(stems_or_mix, rate: int, *, profile: str = "krumhansl",
+def estimate_key(stems_or_mix, rate: int, *, profile: str = "fitted",
                  hop_length: int = 2048) -> dict:
-    """Estimate the global key from a CQT chromagram.
+    """Estimate the global key.
 
     ``stems_or_mix``: either a dict of stems (``other`` + ``bass`` are summed
-    when present — the harmonic stems, without drums/vocal vibrato) or a mix
-    array (frames,) / (frames, channels). The time-summed chroma is Pearson-
-    correlated with the 24 rotations of the major/minor ``profile``.
+    when present: the harmonic stems, without drums and vocal vibrato) or a mix
+    array (frames,) / (frames, channels).
 
-    ``confidence`` = best minus second-best correlation. It is a heuristic margin
-    (relative major/minor and fifth neighbours are inherently close), not a
-    probability.
+    ``profile="fitted"`` (default) is ``analysis.key_model``: tuning-corrected
+    peak chroma, bass chroma and triad votes scored by weights fitted on openly
+    licensed labelled audio. ``"krumhansl"`` and ``"temperley"`` keep the older
+    CQT chroma x key-profile correlation (``hop_length`` applies to it only).
+
+    ``confidence`` = how far the best key is ahead of the second (0-1). It is a
+    heuristic margin, not a probability. ``mode_certain`` is False when the
+    material does not behave like a major or minor scale; the tonic is then the
+    useful part of the answer.
     """
-    import librosa     # deferred: librosa is heavy, only key detection needs it
-
     if isinstance(stems_or_mix, dict):
         parts = [stems_or_mix[k] for k in ("other", "bass") if k in stems_or_mix]
         if not parts:
@@ -159,27 +162,72 @@ def estimate_key(stems_or_mix, rate: int, *, profile: str = "krumhansl",
     else:
         y = to_mono(stems_or_mix)
     y = en.to_rate(np.asarray(y, np.float32), rate)
+    if profile == "fitted":
+        return _fitted_key(y)
+    return _profile_key(y, profile, hop_length)
+
+
+def _silent_key() -> dict:
+    return {"key": None, "tonic": None, "mode": None, "camelot": None, "confidence": 0.0,
+            "correlation": 0.0, "runner_up": None, "method": "silent input"}
+
+
+def _key_result(best: tuple, second: tuple, confidence: float, vec: np.ndarray, method: str) -> dict:
+    """The shared return shape; ``best`` and ``second`` are (correlation, tonic, mode)."""
+    (r1, t1, m1), (r2, t2, m2) = best, second
+    return {"key": f"{PITCHES[t1]} {m1}", "tonic": PITCHES[t1], "mode": m1,
+            "camelot": camelot_code(t1, m1), "confidence": round(confidence, 4),
+            "correlation": round(r1, 4),
+            "runner_up": {"key": f"{PITCHES[t2]} {m2}", "camelot": camelot_code(t2, m2),
+                          "correlation": round(r2, 4)},
+            "chroma": [round(float(v), 4) for v in vec / vec.max()],
+            "method": method}
+
+
+def _fitted_key(y: np.ndarray) -> dict:
+    from .analysis import key_model as km      # deferred: scipy filters load only for key detection
+
+    if not np.any(np.abs(y) > 1e-6):
+        return _silent_key()
+    blocks = km.blocks_of(km.spectral_peaks(y))
+    summary = km.pool(blocks)
+    if summary is None:
+        return _silent_key()
+    share = km.softmax(km.key_scores(summary)).ravel()
+    order = np.argsort(-share)
+    vec = summary["chroma"] + 0.6 * summary["bass"]
+    major, minor = KEY_PROFILES["krumhansl"]
+    picks = []
+    for i in order[:2]:
+        t, mode = int(i % 12), ("major" if i < 12 else "minor")
+        r = float(np.corrcoef(vec, np.roll(major if mode == "major" else minor, t))[0, 1])
+        picks.append((r, t, mode))
+    out = _key_result(picks[0], picks[1], float(share[order[0]] - share[order[1]]), vec,
+                      "tuning-corrected peak chroma, bass chroma and triad votes x fitted weights "
+                      "(analysis.key_model); confidence = best-minus-second margin (heuristic)")
+    evidence = km.mode_evidence(summary, blocks, picks[0][1], picks[0][2])
+    out.update({"tuning_cents": round(float(blocks["tuning_cents"]), 1),
+                "mode_certain": evidence["certain"], "mode_evidence": evidence})
+    return out
+
+
+def _profile_key(y: np.ndarray, profile: str, hop_length: int) -> dict:
+    import librosa     # deferred: librosa is heavy, only key detection needs it
+
     chroma = librosa.feature.chroma_cqt(y=y, sr=ANALYSIS_RATE, hop_length=max(512, hop_length),
                                         bins_per_octave=36, norm=None)
     vec = chroma.sum(axis=1)
     if not np.any(vec > 0):
-        return {"key": None, "tonic": None, "mode": None, "camelot": None, "confidence": 0.0,
-                "correlation": 0.0, "runner_up": None, "method": "silent input"}
+        return _silent_key()
     major, minor = KEY_PROFILES[profile]
     scores = []
     for mode, prof in (("major", major), ("minor", minor)):
         for t in range(12):
             scores.append((float(np.corrcoef(vec, np.roll(prof, t))[0, 1]), t, mode))
     scores.sort(key=lambda s: -s[0])
-    (r1, t1, m1), (r2, t2, m2) = scores[0], scores[1]
-    return {"key": f"{PITCHES[t1]} {m1}", "tonic": PITCHES[t1], "mode": m1,
-            "camelot": camelot_code(t1, m1), "confidence": round(r1 - r2, 4),
-            "correlation": round(r1, 4),
-            "runner_up": {"key": f"{PITCHES[t2]} {m2}", "camelot": camelot_code(t2, m2),
-                          "correlation": round(r2, 4)},
-            "chroma": [round(float(v), 4) for v in vec / vec.max()],
-            "method": f"chroma_cqt (36 bins/oct, hop {max(512, hop_length)}) x {profile} profiles; "
-                      "confidence = best-minus-second correlation margin (heuristic)"}
+    return _key_result(scores[0], scores[1], scores[0][0] - scores[1][0], vec,
+                       f"chroma_cqt (36 bins/oct, hop {max(512, hop_length)}) x {profile} profiles; "
+                       "confidence = best-minus-second correlation margin (heuristic)")
 
 
 # ---------------------------------------------------------------- energy

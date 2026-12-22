@@ -1,18 +1,20 @@
 """Record block `key` (PR-4, docs/analysis/ANALYSIS-SPEC.md, section 3).
 
-Camelot code, traditional name with a fixed spelling rule, a correlation margin (a heuristic, never a
-probability), the runner-up and an ambiguity flag. The estimator is `setplan.estimate_key` (chroma CQT x
-Krumhansl-Kessler profiles); no second method is added because none has been measured better.
+Camelot and Open Key codes, traditional name with a fixed spelling rule, the runner-up, a margin and a
+certainty word (heuristics, never probabilities), an ambiguity flag, whether major/minor fits at all
+(`mode_status`), the tuning offset and key changes with bar positions. The estimator is `setplan.estimate_key`,
+which runs `key_model` (fitted weights; accuracy in docs/analysis/measurements/key.md).
 
 Spelling rule (`SPELLING`): the spelling with the fewest accidentals in its key signature. Major:
 C Db D Eb E F F# G Ab A Bb B. Minor: C C# D D# E F F# G G# A Bb B. Where flats and sharps tie (six each)
 sharps win: F# major, D# minor.
 
 `build(ctx)` reads `profile.json` (written by `setplan.song_profile`, which already ran `estimate_key` on
-the played section) and does not touch audio. `from_estimate` and `estimate` are the pure parts.
+the played section) and touches audio only through `ctx.audio_loader`, when one is given. `from_estimate` and
+`estimate` are the pure parts.
 
 Second method (BUILD-LIST 38, finding 349 K1): `estimate_edm` is an independent key estimate beside the
-Krumhansl one: a long-window STFT peak chroma, a tuning-offset estimate that is applied before folding to pitch
+primary one: a long-window STFT peak chroma, a tuning-offset estimate that is applied before folding to pitch
 classes, EDM-oriented hand-built profiles (tonic and fifth heavy, flat-seventh minor) and a bass chroma whose
 weight is 0. It is reported as `key.second_method` with `key.method_agreement` (same / relative / fifth /
 diagonal / other). The two methods are NOT voted together: the primary fields never change because of it.
@@ -21,6 +23,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from .key_notation import to_open_key
 from .schema import status_block
 
 MAJOR_NAMES = ("C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
@@ -28,10 +31,12 @@ MINOR_NAMES = ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "Bb", "B")
 SPELLING = {"major": MAJOR_NAMES, "minor": MINOR_NAMES}
 
 # runner-up within this margin AND a relative or fifth-neighbour key => ambiguous. A chosen constant, not
-# calibrated on labelled songs (none exist yet); revisit with the PR-4 measurement.
+# calibrated (see the measurement note).
 AMBIGUOUS_MARGIN = 0.10
-METHOD = ("chroma_cqt 36 bins/oct x Krumhansl-Kessler profiles on OTHER+BASS stems, played section; "
-          "margin = best minus second correlation (heuristic, not a probability)")
+# margin below LOW => "low", from HIGH => "high"; chosen on the tuning half of the labelled audio
+CERTAINTY_LOW, CERTAINTY_HIGH = 0.20, 0.60
+METHOD = ("tuning-corrected peak chroma, bass chroma and triad votes x fitted weights on OTHER+BASS stems, "
+          "played section; margin = how far the best key leads the second (heuristic, not a probability)")
 
 
 def camelot_from_key(tonic_pc: int, mode: str) -> str:
@@ -71,6 +76,23 @@ def _relation(a: str, b: str) -> str:
     return "other"
 
 
+def certainty_of(margin: float) -> str:
+    return "low" if margin < CERTAINTY_LOW else ("high" if margin >= CERTAINTY_HIGH else "medium")
+
+
+def open_key_of(camelot: str) -> str:
+    return to_open_key(*key_from_camelot(camelot))
+
+
+def mode_fields(evidence: dict) -> dict:
+    """`mode_status` for the block: 'uncertain' means only the tonic should be relied on."""
+    out = {"mode_status": "clear" if evidence["certain"] else "uncertain", "mode_evidence": evidence}
+    if not evidence["certain"]:
+        out["mode_note"] = ("neither major nor minor fits well (" + ", ".join(evidence["reasons"])
+                            + "); rely on the tonic, the code shown is the nearer of the two")
+    return out
+
+
 def describe(camelot: str) -> dict:
     pc, mode = key_from_camelot(camelot)
     return {"camelot": camelot_from_key(pc, mode), "traditional": traditional_name(pc, mode),
@@ -88,16 +110,69 @@ def from_estimate(est: dict) -> dict:
     runner, ambiguous = None, False
     if ru and ru.get("camelot"):
         rel = _relation(base["camelot"], ru["camelot"])
-        runner = {**describe(ru["camelot"]), "relation": rel}
+        runner = {**describe(ru["camelot"]), "open_key": open_key_of(ru["camelot"]), "relation": rel}
         ambiguous = rel in ("relative", "fifth") and margin < AMBIGUOUS_MARGIN
-    return {**base, "enharmonic": base["traditional"], "margin": round(margin, 4), "runner_up": runner,
-            "ambiguous": ambiguous, "changes": [], "method": METHOD}
+    out = {**base, "open_key": open_key_of(camelot), "enharmonic": base["traditional"],
+           "margin": round(margin, 4), "certainty": certainty_of(margin), "runner_up": runner,
+           "ambiguous": ambiguous, "changes": [], "method": METHOD}
+    if est.get("tuning_cents") is not None:
+        out["tuning_cents"] = est["tuning_cents"]
+    if est.get("mode_evidence"):
+        out.update(mode_fields(est["mode_evidence"]))
+    return out
 
 
 def estimate(stems_or_mix, rate: int) -> dict:
     """Run `setplan.estimate_key` and return the record block."""
     from ..setplan import estimate_key
     return from_estimate(estimate_key(stems_or_mix, rate))
+
+
+def _harmonic_sum(stems_or_mix, rate: int) -> np.ndarray:
+    """The signal `estimate_key` listens to: other+bass of a stems dict (else every stem), or the mix."""
+    from .. import energy as en
+    from ..audio_io import to_mono
+    if isinstance(stems_or_mix, dict):
+        parts = [stems_or_mix[k] for k in ("other", "bass") if k in stems_or_mix] or list(stems_or_mix.values())
+        n = min(len(p) for p in parts)
+        y = sum(to_mono(p)[:n] for p in parts)
+    else:
+        y = to_mono(stems_or_mix)
+    return en.to_rate(np.asarray(y, np.float32), rate)
+
+
+def key_changes(segments: list[dict], bars=None) -> list[dict]:
+    """Change points between `key_model.key_track` segments, each at the nearest bar line when bars are known."""
+    bars = np.asarray(bars if bars is not None else [], float)
+    rows = []
+    for prev, seg in zip(segments, segments[1:]):
+        code = camelot_from_key(seg["tonic"], seg["mode"])
+        row = {"at_s": seg["start_s"], "camelot": code, "open_key": open_key_of(code),
+               "traditional": traditional_name(seg["tonic"], seg["mode"]),
+               "from_camelot": camelot_from_key(prev["tonic"], prev["mode"])}
+        if len(bars):
+            i = int(np.argmin(np.abs(bars - seg["start_s"])))
+            row.update({"bar": i, "bar_s": round(float(bars[i]), 3)})
+        rows.append(row)
+    return rows
+
+
+def whole_song(loader, dur_s: float, camelot: str, bars=None) -> dict:
+    """Fields that need the whole song: tuning, major/minor fit of the reported key, key changes."""
+    from . import key_model as km
+    try:
+        y = _harmonic_sum(*loader(0.0, float(dur_s)))
+        if not np.any(np.abs(y) > 1e-6):
+            return {}
+        blocks = km.blocks_of(km.spectral_peaks(y))
+        summary = km.pool(blocks)
+        if summary is None:
+            return {}
+        return {**mode_fields(km.mode_evidence(summary, blocks, *key_from_camelot(camelot))),
+                "tuning_cents": round(float(blocks["tuning_cents"]), 1),
+                "changes": key_changes(km.key_track(blocks), bars)}
+    except Exception as exc:                        # extra fields must not break the primary key
+        return {"changes_error": f"{type(exc).__name__}: {exc}"}
 
 
 WINDOW_S = 30.0
@@ -319,6 +394,9 @@ def build(ctx) -> dict:
         basis, spans = spans_for(caches.get("structure"), dur)
         if spans:
             block.update(section_keys(loader, spans, basis))
+        if dur:
+            bars = ((caches.get("analysis") or {}).get("grid") or {}).get("bars")
+            block.update(whole_song(loader, dur, block["camelot"], bars))
         block.update(second_opinion(loader, dur, block["camelot"]))
     segs = key_segments(((ctx.caches or {}).get("music") or {}).get("key"))
     if segs and "status" not in block:
