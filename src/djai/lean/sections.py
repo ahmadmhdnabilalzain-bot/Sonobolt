@@ -76,14 +76,20 @@ def _dice(a: Counter, b: Counter) -> float:
     return 2 * sum((a & b).values()) / (na + nb)
 
 
+TOO_SHORT = "Track too short for chorus search"
+
+
 def find_choruses(feat: dict, tokens: list[list[str]] | None, window: int = 8) -> dict:
+    """Chorus occurrences. A file with fewer than ``3 * window - 1`` bars (23 for the usual 8) has too little to
+    compare: the answer then holds no occurrence, ``evidence`` None and the ``reason``."""
     C = feat["chroma"]
     n = feat["nbars"]
-    S = C @ C.T
     L = window
     starts = np.arange(0, n - L + 1)
     if len(starts) < 2 * L:
-        raise ValueError("Track too short for chorus search")
+        return {"occurrences": [], "evidence": None, "window_bars": L, "length_bars": 0,
+                "reason": f"{TOO_SHORT}: {n} bars, at least {3 * L - 1} needed"}
+    S = C @ C.T
     diag = np.full((len(starts), len(starts)), np.nan)
     for i in starts:
         for j in starts:
@@ -202,11 +208,15 @@ def loudest_phrases(feat: dict, anchor: int, window: int = 8) -> dict:
 
 def mix_points(feat: dict, tokens: list[list[str]], cue: int | None) -> dict:
     """``find_choruses`` + ``refine_boundaries``. ``cue`` is the first main vocal bar, None when nobody sings. A song with no
-    vocal entry or too few words to search by is never refused for lacking a chorus: ``loudest_phrases`` stands in."""
+    vocal entry or too few words to search by is never refused for lacking a chorus: ``loudest_phrases`` stands in.
+    A file too short to search gets ``find_choruses``' empty answer with its ``reason``: no stand-in is invented."""
     anchor = cue or 0
     unsung = cue is None or sum(len(t) for t in tokens) < MIN_SUNG_WORDS
     try:
-        chorus = refine_boundaries(find_choruses(feat, tokens), feat, tokens, phrase_anchor=anchor)
+        found = find_choruses(feat, tokens)
+        if found.get("reason"):
+            return found
+        chorus = refine_boundaries(found, feat, tokens, phrase_anchor=anchor)
     except ValueError as exc:
         if not unsung or str(exc) != NO_REPEAT:
             raise

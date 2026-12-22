@@ -418,14 +418,17 @@ def upgrade_analysis(work_dir: str | Path, *, mix_path: str | Path | None = None
     # --- grid
     on_t, on_s = drum_onsets(stems["drums"], rate)
     strong = on_t[on_s >= np.percentile(on_s, 50)] if len(on_s) else on_t
-    g0 = build_grid(b0, d0, duration)
-    g, rinfo = refine_grid(g0, b0, d0, alt_beats=alt_b, onsets=strong, mode="auto")
+    level = v1.get("tempo_level")          # absent in a record from before the level was chosen
+    min_bar_s = level["min_bar_s"] if level else 1.5
+    g0 = build_grid(b0, d0, duration, min_bar_s=min_bar_s)
+    g, rinfo = refine_grid(g0, b0, d0, alt_beats=alt_b, onsets=strong, mode="auto", min_bar_s=min_bar_s)
     rinfo.pop("bars", None)
     g, snap = snap_offset(g, stems["drums"], rate)
     # static or dynamic, by the stability table (spec 3.3); a locked static grid is re-checked, a failure
     # turns the track dynamic (curve grid, drum snap applied again)
     snap_s = snap["offset_ms"] / 1000 if snap.get("applied") else 0.0
-    g, mode = BG.decide(g0, b0, d0, g, rinfo, onsets=strong, alt_beats=alt_b, snap_offset_s=snap_s)
+    g, mode = BG.decide(g0, b0, d0, g, rinfo, onsets=strong, alt_beats=alt_b, snap_offset_s=snap_s,
+                        min_bar_s=min_bar_s)
     mode["stability"]["drum_offsets_8bar_ms"] = [round(x, 2) for x in
                                                  BG.drum_offsets_by_window(g.beats, strong, g.beats_per_bar)]
     # timing reports on the final grid (reported, not applied: the grid is not moved by them)
@@ -560,6 +563,7 @@ def upgrade_analysis(work_dir: str | Path, *, mix_path: str | Path | None = None
         "stems": v1["stems"],
         "grid": g.to_json(),
         "grid_drum_snap": snap,
+        **({"tempo_level": level} if level else {}),
         "lyrics": {"model": asr.get("model"), "language": asr.get("language"),
                    "language_probability": asr.get("language_probability"), "words": len(asr["words"])},
         "bars": {"mix_db": feat["mix_db"].round(2).tolist(),

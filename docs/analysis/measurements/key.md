@@ -125,3 +125,24 @@ The ANALYSIS-SPEC row that calls S-KEY "MIT" covers the code only.
 - Measured on full mixes; the engine passes separated stems, which was not measured.
 - Major and minor only; modes (Dorian, Phrygian, maqam) get a tonic and the nearer of the two codes.
 - Relative major/minor is still the most common error on AAM (20 %).
+
+## Re-measured after the merge (22 Dec 2026): no change made
+Same method (`estimate_key` on the current code), GuitarSet and Freesound loops fetched again; Essentia
+`KeyExtractor` (default settings, test tool only) on the same files.
+
+| Exact % | tune | held-out | Essentia tune | Essentia held-out |
+|---|---|---|---|---|
+| GuitarSet (180 / 180) | 73.9 | 60.0 | 59.4 | 42.8 |
+| Freesound loops (89 / 81) | 62.9 | 45.7 | 62.9 | **70.4** |
+| AAM key runs (222 / 216, 160 songs) | 78.8 | 72.7 | not run | not run |
+
+- The baseline's failure (a minor song read as the major on the same tonic) is gone where it was seen: the
+  engine got all 32 `synth_hard` songs and the 12 AAM scoreboard songs right. Held-out minor read as parallel
+  major: GuitarSet 0 of 60, loops 4 of 42.
+- The scoreboard's 24 GuitarSet excerpts: 62.5 % (baseline run 37.5 %), Essentia 54.2 %.
+- Through separated stems (OTHER+BASS, what the engine passes), held-out, mix -> stems: GuitarSet every third
+  excerpt (60) 51.7 -> 51.7; loops (75 of 81) 46.7 -> 49.3. Stems do not cost accuracy.
+- Tried and not kept: adding a key-profile correlation to the fitted scores, and refitting the weights with two
+  more chroma summaries (five-fold on the tuning half: no gain; held-out within 1.5 points).
+- Still weak: the loops, where Essentia is far ahead on the held-out half but level on the tuning half. Nothing
+  measured on the tuning half points to a fix. No full commercial songs with key labels were measured.

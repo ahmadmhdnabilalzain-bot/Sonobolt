@@ -120,3 +120,30 @@ music start was on the right bar in all 20, with and without stems.
 - Fills have no open labels; only synthetic ones are tested.
 - Real audio, real drops, Arabic rhythms and odd meters are unmeasured. Grids not in 4/4 get no pattern fills.
 - About 0.2 s of CPU per 2-minute song for `analyze_phrases` (16 kHz input, one core), decoding not included.
+
+## Short files (22 Dec 2026)
+`sections.find_choruses` needs at least 23 bars (three windows of 8, less one). Below that it no longer raises: it
+returns no occurrence, `evidence` null and a `reason`; `mix_points` passes that on and invents no stand-in, so
+`analyze` finishes. Checked on synthetic 4, 16 and 22 bar cases and one GuitarSet excerpt run through the whole
+engine. Not checked: the web flow with a short song. The renderer refuses a song without a chorus as an exit, so such
+a song is now dropped at render (or plays last) where it used to be left out at analysis.
+
+## Phrase boundaries through the whole engine (22 Dec 2026): no change made
+Engine grid and waveform, not annotated bars (`tools.analysis.engine_run`, speech model `tiny`; boundaries within
+0.5 s, mean per song).
+
+| Set | tune F | held-out F |
+|---|---|---|
+| `synth_hard` (16 / 16) | 0.647 | 0.617 |
+| AAM scoreboard songs (6 / 6) | 0.756 | 0.711 |
+| AAM 2001-2160, annotated bars (80 / 80) | 0.804 | 0.793 |
+
+The AAM baseline of 0.31 (SCOREBOARD.md) predates the phrase engine. On `synth_hard` the usual miss is the line
+between verse and chorus, where only the chord loop and a melody change. The lowest AAM and odd-meter songs also
+have low downbeat scores (a grid matter).
+
+Tried and not kept (chosen on tune): refitting the weights; a cost on 12 and 16 bar phrases; new change curves.
+The best candidate (4-bar high-band change and bar-by-bar chord loop change added, threshold and length cost
+raised) gave tune 0.647 -> 0.694 (`synth_hard`) and 0.804 -> 0.815 (AAM), but held-out 0.617 -> 0.640
+(`synth_hard`, 2 songs better, none worse) and 0.793 -> 0.786 (AAM annotated bars, 11 better, 15 worse).
+No real recordings with section labels under a usable licence were available.

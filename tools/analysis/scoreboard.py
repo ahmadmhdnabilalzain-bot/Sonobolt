@@ -200,7 +200,7 @@ def markdown(report: dict) -> str:
             for m, (label, _) in S.METRICS.items() if m in engine["all"]["metrics"]])
     short = sum(E.SHORT_NOTE in s["notes"] for s in programs[ENGINE]["songs"])
     if short:
-        lines += ["", f"{short} short files were analysed without the chorus search (the engine refuses them)."]
+        lines += ["", f"{short} short files had no chorus search (too few bars to compare)."]
     failed = [s for s in programs[ENGINE]["songs"] if s["errors"]]
     if failed:
         lines += ["", f"### Songs with a failed engine step ({len(failed)})", ""]
