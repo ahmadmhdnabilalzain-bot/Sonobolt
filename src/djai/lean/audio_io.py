@@ -57,12 +57,19 @@ def decode_to_wav(src: str | Path, wav: str | Path) -> None:
                    check=True)
 
 
+def _ebur128(path: str | Path, options: str) -> list[str]:
+    """Report lines of FFmpeg's ebur128 filter. The per-frame log goes to ``verbose`` (hidden here): ``quiet`` only exists
+    since FFmpeg 6, and older ones then report a peak of -inf, which would pass every ceiling."""
+    done = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(path), "-map", "0:a:0", "-af",
+                           f"ebur128={options}framelog=verbose", "-f", "null", "-"], capture_output=True, text=True)
+    if done.returncode:
+        raise RuntimeError(f"FFmpeg could not measure the loudness: {done.stderr.strip()[-300:]}")
+    return [line.strip() for line in done.stderr.splitlines()]
+
+
 def true_peak_dbtp(path: str | Path) -> float:
     """EBU R128 true peak of a file via FFmpeg's ebur128 filter."""
-    out = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(path), "-af",
-                          "ebur128=peak=true:framelog=quiet", "-f", "null", "-"],
-                         capture_output=True, text=True).stderr
-    lines = [l.strip() for l in out.splitlines()]
+    lines = _ebur128(path, "peak=true:")
     for i, line in enumerate(lines):
         if line.startswith("True peak:"):
             for nxt in lines[i + 1:i + 3]:
@@ -72,11 +79,7 @@ def true_peak_dbtp(path: str | Path) -> float:
 
 
 def integrated_lufs(path: str | Path) -> float:
-    out = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(path), "-af",
-                          "ebur128=framelog=quiet", "-f", "null", "-"],
-                         capture_output=True, text=True).stderr
-    for line in out.splitlines():
-        line = line.strip()
+    for line in _ebur128(path, ""):
         if line.startswith("I:"):
             return float(line.split()[1])
     raise RuntimeError("FFmpeg did not report integrated loudness")
