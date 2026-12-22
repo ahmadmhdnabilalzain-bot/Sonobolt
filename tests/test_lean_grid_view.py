@@ -95,6 +95,15 @@ def test_step_at_the_switch_fails():
     assert not checks["grid_switch"].passed and checks["grid_switch"].bar == 9
 
 
+def test_late_hats_over_drums_on_the_grid_are_not_a_step_at_the_switch():
+    late = _drums(kick_beats=(), voice=False, seed=1, shift=lambda bar: 18 if 8 <= bar < 24 else 0)
+    kicks = _drums(kick_beats=(0, 2), hats=False)
+    kicks[: int((BEAT1 + 8 * 4 * T) * R)] = 0                       # they come in with the song
+    m, checks = _checks(kicks + late)
+    assert m["switch_step_ms"] is None and "disagree" in m["switch_why_not"]
+    assert not checks["grid_switch"].judged
+
+
 def test_syncopated_kick_is_information_not_a_fault():
     m, checks = _checks(_drums(kick_beats=(0, 2), hats=False, voice=False))
     assert m["kick_share_by_beat"][0] > 0.9 and m["kick_share_by_beat"][1] < 0.1

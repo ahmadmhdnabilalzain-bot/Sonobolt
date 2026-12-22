@@ -227,6 +227,7 @@ def _timing(grid: _Grid, intro_beats: int) -> dict:
     after = min(intro_beats + WIN_BARS * BEATS, grid.beats)
     head, tail = grid.readings(0, intro_beats), grid.readings(intro_beats, after)
     intro = place(head, 0, intro_beats)
+    entry = place(tail, intro_beats, after)
     song_windows = [
         place(
             grid.readings(a + intro_beats, b + intro_beats),
@@ -240,6 +241,8 @@ def _timing(grid: _Grid, intro_beats: int) -> dict:
     step, step_why = _merge(
         both, {k: min(_weight(head[k]), _weight(tail[k])) for k in both}
     )
+    if len(tail) > 1 and entry["offset_ms"] is None:        # late hats over drums on the grid: the song's own feel
+        step, step_why = None, f"after it {entry['why_not']}"
 
     def middle(items):
         got = [w["offset_ms"] for w in items if w["offset_ms"] is not None]
