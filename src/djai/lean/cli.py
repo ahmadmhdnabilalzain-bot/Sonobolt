@@ -60,7 +60,7 @@ def edit_quality(deck: Deck, tl: dict, stems: dict, grid, rate: int) -> dict:
          "pickup_s": tl["pickup_frames"] / rate}
     q.update(beat_check(deck, rate))
     entry = deck.info.get("vocal_entry") or {}
-    if entry:
+    if "onset_s" in entry:          # an instrumental records only a note
         # where the first vocal sounds relative to the end of the intro (0 = right on it)
         q["vocal_after_intro_s"] = round(float(entry["onset_s"] - grid.bars[deck.info["cue_bar"]]), 2)
         q["vocal_pickup"] = bool(entry.get("pickup"))
@@ -111,7 +111,7 @@ log = logging.getLogger("djai.lean.cli")     # not __name__: under python -m tha
 # per-deck override keys (revise loop): which ones need the deck rebuilt
 # (cue_fill_avoid comes from render_songs, not the revise loop)
 BUILD_KEYS = ("donor_exclude", "intro_gain_db", "intro_other_db", "loop_xfade_beats",
-              "fill_db", "carry_db", "carry_bars", "max_play_s", "cue_fill_avoid")
+              "fill_db", "max_play_s", "cue_fill_avoid")
 MIX_KEYS = ("trim_db", "nudge_ms", "ride_db", "bass_min_db", "riser_db", "key_rule",
             "clash_other_db", "clash_mid_db")
 
@@ -130,7 +130,7 @@ def build_deck(path: Path, work: Path, *, last: bool, rate: int = SAMPLE_RATE,
     stems = load_stems({k: Path(v) for k, v in rec["stems"]["paths"].items()}, len(mix))
     stem_align = rec["stems"].get("alignment")      # done once, by analyze
     if style == "djedit":
-        # DJ edit: intro -> chorus copy -> verse 1 .. mix chorus (djedit.py)
+        # DJ edit: intro -> the song in its own order up to chorus 2 (djedit.py)
         deck, tl = djedit.build_edit_deck(path.stem, rec, mix, stems, grid, work, last=last, rate=rate,
                                           outro=outro, sections=SECTIONS,
                                           overrides={k: ov[k] for k in BUILD_KEYS if k in ov})
@@ -221,13 +221,12 @@ def djedit_summary(d: Deck) -> dict:
              for j in e["joins"]]
     bf = d.bar_frames
     win = pl["window_out_bars"]
-    return {"paste": pl["paste"], "segments": segs, "mix_chorus": pl["mix_chorus"],
-            "copy_of": pl["copy_of"], "exit_out_bar": pl["exit_out_bar"], "window_out_bars": win,
+    return {"segments": segs, "mix_chorus": pl["mix_chorus"],
+            "exit_out_bar": pl["exit_out_bar"], "window_out_bars": win,
             "window_out_s": [round(bf[win[0]] / SAMPLE_RATE, 3), round(bf[win[1]] / SAMPLE_RATE, 3)]
             if win[1] < len(bf) else None,
             "joins": joins, "first_words": e["first_words"], "structure_source": e["structure_source"],
-            "edit_variant": pl.get("edit_variant"), "played_s": pl.get("played_s"),
-            "full_played_s": pl.get("full_played_s"), "warnings": e["warnings"]}
+            "played_s": pl.get("played_s"), "warnings": e["warnings"]}
 
 
 def _plan_line(r: dict) -> str:
@@ -245,8 +244,7 @@ def _plan_line(r: dict) -> str:
     parts.append(f"mix-out window out bars {w[0]}-{w[1]} ({e.get('window_out_s')} s)" if w else "")
     fw = "; ".join(f"{c['block']}: '{c.get('first_word')}' {c.get('offset_beats')} beats"
                    for c in e.get("first_words", []))
-    return (f"* **{r['song']}** ({'paste' if e.get('paste') else 'no paste'}; sections: "
-            f"{e.get('structure_source')})\n  * " + "\n  * ".join(p for p in parts if p)
+    return (f"* **{r['song']}** (sections: {e.get('structure_source')})\n  * " + "\n  * ".join(p for p in parts if p)
             + (f"\n  * first words: {fw}" if fw else "")
             + (f"\n  * warnings: {'; '.join(e['warnings'])}" if e.get("warnings") else ""))
 
@@ -339,7 +337,7 @@ def edit_warnings(r: dict) -> list[str]:
 def played_minutes(rec: dict, ov: int = 8, *, style: str = "chorus",
                    work_dir: Path | None = None) -> float:
     """Approximate time a song occupies in a set: intro + cue..end of chorus 2
-    (``style='djedit'`` with ``work_dir``: intro + chorus copy + verse 1..mix chorus)."""
+    (``style='djedit'`` with ``work_dir``: intro + verse 1..chorus 2)."""
     bars = rec["grid"]["bars"]
     if style == "djedit" and work_dir is not None:
         try:
@@ -356,8 +354,8 @@ def played_minutes(rec: dict, ov: int = 8, *, style: str = "chorus",
 def edit_span_s(rec: dict, work_dir: Path) -> float | None:
     """Seconds the DJ edit plays of one song, from its intro entering under the previous song to the end of its mix
     chorus (``EditPlan.played_s``): the span the 120 s rule (``djedit.MAX_PLAY_S``) limits. None when no edit can be
-    planned. The plan already chose the richest variant that fits; a song whose shortest plan is longer still comes
-    back longer than the limit, which is how the web pipeline finds it."""
+    planned. The plan skips no section, so a song that is longer in its own order comes back longer than the limit,
+    which is how the web pipeline finds it."""
     try:
         w = djedit.load_words(work_dir, rec)
         return float(djedit.plan_edit(djedit.load_structure(work_dir, rec, w, mode=SECTIONS), rec, grid_of(rec),
@@ -434,7 +432,7 @@ def main(argv=None) -> None:
     pr.add_argument("--work", type=Path, required=True)
     pr.add_argument("--out", type=Path, required=True)
     pr.add_argument("--style", choices=STYLES, default="djedit",
-                    help="djedit (default): 8-bar intro -> chorus copy -> verse 1 .. chorus + outro; "
+                    help="djedit (default): 8-bar intro -> verse 1 .. chorus 2 + outro; "
                          "chorus/outro: 8-bar intro + song + outro after chorus 3")
     st = sub.add_parser("set", help="plan the order (BPM/key/energy) and render the whole set")
     st.add_argument("songs", nargs="+", type=Path)
@@ -493,8 +491,8 @@ def main(argv=None) -> None:
     m.add_argument("--fixed-joins", action="store_true",
                    help="no transition chooser: the old fixed 8-bar blend and tempo cut on every join")
     m.add_argument("--style", choices=STYLES, default="djedit",
-                   help="djedit (default): every song as a DJ edit (intro -> chorus copy -> verse 1 "
-                        "-> chorus), next intro under the last 8 bars of that chorus; "
+                   help="djedit (default): every song as a DJ edit (intro -> verse 1 "
+                        ".. chorus 2), next intro under the last 8 bars of that chorus; "
                         "chorus: next intro rides under the last bars of chorus 2 (DJAI-003); "
                         "outro: chorus 2 -> 8-bar outro, next intro plays under the outro")
     m.add_argument("--ceiling", type=float, default=MASTER_CEILING_DBTP, help="true-peak ceiling of the delivered file, dBTP (default -6, the owner's hard rule)")
@@ -521,6 +519,16 @@ def main(argv=None) -> None:
         from . import intro_anchor, intro_render       # deferred: pull the analysis modules
         if args.action == "build" and (args.out is None or args.full_intro):
             ap.error("intros build needs --out and has no --full-intro (the full-intro file is not rendered yet)")
+        if args.engine == "groove":
+            unused = [flag for flag, given in (
+                ("--energy", args.energy != "club"), ("--analysis", args.analysis is not None),
+                ("--bass", args.bass != "auto"), ("--tease", args.tease != "tease"),
+                ("--family", args.family is not None), ("--margin", args.margin is not None)) if given]
+            if args.action != "build":
+                ap.error("--engine groove is for intros build; intros plan shows the v2 anchor")
+            if unused:
+                ap.error(f"--engine groove has no {', '.join(unused)} (v2 options)")
+        names: set[str] = set()                        # groove files of this batch
         for s in args.songs:
             try:
                 if args.action == "plan":
@@ -528,7 +536,8 @@ def main(argv=None) -> None:
                         s, args.stems / s.stem, family=args.family, margin=args.margin, full_intro=args.full_intro)))
                 elif args.engine == "groove":
                     from . import groove_build             # deferred: the groove stages pull scipy and soxr
-                    print(groove_build.format_build(groove_build.build_song(s, args.stems / s.stem, args.out)))
+                    print(groove_build.format_build(groove_build.build_song(
+                        s, args.stems / s.stem, args.out, number=_free_number(s, names))))
                 else:
                     print(intro_render.format_build(intro_render.build_song(
                         s, args.stems / s.stem, args.out, level=args.energy, family=args.family, margin=args.margin,
@@ -565,6 +574,22 @@ def main(argv=None) -> None:
     else:
         render_songs(args)
     remove_scratch(args, before)
+
+
+def _free_number(song: Path, names: set[str]) -> int | None:
+    """None, or a track number for a song whose tags would give it the file name of an earlier song of the batch: the groove
+    export names files by artist and title and overwrites. The name it will get is added to ``names``."""
+    from . import groove_export             # deferred: as groove_build
+    try:
+        tags = groove_export.read_tags(song)
+    except Exception:          # noqa: BLE001 - unreadable tags: build_song says what is wrong with the file
+        tags = {}
+    number, n = None, 0
+    while (name := groove_export.file_name(tags, song.stem, number=number).lower()) in names:
+        n += 1
+        number = n
+    names.add(name)
+    return number
 
 
 def _scratch_files(out: Path) -> dict[Path, int]:

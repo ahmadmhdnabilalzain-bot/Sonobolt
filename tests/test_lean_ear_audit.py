@@ -1,7 +1,11 @@
 """Ear audit on synthetic audio with a fake ear and a fake transport: heard-twice rule, code checks, every failure path."""
 from __future__ import annotations
 
+import io
 import json
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -11,6 +15,7 @@ import soundfile as sf
 from djai.lean import SAMPLE_RATE as SR
 from djai.lean import ear_audit as ea
 
+REAL_POST = requests.post          # only for a test that serves the answer itself on 127.0.0.1
 BPM, BARS = 120, 8
 GEO = ea.Geometry(BPM, BARS)
 
@@ -132,7 +137,7 @@ def test_measured_claims_need_no_second_call_and_request_has_no_file_name(tmp_pa
     x[int(GEO.at(3) * SR)] += 0.6
     ask = scripted([finding("click", 3), finding("dropout", 6), {"type": "click", "bar": "?"}])
     out = ea.listen(write(tmp_path, x), BPM, BARS, ask=ask)
-    assert [(f["type"], f["status"]) for f in out["findings"]] == [("click", "confirmed")]
+    assert {(f["type"], f["status"], f["bar"]) for f in out["findings"]} == {("click", "confirmed", 3)}
     assert [f["type"] for f in out["rejected"]] == ["dropout"] and out["possible"] == []
     assert out["calls"] == len(ask.prompts) == 1 and out["tokens"] == 100
     assert "secret" not in ask.prompts[0]
@@ -142,6 +147,7 @@ def test_measured_claims_need_no_second_call_and_request_has_no_file_name(tmp_pa
 @pytest.mark.parametrize("second, kept, maybe", [
     ([finding("clash", 1)], ["clash"], ["watery"]),       # repeated: a fault; the other is outside the one confirm clip
     ([], [], ["clash", "watery"]),
+    ([finding("leftover_vocal", 1)], [], ["clash", "watery"]),       # another kind of fault confirms nothing
 ])
 def test_unmeasurable_claims_get_one_confirming_call(tmp_path, second, kept, maybe):
     ask = scripted([{**finding("clash", 3), "severity": 3}, finding("watery", 7)], second)
@@ -187,6 +193,8 @@ def test_verify_ok_then_faults_with_action_and_record(tmp_path, monkeypatch):
     (Reply(content="no json here"), "not the JSON", ea.MAX_CALLS),
     (Reply(content='{"findings": "none"}'), "not the JSON", ea.MAX_CALLS),
     (Reply(content='{"heard": "x"}'), "not the JSON", ea.MAX_CALLS),
+    (Reply(content='{"error": "I cannot process audio", "findings": []}'), "not the JSON", ea.MAX_CALLS),
+    (Reply(content='{"heard": " ", "findings": []}'), "not the JSON", ea.MAX_CALLS),
     (RuntimeError("boom"), "audit itself failed", 1),
 ])
 def test_every_failure_is_not_heard(tmp_path, monkeypatch, caplog, reply, reason, posts):
@@ -212,7 +220,8 @@ def test_never_more_than_two_requests_and_the_cost_is_recorded(tmp_path, monkeyp
     monkeypatch.setattr(ea, "report", lambda *a, **k: None)
     sent = transport(monkeypatch, Reply(500), Reply(content=CLASH))       # the retry used the confirming call
     out = ea.verify(path, bpm=BPM, intro_bars=BARS)
-    assert (out["status"], len(sent), [f["type"] for f in out["possible"]]) == ("heard_ok", 2, ["clash"])
+    assert (out["status"], len(sent), [f["type"] for f in out["possible"]]) == ("not_heard", 2, ["clash"])
+    assert "confirming listen was not made" in out["reason"]
 
     sent = transport(monkeypatch, Reply(content="broken"), Reply(content="broken"))
     out = ea.verify(path, bpm=BPM, intro_bars=BARS)
@@ -238,6 +247,8 @@ def test_a_rejected_claim_does_not_hide_what_the_sweep_measured(tmp_path, monkey
     ({"DJAI_EAR_AUDIT": "0", "DJAI_PRODUCTION": "1"}, "switched off"),
     ({"DJAI_PRODUCTION": "1"}, "in production"),
     ({"DJAI_EAR_AUDIT": "yes"}, "neither 0 nor 1"),
+    ({"DJAI_EAR_AUDIT": ""}, "neither 0 nor 1"),
+    ({"DJAI_EAR_AUDIT": " "}, "neither 0 nor 1"),
     ({"DJAI_EAR_AUDIT": "true", "DJAI_PRODUCTION": "1"}, "neither 0 nor 1"),
 ])
 def test_sending_off_opens_no_connection(tmp_path, monkeypatch, env, reason):
@@ -280,6 +291,7 @@ def test_past_the_deadline_no_confirming_listen_starts(tmp_path):
     ask = scripted([finding("clash", 3)])
     out = ea.listen(write(tmp_path, loop()), BPM, BARS, ask=ask, deadline_s=-1)
     assert len(ask.prompts) == 1 and [f["type"] for f in out["possible"]] == ["clash"]
+    assert "confirming listen was not made" in out["incomplete"]
 
 
 def test_a_drum_like_transient_is_not_a_click_and_a_last_bar_stop_is_not_swept():
@@ -290,3 +302,170 @@ def test_a_drum_like_transient_is_not_a_click_and_a_last_bar_stop_is_not_swept()
     x[end - int(0.3 * SR) : end] = 0                                                      # the beat stops to hand over
     assert [f["type"] for f in ea.screen(x, GEO)] == []
     assert ea.measure(finding("dropout", bar=8, beat=4), x, GEO)["status"] == "confirmed"
+
+
+def test_a_redirect_does_not_carry_the_audio_to_another_host(monkeypatch):
+    """Two real local servers and the real transport: a 307 repeats the POST with its body unless redirects are off."""
+    got = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            got.append((self.server.name, len(self.rfile.read(int(self.headers["Content-Length"])))))
+            self.send_response(307 if self.server.name == "first" else 500)
+            if self.server.name == "first":
+                self.send_header("Location", f"http://127.0.0.1:{other.server_port}/")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        def log_message(self, *args):
+            pass
+
+    first, other = (ThreadingHTTPServer(("127.0.0.1", 0), Handler) for _ in range(2))
+    first.name, other.name = "first", "other"
+    for server in (first, other):
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+    monkeypatch.setenv("NO_PROXY", "127.0.0.1")
+    monkeypatch.setenv("no_proxy", "127.0.0.1")
+    monkeypatch.setattr(ea, "ENDPOINT", f"http://127.0.0.1:{first.server_port}/")
+    monkeypatch.setattr(ea.requests, "post", REAL_POST)
+    try:
+        with pytest.raises(ea.EarUnavailable, match="HTTP 307"):
+            ea.ask_gemini("m", b"audio", "p")
+    finally:
+        for server in (first, other):
+            server.shutdown()
+            server.server_close()
+    assert [name for name, _ in got] == ["first"] and got[0][1] > 0
+
+
+@pytest.mark.parametrize("spoil, reason", [
+    (lambda x: x * 0, "silent"),
+    (lambda x: np.where(np.arange(len(x)) == 5 * SR, np.nan, x), "not a number"),
+    (lambda x: x[:6 * SR], "ends before"),
+    (lambda x: x[:int(GEO.switch_s * SR)], "ends before"),
+])
+def test_a_file_that_cannot_be_judged_is_not_a_pass_and_is_not_sent(tmp_path, monkeypatch, spoil, reason):
+    monkeypatch.setattr(ea, "report", lambda *a, **k: None)
+    sent = transport(monkeypatch, Reply())
+    out = ea.verify(write(tmp_path, spoil(loop())), bpm=BPM, intro_bars=BARS)
+    assert out["status"] == "not_heard" and reason in out["reason"] and sent == []
+
+
+def test_stereo_that_cancels_in_mono_is_not_a_pass(tmp_path, monkeypatch):
+    """The ear gets the mono sum, so it would be sent silence."""
+    monkeypatch.setattr(ea, "report", lambda *a, **k: None)
+    sent = transport(monkeypatch, Reply())
+    x = loop()
+    sf.write(tmp_path / "a.wav", np.stack([x, -x], 1), SR, subtype="FLOAT")
+    out = ea.verify(tmp_path / "a.wav", bpm=BPM, intro_bars=BARS)
+    assert out["status"] == "not_heard" and "silent" in out["reason"] and sent == []
+
+
+@pytest.mark.parametrize("odd", [{"bar": "3-4"}, {"bar": None}, {"bar": float("nan")}, {"bar": 10 ** 400}, {"beat": "and"},
+                                 {"beat": float("nan")}, {"sure": "high"}, {"sure": float("nan")}, {"severity": "bad"}])
+def test_a_claim_with_an_unreadable_number_is_kept_with_safe_numbers(tmp_path, odd):
+    ask = scripted([{**finding("clash", 3), **odd}], [])
+    out = ea.listen(write(tmp_path, loop()), BPM, BARS, ask=ask)
+    assert [f["type"] for f in out["possible"]] == ["clash"]
+    json.dumps(out, allow_nan=False)
+
+
+def test_a_claim_with_an_unreadable_type_is_kept_as_another_fault():
+    assert [f["type"] for f in ea.parse_findings({"findings": [{"type": ["click"], "bar": 2}]}, GEO)] == ["other"]
+
+
+def test_a_failed_confirming_listen_does_not_hide_a_measured_fault(tmp_path, monkeypatch):
+    monkeypatch.setattr(ea, "report", lambda *a, **k: None)
+    x = loop()
+    x[int(GEO.at(3) * SR)] += 0.6
+    both = '{"findings":[{"type":"clash","bar":3},{"type":"click","bar":3}]}'
+    transport(monkeypatch, Reply(content=both), Reply(402))
+    out = ea.verify(write(tmp_path, x), bpm=BPM, intro_bars=BARS)
+    assert out["status"] == "heard_faults" and [f["type"] for f in out["findings"]] == ["click"]
+    assert "confirming listen failed" in out["reason"]
+
+
+def test_a_last_bar_stop_does_not_hide_an_earlier_hole():
+    x = loop()
+    a, end = int(GEO.at(5) * SR), int(GEO.switch_s * SR)
+    x[a - int(0.1 * SR) : a] = 0
+    x[end - int(0.3 * SR) : end] = 0
+    assert [(f["type"], f["bar"]) for f in ea.screen(x, GEO)] == [("dropout", 4)]
+
+
+def test_a_silent_vocal_stem_is_not_a_leftover_vocal_where_the_beat_stops():
+    x = loop()
+    end = int(GEO.switch_s * SR)
+    x[end - int(0.3 * SR) : end] = 0
+    silent = np.zeros((len(x), 2), np.float32)
+    assert ea.screen(x, GEO, vocals=silent) == []
+    sung = silent.copy()
+    sung[int(GEO.at(3) * SR) : int(GEO.at(4) * SR)] = 0.1
+    assert [(f["type"], f["bar"]) for f in ea.screen(x, GEO, vocals=sung)] == [("leftover_vocal", 3)]
+
+
+@pytest.mark.parametrize("bar", [5, 10, 11, 12, 16])
+def test_the_songs_own_singing_never_confirms_a_leftover_vocal(bar):
+    x = loop(20)
+    vocals = np.zeros((len(x), 2), np.float32)
+    vocals[int(GEO.switch_s * SR) + 200 :] = 0.1
+    assert ea.measure(finding("leftover_vocal", bar), x, GEO, vocals=vocals)["status"] == "not confirmed"
+    assert ea.measure(finding("off_beat", bar), x, GEO)["status"] == "not confirmed"
+
+
+def test_odd_characters_in_the_answer_do_not_lose_the_record(tmp_path, monkeypatch):
+    """Dollar signs are math to matplotlib, and a Windows locale cannot encode every letter."""
+    real = Path.write_text
+    monkeypatch.setattr(Path, "write_text", lambda self, text, encoding=None: real(self, text, encoding or "cp1252"))
+    x = loop()
+    x[int(GEO.at(3) * SR)] += 0.6
+    odd = {**finding("click"), "what": "a $\\frac$ tick \u2192 \u0646\u0642\u0631\u0629", "fix": "cut $x^$"}
+    out = ea.verify(write(tmp_path, x), bpm=BPM, intro_bars=BARS, out_dir=tmp_path / "out", ask=scripted([odd]))
+    assert out["record"] and "\u2192" in (tmp_path / "out" / "audit.md").read_text(encoding="utf-8")
+    assert (tmp_path / "out" / "finding-1.png").stat().st_size > 0
+
+
+def test_the_record_keeps_the_cost_of_a_failed_listen(tmp_path, monkeypatch):
+    transport(monkeypatch, Reply(content="broken"))
+    out = ea.verify(write(tmp_path, loop()), bpm=BPM, intro_bars=BARS, out_dir=tmp_path / "out")
+    ear = json.loads((tmp_path / "out" / "audit.json").read_text())["ear"]
+    assert out["status"] == "not_heard" and ear["cost_usd"] == out["cost_usd"] > 0
+
+
+def _noise(level: float) -> np.ndarray:
+    return level * np.random.default_rng(3).standard_normal(len(loop(20))).astype(np.float32)
+
+
+def _changed(kind: str) -> np.ndarray:
+    """A 20-bar loop with a little top end and one fault of ``kind``, just past its limit."""
+    x, hiss, switch = loop(20), _noise(0.01), int(GEO.switch_s * SR)
+    if kind == "intro_quiet":
+        x[:switch] *= 10 ** (-4.2 / 20)
+    elif kind == "intro_loud":
+        x[:switch] *= 10 ** (1.7 / 20)
+    elif kind == "abrupt_switch":
+        x[switch:] *= 10 ** (7 / 20)
+    elif kind == "weak_bass":
+        x[:switch] = 0.3 * ea._band(x, SR, high=ea.BASS_HZ)[:switch]
+    elif kind == "muffled":
+        hiss[:switch] *= 0.2
+    elif kind == "riser_unresolved":
+        hiss[int(GEO.at(7) * SR) : int(GEO.at(8) * SR)] *= 10
+    return x + hiss
+
+
+@pytest.mark.parametrize("kind", ["intro_quiet", "intro_loud", "abrupt_switch", "weak_bass", "muffled", "riser_unresolved"])
+def test_level_tone_and_riser_checks_can_fail_and_pass(kind):
+    assert ea.measure(finding(kind), _changed(kind), GEO)["status"] == "confirmed"
+    assert ea.measure(finding(kind), _changed("none"), GEO)["status"] == "not confirmed"
+
+
+def test_the_clip_and_its_bar_times_match_the_grid():
+    """24 kHz mono, and bar times counted from the start of the clip that is sent, not of the file."""
+    geo = ea.Geometry(BPM, 20)
+    wav = ea.wav_bytes(np.concatenate((loop(26), np.zeros(SR, np.float32))), SR, 12.01, 52.01)
+    data, rate = sf.read(io.BytesIO(wav))
+    assert rate == ea.EAR_RATE and data.ndim == 1 and len(data) / rate == pytest.approx(40, abs=0.01)
+    text = ea.prompt_for(geo, 12.01, 52.01)
+    assert "bar 7 at 0.00 s; bar 8 at 2.00 s" in text and "bar 6 at" not in text
+    assert "original song starts at bar 21" in text

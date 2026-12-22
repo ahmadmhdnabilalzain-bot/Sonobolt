@@ -82,6 +82,7 @@ BASS_DB = -4.0  # intro bass against the song's
 MUFFLED_DB = -6.0  # share of energy above 6 kHz, intro against the song
 VOCAL_DB = -20.0  # vocal stem against the mix (acceptance rule 5)
 RISER_DB = 6.0  # top-end rise over the intro's usual level
+SILENT_DB = -90.0  # mean level under this is no sound at all
 JUMP_DB = 6.0  # last intro bar to first song bar (references reach 6.4)
 BASS_HZ, AIR_HZ, RISER_HZ = 150.0, 6000.0, 2000.0
 
@@ -274,17 +275,19 @@ def wav_bytes(mono: np.ndarray, rate: int, start_s: float, end_s: float) -> byte
 
 
 def sending_allowed() -> tuple[bool, str]:
-    """The one switch for audio leaving the machine: (allowed, plain reason). Anything unrecognised counts as off.
+    """The one switch for audio leaving the machine: (allowed, plain reason). Anything unrecognised, empty
+    included, counts as off.
 
     Off by default in production because the published Privacy Policy still says audio stays in the UAE; the deployer sets
     ``DJAI_EAR_AUDIT=1`` once the policy names the receiver.
     """
-    value = os.environ.get(SWITCH_ENV, "").strip()
+    value = os.environ.get(SWITCH_ENV)
+    value = None if value is None else value.strip()
     if value == "1":
         return True, f"switched on ({SWITCH_ENV}=1)"
     if value == "0":
         return False, f"listening is switched off ({SWITCH_ENV}=0)"
-    if value:
+    if value is not None:
         return False, f"listening is switched off: {SWITCH_ENV} is neither 0 nor 1"
     if os.environ.get(PRODUCTION_ENV, "").strip() not in ("", "0"):
         return False, f"listening is switched off in production until {SWITCH_ENV}=1 (privacy policy not updated yet)"
@@ -297,6 +300,8 @@ def _answer(data: dict) -> dict:
     items = answer["findings"]
     if not isinstance(items, list) or not all(isinstance(i, dict) and "type" in i for i in items):
         raise ValueError("findings is not a list of typed items")
+    if not items and not str(answer.get("heard") or "").strip():
+        raise ValueError("no fault and no word on what plays: nothing shows that it listened")
     return answer
 
 
@@ -322,7 +327,8 @@ def ask_gemini(model: str, wav: bytes, prompt: str, tries: int = MAX_CALLS, wait
         pause = wait_s * 2 ** attempt
         used["attempts"] += 1
         try:
-            response = requests.post(ENDPOINT, json=body, headers=headers, timeout=TIMEOUT_S)
+            # no redirects: a 307 or 308 would send the audio on to whatever host the answer names
+            response = requests.post(ENDPOINT, json=body, headers=headers, timeout=TIMEOUT_S, allow_redirects=False)
             code = response.status_code
             if code == 200:
                 data = response.json()
@@ -367,27 +373,32 @@ def prompt_for(geo: Geometry, start_s: float, end_s: float) -> str:
     return PROMPT.format(bpm=geo.bpm, times=times, types=types)
 
 
+def _number(value, low: float, high: float) -> float:
+    """``value`` clamped; ``low`` when it is no number, because a fault with a garbled place is still a claimed fault."""
+    try:
+        number = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return float(low)
+    return float(low) if np.isnan(number) else float(min(max(number, low), high))
+
+
 def parse_findings(answer: dict, geo: Geometry) -> list[dict]:
-    """The model's list made safe: known type, numbers clamped, anything malformed dropped."""
+    """The model's list made safe: known type, numbers clamped. No claim is dropped: an empty list reads as a pass."""
     out = []
-    for item in answer.get("findings") or [] if isinstance(answer, dict) else []:
-        try:
-            kind = item["type"] if item["type"] in FAULTS else "other"
-            bar = int(min(max(float(item.get("bar", 1)), 1), geo.intro_bars + 8))
-            out.append(
-                {
-                    "type": kind,
-                    "bar": bar,
-                    "beat": float(min(max(float(item.get("beat", 1)), 1), 4.99)),
-                    "what": str(item.get("what", ""))[:300],
-                    "sure": float(min(max(float(item.get("sure", 0)), 0), 1)),
-                    "severity": int(min(max(float(item.get("severity", 1)), 1), 3)),
-                    "cause": str(item.get("cause") or FAULTS[kind][2])[:300],
-                    "fix": str(item.get("fix") or FAULTS[kind][3])[:300],
-                }
-            )
-        except (KeyError, TypeError, ValueError):
-            continue
+    for item in answer["findings"]:
+        kind = item["type"] if isinstance(item["type"], str) and item["type"] in FAULTS else "other"
+        out.append(
+            {
+                "type": kind,
+                "bar": int(_number(item.get("bar"), 1, geo.intro_bars + 8)),
+                "beat": _number(item.get("beat"), 1, 4.99),
+                "what": str(item.get("what", ""))[:300],
+                "sure": _number(item.get("sure"), 0, 1),
+                "severity": int(_number(item.get("severity"), 1, 3)),
+                "cause": str(item.get("cause") or FAULTS[kind][2])[:300],
+                "fix": str(item.get("fix") or FAULTS[kind][3])[:300],
+            }
+        )
     return out
 
 
@@ -401,14 +412,25 @@ def confirm_window(finding: dict, geo: Geometry, duration_s: float) -> tuple[flo
     return start, min(duration_s, start + 2 * geo.bar_s)
 
 
+def _unfit(mono: np.ndarray, geo: Geometry, clip: tuple[float, float]) -> str:
+    """Why nobody could judge this audio, or "": an empty answer about it would read as a pass."""
+    if not np.isfinite(mono).all():
+        return "the file holds samples that are not a number"
+    if not _against_song(mono, SAMPLE_RATE, geo):
+        return "the file ends before one bar of the song has played after the intro"
+    if _db(_power(mono, SAMPLE_RATE, *clip)) < SILENT_DB:
+        return "the part to listen to is silent in mono"
+    return ""
+
+
 def listen(path: str | Path, bpm: float, intro_bars: int, *, beat0_s: float = BEAT0_S, model: str = MODEL,
            ask=ask_gemini, vocals: np.ndarray | None = None, deadline_s: float = DEADLINE_S) -> dict:
     """One open listen; code then judges every claim it can. A second listen is made only for claims code cannot measure,
     and never more than ``MAX_CALLS`` requests in all.
 
     Returns ``findings`` (measured by code, or unmeasurable and heard twice), ``rejected`` (the numbers do not show it),
-    ``possible`` (unmeasurable and heard once: not a fault) and ``incomplete`` (why the confirming listen failed, or "").
-    Raises ``EarUnavailable`` if sending is not allowed or the open listen fails.
+    ``possible`` (unmeasurable and heard once: not a fault) and ``incomplete`` (why the confirming listen failed or was not made, or "").
+    Raises ``EarUnavailable`` if sending is not allowed, the audio cannot be judged or the open listen fails.
     """
     audio = audio_io.load(path)
     mono = audio_io.to_mono(audio)
@@ -432,6 +454,9 @@ def listen(path: str | Path, bpm: float, intro_bars: int, *, beat0_s: float = BE
         return answer
 
     clip = clip_span(geo, duration)
+    unfit = _unfit(mono, geo, clip)
+    if unfit:
+        raise EarUnavailable(unfit, spent)
     answer = hear(*clip)
     claims = [measure(f, audio, geo, vocals=vocals) for f in parse_findings(answer, geo)]
     findings = [f for f in claims if f["status"] == "confirmed"]
@@ -444,6 +469,8 @@ def listen(path: str | Path, bpm: float, intro_bars: int, *, beat0_s: float = BE
             again = parse_findings(hear(*window), geo)
         except EarUnavailable as exc:
             incomplete = f"the confirming listen failed: {exc}"
+    elif unsure:
+        incomplete = "a claimed fault is open: the confirming listen was not made, no request or time was left"
     possible = []
     for claim in unsure:
         inside = window[0] <= geo.at(claim["ear_bar"], claim["ear_beat"]) <= window[1]
@@ -740,10 +767,11 @@ def _vocal(mono, vocals, rate, geo, kind, window) -> dict | None:
     else:
         start, end = max(window[0], geo.beat0_s), min(window[1], geo.switch_s)
     starts = np.arange(start, max(start + 1e-3, end - 0.099), 0.1)
-    levels = [
-        _db(_power(vocals, rate, t, t + 0.1)) - _db(_power(mono, rate, t, t + 0.1))
-        for t in starts
-    ]
+    levels = []
+    for t in starts:
+        sung = _db(_power(vocals, rate, t, t + 0.1))
+        # digital silence against digital silence is 0 dB, not a vocal
+        levels.append(sung - _db(_power(mono, rate, t, t + 0.1)) if sung > -119 else -120.0)
     i = int(np.argmax(levels))
     return {
         "value": round(levels[i], 1),
@@ -795,7 +823,8 @@ def measure(
 ) -> dict:
     """The finding with ``status`` (confirmed / not confirmed / only audible), the numbers and the place found by code.
 
-    The model's place is searched first (+-2 bars); if nothing is there the whole intro is searched and a hit says so.
+    The model's place is searched first (+-2 bars); if nothing is there, or that place is in the song, the whole intro is
+    searched and a hit says so.
     """
     mono = audio_io.to_mono(audio)
     vocals = None if vocals is None else audio_io.to_mono(vocals)
@@ -806,7 +835,7 @@ def measure(
         min(whole[1], claimed + 2 * geo.bar_s),
     )
     result = check(
-        finding["type"], mono, geo, near if near[1] > near[0] else whole, rate, vocals
+        finding["type"], mono, geo, near if geo.switch_s - near[0] >= geo.beat_s else whole, rate, vocals
     )
     moved = False
     if not (result and result["hit"]):
@@ -855,7 +884,9 @@ def screen(
     kinds = SCREEN + (("leftover_vocal",) if vocals is not None else ())
     out = []
     for kind in kinds:
-        window = (geo.beat0_s - 0.02, geo.switch_s - 0.01)
+        # a stop in the last bar is how many good intros hand over; it counts only if the ear reports it
+        end = geo.at(geo.intro_bars) if kind == "dropout" else geo.switch_s - 0.01
+        window = (geo.beat0_s - 0.02, end)
         result = check(
             kind,
             mono,
@@ -866,8 +897,6 @@ def screen(
         )
         if not (result and result["hit"]):
             continue
-        if kind == "dropout" and result["at_s"] >= geo.at(geo.intro_bars):
-            continue  # a stop in the last bar is how many good intros hand over; it counts only if the ear reports it
         bar, beat = geo.bar_beat(result["at_s"])
         out.append(
             {
@@ -935,6 +964,7 @@ def _plt():
     plt.rcParams.update(
         {
             "font.size": 18,
+            "text.parse_math": False,  # a "$" in the model's words is a dollar sign
             "figure.facecolor": PAPER,
             "axes.facecolor": PAPER,
             "text.color": INK,
@@ -1343,6 +1373,7 @@ def report(
     label: str = "intro file",
     ear_status: str = "",
     usage: dict | None = None,
+    model: str | None = None,
 ) -> dict:
     """Write ``audit.json``, ``audit.md``, ``overview.png`` and ``finding-N.png`` into ``out_dir``."""
     out = Path(out_dir)
@@ -1351,7 +1382,8 @@ def report(
         old.unlink()
     listened, heard = bool(heard), heard or {}
     usage = usage if usage is not None else {k: heard.get(k, 0) for k in ("calls", "tokens", "input_tokens")}
-    model, cost = heard.get("model"), cost_usd(heard.get("model"), usage)
+    model = heard.get("model") or model          # a failed listen was paid for too
+    cost = cost_usd(model, usage)
     words = f"{model} listened ({usage.get('calls', 0)} calls, {usage.get('tokens', 0)} tokens)" if listened else "not used"
     result = {
         "label": label,
@@ -1364,8 +1396,8 @@ def report(
         "findings": findings,
         "possible": heard.get("possible", []),
     }
-    (out / "audit.json").write_text(json.dumps(result, indent=1))
-    (out / "audit.md").write_text(markdown(result))
+    (out / "audit.json").write_text(json.dumps(result, indent=1), encoding="utf-8")
+    (out / "audit.md").write_text(markdown(result), encoding="utf-8")
     note = "" if listened else "THE EAR DID NOT LISTEN: these are code measurements only."
     picture(out / "overview.png", audio, geo, findings, rate, label, note)
     for f in findings:
@@ -1392,7 +1424,7 @@ def audit(path: str | Path, bpm: float, intro_bars: int, out_dir: str | Path, *,
     geo = Geometry(bpm, intro_bars, beat0_s)
     audio, heard, why, usage, findings = _examine(path, geo, vocals, model, ask)
     status = f"DID NOT {'FULLY ' if heard else ''}LISTEN ({why})." if why else ""
-    return report(out_dir, audio, geo, heard, findings, label=label, ear_status=status, usage=usage)
+    return report(out_dir, audio, geo, heard, findings, label=label, ear_status=status, usage=usage, model=model)
 
 
 def cost_usd(model: str, usage: dict) -> float | None:
@@ -1407,8 +1439,9 @@ def verify(path: str | Path, *, bpm: float, intro_bars: int, out_dir: str | Path
            vocals: np.ndarray | None = None, model: str = MODEL, ask=ask_gemini) -> dict:
     """The pipeline's verifying stage. Never raises.
 
-    ``status``: ``heard_ok`` (listened; neither ear nor code has a fault), ``heard_faults`` (listened; see ``findings``) or
-    ``not_heard`` (see ``reason``; ``findings`` then holds what code alone measured). ``disputed`` are claims the numbers do
+    ``status``: ``heard_ok`` (listened; neither ear nor code has a fault), ``heard_faults`` (listened; see ``findings``, and
+    ``reason`` if the confirming listen is missing) or ``not_heard`` (see ``reason``; ``findings`` then holds what code alone
+    measured). ``disputed`` are claims the numbers do
     not show; ``possible`` are claims heard once that code cannot measure, and do not count as faults. At most ``MAX_CALLS``
     requests are made and their cost is recorded. The record (``audit.json`` and pictures) goes to ``out_dir``,
     by default ``ear-<id>`` beside the file, where
@@ -1430,11 +1463,13 @@ def verify(path: str | Path, *, bpm: float, intro_bars: int, out_dir: str | Path
         out["reason"] = why
         if not why and heard and heard["clip_s"][0] > 0:
             out["reason"] = f"the first {heard['clip_s'][0]:.0f} s were not sent to the ear (code checks cover them)"
-        out["status"] = "not_heard" if why or heard is None else "heard_faults" if out["findings"] else "heard_ok"
+        out["status"] = ("not_heard" if heard is None else "heard_faults" if out["findings"]
+                         else "not_heard" if why else "heard_ok")
         record = Path(out_dir) if out_dir else Path(path).parent / f"ear-{out['id']}"
         try:
             status = f"DID NOT {'FULLY ' if heard else ''}LISTEN ({why})." if why else ""
-            report(record, audio, geo, heard, findings, label=f"file {out['id']}", ear_status=status, usage=usage)
+            report(record, audio, geo, heard, findings, label=f"file {out['id']}", ear_status=status, usage=usage,
+                   model=model)
             out["record"] = str(record)
         except Exception as exc:  # the verdict stands without its pictures
             LOG.error("ear audit %s: record not written (%s)", out["id"], type(exc).__name__)

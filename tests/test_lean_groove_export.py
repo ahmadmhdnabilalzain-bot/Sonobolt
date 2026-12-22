@@ -1,10 +1,12 @@
 """The MP3 delivery and the rekordbox XML of the groove intro, on synthetic audio."""
 
 import json
+import os
 import subprocess
 import sys
 import types
 import xml.etree.ElementTree as ET
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -209,3 +211,86 @@ def test_rekordbox_xml_grid_and_cues(tmp_path):
         ("Song", song, "1"),
     ]
     assert doc.find("PLAYLISTS/NODE/NODE/TRACK").get("Key") == track.get("TrackID")
+
+
+def test_a_second_path_to_the_source_is_not_overwritten(tmp_path):
+    source = _source(tmp_path, name="orig.mp3", cover=False)
+    os.link(source, tmp_path / "07 - A Band - Night Drive.mp3")  # as a case-insensitive disk would see it
+    before = source.read_bytes()
+    rep = groove_export.export(_edit(_noise(1.0, 0.1)), source, tmp_path, number=7, recheck=False)
+    assert source.read_bytes() == before and rep["name"].endswith("(Intro).mp3")
+
+
+def test_long_non_latin_tags_still_make_a_file(tmp_path):
+    source = _source(tmp_path, cover=False, tags=False)
+    tagged = tmp_path / "ar.mp3"
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-i", str(source), "-metadata", "title=" + "\u0623" * 120,
+         "-metadata", "artist=" + "\u0628" * 60, str(tagged)], check=True)  # fmt: skip
+    rep = groove_export.export(_edit(_noise(1.0, 0.1)), tagged, tmp_path / "out", suffix=True, recheck=False)
+    assert Path(rep["path"]).is_file() and len(rep["name"].encode()) <= 255
+
+
+@pytest.mark.parametrize("name", ["-x.mp3", "Re: x.mp3"])
+def test_names_ffmpeg_would_read_as_options_or_protocols(tmp_path, monkeypatch, name):
+    source = _source(tmp_path, cover=False, tags=False)
+    source.rename(tmp_path / name)
+    monkeypatch.chdir(tmp_path)
+    rep = groove_export.export(_edit(_noise(1.0, 0.1)), name, ".", recheck=False)
+    assert Path(rep["path"]).is_file()
+
+
+def test_artist_starting_with_a_dash_in_the_current_folder(tmp_path, monkeypatch):
+    source = _source(tmp_path, name="s.mp3", cover=False, tags=False)
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-i", str(source), "-metadata", "title=T", "-metadata", "artist=-M-",
+         str(tmp_path / "m.mp3")], check=True)  # fmt: skip
+    monkeypatch.chdir(tmp_path)
+    rep = groove_export.export(_edit(_noise(1.0, 0.1)), "m.mp3", ".", recheck=False)
+    assert rep["name"] == "-M- - T.mp3" and Path(rep["path"]).is_file()
+
+
+def test_a_failed_export_leaves_no_file(tmp_path, monkeypatch):
+    source = _source(tmp_path, cover=False)
+
+    def boom(path):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(audio_io, "true_peak_dbtp", boom)
+    with pytest.raises(RuntimeError, match="boom"):
+        groove_export.export(_edit(_noise(1.0, 0.1)), source, tmp_path / "out", recheck=False)
+    assert list((tmp_path / "out").iterdir()) == []
+
+
+@pytest.mark.parametrize("bad", ["nan", "silent", "empty"])
+def test_broken_audio_is_refused_by_name(tmp_path, bad):
+    audio = _noise(1.0, 0.1)
+    if bad == "nan":
+        audio[500] = np.nan
+    audio = audio * 0 if bad == "silent" else audio[:0] if bad == "empty" else audio
+    with pytest.raises(ValueError, match="edit audio"):
+        groove_export.export(_edit(audio), _source(tmp_path, cover=False), tmp_path / "out", recheck=False)
+    assert not list((tmp_path / "out").glob("*"))
+
+
+def test_control_characters_in_tags_do_not_break_the_xml(tmp_path):
+    source = _source(tmp_path, cover=False, tags=False)
+    meta = tmp_path / "meta.txt"
+    meta.write_text(";FFMETADATA1\ntitle=bad\x01name\nartist=A\n")
+    tagged = tmp_path / "ctl.mp3"
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-i", str(source), "-i", str(meta), "-map_metadata", "1", "-c", "copy",
+         str(tagged)], check=True)  # fmt: skip
+    rep = groove_export.export(_edit(_noise(1.0, 0.1)), tagged, tmp_path / "out", recheck=False)
+    doc = ET.parse(groove_export.rekordbox_xml([rep], tmp_path / "rb.xml"))
+    assert doc.find("COLLECTION/TRACK").get("Name") == "bad name"
+
+
+def test_beat_one_is_where_the_report_says_in_the_decoded_mp3(tmp_path):
+    for rate in (44100, 48000):
+        audio = np.zeros((rate * 2, 2), np.float32)
+        audio[rate // 100 : rate // 100 + 400] = _noise(1.0, 0.3)[:400]
+        edit = Edit(audio, 124.0, beat0=rate // 100, entry=rate, intro_bars=8, rate=rate)
+        rep = groove_export.export(edit, _source(tmp_path, cover=False), tmp_path / str(rate), recheck=False)
+        onset = int(np.argmax(np.abs(audio_io.load(rep["path"])[:, 0]) > 0.05))
+        assert abs(onset / RATE - rep["beat1_s"]) < 0.001

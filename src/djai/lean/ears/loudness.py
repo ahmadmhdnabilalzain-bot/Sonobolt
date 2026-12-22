@@ -23,7 +23,7 @@
     (0.3 -> 0.8 at 5). "A small drop in loudness when the 2nd song came in" measured 2.1, the fine ones 0.4 and 1.4.
   - *Width jump*: side level of bars 1-4 after the handover over the outgoing solo, > 7 dB (0.4 -> 0.8 at 12). "Felt
     louder once the transition finished" (40 -> 35) measured no LU step and +9.1 dB, the fine ones +2.8 and +5.5.
-* **Joins inside a song** (DJ-edit blocks): 3 s before vs after; > 3 LU drop.
+* **Joins inside a song** (DJ-edit): 3 s before vs after; > 3 LU drop.
 * **Per-song loudness vs the set**: integrated loudness of each song's solo
   part of the finished mix vs the median; > 1.5 LU.
 * **True peak** (4x oversampled) above the report's ceiling (+0.2 dB slack).
@@ -155,14 +155,13 @@ def critique(ctx, env: np.ndarray | None = None) -> list[Finding]:
                     "levels", "seam_level_step", s["handover_s"], ramp(abs(step), SEAM_LU, 5.0, 0.3, 0.9),
                     f"{'Incoming song drops in level' if quiet else 'Incoming song jumps out'} at {name}",
                     (f"The incoming song comes in {-step:.1f} LU quieter than the outgoing one was: the "
-                     "floor feels the energy sag. Raise its channel trim (or enter on a stronger section)."
+                     "floor feels the energy sag. Raise its channel trim."
                      if quiet else
                      f"The incoming song is {step:.1f} LU louder than the outgoing one: it jumps out. "
                      "Lower its channel trim."),
                     {"outgoing_st_lufs": round(a, 2), "incoming_st_lufs": round(b, 2), "step_lu": round(step, 2)},
                     {"action": "adjust_trim", "param": "deck.trim_db", "deck": s["in"],
-                     "delta_db": float(np.clip(-step, -6, 6)),
-                     "alternative": "enter on a louder section (djedit chorus copy first)" if quiet else None},
+                     "delta_db": float(np.clip(-step, -6, 6))},
                     where))
             if o is not None and o - a > 2.0:
                 out.append(Finding(
@@ -215,7 +214,7 @@ def critique(ctx, env: np.ndarray | None = None) -> list[Finding]:
                 f"The level falls {a - b:.1f} LU across this edit join; if it isn't a deliberate "
                 "breakdown it sounds like the song deflates.",
                 {"before_st_lufs": round(a, 2), "after_st_lufs": round(b, 2)},
-                {"action": "smooth_join_level", "param": "djedit block order / section choice",
+                {"action": "smooth_join_level", "param": "intro bed level",
                  "deck": j["deck"]}, {"deck": j["deck"], "join": j["kind"]}))
     # ---- per-song loudness vs the set
     songs = {}

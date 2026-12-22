@@ -95,7 +95,7 @@ from .. import SAMPLE_RATE
 from ..loudness import (_lufs)
 from ..transition_fx import (FX_TARGET_MARGIN_DB, _place_riser, RISER_TRIES)
 from .deck import (bar_beats, bar_bpm, bar_scale, cue_bar, CUT_INTRO_BARS, CUT_SWEEP_BARS, Deck,
-                   first_section_bars, INTRO_BARS, vbar)
+                   INTRO_BARS, vbar)
 from .buffer import (_last_sounding, open_wav_frames, release_pages, SIGNALS_F32_MAX_MIN,
                      STREAM_CHUNK, stream_master_limit, _wav_header, WAV_KEEP_MAX_S, WavBuffer)
 from .tempo import (double_bars, entry_exit_bpm, join_relation, native_tempo, tempo_frames)
@@ -134,7 +134,7 @@ __all__ = [
     "_grid_beats", "_handover_row", "_join_units", "_last_sounding", "_lift_guard", "_lufs", "_mel_band_db",
     "_mel_stft", "_novelty", "_onset_env", "_place_riser", "_seam_lufs", "_seam_shape", "_span",
     "_wav_header", "add_outro", "bar_beats", "bar_bpm", "bar_scale", "chorus_end_native", "cue_bar",
-    "cut_intro_ride", "deck_grid_phase", "double_bars", "echo_out", "entry_exit_bpm", "first_section_bars",
+    "cut_intro_ride", "deck_grid_phase", "double_bars", "echo_out", "entry_exit_bpm",
     "grid_phase_ms", "hp_sweep", "join_relation", "key_rule", "melody_dips", "native_tempo", "onset_lag_ms",
     "open_wav_frames", "overlap_ride", "plan", "release_pages", "render", "seam_ride",
     "song_loudness", "split_bands", "stream_master_limit", "tempo_frames", "vbar", "vocal_overlap",

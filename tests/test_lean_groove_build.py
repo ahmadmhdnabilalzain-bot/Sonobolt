@@ -541,7 +541,7 @@ def test_cli_engine_defaults_to_v2_and_runs_groove_on_request(
     monkeypatch.setattr(
         groove_build,
         "build_song",
-        lambda song, stems, out: {
+        lambda song, stems, out, **_: {
             "song": song.name,
             "status": "refused",
             "reason": "stub",

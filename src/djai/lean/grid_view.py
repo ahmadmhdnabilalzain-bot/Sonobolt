@@ -384,6 +384,9 @@ def verdict(m: dict) -> list[Check]:
         max(set(reasons), key=reasons.count) if reasons else "the file is too short"
     )
 
+    # a number taken from part of the file says which part
+    partly = "" if len(judged) == total else f" Only {len(judged)} of {total} stretches could be timed."
+
     def unknown(name, limit, why=None):
         text = (
             why or f"only {len(judged)} of {total} stretches could be timed ({reason})"
@@ -402,7 +405,7 @@ def verdict(m: dict) -> list[Check]:
             if ok
             else f"The beats move {drift:.0f} ms against the grid; the worst 16 bars start at bar {worst['bar']}."
         )
-        first = Check("grid_drift", ok, drift, limit, why, worst["at_s"], worst["bar"])
+        first = Check("grid_drift", ok, drift, limit, why + partly, worst["at_s"], worst["bar"])
 
     offset = m["median_offset_ms"]
     if offset is None or not covered:
@@ -417,7 +420,7 @@ def verdict(m: dict) -> list[Check]:
             abs(offset) <= OFFSET_LIMIT_MS,
             offset,
             OFFSET_LIMIT_MS,
-            why,
+            why + partly,
             m["beat1_s"],
             1,
         )
@@ -608,6 +611,8 @@ def picture(
         )
         text(75, 1214, _summary(m), 10, MUTED)
         ax = axes(1256, 290)
+        worst = max((abs(w["offset_ms"]) for w in m["windows"] if w["offset_ms"] is not None), default=0.0)
+        lim = max(40, 10 * math.ceil((worst + 5) / 10))  # a reading off the chart would look like no fault
         ax.axhspan(-10, 10, color=GOOD, alpha=0.12, lw=0)
         ax.axhline(0, color=INK, lw=0.9)
         ons = [
@@ -627,18 +632,18 @@ def picture(
         for w in m["windows"]:
             span = (w["bar"], w["bar"] + w["bars"])
             if w["offset_ms"] is None:
-                ax.plot(span, [-36, -36], color=BAD, lw=2, alpha=0.7)
+                ax.plot(span, [-0.9 * lim] * 2, color=BAD, lw=2, alpha=0.7)
             else:
                 ax.plot(sum(span) / 2, w["offset_ms"], "o", color=GOOD, ms=8, mec=BG)
         mids = [w["bar"] + w["bars"] / 2 for w in m["windows"]]
         values = [np.nan if w["offset_ms"] is None else w["offset_ms"] for w in m["windows"]]
         ax.plot(mids, values, color=GOOD, lw=1.6, alpha=0.8)  # a gap stays a gap
         ax.axvline(m["intro_bars"] + 1, color=DOWNBEAT, lw=1.2)
-        ax.text(m["intro_bars"] + 2, 33, "song comes in", color=MUTED, fontsize=9)
+        ax.text(m["intro_bars"] + 2, 0.825 * lim, "song comes in", color=MUTED, fontsize=9)
         ax.set(
             xlim=(1, max(m["bars"] + 1, 2)),
-            ylim=(-40, 40),
-            yticks=[-30, -10, 0, 10, 30],
+            ylim=(-lim, lim),
+            yticks=sorted({-30, -10, 0, 10, 30} | ({-lim, lim} if lim > 40 else set())),
         )
         ax.tick_params(colors=MUTED, length=0, labelsize=9)
         legend = "Green = 16-bar reading   Grey = single kicks   Orange bar = not judged   Bottom numbers = bar"

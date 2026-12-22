@@ -41,7 +41,7 @@ REVISE_MAP: dict[str, dict] = {
                          "where": "djedit.build_edit_deck"},
     "downbeat_displaced": {"param": "bar phase (grid.downbeat) / cue bar", "change": "shift bar phase by the "
                            "displaced beats", "where": "downbeat.py / grid.py"},
-    "first_word_late": {"param": "djedit block start bar", "change": "+1 bar (start block one bar later)",
+    "first_word_late": {"param": "djedit body start bar", "change": "+1 bar (start the body one bar later)",
                         "where": "djedit / structure.json section start"},
     "pickup_cut": {"param": "djedit pickup carry", "change": "carry pickup (<= 1 bar) or cut a bar earlier",
                    "where": "djedit"},
@@ -59,14 +59,14 @@ REVISE_MAP: dict[str, dict] = {
                   "drums-only intro bed, or reorder (setplan)", "where": "mix.plan / intro_audio / setplan"},
     "lowmid_mud": {"param": "outgoing low-mid cut", "change": "bell 300 Hz -4 dB on outgoing during overlap "
                    "(daw.engineer R6)", "where": "mix.render / daw.engineer.lowmid_cut"},
-    "seam_level_step": {"param": "incoming deck.trim_db", "change": "trim += -step (+-6 dB); if verse is the "
-                        "cause, enter on the chorus copy", "where": "cli.render_songs trims / djedit"},
+    "seam_level_step": {"param": "incoming deck.trim_db", "change": "trim += -step (+-6 dB)",
+                        "where": "cli.render_songs trims"},
     "overlap_bulge": {"param": "intro fader boost", "change": "lower boost_db by the excess", "where": "mix.render"},
     "overlap_dip": {"param": "intro fader boost", "change": "raise boost_db", "where": "mix.render"},
     "incoming_buried": {"param": "intro fader boost (<= 9 dB)", "change": "raise to ~ -6 dB under outgoing",
                         "where": "mix.render"},
-    "join_energy_drop": {"param": "djedit section choice", "change": "different block order / louder section",
-                         "where": "djedit / structure"},
+    "join_energy_drop": {"param": "intro bed level", "change": "match the intro to the song's first section",
+                         "where": "intro_audio / structure"},
     "song_loudness": {"param": "deck.trim_db", "change": "trim += -deviation", "where": "cli.render_songs / levels"},
     "true_peak_over": {"param": "gainride.SAFETY_DB", "change": "widen the margin by the "
                        "overshoot (the ride, not a whole-file trim, brings a peak down)", "where": "gainride.plan_ride"},
@@ -90,10 +90,8 @@ REVISE_MAP: dict[str, dict] = {
     "intro_loop_seam": {"param": "intro donor bar", "change": "pick a more repetitive donor", "where": "intro_audio"},
     "intro_level_mismatch": {"param": "intro bed gain", "change": "move toward +2 dB below the song",
                              "where": "intro_audio / djedit"},
-    "enters_mid_section": {"param": "cue bar / djedit block src_start_bar", "change": "start the block at "
+    "enters_mid_section": {"param": "cue bar / djedit body src_start_bar", "change": "start the body at "
                            "the section's first line (fix.src_bar), carrying its pickup", "where": "cli cue / djedit"},
-    "chorus_copy_incomplete": {"param": "djedit chorus copy src bars", "change": "copy the chorus from its "
-                               "first line to its last line's end (fix.src_bars)", "where": "djedit"},
     "incoming_vocal_in_overlap": {"param": "mix.plan(overlap) / incoming cue", "change": "overlap <= incoming "
                                   "intro length", "where": "mix.plan"},
     "outgoing_into_next_section": {"param": "exit bar", "change": "exit at the section end", "where": "mix exit"},

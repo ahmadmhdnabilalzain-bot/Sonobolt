@@ -26,7 +26,7 @@ import numpy as np
 
 from .. import setplan as sp
 from .. import timbre
-from ..djedit import choose_copy, full_choruses
+from ..djedit import chorus_two, song_start_bar
 from ..music import chords as ch
 from ..music.clash import N_FFT, Passage, clash
 
@@ -101,15 +101,15 @@ def saved_harmony(track_dir: str | Path) -> dict | None:
     """What the chords do where this song leaves and arrives, from saved analysis; None when there is none.
 
     The one place that reads it, so ``reason.song.understand`` can replace the body when it merges. Exit: the last
-    ``WINDOW_BARS`` of the mix chorus. Entry: the first of the chorus the edit pastes up front (``djedit.choose_copy``).
+    ``WINDOW_BARS`` of chorus 2. Entry: the first of verse 1, or of chorus 1 when the song opens with it (``djedit``).
     ``structure_features.json`` is written by the structure step; its chroma is other + bass, so no vocal is in it."""
     t = Path(track_dir)
     try:
         f = json.loads((t / "structure_features.json").read_text(encoding="utf-8"))
         st = json.loads((t / "structure.json").read_text(encoding="utf-8"))
-        mixc = st["mix_chorus"]
-        end = int(mixc["end_bar"])
-        start = int(choose_copy(full_choruses(sorted(st["choruses"], key=lambda c: c["start_bar"])), mixc)["start_bar"])
+        choruses = sorted(st["choruses"], key=lambda c: c["start_bar"])
+        end = int(chorus_two(st.get("verse1"), choruses)[0]["end_bar"])
+        start = int(song_start_bar(st.get("verse1"), choruses))
         bpb, beat0 = int(f["beats_per_bar"]), f["downbeat_index"]
         harm_db = 10 * np.log10(10 ** (np.asarray(f["beat_db"]["other"], float) / 10) + 10 ** (np.asarray(f["beat_db"]["bass"], float) / 10) + 1e-12)
         harm_db -= np.percentile(harm_db, 95)
