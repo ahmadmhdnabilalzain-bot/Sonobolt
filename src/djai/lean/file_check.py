@@ -71,6 +71,8 @@ START_STEP = 0.25  # a first sample this large against the file's peak is an abr
 PEAK_LIMIT_DBTP = -1.0
 CHORD_LO_HI = (60.0, 2000.0)  # where bass and chords are read from the full mix
 CHORD_MARGIN = 0.06  # chord changes must favour another beat over beat 1 by this share (see check_switch)
+STILL_BAR = 0.02  # harmony this alike from bar to bar (one held chord, or drums alone: at most 0.005 on synthetic music)
+STILL_BEAT = 0.15  # ... that also changes less than this on every beat of the bar has no chord changes to read
 DRUM_LEAN = 0.05  # kick or snare parity needed before an odd-beat shift is believed
 PEAK_TAPS = 16  # samples each side for the interpolation
 MONO_LIMIT_DB = -3.0  # bass level of the mono sum against the stereo channels
@@ -474,6 +476,20 @@ def chord_votes(chroma: np.ndarray, start: int = 0) -> np.ndarray:
     return votes / (votes.sum() + 1e-9)
 
 
+def chords_move(chroma: np.ndarray, start: int) -> bool:
+    """False when the harmony from beat ``start`` stands still, so ``chord_votes`` would only share out the small colour
+    changes the drums make on every bar. A chord loop of one bar moves inside the bar, a longer one between bars."""
+    pairs = chroma[start:-1] + chroma[start + 1:]
+    pairs = pairs / (np.linalg.norm(pairs, axis=1, keepdims=True) + 1e-9)
+
+    def change(lag):                                               # per beat, how unlike the music ``lag`` beats on
+        return 1 - (pairs[:-lag] * pairs[lag:]).sum(axis=1)
+
+    inside = change(2)
+    between = max(change(lag).mean() for lag in (BEATS, 2 * BEATS))
+    return bool(between > STILL_BAR or max(inside[k::BEATS].mean() for k in range(BEATS)) > STILL_BEAT)
+
+
 def switch_offset(chroma: np.ndarray, low: np.ndarray, high: np.ndarray, start: int) -> int:
     """Beats after the grid's beat 1 at which the song after ``start`` really counts "1"; 0 when nothing says so.
     Chord changes must clearly favour that beat. For an odd offset the drums must agree: the kick on that beat and
@@ -505,6 +521,9 @@ def check_switch(mono: np.ndarray, bpm: float, intro_bars: int) -> Check:
     if len(chroma) < start + 4 * BEATS:
         return Check("switch_on_bar", False, None, 0.0, "The song after the switch is too short to judge its bar lines.",
                      at, bar, judged=False)
+    if not chords_move(chroma, start):
+        return Check("switch_on_bar", False, None, 0.0, "The harmony after the switch never changes, so its bar lines "
+                     "cannot be read from it.", at, bar, judged=False)
     off = switch_offset(chroma, low, high, start)
     if off:
         return Check("switch_on_bar", False, float(off), 0.0,

@@ -306,3 +306,37 @@ def test_samples_that_are_not_numbers_fail_with_a_reason(loop, bad):
     checks = fc.check(x)
     assert [c.name for c in checks if not c.passed] == ["audio"] and checks[0].at_s == pytest.approx(5)
     assert "nan" not in json.dumps(fc.summary(checks)).lower()
+
+
+def _switch_song(chords):
+    """24 bars at 120 BPM: a kick on 1 and between the beats, a snare on 3 (drums that colour the harmony unevenly),
+    under ``chords``: ``(first beat, frequencies)``, each held until the next."""
+    beats = np.sort(np.concatenate([np.arange(24) * 4 + k for k in (0, 1.75, 2.5)]))
+    x = np.random.default_rng(9).standard_normal(BARS * 4 * BEAT) * 0.002
+    snare = np.random.default_rng(10).standard_normal(int(0.1 * RATE)) * np.exp(-np.arange(int(0.1 * RATE)) / (0.025 * RATE))
+    for at, sound, gain in [(b, _tone(55, 0.25, 0.08), 0.5) for b in beats] + [(4 * b + 2, snare, 0.15) for b in range(24)]:
+        a = int(at * BEAT)
+        x[a : a + len(sound)] += gain * sound[: len(x) - a]
+    for (at, notes), end in zip(chords, [c[0] for c in chords[1:]] + [BARS * 4]):
+        t = np.arange(int(max(at, 0) * BEAT), int(end * BEAT)) / RATE
+        x[int(max(at, 0) * BEAT) : int(end * BEAT)] += 0.05 * sum(np.sin(2 * np.pi * f * t) for f in notes)
+    return x[::2]                                                  # the analysis rate
+
+
+CHORDS = ((220, 262, 330), (175, 220, 262), (131, 196, 330), (196, 247, 294))
+
+
+def test_a_chord_that_never_changes_does_not_judge_the_switch():
+    check = fc.check_switch(_switch_song([(0, CHORDS[0])]), 120, 8)
+    assert not check.judged and not check.passed
+
+
+@pytest.mark.parametrize("off", [0, 1, 2])
+def test_moving_chords_still_judge_the_switch(off):
+    check = fc.check_switch(_switch_song([(4 * b + off - 4 * (b == 0), CHORDS[b % 4]) for b in range(24)]), 120, 8)
+    assert check.judged and check.passed == (off == 0) and check.value == off
+
+
+def test_a_chord_loop_of_one_bar_still_judges_the_switch():
+    check = fc.check_switch(_switch_song([(2 * k, CHORDS[k % 2]) for k in range(48)]), 120, 8)
+    assert check.judged
