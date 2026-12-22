@@ -1087,15 +1087,52 @@ class Rebuilder:
                 self.trace.append({"stage": "ear_action", "seconds": 0.0, "decision": f"{action}: not applied",
                                    "reason": describe(finding)})
                 continue
-            make, shape, level = planned
-            label = f"listen{round_no}_{action}"
-            try:
-                return action, _attempt(label, make, shape, self.song, self.trace, self.seed, self.debug, level,
-                                        sung=current["sung"])
-            except Exception as exc:
-                self.trace.append({"stage": f"attempt:{label}", "seconds": 0.0, "decision": "skipped",
-                                   "reason": f"{type(exc).__name__}: {exc}"})
+            attempt = self.build(f"listen{round_no}_{action}", planned, current)
+            if attempt is not None:
+                return action, attempt
         return None
+
+    def build(self, label: str, planned: tuple, current: dict) -> dict | None:
+        """The attempt ``plan`` described, or None when it cannot be built (the trace says why)."""
+        make, shape, level = planned
+        try:
+            return _attempt(label, make, shape, self.song, self.trace, self.seed, self.debug, level, sung=current["sung"])
+        except Exception as exc:
+            self.trace.append({"stage": f"attempt:{label}", "seconds": 0.0, "decision": "skipped",
+                               "reason": f"{type(exc).__name__}: {exc}"})
+            return None
+
+
+def hear_edit(attempt: dict) -> "Opinion":  # noqa: F821  (``decide`` is imported when first used)
+    """What the ear says of an attempt's intro and first bars of the song. Raises ``decide.NotHeard``."""
+    judge, ear, edit = _module("decide"), _module("ear_audit"), attempt["edit"]
+    start = edit.beat0 / edit.rate
+    end = start + (edit.intro_bars + judge.SONG_BARS) * BEATS * 60.0 / edit.bpm
+    try:
+        answer, usage = ear.ask_gemini(ear.MODEL, ear.wav_bytes(edit.audio.mean(axis=1), edit.rate, start, end),
+                                       judge.question(edit.bpm, edit.intro_bars), read=judge.read_answer)
+    except ear.EarUnavailable as exc:
+        raise judge.NotHeard(str(exc)) from exc
+    tokens = {"input_tokens": usage["prompt_tokens"], "tokens": usage["total_tokens"]}
+    return judge.opinion(answer, {"calls": usage["attempts"], "cost_usd": ear.cost_usd(ear.MODEL, tokens)})
+
+
+def choose_by_ear(best: dict, rebuild: Rebuilder, rep: dict) -> dict:
+    """``decide.decide`` over this song's attempts; the decision goes to the trace and to ``rep["decision"]``."""
+    count = 0
+
+    def make(action: str, current: dict) -> dict | None:
+        nonlocal count
+        planned = rebuild.plan(action, current)
+        if planned is None:
+            return None
+        count += 1
+        return rebuild.build(f"decide{count}_{action}", planned, current)
+
+    with _stage(rep["trace"], "decide") as line:
+        chosen, rep["decision"] = _module("decide").decide(best, hear_edit, make)
+        line.update(decision=rep["decision"]["outcome"], reason=rep["decision"]["reason"])
+    return chosen
 
 
 def rank(heard: dict) -> tuple:
@@ -1175,10 +1212,12 @@ def build_song(
     debug: bool = False,
     listen: bool = True,
     sections: bool = True,
+    decide: bool = False,
 ) -> dict:
     """``song_path`` + stems -> ``NN - Artist - Title.mp3`` and ``<stem>_qa.json`` in ``out_dir``. ``beats``:
     ``(beats_s, downbeats_s)`` to skip the tracker. ``debug``: each stage's audio as WAV in ``<stem>_debug/``.
     ``sections``: run ``song_map`` (it transcribes the vocal stem and sends title, artist and length to LRCLIB).
+    ``decide``: let the ear choose between versions first (``decide.py``; off: not yet measured on whole builds).
     ``listen``: have ``ear_audit`` hear the MP3 (it has its own switch for whether anything may be sent).
     ``status``: ``ok`` (every check passed on the MP3 and the ear heard no fault), ``ok_with_issues`` (file written,
     ``reason`` says what failed) or ``refused`` (no file; ``reason`` says at which stage)."""
@@ -1207,6 +1246,7 @@ def build_song(
             debug,
             listen,
             sections,
+            decide,
         )
     except (
         Exception
@@ -1236,6 +1276,7 @@ def _build(
     debug: bool,
     listen: bool,
     sections: bool,
+    decide: bool,
 ) -> None:
     trace, warnings = rep["trace"], rep["warnings"]
     files = find_stems(stems_dir)
@@ -1284,6 +1325,8 @@ def _build(
     seed = zlib.crc32(song_path.stem.encode())
     best, tried, loop = best_edit(song, trace, n_bars=n_bars, seed=seed, debug=debug_dir)
     rebuild = Rebuilder(song, loop, tried, trace, seed, debug_dir)
+    if decide:
+        best = choose_by_ear(best, rebuild, rep)
     chosen, heard = listen_and_fix(best, rebuild, song_path, work, rep, number=number, suffix=suffix, listen=listen)
     attempt, out, ear = chosen["attempt"], chosen["out"], chosen["ear"]
     final = [*chosen["final"], drift]

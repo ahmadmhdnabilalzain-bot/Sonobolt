@@ -575,9 +575,9 @@ Includes track analysis.
 - [x] DJAI-508 Owner, 22 Dec: 37b and 38b are better; confirm that the first grid line of 38b is on the kick (measured: 0.4 ms).
 - [x] DJAI-509 Owner, 22 Dec: 15b is better than 15a and replaces it; 12b is good.
 - [ ] DJAI-510 Owner, 22 Dec: fully automated, nobody listens to orders. Every correction is a general rule; his verdicts become a test set for the checks and the reviewing agent; measured on unseen songs; the agent repairs and rechecks alone.
-- [ ] DJAI-511 Owner, 22 Dec: songs 02 and 43 accepted; song 03 rejected: find the cause and fix it as a rule.
-- [ ] DJAI-512 The agent judges and adjusts each song by listening (Gemini) plus the engine's measurements, comparing several versions; rules are only the floor.
-- [ ] DJAI-513 One organised knowledge pool (rule, reason, when it applies, certainty, fix, judged examples) that the reviewing agent looks up for every judgement; today no agent does.
+- [x] DJAI-511 Owner, 22 Dec: songs 02 and 43 accepted; song 03 rejected: find the cause and fix it as a rule. Done 22 Dec: the engine builds the accepted 03 by itself (DJAI-515).
+- [ ] DJAI-512 The agent judges and adjusts each song by listening (Gemini) plus the engine's measurements, comparing several versions; rules are only the floor. First step implemented 22 Dec (`src/djai/lean/decide.py`, `build_song(decide=True)`, off by default); not yet run on a real song (no Google credit).
+- [ ] DJAI-513 One organised knowledge pool (rule, reason, when it applies, certainty, fix, judged examples) that the reviewing agent looks up for every judgement. The pool exists; the deciding step looks up what it hears and writes the entries beside its reason, but does not yet choose the fix from their text.
 - [x] DJAI-514 Research public guides and fill the knowledge pool (`src/djai/lean/knowledge/topics/`), topic by topic, each entry with its source. First fill 22 Dec: 266 entries in 11 topics; 228 of the 260 new ones checked against their source, 48 are marked as our own judgement. A standing permission: more is added as gaps show.
-- [ ] DJAI-515 Owner, 22 Dec: song 03 (version 03b) accepted. The engine must choose such a passage by itself: an opening where no bar has drums and melody together gives way to one that has both.
+- [x] DJAI-515 Owner, 22 Dec: song 03 (version 03b) accepted. The engine must choose such a passage by itself: an opening where no bar has drums and melody together gives way to one that has both. Measured 22 Dec: built with no hint, the intro is the same sound as 03b.
 - [ ] DJAI-516 Handover with the chat history, refreshed every 30 minutes while work runs. Started 22 Dec; stays open as long as work runs.

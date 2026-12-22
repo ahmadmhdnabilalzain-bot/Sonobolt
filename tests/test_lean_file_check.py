@@ -554,6 +554,27 @@ def test_a_three_three_two_drum_under_a_busy_bass_is_read_in_the_mid_band():
     assert not _start(x[BEAT // 2 :]).passed
 
 
+def _saidi(bars, note):
+    """Low drum on 1, 2-and and 3, a click on 1-and and 4, over a held bass ``note(bar)``."""
+    drum, clap = _tone(90, 0.12, 0.03), _tone(900, 0.06, 0.01)
+    x = np.zeros((bars + 1) * 4 * BEAT)
+    for bar in range(bars):
+        for eighth, sound in [(0, 0.4 * drum), (3, drum), (4, 0.4 * drum), (1, clap), (6, clap)]:
+            a = bar * 4 * BEAT + eighth * BEAT // 2
+            x[a : a + len(sound)] += 0.5 * sound
+        t = np.arange(4 * BEAT) / RATE
+        x[bar * 4 * BEAT : (bar + 1) * 4 * BEAT] += 0.1 * np.sin(2 * np.pi * note(bar) * t)
+    return np.repeat(x[:, None], 2, axis=1).astype(np.float32)
+
+
+def test_the_bass_notes_place_a_beat_the_drums_leave_open():
+    changing = _saidi(40, lambda bar: (110.0, 146.8, 98.0, 130.8)[bar % 4])
+    assert _start(changing).passed
+    assert not _start(changing[BEAT // 2 :]).passed
+    assert not _start(_saidi(40, lambda bar: 110.0)).passed                # one held note says nothing
+    assert not _start(changing[: 16 * 4 * BEAT]).passed                    # nor do sixteen bars
+
+
 def test_half_a_beat_off_fails_the_whole_file(loop):
     result = fc.summary(fc.check(loop[BEAT // 2 :]))
     assert "beat_one" in result["failed"]

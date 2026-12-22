@@ -152,3 +152,7 @@ the MP3 encode).
   (DJAI-435): a note in the report, never a failed file and never a rebuild.
 * Not covered: DJ mixes. `mix.render` keeps its -3 dBTP working ceiling (`levels`, `gainride`) and `mastering.py`
   (-6 dBTP, PLR band by genre).
+
+## The deciding step (`decide.py`, DJAI-512)
+
+`build_song(..., decide=True)`, off by default. The ear hears the version the code prefers (intro and four bars of the song). If a DJ would play it, it stays. Otherwise the worst problem picks an action of `groove_build.Rebuilder`, the new version must fail no more file checks and is heard too; at most two more versions. A tie, or an ear that does not answer, keeps the code's version. The record in the QA report (`decision`) holds each step, its reason and the knowledge entries that bear on it. Implemented and unit tested; not measured on real songs.

@@ -60,6 +60,11 @@ START_DRUM = 0.5  # low hits weaker than this against the low band's strongest p
 TRESILLO = (0, 3, 6)  # sixteenths of two beats where a 3-3-2 low drum plays (Khaleeji, dembow, Afrobeats)
 TRESILLO_CLEAR = 0.7  # every other sixteenth at most this share of the weakest of the three. A real song's drum (the mid
 # band; a busy bass hides it in the low one) reads 0.52 to 0.65; 28 other finished files started half a beat late read over 1
+# Where the drums leave beat 1 in doubt (saidi and baladi are one pattern half a beat apart), the bass notes tell: they
+# change on beat 1. That change this many times the strongest off-beat one confirms the start. On the 52 songs
+# it was set on, 26 are confirmed (one barely, 1.56), and none when started half a beat late (at most 1.27).
+BASS_ON_ONE = 1.5
+BASS_ONE_BARS = (32, 75)  # fewer bars of file say nothing; no more are read
 BACKBEAT_MIN = 0.25  # a clap or snare: how much odd and even beats must differ (mid band) to place it in the beat
 SWITCH_LIMIT_MS = 5.0  # INTROS-V3 acceptance 4: the switch lands on a bar line within this
 SWITCH_BARS = 4  # bars each side of the switch whose hits are compared
@@ -452,6 +457,27 @@ def starts_three_three_two(folds: np.ndarray) -> bool:
     return bool(steps[list(TRESILLO)].min() > 0 and rest <= TRESILLO_CLEAR * steps[list(TRESILLO)].min())
 
 
+def bass_on_one(mono: np.ndarray, bpm: float) -> tuple[float, float]:
+    """``(for, against)`` the file's start being on a beat, from where the bass notes (50 to 260 Hz) change over whole bars
+    of the file: beat 1 over the strongest place between two beats, and that place over the strongest beat. ``(0, 0)`` when
+    the file is too short. It places the beat, not the bar: many basses change as much on beat 3."""
+    step = 30.0 / bpm * ASR
+    count = min(int(len(mono) / step) - 1, BASS_ONE_BARS[1] * 8)
+    if count < BASS_ONE_BARS[0] * 8:
+        return 0.0, 0.0
+    size, nfft = int(2 * step), 16384
+    freq = np.fft.rfftfreq(nfft, 1 / ASR)
+    band = (freq > 50) & (freq < 260)
+    pitch = np.round(12 * np.log2(freq[band] / 440.0)).astype(int) % 12
+    notes = np.array([np.bincount(pitch, np.abs(np.fft.rfft(mono[a:a + size] * np.hanning(size), nfft))[band], 12)
+                      for a in (np.arange(count) * step).astype(int)])
+    notes /= np.linalg.norm(notes, axis=1, keepdims=True) + 1e-9
+    change = np.concatenate((np.zeros(2), 1.0 - (notes[2:] * notes[:-2]).sum(axis=1)))
+    place = np.array([change[j + 8::8].mean() for j in range(8)])                   # by eighth note, the first bar left out
+    on, off = place[::2].max(), place[1::2].max()
+    return float(place[0] / max(off, 1e-3)), float(off / max(on, 1e-3))
+
+
 def check_start(mono: np.ndarray, bpm: float) -> Check:
     """Sound within ``START_LIMIT_MS`` of the file's start, and beat 1 there rather than half a beat away.
 
@@ -460,6 +486,7 @@ def check_start(mono: np.ndarray, bpm: float) -> Check:
     hits that differ between odd and even beats: clap, snare) and the mid band as a whole both say the opposite. Low hits on both sides (a kick and an
     off-beat bass) are settled by the backbeat only, and
     not at all when a fill leaves the mid band in doubt (``BACKBEAT_CLEAR``) and the top band says the opposite. Otherwise the check is not judged.
+    The bass notes of the whole file (``bass_on_one``) confirm what the drums deny or leave open, or deny it.
     A drum (low or mid band) that plays 3-3-2 from the start is on it, whatever its hits between the beats (``starts_three_three_two``).
 
     Limits: set on synthetic patterns. A bass about three times louder than the kick is taken for the kick, and
@@ -511,14 +538,22 @@ def check_start(mono: np.ndarray, bpm: float) -> Check:
     late = int(np.argmax(profile)) / BEAT_BINS * 60000 / bpm
     good = verdict(True, first, f"Beat 1 is at the start of the file ({first:.0f} ms).")
 
+    backs, denies = (v >= BASS_ON_ONE for v in bass_on_one(mono, bpm))
+
     def bad():
-        ms = 30000 / bpm if drum in ("half", "both") else late
+        if backs:
+            return good
+        ms = 30000 / bpm if drum in ("half", "both") or denies else late
         return verdict(False, ms, f"The beat does not fall on the file's start: the drum hits come {ms:.0f} ms into "
                        "each beat.")
 
     def unknown(why):
+        if backs:
+            return good
         return verdict(False, None, f"Where beat 1 is cannot be told: {why}.", judged=False)
 
+    if denies:
+        return bad()
     if starts_three_three_two(low) or starts_three_three_two(mid):
         return good
     if drum == "on":

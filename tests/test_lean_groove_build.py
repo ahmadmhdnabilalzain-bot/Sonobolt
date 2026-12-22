@@ -279,6 +279,45 @@ def test_confirmed_fault_is_rebuilt_with_its_action(stubs, song, tmp_path):
     assert _outputs(tmp_path) == ["09 - tune.mp3"]
 
 
+def test_the_deciding_step_swaps_a_version_a_dj_would_refuse(stubs, song, tmp_path, monkeypatch):
+    from djai.lean import decide
+    said = iter([(False, [{"bar": 2, "severity": 5, "kind": "cut_phrase", "what": "cut"}]), (True, [])])
+    heard = []
+
+    def hear(attempt):
+        heard.append(attempt["label"])
+        plays, problems = next(said)
+        return decide.opinion({"play_it": plays, "problems": problems, "bars": ["1: drums"]})
+
+    monkeypatch.setattr(groove_build, "hear_edit", hear)
+    rep = _run(song, tmp_path, decide=True)
+    assert heard == ["first", "decide1_try_next_window"] == [s["version"] for s in rep["decision"]["steps"]]
+    assert (rep["chosen"], rep["decision"]["outcome"], rep["status"]) == (heard[1], "replaced", "ok")
+    assert "decision" not in _run(song, tmp_path)                    # off unless asked
+
+
+def test_the_ear_is_sent_the_intro_and_four_bars_and_a_refused_call_is_not_an_opinion(monkeypatch):
+    from djai.lean import decide, ear_audit
+    sent = {}
+
+    def ask(model, wav, prompt, read):
+        sent.update(wav=wav, prompt=prompt)
+        return {"play_it": True, "problems": [], "bars": ["1"]}, {"attempts": 1, "prompt_tokens": 1000, "total_tokens": 1100}
+
+    edit = types.SimpleNamespace(audio=np.zeros((RATE * 40, 2), np.float32), rate=RATE, beat0=RATE // 10, bpm=120.0, intro_bars=8)
+    monkeypatch.setattr(ear_audit, "ask_gemini", ask)
+    said = groove_build.hear_edit({"edit": edit})
+    assert said.plays and said.usage["calls"] == 1 and said.usage["cost_usd"] > 0
+    assert len(sent["wav"]) == pytest.approx(24 * ear_audit.EAR_RATE * 2, rel=0.01)       # 12 bars of 2 s, 16 bit
+
+    def refuse(*a, **k):
+        raise ear_audit.EarUnavailable("no credit")
+
+    monkeypatch.setattr(ear_audit, "ask_gemini", refuse)
+    with pytest.raises(decide.NotHeard, match="no credit"):
+        groove_build.hear_edit({"edit": edit})
+
+
 def test_at_most_one_more_listen_and_the_fault_stays_in_the_reason(stubs, song, tmp_path):
     stubs.ears = [{"status": "heard_faults", "findings": [{"action": "try_next_window", "what": "a voice", "at_s": 1.5}]}]
     rep = _run(song, tmp_path)

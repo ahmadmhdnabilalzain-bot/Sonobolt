@@ -308,8 +308,9 @@ def _answer(data: dict) -> dict:
     return answer
 
 
-def ask_gemini(model: str, wav: bytes, prompt: str, tries: int = MAX_CALLS, wait_s: float = WAIT_S) -> tuple[dict, dict]:
-    """One listen in at most ``tries`` requests: (parsed JSON answer, usage). ``usage`` counts the requests (``attempts``)
+def ask_gemini(model: str, wav: bytes, prompt: str, tries: int = MAX_CALLS, wait_s: float = WAIT_S,
+               read=_answer) -> tuple[dict, dict]:
+    """One listen in at most ``tries`` requests: (JSON answer as ``read`` parses it, usage). ``usage`` counts the requests (``attempts``)
     and the tokens of every answer received, a broken one too. Raises ``EarUnavailable`` without echoing the request.
 
     The only function here that opens a connection, so ``sending_allowed`` is enforced here and no caller can bypass it.
@@ -337,7 +338,7 @@ def ask_gemini(model: str, wav: bytes, prompt: str, tries: int = MAX_CALLS, wait
                 data = response.json()
                 for name in ("prompt_tokens", "total_tokens"):
                     used[name] += int((data.get("usage") or {}).get(name) or 0)
-                return _answer(data), used
+                return read(data), used
             reason = {401: "access refused (HTTP 401)", 402: "the account has no credit (HTTP 402)",
                       403: "access refused (HTTP 403)", 429: "rate limit (HTTP 429)"}.get(code, f"HTTP {code}")
             if code != 429 and code < 500:
