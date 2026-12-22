@@ -1,0 +1,77 @@
+"""The bridge from a finished groove file to the mixer (``groove_deck``)."""
+import numpy as np
+import pytest
+
+from djai.lean import groove_deck as gd
+from djai.lean.groove_types import Edit, Song
+from djai.lean.mix import plan
+
+RATE = 8000
+BPM = 120
+BAR = 2 * RATE
+
+
+def _song(bars=48, sections=()):
+    rng = np.random.default_rng(1)
+    stems = {k: rng.standard_normal((bars * BAR + 500, 2)).astype(np.float32) * 0.05
+             for k in ("drums", "bass", "vocals", "other")}
+    report = {"song_map": {"sections": [{"label": a, "start_bar": b, "end_bar": c} for a, b, c in sections]}}
+    return Song(sum(stems.values()), stems, BPM, 100, bars, RATE, report)
+
+
+def _edit(song, entry_bar, gain=0.5, lead=0):
+    intro = np.full((8 * BAR, 2), 0.01, np.float32)
+    audio = np.concatenate((np.zeros((lead, 2), np.float32), intro, song.mix[song.at(entry_bar):] * gain))
+    return Edit(audio, BPM, lead, lead + len(intro), 8, RATE)
+
+
+CHORUSES = (("verse", 4, 12), ("chorus", 12, 20), ("verse", 20, 28), ("chorus", 28, 36))
+
+
+def test_the_deck_reads_the_file_on_its_exact_bar_lines_with_the_songs_voice_at_the_files_level():
+    song = _song(sections=CHORUSES)
+    deck = gd.deck_of("a", song, _edit(song, 4, lead=37), entry_bar=4, pickup_beats=1, camelot="8A")
+    assert deck.bar_frames[:10] == [k * BAR for k in range(10)]
+    assert deck.info["song_gain_db"] == pytest.approx(-6.02, abs=0.01) and deck.info["camelot"] == "8A"
+    cue, beat = 8 * BAR, BAR // 4
+    assert not deck.vocals[: cue - beat].any()
+    assert np.allclose(deck.vocals[cue - beat:cue + 50], song.stems["vocals"][song.at(4) - beat:song.at(4) + 50] * 0.5, atol=1e-4)
+    assert deck.exit_bar == 8 + 36 - 4 and deck.info["exit"]["source_bar"] == 36
+    window = deck.exit_stems
+    assert window["start"] == deck.bar_frames[deck.exit_bar - 8]
+    assert np.allclose(window["bass"][:50], song.stems["bass"][song.at(28):song.at(28) + 50] * 0.5, atol=1e-4)
+    assert np.allclose(deck.entry_bass["bass"][:50], song.stems["bass"][song.at(4):song.at(4) + 50] * 0.5, atol=1e-4)
+
+
+def test_two_decks_blend_over_the_whole_intro():
+    song = _song(sections=CHORUSES)
+    decks = [gd.deck_of(n, song, _edit(song, 4), entry_bar=4, last=n == "b") for n in ("a", "b")]
+    planned = plan(decks, rate=RATE)
+    assert planned["cuts"] == [False] and planned["starts"][1] == decks[0].exit_bar - planned["join_overlap"][0]
+
+
+@pytest.mark.parametrize("sections, out, why", [
+    (CHORUSES, 36, "chorus 2"),
+    ((("chorus", 0, 4), *CHORUSES), 36, "chorus 2"),                         # one before the entry does not count
+    ((("chorus", 12, 20), ("chorus", 20, 24), ("chorus", 32, 40)), 40, "chorus 2"),     # touching ones are one
+    ((("chorus", 12, 20), ("chorus", 28, 37)), 36, "moved one bar"),
+    ((("chorus", 12, 20), ("chorus", 28, 38)), 38, "off the phrase lines"),
+    ((("chorus", 12, 24),), 24, "chorus 1"),
+    ((("chorus", 4, 8),), 48, "no chorus"),                                  # too early to leave
+    ((), 48, "no chorus"),
+])
+def test_a_song_hands_over_at_the_end_of_its_second_chorus(sections, out, why):
+    maps = {"sections": [{"label": a, "start_bar": b, "end_bar": c} for a, b, c in sections]}
+    bar, reason = gd.exit_bar(maps, 4, 50)
+    assert bar == out and why in reason
+    assert gd.exit_bar(None, 4, 200)[0] == 4 + gd.NO_CHORUS_BARS
+
+
+def test_a_file_that_does_not_fit_is_refused():
+    song = _song()
+    with pytest.raises(ValueError, match="not the song"):
+        gd.deck_of("a", song, _edit(song, 4), entry_bar=5)
+    short = _edit(song, 4)
+    short.intro_bars = 4
+    with pytest.raises(ValueError, match="8 bars"):
+        gd.deck_of("a", song, short, entry_bar=4)

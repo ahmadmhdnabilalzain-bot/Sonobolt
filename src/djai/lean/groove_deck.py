@@ -1,0 +1,113 @@
+"""A finished groove file (``groove_types.Edit``) as a deck of the mixer (``mix.Deck``).
+
+The mixer was written for the older intro engine. This is the one place that says how the new files look to it:
+
+* bar lines are arithmetic (one exact tempo), bar 0 is the intro's beat 1 and bar ``INTRO_BARS`` is verse 1;
+* the voice, bass and drums are the song's own stems on the file's timeline, at the level the file plays the song at
+  (``song_gain``). The intro holds no voice except the pickup before verse 1, so the mixer never reads one there;
+* the song hands over at the end of its second chorus after the entry (``exit_bar``), on a phrase line.
+
+Nothing is rendered and no audio of the file is changed.
+
+Limits: the stems do not carry the file's limiter or its repairs, so what they say of the file is close, not exact
+(``song_gain`` refuses a file whose song part is not the song). The chorus comes from ``song_map``: lyrics and
+transcription are estimates, and the reason in ``info["exit"]`` says what the exit rests on.
+"""
+from __future__ import annotations
+
+import numpy as np
+
+from .groove_types import BEATS, Edit, Song
+from .mix.deck import ENTRY_BASS_BARS, EXIT_STEM_BARS, INTRO_BARS, Deck
+
+PHRASE_BARS = 4          # a song hands over a whole number of these after verse 1
+SNAP_BARS = 1            # a chorus end this close to such a line is on it (the map may be one bar off)
+MIN_BODY_BARS = 16       # verse 1 and a chorus: a hand-over before this many bars of song is not taken
+NO_CHORUS_BARS = 64      # no usable chorus: this many bars of song, or all full phrases of a shorter one
+SAME_SONG = 0.9          # least correlation of the file's song part with the song
+
+
+def song_gain(edit: Edit, song: Song, entry_bar: int) -> float:
+    """The gain the file plays the song at: least squares over its song part. Raises when that part is not the song."""
+    ours = np.asarray(edit.audio[edit.entry:], np.float32).mean(axis=1).astype(np.float64)
+    theirs = song.mix[song.at(entry_bar):].mean(axis=1).astype(np.float64)
+    n = min(len(ours), len(theirs))
+    ours, theirs = ours[:n], theirs[:n]
+    cross, power = float(ours @ theirs), float(theirs @ theirs)
+    likeness = cross / np.sqrt(power * float(ours @ ours) + 1e-20)
+    if n < song.bar or likeness < SAME_SONG:
+        raise ValueError(f"the file after its intro is not the song from bar {entry_bar} (likeness {likeness:.2f})")
+    return cross / power
+
+
+def exit_bar(song_map: dict | None, entry_bar: int, bars: int) -> tuple[int, str]:
+    """``(song bar the song hands over at, why)``: the end of the second chorus that starts at or after the entry, else
+    of the last one, else ``NO_CHORUS_BARS``. Choruses that touch are one. ``bars``: full bars of the song."""
+    runs: list[list[int]] = []
+    for part in (song_map or {}).get("sections") or []:
+        start, end = int(part["start_bar"]), min(int(part["end_bar"]), bars)
+        if part["label"] != "chorus" or start < entry_bar or end <= start:
+            continue
+        if runs and start <= runs[-1][1]:
+            runs[-1][1] = max(end, runs[-1][1])
+        else:
+            runs.append([start, end])
+    usable = [(k, end) for k, (_, end) in enumerate(runs, 1) if end - entry_bar >= MIN_BODY_BARS]
+    last_line = entry_bar + (bars - entry_bar) // PHRASE_BARS * PHRASE_BARS
+    if not usable:
+        return min(entry_bar + NO_CHORUS_BARS, last_line), "no chorus found: a fixed number of bars"
+    number, end = next(((k, e) for k, e in usable if k >= 2), usable[-1])
+    line = entry_bar + round((end - entry_bar) / PHRASE_BARS) * PHRASE_BARS
+    why = f"end of chorus {number} after the entry"
+    if line != end and abs(line - end) <= SNAP_BARS:
+        return min(line, last_line), why + ", moved one bar to the phrase line"
+    return end, why if line == end else why + ", off the phrase lines"
+
+
+def _span(stem: np.ndarray, start: int, frames: int) -> np.ndarray:
+    """``frames`` of ``stem`` from ``start``, silent where the stem has nothing."""
+    out = np.zeros((frames, 2), np.float32)
+    a, b = max(start, 0), min(start + frames, len(stem))
+    if b > a:
+        out[a - start:b - start] = stem[a:b]
+    return out
+
+
+def deck_of(name: str, song: Song, edit: Edit, *, entry_bar: int, pickup_beats: float = 0.0, camelot: str | None = None,
+            last: bool = False) -> Deck:
+    """``edit`` (made from ``song``, which it joins at ``entry_bar``) as a deck. ``pickup_beats``: how long before the
+    entry the voice already sings (``Groove.report``). ``last``: no hand-over, the song plays to its end."""
+    if edit.intro_bars != INTRO_BARS:
+        raise ValueError(f"the mixer needs an intro of {INTRO_BARS} bars, this file has {edit.intro_bars}")
+    if edit.rate != song.rate or edit.bpm != song.bpm:
+        raise ValueError("the file and the song differ in tempo or sample rate")
+    gain = np.float32(song_gain(edit, song, entry_bar))
+    pcm = np.ascontiguousarray(edit.audio[edit.beat0:], np.float32)
+    cue = edit.entry - edit.beat0
+    lines = [int(round(k * song.bar)) for k in range(int(len(pcm) / song.bar) + 1)]
+    lines[INTRO_BARS] = cue                     # the same frame, or one beside it by rounding
+    shift = song.at(entry_bar) - cue            # deck frame + shift = song frame
+    pickup = int(round(max(0.0, pickup_beats) * song.bar / BEATS))
+
+    def stem(which: str, a: int, b: int) -> np.ndarray:
+        return _span(song.stems[which], a + shift, b - a) * gain
+
+    vocals = np.zeros_like(pcm)
+    vocals[cue - pickup:] = stem("vocals", cue - pickup, len(pcm))
+    deck = Deck(name=name, mix=pcm, vocals=vocals, bar_frames=lines, bpm=float(song.bpm), beats_per_bar=BEATS,
+                info={"style": "groove", "cue_bar": int(entry_bar), "pickup_frames": pickup,
+                      "song_gain_db": round(float(20 * np.log10(gain)), 2)})
+    if camelot:
+        deck.info["camelot"] = camelot
+    if INTRO_BARS + ENTRY_BASS_BARS < len(lines):
+        deck.entry_bass = {"start": cue, "bass": stem("bass", cue, lines[INTRO_BARS + ENTRY_BASS_BARS])}
+    if last:
+        if lines[-1] < len(pcm):
+            lines.append(len(pcm))      # the ending past the last full bar
+        return deck
+    out, why = exit_bar(song.report.get("song_map"), entry_bar, min(song.bars, entry_bar + len(lines) - 1 - INTRO_BARS))
+    deck.exit_bar = INTRO_BARS + out - entry_bar
+    deck.info["exit"] = {"source_bar": out, "prepared_bar": deck.exit_bar, "policy": why, "style": "groove"}
+    a, b = lines[max(INTRO_BARS, deck.exit_bar - EXIT_STEM_BARS)], lines[min(deck.exit_bar + 1, len(lines) - 1)]
+    deck.exit_stems = {"start": a, "drums": stem("drums", a, b), "bass": stem("bass", a, b)}
+    return deck
