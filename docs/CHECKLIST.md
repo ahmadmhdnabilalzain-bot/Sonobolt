@@ -557,3 +557,4 @@ Includes track analysis.
 - [ ] DJAI-491 Owner, 22 Dec: upgrade the engine to match rekordbox's beat grid and analysis; five parts, scored on labelled public data. Tempo and grid, phrases and key implemented and measured on held-out public data (docs/analysis/measurements/); single song record implemented (vocals and waveform measured, cues not); scoreboard in progress. Not compared with rekordbox, not listening-accepted.
 - [x] DJAI-492 Owner, 22 Dec: keep building while he sleeps; his own decisions are collected for when he is back. He is back since 07:00 UTC.
 - [ ] DJAI-493 Owner, 22 Dec: a RunPod machine for the song rebuilds (stated $1.28 an hour). Running; it is deleted when the rebuilds are done.
+- [x] DJAI-494 Owner, 22 Dec: full songs 07, 19, 40, 41 and 42 accepted by listening (eight accepted so far).
