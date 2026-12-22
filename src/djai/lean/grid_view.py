@@ -384,6 +384,9 @@ def verdict(m: dict) -> list[Check]:
         max(set(reasons), key=reasons.count) if reasons else "the file is too short"
     )
 
+    # a number taken from part of the file says which part
+    partly = "" if len(judged) == total else f" Only {len(judged)} of {total} stretches could be timed."
+
     def unknown(name, limit, why=None):
         text = (
             why or f"only {len(judged)} of {total} stretches could be timed ({reason})"
@@ -402,7 +405,7 @@ def verdict(m: dict) -> list[Check]:
             if ok
             else f"The beats move {drift:.0f} ms against the grid; the worst 16 bars start at bar {worst['bar']}."
         )
-        first = Check("grid_drift", ok, drift, limit, why, worst["at_s"], worst["bar"])
+        first = Check("grid_drift", ok, drift, limit, why + partly, worst["at_s"], worst["bar"])
 
     offset = m["median_offset_ms"]
     if offset is None or not covered:
@@ -417,7 +420,7 @@ def verdict(m: dict) -> list[Check]:
             abs(offset) <= OFFSET_LIMIT_MS,
             offset,
             OFFSET_LIMIT_MS,
-            why,
+            why + partly,
             m["beat1_s"],
             1,
         )

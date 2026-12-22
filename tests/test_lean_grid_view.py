@@ -138,3 +138,14 @@ def test_picture_shows_readings_far_off_the_grid(tmp_path, monkeypatch):
     grid_view.picture(m, audio, tmp_path / "late.png")
     low, high = limits[0]
     assert all(low < w["offset_ms"] < high for w in m["windows"])
+
+
+def test_a_pass_on_part_of_the_file_says_so():
+    audio = _drums(voice=False).copy()
+    half = len(audio) // 2
+    audio[half:] = np.random.default_rng(3).standard_normal(len(audio) - half).astype(np.float32) * 0.05
+    m, checks = _checks(audio)
+    got = f"{m['windows_judged']} of {len(m['windows'])}"
+    assert m["windows_judged"] < len(m["windows"])
+    for name in ("grid_drift", "grid_offset"):
+        assert checks[name].passed and checks[name].judged and got in checks[name].why
