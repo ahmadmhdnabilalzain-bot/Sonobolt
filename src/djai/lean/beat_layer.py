@@ -556,9 +556,8 @@ def _place(
     if cut:
         fade = min(int(0.0005 * rate), n)
         seg[:fade] *= np.linspace(0, 1, fade)[:, None]
-    if cut + n < len(hit):
-        fade = min(int(0.005 * rate), n)
-        seg[-fade:] *= np.linspace(1, 0, fade)[:, None]
+    fade = min(int(0.005 * rate), n)  # always: samples also stop while they still ring
+    seg[-fade:] *= np.linspace(1, 0, fade)[:, None]
     out[a : a + n] += seg
 
 

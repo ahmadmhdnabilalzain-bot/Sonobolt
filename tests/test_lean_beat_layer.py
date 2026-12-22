@@ -191,3 +191,16 @@ def test_kick_clicks_are_not_snares():
     assert not bl._no_click(m)[:, 1].any()
     m[:, 1, [4, 12]] = 1.0  # and a clap stands out of two of them
     assert np.flatnonzero(bl._no_click(m)[0, 1]).tolist() == [4, 12]
+
+
+def _tail_step(x, onset, rate):
+    """The jump from the last frame of a placed sample to the silence after it."""
+    out = np.zeros((len(x) + rate, 2), np.float32)
+    bl._place(out, x, onset, onset, 1.0, rate)
+    return np.abs(out[len(x) - 1]).max() / np.abs(x).max()
+
+
+def test_a_sample_that_is_cut_off_ends_in_a_fade(library):
+    for entry in library.entries_for("kick"):
+        x, onset = bl._sample(library, entry, RATE)
+        assert _tail_step(x, onset, RATE) < 1e-3, entry.name
