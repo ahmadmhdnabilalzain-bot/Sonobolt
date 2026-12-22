@@ -568,3 +568,5 @@ Includes track analysis.
 - [ ] DJAI-501 Owner, 22 Dec: order of work: intros verified, engine upgrades, mixing with varied transitions (scratches, effects, loops, word-match loops), then the app. The regular transition is enough to launch.
 - [ ] DJAI-502 Owner, 22 Dec: scratch lessons must be heard, not only transcribed; the DJ agent must look up, apply and test that knowledge; simulated DJ controller approved.
 - [ ] DJAI-503 Owner, 22 Dec: last stage: player, streaming, analysis shown (BPM and the rest), offline saving inside the app, no file downloads; tracks stay in the account always (30-day deletion of DJAI-341 to be changed in spec, terms and code).
+- [x] DJAI-504 Owner, 22 Dec: songs 10 and 32 accepted by ear.
+- [ ] DJAI-505 Owner, 22 Dec: a too full intro melody is lowered band by band (multi-band equaliser on the melody only), never removed, so the track mixes easily; first on song 23, then as a measured rule for every song.
