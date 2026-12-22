@@ -1,18 +1,23 @@
 """The last step of the groove intro (``docs/products/INTROS-V3.md``): join the intro to the song and finish the file.
 
-``finish(groove, song)`` lays out 10 ms of pre-roll, the groove, then the song from ``groove.entry_bar``. It may add one
-treatment to the last bars (a noise riser, a drum fill, or a clean drop), keeps the song's vocal pickup, puts the intro
-about 2 dB under the fullest 8 bars that follow (INTROS-V3 acceptance 2) with one gain, turns its bass by a few dB with a
-low shelf if it is off, keeps the last bar from jumping, and holds the true peak of the whole file under -1 dBTP. The
-beat is never muted or stretched.
+``finish(groove, song)`` lays out 10 ms of pre-roll, the groove, then the song from ``groove.entry_bar``. The last bar
+leads into the voice (DJAI-479): a groove marked ``continuous`` is left as the song's own audio, with no join or added
+sound; else the song's own bar from before the entry takes the last bar (and always the beats a vocal pickup needs); else,
+when the intro is the song's own music, a plain switch on the bar line; a noise riser only for a beat-only intro. The
+intro's gain glides back to the song's level inside the song's own audio. Level: an intro of the song's own music is
+compared with the 4 bars it runs into (over 2.5 dB under them it is raised to 1 dB under, at most 4 dB; a joined one over
+1 dB over them is lowered), is never turned up so far that it ends over 1 dB above the
+first full bar (unless the song does), and gets a 3 dB shelf only when its bass is over 4 dB out; what it cannot meet is a
+line in the report. Dead silence after the song's last sound is cut to one second. A beat-only intro is set about 2 dB under the fullest 8 bars that follow (INTROS-V3 acceptance 2),
+judged by ``file_check``. The true peak of the whole file is held under -1 dBTP. The beat is never muted or stretched.
 
-Shapes (``auto`` picks one from measured facts and reports why): ``straight``, ``riser``, ``fill``, ``riser+fill``,
-``drop``.
+Shapes (``auto`` picks ``continuous``, ``lead_in``, ``straight`` or ``riser`` and reports why): ``lead_in``,
+``straight``, ``riser``, ``fill``, ``riser+fill``, ``drop`` (the last three only when asked for).
 
-Limits: the thresholds behind ``auto`` were set on a small set of songs and are heuristics, not probabilities; when the
-song is quiet right after the entry the intro is louder than what follows it (warned); a bass difference beyond the
-shelf's 6.5 dB is reported, not forced; unevenness inside the groove is reported, not repaired; the fill assumes a backbeat
-on beat 2 or 4; nothing here has been listened to.
+Limits: the lead-in thresholds are heuristics; "continuous" is the loop stage's word, not checked here; a lead-in is
+taken from stems and mix as they are, so a chord change inside that bar is the song's own; when the song is quiet right
+after the entry the intro is louder than what follows it (warned); a bass difference the shelf and level cannot close is
+reported; unevenness inside the groove is reported, not repaired; nothing here has been listened to.
 """
 
 from __future__ import annotations
@@ -21,11 +26,11 @@ import numpy as np
 from scipy.ndimage import maximum_filter1d, uniform_filter1d
 from scipy.signal import butter, resample_poly, sosfilt, sosfiltfilt
 
-from . import fades, fx, limiter, loudness
+from . import fades, file_check, fx, limiter, loudness
 from .groove_types import BEATS, STEMS, Edit, Groove, Song
 from .intro_fx import freeverb
 
-SHAPES = ("straight", "riser", "fill", "riser+fill", "drop")
+SHAPES = ("lead_in", "straight", "riser", "fill", "riser+fill", "drop")
 
 PREROLL_S = 0.010  # the contract: beat 1 of the file 10 ms after the start
 FACT_BARS = 4  # the shape is decided on this many bars each side of the switch
@@ -35,12 +40,23 @@ UNDER_FULLEST_DB = 2.0  # aim: reference median 2.2 under the fullest 8 bars
 MAX_UNDER_FULLEST_DB = 4.0  # never further under the fullest part than this
 AFTER_WINDOW_DB = 3.0  # ... and within this of the 8 bars after the entry, when both can hold
 QUIET_ENTRY_DB = MAX_UNDER_FULLEST_DB + 3.0  # the entry this far under the fullest part: both rules cannot hold
-MARGIN_DB = 0.2  # aim this far inside a limit, so another meter's rounding does not fail it
+MARGIN_DB = 0.3  # aim this far inside a limit, so another meter's rounding does not fail it
 BASS_WINDOW_DB = 3.0  # bass within this of its reference
 SHELF_HZ = 160.0  # corner of the zero-phase low shelf: nearly its full gain in the band the bass is read in (< 120 Hz)
 SHELF_ORDER = 4  # ... and nearly none an octave above
 SHELF_RANGE_DB = (-6.5, 6.0)  # "about 6 dB": more than this changes what the groove is
-SHELF_STEPS = 6
+SHELF_STEPS = 8
+OWN_SHELF_RANGE_DB = (-3.0, 3.0)  # an intro made of the song's own music is corrected lightly: what it cannot
+OWN_MAX_GAIN_DB = 4.0  # ... meet with this much is reported, not forced
+OWN_SHELF_FROM_DB = 4.0  # ... and its bass is not touched at all unless it is further than this from the reference
+# (an intro with no shelf was approved by ear)
+OWN_MATCH_BARS = 4  # its level is compared with these bars it runs into, never with the song's fullest part
+OWN_UNDER_DB = 2.5  # up to this far under them it gets no gain (0.3 to 2.1 dB under were approved by ear)
+OWN_RAISED_TO_DB = 1.0  # ... a quieter one is raised to this far under them
+OWN_OVER_DB = 1.0  # a joined intro over them by more than this is lowered to half of it; a continuous one is the song's
+OWN_FULL_BAR_DB = 3.0  # "the first full bar": the first of those bars this close to the loudest of them
+OWN_END_OVER_DB = 1.0  # and it does not end more than this over the first full bar after the entry, unless the song does
+PREROLL_MEET_S = 0.003  # the end of the pre-roll is bent to meet beat 1, so a layer that starts mid-wave cannot click
 MAX_LAST_BAR_RISE_DB = 1.5  # the last bar against the bars before it
 STEADY_LIMIT_DB = 2.0  # bars 1 to 6 against their median
 BODY_HZ = 30.0  # sub rumble under this is not level
@@ -60,16 +76,12 @@ SMOOTH_MS = (
 SETTLE_MS = 20.0  # the gain is back at 1 by the switch: no release tail into the song
 OVERSAMPLE = 4  # BS.1770 true peak
 
-THIN_DRUM_DB = (
-    -9.0
-)  # entry-bar drums this far under the groove's: the song goes thin (clean drop)
-THIN_BAND_DB = -6.0  # the same for the whole instrumental
-# the loop comes from the song's fullest part, so the entry rarely beats it as a band; with the vocal or hook it can
-RISER_LIFT_DB = 0.2  # the whole song after the entry this far over the groove: it gets bigger
+LEAD_LEVEL_DB = -10.0  # the song's bar before the entry this close to the groove can lead in
+LEAD_DRUMS_DB = -12.0  # ... under this its own drums do not keep the beat, so the groove's are laid under it
+BEAT_FLOOR_DB = -50.0  # a drum layer quieter than this is no beat
+LEAD_EARLY_VOICE_DB = -20.0  # voice before the pickup this far under that bar: left out of the lead-in
 LIFT_BIG_DB = 2.0  # a strong lift starts the riser a bar earlier (bar 6 of 8)
 SOFT_LUFS = -16.0  # a soft song gets the riser on the last bar only
-SAME_BEAT_CORR = 0.4  # drum-onset correlation above this: the same beat goes on
-
 RISER_PRESETS = (
     "up_pink_bp_warm",
     "up_white_bp_classic",
@@ -90,7 +102,9 @@ FILL_HITS = (
 )  # (beat of the last bar, dB against the backbeat): added, not replacing
 FILL_SLICE_BEATS = 0.25
 PICKUP_MAX_BEATS = 4.0
-PICKUP_FADE_S = 0.010
+END_SOUND_DB = -60.0  # the song's last sound: the last 50 ms this close to its overall level (a fade-out stays whole)
+END_KEEP_S = 1.0  # silence kept after it
+END_FADE_S = 0.05  # and the file ends at digital zero
 
 
 # ---- measuring ----------------------------------------------------------------------------------------------
@@ -162,10 +176,15 @@ def level_target(refs: dict) -> tuple[float, str | None]:
     )
 
 
-def bass_off(intro: dict, refs: dict) -> tuple[float, str]:
-    """Intro bass minus its reference's bass in dB, and which reference that is (as ``file_check`` picks it)."""
-    name = "fullest" if quiet_entry(refs) else "after"
-    return intro["bass"] - refs[name]["bass"], name
+def level_checks(audio: np.ndarray, rate: int, bpm: float, intro_bars: int) -> tuple:
+    """``file_check``'s own level and bass verdicts on ``audio``, so the two agree by construction."""
+    bar = 240.0 / bpm * rate
+    head = audio[: int(round((intro_bars + file_check.FULL_SEARCH_BARS) * bar)) + rate]
+    mid = head.mean(axis=1).astype(np.float64)
+    g = int(np.gcd(file_check.ASR, rate))
+    mono = resample_poly(mid, file_check.ASR // g, rate // g) if rate != file_check.ASR else mid
+    found = {c.name: c for c in file_check.check_level(mono, bpm, intro_bars)}
+    return found["intro_level"], found["intro_bass"]
 
 
 def keep_last_bar(body: np.ndarray, added: np.ndarray, bar: int) -> tuple[float, float]:
@@ -196,81 +215,102 @@ def low_shelf(x: np.ndarray, rate: int, gain_db: float) -> np.ndarray:
 def preroll(groove: Groove, song: Song, n: int) -> np.ndarray:
     """The ``n`` frames that naturally lead into the groove's first frame: the song just before the looped window
     (in the groove's own source), or, for a made beat, the end of its own loop."""
-    a = -1 if groove.window_bar is None or groove.source == "beat" else song.at(groove.window_bar)
+    segments = groove.report.get("segments")  # the loop stage's own plan: its first piece is where the intro starts
+    first = segments[0][0] if segments else groove.window_bar
+    a = -1 if first is None or groove.source == "beat" else song.at(first)
     if a < n:
         return groove.audio[-n:]
     if groove.source == "mix":
-        return song.mix[a - n : a]
-    names = [k for k in STEMS if k != "vocals" and (k in groove.layers or not groove.layers)]
-    lead = sum(song.stems[k][a - n : a] for k in names or ("drums", "bass", "other"))
-    lead = lead * np.float32(groove.report.get("stem_gain") or 1.0)  # the loop stage may have rescaled the stems
+        lead = np.array(song.mix[a - n : a], np.float32)
+    else:
+        names = [k for k in STEMS if k != "vocals" and (k in groove.layers or not groove.layers)]
+        lead = sum(song.stems[k][a - n : a] for k in names or ("drums", "bass", "other"))
+        lead = lead * np.float32(groove.report.get("stem_gain") or 1.0)  # the loop stage may have rescaled the stems
     for name, layer in groove.layers.items():
         if name not in STEMS and name != "rest":  # a beat laid on top carries on from the end of its own loop
             lead = lead + layer[-n:]
     return lead
 
 
-def _onsets(x: np.ndarray, rate: int) -> np.ndarray:
-    """Rise of the high-passed energy in 10 ms frames: where the drum hits are."""
-    y = sosfilt(butter(2, 60.0, "high", fs=rate, output="sos"), x.mean(axis=1))
-    hop = max(1, rate // 100)
-    n = len(y) // hop
-    e = np.sqrt(np.mean(y[: n * hop].reshape(n, hop) ** 2, axis=1))
-    return np.maximum(np.diff(e, prepend=e[:1]), 0.0)
+def own_gain(groove: Groove, song: Song, line: int) -> tuple[float, dict]:
+    """``(gain_db, facts)`` for an intro made of the song's own music: none when it is near the bars it runs into
+    (``OWN_UNDER_DB``, ``OWN_OVER_DB``), else brought near them; and never turned up so far that it ends louder than the song allows."""
+    bar = int(round(song.bar))  # levels here are of both channels, as heard: a wide verse folded to mono reads low
+    heads = [_db(_span(song.mix, line + k * bar, line + (k + 1) * bar)) for k in range(OWN_MATCH_BARS)]
+    ahead = _db(_span(song.mix, line, line + OWN_MATCH_BARS * bar))
+    diff = ahead - _db(groove.audio)
+    gain = 0.0
+    if diff > OWN_UNDER_DB:
+        gain = min(diff - OWN_RAISED_TO_DB, OWN_MAX_GAIN_DB)
+    elif -diff > OWN_OVER_DB and not groove.report.get("continuous"):
+        gain = max(diff + OWN_OVER_DB / 2, -OWN_MAX_GAIN_DB)
+    first = next((v for v in heads if v >= max(heads) - OWN_FULL_BAR_DB), heads[0])  # the first full bar
+    end = _db(groove.audio[-bar:])
+    before = _db(song.mix[line - bar : line]) if line >= bar else -np.inf
+    excess = end + gain - first - max(OWN_END_OVER_DB, before - first)
+    cut = float(np.clip(excess, 0.0, max(gain, 0.0)))  # only what our own gain adds is taken back: the song's
+    gain -= cut  # ... own music at its own level is left as it is
+    return gain, {"intro_under_next_bars_db": round(diff, 2), "turned_down_for_the_end_db": round(cut, 2)}
 
 
-def _corr(a: np.ndarray, b: np.ndarray) -> float:
-    n = min(len(a), len(b))
-    if n < 4 or a[:n].std() < 1e-9 or b[:n].std() < 1e-9:
-        return 0.0
-    return float(np.corrcoef(a[:n], b[:n])[0, 1])
+def beat_under(groove: Groove, frames: int) -> np.ndarray:
+    """The groove's own drums (and any beat laid over it) in its last ``frames`` frames."""
+    parts = [x[-frames:] for name, x in groove.layers.items() if name not in STEMS + ("rest",) or name == "drums"]
+    return sum(parts) if parts else np.zeros((frames, 2), np.float32)
 
 
 def facts(groove: Groove, song: Song) -> dict:
-    """What the song does at the entry, compared with the groove that leads into it."""
+    """What can lead into the entry, and how the song sounds there."""
     rate, e = song.rate, groove.entry_bar
-    bar = int(round(song.bar))
-    last = slice(len(groove.audio) - bar, len(groove.audio))
-    drums = groove.layers.get("drums", groove.audio)
-    band = song.instrumental
-    first = _span(band, song.at(e), song.at(e + 1))
-    after = _span(band, song.at(e), song.at(e + FACT_BARS))
-    s_drums = _span(song.stems["drums"], song.at(e), song.at(e + 1))
+    bar, line = int(round(song.bar)), song.at(e)
+    drums = groove.layers.get("drums", groove.audio)[-bar:]
     own = groove.audio[-FACT_BARS * bar :]
-    return {
-        "drum_step_db": round(_k_db(s_drums, rate) - _k_db(drums[last], rate), 1),
-        "first_bar_step_db": round(_k_db(first, rate) - _k_db(own, rate), 1),
-        "lift_db": round(_k_db(after, rate) - _k_db(own, rate), 1),
-        "beat_match": round(
-            _corr(_onsets(drums[last], rate), _onsets(s_drums, rate)), 2
-        ),
-        "mix_lift_db": round(
-            _k_db(_span(song.mix, song.at(e), song.at(e + FACT_BARS)), rate) - _k_db(own, rate), 1
-        ),
-        "song_lufs": round(
-            _k_db(_span(song.mix, song.at(e), song.at(e + FACT_BARS)), rate) + 2.32, 1
-        ),
+    after = _span(song.mix, line, song.at(e + FACT_BARS))
+    f = {
+        "continuous": bool(groove.report.get("continuous")),
+        "pickup_beats": float(np.clip(groove.report.get("pickup_beats") or 0.0, 0.0, PICKUP_MAX_BEATS)),
+        "lead_level_db": None,
+        "lead_drums_db": None,
+        "beat_to_lay": _db(beat_under(groove, bar)) > BEAT_FLOOR_DB,
+        "mix_lift_db": round(_k_db(after, rate) - _k_db(own, rate), 1),
+        "song_lufs": round(_k_db(after, rate) + 2.32, 1),
     }
+    if line >= bar:
+        f["lead_level_db"] = round(_k_db(song.mix[line - bar : line], rate) - _k_db(own, rate), 1)
+        f["lead_drums_db"] = round(_db(song.stems["drums"][line - bar : line]) - _db(drums), 1)
+    return f
 
 
-def choose(f: dict) -> tuple[str, str]:
-    """``(shape, reason)`` from ``facts``."""
-    if f["drum_step_db"] <= THIN_DRUM_DB or f["first_bar_step_db"] <= THIN_BAND_DB:
-        return "drop", (
-            f"the song goes thin after the entry (drums {f['drum_step_db']:+.1f} dB, "
-            f"band {f['first_bar_step_db']:+.1f} dB against the groove): clean drop"
-        )
-    if f["mix_lift_db"] >= RISER_LIFT_DB:
-        return "riser", f"the song gets bigger after the entry ({f['mix_lift_db']:+.1f} dB): riser into it"
-    if f["beat_match"] >= SAME_BEAT_CORR:
-        return "straight", (
-            f"the same beat goes on (drum-hit match {f['beat_match']:.2f}, "
-            f"level {f['mix_lift_db']:+.1f} dB): nothing added"
-        )
-    return (
-        "fill",
-        f"the beat changes at the entry (drum-hit match {f['beat_match']:.2f}) without getting bigger: short fill",
-    )
+def lead_in_ok(f: dict) -> bool:
+    """The song's own bar before the entry is there and not silent, and the beat goes on: its own or the groove's."""
+    return (f["lead_level_db"] is not None and f["lead_level_db"] >= LEAD_LEVEL_DB
+            and (f["lead_drums_db"] >= LEAD_DRUMS_DB or f["beat_to_lay"]))
+
+
+def own_beat(f: dict) -> bool:
+    """The song's bar before the entry keeps the beat by itself."""
+    return f["lead_drums_db"] is not None and f["lead_drums_db"] >= LEAD_DRUMS_DB
+
+
+def choose(f: dict, own_music: bool) -> tuple[str, str]:
+    """``(shape, reason)`` from ``facts``: the last bar leads into the voice."""
+    if f["continuous"]:
+        return "continuous", "the intro is the song's own bars up to the entry: nothing is joined or added"
+    if lead_in_ok(f):
+        return "lead_in", "the song's own bar from right before the entry leads into it"
+    if own_music:
+        return "straight", "the intro is the song's own music and there is no bar to lead in: plain switch on the bar line"
+    return "riser", "a beat-only intro and no bar of the song that can lead in: riser"
+
+
+def lead_beats(shape: str, f: dict) -> int:
+    """How many beats before the entry are the song's own audio: the whole bar for a lead-in, and always at least from
+    the beat the vocal pickup starts on, so the voice never comes over a foreign loop."""
+    if f["continuous"] or f["lead_level_db"] is None:
+        return 0
+    if shape == "lead_in":
+        return BEATS
+    return min(BEATS, int(np.ceil(f["pickup_beats"] - 0.05))) if f["pickup_beats"] > 0 else 0
 
 
 def riser_bars(f: dict, n_bars: int) -> int:
@@ -361,22 +401,47 @@ def fill_layer(drums: np.ndarray, rate: int, bar: float) -> np.ndarray | None:
     return out.astype(np.float32)
 
 
-def pickup_layer(song: Song, groove: Groove) -> tuple[np.ndarray | None, float]:
-    """The song's vocal pickup before the entry line, laid over the intro's last beats at the song's own level."""
-    beats = float(
-        np.clip(groove.report.get("pickup_beats") or 0.0, 0.0, PICKUP_MAX_BEATS)
-    )
-    e = song.at(groove.entry_bar)
-    a = max(0, e - int(round(beats * song.bar / BEATS)))
-    n = min(e - a, len(groove.audio))
-    if beats <= 0 or n <= 0:
-        return None, 0.0
-    cut = song.stems["vocals"][e - n : e].astype(np.float64)
-    k = max(1, min(int(PICKUP_FADE_S * song.rate), n))
-    cut[:k] *= np.linspace(0.0, 1.0, k)[:, None]
-    out = np.zeros((len(groove.audio), 2), np.float32)
-    out[-n:] = cut
-    return out, beats
+def lead_audio(song: Song, groove: Groove, f: dict, beats: int, head: int) -> tuple[np.ndarray, str]:
+    """The song's own audio for the last ``beats`` beats before the entry, with ``head`` frames more before them: the
+    mix, or, when a voice sounds before the pickup, the instrumental with the voice from the pickup on."""
+    line, beat = song.at(groove.entry_bar), song.bar / BEATS
+    a = line - int(round(beats * beat)) - head
+    mix = np.pad(song.mix[max(0, a) : line], ((max(0, -a), 0), (0, 0))).astype(np.float32)
+    voice = np.pad(song.stems["vocals"][max(0, a) : line], ((max(0, -a), 0), (0, 0))).astype(np.float32)
+    pickup = int(round(f["pickup_beats"] * beat))
+    early = voice[head : len(voice) - pickup]
+    if not len(early) or _db(early) < _db(mix[head:]) + LEAD_EARLY_VOICE_DB:
+        return mix, "mix"
+    k = min(int(0.01 * song.rate), pickup)
+    gate = np.zeros(len(voice), np.float32)
+    if pickup:
+        gate[-pickup:] = 1.0
+        gate[-pickup : len(gate) - pickup + k] = np.linspace(0.0, 1.0, k)
+    return mix - voice * (1.0 - gate)[:, None], "instrumental and pickup"
+
+
+def glide(n: int, over: int, start_db: float) -> np.ndarray:
+    """A gain over ``n`` frames that holds ``start_db`` and moves to 0 dB, evenly in dB, over the last ``over``."""
+    over = max(1, min(over, n))
+    db = np.full(n, start_db, np.float32)
+    db[-over:] = np.linspace(start_db, 0.0, over)
+    return 10 ** (db / 20)
+
+
+def glide_length(before_db: float, last_bar: np.ndarray, span: int, gain_db: float, beat: float) -> int:
+    """The longest glide (whole ``span``, then halves, down to one beat) that keeps the last bar at most 1.5 dB over
+    ``before_db``; else the one that rises least. ``last_bar`` holds the last ``span`` frames at the song's own level."""
+    over, tried = span, []
+    while True:
+        x = np.array(last_bar)
+        x[-span:] *= glide(span, over, gain_db)[:, None]
+        rise = _db(x) - before_db
+        if rise <= MAX_LAST_BAR_RISE_DB - MARGIN_DB:
+            return over
+        tried.append((round(rise, 1), -over, over))
+        if over <= beat:
+            return min(tried)[2]  # nothing keeps the rule: the one that rises least, the longest of equals
+        over = max(int(beat), over // 2)
 
 
 # ---- join ---------------------------------------------------------------------------------------------------
@@ -474,6 +539,20 @@ def limit_gain(env: np.ndarray, ceiling: float, rate: int, switch: int) -> np.nd
 # ---- finish -------------------------------------------------------------------------------------------------
 
 
+def trim_end(rest: np.ndarray, rate: int) -> tuple[np.ndarray, float]:
+    """``(audio, seconds cut)``: dead silence after the last sound is cut to ``END_KEEP_S`` and faded to zero."""
+    size = int(0.05 * rate)
+    blocks = np.mean(rest[: len(rest) // size * size].reshape(-1, size, 2).astype(np.float64) ** 2, axis=(1, 2))
+    sounding = np.flatnonzero(blocks > np.mean(blocks) * 10 ** (END_SOUND_DB / 10)) if len(blocks) else []
+    keep = (int(sounding[-1]) + 1) * size + int(END_KEEP_S * rate) if len(sounding) else len(rest)
+    if keep + size >= len(rest):
+        return rest, 0.0
+    out = np.array(rest[:keep], np.float32)
+    n = int(END_FADE_S * rate)
+    out[-n:] *= np.linspace(1.0, 0.0, n, dtype=np.float32)[:, None]
+    return out, (len(rest) - keep) / rate
+
+
 def finish(groove: Groove, song: Song, *, shape: str = "auto", seed: int = 0) -> Edit:
     """Join ``groove`` to ``song`` at ``groove.entry_bar`` and finish the file (see the module docstring)."""
     rate, bar = song.rate, song.bar
@@ -490,7 +569,10 @@ def finish(groove: Groove, song: Song, *, shape: str = "auto", seed: int = 0) ->
         raise ValueError(f"entry bar {groove.entry_bar} is outside the song")
 
     f = facts(groove, song)
-    shape_used, reason = choose(f) if shape == "auto" else (shape, "asked for by name")
+    own_music = f["continuous"] or groove.source != "beat"
+    shelf_range = OWN_SHELF_RANGE_DB if own_music else SHELF_RANGE_DB
+    max_gain = OWN_MAX_GAIN_DB if own_music else MAX_LEVEL_GAIN_DB
+    shape_used, reason = choose(f, own_music) if shape == "auto" or f["continuous"] else (shape, "asked for by name")
 
     # level: one gain on the whole groove, measured before anything is added to it
     bar_n = int(round(bar))
@@ -498,51 +580,88 @@ def finish(groove: Groove, song: Song, *, shape: str = "auto", seed: int = 0) ->
     refs = references(song.mix, line, bar, rate)
     target, level_warning = level_target(refs)
 
+    own_level, matching = own_gain(groove, song, line) if own_music else (0.0, {})
+    if own_music:
+        level_warning = None
+
     def gain_for(shelf_db: float) -> float:
+        if own_music:
+            return own_level
         rms = levels(low_shelf(own, rate, shelf_db), rate)["rms"]
-        return float(np.clip(target - rms, -MAX_LEVEL_GAIN_DB, MAX_LEVEL_GAIN_DB))
+        return float(np.clip(target - rms, -max_gain, max_gain))
 
     before = levels(own, rate)
     entry_levels = levels(_span(song.mix, line, song.at(groove.entry_bar + LEVEL_AFTER_BARS)), rate)
     gain_db = gain_for(0.0)
-    rest = np.array(song.mix[line:], np.float32)
+    rest, end_cut_s = trim_end(np.array(song.mix[line:], np.float32), rate)
+
+    beats = 0 if shape_used == "continuous" else lead_beats(shape_used, f)
+    span = min(n, int(round(beats * beat)))
+    if span:
+        head = min(int(0.05 * rate), n - span)
+        own_lead, lead_from = lead_audio(song, groove, f, beats, head)
 
     def build(g_db: float, shelf_db: float):
-        base = low_shelf(groove.audio.astype(np.float32), rate, shelf_db) * np.float32(10 ** (g_db / 20))
+        gain = np.float32(10 ** (g_db / 20))
+        raw = groove.audio.astype(np.float32)
+        base = low_shelf(raw, rate, shelf_db) * gain
         added: dict = {}
-        extra = np.zeros_like(base)
         extra_after = None
-        if "fill" in shape_used:
-            drums = groove.layers.get("drums", groove.audio) * np.float32(10 ** (g_db / 20))
-            hits = fill_layer(drums, rate, bar)
-            if hits is not None:
-                extra += hits
-                added["fill"] = "backbeat hits over the last beat"
+        if shape_used == "continuous":
+            # the song's own audio already: only the intro's gain and shelf glide back to the song's level
+            tail_bar = base[-bar_n:] / gain
+            flat = raw[-bar_n:]
+            over = glide_length(_db(base[:-bar_n]), flat, bar_n, g_db, beat)
+            w = np.clip(np.linspace(0.0, bar_n / over, bar_n) - (bar_n / over - 1.0), 0.0, 1.0)[:, None].astype(np.float32)
+            intro = np.array(base)
+            intro[-bar_n:] = (tail_bar * (1 - w) + flat * w) * glide(bar_n, over, g_db)[:, None]
+            added["glide_beats"] = round(over / beat, 2)
+        elif span:
+            bed = np.array(base)
+            piece = own_lead * gain
+            if not own_beat(f):  # the song's bar has no beat of its own: the groove's drums keep it going
+                piece[head:] += beat_under(groove, span) * gain
+                added["beat_under"] = True
+            ref = piece[head:] / gain
+            rest_of_bar = base[-bar_n : n - span] / gain
+            over = glide_length(_db(base[:-bar_n]), np.concatenate([rest_of_bar, ref]), span, g_db, beat)
+            incoming = np.zeros_like(base)
+            incoming[-len(piece) :] = piece
+            incoming[-span:] *= (glide(span, over, g_db) / gain)[:, None]
+            intro = fades.splice_at(bed, incoming, rate, (n - span) / rate)
+            added.update(lead_beats=beats, lead_from=lead_from, glide_beats=round(over / beat, 2))
+        else:
+            extra = np.zeros_like(base)
+            if "fill" in shape_used:
+                drums = groove.layers.get("drums", groove.audio) * gain
+                hits = fill_layer(drums, rate, bar)
+                if hits is not None:
+                    extra += hits
+                    added["fill"] = "backbeat hits over the last beat"
+                else:
+                    added["fill"] = "skipped: no drum hit to build it from"
+            if "riser" in shape_used:
+                bars = riser_bars(f, groove.n_bars)
+                wave, name = riser_layer(base + extra, rate, bar, bars, seed)
+                added["riser"] = {"preset": name, "bars": bars, "from_bar": groove.n_bars - bars + 1}
+                extra_after = crash_layer(rest[:bar_n], rate, beat, seed)
             else:
-                added["fill"] = "skipped: no drum hit to build it from"
-        pickup, beats = pickup_layer(song, groove)
-        if pickup is not None:
-            extra += pickup
-            added["pickup_beats"] = beats
-        bed, fade_at = join(base, song, line)  # what is added goes through the same crossfade, so nothing doubles
-        extra = join(base + extra, song, line)[0] - bed
-        if "riser" in shape_used:
-            bars = riser_bars(f, groove.n_bars)
-            wave, name = riser_layer(bed + extra, rate, bar, bars, seed)
-            extra += wave
-            added["riser"] = {"preset": name, "bars": bars, "from_bar": groove.n_bars - bars + 1}
-            extra_after = crash_layer(rest[:bar_n], rate, beat, seed)
-        k_extra, k_bar = keep_last_bar(bed, extra, bar_n)
-        extra[-bar_n:] *= np.float32(k_extra)
-        intro = bed + extra
-        if k_bar < 1.0:
-            ramp = np.ones(bar_n, np.float32) * np.float32(k_bar)
-            m = int(0.01 * rate)
-            ramp[:m] = np.linspace(1.0, k_bar, m)
-            intro[-bar_n:] *= ramp[:, None]
-        if k_extra < 1.0 or k_bar < 1.0:
-            added["last_bar_held_db"] = round(float(20 * np.log10(max(k_extra if k_bar == 1.0 else k_bar, 1e-3))), 1)
-        if shape_used == "drop":
+                wave = np.zeros_like(base)
+            bed = join(base, song, line)[0]  # what is added goes through the same crossfade, so nothing doubles
+            extra = join(base + extra, song, line)[0] - bed + wave
+            k_extra, k_bar = keep_last_bar(bed, extra, bar_n)
+            k_bar = 1.0 if own_music else k_bar  # the song's own last bar is not turned down
+            extra[-bar_n:] *= np.float32(k_extra)
+            intro = bed + extra
+            if k_bar < 1.0:
+                ramp = np.ones(bar_n, np.float32) * np.float32(k_bar)
+                m = int(0.01 * rate)
+                ramp[:m] = np.linspace(1.0, k_bar, m)
+                intro[-bar_n:] *= ramp[:, None]
+            if k_extra < 1.0 or k_bar < 1.0:
+                added["last_bar_held_db"] = round(float(20 * np.log10(max(k_extra if k_bar == 1.0 else k_bar, 1e-3))), 1)
+        intro, fade_at = join(intro, song, line)  # the same audio on both sides changes nothing
+        if shape_used == "drop" and not span:
             extra_after = tail_layer(intro, rate, beat)
             added["tail_beats"] = TAIL_BEATS
         tail = rest
@@ -559,23 +678,47 @@ def finish(groove: Groove, song: Song, *, shape: str = "auto", seed: int = 0) ->
     def assemble(g_db: float, shelf_db: float):
         intro, tail, fade_at, added = build(g_db, shelf_db)
         lead = low_shelf(preroll(groove, song, int(0.2 * rate)), rate, shelf_db)[-pre:]
-        audio = np.concatenate([lead * np.float32(10 ** (g_db / 20)) * fade_up, intro, tail]).astype(np.float32)
+        lead = lead * np.float32(10 ** (g_db / 20)) * fade_up
+        meet = int(PREROLL_MEET_S * rate)
+        bend = (0.5 - 0.5 * np.cos(np.linspace(0.0, np.pi, meet)))[:, None]
+        lead[-meet:] += ((intro[0] - lead[-1]) * bend).astype(np.float32)
+        audio = np.concatenate([lead, intro, tail]).astype(np.float32)
         return audio, fade_at, added
 
-    # bass: shelve the intro (a few dB at most) towards its reference; each step changes the level, so set it again
+    # shelve the bass (a few dB) and move the level, each inside its limits, until the file check's own numbers pass
     shelf_db = 0.0
     limit = BASS_WINDOW_DB - MARGIN_DB
+    aim = target
+    if own_music:
+        untouched = level_checks(assemble(gain_db, 0.0)[0], rate, song.bpm, groove.n_bars)[1]
+        if abs(untouched.value or 0.0) <= OWN_SHELF_FROM_DB:
+            shelf_range = (0.0, 0.0)
     for _ in range(SHELF_STEPS):
-        shaped = levels(low_shelf(own, rate, shelf_db), rate)
-        off = bass_off({k: v + gain_db for k, v in shaped.items()}, refs)[0]
+        level_check, bass_check = level_checks(assemble(gain_db, shelf_db)[0], rate, song.bpm, groove.n_bars)
+        off = bass_check.value or 0.0
         step = limit - off - 0.05 if off > limit else -limit - off + 0.05 if off < -limit else 0.0
-        new = float(np.clip(shelf_db + step, *SHELF_RANGE_DB))
-        if new == shelf_db:  # the shelf is used up (or not needed): give way with the level, inside its own limits
+        new = float(np.clip(shelf_db + step, *shelf_range))
+        floor_db = -(MAX_UNDER_FULLEST_DB - MARGIN_DB)
+        short = floor_db - (level_check.value or 0.0) if level_check.limit == -MAX_UNDER_FULLEST_DB else 0.0
+        moved = target
+        if short > 0.02:  # the finished file reads too far under the fullest part
+            moved = min(target + short, max(target, level_range(refs)[1]))
+        elif new == shelf_db:  # the shelf is used up (or not needed): give way with the level, inside its own limits
             moved = float(np.clip(target + step, *level_range(refs)))
-            if moved == target:
-                break
-            target = moved
-        shelf_db = new
+        if new == shelf_db and gain_for(new) == gain_db and moved == target:
+            break
+        target, shelf_db = moved, new
+        gain_db = gain_for(shelf_db)
+    bass_check = level_checks(assemble(gain_db, shelf_db)[0], rate, song.bpm, groove.n_bars)[1]
+    bass_given_up = not bass_check.passed
+    if bass_given_up:  # it fails either way (an entry with little bass): keep the groove whole, judge by the fullest part
+        target, shelf_db = aim, 0.0
+        gain_db = gain_for(shelf_db)
+        for _ in range(0 if own_music else 2):  # the song's own music is left as it is: a line in the report
+            gain_db = gain_for(shelf_db)
+            off = levels(low_shelf(own, rate, shelf_db), rate)["bass"] + gain_db - refs["fullest"]["bass"]
+            step = limit - off if off > limit else -limit - off if off < -limit else 0.0
+            shelf_db = float(np.clip(shelf_db + step, *SHELF_RANGE_DB))
         gain_db = gain_for(shelf_db)
 
     for attempt in range(2):
@@ -588,7 +731,10 @@ def finish(groove: Groove, song: Song, *, shape: str = "auto", seed: int = 0) ->
         g = limit_gain(env, ceiling, rate, entry)
         gr_db = float(-20 * np.log10(max(float(g[:entry].min()), 1e-9)))
         over = gr_db - MAX_INTRO_GR_DB
-        floor = gain_for(shelf_db) + refs["fullest"]["rms"] - MAX_UNDER_FULLEST_DB + MARGIN_DB - target
+        own_rms = levels(low_shelf(own, rate, shelf_db), rate)["rms"]
+        floor = refs["fullest"]["rms"] - MAX_UNDER_FULLEST_DB + MARGIN_DB - own_rms
+        if own_music:
+            floor = min(gain_db, 0.0)
         if attempt or over <= 0 or gain_db <= floor:
             break
         gain_db = max(floor, gain_db - over)
@@ -604,15 +750,20 @@ def finish(groove: Groove, song: Song, *, shape: str = "auto", seed: int = 0) ->
         peak = CEILING_DBTP - CODEC_MARGIN_DB
 
     at = int(np.argmin(g[:entry]))
-    measured, fit = _measure(audio, rate, entry, bar, pre)
+    measured, fit = _measure(audio, rate, song.bpm, entry, bar, pre)
     warnings = [level_warning] if level_warning else []
+    if bass_given_up:
+        how = "left as the song has it" if own_music else "matched to the song's fullest part instead"
+        warnings.append(f"the intro's bass cannot be matched to the song right after the entry: {how}")
     if fit["cannot_meet"]:
         warnings.append("outside the limits: " + ", ".join(fit["cannot_meet"]))
     report = {
         "shape": shape_used,
         "reason": reason,
+        "ending": ending(shape_used, added),
         "facts": f,
         "added": added,
+        "end_cut_s": round(end_cut_s, 2),
         "warnings": warnings,
         "level": {
             "before_db": {k: round(before[k] - entry_levels[k], 2) for k in before},
@@ -621,6 +772,7 @@ def finish(groove: Groove, song: Song, *, shape: str = "auto", seed: int = 0) ->
             "bass_shelf_db": round(shelf_db, 2),
             **measured,
             **fit,
+            **matching,
             "last_bar_change_db": round(_db(audio[entry - bar_n : entry]) - _db(audio[pre : entry - bar_n]), 2),
         },
         "peak": {
@@ -647,14 +799,29 @@ def finish(groove: Groove, song: Song, *, shape: str = "auto", seed: int = 0) ->
     return Edit(audio, song.bpm, pre, entry, groove.n_bars, rate, report)
 
 
-def _measure(audio: np.ndarray, rate: int, entry: int, bar: float, pre: int) -> tuple[dict, dict]:
+def ending(shape: str, added: dict) -> str:
+    """One sentence: how the intro ends."""
+    if shape == "continuous":
+        return "continuous: the song's own bars run into the entry, gain back to the song's level over " \
+            f"{added['glide_beats']:g} beats"
+    if "lead_beats" in added:
+        under = ", the groove's beat under it" if added.get("beat_under") else ""
+        return f"the song's own last {added['lead_beats']} beat(s) before the entry ({added['lead_from']}){under}"
+    if "riser" in added:
+        return f"riser from bar {added['riser']['from_bar']} into the entry"
+    return {"drop": "groove stops at the line with a short tail", "straight": "the groove runs into the song"}.get(
+        shape, "drum fill over the last beat")
+
+
+def _measure(audio: np.ndarray, rate: int, bpm: float, entry: int, bar: float, pre: int) -> tuple[dict, dict]:
     """The finished file's intro against its own song: the numbers, and which limits are not met."""
     n = int(round(bar))
     bars = (entry - pre) // n
     intro = levels(audio[pre : max(pre + n, entry - n)], rate)
     refs = references(audio, entry, bar, rate)
     after = levels(audio[entry : entry + int(round(LEVEL_AFTER_BARS * bar))], rate)
-    bass, bass_ref = bass_off(intro, refs)
+    level_check, bass_check = level_checks(audio, rate, bpm, bars)
+    bass, bass_ref = bass_check.value or 0.0, "fullest" if quiet_entry(refs) else "after"
     under = intro["rms"] - refs["fullest"]["rms"]
     near = intro["rms"] - refs["after"]["rms"]
     per_bar = [_db(audio[pre + k * n : pre + (k + 1) * n].mean(axis=1)) for k in range(min(6, max(1, bars - 1)))]
@@ -663,7 +830,8 @@ def _measure(audio: np.ndarray, rate: int, entry: int, bar: float, pre: int) -> 
     failed = {
         "under_fullest": under < -MAX_UNDER_FULLEST_DB,
         "after": not quiet_entry(refs) and abs(near) > AFTER_WINDOW_DB,
-        "bass": abs(bass) > BASS_WINDOW_DB,
+        "intro_level": not level_check.passed,
+        "bass": not bass_check.passed,
         "steady": steady > STEADY_LIMIT_DB,
         "last_bar": rise > MAX_LAST_BAR_RISE_DB,
     }

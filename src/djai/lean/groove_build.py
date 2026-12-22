@@ -3,7 +3,9 @@
 ``build_song`` runs ``one_tempo.remake`` -> ``groove_loop.build`` (with ``beat_layer`` when the song's own groove is not
 enough, and ``stem_clean`` on a loop made of stems) -> ``groove_finish.finish`` -> ``file_check.check`` ->
 ``groove_export.export``, which checks the decoded MP3
-again. A made beat is only for a song whose own groove is unusable; a layer that adds nothing, and a later window of a
+again. ``song_map`` gives verse 1 (else the first sustained sung phrase), ``groove_loop.beat_under`` the beat where the intro
+or verse 1 has none, ``render_like`` lays stems out as the intro is. A made beat is only for a song whose own
+groove is unusable; a layer that adds nothing, and a later window of a
 usable song, keep the song's groove. Title, artist, genre and language tags go into ``song.report`` for ``beat_layer``.
 When a check fails, a short fixed ladder is tried and the attempt with the fewest and least severe failures is
 kept. Then ``ear_audit.verify`` listens to the MP3; a confirmed fault rebuilds it the way the finding asks, at most
@@ -23,6 +25,7 @@ a model's verdict, not a person's. A "retime" finding gets another loop window; 
 from __future__ import annotations
 
 import importlib
+import hashlib
 import json
 import shutil
 import time
@@ -47,12 +50,15 @@ STEM_FILES = {
 # an event), then what is heard at once, then everything else (1).
 SEVERITY = {"one_tempo": 4, "beat_one": 4, "audio": 4, "switch_on_bar": 3, "intro_level": 3, "intro_bass": 3,
             "intro_steady": 3, "intro_gaps": 3, "clicks": 3, "true_peak": 2, "intro_vocal": 3,
-            "grid_drift": 4, "grid_offset": 3, "grid_switch": 3, "song_drift": 4, "instrumental_start": 3}
+            "grid_drift": 4, "grid_offset": 3, "grid_switch": 3, "intro_phrase": 3, "song_drift": 4, "instrumental_start": 3,
+            "switch_timing": 3, "intro_end": 3, "song_gaps": 3, "ending": 2, "lyric_before_entry": 6}
 # The failed checks each rung can change. A rung none of the failures names is not built: a finish and a check cost
 # about 20 s a song. No rung moves the tempo or beat 1 (``one_tempo``, ``beat_one``: the remake owns them).
 HELPS = {
+    # not intro_phrase: the loop stage already ranks phrases, and swapping its window for that check alone replaced an
+    # intro the owner had approved by ear. The check still fails a looped file.
     "next_window": {
-        "intro_vocal", "grid_switch",
+        "intro_vocal", "grid_switch", "switch_timing", "intro_end",
         "switch_on_bar", "intro_level", "intro_bass", "intro_steady", "intro_gaps", "clicks", "mono_bass"},
     "straight": {"intro_steady", "intro_gaps", "clicks", "true_peak"},
     "added_beat": {"intro_level", "intro_steady", "intro_gaps"},
@@ -60,7 +66,26 @@ HELPS = {
 GRID_CHECKS = ("grid_drift", "grid_offset", "grid_switch")      # grid_view.verdict
 STEM_GAIN_MAX_DB = 6.0  # a larger fitted stem gain is not a separator's level change: these are not the song's stems
 STEM_MISS_MAX_DB = -40.0  # what the levelled stems may miss of the mix; a pure level change leaves under -90 dB
+SECTION_MIN = 0.45  # song_map's "medium": under it verse 1 is the first sustained sung phrase (DJAI-483)
+FIRST_LINE_WORDS = 3    # the first real line has this many words
+PAIR_S = 15.0           # ... and the next one starts this soon
+VOICE_LOOK_S = 2.0      # a line without heard words needs a voice in the stem within this
+SHORT_OPENING_BARS = 4  # under one phrase of the song may stay after the entry's bar line before the first line
+SCENE_WORDS = 15        # DJAI-487: this many heard words in no lyric line make a scene
+SCENE_BARS = 4          # ... or a voice this long while the music is missing
+MUSIC_GONE_DB = 25.0    # missing: drums, bass and other each this far under the music's fullest bars
+VOICE_UNDER_DB = 30.0   # a bar holds a voice: within this of the fullest music
+GAP_STEP_S = 0.5        # window the vocal stem is measured in when looking for voice without words
+GAP_UNDER_DB = 20.0     # voiced: this close to the stem's loud windows (soft singing is well inside it)
+GAP_FLOOR_DB = -50.0    # ... and never under this, which is leak
+GAP_PAD_S = 0.3         # room kept around words and clips
+GAP_JOIN_S = 1.5        # breaths shorter than this do not end a stretch
+GAP_MIN_S = 4.0         # shorter is a shout or leak, not a passed-over line
+GAP_CHUNK_S = 28.0      # one decoding window of the transcriber
+GAP_LEVEL_DB = -20.0    # every clip is transcribed at this level
+LINE_TOL_BEATS = 0.5    # ... and the same allowance in the check that no lyric line is before the entry
 START_LIMIT_BARS = 9  # beat 1 to the first sung phrase (DJAI-478): our 8 bars and one of pickup
+WHISPER_MODEL = "large-v3-turbo"  # song_map's own default
 VOCAL_LIMIT_DB = -20.0  # leftover vocal per intro bar, dB under the groove (INTROS-V3 acceptance 5)
 NEEDS = ("none", "reinforce", "beat")        # beat_layer.needs()["action"]
 MAX_RELISTENS = 1  # one rebuild is heard again: each listen is paid for, so two ``verify`` calls a track at most
@@ -127,6 +152,318 @@ def load_audio(
     return mix, stems
 
 
+def _scene(song: Song) -> dict:
+    """``opening_from=`` for ``groove_loop.build`` after a scene: where the song's own opening starts."""
+    start = song.report.get("opening_from")
+    return {} if start is None else {"opening_from": start}
+
+
+def _verse(song: Song) -> dict:
+    """``verse_bar=`` for ``groove_loop`` when the section map is sure enough of verse 1."""
+    bar = song.report.get("verse_bar")
+    return {} if bar is None else {"verse_bar": bar}
+
+
+def line_entry(at: float, *agreeing: int | None) -> int:
+    """The entry for a lyric line starting ``at`` (bars): the bar it starts in, or the next one when the line is a
+    pickup into it. A pickup a little over the usual reach counts when the sung-phrase detector or the section map
+    (``agreeing``) puts the entry on that next bar too: one heard word time wanders by that much."""
+    reach = getattr(_module("groove_loop"), "PICKUP_MAX_BEATS", 2.0)
+    bar = int(at)
+    lead = (bar + 1 - at) * BEATS
+    if lead <= reach + 1e-6 or (lead <= reach + LINE_TOL_BEATS and bar + 1 in agreeing):
+        return bar + 1
+    return bar
+
+
+def voiced_at(vocals: np.ndarray, rate: int, at_s: float) -> bool:
+    """Whether the vocal stem holds a voice in the ``VOICE_LOOK_S`` seconds from ``at_s``."""
+    mono = vocals.mean(axis=1) if vocals.ndim == 2 else vocals
+    n = int(GAP_STEP_S * rate)
+    here = mono[int(at_s * rate): int((at_s + VOICE_LOOK_S) * rate)]
+    if len(mono) < n or len(here) < n:
+        return False
+    return bool(_window_db(here, n).max() > max(np.percentile(_window_db(mono, n), 90) - GAP_UNDER_DB, GAP_FLOOR_DB))
+
+
+def first_real_line(lines: list[dict], vocals: np.ndarray, rate: int) -> dict | None:
+    """The first of two consecutive real lines of the fitted lyrics, each heard or with a voice in the stem at its
+    time. The first has three words or more (two are a call: "let's go"). Calls and interjections between two lines
+    (no words) are passed over only when the first is heard: unheard lines around shouting prove nothing."""
+    def there(line: dict) -> bool:
+        return line["heard"] or voiced_at(vocals, rate, line["s"])
+
+    real = [i for i, line in enumerate(lines) if line["words"] > 0]
+    for i, j in zip(real, real[1:]):
+        a, b = lines[i], lines[j]
+        if (a["tokens"] >= FIRST_LINE_WORDS and a["words"] >= 2 and b["words"] >= 2 and b["s"] - a["s"] <= PAIR_S
+                and (a["heard"] or j == i + 1) and there(a) and there(b)):
+            return a
+    return None
+
+
+def scene_end(song: Song, section: dict, entry: int) -> int | None:
+    """DJAI-487: the bar a scene before ``entry`` ends on, or None when the opening is the song's own. A scene is
+    ``SCENE_WORDS`` or more words heard that are in no lyric line, or a voice for ``SCENE_BARS`` bars or more while the
+    song's music is missing. Wordless singing and a few calls over the music are the opening."""
+    words = section.get("unmatched_words")
+    if words is None or entry < 1:
+        return None
+    starts = [song.at(k) / song.rate for k in range(entry + 1)]
+    before = [(a, b) for a, b in words if a < starts[entry] - 0.25]
+    levels = {name: np.array([_rms_db(song.stems[name][song.at(k):song.at(k + 1)]) for k in range(song.bars)])
+              for name in ("drums", "bass", "other", "vocals")}
+    music = sum(10.0 ** (levels[n] / 10.0) for n in ("drums", "bass", "other"))
+    full = float(np.percentile(10.0 * np.log10(music + 1e-12), 90))
+    lost = [all(levels[n][k] <= full - MUSIC_GONE_DB for n in ("drums", "bass", "other"))
+            and levels["vocals"][k] > full - VOICE_UNDER_DB for k in range(entry)]
+    run = end = longest = 0
+    for k, gone in enumerate(lost):
+        run = run + 1 if gone else 0
+        longest = max(longest, run)
+        if run >= SCENE_BARS:
+            end = k + 1
+    if len(before) < SCENE_WORDS and longest < SCENE_BARS:
+        return None
+    if len(before) >= SCENE_WORDS:
+        states = _module("beat_layer").drum_states(song)
+        for a, b in before:                       # talk over the full groove is a call, not where the scene ends
+            bar = int(np.searchsorted(starts, a, side="right")) - 1
+            if 0 <= bar < entry and states[bar] != "full":
+                end = max(end, int(np.searchsorted(starts, b, side="left")))
+    return min(end, entry)
+
+
+def _rms_db(x: np.ndarray) -> float:
+    return float(10.0 * np.log10(np.mean(np.square(x, dtype=np.float64)) + 1e-12)) if len(x) else -120.0
+
+
+def lyric_check(song: Song, groove: Groove, edit: Edit) -> Check | None:
+    """DJAI-489: no matched lyric line is sung before the entry (where it is cut, or its voice removed). None without a
+    matched line."""
+    line = song.report.get("first_real")
+    if not line:
+        return None
+    lead = (groove.entry_bar - line["at"]) * BEATS
+    kept = (groove.report.get("entry") or {}).get("pickup_beats") or 0.0
+    reach = getattr(_module("groove_loop"), "PICKUP_MAX_BEATS", 2.0)
+    passed = bool(lead <= max(reach, kept) + LINE_TOL_BEATS)
+    clock = f"{int(line['s'] // 60)}:{int(line['s'] % 60):02d}"
+    where = f"bar {int(line['at'])} ({clock})"
+    if not passed:
+        why = (f"A lyric line is sung at {where}, {lead:.1f} beats before the entry at bar {groove.entry_bar}: "
+               "it is cut or loses its voice.")
+    elif lead > kept + LINE_TOL_BEATS:
+        why = f"The first lyric line starts at {where}, {lead:.1f} beats before the entry, as a pickup: listen to it."
+    else:
+        why = f"The first lyric line heard, at {where}, is not before the entry."
+    return Check("lyric_before_entry", passed, line["at"], groove.entry_bar, why, line["s"], int(line["at"]) + 1)
+
+
+def own_opening(song: Song, entry: int, talk_end: int) -> bool:
+    """Whether the song's REAL opening stands between the scene and verse 1: the 8 bars before the entry are after the
+    last talk and carry the song's own drums."""
+    first = entry - N_BARS
+    if first < 0 or talk_end > first:
+        return False
+    states = _module("beat_layer").drum_states(song)[first:entry]
+    return sum(x != "full" for x in states) <= getattr(_module("groove_loop"), "LEAD_DRUM_GAPS", 0)
+
+
+def voiced_gaps(vocals: np.ndarray, rate: int, words: list[dict], until_s: float) -> list[tuple[float, float]]:
+    """Stretches before ``until_s`` where the vocal stem holds a voice and no word was transcribed: a soft verse that
+    the transcriber passed over on the whole song."""
+    mono = vocals[: int(until_s * rate)].mean(axis=1) if vocals.ndim == 2 else vocals[: int(until_s * rate)]
+    n = int(GAP_STEP_S * rate)
+    if len(mono) < n or not len(vocals):
+        return []
+    whole = vocals.mean(axis=1) if vocals.ndim == 2 else vocals
+    loud = np.percentile(_window_db(whole, n), 90) - GAP_UNDER_DB
+    voiced = _window_db(mono, n) > max(loud, GAP_FLOOR_DB)
+    for w in words:
+        voiced[max(int((w["start"] - GAP_PAD_S) / GAP_STEP_S), 0): int(np.ceil((w["end"] + GAP_PAD_S) / GAP_STEP_S))] = False
+    runs: list[list[int]] = []
+    for k in np.flatnonzero(voiced):
+        if runs and k - runs[-1][1] <= GAP_JOIN_S / GAP_STEP_S:
+            runs[-1][1] = k + 1
+        else:
+            runs.append([k, k + 1])
+    out = []
+    for a, b in runs:
+        if (b - a) * GAP_STEP_S >= GAP_MIN_S:
+            t, end = a * GAP_STEP_S, b * GAP_STEP_S
+            while end - t > 0:
+                out.append((round(t, 2), round(min(t + GAP_CHUNK_S, end), 2)))
+                t += GAP_CHUNK_S
+    return out
+
+
+def _window_db(x: np.ndarray, n: int) -> np.ndarray:
+    frames = x[: len(x) // n * n].reshape(-1, n)
+    return 10.0 * np.log10(np.mean(np.square(frames, dtype=np.float64), axis=1) + 1e-12)
+
+
+def gap_words(vocals: np.ndarray, rate: int, gaps: list, work: Path, digest: str, warnings: list) -> list[dict]:
+    """The words of each gap transcribed alone, the clip raised to one level; cached like the whole song's words."""
+    cache = work / f"gaps_{digest}.json"
+    done = json.loads(cache.read_text(encoding="utf-8")) if cache.is_file() else {}
+    found: list[dict] = []
+    for a, b in gaps:
+        key = f"{a:g}-{b:g}"
+        if key not in done:
+            start = max(a - GAP_PAD_S, 0.0)
+            clip = np.array(vocals[int(start * rate): int((b + GAP_PAD_S) * rate)], np.float32)
+            rms = float(np.sqrt(np.mean(np.square(clip))) + 1e-9)
+            clip *= min(10.0 ** (GAP_LEVEL_DB / 20.0) / rms, 0.99 / (float(np.abs(clip).max()) + 1e-9))
+            path = work / "gap.wav"
+            audio_io.save_wav(path, clip, rate)
+            try:
+                heard = _module("lyrics").transcribe(str(path), model_size=WHISPER_MODEL)["words"]
+            except Exception as exc:
+                warnings.append(f"a voiced stretch was not transcribed: {type(exc).__name__}")
+                continue
+            done[key] = [{**w, "start": w["start"] + start, "end": w["end"] + start} for w in heard]
+            path.unlink(missing_ok=True)
+        found += done[key]
+    cache.write_text(json.dumps(done, default=_plain), encoding="utf-8")
+    return found
+
+
+def _decide_entry(song: Song, result: dict) -> str:
+    """The entry from the first real lyric line, its time fitted to this file; only without one does the detector (and a
+    line heard earlier than it) decide. Then whether what is before the entry is a scene. Fills ``song.report``."""
+    bar, sure = result.get("verse1_bar"), result.get("verse1_confidence") or 0.0
+    detector = _module("groove_loop").choose_entry(song)["entry_bar"]
+    fit = result.get("fit")
+    real = first_real_line(result.get("timed_lines") or [], song.stems["vocals"], song.rate) if fit else None
+    if real is not None:
+        used = line_entry(real["at"], detector, bar)
+        note = f"the first lyric line is sung at bar {int(real['at'])} (the file's times fitted by {fit['offset_s']} s)"
+        if detector < used < SHORT_OPENING_BARS:
+            used, note = detector, f"{note}: under a phrase after bar {detector}, which stays the entry"
+    else:
+        used, real = detector, result.get("first_line")
+        note = "no fitted lyric times: the first sung phrase"
+        if real and line_entry(real["at"]) < detector:
+            used, note = line_entry(real["at"]), f"a lyric line is heard at bar {int(real['at'])}, before the sung phrase"
+    if used != detector:
+        used = min(max(used, 0), max(song.bars - 3, 0))
+    end = scene_end(song, result, used)
+    if end is not None:
+        own = own_opening(song, used, end)
+        song.report.update(verse_bar=used, scene={"end_bar": end, "old_bar": detector, "new_bar": used},
+                           opening_from=end if own else used)
+        note += f"; a scene before it up to bar {end}: " + (
+            "the song's own opening stands after it" if own else "the intro comes from the song after it")
+    elif used != detector:
+        song.report["verse_bar"] = used
+    song.report["first_real"] = real
+    song.report["entry_table"] = {
+        "detector": detector, "map": bar, "map_confidence": sure, "used": used, "first_line": real["at"] if real else None,
+        "first_line_s": real["s"] if real else None, "offset_s": fit["offset_s"] if fit else None,
+        "agreeing": fit["agreeing"] if fit else 0, "matched": fit["matched"] if fit else 0, "reason": note}
+    return note
+
+
+def section_map(song: Song, song_path: Path, work: Path, length_s: float, trace: list, warnings: list) -> None:
+    """``song_map`` on the remade song (verse 1 from lyrics matched to the file), its result in ``song.report``. The
+    transcribed words are cached in ``work`` by the hash of the vocal audio. A map that fails or is missing is no error:
+    verse 1 is then the first sustained sung phrase."""
+    try:
+        with _stage(trace, "song_map") as line:
+            maps = _module("song_map")
+            work.mkdir(parents=True, exist_ok=True)
+            mix, vocals = work / "mix.wav", work / "vocals.wav"
+            audio_io.save_wav(mix, song.mix, song.rate)
+            audio_io.save_wav(vocals, song.stems["vocals"], song.rate)
+            digest = hashlib.sha1(np.ascontiguousarray(song.stems["vocals"]).tobytes()).hexdigest()[:16]
+            cache = work / f"words_{digest}.json"
+            started = time.perf_counter()
+            if cache.is_file():
+                words = json.loads(cache.read_text(encoding="utf-8"))
+            else:
+                try:
+                    words = _module("lyrics").transcribe(str(vocals), model_size=WHISPER_MODEL)["words"]
+                    cache.write_text(json.dumps(words, default=_plain), encoding="utf-8")
+                except Exception as exc:
+                    warnings.append(f"no words for the section map: {type(exc).__name__}")
+                    words = []
+            starts = [song.at(k) / song.rate for k in range(song.bars)]
+            names = {"title": song.report.get("title", ""), "artist": song.report.get("artist", ""), "duration_s": length_s}
+            result = maps.song_map(mix, vocals, starts, words=words, **names)
+            if (result.get("lyrics") or {}).get("status") != "not looked up":
+                begins = result.get("first_line")
+                until = begins["s"] if begins else length_s / 2
+                stem = song.stems["vocals"]
+                gaps = voiced_gaps(stem, song.rate, words, until)
+                more = gap_words(stem, song.rate, gaps, work, digest, warnings) if gaps else []
+                if more:
+                    words = sorted([*words, *more], key=lambda w: w["start"])
+                    result = maps.song_map(mix, vocals, starts, words=words, **names)
+                song.report["gap_words"] = {"stretches": gaps, "words": len(more)}
+            heard_s = round(time.perf_counter() - started, 1)
+            mix.unlink(missing_ok=True)
+            vocals.unlink(missing_ok=True)
+            song.report["song_map"] = result
+            note = _decide_entry(song, result)
+            table = song.report["entry_table"]
+            line.update(decision=f"verse bar {table['used']}" if "verse_bar" in song.report else "first sung phrase",
+                        reason=f"{note}; map verse 1 at bar {table['map']}, confidence {table['map_confidence']:.2f}, "
+                               f"{result.get('source')}; words in {heard_s:g} s")
+    except Exception as exc:  # recorded in the trace by _stage
+        warnings.append(f"no section map: {type(exc).__name__}")
+
+
+def _laid_by_loop(groove: Groove) -> bool:
+    """The loop stage already says what beat this intro needs (or that it is the song's own opening): no other layer."""
+    report = groove.report
+    return bool(report.get("continuous") or report.get("tier") == "o" or report.get("needs_beat_bars")
+                or report.get("verse_needs_beat_bars"))
+
+
+def lay_beat(song: Song, groove: Groove, trace: list) -> tuple[Groove, Song]:
+    """``groove`` and ``song`` with ``groove_loop.beat_under``'s beat: under the intro, and under the song from the entry
+    on. Both unchanged when no bar needs one (or for a made beat)."""
+    if not (groove.report.get("needs_beat_bars") or groove.report.get("verse_needs_beat_bars")):
+        return groove, song
+    try:
+        with _stage(trace, "beat_under") as line:
+            under = _module("groove_loop").beat_under(song, groove)
+            runs = under["report"].get("runs") or []
+            line.update(decision=f"{len(runs)} stretch(es)", reason=", ".join(
+                f"song bars {r['bars'][0]}-{r['bars'][-1]} {r.get('source', '')}".strip() for r in runs) or None)
+    except Exception:  # recorded in the trace by _stage
+        return groove, song
+    if not runs:
+        return groove, song
+    intro = under["intro"].astype(np.float32)
+    after = np.array(under["song"], np.float32)
+    after[:song.at(groove.entry_bar)] = 0.0
+    layers = {**groove.layers, "beat": groove.layers.get("beat", 0.0) + intro}
+    laid = replace(groove, audio=groove.audio + intro, layers=layers,
+                   report={**groove.report, "beat_under": under["report"]})
+    stems = {**song.stems, "drums": song.stems["drums"] + after}
+    return laid, replace(song, mix=song.mix + after, stems=stems)
+
+
+def soften(checks: list, groove: Groove) -> list:
+    """``intro_phrase`` only warns for the song's own bars running into the entry (owner approved such an intro)."""
+    if not groove.report.get("continuous"):
+        return checks
+    return [replace(c, passed=True, judged=True, why=f"Warning: {c.why}")
+            if c.name == "intro_phrase" and not (c.judged and c.passed) else c for c in checks]
+
+
+def _window_key(window) -> tuple:
+    """What tells two loop choices apart, from a candidate dict or a groove."""
+    report = window.report if isinstance(window, Groove) else window
+    if report.get("segments"):
+        return tuple(tuple(x) for x in report["segments"])
+    got = window if isinstance(window, Groove) else None
+    return ((got.window_bar, got.window_bars, got.source) if got
+            else (window["window_bar"], window["window_bars"], window["source"]))
+
+
 def _need(answer: dict) -> str:
     """The verdict of ``beat_layer.needs``."""
     return answer["action"] if answer.get("action") in NEEDS else "none"
@@ -136,7 +473,7 @@ def _beat_groove(song: Song, n_bars: int, entry_bar: int | None, seed: int) -> G
     """A made beat as the whole intro: the last resort when the song has no groove of its own."""
     made = _module("beat_layer").make_beat(song, n_bars, seed=seed)
     if entry_bar is None:
-        entry_bar = _module("groove_loop").choose_entry(song)["entry_bar"]
+        entry_bar = _module("groove_loop").choose_entry(song, **_verse(song))["entry_bar"]
     return Groove(
         audio=made["audio"],
         n_bars=n_bars,
@@ -151,25 +488,29 @@ def _beat_groove(song: Song, n_bars: int, entry_bar: int | None, seed: int) -> G
 
 def _window_groove(song: Song, groove: Groove, candidate: dict) -> Groove:
     """The loop stage's groove again from another of its ranked windows."""
-    return _module("groove_loop").build(song, n_bars=groove.n_bars, window=candidate)
+    return _module("groove_loop").build(song, n_bars=groove.n_bars, window=candidate, **_verse(song), **_scene(song))
 
 
 def _cleaned(song: Song, groove: Groove, trace: list) -> Groove:
     """A loop made of stems with its plain stem sum replaced by ``stem_clean``'s instrumental. A loop of the mix is
     left alone; a cleaner that fails leaves the plain sum and says so in the trace."""
-    if "rest" in groove.layers or groove.window_bar is None:
+    if "rest" in groove.layers or groove.window_bar is None or groove.report.get("continuous"):
         return groove
     try:
         with _stage(trace, "stem_clean") as line:
             gain = np.float32(groove.report.get("stem_gain", 1.0))
             stems = {s: x * (gain if s != "vocals" else np.float32(1.0)) for s, x in song.stems.items()}
-            # one bar more in front: the loop's wrap crossfade reads what precedes the window
-            a = song.at(max(groove.window_bar - 1, 0))
-            b = min(song.at(groove.window_bar + groove.window_bars) + 1, len(song.mix))
-            made = _module("stem_clean").clean_instrumental(song.mix, stems, song.rate, a, b, song.bar)
             full = (stems["drums"] + stems["bass"] + stems["other"]).astype(np.float32)
-            full[a:b] = made["audio"]
-            audio = _module("groove_loop").render_loop(full, song, groove.window_bar, groove.window_bars, groove.n_bars)
+            spans = set()
+            for w, length, source in groove.report["segments"]:
+                start = (song.at(groove.entry_bar) - int(round(length * song.bar))) if source == "lead" else song.at(w)
+                # one bar more in front: the join's crossfade reads what precedes the part
+                spans.add((max(start - int(round(song.bar)), 0),
+                           min(max(start, 0) + int(np.ceil(length * song.bar)) + 1, len(song.mix))))
+            for a, b in sorted(spans):
+                made = _module("stem_clean").clean_instrumental(song.mix, stems, song.rate, a, b, song.bar)
+                full[a:b] = made["audio"]
+            audio = _module("groove_loop").render_like(full, song, groove)
             line.update(decision=made["source"], reason=f"vocal residue {made['report'].get('residue_db')} dB")
     except Exception:  # recorded in the trace by _stage
         return groove
@@ -178,18 +519,29 @@ def _cleaned(song: Song, groove: Groove, trace: list) -> Groove:
     return replace(groove, audio=audio, layers=layers, report={**groove.report, "stem_clean": made["report"]})
 
 
+def _pickup_frames(song: Song, groove: Groove) -> int:
+    """The end of a continuous intro where the song's own vocal pickup is heard."""
+    beats = groove.report.get("pickup_in_audio_beats") or 0.0
+    if not groove.report.get("continuous") or beats <= 0:
+        return 0
+    pad = getattr(_module("groove_loop"), "PICKUP_PAD_BEATS", 0.0)
+    return min(int(round((beats + pad) * song.bar / BEATS)), int(song.bar) - 1)
+
+
 def vocal_check(song: Song, groove: Groove) -> Check:
     """The worst intro bar's leftover vocal (``stem_clean.residue_db``: what the vocal stem explains of the groove),
     against ``VOCAL_LIMIT_DB``. The chosen pickup is added later by finishing and is not part of the groove. It cannot
     see a voice the separator left out of the vocal stem."""
     worst, bar_no = -60.0, 1
     if groove.window_bar is not None:
-        vocals = _module("groove_loop").render_loop(song.stems["vocals"], song, groove.window_bar, groove.window_bars,
-                                                    groove.n_bars)
+        loops = _module("groove_loop")
+        vocals = loops.render_like(song.stems["vocals"], song, groove)
         vocals = vocals * np.float32(groove.report.get("stem_gain", 1.0))
         residue_db = _module("stem_clean").residue_db
         for i in range(groove.n_bars):
             a, b = int(round(i * song.bar)), int(round((i + 1) * song.bar))
+            if i == groove.n_bars - 1:
+                b -= _pickup_frames(song, groove)                   # the voice leading into verse 1 is meant to be there
             value = residue_db(groove.audio[a:b], vocals[a:b], song.rate)
             if value > worst:
                 worst, bar_no = value, i + 1
@@ -207,6 +559,9 @@ def _with_beat(song: Song, groove: Groove, trace: list, seed: int, *, swap: bool
     ``swap`` allows a made beat for "beat": only the song's first groove, never a later window of a usable song."""
     try:
         with _stage(trace, "beat_layer") as line:
+            if _laid_by_loop(groove):
+                line.update(decision="none", reason="the loop stage decides the beat for this intro (beat_under)")
+                return groove
             beat = _module("beat_layer")
             answer = beat.needs(groove, song)
             need = _need(answer)
@@ -227,7 +582,12 @@ def first_groove(
     loop = None
     try:
         with _stage(trace, "groove_loop") as line:
-            loop = _module("groove_loop").build(song, n_bars=n_bars)
+            loop = _module("groove_loop").build(song, n_bars=n_bars, **_verse(song), **_scene(song))
+            start = song.report.get("opening_from")
+            if start is not None:                         # no retry may go back into the scene
+                loop.report["candidates"] = [
+                    c for c in loop.report.get("candidates", [])
+                    if min(w for w, *_ in c.get("segments") or [[c["window_bar"]]]) >= start]
             usable = bool(loop.report.get("usable", True))
             line.update(
                 decision=(
@@ -342,8 +702,10 @@ def song_drift(song: Song) -> Check:
 
 def sung_from(song: Song, groove: Groove, loop: Groove | None) -> tuple[bool, float | None]:
     """``(known, vocal_onset_bar)`` as ``groove_loop`` found it; None when the song is not sung."""
+    if song.report.get("first_real"):
+        return True, float(song.report["first_real"]["at"])     # what is heard earlier is not the song's singing
     try:
-        entry = (loop or groove).report.get("entry") or _module("groove_loop").choose_entry(song)
+        entry = (loop or groove).report.get("entry") or _module("groove_loop").choose_entry(song, **_verse(song))
         return True, entry["vocal_onset_bar"]
     except Exception:
         return False, None
@@ -378,12 +740,8 @@ def score(checks: list) -> tuple:
 def ladder(song: Song, groove: Groove, loop: Groove | None, trace: list, seed: int):
     """``(label, groove maker, shape)`` of the attempts after the first one fails, in the order they are tried."""
     if loop is not None:
-        others = [
-            c
-            for c in loop.report.get("candidates", [])
-            if (c["window_bar"], c["window_bars"])
-            != (loop.window_bar, loop.window_bars)
-        ]
+        own = _window_key(loop)
+        others = [c for c in loop.report.get("candidates", []) if _window_key(c) != own]
         if others:
             yield (
                 "next_window",
@@ -392,8 +750,9 @@ def ladder(song: Song, groove: Groove, loop: Groove | None, trace: list, seed: i
                 ),
                 "auto",
             )
-    yield ("straight", lambda: groove, "straight")
-    if loop is not None and groove.source not in ("stems+beat", "beat"):
+    if not groove.report.get("continuous"):
+        yield ("straight", lambda: groove, "straight")
+    if loop is not None and groove.source not in ("stems+beat", "beat") and not _laid_by_loop(groove):
         yield (
             "added_beat",
             lambda: _module("beat_layer").reinforce(_cleaned(song, loop, trace), song),
@@ -416,30 +775,33 @@ def _nudge_level(edit: Edit, db: float) -> Edit:
 def _attempt(label: str, make, shape: str, song: Song, trace: list, seed: int, debug: Path | None,
              level_db: float = 0.0, sung: tuple = (False, None)) -> dict:
     groove = make()
+    laid, sounding = lay_beat(song, groove, trace)
     with _stage(trace, f"groove_finish:{label}") as line:
-        edit = _module("groove_finish").finish(groove, song, shape=shape, seed=seed)
+        edit = _module("groove_finish").finish(laid, sounding, shape=shape, seed=seed)
         line.update(decision=edit.report.get("shape", shape), reason=edit.report.get("reason"))
     if level_db:
         edit = _nudge_level(edit, level_db)
     with _stage(trace, f"file_check:{label}") as line:
         checks = _module("file_check").check(
-            edit.audio, bpm=edit.bpm, intro_bars=edit.intro_bars, rate=edit.rate
+            edit.audio, bpm=edit.bpm, intro_bars=edit.intro_bars, rate=edit.rate, source=song.mix
         )
-        vocal = vocal_check(song, groove)
-        checks = [*checks, vocal]
+        vocal = vocal_check(sounding, laid)
+        checks = [*soften(checks, groove), vocal]
         checks += grid_checks(edit.audio, edit)[1]
         checks.append(instrumental_start(sung, edit, groove.entry_bar))
+        checks += [c for c in [lyric_check(song, groove, edit)] if c is not None]
         failed = failures(checks)
         line.update(
             decision="pass" if not failed else f"{len(failed)} failed",
             reason="; ".join(c.why for c in failed) or None,
         )
     if debug is not None:
-        audio_io.save_wav(debug / f"02_groove_{label}.wav", groove.audio, song.rate)
+        audio_io.save_wav(debug / f"02_groove_{label}.wav", laid.audio, song.rate)
         audio_io.save_wav(debug / f"03_edit_{label}.wav", edit.audio, edit.rate)
     return {
         "label": label,
         "groove": groove,
+        "laid": laid,
         "edit": edit,
         "checks": checks,
         "score": score(checks),
@@ -461,7 +823,9 @@ def best_edit(
     groove, loop = first_groove(song, n_bars, trace, seed)
     sung = sung_from(song, groove, loop)
     tried: list[dict] = []
-    steps = [("first", lambda: groove, "auto")]
+    # an intro built from verse 1 on has no lead-in from the bar before the entry: that bar belongs to the scene
+    after_scene = song.report.get("opening_from") is not None and song.report["opening_from"] == song.report["verse_bar"]
+    steps = [("first", lambda: groove, "straight" if after_scene and not groove.report.get("continuous") else "auto")]
     ladder_added = False
     while steps:
         label, make, shape = steps.pop(0)
@@ -515,8 +879,7 @@ def vocal_track(song: Song, groove: Groove, edit: Edit, trim_db: float) -> np.nd
     gain = groove.report.get("stem_gain", 1.0)
     out[edit.entry:edit.entry + len(after)] = after * np.float32(gain * 10 ** (rest_db / 20))
     if "rest" in groove.layers:
-        loop = _module("groove_loop").render_loop(song.stems["vocals"], song, groove.window_bar, groove.window_bars,
-                                                  groove.n_bars)
+        loop = _module("groove_loop").render_like(song.stems["vocals"], song, groove)
         pickup = int(round(edit.report.get("added", {}).get("pickup_beats", 0.0) * 60.0 / edit.bpm * edit.rate))
         if pickup:
             loop[-pickup:] = 0.0
@@ -529,6 +892,11 @@ def vocal_track(song: Song, groove: Groove, edit: Edit, trim_db: float) -> np.nd
             before = loop[int(round(song.bar)) - lead:int(round(song.bar))]
         fade = np.linspace(0.0, 1.0, lead, endpoint=False, dtype=np.float32)[:, None]
         out[:lead] = before * fade if groove.source == "mix" else 0.0
+        # finishing bends the lead-in's last milliseconds to meet beat 1, so that it cannot click: the same here
+        meet = int(getattr(_module("groove_finish"), "PREROLL_MEET_S", 0.0) * edit.rate)
+        if meet and lead >= meet and groove.source == "mix":
+            bend = (0.5 - 0.5 * np.cos(np.linspace(0.0, np.pi, meet, dtype=np.float32)))[:, None]
+            out[lead - meet:lead] += (out[lead] - out[lead - 1]) * bend
     return out
 
 
@@ -576,12 +944,12 @@ class Rebuilder:
 
     def __init__(self, song: Song, loop: Groove | None, tried: list, trace: list, seed: int, debug: Path | None):
         self.song, self.loop, self.trace, self.seed, self.debug = song, loop, trace, seed, debug
-        self.windows = {(t["groove"].window_bar, t["groove"].window_bars, t["groove"].source) for t in tried}
+        self.windows = {_window_key(t["groove"]) for t in tried}
 
     def _window(self, ranked: list[dict]):
         """A groove maker for the first of ``ranked`` not built yet, or None."""
         for c in ranked:
-            key = (c["window_bar"], c["window_bars"], c["source"])
+            key = _window_key(c)
             if key not in self.windows:
                 self.windows.add(key)
                 again = lambda: _cleaned(self.song, _window_groove(self.song, self.loop, c), self.trace)
@@ -608,13 +976,17 @@ class Rebuilder:
             return None if make is None else (make, shape, level)
         if action == "clean_vocal":
             here = [{"window_bar": groove.window_bar, "window_bars": groove.window_bars, "source": "stems"}]
+            if groove.report.get("segments"):
+                parts = [[w, k, "stems" if src == "mix" else src] for w, k, src in groove.report["segments"]]
+                here = [{**here[0], "segments": parts}]
             quietest = sorted(ranked, key=lambda c: c.get("vocal_max_db", 0.0))
             make = self._window((here if groove.source == "mix" else []) + quietest)
             return None if make is None else (make, shape, level)
         if action == "straight_shape":
-            return None if current["edit"].report.get("shape") == "straight" else (same, "straight", level)
+            done = current["edit"].report.get("shape") in ("straight", "continuous")
+            return None if done else (same, "straight", level)
         if action == "add_beat":
-            more = None if groove.source == "beat" else self._add_beat(groove)
+            more = None if groove.source == "beat" or _laid_by_loop(groove) else self._add_beat(groove)
             return None if more is None else (lambda: more, shape, level)
         if action in ("level_up", "level_down"):
             return same, shape, level + (LEVEL_STEP_DB if action == "level_up" else -LEVEL_STEP_DB)
@@ -655,7 +1027,8 @@ def listen_and_fix(best: dict, rebuild: Rebuilder, song_path: Path, work: Path, 
     for round_no in range(1, MAX_RELISTENS + 2):
         folder = work / f"{round_no}_{attempt['label']}"
         with _stage(rep["trace"], f"groove_export:{attempt['label']}") as line:
-            out = _module("groove_export").export(attempt["edit"], song_path, folder, number=number, suffix=suffix)
+            out = _module("groove_export").export(attempt["edit"], song_path, folder, number=number, suffix=suffix,
+                                                   song_audio=rebuild.song.mix)
             line.update(decision=out["name"], reason=f"true peak {out['true_peak_dbtp']} dBTP, trim {out['trim_db']} dB")
         with _stage(rep["trace"], f"ear:{attempt['label']}") as line:
             ear = (listen_once(out["path"], attempt["edit"], folder / "ear",
@@ -664,8 +1037,9 @@ def listen_and_fix(best: dict, rebuild: Rebuilder, song_path: Path, work: Path, 
                          "switched_off": True})
             line.update(decision="internal_error" if ear.get("internal_error") else ear["status"],
                         reason="; ".join(describe(f) for f in faults(ear)) or ear.get("reason"))
-        own = [c for c in attempt["checks"] if c.name in ("intro_vocal", "instrumental_start")]   # not the file's
-        final = [*(out.pop("checks") or []), *own]
+        ours = ("intro_vocal", "instrumental_start", "lyric_before_entry")
+        own = [c for c in attempt["checks"] if c.name in ours]                               # not the file's
+        final = [*soften(out.pop("checks") or [], attempt["groove"]), *own]
         with _stage(rep["trace"], f"grid_view:{attempt['label']}") as line:
             measured, grid = grid_checks(out["path"], attempt["edit"])
             line.update(decision=f"{len(failures(grid))} failed, {sum(not c.judged for c in grid)} not judged",
@@ -714,9 +1088,11 @@ def build_song(
     suffix: bool = False,
     debug: bool = False,
     listen: bool = True,
+    sections: bool = True,
 ) -> dict:
     """``song_path`` + stems -> ``NN - Artist - Title.mp3`` and ``<stem>_qa.json`` in ``out_dir``. ``beats``:
     ``(beats_s, downbeats_s)`` to skip the tracker. ``debug``: each stage's audio as WAV in ``<stem>_debug/``.
+    ``sections``: run ``song_map`` (it transcribes the vocal stem and sends title, artist and length to LRCLIB).
     ``listen``: have ``ear_audit`` hear the MP3 (it has its own switch for whether anything may be sent).
     ``status``: ``ok`` (every check passed on the MP3 and the ear heard no fault), ``ok_with_issues`` (file written,
     ``reason`` says what failed) or ``refused`` (no file; ``reason`` says at which stage)."""
@@ -744,6 +1120,7 @@ def build_song(
             suffix,
             debug,
             listen,
+            sections,
         )
     except (
         Exception
@@ -772,6 +1149,7 @@ def _build(
     suffix: bool,
     debug: bool,
     listen: bool,
+    sections: bool,
 ) -> None:
     trace, warnings = rep["trace"], rep["warnings"]
     files = find_stems(stems_dir)
@@ -805,19 +1183,26 @@ def _build(
     with _stage(trace, "song_drift") as line:
         drift = song_drift(song)
         line.update(decision="not judged" if not drift.judged else "pass" if drift.passed else "failed", reason=drift.why)
+    length_s = len(mix) / SAMPLE_RATE
     del mix, stems  # the remade copies are the only ones needed from here
+    work = out_dir / f"{song_path.stem}_work"           # words, every exported attempt and what the ear drew for it
+    if sections:
+        section_map(song, song_path, work / "map", length_s, trace, warnings)
     warnings += [f"one_tempo: {r}" for r in song.report.get("reasons", [])]
     rep["one_tempo"] = song.report
+    rep["exact"] = song.report.get("exact")              # a warning, never a failure of the file
+    if rep["exact"] is False:
+        warnings.append("one_tempo could not confirm the whole-number tempo to be exact: check the grid by ear")
     if debug_dir is not None:
         audio_io.save_wav(debug_dir / "01_remade.wav", song.mix, song.rate)
     seed = zlib.crc32(song_path.stem.encode())
     best, tried, loop = best_edit(song, trace, n_bars=n_bars, seed=seed, debug=debug_dir)
-    work = out_dir / f"{song_path.stem}_work"           # every exported attempt and what the ear drew for it
     rebuild = Rebuilder(song, loop, tried, trace, seed, debug_dir)
     chosen, heard = listen_and_fix(best, rebuild, song_path, work, rep, number=number, suffix=suffix, listen=listen)
     attempt, out, ear = chosen["attempt"], chosen["out"], chosen["ear"]
     final = [*chosen["final"], drift]
-    made = attempt["groove"].report.get("beat") or {}                   # what beat_layer had to guess
+    laid = attempt["laid"]
+    made = laid.report.get("beat") or {}                                # what beat_layer had to guess
     warnings += [f"beat_layer: {w}" for w in made.get("warnings", [])]
     target = out_dir / out["name"]
     if target.resolve() == song_path.resolve():         # original audio is never overwritten
@@ -830,7 +1215,11 @@ def _build(
 
     edit: Edit = attempt["edit"]
     rep.update(chosen=attempt["label"], bpm=edit.bpm, intro_bars=edit.intro_bars, entry_bar=attempt["groove"].entry_bar,
-               source=attempt["groove"].source, groove=attempt["groove"].report, finish=edit.report, output=out)
+               source=laid.source, groove=laid.report, finish=edit.report, output=out)
+    rep["entry_table"] = song.report.get("entry_table")
+    rep["entry_source"] = ("section map" if "verse_bar" in song.report
+                           else (laid.report.get("entry") or {}).get("verse_source", "first sustained sung phrase"))
+    rep["beat_added"] = beat_added(laid)
     rep["beat1_s"], rep["entry_s"] = edit.beat0 / edit.rate, edit.entry / edit.rate
     rep["beat_s"], rep["bar_s"] = 60.0 / edit.bpm, BEATS * 60.0 / edit.bpm
     seen = {t["label"] for t in tried}
@@ -852,8 +1241,11 @@ def _build(
         rep["grid"] = {k: measured.get(k) for k in ("median_offset_ms", "drift_ms", "switch_step_ms", "windows_judged",
                                                     "share_within_10ms", "source")}
     rep["grid_picture"] = _grid_picture(measured, target, out_dir / f"{song_path.stem}_grid.png", edit, warnings)
+    warnings += [c.why for c in final if c.why.startswith("Warning:")]
+    only_warn = getattr(_module("file_check"), "WARNING_ONLY", ())
     failed = [c.why for c in failures(final)]
-    failed += [f"{c.name} was not judged, so it is not a pass: {c.why}" for c in final if not c.judged]
+    failed += [f"{c.name} was not judged, so it is not a pass: {c.why}"
+               for c in final if not c.judged and c.name not in only_warn]
     if any(c.name in ("grid_drift", "song_drift") for c in failures(final)):
         failed.append("a rebuild does not cure drift: the tempo map is made by one_tempo")
     if song.report.get("confidence") == "low":
@@ -873,6 +1265,16 @@ def _build(
         failed.append(f"nobody has heard this file yet ({ear.get('reason')}): listen to it before use")
     rep["status"] = "ok_with_issues" if failed else "ok"
     rep["reason"] = "; ".join(failed) or None
+
+
+def beat_added(groove: Groove) -> str:
+    """What was laid under this intro and the verse after it, in one phrase."""
+    if groove.source == "beat":
+        return "made beat"
+    runs = (groove.report.get("beat_under") or {}).get("runs") or []
+    if runs:
+        return "under bars " + ", ".join(f"{r['bars'][0]}-{r['bars'][-1]} ({r.get('source', '?')})" for r in runs)
+    return "kick/clap layer" if (groove.report.get("beat_layer") or {}).get("added") else "none"
 
 
 def _grid_picture(measured: dict | None, audio: Path, png: Path, edit: Edit, warnings: list) -> str | None:

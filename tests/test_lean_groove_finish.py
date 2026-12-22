@@ -46,7 +46,7 @@ def _groove(n_bars=8, gain=1.0, entry=4, **report) -> Groove:
 
 def test_layout_level_peak_and_untouched_song():
     song = _song()
-    e = gf.finish(_groove(gain=0.4), song, shape="straight")
+    e = gf.finish(_groove(gain=0.75), song, shape="straight")
     assert e.beat0 == 441 and e.entry == 441 + 8 * BAR and e.intro_bars == 8
     assert abs(e.audio[0]).max() == 0.0
     assert -3.0 <= e.report["level"]["after_db"]["rms"] <= 0.0
@@ -89,27 +89,40 @@ def test_fill_keeps_the_beat():
     assert np.abs(fill.audio[last] - plain.audio[last]).max() > 0.01
 
 
-def test_auto_picks_drop_riser_straight():
-    groove = _groove()
-    assert gf.finish(groove, _song()).report["shape"] == "straight"
-    thin = _song()
-    for k in ("drums", "bass"):
-        thin.stems[k][4 * BAR:8 * BAR] *= 0.05
-    thin.mix = sum(thin.stems.values()).astype(np.float32)
-    e = gf.finish(groove, thin)
-    assert e.report["shape"] == "drop" and e.report["reason"]
-    assert gf.finish(groove, _song(drum=0.7, bass=0.3)).report["shape"] == "riser"
+def test_auto_leads_in_with_the_songs_own_bar_else_a_riser():
+    e = gf.finish(_groove(gain=0.7), _song())
+    assert e.report["shape"] == "lead_in" and e.report["added"]["lead_beats"] == 4 and e.report["ending"]
+    drumless = _song()
+    drumless.stems["drums"][3 * BAR : 4 * BAR] = 0.0
+    drumless.stems["other"][3 * BAR : 4 * BAR] = 0.2 * np.sin(2 * np.pi * 700 * np.arange(BAR) / RATE)[:, None]
+    drumless.mix = sum(drumless.stems.values()).astype(np.float32)
+    e = gf.finish(_groove(), drumless)
+    assert e.report["shape"] == "lead_in" and e.report["added"]["beat_under"]
+    bare = _song()
+    for x in bare.stems.values():
+        x[3 * BAR : 4 * BAR] *= 0.02
+    bare.mix = sum(bare.stems.values()).astype(np.float32)
+    e = gf.finish(_groove(), bare)
+    assert e.report["shape"] == "straight" and not {"riser", "tail_beats", "fill"} & set(e.report["added"])
+    beat_only = _groove()
+    beat_only.source = "beat"
+    e = gf.finish(beat_only, bare)
+    assert e.report["shape"] == "riser" and "riser" in e.report["ending"]
 
 
-def test_vocal_pickup_is_kept():
+def test_a_pickup_comes_with_the_songs_own_music():
     song = _song()
-    voice = (0.2 * np.sin(2 * np.pi * 440 * np.arange(BEAT) / RATE)).astype(np.float32)
-    song.stems["vocals"][4 * BAR - BEAT:4 * BAR] = voice[:, None]
+    tone = (0.2 * np.sin(2 * np.pi * 440 * np.arange(2 * BEAT) / RATE)).astype(np.float32)
+    song.stems["vocals"][4 * BAR - 2 * BEAT : 4 * BAR] = tone[:, None]
+    song.stems["other"][3 * BAR : 4 * BAR] = 0.05 * np.sin(2 * np.pi * 700 * np.arange(BAR) / RATE)[:, None]
     song.mix = sum(song.stems.values()).astype(np.float32)
-    with_it = gf.finish(_groove(pickup_beats=1.0), song, shape="straight")
-    without = gf.finish(_groove(), song, shape="straight")
-    d = with_it.audio[:with_it.entry] - without.audio[:without.entry]
-    assert gf._db(d[-BEAT:-BEAT // 8]) > -30 and gf._db(d[:-BEAT]) < -60
+    groove = _groove(pickup_beats=1.5)
+    e = gf.finish(groove, song, shape="straight")
+    assert e.report["added"]["lead_beats"] == 2
+    g = 10 ** (e.report["level"]["file_gain_db"] / 20)
+    own = song.mix[4 * BAR - BEAT // 2 : 4 * BAR] * g
+    got = e.audio[e.entry - BEAT // 2 : e.entry]
+    assert gf._db(got - own) < gf._db(own) - 20  # by the line it is the song itself, voice and music
 
 
 def test_bad_input_names_the_reason():
@@ -145,11 +158,21 @@ def test_heavy_bass_is_shelved_until_the_file_check_passes():
     groove.layers["other"] = song.stems["other"][: 8 * BAR]
     groove.layers["bass"] = groove.layers["bass"] * 5.0
     groove.audio = sum(groove.layers.values()).astype(np.float32)
+    own = gf.finish(groove, song, shape="straight")  # the song's own music: left alone and said so
+    assert own.report["level"]["bass_shelf_db"] == 0.0 and "bass" in own.report["level"]["cannot_meet"]
+    groove.source = "beat"
     e = gf.finish(groove, song, shape="straight")
     assert -6.5 <= e.report["level"]["bass_shelf_db"] < -1.0
     assert -3.0 <= e.report["level"]["bass_off_db"] <= 3.0
     assert "bass" not in e.report["level"]["cannot_meet"]
     assert -3.0 <= e.report["level"]["after_db"]["rms"] <= 0.0
+
+
+def _beat(**kw) -> Groove:
+    """A beat-only intro: the one kind still set against the song's fullest part."""
+    g = _groove(**kw)
+    g.source = "beat"
+    return g
 
 
 def _quiet_entry(db: float) -> Song:
@@ -162,35 +185,49 @@ def _quiet_entry(db: float) -> Song:
 
 
 def test_level_follows_the_fullest_part():
-    e = gf.finish(_groove(), _quiet_entry(-4.0), shape="straight")
+    e = gf.finish(_beat(), _quiet_entry(-4.0), shape="straight")
     lv = e.report["level"]
     assert -2.5 <= lv["under_fullest_db"] <= -1.5 and abs(lv["after_db"]["rms"]) <= 3.0
     assert not lv["cannot_meet"] and not e.report["warnings"]
 
 
 def test_very_quiet_entry_keeps_the_intro_up_and_says_so():
-    e = gf.finish(_groove(), _quiet_entry(-12.0), shape="straight")
+    e = gf.finish(_beat(), _quiet_entry(-12.0), shape="straight")
     lv = e.report["level"]
     assert -2.5 <= lv["under_fullest_db"] <= -1.5
     assert abs(lv["bass_shelf_db"]) <= 6.5 and lv["bass_reference"] == "fullest" and abs(lv["bass_off_db"]) <= 3.0
     assert any("fullest" in w for w in e.report["warnings"])
 
 
-def test_last_bar_rises_at_most_a_little():
-    song = _song()
-    voice = (0.6 * np.sin(2 * np.pi * 440 * np.arange(BAR) / RATE)).astype(np.float32)
-    song.stems["vocals"][3 * BAR : 4 * BAR] = voice[:, None]
-    song.mix = sum(song.stems.values()).astype(np.float32)
-    e = gf.finish(_groove(pickup_beats=4.0), song, shape="riser")
-    assert e.report["level"]["last_bar_change_db"] <= 1.5
-    assert e.report["added"]["last_bar_held_db"] < 0
+def test_a_continuous_groove_is_left_as_the_song_and_glides_to_its_level():
+    song = _song(bars=20)
+    a, b = 0, 8 * BAR
+    layers = {k: np.array(v[a:b]) for k, v in song.stems.items() if k != "vocals"}
+    groove = Groove(np.array(song.mix[a:b]), 8, 8, "mix", 0, 8, layers, {"continuous": True, "pickup_beats": 1.0})
+    e = gf.finish(groove, song)
+    assert e.report["shape"] == "continuous" and not {"riser", "fill", "tail_beats", "lead_beats"} & set(e.report["added"])
+    g = 10 ** (e.report["level"]["file_gain_db"] / 20)
+    own = song.mix[8 * BAR - 200 : 8 * BAR + 200] * g
+    np.testing.assert_allclose(e.audio[e.entry - 200 : e.entry + 200], own, atol=3e-3)
+    np.testing.assert_allclose(e.audio[e.beat0 + BAR : e.beat0 + 2 * BAR] / g,
+                               song.mix[BAR : 2 * BAR] * 10 ** (e.report["level"]["intro_gain_db"] / 20), atol=3e-3)
+    step = np.abs(np.diff(e.audio[e.entry - BAR - 100 : e.entry + 100, 0]))
+    assert step.max() <= 1.3 * np.abs(np.diff(song.mix[:, 0])).max()
+
+
+def test_no_step_where_the_lead_in_starts_or_at_the_switch():
+    e = gf.finish(_groove(gain=0.5), _song())
+    step = np.abs(np.diff(e.audio[:, 0]))
+    usual = step[e.beat0 : e.entry - BAR].max()
+    for at in (e.entry - BAR, e.entry):
+        assert step[at - RATE // 20 : at + RATE // 20].max() <= 1.5 * usual
 
 
 def test_thin_bass_entry_is_judged_against_the_entry_like_the_file_check():
     song = _song(bars=24)
     song.stems["bass"][4 * BAR : 12 * BAR] *= 0.3
     song.mix = sum(song.stems.values()).astype(np.float32)
-    e = gf.finish(_groove(), song, shape="straight")
+    e = gf.finish(_beat(), song, shape="straight")
     checks = {c.name: c for c in file_check.check(e.audio, bpm=BPM, intro_bars=8)}
     assert checks["intro_level"].passed and checks["intro_bass"].passed
     assert e.report["level"]["bass_reference"] == "after"
@@ -198,8 +235,125 @@ def test_thin_bass_entry_is_judged_against_the_entry_like_the_file_check():
 
 def test_the_file_check_agrees_on_level_and_bass():
     for db, ref in ((-4.0, "after"), (-12.0, "fullest")):
-        e = gf.finish(_groove(), _quiet_entry(db), shape="straight")
+        e = gf.finish(_beat(), _quiet_entry(db), shape="straight")
         checks = {c.name: c for c in file_check.check(e.audio, bpm=BPM, intro_bars=8)}
         assert checks["intro_level"].passed, checks["intro_level"].why
         assert checks["intro_bass"].passed, checks["intro_bass"].why
         assert e.report["level"]["bass_reference"] == ref
+
+
+def test_an_entry_with_no_bass_does_not_gut_the_intro():
+    song = _song(bars=24)
+    for x in song.stems.values():  # from the entry on for 8 bars: a high tone only
+        x[4 * BAR : 12 * BAR] = 0.0
+    song.stems["other"][4 * BAR : 12 * BAR] = 0.3 * np.sin(2 * np.pi * 900 * np.arange(8 * BAR) / RATE)[:, None]
+    song.mix = sum(song.stems.values()).astype(np.float32)
+    e = gf.finish(_groove(), song, shape="straight")
+    lv = e.report["level"]
+    assert abs(lv["bass_shelf_db"]) < 0.5 and -3.0 <= lv["under_fullest_db"] <= -1.0
+    assert "bass" in lv["cannot_meet"] and any("left as the song has it" in w for w in e.report["warnings"])
+
+
+def test_the_preroll_carries_the_beat_laid_on_top():
+    song, groove = _song(bars=20), _groove(entry=12)
+    groove.source, groove.window_bar = "mix", 4
+    groove.layers["beat"] = np.full((8 * BAR, 2), 0.1, np.float32)
+    lead = gf.preroll(groove, song, 100)
+    np.testing.assert_allclose(lead, song.mix[4 * BAR - 100 : 4 * BAR] + 0.1, atol=1e-6)
+
+
+def test_the_songs_own_music_is_shelved_only_when_the_bass_is_far_out(monkeypatch):
+    song, groove = _song(), _groove()
+    tone = (0.3 * np.sin(2 * np.pi * 1000 * np.arange(12 * BAR) / RATE)).astype(np.float32)
+    song.stems["other"] = np.repeat(tone[:, None], 2, axis=1)
+    song.mix = sum(song.stems.values()).astype(np.float32)
+    groove.layers["other"] = song.stems["other"][: 8 * BAR]
+    groove.audio = sum(groove.layers.values()).astype(np.float32)
+    real = gf.level_checks
+    for off, shelved in ((3.6, False), (5.0, True)):
+
+        def fake(audio, rate, bpm, bars, off=off):
+            level, bass = real(audio, rate, bpm, bars)
+            tilt = [(v := gf.levels(x, rate))["bass"] - v["rms"] for x in (audio[500 : 8 * BAR], groove.audio[: 7 * BAR])]
+            value = off + 4 * (tilt[0] - tilt[1])  # ``off`` plus what a shelf has moved (the gain cancels), magnified
+            return level, gf.file_check.Check("intro_bass", abs(value) <= 3.0, value, 3.0, "")
+
+        monkeypatch.setattr(gf, "level_checks", fake)
+        e = gf.finish(groove, song, shape="straight")
+        assert (e.report["level"]["bass_shelf_db"] < -0.3) == shelved
+
+
+def test_the_songs_own_intro_within_3_db_gets_no_gain():
+    song = _song(bars=20)
+    e = gf.finish(_groove(gain=0.75), song, shape="straight")
+    assert e.report["level"]["intro_gain_db"] == 0.0
+
+
+def test_the_songs_own_intro_is_matched_to_the_bars_it_runs_into_not_the_fullest():
+    song = _quiet_entry(-9.0)
+    g = 10 ** (-9.0 / 20)
+    e = gf.finish(_groove(gain=g * 1.2), song, shape="straight")
+    assert -1.5 <= e.report["level"]["intro_gain_db"] < 0.0  # lowered to the verse; the fuller part later asks nothing
+    e = gf.finish(_groove(gain=1.0), song, shape="straight")
+    assert e.report["level"]["intro_gain_db"] <= -3.9
+
+
+def test_no_gain_of_ours_makes_the_intro_end_over_the_first_bar():
+    groove = _groove(gain=0.5)  # quiet enough to be turned up, but its last bar is already loud
+    groove.audio[-BAR:] *= 1.9
+    e = gf.finish(groove, _song(bars=20), shape="straight")
+    lv = e.report["level"]
+    assert lv["turned_down_for_the_end_db"] > 0 and lv["intro_gain_db"] >= 0.0
+    loud = _groove()
+    loud.audio[-BAR:] *= 1.6  # the song's own music at its own level is left as it is
+    assert gf.finish(loud, _song(bars=20), shape="straight").report["level"]["intro_gain_db"] == 0.0
+
+
+def test_a_preroll_that_does_not_meet_beat_one_is_bent_to_it():
+    groove = _groove()
+    groove.window_bar, groove.source = 0, "beat"
+    groove.audio[:200] += 0.5
+    e = gf.finish(groove, _song(), shape="straight")
+    assert np.abs(np.diff(e.audio[: e.beat0 + 2, 0])).max() < 0.1
+
+
+def _song_with_tail(tail: np.ndarray) -> Song:
+    song = _song()
+    empty = np.zeros_like(tail)
+    stems = {k: np.concatenate([v, tail if k == "other" else empty]) for k, v in song.stems.items()}
+    return Song(np.concatenate([song.mix, tail]), stems, BPM, 0, song.bars)
+
+
+def test_dead_silence_at_the_end_is_cut_to_one_second():
+    song = _song_with_tail(np.zeros((8 * RATE, 2), np.float32))
+    e = gf.finish(_groove(), song, shape="straight")
+    music_end = e.entry + 8 * BAR
+    assert abs((len(e.audio) - music_end) / RATE - gf.END_KEEP_S) < 0.1
+    assert abs(e.report["end_cut_s"] - 7.0) < 0.1
+    assert not e.audio[-1].any()
+
+
+def test_a_quiet_fade_out_is_kept_whole():
+    n = 8 * RATE
+    fade = 0.2 * np.sin(2 * np.pi * 220 * np.arange(n) / RATE) * 10 ** (-50 * np.arange(n) / n / 20)
+    song = _song_with_tail(np.repeat(fade[:, None], 2, axis=1).astype(np.float32))
+    e = gf.finish(_groove(), song, shape="straight")
+    assert e.report["end_cut_s"] == 0.0
+    assert len(e.audio) - e.entry == len(song.mix) - song.at(4)
+
+
+def test_a_song_that_ends_on_its_music_is_not_cut():
+    song = _song()
+    e = gf.finish(_groove(), song, shape="straight")
+    assert e.report["end_cut_s"] == 0.0 and len(e.audio) - e.entry == len(song.mix) - song.at(4)
+
+
+def test_a_continuous_intro_louder_than_its_verse_is_the_songs_own_and_stays():
+    song = _quiet_entry(-9.0)
+    e = gf.finish(_groove(gain=10 ** (-9.0 / 20) * 1.2, continuous=True), song)
+    assert e.report["level"]["intro_gain_db"] == 0.0
+
+
+def test_an_intro_well_under_its_verse_is_raised_close_to_it():
+    e = gf.finish(_groove(gain=0.7), _song(), shape="straight")
+    assert 1.5 <= e.report["level"]["intro_gain_db"] <= 2.6

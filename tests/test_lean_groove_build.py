@@ -2,8 +2,8 @@
 
 import json
 import sys
-from dataclasses import replace
 import types
+from dataclasses import replace
 
 import numpy as np
 import pytest
@@ -29,6 +29,11 @@ class Stubs:
         self.measured = []
         self.drift = ([], [])
         self.sung = 2.0
+        self.map = {"source": "words only", "verse1_bar": None, "verse1_confidence": None}
+        self.mapped, self.transcribed = [], 0
+        self.under = lambda song, groove: {"intro": np.zeros_like(groove.audio), "song": np.zeros_like(song.mix),
+                                           "report": {"runs": []}}
+        self.extra, self.verse_bars = {}, []
         self.grid = lambda shape, window: ([], [])
         self.cleaned = []
         self.residue = lambda level: -40.0
@@ -41,22 +46,24 @@ class Stubs:
     def _audio(self, song, n_bars, level):
         return np.full((int(round(n_bars * song.bar)), 2), level, np.float32)
 
-    def build(self, song, *, n_bars=8, window=None):
+    def build(self, song, *, n_bars=8, window=None, verse_bar=None):
+        self.verse_bars.append(verse_bar)
         candidates = [
-            {"window_bar": w, "window_bars": 2, "source": s, "vocal_max_db": v}
+            {"window_bar": w, "window_bars": 2, "source": s, "vocal_max_db": v, "segments": [[w, 2, s]]}
             for w, s, v in ((0, "mix", -10.0), (1, "mix", -15.0), (2, "stems", -30.0))
         ]
         w = window or candidates[0]
         layers = {"rest": self._audio(song, n_bars, 0.1)} if w["source"] == "mix" else {}
         return Groove(self._audio(song, n_bars, 0.1), n_bars, 2, w["source"], w["window_bar"], w["window_bars"], layers,
                       {"usable": self.usable, "why": "stub", "candidates": candidates,
-                       "window_bar": w["window_bar"],
+                       "window_bar": w["window_bar"], "segments": w.get("segments") or
+                       [[w["window_bar"], w["window_bars"], w["source"]]], **self.extra,
                        "entry": {"vocal_onset_bar": self.sung}})
 
     def render_loop(self, x, song, w, length, n_bars):
         return self._audio(song, n_bars, 0.1)
 
-    def choose_entry(self, song):
+    def choose_entry(self, song, *, verse_bar=None):
         return {"entry_bar": 2, "vocal_onset_bar": self.sung}
 
     def needs(self, groove, song):
@@ -105,12 +112,26 @@ class Stubs:
         names = self.failing(*self.last)
         return [
             Check(n, n not in names, 5.0, 1.0, f"{n} is wrong")
-            for n in ("one_tempo", "intro_steady", "true_peak")
+            for n in ("one_tempo", "intro_steady", "true_peak", *(x for x in names if x == "intro_phrase"))
         ]
 
     def clean_instrumental(self, mix, stems, rate, a, b, bar=None):
         self.cleaned.append((a, b))
         return {"audio": np.full((b - a, 2), 0.05, np.float32), "source": "cleaned", "report": {"residue_db": -30.0}}
+
+    def render_like(self, x, song, groove):
+        return self.render_loop(x, song, groove.window_bar, groove.window_bars, groove.n_bars)
+
+    def beat_under(self, song, groove):
+        return self.under(song, groove)
+
+    def song_map(self, audio, vocals, bars, **kw):
+        self.mapped.append(kw)
+        return dict(self.map)
+
+    def transcribe(self, path, **kw):
+        self.transcribed += 1
+        return {"words": [{"start": 0.0, "end": 0.5, "word": "la", "p": 1.0}]}
 
     def stem_gain(self, mix, stems):
         return 1.0
@@ -148,12 +169,14 @@ def stubs(monkeypatch):
     s = Stubs()
     names = {
         "one_tempo": ("remake",),
-        "groove_loop": ("build", "render_loop", "choose_entry"),
+        "groove_loop": ("build", "render_loop", "choose_entry", "render_like", "beat_under"),
         "beat_layer": ("needs", "reinforce", "make_beat"),
         "groove_finish": ("finish",),
         "file_check": ("check",),
         "grid_view": ("measure", "verdict", "picture"),
         "stem_clean": ("clean_instrumental", "residue_db", "stem_gain"),
+        "song_map": ("song_map",),
+        "lyrics": ("transcribe",),
         "ear_audit": ("verify",),
     }
     for module, funcs in names.items():
@@ -327,7 +350,7 @@ def test_vocal_track_lines_up_with_the_finished_file():
     silent = np.zeros_like(x)
     song = Song(x, {"drums": silent, "bass": silent, "other": silent, "vocals": x}, BPM, 0, 8, RATE, {})
     loop = groove_loop.render_loop(x, song, 1, 2, 4)
-    groove = Groove(loop, 4, 4, "mix", 1, 2, {"rest": loop}, {})
+    groove = Groove(loop, 4, 4, "mix", 1, 2, {"rest": loop}, {"segments": [[1, 2, "mix"], [1, 2, "mix"]]})
     edit = groove_finish.finish(groove, song, shape="straight")
     track = groove_build.vocal_track(song, groove, edit, -2.0)
     assert track.shape == edit.audio.shape
@@ -630,3 +653,211 @@ def test_a_crashed_loop_falls_back_to_a_made_beat_and_says_why(stubs, song, tmp_
     rep = _run(song, tmp_path)
     assert rep["source"] == "beat" and rep["status"] == "ok_with_issues"
     assert "no loop today" in rep["reason"] and "made beat" in rep["reason"]
+
+
+def load_mix(song_path):
+    return groove_build.audio_io.load(song_path)
+
+
+def test_the_beat_under_is_laid_once_and_replaces_the_older_layer(stubs, song, tmp_path):
+    def under(song, groove):
+        return {"intro": np.full_like(groove.audio, 0.05), "song": np.full_like(song.mix, 0.05),
+                "report": {"runs": [{"bars": [2, 3], "source": "own"}]}}
+
+    stubs.under, stubs.extra, stubs.need = under, {"needs_beat_bars": [0], "verse_needs_beat_bars": [2]}, "reinforce"
+    seen = {}
+    finish = sys.modules["djai.lean.groove_finish"].finish
+
+    def spy(groove, heard, **kw):
+        line = heard.at(2)
+        seen.update(intro=float(groove.audio[100, 0]), before=float(heard.mix[line - 1, 0] - song_mix[line - 1, 0]),
+                    after=float(heard.mix[line, 0] - song_mix[line, 0]))
+        return finish(groove, heard, **kw)
+
+    song_mix = load_mix(song[0])
+    sys.modules["djai.lean.groove_finish"].finish = spy
+    stubs.failing = lambda shape, window: ["intro_level"]
+    rep = _run(song, tmp_path)
+    assert seen["intro"] == pytest.approx(0.15) and seen["before"] == pytest.approx(0.0, abs=1e-6)
+    assert seen["after"] == pytest.approx(0.05, abs=1e-6)                      # once, however many attempts
+    assert rep["beat_added"] == "under bars 2-3 (own)" and rep["source"] != "stems+beat"
+    assert "added_beat" not in [a["label"] for a in rep["attempts"]]
+
+
+def test_a_continuous_intro_warns_on_the_phrase_and_is_not_reshaped(stubs, song, tmp_path):
+    stubs.extra = {"continuous": True, "pickup_in_audio_beats": 1.0}
+    stubs.need = "beat"
+    stubs.failing = lambda shape, window: ["intro_phrase"]
+    rep = _run(song, tmp_path)
+    assert rep["status"] == "ok" and rep["source"] != "beat"
+    assert any(w.startswith("Warning:") for w in rep["warnings"])
+    assert "straight" not in [a["label"] for a in rep["attempts"]]
+
+
+def test_the_phrase_check_still_fails_a_looped_intro(stubs, song, tmp_path):
+    stubs.failing = lambda shape, window: ["intro_phrase"]
+    rep = _run(song, tmp_path)
+    assert rep["status"] == "ok_with_issues" and "intro_phrase" in rep["attempts"][0]["failed"]
+
+
+def test_words_are_cached_and_a_failed_map_is_not_an_error(stubs, song, tmp_path):
+    _run(song, tmp_path)
+    _run(song, tmp_path)
+    assert stubs.transcribed == 1 and len(stubs.mapped) == 2 and stubs.mapped[0]["words"][0]["word"] == "la"
+    assert not list((tmp_path / "out").rglob("mix.wav"))
+
+    def broken(*a, **k):
+        raise RuntimeError("no map")
+
+    sys.modules["djai.lean.song_map"].song_map = broken
+    rep = _run(song, tmp_path)
+    assert rep["status"] == "ok" and "no section map: RuntimeError" in rep["warnings"]
+    assert rep["entry_source"] == "first sustained sung phrase"
+
+
+def test_voice_without_words_is_found_and_words_are_not_gaps():
+    rate = 8000
+    x = np.zeros((40 * rate, 2), np.float32)
+    tone = np.sin(2 * np.pi * 220 * np.arange(len(x)) / rate).astype(np.float32)[:, None]
+    x[8 * rate:16 * rate] = 0.05 * tone[8 * rate:16 * rate]          # soft singing, no words
+    x[20 * rate:30 * rate] = 0.3 * tone[20 * rate:30 * rate]         # heard
+    words = [{"start": t, "end": t + 0.9} for t in range(20, 30)]
+    assert groove_build.voiced_gaps(x, rate, words, 35.0) == [(8.0, 16.0)]
+    assert groove_build.voiced_gaps(x, rate, words, 6.0) == []
+
+
+def test_gap_words_are_shifted_to_their_place_and_cached(stubs, tmp_path):
+    calls = []
+
+    def transcribe(path, model_size):
+        calls.append(path)
+        return {"words": [{"start": 1.0, "end": 1.5, "word": "softly", "p": 0.9}]}
+
+    sys.modules["djai.lean.lyrics"].transcribe = transcribe
+    x = np.full((20 * 8000, 2), 0.01, np.float32)
+    for _ in range(2):
+        words = groove_build.gap_words(x, 8000, [(8.0, 16.0)], tmp_path, "d", [])
+        assert words[0]["start"] == pytest.approx(8.7)
+    assert len(calls) == 1
+
+
+
+def _long_song(music=lambda k: 0.1, voice=lambda k: 0.0, bars=40, rate=8000):
+    """``bars`` bars of 2 s; drums, bass and other at ``music(k)``, the vocals at ``voice(k)``."""
+    n = 2 * rate
+    tone = np.sin(2 * np.pi * 220 * np.arange(n) / rate).astype(np.float32)[:, None].repeat(2, axis=1)
+    part = {name: np.concatenate([tone * (voice(k) if name == "vocals" else music(k)) for k in range(bars)])
+            for name in STEMS}
+    return Song(sum(part.values()), part, 120.0, 0, bars, rate, {})
+
+
+def _line(at, words=4, tokens=4, heard=True):
+    return {"s": 2.0 * at, "at": at, "words": words, "tokens": tokens, "heard": heard}
+
+
+@pytest.mark.parametrize("at,agreeing,used", [
+    (17.42, (3, 18), 18), (17.42, (3, None), 17), (79.42, (6, 76), 79), (61.89, (29, 55), 62), (5.45, (6, 5), 6),
+    (7.34, (8, 8), 7), (28.18, (11, None), 28)])
+def test_the_entry_bar_of_a_lyric_line(stubs, at, agreeing, used):
+    assert groove_build.line_entry(at, *agreeing) == used
+
+
+def test_the_first_real_line_skips_calls_two_worders_and_silent_places():
+    song = _long_song(voice=lambda k: 0.2 if k >= 10 else 0.0)
+    lines = [_line(2, words=0), _line(4, heard=False), _line(6, heard=False),      # names, then nobody sings there
+             _line(10, words=2, tokens=2), _line(11, heard=False), _line(12, heard=False)]
+    found = groove_build.first_real_line(lines, song.stems["vocals"], song.rate)
+    assert found["at"] == 11
+    assert groove_build.first_real_line(lines[:3], song.stems["vocals"], song.rate) is None
+    called = [_line(12), _line(13, words=0), _line(14, words=0), _line(15)]
+    assert groove_build.first_real_line(called, song.stems["vocals"], song.rate)["at"] == 12
+    called[0]["heard"] = False                                                     # unheard, with shouting after it
+    assert groove_build.first_real_line(called, song.stems["vocals"], song.rate) is None
+
+
+def _decide(stubs, detector, **section):
+    stubs.sung = float(detector)
+    sys.modules["djai.lean.groove_loop"].choose_entry = lambda song, *, verse_bar=None: {
+        "entry_bar": detector, "vocal_onset_bar": float(detector)}
+    song = _long_song(voice=lambda k: 0.2)
+    groove_build._decide_entry(song, {"source": "lyrics+words", **section})
+    return song.report
+
+
+FIT = {"offset_s": 3.0, "agreeing": 9, "matched": 10}
+
+
+@pytest.mark.parametrize("detector,at,used", [(3, 28.1, 28), (15, 8.0, 8), (0, 1.6, 0), (0, 9.2, 9)])
+def test_the_fitted_first_line_decides_earlier_or_later(stubs, detector, at, used):
+    report = _decide(stubs, detector, fit=FIT, timed_lines=[_line(at), _line(at + 2)], verse1_bar=20,
+                     verse1_confidence=0.9)
+    table = report["entry_table"]
+    assert table["used"] == used and table["offset_s"] == 3.0 and table["detector"] == detector
+    assert report.get("verse_bar", detector) == used
+
+
+def test_without_a_fit_the_detector_decides_unless_a_line_is_heard_before_it(stubs):
+    assert _decide(stubs, 7, verse1_bar=20, verse1_confidence=0.9)["entry_table"]["used"] == 7
+    early = _decide(stubs, 7, first_line={"at": 4.1, "s": 8.2})
+    assert early["entry_table"]["used"] == 4 and early["first_real"]["at"] == 4.1
+    assert _decide(stubs, 7, first_line={"at": 12.0, "s": 24.0})["entry_table"]["used"] == 7
+
+
+def _words_in(bar, count):
+    return [[2.0 * bar + 0.1 * i, 2.0 * bar + 0.1 * i + 0.05] for i in range(count)]
+
+
+def test_a_scene_is_much_talk_or_a_long_voice_over_missing_music(stubs, monkeypatch):
+    states = ["none"] * 12 + ["full"] * 28
+    monkeypatch.setattr(sys.modules["djai.lean.beat_layer"], "drum_states", lambda song: states, raising=False)
+    music = _long_song()
+    assert groove_build.scene_end(music, {"unmatched_words": _words_in(5, 14)}, 20) is None
+    assert groove_build.scene_end(music, {"unmatched_words": _words_in(5, 16)}, 20) == 6
+    called = {"unmatched_words": _words_in(5, 16) + _words_in(15, 3)}          # names over the full groove
+    assert groove_build.scene_end(music, called, 20) == 6
+    assert groove_build.scene_end(music, {"unmatched_words": None}, 20) is None
+    quiet = _long_song(music=lambda k: 0.001 if k < 8 else 0.1, voice=lambda k: 0.1 if k < 8 else 0.0)
+    assert groove_build.scene_end(quiet, {"unmatched_words": []}, 20) == 8
+    hummed = _long_song(voice=lambda k: 0.1 if k < 8 else 0.0)                 # wordless singing over the music
+    assert groove_build.scene_end(hummed, {"unmatched_words": []}, 20) is None
+
+
+def test_the_real_opening_needs_eight_bars_of_drums_after_the_scene(stubs, monkeypatch):
+    states = ["none"] * 12 + ["full"] * 12
+    monkeypatch.setattr(sys.modules["djai.lean.beat_layer"], "drum_states", lambda song: states, raising=False)
+    assert groove_build.own_opening(None, 20, 11)
+    assert not groove_build.own_opening(None, 20, 13)          # the scene runs into the eight bars
+    assert not groove_build.own_opening(None, 18, 4)           # the drums have not started
+    assert not groove_build.own_opening(None, 6, 0)
+
+
+def test_a_lyric_line_left_before_the_entry_fails_the_file(stubs):
+    song = _long_song(bars=8)
+    song.report["first_real"] = {"at": 1.0, "s": 2.0}
+    groove = Groove(song.mix[:100], 2, 3, "mix", 0, 2, {}, {})
+    edit = types.SimpleNamespace()
+    check = groove_build.lyric_check(song, groove, edit)
+    assert not check.passed and check.value == 1.0 and "bar 1" in check.why
+    groove.entry_bar = 1
+    assert groove_build.lyric_check(song, groove, edit).passed
+
+
+@pytest.mark.parametrize("real_opening,start", [(False, 1), (True, 0)])
+def test_after_a_scene_groove_loop_is_told_where_the_songs_own_opening_starts(stubs, song, tmp_path, monkeypatch,
+                                                                              real_opening, start):
+    loops = sys.modules["djai.lean.groove_loop"]
+    stubs.map = {"source": "lyrics+words", "unmatched_words": []}
+    loops.choose_entry = lambda song, *, verse_bar=None: {"entry_bar": 1, "vocal_onset_bar": 1.0}
+    monkeypatch.setattr(groove_build, "scene_end", lambda *a: 0)
+    monkeypatch.setattr(groove_build, "own_opening", lambda *a: real_opening)
+    asked = []
+    build = loops.build
+
+    def spy(song, *, n_bars=8, window=None, verse_bar=None, opening_from=None):
+        asked.append((verse_bar, opening_from))
+        return build(song, n_bars=n_bars, window=window, verse_bar=verse_bar)
+
+    loops.build = spy
+    rep = _run(song, tmp_path)
+    assert asked[0] == (1, start)
+    assert rep["finish"]["shape"] == ("straight" if not real_opening else rep["finish"]["shape"])

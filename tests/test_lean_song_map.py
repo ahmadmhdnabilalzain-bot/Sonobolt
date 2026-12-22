@@ -281,3 +281,66 @@ def test_grid_that_misses_the_singing_is_said():
     m = _map(_words(lines), _ref(lines), bars=[30.0 + k * BAR for k in range(40)])
     assert any("does not cover the singing" in w for w in m["warnings"])
     assert m["verse1_confidence"] is None or m["verse1_confidence"] < SM.MEDIUM
+
+
+SCENE = ["you never told me about the letter", "sit down we have to talk", "not here they will listen"]
+
+
+def test_talk_that_is_in_no_lyric_line_is_reported_by_its_times_only():
+    lines = _lines()
+    m = _map(_words([(k * 2.0, t) for k, t in enumerate(SCENE)]) + _words(lines), _ref(lines))
+    assert len(m["unmatched_words"]) >= 15 and all(b <= 8.0 for _, b in m["unmatched_words"])
+    assert _map(_words(lines), _ref(lines))["unmatched_words"] == []
+    assert _map(_words(lines))["unmatched_words"] is None
+    _assert_no_lyric_text(m, lines)
+
+
+def test_the_lyric_times_are_fitted_to_a_file_with_something_in_front():
+    lines = _lines()
+    heard = _words(lines[2:])                                      # the first two lines are not transcribed
+    m = _map(heard, _ref([(t - 8.0, text) for t, text in lines]))
+    assert m["fit"]["offset_s"] == pytest.approx(8.0, abs=0.3) and m["fit"]["agreeing"] >= 3
+    first = m["timed_lines"][0]
+    assert first["at"] == pytest.approx(4.0, abs=0.2) and not first["heard"] and first["words"] >= 2
+    assert m["timed_lines"][2]["heard"]
+    _assert_no_lyric_text(m, lines)
+
+
+def test_without_agreeing_lines_there_are_no_fitted_times():
+    lines = _lines()
+    m = _map(_words(lines), _ref([(float(i * i * 3), text) for i, (_, text) in enumerate(lines)]))
+    assert m["fit"] is None and m["timed_lines"] == []
+
+
+def test_called_names_and_the_title_are_not_real_lines():
+    lines = _lines()
+    calls = [(0.0, "The Invented Ones"), (2.0, "go go go go"), (4.0, "invented")]
+    m = _map(_words(calls) + _words(lines), _ref([*calls, *lines]))
+    assert [x["words"] for x in m["timed_lines"][:3]] == [0, 0, 0]
+
+
+def test_the_first_lyric_line_heard_is_reported_wherever_verse_1_is():
+    lines = _lines()
+    m = _map(_words(lines), _ref([(t + 30.0, text) for t, text in lines]))      # the file's own times are wrong
+    assert m["first_line"] == {"at": 4.0, "s": 8.0}
+    assert _map(_words(lines))["first_line"] is None
+
+
+def test_called_out_words_written_as_lyric_lines_are_not_the_first_line():
+    lines = _lines()
+    calls = [(0.0, "yeah oh woo uh"), (2.0, "oh yeah woo")]
+    m = _map(_words(calls) + _words(lines), _ref([*calls, *lines]))
+    assert m["first_line"]["at"] == 4.0 and m["unmatched_words"] == []
+
+
+def test_one_single_line_followed_by_calls_is_not_where_the_lyrics_begin():
+    lines = _lines()
+    early = [(0.0, "somebody left the window open"), (2.0, "oh yeah woo")]
+    m = _map(_words(early) + _words(lines), _ref([*early, *lines]))
+    assert m["first_line"]["at"] == 4.0
+
+
+def test_verse_1_is_never_null_when_the_first_lines_match():
+    lines = _lines([(4, CHORUS), (12, CHORUS)])
+    m = _map(_words(lines), _ref(lines))
+    assert m["verse1_bar"] == 4

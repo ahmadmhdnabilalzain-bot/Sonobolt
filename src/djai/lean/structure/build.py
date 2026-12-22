@@ -32,8 +32,10 @@ def _tag_reference_lines(sections: list[dict], snap_lines: list[dict]) -> None:
     tl = [ln for ln in snap_lines if ln.get("onset") is not None]
     for sec in sections:
         ls = sec.get("lines")
-        if ls and 0 <= ls[0] <= ls[1] < len(tl) and tl[ls[0]].get("ref_index") is not None:
-            sec["ref_lines"] = [int(tl[ls[0]]["ref_index"]), int(tl[ls[1]]["ref_index"])]
+        if ls and 0 <= ls[0] <= ls[1] < len(tl):
+            ends = [tl[ls[0]].get("ref_index"), tl[ls[1]].get("ref_index")]
+            if None not in ends:          # a line that came from the words alone has no place in the reference
+                sec["ref_lines"] = [int(ends[0]), int(ends[1])]
 
 
 def _cue_warnings(verse1: dict | None, choruses: list[dict], mix: dict | None) -> list[str]:
