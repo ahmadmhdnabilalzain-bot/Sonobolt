@@ -340,3 +340,101 @@ def test_moving_chords_still_judge_the_switch(off):
 def test_a_chord_loop_of_one_bar_still_judges_the_switch():
     check = fc.check_switch(_switch_song([(2 * k, CHORDS[k % 2]) for k in range(48)]), 120, 8)
     assert check.judged
+
+
+# ---- each limit on its own: a file just past it, whose other checks do not cover for it
+
+
+def test_wander_out_and_back_is_drift(loop):
+    x = np.concatenate((loop, loop))
+    t = np.arange(len(x), dtype=float)                             # twice 45 ms late and back on time: no jump, no trend
+    check, _ = _tempo(_resample(x, t - 0.045 * RATE * np.sin(2 * np.pi * t / len(x)) ** 2))
+    assert not check.passed and check.limit == fc.DRIFT_LIMIT_MS and check.value > fc.DRIFT_LIMIT_MS
+
+
+def test_beat_in_a_small_part_of_the_file_is_not_verified(loop):
+    x = np.random.default_rng(8).standard_normal((len(loop) * 3, 2)).astype(np.float32) * 0.02
+    x[: 12 * 4 * BEAT] += loop[: 12 * 4 * BEAT]
+    check, _ = _tempo(x)
+    assert not check.passed and not check.judged
+
+
+@pytest.mark.parametrize("bar", [1, 6])
+def test_one_louder_bar_is_not_steady(loop, bar):
+    x = loop * 0.5
+    x[(bar - 1) * 4 * BEAT : bar * 4 * BEAT] *= 10 ** (3 / 20)
+    check = _by_name(x)["intro_steady"]
+    assert not check.passed and check.bar == bar and check.value == pytest.approx(3, abs=0.2)
+
+
+def test_intro_louder_than_the_song(loop):
+    x = loop * 0.5
+    x[: 8 * 4 * BEAT] *= 10 ** (5 / 20)
+    found = _by_name(x)
+    assert not found["intro_level"].passed and found["intro_level"].value > 3
+    assert not found["intro_bass"].passed and found["intro_bass"].value > 3
+
+
+def test_intro_far_under_the_part_right_after_it(loop):
+    x = loop.copy()
+    x[: 8 * 4 * BEAT] *= 10 ** (-3 / 20)                           # inside 4 dB of the fullest, not 3 dB of the entry
+    check = _by_name(x)["intro_level"]
+    assert not check.passed and -4 < check.value < -3
+
+
+def test_hits_between_the_beats_are_not_beat_one():
+    times, seconds = _times((96, 120))
+    x = _hits(times[:-1] + 0.25, seconds)
+    x[: int(0.05 * RATE)] += 0.3 * _tone(200, 0.05, 0.02)[:, None].astype(np.float32)       # a sound at the very start
+    check = _by_name(x)["beat_one"]
+    assert not check.passed and "ms into each beat" in check.why
+
+
+def test_short_cut_out_inside_a_beat(loop):
+    x = loop + 0.05 * np.sin(2 * np.pi * 220 * np.arange(len(loop)) / RATE)[:, None].astype(np.float32)
+    x[int(9.4 * BEAT) : int(9.8 * BEAT)] = 0.0                     # 200 ms after the hit: the beat's level hardly moves
+    check = _by_name(x)["intro_gaps"]
+    assert not check.passed and "cuts out" in check.why and check.bar == 3
+
+
+def test_beat_that_nearly_drops_out(loop):
+    x = loop.copy()
+    x[9 * BEAT : 10 * BEAT] *= 10 ** (-20 / 20)                    # not silent
+    check = _by_name(x)["intro_gaps"]
+    assert not check.passed and "drops out" in check.why and check.bar == 3
+
+
+def test_missing_drums_under_a_held_note():
+    times, seconds = _times((96, 120))
+    x = _hits(np.delete(times, 9), seconds)
+    x += 0.06 * np.sin(2 * np.pi * 220 * np.arange(len(x)) / RATE)[:, None].astype(np.float32)
+    check = _by_name(x)["intro_gaps"]
+    assert not check.passed and "miss a beat" in check.why and check.bar == 3
+
+
+def test_bass_mostly_out_of_phase(loop):
+    x = loop.copy()
+    x[:, 1] *= -0.4                                                # the mono sum keeps some bass, 8 dB down
+    check = _by_name(x)["mono_bass"]
+    assert not check.passed and check.value > -20
+
+
+def test_peak_just_over_the_ceiling(loop):
+    peak = 10 ** (fc.true_peak_dbtp(loop)[0] / 20)
+    assert not _by_name(loop * (10 ** (-0.5 / 20) / peak))["true_peak"].passed
+    assert _by_name(loop * (10 ** (-1.1 / 20) / peak))["true_peak"].passed
+
+
+def test_an_unjudged_check_alone_stops_a_pass():
+    good, unknown = fc.Check("a", True, 0.0, 1.0, "fine"), fc.Check("b", True, None, 1.0, "no evidence", judged=False)
+    assert fc.summary([good])["passed"]
+    result = fc.summary([good, unknown])
+    assert not result["passed"] and result["not_judged"] == ["b"] and not result["failed"]
+    assert not fc.summary([])["passed"]
+
+
+def test_nothing_after_the_intro_is_not_judged(loop):
+    found = _by_name(loop[: 8 * 4 * BEAT])
+    assert not found["intro_level"].judged and not found["switch_on_bar"].judged
+    assert not found["switch_on_bar"].passed
+    assert not fc.summary(list(found.values()))["passed"]
