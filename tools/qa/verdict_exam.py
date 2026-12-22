@@ -68,11 +68,14 @@ def judge_by_ear(case: Case) -> dict:
     heard = ear_audit.verify(case.file, bpm=case.bpm, intro_bars=case.intro_bars)
     passes = {"heard_ok": True, "heard_faults": False}.get(heard["status"])
     return {"passes": passes, "why": [f["type"] for f in heard["findings"]] or heard.get("reason"),
+            # what the model said by itself: the verdict above also fails a file on what only code found
+            "heard": [f["type"] for f in heard["findings"] if f.get("status") != "measured only"],
             "cost_usd": heard.get("cost_usd")}
 
 
 def score(cases: list[Case], answers: dict[str, dict]) -> dict:
-    """How often a judge agrees with him. ``missed``: he rejected it and the judge let it through."""
+    """How often a judge agrees with him. ``missed``: he rejected it and the judge let it through. ``balanced`` is the mean
+    of the two rates: 0.5 for a coin and for a judge that passes everything, None until both kinds were judged."""
     judged = [c for c in cases if answers.get(c.id, {}).get("passes") is not None]
 
     def ids(verdict: str, passes: bool) -> list[str]:
@@ -80,7 +83,9 @@ def score(cases: list[Case], answers: dict[str, dict]) -> dict:
 
     caught, missed = ids(REJECTED, False), ids(REJECTED, True)
     passed, false_alarm = ids(ACCEPTED, True), ids(ACCEPTED, False)
-    return {"caught": len(caught), "rejected": len(caught) + len(missed), "missed": missed,
+    both = (caught or missed) and (passed or false_alarm)
+    balanced = round((len(caught) / len(caught + missed) + len(passed) / len(passed + false_alarm)) / 2, 3) if both else None
+    return {"balanced": balanced, "caught": len(caught), "rejected": len(caught) + len(missed), "missed": missed,
             "passed": len(passed), "accepted": len(passed) + len(false_alarm), "false_alarm": false_alarm,
             "not_judged": [c.id for c in cases if c not in judged]}
 
@@ -105,7 +110,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{name:6} {c.id:8} he {c.verdict:8} judge {answers[c.id]['passes']!s:5} {answers[c.id]['why']} {c.fault}", flush=True)
         result[name] = {"score": score(cases, answers), "answers": answers}
         s = result[name]["score"]
-        print(f"{name}: caught {s['caught']} of {s['rejected']} he rejected, passed {s['passed']} of {s['accepted']} he accepted")
+        print(f"{name}: caught {s['caught']} of {s['rejected']} he rejected, passed {s['passed']} of {s['accepted']} he accepted, "
+              f"balanced {s['balanced']} (0.5 is chance)")
     if args.out:
         args.out.write_text(json.dumps(result, indent=1), encoding="utf-8")
     return 0
