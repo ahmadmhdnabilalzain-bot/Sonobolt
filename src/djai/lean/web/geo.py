@@ -24,7 +24,7 @@ def cloudflare_networks() -> tuple:
     return tuple(ip_network(x.strip()) for x in lines if x.strip() and not x.startswith("#"))
 
 
-@lru_cache(maxsize=4)
+@lru_cache(maxsize=None)          # one entry per allowed country: an eviction would reread the table on a request
 def _ranges(path: str, country: str) -> dict:
     """The ranges of one country only: {ip version: (sorted starts, ends)}.
     ponytail: one country in memory; load the whole table if orders ever need other countries' names."""
