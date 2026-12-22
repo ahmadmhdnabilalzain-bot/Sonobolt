@@ -570,6 +570,7 @@ def _saidi(bars, note):
 def test_the_bass_notes_place_a_beat_the_drums_leave_open():
     changing = _saidi(40, lambda bar: (110.0, 146.8, 98.0, 130.8)[bar % 4])
     assert _start(changing).passed
+    assert not fc.check_start(changing.mean(axis=1)[::2].astype(float), BPM, bass=False).passed      # the drums alone do not tell
     assert not _start(changing[BEAT // 2 :]).passed
     assert not _start(_saidi(40, lambda bar: 110.0)).passed                # one held note says nothing
     assert not _start(changing[: 16 * 4 * BEAT]).passed                    # nor do sixteen bars

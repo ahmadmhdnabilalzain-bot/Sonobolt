@@ -478,7 +478,7 @@ def bass_on_one(mono: np.ndarray, bpm: float) -> tuple[float, float]:
     return float(place[0] / max(off, 1e-3)), float(off / max(on, 1e-3))
 
 
-def check_start(mono: np.ndarray, bpm: float) -> Check:
+def check_start(mono: np.ndarray, bpm: float, *, bass: bool = True) -> Check:
     """Sound within ``START_LIMIT_MS`` of the file's start, and beat 1 there rather than half a beat away.
 
     The beat is placed by the low drum first: the low band's rises of the first 32 beats, folded to one beat, on the
@@ -486,7 +486,7 @@ def check_start(mono: np.ndarray, bpm: float) -> Check:
     hits that differ between odd and even beats: clap, snare) and the mid band as a whole both say the opposite. Low hits on both sides (a kick and an
     off-beat bass) are settled by the backbeat only, and
     not at all when a fill leaves the mid band in doubt (``BACKBEAT_CLEAR``) and the top band says the opposite. Otherwise the check is not judged.
-    The bass notes of the whole file (``bass_on_one``) confirm what the drums deny or leave open, or deny it.
+    The bass notes of the whole file (``bass_on_one``) confirm what the drums deny or leave open, or deny it; ``bass=False`` asks the drums alone.
     A drum (low or mid band) that plays 3-3-2 from the start is on it, whatever its hits between the beats (``starts_three_three_two``).
 
     Limits: set on synthetic patterns. A bass about three times louder than the kick is taken for the kick, and
@@ -538,7 +538,7 @@ def check_start(mono: np.ndarray, bpm: float) -> Check:
     late = int(np.argmax(profile)) / BEAT_BINS * 60000 / bpm
     good = verdict(True, first, f"Beat 1 is at the start of the file ({first:.0f} ms).")
 
-    backs, denies = (v >= BASS_ON_ONE for v in bass_on_one(mono, bpm))
+    backs, denies = (v >= BASS_ON_ONE for v in (bass_on_one(mono, bpm) if bass else (0.0, 0.0)))
 
     def bad():
         if backs:

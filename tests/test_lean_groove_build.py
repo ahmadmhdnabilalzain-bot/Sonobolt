@@ -966,6 +966,18 @@ def test_only_a_loop_as_good_on_every_count_replaces_one_for_its_chord_phrase(st
     assert groove_build.loops_no_worse([]) == []
 
 
+@pytest.mark.parametrize("by_drums, picked", [({"b"}, "b"), (set(), "a")])
+def test_a_loop_whose_drums_show_beat_1_goes_before_one_only_the_bass_vouches_for(stubs, monkeypatch, by_drums, picked):
+    monkeypatch.setattr(groove_build, "loops_no_worse", lambda candidates: ["a", "b"])
+    monkeypatch.setattr(groove_build, "_window_groove", lambda song, loop, c: c)
+    monkeypatch.setattr(groove_build, "_file_passes", lambda song, again, bass: bass or again in by_drums)
+    monkeypatch.setattr(groove_build, "_cleaned", lambda song, again, trace: again)
+    monkeypatch.setattr(groove_build, "_with_beat", lambda song, again, *a, **k: again)
+    groove = Groove(np.zeros((8, 2), np.float32), 8, 8, "stems", 0, 8, {}, {"tier": "d", "candidates": []})
+    rungs = {r[0]: r[1] for r in groove_build.ladder(None, groove, groove, [], 0)}
+    assert rungs["in_step"]() == picked
+
+
 @pytest.mark.parametrize("residue,offered", [(-10.0, True), (-30.0, False)])
 def test_a_leftover_voice_in_the_own_opening_offers_a_rung_without_it(stubs, monkeypatch, residue, offered):
     monkeypatch.setattr(groove_build, "_vocal_residues", lambda song, groove: [-60.0, residue])

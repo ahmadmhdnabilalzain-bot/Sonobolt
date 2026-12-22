@@ -588,14 +588,14 @@ def loops_no_worse(candidates: list[dict]) -> list[dict]:
             and (c["parts"]["missing"] <= sparse or own["parts"]["missing"] > sparse) and c["total"] <= own["total"]]
 
 
-def _file_passes(song: Song, groove: Groove) -> bool:
+def _file_passes(song: Song, groove: Groove, *, bass: bool = True) -> bool:
     """The finished file's own chord-phrase and beat-1 checks on this loop followed by the song from the entry: one
-    fault is not traded for the other."""
+    fault is not traded for the other. ``bass=False``: the drums alone have to show beat 1."""
     checker = _module("file_check")
     after = song.mix[song.at(groove.entry_bar): song.at(groove.entry_bar + groove.n_bars + checker.PHRASE_SONG_BARS)]
     x = resample_poly(np.concatenate((groove.audio, after)).mean(axis=1), checker.ASR, song.rate).astype(np.float32)
     phrase = checker.check_phrase(x, song.bpm, groove.n_bars)
-    return bool(phrase.judged and phrase.passed and checker.check_start(x, song.bpm).passed)
+    return bool(phrase.judged and phrase.passed and checker.check_start(x, song.bpm, bass=bass).passed)
 
 
 def vocal_check(song: Song, groove: Groove) -> Check:
@@ -843,10 +843,11 @@ def ladder(song: Song, groove: Groove, loop: Groove | None, trace: list, seed: i
             )
     elif loop is not None and loops_no_worse(loop.report.get("candidates", [])):
         def in_step():
-            for c in loops_no_worse(loop.report["candidates"]):
-                again = _window_groove(song, loop, c)
-                if _file_passes(song, again):
-                    return _with_beat(song, _cleaned(song, again, trace), trace, seed, swap=False)
+            others = [_window_groove(song, loop, c) for c in loops_no_worse(loop.report["candidates"])]
+            for bass in (False, True):        # a DJ counts the drums: first a loop whose drums alone show beat 1
+                for again in others:
+                    if _file_passes(song, again, bass=bass):
+                        return _with_beat(song, _cleaned(song, again, trace), trace, seed, swap=False)
             raise ValueError("no loop at least as good is in step")
 
         yield ("in_step", in_step, "auto")
