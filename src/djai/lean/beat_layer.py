@@ -496,8 +496,10 @@ def _pick(
         for e in lib.entries_for(category)
         if not e.uncertain and e.license in ("CC0-1.0", "unknown")
     ]
-
+    if category == "perc_other":  # the category also holds log and talking drums, which play notes
+        pool = [e for e in pool if "darbuka" in e.name]
     if not pool and role == "snare":  # a library without hand drums or snares: a clap will do
+        snare_is = "clap"
         pool = [e for e in lib.entries_for("clap") if not e.uncertain]
 
     def fits(e):

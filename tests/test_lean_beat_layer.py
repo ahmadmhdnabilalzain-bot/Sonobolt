@@ -204,3 +204,10 @@ def test_a_sample_that_is_cut_off_ends_in_a_fade(library):
     for entry in library.entries_for("kick"):
         x, onset = bl._sample(library, entry, RATE)
         assert _tail_step(x, onset, RATE) < 1e-3, entry.name
+
+
+def test_darbuka_part_never_plays_a_tuned_drum(tmp_path):
+    sounds.synthesize(tmp_path, categories=("clap", "perc_other"))
+    lib = sounds.SoundLibrary(tmp_path)
+    names = {bl._pick(lib, "snare", "tek", 0.6, 55.0, seed)[0].category for seed in range(40)}
+    assert names == {"clap"}
