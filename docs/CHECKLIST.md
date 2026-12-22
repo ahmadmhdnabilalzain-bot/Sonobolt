@@ -577,3 +577,4 @@ Includes track analysis.
 - [ ] DJAI-510 Owner, 22 Dec: fully automated, nobody listens to orders. Every correction is a general rule; his verdicts become a test set for the checks and the reviewing agent; measured on unseen songs; the agent repairs and rechecks alone.
 - [ ] DJAI-511 Owner, 22 Dec: songs 02 and 43 accepted; song 03 rejected: find the cause and fix it as a rule.
 - [ ] DJAI-512 The agent judges and adjusts each song by listening (Gemini) plus the engine's measurements, comparing several versions; rules are only the floor.
+- [ ] DJAI-513 One organised knowledge pool (rule, reason, when it applies, certainty, fix, judged examples) that the reviewing agent looks up for every judgement; today no agent does.
