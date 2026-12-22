@@ -617,3 +617,35 @@ def test_one_bar_just_over_the_steadiness_limit_is_brought_inside_it():
     assert steady.passed and list(e.report["bars_raised_db"]) == ["bar 6 evened"]
     assert -gf.EVEN_MOST_DB <= e.report["bars_raised_db"]["bar 6 evened"] < 0
     assert gf.finish(_scaled({5: 1.0}), song).report["bars_raised_db"] == {}         # inside the limit: untouched
+
+
+def _thin_bass(share: float) -> Groove:
+    """An intro as loud as the verse with only ``share`` of its bass; a mid tone makes up the level."""
+    groove = _groove(continuous=True, segments=[[0, 8, "lead"]])
+    stems = _bars(8, drum=0.2, bass=0.15 * share)
+    tone = 0.15 * (1 - share ** 2) ** 0.5 * np.sin(2 * np.pi * 440.0 * np.arange(8 * BAR) / RATE)
+    stems["other"] = np.repeat(tone[:, None], 2, axis=1).astype(np.float32)
+    groove.layers = {k: v for k, v in stems.items() if k != "vocals"}
+    groove.audio = sum(groove.layers.values()).astype(np.float32)
+    return groove
+
+
+def test_bass_a_little_short_in_the_finished_file_is_restored_by_a_light_shelf(monkeypatch):
+    song = _song(drum=0.2)
+    base = gf._repaired(_thin_bass(0.6), song, "auto", 0)
+    plain = gf.publish(base)
+    assert not gf.level_checks(plain.audio, RATE, BPM, 8)[1].passed
+    near = gf.keep_bass(base, plain, song)        # under 4 dB out the song's own bass is not shelved
+    assert near.report.get("intro_bass_repair", {}).get("shelf_db", 0.0) == 0.0
+    monkeypatch.setattr(gf, "OWN_SHELF_FROM_DB", 3.0)
+    e = gf.keep_bass(base, plain, song)
+    fixed = e.report["intro_bass_repair"]
+    assert fixed["was_db"] < -gf.BASS_WINDOW_DB < fixed["now_db"] and 0.0 < fixed["shelf_db"] <= 3.0
+    assert gf.level_checks(e.audio, RATE, BPM, 8)[1].passed
+    gain = 10 ** ((gf._db(e.audio[e.entry:]) - gf._db(plain.audio[plain.entry:])) / 20)
+    np.testing.assert_allclose(e.audio[e.entry:], plain.audio[plain.entry:] * gain, atol=2e-3)    # the song: one gain
+
+
+def test_bass_far_short_is_left_as_the_song_has_it():
+    e = gf.finish(_thin_bass(0.2), _song(drum=0.2))
+    assert "intro_bass_repair" not in e.report and not gf.level_checks(e.audio, RATE, BPM, 8)[1].passed
