@@ -82,6 +82,7 @@ BASS_DB = -4.0  # intro bass against the song's
 MUFFLED_DB = -6.0  # share of energy above 6 kHz, intro against the song
 VOCAL_DB = -20.0  # vocal stem against the mix (acceptance rule 5)
 RISER_DB = 6.0  # top-end rise over the intro's usual level
+SILENT_DB = -90.0  # mean level under this is no sound at all
 JUMP_DB = 6.0  # last intro bar to first song bar (references reach 6.4)
 BASS_HZ, AIR_HZ, RISER_HZ = 150.0, 6000.0, 2000.0
 
@@ -404,6 +405,17 @@ def confirm_window(finding: dict, geo: Geometry, duration_s: float) -> tuple[flo
     return start, min(duration_s, start + 2 * geo.bar_s)
 
 
+def _unfit(mono: np.ndarray, geo: Geometry, clip: tuple[float, float]) -> str:
+    """Why nobody could judge this audio, or "": an empty answer about it would read as a pass."""
+    if not np.isfinite(mono).all():
+        return "the file holds samples that are not a number"
+    if not _against_song(mono, SAMPLE_RATE, geo):
+        return "the file ends before one bar of the song has played after the intro"
+    if _db(_power(mono, SAMPLE_RATE, *clip)) < SILENT_DB:
+        return "the part to listen to is silent in mono"
+    return ""
+
+
 def listen(path: str | Path, bpm: float, intro_bars: int, *, beat0_s: float = BEAT0_S, model: str = MODEL,
            ask=ask_gemini, vocals: np.ndarray | None = None, deadline_s: float = DEADLINE_S) -> dict:
     """One open listen; code then judges every claim it can. A second listen is made only for claims code cannot measure,
@@ -411,7 +423,7 @@ def listen(path: str | Path, bpm: float, intro_bars: int, *, beat0_s: float = BE
 
     Returns ``findings`` (measured by code, or unmeasurable and heard twice), ``rejected`` (the numbers do not show it),
     ``possible`` (unmeasurable and heard once: not a fault) and ``incomplete`` (why the confirming listen failed, or "").
-    Raises ``EarUnavailable`` if sending is not allowed or the open listen fails.
+    Raises ``EarUnavailable`` if sending is not allowed, the audio cannot be judged or the open listen fails.
     """
     audio = audio_io.load(path)
     mono = audio_io.to_mono(audio)
@@ -435,6 +447,9 @@ def listen(path: str | Path, bpm: float, intro_bars: int, *, beat0_s: float = BE
         return answer
 
     clip = clip_span(geo, duration)
+    unfit = _unfit(mono, geo, clip)
+    if unfit:
+        raise EarUnavailable(unfit, spent)
     answer = hear(*clip)
     claims = [measure(f, audio, geo, vocals=vocals) for f in parse_findings(answer, geo)]
     findings = [f for f in claims if f["status"] == "confirmed"]

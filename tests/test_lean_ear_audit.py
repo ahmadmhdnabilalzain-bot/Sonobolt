@@ -329,3 +329,26 @@ def test_a_redirect_does_not_carry_the_audio_to_another_host(monkeypatch):
             server.shutdown()
             server.server_close()
     assert [name for name, _ in got] == ["first"] and got[0][1] > 0
+
+
+@pytest.mark.parametrize("spoil, reason", [
+    (lambda x: x * 0, "silent"),
+    (lambda x: np.where(np.arange(len(x)) == 5 * SR, np.nan, x), "not a number"),
+    (lambda x: x[:6 * SR], "ends before"),
+    (lambda x: x[:int(GEO.switch_s * SR)], "ends before"),
+])
+def test_a_file_that_cannot_be_judged_is_not_a_pass_and_is_not_sent(tmp_path, monkeypatch, spoil, reason):
+    monkeypatch.setattr(ea, "report", lambda *a, **k: None)
+    sent = transport(monkeypatch, Reply())
+    out = ea.verify(write(tmp_path, spoil(loop())), bpm=BPM, intro_bars=BARS)
+    assert out["status"] == "not_heard" and reason in out["reason"] and sent == []
+
+
+def test_stereo_that_cancels_in_mono_is_not_a_pass(tmp_path, monkeypatch):
+    """The ear gets the mono sum, so it would be sent silence."""
+    monkeypatch.setattr(ea, "report", lambda *a, **k: None)
+    sent = transport(monkeypatch, Reply())
+    x = loop()
+    sf.write(tmp_path / "a.wav", np.stack([x, -x], 1), SR, subtype="FLOAT")
+    out = ea.verify(tmp_path / "a.wav", bpm=BPM, intro_bars=BARS)
+    assert out["status"] == "not_heard" and "silent" in out["reason"] and sent == []
