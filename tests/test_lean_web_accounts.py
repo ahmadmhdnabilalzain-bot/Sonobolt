@@ -71,18 +71,25 @@ def mails(path, to=None, wait=True):
     return []
 
 
-def code_in(path, to):
-    return re.search(r"Your code: (\d{6})", mails(path, to)[-1]["text"]).group(1)
+def codes(path, to):
+    """Every code mailed to ``to``, oldest first. Other mail (an order withdrawn, say) is sent from its own thread and may
+    land after a code, so the last mail need not be the one with the code."""
+    found = (re.search(r"Your code: (\d{6})", m["text"]) for m in mails(path, to, wait=False))
+    return [f.group(1) for f in found if f]
 
 
 def new_code(path, to, before):
-    """The code of a mail sent after ``before`` mails to ``to`` (codes are mailed off the request)."""
+    """The code mailed to ``to`` after its first ``before`` codes (codes are mailed off the request)."""
     for _ in range(200):
-        got = mails(path, to)
+        got = codes(path, to)
         if len(got) > before:
-            return re.search(r"Your code: (\d{6})", got[-1]["text"]).group(1)
+            return got[-1]
         time.sleep(0.02)
     raise AssertionError("no new code mail")
+
+
+def code_in(path, to):
+    return new_code(path, to, 0)
 
 
 def open_docs(client, lang="en"):
@@ -98,9 +105,10 @@ def signup(client, **over):
 
 def sign_up_fully(client, mail, **over):
     open_docs(client)
-    assert signup(client, **over).status_code == 202
     email = over.get("email", ME["email"]).casefold()
-    r = client.post("/api/auth/verify", json={"email": email, "code": code_in(mail, email)})
+    before = len(codes(mail, email))
+    assert signup(client, **over).status_code == 202
+    r = client.post("/api/auth/verify", json={"email": email, "code": new_code(mail, email, before)})
     assert r.status_code == 200, r.text
     return r
 
@@ -526,7 +534,7 @@ def test_the_owners_browser_still_signs_in_while_strangers_are_under_the_lock(en
     with pytest.raises(Exception) as locked:
         accounts.check_code("layla@example.com", "000000", "198.51.9.9", ("signin",), "attacker-x")
     assert locked.value.status_code == 429
-    before = len(mails(mail, "layla@example.com"))
+    before = len(codes(mail, "layla@example.com"))
     assert client.post("/api/auth/signin", json={"email": "layla@example.com"}).status_code == 202
     r = client.post("/api/auth/verify", json={"email": "layla@example.com",
                                               "code": new_code(mail, "layla@example.com", before)})
@@ -590,7 +598,7 @@ def test_another_browser_cannot_replace_or_burn_a_pending_code(env):
     client, app, clock, mail = env
     sign_up_fully(client, mail)
     client.post("/api/auth/signout", json={})
-    before = len(mails(mail, "layla@example.com"))
+    before = len(codes(mail, "layla@example.com"))
     client.post("/api/auth/signin", json={"email": "layla@example.com"})
     victim_code = new_code(mail, "layla@example.com", before)
     attacker = TestClient(app, base_url="https://testserver")
@@ -766,7 +774,7 @@ def test_a_re_registered_email_does_not_see_the_deleted_accounts_jobs(env):
     sign_up_fully(client, mail)
     order(client)
     client.post("/api/account/delete/start")
-    client.post("/api/account/delete", json={"code": code_in(mail, "layla@example.com")})
+    client.post("/api/account/delete", json={"code": new_code(mail, "layla@example.com", 1)})
     sign_up_fully(client, mail)
     assert client.get("/api/me/mixes").json()["mixes"] == []
     assert order(client).status_code == 201          # the old jobs do not count against the new account
