@@ -217,7 +217,8 @@ def test_never_more_than_two_requests_and_the_cost_is_recorded(tmp_path, monkeyp
     monkeypatch.setattr(ea, "report", lambda *a, **k: None)
     sent = transport(monkeypatch, Reply(500), Reply(content=CLASH))       # the retry used the confirming call
     out = ea.verify(path, bpm=BPM, intro_bars=BARS)
-    assert (out["status"], len(sent), [f["type"] for f in out["possible"]]) == ("heard_ok", 2, ["clash"])
+    assert (out["status"], len(sent), [f["type"] for f in out["possible"]]) == ("not_heard", 2, ["clash"])
+    assert "confirming listen was not made" in out["reason"]
 
     sent = transport(monkeypatch, Reply(content="broken"), Reply(content="broken"))
     out = ea.verify(path, bpm=BPM, intro_bars=BARS)
@@ -287,6 +288,7 @@ def test_past_the_deadline_no_confirming_listen_starts(tmp_path):
     ask = scripted([finding("clash", 3)])
     out = ea.listen(write(tmp_path, loop()), BPM, BARS, ask=ask, deadline_s=-1)
     assert len(ask.prompts) == 1 and [f["type"] for f in out["possible"]] == ["clash"]
+    assert "confirming listen was not made" in out["incomplete"]
 
 
 def test_a_drum_like_transient_is_not_a_click_and_a_last_bar_stop_is_not_swept():

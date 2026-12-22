@@ -429,7 +429,7 @@ def listen(path: str | Path, bpm: float, intro_bars: int, *, beat0_s: float = BE
     and never more than ``MAX_CALLS`` requests in all.
 
     Returns ``findings`` (measured by code, or unmeasurable and heard twice), ``rejected`` (the numbers do not show it),
-    ``possible`` (unmeasurable and heard once: not a fault) and ``incomplete`` (why the confirming listen failed, or "").
+    ``possible`` (unmeasurable and heard once: not a fault) and ``incomplete`` (why the confirming listen failed or was not made, or "").
     Raises ``EarUnavailable`` if sending is not allowed, the audio cannot be judged or the open listen fails.
     """
     audio = audio_io.load(path)
@@ -469,6 +469,8 @@ def listen(path: str | Path, bpm: float, intro_bars: int, *, beat0_s: float = BE
             again = parse_findings(hear(*window), geo)
         except EarUnavailable as exc:
             incomplete = f"the confirming listen failed: {exc}"
+    elif unsure:
+        incomplete = "a claimed fault is open: the confirming listen was not made, no request or time was left"
     possible = []
     for claim in unsure:
         inside = window[0] <= geo.at(claim["ear_bar"], claim["ear_beat"]) <= window[1]
