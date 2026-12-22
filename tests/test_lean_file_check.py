@@ -472,3 +472,135 @@ def test_nothing_after_the_intro_is_not_judged(loop):
     assert not found["intro_level"].judged and not found["switch_on_bar"].judged
     assert not found["switch_on_bar"].passed
     assert not fc.summary(list(found.values()))["passed"]
+
+
+# ---- faults an independent review slipped past the gate
+
+
+def _offbeat(gain, freq=55, decay=0.08, clap=True, bass_attack=0.002):
+    """96 beats at 120 BPM: a kick (level 0.5) on every beat, a bass of level ``0.5 * gain`` between the beats, an
+    off-beat hat, and optionally a clap on beats 2 and 4."""
+    rng = np.random.default_rng(12)
+    noise = rng.standard_normal(int(0.08 * RATE)) * np.exp(-np.arange(int(0.08 * RATE)) / (0.02 * RATE))
+    hat = np.diff(rng.standard_normal(int(0.03 * RATE)), prepend=0.0) * np.exp(-np.arange(int(0.03 * RATE)) / (0.006 * RATE))
+    bass = _tone(freq, 0.22, decay)
+    bass *= np.minimum(1.0, np.arange(len(bass)) / (bass_attack * RATE))
+    x = np.zeros(96 * BEAT)
+    for k in range(96):
+        for at, sound, level in ((0, _tone(55, 0.22, 0.08), 0.5), (BEAT // 2, bass, 0.5 * gain),
+                                 (BEAT // 2, hat, 0.03), (0, noise, 0.2 * (clap and k % 2))):
+            a = k * BEAT + at
+            part = sound[: len(x) - a]
+            x[a : a + len(part)] += level * part
+    return np.repeat(x[:, None], 2, axis=1).astype(np.float32)
+
+
+def _start(audio):
+    return fc.check_start(audio.mean(axis=1)[::2].astype(float), 120)
+
+
+@pytest.mark.parametrize("clap", [True, False])
+@pytest.mark.parametrize("gain, freq, decay", [(0.15, 55, 0.08), (0.5, 55, 0.08), (0.8, 82, 0.2), (1.0, 55, 0.08),
+                                               (1.0, 110, 0.3), (1.3, 65, 0.15), (1.8, 55, 0.2)])
+def test_off_beat_bass_is_not_a_fault_and_half_a_beat_off_never_passes(gain, freq, decay, clap):
+    x = _offbeat(gain, freq, decay, clap)
+    good, shifted = _start(x), _start(x[BEAT // 2 :])
+    assert good.passed or not good.judged, good.why
+    assert not shifted.passed, shifted.why
+    if clap:                                                       # the backbeat settles it
+        assert good.passed and (not shifted.passed)
+    elif not good.judged:
+        assert "cannot be told" in good.why
+
+
+def test_half_a_beat_off_fails_the_whole_file(loop):
+    result = fc.summary(fc.check(loop[BEAT // 2 :]))
+    assert "beat_one" in result["failed"]
+
+
+def _stepped(loop, ms):
+    k, d = 32 * BEAT, int(abs(ms) * RATE / 1000)
+    rest = np.concatenate((np.zeros((d, 2), np.float32), loop[k:])) if ms > 0 else loop[k + d :]
+    return np.concatenate((loop[:k], rest))
+
+
+@pytest.mark.parametrize("ms", [14, -14, 8])
+def test_step_at_the_switch(loop, ms):
+    check = _by_name(_stepped(loop, ms))["switch_timing"]
+    assert check.judged and not check.passed and check.value == pytest.approx(abs(ms), abs=2)
+    assert _by_name(loop)["switch_timing"].passed
+
+
+def test_switch_timing_without_a_shared_drum_is_not_judged(loop):
+    x = loop.copy()
+    x[32 * BEAT :] = (0.2 * np.sin(2 * np.pi * 220 * np.arange(len(x) - 32 * BEAT) / RATE))[:, None]
+    check = _by_name(x)["switch_timing"]
+    assert not check.judged and not check.passed
+
+
+def test_peak_limit_is_the_spec_limit(loop):
+    peak = 10 ** (fc.true_peak_dbtp(loop)[0] / 20)
+    assert not _by_name(loop * (10 ** (-0.85 / 20) / peak))["true_peak"].passed
+
+
+def test_silent_bar_later_in_the_song(loop):
+    x = loop.copy()
+    x[48 * BEAT : 52 * BEAT] = 0.0
+    alone = _by_name(x)["song_gaps"]
+    assert not alone.judged and not alone.passed and alone.bar == 13 and "source" in alone.why
+    check = _by_name(x, source=loop)["song_gaps"]
+    assert check.judged and not check.passed and check.bar == 13
+    own = _by_name(x, source=0.7 * x)["song_gaps"]                  # the song's own break
+    assert own.judged and own.passed
+    assert _by_name(loop)["song_gaps"].passed and _by_name(loop, source=loop)["song_gaps"].passed
+
+
+def test_muted_beat_later_is_found_against_the_source(loop):
+    x = loop.copy()
+    x[50 * BEAT : 51 * BEAT] *= 0.05
+    check = _by_name(x, source=loop)["song_gaps"]
+    assert not check.passed and check.bar == 13
+
+
+def test_click_later_in_the_song(loop):
+    x = loop.copy()
+    x[50 * BEAT + BEAT // 4] += 0.5
+    alone = _by_name(x)["clicks"]
+    assert not alone.judged and not alone.passed and alone.bar == 13 and "source" in alone.why
+    check = _by_name(x, source=loop)["clicks"]
+    assert check.judged and not check.passed and check.bar == 13
+    assert _by_name(x, source=0.7 * x)["clicks"].passed
+
+
+def test_quiet_entry_cannot_hide_a_loud_intro(loop):
+    x = loop.copy() * 0.3
+    x[8 * 4 * BEAT : 16 * 4 * BEAT] *= 10 ** (-9 / 20)
+    x[: 8 * 4 * BEAT] *= 10 ** (8 / 20)                            # 8 dB over the fullest part
+    found = _by_name(x)
+    assert not found["intro_level"].passed and found["intro_level"].value > 3
+
+
+def test_intro_must_not_end_louder_than_the_first_bars_of_the_song(loop):
+    x = loop * 0.7
+    x[: 8 * 4 * BEAT] *= 10 ** (2.5 / 20)
+    check = _by_name(x)["intro_end"]
+    assert check.judged and not check.passed and check.value > 1
+    assert _by_name(loop)["intro_end"].passed
+    assert _by_name(x, source=0.8 * x)["intro_end"].passed          # the song does the same step itself
+    assert not _by_name(x, source=loop)["intro_end"].passed
+    other = np.random.default_rng(13).standard_normal((len(x), 2)).astype(np.float32) * 0.1
+    check = _by_name(x, source=other)["intro_end"]
+    assert not check.judged and not check.passed                    # a source without the entry excuses nothing
+
+
+def test_long_dead_ending(loop):
+    dead = np.concatenate((loop, np.zeros((4 * RATE, 2), np.float32)))
+    check = _by_name(dead)["ending"]
+    assert not check.passed and check.value == pytest.approx(4, abs=0.2)
+    assert not _by_name(dead, source=loop)["ending"].passed
+    assert _by_name(np.concatenate((loop, np.zeros((2 * RATE, 2), np.float32))))["ending"].passed
+    faded = loop.copy()
+    faded[-8 * RATE :] *= (10 ** (np.linspace(0, -120, 8 * RATE) / 20))[:, None].astype(np.float32)
+    assert not _by_name(faded)["ending"].passed                     # without the source nothing shows it is the song's
+    assert _by_name(faded, source=faded)["ending"].passed
+    assert not _by_name(dead, source=dead)["ending"].passed         # the same dead air, but no fade
