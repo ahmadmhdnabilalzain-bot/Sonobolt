@@ -22,7 +22,7 @@ from dataclasses import replace
 
 import numpy as np
 
-from ..grid import Grid, refine_grid
+from ..grid import Grid, quantised_fit, refine_grid
 from . import gridaudit
 from . import xcheck_beatroot
 from .schema import status_block
@@ -38,6 +38,9 @@ MIN_BEATS = 16               # fewer matched beats: the table says "not enough b
 TEMPO_MERGE_BPM = 0.5        # tempo_map: a beat whose local tempo is within this of the segment mean joins it
 DRUM_WINDOW_BARS = 8
 HIGH_PRECISION_TRACKER = "small0"
+SUSTAIN_BEATS = 9            # residual limits look at the running median of this many beats, not at single beats
+ONSET_BIAS_S = 0.004         # ``grid.drum_onsets`` reads this much early (synthetic and AAM kicks, tune half)
+ALIGN_WINDOW_S, ALIGN_MIN_HITS, ALIGN_MAX_IQR_S = 0.05, 32, 0.015
 # optional blocks of the beat_grid record written by other stages under ``grid_v2``; passed through when present
 OPTIONAL_BLOCKS = ("timing", "hot_start", "half_beat", "grid_qa", "downbeat_evidence", "start_prior")
 
@@ -52,7 +55,8 @@ def _mad_keep(x: np.ndarray, k: float = 3.0) -> np.ndarray:
 def fit_line(det: np.ndarray, period0: float) -> tuple[float, float]:
     """Least-squares ``t = t0 + k * period`` over every detected beat close to the grid (integer ``k`` from
     rounding, not from the detection order). Two passes: a first fit, then a refit on the beats within
-    3 sigma of it, so a missed or double-time detection cannot tilt the BPM."""
+    3 sigma of it, so a missed or double-time detection cannot tilt the BPM. Frame-quantised detections that one
+    line explains to +-10 ms get the exact-interval refinement (``grid.quantised_fit``)."""
     det = np.sort(np.asarray(det, float))
     period, t0 = float(period0), float(det[0])
     for _ in range(3):
@@ -64,7 +68,41 @@ def fit_line(det: np.ndarray, period0: float) -> tuple[float, float]:
         sd = float(r[on].std())
         on &= np.abs(r) < max(3 * sd, 0.01)
         period, t0 = (float(v) for v in np.polyfit(k[on], det[on], 1))
-    return period, t0
+    k = np.round((det - t0) / period)
+    on = np.abs(det - (t0 + k * period)) < min(0.25 * period, 0.03)
+    return quantised_fit(det[on], k[on], period, t0)
+
+
+def sustained(x: np.ndarray, n: int = SUSTAIN_BEATS) -> np.ndarray:
+    """Running median of ``n`` values (window cut at the ends): one stray detection disappears, a stretch of
+    ``n // 2 + 1`` or more off-line beats stays."""
+    h = n // 2
+    return np.array([np.median(x[max(0, i - h):i + h + 1]) for i in range(len(x))])
+
+
+def align_offset(beats: np.ndarray, onsets: np.ndarray | None) -> dict:
+    """Constant shift that puts the grid on the drum hits: median (nearest onset - beat) over the beats with an
+    onset within ``ALIGN_WINDOW_S``, plus the onset detector's bias. Not applied (``offset_s`` 0) with fewer than
+    ``ALIGN_MIN_HITS`` hits or an inter-quartile range above ``ALIGN_MAX_IQR_S``. The IQR gate keeps this to tight (mostly
+    programmed) drums; loose human playing keeps the tracker's grid. Limit: assumes the drums play on the beat;
+    a tight but consistently late drum part moves the grid with it."""
+    out = {"offset_s": 0.0, "applied": False, "hits": 0, "iqr_ms": None}
+    if onsets is None or not len(onsets):
+        return out
+    b = np.asarray(beats, float)
+    on = np.sort(np.asarray(onsets, float))
+    j = np.clip(np.searchsorted(on, b), 1, max(1, len(on) - 1))
+    lo, hi = on[j - 1], on[np.minimum(j, len(on) - 1)]
+    d = np.where(np.abs(lo - b) <= np.abs(hi - b), lo, hi) - b
+    d = d[np.abs(d) <= ALIGN_WINDOW_S]
+    out["hits"] = int(len(d))
+    if len(d) < ALIGN_MIN_HITS:
+        return out
+    iqr = float(np.subtract(*np.percentile(d, [75, 25])))
+    out["iqr_ms"] = round(iqr * 1000, 2)
+    if iqr <= ALIGN_MAX_IQR_S:
+        out.update(offset_s=float(np.median(d)) + ONSET_BIAS_S, applied=True)
+    return out
 
 
 def stability_table(det: np.ndarray, period: float, t0: float, *, drum_offsets_ms=None,
@@ -76,7 +114,8 @@ def stability_table(det: np.ndarray, period: float, t0: float, *, drum_offsets_m
     measure is then ``null`` and does not block ``static``, but the table says so)."""
     lim = dict(LIMITS if limits is None else limits)
     det = np.sort(np.asarray(det, float))
-    out = {"beat_interval_cv_pct": None, "beat_interval_cv_corrected_pct": None, "max_abs_residual_ms": None, "drift_ms_per_min": None,
+    out = {"beat_interval_cv_pct": None, "beat_interval_cv_corrected_pct": None, "max_abs_residual_ms": None,
+           "max_abs_residual_raw_ms": None, "drift_ms_per_min": None,
            "end_to_end_drift_ms": None, "drum_offset_range_ms": None, "matched_beats": 0,
            "interval_outliers": 0, "static_ok": False, "failed": [], "thresholds": lim}
     k = np.round((det - t0) / period)
@@ -104,10 +143,12 @@ def stability_table(det: np.ndarray, period: float, t0: float, *, drum_offsets_m
     q_var = 2 * (QUANTISATION_MS / 1000) ** 2 / 12
     out["beat_interval_cv_corrected_pct"] = round(float(
         np.sqrt(max(ibi[ok].var() - q_var, 0.0)) / ibi[ok].mean() * 100), 3)
-    out["max_abs_residual_ms"] = round(float(np.abs(rr).max() * 1000), 2)
+    held = sustained(rr)
+    out["max_abs_residual_raw_ms"] = round(float(np.abs(rr).max() * 1000), 2)
+    out["max_abs_residual_ms"] = round(float(np.abs(held).max() * 1000), 2)
     slope = float(np.polyfit(tt - tt[0], rr, 1)[0])                      # s per s
     out["drift_ms_per_min"] = round(slope * 60 * 1000, 3)
-    out["end_to_end_drift_ms"] = round(float(abs(rr[-1]) * 1000), 2)
+    out["end_to_end_drift_ms"] = round(float(abs(np.median(rr[-SUSTAIN_BEATS:])) * 1000), 2)
     if drum_offsets_ms is not None and len(drum_offsets_ms) >= 2:
         out["drum_offset_range_ms"] = round(float(np.ptp(drum_offsets_ms)), 2)
     checks = {"max_abs_residual_ms": out["max_abs_residual_ms"],
@@ -171,7 +212,7 @@ def lock_static(grid: Grid, det: np.ndarray, *, offset_s: float = 0.0) -> tuple[
     j = int(np.argmin(np.abs(beats - old_down)))
     new = replace(grid, beats=beats, bpm=bpm, regular=True, method="constant_fit",
                   bar_beat_index=int(j % grid.beats_per_bar), tempo_bpm=[bpm] * len(beats),
-                  bar_confidence=None, downbeat_index=None)
+                  bar_confidence=None, downbeat_index=None, anchors=None)
     return new, {"bpm": bpm, "period_s": period, "t0_s": t0, "offset_s": offset_s}
 
 
@@ -195,9 +236,20 @@ def _reason_failed(st: dict) -> str:
     return "stability limit failed: " + "; ".join(bits)
 
 
-def decide(grid0: Grid, raw_beats: np.ndarray, downbeats: np.ndarray, refined: Grid, rinfo: dict, *,
-           onsets: np.ndarray | None = None, alt_beats: np.ndarray | None = None, snap_offset_s: float = 0.0,
-           limits: dict | None = None) -> tuple[Grid, dict]:
+def _reason_pieces(g: Grid) -> str:
+    return (f"piecewise constant grid, {len(g.anchors)} anchors at "
+            + ", ".join(f"{a['start_s']:.2f} s ({a['bpm']:.2f} BPM)" for a in g.anchors))
+
+
+def _sync_anchors(g: Grid) -> None:
+    """``start_s`` of every anchor re-read from the beats (the drum snap moves them after ``refine_grid``)."""
+    if g.anchors:
+        g.anchors = [{**a, "start_s": round(float(g.beats[a["start_beat"]]), 4)} for a in g.anchors]
+
+
+def _choose_mode(grid0: Grid, raw_beats: np.ndarray, downbeats: np.ndarray, refined: Grid, rinfo: dict, *,
+                 onsets: np.ndarray | None = None, alt_beats: np.ndarray | None = None, snap_offset_s: float = 0.0,
+                 limits: dict | None = None) -> tuple[Grid, dict]:
     """Choose ``static`` or ``dynamic`` for one track and return (final grid, decision).
 
     ``grid0`` = ``build_grid`` output, ``refined``/``rinfo`` = ``refine_grid(grid0, ...)`` (the constant-vs-curve
@@ -221,10 +273,19 @@ def decide(grid0: Grid, raw_beats: np.ndarray, downbeats: np.ndarray, refined: G
         return locked, info, stability_table(det, info["period_s"], info["t0_s"] - info["offset_s"],
                                              drum_offsets_ms=off, limits=limits)
 
-    if refined.method == "tempo_curve":
-        # the held-out drum check (or the residual rule) chose the curve: dynamic. The table of the best
-        # constant fit says how far from steady the track is.
+    if refined.anchors:
+        _sync_anchors(refined)
         _, info, cand = static_candidate(refined)
+        ev["static_candidate"] = {"bpm": info["bpm"], **{k: cand[k] for k in
+                                  ("max_abs_residual_ms", "drift_ms_per_min",
+                                   "end_to_end_drift_ms", "drum_offset_range_ms", "failed")}}
+        return refined, {"mode": "dynamic", "mode_reason": _reason_pieces(refined),
+                         "mode_evidence": ev, "stability": cand, "rechecked": False}
+    steady = static_candidate(refined) if refined.method == "tempo_curve" else None
+    if steady is not None and not steady[2]["static_ok"]:
+        # the held-out drum check (or the residual rule) chose the curve and no single tempo passes: dynamic.
+        # The table of the best constant fit says how far from steady the track is.
+        _, info, cand = steady
         ev["static_candidate"] = {"bpm": info["bpm"], **{k: cand[k] for k in
                                   ("max_abs_residual_ms", "drift_ms_per_min",
                                    "end_to_end_drift_ms", "drum_offset_range_ms", "failed")}}
@@ -248,13 +309,31 @@ def decide(grid0: Grid, raw_beats: np.ndarray, downbeats: np.ndarray, refined: G
     curve, cinfo = refine_grid(grid0, raw, np.asarray(downbeats, float), alt_beats=alt_beats, onsets=drums,
                                mode="curve")
     curve.beats = np.clip(curve.beats + snap_offset_s, 0, curve.duration)
+    _sync_anchors(curve)
     ev["static_candidate"] = {"bpm": info["bpm"], **{k: cand[k] for k in
                               ("max_abs_residual_ms", "drift_ms_per_min",
                                "end_to_end_drift_ms", "drum_offset_range_ms", "failed")}}
     ev["curve_vs_detections_ms"] = cinfo.get("curve_vs_detections_ms")
-    return curve, {"mode": "dynamic", "mode_reason": _reason_failed(cand), "mode_evidence": ev,
+    why = _reason_failed(cand) + ("; " + _reason_pieces(curve) if curve.anchors else "")
+    return curve, {"mode": "dynamic", "mode_reason": why, "mode_evidence": ev,
                    "stability": cand, "rechecked": True, "curve_info": {
                        k: cinfo.get(k) for k in ("applied", "tempo_range_bpm", "curve_vs_detections_ms")}}
+
+
+def decide(grid0: Grid, raw_beats: np.ndarray, downbeats: np.ndarray, refined: Grid, rinfo: dict, *,
+           onsets: np.ndarray | None = None, alt_beats: np.ndarray | None = None, snap_offset_s: float = 0.0,
+           limits: dict | None = None) -> tuple[Grid, dict]:
+    """Choose ``static`` or ``dynamic`` for one track and return (final grid, decision): ``_choose_mode``, then
+    the constant shift of ``align_offset`` onto the drum onsets (``mode_evidence.alignment``). The shift is measured
+    on the final grid, so it also replaces whatever ``snap_offset_s`` left over."""
+    grid, decision = _choose_mode(grid0, raw_beats, downbeats, refined, rinfo, onsets=onsets, alt_beats=alt_beats,
+                                  snap_offset_s=snap_offset_s, limits=limits)
+    align = align_offset(grid.beats, onsets)
+    if align["applied"]:
+        grid.beats = np.clip(grid.beats + align["offset_s"], 0, grid.duration)
+        _sync_anchors(grid)
+    decision["mode_evidence"]["alignment"] = align
+    return grid, decision
 
 
 def with_beat_support(stability: dict, support: dict) -> dict:
@@ -361,10 +440,12 @@ def half_beat_check(x: np.ndarray, rate: int, beats: np.ndarray, *, padded: bool
 
 
 # ------------------------------------------------------------------------------------ tempo map
-def tempo_map(beats: np.ndarray, tempo_bpm: list | None, bpm: float, *, merge_bpm: float = TEMPO_MERGE_BPM) -> list[dict]:
+def tempo_map(beats: np.ndarray, tempo_bpm: list | None, bpm: float, *, merge_bpm: float = TEMPO_MERGE_BPM,
+              anchors: list | None = None) -> list[dict]:
     """Piecewise-constant tempo: consecutive beats whose local tempo is within ``merge_bpm`` of the running
     segment mean share one entry. Static grid (no curve) = one entry. Each entry: first beat time, last beat time
-    of the segment, mean BPM (3 decimals), index of its first beat."""
+    of the segment, mean BPM (3 decimals), index of its first beat. A piecewise grid's ``anchors`` always start a new
+    entry (a pause keeps the tempo but moves the grid)."""
     beats = np.asarray(beats, float)
     if len(beats) < 2:
         return []
@@ -372,9 +453,10 @@ def tempo_map(beats: np.ndarray, tempo_bpm: list | None, bpm: float, *, merge_bp
         return [{"start_s": round(float(beats[0]), 4), "end_s": round(float(beats[-1]), 4),
                  "bpm": round(float(bpm), 3), "start_beat": 0}]
     tb = np.asarray(tempo_bpm, float)
+    breaks = {int(x["start_beat"]) for x in anchors or []}
     segs, a, tot, n = [], 0, tb[0], 1
     for j in range(1, len(tb)):
-        if abs(tb[j] - tot / n) <= merge_bpm:
+        if j not in breaks and abs(tb[j] - tot / n) <= merge_bpm:
             tot += tb[j]
             n += 1
         else:
@@ -443,7 +525,7 @@ def block_from_record(rec: dict, raw: tuple | None = None) -> dict:
         "beats": [round(float(t), 4) for t in beats],
         "downbeats": [round(float(beats[i]), 4) for i in downs if i < len(beats)],
         "downbeat_beat_index": [int(i) for i in downs if i < len(beats)],
-        "tempo_map": tempo_map(beats, g.tempo_bpm if dec["mode"] == "dynamic" else None, g.bpm),
+        "tempo_map": tempo_map(beats, g.tempo_bpm if dec["mode"] == "dynamic" else None, g.bpm, anchors=g.anchors),
         "bar_confidence": [round(float(c), 3) for c in bar_conf],
         "phase_shifts": [{"at_s": o.get("at_s"), "beats_in_bar": o.get("beats"), "evidence": "vote+beat_this"}
                          for o in (v2.get("rebar") or {}).get("odd_bars", [])],
