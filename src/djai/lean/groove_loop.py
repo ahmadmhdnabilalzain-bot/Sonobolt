@@ -440,15 +440,15 @@ def earlier_voice(song: Song, f: Features, onset: float) -> float | None:
     return None
 
 
-def held_voice(song: Song, bar: int, until: float) -> float | None:
-    """Position (bars from beat0) from which verse 1's voice (``vocal_onset``) is heard at the entry bar ``bar``, a
-    pickup before it at most, and goes on to ``until``: voice on CALLS_SHARE of the beats in between, the first of them
+def held_voice(song: Song, bar: int, until: float, pickup_beats: float = 0.0) -> float | None:
+    """Position (bars from beat0) from which verse 1's voice (``vocal_onset``) is heard at the entry bar ``bar``, or as
+    the ``pickup_beats`` the file keeps before it, and goes on to ``until``: voice on CALLS_SHARE of the beats in between, the first of them
     voiced. None when it is not: a few calls and a long wait are not singing."""
     song = match_stems(song)[0]
     onset = vocal_onset(song, features(song))
     if onset is None:
         return None
-    start = max(onset, bar - PICKUP_MAX_BEATS / BEATS)
+    start = max(onset, bar - pickup_beats / BEATS)        # what is earlier is cut or has its voice removed
     first, on = _sung_beats(song)
     voiced = on[max(int(np.floor(start * BEATS)) - first, 0) : max(int(until * BEATS) - first, 0)]
     if not len(voiced) or not voiced[:2].any() or voiced.mean() < CALLS_SHARE:

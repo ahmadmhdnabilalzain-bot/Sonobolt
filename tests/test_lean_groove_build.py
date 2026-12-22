@@ -874,10 +874,10 @@ def test_after_a_scene_groove_loop_is_told_where_the_songs_own_opening_starts(st
 
 @pytest.mark.parametrize("scene,held,onset", [(None, 8.0, 8.0), (None, None, 9.5), ({"end_bar": 7}, 8.0, 9.5)])
 def test_the_singing_starts_where_the_voice_is_held_unless_a_scene_was_there(stubs, scene, held, onset):
-    sys.modules["djai.lean.groove_loop"].held_voice = lambda song, bar, until: held
+    sys.modules["djai.lean.groove_loop"].held_voice = lambda song, bar, until, pickup: held
     song = _long_song()
     song.report.update(first_real={"at": 9.5, "s": 19.0}, scene=scene)
-    assert groove_build.sung_from(song, types.SimpleNamespace(entry_bar=8), None) == (True, onset)
+    assert groove_build.sung_from(song, types.SimpleNamespace(entry_bar=8, report={}), None) == (True, onset)
 
 
 def _loop(total, missing=0.0, source="stems", cropped=False, phrase_ok=True, level_ok=True):

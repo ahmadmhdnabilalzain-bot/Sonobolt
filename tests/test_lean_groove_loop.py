@@ -544,3 +544,9 @@ def test_a_bar_of_the_own_opening_can_be_asked_for_without_its_voice():
     a, b = int(round(3 * song.bar)) + 4000, int(round(4 * song.bar)) - 4000
     voice = song.stems["vocals"][faint[0] + 4000 : faint[1] - 4000]
     assert np.sum(gone.audio[a:b] * voice) < 0.25 * np.sum(kept.audio[a:b] * voice)
+
+
+def test_a_voice_before_the_entry_counts_only_as_far_as_the_pickup_the_file_keeps():
+    song = make_song(32, lambda k: FULL + (("vocals",) if k >= 6 else ()))
+    assert gl.held_voice(song, 8, 10.0) == pytest.approx(8.0, abs=0.1)
+    assert gl.held_voice(song, 8, 10.0, pickup_beats=2.0) == pytest.approx(7.5, abs=0.1)

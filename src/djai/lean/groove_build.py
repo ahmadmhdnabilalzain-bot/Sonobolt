@@ -747,8 +747,9 @@ def sung_from(song: Song, groove: Groove, loop: Groove | None) -> tuple[bool, fl
     Not after a scene, where what is heard before the line is the talk."""
     if song.report.get("first_real"):
         line = float(song.report["first_real"]["at"])
-        entry = (loop or groove).entry_bar
-        held = None if song.report.get("scene") else _module("groove_loop").held_voice(song, entry, line)
+        intro = loop or groove
+        pickup = (intro.report.get("entry") or {}).get("pickup_beats") or 0.0
+        held = None if song.report.get("scene") else _module("groove_loop").held_voice(song, intro.entry_bar, line, pickup)
         return True, line if held is None else held
     try:
         entry = (loop or groove).report.get("entry") or _module("groove_loop").choose_entry(song, **_verse(song))
