@@ -982,7 +982,8 @@ def refine_grid(grid: Grid, beats: np.ndarray, downbeats: np.ndarray, *,
                 alt_beats: np.ndarray | None = None, onsets: np.ndarray | None = None,
                 mode: str = "auto", sigma_s: float = 0.012, tempo_walk: float = 0.003,
                 min_gain: float = 0.75, switch_cost: float = 4.0,
-                arbiter_gain: float = 0.85, extend: bool = True, piecewise: bool = True) -> tuple[Grid, dict]:
+                arbiter_gain: float = 0.85, extend: bool = True, piecewise: bool = True,
+                min_bar_s: float = 1.5) -> tuple[Grid, dict]:
     """Tempo-curve upgrade of a ``build_grid`` result (see the section comment).
 
     ``mode``: ``"auto"`` uses the smoothed tempo curve for grids that are not
@@ -1045,7 +1046,7 @@ def refine_grid(grid: Grid, beats: np.ndarray, downbeats: np.ndarray, *,
         info["arbiter"] = {"input_iqr_ms": round(sp_in * 1000, 2), "curve_iqr_ms": round(sp_cv * 1000, 2),
                            "beats": int(odd.sum())}
         use_curve = sp_cv < arbiter_gain * sp_in
-    pw = _piecewise_grid(grid, beats, downbeats) if piecewise and mode != "keep" else None
+    pw = _piecewise_grid(grid, beats, downbeats, min_bar_s) if piecewise and mode != "keep" else None
     new = replace(grid)
     if pw is not None:
         p_beats, p_tempo, anchors = pw

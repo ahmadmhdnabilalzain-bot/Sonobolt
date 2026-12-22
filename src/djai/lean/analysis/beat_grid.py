@@ -249,7 +249,7 @@ def _sync_anchors(g: Grid) -> None:
 
 def _choose_mode(grid0: Grid, raw_beats: np.ndarray, downbeats: np.ndarray, refined: Grid, rinfo: dict, *,
                  onsets: np.ndarray | None = None, alt_beats: np.ndarray | None = None, snap_offset_s: float = 0.0,
-                 limits: dict | None = None) -> tuple[Grid, dict]:
+                 limits: dict | None = None, min_bar_s: float = 1.5) -> tuple[Grid, dict]:
     """Choose ``static`` or ``dynamic`` for one track and return (final grid, decision).
 
     ``grid0`` = ``build_grid`` output, ``refined``/``rinfo`` = ``refine_grid(grid0, ...)`` (the constant-vs-curve
@@ -307,7 +307,7 @@ def _choose_mode(grid0: Grid, raw_beats: np.ndarray, downbeats: np.ndarray, refi
                         "lock": {"bpm": info["bpm"], "bpm_decimals": BPM_DECIMALS, "method": "least squares over all detected beats"}}
     # a constant grid that fails the check becomes dynamic: rebuild with the tempo curve
     curve, cinfo = refine_grid(grid0, raw, np.asarray(downbeats, float), alt_beats=alt_beats, onsets=drums,
-                               mode="curve")
+                               mode="curve", min_bar_s=min_bar_s)
     curve.beats = np.clip(curve.beats + snap_offset_s, 0, curve.duration)
     _sync_anchors(curve)
     ev["static_candidate"] = {"bpm": info["bpm"], **{k: cand[k] for k in
@@ -322,12 +322,12 @@ def _choose_mode(grid0: Grid, raw_beats: np.ndarray, downbeats: np.ndarray, refi
 
 def decide(grid0: Grid, raw_beats: np.ndarray, downbeats: np.ndarray, refined: Grid, rinfo: dict, *,
            onsets: np.ndarray | None = None, alt_beats: np.ndarray | None = None, snap_offset_s: float = 0.0,
-           limits: dict | None = None) -> tuple[Grid, dict]:
+           limits: dict | None = None, min_bar_s: float = 1.5) -> tuple[Grid, dict]:
     """Choose ``static`` or ``dynamic`` for one track and return (final grid, decision): ``_choose_mode``, then
     the constant shift of ``align_offset`` onto the drum onsets (``mode_evidence.alignment``). The shift is measured
     on the final grid, so it also replaces whatever ``snap_offset_s`` left over."""
     grid, decision = _choose_mode(grid0, raw_beats, downbeats, refined, rinfo, onsets=onsets, alt_beats=alt_beats,
-                                  snap_offset_s=snap_offset_s, limits=limits)
+                                  snap_offset_s=snap_offset_s, limits=limits, min_bar_s=min_bar_s)
     align = align_offset(grid.beats, onsets)
     if align["applied"]:
         grid.beats = np.clip(grid.beats + align["offset_s"], 0, grid.duration)
