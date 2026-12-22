@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from djai.lean import groove_deck as gd
-from djai.lean.groove_types import Edit, Song
+from djai.lean.groove_types import Edit, Groove, Song
 from djai.lean.mix import plan, render
 from djai.lean.mix.deck import REGULAR
 from djai.lean.mix.effects import lp_sweep
@@ -112,6 +112,40 @@ def test_the_regular_transition_closes_the_top_of_the_song_that_leaves(tmp_path)
         top[name] = [float(np.std(np.diff(leaving[end - k * BAR // 2:end - k * BAR // 2 + BAR // 4]))) for k in (8, 1)]
     assert top["with"][0] == pytest.approx(top["without"][0], rel=0.02)     # two bars before the knob moves
     assert top["with"][1] < 0.6 * top["without"][1]
+
+
+def _laid(song):
+    """A four-bar loop of the song twice, and the file made of it: quieter, its last two beats replaced by a drum fill."""
+    layers = {k: np.concatenate([song.stems[k][song.at(8):song.at(12)]] * 2) for k in ("drums", "bass", "other")}
+    laid = Groove(sum(layers.values()), 8, 4, "stems", 8, 4, layers)
+    edit = _edit(song, 4)
+    intro = laid.audio * 0.5
+    intro[-BAR // 2:] = layers["drums"][-BAR // 2:]
+    edit.audio[:len(intro)] = intro
+    return laid, edit
+
+
+def test_the_intro_melody_is_only_what_the_file_holds():
+    laid, edit = _laid(_song())
+    melody = gd.intro_melody(edit, laid)
+    kept = 7 * BAR
+    assert np.allclose(melody[:kept], laid.layers["other"][:kept] * 0.5, atol=1e-4)
+    assert not melody[-BAR // 2:].any()                      # the fill has no melody to take out
+    assert gd.intro_melody(edit, replace(laid, layers={})) is None
+
+
+def test_a_clash_of_keys_takes_the_intro_melody_down(tmp_path):
+    """Keys far apart: under the leaving song the intro keeps its drums and loses its melody; close keys leave it alone."""
+    song = _song(sections=CHORUSES)
+    laid, edit = _laid(song)
+    applied = {}
+    for name, key in (("far", "2B"), ("near", "8A")):
+        a = gd.deck_of("a", song, _edit(song, 4), entry_bar=4, camelot="8A")
+        b = gd.as_last(gd.deck_of("b", song, edit, entry_bar=4, camelot=key, laid=laid))
+        b = gd.load(gd.save(b, tmp_path / name / "deck"))    # the melody survives the way to disk
+        render([a, b], plan([a, b], allow_cuts=True, techniques=[REGULAR]), tmp_path / name)
+        applied[name] = b.info["key_rule"]["other_applied"]
+    assert applied == {"far": True, "near": False}
 
 
 def test_a_saved_deck_comes_back_the_same(tmp_path):

@@ -21,7 +21,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .groove_types import BEATS, Edit, Song
+from .groove_types import BEATS, Edit, Groove, Song
 from .mix.deck import ENTRY_BASS_BARS, EXIT_STEM_BARS, INTRO_BARS, Deck
 
 PHRASE_BARS = 4          # a song hands over a whole number of these after verse 1
@@ -93,9 +93,38 @@ def _span(stem: np.ndarray, start: int, frames: int) -> np.ndarray:
     return out
 
 
-def deck_of(name: str, song: Song, edit: Edit, *, entry_bar: int, pickup_beats: float = 0.0, camelot: str | None = None) -> Deck:
+def intro_melody(edit: Edit, laid: Groove) -> np.ndarray | None:
+    """The intro's melody as it sounds in the finished file, so that the mixer can lower it under a song of another key. The
+    finish changed the level and may have replaced the last beats: every beat of the file is compared with the intro as it was
+    laid, and where the two are not the same music the melody is silent (nothing may be taken out that is not in there)."""
+    melody = laid.layers.get("other")
+    if melody is None or not np.any(melody):
+        return None
+    intro = np.asarray(edit.audio[edit.beat0:edit.entry], np.float32)
+    frames = min(len(intro), len(laid.audio), len(melody))
+    edges = np.linspace(0, frames, edit.intro_bars * BEATS + 1).round().astype(int)
+    gains = []
+    for a, b in zip(edges, edges[1:]):
+        x, y = intro[a:b].astype(np.float64), np.asarray(laid.audio[a:b], np.float64)
+        both, own = float((x * y).sum()), float((y * y).sum())
+        like = both / max(np.sqrt(float((x * x).sum()) * own), 1e-12)
+        gains.append(both / own if like >= SAME_SONG else 0.0)
+    if not any(gains):
+        return None
+    curve = np.interp(np.arange(frames), (edges[:-1] + edges[1:]) / 2, gains).astype(np.float32)
+    for k, gain in enumerate(gains):
+        if not gain:
+            curve[edges[k]:edges[k + 1]] = 0.0
+    out = np.zeros_like(intro)
+    out[:frames] = np.asarray(melody[:frames], np.float32) * curve[:, None]
+    return out
+
+
+def deck_of(name: str, song: Song, edit: Edit, *, entry_bar: int, pickup_beats: float = 0.0, camelot: str | None = None,
+            laid: Groove | None = None) -> Deck:
     """``edit`` (made from ``song``, which it joins at ``entry_bar``) as a deck. ``pickup_beats``: how long before the
-    entry the voice already sings (``Groove.report``). ``as_last`` for the song that closes a mix."""
+    entry the voice already sings (``Groove.report``). ``laid``: the intro before its finish, for its melody.
+    ``as_last`` for the song that closes a mix."""
     if edit.intro_bars != INTRO_BARS:
         raise ValueError(f"the mixer needs an intro of {INTRO_BARS} bars, this file has {edit.intro_bars}")
     if edit.rate != song.rate or edit.bpm != song.bpm:
@@ -114,6 +143,7 @@ def deck_of(name: str, song: Song, edit: Edit, *, entry_bar: int, pickup_beats: 
     vocals = np.zeros_like(pcm)
     vocals[cue - pickup:] = stem("vocals", cue - pickup, len(pcm))
     deck = Deck(name=name, mix=pcm, vocals=vocals, bar_frames=lines, bpm=float(song.bpm), beats_per_bar=BEATS,
+                intro_other=intro_melody(edit, laid) if laid is not None else None,
                 info={"style": "groove", "cue_bar": int(entry_bar), "pickup_frames": pickup,
                       "song_gain_db": round(float(20 * np.log10(gain)), 2)})
     if camelot:
@@ -148,6 +178,8 @@ def save(deck: Deck, folder: str | Path) -> Path:
     (folder / "deck.json").unlink(missing_ok=True)
     np.save(folder / "mix.npy", deck.mix)
     np.save(folder / "vocals.npy", deck.vocals)
+    if deck.intro_other is not None:
+        np.save(folder / "intro_other.npy", deck.intro_other)
     windows = {}
     for name in ("exit_stems", "entry_bass"):
         window = getattr(deck, name)
@@ -157,7 +189,8 @@ def save(deck: Deck, folder: str | Path) -> Path:
                 np.save(folder / f"{name}_{stem}.npy", window[stem])
     (folder / "deck.json").write_text(json.dumps({
         "format": SAVED_FORMAT, "name": deck.name, "bar_frames": deck.bar_frames, "bpm": deck.bpm,
-        "beats_per_bar": deck.beats_per_bar, "exit_bar": deck.exit_bar, "info": deck.info, "windows": windows}), encoding="utf-8")
+        "beats_per_bar": deck.beats_per_bar, "exit_bar": deck.exit_bar, "info": deck.info, "windows": windows,
+        "intro_other": deck.intro_other is not None}), encoding="utf-8")
     return folder
 
 
@@ -183,4 +216,5 @@ def load(folder: str | Path) -> Deck | None:
                for name, w in saved["windows"].items()}
     return Deck(name=saved["name"], mix=np.load(folder / "mix.npy", mmap_mode="r"),
                 vocals=np.load(folder / "vocals.npy", mmap_mode="r"), bar_frames=saved["bar_frames"], bpm=saved["bpm"],
-                beats_per_bar=saved["beats_per_bar"], exit_bar=saved["exit_bar"], info=saved["info"], **windows)
+                beats_per_bar=saved["beats_per_bar"], exit_bar=saved["exit_bar"], info=saved["info"],
+                intro_other=np.load(folder / "intro_other.npy") if saved["intro_other"] else None, **windows)
