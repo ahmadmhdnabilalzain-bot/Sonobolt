@@ -576,6 +576,26 @@ def test_the_bass_notes_place_a_beat_the_drums_leave_open():
     assert not _start(changing[: 16 * 4 * BEAT]).passed                    # nor do sixteen bars
 
 
+def _counted(low_beats, bars=8):
+    """Hats on every beat; a low drum half a beat after the beats ``low_beats`` of each bar."""
+    x = np.zeros((bars * 4 + 1) * BEAT)
+    for beat in range(bars * 4):
+        hits = [(beat * BEAT, _tone(6000, 0.05, 0.02) * 0.3)]
+        if beat % 4 in low_beats:
+            hits.append((beat * BEAT + BEAT // 2, _tone(60, 0.2, 0.08)))
+        for at, hit in hits:
+            x[at : at + len(hit)] += hit
+    return np.repeat(x[:, None], 2, axis=1).astype(np.float32)
+
+
+def test_hats_that_count_the_beats_place_a_low_drum_after_every_other_beat():
+    song = _counted((1, 3))
+    assert _start(song).passed
+    assert not _start(song[BEAT // 2 :]).judged or not _start(song[BEAT // 2 :]).passed
+    assert not _start(_counted((0, 1, 2, 3))).passed      # at every beat it is a kick half a beat off
+    assert not fc.tops_count_the_beats(np.zeros((2, fc.BEAT_BINS)), np.zeros((2, fc.BEAT_BINS)))
+
+
 def test_half_a_beat_off_fails_the_whole_file(loop):
     result = fc.summary(fc.check(loop[BEAT // 2 :]))
     assert "beat_one" in result["failed"]

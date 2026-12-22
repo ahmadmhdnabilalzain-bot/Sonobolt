@@ -56,6 +56,7 @@ BACKBEAT_CLEAR = 0.5  # one side of the beat at most half the other: else the mi
 START_LIMIT_MS = 20.0  # first sound: beat 1 belongs at 10 ms (INTROS-V3), decoding already removes the MP3 delay
 START_BEAT_MS = 60.0  # how near the file's start the folded beat of the first bars must peak (an onset reads late)
 START_ONE_SIDE = 0.35  # low hits on and between the beats: the smaller under this share of the larger is not a drum
+TOPS_ON, TOPS_BETWEEN = 0.6, 0.4  # hats that count the beats: least hit on a beat, largest between, of the loudest
 START_DRUM = 0.5  # low hits weaker than this against the low band's strongest place in the beat say nothing
 TRESILLO = (0, 3, 6)  # sixteenths of two beats where a 3-3-2 low drum plays (Khaleeji, dembow, Afrobeats)
 TRESILLO_CLEAR = 0.7  # every other sixteenth at most this share of the weakest of the three. A real song's drum (the mid
@@ -478,6 +479,32 @@ def bass_on_one(mono: np.ndarray, bpm: float) -> tuple[float, float]:
     return float(place[0] / max(off, 1e-3)), float(off / max(on, 1e-3))
 
 
+def tops_count_the_beats(low: np.ndarray, high: np.ndarray) -> bool:
+    """The top end (hats) hits on every beat and hardly between, while the low hits between the beats come at every
+    other beat only: a syncopated low drum over a counted beat, not a kick half a beat off (that one hits at each).
+
+    ``low``, ``high``: the first beats of the file, ``(beats, BEAT_BINS)``. Measured on 50 songs: true for 3 as they
+    are, for none of them moved half a beat. Limit: a file half a beat off whose hats play only between the beats
+    and whose kick skips every other beat reads the same."""
+    step = BEAT_BINS // 4
+
+    def between_and_on(folds):
+        """The hits of the average bar: on its four beats, and half a beat after each."""
+        n = len(folds) // 4 * 4
+        bar = np.roll(folds[:n].reshape(-1, 4, BEAT_BINS).mean(axis=0).ravel(), step // 4)
+        hits = np.array([bar[at:at + step // 2 + 1].max() for at in range(0, len(bar), step)])
+        return hits[::4], hits[2::4]
+
+    if len(low) < 4:
+        return False
+    on, between = between_and_on(high)
+    top = max(on.max(), between.max())
+    _, late = between_and_on(low)
+    pairs = sorted((late[::2].max(), late[1::2].max()))
+    return bool(top > 0 and on.min() >= TOPS_ON * top and between.max() <= TOPS_BETWEEN * top
+                and pairs[0] <= START_ONE_SIDE * pairs[1])
+
+
 def check_start(mono: np.ndarray, bpm: float, *, bass: bool = True) -> Check:
     """Sound within ``START_LIMIT_MS`` of the file's start, and beat 1 there rather than half a beat away.
 
@@ -487,7 +514,8 @@ def check_start(mono: np.ndarray, bpm: float, *, bass: bool = True) -> Check:
     off-beat bass) are settled by the backbeat only, and
     not at all when a fill leaves the mid band in doubt (``BACKBEAT_CLEAR``) and the top band says the opposite. Otherwise the check is not judged.
     The bass notes of the whole file (``bass_on_one``) confirm what the drums deny or leave open, or deny it; ``bass=False`` asks the drums alone.
-    A drum (low or mid band) that plays 3-3-2 from the start is on it, whatever its hits between the beats (``starts_three_three_two``).
+    A drum (low or mid band) that plays 3-3-2 from the start is on it, whatever its hits between the beats (``starts_three_three_two``); so is a
+    file whose hats count the beats under a low drum that hits after every other one (``tops_count_the_beats``).
 
     Limits: set on synthetic patterns. A bass about three times louder than the kick is taken for the kick, and
     without a clap or snare nothing corrects that. A file half a beat off with a clap on the off-beat and nothing
@@ -554,7 +582,7 @@ def check_start(mono: np.ndarray, bpm: float, *, bass: bool = True) -> Check:
 
     if denies:
         return bad()
-    if starts_three_three_two(low) or starts_three_three_two(mid):
+    if starts_three_three_two(low) or starts_three_three_two(mid) or tops_count_the_beats(low, high):
         return good
     if drum == "on":
         if back == mid_side == "half":
