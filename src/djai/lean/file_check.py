@@ -659,15 +659,27 @@ def check_switch_timing(mono: np.ndarray, bpm: float, intro_bars: int) -> Check:
     return result(False, abs(step), text)
 
 
+def half_sample(x: np.ndarray) -> np.ndarray:
+    """``x`` moved half a sample later (circular: only the edges of a long piece are touched)."""
+    turn = np.exp(-1j * np.pi * np.fft.rfftfreq(len(x)))
+    return np.fft.irfft(np.fft.rfft(x) * turn, len(x))
+
+
 def source_places(source: np.ndarray, seg: np.ndarray) -> list[int]:
     """Where ``seg`` is found in ``source`` at any gain: the starts of every place about as good as the best one
-    (``SOURCE_SAME``) and at least ``SOURCE_MATCH``, in order. Empty when it is nowhere."""
+    (``SOURCE_SAME``) and at least ``SOURCE_MATCH``, in order. Empty when it is nowhere. Both were brought down to
+    ``ASR`` from places that may lie half a sample apart, so ``seg`` is also tried moved by half a sample."""
     if len(source) < len(seg) or not np.any(seg):
         return []
-    dot = fftconvolve(source, seg[::-1], mode="valid")
     power = np.concatenate(([0.0], np.cumsum(source * source)))
-    energy = power[len(seg):] - power[:-len(seg)]
-    fit = dot / np.sqrt(np.maximum(energy, 1e-9) * float(seg @ seg))
+    energy = np.maximum(power[len(seg):] - power[:-len(seg)], 1e-9)
+
+    def fits(part):
+        return fftconvolve(source, part[::-1], mode="valid") / np.sqrt(energy * float(part @ part))
+
+    fit = fits(seg)
+    if float(fit.max()) < 1.0 - SOURCE_SAME:
+        fit = max(fit, fits(half_sample(seg)), key=np.max)
     best = float(fit.max())
     if best < SOURCE_MATCH:
         return []

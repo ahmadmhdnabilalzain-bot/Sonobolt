@@ -608,3 +608,15 @@ def test_long_dead_ending(loop):
     assert not _by_name(faded)["ending"].passed                     # without the source nothing shows it is the song's
     assert _by_name(faded, source=faded)["ending"].passed
     assert not _by_name(dead, source=dead)["ending"].passed         # the same dead air, but no fade
+
+
+@pytest.mark.parametrize("offset", [0, 1])
+def test_a_break_of_the_song_is_its_own_even_half_an_analysis_sample_away(loop, offset):
+    rng = np.random.default_rng(5)
+    song = loop + np.repeat(rng.normal(0, 0.12, len(loop))[:, None], 2, axis=1).astype(np.float32)     # full-range sound
+    song[14 * 4 * BEAT:14 * 4 * BEAT + BEAT] *= 0.01
+    source = np.concatenate([np.zeros((RATE * 3 + offset, 2), np.float32), song])
+    assert _by_name(song, source=source)["song_gaps"].passed
+    ours = song.copy()
+    ours[18 * 4 * BEAT:18 * 4 * BEAT + BEAT] *= 0.01
+    assert not _by_name(ours, source=source)["song_gaps"].passed
