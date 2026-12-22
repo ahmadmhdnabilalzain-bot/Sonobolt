@@ -387,7 +387,7 @@ def _bar_db(e, k):
 def test_one_bar_that_falls_out_is_raised_and_a_rise_over_several_bars_is_left():
     e = gf.finish(_scaled({5: -5.0}), _song())
     assert abs(_bar_db(e, 5) - _bar_db(e, 1)) < 1.5 and list(e.report["bars_raised_db"]) == ["bar 6"]
-    for gains in ({4: -6.0, 5: -6.0, 6: -6.0, 7: -6.0}, {5: 3.0}, {0: -3.0, 5: -5.0}):
+    for gains in ({4: -6.0, 5: -6.0, 6: -6.0, 7: -6.0}, {5: 5.0}, {0: -3.0, 5: -5.0}):
         assert gf.finish(_scaled(gains), _song()).report["bars_raised_db"] == {}
 
 
@@ -587,3 +587,65 @@ def test_hits_are_tamed_only_when_the_file_gets_louder_by_it(monkeypatch):
 def _noise(seconds: int, peak: float) -> np.ndarray:
     x = np.random.default_rng(8).standard_normal((seconds * 44100, 2)).astype(np.float32)
     return x * (peak / np.abs(x).max())
+
+
+def test_bars_just_out_of_level_are_turned_gently():
+    loud = gf.gentle_bars([-18.0, -18.0, -18.0, -18.0, -18.0, -15.7, -18.0], 0.0)
+    assert list(loud) == [5] and -0.5 < loud[5] < -0.3                               # the loud bar comes down
+    soft = gf.gentle_bars([-16.2, -13.5, -13.5, -13.5, -13.5, -13.5, -13.5], 0.0)
+    assert list(soft) == [0] and 0.7 < soft[0] < 0.9                                 # the soft one comes up
+    assert gf.gentle_bars([-18.0] * 7, 0.0) == {}                                    # level already
+    assert gf.gentle_bars([-13.0, -13.0, -13.0, -13.0, -19.0, -20.0, -19.0], 0.0) == {}  # the song's own fall
+    assert gf.gentle_bars([-18.0] * 5 + [-15.2, -15.2], 0.0)[5] < 0                  # 0.9 dB: still gentle
+    assert gf.gentle_bars([-18.0] * 5 + [-14.5, -18.0], 0.0) == {}                   # 1.6 dB: not
+
+
+def test_a_level_just_short_comes_from_the_bars_that_are_not_loud():
+    bars = np.array([-18.2, -17.6, -17.3, -18.2, -18.2, -15.8, -14.4])
+    turned = gf.gentle_bars(list(bars), 0.1)
+    after = bars + [turned.get(k, 0.0) for k in range(7)]
+    mean = lambda x: 10 * np.log10(np.mean(10 ** (x / 10)))  # noqa: E731
+    assert mean(after) - mean(bars) >= 0.1
+    assert np.max(np.abs(after[:6] - np.median(after[:6]))) <= gf.STEADY_LIMIT_DB
+    assert max(abs(v) for v in turned.values()) <= gf.EVEN_MOST_DB and turned.get(6, 0.0) == 0.0
+
+
+def test_one_bar_just_over_the_steadiness_limit_is_brought_inside_it():
+    song, groove = _song(), _scaled({5: 2.4})
+    e = gf.finish(groove, song)
+    steady = {c.name: c for c in file_check.check(e.audio, bpm=BPM, intro_bars=8, rate=RATE)}["intro_steady"]
+    assert steady.passed and list(e.report["bars_raised_db"]) == ["bar 6 evened"]
+    assert -gf.EVEN_MOST_DB <= e.report["bars_raised_db"]["bar 6 evened"] < 0
+    assert gf.finish(_scaled({5: 1.0}), song).report["bars_raised_db"] == {}         # inside the limit: untouched
+
+
+def _thin_bass(share: float) -> Groove:
+    """An intro as loud as the verse with only ``share`` of its bass; a mid tone makes up the level."""
+    groove = _groove(continuous=True, segments=[[0, 8, "lead"]])
+    stems = _bars(8, drum=0.2, bass=0.15 * share)
+    tone = 0.15 * (1 - share ** 2) ** 0.5 * np.sin(2 * np.pi * 440.0 * np.arange(8 * BAR) / RATE)
+    stems["other"] = np.repeat(tone[:, None], 2, axis=1).astype(np.float32)
+    groove.layers = {k: v for k, v in stems.items() if k != "vocals"}
+    groove.audio = sum(groove.layers.values()).astype(np.float32)
+    return groove
+
+
+def test_bass_a_little_short_in_the_finished_file_is_restored_by_a_light_shelf(monkeypatch):
+    song = _song(drum=0.2)
+    base = gf._repaired(_thin_bass(0.6), song, "auto", 0)
+    plain = gf.publish(base)
+    assert not gf.level_checks(plain.audio, RATE, BPM, 8)[1].passed
+    near = gf.keep_bass(base, plain, song)        # under 4 dB out the song's own bass is not shelved
+    assert near.report.get("intro_bass_repair", {}).get("shelf_db", 0.0) == 0.0
+    monkeypatch.setattr(gf, "OWN_SHELF_FROM_DB", 3.0)
+    e = gf.keep_bass(base, plain, song)
+    fixed = e.report["intro_bass_repair"]
+    assert fixed["was_db"] < -gf.BASS_WINDOW_DB < fixed["now_db"] and 0.0 < fixed["shelf_db"] <= 3.0
+    assert gf.level_checks(e.audio, RATE, BPM, 8)[1].passed
+    gain = 10 ** ((gf._db(e.audio[e.entry:]) - gf._db(plain.audio[plain.entry:])) / 20)
+    np.testing.assert_allclose(e.audio[e.entry:], plain.audio[plain.entry:] * gain, atol=2e-3)    # the song: one gain
+
+
+def test_bass_far_short_is_left_as_the_song_has_it():
+    e = gf.finish(_thin_bass(0.2), _song(drum=0.2))
+    assert "intro_bass_repair" not in e.report and not gf.level_checks(e.audio, RATE, BPM, 8)[1].passed
