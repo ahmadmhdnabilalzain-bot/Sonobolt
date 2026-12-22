@@ -964,6 +964,7 @@ def _plt():
     plt.rcParams.update(
         {
             "font.size": 18,
+            "text.parse_math": False,  # a "$" in the model's words is a dollar sign
             "figure.facecolor": PAPER,
             "axes.facecolor": PAPER,
             "text.color": INK,
@@ -1393,8 +1394,8 @@ def report(
         "findings": findings,
         "possible": heard.get("possible", []),
     }
-    (out / "audit.json").write_text(json.dumps(result, indent=1))
-    (out / "audit.md").write_text(markdown(result))
+    (out / "audit.json").write_text(json.dumps(result, indent=1), encoding="utf-8")
+    (out / "audit.md").write_text(markdown(result), encoding="utf-8")
     note = "" if listened else "THE EAR DID NOT LISTEN: these are code measurements only."
     picture(out / "overview.png", audio, geo, findings, rate, label, note)
     for f in findings:

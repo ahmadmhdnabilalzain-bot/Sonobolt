@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -408,3 +409,15 @@ def test_the_songs_own_singing_never_confirms_a_leftover_vocal(bar):
     vocals[int(GEO.switch_s * SR) + 200 :] = 0.1
     assert ea.measure(finding("leftover_vocal", bar), x, GEO, vocals=vocals)["status"] == "not confirmed"
     assert ea.measure(finding("off_beat", bar), x, GEO)["status"] == "not confirmed"
+
+
+def test_odd_characters_in_the_answer_do_not_lose_the_record(tmp_path, monkeypatch):
+    """Dollar signs are math to matplotlib, and a Windows locale cannot encode every letter."""
+    real = Path.write_text
+    monkeypatch.setattr(Path, "write_text", lambda self, text, encoding=None: real(self, text, encoding or "cp1252"))
+    x = loop()
+    x[int(GEO.at(3) * SR)] += 0.6
+    odd = {**finding("click"), "what": "a $\\frac$ tick \u2192 \u0646\u0642\u0631\u0629", "fix": "cut $x^$"}
+    out = ea.verify(write(tmp_path, x), bpm=BPM, intro_bars=BARS, out_dir=tmp_path / "out", ask=scripted([odd]))
+    assert out["record"] and "\u2192" in (tmp_path / "out" / "audit.md").read_text(encoding="utf-8")
+    assert (tmp_path / "out" / "finding-1.png").stat().st_size > 0
