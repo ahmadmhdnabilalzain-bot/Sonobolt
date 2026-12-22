@@ -5,7 +5,8 @@ hit leaves nowhere for that song. The owner's reference intros drop well down be
 
 Method: in 13 third-octave bands from 250 Hz to 4 kHz, the level between the hits (the 20th percentile over time)
 against the whole intro's level. Where a band stands above what nine in ten of the 40 references hold, the melody
-layer alone comes down in that band by what is over, never by more than ``MAX_CUT_DB``: it is thinned, never removed.
+layer alone comes down in that band by ``AMOUNT`` of what is over: it is thinned, never removed. ``AMOUNT`` is the
+owner's choice by ear between 0.6 and 1 on one song, not a fitted number (DJAI-506).
 Drums, bass and every other layer are untouched. The full melody is back by the end of the intro's last bar.
 
 Limits: "room" is read from the spectrum, it is not a probability that a mix works; the references' intros were
@@ -28,7 +29,8 @@ ROOM_DB = (-23.4, -27.1, -26.8, -27.8, -30.2, -30.1, -30.5, -32.1, -31.2, -32.3,
 MIDDLE_ROOM_DB = -13.4  # ... the same for the 13 bands together: only an intro over this is touched
 FLOOR_PERCENTILE = 20.0  # "between the hits"
 LEVEL_FROM_HZ = 60.0
-MAX_CUT_DB = 9.0
+MAX_CUT_DB = 9.0  # the most a band may be over and still be followed; times ``AMOUNT`` it is the largest cut, 5.4 dB
+AMOUNT = 0.6
 STEPS = 8  # each closes most of what is left: a cut also lowers the level the bands are read against
 STEP = 0.8
 MELODY = "other"
@@ -64,7 +66,7 @@ def equalise(x: np.ndarray, rate: int, gains_db: np.ndarray) -> np.ndarray:
     return out[pad:-pad]
 
 
-def make_room(groove: Groove, song: Song, *, amount: float = 1.0) -> tuple[Groove, dict]:
+def make_room(groove: Groove, song: Song, *, amount: float = AMOUNT) -> tuple[Groove, dict]:
     """``groove`` with its melody thinned where it is fuller than the references, and what was done. The same groove
     when it leaves room already or has no melody layer. ``amount`` scales the cuts."""
     rate, bar = song.rate, int(round(song.bar))
@@ -86,4 +88,5 @@ def make_room(groove: Groove, song: Song, *, amount: float = 1.0) -> tuple[Groov
     out = replace(groove, audio=groove.audio + change, layers={**groove.layers, MELODY: melody + change})
     report |= {"cuts_db": {str(int(round(c))): round(float(g), 1) for c, g in zip(BANDS_HZ, cuts)},
                "after_db": round(between_hits(out.audio, rate)[0], 1)}
+    out.report = {**groove.report, "melody_room": report}
     return out, report

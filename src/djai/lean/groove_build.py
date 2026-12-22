@@ -831,6 +831,9 @@ def _attempt(label: str, make, shape: str, song: Song, trace: list, seed: int, d
              level_db: float = 0.0, sung: tuple = (False, None)) -> dict:
     groove = make()
     laid, sounding = lay_beat(song, groove, trace)
+    with _stage(trace, f"melody_room:{label}") as line:
+        laid, room = _module("melody_room").make_room(laid, sounding)
+        line.update(decision="thinned" if room["cuts_db"] else "left", reason=str(room))
     with _stage(trace, f"groove_finish:{label}") as line:
         edit = _module("groove_finish").finish(laid, sounding, shape=shape, seed=seed, level_nudge_db=level_db)
         line.update(decision=edit.report.get("shape", shape), reason=edit.report.get("reason"))

@@ -26,7 +26,7 @@ def test_a_full_melody_is_thinned_but_never_removed_and_nothing_else_changes():
     groove, song = _made(0.05)
     out, report = mr.make_room(groove, song)
     assert mr.between_hits(groove.audio, RATE)[0] > mr.MIDDLE_ROOM_DB
-    assert report["after_db"] < report["middle_db"] - 2
+    assert report["after_db"] < report["middle_db"] - 1
     assert all(-mr.MAX_CUT_DB <= g <= 0 for g in report["cuts_db"].values())
     assert out.layers["drums"] is groove.layers["drums"] and out.layers["bass"] is groove.layers["bass"]
     assert np.allclose(sum(out.layers.values()), out.audio, atol=1e-4)
