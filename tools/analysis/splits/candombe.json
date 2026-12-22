@@ -1,0 +1,41 @@
+{
+ "tune": [
+  "csic.1995_ansina2_01",
+  "proyecto.1992_pelado_01",
+  "zavala.muniz.2014_53",
+  "csic.1995_ansina2_04",
+  "proyecto.1992_lobo_01",
+  "zavala.muniz.2014_42",
+  "csic.1995_ansina1_02",
+  "proyecto.1992_gimenez_06",
+  "zavala.muniz.2014_48",
+  "csic.1995_ansina1_05",
+  "proyecto.1992_pelado_05",
+  "zavala.muniz.2014_44",
+  "csic.1995_ansina2_03",
+  "zavala.muniz.2014_49",
+  "csic.1995_cuareim_04",
+  "zavala.muniz.2014_41",
+  "csic.1995_ansina1_01",
+  "zavala.muniz.2014_52"
+ ],
+ "heldout": [
+  "csic.1995_ansina2_02",
+  "proyecto.1992_lobo_06",
+  "zavala.muniz.2014_51",
+  "csic.1995_cuareim_05",
+  "proyecto.1992_gimenez_02",
+  "zavala.muniz.2014_55",
+  "csic.1995_ansina1_04",
+  "proyecto.1992_magarinos_02",
+  "zavala.muniz.2014_54",
+  "csic.1995_cuareim_01",
+  "zavala.muniz.2014_45",
+  "csic.1995_cuareim_03",
+  "zavala.muniz.2014_50",
+  "csic.1995_cuareim_02",
+  "zavala.muniz.2014_46",
+  "csic.1995_ansina1_03",
+  "zavala.muniz.2014_47"
+ ]
+}
