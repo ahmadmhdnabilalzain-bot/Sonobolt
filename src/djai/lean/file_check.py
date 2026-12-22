@@ -73,7 +73,6 @@ CHORD_LO_HI = (60.0, 2000.0)  # where bass and chords are read from the full mix
 CHORD_MARGIN = 0.06  # chord changes must favour another beat over beat 1 by this share (see check_switch)
 DRUM_LEAN = 0.05  # kick or snare parity needed before an odd-beat shift is believed
 PEAK_TAPS = 16  # samples each side for the interpolation
-PEAK_POINTS = 20000  # largest samples looked between: enough for a clipped master
 MONO_LIMIT_DB = -3.0  # bass level of the mono sum against the stereo channels
 
 
@@ -768,26 +767,18 @@ def check_clicks(x: np.ndarray, rate: int, bpm: float, intro_bars: int) -> Check
 
 
 def true_peak_dbtp(x: np.ndarray) -> tuple[float, int]:
-    """Four-times interpolated peak in dBTP and the frame it is at. Only the points between the largest samples (within
-    6 dB of the top, at most ``PEAK_POINTS`` per channel) are interpolated, with a windowed sinc."""
+    """Four-times interpolated peak in dBTP and the frame it is at. Every sample is looked at: in a clipped master
+    millions share the top level, and the peak between two of them can be anywhere."""
     taps = np.arange(-PEAK_TAPS, PEAK_TAPS + 1)
-    offsets = np.array([0.0, 0.25, 0.5, 0.75])[:, None]
-    kernel = np.sinc(taps[None, :] - offsets) * np.kaiser(len(taps) + 2, 6.0)[1:-1]
+    window = np.kaiser(len(taps) + 2, 6.0)[1:-1]
     best, frame = 0.0, 0
     for channel in x.T:
-        padded = np.pad(np.asarray(channel, dtype=np.float64), PEAK_TAPS + 1)
-        mag = np.abs(padded)
-        at = np.flatnonzero(mag >= 0.5 * mag.max())
-        if len(at) > PEAK_POINTS:
-            at = at[np.argpartition(mag[at], -PEAK_POINTS)[-PEAK_POINTS:]]
-        at = np.unique(np.r_[at - 1, at])                          # the peak may lie either side of a large sample
-        at = at[(at >= PEAK_TAPS) & (at < len(padded) - PEAK_TAPS)]
-        if not len(at):
-            continue
-        peaks = np.abs(padded[at[:, None] + taps] @ kernel.T).max(axis=1)
-        k = int(np.argmax(peaks))
-        if peaks[k] > best:
-            best, frame = float(peaks[k]), int(at[k]) - PEAK_TAPS - 1
+        padded = np.pad(np.asarray(channel, dtype=np.float64), PEAK_TAPS)
+        for offset in (0.0, 0.25, 0.5, 0.75):
+            peaks = np.abs(np.convolve(padded, (np.sinc(taps - offset) * window)[::-1], "valid"))
+            k = int(np.argmax(peaks))
+            if peaks[k] > best:
+                best, frame = float(peaks[k]), k
     return float(20 * np.log10(best + 1e-12)), frame
 
 

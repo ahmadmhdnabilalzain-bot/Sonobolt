@@ -287,3 +287,13 @@ def test_a_drumless_dotted_riff_is_not_another_tempo():
         a = int(t * RATE)
         x[a : a + int(0.4 * RATE)] += 0.2 * _tone(330, 0.4, 0.2)[:, None].astype(np.float32)
     assert fc.check_tempo(x.mean(axis=1)[::2].astype(float), 120)[0].passed
+
+
+def test_true_peak_of_a_clipped_master():
+    t = np.arange(20 * RATE) / RATE
+    x = np.clip(5.0 * np.sin(2 * np.pi * 50 * t), -0.5, 0.5)         # most samples share the top level
+    n = np.arange(-16, 16)
+    for at in range(RATE, len(x) - RATE, RATE):                    # signs that push the wave far over it between samples
+        x[at - 16 : at + 16] = 0.5 * np.sign(np.sinc(n + 0.5))
+    x = np.repeat(x[:, None], 2, axis=1).astype(np.float32)
+    assert fc.true_peak_dbtp(x)[0] > 0 and not fc.check_peak(x, RATE, 0.0).passed
