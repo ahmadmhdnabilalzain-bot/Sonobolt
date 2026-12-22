@@ -269,11 +269,24 @@ def test_swing_and_the_pickup_kick_are_heard_at_their_places(library):
         assert abs(bl.attack(env, 2000 + want, RATE) - 2000 - want) / RATE < 0.003, step
 
 
-def test_the_added_layer_itself_sounds_on_the_drum_attacks(library):
-    song = _song(snare=(), drum_gain=0.4, music=0.15)
-    groove = _groove(song)
-    layer = bl.reinforce(groove, song, library=library, force=True).layers["beat"]
-    mine = bl._attack_env(np.pad(layer[:, 0], (4000, 0)), RATE, "kick")
-    for k in range(1, 8):
-        want = int(round(k * song.bar / 2))
-        assert abs(bl.attack(mine, 4000 + want, RATE, 0.075) - 4000 - want) / RATE < bl.MAX_FLAM_S, k
+@pytest.mark.parametrize("early", [0, 300])
+def test_the_added_layer_itself_sounds_on_every_drum_attack(library, early):
+    """Drums and layer timed by one rule, beat 1 of the file included (what leads into it is the end of the loop)."""
+    song = _song(snare=(), drum_gain=0.4, music=0.15, bars=9)
+    song.stems["drums"] = np.roll(song.stems["drums"], -early, axis=0)  # an early drummer: 6.8 ms before the grid
+    layers = {k: song.stems[k][song.at(1) :].copy() for k in ("drums", "bass", "other")}
+    groove = Groove(sum(layers.values()), 8, 1, "stems", 1, 8, layers, {})
+    out = bl.reinforce(groove, song, library=library, force=True)
+    layer, drums = (bl._attack_env(np.pad(x[:, 0], (4000, 0)), RATE, "kick")
+                    for x in (out.layers["beat"], groove.layers["drums"]))
+    for k in range(1, 16):
+        want = 4000 + int(round(k * song.bar / 2)) - early
+        off = bl.attack(layer, want, RATE, 0.075) - bl.attack(drums, want, RATE, 0.075)
+        assert abs(off) / RATE < 0.001, k
+    times = np.array(out.report["beat_layer"]["parts"]["kick"]["hits_s"])[:16]
+    steady = np.arange(16) * song.bar / 2 / RATE
+    assert np.ptp(times - steady) < 0.002, "beat 1 is placed like the others"
+    low = [bl._band(x[:, 0], RATE, *bl.BANDS["kick"]) for x in (groove.layers["drums"], out.audio - groove.audio)]
+    hits = [int(round((k * song.bar / 2))) for k in range(1, 16)]
+    level = [bl._db(np.concatenate([x[a : a + 3528] for a in hits])) for x in (low[0], low[0] + low[1])]
+    assert 0.5 < level[1] - level[0] < 2.3, "the kick rises to 3 dB under the music, from 4.7 dB under"
