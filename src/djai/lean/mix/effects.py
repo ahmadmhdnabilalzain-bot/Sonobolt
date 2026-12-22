@@ -21,6 +21,7 @@ LOW_PASS_HZ = (16000.0, 900.0)  # a blend's low-pass knob on the outgoing song, 
 LOW_PASS_CURVE = 1.0      # ... turned evenly (in octaves)
 # a loop roll over two bars: (beats, times), 4 + 2 + 1 + 1 beats
 ROLL_STEPS = ((2.0, 2), (1.0, 2), (0.5, 2), (0.25, 4))
+LOOP_OVER_DB = 1.0         # ``loop_gain``: my choice, not heard by anyone yet
 ROLL_IN_S, ROLL_OUT_S = 0.001, 0.004
 EFFECT_TAIL_BEATS = 0.0   # how far past the one an effect rings: none, no exception (DJAI-058). ``reason.predict`` reads this
 CUT_SWEEP_XFADE_S = 0.02  # ... dry-to-wet at its start: the filtered start differs from the dry audio for ~15 ms
@@ -84,9 +85,17 @@ def loop_roll(x: np.ndarray, rate: int) -> np.ndarray:
     return out[:len(x)]
 
 
-def word_loop(x: np.ndarray, at: int, beat: float, rate: int) -> np.ndarray:
+def loop_gain(x: np.ndarray, at: int, beat: float) -> float:
+    """How far the repeats of the beat at ``at`` are turned down: a word caught in a loop is often the loudest of its line, and
+    held there it would stand over the song. Level with the two bars before it plus ``LOOP_OVER_DB``; never turned up."""
+    before, loop = x[max(0, at - int(8 * beat)):at], x[at:at + int(beat)]
+    level, own = (float(np.sqrt(np.mean(np.square(z, dtype=np.float64)))) if len(z) else 0.0 for z in (before, loop))
+    return min(1.0, level * 10 ** (LOOP_OVER_DB / 20) / own) if level > 0 and own > 0 else 1.0
+
+
+def word_loop(x: np.ndarray, at: int, beat: float, rate: int, gain: float = 1.0) -> np.ndarray:
     """``x`` with the beat from frame ``at`` (a word's start) repeated to its end: a DJ's one-beat loop button. A loop of a
-    whole beat keeps the drums in step wherever it starts, so it can start on the word."""
+    whole beat keeps the drums in step wherever it starts, so it can start on the word. The word itself plays as sung, its repeats at ``gain``."""
     x = np.asarray(x, np.float32)
     start, tail = int(ROLL_IN_S * rate), int(ROLL_OUT_S * rate)
     word = x[at:at + int(beat) + 1 + tail]
@@ -97,6 +106,7 @@ def word_loop(x: np.ndarray, at: int, beat: float, rate: int) -> np.ndarray:
         piece = word[:b - a + tail].copy()
         if a > at:
             piece[:start] *= np.linspace(0.0, 1.0, start, endpoint=False, dtype=np.float32)[:, None]
+            piece *= np.float32(gain)
         piece[-tail:] *= np.linspace(1.0, 0.0, tail, dtype=np.float32)[:, None]
         out[a:a + len(piece)] += piece
     return out[:len(x)]

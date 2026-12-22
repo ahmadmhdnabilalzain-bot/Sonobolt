@@ -11,7 +11,7 @@ from djai.lean import groove_deck as gd
 from djai.lean.groove_types import Edit, Groove, Song
 from djai.lean.mix import plan, render
 from djai.lean.mix.deck import REGULAR, ROLL, WORD_LOOP
-from djai.lean.mix.effects import loop_roll, lp_sweep, word_loop
+from djai.lean.mix.effects import loop_gain, loop_roll, lp_sweep, word_loop
 
 RATE = 8000
 BPM = 120
@@ -151,6 +151,17 @@ def test_a_word_loop_repeats_the_beat_from_the_word_and_keeps_what_was_before_it
     for k in range(int((len(x) - at) / beat)):
         a, b = at + round(k * beat), at + round((k + 1) * beat)
         assert np.allclose(y[a + skip:b], x[at + skip:at + b - a], atol=1e-6), k
+
+
+def test_a_loud_word_is_held_near_the_level_of_its_line_and_a_quiet_one_is_not_raised():
+    x = np.full((4 * BAR, 2), 0.1, np.float32)
+    at, beat = 3 * BAR, BAR / 4
+    x[at:at + int(beat)] = 0.4
+    assert loop_gain(x, at, beat) == pytest.approx(0.25 * 10 ** (1 / 20), rel=1e-3)
+    y = word_loop(x, at, beat, RATE, 0.5)
+    assert np.abs(y[at + 50:at + 60]).max() == pytest.approx(0.4) and np.abs(y[at + int(1.5 * beat)]).max() == pytest.approx(0.2)
+    x[at:at + int(beat)] = 0.05
+    assert loop_gain(x, at, beat) == 1.0
 
 
 def _heard(song, *beats_before_exit_and_word):
