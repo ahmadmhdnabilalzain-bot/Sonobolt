@@ -284,3 +284,13 @@ def test_control_characters_in_tags_do_not_break_the_xml(tmp_path):
     rep = groove_export.export(_edit(_noise(1.0, 0.1)), tagged, tmp_path / "out", recheck=False)
     doc = ET.parse(groove_export.rekordbox_xml([rep], tmp_path / "rb.xml"))
     assert doc.find("COLLECTION/TRACK").get("Name") == "bad name"
+
+
+def test_beat_one_is_where_the_report_says_in_the_decoded_mp3(tmp_path):
+    for rate in (44100, 48000):
+        audio = np.zeros((rate * 2, 2), np.float32)
+        audio[rate // 100 : rate // 100 + 400] = _noise(1.0, 0.3)[:400]
+        edit = Edit(audio, 124.0, beat0=rate // 100, entry=rate, intro_bars=8, rate=rate)
+        rep = groove_export.export(edit, _source(tmp_path, cover=False), tmp_path / str(rate), recheck=False)
+        onset = int(np.argmax(np.abs(audio_io.load(rep["path"])[:, 0]) > 0.05))
+        assert abs(onset / RATE - rep["beat1_s"]) < 0.001
