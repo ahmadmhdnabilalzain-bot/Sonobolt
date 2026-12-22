@@ -1231,6 +1231,7 @@ def _build(
         rep["grid"] = {k: measured.get(k) for k in ("median_offset_ms", "drift_ms", "switch_step_ms", "windows_judged",
                                                     "share_within_10ms", "source")}
     rep["grid_picture"] = _grid_picture(measured, target, out_dir / f"{song_path.stem}_grid.png", edit, warnings)
+    rep["reference_match"] = _reference_match(target, edit, trace)  # information only (DJAI-495)
     warnings += [c.why for c in final if c.why.startswith("Warning:")]
     only_warn = getattr(_module("file_check"), "WARNING_ONLY", ())
     failed = [c.why for c in failures(final)]
@@ -1266,6 +1267,21 @@ def beat_added(groove: Groove) -> str:
     if runs:
         return "under bars " + ", ".join(f"{r['bars'][0]}-{r['bars'][-1]} ({r.get('source', '?')})" for r in runs)
     return "kick/clap layer" if (groove.report.get("beat_layer") or {}).get("added") else "none"
+
+
+def _reference_match(audio: Path, edit: Edit, trace: list) -> dict:
+    """The delivered file beside the reference intros. It never changes the build: an error is recorded as the result."""
+    with _stage(trace, "reference_match") as line:
+        try:
+            result = _module("reference_match").compare(
+                audio_io.load(audio, edit.rate), edit.rate, edit.bpm, edit.beat0 / edit.rate, edit.intro_bars)
+            summary = result["summary"]
+            line.update(decision=f"{summary['inside']} of {summary['measured']} inside",
+                        reason=", ".join(summary["outside"]) or None)
+        except Exception as exc:  # not "failed": that word names the stage a refusal is blamed on
+            result = {"error": f"{type(exc).__name__}: {exc}"}
+            line.update(decision="not compared", reason=result["error"])
+    return result
 
 
 def _grid_picture(measured: dict | None, audio: Path, png: Path, edit: Edit, warnings: list) -> str | None:
