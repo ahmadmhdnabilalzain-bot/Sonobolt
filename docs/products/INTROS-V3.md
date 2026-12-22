@@ -67,3 +67,18 @@ the same place in the chord cycle as the bar where the song enters (12 of 14 mea
    intro.
 4. The voice does not come from nowhere: a pickup before the bar line is heard with the song's own music under it, and
    the last bar leads into it (the song's own lead-in, else a fill or riser). Bars 1 to 7 have no voice.
+
+## Opening and verse 1 (DJAI-481, DJAI-483)
+
+These rules come before "Phrase" where they differ.
+
+1. Verse 1 is never cut, moved or skipped. The section map (lyrics matched to the file) says where it starts; the first
+   sustained sung phrase is the fallback, and the report says which one was used.
+2. The song's own opening is the first choice of material for our 8 bars. Exactly 8 bars: played as it is. Shorter: the
+   opening is extended to 8 with its own phrase. Longer: the last 8 bars, running into verse 1 without a cut (whole
+   opening against last 8 is an open question to the owner).
+3. Where the opening has no full beat, a beat is added under it: the song's own drum bars first, a made beat only when the
+   song has no drums. Its melody is not replaced by a loop from later in the song.
+4. A verse 1 without drums gets the same beat under it, from its first bar until the song's own drums enter, so the beat
+   does not stop when the voice starts. A short break (up to 2 bars) that the song itself has is left alone.
+5. A song that starts with the voice has no opening: our 8 bars are built by the "Phrase" rules.

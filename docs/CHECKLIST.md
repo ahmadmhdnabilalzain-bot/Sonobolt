@@ -544,3 +544,6 @@ Includes track analysis.
 - [ ] DJAI-478 Owner, 21 Dec: our intro replaces the song's own instrumental opening; the song enters at its first sung phrase. In progress.
 - [ ] DJAI-479 Owner, 22 Dec: three V3 intros rejected (loop cut mid-phrase, melody cropped, voice sudden). Phrase rules added to INTROS-V3. In progress.
 - [ ] DJAI-480 Owner, 22 Dec: parallel work in separate Sonnet sessions, song runs on RunPod. In use.
+- [ ] DJAI-481 Owner, 22 Dec: never skip verse 1 or the song's own opening; add a beat where they have none. In progress.
+- [ ] DJAI-482 Owner, 22 Dec: mixes keep the song's order (verse 1, chorus 1, verse 2, switch in chorus 2); chorus-first dropped. In progress.
+- [ ] DJAI-483 Owner, 22 Dec: lyrics-based section map feeds the intro engine. In progress.
