@@ -371,27 +371,32 @@ def prompt_for(geo: Geometry, start_s: float, end_s: float) -> str:
     return PROMPT.format(bpm=geo.bpm, times=times, types=types)
 
 
+def _number(value, low: float, high: float) -> float:
+    """``value`` clamped; ``low`` when it is no number, because a fault with a garbled place is still a claimed fault."""
+    try:
+        number = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return float(low)
+    return float(low) if np.isnan(number) else float(min(max(number, low), high))
+
+
 def parse_findings(answer: dict, geo: Geometry) -> list[dict]:
-    """The model's list made safe: known type, numbers clamped, anything malformed dropped."""
+    """The model's list made safe: known type, numbers clamped. No claim is dropped: an empty list reads as a pass."""
     out = []
-    for item in answer.get("findings") or [] if isinstance(answer, dict) else []:
-        try:
-            kind = item["type"] if item["type"] in FAULTS else "other"
-            bar = int(min(max(float(item.get("bar", 1)), 1), geo.intro_bars + 8))
-            out.append(
-                {
-                    "type": kind,
-                    "bar": bar,
-                    "beat": float(min(max(float(item.get("beat", 1)), 1), 4.99)),
-                    "what": str(item.get("what", ""))[:300],
-                    "sure": float(min(max(float(item.get("sure", 0)), 0), 1)),
-                    "severity": int(min(max(float(item.get("severity", 1)), 1), 3)),
-                    "cause": str(item.get("cause") or FAULTS[kind][2])[:300],
-                    "fix": str(item.get("fix") or FAULTS[kind][3])[:300],
-                }
-            )
-        except (KeyError, TypeError, ValueError):
-            continue
+    for item in answer["findings"]:
+        kind = item["type"] if isinstance(item["type"], str) and item["type"] in FAULTS else "other"
+        out.append(
+            {
+                "type": kind,
+                "bar": int(_number(item.get("bar"), 1, geo.intro_bars + 8)),
+                "beat": _number(item.get("beat"), 1, 4.99),
+                "what": str(item.get("what", ""))[:300],
+                "sure": _number(item.get("sure"), 0, 1),
+                "severity": int(_number(item.get("severity"), 1, 3)),
+                "cause": str(item.get("cause") or FAULTS[kind][2])[:300],
+                "fix": str(item.get("fix") or FAULTS[kind][3])[:300],
+            }
+        )
     return out
 
 

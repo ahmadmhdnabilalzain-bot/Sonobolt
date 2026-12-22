@@ -135,7 +135,7 @@ def test_measured_claims_need_no_second_call_and_request_has_no_file_name(tmp_pa
     x[int(GEO.at(3) * SR)] += 0.6
     ask = scripted([finding("click", 3), finding("dropout", 6), {"type": "click", "bar": "?"}])
     out = ea.listen(write(tmp_path, x), BPM, BARS, ask=ask)
-    assert [(f["type"], f["status"]) for f in out["findings"]] == [("click", "confirmed")]
+    assert {(f["type"], f["status"], f["bar"]) for f in out["findings"]} == {("click", "confirmed", 3)}
     assert [f["type"] for f in out["rejected"]] == ["dropout"] and out["possible"] == []
     assert out["calls"] == len(ask.prompts) == 1 and out["tokens"] == 100
     assert "secret" not in ask.prompts[0]
@@ -352,3 +352,16 @@ def test_stereo_that_cancels_in_mono_is_not_a_pass(tmp_path, monkeypatch):
     sf.write(tmp_path / "a.wav", np.stack([x, -x], 1), SR, subtype="FLOAT")
     out = ea.verify(tmp_path / "a.wav", bpm=BPM, intro_bars=BARS)
     assert out["status"] == "not_heard" and "silent" in out["reason"] and sent == []
+
+
+@pytest.mark.parametrize("odd", [{"bar": "3-4"}, {"bar": None}, {"bar": float("nan")}, {"bar": 10 ** 400}, {"beat": "and"},
+                                 {"beat": float("nan")}, {"sure": "high"}, {"sure": float("nan")}, {"severity": "bad"}])
+def test_a_claim_with_an_unreadable_number_is_kept_with_safe_numbers(tmp_path, odd):
+    ask = scripted([{**finding("clash", 3), **odd}], [])
+    out = ea.listen(write(tmp_path, loop()), BPM, BARS, ask=ask)
+    assert [f["type"] for f in out["possible"]] == ["clash"]
+    json.dumps(out, allow_nan=False)
+
+
+def test_a_claim_with_an_unreadable_type_is_kept_as_another_fault():
+    assert [f["type"] for f in ea.parse_findings({"findings": [{"type": ["click"], "bar": 2}]}, GEO)] == ["other"]
