@@ -531,3 +531,16 @@ def test_a_voice_held_from_the_entry_to_a_late_line_is_found(sung, line, held):
 def test_a_call_and_a_long_wait_are_not_held_singing():
     song = make_song(32, lambda k: FULL + (("vocals",) if k == 8 or k >= 16 else ()))
     assert gl.held_voice(song, 8, 16.0) is None
+
+
+def test_a_bar_of_the_own_opening_can_be_asked_for_without_its_voice():
+    song = make_song(32, lambda k: FULL + (("vocals",) if k == 3 or k >= 8 else ()))
+    faint = song.at(3), song.at(4)
+    song.stems["vocals"][faint[0] : faint[1]] *= 0.1
+    song.mix[:] = sum(song.stems.values())
+    kept = gl.build(song, entry_bar=8)
+    gone = gl.build(song, entry_bar=8, unvoiced=[3])
+    assert kept.report["voice_replaced_bars"] == [] and gone.report["voice_replaced_bars"] == [3]
+    a, b = int(round(3 * song.bar)) + 4000, int(round(4 * song.bar)) - 4000
+    voice = song.stems["vocals"][faint[0] + 4000 : faint[1] - 4000]
+    assert np.sum(gone.audio[a:b] * voice) < 0.25 * np.sum(kept.audio[a:b] * voice)

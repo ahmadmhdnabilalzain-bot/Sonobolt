@@ -878,3 +878,12 @@ def test_the_singing_starts_where_the_voice_is_held_unless_a_scene_was_there(stu
     song = _long_song()
     song.report.update(first_real={"at": 9.5, "s": 19.0}, scene=scene)
     assert groove_build.sung_from(song, types.SimpleNamespace(entry_bar=8), None) == (True, onset)
+
+
+@pytest.mark.parametrize("residue,offered", [(-10.0, True), (-30.0, False)])
+def test_a_leftover_voice_in_the_own_opening_offers_a_rung_without_it(stubs, monkeypatch, residue, offered):
+    monkeypatch.setattr(groove_build, "_vocal_residues", lambda song, groove: [-60.0, residue])
+    report = {"continuous": True, "tier": "o", "segments": [[0, 8, "lead"]]}
+    groove = Groove(np.zeros((8, 2), np.float32), 8, 8, "mix", 0, 8, {}, report)
+    labels = [r[0] for r in groove_build.ladder(None, groove, groove, [], 0)]
+    assert ("unvoiced" in labels) is offered

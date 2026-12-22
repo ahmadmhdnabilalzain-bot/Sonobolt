@@ -62,6 +62,7 @@ HELPS = {
         "switch_on_bar", "intro_level", "intro_bass", "intro_steady", "intro_gaps", "clicks", "mono_bass"},
     "straight": {"intro_steady", "intro_gaps", "clicks", "true_peak"},
     "added_beat": {"intro_level", "intro_steady", "intro_gaps"},
+    "unvoiced": {"intro_vocal"},
 }
 GRID_CHECKS = ("grid_drift", "grid_offset", "grid_switch")      # grid_view.verdict
 STEM_GAIN_MAX_DB = 6.0  # a larger fitted stem gain is not a separator's level change: these are not the song's stems
@@ -531,23 +532,31 @@ def _pickup_frames(song: Song, groove: Groove) -> int:
     return min(int(round((beats + pad) * song.bar / BEATS)), int(song.bar) - 1)
 
 
+def _vocal_residues(song: Song, groove: Groove) -> list[float]:
+    """Every intro bar's leftover vocal (``stem_clean.residue_db``: what the vocal stem explains of the groove)."""
+    if groove.window_bar is None:
+        return []
+    loops = _module("groove_loop")
+    vocals = loops.render_like(song.stems["vocals"], song, groove)
+    vocals = vocals * np.float32(groove.report.get("stem_gain", 1.0))
+    residue_db = _module("stem_clean").residue_db
+    out = []
+    for i in range(groove.n_bars):
+        a, b = int(round(i * song.bar)), int(round((i + 1) * song.bar))
+        if i == groove.n_bars - 1:
+            b -= _pickup_frames(song, groove)                   # the voice leading into verse 1 is meant to be there
+        out.append(residue_db(groove.audio[a:b], vocals[a:b], song.rate))
+    return out
+
+
 def vocal_check(song: Song, groove: Groove) -> Check:
     """The worst intro bar's leftover vocal (``stem_clean.residue_db``: what the vocal stem explains of the groove),
     against ``VOCAL_LIMIT_DB``. The chosen pickup is added later by finishing and is not part of the groove. It cannot
     see a voice the separator left out of the vocal stem."""
     worst, bar_no = -60.0, 1
-    if groove.window_bar is not None:
-        loops = _module("groove_loop")
-        vocals = loops.render_like(song.stems["vocals"], song, groove)
-        vocals = vocals * np.float32(groove.report.get("stem_gain", 1.0))
-        residue_db = _module("stem_clean").residue_db
-        for i in range(groove.n_bars):
-            a, b = int(round(i * song.bar)), int(round((i + 1) * song.bar))
-            if i == groove.n_bars - 1:
-                b -= _pickup_frames(song, groove)                   # the voice leading into verse 1 is meant to be there
-            value = residue_db(groove.audio[a:b], vocals[a:b], song.rate)
-            if value > worst:
-                worst, bar_no = value, i + 1
+    for i, value in enumerate(_vocal_residues(song, groove)):
+        if value > worst:
+            worst, bar_no = value, i + 1
     passed = bool(worst <= VOCAL_LIMIT_DB)
     why = (f"Leftover vocal in the intro: {-worst:.0f} dB under the groove at bar {bar_no} "
            f"(it must be at least {-VOCAL_LIMIT_DB:.0f} dB under).")
@@ -758,6 +767,17 @@ def ladder(song: Song, groove: Groove, loop: Groove | None, trace: list, seed: i
                 "next_window",
                 lambda: _with_beat(
                     song, _cleaned(song, _window_groove(song, loop, others[0]), trace), trace, seed, swap=False
+                ),
+                "auto",
+            )
+    if loop is not None and loop.report.get("tier") == "o":
+        sung = [i for i, v in enumerate(_vocal_residues(song, loop)) if v > VOCAL_LIMIT_DB]
+        if sung:                              # a faint voice the loop stage took for an instrument: take it out too
+            yield (
+                "unvoiced",
+                lambda: _with_beat(
+                    song, _module("groove_loop").build(song, n_bars=loop.n_bars, unvoiced=sung, **_verse(song),
+                                                       **_scene(song)), trace, seed, swap=False
                 ),
                 "auto",
             )

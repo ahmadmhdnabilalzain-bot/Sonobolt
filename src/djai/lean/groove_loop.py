@@ -1421,11 +1421,12 @@ def _replacement(ph: "_Phrases") -> list[dict]:
 
 def build(
     song: Song, *, n_bars: int = 8, entry_bar: int | None = None, window: dict | None = None, verse_bar: int | None = None,
-    opening_from: int | None = None,
+    opening_from: int | None = None, unvoiced: list[int] | None = None,
 ) -> Groove:
     """The intro: the best window looped to ``n_bars`` bars at the song's own level. ``window`` asks for a given one
     instead: ``{"window_bar", "window_bars"[, "source"]}``, so an entry of ``report["candidates"]`` can be passed
-    back. Raises ``ValueError`` for a song too short to hold a two-bar window or a window that does not fit."""
+    back. ``unvoiced``: intro bars (0 = first) of the song's own opening to play without their voice, whatever the
+    loop stage heard there. Raises ``ValueError`` for a song too short to hold a two-bar window or a window that does not fit."""
     if song.bars < 2 or n_bars < 2:
         raise ValueError("the groove loop needs at least two bars of song and of intro")
     song, stem_gain, stem_miss = match_stems(song)
@@ -1443,6 +1444,8 @@ def build(
     replaced = _replacement(ph) if window is None and _silent_start(ph) else []
     opening = ph.opening() if window is None and not replaced else None
     if opening is not None:
+        sources = [w + i for w, k, _ in opening for i in range(k)]
+        ph.heard[[sources[i] for i in unvoiced or ()]] = True
         ranked = [ph.evaluate("o", opening)]
     elif replaced:
         ranked = replaced

@@ -94,3 +94,5 @@ These rules come before "Phrase" where they differ.
    8 bars come from the song by the "Phrase" rules (DJAI-487). Without matched lyrics nothing voiced is cut.
 8. A voice in the song's own opening that is not verse 1 (called-out words, "oh/ah") is removed from our 8 bars. No matched
    lyric line may be sung before the entry or lose its voice: such a file fails (DJAI-489).
+   A faint voice the loop stage read as an instrument, and the finished file's vocal check still finds, is taken out of
+   those bars too.
