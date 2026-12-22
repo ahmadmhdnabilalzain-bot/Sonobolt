@@ -112,8 +112,10 @@ FALL_LIFT_TO_DB = 1.0  # it is raised to this far under them,
 FALL_MAX_LIFT_DB = 6.0  # by no more than this
 HOLE_UNDER_DB = -45.0  # as ``file_check``: 10 ms this far under the intro's level is silence,
 HOLE_S = 0.13  # ... and this long of it (the check says 0.15; its frames fall elsewhere) is heard as a dropout
-TAME_MAX_DB = 6.0  # hits of an intro that hold the whole file under its loudness come down by no more than this
-TAME_STEPS = 4
+TAME_MAX_DB = 7.0  # hits of an intro that hold the whole file under its loudness come down by no more than this
+TAME_WORTH_LU = 1.0  # ... and only when the whole file comes at least this much nearer to its loudness
+TAME_SPLIT_HZ = 120.0  # the bass and the rest each keep their level: one gain on both would thin the bass
+TAME_STEPS = 8
 REPAIRS = ("hand_over", "even_bars", "fill_holes", "heard_level", "lift")  # of the intro; each kept only if no file check gets worse
 FILL_GAIN = (0.2, 2.0)  # a borrowed beat takes the level of the bar it goes into
 HOLE_TAIL_DB = -30.0  # the ring of the beat before it, this far under the intro, where no drums can fill the hole
@@ -839,34 +841,38 @@ def nudge_intro(audio: np.ndarray, entry: int, beat: float, db: float) -> np.nda
 
 def tame_hits(audio: np.ndarray, entry: int, rate: int, ceiling_db: float) -> tuple[np.ndarray, float]:
     """``(audio, dB)``: the hits of the intro (up to frame ``entry``) brought down to ``ceiling_db``, by ``TAME_MAX_DB``
-    at most, and the intro's level kept. The song after it is untouched. 0 dB: nothing to do."""
+    at most, and the intro's level and its bass kept. The song after it is untouched. 0 dB: nothing to do."""
     intro = audio[:entry]
-    envelope, level, makeup = peak_envelope(intro), _db(intro), 0.0
-    over = min(_db_of(envelope.max()) - ceiling_db, TAME_MAX_DB)
+    over = min(true_peak_db(intro) - ceiling_db, TAME_MAX_DB)
     if over <= 0:
         return audio, 0.0
-    ceiling = float(envelope.max()) * 10 ** (-over / 20)
-    for _ in range(TAME_STEPS):  # what limiting takes off the level is put back, which limits a little more
-        gain = np.float32(10 ** (makeup / 20))
-        out = intro * gain * smooth_gain(envelope * gain, ceiling, rate)[:, None]
-        makeup += level - _db(out)
+    ceiling = 10 ** ((true_peak_db(intro) - over) / 20)
+    split = butter(2, TAME_SPLIT_HZ, "lowpass", fs=rate, output="sos")
+    low = sosfiltfilt(split, intro, axis=0).astype(np.float32)
+    high = intro - low
+    low_db = high_db = 0.0
+    for _ in range(TAME_STEPS):  # what limiting takes off either band is put back, which limits a little more
+        out = low * np.float32(10 ** (low_db / 20)) + high * np.float32(10 ** (high_db / 20))
+        out *= smooth_gain(peak_envelope(out), ceiling, rate)[:, None]
+        out_low = sosfiltfilt(split, out, axis=0)
+        low_db += _db(low) - _db(out_low)
+        high_db += _db(high) - _db(out - out_low)
     return np.concatenate([out, audio[entry:]]), round(float(over), 2)
-
-
-def _db_of(peak: float) -> float:
-    return float(20 * np.log10(peak + 1e-12))
 
 
 def _to_standard(audio: np.ndarray, entry: int, rate: int) -> tuple[np.ndarray, dict, float]:
     """``to_standard``; when peaks keep the file under the target and the intro's hits are the highest of them, once more
-    with those tamed, so a drum intro neither holds the whole song down nor sinks under it in the limiter. The last value
-    is ``tame_hits``' dB."""
+    with those tamed, so a drum intro neither holds the whole song down nor sinks under it in the limiter. Kept only when
+    it is worth it (``TAME_WORTH_LU``). The last value is ``tame_hits``' dB."""
     out, level = to_standard(audio, rate)
     if not level["capped"] or true_peak_db(audio[:entry]) <= true_peak_db(audio[entry:]):
         return out, level, 0.0
     fits = CEILING_DBTP - CODEC_MARGIN_DB - (TARGET_LUFS - level["before_lufs"])  # needs no limiting at the target
     tamed, over = tame_hits(audio, entry, rate, fits)
-    return (*to_standard(tamed, rate), over)
+    after, reached = to_standard(tamed, rate)
+    if reached["after_lufs"] - level["after_lufs"] < TAME_WORTH_LU:
+        return out, level, 0.0
+    return after, reached, over
 
 
 def publish(edit: Edit, level_nudge_db: float = 0.0) -> Edit:

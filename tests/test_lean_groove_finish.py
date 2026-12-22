@@ -561,7 +561,29 @@ def test_a_drum_intro_does_not_hold_the_whole_song_down():
     out, over = gf.tame_hits(audio, len(intro), rate, gf.true_peak_db(song))
     assert over > 1.0
     assert gf.true_peak_db(out[: len(intro)]) <= gf.true_peak_db(song) + 0.05
-    assert abs(gf._db(out[: len(intro)]) - gf._db(intro)) < 0.1
+    assert abs(gf._db(out[: len(intro)]) - gf._db(intro)) < 0.5
     np.testing.assert_array_equal(out[len(intro) :], song)
     same, none = gf.tame_hits(np.concatenate([song[:rate] * 0.5, song]), rate, rate, gf.true_peak_db(song))
     assert none == 0.0 and same.shape == (5 * rate, 2)
+
+
+def test_hits_are_tamed_only_when_the_file_gets_louder_by_it(monkeypatch):
+    calls = []
+
+    def standard(audio, rate):
+        calls.append(audio)
+        return audio, {"capped": len(calls) == 1, "before_lufs": -20.0, "after_lufs": -17.0 if len(calls) == 1 else second}
+
+    monkeypatch.setattr(gf, "to_standard", standard)
+    audio = np.concatenate([_noise(2, 0.8), _noise(2, 0.1)])
+    for second, kept in ((-16.8, False), (-14.0, True)):
+        calls.clear()
+        out, level, over = gf._to_standard(audio, len(audio) // 2, 44100)
+        assert len(calls) == 2 and (over > 0) is kept
+        assert level["after_lufs"] == (second if kept else -17.0)
+        assert np.array_equal(out, audio) is not kept
+
+
+def _noise(seconds: int, peak: float) -> np.ndarray:
+    x = np.random.default_rng(8).standard_normal((seconds * 44100, 2)).astype(np.float32)
+    return x * (peak / np.abs(x).max())
