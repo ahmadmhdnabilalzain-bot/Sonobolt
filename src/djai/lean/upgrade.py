@@ -21,8 +21,8 @@ read from ``analysis_v1.json`` (``read_v1``).
 
 Grid steps: ``build_grid`` (Beat This! final0) -> ``refine_grid`` (tempo curve,
 optional second tracker ``small0`` and drum-stem onsets) -> whole-grid shift
-to the drum transients (``snap_offset``, without the kick half-bar override
-of ``analyze.snap_grid_to_drums``) -> bar phase from ``downbeat.decide_phase`` (weighted vote).
+to the drum transients (``analyze.snap_grid_to_drums`` rule, without its kick
+half-bar override) -> bar phase from ``downbeat.decide_phase`` (weighted vote).
 
 Bar numbering: v2 bar ``k`` starts ``bar_offset_vs_v1["beats"]`` beats after
 v1 bar ``k + bar_offset_vs_v1["bars"]``; ``bar_map_v1_to_v2[b]`` is the v2 bar
@@ -44,7 +44,6 @@ from . import downbeat as D
 from . import waveform as W
 from .analysis import beat_grid as BG
 from .analysis import attack as AT
-from .analysis.attack import attack_times
 from .analysis import downbeat_evidence as DE
 from .analysis import gridaudit as GQ
 from .analysis import phase_hist, tempo_acf
@@ -74,38 +73,22 @@ QA_LIMITS = {
 }
 
 
-HIT_WINDOW_S = 0.08        # a drum hit belongs to a beat when it is this close
-ATTACK_SEARCH_MS = 25.0    # the hit's start is looked for this far around its envelope peak (the peak is 4-15 ms late)
-
-
-def drum_hit_offsets(beats: np.ndarray, drums: np.ndarray, rate: int) -> np.ndarray:
-    """``hit start - beat`` (s) for every beat with a strong drum hit within ``HIT_WINDOW_S``.
-
-    Two steps, because one detector cannot do both: the onset envelope finds which hit belongs to the beat, but its
-    peak comes 4-15 ms after the hit starts, more on a higher noise floor (93 ms analysis window on a dB scale), so
-    the time is read from the energy rise of the signal itself (``analysis.attack``, within a few ms)."""
+def snap_offset(grid: Grid, drums: np.ndarray, rate: int) -> tuple[Grid, dict]:
+    """Whole-grid shift to the median offset of the strongest drum hits within
+    +-80 ms (same rule as ``analyze.snap_grid_to_drums``, without the kick
+    half-bar override -- the phase vote replaces it)."""
     import librosa      # deferred: librosa is heavy, only the drum-snap path needs it
 
-    mono = drums.mean(axis=1)
     sr = 22050
-    env = librosa.onset.onset_strength(y=librosa.resample(mono, orig_sr=rate, target_sr=sr), sr=sr, hop_length=110)
+    d = librosa.resample(drums.mean(axis=1), orig_sr=rate, target_sr=sr)
+    env = librosa.onset.onset_strength(y=d, sr=sr, hop_length=110)
     times = np.arange(len(env)) * 110 / sr
     thr = np.percentile(env, 90)
-    near, peaks = [], []
-    for t in beats:
-        lo, hi = np.searchsorted(times, t - HIT_WINDOW_S), np.searchsorted(times, t + HIT_WINDOW_S)
+    offs = []
+    for t in grid.beats:
+        lo, hi = np.searchsorted(times, t - 0.08), np.searchsorted(times, t + 0.08)
         if hi - lo >= 5 and env[lo:hi].max() >= thr:
-            near.append(t)
-            peaks.append(times[lo + int(np.argmax(env[lo:hi]))])
-    starts = attack_times(mono, rate, np.array(peaks, float), search_ms=ATTACK_SEARCH_MS)
-    found = ~np.isnan(starts)
-    return starts[found] - np.array(near, float)[found]
-
-
-def snap_offset(grid: Grid, drums: np.ndarray, rate: int) -> tuple[Grid, dict]:
-    """Whole-grid shift to the median start of the strongest drum hits near the beats (``drum_hit_offsets``). Not
-    applied under 50 hits, an inter-quartile range of 20 ms or more, or a shift above 50 ms."""
-    offs = drum_hit_offsets(grid.beats, drums, rate)
+            offs.append(times[lo + int(np.argmax(env[lo:hi]))] - t)
     info = {"drum_hits": len(offs), "applied": False}
     if len(offs) >= 50:
         off = float(np.median(offs))
