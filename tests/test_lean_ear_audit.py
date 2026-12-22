@@ -147,6 +147,7 @@ def test_measured_claims_need_no_second_call_and_request_has_no_file_name(tmp_pa
 @pytest.mark.parametrize("second, kept, maybe", [
     ([finding("clash", 1)], ["clash"], ["watery"]),       # repeated: a fault; the other is outside the one confirm clip
     ([], [], ["clash", "watery"]),
+    ([finding("leftover_vocal", 1)], [], ["clash", "watery"]),       # another kind of fault confirms nothing
 ])
 def test_unmeasurable_claims_get_one_confirming_call(tmp_path, second, kept, maybe):
     ask = scripted([{**finding("clash", 3), "severity": 3}, finding("watery", 7)], second)
