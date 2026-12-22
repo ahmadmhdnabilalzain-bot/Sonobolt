@@ -209,6 +209,30 @@ def test_underlay_replaces_the_songs_sparse_drums_so_no_hit_is_doubled():
     np.testing.assert_allclose(out["audio"][song.at(8) :], 0, atol=1e-6)
 
 
+@pytest.mark.parametrize("left, kick, kept", [(0.12, (), True), (0.01, (), False), (0.12, (0, 8), False)])
+def test_own_hats_that_leave_a_copy_in_the_music_stay_whole(left, kick, kept):
+    """Song 21: a busy hat pattern half in the drum stem, half in the music; taking the stem out left a ghost of it."""
+    song = _late_drums()
+    line = song.at(8)
+    hats = _song(kick=kick, snare=(), hat=(1, 3, 6, 7, 9, 11, 14, 15), bars=8).stems["drums"][:line]
+    drums = song.stems["drums"].copy()
+    drums[:line] = 0.3 * hats
+    song.stems["drums"] = drums
+    other = next(k for k in song.stems if k not in ("drums", "bass", "vocals"))
+    music = song.stems[other].copy()
+    music[:line] += left * 0.3 * hats
+    song.stems[other] = music
+    song.mix = sum(song.stems.values())
+    out = bl.underlay(song, list(range(8)))
+    run = out["report"]["runs"][0]
+    assert ("own_hats_kept" in run) is kept
+    a, b = song.at(2), song.at(6)
+    high = [bl._band(bl._mono(x[a:b]), RATE, 7000.0, None) for x in (song.mix, song.mix + out["audio"])]
+    if kept:                                                # as loud as in the song, and our beat is under them
+        assert np.std(high[1]) >= 0.95 * np.std(high[0])
+        assert np.abs(out["audio"][a:b]).max() > 0.05
+
+
 def test_bars_without_a_kick_are_thin_and_alternating_bars_are_no_break():
     song = _song(bars=16)
     low = bl._band(bl._mono(song.stems["drums"]), RATE, 35.0, 130.0)

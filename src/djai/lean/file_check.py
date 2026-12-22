@@ -52,6 +52,7 @@ STRAY_CORR = 0.35  # a repeat weaker than this proves nothing
 STRAY_RATIO = 0.6  # the 4- and 8-beat repeats against the best one; 13 synthetic 4/4 patterns stay over 0.95
 STRAY_KICK = 0.5  # kick attacks against the file's usual (compressed: 20 dB under): a drumless riff repeats as it likes
 JUDGED_MIN = 0.3  # below this share of windows the tempo is "not verified", which fails
+BACKBEAT_CLEAR = 0.5  # one side of the beat at most half the other: else the mid band alone does not place the backbeat
 START_LIMIT_MS = 20.0  # first sound: beat 1 belongs at 10 ms (INTROS-V3), decoding already removes the MP3 delay
 START_BEAT_MS = 60.0  # how near the file's start the folded beat of the first bars must peak (an onset reads late)
 START_ONE_SIDE = 0.35  # low hits on and between the beats: the smaller under this share of the larger is not a drum
@@ -441,7 +442,8 @@ def check_start(mono: np.ndarray, bpm: float) -> Check:
     The beat is placed by the low drum first: the low band's rises of the first 32 beats, folded to one beat, on the
     start and half a beat later. One side clearly stronger (``START_ONE_SIDE``) decides, unless the backbeat (the mid
     hits that differ between odd and even beats: clap, snare) and the mid band as a whole both say the opposite. Low hits on both sides (a kick and an
-    off-beat bass) are settled by the backbeat only. Otherwise the check is not judged.
+    off-beat bass) are settled by the backbeat only, and
+    not at all when a fill leaves the mid band in doubt (``BACKBEAT_CLEAR``) and the top band says the opposite. Otherwise the check is not judged.
 
     Limits: set on synthetic patterns. A bass about three times louder than the kick is taken for the kick, and
     without a clap or snare nothing corrects that. A file half a beat off with a clap on the off-beat and nothing
@@ -464,7 +466,16 @@ def check_start(mono: np.ndarray, bpm: float) -> Check:
     def near(profile, at):
         return float(profile[np.arange(at - reach, at + reach + 1) % BEAT_BINS].max())
 
-    low, mid = (beat_folds(band_rise(cut, *band)[None], bpm)[0] for band in BANDS[:2])
+    def backbeat(folds):
+        """The side of the beat the hits that differ between odd and even beats fall on, and how clearly (0 to 1)."""
+        pairs = len(folds) // 2 * 2                                     # medians: no lone sounds
+        apart = np.abs(np.median(folds[:pairs:2], axis=0) - np.median(folds[1:pairs:2], axis=0))
+        on, off = near(apart, 0), near(apart, half)
+        if apart.max() <= BACKBEAT_MIN * folds.mean(axis=0).max() or max(on, off) < apart.max() * 0.999:
+            return None, 0.0
+        return ("on" if on >= off else "half"), 1.0 - min(on, off) / max(on, off)
+
+    low, mid, high = (beat_folds(band_rise(cut, *band)[None], bpm)[0] for band in BANDS)
     profile = low.mean(axis=0)
     on, off = near(profile, 0), near(profile, half)
     drum = None
@@ -473,13 +484,11 @@ def check_start(mono: np.ndarray, bpm: float) -> Check:
             drum = "on" if on > off else "half"
         else:
             drum = "both"
-    pairs = len(mid) // 2 * 2
-    apart = np.abs(np.median(mid[:pairs:2], axis=0) - np.median(mid[1:pairs:2], axis=0))  # medians: no lone sounds
-    back = None
-    if apart.max() > BACKBEAT_MIN * mid.mean(axis=0).max():
-        back_on, back_off = near(apart, 0), near(apart, half)
-        if max(back_on, back_off) >= apart.max() * 0.999:
-            back = "on" if back_on >= back_off else "half"
+    back, clear = backbeat(mid)
+    if back and clear < BACKBEAT_CLEAR:     # a drum fill between the beats is about as loud as the clap
+        above, clear = backbeat(high)
+        if clear >= BACKBEAT_CLEAR and above != back:
+            back = None                     # the top end clearly says the other side: not told, rather than guessed
     mids = mid.mean(axis=0)
     mid_side = "on" if near(mids, 0) > near(mids, half) else "half"
     late = int(np.argmax(profile)) / BEAT_BINS * 60000 / bpm
