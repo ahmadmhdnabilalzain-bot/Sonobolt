@@ -387,7 +387,7 @@ def _bar_db(e, k):
 def test_one_bar_that_falls_out_is_raised_and_a_rise_over_several_bars_is_left():
     e = gf.finish(_scaled({5: -5.0}), _song())
     assert abs(_bar_db(e, 5) - _bar_db(e, 1)) < 1.5 and list(e.report["bars_raised_db"]) == ["bar 6"]
-    for gains in ({4: -6.0, 5: -6.0, 6: -6.0, 7: -6.0}, {5: 3.0}, {0: -3.0, 5: -5.0}):
+    for gains in ({4: -6.0, 5: -6.0, 6: -6.0, 7: -6.0}, {5: 5.0}, {0: -3.0, 5: -5.0}):
         assert gf.finish(_scaled(gains), _song()).report["bars_raised_db"] == {}
 
 

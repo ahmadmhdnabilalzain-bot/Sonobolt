@@ -1226,7 +1226,8 @@ def _finish(groove: Groove, song: Song, shape: str, seed: int, repairs: set, did
             groove = turn_bars(groove, song, hold)  # ``assemble`` reads ``groove``: the next build has it
             raised.update({f"bar {k + 1} held": round(float(db), 2) for k, db in hold.items()})
     if own_music and "level_bars" in repairs:
-        turned = level_bars(assemble(gain_db, shelf_db)[0], rate, song.bpm, groove.n_bars)
+        # read as it will be published: the limiter takes a loud bar down, which changes what the others are beside it
+        turned = level_bars(to_standard(assemble(gain_db, shelf_db)[0], rate)[0], rate, song.bpm, groove.n_bars)
         if turned:
             did.add("level_bars")
             groove = turn_bars(groove, song, turned)
