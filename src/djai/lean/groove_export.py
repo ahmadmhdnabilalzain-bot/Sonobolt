@@ -187,7 +187,7 @@ def export(
         tags["TYER"] = found["year"]  # ID3v2.3 year frame
     tags["TBPM"] = str(int(round(edit.bpm)))
     target = out_dir / file_name(found, source.stem, number=number)
-    if target.resolve() == source.resolve():  # original audio is never overwritten
+    if target.exists() and target.samefile(source):  # original audio is never overwritten, whatever the spelling
         target = target.with_name(f"{target.stem} (Intro).mp3")
     audio = np.asarray(edit.audio, np.float32)
     peak = float(np.max(np.abs(audio))) if len(audio) else 0.0

@@ -1,6 +1,7 @@
 """The MP3 delivery and the rekordbox XML of the groove intro, on synthetic audio."""
 
 import json
+import os
 import subprocess
 import sys
 import types
@@ -209,3 +210,11 @@ def test_rekordbox_xml_grid_and_cues(tmp_path):
         ("Song", song, "1"),
     ]
     assert doc.find("PLAYLISTS/NODE/NODE/TRACK").get("Key") == track.get("TrackID")
+
+
+def test_a_second_path_to_the_source_is_not_overwritten(tmp_path):
+    source = _source(tmp_path, name="orig.mp3", cover=False)
+    os.link(source, tmp_path / "07 - A Band - Night Drive.mp3")  # as a case-insensitive disk would see it
+    before = source.read_bytes()
+    rep = groove_export.export(_edit(_noise(1.0, 0.1)), source, tmp_path, number=7, recheck=False)
+    assert source.read_bytes() == before and rep["name"].endswith("(Intro).mp3")
