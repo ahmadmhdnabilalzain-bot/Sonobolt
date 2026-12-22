@@ -288,3 +288,47 @@ def test_an_ending_at_another_tempo_is_found():
     u = np.where(u >= 200, 200 + (u - 200) * 0.98, u)  # the last forty beats run 2 % fast
     first, behind, info = ot.tail_change(u, np.tile([3.0, 1.0, 2.0, 1.0, 3.0, 2.0, 1.0], 60), 236)
     assert info["kind"] == "ramp" and abs(first - 200) <= 8 and abs(info["value"] + 0.02) <= 0.004
+
+
+def test_a_last_part_six_percent_faster_is_found():
+    pattern = np.array([0.0, 0.3, 1.0, 1.75, 2.0, 3.0, 3.5])
+    u = (pattern[None] + 4 * np.arange(60)[:, None]).ravel()
+    u = np.where(u >= 200, 200 + (u - 200) * 0.945, u)  # the last part is at 110 over a 104 grid
+    first, behind, info = ot.tail_change(u, np.tile([3.0, 1.0, 2.0, 1.0, 3.0, 2.0, 1.0], 60), 236)
+    assert info["kind"] == "ramp" and abs(first - 200) <= 8 and abs(info["value"] + 0.055) <= 0.006
+
+
+def test_a_fitted_line_keeps_its_place_in_the_beat(monkeypatch):
+    ks = np.arange(200)
+    beat_t = 0.5 * ks + 0.2
+    calls = []
+
+    def walking(times, strength, line):  # a pattern that reads "40 ms late" while the line is being fitted
+        calls.append(1)
+        late = 0.04 if len(calls) <= 3 else 0.0
+        return np.full(len(line), late), np.full(len(line), 1.0)
+
+    monkeypatch.setattr(ot, "window_lags", walking)
+    found = ot.steady_tempo(ks, beat_t, np.ones(200), beat_t.copy(), np.ones(200))
+    assert found is not None and abs(found[1] - 0.2) < 0.002 and abs(found[0] - 0.5) < 1e-4
+
+
+def drifting(late_ms):
+    """64 bars of drums at 120 BPM with bars 25-40 ``late_ms`` late."""
+    k = np.arange(256)
+    inside = ((k >= 96) & (k < 160)).astype(float)
+    return drums(0.5 + 0.5 * k + inside * late_ms / 1000)
+
+
+def test_the_pattern_reading_sees_a_late_section():
+    got = ot.pattern_lags(drifting(9.0), RATE, 120.0, int(0.5 * RATE), [(0, 64), (96, 64), (192, 64)])
+    assert abs(got[1] - got[0] - 9.0) < 1.5 and abs(got[2] - got[0]) < 1.5
+
+
+def test_a_real_drift_is_warped_out_and_a_steady_file_is_left_alone():
+    beat0 = int(0.5 * RATE)
+    moved, info = ot.polish({"drums": drifting(12.0), "mix": drifting(12.0)}, RATE, 120.0, beat0)
+    assert info["applied"] and info["after_ms"] < 0.6 * info["before_ms"]
+    same = {"drums": drifting(0.0), "mix": drifting(0.0)}
+    kept, info = ot.polish(same, RATE, 120.0, beat0)
+    assert not info["applied"] and kept is same

@@ -60,6 +60,7 @@ LAG_MAX = 0.12  # beats: more than this from the current map is another attack, 
 PHASE_MAX = 0.15  # beats: the constant tracker offset searched for (10-40 ms in practice)
 STRAIGHT_S = 0.010  # a map this close to one line everywhere is one tempo: resample the file once
 STEADY_TOL_S = 0.012  # a drum window this close to the line is on it
+STEADY_ANCHOR_S = 0.030  # a fitted line farther than this from the map it came from has lost its place in the beat
 STEADY_AGREE = 0.93  # this share of the clear windows on one line: one tempo, one resampling ratio
 STEADY_BASE = 0.6  # this share: the line is the base of the map, bent only where the drums leave it
 STEADY_HEARD = 0.6  # of all windows with drum attacks, this many must show a clear pattern to judge at all
@@ -97,6 +98,9 @@ SPEED_LOUD_PCT = 4.0  # a local tempo change above this is named: it can be hear
 EXACT_MS = 4.5  # drum drift the better of the two readers must be under
 EXACT_CEILING_MS = 8.0  # and neither may be above
 OWN_WORSE_MS = 0.5  # the second reader may lose this much to a warp proposed by grid_view
+PATTERN_REACH_S = 0.030  # pattern reading: the largest lag looked for; more than this is the tracking's business
+PATTERN_MATCH = 0.5  # and a span that matches the song's own bar worse than this is not read
+PATTERN_BARS = 6  # bars a span needs
 QUIET_SHARE = 0.3  # drum attacks per beat under this share of the median: a break
 TAIL_WINDOW = 8  # beats
 TAIL_TEMPLATE = 0.6  # the drum pattern is learned from this first share of the song
@@ -108,6 +112,8 @@ TAIL_STEP_MIN = 8  # windows a step must hold
 TAIL_RAMP_MIN = 5  # windows of an ending at another tempo
 TAIL_RAMP_FROM = 0.75  # ... which starts in the last quarter
 TAIL_RATE = 0.03  # beats per beat
+TAIL_FAST_RATE = 0.07  # a last part at a tempo of its own, up to 7 % off
+TAIL_FAST_GAIN = 0.5  # ... which has to explain far more of it than a slow change would
 SLIDE_CORR = 0.4  # a window moving under the tracker smears its own pattern, so it correlates less
 SLIDE_MIN_BEATS = 0.06  # smaller lags are left to the drift correction
 DRIFT_REACH_S = 0.04  # a hit farther than this from its beat is another note, not drift
@@ -396,6 +402,11 @@ def steady_tempo(
                 break
             fix = np.polyfit(ks[good], lag[good], 1, w=lw[good] / (1 + (lag[good] / 0.008) ** 2))
             slope, icpt = slope + fix[0], icpt + fix[1]
+        # the lags are read against the line's own pattern, so they cannot say where in the beat the line lies: the
+        # map (the tracker's beats) does. Without this a syncopated pattern walked the whole grid off the drums.
+        away = (beat_t[use] - slope * ks[use] - icpt + slope / 2) % slope - slope / 2
+        if abs(float(np.median(away))) > STEADY_ANCHOR_S:
+            icpt += float(np.median(away))
         line = icpt + slope * ks
         lag, lw = window_lags(times, strength, line)
         u = np.interp(times, line, np.arange(len(ks)))
@@ -417,16 +428,11 @@ def steady_tempo(
 
 
 # ------------------------------------------------------------------ slow drift
-def drum_hits(drums: np.ndarray, rate: int) -> np.ndarray:
-    """Times of the clear drum hits: the 3 ms rise in dB summed over low, mid and high (so one sustained voice
-    cannot win), the strongest 2 % of the file. Finer than ``attacks`` for timing single hits."""
-    mono = drums.mean(axis=1).astype(np.float64)
+def _rises(mono: np.ndarray, rate: int) -> list[np.ndarray]:
+    """The 3 ms rise in dB of the low, mid and high band, one value per 44 samples (the first at 1.5 ms)."""
     hop, win = 44, 132
-    if len(mono) < 10 * win:
-        return np.zeros(0)
-    total = 0.0
-    bands = ((35, 150), (150, 2500), (2500, min(12000, 0.45 * rate)))
-    for edges in bands:
+    out = []
+    for edges in ((35, 150), (150, 2500), (2500, min(12000, 0.45 * rate))):
         band = sosfiltfilt(butter(2, edges, "bandpass", fs=rate, output="sos"), mono)
         power = np.concatenate(([0.0], np.cumsum(band * band)))
         starts = np.arange(0, len(mono) - win, hop)
@@ -434,10 +440,66 @@ def drum_hits(drums: np.ndarray, rate: int) -> np.ndarray:
         level = 20 * np.log10(env + 10 ** (-45 / 20) * np.percentile(env, 95) + 1e-12)
         rise = np.zeros_like(level)
         rise[3:] = level[3:] - level[:-3]
-        total = total + np.clip(rise, 0, 18)
+        out.append(np.clip(rise, 0, 18))
+    return out
+
+
+def drum_hits(drums: np.ndarray, rate: int) -> np.ndarray:
+    """Times of the clear drum hits: the 3 ms rise in dB summed over low, mid and high (so one sustained voice
+    cannot win), the strongest 2 % of the file. Finer than ``attacks`` for timing single hits."""
+    mono = drums.mean(axis=1).astype(np.float64)
+    hop, win = 44, 132
+    if len(mono) < 10 * win:
+        return np.zeros(0)
+    total = sum(_rises(mono, rate))
     height = max(float(np.percentile(total, 98)), 1e-6)
     peaks, _ = find_peaks(total, height=height, distance=max(1, int(0.06 * rate / hop)))
     return (peaks * hop + win / 2) / rate - 0.0015
+
+
+def pattern_lags(drums: np.ndarray, rate: int, bpm: float, beat0: int, spans: list[tuple[int, int]]) -> list:
+    """The third drum reading: how late (ms) the whole drum pattern of each ``(first beat, beats)`` span lies against
+    the song's own. One bar of each band's attack curve, averaged over the span, is slid against the same average of
+    the whole song, so every hit counts and not only the loudest one near each beat. None where no band matches."""
+    mono = drums.mean(axis=1).astype(np.float64)
+    bar, hop = BEATS * 60.0 / bpm, 44
+    size, reach = int(round(bar / 0.001)), int(PATTERN_REACH_S / 0.001)
+    starts = beat0 / rate + bar * np.arange(max(0, int((len(mono) / rate - beat0 / rate) / bar)))
+    if not spans or len(starts) < PATTERN_BARS:
+        return [None] * len(spans)
+    at = starts[:, None] + np.arange(size)[None, :] * (bar / size)
+    total, weight = np.zeros(len(spans)), np.zeros(len(spans))
+    lags = np.arange(-reach, reach + 1)
+    for curve in _rises(mono, rate):
+        folded = np.interp(at, (np.arange(len(curve)) * hop + 66) / rate, curve, left=0, right=0)
+        level = folded.mean(axis=1)
+        if level.max() <= 0:
+            continue
+        playing = level > 0.3 * np.percentile(level, 75)
+        usual = folded[playing].mean(axis=0)
+        usual = usual - usual.mean()
+        for i, (first, beats) in enumerate(spans):
+            use = playing & (np.arange(len(starts)) * BEATS >= first) & (np.arange(len(starts)) * BEATS < first + beats)
+            if use.sum() < PATTERN_BARS:
+                continue
+            here = folded[use].mean(axis=0)
+            here = here - here.mean()
+            corr = np.fft.irfft(np.fft.rfft(here) * np.conj(np.fft.rfft(usual)), size)[lags % size]
+            corr /= np.linalg.norm(here) * np.linalg.norm(usual) + 1e-12
+            best = int(np.argmax(corr))
+            if corr[best] < PATTERN_MATCH or best in (0, len(lags) - 1):
+                continue
+            w = use.sum() / 16 * (corr[best] - 0.4) ** 2
+            total[i] += w * (lags[best] + _vertex(corr[best - 1 : best + 2]))
+            weight[i] += w
+    return [float(t / w) if w > 0 else None for t, w in zip(total, weight)]
+
+
+def _vertex(three: np.ndarray) -> float:
+    """Where between its samples a peak lies (-0.5 to 0.5), by the parabola through the three around it."""
+    a, b, c = three
+    bend = a - 2 * b + c
+    return float(0.5 * (a - c) / bend) if bend < 0 else 0.0
 
 
 def slide(u: np.ndarray, strength: np.ndarray, n_beats: int, kick: tuple | None = None) -> np.ndarray:
@@ -641,30 +703,65 @@ def readers_agree(gv_ms: float | None, own_ms: float | None) -> bool:
     return bool(got) and min(got) < EXACT_MS and max(got) <= EXACT_CEILING_MS
 
 
+def drum_readings(drums: np.ndarray, rate: int, bpm: float, beat0: int, windows: list[dict]) -> list[list]:
+    """The three drum readings (ms late against the song's own middle, None where unread) on ``grid_view``'s windows:
+    its own, the median of the clear drum hits, and the whole pattern (``pattern_lags``)."""
+    spans = [((w["bar"] - 1) * BEATS, w["bars"] * BEATS) for w in windows]
+    beat = 60.0 / bpm
+    u = (drum_hits(drums, rate) - beat0 / rate) / beat
+    off = (u - np.round(u)) * beat
+    on = np.abs(off) < DRIFT_REACH_S
+    k, off = np.round(u)[on], 1000 * off[on]
+    hits = [off[(k >= a) & (k < a + n)] for a, n in spans]
+    three = [
+        [w["offset_ms"] for w in windows],
+        [float(np.median(h)) if len(h) >= CHECK_MIN_ATTACKS else None for h in hits],
+        pattern_lags(drums, rate, bpm, beat0, spans),
+    ]
+    for i, got in enumerate(three):
+        read = [v for v in got if v is not None]
+        middle = float(np.median(read)) if read else 0.0
+        three[i] = [None if v is None else v - middle for v in got]
+    return three
+
+
+def _spread(values: list) -> float | None:
+    got = [v for v in values if v is not None]
+    return round(max(got) - min(got), 1) if len(got) >= 2 else None
+
+
 def polish(done: dict[str, np.ndarray], rate: int, bpm: float, beat0: int) -> tuple[dict[str, np.ndarray], dict]:
-    """Where ``grid_view``'s drum drift is over its limit, try warping the audio by its 8-bar readings (straight lines
-    between window centres). Kept only when the second reading (``own_drift``) does not get worse by more than
-    ``OWN_WORSE_MS``, so the audio is never fitted to one checker alone."""
+    """Where ``grid_view``'s drum drift is over its limit, warp the audio by the middle one of three drum readings per
+    16-bar window (straight lines between window centres): a window moves only as far as two readings say, so the audio
+    is never fitted to one checker. Kept only when ``grid_view`` then reads less drift and the other two readings, taken
+    together, do not get worse by more than ``OWN_WORSE_MS``."""
     info = {"before_ms": None, "after_ms": None, "own_before_ms": None, "own_after_ms": None, "applied": False}
     if len(done["drums"]) < 4 * rate:
         return done, info
     m = grid_view.measure(done["drums"], bpm=bpm, beat1_s=beat0 / rate, rate=rate)
     own = own_drift(done["drums"], rate, bpm, beat0)
     info.update(before_ms=m["drift_ms"], after_ms=m["drift_ms"], own_before_ms=own, own_after_ms=own)
-    judged = [w for w in m["windows"] if w["offset_ms"] is not None]
-    if m["drift_ms"] is None or m["drift_ms"] <= grid_view.DRUMS_DRIFT_LIMIT_MS or len(judged) < 2:
+    if m["drift_ms"] is None or m["drift_ms"] <= grid_view.DRUMS_DRIFT_LIMIT_MS:
+        return done, info
+    three = drum_readings(done["drums"], rate, bpm, beat0, m["windows"])
+    both = [(w, [v for v in got if v is not None]) for w, got in zip(m["windows"], zip(*three))]
+    both = [(w, float(np.median(v))) for w, v in both if len(v) >= 2]
+    if len(both) < 2:
         return done, info
     bar = BEATS * 60.0 / bpm
-    centre = [beat0 / rate + (w["bar"] - 1 + 4) * bar for w in judged]
-    late = np.array([w["offset_ms"] - m["median_offset_ms"] for w in judged]) / 1000
+    centre = [beat0 / rate + (w["bar"] - 1 + w["bars"] / 2) * bar for w, _ in both]
+    late = np.array([v for _, v in both]) / 1000
     now = np.arange(len(done["mix"])) / rate
     pos = (now + np.interp(now, centre, late)) * rate
     moved = {n: read_at(x, pos, rate) for n, x in done.items()}
     after = grid_view.measure(moved["drums"], bpm=bpm, beat1_s=beat0 / rate, rate=rate)["drift_ms"]
     own_after = own_drift(moved["drums"], rate, bpm, beat0)
-    info.update(rejected_ms=after, rejected_own_ms=own_after)
-    worse = own is not None and (own_after is None or own_after > own + OWN_WORSE_MS)
+    then = drum_readings(moved["drums"], rate, bpm, beat0, m["windows"])
+    was, is_ = ([_spread(r[i]) for i in (1, 2)] for r in (three, then))
+    info.update(pattern_before_ms=was[1], pattern_after_ms=is_[1], rejected_ms=after, rejected_own_ms=own_after)
+    worse = sum(v or 0.0 for v in is_) > sum(v or 0.0 for v in was) + 2 * OWN_WORSE_MS
     if after is None or after >= m["drift_ms"] or worse:
+        info["pattern_after_ms"] = was[1]
         return done, info
     info.pop("rejected_ms"), info.pop("rejected_own_ms")
     info.update(after_ms=after, own_after_ms=own_after, applied=True)
@@ -720,22 +817,31 @@ def tail_change(u: np.ndarray, strength: np.ndarray, n_beats: int) -> tuple[int,
 
     steps = [v for v in np.linspace(-JUMP_MAX, JUMP_MAX, 29) if abs(v) > 2 * SLIDE_MIN_BEATS]
     rates = [v for v in np.arange(-TAIL_RATE, TAIL_RATE + 1e-9, 0.0015) if abs(v) >= 0.009]
+    half = TAIL_WINDOW // 2  # only windows where the drums still play can show another tempo: a silent outro proves nothing
+    busy = np.array([density[max(0, x - half) : x + half].mean() >= 2 * QUIET_SHARE * np.median(density) for x in centres])
+
+    def ramps(c: int, start: int, tried: list) -> None:
+        rows = np.nonzero(heard & (centres >= c) & busy)[0]
+        for v in tried:
+            if abs(v) * (n_beats - c) < 2 * SLIDE_MIN_BEATS:
+                continue
+            straightened = np.where(u >= start, start + (u - start) / (1 + v), u)  # read at the ending's own tempo
+            consider(start, "ramp", v, score(straightened, strength, centres[rows])[:, 0], scores[rows, 0])
+
     for c in range(n_beats // 3, n_beats - TAIL_WINDOW, LAG_STEP):
-        rows = np.nonzero(heard & (centres >= c))[0]
         if c >= TAIL_WINDOW and density[c - TAIL_WINDOW : c].mean() < QUIET_SHARE * np.median(density):  # after a break
             clear = np.nonzero(readable & (centres >= c))[0]
             for v in steps:
                 consider(c, "step", v, scores[clear, int(round(v * bins)) % bins], scores[clear, 0])
         if c >= TAIL_RAMP_FROM * n_beats:
-            # only windows where the drums still play can show another tempo: a silent outro proves nothing
-            half = TAIL_WINDOW // 2
-            busy = [density[max(0, x - half) : x + half].mean() >= 2 * QUIET_SHARE * np.median(density) for x in centres]
-            rows = rows[np.asarray(busy)[rows]]
-            for v in rates:
-                if abs(v) * (n_beats - c) < 2 * SLIDE_MIN_BEATS:
-                    continue
-                straightened = np.where(u >= c, c + (u - c) / (1 + v), u)  # read at the ending's own tempo
-                consider(c, "ramp", v, score(straightened, strength, centres[rows])[:, 0], scores[rows, 0])
+            ramps(c, c, rates)
+    lost = heard & busy & (centres >= TAIL_RAMP_FROM * n_beats) & (np.nan_to_num(scores[:, 0]) < SLIDE_CORR)
+    if best is None and lost.sum() >= TAIL_RAMP_MIN:  # a last part at a tempo of its own, where nothing smaller fits
+        fast = [s * v for v in np.arange(TAIL_RATE + 0.0015, TAIL_FAST_RATE + 1e-9, 0.0015) for s in (-1, 1)]
+        for c in range(int(TAIL_RAMP_FROM * n_beats), n_beats - TAIL_WINDOW):
+            ramps(c, c, fast)  # beat by beat: what is straightened from the wrong beat lands beside the grid
+        if best is not None and best[4] < TAIL_FAST_GAIN:
+            best = None
     if best is None:
         return None
     _, c, kind, v, gain = best
@@ -1315,7 +1421,9 @@ def remake(
         if np.abs(already).max() < SLIDE_MIN_BEATS or (found["kind"] == "step" and abs(already[-1] - found["value"]) < 0.05):
             behind[first_beat:] = late_tail[first_beat:] * out_beat
             tail_info = found
-    step = SLIDE_MAX * out_beat
+    # a last part at its own tempo is a tempo, not a lurch: it may be taken up as fast as it runs
+    ramp = abs(tail_info["value"]) if tail_info and tail_info["kind"] == "ramp" else 0.0
+    step = max(SLIDE_MAX, ramp) * out_beat
     jumps = np.nonzero(np.abs(np.diff(behind)) > step)[0]
     jump_at = float(out_t[jumps[0]]) if len(jumps) else None
     behind = limit_slope(behind, step)
