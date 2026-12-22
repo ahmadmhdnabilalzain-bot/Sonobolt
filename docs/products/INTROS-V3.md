@@ -82,3 +82,6 @@ These rules come before "Phrase" where they differ.
 4. A verse 1 without drums gets the same beat under it, from its first bar until the song's own drums enter, so the beat
    does not stop when the voice starts. A short break (up to 2 bars) that the song itself has is left alone.
 5. A song that starts with the voice has no opening: our 8 bars are built by the "Phrase" rules.
+6. A nearly silent opening (more than half of its bars over 12 dB under the fullest part's music, measured without the
+   added beat) gets music as well as a beat: first its own music raised by at most 6 dB, then the song's own bass and
+   music from the first full phrase with matching chords, 8 to 12 dB under the fullest part's music (DJAI-486).

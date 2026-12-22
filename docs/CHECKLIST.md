@@ -549,3 +549,4 @@ Includes track analysis.
 - [ ] DJAI-483 Owner, 22 Dec: lyrics-based section map feeds the intro engine. In progress.
 - [ ] DJAI-484 Owner, 22 Dec: opening longer than 8 bars keeps its last 8. In progress.
 - [ ] DJAI-485 Owner, 22 Dec: previews of test songs 13, 23, 28 accepted ("perfect"); the engine must reproduce them by itself. In progress.
+- [ ] DJAI-486 Owner, 22 Dec: quiet openings get the beat plus the song's own music under it. In progress.
