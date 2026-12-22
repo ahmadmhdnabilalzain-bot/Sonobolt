@@ -28,6 +28,9 @@ STEMS_SHARE_OF_AGE = 0.9        # of the job age limit; the rest is for analysis
 MIN_SONG_SECONDS = 45
 DECODE_TOLERANCE, DECODE_SLACK_S = 1.05, 2.0          # decoded length may exceed the probed one by 5% and 2 s
 RENDER_ATTEMPTS = 4             # a song the renderer refuses is dropped and the render tried again, at most 3 times
+ANALYSIS_REASONS = {            # analysis verdicts about the song itself (fixed texts, no paths or lyrics), said plainly
+    "Track too short for chorus search": "too short to find a place to mix out of it",
+    "Too few beats for a bar grid": "no steady beat found, so it cannot be mixed"}
 
 
 def stems_overrun_hours(eng, audio_s: float, budget_s: float, falling_back: bool = False) -> float | None:
@@ -218,7 +221,7 @@ class JobRun:
                                 song=s["id"])
                 s.pop("_mvsep_dir", None)
             except Exception as exc:          # the type only: job.json outlives the audio
-                self.refuse(s, f"analysis failed ({type(exc).__name__})")
+                self.refuse(s, ANALYSIS_REASONS.get(str(exc)) or f"analysis failed ({type(exc).__name__})")
                 continue
             self.stage("analysis", progress=(i + 0.5) / len(todo),
                        detail=f"song {i + 1} of {len(todo)}: {s['title']} (sections)")

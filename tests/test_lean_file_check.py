@@ -1,0 +1,231 @@
+"""The finished-file gate on synthetic loops: a clean file passes, each injected fault fails its own check."""
+
+import json
+
+import numpy as np
+import pytest
+
+from djai.lean import audio_io, file_check as fc
+
+RATE = 44100
+BPM = 120
+BEAT = RATE * 60 // BPM
+BARS = 24
+
+
+def _tone(freq, seconds, decay):
+    t = np.arange(int(seconds * RATE)) / RATE
+    attack = np.minimum(1.0, t / 0.002)
+    return np.sin(2 * np.pi * freq * t) * np.exp(-t / decay) * attack
+
+
+@pytest.fixture(scope="module")
+def loop():
+    """24 bars: kick on every beat, clap on 2 and 4, offbeat hat, a bass note per bar; a pad joins at bar 9 and 17."""
+    rng = np.random.default_rng(1)
+    noise = rng.standard_normal(int(0.08 * RATE))
+    noise *= np.minimum(1.0, np.arange(len(noise)) / (0.003 * RATE))      # a drum hit, not a digital edge
+    ramp = np.minimum(1.0, np.arange(int(0.04 * RATE)) / (0.003 * RATE))
+    hat = np.diff(noise, prepend=0.0)[: len(ramp)] * ramp * np.exp(-np.arange(len(ramp)) / (0.008 * RATE))
+    clap = noise * np.exp(-np.arange(len(noise)) / (0.02 * RATE))
+    x = np.zeros(BARS * 4 * BEAT)
+
+    def put(at, sound, gain):
+        x[at : at + len(sound)] += gain * sound[: len(x) - at]
+
+    for k in range(BARS * 4):
+        put(k * BEAT, _tone(55, 0.25, 0.08), 0.4)
+        put(k * BEAT + BEAT // 2, hat, 0.05)
+        if k % 2:
+            put(k * BEAT, clap, 0.08)
+    for bar in range(BARS):
+        put(
+            bar * 4 * BEAT,
+            _tone((65, 82, 73, 98)[bar % 4], 1.9, 3.0)
+            * np.minimum(1.0, np.linspace(95, 0, int(1.9 * RATE))),
+            0.08,
+        )
+    for start, freqs in ((8, (440, 660)), (16, (1500, 2100))):
+        t = np.arange(8 * 4 * BEAT) / RATE
+        pad = sum(np.sin(2 * np.pi * f * t) for f in freqs) * np.minimum(1.0, t / 0.01)
+        put(start * 4 * BEAT, pad, 0.035)
+    return np.repeat((0.8 * x / np.abs(x).max())[:, None], 2, axis=1).astype(np.float32)
+
+
+def _by_name(audio, **kw):
+    return {c.name: c for c in fc.check(audio, **kw)}
+
+
+def _tempo(audio):
+    mono = audio.mean(axis=1)[::2].astype(float)  # the analysis rate
+    return fc.check_tempo(mono, None)
+
+
+def test_clean_loop_passes_every_check(loop):
+    result = fc.summary(fc.check(loop))
+    assert result["passed"], result["why"]
+    json.dumps(result)
+
+
+def test_measured_tempo(loop):
+    check, found = _tempo(loop)
+    assert check.passed and found == pytest.approx(BPM, abs=0.01)
+
+
+@pytest.mark.parametrize("ms", [40, -40])
+def test_slipped_beat_is_found_and_placed(loop, ms):
+    k, d = len(loop) // 2, int(abs(ms) * RATE / 1000)
+    moved = np.concatenate((loop[:k], loop[k - d :] if ms > 0 else loop[k + d :]))
+    check, _ = _tempo(moved)
+    assert not check.passed
+    assert abs(check.at_s - k / RATE) < 10
+    assert ("later" if ms > 0 else "earlier") in check.why or (
+        "late" if ms > 0 else "early"
+    ) in check.why
+
+
+def test_half_beat_insert(loop):
+    k = 48 * BEAT
+    assert not _tempo(np.concatenate((loop[:k], loop[k - BEAT // 2 :])))[0].passed
+
+
+def _resample(x, at):
+    return np.stack(
+        [np.interp(at, np.arange(len(x)), x[:, c]) for c in range(2)], axis=1
+    ).astype(np.float32)
+
+
+def test_slow_drift(loop):
+    length = len(loop)
+    t = np.arange(int(length / 1.0015), dtype=float)
+    assert not _tempo(_resample(loop, t + 0.003 * t * t / (2 * length)))[0].passed
+
+
+def test_tempo_step_and_wrong_tempo(loop):
+    k = len(loop) // 2
+    faster = _resample(
+        loop[k:], np.arange(int((len(loop) - k) / (120.5 / 120))) * (120.5 / 120)
+    )
+    assert not _tempo(np.concatenate((loop[:k], faster)))[0].passed
+    off = _resample(loop, np.arange(int(len(loop) / 1.002)) * 1.002)
+    check, found = _tempo(off)
+    assert (
+        not check.passed
+        and found == pytest.approx(120.24, abs=0.03)
+        and "BPM" in check.why
+    )
+
+
+def test_no_beat_is_not_verified():
+    noise = (
+        np.random.default_rng(2).standard_normal((RATE * 30, 2)).astype(np.float32)
+        * 0.1
+    )
+    checks = fc.check(noise)
+    assert not {c.name: c for c in checks}["one_tempo"].judged
+    result = fc.summary(checks)
+    assert not result["passed"] and "one_tempo" in result["not_judged"] and "one_tempo" not in result["failed"]
+
+
+def test_quiet_intro_and_quiet_bass(loop):
+    x = loop.copy()
+    x[: 8 * 4 * BEAT] *= 10 ** (-6 / 20)
+    found = _by_name(x)
+    assert not found["intro_level"].passed and not found["intro_bass"].passed
+    assert found["intro_level"].value == pytest.approx(-6, abs=1.5)
+    assert "under the fullest 8 bars" in found["intro_level"].why
+
+
+def test_intro_far_under_the_fullest_part(loop):
+    x = loop.copy()
+    x[16 * 4 * BEAT:] *= 10 ** (6 / 20)                            # level with the switch, 6 dB under the peak part
+    check = _by_name(x * 0.5)["intro_level"]
+    assert not check.passed and check.value < -4
+    assert "fullest 8 bars" in check.why and "after the switch" in check.why
+
+
+def test_quiet_entry_is_judged_on_the_fullest_part(loop):
+    x = loop.copy() * 0.4
+    x[8 * 4 * BEAT:16 * 4 * BEAT] *= 10 ** (-9 / 20)               # the song enters 9 dB down, then comes up
+    found = _by_name(x)
+    assert found["intro_level"].passed and "too quietly" in found["intro_level"].why
+    assert found["intro_bass"].passed
+
+
+def test_muted_beat_and_gap(loop):
+    x = loop.copy()
+    x[9 * BEAT : 10 * BEAT] = 0.0
+    check = _by_name(x)["intro_gaps"]
+    assert not check.passed and check.bar == 3
+
+
+def test_stop_in_last_bar_is_allowed(loop):
+    x = loop.copy()
+    x[30 * BEAT : 32 * BEAT] = 0.0
+    assert _by_name(x)["intro_gaps"].passed
+
+
+def test_click_at_a_loop_seam(loop):
+    x = loop.copy()
+    x[16 * BEAT + BEAT // 4] += 0.5
+    check = _by_name(x)["clicks"]
+    assert not check.passed and check.bar == 5
+
+
+@pytest.mark.parametrize("bar", [4, 8])
+def test_hard_cut_at_a_loop_seam_or_the_switch(loop, bar):
+    k = bar * 4 * BEAT
+    t = np.arange(len(loop)) / RATE
+    x = loop + (0.2 * np.sin(2 * np.pi * 330 * t))[:, None].astype(np.float32)        # something sustained to cut
+    assert _by_name(x)["clicks"].passed
+    cut = np.concatenate((x[:k], x[k + 317:]))
+    check = _by_name(cut)["clicks"]
+    assert not check.passed and check.bar == bar + 1
+
+
+def test_abrupt_start(loop):
+    x = loop.copy()
+    x[:2] = 0.5
+    check = _by_name(x)["clicks"]
+    assert not check.passed and check.bar == 1
+
+
+@pytest.mark.parametrize("late_ms, passes", [(10, True), (30, False), (55, False), (150, False)])
+def test_first_beat_position(loop, late_ms, passes):
+    late = np.concatenate((np.zeros((int(late_ms / 1000 * RATE), 2), np.float32), loop))
+    assert _by_name(late)["beat_one"].passed == passes
+
+
+@pytest.mark.parametrize("beats", [1, 2, 3])
+def test_song_off_the_bar_after_the_switch(loop, beats):
+    k = 32 * BEAT                                                  # the intro stays; the song part moves
+    moved = np.concatenate((loop[:k], loop[k + beats * BEAT:]))
+    check = _by_name(moved)["switch_on_bar"]
+    assert not check.passed and check.value == (-beats) % 4
+
+
+def test_early_pickups_do_not_move_the_bar(loop):
+    x = loop.copy()
+    rng = np.random.default_rng(3)
+    for bar in (12, 16, 20):                                       # a noisy fill over the last beat before a section
+        x[(bar * 4 - 1) * BEAT:bar * 4 * BEAT] += rng.standard_normal((BEAT, 1)) * np.linspace(0, 0.1, BEAT)[:, None]
+    assert _by_name(x)["switch_on_bar"].passed
+
+
+def test_peak_and_mono(loop):
+    assert not _by_name(loop * 1.3)["true_peak"].passed
+    wide = loop.copy()
+    wide[:, 1] *= -1.0
+    assert not _by_name(wide)["mono_bass"].passed
+
+
+def test_reads_an_mp3(loop, tmp_path):
+    audio_io.save_wav(tmp_path / "a.wav", loop, RATE)
+    audio_io.encode_mp3(tmp_path / "a.wav", tmp_path / "a.mp3")
+    result = fc.summary(fc.check(tmp_path / "a.mp3"))
+    assert result["passed"], result["why"]
+
+
+def test_empty_file_fails_with_a_reason():
+    checks = fc.check(np.zeros((RATE, 2), np.float32))
+    assert not fc.summary(checks)["passed"] and checks[0].why

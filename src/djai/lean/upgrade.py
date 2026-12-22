@@ -54,7 +54,7 @@ from .grid import (Grid, assign_to_beats, bar_confidence, build_grid, drum_onset
 from .lyrics import bar_tokens
 from .lyrics_ref import reference_lines
 from .phrases import bar_db, label_phrases, phrase_cues
-from .sections import bar_features, find_choruses, first_vocal_bar, refine_boundaries
+from .sections import bar_features, first_vocal_bar, mix_points
 from .setplan import estimate_key
 from .structure.alignment import align_lines
 from .structure.bars import snap_start
@@ -490,10 +490,11 @@ def upgrade_analysis(work_dir: str | Path, *, mix_path: str | Path | None = None
     try:
         cue = first_vocal_bar(feat, tokens)
         cue, entry = refine_entry(stems["vocals"], g, cue, rate)
+        sung = cue
     except (ValueError, IndexError):
-        cue, entry = 0, {"note": "no sustained vocal entry"}
+        cue, entry, sung = 0, {"note": "no sustained vocal entry"}, None
     try:
-        chorus = refine_boundaries(find_choruses(feat, tokens), feat, tokens, phrase_anchor=cue)
+        chorus = mix_points(feat, tokens, sung)
     except ValueError as e:
         chorus = {"occurrences": [], "evidence": None, "error": str(e)}
     nb = feat["nbars"]

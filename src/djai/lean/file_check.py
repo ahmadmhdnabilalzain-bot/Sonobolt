@@ -1,0 +1,836 @@
+"""The gate on a FINISHED file: does it hold one tempo, start on beat 1, and play a clean intro into the song?
+
+It reads the audio alone (array, WAV or MP3): no beat map, stems or plan from the engine, and no neural tracker.
+Tempo comes from a comb over an onset envelope. Drift comes from comparing 16-beat windows of that envelope, folded to
+one bar, with each other (band by band, the kick band counting double) and fitting one straight line to the result.
+
+Limits: 4/4 only. Timing is judged only where a window repeats like its neighbours; the share judged is reported.
+A shift by a whole beat cannot be seen by timing. The switch, gap and click checks are heuristics on level and waveform:
+they cannot tell a mistake from a deliberate stop, and passing them is a measurement, not a listening verdict.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import numpy as np
+from scipy.signal import butter, lfilter, resample_poly, sosfilt
+
+from . import SAMPLE_RATE, audio_io
+from .groove_types import BEATS, Check
+
+# analysis
+ASR = 22050  # analysis rate: the onset bands stop at 9 kHz
+HOP = 64  # 2.9 ms envelope step
+ENV_WIN = (
+    256  # 11.6 ms energy window: one kick cycle is not mistaken for several attacks
+)
+BANDS = ((30, 150), (150, 2500), (2500, 9000))
+BAND_WEIGHT = (2.0, 1.0, 1.0)  # the kick band carries the beat in DJ material
+COMPRESS = 0.3  # amplitude power: quiet sections still count, noise does not dominate
+BEAT_BINS = 192  # folded resolution per beat (2.4 ms at 128 BPM)
+WIN_BEATS, WIN_STEP = 16, 8
+BPM_RANGE = (70.0, 180.0)
+PAIR_REACH = 12  # windows ahead each window is compared with (bridges a 45 s breakdown)
+NEAR_S = 0.048  # a peak this close to "no shift" is preferred when nearly as good as the best one
+NEAR_KEEP = 0.75  # "nearly as good"
+CORR_MIN = 0.3  # two windows that correlate less than this say nothing about timing
+SUPPORT_MIN = 0.6  # summed (correlation - CORR_MIN) a window needs before it is judged
+
+# limits (calibrated on 40 reference edits a working DJ calls good; see the builder's table)
+DRIFT_LIMIT_MS = 15.0  # INTROS-V3 acceptance 1
+STEP_GAIN = 0.5  # a jump is believed only if it halves what a line alone leaves unexplained
+STEP_LIMIT_MS = 20.0  # a jump between the windows before and after one point
+BPM_TOL = 0.03  # 60 ms over four minutes at 128 BPM
+JUDGED_MIN = 0.3  # below this share of windows the tempo is "not verified", which fails
+START_LIMIT_MS = 20.0  # first sound: beat 1 belongs at 10 ms (INTROS-V3), decoding already removes the MP3 delay
+START_BEAT_MS = 60.0  # how near the file's start the folded beat of the first bars must peak (an onset reads late)
+FULL_UNDER_DB = 4.0  # INTROS-V3 acceptance 2: the intro is at most this far under the fullest 8 bars of the song
+AFTER_RANGE_DB = 3.0  # and within this of the 8 bars after the entry, under or over
+BASS_RANGE_DB = 3.0  # the band under 120 Hz against the same reference
+FULL_SEARCH_BARS = 40  # where the fullest 8 bars are looked for, counted from the entry
+AFTER_BARS = 8  # the length of both references
+STEADY_LIMIT_DB = 2.0  # bars 1 to 6 against their median
+AFTER_BARS = 8  # how much of the song the intro is compared with
+GAP_DB = -12.0  # a beat of the intro this far under the usual beat has dropped out
+HOLE_DB = -45.0  # 10 ms frames this far under the intro's level are silence
+HOLE_MS = 150.0  # longer than the space between two hits of a drum-only intro
+DROP_RATIO = 0.3  # a beat whose attacks are this weak beside the same beat of other bars is muted
+CLICK_LIMIT = 28.0  # prediction-error spike over its own surroundings
+SEAM_RATIO = 1.2  # an edit spot's error spike over the worst ordinary bar line of the song
+SEAM_FLOOR = 10.0  # and never under this: among very smooth bar lines a ratio alone means nothing
+SEAM_SIBLINGS = 1.3  # and over the usual intro bar line: a sparse intro has naturally sharp lines
+SEAM_REACH_S = 0.030  # how far from the computed bar line a splice may sit
+SEAM_ORDINARY = (8, 40)  # ordinary bar lines after the switch: fewest needed, most used
+START_STEP = 0.25  # a first sample this large against the file's peak is an abrupt start
+PEAK_LIMIT_DBTP = -1.0
+CHORD_LO_HI = (60.0, 2000.0)  # where bass and chords are read from the full mix
+CHORD_MARGIN = 0.06  # chord changes must favour another beat over beat 1 by this share (see check_switch)
+DRUM_LEAN = 0.05  # kick or snare parity needed before an odd-beat shift is believed
+PEAK_TAPS = 16  # samples each side for the interpolation
+PEAK_POINTS = 20000  # largest samples looked between: enough for a clipped master
+MONO_LIMIT_DB = -3.0  # bass level of the mono sum against the stereo channels
+
+
+# ---------------------------------------------------------------- tempo and drift
+
+
+def onset_envelopes(x: np.ndarray) -> np.ndarray:
+    """Rising energy per band, ``(bands, steps)``, from mono at ``ASR``."""
+    out = []
+    for lo, hi in BANDS:
+        y = sosfilt(butter(4, [lo, hi], "bandpass", fs=ASR, output="sos"), x)
+        c = np.concatenate(([0.0], np.cumsum(y * y)))
+        e = np.sqrt(np.maximum(c[ENV_WIN:] - c[:-ENV_WIN], 0.0)[::HOP] / ENV_WIN)
+        e = (e / (np.percentile(e, 95) + 1e-6)) ** COMPRESS
+        out.append(np.maximum(0.0, np.diff(e, prepend=e[:1])))
+    return np.array(out)
+
+
+def comb_bpm(
+    env: np.ndarray, lo: float = BPM_RANGE[0], hi: float = BPM_RANGE[1]
+) -> float:
+    """The tempo whose beat rate and harmonics carry most of the onset envelope."""
+    s = env.sum(axis=0)
+    n = 1 << 20
+    mag = np.abs(np.fft.rfft(s - s.mean(), n))
+    freq = np.fft.rfftfreq(n, HOP / ASR)
+
+    def score(bpm, harmonics):
+        return sum(np.interp(bpm / 60.0 * k, freq, mag) * w for k, w in harmonics)
+
+    coarse = np.arange(lo, hi, 0.05)
+    best = coarse[np.argmax(score(coarse, ((1, 1.0), (2, 1.0), (4, 1.0), (0.5, 0.3))))]
+    fine = np.arange(best - 0.3, best + 0.3, 0.002)
+    return float(fine[np.argmax(score(fine, ((1, 1.0), (2, 1.0), (4, 1.0))))])
+
+
+def beat_folds(env: np.ndarray, bpm: float) -> np.ndarray:
+    """The envelope resampled to ``BEAT_BINS`` per beat: ``(bands, beats, BEAT_BINS)``. Beat 0 starts at frame 0."""
+    step = 60.0 / bpm * ASR / HOP / BEAT_BINS
+    beats = int((env.shape[1] - 1) / (step * BEAT_BINS))
+    pos = (
+        np.arange(beats * BEAT_BINS) * step - ENV_WIN / 2 / HOP
+    )  # an envelope step is dated at its window's middle
+    at = np.arange(env.shape[1])
+    return np.array([np.interp(pos, at, band) for band in env]).reshape(
+        len(env), beats, BEAT_BINS
+    )
+
+
+def window_profiles(folds: np.ndarray) -> np.ndarray:
+    """One zero-mean bar profile per 16-beat window: ``(windows, bands, BEATS * BEAT_BINS)``."""
+    starts = range(0, folds.shape[1] - WIN_BEATS + 1, WIN_STEP)
+    out = np.array(
+        [
+            folds[:, a : a + WIN_BEATS]
+            .reshape(len(folds), -1, BEATS * BEAT_BINS)
+            .mean(axis=1)
+            for a in starts
+        ]
+    )
+    return (
+        out - out.mean(axis=2, keepdims=True)
+        if len(out)
+        else np.zeros((0, len(BANDS), BEATS * BEAT_BINS))
+    )
+
+
+def pair_lags(
+    profiles: np.ndarray, near: int
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """For window pairs: ``(i, j, lag of j against i in bins, correlation)``. Lags stay within half a beat."""
+    nb = BEATS * BEAT_BINS
+    norm = np.sqrt((profiles**2).sum(axis=2))
+    norm = np.maximum(
+        norm, np.percentile(norm, 75, axis=0) * 0.15 + 1e-9
+    )  # a near-silent band cannot vote
+    weight = np.sqrt(np.array(BAND_WEIGHT) / sum(BAND_WEIGHT))
+    spec = np.fft.rfft(profiles / norm[:, :, None], axis=2) * weight[None, :, None]
+    half = BEAT_BINS // 2
+    lags = np.r_[0 : half + 1, nb - half : nb]
+    close = np.r_[0 : near + 1, nb - near : nb]
+    out = [[], [], [], []]
+    for i in range(len(profiles) - 2):  # neighbours share half their beats: skip
+        js = np.arange(i + 2, min(len(profiles), i + 2 + PAIR_REACH))
+        cc = np.fft.irfft((np.conj(spec[i])[None] * spec[js]).sum(axis=1), nb, axis=1)
+        best = lags[np.argmax(cc[:, lags], axis=1)]
+        near_best = close[np.argmax(cc[:, close], axis=1)]
+        rows = np.arange(len(js))
+        q = np.where(cc[rows, near_best] >= NEAR_KEEP * cc[rows, best], near_best, best)
+        y0, y1, y2 = cc[rows, (q - 1) % nb], cc[rows, q], cc[rows, (q + 1) % nb]
+        curve = y0 - 2 * y1 + y2
+        frac = np.where(
+            curve < 0, 0.5 * (y0 - y2) / np.where(curve < 0, curve, -1.0), 0.0
+        )
+        lag = q + np.clip(frac, -0.5, 0.5)
+        out[0].extend([i] * len(js))
+        out[1].extend(js)
+        out[2].extend(np.where(lag > nb / 2, lag - nb, lag))
+        out[3].extend(y1)
+    return tuple(np.array(v) for v in out)
+
+
+def solve_offsets(
+    n: int, i: np.ndarray, j: np.ndarray, lag: np.ndarray, corr: np.ndarray
+) -> tuple[np.ndarray, np.ndarray]:
+    """Least-absolute-error offset per window (bins) from the pair lags, and how well each window is supported."""
+    keep = corr > CORR_MIN
+    i, j, lag, weight = i[keep], j[keep], lag[keep], corr[keep] - CORR_MIN
+    offsets, support = np.zeros(n), np.zeros(n)
+    if not len(i):
+        return offsets, support
+    a = np.zeros((len(i), n))
+    a[np.arange(len(i)), j] = 1.0
+    a[np.arange(len(i)), i] -= 1.0
+    w = weight.copy()
+    for _ in range(10):
+        offsets = np.linalg.solve(
+            a.T @ (w[:, None] * a) + np.eye(n) * 1e-6, a.T @ (w * lag)
+        )
+        err = np.abs(a @ offsets - lag)
+        w = weight / np.maximum(err, 1.0)
+    agree = weight * (err < 6)
+    np.add.at(support, i, agree)
+    np.add.at(support, j, agree)
+    return offsets, support
+
+
+def _slope_per_step(i, j, lag, corr) -> float:
+    """Weighted median lag per window step between nearby windows: the tempo error left in the fold."""
+    use = (corr > CORR_MIN) & (j - i <= 6)
+    if not use.any():
+        return 0.0
+    v, w = lag[use] / (j - i)[use], (corr[use] - CORR_MIN) * (j - i)[use]
+    order = np.argsort(v)
+    total = np.cumsum(w[order])
+    return float(v[order][np.searchsorted(total, total[-1] / 2)])
+
+
+def _robust_line(t: np.ndarray, y: np.ndarray, w: np.ndarray) -> np.ndarray:
+    a = np.c_[np.ones_like(t), t]
+    r = w.copy()
+    for _ in range(12):
+        coef = np.linalg.lstsq(a * np.sqrt(r)[:, None], y * np.sqrt(r), rcond=None)[0]
+        r = w / np.maximum(np.abs(y - a @ coef), 3.0)
+    return coef
+
+
+def fit_step(t: np.ndarray, ms: np.ndarray, w: np.ndarray) -> tuple[np.ndarray, float, int]:
+    """One line plus one jump: ``(line, milliseconds, index of the first window after it)``. The jump is zero unless
+    it explains the windows far better than a line alone. The window at the seam holds both sides and is left out."""
+    line = _robust_line(t, ms, w)
+    loss = float(np.sum(w * np.abs(ms - line[0] - line[1] * t)))
+    best = (loss * STEP_GAIN, line, 0.0, 0)
+    for k in range(3, len(ms) - 2):
+        a = np.c_[np.ones_like(t), t, np.arange(len(t)) >= k]
+        use = w * (np.arange(len(t)) != k - 1)
+        r = use.copy()
+        for _ in range(10):
+            coef = np.linalg.lstsq(a * np.sqrt(r)[:, None], ms * np.sqrt(r), rcond=None)[0]
+            r = use / np.maximum(np.abs(ms - a @ coef), 1.0)
+        score = float(np.sum(use * np.abs(ms - a @ coef)))
+        if score < best[0] and abs(coef[2]) > STEP_LIMIT_MS:
+            best = (score, coef[:2], float(coef[2]), k)
+    return best[1], best[2], best[3]
+
+
+def timing(mono: np.ndarray, bpm: float | None = None) -> dict:
+    """Independent tempo and drift of mono audio at ``ASR``. ``bpm`` only narrows the search to within 2 %."""
+    env = onset_envelopes(mono)
+    b = comb_bpm(env) if bpm is None else comb_bpm(env, bpm * 0.98, bpm * 1.02)
+
+    def lags_at(tempo):
+        profiles = window_profiles(beat_folds(env, tempo))
+        near = int(NEAR_S * tempo / 60.0 * BEAT_BINS)
+        return (
+            (len(profiles), *pair_lags(profiles, near)) if len(profiles) >= 4 else None
+        )
+
+    def error(found):  # fraction by which the fold tempo is off
+        return _slope_per_step(*found[1:]) / (WIN_STEP * BEAT_BINS)
+
+    found = lags_at(round(b))
+    if found is not None and abs(error(found)) < 3e-5:
+        b = float(round(b))
+    else:
+        found = lags_at(b)
+        if found is None:
+            return dict(bpm=b, frac=0.0, t=np.zeros(0), ms=np.zeros(0))
+        if 3e-5 < abs(error(found)) < 0.01:
+            b *= 1.0 - error(found)
+            found = lags_at(b)
+    n = found[0]
+    offsets, support = solve_offsets(*found)
+    ok = support > SUPPORT_MIN
+    t = (np.arange(n) * WIN_STEP + WIN_BEATS / 2) * 60.0 / b
+    if ok.sum() < 4:
+        return dict(bpm=b, frac=float(ok.mean()), t=t[ok], ms=np.zeros(int(ok.sum())))
+    beat_ms = 60000.0 / b
+    ms = offsets[ok] * beat_ms / BEAT_BINS
+    ms = np.unwrap(ms, period=beat_ms)  # whole beats are the same phase
+    coef, jump, k = fit_step(t[ok], ms, np.minimum(support[ok], 3.0))
+    rest = ms - coef[0] - coef[1] * t[ok] - np.where(np.arange(len(ms)) >= k, jump, 0.0)
+    return dict(bpm=b * (1.0 - coef[1] / 1000.0), frac=float(ok.mean()), t=t[ok], ms=rest, jump=jump, step=k)
+
+
+def check_tempo(mono: np.ndarray, bpm: float | None) -> tuple[Check, float]:
+    """``one_tempo`` and the measured BPM."""
+    r = timing(mono, bpm)
+    found, t, ms = r["bpm"], r["t"], r["ms"]
+    share = f"{100 * r['frac']:.0f} % of the file judged"
+
+    def check(passed, value, limit, why, at=None, judged=True):
+        bar = None if at is None else int(at * found / 240.0) + 1
+        return Check("one_tempo", passed, value, limit, why, at, bar, judged), found
+
+    if r["frac"] < JUDGED_MIN or len(ms) < 4:
+        return check(
+            False,
+            None,
+            DRIFT_LIMIT_MS,
+            f"Tempo could not be verified: too little steady beat ({share}).", judged=False,
+        )
+    smooth = np.array(
+        [np.median(ms[max(0, k - 1) : k + 2]) for k in range(len(ms))]
+    )  # one odd window is a fill
+    worst = int(np.argmax(np.abs(smooth)))
+    drift, at = float(smooth[worst]), float(t[worst])
+    jump, k = r["jump"], r["step"]
+    if jump:
+        where = float(t[k])
+        return check(
+            False,
+            abs(jump),
+            STEP_LIMIT_MS,
+            f"The beat jumps {abs(jump):.0f} ms {'later' if jump > 0 else 'earlier'} around bar "
+            f"{int(where * found / 240) + 1} ({_clock(where)}); {share}.",
+            where,
+        )
+    if abs(drift) > DRIFT_LIMIT_MS:
+        return check(
+            False,
+            abs(drift),
+            DRIFT_LIMIT_MS,
+            f"The beat slips {abs(drift):.0f} ms {'late' if drift > 0 else 'early'} by bar "
+            f"{int(at * found / 240) + 1} ({_clock(at)}); {share}.",
+            at,
+        )
+    if abs(found - round(found)) > BPM_TOL or (
+        bpm is not None and abs(found - bpm) > BPM_TOL
+    ):
+        want = round(found) if bpm is None else bpm
+        return check(
+            False,
+            abs(found - want),
+            BPM_TOL,
+            f"The tempo is {found:.3f} BPM, not {want:g}; {share}.",
+        )
+    return check(
+        True,
+        abs(drift),
+        DRIFT_LIMIT_MS,
+        f"One tempo, {round(found)} BPM, never more than {abs(drift):.0f} ms off the grid; {share}.",
+        at,
+    )
+
+
+# ---------------------------------------------------------------- the intro and the switch
+
+
+def _clock(seconds: float) -> str:
+    return f"{int(seconds // 60)}:{int(seconds % 60):02d}"
+
+
+def _db(power) -> np.ndarray:
+    return 10.0 * np.log10(np.asarray(power) + 1e-12)
+
+
+def check_start(mono: np.ndarray, bpm: float) -> Check:
+    """Sound and the first beat within ``START_LIMIT_MS`` of the file's start."""
+    head = mono[: int(8 * 60 / bpm * ASR)]
+    loud = np.flatnonzero(
+        np.abs(head) > 0.1 * (np.percentile(np.abs(head), 99.5) + 1e-9)
+    )
+    first = 1000.0 * loud[0] / ASR if len(loud) else 1e9
+    env = onset_envelopes(mono[: int(32 * 60 / bpm * ASR) + ENV_WIN])
+    lead = np.zeros(
+        (len(env), ENV_WIN // HOP)
+    )  # the file's first attack has nothing before it
+    for k, band in enumerate(env):
+        lead[k, -1] = np.percentile(band, 99) if first < START_BEAT_MS else 0.0
+    env[:, :1] += lead[:, -1:]
+    folds = beat_folds(env, bpm)
+    profile = (folds.mean(axis=1) * np.array(BAND_WEIGHT)[:, None]).sum(axis=0)
+    reach = int(START_BEAT_MS / 1000 * bpm / 60 * BEAT_BINS)
+    on_beat = np.r_[profile[-reach:], profile[: reach + 1]].max() / (
+        profile.max() + 1e-12
+    )
+    if first > START_LIMIT_MS:
+        return Check(
+            "beat_one",
+            False,
+            first,
+            START_LIMIT_MS,
+            f"The file starts with {first:.0f} ms of near silence before beat 1.",
+            0.0,
+            1,
+        )
+    if on_beat < 0.5:
+        late = (int(np.argmax(profile)) / BEAT_BINS) * 60000 / bpm
+        return Check(
+            "beat_one",
+            False,
+            late,
+            START_LIMIT_MS,
+            f"The beat does not fall on the file's start: the strongest hits come {late:.0f} ms into each beat.",
+            0.0,
+            1,
+        )
+    return Check(
+        "beat_one",
+        True,
+        first,
+        START_LIMIT_MS,
+        f"Beat 1 is at the start of the file ({first:.0f} ms).",
+        0.0,
+        1,
+    )
+
+
+def beat_features(mono: np.ndarray, bpm: float) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Per beat from frame 0: unit chroma ``(beats, 12)``, and the low and high level of the beat's first 120 ms."""
+    beat = 60.0 / bpm * ASR
+    n, size, head, nfft = int(len(mono) / beat), int(beat), int(0.12 * ASR), 16384
+    freq = np.fft.rfftfreq(nfft, 1 / ASR)
+    tonal = (freq > CHORD_LO_HI[0]) & (freq < CHORD_LO_HI[1])
+    pitch = np.round(12 * np.log2(freq[tonal] / 440.0)).astype(int) % 12
+    chroma, low, high = np.zeros((n, 12)), np.zeros(n), np.zeros(n)
+    for k in range(n):
+        a = int(round(k * beat))
+        frame = mono[a:a + size]
+        spec = np.abs(np.fft.rfft(frame * np.hanning(len(frame)), nfft))
+        chroma[k] = np.bincount(pitch, spec[tonal], 12)
+        hit = np.abs(np.fft.rfft(frame[:head], nfft)) ** 2
+        low[k] = np.sqrt(hit[(freq > 35) & (freq < 120)].sum())
+        high[k] = np.sqrt(hit[freq > 1500].sum())
+    return chroma / (np.linalg.norm(chroma, axis=1, keepdims=True) + 1e-9), low, high
+
+
+def chord_votes(chroma: np.ndarray, start: int = 0) -> np.ndarray:
+    """Share of the harmony's change (two beats before against two after) on each beat of the bar, from ``start``."""
+    votes = np.zeros(BEATS)
+    for k in range(max(2, start), len(chroma) - 2):
+        before, after = chroma[k - 2:k].sum(axis=0), chroma[k:k + 2].sum(axis=0)
+        votes[k % BEATS] += 1 - before @ after / (np.linalg.norm(before) * np.linalg.norm(after) + 1e-9)
+    return votes / (votes.sum() + 1e-9)
+
+
+def switch_offset(chroma: np.ndarray, low: np.ndarray, high: np.ndarray, start: int) -> int:
+    """Beats after the grid's beat 1 at which the song after ``start`` really counts "1"; 0 when nothing says so.
+    Chord changes must clearly favour that beat. For an odd offset the drums must agree: the kick on that beat and
+    the third after it, or the snare on the two between. Drums cannot tell an offset of two from none."""
+    votes = chord_votes(chroma, start + 2)
+    best = int(np.argmax(votes))
+    if best == 0 or votes[best] - votes[0] < CHORD_MARGIN:
+        return 0
+    if best % 2:
+        def odd_lean(level):
+            v = np.array([level[start:][(np.arange(start, len(level)) % BEATS) == k].mean() for k in range(BEATS)])
+            return (v[1] + v[3] - v[0] - v[2]) / (v.sum() + 1e-9)
+
+        if not (odd_lean(low) > DRUM_LEAN or odd_lean(high) < -DRUM_LEAN):
+            return 0
+    return best
+
+
+def check_switch(mono: np.ndarray, bpm: float, intro_bars: int) -> Check:
+    """The song after the switch counts its bars where the intro does, read from chord changes and drum placement.
+
+    Calibrated on 40 reference intros (margin chosen on the odd numbers): no false alarm on the 40. It is a partial
+    net. With the song part moved against the intro it caught 20 of 40 moved by one beat, 12 by two and 14 by three:
+    songs whose harmony changes every half bar, or hardly at all, pass unnoticed."""
+    chroma, low, high = beat_features(mono, bpm)
+    start = intro_bars * BEATS
+    at = intro_bars * 240.0 / bpm
+    bar = intro_bars + 1
+    if len(chroma) < start + 4 * BEATS:
+        return Check("switch_on_bar", False, None, 0.0, "The song after the switch is too short to judge its bar lines.",
+                     at, bar, judged=False)
+    off = switch_offset(chroma, low, high, start)
+    if off:
+        return Check("switch_on_bar", False, float(off), 0.0,
+                     f"The song's chords change on beat {off + 1}, not beat 1, after the switch at bar {bar} "
+                     f"({_clock(at)}): the switch is off the bar.", at, bar)
+    return Check("switch_on_bar", True, 0.0, 0.0,
+                 f"Nothing says the switch at bar {bar} ({_clock(at)}) is off the bar line.", at, bar)
+
+
+def check_level(mono: np.ndarray, bpm: float, intro_bars: int) -> list[Check]:
+    """Intro level (whole and bass) against the song's fullest 8 bars and the 8 bars after the switch, and steadiness
+    of bars 1 to 6. When the song enters so quietly that both cannot be met, the fullest part is the rule."""
+    bar = 240.0 / bpm * ASR
+    body = sosfilt(butter(2, 30, "highpass", fs=ASR, output="sos"), mono)
+    low = sosfilt(butter(4, 120, "lowpass", fs=ASR, output="sos"), body)
+    switch_s = intro_bars * 240.0 / bpm
+    last = min(intro_bars + FULL_SEARCH_BARS, int((len(mono) + ASR // 100) / bar))
+    if last - intro_bars < 1:
+        return [Check("intro_level", False, None, None, "There is no song after the intro to compare with.", judged=False)]
+
+    def bar_powers(y):
+        return np.array([np.mean(y[int(k * bar):int((k + 1) * bar)] ** 2) for k in range(intro_bars, last)])
+
+    size = min(AFTER_BARS, last - intro_bars)
+    whole, bass = bar_powers(body), bar_powers(low)
+    means = np.convolve(whole, np.ones(size) / size, "valid")
+    top = int(np.argmax(means))
+    end = max(int(bar), int(round((intro_bars - 1) * bar)))       # the last intro bar may break down
+    where = f"the fullest {size} bars (from bar {intro_bars + top + 1}, {_clock((intro_bars + top) * 240 / bpm)})"
+
+    def against(y, powers):
+        own = float(_db(np.mean(y[:end] ** 2)))
+        return own - float(_db(powers[top:top + size].mean())), own - float(_db(powers[:size].mean()))
+
+    def side(diff):
+        return f"{abs(diff):.1f} dB {'under' if diff < 0 else 'over'}"
+
+    full, after = against(body, whole)
+    quiet_entry = after - full > FULL_UNDER_DB + AFTER_RANGE_DB     # no level can satisfy both rules
+    full_ok = full >= -FULL_UNDER_DB
+    after_ok = quiet_entry or abs(after) <= AFTER_RANGE_DB
+    text = f"The intro is {side(full)} {where} and {side(after)} the {size} bars after the switch."
+    if quiet_entry:
+        text += " The song enters too quietly to match both, so only the fullest part counts."
+    value, limit = (full, -FULL_UNDER_DB) if not full_ok or after_ok else (after, float(np.sign(after)) * AFTER_RANGE_DB)
+    out = [Check("intro_level", bool(full_ok and after_ok), value, limit, text, switch_s, intro_bars + 1)]
+    bass_full, bass_after = against(low, bass)
+    bass_diff, name = (bass_full, where) if quiet_entry else (bass_after, f"the {size} bars after the switch")
+    out.append(Check("intro_bass", bool(abs(bass_diff) <= BASS_RANGE_DB), bass_diff,
+                     float(np.sign(bass_diff)) * BASS_RANGE_DB, f"The intro's bass is {side(bass_diff)} {name}.",
+                     switch_s, intro_bars + 1))
+    count = min(6, max(1, intro_bars - 1))
+    levels = _db(
+        [np.mean(body[int(k * bar) : int((k + 1) * bar)] ** 2) for k in range(count)]
+    )
+    dev = levels - np.median(levels)
+    k = int(np.argmax(np.abs(dev)))
+    out.append(
+        Check(
+            "intro_steady",
+            bool(abs(dev[k]) <= STEADY_LIMIT_DB),
+            float(abs(dev[k])),
+            STEADY_LIMIT_DB,
+            f"Bar {k + 1} ({_clock(k * 240 / bpm)}) is {abs(dev[k]):.1f} dB "
+            f"{'under' if dev[k] < 0 else 'over'} the other intro bars.",
+            k * 240 / bpm,
+            k + 1,
+        )
+    )
+    return out
+
+
+def check_gaps(mono: np.ndarray, bpm: float, intro_bars: int) -> Check:
+    """No hole and no muted beat in the intro. The last bar may stop."""
+    beat = 60.0 / bpm * ASR
+    n = (intro_bars - 1) * BEATS
+    end = int(round(n * beat))
+    x = mono[:end]
+
+    def fail(value, limit, seconds, text):
+        k = int(seconds * bpm / 60 + 0.02)
+        return Check(
+            "intro_gaps",
+            False,
+            value,
+            limit,
+            f"{text} at bar {k // BEATS + 1}, beat {k % BEATS + 1} ({_clock(seconds)}).",
+            seconds,
+            k // BEATS + 1,
+        )
+
+    whole = float(_db(np.mean(x**2)))
+    frame = ASR // 100
+    fine = (
+        _db((x[: len(x) // frame * frame].reshape(-1, frame) ** 2).mean(axis=1)) - whole
+    )
+    run = 0
+    begun = np.maximum.accumulate(fine >= HOLE_DB)                 # silence before the first sound is beat_one's
+    for k, quiet in enumerate((fine < HOLE_DB) & begun):
+        run = run + 1 if quiet else 0
+        if run * 10 >= HOLE_MS:
+            return fail(
+                float(run * 10),
+                HOLE_MS,
+                (k - run + 1) * frame / ASR,
+                "The sound cuts out",
+            )
+    env = onset_envelopes(mono[: end + ENV_WIN])
+    total = (env * np.array(BAND_WEIGHT)[:, None]).sum(axis=0)
+    cuts = [int(round(k * beat / HOP)) for k in range(n + 1)]
+    energy = _db(
+        [
+            np.mean(x[int(round(k * beat)) : int(round((k + 1) * beat))] ** 2)
+            for k in range(n)
+        ]
+    )
+    hits = np.array(
+        [
+            total[max(0, a - 8) : max(1, b - 8)].sum()
+            for a, b in zip(cuts[:-1], cuts[1:])
+        ]
+    )
+    for k in range(n):                                             # beside the same beat of the other bars
+        under = energy[k] - np.median(energy[k % BEATS::BEATS])
+        if under < GAP_DB:
+            return fail(float(under), GAP_DB, k * beat / ASR, "A beat drops out")
+    for k in range(1, n):  # the file's first beat has no attack to measure
+        same = hits[(np.arange(n) % BEATS == k % BEATS) & (np.arange(n) != 0)]
+        quieter = energy[k] - np.median(energy[k % BEATS :: BEATS])
+        if len(same) > 2 and hits[k] < DROP_RATIO * np.median(same) and quieter < -3.0:
+            return fail(
+                float(hits[k] / (np.median(same) + 1e-9)),
+                DROP_RATIO,
+                k * beat / ASR,
+                "The drums miss a beat",
+            )
+    return Check(
+        "intro_gaps",
+        True,
+        None,
+        None,
+        f"No gap or missed beat in bars 1 to {intro_bars - 1}.",
+    )
+
+
+def spike_scores(x: np.ndarray, rate: int) -> np.ndarray:
+    """Per sample, the size of the short-term prediction error over its own surroundings. A splice click stands alone."""
+    size = 1 << 15
+    err = np.zeros_like(x)
+    order = 16
+    for a in range(0, len(x) - size + 1, size):
+        seg = x[a : a + size]
+        r = np.array([seg[: size - k] @ seg[k:] for k in range(order + 1)])
+        if r[0] < 1e-9:
+            continue
+        r[0] *= 1.0001
+        toeplitz = r[np.abs(np.subtract.outer(np.arange(order), np.arange(order)))]
+        coef = np.r_[1.0, -np.linalg.solve(toeplitz, r[1:])]
+        err[a : a + size] = lfilter(coef, [1.0], x[max(0, a - order) : a + size])[
+            -size:
+        ]
+    power = np.concatenate(([0.0], np.cumsum(err * err)))
+
+    def around(half):
+        lo = np.clip(np.arange(len(x)) - half, 0, len(x))
+        hi = np.clip(np.arange(len(x)) + half + 1, 0, len(x))
+        return power[hi] - power[lo], hi - lo
+
+    wide, nw = around(rate // 100)  # 10 ms each side
+    core, nc = around(rate // 2000)  # minus half a millisecond around the spike itself
+    floor = 0.05 * np.sqrt(np.mean(err * err)) + 1e-4
+    return np.abs(err) / (
+        np.sqrt(np.maximum(wide - core, 0.0) / np.maximum(nw - nc, 1)) + floor
+    )
+
+
+def bar_line_spike(x: np.ndarray, rate: int, frame: int) -> float | None:
+    """How sharply the waveform breaks within ``SEAM_REACH_S`` of ``frame``: the largest error of a predictor fitted
+    to the 4096 samples each side, over the error around it. ``None`` too near an end of the file."""
+    order, reach, side = 32, int(SEAM_REACH_S * rate), 4096
+    a = max(0, frame - side)
+    seg = x[a:frame + side]
+    mid = frame - a
+    if mid < reach or len(seg) < mid + reach:
+        return None
+    fit = seg * np.hanning(len(seg))
+    r = np.array([fit[:len(fit) - k] @ fit[k:] for k in range(order + 1)])
+    if r[0] < 1e-9:
+        return 0.0
+    r[1:] *= np.exp(-0.5 * (2 * np.pi * 40.0 * np.arange(1, order + 1) / rate) ** 2)      # keeps sharp tones stable
+    toeplitz = r[np.abs(np.subtract.outer(np.arange(order), np.arange(order)))] + np.eye(order) * r[0] * 1e-4
+    err = np.abs(lfilter(np.r_[1.0, -np.linalg.solve(toeplitz, r[1:])], [1.0], seg))
+    power = np.concatenate(([0.0], np.cumsum(err * err)))
+
+    def around(at, half):
+        lo, hi = np.maximum(at - half, 0), np.minimum(at + half + 1, len(err))
+        return power[hi] - power[lo], hi - lo
+
+    at = np.arange(mid - reach, mid + reach)
+    wide, nw = around(at, rate // 100)
+    core, nc = around(at, rate // 2000)
+    floor = 0.05 * np.sqrt(np.mean(err * err)) + 1e-4
+    return float(np.max(err[at] / (np.sqrt(np.maximum(wide - core, 0.0) / np.maximum(nw - nc, 1)) + floor)))
+
+
+def seam_spikes(x: np.ndarray, rate: int, bpm: float, intro_bars: int) -> tuple[list, float | None]:
+    """``(score, bar)`` at every bar line of the intro and the switch, and the worst score of the song's own bar lines
+    (``None`` when there are too few). Lines are counted from the first sound."""
+    head = np.abs(x[:rate * 20])
+    loud = np.flatnonzero(head > 0.1 * np.percentile(head, 99.5))
+    first = int(loud[0]) if len(loud) else 0
+    bar = 240.0 / bpm * rate
+
+    def spike(k):
+        return bar_line_spike(x, rate, first + int(round(k * bar)))
+
+    edits = [(v, k) for k in range(1, intro_bars + 1) if (v := spike(k)) is not None]
+    fewest, most = SEAM_ORDINARY
+    own = [v for k in range(intro_bars + 1, intro_bars + 1 + most) if (v := spike(k)) is not None]
+    return edits, max(own) if len(own) >= fewest else None
+
+
+def check_clicks(x: np.ndarray, rate: int, bpm: float, intro_bars: int) -> Check:
+    """No click in the intro. Two looks: any lone spike from the start to the switch, and, at the places an edit is
+    known to happen (file start, each intro bar line, the switch), a break sharper than at any bar line of the song.
+
+    Calibrated on 40 reference intros (thresholds from the odd numbers): 0 of 20 odd and 1 of 20 even are flagged.
+    It is a partial net: splices and clicks that hide under a drum hit on the bar line pass."""
+    def fail(value, limit, seconds, what="There is a click"):
+        bar = int(seconds * bpm / 240 + 0.02) + 1
+        return Check("clicks", False, value, limit, f"{what} at bar {bar} ({seconds:.2f} s).", seconds, bar)
+
+    step = float(np.abs(x[:2]).max() / (np.abs(x).max() + 1e-9))
+    if step > START_STEP:
+        return fail(step, START_STEP, 0.0, "The file starts abruptly, mid-wave,")
+    end = min(len(x), int((intro_bars * 240.0 / bpm + 60.0 / bpm) * rate))
+    scores = np.max([spike_scores(x[:end, c].astype(np.float64), rate) for c in range(x.shape[1])], axis=0)
+    scores[:rate // 100] = 0.0                                     # the file's own start is judged above
+    k = int(np.argmax(scores))
+    value = float(scores[k])
+    if value > CLICK_LIMIT:
+        return fail(value, CLICK_LIMIT, k / rate)
+    edits, own = seam_spikes(x.mean(axis=1).astype(np.float64), rate, bpm, intro_bars)
+    if own is not None and edits:
+        worst, line = max(edits)
+        usual = float(np.median([v for v, _ in edits]))
+        limit = max(SEAM_FLOOR, SEAM_RATIO * own, SEAM_SIBLINGS * usual)
+        if worst > limit:
+            return fail(worst, limit, line * 240.0 / bpm,
+                        "The switch clicks or cuts" if line == intro_bars else "A loop seam clicks or cuts")
+    return Check("clicks", True, value, CLICK_LIMIT, "No click in the intro or at the switch.")
+
+
+# ---------------------------------------------------------------- the whole file
+
+
+def true_peak_dbtp(x: np.ndarray) -> tuple[float, int]:
+    """Four-times interpolated peak in dBTP and the frame it is at. Only the points between the largest samples (within
+    6 dB of the top, at most ``PEAK_POINTS`` per channel) are interpolated, with a windowed sinc."""
+    taps = np.arange(-PEAK_TAPS, PEAK_TAPS + 1)
+    offsets = np.array([0.0, 0.25, 0.5, 0.75])[:, None]
+    kernel = np.sinc(taps[None, :] - offsets) * np.kaiser(len(taps) + 2, 6.0)[1:-1]
+    best, frame = 0.0, 0
+    for channel in x.T:
+        padded = np.pad(np.asarray(channel, dtype=np.float64), PEAK_TAPS + 1)
+        mag = np.abs(padded)
+        at = np.flatnonzero(mag >= 0.5 * mag.max())
+        if len(at) > PEAK_POINTS:
+            at = at[np.argpartition(mag[at], -PEAK_POINTS)[-PEAK_POINTS:]]
+        at = np.unique(np.r_[at - 1, at])                          # the peak may lie either side of a large sample
+        at = at[(at >= PEAK_TAPS) & (at < len(padded) - PEAK_TAPS)]
+        if not len(at):
+            continue
+        peaks = np.abs(padded[at[:, None] + taps] @ kernel.T).max(axis=1)
+        k = int(np.argmax(peaks))
+        if peaks[k] > best:
+            best, frame = float(peaks[k]), int(at[k]) - PEAK_TAPS - 1
+    return float(20 * np.log10(best + 1e-12)), frame
+
+
+def check_peak(x: np.ndarray, rate: int, allowance_db: float) -> Check:
+    peak, frame = true_peak_dbtp(x)
+    limit = PEAK_LIMIT_DBTP + allowance_db
+    at = frame / rate
+    return Check(
+        "true_peak",
+        peak <= limit,
+        peak,
+        limit,
+        f"The loudest peak is {peak:+.1f} dBTP at {_clock(at)}; the ceiling is {limit:+.1f}.",
+        at,
+    )
+
+
+def check_mono(x: np.ndarray, rate: int) -> Check:
+    """Bass under 120 Hz must survive a mono sum, as on a club system."""
+    low = sosfilt(butter(4, 120, "lowpass", fs=rate, output="sos"), x, axis=0)
+    size = rate * 2
+    n = max(1, len(low) // size)
+    parts = [low[k * size : (k + 1) * size] for k in range(n)]
+    stereo = np.array([np.mean(p**2) for p in parts])
+    summed = np.array([np.mean(p.mean(axis=1) ** 2) for p in parts])
+    loud = stereo > 0.05 * stereo.max() + 1e-12  # parts with no bass say nothing
+    if not loud.any():
+        return Check(
+            "mono_bass", True, 0.0, MONO_LIMIT_DB, "There is no bass to lose in mono."
+        )
+    loss = _db(summed[loud]) - _db(stereo[loud])
+    k = np.flatnonzero(loud)[int(np.argmin(loss))]
+    worst = float(np.percentile(loss, 5))
+    return Check(
+        "mono_bass",
+        worst >= MONO_LIMIT_DB,
+        worst,
+        MONO_LIMIT_DB,
+        f"In mono the bass loses up to {max(0.0, -worst):.1f} dB (worst near {_clock(2 * k)}).",
+        float(2 * k),
+    )
+
+
+def check(
+    audio_or_path,
+    *,
+    bpm: float | None = None,
+    intro_bars: int = 8,
+    rate: int = SAMPLE_RATE,
+    mp3_allowance_db: float = 0.3,
+) -> list[Check]:
+    """Every check on a finished file. ``bpm`` is the tempo the file claims; without it a whole number is expected."""
+    if isinstance(audio_or_path, (str, Path)):
+        x = audio_io.load(audio_or_path, rate)
+    else:
+        x = np.asarray(audio_or_path, dtype=np.float32)
+        x = np.repeat(x[:, None], 2, axis=1) if x.ndim == 1 else x
+    if len(x) < 2 * rate or not np.any(x):
+        return [
+            Check(
+                "audio",
+                False,
+                len(x) / rate,
+                2.0,
+                "The file is empty, silent or shorter than two seconds.", judged=True
+            )
+        ]
+    mid = x.mean(axis=1).astype(np.float64)
+    g = np.gcd(ASR, rate)
+    mono = resample_poly(mid, ASR // g, rate // g) if rate != ASR else mid
+    tempo, found = check_tempo(mono, bpm)
+    grid = (
+        bpm
+        if bpm is not None
+        else (round(found) if abs(found - round(found)) < 0.2 else found)
+    )
+    checks = [tempo, check_start(mono, grid), check_switch(mono, grid, intro_bars)]
+    checks += check_level(mono, grid, intro_bars)
+    checks += [
+        check_gaps(mono, grid, intro_bars),
+        check_clicks(x, rate, grid, intro_bars),
+        check_peak(x, rate, mp3_allowance_db),
+        check_mono(x, rate),
+    ]
+    return checks
+
+
+def summary(checks: list[Check]) -> dict:
+    """JSON-able verdict. ``passed`` needs every check judged and passed; what could not be judged is listed apart."""
+    failed = [c for c in checks if c.judged and not c.passed]
+    unjudged = [c for c in checks if not c.judged]
+    return {"passed": bool(checks) and not failed and not unjudged,
+            "failed": [c.name for c in failed],
+            "not_judged": [c.name for c in unjudged],
+            "why": [c.why for c in failed + unjudged],
+            "checks": {c.name: {"passed": bool(c.passed), "judged": bool(c.judged),
+                                "value": None if c.value is None else round(float(c.value), 3),
+                                "limit": None if c.limit is None else float(c.limit),
+                                "at_s": None if c.at_s is None else round(float(c.at_s), 3),
+                                "bar": c.bar} for c in checks}}

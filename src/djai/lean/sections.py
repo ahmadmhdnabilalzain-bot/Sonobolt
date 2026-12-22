@@ -141,7 +141,7 @@ def find_choruses(feat: dict, tokens: list[list[str]] | None, window: int = 8) -
                     "energy_z": float(win_energy), "vocal_fraction": float(win_vocal),
                     "lyric_dice": float(lyric_match)}
     if best is None:
-        raise ValueError("No repeated vocal section found")
+        raise ValueError(NO_REPEAT)
 
     # extend the common length in 4-bar steps while all occurrences keep matching
     occ = best["starts"]
@@ -174,6 +174,36 @@ def find_choruses(feat: dict, tokens: list[list[str]] | None, window: int = 8) -
     best["evidence"] = "chroma_lyrics_energy" if have_lyrics else "chroma_energy"
     best["window_bars"] = L
     return best
+
+
+MIN_SUNG_WORDS = 30          # the word count under which the chorus search has no lyrics to go on (``find_choruses``)
+NO_REPEAT = "No repeated vocal section found"
+
+
+def loudest_phrases(feat: dict, anchor: int, window: int = 8) -> dict:
+    """Mix points of an instrumental: the two loudest ``window``-bar phrases on the phrase grid from ``anchor``, leaving one
+    phrase of lead-in when there is room. Level only: it finds the fullest part, not a sung or repeated one."""
+    n = feat["nbars"]
+    starts = list(range(anchor + window, n - window + 1, window)) or list(range(0, n - window + 1, window))
+    if not starts:
+        raise ValueError("Track too short for chorus search")
+    top = sorted(sorted(starts, key=lambda s: (-float(np.mean(feat["mix_db"][s:s + window])), s))[:2])
+    return {"occurrences": [{"start_bar": int(s), "end_bar": int(s + window)} for s in top],
+            "evidence": "energy_only", "window_bars": window, "length_bars": window, "phrase_anchor_bar": int(anchor)}
+
+
+def mix_points(feat: dict, tokens: list[list[str]], cue: int | None) -> dict:
+    """``find_choruses`` + ``refine_boundaries``. ``cue`` is the first main vocal bar, None when nobody sings. A song with no
+    vocal entry or too few words to search by is never refused for lacking a chorus: ``loudest_phrases`` stands in."""
+    anchor = cue or 0
+    unsung = cue is None or sum(len(t) for t in tokens) < MIN_SUNG_WORDS
+    try:
+        chorus = refine_boundaries(find_choruses(feat, tokens), feat, tokens, phrase_anchor=anchor)
+    except ValueError as exc:
+        if not unsung or str(exc) != NO_REPEAT:
+            raise
+        return loudest_phrases(feat, anchor)
+    return loudest_phrases(feat, anchor) if unsung and not chorus["occurrences"] else chorus
 
 
 def _jaccard(a: list[str], b: list[str]) -> float:

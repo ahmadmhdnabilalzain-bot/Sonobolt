@@ -1,0 +1,1001 @@
+"""A programmed beat for intros: a full one when the song has no usable groove, a thin kick/clap layer when its
+drums are weak (``docs/products/INTROS-V3.md``).
+
+``make_beat`` renders drums only, placed by ``song.bar`` arithmetic. The pattern is read from the song's own drum
+stem (16 steps and swing, over its steadiest bars) and falls back to a genre pattern. ``reinforce`` follows the
+attacks that are already in the groove, hit by hit, and never quantises them. ``needs`` picks none / reinforce / beat
+from measurements. Sounds come from the CC0 library of ``sounds`` (or its CC0 synthesiser when there is none).
+
+Limits: kick / snare / hat are told apart by frequency band only (a low tom counts as a kick, a bright rim as a hat
+and a snare). Thresholds are heuristics set on a few dozen songs, not listening. Nobody has heard the output. A
+separator that leaks vocals or bass into the drum stem will create false hits.
+"""
+
+from __future__ import annotations
+
+import os
+import re
+import tempfile
+from dataclasses import replace
+from functools import lru_cache
+from pathlib import Path
+
+import numpy as np
+from scipy.fft import next_fast_len
+from scipy.ndimage import minimum_filter1d, uniform_filter1d
+from scipy.signal import butter, find_peaks, resample_poly, sosfiltfilt
+
+from . import sounds
+from .genre_match import family_of
+from .groove_types import Groove, Song
+
+STEPS = 16
+BANDS = {"kick": (35.0, 130.0), "snare": (1500.0, 5000.0), "hat": (7000.0, None)}
+HIT_MIN = {
+    "kick": 0.45,
+    "snare": 0.45,
+    "hat": 0.35,
+}  # share of the band's loud (p95) rise that counts as a hit
+BAND_FLOOR_DB = (
+    -35.0
+)  # a band this far under the whole drum stem holds no instrument of its own
+FIRST_RISE = 0.4  # a rise this share of the steepest one nearby already is the start of the hit
+KICK_ATTACK_HZ = 300.0  # kick attacks are timed under this
+LOOK_BACK_S = {"kick": 0.075, "snare": 0.04, "hat": 0.035}  # a swelling kick peaks well after it starts
+SHARP_S = {"kick": 0.025, "snare": 0.008}  # reinforcing samples reach their peak within this
+MIN_RISE_DB = 0.5  # a layer that lifts its hits by less than this is not worth adding
+MIN_GAP_S = {"kick": 0.11, "snare": 0.09, "hat": 0.07}  # closer than this is one hit with two humps
+MAX_HIT_RISE_DB = 9.0  # a faint kick may be bleed: never lift a hit by more than this
+SEARCH_S = 0.035  # a hit this close to a grid step belongs to it
+MAX_SWING = 0.33  # in 16ths: 0.33 is a triplet shuffle
+BEST_BARS = 8  # bars the song pattern is read from
+PATTERN_SHARE = 0.5  # a step is in the pattern when this share of those bars plays it
+MIN_STEADY = 0.45  # mean bar-to-bar agreement under this is not a repeating pattern
+# needs(): all relative to the RMS of the music the drums sit in
+BEAT_DRUMS_DB = -16.0  # drums quieter than this cannot carry an intro
+BEAT_HITS = 1.5  # kick + snare hits per bar under this is no groove
+BEAT_STEADY = 0.30  # drums this unrepeatable are replaced, not reinforced
+WEAK_DRUMS_DB = -9.0
+WEAK_KICK_DB = -6.0  # kick-band level in the 80 ms after a kick
+# reinforce()
+KICK_TARGET_DB = -3.0  # kick-band level at a hit after reinforcing
+MAX_RISE_DB = 1.5  # "just enough": the added layer may raise the groove by at most this
+ARABIC_SCRIPT = re.compile("[\u0600-\u06ff\u0750-\u077f]")
+ARABIC_TAG_MIN = 0.1  # "Middle Eastern music" score taken as Arabic; not calibrated
+MAX_FLAM_S = 0.005
+STEM_LIMIT_S = 0.008  # an added hit must be this close to the song's own drum stem, by its start and by its rise
+MIN_KICKS_KEPT = 0.8  # fewer placeable kicks than this share: add nothing rather than a patchy beat
+LAG_S = 0.003  # phase search around the measured attack; inside MAX_FLAM_S
+PHASE_TRUST = 0.2  # low-end correlation under this says nothing about polarity or lag
+CEILING = 10 ** (-1.0 / 20)  # -1 dBFS
+# make_beat()
+UNDER_SONG_DB = (
+    -1.0
+)  # drum-only reference intros measure -1.0 to +0.6 dB against their song
+NO_KICK_UNDER_DB = -9.0  # the claps-only reference intro measures -9.8 dB
+MID_REL_DB = -10.0  # 0.2-5 kHz against full band: references -8 to -13 dB
+HIGH_REL_DB = -21.0  # over 6 kHz against full band: references -18 to -26 dB
+KNEE = 0.5  # soft clip starts here (drum-only references peak at or above 0 dBFS)
+MAX_PUSH_DB = (
+    9.0  # most gain given to reach the level after the first peak hits the ceiling
+)
+
+
+def _pat(kick="", snare="", hat="", hat_open="", vel=None, swing=0.0, snare_is="clap"):
+    steps = {
+        k: {int(i): 1.0 for i in v.split()}
+        for k, v in {
+            "kick": kick,
+            "snare": snare,
+            "hat": hat,
+            "hat_open": hat_open,
+        }.items()
+    }
+    for role, soft in (vel or {}).items():
+        steps[role].update(soft)
+    return {
+        "steps": {k: v for k, v in steps.items() if v},
+        "swing": swing,
+        "snare_is": snare_is,
+    }
+
+
+GENRE = {
+    "four": _pat("0 4 8 12", "4 12", hat_open="2 6 10 14"),
+    "dembow": _pat("0 4 8 12", "3 6 11 14", "0 2 4 6 8 10 12 14", snare_is="snare"),
+    "afrobeats": _pat(
+        "0 7 8", "3 6 12", "0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15", swing=0.12
+    ),
+    "boombap": _pat(
+        "0 7 10", "4 12", "0 2 4 6 8 10 12 14", swing=0.18, snare_is="snare"
+    ),
+    "trap": _pat("0 6 10", "8", "0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15"),
+    # Dum -> kick, Tek -> darbuka slap: Dum Tek . Tek Dum . Tek . in eighths
+    "maqsum": _pat(
+        "0 8",
+        "2 6 12",
+        "0 4 8 10 12 14",
+        vel={"hat": {10: 0.6, 14: 0.6}},
+        snare_is="tek",
+    ),
+    "khaleeji": _pat("0 3 8 11", "6 14", "0 2 4 6 8 10 12 14", snare_is="tek"),
+    # no family known: a pulse with no backbeat, so it claims no genre
+    "neutral": _pat("0 8", hat="0 4 8 12"),
+    "halftime": _pat("0 10", "8", "0 2 4 6 8 10 12 14"),
+}
+ALIASES = {
+    "house": "four",
+    "reggaeton": "dembow",
+    "afro": "afrobeats",
+    "hip_hop": "boombap",
+    "hiphop": "boombap",
+    "arabic": "maqsum",
+    "khaliji": "khaleeji",
+    "ballad": "halftime",
+}
+
+
+def genre_for(family: str | None) -> str:
+    """Genre pattern name for a family, else "neutral": tempo cannot tell a genre, and a guessed western beat under
+    an Arabic song is worse than a plain pulse."""
+    name = ALIASES.get((family or "").lower(), (family or "").lower())
+    return name if name in GENRE else "neutral"
+
+
+def family_evidence(song: Song, family: str | None = None) -> tuple[str | None, str]:
+    """``(family, where it came from)`` from cheap evidence: the caller, ``song.report`` (family, lyric language,
+    genre tag, Arabic script in the title or artist), then the AudioSet tagger when it is installed. (None, "none")
+    when nothing says: silence is never read as "western"."""
+    if family:
+        return family, "caller"
+    told = song.report
+    if told.get("family"):
+        return str(told["family"]), "song.report family"
+    if (told.get("language") or (told.get("lyrics") or {}).get("language")) == "ar":
+        return "arabic", "lyrics language"
+    if family_of(told.get("genre")) == "arabic":
+        return "arabic", "genre tag"
+    if ARABIC_SCRIPT.search(" ".join(str(told.get(k) or "") for k in ("title", "artist", "genre"))):
+        return "arabic", "Arabic script in the title or artist"
+    if _says_arabic(song):
+        return "arabic", "audio tagger (uncalibrated)"
+    return None, "none"
+
+
+def _says_arabic(song: Song) -> bool:
+    """The tagger can only confirm Arabic, never rule it out. False when it is not installed or fails."""
+    try:
+        from . import genre
+
+        if not genre.tagger_available():
+            return False
+        middle = len(song.mix) // 2
+        scores = genre.tag_scores(np.asarray(song.mix[max(middle - 15 * song.rate, 0) : middle + 15 * song.rate]),
+                                  song.rate)
+        return scores.get("Middle Eastern music", 0.0) >= ARABIC_TAG_MIN
+    except Exception:  # optional evidence: its absence already means "no family", never a western one
+        return False
+
+
+# --------------------------------------------------------------------------- #
+# measuring
+# --------------------------------------------------------------------------- #
+def _db(x) -> float:
+    return (
+        float(10 * np.log10(np.mean(np.square(x, dtype=np.float64)) + 1e-12))
+        if np.size(x)
+        else -120.0
+    )
+
+
+def _mono(x: np.ndarray) -> np.ndarray:
+    return x.mean(axis=1) if x.ndim == 2 else x
+
+
+def _band(x: np.ndarray, rate: int, lo, hi) -> np.ndarray:
+    if lo is None:
+        sos = butter(4, hi, "lowpass", fs=rate, output="sos")
+    elif hi is None:
+        sos = butter(4, lo, "highpass", fs=rate, output="sos")
+    else:
+        sos = butter(4, (lo, hi), "bandpass", fs=rate, output="sos")
+    return sosfiltfilt(sos, x)
+
+
+def _envelope(x: np.ndarray, rate: int, win_s: float = 0.002) -> np.ndarray:
+    """Centred moving RMS (running sum: linear time)."""
+    n = max(int(win_s * rate), 1)
+    total = np.concatenate(([0.0], np.cumsum(np.square(x, dtype=np.float64))))
+    hi = np.minimum(np.arange(len(x)) + n - n // 2, len(x))
+    lo = np.maximum(np.arange(len(x)) - n // 2, 0)
+    return np.sqrt(np.maximum(total[hi] - total[lo], 0) / n).astype(np.float32)
+
+
+def _attack_env(x: np.ndarray, rate: int, role: str) -> np.ndarray:
+    """The envelope attacks are timed on: each instrument's own end of the spectrum, so that a hi-hat just before a
+    kick is not taken for the kick."""
+    if role == "kick":
+        return _envelope(_band(x, rate, None, KICK_ATTACK_HZ), rate, 0.012)  # half a 40 Hz period: less would ripple
+    return _envelope(_band(x, rate, BANDS[role][0], None), rate, 0.001)
+
+
+def attack(env: np.ndarray, at: int, rate: int, before_s: float = 0.04, after_s: float = 0.02) -> int | None:
+    """The frame where the hit nearest ``at`` starts: its envelope crosses 30 % of the way from the level before it
+    to its peak. The same rule is applied to library samples, so aligned attacks mean no flam.
+    """
+    a, b = max(at - int(before_s * rate), 0), min(at + int(after_s * rate), len(env))
+    if b - a < 8:
+        return None
+    step = max(int(0.003 * rate), 1)
+    rise = env[a + step : b] - env[a : b - step]
+    if not len(rise) or rise.max() <= 0:
+        return None
+    steep = a + int(np.argmax(rise >= FIRST_RISE * rise.max()))  # the first transient, not the later swell
+    peak = steep + int(np.argmax(env[steep : steep + int(0.03 * rate)]))
+    before = max(steep - int(0.015 * rate), 0)
+    floor = float(env[before : steep + 1].min())
+    # the last quiet frame before the rise itself; dips inside a ringing kick come later and do not count
+    under = np.flatnonzero(env[before : min(steep + step, peak) + 1] < floor + 0.3 * (env[peak] - floor))
+    return before + int(under[-1]) + 1 if len(under) else before
+
+
+class _Drums:
+    """Band envelopes of one drum signal."""
+
+    def __init__(self, drums: np.ndarray, rate: int):
+        mono = _mono(np.asarray(drums, np.float32))
+        self.rate, self.n = rate, len(mono)
+        self.att = {role: _attack_env(mono, rate, role) for role in BANDS}
+        self.env, self.used = {}, set()
+        for role, (lo, hi) in BANDS.items():
+            y = _band(mono, rate, lo, hi)
+            self.env[role] = _envelope(y, rate, 0.012 if role == "kick" else 0.003)
+            if _db(y) - _db(mono) > BAND_FLOOR_DB:
+                self.used.add(role)
+
+    def onsets(self, role: str) -> tuple[np.ndarray, np.ndarray]:
+        """(frames, strength 0..1) of the hits of one band, at most one per MIN_GAP_S."""
+        if role not in self.used:
+            return np.zeros(0, int), np.zeros(0)
+        env = self.env[role]
+        step = max(int(0.012 * self.rate), 1)
+        rise = np.maximum(env - np.concatenate((np.zeros(step), env[:-step])), 0)
+        loud = np.percentile(rise[::64], 99.0)
+        if loud <= 0:
+            return np.zeros(0, int), np.zeros(0)
+        peaks, _ = find_peaks(
+            rise, height=HIT_MIN[role] * loud, distance=int(MIN_GAP_S[role] * self.rate)
+        )
+        times = [attack(self.att[role], int(p), self.rate, LOOK_BACK_S[role]) for p in peaks]
+        keep = [
+            (p if t is None else t, min(rise[p] / loud, 1.0))
+            for t, p in zip(times, peaks)
+        ]
+        return (np.array([k[0] for k in keep], int), np.array([k[1] for k in keep]))
+
+
+def _grid(onsets: dict, bar: float, start: int, bars: int) -> tuple[float, float]:
+    """(phase, swing) in 16ths: how far the drums sit from the arithmetic grid, and the late off-16ths."""
+    every = np.concatenate([onsets[r][0] for r in onsets] or [np.zeros(0)])
+    u = (every - start) / (bar / STEPS)
+    u = u[(u > -0.5) & (u < bars * STEPS)]
+    if not len(u):
+        return 0.0, 0.0
+    near_even = (u + 1.0) % 2.0 - 1.0
+    near_even = near_even[np.abs(near_even) < 0.4]
+    phase = float(np.median(near_even)) if len(near_even) else 0.0
+    odd = (u - phase) % 2.0 - 1.0
+    odd = odd[(odd > -0.2) & (odd < 0.45)]
+    swing = float(np.clip(np.median(odd), 0, MAX_SWING)) if len(odd) >= 6 else 0.0
+    return phase, swing if swing > 0.06 else 0.0
+
+
+def _matrix(
+    onsets: dict,
+    bar: float,
+    start: int,
+    bars: int,
+    phase: float,
+    swing: float,
+    rate: int,
+) -> np.ndarray:
+    """(bars, roles, 16) strengths of the hits on each grid step; roles in BANDS order."""
+    out = np.zeros((bars, len(BANDS), STEPS))
+    sixteenth = bar / STEPS
+    tol = max(SEARCH_S * rate, 0.3 * sixteenth)
+    steps = np.arange(bars * STEPS)
+    where = start + (steps + phase + swing * (steps % 2)) * sixteenth
+    for r, role in enumerate(BANDS):
+        t, s = onsets[role]
+        if not len(t):
+            continue
+        for k, p in enumerate(where):
+            close = np.abs(t - p) <= tol
+            if close.any() and int(np.argmin(np.abs(where - t[close][0]))) == k:
+                out[k // STEPS, r, k % STEPS] = s[close].max()
+    return out
+
+
+def _agreement(hits: np.ndarray) -> float:
+    """Mean Jaccard overlap of the kick + snare steps of every pair of bars."""
+    core = hits[:, :2].reshape(len(hits), -1) > 0
+    if len(core) < 2:
+        return 0.0
+    both = core.astype(float) @ core.T.astype(float)
+    either = core.sum(1)[:, None] + core.sum(1)[None, :] - both
+    i = np.triu_indices(len(core), 1)
+    return float(np.mean(both[i] / np.maximum(either[i], 1)))
+
+
+def _no_click(m: np.ndarray) -> np.ndarray:
+    """A kick's click also reaches the snare band. On a kick step a snare counts only if it clearly stands out."""
+    out = m.copy()
+    kick, snare = m[:, 0] > 0, m[:, 1]
+    alone = snare[~kick & (snare > 0)]
+    shared = snare[kick & (snare > 0)]
+    need = max(0.55, 0.8 * float(np.median(alone)) if len(alone) else 0.0,
+               1.35 * float(np.percentile(shared, 20)) if len(shared) else 0.0)
+    out[:, 1][kick & (snare < need)] = 0
+    return out
+
+
+def _typical_score(hits: np.ndarray) -> np.ndarray:
+    """How like the song's usual bar each bar is, kick and snare weighed equally. The usual steps of a role are
+    counted over the bars that play it, so a breakdown without a kick cannot pass for the groove."""
+    score = np.zeros(len(hits))
+    for r in (0, 1):
+        playing = hits[:, r][hits[:, r].any(axis=1)]
+        if len(playing) * 4 < len(hits):
+            continue
+        usual = playing.mean(axis=0) >= PATTERN_SHARE
+        score += (hits[:, r] & usual).sum(1) / np.maximum((hits[:, r] | usual).sum(1), 1)
+    return score
+
+
+def song_pattern(song: Song) -> dict:
+    """The drum stem's own 16-step pattern over its steadiest bars. ``usable`` False says why not in ``reason``."""
+    drums = song.stems["drums"]
+    d = _Drums(drums, song.rate)
+    onsets = {r: d.onsets(r) for r in BANDS}
+    bars = max(song.bars, 0)
+    phase, swing = _grid(onsets, song.bar, song.beat0, bars)
+    m = _matrix(onsets, song.bar, song.beat0, bars, phase, swing, song.rate)
+    level = np.array([_db(drums[song.at(i) : song.at(i + 1)]) for i in range(bars)])
+    bad = {
+        "usable": False,
+        "steps": {},
+        "swing": 0.0,
+        "phase": phase,
+        "bars": [],
+        "steady": 0.0,
+    }
+    if bars < 4:
+        return bad | {"reason": "fewer than 4 full bars"}
+    if np.percentile(level, 75) - _db(song.mix) < BEAT_DRUMS_DB - 6:
+        return bad | {"reason": "the drum stem is nearly silent"}
+    active = np.flatnonzero(level > np.percentile(level, 75) - 6)
+    like = _typical_score(m[active] > 0)
+    best = np.sort(active[np.argsort(like, kind="stable")[::-1][:BEST_BARS]])
+    picked = _no_click(m[best])
+    share = (picked > 0).mean(0)
+    steps = {}
+    for r, role in enumerate(BANDS):
+        on = {
+            int(s): float(
+                np.clip(np.median(picked[:, r, s][picked[:, r, s] > 0]), 0.45, 1.0)
+            )
+            for s in np.flatnonzero(share[r] >= PATTERN_SHARE)
+        }
+        if on:
+            steps[role] = on
+    steady = _agreement(picked)
+    out = {
+        "steps": steps,
+        "swing": swing,
+        "phase": phase,
+        "bars": [int(b) for b in best],
+        "steady": round(steady, 2),
+        "snare_is": "snare",
+    }
+    n_kick, n_snare = len(steps.get("kick", {})), len(steps.get("snare", {}))
+    reason = None
+    if steady < MIN_STEADY:
+        reason = f"no repeating drum pattern (agreement {steady:.2f})"
+    elif 0 not in steps.get("kick", {}):
+        reason = "no kick on beat 1: a DJ cannot count from it"
+    elif not 1 <= n_kick <= 9 or n_kick + n_snare < 2:
+        reason = f"{n_kick} kicks and {n_snare} snares a bar is not a pattern to copy"
+    return out | {"usable": reason is None, "reason": reason}
+
+
+# --------------------------------------------------------------------------- #
+# sounds
+# --------------------------------------------------------------------------- #
+@lru_cache(maxsize=4)
+def _library(root: str | None) -> sounds.SoundLibrary:
+    """The built library at ``root`` / ``DJAI_SOUND_LIB``, else the synthesised CC0 set in a temp folder."""
+    if root and Path(root).is_dir():
+        return sounds.SoundLibrary(root)
+    out = Path(tempfile.mkdtemp(prefix="djai-synth-"))
+    sounds.synthesize(
+        out,
+        categories=("kick", "clap", "snare", "hat_closed", "hat_open", "perc_other"),
+    )
+    return sounds.SoundLibrary(out)
+
+
+def _resolve(library) -> sounds.SoundLibrary:
+    if isinstance(library, sounds.SoundLibrary):
+        return library
+    return _library(str(library or os.environ.get("DJAI_SOUND_LIB") or "") or None)
+
+
+def _sample(lib, entry, rate: int, role: str | None = None) -> tuple[np.ndarray, int]:
+    """(stereo audio, frame of its attack). ``role`` None: where the sound itself starts (for the grid). With a role:
+    timed by the rule that times that drum in a stem, so that laying one on the other cancels the rule's own bias
+    (the frame may then be negative)."""
+    x = lib.load(entry, rate)[: int(1.5 * rate)]
+    pad = int(0.1 * rate)
+    mono = _mono(np.pad(x, ((pad, 0), (0, 0))))
+    env = _envelope(mono, rate, 0.001) if role is None else _attack_env(mono, rate, role)
+    t = attack(env, int(np.argmax(env[: pad + int(0.08 * rate)])), rate, 0.08)
+    onset = 0 if t is None else t - pad
+    return x, max(onset, 0) if role is None else onset
+
+
+def fundamental(
+    x: np.ndarray, rate: int, lo: float = 38.0, hi: float = 110.0
+) -> float | None:
+    """The strongest low partial in Hz (padded FFT over the loudest 20 s at most)."""
+    mono = _mono(x)
+    if len(mono) > 20 * rate:
+        sec = np.add.reduceat(np.abs(mono), np.arange(0, len(mono), rate))
+        best = int(np.argmax(np.convolve(sec, np.ones(20), mode="valid")))
+        mono = mono[best * rate : (best + 20) * rate]
+    if len(mono) < 64 or _db(mono) < -70:
+        return None
+    n = next_fast_len(max(len(mono), 4 * rate))
+    spec = np.abs(np.fft.rfft(mono, n))
+    band = slice(int(lo * n / rate), int(hi * n / rate) + 1)
+    return float((band.start + np.argmax(spec[band])) * rate / n)
+
+
+def _semitones_to(f: float, target: float) -> float:
+    """Shortest move from ``f`` to the note ``target`` or its fifth, in any octave."""
+    moves = [(12 * np.log2(target * k / f) + 6) % 12 - 6 for k in (1.0, 1.5)]
+    return float(min(moves, key=abs))
+
+
+def _repitch(x: np.ndarray, semitones: float) -> np.ndarray:
+    if abs(semitones) < 0.1:
+        return x
+    up = int(round(1000 / 2 ** (semitones / 12)))
+    return resample_poly(x, up, 1000, axis=0).astype(np.float32)
+
+
+def _pick(
+    lib, role: str, snare_is: str, beat_s: float, target_hz: float | None, seed: int, sharp: bool = False
+):
+    """One library entry whose length and brightness fit the tempo (CC0 only)."""
+    category = {
+        "kick": "kick",
+        "snare": "clap" if snare_is == "clap" else "snare",
+        "hat": "hat_closed",
+        "hat_open": "hat_open",
+    }[role]
+    if role == "snare" and snare_is == "tek":
+        category = "perc_other"
+    pool = [
+        e
+        for e in lib.entries_for(category)
+        if not e.uncertain and e.license in ("CC0-1.0", "unknown")
+    ]
+
+    if not pool and role == "snare":  # a library without hand drums or snares: a clap will do
+        pool = [e for e in lib.entries_for("clap") if not e.uncertain]
+
+    def fits(e):
+        if role == "kick":
+            return e.low_ratio >= 0.7 and 0.1 <= e.decay_s <= min(0.8 * beat_s, 0.5)
+        if role == "snare" and snare_is == "tek":
+            return "darbuka" in e.name and e.low_ratio < 0.15 and e.decay_s <= 0.3
+        if role == "snare":
+            return 900 <= e.centroid_hz <= 5000 and 0.08 <= e.decay_s <= min(
+                beat_s, 0.45
+            )
+        return e.centroid_hz >= 5000 and e.decay_s <= (
+            0.5 if role == "hat_open" else 0.2
+        ) * max(beat_s, 0.4)
+
+    good = sorted((e for e in pool if fits(e)), key=lambda e: e.path) or sorted(pool, key=lambda e: e.path)
+    if sharp:  # reinforcing: a sample whose body comes late (a spread clap) is heard as a flam
+        good = [e for e in good if e.attack_s <= SHARP_S[role]] or sorted(good, key=lambda e: e.attack_s)[:5]
+    if not good:
+        raise LookupError(f"the sound library has no {category!r}")
+    if role == "kick" and target_hz:
+        tuned = []
+        for e in good:
+            f = fundamental(
+                lib.load(e)[: int(0.4 * sounds.SAMPLE_RATE)], sounds.SAMPLE_RATE
+            )
+            if f:
+                tuned.append((abs(_semitones_to(f, target_hz)), e.path, e, f))
+        near = sorted(tuned)[:5]
+        if near:
+            _, _, entry, f = near[seed % len(near)]
+            return entry, float(np.clip(_semitones_to(f, target_hz), -2, 2))
+    return (
+        good[
+            int(
+                np.random.default_rng([seed, len(good), ord(role[0])]).integers(
+                    len(good)
+                )
+            )
+        ],
+        0.0,
+    )
+
+
+def _place(
+    out: np.ndarray, hit: np.ndarray, onset: int, at: float, gain: float, rate: int
+) -> None:
+    """Add ``hit`` so that its attack lands on frame ``at`` (rounded per hit, so errors never add up)."""
+    a = int(round(at)) - onset
+    cut = max(-a, 0)
+    a += cut
+    n = min(len(hit) - cut, len(out) - a)
+    if n <= 0:
+        return
+    seg = hit[cut : cut + n] * gain
+    if cut:
+        fade = min(int(0.0005 * rate), n)
+        seg[:fade] *= np.linspace(0, 1, fade)[:, None]
+    if cut + n < len(hit):
+        fade = min(int(0.005 * rate), n)
+        seg[-fade:] *= np.linspace(1, 0, fade)[:, None]
+    out[a : a + n] += seg
+
+
+def _finish_role(x: np.ndarray, role: str, rate: int) -> np.ndarray:
+    """Kick mono; everything else keeps out of the sub."""
+    if role == "kick":
+        return np.repeat(x.mean(axis=1, keepdims=True), 2, axis=1)
+    return sosfiltfilt(
+        butter(2, 130, "highpass", fs=rate, output="sos"), x, axis=0
+    ).astype(np.float32)
+
+
+# --------------------------------------------------------------------------- #
+# full beat
+# --------------------------------------------------------------------------- #
+def _song_level_db(song: Song) -> float:
+    bars = [_db(song.mix[song.at(i) : song.at(i + 1)]) for i in range(song.bars)]
+    return float(np.percentile(bars, 75)) if bars else _db(song.mix)
+
+
+def _variation(steps: dict, i: int) -> dict:
+    """Bars 4 and 8 (of every 8): a pickup kick, and on bar 8 a short two-hit fill."""
+    out = {k: dict(v) for k, v in steps.items()}
+    if i % 4 == 3 and "kick" in out:
+        out["kick"].setdefault(14, 0.6)
+    if i % 8 == 7 and "snare" in out:
+        out["snare"].update({14: max(out["snare"].get(14, 0), 0.55), 15: 0.75})
+    return out
+
+
+def _balance(layers: dict, rate: int) -> None:
+    """Scale the snare and hat layers so the mid and high bands sit where the drum-only references have them."""
+    for role, lo, hi, rel in (
+        ("snare", 200, 5000, MID_REL_DB),
+        ("hat", 6000, None, HIGH_REL_DB),
+    ):
+        parts = [r for r in layers if r.startswith(role)]
+        if not parts or "kick" not in layers:
+            continue
+        full = _db(sum(layers.values()))
+        band = _db(_band(_mono(sum(layers[p] for p in parts)), rate, lo, hi))
+        gain = 10 ** (float(np.clip(full + rel - band, -18, 12)) / 20)
+        for p in parts:
+            layers[p] = layers[p] * np.float32(gain)
+
+
+def _soft_clip(x: np.ndarray) -> np.ndarray:
+    """Gain curve (frames, 1) that bends peaks over KNEE under the ceiling."""
+    peak = np.abs(x).max(axis=1)
+    room = CEILING - KNEE
+    out = np.where(peak <= KNEE, peak, KNEE + room * np.tanh((peak - KNEE) / room))
+    return (out / np.maximum(peak, 1e-9))[:, None].astype(np.float32)
+
+
+def make_beat(
+    song: Song, n_bars: int, *, family: str | None = None, seed: int = 0, library=None
+) -> dict:
+    """``dict(audio, layers, report)``: ``round(n_bars * song.bar)`` frames of drums, beat 1 at frame 0."""
+    rate, frames = song.rate, int(round(n_bars * song.bar))
+    family, evidence = family_evidence(song, family)
+    warnings = []
+    found = song_pattern(song)
+    if found["usable"]:
+        steps = {("hat" if k == "hat" else k): v for k, v in found["steps"].items()}
+        known = genre_for(family)
+        snare_is = GENRE[known]["snare_is"] if known != "neutral" else found["snare_is"]
+        swing, source = found["swing"], "song"
+        if known == "neutral":
+            warnings.append("family unknown: the song's own pattern is played on a western kit; pass family=")
+    else:
+        name = genre_for(family)
+        steps, swing, snare_is = GENRE[name]["steps"], GENRE[name]["swing"], GENRE[name]["snare_is"]
+        source = f"genre:{name}"
+        if name == "neutral":
+            warnings.append(f"no usable pattern in the song and no known family ({family or 'none given'}): a neutral "
+                            "pulse with no backbeat was used; pass family= (for example 'arabic') and listen")
+    lib = _resolve(library)
+    root = fundamental(song.stems["bass"], rate)
+    rng = np.random.default_rng(seed)
+    picks, layers = {}, {}
+    for role in steps:
+        entry, semis = _pick(lib, role, snare_is, 60 / song.bpm, root, seed)
+        hit, onset = _sample(lib, entry, rate)
+        hit = _repitch(hit, semis)
+        onset = int(round(onset * 2 ** (-semis / 12)))
+        picks[role] = (
+            hit,
+            onset,
+            {
+                "sound": entry.path,
+                "licence": entry.license,
+                "semitones": round(semis, 2),
+            },
+        )
+        layers[role] = np.zeros((frames, 2), np.float32)
+    spread = {"kick": 0.8, "snare": 1.0, "hat": 2.5, "hat_open": 2.0}
+    base = {"kick": 0.7, "snare": 0.4, "hat": 0.14, "hat_open": 0.14}
+    placed: dict[str, list] = {r: [] for r in steps}
+    for i in range(n_bars):
+        for role, on in _variation(steps, i).items():
+            for step, vel in sorted(on.items()):
+                at = (i * STEPS + step + swing * (step % 2)) * (song.bar / STEPS)
+                jitter = (
+                    0.0
+                    if role == "kick" and step == 0
+                    else rng.uniform(-spread[role], spread[role])
+                )
+                _place(
+                    layers[role],
+                    picks[role][0],
+                    picks[role][1],
+                    at,
+                    base[role] * vel * 10 ** (jitter / 20),
+                    rate,
+                )
+                placed[role].append(round(at / rate, 4))
+    layers = {r: _finish_role(x, r, rate) for r, x in layers.items()}
+    _balance(layers, rate)
+    target = _song_level_db(song) + (
+        UNDER_SONG_DB if "kick" in layers else NO_KICK_UNDER_DB
+    )
+    total = sum(layers.values())
+    gain = 10 ** ((target - _db(total)) / 20)
+    limit = CEILING / max(float(np.abs(total).max()), 1e-9) * 10 ** (MAX_PUSH_DB / 20)
+    gain = min(gain, limit)
+    curve = _soft_clip(total * gain) * np.float32(gain)
+    layers = {r: (x * curve).astype(np.float32) for r, x in layers.items()}
+    audio = sum(layers.values()).astype(np.float32)
+    # where the song's own drums sit against the same arithmetic grid: the switch moves this far if not allowed for
+    offset_ms = 1000 * found["phase"] * song.bar / STEPS / rate if found["bars"] else None
+    report = {
+        "song_drum_offset_ms": None if offset_ms is None else round(offset_ms, 1),
+        "pattern": source,
+        "family": family,
+        "family_evidence": evidence,
+        "warnings": warnings,
+        "swing": round(swing, 3),
+        "tuned_to_hz": root and round(root, 1),
+        "steps": {r: sorted(v) for r, v in steps.items()},
+        "sounds": {r: p[2] for r, p in picks.items()},
+        "song_pattern": {k: found[k] for k in ("usable", "reason", "steady", "bars")},
+        "level_vs_song_db": round(_db(audio) - _song_level_db(song), 2),
+        "short_of_target_db": round(max(target - _db(audio), 0.0), 2),
+        "peak_dbfs": round(20 * float(np.log10(np.abs(audio).max() + 1e-9)), 2),
+        "hits_s": placed,
+    }
+    return {"audio": audio, "layers": layers, "report": report}
+
+
+# --------------------------------------------------------------------------- #
+# need and reinforcement
+# --------------------------------------------------------------------------- #
+def _groove_drums(
+    groove: Groove | None, song: Song
+) -> tuple[np.ndarray, np.ndarray, int]:
+    """(drum signal, music it sits in, bars): the groove's drums layer, its window of the stem, or the 8 loudest
+    drum bars of the song when there is no groove yet."""
+    if groove is not None:
+        frames = len(groove.audio)
+        if "drums" in groove.layers:
+            return groove.layers["drums"], groove.audio, groove.n_bars
+        if groove.window_bar is not None:
+            a = song.at(groove.window_bar)
+            loop = song.stems["drums"][
+                a : a + int(round(groove.window_bars * song.bar))
+            ]
+            if len(loop):
+                return (
+                    np.resize(loop, (frames, loop.shape[1])),
+                    groove.audio,
+                    groove.n_bars,
+                )
+        return np.zeros((frames, 2), np.float32), groove.audio, groove.n_bars
+    n = min(8, max(song.bars, 1))
+    power = [
+        10 ** (_db(song.stems["drums"][song.at(i) : song.at(i + 1)]) / 10)
+        for i in range(max(song.bars, 1))
+    ]
+    w = int(np.argmax(np.convolve(power, np.ones(n), mode="valid")))
+    a, b = song.at(w), song.at(w + n)
+    return song.stems["drums"][a:b], song.mix[a:b], n
+
+
+def _hit_level(
+    x: np.ndarray, times: np.ndarray, rate: int, length_s: float = 0.08
+) -> float:
+    """RMS in dB of ``x`` over the ``length_s`` after each hit."""
+    n = int(length_s * rate)
+    parts = [x[t : t + n] for t in times if t < len(x)]
+    return _db(np.concatenate(parts)) if parts else -120.0
+
+
+def needs(groove: Groove | None, song: Song) -> dict:
+    """``dict(action="none"|"reinforce"|"beat", reason, ...measurements)``."""
+    drums, music, bars = _groove_drums(groove, song)
+    d = _Drums(drums, song.rate)
+    onsets = {r: d.onsets(r) for r in BANDS}
+    phase, swing = _grid(onsets, song.bar, 0, bars)
+    m = _matrix(onsets, song.bar, 0, bars, phase, swing, song.rate)
+    total = _db(music)
+    kicks = onsets["kick"][0]
+    low = _band(_mono(drums), song.rate, *BANDS["kick"])
+    out = {
+        "drums_db": round(_db(drums) - total, 1),
+        "kick_db": round(_hit_level(low, kicks, song.rate) - total, 1),
+        "hits_per_bar": round(float((m[:, :2] > 0).sum() / max(bars, 1)), 2),
+        "steady": round(_agreement(m), 2),
+    }
+    if out["drums_db"] < BEAT_DRUMS_DB:
+        action, why = "beat", f"the drums are {-out['drums_db']:.0f} dB under the music"
+    elif out["hits_per_bar"] < BEAT_HITS:
+        action, why = "beat", f"only {out['hits_per_bar']} kick or snare hits a bar"
+    elif out["steady"] < BEAT_STEADY:
+        action, why = (
+            "beat",
+            f"the drum pattern does not repeat (agreement {out['steady']})",
+        )
+    elif not len(kicks):
+        action, why = (
+            "reinforce" if len(onsets["snare"][0]) else "beat"
+        ), "no kick in the drums"
+    elif out["drums_db"] < WEAK_DRUMS_DB:
+        action, why = (
+            "reinforce",
+            f"the drums are {-out['drums_db']:.0f} dB under the music",
+        )
+    elif out["kick_db"] < WEAK_KICK_DB:
+        action, why = (
+            "reinforce",
+            f"the kick is {-out['kick_db']:.0f} dB under the music",
+        )
+    else:
+        action, why = "none", "the song's own drums are strong enough"
+    return out | {"action": action, "reason": why}
+
+
+def _phase_fit(
+    drum_low: np.ndarray, hit: np.ndarray, onset: int, times: np.ndarray, rate: int
+) -> tuple:
+    """(polarity, lag in frames, correlation) that best line the sample's low end up with the existing kick."""
+    low = _band(_mono(hit), rate, *BANDS["kick"])[: int(0.12 * rate)]
+    lags = np.arange(-int(LAG_S * rate), int(LAG_S * rate) + 1, 4)
+    score = np.zeros(len(lags))
+    norm = 0.0
+    for t in times:
+        for k, lag in enumerate(lags):
+            a = t + lag - onset
+            if a < 0 or a + len(low) > len(drum_low):
+                continue
+            score[k] += float(drum_low[a : a + len(low)] @ low)
+        a = max(t - onset, 0)
+        seg = drum_low[a : a + len(low)]
+        norm += float(np.linalg.norm(seg) * np.linalg.norm(low[: len(seg)]))
+    k = int(np.argmax(np.abs(score)))
+    return (
+        (1.0 if score[k] >= 0 else -1.0),
+        int(lags[k]),
+        float(abs(score[k]) / (norm + 1e-12)),
+    )
+
+
+def _under_ceiling(base: np.ndarray, add: np.ndarray, rate: int) -> np.ndarray:
+    """Turn the added layer (never the groove) down just where the sum would pass the groove's peak or -1 dBFS."""
+    ceiling = max(float(np.abs(base).max(initial=0)), CEILING)
+    room = np.where(add >= 0, ceiling - base, ceiling + base)
+    keep = np.clip(room / np.maximum(np.abs(add), 1e-9), 0, 1).min(axis=1)
+    n = max(int(0.004 * rate), 1)
+    keep = uniform_filter1d(minimum_filter1d(keep, 2 * n + 1), n)
+    return (add * keep[:, None]).astype(np.float32)
+
+
+class _StemCheck:
+    """Each hit of a layer against the song's own drum stem (not the groove, not the rendered sum)."""
+
+    def __init__(self, groove: Groove, song: Song, role: str, hit: np.ndarray, onset: int):
+        rate = song.rate
+        self.song, self.groove, self.role = song, groove, role
+        self.stem = _attack_env(_mono(song.stems["drums"]), rate, role)
+        pad = int(0.2 * rate)
+        self.alone = np.zeros((2 * pad + len(hit), 2), np.float32)
+        _place(self.alone, hit, onset, pad, 1.0, rate)
+        self.pad, self.sample = pad, _attack_env(_mono(self.alone), rate, role)
+
+    def off_s(self, t: int) -> float | None:
+        """The worse of two errors, in seconds, for a sample placed at groove frame ``t``: the stem's attack against
+        ``t``, and the shift that best lays the sample's rise on the stem's. None: the stem shows no hit to judge."""
+        rate, song, groove = self.song.rate, self.song, self.groove
+        period = groove.window_bars * song.bar
+        at = song.at(groove.window_bar) + t - int(round(int(t // period) * period))
+        before, after, reach = int(0.05 * rate), int(0.08 * rate), int(0.06 * rate)
+        if at - before - reach < 0:  # the first bar of the song: pad with the silence before it
+            stem, at = np.pad(self.stem, (before + reach, 0)), at + before + reach
+        else:
+            stem = self.stem
+        # timed from two places: a doubled or two-stage hit gives two answers, and the worse one counts
+        found = [attack(stem, at + int(0.01 * rate), rate, LOOK_BACK_S[self.role] + 0.01, 0.02),
+                 attack(stem, at + int(0.015 * rate), rate, 0.045, 0.01)]
+        mine = np.maximum(np.diff(self.sample[self.pad - before : self.pad + after]), 0)
+        lags = np.arange(-reach, reach + 1, max(rate // 2000, 1))
+        score = np.full(len(lags), -1.0)
+        for k, lag in enumerate(lags):
+            seg = stem[at + lag - before : at + lag + after]
+            if len(seg) == len(mine) + 1:
+                score[k] = float(mine @ np.maximum(np.diff(seg), 0))
+        if None in found or score.max() <= 0:
+            return None
+        return max(*(abs(f - at) / rate for f in found), abs(float(lags[int(np.argmax(score))])) / rate)
+
+
+def _largest(ok, hi: float) -> float:
+    """Largest gain in [0, hi] for which ``ok`` holds (``ok`` holds at 0)."""
+    if ok(hi):
+        return hi
+    lo = 0.0
+    for _ in range(14):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if ok(mid) else (lo, mid)
+    return lo
+
+
+def reinforce(
+    groove: Groove, song: Song, *, library=None, seed: int = 0, force: bool = False
+) -> Groove:
+    """``groove`` with a kick/clap layer on its own drum attacks, or unchanged with the reason in
+    ``report["beat_layer"]``. ``force`` skips the need test (the hits still have to exist).
+    """
+    need = needs(groove, song)
+
+    def unchanged(reason):
+        return replace(
+            groove,
+            report=groove.report
+            | {"beat_layer": need | {"added": False, "reason": reason}},
+        )
+
+    if need["action"] != "reinforce" and not force:
+        return unchanged(need["reason"])
+    if groove.window_bar is None:
+        return unchanged("the groove names no song window, so no hit can be checked against the drum stem")
+    rate = song.rate
+    drums = _groove_drums(groove, song)[0]
+    d = _Drums(drums, rate)
+    lib = _resolve(library)
+    total = _db(groove.audio)
+    drum_low = _band(_mono(drums), rate, *BANDS["kick"])
+    base = groove.audio.astype(np.float32)
+    add = np.zeros_like(base)
+    info: dict = {}
+    for role in ("kick", "snare"):
+        times = d.onsets(role)[0]
+        if (
+            role == "snare"
+        ):  # a kick's click also reaches the snare band: keep hits with real mid energy
+            level = np.array(
+                [_hit_level(d.env["snare"], [t], rate, 0.04) for t in times]
+            )
+            times = times[level > np.percentile(level, 75) - 6] if len(times) else times
+        detected = times
+        if not len(detected):
+            continue
+        target_hz = None
+        if role == "kick" and len(times):
+            ring = int(0.15 * rate)
+            target_hz = fundamental(
+                np.concatenate([drums[t : t + ring] for t in times[:32]]), rate
+            )
+            target_hz = target_hz or fundamental(song.stems["bass"], rate)
+        entry, semis = _pick(lib, role, "clap", 60 / song.bpm, target_hz, seed, sharp=True)
+        hit, onset = _sample(lib, entry, rate, role)
+        hit = _finish_role(_repitch(hit, semis), role, rate)
+        onset = int(round(onset * 2 ** (-semis / 12)))
+        sign, lag, corr = (
+            _phase_fit(drum_low, hit, onset, times, rate)
+            if role == "kick" and len(times)
+            else (1.0, 0, 0.0)
+        )
+        if role == "kick" and corr < PHASE_TRUST:
+            sign, lag = 1.0, 0  # the two low ends are unrelated: keep the measured attack
+        check = _StemCheck(groove, song, role, hit, onset)
+        off = {int(t): check.off_s(int(t) + lag) for t in times}
+        times = np.array([t for t in times if off[int(t)] is not None and off[int(t)] <= STEM_LIMIT_S], int)
+        dropped = [{"t_s": round(float(t) / rate, 3),
+                    "off_ms": None if off[int(t)] is None else round(1000 * off[int(t)], 1)}
+                   for t in detected if t not in times]
+        if role == "kick" and len(times) < MIN_KICKS_KEPT * len(detected):
+            info[role] = {"added": False, "detected": int(len(detected)), "kept": int(len(times)), "dropped": dropped}
+            why = (f"only {len(times)} of {len(detected)} kicks can be placed within {1000 * STEM_LIMIT_S:g} ms of "
+                   "the drum stem: nothing was added")
+            return replace(groove, report=groove.report | {
+                "beat_layer": need | {"added": False, "reason": why, "parts": info}})
+        if not len(times):
+            info[role] = {"added": False, "reason": "no hit can be placed", "dropped": dropped}
+            continue
+        velocity = d.onsets(role)[1][np.isin(d.onsets(role)[0], times)]
+        layer = np.zeros_like(base)
+        for t, v in zip(times, velocity):
+            _place(layer, hit, onset, t + lag, sign * (0.7 + 0.3 * v), rate)
+        lo, hi = BANDS[role]
+        have = _band(_mono(drums), rate, lo, hi)  # the drums alone: a loud bass is not a kick
+        new = _band(_mono(layer), rate, lo, hi)
+        length = 0.08 if role == "kick" else 0.05
+        now = _hit_level(have, times, rate, length)
+        want = min(total + KICK_TARGET_DB, now + MAX_HIT_RISE_DB) if role == "kick" else now + 2.0
+        if now >= want:
+            info[role] = {"added": False, "reason": "already loud enough", "dropped": dropped}
+            continue
+        gain = _largest(
+            lambda g: _hit_level(have + g * new, times, rate, length) <= want, 2.0
+        )
+        gain = _largest(lambda g: _db(base + add + g * layer) - total <= MAX_RISE_DB, gain)
+        risen = _hit_level(have + gain * new, times, rate, length) - now
+        if risen < MIN_RISE_DB:
+            info[role] = {"added": False, "reason": "no room to add it audibly", "dropped": dropped}
+            continue
+        add += (gain * layer).astype(np.float32)
+        info[role] = {
+            "added": gain > 0,
+            "hits": int(len(times)),
+            "detected": int(len(detected)),
+            "dropped": dropped,
+            "sound": entry.path,
+            "licence": entry.license,
+            "semitones": round(semis, 2),
+            "polarity": int(sign),
+            "lag_ms": round(1000 * lag / rate, 2),
+            "low_correlation": round(corr, 2),
+            "rise_at_hits_db": round(risen, 1),
+            "hits_s": [round(float(t + lag) / rate, 4) for t in times],
+        }
+    add = _under_ceiling(base, add, rate)
+    if not np.any(add):
+        return unchanged("no kick or clap attacks to follow, or no headroom")
+    layers = dict(groove.layers) or {"groove": base}
+    layers["beat"] = add
+    report = need | {
+        "added": True,
+        "parts": info,
+        "rise_db": round(_db(base + add) - total, 2),
+    }
+    return replace(
+        groove,
+        audio=base + add,
+        layers=layers,
+        source="stems+beat",
+        report=groove.report | {"beat_layer": report},
+    )

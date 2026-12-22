@@ -541,3 +541,4 @@ Includes track analysis.
 - [ ] DJAI-475 Owner, 21 Dec: fully automated by two expert agents, a DJ and a producer/engineer, with their own knowledge, tools (simulated decks and mixer included) and correction loop. Design comes with the DJAI-474 plan.
 - [ ] DJAI-476 Owner, 21 Dec: for now he hears new test renders before the listening model does.
 - [ ] DJAI-477 Owner, 21 Dec: the engine sees every finished file on a beat grid as DJs do (waveform, grid, kick positions, drift) and acts on it. In progress.
+- [ ] DJAI-478 Owner, 21 Dec: our intro replaces the song's own instrumental opening; the song enters at its first sung phrase. In progress.

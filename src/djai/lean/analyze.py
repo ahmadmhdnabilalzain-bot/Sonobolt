@@ -17,7 +17,7 @@ from .ears.stemcheck import stem_check_record
 from .filehash import sha256_file
 from .grid import Grid, build_grid, estimate_beats, resolve_half_bar_phase
 from .lyrics import bar_tokens, transcribe
-from .sections import bar_features, find_choruses, first_vocal_bar, refine_boundaries
+from .sections import bar_features, first_vocal_bar, mix_points
 
 STEMS = ("drums", "bass", "other", "vocals")
 LOSSLESS_SUFFIXES = (".wav", ".flac", ".aif", ".aiff")      # containers that can hold a lossless master
@@ -283,9 +283,15 @@ def analyze(path: str | Path, work: str | Path, *, asr_model: str = "large-v3-tu
     harmonic = stems["vocals"] + stems["other"] + stems["bass"]
     feat = bar_features(mix, harmonic, stems["vocals"], grid, rate)
     tokens = bar_tokens(asr["words"], grid.bars, vocal_active=feat["vocal_active"])
-    cue = first_vocal_bar(feat, tokens)
-    cue, entry = refine_entry(stems["vocals"], grid, cue, SAMPLE_RATE)
-    chorus = refine_boundaries(find_choruses(feat, tokens), feat, tokens, phrase_anchor=cue)
+    try:
+        sung = first_vocal_bar(feat, tokens)
+    except ValueError:                      # nobody sings: an instrumental, not a failure
+        sung = None
+        cue, entry = 0, {"note": "no sustained vocal entry"}
+    else:
+        sung, entry = refine_entry(stems["vocals"], grid, sung, SAMPLE_RATE)
+        cue = sung
+    chorus = mix_points(feat, tokens, sung)
     record = {
         "source": {"path": str(path), "sha256": sha256_file(path), "frames": len(mix),
                    "sample_rate": rate, "duration_s": duration},

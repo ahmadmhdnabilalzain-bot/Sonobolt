@@ -3,6 +3,7 @@
 Every module after ``one_tempo`` works on a ``Song``: audio already remade to ONE exact tempo, so a bar's position is
 arithmetic (``Song.at``) and never a tracked estimate.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -11,20 +12,21 @@ import numpy as np
 
 from . import SAMPLE_RATE
 
-BEATS = 4                                          # beats per bar: the engine makes 4/4 files only
+BEATS = 4  # beats per bar: the engine makes 4/4 files only
 STEMS = ("drums", "bass", "vocals", "other")
 
 
 @dataclass
 class Song:
     """A song at one exact tempo. ``mix`` and every stem are float32 ``(frames, 2)`` of equal length."""
+
     mix: np.ndarray
-    stems: dict[str, np.ndarray]                   # keys: STEMS
-    bpm: float                                     # a whole number unless the caller forced another tempo
-    beat0: int                                     # frame of the first full bar's beat 1
-    bars: int                                      # full bars from beat0
+    stems: dict[str, np.ndarray]  # keys: STEMS
+    bpm: float  # a whole number unless the caller forced another tempo
+    beat0: int  # frame of the first full bar's beat 1
+    bars: int  # full bars from beat0
     rate: int = SAMPLE_RATE
-    report: dict = field(default_factory=dict)     # what was done to get here, JSON-able
+    report: dict = field(default_factory=dict)  # what was done to get here, JSON-able
 
     @property
     def bar(self) -> float:
@@ -43,23 +45,27 @@ class Song:
 @dataclass
 class Groove:
     """The intro before the last-bar treatment: exactly ``round(n_bars * song.bar)`` frames, beat 1 at frame 0."""
+
     audio: np.ndarray
     n_bars: int
-    entry_bar: int                                 # song bar that plays right after the intro
-    source: str                                    # "mix" | "stems" | "stems+beat" | "beat"
-    window_bar: int | None                         # first song bar of the looped window
+    entry_bar: int  # song bar that plays right after the intro
+    source: str  # "mix" | "stems" | "stems+beat" | "beat"
+    window_bar: int | None  # first song bar of the looped window
     window_bars: int
-    layers: dict[str, np.ndarray] = field(default_factory=dict)      # same length as audio; they add up to it
+    layers: dict[str, np.ndarray] = field(
+        default_factory=dict
+    )  # same length as audio; they add up to it
     report: dict = field(default_factory=dict)
 
 
 @dataclass
 class Edit:
     """A finished file: intro, then the song from ``entry``."""
+
     audio: np.ndarray
     bpm: float
-    beat0: int                                     # frame of the intro's beat 1
-    entry: int                                     # frame where the song starts
+    beat0: int  # frame of the intro's beat 1
+    entry: int  # frame where the song starts
     intro_bars: int
     rate: int = SAMPLE_RATE
     report: dict = field(default_factory=dict)
@@ -68,10 +74,12 @@ class Edit:
 @dataclass
 class Check:
     """One measured fact about a file. ``why`` is a plain sentence a DJ understands, with the number and the place."""
+
     name: str
     passed: bool
     value: float | None
     limit: float | None
     why: str
     at_s: float | None = None
-    bar: int | None = None                         # 1-based, counted from the intro's beat 1
+    bar: int | None = None  # 1-based, counted from the intro's beat 1
+    judged: bool = True  # False: too little evidence, so ``passed`` says nothing
