@@ -208,11 +208,10 @@ def test_a_song_on_its_grid_is_not_corrected():
     assert not s.report["drift_correction"]["applied"] and s.report["method"] == "one_ratio"
 
 
-def test_drums_sitting_beside_the_grid_are_moved_onto_it():
-    out_t = np.arange(0, 256) * 0.5
-    hits = out_t[4:-4] - 0.010
-    late, info = ot.drift_correction(hits, out_t)
-    assert info["applied"] and np.allclose(late, -0.010, atol=0.001)
+def test_the_grid_is_moved_onto_drums_that_sit_beside_it():
+    d = drums(0.3 + np.arange(128) * 0.5)
+    assert abs(ot.grid_offset(d, RATE, 120.0, int(0.34 * RATE)) + 0.04) < 0.006
+    assert ot.grid_offset(d, RATE, 120.0, int(0.3 * RATE)) == 0.0
 
 
 def test_a_faster_last_twenty_bars_are_followed():
@@ -238,3 +237,54 @@ def test_a_part_that_returns_late_after_a_break_is_put_back():
         np.concatenate((u[keep], u[keep] + 0.5)), np.concatenate((np.ones(keep.sum()), np.full(keep.sum(), 0.3))), 256
     )
     assert np.abs(lag[:170]).max() < 0.02 and np.allclose(lag[200:], 0.14, atol=0.02)
+
+
+def test_half_a_beat_extra_after_a_break_is_cut_out():
+    first = 0.3 + np.arange(128) * 0.5
+    second = first[-1] + 8.25 + np.arange(96) * 0.5  # the music returns half a beat off the old grid
+    beats = np.concatenate((first, second))
+    mix, stems = song(beats)
+    tone = np.zeros_like(mix)
+    t = np.arange(int(0.2 * RATE)) / RATE
+    for b in beats:  # a bass note on every beat
+        a = int(b * RATE)
+        tone[a : a + len(t)] += (0.4 * np.sin(2 * np.pi * 80 * t) * np.exp(-t / 0.05))[:, None][: len(tone) - a]
+    stems["bass"] = tone
+    mix = mix + tone
+    done = {"drums": stems["drums"], "bass": tone, "other": stems["other"]}
+    edits = ot.half_beat_edits(done, RATE, 0.3, 0.5, np.arange(0, 128, 4.0))
+    assert len(edits) == 1 and abs(edits[0][0] - 143.5) <= 1 and abs(edits[0][1]) == 0.5
+    assert not ot.half_beat_edits({k: v[: int(60 * RATE)] for k, v in done.items()}, RATE, 0.3, 0.5, np.zeros(0))
+
+
+def test_kicks_that_agree_place_the_grid():
+    kicks = 1.0 + 0.5 * np.arange(64) - 0.06
+    assert abs(ot.kick_offset(kicks, 120.0, 1.0) + 0.06) < 0.002
+    assert ot.kick_offset(1.0 + np.random.default_rng(0).uniform(0, 30, 64), 120.0, 1.0) == 0.0
+
+
+def test_a_part_that_returns_a_sixteenth_late_after_a_break_is_found():
+    pattern = np.array([0.0, 0.3, 1.0, 1.75, 2.0, 3.0, 3.5])  # not the same a sixteenth over
+    u = (pattern[None] + 4 * np.arange(60)[:, None]).ravel()
+    strength = np.tile([3.0, 1.0, 2.0, 1.0, 3.0, 2.0, 1.0], 60)
+    u = np.where(u >= 128, u + 0.25, u)[(u < 112) | (u >= 128)]
+    strength = strength[
+        (np.tile(pattern, 60) + np.repeat(4 * np.arange(60), 7) < 112) | (np.repeat(4 * np.arange(60), 7) >= 128)
+    ]
+    first, behind, info = ot.tail_change(u, strength, 240)
+    assert info["kind"] == "step" and 112 <= first <= 136 and abs(behind[-1] - 0.25) < 0.03
+    steady = (pattern[None] + 4 * np.arange(60)[:, None]).ravel()
+    assert ot.tail_change(steady, np.tile([3.0, 1.0, 2.0, 1.0, 3.0, 2.0, 1.0], 60), 240) is None
+
+
+def test_two_drum_readings_must_agree_on_exact():
+    assert ot.readers_agree(2.9, 4.8) and ot.readers_agree(7.7, 1.0)
+    assert not ot.readers_agree(8.3, 1.2) and not ot.readers_agree(5.0, 6.0) and not ot.readers_agree(None, None)
+
+
+def test_an_ending_at_another_tempo_is_found():
+    pattern = np.array([0.0, 0.3, 1.0, 1.75, 2.0, 3.0, 3.5])
+    u = (pattern[None] + 4 * np.arange(60)[:, None]).ravel()
+    u = np.where(u >= 200, 200 + (u - 200) * 0.98, u)  # the last forty beats run 2 % fast
+    first, behind, info = ot.tail_change(u, np.tile([3.0, 1.0, 2.0, 1.0, 3.0, 2.0, 1.0], 60), 236)
+    assert info["kind"] == "ramp" and abs(first - 200) <= 8 and abs(info["value"] + 0.02) <= 0.004

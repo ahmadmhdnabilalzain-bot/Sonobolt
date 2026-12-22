@@ -35,10 +35,10 @@ import soundfile as sf
 import soxr
 from scipy import sparse
 from scipy.ndimage import gaussian_filter1d, maximum_filter1d, median_filter
-from scipy.signal import butter, find_peaks, sosfilt, sosfiltfilt
+from scipy.signal import butter, find_peaks, resample_poly, sosfilt, sosfiltfilt
 from scipy.sparse.linalg import spsolve
 
-from . import SAMPLE_RATE
+from . import SAMPLE_RATE, file_check, grid_view
 from .grid import comb_fit, dominant_period, phase_segments
 from .groove_types import BEATS, STEMS, Song
 
@@ -79,9 +79,35 @@ MOVED_GAIN = 0.25  # correlation gained by moving a window's pattern before it c
 PLENTY_ATTACKS = 32  # in 16 bars: enough drums that having few of them on the beat means they left the grid
 FAINT = 0.3  # of the song's strong (75th percentile) attack: below it, not counted by the self-check
 DRIFT_TRIGGER_S = 0.003  # a 16-bar median this far from the song's centre shows in a DJ program's grid
-CENTRE_TOL_S = 0.004  # the middle of all drum hits farther than this from the grid lines is moved onto them
+CENTRE_TOL_S = 0.004  # drums farther than this from the grid lines: the grid is moved onto them
+CENTRE_REACH_S = 0.08  # how far from a line the song's constant offset is looked for
 SLIDE_BEATS = 8  # window that tracks a slide: short enough to see it move
 SLIDE_STEP = 0.08  # beats the lag may move between windows 4 beats apart: 2 % of tempo
+HALF_TONAL = 0.08  # correlation gained half a beat over, in bass + other, before a passage counts as shifted
+HALF_DRUMS = 0.02  # ... and the drums (hats look nearly the same either way) must not say the opposite by more
+HALF_WINDOWS = 8  # 16-beat windows in a row, 4 beats apart
+SLIDE_MAX = 0.03  # beats of lag taken up per beat at most: a faster change would be heard as a lurch
+JUMP_MAX = 0.35  # beats: a sudden offset up to here is followed; nearer half a beat it could be the other hats
+JUMP_GAIN = 0.1  # correlation a jump must win by, two windows running
+KICK_CLEAR = 0.6  # the low band's own correlation before it has a say in a slide
+KICK_NEAR = 0.03  # beats: kicks this close together are one place
+KICK_AGREE = 0.45  # share of the kicks at that place before the grid is moved to it
+KICK_REACH = 0.17  # beats: farther than this it is as likely a sixteenth pattern as a misplaced grid
+SPEED_LOUD_PCT = 4.0  # a local tempo change above this is named: it can be heard
+EXACT_MS = 4.5  # drum drift the better of the two readers must be under
+EXACT_CEILING_MS = 8.0  # and neither may be above
+OWN_WORSE_MS = 0.5  # the second reader may lose this much to a warp proposed by grid_view
+QUIET_SHARE = 0.3  # drum attacks per beat under this share of the median: a break
+TAIL_WINDOW = 8  # beats
+TAIL_TEMPLATE = 0.6  # the drum pattern is learned from this first share of the song
+TAIL_GAIN = 0.15  # correlation the off-grid reading must win by, on average, over the whole tail
+TAIL_STEP_GAIN = 0.07  # ... a step after a break, when
+TAIL_SHARE = 0.85  # this share of its windows gain at all
+TAIL_MATCH = 0.75  # and match the pattern at least this well
+TAIL_STEP_MIN = 8  # windows a step must hold
+TAIL_RAMP_MIN = 5  # windows of an ending at another tempo
+TAIL_RAMP_FROM = 0.75  # ... which starts in the last quarter
+TAIL_RATE = 0.03  # beats per beat
 SLIDE_CORR = 0.4  # a window moving under the tracker smears its own pattern, so it correlates less
 SLIDE_MIN_BEATS = 0.06  # smaller lags are left to the drift correction
 DRIFT_REACH_S = 0.04  # a hit farther than this from its beat is another note, not drift
@@ -399,7 +425,8 @@ def drum_hits(drums: np.ndarray, rate: int) -> np.ndarray:
     if len(mono) < 10 * win:
         return np.zeros(0)
     total = 0.0
-    for edges in ((35, 150), (150, 2500), (2500, min(12000, 0.45 * rate))):
+    bands = ((35, 150), (150, 2500), (2500, min(12000, 0.45 * rate)))
+    for edges in bands:
         band = sosfiltfilt(butter(2, edges, "bandpass", fs=rate, output="sos"), mono)
         power = np.concatenate(([0.0], np.cumsum(band * band)))
         starts = np.arange(0, len(mono) - win, hop)
@@ -413,25 +440,37 @@ def drum_hits(drums: np.ndarray, rate: int) -> np.ndarray:
     return (peaks * hop + win / 2) / rate - 0.0015
 
 
-def slide(u: np.ndarray, strength: np.ndarray, n_beats: int) -> np.ndarray:
+def slide(u: np.ndarray, strength: np.ndarray, n_beats: int, kick: tuple | None = None) -> np.ndarray:
     """A tempo change the map did not follow, in beats late per grid beat (``u``: attack positions on the output, in
-    beats). The pattern's lag is tracked from window to window, each searched only near the one before, so a slow
-    slide is followed however far it goes, while a sudden other pattern (a fill, syncopation) is not. Zero unless the
-    lag leaves ``SLIDE_MIN_BEATS`` for three windows or more."""
+    beats; ``kick``: the same for the low band alone, which hats cannot make look alike a sixteenth over). The
+    pattern's lag is tracked from window to window, each searched only near the one before, so a slow slide is followed
+    however far it goes, while a sudden other pattern (a fill, syncopation) is not. Zero unless the lag leaves
+    ``SLIDE_MIN_BEATS`` for three windows or more. A lasting jump of less than ``JUMP_MAX`` beats (a part that returns
+    late after a break) is taken too; half a beat is ``half_beat_edits``' business."""
     none = np.zeros(n_beats)
-    template = _fold(u, strength)
-    template = template - template.mean()
-    bins = len(template)
-    rolled = np.stack([np.roll(template, v) for v in range(bins)])
-    rolled /= np.linalg.norm(rolled, axis=1, keepdims=True) + 1e-12
+    bins = 200
+    lags = np.arange(bins)
     centres = np.arange(0, n_beats, LAG_STEP)
-    scores = np.zeros((len(centres), bins))
-    for i, c in enumerate(centres):
-        sel = (u >= c - SLIDE_BEATS / 2) & (u < c + SLIDE_BEATS / 2)
-        if sel.sum() >= SLIDE_BEATS:
-            h = _fold(u[sel], strength[sel])
-            h = h - h.mean()
-            scores[i] = rolled @ h / (np.linalg.norm(h) + 1e-12)
+
+    def scored(pos: np.ndarray, weight: np.ndarray) -> np.ndarray:
+        template = _fold(pos, weight)
+        template = template - template.mean()
+        rolled = np.stack([np.roll(template, v) for v in lags])
+        rolled /= np.linalg.norm(rolled, axis=1, keepdims=True) + 1e-12
+        out = np.zeros((len(centres), bins))
+        for i, c in enumerate(centres):
+            sel = (pos >= c - SLIDE_BEATS / 2) & (pos < c + SLIDE_BEATS / 2)
+            if sel.sum() >= SLIDE_BEATS:
+                h = _fold(pos[sel], weight[sel])
+                h = h - h.mean()
+                out[i] = rolled @ h / (np.linalg.norm(h) + 1e-12)
+        return out
+
+    scores = scored(u, strength)
+    if kick is not None and len(kick[0]) > 64:
+        low = scored(*kick)
+        both = low.max(axis=1) >= KICK_CLEAR
+        scores[both] = 0.5 * (scores[both] + low[both])
     reach = int(SLIDE_STEP * bins)
     near = np.arange(-reach, reach + 1)
     calm = scores[:, near % bins].max(axis=1)  # where the song is on its grid: the tracking starts there
@@ -449,15 +488,21 @@ def slide(u: np.ndarray, strength: np.ndarray, n_beats: int) -> np.ndarray:
             best = int(allowed[np.argmax(scores[i, allowed % bins])])
             here = scores[i, best % bins]
             ahead = i + step
+            to = (int(top[i]) + bins // 2) % bins - bins // 2  # the nearest way to say the same lag
             jumped = (
-                scores[i, top[i]] >= 0.7
-                and scores[i, top[i]] - here >= 0.2
+                abs(to) < JUMP_MAX * bins
+                and abs(to - at) < JUMP_MAX * bins
                 and 0 <= ahead < len(centres)
-                and scores[ahead, top[i]] >= 0.7
-            )  # another offset, clear twice: it moved during a break
+                and scores[i, top[i]] >= 0.6
+                and scores[i, top[i]] - here >= JUMP_GAIN
+                and scores[ahead, top[i]] - scores[ahead, at % bins] >= JUMP_GAIN
+            )  # clear twice
             if jumped:
-                best = at + (int(top[i]) - at + bins // 2) % bins - bins // 2
-                here = scores[i, top[i]]
+                k, old = i - step, at % bins  # it began where the new place first fits better (or in the break)
+                while 0 <= k < len(centres) and (not scores[k].any() or scores[k, to % bins] > scores[k, old]):
+                    lag[k] = to / bins
+                    k -= step
+                best, here = to, scores[i, top[i]]
             if here >= SLIDE_CORR:
                 at = best
                 lag[i] = at / bins
@@ -471,6 +516,235 @@ def slide(u: np.ndarray, strength: np.ndarray, n_beats: int) -> np.ndarray:
     if len(off) < 3 or not (off[:-2] & off[1:-1] & off[2:]).any():
         return none
     return np.interp(np.arange(n_beats), centres[seen], lag)  # across a break the change is spread over it
+
+
+def half_beat_edits(done: dict[str, np.ndarray], rate: int, start: float, beat: float, downs: np.ndarray) -> list:
+    """Passages that sit half a beat off the rest of the song (an odd-length break), as beat edits of -0.5 or +0.5.
+    Hats alone look the same half a beat over, so bass + other must clearly say so and the drums not object, for
+    ``HALF_WINDOWS`` windows in a row. ``start``: time of grid beat 0; ``beat``: seconds; ``downs``: tracked downbeats
+    in beats. Returns ``[(beat, delta)]`` for ``apply_edits``: at the drums' return nearest the start of the passage
+    (and the opposite where the song comes back)."""
+    drums_t, drums_s = attacks(done["drums"], rate)
+    tonal_t, tonal_s = attacks(done["bass"] + done["other"], rate)
+    if len(drums_t) < 64 or len(tonal_t) < 64:
+        return []
+    folds = []
+    for t, strength in ((drums_t, drums_s), (tonal_t, tonal_s)):
+        u = (t - start) / beat
+        template = _fold(u, strength)
+        template = template - template.mean()
+        template /= np.linalg.norm(template) + 1e-12
+        folds.append((u, strength, np.stack((template, np.roll(template, len(template) // 2)))))
+    n = int(max(folds[0][0][-1], folds[1][0][-1])) + 1
+    half, back, lean = [], [], []
+    for a in range(0, n, LAG_STEP):
+        gain = []
+        for u, strength, templates in folds:
+            sel = (u >= a) & (u < a + CHECK_BARS)
+            h = _fold(u[sel], strength[sel])
+            h = h - h.mean()
+            score = templates @ h / (np.linalg.norm(h) + 1e-12)
+            gain.append(score[1] - score[0] if sel.sum() >= CHECK_BARS else 0.0)
+        lean.append(gain[1])
+        back.append(gain[1] <= -HALF_TONAL / 2)
+        half.append(gain[0] >= -HALF_DRUMS and gain[1] >= HALF_TONAL)
+    half = np.asarray(half)
+    edits, i = [], 0
+    drum_beats = folds[0][0]
+    gaps = np.nonzero(np.diff(drum_beats) > 4)[0]
+    returns = drum_beats[gaps + 1]  # first hit after a drumless bar or more that the drums really come back with
+    returns = np.array([r for r in returns if ((drum_beats >= r) & (drum_beats < r + 4)).sum() >= 4])
+
+    def seam(a: int) -> int:
+        near = returns[np.abs(returns - a) <= 2 * CHECK_BARS]
+        return int(round(near[np.argmin(np.abs(near - a))])) if len(near) else a + CHECK_BARS // 2
+
+    while i < len(half):
+        j = i
+        while j < len(half) and half[j] == half[i]:
+            j += 1
+        if half[i] and j - i >= HALF_WINDOWS:
+            first = i
+            while first > 0 and lean[first - 1] >= 0:  # it began where the music first leaned that way
+                first -= 1
+            at = seam(first * LAG_STEP)
+            before, after = downs[downs < at], downs[downs >= at]
+            delta = -0.5
+            if len(before) and len(after):
+                phase = np.bincount(np.round(before).astype(int) % BEATS, minlength=BEATS)
+                delta = max((-0.5, 0.5), key=lambda d: phase[np.round(after + d).astype(int) % BEATS].sum())
+            edits.append((at, delta))
+            returns_at = next((k for k in range(j, len(half) - HALF_WINDOWS) if all(back[k : k + HALF_WINDOWS])), None)
+            if returns_at is None:
+                break  # it stays half a beat over to the end
+            edits.append((seam(returns_at * LAG_STEP), -delta))
+            j = returns_at
+        i = j
+    return edits
+
+
+def limit_slope(x: np.ndarray, step: float) -> np.ndarray:
+    """``x`` with no change above ``step`` per element: a jump becomes a ramp centred on it, not a lurch in tempo."""
+    ahead, back = x.copy(), x.copy()
+    for i in range(1, len(x)):
+        ahead[i] = np.clip(x[i], ahead[i - 1] - step, ahead[i - 1] + step)
+        back[-1 - i] = np.clip(x[-1 - i], back[-i] - step, back[-i] + step)
+    return 0.5 * (ahead + back)
+
+
+def grid_offset(drums: np.ndarray, rate: int, bpm: float, beat0: int) -> float:
+    """Seconds the grid has to move (positive: later) to lie on the drums, by the calibrated reading of the finished
+    file's grid (``grid_view``). Zero when it is within ``CENTRE_TOL_S`` or cannot be judged."""
+    if len(drums) < 4 * rate:
+        return 0.0
+    m = grid_view.measure(drums, bpm=bpm, beat1_s=beat0 / rate, rate=rate)
+    late = m["median_offset_ms"]
+    if late is None:
+        return kick_offset(np.array([k["time_s"] for k in m["kicks"]]), bpm, beat0 / rate)
+    return 0.0 if abs(late) <= 1000 * CENTRE_TOL_S else late / 1000
+
+
+def kick_offset(kicks: np.ndarray, bpm: float, beat1_s: float) -> float:
+    """Where the kicks sit against beats and off-beats (seconds, positive: late), when most of them agree; else 0."""
+    if len(kicks) < 2 * CHECK_MIN_ATTACKS:
+        return 0.0
+    half = 30.0 / bpm
+    off = (kicks - beat1_s + half / 2) % half - half / 2
+    near = np.abs((off[:, None] - off[None, :] + half / 2) % half - half / 2) <= KICK_NEAR * 2 * half
+    best = int(np.argmax(near.sum(axis=1)))
+    if near[best].mean() < KICK_AGREE:
+        return 0.0
+    at = float(off[best] + np.median((off[near[best]] - off[best] + half / 2) % half - half / 2))
+    return at if CENTRE_TOL_S < abs(at) <= KICK_REACH * 2 * half else 0.0
+
+
+def own_drift(drums: np.ndarray, rate: int, bpm: float, beat0: int) -> float | None:
+    """The second drum reading, apart from ``grid_view``: the farthest 16-bar median of the drum hits from the song's
+    own centre against the grid, in ms. None with too few hits."""
+    beat = 60.0 / bpm
+    u = (drum_hits(drums, rate) - beat0 / rate) / beat
+    off = (u - np.round(u)) * beat
+    on = np.abs(off) < DRIFT_REACH_S
+    k, off = np.round(u)[on], off[on]
+    if len(off) < 2 * CHECK_MIN_ATTACKS:
+        return None
+    centre = float(np.median(off))
+    size = CHECK_BARS * BEATS
+    windows = [off[(k >= a) & (k < a + size)] for a in range(0, int(k.max()) + 1, size)]
+    worst = [abs(float(np.median(w)) - centre) for w in windows if len(w) >= CHECK_MIN_ATTACKS]
+    return round(1000 * max(worst), 1) if worst else None
+
+
+def readers_agree(gv_ms: float | None, own_ms: float | None) -> bool:
+    """Exact: one reader within ``EXACT_MS`` and neither above ``EXACT_CEILING_MS``. A missing reading does not vote."""
+    got = [v for v in (gv_ms, own_ms) if v is not None]
+    return bool(got) and min(got) < EXACT_MS and max(got) <= EXACT_CEILING_MS
+
+
+def polish(done: dict[str, np.ndarray], rate: int, bpm: float, beat0: int) -> tuple[dict[str, np.ndarray], dict]:
+    """Where ``grid_view``'s drum drift is over its limit, try warping the audio by its 8-bar readings (straight lines
+    between window centres). Kept only when the second reading (``own_drift``) does not get worse by more than
+    ``OWN_WORSE_MS``, so the audio is never fitted to one checker alone."""
+    info = {"before_ms": None, "after_ms": None, "own_before_ms": None, "own_after_ms": None, "applied": False}
+    if len(done["drums"]) < 4 * rate:
+        return done, info
+    m = grid_view.measure(done["drums"], bpm=bpm, beat1_s=beat0 / rate, rate=rate)
+    own = own_drift(done["drums"], rate, bpm, beat0)
+    info.update(before_ms=m["drift_ms"], after_ms=m["drift_ms"], own_before_ms=own, own_after_ms=own)
+    judged = [w for w in m["windows"] if w["offset_ms"] is not None]
+    if m["drift_ms"] is None or m["drift_ms"] <= grid_view.DRUMS_DRIFT_LIMIT_MS or len(judged) < 2:
+        return done, info
+    bar = BEATS * 60.0 / bpm
+    centre = [beat0 / rate + (w["bar"] - 1 + 4) * bar for w in judged]
+    late = np.array([w["offset_ms"] - m["median_offset_ms"] for w in judged]) / 1000
+    now = np.arange(len(done["mix"])) / rate
+    pos = (now + np.interp(now, centre, late)) * rate
+    moved = {n: read_at(x, pos, rate) for n, x in done.items()}
+    after = grid_view.measure(moved["drums"], bpm=bpm, beat1_s=beat0 / rate, rate=rate)["drift_ms"]
+    own_after = own_drift(moved["drums"], rate, bpm, beat0)
+    info.update(rejected_ms=after, rejected_own_ms=own_after)
+    worse = own is not None and (own_after is None or own_after > own + OWN_WORSE_MS)
+    if after is None or after >= m["drift_ms"] or worse:
+        return done, info
+    info.pop("rejected_ms"), info.pop("rejected_own_ms")
+    info.update(after_ms=after, own_after_ms=own_after, applied=True)
+    return moved, info
+
+
+def tail_change(u: np.ndarray, strength: np.ndarray, n_beats: int) -> tuple[int, np.ndarray, dict] | None:
+    """A part that runs to the end of the song off the grid, which the window-to-window tracker cannot take: a step (it
+    comes back after a break a fraction of a beat off and stays there) or an ending at another steady tempo. ``u``: drum
+    attack positions on the output in beats. Returns
+    ``(first beat, beats late per grid beat, info)``."""
+    bins = 200
+    centres = np.arange(TAIL_WINDOW // 2, n_beats, LAG_STEP)
+    template = _fold(u[u < TAIL_TEMPLATE * n_beats], strength[u < TAIL_TEMPLATE * n_beats])
+    template = template - template.mean()
+    rolled = np.stack([np.roll(template, v) for v in range(bins)])
+    rolled /= np.linalg.norm(rolled, axis=1, keepdims=True) + 1e-12
+
+    def score(pos: np.ndarray, weight: np.ndarray, at: np.ndarray) -> np.ndarray:
+        """The windows at ``at`` against the pattern at every lag (NaN where there is too little to read)."""
+        out = np.full((len(at), bins), np.nan)
+        for i, c in enumerate(at):
+            sel = (pos >= c - TAIL_WINDOW / 2) & (pos < c + TAIL_WINDOW / 2)
+            if sel.sum() >= TAIL_WINDOW:
+                h = _fold(pos[sel], weight[sel])
+                h = h - h.mean()
+                out[i] = rolled @ h / (np.linalg.norm(h) + 1e-12)
+        return out
+
+    scores = score(u, strength, centres)
+    heard = np.isfinite(scores[:, 0])
+    readable = heard & (np.nan_to_num(scores).max(axis=1) >= SLIDE_CORR)  # windows that match at some lag
+    density = np.bincount(np.clip(u.astype(int), 0, n_beats - 1), minlength=n_beats)
+    best = None
+
+    def consider(c: int, kind: str, v: float, at: np.ndarray, still: np.ndarray) -> None:
+        nonlocal best
+        read = np.isfinite(at) & np.isfinite(still)
+        at, still = at[read], still[read]
+        if kind == "step":  # only windows that match the pattern at one of the two places have a say
+            matched = np.maximum(at, still) >= SLIDE_CORR
+            at, still = at[matched], still[matched]
+        gain = at - still
+        if len(at) < (TAIL_STEP_MIN if kind == "step" else TAIL_RAMP_MIN):
+            return
+        # a pattern that nearly repeats a sixteenth over gains little per window: a step must gain nearly everywhere
+        if kind == "step" and ((gain > 0).mean() < TAIL_SHARE or np.median(at) < TAIL_MATCH or gain.mean() < TAIL_STEP_GAIN):
+            return
+        if kind == "ramp" and (np.median(at) < SLIDE_CORR or np.median(gain) <= 0 or gain.mean() < TAIL_GAIN):
+            return
+        if best is None or gain.sum() >= best[0]:
+            best = (float(gain.sum()), c, kind, float(v), float(gain.mean()))
+
+    steps = [v for v in np.linspace(-JUMP_MAX, JUMP_MAX, 29) if abs(v) > 2 * SLIDE_MIN_BEATS]
+    rates = [v for v in np.arange(-TAIL_RATE, TAIL_RATE + 1e-9, 0.0015) if abs(v) >= 0.009]
+    for c in range(n_beats // 3, n_beats - TAIL_WINDOW, LAG_STEP):
+        rows = np.nonzero(heard & (centres >= c))[0]
+        if c >= TAIL_WINDOW and density[c - TAIL_WINDOW : c].mean() < QUIET_SHARE * np.median(density):  # after a break
+            clear = np.nonzero(readable & (centres >= c))[0]
+            for v in steps:
+                consider(c, "step", v, scores[clear, int(round(v * bins)) % bins], scores[clear, 0])
+        if c >= TAIL_RAMP_FROM * n_beats:
+            # only windows where the drums still play can show another tempo: a silent outro proves nothing
+            half = TAIL_WINDOW // 2
+            busy = [density[max(0, x - half) : x + half].mean() >= 2 * QUIET_SHARE * np.median(density) for x in centres]
+            rows = rows[np.asarray(busy)[rows]]
+            for v in rates:
+                if abs(v) * (n_beats - c) < 2 * SLIDE_MIN_BEATS:
+                    continue
+                straightened = np.where(u >= c, c + (u - c) / (1 + v), u)  # read at the ending's own tempo
+                consider(c, "ramp", v, score(straightened, strength, centres[rows])[:, 0], scores[rows, 0])
+    if best is None:
+        return None
+    _, c, kind, v, gain = best
+    if kind == "step":  # finish the move inside the break, just before the drums are back
+        back = np.nonzero(density[c - TAIL_WINDOW :] >= QUIET_SHARE * np.median(density))[0]
+        c = c - TAIL_WINDOW + int(back[0]) - LAG_STEP if len(back) else c
+    beats = np.arange(n_beats)
+    behind = np.where(beats >= c, v if kind == "step" else v * (beats - c), 0.0)
+    return c, behind, {"kind": kind, "from_beat": int(c), "value": round(v, 4), "gain": round(gain, 3)}
 
 
 def bar_ranges(windows: list[dict], bars: int) -> str:
@@ -514,9 +788,9 @@ def smooth_median(y: np.ndarray, seen: np.ndarray, lam: float, iters: int = 8) -
 
 def drift_correction(hits: np.ndarray, out_t: np.ndarray) -> tuple[np.ndarray, dict]:
     """What is left of the drift once the map is applied. ``hits``: drum hit times on the OUTPUT timeline, ``out_t``:
-    the grid's beat times there. Returns (seconds late per grid beat, to be taken out; info). Zero when every
-    16-bar median is already within ``DRIFT_TRIGGER_S`` of the song's centre and that centre is within
-    ``CENTRE_TOL_S`` of the grid; a centre farther off is moved onto the grid as a whole."""
+    the grid's beat times there. Returns (seconds late per grid beat against the song's own centre, to be taken out;
+    info). Zero when every 16-bar median is already within ``DRIFT_TRIGGER_S`` of that centre. A constant offset is
+    not this function's business: the grid is moved for it (``grid_offset``), which costs the audio nothing."""
     corr = np.zeros(len(out_t))
     info = {"applied": False}
     if len(hits) < 2 * CHECK_MIN_ATTACKS:
@@ -524,13 +798,18 @@ def drift_correction(hits: np.ndarray, out_t: np.ndarray) -> tuple[np.ndarray, d
     beat = float(out_t[1] - out_t[0])
     j = np.round((hits - out_t[0]) / beat).astype(int)
     off = hits - out_t[0] - j * beat
-    on = (np.abs(off) < DRIFT_REACH_S) & (j >= 0) & (j < len(out_t))
+    wide = np.abs(off) < min(CENTRE_REACH_S, 0.2 * beat)
+    if wide.sum() < 2 * CHECK_MIN_ATTACKS:
+        return corr, info
+    around = float(np.median(off[wide]))
+    if abs(around) <= DRIFT_REACH_S / 2:
+        around = 0.0  # near enough to the lines: look around them
+    on = (np.abs(off - around) < DRIFT_REACH_S) & (j >= 0) & (j < len(out_t))
     if on.sum() < 2 * CHECK_MIN_ATTACKS:
         return corr, info
     j, off = j[on], off[on]
     centre = float(np.median(off))
     dev = off - centre
-    shift = centre if abs(centre) > CENTRE_TOL_S else 0.0
     info["centre_ms"] = round(1000 * centre, 1)
     half = CHECK_BARS * BEATS // 2
 
@@ -540,11 +819,10 @@ def drift_correction(hits: np.ndarray, out_t: np.ndarray) -> tuple[np.ndarray, d
 
     before = worst(dev)
     info["worst_window_before_ms"] = info["worst_window_after_ms"] = round(1000 * before, 1)
-    if before <= DRIFT_TRIGGER_S and not shift:
+    if before <= DRIFT_TRIGGER_S:
         return corr, info
-    corr += shift
     left = dev.copy()
-    for _ in range(4 if before > DRIFT_TRIGGER_S else 0):
+    for _ in range(4):
         y, seen = np.zeros(len(out_t)), np.zeros(len(out_t), bool)
         for beat_no in np.unique(j):
             y[beat_no], seen[beat_no] = np.median(left[j == beat_no]), True
@@ -1023,7 +1301,24 @@ def remake(
     u0 = float(np.interp(0.0, beat_t, np.arange(len(ks))))  # the source's first frame stays at 0
     out_t = (np.arange(len(ks)) - u0) * out_beat
     u = (np.interp(times, beat_t, out_t) - out_t[0]) / out_beat
-    behind = slide(u, strength, len(out_t)) * out_beat
+    low = sosfilt(butter(4, 150, "low", fs=rate, output="sos"), stems["drums"], axis=0).astype(np.float32)
+    low_t, low_strength = attacks(low, rate)
+    low_u = (np.interp(low_t, beat_t, out_t) - out_t[0]) / out_beat
+    behind = slide(u, strength, len(out_t), (low_u, low_strength)) * out_beat
+    drum_t, drum_strength = attacks(stems["drums"], rate)
+    tail = tail_change((np.interp(drum_t, beat_t, out_t) - out_t[0]) / out_beat, drum_strength, len(out_t))
+    tail_info = None
+    if tail is not None:
+        first_beat, late_tail, found = tail
+        already = behind[first_beat:] / out_beat
+        # only where the tracker saw nothing there, or the same step later on
+        if np.abs(already).max() < SLIDE_MIN_BEATS or (found["kind"] == "step" and abs(already[-1] - found["value"]) < 0.05):
+            behind[first_beat:] = late_tail[first_beat:] * out_beat
+            tail_info = found
+    step = SLIDE_MAX * out_beat
+    jumps = np.nonzero(np.abs(np.diff(behind)) > step)[0]
+    jump_at = float(out_t[jumps[0]]) if len(jumps) else None
+    behind = limit_slope(behind, step)
     if np.any(behind):
         beat_t = np.maximum.accumulate(np.interp(out_t + behind, out_t, beat_t) + np.arange(len(out_t)) * 1e-9)
         straight = False
@@ -1034,6 +1329,10 @@ def remake(
     arrays = {"mix": mix, **{name: stems[name] for name in STEMS}}
     before = stem_residual_db(mix, {n: stems[n] for n in STEMS})
     done, render_info = render(arrays, out_t, beat_t, rate, straight and not drift_info["applied"])
+    src_down = np.interp(downbeats, beat_t, out_t) if len(downbeats) else np.zeros(0)
+    halves = half_beat_edits(done, rate, float(out_t[0]), out_beat, (src_down - out_t[0]) / out_beat)
+    if halves:
+        done = {n: apply_edits(x, halves, out_t[0] * rate, out_beat * rate, rate) for n, x in done.items()}
     # closed loop: what is still off in the audio itself (Rubber Band places key frames only roughly) is read out of it
     late, again = drift_correction(drum_hits(done["drums"], rate), out_t)
     if again["applied"]:
@@ -1078,12 +1377,38 @@ def remake(
     while beat0 - BEATS * out_beat * rate >= -1:
         beat0 -= int(round(BEATS * out_beat * rate))
     beat0 = max(0, beat0)
+    offset = grid_offset(done["drums"], rate, target, beat0)
+    beat0 += int(round(offset * rate))
+    if beat0 < 0:  # the first downbeat lies before the file: silence in front keeps the grid where the drums are
+        done = {n: np.concatenate((np.zeros((-beat0, 2), np.float32), x)) for n, x in done.items()}
+        beat0 = 0
+    done, polish_info = polish(done, rate, target, beat0)
     bars = max(0, int((len(done["mix"]) - beat0 + 0.05 * rate) // (BEATS * out_beat * rate)))
     check = measure_grid(done["drums"], rate, target, beat0, bars)
     if check["measured"] == 0:
         reasons.append("no 16-bar window has enough drum attacks to check the grid")
     elif check["lost"] or check["worst_ms"] > CHECK_TOL_MS:
         reasons.append(f"the drums are off the grid in {bar_ranges(check['windows'], bars)} (worst {check['worst_ms']} ms)")
+    if jump_at is not None and not (tail_info and tail_info["kind"] == "step"):
+        bar_no = int(max(0.0, jump_at - beat0 / rate) / (BEATS * out_beat)) + 1
+        reasons.append(f"the drums jump off their grid around bar {bar_no}; the tempo eases over to them there")
+    readings = (polish_info["after_ms"], polish_info["own_after_ms"])
+    exact = readers_agree(*readings)
+    if not exact and any(v is not None for v in readings):
+        shown = " and ".join("-" if v is None else f"{v:.1f}" for v in readings)
+        reasons.append(f"the drums drift against the grid ({shown} ms by two readings)")
+    if tail_info:
+        bar_no = int(max(0.0, out_t[tail_info["from_beat"]] - beat0 / rate) / (BEATS * out_beat)) + 1
+        what = "the drums go off their grid" if tail_info["kind"] == "step" else "the ending runs at another tempo"
+        reasons.append(f"{what} from bar {bar_no}; the music was moved back onto the grid from there")
+    if len(done["mix"]) > 30 * rate:
+        mono = resample_poly(done["mix"].astype(np.float64).mean(axis=1), 1, rate // 22050)
+        timed = file_check.check_tempo(mono, target)[0]
+        if not timed.passed:
+            reasons.append(f"file check: {timed.why}")
+    peak_pct = render_info.get("max_speed_change_pct", 0.0)
+    if peak_pct > SPEED_LOUD_PCT:
+        reasons.append(f"the tempo had to change by {peak_pct:.1f} % in places")
     if numbering["uncounted_gaps"] and not (straight or steady):
         reasons.append("a passage could not be counted in whole beats")
     report = {
@@ -1102,7 +1427,12 @@ def remake(
         "downbeat_votes": votes,
         "beat1_tie_break": tie,
         "drift_correction": drift_info,
+        "grid_view_pass": polish_info,
+        "exact": exact,
+        "tail_change": tail_info,
+        "grid_moved_ms": round(1000 * offset, 1),
         "slide_followed_ms": round(1000 * float(np.abs(behind).max()), 1),
+        "half_beat_edits": [{"at_s": round(float(out_t[0] + at * out_beat), 1), "beats": d} for at, d in halves],
         "bar_shifts": shifts,
         "stem_residual_db_before": before,
         "stem_residual_db_after": stem_residual_db(done["mix"], {n: done[n] for n in STEMS}),
