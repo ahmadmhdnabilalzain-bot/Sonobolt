@@ -276,7 +276,7 @@ def gentle_bars(levels_db: list[float], short_db: float) -> dict[int, float]:
     if short_db > 0:
         for lift in np.arange(0.05, EVEN_LEVEL_DB + 1e-9, 0.05):
             g = levelled(float(lift))
-            if power_db(b + g) - power_db(b) >= short_db + 0.03 and gentle(g, EVEN_MOST_DB):
+            if power_db(b + g) - power_db(b) >= short_db + STEADY_ROOM_DB and gentle(g, EVEN_MOST_DB):
                 chosen = g
                 break
     if not gentle(chosen, EVEN_MOST_DB):
