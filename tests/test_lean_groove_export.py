@@ -229,3 +229,22 @@ def test_long_non_latin_tags_still_make_a_file(tmp_path):
          "-metadata", "artist=" + "\u0628" * 60, str(tagged)], check=True)  # fmt: skip
     rep = groove_export.export(_edit(_noise(1.0, 0.1)), tagged, tmp_path / "out", suffix=True, recheck=False)
     assert Path(rep["path"]).is_file() and len(rep["name"].encode()) <= 255
+
+
+@pytest.mark.parametrize("name", ["-x.mp3", "Re: x.mp3"])
+def test_names_ffmpeg_would_read_as_options_or_protocols(tmp_path, monkeypatch, name):
+    source = _source(tmp_path, cover=False, tags=False)
+    source.rename(tmp_path / name)
+    monkeypatch.chdir(tmp_path)
+    rep = groove_export.export(_edit(_noise(1.0, 0.1)), name, ".", recheck=False)
+    assert Path(rep["path"]).is_file()
+
+
+def test_artist_starting_with_a_dash_in_the_current_folder(tmp_path, monkeypatch):
+    source = _source(tmp_path, name="s.mp3", cover=False, tags=False)
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-i", str(source), "-metadata", "title=T", "-metadata", "artist=-M-",
+         str(tmp_path / "m.mp3")], check=True)  # fmt: skip
+    monkeypatch.chdir(tmp_path)
+    rep = groove_export.export(_edit(_noise(1.0, 0.1)), "m.mp3", ".", recheck=False)
+    assert rep["name"] == "-M- - T.mp3" and Path(rep["path"]).is_file()

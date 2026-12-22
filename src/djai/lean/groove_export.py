@@ -57,7 +57,7 @@ def read_tags(path: str | Path) -> dict:
             "format_tags:stream_tags:stream=codec_type",
             "-of",
             "json",
-            str(path),
+            str(Path(path).absolute()),  # a leading "-" or "name:" is not an option or protocol
         ],
         capture_output=True,
         check=True,
@@ -179,7 +179,7 @@ def export(
     Returns ``{path, name, tags, true_peak_dbtp, trim_db, peak_ok, beat1_s, entry_s, duration_s, bpm, checks}``;
     times are on the gapless-decoded timeline. ``checks`` is None without ``recheck``.
     """
-    source, out_dir = Path(source), Path(out_dir)
+    source, out_dir = Path(source).absolute(), Path(out_dir).absolute()  # ffmpeg reads "-x" and "a:" wrongly
     out_dir.mkdir(parents=True, exist_ok=True)
     found = read_tags(source)
     tags = {k: found[k] for k in TEXT_TAGS if k in found}
