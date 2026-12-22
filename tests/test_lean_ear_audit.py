@@ -421,3 +421,10 @@ def test_odd_characters_in_the_answer_do_not_lose_the_record(tmp_path, monkeypat
     out = ea.verify(write(tmp_path, x), bpm=BPM, intro_bars=BARS, out_dir=tmp_path / "out", ask=scripted([odd]))
     assert out["record"] and "\u2192" in (tmp_path / "out" / "audit.md").read_text(encoding="utf-8")
     assert (tmp_path / "out" / "finding-1.png").stat().st_size > 0
+
+
+def test_the_record_keeps_the_cost_of_a_failed_listen(tmp_path, monkeypatch):
+    transport(monkeypatch, Reply(content="broken"))
+    out = ea.verify(write(tmp_path, loop()), bpm=BPM, intro_bars=BARS, out_dir=tmp_path / "out")
+    ear = json.loads((tmp_path / "out" / "audit.json").read_text())["ear"]
+    assert out["status"] == "not_heard" and ear["cost_usd"] == out["cost_usd"] > 0

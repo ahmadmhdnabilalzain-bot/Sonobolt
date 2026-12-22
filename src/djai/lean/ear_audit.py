@@ -1373,6 +1373,7 @@ def report(
     label: str = "intro file",
     ear_status: str = "",
     usage: dict | None = None,
+    model: str | None = None,
 ) -> dict:
     """Write ``audit.json``, ``audit.md``, ``overview.png`` and ``finding-N.png`` into ``out_dir``."""
     out = Path(out_dir)
@@ -1381,7 +1382,8 @@ def report(
         old.unlink()
     listened, heard = bool(heard), heard or {}
     usage = usage if usage is not None else {k: heard.get(k, 0) for k in ("calls", "tokens", "input_tokens")}
-    model, cost = heard.get("model"), cost_usd(heard.get("model"), usage)
+    model = heard.get("model") or model          # a failed listen was paid for too
+    cost = cost_usd(model, usage)
     words = f"{model} listened ({usage.get('calls', 0)} calls, {usage.get('tokens', 0)} tokens)" if listened else "not used"
     result = {
         "label": label,
@@ -1422,7 +1424,7 @@ def audit(path: str | Path, bpm: float, intro_bars: int, out_dir: str | Path, *,
     geo = Geometry(bpm, intro_bars, beat0_s)
     audio, heard, why, usage, findings = _examine(path, geo, vocals, model, ask)
     status = f"DID NOT {'FULLY ' if heard else ''}LISTEN ({why})." if why else ""
-    return report(out_dir, audio, geo, heard, findings, label=label, ear_status=status, usage=usage)
+    return report(out_dir, audio, geo, heard, findings, label=label, ear_status=status, usage=usage, model=model)
 
 
 def cost_usd(model: str, usage: dict) -> float | None:
@@ -1466,7 +1468,8 @@ def verify(path: str | Path, *, bpm: float, intro_bars: int, out_dir: str | Path
         record = Path(out_dir) if out_dir else Path(path).parent / f"ear-{out['id']}"
         try:
             status = f"DID NOT {'FULLY ' if heard else ''}LISTEN ({why})." if why else ""
-            report(record, audio, geo, heard, findings, label=f"file {out['id']}", ear_status=status, usage=usage)
+            report(record, audio, geo, heard, findings, label=f"file {out['id']}", ear_status=status, usage=usage,
+                   model=model)
             out["record"] = str(record)
         except Exception as exc:  # the verdict stands without its pictures
             LOG.error("ear audit %s: record not written (%s)", out["id"], type(exc).__name__)
