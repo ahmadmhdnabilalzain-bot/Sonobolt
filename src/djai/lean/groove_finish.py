@@ -287,10 +287,10 @@ def heard_db(x: np.ndarray, rate: int) -> float:
 
 def heard_raise(groove: Groove, song: Song, line: int, gain: float) -> tuple[float, dict]:
     """``(extra_db, facts)``: what an intro of the song's own music needs on top of ``gain`` when it is still heard
-    more than ``HEARD_UNDER_DB`` (after a cut: ``HEARD_RAISED_TO_DB``) under the ``LEVEL_AFTER_BARS`` bars it runs into (deep bass carries the full-band
-    level while the music sounds far off). It is measured against the verse that follows, never a later chorus. A
-    joined intro is not raised so far that its last bar is heard over the first bar it runs into; a continuous one
-    glides back to the song's level by itself."""
+    more than ``HEARD_UNDER_DB`` (after a cut of ours: ``HEARD_RAISED_TO_DB``) under the ``LEVEL_AFTER_BARS`` bars it
+    runs into: deep bass carries the full-band level while the music sounds far off. It is measured against the verse
+    that follows, never a later chorus. A joined intro is not raised so far that its last bar is heard over the first
+    bar it runs into; a continuous one glides back to the song's level by itself."""
     bar = int(round(song.bar))
     after = _span(song.mix, line, line + LEVEL_AFTER_BARS * bar)
     under = heard_db(after, song.rate) - heard_db(groove.audio, song.rate)
