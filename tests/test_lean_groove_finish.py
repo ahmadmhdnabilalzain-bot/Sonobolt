@@ -493,3 +493,21 @@ def test_without_limiting_the_song_is_untouched_but_for_one_gain():
     assert level["max_limiter_reduction_db"] == 0.0 and level["after_lufs"] == pytest.approx(-14.0, abs=0.1)
     gain = 10 ** (e.report["level"]["file_gain_db"] / 20)
     np.testing.assert_allclose(e.audio[e.entry:], song.mix[song.at(4):] * gain, atol=2e-3)
+
+
+def _checks(**failed):
+    """Three judged checks; the ones named in ``failed`` fail with that value against a limit of 1."""
+    names = ("intro_bass", "intro_steady", "intro_gaps")
+    return [file_check.Check(n, n not in failed, failed.get(n, 0.0), 1.0, "") for n in names]
+
+
+def test_a_repair_that_cures_more_than_it_worsens_is_kept():
+    assert gf.lost_by(_checks(intro_bass=1.5), _checks(intro_bass=1.2, intro_steady=4.0, intro_gaps=2.0)) == []
+    assert gf.lost_by(_checks(intro_bass=1.5), _checks(intro_steady=4.0)) == ["intro_bass"]     # one fault for another
+    assert gf.lost_by(_checks(intro_steady=5.0), _checks(intro_steady=4.0)) == ["intro_steady"]
+
+
+def test_an_advisory_check_does_not_decide_a_repair():
+    note = file_check.Check("loudness", True, -14.0, -14.0, "", advisory=True)
+    off = file_check.Check("loudness", False, -20.0, -14.0, "", advisory=True)
+    assert gf.lost_by([*_checks(), off], [*_checks(), note]) == []

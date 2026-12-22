@@ -452,7 +452,7 @@ def worse_checks(new, old) -> list[str]:
     out = []
     for c in new:
         o = was.get(c.name)
-        if c.passed or not c.judged or o is None:
+        if c.passed or not c.judged or c.advisory or o is None:
             continue
         if o.passed or not o.judged:
             out.append(c.name)
@@ -460,6 +460,14 @@ def worse_checks(new, old) -> list[str]:
             if abs(c.value - c.limit) > abs(o.value - o.limit) + 0.1:
                 out.append(c.name)
     return out
+
+
+def lost_by(new, old) -> list[str]:
+    """Why ``new`` is not kept over ``old``: the file checks that got worse, unless fewer checks fail than before."""
+    def count(checks) -> int:
+        return sum(c.judged and not c.passed and not c.advisory for c in checks)
+
+    return [] if count(new) < count(old) else worse_checks(new, old)
 
 
 def fill_holes(groove: Groove, song: Song) -> tuple[Groove, list]:
@@ -752,7 +760,7 @@ def trim_end(rest: np.ndarray, rate: int) -> tuple[np.ndarray, float]:
 
 def finish(groove: Groove, song: Song, *, shape: str = "auto", seed: int = 0, level_nudge_db: float = 0.0) -> Edit:
     """Join ``groove`` to ``song`` at ``groove.entry_bar`` and finish the file (see the module docstring). The repairs
-    of the intro (``REPAIRS``) are kept only if the finished file's checks come out no worse than without them; the
+    of the intro (``REPAIRS``) are kept only if the finished file's checks gain by them (``lost_by``); the
     ones left out are named in ``report["repairs_dropped"]``. Last, the whole file goes to the published loudness.
     ``level_nudge_db`` moves the intro against the song (a listener's "louder" or "quieter")."""
     return publish(_repaired(groove, song, shape, seed), level_nudge_db)
@@ -772,7 +780,7 @@ def _repaired(groove: Groove, song: Song, shape: str, seed: int) -> Edit:
         return full
     best = build(())[0]
     before = checks(best)
-    if not worse_checks(checks(full), before):
+    if not lost_by(checks(full), before):
         return full
     kept, dropped = set(), []
     for name in REPAIRS:
@@ -780,7 +788,7 @@ def _repaired(groove: Groove, song: Song, shape: str, seed: int) -> Edit:
         if name not in did:
             continue
         after = checks(trial)
-        worse = worse_checks(after, before)
+        worse = lost_by(after, before)
         if worse:
             dropped.append(f"{name} (would worsen {', '.join(worse)})")
         else:
