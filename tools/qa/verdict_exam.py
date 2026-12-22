@@ -1,14 +1,16 @@
 """Do the engine's judges agree with the owner's ear? (DJAI-510)
 
-    python -m tools.qa.verdict_exam MANIFEST.csv [--out RESULT.json] [--ear] [--only ID ...]
+    python -m tools.qa.verdict_exam MANIFEST.csv [--judge checks ear] [--out RESULT.json] [--only ID ...]
 
 The manifest is private (it points at recordings) and stays out of the repository. One row per finished file he heard:
 ``id,file,verdict,bpm,intro_bars,fault`` with ``verdict`` ``accepted`` or ``rejected`` and ``fault`` in his words. Paths are
-relative to the manifest. A judge is right when it passes what he accepted and fails what he rejected. ``--ear`` also asks
-the listening model, which sends audio out and costs money.
+relative to the manifest. A judge is right when it passes what he accepted and fails what he rejected. The judge
+``ear`` is the listening model, which sends audio out and costs money.
 
 Limits: the files are the ones the rules were built on, so a good result here says that the judges have not forgotten what he
-said, not that they are right on a new song. He listened on a phone speaker (DJAI-495)."""
+said, not that they are right on a new song. The checks read the
+published file alone; a build also knows how the intro was made and forgives some of them (``groove_build.soften``). A file
+may be failed for another reason than his: read the reasons. He listened on a phone speaker (DJAI-495)."""
 from __future__ import annotations
 
 import argparse
@@ -18,6 +20,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 ACCEPTED, REJECTED = "accepted", "rejected"
+NOT_BY_EAR = {"loudness"}      # he does not judge it (DJAI-499), and the older files were made before that step
 
 
 @dataclass(frozen=True)
@@ -54,7 +57,7 @@ def judge_by_checks(case: Case) -> dict:
     checks = file_check.check(x, bpm=case.bpm, intro_bars=case.intro_bars)
     seen = grid_view.measure(x, bpm=case.bpm, beat1_s=groove_finish.PREROLL_S, intro_bars=case.intro_bars,
                              rate=file_check.SAMPLE_RATE)
-    failed = [c.name for c in [*checks, *grid_view.verdict(seen)] if c.judged and not c.passed]
+    failed = [c.name for c in [*checks, *grid_view.verdict(seen)] if c.judged and not c.passed and c.name not in NOT_BY_EAR]
     return {"passes": not failed, "why": failed}
 
 
@@ -64,7 +67,8 @@ def judge_by_ear(case: Case) -> dict:
 
     heard = ear_audit.verify(case.file, bpm=case.bpm, intro_bars=case.intro_bars)
     passes = {"heard_ok": True, "heard_faults": False}.get(heard["status"])
-    return {"passes": passes, "why": [f["type"] for f in heard["findings"]] or heard.get("reason")}
+    return {"passes": passes, "why": [f["type"] for f in heard["findings"]] or heard.get("reason"),
+            "cost_usd": heard.get("cost_usd")}
 
 
 def score(cases: list[Case], answers: dict[str, dict]) -> dict:
@@ -81,17 +85,21 @@ def score(cases: list[Case], answers: dict[str, dict]) -> dict:
             "not_judged": [c.id for c in cases if c not in judged]}
 
 
+JUDGES = {"checks": judge_by_checks, "ear": judge_by_ear}
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("manifest", type=Path)
     ap.add_argument("--out", type=Path)
-    ap.add_argument("--ear", action="store_true", help="also ask the listening model (sends audio, costs money)")
+    ap.add_argument("--judge", choices=sorted(JUDGES), nargs="+", default=["checks"],
+                    help="ear: the listening model (sends audio out, costs money)")
     ap.add_argument("--only", nargs="+", metavar="ID")
     args = ap.parse_args(argv)
     cases = [c for c in read_manifest(args.manifest) if not args.only or c.id in args.only]
     result = {}
-    for name, judge in (("checks", judge_by_checks), *([("ear", judge_by_ear)] if args.ear else [])):
-        answers = {}
+    for name in args.judge:
+        judge, answers = JUDGES[name], {}
         for c in cases:
             answers[c.id] = judge(c)
             print(f"{name:6} {c.id:8} he {c.verdict:8} judge {answers[c.id]['passes']!s:5} {answers[c.id]['why']} {c.fault}", flush=True)
