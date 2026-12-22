@@ -407,9 +407,12 @@ def section_map(song: Song, song_path: Path, work: Path, length_s: float, trace:
             song.report["song_map"] = result
             note = _decide_entry(song, result)
             table = song.report["entry_table"]
+            lyrics = (result.get("lyrics") or {}).get("status") or "not looked up"
+            if lyrics.startswith("lookup failed"):
+                warnings.append(f"lyrics {lyrics}: the entry rests on the heard words alone")
             line.update(decision=f"verse bar {table['used']}" if "verse_bar" in song.report else "first sung phrase",
                         reason=f"{note}; map verse 1 at bar {table['map']}, confidence {table['map_confidence']:.2f}, "
-                               f"{result.get('source')}; words in {heard_s:g} s")
+                               f"{result.get('source')}; lyrics {lyrics}; words in {heard_s:g} s")
     except Exception as exc:  # recorded in the trace by _stage
         warnings.append(f"no section map: {type(exc).__name__}")
 
