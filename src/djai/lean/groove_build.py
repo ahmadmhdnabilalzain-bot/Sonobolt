@@ -41,6 +41,10 @@ from . import SAMPLE_RATE, audio_io
 from .groove_types import BEATS, Check, Edit, Groove, Song
 
 N_BARS = 8  # the reference edits' usual intro length
+# The beat laid under the song keeps this much before the entry's bar line, more than the join reaches back
+# (``groove_finish.join``: 25 ms to the attack, then the splice), and fades in over ``BEAT_FADE_S`` before that.
+BEAT_ACROSS_S = 0.045
+BEAT_FADE_S = 0.005
 STEM_FILES = {
     "drums": ("drums",),
     "bass": ("bass",),
@@ -432,9 +436,21 @@ def _laid_by_loop(groove: Groove) -> bool:
                 or report.get("verse_needs_beat_bars"))
 
 
+def beat_from_entry(layer: np.ndarray, at: int, rate: int) -> np.ndarray:
+    """A copy of ``layer`` (a beat on the song's clock) that is silent well before frame ``at``, the entry, and whole from
+    ``BEAT_ACROSS_S`` before it. A hit starts a little before its bar line: cut off at the line itself, the beat
+    jumps in mid-wave there, which clicks."""
+    out = np.array(layer, np.float32)
+    whole = max(at - int(BEAT_ACROSS_S * rate), 0)
+    start = max(whole - int(BEAT_FADE_S * rate), 0)
+    out[:start] = 0.0
+    out[start:whole] *= np.linspace(0.0, 1.0, whole - start, endpoint=False, dtype=np.float32)[:, None]
+    return out
+
+
 def lay_beat(song: Song, groove: Groove, trace: list) -> tuple[Groove, Song]:
     """``groove`` and ``song`` with ``groove_loop.beat_under``'s beat: under the intro, and under the song from the entry
-    on. Both unchanged when no bar needs one (or for a made beat)."""
+    on (``beat_from_entry``). Both unchanged when no bar needs one (or for a made beat)."""
     if not (groove.report.get("needs_beat_bars") or groove.report.get("verse_needs_beat_bars")):
         return groove, song
     try:
@@ -448,8 +464,7 @@ def lay_beat(song: Song, groove: Groove, trace: list) -> tuple[Groove, Song]:
     if not runs:
         return groove, song
     intro = under["intro"].astype(np.float32)
-    after = np.array(under["song"], np.float32)
-    after[:song.at(groove.entry_bar)] = 0.0
+    after = beat_from_entry(under["song"], song.at(groove.entry_bar), song.rate)
     layers = {**groove.layers, "beat": groove.layers.get("beat", 0.0) + intro}
     laid = replace(groove, audio=groove.audio + intro, layers=layers,
                    report={**groove.report, "beat_under": under["report"]})

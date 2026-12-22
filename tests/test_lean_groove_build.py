@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 import djai.lean
-from djai.lean import audio_io, groove_build, groove_loop
+from djai.lean import audio_io, file_check, groove_build, groove_loop
 from djai.lean.ear_audit import is_fault
 from djai.lean.groove_types import STEMS, Check, Edit, Groove, Song
 
@@ -720,18 +720,48 @@ def test_the_beat_under_is_laid_once_and_replaces_the_older_layer(stubs, song, t
 
     def spy(groove, heard, **kw):
         line = heard.at(2)
-        seen.update(intro=float(groove.audio[100, 0]), before=float(heard.mix[line - 1, 0] - song_mix[line - 1, 0]),
-                    after=float(heard.mix[line, 0] - song_mix[line, 0]))
+        added = heard.mix[:, 0] - song_mix[:, 0]
+        seen.update(intro=float(groove.audio[100, 0]), well_before=float(np.abs(added[: line - RATE // 10]).max()),
+                    before=float(added[line - 1]), after=float(added[line]))
         return finish(groove, heard, **kw)
 
     song_mix = load_mix(song[0])
     sys.modules["djai.lean.groove_finish"].finish = spy
     stubs.failing = lambda shape, window: ["intro_level"]
     rep = _run(song, tmp_path)
-    assert seen["intro"] == pytest.approx(0.15) and seen["before"] == pytest.approx(0.0, abs=1e-6)
+    assert seen["intro"] == pytest.approx(0.15) and seen["well_before"] == pytest.approx(0.0, abs=1e-6)
+    assert seen["before"] == pytest.approx(0.05, abs=1e-6)                     # it is under way at the bar line
     assert seen["after"] == pytest.approx(0.05, abs=1e-6)                      # once, however many attempts
     assert rep["beat_added"] == "under bars 2-3 (own)" and rep["source"] != "stems+beat"
     assert "added_beat" not in [a["label"] for a in rep["attempts"]]
+
+
+def test_the_beat_under_the_song_does_not_jump_in_at_the_entrys_bar_line():
+    at, reach = 2 * RATE, int(groove_build.BEAT_ACROSS_S * RATE)
+    n = np.arange(4 * RATE)
+    bed = 0.02 * np.sin(2 * np.pi * 220 * n / RATE)
+    since = np.maximum(n - (at - int(0.004 * RATE)), 0) / RATE     # a kick that starts 4 ms before its bar line
+    hit = 0.6 * np.sin(0.5 * np.pi * np.minimum(since / 0.004, 1.0)) ** 2 * np.exp(-since / 0.08) * np.cos(2 * np.pi * 60 * since)
+    layer = np.repeat(hit[:, None], 2, axis=1).astype(np.float32)
+
+    after = groove_build.beat_from_entry(layer, at, RATE)
+    assert np.array_equal(after[at - reach :], layer[at - reach :])               # the hit is whole
+    assert not after[: at - reach - int(groove_build.BEAT_FADE_S * RATE)].any()   # and the rest before is not added
+
+    cut = layer.copy()
+    cut[:at] = 0.0
+
+    def spike(beat):
+        return file_check.bar_line_spike(bed + beat[:, 0], RATE, at)
+
+    assert spike(cut) > file_check.SEAM_FLOOR > spike(after)
+    assert spike(after) == pytest.approx(spike(layer), rel=0.05)
+
+
+def test_the_beat_from_the_entry_works_at_the_start_of_the_song():
+    layer = np.ones((RATE, 2), np.float32)
+    assert np.array_equal(groove_build.beat_from_entry(layer, 0, RATE), layer)
+    assert np.array_equal(groove_build.beat_from_entry(layer, 100, RATE), layer)
 
 
 def test_a_continuous_intro_warns_on_the_phrase_and_is_not_reshaped(stubs, song, tmp_path):
