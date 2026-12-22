@@ -530,6 +530,7 @@ def main(argv=None) -> None:
                 ap.error("--engine groove is for intros build; intros plan shows the v2 anchor")
             if unused:
                 ap.error(f"--engine groove has no {', '.join(unused)} (v2 options)")
+        names: set[str] = set()                        # groove files of this batch
         for s in args.songs:
             try:
                 if args.action == "plan":
@@ -537,7 +538,8 @@ def main(argv=None) -> None:
                         s, args.stems / s.stem, family=args.family, margin=args.margin, full_intro=args.full_intro)))
                 elif args.engine == "groove":
                     from . import groove_build             # deferred: the groove stages pull scipy and soxr
-                    print(groove_build.format_build(groove_build.build_song(s, args.stems / s.stem, args.out)))
+                    print(groove_build.format_build(groove_build.build_song(
+                        s, args.stems / s.stem, args.out, number=_free_number(s, names))))
                 else:
                     print(intro_render.format_build(intro_render.build_song(
                         s, args.stems / s.stem, args.out, level=args.energy, family=args.family, margin=args.margin,
@@ -574,6 +576,22 @@ def main(argv=None) -> None:
     else:
         render_songs(args)
     remove_scratch(args, before)
+
+
+def _free_number(song: Path, names: set[str]) -> int | None:
+    """None, or a track number for a song whose tags would give it the file name of an earlier song of the batch: the groove
+    export names files by artist and title and overwrites. The name it will get is added to ``names``."""
+    from . import groove_export             # deferred: as groove_build
+    try:
+        tags = groove_export.read_tags(song)
+    except Exception:          # noqa: BLE001 - unreadable tags: build_song says what is wrong with the file
+        tags = {}
+    number, n = None, 0
+    while (name := groove_export.file_name(tags, song.stem, number=number).lower()) in names:
+        n += 1
+        number = n
+    names.add(name)
+    return number
 
 
 def _scratch_files(out: Path) -> dict[Path, int]:
