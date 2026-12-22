@@ -359,30 +359,9 @@ def refine_entry(vocals: np.ndarray, grid: Grid, cue: int, rate: int) -> tuple[i
 
 
 def snap_grid_to_drums(grid: Grid, drums: np.ndarray, rate: int) -> tuple[Grid, dict]:
-    """Shift the whole grid by the median offset between grid beats and the
-    strongest drum hits within ±80 ms (so cuts land on the actual transient),
-    then settle an undecided half-bar downbeat phase by the kick
-    (``grid.resolve_half_bar_phase``)."""
-    import librosa      # deferred: librosa is heavy, only the drum-snap path needs it
-
-    sr = 22050
-    d = librosa.resample(drums.mean(axis=1), orig_sr=rate, target_sr=sr)
-    env = librosa.onset.onset_strength(y=d, sr=sr, hop_length=110)
-    times = np.arange(len(env)) * 110 / sr
-    thr = np.percentile(env, 90)
-    offs = []
-    for t in grid.beats:
-        lo, hi = np.searchsorted(times, t - 0.08), np.searchsorted(times, t + 0.08)
-        if hi - lo >= 5 and env[lo:hi].max() >= thr:
-            offs.append(times[lo + int(np.argmax(env[lo:hi]))] - t)
-    info = {"drum_hits": len(offs)}
-    if len(offs) >= 50:
-        off = float(np.median(offs))
-        spread = float(np.subtract(*np.percentile(offs, [75, 25])))
-        info.update(offset_ms=off * 1000, iqr_ms=spread * 1000)
-        if spread < 0.02 and abs(off) <= 0.05:
-            grid.beats = np.clip(grid.beats + off, 0, grid.duration)
-            info["applied"] = True
+    """Shift the whole grid onto the drum hits (``upgrade.snap_offset``, so cuts land on the actual transient),
+    then settle an undecided half-bar downbeat phase by the kick (``grid.resolve_half_bar_phase``)."""
+    grid, info = upgrade.snap_offset(grid, drums, rate)
     grid, info["half_bar_phase"] = resolve_half_bar_phase(grid, drums, rate)
     return grid, info
 
