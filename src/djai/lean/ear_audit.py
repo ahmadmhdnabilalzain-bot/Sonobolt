@@ -882,7 +882,9 @@ def screen(
     kinds = SCREEN + (("leftover_vocal",) if vocals is not None else ())
     out = []
     for kind in kinds:
-        window = (geo.beat0_s - 0.02, geo.switch_s - 0.01)
+        # a stop in the last bar is how many good intros hand over; it counts only if the ear reports it
+        end = geo.at(geo.intro_bars) if kind == "dropout" else geo.switch_s - 0.01
+        window = (geo.beat0_s - 0.02, end)
         result = check(
             kind,
             mono,
@@ -893,8 +895,6 @@ def screen(
         )
         if not (result and result["hit"]):
             continue
-        if kind == "dropout" and result["at_s"] >= geo.at(geo.intro_bars):
-            continue  # a stop in the last bar is how many good intros hand over; it counts only if the ear reports it
         bar, beat = geo.bar_beat(result["at_s"])
         out.append(
             {

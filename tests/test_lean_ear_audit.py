@@ -380,3 +380,11 @@ def test_a_failed_confirming_listen_does_not_hide_a_measured_fault(tmp_path, mon
     out = ea.verify(write(tmp_path, x), bpm=BPM, intro_bars=BARS)
     assert out["status"] == "heard_faults" and [f["type"] for f in out["findings"]] == ["click"]
     assert "confirming listen failed" in out["reason"]
+
+
+def test_a_last_bar_stop_does_not_hide_an_earlier_hole():
+    x = loop()
+    a, end = int(GEO.at(5) * SR), int(GEO.switch_s * SR)
+    x[a - int(0.1 * SR) : a] = 0
+    x[end - int(0.3 * SR) : end] = 0
+    assert [(f["type"], f["bar"]) for f in ea.screen(x, GEO)] == [("dropout", 4)]
