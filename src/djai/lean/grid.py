@@ -547,7 +547,8 @@ def piecewise_segments(det: np.ndarray, *, tol: float = 0.045, window: int = 16,
     apart) on the line, rms <= ``max_rms_s``, no bend (a quadratic fit that explains a fifth of the scatter, or a 16-beat median) above ``max_bend_s``;
     every join is a real break (tempo changes >= 1 % or phase jumps >= 60 ms) and there is no run of small
     one-way tempo steps (``_is_ramp``), so a continuously moving tempo (rubato, a live drummer, a slow ramp)
-    returns None. Limits: heuristic thresholds tuned on synthetic multi-tempo songs only; sections shorter than
+    returns None. Limits: heuristic thresholds tuned on synthetic
+    multi-tempo songs and the tuning half of the AAM set only; sections shorter than
     ``window`` beats are not resolved; pieces off by a whole number of beats at one tempo are one piece.
     Returns ``[{first, stop, period, t0, anchor_s}]`` (detection index range, line, first beat time)."""
     det = np.sort(np.asarray(det, float))
