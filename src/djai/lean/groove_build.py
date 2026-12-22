@@ -1205,7 +1205,7 @@ def _build(
     made = laid.report.get("beat") or {}                                # what beat_layer had to guess
     warnings += [f"beat_layer: {w}" for w in made.get("warnings", [])]
     target = out_dir / out["name"]
-    if target.resolve() == song_path.resolve():         # original audio is never overwritten
+    if target.exists() and target.samefile(song_path):  # original audio is never overwritten, whatever the spelling
         target = target.with_name(f"{target.stem} (Intro).mp3")
     shutil.move(out["path"], target)
     out.update(path=str(target), name=target.name)

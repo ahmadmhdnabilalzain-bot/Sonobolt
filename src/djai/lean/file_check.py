@@ -69,6 +69,8 @@ TAIL_LIMIT_S = 3.0  # near-silence at the end of the file
 FADE_DB = 6.0  # the source's last seconds before its silence must fall this much to count as a fade
 FULL_UNDER_DB = 4.0  # INTROS-V3 acceptance 2: the intro is at most this far under the fullest 8 bars of the song
 AFTER_RANGE_DB = 3.0  # and within this of the 8 bars after the entry, under or over
+FULL_FLOOR_DB = 8.0  # an intro level with the bars it runs into may be this far under the fullest: a soft verse before
+# a big chorus (intros 5.9 and 6.2 dB under it were approved by ear)
 BASS_RANGE_DB = 3.0  # the band under 120 Hz against the same reference
 FULL_SEARCH_BARS = 40  # where the fullest 8 bars are looked for, counted from the entry
 AFTER_BARS = 8  # the length of both references
@@ -719,8 +721,9 @@ def check_intro_end(mono: np.ndarray, bpm: float, intro_bars: int, source: np.nd
 
 def check_level(mono: np.ndarray, bpm: float, intro_bars: int) -> list[Check]:
     """Intro level (whole and bass) against the song's fullest 8 bars and the 8 bars after the switch, and steadiness
-    of bars 1 to 6. When the song enters so quietly that both cannot be met, the fullest part is the rule: at most
-    ``FULL_UNDER_DB`` under it and ``AFTER_RANGE_DB`` over it."""
+    of bars 1 to 6. An intro level with the bars it runs into passes (down to ``FULL_FLOOR_DB`` under the fullest part).
+    Otherwise, only when the song enters too quietly to match both, the fullest part decides: at most ``FULL_UNDER_DB``
+    under it. Over the fullest part by more than ``AFTER_RANGE_DB`` never passes."""
     bar = 240.0 / bpm * ASR
     body = sosfilt(butter(2, 30, "highpass", fs=ASR, output="sos"), mono)
     low = sosfilt(butter(4, 120, "lowpass", fs=ASR, output="sos"), body)
@@ -748,16 +751,18 @@ def check_level(mono: np.ndarray, bpm: float, intro_bars: int) -> list[Check]:
 
     full, after = against(body, whole)
     quiet_entry = after - full > FULL_UNDER_DB + AFTER_RANGE_DB     # no level can satisfy both rules
-    full_ok = -FULL_UNDER_DB <= full <= AFTER_RANGE_DB            # over the fullest part is never right
-    after_ok = quiet_entry or abs(after) <= AFTER_RANGE_DB
+    runs_on = abs(after) <= AFTER_RANGE_DB                         # level with what it runs into
+    floor = FULL_FLOOR_DB if runs_on else FULL_UNDER_DB
+    full_ok = -floor <= full <= AFTER_RANGE_DB                     # over the fullest part is never right
+    after_ok = quiet_entry or runs_on
     text = f"The intro is {side(full)} {where} and {side(after)} the {size} bars after the switch."
-    if quiet_entry:
+    if quiet_entry and not runs_on:
         text += " The song enters too quietly to match both, so only the fullest part counts."
-    value, limit = ((full, -FULL_UNDER_DB if full < 0 else AFTER_RANGE_DB) if not full_ok or after_ok
+    value, limit = ((full, -floor if full < 0 else AFTER_RANGE_DB) if not full_ok or after_ok
                     else (after, float(np.sign(after)) * AFTER_RANGE_DB))
     out = [Check("intro_level", bool(full_ok and after_ok), value, limit, text, switch_s, intro_bars + 1)]
     bass_full, bass_after = against(low, bass)
-    bass_diff, name = (bass_full, where) if quiet_entry else (bass_after, f"the {size} bars after the switch")
+    bass_diff, name = (bass_full, where) if quiet_entry and not runs_on else (bass_after, f"the {size} bars after the switch")
     out.append(Check("intro_bass", bool(abs(bass_diff) <= BASS_RANGE_DB), bass_diff,
                      float(np.sign(bass_diff)) * BASS_RANGE_DB, f"The intro's bass is {side(bass_diff)} {name}.",
                      switch_s, intro_bars + 1))

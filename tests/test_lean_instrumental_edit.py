@@ -39,14 +39,16 @@ def test_an_instrumental_has_no_verse_and_nothing_pasted_in_front(structure):
     st = structure(record)
     assert st["verse1"] is None and not any(s["label"] == "verse" for s in st["sections"])
     plan = _plan(record, st)
-    assert not plan.paste and [s.kind for s in plan.segments] == ["intro", "body"]
+    assert [s.kind for s in plan.segments] == ["intro", "body"]
     assert (plan.segments[1].src_start_bar, plan.segments[1].src_end_bar) == (16, 40)
 
 
 @pytest.mark.parametrize("structure", [lambda r: djedit.derive_structure(r, []), _from_sections],
                          ids=["derived", "sections"])
-def test_a_song_sung_from_bar_one_keeps_its_verse_and_copy(structure):
+def test_a_song_sung_from_bar_one_keeps_its_verse_and_its_order(structure):
     record = _record(SUNG)
     st = structure(record)
     assert st["verse1"]["start_bar"] == 0
-    assert [s.kind for s in _plan(record, st).segments] == ["intro", "chorus_copy", "body"]
+    plan = _plan(record, st)                             # DJAI-482: verse 1 through chorus 2, nothing pasted in front
+    assert [s.kind for s in plan.segments] == ["intro", "body"]
+    assert (plan.segments[1].src_start_bar, plan.segments[1].src_end_bar) == (0, 40)

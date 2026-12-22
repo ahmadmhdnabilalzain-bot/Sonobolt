@@ -136,11 +136,15 @@ def test_quiet_intro_and_quiet_bass(loop):
     assert "under the fullest 8 bars" in found["intro_level"].why
 
 
-def test_intro_far_under_the_fullest_part(loop):
-    x = loop.copy()
-    x[16 * 4 * BEAT:] *= 10 ** (6 / 20)                            # level with the switch, 6 dB under the peak part
-    check = _by_name(x * 0.5)["intro_level"]
-    assert not check.passed and check.value < -4
+def test_intro_level_with_its_verse_may_be_under_a_loud_chorus_but_not_without_end(loop):
+    """INTROS-V3 acceptance 2: intros 5.9 and 6.2 dB under the fullest part, level with their verse, were approved by ear."""
+    x = loop.copy() * 0.35
+    x[16 * 4 * BEAT:] *= 10 ** (6 / 20)
+    check = _by_name(x)["intro_level"]
+    assert check.passed and check.value < -4
+    x[16 * 4 * BEAT:] *= 10 ** (3 / 20)
+    check = _by_name(x)["intro_level"]
+    assert not check.passed and check.value < -fc.FULL_FLOOR_DB
     assert "fullest 8 bars" in check.why and "after the switch" in check.why
 
 

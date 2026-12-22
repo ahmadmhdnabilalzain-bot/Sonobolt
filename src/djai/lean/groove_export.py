@@ -156,14 +156,14 @@ def _encode(
     subprocess.run([*cmd, str(target)], check=True, capture_output=True)
 
 
-def decoded_checks(mp3: Path, edit: Edit) -> list:
-    """``file_check.check`` on the delivered file."""
+def decoded_checks(mp3: Path, edit: Edit, song_audio: np.ndarray | None = None) -> list:
+    """``file_check.check`` on the delivered file; ``song_audio``: the untouched song at the file's tempo and rate."""
     from . import (
         file_check,
     )  # deferred: a sibling stage, and only needed when a file exists
 
     return file_check.check(
-        str(mp3), bpm=edit.bpm, intro_bars=edit.intro_bars, rate=edit.rate
+        str(mp3), bpm=edit.bpm, intro_bars=edit.intro_bars, rate=edit.rate, source=song_audio
     )
 
 
@@ -175,10 +175,12 @@ def export(
     number: int | None = None,
     suffix: bool = False,
     recheck: bool = True,
+    song_audio: np.ndarray | None = None,
 ) -> dict:
     """``edit`` -> one MP3 in ``out_dir``, tagged from ``source`` (title unchanged, plus " (Intro)" with ``suffix``).
     Returns ``{path, name, tags, true_peak_dbtp, trim_db, peak_ok, beat1_s, entry_s, duration_s, bpm, checks}``;
-    times are on the gapless-decoded timeline. ``checks`` is None without ``recheck``.
+    times are on the gapless-decoded timeline. ``checks`` is None without ``recheck``;
+    ``song_audio`` (the song before editing, at the file's tempo) lets them tell its own breaks and ending from ours.
     """
     source, out_dir = Path(source).absolute(), Path(out_dir).absolute()  # ffmpeg reads "-x" and "a:" wrongly
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -226,7 +228,7 @@ def export(
         "entry_s": edit.entry / edit.rate,
         "duration_s": len(audio) / edit.rate,
         "intro_bars": int(edit.intro_bars),
-        "checks": decoded_checks(target, edit) if recheck else None,
+        "checks": decoded_checks(target, edit, song_audio) if recheck else None,
     }
 
 

@@ -601,6 +601,20 @@ def test_tags_reach_beat_layer_and_its_warning_reaches_the_report(stubs, song, t
     assert rep["source"] == "beat" and "beat_layer: neutral pulse used" in rep["warnings"]
 
 
+def test_the_original_is_never_overwritten_whatever_its_path_is_spelled_like(stubs, tmp_path, song, monkeypatch):
+    path, stems = song
+    out = tmp_path / "out"
+    out.mkdir()
+    original = tmp_path / "09 - tune.mp3"
+    audio_io.save_wav(tmp_path / "x.wav", audio_io.load(path, RATE))
+    original.write_bytes((tmp_path / "x.wav").read_bytes())
+    (out / "09 - tune.mp3").hardlink_to(original)        # the same file under another name, as a case-blind disk gives
+    before = original.read_bytes()
+    rep = _run((original, stems), tmp_path)
+    assert rep["status"] != "refused" and original.read_bytes() == before
+    assert (out / "09 - tune (Intro).mp3").exists()
+
+
 def test_tag_hints_leave_out_what_is_missing(tmp_path, monkeypatch):
     export = groove_build._module("groove_export")
     monkeypatch.setattr(export, "read_tags", lambda path: {"language": "und", "cover": False})

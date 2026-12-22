@@ -31,10 +31,11 @@ Every song gets a file (DJAI-406/413).
 1. One exact tempo: independent re-measurement of the finished file; beat phase within 15 ms of a straight line at every
    16-bar window that has drums, whole-number BPM.
 2. Intro level, measured on the references over their first 40 bars: 0.6 dB under the 8 bars after the entry and 2.2 dB
-   under the fullest 8 bars (median; 10 % are 2.9 and 3.9 dB under). So the intro must be at most 4 dB under the fullest
-   8 bars of the first 40 after the entry, and between 3 dB under and 3 dB over the 8 bars after the entry. When a quiet
-   entry makes both impossible, the fullest-part rule wins (the entry never moves away from the first sung phrase) and the
-   report says so. Bass within 3 dB of the same reference; no bar of bars 1 to 6 more than 2 dB off.
+   under the fullest 8 bars (median; 10 % are 2.9 and 3.9 dB under). The intro must be between 3 dB under
+   and 3 dB over the 8 bars after the entry. It may then be up to 8 dB under the fullest 8 bars of the first 40: a soft
+   verse before a loud chorus (changed 22 Dec 2026 from 4 dB; intros 5.9 and 6.2 dB under it, level with their verse, were
+   approved by ear). An intro that cannot match a very quiet entry must be at most 4 dB under the fullest part, and the
+   report says so. No intro ends more than 1 dB over the first full bars of the song unless the song does. Bass within 3 dB of the same reference; no bar of bars 1 to 6 more than 2 dB off.
 3. True peak at or under -1 dBTP; the finished file is not limited by more than 3 dB anywhere because of the intro.
 4. Beat 1 of the file 10 ms after the start; the switch lands on a bar line within 5 ms.
 5. No vocal residue louder than 20 dB under the groove, except a chosen teaser.
