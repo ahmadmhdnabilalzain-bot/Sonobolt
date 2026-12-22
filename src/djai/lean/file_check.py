@@ -14,6 +14,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import numpy as np
+from scipy.ndimage import median_filter
 from scipy.signal import butter, lfilter, resample_poly, sosfilt
 
 from . import SAMPLE_RATE, audio_io
@@ -63,6 +64,12 @@ SEAM_SIBLINGS = 1.3  # and over the usual intro bar line: a sparse intro has nat
 SEAM_REACH_S = 0.030  # how far from the computed bar line a splice may sit
 SEAM_ORDINARY = (8, 40)  # ordinary bar lines after the switch: fewest needed, most used
 START_STEP = 0.25  # a first sample this large against the file's peak is an abrupt start
+PHRASE_SONG_BARS = 32  # how much of the song after the switch the intro's chord cycle is compared with
+PHRASE_TIE = 0.01  # "no worse": a shift has to beat shift 0 by more than this
+PHRASE_SPREAD = 0.10  # under this between best and worst shift the harmony says nothing about the bar
+CROP_LIMIT = 0.8  # level of the notes cut off at an edit, as cut_note_level measures it
+WARNING_ONLY = ("intro_crop",)  # reported, never decides a file
+CROP_BAND = (200.0, 2000.0)  # where a sung or played lead note lives
 PEAK_LIMIT_DBTP = -1.0
 CHORD_LO_HI = (60.0, 2000.0)  # where bass and chords are read from the full mix
 CHORD_MARGIN = 0.06  # chord changes must favour another beat over beat 1 by this share (see check_switch)
@@ -710,6 +717,144 @@ def check_clicks(x: np.ndarray, rate: int, bpm: float, intro_bars: int) -> Check
     return Check("clicks", True, value, CLICK_LIMIT, "No click in the intro or at the switch.")
 
 
+# ---------------------------------------------------------------- phrase: chords and held notes
+
+
+def _first_sound(mono: np.ndarray) -> int:
+    head = np.abs(mono[:ASR * 20])
+    loud = np.flatnonzero(head > 0.1 * np.percentile(head, 99.5))
+    return int(loud[0]) if len(loud) else 0
+
+
+def bar_chroma(mono: np.ndarray, bpm: float, bars: int) -> np.ndarray:
+    """Pitch classes of the spectral peaks per half bar, counted from the first sound: ``(bars, 2, 24)``; the first 12
+    from 55 to 1200 Hz, the last 12 the bass notes from 35 to 250 Hz."""
+    rate, nfft = ASR // 2, 32768
+    x = resample_poly(mono, 1, 2)
+    top = int(1500 * nfft / rate)
+    first, bar = _first_sound(mono) // 2, 240.0 / bpm * rate
+    bars = min(bars, int((len(x) - first) / bar + 0.02))
+    out = np.zeros((max(bars, 0), 2, 24))
+    for i in range(len(out)):
+        for half in range(2):
+            a = first + int((i + half / 2) * bar)
+            seg = x[a:a + int(bar / 2)]
+            mag = np.abs(np.fft.rfft(seg * np.hanning(len(seg)), nfft))[:top]
+            floor = median_filter(mag, 101)
+            k = 1 + np.flatnonzero((mag[1:-1] > mag[:-2]) & (mag[1:-1] >= mag[2:]) & (mag[1:-1] > 3 * floor[1:-1]))
+            left, peak, right = mag[k - 1], mag[k], mag[k + 1]
+            at = (k + 0.5 * (left - right) / (left - 2 * peak + right - 1e-12)) * rate / nfft
+            for lo, hi, col in ((55, 1200, 0), (35, 250, 12)):
+                use = (at > lo) & (at < hi)
+                pitch = np.round(12 * np.log2(at[use] / 440.0)).astype(int) % 12
+                out[i, half, col:col + 12] = np.bincount(pitch, np.sqrt(peak[use]), 12)
+    return out
+
+
+def _unit(a: np.ndarray) -> np.ndarray:
+    return a / (np.linalg.norm(a, axis=-1, keepdims=True) + 1e-9)
+
+
+def phrase_scores(chroma: np.ndarray, intro_bars: int) -> np.ndarray:
+    """How well the intro's bass line, bar by bar, fits the song after the switch moved by 0, 1, 2 and 3 bars."""
+    bass = _unit(chroma[..., 12:])
+    centred = _unit(bass - bass.mean(axis=(0, 1), keepdims=True))     # without the notes that sound all the time
+    scores = np.zeros(4)
+    for view, by_template in ((centred, True), (centred, False), (bass, False)):
+        intro, song = view[:intro_bars - 1], view[intro_bars:]        # the last intro bar may be a fill
+        for shift in range(4):
+            values = []
+            for i, own in enumerate(intro):
+                same = song[(i + shift) % 4::4]
+                if by_template:
+                    values.append((own * _unit(same.mean(axis=0))).sum(axis=-1).mean())
+                else:
+                    values.append(np.median((own[None] * same).sum(axis=-1).mean(axis=-1)))
+            scores[shift] += np.mean(values) / 3
+    return scores
+
+
+def check_phrase(mono: np.ndarray, bpm: float, intro_bars: int) -> Check:
+    """The intro's chord cycle sits where the song's does: its bar 1 matches the bar the song enters on (DJAI-479).
+
+    Calibrated on 40 reference intros (limits from the odd numbers). Judged: 14 of 20 odd, 16 of 20 even; of those, 0
+    odd and 1 even were flagged. With the song moved by one or three bars nearly every judged file is caught; by two
+    bars only about two in three, because many chord cycles are two bars long."""
+    at = intro_bars * 240.0 / bpm
+    bar = intro_bars + 1
+
+    def unjudged(why):
+        return Check("intro_phrase", False, None, -PHRASE_TIE, why, at, bar, judged=False)
+
+    chroma = bar_chroma(mono, bpm, intro_bars + PHRASE_SONG_BARS)
+    if intro_bars < 4 or len(chroma) < intro_bars + 8:
+        return unjudged("Chord phrase not judged: the intro or the song after it is too short.")
+    if not chroma[:intro_bars - 1, :, 12:].any():
+        return unjudged("Chord phrase not judged: the intro has no bass notes.")
+    scores = phrase_scores(chroma, intro_bars)
+    if scores.max() - scores.min() < PHRASE_SPREAD:
+        return unjudged("Chord phrase not judged: the bass notes fit the song equally well at every bar.")
+    margin = float(scores[0] - scores[1:].max())
+    if margin >= -PHRASE_TIE:
+        return Check("intro_phrase", True, margin, -PHRASE_TIE,
+                     f"The intro's chords are in step with the song at the switch (bar {bar}, {_clock(at)}).", at, bar)
+    best = int(np.argmax(scores))
+    return Check("intro_phrase", False, margin, -PHRASE_TIE,
+                 f"The intro's bar 1 has the chord of the song's bar {best + 1} after the switch at bar {bar} "
+                 f"({_clock(at)}): the chord cycle is {best} bar{'s' if best > 1 else ''} out of step.", at, bar)
+
+
+def cut_note_level(mono: np.ndarray, frame: int) -> float:
+    """Level of the notes held for 0.3 s before ``frame`` that are gone (12 dB down) right after it, against a sixth of
+    the lead band's power just before."""
+    size, nfft = 2048, 8192
+    freq = np.fft.rfftfreq(nfft, 1 / ASR)
+
+    def spectrum(a):
+        seg = mono[max(a, 0):max(a, 0) + size]
+        return np.abs(np.fft.rfft(seg * np.hanning(len(seg)), nfft))
+
+    before = spectrum(frame - size - ASR // 200)
+    earlier = spectrum(frame - size - int(0.3 * ASR))
+    after = spectrum(frame + ASR // 100)
+    band = (freq > CROP_BAND[0]) & (freq < CROP_BAND[1])
+    k = np.flatnonzero(band)
+    k = k[(before[k] > before[k - 1]) & (before[k] >= before[k + 1])]
+    k = k[before[k] ** 2 > 0.02 * (before[band] ** 2).max()]
+    wide = 4
+    gone = [i for i in k if earlier[i - wide:i + wide + 1].max() > 0.5 * before[i]
+            and after[i - wide:i + wide + 1].max() < before[i] * 10 ** (-12 / 20)]
+    return float((before[gone] ** 2).sum() / ((before[band] ** 2).sum() / 6 + 1e-12))
+
+
+def check_crop(mono: np.ndarray, bpm: float, intro_bars: int) -> Check:
+    """A warning, never a failure: a held note cut off at the loop's repeat (bar 5) or at the switch, more than at any
+    four-bar phrase line of the song (DJAI-479).
+
+    A warning because it is a partial net. On 40 references 1 was flagged (none of the odd numbers). With a one-second
+    tone ending on the line, 6 dB under the music, it saw 29 of 40 at bar 5 and 16 of 40 at the switch; 12 dB under,
+    18 and 8."""
+    first, bar = _first_sound(mono), 240.0 / bpm * ASR
+
+    def level(line):
+        frame = first + int(round(line * bar))
+        return cut_note_level(mono, frame) if size < frame < len(mono) - ASR // 4 else None
+
+    size = int(0.4 * ASR)
+    edits = [(v, k) for k in sorted({min(4, intro_bars), intro_bars}) if (v := level(k)) is not None]
+    own = [v for j in range(1, 11) if (v := level(intro_bars + 4 * j)) is not None]
+    if not edits or len(own) < 3:
+        return Check("intro_crop", False, None, CROP_LIMIT, "Cut notes not judged: too few phrase lines in the song.",
+                     judged=False)
+    value, line = max(edits)
+    limit = max(CROP_LIMIT, max(own))
+    at = line * 240.0 / bpm
+    place = "the switch" if line == intro_bars else "the loop's repeat"
+    why = (f"Warning: a held note is cut off at {place}, bar {line + 1} ({_clock(at)}). Listen there."
+           if value > limit else "No held note is cut off at the loop's repeat or the switch.")
+    return Check("intro_crop", True, value, limit, why, at, line + 1)
+
+
 # ---------------------------------------------------------------- the whole file
 
 
@@ -812,6 +957,7 @@ def check(
     )
     checks = [tempo, check_start(mono, grid), check_switch(mono, grid, intro_bars)]
     checks += check_level(mono, grid, intro_bars)
+    checks += [check_phrase(mono, grid, intro_bars), check_crop(mono, grid, intro_bars)]
     checks += [
         check_gaps(mono, grid, intro_bars),
         check_clicks(x, rate, grid, intro_bars),
@@ -824,9 +970,10 @@ def check(
 def summary(checks: list[Check]) -> dict:
     """JSON-able verdict. ``passed`` needs every check judged and passed; what could not be judged is listed apart."""
     failed = [c for c in checks if c.judged and not c.passed]
-    unjudged = [c for c in checks if not c.judged]
+    unjudged = [c for c in checks if not c.judged and c.name not in WARNING_ONLY]
     return {"passed": bool(checks) and not failed and not unjudged,
             "failed": [c.name for c in failed],
+            "warnings": [c.why for c in checks if c.why.startswith("Warning:")],
             "not_judged": [c.name for c in unjudged],
             "why": [c.why for c in failed + unjudged],
             "checks": {c.name: {"passed": bool(c.passed), "judged": bool(c.judged),

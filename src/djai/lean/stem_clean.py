@@ -5,9 +5,8 @@
 Where the vocal stem is silent the raw mix is used: it has no separation artefacts. Elsewhere drums+bass+other is
 attenuated (never boosted) by a soft time-frequency gain: the vocal stem predicts where residue is likely, and other
 repeats of the same bar (found at the bar period, aligned on the waveform) say how loud the instruments really are.
-Drums are protected on their attacks. The stems are first
-brought to the mix's level (``stem_gain``). The result is kept only when the measures below say it is no worse than plain
-drums+bass+other; otherwise that sum is returned.
+Drums are protected on their attacks. The stems are first brought to the mix's level (``stem_gain``). The result is
+kept only when the measures below say it is no worse than plain drums+bass+other; otherwise that sum is returned.
 
 Measured: on made leaks the gains lower the error; on real bars that occur both with and without singing they
 change it by about nothing (see the limits below before relying on them).

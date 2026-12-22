@@ -219,6 +219,31 @@ def test_peak_and_mono(loop):
     assert not _by_name(wide)["mono_bass"].passed
 
 
+def test_chord_cycle_out_of_step(loop):
+    k = 8 * 4 * BEAT
+    assert _by_name(loop)["intro_phrase"].passed
+    for bars in (1, 2, 3):                                         # the fixture's bass is a four-chord cycle
+        check = _by_name(np.concatenate((loop[:k], loop[k + bars * 4 * BEAT:])))["intro_phrase"]
+        assert check.judged and not check.passed and "out of step" in check.why
+
+
+def test_one_chord_is_not_judged():
+    t = np.arange(24 * 4 * BEAT) / RATE
+    x = np.repeat((0.3 * np.sin(2 * np.pi * 65 * t) * (0.5 + 0.5 * (t % 0.5 < 0.2)))[:, None], 2, axis=1)
+    assert not _by_name(x.astype(np.float32))["intro_phrase"].judged
+
+
+@pytest.mark.parametrize("bar", [4, 8])
+def test_cut_note_is_a_warning(loop, bar):
+    k = bar * 4 * BEAT
+    x = loop.copy()
+    note = 0.15 * np.sin(2 * np.pi * 587 * np.arange(RATE) / RATE) * np.minimum(1.0, np.arange(RATE) / 900)
+    x[k - RATE:k] += note[:, None].astype(np.float32)
+    check = _by_name(x)["intro_crop"]
+    assert check.passed and check.why.startswith("Warning") and check.bar == bar + 1
+    assert not _by_name(loop)["intro_crop"].why.startswith("Warning")
+
+
 def test_reads_an_mp3(loop, tmp_path):
     audio_io.save_wav(tmp_path / "a.wav", loop, RATE)
     audio_io.encode_mp3(tmp_path / "a.wav", tmp_path / "a.mp3")

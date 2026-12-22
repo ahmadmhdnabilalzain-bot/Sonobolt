@@ -163,3 +163,59 @@ def test_hits_that_disagree_with_the_drum_stem_add_nothing(library):
     assert out.audio is groove.audio and report["added"] is False
     assert "kicks can be placed" in report["reason"]
     assert report["parts"]["kick"]["dropped"]
+
+
+def _late_drums(silent=8, bars=24):
+    """A song whose drums enter at bar ``silent``."""
+    song = _song(bars=bars, music=0.1)
+    quiet = song.at(silent)
+    drums = song.stems["drums"].copy()
+    drums[:quiet] = 0
+    song.stems["drums"] = drums
+    song.mix = sum(song.stems.values())
+    return song
+
+
+def test_underlay_borrows_the_songs_drums_and_stops_on_the_entry_line():
+    song = _late_drums()
+    assert bl.drum_states(song)[:9] == ["none"] * 8 + ["full"]
+    out = bl.underlay(song, list(range(10)))
+    report = out["report"]
+    assert out["audio"].shape == song.mix.shape
+    assert report["covered"] == list(range(8)) and report["skipped"]["has full drums"] == [8, 9]
+    run = report["runs"][0]
+    assert run["source"] == "own" and run["drum_entry_bar"] == 8 and run["muted_hits"] == 0
+    assert np.abs(out["audio"][song.at(8) :]).max() == 0
+    assert run["under_full_drums_db"] >= bl.UNDER_FULL_DB - 0.1 and run["lift_at_entry_db"] > 0
+    mono = bl._mono(out["audio"])
+    env = bl._envelope(np.pad(mono, (2000, 0)), RATE, 0.001)
+    for bar in (1, 4, 7):
+        found = bl.attack(env, 2000 + song.at(bar), RATE) - 2000
+        assert abs(found - song.at(bar)) / RATE < 0.008
+
+
+def test_underlay_never_doubles_a_hit_the_song_already_plays():
+    song = _late_drums()
+    drums = song.stems["drums"].copy()
+    drums[: song.at(8)] = 0.3 * _song(kick=(0,), snare=(), bars=8).stems["drums"][: song.at(8)]
+    song.stems["drums"] = drums
+    song.mix = sum(song.stems.values())
+    out = bl.underlay(song, list(range(8)))
+    run = out["report"]["runs"][0]
+    assert run["muted_hits"] >= 7
+    for bar in range(1, 8):
+        assert np.abs(out["audio"][song.at(bar) + 200 : song.at(bar) + 2000]).max() < 1e-3
+
+
+def test_underlay_leaves_short_breaks_and_makes_a_beat_without_drums(library):
+    song = _song(bars=16)
+    drums = song.stems["drums"].copy()
+    drums[song.at(6) : song.at(8)] = 0
+    song.stems["drums"] = drums
+    broke = bl.underlay(song, [6, 7], library=library)
+    assert broke["report"]["skipped"]["the song's own break"] == [6, 7] and not np.any(broke["audio"])
+    none = _song(drum_gain=0.0, bars=8)
+    made = bl.underlay(none, [0, 1, 2, 3], library=library)
+    run = made["report"]["runs"][0]
+    assert run["source"] == "made" and np.any(made["audio"][: none.at(4)])
+    assert np.abs(made["audio"][none.at(4) :]).max() == 0

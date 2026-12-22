@@ -58,6 +58,8 @@ HELPS = {
     "added_beat": {"intro_level", "intro_steady", "intro_gaps"},
 }
 GRID_CHECKS = ("grid_drift", "grid_offset", "grid_switch")      # grid_view.verdict
+STEM_GAIN_MAX_DB = 6.0  # a larger fitted stem gain is not a separator's level change: these are not the song's stems
+STEM_MISS_MAX_DB = -40.0  # what the levelled stems may miss of the mix; a pure level change leaves under -90 dB
 START_LIMIT_BARS = 9  # beat 1 to the first sung phrase (DJAI-478): our 8 bars and one of pickup
 VOCAL_LIMIT_DB = -20.0  # leftover vocal per intro bar, dB under the groove (INTROS-V3 acceptance 5)
 NEEDS = ("none", "reinforce", "beat")        # beat_layer.needs()["action"]
@@ -270,6 +272,40 @@ def grid_checks(path_or_audio, edit: Edit) -> tuple[dict | None, list]:
         return None, [Check(name, False, None, None, why, judged=False) for name in GRID_CHECKS]
     return measured, [replace(c, judged=False) if c.value is None and c.why.startswith("Not judged") else c
                       for c in checks]
+
+
+def level_stems(mix: np.ndarray, stems: dict, trace: list, warnings: list) -> dict:
+    """The stems at the mix's level: ``stem_clean.stem_gain`` fitted once, here, for every later stage (a separator may
+    lower a loud file before working). An absurd fit leaves them as they are, with a warning."""
+    try:
+        with _stage(trace, "stem_level") as line:
+            gain = _module("stem_clean").stem_gain(mix, stems)
+            gain_db = float(20 * np.log10(max(gain, 1e-9)))
+            total = sum(stems.values()).mean(axis=1, dtype=np.float64)
+            mono = mix.mean(axis=1, dtype=np.float64)
+            power = float(np.mean(mono**2))
+            miss_db = float(10 * np.log10(max(np.mean((mono - gain * total) ** 2), 1e-20) / max(power, 1e-20)))
+            found = f"fitted gain {gain_db:+.2f} dB, the stems then miss the mix by {miss_db:.0f} dB"
+            if abs(gain_db) > STEM_GAIN_MAX_DB or miss_db > STEM_MISS_MAX_DB:
+                line.update(decision="not applied", reason=found)
+                warnings.append(f"stems left at their own level: {found}; check that they belong to this file")
+                return stems
+            line.update(decision=f"{gain_db:+.2f} dB", reason=found)
+    except Exception as exc:  # recorded in the trace by _stage
+        warnings.append(f"stems left at their own level: {type(exc).__name__}: {exc}")
+        return stems
+    return {name: x * np.float32(gain) for name, x in stems.items()}
+
+
+def guesses(groove: Groove, trace: list) -> list[str]:
+    """What a made beat stands on that nobody should take as a clean ``ok``."""
+    found = []
+    crash = next((t for t in trace if t["stage"] == "groove_loop" and t["decision"] == "failed"), None)
+    if groove.source == "beat" and crash:
+        found.append(f"the song's own groove could not be built ({crash['reason']}), so the intro is a made beat")
+    if groove.source == "beat" and (groove.report.get("beat") or {}).get("pattern") == "genre:neutral":
+        found.append("the genre is not known, so the intro is a neutral pulse: tag the genre or language and listen")
+    return found
 
 
 def tag_hints(song_path: Path, warnings: list) -> dict:
@@ -753,6 +789,7 @@ def _build(
     with _stage(trace, "load") as line:
         mix, stems = load_audio(song_path, files)
         line.update(decision=f"{len(mix) / SAMPLE_RATE:.1f} s")
+    stems = level_stems(mix, stems, trace, warnings)
     times, downs = _track(song_path, beats, trace, warnings)
     debug_dir = None
     if debug:
@@ -822,6 +859,7 @@ def _build(
     if song.report.get("confidence") == "low":
         doubts = "; ".join(song.report.get("reasons", [])) or "no reason given"
         failed.insert(0, f"the tempo grid is not certain: {doubts}")
+    failed += guesses(attempt["groove"], trace)
     if not out["peak_ok"]:
         failed.append(f"the true peak is {out['true_peak_dbtp']} dBTP, over the limit of -1 dBTP")
     if ear["status"] == "heard_faults":

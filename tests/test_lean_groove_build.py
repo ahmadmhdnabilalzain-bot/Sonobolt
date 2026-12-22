@@ -112,6 +112,9 @@ class Stubs:
         self.cleaned.append((a, b))
         return {"audio": np.full((b - a, 2), 0.05, np.float32), "source": "cleaned", "report": {"residue_db": -30.0}}
 
+    def stem_gain(self, mix, stems):
+        return 1.0
+
     def residue_db(self, audio, vocals, rate):
         return self.residue(float(audio[len(audio) // 2, 0]))
 
@@ -150,7 +153,7 @@ def stubs(monkeypatch):
         "groove_finish": ("finish",),
         "file_check": ("check",),
         "grid_view": ("measure", "verdict", "picture"),
-        "stem_clean": ("clean_instrumental", "residue_db"),
+        "stem_clean": ("clean_instrumental", "residue_db", "stem_gain"),
         "ear_audit": ("verify",),
     }
     for module, funcs in names.items():
@@ -203,8 +206,8 @@ def test_ok_when_checks_pass_and_the_ear_hears_no_fault(stubs, song, tmp_path):
         "heard_ok",
     )
     assert _outputs(tmp_path) == ["09 - tune.mp3"]
-    assert [t["stage"] for t in rep["trace"]][:4] == [
-        "load", "beats", "one_tempo", "song_drift",
+    assert [t["stage"] for t in rep["trace"]][:5] == [
+        "load", "stem_level", "beats", "one_tempo", "song_drift",
     ]
     assert all({"seconds", "decision", "reason"} <= set(t) for t in rep["trace"])
     saved = json.loads(
@@ -580,3 +583,50 @@ def test_tag_hints_leave_out_what_is_missing(tmp_path, monkeypatch):
     monkeypatch.setattr(export, "read_tags", lambda path: {"language": "und", "cover": False})
     warnings = []
     assert groove_build.tag_hints(tmp_path / "x.mp3", warnings) == {} and not warnings
+
+
+def _quiet_stems(scale: float, noise: float = 0.0):
+    rng = np.random.default_rng(1)
+    parts = {name: rng.normal(0, 0.05, (RATE * 4, 2)).astype(np.float32) for name in STEMS}
+    mix = sum(parts.values())
+    stems = {name: x * np.float32(scale) for name, x in parts.items()}
+    stems["other"] = stems["other"] + rng.normal(0, noise, mix.shape).astype(np.float32)
+    return mix, stems
+
+
+def test_quiet_stems_are_levelled_once_and_the_later_stages_see_no_gain():
+    mix, stems = _quiet_stems(10 ** (-3.3 / 20))
+    trace, warnings = [], []
+    levelled = groove_build.level_stems(mix, stems, trace, warnings)
+    assert trace[0]["stage"] == "stem_level" and trace[0]["decision"] == "+3.30 dB" and not warnings
+    assert abs(groove_build._module("stem_clean").stem_gain(mix, levelled) - 1.0) < 1e-3
+    loop = groove_build._module("groove_loop")
+    _, again, miss = loop.match_stems(Song(mix, levelled, BPM, 0, 2, RATE, {}))
+    assert abs(again - 1.0) < 1e-3 and miss < -80
+
+
+@pytest.mark.parametrize("scale,noise", [(0.3, 0.0), (1.0, 0.02)])
+def test_an_absurd_stem_fit_is_refused(scale, noise):
+    mix, stems = _quiet_stems(scale, noise)
+    trace, warnings = [], []
+    assert groove_build.level_stems(mix, stems, trace, warnings) is stems
+    assert trace[0]["decision"] == "not applied" and "stems left at their own level" in warnings[0]
+
+
+def test_a_neutral_pulse_is_never_a_clean_ok(stubs, song, tmp_path):
+    beat = sys.modules["djai.lean.beat_layer"]
+    beat.make_beat = lambda s, n_bars, *, seed=0: {
+        "audio": stubs._audio(s, n_bars, 0.1), "layers": {}, "report": {"pattern": "genre:neutral"}}
+    stubs.need = "beat"
+    rep = _run(song, tmp_path)
+    assert rep["status"] == "ok_with_issues" and "neutral pulse" in rep["reason"]
+
+
+def test_a_crashed_loop_falls_back_to_a_made_beat_and_says_why(stubs, song, tmp_path):
+    def broken(*a, **k):
+        raise RuntimeError("no loop today")
+
+    sys.modules["djai.lean.groove_loop"].build = broken
+    rep = _run(song, tmp_path)
+    assert rep["source"] == "beat" and rep["status"] == "ok_with_issues"
+    assert "no loop today" in rep["reason"] and "made beat" in rep["reason"]
