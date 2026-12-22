@@ -1040,3 +1040,16 @@ def test_the_melody_is_thinned_less_where_the_full_strength_costs_a_level_check(
 def test_the_report_does_not_say_heard_for_what_only_code_measured():
     assert groove_build.describe({"what": "a gap", "status": "measured only", "at_s": 1.0}) == "measured, not heard: a gap at 1.00 s"
     assert groove_build.describe({"what": "a gap", "status": "confirmed"}) == "heard: a gap"
+
+
+def test_a_build_can_leave_a_deck_for_the_mixer(stubs, song, tmp_path):
+    """The deck holds the delivered version; a file the mixer cannot take is still delivered, and the report says why."""
+    from djai.lean import groove_deck
+
+    rep = groove_build.build_song(*song, tmp_path / "out", beats=(np.arange(16) * 0.5, np.arange(4) * 2.0), n_bars=8, deck=True)
+    deck = groove_deck.load(rep["deck"])
+    assert deck.name == song[0].stem and deck.bar_frames[8] == round(8 * 4 * 60 / BPM * RATE)
+    assert deck.info["exit"]["policy"].startswith("no chorus found")
+    short = _run(song, tmp_path, deck=True)
+    assert short["deck"] is None and short["output"]["path"] and any("intro of 8 bars" in w for w in short["warnings"])
+    assert "deck" not in _run(song, tmp_path)

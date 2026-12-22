@@ -17,7 +17,7 @@ from pathlib import Path
 import numpy as np
 
 from .grid import played_bpm
-from . import SAMPLE_RATE, djedit, ears, levels, mastering, revise_loop, setplan, upgrade
+from . import SAMPLE_RATE, djedit, ears, groove_deck, levels, mastering, revise_loop, setplan, upgrade
 from .analyze import align_stems, analyze, grid_of, load_stems  # noqa: F401 (align_stems: public here too)
 from .audio_io import encode_mp3, load, save_wav, true_peak_dbtp, write_json
 from .intro import prepare_track, source_bar_to_prepared
@@ -26,12 +26,13 @@ from .loudness import rms_db
 from .manifest import song_versions
 from .mastering import MASTER_CEILING_DBTP
 from .mix import Deck, add_outro, plan, render
+from .mix.deck import REGULAR
 from .transition_fx import _cue_fill
 
 
 MVSEP_ROOT: Path | None = None   # set by --mvsep-root: DIR/<song stem>/{drums,bass,...}.mp3
 SECTIONS = "auto"                # set by --sections: structure.json (auto) / analysis-derived
-STYLES = ("djedit", "chorus", "outro")
+STYLES = ("djedit", "chorus", "outro", "groove")   # groove: the one-tempo files of ``groove_build`` (not in the app yet)
 SCRATCH = ("vocal_tracks.npy", "deck_tracks.npy", "deck_spans.json", "decks", "deck_signals", "_deck_cache")
 
 
@@ -116,6 +117,24 @@ MIX_KEYS = ("trim_db", "nudge_ms", "ride_db", "bass_min_db", "riser_db", "key_ru
             "clash_other_db", "clash_mid_db")
 
 
+def _groove_deck(path: Path, work: Path, rec: dict) -> Deck:
+    """The song's groove file as a deck: the one saved in ``work``/groove when it was made from this very recording, else
+    built now from the stems of its analysis. Raises with the build's reason when the engine refuses the song."""
+    from . import groove_build               # deferred: the groove stages pull scipy and soxr
+    out, digest = work / "groove", (rec.get("source") or {}).get("sha256")
+    folder = out / f"{path.stem}_deck"
+    saved = groove_deck.load(folder)
+    if saved is not None and digest and saved.info.get("source_sha256") == digest:
+        return saved
+    stems = {Path(p).parent for p in rec["stems"]["paths"].values()}
+    if len(stems) != 1:
+        raise ValueError(f"{path.name}: its stems are not in one folder")
+    rep = groove_build.build_song(path, stems.pop(), out, deck=True)
+    if not rep.get("deck"):
+        raise ValueError(f"{path.name}: no groove deck: {rep.get('reason') or '; '.join(rep.get('warnings') or [])}")
+    return groove_deck.annotate(folder, source_sha256=digest, build={"status": rep["status"], "reason": rep["reason"]})
+
+
 def build_deck(path: Path, work: Path, *, last: bool, rate: int = SAMPLE_RATE,
                save_prepared: Path | None = None, outro: bool = True,
                style: str = "chorus", overrides: dict | None = None) -> tuple[Deck, dict]:
@@ -125,6 +144,12 @@ def build_deck(path: Path, work: Path, *, last: bool, rate: int = SAMPLE_RATE,
     # default stays "chorus" for library callers; the CLI and the web mix use "djedit"
     ov = dict(overrides or {})
     rec = analyze(path, work, mvsep_dir=(MVSEP_ROOT / path.stem) if MVSEP_ROOT else None)
+    if style == "groove":
+        deck = _groove_deck(path, work, rec)
+        deck.info.update(quality={}, overrides=ov)  # quality: measures of the older loop; its checks are in the build report. The mixer's own; an edit's build parameters mean nothing here
+        if save_prepared is not None:
+            save_wav(save_prepared, deck.mix, rate)
+        return (groove_deck.as_last(deck) if last else deck), rec
     grid = grid_of(rec)
     mix = load(path)
     stems = load_stems({k: Path(v) for k, v in rec["stems"]["paths"].items()}, len(mix))
@@ -510,7 +535,8 @@ def main(argv=None) -> None:
                    help="djedit (default): every song as a DJ edit (intro -> verse 1 "
                         ".. chorus 2), next intro under the last 8 bars of that chorus; "
                         "chorus: next intro rides under the last bars of chorus 2 (DJAI-003); "
-                        "outro: chorus 2 -> 8-bar outro, next intro plays under the outro")
+                        "outro: chorus 2 -> 8-bar outro, next intro plays under the outro; "
+                        "groove: the one-tempo files of `intros build --engine groove`, joined by the regular transition")
     m.add_argument("--ceiling", type=float, default=MASTER_CEILING_DBTP, help="true-peak ceiling of the delivered file, dBTP (default -6, the owner's hard rule)")
     m.add_argument("--revise", type=int, default=0, metavar="N",
                    help="self-review loop: render, critique (djai.lean.ears), apply the revise plan "
@@ -672,7 +698,10 @@ def _choose_joins(args, decks: list[Deck], cache: dict | None) -> tuple:
     """The transition chooser's pick for this song order, once per order across revise rounds: a later round keeps the
     joins and plays its own decks, or its trims and overrides would be ignored. Library callers that ask for no chooser,
     and any set under two songs, keep ``plan``'s fixed shapes. Returns ((decks, shapes), account)."""
-    if getattr(args, "fixed_joins", False) or len(decks) < 2 or getattr(args, "style", "") != "djedit":
+    style = getattr(args, "style", "")
+    if style == "groove":             # the owner's regular transition on every join; the chooser has not been tried on these decks
+        return (decks, [REGULAR] * (len(decks) - 1)), {"fixed": REGULAR.technique}
+    if getattr(args, "fixed_joins", False) or len(decks) < 2 or style != "djedit":
         return None, None
     from .chooser import plan_transitions, replay      # deferred: chooser pulls librosa, music and reason; only joins need it
     key = ("chooser", tuple(d.name for d in decks))

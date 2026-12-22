@@ -1229,11 +1229,13 @@ def build_song(
     listen: bool = True,
     sections: bool = True,
     decide: bool = False,
+    deck: bool = False,
 ) -> dict:
     """``song_path`` + stems -> ``NN - Artist - Title.mp3`` and ``<stem>_qa.json`` in ``out_dir``. ``beats``:
     ``(beats_s, downbeats_s)`` to skip the tracker. ``debug``: each stage's audio as WAV in ``<stem>_debug/``.
     ``sections``: run ``song_map`` (it transcribes the vocal stem and sends title, artist and length to LRCLIB).
     ``decide``: let the ear choose between versions first (``decide.py``; off: not yet measured on whole builds).
+    ``deck``: also save the song as a deck for the mixer (``groove_deck.save``) in ``<stem>_deck/``, named in ``rep["deck"]``.
     ``listen``: have ``ear_audit`` hear the MP3 (it has its own switch for whether anything may be sent).
     ``status``: ``ok`` (every check passed on the MP3 and the ear heard no fault), ``ok_with_issues`` (file written,
     ``reason`` says what failed) or ``refused`` (no file; ``reason`` says at which stage)."""
@@ -1263,6 +1265,7 @@ def build_song(
             listen,
             sections,
             decide,
+            deck,
         )
     except (
         Exception
@@ -1293,6 +1296,7 @@ def _build(
     listen: bool,
     sections: bool,
     decide: bool,
+    deck: bool,
 ) -> None:
     trace, warnings = rep["trace"], rep["warnings"]
     files = find_stems(stems_dir)
@@ -1361,6 +1365,8 @@ def _build(
     edit: Edit = attempt["edit"]
     rep.update(chosen=attempt["label"], bpm=edit.bpm, intro_bars=edit.intro_bars, entry_bar=attempt["groove"].entry_bar,
                source=laid.source, groove=laid.report, finish=edit.report, output=out)
+    if deck:
+        rep["deck"] = _save_deck(song, attempt, out["trim_db"], out_dir / f"{song_path.stem}_deck", trace, warnings)
     rep["entry_table"] = song.report.get("entry_table")
     rep["entry_source"] = ("section map" if "verse_bar" in song.report
                            else (laid.report.get("entry") or {}).get("verse_source", "first sustained sung phrase"))
@@ -1412,6 +1418,27 @@ def _build(
         failed.append(f"nobody has heard this file yet ({ear.get('reason')}): listen to it before use")
     rep["status"] = "ok_with_issues" if failed else "ok"
     rep["reason"] = "; ".join(failed) or None
+
+
+def _save_deck(song: Song, attempt: dict, trim_db: float, folder: Path, trace: list, warnings: list) -> str | None:
+    """The delivered version as a deck of the mixer, or None with the reason: the file itself is good without one."""
+    from . import groove_deck                # deferred: the mixer pulls the effects library, needed for a mix only
+    from .setplan import estimate_key
+    with _stage(trace, "deck") as line:
+        try:
+            edit: Edit = attempt["edit"]
+            middle = slice(song.at(song.bars // 4), song.at(3 * song.bars // 4))
+            key = estimate_key({name: stem[middle] for name, stem in song.stems.items()}, song.rate)
+            made = groove_deck.deck_of(folder.name.removesuffix("_deck"), song,
+                                       replace(edit, audio=edit.audio * np.float32(10 ** (trim_db / 20))),
+                                       entry_bar=attempt["groove"].entry_bar, camelot=key.get("camelot"),
+                                       pickup_beats=attempt["laid"].report.get("pickup_beats") or 0.0)
+            line.update(decision=f"hands over at song bar {made.info['exit']['source_bar']}", reason=made.info["exit"]["policy"])
+            return str(groove_deck.save(made, folder))
+        except Exception as exc:  # not "failed": that word names the stage a refusal is blamed on
+            line.update(decision="no deck", reason=f"{type(exc).__name__}: {exc}")
+            warnings.append(f"no deck for the mixer: {exc}")
+            return None
 
 
 def beat_added(groove: Groove) -> str:

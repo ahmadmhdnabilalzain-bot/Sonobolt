@@ -15,6 +15,10 @@ transcription are estimates, and the reason in ``info["exit"]`` says what the ex
 """
 from __future__ import annotations
 
+import json
+from dataclasses import replace
+from pathlib import Path
+
 import numpy as np
 
 from .groove_types import BEATS, Edit, Song
@@ -24,6 +28,7 @@ PHRASE_BARS = 4          # a song hands over a whole number of these after verse
 SNAP_BARS = 1            # a chorus end this close to such a line is on it (the map may be one bar off)
 MIN_BODY_BARS = 16       # verse 1 and a chorus: a hand-over before this many bars of song is not taken
 NO_CHORUS_BARS = 64      # no usable chorus: this many bars of song, or all full phrases of a shorter one
+SAVED_FORMAT = 1         # raised when a saved deck of an older shape must be built again
 SAME_SONG = 0.9          # least correlation of the file's song part with the song
 
 
@@ -73,10 +78,9 @@ def _span(stem: np.ndarray, start: int, frames: int) -> np.ndarray:
     return out
 
 
-def deck_of(name: str, song: Song, edit: Edit, *, entry_bar: int, pickup_beats: float = 0.0, camelot: str | None = None,
-            last: bool = False) -> Deck:
+def deck_of(name: str, song: Song, edit: Edit, *, entry_bar: int, pickup_beats: float = 0.0, camelot: str | None = None) -> Deck:
     """``edit`` (made from ``song``, which it joins at ``entry_bar``) as a deck. ``pickup_beats``: how long before the
-    entry the voice already sings (``Groove.report``). ``last``: no hand-over, the song plays to its end."""
+    entry the voice already sings (``Groove.report``). ``as_last`` for the song that closes a mix."""
     if edit.intro_bars != INTRO_BARS:
         raise ValueError(f"the mixer needs an intro of {INTRO_BARS} bars, this file has {edit.intro_bars}")
     if edit.rate != song.rate or edit.bpm != song.bpm:
@@ -101,10 +105,6 @@ def deck_of(name: str, song: Song, edit: Edit, *, entry_bar: int, pickup_beats: 
         deck.info["camelot"] = camelot
     if INTRO_BARS + ENTRY_BASS_BARS < len(lines):
         deck.entry_bass = {"start": cue, "bass": stem("bass", cue, lines[INTRO_BARS + ENTRY_BASS_BARS])}
-    if last:
-        if lines[-1] < len(pcm):
-            lines.append(len(pcm))      # the ending past the last full bar
-        return deck
     out, why = exit_bar(song.report.get("song_map"), entry_bar, min(song.bars, entry_bar + len(lines) - 1 - INTRO_BARS))
     deck.exit_bar = INTRO_BARS + out - entry_bar
     deck.info["exit"] = {"source_bar": out, "prepared_bar": deck.exit_bar, "policy": why, "style": "groove"}
@@ -112,3 +112,59 @@ def deck_of(name: str, song: Song, edit: Edit, *, entry_bar: int, pickup_beats: 
     a, b = lines[max(INTRO_BARS, deck.exit_bar - EXIT_STEM_BARS)], lines[min(deck.exit_bar + 1, len(lines) - 1)]
     deck.exit_stems = {"start": a, "drums": stem("drums", a, b), "bass": stem("bass", a, b)}
     return deck
+
+
+def as_last(deck: Deck) -> Deck:
+    """``deck`` with no hand-over: the song that closes a mix plays to its own end, past its last full bar."""
+    lines, frames = list(deck.bar_frames), len(deck.mix)
+    if lines[-1] < frames:
+        lines.append(frames)
+    info = {k: v for k, v in deck.info.items() if k != "exit"}
+    return replace(deck, bar_frames=lines, exit_bar=None, exit_stems=None,
+                   info={**info, "played_s": round(frames / (lines[1] - lines[0]) * BEATS * 60.0 / deck.bpm, 2)})
+
+
+def save(deck: Deck, folder: str | Path) -> Path:
+    """``deck`` as files in ``folder``: raw frames (``.npy``), so a mix can read a song from disk, and ``deck.json``, written
+    last: a folder without it is not a deck."""
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "deck.json").unlink(missing_ok=True)
+    np.save(folder / "mix.npy", deck.mix)
+    np.save(folder / "vocals.npy", deck.vocals)
+    windows = {}
+    for name in ("exit_stems", "entry_bass"):
+        window = getattr(deck, name)
+        if window is not None:
+            windows[name] = {"start": int(window["start"]), "stems": [k for k in window if k != "start"]}
+            for stem in windows[name]["stems"]:
+                np.save(folder / f"{name}_{stem}.npy", window[stem])
+    (folder / "deck.json").write_text(json.dumps({
+        "format": SAVED_FORMAT, "name": deck.name, "bar_frames": deck.bar_frames, "bpm": deck.bpm,
+        "beats_per_bar": deck.beats_per_bar, "exit_bar": deck.exit_bar, "info": deck.info, "windows": windows}), encoding="utf-8")
+    return folder
+
+
+def annotate(folder: str | Path, **info) -> Deck:
+    """The saved deck with ``info`` added to its record. Its audio files are not written again: they may be open."""
+    path = Path(folder) / "deck.json"
+    saved = json.loads(path.read_text(encoding="utf-8"))
+    saved["info"].update(info)
+    path.write_text(json.dumps(saved), encoding="utf-8")
+    return load(folder)
+
+
+def load(folder: str | Path) -> Deck | None:
+    """The deck ``save`` wrote, its audio read from disk as it is used; None when there is none of today's format."""
+    folder = Path(folder)
+    try:
+        saved = json.loads((folder / "deck.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if saved.get("format") != SAVED_FORMAT:
+        return None
+    windows = {name: {"start": w["start"], **{k: np.load(folder / f"{name}_{k}.npy") for k in w["stems"]}}
+               for name, w in saved["windows"].items()}
+    return Deck(name=saved["name"], mix=np.load(folder / "mix.npy", mmap_mode="r"),
+                vocals=np.load(folder / "vocals.npy", mmap_mode="r"), bar_frames=saved["bar_frames"], bpm=saved["bpm"],
+                beats_per_bar=saved["beats_per_bar"], exit_bar=saved["exit_bar"], info=saved["info"], **windows)

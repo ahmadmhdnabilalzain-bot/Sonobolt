@@ -1,5 +1,6 @@
 """The bridge from a finished groove file to the mixer (``groove_deck``)."""
 from dataclasses import replace
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -29,6 +30,11 @@ def _edit(song, entry_bar, gain=0.5, lead=0):
     return Edit(audio, BPM, lead, lead + len(intro), 8, RATE)
 
 
+def _pair(song):
+    first, second = (gd.deck_of(n, song, _edit(song, 4), entry_bar=4) for n in ("a", "b"))
+    return [first, gd.as_last(second)]
+
+
 CHORUSES = (("verse", 4, 12), ("chorus", 12, 20), ("verse", 20, 28), ("chorus", 28, 36))
 
 
@@ -50,7 +56,7 @@ def test_the_deck_reads_the_file_on_its_exact_bar_lines_with_the_songs_voice_at_
 
 def test_two_decks_blend_over_the_whole_intro():
     song = _song(sections=CHORUSES)
-    decks = [gd.deck_of(n, song, _edit(song, 4), entry_bar=4, last=n == "b") for n in ("a", "b")]
+    decks = _pair(song)
     planned = plan(decks, rate=RATE)
     assert planned["cuts"] == [False] and planned["starts"][1] == decks[0].exit_bar - planned["join_overlap"][0]
 
@@ -97,7 +103,7 @@ def test_the_regular_transition_closes_the_top_of_the_song_that_leaves(tmp_path)
     song = _song(sections=CHORUSES)
     top = {}
     for name, shape in (("with", REGULAR), ("without", replace(REGULAR, low_pass_bars=0))):
-        decks = [gd.deck_of(n, song, _edit(song, 4), entry_bar=4, last=n == "b") for n in ("a", "b")]
+        decks = _pair(song)
         planned = plan(decks, rate=RATE, techniques=[shape])
         report = render(decks, planned, tmp_path / name, rate=RATE, master=False)
         assert report["handovers"][0]["ok"]
@@ -106,3 +112,55 @@ def test_the_regular_transition_closes_the_top_of_the_song_that_leaves(tmp_path)
         top[name] = [float(np.std(np.diff(leaving[end - k * BAR // 2:end - k * BAR // 2 + BAR // 4]))) for k in (8, 1)]
     assert top["with"][0] == pytest.approx(top["without"][0], rel=0.02)     # two bars before the knob moves
     assert top["with"][1] < 0.6 * top["without"][1]
+
+
+def test_a_saved_deck_comes_back_the_same(tmp_path):
+    song = _song(sections=CHORUSES)
+    deck = gd.deck_of("a", song, _edit(song, 4), entry_bar=4, pickup_beats=2)
+    back = gd.load(gd.save(deck, tmp_path / "deck"))
+    assert (back.name, back.bar_frames, back.bpm, back.exit_bar, back.info) == (deck.name, deck.bar_frames, deck.bpm, deck.exit_bar, deck.info)
+    for ours, theirs in ((deck.mix, back.mix), (deck.vocals, back.vocals), (deck.exit_stems["drums"], back.exit_stems["drums"]),
+                         (deck.entry_bass["bass"], back.entry_bass["bass"])):
+        assert np.array_equal(ours, theirs)
+    assert gd.annotate(tmp_path / "deck", build="ok").info == {**deck.info, "build": "ok"}
+    assert gd.load(tmp_path / "nothing") is None
+    (tmp_path / "deck" / "deck.json").write_text('{"format": 0}')
+    assert gd.load(tmp_path / "deck") is None
+
+
+def test_the_last_song_plays_to_its_end():
+    song = _song(sections=CHORUSES)
+    deck = gd.as_last(gd.deck_of("a", song, _edit(song, 4), entry_bar=4))
+    assert deck.exit_bar is None and deck.exit_stems is None and "exit" not in deck.info
+    assert deck.bar_frames[-1] == len(deck.mix) and deck.info["played_s"] == pytest.approx(len(deck.mix) / RATE, abs=0.01)
+
+
+def test_the_mix_command_plays_groove_decks_with_the_regular_transition(tmp_path, monkeypatch):
+    """``mix --style groove``: a deck is built once per recording, the last song keeps its end, every join is ``REGULAR``."""
+    cli = pytest.importorskip("djai.lean.cli")
+    from djai.lean import groove_build
+
+    song, built = _song(sections=CHORUSES), []
+    record = {"source": {"sha256": "x"}, "stems": {"paths": {k: str(tmp_path / "stems" / f"{k}.wav") for k in song.stems}}}
+
+    def build(path, stems, out, *, deck):
+        built.append((path.stem, stems, deck))
+        made = gd.deck_of(path.stem, song, _edit(song, 4), entry_bar=4)
+        return {"status": "ok", "reason": None, "deck": str(gd.save(made, out / f"{path.stem}_deck"))}
+
+    monkeypatch.setattr(cli, "analyze", lambda path, work, **kw: record)
+    monkeypatch.setattr(groove_build, "build_song", build)
+    decks = []
+    for last in (False, True):
+        for _ in range(2):
+            deck, rec = cli.build_deck(tmp_path / "a.mp3", tmp_path / "work", last=last, style="groove")
+        decks.append(deck)
+    assert built == [("a", tmp_path / "stems", True)] and rec is record
+    assert decks[0].exit_bar == 40 and decks[1].exit_bar is None and decks[0].info["build"]["status"] == "ok"
+    (chosen, shapes), account = cli._choose_joins(SimpleNamespace(style="groove"), decks, None)
+    assert chosen is decks and shapes == [REGULAR] and account == {"fixed": "regular"}
+
+    record["source"]["sha256"] = "another recording"
+    monkeypatch.setattr(groove_build, "build_song", lambda *a, **kw: {"status": "refused", "reason": "no beat"})
+    with pytest.raises(ValueError, match="no beat"):
+        cli.build_deck(tmp_path / "a.mp3", tmp_path / "work", last=False, style="groove")
