@@ -184,9 +184,9 @@ def test_underlay_borrows_the_songs_drums_and_stops_on_the_entry_line():
     assert out["audio"].shape == song.mix.shape
     assert report["covered"] == list(range(8)) and report["skipped"]["has full drums"] == [8, 9]
     run = report["runs"][0]
-    assert run["source"] == "own" and run["drum_entry_bar"] == 8 and run["muted_hits"] == 0
+    assert run["source"] == "own" and run["drum_entry_bar"] == 8
     assert np.abs(out["audio"][song.at(8) :]).max() == 0
-    assert run["under_full_drums_db"] >= bl.UNDER_FULL_DB - 0.1 and run["lift_at_entry_db"] > 0
+    assert run["under_full_drums_db"] == pytest.approx(bl.UNDER_DONOR_DB, abs=0.5) and run["lift_at_entry_db"] > 0
     mono = bl._mono(out["audio"])
     env = bl._envelope(np.pad(mono, (2000, 0)), RATE, 0.001)
     for bar in (1, 4, 7):
@@ -194,17 +194,29 @@ def test_underlay_borrows_the_songs_drums_and_stops_on_the_entry_line():
         assert abs(found - song.at(bar)) / RATE < 0.008
 
 
-def test_underlay_never_doubles_a_hit_the_song_already_plays():
+def test_underlay_replaces_the_songs_sparse_drums_so_no_hit_is_doubled():
     song = _late_drums()
     drums = song.stems["drums"].copy()
-    drums[: song.at(8)] = 0.3 * _song(kick=(0,), snare=(), bars=8).stems["drums"][: song.at(8)]
+    drums[: song.at(8)] = 0.3 * _song(kick=(6,), snare=(), bars=8).stems["drums"][: song.at(8)]
     song.stems["drums"] = drums
     song.mix = sum(song.stems.values())
     out = bl.underlay(song, list(range(8)))
-    run = out["report"]["runs"][0]
-    assert run["muted_hits"] >= 7
-    for bar in range(1, 8):
-        assert np.abs(out["audio"][song.at(bar) + 200 : song.at(bar) + 2000]).max() < 1e-3
+    heard = song.stems["drums"] + out["audio"]                      # the drums after the layer is added
+    for bar in range(1, 7):
+        a = song.at(bar + 6 / 16)
+        assert np.abs(heard[a + 200 : a + 2000]).max() < 0.2 * np.abs(drums[a + 200 : a + 2000]).max()
+    np.testing.assert_allclose(out["audio"][song.at(8) :], 0, atol=1e-6)
+
+
+def test_bars_without_a_kick_are_thin_and_alternating_bars_are_no_break():
+    song = _song(bars=16)
+    low = bl._band(bl._mono(song.stems["drums"]), RATE, 35.0, 130.0)
+    drums = song.stems["drums"].copy()
+    drums[song.at(4) : song.at(5)] -= low[song.at(4) : song.at(5)][:, None].astype(np.float32)
+    song.stems["drums"] = drums
+    assert bl.drum_states(song)[3:6] == ["full", "thin", "full"]
+    states = ["thin", "full", "none", "none", "full", "thin", "full", "full", "thin", "full", "full"]
+    assert bl._breaks(states) == {8}
 
 
 def test_underlay_leaves_short_breaks_and_makes_a_beat_without_drums(library):

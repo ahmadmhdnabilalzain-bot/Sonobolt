@@ -63,13 +63,16 @@ KICK_TARGET_DB = -3.0  # kick-band level at a hit after reinforcing
 MAX_RISE_DB = 1.5  # "just enough": the added layer may raise the groove by at most this
 # underlay(): drum levels of a bar against the song's full drum level (75th percentile bar)
 NO_DRUMS_DB = 20.0  # 50 songs: bar levels have a valley from 16 to 30 dB under full
-THIN_DRUMS_DB = 9.0
-BREAK_BARS = 2  # the song's own breaks up to this long stay as they are
+THIN_DRUMS_DB = 7.0  # a verse the owner heard as beatless has its "drum bars" 7.8 dB under the full ones
+UNDER_DONOR_DB = 2.5  # borrowed bars against themselves where they came from: the owner approved 2 and 3 dB
+FILL_UNDER_FULL_DB = 10.0  # hits quieter than this against full drums are bleed, not the song's own fill
+BREAK_BARS = 2  # the song's own breaks up to this long stay as they are, with two full bars on each side
+KICK_GONE_DB = 9.0  # a bar whose kick band is this far under the song's full bars has percussion but no kick
+KICK_SONG_DB = 15.0  # only where the full bars carry a kick: their low band within this of their whole level
 DONOR_SPREAD_DB = 4.0
 DONOR_MIDDLE_LIKE = 0.5  # bars 2 and 3 of a donor phrase must be this like its usual bar: else it is a fill
 FILL_HITS = 3  # drum hits in the last half bar before the entry that count as the song's own fill
 JOIN_S = 0.005
-CLASH_S = 0.06  # a hit of ours this near one of the song's is a double or a flam
 SHIFT_MAX_S = 0.04  # borrowed bars are moved at most this far to the timing of the drums at the entry
 SHIFT_PAIRS = 6  # hit pairs needed to believe that timing
 NO_STEM_DB = -22.0  # full drum bars quieter than this against the song: no drums to borrow
@@ -1023,12 +1026,18 @@ def reinforce(
 # a beat under the song's own drumless opening and verse (DJAI-481, DJAI-483)
 # --------------------------------------------------------------------------- #
 def drum_states(song: Song) -> list[str]:
-    """Per bar: "none" (no drums), "thin" (some) or "full", against the song's own full drum level."""
+    """Per bar: "none" (no drums), "thin" (some, or no kick) or "full", against the song's own full drum level."""
     level = _bar_drums_db(song)
     full = float(np.percentile(level, 75)) if len(level) else -120.0
     if full - _song_level_db(song) < NO_STEM_DB:
         return ["none"] * len(level)  # a song without drums: its own loudest bars are not a reference
-    return ["none" if x < full - NO_DRUMS_DB else "thin" if x < full - THIN_DRUMS_DB else "full" for x in level]
+    states = ["none" if x < full - NO_DRUMS_DB else "thin" if x < full - THIN_DRUMS_DB else "full" for x in level]
+    low = _band(_mono(song.stems["drums"]), song.rate, *BANDS["kick"])
+    kick = np.array([_db(low[song.at(i) : song.at(i + 1)]) for i in range(song.bars)])
+    full_kick = float(np.percentile(kick, 75)) if len(kick) else -120.0
+    if full_kick < full - KICK_SONG_DB:
+        return states
+    return ["thin" if x == "full" and k < full_kick - KICK_GONE_DB else x for x, k in zip(states, kick)]
 
 
 def _bar_drums_db(song: Song) -> np.ndarray:
@@ -1046,9 +1055,11 @@ def _runs(bars: list[int]) -> list[list[int]]:
 
 
 def _breaks(states: list[str]) -> set[int]:
-    """Bars of the song's own breaks: up to BREAK_BARS without full drums, between bars that have them."""
+    """Bars of the song's own breaks: up to BREAK_BARS without full drums, between two full bars on each side. Sparse
+    bars that only alternate with full ones are not breaks: the drums have not entered yet."""
     gaps = _runs([i for i, s in enumerate(states) if s != "full"])
-    return {b for g in gaps if len(g) <= BREAK_BARS and g[0] > 0 and g[-1] + 1 < len(states) for b in g}
+    return {b for g in gaps if len(g) <= BREAK_BARS and states[max(g[0] - 2, 0) : g[0]] == ["full"] * 2
+            and states[g[-1] + 1 : g[-1] + 3] == ["full"] * 2 for b in g}
 
 
 def _drum_entry(states: list[str], after: int) -> int | None:
@@ -1063,7 +1074,7 @@ def _jaccard(a: np.ndarray, b: np.ndarray) -> float:
     return float((a & b).sum() / max((a | b).sum(), 1))
 
 
-def _donor(states: list[str], hits: np.ndarray, level: np.ndarray, entry: int | None) -> dict | None:
+def _donor(states: list[str], hits: np.ndarray, level: np.ndarray, entry: int | None, nearest: bool = False) -> dict | None:
     """The 4 drum bars to borrow: full, even, on the entry's phrase grid, no fill in the middle, nearest the entry.
     ``hits`` is (bars, roles * 16) booleans of kick and snare."""
     anchor = entry if entry is not None else 0
@@ -1078,6 +1089,8 @@ def _donor(states: list[str], hits: np.ndarray, level: np.ndarray, entry: int | 
             continue
         away = abs(start - anchor) // 4
         score = float(np.mean(like)) - 0.02 * away
+        if nearest:                                     # the closest phrase, the one before when two are as close
+            score = -away + 0.001 * (start < anchor) + 0.0001 * float(np.mean(like))
         if best is None or score > best["score"]:
             best = {"bar": start, "score": score, "steady": round(float(np.mean(like)), 2), "usual": usual}
     return best
@@ -1097,26 +1110,6 @@ def _stem_hits(drums: np.ndarray, rate: int, floor_db: float) -> np.ndarray:
     d = _Drums(drums, rate)
     every = np.sort(np.concatenate([d.onsets(r)[0] for r in BANDS]))
     return np.array([t for t in every if _db(drums[t : t + int(0.05 * rate)]) > floor_db], int)
-
-
-def _mute_clashes(layer: np.ndarray, mine: np.ndarray, theirs: np.ndarray, rate: int) -> int:
-    """Take out each of our hits that the song already plays (within 8 ms: a double) or nearly plays (within
-    CLASH_S: a flam). Returns how many were taken out."""
-    muted = 0
-    ramp = int(0.003 * rate)
-    for k, p in enumerate(mine):
-        if not len(theirs) or np.abs(theirs - p).min() > CLASH_S * rate:
-            continue
-        nxt = mine[k + 1] if k + 1 < len(mine) else len(layer)
-        a, b = max(int(p) - 2 * ramp, 0), min(int(p + 0.25 * rate), int(nxt) - ramp, len(layer))
-        if b - a <= 2 * ramp:
-            continue
-        gain = np.zeros(b - a, np.float32)
-        gain[:ramp] = np.linspace(1, 0, ramp)
-        gain[-ramp:] = np.linspace(0, 1, ramp)
-        layer[a:b] *= gain[:, None]
-        muted += 1
-    return muted
 
 
 def _borrow(song: Song, run: list[int], donors: list[int]) -> np.ndarray:
@@ -1158,9 +1151,15 @@ def _timing_shift(song: Song, donor_bar: int, entry: int) -> int:
     return int(np.median(gaps)) if len(gaps) >= SHIFT_PAIRS else 0
 
 
-def underlay(song: Song, bars: list[int], *, library=None, seed: int = 0) -> dict:
+def underlay(song: Song, bars: list[int], *, phase_bar: int | None = None, library=None, seed: int = 0) -> dict:
     """``dict(audio, report)``: a drum layer, as long as the song, to add under the given song bars (the opening and
-    verse bars before the song's own drums enter). Its own drum bars first, a made beat only without usable drums."""
+    verse bars before the song's own drums enter). Its own drum bars first, a made beat only without usable drums.
+
+    Sparse drums the song has in those bars are replaced, not doubled: the layer takes the own drum stem out where
+    ours sounds, so mix plus layer is the mix without its drums plus the borrowed groove.
+
+    ``phase_bar`` (the bar verse 1 starts on) sets the phrase grid and takes the donor nearest the bars it covers;
+    without it both follow the drums' own entry."""
     rate = song.rate
     out = np.zeros((len(song.mix), 2), np.float32)
     states, level = drum_states(song), _bar_drums_db(song)
@@ -1188,11 +1187,13 @@ def underlay(song: Song, bars: list[int], *, library=None, seed: int = 0) -> dic
         start, end = song.at(run[0]), song.at(run[-1] + 1)
         entry = _drum_entry(states, run[-1] + 1)
         info: dict = {"bars": [run[0], run[-1]], "drum_entry_bar": entry}
-        donor = _donor(states, hits, level, entry) if usable else None
+        grid = None if phase_bar is None else phase_bar % 4 + 4 * round((run[0] - phase_bar % 4) / 4)
+        donor = _donor(states, hits, level, entry if grid is None else grid,
+                       nearest=grid is not None) if usable else None
         if donor:
-            anchor = entry if entry is not None else run[0]
+            anchor = phase_bar if phase_bar is not None else entry if entry is not None else run[0]
             donors = [donor["bar"] + (b - anchor) % 4 for b in run]
-            if entry == run[-1] + 1:
+            if entry == run[-1] + 1 and phase_bar is None:
                 fill = _fill_bar(states, hits, level, donor, entry)
                 if fill is not None:
                     donors[-1], info["fill_from_bar"] = fill, fill
@@ -1213,10 +1214,12 @@ def underlay(song: Song, bars: list[int], *, library=None, seed: int = 0) -> dic
             report["warnings"] += made["report"]["warnings"]
         lead = min(n, start)
         layer = layer[n - lead :]
-        mine = _stem_hits(layer, rate, _db(layer) - 24)
-        theirs = _stem_hits(song.stems["drums"][start - lead : end], rate, full_db - 24)
-        info["muted_hits"] = _mute_clashes(layer, mine, theirs, rate)
-        info["kept_hits"] = int(len(mine) - info["muted_hits"])
+        theirs = _stem_hits(song.stems["drums"][start - lead : end], rate, full_db - FILL_UNDER_FULL_DB)
+        span = end - start + lead
+        replaced = np.ones(span, np.float32)                # where the song's own sparse drums come out
+        ramp = min(int(0.004 * rate), span // 2)
+        replaced[:ramp] = np.linspace(0, 1, ramp, dtype=np.float32)
+        replaced[-ramp:] = np.linspace(1, 0, ramp, dtype=np.float32)
         last = song.at(run[-1]) + (song.at(run[-1] + 1) - song.at(run[-1])) // 2 - (start - lead)
         own_fill = theirs[theirs >= last]
         if entry == run[-1] + 1 and len(own_fill) >= FILL_HITS:  # the song plays its own fill: ours stops before it
@@ -1224,15 +1227,21 @@ def underlay(song: Song, bars: list[int], *, library=None, seed: int = 0) -> dic
             fade = min(int(0.01 * rate), stop)
             layer[stop - fade : stop] *= np.linspace(1, 0, fade, dtype=np.float32)[:, None]
             layer[stop:] = 0
+            replaced[max(stop - fade, 0) : stop] *= np.linspace(1, 0, stop - max(stop - fade, 0), dtype=np.float32)
+            replaced[stop:] = 0
             info["own_fill_at_s"] = round((start - lead + stop) / rate, 3)
         rest = song.mix[start:end] - song.stems["drums"][start:end]
         target = float(np.clip(min(full_db - UNDER_FULL_DB, _db(rest) + DRUMS_VS_MUSIC_DB),
                                full_db - MOST_UNDER_FULL_DB, full_db - UNDER_FULL_DB))
         sounding = layer[np.abs(layer).max(axis=1) > 1e-4]
         gain = 10 ** ((target - _db(sounding)) / 20) if len(sounding) else 0.0
-        layer = _under_ceiling(song.mix[start - lead : end], (layer[: end - start + lead] * gain).astype(np.float32),
-                               rate)
-        out[start - lead : end] += layer
+        if donor:                                           # the song's own groove: its own level, a little under
+            gain = 10 ** (-UNDER_DONOR_DB / 20)
+        own = song.stems["drums"][start - lead : end] * replaced[:, None]
+        layer = _under_ceiling(song.mix[start - lead : end] - own,
+                               (layer[: end - start + lead] * gain).astype(np.float32), rate)
+        out[start - lead : end] += layer - own
+        info["own_drums_replaced_db"] = round(_db(own) - full_db, 1)
         info |= {"level_db": round(_db(layer[lead:]), 1), "under_full_drums_db": round(full_db - _db(layer[lead:]), 1),
                  "drums_vs_music_db": round(_db(layer[lead:]) - _db(rest), 1), "gain_db": round(
                      20 * float(np.log10(gain + 1e-9)), 1)}

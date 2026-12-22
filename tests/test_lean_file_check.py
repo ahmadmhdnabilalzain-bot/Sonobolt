@@ -254,3 +254,12 @@ def test_reads_an_mp3(loop, tmp_path):
 def test_empty_file_fails_with_a_reason():
     checks = fc.check(np.zeros((RATE, 2), np.float32))
     assert not fc.summary(checks)["passed"] and checks[0].why
+
+
+def test_a_break_the_song_itself_has_is_not_a_click(loop):
+    x = loop.copy()
+    x[16 * BEAT + BEAT // 4 :] *= 1.0
+    x[16 * BEAT + BEAT // 4] += 0.5
+    assert not fc.check_clicks(x, RATE, BPM, 8).passed
+    assert fc.check_clicks(x, RATE, BPM, 8, source=0.7 * x).passed  # the song has it too, at any gain
+    assert not fc.check_clicks(x, RATE, BPM, 8, source=loop).passed  # the song is clean there: ours

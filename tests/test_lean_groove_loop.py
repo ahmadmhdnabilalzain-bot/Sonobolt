@@ -79,12 +79,14 @@ def test_entry_keeps_a_pickup_before_the_bar_line():
     assert entry["pickup_beats"] == pytest.approx(1.0, abs=0.3)
 
 
-def test_a_full_groove_opening_before_the_singing_is_cut_and_can_feed_the_loop():
+def test_an_opening_shorter_than_the_intro_is_extended_with_its_own_bars():
     song = make_song(32, lambda k: FULL + (("vocals",) if k >= 6 else ()))
     groove = gl.build(song)
-    entry = groove.report["entry"]
-    assert entry["entry_bar"] == 6 and entry["opening_bars_cut"] == 6
-    assert groove.window_bar + groove.window_bars <= 6                  # the song's own opening
+    assert groove.entry_bar == 6 and groove.report["tier"] == "o" and groove.report["continuous"]
+    assert sum(k for _, k, _ in groove.report["segments"]) == 8
+    assert all(w + k <= 6 for w, k, _ in groove.report["segments"])      # nothing from later in the song
+    end = int(round(2 * song.bar))
+    np.testing.assert_allclose(groove.audio[end + 2000 :], song.mix[2000 : len(groove.audio) - end], atol=1e-6)
 
 
 def test_instrumental_enters_on_the_first_full_phrase_line():
@@ -115,15 +117,41 @@ def test_an_instrumental_never_loses_more_than_thirty_two_bars():
     assert gl.choose_entry(song)["entry_bar"] <= gl.MAX_SKIP_BARS
 
 
-def test_build_loops_the_mix_at_its_own_level_when_no_one_sings():
+def sung_from_the_start(first=8, last=16):
+    return lambda k: FULL + (() if first <= k < last else ("vocals",))
+
+
+def test_a_longer_opening_gives_its_last_eight_bars_untouched():
     song = make_song(32, thin_opening, beat0=1000)
     groove = gl.build(song)
+    a = song.at(8)
+    assert groove.report["continuous"] and groove.report["segments"] == [[8, 8, "lead"]]
+    np.testing.assert_allclose(groove.audio, song.mix[a : a + len(groove.audio)], atol=1e-6)
+    assert groove.report["needs_beat_bars"] == []
+
+
+def test_an_opening_without_drums_is_kept_and_says_which_bars_need_a_beat():
+    song = make_song(32, lambda k: ("other",) if k < 8 else FULL + ("vocals",))
+    groove = gl.build(song, entry_bar=8)
+    assert groove.report["tier"] == "o" and groove.report["usable"]
+    assert groove.report["needs_beat_bars"] == list(range(8))
+
+
+def test_a_verse_without_drums_says_until_when_it_needs_a_beat():
+    song = make_song(40, lambda k: FULL if k < 8 else (("other", "vocals") if k < 16 else FULL + ("vocals",)))
+    groove = gl.build(song, verse_bar=8)
+    assert groove.report["entry"]["verse_source"] == "section map"
+    assert groove.report["verse_needs_beat_bars"] == list(range(8, 16))
+
+
+def test_a_song_that_starts_with_the_voice_loops_a_later_phrase_at_its_own_level():
+    song = make_song(32, sung_from_the_start(), beat0=1000)
+    groove = gl.build(song)
+    assert groove.entry_bar == 0 and not groove.report["continuous"]
     assert len(groove.audio) == int(round(8 * song.bar))
     assert groove.source == "mix" and groove.report["usable"]
-    assert groove.window_bars == 4
-    assert 8 <= groove.window_bar <= 12  # full groove, before the singing
+    assert 8 <= groove.window_bar < 16 and groove.window_bar % 4 == 0
     np.testing.assert_allclose(sum(groove.layers.values()), groove.audio, atol=1e-6)
-    assert abs(groove.report["level_db"]["total_vs_song"]) < 1.5
     assert np.abs(groove.audio).max() <= np.abs(song.mix).max() + 1e-3
 
 
@@ -155,18 +183,11 @@ def test_window_avoids_a_fill_and_crash():
     song = make_song(16, lambda k: FULL)
     rng = np.random.default_rng(5)
     for x in (song.stems["drums"], song.mix):
-        for bar in (3.75, 7.75, 11.75):
+        for bar in (3.75, 7.75, 15.75):
             a, b = song.at(bar), song.at(bar + 0.25)
             x[a:b] += (0.3 * rng.standard_normal(b - a)).astype(np.float32)[:, None]
     groove = gl.build(song, entry_bar=0)
-    assert (
-        groove.window_bar % 4 == 0
-        or groove.report["candidates"][0]["parts"]["steady"] < 3.0
-    )
-    assert not any(
-        song.at(b) <= song.at(groove.window_bar) + 3.9 * song.bar < song.at(b + 0.25)
-        for b in (3.75, 7.75, 11.75)
-    )
+    assert groove.window_bar + groove.window_bars not in (4, 8, 16)      # the loop never ends on a fill and crash
 
 
 def test_no_drums_is_reported_unusable_but_still_returns_audio():
@@ -209,17 +230,16 @@ def test_a_window_at_the_start_of_the_file_leaves_no_hole_at_the_wraps(beat0):
 
 def test_build_takes_the_window_it_is_asked_for():
     song = make_song(16, lambda k: FULL if k >= 4 else ("other",))
-    ranked = gl.build(song).report["candidates"]
-    other = ranked[1]
-    groove = gl.build(song, window=other)
+    other = gl.build(song, entry_bar=0).report["candidates"][1]
+    groove = gl.build(song, entry_bar=0, window=other)
     assert (groove.window_bar, groove.window_bars, groove.source) == (
         other["window_bar"], other["window_bars"], other["source"])
     assert groove.report["why"] == "window given by the caller"
-    forced = gl.build(song, window={"window_bar": 5, "window_bars": 4, "source": "stems"})
+    forced = gl.build(song, entry_bar=0, window={"window_bar": 5, "window_bars": 4, "source": "stems"})
     np.testing.assert_allclose(forced.audio, sum(forced.layers[s] for s in FULL), atol=1e-6)
     assert forced.window_bar == 5
     with pytest.raises(ValueError):
-        gl.build(song, window={"window_bar": 15, "window_bars": 4})
+        gl.build(song, entry_bar=0, window={"window_bar": 15, "window_bars": 4})
 
 
 def _quieten(song, first, last, gain):
@@ -230,7 +250,7 @@ def _quieten(song, first, last, gain):
 
 def test_a_thin_first_verse_keeps_the_entry_and_says_how_thin_it_is():
     song = make_song(48, lambda k: FULL + (("vocals",) if k >= 8 else ()))
-    _quieten(song, 0, 16, 0.25)
+    _quieten(song, 0, 16, 0.35)
     entry = gl.choose_entry(song)
     assert entry["entry_bar"] == 8
     assert entry["entry_under_fullest_db"] > 4.0
@@ -239,6 +259,146 @@ def test_a_thin_first_verse_keeps_the_entry_and_says_how_thin_it_is():
 def test_the_loop_is_taken_from_the_full_part_not_from_beside_a_thin_entry():
     song = make_song(48, lambda k: FULL)
     _quieten(song, 0, 24, 0.35)
-    groove = gl.build(song, entry_bar=8)
+    groove = gl.build(song, entry_bar=0)
     assert groove.window_bar >= 24
     assert groove.report["under_fullest_db"] < 3.5
+
+
+def test_an_unsung_full_window_beats_a_nearer_sung_one():
+    song = make_song(40, sung_from_the_start(24, 28))
+    groove = gl.build(song)
+    assert groove.source == "mix" and groove.window_bar == 24
+
+
+def test_render_like_lays_another_array_out_as_the_intro():
+    song = make_song(32, lambda k: FULL + (("vocals",) if k >= 6 else ()))
+    groove = gl.build(song)
+    np.testing.assert_allclose(gl.render_like(song.mix, song, groove), groove.audio, atol=1e-6)
+
+
+def test_quiet_voice_before_the_first_phrase_does_not_count():
+    song = make_song(32, lambda k: FULL + (("vocals",) if k >= 12 else ()))
+    a, b = song.at(1), song.at(4)                                       # three bars of murmur, 13 dB down
+    for x in (song.stems["vocals"], song.mix):
+        x[a:b] += _tone(700.0, b - a, 0.033)[:, None]
+    assert gl.choose_entry(song)["entry_bar"] == 12
+
+
+def test_beat_under_covers_the_opening_and_the_verse_until_the_drums_enter():
+    song = make_song(40, lambda k: ("other",) if k < 8 else (("other", "vocals") if k < 16 else FULL + ("vocals",)))
+    groove = gl.build(song, verse_bar=8)
+    beat = gl.beat_under(gl.match_stems(song)[0], groove)
+    assert np.abs(beat["intro"]).max() > 0.05 and beat["intro"].shape == groove.audio.shape
+    assert np.abs(beat["song"][song.at(9) : song.at(10)]).max() > 0.05
+    assert np.abs(beat["song"][song.at(17) :]).max() == 0
+
+
+def test_an_own_opening_stays_the_mix_except_where_a_voice_is_heard():
+    song = make_song(32, lambda k: FULL + (("vocals",) if k >= 8 else ()))
+    a, b = song.at(3), song.at(4)
+    for x in (song.stems["vocals"], song.mix):
+        x[a:b] += _tone(700.0, b - a, 0.15)[:, None]
+    groove = gl.build(song, verse_bar=8)
+    assert groove.report["voice_replaced_bars"] == [3] and groove.source == "stems"
+    np.testing.assert_allclose(groove.audio[: song.at(2)], song.mix[: song.at(2)], atol=1e-6)
+    np.testing.assert_allclose(groove.audio[song.at(3) + 500 : song.at(4) - 500],
+                               song.instrumental[song.at(3) + 500 : song.at(4) - 500], atol=1e-6)
+
+
+def _opening(gain):
+    song = make_song(40, lambda k: ("other",) if k < 8 else FULL + (("vocals",) if k >= 20 else ()))
+    _quieten(song, 0, 8, gain)
+    return song
+
+
+def test_a_quiet_opening_is_raised_and_given_the_songs_own_music():
+    groove = gl.build(_opening(0.08), verse_bar=8)
+    info = groove.report["quiet_opening"]
+    assert info["action"] == "raised+bed" and info["gain_db"] == gl.QUIET_LIFT_DB
+    assert sum(v > gl.QUIET_UNDER_DB for v in info["under_before_db"]) == 8
+    assert sum(v > gl.QUIET_UNDER_DB for v in info["under_after_db"]) <= 4
+    np.testing.assert_allclose(sum(groove.layers.values()), groove.audio, atol=1e-5)
+
+
+def test_a_near_empty_opening_is_not_raised_only_given_music():
+    info = gl.build(_opening(0.005), verse_bar=8).report["quiet_opening"]
+    assert info["action"] == "bed" and info["gain_db"] == 0.0
+    assert all(8.0 <= v <= gl.QUIET_UNDER_DB for v in info["under_after_db"][1:6])
+
+
+def test_a_faint_voice_far_under_the_other_stem_is_leak_and_the_mix_stays():
+    song = make_song(32, lambda k: FULL + (("vocals",) if k >= 8 else ()))
+    a, b = song.at(3), song.at(4)
+    for name, amp in (("vocals", 0.05), ("other", 0.5)):
+        x = _tone(700.0 if name == "vocals" else 500.0, b - a, amp)[:, None]
+        song.stems[name][a:b] += x
+        song.mix[a:b] += x
+    assert gl.build(song, verse_bar=8).report["voice_replaced_bars"] == []
+
+
+def _sung_from(entry):
+    return make_song(40, lambda k: FULL + (("vocals",) if k >= entry else ()))
+
+
+def test_a_two_bar_opening_is_repeated_and_a_three_bar_one_plays_its_first_bar_twice():
+    two = gl.build(_sung_from(2), verse_bar=2).report
+    assert two["tier"] == "o"
+    assert [(w, k) for w, k, _ in two["segments"]] == [(0, 2)] * 4
+    three = gl.build(_sung_from(3), verse_bar=3).report
+    assert [w + i for w, k, _ in three["segments"] for i in range(k)] == [0, 0, 1, 2, 0, 0, 1, 2]
+
+
+def test_a_one_bar_opening_becomes_a_loop_of_bars_nobody_sings_on():
+    song = make_song(40, lambda k: FULL + (("vocals",) if 1 <= k < 16 or k >= 24 else ()))
+    groove = gl.build(song, verse_bar=1)
+    assert groove.report["tier"] != "o"
+    assert all(16 <= w and w + k <= 24 for w, k, _ in groove.report["segments"])
+
+
+def test_without_a_free_four_bar_phrase_two_unsung_bars_are_repeated():
+    song = make_song(40, lambda k: FULL + (() if k in (20, 21) else ("vocals",)))
+    groove = gl.build(song)
+    assert groove.report["segments"] == [[20, 2, "mix"]] * 4 or groove.report["segments"] == [[20, 2, "stems"]] * 4
+
+
+def test_after_a_scene_only_bars_from_verse_one_on_are_used():
+    song = make_song(48, lambda k: FULL + (("vocals",) if k >= 18 else ()))
+    groove = gl.build(song, verse_bar=18, opening_from=18)
+    assert groove.report["opening_bars"] == 0
+    assert all(w >= 18 for w, *_ in groove.report["segments"])
+
+
+def test_a_silent_bar_left_after_the_raise_gets_the_songs_music_only_there():
+    song = _opening(0.08)
+    _quieten(song, 3, 4, 0.001)
+    info = gl.build(song, verse_bar=8).report["quiet_opening"]
+    assert info["under_after_db"][3] <= gl.QUIET_UNDER_DB and 3 in info["filled_bars"]
+
+
+def test_an_opening_that_is_not_quiet_keeps_its_own_silent_bar():
+    song = make_song(32, lambda k: FULL + (("vocals",) if k >= 8 else ()))
+    _quieten(song, 3, 4, 0.001)
+    groove = gl.build(song, verse_bar=8)
+    assert groove.report["quiet_opening"]["action"] == "none"
+    np.testing.assert_allclose(groove.audio, song.mix[: len(groove.audio)], atol=1e-6)
+
+
+def _voice(levels):
+    """A 40-bar song whose voice level per beat is ``levels(bar, beat)`` (a factor; 0 is silence)."""
+    song = make_song(40, lambda k: FULL + ("vocals",))
+    for k in range(40):
+        for beat in range(4):
+            a, b = (int(round(song.at(k) + x * song.bar / 4)) for x in (beat, beat + 1))
+            song.stems["vocals"][a:b] *= levels(k, beat)
+    song.mix[:] = sum(song.stems.values())
+    return song
+
+
+def test_a_quiet_but_continuous_verse_is_verse_one():
+    song = _voice(lambda k, b: 0.0 if k < 8 else 0.4 if k < 16 else 1.0)
+    assert gl.vocal_onset(song, gl.features(song)) == 8.0
+
+
+def test_called_out_words_with_gaps_are_not_verse_one():
+    song = _voice(lambda k, b: 1.0 if k >= 20 or (k >= 8 and b in (0, 3)) else 0.0)
+    assert 19.5 <= gl.vocal_onset(song, gl.features(song)) <= 20.0

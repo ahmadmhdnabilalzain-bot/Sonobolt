@@ -1,16 +1,20 @@
 """The groove intro's loop: where the song takes over and which bars of the song are looped before it.
 
-``choose_entry(song)`` returns the song bar that plays right after the intro; ``build(song)`` returns the intro as a
-``Groove``: the song's own drums, bass and melody, a clean phrase repeated to ``n_bars``, at the song's own level.
+``choose_entry(song)`` returns the song bar that plays right after the intro (verse 1); ``build(song)`` returns the
+intro as a ``Groove``; ``beat_under`` adds the beat it says it needs; ``render_like`` lays any other array out the same.
 
-Method: per-beat levels of every stem, three bands and chroma. Every bar-aligned window of 4, 8 and 2 bars is scored
-in "badness" units (roughly dB): missing layers, band levels unlike the eight bars after the entry, vocal residue,
-uneven bars or an end fill, different chords, a rough wrap, distance from the entry. The mix itself is looped when the
-vocal is far enough under it for the whole window; otherwise drums + bass + other.
+The intro: the song's own opening, its last ``n_bars`` running into verse 1 without a cut (a shorter one of 2 or 3
+bars is repeated into 4-bar phrases), never rejected for being thin. An opening of 0 or 1 bar gets a loop: bars nobody
+sings on first (4 or 8 bars, else 2 repeated), else sung bars with the voice removed. ``opening_from`` leaves out what
+is before it (a scene that is not part of the song).
+
+Verse 1 (``vocal_onset``): the first loud sung phrase, or sustained singing where that is a quieter verse well before it
+or where the "phrase" is only called-out words with gaps. The thresholds are set by hand on 52 songs; lyrics, where
+there are any, are a better witness (``groove_build``).
 
 Limits: the scores are heuristics, not listening. Vocal activity and vocal bleed rest on the separator: a lead that the
-separator put entirely into ``other`` is invisible here. Phrase lines are estimated from level and chroma changes.
-Nothing is normalised and nothing is synthesised; a song with no usable groove gets ``report["usable"] = False``.
+separator put entirely into ``other`` is invisible here. Chord and held-note measures are rough. Nothing is normalised;
+a loop with no usable groove gets ``report["usable"] = False``.
 """
 
 from __future__ import annotations
@@ -20,6 +24,7 @@ from dataclasses import dataclass, replace
 import numpy as np
 from scipy.signal import butter, sosfilt, stft
 
+from . import beat_layer
 from .groove_types import BEATS, STEMS, Groove, Song
 
 GROOVE_STEMS = ("drums", "bass", "other")
@@ -37,8 +42,13 @@ PHRASE_UNDER_GROOVE_DB = (
 PHRASE_SHARE_2 = 0.40  # a phrase: active for this share of its first two bars
 PHRASE_SHARE_4 = 0.30  # ... and of its first four
 MAX_SKIP_BARS = 32  # an instrumental never loses more than this (a sung song enters where the singing starts)
-PHRASE_LEVEL_DB = 14.0               # a phrase is sung within this of the singer's loud level: leaks and breaths are not
+PHRASE_LEVEL_DB = 11.0  # half of a phrase is sung within this of the singer's loud level: murmurs, leaks are not
 PHRASE_GOES_ON = 0.15                # ... and singing goes on in the six bars after its first two (a lone ad-lib does not)
+SUSTAINED_BEATS = 8                    # sustained singing: two bars ...
+SUSTAINED_MIN = 6                      # ... with voice on most of their beats,
+SUSTAINED_UNDER_SUNG_DB = 12.0         # ... within this of the song's usual sung level (a quiet verse 1 is 6-8 dB under)
+SUSTAINED_UNDER_OTHER_DB = 10.0        # ... and no further under the "other" stem: further is separator leakage
+CALLS_SHARE = 0.6                      # a "phrase" with voice on fewer of its first four bars' beats is called-out words
 PICKUP_MAX_BEATS = (
     2.0  # a vocal starting this close before a bar line is a pickup into it
 )
@@ -61,9 +71,13 @@ INTRO_AROUND_ENTRY_DB = 2.0          # ... and within this of the entry where th
 REFERENCE_BARS = 8                   # the loop is compared with this much of the song's groove
 WINDOW_BARS = (4, 8, 2)  # a 4-bar phrase first; 8 and 2 are fallbacks
 LENGTH_COST = {4: 0.0, 8: 0.8, 2: 2.5}
-MIX_MAX_VOCAL_DB = (
-    -35.0
-)  # the mix is looped only if every beat's vocal is this far under the groove
+MIX_MAX_VOCAL_DB = -32.0  # "no singing": every beat's vocal this far under the groove (the stem cleaner's line)
+UNSUNG_LENGTHS = (4, 8)  # an unsung window of these lengths is preferred over any window that needs separated stems,
+UNSUNG_MISSING = 2.0     # ... if it has the full groove (the missing-layer cost),
+UNSUNG_UNDER_FULLEST_DB = 4.0  # ... keeps the level rule: at most this under the fullest eight bars
+UNSUNG_AROUND_ENTRY_DB = 3.0   # ... and within this of the eight bars after the entry,
+UNSUNG_STEADY = 5.0      # ... is not plainly uneven or ending in a fill,
+UNSUNG_SEAM_DB = 6.0     # ... and wraps without a jump; the bass rule is BASS_LIMIT_DB
 MISSING_WEIGHT = 1.5  # a missing layer is the worst fault: the intro is meant to be the full groove
 STEM_VOCAL_SLOPE = 0.2  # low: the vocal stem is left out, only its bleed can be heard
 STEM_GAIN_LIMITS = (0.5, 2.0)  # a larger mismatch than 6 dB means the stems are not of this mix
@@ -89,6 +103,28 @@ OFF_PHRASE_COST = {
     2: 0.8,
     3: 2.0,
 }  # window start against the 4-bar phrase lines
+
+# phrase (DJAI-479); the song's own opening comes first (DJAI-481, DJAI-484: of a longer one, the last 8 bars)
+CHORD_TIE = 0.02                     # shift 0 this close to the best shift counts as tied (the measure's noise)
+CROP_DB = -16.0                      # held melody lost at a cut, against the groove there: above this it is heard as cropped
+CROP_WINDOW = 4096                   # samples on each side of a cut (93 ms): resolves neighbouring notes
+CROP_HELD = (0.6, 1.6)               # a partial this steady across an instant is a held note, not a new one
+CROP_GONE = 0.5                      # ... and this much weaker on the other side of the cut, it has been cut off
+LEAD_DRUM_GAPS = 1                   # the song's own lead-in may drop the drums for this many bars (its own build-up)
+LEAD_BASS_GAPS = 2                   # ... and the bass for this many
+PICKUP_PAD_BEATS = 0.125             # the pickup is taken from the mix from this much before its first note
+OPENING_VOICE_DB = -20.0             # the own opening stays the untouched mix unless a voice is this loud under the groove
+QUIET_UNDER_DB = 12.0                # intro bar whose music (beat aside) is this far under the fullest part's: too quiet
+QUIET_LIFT_DB = 6.0                  # most the opening's own music is raised; more would bring up noise and leak
+NEAR_EMPTY_UNDER_DB = 30.0           # an opening this far under holds nothing worth raising: straight to borrowing
+BED_UNDER_DB = 10.0                  # borrowed bass and music sit here, inside the owner's 8 to 12 dB under
+HOLE_DB = 3.0                        # intro bar 8 may be this much over verse bar 1; more is heard as a hole
+LEAK_UNDER_OTHER_DB = 10.0           # ... and no further than this under the other stem: fainter than that is its leak
+BREAK_BARS = 2                       # a silent stretch this long is the song's own break and stays
+SILENT_BAR_DB = 19.0                 # one opening bar this far under after the raise is a gap: it gets borrowed music
+TIERS = {"o": "the song's own opening, running into verse 1 without a cut",
+         "a": "the song's own bars straight into the entry", "b": "the song's own 4 bars into the entry, after a phrase",
+         "c": "the bars that lead into a later verse or chorus", "d": "another phrase on the same phrase line"}
 
 # rendering
 MIN_FADE_MS = 2.0  # less audio than this before the window: no crossfade, a declick at the join instead
@@ -117,6 +153,8 @@ class Features:
     leak: np.ndarray  # beat energy of vocal found in ``other``
     other_mid: np.ndarray  # beat energy of ``other`` in the same band
     bars: int
+    half: np.ndarray = None           # (bars, 2, 12) chroma of each half bar, drums+bass+other
+    half_mix: np.ndarray = None       # the same of the mix: what the listener compares the intro with
 
 
 def _db(power) -> np.ndarray:
@@ -215,6 +253,22 @@ def match_stems(song: Song) -> tuple[Song, float, float]:
     return replace(song, stems=stems), gain, miss
 
 
+def _half_chroma(x: np.ndarray, song: Song) -> np.ndarray:
+    """Chroma of every half bar (55-1200 Hz), as the phrase measurement hears it."""
+    edges = _edges(song, 1)[:: BEATS // 2]
+    longest = int(np.diff(edges).max(initial=2))
+    size = 1 << int(np.ceil(np.log2(max(longest, 2))))
+    freq = np.fft.rfftfreq(size, 1.0 / song.rate)
+    use = (freq > 55.0) & (freq < 1200.0)
+    cls = np.round(12 * np.log2(freq[use] / 440.0)).astype(int) % 12
+    out = np.zeros((len(edges) - 1, 12))
+    for i, (a, b) in enumerate(zip(edges[:-1], edges[1:])):
+        if b - a > 1:
+            mag = np.abs(np.fft.rfft(x[a:b] * np.hanning(b - a), size))[use]
+            out[i] = np.bincount(cls, np.sqrt(mag), 12)
+    return out.reshape(-1, 2, 12)
+
+
 def features(song: Song) -> Features:
     edges = _edges(song)
     mono = {s: _mono(song.stems[s]) for s in STEMS}
@@ -231,6 +285,8 @@ def features(song: Song) -> Features:
         leak=leak,
         other_mid=other_mid,
         bars=song.bars,
+        half=_half_chroma(groove, song),
+        half_mix=_half_chroma(_mono(song.mix), song),
     )
 
 
@@ -290,7 +346,7 @@ def _vocal_activity(song: Song, f: Features) -> tuple[int, np.ndarray, np.ndarra
     return first, level > threshold, level - top
 
 
-def vocal_onset(song: Song, f: Features) -> float | None:
+def _loud_phrase(song: Song, f: Features) -> float | None:
     """Position (bars from beat0, fractional) of the first sustained sung phrase; None for an instrumental. Negative
     when the singing starts before the first full bar.
 
@@ -304,12 +360,63 @@ def vocal_onset(song: Song, f: Features) -> float | None:
         head, start, later = active[i : i + 32], active[i : i + 64], active[i + 32 : i + 128]
         if active[i : i + BEATS].mean() < 0.5 or head.mean() < PHRASE_SHARE_2 or start.mean() < PHRASE_SHARE_4:
             continue
-        if np.percentile(under[i : i + 32][head], 90) < -PHRASE_LEVEL_DB:
+        if np.median(under[i : i + 32][head]) < -PHRASE_LEVEL_DB:
             continue
         if len(later) and later.mean() < PHRASE_GOES_ON:
             continue
         return (first + int(i)) / 16
     return None
+
+
+def _sung_beats(song: Song) -> tuple[int, np.ndarray]:
+    """(first beat counted from beat0, voice on each beat): within SUSTAINED_UNDER_SUNG_DB of the song's usual sung
+    level and not under the "other" stem by more than SUSTAINED_UNDER_OTHER_DB."""
+    step = song.bar / BEATS
+    first = -int(song.beat0 // step)
+    last = int((len(song.mix) - song.beat0) // step)
+    edges = np.clip(np.round(song.beat0 + np.arange(first, last + 1) * step).astype(np.int64), 0, len(song.mix))
+    voice, other = (_db(_power(_mono(song.stems[k]), edges)) for k in ("vocals", "other"))
+    loud = voice[voice > -60.0]
+    if not len(loud):
+        return first, np.zeros(len(voice), bool)
+    sung = float(np.median(loud[loud > np.percentile(loud, 95) - 20.0]))
+    on = (voice > max(sung - SUSTAINED_UNDER_SUNG_DB, -55.0)) & (voice > other - SUSTAINED_UNDER_OTHER_DB)
+    return first, on
+
+
+def _sustained_beat(on: np.ndarray) -> int | None:
+    """The first voiced beat that starts two bars with voice on most beats. A call just ahead of the line (a voiced beat
+    or two, then two silent ones) is stepped over."""
+    for i in range(len(on) - SUSTAINED_BEATS + 1):
+        if not on[i] or on[i : i + SUSTAINED_BEATS].sum() < SUSTAINED_MIN:
+            continue
+        gap = next((k for k in range(1, 3) if not on[i + k : i + k + 2].any()), None)
+        if gap is None:
+            return i
+    return None
+
+
+def vocal_onset(song: Song, f: Features) -> float | None:
+    """Position (bars from beat0) where verse 1's singing starts; None for an instrumental.
+
+    Two readings of the vocal stem. The loud phrase (``_loud_phrase``) and sustained singing: the first voiced beat that
+    starts two bars with voice on most beats, at any level near the song's usual sung one. The loud phrase holds, except:
+    sustained singing more than a bar before it is a quieter verse 1; a loud phrase with voice on under CALLS_SHARE of
+    its beats, ahead of sustained singing, is called-out words; so is one voiced beat followed by two silent ones."""
+    loud = _loud_phrase(song, f)
+    first, on = _sung_beats(song)
+    steady = _sustained_beat(on)
+    steady = None if steady is None else (first + steady) / BEATS
+    if loud is None or steady is None:
+        return steady if loud is None else loud
+    if steady < loud - 1.0:
+        return steady
+    i = max(int(np.floor(loud * BEATS + 1e-6)) - first, 0)
+    if steady > loud + 0.5 and on[i : i + 4 * BEATS].mean() < CALLS_SHARE:
+        return steady
+    if on[i] and not on[i + 1 : i + 3].any() and on[i + 3 :].any():
+        return (first + i + 3 + int(np.argmax(on[i + 3 :]))) / BEATS
+    return loud
 
 
 def earlier_voice(song: Song, f: Features, onset: float) -> float | None:
@@ -344,7 +451,7 @@ def under_fullest_db(f: Features, entry: int) -> float:
     return max(_fullest(f, entry)[1] - fullness_db(f, entry), 0.0)
 
 
-def _entry(song: Song, f: Features) -> dict:
+def _entry(song: Song, f: Features, verse_bar: int | None = None) -> dict:
     full, phase = full_bars(f), phrase_phase(f)
     onset = vocal_onset(song, f)
     cap = min(MAX_SKIP_BARS, max(f.bars - 8, 0))
@@ -374,9 +481,14 @@ def _entry(song: Song, f: Features) -> dict:
         if bar > 0:
             pickup = max(bar - onset, 0.0) * BEATS
         earlier = earlier_voice(song, f, onset)
+    source = "none: instrumental" if onset is None else "first sustained sung phrase"
+    if verse_bar is not None:
+        bar, reason, source = int(verse_bar), "verse 1 from the section map", "section map"
+        pickup = max(bar - onset, 0.0) * BEATS if onset is not None and 0 <= bar - onset <= 1 else 0.0
     bar = int(np.clip(bar, 0, max(f.bars - 2, 0)))
     return {
         "entry_bar": bar,
+        "verse_source": source,
         "reason": reason,
         "pickup_beats": round(float(pickup), 2),
         "vocal_onset_bar": None if onset is None else round(float(onset), 2),
@@ -388,11 +500,11 @@ def _entry(song: Song, f: Features) -> dict:
     }
 
 
-def choose_entry(song: Song) -> dict:
-    """The song bar that takes over after the intro, with the reason, the pickup before it (in beats, to be kept by
-    the finishing stage), the vocal onset and the phrase phase."""
+def choose_entry(song: Song, *, verse_bar: int | None = None) -> dict:
+    """The song bar that takes over after the intro (verse 1: ``verse_bar`` from a section map when given, else the
+    first sustained sung phrase), with the reason, the pickup before it and the vocal onset."""
     song = match_stems(song)[0]
-    return _entry(song, features(song))
+    return _entry(song, features(song), verse_bar)
 
 
 def _beats(bar: int, bars: int) -> slice:
@@ -563,76 +675,197 @@ def score_window(
             float(_db(f.stem["vocals"][sl].mean()) - _db(f.groove[sl].mean())), 1
         ),
         "bleed_db": round(bleed, 1),
+        "bass_db": round(float(bands[0]), 1),
+        "under_fullest_db": round(ref["top_db"] - level, 1),
+        "over_entry_db": round(level - ref["after_db"], 1),
     }
 
 
-def rank_windows(
-    song: Song, f: Features, entry: int, phase: int, n_bars: int
-) -> list[dict]:
-    """Every window that divides ``n_bars``, best first; the wrap is scored for the leading candidates only."""
-    ref = _references(f, entry)
-    lengths = [n for n in WINDOW_BARS if n_bars % n == 0 and n <= f.bars]
-    scored = [
-        score_window(f, ref, w, n, entry, phase)
-        for n in lengths
-        for w in range(f.bars - n + 1)
-    ]
-    scored.sort(key=lambda c: c["total"])
-    lead = scored[:40]
-    groove_mono, mix_mono = _mono(song.instrumental), _mono(song.mix)
-    for c in lead:
-        seam = _seam_db(
-            song,
-            mix_mono if c["source"] == "mix" else groove_mono,
-            c["window_bar"],
-            c["window_bars"],
-        )
-        c["seam_db"] = round(seam, 2)
-        c["parts"]["seam"] = round(0.6 * max(seam - 3.0, 0.0), 2)
-        c["total"] = round(c["total"] + c["parts"]["seam"], 2)
-    lead.sort(key=lambda c: c["total"])
-    return lead
+def _assemble(parts: list, song: Song) -> np.ndarray:
+    """``parts`` of ``(audio, first frame, bars)`` one after another; part k starts at ``round(bars before it)``.
 
-
-def render_loop(
-    x: np.ndarray, song: Song, window_bar: int, window_bars: int, n_bars: int
-) -> np.ndarray:
-    """``window_bars`` of ``x`` from ``window_bar``, repeated to exactly ``round(n_bars * song.bar)`` frames.
-
-    Repeat k starts at ``round(k * period)``. At each wrap the window's end crossfades into the audio that naturally
-    precedes the window start; the fade ends ``WRAP_LEAD_MS`` before the bar line, so what still sounds rings into
-    the fade and the downbeat attack is the song's own."""
-    period = window_bars * song.bar
-    total = int(round(n_bars * song.bar))
-    start = song.at(window_bar)
-    lead = min(int(round(WRAP_LEAD_MS * 1e-3 * song.rate)), start)
-    fade = min(int(round(WRAP_FADE_MS * 1e-3 * song.rate)), start - lead)     # only audio that exists, never padding
-    if fade < int(round(MIN_FADE_MS * 1e-3 * song.rate)):
-        fade = lead = 0                                  # nothing precedes the window: only the step is smoothed
-    elif np.mean(x[start - lead - fade : start - lead] ** 2) < NEAR_SILENT * np.mean(x[start : start + fade] ** 2):
-        fade = lead = 0                                  # silence precedes it: fading into that would cut a hole
+    At each join that the audio does not itself continue, what sounds crossfades into what naturally precedes the next
+    part; the fade ends ``WRAP_LEAD_MS`` before the bar line, so the downbeat attack is the song's own."""
     step = int(round(DECLICK_JOIN_MS * 1e-3 * song.rate))
-    after = max(start + int(np.ceil(period)) + 1 - len(x), 0)
-    padded = np.pad(x, ((0, after), (0, 0))) if after else x
-    out = np.zeros((total, x.shape[1]), np.float32)
-    up = np.sin(0.5 * np.pi * np.linspace(0.0, 1.0, fade, dtype=np.float32)) ** 2    # equal gain: same material
-    k = 0
-    while True:
-        a = int(round(k * period))
-        if a >= total:
-            break
-        b = min(int(round((k + 1) * period)), total)
-        out[a:b] = padded[start : start + b - a]
-        if a and fade:
+    total = int(round(sum(bars for *_, bars in parts) * song.bar))
+    out = np.zeros((total, parts[0][0].shape[1]), np.float32)
+    done, previous = 0.0, None
+    for x, start, bars in parts:
+        a, b = int(round(done * song.bar)), min(int(round((done + bars) * song.bar)), total)
+        done += bars
+        lead = min(int(round(WRAP_LEAD_MS * 1e-3 * song.rate)), start)
+        fade = min(int(round(WRAP_FADE_MS * 1e-3 * song.rate)), start - lead)     # only audio that exists
+        if fade < int(round(MIN_FADE_MS * 1e-3 * song.rate)):
+            fade = lead = 0                                  # nothing precedes: only the step is smoothed
+        elif np.mean(x[start - lead - fade : start - lead] ** 2) < NEAR_SILENT * np.mean(x[start : start + fade] ** 2):
+            fade = lead = 0                                  # silence precedes: fading into that would cut a hole
+        piece = x[start : start + b - a]
+        out[a : a + len(piece)] = piece
+        continues = previous is not None and previous[0] is x and abs(previous[1] - start) <= 1
+        previous = (x, start + b - a)
+        if not a or continues:
+            continue
+        if fade:
+            up = np.sin(0.5 * np.pi * np.linspace(0.0, 1.0, fade, dtype=np.float32)) ** 2    # equal gain
             f0, f1 = a - lead - fade, a - lead
-            incoming = padded[start - lead - fade : start - lead]
-            out[f0:f1] = out[f0:f1] * (1.0 - up)[:, None] + incoming * up[:, None]
-            out[f1:a] = padded[start - lead : start]
-        elif a:                                          # bend the last samples to meet the downbeat: no dip
+            out[f0:f1] = out[f0:f1] * (1.0 - up)[:, None] + x[start - lead - fade : start - lead] * up[:, None]
+            out[f1:a] = x[start - lead : start]
+        else:                                                # bend the last samples to meet the downbeat: no dip
             ramp = np.linspace(0.0, 1.0, step, dtype=np.float32)[:, None] ** 2
             out[a - step : a] += (out[a] - out[a - 1]) * ramp
-        k += 1
     return out
+
+
+def render_loop(x: np.ndarray, song: Song, window_bar: int, window_bars: int, n_bars: int) -> np.ndarray:
+    """``window_bars`` of ``x`` from ``window_bar``, repeated to exactly ``round(n_bars * song.bar)`` frames."""
+    reps = int(np.ceil(n_bars / window_bars))
+    start = song.at(window_bar)
+    need = start + int(np.ceil(window_bars * song.bar)) + 1
+    if need > len(x):
+        x = np.pad(x, ((0, need - len(x)), (0, 0)))
+    bars = [min(window_bars, n_bars - k * window_bars) for k in range(reps)]
+    return _assemble([(x, start, n) for n in bars], song)
+
+
+def render_like(x: np.ndarray, song: Song, groove: Groove) -> np.ndarray:
+    """``x`` (the mix, a stem, any array on the song's clock) laid out bar for bar as ``groove``'s intro is."""
+    parts = []
+    for w, length, source in groove.report["segments"]:
+        start = song.at(groove.entry_bar) - int(round(length * song.bar)) if source == "lead" else song.at(w)
+        start = max(start, 0)
+        need = start + int(np.ceil(length * song.bar)) + 1
+        parts.append((np.pad(x, ((0, need - len(x)), (0, 0))) if need > len(x) else x, start, length))
+    return _assemble(parts, song)
+
+
+def beat_under(song: Song, groove: Groove) -> dict:
+    """The beat for an intro and the verse after it: ``dict(intro=, song=, report=)``. ``intro`` is added to
+    ``groove.audio``, ``song`` (as long as the song, on its clock) to the song from the entry on. Call it with the
+    song ``match_stems`` returns. All zeros when no bar needs a beat."""
+    report = groove.report
+    held = [w + i for w, length, _ in report["segments"] for i in range(int(length))]
+    bars = sorted({held[i] for i in report["needs_beat_bars"]} | set(report["verse_needs_beat_bars"]))
+    zero = np.zeros_like(groove.audio)
+    if not bars:
+        return {"intro": zero, "song": np.zeros((len(song.mix), 2), np.float32), "report": {"runs": []}}
+    under = beat_layer.underlay(song, bars, phase_bar=groove.entry_bar)
+    layer = under["audio"]
+    intro = render_like(layer, song, groove) if report["needs_beat_bars"] else zero
+    return {"intro": intro, "song": layer, "report": under["report"]}
+
+
+def _bed_window(ph: "_Phrases") -> int | None:
+    """The first full, unsung 4-bar phrase on the entry's phrase line whose chords fit; else the best-fitting one."""
+    e, f = ph.entry, ph.f
+    full = [w for w in range(e % 4, f.bars - 3, 4) if ph.states[w : w + 4] == ["full"] * 4]
+    unsung = [w for w in full if not ph.voiced[w : w + 4].any()]
+    fits = []
+    for w in unsung or full:
+        shifts = shift_scores(f, list(range(w, w + 4)) * 2, e)
+        margin = float(shifts[0] - shifts[1:].max())
+        if margin >= -CHORD_TIE and w >= e:
+            return w
+        fits.append((margin, -w, w))
+    return max(fits)[2] if fits else None
+
+
+def _bar_levels(song: Song, x: np.ndarray) -> np.ndarray:
+    mono = _mono(x)
+    edges = [int(round(i * song.bar)) for i in range(int(round(len(mono) / song.bar)) + 1)]
+    return np.array([float(_db(np.mean(np.square(mono[a:b], dtype=np.float64)))) for a, b in zip(edges[:-1], edges[1:])])
+
+
+def _lift_quiet(ph: "_Phrases", groove: Groove) -> Groove | None:
+    """An own opening whose music (the beat aside) is too quiet to be recognised or mixed: raise it, then lay the
+    song's own bass and music under it. None when neither is enough (the caller takes a loop instead)."""
+    song, n, e = ph.song, groove.n_bars, ph.entry
+    first = _fullest(ph.f, e)[0]
+    full = song.stems["bass"] + song.stems["other"]
+    top = float(_db(np.mean(np.square(_mono(full[song.at(first) : song.at(first + FULLNESS_BARS)]), dtype=np.float64))))
+    music = groove.layers["bass"] + groove.layers["other"]      # instrumental: a lone voice is not the opening's music
+    under = top - _bar_levels(song, music)
+    beat = beat_under(song, groove)
+    verse = slice(song.at(e), song.at(e + 1))
+    first_bar = float(_db(np.mean(np.square(_mono(song.mix[verse] + beat["song"][verse]), dtype=np.float64))))
+
+    def step(x: np.ndarray) -> float:                        # from intro bar 8 to verse bar 1, beat included
+        return round(first_bar - float(_bar_levels(song, x + beat["intro"])[-1]), 1)
+
+    info = {"action": "none", "gain_db": 0.0, "bed_bar": None, "under_before_db": [round(float(v), 1) for v in under],
+            "step_before_db": step(groove.audio)}
+    info |= {"under_after_db": info["under_before_db"], "step_after_db": info["step_before_db"]}
+    groove.report["quiet_opening"] = info
+    triggered = int((under > QUIET_UNDER_DB).sum()) > n // 2
+    total = len(groove.audio)
+    env = np.ones(total, np.float32)
+    gain = 0.0
+    raise_bars = triggered & (under > QUIET_UNDER_DB) & (under <= NEAR_EMPTY_UNDER_DB)  # silence and noise stay
+    if float(np.median(under)) <= NEAR_EMPTY_UNDER_DB and raise_bars.any():
+        gain = float(min(np.median(under[raise_bars]) - QUIET_UNDER_DB + 1.0, QUIET_LIFT_DB))
+        for i in np.flatnonzero(raise_bars):
+            env[int(round(i * song.bar)) : int(round((i + 1) * song.bar))] = 10 ** (gain / 20)
+        fade = int(round(song.bar / BEATS))
+        env = np.convolve(np.pad(env, fade, mode="edge"), np.ones(fade, np.float32) / fade, "same")[fade:-fade]
+        pickup = int(round((ph.pickup + PICKUP_PAD_BEATS) * song.bar / BEATS)) if ph.pickup else 0
+        end, back = total - pickup, int(round(song.bar / 2))     # back at its own level for the switch and the pickup
+        env[end - back : end] = 1.0 + (env[end - back : end] - 1.0) * np.linspace(1.0, 0.0, back, dtype=np.float32)
+        env[end:] = 1.0
+        env = env.astype(np.float32)
+        info |= {"action": "raised", "gain_db": round(gain, 1)}
+    added = {k: groove.layers[k] * (env - 1.0)[:, None] for k in ("bass", "other")}
+    under = top - _bar_levels(song, music * env[:, None])
+    want = np.zeros(n)                                        # how much of the borrowed music each bar gets
+    if triggered and int((under > QUIET_UNDER_DB).sum()) > n // 2:
+        want = np.clip((under - QUIET_UNDER_DB + 3.0) / 3.0, 0.0, 1.0)
+    silent = under > SILENT_BAR_DB
+    stop = bool(silent[n - 1] and not silent[n - 2])          # the song's own one-bar stop before the voice
+    if stop:
+        silent[n - 1] = False
+    if not triggered:                                         # only a long gap, or that stop copied further back
+        bars = [w + i for w, length, _ in groove.report["segments"] for i in range(int(length))]
+        keep = np.zeros(n, bool)
+        for i in np.flatnonzero(silent):
+            run = 1 + next((k for k, x in enumerate(silent[i + 1 :]) if not x), n - i - 1)
+            run += next((k for k, x in enumerate(silent[:i][::-1]) if not x), i)
+            keep[i] = run > BREAK_BARS or (stop and bars[i] == bars[n - 1])
+        silent &= keep
+    fill = bool(silent[want == 0].any())
+    want[silent] = 1.0
+    if not want.any() and not gain:
+        return groove
+    w = _bed_window(ph) if want.any() else None
+    if want.any() and w is None and triggered:
+        return None
+    if w is not None:
+        bed = {s: render_loop(song.stems[s], song, w, 4, n) for s in ("bass", "other")}
+        level = float(_db(np.mean(np.square(_mono(bed["bass"] + bed["other"]), dtype=np.float64))))
+        ramp = np.zeros(total, np.float32)
+        for i, q in enumerate(want):
+            ramp[int(round(i * song.bar)) : int(round((i + 1) * song.bar))] = q
+        fade = int(round(song.bar / BEATS / 2))              # in and out on the bar lines
+        ramp = np.convolve(np.pad(ramp, fade, mode="edge"), np.ones(fade, np.float32) / fade, "same")[fade:-fade]
+        ramp = ramp.astype(np.float32)
+        ramp[-fade:] *= np.linspace(1.0, 0.0, fade, dtype=np.float32)
+        ramp *= np.float32(min(10 ** ((top - BED_UNDER_DB - level) / 20), 10 ** (QUIET_LIFT_DB / 20)))
+        for s, x in bed.items():
+            added[s] = added.get(s, 0.0) + x * ramp[:, None]
+        under = top - _bar_levels(song, music + sum(added.values()))
+        action = "raised+bed" if gain else "bed"
+        info |= {"action": action + ("+fill" if fill and triggered else "") if triggered else "fill", "bed_bar": w,
+                 "filled_bars": [int(i) for i in np.flatnonzero(want)]}
+        if triggered and int((under > QUIET_UNDER_DB).sum()) > n // 2:
+            return None
+    last = int(round((n - 1) * song.bar))
+    for keep in (1.0, 0.75, 0.5, 0.25, 0.0):                  # what was added gives way in bar 8 if it leaves a hole
+        taper = np.ones(total, np.float32)
+        taper[last:] = np.linspace(1.0, keep, total - last, dtype=np.float32)
+        audio = groove.audio + sum(added.values()) * taper[:, None]
+        if step(audio) >= min(-HOLE_DB, info["step_before_db"]):
+            break
+    layers = {k: (v + added[k] * taper[:, None] if k in added else v) for k, v in groove.layers.items()}
+    info |= {"under_after_db": [round(float(v), 1) for v in top - _bar_levels(song, layers["bass"] + layers["other"])],
+             "step_after_db": step(audio), "kept_in_bar_8": keep}
+    return replace(groove, audio=audio.astype(np.float32), layers=layers)
 
 
 def _measured_db(x: np.ndarray) -> float:
@@ -664,23 +897,355 @@ def _unusable(f: Features, best: dict) -> str | None:
     return None
 
 
-def _asked(song: Song, f: Features, entry: int, phase: int, n_bars: int, window: dict) -> dict:
-    """The score of the caller's window, with its seam; a ``source`` in the request overrides the scored one."""
-    w, length = int(window["window_bar"]), int(window["window_bars"])
-    if length < 1 or n_bars % length or w < 0 or w + length > song.bars:
-        raise ValueError(f"window of {length} bars at bar {w} does not fit {n_bars} intro bars and {song.bars} song bars")
-    source = window.get("source")
-    if source not in (None, "mix", "stems"):
-        raise ValueError(f"unknown window source {source!r}")
-    c = score_window(f, _references(f, entry), w, length, entry, phase)
-    c["source"] = source or c["source"]
-    x = song.mix if c["source"] == "mix" else song.instrumental
-    c["seam_db"] = round(_seam_db(song, _mono(x), w, length), 2)
-    return c
+def shift_scores(f: Features, intro: list[int], entry: int) -> np.ndarray:
+    """How well the intro's bars (song bar numbers, in order) fold onto the eight bars from the entry when moved by 0,
+    1, 2 and 3 bars. Bar 1 of the intro is at its place in the chord cycle when shift 0 is the largest."""
+    ref = [min(entry + i, f.bars - 1) for i in range(min(16, max(f.bars - entry, 8)))]
+    c = np.concatenate((f.half[intro], f.half_mix[ref])).astype(float)
+    c = c - c.mean(axis=(0, 1), keepdims=True)
+    c /= np.linalg.norm(c, axis=2, keepdims=True) + 1e-9
+    n = len(intro)
+    after = c[n : n + 8]
+    out = []
+    for shift in range(4):
+        sims = [float((c[i] * after[((i + shift) % 4 + 4 * k) % len(after)]).sum(axis=1).mean())
+                for i in range(n) for k in range(2)]
+        out.append(float(np.mean(sims)))
+    return np.array(out)
+
+
+def _spectrum(x: np.ndarray, a: int) -> np.ndarray:
+    seg = x[max(a, 0) : max(a, 0) + CROP_WINDOW]
+    seg = np.pad(seg, (0, CROP_WINDOW - len(seg)))
+    return np.abs(np.fft.rfft(seg * np.hanning(CROP_WINDOW))) * 4.0 / CROP_WINDOW
+
+
+def _held(x: np.ndarray, t: int, rate: int) -> list[tuple[int, float]]:
+    """(bin, amplitude) of the partials that sound on both sides of frame ``t``: notes held across it."""
+    gap = int(0.005 * rate)
+    if t - CROP_WINDOW - gap < 0:
+        return []
+    before, after = _spectrum(x, t - CROP_WINDOW - gap), _spectrum(x, t + gap)
+    lo, hi = int(150 * CROP_WINDOW / rate), int(4000 * CROP_WINDOW / rate)
+    mid = before[lo:hi]
+    peaks = np.flatnonzero((mid[1:-1] > mid[:-2]) & (mid[1:-1] >= mid[2:]) & (mid[1:-1] > 0.1 * mid.max(initial=0.0))) + lo + 1
+    out = []
+    for k in peaks:
+        ratio = after[k - 1 : k + 2].max() / max(before[k], 1e-12)
+        if CROP_HELD[0] <= ratio <= CROP_HELD[1]:
+            out.append((int(k), float(before[k])))
+    return out
+
+
+def _lost(held: list, other_side: np.ndarray) -> float:
+    return float(sum(amp**2 for k, amp in held if other_side[k - 1 : k + 2].max() < CROP_GONE * amp))
+
+
+def crop_db(x: np.ndarray, groove: np.ndarray, rate: int, joins: list[tuple[int | None, int]]) -> float:
+    """The worst held melody that the joins cut off, in dB against the groove there. ``joins`` are (end of what was
+    playing, start of what follows) as frames of the song; an end of None is the file's first frame. A note the song
+    holds past the end must go on after the start, and a note already held into the start must have been sounding.
+
+    At the file's first frame only a tail counts: a note held from before that is gone half a second later."""
+    worst = 1e-12
+    gap = int(0.005 * rate)
+    floor = 0.3 * float(np.mean(np.square(groove, dtype=np.float64)))   # 10 dB under the song: silence divides nothing
+    for end, start in joins:
+        level = max(float(np.sum(_spectrum(groove, start + gap) ** 2)), floor) + 1e-12
+        if end is None:
+            lost = _lost(_held(x, start, rate), _spectrum(x, start + rate // 2))     # a tail that dies at once
+        elif abs(end - start) <= 1:
+            continue
+        else:
+            lost = max(_lost(_held(x, end, rate), _spectrum(x, start + gap)),
+                       _lost(_held(x, start, rate), _spectrum(x, end - CROP_WINDOW - gap)))
+        worst = max(worst, lost / level)
+    return float(10.0 * np.log10(worst))
+
+
+def _voice_not_leak(f: Features, loud: np.ndarray, entry: int) -> np.ndarray:
+    """``loud`` bars whose vocal stem is not far under the other stem. The opening's loud bars are first judged
+    together: when they are far under as a whole, it is the separator's leak and no bar of it counts."""
+    voice = f.stem["vocals"].reshape(-1, BEATS).sum(axis=1)
+    other = f.stem["other"].reshape(-1, BEATS).sum(axis=1)
+    heard = loud & (_db(voice) - _db(other) > -LEAK_UNDER_OTHER_DB)
+    opening = np.flatnonzero(loud[:entry])
+    if len(opening) and _db(voice[opening].sum()) - _db(other[opening].sum()) <= -LEAK_UNDER_OTHER_DB:
+        heard[:entry] = False
+    return heard
+
+
+class _Phrases:
+    """The intro candidates of one song and how each is rendered."""
+
+    def __init__(self, song: Song, f: Features, entry: dict, n_bars: int, opening_from: int = 0):
+        self.song, self.f, self.n = song, f, n_bars
+        self.first = opening_from                                  # the song's own opening starts here (after a scene)
+        self.entry = entry["entry_bar"]
+        self.pickup = entry["pickup_beats"]
+        self.ref = _references(f, self.entry)
+        ref_groove = np.maximum(_db(f.groove), self.ref["groove"] - 12.0)
+        self.voiced = (_db(f.stem["vocals"]) - ref_groove > MIX_MAX_VOCAL_DB).reshape(-1, BEATS).any(axis=1)
+        pickup_from = self.entry * BEATS - (int(np.ceil(self.pickup + PICKUP_PAD_BEATS)) if self.pickup else 0)
+        loud = _db(f.stem["vocals"]) - ref_groove > OPENING_VOICE_DB
+        loud[max(pickup_from, 0) : self.entry * BEATS] = False         # the pickup belongs to verse 1: it stays
+        self.heard = _voice_not_leak(f, loud.reshape(-1, BEATS).any(axis=1), self.entry)
+        self.instrumental = song.instrumental
+        self.other = _mono(song.stems["other"])
+        self.groove_mono = _mono(self.instrumental)
+        self.mix_mono = _mono(song.mix)
+        self.present = {s: _bar_db(f.stem[s]) > _typical_db(_bar_db(f.stem[s])) - ACTIVE_UNDER_TYPICAL_DB[s]
+                        for s in GROOVE_STEMS}
+        self.states = beat_layer.drum_states(song)               # the one definition of a bar with a beat
+        self.windows: dict = {}
+        self.tier_o = False
+
+    def scored(self, w: int, length: int) -> dict:
+        if (w, length) not in self.windows:
+            self.windows[w, length] = score_window(self.f, self.ref, w, length, self.entry, self.entry % 4)
+        return self.windows[w, length]
+
+    def carries(self, w: int, length: int) -> bool:
+        """Drums and bass play through these bars (a short gap, the song's own build-up, is allowed)."""
+        sl = slice(w, w + length)
+        return (sum(x != "full" for x in self.states[sl]) <= LEAD_DRUM_GAPS
+                and int((~self.present["bass"][sl]).sum()) <= LEAD_BASS_GAPS)
+
+    def loop(self, w: int, length: int, source: str | None = None) -> tuple:
+        return (w, length, source or ("stems" if self.voiced[w : w + length].any() else "mix"))
+
+    def own(self, w: int, length: int) -> tuple:
+        """A run that extends the song's opening: the mix, but for the bars with a voice."""
+        return (w, length, "open")
+
+    def candidates(self) -> list[tuple[str, list]]:
+        e, n, f = self.entry, self.n, self.f
+        out = []
+        if e >= n and self.carries(e - n, n):
+            out.append(("a", [(e - n, n, "lead")]))
+        half = n - 4
+        if n == 8 and e >= 4 and self.carries(e - 4, 4):
+            out.append(("b", [self.loop(e - 4, 4), (e - 4, 4, "lead")]))
+            others = [w for w in range(e % 4, f.bars - half + 1, 4) if w + half <= e - 4 or w >= e]
+            others = sorted((w for w in others if not self.voiced[w : w + half].any()),
+                            key=lambda w: self.scored(w, half)["total"])
+            out += [("b", [self.loop(w, half), (e - 4, 4, "lead")]) for w in others[:2]]
+        lengths = [k for k in (4, 8) if n % k == 0]
+        for k in lengths:
+            for w in range(e % 4, f.bars - k + 1, 4):
+                later = w + k                                # a verse or chorus that starts after this window
+                leads = (later > e and later < f.bars - 4 and self.voiced[later] and not self.voiced[w:later].any()
+                         and shift_scores(f, list(range(later, later + 4)) * 2, e)[0] > 0.3)
+                out.append(("c" if leads else "d", [self.loop(w, k)] * (n // k)))
+        return out
+
+    def opening(self) -> list | None:
+        """Segments made of the song's own opening, ending with its bars straight into verse 1; None without one.
+
+        The whole intro is the opening's last ``n`` bars. A shorter one is put behind a run of its own bars (the same
+        place in the 4-bar cycle). Two bars are repeated. Three make 4-bar phrases by playing the first bar twice:
+        1 1 2 3, 1 1 2 3. One bar cannot make a phrase: None, the caller takes a loop."""
+        o, n = self.first, self.n
+        e = self.entry - o                              # bars the opening has
+        if e < 2:
+            return None
+        lead = (o, min(e, n), "lead")
+        if e >= n:
+            return [(self.entry - n, n, "lead")]
+        if e == 2:
+            return [self.own(o, 2)] * ((n - 2) // 2) + [lead]
+        if e == 3 and n == 8:
+            return [self.own(o, 1), self.own(o, 3), self.own(o, 1), lead]
+        missing = n - e
+        block = min(missing, e)
+        choices = []
+        for start in range(0, e - block + 1):
+            out = [self.own(o + (start + k) % e, 1) for k in range(missing - block)]
+            out = [self.own(o + start, block)] + out + [lead]
+            c = self.evaluate("o", out)
+            margin = c["shifts"][0] - max(c["shifts"][1:])
+            in_step = start == (e - n) % 4              # the same place in the four-bar cycle
+            choices.append(((c["cropped"], not in_step, not c["phrase_ok"], -margin), out))
+        return min(choices, key=lambda x: x[0])[1]
+
+    def loops(self) -> list[dict]:
+        """The loop candidates, best first, when there is no opening to use. Bars nobody sings on are preferred: where
+        no 4 or 8 bar phrase is free of voice, a 2-bar one repeated goes before sung bars with the voice taken out."""
+        ranked = [c for c in self.ranked() if min(w for w, *_ in c["segments"]) >= self.first]
+        if self.first:                                  # after a scene the bars at verse 1 are the song
+            return ranked
+        unsung = [c for c in ranked
+                  if c["phrase_ok"] and not any(self.heard[w : w + k].any() for w, k, _ in c["segments"])]
+        whole = [c for c in unsung if not c["cropped"]]
+        if whole:
+            return whole
+        two = [self.evaluate("d", [self.loop(w, 2)] * (self.n // 2))
+               for w in range(self.entry % 2, self.f.bars - 1, 2)
+               if not self.heard[w : w + 2].any() and self.states[w : w + 2] == ["full"] * 2]
+        two = sorted((c for c in two if c["phrase_ok"]), key=lambda c: (c["cropped"], not c["level_ok"], c["total"]))
+        if two and not two[0]["cropped"]:
+            return two[:1] + ranked
+        return unsung or two[:1] + ranked
+
+    def needs_beat(self, segments: list) -> list[int]:
+        """Intro bars (0 = first) whose song bars have no drum beat."""
+        bars = [w + i for w, length, _ in segments for i in range(int(length))]
+        return [i for i, b in enumerate(bars) if self.states[b] != "full"]
+
+    def verse_needs_beat(self) -> list[int]:
+        """Song bars from the entry until the song's own drums have entered: two full bars in a row."""
+        b = self.entry
+        while b < self.f.bars and self.states[b : b + 2] != ["full", "full"][: self.f.bars - b]:
+            b += 1
+        return list(range(self.entry, b))
+
+    def replaced_bars(self, segments: list) -> list[int]:
+        """Intro bars of the song's opening that are played without their voice."""
+        bars = [w + i for w, length, _ in segments for i in range(int(length))]
+        return [i for i, b in enumerate(bars) if self.heard[b]]
+
+    def open_mix(self) -> np.ndarray:
+        """The untouched mix, but for the whole bars before verse 1 where a voice is heard: those are instrumental."""
+        if not hasattr(self, "_open"):
+            song = self.song
+            fade = int(round(WRAP_FADE_MS * 1e-3 * song.rate))
+            gone = np.zeros(len(song.mix), np.float32)
+            for b in np.flatnonzero(self.heard[: self.entry]):
+                gone[max(song.at(b) - fade, 0) : song.at(b + 1) - fade] = 1.0
+            gone = np.convolve(gone, np.ones(fade, np.float32) / max(fade, 1), "same")[:, None].astype(np.float32)
+            if self.pickup:                                             # untouched from just before the pickup
+                gone[song.at(self.entry) - int(round((self.pickup + PICKUP_PAD_BEATS) * song.bar / BEATS)) :] = 0.0
+            gone[song.at(self.entry) :] = 0.0
+            self._open = song.mix + (self.instrumental - song.mix) * gone
+        return self._open
+
+    def parts(self, segments: list, stem: str | None) -> list:
+        """(audio, first frame, bars) of every segment for the whole intro (``stem`` None) or for one layer."""
+        song, out = self.song, []
+        for w, length, source in segments:
+            if source == "lead":
+                start = max(song.at(self.entry) - int(round(length * song.bar)), 0)
+            else:
+                start = song.at(w)
+            if stem is not None:
+                x = song.stems[stem]
+            elif source == "open" or (source == "lead" and self.tier_o):
+                x = self.open_mix()
+            elif source == "mix" or (source == "lead" and not self.voiced[w : w + length].any()):
+                x = song.mix
+            elif source == "lead":
+                x = self.lead_in()
+            else:
+                x = self.instrumental
+            need = start + int(np.ceil(length * song.bar)) + 1
+            if need > len(x):
+                x = np.pad(x, ((0, need - len(x)), (0, 0)))
+            out.append((x, start, length))
+        return out
+
+    def lead_in(self) -> np.ndarray:
+        """The instrumental, turning into the untouched mix just before the vocal pickup (the entry without one)."""
+        if not hasattr(self, "_lead"):
+            song = self.song
+            beat = song.bar / BEATS
+            at = song.at(self.entry) - int(round((self.pickup + PICKUP_PAD_BEATS) * beat if self.pickup else 0))
+            n = int(round(WRAP_FADE_MS * 1e-3 * song.rate))
+            x = self.instrumental.copy()
+            a = max(at - n, 0)
+            up = np.linspace(0.0, 1.0, at - a, dtype=np.float32)[:, None]
+            x[a:at] = x[a:at] * (1.0 - up) + song.mix[a:at] * up
+            x[at:] = song.mix[at:]
+            self._lead = x
+        return self._lead
+
+    def joins(self, segments: list) -> list:
+        song, out, end = self.song, [], None
+        for w, length, source in segments:
+            start = (song.at(self.entry) - int(round(length * song.bar))) if source == "lead" else song.at(w)
+            out.append((end, max(start, 0)))
+            end = max(start, 0) + int(round(length * song.bar))
+        out.append((end, song.at(self.entry)))               # the switch
+        return out
+
+    def evaluate(self, tier: str, segments: list) -> dict:
+        f, ref, e = self.f, self.ref, self.entry
+        main_w, main_len, main_src = segments[-1]
+        scored = [self.scored(w, length) for w, length, _ in segments]
+        weight = np.array([length for _, length, _ in segments], float)
+        weight /= weight.sum()
+        parts = {k: round(float(sum(wt * c["parts"][k] for wt, c in zip(weight, scored))), 2) for k in scored[0]["parts"]}
+        level = 10.0 * np.log10(sum(wt * 10 ** ((ref["top_db"] - c["under_fullest_db"]) / 10) for wt, c in zip(weight, scored)))
+        intro = [w + i for w, length, _ in segments for i in range(length)]
+        shifts = shift_scores(f, intro, e)
+        continuous = main_src == "lead"
+        if tier == "o":
+            voice = self.replaced_bars(segments)
+        joins = self.joins(segments)
+        voice_free = not voice if tier == "o" else all(source == "mix" for *_, source in segments)
+        crop = crop_db(self.other, self.groove_mono, self.song.rate, joins)
+        if voice_free:                                       # the mix is heard: a voice left in it can be cut too
+            crop = max(crop, crop_db(self.mix_mono - self.groove_mono, self.groove_mono, self.song.rate, joins[:-1]))
+        under = ref["top_db"] - level
+        over = level - ref["after_db"]
+        return {
+            "tier": tier, "segments": [list(s) for s in segments], "window_bar": main_w, "window_bars": main_len,
+            "source": "mix" if voice_free or (tier != "o" and continuous and not self.voiced[intro].any()) else "stems",
+            "continuous": continuous,
+            "total": round(float(sum(parts.values())), 2), "parts": parts,
+            "shifts": [round(float(v), 2) for v in shifts],
+            "phrase_ok": bool(shifts[0] >= shifts[1:].max() - CHORD_TIE),
+            "crop_db": round(crop, 1), "cropped": bool(crop > CROP_DB),
+            "level_ok": bool(under <= UNSUNG_UNDER_FULLEST_DB),
+            "under_fullest_db": round(float(under), 1), "over_entry_db": round(float(over), 1),
+            "vocal_db": round(max(c["vocal_db"] for c in scored), 1),
+            "vocal_max_db": round(max(c["vocal_max_db"] for c in scored), 1),
+            "bleed_db": round(max(c["bleed_db"] for c in scored), 1),
+            "bass_db": round(float(sum(wt * c["bass_db"] for wt, c in zip(weight, scored))), 1),
+        }
+
+    def ranked(self) -> list[dict]:
+        """Phrase position first, then whether a melody is cropped, the level rule, the tier and the cost."""
+        out = [self.evaluate(tier, segments) for tier, segments in self.candidates()]
+        out.sort(key=lambda c: (not c["phrase_ok"], c["cropped"], c["parts"]["missing"] > SPARSE_BADNESS,
+                                not c["level_ok"], c["tier"],
+                                c["source"] != "mix", c["total"]))
+        return out
+
+    def render(self, c: dict, melody: bool) -> tuple[np.ndarray, dict]:
+        segments = [tuple(s) for s in c["segments"]]
+        self.tier_o = c["tier"] == "o"
+        layers = {s: _assemble(self.parts(segments, s), self.song) for s in GROOVE_STEMS}
+        if not melody:
+            layers["other"] = np.zeros_like(layers["other"])
+            return layers["drums"] + layers["bass"], layers
+        if c["source"] == "mix" or c["continuous"]:
+            audio = _assemble(self.parts(segments, None), self.song)
+            layers["rest"] = audio - layers["drums"] - layers["bass"] - layers["other"]
+            return audio, layers
+        return layers["drums"] + layers["bass"] + layers["other"], layers
+
+
+def _asked(ph: "_Phrases", window: dict) -> dict:
+    """The caller's candidate (an entry of ``report["candidates"]``, or a window bar and length), scored."""
+    song, n_bars = ph.song, ph.n
+    if "segments" in window:
+        segments = [(int(w), int(k), str(src)) for w, k, src in window["segments"]]
+    else:
+        w, length = int(window["window_bar"]), int(window["window_bars"])
+        if length < 1 or n_bars % length:
+            raise ValueError(f"window of {length} bars does not fit {n_bars} intro bars")
+        segments = [(w, length, window.get("source"))] * (n_bars // length)
+    if any(w < 0 or w + k > song.bars for w, k, _ in segments) or sum(k for _, k, _ in segments) != n_bars:
+        raise ValueError(f"segments {segments} do not fit {n_bars} intro bars and {song.bars} song bars")
+    if any(src not in (None, "mix", "stems", "lead", "open") for *_, src in segments):
+        raise ValueError(f"unknown window source in {segments}")
+    segments = [ph.loop(w, k, src) for w, k, src in segments]
+    return ph.evaluate(str(window.get("tier", "d")), segments)
 
 
 def build(
-    song: Song, *, n_bars: int = 8, entry_bar: int | None = None, window: dict | None = None
+    song: Song, *, n_bars: int = 8, entry_bar: int | None = None, window: dict | None = None, verse_bar: int | None = None,
+    opening_from: int | None = None,
 ) -> Groove:
     """The intro: the best window looped to ``n_bars`` bars at the song's own level. ``window`` asks for a given one
     instead: ``{"window_bar", "window_bars"[, "source"]}``, so an entry of ``report["candidates"]`` can be passed
@@ -689,7 +1254,7 @@ def build(
         raise ValueError("the groove loop needs at least two bars of song and of intro")
     song, stem_gain, stem_miss = match_stems(song)
     f = features(song)
-    entry = _entry(song, f)
+    entry = _entry(song, f, verse_bar)
     if entry_bar is not None:
         entry = {
             **entry,
@@ -697,25 +1262,38 @@ def build(
             "reason": "given by the caller",
             "pickup_beats": 0.0,
         }
-    bar = int(np.clip(entry["entry_bar"], 0, song.bars - 1))
-    ranked = rank_windows(song, f, bar, entry["phrase_phase"], n_bars)
-    if not ranked:
-        raise ValueError(f"no window length divides {n_bars} bars")
-    phase = entry["phrase_phase"]
-    best = ranked[0] if window is None else _asked(song, f, bar, phase, n_bars, window)
-    w, length, source = best["window_bar"], best["window_bars"], best["source"]
-    layers = {
-        s: render_loop(song.stems[s], song, w, length, n_bars) for s in GROOVE_STEMS
-    }
-    if source == "mix":
-        audio = render_loop(song.mix, song, w, length, n_bars)
-        layers["rest"] = audio - layers["drums"] - layers["bass"] - layers["other"]
+    bar = int(np.clip(entry["entry_bar"], 0, max(song.bars - 2, 0)))
+    ph = _Phrases(song, f, {**entry, "entry_bar": bar}, n_bars, int(np.clip(opening_from or 0, 0, bar)))
+    opening = ph.opening() if window is None else None
+    if opening is not None:
+        ranked = [ph.evaluate("o", opening)]
     else:
-        audio = layers["drums"] + layers["bass"] + layers["other"]
-    why = _unusable(f, best)
+        ranked = ph.loops() if window is None else [_asked(ph, window)]
+    if not ranked:
+        raise ValueError(f"no 4 or 8 bar phrase fits {n_bars} intro bars")
+    best = ranked[0]
+    melody = not (window is None and best["tier"] != "o" and best["cropped"])   # every phrase cropped: no melody
+    audio, layers = ph.render(best, melody)
+    continuous = best["continuous"] and melody
+    w, length = best["window_bar"], best["window_bars"]
+    source = best["source"] if melody else "stems"
+    opened = best["tier"] == "o" or best["continuous"]
+    why = None if opened else _unusable(f, best)      # the opening is never rejected: it gets a beat where it has none
     report = {
         "entry": entry,
-        "pickup_beats": entry["pickup_beats"],
+        "continuous": continuous,
+        "opening_bars": bar - ph.first,
+        "needs_beat_bars": ph.needs_beat(best["segments"]),
+        "verse_needs_beat_bars": ph.verse_needs_beat(),
+        "pickup_beats": 0.0 if continuous else entry["pickup_beats"],
+        "pickup_in_audio_beats": entry["pickup_beats"] if continuous else 0.0,
+        "tier": best["tier"],
+        "tier_is": TIERS[best["tier"]],
+        "segments": best["segments"],
+        "melody": "kept" if melody else "dropped: every phrase would crop it, drums and bass carry the intro",
+        "chord_shifts": best["shifts"],
+        "phrase_ok": best["phrase_ok"],
+        "crop_db": best["crop_db"],
         "window_bar": w,
         "window_bars": length,
         "source": source,
@@ -728,18 +1306,20 @@ def build(
         "vocal_residue_db": best["vocal_db"],
         "vocal_residue_max_db": best["vocal_max_db"],
         "bleed_db": best["bleed_db"],
-        "seam_db": best["seam_db"],
+        "seam_db": round(_seam_db(song, ph.groove_mono, w, length), 2),
         "stem_gain": round(stem_gain, 3),
         "stems_miss_mix_db": round(stem_miss, 1),
-        "candidates": ranked[:5],
+        "candidates": ranked[:8],
     }
-    return Groove(
-        audio=audio,
-        n_bars=n_bars,
-        entry_bar=bar,
-        source=source,
-        window_bar=w,
-        window_bars=length,
-        layers=layers,
-        report=report,
-    )
+    report["voice_replaced_bars"] = ph.replaced_bars(best["segments"]) if best["tier"] == "o" else []
+    groove = Groove(audio=audio, n_bars=n_bars, entry_bar=bar, source=source, window_bar=w, window_bars=length,
+                    layers=layers, report=report)
+    if best["tier"] != "o":
+        return groove
+    lifted = _lift_quiet(ph, groove)
+    if lifted is not None:
+        return lifted
+    loop = build(song, n_bars=n_bars, entry_bar=bar, window=ph.loops()[0])      # last choice: a DJAI-479 loop
+    loop.report |= {"entry": entry, "pickup_beats": entry["pickup_beats"],
+                    "quiet_opening": {**report["quiet_opening"], "action": "loop"}}
+    return loop

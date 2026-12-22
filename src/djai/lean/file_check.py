@@ -15,7 +15,7 @@ from pathlib import Path
 
 import numpy as np
 from scipy.ndimage import median_filter
-from scipy.signal import butter, lfilter, resample_poly, sosfilt
+from scipy.signal import butter, fftconvolve, lfilter, resample_poly, sosfilt
 
 from . import SAMPLE_RATE, audio_io
 from .groove_types import BEATS, Check
@@ -60,6 +60,9 @@ DROP_RATIO = 0.3  # a beat whose attacks are this weak beside the same beat of o
 CLICK_LIMIT = 28.0  # prediction-error spike over its own surroundings
 SEAM_RATIO = 1.2  # an edit spot's error spike over the worst ordinary bar line of the song
 SEAM_FLOOR = 10.0  # and never under this: among very smooth bar lines a ratio alone means nothing
+SOURCE_MATCH = 0.97  # a break counts as the song's own when the audio around it is found in the song this well
+SOURCE_SHARE = 0.8  # ... and breaks at least this sharply there
+SOURCE_TRIES = 20  # sharpest spikes looked up before the rest are taken as they come
 SEAM_SIBLINGS = 1.3  # and over the usual intro bar line: a sparse intro has naturally sharp lines
 SEAM_REACH_S = 0.030  # how far from the computed bar line a splice may sit
 SEAM_ORDINARY = (8, 40)  # ordinary bar lines after the switch: fewest needed, most used
@@ -669,12 +672,16 @@ def bar_line_spike(x: np.ndarray, rate: int, frame: int) -> float | None:
     return float(np.max(err[at] / (np.sqrt(np.maximum(wide - core, 0.0) / np.maximum(nw - nc, 1)) + floor)))
 
 
+def _first_loud(x: np.ndarray, rate: int) -> int:
+    head = np.abs(x[:rate * 20])
+    loud = np.flatnonzero(head > 0.1 * np.percentile(head, 99.5))
+    return int(loud[0]) if len(loud) else 0
+
+
 def seam_spikes(x: np.ndarray, rate: int, bpm: float, intro_bars: int) -> tuple[list, float | None]:
     """``(score, bar)`` at every bar line of the intro and the switch, and the worst score of the song's own bar lines
     (``None`` when there are too few). Lines are counted from the first sound."""
-    head = np.abs(x[:rate * 20])
-    loud = np.flatnonzero(head > 0.1 * np.percentile(head, 99.5))
-    first = int(loud[0]) if len(loud) else 0
+    first = _first_loud(x, rate)
     bar = 240.0 / bpm * rate
 
     def spike(k):
@@ -686,12 +693,36 @@ def seam_spikes(x: np.ndarray, rate: int, bpm: float, intro_bars: int) -> tuple[
     return edits, max(own) if len(own) >= fewest else None
 
 
-def check_clicks(x: np.ndarray, rate: int, bpm: float, intro_bars: int) -> Check:
+def songs_own_break(x: np.ndarray, source: np.ndarray, rate: int, frame: int) -> bool:
+    """Is the break at ``frame`` of mono ``x`` there in the untouched song too: the 0.1 s around it is found in
+    ``source`` (any gain) and breaks at least ``SOURCE_SHARE`` as sharply there."""
+    half = int(0.05 * rate)
+    seg = x[max(frame - half, 0):frame + half]
+    mid = min(frame, half)
+    if len(source) < len(seg) or not np.any(seg):
+        return False
+    dot = fftconvolve(source, seg[::-1], mode="valid")
+    power = np.concatenate(([0.0], np.cumsum(source * source)))
+    energy = power[len(seg):] - power[:-len(seg)]
+    fit = dot / np.sqrt(np.maximum(energy, 1e-9) * float(seg @ seg))
+    at = int(np.argmax(fit))
+    if fit[at] < SOURCE_MATCH:
+        return False
+
+    def sharp(y, k):
+        a = max(k - rate, 0)
+        return float(spike_scores(y[a:k + rate], rate)[max(k - a - rate // 500, 0):k - a + rate // 500].max())
+
+    return sharp(source, at + mid) >= SOURCE_SHARE * sharp(x, frame)
+
+
+def check_clicks(x: np.ndarray, rate: int, bpm: float, intro_bars: int, source: np.ndarray | None = None) -> Check:
     """No click in the intro. Two looks: any lone spike from the start to the switch, and, at the places an edit is
     known to happen (file start, each intro bar line, the switch), a break sharper than at any bar line of the song.
 
     Calibrated on 40 reference intros (thresholds from the odd numbers): 0 of 20 odd and 1 of 20 even are flagged.
-    It is a partial net: splices and clicks that hide under a drum hit on the bar line pass."""
+    It is a partial net: splices and clicks that hide under a drum hit on the bar line pass. With ``source`` (the
+    untouched song at ``rate``) a break the song itself has at that place is not counted."""
     def fail(value, limit, seconds, what="There is a click"):
         bar = int(seconds * bpm / 240 + 0.02) + 1
         return Check("clicks", False, value, limit, f"{what} at bar {bar} ({seconds:.2f} s).", seconds, bar)
@@ -702,16 +733,24 @@ def check_clicks(x: np.ndarray, rate: int, bpm: float, intro_bars: int) -> Check
     end = min(len(x), int((intro_bars * 240.0 / bpm + 60.0 / bpm) * rate))
     scores = np.max([spike_scores(x[:end, c].astype(np.float64), rate) for c in range(x.shape[1])], axis=0)
     scores[:rate // 100] = 0.0                                     # the file's own start is judged above
-    k = int(np.argmax(scores))
-    value = float(scores[k])
-    if value > CLICK_LIMIT:
-        return fail(value, CLICK_LIMIT, k / rate)
-    edits, own = seam_spikes(x.mean(axis=1).astype(np.float64), rate, bpm, intro_bars)
+    mid = x.mean(axis=1).astype(np.float64)
+    song = None if source is None else (source.mean(axis=1) if source.ndim == 2 else source).astype(np.float64)
+    for _ in range(SOURCE_TRIES):
+        k = int(np.argmax(scores))
+        value = float(scores[k])
+        if value <= CLICK_LIMIT:
+            break
+        if song is None or not songs_own_break(mid, song, rate, k):
+            return fail(value, CLICK_LIMIT, k / rate)
+        scores[max(k - rate // 100, 0):k + rate // 100] = 0.0
+    edits, own = seam_spikes(mid, rate, bpm, intro_bars)
     if own is not None and edits:
         worst, line = max(edits)
         usual = float(np.median([v for v, _ in edits]))
         limit = max(SEAM_FLOOR, SEAM_RATIO * own, SEAM_SIBLINGS * usual)
-        if worst > limit:
+        first = _first_loud(mid, rate)
+        if worst > limit and not (song is not None
+                                  and songs_own_break(mid, song, rate, first + int(round(line * 240.0 / bpm * rate)))):
             return fail(worst, limit, line * 240.0 / bpm,
                         "The switch clicks or cuts" if line == intro_bars else "A loop seam clicks or cuts")
     return Check("clicks", True, value, CLICK_LIMIT, "No click in the intro or at the switch.")
@@ -929,6 +968,7 @@ def check(
     intro_bars: int = 8,
     rate: int = SAMPLE_RATE,
     mp3_allowance_db: float = 0.3,
+    source: np.ndarray | None = None,
 ) -> list[Check]:
     """Every check on a finished file. ``bpm`` is the tempo the file claims; without it a whole number is expected."""
     if isinstance(audio_or_path, (str, Path)):
@@ -960,7 +1000,7 @@ def check(
     checks += [check_phrase(mono, grid, intro_bars), check_crop(mono, grid, intro_bars)]
     checks += [
         check_gaps(mono, grid, intro_bars),
-        check_clicks(x, rate, grid, intro_bars),
+        check_clicks(x, rate, grid, intro_bars, source),
         check_peak(x, rate, mp3_allowance_db),
         check_mono(x, rate),
     ]
