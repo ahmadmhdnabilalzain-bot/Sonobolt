@@ -167,6 +167,8 @@ Full detail, sizes and commands: `docs/SETUP.md`, sections 5 to 7. Draft release
 
 ## Latest results
 
+**22 Dec 2026, 20:20 UTC, the listening check (DJAI-510).** Implemented: a file fails the listening stage only for what the model heard. Measured on files the owner judged: every earlier "fail" there came from our own code and was no better than a coin; a "describe each bar first" question cannot judge a file alone either (5 of 10 rejected and 4 of 10 accepted refused), but between two versions of a song it was right twice, undecided three times, never wrong. Details: `docs/research/AI-EAR.md`. The Google credit has run out.
+
 **22 Dec 2026, groove intros built end to end; analysis upgrade started (DJAI-472 to 492).** On branch `claude/upbeat-mayer-hrymhz` (draft PR #479), not on main.
 - **Implemented:** the whole song is remade to one exact tempo (`one_tempo.py`); eight bars of the song's own music lead into verse 1 (`groove_loop.py`, `groove_finish.py`); the start is found from the lyric lines fitted to the file and the voice (`song_map.py`, `groove_build.py`): talk or a film scene over missing music is passed over, verse 1 never is; a beat is laid under openings without one (`beat_layer.py`); the intro is levelled against the verse it runs into; silence after the last sound is cut to one second. The finished MP3 is checked by `file_check.py` and `grid_view.py`, with the song itself as reference. In mixes every song keeps its own order, verse 1 through chorus 2 (DJAI-482).
 - **Measured on the owner's test songs:** 50 of 52 remade to an exact whole-number tempo (two really change tempo and stay marked as unsure). Three full songs hold the grid within 1.1 to 1.4 ms from start to end, and two independent beat trackers agree they are steady.
