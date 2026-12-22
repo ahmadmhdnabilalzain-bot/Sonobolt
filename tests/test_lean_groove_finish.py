@@ -49,7 +49,7 @@ def unlevelled(monkeypatch):
     """``finish`` without its last stage, the published loudness (DJAI-496): for tests of what it builds before that,
     which compare one finished file with another or with the song's own samples."""
     def keep(audio, rate):
-        return audio, {"gain_db": 0.0, "reason": None, "true_peak_dbtp": round(gf.true_peak_db(audio), 2)}
+        return audio, {"gain_db": 0.0, "reason": None, "capped": False, "true_peak_dbtp": round(gf.true_peak_db(audio), 2)}
 
     monkeypatch.setattr(gf, "to_standard", keep)
 
