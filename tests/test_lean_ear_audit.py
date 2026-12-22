@@ -388,3 +388,14 @@ def test_a_last_bar_stop_does_not_hide_an_earlier_hole():
     x[a - int(0.1 * SR) : a] = 0
     x[end - int(0.3 * SR) : end] = 0
     assert [(f["type"], f["bar"]) for f in ea.screen(x, GEO)] == [("dropout", 4)]
+
+
+def test_a_silent_vocal_stem_is_not_a_leftover_vocal_where_the_beat_stops():
+    x = loop()
+    end = int(GEO.switch_s * SR)
+    x[end - int(0.3 * SR) : end] = 0
+    silent = np.zeros((len(x), 2), np.float32)
+    assert ea.screen(x, GEO, vocals=silent) == []
+    sung = silent.copy()
+    sung[int(GEO.at(3) * SR) : int(GEO.at(4) * SR)] = 0.1
+    assert [(f["type"], f["bar"]) for f in ea.screen(x, GEO, vocals=sung)] == [("leftover_vocal", 3)]

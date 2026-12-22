@@ -767,10 +767,11 @@ def _vocal(mono, vocals, rate, geo, kind, window) -> dict | None:
     else:
         start, end = max(window[0], geo.beat0_s), min(window[1], geo.switch_s)
     starts = np.arange(start, max(start + 1e-3, end - 0.099), 0.1)
-    levels = [
-        _db(_power(vocals, rate, t, t + 0.1)) - _db(_power(mono, rate, t, t + 0.1))
-        for t in starts
-    ]
+    levels = []
+    for t in starts:
+        sung = _db(_power(vocals, rate, t, t + 0.1))
+        # digital silence against digital silence is 0 dB, not a vocal
+        levels.append(sung - _db(_power(mono, rate, t, t + 0.1)) if sung > -119 else -120.0)
     i = int(np.argmax(levels))
     return {
         "value": round(levels[i], 1),
