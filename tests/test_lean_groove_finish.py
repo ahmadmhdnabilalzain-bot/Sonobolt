@@ -694,3 +694,30 @@ def test_bass_a_little_over_is_shelved_only_when_our_own_raise_put_it_there(rais
     e = gf.keep_bass(base, plain, song)
     assert ("intro_bass_repair" in e.report) is shelved
     assert gf.level_checks(e.audio, RATE, BPM, 8)[1].passed is shelved
+
+
+def _sung_from(seconds_before: float, under: float = 0.0) -> tuple[Song, int]:
+    """A song whose voice starts so long before bar 4 after near silence (``under``: its level before that)."""
+    song = _song()
+    line = song.at(4)
+    voice = np.full_like(song.mix, under)
+    a = line - int(seconds_before * song.rate)
+    voice[a:] = 0.2 * np.sin(2 * np.pi * 300 * np.arange(len(voice) - a) / song.rate)[:, None]
+    song.stems["vocals"] = voice.astype(np.float32)
+    song.mix = sum(song.stems.values())
+    return song, line
+
+
+def test_a_word_that_starts_just_before_the_entry_is_taken_from_its_start():
+    song, line = _sung_from(0.040)
+    assert 0.038 * song.rate <= line - gf.voice_attack(song, line) <= 0.052 * song.rate
+    intro = np.zeros((song.rate, 2), np.float32)
+    out, _ = gf.join(intro, song, line)
+    n = int(0.030 * song.rate)
+    assert np.allclose(out[-n:], song.mix[line - n:line], atol=1e-4)          # the song itself, whole, before the line
+
+
+@pytest.mark.parametrize("before, under", [(0.0, 0.0), (0.5, 0.0)])
+def test_a_voice_that_starts_on_the_line_or_sings_through_it_moves_nothing(before, under):
+    song, line = _sung_from(before, under)
+    assert gf.voice_attack(song, line) == line

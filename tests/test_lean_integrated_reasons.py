@@ -219,6 +219,15 @@ def test_no_chooser_and_no_plan_still_leave_a_report(tmp_path):
     assert "Nobody has listened" in (tmp_path / "reasons.md").read_text(encoding="utf-8")
 
 
+def test_a_fixed_transition_is_named_on_every_join_and_not_compared_with_a_prediction(tmp_path, monkeypatch):
+    report = {"manifest": {"transition_chooser": {"fixed": "regular"}}, "handovers": [{"from": "31", "to": "34"}]}
+    (tmp_path / "mix_report.json").write_text(json.dumps(report), encoding="utf-8")
+    monkeypatch.setattr("djai.lean.ears.critique", lambda *a, **k: None)
+    explain.after_render(tmp_path, tmp_path)
+    md = (tmp_path / "reasons.md").read_text(encoding="utf-8")
+    assert "31 -> 34: regular." in md and "Not compared" not in md
+
+
 def test_a_failed_comparison_says_so(tmp_path):
     out = explain.compare_render(tmp_path, tmp_path)
     assert "failed" in out

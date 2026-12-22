@@ -53,6 +53,9 @@ QUIET_ENTRY_DB = MAX_UNDER_FULLEST_DB + 3.0  # the entry this far under the full
 MARGIN_DB = 0.3  # aim this far inside a limit, so another meter's rounding does not fail it
 BASS_WINDOW_DB = 3.0  # bass within this of its reference
 SHELF_HZ = 160.0  # corner of the zero-phase low shelf: nearly its full gain in the band the bass is read in (< 120 Hz)
+WORD_EARLY_S = 0.090  # a word that starts this little before the entry is the song's first word, sung early
+WORD_RISE_DB = 14.0  # ... when the voice was this far under it just before
+WORD_LEVEL_DB = -40.0  # ... and it is a voice, not what the separation left
 SHELF_ORDER = 4  # ... and nearly none an octave above
 SHELF_RANGE_DB = (-6.5, 6.0)  # "about 6 dB": more than this changes what the groove is
 SHELF_STEPS = 8
@@ -822,12 +825,33 @@ def _attack(song: Song, line: int) -> int:
     )
 
 
+def voice_attack(song: Song, line: int) -> int:
+    """Frame where a word that begins just before ``line`` starts to sound, else ``line``: singers come in a little early,
+    and a switch on the line would cut the word's first consonant. Only a rise out of a quiet moment counts
+    (``WORD_RISE_DB`` over the quietest point of the last ``WORD_EARLY_S``): a voice that sings through the line has no
+    start there."""
+    step = int(0.005 * song.rate)
+    blocks = int(WORD_EARLY_S * song.rate) // step
+    a = line - blocks * step
+    voice = song.stems["vocals"][max(0, a) : line + 12 * step]
+    if a < 0 or len(voice) < (blocks + 12) * step:
+        return line
+    level = np.array([_db(voice[k * step : (k + 1) * step]) for k in range(blocks + 12)])
+    word = float(np.percentile(level[blocks:], 75))
+    quiet = int(np.argmin(level[:blocks]))
+    if word < WORD_LEVEL_DB or word - level[quiet] < WORD_RISE_DB:
+        return line
+    started = np.flatnonzero(level[quiet:blocks] > word - WORD_RISE_DB / 2)
+    # from the last quiet block before the rise; a rise on the line itself needs nothing
+    return line if not len(started) else a + max(0, quiet + int(started[0]) - 1) * step
+
+
 def join(intro: np.ndarray, song: Song, line: int) -> tuple[np.ndarray, int]:
     """``intro`` (whose last frame is just before the switch) crossfaded into the song's own audio just before ``line``.
     Returns the new intro tail (same length) and the frame, counted from its start, where the fade begins.
     """
     rate = song.rate
-    attack = _attack(song, line)
+    attack = min(_attack(song, line), voice_attack(song, line))
     lead = line - attack
     w = min(len(intro), lead + int(0.030 * rate))
     w = max(w, int(0.020 * rate))

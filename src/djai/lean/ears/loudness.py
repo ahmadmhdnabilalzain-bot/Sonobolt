@@ -58,6 +58,7 @@ SONG_LU = 1.5
 GR_DB = 3.0
 GR_FRACTION = 0.25
 DEAD_DBFS = -55.0
+ENDING_S = 3.0             # near silence with nothing after it is the last song's own ending, up to this long
 QUIET_BELOW_CEILING_LU = 13.0   # the quietest correct master: PLR 12 (organic band) plus 1 LU of slack
 PLR_FLOOR_DB = 6.0              # the EDM band's floor (mastering.PLR_EDM)
 ENERGY_DROP = 0.15
@@ -296,8 +297,8 @@ def critique(ctx, env: np.ndarray | None = None) -> list[Finding]:
     # ---- dead air and holes
     p = db(gm.dead_air_power)                   # power_env(mono, SR, 0.4, 0.1)
     t = np.arange(len(p)) * 0.1 + 0.2
-    m = (p < DEAD_DBFS) & (t > 0.5) & (t < ctx.duration - 0.5)
-    for k, run in enumerate(_runs(m)[:5]):
+    silent = p < DEAD_DBFS
+    for run in dead_runs(p, t, ctx.duration)[:5]:
         a, b = t[run[0]] - 0.2, t[run[1]] + 0.2
         out.append(Finding(
             "levels", "dead_air", a, 0.9, "Dead air",
@@ -310,7 +311,7 @@ def critique(ctx, env: np.ndarray | None = None) -> list[Finding]:
         hole = (st < loc - 10.0) & (t_st > 2) & (t_st < ctx.duration - 2)
         for run in _runs(hole)[:5]:
             dur = (run[1] - run[0] + 1) * 0.25
-            if dur < 3.0 and not m[int(np.clip(t_st[run[0]] * 10, 0, len(m) - 1))]:
+            if dur < 3.0 and not silent[int(np.clip(t_st[run[0]] * 10, 0, len(silent) - 1))]:
                 out.append(Finding(
                     "levels", "level_hole", float(t_st[run[0]]), 0.5, "Sudden hole in the level",
                     f"The level drops {float(loc[run[0]] - st[run[0]]):.0f} LU for {dur:.1f} s and comes back.",
@@ -318,6 +319,13 @@ def critique(ctx, env: np.ndarray | None = None) -> list[Finding]:
                     {"action": "inspect_block", "param": "djedit segment / fade", "time_s": float(t_st[run[0]])}))
     out += _energy_flow(ctx, env)
     return out
+
+
+def dead_runs(level_db: np.ndarray, t: np.ndarray, duration: float) -> list[tuple[int, int]]:
+    """Stretches of near silence inside the mix. One that nothing sounds after is the last song's own fade, not a gap,
+    unless it lasts ``ENDING_S`` or more."""
+    runs = _runs((level_db < DEAD_DBFS) & (t > 0.5) & (t < duration - 0.5))
+    return [(a, b) for a, b in runs if (level_db[b + 1:] >= DEAD_DBFS).any() or t[b] - t[a] >= ENDING_S]
 
 
 def _runs(mask: np.ndarray) -> list[tuple[int, int]]:

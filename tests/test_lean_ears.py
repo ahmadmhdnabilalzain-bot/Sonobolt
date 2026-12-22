@@ -1163,3 +1163,14 @@ def test_complaint_next_song_already_sings_in_the_overlap_is_caught(tmp_path):
               [(9 * BAR, "singing far too early here"), (10 * BAR, "under the song still going"),
                (14 * BAR, "the verse goes on from here")])
     assert _caught(phrasestart.critique(MixContext(out, [tmp_path / "work"])), "incoming_vocal_in_overlap")
+
+
+def test_a_songs_own_fade_at_the_end_is_not_dead_air_but_a_gap_and_a_long_silent_tail_are():
+    from djai.lean.ears.loudness import dead_runs
+    t = np.arange(200) * 0.1 + 0.2
+    level = np.full(200, -20.0)
+    fade, gap, tail = level.copy(), level.copy(), level.copy()
+    fade[190:], gap[100:110], tail[140:] = -60.0, -60.0, -60.0
+    assert dead_runs(fade, t, 20.2) == []
+    assert dead_runs(gap, t, 20.2) == [(100, 109)]
+    assert len(dead_runs(tail, t, 20.2)) == 1

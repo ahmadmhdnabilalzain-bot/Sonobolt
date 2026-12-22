@@ -22,6 +22,7 @@ from pathlib import Path
 import numpy as np
 
 from . import edge_words
+from .groove_finish import voice_attack
 from .groove_types import BEATS, Edit, Groove, Song
 from .mix.deck import ENTRY_BASS_BARS, EXIT_STEM_BARS, INTRO_BARS, Deck
 
@@ -136,7 +137,9 @@ def deck_of(name: str, song: Song, edit: Edit, *, entry_bar: int, pickup_beats: 
     lines = [int(round(k * song.bar)) for k in range(int(len(pcm) / song.bar) + 1)]
     lines[INTRO_BARS] = cue                     # the same frame, or one beside it by rounding
     shift = song.at(entry_bar) - cue            # deck frame + shift = song frame
-    pickup = int(round(max(0.0, pickup_beats) * song.bar / BEATS))
+    # the voice also sounds where the finish takes over early for a word that starts just before the entry
+    line = song.at(entry_bar)
+    pickup = max(int(round(max(0.0, pickup_beats) * song.bar / BEATS)), line - voice_attack(song, line))
 
     def stem(which: str, a: int, b: int) -> np.ndarray:
         return _span(song.stems[which], a + shift, b - a) * gain
