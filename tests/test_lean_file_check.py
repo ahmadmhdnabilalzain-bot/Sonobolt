@@ -542,6 +542,18 @@ def test_a_three_three_two_drum_is_on_the_start_and_half_a_beat_late_is_not():
     assert not late.passed, late.why
 
 
+def test_a_three_three_two_drum_under_a_busy_bass_is_read_in_the_mid_band():
+    drum, bass, x = _tone(320, 0.12, 0.03), _tone(60, 0.2, 0.08), np.zeros(96 * BEAT)
+    for pair in range(48):
+        for sixteenth, sound in [(0, drum), (3, drum), (6, drum), (1, bass), (2, bass), (4, bass), (6, bass)]:
+            a = pair * 2 * BEAT + sixteenth * BEAT // 4
+            part = sound[: len(x) - a]
+            x[a : a + len(part)] += 0.4 * part
+    x = np.repeat(x[:, None], 2, axis=1).astype(np.float32)
+    assert _start(x).passed
+    assert not _start(x[BEAT // 2 :]).passed
+
+
 def test_half_a_beat_off_fails_the_whole_file(loop):
     result = fc.summary(fc.check(loop[BEAT // 2 :]))
     assert "beat_one" in result["failed"]
