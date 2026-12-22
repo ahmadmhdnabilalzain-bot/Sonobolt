@@ -248,3 +248,15 @@ def test_artist_starting_with_a_dash_in_the_current_folder(tmp_path, monkeypatch
     monkeypatch.chdir(tmp_path)
     rep = groove_export.export(_edit(_noise(1.0, 0.1)), "m.mp3", ".", recheck=False)
     assert rep["name"] == "-M- - T.mp3" and Path(rep["path"]).is_file()
+
+
+def test_a_failed_export_leaves_no_file(tmp_path, monkeypatch):
+    source = _source(tmp_path, cover=False)
+
+    def boom(path):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(audio_io, "true_peak_dbtp", boom)
+    with pytest.raises(RuntimeError, match="boom"):
+        groove_export.export(_edit(_noise(1.0, 0.1)), source, tmp_path / "out", recheck=False)
+    assert list((tmp_path / "out").iterdir()) == []

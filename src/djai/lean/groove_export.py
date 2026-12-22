@@ -15,6 +15,7 @@ Limits:
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import tempfile
@@ -199,21 +200,23 @@ def export(
         else 0.0
     )
     cover = bool(found.get("cover"))
-    with tempfile.TemporaryDirectory() as tmp:
-        wav = Path(tmp) / "edit.wav"
+    # built aside and moved in whole: a failure leaves nothing that looks like a delivery
+    with tempfile.TemporaryDirectory(dir=out_dir, prefix=".export-") as tmp:
+        wav, part = Path(tmp) / "edit.wav", Path(tmp) / "part.mp3"
         for attempt in range(ENCODE_TRIES):
             audio_io.save_wav(wav, audio * np.float32(10 ** (trim_db / 20)), edit.rate)
             try:
-                _encode(wav, source, target, tags, cover)
+                _encode(wav, source, part, tags, cover)
             except subprocess.CalledProcessError:
                 if not cover:
                     raise
                 cover = False  # a cover ffmpeg cannot copy must not cost the file
-                _encode(wav, source, target, tags, cover)
-            true_peak = audio_io.true_peak_dbtp(target)
+                _encode(wav, source, part, tags, cover)
+            true_peak = audio_io.true_peak_dbtp(part)
             if true_peak <= CEILING_DBTP or attempt == ENCODE_TRIES - 1:
                 break
             trim_db -= true_peak - CEILING_DBTP + TRIM_MARGIN_DB
+        os.replace(part, target)
     return {
         "path": str(target),
         "name": target.name,
