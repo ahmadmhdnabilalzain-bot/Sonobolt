@@ -271,3 +271,16 @@ def test_broken_audio_is_refused_by_name(tmp_path, bad):
     with pytest.raises(ValueError, match="edit audio"):
         groove_export.export(_edit(audio), _source(tmp_path, cover=False), tmp_path / "out", recheck=False)
     assert not list((tmp_path / "out").glob("*"))
+
+
+def test_control_characters_in_tags_do_not_break_the_xml(tmp_path):
+    source = _source(tmp_path, cover=False, tags=False)
+    meta = tmp_path / "meta.txt"
+    meta.write_text(";FFMETADATA1\ntitle=bad\x01name\nartist=A\n")
+    tagged = tmp_path / "ctl.mp3"
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-i", str(source), "-i", str(meta), "-map_metadata", "1", "-c", "copy",
+         str(tagged)], check=True)  # fmt: skip
+    rep = groove_export.export(_edit(_noise(1.0, 0.1)), tagged, tmp_path / "out", recheck=False)
+    doc = ET.parse(groove_export.rekordbox_xml([rep], tmp_path / "rb.xml"))
+    assert doc.find("COLLECTION/TRACK").get("Name") == "bad name"

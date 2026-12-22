@@ -44,6 +44,7 @@ NAME_BYTES = 200  # and UTF-8 bytes: Linux stops at 255, Arabic letters take two
 REKORDBOX_MP3_OFFSET_S = 2257 / 44100
 TEXT_TAGS = ("title", "artist", "album")  # copied to the MP3
 HINT_TAGS = ("genre", "language")  # read for beat_layer only, never written
+_CONTROL = re.compile(r"[\x00-\x1f\x7f\ud800-\udfff\ufffe\uffff]+")  # not allowed in XML
 
 
 def read_tags(path: str | Path) -> dict:
@@ -69,9 +70,8 @@ def read_tags(path: str | Path) -> dict:
     # Ogg keeps tags on the audio stream, everything else on the container: the container wins
     sources = [s.get("tags", {}) for s in streams if s.get("codec_type") == "audio"]
     for tags in [*sources, info.get("format", {}).get("tags", {})]:
-        merged.update(
-            {k.lower(): str(v).strip() for k, v in tags.items() if str(v).strip()}
-        )
+        clean = {k.lower(): _CONTROL.sub(" ", str(v)).strip() for k, v in tags.items()}
+        merged.update({k: v for k, v in clean.items() if v})
     result = {k: merged[k] for k in (*TEXT_TAGS, *HINT_TAGS) if k in merged}
     year = re.search(
         r"(?:19|20)\d\d",
