@@ -80,6 +80,18 @@ def test_instrumental_is_analysed_and_can_be_mixed(tmp_path, monkeypatch, form, 
     assert st.get("choruses") and st.get("mix_chorus") and st["verse1"] is None
 
 
+@pytest.mark.parametrize("style", ["chorus", "outro"])
+def test_an_instrumental_can_be_mixed_in_the_other_styles(tmp_path, monkeypatch, style):
+    """These styles read the vocal onset of ``vocal_entry``, which an instrumental does not have."""
+    from djai.lean import cli
+    monkeypatch.setattr(A, "transcribe", _no_words)
+    monkeypatch.setattr(cli, "beat_check", lambda *a, **k: {})           # the beat model is not installed here
+    mix, work, stems = _prepare(tmp_path, _song(40, "parts", "none"))
+    A.analyze(mix, work, given_stems=stems)
+    deck, _ = cli.build_deck(mix, work, last=False, style=style)
+    assert "vocal_after_intro_s" not in deck.info["quality"]
+
+
 def test_the_upgrade_keeps_the_mix_points_and_the_planner_can_read_the_song(tmp_path, monkeypatch):
     monkeypatch.setattr(A, "transcribe", _no_words)
     mix, work, stems = _prepare(tmp_path, _song(32, "loop", "none"))

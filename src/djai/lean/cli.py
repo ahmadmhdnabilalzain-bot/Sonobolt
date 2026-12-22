@@ -60,7 +60,7 @@ def edit_quality(deck: Deck, tl: dict, stems: dict, grid, rate: int) -> dict:
          "pickup_s": tl["pickup_frames"] / rate}
     q.update(beat_check(deck, rate))
     entry = deck.info.get("vocal_entry") or {}
-    if entry:
+    if "onset_s" in entry:          # an instrumental records only a note
         # where the first vocal sounds relative to the end of the intro (0 = right on it)
         q["vocal_after_intro_s"] = round(float(entry["onset_s"] - grid.bars[deck.info["cue_bar"]]), 2)
         q["vocal_pickup"] = bool(entry.get("pickup"))
