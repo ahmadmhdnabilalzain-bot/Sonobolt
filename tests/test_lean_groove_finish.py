@@ -425,3 +425,36 @@ def test_a_hole_that_no_other_bar_can_fill_gets_the_ring_of_the_beat_before():
     e = gf.finish(groove, _song())
     hole = e.audio[e.beat0 + a + 1000:e.beat0 + b - 1000]
     assert -45.0 < gf._db(hole) - gf._db(e.audio[e.beat0:e.entry]) < -20.0
+
+
+def test_a_borrowed_beat_takes_the_level_of_the_bar_it_goes_into():
+    a, b = 4 * BAR + 2 * BEAT, 4 * BAR + 3 * BEAT
+
+    def filled_level(groove):
+        for x in (groove.audio, *groove.layers.values()):
+            x[a:b] = 0.0
+        out, filled = gf.fill_holes(groove, _song())
+        assert filled
+        return gf._db(out.audio[a + 500:b - 500])
+
+    assert abs(filled_level(_scaled({})) - filled_level(_scaled({4: -8.0})) - 8.0) < 1.5
+
+
+def test_an_opening_that_falls_apart_is_handed_over_not_patched():
+    groove = _scaled({k: -7.0 for k in (4, 5, 6, 7)})
+    groove.report["quiet_opening"] = {"fallen_bars": [4, 5, 6, 7], "fallen_bed_bar": 8}
+    out, bars = gf.hand_over(groove, _song())
+    assert bars == [5, 6, 7, 8] and out.report["handed_over"]
+    assert gf._db(out.audio[5 * BAR:6 * BAR]) - gf._db(groove.audio[5 * BAR:6 * BAR]) > 4.0
+    np.testing.assert_allclose(out.audio[:4 * BAR - BEAT], groove.audio[:4 * BAR - BEAT])
+    assert all(name.endswith("held") for name in gf.finish(groove, _song()).report.get("bars_raised_db", {}))
+
+
+def test_a_repair_that_makes_a_file_check_worse_is_left_out_and_named(monkeypatch):
+    def harmful(groove, song):
+        return gf.turn_bars(groove, song, {2: 8.0}), {"bar 3": 8.0}
+
+    monkeypatch.setattr(gf, "even_bars", harmful)
+    e = gf.finish(_groove(continuous=True), _song())
+    assert any(line.startswith("even_bars") and "intro_steady" in line for line in e.report["repairs_dropped"])
+    assert _bar_db(e, 2) - _bar_db(e, 1) < 2.0

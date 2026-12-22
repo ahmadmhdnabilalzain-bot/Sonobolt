@@ -120,6 +120,8 @@ NEAR_EMPTY_UNDER_DB = 30.0           # an opening this far under holds nothing w
 BED_UNDER_DB = 10.0                  # borrowed bass and music sit here, inside the owner's 8 to 12 dB under
 VOICE_LEFT_DB = -20.0                # a voice taken out of a bar may still explain this much of it (the file check's line)
 SPLIT_STEM_DB = -15.0                # a vocal stem the other stem explains better than this is an instrument cut in two
+FALLS_AWAY_DB = 5.0  # an own opening whose last bar is this far under its first half has fallen apart ...
+FALLEN_DB = 2.0      # ... over the bars at its end that are this far under: they get the raise and the borrowed music
 HOLE_DB = 3.0                        # intro bar 8 may be this much over verse bar 1; more is heard as a hole
 LEAK_UNDER_OTHER_DB = 10.0           # ... and no further than this under the other stem: fainter than that is its leak
 BREAK_BARS = 2                       # a silent stretch this long is the song's own break and stays
@@ -777,6 +779,17 @@ def _bar_levels(song: Song, x: np.ndarray) -> np.ndarray:
     return np.array([float(_db(np.mean(np.square(mono[a:b], dtype=np.float64)))) for a, b in zip(edges[:-1], edges[1:])])
 
 
+def fallen_bars(levels: np.ndarray) -> list[int]:
+    """The bars at the end of an opening that has fallen apart (two or more; else none)."""
+    usual = float(np.median(levels[: len(levels) // 2]))
+    if levels[-1] > usual - FALLS_AWAY_DB:
+        return []
+    first = len(levels) - 1
+    while first > len(levels) // 2 and levels[first - 1] < usual - FALLEN_DB:
+        first -= 1
+    return list(range(first, len(levels))) if len(levels) - first >= 2 else []
+
+
 def _lift_quiet(ph: "_Phrases", groove: Groove) -> Groove | None:
     """An own opening whose music (the beat aside) is too quiet to be recognised or mixed: raise it, then lay the
     song's own bass and music under it. None when neither is enough (the caller takes a loop instead)."""
@@ -820,6 +833,9 @@ def _lift_quiet(ph: "_Phrases", groove: Groove) -> Groove | None:
     if triggered and int((under > QUIET_UNDER_DB).sum()) > n // 2:
         want = np.clip((under - QUIET_UNDER_DB + 3.0) / 3.0, 0.0, 1.0)
     silent = under > SILENT_BAR_DB
+    fallen = [] if triggered else fallen_bars(_bar_levels(song, groove.audio + beat["intro"]))
+    if fallen:                              # finishing hands it over to the raise and the music, if the file gains by it
+        info |= {"fallen_bars": fallen, "fallen_bed_bar": _bed_window(ph)}
     stop = bool(silent[n - 1] and not silent[n - 2])          # the song's own one-bar stop before the voice
     if stop:
         silent[n - 1] = False

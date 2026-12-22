@@ -31,7 +31,7 @@ import numpy as np
 from scipy.ndimage import maximum_filter1d, uniform_filter1d
 from scipy.signal import butter, resample_poly, sosfilt, sosfiltfilt
 
-from . import fades, file_check, fx, limiter, loudness
+from . import fades, file_check, fx, groove_loop, limiter, loudness
 from .groove_types import BEATS, STEMS, Edit, Groove, Song
 from .intro_fx import freeverb
 
@@ -114,6 +114,8 @@ FALL_LIFT_TO_DB = 1.0  # it is raised to this far under them,
 FALL_MAX_LIFT_DB = 6.0  # by no more than this
 HOLE_UNDER_DB = -45.0  # as ``file_check``: 10 ms this far under the intro's level is silence,
 HOLE_S = 0.13  # ... and this long of it (the check says 0.15; its frames fall elsewhere) is heard as a dropout
+REPAIRS = ("hand_over", "even_bars", "fill_holes", "lift")  # of the intro; each kept only if no file check gets worse
+FILL_GAIN = (0.2, 2.0)  # a borrowed beat takes the level of the bar it goes into
 HOLE_TAIL_DB = -30.0  # the ring of the beat before it, this far under the intro, where no drums can fill the hole
 STEADY_ROOM_DB = 0.1
 HOLD_MOST_DB = 0.3  # a raise may push one bar this far past the steadiness limit; the bar is held back by it
@@ -289,7 +291,7 @@ def own_gain(groove: Groove, song: Song, line: int) -> tuple[float, dict]:
     gain = 0.0
     if diff > OWN_UNDER_DB:
         gain = min(diff - OWN_RAISED_TO_DB, OWN_MAX_GAIN_DB)
-    elif -diff > OWN_OVER_DB and not groove.report.get("continuous"):
+    elif -diff > OWN_OVER_DB and (not groove.report.get("continuous") or groove.report.get("handed_over")):
         gain = max(diff + OWN_OVER_DB / 2, -OWN_MAX_GAIN_DB)
     first = next((v for v in heads if v >= max(heads) - OWN_FULL_BAR_DB), heads[0])  # the first full bar
     end = _db(groove.audio[-bar:])
@@ -419,6 +421,52 @@ def turn_bars(groove: Groove, song: Song, gains: dict[int, float]) -> Groove:
     return replace(groove, audio=groove.audio * env[:, None], layers=layers)
 
 
+def hand_over(groove: Groove, song: Song) -> tuple[Groove, list]:
+    """An own opening that falls apart over its last bars (``groove_loop.fallen_bars``): everything in those bars raised
+    towards the bars before (``QUIET_LIFT_DB`` at most), and the song's own bass and music from a full phrase laid under
+    them, ``BED_UNDER_DB`` under the opening's usual level."""
+    info = groove.report.get("quiet_opening") or {}
+    fallen = info.get("fallen_bars")
+    if not fallen:
+        return groove, []
+    n, total = groove.n_bars, len(groove.audio)
+    cuts = [int(round(k * song.bar)) for k in range(n + 1)]
+    now = [_db(groove.audio[cuts[k] : cuts[k + 1]]) for k in range(n)]
+    usual = float(np.median(now[: n // 2]))
+    env = {k: float(np.clip(usual - 1.0 - now[k], 0.0, groove_loop.QUIET_LIFT_DB)) for k in fallen}
+    out = turn_bars(groove, song, env)
+    w = info.get("fallen_bed_bar")
+    if w is not None:
+        bed = {s: groove_loop.render_loop(song.stems[s], song, w, 4, n) for s in ("bass", "other")}
+        gain = 10 ** ((usual - groove_loop.BED_UNDER_DB - _db(bed["bass"] + bed["other"])) / 20)
+        ramp = np.zeros(total, np.float32)
+        for k in fallen:
+            ramp[cuts[k] : cuts[k + 1]] = min(gain, 10 ** (groove_loop.QUIET_LIFT_DB / 20))
+        fade = int(round(song.bar / BEATS / 2))
+        ramp = np.convolve(np.pad(ramp, fade, mode="edge"), np.ones(fade) / fade, "same")[fade:-fade].astype(np.float32)
+        ramp[-fade:] *= np.linspace(1.0, 0.0, fade, dtype=np.float32)
+        layers = {**out.layers, **{s: out.layers.get(s, 0.0) + x * ramp[:, None] for s, x in bed.items()}}
+        out = replace(out, audio=(out.audio + (bed["bass"] + bed["other"]) * ramp[:, None]).astype(np.float32),
+                      layers=layers)
+    return replace(out, report={**out.report, "handed_over": True}), [k + 1 for k in fallen]
+
+
+def worse_checks(new, old) -> list[str]:
+    """The file checks that ``new`` fails and ``old`` passed, or that ``new`` fails by more."""
+    was = {c.name: c for c in old}
+    out = []
+    for c in new:
+        o = was.get(c.name)
+        if c.passed or not c.judged or o is None:
+            continue
+        if o.passed or not o.judged:
+            out.append(c.name)
+        elif None not in (c.value, o.value, c.limit, o.limit) and c.limit == o.limit and (c.value < 0) == (o.value < 0):
+            if abs(c.value - c.limit) > abs(o.value - o.limit) + 0.1:
+                out.append(c.name)
+    return out
+
+
 def fill_holes(groove: Groove, song: Song) -> tuple[Groove, list]:
     """Silence inside bars 1 to the last but one gets the same beat(s) of the nearest bar that sounds there: its drums
     on top, else all of it instead; with no such bar, the reverb of the beat before. Returns the groove and ``[bar, seconds]`` of what was filled."""
@@ -440,6 +488,20 @@ def fill_holes(groove: Groove, song: Song) -> tuple[Groove, list]:
     def sounds(x: np.ndarray, under_db: float) -> bool:
         return float(np.mean(np.square(x, dtype=np.float64))) > level * 10 ** (under_db / 10)
 
+    def level_there(a: int, b: int, s: int) -> float:
+        """What turns the bar ``s`` frames away into the level of the bar with the hole ``a..b``, the hole aside."""
+        ka = int(round(int(a / song.bar) * song.bar))
+        kb = min(int(round(ka + song.bar)), end)
+        keep = np.ones(kb - ka, bool)
+        keep[max(a - ka, 0) : max(b - ka, 0)] = False
+        keep &= (np.arange(ka, kb) + s >= 0) & (np.arange(ka, kb) + s < end)
+        here = np.flatnonzero(keep) + ka
+        if not len(here):
+            return 1.0
+        there = float(np.mean(np.square(groove.audio[here + s], dtype=np.float64)))
+        ratio = np.sqrt(np.mean(np.square(groove.audio[here], dtype=np.float64)) / max(there, 1e-20))
+        return float(np.clip(ratio, *FILL_GAIN))
+
     def donor(a: int, b: int) -> tuple[int, int, np.ndarray] | None:
         """The beats around the hole ``a..b`` from another bar: its drums on top, else its whole sound instead."""
         lo = int(round(int(a / beat + 0.05) * beat))
@@ -449,7 +511,7 @@ def fill_holes(groove: Groove, song: Song) -> tuple[Groove, list]:
                 s = int(round(k * song.bar))
                 if k and lo + s >= 0 and hi + s <= end and sounds(source[a + s : b + s], -30.0) and sounds(
                         source[lo + s : hi + s], -12.0 if instead else -20.0):
-                    piece = np.array(source[lo + s : hi + s])
+                    piece = np.array(source[lo + s : hi + s]) * np.float32(level_there(a, b, s))
                     return lo, hi, piece - groove.audio[lo:hi] if instead else piece
         return None
 
@@ -713,7 +775,41 @@ def trim_end(rest: np.ndarray, rate: int) -> tuple[np.ndarray, float]:
 
 
 def finish(groove: Groove, song: Song, *, shape: str = "auto", seed: int = 0) -> Edit:
-    """Join ``groove`` to ``song`` at ``groove.entry_bar`` and finish the file (see the module docstring)."""
+    """Join ``groove`` to ``song`` at ``groove.entry_bar`` and finish the file (see the module docstring). The repairs
+    of the intro (``REPAIRS``) are kept only if the finished file's checks come out no worse than without them; the
+    ones left out are named in ``report["repairs_dropped"]``."""
+    def build(repairs) -> tuple[Edit, set]:
+        did: set = set()
+        return _finish(groove, song, shape, seed, set(repairs), did), did
+
+    def checks(edit: Edit) -> list:
+        return file_check.check(edit.audio, bpm=edit.bpm, intro_bars=edit.intro_bars, rate=edit.rate, source=song.mix)
+
+    full, did = build(REPAIRS)
+    if not did:
+        return full
+    best = build(())[0]
+    before = checks(best)
+    if not worse_checks(checks(full), before):
+        return full
+    kept, dropped = set(), []
+    for name in REPAIRS:
+        trial, did = build(kept | {name})
+        if name not in did:
+            continue
+        after = checks(trial)
+        worse = worse_checks(after, before)
+        if worse:
+            dropped.append(f"{name} (would worsen {', '.join(worse)})")
+        else:
+            kept.add(name)
+            best, before = trial, after
+    best.report["repairs_dropped"] = dropped
+    return best
+
+
+def _finish(groove: Groove, song: Song, shape: str, seed: int, repairs: set, did: set) -> Edit:
+    """``finish`` with the repairs named in ``repairs``; the ones that changed something are added to ``did``."""
     rate, bar = song.rate, song.bar
     beat = bar / BEATS
     n = int(round(groove.n_bars * bar))
@@ -727,10 +823,14 @@ def finish(groove: Groove, song: Song, *, shape: str = "auto", seed: int = 0) ->
     if not 0 <= line < len(song.mix) - int(beat):
         raise ValueError(f"entry bar {groove.entry_bar} is outside the song")
 
-    raised = {}
-    if groove.source != "beat":
+    raised, filled, handed = {}, [], []
+    if "hand_over" in repairs:
+        groove, handed = hand_over(groove, song)
+    if "even_bars" in repairs and groove.source != "beat" and not handed:     # a fallen opening is not patched
         groove, raised = even_bars(groove, song)
-    groove, filled = fill_holes(groove, song)
+    if "fill_holes" in repairs:
+        groove, filled = fill_holes(groove, song)
+    did.update(name for name, what in zip(REPAIRS, (handed, raised, filled)) if what)
     f = facts(groove, song)
     own_music = f["continuous"] or groove.source != "beat"
     shelf_range = OWN_SHELF_RANGE_DB if own_music else SHELF_RANGE_DB
@@ -884,8 +984,11 @@ def finish(groove: Groove, song: Song, *, shape: str = "auto", seed: int = 0) ->
             shelf_db = float(np.clip(shelf_db + step, *SHELF_RANGE_DB))
         gain_db = gain_for(shelf_db)
 
-    if own_music:
+    if own_music and "lift" in repairs:
+        was = gain_db
         gain_db, hold = lift_to_level(lambda g: assemble(g, shelf_db)[0], gain_db, rate, song.bpm, groove.n_bars)
+        if hold or gain_db != was:
+            did.add("lift")
         if hold:
             groove = turn_bars(groove, song, hold)  # ``assemble`` reads ``groove``: the next build has it
             raised.update({f"bar {k + 1} held": round(float(db), 2) for k, db in hold.items()})
