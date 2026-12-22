@@ -553,3 +553,4 @@ Includes track analysis.
 - [ ] DJAI-487 Owner, 22 Dec: a film scene or talk before verse 1 that is not in the lyrics is not the song's opening. In progress.
 - [ ] DJAI-488 Owner, 22 Dec: the stage-2 agents get the engine's functions as tools, lyrics and section map included. Stage 2.
 - [ ] DJAI-489 Owner, 22 Dec: a voice in the opening that is not verse 1 is removed; verse 1 never loses its voice (check on every file). In progress.
+- [ ] DJAI-490 Owner, 22 Dec: three complete songs (20, 23, 29) accepted by ear; rekordbox grid not confirmed yet.
