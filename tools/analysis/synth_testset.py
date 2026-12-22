@@ -30,7 +30,6 @@ import math
 import re
 import shutil
 import subprocess
-import sys
 from concurrent.futures import ProcessPoolExecutor
 from io import BytesIO
 from pathlib import Path
@@ -350,7 +349,6 @@ def plan_track(recipe: dict, rules: dict, opts: dict) -> dict:
         mean_bpm = 0.5 * (bpm0 + ramp_to)
     sections = plan_sections(rng, kind, mean_bpm, dmin, dmax, group == "modulating", ci)
     total_bars = sum(n for _, n in sections)
-    total_beats = total_bars * 4
     # Tempo.
     if group == "ramp":
         tempo = {"kind": "ramp", "from": bpm0, "to": ramp_to}
@@ -720,7 +718,6 @@ def render_track(plan: dict, tts: bool = True, want_stems: bool = False):
     bpm_mean = total_beats * 60.0 / (end_song - plan["offset_s"])
     lead_rng = np.random.default_rng([plan["seed"], plan["index"], 3])
     lead_midi = 72
-    prev_key = None
 
     for bar in range(total_bars):
         si = bar_sec[bar]

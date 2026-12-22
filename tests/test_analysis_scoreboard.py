@@ -134,3 +134,18 @@ def test_score_only_writes_report_from_cached_results(tmp_path):
 def test_comparator_failure_is_a_recorded_miss(tmp_path):
     res = B.run_comparator("false", "librosa", str(tmp_path / "a.wav"))
     assert res["prediction"] is None and res["errors"]
+
+
+def test_beat1_skips_a_downbeat_at_the_very_start_of_the_file():
+    """A right bar phase must not score as wrong because nothing can be detected at sample 0."""
+    case = {"downbeats": [0.0, 2.0, 4.0]}
+    right = S.score(case, {"downbeats": [2.01, 4.01], "beats": [0.5, 2.01]}, {"downbeats"})
+    wrong = S.score(case, {"downbeats": [0.5, 2.5], "beats": [0.5, 2.0]}, {"downbeats"})
+    assert right["beat1"] == 1.0
+    assert wrong["beat1"] == 0.0
+
+
+def test_beat1_keeps_the_first_downbeat_when_a_beat_was_found_there():
+    case = {"downbeats": [0.0, 2.0]}
+    got = S.score(case, {"downbeats": [0.02, 4.0], "beats": [0.02, 1.0, 2.0]}, {"downbeats"})
+    assert got["beat1"] == 1.0

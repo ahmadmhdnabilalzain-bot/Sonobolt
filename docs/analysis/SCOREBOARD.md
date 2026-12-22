@@ -40,7 +40,7 @@ The product's order flow (`djai.lean.web.engine`): analyze, v2 upgrade and promo
 | tempo within 4 %, half/double | MIREX tolerance; share of songs off by exactly x2 or /2 | same |
 | beat F 70 ms / 20 ms | mir_eval definition, first 5 s ignored | synth, AAM, GuitarSet, Candombe, Groove (part) |
 | grid offset, drift | median signed error of matched beats; slope of that error times the matched span; median of the absolute values over songs | same |
-| beat 1 correct | a predicted downbeat within 70 ms of the first labelled downbeat | same, with downbeats |
+| beat 1 correct | a predicted downbeat within 70 ms of the first labelled downbeat (the second, if that one is on the file's first sample and no beat was found there) | same, with downbeats |
 | downbeat F | as beat F, on downbeats | same |
 | key exact, MIREX | exact 1, fifth 0.5, relative 0.3, parallel 0.2 | synth, AAM (constant-key songs), GuitarSet |
 | phrase boundary F | section starts within 0.5 s / one bar, first boundary dropped | synth, AAM |
@@ -71,3 +71,75 @@ beats). Test tools only, never installed with or shipped in the product. None gi
 - Heuristic confidences in the record are not probabilities and are not scored.
 
 ## Baseline
+
+Run 2026-12-22. Engine analysis at commit `778f9b4`, engine fingerprint `9cdc401773e92593`, ASR `large-v3-turbo`,
+CPU only. Scored with the beat-1 rule above, which was corrected after the run (no song was re-analysed). 88 songs:
+synth_hard 32, GuitarSet 24, AAM 12, Groove 10, Candombe 6, JamendoLyrics 4. The `(n)` in each cell is the songs with a
+label for that metric. 24 short files were analysed without the chorus search. No single number here is a pass mark.
+
+#### Engine, by dataset
+
+| metric | all | heldout | aam | candombe | groove | guitarset | jamendo | synth_hard |
+|---|---|---|---|---|---|---|---|---|
+| tempo within 0.05 BPM | 52.2 % (69) | 50.0 % (34) | 20.0 % (5) | – | 60.0 % (10) | 16.7 % (24) | – | 83.3 % (30) |
+| tempo within 4 % | 84.1 % (69) | 85.3 % (34) | 40.0 % (5) | – | 80.0 % (10) | 83.3 % (24) | – | 93.3 % (30) |
+| half/double tempo errors | 11.6 % (69) | 8.8 % (34) | 60.0 % (5) | – | 20.0 % (10) | 12.5 % (24) | – | 0.0 % (30) |
+| beat F 70 ms | 90.8 % (82) | 90.0 % (42) | 84.3 % (12) | 100.0 % (6) | 99.6 % (8) | 84.6 % (24) | – | 93.9 % (32) |
+| beat F 20 ms | 74.5 % (82) | 74.9 % (42) | 62.8 % (12) | 53.8 % (6) | 79.1 % (8) | 61.7 % (24) | – | 91.3 % (32) |
+| grid offset, median abs ms | 12.5 (82) | 12.7 (42) | 16.1 (12) | 20.4 (6) | 8.7 (8) | 8.9 (24) | – | 11.5 (32) |
+| grid drift, median abs ms | 5.1 (82) | 4.0 (42) | 4.0 (12) | 1.4 (6) | 6.7 (8) | 12.8 (24) | – | 3.2 (32) |
+| beat 1 correct | 87.5 % (80) | 85.4 % (41) | 91.7 % (12) | 100.0 % (6) | 100.0 % (6) | 62.5 % (24) | – | 100.0 % (32) |
+| downbeat F 70 ms | 86.8 % (80) | 85.4 % (41) | 83.5 % (12) | 100.0 % (6) | 99.4 % (6) | 68.3 % (24) | – | 96.9 % (32) |
+| key exact | 61.9 % (63) | 56.2 % (32) | 57.1 % (7) | – | – | 37.5 % (24) | – | 81.2 % (32) |
+| key MIREX weighted | 70.0 % (63) | 65.3 % (32) | 64.3 % (7) | – | – | 51.7 % (24) | – | 85.0 % (32) |
+| phrase boundary F 0.5 s | 45.9 % (44) | 45.0 % (22) | 31.3 % (12) | – | – | – | – | 51.4 % (32) |
+| phrase boundary F 1 bar | 52.1 % (44) | 52.3 % (22) | 34.8 % (12) | – | – | – | – | 58.6 % (32) |
+| phrase label accuracy (time) | 15.8 % (32) | 16.3 % (16) | – | – | – | – | – | 15.8 % (32) |
+| vocal position F (10 ms frames) | 89.5 % (10) | 91.8 % (4) | – | – | – | – | 86.6 % (4) | 91.4 % (6) |
+| vocal line starts found (0.5 s) | 46.2 % (10) | 52.5 % (4) | – | – | – | – | 28.0 % (4) | 58.3 % (6) |
+| voice claimed on voiceless songs, s | 4.5 (48) | 4.3 (24) | 5.1 (12) | – | 4.8 (10) | – | – | 4.1 (26) |
+
+#### All songs: engine against independent programs
+
+| metric | engine | librosa | essentia | aubio |
+|---|---|---|---|---|
+| tempo within 0.05 BPM | 52.2 % (69) | 0.0 % (69) | 20.3 % (69) | 0.0 % (69) |
+| tempo within 4 % | 84.1 % (69) | 69.6 % (69) | 79.7 % (69) | 75.4 % (69) |
+| half/double tempo errors | 11.6 % (69) | 11.6 % (69) | 10.1 % (69) | 8.7 % (69) |
+| beat F 70 ms | 90.8 % (82) | 67.9 % (82) | 72.7 % (82) | 60.5 % (82) |
+| beat F 20 ms | 74.5 % (82) | 9.0 % (82) | 45.3 % (82) | 47.7 % (82) |
+| grid offset, median abs ms | 12.5 (82) | 33.2 (78) | 13.6 (76) | 8.2 (82) |
+| grid drift, median abs ms | 5.1 (82) | 3.3 (77) | 3.3 (69) | 6.6 (79) |
+| beat 1 correct | 87.5 % (80) | – | – | – |
+| downbeat F 70 ms | 86.8 % (80) | – | – | – |
+| key exact | 61.9 % (63) | – | 79.4 % (63) | – |
+| key MIREX weighted | 70.0 % (63) | – | 84.0 % (63) | – |
+| phrase boundary F 0.5 s | 45.9 % (44) | – | – | – |
+| phrase boundary F 1 bar | 52.1 % (44) | – | – | – |
+| phrase label accuracy (time) | 15.8 % (32) | – | – | – |
+| vocal position F (10 ms frames) | 89.5 % (10) | – | – | – |
+| vocal line starts found (0.5 s) | 46.2 % (10) | – | – | – |
+| voice claimed on voiceless songs, s | 4.5 (48) | – | – | – |
+
+### Weakest areas, worst first
+
+Ranked by judgement of what a DJ would notice, not by one formula.
+
+1. **Key.** Exact on 62 % of 63 songs; Essentia gets 79 % on the same songs. On the hard set all 6 errors are a minor
+   song reported as the major on the same tonic. GuitarSet is 38 % (Essentia 54 %) with fifth, relative and other errors.
+2. **Phrases.** Boundary F at 0.5 s is 46 % (AAM 31 %, 12 songs). Label accuracy of 16 % is from the hard set, whose
+   songs have no singing, so verse/chorus truth is harsher there than on a real song.
+3. **Tempo level.** 8 of 69 songs are off by exactly x2 or /2: AAM 3 of 5, Groove 2 of 10, GuitarSet 3 of 24. Both 6/8
+   songs on the hard set come out at 1.5 times the labelled tempo.
+4. **Bar phase on guitar.** GuitarSet beat 1 is correct on 63 %, downbeat F 68 %.
+5. **Vocal line starts.** 46 % within 0.5 s (10 songs; 28 % on the 4 real-singing ones).
+6. **Beat precision.** F at 20 ms is 75 % against 91 % at 70 ms. Beats are late on the hard set (median +11.5 ms,
+   32 of 32 songs), AAM (+15 ms, 11 of 12) and Candombe (+20 ms, 6 of 6), but not on Groove (-7 ms) or GuitarSet
+   (+3 ms). Part of this may be how each set places its labels.
+7. **Short files.** The engine refuses files under about 23 bars.
+
+Against the comparison programs the engine leads on beat F at 70 and 20 ms over all songs and ties librosa on half/double
+errors (Essentia and aubio have fewer). Essentia leads on key; aubio has a smaller grid offset (8 ms against 13 ms).
+
+`tempo within 0.05 BPM` on GuitarSet and Groove compares against the session's nominal tempo, on short excerpts in the
+GuitarSet case, so it includes how the players kept time.

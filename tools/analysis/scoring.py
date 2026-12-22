@@ -121,7 +121,13 @@ def _downbeats(case, pred) -> dict:
     ref, est = case.get("downbeats"), pred.get("downbeats") or []
     if not ref:
         return {}
-    first = M.bar1_check(ref[0], est, pred.get("beats") or [], BEAT_WINDOW)
+    # A tracker often cannot place a beat on the file's first sample. When it has none there, judge the bar
+    # phase on the next labelled downbeat; when it has one, the first downbeat is judged as usual.
+    bar1 = ref[0]
+    if len(ref) > 1 and ref[0] <= BEAT_WINDOW and not any(
+            abs(t - ref[0]) <= BEAT_WINDOW for t in pred.get("beats") or []):
+        bar1 = ref[1]
+    first = M.bar1_check(bar1, est, pred.get("beats") or [], BEAT_WINDOW)
     return {"beat1": float(first["status"] == "hit"), "downbeat_f70": M.beat_f_measure(ref, est, BEAT_WINDOW)["f"]}
 
 
