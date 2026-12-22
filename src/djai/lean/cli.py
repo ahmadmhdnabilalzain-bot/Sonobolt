@@ -425,6 +425,13 @@ def _analysed_audio(track_dir: Path) -> Path | None:
     return Path(source) if source and Path(source).is_file() else None
 
 
+def _write_record(track_dir: Path) -> Path:
+    """The one analysis record of a song (``analysis_record.json``)."""
+    from .analysis import record        # deferred: nothing else needs the package
+
+    return record.write(track_dir, audio_path=_analysed_audio(track_dir))
+
+
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(prog="djai.lean")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -433,7 +440,7 @@ def main(argv=None) -> None:
     a.add_argument("--work", type=Path, required=True)
     a.add_argument("--v2", action="store_true",
                    help="also write analysis_v2.json + waveform_v2.json (tempo curve, voted beat 1, "
-                        "phrases, hot cues, QA); analysis.json is left unchanged (djai.lean.upgrade)")
+                        "phrases, hot cues, QA) and the song's one analysis_record.json; analysis.json is left unchanged")
     an = sub.add_parser("analysis", help="write analysis_record.json (schema analysis_record/1) for track work dirs")
     an.add_argument("tracks", nargs="+", type=Path, help="track work dirs (WORK/<song>)")
     pr = sub.add_parser("prepare", help="DJ edit per song: 8-bar intro + song + 8-bar outro")
@@ -556,9 +563,8 @@ def main(argv=None) -> None:
                 print(f"{s.name}: FAILED {type(e).__name__}: {e}")
         return
     if args.cmd == "analysis":
-        from .analysis import record as analysis_record      # deferred: nothing else needs the package
         for t in args.tracks:
-            log.info("wrote %s", analysis_record.write(t, audio_path=_analysed_audio(t)))
+            log.info("wrote %s", _write_record(t))
         return
     if args.cmd == "analyze":
         for s in args.songs:
@@ -569,6 +575,7 @@ def main(argv=None) -> None:
                 v2 = upgrade.upgrade_analysis(args.work / s.stem, mix_path=s, force=True)
                 log.info("%s v2 beat-1 margin %s offset vs v1 %s qa %s", s.name, v2["grid_v2"]["phase_vote"]["margin"],
                          v2["bar_offset_vs_v1"].get("beats"), [f["code"] for f in v2["qa"]["flags"]])
+                log.info("wrote %s", _write_record(args.work / s.stem))
         return
     before = _scratch_files(args.out)
     if args.cmd == "set":

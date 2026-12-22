@@ -554,5 +554,5 @@ Includes track analysis.
 - [ ] DJAI-488 Owner, 22 Dec: the stage-2 agents get the engine's functions as tools, lyrics and section map included. Stage 2.
 - [ ] DJAI-489 Owner, 22 Dec: a voice in the opening that is not verse 1 is removed; verse 1 never loses its voice (check on every file). In progress.
 - [ ] DJAI-490 Owner, 22 Dec: three complete songs (20, 23, 29) accepted by ear; rekordbox grid not confirmed yet.
-- [ ] DJAI-491 Owner, 22 Dec: upgrade the engine to match rekordbox's beat grid and analysis; five parts, scored on labelled public data. Tempo and grid, phrases and key implemented and measured on held-out public data (docs/analysis/measurements/); scoreboard and the single song record in progress. Not compared with rekordbox, not listening-accepted.
+- [ ] DJAI-491 Owner, 22 Dec: upgrade the engine to match rekordbox's beat grid and analysis; five parts, scored on labelled public data. Tempo and grid, phrases and key implemented and measured on held-out public data (docs/analysis/measurements/); single song record implemented (vocals and waveform measured, cues not); scoreboard in progress. Not compared with rekordbox, not listening-accepted.
 - [ ] DJAI-492 Owner, 22 Dec: keep building while he sleeps; his own decisions are collected for when he is back. In progress.

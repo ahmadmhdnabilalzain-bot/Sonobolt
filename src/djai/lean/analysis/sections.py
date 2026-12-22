@@ -52,6 +52,7 @@ QUIET_DB = 3.0                          # intro/outro are this far under the bod
 FADE_DB = 4.0                           # a fade at the end of a drop that starts an outro
 LINE_LEAD_S = 0.4                       # a word may start this long before its line's calibrated onset
 
+LAST_BAR_SLACK = 0.05                    # share of a bar that may be missing at the end of a whole last bar
 LEAD_IN_BARS = 4                        # lead_in_s points this many grid bars before a section start (cue lead-in)
 BAR_LINE_COST = {8: 0.0, 4: 0.25, 0: 1.0}   # DJ-tools study: boundary on an 8-bar line free, 4-bar line a little, else a lot
 END_FLOOR_DB = 40.0                     # the track "ends" at the last bar within this of its loudest bar
@@ -583,6 +584,14 @@ def build_sections(bars, duration: float, *, feat: dict | None, structure: dict 
                                           "find_drops); scores are heuristic rankings"}}
 
 
+def _closed(bars: np.ndarray, duration: float) -> np.ndarray:
+    """``bars`` with the line that ends the last bar, when that bar is whole: a grid lists downbeats, so the last one
+    starts a bar that no line closes."""
+    length = float(np.median(np.diff(bars[-5:])))
+    whole = duration - bars[-1] >= length * (1 - LAST_BAR_SLACK)
+    return np.append(bars, min(bars[-1] + length, duration)) if whole else bars
+
+
 def _bars_of(ctx) -> tuple[np.ndarray | None, int, float | None]:
     a = ctx.caches.get("analysis") or {}
     grid = a.get("grid") or {}
@@ -590,7 +599,8 @@ def _bars_of(ctx) -> tuple[np.ndarray | None, int, float | None]:
     if not isinstance(bars, list) or len(bars) < 5:
         return None, 4, None
     dur = (a.get("source") or {}).get("duration_s")
-    return np.asarray(bars, float), int(grid.get("beats_per_bar") or 4), float(dur) if dur else float(bars[-1])
+    bars = np.asarray(bars, float)
+    return _closed(bars, float(dur or bars[-1])), int(grid.get("beats_per_bar") or 4), float(dur or bars[-1])
 
 
 def _audio_chorus(ctx) -> list[tuple[int, int]]:

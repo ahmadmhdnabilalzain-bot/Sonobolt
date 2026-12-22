@@ -367,3 +367,10 @@ def test_unreadable_audio_falls_back_to_the_waveform(tmp_path):
     ctx = record.load_context(d, audio_path=bad)
     got = sections.build(ctx)
     assert got["sections"] and "audio_features_failed" in ctx.flags
+
+
+def test_the_last_whole_bar_belongs_to_a_section():
+    bars = np.arange(8) * 2.0
+    np.testing.assert_allclose(sections._closed(bars, 16.0), np.arange(9) * 2.0)
+    np.testing.assert_allclose(sections._closed(bars, 15.95)[-1], 15.95)
+    assert len(sections._closed(bars, 15.0)) == 8                     # half a bar is not a bar
