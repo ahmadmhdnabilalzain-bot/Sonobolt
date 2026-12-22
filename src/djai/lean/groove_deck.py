@@ -28,7 +28,7 @@ PHRASE_BARS = 4          # a song hands over a whole number of these after verse
 SNAP_BARS = 1            # a chorus end this close to such a line is on it (the map may be one bar off)
 MIN_BODY_BARS = 16       # verse 1 and a chorus: a hand-over before this many bars of song is not taken
 NO_CHORUS_BARS = 64      # no usable chorus: this many bars of song, or all full phrases of a shorter one
-SAVED_FORMAT = 1         # raised when a saved deck of an older shape must be built again
+SAVED_FORMAT = 2         # raised when a saved deck of an older shape must be built again
 SURE = ("high", "medium")    # ``song_map`` levels of a section name that may drive a transition
 SAME_SONG = 0.9          # least correlation of the file's song part with the song
 

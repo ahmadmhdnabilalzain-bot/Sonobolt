@@ -17,7 +17,7 @@ from .align import PHASE_BARS, align_incoming
 from .buffer import (SIGNALS_F32_MAX_MIN, WAV_KEEP_MAX_S, WavBuffer, open_wav_frames, ride_wav,
                      stream_master_limit)
 from .deck import INTRO_BARS, Deck, bar_beats, cue_bar, vbar
-from .effects import echo_and_riser, hp_sweep, lp_sweep, place_join_effects
+from .effects import echo_and_riser, hp_sweep, loop_roll, lp_sweep, place_join_effects
 from .keyclash import key_rule, tame_melody
 from .overlap import deck_curves, mix_deck_chunks
 from .plan import chorus_end_native, _join_units
@@ -229,9 +229,16 @@ def warp_deck(st: RenderState, i: int) -> DeckPass:
         src_mix = _stems_out(src_mix, d, shape_out, src_b, n, units[i]["out"])
     if shape_in is not None and shape_in.bass_in_bars and d.entry_bass is not None:
         src_mix = _bass_held(src_mix, d, shape_in.bass_in_bars, rate)
+    src_voc = d.vocals
+    if shape_out is not None and shape_out.roll and d.beats_per_bar == 4:
+        # before the warp and the knobs, the voice with it: the fades, the pickup and the guard against two voices see the roll
+        a, b = int(src_b[max(0, n - 2 * units[i]["out"])]), int(src_b[n])
+        src_mix, src_voc = (np.array(z[:int(src_b[-1]) + int(rate)], np.float32) for z in (src_mix, src_voc))
+        for z in (src_mix, src_voc):
+            z[a:b] = loop_roll(z[a:b], rate)
     keep_pitch = bool(p.get("keep_pitch"))
     m = warp(src_mix, src_b, out_l, rate, keep_pitch)
-    v = warp(d.vocals, src_b, out_l, rate, keep_pitch)
+    v = warp(src_voc, src_b, out_l, rate, keep_pitch)
     if kr is not None:
         d.info["key_rule"] = kr
     o0 = int(bounds[g0])

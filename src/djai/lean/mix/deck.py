@@ -53,6 +53,7 @@ class Shape:
     intro_bars: int = CUT_INTRO_BARS    # nothing overlaps: native intro bars before the incoming song's line
     sweep_bars: int = CUT_SWEEP_BARS    # nothing overlaps: outgoing high-pass sweep, native bars
     low_pass_bars: int = 0              # a blend: the outgoing song's low-pass knob closes over this many native bars
+    roll: bool = False                  # the outgoing song's last two native bars are a loop roll (``effects.loop_roll``)
     echo: bool = True                   # echo-out on the outgoing song's last native bar
     effect: bool = True                 # the join's riser or fill (``transition_fx``)
     fade_beats: float | None = None     # outgoing fade before the handover; None: its whole last native bar
@@ -74,6 +75,8 @@ FIXED_BLEND = Shape()
 # the owner's regular transition (DJAI-501): 8 bars, the bass changes hands, a low-pass and a small echo on the song that
 # leaves, a riser into the next one's first line
 REGULAR = Shape(technique="regular", overlap=8, low_pass_bars=2, fade_beats=1.0, low_out_bars=2)
+# the regular transition with a loop roll in place of the low-pass and the echo; the roll itself ends on the one
+ROLL = Shape(technique="roll", overlap=8, roll=True, echo=False, fade_beats=0.125, low_out_bars=2)
 TEMPO_CUT = Shape(technique="tempo_cut", family="quick_cut", overlap=0)
 
 

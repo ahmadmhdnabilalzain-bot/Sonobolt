@@ -8,8 +8,8 @@ import pytest
 from djai.lean import groove_deck as gd
 from djai.lean.groove_types import Edit, Groove, Song
 from djai.lean.mix import plan, render
-from djai.lean.mix.deck import REGULAR
-from djai.lean.mix.effects import lp_sweep
+from djai.lean.mix.deck import REGULAR, ROLL
+from djai.lean.mix.effects import loop_roll, lp_sweep
 
 RATE = 8000
 BPM = 120
@@ -112,6 +112,32 @@ def test_the_regular_transition_closes_the_top_of_the_song_that_leaves(tmp_path)
         top[name] = [float(np.std(np.diff(leaving[end - k * BAR // 2:end - k * BAR // 2 + BAR // 4]))) for k in (8, 1)]
     assert top["with"][0] == pytest.approx(top["without"][0], rel=0.02)     # two bars before the knob moves
     assert top["with"][1] < 0.6 * top["without"][1]
+
+
+def test_a_loop_roll_repeats_the_first_beats_on_the_grid():
+    beat = BAR // 4
+    x = np.random.default_rng(3).standard_normal((2 * BAR, 2)).astype(np.float32) * 0.1
+    y = loop_roll(x, RATE)
+    skip = int(0.004 * RATE) + 1                               # the crossfade
+    for start, length in ((0, 2), (2, 2), (4, 1), (5, 1), (6, 0.5), (6.5, 0.5), (7, 0.25), (7.25, 0.25), (7.5, 0.25), (7.75, 0.25)):
+        a, b = round(start * beat), round((start + length) * beat)
+        assert np.allclose(y[a + skip:b], x[skip:b - a], atol=1e-6), start
+    assert len(y) == len(x)
+
+
+def test_a_roll_leaves_the_entry_and_the_song_before_it_alone(tmp_path):
+    """Two mixes that differ only in the roll differ only in the leaving song's last two bars; its voice rolls with it."""
+    song = _song(sections=CHORUSES)
+    audio, voice = {}, {}
+    for name, shape in (("plain", replace(ROLL, roll=False)), ("roll", ROLL)):
+        decks = _pair(song)
+        render(decks, plan(decks, allow_cuts=True, techniques=[shape]), tmp_path / name, master=False)
+        audio[name] = np.load(tmp_path / name / "deck_signals" / "01_a_track.npy")
+        voice[name] = np.load(tmp_path / name / "deck_signals" / "01_a_vocal.npy")
+    out = _pair(song)[0].bar_frames[40]
+    for kind in (audio, voice):
+        moved = np.flatnonzero(np.abs(kind["plain"] - kind["roll"]) > 1e-3)
+        assert out - 2 * BAR <= moved[0] and out - BAR // 2 < moved[-1] < out
 
 
 def _laid(song):

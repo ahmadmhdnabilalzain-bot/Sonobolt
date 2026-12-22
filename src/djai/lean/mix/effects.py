@@ -19,6 +19,9 @@ RISER_PEAK_REL = 1.0      # riser peak = RMS of the outgoing song's previous bar
 CUT_SWEEP_HZ = (40.0, 1800.0)   # ... cutoff rising from / to (the bass leaves first, the echo carries the rest)
 LOW_PASS_HZ = (16000.0, 900.0)  # a blend's low-pass knob on the outgoing song, from / to: the voice still reads at the end
 LOW_PASS_CURVE = 1.0      # ... turned evenly (in octaves)
+# a loop roll over two bars: (beats, times), 4 + 2 + 1 + 1 beats
+ROLL_STEPS = ((2.0, 2), (1.0, 2), (0.5, 2), (0.25, 4))
+ROLL_IN_S, ROLL_OUT_S = 0.001, 0.004
 EFFECT_TAIL_BEATS = 0.0   # how far past the one an effect rings: none, no exception (DJAI-058). ``reason.predict`` reads this
 CUT_SWEEP_XFADE_S = 0.02  # ... dry-to-wet at its start: the filtered start differs from the dry audio for ~15 ms
 DIP_OUT_S = 0.005         # the lift guard's incoming dip is gone this long before the downbeat
@@ -59,6 +62,26 @@ def lp_sweep(x: np.ndarray, rate: int, f0: float = LOW_PASS_HZ[0], f1: float = L
              curve: float = LOW_PASS_CURVE) -> np.ndarray:
     """The low-pass knob turned down across ``x`` (a blend's last bars): ``hp_sweep``'s mirror, the top closes first."""
     return _filter_knob(x, rate, f0, f1, curve, high_pass=False)
+
+
+def loop_roll(x: np.ndarray, rate: int) -> np.ndarray:
+    """``x`` (two bars of four beats, frames x channels) as a DJ's loop roll: its first beats repeated in ever shorter loops
+    (``ROLL_STEPS``), so the last bar tightens into the next song's beat 1. Every repeat starts on the grid with its attack
+    whole; the one before it runs out under it."""
+    x = np.asarray(x, np.float32)
+    beat = len(x) / sum(length * times for length, times in ROLL_STEPS)
+    start, tail = int(ROLL_IN_S * rate), int(ROLL_OUT_S * rate)
+    out, at = np.zeros((len(x) + tail, x.shape[1]), np.float32), 0.0
+    for length, times in ROLL_STEPS:
+        for _ in range(times):
+            a, b = int(round(at * beat)), int(round((at + length) * beat))
+            piece = x[:b - a + tail].copy()
+            if a:
+                piece[:start] *= np.linspace(0.0, 1.0, start, endpoint=False, dtype=np.float32)[:, None]
+            piece[-tail:] *= np.linspace(1.0, 0.0, tail, dtype=np.float32)[:, None]
+            out[a:a + len(piece)] += piece
+            at += length
+    return out[:len(x)]
 
 
 def _filter_knob(x: np.ndarray, rate: int, f0: float, f1: float, curve: float, *, high_pass: bool) -> np.ndarray:
