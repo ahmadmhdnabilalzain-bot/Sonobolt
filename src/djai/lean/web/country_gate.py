@@ -18,6 +18,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 
 from . import geo
+from .blocked_page import TEMPLATE
 from .guards import client_ip
 from .security import BASE_HEADERS
 from .settings import Settings
@@ -26,7 +27,6 @@ from .util import event
 # The payment provider's signed webhook and the health checks. Exact paths: nothing under or beside them is open.
 EXEMPT_PATHS = frozenset({"/api/stripe/webhook", "/health", "/api/health"})
 BLOCKED_DETAIL = "Available in the UAE only. متاح في دولة الإمارات العربية المتحدة فقط."
-BLOCKED_PAGE = Path(__file__).with_name("static") / "blocked.html"
 FONT = Path(__file__).with_name("static") / "site" / "assets" / "fonts" / "host-grotesk.woff2"
 # The page carries its own font and style and asks the server for nothing else (every other file is refused too).
 BLOCKED_HEADERS = {**BASE_HEADERS, "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
@@ -42,7 +42,7 @@ log = logging.getLogger(__name__)
 def blocked_html() -> str:
     """The blocked page with the site's font inside it."""
     font = base64.b64encode(FONT.read_bytes()).decode("ascii")
-    return BLOCKED_PAGE.read_text(encoding="utf-8").replace("{{FONT}}", font)
+    return TEMPLATE.replace("{{FONT}}", font)
 
 
 def refusal(request: Request, settings: Settings) -> str | None:
@@ -74,7 +74,7 @@ def install(app: FastAPI, settings: Settings) -> None:
         if settings.production:
             log.warning("DJAI_ALLOWED_COUNTRIES is not set: the app is open to visitors from every country.")
         return
-    blocked_html()          # a missing page or font stops the start, not the first refused visitor
+    blocked_html()          # a missing font stops the start, not the first refused visitor
     if settings.geoip_db:          # read the table now rather than inside the first request
         for allowed in settings.allowed_countries:
             try:

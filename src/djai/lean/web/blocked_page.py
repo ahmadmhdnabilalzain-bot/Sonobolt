@@ -1,4 +1,9 @@
-<!doctype html>
+"""The page a visitor from outside the allowed countries gets (``country_gate.py``). ``{{FONT}}`` is filled in there.
+
+Here and not in ``static/``: that folder holds only the built site.
+"""
+
+TEMPLATE = '''<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -38,3 +43,4 @@ section+section{border-top:1px solid var(--line);padding-top:40px}
 </main>
 </body>
 </html>
+'''
