@@ -49,3 +49,21 @@ sung phrase, at most 1 bar earlier for a pickup, however long or full its openin
 sung phrase there are at most 9 bars. `file_check` cannot see this, so `groove_build` checks it from the vocal stem and
 reports it as `instrumental_start`. The opening is allowed, and often best, as the source of our intro's loop.
 Songs with no vocals keep their start, or their first full-groove phrase.
+
+## Phrase (DJAI-479)
+
+What the references do: the intro is one 4-bar phrase played twice or one 8-bar phrase, and bar 1 of the intro sits at
+the same place in the chord cycle as the bar where the song enters (12 of 14 measured; ours before this rule: about 18 of
+52, near chance).
+
+1. The loop starts on a phrase line and is 4 or 8 bars long, never 2. Its chords, bar by bar, fit the song's bars after
+   the entry better at shift 0 than at shifts of 1, 2 or 3 bars, or no worse when the song has one chord.
+2. Order of choice: a) the song's own 8 bars that lead straight into the entry, when they carry the groove: no loop and
+   no cut at the switch; b) the song's own 4 bars that lead into the entry, played after the same phrase from elsewhere
+   or after themselves; c) the 4 or 8 bars that lead into a later verse or chorus with the same chords; d) any other
+   phrase that passes rule 1.
+3. No melody is cropped: no lead note, sung or played, is held across the loop's start, its repeat or the switch unless
+   the song itself continues that way. If only cropped melodies exist, the melody is left out: drums and bass carry the
+   intro.
+4. The voice does not come from nowhere: a pickup before the bar line is heard with the song's own music under it, and
+   the last bar leads into it (the song's own lead-in, else a fill or riser). Bars 1 to 7 have no voice.

@@ -542,3 +542,5 @@ Includes track analysis.
 - [ ] DJAI-476 Owner, 21 Dec: for now he hears new test renders before the listening model does.
 - [ ] DJAI-477 Owner, 21 Dec: the engine sees every finished file on a beat grid as DJs do (waveform, grid, kick positions, drift) and acts on it. In progress.
 - [ ] DJAI-478 Owner, 21 Dec: our intro replaces the song's own instrumental opening; the song enters at its first sung phrase. In progress.
+- [ ] DJAI-479 Owner, 22 Dec: three V3 intros rejected (loop cut mid-phrase, melody cropped, voice sudden). Phrase rules added to INTROS-V3. In progress.
+- [ ] DJAI-480 Owner, 22 Dec: parallel work in separate Sonnet sessions, song runs on RunPod. In use.
