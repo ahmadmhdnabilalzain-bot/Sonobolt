@@ -119,3 +119,11 @@ def test_stems_at_a_lower_level_are_brought_to_the_mix():
     got = sc.clean_instrumental(mix, quiet, RATE, a, b, BAR)
     assert got["report"]["stem_gain"] == pytest.approx(1 / 0.7, abs=1e-3)
     assert _db(got["audio"] - want["audio"]) < -60
+
+
+def test_cancel_leak_takes_out_what_the_vocal_stem_explains_and_leaves_the_rest():
+    rng = np.random.default_rng(3)
+    voice, band = (rng.normal(0.0, 0.1, (88200, 2)).astype(np.float32) for _ in range(2))
+    out = sc.cancel_leak(band + 0.6 * voice, voice)
+    assert sc.residue_db(band + 0.6 * voice, voice, 44100) > -10.0 and sc.residue_db(out, voice, 44100) < -20.0
+    assert np.sqrt(np.mean((out - band) ** 2)) < 0.3 * np.sqrt(np.mean(band ** 2))

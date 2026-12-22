@@ -400,9 +400,10 @@ def test_silence_inside_the_intro_gets_the_grooves_own_drums():
 
 
 def test_an_own_intro_the_file_check_finds_too_quiet_is_raised_to_pass_it():
-    song = _song()
-    quiet = 10 ** (-3.6 / 20)
-    groove = _groove(gain=quiet, continuous=True)
+    song = _song(bars=16)
+    song.mix[song.at(8):] *= 10 ** (4.5 / 20)     # near the 4 bars it runs into, far under the 8 the check reads
+    groove = _groove(gain=10 ** (-1.0 / 20), continuous=True)
     assert not gf.level_checks(np.concatenate([groove.audio, song.mix[song.at(4):]]), RATE, BPM, 8)[0].passed
     e = gf.finish(groove, song)
+    assert e.report["level"]["intro_gain_db"] > 0.2
     assert gf.level_checks(e.audio, RATE, BPM, 8)[0].passed
