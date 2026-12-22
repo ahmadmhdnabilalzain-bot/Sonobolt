@@ -2,6 +2,7 @@
 
 from types import SimpleNamespace
 
+
 import numpy as np
 import pytest
 
@@ -493,6 +494,19 @@ def test_a_drumless_song_that_starts_in_silence_gets_the_intros_music_until_it_s
     assert under["report"]["music_carried_s"] == pytest.approx((BAR / 2 + BAR / 8) / RATE, abs=0.05)
     quarter = under["song"][: int(BAR / 2)].reshape(2, -1)
     assert np.sqrt((quarter**2).mean(axis=1)).min() > 0.02                  # no hole before the song starts
+
+
+def test_the_carried_music_is_under_way_at_the_entry():
+    song = make_song(40, lambda k: ("bass", "other") + (("vocals",) if k >= 5 else ()))
+    for x in (song.mix, *song.stems.values()):
+        x[song.at(4) : song.at(4) + int(BAR / 2)] = 0.0
+    n = np.arange(int(2 * BAR))
+    music = np.repeat((0.2 * np.cos(2 * np.pi * 220 * n / RATE)).astype(np.float32)[:, None], 2, axis=1)     # loud at frame 0
+    layer, report, at = np.zeros_like(song.mix), {}, song.at(4)
+    gl._carry_music(layer, song, SimpleNamespace(audio=music, entry_bar=4), report)
+    lead = int(gl.CARRY_LEAD_S * RATE)
+    assert np.array_equal(layer[at - lead : at], music[-lead:]) and np.array_equal(layer[at : at + 100], music[:100])
+    assert not layer[: at - lead].any()
 
 
 def test_a_long_near_silent_start_is_replaced_by_full_bars_of_the_song():

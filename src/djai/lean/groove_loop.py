@@ -797,9 +797,13 @@ def beat_under(song: Song, groove: Groove) -> dict:
     return {"intro": intro, "song": layer, "report": under["report"]}
 
 
+CARRY_LEAD_S = 0.06  # more than ``groove_build.beat_from_entry`` keeps before the entry
+
+
 def _carry_music(layer: np.ndarray, song: Song, groove: Groove, report: dict) -> None:
     """A song without drums may start its entry bar in silence, where a made beat leaves holes between its hits. The
-    intro's own music then goes on (its repeat) into ``layer`` until the song sounds, fading out over half a beat."""
+    intro's own music then goes on (its repeat) into ``layer`` until the song sounds, fading out over half a beat. It is
+    under way at the entry, not started there: the join has left the intro by then, and a start on the line would click."""
     beat = int(round(song.bar / BEATS))
     at, frame = song.at(groove.entry_bar), int(0.01 * song.rate)
     heard = _mono(song.mix[at : at + int(round(song.bar))])
@@ -812,6 +816,9 @@ def _carry_music(layer: np.ndarray, song: Song, groove: Groove, report: dict) ->
     tail = groove.audio[:n].copy()
     tail[silent:] *= np.linspace(1.0, 0.0, len(tail) - silent, dtype=np.float32)[:, None]
     layer[at : at + n] += tail
+    lead = min(at, int(CARRY_LEAD_S * song.rate), len(groove.audio))
+    if lead:
+        layer[at - lead : at] += groove.audio[-lead:]
     report["music_carried_s"] = round(n / song.rate, 2)
 
 
