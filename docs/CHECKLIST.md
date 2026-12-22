@@ -575,3 +575,4 @@ Includes track analysis.
 - [x] DJAI-508 Owner, 22 Dec: 37b and 38b are better; confirm that the first grid line of 38b is on the kick (measured: 0.4 ms).
 - [x] DJAI-509 Owner, 22 Dec: 15b is better than 15a and replaces it; 12b is good.
 - [ ] DJAI-510 Owner, 22 Dec: fully automated, nobody listens to orders. Every correction is a general rule; his verdicts become a test set for the checks and the reviewing agent; measured on unseen songs; the agent repairs and rechecks alone.
+- [ ] DJAI-511 Owner, 22 Dec: songs 02 and 43 accepted; song 03 rejected: find the cause and fix it as a rule.
