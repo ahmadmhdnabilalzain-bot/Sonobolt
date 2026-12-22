@@ -823,7 +823,8 @@ def measure(
 ) -> dict:
     """The finding with ``status`` (confirmed / not confirmed / only audible), the numbers and the place found by code.
 
-    The model's place is searched first (+-2 bars); if nothing is there the whole intro is searched and a hit says so.
+    The model's place is searched first (+-2 bars); if nothing is there, or that place is in the song, the whole intro is
+    searched and a hit says so.
     """
     mono = audio_io.to_mono(audio)
     vocals = None if vocals is None else audio_io.to_mono(vocals)
@@ -834,7 +835,7 @@ def measure(
         min(whole[1], claimed + 2 * geo.bar_s),
     )
     result = check(
-        finding["type"], mono, geo, near if near[1] > near[0] else whole, rate, vocals
+        finding["type"], mono, geo, near if geo.switch_s - near[0] >= geo.beat_s else whole, rate, vocals
     )
     moved = False
     if not (result and result["hit"]):

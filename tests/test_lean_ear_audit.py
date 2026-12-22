@@ -399,3 +399,12 @@ def test_a_silent_vocal_stem_is_not_a_leftover_vocal_where_the_beat_stops():
     sung = silent.copy()
     sung[int(GEO.at(3) * SR) : int(GEO.at(4) * SR)] = 0.1
     assert [(f["type"], f["bar"]) for f in ea.screen(x, GEO, vocals=sung)] == [("leftover_vocal", 3)]
+
+
+@pytest.mark.parametrize("bar", [5, 10, 11, 12, 16])
+def test_the_songs_own_singing_never_confirms_a_leftover_vocal(bar):
+    x = loop(20)
+    vocals = np.zeros((len(x), 2), np.float32)
+    vocals[int(GEO.switch_s * SR) + 200 :] = 0.1
+    assert ea.measure(finding("leftover_vocal", bar), x, GEO, vocals=vocals)["status"] == "not confirmed"
+    assert ea.measure(finding("off_beat", bar), x, GEO)["status"] == "not confirmed"
