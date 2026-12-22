@@ -24,7 +24,7 @@ from pathlib import Path
 import numpy as np
 from scipy.fft import next_fast_len
 from scipy.ndimage import minimum_filter1d, uniform_filter1d
-from scipy.signal import butter, find_peaks, resample_poly, sosfiltfilt
+from scipy.signal import butter, find_peaks, istft, resample_poly, sosfiltfilt, stft
 
 from . import sounds
 from .genre_match import family_of
@@ -78,6 +78,11 @@ GHOST_HATS = 4.0  # hats a bar in the bars to cover: under this they are not a p
 GHOST_KICKS = 1.0  # with this many kicks a bar the song's own drums there are a beat, which ours would double
 GHOST_LEFT_DB = -24.0  # 52 songs: taken-out hats that still sound in the music read -18.7 to -21.1 dB, clean ones under -24
 GHOST_MASK_DB = -6.0  # borrowed hats this near the song's own cover what is left of them
+EFFECT_ON_GRID = 0.7  # share of hits near a 16th: 0.90 and 1.00 for real hats, 0.44 for a camera shutter (chance: 0.4)
+EFFECT_NEAR = 0.2  # near: within this share of a 16th of where the hits usually fall
+CLEAN_FROM_HZ = 1000.0  # what is left of an effect is taken out of the music above this
+CLEAN_BIN = 0.25  # ... in the bins where the effect is at least this share of the music
+CLEAN_AROUND_S = 0.4  # ... down to the usual level of the music this near on both sides
 FILL_HITS = 3  # drum hits in the last half bar before the entry that count as the song's own fill
 JOIN_S = 0.005
 SHIFT_MAX_S = 0.04  # borrowed bars are moved at most this far to the timing of the drums at the entry
@@ -1161,7 +1166,8 @@ def _borrow(song: Song, run: list[int], donors: list[int]) -> np.ndarray:
 def _hats_left_behind(song: Song, start: int, layer: np.ndarray) -> dict | None:
     """Facts when the song's own hats under ``layer`` cannot be taken out cleanly: the drum stem holds a busy hat
     pattern without a kick, the same hats still sound in the music without the drum stem, and the borrowed beat plays
-    nothing over them. Taking the stem out then leaves a thin copy of the pattern beside our beat (DJAI-497)."""
+    nothing over them. Taking the stem out then leaves a thin copy of the pattern beside our beat (DJAI-497).
+    ``effect``: the hits do not follow the 16ths, so they are a sound effect (a camera shutter) and no hats (DJAI-498)."""
     rate, w, end = song.rate, int(0.05 * song.rate), start + len(layer)
     drums, bars = _mono(song.stems["drums"]), len(layer) / song.bar
 
@@ -1186,7 +1192,40 @@ def _hats_left_behind(song: Song, start: int, layer: np.ndarray) -> dict | None:
     left, ours = beside(music), beside(layer)
     if left < GHOST_LEFT_DB or ours > GHOST_MASK_DB:
         return None
-    return {"hats_per_bar": round(len(at) / bars, 1), "left_in_music_db": round(left, 1), "beat_over_them_db": round(ours, 1)}
+    onsets = _Drums(song.stems["drums"][start:end], rate).onsets("hat")[0]
+    onsets = onsets[[bool(np.abs(at - t).min() < w) for t in onsets]]
+    place = np.exp(2j * np.pi * onsets / (song.bar / STEPS))
+    off = np.abs(np.angle(place * np.conj(place.mean()))) / (2 * np.pi)
+    on_grid = float(np.mean(off < EFFECT_NEAR)) if len(off) else 1.0
+    return {"hats_per_bar": round(len(at) / bars, 1), "left_in_music_db": round(left, 1),
+            "beat_over_them_db": round(ours, 1), "on_grid": round(on_grid, 2), "effect": on_grid < EFFECT_ON_GRID}
+
+
+def _left_of_effect(music: np.ndarray, drums: np.ndarray, rate: int) -> np.ndarray:
+    """What is still in ``music`` of the effect that ``drums`` holds, to be taken out: while the effect sounds, each bin
+    it reaches above ``CLEAN_FROM_HZ`` comes down to the usual level of the music just before and after."""
+    size, hop = 2048, 512
+    freq, _, d = stft(_mono(drums), rate, nperseg=size, noverlap=size - hop)
+    d, high = np.abs(d), freq >= CLEAN_FROM_HZ
+    level = np.sqrt((d[high] ** 2).sum(axis=0))
+    busy = level > np.percentile(level, 99) * 10 ** (GHOST_HIT_DB / 20)
+    busy = np.convolve(busy, np.ones(3), "same") > 0            # the frames beside a hit hold a part of it
+    around = int(CLEAN_AROUND_S * rate / hop)
+    out = np.zeros_like(music)
+    for ch in range(music.shape[1]):
+        _, _, m = stft(music[:, ch], rate, nperseg=size, noverlap=size - hop)
+        size_m, keep = np.abs(m), np.ones(m.shape)
+        for k in np.flatnonzero(busy):
+            near = np.arange(max(k - around, 0), min(k + around + 1, m.shape[1]))
+            calm = near[~busy[near]]
+            if len(calm) < 3:
+                continue
+            usual = np.median(size_m[:, calm], axis=1)
+            hit = high & (d[:, k] > CLEAN_BIN * size_m[:, k]) & (size_m[:, k] > usual)
+            keep[hit, k] = usual[hit] / size_m[hit, k]
+        _, left = istft(m * (1.0 - keep), rate, nperseg=size, noverlap=size - hop)
+        out[:, ch] = np.pad(left, (0, max(len(out) - len(left), 0)))[: len(out)]
+    return out
 
 
 def _timing_shift(song: Song, donor_bar: int, entry: int) -> int:
@@ -1215,7 +1254,7 @@ def underlay(song: Song, bars: list[int], *, phase_bar: int | None = None, libra
 
     Sparse drums the song has in those bars are replaced, not doubled: the layer takes the own drum stem out where
     ours sounds, so mix plus layer is the mix without its drums plus the borrowed groove. Hats that cannot be taken
-    out cleanly stay whole (``_hats_left_behind``).
+    out cleanly stay whole (``_hats_left_behind``); an effect that ignores the beat goes, with what is left of it.
 
     ``phase_bar`` (the bar verse 1 starts on) sets the phrase grid and takes the donor nearest the bars it covers;
     without it both follow the drums' own entry."""
@@ -1301,9 +1340,15 @@ def underlay(song: Song, bars: list[int], *, phase_bar: int | None = None, libra
             gain = 10 ** (-UNDER_DONOR_DB / 20)
         kept = _hats_left_behind(song, start - lead, layer[:span] * gain) if donor else None
         if kept:
-            replaced[:] = 0
-            info["own_hats_kept"] = kept
+            info["own_effect_removed" if kept["effect"] else "own_hats_kept"] = kept
+            if not kept["effect"]:
+                replaced[:] = 0
         own = song.stems["drums"][start - lead : end] * replaced[:, None]
+        if kept and kept["effect"]:
+            music = song.mix[start - lead : end] - song.stems["drums"][start - lead : end]
+            if "vocals" in song.stems:
+                music = music - song.stems["vocals"][start - lead : end]
+            own = own + _left_of_effect(music, song.stems["drums"][start - lead : end], rate) * replaced[:, None]
         layer = _under_ceiling(song.mix[start - lead : end] - own,
                                (layer[: end - start + lead] * gain).astype(np.float32), rate)
         out[start - lead : end] += layer - own

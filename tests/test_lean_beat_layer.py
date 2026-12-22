@@ -233,6 +233,34 @@ def test_own_hats_that_leave_a_copy_in_the_music_stay_whole(left, kick, kept):
         assert np.abs(out["audio"][a:b]).max() > 0.05
 
 
+def test_an_effect_that_ignores_the_beat_is_taken_out_with_what_is_left_of_it_in_the_music():
+    """Song 21: a camera shutter in the opening, most of it in the drum stem and a thin copy in the music."""
+    song = _late_drums()
+    line, rng = song.at(8), np.random.default_rng(5)
+    clicks = np.zeros((line, 2), np.float32)
+    sound = (rng.normal(0, 0.3, 3000) * np.exp(-np.arange(3000) / 900))[:, None].astype(np.float32)
+    at = np.sort(rng.uniform(0, line - 4000, 48)).astype(int)
+    for a in at:
+        clicks[a : a + 3000] += sound
+    drums = song.stems["drums"].copy()
+    drums[:line] = clicks
+    song.stems["drums"] = drums
+    other = next(k for k in song.stems if k not in ("drums", "bass", "vocals"))
+    pure = song.mix[:line] - _late_drums().stems["drums"][:line]
+    music = song.stems[other].copy()
+    music[:line] += 0.12 * clicks
+    song.stems[other] = music
+    song.mix = sum(song.stems.values())
+    out = bl.underlay(song, list(range(8)))
+    run = out["report"]["runs"][0]
+    assert run["own_effect_removed"]["on_grid"] < bl.EFFECT_ON_GRID and "own_hats_kept" not in run
+    left = bl._left_of_effect(song.mix[:line] - drums[:line], drums[:line], RATE)
+    after = bl._band(bl._mono(song.mix[:line] - drums[:line] - left - pure), RATE, 7000.0, None)
+    before = bl._band(bl._mono(0.12 * clicks), RATE, 7000.0, None)
+    assert np.std(after) < 0.35 * np.std(before)
+    np.testing.assert_allclose(out["audio"][line:], 0, atol=1e-6)
+
+
 def test_bars_without_a_kick_are_thin_and_alternating_bars_are_no_break():
     song = _song(bars=16)
     low = bl._band(bl._mono(song.stems["drums"]), RATE, 35.0, 130.0)
