@@ -120,6 +120,17 @@ def test_auto_leads_in_with_the_songs_own_bar_else_a_riser():
     assert e.report["shape"] == "riser" and "riser" in e.report["ending"]
 
 
+def test_a_bar_in_which_the_song_stops_does_not_lead_in():
+    stops = _song()
+    for x in stops.stems.values():
+        x[4 * BAR - BEAT : 4 * BAR] = 0.0
+    stops.mix = sum(stops.stems.values()).astype(np.float32)
+    e = gf.finish(_groove(gain=0.7), stops)
+    assert e.report["shape"] == "straight"
+    last = [gf._db(e.audio[e.entry - k * BEAT : e.entry - (k - 1) * BEAT]) for k in (4, 3, 2, 1)]
+    assert max(last) - min(last) < 6                               # the groove plays on to the switch
+
+
 def test_a_pickup_comes_with_the_songs_own_music():
     song = _song()
     tone = (0.2 * np.sin(2 * np.pi * 440 * np.arange(2 * BEAT) / RATE)).astype(np.float32)

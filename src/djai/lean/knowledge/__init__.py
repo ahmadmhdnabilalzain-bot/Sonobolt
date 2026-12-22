@@ -15,6 +15,7 @@ An entry:
 * ``listen_for``  how to hear that it is wrong, and that the fix worked
 * ``basis``     one of ``BASES``: how the entry is known, strongest first
 * ``source``    a link, a DJAI number, or a document of this repository
+* ``styles``    optional: any of ``STYLES``, for an entry that holds for those kinds of song only
 * ``cases``     optional: what the owner accepted or rejected, without a title
 
 Limits: an entry is advice in words. Only ``owner`` entries were judged by his ear, on a phone speaker (DJAI-495)."""
@@ -27,6 +28,7 @@ from pathlib import Path
 
 FOLDER = Path(__file__).parent / "topics"
 STAGES = ("intro", "mix", "effects", "scratch", "mastering", "analysis", "genre")
+OPTIONAL = {"styles", "cases"}
 BASES = ("owner", "measured", "standard", "practice", "judgement")
 SYMPTOMS = {
     "abrupt_change": "the sound world changes at once", "cut_phrase": "a melody, word or phrase is cut short",
@@ -39,6 +41,12 @@ SYMPTOMS = {
     "key_clash": "harmonies rub", "stray_sound": "a sound that belongs to nothing", "dull": "nothing happens, no tension",
     "too_long": "too long before something happens", "effect_too_loud": "an effect covers the music",
     "effect_unmotivated": "an effect with no reason", "sounds_artificial": "sounds processed or machine-made"}
+STYLES = frozenset({
+    "afrobeats", "amapiano", "arabic", "ballad", "dabke", "dancehall", "disco", "drum and bass",
+    "dubstep", "edm", "eighties", "funk", "hip hop", "house", "iraqi", "khaleeji",
+    "maghrebi", "mahraganat", "moombahton", "pop", "punjabi", "reggaeton", "rnb", "rock",
+    "seventies", "shaabi", "soul", "techno", "trap"})
+WIDER = {"arabic": ("khaleeji", "mahraganat", "shaabi", "dabke", "iraqi", "maghrebi")}     # what holds for the first holds for these
 CHECKS = frozenset({
     "one_tempo", "beat_one", "switch_on_bar", "switch_timing", "intro_level", "intro_bass", "intro_steady", "intro_phrase",
     "intro_crop", "intro_end", "intro_gaps", "intro_vocal", "song_gaps", "ending", "clicks", "true_peak", "mono_bass",
@@ -57,6 +65,7 @@ class Entry:
     listen_for: str
     basis: str
     source: str
+    styles: tuple[str, ...] = ()
     cases: tuple[str, ...] = ()
 
     @property
@@ -70,15 +79,17 @@ def _entry(raw: dict, topic: str) -> Entry:
     known = {f.name for f in fields(Entry)}
     if wrong := set(raw) - known:
         raise ValueError(f"{topic}: {name}: unknown field {sorted(wrong)}")
-    if missing := known - {"cases"} - set(raw):
+    if missing := known - OPTIONAL - set(raw):
         raise ValueError(f"{topic}: {name}: missing {sorted(missing)}")
     entry = Entry(**{k: tuple(v) if isinstance(v, list) else v for k, v in raw.items()})
     if entry.topic != topic:
         raise ValueError(f"{topic}: {name}: the id must start with the topic")
-    if empty := [k for k in known - {"unless", "cases"} if not getattr(entry, k)]:
+    if empty := [k for k in known - OPTIONAL - {"unless"} if not getattr(entry, k)]:
         raise ValueError(f"{topic}: {name}: empty {sorted(empty)}")
     if bad := (set(entry.stages) - set(STAGES)) | (set(entry.symptoms) - set(SYMPTOMS) - CHECKS):
         raise ValueError(f"{topic}: {name}: unknown stage or symptom {sorted(bad)}")
+    if bad := set(entry.styles) - STYLES:
+        raise ValueError(f"{topic}: {name}: unknown style {sorted(bad)}")
     if entry.basis not in BASES:
         raise ValueError(f"{topic}: {name}: unknown basis {entry.basis!r}")
     return entry
@@ -98,13 +109,19 @@ def pool() -> tuple[Entry, ...]:
     return entries
 
 
-def look_up(stage: str, symptoms=(), limit: int = 12) -> list[Entry]:
+def look_up(stage: str, symptoms=(), limit: int = 12, *, styles=()) -> list[Entry]:
     """The entries of ``stage`` that share a symptom, those that share most first, then by basis (the owner's word leads).
-    Without symptoms: every entry of the stage, by basis. An unknown name raises: a silent miss would read as no advice."""
+    Without symptoms: every entry of the stage, by basis. ``styles`` is what the song is known to be: an entry for one kind
+    of song is given only when that kind is named, so advice for another genre never comes unasked. An unknown name
+    raises: a silent miss would read as no advice."""
     asked = {symptoms} if isinstance(symptoms, str) else set(symptoms)
-    if stage not in STAGES or (unknown := asked - set(SYMPTOMS) - CHECKS):
-        raise ValueError(f"unknown stage or symptom: {stage if stage not in STAGES else sorted(unknown)}")
-    found = [(len(asked & set(e.symptoms)), e) for e in pool() if stage in e.stages]
+    kinds = {styles} if isinstance(styles, str) else set(styles)
+    unknown = ({stage} - set(STAGES)) | (asked - set(SYMPTOMS) - CHECKS) | (kinds - STYLES)
+    if unknown:
+        raise ValueError(f"unknown stage, symptom or style: {sorted(unknown)}")
+    kinds |= {wide for wide, narrow in WIDER.items() if kinds & set(narrow)}
+    found = [(len(asked & set(e.symptoms)), e) for e in pool()
+             if stage in e.stages and (not e.styles or kinds & set(e.styles))]
     found = [(n, e) for n, e in found if n or not asked]
     return [e for _, e in sorted(found, key=lambda x: (-x[0], BASES.index(x[1].basis), x[1].id))][:limit]
 

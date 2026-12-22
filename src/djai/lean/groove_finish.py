@@ -82,6 +82,7 @@ MAX_INTRO_GR_DB = 3.0  # the intro may not be limited by more than this
 SETTLE_MS = 20.0  # the gain is back at 1 by the switch: no release tail into the song
 
 LEAD_LEVEL_DB = -10.0  # the song's bar before the entry this close to the groove can lead in
+LEAD_STOP_DB = -20.0  # a beat of that bar this far under the groove is a dead stop (accepted intros: -16 at the lowest)
 LEAD_DRUMS_DB = -12.0  # ... under this its own drums do not keep the beat, so the groove's are laid under it
 BEAT_FLOOR_DB = -50.0  # a drum layer quieter than this is no beat
 LEAD_EARLY_VOICE_DB = -20.0  # voice before the pickup this far under that bar: left out of the lead-in
@@ -406,6 +407,7 @@ def facts(groove: Groove, song: Song) -> dict:
         "pickup_beats": float(np.clip(groove.report.get("pickup_beats") or 0.0, 0.0, PICKUP_MAX_BEATS)),
         "lead_level_db": None,
         "lead_drums_db": None,
+        "lead_quietest_beat_db": None,
         "beat_to_lay": _db(beat_under(groove, bar)) > BEAT_FLOOR_DB,
         "mix_lift_db": round(_k_db(after, rate) - _k_db(own, rate), 1),
         "song_lufs": round(_k_db(after, rate) + 2.32, 1),
@@ -413,12 +415,16 @@ def facts(groove: Groove, song: Song) -> dict:
     if line >= bar:
         f["lead_level_db"] = round(_k_db(song.mix[line - bar : line], rate) - _k_db(own, rate), 1)
         f["lead_drums_db"] = round(_db(song.stems["drums"][line - bar : line]) - _db(drums), 1)
+        beats = np.array_split(song.mix[line - bar : line], BEATS)
+        f["lead_quietest_beat_db"] = round(min(_db(x) for x in beats) - _db(own), 1)
     return f
 
 
 def lead_in_ok(f: dict) -> bool:
-    """The song's own bar before the entry is there and not silent, and the beat goes on: its own or the groove's."""
+    """The song's own bar before the entry is there, never falls silent (no silent beat, DJAI-405), and the beat goes
+    on: its own or the groove's."""
     return (f["lead_level_db"] is not None and f["lead_level_db"] >= LEAD_LEVEL_DB
+            and f["lead_quietest_beat_db"] >= LEAD_STOP_DB
             and (f["lead_drums_db"] >= LEAD_DRUMS_DB or f["beat_to_lay"]))
 
 

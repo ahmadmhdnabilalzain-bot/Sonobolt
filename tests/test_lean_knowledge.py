@@ -49,6 +49,18 @@ def test_a_look_up_gives_what_shares_most_symptoms_then_the_owners_word():
     assert bases == sorted(bases)
 
 
+def test_advice_for_one_kind_of_song_comes_only_when_that_kind_is_named():
+    def ids(*styles):
+        return {e.id for e in kn.look_up("intro", limit=999, styles=styles)}
+
+    assert not [i for i in ids() if i.startswith("genres.")]
+    assert "genres.trap-added-drums" in ids("trap") and "genres.arabic-pitch" not in ids("trap")
+    assert {"genres.khaleeji-three-three-two", "genres.arabic-pitch"} <= ids("khaleeji")      # Khaleeji is Arabic too
+    assert "genres.khaleeji-three-three-two" not in ids("arabic")
+    with pytest.raises(ValueError, match="polka"):
+        kn.look_up("intro", styles="polka")
+
+
 def test_an_unknown_question_is_an_error_not_an_empty_answer():
     with pytest.raises(ValueError, match="nonsense"):
         kn.look_up("intro", "nonsense")

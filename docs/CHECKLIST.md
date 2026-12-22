@@ -578,4 +578,4 @@ Includes track analysis.
 - [ ] DJAI-511 Owner, 22 Dec: songs 02 and 43 accepted; song 03 rejected: find the cause and fix it as a rule.
 - [ ] DJAI-512 The agent judges and adjusts each song by listening (Gemini) plus the engine's measurements, comparing several versions; rules are only the floor.
 - [ ] DJAI-513 One organised knowledge pool (rule, reason, when it applies, certainty, fix, judged examples) that the reviewing agent looks up for every judgement; today no agent does.
-- [ ] DJAI-514 Research public guides and fill the knowledge pool (`src/djai/lean/knowledge/topics/`), topic by topic, each entry with its source.
+- [x] DJAI-514 Research public guides and fill the knowledge pool (`src/djai/lean/knowledge/topics/`), topic by topic, each entry with its source. First fill 22 Dec: 266 entries in 11 topics; 228 of the 260 new ones checked against their source, 48 are marked as our own judgement. A standing permission: more is added as gaps show.
