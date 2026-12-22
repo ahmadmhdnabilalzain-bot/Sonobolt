@@ -102,6 +102,29 @@ def test_loudest_part_is_the_mix_point():
     assert [(o["start_bar"], o["end_bar"]) for o in out["occurrences"]] == [(24, 32), (48, 56)]
 
 
+def test_the_loudest_opening_is_left_as_lead_in():
+    from djai.lean.sections import loudest_phrases
+    db = np.full(48, -20.0)
+    db[0:8] = -5.0
+    db[24:32] = db[32:40] = -10.0
+    out = loudest_phrases({"mix_db": db, "nbars": 48}, 0)
+    assert [o["start_bar"] for o in out["occurrences"]] == [24, 32]
+
+
+def test_a_sung_entry_with_too_few_words_falls_back_to_level(monkeypatch):
+    """Under 30 words there are no lyrics to search by: no repeated section, or only ones before the entry, is not a
+    refusal."""
+    from djai.lean import sections as S
+    n = 48
+    feat = {"chroma": np.ones((n, 48)) / np.sqrt(48), "mix_db": np.zeros(n), "vocal_active": np.ones(n, bool), "nbars": n}
+    few = [["la"]] * 29 + [[] for _ in range(n - 29)]
+    assert S.mix_points(feat, few, cue=0)["evidence"] == "energy_only"
+    early = {"occurrences": [{"start_bar": 0, "end_bar": 8}], "evidence": "chroma_energy", "window_bars": 8}
+    monkeypatch.setattr(S, "find_choruses", lambda *a, **k: early)           # only before the entry: trimmed away
+    out = S.mix_points(feat, few, cue=16)
+    assert out["evidence"] == "energy_only" and out["occurrences"][0]["start_bar"] == 24
+
+
 def test_a_sung_song_keeps_its_old_search_and_old_refusal(monkeypatch):
     """With a vocal entry and words, a failed chorus search still fails: nothing is invented for it."""
     from djai.lean import sections as S
