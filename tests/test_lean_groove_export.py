@@ -260,3 +260,14 @@ def test_a_failed_export_leaves_no_file(tmp_path, monkeypatch):
     with pytest.raises(RuntimeError, match="boom"):
         groove_export.export(_edit(_noise(1.0, 0.1)), source, tmp_path / "out", recheck=False)
     assert list((tmp_path / "out").iterdir()) == []
+
+
+@pytest.mark.parametrize("bad", ["nan", "silent", "empty"])
+def test_broken_audio_is_refused_by_name(tmp_path, bad):
+    audio = _noise(1.0, 0.1)
+    if bad == "nan":
+        audio[500] = np.nan
+    audio = audio * 0 if bad == "silent" else audio[:0] if bad == "empty" else audio
+    with pytest.raises(ValueError, match="edit audio"):
+        groove_export.export(_edit(audio), _source(tmp_path, cover=False), tmp_path / "out", recheck=False)
+    assert not list((tmp_path / "out").glob("*"))

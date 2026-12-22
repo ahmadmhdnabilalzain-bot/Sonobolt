@@ -193,12 +193,9 @@ def export(
     if target.exists() and target.samefile(source):  # original audio is never overwritten, whatever the spelling
         target = target.with_name(f"{target.stem} (Intro).mp3")
     audio = np.asarray(edit.audio, np.float32)
-    peak = float(np.max(np.abs(audio))) if len(audio) else 0.0
-    trim_db = (
-        min(0.0, CEILING_DBTP - TRIM_MARGIN_DB - 20 * np.log10(peak))
-        if peak > 0
-        else 0.0
-    )
+    if not (np.isfinite(audio).all() and np.any(audio)):
+        raise ValueError("the edit audio is empty, silent or holds NaN: no file written")
+    trim_db = min(0.0, CEILING_DBTP - TRIM_MARGIN_DB - 20 * np.log10(float(np.abs(audio).max())))
     cover = bool(found.get("cover"))
     # built aside and moved in whole: a failure leaves nothing that looks like a delivery
     with tempfile.TemporaryDirectory(dir=out_dir, prefix=".export-") as tmp:
