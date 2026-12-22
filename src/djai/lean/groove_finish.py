@@ -1324,7 +1324,7 @@ def ending(shape: str, added: dict) -> str:
 def _measure(audio: np.ndarray, rate: int, bpm: float, entry: int, bar: float, pre: int) -> tuple[dict, dict]:
     """The finished file's intro against its own song: the numbers, and which limits are not met."""
     n = int(round(bar))
-    bars = (entry - pre) // n
+    bars = int(round((entry - pre) / bar))  # ``n`` is rounded up for some tempos: eight bars would read as seven
     intro = levels(audio[pre : max(pre + n, entry - n)], rate)
     refs = references(audio, entry, bar, rate)
     after = levels(audio[entry : entry + int(round(LEVEL_AFTER_BARS * bar))], rate)
