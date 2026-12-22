@@ -3,7 +3,8 @@
 "High resolution" is defined here as the spec does: the standard ``detail`` level is 150 columns per second
 (6.7 ms, DJ-software detail); the optional finer level ``detail_hi`` is 300 per second (3.3 ms). Both sit beside
 the 1,200-column ``overview``. Each column is three bands (low <150 Hz, mid 150-2500 Hz, high >2500 Hz) x
-(rms, peak) as uint8 against one scale for the track. Band levels are physical filter output, not loudness.
+(rms, peak) as uint8 against one scale for the track. Band levels are physical filter output (causal filters, so no band shows
+before its sound; see ``waveform``), not loudness.
 
 Size cap (``waveform.size_cap_bytes``): 6 B x (1,200 + 150 x seconds [+ 300 x seconds]) raw. The finer level is
 only built for tracks up to ``HIGH_RES_MAX_S`` (10 min). The record block points at the file and states

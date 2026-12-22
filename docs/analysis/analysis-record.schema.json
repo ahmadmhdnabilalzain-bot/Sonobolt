@@ -1250,6 +1250,362 @@
         }
       ]
     },
+    "vocals": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/status_block"
+        },
+        {
+          "type": "object",
+          "required": [
+            "status",
+            "reason",
+            "source",
+            "quality",
+            "spans",
+            "bar_share",
+            "share",
+            "method"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "ok",
+                "uncertain"
+              ]
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            },
+            "source": {
+              "enum": [
+                "vocal_stem",
+                "mix"
+              ]
+            },
+            "quality": {
+              "enum": [
+                "normal",
+                "lower"
+              ]
+            },
+            "spans": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "start_s",
+                  "end_s",
+                  "level"
+                ],
+                "properties": {
+                  "start_s": {
+                    "type": "number"
+                  },
+                  "end_s": {
+                    "type": "number"
+                  },
+                  "start_bar": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "end_bar": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "level": {
+                    "enum": [
+                      "soft",
+                      "normal",
+                      "loud"
+                    ]
+                  },
+                  "level_db": {
+                    "type": "number"
+                  },
+                  "score": {
+                    "type": "number"
+                  }
+                }
+              }
+            },
+            "bar_share": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            "share": {
+              "type": "number"
+            },
+            "score_kind": {
+              "const": "heuristic"
+            },
+            "method": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "cues": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/status_block"
+        },
+        {
+          "type": "object",
+          "required": [
+            "status",
+            "reason",
+            "hot",
+            "memory",
+            "loops",
+            "mix_in",
+            "mix_out",
+            "fade_in",
+            "fade_out",
+            "method"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "ok",
+                "uncertain"
+              ]
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            },
+            "hot": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "slot",
+                  "name",
+                  "time_s",
+                  "bar",
+                  "beat",
+                  "reason"
+                ],
+                "properties": {
+                  "slot": {
+                    "type": "string",
+                    "pattern": "^[A-H]$"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "time_s": {
+                    "type": "number"
+                  },
+                  "bar": {
+                    "type": "integer"
+                  },
+                  "beat": {
+                    "type": "number"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "memory": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "time_s",
+                  "bar",
+                  "beat",
+                  "reason"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "time_s": {
+                    "type": "number"
+                  },
+                  "bar": {
+                    "type": "integer"
+                  },
+                  "beat": {
+                    "type": "number"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "loops": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "start_s",
+                  "end_s",
+                  "start_bar",
+                  "bars",
+                  "reason"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "start_s": {
+                    "type": "number"
+                  },
+                  "end_s": {
+                    "type": "number"
+                  },
+                  "start_bar": {
+                    "type": "integer"
+                  },
+                  "bars": {
+                    "enum": [
+                      4,
+                      8,
+                      16
+                    ]
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "mix_in": {
+              "type": [
+                "object",
+                "null"
+              ]
+            },
+            "mix_out": {
+              "type": [
+                "object",
+                "null"
+              ]
+            },
+            "fade_in": {
+              "type": [
+                "object",
+                "null"
+              ]
+            },
+            "fade_out": {
+              "type": [
+                "object",
+                "null"
+              ]
+            },
+            "method": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "autogain": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/status_block"
+        },
+        {
+          "type": "object",
+          "required": [
+            "status",
+            "reason",
+            "integrated_lufs",
+            "gain_db",
+            "method"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "ok",
+                "uncertain"
+              ]
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            },
+            "integrated_lufs": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "sample_peak_dbfs": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "true_peak_dbtp": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "target_lufs": {
+              "type": "number"
+            },
+            "gain_db": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "ceiling_dbtp": {
+              "type": "number"
+            },
+            "peak_limited": {
+              "type": "boolean"
+            },
+            "method": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "block_status": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "status",
+          "reason"
+        ],
+        "properties": {
+          "status": {
+            "enum": [
+              "ok",
+              "uncertain",
+              "not_run",
+              "failed"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
     "qa": {
       "type": "object",
       "required": [
