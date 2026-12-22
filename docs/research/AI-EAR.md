@@ -134,6 +134,22 @@ Run each on the frozen prompt, log every answer, shuffle order, never tell the m
 Also cheap if the endpoint allows it: a lower reasoning effort on experiment 6's prompt. Price is nearly all thinking; keep
 it only if the verdicts do not get worse.
 
+### Results so far (22 Dec 2026)
+
+* **Experiment 0.** The records of 32 of the 33 files were still there. **Every failed file failed on what the code's
+  sweep measured; the model's own claims failed none** (it made claims on 3 files, all refuted by the numbers or left as
+  "cannot tell"). The sweep caught 4 of 8 rejected files and failed 10 of 24 accepted ones: balanced accuracy 54 %, a coin.
+  So the table above measured our code, not the model. Since then the sweep's findings are noted and no longer fail a file
+  or cause a rebuild (``ear_audit.SCREEN_FAILS``); clicks, level and bass stay with ``file_check``.
+* **Experiment 6, first part** (prompt and sample fixed before the run; 10 rejected, 10 accepted; 2.02 USD, about 0.10 per
+  file). "Describe each bar, then say what would bother you" refused 5 of 10 rejected and 4 of 10 accepted files (Fisher
+  one-sided p = 0.50): **no evidence that it can judge a file alone.** What it did well: it named the real fault of one
+  file exactly, and it reasons about phrase lengths (3 + 3 + 2 bars, a part one bar out), which no file check of ours
+  catches. It never noticed a stray hi-hat, too full a melody in one case, or a voice that comes in suddenly.
+* **The same answers read as a choice between two versions of one song:** 2 pairs right, 3 tied, 0 wrong (1 not heard:
+  the account ran out of credit). Too few to claim anything, but it is the use the deciding agent needs, and a tie is a
+  safe answer: keep the version the code prefers.
+
 Until something passes: let the model point at places for code or a person to check; do not let it pass or veto a file
 alone.
 

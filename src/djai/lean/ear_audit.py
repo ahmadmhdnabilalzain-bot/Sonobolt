@@ -199,6 +199,9 @@ GLOBAL = {
     "muffled",
 }  # about the whole intro, not one spot
 SCREEN = ("off_beat", "dropout", "click", "intro_quiet", "intro_loud", "weak_bass", "muffled")
+# What the sweep alone may fail a file for. The rest is noted: on 32 files the owner judged, the sweep's own findings
+# failed 4 of 8 he rejected and 10 of 24 he accepted, and ``file_check`` already measures clicks, level and bass (DJAI-510).
+SCREEN_FAILS = ("leftover_vocal",)
 
 # What the builder can do about a fault: try_next_window, straight_shape, add_beat, clean_vocal, level_up, level_down,
 # retime, none.
@@ -1405,6 +1408,12 @@ def report(
     return result
 
 
+def is_fault(finding: dict) -> bool:
+    """Whether a finding fails the file: heard and not refuted by the numbers, or measured and in ``SCREEN_FAILS``."""
+    status = finding.get("status")
+    return status != "not confirmed" and (status != "measured only" or finding.get("type") in SCREEN_FAILS)
+
+
 def _examine(path, geo: Geometry, vocals, model: str, ask) -> tuple[np.ndarray, dict | None, str, dict, list[dict]]:
     """(audio, what the ear heard or None, why it did not fully listen, usage, numbered findings)."""
     heard, why, usage = None, "", {}
@@ -1439,7 +1448,7 @@ def verify(path: str | Path, *, bpm: float, intro_bars: int, out_dir: str | Path
            vocals: np.ndarray | None = None, model: str = MODEL, ask=ask_gemini) -> dict:
     """The pipeline's verifying stage. Never raises.
 
-    ``status``: ``heard_ok`` (listened; neither ear nor code has a fault), ``heard_faults`` (listened; see ``findings``, and
+    ``status``: ``heard_ok`` (listened; no fault, though ``findings`` may note what only code measured), ``heard_faults`` (listened; see ``findings``, and
     ``reason`` if the confirming listen is missing) or ``not_heard`` (see ``reason``; ``findings`` then holds what code alone
     measured). ``disputed`` are claims the numbers do
     not show; ``possible`` are claims heard once that code cannot measure, and do not count as faults. At most ``MAX_CALLS``
@@ -1463,7 +1472,7 @@ def verify(path: str | Path, *, bpm: float, intro_bars: int, out_dir: str | Path
         out["reason"] = why
         if not why and heard and heard["clip_s"][0] > 0:
             out["reason"] = f"the first {heard['clip_s'][0]:.0f} s were not sent to the ear (code checks cover them)"
-        out["status"] = ("not_heard" if heard is None else "heard_faults" if out["findings"]
+        out["status"] = ("not_heard" if heard is None else "heard_faults" if any(map(is_fault, out["findings"]))
                          else "not_heard" if why else "heard_ok")
         record = Path(out_dir) if out_dir else Path(path).parent / f"ear-{out['id']}"
         try:

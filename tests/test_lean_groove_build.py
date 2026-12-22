@@ -10,6 +10,7 @@ import pytest
 
 import djai.lean
 from djai.lean import audio_io, groove_build, groove_loop
+from djai.lean.ear_audit import is_fault
 from djai.lean.groove_types import STEMS, Check, Edit, Groove, Song
 
 RATE = 44100
@@ -185,6 +186,7 @@ def stubs(monkeypatch):
             setattr(stub, f, getattr(s, f))
         monkeypatch.setitem(sys.modules, f"djai.lean.{module}", stub)
         monkeypatch.setattr(djai.lean, module, stub, raising=False)          # ``from . import x`` reads this
+    sys.modules["djai.lean.ear_audit"].is_fault = is_fault
     return s
 
 

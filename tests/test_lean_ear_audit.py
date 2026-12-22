@@ -174,7 +174,7 @@ def test_verify_ok_then_faults_with_action_and_record(tmp_path, monkeypatch):
     x = loop()
     x[int(GEO.at(3) * SR)] += 0.6
     bad = ea.verify(write(tmp_path, x), bpm=BPM, intro_bars=BARS)
-    assert bad["status"] == "heard_faults"
+    assert bad["status"] == "heard_ok"                                 # noted: only the code found it
     assert [(f["type"], f["bar"], f["action"]) for f in bad["findings"]] == [("click", 3, "try_next_window")]
     record = tmp_path / f"ear-{bad['id']}"
     assert bad["record"] == str(record)
@@ -239,7 +239,7 @@ def test_a_rejected_claim_does_not_hide_what_the_sweep_measured(tmp_path, monkey
     x[: int(GEO.switch_s * SR)] *= 0.5
     out = ea.verify(write(tmp_path, x), bpm=BPM, intro_bars=BARS, ask=scripted([finding("intro_loud")]))
     assert [f["type"] for f in out["disputed"]] == ["intro_loud"]
-    assert "intro_quiet" in [f["type"] for f in out["findings"]] and out["status"] == "heard_faults"
+    assert "intro_quiet" in [f["type"] for f in out["findings"]] and out["status"] == "heard_ok"
 
 
 @pytest.mark.parametrize("env, reason", [
@@ -469,3 +469,10 @@ def test_the_clip_and_its_bar_times_match_the_grid():
     text = ea.prompt_for(geo, 12.01, 52.01)
     assert "bar 7 at 0.00 s; bar 8 at 2.00 s" in text and "bar 6 at" not in text
     assert "original song starts at bar 21" in text
+
+
+@pytest.mark.parametrize("kind,status,fails", [
+    ("click", "confirmed", True), ("clash", "only audible", True), ("click", "not confirmed", False),
+    ("off_beat", "measured only", False), ("leftover_vocal", "measured only", True)])
+def test_what_only_the_sweep_measured_is_noted_and_does_not_fail_a_file(kind, status, fails):
+    assert ea.is_fault({"type": kind, "status": status}) is fails

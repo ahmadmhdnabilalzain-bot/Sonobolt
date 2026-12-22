@@ -1012,10 +1012,10 @@ def listening_total(heard: list[dict]) -> dict:
 
 
 def faults(ear: dict) -> list[dict]:
-    """The findings worth rebuilding for: heard_faults only, never one the code measured as absent."""
+    """The findings worth rebuilding for: heard_faults only, and of those the ones ``ear_audit.is_fault`` counts."""
     if ear.get("status") != "heard_faults":
         return []
-    return [f for f in ear.get("findings", []) if f.get("status") != "not confirmed"]
+    return [f for f in ear.get("findings", []) if _module("ear_audit").is_fault(f)]
 
 
 def describe(finding: dict) -> str:
