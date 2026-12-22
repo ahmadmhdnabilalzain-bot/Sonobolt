@@ -369,3 +369,14 @@ def test_a_claim_with_an_unreadable_number_is_kept_with_safe_numbers(tmp_path, o
 
 def test_a_claim_with_an_unreadable_type_is_kept_as_another_fault():
     assert [f["type"] for f in ea.parse_findings({"findings": [{"type": ["click"], "bar": 2}]}, GEO)] == ["other"]
+
+
+def test_a_failed_confirming_listen_does_not_hide_a_measured_fault(tmp_path, monkeypatch):
+    monkeypatch.setattr(ea, "report", lambda *a, **k: None)
+    x = loop()
+    x[int(GEO.at(3) * SR)] += 0.6
+    both = '{"findings":[{"type":"clash","bar":3},{"type":"click","bar":3}]}'
+    transport(monkeypatch, Reply(content=both), Reply(402))
+    out = ea.verify(write(tmp_path, x), bpm=BPM, intro_bars=BARS)
+    assert out["status"] == "heard_faults" and [f["type"] for f in out["findings"]] == ["click"]
+    assert "confirming listen failed" in out["reason"]

@@ -1434,8 +1434,9 @@ def verify(path: str | Path, *, bpm: float, intro_bars: int, out_dir: str | Path
            vocals: np.ndarray | None = None, model: str = MODEL, ask=ask_gemini) -> dict:
     """The pipeline's verifying stage. Never raises.
 
-    ``status``: ``heard_ok`` (listened; neither ear nor code has a fault), ``heard_faults`` (listened; see ``findings``) or
-    ``not_heard`` (see ``reason``; ``findings`` then holds what code alone measured). ``disputed`` are claims the numbers do
+    ``status``: ``heard_ok`` (listened; neither ear nor code has a fault), ``heard_faults`` (listened; see ``findings``, and
+    ``reason`` if the confirming listen is missing) or ``not_heard`` (see ``reason``; ``findings`` then holds what code alone
+    measured). ``disputed`` are claims the numbers do
     not show; ``possible`` are claims heard once that code cannot measure, and do not count as faults. At most ``MAX_CALLS``
     requests are made and their cost is recorded. The record (``audit.json`` and pictures) goes to ``out_dir``,
     by default ``ear-<id>`` beside the file, where
@@ -1457,7 +1458,8 @@ def verify(path: str | Path, *, bpm: float, intro_bars: int, out_dir: str | Path
         out["reason"] = why
         if not why and heard and heard["clip_s"][0] > 0:
             out["reason"] = f"the first {heard['clip_s'][0]:.0f} s were not sent to the ear (code checks cover them)"
-        out["status"] = "not_heard" if why or heard is None else "heard_faults" if out["findings"] else "heard_ok"
+        out["status"] = ("not_heard" if heard is None else "heard_faults" if out["findings"]
+                         else "not_heard" if why else "heard_ok")
         record = Path(out_dir) if out_dir else Path(path).parent / f"ear-{out['id']}"
         try:
             status = f"DID NOT {'FULLY ' if heard else ''}LISTEN ({why})." if why else ""
