@@ -62,6 +62,9 @@ OWN_MATCH_BARS = 4  # its level is compared with these bars it runs into, never 
 OWN_UNDER_DB = 2.5  # up to this far under them it gets no gain (0.3 to 2.1 dB under were approved by ear)
 OWN_RAISED_TO_DB = 1.0  # ... a quieter one is raised to this far under them
 OWN_OVER_DB = 1.0  # a joined intro over them by more than this is lowered to half of it; a continuous one is the song's
+HEARD_HIGHPASS_HZ = 60.0  # an intro's level as it is heard: without the sub-bass, which the levels above count in full
+HEARD_UNDER_DB = 2.8  # ... that far under the same measure of the bars it runs into is past the owner's references
+HEARD_RAISED_TO_DB = 1.5  # ... and it is raised to this far under them (the references' median is 0.5 under)
 OWN_FULL_BAR_DB = 3.0  # "the first full bar": the first of those bars this close to the loudest of them
 OWN_END_OVER_DB = 1.0  # and it does not end more than this over the first full bar after the entry, unless the song does
 PREROLL_MEET_S = 0.003  # the end of the pre-roll is bent to meet beat 1, so a layer that starts mid-wave cannot click
@@ -109,7 +112,7 @@ FALL_LIFT_TO_DB = 1.0  # it is raised to this far under them,
 FALL_MAX_LIFT_DB = 6.0  # by no more than this
 HOLE_UNDER_DB = -45.0  # as ``file_check``: 10 ms this far under the intro's level is silence,
 HOLE_S = 0.13  # ... and this long of it (the check says 0.15; its frames fall elsewhere) is heard as a dropout
-REPAIRS = ("hand_over", "even_bars", "fill_holes", "lift")  # of the intro; each kept only if no file check gets worse
+REPAIRS = ("hand_over", "even_bars", "fill_holes", "heard_level", "lift")  # of the intro; each kept only if no file check gets worse
 FILL_GAIN = (0.2, 2.0)  # a borrowed beat takes the level of the bar it goes into
 HOLE_TAIL_DB = -30.0  # the ring of the beat before it, this far under the intro, where no drums can fill the hole
 STEADY_ROOM_DB = 0.1
@@ -274,6 +277,30 @@ def preroll(groove: Groove, song: Song, n: int) -> np.ndarray:
         if name not in STEMS and name != "rest":  # a beat laid on top carries on from the end of its own loop
             lead = lead + layer[-n:]
     return lead
+
+
+def heard_db(x: np.ndarray, rate: int) -> float:
+    """The level of ``x``, folded to mono, above ``HEARD_HIGHPASS_HZ``."""
+    mono = x.mean(axis=1, dtype=np.float64)
+    return _db(sosfilt(butter(2, HEARD_HIGHPASS_HZ, "highpass", fs=rate, output="sos"), mono))
+
+
+def heard_raise(groove: Groove, song: Song, line: int, gain: float) -> tuple[float, dict]:
+    """``(extra_db, facts)``: what an intro of the song's own music needs on top of ``gain`` when it is still heard
+    more than ``HEARD_UNDER_DB`` (after a cut: ``HEARD_RAISED_TO_DB``) under the ``LEVEL_AFTER_BARS`` bars it runs into (deep bass carries the full-band
+    level while the music sounds far off). It is measured against the verse that follows, never a later chorus. A
+    joined intro is not raised so far that its last bar is heard over the first bar it runs into; a continuous one
+    glides back to the song's level by itself."""
+    bar = int(round(song.bar))
+    after = _span(song.mix, line, line + LEVEL_AFTER_BARS * bar)
+    under = heard_db(after, song.rate) - heard_db(groove.audio, song.rate)
+    extra = 0.0
+    if under - gain > (HEARD_UNDER_DB if gain >= 0 else HEARD_RAISED_TO_DB):  # a cut of ours goes less far
+        extra = min(under - HEARD_RAISED_TO_DB, OWN_MAX_GAIN_DB) - gain
+        if not groove.report.get("continuous"):
+            room = heard_db(after[:bar], song.rate) - heard_db(groove.audio[-bar:], song.rate) - gain
+            extra = min(extra, room)
+    return float(max(extra, 0.0)), {"intro_heard_under_next_bars_db": round(under, 2)}
 
 
 def own_gain(groove: Groove, song: Song, line: int) -> tuple[float, dict]:
@@ -871,6 +898,11 @@ def _finish(groove: Groove, song: Song, shape: str, seed: int, repairs: set, did
     target, level_warning = level_target(refs)
 
     own_level, matching = own_gain(groove, song, line) if own_music else (0.0, {})
+    if own_music and "heard_level" in repairs:
+        extra, heard = heard_raise(groove, song, line, own_level)
+        own_level, matching = own_level + extra, {**matching, **heard}
+        if extra > 0:
+            did.add("heard_level")
     if own_music:
         level_warning = None
 
