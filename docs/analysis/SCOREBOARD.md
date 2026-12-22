@@ -280,3 +280,22 @@ and on all 88 songs it fires only for this one. Scores on it, before and with th
 57.0 -> 38.8 %, grid drift 4.3 -> 15.9 ms. The beat score falls because the labels count 88 BPM and the grid now
 counts 132 for the whole song, as the old engine did; the bar starts are what the fix restores.
 
+## Pulse level wired in (synthetic subset, speech recognition off)
+
+`analysis/tempo_level` now chooses the beat level in `analyze`. Run on 11 public synthetic songs, at `55cbd70c` and
+with the wiring (and the counting-change rule). Only tempo, beats and downbeats were scored; not the full set.
+
+| Song | Split | Tempo (label: before -> after) | Beat F 70 ms | Downbeat F | Beat 1 |
+|---|---|---|---|---|---|
+| six_eight_01 | tune | 72: 108.0 -> 72.0 | 0.49 -> 0.98 | 0.97 -> **0.64** | 1 -> 1 |
+| six_eight_02 | held-out | 88: 115.2 -> 88.0 | 0.57 -> 0.98 | 0.11 -> 0.66 | 1 -> **0** |
+| six_eight_12 | held-out | 64: 96.0 -> 64.0 | 0.49 -> 0.98 | 0.97 -> **0.64** | 1 -> 1 |
+| six_eight_16 | held-out | 84: 106.7 -> 84.0 | 0.60 -> 0.98 | 0.75 -> **0.65** | 0 -> 1 |
+| three_four_02 | held-out | 138: 138.0 -> 138.0 | 0.65 -> 0.98 | 0.66 -> 0.98 | 1 -> 1 |
+| three_four_16 | held-out | 132: 132.0 -> 132.0 | 0.65 -> 0.98 | 0.65 -> 0.97 | 1 -> 1 |
+
+Unchanged: three_four_01, control_01, control_02, halftime_section_01, tempo_drift_01.
+
+Open: a 6/8 counted at its dotted beat gets bars of 4 dotted beats (`grid._meter` turns 2 into 4), so only every
+other labelled bar start is marked. That explains the downbeat F near 0.65.
+
