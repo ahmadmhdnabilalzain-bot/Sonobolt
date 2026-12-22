@@ -297,3 +297,12 @@ def test_true_peak_of_a_clipped_master():
         x[at - 16 : at + 16] = 0.5 * np.sign(np.sinc(n + 0.5))
     x = np.repeat(x[:, None], 2, axis=1).astype(np.float32)
     assert fc.true_peak_dbtp(x)[0] > 0 and not fc.check_peak(x, RATE, 0.0).passed
+
+
+@pytest.mark.parametrize("bad", [np.nan, np.inf])
+def test_samples_that_are_not_numbers_fail_with_a_reason(loop, bad):
+    x = loop.copy()
+    x[5 * RATE, 1] = bad
+    checks = fc.check(x)
+    assert [c.name for c in checks if not c.passed] == ["audio"] and checks[0].at_s == pytest.approx(5)
+    assert "nan" not in json.dumps(fc.summary(checks)).lower()

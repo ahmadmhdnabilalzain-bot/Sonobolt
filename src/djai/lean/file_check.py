@@ -846,6 +846,9 @@ def check(
                 "The file is empty, silent or shorter than two seconds.", judged=True
             )
         ]
+    if not np.isfinite(x).all():                                   # else every number below is nan and says nothing
+        at = float(np.argmin(np.isfinite(x).all(axis=1)) / rate)
+        return [Check("audio", False, None, None, f"The file is damaged: samples that are not numbers from {_clock(at)}.", at)]
     mid = x.mean(axis=1).astype(np.float64)
     g = np.gcd(ASR, rate)
     mono = resample_poly(mid, ASR // g, rate // g) if rate != ASR else mid
