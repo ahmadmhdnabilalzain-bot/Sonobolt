@@ -339,3 +339,31 @@ def test_the_build_runs_the_invariant_check(monkeypatch, edm_track):
         sections.build_sections(_bars(8), 8 * BAR, feat=None, structure=None, lines=[])
     rec = record.assemble(d)                                       # the assembler turns it into a failed block
     assert rec["sections_status"]["status"] == "failed"
+
+
+# ------------------------------------------------------------------ the track's audio, when its path is given
+def test_sections_with_the_audio_file_still_sit_on_bars_and_claim_no_chorus(tmp_path):
+    sf = pytest.importorskip("soundfile")
+    x, _ = edm()
+    d = make_track(tmp_path, x, 60)
+    wav = tmp_path / "track.wav"
+    sf.write(str(wav), np.clip(x / np.abs(x).max(), -1, 1), SR)
+    rec = record.assemble(d, audio_path=wav)
+    secs = rec["sections"]
+    assert schema.validate(rec) == [] and schema.leaks(rec) == []
+    assert "audio_features_failed" not in rec["qa"]["flags"]
+    assert {12, 28, 36, 52} <= {s["start_bar"] for s in secs}
+    assert all(s["start_beat"] == 4 * s["start_bar"] and s["end_beat"] == 4 * s["end_bar"] for s in secs)
+    assert all(isinstance(s["uncertain"], bool) for s in secs)
+    assert not by_label(secs, "chorus") and not by_label(secs, "verse")
+    assert max(s["bars"] for s in secs) <= 16
+
+
+def test_unreadable_audio_falls_back_to_the_waveform(tmp_path):
+    x, _ = edm()
+    d = make_track(tmp_path, x, 60)
+    bad = tmp_path / "bad.wav"
+    bad.write_bytes(b"not audio")
+    ctx = record.load_context(d, audio_path=bad)
+    got = sections.build(ctx)
+    assert got["sections"] and "audio_features_failed" in ctx.flags
