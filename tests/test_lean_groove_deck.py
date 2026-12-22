@@ -16,11 +16,11 @@ BPM = 120
 BAR = 2 * RATE
 
 
-def _song(bars=48, sections=()):
+def _song(bars=48, sections=(), level="high"):
     rng = np.random.default_rng(1)
     stems = {k: rng.standard_normal((bars * BAR + 500, 2)).astype(np.float32) * 0.05
              for k in ("drums", "bass", "vocals", "other")}
-    report = {"song_map": {"sections": [{"label": a, "start_bar": b, "end_bar": c} for a, b, c in sections]}}
+    report = {"song_map": {"sections": [{"label": a, "start_bar": b, "end_bar": c, "level": level} for a, b, c in sections]}}
     return Song(sum(stems.values()), stems, BPM, 100, bars, RATE, report)
 
 
@@ -164,3 +164,23 @@ def test_the_mix_command_plays_groove_decks_with_the_regular_transition(tmp_path
     monkeypatch.setattr(groove_build, "build_song", lambda *a, **kw: {"status": "refused", "reason": "no beat"})
     with pytest.raises(ValueError, match="no beat"):
         cli.build_deck(tmp_path / "a.mp3", tmp_path / "work", last=False, style="groove")
+
+
+def test_a_deck_tells_the_chooser_what_its_build_knows():
+    """An exact grid lets the chooser blend; a hand-over moved one bar past the chorus still leaves on it; an unsure name says nothing."""
+    parts = (("verse", 0, 23), ("chorus", 23, 31), ("verse", 31, 44))
+    song = _song(sections=parts)
+    song.report["exact"] = True
+    assert gd.known(song, 4, 32) == {"grid_exact": True, "exit_on_chorus": True, "opens_on_chorus": False}
+    assert gd.known(song, 4, 24)["exit_on_chorus"] is True and gd.known(song, 4, 20)["exit_on_chorus"] is False
+    assert gd.known(_song(sections=parts, level="low"), 4, 32) == {"grid_exact": False, "exit_on_chorus": None, "opens_on_chorus": None}
+
+    chooser = pytest.importorskip("djai.lean.chooser")
+    a, b = _pair(song)
+    picks = {}
+    for exact in (True, False):
+        for deck in (a, b):
+            deck.info["known"] = {"grid_exact": exact, "exit_on_chorus": True, "opens_on_chorus": False}
+        _, shapes, account = chooser.plan_transitions([a, b])
+        picks[exact] = {row["technique"] for row in account["joins"][0]["refused"]}
+    assert "long_blend" in picks[False] and "long_blend" not in picks[True]

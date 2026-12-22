@@ -29,6 +29,7 @@ SNAP_BARS = 1            # a chorus end this close to such a line is on it (the 
 MIN_BODY_BARS = 16       # verse 1 and a chorus: a hand-over before this many bars of song is not taken
 NO_CHORUS_BARS = 64      # no usable chorus: this many bars of song, or all full phrases of a shorter one
 SAVED_FORMAT = 1         # raised when a saved deck of an older shape must be built again
+SURE = ("high", "medium")    # ``song_map`` levels of a section name that may drive a transition
 SAME_SONG = 0.9          # least correlation of the file's song part with the song
 
 
@@ -67,6 +68,20 @@ def exit_bar(song_map: dict | None, entry_bar: int, bars: int) -> tuple[int, str
     if line != end and abs(line - end) <= SNAP_BARS:
         return min(line, last_line), why + ", moved one bar to the phrase line"
     return end, why if line == end else why + ", off the phrase lines"
+
+
+def known(song: Song, entry_bar: int, out: int) -> dict:
+    """What the build knows of the song that the transition chooser would otherwise have to measure: is every bar line exact,
+    does the song leave on a chorus, does it open on one. None: the map does not say, or not surely enough (``SURE``)."""
+    sections = (song.report.get("song_map") or {}).get("sections") or []
+
+    def is_chorus(bar: int) -> bool | None:
+        part = next((s for s in sections if s["start_bar"] <= bar < s["end_bar"] and s.get("level") in SURE), None)
+        return None if part is None else part["label"] == "chorus"
+    # ``exit_bar`` may have moved the hand-over past the chorus end by ``SNAP_BARS``: that still leaves on the chorus
+    ends = [is_chorus(out - 1 - k) for k in range(SNAP_BARS + 1)]
+    leaves = True if True in ends else ends[0]
+    return {"grid_exact": song.report.get("exact") is True, "exit_on_chorus": leaves, "opens_on_chorus": is_chorus(entry_bar)}
 
 
 def _span(stem: np.ndarray, start: int, frames: int) -> np.ndarray:
@@ -108,6 +123,7 @@ def deck_of(name: str, song: Song, edit: Edit, *, entry_bar: int, pickup_beats: 
     out, why = exit_bar(song.report.get("song_map"), entry_bar, min(song.bars, entry_bar + len(lines) - 1 - INTRO_BARS))
     deck.exit_bar = INTRO_BARS + out - entry_bar
     deck.info["exit"] = {"source_bar": out, "prepared_bar": deck.exit_bar, "policy": why, "style": "groove"}
+    deck.info["known"] = known(song, entry_bar, out)
     deck.info["played_s"] = round((lines[deck.exit_bar] - lines[0]) / song.rate, 2)   # intro included; DJAI-075 reads it
     a, b = lines[max(INTRO_BARS, deck.exit_bar - EXIT_STEM_BARS)], lines[min(deck.exit_bar + 1, len(lines) - 1)]
     deck.exit_stems = {"start": a, "drums": stem("drums", a, b), "bass": stem("bass", a, b)}

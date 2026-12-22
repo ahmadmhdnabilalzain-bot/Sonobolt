@@ -490,6 +490,9 @@ def main(argv=None) -> None:
     st.add_argument("--revise", type=int, default=0, metavar="N",
                     help="self-review loop after planning (see `mix --revise`)")
     st.add_argument("--overlap", type=int, default=8, choices=range(4, 9))
+    st.add_argument("--varied-joins", action="store_true",
+                    help="with --style groove: the chooser picks each transition (not yet approved by ear), "
+                         "instead of the regular one on every join")
     st.add_argument("--fixed-joins", action="store_true",
                     help="no transition chooser: the old fixed 8-bar blend and tempo cut on every join")
     st.add_argument("--ceiling", type=float, default=MASTER_CEILING_DBTP, help="true-peak ceiling of the delivered file, dBTP (default -6, the owner's hard rule)")
@@ -529,6 +532,9 @@ def main(argv=None) -> None:
     m.add_argument("--work", type=Path, required=True)
     m.add_argument("--out", type=Path, required=True)
     m.add_argument("--overlap", type=int, default=8, choices=range(4, 9))
+    m.add_argument("--varied-joins", action="store_true",
+                    help="with --style groove: the chooser picks each transition (not yet approved by ear), "
+                         "instead of the regular one on every join")
     m.add_argument("--fixed-joins", action="store_true",
                    help="no transition chooser: the old fixed 8-bar blend and tempo cut on every join")
     m.add_argument("--style", choices=STYLES, default="djedit",
@@ -699,9 +705,10 @@ def _choose_joins(args, decks: list[Deck], cache: dict | None) -> tuple:
     joins and plays its own decks, or its trims and overrides would be ignored. Library callers that ask for no chooser,
     and any set under two songs, keep ``plan``'s fixed shapes. Returns ((decks, shapes), account)."""
     style = getattr(args, "style", "")
-    if style == "groove":             # the owner's regular transition on every join; the chooser has not been tried on these decks
+    varied = style == "groove" and getattr(args, "varied_joins", False)
+    if style == "groove" and not varied:             # the owner's regular transition on every join
         return (decks, [REGULAR] * (len(decks) - 1)), {"fixed": REGULAR.technique}
-    if getattr(args, "fixed_joins", False) or len(decks) < 2 or style != "djedit":
+    if getattr(args, "fixed_joins", False) or len(decks) < 2 or not (varied or style == "djedit"):
         return None, None
     from .chooser import plan_transitions, replay      # deferred: chooser pulls librosa, music and reason; only joins need it
     key = ("chooser", tuple(d.name for d in decks))
@@ -709,7 +716,7 @@ def _choose_joins(args, decks: list[Deck], cache: dict | None) -> tuple:
         shapes, acct = cache[key]
         return (replay(decks, shapes), shapes), acct
     try:
-        chosen, shapes, acct = plan_transitions(decks, tracks=args.work)
+        chosen, shapes, acct = plan_transitions(decks, tracks=None if varied else args.work)      # groove decks bring their own facts
     except Exception as exc:     # the songs still play, on the old fixed joins, and the manifest says so
         log.exception("transition chooser failed: fixed joins")
         chosen, shapes, acct = decks, None, {"failed": f"{type(exc).__name__}: {exc}"}

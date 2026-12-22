@@ -183,6 +183,18 @@ def join_facts(a: Deck, b: Deck, bpms: tuple[tuple[float, float], tuple[float, f
                      b_kick_db=_kick_db(b, cue, rate), hold_gap_db=_hold_gap_db(a, ea, bar_a, hold))
 
 
+def _decks_know(f: JoinFacts, a: Deck, b: Deck) -> None:
+    """A deck of the groove engine brings what its build knows (``groove_deck.known``): its bar lines are arithmetic, so a
+    blend needs no saved grid scores, and its section names come from the lyrics. Other decks say nothing here."""
+    ka, kb = a.info.get("known"), b.info.get("known")
+    if ka and kb:
+        f.tempo_trusted = bool(ka["grid_exact"] and kb["grid_exact"])
+    if ka:
+        f.exit_on_chorus = ka["exit_on_chorus"]
+    if kb and kb["opens_on_chorus"] is not None:
+        f.hook_at_entry = f.hook_trusted = kb["opens_on_chorus"]
+
+
 def _passage(d: Deck, b0: int, b1: int):
     """``music.clash`` passage of prepared bars [b0, b1), from the deck's own audio."""
     fa, fb = int(d.bar_frames[b0]), int(d.bar_frames[b1])
@@ -408,6 +420,7 @@ def plan_transitions(decks: list[Deck], *, rate: int = SAMPLE_RATE, group: str =
     def one(k: int, a: Deck, b: Deck) -> tuple[Shape, dict, Deck]:
         bpms = [entry_exit_bpm(d, 8, rate) for d in (a, b)]
         f = join_facts(a, b, (bpms[0], bpms[1]), rate)
+        _decks_know(f, a, b)
         c = measure_clash(a, b, tracks)
         clash_why = "no clash measured"
         if c:
