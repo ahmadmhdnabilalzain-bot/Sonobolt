@@ -163,6 +163,19 @@ def test_very_peaky_file_is_capped():
     assert_ceiling(out, rep)
 
 
+def test_a_single_hit_may_be_limited_deeper_to_reach_the_target():
+    """One hit in a minute that needs 4.5 dB: more than MAX_LIMIT_DB, far under RARE_SHARE of the file."""
+    x = sine([(-20.0, 60.0)])
+    n = int(0.005 * SR)
+    x[30 * SR : 30 * SR + n] *= (amp(-8.0 + 20.0 + 3.0 - 20.0) / amp(-20.0)) * np.hanning(n)[:, None].astype(np.float32) + 1
+    quiet = sl._level(x, SR, loudness._lufs(x, SR), limiter.peak_envelope(x), sl.MAX_LIMIT_DB)[1]
+    out, rep = run(x)
+    assert quiet["capped"] and not rep["capped"]
+    assert sl.MAX_LIMIT_DB < rep["max_limiter_reduction_db"] <= sl.RARE_LIMIT_DB + 0.05
+    assert_on_target(out, rep)
+    assert_ceiling(out, rep)
+
+
 @pytest.mark.parametrize("bed, peak", [(-20.0, -5.3), (-26.0, -1.0)], ids=["on_target", "capped"])
 def test_limiter_is_stereo_linked_and_smooth(bed, peak):
     # Quadrature channels at different levels: the vector norm is never zero, so

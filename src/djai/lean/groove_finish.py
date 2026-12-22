@@ -36,7 +36,7 @@ from . import fades, file_check, fx, groove_loop, loudness
 from .groove_types import BEATS, STEMS, Edit, Groove, Song
 from .intro_fx import freeverb
 from .limiter import peak_envelope, smooth_gain, true_peak_db
-from .standard_level import CEILING_DBTP, CODEC_MARGIN_DB, to_standard
+from .standard_level import CEILING_DBTP, CODEC_MARGIN_DB, TARGET_LUFS, to_standard
 
 SHAPES = ("lead_in", "straight", "riser", "fill", "riser+fill", "drop")
 
@@ -112,6 +112,8 @@ FALL_LIFT_TO_DB = 1.0  # it is raised to this far under them,
 FALL_MAX_LIFT_DB = 6.0  # by no more than this
 HOLE_UNDER_DB = -45.0  # as ``file_check``: 10 ms this far under the intro's level is silence,
 HOLE_S = 0.13  # ... and this long of it (the check says 0.15; its frames fall elsewhere) is heard as a dropout
+TAME_MAX_DB = 6.0  # hits of an intro that hold the whole file under its loudness come down by no more than this
+TAME_STEPS = 4
 REPAIRS = ("hand_over", "even_bars", "fill_holes", "heard_level", "lift")  # of the intro; each kept only if no file check gets worse
 FILL_GAIN = (0.2, 2.0)  # a borrowed beat takes the level of the bar it goes into
 HOLE_TAIL_DB = -30.0  # the ring of the beat before it, this far under the intro, where no drums can fill the hole
@@ -835,13 +837,45 @@ def nudge_intro(audio: np.ndarray, entry: int, beat: float, db: float) -> np.nda
     return audio * gain[:, None]
 
 
+def tame_hits(audio: np.ndarray, entry: int, rate: int, ceiling_db: float) -> tuple[np.ndarray, float]:
+    """``(audio, dB)``: the hits of the intro (up to frame ``entry``) brought down to ``ceiling_db``, by ``TAME_MAX_DB``
+    at most, and the intro's level kept. The song after it is untouched. 0 dB: nothing to do."""
+    intro = audio[:entry]
+    envelope, level, makeup = peak_envelope(intro), _db(intro), 0.0
+    over = min(_db_of(envelope.max()) - ceiling_db, TAME_MAX_DB)
+    if over <= 0:
+        return audio, 0.0
+    ceiling = float(envelope.max()) * 10 ** (-over / 20)
+    for _ in range(TAME_STEPS):  # what limiting takes off the level is put back, which limits a little more
+        gain = np.float32(10 ** (makeup / 20))
+        out = intro * gain * smooth_gain(envelope * gain, ceiling, rate)[:, None]
+        makeup += level - _db(out)
+    return np.concatenate([out, audio[entry:]]), round(float(over), 2)
+
+
+def _db_of(peak: float) -> float:
+    return float(20 * np.log10(peak + 1e-12))
+
+
+def _to_standard(audio: np.ndarray, entry: int, rate: int) -> tuple[np.ndarray, dict, float]:
+    """``to_standard``; when peaks keep the file under the target and the intro's hits are the highest of them, once more
+    with those tamed, so a drum intro neither holds the whole song down nor sinks under it in the limiter. The last value
+    is ``tame_hits``' dB."""
+    out, level = to_standard(audio, rate)
+    if not level["capped"] or true_peak_db(audio[:entry]) <= true_peak_db(audio[entry:]):
+        return out, level, 0.0
+    fits = CEILING_DBTP - CODEC_MARGIN_DB - (TARGET_LUFS - level["before_lufs"])  # needs no limiting at the target
+    tamed, over = tame_hits(audio, entry, rate, fits)
+    return (*to_standard(tamed, rate), over)
+
+
 def publish(edit: Edit, level_nudge_db: float = 0.0) -> Edit:
     """``edit`` at the published loudness (``standard_level``, DJAI-496), its report brought up to the final audio."""
     audio, entry, pre, rate = edit.audio, edit.entry, edit.beat0, edit.rate
     bar = BEATS * 60.0 / edit.bpm * rate
     if level_nudge_db:
         audio = nudge_intro(audio, entry, bar / BEATS, level_nudge_db)
-    audio, level = to_standard(audio, rate)
+    audio, level, tamed = _to_standard(audio, entry, rate)
     measured, fit = _measure(audio, rate, edit.bpm, entry, bar, pre)
     was, last = edit.report["level"], entry - int(round(bar))
     warnings = list(edit.report["warnings"])
@@ -857,6 +891,8 @@ def publish(edit: Edit, level_nudge_db: float = 0.0) -> Edit:
         "loudness": level,
         "peak": {**edit.report["peak"], "true_peak_dbtp": level["true_peak_dbtp"]},
     }
+    if tamed:
+        report["intro_hits_tamed_db"] = tamed
     if level_nudge_db:
         report["level_nudge_db"] = level_nudge_db
     return replace(edit, audio=audio, report=report)

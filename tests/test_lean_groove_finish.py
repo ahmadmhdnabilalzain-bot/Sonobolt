@@ -547,3 +547,21 @@ def test_a_cut_made_for_deep_bass_is_taken_back_as_far_as_the_intro_is_heard_und
     extra, facts = gf.heard_raise(groove, song, song.at(4), -3.5)
     under = facts["intro_heard_under_next_bars_db"]
     assert extra > 0.5 and under - (-3.5 + extra) == pytest.approx(gf.HEARD_RAISED_TO_DB, abs=0.05)
+
+
+def test_a_drum_intro_does_not_hold_the_whole_song_down():
+    """Sharp hits in the intro only: they come down to the ceiling, the intro keeps its level, and the song's
+    samples are the same. An intro already under it is not touched."""
+    rate, rng = 44100, np.random.default_rng(3)
+    song = (0.05 * rng.standard_normal((4 * rate, 2))).clip(-0.2, 0.2).astype(np.float32)
+    intro = (0.02 * rng.standard_normal((2 * rate, 2))).astype(np.float32)
+    for at in range(0, 2 * rate, rate // 4):
+        intro[at : at + 400] += (0.28 * np.exp(-np.arange(400) / 80) * np.cos(np.arange(400) / 6))[:, None].astype(np.float32)
+    audio = np.concatenate([intro, song])
+    out, over = gf.tame_hits(audio, len(intro), rate, gf.true_peak_db(song))
+    assert over > 1.0
+    assert gf.true_peak_db(out[: len(intro)]) <= gf.true_peak_db(song) + 0.05
+    assert abs(gf._db(out[: len(intro)]) - gf._db(intro)) < 0.1
+    np.testing.assert_array_equal(out[len(intro) :], song)
+    same, none = gf.tame_hits(np.concatenate([song[:rate] * 0.5, song]), rate, rate, gf.true_peak_db(song))
+    assert none == 0.0 and same.shape == (5 * rate, 2)
