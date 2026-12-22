@@ -83,10 +83,27 @@ python -m pytest -q tests/test_lean_grid.py tests/test_lean_fx.py -p no:cachepro
 | `DJAI_STRIPE_SECRET_KEY`, `DJAI_STRIPE_WEBHOOK_SECRET` | card payments; a live key is required in production (`web/payments.py`) | unset |
 | `DJAI_CLAMD` | `host:port` or absolute socket path of the clamd that scans every upload for malware (`web/avscan.py`) | unset: uploads are not scanned, logged once; required in production |
 | `DJAI_BEHIND_CLOUDFLARE`, `DJAI_GEOIP_DB`, `DJAI_SERVICE_AREA` | country check for the service area (`web/geo.py`) | area `AE` |
+| `DJAI_ALLOWED_COUNTRIES` | who may open the app at all (see "UAE-only access" below) | unset: everyone |
 | `DJAI_ANALYTICS` | echoed to the site through `/api/config` | off |
 | `DJAI_STEMS_BACKEND`, `MVSEP_ENABLED`, `MVSEP_API_KEY`, `MVSEP_ORIGIN`, `MVSEP_MAX_USD_PER_SONG` | stem backend choice; the paid MVSEP route is off unless enabled | `local` unless an MVSEP key is set |
 
 The variable names above come from `grep os.environ src/`. Never put values for the secret ones in a file in the repository.
+
+### UAE-only access
+
+`DJAI_ALLOWED_COUNTRIES=AE` opens the web app to visitors in the UAE only (`web/country_gate.py`, DJAI-473). It takes
+two-letter codes, comma-separated; anything else stops the start (`UAE` is not a code). Leave it unset for development
+and tests. A production start without it logs one warning and serves everyone.
+
+* **What is covered:** every page, API route, upload, download and file. A refused visitor gets status 403: a short
+  English and Arabic page, or JSON under `/api/`.
+* **What stays open:** `/health`, `/api/health` and `/api/stripe/webhook` (`EXEMPT_PATHS`).
+* **What the host must also set:** `DJAI_TRUST_PROXY=1` behind a proxy, and one country source, the same as for orders:
+  `DJAI_GEOIP_DB` (the image carries the table) or `DJAI_BEHIND_CLOUDFLARE=1` when Cloudflare proxies the app. With
+  neither, or an unreadable table, everyone is refused.
+* **Seeing why:** each refusal is a `country_blocked` log line with `reason` = `other_country`, `unknown_country` or
+  `lookup_failed`. With the GeoIP table an address it does not list counts as `other_country`.
+* **After deploying:** open the site from the UAE, then check the log. To switch it off, unset the variable and restart.
 
 ## 5. Stem models
 

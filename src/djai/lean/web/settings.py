@@ -79,6 +79,9 @@ class Settings:
     behind_cloudflare: bool = field(default_factory=lambda: os.environ.get("DJAI_BEHIND_CLOUDFLARE") == "1")
     geoip_db: str = field(default_factory=lambda: os.environ.get("DJAI_GEOIP_DB", "").strip())
     service_area: str = field(default_factory=lambda: os.environ.get("DJAI_SERVICE_AREA", "AE").strip().upper())
+    # DJAI-473: the countries whose visitors may open the app at all (country_gate.py). Empty: everyone.
+    allowed_countries: tuple[str, ...] = field(default_factory=lambda: tuple(
+        c.strip().upper() for c in os.environ.get("DJAI_ALLOWED_COUNTRIES", "").split(",") if c.strip()))
     # B11/B12: the order and job pages load no analytics. The one switch for it, off; the consent banner of
     # B11 must exist before anything reads it as on.
     analytics: bool = field(default_factory=lambda: os.environ.get("DJAI_ANALYTICS") == "1")
@@ -112,6 +115,8 @@ class Settings:
     def __post_init__(self):
         if self.service_area not in ("AE", "AE-DU"):
             raise ValueError(f"DJAI_SERVICE_AREA={self.service_area!r} is not AE or AE-DU")
+        if bad := [c for c in self.allowed_countries if not (len(c) == 2 and c.isascii() and c.isalpha())]:
+            raise ValueError(f"DJAI_ALLOWED_COUNTRIES: {', '.join(bad)} is not a two-letter country code (the UAE is AE)")
 
     def owner_values_missing(self) -> list[str]:
         """The B10 variables still empty: the hosting and email providers with their countries (Privacy 3, PDPL

@@ -37,6 +37,9 @@ Endpoints
 * ``GET  /health`` (also ``/api/health``)   ``{"ok"}`` only; 503 when the worker is not running, the data dir is not
                                   writable, ffmpeg is missing or a running job has gone silent
 
+With ``DJAI_ALLOWED_COUNTRIES`` set, every route above but the Stripe webhook and the health checks answers 403 to a
+visitor from anywhere else (``country_gate.py``).
+
 Status ``review``: the engine's ears rejected the mix (or could not check it), so it
 is held for an internal review instead of delivered (``jobs.Settings.hold_rejected``).
 ``job["quality"]`` is the client-facing quality summary. Internal (only when
@@ -68,7 +71,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from . import alerts, avscan, background, compliance, mail, notices, payments, security
+from . import alerts, avscan, background, compliance, country_gate, mail, notices, payments, security
 from .accounts import Accounts, review_problems
 from .context import AppContext
 from .guards import install_upload_gate, redact_access_log
@@ -194,7 +197,8 @@ def create_app(settings: Settings | None = None, engine=None, clock=None, gatewa
                            allow_headers=["Content-Type", "Range", "Idempotency-Key"], expose_headers=["Content-Range", "Accept-Ranges"])
     for group in (public, auth, orders, payment_routes, mixes, admin):
         app.include_router(group.router(ctx))
-    security.install(app, settings)          # last added, so it runs first: CSRF before any body is read
+    security.install(app, settings)          # CSRF before any body is read
+    country_gate.install(app, settings)          # DJAI-473: added after it, so it answers first
     app.add_middleware(NoStore)          # D8, outermost: covers the 403/413/500 the security layer and upload gate build too
     return app
 
