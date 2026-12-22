@@ -35,7 +35,9 @@ HIT_MIN = {
     "kick": 0.45,
     "snare": 0.45,
     "hat": 0.35,
-}  # share of the band's loud (p95) rise that counts as a hit
+}  # share of the band's loud rise (p99 over time, see _Drums.onsets) that counts as a hit
+SELDOM_S = 4.0  # an instrument that is there at all hits at least this often (a bar at 60 BPM)
+LOUD_OF_STRONG = 0.5  # the loud rise is at least this share of the strong hits'; p99 reads 0.43-0.95 when it works
 BAND_FLOOR_DB = (
     -35.0
 )  # a band this far under the whole drum stem holds no instrument of its own
@@ -260,12 +262,16 @@ class _Drums:
         env = self.env[role]
         step = max(int(0.012 * self.rate), 1)
         rise = np.maximum(env - np.concatenate((np.zeros(step), env[:-step])), 0)
-        loud = np.percentile(rise[::64], 99.0)
+        peaks, _ = find_peaks(rise, distance=int(MIN_GAP_S[role] * self.rate))
+        if not len(peaks):
+            return np.zeros(0, int), np.zeros(0)
+        # a snare once or twice a slow bar fills under 1 % of the time: the percentile then reads the hats' leak
+        seldom = max(int(np.ceil(self.n / (SELDOM_S * self.rate))), 1)
+        strong = float(np.median(np.sort(rise[peaks])[-seldom:]))
+        loud = max(np.percentile(rise[::64], 99.0), LOUD_OF_STRONG * strong)
         if loud <= 0:
             return np.zeros(0, int), np.zeros(0)
-        peaks, _ = find_peaks(
-            rise, height=HIT_MIN[role] * loud, distance=int(MIN_GAP_S[role] * self.rate)
-        )
+        peaks = peaks[rise[peaks] >= HIT_MIN[role] * loud]
         times = [attack(self.att[role], int(p), self.rate, LOOK_BACK_S[role]) for p in peaks]
         keep = [
             (p if t is None else t, min(rise[p] / loud, 1.0))

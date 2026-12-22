@@ -36,15 +36,16 @@ def _hit(kind, rng):
     return y * np.exp(-t / (0.03 if kind == "snare" else 0.01))
 
 
-def _song(kick=(0, 8), snare=(4, 12), bars=8, drum_gain=1.0, music=0.05):
+def _song(kick=(0, 8), snare=(4, 12), bars=8, drum_gain=1.0, music=0.05, hat=(), bpm=BPM):
+    bar = 4 * 60 * RATE / bpm
     rng = np.random.default_rng(1)
-    frames = int(round(bars * BAR))
+    frames = int(round(bars * bar))
     drums = np.zeros(frames)
     for i in range(bars):
-        for kind, steps, amp in (("kick", kick, 0.6), ("snare", snare, 0.4)):
+        for kind, steps, amp in (("kick", kick, 0.6), ("snare", snare, 0.4), ("hat", hat, 0.2)):
             hit = _hit(kind, rng)
             for step in steps:
-                a = int(round((i * 16 + step) * BAR / 16))
+                a = int(round((i * 16 + step) * bar / 16))
                 n = min(len(hit), frames - a)
                 drums[a : a + n] += amp * hit[:n]
     t = np.arange(frames) / RATE
@@ -57,7 +58,7 @@ def _song(kick=(0, 8), snare=(4, 12), bars=8, drum_gain=1.0, music=0.05):
         "other": st(other),
         "vocals": st(np.zeros(frames)),
     }
-    return Song(sum(stems.values()), stems, BPM, 0, bars)
+    return Song(sum(stems.values()), stems, bpm, 0, bars)
 
 
 def _groove(song, n_bars=4):
@@ -163,3 +164,15 @@ def test_hits_that_disagree_with_the_drum_stem_add_nothing(library):
     assert out.audio is groove.audio and report["added"] is False
     assert "kicks can be placed" in report["reason"]
     assert report["parts"]["kick"]["dropped"]
+
+
+@pytest.mark.parametrize("bpm, kick, snare, hat", [
+    (75.0, (0, 6, 10), (8,), range(16)),
+    (75.0, (0, 8), (4, 12), range(0, 16, 2)),
+])
+def test_hats_are_not_snares_when_the_snare_plays_seldom(bpm, kick, snare, hat):
+    song = _song(kick=kick, snare=snare, hat=hat, bpm=bpm)
+    steps = bl.song_pattern(song)["steps"]
+    assert sorted(steps["kick"]) == list(kick)
+    assert sorted(steps["snare"]) == list(snare)
+    assert bl.needs(_groove(song, 8), song)["hits_per_bar"] <= len(kick) + len(snare) + 0.5
