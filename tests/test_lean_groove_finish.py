@@ -511,3 +511,30 @@ def test_an_advisory_check_does_not_decide_a_repair():
     note = file_check.Check("loudness", True, -14.0, -14.0, "", advisory=True)
     off = file_check.Check("loudness", False, -20.0, -14.0, "", advisory=True)
     assert gf.lost_by([*_checks(), off], [*_checks(), note]) == []
+
+
+def _sub_heavy_intro() -> tuple[Groove, Song]:
+    """An intro whose deep bass is as loud as the verse's while everything above it is 5 dB down."""
+    song = _song(bars=16)
+    groove = _groove(continuous=True)
+    sub = (0.4 * np.sin(2 * np.pi * 35.0 * np.arange(len(groove.audio)) / RATE)).astype(np.float32)[:, None]
+    groove.audio = (groove.audio * 10 ** (-5 / 20) + sub).astype(np.float32)
+    at = song.at(4)
+    song.mix[at:] += np.resize(sub, song.mix[at:].shape)
+    return groove, song
+
+
+def test_an_intro_heard_far_under_its_verse_is_raised_though_its_full_band_level_is_not():
+    groove, song = _sub_heavy_intro()
+    line = song.at(4)
+    assert gf.own_gain(groove, song, line)[0] == 0.0
+    extra, facts = gf.heard_raise(groove, song, line, 0.0)
+    assert facts["intro_heard_under_next_bars_db"] > gf.HEARD_UNDER_DB
+    assert 1.0 < extra <= gf.OWN_MAX_GAIN_DB
+    assert facts["intro_heard_under_next_bars_db"] - extra >= gf.HEARD_RAISED_TO_DB - 0.01   # never over the verse
+
+
+def test_an_intro_near_its_verse_gets_no_raise_whatever_comes_later():
+    song = _song(bars=20)
+    song.mix[song.at(12):] *= 2.0                                                     # a chorus after the verse
+    assert gf.heard_raise(_groove(continuous=True), song, song.at(4), 0.0)[0] == 0.0
