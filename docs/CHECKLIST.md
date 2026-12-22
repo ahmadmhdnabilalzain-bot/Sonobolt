@@ -574,3 +574,4 @@ Includes track analysis.
 - [x] DJAI-507 Owner, 22 Dec: songs 37 (bad loop) and 38 (off) rejected by ear; an opening the singer enters a bar early keeps its last bar. Fixed in code; 37 and 38 are better to his ear (DJAI-508), 12 and 15 accepted (DJAI-509).
 - [x] DJAI-508 Owner, 22 Dec: 37b and 38b are better; confirm that the first grid line of 38b is on the kick (measured: 0.4 ms).
 - [x] DJAI-509 Owner, 22 Dec: 15b is better than 15a and replaces it; 12b is good.
+- [ ] DJAI-510 Owner, 22 Dec: fully automated, nobody listens to orders. Every correction is a general rule; his verdicts become a test set for the checks and the reviewing agent; measured on unseen songs; the agent repairs and rechecks alone.
