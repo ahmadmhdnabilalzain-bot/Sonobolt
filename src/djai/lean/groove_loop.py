@@ -24,7 +24,7 @@ from dataclasses import dataclass, replace
 import numpy as np
 from scipy.signal import butter, sosfilt, stft
 
-from . import beat_layer
+from . import beat_layer, stem_clean
 from .groove_types import BEATS, STEMS, Groove, Song
 
 GROOVE_STEMS = ("drums", "bass", "other")
@@ -118,6 +118,7 @@ QUIET_UNDER_DB = 12.0                # intro bar whose music (beat aside) is thi
 QUIET_LIFT_DB = 6.0                  # most the opening's own music is raised; more would bring up noise and leak
 NEAR_EMPTY_UNDER_DB = 30.0           # an opening this far under holds nothing worth raising: straight to borrowing
 BED_UNDER_DB = 10.0                  # borrowed bass and music sit here, inside the owner's 8 to 12 dB under
+VOICE_LEFT_DB = -20.0                # a voice taken out of a bar may still explain this much of it (the file check's line)
 HOLE_DB = 3.0                        # intro bar 8 may be this much over verse bar 1; more is heard as a hole
 LEAK_UNDER_OTHER_DB = 10.0           # ... and no further than this under the other stem: fainter than that is its leak
 BREAK_BARS = 2                       # a silent stretch this long is the song's own break and stays
@@ -1101,23 +1102,61 @@ class _Phrases:
 
     def replaced_bars(self, segments: list) -> list[int]:
         """Intro bars of the song's opening that are played without their voice."""
-        bars = [w + i for w, length, _ in segments for i in range(int(length))]
-        return [i for i, b in enumerate(bars) if self.heard[b]]
+        bars = [(w + i, source) for w, length, source in segments for i in range(int(length))]
+        early = self.pickup_bars()
+        return [i for i, (b, source) in enumerate(bars) if self.heard[b] or (source == "open" and b in early)]
 
-    def open_mix(self) -> np.ndarray:
-        """The untouched mix, but for the whole bars before verse 1 where a voice is heard: those are instrumental."""
-        if not hasattr(self, "_open"):
+    def pickup_bars(self) -> range:
+        """Song bars before verse 1 that hold some of its pickup."""
+        if not self.pickup:
+            return range(0)
+        return range(self.entry - int(np.ceil((self.pickup + PICKUP_PAD_BEATS) / BEATS)), self.entry)
+
+    def voiceless(self, gone: np.ndarray) -> np.ndarray:
+        """The instrumental, cleaned further in the bars taken from it (``gone``) where the voice can still be heard:
+        first ``stem_clean.clean_instrumental``, then, if that is not enough, the cancellation of its leak."""
+        song, out = self.song, self.instrumental
+        fade = int(round(WRAP_FADE_MS * 1e-3 * song.rate))
+        for b in range(self.entry):
+            a, c = max(song.at(b), 0), song.at(b + 1)
+            if c - a < 2 or gone[a:c].mean() < 0.05:
+                continue
+            voice = song.stems["vocals"][a:c]
+            if stem_clean.residue_db(out[a:c], voice, song.rate) <= VOICE_LEFT_DB:
+                continue
+            lo, hi = max(a - fade, 0), min(c + fade, len(song.mix))
+            made = stem_clean.clean_instrumental(song.mix, song.stems, song.rate, lo, hi, song.bar)["audio"]
+            if stem_clean.residue_db(made[a - lo : c - lo], voice, song.rate) > VOICE_LEFT_DB:
+                made = stem_clean.cancel_leak(made, song.stems["vocals"][lo:hi])
+            if out is self.instrumental:
+                out = out.copy()
+            up = np.ones(hi - lo, np.float32)
+            up[: a - lo] = np.linspace(0.0, 1.0, a - lo, dtype=np.float32)
+            up[c - lo :] = np.linspace(1.0, 0.0, hi - c, dtype=np.float32)
+            out[lo:hi] += (made - out[lo:hi]) * up[:, None]
+        return out
+
+    def open_mix(self, repeat: bool = False) -> np.ndarray:
+        """The untouched mix, but for the whole bars before verse 1 where a voice is heard: those are instrumental.
+
+        The pickup stays where the opening runs into verse 1. A ``repeat`` of those bars earlier in the intro is
+        instrumental there: verse 1's first notes are not sung before their place."""
+        cache = "_again" if repeat else "_open"
+        if not hasattr(self, cache):
             song = self.song
             fade = int(round(WRAP_FADE_MS * 1e-3 * song.rate))
             gone = np.zeros(len(song.mix), np.float32)
             for b in np.flatnonzero(self.heard[: self.entry]):
                 gone[max(song.at(b) - fade, 0) : song.at(b + 1) - fade] = 1.0
+            pickup = song.at(self.entry) - int(round((self.pickup + PICKUP_PAD_BEATS) * song.bar / BEATS))
+            if repeat and self.pickup:
+                gone[max(pickup - fade // 2, 0) : song.at(self.entry)] = 1.0
             gone = np.convolve(gone, np.ones(fade, np.float32) / max(fade, 1), "same")[:, None].astype(np.float32)
-            if self.pickup:                                             # untouched from just before the pickup
-                gone[song.at(self.entry) - int(round((self.pickup + PICKUP_PAD_BEATS) * song.bar / BEATS)) :] = 0.0
+            if self.pickup and not repeat:                              # untouched from just before the pickup
+                gone[max(pickup, 0) :] = 0.0
             gone[song.at(self.entry) :] = 0.0
-            self._open = song.mix + (self.instrumental - song.mix) * gone
-        return self._open
+            setattr(self, cache, song.mix + (self.voiceless(gone[:, 0]) - song.mix) * gone)
+        return getattr(self, cache)
 
     def parts(self, segments: list, stem: str | None) -> list:
         """(audio, first frame, bars) of every segment for the whole intro (``stem`` None) or for one layer."""
@@ -1130,7 +1169,7 @@ class _Phrases:
             if stem is not None:
                 x = song.stems[stem]
             elif source == "open" or (source == "lead" and self.tier_o):
-                x = self.open_mix()
+                x = self.open_mix(repeat=source == "open")
             elif source == "mix" or (source == "lead" and not self.voiced[w : w + length].any()):
                 x = song.mix
             elif source == "lead":

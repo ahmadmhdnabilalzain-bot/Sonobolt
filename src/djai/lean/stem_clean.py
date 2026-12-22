@@ -1,6 +1,7 @@
 """The cleanest instrumental for a stretch of a song, from the mix and its separated stems.
 
-``clean_instrumental(mix, stems, rate, a, b, bar=None) -> dict(audio, source, report)``; ``residue_db`` scores windows.
+``clean_instrumental(mix, stems, rate, a, b, bar=None) -> dict(audio, source, report)``; ``residue_db`` scores windows;
+``cancel_leak`` takes out what is still left.
 
 Where the vocal stem is silent the raw mix is used: it has no separation artefacts. Elsewhere drums+bass+other is
 attenuated (never boosted) by a soft time-frequency gain: the vocal stem predicts where residue is likely, and other
@@ -121,6 +122,22 @@ def residue_db(audio: np.ndarray, vocals: np.ndarray, rate: int) -> float:
     shift = v.shape[-1] // 2                      # half the window away: same spectrum, unrelated timing
     excess = _coherent(x, v) - _coherent(x, np.roll(v, shift, axis=-1))
     return max(_db(excess / total) if excess > 0 else -60.0, -60.0)
+
+
+def cancel_leak(audio: np.ndarray, vocals: np.ndarray) -> np.ndarray:
+    """``audio`` less the part the vocal stem explains, bin by bin over ``BLOCK`` frames around each moment (what
+    ``residue_db`` counts). For a voice the gains of ``clean_instrumental`` leave too loud; it takes with it whatever
+    else moves exactly with that stem, so never for bars where the stem may hold an instrument. Both ``(frames, 2)``."""
+    x, v = _spec(audio), _spec(vocals)
+
+    def around(y: np.ndarray) -> np.ndarray:
+        return uniform_filter1d(y, BLOCK, axis=-1, mode="nearest")
+
+    cross = x * np.conj(v)
+    power = around(np.abs(v) ** 2)
+    factor = (around(cross.real) + 1j * around(cross.imag)) / (power + EPS)
+    factor /= np.maximum(np.abs(factor), 1.0)     # a leak is never louder than the vocal it comes from
+    return _unspec(x - factor * v, len(audio))
 
 
 def silent_frames(vocals: np.ndarray, level: float, rate: int) -> np.ndarray:
