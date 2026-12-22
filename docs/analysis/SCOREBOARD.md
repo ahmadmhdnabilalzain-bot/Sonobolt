@@ -143,3 +143,79 @@ errors (Essentia and aubio have fewer). Essentia leads on key; aubio has a small
 
 `tempo within 0.05 BPM` on GuitarSet and Groove compares against the session's nominal tempo, on short excerpts in the
 GuitarSet case, so it includes how the players kept time.
+
+## Before and after the key, beat grid, phrase and song-record upgrades (in progress)
+
+**2 of 6 sets so far (synthetic and AAM, 44 songs); Candombe, Groove, GuitarSet and JamendoLyrics are still running.**
+Both engines were run on the same day, machine, audio, splits and scoring: `778f9b4` (engine fingerprint
+`9cdc401773e92593`, the baseline's) and `2580e10` (`dfc21d6442716b3f`). The harness already calls the upgraded path
+(`upgrade_analysis`, `promote_v2`, then the record), so there is no second entry to score. The `2580e10` column does
+not include the later drum-snap change (`d087b94`). The old re-run differs a little from the baseline table above
+(for example synthetic grid offset 11.8 ms against 11.5 ms).
+
+### Cause of the largest loss: `synth_hard/six_eight_02` (held-out, 6/8)
+
+Downbeat F 98.9 -> 11.4. The tracker's beats change counting level partway through the song. The new piecewise
+constant grid (`grid.piecewise_segments`) takes that for a tempo change (anchors 87.99 BPM at 0.4 s and 131.97 BPM at
+27.0 s, a ratio of 3:2, on a song with one tempo), while the bar stays 3 beats long, so bars in the first piece are 1.5
+times too long. The old grid kept one level (132 BPM, also not the labelled 88) and so had correct bar starts. Not
+fixed: the song is held-out, so a rule must be justified and checked on tuning songs and tempo-change songs.
+
+Each cell is `778f9b4 -> 2580e10` (songs counted). Rates are in percent.
+
+| metric | all | heldout | aam | synth_hard |
+|---|---|---|---|---|
+| tempo within 0.05 BPM | 74.3 -> 74.3 (35) | 82.4 -> 82.4 (17) | 20.0 -> 20.0 (5) | 83.3 -> 83.3 (30) |
+| tempo within 4 % | 85.7 -> 85.7 (35) | 88.2 -> 88.2 (17) | 40.0 -> 40.0 (5) | 93.3 -> 93.3 (30) |
+| half/double tempo errors | 8.6 -> 8.6 (35) | 5.9 -> 5.9 (17) | 60.0 -> 60.0 (5) | 0.0 -> 0.0 (30) |
+| beat F 70 ms | 91.3 -> 92.3 (44) | 91.5 -> 93.1 (22) | 84.3 -> 86.5 (12) | 93.9 -> 94.5 (32) |
+| beat F 20 ms | 83.0 -> 87.1 (44) | 84.4 -> 88.0 (22) | 63.1 -> 77.1 (12) | 90.4 -> 90.9 (32) |
+| grid offset, median abs ms | 12.6 -> 0.5 (44) | 12.6 -> 0.6 (22) | 15.9 -> 1.8 (12) | 11.8 -> 0.5 (32) |
+| grid drift, median abs ms | 3.3 -> 4.5 (44) | 2.0 -> 2.6 (22) | 3.9 -> 4.8 (12) | 3.2 -> 3.8 (32) |
+| beat 1 correct | 97.7 -> 97.7 (44) | 95.5 -> 95.5 (22) | 91.7 -> 91.7 (12) | 100.0 -> 100.0 (32) |
+| downbeat F 70 ms | 93.3 -> 91.5 (44) | 93.4 -> 90.0 (22) | 83.5 -> 84.4 (12) | 96.9 -> 94.2 (32) |
+| key exact | 76.9 -> 97.4 (39) | 75.0 -> 100.0 (20) | 57.1 -> 85.7 (7) | 81.2 -> 100.0 (32) |
+| key MIREX weighted | 81.3 -> 98.2 (39) | 79.0 -> 100.0 (20) | 64.3 -> 90.0 (7) | 85.0 -> 100.0 (32) |
+| phrase boundary F 0.5 s | 45.9 -> 65.9 (44) | 45.0 -> 62.1 (22) | 31.3 -> 71.1 (12) | 51.4 -> 63.9 (32) |
+| phrase boundary F 1 bar | 52.1 -> 68.7 (44) | 52.3 -> 66.7 (22) | 34.8 -> 71.1 (12) | 58.6 -> 67.8 (32) |
+| phrase label accuracy (time) | 15.8 -> 17.2 (32) | 16.3 -> 16.7 (16) | – | 15.8 -> 17.2 (32) |
+| vocal position F (10 ms frames) | 91.4 -> 91.4 (6) | 91.8 -> 91.8 (3) | – | 91.4 -> 91.4 (6) |
+| vocal line starts found (0.5 s) | 61.1 -> 61.1 (6) | 63.9 -> 63.9 (3) | – | 61.1 -> 61.1 (6) |
+| voice claimed on voiceless songs, s | 4.3 -> 4.1 (38) | 4.7 -> 4.7 (19) | 4.0 -> 3.7 (12) | 4.4 -> 4.4 (26) |
+
+### Songs that got worse on at least one metric (16 of 44)
+
+Listed from beat F 70 ms: 0.02, grid offset, median abs ms: 3, voice claimed on voiceless songs, s: 1 (same margins for metrics of the same kind).
+
+| song | split | metric | old | new |
+|---|---|---|---|---|
+| aam/2260 | tune | grid drift, median abs ms | 1.0 | 4.9 |
+| aam/2346 | tune | beat F 70 ms | 71.1 | 66.5 |
+| aam/2346 | tune | grid drift, median abs ms | -5.0 | -8.1 |
+| aam/2346 | tune | downbeat F 70 ms | 71.2 | 57.3 |
+| aam/2346 | tune | phrase boundary F 0.5 s | 66.7 | 57.1 |
+| aam/2346 | tune | phrase boundary F 1 bar | 66.7 | 57.1 |
+| aam/2435 | tune | key MIREX weighted | 50.0 | 30.0 |
+| synth_hard/beatless_intro_01 | tune | beat F 20 ms | 98.3 | 75.8 |
+| synth_hard/control_01 | tune | grid drift, median abs ms | -3.2 | -6.2 |
+| synth_hard/drum_dropout_02 | heldout | phrase boundary F 0.5 s | 88.9 | 80.0 |
+| synth_hard/drum_dropout_02 | heldout | phrase boundary F 1 bar | 88.9 | 80.0 |
+| synth_hard/drum_dropout_02 | heldout | phrase label accuracy (time) | 35.5 | 26.6 |
+| synth_hard/extra_beat_01 | tune | phrase boundary F 0.5 s | 57.1 | 44.4 |
+| synth_hard/extra_beat_02 | heldout | grid drift, median abs ms | 6.8 | 15.0 |
+| synth_hard/offbeat_bass_01 | tune | phrase boundary F 0.5 s | 88.9 | 44.4 |
+| synth_hard/offbeat_bass_01 | tune | phrase boundary F 1 bar | 88.9 | 44.4 |
+| synth_hard/offbeat_bass_02 | heldout | grid drift, median abs ms | 3.0 | 9.3 |
+| synth_hard/offbeat_bass_02 | heldout | phrase boundary F 0.5 s | 61.5 | 50.0 |
+| synth_hard/offbeat_bass_02 | heldout | phrase boundary F 1 bar | 76.9 | 50.0 |
+| synth_hard/six_eight_01 | tune | grid drift, median abs ms | 3.9 | 11.1 |
+| synth_hard/six_eight_02 | heldout | grid drift, median abs ms | -0.2 | 4.3 |
+| synth_hard/six_eight_02 | heldout | downbeat F 70 ms | 98.9 | 11.4 |
+| synth_hard/six_eight_02 | heldout | phrase boundary F 0.5 s | 57.1 | 0.0 |
+| synth_hard/six_eight_02 | heldout | phrase boundary F 1 bar | 57.1 | 44.4 |
+| synth_hard/swing_01 | tune | grid drift, median abs ms | 5.1 | 10.1 |
+| synth_hard/tempo_drift_02 | heldout | phrase label accuracy (time) | 22.0 | 12.1 |
+| synth_hard/three_four_01 | tune | grid drift, median abs ms | 3.8 | 7.7 |
+| synth_hard/voice_03 | tune | grid drift, median abs ms | 7.3 | 18.9 |
+| synth_hard/voice_03 | tune | phrase boundary F 0.5 s | 57.1 | 54.5 |
+| synth_hard/voice_03 | tune | phrase boundary F 1 bar | 57.1 | 54.5 |
