@@ -64,6 +64,8 @@ HELPS = {
     "straight": {"intro_steady", "intro_gaps", "clicks", "true_peak"},
     "added_beat": {"intro_level", "intro_steady", "intro_gaps"},
     "unvoiced": {"intro_vocal"},
+    # a repeated opening that is uneven, thin or out of step; not intro_vocal: its own voice has the rung above
+    "song_loop": {"intro_level", "intro_bass", "intro_steady", "intro_gaps", "intro_phrase", "intro_end"},
     "in_step": {"intro_phrase"},   # only a loop at least as good on every count: ``loops_no_worse``
 }
 GRID_CHECKS = ("grid_drift", "grid_offset", "grid_switch")      # grid_view.verdict
@@ -86,6 +88,7 @@ GAP_JOIN_S = 1.5        # breaths shorter than this do not end a stretch
 GAP_MIN_S = 4.0         # shorter is a shout or leak, not a passed-over line
 GAP_CHUNK_S = 28.0      # one decoding window of the transcriber
 GAP_LEVEL_DB = -20.0    # every clip is transcribed at this level
+NO_VOICE_DB = -60.0     # the reading of a bar without any leftover voice
 LINE_TOL_BEATS = 0.5    # ... and the same allowance in the check that no lyric line is before the entry
 START_LIMIT_BARS = 9  # beat 1 to the first sung phrase (DJAI-478): our 8 bars and one of pickup
 WHISPER_MODEL = "large-v3-turbo"  # song_map's own default
@@ -547,6 +550,9 @@ def _vocal_residues(song: Song, groove: Groove) -> list[float]:
         a, b = int(round(i * song.bar)), int(round((i + 1) * song.bar))
         if i == groove.n_bars - 1:
             b -= _pickup_frames(song, groove)                   # the voice leading into verse 1 is meant to be there
+            if b - a < song.bar / BEATS:                          # all of the bar is that voice: nothing is left over in it
+                out.append(NO_VOICE_DB)
+                continue
         out.append(residue_db(groove.audio[a:b], vocals[a:b], song.rate))
     return out
 
@@ -805,6 +811,16 @@ def ladder(song: Song, groove: Groove, loop: Groove | None, trace: list, seed: i
                 lambda: _with_beat(
                     song, _module("groove_loop").build(song, n_bars=loop.n_bars, unvoiced=sung, **_verse(song),
                                                        **_scene(song)), trace, seed, swap=False
+                ),
+                "auto",
+            )
+        if len(loop.report.get("segments") or []) > 1:   # a short opening played more than once: a loop may be the better
+            yield (
+                "song_loop",
+                lambda: _with_beat(
+                    song, _cleaned(song, _module("groove_loop").build(
+                        song, n_bars=loop.n_bars, own_opening=False, **_verse(song), **_scene(song)), trace),
+                    trace, seed, swap=False
                 ),
                 "auto",
             )

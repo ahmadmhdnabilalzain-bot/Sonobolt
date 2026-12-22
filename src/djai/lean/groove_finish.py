@@ -119,11 +119,12 @@ TAME_WORTH_LU = 1.0  # ... and only when the whole file comes at least this much
 TAME_SPLIT_HZ = 120.0  # the bass and the rest each keep their level: one gain on both would thin the bass
 TAME_STEPS = 8
 TAME_BACK_S = 0.25  # the made-up level goes back to the song's over this long, this long before the switch
-REPAIRS = ("hand_over", "even_bars", "fill_holes", "heard_level", "lift", "level_bars")  # of the intro; each kept
+REPAIRS = ("hand_over", "first_beat", "even_bars", "fill_holes", "heard_level", "lift", "level_bars")  # of the intro; each kept
 # only if no file check gets worse
 EVEN_MOST_DB = 1.0  # no bar is turned further than this to bring bars 1 to 6 level: more would reshape the song's music
 EVEN_LEVEL_DB = 0.5  # with it, the bars that are not loud may be raised this far for a level that is just short
 FILL_GAIN = (0.2, 2.0)  # a borrowed beat takes the level of the bar it goes into
+FIRST_HIT_LATE_MS = 15.0  # the first sound this long after beat 1 is late (the file check fails at 20 ms)
 HOLE_TAIL_DB = -30.0  # the ring of the beat before it, this far under the intro, where no drums can fill the hole
 STEADY_ROOM_DB = 0.1
 HOLD_MOST_DB = 0.3  # a raise may push one bar this far past the steadiness limit; the bar is held back by it
@@ -560,6 +561,37 @@ def lost_by(new, old) -> list[str]:
     return [] if count(new) < count(old) else worse_checks(new, old)
 
 
+def first_beat(groove: Groove, song: Song) -> tuple[Groove, list]:
+    """A recording that begins a moment inside its first beat has no hit on beat 1: that beat is taken from the nearest
+    intro bar that has one. ``[bar borrowed from (1 = first), milliseconds that were missing]``, or [] when nothing was."""
+    rate, beat = song.rate, int(round(song.bar / BEATS))
+    level = 0.1 * np.percentile(np.abs(groove.audio[: 2 * int(song.bar)]), 99.5)
+
+    def silence(a: int) -> float:
+        loud = np.flatnonzero(np.abs(groove.audio[a : a + beat]).max(axis=1) > level)
+        return 1000.0 * loud[0] / rate if len(loud) else np.inf
+
+    missing = silence(0)
+    if not FIRST_HIT_LATE_MS < missing < 500.0 * beat / rate:        # half a beat or more is a rest the song has
+        return groove, []
+    for k in range(1, groove.n_bars - 1):
+        a = int(round(k * song.bar))
+        if silence(a) > FIRST_HIT_LATE_MS:
+            continue
+        mix = np.ones((beat, 1), np.float32)
+        fade = int(0.01 * rate)
+        mix[-fade:, 0] = np.linspace(1.0, 0.0, fade)
+
+        def borrowed(x):
+            x = np.array(x)
+            x[:beat] += (x[a : a + beat] - x[:beat]) * mix
+            return x
+
+        layers = {name: borrowed(x) for name, x in groove.layers.items()}
+        return replace(groove, audio=borrowed(groove.audio), layers=layers), [k + 1, round(missing, 1)]
+    return groove, []
+
+
 def fill_holes(groove: Groove, song: Song) -> tuple[Groove, list]:
     """Silence inside bars 1 to the last but one gets the same beat(s) of the nearest bar that sounds there: its drums
     on top, else all of it instead; with no such bar, the reverb of the beat before. Returns the groove and ``[bar, seconds]`` of what was filled."""
@@ -886,7 +918,7 @@ def keep_bass(base: Edit, out: Edit, song: Song, level_nudge_db: float = 0.0) ->
     """``out`` (``base`` published) unless its intro bass fails the file check by no more than a light shelf can close.
     Then: a bass that is short first has only the intro's hits tamed (the published level's limiter is what takes it off
     a loud kick); one more than ``OWN_SHELF_FROM_DB`` out may also get a shelf of 1, 2 or 3 dB, up with the taming or
-    down on its own. The first that passes, costs no other check and leaves the file as loud is taken; else ``out``."""
+    down on its own; so may a bass that is over only because the whole intro was raised. The first that passes, costs no other check and leaves the file as loud is taken; else ``out``."""
     def bass(edit: Edit):
         return level_checks(edit.audio, edit.rate, edit.bpm, edit.intro_bars)[1]
 
@@ -897,7 +929,8 @@ def keep_bass(base: Edit, out: Edit, song: Song, level_nudge_db: float = 0.0) ->
     loud = out.report["loudness"]
     ceiling = CEILING_DBTP - CODEC_MARGIN_DB - (TARGET_LUFS - loud["before_lufs"])  # needs no limiting at the target
     before = None
-    shelves = BASS_LAST_DB if abs(now.value) > OWN_SHELF_FROM_DB else ()  # nearer than that the bass is not shelved
+    ours = not short and base.report["level"]["intro_gain_db"] >= now.value - BASS_WINDOW_DB   # raised over by us
+    shelves = BASS_LAST_DB if ours or abs(now.value) > OWN_SHELF_FROM_DB else ()  # else, that near, it is not shelved
     for step in ((0.0,) if short else ()) + shelves:
         shelf = step if short else -step
         if abs(base.report["level"]["bass_shelf_db"] + shelf) > OWN_SHELF_RANGE_DB[1]:
@@ -1051,14 +1084,16 @@ def _finish(groove: Groove, song: Song, shape: str, seed: int, repairs: set, did
     if not 0 <= line < len(song.mix) - int(beat):
         raise ValueError(f"entry bar {groove.entry_bar} is outside the song")
 
-    raised, filled, handed = {}, [], []
+    raised, filled, handed, begun = {}, [], [], []
     if "hand_over" in repairs:
         groove, handed = hand_over(groove, song)
+    if "first_beat" in repairs:
+        groove, begun = first_beat(groove, song)
     if "even_bars" in repairs and groove.source != "beat" and not handed:     # a fallen opening is not patched
         groove, raised = even_bars(groove, song)
     if "fill_holes" in repairs:
         groove, filled = fill_holes(groove, song)
-    did.update(name for name, what in zip(REPAIRS, (handed, raised, filled)) if what)
+    did.update(name for name, what in zip(REPAIRS, (handed, begun, raised, filled)) if what)
     f = facts(groove, song)
     own_music = f["continuous"] or groove.source != "beat"
     shelf_range = OWN_SHELF_RANGE_DB if own_music else SHELF_RANGE_DB
@@ -1274,6 +1309,7 @@ def _finish(groove: Groove, song: Song, shape: str, seed: int, repairs: set, did
         "added": added,
         "bars_raised_db": raised,
         "holes_filled": filled,
+        "first_beat_from": begun,
         "end_cut_s": round(end_cut_s, 2),
         "warnings": warnings,
         "level": {

@@ -52,6 +52,7 @@ CALLS_SHARE = 0.6                      # a "phrase" with voice on fewer of its f
 PICKUP_MAX_BEATS = (
     2.0  # a vocal starting this close before a bar line is a pickup into it
 )
+ONE_BAR_SHORT = (3, 7)  # an opening of this many bars wants one more to make whole 4-bar phrases of an 8-bar intro
 ACTIVE_UNDER_TYPICAL_DB = {
     "drums": 9.0,
     "bass": 10.0,
@@ -475,6 +476,17 @@ def under_fullest_db(f: Features, entry: int) -> float:
     return max(_fullest(f, entry)[1] - fullness_db(f, entry), 0.0)
 
 
+def _phrase_line(song: Song, bar: int, onset: float | None, phase: int) -> int:
+    """``bar``, or the next one when the singer starts over the last bar of the opening's phrase: the opening is one bar
+    short of whole phrases there, and the song's own phrases (``phrase_phase``) start one bar later. Taking the voice's
+    bar as the entry cut that bar off and put another in front, so the whole intro ran a bar out of step (DJAI-507).
+    Not after a scene, where the bars before the entry are not the song's opening."""
+    early = onset is not None and bar - 0.5 <= onset < bar + 1
+    if early and bar in ONE_BAR_SHORT and (phase - bar) % 4 == 1 and not song.report.get("scene"):
+        return bar + 1
+    return bar
+
+
 def _entry(song: Song, f: Features, verse_bar: int | None = None) -> dict:
     full, phase = full_bars(f), phrase_phase(f)
     onset = vocal_onset(song, f)
@@ -509,6 +521,10 @@ def _entry(song: Song, f: Features, verse_bar: int | None = None) -> dict:
     if verse_bar is not None:
         bar, reason, source = int(verse_bar), "verse 1 from the section map", "section map"
         pickup = max(bar - onset, 0.0) * BEATS if onset is not None and 0 <= bar - onset <= 1 else 0.0
+    whole = _phrase_line(song, bar, onset, phase)
+    if whole != bar:
+        bar, reason = whole, f"{reason}, one bar later: the voice leads into the phrase that starts there"
+        pickup = float(BEATS)                            # sung all through the bar before the entry
     bar = int(np.clip(bar, 0, max(f.bars - 2, 0)))
     return {
         "entry_bar": bar,
@@ -1421,12 +1437,13 @@ def _replacement(ph: "_Phrases") -> list[dict]:
 
 def build(
     song: Song, *, n_bars: int = 8, entry_bar: int | None = None, window: dict | None = None, verse_bar: int | None = None,
-    opening_from: int | None = None, unvoiced: list[int] | None = None,
+    opening_from: int | None = None, unvoiced: list[int] | None = None, own_opening: bool = True,
 ) -> Groove:
     """The intro: the best window looped to ``n_bars`` bars at the song's own level. ``window`` asks for a given one
     instead: ``{"window_bar", "window_bars"[, "source"]}``, so an entry of ``report["candidates"]`` can be passed
     back. ``unvoiced``: intro bars (0 = first) of the song's own opening to play without their voice, whatever the
-    loop stage heard there. Raises ``ValueError`` for a song too short to hold a two-bar window or a window that does not fit."""
+    loop stage heard there. ``own_opening=False``: a loop of the song from verse 1 on, even where it has an opening.
+    Raises ``ValueError`` for a song too short to hold a two-bar window, a window that does not fit, or no such loop."""
     if song.bars < 2 or n_bars < 2:
         raise ValueError("the groove loop needs at least two bars of song and of intro")
     song, stem_gain, stem_miss = match_stems(song)
@@ -1441,7 +1458,9 @@ def build(
         }
     bar = int(np.clip(entry["entry_bar"], 0, max(song.bars - 2, 0)))
     ph = _Phrases(song, f, {**entry, "entry_bar": bar}, n_bars, int(np.clip(opening_from or 0, 0, bar)))
-    replaced = _replacement(ph) if window is None and _silent_start(ph) else []
+    replaced = _replacement(ph) if window is None and (not own_opening or _silent_start(ph)) else []
+    if not own_opening and not replaced:
+        raise ValueError("no loop of the song can stand in for its opening")
     opening = ph.opening() if window is None and not replaced else None
     if opening is not None:
         sources = [w + i for w, k, _ in opening for i in range(k)]

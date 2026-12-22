@@ -649,3 +649,37 @@ def test_bass_a_little_short_in_the_finished_file_is_restored_by_a_light_shelf(m
 def test_bass_far_short_is_left_as_the_song_has_it():
     e = gf.finish(_thin_bass(0.2), _song(drum=0.2))
     assert "intro_bass_repair" not in e.report and not gf.level_checks(e.audio, RATE, BPM, 8)[1].passed
+
+
+def test_a_recording_that_begins_inside_its_first_beat_gets_that_beat_from_another_bar():
+    groove, cut = _groove(continuous=True), int(0.05 * RATE)
+    want = groove.audio[BAR:BAR + BEAT // 2].copy()
+    for x in (groove.audio, *groove.layers.values()):
+        x[:cut] = 0.0
+    out, begun = gf.first_beat(groove, _song())
+    assert begun[0] == 2 and begun[1] >= 45.0
+    assert np.allclose(out.audio[:BEAT // 2], want)
+    assert np.array_equal(out.audio[BEAT:], groove.audio[BEAT:])
+    assert np.allclose(sum(out.layers.values()), out.audio, atol=1e-5)
+
+
+@pytest.mark.parametrize("silent_beats", [0.0, 0.75])
+def test_a_first_beat_that_sounds_or_is_a_rest_is_left_alone(silent_beats):
+    groove = _groove(continuous=True)
+    for x in (groove.audio, *groove.layers.values()):
+        x[:int(silent_beats * BEAT)] = 0.0
+    out, begun = gf.first_beat(groove, _song())
+    assert out is groove and begun == []
+
+
+@pytest.mark.parametrize("raised_db, shelved", [(2.0, True), (0.0, False)])
+def test_bass_a_little_over_is_shelved_only_when_our_own_raise_put_it_there(raised_db, shelved):
+    song = _song(drum=0.2, bass=0.09)
+    base = gf._repaired(_thin_bass(0.95), song, "auto", 0)
+    base.report["level"]["intro_gain_db"] = raised_db
+    plain = gf.publish(base)
+    over = gf.level_checks(plain.audio, RATE, BPM, 8)[1]
+    assert not over.passed and 0.0 < over.value < gf.OWN_SHELF_FROM_DB
+    e = gf.keep_bass(base, plain, song)
+    assert ("intro_bass_repair" in e.report) is shelved
+    assert gf.level_checks(e.audio, RATE, BPM, 8)[1].passed is shelved

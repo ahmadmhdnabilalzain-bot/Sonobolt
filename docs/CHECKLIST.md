@@ -571,3 +571,4 @@ Includes track analysis.
 - [x] DJAI-504 Owner, 22 Dec: songs 10 and 32 accepted by ear.
 - [x] DJAI-505 Owner, 22 Dec: a too full intro melody is lowered band by band (multi-band equaliser on the melody only), never removed, so the track mixes easily; first on song 23, then as a measured rule for every song.
 - [ ] DJAI-506 Owner, 22 Dec: the lighter melody strength (23b) is the rule for every song; rebuild the songs it changes and send them to hear.
+- [ ] DJAI-507 Owner, 22 Dec: songs 37 (bad loop) and 38 (off) rejected by ear; an opening the singer enters a bar early keeps its last bar. Fixed in code; the new versions wait for his ear.

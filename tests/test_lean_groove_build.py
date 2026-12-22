@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 import djai.lean
-from djai.lean import audio_io, groove_build
+from djai.lean import audio_io, groove_build, groove_loop
 from djai.lean.groove_types import STEMS, Check, Edit, Groove, Song
 
 RATE = 44100
@@ -902,3 +902,31 @@ def test_a_leftover_voice_in_the_own_opening_offers_a_rung_without_it(stubs, mon
     groove = Groove(np.zeros((8, 2), np.float32), 8, 8, "mix", 0, 8, {}, report)
     labels = [r[0] for r in groove_build.ladder(None, groove, groove, [], 0)]
     assert ("unvoiced" in labels) is offered
+
+
+def test_every_intro_is_offered_room_in_its_melody_before_it_is_finished(stubs, song, tmp_path):
+    rep = _run(song, tmp_path)
+    stages = [t["stage"] for t in rep["trace"]]
+    assert stages.index("melody_room:first") < stages.index("groove_finish:first")
+
+
+@pytest.mark.parametrize("segments, offered", [
+    ([[0, 4, "open"], [0, 4, "lead"]], True),
+    ([[0, 8, "lead"]], False),             # the song's own whole opening is never swapped for a loop
+])
+def test_only_an_opening_that_is_repeated_can_give_way_to_a_loop(monkeypatch, segments, offered):
+    monkeypatch.setattr(groove_build, "_vocal_residues", lambda song, groove: [-60.0])
+    report = {"continuous": True, "tier": "o", "segments": segments}
+    groove = Groove(np.zeros((8, 2), np.float32), 8, 8, "mix", 0, 8, {}, report)
+    labels = [r[0] for r in groove_build.ladder(None, groove, groove, [], 0)]
+    assert ("song_loop" in labels) is offered
+    assert "intro_steady" in groove_build.HELPS["song_loop"]
+
+
+def test_a_last_bar_that_is_all_pickup_has_no_leftover_voice_to_judge(monkeypatch):
+    voice = np.random.default_rng(0).normal(0, 0.1, (8 * 44100, 2)).astype(np.float32)
+    song = Song(voice, {"vocals": voice}, 240.0, 0, 8)
+    monkeypatch.setattr(groove_loop, "render_like", lambda x, song, groove: x)
+    report = {"continuous": True, "pickup_in_audio_beats": 4.0}
+    groove = Groove(np.zeros_like(voice), 8, 8, "mix", 0, 8, {}, report)
+    assert groove_build._vocal_residues(song, groove)[-1] == groove_build.NO_VOICE_DB

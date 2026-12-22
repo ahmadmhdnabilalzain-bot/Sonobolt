@@ -1,5 +1,7 @@
 """The groove loop on synthetic songs: entry bar, window and source choice, exact length, a clean wrap."""
 
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
 
@@ -550,3 +552,17 @@ def test_a_voice_before_the_entry_counts_only_as_far_as_the_pickup_the_file_keep
     song = make_song(32, lambda k: FULL + (("vocals",) if k >= 6 else ()))
     assert gl.held_voice(song, 8, 10.0) == pytest.approx(8.0, abs=0.1)
     assert gl.held_voice(song, 8, 10.0, pickup_beats=2.0) == pytest.approx(7.5, abs=0.1)
+
+
+@pytest.mark.parametrize("bar, onset, phase, scene, entry", [
+    (7, 7.1, 0, False, 8),      # the singer leads into bar 8, where the song's phrase starts
+    (3, 3.3, 0, False, 4),
+    (7, 7.1, 3, False, 7),      # the phrase does start at bar 7
+    (6, 6.1, 3, False, 6),      # not an opening one bar short of whole phrases
+    (7, 5.2, 0, False, 7),      # sung for longer than the last bar: verse 1 has begun
+    (7, 7.1, 0, True, 7),       # after a scene the bars before the entry are not the opening
+    (7, None, 0, False, 7),
+])
+def test_an_opening_the_singer_enters_a_bar_early_keeps_its_last_bar(bar, onset, phase, scene, entry):
+    song = SimpleNamespace(report={"scene": {}} | ({"scene": {"end_bar": 0}} if scene else {}))
+    assert gl._phrase_line(song, bar, onset, phase) == entry
