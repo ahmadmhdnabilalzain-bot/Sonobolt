@@ -491,16 +491,16 @@ def _pick(
     }[role]
     if role == "snare" and snare_is == "tek":
         category = "perc_other"
-    pool = [
-        e
-        for e in lib.entries_for(category)
-        if not e.uncertain and e.license in ("CC0-1.0", "unknown")
-    ]
+
+    def free(name):
+        return [e for e in lib.entries_for(name) if not e.uncertain and e.license in ("CC0-1.0", "unknown")]
+
+    pool = free(category)
     if category == "perc_other":  # the category also holds log and talking drums, which play notes
         pool = [e for e in pool if "darbuka" in e.name]
     if not pool and role == "snare":  # a library without hand drums or snares: a clap will do
         snare_is = "clap"
-        pool = [e for e in lib.entries_for("clap") if not e.uncertain]
+        pool = free("clap")
 
     def fits(e):
         if role == "kick":

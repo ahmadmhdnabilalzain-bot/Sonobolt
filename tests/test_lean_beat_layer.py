@@ -211,3 +211,12 @@ def test_darbuka_part_never_plays_a_tuned_drum(tmp_path):
     lib = sounds.SoundLibrary(tmp_path)
     names = {bl._pick(lib, "snare", "tek", 0.6, 55.0, seed)[0].category for seed in range(40)}
     assert names == {"clap"}
+
+
+def test_the_clap_stand_in_obeys_the_licence_rule(tmp_path):
+    sounds.synthesize(tmp_path, categories=("clap",))
+    lib = sounds.SoundLibrary(tmp_path)
+    claps = lib.entries_for("clap")
+    for entry in claps[1:]:
+        entry.license = "CC-BY-4.0"
+    assert {bl._pick(lib, "snare", "snare", 0.6, 55.0, seed)[0].path for seed in range(40)} == {claps[0].path}
