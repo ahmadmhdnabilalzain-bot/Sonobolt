@@ -1077,6 +1077,13 @@ def _breaks(states: list[str]) -> set[int]:
             and states[g[-1] + 1 : g[-1] + 3] == ["full"] * 2 for b in g}
 
 
+def _lone_full_bars(states: list[str], asked: list[int], breaks: set[int]) -> set[int]:
+    """Single full bars with a bar to cover on each side: left alone, two different beats
+    would take turns bar by bar."""
+    cover = {b for b in asked if states[b] != "full" and b not in breaks}
+    return {b for b in asked if states[b] == "full" and {b - 1, b + 1} <= cover}
+
+
 def _drum_entry(states: list[str], after: int) -> int | None:
     """The first bar at or after ``after`` from which the drums play fully for four bars."""
     for b in range(max(after, 0), len(states) - 3):
@@ -1180,11 +1187,14 @@ def underlay(song: Song, bars: list[int], *, phase_bar: int | None = None, libra
     states, level = drum_states(song), _bar_drums_db(song)
     asked = sorted({int(b) for b in bars if 0 <= int(b) < song.bars})
     breaks = _breaks(states)
-    skipped = {"has full drums": [b for b in asked if states[b] == "full"],
+    lone = _lone_full_bars(states, asked, breaks)
+    skipped = {"has full drums": [b for b in asked if states[b] == "full" and b not in lone],
                "the song's own break": [b for b in asked if states[b] != "full" and b in breaks]}
-    wanted = [b for b in asked if states[b] != "full" and b not in breaks]
+    wanted = [b for b in asked if b in lone or (states[b] != "full" and b not in breaks)]
     report: dict = {"asked": asked, "covered": wanted, "skipped": {k: v for k, v in skipped.items() if v},
                     "runs": [], "warnings": []}
+    if lone:
+        report["replaced_lone_full_bars"] = sorted(lone)
     if not wanted:
         return {"audio": out, "report": report}
     full_db = float(np.percentile(level, 75))

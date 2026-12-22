@@ -220,6 +220,19 @@ def test_bars_without_a_kick_are_thin_and_alternating_bars_are_no_break():
     assert bl._breaks(states) == {8}
 
 
+def test_drums_that_play_every_other_bar_get_one_beat_throughout():
+    song = _late_drums()
+    drums = song.stems["drums"].copy()
+    for b in (2, 4):                                        # two lone bars of the song's drums inside the opening
+        drums[song.at(b):song.at(b + 1)] = drums[song.at(12):song.at(13)]
+    song.stems["drums"] = drums
+    song.mix = sum(song.stems.values())
+    assert bl.drum_states(song)[:6] == ["none", "none", "full", "none", "full", "none"]
+    report = bl.underlay(song, list(range(8)), phase_bar=0)["report"]
+    assert report["covered"] == list(range(8)) and len(report["runs"]) == 1
+    assert report["replaced_lone_full_bars"] == [2, 4]
+
+
 def test_underlay_leaves_short_breaks_and_makes_a_beat_without_drums(library):
     song = _song(bars=16)
     drums = song.stems["drums"].copy()
