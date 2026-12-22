@@ -521,6 +521,15 @@ def main(argv=None) -> None:
         from . import intro_anchor, intro_render       # deferred: pull the analysis modules
         if args.action == "build" and (args.out is None or args.full_intro):
             ap.error("intros build needs --out and has no --full-intro (the full-intro file is not rendered yet)")
+        if args.engine == "groove":
+            unused = [flag for flag, given in (
+                ("--energy", args.energy != "club"), ("--analysis", args.analysis is not None),
+                ("--bass", args.bass != "auto"), ("--tease", args.tease != "tease"),
+                ("--family", args.family is not None), ("--margin", args.margin is not None)) if given]
+            if args.action != "build":
+                ap.error("--engine groove is for intros build; intros plan shows the v2 anchor")
+            if unused:
+                ap.error(f"--engine groove has no {', '.join(unused)} (v2 options)")
         for s in args.songs:
             try:
                 if args.action == "plan":
