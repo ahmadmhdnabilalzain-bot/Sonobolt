@@ -190,6 +190,8 @@ def test_verify_ok_then_faults_with_action_and_record(tmp_path, monkeypatch):
     (Reply(content="no json here"), "not the JSON", ea.MAX_CALLS),
     (Reply(content='{"findings": "none"}'), "not the JSON", ea.MAX_CALLS),
     (Reply(content='{"heard": "x"}'), "not the JSON", ea.MAX_CALLS),
+    (Reply(content='{"error": "I cannot process audio", "findings": []}'), "not the JSON", ea.MAX_CALLS),
+    (Reply(content='{"heard": " ", "findings": []}'), "not the JSON", ea.MAX_CALLS),
     (RuntimeError("boom"), "audit itself failed", 1),
 ])
 def test_every_failure_is_not_heard(tmp_path, monkeypatch, caplog, reply, reason, posts):

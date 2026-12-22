@@ -300,6 +300,8 @@ def _answer(data: dict) -> dict:
     items = answer["findings"]
     if not isinstance(items, list) or not all(isinstance(i, dict) and "type" in i for i in items):
         raise ValueError("findings is not a list of typed items")
+    if not items and not str(answer.get("heard") or "").strip():
+        raise ValueError("no fault and no word on what plays: nothing shows that it listened")
     return answer
 
 
