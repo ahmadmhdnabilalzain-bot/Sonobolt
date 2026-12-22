@@ -634,3 +634,28 @@ def test_loudness_is_a_note_and_never_fails_the_file(loop):
 def test_capped_excuses_only_a_quieter_file(loop):
     loud = loop * (10 ** ((-8.0 - _by_name(loop)["loudness"].value) / 20))
     assert not _by_name(loud, loudness_capped=True)["loudness"].passed
+
+
+def test_beat_one_is_not_guessed_when_a_fill_drowns_the_clap():
+    """Song 21: kicks on and between the beats, claps on 2 and 4, and a low drum fill between the beats as loud as them."""
+    rng, beats, n = np.random.default_rng(3), 48, int(0.06 * RATE)
+    fade, t = np.exp(-np.arange(n) / (0.012 * RATE)), np.arange(n) / RATE
+    x = np.zeros(((beats + 1) * BEAT, 2), np.float32)
+
+    def hit(beat, sound):
+        a = int(beat * BEAT)
+        x[a : a + n] += sound[:, None].astype(np.float32)
+
+    kick, tom = np.sin(2 * np.pi * 60 * t) * fade, np.sin(2 * np.pi * 500 * t) * fade
+    clap = rng.normal(0, 0.25, n) * fade
+    for b in range(beats):
+        hit(b, 0.5 * kick)
+        hit(b + 0.5, 0.45 * kick)
+        if b % 2:
+            hit(b, clap)
+    clean = fc.check_start(x.mean(axis=1)[::2].astype(float), BPM)
+    assert clean.passed
+    for b in range(1, beats, 2):
+        hit(b + 0.5, 0.35 * tom)
+    filled = fc.check_start(x.mean(axis=1)[::2].astype(float), BPM)
+    assert not filled.judged and filled.value is None

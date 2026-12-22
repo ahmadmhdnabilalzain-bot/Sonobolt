@@ -73,6 +73,11 @@ KICK_GONE_DB = 9.0  # a bar whose kick band is this far under the song's full ba
 KICK_SONG_DB = 15.0  # only where the full bars carry a kick: their low band within this of their whole level
 DONOR_SPREAD_DB = 4.0
 DONOR_MIDDLE_LIKE = 0.5  # bars 2 and 3 of a donor phrase must be this like its usual bar: else it is a fill
+GHOST_HIT_DB = -12.0  # a hit this near the song's loud hits of the same band counts
+GHOST_HATS = 4.0  # hats a bar in the bars to cover: under this they are not a pattern
+GHOST_KICKS = 1.0  # with this many kicks a bar the song's own drums there are a beat, which ours would double
+GHOST_LEFT_DB = -24.0  # 52 songs: taken-out hats that still sound in the music read -18.7 to -21.1 dB, clean ones under -24
+GHOST_MASK_DB = -6.0  # borrowed hats this near the song's own cover what is left of them
 FILL_HITS = 3  # drum hits in the last half bar before the entry that count as the song's own fill
 JOIN_S = 0.005
 SHIFT_MAX_S = 0.04  # borrowed bars are moved at most this far to the timing of the drums at the entry
@@ -1153,6 +1158,37 @@ def _borrow(song: Song, run: list[int], donors: list[int]) -> np.ndarray:
     return out  # begins ``n`` frames before the first bar line
 
 
+def _hats_left_behind(song: Song, start: int, layer: np.ndarray) -> dict | None:
+    """Facts when the song's own hats under ``layer`` cannot be taken out cleanly: the drum stem holds a busy hat
+    pattern without a kick, the same hats still sound in the music without the drum stem, and the borrowed beat plays
+    nothing over them. Taking the stem out then leaves a thin copy of the pattern beside our beat (DJAI-497)."""
+    rate, w, end = song.rate, int(0.05 * song.rate), start + len(layer)
+    drums, bars = _mono(song.stems["drums"]), len(layer) / song.bar
+
+    def hits(role: str) -> tuple[np.ndarray, np.ndarray]:
+        env = _envelope(_band(drums, rate, *BANDS[role]), rate, 0.003)
+        blocks = env[start:end][: len(layer) // w * w].reshape(-1, w)
+        loud = blocks.max(axis=1) > np.percentile(env, 99) * 10 ** (GHOST_HIT_DB / 20)
+        return (blocks.argmax(axis=1) + np.arange(len(blocks)) * w)[loud], blocks.max(axis=1)[loud]
+
+    at, own = hits("hat")
+    if len(at) < GHOST_HATS * bars or len(hits("kick")[0]) >= GHOST_KICKS * bars:
+        return None
+    music = song.mix[start:end] - song.stems["drums"][start:end]
+    if "vocals" in song.stems:
+        music = music - song.stems["vocals"][start:end]     # an "s" is no hat
+
+    def beside(x: np.ndarray) -> float:
+        env = _envelope(_band(_mono(x), rate, *BANDS["hat"]), rate, 0.003)
+        there = np.array([env[max(t - w // 5, 0) : t + w // 5].max() for t in at])
+        return float(np.median(20 * np.log10((there + 1e-9) / own)))
+
+    left, ours = beside(music), beside(layer)
+    if left < GHOST_LEFT_DB or ours > GHOST_MASK_DB:
+        return None
+    return {"hats_per_bar": round(len(at) / bars, 1), "left_in_music_db": round(left, 1), "beat_over_them_db": round(ours, 1)}
+
+
 def _timing_shift(song: Song, donor_bar: int, entry: int) -> int:
     """Frames to move the borrowed bars so that they sit where the drums at the entry sit: the median gap between hits
     at the same place in the bar (0 when too few hits pair up)."""
@@ -1178,7 +1214,8 @@ def underlay(song: Song, bars: list[int], *, phase_bar: int | None = None, libra
     verse bars before the song's own drums enter). Its own drum bars first, a made beat only without usable drums.
 
     Sparse drums the song has in those bars are replaced, not doubled: the layer takes the own drum stem out where
-    ours sounds, so mix plus layer is the mix without its drums plus the borrowed groove.
+    ours sounds, so mix plus layer is the mix without its drums plus the borrowed groove. Hats that cannot be taken
+    out cleanly stay whole (``_hats_left_behind``).
 
     ``phase_bar`` (the bar verse 1 starts on) sets the phrase grid and takes the donor nearest the bars it covers;
     without it both follow the drums' own entry."""
@@ -1262,6 +1299,10 @@ def underlay(song: Song, bars: list[int], *, phase_bar: int | None = None, libra
         gain = 10 ** ((target - _db(sounding)) / 20) if len(sounding) else 0.0
         if donor:                                           # the song's own groove: its own level, a little under
             gain = 10 ** (-UNDER_DONOR_DB / 20)
+        kept = _hats_left_behind(song, start - lead, layer[:span] * gain) if donor else None
+        if kept:
+            replaced[:] = 0
+            info["own_hats_kept"] = kept
         own = song.stems["drums"][start - lead : end] * replaced[:, None]
         layer = _under_ceiling(song.mix[start - lead : end] - own,
                                (layer[: end - start + lead] * gain).astype(np.float32), rate)
