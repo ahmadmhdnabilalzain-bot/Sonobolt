@@ -491,3 +491,27 @@ def test_a_drumless_song_that_starts_in_silence_gets_the_intros_music_until_it_s
     assert under["report"]["music_carried_s"] == pytest.approx((BAR / 2 + BAR / 8) / RATE, abs=0.05)
     quarter = under["song"][: int(BAR / 2)].reshape(2, -1)
     assert np.sqrt((quarter**2).mean(axis=1)).min() > 0.02                  # no hole before the song starts
+
+
+def test_a_long_near_silent_start_is_replaced_by_full_bars_of_the_song():
+    song = make_song(40, lambda k: () if k < 13 else (("other",) if k < 16 else FULL + ("vocals",)))
+    groove = gl.build(song, verse_bar=16)
+    assert "opening_replaced" in groove.report and groove.entry_bar == 16
+    assert groove.report["tier"] != "o" and not groove.report["continuous"]
+    assert all(w >= 16 for w, *_ in groove.report["segments"]) and groove.report["needs_beat_bars"] == []
+    assert groove.report["under_fullest_db"] < 3.0                       # at the song's level
+
+
+def test_a_long_start_that_holds_its_music_and_a_short_silent_one_stay_the_songs_own():
+    quiet = make_song(40, lambda k: ("other",) if k < 16 else FULL + ("vocals",))
+    assert "opening_replaced" not in gl.build(quiet, verse_bar=16).report
+    short = make_song(40, lambda k: () if k < 5 else (("other",) if k < 8 else FULL + ("vocals",)))
+    assert "opening_replaced" not in gl.build(short, verse_bar=8).report
+
+
+def test_the_replacement_keeps_to_what_the_verse_plays():
+    verse = ("drums", "other", "vocals")                                  # a verse without a bass line
+    song = make_song(40, lambda k: () if k < 13 else (("other",) if k < 16 else (verse if k < 24 else FULL)))
+    groove = gl.build(song, verse_bar=16)
+    assert "opening_replaced" in groove.report and groove.report["usable"]
+    assert all(16 <= w < 24 for w, *_ in groove.report["segments"])       # not the louder, bassier part after it

@@ -22,9 +22,9 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 
 import numpy as np
-from scipy.signal import butter, sosfilt, stft
+from scipy.signal import butter, resample_poly, sosfilt, stft
 
-from . import beat_layer, stem_clean
+from . import beat_layer, file_check, stem_clean
 from .groove_types import BEATS, STEMS, Groove, Song
 
 GROOVE_STEMS = ("drums", "bass", "other")
@@ -112,6 +112,8 @@ CROP_HELD = (0.6, 1.6)               # a partial this steady across an instant i
 CROP_GONE = 0.5                      # ... and this much weaker on the other side of the cut, it has been cut off
 LEAD_DRUM_GAPS = 1                   # the song's own lead-in may drop the drums for this many bars (its own build-up)
 LEAD_BASS_GAPS = 2                   # ... and the bass for this many
+PREROLL_S = 0.010                    # as groove_finish.PREROLL_S: that module imports this one
+ON_ONE_OF = 6                        # loops looked through for one whose low drum lands on beat 1
 LEAD_SILENT_DB = 30.0                # this far under the song's level is silence at the entry
 DRUMLESS_VERSE_BARS = 16             # verse 1 of a song without drums, when the section map names no chorus
 PICKUP_PAD_BEATS = 0.125             # the pickup is taken from the mix from this much before its first note
@@ -1351,6 +1353,56 @@ def _asked(ph: "_Phrases", window: dict) -> dict:
     return ph.evaluate(str(window.get("tier", "d")), segments)
 
 
+def _silent_start(ph: "_Phrases") -> bool:
+    """A long instrumental start of the song (longer than the intro) whose last bars, the ones the intro would be, are
+    mostly too quiet to be mixed and in places near silence: it is replaced, not raised over borrowed music
+    (DJAI-478). A quiet start that holds its music throughout stays the song's own (DJAI-484), and so does one that
+    its drums carry."""
+    song, e, n = ph.song, ph.entry, ph.n
+    if e - ph.first <= n:
+        return False
+    first = _fullest(ph.f, e)[0]
+    spans = [slice(song.at(b), song.at(b + 1)) for b in range(e - n, e)]
+
+    def under(x: np.ndarray) -> np.ndarray:               # each of those bars against the fullest part's same stems
+        top = _measured_db(x[song.at(first) : song.at(first + FULLNESS_BARS)])
+        return np.array([top - _measured_db(x[span]) for span in spans])
+
+    music = song.stems["bass"] + song.stems["other"]
+    quiet = under(music)
+    return bool(quiet.max() > NEAR_EMPTY_UNDER_DB and (quiet > QUIET_UNDER_DB).sum() > n // 2
+                and (under(music + song.stems["drums"]) > QUIET_UNDER_DB).sum() > n // 2)
+
+
+def _lands_on_one(ph: "_Phrases", c: dict) -> bool:
+    """The loop's own low drum or clap says where beat 1 is: ``file_check.check_start`` over two turns of it, after
+    the pre-roll the finished file has (``groove_finish.PREROLL_S``)."""
+    mono = _mono(ph.render(c, True)[0])
+    turns = np.concatenate((mono[-int(PREROLL_S * ph.song.rate) :], mono, mono))
+    x = resample_poly(turns, file_check.ASR, ph.song.rate).astype(np.float32)
+    return file_check.check_start(x, ph.song.bpm).passed
+
+
+def _bass_of_the_verse(ph: "_Phrases", c: dict) -> bool:
+    """The finished file's own bass check (``file_check.check_level``) on the loop followed by the song from the entry.
+    Its level is the finish's to set (``groove_finish.own_gain``); a bass far from the verse's cannot be set there."""
+    song, e = ph.song, ph.entry
+    after = song.mix[song.at(e) : song.at(e + ph.n + file_check.AFTER_BARS)]
+    x = resample_poly(_mono(np.concatenate((ph.render(c, True)[0], after))), file_check.ASR, song.rate)
+    return all(k.passed for k in file_check.check_level(x, song.bpm, ph.n) if k.name == "intro_bass")
+
+
+def _replacement(ph: "_Phrases") -> list[dict]:
+    """The loops that can stand in for a silent start: bars of the song from verse 1 on, with its drums, in step with
+    the verse and with its bass, so a part the verse does not play is not asked for. Of the best few, the first one
+    whose low drum lands on beat 1 leads, as a DJ counts it in."""
+    ranked = [c for c in ph.ranked()
+              if c["phrase_ok"] and not c["cropped"] and min(w for w, *_ in c["segments"]) >= ph.entry
+              and not ph.needs_beat(c["segments"]) and _bass_of_the_verse(ph, c)]
+    lead = next((c for c in ranked[:ON_ONE_OF] if _lands_on_one(ph, c)), None)
+    return ranked if lead is None else [lead, *(c for c in ranked if c is not lead)]
+
+
 def build(
     song: Song, *, n_bars: int = 8, entry_bar: int | None = None, window: dict | None = None, verse_bar: int | None = None,
     opening_from: int | None = None,
@@ -1372,9 +1424,12 @@ def build(
         }
     bar = int(np.clip(entry["entry_bar"], 0, max(song.bars - 2, 0)))
     ph = _Phrases(song, f, {**entry, "entry_bar": bar}, n_bars, int(np.clip(opening_from or 0, 0, bar)))
-    opening = ph.opening() if window is None else None
+    replaced = _replacement(ph) if window is None and _silent_start(ph) else []
+    opening = ph.opening() if window is None and not replaced else None
     if opening is not None:
         ranked = [ph.evaluate("o", opening)]
+    elif replaced:
+        ranked = replaced
     else:
         ranked = ph.loops() if window is None else [_asked(ph, window)]
     if not ranked:
@@ -1386,7 +1441,8 @@ def build(
     w, length = best["window_bar"], best["window_bars"]
     source = best["source"] if melody else "stems"
     opened = best["tier"] == "o" or best["continuous"]
-    why = None if opened else _unusable(f, best, _drumless(ph.states))   # the opening is never rejected: it gets a beat
+    # the opening is never rejected (it gets a beat), and a replacement loop has passed its own tests
+    why = None if opened or replaced else _unusable(f, best, _drumless(ph.states))
     report = {
         "entry": entry,
         "continuous": continuous,
@@ -1419,6 +1475,8 @@ def build(
         "stems_miss_mix_db": round(stem_miss, 1),
         "candidates": ranked[:8],
     }
+    if replaced:
+        report["opening_replaced"] = "the song's own start is long and near silent: the intro is full bars of the song"
     report["voice_replaced_bars"] = ph.replaced_bars(best["segments"]) if best["tier"] == "o" else []
     groove = Groove(audio=audio, n_bars=n_bars, entry_bar=bar, source=source, window_bar=w, window_bars=length,
                     layers=layers, report=report)
