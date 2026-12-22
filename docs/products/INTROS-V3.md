@@ -67,6 +67,9 @@ the same place in the chord cycle as the bar where the song enters (12 of 14 mea
    no cut at the switch; b) the song's own 4 bars that lead into the entry, played after the same phrase from elsewhere
    or after themselves; c) the 4 or 8 bars that lead into a later verse or chorus with the same chords; d) any other
    phrase that passes rule 1.
+   The loop stage and the finished file measure chords differently. Where the file fails for it, another loop that
+   passes the file's own chord and beat-1 checks is taken only if it is at least as good on every other count (voice
+   taken out, cropped melody, level, groove, cost).
 3. No melody is cropped: no lead note, sung or played, is held across the loop's start, its repeat or the switch unless
    the song itself continues that way. If only cropped melodies exist, the melody is left out: drums and bass carry the
    intro.

@@ -35,6 +35,7 @@ from dataclasses import asdict, replace
 from pathlib import Path
 
 import numpy as np
+from scipy.signal import resample_poly
 
 from . import SAMPLE_RATE, audio_io
 from .groove_types import BEATS, Check, Edit, Groove, Song
@@ -63,6 +64,7 @@ HELPS = {
     "straight": {"intro_steady", "intro_gaps", "clicks", "true_peak"},
     "added_beat": {"intro_level", "intro_steady", "intro_gaps"},
     "unvoiced": {"intro_vocal"},
+    "in_step": {"intro_phrase"},   # only a loop at least as good on every count: ``loops_no_worse``
 }
 GRID_CHECKS = ("grid_drift", "grid_offset", "grid_switch")      # grid_view.verdict
 STEM_GAIN_MAX_DB = 6.0  # a larger fitted stem gain is not a separator's level change: these are not the song's stems
@@ -549,6 +551,30 @@ def _vocal_residues(song: Song, groove: Groove) -> list[float]:
     return out
 
 
+def loops_no_worse(candidates: list[dict]) -> list[dict]:
+    """The ranked loops that may replace the first one for its chord phrase alone: in step with the verse and at least as
+    good as it on every other count (voice taken out, cropped melody, level, a sparse groove, cost). Swapping for a
+    worse loop replaced an intro the owner had approved by ear."""
+    if not candidates or "parts" not in candidates[0]:
+        return []
+    own = candidates[0]
+    sparse = _module("groove_loop").SPARSE_BADNESS
+    return [c for c in candidates[1:]
+            if c["phrase_ok"] and not c["cropped"] and (c["level_ok"] or not own["level_ok"])
+            and (c["source"] == "mix" or own["source"] != "mix")
+            and (c["parts"]["missing"] <= sparse or own["parts"]["missing"] > sparse) and c["total"] <= own["total"]]
+
+
+def _file_passes(song: Song, groove: Groove) -> bool:
+    """The finished file's own chord-phrase and beat-1 checks on this loop followed by the song from the entry: one
+    fault is not traded for the other."""
+    checker = _module("file_check")
+    after = song.mix[song.at(groove.entry_bar): song.at(groove.entry_bar + groove.n_bars + checker.PHRASE_SONG_BARS)]
+    x = resample_poly(np.concatenate((groove.audio, after)).mean(axis=1), checker.ASR, song.rate).astype(np.float32)
+    phrase = checker.check_phrase(x, song.bpm, groove.n_bars)
+    return bool(phrase.judged and phrase.passed and checker.check_start(x, song.bpm).passed)
+
+
 def vocal_check(song: Song, groove: Groove) -> Check:
     """The worst intro bar's leftover vocal (``stem_clean.residue_db``: what the vocal stem explains of the groove),
     against ``VOCAL_LIMIT_DB``. The chosen pickup is added later by finishing and is not part of the groove. It cannot
@@ -781,6 +807,15 @@ def ladder(song: Song, groove: Groove, loop: Groove | None, trace: list, seed: i
                 ),
                 "auto",
             )
+    elif loop is not None and loops_no_worse(loop.report.get("candidates", [])):
+        def in_step():
+            for c in loops_no_worse(loop.report["candidates"]):
+                again = _window_groove(song, loop, c)
+                if _file_passes(song, again):
+                    return _with_beat(song, _cleaned(song, again, trace), trace, seed, swap=False)
+            raise ValueError("no loop at least as good is in step")
+
+        yield ("in_step", in_step, "auto")
     if not groove.report.get("continuous"):
         yield ("straight", lambda: groove, "straight")
     if loop is not None and groove.source not in ("stems+beat", "beat") and not _laid_by_loop(groove):

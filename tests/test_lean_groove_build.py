@@ -880,6 +880,21 @@ def test_the_singing_starts_where_the_voice_is_held_unless_a_scene_was_there(stu
     assert groove_build.sung_from(song, types.SimpleNamespace(entry_bar=8), None) == (True, onset)
 
 
+def _loop(total, missing=0.0, source="stems", cropped=False, phrase_ok=True, level_ok=True):
+    return {"total": total, "parts": {"missing": missing}, "source": source, "cropped": cropped,
+            "phrase_ok": phrase_ok, "level_ok": level_ok}
+
+
+def test_only_a_loop_as_good_on_every_count_replaces_one_for_its_chord_phrase(stubs):
+    sys.modules["djai.lean.groove_loop"].SPARSE_BADNESS = 25.0
+    good = _loop(9.0, missing=0.2)
+    worse = [_loop(12.0), _loop(9.0, cropped=True), _loop(9.0, phrase_ok=False), _loop(9.0, level_ok=False),
+             _loop(9.0, missing=30.0)]
+    assert groove_build.loops_no_worse([_loop(10.0), *worse, good]) == [good]
+    assert groove_build.loops_no_worse([_loop(10.0, source="mix"), good]) == []     # a voice would have to be removed
+    assert groove_build.loops_no_worse([]) == []
+
+
 @pytest.mark.parametrize("residue,offered", [(-10.0, True), (-30.0, False)])
 def test_a_leftover_voice_in_the_own_opening_offers_a_rung_without_it(stubs, monkeypatch, residue, offered):
     monkeypatch.setattr(groove_build, "_vocal_residues", lambda song, groove: [-60.0, residue])
