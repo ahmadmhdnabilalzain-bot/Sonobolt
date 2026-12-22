@@ -388,7 +388,7 @@ def test_bars_left_quieter_by_taking_their_voice_out_are_raised():
     assert set(e.report["bars_raised_db"]) == {"bar 5", "bar 6", "bar 7"}      # the last bar may break down
 
 
-def test_silence_inside_the_intro_gets_the_grooves_own_drums():
+def test_silence_inside_the_intro_gets_the_same_beat_of_another_bar():
     groove = _groove(continuous=True)
     a, b = 4 * BAR + 2 * BEAT, 4 * BAR + 3 * BEAT + BEAT // 2
     for x in (groove.audio, *groove.layers.values()):
@@ -407,3 +407,21 @@ def test_an_own_intro_the_file_check_finds_too_quiet_is_raised_to_pass_it():
     e = gf.finish(groove, song)
     assert e.report["level"]["intro_gain_db"] > 0.2
     assert gf.level_checks(e.audio, RATE, BPM, 8)[0].passed
+
+
+def test_two_neighbouring_bars_that_fall_out_are_raised_together():
+    e = gf.finish(_scaled({2: -2.6, 3: -1.8}), _song())
+    assert list(e.report["bars_raised_db"]) == ["bar 3", "bar 4"]
+
+
+def test_a_hole_that_no_other_bar_can_fill_gets_the_ring_of_the_beat_before():
+    groove = _groove(continuous=True)
+    groove.layers.pop("drums")
+    groove.audio = sum(groove.layers.values()).astype(np.float32)
+    a, b = 4 * BAR + 2 * BEAT, 4 * BAR + 3 * BEAT
+    for k in range(8):                                                    # the same rest in every bar
+        for x in (groove.audio, *groove.layers.values()):
+            x[k * BAR + 2 * BEAT:k * BAR + 3 * BEAT] = 0.0
+    e = gf.finish(groove, _song())
+    hole = e.audio[e.beat0 + a + 1000:e.beat0 + b - 1000]
+    assert -45.0 < gf._db(hole) - gf._db(e.audio[e.beat0:e.entry]) < -20.0
