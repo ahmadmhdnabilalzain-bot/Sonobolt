@@ -229,3 +229,12 @@ def test_reads_an_mp3(loop, tmp_path):
 def test_empty_file_fails_with_a_reason():
     checks = fc.check(np.zeros((RATE, 2), np.float32))
     assert not fc.summary(checks)["passed"] and checks[0].why
+
+
+@pytest.mark.parametrize("bpm", [118, 124, 128])
+def test_click_beside_the_switch_at_any_tempo(bpm):
+    beat = RATE * 60 / bpm                                         # noise bed: nothing here depends on the loop
+    x = np.random.default_rng(4).standard_normal((int(48 * beat), 2)).astype(np.float32) * 0.01
+    x[int(32.25 * beat)] += 0.5
+    check = fc.check_clicks(x, RATE, bpm, 8)
+    assert not check.passed and check.bar == 9

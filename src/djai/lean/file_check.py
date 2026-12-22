@@ -607,17 +607,22 @@ def spike_scores(x: np.ndarray, rate: int) -> np.ndarray:
     size = 1 << 15
     err = np.zeros_like(x)
     order = 16
-    for a in range(0, len(x) - size + 1, size):
+    starts = list(range(0, len(x) - size + 1, size))
+    if starts and starts[-1] + size < len(x):
+        starts.append(len(x) - size)  # the rest of the file: one more block, overlapping the one before
+    done = 0
+    for a in starts:
         seg = x[a : a + size]
+        fresh, done = done - a, a + size  # frames of this block an earlier one has judged
         r = np.array([seg[: size - k] @ seg[k:] for k in range(order + 1)])
         if r[0] < 1e-9:
             continue
         r[0] *= 1.0001
         toeplitz = r[np.abs(np.subtract.outer(np.arange(order), np.arange(order)))]
         coef = np.r_[1.0, -np.linalg.solve(toeplitz, r[1:])]
-        err[a : a + size] = lfilter(coef, [1.0], x[max(0, a - order) : a + size])[
-            -size:
-        ]
+        err[a + fresh : a + size] = lfilter(
+            coef, [1.0], x[max(0, a - order) : a + size]
+        )[-size:][fresh:]
     power = np.concatenate(([0.0], np.cumsum(err * err)))
 
     def around(half):
