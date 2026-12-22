@@ -116,6 +116,7 @@ TAME_MAX_DB = 7.0  # hits of an intro that hold the whole file under its loudnes
 TAME_WORTH_LU = 1.0  # ... and only when the whole file comes at least this much nearer to its loudness
 TAME_SPLIT_HZ = 120.0  # the bass and the rest each keep their level: one gain on both would thin the bass
 TAME_STEPS = 8
+TAME_BACK_S = 0.25  # the made-up level goes back to the song's over this long, this long before the switch
 REPAIRS = ("hand_over", "even_bars", "fill_holes", "heard_level", "lift")  # of the intro; each kept only if no file check gets worse
 FILL_GAIN = (0.2, 2.0)  # a borrowed beat takes the level of the bar it goes into
 HOLE_TAIL_DB = -30.0  # the ring of the beat before it, this far under the intro, where no drums can fill the hole
@@ -851,13 +852,22 @@ def tame_hits(audio: np.ndarray, entry: int, rate: int, ceiling_db: float) -> tu
     low = sosfiltfilt(split, intro, axis=0).astype(np.float32)
     high = intro - low
     low_db = high_db = 0.0
+    back = _back_to_the_song(entry, rate)
     for _ in range(TAME_STEPS):  # what limiting takes off either band is put back, which limits a little more
-        out = low * np.float32(10 ** (low_db / 20)) + high * np.float32(10 ** (high_db / 20))
+        out = low * (10 ** (low_db / 20 * back)) + high * (10 ** (high_db / 20 * back))
         out *= smooth_gain(peak_envelope(out), ceiling, rate)[:, None]
         out_low = sosfiltfilt(split, out, axis=0)
         low_db += _db(low) - _db(out_low)
         high_db += _db(high) - _db(out - out_low)
     return np.concatenate([out, audio[entry:]]), round(float(over), 2)
+
+
+def _back_to_the_song(frames: int, rate: int) -> np.ndarray:
+    """1 over the intro, down to 0 over ``TAME_BACK_S`` and 0 for as long before its end: the song takes over at the
+    level it goes on with, without a step."""
+    n = min(int(TAME_BACK_S * rate), frames // 4)
+    ramp = np.concatenate([np.ones(frames - 2 * n), np.linspace(1.0, 0.0, n), np.zeros(n)])
+    return ramp[:, None].astype(np.float32)
 
 
 def _to_standard(audio: np.ndarray, entry: int, rate: int) -> tuple[np.ndarray, dict, float]:
