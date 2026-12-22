@@ -555,3 +555,4 @@ Includes track analysis.
 - [ ] DJAI-489 Owner, 22 Dec: a voice in the opening that is not verse 1 is removed; verse 1 never loses its voice (check on every file). In progress.
 - [ ] DJAI-490 Owner, 22 Dec: three complete songs (20, 23, 29) accepted by ear; rekordbox grid not confirmed yet.
 - [ ] DJAI-491 Owner, 22 Dec: upgrade the engine to match rekordbox's beat grid and analysis; five parts, scored on labelled public data. In progress.
+- [ ] DJAI-492 Owner, 22 Dec: keep building while he sleeps; his own decisions are collected for when he is back. In progress.
