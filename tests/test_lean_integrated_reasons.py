@@ -251,8 +251,8 @@ def _deck(name, exit_bar=40):
     from djai.lean.mix.deck import Deck
     n = 44 * 44100 * 2
     x = np.zeros((n, 2), np.float32)
-    segs = [{"kind": "chorus_copy", "src_start_bar": 8, "src_end_bar": 16, "out_start_bar": 8, "out_end_bar": 16},
-            {"kind": "body", "src_start_bar": 16, "src_end_bar": 40, "out_start_bar": 16, "out_end_bar": 44}]
+    segs = [{"kind": "intro", "src_start_bar": None, "src_end_bar": None, "out_start_bar": 0, "out_end_bar": 8},
+            {"kind": "body", "src_start_bar": 8, "src_end_bar": 44, "out_start_bar": 8, "out_end_bar": 44}]
     return Deck(name=name, mix=x, vocals=x, bpm=120.0, bar_frames=[i * 88200 for i in range(44)], beats_per_bar=4, exit_bar=exit_bar,
                 info={"djedit": {"plan": {"segments": segs}}, "donor_bar": 4, "exit": {"prepared_bar": exit_bar}})
 

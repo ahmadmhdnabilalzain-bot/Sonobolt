@@ -40,8 +40,7 @@
      "id": "entry_not_first_phrase",
      "text": "entries not on the first phrase",
      "codes": [
-      "enters_mid_section",
-      "chorus_copy_incomplete"
+      "enters_mid_section"
      ],
      "min_count": 2
     },

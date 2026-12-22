@@ -97,8 +97,8 @@ class LeanEngine:
         return setplan.song_profile(song_id, work_root)
 
     def played_minutes(self, record: dict, work_dir: Path | None = None) -> float:
-        """Minutes a song occupies in a DJ mix in the DJ-edit format (DJAI-069:
-        intro + chorus copy + verse 1 .. mix-out chorus, ``cli.played_minutes(style="djedit")``).
+        """Minutes a song occupies in a DJ mix in the DJ-edit format (DJAI-482:
+        intro + verse 1 .. chorus 2, ``cli.played_minutes(style="djedit")``).
         Falls back to the chorus-2 formula when the edit cannot be planned."""
         from djai.lean.cli import played_minutes      # deferred: the web layer must not load the audio stack at import
         try:
@@ -112,7 +112,7 @@ class LeanEngine:
         return edit_span_s(record, work_dir) if work_dir is not None else None
 
     def render(self, songs: list[Path], work: Path, out: Path, version: str | None = None) -> dict:
-        """The mix: every song in the DJ-edit format (DJAI-069, ``style="djedit"``), with
+        """The mix: every song in the DJ-edit format (DJAI-482, ``style="djedit"``), with
         ``revise_rounds`` self-review rounds. ``revise_render`` keeps a round only if it scores
         higher, so a worse round is never the output; the report on disk is the delivered round's."""
         from djai.lean import cli      # deferred: the web layer must not load the audio stack at import

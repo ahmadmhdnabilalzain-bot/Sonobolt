@@ -121,14 +121,6 @@ def cue_bar(d: "Deck") -> int:
     return vbar(d, INTRO_BARS)
 
 
-def first_section_bars(d: "Deck") -> int:
-    """Native bars of the incoming deck's first section after its cue: up to its next
-    DJ-edit join (the chorus copy's end), else 8."""
-    segs = ((d.info.get("djedit") or {}).get("plan") or {}).get("segments") or []
-    nxt = [int(sg["out_start_bar"]) for sg in segs if int(sg.get("out_start_bar", 0)) > INTRO_BARS]
-    return int(np.clip(min(nxt) - INTRO_BARS, 4, 16)) if nxt else 8
-
-
 def bar_beats(d: "Deck", k: int, rate: int = SAMPLE_RATE) -> int:
     """Beats in prepared bar ``k`` of deck ``d``, from its length at the deck's tempo:
     re-barred songs (phase shifts) have 3/5/6-beat bars, which must be warped as

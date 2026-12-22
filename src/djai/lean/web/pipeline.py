@@ -293,7 +293,7 @@ class JobRun:
 
     def measure_played_minutes(self) -> None:
         ids = {p["id"] for p in self.profiles}
-        # DJ-edit lengths (DJAI-069): intro + chorus copy + verse 1 .. mix-out chorus, at most 120 s a song (DJAI-075)
+        # DJ-edit lengths (DJAI-482): intro + verse 1 .. chorus 2; songs over 120 s are left out below (DJAI-075)
         self.played = {sid: float(self.eng.played_minutes(self.recs[sid], work_dir=self.tracks / sid)) for sid in ids}
         self.drop_over_limit(ids)
         est = (self.job.get("order") or {}).get("estimate")
@@ -302,8 +302,8 @@ class JobRun:
                      f"of {est['length']} ({est['low_length']} to {est['high_length']})")
 
     def drop_over_limit(self, ids: set[str]) -> None:
-        """Every track is heard for at most ``planning.MAX_TRACK_S`` (owner, 3 Dec 2026). The edit planner already picks
-        the richest variant that fits; a song whose shortest edit is still longer cannot be made to fit, so it is
+        """Every track is heard for at most ``planning.MAX_TRACK_S`` (owner, 3 Dec 2026). The edit keeps the song's order
+        and skips no section (DJAI-482), so a song that is longer than the limit cannot be made to fit and is
         left out here (the render never sees it) rather than played too long."""
         span = getattr(self.eng, "edit_span_s", None)
         if not callable(span):

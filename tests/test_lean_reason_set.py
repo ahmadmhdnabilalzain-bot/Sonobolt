@@ -271,10 +271,11 @@ def _saved_track(tmp_path, chroma_pcs=C):
     return t
 
 
-def test_saved_harmony_reads_the_exit_and_the_pasted_chorus(tmp_path):
+def test_saved_harmony_reads_chorus_two_and_the_songs_start(tmp_path):
     h = sl.saved_harmony(_saved_track(tmp_path))
     assert len(h["exit"]["states"]) == len(h["entry"]["states"]) == 32 and h["confidence"] == sl.CHORD_ROOT
     assert sl.chord_clash(S("a", 120, 0.5, harmony=h), S("b", 120, 0.5, harmony=h))["clash"] < sl.HIGH_CLASH
+    assert (h["entry_bar"], h["exit_bar"]) == (4, 24)    # the song opens with chorus 1; chorus 2 ends the mix
     json.dumps(h)                                       # a profile is stored as JSON
 
 
