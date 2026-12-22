@@ -299,3 +299,23 @@ Unchanged: three_four_01, control_01, control_02, halftime_section_01, tempo_dri
 Open: a 6/8 counted at its dotted beat gets bars of 4 dotted beats (`grid._meter` turns 2 into 4), so only every
 other labelled bar start is marked. That explains the downbeat F near 0.65.
 
+
+### The same change on 104 labelled recordings, 22 December 2026
+
+The change only touches tempo and beats, so it was measured on that stage alone: the tracker's beats once per
+recording, then `grid.build_grid` as before and with the chosen level. No drum snap, no v2 refinement, so the numbers
+are not comparable with the baseline table above, only with each other. 60 GuitarSet recordings (real playing, 30 s),
+32 of the hard synthetic set, 12 AAM.
+
+| | all, before | all, after | held-out (42), before | held-out, after |
+|---|---|---|---|---|
+| tempo within 0.05 BPM | 56.8 % | 60.0 % | 59.5 % | 64.9 % |
+| tempo within 4 % | 83.2 % | 87.4 % | 86.5 % | 91.9 % |
+| half/double tempo | 10.5 % | 8.4 % | 2.7 % | 0.0 % |
+| beat F 70 ms | 84.8 % | 86.4 % | 82.4 % | 84.5 % |
+| beat 1 correct | 79.8 % | 79.8 % | 81.0 % | 81.0 % |
+| downbeat F 70 ms | 79.3 % | 78.9 % | 76.2 % | 76.2 % |
+
+No recording lost tempo or beats. One guitar recording improved (131 BPM, read as 65.5 before), none got worse in
+tempo. The downbeat figure falls on 6/8 for the reason given above. On the hard set all 30 songs with one labelled
+tempo are now within 0.05 BPM; the guitar recordings that miss it by 0.05 to 0.25 BPM last 30 seconds.
