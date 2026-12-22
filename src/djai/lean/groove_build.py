@@ -1021,7 +1021,8 @@ def faults(ear: dict) -> list[dict]:
 def describe(finding: dict) -> str:
     words = next((finding[k] for k in ("what", "why", "type") if finding.get(k)), "a fault")
     at = finding.get("at_s")
-    return f"heard: {words}" + (f" at {at:.2f} s" if isinstance(at, (int, float)) else "")
+    source = "measured, not heard" if finding.get("status") == "measured only" else "heard"
+    return f"{source}: {words}" + (f" at {at:.2f} s" if isinstance(at, (int, float)) else "")
 
 
 class Rebuilder:

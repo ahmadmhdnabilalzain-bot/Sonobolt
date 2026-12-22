@@ -952,3 +952,8 @@ def test_the_melody_is_thinned_less_where_the_full_strength_costs_a_level_check(
     monkeypatch.setattr(groove_build, "lay_beat", lambda song, groove, trace: (groove, song))
     out = groove_build._attempt("first", lambda: None, "auto", None, [], 0, None)
     assert (amounts, out["laid"]) == (tried, kept)
+
+
+def test_the_report_does_not_say_heard_for_what_only_code_measured():
+    assert groove_build.describe({"what": "a gap", "status": "measured only", "at_s": 1.0}) == "measured, not heard: a gap at 1.00 s"
+    assert groove_build.describe({"what": "a gap", "status": "confirmed"}) == "heard: a gap"
