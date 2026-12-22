@@ -29,8 +29,8 @@ VENV/bin/python -m tools.analysis.scoreboard --data DATA --out RESULTS \
 ## What runs as "the engine"
 
 The product's order flow (`djai.lean.web.engine`): analyze, v2 upgrade and promote, structure, profile, then
-`analysis_record.json`. Two differences: structure runs offline (no reference-lyrics request), and files under about
-23 bars are analysed with the chorus search skipped, because the engine refuses them (the report counts them).
+`analysis_record.json`. One difference: structure runs offline (no reference-lyrics request). Files under
+23 bars have no chorus search: the engine says so in the record and finishes (the report counts them).
 
 ## Metrics
 

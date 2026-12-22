@@ -120,3 +120,10 @@ music start was on the right bar in all 20, with and without stems.
 - Fills have no open labels; only synthetic ones are tested.
 - Real audio, real drops, Arabic rhythms and odd meters are unmeasured. Grids not in 4/4 get no pattern fills.
 - About 0.2 s of CPU per 2-minute song for `analyze_phrases` (16 kHz input, one core), decoding not included.
+
+## Short files (22 Dec 2026)
+`sections.find_choruses` needs at least 23 bars (three windows of 8, less one). Below that it no longer raises: it
+returns no occurrence, `evidence` null and a `reason`; `mix_points` passes that on and invents no stand-in, so
+`analyze` finishes. Checked on synthetic 4, 16 and 22 bar cases and one GuitarSet excerpt run through the whole
+engine. Not checked: the web flow with a short song. The renderer refuses a song without a chorus as an exit, so such
+a song is now dropped at render (or plays last) where it used to be left out at analysis.

@@ -106,6 +106,18 @@ def test_the_upgrade_keeps_the_mix_points_and_the_planner_can_read_the_song(tmp_
     assert eng.played_minutes(v2, work_dir=work) > 0
 
 
+def test_a_short_file_goes_through_analysis_and_upgrade_without_a_chorus(tmp_path, monkeypatch):
+    monkeypatch.setattr(A, "transcribe", _no_words)
+    mix, work, stems = _prepare(tmp_path, _song(16, "loop", "none"))
+    rec = A.analyze(mix, work, given_stems=stems)
+    assert rec["chorus"]["occurrences"] == [] and "too short" in rec["chorus"]["reason"]
+    from djai.lean.upgrade import promote_v2, upgrade_analysis
+    promote_v2(work, upgrade_analysis(work, mix_path=mix, precision="fast", waveform=False))
+    v2 = json.loads((work / "analysis.json").read_text())
+    assert v2["chorus"]["occurrences"] == []
+    assert LeanEngine().profile("01", work.parent.parent).get("bpm")
+
+
 def test_loudest_part_is_the_mix_point():
     from djai.lean.sections import loudest_phrases
     db = np.full(64, -20.0)
@@ -147,12 +159,14 @@ def test_a_sung_song_keeps_its_old_search_and_old_refusal(monkeypatch):
         S.mix_points(feat, tokens, cue=0)
 
 
-def test_a_song_too_short_to_search_still_fails_with_its_reason():
+@pytest.mark.parametrize("n,cue", [(4, None), (16, None), (22, 0)])
+def test_a_song_too_short_to_search_has_no_chorus_and_says_why(n, cue):
     from djai.lean import sections as S
-    n = 16
     feat = {"chroma": np.ones((n, 48)), "mix_db": np.zeros(n), "vocal_active": np.zeros(n, bool), "nbars": n}
-    with pytest.raises(ValueError, match="Track too short for chorus search"):
-        S.mix_points(feat, [[] for _ in range(n)], cue=None)
+    tokens = [[] for _ in range(n)]
+    for out in (S.find_choruses(feat, tokens), S.mix_points(feat, tokens, cue=cue)):
+        assert out["occurrences"] == [] and out["evidence"] is None
+        assert out["reason"] == f"Track too short for chorus search: {n} bars, at least 23 needed"
 
 
 def test_a_corrupt_file_still_fails(tmp_path, monkeypatch):

@@ -13,7 +13,6 @@ key change is quick. A failing step is recorded; what was made before it is stil
 from __future__ import annotations
 
 import argparse
-import contextlib
 import hashlib
 import json
 import logging
@@ -27,7 +26,6 @@ ROOT = Path(__file__).resolve().parents[2]
 ENGINE_DIR = ROOT / "src" / "djai"
 DEFAULT_ASR = "large-v3-turbo"
 VOCAL_LINE_GAP_S = 1.0
-TOO_SHORT = "Track too short for chorus search"
 SHORT_NOTE = "short_file_no_chorus_search"
 log = logging.getLogger("tools.analysis.engine_run")
 
@@ -115,31 +113,6 @@ def _analyze(audio: Path, track: Path, cache: Path, asr_model: str) -> None:
             shutil.copy(track / "asr.json", asr_cache)
 
 
-@contextlib.contextmanager
-def _without_chorus_search():
-    """The engine refuses files under about 23 bars because the chorus search has too little to compare
-    (``sections.find_choruses``). Public excerpt sets are that short, so the harness skips ONLY that search."""
-    from djai.lean import analyze as module
-
-    original = module.mix_points
-    module.mix_points = lambda *a, **k: {"occurrences": [], "evidence": None}
-    try:
-        yield
-    finally:
-        module.mix_points = original
-
-
-def _analyze_any_length(audio: Path, track: Path, cache: Path, asr_model: str, notes: list[str]) -> None:
-    try:
-        _analyze(audio, track, cache, asr_model)
-    except ValueError as exc:
-        if str(exc) != TOO_SHORT:
-            raise
-        notes.append(SHORT_NOTE)
-        with _without_chorus_search():
-            _analyze(audio, track, cache, asr_model)
-
-
 def run_engine(audio: Path, work: Path, cache: Path, asr_model: str = DEFAULT_ASR) -> dict:
     """The full analysis of one file. Returns {"prediction", "seconds", "errors", "notes"}."""
     from djai.lean import setplan
@@ -151,8 +124,10 @@ def run_engine(audio: Path, work: Path, cache: Path, asr_model: str = DEFAULT_AS
         shutil.rmtree(work)
     track = work / "tracks" / "01"                       # setplan.song_profile wants a numbered folder
     steps, notes = _Steps(), []
-    steps.run("analyze", lambda: _analyze_any_length(audio, track, cache, asr_model, notes))
+    steps.run("analyze", lambda: _analyze(audio, track, cache, asr_model))
     if "analyze" not in steps.errors:
+        if json.loads((track / "analysis.json").read_text())["chorus"].get("reason"):
+            notes.append(SHORT_NOTE)
         steps.run("upgrade", lambda: promote_v2(track, upgrade_analysis(track, mix_path=audio)))
         steps.run("structure", lambda: run_track(track, offline=True))
         steps.run("profile", lambda: setplan.song_profile("01", work))
