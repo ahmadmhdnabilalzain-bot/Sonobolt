@@ -552,3 +552,4 @@ Includes track analysis.
 - [ ] DJAI-486 Owner, 22 Dec: quiet openings get the beat plus the song's own music under it. In progress.
 - [ ] DJAI-487 Owner, 22 Dec: a film scene or talk before verse 1 that is not in the lyrics is not the song's opening. In progress.
 - [ ] DJAI-488 Owner, 22 Dec: the stage-2 agents get the engine's functions as tools, lyrics and section map included. Stage 2.
+- [ ] DJAI-489 Owner, 22 Dec: a voice in the opening that is not verse 1 is removed; verse 1 never loses its voice (check on every file). In progress.

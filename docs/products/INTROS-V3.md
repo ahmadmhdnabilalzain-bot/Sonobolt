@@ -87,3 +87,5 @@ These rules come before "Phrase" where they differ.
    music from the first full phrase with matching chords, 8 to 12 dB under the fullest part's music (DJAI-486).
 7. A voice before verse 1 that is not in the matched lyrics (film scene, talk) is no opening: the entry is verse 1 and our
    8 bars come from the song by the "Phrase" rules (DJAI-487). Without matched lyrics nothing voiced is cut.
+8. A voice in the song's own opening that is not verse 1 (called-out words, "oh/ah") is removed from our 8 bars. No matched
+   lyric line may be sung before the entry or lose its voice: such a file fails (DJAI-489).
