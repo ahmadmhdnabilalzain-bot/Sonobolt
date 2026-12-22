@@ -32,6 +32,7 @@ COMPOUND_OVER_SIMPLE = 1.5  # ... and this many times the accent every 2 eighths
 DOTTED_RANGE = (45.0, 130.0)
 OPEN_BAND = (155.0, 185.0)  # 160-180 BPM, with room for a tracker's frame-quantised median
 USUAL_RANGE = (80.0, 150.0)
+FULL_COUNT_MAX = 160.0      # up to here a short bar is no reason to count every other beat
 
 
 @dataclass(frozen=True)
@@ -40,6 +41,7 @@ class Level:
     bpm: float
     beats: np.ndarray             # the tracker's own when factor is 1
     downbeats: np.ndarray
+    min_bar_s: float              # for ``grid.build_grid``: its default 1.5 s halves 3/4 from 120 BPM
     certainty: str                # "evidence" | "open" | "unsure" | "tracked"
     levels: tuple[float, ...]     # tempi a person may choose between, the chosen one first
     evidence: dict = field(default_factory=dict)
@@ -107,20 +109,25 @@ def _compound(beats, downbeats, env, t0, step, tracked) -> tuple[np.ndarray, np.
     return new, down, facts
 
 
+def min_bar_s(beats_per_bar: int) -> float:
+    """``build_grid``'s shortest bar, so that it halves by tempo and not by the length of a three-beat bar."""
+    return 3 * 60.0 / FULL_COUNT_MAX if beats_per_bar == 3 else 1.5
+
+
 def choose(beats, downbeats, env, env_t0: float, env_step: float) -> Level:
     """The pulse level of one song. See the module docstring."""
     beats = np.asarray(beats, float)
     downbeats = np.asarray(downbeats, float)
     env = np.asarray(env, float)
     if len(beats) < 16:
-        return Level(1.0, 0.0, beats, downbeats, "unsure", (), {"reason": "too few beats"})
+        return Level(1.0, 0.0, beats, downbeats, 1.5, "unsure", (), {"reason": "too few beats"})
     tracked = 60.0 / float(np.median(np.diff(beats)))
     bar = _bar_length(beats, downbeats)
     if len(env) > 1:
         found = _compound(beats, downbeats, env, env_t0, env_step, tracked)
         if found:
             new, down, facts = found
-            return Level(1 / 3, tracked / 3, new, down, "evidence", (tracked / 3, tracked), facts)
+            return Level(1 / 3, tracked / 3, new, down, 1.5, "evidence", (tracked / 3, tracked), facts)
     facts = {"tracked_bpm": round(tracked, 2), "tracked_beats_per_bar": bar}
     if OPEN_BAND[0] <= tracked <= OPEN_BAND[1]:
         certainty, levels = "open", (tracked, tracked / 2)
@@ -130,4 +137,4 @@ def choose(beats, downbeats, env, env_t0: float, env_step: float) -> Level:
         certainty, levels = "unsure", (tracked, tracked / 2)
     else:
         certainty, levels = "tracked", (tracked,)
-    return Level(1.0, tracked, beats, downbeats, certainty, levels, facts)
+    return Level(1.0, tracked, beats, downbeats, min_bar_s(bar), certainty, levels, facts)
