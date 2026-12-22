@@ -1428,10 +1428,11 @@ def _lands_on_one(ph: "_Phrases", c: dict) -> bool:
 
 
 def _bass_of_the_verse(ph: "_Phrases", c: dict) -> bool:
-    """The finished file's own bass check (``file_check.check_level``) on the loop followed by the song from the entry.
-    Its level is the finish's to set (``groove_finish.own_gain``); a bass far from the verse's cannot be set there."""
+    """The finished file's own bass check (``file_check.check_level``) on the loop followed by the verse alone: a
+    fuller part after it would excuse a loop with a bass the verse does not have. Its level is the finish's to set
+    (``groove_finish.own_gain``); a bass far from the verse's cannot be set there."""
     song, e = ph.song, ph.entry
-    after = song.mix[song.at(e) : song.at(e + ph.n + file_check.AFTER_BARS)]
+    after = song.mix[song.at(e) : song.at(e + file_check.AFTER_BARS)]
     x = resample_poly(_mono(np.concatenate((ph.render(c, True)[0], after))), file_check.ASR, song.rate)
     return all(k.passed for k in file_check.check_level(x, song.bpm, ph.n) if k.name == "intro_bass")
 
