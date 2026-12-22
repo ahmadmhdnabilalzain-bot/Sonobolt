@@ -192,9 +192,9 @@ def test_quick_cut_lands_on_the_line_with_nothing_overlapping(tmp_path):
 @pytest.mark.slow
 def test_landing_on_the_line_drops_the_unplayed_cue_fill_from_the_report(tmp_path):
     a, b = _song("a", 120.0, 40, exit_bar=32), _song("b", 120.0, 32, seed=2)
-    b.info["djedit"] = {"joins": [{"kind": "intro->chorus_copy", "fill": {"kind": "snare_roll"}}, {"kind": "chorus_copy->body", "fill": {"kind": "x"}}]}
+    b.info["djedit"] = {"joins": [{"kind": "intro->body", "fill": {"kind": "snare_roll"}}]}
     _render(tmp_path, a, b, C.quick_cut(facts()))
-    assert b.info["djedit"]["joins"][0]["fill"] is None and b.info["djedit"]["joins"][1]["fill"] == {"kind": "x"}
+    assert b.info["djedit"]["joins"][0]["fill"] is None
 
 
 @pytest.mark.slow

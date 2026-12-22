@@ -224,13 +224,15 @@ def played_section(record: dict) -> tuple[int, int]:
 
 
 def _structure_span(structure: dict | None) -> tuple[int, int] | None:
-    """Bars a DJ edit plays: verse 1 (or the first chorus, if earlier) -> end of the
-    mix chorus."""
-    if not structure or not structure.get("mix_chorus"):
+    """Bars a DJ edit plays: verse 1 (or chorus 1 when the song opens with it) -> end
+    of chorus 2 (``djedit.chorus_two``)."""
+    from .djedit import chorus_two, song_start_bar      # deferred: djedit loads the intro audio code
+    st = structure or {}
+    choruses = sorted(st.get("choruses") or [], key=lambda c: c["start_bar"])
+    mixc = chorus_two(st.get("verse1"), choruses)[0]
+    if mixc is None:
         return None
-    starts = [sec["start_bar"] for sec in [structure.get("verse1")] + list(structure.get("choruses") or [])
-              if sec]
-    return int(min(starts)), int(structure["mix_chorus"]["end_bar"])
+    return song_start_bar(st.get("verse1"), choruses), int(mixc["end_bar"])
 
 
 def section_bpm(record: dict, structure: dict | None = None) -> float:
@@ -251,8 +253,8 @@ def section_bpm(record: dict, structure: dict | None = None) -> float:
 
 def entry_exit_bpm(record: dict, structure: dict | None = None) -> tuple[float, float]:
     """(entry, exit) tempo of the part a DJ edit plays, from the median bar length
-    (cf. ``mix.entry_exit_bpm`` on the prepared deck): entry = the 8 bars from the
-    copied chorus / first chorus or verse 1 (what follows the intro at the incoming
+    (cf. ``mix.entry_exit_bpm`` on the prepared deck): entry = the 8 bars from
+    verse 1, or the opening chorus (what follows the intro at the incoming
     cue), exit = the last 8 bars of the mix chorus (the outgoing overlap). A song
     whose tempo changes (Tití Me Preguntó: 103 -> 111 BPM) is joined at the tempo
     of each end. Without a structure: first/last 8 bars of ``played_section``."""

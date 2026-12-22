@@ -211,7 +211,7 @@ def test_a_chorus_with_no_singer_still_carries_the_listener(tmp_path):
     none = np.zeros_like(bed)
     plans = {0: [{"kind": "body", "out_start_bar": 0, "out_end_bar": 24, "src_start_bar": 0}],
              1: [{"kind": "intro", "out_start_bar": 0, "out_end_bar": 6, "src_start_bar": None},
-                 {"kind": "chorus_copy", "out_start_bar": 6, "out_end_bar": 36, "src_start_bar": 40}]}
+                 {"kind": "body", "out_start_bar": 6, "out_end_bar": 36, "src_start_bar": 40}]}
     ctx = _render({0: bed, 1: bed}, {0: none, 1: none}, bed, plans=plans, chorus=[(40, 70)], tmp=tmp_path)
     m = tj.measure_instrumental(ctx, SEAM, JOIN)
     assert m["hook_known"] is True and m["end_s"] == 60.0
@@ -224,7 +224,7 @@ def test_a_bed_is_not_a_hook(tmp_path):
     none = np.zeros_like(bed)
     plans = {0: [{"kind": "body", "out_start_bar": 0, "out_end_bar": 24, "src_start_bar": 0}],
              1: [{"kind": "intro", "out_start_bar": 0, "out_end_bar": 12, "src_start_bar": None},
-                 {"kind": "chorus_copy", "out_start_bar": 12, "out_end_bar": 36, "src_start_bar": 40}]}
+                 {"kind": "body", "out_start_bar": 12, "out_end_bar": 36, "src_start_bar": 40}]}
     ctx = _render({0: bed, 1: bed}, {0: none, 1: none}, bed, plans=plans, chorus=[(40, 70)], tmp=tmp_path)
     assert tj.measure_instrumental(ctx, SEAM, JOIN)["end_s"] == 72.0
 

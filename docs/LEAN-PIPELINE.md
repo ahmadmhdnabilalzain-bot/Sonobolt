@@ -13,7 +13,7 @@ pip install demucs beat-this faster-whisper librosa soundfile soxr scipy numpy m
 # FFmpeg with librubberband must be on PATH
 
 # per-song DJ edits with an automatic QA table; default --style djedit:
-# 8-bar intro -> chorus copy -> verse 1 .. mix chorus -> 8-bar outro
+# 8-bar intro -> verse 1 .. chorus 2 (the song's own order) -> 8-bar outro
 # (--style chorus: 8-bar intro + song + outro after chorus 3; --sections auto|structure|analysis)
 python -m djai.lean.cli prepare SONGS... --work WORK/tracks --mvsep-root STEMS --out OUT
 
@@ -45,7 +45,7 @@ in `WORK_DIR/<song stem>/` (stems, beats, ASR, `analysis.json`).
 | Lyrics | faster-whisper `large-v3-turbo` on the vocal stem, no VAD (VAD drops sung passages); language voted over the five loudest 30 s windows | DJAI-018/043 |
 | Choruses | 8-bar windows scored by beat-synchronous chroma similarity + repeated-word overlap + loudness + vocal activity; adjacent windows merged; boundaries refined to bars whose words repeat, snapped to the 4-bar phrase grid from the first vocal bar, rounded to 8/16 bars while still sung | DJAI-047 |
 | Exit | End of chorus 2; moved one bar later when a held note crosses the bar line and dies inside the next bar | DJAI-003 |
-| DJ edit (`--style djedit`, default for prepare/mix/set) | `djedit.py`: every song rebuilt from blocks cut on source downbeats, sample-exact: 8-bar intro (cue = pasted chorus start) -> one copied chorus -> original from verse 1 through the chorus that follows it (the mix chorus; the next intro overlaps its last 8 bars). Song starting with its chorus: no paste, intro -> chorus 1, mix chorus = next chorus. Joins: 8 ms equal-power crossfade ending on the one; pickups carried from the vocal stem (<= 1 bar, else cut a bar earlier); copied chorus's last word continues <= 1/2 beat over the join; a previous line's word sounding on a block's first downbeat is muted; fill from `fills.py` (else `fx.sweep_for`) ending on each join. Sections from `structure.json`, else derived from `analysis.json` + ASR | DJ edit format (Nov 2026) |
+| DJ edit (`--style djedit`, default for prepare/mix/set) | `djedit.py`: 8-bar intro, then the song as recorded, in its own order (DJAI-482): verse 1, chorus 1, verse 2, and the next intro overlaps the last 8 bars of chorus 2. Nothing is moved, repeated or skipped. A song opening with its chorus starts there. Back-to-back chorus blocks count as one chorus. No second chorus: the order is kept, the mix goes out in the last chorus found and the report says why. Over the 120 s limit: kept whole and warned; the web mix leaves the song out. Intro join: cut on the one, pickup carried from the vocal stem (<= 1 bar, else cut a bar earlier), a previous line's word on the one muted, fill from `fills.py`. Sections from `structure.json`, else derived from `analysis.json` + ASR | DJAI-482 |
 | Intro | Best 4-bar same-song donor (steady drums, bar-to-bar rhythmic repetition, low vocal bleed), repeated twice, drums + bass + restrained OTHER, final-bar roll/lift from the song's own drums (`intro_audio.make_intro`); joins the original at its first sustained vocal bar; vocal pickup carried from the vocal stem | DJAI-011..016 |
 | Overlap | Incoming intro (at the song's groove level) covers the second half of the outgoing 16-bar chorus 2 with its fader fully up. Bars 1–4: outgoing bass untouched, incoming bass knob at −12 dB; bars 5–6: knobs cross; bar 7: incoming bass only; the outgoing song keeps singing its last line and fades inside bar 8; outgoing vocal faded before an incoming pickup if they would collide. `--style outro` instead puts the incoming intro under the outgoing song's 8-bar outro | DJAI-002/003/004/052 |
 | Tempo | Midpoint BPM, pairs at most 10 BPM apart. Outgoing ramps slowly (16 bars) and is exactly at the midpoint when its chorus 2 starts, holding through the overlap; incoming plays the overlap at the midpoint and returns slowly (16 bars) afterwards. Changes ≤ 2 % use libsoxr resampling (pitch follows, ≤ 35 cents); larger ones use Rubber Band (pitch kept) | DJAI-005/053 |
@@ -103,8 +103,7 @@ the song's loud singing, steady drums, no dead air), else a drums + bass bed
 (`bed_policy`); loop restart crossfaded 1/16 bar into the song's own lead-in;
 fills/risers/outro sweep levelled on what they add over the same span 1-2 bars
 earlier (`fills.novelty_audibility`); incoming deck nudged by the measured
-2-9 kHz onset lag (<= 30 ms); chorus copy -> verse drum carry (chorus groove bar,
-150 Hz HP, -4 dB, beat-aligned, fades over the verse's first bar); key rule
+2-9 kHz onset lag (<= 30 ms); key rule
 (Camelot distance >= 2: incoming intro drums + bass only during the overlap,
 outgoing mids -4 dB in the last 2 overlap bars). Scores are the ears'
 heuristics, not listening acceptance.
@@ -122,8 +121,8 @@ Sets over 60 min keep `mix.mp3` only (`master.wav_kept: false`). Measured on
 synthetic sets (one paged deck repeated): peak RSS 1.38 GB at 22 min, 1.62 GB at
 2 h (3.38 GB before the page release in the loudness pass).
 Bars of 3/5/6 beats (re-barred phase shifts, `Grid.downbeat_index`) are warped as
-that many beats (`mix.bar_beats`, report `beats_per_global_bar`), never used in
-an intro loop, and the drum carry uses `Grid.bar_beats`.
+that many beats (`mix.bar_beats`, report `beats_per_global_bar`) and never used in
+an intro loop.
 
 ## Timbre, window voting and genre strings (3 Dec 2026, from `docs/research/deep/tagging-similarity.md`)
 
