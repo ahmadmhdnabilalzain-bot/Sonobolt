@@ -88,8 +88,10 @@ def test_case_validation():
 
 def test_select_alternates_splits_and_is_stable():
     cs = [case(id=f"{i:02d}", split="tune" if i < 5 else "heldout") for i in range(10)]
-    assert [c["id"] for c in B.select(cs, 4)] == ["00", "01", "05", "06"]
-    assert B.select(cs, None) == cs
+    assert [c["id"] for c in B.select(cs, {None: 4})] == ["00", "01", "05", "06"]
+    assert [c["id"] for c in B.select(cs, {None: 4, "d": 2})] == ["00", "05"]
+    assert B.select(cs, {}) == cs
+    assert B.parse_limits(["12", "guitarset=24"]) == {None: 12, "guitarset": 24}
 
 
 def test_resume_needs_same_engine_audio_and_no_error():

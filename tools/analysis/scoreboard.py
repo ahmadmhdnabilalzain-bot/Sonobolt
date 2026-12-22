@@ -1,12 +1,12 @@
 """One command: analyse a set of songs with the current engine and print how accurate it was.
 
     python -m tools.analysis.scoreboard --data DIR --out DIR [--datasets aam guitarset ...] [--split tune|heldout]
-        [--limit N] [--workers 2] [--compare librosa essentia aubio] [--score-only]
+        [--limit N dataset=N ...] [--workers 2] [--compare librosa essentia aubio] [--score-only]
 
 --data     a case set (see cases.py), made by prepare_data.py and synth_hard.py. Outside git.
 --out      results. Re-running skips songs already analysed by the same engine code on the same audio (resumable), so
            it can be stopped and started again. Stems and speech recognition are cached in <out>/cache.
---limit    at most N songs per dataset, taken alternately from tune and held-out.
+--limit    at most N songs per dataset (or per named dataset), taken alternately from tune and held-out.
 --compare  also run these independent programs (test tools only, comparators.py) as extra columns, with the
            interpreter given by --compare-python (they are installed apart from the product).
 
@@ -36,16 +36,23 @@ SONG_TIMEOUT_S = 3600
 log = logging.getLogger("tools.analysis.scoreboard")
 
 
-def select(cases: list[dict], limit: int | None) -> list[dict]:
-    """At most ``limit`` per dataset, alternating tune and held-out in id order (stable across runs)."""
-    if not limit:
-        return cases
+def parse_limits(values: list[str] | None) -> dict[str | None, int]:
+    """``["12", "guitarset=24"]`` -> {None: 12, "guitarset": 24}; None is the default for unnamed datasets."""
+    limits: dict[str | None, int] = {}
+    for value in values or []:
+        name, _, number = value.rpartition("=")
+        limits[name or None] = int(number)
+    return limits
+
+
+def select(cases: list[dict], limits: dict[str | None, int]) -> list[dict]:
+    """At most N per dataset, alternating tune and held-out in id order (stable across runs)."""
     out = []
     for ds in sorted({c["dataset"] for c in cases}):
         by_split = [sorted((c for c in cases if c["dataset"] == ds and c["split"] == s), key=lambda c: c["id"])
                     for s in C.SPLITS]
         mixed = [c for i in range(max(map(len, by_split))) for group in by_split for c in group[i:i + 1]]
-        out += sorted(mixed[:limit], key=lambda c: c["id"])
+        out += sorted(mixed[:limits.get(ds, limits.get(None))], key=lambda c: c["id"])
     return out
 
 
@@ -217,7 +224,7 @@ def main(argv=None) -> int:
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--datasets", nargs="+")
     ap.add_argument("--split", choices=C.SPLITS)
-    ap.add_argument("--limit", type=int)
+    ap.add_argument("--limit", nargs="+", metavar="N|DATASET=N")
     ap.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) // 2))
     ap.add_argument("--compare", nargs="+", default=[])
     ap.add_argument("--compare-python", default=os.environ.get("DJAI_COMPARE_PYTHON", sys.executable))
@@ -229,7 +236,7 @@ def main(argv=None) -> int:
     if inside_git_worktree(out):
         log.error("refused: --out %s is inside a git work tree (stems and audio are written there)", out)
         return 2
-    chosen = select(C.load_cases(a.data, a.datasets, a.split), a.limit)
+    chosen = select(C.load_cases(a.data, a.datasets, a.split), parse_limits(a.limit))
     if not chosen:
         log.error("no cases under %s/cases for that selection", a.data)
         return 2
