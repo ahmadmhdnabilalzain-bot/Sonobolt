@@ -11,7 +11,7 @@ from .. import SAMPLE_RATE
 from ..audio_io import decode_to_wav, encode_mp3, true_peak_dbtp, write_json
 from ..gainride import apply_envelope, plan_encoder_correction, ride_row
 from ..manifest import run_manifest
-from ..mastering import MASTER_CEILING_DBTP, family_of_decks, master_buffer
+from ..mastering import MASTER_CEILING_DBTP, family_of_decks, hop_energy, integrated_lufs, master_buffer
 from ..stretch import warp
 from .align import PHASE_BARS, align_incoming
 from .buffer import (SIGNALS_F32_MAX_MIN, WAV_KEEP_MAX_S, WavBuffer, open_wav_frames, ride_wav,
@@ -33,6 +33,9 @@ log = logging.getLogger(__name__)
 
 ENCODER_PASSES = 3        # local corrections of the MP3's overshoot (each re-encodes and re-measures)
 FINAL_PASS_EXTRA_DB = 0.3  # the last correction rides this much deeper than the others
+LEVEL_MAX_UP_DB = 1.0     # ``_to_level``: songs at one loudness make a mix within a fraction of a dB of it
+LEVEL_MARGIN_DB = 0.3     # ... whose working ceiling is this far under the delivered file's, for the MP3's overshoot
+LEVEL_CHUNK_S = 60
 BASS_HELD_DB = -24.0      # incoming bass stem while it waits (study: -7 to -34 dB in its first 2 bars)
 
 
@@ -78,16 +81,31 @@ def _ride_and_clamp(st: RenderState) -> dict:
     env, ride = st.ride
     apply_envelope(st.out, env, st.buf)
     st.buf.drop()
+    level = _to_level(st) if st.level_lufs is not None else None
     clamp = stream_master_limit(st.out, st.rate, st.ceiling_dbtp, st.buf)
     mastered = (master_buffer(st.out, st.rate, st.genre_family, st.master_ceiling_dbtp, st.buf)   # 3 Dec 2026: -6 dBTP, PLR band
                 if st.master else None)
     return {"mode": "gain_ride", "ceiling_dbtp": st.master_ceiling_dbtp, "working_ceiling_dbtp": st.ceiling_dbtp,
-            "mastering": mastered, "input_true_peak_dbtp": ride["input_true_peak_dbtp"],
+            "mastering": mastered, "level": level, "input_true_peak_dbtp": ride["input_true_peak_dbtp"],
             "output_true_peak_dbtp_estimate": clamp["output_true_peak_dbtp_estimate"],
             # the critic reads these two: the largest gain taken off anywhere, and the share of time a true limiter works
             "max_gain_reduction_db": max(ride["max_gain_reduction_db"], clamp["max_gain_reduction_db"]),
             "max_reduction_at_s": ride["max_reduction_at_s"], "fraction_limited": clamp["fraction_limited"],
             "ride": ride, "clamp": clamp}
+
+
+def _to_level(st: RenderState) -> dict:
+    """One gain on the whole mix to ``st.level_lufs`` (DJAI-496, 499), for songs that were finished at that level: their own
+    dynamics stay as they are. A mix that far off it is not turned up further than ``LEVEL_MAX_UP_DB``: the row says so."""
+    before = integrated_lufs(hop_energy(st.out, st.rate))
+    if before is None:
+        return {"target_lufs": st.level_lufs, "input_lufs": None, "gain_db": 0.0, "met": False}
+    gain_db = min(st.level_lufs - before, LEVEL_MAX_UP_DB)
+    for a in range(0, len(st.out), LEVEL_CHUNK_S * st.rate):
+        st.out[a:a + LEVEL_CHUNK_S * st.rate] *= np.float32(10 ** (gain_db / 20))
+        st.buf.drop()
+    return {"target_lufs": st.level_lufs, "input_lufs": round(before, 2), "gain_db": round(gain_db, 2),
+            "met": bool(before + gain_db > st.level_lufs - 0.5)}
 
 
 def encode_within_ceiling(wav: Path, mp3: Path, rate: int, ceiling_dbtp: float) -> dict:
@@ -389,11 +407,15 @@ def commit_deck(st: RenderState, dk: DeckPass) -> None:
 
 def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPLE_RATE,
            ceiling_dbtp: float = -3.0, master_ceiling_dbtp: float = MASTER_CEILING_DBTP,
-           genre_family: str | None = None, master: bool = True) -> dict:
-    """Render a ``plan`` to ``out_dir`` (mix.wav, mix.mp3, mix_report.json, the critics' signals); returns the report."""
+           genre_family: str | None = None, master: bool = True, level_lufs: float | None = None) -> dict:
+    """Render a ``plan`` to ``out_dir`` (mix.wav, mix.mp3, mix_report.json, the critics' signals); returns the report.
+    ``level_lufs``: for songs already finished at one loudness; the mix keeps it, and no compressor touches it."""
+    if level_lufs is not None:
+        master, ceiling_dbtp = False, master_ceiling_dbtp - LEVEL_MARGIN_DB
     st = open_render(decks, p, out_dir, rate, ceiling_dbtp)
+    st.level_lufs = level_lufs
     st.master = master                  # False: tests of the engine's own levels; every delivered render masters
-    st.master_ceiling_dbtp = master_ceiling_dbtp if master else ceiling_dbtp
+    st.master_ceiling_dbtp = master_ceiling_dbtp if master or level_lufs is not None else ceiling_dbtp
     st.genre_family = genre_family or family_of_decks(decks)
     for i in range(len(st.decks)):
         dk = warp_deck(st, i)

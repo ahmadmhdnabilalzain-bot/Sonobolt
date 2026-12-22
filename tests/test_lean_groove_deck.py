@@ -5,6 +5,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
+from djai.lean import audio_io
 from djai.lean import groove_deck as gd
 from djai.lean.groove_types import Edit, Groove, Song
 from djai.lean.mix import plan, render
@@ -244,3 +245,17 @@ def test_a_deck_tells_the_chooser_what_its_build_knows():
         _, shapes, account = chooser.plan_transitions([a, b])
         picks[exact] = {row["technique"] for row in account["joins"][0]["refused"]}
     assert "long_blend" in picks[False] and "long_blend" not in picks[True]
+
+
+def test_a_mix_of_levelled_songs_keeps_their_level_and_dynamics(tmp_path):
+    """``level_lufs``: one gain and no compressor, so away from the join the mix is the song itself, only turned."""
+    song = _song(sections=CHORUSES)
+    decks = _pair(song)
+    report = render(decks, plan(decks, allow_cuts=True, techniques=[REGULAR]), tmp_path, level_lufs=-14.0,
+                    master_ceiling_dbtp=-1.0)
+    level = report["master"]["limiter"]["level"]
+    assert report["master"]["mastering"] is None and level["gain_db"] <= 1.0
+    mixed = audio_io.load(tmp_path / "mix.wav")[10 * BAR:20 * BAR]
+    own = decks[0].mix[10 * BAR:20 * BAR]
+    gain = float((mixed * own).sum() / (own * own).sum())
+    assert np.abs(mixed - own * gain).max() < 0.02 * np.abs(mixed).max()

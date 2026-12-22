@@ -17,7 +17,7 @@ from pathlib import Path
 import numpy as np
 
 from .grid import played_bpm
-from . import SAMPLE_RATE, djedit, ears, groove_deck, levels, mastering, revise_loop, setplan, upgrade
+from . import SAMPLE_RATE, djedit, ears, groove_deck, levels, mastering, revise_loop, setplan, standard_level, upgrade
 from .analyze import align_stems, analyze, grid_of, load_stems  # noqa: F401 (align_stems: public here too)
 from .audio_io import encode_mp3, load, save_wav, true_peak_dbtp, write_json
 from .intro import prepare_track, source_bar_to_prepared
@@ -814,7 +814,9 @@ def render_songs(args, overrides: dict | None = None, cache: dict | None = None)
         log.info("prepared %d/%d %s", i + 1, len(args.songs), s.stem)
     # DJAI-068: peak matching. Every song is gained so its played part peaks at -3 dBTP (the pre-master working level);
     # mix.render then masters the finished mix to -6 dBTP and the genre family's PLR band (mastering.py, 3 Dec 2026).
-    rows = levels.song_peak_trims(decks, SAMPLE_RATE)
+    # Groove files are finished at one loudness already (DJAI-496): matching their peaks would only undo that.
+    level = standard_level.TARGET_LUFS if args.style == "groove" else None
+    rows = levels.song_peak_trims(decks, SAMPLE_RATE) if level is None else []
     for d, r in zip(decks, rows):
         dt = float((d.info.get("overrides") or {}).get("trim_db", 0.0))
         if dt:
@@ -840,7 +842,7 @@ def render_songs(args, overrides: dict | None = None, cache: dict | None = None)
             setattr(d, attr, np.load(f, mmap_mode="r"))
         d.info["peak_limiter"] = linfo
     for d in decks:
-        d.info["loudness_target"] = "songs peak-matched at -3 dBTP (DJAI-068); master -6 dBTP, PLR band by genre (mastering.py)"
+        d.info["loudness_target"] = f"songs and mix at {level:g} LUFS, no compressor" if level is not None else "songs peak-matched at -3 dBTP (DJAI-068); master -6 dBTP, PLR band by genre (mastering.py)"
     log.info("peak trims: %s", ", ".join(f"{r['name']} {r['trim_db']:+.1f}" for r in rows))
     mixov = overrides.get("_mix") or {}
     # DJAI-064: every client song plays; a join no tempo relation can blend is a tempo cut
@@ -852,7 +854,7 @@ def render_songs(args, overrides: dict | None = None, cache: dict | None = None)
     p = plan(decks, overlap=int(mixov.get("overlap", args.overlap)), allow_cuts=True, techniques=shapes)
     for d, s in zip(decks, args.songs):                 # the engine's genre result picks the PLR band (mastering.py)
         d.info.setdefault("genre", mastering.detect_family(args.work / s.stem))
-    rep = render(decks, p, args.out, master_ceiling_dbtp=getattr(args, "ceiling", MASTER_CEILING_DBTP))
+    rep = render(decks, p, args.out, master_ceiling_dbtp=getattr(args, "ceiling", MASTER_CEILING_DBTP), level_lufs=level)
     rep["tracks"] = [{"name": d.name, "bpm": d.bpm, **d.info} for d in decks]
     manifest = rep.setdefault("manifest", {})
     manifest["songs"] = [{"name": d.name, **song_versions(r)} for d, r in zip(decks, recs)]

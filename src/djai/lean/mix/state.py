@@ -48,6 +48,7 @@ class RenderState:
     ho_prev: dict | None = None       # outgoing side of the pending join
     master_ceiling_dbtp: float = -6.0  # the delivered file's true-peak ceiling (mastering); ``ceiling_dbtp`` is the pre-master working one
     master: bool = True               # False only in tests that check the engine's own levels before mastering
+    level_lufs: float | None = None   # the finished mix at this loudness by one gain, no compressor; None: ``mastering``
     genre_family: str | None = None   # genre family that picks the PLR band (``mastering.plr_target``)
 
 
