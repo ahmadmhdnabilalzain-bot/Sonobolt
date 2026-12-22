@@ -322,7 +322,8 @@ def ask_gemini(model: str, wav: bytes, prompt: str, tries: int = MAX_CALLS, wait
         pause = wait_s * 2 ** attempt
         used["attempts"] += 1
         try:
-            response = requests.post(ENDPOINT, json=body, headers=headers, timeout=TIMEOUT_S)
+            # no redirects: a 307 or 308 would send the audio on to whatever host the answer names
+            response = requests.post(ENDPOINT, json=body, headers=headers, timeout=TIMEOUT_S, allow_redirects=False)
             code = response.status_code
             if code == 200:
                 data = response.json()

@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import json
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import numpy as np
 import pytest
@@ -11,6 +13,7 @@ import soundfile as sf
 from djai.lean import SAMPLE_RATE as SR
 from djai.lean import ear_audit as ea
 
+REAL_POST = requests.post          # only for a test that serves the answer itself on 127.0.0.1
 BPM, BARS = 120, 8
 GEO = ea.Geometry(BPM, BARS)
 
@@ -290,3 +293,37 @@ def test_a_drum_like_transient_is_not_a_click_and_a_last_bar_stop_is_not_swept()
     x[end - int(0.3 * SR) : end] = 0                                                      # the beat stops to hand over
     assert [f["type"] for f in ea.screen(x, GEO)] == []
     assert ea.measure(finding("dropout", bar=8, beat=4), x, GEO)["status"] == "confirmed"
+
+
+def test_a_redirect_does_not_carry_the_audio_to_another_host(monkeypatch):
+    """Two real local servers and the real transport: a 307 repeats the POST with its body unless redirects are off."""
+    got = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            got.append((self.server.name, len(self.rfile.read(int(self.headers["Content-Length"])))))
+            self.send_response(307 if self.server.name == "first" else 500)
+            if self.server.name == "first":
+                self.send_header("Location", f"http://127.0.0.1:{other.server_port}/")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        def log_message(self, *args):
+            pass
+
+    first, other = (ThreadingHTTPServer(("127.0.0.1", 0), Handler) for _ in range(2))
+    first.name, other.name = "first", "other"
+    for server in (first, other):
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+    monkeypatch.setenv("NO_PROXY", "127.0.0.1")
+    monkeypatch.setenv("no_proxy", "127.0.0.1")
+    monkeypatch.setattr(ea, "ENDPOINT", f"http://127.0.0.1:{first.server_port}/")
+    monkeypatch.setattr(ea.requests, "post", REAL_POST)
+    try:
+        with pytest.raises(ea.EarUnavailable, match="HTTP 307"):
+            ea.ask_gemini("m", b"audio", "p")
+    finally:
+        for server in (first, other):
+            server.shutdown()
+            server.server_close()
+    assert [name for name, _ in got] == ["first"] and got[0][1] > 0
