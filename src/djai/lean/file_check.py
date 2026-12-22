@@ -117,6 +117,7 @@ STILL_BEAT = 0.15  # ... that also changes less than this on every beat of the b
 DRUM_LEAN = 0.05  # kick or snare parity needed before an odd-beat shift is believed
 PEAK_TAPS = 16  # samples each side for the interpolation
 MONO_LIMIT_DB = -3.0  # bass level of the mono sum against the stereo channels
+MONO_OVER_SOURCE_DB = 0.5  # a song released with a wide bass: the file may measure this much worse than the song
 
 
 # ---------------------------------------------------------------- tempo and drift
@@ -1441,8 +1442,9 @@ def check_peak(x: np.ndarray, rate: int, allowance_db: float) -> Check:
     )
 
 
-def check_mono(x: np.ndarray, rate: int) -> Check:
-    """Bass under 120 Hz must survive a mono sum, as on a club system."""
+def _mono_loss(x: np.ndarray, rate: int) -> tuple[float, float] | None:
+    """``(dB, time)``: what the bass under 120 Hz loses in a mono sum in the worst twentieth of the file's two-second
+    parts that have bass, and where it loses most. None without bass."""
     low = sosfilt(butter(4, 120, "lowpass", fs=rate, output="sos"), x, axis=0)
     size = rate * 2
     n = max(1, len(low) // size)
@@ -1451,20 +1453,27 @@ def check_mono(x: np.ndarray, rate: int) -> Check:
     summed = np.array([np.mean(p.mean(axis=1) ** 2) for p in parts])
     loud = stereo > 0.05 * stereo.max() + 1e-12  # parts with no bass say nothing
     if not loud.any():
-        return Check(
-            "mono_bass", True, 0.0, MONO_LIMIT_DB, "There is no bass to lose in mono."
-        )
+        return None
     loss = _db(summed[loud]) - _db(stereo[loud])
     k = np.flatnonzero(loud)[int(np.argmin(loss))]
-    worst = float(np.percentile(loss, 5))
-    return Check(
-        "mono_bass",
-        worst >= MONO_LIMIT_DB,
-        worst,
-        MONO_LIMIT_DB,
-        f"In mono the bass loses up to {max(0.0, -worst):.1f} dB (worst near {_clock(2 * k)}).",
-        float(2 * k),
-    )
+    return float(np.percentile(loss, 5)), float(2 * k)
+
+
+def check_mono(x: np.ndarray, rate: int, source: np.ndarray | None = None) -> Check:
+    """Bass under 120 Hz must survive a mono sum, as on a club system. A release mixed with a wide bass keeps it:
+    with a stereo ``source`` (the untouched song) the file only has to lose no more than the song itself does."""
+    found = _mono_loss(x, rate)
+    if found is None:
+        return Check("mono_bass", True, 0.0, MONO_LIMIT_DB, "There is no bass to lose in mono.")
+    worst, at = found
+    why = f"In mono the bass loses up to {max(0.0, -worst):.1f} dB (worst near {_clock(at)})."
+    limit = MONO_LIMIT_DB
+    if worst < MONO_LIMIT_DB and source is not None and source.ndim == 2:
+        own = _mono_loss(source, rate)
+        if own is not None and own[0] < MONO_LIMIT_DB:
+            limit = own[0] - MONO_OVER_SOURCE_DB
+            why += f" The song's own recording loses {-own[0]:.1f} dB."
+    return Check("mono_bass", worst >= limit, worst, limit, why, at)
 
 
 def check_loudness(x: np.ndarray, rate: int, capped: bool) -> Check:
@@ -1538,7 +1547,7 @@ def check(
         check_gaps(mono, grid, intro_bars),
         check_clicks(x, rate, grid, intro_bars, source),
         check_peak(x, rate, mp3_allowance_db),
-        check_mono(x, rate),
+        check_mono(x, rate, source),
         check_loudness(x, rate, loudness_capped),
     ]
     return checks

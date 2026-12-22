@@ -222,6 +222,8 @@ def test_peak_and_mono(loop):
     wide = loop.copy()
     wide[:, 1] *= -1.0
     assert not _by_name(wide)["mono_bass"].passed
+    assert _by_name(wide, source=wide)["mono_bass"].passed          # the song was released like that
+    assert not _by_name(wide, source=wide.mean(axis=1))["mono_bass"].passed      # a mono source cannot tell
 
 
 def test_chord_cycle_out_of_step(loop):
