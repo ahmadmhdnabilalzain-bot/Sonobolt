@@ -238,3 +238,52 @@ def test_click_beside_the_switch_at_any_tempo(bpm):
     x[int(32.25 * beat)] += 0.5
     check = fc.check_clicks(x, RATE, bpm, 8)
     assert not check.passed and check.bar == 9
+
+
+def _hits(times, seconds):
+    """A kick at each of ``times`` (s), with a clap on every second one."""
+    x = np.random.default_rng(5).standard_normal(int(seconds * RATE)) * 0.003
+    clap = np.random.default_rng(6).standard_normal(int(0.08 * RATE)) * np.exp(-np.arange(int(0.08 * RATE)) / (0.02 * RATE))
+    for i, t in enumerate(times):
+        a = int(round(t * RATE))
+        for sound, gain in ((_tone(55, 0.25, 0.08), 0.5), (clap, 0.1 * (i % 2))):
+            part = sound[: max(0, len(x) - a)]
+            x[a : a + len(part)] += gain * part
+    return np.repeat(x[:, None], 2, axis=1).astype(np.float32)
+
+
+def _times(*parts):
+    """Beat times of ``(beats, bpm)`` parts played one after the other, and the total length."""
+    steps = np.concatenate([np.full(n, 60.0 / bpm) for n, bpm in parts])
+    return np.concatenate(([0.0], np.cumsum(steps)[:-1])), float(steps.sum())
+
+
+@pytest.mark.parametrize("other", [108, 132, 144])
+def test_a_stretch_at_another_tempo_is_found(other):
+    check, _ = fc.check_tempo(_hits(*_times((128, 120), (128, other), (128, 120))).mean(axis=1)[::2].astype(float), 120)
+    assert not check.passed and check.judged
+    assert abs(check.at_s - 64) < 20                               # the stretch starts at 1:04
+
+
+def test_a_grid_that_is_not_the_songs_is_found():
+    times, seconds = _times((192, 120))
+    assert fc.check_tempo(_hits(times, seconds).mean(axis=1)[::2].astype(float), 120)[0].passed
+    check, _ = fc.check_tempo(_hits(times, seconds).mean(axis=1)[::2].astype(float), 180)
+    assert not check.passed and "every 4" in check.why
+
+
+def test_three_four_is_not_passed_as_four_four():
+    bars = np.arange(64) * 1.5                                     # 120 BPM, three beats to the bar
+    x = _hits(bars, 96)
+    hats = _hits((bars[:, None] + [0.5, 1.0]).ravel(), 96)
+    x += 0.3 * np.diff(hats, axis=0, prepend=0.0).astype(np.float32)
+    assert not fc.check_tempo(x.mean(axis=1)[::2].astype(float), 120)[0].passed
+
+
+def test_a_drumless_dotted_riff_is_not_another_tempo():
+    times, seconds = _times((192, 120))
+    x = _hits(times[(times < 32) | (times >= 64)], seconds)
+    for t in np.arange(32, 64, 0.75):
+        a = int(t * RATE)
+        x[a : a + int(0.4 * RATE)] += 0.2 * _tone(330, 0.4, 0.2)[:, None].astype(np.float32)
+    assert fc.check_tempo(x.mean(axis=1)[::2].astype(float), 120)[0].passed

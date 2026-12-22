@@ -42,6 +42,11 @@ DRIFT_LIMIT_MS = 15.0  # INTROS-V3 acceptance 1
 STEP_GAIN = 0.5  # a jump is believed only if it halves what a line alone leaves unexplained
 STEP_LIMIT_MS = 20.0  # a jump between the windows before and after one point
 BPM_TOL = 0.03  # 60 ms over four minutes at 128 BPM
+STRAY_BEATS, STRAY_RUN = 32, 4  # another tempo or meter must hold over this many windows of this many beats
+STRAY_LAGS = (2.7, 6.3)  # repeats looked for, in beats: from 48 % faster to 36 % slower, and bars of 3 (or 6)
+STRAY_CORR = 0.35  # a repeat weaker than this proves nothing
+STRAY_RATIO = 0.6  # the 4- and 8-beat repeats against the best one; 13 synthetic 4/4 patterns stay over 0.95
+STRAY_KICK = 0.5  # kick attacks against the file's usual (compressed: 20 dB under): a drumless riff repeats as it likes
 JUDGED_MIN = 0.3  # below this share of windows the tempo is "not verified", which fails
 START_LIMIT_MS = 20.0  # first sound: beat 1 belongs at 10 ms (INTROS-V3), decoding already removes the MP3 delay
 START_BEAT_MS = 60.0  # how near the file's start the folded beat of the first bars must peak (an onset reads late)
@@ -235,6 +240,39 @@ def fit_step(t: np.ndarray, ms: np.ndarray, w: np.ndarray) -> tuple[np.ndarray, 
     return best[1], best[2], best[3]
 
 
+def stray_stretch(env: np.ndarray, bpm: float) -> tuple[float, float] | None:
+    """``(start in seconds, beats of the ``bpm`` grid after which the music repeats)`` of the first long stretch whose
+    beat clearly does not repeat every 4 (or 8) beats of the grid: another tempo, or not 4/4. None when there is none.
+    Comparing windows cannot see this: hits of a tempo in a simple ratio to ``bpm`` fall into the same places again.
+    A stretch whose beats meet the grid again after 4 or 8 beats (half, double, 3 to 4, 5 to 4) still looks right.
+    Set on synthetic patterns only."""
+    beat = 60.0 / bpm * ASR / HOP
+    size, near = int(STRAY_BEATS * beat), 2
+    soft = np.array([np.convolve(band, np.ones(5) / 5, "same") for band in env])  # 15 ms: one attack is one hump
+    lo, hi = int(STRAY_LAGS[0] * beat), int(STRAY_LAGS[1] * beat)
+    weight = np.array(BAND_WEIGHT)[:, None]
+    starts = range(0, soft.shape[1] - size + 1, int(WIN_STEP * beat))
+    kick = np.array([np.sort(soft[0, a : a + size])[-STRAY_BEATS:].mean() for a in starts])  # its attacks
+    run: list[tuple[int, float]] = []
+    for a, drums in zip(starts, kick > STRAY_KICK * np.median(kick) if len(kick) else kick):
+        x = soft[:, a : a + size]
+        x = x - x.mean(axis=1, keepdims=True)
+        x = x / (np.sqrt((x * x).mean(axis=1, keepdims=True)) + 1e-9)
+        spec = np.abs(np.fft.rfft(x, 2 * size, axis=1)) ** 2
+        corr = np.fft.irfft((spec * weight).sum(axis=0))[: size // 2]
+        corr /= corr[0] * (1.0 - np.arange(len(corr)) / size) + 1e-9
+        bar = max(corr[int(k * beat) - near : int(k * beat) + near + 2].max() for k in (BEATS, 2 * BEATS))
+        lag = lo + int(np.argmax(corr[lo:hi]))
+        found = drums and corr[lag] > STRAY_CORR and bar < STRAY_RATIO * corr[lag]
+        if not found or (run and abs(lag / run[0][1] - 1.0) > 0.01):
+            run = []
+        if found:
+            run.append((a, float(lag)))
+        if len(run) == STRAY_RUN:
+            return run[0][0] * HOP / ASR, run[0][1] / beat
+    return None
+
+
 def timing(mono: np.ndarray, bpm: float | None = None) -> dict:
     """Independent tempo and drift of mono audio at ``ASR``. ``bpm`` only narrows the search to within 2 %."""
     env = onset_envelopes(mono)
@@ -271,7 +309,8 @@ def timing(mono: np.ndarray, bpm: float | None = None) -> dict:
     ms = np.unwrap(ms, period=beat_ms)  # whole beats are the same phase
     coef, jump, k = fit_step(t[ok], ms, np.minimum(support[ok], 3.0))
     rest = ms - coef[0] - coef[1] * t[ok] - np.where(np.arange(len(ms)) >= k, jump, 0.0)
-    return dict(bpm=b * (1.0 - coef[1] / 1000.0), frac=float(ok.mean()), t=t[ok], ms=rest, jump=jump, step=k)
+    return dict(bpm=b * (1.0 - coef[1] / 1000.0), frac=float(ok.mean()), t=t[ok], ms=rest, jump=jump, step=k,
+                stray=stray_stretch(env, b))
 
 
 def check_tempo(mono: np.ndarray, bpm: float | None) -> tuple[Check, float]:
@@ -315,6 +354,16 @@ def check_tempo(mono: np.ndarray, bpm: float | None) -> tuple[Check, float]:
             f"The beat slips {abs(drift):.0f} ms {'late' if drift > 0 else 'early'} by bar "
             f"{int(at * found / 240) + 1} ({_clock(at)}); {share}.",
             at,
+        )
+    if r["stray"]:
+        where, beats = r["stray"]
+        return check(
+            False,
+            None,
+            None,
+            f"From about bar {int(where * found / 240) + 1} ({_clock(where)}) the beat repeats every {beats:.1f} beats of "
+            f"the {found:.0f} BPM grid, not every 4: another tempo, or not 4/4.",
+            where,
         )
     if abs(found - round(found)) > BPM_TOL or (
         bpm is not None and abs(found - bpm) > BPM_TOL
