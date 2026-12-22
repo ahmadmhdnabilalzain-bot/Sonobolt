@@ -85,3 +85,5 @@ These rules come before "Phrase" where they differ.
 6. A nearly silent opening (more than half of its bars over 12 dB under the fullest part's music, measured without the
    added beat) gets music as well as a beat: first its own music raised by at most 6 dB, then the song's own bass and
    music from the first full phrase with matching chords, 8 to 12 dB under the fullest part's music (DJAI-486).
+7. A voice before verse 1 that is not in the matched lyrics (film scene, talk) is no opening: the entry is verse 1 and our
+   8 bars come from the song by the "Phrase" rules (DJAI-487). Without matched lyrics nothing voiced is cut.
