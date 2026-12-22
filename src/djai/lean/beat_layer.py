@@ -338,7 +338,7 @@ def _no_click(m: np.ndarray) -> np.ndarray:
     out = m.copy()
     kick, snare = m[:, 0] > 0, m[:, 1]
     alone = snare[~kick & (snare > 0)]
-    shared = snare[kick & (snare > 0)]
+    shared = snare[kick]  # kicks without a snare hit count as 0: they show that the kick does not click through
     need = max(0.55, 0.8 * float(np.median(alone)) if len(alone) else 0.0,
                1.35 * float(np.percentile(shared, 20)) if len(shared) else 0.0)
     out[:, 1][kick & (snare < need)] = 0

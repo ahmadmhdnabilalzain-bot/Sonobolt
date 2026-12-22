@@ -176,3 +176,18 @@ def test_hats_are_not_snares_when_the_snare_plays_seldom(bpm, kick, snare, hat):
     assert sorted(steps["kick"]) == list(kick)
     assert sorted(steps["snare"]) == list(snare)
     assert bl.needs(_groove(song, 8), song)["hits_per_bar"] <= len(kick) + len(snare) + 0.5
+
+
+def test_a_clap_on_top_of_a_four_on_the_floor_kick_is_kept():
+    steps = bl.song_pattern(_song(kick=(0, 4, 8, 12), snare=(4, 12)))["steps"]
+    assert sorted(steps["kick"]) == [0, 4, 8, 12]
+    assert sorted(steps["snare"]) == [4, 12]
+
+
+def test_kick_clicks_are_not_snares():
+    m = np.zeros((8, 3, 16))
+    m[:, 0, [0, 4, 8, 12]] = 1.0
+    m[:, 1, [0, 4, 8, 12]] = 0.7  # every kick clicks into the snare band
+    assert not bl._no_click(m)[:, 1].any()
+    m[:, 1, [4, 12]] = 1.0  # and a clap stands out of two of them
+    assert np.flatnonzero(bl._no_click(m)[0, 1]).tolist() == [4, 12]
