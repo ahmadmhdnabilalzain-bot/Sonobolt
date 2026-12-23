@@ -274,7 +274,6 @@ def test_ci_mode_beats_sections_and_keys_match_the_audio(ci_set):
         truth = json.loads((out / "truth" / f"{t['id']}.json").read_text())
         x, sr = sf.read(str(out / "audio" / f"{t['id']}.wav"), dtype="float32")
         assert sr == SR and abs(len(x) / SR - truth["duration_s"]) < 1e-3
-        beats = np.array([b["time_s"] for b in truth["beats"]])
         downs = np.array([b["time_s"] for b in truth["beats"] if b["beat_in_bar"] == 1])
         for s in truth["sections"]:                                              # boundaries are bar lines
             assert np.abs(downs - s["start_s"]).min() < 1e-3

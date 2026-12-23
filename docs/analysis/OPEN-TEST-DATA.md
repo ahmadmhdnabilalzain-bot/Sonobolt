@@ -99,7 +99,7 @@ key and beats; a sizeable lyric-timing set. None of these have an open source we
 - Destination must be outside any git work tree, else refuse. Downloads resume from `.part`, are checked for size and md5, a mismatch is moved to `.bad`, and sha256 goes to `MANIFEST.json` beside the data.
 - Sources in the tool: `guitarset`, `groove_midionly`, `groove_full`, `egmd_midi`, `aam_annotations`, `aam_mixes_2001_3000`, `candombe`; refused on purpose: `slakh_redux`, `salsa_fragments`, `giantsteps_beatport_key`, `mtg_jamendo`.
 - Tested: 13 unit tests of the gate (`tests/test_fetch_open_data.py`); a real fetch of `groove_midionly` downloaded and verified md5 and sha256.
-- Not yet in the tool (next, each needs a per-file filter or a file-list check): FSL10K and FSL4 audio (drop NC and Sampling+ using `metadata.json`), WaivOps loops, JamendoLyrics (13 songs by `LicenseType`), MIDI renderer for section 5.
+- `jamendolyrics` is in the tool since 22 Dec 2026 (plain CC BY songs only, section 8). Not yet in the tool (next, each needs a per-file filter or a file-list check): FSL10K and FSL4 audio (drop NC and Sampling+ using `metadata.json`), WaivOps loops, MIDI renderer for section 5.
 - Suggested fetch order for a session workspace (about 17 GB of audio at most): `aam_annotations` + a subset of AAM mixes, `guitarset`, `candombe`, `egmd_midi`, `groove_midionly`.
 
 ## 7. Open questions for the owner and counsel
@@ -107,3 +107,37 @@ key and beats; a sizeable lyric-timing set. None of these have an open source we
 1. Is CC BY on a record enough when the underlying songs are copyrighted (Slakh)? We refused it until counsel says.
 2. JamendoLyrics: the lyrics and mp3 folders carry per-song CC licences, but the word-timing files have none stated. Use the 13 songs only for internal measurement until clarified.
 3. Real EDM, drops and Arabic remain unmeasurable on open data. The owner declined buying, labelling or emailing; the option left is the section 5 synthetic route plus his own audio.
+
+## 8. How scoreboard cases are prepared (22 Dec 2026)
+
+`python -m tools.analysis.prepare_data --data DIR aam guitarset candombe groove jamendo [--limit N]` (DIR outside git). Every
+source passes the licence gate of section 6. Songs and their split are the committed lists `tools/analysis/splits/<dataset>.json`;
+`--limit N` takes tune and heldout alternately. Needs soundfile; groove also needs librosa and `mido`. A rerun skips verified files.
+
+**Range extraction.** AAM mixes (14.8 GB) and Groove (5.1 GB) are not downloaded whole: the zip central directory is read by
+HTTP Range and single members are extracted. This **replaces the whole-file md5** for those two: each member is checked against
+the CRC32 and size in the central directory (and the archive's total size against the listed one), and its sha256 is written to
+`DIR/MANIFEST.json`. A CRC32 detects corruption; it is weaker than the md5 against deliberate tampering.
+
+| Dataset | Songs (tune/heldout) | Labels and how they are made | Split rule |
+|---|---|---|---|
+| aam | 48 (24/24), from songs 2001-3000 | beats and downbeats from `beatinfo` (quarter notes, quarter 1 = downbeat); where a segment change lists one extra bar of the old segment, the restarted rows win. `bpm` and `key` only if constant over all segments; sections are the letters (`other`); `vocal_spans` [] (instrumental by construction) | stratified, not representative: 16 constant key, 16 constant tempo with key changes, 16 with both changing; hash order, alternating |
+| guitarset | 60 (40/20) | `beat_position`, `tempo`, `key_mode` of the JAMS; mono mic audio | players 00-03 tune with progressions 1-2, players 04-05 heldout with progression 3; one per player, style and comp/solo |
+| candombe | 35 (18/17) | beats and downbeats from the `bar.beat` CSVs; no bpm (tempo is not annotated as one value), no key | hash order inside each recording collection, alternating |
+| groove | 16 (8/8), 4/4 and at least 60 s | `bpm` = click tempo. Beats `k*60/bpm` from time 0 only if the audio shares the MIDI time base and kick/snare/crash sit on that grid; downbeats only if also the snare marks beats 2 and 4 and kick/crash favour beat 1 (`check_groove_grid`). Else bpm only (tag `grid_unverified`) | drummers 1, 5 tune; 7, 8 heldout; styles in turn |
+| jamendo | 4 (3/1) | `vocal_spans` = sung lines, merged when the gap is under 1 s | hash order, alternating |
+
+Result of the 22 Dec run: groove 10 of 16 got beats (7 also downbeats), 6 are bpm only. Spot check of onset strength against the
+beat grid (5 songs each): AAM, including 3 with tempo changes, is strongest on the annotated beat by a wide margin; Candombe and
+some GuitarSet comping are syncopated, so this check cannot confirm which 16th is the beat there (we rely on the annotators).
+
+Limits:
+- **JamendoLyrics is too small** for a statistic: of 79 songs, 5 are listed as plain CC BY and one of those 5 is left
+  out because its mp3 tag says Sampling+ 1.0. The CC BY 3.0 version of the other 4 is read from each mp3's own
+  copyright tag, and `prepare_data` refuses a file whose tag says anything else.
+- The line-timing files carry no licence header. The repository's MIT LICENSE excludes only `lyrics/` and `mp3/`, so MIT is our
+  reading for them. Use them for internal measurement only and never commit them.
+- GuitarSet beats are the click, not hand-checked against the playing. Heldout charts differ from tune charts, but both
+  draw on the same five styles.
+- Groove beats follow the click; drummers play tens of milliseconds around it.
+- The AAM cases are synthetic audio; do not read their scores as real-world accuracy.

@@ -1,17 +1,25 @@
-"""Transparent per-song peak limiter (DJAI-066).
+"""Transparent look-ahead peak limiting and the true-peak envelope it is fed with.
 
-Used only to bring a quietly-mastered song up to the set's loudness when its
+``limit`` is the per-song limiter (DJAI-066), used only to bring a quietly-mastered song up to the set's loudness when its
 transient peaks would otherwise force the whole mix down. Lookahead gain
 computer on 32-frame blocks: instant (look-ahead) attack, smooth release; the
 same gain curve is applied to the song's full mix and its vocal stem so the
 engine's vocal/instrument split stays consistent. Not used on the master.
+
+``smooth_gain`` over ``peak_envelope`` is the stereo-linked true-peak limiter of the finished intro edit
+(``groove_finish``, ``standard_level``): the gain's attack is rounded inside the look-ahead, so it never acts as a clip.
 """
 from __future__ import annotations
 
 import numpy as np
-from scipy.ndimage import maximum_filter1d
+from scipy.ndimage import maximum_filter1d, uniform_filter1d
+from scipy.signal import resample_poly
 
 BLOCK = 32
+OVERSAMPLE = 4  # BS.1770 true peak
+LOOKAHEAD_MS = 5.0
+RELEASE_MS = 80.0
+SMOOTH_MS = 2.0  # rounds the gain's attack; shorter than the look-ahead, so the ceiling holds
 
 
 def gain_curve(pcm: np.ndarray, ceiling: float, rate: int, *, lookahead_ms: float = 5.0,
@@ -39,6 +47,31 @@ def gain_curve(pcm: np.ndarray, ceiling: float, rate: int, *, lookahead_ms: floa
     over = peak * gf > ceiling
     gf[over] = ceiling / peak[over]
     return gf
+
+
+def peak_envelope(x: np.ndarray, block: int = 1 << 18, pad: int = 64) -> np.ndarray:
+    """Per frame, the largest 4x-oversampled sample of either channel at or next to it (chunked: songs are long)."""
+    env = np.zeros(len(x), np.float32)
+    for a in range(0, len(x), block):
+        lo, hi = max(0, a - pad), min(len(x), a + block + pad)
+        up = resample_poly(x[lo:hi].astype(np.float32), OVERSAMPLE, 1, axis=0)
+        top = np.abs(up).reshape(hi - lo, -1).max(axis=1)
+        n = min(block, len(x) - a)
+        env[a : a + n] = top[a - lo : a - lo + n]
+    return maximum_filter1d(env, 3)
+
+
+def true_peak_db(x: np.ndarray) -> float:
+    """True peak of ``(frames, channels)`` audio in dBTP (-240 for an empty one)."""
+    return float(20 * np.log10(peak_envelope(x).max() + 1e-12)) if len(x) else -240.0
+
+
+def smooth_gain(env: np.ndarray, ceiling: float, rate: int) -> np.ndarray:
+    """Per-frame gain keeping ``env * gain <= ceiling``: look-ahead attack rounded over ``SMOOTH_MS``, exponential
+    release. ``env`` is one envelope for all channels, so the stereo image holds."""
+    need = np.minimum(1.0, ceiling / np.maximum(env, 1e-9)).astype(np.float32)
+    g = gain_curve(env[:, None], ceiling, rate, lookahead_ms=LOOKAHEAD_MS, release_ms=RELEASE_MS)
+    return np.minimum(uniform_filter1d(g, max(1, int(SMOOTH_MS * 1e-3 * rate))), need)
 
 
 def limit(mix: np.ndarray, vocals: np.ndarray, ceiling: float, rate: int) -> tuple[np.ndarray, np.ndarray, dict]:

@@ -1,0 +1,361 @@
+# Drums, bass and feel. Format: djai/lean/knowledge/__init__.py
+
+[[entry]]
+id = "groove.flam-window"
+stages = ["intro", "mix", "analysis"]
+symptoms = ["off_beat", "grid_offset", "grid_switch"]
+when = "Two kicks or two snares that should be one hit land a few to some tens of milliseconds apart (added beat, or two records overlapped)."
+unless = "The gap is a deliberate flam or a layer meant to drag, or the sounds swell in slowly (see the soft-attack entry)."
+do = "Starting points: under about 10 ms reads as one hit; 10 to 25 ms sounds thicker; 25 to 40 ms is a flam risk; from 40 ms it is two hits. Above 10 ms, nudge the added layer onto the source hit and listen again."
+because = "These bands are our own estimate from studies of single tones and attacks. None of them tested two kicks at club level."
+listen_for = "A 'b-dum' or a smeared double attack on beats 1 and 3, worst where nothing else plays."
+basis = "judgement"
+source = "docs/PRODUCER-KNOWLEDGE.md"
+
+[[entry]]
+id = "groove.drift-adds-up"
+stages = ["mix", "analysis"]
+symptoms = ["off_beat", "grid_drift", "one_tempo"]
+when = "A long overlap runs on two tempo readings that differ slightly."
+unless = "The overlap is only a beat or two, or the drums of one side are out."
+do = "Check the offset at the start and the end of the overlap, not the tempo labels. At 128 BPM an error of 0.5 BPM passes 20 ms in about 11 beats; 0.1 BPM takes about 55."
+because = "A small tempo error is inaudible on one beat and becomes a flam by the end of the blend."
+listen_for = "Kicks that are one at bar 1 and double at bar 8."
+basis = "judgement"
+source = "docs/PRODUCER-KNOWLEDGE.md"
+
+[[entry]]
+id = "groove.keep-the-players-timing"
+stages = ["intro", "mix", "analysis"]
+symptoms = ["sounds_artificial", "off_beat", "grid_offset"]
+when = "A played groove (funk, swing, live band) sits off the grid in a consistent way."
+unless = "The offsets are larger than the performer played, for example after a bad stretch or splice, or the groove must sit over a programmed beat that plays at the same time."
+do = "Leave the source's own micro-timing. Do not snap it to the grid for its own sake; do not exaggerate it either."
+because = "In a listening test of 159 people on funk and swing, original and fully quantised timing were rated about equal for groove, while timing pushed past the original was rated lower and irritated experts first."
+listen_for = "Stiffness after quantising, or a lurch where offsets got bigger than in the source."
+basis = "measured"
+source = "https://pmc.ncbi.nlm.nih.gov/articles/PMC5050221"
+
+[[entry]]
+id = "groove.one-stray-hit-is-heard"
+stages = ["intro", "mix", "analysis"]
+symptoms = ["off_beat", "stray_sound", "loop_seam"]
+when = "An edit, splice or added layer leaves one or two hits early or late inside an otherwise tight beat."
+unless = "The whole pattern is loosely played, so the hit belongs to its feel."
+do = "Move that hit back to where the same hit sits in the neighbouring bars."
+because = "In a 120 BPM rock pattern, two hits per bar displaced by up to 25 ms against a quantised rest lowered groove ratings (Frühauf 2013, as reported in the cited study)."
+listen_for = "A stumble that recurs once per loop pass."
+basis = "measured"
+source = "https://pmc.ncbi.nlm.nih.gov/articles/PMC5050221"
+
+[[entry]]
+id = "groove.soft-attack-has-a-wide-beat"
+stages = ["mix", "analysis"]
+symptoms = ["off_beat", "grid_offset", "bass_clash"]
+when = "The hit being aligned has a slow attack or a long tail (bowed or synth bass, swelling percussion, pads)."
+unless = "Both sounds are short and sharp; then onset alignment is a good guide."
+do = "Do not trust the measured onset alone. Audition against a click or the kick and set the position by ear, often a little ahead of the visual start."
+because = "Slow and long sounds are felt later, and over a wider window, than short sharp ones."
+listen_for = "A bass or pad that seems to drag although its waveform starts on the grid."
+basis = "measured"
+source = "https://jyx.jyu.fi/bitstream/handle/123456789/63979/where%20is%20the%20beataccepted.pdf?sequence=1"
+
+[[entry]]
+id = "groove.added-beat-takes-the-swing"
+stages = ["intro", "mix", "analysis"]
+symptoms = ["off_beat", "sounds_artificial"]
+when = "A drum loop or hat layer goes under a song whose off-beat 16ths or 8ths are late."
+unless = "The added part plays only on the beats, so it has nothing to swing."
+do = "Measure where the song's off-beats fall and give the added part the same amount. As 16th swing: 50 percent is straight, 66 is triplet, about 54 loosens without sounding swung."
+because = "Straight hats over a swung groove put two different off-beats a few tens of milliseconds apart."
+listen_for = "Galloping or doubled hats between the beats."
+basis = "practice"
+source = "https://www.attackmagazine.com/features/interview/roger-linn-swing-groove-magic-mpc-timing/"
+
+[[entry]]
+id = "groove.borrow-the-songs-groove"
+stages = ["intro", "mix"]
+symptoms = ["off_beat", "sounds_artificial"]
+when = "An added beat is tight on the grid but sounds pasted on a played recording."
+unless = "The song is itself machine-straight."
+do = "Take the timing and accent template from a clean drum or percussion bar of the song and apply it to the added part, part strength if full strength lurches."
+because = "The added hits then follow the same pushes and drags as the record."
+listen_for = "Whether the two drum parts read as one kit."
+basis = "standard"
+source = "https://www.ableton.com/en/manual/using-grooves/"
+
+[[entry]]
+id = "groove.swung-over-straight"
+stages = ["mix"]
+symptoms = ["off_beat", "too_full"]
+when = "One record swings and the other is straight, and both drum parts play in the overlap."
+unless = "One side's off-beats are silent or very quiet."
+do = "Let only one side own the off-beats: cut the other's drums or hats, or cut instead of blending."
+because = "Two off-beat positions at once are likely heard as flamming. This is inference; no study of it was found."
+listen_for = "Hats that rattle although the kicks are locked."
+basis = "judgement"
+source = "docs/PRODUCER-KNOWLEDGE.md"
+
+[[entry]]
+id = "groove.warp-only-what-drifts"
+stages = ["intro", "analysis"]
+symptoms = ["off_beat", "grid_drift", "one_tempo", "sounds_artificial"]
+when = "A live recording has to come to one tempo."
+unless = "It was made to a click or is programmed; one anchor on the first downbeat may be enough."
+do = "Set beat one first. Anchor the downbeats or hits that have drifted, with their neighbours, and leave the timing between anchors alone. Do not quantise every hit."
+because = "Markers on the drifting points move the tempo and keep the player's placement inside each bar."
+listen_for = "Bars that start on time but still breathe inside; no warbling or stutter at the anchors."
+basis = "standard"
+source = "https://www.ableton.com/en/manual/audio-clips-tempo-and-warping"
+
+[[entry]]
+id = "groove.slowing-is-harder"
+stages = ["mix", "analysis"]
+symptoms = ["sounds_artificial", "too_empty"]
+when = "A drum-led passage must be stretched by more than a little, especially slower."
+unless = "The move is small enough that no hit changes character."
+do = "Prefer the direction that speeds up. When slowing, anchor every transient, and listen for gaps and doubled hits before accepting it."
+because = "Slowing spreads the hits apart and the stretcher has to invent what lies between."
+listen_for = "Flutter on tails, doubled snares, thin holes between hits."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/stretch-drum-loops-smoothly"
+
+[[entry]]
+id = "groove.stretch-by-material"
+stages = ["mix", "analysis"]
+symptoms = ["sounds_artificial"]
+when = "Choosing how far a full mix, a drum part or a sustained part can be stretched."
+unless = "An effect sound is wanted."
+do = "Judge per material: drums fail on the hits, sustained sound fails as blur or warble. Where stems exist, stretch percussion and the rest with methods suited to each."
+because = "Common stretch methods smear or double percussive attacks; treating percussion apart preserves them. No single percentage limit was established."
+listen_for = "Soft or doubled kick attacks; watery pads and voices."
+basis = "practice"
+source = "https://mdpi.com/2076-3417/6/2/57"
+
+[[entry]]
+id = "groove.usual-tempo-move"
+stages = ["mix"]
+symptoms = ["sounds_artificial", "one_tempo"]
+when = "Picking a shared tempo for two songs."
+unless = "The beat is taken out or the change is meant to be heard (a cut, a half-time switch)."
+do = "Stay within about 5 percent of each song's own tempo; treat 5 to 10 as needing a listen and more as needing a reason."
+because = "In measured house and trance mixes 86 percent of tracks moved under 5 percent from their own tempo. That is habit, not a quality limit."
+listen_for = "A voice that sounds rushed or dragged to someone who knows the song."
+basis = "measured"
+source = "docs/PRODUCER-KNOWLEDGE.md"
+
+[[entry]]
+id = "groove.layer-attacks-and-polarity"
+stages = ["intro", "mix"]
+symptoms = ["off_beat", "too_empty", "muddy"]
+when = "A sample is layered on a recorded kick or snare."
+unless = "The layer is a high click or clap meant to sit apart."
+do = "Start both attacks together with waveforms moving the same way; flip polarity if the sum is thinner. Recheck polarity after any nudge and check the rendered sum, not the plug-in's promise."
+because = "Misaligned or opposed low waveforms cancel, so adding a kick can remove weight."
+listen_for = "A kick that gets smaller or changes tone when the layer is on; check in mono."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/how-replace-reinforce-recorded-drums"
+
+[[entry]]
+id = "groove.layer-only-what-is-missing"
+stages = ["intro", "mix"]
+symptoms = ["too_full", "muddy", "too_empty"]
+when = "Deciding what to add to a song's drums."
+unless = "The intended result is an audible new beat, as in a remix."
+do = "Name the missing thing first (low weight, attack, or top) and add only that band, filtering the rest of the sample away."
+because = "Two full-range hits fight; one source for each band adds up cleanly."
+listen_for = "Each layer should be hard to pick out but missed when muted."
+basis = "practice"
+source = "https://www.attackmagazine.com/technique/tutorials/secrets-dance-music-production-layering-drums/"
+
+[[entry]]
+id = "groove.layer-level-and-genre"
+stages = ["intro", "mix"]
+symptoms = ["sounds_artificial", "too_full"]
+when = "Setting the level and choosing the sound of a reinforcing sample."
+unless = "The genre expects an obvious programmed beat."
+do = "In soft and played styles (soul, ballad, indie) keep it blended under the original; harder styles take more. Choose sounds with the room and age of the record, and vary repeats so one sample does not machine-gun."
+because = "A bright, identical, up-front sample announces itself as added."
+listen_for = "Whether a listener would notice the new drum before the song."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/how-replace-reinforce-recorded-drums"
+
+[[entry]]
+id = "groove.keep-the-songs-own-kick"
+stages = ["intro"]
+symptoms = ["sounds_artificial", "off_beat", "stray_sound"]
+when = "An intro or edit needs drums from a song that has its own."
+unless = "The song has no drums, or a new beat was asked for. Or the intro takes a kick and percussion layer from the CC0 library (DJAI-470)."
+do = "Use the song's own kick in its own pattern. Do not lay a random kick or a four-on-the-floor over it."
+because = "A foreign tone or placement is heard as another record."
+listen_for = "The kick pattern at the hand-over must be the song's."
+basis = "owner"
+source = "DJAI-014"
+
+[[entry]]
+id = "groove.kick-bass-one-owns-the-bottom"
+stages = ["intro", "mix"]
+symptoms = ["muddy", "bass_clash", "uneven"]
+when = "An added or incoming kick shares the low end with a long bass or 808."
+unless = "The style fuses them on purpose and the sum is even."
+do = "Pick who owns the deepest octave. If the bass has it (roughly under 70 Hz), aim the kick higher (around 100 to 200 Hz) and keep its tail short; if the kick has it, trim the very bottom of the bass. If they still mask, duck the bass alone from the kick by about 2 to 3 dB."
+because = "Headroom and separation at the bottom are shared between these two parts."
+listen_for = "Boom that varies from note to note, a kick that vanishes on some beats."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/mixing-bass"
+
+[[entry]]
+id = "groove.bass-on-small-speakers"
+stages = ["intro", "mix", "analysis"]
+symptoms = ["too_empty", "energy_drop"]
+when = "A bass or kick that is mostly very low is meant to carry the groove on a phone or small speaker."
+unless = "Upper harmonics are already plentiful."
+do = "Test with a high-pass near 100 Hz. If the bass line vanishes, add some harmonics or keep a higher part playing through that passage."
+because = "Small speakers reproduce the harmonics, not the fundamental."
+listen_for = "Can the bass line still be followed through the high-pass."
+basis = "practice"
+source = "https://www.soundonsound.com/sound-advice/q-what-will-give-my-electronic-tracks-real-low-end-impact"
+
+[[entry]]
+id = "groove.one-bass-swap-on-a-phrase"
+stages = ["mix"]
+symptoms = ["bass_clash", "muddy", "intro_bass"]
+when = "Two songs with bass lines overlap."
+unless = "One side has no bass in those bars."
+do = "Only one bass at a time. Hold the incoming low end down, then hand it over by the seventh bar of an eight-bar intro, finishing on a phrase start."
+because = "Two bass lines sound muddy even when the beats are exact."
+listen_for = "One clear bass note at every moment and no hole at the swap."
+basis = "owner"
+source = "DJAI-055"
+
+[[entry]]
+id = "groove.incoming-may-arrive-without-bass"
+stages = ["mix"]
+symptoms = ["bass_clash", "energy_drop", "too_empty"]
+when = "Choosing which bass plays at a short join."
+unless = "The incoming kick and bass are the hook, or the outgoing low end has already gone and a hole would follow."
+do = "Let the outgoing side lose its low end about two bars before it leaves, and let the next song's bass wait for the handover or just after."
+because = "A first study of real DJ sets found the outgoing low end far down in its last two bars and the incoming often arriving voice first. A small sample."
+listen_for = "A lift when the new bass lands, with no thin gap before it."
+basis = "measured"
+source = "docs/TRANSITION-STUDY.md"
+
+[[entry]]
+id = "groove.kick-out-before-the-drop"
+stages = ["mix"]
+symptoms = ["abrupt_change", "dull", "energy_drop"]
+when = "A change needs announcing and the outgoing side has a steady kick."
+unless = "There is no kick to remove, or the same trick was just used."
+do = "Take the kick out for one to three bars, then bring the next section in near its full weight on a phrase line."
+because = "Some 17 to 31 percent of seams in three reference DJ sets did this (a small study); the absence makes the return land."
+listen_for = "The floor should wait for the one, not wonder if the music stopped."
+basis = "measured"
+source = "docs/TRANSITION-STUDY.md"
+
+[[entry]]
+id = "groove.build-then-bass-returns"
+stages = ["intro", "mix"]
+symptoms = ["dull", "abrupt_change", "voice_sudden"]
+when = "A bigger section is coming and nothing prepares it."
+unless = "Quiet or intimate songs, where a club build sounds foreign."
+do = "Thin out the kick and bass, build with a roll or riser, leave a brief break in the pattern, and return kick and bass together on the one."
+because = "24 listeners showed their strongest skin response at the drop after such a routine in club tracks. It was not tested on DJ joins."
+listen_for = "The return must be bigger than what preceded the build, or the build promises what never comes."
+basis = "measured"
+source = "https://eprints.whiterose.ac.uk/145911/1/Solberg%26Dibben2019.pdf"
+
+[[entry]]
+id = "groove.fill-marks-the-section"
+stages = ["intro", "mix"]
+symptoms = ["abrupt_change", "voice_sudden", "stray_sound"]
+when = "The end of an eight-bar stretch needs a signpost."
+unless = "The song already has its own fill there, or a voice crosses that bar."
+do = "Put a short fill at the very end of the section, from the song's kit, following its swing, with the groove still running underneath."
+because = "Listeners use fills to follow the arrangement; a fill with a foreign feel reads as an accident."
+listen_for = "You can tell the next bar is new before it arrives."
+basis = "practice"
+source = "https://www.native-instruments.com/blogs/blog/drum-fills"
+
+[[entry]]
+id = "groove.no-drums-do-not-beatmatch"
+stages = ["mix"]
+symptoms = ["off_beat", "abrupt_change", "too_empty"]
+when = "One side is beatless or ambient."
+unless = "It has a clear pulse in another instrument, or a drum section elsewhere that fixes its grid."
+do = "Join by a long blend of the melodic parts if the keys agree, an echo or reverb tail, or a loop taken from a drum part. Do not force a beat grid onto free time."
+because = "There are no attacks to line up, and a wrong grid puts the next beat in a random place."
+listen_for = "The first kick after the join must feel like a start, not a stumble."
+basis = "practice"
+source = "https://djtechtools.com/2017/09/11/mixing-songs-dont-dj-intro-4-common-techniques/"
+
+[[entry]]
+id = "groove.acapella-takes-the-songs-grid"
+stages = ["intro", "mix", "analysis"]
+symptoms = ["off_beat", "phrase_out_of_step", "grid_drift", "beat_one"]
+when = "A vocal without its drums is placed on a beat."
+unless = "The original was free time."
+do = "Carry the tempo and grid over from the full song it came from instead of detecting them on the bare voice; then check the phrase starts."
+because = "A voice has no beat for software to read, while the full mix usually grids well."
+listen_for = "Sung accents falling with the backbeat through the whole passage, not just its first line."
+basis = "practice"
+source = "https://www.digitaldjtips.com/how-to-dj-with-acapellas/"
+
+[[entry]]
+id = "groove.maqsum-family-is-not-four-kicks"
+stages = ["intro", "mix", "analysis"]
+symptoms = ["off_beat", "beat_one", "sounds_artificial"]
+when = "An Arabic pop song in 4 rides maqsum or baladi."
+unless = "The production already has its own four-on-the-floor over the hand drum."
+do = "Count eighths 1 to 8. Maqsum has its low strokes on 1 and 5, high ones on 2, 4 and 7; baladi has low on 1, 2 and 5. Put any added low hit with those strokes and keep the percussion audible."
+because = "The pattern's identity is where low and high fall; an even kick can cover its off-beat answers."
+listen_for = "Can you still sing the drum pattern with the added beat on."
+basis = "practice"
+source = "https://sites.ualberta.ca/~michaelf/Theory/Durub%20chart%20rev%202009.pdf"
+
+[[entry]]
+id = "groove.saidi-and-the-false-one"
+stages = ["intro", "mix", "analysis"]
+symptoms = ["beat_one", "phrase_out_of_step"]
+when = "The low drum shows two strokes together in the middle of the bar, as in saidi."
+unless = "Melody, chords and vocal phrases already fix the downbeat."
+do = "Saidi has low strokes on eighths 1, 4 and 5, high on 2 and 7, and the first low one is sometimes left out. Check beat one against the phrase, not the loudest low hits."
+because = "Our own reasoning: a tracker that takes the double low stroke as the start puts the bar in the wrong place. The stroke positions are from the cited chart."
+listen_for = "Chord changes and vocal lines should begin on your one."
+basis = "judgement"
+source = "https://sites.ualberta.ca/~michaelf/Theory/Durub%20chart%20rev%202009.pdf"
+
+[[entry]]
+id = "groove.ayyub-and-gulf-groupings"
+stages = ["intro", "mix", "analysis"]
+symptoms = ["beat_one", "off_beat", "phrase_out_of_step"]
+when = "A fast two-beat ayyub (zar) or a gulf 3+3+2 pattern meets a 4/4 count."
+unless = "The song only quotes the pattern over a programmed beat."
+do = "Ayyub is a short bar of two: low on the 1 and the 2, high just before the 2 and on its off-beat; two of its bars fill one 4/4 bar. Khaleeji charted as low, low, high groups 3+3+2: do not move its second low stroke onto beat 2."
+because = "These fit the same bar length as 4/4 but not its accents, so a straight kick-snare can fight them."
+listen_for = "Added snare on 2 and 4 pulling against the hand drum."
+basis = "practice"
+source = "https://sites.ualberta.ca/~michaelf/Theory/Durub%20chart%20rev%202009.pdf"
+
+[[entry]]
+id = "groove.adani-count-by-ear"
+stages = ["mix", "analysis"]
+symptoms = ["off_beat", "beat_one"]
+when = "A Yemeni or Gulf adani rhythm has to sit with a 4/4 song."
+unless = "The recording clearly states a straight 4."
+do = "It is given as low, low, high; the page read states no metre. Find the subdivision by ear: if the small pulses group in threes, treat it as triple feel and avoid a long drum overlap."
+because = "A tempo number alone does not say whether the beat divides in two or three."
+listen_for = "Straight hats rubbing against a rolling triple feel."
+basis = "judgement"
+source = "https://www.learnscoolsounds.org/arab-america"
+
+[[entry]]
+id = "groove.six-eight-and-waltz-do-not-blend"
+stages = ["mix"]
+symptoms = ["off_beat", "phrase_out_of_step", "abrupt_change"]
+when = "A 6/8 or 3/4 song meets a 4/4 one."
+unless = "Both sides are triple, or one has no drums in the join."
+do = "Keep the overlap short and drumless on one side, or cut on the one; a one-beat loop of the incoming or outgoing can carry the pulse across. Grouping triple songs together also works."
+because = "Bars that divide differently cannot share accents for long; this is outside normal club practice."
+listen_for = "The new downbeat should be obvious within one bar."
+basis = "practice"
+source = "https://djcoursesonline.com/dj-blog/2022/9/16/djing-odd-time-signatures"

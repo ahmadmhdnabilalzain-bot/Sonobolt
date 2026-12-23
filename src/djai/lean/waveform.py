@@ -1,10 +1,21 @@
 """Rekordbox-style three-band waveform data, PNG renderer and web export (DJAI-062).
 
-Bands (zero-phase 4th-order Butterworth, applied forward and backward):
+Bands (causal 4th-order Butterworth, ``display_bands``):
 
 * low  < 150 Hz      (kick, bass)        -- drawn blue, like Rekordbox "3Band"
 * mid  150-2500 Hz   (vocals, snare body, chords) -- amber
 * high > 2500 Hz     (hats, cymbals, sibilance)   -- white
+
+The columns are filtered causally (one forward pass) so that no band shows energy before the sound that causes it:
+a zero-phase (forward and backward) low-pass at 150 Hz rings up to 4 columns (27 ms) ahead of a kick, which draws
+the kick left of its beat line. The price is the filter's group delay, about 3 ms in the low band (the body of a
+kick builds up just after its onset) and under 1 ms in the others. Column ``i`` of a level starts at
+``i / cols_per_s`` seconds (to within one sample plus the rounding of ``cols_per_s``). Times are those of the
+decoded samples: an MP3 without a gapless header or a raw ADTS AAC file keeps the encoder delay (about 25 ms) in
+the ffmpeg decode, and the grid measured on the same decode carries it too.
+
+``split_bands`` is the zero-phase split (low + mid + high = input) used for timing measurements elsewhere; it is
+not what the columns are made from.
 
 Each column stores the RMS and the peak absolute sample of every band over its
 time span, so a player can draw the solid body (RMS) and the transient tips
@@ -92,6 +103,19 @@ def split_bands(x: np.ndarray, rate: int, edges=EDGES_HZ, order: int = 4) -> dic
             "high": high.astype(np.float32)}
 
 
+def display_bands(x: np.ndarray, rate: int, edges=EDGES_HZ, order: int = 4) -> dict:
+    """Mono signal -> {low, mid, high} causal band signals (float32) for drawing: every band is silent until the
+    input is (see the module doc). The bands do not add back to the input; use ``split_bands`` where that matters."""
+    x = np.asarray(x, np.float64)
+    nyq = rate / 2
+    lo, hi = (e / nyq for e in edges)
+    low = sosfilt(butter(order, lo, "lowpass", output="sos"), x)
+    mid = sosfilt(butter(order, lo, "highpass", output="sos"), x)
+    mid = sosfilt(butter(order, hi, "lowpass", output="sos"), mid)
+    high = sosfilt(butter(order, hi, "highpass", output="sos"), x)
+    return {"low": low.astype(np.float32), "mid": mid.astype(np.float32), "high": high.astype(np.float32)}
+
+
 def _columns(band: np.ndarray, starts: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     sq = np.add.reduceat(band.astype(np.float64) ** 2, starts)
     lengths = np.diff(np.append(starts, len(band)))
@@ -116,7 +140,7 @@ def compute_waveform(x: np.ndarray, rate: int, *, overview_cols: int = 1200,
     if n == 0:
         raise ValueError("empty signal")
     duration = n / rate
-    bands = split_bands(mono, rate, edges)
+    bands = display_bands(mono, rate, edges)
     spec = {"overview": (overview_cols / duration, overview_cols),
             "detail": (detail_cols_per_s, int(round(duration * detail_cols_per_s)))}
     for name, cps in (levels or {}).items():
@@ -194,7 +218,7 @@ def to_json(wf: Waveform, *, beats=None, bars=None, phrases=None, cues=None,
     for name in (levels or wf.levels):
         lvl = wf.levels[name]
         q = quantize(wf, name, gamma, s)
-        rec["levels"][name] = {"columns": lvl.n, "cols_per_s": round(lvl.cols_per_s, 4),
+        rec["levels"][name] = {"columns": lvl.n, "cols_per_s": round(lvl.cols_per_s, 8),
                                "data": base64.b64encode(q.tobytes()).decode("ascii")}
     if beats is not None:
         rec["beats"] = [round(float(t), 4) for t in beats]
@@ -386,3 +410,107 @@ def render_png(wf: Waveform, path: str | Path, *, beats=None, bars=None, phrases
     fig.savefig(path, dpi=dpi, facecolor=fig.get_facecolor())
     plt.close(fig)
     return path
+
+
+# --- zoom pictures (opt-in) -----------------------------------------------------------
+
+DOWNBEAT_COLOUR = "#ff2d55"       # beat 1: red, solid, thick; a colour none of the three bands uses
+BEAT_COLOUR = "#9a9aa6"           # beats 2, 3, 4: grey, thin, dashed
+ZOOM_MAX_BINS = 1600              # about one bin per pixel of the plot area; denser columns are merged
+
+
+def _window(lvl: WaveLevel, rate: int, t0: float, t1: float, min_bin_s: float = 0.0) -> tuple[np.ndarray, WaveLevel]:
+    """Columns of ``lvl`` that overlap [t0, t1] as (edges, level): column j spans edges[j]..edges[j+1] up to the
+    last, which is padded with a silent column so a "post" step plot draws it too. More than ``ZOOM_MAX_BINS``
+    columns, or columns narrower than ``min_bin_s``, are merged in groups (peak = max, rms = root mean square)."""
+    times = lvl.times(rate)
+    a = max(int(np.searchsorted(times, t0, side="right")) - 1, 0)
+    b = max(int(np.searchsorted(times, t1, side="left")), a + 1)
+    group = max(-(-(b - a) // ZOOM_MAX_BINS), int(np.ceil(min_bin_s * lvl.cols_per_s)), 1)
+    idx = np.arange(0, b - a, group)
+    size = np.diff(np.append(idx, b - a))
+    end = times[b] if b < len(times) else times[-1] + 1.0 / lvl.cols_per_s
+    rms = {k: np.append(np.sqrt(np.add.reduceat(v[a:b].astype(np.float64) ** 2, idx) / size), 0.0)
+           for k, v in lvl.rms.items()}
+    peak = {k: np.append(np.maximum.reduceat(v[a:b], idx), 0.0) for k, v in lvl.peak.items()}
+    edges = np.append(times[a:b][idx], end)
+    return edges, WaveLevel(lvl.name, lvl.cols_per_s / group, edges, rms, peak)
+
+
+def _zoom_figure(wf: Waveform, path: Path, level: str, t0: float, t1: float, beats: np.ndarray, bars: np.ndarray,
+                 *, number_every: int, show_beats: bool, beat_numbers: bool, title: str, gamma: float) -> Path:
+    import matplotlib     # deferred: matplotlib is heavy, only the pictures need it
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt     # deferred: same reason (matplotlib)
+
+    fig, ax = plt.subplots(figsize=(16, 4.2), facecolor="#101014")
+    ax.set_facecolor("#101014")
+    # without beat lines (the whole track) a bin is half a bar of RMS: single hits would only draw a comb or a block
+    edges, lvl = _window(wf.levels[level], wf.rate, t0, t1, 0.0 if show_beats else float(np.median(np.diff(bars))) / 2)
+    if not show_beats:
+        lvl.peak = lvl.rms
+    _draw_3band(ax, edges, lvl, _scale(wf), gamma)
+    down = np.array([len(bars) and np.abs(bars - t).min() < 1e-3 for t in beats], bool)
+    if show_beats:
+        ax.vlines(beats[~down], -1.05, 1.05, colors=BEAT_COLOUR, linewidth=1.0, linestyles=(0, (4, 3)), alpha=0.9)
+    for k, t in enumerate(bars):
+        if not t0 <= t <= t1:
+            continue
+        numbered = k % number_every == 0
+        if show_beats or numbered:
+            ax.plot([t, t], [-1.05, 1.05], color=DOWNBEAT_COLOUR, linewidth=2.2 if show_beats else 1.0,
+                    alpha=0.95)
+        if numbered:
+            ax.text(t, 1.09, f"{k}", color=DOWNBEAT_COLOUR, fontsize=10, fontweight="bold", ha="center",
+                    va="bottom", clip_on=False)
+    if beat_numbers:
+        first = np.flatnonzero(down)
+        for i, t in enumerate(beats):
+            before = first[first <= i]
+            if t0 <= t <= t1 and len(before):
+                ax.text(t, -1.09, f"beat {i - before[-1] + 1}", color=DOWNBEAT_COLOUR if down[i] else BEAT_COLOUR,
+                        fontsize=9, ha="center", va="top", clip_on=False)
+    ax.set_xlim(t0, t1)
+    ax.set_ylim(-1.05, 1.05)
+    ax.set_yticks([])
+    ax.tick_params(colors="#aaa", labelsize=8, pad=16 if beat_numbers else 3)
+    ax.set_xlabel("seconds", color="#aaa", fontsize=8)
+    for spine in ax.spines.values():
+        spine.set_visible(False)
+    ax.set_title(title, color="#eee", fontsize=10, loc="left", pad=24)
+    fig.tight_layout()
+    fig.savefig(path, dpi=110, facecolor=fig.get_facecolor())
+    plt.close(fig)
+    return path
+
+
+def render_zooms(wf: Waveform, out_dir: str | Path, beats, bars, *, bar: int = 0, title: str = "",
+                 gamma: float = 0.6) -> dict:
+    """Three PNGs in ``out_dir``: ``zoom_song.png`` (whole track as half-bar RMS, every 16th bar lined and numbered),
+    ``zoom_16bars.png`` (the 16 bars from ``bar``, every beat drawn, every bar numbered) and ``zoom_1bar.png``
+    (bar ``bar``, beats numbered 1..n). Beat 1 is a thick red line, other beats thin grey dashes. ``beats`` and
+    ``bars`` are grid times in seconds; bar numbers count from 0, as in the analysis record. Returns the paths as
+    ``{"song", "bars16", "bar"}``. Raises ``ValueError`` without a grid or for a bar outside it."""
+    beats = np.asarray(beats, float)
+    bars = np.asarray(bars, float)
+    if len(bars) < 2 or len(beats) < 2:
+        raise ValueError("a grid with at least two bars is needed")
+    if not 0 <= bar < len(bars) - 1:
+        raise ValueError(f"bar must be 0..{len(bars) - 2}")
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    last = min(bar + 16, len(bars) - 1)
+    head = f"{title} | " if title else ""
+    pad = 0.12 * float(np.median(np.diff(beats)))
+    key = "beat 1 = red, other beats = grey dashes, bars counted from 0"
+    return {
+        "song": _zoom_figure(wf, out / "zoom_song.png", "detail", 0.0, wf.duration, beats, bars, number_every=16,
+                             show_beats=False, beat_numbers=False, gamma=gamma,
+                             title=f"{head}whole track (half-bar RMS), red line and number every 16 bars"),
+        "bars16": _zoom_figure(wf, out / "zoom_16bars.png", "detail", bars[bar] - pad, bars[last] + pad, beats,
+                               bars, number_every=1, show_beats=True, beat_numbers=False, gamma=gamma,
+                               title=f"{head}bars {bar}-{last - 1} ({key})"),
+        "bar": _zoom_figure(wf, out / "zoom_1bar.png", "detail", bars[bar] - pad, bars[bar + 1] + pad, beats, bars,
+                            number_every=1, show_beats=True, beat_numbers=True, gamma=gamma,
+                            title=f"{head}bar {bar} ({key})"),
+    }

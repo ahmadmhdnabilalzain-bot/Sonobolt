@@ -1,0 +1,241 @@
+# When two songs clash or fit in pitch, and what to do. Format: djai/lean/knowledge/__init__.py
+
+[[entry]]
+id = "harmony.drums-have-no-key"
+stages = ["mix"]
+symptoms = ["key_clash"]
+when = "A clash is predicted from the two songs' keys but one side of the overlap is drums or percussion only."
+unless = "The drums are tuned (long 808 notes, pitched toms, tonal percussion) or a voice is sung or chanted over them."
+do = "Judge only the bars that actually overlap. With tonal material on one side only, ignore the key label and choose by rhythm and energy."
+because = "Without two pitched parts at once there is nothing to clash."
+listen_for = "Any sustained note from the drum side that disagrees with the other song."
+basis = "practice"
+source = "https://www.digitaldjtips.com/the-ultimate-guide-to-keymixing-for-djs/"
+
+[[entry]]
+id = "harmony.label-is-a-shortlist"
+stages = ["mix", "analysis"]
+symptoms = ["key_clash"]
+when = "A key label or wheel distance is about to decide a pairing. In one study a DJ program's key matched an expert's for only 6 of 20 excerpts, and listeners rated a roughness-based alignment at least as pleasant as a key-based one."
+unless = "Short simple electronic excerpts were tested; the figures do not carry to every style."
+do = "Treat the label as a way to shortlist. Judge the actual overlapping bars by their notes or by ear, and doubt a single global key where the song modulates."
+because = "One label cannot say which chords and notes sound during the join."
+listen_for = "Compare the held notes of both songs at the handover, not their names."
+basis = "measured"
+source = "https://mdpi.com/2076-3417/6/5/123"
+
+[[entry]]
+id = "harmony.compatible-moves"
+stages = ["mix"]
+symptoms = ["key_clash"]
+when = "Choosing the next song for a blend with melodies or vocals on both sides."
+unless = "A cut or drum-only join, or a pair that simply sounds right although the labels disagree."
+do = "Prefer the same key, the relative major or minor, or one fifth up or down (the neighbouring wheel number). Treat other distances as needing a short or percussive join."
+because = "Those keys share nearly all their notes."
+listen_for = "A held vocal note that turns sour against the incoming chord."
+basis = "practice"
+source = "https://www.digitaldjtips.com/the-ultimate-guide-to-keymixing-for-djs/"
+
+[[entry]]
+id = "harmony.wheel-match-can-still-clash"
+stages = ["mix"]
+symptoms = ["key_clash"]
+when = "The key labels agree yet the overlap sounds wrong."
+unless = ""
+do = "Look at the chord order: the two loops may visit their chords in a different order or start on a different one. Shift the overlap by 2 or 4 bars, hold one chord that suits the other song, or shorten the overlap."
+because = "Shared notes do not mean shared chords at the same moment."
+listen_for = "A clash that comes and goes every few bars instead of staying all through."
+basis = "practice"
+source = "https://djtechtools.com/2013/12/20/advanced-key-mixing-techniques-for-djs/"
+
+[[entry]]
+id = "harmony.align-chord-cycle"
+stages = ["mix"]
+symptoms = ["loop_obvious", "key_clash", "phrase_out_of_step", "loop_seam"]
+when = "A looped accompaniment or donor bed with a chord progression must meet the song it came from, or another loop."
+unless = "The loop stays on one chord or is drums only."
+do = "Start the loop so that its cycle arrives on the chord the song plays at the switch: count the cycle back from the entry, and loop whole cycles only, never half of one."
+because = "A progression cut mid-cycle leads to one chord and delivers another."
+listen_for = "At the switch, does the chord move as the song's own repeat would? A jump backwards in the progression is the fault."
+basis = "judgement"
+source = "https://djtechtools.com/2013/12/20/advanced-key-mixing-techniques-for-djs/"
+
+[[entry]]
+id = "harmony.short-hides-clash"
+stages = ["mix"]
+symptoms = ["key_clash"]
+when = "A wanted pair is in keys that do not fit, including a lift of one or two semitones between songs."
+unless = "The clash is between two long held notes or two voices, which even a bar exposes."
+do = "Keep the pitched overlap short, or cut on a phrase line: the lift is then heard as energy, not as a mistake."
+because = "The longer two keys sound together, the longer the ear has to compare them."
+listen_for = "A key change that sounds like a lift after a cut but like an error in a blend."
+basis = "practice"
+source = "https://djtechtools.com/2013/12/20/advanced-key-mixing-techniques-for-djs/"
+
+[[entry]]
+id = "harmony.key-lift"
+stages = ["mix"]
+symptoms = ["energy_drop", "key_clash"]
+when = "The set wants a lift and the next song sits one or two semitones above."
+unless = "The jump does not sound right; the wheel is a guide, not a rule."
+do = "Use it to build up to a peak."
+because = "A higher tonal centre after the old one reads as a rise in energy."
+listen_for = "Does the room feel higher, or merely out of tune for a moment?"
+basis = "practice"
+source = "https://www.native-instruments.com/blogs/blog/harmonic-mixing-rules-and-how-to-break-them"
+
+[[entry]]
+id = "harmony.bass-swap-does-not-cure"
+stages = ["mix"]
+symptoms = ["key_clash", "bass_clash"]
+when = "A clash is to be hidden by swapping the low end or by EQ."
+unless = "One side is drums only after the cut."
+do = "Do not rely on the bass swap. Take the harmony of one side out (drums-only bed, or its melodic parts muted), or shorten the join."
+because = "A bass note's harmonics spread up through the spectrum, and chords and voice clash in the mids that stay."
+listen_for = "Rub that remains after the low end has moved."
+basis = "practice"
+source = "https://djtechtools.com/2012/03/11/eq-critical-dj-techniques-theory/"
+
+[[entry]]
+id = "harmony.bass-note-against-chord"
+stages = ["mix"]
+symptoms = ["key_clash", "bass_clash", "muddy"]
+when = "One song's bass keeps sounding under the other song's chords or voice."
+unless = "The bass is a short kick-like thud with no clear pitch, or its note is the root or fifth of the chord above."
+do = "Check the bass note against the other side's chord. If it sits a semitone from a chord tone, take that bass out before the chords meet, or move the meeting point."
+because = "The lowest note is heard as the foundation of whatever is above it, and close low intervals are far rougher than the same intervals higher up."
+listen_for = "A chord that suddenly sounds wrong or murky although nothing in the upper parts changed."
+basis = "judgement"
+source = "docs/PRODUCER-KNOWLEDGE.md"
+
+[[entry]]
+id = "harmony.low-register-roughness"
+stages = ["mix"]
+symptoms = ["muddy", "harsh", "key_clash", "too_full"]
+when = "Two pitched parts share a register, above all below a few hundred hertz."
+unless = "Parts that sit octaves apart, or where one is much quieter, mask and rub far less. The listening work used simple tones."
+do = "Keep only one pitched part in the low and low-mid range; let the other contribute highs and drums there."
+because = "Roughness peaks when two tones fall within a fraction of a critical band, which is a wide musical interval low down."
+listen_for = "A growl, beating or murk that goes away when one side is high-passed."
+basis = "measured"
+source = "docs/PRODUCER-KNOWLEDGE.md"
+
+[[entry]]
+id = "harmony.clash-by-ear"
+stages = ["mix", "analysis"]
+symptoms = ["key_clash", "harsh"]
+when = "Deciding whether a flagged pair really clashes. Working DJs quoted by the maker use key tools but let their ears decide."
+unless = "Drop-led styles tolerate more than sung music, according to one of them."
+do = "Listen for exposed material: two held notes a semitone apart, a sung line against a chord from another key, or two melodies moving independently. Rap and percussive hooks give more room than held singing."
+because = "Sustained pitches give the ear time to compare; short and noisy sounds do not."
+listen_for = "Wince points on long vowels and pads; if none, the label alone is not a reason to change the plan."
+basis = "judgement"
+source = "https://blog.pioneerdj.com/?p=711"
+
+[[entry]]
+id = "harmony.vocals-and-rap"
+stages = ["mix"]
+symptoms = ["key_clash", "voice_sudden"]
+when = "A rapped or spoken part lies over the other song's chords."
+unless = "Singing, including sung hooks and ad-libs: keys count for it."
+do = "Give rap more freedom in pairing than singing, but check its backing and any sung tag."
+because = "Speech has no steady note to disagree with the chords."
+listen_for = "A tuned hook inside the rap that suddenly grates."
+basis = "practice"
+source = "https://blog.pioneerdj.com/?p=711"
+
+[[entry]]
+id = "harmony.shift-small"
+stages = ["mix"]
+symptoms = ["key_clash", "sounds_artificial"]
+when = "Transposing a song to fit another. In 24,202 tracks played in house and trance mixes only 2.5 percent were transposed, and 94.3 percent of those by one semitone."
+unless = "Another genre or a deliberate pitch effect. The method likely missed some shifts."
+do = "Leave pitch alone by default. If a shift is earned, try one semitone first and keep it only if the rub clearly goes."
+because = "A change that small removes a semitone clash with little damage to the sound."
+listen_for = "Before and after on the sung line, not only on the pads."
+basis = "measured"
+source = "https://arxiv.org/pdf/2008.10267"
+
+[[entry]]
+id = "harmony.shift-limit"
+stages = ["mix"]
+symptoms = ["sounds_artificial", "key_clash"]
+when = "A transposition beyond one semitone is being considered."
+unless = "Drum-light instrumental material may bear more; a famous voice may bear less, since listeners know its exact sound."
+do = "Stop at two semitones. Beyond that choose another pair, a drum-only meeting or a cut. Shift the backing rather than the known voice."
+because = "Shifted records, well-known vocals above all, can stop sounding like themselves."
+listen_for = "A thinner or heavier-sounding singer, warbling sustains, soft or doubled drum hits."
+basis = "practice"
+source = "https://www.digitaldjtips.com/the-ultimate-guide-to-keymixing-for-djs/"
+
+[[entry]]
+id = "harmony.stretch-moves-key"
+stages = ["mix", "analysis"]
+symptoms = ["key_clash", "sounds_artificial"]
+when = "Tempo is changed to match beats. Without pitch lock, a speed change of about 6 percent moves pitch by one semitone (arithmetic)."
+unless = "Pitch lock is on; then pitch holds."
+do = "Recompute the fit after the speed change, not from the files' labels. For small changes compare lock on and off on the voice and drums."
+because = "Matching labels can stop matching once a deck is sped up or slowed. The 6 percent figure is our own arithmetic."
+listen_for = "Flam or warble with lock on; a sharp or flat overlap with it off."
+basis = "judgement"
+source = "docs/PRODUCER-KNOWLEDGE.md"
+
+[[entry]]
+id = "harmony.fine-tuning"
+stages = ["mix", "analysis"]
+symptoms = ["key_clash", "harsh"]
+when = "Two songs carry the same key label but still sound sour together, common with old recordings or sped-up uploads."
+unless = "The difference is too small to hear against drums, or only one side holds pitched notes."
+do = "Measure each song's tuning offset from concert pitch and correct the difference in cents before judging the keys."
+because = "A part of a semitone between songs sounds mistuned even when the key matches; the study's consonance search used eighth-semitone steps for this reason."
+listen_for = "Slow beating or a chorus-like waver on held notes."
+basis = "measured"
+source = "https://mdpi.com/2076-3417/6/5/123"
+
+[[entry]]
+id = "harmony.maqam-no-wheel"
+stages = ["mix", "analysis", "genre"]
+symptoms = ["key_clash", "sounds_artificial"]
+when = "A song uses maqam intervals: some notes sit between the piano's semitones, and their exact pitch differs by maqam, region and period."
+unless = "Much modern Arabic pop uses only equal-tempered notes and can be treated normally; language alone does not say which."
+do = "Do not assign a major or minor wheel key, and do not correct or round the in-between notes. Say the key is unsupported and judge by the tonic and by ear."
+because = "Rounding to semitones changes the mode's character, and a Western chord laid over it can sit between right and wrong."
+listen_for = "A third or second that sounds 'between'; chords or synths from the other song making it sound out of tune."
+basis = "practice"
+source = "https://en.wikipedia.org/wiki/Arabic_maqam"
+
+[[entry]]
+id = "harmony.maqam-join"
+stages = ["mix", "genre"]
+symptoms = ["key_clash"]
+when = "A maqam-based or melodically ornamented song must join another song."
+unless = "Both songs share tonic and mode and you have heard them together."
+do = "Meet on percussion, or keep the other side's pitched parts out until the melody has ended its phrase. If a drone or bass must stay, use the melody's own tonic."
+because = "The mode is carried by a single melodic line, which fights added harmony more than it fights rhythm."
+listen_for = "The singer sounding off against a pad or bass that was fine in its own song."
+basis = "practice"
+source = "https://www.digitalrenaissance.education/magazine/mixing-techniques-every-dj-in-the-uae-should-master"
+
+[[entry]]
+id = "harmony.maqam-pitch-processing"
+stages = ["mix", "effects", "genre"]
+symptoms = ["sounds_artificial", "key_clash"]
+when = "Pitch correction, transposition or tone play touches a voice or instrument using microtones or heavy ornament."
+unless = "Moving the whole recording by one ratio keeps the intervals between its notes, though the voice still changes character with distance."
+do = "Never run scale-snapping correction on it. Avoid transposing; if unavoidable, move the whole recording by one ratio."
+because = "The ornament and the neutral notes are the melody; snapping them rewrites it."
+listen_for = "Stepped or robotic slides, or a familiar phrase that now sounds Western."
+basis = "judgement"
+source = "https://en.wikipedia.org/wiki/Arabic_maqam"
+
+[[entry]]
+id = "harmony.relative-mode"
+stages = ["mix"]
+symptoms = ["key_clash", "dull"]
+when = "Two songs share a set of notes but centre on different ones, such as a relative major and minor, or one song leans on a mode."
+unless = "A borrowed or raised note (often in minor or Arabic-flavoured songs) is prominent at the join."
+do = "Expect a mood change rather than a clash, and place the handover where the incoming song states its home chord. Recheck any chord that leaves the shared notes."
+because = "The same notes can feel bright or dark depending on which one is home."
+listen_for = "A join that is in tune but feels unresolved, or one odd note that stands out."
+basis = "judgement"
+source = "https://djtechtools.com/2013/12/20/advanced-key-mixing-techniques-for-djs/"

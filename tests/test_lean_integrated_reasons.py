@@ -219,6 +219,15 @@ def test_no_chooser_and_no_plan_still_leave_a_report(tmp_path):
     assert "Nobody has listened" in (tmp_path / "reasons.md").read_text(encoding="utf-8")
 
 
+def test_a_fixed_transition_is_named_on_every_join_and_not_compared_with_a_prediction(tmp_path, monkeypatch):
+    report = {"manifest": {"transition_chooser": {"fixed": "regular"}}, "handovers": [{"from": "31", "to": "34"}]}
+    (tmp_path / "mix_report.json").write_text(json.dumps(report), encoding="utf-8")
+    monkeypatch.setattr("djai.lean.ears.critique", lambda *a, **k: None)
+    explain.after_render(tmp_path, tmp_path)
+    md = (tmp_path / "reasons.md").read_text(encoding="utf-8")
+    assert "31 -> 34: regular." in md and "Not compared" not in md
+
+
 def test_a_failed_comparison_says_so(tmp_path):
     out = explain.compare_render(tmp_path, tmp_path)
     assert "failed" in out
@@ -251,8 +260,8 @@ def _deck(name, exit_bar=40):
     from djai.lean.mix.deck import Deck
     n = 44 * 44100 * 2
     x = np.zeros((n, 2), np.float32)
-    segs = [{"kind": "chorus_copy", "src_start_bar": 8, "src_end_bar": 16, "out_start_bar": 8, "out_end_bar": 16},
-            {"kind": "body", "src_start_bar": 16, "src_end_bar": 40, "out_start_bar": 16, "out_end_bar": 44}]
+    segs = [{"kind": "intro", "src_start_bar": None, "src_end_bar": None, "out_start_bar": 0, "out_end_bar": 8},
+            {"kind": "body", "src_start_bar": 8, "src_end_bar": 44, "out_start_bar": 8, "out_end_bar": 44}]
     return Deck(name=name, mix=x, vocals=x, bpm=120.0, bar_frames=[i * 88200 for i in range(44)], beats_per_bar=4, exit_bar=exit_bar,
                 info={"djedit": {"plan": {"segments": segs}}, "donor_bar": 4, "exit": {"prepared_bar": exit_bar}})
 

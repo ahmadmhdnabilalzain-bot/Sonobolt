@@ -264,6 +264,7 @@ def _tempo_plan(tl) -> list[Finding]:
         dj = (rel > TEMPO_STEP) & edge
         song = (rel > TEMPO_STEP) & ~edge
         basis = "bar tempo inside overlaps (no tempo_ratio_per_global_bar in the report)"
+    song[-1] = False           # the mix's last bar is what is left of the last song, seldom a whole bar: no tempo to read
     for g in np.nonzero(dj)[0][:10]:
         out.append(Finding(
             "beats", "tempo_step", tl.bar_time(g + 1), ramp(rr[g], TEMPO_STEP, 0.03, 0.3, 0.9),

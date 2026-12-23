@@ -45,6 +45,10 @@ def reasons(report: dict, set_plan: dict | None) -> dict:
             if r.get(key):
                 row[key] = r[key]
         joins.append(row)
+    fixed = (report.get("manifest", {}).get("transition_chooser") or {}).get("fixed")
+    if fixed and not joins:
+        joins = [{"from": h["from"], "to": h["to"], "plays": fixed, "rule": "fixed", "reason": "The same transition plays on every join."}
+                 for h in report.get("handovers", [])]
     return {"order": (set_plan or {}).get("order"), "opening": why.get("opening"),
             "pairings": [{"from": p["from"], "to": p["to"], "reason": p["sentence"]} for p in why.get("pairs", [])],
             "unavoidable": why.get("unavoidable", []), "joins": joins,
@@ -168,11 +172,12 @@ def after_render(out_dir: str | Path, tracks: str | Path) -> None:
         log.exception("critic failed")
         write_reasons(out, comparison={"failed": f"the critic could not run: {type(exc).__name__}"})
         return
-    scratch = None
+    scratch = comparison = None           # joins nobody chose (a fixed transition) were not predicted either
     report = _load(out / "mix_report.json") or {}
     if (report.get("manifest") or {}).get("transition_chooser", {}).get("joins"):
         try:
             scratch = scratch_report(report, tracks)
         except Exception as exc:     # noqa: BLE001 - a report on something that doesn't play must not cost the rest
             log.warning("no scratch report: %s: %s", type(exc).__name__, exc)
-    write_reasons(out, comparison=compare_render(out, tracks), scratch=scratch)
+        comparison = compare_render(out, tracks)
+    write_reasons(out, comparison=comparison, scratch=scratch)

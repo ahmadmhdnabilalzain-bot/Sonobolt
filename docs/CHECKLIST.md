@@ -524,3 +524,60 @@ Includes track analysis.
 - [ ] DJAI-458 Owner, 5 Dec: another agent in the app for lyrics that can browse the internet to confirm song structure and metadata. Planned.
 - [x] DJAI-459 Owner, 5 Dec: share the render in zips of 10, the last of 12. Batches 1 to 4 sent; superseded by DJAI-460.
 - [x] DJAI-460 Owner, 5 Dec: the output lost the songs' metadata; give one zip with all songs and their original metadata. Done (all52.zip). Output always keeps the original tags.
+- [x] DJAI-461 Owner, 21 Dec: audit every line and make a detailed plan of upgrades and fixes. Plan in `docs/AUDIT-20261221.md`; the fixes themselves are not started.
+- [ ] DJAI-462 Owner, 21 Dec: add the Google API, because the project needs a model that can listen. Access works; the listening bench and the reviewer are planned (E1 to E3).
+- [x] DJAI-463 Owner, 21 Dec: "all gemini models hear in mono?" Answered: yes for the five tested; our code measures stereo.
+- [x] DJAI-464 Owner, 21 Dec: fixes go to up to 10 parallel Sonnet helpers with a clear spec each. In use.
+- [ ] DJAI-465 Owner, 21 Dec: repository private at the end of the build; launch includes streaming, built last. Open.
+- [ ] DJAI-466 Owner, 21 Dec: Gemini is the standing listening auditor and must show and explain each fault. In progress; customer files: DJAI-472.
+- [ ] DJAI-467 Owner, 21 Dec: riser across bars 7 to 8 of the 8-bar intro, from bar 6 on some songs. In progress.
+- [ ] DJAI-468 Owner, 21 Dec: whole song remade to one exact tempo; supersedes the untouched-body rule. In progress.
+- [ ] DJAI-469 Owner, 21 Dec: intro level even with the song. In progress.
+- [ ] DJAI-470 Owner, 21 Dec: the owner's 40 reference edits are the intro target (`docs/products/INTROS-V3.md`); clean stems and a kick library. In progress; mixing waits.
+- [ ] DJAI-471 Owner, 21 Dec: accept instrumentals; RunPod allowed when faster; compare with originals through official previews. In progress.
+- [ ] DJAI-472 Owner, 21 Dec: the listening API checks every finished file, customers' included, as a verifying stage in the code. In progress; the Privacy Policy and Terms must name Google first.
+- [ ] DJAI-473 Owner, 21 Dec: host in the UAE later; website and app open only from the UAE. Cloudflare rule for the site, country check on every page of the app. Planned.
+- [ ] DJAI-474 Owner, 21 Dec: engine as strong as professional DJ and production software; launch with intros, mixes and genre change (for example pop to Afrobeat). Research and plan come after the intros.
+- [ ] DJAI-475 Owner, 21 Dec: fully automated by two expert agents, a DJ and a producer/engineer, with their own knowledge, tools (simulated decks and mixer included) and correction loop. Design comes with the DJAI-474 plan.
+- [ ] DJAI-476 Owner, 21 Dec: for now he hears new test renders before the listening model does.
+- [ ] DJAI-477 Owner, 21 Dec: the engine sees every finished file on a beat grid as DJs do (waveform, grid, kick positions, drift) and acts on it. In progress.
+- [ ] DJAI-478 Owner, 21 Dec: our intro replaces the song's own instrumental opening; the song enters at its first sung phrase. In progress.
+- [ ] DJAI-479 Owner, 22 Dec: three V3 intros rejected (loop cut mid-phrase, melody cropped, voice sudden). Phrase rules added to INTROS-V3. In progress.
+- [ ] DJAI-480 Owner, 22 Dec: parallel work in separate Sonnet sessions, song runs on RunPod. In use.
+- [ ] DJAI-481 Owner, 22 Dec: never skip verse 1 or the song's own opening; add a beat where they have none. In progress.
+- [ ] DJAI-482 Owner, 22 Dec: mixes keep the song's order (verse 1, chorus 1, verse 2, switch in chorus 2); chorus-first dropped. Code and tests done; listening not done. Owner kept the 2-minute limit: longer songs are left out of web mixes.
+- [ ] DJAI-483 Owner, 22 Dec: lyrics-based section map feeds the intro engine. In progress.
+- [ ] DJAI-484 Owner, 22 Dec: opening longer than 8 bars keeps its last 8. In progress.
+- [ ] DJAI-485 Owner, 22 Dec: previews of test songs 13, 23, 28 accepted ("perfect"); the engine must reproduce them by itself. In progress.
+- [ ] DJAI-486 Owner, 22 Dec: quiet openings get the beat plus the song's own music under it. In progress.
+- [ ] DJAI-487 Owner, 22 Dec: a film scene or talk before verse 1 that is not in the lyrics is not the song's opening. In progress.
+- [ ] DJAI-488 Owner, 22 Dec: the stage-2 agents get the engine's functions as tools, lyrics and section map included. Stage 2.
+- [ ] DJAI-489 Owner, 22 Dec: a voice in the opening that is not verse 1 is removed; verse 1 never loses its voice (check on every file). In progress.
+- [ ] DJAI-490 Owner, 22 Dec: three complete songs (20, 23, 29) accepted by ear; rekordbox grid not confirmed yet.
+- [ ] DJAI-491 Owner, 22 Dec: upgrade the engine to match rekordbox's beat grid and analysis; five parts, scored on labelled public data. Tempo and grid, phrases and key implemented and measured on held-out public data (docs/analysis/measurements/); single song record implemented (vocals and waveform measured, cues not); scoreboard in progress. Not compared with rekordbox, not listening-accepted.
+- [x] DJAI-492 Owner, 22 Dec: keep building while he sleeps; his own decisions are collected for when he is back. He is back since 07:00 UTC.
+- [ ] DJAI-493 Owner, 22 Dec: a RunPod machine for the song rebuilds (stated $1.28 an hour). Running; it is deleted when the rebuilds are done.
+- [x] DJAI-494 Owner, 22 Dec: full songs 07, 19, 40, 41 and 42 accepted by listening (eight accepted so far).
+- [ ] DJAI-495 Owner, 22 Dec: songs 08, 11, 25, 27 and 31 accepted by ear on a phone speaker; loudness, grid, references and intro structure must be proven by measurement. First comparison with his 40 reference intros done on the 13 accepted songs: grid steadier than the references, loudness about 5 LU lower. Open: one loudness level; the comparison as a step in the engine.
+  - DJAI-495: comparison with the 40 reference intros built as an engine step (`reference_match.py`, in each QA report, information only); run on all 52 test songs of the last full build: 289 of 416 values (69 %) inside the references' 10 to 90 % ranges (the references themselves: 80 % by definition). Most often outside: bass share of the intro (26 songs), level under the fullest part (22), highs against the song (21).
+- [x] DJAI-496 Owner, 22 Dec: every song set to the published standard, -14 LUFS (ITU-R BS.1770-5) with true peak at or under -1 dBTP; quiet songs up, loud ones down. Built (`standard_level.py`), checked again on the finished MP3, and measured on all 52 test songs: 50 at -14.0, one at -14.2, one at -17.7 (limited by its peaks, stated in its report). Not yet heard by the owner at this level.
+- [x] DJAI-497 Owner, 22 Dec: songs 14, 15, 39 and 45 accepted by ear; in 21 a small hi-hat sounded off. Cause measured (leftover copy of the song's own opening hats) and the rule built; the same fault was measured in 01 and 33. Song 21 accepted by ear with the sound kept whole, then see DJAI-498.
+- [x] DJAI-498 Owner, 22 Dec: the camera shutter in the opening of 21 removed. Built (`beat_layer._left_of_effect`) and measured: hits on the 16ths 0.44 for the shutter, 0.90 and 1.00 for the real hats of 01 and 33. Accepted by ear on 22 Dec ("Yea better for 21"), within the limits of DJAI-495.
+- [ ] DJAI-499 Owner, 22 Dec: all songs levelled, by measurement and not by ear. Intro rule built (`groove_finish.heard_raise`), applies to all songs including 14, 15 and 45. Song 50 was the one file under the standard (-17.7 LUFS): the hits of its drum intro held the song down. They are now tamed first (`groove_finish.tame_hits`) and the file measures -14.0. Songs 51 (no drums of its own: its music with a beat under it) and 52 (tracker counted 93 for 124 BPM; near-silent start replaced by eight full bars) have new intros, accepted by ear (DJAI-500); 52 still fails `beat_one`. All 52 rebuilt and their MP3s measured with ffmpeg: 51 at -14.0 LUFS, 37 at -14.1; true peaks at or under -1.0 dBTP except 27 at -0.9 before the export's own trim (`groove_export`).
+- [x] DJAI-500 Owner, 22 Dec: songs 50, 51 and 52 accepted by ear. Still failing by measurement: 51 `instrumental_start` (10.1 bars, limit 9), 52 `beat_one` (syncopated low drum; the grid itself measures right).
+- [ ] DJAI-501 Owner, 22 Dec: order of work: intros verified, engine upgrades, mixing with varied transitions (scratches, effects, loops, word-match loops), then the app. The regular transition is enough to launch. Started 22 Dec: `mix --style groove` makes mixes from the new intro files with the regular transition; chosen transitions (`--varied-joins`) a loop roll and a word loop exist (six samples sent, not heard yet). Scratches, choosing pairs by a shared word and the app are not started.
+- [ ] DJAI-502 Owner, 22 Dec: scratch lessons must be heard, not only transcribed; the DJ agent must look up, apply and test that knowledge; simulated DJ controller approved.
+- [ ] DJAI-503 Owner, 22 Dec: last stage: player, streaming, analysis shown (BPM and the rest), offline saving inside the app, no file downloads; tracks stay in the account always (30-day deletion of DJAI-341 to be changed in spec, terms and code).
+- [x] DJAI-504 Owner, 22 Dec: songs 10 and 32 accepted by ear.
+- [x] DJAI-505 Owner, 22 Dec: a too full intro melody is lowered band by band (multi-band equaliser on the melody only), never removed, so the track mixes easily; first on song 23, then as a measured rule for every song.
+- [ ] DJAI-506 Owner, 22 Dec: the lighter melody strength (23b) is the rule for every song; rebuild the songs it changes and send them to hear.
+- [x] DJAI-507 Owner, 22 Dec: songs 37 (bad loop) and 38 (off) rejected by ear; an opening the singer enters a bar early keeps its last bar. Fixed in code; 37 and 38 are better to his ear (DJAI-508), 12 and 15 accepted (DJAI-509).
+- [x] DJAI-508 Owner, 22 Dec: 37b and 38b are better; confirm that the first grid line of 38b is on the kick (measured: 0.4 ms).
+- [x] DJAI-509 Owner, 22 Dec: 15b is better than 15a and replaces it; 12b is good.
+- [ ] DJAI-510 Owner, 22 Dec: fully automated, nobody listens to orders. Every correction is a general rule; his verdicts become a test set for the checks and the reviewing agent; measured on unseen songs; the agent repairs and rechecks alone.
+- [x] DJAI-511 Owner, 22 Dec: songs 02 and 43 accepted; song 03 rejected: find the cause and fix it as a rule. Done 22 Dec: the engine builds the accepted 03 by itself (DJAI-515).
+- [ ] DJAI-512 The agent judges and adjusts each song by listening (Gemini) plus the engine's measurements, comparing several versions; rules are only the floor. First step implemented 22 Dec (`src/djai/lean/decide.py`, `build_song(decide=True)`, off by default); not yet run on a real song (no Google credit).
+- [ ] DJAI-513 One organised knowledge pool (rule, reason, when it applies, certainty, fix, judged examples) that the reviewing agent looks up for every judgement. The pool exists; the deciding step looks up what it hears and writes the entries beside its reason, but does not yet choose the fix from their text.
+- [x] DJAI-514 Research public guides and fill the knowledge pool (`src/djai/lean/knowledge/topics/`), topic by topic, each entry with its source. First fill 22 Dec: 266 entries in 11 topics; 228 of the 260 new ones checked against their source, 48 are marked as our own judgement. A standing permission: more is added as gaps show.
+- [x] DJAI-515 Owner, 22 Dec: song 03 (version 03b) accepted. The engine must choose such a passage by itself: an opening where no bar has drums and melody together gives way to one that has both. Measured 22 Dec: built with no hint, the intro is the same sound as 03b.
+- [ ] DJAI-516 Handover with the chat history, refreshed every 30 minutes while work runs. Started 22 Dec; stays open as long as work runs.

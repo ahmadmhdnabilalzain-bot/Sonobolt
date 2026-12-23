@@ -15,18 +15,26 @@ import unicodedata
 import numpy as np
 
 
+DRAW_SEED = 0
+
+
 def transcribe(vocals_path: str, model_size: str = "large-v3-turbo", language: str | None = None,
                vad: bool = False, window_s: float = 30.0, hop_s: float = 25.0) -> dict:
     """Transcribe in overlapping windows so one decoding failure (a hallucination
     loop, or Whisper going silent) cannot wipe out the rest of the song. Windows
     whose vocal stem is near-silent are skipped. Words in window overlaps are
-    kept from the window where they are furthest from an edge."""
+    kept from the window where they are furthest from an edge.
+
+    A window the model is unsure of is decoded again by random draws. The draws start from ``DRAW_SEED``, so the same
+    audio gives the same words on the same kind of processor."""
+    import ctranslate2     # deferred with faster_whisper, which runs on it
     from faster_whisper import WhisperModel     # deferred: faster_whisper is heavy, only transcription needs it
 
     from .audio_io import load     # deferred: audio_io imports soundfile; the text helpers here are used by light modules
 
     rate = 16000
     audio = load(vocals_path, rate=rate).mean(axis=1).astype(np.float32)
+    ctranslate2.set_random_seed(DRAW_SEED)     # before the model: its worker reads the seed when it starts
     model = WhisperModel(model_size, device="cpu", compute_type="int8")
     if language is None:
         language = detect_language(model, audio)

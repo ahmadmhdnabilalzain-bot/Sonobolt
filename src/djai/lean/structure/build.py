@@ -7,7 +7,8 @@ from ..lyrics_ref import reference_lines
 from .alignment import align_lines
 from .asr_lines import pseudo_lines
 from .bars import PICKUP_BEATS
-from .checks import check_cues, level_check_sections, pick_cues, split_breakdowns, structure_qa, vocal_gap_verses
+from .checks import (check_cues, level_check_sections, opening_prechorus_is_verse, pick_cues, split_breakdowns,
+                     structure_qa, vocal_gap_verses)
 from .onsets import onset_refiner
 from .phrase import phrase_snap
 from .refevidence import section_evidence
@@ -31,8 +32,10 @@ def _tag_reference_lines(sections: list[dict], snap_lines: list[dict]) -> None:
     tl = [ln for ln in snap_lines if ln.get("onset") is not None]
     for sec in sections:
         ls = sec.get("lines")
-        if ls and 0 <= ls[0] <= ls[1] < len(tl) and tl[ls[0]].get("ref_index") is not None:
-            sec["ref_lines"] = [int(tl[ls[0]]["ref_index"]), int(tl[ls[1]]["ref_index"])]
+        if ls and 0 <= ls[0] <= ls[1] < len(tl):
+            ends = [tl[ls[0]].get("ref_index"), tl[ls[1]].get("ref_index")]
+            if None not in ends:          # a line that came from the words alone has no place in the reference
+                sec["ref_lines"] = [int(ends[0]), int(ends[1])]
 
 
 def _cue_warnings(verse1: dict | None, choruses: list[dict], mix: dict | None) -> list[str]:
@@ -50,12 +53,16 @@ def _cue_warnings(verse1: dict | None, choruses: list[dict], mix: dict | None) -
 
 def build_structure(record: dict, words: list[dict], ref: dict | None, *,
                     pickup_beats: float = PICKUP_BEATS, vocal_env: tuple | None = None,
-                    features: dict | None = None, section_ref: dict | None = None) -> dict:
+                    features: dict | None = None, section_ref: dict | None = None,
+                    level_check: bool = True) -> dict:
     """Pure function: analysis record + Whisper words + LRCLIB record (+ optional
     vocal-stem envelope from ``vocal_envelope``, + optional per-bar boundary
     ``features`` from ``load_or_compute_features`` -> phrase-consistent starts,
     ``phrase_snap``; + optional published section labels ``section_ref`` from
-    ``lyrics_ref.load_section_reference`` -> they decide the labels) -> structure dict."""
+    ``lyrics_ref.load_section_reference`` -> they decide the labels) -> structure dict.
+    ``level_check=False``: loudness never relabels or moves a section (``level_check_sections`` is skipped except
+    its loudness-free pre-chorus rule; the
+    levels still help the chorus rules). ``song_map`` uses it: a quiet, drumless verse 1 stays verse 1 (DJAI-481)."""
     refine = onset_refiner(*vocal_env) if vocal_env is not None else None
     bars = np.asarray(record["grid"]["bars"], float)
     bpb = int(record["grid"]["beats_per_bar"])
@@ -120,7 +127,10 @@ def build_structure(record: dict, words: list[dict], ref: dict | None, *,
     warnings += w
     sections, w = vocal_gap_verses(sections, record)
     warnings += w
-    sections, w = level_check_sections(sections, record)
+    if level_check:
+        sections, w = level_check_sections(sections, record)
+    else:
+        sections, w = opening_prechorus_is_verse(sections)
     warnings += w
     verse1, choruses, mix = pick_cues(sections)
     warnings += _cue_warnings(verse1, choruses, mix)

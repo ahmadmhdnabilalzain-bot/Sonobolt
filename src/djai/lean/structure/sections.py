@@ -5,6 +5,7 @@ from collections import Counter
 
 import numpy as np
 
+from ..sections import is_instrumental
 from .bars import PICKUP_BEATS, _beat, _phrase_end, bar_position, snap_start
 from .chorus import _chorus_tails, chorus_lines, line_classes, title_hook
 from .labels import _blocks, _label_blocks
@@ -258,10 +259,11 @@ def sections_from_analysis(record: dict) -> tuple[list[dict], list[str]]:
     bars = np.asarray(record["grid"]["bars"])
     nb = len(bars) - 1
     occ = sorted(record.get("chorus", {}).get("occurrences", []), key=lambda o: o["start_bar"])
-    cue = int(record.get("first_vocal_bar", 0))
+    unsung = is_instrumental(record)
+    cue = None if unsung else int(record.get("first_vocal_bar", 0))
     secs = []
     pos = 0
-    if occ and cue >= occ[0]["start_bar"]:
+    if occ and cue is not None and cue >= occ[0]["start_bar"]:
         cue = None
     for o in occ:
         if pos < o["start_bar"]:
@@ -269,6 +271,8 @@ def sections_from_analysis(record: dict) -> tuple[list[dict], list[str]]:
             if lab == "verse" and cue is not None and pos < cue:
                 secs.append({"label": "intro", "start_bar": pos, "end_bar": cue})
                 pos = cue
+            if unsung and pos > 0:
+                lab = "inst"
             secs.append({"label": lab, "start_bar": pos, "end_bar": o["start_bar"]})
         secs.append({"label": "chorus", "start_bar": o["start_bar"], "end_bar": o["end_bar"]})
         pos = o["end_bar"]

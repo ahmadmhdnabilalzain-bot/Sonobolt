@@ -1,6 +1,6 @@
 """Critic 2 -- downbeats and phrasing at every cut.
 
-Cuts = DJ-edit block joins, intro -> song, song -> outro and the deck
+Cuts = DJ-edit joins, intro -> song, song -> outro and the deck
 handovers (see ``Timeline._joins``). For each one:
 
 * **On the one** -- low-band (30-200 Hz, the kick) attack strength around the

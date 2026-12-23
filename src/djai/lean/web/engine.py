@@ -11,13 +11,21 @@ from . import stems
 from .util import AUDIO_FORMATS
 
 
+MIX_STYLES = ("djedit", "groove")
+
+
 class LeanEngine:
     """Thin adapter over ``djai.lean`` (heavy imports happen lazily, in the worker)."""
 
     before_local = None     # the job's check, for when MVSEP refuses a song
 
-    def __init__(self, revise_rounds: int = 0):
-        self.revise_rounds = max(0, int(revise_rounds))
+    def __init__(self, revise_rounds: int = 0, mix_style: str = "djedit"):
+        """``mix_style``: "djedit", or "groove" (each song remade to one exact tempo with its own 8-bar intro)."""
+        if mix_style not in MIX_STYLES:
+            raise ValueError(f"unknown mix style {mix_style!r}: one of {', '.join(MIX_STYLES)}")
+        self.mix_style = mix_style
+        # the revise loop turns the older edit's knobs, which a groove file does not have
+        self.revise_rounds = max(0, int(revise_rounds)) if mix_style == "djedit" else 0
 
     def probe(self, path: Path) -> float:
         out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration,format_name",
@@ -97,12 +105,12 @@ class LeanEngine:
         return setplan.song_profile(song_id, work_root)
 
     def played_minutes(self, record: dict, work_dir: Path | None = None) -> float:
-        """Minutes a song occupies in a DJ mix in the DJ-edit format (DJAI-069:
-        intro + chorus copy + verse 1 .. mix-out chorus, ``cli.played_minutes(style="djedit")``).
+        """Minutes a song occupies in a DJ mix in the DJ-edit format (DJAI-482:
+        intro + verse 1 .. chorus 2, ``cli.played_minutes``).
         Falls back to the chorus-2 formula when the edit cannot be planned."""
         from djai.lean.cli import played_minutes      # deferred: the web layer must not load the audio stack at import
         try:
-            return played_minutes(record, style="djedit", work_dir=work_dir)
+            return played_minutes(record, style=self.mix_style, work_dir=work_dir)
         except Exception:                 # noqa: BLE001 - an estimate must not fail the job
             return played_minutes(record)
 
@@ -112,13 +120,13 @@ class LeanEngine:
         return edit_span_s(record, work_dir) if work_dir is not None else None
 
     def render(self, songs: list[Path], work: Path, out: Path, version: str | None = None) -> dict:
-        """The mix: every song in the DJ-edit format (DJAI-069, ``style="djedit"``), with
+        """The mix: every song in the engine's ``mix_style``, in its own order to chorus 2 (DJAI-482), with
         ``revise_rounds`` self-review rounds. ``revise_render`` keeps a round only if it scores
         higher, so a worse round is never the output; the report on disk is the delivered round's."""
         from djai.lean import cli      # deferred: the web layer must not load the audio stack at import
         cli.MVSEP_ROOT = None        # analyses exist already; build_deck only reads them
         # ``version`` ("clean" | "explicit", the customer's choice) is accepted and not used yet: the clean edit is built separately
-        args = argparse.Namespace(songs=songs, work=work, out=out, overlap=8, style="djedit", ceiling=-6.0,
+        args = argparse.Namespace(songs=songs, work=work, out=out, overlap=8, style=self.mix_style, ceiling=None,
                                   mvsep_root=None, revise=self.revise_rounds)
         if not self.revise_rounds:
             return cli.render_songs(args)
