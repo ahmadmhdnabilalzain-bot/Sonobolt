@@ -4,7 +4,7 @@ from __future__ import annotations
 import numpy as np
 from scipy.signal import istft, stft
 
-from ..setplan import camelot_distance
+from ..setplan import TUNING_GAP_CENTS, camelot_distance, tuning_apart
 from ..stretch import warp
 from .deck import Deck
 from .state import DeckPass, RenderState
@@ -14,8 +14,7 @@ KEY_CLASH_OTHER_DB = -20.0   # incoming intro OTHER during a clashing overlap (s
 KEY_CLASH_OTHER_HP_HZ = 2000.0   # ... but its top (hats, shakers, percussion) is kept,
 KEY_CLASH_OTHER_HP_DB = -8.0     # high-passed at 2 kHz, 8 dB down: the song is heard arriving
 KEY_CLASH_OUT_MID_DB = -4.0  # outgoing instrument mids over the last 2 overlap bars
-TUNING_GAP_CENTS = 25.0   # songs tuned this far apart rub in every key: 3 of 52 songs were 19 to 38 cents off standard tuning
-TUNING_GAP_DISTANCE = 3   # ... and are treated as at least this many Camelot steps apart. Both my choice, not heard yet
+TUNING_GAP_DISTANCE = 3   # songs tuned TUNING_GAP_CENTS apart rub in every key: at least this many Camelot steps. Not heard yet
 KEY_HARD_DISTANCE = 6     # from this Camelot distance the melody leaves the overlap; closer: graded dips
 MEL_BAND_HZ = np.geomspace(150.0, 9600.0, 13)   # melody bands: half octaves over the bass crossover
 MEL_NFFT = 4096           # STFT of the dynamic EQ (hop = 1/4)
@@ -29,11 +28,7 @@ MEL_KEY_GRADE = ((0, 0.5, 4.0), (1, 0.5, 4.0), (2, 1.0, 8.0), (3, 1.25, 10.0), (
 
 def tuning_gap(outgoing: "Deck", incoming: "Deck") -> float | None:
     """Cents between the two songs' tunings (0 to 50: tuning is known within a semitone only); None when not measured."""
-    a, b = outgoing.info.get("tuning_cents"), incoming.info.get("tuning_cents")
-    if a is None or b is None:
-        return None
-    apart = abs(float(a) - float(b)) % 100.0
-    return round(min(apart, 100.0 - apart), 1)
+    return tuning_apart(outgoing.info.get("tuning_cents"), incoming.info.get("tuning_cents"))
 
 
 def key_rule(outgoing: "Deck", incoming: "Deck") -> dict:

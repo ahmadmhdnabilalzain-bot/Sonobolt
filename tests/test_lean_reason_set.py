@@ -57,6 +57,27 @@ def test_forced_pairing_half_time_partner_stays_beside_its_only_neighbour():
     assert "the beat lets go" in between["sentence"]
 
 
+# ---------------------------------------------------------------- tuning
+
+def tuned(i, cents, **kw):
+    return S(i, 120, 0.5, key_detail={"tuning_cents": cents}, **kw)
+
+
+@pytest.mark.parametrize("a,b,gap", [(38.0, 0.0, 38.0), (45.0, -45.0, None), (10.0, -10.0, None), (None, 38.0, None)])
+def test_songs_tuned_apart_cost_and_the_reason_says_so(a, b, gap):
+    pair = why(plan_order([tuned("a", a), tuned("b", b)], energy_shape="as_given"), "a", "b")
+    named = [t for t in pair["terms"] if t["name"] == "tuning"]      # +45 and -45 cents are 10 apart: the next semitone
+    assert [t["gap_cents"] for t in named] == ([] if gap is None else [gap])
+    assert ("cents apart" in pair["sentence"]) == (gap is not None)
+
+
+def test_two_songs_tuned_alike_are_put_together():
+    songs = [tuned("a", 0.0), tuned("x", 38.0), tuned("b", 0.0), tuned("y", 36.0), tuned("c", 0.0)]
+    o = order(songs)
+    seams = sum((p[0] in "xy") != (q[0] in "xy") for p, q in zip(o, o[1:]))
+    assert seams == 1      # the odd pair opens or closes the set, side by side
+
+
 @pytest.mark.parametrize("gap,cost", [(3.0, 0.0), (5.5, 0.5), (8.0, 1.0)])
 def test_tempo_step_is_flat_to_3_pct_then_walks_to_the_8_pct_line(gap, cost):
     a, b = S("a", 100, 0.5), S("b", 100 / (1 - gap / 100), 0.5)
@@ -223,7 +244,7 @@ def test_every_song_plays_and_every_pairing_says_why():
 
 
 def test_every_term_has_a_source_and_a_written_reason():
-    assert set(sl.RULES) == {"tempo_step", "chord_clash", "energy_role", "word_link", "timbre"}
+    assert set(sl.RULES) == {"tempo_step", "chord_clash", "tuning", "energy_role", "word_link", "timbre"}
     assert all(len(r["source"]) > 20 and len(r["reason"]) > 20 for r in sl.RULES.values())
 
 

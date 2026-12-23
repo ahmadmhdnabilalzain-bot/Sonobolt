@@ -70,6 +70,8 @@ ENERGY_RULE_PENALTY = 5.0      # per violating joint (+ ENERGY_RULE_SLOPE x exce
 ENERGY_RULE_SLOPE = 110.0      # so a 0.5 drop (calm song after a peak) costs 5 + 55: a calm song
                                # straight after a peak (DJAI-071) outweighs a tidier rank order
 PROFILE_VERSION = 2            # 2: fitted key estimate (DJAI-491); older cached keys are measured again
+TUNING_GAP_CENTS = 25.0        # two songs tuned this far apart sound out of tune together, whatever their keys say (18 against the
+                               # rest: 38 cents). A first line, not heard yet
 KEY_SURE_MARGIN = 0.2          # key confidence from which a key relation counts in full
 PITCHES = ("C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
 
@@ -114,6 +116,14 @@ def camelot_distance(a, b) -> int:
     (na, la), (nb, lb) = parse_camelot(a), parse_camelot(b)
     d = abs(na - nb) % 12
     return min(d, 12 - d) + (la != lb)
+
+
+def tuning_apart(a, b) -> float | None:
+    """Cents between two tunings (0 to 50: a tuning is known within a semitone only); None when one was not measured."""
+    if a is None or b is None:
+        return None
+    apart = abs(float(a) - float(b)) % 100.0
+    return round(min(apart, 100.0 - apart), 1)
 
 
 def camelot_relation(a, b) -> str:
