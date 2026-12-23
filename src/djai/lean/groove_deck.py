@@ -29,9 +29,10 @@ from .mix.deck import ENTRY_BASS_BARS, EXIT_STEM_BARS, INTRO_BARS, Deck
 
 PHRASE_BARS = 4          # a song hands over a whole number of these after verse 1
 SNAP_BARS = 1            # a chorus end this close to such a line is on it (the map may be one bar off)
+CHORUS_GAP_BARS = 2      # a bar without words inside a chorus does not make it two
 MIN_BODY_BARS = 16       # verse 1 and a chorus: a hand-over before this many bars of song is not taken
 NO_CHORUS_BARS = 64      # no usable chorus: this many bars of song, or all full phrases of a shorter one
-SAVED_FORMAT = 5         # raised when a saved deck of an older shape must be built again
+SAVED_FORMAT = 6         # raised when a saved deck of an older shape must be built again
 SURE = ("high", "medium")    # ``song_map`` levels of a section name that may drive a transition
 SCRATCH_WORD_BARS = 8    # the word to scratch is taken from the voice of this many bars after the entry: the song's first lines
 SAME_SONG = 0.9          # least correlation of the file's song part with the song
@@ -51,14 +52,15 @@ def song_gain(edit: Edit, song: Song, entry_bar: int) -> float:
 
 
 def exit_bar(song_map: dict | None, entry_bar: int, bars: int) -> tuple[int, str]:
-    """``(song bar the song hands over at, why)``: the end of the second chorus that starts at or after the entry, else
-    of the last one, else ``NO_CHORUS_BARS``. Choruses that touch are one. ``bars``: full bars of the song."""
+    """``(song bar the song hands over at, why)``: the end of the second chorus heard after the entry, else of the last one,
+    else ``NO_CHORUS_BARS``. A chorus the song enters in counts when at least half of it is heard. Choruses
+    less than ``CHORUS_GAP_BARS`` apart are one. ``bars``: full bars of the song."""
     runs: list[list[int]] = []
     for part in (song_map or {}).get("sections") or []:
         start, end = int(part["start_bar"]), min(int(part["end_bar"]), bars)
-        if part["label"] != "chorus" or start < entry_bar or end <= start:
+        if part["label"] != "chorus" or end <= start or 2 * (end - entry_bar) < end - start:
             continue
-        if runs and start <= runs[-1][1]:
+        if runs and start - runs[-1][1] < CHORUS_GAP_BARS:
             runs[-1][1] = max(end, runs[-1][1])
         else:
             runs.append([start, end])

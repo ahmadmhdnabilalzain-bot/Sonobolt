@@ -74,6 +74,9 @@ def test_two_decks_blend_over_the_whole_intro():
     (CHORUSES, 36, "chorus 2"),
     ((("chorus", 0, 4), *CHORUSES), 36, "chorus 2"),                         # one before the entry does not count
     ((("chorus", 12, 20), ("chorus", 20, 24), ("chorus", 32, 40)), 40, "chorus 2"),     # touching ones are one
+    ((("chorus", 12, 20), ("chorus", 21, 28), ("chorus", 32, 40)), 40, "chorus 2"),     # and so is one with a bar of rest in it
+    ((("chorus", 3, 12), ("chorus", 28, 36), ("chorus", 44, 48)), 36, "chorus 2"),      # the song enters inside its first one
+    ((("chorus", 0, 7), ("chorus", 12, 20), ("chorus", 28, 36)), 36, "chorus 2"),       # most of the first one is not heard
     ((("chorus", 12, 20), ("chorus", 28, 37)), 36, "moved one bar"),
     ((("chorus", 12, 20), ("chorus", 28, 38)), 38, "off the phrase lines"),
     ((("chorus", 12, 24),), 24, "chorus 1"),
