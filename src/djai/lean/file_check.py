@@ -105,6 +105,7 @@ SEAM_ORDINARY = (8, 40)  # ordinary bar lines after the switch: fewest needed, m
 START_STEP = 0.25  # a first sample this large against the file's peak is an abrupt start
 PHRASE_SONG_BARS = 32  # how much of the song after the switch the intro's chord cycle is compared with
 PHRASE_TIE = 0.01  # "no worse": a shift has to beat shift 0 by more than this
+PHRASE_FIT = 0.25  # under this at every shift the intro's bass line is not the song's: its place in the cycle is unknown
 PHRASE_SPREAD = 0.10  # under this between best and worst shift the harmony says nothing about the bar
 CROP_LIMIT = 0.8  # level of the notes cut off at an edit, as cut_note_level measures it
 WARNING_ONLY = ("intro_crop",)  # reported, never decides a file
@@ -1331,9 +1332,9 @@ def phrase_scores(chroma: np.ndarray, intro_bars: int) -> np.ndarray:
 def check_phrase(mono: np.ndarray, bpm: float, intro_bars: int) -> Check:
     """The intro's chord cycle sits where the song's does: its bar 1 matches the bar the song enters on (DJAI-479).
 
-    Calibrated on 40 reference intros (limits from the odd numbers). Judged: 14 of 20 odd, 16 of 20 even; of those, 0
-    odd and 1 even were flagged. With the song moved by one or three bars nearly every judged file is caught; by two
-    bars only about two in three, because many chord cycles are two bars long."""
+    Calibrated on 40 reference intros (limits from the odd numbers). Judged: 12 of 20 odd, 13 of 20 even; of those, 0
+    odd and 1 even were flagged. With the song moved by one, two or three bars, 72 of the 75 judged files are caught.
+    An intro that fits the song badly at every shift (``PHRASE_FIT``) is not judged: "out of step" would be a guess."""
     at = intro_bars * 240.0 / bpm
     bar = intro_bars + 1
 
@@ -1348,6 +1349,8 @@ def check_phrase(mono: np.ndarray, bpm: float, intro_bars: int) -> Check:
     scores = phrase_scores(chroma, intro_bars)
     if scores.max() - scores.min() < PHRASE_SPREAD:
         return unjudged("Chord phrase not judged: the bass notes fit the song equally well at every bar.")
+    if scores.max() < PHRASE_FIT:
+        return unjudged("Chord phrase not judged: the intro's bass line follows other chords than the song after it.")
     margin = float(scores[0] - scores[1:].max())
     if margin >= -PHRASE_TIE:
         return Check("intro_phrase", True, margin, -PHRASE_TIE,

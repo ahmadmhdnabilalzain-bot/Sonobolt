@@ -234,6 +234,17 @@ def test_chord_cycle_out_of_step(loop):
         assert check.judged and not check.passed and "out of step" in check.why
 
 
+def test_an_intro_on_other_chords_than_the_song_is_not_called_out_of_step():
+    rng = np.random.default_rng(5)
+    chroma = np.zeros((40, 2, 24))
+    chroma[:8, :, 12:] = np.eye(12)[rng.integers(0, 6, (8, 2))]                  # six notes the song's bass never plays
+    chroma[8:, :, 12:] = np.eye(12)[6 + np.arange(32) % 4][:, None]
+    assert fc.phrase_scores(chroma, 8).max() < fc.PHRASE_FIT
+    in_step = chroma.copy()
+    in_step[:8] = chroma[8:16]
+    assert fc.phrase_scores(in_step, 8).max() > 2 * fc.PHRASE_FIT
+
+
 def test_one_chord_is_not_judged():
     t = np.arange(24 * 4 * BEAT) / RATE
     x = np.repeat((0.3 * np.sin(2 * np.pi * 65 * t) * (0.5 + 0.5 * (t % 0.5 < 0.2)))[:, None], 2, axis=1)

@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 import djai.lean
-from djai.lean import audio_io, file_check, groove_build, groove_loop
+from djai.lean import audio_io, file_check, groove_build, groove_deck, groove_loop
 from djai.lean.ear_audit import is_fault
 from djai.lean.groove_types import STEMS, Check, Edit, Groove, Song
 
@@ -1044,8 +1044,6 @@ def test_the_report_does_not_say_heard_for_what_only_code_measured():
 
 def test_a_build_can_leave_a_deck_for_the_mixer(stubs, song, tmp_path):
     """The deck holds the delivered version; a file the mixer cannot take is still delivered, and the report says why."""
-    from djai.lean import groove_deck
-
     rep = groove_build.build_song(*song, tmp_path / "out", beats=(np.arange(16) * 0.5, np.arange(4) * 2.0), n_bars=8, deck=True)
     deck = groove_deck.load(rep["deck"])
     assert deck.name == song[0].stem and deck.bar_frames[8] == round(8 * 4 * 60 / BPM * RATE)
