@@ -37,6 +37,8 @@ class Settings:
     public_url: str = field(default_factory=lambda: os.environ.get("DJAI_PUBLIC_URL", ""))
     # one render: the critic checks, it doesn't steer (ENGINE-PLAN section 2). A reject holds the mix for a person (_check_quality)
     revise_rounds: int = field(default_factory=lambda: int(_env_float("DJAI_REVISE_ROUNDS", 0)))
+    # "groove": the one-tempo files with their own 8-bar intro (DJAI-501). Not for customers until the owner has approved the mixes
+    mix_style: str = field(default_factory=lambda: os.environ.get("DJAI_MIX_STYLE", "").strip() or "djedit")
     cleanup_interval_s: float = field(default_factory=lambda: _env_float("DJAI_CLEANUP_INTERVAL_S", 600))
     trust_proxy: bool = field(default_factory=lambda: os.environ.get("DJAI_TRUST_PROXY") == "1")
     min_files: int = 2

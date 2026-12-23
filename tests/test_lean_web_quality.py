@@ -115,6 +115,25 @@ def test_lean_engine_renders_djedit(monkeypatch, tmp_path):
     assert not hasattr(LeanEngine, "render_full_songs")          # the one mix: no other renderer (owner, 3 Dec 2026)
 
 
+def test_the_groove_style_is_off_until_it_is_set_and_reaches_the_renderer(monkeypatch, tmp_path):
+    from djai.lean import cli
+    from djai.lean.web.settings import Settings
+    monkeypatch.delenv("DJAI_MIX_STYLE", raising=False)
+    assert Settings().mix_style == "djedit"
+    monkeypatch.setenv("DJAI_MIX_STYLE", "groove")
+    seen = {}
+    monkeypatch.setattr(cli, "render_songs", lambda args: seen.update(style=args.style, ceiling=cli.ceiling_of(args)) or {})
+    monkeypatch.setattr(cli, "played_minutes", lambda rec, style, work_dir: seen.update(length=style) or 1.5)
+    eng = LeanEngine(2, Settings().mix_style)
+    eng.render([tmp_path / "01.mp3"], tmp_path, tmp_path / "out")          # the revise loop has no knobs for these files
+    assert eng.played_minutes({}, work_dir=tmp_path) == 1.5
+    assert seen == {"style": "groove", "ceiling": -1.0, "length": "groove"}
+    LeanEngine(0).render([tmp_path / "01.mp3"], tmp_path, tmp_path / "out")
+    assert seen["style"] == "djedit" and seen["ceiling"] == -6.0           # as before
+    with pytest.raises(ValueError, match="unknown mix style"):
+        LeanEngine(0, "grove")
+
+
 def test_lean_engine_played_minutes_uses_djedit_lengths(monkeypatch, tmp_path):
     from djai.lean import cli
     calls = []

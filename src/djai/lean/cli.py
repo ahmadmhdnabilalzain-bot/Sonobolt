@@ -32,7 +32,7 @@ from .transition_fx import _cue_fill
 
 MVSEP_ROOT: Path | None = None   # set by --mvsep-root: DIR/<song stem>/{drums,bass,...}.mp3
 SECTIONS = "auto"                # set by --sections: structure.json (auto) / analysis-derived
-STYLES = ("djedit", "chorus", "outro", "groove")   # groove: the one-tempo files of ``groove_build`` (not in the app yet)
+STYLES = ("djedit", "chorus", "outro", "groove")   # groove: the one-tempo files of ``groove_build`` (in the app only with DJAI_MIX_STYLE=groove)
 SCRATCH = ("vocal_tracks.npy", "deck_tracks.npy", "deck_spans.json", "decks", "deck_signals", "_deck_cache")
 
 
@@ -441,7 +441,7 @@ def run_set(args) -> dict:
         log.info("note: %s", note)
     margs = argparse.Namespace(songs=songs, work=args.work, out=args.out,
                                overlap=getattr(args, "overlap", 8), style=args.style,
-                               ceiling=getattr(args, "ceiling", MASTER_CEILING_DBTP), mvsep_root=args.mvsep_root,
+                               ceiling=getattr(args, "ceiling", None), mvsep_root=args.mvsep_root,
                                revise=getattr(args, "revise", 0))
     if margs.revise:
         rep = revise_loop.revise_render(margs)
@@ -507,7 +507,8 @@ def main(argv=None) -> None:
                          "instead of the regular one on every join")
     st.add_argument("--fixed-joins", action="store_true",
                     help="no transition chooser: the old fixed 8-bar blend and tempo cut on every join")
-    st.add_argument("--ceiling", type=float, default=MASTER_CEILING_DBTP, help="true-peak ceiling of the delivered file, dBTP (default -6, the owner's hard rule)")
+    st.add_argument("--ceiling", type=float, default=None,
+                   help="true-peak ceiling of the delivered file, dBTP (default -6, the owner's hard rule; with --style groove -1, the published standard)")
     st.add_argument("--start", default=None, help="song stem that must open the set")
     st.add_argument("--end", default=None, help="song stem that must close the set")
     st.add_argument("--minutes", type=float, default=None,
@@ -555,7 +556,8 @@ def main(argv=None) -> None:
                         "chorus: next intro rides under the last bars of chorus 2 (DJAI-003); "
                         "outro: chorus 2 -> 8-bar outro, next intro plays under the outro; "
                         "groove: the one-tempo files of `intros build --engine groove`, joined by the regular transition")
-    m.add_argument("--ceiling", type=float, default=MASTER_CEILING_DBTP, help="true-peak ceiling of the delivered file, dBTP (default -6, the owner's hard rule)")
+    m.add_argument("--ceiling", type=float, default=None,
+                   help="true-peak ceiling of the delivered file, dBTP (default -6, the owner's hard rule; with --style groove -1, the published standard)")
     m.add_argument("--revise", type=int, default=0, metavar="N",
                    help="self-review loop: render, critique (djai.lean.ears), apply the revise plan "
                         "to per-deck engine parameters and re-render up to N times; the best-scoring "
@@ -775,6 +777,15 @@ def _disk_cached_deck(cache: dict, key, build):
     return d, r
 
 
+def ceiling_of(args) -> float:
+    """The true-peak ceiling of the delivered file: the one asked for, else the style's own (groove files are made to
+    the published standard, -14 LUFS under -1 dBTP; -14 LUFS doesn't fit under the older styles' -6)."""
+    asked = getattr(args, "ceiling", None)
+    if asked is not None:
+        return float(asked)
+    return standard_level.CEILING_DBTP if args.style == "groove" else MASTER_CEILING_DBTP
+
+
 def render_songs(args, overrides: dict | None = None, cache: dict | None = None) -> dict:
     """Render the mix. ``overrides``: {song stem: {param: value}} from the revise
     loop (``BUILD_KEYS``/``MIX_KEYS``); ``cache``: dict reused across revise rounds
@@ -869,7 +880,7 @@ def render_songs(args, overrides: dict | None = None, cache: dict | None = None)
     p = plan(decks, overlap=int(mixov.get("overlap", args.overlap)), allow_cuts=True, techniques=shapes)
     for d, s in zip(decks, args.songs):                 # the engine's genre result picks the PLR band (mastering.py)
         d.info.setdefault("genre", mastering.detect_family(args.work / s.stem))
-    rep = render(decks, p, args.out, master_ceiling_dbtp=getattr(args, "ceiling", MASTER_CEILING_DBTP), level_lufs=level)
+    rep = render(decks, p, args.out, master_ceiling_dbtp=ceiling_of(args), level_lufs=level)
     rep["tracks"] = [{"name": d.name, "bpm": d.bpm, **d.info} for d in decks]
     manifest = rep.setdefault("manifest", {})
     manifest["songs"] = [{"name": d.name, **song_versions(r)} for d, r in zip(decks, recs)]
