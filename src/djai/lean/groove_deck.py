@@ -31,7 +31,7 @@ PHRASE_BARS = 4          # a song hands over a whole number of these after verse
 SNAP_BARS = 1            # a chorus end this close to such a line is on it (the map may be one bar off)
 MIN_BODY_BARS = 16       # verse 1 and a chorus: a hand-over before this many bars of song is not taken
 NO_CHORUS_BARS = 64      # no usable chorus: this many bars of song, or all full phrases of a shorter one
-SAVED_FORMAT = 4         # raised when a saved deck of an older shape must be built again
+SAVED_FORMAT = 5         # raised when a saved deck of an older shape must be built again
 SURE = ("high", "medium")    # ``song_map`` levels of a section name that may drive a transition
 SCRATCH_WORD_BARS = 8    # the word to scratch is taken from the voice of this many bars after the entry: the song's first lines
 SAME_SONG = 0.9          # least correlation of the file's song part with the song
@@ -138,9 +138,10 @@ def intro_melody(edit: Edit, laid: Groove) -> np.ndarray | None:
 
 
 def deck_of(name: str, song: Song, edit: Edit, *, entry_bar: int, pickup_beats: float = 0.0, camelot: str | None = None,
-            laid: Groove | None = None) -> Deck:
+            tuning_cents: float | None = None, laid: Groove | None = None) -> Deck:
     """``edit`` (made from ``song``, which it joins at ``entry_bar``) as a deck. ``pickup_beats``: how long before the
     entry the voice already sings (``Groove.report``). ``laid``: the intro before its finish, for its melody.
+    ``tuning_cents``: how far the song is tuned from standard pitch (``setplan.estimate_key``).
     ``as_last`` for the song that closes a mix."""
     if edit.intro_bars != INTRO_BARS:
         raise ValueError(f"the mixer needs an intro of {INTRO_BARS} bars, this file has {edit.intro_bars}")
@@ -167,6 +168,8 @@ def deck_of(name: str, song: Song, edit: Edit, *, entry_bar: int, pickup_beats: 
                       "song_gain_db": round(float(20 * np.log10(gain)), 2)})
     if camelot:
         deck.info["camelot"] = camelot
+    if tuning_cents is not None:
+        deck.info["tuning_cents"] = float(tuning_cents)
     if INTRO_BARS + ENTRY_BASS_BARS < len(lines):
         deck.entry_bass = {"start": cue, "bass": stem("bass", cue, lines[INTRO_BARS + ENTRY_BASS_BARS])}
     out, why = exit_bar(song.report.get("song_map"), entry_bar, min(song.bars, entry_bar + len(lines) - 1 - INTRO_BARS))

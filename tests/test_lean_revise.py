@@ -298,6 +298,21 @@ def test_revise_loop_stops_on_pass(tmp_path):
 
 
 # --------------------------------------------------------------------- key rule
+def test_songs_tuned_apart_rub_in_the_same_key():
+    from djai.lean.mix import Deck, key_rule
+
+    def deck(cents, key="8A"):
+        return Deck("x", np.zeros((1, 2)), np.zeros((1, 2)), [0], 120.0, 4, info={"camelot": key, "tuning_cents": cents})
+    apart = key_rule(deck(0.0), deck(38.0))
+    assert apart["apply"] and not apart["hard"]
+    assert (apart["distance"], apart["camelot_distance"], apart["tuning_gap_cents"]) == (3, 0, 38.0)
+    assert not key_rule(deck(38.0), deck(36.0))["apply"]                  # both off by the same: they fit each other
+    assert not key_rule(deck(0.0), deck(19.0))["apply"]
+    assert key_rule(deck(48.0), deck(-49.0))["tuning_gap_cents"] == 3.0   # a semitone's two edges are neighbours
+    assert key_rule(deck(0.0, "2B"), deck(38.0))["distance"] == 7         # a wider clash of keys keeps its own distance
+    assert key_rule(deck(None), deck(38.0))["tuning_gap_cents"] is None
+
+
 def test_key_rule_decision():
     from djai.lean.mix import Deck, key_rule
 

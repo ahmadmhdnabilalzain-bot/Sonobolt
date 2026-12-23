@@ -14,6 +14,8 @@ KEY_CLASH_OTHER_DB = -20.0   # incoming intro OTHER during a clashing overlap (s
 KEY_CLASH_OTHER_HP_HZ = 2000.0   # ... but its top (hats, shakers, percussion) is kept,
 KEY_CLASH_OTHER_HP_DB = -8.0     # high-passed at 2 kHz, 8 dB down: the song is heard arriving
 KEY_CLASH_OUT_MID_DB = -4.0  # outgoing instrument mids over the last 2 overlap bars
+TUNING_GAP_CENTS = 25.0   # songs tuned this far apart rub in every key: 3 of 52 songs were 19 to 38 cents off standard tuning
+TUNING_GAP_DISTANCE = 3   # ... and are treated as at least this many Camelot steps apart. Both my choice, not heard yet
 KEY_HARD_DISTANCE = 6     # from this Camelot distance the melody leaves the overlap; closer: graded dips
 MEL_BAND_HZ = np.geomspace(150.0, 9600.0, 13)   # melody bands: half octaves over the bass crossover
 MEL_NFFT = 4096           # STFT of the dynamic EQ (hop = 1/4)
@@ -23,6 +25,15 @@ MEL_OUT_RANGE_DB = 30.0   # the outgoing song counts in a band within this of it
 MEL_DEADBAND_DB = 1.0     # smaller dips are left alone
 # key distance -> (dip per dB of collision, deepest dip): graded, heavy clash means more dip
 MEL_KEY_GRADE = ((0, 0.5, 4.0), (1, 0.5, 4.0), (2, 1.0, 8.0), (3, 1.25, 10.0), (5, 1.5, 12.0))
+
+
+def tuning_gap(outgoing: "Deck", incoming: "Deck") -> float | None:
+    """Cents between the two songs' tunings (0 to 50: tuning is known within a semitone only); None when not measured."""
+    a, b = outgoing.info.get("tuning_cents"), incoming.info.get("tuning_cents")
+    if a is None or b is None:
+        return None
+    apart = abs(float(a) - float(b)) % 100.0
+    return round(min(apart, 100.0 - apart), 1)
 
 
 def key_rule(outgoing: "Deck", incoming: "Deck") -> dict:
@@ -36,8 +47,11 @@ def key_rule(outgoing: "Deck", incoming: "Deck") -> dict:
             dist = int(camelot_distance(ka, kb))
         except (ValueError, TypeError):
             dist = None
+    camelot, gap = dist, tuning_gap(outgoing, incoming)
+    if gap is not None and gap >= TUNING_GAP_CENTS:
+        dist = max(dist or 0, TUNING_GAP_DISTANCE)
     apply = mode == "force" or (mode == "auto" and dist is not None and dist >= KEY_CLASH_DISTANCE)
-    return {"keys": [ka, kb], "distance": dist, "mode": mode, "apply": bool(apply),
+    return {"keys": [ka, kb], "distance": dist, "camelot_distance": camelot, "tuning_gap_cents": gap, "mode": mode, "apply": bool(apply),
             "other_db": float(ov.get("clash_other_db", KEY_CLASH_OTHER_DB)),
             "other_hp_db": float(ov.get("clash_other_hp_db", KEY_CLASH_OTHER_HP_DB)),
             "other_hp_hz": KEY_CLASH_OTHER_HP_HZ,

@@ -1431,7 +1431,8 @@ def _save_deck(song: Song, attempt: dict, trim_db: float, folder: Path, trace: l
             key = estimate_key({name: stem[middle] for name, stem in song.stems.items()}, song.rate)
             made = groove_deck.deck_of(folder.name.removesuffix("_deck"), song,
                                        replace(edit, audio=edit.audio * np.float32(10 ** (trim_db / 20))),
-                                       entry_bar=attempt["groove"].entry_bar, camelot=key.get("camelot"), laid=attempt["laid"],
+                                       entry_bar=attempt["groove"].entry_bar, camelot=key.get("camelot"),
+                                       tuning_cents=key.get("tuning_cents"), laid=attempt["laid"],
                                        pickup_beats=attempt["laid"].report.get("pickup_beats") or 0.0)
             line.update(decision=f"hands over at song bar {made.info['exit']['source_bar']}", reason=made.info["exit"]["policy"])
             return str(groove_deck.save(made, folder))
