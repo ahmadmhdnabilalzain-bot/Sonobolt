@@ -773,6 +773,20 @@ def test_half_time_deck_native_bars_map_to_two_output_bars():
     assert tl2.prepared_bar_time(1, 10) == pytest.approx((16 + 18 - 8) * BAR)
 
 
+def test_what_is_left_of_the_last_song_is_not_a_tempo_change():
+    from djai.lean.ears.beats import _tempo_plan
+    rep = json.loads(build_report_only())
+    rep["tempo_per_global_bar"] = [BPM] * (N_BARS - 1) + [BPM * 12]
+    rep["tempo_ratio_per_global_bar"] = [1.0] * N_BARS
+    assert _tempo_plan(Timeline(rep, N_BARS * BAR)) == []
+
+
+def test_a_mix_at_the_published_loudness_is_not_too_quiet():
+    from djai.lean.ears.loudness import quiet_limit
+    assert quiet_limit(-1.0) < -14.1 < -13.0
+    assert quiet_limit(-6.0) == -19.0                       # a low ceiling allows a quieter mix, as before
+
+
 def test_tempo_critic_judges_dj_ratio_not_song_tempo():
     from djai.lean.ears.beats import _tempo_plan
     rep = json.loads(build_report_only())

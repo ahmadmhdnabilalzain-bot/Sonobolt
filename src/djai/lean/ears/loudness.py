@@ -49,6 +49,7 @@ import numpy as np
 from scipy.ndimage import median_filter
 
 from .. import energy
+from ..standard_level import TARGET_LUFS
 from .common import ENV_RATE, SR, Finding, db, ramp, short_term_lufs
 from .stream import true_peak_db           # = levels.true_peak_db, read chunk by chunk
 
@@ -59,6 +60,7 @@ GR_DB = 3.0
 GR_FRACTION = 0.25
 DEAD_DBFS = -55.0
 ENDING_S = 3.0             # near silence with nothing after it is the last song's own ending, up to this long
+TARGET_SLACK_LU = 0.5            # a file this near the published loudness is at it
 QUIET_BELOW_CEILING_LU = 13.0   # the quietest correct master: PLR 12 (organic band) plus 1 LU of slack
 PLR_FLOOR_DB = 6.0              # the EDM band's floor (mastering.PLR_EDM)
 ENERGY_DROP = 0.15
@@ -276,7 +278,7 @@ def critique(ctx, env: np.ndarray | None = None) -> list[Finding]:
              "plr_db": ctx.master_measures["plr_db"]},
             {"action": "reduce_pre_limiter_gain", "param": "cli loudness target / deck.trim_db (all)",
              "delta_db": -float(max(1.0, gr - 1.5))}))
-    quiet = ceiling - QUIET_BELOW_CEILING_LU
+    quiet = quiet_limit(ceiling)
     if integ is not None and integ < quiet:
         out.append(Finding(
             "levels", "mix_too_quiet", None, ramp(quiet - integ, 0.0, 6.0, 0.25, 0.45),
@@ -319,6 +321,12 @@ def critique(ctx, env: np.ndarray | None = None) -> list[Finding]:
                     {"action": "inspect_block", "param": "djedit segment / fade", "time_s": float(t_st[run[0]])}))
     out += _energy_flow(ctx, env)
     return out
+
+
+def quiet_limit(ceiling_dbtp: float) -> float:
+    """The loudness under which a whole mix is too quiet for its peak ceiling. A mix at the published loudness
+    (DJAI-496) is as loud as it should be, whatever room its peaks leave."""
+    return min(ceiling_dbtp - QUIET_BELOW_CEILING_LU, TARGET_LUFS - TARGET_SLACK_LU)
 
 
 def dead_runs(level_db: np.ndarray, t: np.ndarray, duration: float) -> list[tuple[int, int]]:
