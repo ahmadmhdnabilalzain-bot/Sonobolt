@@ -34,6 +34,7 @@ class RenderState:
     env: list[dict] = field(default_factory=list)
     overlaps: list[tuple] = field(default_factory=list)       # (start, end, reference start) per handover, output frames
     risers: list[dict] = field(default_factory=list)          # (pcm, end frame) placed once every deck is in
+    scratches: list[dict] = field(default_factory=list)       # per scratch join: placed once every deck is in
     cut_rows: list[dict] = field(default_factory=list)        # per tempo cut: what each side did (report "tempo_cuts")
     vocal_clash: list[dict] = field(default_factory=list)    # per blend: two-vocal seconds before/after the guard (vocalguard)
     handovers: list[dict] = field(default_factory=list)       # per join: handover / chorus end / body start (DJAI-076)

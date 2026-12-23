@@ -34,6 +34,9 @@ class Deck:
     exit_stems: dict | None = None
     # the bass of the bars after the cue on this timeline, {"start": frame, "bass": pcm} (see ``Shape.bass_in_bars``)
     entry_bass: dict | None = None
+    # one clean word of this song for a scratch into it (see ``Shape.scratch``): {"start": frame of its attack in "voice",
+    # "voice": pcm}; None = the song has none
+    scratch_word: dict | None = None
 
 
 INTRO_BARS = 8   # every prepared deck starts with an 8-bar intro; its cue is native bar 8
@@ -55,6 +58,7 @@ class Shape:
     low_pass_bars: int = 0              # a blend: the outgoing song's low-pass knob closes over this many native bars
     roll: bool = False                  # the outgoing song's last two native bars are a loop roll (``effects.loop_roll``)
     word: bool = False                  # the outgoing song's word (``info["words"]``) loops to the handover (``effects.word_loop``)
+    scratch: str | None = None          # the incoming song's word is scratched over the last native bar (``scratch.TECHNIQUES``)
     echo: bool = True                   # echo-out on the outgoing song's last native bar
     effect: bool = True                 # the join's riser or fill (``transition_fx``)
     fade_beats: float | None = None     # outgoing fade before the handover; None: its whole last native bar
@@ -80,6 +84,9 @@ REGULAR = Shape(technique="regular", overlap=8, low_pass_bars=2, fade_beats=1.0,
 ROLL = Shape(technique="roll", overlap=8, roll=True, echo=False, fade_beats=0.125, low_out_bars=2)
 # the same with one sung word held in a loop of one beat until the next song lands
 WORD_LOOP = replace(ROLL, technique="word_loop", roll=False, word=True)
+# the regular transition with the next song's own first word scratched over the last bar in place of the echo and the riser.
+# Off in customer mixes until the owner has chosen the sound (DJAI-438)
+SCRATCH = replace(REGULAR, technique="scratch", scratch="chirp", echo=False, effect=False, fade_beats=4.0)
 TEMPO_CUT = Shape(technique="tempo_cut", family="quick_cut", overlap=0)
 
 

@@ -10,12 +10,19 @@ from djai.lean import audio_io
 from djai.lean import groove_deck as gd
 from djai.lean.groove_types import Edit, Groove, Song
 from djai.lean.mix import plan, render
-from djai.lean.mix.deck import REGULAR, ROLL, WORD_LOOP
-from djai.lean.mix.effects import loop_gain, loop_roll, lp_sweep, word_loop
+from djai.lean.mix.deck import REGULAR, ROLL, SCRATCH, WORD_LOOP
+from djai.lean.mix.effects import loop_gain, loop_roll, lp_sweep, scratch_bar, word_loop
 
 RATE = 8000
 BPM = 120
 BAR = 2 * RATE
+FIND_WORD = gd.scratch_word
+
+
+@pytest.fixture(autouse=True)
+def _no_word_search(monkeypatch):
+    """The search measures the stems of eight bars, seconds a deck: only the tests about it run it."""
+    monkeypatch.setattr(gd, "scratch_word", lambda song, entry_bar: (None, "not searched"))
 
 
 def _song(bars=48, sections=(), level="high"):
@@ -197,6 +204,56 @@ def test_a_word_loop_changes_only_the_leaving_song_from_the_word_on(tmp_path):
     out = decks[0].bar_frames[40]
     moved = np.flatnonzero(np.abs(audio["plain"] - audio["loop"]) > 1e-3)
     assert decks[0].info["words"]["leave"]["at"] < moved[0] and moved[-1] < out
+
+
+def _word(rate=RATE):
+    """A tone that starts at once and dies away in 0.3 s, as a word cut out of a stem."""
+    t = np.arange(int(0.3 * rate)) / rate
+    tone = np.concatenate((np.zeros(40), np.sin(2 * np.pi * 900 * t) * np.exp(-9 * t))) * 0.3
+    return {"start": 40, "voice": np.repeat(tone[:, None], 2, axis=1).astype(np.float32)}
+
+
+def test_a_scratch_ends_on_the_one_and_sits_near_the_music():
+    rate = 44100
+    bed = np.random.default_rng(3).standard_normal((2 * rate, 2)).astype(np.float32) * 0.1
+    bar, done = scratch_bar(bed, _word(rate), "chirp", 4, rate)
+    assert bar.shape == bed.shape and done["technique"] == "chirp"
+    level = [10 * np.log10(np.mean(np.square(x))) for x in (bed, bar)]
+    assert abs(level[1] - level[0]) < 5.1                   # the music is down 5 dB and something plays over it
+    assert np.abs(bar[0] - bed[0]).max() < 1e-3 and np.abs(bar[-1] - bed[-1]).max() < 0.02      # no step into the bar or out of it
+
+
+def test_a_scratch_changes_the_last_bar_only_and_needs_a_clean_word(tmp_path):
+    song = _song(sections=CHORUSES)
+    audio = {}
+    for name, shape in (("plain", replace(SCRATCH, scratch=None)), ("scratch", SCRATCH)):
+        decks = _pair(song)
+        decks[1].scratch_word = _word()
+        rep = render(decks, plan(decks, allow_cuts=True, techniques=[shape]), tmp_path / name, master=False)
+        audio[name] = audio_io.load(tmp_path / name / "mix.wav")
+    n = min(map(len, audio.values()))
+    moved = np.flatnonzero(np.abs(audio["plain"][:n] - audio["scratch"][:n]).max(axis=1) > 0.01)
+    event = next(e for e in json.loads((tmp_path / "scratch" / "mix_report.json").read_text())["events"] if e["event"] == "scratch")
+    one = event["output_s"] + event["bar_s"]
+    rate = len(audio["scratch"]) / rep["duration_s"]
+    assert len(moved) and event["output_s"] - 0.01 <= moved[0] / rate and moved[-1] / rate <= one + 0.01
+    assert event["word_of"] == "b" and event["technique"] == "chirp"
+    decks = _pair(song)
+    with pytest.raises(ValueError, match="b: no clean word"):
+        render(decks, plan(decks, allow_cuts=True, techniques=[SCRATCH]), tmp_path / "none", master=False)
+
+
+def test_a_song_whose_voice_is_not_clean_has_no_word_to_scratch():
+    word, why = FIND_WORD(_song(sections=CHORUSES), 4)      # noise in every stem
+    assert word is None and why.startswith("refused")
+
+
+def test_the_word_to_scratch_survives_the_way_to_disk(tmp_path, monkeypatch):
+    monkeypatch.setattr(gd, "scratch_word", lambda song, entry_bar: (_word(), "clean"))
+    song = _song(sections=CHORUSES)
+    back = gd.load(gd.save(gd.deck_of("a", song, _edit(song, 4), entry_bar=4), tmp_path / "deck"))
+    assert back.scratch_word["start"] == 40 and np.array_equal(back.scratch_word["voice"], _word()["voice"])
+    assert back.info["scratch_word"] == "clean"
 
 
 def _laid(song):

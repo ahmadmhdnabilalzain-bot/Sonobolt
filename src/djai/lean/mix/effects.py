@@ -8,6 +8,7 @@ from scipy.signal import butter, sosfilt
 
 from ..fills import AUDIBLE_MIN_DB, novelty_audibility
 from ..gainride import gain_at, plan_ride
+from ..fx import loudest_window_rms
 from ..transition_fx import effect_for, place_join_effect
 from .buffer import _last_sounding
 from .deck import bar_beats
@@ -23,6 +24,10 @@ LOW_PASS_CURVE = 1.0      # ... turned evenly (in octaves)
 ROLL_STEPS = ((2.0, 2), (1.0, 2), (0.5, 2), (0.25, 4))
 LOOP_OVER_DB = 1.0         # ``loop_gain``: my choice, not heard by anyone yet
 ROLL_IN_S, ROLL_OUT_S = 0.001, 0.004
+# a scratch over the last bar: the music under it is turned down this far, and the scratch's loudest tenth of a second sits this
+# far under the music's own before that. My choice, measured on 12 pairs so the bar stays within 1.5 dB of the one before it
+SCRATCH_DIP_DB, SCRATCH_UNDER_DB = 5.0, 1.5
+SCRATCH_IN_S, SCRATCH_OUT_S = 0.03, 0.004
 EFFECT_TAIL_BEATS = 0.0   # how far past the one an effect rings: none, no exception (DJAI-058). ``reason.predict`` reads this
 CUT_SWEEP_XFADE_S = 0.02  # ... dry-to-wet at its start: the filtered start differs from the dry audio for ~15 ms
 DIP_OUT_S = 0.005         # the lift guard's incoming dip is gone this long before the downbeat
@@ -269,6 +274,22 @@ def _lift_guard(out: np.ndarray, k: int, end: int, bar_n: int, bpb: int, rate: i
     return row
 
 
+def scratch_bar(bed: np.ndarray, word: dict, technique: str, beats: int, rate: int) -> tuple[np.ndarray, dict]:
+    """``bed`` (the finished bar before the one) with ``word`` (``Deck.scratch_word``) scratched over it: the record's last frame
+    is the bar's last, so the one is untouched. Returns the bar and what was done."""
+    from ..scratch import Sample, phrase, render      # deferred: the simulator pulls the ears, needed for a scratch only
+    sample = Sample(np.asarray(word["voice"], np.float64), int(word["start"]), "word", 0.0, "", rate)
+    y = render(phrase(technique, beats), sample, rate * 60.0 * beats / len(bed))
+    y = y[-len(bed):] if len(y) >= len(bed) else np.pad(y, ((len(bed) - len(y), 0), (0, 0)))
+    gain = 10 ** (-SCRATCH_UNDER_DB / 20) * loudest_window_rms(bed, rate, 0.1) / max(loudest_window_rms(y, rate, 0.1), 1e-9)
+    low = 10 ** (-SCRATCH_DIP_DB / 20)
+    fader = np.full(len(bed), low)
+    a, b = int(SCRATCH_IN_S * rate), int(SCRATCH_OUT_S * rate)
+    fader[:a], fader[-b:] = np.linspace(1.0, low, a), np.linspace(low, 1.0, b)
+    return (bed * fader[:, None] + y * gain).astype(np.float32), {"technique": technique, "beats": beats,
+                                                                 "music_db": -SCRATCH_DIP_DB, "scratch_gain_db": round(float(20 * np.log10(max(gain, 1e-9))), 1)}
+
+
 def place_join_effects(st: RenderState) -> tuple[list, list, list]:
     """Once every deck is in: the ride over each overlap, then each join's riser, then the master gain ride is
     planned (``st.ride``; applied later by the master stage) and each join's lift guard judges its join at that
@@ -282,6 +303,11 @@ def place_join_effects(st: RenderState) -> tuple[list, list, list]:
     for a, b, r in overlaps:
         rides.append(overlap_ride(out, a, b, r, rate, ceiling_dbtp))
         buf.drop()
+    for row in st.scratches:
+        a, b = row.pop("span")
+        if 0 <= a and b <= len(out):
+            out[a:b], done = scratch_bar(np.array(out[a:b]), row.pop("word"), row.pop("technique"), row.pop("beats"), rate)
+            events.append({**row, "event": "scratch", **done})
     riser_levels = []
     placed = []
     for rz in risers:
@@ -350,6 +376,12 @@ def echo_and_riser(st: RenderState, dk: DeckPass) -> tuple[int, int, int, object
     beat = (e8 - b8) // bpb8
     if shape.echo:
         _echo_on_last_bar(out, y, o0, b8, e8, beat, pickup_gate, rate)
+    if shape.scratch:
+        word = decks[i + 1].scratch_word
+        if word is None:
+            raise ValueError(f"{decks[i + 1].name}: no clean word to scratch into this song")
+        st.scratches.append({"deck": d.name, "word_of": decks[i + 1].name, "span": (o0 + b8, o0 + e8), "word": word,
+                             "technique": shape.scratch, "beats": bpb8, "output_s": (o0 + b8) / rate, "bar_s": (e8 - b8) / rate})
     if not shape.effect:
         return gone_local, b8, e8, None
     a0 = o0 + b8

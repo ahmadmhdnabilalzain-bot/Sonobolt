@@ -21,7 +21,8 @@ from pathlib import Path
 
 import numpy as np
 
-from . import edge_words
+from . import edge_words, scratch
+from .ears.stemcheck import hits_of, measure
 from .groove_finish import voice_attack
 from .groove_types import BEATS, Edit, Groove, Song
 from .mix.deck import ENTRY_BASS_BARS, EXIT_STEM_BARS, INTRO_BARS, Deck
@@ -30,8 +31,9 @@ PHRASE_BARS = 4          # a song hands over a whole number of these after verse
 SNAP_BARS = 1            # a chorus end this close to such a line is on it (the map may be one bar off)
 MIN_BODY_BARS = 16       # verse 1 and a chorus: a hand-over before this many bars of song is not taken
 NO_CHORUS_BARS = 64      # no usable chorus: this many bars of song, or all full phrases of a shorter one
-SAVED_FORMAT = 3         # raised when a saved deck of an older shape must be built again
+SAVED_FORMAT = 4         # raised when a saved deck of an older shape must be built again
 SURE = ("high", "medium")    # ``song_map`` levels of a section name that may drive a transition
+SCRATCH_WORD_BARS = 8    # the word to scratch is taken from the voice of this many bars after the entry: the song's first lines
 SAME_SONG = 0.9          # least correlation of the file's song part with the song
 
 
@@ -70,6 +72,19 @@ def exit_bar(song_map: dict | None, entry_bar: int, bars: int) -> tuple[int, str
     if line != end and abs(line - end) <= SNAP_BARS:
         return min(line, last_line), why + ", moved one bar to the phrase line"
     return end, why if line == end else why + ", off the phrase lines"
+
+
+def scratch_word(song: Song, entry_bar: int) -> tuple[dict | None, str]:
+    """``({"start", "voice"}, why)``: the clean word of the song's first lines for ``Deck.scratch_word``, at the song's own level
+    (the mixer sets the scratch's), or None and why there is none. The stems of the same bars must pass the scratch's gates."""
+    a, b = song.at(entry_bar), song.at(min(song.bars, entry_bar + SCRATCH_WORD_BARS))
+    stem = {k: np.asarray(v[a:b], np.float32) for k, v in song.stems.items()}
+    mono = {k: v.mean(axis=1) for k, v in stem.items()}
+    numbers = measure(sum(mono.values()), mono["drums"], mono["vocals"], mono["bass"] + mono["other"], song.rate)
+    choice = scratch.choose_sample(stem["vocals"], "word", numbers, song.rate, drum_hits_s=hits_of(mono["drums"], song.rate) / song.rate)
+    if not choice.ok:
+        return None, choice.reason
+    return {"start": choice.sample.attack, "voice": np.asarray(choice.sample.audio, np.float32)}, choice.reason
 
 
 def known(song: Song, entry_bar: int, out: int) -> dict:
@@ -162,6 +177,10 @@ def deck_of(name: str, song: Song, edit: Edit, *, entry_bar: int, pickup_beats: 
     leave = edge_words.leaving(song.words, song.stems["vocals"], song.at(out), beat, song.rate)
     enter = edge_words.entering(song.words, song.at(entry_bar), beat, song.rate)
     deck.info["words"] = {side: {**w, "at": w["at"] - shift} if w else None for side, w in (("leave", leave), ("enter", enter))}
+    try:
+        deck.scratch_word, deck.info["scratch_word"] = scratch_word(song, entry_bar)
+    except ValueError as exc:                   # too little voice to measure: the song plays without one
+        deck.info["scratch_word"] = f"refused: {exc}"
     deck.info["played_s"] = round((lines[deck.exit_bar] - lines[0]) / song.rate, 2)   # intro included; DJAI-075 reads it
     a, b = lines[max(INTRO_BARS, deck.exit_bar - EXIT_STEM_BARS)], lines[min(deck.exit_bar + 1, len(lines) - 1)]
     deck.exit_stems = {"start": a, "drums": stem("drums", a, b), "bass": stem("bass", a, b)}
@@ -189,7 +208,7 @@ def save(deck: Deck, folder: str | Path) -> Path:
     if deck.intro_other is not None:
         np.save(folder / "intro_other.npy", deck.intro_other)
     windows = {}
-    for name in ("exit_stems", "entry_bass"):
+    for name in ("exit_stems", "entry_bass", "scratch_word"):
         window = getattr(deck, name)
         if window is not None:
             windows[name] = {"start": int(window["start"]), "stems": [k for k in window if k != "start"]}
