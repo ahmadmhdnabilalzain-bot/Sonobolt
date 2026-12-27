@@ -7,25 +7,25 @@ nor asked for here.
 
 ## What the pool holds now
 
-**A draft until the second reader finds nothing wrong, unsupported or against the ledger (DJAI-549).** Their first check, of an earlier state, confirmed 15 of 255 linked entries in full, found
-57 partly supported, 4 not supported and 2 wrong, and could not read 177. All faults named there are corrected here and wait for their second look.
+**A draft until the second reader finds nothing wrong, unsupported or against the ledger (DJAI-549).** They have read every entry of an earlier state (commit 26ee913). All faults
+they named in their five reports are corrected here and wait for their second look, topic by topic.
 
 | | Before (27 Dec, noon) | Now |
 |---|---|---|
-| Entries | 302 | 357 |
+| Entries | 302 | 354 |
 | House rules (the owner's word) | 59 | 60 |
-| Craft: practice / measured / standard | 145 / 35 / 7 | 167 / 29 / 4 |
-| Craft: a shop, a maker or an unnamed page (`vendor`) | not told apart | 39 |
-| Craft: our own judgement | 56 | 58 |
+| Craft: practice / measured / standard | 145 / 35 / 7 | 163 / 26 / 5 |
+| Craft: a shop, a maker or an unnamed page (`vendor`) | not told apart | 37 |
+| Craft: our own judgement | 56 | 63 |
 | Worked examples | 0 | 40 (order 14, join 10, intro 8, showcase 8) |
 | Mentality text | none | 13 lines, `knowledge/mentality.md` |
 
-**The source and we are apart.** The field `own` says which part of an entry no source says and we added (136 entries). `practice` is a named DJ, teacher or engineer; `vendor` a weaker page;
+**The source and we are apart.** The field `own` says which part of an entry no source says and we added (233 entries). `practice` is a named DJ, teacher or engineer; `vendor` a weaker page;
 `measured` stays only where the advice itself was measured.
 
 **Craft and house rule are apart.** `Entry.kind` is `house` when the entry rests on the owner's word, else `craft`. What his rules allow of a piece of craft stands in its
-own field, `limit`; the craft itself is worded without them. `limit` beginning with `Closed (DJAI-...)` means: known, not to be used (43 entries). `setting = "live"`
-means: needs a crowd or a stage (13 entries). A look-up for a customer's mix leaves closed and live entries out, except when scratching itself is the question; the catalogue lists and marks them;
+own field, `limit`; the craft itself is worded without them. `limit` beginning with `Closed (DJAI-...)` means: known, not to be used (10 entries). `setting = "live"`
+means: needs a crowd or a stage (12 entries). A look-up for a customer's mix leaves closed and live entries out, except when scratching itself is the question; the catalogue lists and marks them;
 `kind="craft"` gives the whole craft and no house rule.
 
 **Removed** since noon: `sets.room-between-big-moments` (now `sets.waves-in-a-long-set`), `genres.amapiano-light-hand`, `levels.car-is-second-opinion`, five entries of advice for a person in
@@ -36,24 +36,24 @@ fuller `showcase.juggle-*` entries replace. After the check also twelve opinions
 
 | Contest | What is judged | How known |
 |---|---|---|
-| DMC, rules for 2026 | technical skill and execution; creativity and originality; musical selection and programming; stage presence and performance. **No points or weights are published.** Classic 6 minutes, Open 12, Supremacy duels of 90 seconds, Scratch over given beats | [official rules](https://www.dmcdjchamps.com/rules) and the pages of the four categories, read in full. An event page of 2023 for the Classic format calls the criteria a loose guide |
+| DMC, rules for 2026 | technical skill and execution; creativity and originality; musical selection and programming; stage presence and performance. **No points or weights are published.** Classic 6 minutes, Open 12, Supremacy duels of 90 seconds, Scratch over given beats | [official rules](https://www.dmcdjchamps.com/rules) and the pages of the four categories, read in full. |
 | IDA, rules page for 2025 and 2026 | Show: 6 minutes, musicality and originality first, turntablism at the core. Party rocking: originality, turntablist skill, varied music, above all the mood; judges note their ten best videos from 1 to 10 | [official rules](https://idaworldofficial.com/rules/), read in full |
-| Red Bull 3Style | originality 40, skills 25, choice of songs 20, crowd 15; 15 minutes, at least three genres | **Search extract** of a [Red Bull event page](https://www.redbull.com/mea-en/events/red-bull-3style-lebanon-finals/red-bull-3style-lebanon---international-champions); the site refuses automated reading. 2017 to 2020; in 2012 the categories were others. A page on the 2018 final, read in full, names the same four areas without weights |
+| Red Bull 3Style | originality, skills, choice of songs, crowd; 15 minutes | A page on the 2018 final, read in full, names the four areas. The weights stood only on a page that refuses automated reading, so the pool no longer carries them |
 
 ## The techniques
 
 | Technique | Wins when | Fails when | Suits a playlist | Use here | Entries |
 |---|---|---|---|---|---|
 | Story across a set | highs, lows, a rest before the finale | full force throughout | yes, first | open | `showcase.sections-with-energy`, `sets.story-in-three-parts` |
-| Jump of tempo or genre | lands on a known line, with a reason | no reason to hear | yes | open where no blend is possible | `transitions.big-gap-breath`, `showcase.three-genres-with-a-reason` |
+| Jump of tempo or genre | lands on a known line, with a reason | no reason to hear | yes | open where no blend is possible | `transitions.big-gap-breath` |
 | Drop into the next hook | as big as the one it replaces | weaker payoff | yes | after the regular transition | `transitions.drop-swap`, `drop-on-the-four` |
-| Wordplay | one shared word, one sentence | buried or chopped word | yes, rare | may guide the order; the join is closed | `showcase.wordplay-kinds` |
+| Wordplay | one shared word, one sentence | buried or chopped word | yes, rare | may guide the order; the join stays regular | `transitions.wordplay` |
 | Voice over another beat | one voice, one groove | two tunes, wrong bar | yes, rare | closed, not built | `transitions.acapella-bridge`, `showcase.live-remix` |
 | New drums from stems | old song, exact grid | leaking stems | sometimes | closed | `showcase.live-remix` |
 | Quick mixing | the known part, 30 to 90 s | the listener wants the song | no | closed: songs keep their order to chorus 2 | `showcase.quick-mix` |
-| Tone play | in key, simple, named in 2 to 4 bars | bent or unknown notes | rare | closed, not built | `showcase.tone-play-how` |
-| Juggling | theme first, then variation | no theme, limping offset | no, it is watched | closed, not built | `showcase.juggle-loop`, `-strobe`, `-breakdown`, `-as-music` |
-| Scratching | short phrases with rests | long, loud, over the voice | later | closed until he approves a sound | `scratching.*`, `showcase.scratch-solo-shape` |
+| Tone play | in key, simple, soon named | bent or unknown notes | rare | closed, not built | `showcase.tone-play-how` |
+| Juggling | theme first, then variation | no theme, limping offset | rarely, it is watched | open (DJAI-555), not built | `showcase.juggle-loop`, `-strobe`, `-breakdown`, `-as-music` |
+| Scratching | short phrases with rests | long, loud, over the voice | yes, at 80 to 115 BPM | open (DJAI-555) once his turntable is shown to play what he writes; no quota | `scratching.*` |
 
 ## Ten things that separate a winner's mix from a clean one
 
@@ -82,17 +82,17 @@ All finalists are in time and in tune. In this order, from what winners and judg
 | DJ teachers and makers of DJ software | about 25 pages |
 | Music production | read by the checking helpers: the Sound on Sound pages behind the entries on levels, groove and effects |
 
-**One source carries a lot.** Digital DJ Tips stands behind 61 of 297 craft entries (21 %) and alone behind 38; Sound on Sound behind 37 (12 %) and alone behind 33. 237 craft entries
-have one source only, 49 of them our own judgement. `Entry.witnesses` counts independent sources and the brief says "one source", so that the agent can weigh it.
+**One source carries a lot.** Digital DJ Tips stands behind 65 of 294 craft entries (22 %) and alone behind 42; Sound on Sound behind 44 (15 %) and alone behind 39. 226 craft entries
+have one source only. `Entry.witnesses` counts independent sources and the brief says "one source", so that the agent can weigh it.
 
-**Search extracts:** 71 entries rest on one at least partly. The number is higher than before because links taken over from earlier work are marked too now when their page could not be opened.
-They never count as `standard`.
+**Pages not opened.** Most pages that earlier could not be opened have now been read, and their entries were corrected to what the page says. Nine entries still rest partly on a search engine's extract, marked
+as such; the second reader did not list them as unreadable. Six rest on a page nobody could open: they are marked `(not readable)`, stand as our own judgement and count no witness.
 
 | What it carries | |
 |---|---|
 | Studies with counts | overlaps heap up at every 32 beats; different DJs cue one track within a bar of each other in 40 % of cases, within 8 bars in 74 %, within 16 in 86 %; places chosen by the voice raise an automatic DJ from 4.8 to 5.6 of 10 (human 6.7; 103 listeners, 12 pairs); an order with opening, build and close raises coherence by about 1.9 points (99 listeners); neighbours are close in sound, tempo and loudness, **not in key** (dance music only) |
 | Champions and judges | Four Color Zack, DJ Angelo and JFB, Mr Switch, Mix Master Mike, Hedspin, Damianito, Knockers: read in full. The shape of a short set, idea above skill, variety, what they cut |
-| Still our own reasoning | all songs alike, the odd one out, near twins, dabke as a line dance, order of Gulf songs |
+| Still our own reasoning | all songs alike, the odd one out, near twins, songs of one singer apart, dabke as a line dance, bare drums in an intro, six-eight against four, a first song with a pulse, plain intros under a chorus |
 
 **Corrected** after reading the full pages: the nostalgia study (its old hits were also better known, so only the regression speaks for nostalgia); the order of a Turkish evening; what a champion said about mistakes; the IDA scratch rules. An earlier version of this page also said that professionals disagree on places "all the time". The full paper says otherwise: they share the region and rarely the exact bar.
 So an exact bar is not the measure of a good choice, but a choice more than 16 bars from any other DJ's is unusual.
@@ -100,8 +100,11 @@ So an exact bar is not the measure of a good choice, but a choice more than 16 b
 **Unknown, and left open** (not filled with our opinion): how a working DJ orders a Gulf or Iraqi set; handing hi-hats over between two records; loops of three beats; mood from key beyond major
 and minor; the metre of adani; the strokes of the Gulf patterns, on which sources differ.
 
-**Open between two house rules:** the rulebook refuses a long blend when nothing is sung at the end of the leaving song (DJAI-144), and the regular transition is the only one in use (DJAI-521). What to
-play there is not decided; the pool only tells the agent to say so.
+**Decided between two house rules, one step open.** The rulebook refuses a long blend when nothing is sung at the end of the leaving song. That refusal is our reading of DJAI-144, where one
+generated bridge was judged. Decided by the coordinating session: he first looks for a hand-over where the leaving song sings a whole line; if there is none, the regular transition plays all the same with one melody
+at a time, and the plan says so. **Open for the mixing step:** the rule in `reason/rules.py` still refuses it.
+
+**Known, not in use.** The first mixes use the regular transition (DJAI-521). The brief says that once, in front of the entries, instead of in each of them.
 
 **Kept out:** three sites are reserved for the exam. Nothing in the pool cites them any more, and a test keeps it so. Older documents of this repository still do, and extracts of
 some of their pages were seen before the fence; the addresses went to the exam's author.

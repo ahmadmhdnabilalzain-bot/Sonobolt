@@ -32,7 +32,7 @@ id = "sets.no-calm-after-a-peak"
 stages = ["set"]
 symptoms = ["energy_drop", "wrong_neighbour"]
 when = "A calm song would follow a very energetic one."
-unless = "Nothing else is left and the calm song can go to the opening instead: then move it there."
+unless = "High to low was chosen, and the step is small."
 do = "Do not put them side by side. Move the calm song to the start of a rising set, or put one or two songs of middle energy between. When the energy reading is unsure, treat the pair as doubtful."
 because = "The owner heard exactly this and said it kills the vibe."
 listen_for = "Would the people dancing to the first song still be dancing after eight bars of the second?"
@@ -163,8 +163,9 @@ do = "Keep the strongest two or three for the last third and the very strongest 
 because = "A teacher advises to space out the biggest songs, to weave equally strong but less obvious ones between them and always to leave somewhere to go; named warm-up DJs say the same."
 listen_for = "At the half way point, is there still somewhere to go?"
 basis = "practice"
-source = "https://www.digitaldjtips.com/rock-the-dancefloor/how-to-play-bar-club-and-mobile-gigs/ and https://www.redbull.com/gb-en/warm-up-dj-sets (search extract)"
-own = "The numbers and the place in the last third."
+source = "https://www.digitaldjtips.com/rock-the-dancefloor/how-to-play-bar-club-and-mobile-gigs/"
+own = "Two or three songs, the last third, and the stronger verse second."
+limit = "The very strongest song is last (DJAI-059)."
 
 [[entry]]
 id = "sets.opening-song"
@@ -173,29 +174,30 @@ symptoms = ["weak_opening"]
 when = "Choosing the first song of a rising set."
 unless = "The customer named the first song."
 do = "Take a song from the lower third in energy, but with a steady beat, a clear voice early and an easy partner after it. Not the emptiest song, not a free-time or odd-metre one, and not one of the biggest."
-because = "Warm-up teachers ask for familiar, melodic songs with a voice and a good bass line that do not pass middle energy. Laurent Garnier wants to lead people in slowly: full force at once leaves nothing to build. The lower third is our own measure."
+because = "Warm-up teachers ask for familiar, melodic songs with a voice and a good bass line that do not pass middle energy."
 listen_for = "After thirty seconds: is there a pulse to move to, and is there still room to climb?"
 basis = "practice"
-source = "https://www.digitaldjtips.com/rock-the-dancefloor/how-to-play-bar-club-and-mobile-gigs/ and https://www.redbullmusicacademy.com/lectures/laurent-garnier-lecture/ (search extract)"
-own = "The lower third. The teachers speak of the first hours of a night, not of one mix."
+source = "https://www.digitaldjtips.com/rock-the-dancefloor/how-to-play-bar-club-and-mobile-gigs/"
+own = "The lower third, the steady beat, the early voice, the easy partner and the ban on odd metres. The teachers speak of the first hours of a night."
 
 [[entry]]
 id = "sets.last-song"
 stages = ["set"]
 symptoms = ["weak_ending", "ending"]
 when = "Choosing and ending the last song."
-unless = "High to low was chosen: then the last one is the calmest, and still needs a clear ending."
+unless = "High to low was chosen: then the last one is the calmest, and still needs a clear ending. The ending plays out only inside the 2 minutes a song may have."
 do = "Put the strongest song last. Prefer, among the strongest, one with a sing-along chorus and a real ending, and let that ending play out instead of cutting it like a hand-over."
-because = "The last song is what people leave with: Solomun calls it the last page of the story, Colleen 'Cosmo' Murphy wants words that everyone can sing. That it is the highest is the owner's rule."
+because = "That it is the highest is the owner's rule; what comes last stays in the mind."
 listen_for = "Does it finish, or does it only stop? No limp tail and no cut in the last line."
 basis = "owner"
-source = "DJAI-059 and https://wepresent.wetransfer.com/stories/how-a-dj-chooses-the-last-song-of-the-night (search extract)"
+source = "DJAI-059"
+own = "The sing-along chorus and the real ending."
 
 [[entry]]
 id = "sets.known-songs-hold-the-weak-places"
 stages = ["set"]
 symptoms = ["weak_opening", "weak_ending", "wrong_neighbour", "tempo_gap"]
-when = "Some songs are clearly from the years when the likely listeners were young, or far better known than the rest (the files' year tag, or sure knowledge)."
+when = "Some songs are clearly from the years when the likely listeners were young (the files' year tag, or sure knowledge)."
 unless = "It only guesses, or the listeners are of another age: the study asked 102 people of 23 to 28 online how much they wished to dance to hits of their teens and to recent ones; nobody was watched dancing."
 do = "Use them where the set is fragile: the start, straight after a wide tempo or style change, and the end. Prefer the song with memories over the one that is merely current. Put less known ones between two that hold the floor."
 because = "Songs of the teenage years raised the wish to tap, move and dance. They were also better known and better liked, but when the two were separated, nostalgia and not familiarity predicted the wish to dance. Where to put them is our own conclusion."
@@ -211,11 +213,11 @@ symptoms = ["set_sameness"]
 when = "The list holds two or more songs of the same singer (the files' artist tags)."
 unless = "The two make a deliberate pair, for example a shared word or the same rhythm, or most of the list is one singer."
 do = "Keep at least two other songs between them. If the climb would break, prefer the climb and make the two different in feel."
-because = "Two in a row sounds like an album, not a set. Radio programmers keep one artist 15 minutes to an hour apart; no such figure was found for DJs, and two songs is our own short version."
+because = "Two in a row can sound like an album. Radio practice varies from double plays to 90 minutes between two songs of one artist, and no figure was found for DJs."
 listen_for = "Read only the artists in order: does any name repeat side by side?"
 basis = "judgement"
-source = "https://radioinsight.com/blogs/243230/about-artist-separation-again/ (search extract)"
-own = "Two songs as the distance; the source is radio."
+source = "https://radioinsight.com/blogs/243230/about-artist-separation-again/"
+own = "All of it, the two songs between included."
 
 [[entry]]
 id = "sets.styles-in-short-runs"
@@ -224,11 +226,11 @@ symptoms = ["set_sameness", "wrong_neighbour", "abrupt_change"]
 when = "The songs belong to several styles or eras."
 unless = "Two styles share their drum pattern and tempo; those can alternate freely."
 do = "Build small groups of three to five songs that belong together by feel, era, mood or key, then move from group to group through a song that shares the drums, tempo or language with both sides. Do not switch style at every join."
-because = "DJ teachers prepare such small sets so that the only hard question is which group comes next. A shared element makes the change sound meant."
+because = "DJ teachers prepare such small sets so that the only hard question is which group comes next."
 listen_for = "At each style change, name what stays the same across it."
 basis = "practice"
 source = "https://www.digitaldjtips.com/miniset-method-music-free-lesson/"
-own = "The bridge between groups."
+own = "The bridge through a shared element, and not switching at every join."
 
 [[entry]]
 id = "sets.arabic-dances-stay-together"
@@ -250,12 +252,12 @@ symptoms = ["wrong_neighbour", "abrupt_change", "tempo_gap"]
 when = "Gulf songs with the 3+3+2 feel have to meet reggaeton or afrobeats."
 unless = "The tempos are over 10 BPM apart in every relation, or the 3+3+2 is not heard in both."
 do = "Try these as neighbours before a jump into house or straight pop: the same 3+3+2 runs through both, in the low drum or above a straight kick. Check that the loops agree over one bar, then use the pair as the door between the two worlds."
-because = "The engine finds the 3+3+2 pattern in these styles."
+because = "The engine knows a 3+3+2 pattern in Khaleeji and dembow songs."
 listen_for = "Both drum parts together for one bar: one pattern, or two arguing?"
 basis = "judgement"
 source = "docs/handover/2026-12-22.md"
 styles = ["khaleeji", "reggaeton", "afrobeats"]
-own = "That the pair feels natural to dancers."
+own = "That afrobeats share it, and that the pair feels natural."
 
 [[entry]]
 id = "sets.languages-take-turns"
@@ -263,11 +265,12 @@ stages = ["set"]
 symptoms = ["set_sameness", "wrong_neighbour", "abrupt_change"]
 when = "The songs are in two or more languages."
 unless = "One language is only a song or two: then place those by energy like any other."
-do = "Bring a language or tradition in one or two songs at a time beside songs that are easy to follow, sharing groove and energy, and widen it as the set goes on. Let no group wait for most of the set to hear theirs. Do not split the set into halves by language."
-because = "The DJ Nooriyah brought Arabic music to mixed floors this way: scattered through the set at first, never far from what the floor could follow, her statement made slowly. That everyone should hear theirs early is our own addition."
+do = "Bring a language in here and there beside songs that are easy to follow. Let no group wait for most of the set to hear its own, and do not split the set into halves by language."
+because = "In her early years the DJ Nooriyah sprinkled Arabic and North African songs through her sets, never far from what was easy on the ear."
 listen_for = "How many songs pass before each language is heard for the first time?"
 basis = "practice"
-source = "https://djmag.com/features/recognise-nooriyah-middle-of-nowhere-interview (search extract)"
+source = "https://djmag.com/features/recognise-nooriyah-middle-of-nowhere-interview"
+own = "That nobody waits long, no halves, and applying it to languages."
 
 [[entry]]
 id = "sets.odd-metre-corner"
@@ -281,6 +284,7 @@ listen_for = "Count the borders between the metres."
 basis = "judgement"
 source = "docs/DJ-BRAIN.md"
 own = "All of it."
+limit = "Another song opens when there is one (see sets.opening-song); the strongest is last (DJAI-059)."
 
 [[entry]]
 id = "sets.shared-word"
@@ -301,11 +305,11 @@ symptoms = ["wrong_neighbour", "set_flat"]
 when = "The order is settled."
 unless = ""
 do = "Write for each song its job (opening, build, breather, peak, last) and for each pair why these two, what it costs, and which entries spoke for it. Name the worst pair and what avoiding it would have cost."
-because = "A choice that cannot be explained cannot be checked or improved, and the owner asked for a reason behind every judgement."
+because = "The owner asked that every judgement draw on the knowledge; written reasons are how it can be checked."
 listen_for = "Hide the songs' names: does the plan still make sense from the reasons alone?"
 basis = "owner"
 source = "DJAI-513, DJAI-524 and DJAI-526"
-own = "The form of the notes."
+own = "The job for each song, the reasons for each pair and the worst pair."
 
 [[entry]]
 id = "sets.choice-before-technique"
@@ -326,10 +330,11 @@ symptoms = ["set_flat", "wrong_neighbour", "set_fatigue"]
 when = "Two neighbours fit, but the pair has only been judged by itself."
 unless = "Two or three songs in all."
 do = "Judge songs in threes: where did we come from, what does this do, where does it lead? Move a song that fits its neighbour and leads nowhere."
-because = "DJs in interviews say that they answer the first signs of losing people early enough to turn smoothly. In a finished file the only way to do that is to look ahead. Threes are our own measure."
+because = "Phil Morse prepares small groups of two or three songs that work together, so that the next step is already there. In a finished file nobody can react, so looking ahead has to do it."
 listen_for = "Cover the middle song: does the step from the first to the third still make sense?"
 basis = "practice"
-source = "https://www.researchgate.net/publication/221441338_DJs'_perspectives_on_interaction_and_awareness_in_nightclubs (search extract)"
+source = "https://www.digitaldjtips.com/how-djs-always-know-what-song-to-play-next-without-ever-panicking/"
+own = "Judging a finished order in threes."
 
 [[entry]]
 id = "sets.waves-in-a-long-set"
@@ -342,7 +347,7 @@ because = "A club DJ plans two to four moderate drops over a night so that peopl
 listen_for = "After the rest, the next song must feel higher than the one before it."
 basis = "practice"
 source = "https://djtechtools.com/2010/07/25/the-time-line-of-a-dance-floor/ and https://www.digitaldjtips.com/why-djing-is-like-sex-or-when-to-play-your-best-tunes/"
-limit = "A rest is one song: two in a row under the level reached are not allowed (DJAI-072)."
+limit = "A long decline is not allowed (DJAI-072)."
 own = "One song as the rest, and the lengths of set."
 
 [[entry]]
@@ -356,7 +361,7 @@ because = "In a study of published dance mixes the songs' real order had smaller
 listen_for = "Would you notice that the energy had changed, or only that it is higher than ten minutes ago?"
 basis = "measured"
 source = "https://archives.ismir.net/ismir2013/paper/000210.pdf"
-own = "Applying it to energy, and the exception. Measured were sound, tempo and loudness."
+own = "Applying it to energy, and the exception. The even steps were measured on sound only."
 
 [[entry]]
 id = "sets.hide-the-tempo-journey"
@@ -365,10 +370,11 @@ symptoms = ["tempo_gap", "abrupt_change"]
 when = "The list runs from slow to fast songs and the set has to travel."
 unless = "A few songs only, or groups that no small step connects."
 do = "Travel in steps nobody notices, a few BPM a song, always under something that holds the ear: a voice, a shared drum pattern, a familiar tune. Do not announce a change of style with a break."
-because = "DJ Jazzy Jeff describes the aim as going from 60 to 130 BPM and back without listeners noticing, and treats a set like a record with a beginning, a middle and an end."
+because = "DJ Jazzy Jeff calls it the basis of being a DJ to move from one thing to another without people knowing that it was done: nothing then makes them ask why something came in so abruptly."
 listen_for = "Play the first and the tenth song side by side: far apart. Play any two neighbours: close."
 basis = "practice"
-source = "http://www.steezminimag.com/2015/06/30/dj-jazzy-jeff-full-interview/ (search extract) and https://musictech.com/features/jazzy-jeff-interview/ (search extract)"
+source = "https://www.digitaldjtips.com/dj-jazzy-jeffs-12-things-djing-has-taught-me-part-1/"
+own = "Applying it to tempo, the size of the steps, and what to hide them under."
 
 [[entry]]
 id = "sets.one-surprise-on-safe-ground"
@@ -377,19 +383,20 @@ symptoms = ["set_sameness", "set_flat"]
 when = "The order is correct and predictable from the first song to the last."
 unless = "The set is short, or the unusual song breaks the tempo, metre or energy limits."
 do = "Place one unexpected song: another era, language or style, right after one that holds the floor, with the same pulse and at least the same energy. One or two in a set."
-because = "Jazzy Jeff says the best DJs are not those who play the most popular record but those who play the most unexpected one at the right time, and he likes to throw in a curveball."
+because = "A correct order is easy to foresee; one unexpected song after a sure one keeps people listening, and the sure one has earned the trust for it."
 listen_for = "Does it make you smile, or make you check whether the file changed?"
-basis = "practice"
-source = "https://www.vibe.com/music/music-news/anatomy-of-dj-red-bull-interviews-635649/ (search extract)"
+basis = "judgement"
+source = "https://www.vibe.com/music/music-news/anatomy-of-dj-red-bull-interviews-635649/ (not readable)"
+own = "All of it."
 
 [[entry]]
 id = "sets.story-in-three-parts"
 stages = ["set"]
 symptoms = ["set_flat", "weak_opening", "weak_ending", "uneven"]
 when = "Songs are chosen or ordered for a mix of several songs."
-unless = "Two or three songs, where one climb is all there is time for."
+unless = ""
 do = "Give the mix an opening, a build and a close, and choose for each place the song that does that job. Then join them."
-because = "In a listening test (99 listeners) choosing and ordering songs by such an arc raised how coherent a mix felt by about 1.9 points; no difference from a human DJ's order was found. Pop, short mixes."
+because = "In a listening test (99 listeners) short pop mixes of three songs, one for each part, were rated about 1.9 points of 10 more coherent than sets picked by how well the songs fit in sound alone; no difference from a human DJ's order was found."
 listen_for = "Stop at a third and at two thirds: could you tell from the music alone where in the story you are?"
 basis = "measured"
 source = "https://arxiv.org/html/2610.33434v1"
@@ -414,7 +421,7 @@ stages = ["set", "mix"]
 symptoms = ["wrong_neighbour", "abrupt_change", "tempo_gap"]
 when = "A handed-over list mixes eras, genres, languages and tempos, and long blends are impossible for most pairs."
 unless = "Most of the songs share a style and tempo: then blend them."
-do = "Put the work into the order. Many joins may be plain: finish a phrase, start the next song on the 1 with something people know, and let the old one go at once or in a quick fade."
+do = "Put the work into the order. Many joins may be plain: finish a phrase, start the next song on the 1, and let the old one go at once or in a quick fade."
 because = "Asked how to mix a list of 112 party songs, a teacher answered that the order decides and the closest one needs to come to mixing is counting to the 1."
 listen_for = "Read the titles in order without sound: is every step one you would want to hear?"
 basis = "practice"
@@ -446,6 +453,7 @@ listen_for = "After the jump, does the body move more, or only faster?"
 basis = "practice"
 source = "https://www.digitaldjtips.com/energy-vs-tempo/ and https://djtechtools.com/2010/07/25/the-time-line-of-a-dance-floor/"
 limit = "A jump over 10 BPM is crossed with an effect, once (DJAI-304)."
+own = "Playing a group at each."
 
 [[entry]]
 id = "sets.odd-one-out"
@@ -457,7 +465,7 @@ do = "Try four places in this order: the opening, the end, straight after the ca
 because = "At an edge it has only one neighbour, and after a breath or a sure song nobody expects continuity. Our own reasoning."
 listen_for = "Does it sound placed, or lost?"
 basis = "judgement"
-source = "docs/DJ-BRAIN.md"
+source = "DJAI-079 and DJAI-539"
 own = "All of it."
 limit = "Not an opening in another metre when another place is free; the strongest song stays last (DJAI-059); the regular transition wherever it can be played (DJAI-521)."
 
@@ -484,7 +492,8 @@ do = "Either part them by at least two songs, the stronger one later, or make th
 because = "Side by side without a reason the second sounds like a repeat; as a pair with a visible reason it becomes a moment. Our own reasoning from artist separation and wordplay practice."
 listen_for = "Would a listener say 'again?' or 'ah!'?"
 basis = "judgement"
-source = "https://radioinsight.com/blogs/243230/about-artist-separation-again/ (search extract)"
+source = "DJAI-539"
+own = "All of it."
 
 [[entry]]
 id = "sets.sure-and-new"
@@ -497,7 +506,7 @@ because = "DJs repeat that a good one plays what people want and a great one wha
 listen_for = "Would a stranger stay through the unknown song because of what came before it?"
 basis = "practice"
 source = "https://www.digitaldjtips.com/what-separates-good-from-great-djs/ and https://www.digitaldjtips.com/rock-the-dancefloor/how-to-programme-a-dj-set/"
-limit = "A trough is one song (DJAI-072)."
+limit = "Short dips only, no long decline (DJAI-072)."
 
 [[entry]]
 id = "sets.read-the-floor"
@@ -505,12 +514,13 @@ stages = ["set"]
 symptoms = ["set_flat", "energy_drop", "set_fatigue"]
 when = "People are in front of the DJ."
 unless = ""
-do = "Watch patterns, not single faces: who dances, who watches, feet and heads at the edge, whether people come closer. Half empty: play for those already dancing. Full: play for the edges, so that everybody gets a turn. When two or three choices in a row miss, go back to a known rhythm or voice."
+do = "Watch patterns, not single faces: who dances, who watches, whether people come closer. Half empty: play for those already dancing. Full: play for the edges, so that everybody gets a turn. When two or three choices in a row miss, go back to a known rhythm or voice."
 because = "Over 600 DJs asked what makes one great named this first. A plan is a start; the floor corrects it."
 listen_for = "Leave the booth for one long track and ask what you would want to hear next."
 basis = "practice"
 source = "https://www.digitaldjtips.com/what-separates-good-from-great-djs/ and https://virtualdj.com/articles/club-set-preparation-checklist"
 setting = "live"
+own = "Leaving the booth for one long track."
 
 [[entry]]
 id = "sets.warm-up"
@@ -537,6 +547,7 @@ listen_for = "At the half way point: how many of the best five are still in the 
 basis = "practice"
 source = "https://www.digitaldjtips.com/why-djing-is-like-sex-or-when-to-play-your-best-tunes/ and https://www.digitaldjtips.com/rock-the-dancefloor/how-to-play-bar-club-and-mobile-gigs/ and https://djtechtools.com/2010/07/25/the-time-line-of-a-dance-floor/"
 setting = "live"
+limit = "Our mixes climb to the end: the strongest song is last (DJAI-059)."
 
 [[entry]]
 id = "sets.whole-night"
@@ -558,22 +569,25 @@ symptoms = ["set_sameness", "set_flat", "set_fatigue"]
 when = "Several songs in a row were close in tempo, style and key, and the energy begins to sag."
 unless = "The run still climbs."
 do = "Change one of the three on purpose, with a song people know. Then stay with the new colour for a few songs."
-because = "Likeness carries a mood until it tires; a change made for a reason wakes it, a random one does not. That one change is enough is our own reading."
+because = "Likeness carries a mood until it tires; a change made for a reason wakes it, a random one does not."
 listen_for = "Did the last three songs feel like one?"
 basis = "practice"
 source = "https://www.digitaldjtips.com/rock-the-dancefloor/how-to-programme-a-dj-set/ and https://www.digitaldjtips.com/know-what-to-play-next/"
+own = "Staying with the new colour for a few songs, and changing only one."
+limit = "Within 10 BPM (DJAI-053)."
 
 [[entry]]
 id = "sets.words-for-the-moment"
 stages = ["set"]
 symptoms = ["wrong_neighbour", "dull"]
-when = "Two orders are equal, or a place in the set needs a meaning."
-unless = "The words are not surely known, or the reason for the mix is not known."
+when = "A place in the set needs a meaning, or two orders are equal in every other way."
+unless = "The words are not surely known."
 do = "Let the words decide: a song that says what the moment is, or answers the one before. Put it where the words can be heard."
-because = "Teachers call this the point where a DJ beats an automatic playlist."
+because = "One teacher calls this the point where a DJ beats an automatic playlist."
 listen_for = "Would someone smile at the line?"
 basis = "practice"
 source = "https://www.digitaldjtips.com/rock-the-dancefloor/how-to-programme-a-dj-set/"
+own = "The answer to the song before, and the place where the words are heard."
 
 [[entry]]
 id = "sets.risk-with-a-way-back"
@@ -586,6 +600,7 @@ because = "A risk is forgiven when the return is strong. In a finished mix the r
 listen_for = "If the odd song fails, does the next one mend it?"
 basis = "practice"
 source = "https://www.digitaldjtips.com/rock-the-dancefloor/how-to-programme-a-dj-set/ and https://www.digitaldjtips.com/rock-the-dancefloor/how-to-play-bar-club-and-mobile-gigs/"
+own = "Placing it after songs that have worked."
 
 [[entry]]
 id = "sets.background-in-cycles"
@@ -607,7 +622,7 @@ stages = ["set"]
 symptoms = ["wrong_neighbour", "set_flat"]
 when = "One list for several generations."
 unless = "The list has one era only."
-do = "Early the music of the oldest, the newest last. A simple way is to move through the years. Count back to when most of them first went dancing."
+do = "Early the music of the oldest, the newest last. A simple way is to move through the years: take the year when the oldest larger group first went dancing and bring music from there up to today."
 because = "The older guests dance first and leave first; everyone hears their own time."
 listen_for = "How long does each age wait for its first song?"
 basis = "practice"

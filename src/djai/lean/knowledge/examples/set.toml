@@ -25,7 +25,7 @@ turns_on = "Whether parting them opens a tempo gap."
 changes_if = "they answer each other by a shared word or feel, or parting them needs a cut."
 entries = ["sets.same-singer-apart", "sets.weigh-tempo-energy-key"]
 basis = "judgement"
-source = "https://radioinsight.com/blogs/243230/about-artist-separation-again/ (search extract)"
+source = "docs/KNOWLEDGE-SENIOR-20261227.md"
 
 [[example]]
 id = "set.two-tempo-groups"
@@ -43,10 +43,10 @@ source = "docs/TRANSITION-STUDY.md (section 5)"
 [[example]]
 id = "set.peaks-in-a-row"
 fits = { set_fatigue = true, songs = [10, 999] }
-situation = "Three of the strongest songs follow each other with more to come."
+situation = "In a set of ten songs or more, three of the strongest follow each other with more to come."
 options = ["one roomier song between, strongest kept for the end", "spread them evenly", "leave them"]
 pick = "one roomier song between, strongest kept for the end"
-because = "Peaks side by side become one block. One short rest and the next lift is felt again."
+because = "Peaks side by side become one block. The teacher plans several lower stretches over a night; one roomier song is our measure for a mix."
 turns_on = "Whether something bigger is still to come."
 changes_if = "the set ends there: then the run is the finale."
 entries = ["sets.waves-in-a-long-set", "sets.hold-something-back"]
@@ -102,8 +102,8 @@ because = "The first song must give a pulse and leave room above it."
 turns_on = "Pulse in the first bars, and room to climb."
 changes_if = "the customer named it as the first."
 entries = ["sets.opening-song", "sets.hold-something-back"]
-basis = "practice"
-source = "https://www.redbullmusicacademy.com/lectures/laurent-garnier-lecture/ (search extract)"
+basis = "judgement"
+source = "docs/KNOWLEDGE-SENIOR-20261227.md"
 
 [[example]]
 id = "set.weak-end"

@@ -9,7 +9,7 @@ options = ["regular", "short_blend", "quick_cut", "filter_fade"]
 pick = "regular"
 because = "The voice leads, the new drums and tune arrive under it, and the bass changes owner slowly. Nothing here needs help."
 turns_on = "A sung chorus to follow while the next song arrives."
-changes_if = "the grid of one song is not sure (then a cut on beat 1), or nothing is sung in the last bars (then a shorter join)."
+changes_if = "the grid of one song is not sure (then a cut on beat 1), or nothing is sung in the last bars (then the leaving melody steps back)."
 entries = ["transitions.regular-first", "transitions.intro-under-a-voice", "transitions.doing-nothing"]
 basis = "owner"
 source = "DJAI-521"
@@ -98,7 +98,7 @@ fits = { relation = ["half", "double"], same_meter = true, gap_bpm = [0, 10.05] 
 situation = "One song runs at about half the other's tempo."
 options = ["regular, counted in each song's own bars", "quick_cut", "tempo_cut"]
 pick = "regular, counted in each song's own bars"
-because = "The pulses meet without stretching. Phrases must end together, so four slow bars stand against eight fast ones."
+because = "The pulses meet after a small stretch. Phrases must end together, so four slow bars stand against eight fast ones."
 turns_on = "Whether the two grooves agree, not only the numbers."
 changes_if = "the backbeats argue: then a cut on the 1, where the change of feel is the effect."
 entries = ["transitions.half-double-time", "groove.swung-over-straight"]
@@ -116,7 +116,7 @@ turns_on = "The metre."
 changes_if = "a neighbour in the same metre is free: better solved in the order."
 entries = ["groove.six-eight-and-waltz-do-not-blend", "floors.turkish-nine"]
 basis = "judgement"
-source = "https://djcoursesonline.com/dj-blog/2022/9/16/djing-odd-time-signatures (search extract)"
+source = "DJAI-521"
 
 [[example]]
 id = "mix.grid-unsure"

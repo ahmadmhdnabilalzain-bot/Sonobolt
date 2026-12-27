@@ -7,10 +7,10 @@ fits = { minutes = [12, 16], flat_out = true }
 situation = "A 15 minute competition set runs at full force from the first minute to the last."
 options = ["a calmer section around minute 10, then the finale", "shorten it", "put the best trick first"]
 pick = "a calmer section around minute 10, then the finale"
-because = "Nobody can take full force for 15 minutes; after a breath the ending lifts again."
+because = "Four Color Zack advises a breath for the listener around minute 10; after it the last five minutes lift again."
 turns_on = "Whether anything still rises in the last third."
 changes_if = "the format is a 90 second round: then there is no time for a rest."
-entries = ["showcase.sections-with-energy", "showcase.judged-3style", "showcase.cut-and-polish"]
+entries = ["showcase.sections-with-energy", "showcase.cut-and-polish"]
 basis = "practice"
 source = "https://djtechtools.com/2015/02/19/four-color-zack-interview-red-bull-thre3style-world-champion-judge/"
 
@@ -23,9 +23,9 @@ pick = "cut on the word, on the beat"
 because = "The word is the reason for the change, so tempo and key need not match."
 turns_on = "The word is understood in both songs at the first hearing."
 changes_if = "the word is buried in one of them: use a clean voice of it, or drop the idea."
-entries = ["showcase.wordplay-kinds", "transitions.wordplay", "transitions.cut-on-the-one"]
+entries = ["transitions.wordplay", "transitions.cut-on-the-one"]
 basis = "judgement"
-source = "https://musicbydjnelson.wordpress.com/2018/08/01/wordplay-transitions/ (search extract)"
+source = "docs/TRANSITION-STUDY.md (section 6)"
 
 [[example]]
 id = "showcase.melody-from-notes"
@@ -34,7 +34,7 @@ situation = "The song that plays has single clear notes, and the next one a tune
 options = ["play the coming tune from those notes, then drop the song", "announce it with a riser", "juggle the intro"]
 pick = "play the coming tune from those notes, then drop the song"
 because = "The listener recognises the tune before the song is there; that is the reward."
-turns_on = "The tune is named within two to four bars."
+turns_on = "The tune is named within a few bars; how many is our own guess."
 changes_if = "the notes would have to be bent far, or the tune is little known: then leave it."
 entries = ["showcase.tone-play-how", "transitions.tone-play", "showcase.simple-enough-to-follow"]
 basis = "practice"
@@ -69,15 +69,15 @@ source = "https://djlifemag.com/2024/10/dj-knockers-my-dmc-journey-interview/"
 [[example]]
 id = "showcase.three-genres"
 fits = { minutes = [10, 16], genres = [1, 2] }
-situation = "The set shows great skill but stays in one or two genres, while the format asks for three."
-options = ["change the material: a third world joined by an audible link", "add a third song at the end", "more scratching"]
-pick = "change the material: a third world joined by an audible link"
-because = "Originality and the choice of songs carry 60 of 100 points there; skill carries 25."
-turns_on = "How the points are shared."
+situation = "A set for the DMC Open shows great skill but stays in one or two genres; the format asks for a solid mixture of genres, eras and tempos."
+options = ["change the material: another genre and era, joined by an audible link", "add one song at the end", "more scratching"]
+pick = "change the material: another genre and era, joined by an audible link"
+because = "The mixture is what the format asks to see; more of the same skill does not supply it."
+turns_on = "What the rules of the format ask for."
 changes_if = "the contest judges turntablism only."
-entries = ["showcase.judged-3style", "showcase.three-genres-with-a-reason", "showcase.idea-before-skill"]
+entries = ["showcase.judged-dmc", "showcase.idea-before-skill"]
 basis = "judgement"
-source = "https://www.redbull.com/mea-en/events/red-bull-3style-lebanon-finals/red-bull-3style-lebanon---international-champions (search extract)"
+source = "https://www.dmcdjchamps.com/open"
 
 [[example]]
 id = "showcase.mashup-reveal"

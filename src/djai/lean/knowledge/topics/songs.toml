@@ -35,6 +35,7 @@ because = "The owner heard a calm song placed after a wild one because the energ
 listen_for = "Compare with a neighbour in the ranking: would you really call this one the livelier of the two?"
 basis = "owner"
 source = "DJAI-071 and docs/PRODUCER-KNOWLEDGE.md (section 3)"
+own = "The recipe. He only heard the result: a calm song after a wild one."
 
 [[entry]]
 id = "songs.section-names-are-guesses"
@@ -55,9 +56,9 @@ stages = ["set", "intro", "mix"]
 symptoms = ["instrumental_start", "too_long"]
 when = "The song has no singing."
 unless = "A voice is there but was missed: check the vocal stem before believing it."
-do = "Accept it like any other. Enter at its start or its first full-groove phrase after the 8 bars, and leave at the end of a whole phrase. In the order treat it as a rest for the ear between voices; two or three in a row can work when each has its own tune or groove."
+do = "Accept it like any other. Enter at its start or its first full-groove phrase after the 8 bars, and leave at the end of a whole phrase. In the order, space the sung songs among the instrumentals, so that each voice becomes a moment."
 because = "There is no verse to wait for. Ferry Corsten plays a couple of instrumentals, a vocal, then instrumentals again, so that each voice becomes a moment."
 listen_for = "Is there a tune or groove that carries it alone for its whole turn?"
 basis = "owner"
 source = "DJAI-471, DJAI-478 and https://www.digitaldjtips.com/how-to-choose-tracks-ferry-corsten/"
-own = "The number in a row."
+own = "The place in the order: it is the teacher's, not the owner's."

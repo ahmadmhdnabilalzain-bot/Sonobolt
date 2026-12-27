@@ -12,6 +12,7 @@ listen_for = "Does the first word land as an arrival? If the floor seems to stop
 basis = "practice"
 source = "https://www.soundonsound.com/techniques/mix-rescue-strong-arrangements and https://www.izotope.com/en/learn/vocal-production-tips-6-ways-to-create-magic-vocal-moments"
 limit = "Never full silence (DJAI-405)."
+own = "When the parts return, starting with the smallest drop, and why it works."
 
 [[entry]]
 id = "vocals.fill-into-the-voice"
@@ -31,12 +32,13 @@ id = "vocals.reverse-reverb-lead-in"
 stages = ["intro", "effects"]
 symptoms = ["voice_sudden"]
 when = "A gap stands before the first word and the voice should grow into it."
-unless = "Drums or other parts fill that gap (the swell is not heard), the word comes from a poor stem (the swell magnifies its artefacts), or the effect was already used in this set. A preset gated 'reverse' is a different sound."
+unless = "Drums or other parts fill that gap (the swell is not heard), the word comes from a poor stem (the swell magnifies its artefacts), or the effect was already used in this set."
 do = "Make the swell from the first word itself: reverse it, add a full-wet reverb, reverse the reverb and set its peak on the word's start. Begin with a medium room near 1.5 s decay; long tails build too slowly. Filter and fade it in."
 because = "The swell is made of the coming word, so it prepares that voice and not some other sound."
 listen_for = "It should rise into the word with no gap and no double start, and nobody should name it as an effect on a second listen."
 basis = "practice"
-source = "https://musicradar.com/how-to/reverse-reverb and https://www.soundonsound.com/techniques/creating-reverse-reverb"
+source = "https://www.musicradar.com/how-to/reverse-reverb and https://www.soundonsound.com/techniques/creating-reverse-reverb"
+own = "The remarks on poor stems and on using it once."
 
 [[entry]]
 id = "vocals.pickup-and-breath-stay"
@@ -55,13 +57,14 @@ own = "To cut before the breath and to turn a loud breath down. The document onl
 id = "vocals.early-is-normal"
 stages = ["intro", "mix", "analysis"]
 symptoms = ["phrase_out_of_step", "cut_phrase", "beat_one", "intro_end"]
-when = "A voice onset falls a little before a strong beat, mostly beat 1 or 3."
-unless = "Rap, which sat later in the same study. The study covers duple-meter popular songs, mostly Western; it says nothing about how far ahead a given singer goes."
+when = "A voice onset falls a little beside a strong beat."
+unless = "The singer really enters on another beat."
 do = "Treat the onset as belonging to the coming beat. Do not move the grid, the loop or the cut to the onset."
-because = "Across 88,357 separated vocal tracks singers tended to arrive ahead of the beat."
+because = "Singers often place an onset slightly before or after the beat; research on finding vocal onsets has to allow for it."
 listen_for = "Count along: the stressed syllable, not the first sound, should meet the beat."
-basis = "measured"
-source = "https://reference-global.com/article/10.5334/tismir.278 (search extract)"
+basis = "practice"
+source = "https://arxiv.org/pdf/1707.06163v1"
+own = "What to do about it."
 
 [[entry]]
 id = "vocals.second-half-onset-is-pickup"
@@ -72,7 +75,7 @@ unless = "The stressed words really do fall in that bar and the song's phrase st
 do = "Count the next bar as the start of the line and let the pickup sound over the last intro bar."
 because = "Counting the pickup as bar 1 puts every later phrase one bar early."
 listen_for = "The intro's eighth bar ends and the line's strong word falls on the next 1."
-basis = "owner"
+basis = "judgement"
 source = "DJAI-054 and DJAI-016"
 own = "The threshold of half a bar is our engine's way of keeping the pickup; his words are that the song starts with the voice and that the pickup stays."
 
@@ -93,13 +96,14 @@ own = "Not to quantise it and where to cut. The study only describes how singers
 id = "vocals.lead-phrase-lands-on-one"
 stages = ["intro", "mix", "analysis"]
 symptoms = ["phrase_out_of_step", "cut_phrase"]
-when = "Indian music where a phrase builds through the end of a cycle and arrives on its first beat (sam)."
+when = "Indian music in which the refrain's first phrase (mukhda) arrives around the first beat of the cycle (sam)."
 unless = "A mukhda in the song-form sense is simply the opening line and may sit elsewhere. Definitions differ between schools."
 do = "Keep the whole run-up together with the beat it lands on. A loop or cut that starts at the bar line must not strip the run-up from its arrival."
-because = "The run-up and the arrival are one phrase, even across the bar line."
+because = "In a study of Hindustani recordings the mukhda is recognised by its words around the sam. Run-up and arrival are one phrase, even across the bar line."
 listen_for = "Every run-up you hear resolves; none ends in the air."
 basis = "practice"
-source = "https://digitabla.com/reference/compositional-forms/mukhra-mohra/ (search extract) and https://www.swarganga.org/glossary/46/Mukhda (search extract)"
+source = "https://archives.ismir.net/ismir2015/paper/000170.pdf"
+own = "All of the advice on loops and cuts."
 
 [[entry]]
 id = "vocals.stretched-line-moves-the-cut"
@@ -144,7 +148,7 @@ stages = ["mix", "effects"]
 symptoms = ["loop_seam", "clicks"]
 when = "No clean gap exists near the wanted join."
 unless = "The voice is exposed with no drums under it."
-do = "Move the join onto a loud kick or snare."
+do = "Place the join at a loud kick or snare, the cut itself just before its attack."
 because = "A strong transient masks a small edit."
 listen_for = "Listen at the join with and without the drums muted; with them it should vanish."
 basis = "practice"
@@ -174,6 +178,7 @@ because = "Voices that take turns by phrase read as one arrangement."
 listen_for = "No half sentence on either side."
 basis = "practice"
 source = "https://www.mixgraph.io/learn/vocal-mixing-guide"
+own = "The exception for a hard chop."
 
 [[entry]]
 id = "vocals.singing-up-to-the-seam-is-normal"
@@ -198,8 +203,8 @@ do = "Use the same or a compatible key and a tempo within about 5 BPM, take the 
 because = "Off-key acapellas are heard at once, and a second tune competes with the sung one."
 listen_for = "Hold the longest sung note against the chords; check the line still sits on the beat after 8 bars."
 basis = "practice"
-source = "https://www.digitaldjtips.com/how-to-dj-with-acapellas/ and https://www.musicradar.com/tuition/tech/22-mash-up-tips-33726"
-own = "The exceptions for drums and rap."
+source = "https://www.digitaldjtips.com/how-to-dj-with-acapellas/ and https://www.musicradar.com/tuition/tech/22-mash-up-tips-33726 and https://blog.pioneerdj.com/?p=711"
+own = "That bars with drums only have nothing to clash."
 
 [[entry]]
 id = "vocals.make-room-under-the-voice"
@@ -207,11 +212,12 @@ stages = ["mix", "intro"]
 symptoms = ["too_full", "muddy"]
 when = "The words are hard to follow over a busy instrumental."
 unless = "The bed is already thin, or the clash is rhythm or key, which EQ will not cure."
-do = "Lower the instrumental's middle range a little instead of pushing the voice up; lower or mute the one part that fights it."
-because = "Room in the voice's range costs less than a louder voice."
+do = "Lower the instrumental's middle range a little; lower or mute the one part that fights the voice."
+because = "A part in the same range competes with the voice."
 listen_for = "Words readable at low volume on a phone speaker, and the groove keeps its weight."
 basis = "practice"
 source = "https://www.mixgraph.io/learn/vocal-mixing-guide and https://www.musicradar.com/tuition/tech/22-essential-arranging-tips-133898"
+own = "The exceptions."
 
 [[entry]]
 id = "vocals.judge-stems-in-the-mix"
@@ -224,6 +230,7 @@ because = "A stem only has to be clean enough for its setting."
 listen_for = "Watery or swimming tone, weak attacks, a ghost of the other part."
 basis = "practice"
 source = "https://www.soundonsound.com/techniques/case-study-evolving-world-stem-separation and https://www.soundonsound.com/reviews/acon-digital-remix"
+own = "The cases in which it is judged alone."
 
 [[entry]]
 id = "vocals.thin-or-watery-stem"
@@ -243,11 +250,11 @@ stages = ["intro"]
 symptoms = ["voice_leak", "stray_sound", "intro_vocal"]
 when = "The bars in front of verse 1 carry singing, called-out words or a faint remainder of a removed voice."
 unless = "The sound is verse 1 itself or its pickup, which must never lose its voice; check the lyric before removing anything."
-do = "Take out singing that is not verse 1. If a trace stays, clean it again or use cleaner stems; only then take other bars of the song."
+do = "Take out singing that is not verse 1. If a trace stays, clean it again or use cleaner stems, then try other bars of the same opening; other bars of the song only when the opening cannot be saved."
 because = "A ghost voice in an instrumental intro is heard as a fault and clashes with the outgoing singer."
 listen_for = "Play the eight bars loud and alone: no syllable, breath or echo of a word."
 basis = "owner"
-source = "DJAI-489 and DJAI-504"
+source = "DJAI-489, DJAI-504, DJAI-481 and DJAI-484"
 cases = ["Accepted after a faint leftover voice was removed."]
 own = "The order of the cures."
 
@@ -257,11 +264,12 @@ stages = ["mix", "effects"]
 symptoms = ["dull", "effect_unmotivated", "effect_too_loud"]
 when = "A line ends and about two beats or more of space follow it."
 unless = "The next line starts at once, the word is mid-phrase, or the same throw was used at the last change."
-do = "Send only that last word to a tempo-synced delay, between an eighth and a half note by how long the gap is, with repeats that die inside the gap. Lower send for a quiet throw."
-because = "The echo answers the singer in the space instead of washing over the next words."
+do = "Raise the send to a tempo-synced delay only at the end of that line, between an eighth and a half note by how long the gap is, with repeats that die inside the gap. Lower send for a quiet throw."
+because = "John Walden automates the send at the end of each phrase that should echo; Robert Orton caught one word at the end of a chorus line with a half-note delay. The echo then answers the singer instead of washing over the next words."
 listen_for = "The next line's first word is clean; the repeats sit on the beat."
-basis = "vendor"
-source = "https://www.puremix.com/blog/chris-lord-alge-delay-throw-vocals (search extract)"
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/cubase-vocal-delay-treatments and https://www.soundonsound.com/techniques/creating-using-custom-delay-effects"
+own = "The two beats of space, choosing the length by the gap, and the exceptions."
 
 [[entry]]
 id = "vocals.keep-repeats-behind"

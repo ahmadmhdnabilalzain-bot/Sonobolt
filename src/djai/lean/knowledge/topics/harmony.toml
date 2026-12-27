@@ -5,7 +5,7 @@ id = "harmony.drums-have-no-key"
 stages = ["mix"]
 symptoms = ["key_clash"]
 when = "A clash is predicted from the two songs' keys but one side of the overlap is drums or percussion only."
-unless = "The drums are tuned (long 808 notes, pitched toms, tonal percussion) or a voice is sung or chanted over them."
+unless = "The drums are tuned (long 808 notes, pitched toms, tonal percussion) or a voice is sung over them."
 do = "Judge only the bars that actually overlap. With tonal material on one side only, ignore the key label and choose by rhythm and energy."
 because = "Without two pitched parts at once there is nothing to clash."
 listen_for = "Any sustained note from the drum side that disagrees with the other song."
@@ -20,10 +20,11 @@ symptoms = ["key_clash"]
 when = "A key label or wheel distance is about to decide a pairing."
 unless = "Short simple electronic excerpts were tested; the figures do not carry to every style."
 do = "Treat the label as a way to shortlist. Judge the actual overlapping bars by their notes or by ear, and doubt a single global key where the song modulates."
-because = "One label cannot say which chords and notes sound during the join. In a listening study on 20 excerpts an alignment by roughness was rated at least as well as one by key."
+because = "One label cannot say which chords and notes sound during the join. In a listening study with trained musicians, 20 excerpts matched by least roughness were rated more pleasant than when matched by key."
 listen_for = "Compare the held notes of both songs at the handover, not their names."
 basis = "measured"
-source = "https://mdpi.com/2076-3417/6/5/123 (search extract)"
+source = "https://www.mdpi.com/2076-3417/6/5/123"
+own = "To shortlist by label, and to judge the bars that overlap."
 
 [[entry]]
 id = "harmony.compatible-moves"
@@ -36,7 +37,7 @@ because = "Those keys share nearly all their notes."
 listen_for = "A held vocal note that turns sour against the incoming chord."
 basis = "practice"
 source = "https://www.digitaldjtips.com/the-ultimate-guide-to-keymixing-for-djs/"
-own = "A short or percussive join for the remaining distances."
+own = "The stricter line for the remaining distances."
 
 [[entry]]
 id = "harmony.wheel-match-can-still-clash"
@@ -140,7 +141,7 @@ because = "Sustained pitches give the ear time to compare; short and noisy sound
 listen_for = "Wince points on long vowels and pads; if none, the label alone is not a reason to change the plan."
 basis = "vendor"
 source = "https://blog.pioneerdj.com/?p=711"
-own = "The list of exposed material and the reason."
+own = "The list of exposed material, percussive hooks and the reason."
 
 [[entry]]
 id = "harmony.vocals-and-rap"
@@ -158,14 +159,14 @@ source = "https://blog.pioneerdj.com/?p=711"
 id = "harmony.shift-small"
 stages = ["mix"]
 symptoms = ["key_clash", "sounds_artificial"]
-when = "Transposing a song to fit another. In 24,202 tracks played in house and trance mixes only 2.5 percent were transposed, and 94.3 percent of those by one semitone."
+when = "Transposing a song to fit another. In 24,202 tracks played in DJ mixes, mostly house and trance, only 2.5 percent were transposed, and 94.3 percent of those by one semitone."
 unless = "Another genre or a deliberate pitch effect."
 do = "Leave pitch alone by default. If a shift is earned, try one semitone first and keep it only if the rub clearly goes."
 because = "So seldom do DJs shift, and then by the smallest step."
 listen_for = "Before and after on the sung line, not only on the pads."
 basis = "judgement"
 source = "https://arxiv.org/pdf/2008.10267"
-own = "The advice; counted is only what DJs do."
+own = "The advice, and that the method may have missed some shifts."
 
 [[entry]]
 id = "harmony.shift-limit"
@@ -199,24 +200,24 @@ symptoms = ["key_clash", "harsh", "wrong_neighbour"]
 when = "Two songs carry the same key label but still sound sour together, common with old recordings or sped-up uploads."
 unless = "The difference is too small to hear against drums, or only one side holds pitched notes."
 do = "Measure each song's tuning offset from concert pitch before judging the keys. The engine cannot retune a song: from about 25 cents apart (our own line, not heard) put songs tuned alike side by side, or the odd one first or last."
-because = "A part of a semitone between songs sounds mistuned even when the key matches; the study's consonance search used eighth-semitone steps for this reason."
+because = "A part of a semitone between songs sounds mistuned even when the key matches."
 listen_for = "Slow beating or a chorus-like waver on held notes."
-basis = "measured"
-source = "https://mdpi.com/2076-3417/6/5/123"
-own = "The line at 25 cents."
+basis = "judgement"
+source = "https://www.mdpi.com/2076-3417/6/5/123"
+own = "Measuring the offset, the line at 25 cents, the order, and the exceptions."
 
 [[entry]]
 id = "harmony.maqam-no-wheel"
 stages = ["mix", "analysis", "genre"]
 symptoms = ["key_clash", "sounds_artificial"]
 when = "A song uses maqam intervals: some notes sit between the piano's semitones, and their exact pitch differs by maqam, region and period."
-unless = "Much modern Arabic pop uses only equal-tempered notes and can be treated normally; language alone does not say which."
+unless = "Some maqamat have no quarter tones and can be played on a piano, though without their finer detail; language alone does not say which."
 do = "Do not assign a major or minor wheel key, and do not correct or round the in-between notes. Say the key is unsupported and judge by the tonic and by ear."
-because = "Rounding to semitones changes the mode's character, and a Western chord laid over it can sit between right and wrong."
+because = "Rounding to semitones changes the mode's character."
 listen_for = "A third or second that sounds 'between'; chords or synths from the other song making it sound out of tune."
 basis = "vendor"
 source = "https://en.wikipedia.org/wiki/Arabic_maqam (search extract)"
-own = "The advice, and that much modern Arabic pop is equal-tempered."
+own = "The advice."
 
 [[entry]]
 id = "harmony.maqam-join"
@@ -228,8 +229,8 @@ do = "Meet on percussion, or keep the other side's pitched parts out until the m
 because = "Maqam colours and microtones do not map onto Western major and minor keys."
 listen_for = "The singer sounding off against a pad or bass that was fine in its own song."
 basis = "practice"
-source = "https://www.digitalrenaissance.education/magazine/mixing-techniques-every-dj-in-the-uae-should-master (search extract)"
-own = "A drone or bass on the tonic."
+source = "https://www.digitalrenaissance.education/magazine/mixing-techniques-every-dj-in-the-uae-should-master"
+own = "Waiting for the end of the phrase, a drone or bass on the tonic, the exception, and what to listen for."
 
 [[entry]]
 id = "harmony.dip-the-melody"

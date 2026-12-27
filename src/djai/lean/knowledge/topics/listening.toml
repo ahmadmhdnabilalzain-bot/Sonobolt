@@ -7,10 +7,11 @@ symptoms = ["dull", "too_long", "energy_drop", "abrupt_change", "intro_end"]
 when = "First listen to a finished file, before any looping, soloing or meter."
 unless = "A meter already shows a hard fault: fix that first, then listen fresh."
 do = "Play it from the top into the song without stopping. Note where attention drifts or something pulls, then go back to those places."
-because = "A listener hears it once, in time. Problems of flow and interest do not show in a looped bar."
+because = "Neil Rogers knows that a mix is nearly done when he feels more like a listener enjoying it than an engineer shaping it. Flow and interest do not show in a looped bar."
 listen_for = "A place where you stop following the music, or start to wait."
 basis = "practice"
-source = "https://www.izotope.com/en/learn/how-to-know-mix-is-done"
+source = "https://www.soundonsound.com/sound-advice/how-finish-mix"
+own = "Making it the first pass, and going back to the places afterwards."
 
 [[entry]]
 id = "listening.faults-then-taste"
@@ -21,8 +22,9 @@ unless = "The genre wants a harsh or loose sound: then it is no fault. The grid 
 do = "Pass one: only what bothers or pulls you out (timing, tuning, a hidden word, a broken groove). Pass two: interest and feeling. Do not let pass two hold the file back while pass one is open."
 because = "A fault has a place and a fix that can be checked. A taste note has many answers and can go on for ever."
 listen_for = "Can you point to the bar and say what is wrong? If not, treat it as taste."
-basis = "practice"
-source = "https://www.izotope.com/en/learn/how-to-know-mix-is-done"
+basis = "judgement"
+source = "https://www.izotope.com/en/learn/how-to-know-mix-is-done (not readable)"
+own = "All of it."
 
 [[entry]]
 id = "listening.headphone-glitch-pass"
@@ -55,11 +57,12 @@ stages = ["intro", "mix", "mastering"]
 symptoms = ["too_empty", "intro_bass", "too_full", "voice_leak"]
 when = "The file may be judged or played on a phone, a small box or a car."
 unless = "Do not set tone or bass level from a tiny speaker: it shows balance of parts better than frequency balance."
-do = "Play it on a small or consumer speaker and check that every key part, the bass line included, can still be followed."
-because = "Small speakers cannot play the low end; a bass with nothing above it disappears."
+do = "Play it on a small or consumer speaker and check that every key part can still be followed."
+because = "A tiny speaker is good for judging how the parts balance, and it shows whether the bass line is still there for someone without low end."
 listen_for = "Kick and bass still readable, and no one part suddenly on top."
 basis = "practice"
-source = "https://www.soundonsound.com/techniques/tips-help-your-mix-translate"
+source = "https://www.soundonsound.com/techniques/tips-help-your-mix-translate and https://www.soundonsound.com/sound-advice/10-essential-mix-checks"
+own = "Checking the bass line this way."
 
 [[entry]]
 id = "listening.level-match-before-compare"
@@ -68,10 +71,11 @@ symptoms = ["intro_level", "loudness", "dull", "harsh", "muddy", "sounds_artific
 when = "Comparing two versions, or a version with a reference or the source song."
 unless = "Level is the thing being judged (intro against song, final loudness): measure it instead of matching it away."
 do = "Match loudness first, then compare. Turn the louder one down."
-because = "The standard matches the loudness of test excerpts. That an unmatched comparison favours the louder one is our own addition."
+because = "An international standard for listening tests fixes the loudness of its excerpts beforehand, so that nobody judges level by mistake."
 listen_for = "A preference that vanishes once the levels are equal was a level preference."
-basis = "standard"
+basis = "judgement"
 source = "https://www.itu.int/dms_pubrec/itu-r/rec/bs/R-REC-BS.1116-3-201502-I!!PDF-E.pdf"
+own = "Doing the same with two versions, turning the louder one down, and the exception."
 
 [[entry]]
 id = "listening.switch-fast-for-small-differences"
@@ -80,11 +84,11 @@ symptoms = ["muddy", "harsh", "dull", "intro_bass", "sounds_artificial", "stray_
 when = "Two versions differ only slightly."
 unless = "Flow, build and phrase feel need the whole passage, not a flick between two."
 do = "Line the two up and switch between them at the same moment of the music, repeating a short passage (about 10 to 25 s)."
-because = "Memory for sound over more than a few seconds is unreliable; small differences need the two side by side."
+because = "The standard calls long and medium-term memory for sound unreliable and asks for quick switching."
 listen_for = "A difference that you can find again after switching several times."
-basis = "practice"
+basis = "standard"
 source = "https://www.itu.int/dms_pubrec/itu-r/rec/bs/R-REC-BS.1116-3-201502-I!!PDF-E.pdf"
-own = "Using a rule for laboratory tests in everyday work."
+own = "Using a rule for laboratory tests in everyday work, and the exception."
 
 [[entry]]
 id = "listening.test-the-hardest-place"
@@ -93,11 +97,11 @@ symptoms = ["loop_seam", "abrupt_change", "voice_sudden", "cut_phrase", "voice_l
 when = "Choosing what to listen to closely, or which excerpt to give a reviewer."
 unless = "It does not replace one full run."
 do = "Take the most exposed places (each join, the bar before the switch, the sparsest bar) and hear each with a few bars of run-up."
-because = "A fault that exists shows first where the material is most exposed; an easy passage passes anything."
+because = "The standard uses only critical material, which stresses what is tested; without it differences go unnoticed."
 listen_for = "The join or switch heard with its run-up, not starting on it."
-basis = "practice"
+basis = "standard"
 source = "https://www.itu.int/dms_pubrec/itu-r/rec/bs/R-REC-BS.1116-3-201502-I!!PDF-E.pdf"
-own = "Which places those are in a DJ file: joins, the bar before the switch, the run-up."
+own = "Which places those are in a DJ file: joins, the bar before the switch, the run-up. Also the one full run."
 
 [[entry]]
 id = "listening.same-passage-against-reference"
@@ -106,10 +110,11 @@ symptoms = ["too_full", "too_empty", "dull", "muddy", "harsh", "intro_bass"]
 when = "Using a reference."
 unless = "No reference of the same style and purpose exists."
 do = "Compare like with like (intro with intro, chorus with chorus) at matched loudness, a few seconds each, switching straight over."
-because = "Long listening to one side lets the ear accept it; a quick switch shows the gap again."
+because = "Listening too long to the reference hides the big picture; flicking quickly between the two shows the difference in tone, dynamics and width."
 listen_for = "What the reference has that yours lacks, one element at a time."
-basis = "practice"
-source = "https://www.izotope.com/en/learn/13-tips-for-using-references-while-mixing"
+basis = "vendor"
+source = "https://www.musicradar.com/how-to/how-to-ab-against-commercial-reference-tracks-in-your-daw"
+own = "A few seconds each, and one element at a time."
 
 [[entry]]
 id = "listening.reference-gap-is-not-a-fault"
@@ -145,7 +150,8 @@ do = "Play it in over another record the way a DJ would, and check that the intr
 because = "An edit nearly always sounds fine alone; what it is for only happens with a second record running."
 listen_for = "Flams that grow, two basses, two tunes rubbing, a change landing off the other record's phrase."
 basis = "vendor"
-source = "https://djlearn.de/en/making-dj-edits (search extract)"
+source = "https://djlearn.de/en/making-dj-edits"
+own = "The exception, and the faults to listen for beyond an intro that is too short and a grid that slips."
 
 [[entry]]
 id = "listening.bounce-then-list"
@@ -166,10 +172,11 @@ symptoms = ["sounds_artificial", "effect_unmotivated", "dull"]
 when = "No named fault is left and changes continue."
 unless = "A measured check still fails."
 do = "Ship it when a full run holds nothing you want to change. If new changes make it no better, or an earlier render was better, go back to that one."
-because = "A file is never perfect; past a point each change trades one thing for another."
+because = "Neil Rogers: a point comes where tinkering no longer improves a mix and may damage it. A creative work has no right answer, so there is always more one could do."
 listen_for = "Version against version, blind if possible: if you cannot say which is newer and better, stop."
 basis = "practice"
-source = "https://tapeop.com/columns/end-rant/158"
+source = "https://www.soundonsound.com/sound-advice/how-finish-mix"
+own = "Going back to an earlier render, the blind comparison, and the exception."
 
 [[entry]]
 id = "listening.maker-is-not-the-judge"
@@ -178,10 +185,11 @@ symptoms = ["dull", "uneven", "too_full", "sounds_artificial"]
 when = "Whoever built a version is also asked whether it is good."
 unless = "The question is a measurable fault with a place."
 do = "Have another ear judge it: a reviewer with the same knowledge who hears the result before reading the maker's reasons, and is not told which version is new."
-because = "In a listening test of student and teacher mixes, 13 of 16 engineers rated their own mix above their average for other mixes of the same song."
+because = "In a listening test of student and teacher mixes, 13 of 16 engineers rated their own mix above their average for other mixes of the same song; the authors name several possible causes."
 listen_for = "A verdict that changes when the judge does not know which one was worked on."
 basis = "judgement"
 source = "DJAI-527 and https://joshreiss.github.io/documents/2015/DeMan%20Reiss%20-%20AES138.pdf"
+own = "Not telling the reviewer which version is new."
 
 [[entry]]
 id = "listening.phone-approval-scope"
@@ -202,7 +210,7 @@ symptoms = ["dull", "uneven", "sounds_artificial"]
 when = "Every check passes, or a rule and the ear disagree."
 unless = "A hard limit is broken: tempo, grid, level, clicks, a voice cut or doubled. No ear overrules those."
 do = "Treat the rules as the floor. For each song make several different candidates, weigh their facts, name what bothers, compare, and choose: nobody else will. A verdict on one song teaches about its situation; it does not become a rule for all songs."
-because = "The owner: songs cannot share one general rule for how their loop is made, and a rule fixed from one song spoils another. This is his latest word; an older one that every correction becomes a general rule gives way to it. He no longer hears each file, so the choice is the agent's."
+because = "The owner: songs cannot share one general rule for how their loop is made, and a rule fixed from one song spoils another. That narrows his older word that every correction becomes a rule: a verdict becomes knowledge with its context, not code. He no longer hears each file, so the choice is the agent's."
 listen_for = "Would you play this version, not only pass it?"
 basis = "owner"
 source = "DJAI-512, DJAI-533, DJAI-536, DJAI-510, DJAI-407 and DJAI-004"
@@ -214,11 +222,12 @@ stages = ["set", "mix"]
 symptoms = ["set_fatigue", "cut_phrase", "effect_too_loud", "uneven", "too_full"]
 when = "Going through a finished set or mix before it is let go."
 unless = ""
-do = "Check it against what DJ teachers name first in others: the big songs spent too early; a song brought in over a sung line or a breakdown; effects that cover the join instead of serving it; levels in the red; two basses; playing what the DJ likes instead of what this list needs."
-because = "Such faults come from habit, so the one who made the mix does not notice them. The list comes from teaching pages, not from interviews."
+do = "Check it against what teaching pages name as common: the strongest song too early; a join in the middle of a phrase instead of on the 1; levels in the red; two basses; playing what the DJ likes instead of what this list needs. We add effects that cover the join instead of serving it."
+because = "Such faults come from habit, so the one who made the mix does not notice them."
 listen_for = "Go through the list and name the worst place for each, or say that there is none."
 basis = "vendor"
-source = "https://www.djtoptips.com/dj-mistakes/ (search extract) and https://thedjplanet.com/25-dj-mistakes-to-avoid/ (search extract)"
+source = "https://djlearn.de/en/common-beginner-dj-mistakes"
+own = "The effects, and naming the worst place for each."
 
 [[entry]]
 id = "listening.clean-is-not-enough"
@@ -227,8 +236,8 @@ symptoms = ["dull", "set_flat", "set_sameness"]
 when = "Everything is in time and in tune, and nothing stays in the mind."
 unless = "A single join: it may be plain. This is asked of the whole set."
 do = "Ask what people would talk about afterwards. If there is nothing, look for it in the choice and the order, not in more effects."
-because = "Working DJs ask for clean mixing as a duty and praise choice, pacing and story: one of them says that great technique means nothing when the selection is wrong. A survey of over 600 DJs on what separates the great from the good did not have technique among its top answers."
+because = "Working DJs praise choice, programming and reading the room above technique; one of them says that great technique means nothing when the selection is wrong. A survey of over 600 DJs on what separates the great from the good did not have technique among its top answers."
 listen_for = "Tell someone about the set in one sentence. Is it about the songs?"
 basis = "practice"
 source = "https://www.attackmagazine.com/features/long-read/what-makes-a-great-dj/ and https://www.digitaldjtips.com/what-separates-good-from-great-djs/"
-own = "The question itself. The sources say that selection comes before technique."
+own = "What to do about it, and the question what people would talk about."

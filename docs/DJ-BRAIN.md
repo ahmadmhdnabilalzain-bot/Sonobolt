@@ -25,7 +25,7 @@ How he turns this into a choice (mentality text, worked examples, who wins a tie
 
 1. **Hard limits**, held by code. Neither the DJ nor the reviewer can pass them: 10 BPM between songs that blend; two voices never
    together; two full basses never together; overlap at most 8 bars; effects end on beat 1; exactly 8 bars before verse 1 and verse 1
-   whole; one exact tempo; the file checks on grid, gaps and clicks; -14 LUFS and -1 dBTP; no scratch in a customer's mix; no MC shouts;
+   whole; one exact tempo; the file checks on grid, gaps and clicks; -14 LUFS and -1 dBTP; no scratch before his turntable is shown to play what he writes (DJAI-555); no MC shouts;
    no section moved, repeated or cut out; no song over 2 minutes in a mix.
 2. **The owner's rules** in the pool (basis `owner`), the latest first. Followed unless the entry's own `unless` applies.
 3. **Measured, standard, practice, judgement**, in that order: advice to weigh against the song in hand (DJAI-512).
@@ -42,7 +42,7 @@ How he turns this into a choice (mentality text, worked examples, who wins a tie
 | 5 | **Leave** | chorus 2 and how sure it is, last word, phrase line | `mix`: transitions, vocals, phrasing | which phrase line, when the map is unsure | the end of a chorus; no word cut | the bar, and how sure | Built as a rule (`groove_deck.exit_bar`). **Missing:** a decision when the map is unsure (18 of 52 songs) |
 | 6 | **Join** | tempo gap, clash, entry level, voices, stems | `mix`: transitions, groove, harmony | first mixes: only details of the regular transition. Later: which technique | regular transition first (521); all limits above | facts, options, entries, choice, why | Chooser built as rules. `dj_mind.py` reads the whole list and compares versions by ear: being built, paused. **Missing:** a "regular only" switch |
 | 7 | **Effects** | tempo, lift, how the voice comes in, audibility | `effects`: effects | which riser or sweep, one or two bars | ends on 1; under the music; audible; no silence | which, and what it is for | Built as rules, sounds vary by preset. **Missing:** the DJ's choice |
-| 8 | **Scratch** | clean word or hit, key | `scratch`: scratching | nothing for customers | off until he approves a sound (438) | trials only | Built, off |
+| 8 | **Scratch** | clean word or hit, key | `scratch`: scratching | open since DJAI-555: like every other technique, no quota | not before an independent check of the finished file shows that his turntable plays what he writes | which figure, and why | Built, off |
 | 9 | **Level and tone** | LUFS, true peak, bass and bands around each join | `mastering`, `mix`: levels | nothing about level. How far to dip a band | -14 LUFS, -1 dBTP, measured, never by ear | what stayed under the level and why | Built as rules |
 | 10 | **Check** | file checks, critic, bar-to-bar level | all stages: listening | what bothers, which version is better, one more try | a failed hard check; the DJ may not approve his own work alone (527) | what was heard, bar by bar, and what was changed | Critic and `ear_audit` built; the exam shows the ear cannot judge one file alone, only compare two. **Missing:** the reviewer, spec below |
 

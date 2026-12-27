@@ -104,12 +104,11 @@ def test_craft_and_house_rules_can_be_asked_for_apart():
 
 def test_closed_and_live_craft_never_reaches_a_customers_mix_unasked():
     shut = {e.id for e in kn.pool() if e.closed or e.setting}
-    assert {"showcase.juggle-loop", "transitions.wedding-moments", "scratching.crab"} <= shut
+    assert {"showcase.quick-mix", "transitions.wedding-moments"} <= shut and "scratching.crab" not in shut
     for stage in set(kn.STAGES) - {"scratch"}:
         assert not shut & {e.id for e in kn.look_up(stage, limit=999, styles=kn.STYLES)}
-    assert "showcase.juggle-loop" in {e.id for e in kn.look_up("scratch", limit=999)}
-    assert "House limit: Closed (DJAI-438)" in kn.brief(kn.entries(["scratching.crab"])[0])
-    assert "closed for our mixes" in next(x for x in kn.catalogue().splitlines() if x.startswith("[scratching.crab]"))
+    assert "House limit: Closed (DJAI-521" in kn.brief(kn.entries(["showcase.quick-mix"])[0])
+    assert "closed for our mixes" in next(x for x in kn.catalogue().splitlines() if x.startswith("[showcase.quick-mix]"))
 
 
 def test_the_craft_speaks_without_house_rules():
@@ -128,7 +127,7 @@ def test_a_limit_belongs_to_craft_and_a_setting_is_live(tmp_path, line, says):
 def test_an_entry_on_one_witness_says_so():
     one, more = (next(e for e in kn.pool() if e.kind == "craft" and (e.witnesses == 1) is w) for w in (True, False))
     assert f"({one.basis}, one source; " in kn.brief([one]) and "one source" not in kn.brief([more])
-    assert all(e.witnesses for e in kn.pool())
+    assert all(e.witnesses or (e.basis == "judgement" and e.own) for e in kn.pool())
 
 
 def test_what_is_our_own_is_told_apart_from_the_source():
@@ -197,7 +196,7 @@ def test_the_latest_word_leads_where_rules_changed():
     assert kn.look_up("mix", "bass_clash")[0].basis == "owner"
     known = {e.id: e for e in kn.pool()}
     assert "all 8 bars" in known["groove.one-bass-swap-on-a-phrase"].do
-    assert "Do not play one in a customer's mix" in known["scratching.off-until-approved"].do
+    assert "DJAI-555" in known["scratching.off-until-approved"].source and "No quota" in known["scratching.off-until-approved"].do
     assert "exactly 8 bars" in known["intros.eight-bars-then-voice"].do
     assert "2 minutes" in known["sets.two-minutes-a-song"].do
 
@@ -262,3 +261,14 @@ def test_the_mentality_is_short_enough_to_be_read_every_time():
 def test_a_source_that_was_not_opened_says_so_and_never_stands_as_a_standard():
     extracts = [e for e in kn.pool() if "(search extract)" in e.source]
     assert extracts and all(e.basis != "standard" and "http" in e.source for e in extracts)
+
+
+def test_a_page_nobody_could_open_leaves_only_our_own_judgement():
+    unread = [e for e in kn.pool() if "(not readable)" in e.source]
+    assert unread and all(e.basis == "judgement" and e.own and e.witnesses == 0 for e in unread)
+
+
+def test_what_the_first_mixes_allow_is_said_once_and_only_beside_craft_about_joins():
+    cut, house = kn.entries(["transitions.cut-on-the-one"])[0], kn.entries(["transitions.regular-first"])[0]
+    assert kn.brief(cut * 2).count(kn.FIRST_MIXES) == 1 and kn.FIRST_MIXES not in kn.brief(house)
+    assert not any(e.limit.startswith("Only where the regular transition cannot be played") for e in kn.pool())

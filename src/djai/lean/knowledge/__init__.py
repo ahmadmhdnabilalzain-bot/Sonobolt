@@ -26,7 +26,8 @@ An entry is either a **house** rule (the owner's word) or **craft** (what the pr
 decision about a customer's mix, so craft that is closed or live stays out of it unless it is asked for: ``kind="craft"`` gives the
 whole craft and no house rule (DJAI-544). ``catalogue`` lists every entry and marks those.
 
-* a source that was only read as a search engine's extract, not opened, says ``(search extract)`` after the link
+* a source that was only read as a search engine's extract, not opened, says ``(search extract)`` after the link; one that nobody
+  could open says ``(not readable)``, and the entry is then our own judgement
 
 Two things sit beside the entries. ``mentality`` is one short text on how a senior DJ thinks, read before every decision. A worked
 example (``examples/<step>.toml``) is one situation with its options, the pick, what it turns on and what would change it;
@@ -47,6 +48,10 @@ MENTALITY = Path(__file__).parent / "mentality.md"
 STAGES = ("set", "intro", "mix", "effects", "scratch", "mastering", "analysis", "genre")
 OPTIONAL = {"styles", "cases", "limit", "setting", "own"}
 KINDS = ("craft", "house")
+OWN_PAGE = "docs/KNOWLEDGE-SENIOR-20261227.md"       # where reasoning of our own is listed: no witness
+FIRST_MIXES = ("The first mixes join every pair by the regular transition (DJAI-521). Craft below that joins songs another way, or adds "
+               "an effect to a join, is known but not in use, except where the regular transition cannot be played: over 10 BPM apart, "
+               "another metre or an untrusted grid (DJAI-304).")     # said once in ``brief`` instead of in every entry's ``limit``
 BASES = ("owner", "measured", "standard", "practice", "vendor", "judgement")
 SYMPTOMS = {
     "abrupt_change": "the sound world changes at once", "cut_phrase": "a melody, word or phrase is cut short",
@@ -101,9 +106,10 @@ class Entry:
 
     @property
     def witnesses(self) -> int:
-        """How many independent sources stand behind it: sites, documents of this repository, or the owner's word."""
-        sites = {h.removeprefix("www.") for h in re.findall(r"https?://([^/ ]+)", self.source)}
-        return len(sites) + len(set(re.findall(r"docs/[\w./-]+", self.source))) + ("DJAI-" in self.source)
+        """How many independent sources stand behind it: sites, documents of this repository, or the owner's word. A page nobody
+        could open, and the page where we write down our own reasoning, count for nothing."""
+        sites = {h.removeprefix("www.") for h in re.findall(r"https?://([^/ ]+)", re.sub(r"\S+ \(not readable\)", "", self.source))}
+        return len(sites) + len(set(re.findall(r"docs/[\w./-]+", self.source)) - {OWN_PAGE}) + ("DJAI-" in self.source)
 
     @property
     def closed(self) -> bool:
@@ -206,8 +212,10 @@ def entries(ids, limit: int = 12) -> tuple[list[Entry], list[str]]:
 
 
 def brief(entries: list[Entry]) -> str:
-    """The entries as text for a reviewing agent, each with how it is known, so that it can weigh and name them."""
-    return "\n\n".join(
+    """The entries as text for a reviewing agent, each with how it is known, so that it can weigh and name them. When there is craft
+    about joins among them, ``FIRST_MIXES`` stands in front."""
+    joins = any(e.kind == "craft" and {"mix", "effects"} & set(e.stages) for e in entries)
+    return (FIRST_MIXES + "\n\n") * joins + "\n\n".join(
         f"[{e.id}] ({e.basis}{', one source' * (e.kind == 'craft' and e.witnesses == 1)}; {e.source})\nWhen: {e.when}" + (f"\nUnless: {e.unless}" if e.unless else "")
         + f"\nDo: {e.do}\nBecause: {e.because}\nListen for: {e.listen_for}" + (f"\nOur own, not the source's: {e.own}" if e.own else "")
         + (f"\nHouse limit: {e.limit}" if e.limit else "")

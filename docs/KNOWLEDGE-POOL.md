@@ -43,7 +43,7 @@ entries out of a customer's mix and `catalogue` marks them; `kind="craft"` or `k
 2. Then search. Best first: measured studies and standards; books, manuals and articles by named engineers, producers and
    DJs; courses and maker documentation. Avoid content farms, listicles and pages that quote no one.
 3. Read the page before citing it. Where the network refuses the page, an entry may rest on a passage a search engine quotes from it: write
-   `(search extract)` after the link, never call it `standard`, and open the page as soon as it can be. Two independent sources beat one; if
+   `(search extract)` after the link, never call it `standard`, and open the page as soon as it can be. If nobody can open it, write `(not readable)`, basis `judgement`, and name in `own` what is ours. Two independent sources beat one; if
    good sources disagree, say so in `unless` or `when`.
 4. Write in your own words, short and plain. Never copy sentences, lyrics or tables.
 5. `basis`: `measured` (counted or tested; say on what in `because`), `standard` (published standard or maker specification),
