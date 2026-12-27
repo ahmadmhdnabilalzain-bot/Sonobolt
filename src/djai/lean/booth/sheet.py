@@ -45,6 +45,12 @@ def _chords(song: DeckSong) -> list[str]:
     return out
 
 
+def sung_rows(voice_db: np.ndarray) -> list[str]:
+    """One string a bar from the voice part's beat levels ``(bars, 4)``: ``x`` where the beat has voice."""
+    sung = (voice_db > np.percentile(voice_db, 95) - VOICE_UNDER_DB) & (voice_db > -55)
+    return ["".join("x" if v else "." for v in row) for row in sung]
+
+
 def measure(song: DeckSong) -> dict:
     """All numbers of the sheet, JSON-able."""
     beats = {p: _beats_db(song, stem) for p, stem in PARTS.items()}
@@ -53,12 +59,11 @@ def measure(song: DeckSong) -> dict:
     for p, db in beats.items():
         bar = 10 * np.log10((10 ** (db / 10)).mean(1))
         steps[p] = np.where(bar < -65, 0, np.clip(np.ceil(9 - (bar.max() - bar) / 3), 0, 9)).astype(int).tolist()
-    voice = beats["voice"]
-    sung = (voice > np.percentile(voice, 95) - VOICE_UNDER_DB) & (voice > -55)
+    sung = sung_rows(beats["voice"])
     key = estimate_key({k: song.read(k, 0, len(song.audio["mix"])) for k in ("bass", "other")}, song.rate)
     loud = 10 * np.log10((10 ** (full / 10)).mean(1)) + song.trim_db
     return {"no": song.no, "bpm": song.bpm, "bars": song.bars, "key": {k: v for k, v in key.items() if np.isscalar(v)},
-            "steps": steps, "sung": ["".join("x" if v else "." for v in row) for row in sung], "chords": _chords(song),
+            "steps": steps, "sung": sung, "chords": _chords(song),
             "loud_db": np.round(loud, 1).tolist()}
 
 
