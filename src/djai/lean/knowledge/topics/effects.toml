@@ -137,12 +137,13 @@ stages = ["effects", "intro", "mix"]
 symptoms = ["muddy", "abrupt_change", "energy_drop", "bass_clash"]
 when = "The bass is taken out of a playing song to lift it before it leaves or before a new section."
 unless = "The bars already have little low end, or the song's known opening needs the full band."
-do = "High-pass it gradually over its final phrase while the next song comes in at full range. If the same song goes on, open the filter fully on the 1, so that bass and top come back together."
+do = "High-pass it gradually over its final phrase while the next song comes in, its bass rising only as this one goes. If the same song goes on, open the filter fully on the 1, so that bass and top come back together."
 because = "Without bass and low mids a song feels lighter and more tense; the return of the bass is what the floor waits for."
 listen_for = "On the one the sound must be as full as the dry song. No step or click where the filter leaves."
 basis = "vendor"
 source = "https://virtualdj.com/articles/how-to-use-dj-effects and https://www.musicradar.com/news/eq-and-filter-tricks-for-djs"
 own = "Opening on the 1, and the exceptions."
+limit = "Never two full basses together; in the regular transition the bass changes hands over the 8 bars (DJAI-521, DJAI-055)."
 
 [[entry]]
 id = "effects.echo-time-by-tempo"

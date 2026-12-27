@@ -59,7 +59,7 @@ stages = ["intro", "mix", "analysis"]
 symptoms = ["phrase_out_of_step", "cut_phrase", "beat_one", "intro_end"]
 when = "A voice onset falls a little beside a strong beat."
 unless = "The singer really enters on another beat."
-do = "Treat the onset as belonging to the coming beat. Do not move the grid or the loop to the onset; where to cut around a pickup is in vocals.pickup-and-breath-stay."
+do = "Treat the onset as belonging to the nearest beat. Do not move the grid or the loop to the onset; where to cut around a pickup is in vocals.pickup-and-breath-stay."
 because = "Singers often place an onset slightly before or after the beat; research on finding vocal onsets has to allow for it."
 listen_for = "Count along: the stressed syllable, not the first sound, should meet the beat."
 basis = "practice"
@@ -103,7 +103,7 @@ because = "In a study of Hindustani recordings the mukhda is recognised by its w
 listen_for = "Every run-up you hear resolves; none ends in the air."
 basis = "practice"
 source = "https://archives.ismir.net/ismir2015/paper/000170.pdf"
-own = "All of the advice on loops and cuts."
+own = "All of the advice on loops and cuts, and the whole of unless (no source read says it)."
 
 [[entry]]
 id = "vocals.stretched-line-moves-the-cut"

@@ -271,9 +271,9 @@ unless = "One language is only a song or two: then place those by energy like an
 do = "Bring a language in here and there beside songs that are easy to follow. Let no group wait for most of the set to hear its own, and do not split the set into halves by language."
 because = "In her early years the DJ Nooriyah sprinkled Arabic and North African songs through her sets, never far from what was easy on the ear."
 listen_for = "How many songs pass before each language is heard for the first time?"
-basis = "practice"
+basis = "judgement"
 source = "https://djmag.com/features/recognise-nooriyah-middle-of-nowhere-interview"
-own = "That nobody waits long, no halves, and applying it to languages."
+own = "All of the advice and its reason. The second reader could not open the interview."
 
 [[entry]]
 id = "sets.odd-metre-corner"
@@ -372,7 +372,7 @@ stages = ["set", "mix"]
 symptoms = ["tempo_gap", "abrupt_change"]
 when = "The list runs from slow to fast songs and the set has to travel."
 unless = "A few songs only, or groups that no small step connects."
-do = "Travel in steps nobody notices, a few BPM a song, always under something that holds the ear: a voice, a shared drum pattern, a familiar tune. Do not announce a change of style with a break."
+do = "Travel in steps nobody notices, a few BPM a song, always under something that holds the ear: a voice, a shared drum pattern, a familiar tune."
 because = "DJ Jazzy Jeff calls it the basis of being a DJ to move from one thing to another without people knowing that it was done: nothing then makes them ask why something came in so abruptly."
 listen_for = "Play the first and the tenth song side by side: far apart. Play any two neighbours: close."
 basis = "practice"
