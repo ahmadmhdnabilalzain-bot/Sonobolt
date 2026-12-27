@@ -11,7 +11,7 @@ behaviour; the Mixxx column below records where each behaviour was read.
 (`claude/booth-run-20261227`), paths under `src/djai/lean/`.
 
 **Limits:** the verdicts come from reading code. "Ours better" and "equal" say what the code can do, not how it sounds;
-nothing was listened to. Only the rows named under "Measured" were run. Sizes are estimates of agent work, not measurements:
+nothing was listened to. Only what stands under "Measured" was run. Sizes are estimates of agent work, not measurements:
 S under a day, M one to three days, L more. "Ours" means what the agent can reach from a score unless the row says otherwise.
 
 ## Result
@@ -20,7 +20,7 @@ S under a day, M one to three days, L more. "Ours" means what the agent can reac
 
 The gaps that matter are few and mostly small: what a finished entry needs (MP3, a grid that can be corrected), and controls
 that exist in our code or are one step away but that the score cannot reach (effects on one stem, echo and filter settings,
-the better time-stretch engine). Ahead of Mixxx: one timeline with exact placement, downbeat and song structure, stem
+a time-stretch setting that smears drum hits). Ahead of Mixxx: one timeline with exact placement, downbeat and song structure, stem
 separation, writing scratches, a true-peak limiter, and the check of the finished mix.
 
 ## Order of work (by use for a 10-minute competition mix)
@@ -29,9 +29,9 @@ separation, writing scratches, a true-peak limiter, and the check of the finishe
 |---|---|---|---|
 | 1 | Booth writes MP3 (and 24-bit WAV) as well as float WAV | an entry may have to be MP3 | S |
 | 2 | Fix a wrong grid in one step: bar 1 moved, tempo halved or doubled | a wrong grid spoils every bar made from that song | S |
-| 3 | Effects and filter on one part (echo out only the voice) | the most used move we cannot write | S |
-| 4 | Echo feedback and ping-pong, filter resonance, reverb size and damping in the score | fixed values today | S |
-| 5 | Time-stretch: offer the finer Rubber Band engine, compare on the same stems, then by ear | every stretched passage goes through it | S-M |
+| 3 | Time-stretch: `transients=crisp` in `stretch.py:53`, check on real stems by ear; the finer engine needs a newer library | measured: our setting smears hits; every stretched bass, voice and melody goes through it | S |
+| 4 | Effects and filter on one part (echo out only the voice) | the most used move we cannot write | S |
+| 5 | Echo feedback and ping-pong, filter resonance, reverb size and damping in the score | fixed values today | S |
 | 6 | Suggest the key shift that matches two songs | the relation is in `setplan.py`, the booth does not use it | S |
 | 7 | Fix: a reversed passage sounds 4 ms early (measured below) | our defect | S |
 | 8 | Brake and spinback of a whole deck, any length | today only as a scratch on one part | S |
@@ -42,15 +42,39 @@ separation, writing scratches, a true-peak limiter, and the check of the finishe
 
 Not planned (low or no use for a mix made by an agent): library features (crates, playlists, search, history, importers,
 tags, cover art), more EQ flavours, LV2 and AudioUnit plugins, controller and vinyl support, broadcast, soft start.
-Before 1-12, nothing from Mixxx is needed in our tree.
+For 1-12, nothing from Mixxx is needed in our tree.
 
 ## Measured
 
-| What | How | Result |
-|---|---|---|
-| Ours: where a reversed passage lands | noise song, one bar played forward and reversed, cross-correlated with the source | forward 0 frames from the bar line; reversed 176 frames (3.99 ms) early |
+Same synthetic audio into both (30 files: drum patterns at 90, 121.5, 127.97, 128, 174 BPM and a 120-to-124 ramp with a
+known time for every beat; 24 chord progressions, one per key, half of them detuned by +25 or -30 cents). Mixxx was built
+from the version above and driven by a small test program of ours inside its test binary (not committed). Its own tests:
+1339 of 1340 passed; the one that failed is `TrackMetadataExportTest.keepWithespaceKey` (tag writing).
 
-Head-to-head measurements (beat grid, key, EQ, crossfader, timing) are being run; they will be added here.
+**Limits:** clean synthetic sound, one machine, default settings on both sides. It shows how the code behaves, not how real
+songs come out.
+
+| What | Mixxx | Ours | Reading |
+|---|---|---|---|
+| Key, 24 files | 24 right | 24 right (both of our methods) | no difference on material this easy |
+| Loudness, 30 files | BS.1770 integrated | BS.1770 integrated | within 0.05 LU of each other |
+| Beat grid, five steady tempos: mean offset of a beat from its true time | 3.3 to 6.9 ms early | tracker grid 4.5 to 10.2 ms late | tracker grid: Mixxx slightly closer |
+| Same, ours after `one_tempo` (what the booth plays): hit against grid | - | 0.9 to 1.1 ms mean, 2.0 ms at most | ours better, and it is what counts |
+| 127.97 BPM | keeps 127.973 | remakes the audio to 128 | as designed |
+| 174 BPM | reports 87 | tracker grid 87, `one_tempo` 174 | ours better on the booth path |
+| Bar 1 | no detector | right in 4 of 5 steady files; two beats off in the 121.5 one | ours can be wrong: item 2 below |
+| 120-to-124 ramp, beats within 35 ms | 38 % (fixed-tempo setting, its default) | 100 %; after `one_tempo` one tempo of 122, hits within 5.5 ms | ours better |
+| A program starts a second deck "on beat N" | written between two audio buffers: 2.8 to 7.1 ms early at 512 frames; with sync and quantize on, within 0.1 ms of the beat | within 0.1 ms | equal when Mixxx's sync and quantize are used |
+| Time-stretch +6 % on a drum hit: share of a hit's first 100 ms that is in its first 8 ms (source 0.37); level just before the hit | Rubber Band: 0.37, -33 dB (source: -114 dB) | **0.10, -17 dB** | **ours much worse** |
+| The same with our filter's option `transients=crisp` in place of `transients=mixed` | - | 0.39, -41 dB (with `window=short`: 0.39, -46 dB) | fixes most of it on this signal |
+| EQ, low band killed, at 60 / 200 Hz | -49.5 / -21.7 dB (default EQ, crossover 250 Hz, gentle) | -86 / 0 dB (150 Hz, steep) | different designs; ours cuts cleaner |
+| EQ delay and ringing | about 1.3 ms, no ringing before the sound | 23 ms, compensated; rings before the sound at -35 to -45 dB when a band is moved | ours has a cost: listen |
+| EQ, all bands untouched | flat | flat | equal |
+| Crossfader, middle | both decks full (default), or 0.707 each (constant power) | no crossfader; level points | item 9 |
+| Where a reversed passage lands (ours only) | - | 176 frames (3.99 ms) early; forward: 0 | our defect |
+
+SoundTouch, Mixxx's other stretcher, was also run; its output starts about 0.2 s late in this harness, so its numbers are
+not used. The stretch row touches bass, voice and melody: the booth does not stretch drums, it changes their speed.
 
 ## The list
 
@@ -82,7 +106,7 @@ Head-to-head measurements (beat grid, key, EQ, crossfader, timing) are being run
 | Beat grid that holds on a drifting song | ours better | engine/controls/bpmcontrol.cpp:80 | one_tempo.py:1401; booth/deck.py:46 | Ours re-times the audio itself to one whole-number BPM (alters the audio; no side-by-side done). | yes: drum-hit offset from grid on a live-drummer song | - | high |
 | Manual grid correction: shift, faster/slower, halve/double, tap, lock, undo | Mixxx better | engine/controls/bpmcontrol.cpp:82, :98, :128, :228, :270, :278 | booth/deck.py:31 (`beats=` override; not on the command line at :70-79) | A wrong bar 1 or half-tempo cannot be fixed by one command; `from` offsets only work around it. | yes: inject a one-beat error, count steps to fix | S | high |
 | Keylock on/off per deck | equal | engine/enginebuffer.cpp:184, :961 | booth/engine.py:97, :116-119; stretch.py:24, :67 | Ours is automatic: drums always move like vinyl, other parts hold pitch only above 2 %; the writer cannot override. Design difference, unheard. | yes: measure pitch at +1.5 % and +6 % | S for an override | medium |
-| Keylock engine choice (SoundTouch, Rubber Band faster/finer/R3 short window) | Mixxx better | engine/enginebuffer.h:86; enginebuffer.cpp:866 | stretch.py:48; booth/engine.py:99 | Booth uses FFmpeg Rubber Band's default engine only; a `finer` switch exists (stretch.py:37) but booth does not pass it and needs Rubber Band 3. | yes: same stem and ratio through both, transient and spectral distance, then ears | S-M | high |
+| Keylock engine and settings (SoundTouch, Rubber Band faster/finer/R3 short window) | Mixxx better | engine/enginebuffer.h:86; enginebuffer.cpp:866 | stretch.py:48; booth/engine.py:99 | Booth uses one fixed setting (stretch.py:53), measured to smear drum hits; a `finer` switch exists (stretch.py:48) but booth does not pass it and needs Rubber Band 3. | yes: same stem and ratio through both, transient and spectral distance, then ears | S-M | high |
 | Key shift by semitones, fine pitch | ours better | engine/controls/keycontrol.cpp:24, :29 | booth/engine.py:92, :98-100 | Ours shifts the non-drum stems and leaves drums at pitch; range is ±3 (booth/score.py:33) against ±6. | yes: +2 semitones, compare drum transients | - | high |
 | Key sync / key match (one button to a compatible key) | we lack it | engine/controls/keycontrol.cpp:31, :460 | none in booth (key shown, booth/sheet.py:64; clash found after, booth/check.py:247; relation exists unused, setplan.py:129) | The agent must work out the shift itself. | yes: compare suggested shift on key-labelled pairs | S | high |
 | Live scratching by jog/controller with position smoothing | not needed | engine/controls/ratecontrol.cpp:92; controllers/scripting/legacy/controllerscriptinterfacelegacy.cpp:684 | none | No live hand. | no | - | none |
@@ -224,7 +248,7 @@ Head-to-head measurements (beat grid, key, EQ, crossfader, timing) are being run
 | Skins and QML interface | not needed | skin/skinloader.h:19; qml/qmlapplication.h:25; res/qml/, res/skins/ | none (web/ pages only) | Widgets bound to control objects; an agent needs no screen. | No | - | none |
 | Automatic check of the finished mix | ours better | none found | booth/check.py:363; booth/check_score.py:49 | Mixxx does not judge its output. | Run ours on a Mixxx recording (needs a plan of it) | - | high |
 
-## Driving Mixxx from outside (what was read)
+## Driving Mixxx from outside (what was read, not run)
 
 - Every deck, mixer and effect parameter in Mixxx is a named control object, group plus key (control/controlobject.h:10,28).
 - Scripts get, set, connect, trigger and time: controllers/scripting/legacy/controllerscriptinterfacelegacy.h:60-84.
