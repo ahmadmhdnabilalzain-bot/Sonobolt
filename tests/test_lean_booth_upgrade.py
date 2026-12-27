@@ -12,6 +12,8 @@ import pytest
 pytest.importorskip("librosa")
 sf = pytest.importorskip("soundfile")
 
+from djai.lean import stretch  # noqa: E402
+
 from djai.lean.booth import deck, engine, run, sheet  # noqa: E402
 from test_lean_booth_controls import (BAR, MS, RATE, _burst, _db, _kick, _level, _noise,  # noqa: E402
                                       _render, _score, _tones)
@@ -527,3 +529,13 @@ def test_bar_1_moves_by_milliseconds_too(tmp_path):
     folder = _folder(tmp_path / "01")
     assert deck.fix(folder, shift_ms=20)["beat0"] == int(0.020 * RATE)
     assert deck.fix(folder, shift_ms=-20)["beat0"] == 0
+
+
+@pytest.mark.parametrize("tempo", [0.94, 1.06])
+def test_a_quiet_bass_keeps_its_pitch_as_a_loud_one_does(tempo):
+    t = np.arange(8 * RATE) / RATE
+    quiet = np.repeat((0.0003 * np.sin(2 * np.pi * 82.4 * t))[:, None], 2, 1).astype(np.float32)
+    out = stretch.rubberband_r3(quiet, tempo, RATE)
+    assert abs(_cents(out[RATE:-RATE], 82.4)) < 5
+    assert np.abs(out[RATE:-RATE]).max() == pytest.approx(0.0003, rel=0.1)
+    assert not stretch.rubberband_r3(np.zeros_like(quiet), tempo, RATE).any()

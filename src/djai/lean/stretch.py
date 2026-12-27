@@ -63,17 +63,23 @@ def has_r3_cli() -> bool:
 
 
 def rubberband_r3(pcm: np.ndarray, tempo: float, rate: int, pitch: float = 1.0) -> np.ndarray:
-    """``rubberband`` with its R3 engine and full window, tempo and pitch in one pass; output length ≈ len/tempo."""
+    """``rubberband`` with its R3 engine and full window, tempo and pitch in one pass; output length ≈ len/tempo.
+
+    R3 loses the pitch of a quiet input (a real bass at a peak of 0.003 came out 100 cents off, like a record), so it is
+    fed at a peak near 1 and turned back down: one gain for the whole call."""
     import soundfile as sf      # deferred: only this path reads and writes files
 
     if not has_r3_cli():
         raise RuntimeError(R3_MISSING)
+    pcm = np.asarray(pcm, np.float32)
+    peak = float(np.abs(pcm).max(initial=0.0))
+    gain = 0.9 / peak if peak > 0 else 1.0
     with tempfile.TemporaryDirectory() as folder:
         source, out = f"{folder}/in.wav", f"{folder}/out.wav"
-        sf.write(source, np.asarray(pcm, np.float32), rate, subtype="FLOAT")
+        sf.write(source, pcm * np.float32(gain), rate, subtype="FLOAT")
         subprocess.run(["rubberband", "-3", "-q", "--ignore-clipping", "-t", f"{1 / tempo:.9f}", "-f", f"{pitch:.9f}",
                         source, out], capture_output=True, check=True)
-        return sf.read(out, dtype="float32", always_2d=True)[0]
+        return sf.read(out, dtype="float32", always_2d=True)[0] / np.float32(gain)
 
 
 @dataclass(frozen=True)

@@ -158,7 +158,7 @@ def _cut(song: DeckSong, part: str, play: dict, at: float, n: float, begin: floa
     a[end] += extra if rev else -extra
     lens[end] += edge
     key = float(play.get("key") or 0) * (part != "drums")
-    name = hashlib.sha1(repr((song.no, part, a.tolist(), lens.tolist(), key, rev, stretch.VARISPEED_MAX, KEYLOCK.get(part), 5)).encode()).hexdigest()
+    name = hashlib.sha1(repr((song.no, part, a.tolist(), lens.tolist(), key, rev, stretch.VARISPEED_MAX, KEYLOCK.get(part), 6)).encode()).hexdigest()
 
     def make() -> np.ndarray:
         path = cache / f"{name}.npy" if cache else None
