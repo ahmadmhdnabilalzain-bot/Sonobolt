@@ -14,7 +14,8 @@
         "echo_beats": 0.75,                       # optional: spacing of its echo
         "moves": {"drums": [[1, -60], [5, 0]], "level": [[13, 0], [17, -60]]}}],
      "scratches": [{"at": 15, "song": "02", "part": "voice", "cue_bar": 21.5, "level": 0, "spec": {...}}],   # see turntable
-     "effects": [{"at": 17, "kind": "uplifter", "beats": 8, "level": -6}]}
+     "effects": [{"at": 17, "kind": "uplifter", "beats": 8, "level": -6}],
+     "stops": [[16.75, 17]]}                    # optional: where he means the music to stop or fall, at most 2 bars each
 
 ``moves``: control -> [[mix bar, value], ...]. Straight line between points, held before the first and after the last; two
 points on one bar are a jump. Controls: drums, bass, voice, melody, level, low, mid, high in dB (0 = as the song is, -60 =
@@ -25,6 +26,7 @@ from __future__ import annotations
 import numpy as np
 
 from ..daw.timeline import TempoMap
+from ..stretch import VARISPEED_MAX
 from .song import BEATS, PARTS, DeckSong
 
 OFF = -60.0
@@ -32,6 +34,8 @@ DB = (*PARTS, "level", "low", "mid", "high", "echo", "reverb")
 HZ = {"hp": (20.0, 8000.0), "lp": (120.0, 20000.0)}
 MAX_DB, MAX_KEY = 6.0, 3
 STRETCH_SAY, STRETCH_MAX = 0.08, 0.16       # over the first he is told, over the second it is refused (a choice, not a source)
+PITCH_SAY = 0.005                           # under stretch.VARISPEED_MAX the pitch follows the tempo; from here on he is told
+MAX_STOP = 2.0                              # bars
 KINDS = ("uplifter", "whoosh", "reverse_swell", "tonal_riser", "combo", "sucker", "roll", "downlifter")
 KEYS = {"id", "song", "from", "at", "bars", "loop", "key", "time", "reverse", "echo_beats", "moves", "why"}
 
@@ -113,6 +117,9 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
                            f"the limit is {1 - STRETCH_MAX:.2f} to {1 + STRETCH_MAX:.2f}")
             elif worst > STRETCH_SAY:
                 say.append(f"{name}: song {p['song']} plays at {lo:.2f} to {hi:.2f} times its speed; voices may sound worked on")
+            elif PITCH_SAY < worst <= VARISPEED_MAX and not p.get("key"):
+                say.append(f"{name}: so close to its own tempo the song is played like a record, so its pitch moves too: up to "
+                           f"{1200 * np.log2(1 + worst):.0f} hundredths of a semitone")
             bad += [f"{name}: {m}" for m in _moves(p.get("moves") or {}, at, n)]
         except (KeyError, TypeError, ValueError) as exc:
             bad.append(f"{name}: {type(exc).__name__} {exc}")
@@ -122,6 +129,14 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
     for s in score.get("scratches", []):
         if s.get("song") not in songs or s.get("part") not in PARTS or not {"at", "cue_bar", "spec"} <= set(s):
             bad.append(f"scratch at {s.get('at')}: needs at, song, part ({', '.join(PARTS)}), cue_bar and spec")
+    for stop in score.get("stops", []):
+        try:
+            a, b = (float(v) for v in stop)
+            ok = 1 <= a < b <= bars + 1 and b - a <= MAX_STOP
+        except (TypeError, ValueError):
+            ok = False
+        if not ok:
+            bad.append(f"stop {stop}: [from bar, to bar] inside the mix, at most {MAX_STOP:g} bars")
     return bad, say
 
 

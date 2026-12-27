@@ -10,7 +10,7 @@ tails that started before ``first`` (tested). Stretched passages are kept in ``c
 from __future__ import annotations
 
 import hashlib
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import numpy as np
@@ -27,6 +27,11 @@ JUMP_S = 0.005              # a jump of a control takes this long and ends on it
 CEILING_DBTP = -1.0
 FX_REF_DB = -16.0           # an effect at 0 dB: its loudest 400 ms has this RMS, a little under a song's full passage
 ECHO_FEEDBACK = 0.55
+SILENT_DB = -120.0          # what a control at "off" is held at
+# Rubber Band by part, the steadiest of four settings on 4 real songs, 27 December 2026: note starts more than 10 ms off
+# at 6 % fell from 9 to 5 % (bass) and from 14 to 4 % (voice). ``late_s`` fitted on test tones, within about 1 ms
+KEYLOCK = {"bass": stretch.KeyLock("transients=mixed:window=short", 0.0177),
+           "vocals": stretch.KeyLock("transients=crisp", 0.0328), "other": stretch.KeyLock("transients=crisp", 0.0328)}
 
 
 @dataclass
@@ -53,7 +58,23 @@ def _lane(points, tempo: TempoMap, zero: int, hz: bool) -> Lane:
             f0, v0 = out[-1]
             out += [(int(f0 + (f - f0) * u), float(v0 * (v / v0) ** u)) for u in np.linspace(0, 1, 17)[1:-1]]
         out.append((max(f, out[-1][0]) if out else f, float(v)))
-    return Lane(out)
+    return Lane(out if hz else _off_is_silence(out, jump))
+
+
+def _off_is_silence(out: list[tuple[int, float]], jump: int) -> list[tuple[int, float]]:
+    """A control resting at ``sc.OFF`` or below is held at ``SILENT_DB``; the way down to it and up from it stay as written."""
+    full = [(out[0][0] - 3 * jump, out[0][1]), *out, (out[-1][0] + 3 * jump, out[-1][1])]       # held before and after
+    made = []
+    for (f0, v0), (f1, v1) in zip(full, full[1:]):
+        made.append((f0, v0))
+        if v0 <= sc.OFF and v1 <= sc.OFF and f1 - f0 > 2 * jump:
+            made += [(f0 + jump, SILENT_DB), (f1 - jump, SILENT_DB)]
+    made.append(full[-1])
+    if made[0][1] <= sc.OFF:
+        made[0] = (made[0][0], SILENT_DB)
+    if made[-1][1] <= sc.OFF:
+        made[-1] = (made[-1][0], SILENT_DB)
+    return made
 
 
 def _pieces(play: dict) -> list[tuple[float, float]]:
@@ -86,7 +107,7 @@ def _cut(song: DeckSong, part: str, play: dict, at: float, n: float, tempo: Temp
     lens[0] += edge
     key = float(play.get("key") or 0) * (part != "drums")
     rev = bool(play.get("reverse"))
-    name = hashlib.sha1(repr((song.no, part, a.tolist(), lens.tolist(), key, rev, stretch.VARISPEED_MAX, 2)).encode()).hexdigest()
+    name = hashlib.sha1(repr((song.no, part, a.tolist(), lens.tolist(), key, rev, stretch.VARISPEED_MAX, KEYLOCK.get(part), 3)).encode()).hexdigest()
 
     def make() -> np.ndarray:
         path = cache / f"{name}.npy" if cache else None
@@ -94,10 +115,8 @@ def _cut(song: DeckSong, part: str, play: dict, at: float, n: float, tempo: Temp
             return np.load(path)
         pad = int(stretch.PAD_S * rate) + stretch.XFADE
         x = song.read(part, int(a[0]) - pad, int(a[-1]) + pad)
-        y = stretch.warp(x, list(a - a[0] + pad), [int(v) for v in lens], rate, resample=part == "drums")
-        if key:
-            y = stretch.rubberband(y, 1.0, rate, pitch=2 ** (key / 12))[:len(y)]
-            y = np.pad(y, ((0, int(lens.sum()) - len(y)), (0, 0)))
+        lock = replace(KEYLOCK[part], pitch=2 ** (key / 12)) if part in KEYLOCK else None
+        y = stretch.warp(x, list(a - a[0] + pad), [int(v) for v in lens], rate, resample=lock is None, keylock=lock)
         if rev:
             y = y[::-1].copy()
         if path:
