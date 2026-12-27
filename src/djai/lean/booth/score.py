@@ -327,6 +327,12 @@ def _compressor(spec: dict) -> list[str]:
 def _spinup(play: dict, n: float) -> list[str]:
     if "spinup" not in play:
         return []
+    try:
+        up = float(play["at"]) + float(play["spinup"]["beats"]) / BEATS
+        if any(k in play and float(play[k]["at"]) < up - 1e-6 for k in STOPPERS):
+            return [f"a brake or spinback cannot start before the spin-up is over (mix bar {up:g})"]
+    except (KeyError, TypeError, ValueError):
+        pass                              # told below, or by the stopper's own check
     spec = play["spinup"]
     if not isinstance(spec, dict) or set(spec) != {"beats"}:
         return ['spinup is {"beats": how long}']
