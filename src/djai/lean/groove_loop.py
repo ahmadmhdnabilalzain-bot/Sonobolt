@@ -1430,7 +1430,7 @@ def _split_opening(ph: "_Phrases") -> bool:
 def _lands_on_one(ph: "_Phrases", c: dict) -> bool:
     """The loop's own low drum or clap says where beat 1 is: ``file_check.check_start`` over two turns of it, after
     the pre-roll the finished file has (``groove_finish.PREROLL_S``)."""
-    mono = _mono(ph.render(c, True)[0])
+    mono = _mono(ph.render(c, not c.get("cropped"))[0])
     turns = np.concatenate((mono[-int(PREROLL_S * ph.song.rate) :], mono, mono))
     x = resample_poly(turns, file_check.ASR, ph.song.rate).astype(np.float32)
     return file_check.check_start(x, ph.song.bpm).passed
@@ -1467,7 +1467,7 @@ def _file_in_step(ph: "_Phrases", c: dict) -> bool:
     """The finished file's own chord-phrase check (``file_check.check_phrase``) on the loop followed by the song."""
     song, e = ph.song, ph.entry
     after = song.mix[song.at(e) : song.at(e + file_check.PHRASE_SONG_BARS)]
-    x = resample_poly(_mono(np.concatenate((ph.render(c, True)[0], after))), file_check.ASR, song.rate)
+    x = resample_poly(_mono(np.concatenate((ph.render(c, not c["cropped"])[0], after))), file_check.ASR, song.rate)
     check = file_check.check_phrase(x.astype(np.float32), song.bpm, ph.n)
     return bool(check.judged and check.passed)
 
@@ -1476,7 +1476,9 @@ def _own_groove(ph: "_Phrases") -> list[dict]:
     """The loops that can stand in for an opening that cannot be copied out to the intro (DJAI-532): ``_replacement``,
     and where there is none because the verse plays no bass, so no loop can match it, the song's full-groove loops that
     the finished file's own phrase check finds in step. A bare verse cannot say where the four-bar cycle starts, so the
-    loops of both halves of it are asked. The finished file's level check allows their bass where the verse drops it."""
+    loops of both halves of it are asked. A loop that would cut a held note comes after the others and plays on drums
+    and bass alone, as any cropped loop does. The finished file's level check allows their bass where the verse drops
+    it."""
     found = _replacement(ph)
     if found or not _bare_verse(ph):
         return found
@@ -1485,8 +1487,8 @@ def _own_groove(ph: "_Phrases") -> list[dict]:
             for half in (0, 2)
             for w in range((ph.entry + half) % 4, ph.f.bars - k + 1, 4) if w >= ph.entry]
     pool = sorted((c for c in pool
-                   if not c["cropped"] and c["level_ok"] and c["parts"]["missing"] <= SPARSE_BADNESS
-                   and not ph.needs_beat(c["segments"])), key=lambda c: c["total"])
+                   if c["level_ok"] and c["parts"]["missing"] <= SPARSE_BADNESS and not ph.needs_beat(c["segments"])),
+                  key=lambda c: (c["cropped"], c["total"]))
     ranked = []
     for c in pool[:FILE_PHRASE_LOOKS]:
         if _file_in_step(ph, c):

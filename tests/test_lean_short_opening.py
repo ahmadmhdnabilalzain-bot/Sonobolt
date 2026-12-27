@@ -69,3 +69,17 @@ def test_a_bare_verse_asks_the_loops_of_both_halves_and_keeps_those_in_step(monk
     found = groove_loop._own_groove(ph)
     assert found and all(c["segments"][0][0] % 4 == 1 for c in found) and found[0]["segments"][0][0] == 5
 
+
+@pytest.mark.parametrize("uncropped_in_step, first", [(True, 5), (False, 9)])
+def test_a_cropped_loop_in_step_comes_only_after_the_uncropped(monkeypatch, uncropped_in_step, first):
+    ph = SimpleNamespace(entry=3, n=8, present={"bass": [0] * 24}, f=SimpleNamespace(bars=24),
+                         loop=lambda w, k: (w, k, "mix"), needs_beat=lambda segments: [],
+                         evaluate=lambda tier, segments: {"segments": segments, "cropped": segments[0][0] == 9,
+                                                          "level_ok": True, "parts": {"missing": 0.0},
+                                                          "total": segments[0][0]})
+    monkeypatch.setattr(groove_loop, "_replacement", lambda ph: [])
+    monkeypatch.setattr(groove_loop, "_file_in_step",
+                        lambda ph, c: c["segments"][0][0] in ((5, 9) if uncropped_in_step else (9,)))
+    monkeypatch.setattr(groove_loop, "_lands_on_one", lambda ph, c: True)
+    assert groove_loop._own_groove(ph)[0]["segments"][0][0] == first
+
