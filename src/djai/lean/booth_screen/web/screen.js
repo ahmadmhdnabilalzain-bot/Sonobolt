@@ -1,6 +1,6 @@
 // Draws the state of the mix (state.js) on one canvas, following the audio element's clock.
 import { PARTS, OFF, gain, stateAt } from './state.js';
-import { songList } from './list.js';
+import { shifted, songList } from './list.js';
 
 const INK = '#0B0B0C', PAPER = '#F4F4F2', MUTE = '#9A9A98', LINE = '#232325', RAISE = '#141416';
 const DECK = ['#E0915A', '#6E9BF0', '#E6C36B', '#8FD3C1', '#D58FD3', '#9CCB6E'];
@@ -139,6 +139,15 @@ function platter(i, d, s, x, y, w, h) {
     g.lineTo(cx + Math.cos(angle) * r * 0.97, cy + Math.sin(angle) * r * 0.97); g.stroke();
   }
   if (!d) return;
+  // what the song is: title if the folder has one, key as it sounds now, time gone and left, place in its section
+  const row = rowOf(d.song);
+  const at = Math.max(0, Math.min(row.seconds, d.time));
+  const clockOf = (v) => `${Math.floor(v / 60)}:${String(Math.floor(v % 60)).padStart(2, '0')}`;
+  const bar = (at - row.beat0) * row.bpm / 240;
+  const section = row.sections.find((c) => bar >= c.start_bar && bar < c.end_bar);
+  text(row.title ?? 'title not known', x + 14, y + h - 8, { size: 11 });
+  text(`${row.camelot ? shifted(row.camelot, d.key) : 'key ?'}  ${clockOf(at)} -${clockOf(row.seconds - at)}`, x + w - 14, y + h - 8, { size: 11, font: MONO, align: 'right' });
+  if (section) text(`${section.label} ${section.number ?? ''} bar ${Math.floor(bar) - section.start_bar + 1}/${section.end_bar - section.start_bar}`, x + 14, y + 42, { size: 11, colour: SECTION[section.label] ?? MUTE });
   const song = data.songs[d.song];
   const songBar = 1 + (d.time - song.beat0) / (240 / song.bpm);
   const flags = [`bar ${songBar.toFixed(1)}`, d.loop && `loop ${d.loop}`, d.key && `key ${d.key > 0 ? '+' : ''}${d.key}`, d.reverse && 'reverse', d.roll && 'roll', d.gate && 'gate', d.braking,
@@ -147,7 +156,7 @@ function platter(i, d, s, x, y, w, h) {
   const phase = d.phase == null ? '' : `  ·  phase ${d.phase >= 0 ? '+' : ''}${d.phase.toFixed(0)} ms`;
   text(`tempo ${d.tempo >= 0 ? '+' : ''}${d.tempo.toFixed(1)} %${phase}`, cx, cy + r + 38, { font: MONO, size: 11, align: 'center' });
   text(`${d.next.what} in ${d.next.beats} beats`, cx, cy + r + 54, { font: MONO, size: 11, colour: DECK[i], align: 'center' });
-  const top = cy + r + 76, bottom = y + h - 26, step = (w - 28) / PARTS.length;
+  const top = cy + r + 76, bottom = y + h - 42, step = (w - 28) / PARTS.length;
   PARTS.forEach((p, k) => {
     const px = x + 14 + k * step + step / 2 - 8, v = d.parts[p];
     box(px, top, 16, bottom - top, INK, 4);
