@@ -471,6 +471,7 @@ def test_mirror_zips_text_outputs_into_the_draft_release_and_refuses_audio(tmp_p
 
 # ------------------------------------------------------------------ DNS retry, GraphQL fallback, loud failure
 import socket  # noqa: E402
+import os  # noqa: E402
 import subprocess  # noqa: E402
 import urllib.error  # noqa: E402
 
@@ -1327,3 +1328,69 @@ def test_a_job_may_ask_for_more_cpu_and_ram_within_bounds(paid_env, tmp_path):
         api.create = lambda body: sent.append(body) or {"id": "p", "costPerHr": 0.27}
         R.run_pod(api, job, ROWS[1], 3600, 0.02, ("k", "pub"), tmp_path)
     assert [(b["minVCPUPerGPU"], b["minRAMPerGPU"]) for b in sent] == [(4, 16), (8, 32)]
+
+
+# ------------------------------------------------------------------ the prebuilt workspace image (DJAI-559)
+ROOT = Path(R.HERE).parent.parent
+PRIVATE = {**JOB, "name": "smoke", "image": "ghcr.io/owner/sonobolt-runpod@sha256:" + "a" * 64, "registry_auth": True}
+
+
+def test_our_private_image_must_say_it_needs_the_registry_credential():
+    R.validate_job("smoke", {"jobs": {"smoke": PRIVATE}})
+    with pytest.raises(R.Refused, match="needs registry_auth"):
+        R.validate_job("smoke", {"jobs": {"smoke": {**PRIVATE, "registry_auth": False}}})
+    for job in R.load("jobs.json")["jobs"].values():
+        assert not job["image"].startswith("ghcr.io/")          # no job is switched before the image exists
+
+
+def test_both_creates_send_the_registry_credential_only_when_the_body_has_it():
+    body = {"name": "n", "imageName": "i", "gpuTypeIds": ["g"], "containerDiskInGb": 20, "volumeInGb": 0,
+            "ports": ["22/tcp"], "dockerStartCmd": ["true"], "env": {}}
+    assert "containerRegistryAuthId" not in R.gql_create_mutation(body, ["id"])
+    assert 'containerRegistryAuthId: "abc"' in R.gql_create_mutation({**body, "containerRegistryAuthId": "abc"}, ["id"])
+
+
+def ws(tmp_path, call: str, cuda: str = "13.0", stamp: str | None = None, env: dict | None = None):
+    """Runs ``call`` with workspace.sh sourced, a faked nvidia-smi and two stand-ins for the install steps."""
+    (tmp_path / "bin").mkdir(exist_ok=True)
+    smi = tmp_path / "bin" / "nvidia-smi"
+    smi.write_text(f"#!/bin/sh\necho 'NVIDIA-SMI 595  CUDA Version: {cuda}'\n")
+    smi.chmod(0o755)
+    (tmp_path / "ws").mkdir(exist_ok=True)
+    (tmp_path / "constraints-lean.txt").write_text((env or {}).pop("CONSTRAINTS", "torch==1\n"))
+    script = (f'ROOT="{tmp_path}"; export DJAI_WORKSPACE="{tmp_path}/ws"; install() {{ echo a; }}; groove_deps() {{ echo b; }}; '
+              f'. "{ROOT}/tools/stemtrain/workspace.sh"; ')
+    if stamp == "current":
+        script += 'ws_stamp > "$WS/stamp"; '
+    elif stamp:
+        script += f'echo {stamp} > "$WS/stamp"; '
+    return subprocess.run(["bash", "-c", script + call], capture_output=True, text=True,
+                          env={**os.environ, "PATH": f"{tmp_path}/bin:{os.environ['PATH']}", **(env or {})})
+
+
+def test_the_workspace_is_used_only_when_it_matches_the_code_and_the_driver(tmp_path):
+    assert ws(tmp_path, "ws_ready", stamp="current").returncode == 0
+    assert ws(tmp_path, "ws_ready", stamp="0" * 64).returncode != 0                    # built from other code
+    assert ws(tmp_path, "ws_ready", stamp="current", cuda="12.8").returncode != 0      # older driver: install its torch
+    assert ws(tmp_path, "ws_ready", stamp="current", env={"REHEARSE": "1"}).returncode != 0
+    (tmp_path / "ws" / "stamp").unlink()
+    assert ws(tmp_path, "ws_ready").returncode != 0                                    # today's images
+
+
+def test_a_changed_constraint_or_install_step_makes_the_image_stale(tmp_path):
+    base = ws(tmp_path, "ws_stamp").stdout
+    assert len(base.strip()) == 64 and ws(tmp_path, "ws_stamp").stdout == base
+    assert ws(tmp_path, "ws_stamp", env={"CONSTRAINTS": "torch==2\n"}).stdout != base
+    assert ws(tmp_path, "install() { echo other; }; ws_stamp").stdout != base
+
+
+def test_the_image_recipe_runs_the_pod_scripts_own_install_and_is_never_pushed_by_itself():
+    docker = (ROOT / "tools/stemtrain/workspace.Dockerfile").read_text()
+    assert "pod_entry.sh workspace" in docker and "PRIVATE ONLY" in docker
+    pod = (ROOT / "tools/stemtrain/pod_entry.sh").read_text()
+    body = pod.split("workspace() {", 1)[1].split("\n}\n", 1)[0]
+    steps = ["need install ", "need groove_deps ", "need weights ", "need models ", 'ws_stamp > "$WS/stamp"']
+    assert [body.index(s) for s in steps] == sorted(body.index(s) for s in steps)
+    wf = (ROOT / ".github/workflows/runpod-image.yml").read_text()
+    assert "workflow_dispatch" in wf and "default: false" in wf and "docker manifest inspect" in wf
+    assert "schedule:" not in wf and "pull_request" not in wf and "\n  push:" not in wf

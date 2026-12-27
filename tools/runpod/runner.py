@@ -67,6 +67,11 @@ DIGEST_MAX_BYTES = 60_000
 OUT_RELEASE = "djai-private-runpod-out"
 
 
+REGISTRY_AUTH_ENV = "RUNPOD_REGISTRY_AUTH_ID"   # the id (not the secret) of the registry credential saved in RunPod
+PRIVATE_REGISTRY = "ghcr.io/"                   # our own images: always pulled with that credential
+IMAGE = re.compile(r"[a-z0-9./_:-]+(@sha256:[0-9a-f]{64})?")
+
+
 # What RunPod says when a card has no free machine (HTTP 500 from POST /pods, same text as gpu_test/driver.py meets).
 # Only this answer means "no pod exists, try the next card"; any other failure may have created a pod.
 NO_CAPACITY = ("no instances currently available", "no longer any instances available", "there are no instances")
@@ -124,6 +129,8 @@ def gql_create_mutation(body: dict, pod_fields: list[str]) -> str:
             "minVcpuCount": str(int(body.get("minVCPUPerGPU", 4))), "minMemoryInGb": str(int(body.get("minRAMPerGPU", 16))),
             "gpuTypeId": gql_str(body["gpuTypeIds"][0]), "name": gql_str(body["name"]), "imageName": gql_str(body["imageName"]),
             "dockerArgs": gql_str("/bin/bash -c " + script), "ports": gql_str(",".join(body["ports"])), "env": "[%s]" % env}
+    if body.get("containerRegistryAuthId"):
+        args["containerRegistryAuthId"] = gql_str(body["containerRegistryAuthId"])
     inner = ", ".join(f"{k}: {v}" for k, v in args.items())
     return "mutation { podFindAndDeployOnDemand(input: {%s}) { %s } }" % (inner, " ".join(pod_fields))
 
@@ -146,7 +153,8 @@ def create_via_graphql(body: dict, gql=None) -> dict:
     seen = introspect(gql)          # two reads; None when the API serves no introspection (the create itself then validates)
     have = {"volumeInGb"} if seen is None else seen[1]
     if seen is not None:
-        missing = [f for f in GQL_CREATE_FIELDS if f not in seen[0]]
+        wanted = [*GQL_CREATE_FIELDS, *(["containerRegistryAuthId"] if body.get("containerRegistryAuthId") else [])]
+        missing = [f for f in wanted if f not in seen[0]]
         if missing:
             raise RuntimeError(f"GraphQL create: {GQL_INPUT} has no field(s) {missing}; nothing was sent")
         no_pod_fields = [f for f in GQL_POD_REQUIRED if f not in have]
@@ -229,7 +237,9 @@ def validate_job(name: str, jobs: dict, exists=lambda path: True) -> dict:
               (int(job.get("min_vram_gb", 0)) >= 0, "min_vram_gb >= 0"),
               (4 <= int(job.get("min_vcpu", 4)) <= 32 and 16 <= int(job.get("min_ram_gb", 16)) <= 128,
                "min_vcpu in [4, 32] and min_ram_gb in [16, 128]"),
-              (isinstance(job.get("image"), str) and re.fullmatch(r"[a-z0-9./_:-]+", job["image"] or ""), "image")]
+              (isinstance(job.get("image"), str) and IMAGE.fullmatch(job["image"] or ""), "image"),
+              (not str(job.get("image")).startswith(PRIVATE_REGISTRY) or job.get("registry_auth") is True,
+               "a ghcr.io image is private: it needs registry_auth")]
     for ok, what in checks:
         if not ok:
             raise Refused(f"job {name}: {what}")
@@ -714,6 +724,9 @@ def run(api=Api, driver=None) -> int:
     """Paid: one pod, from creation to confirmed termination."""
     budget = load("budget.json")
     job = job_from_env()
+    if job.get("registry_auth") and not os.environ.get(REGISTRY_AUTH_ENV):
+        raise Refused(f"job {job['name']} pulls a private image: set the variable {REGISTRY_AUTH_ENV} in the GitHub "
+                      "environment 'runpod' to the id of the registry credential saved in RunPod")
     bal = api.balance()
     cap, floor = paid_preconditions(os.environ.get("GITHUB_REF", ""), budget, os.environ.get("MAX_USD"),
                                     os.environ.get("BASELINE_BALANCE"), bal)
@@ -767,6 +780,8 @@ def run_pod(api, job, g, life, disk, keys, workdir) -> dict | None:
             "env": {"PUBLIC_KEY": pub, "POD_EXPIRES_AT": str(int(created_at + life)), "JOB_ENTRY": job["entry"],
                     "FETCH_S": str(FETCH_S), **({"JOB_VERSION": job["version"]} if job.get("version") else {}),
                     **({"JOB_SONGS": job["songs"]} if job.get("songs") else {})}}
+    if job.get("registry_auth"):
+        body["containerRegistryAuthId"] = os.environ[REGISTRY_AUTH_ENV]
     try:
         pod = api.create(body)
     except GraphqlNoCapacity as e:          # the GraphQL create said no capacity: no pod exists, so no charge

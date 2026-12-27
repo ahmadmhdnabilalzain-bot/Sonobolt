@@ -8,6 +8,7 @@
 #   bash tools/stemtrain/pod_entry.sh parts           # eval-parts: the fine-tuned parts against the cascade, same songs
 #   bash tools/stemtrain/pod_entry.sh batch           # stems-batch: any songs, any recipe, one zip of 4 FLACs per song (JOB_VERSION, JOB_SONGS)
 #   bash tools/stemtrain/pod_entry.sh groove          # groove-batch: stems and 8-bar groove intros (jobs/groove_batch.py; JOB_SONGS)
+#   bash tools/stemtrain/pod_entry.sh workspace       # image build only (workspace.Dockerfile): install and download, no job
 #   bash tools/stemtrain/pod_entry.sh listen          # listen-render: 3 songs x 4 stems as FLAC for the owner's ears (JOB_VERSION)
 #
 # Contract (runner.py BOOT): the working directory holds the shipped paths; IN_DIR (inputs from a private draft release,
@@ -48,8 +49,15 @@ may() { step "$@" || { DEGRADED+=("$1"); return 1; }; }
 
 # ------------------------------------------------------------------ install (as tools/qa/gpu_test/pod.py does)
 install() {
+  if ws_ready; then
+    echo "workspace image: Python set already there"
+    nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader > "$OUT/gpu.txt"
+    return 0
+  fi
   local idx=cpu ver=2.15.0
-  if [ -z "${REHEARSE:-}" ] && command -v nvidia-smi > /dev/null; then
+  if [ -n "${WORKSPACE_CUDA:-}" ]; then
+    idx=cu132
+  elif [ -z "${REHEARSE:-}" ] && command -v nvidia-smi > /dev/null; then
     local cu
     cu=$(nvidia-smi | sed -n 's/.*CUDA Version: \([0-9]*\)\..*/\1/p' | head -1)
     if [ "${cu:-0}" -ge 13 ]; then idx=cu132; else idx=cu126; ver=2.14.1; fi
@@ -68,8 +76,12 @@ install() {
 }
 PY=/v/bin/python
 export PYTHONPATH=$ROOT/src
-export DJAI_STEM_WEIGHTS=$W/weights
-WEIGHTS=$W/weights
+# shellcheck source=tools/stemtrain/workspace.sh
+. "$(dirname "${BASH_SOURCE[0]}")/workspace.sh"
+MODEL_ROOT=$W                                   # where the weights and model caches are: in the workspace image, its own
+if [ "$MODE" = workspace ] || [ -f "$WS/stamp" ]; then MODEL_ROOT=$WS; mkdir -p "$WS"; fi
+export DJAI_STEM_WEIGHTS=$MODEL_ROOT/weights
+WEIGHTS=$MODEL_ROOT/weights
 SOURCES=$W/sources
 LS_ROOT=$W/licence-safe
 
@@ -375,9 +387,12 @@ batch() {   # stems-batch: per-song zips of drums/vocals/bass/melody FLAC for an
 }
 
 groove_deps() {   # what groove_build needs beyond install(): the versions of constraints-lean.txt, and Rubber Band 3
+  ws_ready && { echo "workspace image: already there"; return 0; }
   (apt-get update -qq && apt-get install -y -qq ffmpeg rubberband-cli libsndfile1) > /dev/null 2>&1 || true
   local idx=cpu
-  if [ -z "${REHEARSE:-}" ] && command -v nvidia-smi > /dev/null; then
+  if [ -n "${WORKSPACE_CUDA:-}" ]; then
+    idx=cu132
+  elif [ -z "${REHEARSE:-}" ] && command -v nvidia-smi > /dev/null; then
     idx=cu132
     "$PY" -c "import torch, sys; sys.exit(0 if '+cu132' in torch.__version__ else 1)" || idx=cu126
   fi
@@ -390,7 +405,7 @@ groove_deps() {   # what groove_build needs beyond install(): the versions of co
 }
 
 groove() {   # groove-batch: stems (GPU) and groove intros (CPU) for the owner's songs; see tools/stemtrain/jobs/groove_batch.py
-  export HF_HOME=$W/hf TORCH_HOME=$W/torch
+  export HF_HOME=$MODEL_ROOT/hf TORCH_HOME=$MODEL_ROOT/torch
   need install install || return 1
   need groove_deps groove_deps || return 1
   need weights weights bsr4 syh mega || return 1
@@ -399,6 +414,15 @@ groove() {   # groove-batch: stems (GPU) and groove intros (CPU) for the owner's
   # work (audio, titles in file names) stays on the pod; OUT holds files named by order number -> the private draft release
   need batch $PY tools/stemtrain/jobs/groove_batch.py "$IN" "$OUT/batch" "$W/groove" --recipe "${JOB_VERSION:-cascade}" \
     --songs "${JOB_SONGS:-all}" --deadline "$(( DEADLINE - 120 ))" --usd-per-hr "$USD_PER_HR" ${REHEARSE:+--rehearse}
+}
+
+workspace() {   # workspace.Dockerfile: everything a stems or groove job installs and downloads, then the stamp
+  export HF_HOME=$WS/hf TORCH_HOME=$WS/torch
+  need install install || return 1
+  need groove_deps groove_deps || return 1
+  need weights weights bsr4 syh mega || return 1
+  need models $PY tools/stemtrain/jobs/groove_batch.py --models "$OUT/models.json" || return 1
+  ws_stamp > "$WS/stamp"
 }
 
 log "mode $MODE head $HEAD, $(left) s to the deadline, rehearse=${REHEARSE:-0}"
@@ -411,6 +435,7 @@ case $MODE in
   listen) listen ;;
   batch) batch ;;
   groove) groove ;;
+  workspace) workspace ;;
   *) echo "unknown mode $MODE"; exit 2 ;;
 esac
 rc=$?
