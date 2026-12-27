@@ -592,3 +592,5 @@ Includes track analysis.
 - [ ] DJAI-525 Merging to main is the coordinator's decision, only with passing tests: merge the intro engine and the RunPod batch job.
 - [ ] DJAI-526 The knowledge pool as the DJ's brain: all current musical rules of the owner in it, conflicts resolved, set planning added, read before every decision.
 - [ ] DJAI-527 A reviewer agent, separate from the DJ, with access to the knowledge; measured on his verdicts first.
+- [ ] DJAI-528 A kick that can be heard in songs without drums (song 51 first, by his ear); his ear never proves a grid.
+- [ ] DJAI-529 Beat grid of all accepted songs measured and reported, failures included.
