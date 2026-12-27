@@ -62,3 +62,46 @@ def test_everything_at_once_renders(songs, stopper):
 def test_a_brake_inside_the_spin_up_is_refused_in_words(songs):
     refused, _ = engine.sc.check(_score(spinup={"beats": 8}, brake={"at": 2, "beats": 2}), songs, RATE)
     assert refused and "spin-up is over" in refused[0]
+
+
+def _shot_score(**shot):
+    score = _score(moves={p: [[1, -60]] for p in ("drums", "bass", "voice", "melody")})
+    score["shots"] = [{"song": "01", "part": "voice", "from": 2, "beats": 1, "at": [3], **shot}]
+    return score
+
+
+def _pitch(x):
+    mono = x.mean(1)
+    return np.argmax(np.abs(np.fft.rfft(mono * np.hanning(len(mono))))) * RATE / len(mono)
+
+
+def test_a_shot_plays_a_tune_from_one_note(songs):
+    out = _render_shot(_shot_score(at=[3, 4, 5], key=[0, 7, 12]), songs)
+    for bar, semitones in ((3, 0), (4, 7), (5, 12)):
+        here = out[(bar - 1) * BAR + 2000:(bar - 1) * BAR + BAR // 4 - 2000]
+        assert _pitch(here) == pytest.approx(1000 * 2 ** (semitones / 12), rel=0.02)
+
+
+def _render_shot(score, songs):
+    refused, _ = engine.sc.check(score, songs, RATE)
+    assert not refused, refused
+    return engine.render(score, songs, limit=False).audio
+
+
+def test_a_shot_fitted_to_the_mix_lasts_its_beats_there_and_takes_filter_echo_and_fades_together(songs):
+    score = _shot_score(beats=4, time="mix", key=3, lp=8000, hp=200, echo=-3, echo_beats=1, fade_in_ms=200, fade_out_ms=200)
+    score["tempo"] = [[1, 132]]
+    out = _render_shot(score, songs)
+    bar = engine.sc.frame(engine.sc.tempo_map(score, RATE), 2)
+    assert np.abs(out[2 * bar + bar // 2:2 * bar + bar // 2 + 500]).max() > 0.02          # still sounding half way
+    assert 0 < np.abs(out[2 * bar:2 * bar + 500]).max() < 0.5 * np.abs(out[2 * bar + bar // 2:][:500]).max()
+    assert np.abs(out[3 * bar + 1000:3 * bar + 3000]).max() > 0.005                       # its echo, a beat after its end
+    assert len(out) == 8 * bar or abs(len(out) - 8 * bar) <= 8
+
+
+@pytest.mark.parametrize("shot, words", [({"part": "drums", "key": 2}, "drums keep their pitch"),
+                                         ({"key": [1, 2]}, "one for each place"), ({"time": "half"}, "time is"),
+                                         ({"lp": 30}, "lp from"), ({"echo_beats": 9}, "echo_beats is from")])
+def test_a_shot_setting_that_cannot_be_played_is_refused_in_words(songs, shot, words):
+    refused, _ = engine.sc.check(_shot_score(**shot), songs, RATE)
+    assert refused and words in refused[0]

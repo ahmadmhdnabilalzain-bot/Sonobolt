@@ -363,16 +363,41 @@ def _scratch(arr: Arrangement, k: int, s: dict, song: DeckSong, tempo: TempoMap,
 
 
 def _shot(arr: Arrangement, k: int, s: dict, song: DeckSong, tempo: TempoMap, zero: int, length: int) -> None:
-    """A piece of a song at its own speed, hit on every mix bar of ``at``."""
+    """A piece of a song hit on every mix bar of ``at``: at its own speed or the mix's, pitched, filtered, echoed, faded."""
+    part = SOURCES[s["part"]]
     a = int(round(song.at(float(s["from"]))))
-    n = int(round(float(s["beats"]) * 60.0 * song.rate / song.bpm))
-    x = song.read(SOURCES[s["part"]], a, a + n)
-    track = arr.track(f"shot {k + 1}")
-    edge = Fade(int(EDGE_S * tempo.rate))
-    for at in s["at"]:
-        t0 = sc.frame(tempo, float(at)) - zero
-        if t0 < length and t0 + n > 0:
-            track.add(AudioClip(x, t0, length=n, gain_db=song.trim_db + float(s.get("level", 0)), fade_in=edge, fade_out=edge))
+    beats = float(s["beats"])
+    n = int(round(beats * 60.0 * song.rate / song.bpm))
+    keys = s.get("key", 0)
+    keys = keys if isinstance(keys, list) else [keys] * len(s["at"])
+    own = [Filter(c, float(s[c]), q=RESONANCE, slope=24) for c in ("hp", "lp") if c in s]
+    track = arr.track(f"shot {k + 1}", inserts=own)
+    if "echo" in s:
+        _sends(arr, track, s, {"echo": float(s["echo"])}, "")
+    into, out = (Fade(int(float(s[f]) / 1000 * tempo.rate), shape="linear") if f in s else Fade(int(EDGE_S * tempo.rate))
+                 for f in ("fade_in_ms", "fade_out_ms"))
+    made: dict = {}
+    for at, key in zip(s["at"], keys):
+        at = float(at)
+        t0 = sc.frame(tempo, at) - zero
+        frames = sc.frame(tempo, at + beats / BEATS) - sc.frame(tempo, at) if s.get("time") == "mix" else n
+        if t0 >= length or t0 + frames <= 0:
+            continue
+        if (frames, key) not in made:
+            made[frames, key] = _piece(song, part, a, n, frames, float(key))
+        track.add(AudioClip(made[frames, key], t0, length=frames, gain_db=song.trim_db + float(s.get("level", 0)),
+                            fade_in=into, fade_out=out))
+
+
+def _piece(song: DeckSong, part: str, a: int, n: int, frames: int, key: float) -> np.ndarray:
+    """``n`` frames of a part from ``a``, made ``frames`` long and ``key`` semitones off. Drums go by record speed."""
+    if frames == n and not key:
+        return song.read(part, a, a + n)
+    pad = int(stretch.PAD_S * song.rate) + stretch.XFADE
+    x = song.read(part, a - pad, a + n + pad)
+    lock = None if part == "drums" else (stretch.KeyLock(pitch=2 ** (key / 12)) if part == "mix"
+                                          else stretch.part_lock(part, 2 ** (key / 12)))
+    return stretch.warp(x, [pad, pad + n], [frames], song.rate, keep_pitch=True, resample=lock is None, keylock=lock)
 
 
 def _master(arr: Arrangement, master: dict, tempo: TempoMap, zero: int) -> None:
