@@ -145,8 +145,40 @@ grid controls, then EQ, drum layer and effects.
   softens the rise. The pool's flam line (`groove.flam-window`) calls under about 10 ms one hit; not heard.
 * **The grid meter's zero:** `grid_view` reads the same exact hits -1.7 ms on a 16-bar file and -3.6 ms on a 32-bar file;
   `grid_proof` reads them 0.0 ms (noise hat -2.0 on its low band). So it is `grid_view`'s bias, partly depending on file
-  length (cause not traced); its per-hit readings stay at -1.5. Its pass limit is 12 ms.
+  length (traced below); its per-hit readings stay at -1.5. Its pass limit is 12 ms.
 * **Not done: any of this on real test songs or drum stems.**
+
+## Stretch timing on real drum stems (measured by the coordinator, not by this study)
+
+`stretch.warp`, `keep_pitch`, ±5 %, 32 s of each of 30 songs (29 with drums), `grid_proof` kick band, hits from `attack_starts`,
+envelope match within ±50 ms at correlation over 0.9. Control: a known 7 ms shift read 6.94 median, 7.0 worst.
+
+| | hits | median | 95 % within | 99 % within | over 10 ms | worst |
+|---|---:|---:|---:|---:|---:|---:|
+| 5 % faster | 1,299 | +2.3 ms | 4.6 | 8.1 | 0.31 % | 19.3 |
+| 5 % slower | 1,302 | -2.4 ms | 4.7 | 9.2 | 0.77 % | 17.6 |
+
+About 8 % of 1,415 hits did not match well enough: **not judged**. The offset keeps its sign within a song and flips with the
+direction (about 2.3 ms; 1.7 to 4 by song). Weakest songs: 06, 09, 24, 49; largest single readings: 33, 16, 24.
+
+**The two open points, traced by this study on synthetic material** (kick, dense toms, kick over a ringing 808):
+
+* **The steady offset is the stretcher's, not our cut.** One `stretch.rubberband` call and the bar-by-bar `stretch.warp` give the
+  same numbers (click onset, ms late: -3.5 at 10 % slower, -1.6 at 5 % slower, +1.5 at 5 % faster, +2.8 at 10 % faster), alike on
+  every beat of the bar. It fits one fixed latency of about 31 ms that is not scaled with the audio: offset = 31 ms x (1 - 1/tempo).
+  Real drums showed 2.3 ms at 5 %, so the constant depends on the material.
+* **Readings over 10 ms: not reproduced, so still open.** No synthetic hit moved more than 4.6 ms (click onset). On the 808 the
+  attack reading is already off by up to 4.1 ms on a perfectly timed reference and reached 8.5 ms after the stretch, so ringing
+  bass makes the meter itself looser. Whether the real 19 ms readings are the stretch or the meter needs those hits looked at.
+* No engine change.
+
+## Why `grid_view`'s zero moves with file length
+
+It reads the low, mid and high band apart and blends them, giving a band more weight the more tightly its hits repeat
+(`grid_view._weight`). On the test kick low reads +1 ms, high -1 ms and **mid -8 to -11 ms** (a rise in the mids that is not where
+the kick starts). Each window's readings are nearly the same on 16 and 32 bars, but later windows repeat more tightly (spread
+0.05 to 0.3 ms against 1.5 in the first), so the mid band counts for more in the longer file: -1.7 becomes -3.6. It is a weighting
+by steadiness rather than by rightness. Not changed; its 12 ms limit is wider than the effect.
 
 ## Pass mark for tool 2, stems per bar in an intro (written before building)
 
