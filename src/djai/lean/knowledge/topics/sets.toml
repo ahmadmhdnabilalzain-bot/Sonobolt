@@ -302,7 +302,7 @@ do = "Write for each song its job (opening, build, breather, peak, last) and for
 because = "A choice that cannot be explained cannot be checked or improved, and the owner asked for a reason behind every judgement."
 listen_for = "Hide the songs' names: does the plan still make sense from the reasons alone?"
 basis = "owner"
-source = "DJAI-513 and DJAI-524"
+source = "DJAI-513, DJAI-524 and DJAI-526"
 
 [[entry]]
 id = "sets.hear-the-joins-in-a-row"

@@ -234,11 +234,11 @@ stages = ["intro", "mix", "mastering"]
 symptoms = ["dull", "uneven", "too_full", "sounds_artificial"]
 when = "Whoever built a version is also asked whether it is good."
 unless = "The question is a measurable fault with a place."
-do = "Have another ear judge it, without telling which version is new or whose it is."
+do = "Have another ear judge it: a reviewer with the same knowledge who hears the result before reading the maker's reasons, and is not told which version is new."
 because = "In a listening test of student and teacher mixes, 13 of 16 engineers rated their own mix above their average for other mixes of the same song."
 listen_for = "A verdict that changes when the judge does not know which one was worked on."
 basis = "measured"
-source = "https://joshreiss.github.io/documents/2015/DeMan%20Reiss%20-%20AES138.pdf"
+source = "DJAI-527 and https://joshreiss.github.io/documents/2015/DeMan%20Reiss%20-%20AES138.pdf"
 
 [[entry]]
 id = "listening.phone-approval-scope"

@@ -143,7 +143,7 @@ do = "Build size into the centre signal and check the mono sum before keeping th
 because = "Size that lives only in the side signal disappears on a mono speaker or system."
 listen_for = "In mono the part may narrow but must not hollow out, fade or go suddenly dry."
 basis = "practice"
-source = "https://www.soundonsound.com/sound-advice/q-why-dont-my-mixes-sound-big-mono"
+source = "DJAI-252 and https://www.soundonsound.com/sound-advice/q-why-dont-my-mixes-sound-big-mono"
 
 [[entry]]
 id = "levels.phone-hears-the-mids"
