@@ -1,0 +1,114 @@
+"""The booth plays what the score says: places, levels, loops, tempo, and refusals (synthetic songs, DJAI-556)."""
+
+import numpy as np
+import pytest
+
+from djai.lean.booth import engine, score as sc
+from djai.lean.booth.song import DeckSong
+
+RATE = 44100
+
+
+def _song(no="01", bpm=120.0, bars=16, tone=440.0):
+    beat = 60 / bpm * RATE
+    n = int(bars * 4 * beat) + RATE
+    t = np.arange(n) / RATE
+    drums = np.zeros(n)
+    for k in range(bars * 4):
+        i = int(round(k * beat))
+        m = min(4000, n - i)
+        drums[i:i + m] += (0.8 if k % 4 == 0 else 0.4) * np.sin(2 * np.pi * 60 * t[:m]) * np.exp(-t[:m] / 0.02)
+    parts = {"drums": drums, "bass": 0.1 * np.sin(2 * np.pi * 80 * t), "vocals": 0.1 * np.sin(2 * np.pi * tone * 2 * t),
+             "other": 0.1 * np.sin(2 * np.pi * tone * t)}
+    audio = {k: np.stack((v, v), 1).astype(np.float32) for k, v in parts.items()}
+    audio["mix"] = sum(audio.values())
+    return DeckSong(no, bpm, 0, bars, audio)
+
+
+def _score(**play):
+    return {"bars": 8, "tempo": [[1, 120]], "plays": [{"id": "a", "song": "01", "from": 1, "at": 1, "bars": 8, **play}]}
+
+
+def _tone(x, hz):
+    x = x.mean(1)
+    t = np.arange(len(x)) / RATE
+    return 2 * abs(np.mean(x * np.exp(-2j * np.pi * hz * t)))
+
+
+@pytest.fixture(scope="module")
+def songs():
+    return {"01": _song(), "02": _song("02", 126.0, tone=550.0)}
+
+
+def test_a_song_left_alone_is_its_own_mix(songs):
+    out = engine.render(_score(), songs, limit=False).audio
+    want = songs["01"].read("mix", 0, len(out)) * 10 ** (songs["01"].trim_db / 20)
+    assert np.abs(out[300:-300] - want[300:-300]).max() < 1e-4
+
+
+def test_a_part_goes_off_and_comes_back_on_its_beat(songs):
+    s = _score(moves={"voice": [[1, 0], [3, 0], [3, -120], [5, -120], [5, 0]]})
+    out, gain = engine.render(s, songs, limit=False).audio, 10 ** (songs["01"].trim_db / 20)
+    bar = 2 * RATE
+    assert _tone(out[2 * bar + 300:4 * bar - 600], 880) < 1e-4 * gain
+    assert _tone(out[4 * bar:5 * bar], 880) == pytest.approx(0.1 * gain, rel=0.02)
+    assert _tone(out[2 * bar + 300:4 * bar - 600], 440) == pytest.approx(0.1 * gain, rel=0.02)
+
+
+def test_a_loop_repeats_the_same_beats_without_a_click(songs):
+    out = engine.render(_score(**{"from": 5, "loop": 0.25}), songs, limit=False).audio
+    beat = RATE // 2
+    assert np.abs(out[beat + 300:2 * beat - 300] - out[5 * beat + 300:6 * beat - 300]).max() < 1e-3
+    step = np.abs(np.diff(out[:, 0]))
+    assert step[beat - 400:beat + 100].max() < 1.5 * step.max()
+
+
+def test_a_song_at_another_tempo_lands_on_the_beats_of_the_mix(songs):
+    s = {"bars": 8, "tempo": [[1, 120]], "plays": [{"id": "b", "song": "02", "from": 1, "at": 1, "bars": 8}]}
+    x = np.abs(engine.render(s, songs, limit=False).audio.mean(1))
+    for k in range(1, 31):
+        i = k * RATE // 2
+        seen = i - 400 + int(np.argmax(x[i - 400:i + 900] > 0.35 * x[i - 400:i + 900].max()))
+        assert abs(seen - i) < 0.012 * RATE, k
+
+
+def test_some_bars_sound_as_in_the_whole_mix(songs, tmp_path):
+    s = _score(moves={"level": [[2, 0], [6, -12]], "hp": [[4, 20], [7, 900]]})
+    s["plays"].append({"id": "b", "song": "02", "from": 3, "at": 4, "bars": 4, "moves": {"drums": [[4, -60], [6, 0]]}})
+    whole = engine.render(s, songs, limit=False, cache=tmp_path)
+    part = engine.render(s, songs, 5, 7, limit=False, cache=tmp_path)
+    a = whole.frames[4]
+    assert part.frames[0] == 0 and len(part.audio) == whole.frames[6] - a
+    assert np.abs(part.audio[2000:] - whole.audio[a + 2000:a + len(part.audio)]).max() < 2e-3
+
+
+def test_the_echo_goes_on_after_the_fader_is_shut(songs):
+    s = _score(moves={"level": [[4, 0], [4, -120]], "echo": [[3, -120], [3, 0]]}, echo_beats=1)
+    out = engine.render(s, songs, limit=False).audio
+    assert np.abs(out[6 * RATE + 2000:7 * RATE]).max() > 0.02
+    assert np.abs(out[-RATE:]).max() < 0.02
+
+
+def test_a_tempo_change_moves_the_bar_lines(songs):
+    s = _score()
+    s["tempo"] = [[1, 120], [5, 120], [5, 126]]
+    f = engine.render(s, songs, limit=False).frames
+    assert np.diff(f)[:4] == pytest.approx(2 * RATE, abs=1) and np.diff(f)[4:] == pytest.approx(240 / 126 * RATE, abs=1)
+
+
+@pytest.mark.parametrize("play, word", [
+    ({"song": "77"}, "no song"), ({"from": 12}, "has bars 1 to 16"), ({"at": 3}, "do not fit"), ({"key": 5}, "semitones"),
+    ({"moves": {"gain": [[1, 0]]}}, "no control"), ({"moves": {"level": [[1, 12]]}}, "values from"),
+    ({"moves": {"level": [[9.5, 0]]}}, "outside this play"), ({"loop": 9}, "loop"), ({"foo": 1}, "unknown"),
+])
+def test_what_cannot_be_played_is_refused_in_words(songs, play, word):
+    refused, _ = sc.check(_score(**play), songs)
+    assert len(refused) == 1 and word in refused[0]
+
+
+def test_a_song_far_from_the_tempo_is_refused_and_a_bit_far_is_said(songs):
+    s = _score()
+    s["tempo"] = [[1, 150]]
+    assert "times its speed" in sc.check(s, songs)[0][0]
+    s["tempo"] = [[1, 132]]
+    assert sc.check(s, songs)[0] == [] and "voices may" in sc.check(s, songs)[1][0]

@@ -1,0 +1,198 @@
+"""Plays a score: every play is four parts on tracks into one mixer channel (EQ, filters, fader, echo, reverb), then the master.
+
+Audio comes from ``stretch.warp`` (Rubber Band, or resampling under 2 %), everything else from ``lean.daw``. A play whose
+parts are never moved plays the song's own mix instead of the sum of its parts.
+
+``render(score, songs, first, last)`` renders only some bars: the same sound as in the whole mix except for echo and reverb
+tails that started before ``first`` (tested). Stretched passages are kept in ``cache``, so a second render is fast.
+"""
+from __future__ import annotations
+
+import hashlib
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import numpy as np
+
+from .. import fx, stretch
+from ..daw import Arrangement, AudioClip, DJEQ3, Fade, Filter, Lane, LazySource, MasterLimiter, Reverb, TempoDelay
+from ..daw.render import RenderResult, render as daw_render
+from ..daw.timeline import TempoMap
+from . import score as sc
+from .song import BEATS, PARTS, DeckSong
+
+EDGE_S = 0.004              # every cut: this much earlier in, faded; the end fades over the same time, so loops cross over
+JUMP_S = 0.005              # a jump of a control takes this long and ends on its beat
+CEILING_DBTP = -1.0
+FX_REF_DB = -16.0           # an effect at 0 dB: its loudest 400 ms has this RMS, a little under a song's full passage
+ECHO_FEEDBACK = 0.55
+
+
+@dataclass
+class Rendered:
+    result: RenderResult
+    first: float
+    frames: list[int]                               # of every bar line from ``first`` on
+    receipts: list[dict] = field(default_factory=list)
+
+    @property
+    def audio(self) -> np.ndarray:
+        return self.result.audio
+
+
+def _lane(points, tempo: TempoMap, zero: int, hz: bool) -> Lane:
+    """Points at places -> frames. A jump is a short ramp ending on the beat; Hz moves evenly in pitch, not in Hz."""
+    jump = int(JUMP_S * tempo.rate)
+    out: list[tuple[int, float]] = []
+    for k, (bar, v) in enumerate(points):
+        f = sc.frame(tempo, bar) - zero
+        if k + 1 < len(points) and points[k + 1][0] - bar < 1e-6:
+            f -= jump
+        if hz and out and v != out[-1][1]:
+            f0, v0 = out[-1]
+            out += [(int(f0 + (f - f0) * u), float(v0 * (v / v0) ** u)) for u in np.linspace(0, 1, 17)[1:-1]]
+        out.append((max(f, out[-1][0]) if out else f, float(v)))
+    return Lane(out)
+
+
+def _pieces(play: dict) -> list[tuple[float, float]]:
+    """(mix bar, length in bars) of every pass of the play: one, or one per loop."""
+    n, loop = float(play["bars"]), float(play.get("loop") or 0)
+    if not loop:
+        return [(float(play["at"]), n)]
+    out, done = [], 0.0
+    while n - done > 1e-6:
+        out.append((play["at"] + done, min(loop, n - done)))
+        done += loop
+    return out
+
+
+def _cut(song: DeckSong, part: str, play: dict, at: float, n: float, tempo: TempoMap, cache: Path | None) -> tuple[int, int, callable]:
+    """(mix frame, frames, maker) of one pass, starting ``EDGE_S`` early."""
+    time, rate = float(play.get("time", 1)), tempo.rate
+    # cut where the tempo may change: at every mix beat, merged when the speed is the same
+    marks = [at + k / BEATS for k in range(int(np.ceil(n * BEATS - 1e-6)))] + [at + n]
+    out = np.array([sc.frame(tempo, b) for b in marks])
+    src = np.array([song.at(play["from"] + (b - at) / time) for b in marks])
+    speed = np.diff(src) / np.diff(out)
+    keep = [0] + [k for k in range(1, len(speed)) if abs(speed[k] - speed[k - 1]) > 2e-4] + [len(speed)]
+    out, src = out[keep], src[keep]
+    edge = int(EDGE_S * rate)
+    lead = edge * (src[1] - src[0]) / (out[1] - out[0])
+    a, b = np.rint(src).astype(int), out.copy()
+    a[0] -= int(round(lead))
+    lens = np.diff(b)
+    lens[0] += edge
+    key = float(play.get("key") or 0) * (part != "drums")
+    rev = bool(play.get("reverse"))
+    name = hashlib.sha1(repr((song.no, part, a.tolist(), lens.tolist(), key, rev, stretch.VARISPEED_MAX, 1)).encode()).hexdigest()
+
+    def make() -> np.ndarray:
+        path = cache / f"{name}.npy" if cache else None
+        if path and path.exists():
+            return np.load(path)
+        pad = int(stretch.PAD_S * rate) + stretch.XFADE
+        x = song.read(part, int(a[0]) - pad, int(a[-1]) + pad)
+        y = stretch.warp(x, list(a - a[0] + pad), [int(v) for v in lens], rate)
+        if key:
+            y = stretch.rubberband(y, 1.0, rate, pitch=2 ** (key / 12))[:len(y)]
+            y = np.pad(y, ((0, int(lens.sum()) - len(y)), (0, 0)))
+        if rev:
+            y = y[::-1].copy()
+        if path:
+            tmp = path.with_suffix(f".{id(y)}.tmp.npy")
+            np.save(tmp, y)
+            tmp.replace(path)
+        return y
+
+    return int(out[0]) - edge, int(lens.sum()), make
+
+
+def _play(arr: Arrangement, play: dict, song: DeckSong, tempo: TempoMap, zero: int, length: int, cache: Path | None) -> None:
+    moves = play.get("moves") or {}
+    parted = any(p in moves for p in PARTS)
+    if play.get("key") or parted:
+        parts = {p: stem for p, stem in PARTS.items() if not all(v <= sc.OFF for _, v in moves.get(p, [[0, 0]]))}
+    else:
+        parts = {"mix": "mix"}
+    lane = {c: _lane(v, tempo, zero, c in sc.HZ) for c, v in moves.items()}
+    inserts = []
+    if {"low", "mid", "high"} & set(moves):
+        inserts.append(DJEQ3(*(lane.get(b, 0.0) for b in ("low", "mid", "high"))))
+    inserts += [Filter(c, lane[c], q=0.8, slope=24) for c in ("hp", "lp") if c in moves]
+    bus = arr.bus(play["id"], inserts=inserts, fader=lane.get("level", 0.0))
+    if "echo" in moves:
+        beats = float(play.get("echo_beats", 0.75))
+        name = f"echo {beats:g}"
+        if name not in arr.buses:
+            arr.bus(name, inserts=[TempoDelay(beats, ECHO_FEEDBACK)])
+        bus.send(name, lane["echo"])
+    if "reverb" in moves:
+        if "reverb" not in arr.buses:
+            arr.bus("reverb", inserts=[Reverb(0.7, 0.4)], fader=-6.0)
+        bus.send("reverb", lane["reverb"])
+    edge = Fade(int(EDGE_S * tempo.rate), "linear")
+    for part, stem in parts.items():
+        track = arr.track(f"{play['id']}.{part}", output=play["id"], fader=lane.get(part, 0.0))
+        for at, n in _pieces(play):
+            t0, frames, make = _cut(song, stem, play, at, n, tempo, cache)
+            if t0 - zero >= length or t0 - zero + frames <= 0:
+                continue
+            track.add(AudioClip(LazySource(make, frames, tempo.rate), t0 - zero, length=frames, gain_db=song.trim_db,
+                                fade_in=edge, fade_out=edge))
+
+
+def _effect(arr: Arrangement, k: int, e: dict, tempo: TempoMap, zero: int) -> None:
+    at, beats = float(e["at"]), float(e["beats"])
+    family = [p for p in fx.PRESETS if p.family == e["kind"]]
+    preset = family[int(e.get("variant", 0)) % len(family)]
+    a, b = (at, at + beats / BEATS) if preset.anchor == "start" else (at - beats / BEATS, at)
+    f0, f1 = sc.frame(tempo, max(a, 1)), sc.frame(tempo, b)
+    x = fx.render_fx(preset, f1 - f0, tempo.rate, seed=k, beats=beats)
+    gain = 10 ** ((FX_REF_DB + float(e.get("level", 0))) / 20) / max(fx.loudest_window_rms(x, tempo.rate), 1e-9)
+    arr.track(f"effect {k + 1}").add(AudioClip(x * gain, f0 - zero))
+
+
+def _scratch(arr: Arrangement, k: int, s: dict, song: DeckSong, tempo: TempoMap, zero: int) -> dict:
+    from . import turntable      # deferred: only a score with scratches needs it
+
+    at, spec = float(s["at"]), dict(s["spec"])
+    f0 = sc.frame(tempo, at)
+    bpm = 60.0 * tempo.rate * BEATS / (sc.frame(tempo, at + 1) - f0)
+    pre, post = int(1.0 * song.rate), int(4.0 * song.rate)
+    cue = int(round(song.at(float(s["cue_bar"]))))
+    audio = song.read(PARTS[s["part"]], cue - pre, cue + post)
+    y, receipt = turntable.perform({**spec, "cue_s": pre / song.rate}, audio, song.rate, bpm)
+    arr.track(f"scratch {k + 1}").add(AudioClip(y * 10 ** ((song.trim_db + float(s.get("level", 0))) / 20), f0 - zero))
+    return {"scratch": k + 1, "at": at, **receipt}
+
+
+def render(score: dict, songs: dict[str, DeckSong], first: float = 1, last: float | None = None, *, cache: Path | None = None,
+           only: set[str] | None = None, limit: bool = True) -> Rendered:
+    """Mix bars ``first`` up to ``last`` (not included; None: the end). ``only``: ids of the plays to sound, for measuring."""
+    rate = next(iter(songs.values())).rate
+    refused, _ = sc.check(score, songs, rate)
+    if refused:
+        raise ValueError("; ".join(refused))
+    if cache:
+        cache.mkdir(parents=True, exist_ok=True)
+    tempo = sc.tempo_map(score, rate)
+    last = float(score["bars"]) + 1 if last is None else float(last)
+    zero, end = sc.frame(tempo, first), sc.frame(tempo, last)
+    local = TempoMap(np.asarray(tempo.beat_to_seconds(np.arange((first - 1) * BEATS, (last - 1) * BEATS + BEATS + 1e-6)), float)
+                     - zero / rate, BEATS, rate)
+    arr = Arrangement(local, rate=rate, length=end - zero)
+    arr.master.limiter = MasterLimiter(CEILING_DBTP) if limit else None
+    receipts = []
+    for p in score.get("plays", []):
+        if p["at"] < last and p["at"] + p["bars"] > first and (only is None or p["id"] in only):
+            _play(arr, p, songs[p["song"]], tempo, zero, end - zero, cache)
+    if only is None:
+        for k, e in enumerate(score.get("effects", [])):
+            if first <= e["at"] + e["beats"] / BEATS and e["at"] - e["beats"] / BEATS < last:
+                _effect(arr, k, e, tempo, zero)
+        for k, s in enumerate(score.get("scratches", [])):
+            if first <= s["at"] < last:
+                receipts.append(_scratch(arr, k, s, songs[s["song"]], tempo, zero))
+    bars = [sc.frame(tempo, b) - zero for b in np.arange(np.ceil(first), last + 1e-6)]
+    return Rendered(daw_render(arr, limit=limit), float(first), bars, receipts)
