@@ -1,0 +1,68 @@
+# Deciding step on the first real song (song 51), 27 December 2026
+
+**Result: the with/without comparison shows nothing about the knowledge.** Neither run with the knowledge refused the
+intro, so the pool was never read. All four runs delivered the same audio. DJAI-524 is not confirmed for intros.
+
+## Method
+`build_song(..., number=51, decide=True, listen=False, debug=True)`, the build behind `intros build --engine groove
+--decide` without the final audit of the MP3 (its listens would have broken the 30-request limit). Same file name, so same
+seed; A2, B1 and B2 reused A1's section map. The four first edits are sample-identical. Run B is a scratch script, no
+product switch: empty catalogue, no entry found or opened, and the model was still asked to rank. The model's question
+vocabulary (problem kinds) and the action descriptions stayed in B. No prompt held anything the owner said of the song.
+79 BPM, 8-bar intro. Requests were counted at the connection: **8 in all**, all answered, none retried.
+
+## Per run
+
+| Run | Knowledge | First listen | Worst problem | Then | Requests | Minutes |
+|---|---|---|---|---|---|---|
+| A1 | yes | would play | no drums, 3/5 | kept | 1 | 5.9 |
+| B1 | withheld | **refused** | no drums, 4/5 | ranked, built two, kept the first | 5 | 6.9 |
+| A2 | yes | would play | no drums, 3/5 | kept | 1 | 3.4 |
+| B2 | withheld | would play | no drums, 3/5 | kept | 1 | 3.1 |
+
+Minutes are the whole build on this machine's CPU; A1 includes first-time loading of models.
+
+Heard in all four: no drums or pulse in bars 1 to 8, and bars 5 to 8 repeat bars 1 to 4 (2 to 3 of 5). Two runs also
+named the voice entering unprepared at bar 9 (2 of 5). The first listen's question contains no pool text, so A and B hear
+alike by construction: B1's refusal is call-to-call variation (same audio, 1 refusal in 4).
+
+**Knowledge ids.** A1, A2: nothing offered, named or opened (no refusal). B2: the same. B1: offered 0, named none,
+invented none, opened only the placeholder of the withheld pool.
+
+**B1's ranking** (offered: `try_next_window`, `retime`, `clean_vocal`; no entry ids):
+1. `try_next_window`: the loop is empty and drumless; another passage may have drums and more progression.
+2. `retime`: also takes another passage, which may hold real drums.
+
+**B1's versions.** `try_next_window` failed more file checks and was not sent. `retime` was compared in both orders: "same"
+both times. Outcome `undecided`, the first version stays.
+
+**Final state, all four:** status `ok_with_issues`, **`deliver: hold`**, one reason: `song_drift` "not judged: only 0 of 5
+stretches could be timed (no regular drum attack)".
+
+## Against the owner's verdict (DJAI-528, read only after the runs)
+He found it fine by ear and would rather hear a kick.
+- **Noticed:** yes. Every run named the missing drums. That came from hearing, not from the knowledge.
+- **Verdict:** 3 of 4 first listens said "would play", which agrees with "fine". B1 refused.
+- **The wanted fix was not reachable.** `add_beat` is one of the 7 actions but was not offered: the loop stage had already
+  put a made kick under the song (`needs_beat_bars` set, so `_laid_by_loop` is true). That kick is masked by the sub bass
+  (DJAI-528's measurement). No action makes the laid kick louder or swaps its sound.
+
+## What this shows, and what it does not
+- Shown: on a real song the step runs end to end, keeps within its requests, and records what it did.
+- Not shown: any effect of the knowledge, any benefit, or that the knowledge path works against the real model on a real
+  song. It is tested with fakes and was answered on synthetic cases only. One song proves a mechanism at most, not a benefit.
+
+## Found on the way (not changed)
+1. The pool is read only after a refusal. A version the ear accepts gets no knowledge, so here the DJ never consulted it.
+2. The facts sent do not say that the original has no drums or that a made kick is already under the intro. B1 ranked
+   passage changes in the hope of finding drums, which this song does not have.
+3. A song without drums gets `hold` from the safe ending, because drift cannot be judged, although the owner finds this one
+   fine by ear. Acceptance by ear does not prove the grid (DJAI-528), so the check was not loosened.
+4. `try_next_window` and `retime` are the same step in the engine; offering both wastes a ranking place and a comparison.
+5. DJAI-476: the one alternative version compared in B1 was sent to the listener before the owner heard it.
+
+## Possible next step (not done, needs a go-ahead)
+Replay B1's refusal as the first listen with the knowledge on, and again withheld, twice each. That compares the ranking on
+one identical refusal. About 2 requests a run plus comparisons, within 30 in all.
+
+The versions, reports and every prompt are in the session's scratch folder, outside Git.
