@@ -76,3 +76,26 @@ def test_the_text_is_measured_again_after_the_grid_is_put_right(folder):
     (folder / "song.json").write_text(json.dumps({**record, "beat0": BEAT}))
     assert 'word "hey": part voice, bar 3.0' in sounds.text(folder) or "bar 2.9" in sounds.text(folder)
     (folder / "song.json").write_text(json.dumps(record))
+
+
+def test_exposed_notes_bare_voice_and_drum_breaks_are_listed_with_how_cleanly_they_separate(tmp_path):
+    root = tmp_path / "09"
+    root.mkdir()
+    n = 8 * BAR
+    parts = {p: np.zeros(n) for p in ("drums", "bass", "vocals", "other")}
+    hit = np.arange(int(0.15 * RATE)) / RATE
+    for k in range(8):                                           # bars 3 and 4: drums alone
+        i = 2 * BAR + k * BEAT
+        parts["drums"][i:i + len(hit)] = 0.6 * np.sin(2 * np.pi * 55 * hit) * np.exp(-hit / 0.04)
+    parts["vocals"][5 * BAR:5 * BAR + 2 * RATE] = _tone(440, 2 * RATE)          # bar 6: the voice alone
+    parts["bass"][BAR:BAR + BEAT] = _tone(110, BEAT)                            # bar 2: one bass note
+    parts["mix"] = sum(parts.values())
+    for name, x in parts.items():
+        np.save(root / f"{name}.npy", np.stack((x, x), 1).astype(np.float32))
+    (root / "song.json").write_text(json.dumps({"no": "09", "bpm": 120.0, "beat0": 0, "bars": 8}))
+    found = {s["kind"]: s for s in sounds.find(root)["sounds"]}
+    assert found["note"]["note"] == "A2" and found["note"]["part"] == "bass" and abs(found["note"]["bar"] - 2) < 0.01
+    assert found["bare voice"]["bar"] == pytest.approx(6, abs=0.06) and found["bare voice"]["others_db"] <= -12
+    assert found["drum break"]["bar"] == 3 and found["drum break"]["beats"] == 8 and found["drum break"]["others_db"] <= -15
+    said = sounds.text(root)
+    assert "looked for and not found clean enough:" in said and "word" in said.split("not found clean enough:")[1]
