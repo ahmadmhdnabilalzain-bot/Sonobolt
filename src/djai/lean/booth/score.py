@@ -79,7 +79,7 @@ from __future__ import annotations
 import numpy as np
 
 from ..daw.timeline import TempoMap
-from ..stretch import VARISPEED_MAX
+from ..stretch import R3_MISSING, VARISPEED_MAX, has_r3_cli
 from .colour import KINDS as COLOURS, SWEPT
 from .song import BEATS, PARTS, DeckSong
 
@@ -227,6 +227,8 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
             elif PITCH_SAY < worst <= VARISPEED_MAX and not p.get("key"):
                 say.append(f"{name}: so close to its own tempo the song is played like a record, so its pitch moves too: up to "
                            f"{1200 * np.log2(1 + worst):.0f} hundredths of a semitone")
+            if (p.get("key") or worst > VARISPEED_MAX) and not has_r3_cli():
+                bad.append(f"{name}: {R3_MISSING}")
             bad += [f"{name}: {m}" for m in _moves(p.get("moves") or {}, at, n)]
         except (KeyError, TypeError, ValueError) as exc:
             bad.append(f"{name}: {type(exc).__name__} {exc}")

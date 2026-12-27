@@ -404,3 +404,31 @@ def test_the_mix_starts_and_ends_at_silence_and_bar_1_stays_on_time():
     assert np.abs(out[0]).max() == 0 and np.abs(out[-1]).max() == 0
     assert np.abs(np.diff(out[:2 * n, 0])).max() < 0.01 and np.abs(np.diff(out[-2 * n:, 0])).max() < 0.01
     assert out[n, 0] == pytest.approx(out[BAR, 0], rel=0.01)                          # full level 4 ms in, not later
+
+
+def _cents(x, hz):
+    mono = x.mean(1)
+    n = 1 << 20
+    spectrum = np.abs(np.fft.rfft(mono * np.hanning(len(mono)), n))
+    k = int(np.argmax(spectrum))
+    a, b, c = np.log(spectrum[k - 1:k + 2] + 1e-20)
+    return 1200 * np.log2((k + 0.5 * (a - c) / (a - 2 * b + c)) * RATE / n / hz)
+
+
+@pytest.mark.parametrize("hz", [41.2, 55.0, 82.4, 110.0])
+@pytest.mark.parametrize("bpm, key", [(112.8, 0), (127.2, 0), (120, 2), (120, -2)])        # 6 % slower, faster, key up, down
+def test_a_bass_note_keeps_its_pitch_when_stretched_or_moved_in_key(hz, bpm, key):
+    songs = {"01": _tones(bars=10)}
+    t = np.arange(len(songs["01"].audio["bass"])) / RATE
+    note = sum(a * np.sin(2 * np.pi * hz * k * t) for k, a in ((1, 0.2), (2, 0.08), (3, 0.04)))      # with overtones, as a bass
+    songs["01"].audio["bass"] = np.repeat(note[:, None], 2, 1).astype(np.float32)
+    only = {p: [[1, -60]] for p in ("drums", "voice", "melody")}
+    out = _render(_score(tempo=((1, bpm),), moves=only, key=key), songs)
+    assert abs(_cents(out[RATE:-RATE], hz * 2 ** (key / 12))) < 5
+
+
+def test_without_rubber_band_3_a_bass_stretch_is_refused_in_words(monkeypatch):
+    monkeypatch.setattr(engine.sc, "has_r3_cli", lambda: False)
+    refused, _ = engine.sc.check(_score(key=2), {"01": _tones()}, RATE)
+    assert refused and "Rubber Band 3" in refused[0]
+    assert not engine.sc.check(_score(), {"01": _tones()}, RATE)[0]
