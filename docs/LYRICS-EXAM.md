@@ -1,0 +1,68 @@
+# The lyrics and sections exam (DJAI-569)
+
+Written by the examiner on 27 December 2026, **before any run**. The session that builds the lyrics code does not get the
+answers, the song list or the files.
+
+## What is tested
+
+127 files made from 13 freely licensed songs (CC BY or BY-SA) of JamendoLyrics, about 7.6 hours: English, French,
+Spanish and German. Each song as it is, and as: a verse cut out, a chorus played twice, a longer intro, two sections
+swapped, 6 % faster, 2 semitones up, a rap from a song in another language put in, a made groove as loud as the voice
+over all of it, and once with **another song's lyrics** offered. Each file comes with what a lyrics lookup would return for
+the original: its lines, with times off by up to 0.7 s plus a little per line.
+
+**Arabic is not covered.** No openly licensed Arabic singing with word times was found. The exam says nothing about the
+owner's most important language.
+
+## How a taker is run
+
+The examiner runs it, offline, one file at a time:
+
+    <command> --audio FILE.wav --reference REF.json --out ANSWER.json
+
+`REF.json` is a `lyrics_ref` record (`syncedLyrics`, `trackName`, `artistName`, `duration`). `ANSWER.json`:
+
+    {"match": true or false,
+     "sections": [{"label": "intro|verse|chorus|break|outro|other", "start_s": 0.0, "end_s": 0.0, "sure": false}],
+     "words": [{"start_s": 0.0, "text": "word", "sure": false}]}
+
+`match`: do these lyrics belong to this audio. The taker may not use the network, and may not use JamendoLyrics'
+annotations or lyrics of its CC BY and BY-SA songs, in code, data or training. Its other 66 songs are free for
+development.
+
+## Pass mark
+
+On the files with the right lyrics, **originals left out** (the editions are the point). All of these:
+
+| Measure | Pass |
+|---|---|
+| section label right, share of time | at least 80 %, and at least 10 points above the present code |
+| section borders found within one bar / within one beat | at least 80 % / 60 % |
+| borders claimed that are real (within a bar) | at least 70 % |
+| word start: median error | at most 0.15 s |
+| words within 100 ms / 200 ms | at least 50 % / 75 %, and not under the present code |
+| another song's lyrics accepted | none of 13 |
+| right lyrics refused | at most 10 % |
+| "sure" that is wrong, words and sections apart | at most 5 %, with at least half of all answers marked sure |
+| any one kind of edition | labels at least 65 %, words within 200 ms at least 60 % |
+| words of the foreign rap given, as sure, as this song's words | at most 5 in all |
+
+The numbers are the examiner's judgement of what a DJ tool needs, not measured thresholds. The present code is run on a
+fixed part of the files; the taker is compared with it on those same files.
+
+## What the truth is, and is not
+
+Word times are the dataset's, made by people. Section names are a rule on the written lyrics: a stanza that comes back is
+a chorus, another of four lines or more a verse, silences of 8 s or more a break; no listener named them. Borders sit on a
+tracked downbeat. Editions are straight splices of the original, so their truth follows exactly; a released remix is
+messier. A pass says nothing about Arabic, nor about songs unlike these thirteen.
+
+## Seal
+
+```
+ee149e1507fafc25a5ab06d704a9e748d86904d7efa1774ac47195b3703ba8b8  private/secret.json
+a0d742f2ef6f52f9aef705b0c20637696391059c7d2ca28489b7548fe7a61dc5  exam/truth.json
+6e2f2339fe1706df0526eabeacab165d64dcacf6acd76daf132f67c9c4d03e69  exam/manifest.json
+```
+
+Code: `tools/lyrics_exam/`. Audio, lyrics, the song list and the answers stay outside Git.
