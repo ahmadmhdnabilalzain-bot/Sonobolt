@@ -609,3 +609,10 @@ Includes track analysis.
 - [ ] DJAI-542 Owner, 27 Dec: exactly the Opus version he named, pinned and checked on every run.
 - [ ] DJAI-543 Owner, 27 Dec: closed-book exam, nothing but the knowledge pool, no internet.
 - [ ] DJAI-544 Owner, 27 Dec: the exam is at the level of an international DJ championship winner, not about our own rules.
+- [ ] DJAI-545 Owner, 27 Dec: do not rely only on the files he shared; wide research of our own.
+- [ ] DJAI-546 Owner, 27 Dec: his own verdicts are not the answer key; judge the agent on his reasons.
+- [ ] DJAI-547 Owner, 27 Dec: he sees the exam before the agent takes it.
+- [ ] DJAI-548 Owner, 27 Dec: too early for mixing; first the agent himself, then intros.
+- [ ] DJAI-549 Owner, 27 Dec: no room for faults; every step proven before the next one starts.
+- [ ] DJAI-550 Owner, 27 Dec: the tools the agent needs to carry out what he knows.
+- [ ] DJAI-551 Owner, 27 Dec: the agent himself says what he needs from the engine (asked; matching with the engine open).
