@@ -24,6 +24,7 @@
         "fade_shape": "linear",                   # optional: of those two: linear, equal_power, scurve, exp
         "roll": {"at": 8, "beats": 4, "slice": 0.5},                # optional: repeat half a beat for 4 beats
         "gate": {"at": 12, "beats": 4, "every": 0.5, "open": 0.5},  # optional: chop, sound for half of every half beat
+        "colour": [{"kind": "flanger", "at": 9, "beats": 16, "amount": 0.7, "every": 8}],    # optional, see below
         "brake": {"at": 15, "beats": 4},          # optional: the platter slows to a stop from mix bar 15, then silence
         "spinback": {"at": 15, "beats": 2},       # or: thrown backwards at 4 times speed, slowing to a stop
         "moves": {"drums": [[1, -60], [5, 0]], "level": [[13, 0], [17, -60]]}}],
@@ -49,6 +50,11 @@ this play afterwards, and filters and echoes hear the slowing record. A spinback
 played, twice its own length, so it cannot come sooner than that after the play starts. Put the silence in ``stops`` if it
 is meant.
 
+``colour``: up to 8 of flanger, phaser, autopan, bitcrusher, distortion, width, one after the other in the order written, on
+the deck after its EQ and filters. Each acts from mix bar ``at`` for ``beats`` (up to 64) inside the play. ``amount`` 0 to 1
+(width: 0 mono, 0.5 as it is, 1 twice as wide); ``every``: beats of one sweep of flanger, phaser and autopan, 0.25 to 32,
+4 when left out.
+
 ``master`` is the whole mix, after every channel and before the limiter. ``moves`` takes level, low, mid, high, hp and lp as
 a play does, written at any mix bar. ``compressor`` (each part optional) evens out loud and quiet: over ``threshold_db``
 (-40 to 0) the level rises only 1 dB for every ``ratio`` (1 to 10) dB, taken in ``attack_ms`` (1 to 200), let go in
@@ -70,6 +76,7 @@ import numpy as np
 
 from ..daw.timeline import TempoMap
 from ..stretch import VARISPEED_MAX
+from .colour import KINDS as COLOURS, SWEPT
 from .song import BEATS, PARTS, DeckSong
 
 OFF = -60.0
@@ -89,6 +96,7 @@ STOP_BEATS = (0.5, 8.0)
 MASTER_MOVES = ("level", "low", "mid", "high", "hp", "lp")
 COMPRESSOR = {"threshold_db": (-40.0, 0.0), "ratio": (1.0, 10.0), "attack_ms": (1.0, 200.0), "release_ms": (20.0, 1000.0),
               "makeup_db": (0.0, 12.0)}
+MAX_COLOURS, COLOUR_BEATS, EVERY_BEATS = 8, 64.0, (0.25, 32.0)
 CHOPS = {"roll": {"at", "beats", "slice"}, "gate": {"at", "beats", "every", "open"}}
 CHOP_LIMITS = {"slice": (0.125, 2.0), "every": (0.125, 2.0), "open": (0.1, 0.9)}
 CHOP_BEATS = {"roll": 16.0, "gate": 64.0}
@@ -100,7 +108,7 @@ FADE_SHAPES = ("linear", "equal_power", "scurve", "exp")
 FADE_MS = (1.0, 30000.0)
 KINDS = ("uplifter", "whoosh", "reverse_swell", "tonal_riser", "combo", "sucker", "roll", "downlifter")
 KEYS = {"id", "song", "from", "at", "bars", "loop", "key", "time", "reverse", "echo_beats", "moves", "why", "echo_pingpong", "polarity", "trim_db", "eq_hz", "fade_in_ms", "fade_out_ms", "fade_shape",
-        *FX_FIELDS, *STOPPERS, *CHOPS}
+        *FX_FIELDS, *STOPPERS, *CHOPS, "colour"}
 
 
 def tempo_map(score: dict, rate: int) -> TempoMap:
@@ -195,7 +203,7 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
                     bad.append(f"{name}: {field} is from {FADE_MS[0]:g} to {FADE_MS[1]:g}")
             if p.get("fade_shape", "linear") not in FADE_SHAPES:
                 bad.append(f"{name}: fade_shape is one of {', '.join(FADE_SHAPES)}")
-            bad += [f"{name}: {m}" for m in (*_stopper(p, at, n), *_chops(p, at, n))]
+            bad += [f"{name}: {m}" for m in (*_stopper(p, at, n), *_chops(p, at, n), *_colours(p.get("colour", []), at, n))]
             if not isinstance(p.get("echo_pingpong", False), bool):
                 bad.append(f"{name}: echo_pingpong is true or false")
             lo, hi = stretch_of(p, song, tempo)
@@ -278,6 +286,28 @@ def _master(master: dict, bars: float) -> list[str]:
             out += _moves(moves, 1, bars)
     except (TypeError, ValueError, AttributeError) as exc:
         out.append(f"{type(exc).__name__} {exc}")
+    return out
+
+
+def _colours(items: list, at: float, n: float) -> list[str]:
+    if not isinstance(items, list) or len(items) > MAX_COLOURS:
+        return [f"colour is a list of at most {MAX_COLOURS}"]
+    out = []
+    for item in items:
+        if not isinstance(item, dict) or item.get("kind") not in COLOURS:
+            out.append(f"colour: kind is one of {', '.join(COLOURS)}")
+            continue
+        keys = {"kind", "at", "beats", "amount"} | ({"every"} if item["kind"] in SWEPT else set())
+        if set(item) - keys or not {"at", "beats", "amount"} <= set(item):
+            out.append(f"colour {item['kind']} takes {', '.join(sorted(keys))}")
+            continue
+        start, beats = float(item["at"]), float(item["beats"])
+        if not 0 < beats <= COLOUR_BEATS or not at - 1e-6 <= start <= at + n - beats / BEATS + 1e-6:
+            out.append(f"colour {item['kind']}: beats up to {COLOUR_BEATS:g}, inside the play (mix bars {at:g} to {at + n:g})")
+        if not 0 <= float(item["amount"]) <= 1:
+            out.append(f"colour {item['kind']}: amount is from 0 to 1")
+        if not EVERY_BEATS[0] <= float(item.get("every", 4)) <= EVERY_BEATS[1]:
+            out.append(f"colour {item['kind']}: every is from {EVERY_BEATS[0]:g} to {EVERY_BEATS[1]:g} beats")
     return out
 
 

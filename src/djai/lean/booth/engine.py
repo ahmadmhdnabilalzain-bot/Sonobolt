@@ -22,6 +22,7 @@ from ..daw.render import RenderResult, render as daw_render
 from ..daw.timeline import TempoMap
 from ..scratch import read_groove
 from . import score as sc
+from .colour import Colour
 from .song import BEATS, PARTS, DeckSong
 
 EDGE_S = 0.004              # every cut: this much earlier in, faded; the end fades over the same time, so loops cross over
@@ -232,6 +233,11 @@ def _play(arr: Arrangement, play: dict, song: DeckSong, tempo: TempoMap, zero: i
         inserts.append(DJEQ3(*(lane.get(b, 0.0) for b in ("low", "mid", "high")),
                              **dict(zip(("low_hz", "high_hz"), map(float, play.get("eq_hz", ()))))))
     inserts += [Filter(c, lane[c], q=q, slope=24) for c in ("hp", "lp") if c in moves]
+    for item in play.get("colour", []):
+        a, b = float(item["at"]), float(item["at"]) + float(item["beats"]) / BEATS
+        start, stop = sc.frame(tempo, a) - zero, sc.frame(tempo, b) - zero
+        period = (stop - start) * float(item.get("every", 4)) / float(item["beats"])
+        inserts.append(Colour(item["kind"], start, stop, item["amount"], period))
     bus = arr.bus(play["id"], inserts=inserts, fader=lane.get("level", 0.0))
     _sends(arr, bus, play, lane, "")
     edge = Fade(int(EDGE_S * tempo.rate))

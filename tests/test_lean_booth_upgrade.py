@@ -333,3 +333,39 @@ def test_the_master_moves_and_compressor_act_on_the_whole_mix():
 def test_a_master_setting_that_does_not_exist_is_refused_in_words(master, words):
     refused, _ = engine.sc.check({**_score(), "master": master}, {"01": _tones()}, RATE)
     assert refused and words in refused[0]
+
+
+@pytest.mark.parametrize("kind", ["flanger", "phaser", "autopan", "bitcrusher", "distortion"])
+def test_a_colour_effect_acts_only_where_it_is_written(kind):
+    songs = {"01": _tones()}
+    plain = _render(_score(), songs)
+    out = _render(_score(colour=[{"kind": kind, "at": 3, "beats": 8, "amount": 0.8}]), songs)
+    assert np.abs(out[:2 * BAR - 100] - plain[:2 * BAR - 100]).max() < 1e-4
+    assert np.abs(out[4 * BAR + 400:] - plain[4 * BAR + 400:]).max() < 2e-2
+    assert np.abs(out[2 * BAR + 1000:4 * BAR - 1000] - plain[2 * BAR + 1000:4 * BAR - 1000]).max() > 0.02
+    part = engine.render(_score(colour=[{"kind": kind, "at": 3, "beats": 8, "amount": 0.8}]), songs, 3, 5, limit=False).audio
+    assert np.abs(part[RATE:3 * RATE] - out[2 * BAR + RATE:2 * BAR + 3 * RATE]).max() < 2e-2
+
+
+def test_width_closes_a_wide_sound_to_mono_and_autopan_moves_it_from_side_to_side():
+    songs = {"02": _noise()}
+    songs["02"].audio["mix"][:, 1] *= -1
+    for part in ("drums", "other"):
+        songs["02"].audio[part] = songs["02"].audio[part] * np.array([1.0, -1.0], np.float32)
+    part = slice(2 * BAR + 500, 3 * BAR - 500)
+    wide = _render(_score("02"), songs)[part]
+    mono = _render(_score("02", colour=[{"kind": "width", "at": 3, "beats": 8, "amount": 0}]), songs)[part]
+    assert np.abs(wide).max() > 0.05 and np.abs(mono).max() < 1e-3
+    pan = _render(_score("02", colour=[{"kind": "autopan", "at": 3, "beats": 8, "amount": 1, "every": 4}]), songs)
+    quarter = BAR // 4
+    loud = [np.abs(pan[2 * BAR + k * quarter:2 * BAR + k * quarter + 2000]).mean(0) for k in (1, 3)]
+    assert loud[0][0] < 0.2 * loud[0][1] and loud[1][1] < 0.2 * loud[1][0]
+
+
+@pytest.mark.parametrize("item, words", [({"kind": "chorus", "at": 1, "beats": 4, "amount": 1}, "kind is one of"),
+                                         ({"kind": "flanger", "at": 1, "beats": 4, "amount": 3}, "amount is"),
+                                         ({"kind": "width", "at": 1, "beats": 4, "amount": 1, "every": 2}, "width takes"),
+                                         ({"kind": "phaser", "at": 8.5, "beats": 8, "amount": 1}, "inside the play")])
+def test_a_colour_effect_that_cannot_be_played_is_refused_in_words(item, words):
+    refused, _ = engine.sc.check(_score(colour=[item]), {"01": _tones()}, RATE)
+    assert refused and words in refused[0]
