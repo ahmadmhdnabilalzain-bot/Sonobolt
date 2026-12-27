@@ -57,7 +57,7 @@ the last column is kept up to date, the counts above are those of 27 December, a
 | DJAI-015 | intro | missing | intros.eight-bars-then-voice, phrasing.carry-the-whole-pickup |
 | DJAI-016 | intro | missing | intros.eight-bars-then-voice, intros.what-is-not-verse-one, phrasing.one-stays-with-the-groove, vocals.second-half-onset-is-pickup |
 | DJAI-018 | structure | missing | songs.lyrics-name-the-sections |
-| DJAI-020 | intro | missing | groove.leave-the-body-alone |
+| DJAI-020 | intro | missing | groove.leave-the-body-alone, phrasing.keep-the-songs-odd-bar |
 | DJAI-025 | effects | missing | effects.switch-needs-a-gesture |
 | DJAI-046 | set order | missing | songs.know-it-before-placing-it |
 | DJAI-047 | structure | missing | songs.lyrics-name-the-sections |
@@ -117,28 +117,28 @@ the last column is kept up to date, the counts above are those of 27 December, a
 | DJAI-405 | effects | contradicted | effects.mute-only-with-something-in-it, effects.pick-by-song |
 | DJAI-406 | intro | missing | intros.every-song-gets-one |
 | DJAI-407 | taste and judging | missing | listening.every-song-its-own |
-| DJAI-408 | effects | in the pool | effects.switch-needs-a-gesture |
+| DJAI-408 | effects | in the pool | effects.switch-needs-a-gesture, effects.pick-by-song |
 | DJAI-413 | intro | contradicted | intros.every-song-gets-one |
 | DJAI-435 | taste and judging | missing | effects.switch-needs-a-gesture, levels.mud-low-mids |
-| DJAI-439 | effects | missing | effects.riser-length |
+| DJAI-439 | effects | missing | effects.end-on-the-one, effects.riser-length, effects.pick-by-song |
 | DJAI-447 | effects | contradicted | effects.mute-only-with-something-in-it |
 | DJAI-449 | intro | partly | phrasing.search-the-whole-song |
 | DJAI-450 | intro | missing | intros.every-song-gets-one |
 | DJAI-457 | effects | missing | effects.vary-by-join |
-| DJAI-467 | effects | in the pool | effects.end-on-the-one, effects.riser-length |
+| DJAI-467 | effects | in the pool | effects.end-on-the-one, effects.riser-length, effects.pick-by-song |
 | DJAI-468 | structure | contradicted | groove.warp-only-what-drifts, groove.leave-the-body-alone |
 | DJAI-469 | levels | missing | levels.intro-step-size |
 | DJAI-471 | structure | missing | songs.no-voice |
 | DJAI-478 | intro | in the pool | intros.eight-bars-then-voice, songs.no-voice |
 | DJAI-479 | intro | partly | harmony.align-chord-cycle, intros.own-phrase-line, phrasing.loop-a-whole-musical-unit |
 | DJAI-481 | intro | contradicted | genres.drumless-or-ballad, groove.leave-the-body-alone, intros.same-sound-world, intros.eight-bars-then-voice, intros.what-to-build-it-from, vocals.no-leftover-voice-in-intro |
-| DJAI-482 | structure | missing | sets.two-minutes-a-song, transitions.leave-in-chorus-two, transitions.intro-under-a-voice |
+| DJAI-482 | structure | missing | sets.every-song-plays, sets.two-minutes-a-song, transitions.leave-in-chorus-two, transitions.intro-under-a-voice |
 | DJAI-483 | structure | missing | songs.lyrics-name-the-sections |
 | DJAI-484 | intro | contradicted | intros.same-sound-world, intros.eight-bars-then-voice, intros.what-to-build-it-from, vocals.no-leftover-voice-in-intro |
 | DJAI-486 | intro | in the pool | intros.keep-the-music, intros.what-to-build-it-from |
 | DJAI-487 | intro | missing | intros.what-is-not-verse-one |
-| DJAI-489 | vocals | in the pool | genres.mawwal-opening, intros.what-to-build-it-from, intros.what-is-not-verse-one, vocals.no-leftover-voice-in-intro, vocals.shouts-and-ad-libs |
-| DJAI-495 | taste and judging | in the pool | listening.phone-approval-scope |
+| DJAI-489 | vocals | in the pool | genres.mawwal-opening, intros.own-phrase-line, intros.what-to-build-it-from, intros.what-is-not-verse-one, vocals.no-leftover-voice-in-intro, vocals.shouts-and-ad-libs |
+| DJAI-495 | taste and judging | in the pool | levels.level-is-measured, listening.phone-approval-scope |
 | DJAI-496 | levels | in the pool | levels.one-published-level |
 | DJAI-497 | intro | missing | intros.stray-hit-off-the-sixteenths |
 | DJAI-498 | intro | missing | intros.stray-hit-off-the-sixteenths |
@@ -146,10 +146,10 @@ the last column is kept up to date, the counts above are those of 27 December, a
 | DJAI-500 | intro | contradicted | genres.drumless-or-ballad, groove.leave-the-body-alone |
 | DJAI-501 | transitions | missing | sets.simple-set-first, transitions.regular-first |
 | DJAI-504 | vocals | in the pool | vocals.no-leftover-voice-in-intro |
-| DJAI-505 | intro | in the pool | harmony.dip-the-melody, intros.melody-leaves-room, intros.full-melody-under-a-chorus, levels.thin-the-melody-part-way |
+| DJAI-505 | intro | in the pool | harmony.dip-the-melody, intros.same-sound-world, intros.keep-the-music, intros.melody-leaves-room, intros.full-melody-under-a-chorus, levels.thin-the-melody-part-way |
 | DJAI-506 | levels | in the pool | levels.thin-the-melody-part-way |
 | DJAI-507 | intro | missing | intros.own-phrase-line |
-| DJAI-508 | intro | in the pool | intros.own-phrase-line, phrasing.keep-the-songs-odd-bar |
+| DJAI-508 | intro | in the pool | intros.own-phrase-line |
 | DJAI-510 | taste and judging | missing | listening.every-song-its-own |
 | DJAI-511 | intro | in the pool | intros.same-sound-world, intros.drum-break-is-not-a-hole |
 | DJAI-512 | taste and judging | missing | listening.every-song-its-own |
