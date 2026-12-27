@@ -17,11 +17,12 @@ import numpy as np
 
 from .. import fx, stretch
 from ..daw import Arrangement, AudioClip, DJEQ3, Fade, Filter, Lane, LazySource, MasterLimiter, Reverb, TempoDelay
-from ..daw.devices import Gain
+from ..daw.devices import Compressor, Gain
 from ..daw.render import RenderResult, render as daw_render
 from ..daw.timeline import TempoMap
 from ..scratch import read_groove
 from . import score as sc
+from .colour import Colour
 from .song import BEATS, PARTS, DeckSong
 
 EDGE_S = 0.004              # every cut: this much earlier in, faded; the end fades over the same time, so loops cross over
@@ -232,6 +233,11 @@ def _play(arr: Arrangement, play: dict, song: DeckSong, tempo: TempoMap, zero: i
         inserts.append(DJEQ3(*(lane.get(b, 0.0) for b in ("low", "mid", "high")),
                              **dict(zip(("low_hz", "high_hz"), map(float, play.get("eq_hz", ()))))))
     inserts += [Filter(c, lane[c], q=q, slope=24) for c in ("hp", "lp") if c in moves]
+    for item in play.get("colour", []):
+        a, b = float(item["at"]), float(item["at"]) + float(item["beats"]) / BEATS
+        start, stop = sc.frame(tempo, a) - zero, sc.frame(tempo, b) - zero
+        period = (stop - start) * float(item.get("every", 4)) / float(item["beats"])
+        inserts.append(Colour(item["kind"], start, stop, item["amount"], period))
     bus = arr.bus(play["id"], inserts=inserts, fader=lane.get("level", 0.0))
     _sends(arr, bus, play, lane, "")
     edge = Fade(int(EDGE_S * tempo.rate))
@@ -302,6 +308,19 @@ def _shot(arr: Arrangement, k: int, s: dict, song: DeckSong, tempo: TempoMap, ze
             track.add(AudioClip(x, t0, length=n, gain_db=song.trim_db + float(s.get("level", 0)), fade_in=edge, fade_out=edge))
 
 
+def _master(arr: Arrangement, master: dict, tempo: TempoMap, zero: int) -> None:
+    """Compressor and moves of the whole mix, ahead of the limiter."""
+    moves = master.get("moves") or {}
+    lane = {c: _lane(v, tempo, zero, c in sc.HZ) for c, v in moves.items()}
+    if "compressor" in master:
+        arr.master.inserts.append(Compressor(**{k: float(v) for k, v in master["compressor"].items()}))
+    if {"low", "mid", "high"} & set(moves):
+        arr.master.inserts.append(DJEQ3(*(lane.get(b, 0.0) for b in ("low", "mid", "high"))))
+    arr.master.inserts += [Filter(c, lane[c], q=RESONANCE, slope=24) for c in ("hp", "lp") if c in moves]
+    if "level" in moves:
+        arr.master.fader = lane["level"]
+
+
 def render(score: dict, songs: dict[str, DeckSong], first: float = 1, last: float | None = None, *, cache: Path | None = None,
            only: set[str] | None = None, limit: bool = True) -> Rendered:
     """Mix bars ``first`` up to ``last`` (not included; None: the end). ``only``: ids of the plays to sound, for measuring."""
@@ -318,6 +337,8 @@ def render(score: dict, songs: dict[str, DeckSong], first: float = 1, last: floa
                      - zero / rate, BEATS, rate)
     arr = Arrangement(local, rate=rate, length=end - zero)
     arr.master.limiter = MasterLimiter(CEILING_DBTP) if limit else None
+    if only is None:
+        _master(arr, score.get("master") or {}, tempo, zero)
     receipts = []
     for p in score.get("plays", []):
         if p["at"] < last and p["at"] + p["bars"] > first and (only is None or p["id"] in only):
@@ -332,4 +353,17 @@ def render(score: dict, songs: dict[str, DeckSong], first: float = 1, last: floa
             if first <= s["at"] < last:
                 receipts.append(_scratch(arr, k, s, songs[s["song"]], tempo, zero))
     bars = [sc.frame(tempo, b) - zero for b in np.arange(np.ceil(first), last + 1e-6)]
-    return Rendered(daw_render(arr, limit=limit), float(first), bars, receipts)
+    result = daw_render(arr, limit=limit)
+    _ends(result.audio, int(EDGE_S * rate), start=first <= 1, stop=last >= float(score["bars"]) + 1)
+    return Rendered(result, float(first), bars, receipts)
+
+
+def _ends(audio: np.ndarray, n: int, *, start: bool, stop: bool) -> None:
+    """The mix's own first and last ``EDGE_S``: a cut there has its lead-in or tail outside the file, so it is faded here.
+    Nothing moves in time."""
+    n = min(n, len(audio))
+    ramp = (np.arange(n, dtype=np.float32) / n)[:, None]
+    if start:
+        audio[:n] *= ramp
+    if stop:
+        audio[len(audio) - n:] *= ramp[::-1]

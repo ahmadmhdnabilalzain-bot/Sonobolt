@@ -49,6 +49,7 @@ def test_the_run_writes_a_24_bit_wav_and_a_320_mp3_whose_peak_stays_under_the_ce
     check = run.write_audio(loud, RATE, tmp_path)
     info = sf.info(str(tmp_path / "mix.wav"))
     assert info.subtype == "PCM_24" and info.frames == len(loud)
+    assert sf.info(str(tmp_path / "mix.flac")).frames == len(loud)
     seconds = sf.info(str(tmp_path / "mix.mp3")).duration
     assert (tmp_path / "mix.mp3").stat().st_size * 8 / seconds == pytest.approx(320_000, rel=0.05)
     assert check.passed and check.value <= engine.CEILING_DBTP and "turned down" in check.why
@@ -315,3 +316,91 @@ def test_reverb_damping_dulls_the_tail():
     bright, dull = (_render(_score("03", moves={"reverb": [[1, 0]]}, reverb_damping=d), songs)[RATE // 2:2 * RATE]
                     for d in (0.0, 1.0))
     assert np.abs(dull).mean() < 0.85 * np.abs(bright).mean()          # 0.78 measured on a 1 kHz burst
+
+
+def test_the_master_moves_and_compressor_act_on_the_whole_mix():
+    songs = {"01": _tones()}
+    plain = _render(_score(), songs)
+    cut = _render({**_score(), "master": {"moves": {"level": [[1, -6]], "hp": [[1, 3000]]}}}, songs)
+    part = slice(2 * BAR, 3 * BAR)
+    assert _db(_level(cut[part], 5000), _level(plain[part], 5000)) == pytest.approx(-6, abs=0.3)
+    assert _db(_level(cut[part], 55), _level(plain[part], 55)) < -40
+    held = _render({**_score(), "master": {"compressor": {"threshold_db": -30, "ratio": 8}}}, songs)
+    assert np.abs(held[part]).max() < 0.6 * np.abs(plain[part]).max()
+
+
+@pytest.mark.parametrize("master, words", [({"compressor": {"ratio": 40}}, "compressor ratio is from"),
+                                           ({"moves": {"echo": [[1, 0]]}}, "moves are"), ({"gain": 1}, "takes compressor")])
+def test_a_master_setting_that_does_not_exist_is_refused_in_words(master, words):
+    refused, _ = engine.sc.check({**_score(), "master": master}, {"01": _tones()}, RATE)
+    assert refused and words in refused[0]
+
+
+@pytest.mark.parametrize("kind", ["flanger", "phaser", "autopan", "bitcrusher", "distortion"])
+def test_a_colour_effect_acts_only_where_it_is_written(kind):
+    songs = {"01": _tones()}
+    plain = _render(_score(), songs)
+    out = _render(_score(colour=[{"kind": kind, "at": 3, "beats": 8, "amount": 0.8}]), songs)
+    assert np.abs(out[:2 * BAR - 100] - plain[:2 * BAR - 100]).max() < 1e-4
+    assert np.abs(out[4 * BAR + 400:] - plain[4 * BAR + 400:]).max() < 2e-2
+    assert np.abs(out[2 * BAR + 1000:4 * BAR - 1000] - plain[2 * BAR + 1000:4 * BAR - 1000]).max() > 0.02
+    part = engine.render(_score(colour=[{"kind": kind, "at": 3, "beats": 8, "amount": 0.8}]), songs, 3, 5, limit=False).audio
+    assert np.abs(part[RATE:3 * RATE] - out[2 * BAR + RATE:2 * BAR + 3 * RATE]).max() < 2e-2
+
+
+def test_width_closes_a_wide_sound_to_mono_and_autopan_moves_it_from_side_to_side():
+    songs = {"02": _noise()}
+    songs["02"].audio["mix"][:, 1] *= -1
+    for part in ("drums", "other"):
+        songs["02"].audio[part] = songs["02"].audio[part] * np.array([1.0, -1.0], np.float32)
+    part = slice(2 * BAR + 500, 3 * BAR - 500)
+    wide = _render(_score("02"), songs)[part]
+    mono = _render(_score("02", colour=[{"kind": "width", "at": 3, "beats": 8, "amount": 0}]), songs)[part]
+    assert np.abs(wide).max() > 0.05 and np.abs(mono).max() < 1e-3
+    pan = _render(_score("02", colour=[{"kind": "autopan", "at": 3, "beats": 8, "amount": 1, "every": 4}]), songs)
+    quarter = BAR // 4
+    loud = [np.abs(pan[2 * BAR + k * quarter:2 * BAR + k * quarter + 2000]).mean(0) for k in (1, 3)]
+    assert loud[0][0] < 0.2 * loud[0][1] and loud[1][1] < 0.2 * loud[1][0]
+
+
+@pytest.mark.parametrize("item, words", [({"kind": "chorus", "at": 1, "beats": 4, "amount": 1}, "kind is one of"),
+                                         ({"kind": "flanger", "at": 1, "beats": 4, "amount": 3}, "amount is"),
+                                         ({"kind": "width", "at": 1, "beats": 4, "amount": 1, "every": 2}, "width takes"),
+                                         ({"kind": "phaser", "at": 8.5, "beats": 8, "amount": 1}, "inside the play")])
+def test_a_colour_effect_that_cannot_be_played_is_refused_in_words(item, words):
+    refused, _ = engine.sc.check(_score(colour=[item]), {"01": _tones()}, RATE)
+    assert refused and words in refused[0]
+
+
+def test_wide_lifts_the_key_and_tempo_limits_and_says_so():
+    songs = {"01": _tones(bars=24)}
+    far = _score(tempo=((1, 150),), key=7)
+    assert engine.sc.check(far, songs, RATE)[0]
+    refused, said = engine.sc.check(_score(tempo=((1, 150),), key=7, wide=True), songs, RATE)
+    assert not refused and any("key move of 7" in s for s in said) and any("times its speed" in s for s in said)
+    voice = _render(_score(bars=4, key=7, wide=True, moves=VOICE_ONLY), songs)
+    assert _pitch(voice[BAR:2 * BAR]) == pytest.approx(1000 * 2 ** (7 / 12), rel=0.01)
+
+
+def test_the_run_writes_a_cue_sheet_by_song_number_and_a_flac():
+    score = {"bars": 8, "tempo": [[1, 120]], "plays": [{"id": "b", "song": "02", "at": 5}, {"id": "a", "song": "01", "at": 1}]}
+    cue = run.cue_sheet(score, RATE)
+    assert cue.index('"song 01"') < cue.index('"song 02"') and "INDEX 01 00:08:00" in cue
+
+
+def test_the_sheet_shows_each_sections_own_key():
+    m = {"no": "01", "bpm": 120, "bars": 8, "key": {"key": "A minor", "camelot": "8A"}, "steps": {p: [1] * 8 for p in
+         ("drums", "bass", "melody", "voice")}, "sung": ["...."] * 8, "chords": ["Am"] * 8, "loud_db": [-12] * 8}
+    text = sheet.text(m, [{"label": "hook", "start_bar": 0, "end_bar": 8, "camelot": "9A"}])
+    assert "hook 1-8 (9A)" in text
+
+
+def test_the_mix_starts_and_ends_at_silence_and_bar_1_stays_on_time():
+    songs = {"01": _tones()}
+    score = _score(bars=4, **{"from": 3}, moves=VOICE_ONLY)
+    songs["01"].audio["vocals"] = np.full_like(songs["01"].audio["vocals"], 0.4)      # a cut here is as hard as one can be
+    out = _render(score, songs)
+    n = int(engine.EDGE_S * RATE)
+    assert np.abs(out[0]).max() == 0 and np.abs(out[-1]).max() == 0
+    assert np.abs(np.diff(out[:2 * n, 0])).max() < 0.01 and np.abs(np.diff(out[-2 * n:, 0])).max() < 0.01
+    assert out[n, 0] == pytest.approx(out[BAR, 0], rel=0.01)                          # full level 4 ms in, not later
