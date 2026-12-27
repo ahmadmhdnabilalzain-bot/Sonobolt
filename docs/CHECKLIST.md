@@ -651,3 +651,4 @@ Includes track analysis.
 - [ ] DJAI-584 Owner, 27 Dec: mixes are played, also offline, only inside the platform.
 - [ ] DJAI-585 Owner, 27 Dec: mixes do not leave, songs may go to the stem service; Terms and privacy text to be changed before launch.
 - [ ] DJAI-586 Owner, 27 Dec: AudioShake as the stem service; test with free credits, written permission and price first.
+- [ ] DJAI-587 Owner, 27 Dec: keep the stem step short; AudioShake test stopped at his word, an app needs its partner agreement, price unknown.
