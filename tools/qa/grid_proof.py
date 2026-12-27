@@ -268,6 +268,13 @@ def line(name: str, bpm: float, r: dict) -> str:
     return "\n".join(out)
 
 
+def build_checks(checks: list[dict]) -> str:
+    """The build's own checks that did not pass, the ones it could not judge named apart: not judged is not failed."""
+    unjudged = [c["name"] for c in checks if not c.get("judged", True)]
+    failed = [c["name"] for c in checks if c.get("judged", True) and not c.get("passed")]
+    return f"   failed build checks {failed}, not judged {unjudged}"
+
+
 def load(path: Path) -> np.ndarray:
     raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"],
                          capture_output=True, check=True).stdout
@@ -297,8 +304,7 @@ def main() -> None:
         mp3 = next(d.glob("*.mp3"))
         x = load(mp3)
         r = judge(*hear(str(mp3)), drum_attacks(x), rep["bpm"], rep["beat1_s"], len(x) / SR, quiet_in(x))
-        failed = [c["name"] for c in rep["checks"] if not c.get("passed")]
-        print(line(name, rep["bpm"], r) + f"\n   failed build checks {failed}", flush=True)
+        print(line(name, rep["bpm"], r) + "\n" + build_checks(rep["checks"]), flush=True)
         if args.originals:
             beats, downs = hear(str(args.originals / f"{name}.mp3"))
             bpm, first = best_grid(beats)

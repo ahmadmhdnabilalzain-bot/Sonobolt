@@ -113,3 +113,10 @@ def test_best_grid_takes_fractional_tempos():
 def test_a_bar_that_starts_elsewhere_is_named():
     m = gp.against_grid(STRAIGHT, np.r_[STRAIGHT[::4], STRAIGHT[42]], BPM, FIRST)
     assert m["ok"] and m["wrong_bars"] == [(11, 3)]
+
+
+def test_a_check_that_was_not_judged_is_not_listed_as_failed():
+    checks = [{"name": "a", "passed": True, "judged": True}, {"name": "b", "passed": False, "judged": True},
+              {"name": "c", "passed": False, "judged": False}]
+    assert gp.build_checks(checks) == "   failed build checks ['b'], not judged ['c']"
+
