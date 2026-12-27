@@ -1,0 +1,14 @@
+@font-face{font-family:"Host Grotesk";src:url(host-grotesk.woff2) format("woff2");font-weight:400 600}
+@font-face{font-family:"Martian Mono";src:url(martian-mono.woff2) format("woff2")}
+:root{--ink:#0B0B0C;--paper:#F4F4F2;--copper:#E0915A;--cobalt:#6E9BF0;--soft:#D8D8D6;--mute:#9A9A98;--line:#232325;--raise:#141416}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--ink);color:var(--paper);font:16px "Host Grotesk",system-ui,sans-serif;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:16px;height:56px;padding:0 20px;border-bottom:1px solid var(--line)}
+header b{letter-spacing:.14em;font-weight:600}
+.sub{color:var(--copper)}
+.mono{font:13px "Martian Mono",ui-monospace,monospace;color:var(--soft);min-width:25ch}
+#seek{flex:1;accent-color:var(--copper)}
+button{background:var(--paper);color:var(--ink);border:0;border-radius:999px;padding:8px 22px;font:600 15px inherit;cursor:pointer}
+button:focus-visible,#seek:focus-visible{outline:2px solid var(--cobalt);outline-offset:2px}
+canvas{flex:1;width:100%;min-height:0}
