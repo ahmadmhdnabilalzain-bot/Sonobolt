@@ -8,7 +8,7 @@ when = "A finished file is about to be delivered."
 unless = "Its peaks leave no room to reach the level with at most 3 dB of limiting. Then it stays quieter and the report says by how much."
 do = "Set the whole file to -14 LUFS integrated with true peak at or under -1 dBTP, using one gain over intro and song together."
 because = "Quiet songs are raised and loud ones lowered to one level, and one gain keeps the balance inside the file."
-listen_for = "Play it after another finished file at one volume setting: no reach for the volume knob."
+listen_for = "Integrated loudness and true peak of the finished file meet the numbers."
 basis = "owner"
 source = "DJAI-496 and DJAI-499"
 
@@ -19,10 +19,11 @@ symptoms = ["loudness", "intro_level", "uneven"]
 when = "A level or loudness question comes up in a review."
 unless = "The symptom is tone, or a part drowning another: that goes to the listening model, not to the owner."
 do = "Decide level by measurement and fix it. Do not ask for it to be judged by ear, and do not read an acceptance on a phone speaker as approval of loudness."
-because = "The owner listens on a phone and has said that loudness cannot be judged that way."
-listen_for = "Momentary and short-term loudness on both sides of the switch agree with the measured verdict."
+because = "The owner has said that he cannot judge loudness by ear (DJAI-499), and an approval on his phone speaker is musical approval only (DJAI-495)."
+listen_for = "Momentary and short-term loudness on both sides of the switch are within the window."
 basis = "owner"
-source = "DJAI-499 and DJAI-536"
+source = "DJAI-495, DJAI-499 and DJAI-536"
+own = "The measurement check."
 
 [[entry]]
 id = "levels.intro-step-size"
@@ -30,7 +31,7 @@ stages = ["intro", "mix"]
 symptoms = ["intro_level", "abrupt_change", "energy_drop", "uneven"]
 when = "The intro and the song's first bars differ in loudness at the switch."
 unless = ""
-do = "Keep the intro 0 to 3 dB under the song around the switch, bass included (owner), also when the arrangement lifts there. Compare short-term (3 s) loudness of like material before and after: a step of 2 to 3 dB is already noticed, past about 4 dB it starts to annoy."
+do = "Keep the intro 0 to 3 dB under the song around the switch, bass included (owner). Compare short-term (3 s) loudness of like material before and after: a step up of 2 to 3 dB already leaves the comfort zone, past about 4 dB it starts to annoy."
 because = "Broadcast listening studies put the edge of the comfort zone at 2 to 3 dB up, about 5 dB down, with annoyance rising quickly beyond 4 dB. These were programme changes, not DJ mixes."
 listen_for = "The wish to touch the volume within the first bars of the song."
 basis = "owner"
@@ -44,12 +45,12 @@ stages = ["intro", "mix", "mastering"]
 symptoms = ["uneven", "intro_level"]
 when = "A level correction of a fraction of a dB to 1 dB is being considered."
 unless = "A hard limit is broken (true peak, the level window at the switch): that is mended however small. Or one part is balanced against another inside the same bars; relative balance is heard more finely (about 0.25 dB is often quoted)."
-do = "Treat about 1 dB of overall change as the smallest a skilled listener notices, 2 to 3 dB for less skilled ones. Do not rework a render for less."
+do = "Treat about 1 dB of overall change as the smallest a skilled listener notices, 2 to 3 dB for less skilled ones. Do not rework a render for less than about 1 dB."
 because = "Chasing smaller differences costs passes and changes nothing a dancer hears."
 listen_for = "A blind switch between the two versions; if they cannot be told apart, keep the simpler one."
 basis = "practice"
 source = "https://www.soundonsound.com/sound-advice/q-whats-smallest-audible-change-level"
-own = "Not to rework a render for less."
+own = "Not reworking a render, the hard-limit exception, the reason and the blind switch."
 
 [[entry]]
 id = "levels.tone-step"
@@ -63,7 +64,7 @@ listen_for = "Hats, kick and bass should keep their colour across the switch."
 basis = "judgement"
 source = "https://www.soundonsound.com/techniques/mix-mistakes"
 limit = "The thinning of the intro's melody is wanted and stays (DJAI-505, DJAI-506)."
-own = "That a change of tone is heard as a change of record, and the order of steps."
+own = "Using this at the switch from intro to song, the order of steps and the reason. The page gives the 3 to 4 dB, for a master EQ."
 
 [[entry]]
 id = "levels.masking-pick-a-leader"
@@ -76,6 +77,7 @@ because = "The louder of two sounds in one band hides the other. A small lift of
 listen_for = "Follow the leading line word by word or note by note without effort."
 basis = "practice"
 source = "https://www.soundonsound.com/techniques/how-achieve-better-separation-your-mixes"
+own = "Using it between two records, not lowering the whole part, and the drums exception."
 
 [[entry]]
 id = "levels.mud-low-mids"
@@ -100,6 +102,7 @@ because = "The ear is most sensitive here, so small pile-ups hurt first."
 listen_for = "Turn it up: it should stay comfortable. Voice consonants must remain clear."
 basis = "practice"
 source = "https://www.soundonsound.com/techniques/mix-mistakes"
+own = "The listening check."
 
 [[entry]]
 id = "levels.boxy-or-honky"
@@ -124,6 +127,7 @@ because = "Between two thinned versions of one song the owner chose the lighter 
 listen_for = "The tune is recognised at once and the intro does not sound like a call on a telephone."
 basis = "owner"
 source = "DJAI-506, DJAI-505, DJAI-531 and DJAI-533"
+own = "The listening check."
 
 [[entry]]
 id = "levels.mono-the-bottom"
