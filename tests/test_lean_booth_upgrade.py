@@ -330,7 +330,7 @@ def test_the_master_moves_and_compressor_act_on_the_whole_mix():
 
 
 @pytest.mark.parametrize("master, words", [({"compressor": {"ratio": 40}}, "compressor ratio is from"),
-                                           ({"moves": {"echo": [[1, 0]]}}, "moves are"), ({"gain": 1}, "takes compressor")])
+                                           ({"moves": {"drums": [[1, 0]]}}, "moves are"), ({"gain": 1}, "takes compressor")])
 def test_a_master_setting_that_does_not_exist_is_refused_in_words(master, words):
     refused, _ = engine.sc.check({**_score(), "master": master}, {"01": _tones()}, RATE)
     assert refused and words in refused[0]
@@ -467,3 +467,63 @@ def test_a_colour_sweep_stays_on_the_beat_while_the_tempo_moves():
         at = engine.sc.frame(tempo, bar + 0.25)
         left, right = np.abs(out[at - 600:at + 600]).mean(0)
         assert left < 0.05 * right, bar
+
+
+def test_a_spinback_takes_the_speed_written():
+    songs = {"01": _tones()}
+    out = _render(_score(moves=VOICE_ONLY, spinback={"at": 5, "beats": 4, "speed": 2}), songs)
+    middle = out[4 * BAR + BAR // 2 - 1000:4 * BAR + BAR // 2 + 1000]
+    assert abs(_pitch(middle) - 1000) < 80                          # half way down from twice the speed
+
+
+def test_a_spin_up_starts_from_standstill_and_lands_on_the_grid():
+    songs = {"02": _noise()}
+    only = {p: [[1, -60]] for p in ("drums", "bass", "voice")}
+    plain = _render(_score("02", moves=only), songs)
+    out = _render(_score("02", moves=only, spinup={"beats": 4}), songs)
+    assert np.abs(out[:200]).max() < 0.01
+    assert np.abs(out[BAR + 500:2 * BAR] - plain[BAR + 500:2 * BAR]).max() < 2e-3
+    tone = _render(_score(moves=VOICE_ONLY, spinup={"beats": 4}), {"01": _tones()})
+    assert abs(_pitch(tone[BAR // 2 - 1000:BAR // 2 + 1000]) - 500) < 60
+
+
+def test_a_colour_effect_comes_in_over_time_and_can_sit_on_one_part():
+    songs = {"01": _tones()}
+    plain = _render(_score(), songs)
+    item = {"kind": "distortion", "at": 1, "beats": 32, "amount": 1, "mix": [[1, 0], [9, 1]]}
+    out = _render(_score(colour=[item]), songs)
+    change = [np.abs(out[k * BAR:k * BAR + RATE] - plain[k * BAR:k * BAR + RATE]).mean() for k in (1, 6)]
+    assert change[1] > 3 * change[0]
+    own = _render(_score(colour=[{"kind": "bitcrusher", "at": 1, "beats": 32, "amount": 1, "part": "voice"}]), songs)
+    part = slice(2 * BAR, 3 * BAR)
+    assert abs(_db(_level(own[part], 55), _level(plain[part], 55))) < 0.3
+    assert np.abs(own[part] - plain[part]).max() > 0.02
+
+
+def test_one_deck_takes_a_compressor_and_the_whole_mix_an_echo_a_reverb_and_colour():
+    songs = {"01": _tones(), "03": _burst()}
+    plain = _render(_score(), songs)
+    held = _render(_score(compressor={"threshold_db": -30, "ratio": 8}), songs)
+    assert np.abs(held[2 * BAR:3 * BAR]).max() < 0.6 * np.abs(plain[2 * BAR:3 * BAR]).max()
+    echo = _render({**_score("03"), "master": {"moves": {"echo": [[1, 0]]}, "echo_beats": 1}}, songs)
+    assert np.abs(echo[int(0.5 * RATE):int(0.6 * RATE)]).max() > 0.2          # a beat on, the burst again
+    room = _render({**_score("03"), "master": {"moves": {"reverb": [[1, 0]]}}}, songs)
+    assert np.abs(room[RATE:2 * RATE]).max() > 1e-3
+    mono = _render({**_score(), "master": {"colour": [{"kind": "distortion", "at": 1, "beats": 32, "amount": 1}]}}, songs)
+    assert np.abs(mono[2 * BAR:3 * BAR] - plain[2 * BAR:3 * BAR]).max() > 0.05
+
+
+@pytest.mark.parametrize("play, words", [({"spinup": {"beats": 40}}, "spinup: beats"),
+                                         ({"spinback": {"at": 5, "beats": 2, "speed": 20}}, "speed from"),
+                                         ({"compressor": {"ratio": 90}}, "ratio is from"),
+                                         ({"colour": [{"kind": "width", "at": 1, "beats": 4, "amount": 1, "part": "mc"}]}, "part is"),
+                                         ({"colour": [{"kind": "width", "at": 1, "beats": 4, "amount": 1, "mix": [[1, 3]]}]}, "mix is")])
+def test_the_newest_settings_are_refused_in_words_when_wrong(play, words):
+    refused, _ = engine.sc.check(_score(**play), {"01": _tones()}, RATE)
+    assert refused and words in refused[0]
+
+
+def test_bar_1_moves_by_milliseconds_too(tmp_path):
+    folder = _folder(tmp_path / "01")
+    assert deck.fix(folder, shift_ms=20)["beat0"] == int(0.020 * RATE)
+    assert deck.fix(folder, shift_ms=-20)["beat0"] == 0

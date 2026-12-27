@@ -186,19 +186,12 @@ def _stopped(passes: list, halt: int, spec: dict, speed: float, tempo: TempoMap,
     reach = int(max(-speed, 0) * length / 2) + edge
 
     def make() -> np.ndarray:
-        a, b = halt - reach, halt + length
-        line = np.zeros((b - a, 2), np.float32)
-        for t0, frames, source in passes:
-            lo, hi = max(t0, a), min(t0 + frames, b)
-            if hi > lo:
-                i = np.arange(lo - t0, hi - t0)
-                ramp = np.clip(np.minimum((i + 0.5) / edge, (frames - i - 0.5) / edge), 0, 1)
-                line[lo - a:hi - a] += source()[lo - t0:hi - t0] * ramp[:, None].astype(np.float32)
+        line = _line_of(passes, halt - reach, halt + length, edge)
         t = np.arange(-edge, length, dtype=np.float64)
         u = np.clip(t / length, 0, 1)
         place = np.where(t < 0, t, speed * length * (u - u * u / 2))
         going = np.where(t < 0, 1.0, speed * (1 - u))
-        return read_groove(line, place + reach, going).astype(np.float32)
+        return (read_groove(line, place + reach, going) * _needle(going)).astype(np.float32)
 
     return halt - edge, length + edge, make
 
@@ -219,6 +212,55 @@ def _faded(make, t0: int, frames: int, span: tuple[int, int], ends: list, shape:
         return make() * gain[:, None].astype(np.float32)
 
     return source
+
+
+def _colour(item: dict, tempo: TempoMap, zero: int) -> Colour:
+    a, b = float(item["at"]), float(item["at"]) + float(item["beats"]) / BEATS
+    # where each quarter of a sweep falls, so that a sweep stays on the beat while the tempo moves
+    quarter = float(item.get("every", 4)) / 4 / BEATS
+    marks = [sc.frame(tempo, a + k * quarter) - zero for k in range(int(np.ceil((b - a) / quarter - 1e-6)) + 1)]
+    mix = [(sc.frame(tempo, bar) - zero, v) for bar, v in item.get("mix", [])]
+    return Colour(item["kind"], sc.frame(tempo, a) - zero, sc.frame(tempo, b) - zero, item["amount"], marks, mix)
+
+
+def _needle(speed: np.ndarray) -> np.ndarray:
+    """A record that stands still is silent: the last tenth of the way to a standstill fades."""
+    return np.clip(np.abs(speed) / 0.1, 0, 1)[:, None]
+
+
+def _from(clip: tuple, t: int) -> tuple:
+    """A cut without what it has before mix frame ``t``."""
+    t0, frames, make = clip
+    skip = max(t - t0, 0)
+    if not skip:
+        return clip
+    return t0 + skip, frames - skip, lambda: make()[skip:]
+
+
+def _spun_up(passes: list, begin: int, up: int, edge: int) -> tuple[int, int, callable]:
+    """The record from standstill at ``begin`` to full speed at ``up``, where it is where it is written to be."""
+    length = up - begin
+
+    def make() -> np.ndarray:
+        line = _line_of(passes, begin, up, edge)
+        u = np.clip(np.arange(-edge, length, dtype=np.float64) / length, 0, 1)
+        going = u.copy()
+        place = length / 2 * (1 + u * u)        # half as far behind at the start, none when up to speed
+        return (read_groove(line, place, going) * _needle(going)).astype(np.float32)
+
+    return begin - edge, length + edge, make
+
+
+def _line_of(passes: list, a: int, b: int, edge: int) -> np.ndarray:
+    """What the passes play in mix frames ``[a, b)``, joined by their fades."""
+    line = np.zeros((b - a, 2), np.float32)
+    for t0, frames, source in passes:
+        lo, hi = max(t0, a), min(t0 + frames, b)
+        if hi > lo:
+            i = np.arange(lo - t0, hi - t0)
+            ramp = np.clip(np.minimum((i + 0.5) / edge, (frames - i - 0.5) / edge), 0, 1)
+            line[lo - a:hi - a] += source()[lo - t0:hi - t0] * ramp[:, None].astype(np.float32)
+    return line
 
 
 def _sends(arr: Arrangement, channel, play: dict, lane: dict, prefix: str) -> None:
@@ -242,7 +284,8 @@ def _sends(arr: Arrangement, channel, play: dict, lane: dict, prefix: str) -> No
 
 def _play(arr: Arrangement, play: dict, song: DeckSong, tempo: TempoMap, zero: int, length: int, cache: Path | None) -> None:
     moves = play.get("moves") or {}
-    parted = any((sc.split_control(c)[0] or c) in PARTS for c in moves)
+    parted = (any((sc.split_control(c)[0] or c) in PARTS for c in moves)
+              or any("part" in item for item in play.get("colour", [])))
     lo, hi = sc.stretch_of(play, song, tempo)
     if play.get("key") or parted or hi - 1 > stretch.VARISPEED_MAX or 1 - lo > stretch.VARISPEED_MAX:
         parts = {p: stem for p, stem in PARTS.items() if not all(pt[1] <= sc.OFF for pt in moves.get(p, [[0, 0]]))}
@@ -255,12 +298,9 @@ def _play(arr: Arrangement, play: dict, song: DeckSong, tempo: TempoMap, zero: i
         inserts.append(DJEQ3(*(lane.get(b, 0.0) for b in ("low", "mid", "high")),
                              **dict(zip(("low_hz", "high_hz"), map(float, play.get("eq_hz", ()))))))
     inserts += [Filter(c, lane[c], q=q, slope=24) for c in ("hp", "lp") if c in moves]
-    for item in play.get("colour", []):
-        a, b = float(item["at"]), float(item["at"]) + float(item["beats"]) / BEATS
-        # where each quarter of a sweep falls, so that a sweep stays on the beat while the tempo moves
-        quarter = float(item.get("every", 4)) / 4 / BEATS
-        marks = [sc.frame(tempo, a + k * quarter) - zero for k in range(int(np.ceil((b - a) / quarter - 1e-6)) + 1)]
-        inserts.append(Colour(item["kind"], sc.frame(tempo, a) - zero, sc.frame(tempo, b) - zero, item["amount"], marks))
+    inserts += [_colour(item, tempo, zero) for item in play.get("colour", []) if "part" not in item]
+    if play.get("compressor"):
+        inserts.append(Compressor(**{k: float(v) for k, v in play["compressor"].items()}))
     bus = arr.bus(play["id"], inserts=inserts, fader=lane.get("level", 0.0))
     _sends(arr, bus, play, lane, "")
     edge = Fade(int(EDGE_S * tempo.rate))
@@ -268,22 +308,32 @@ def _play(arr: Arrangement, play: dict, song: DeckSong, tempo: TempoMap, zero: i
     ends = [int(float(play[k]) / 1000 * tempo.rate) if k in play else None for k in ("fade_in_ms", "fade_out_ms")]
     kind = next((k for k in sc.STOPPERS if k in play), None)
     halt = sc.frame(tempo, play[kind]["at"]) if kind else None
+    speed = -float(play[kind]["speed"]) if kind and "speed" in play[kind] else sc.STOPPERS.get(kind)
+    up = sc.frame(tempo, play["at"] + play["spinup"]["beats"] / BEATS) if "spinup" in play else None
     for part, stem in parts.items():
         own = [Filter(c, lane[f"{part}.{c}"], q=q, slope=24) for c in ("hp", "lp") if f"{part}.{c}" in moves]
         track = arr.track(f"{play['id']}.{part}", output=play["id"], fader=lane.get(part, 0.0), inserts=own)
+        track.inserts += [_colour(item, tempo, zero) for item in play.get("colour", []) if item.get("part") == part]
         _sends(arr, track, play, lane, f"{part}.")
         if "gate" in play:
             track.inserts.insert(0, Gain(_gate(play["gate"], tempo, zero)))
         passes = [_cut(song, stem, play, at, n, begin, tempo, cache) for at, n, begin in _pieces(play)]
         clips = [(t0, frames if halt is None else min(frames, halt - t0), make) for t0, frames, make in passes]
         if kind:
-            clips.append(_stopped(passes, halt, play[kind], sc.STOPPERS[kind], tempo, edge.frames))
+            clips.append(_stopped(passes, halt, play[kind], speed, tempo, edge.frames))
+        if up is not None:      # what comes before the platter is up to speed is read along its way instead
+            begin = sc.frame(tempo, play["at"])
+            clips = [_from(clip, up - edge.frames) for clip in clips]
+            clips.insert(0, _spun_up(passes, begin, up, edge.frames))
         heard = [(t0, frames) for t0, frames, _ in clips if frames > 0]
         span = (min(t0 for t0, _ in heard), max(t0 + frames for t0, frames in heard)) if heard else (0, 0)
         for i, (t0, frames, make) in enumerate(clips):
+            joins = up is not None and (i == 0 or t0 == up - edge.frames)
             if frames <= 0 or t0 - zero >= length or t0 - zero + frames <= 0:
                 continue
             into = out = edge
+            if joins:                             # the spin-up hands over to the same audio
+                into, out = (into, Fade(edge.frames, shape="linear")) if i == 0 else (Fade(edge.frames, shape="linear"), out)
             if kind and i == len(clips) - 1:      # the brake takes over from the same audio: straight fades add to one
                 into = Fade(edge.frames, shape="linear")
             elif kind and t0 + frames == halt:    # the pass it takes over from: not the last one, in a loop or roll
@@ -335,11 +385,17 @@ def _master(arr: Arrangement, master: dict, tempo: TempoMap, zero: int) -> None:
     """Compressor and moves of the whole mix, ahead of the limiter."""
     moves = master.get("moves") or {}
     lane = {c: _lane(v, tempo, zero, c in sc.HZ) for c, v in moves.items()}
+    arr.master.inserts += [_colour(item, tempo, zero) for item in master.get("colour", [])]
     if "compressor" in master:
         arr.master.inserts.append(Compressor(**{k: float(v) for k, v in master["compressor"].items()}))
     if {"low", "mid", "high"} & set(moves):
         arr.master.inserts.append(DJEQ3(*(lane.get(b, 0.0) for b in ("low", "mid", "high"))))
     arr.master.inserts += [Filter(c, lane[c], q=RESONANCE, slope=24) for c in ("hp", "lp") if c in moves]
+    if "echo" in moves:
+        arr.master.inserts.append(TempoDelay(float(master.get("echo_beats", 0.75)),
+                                             float(master.get("echo_feedback", ECHO_FEEDBACK)), lane["echo"], dry=True))
+    if "reverb" in moves:
+        arr.master.inserts.append(Reverb(REVERB_SIZE, REVERB_DAMPING, wet_db=lane["reverb"], dry=True))
     if "level" in moves:
         arr.master.fader = lane["level"]
 

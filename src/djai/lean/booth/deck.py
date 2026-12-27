@@ -5,7 +5,8 @@ The folder holds ``song.json`` (no, bpm, beat0, bars, scale, key, sections with 
 int16 (value x ``scale``) and ``sheet.json``, the numbers of the song sheet. No title or artist is written. The recording is
 only read.
 
-A wrong grid is put right in one step: ``fix(folder, shift_beats=1)`` moves bar 1 one beat later, ``tempo="half"`` or
+A wrong grid is put right in one step: ``fix(folder, shift_beats=1)`` moves bar 1 one beat later, ``shift_ms=-12`` sets
+a grid that sits late by 12 ms, ``tempo="half"`` or
 ``"double"`` recounts the beats. ``song.json`` and ``sheet.json`` are rewritten, the audio is not touched, and the opposite
 fix puts it back. A score written against the old grid points at other places afterwards. Sections go to the nearest new bar.
 
@@ -79,15 +80,17 @@ def make(recording: str | Path, stems_dir: str | Path, out: str | Path, no: str,
 BPM_LIMITS = (40.0, 220.0)      # a halved or doubled tempo outside this is a mistake, not a grid
 
 
-def fix(folder: str | Path, shift_beats: int = 0, tempo: str | None = None) -> dict:
+def fix(folder: str | Path, shift_beats: int = 0, tempo: str | None = None, shift_ms: float = 0.0) -> dict:
     """Puts the grid of a song folder right; returns the new ``song.json``. See the module note."""
     folder = Path(folder)
     if type(shift_beats) is not int or not -16 <= shift_beats <= 16:
         raise ValueError("shift_beats is a whole number of beats from -16 to 16 (+ moves bar 1 later)")
     if tempo not in (None, "half", "double"):
         raise ValueError("tempo is half or double")
-    if not shift_beats and tempo is None:
-        raise ValueError("nothing to put right: give shift_beats, or tempo half or double")
+    if not -500 <= float(shift_ms) <= 500:
+        raise ValueError("shift_ms is from -500 to 500 milliseconds (+ moves bar 1 later)")
+    if not shift_beats and tempo is None and not shift_ms:
+        raise ValueError("nothing to put right: give shift_beats, shift_ms, or tempo half or double")
     if not (folder / "song.json").is_file():
         raise ValueError(f"no song folder at {folder.name}: song.json is missing")
     record = json.loads((folder / "song.json").read_text(encoding="utf-8"))
@@ -98,6 +101,7 @@ def fix(folder: str | Path, shift_beats: int = 0, tempo: str | None = None) -> d
     frames = len(np.load(folder / "mix.npy", mmap_mode="r"))
     beat = 60.0 * SAMPLE_RATE / bpm
     beat0 = record["beat0"] + shift_beats * 60.0 * SAMPLE_RATE / float(record["bpm"])      # beats as counted now
+    beat0 += float(shift_ms) * SAMPLE_RATE / 1000
     while beat0 < -0.5:
         beat0 += 4 * beat                        # before the file starts: the same bar line one bar later
     bars = int((frames - beat0) // (4 * beat))
@@ -120,7 +124,7 @@ def fix(folder: str | Path, shift_beats: int = 0, tempo: str | None = None) -> d
 
 def main(argv=None) -> None:
     """``python -m djai.lean.booth.deck RECORDING STEMS_DIR OUT NO``
-    ``python -m djai.lean.booth.deck fix SONG_FOLDER [--shift-beats N] [--tempo half|double]``"""
+    ``python -m djai.lean.booth.deck fix SONG_FOLDER [--shift-beats N] [--shift-ms N] [--tempo half|double]``"""
     import argparse
     import logging
     import sys
@@ -131,9 +135,10 @@ def main(argv=None) -> None:
         ap.add_argument("folder")
         ap.add_argument("--shift-beats", type=int, default=0, help="move bar 1 this many beats later (negative: earlier)")
         ap.add_argument("--tempo", choices=("half", "double"))
+        ap.add_argument("--shift-ms", type=float, default=0.0, help="move bar 1 this many milliseconds later")
         a = ap.parse_args(argv[1:])
         try:
-            d = fix(a.folder, a.shift_beats, a.tempo)
+            d = fix(a.folder, a.shift_beats, a.tempo, a.shift_ms)
         except ValueError as exc:
             ap.error(str(exc))
         logging.getLogger(__name__).warning("grid put right: %g BPM, bar 1 at frame %d, %d bars", d["bpm"], d["beat0"], d["bars"])

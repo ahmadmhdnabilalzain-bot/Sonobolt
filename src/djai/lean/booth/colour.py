@@ -24,11 +24,12 @@ class Colour(Device):
     """``amount`` 0..1 (width: 0 mono, 0.5 as it is, 1 twice as wide); ``marks``: the frame of every quarter of a sweep."""
     name = "colour"
 
-    def __init__(self, kind: str, start: int, stop: int, amount: float, marks: list[int]):
+    def __init__(self, kind: str, start: int, stop: int, amount: float, marks: list[int], mix: list[tuple[int, float]] = ()):
         if kind not in KINDS:
             raise ValueError(f"colour is one of {', '.join(KINDS)}")
         self.kind, self.start, self.stop, self.amount = kind, int(start), int(stop), float(amount)
         self.marks = np.asarray(marks, np.float64)
+        self.mix = [(float(f), float(v)) for f, v in mix]
 
     def reset(self):
         self.tail = np.zeros((int(FLANGE_S[1] * self.rate) + 2, 2))
@@ -83,6 +84,8 @@ class Colour(Device):
         t = np.arange(a, a + len(x))
         edge = EDGE_S * self.rate
         mix = np.clip(np.minimum(t - self.start, self.stop - t) / edge, 0, 1)
+        if self.mix:
+            mix = mix * np.interp(t, *zip(*self.mix))
         if not mix.any():
             self.tail = np.concatenate((self.tail, x))[-len(self.tail):]
             return x

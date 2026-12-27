@@ -27,7 +27,9 @@
         "gate": {"at": 12, "beats": 4, "every": 0.5, "open": 0.5},  # optional: chop, sound for half of every half beat
         "colour": [{"kind": "flanger", "at": 9, "beats": 16, "amount": 0.7, "every": 8}],    # optional, see below
         "brake": {"at": 15, "beats": 4},          # optional: the platter slows to a stop from mix bar 15, then silence
-        "spinback": {"at": 15, "beats": 2},       # or: thrown backwards at 4 times speed, slowing to a stop
+        "spinback": {"at": 15, "beats": 2},       # or: thrown backwards, slowing to a stop; "speed": 1 to 8, 4 if left out
+        "spinup": {"beats": 2},                   # optional: the platter starts from standstill and is in time after it
+        "compressor": {"threshold_db": -16},      # optional: of this deck alone, fields as the master's
         "moves": {"drums": [[1, -60], [5, 0]], "level": [[13, 0], [17, -60]]}}],
      "scratches": [{"at": 15, "song": "02", "part": "voice",      # part: one of the four, or "mix" for the whole song "cue_bar": 21.5, "level": 0, "spec": {...}}],   # see turntable
      "effects": [{"at": 17, "kind": "uplifter", "beats": 8, "level": -6}],
@@ -57,10 +59,14 @@ worked on. With ``"wide": true`` on the play that is 12 semitones and 0.5 to 1.5
 ``colour``: up to 8 of flanger, phaser, autopan, bitcrusher, distortion, width, one after the other in the order written, on
 the deck after its EQ and filters. Each acts from mix bar ``at`` for ``beats`` (up to 64) inside the play. ``amount`` 0 to 1
 (width: 0 mono, 0.5 as it is, 1 twice as wide); ``every``: beats of one sweep of flanger, phaser and autopan, 0.25 to 32,
-4 when left out.
+4 when left out. ``mix``: [[mix bar, 0 to 1], ...] brings the effect in and out over time. ``part``: drums, bass, voice or
+melody, to put it on that part alone.
 
-``master`` is the whole mix, after every channel and before the limiter. ``moves`` takes level, low, mid, high, hp and lp as
-a play does, written at any mix bar. ``compressor`` (each part optional) evens out loud and quiet: over ``threshold_db``
+``spinup`` (0.5 to 8 beats) starts the play's record from standstill, reaching full speed and its written place together.
+
+``master`` is the whole mix, after every channel and before the limiter. ``moves`` takes level, low, mid, high, hp, lp, echo
+and reverb as a play does, written at any mix bar (echo and reverb: how loud the effect is next to the mix, in dB; its
+``echo_beats`` and ``echo_feedback`` may stand in ``master`` too). ``colour`` is as a play's, anywhere in the mix, no ``part``. ``compressor`` (each part optional) evens out loud and quiet: over ``threshold_db``
 (-40 to 0) the level rises only 1 dB for every ``ratio`` (1 to 10) dB, taken in ``attack_ms`` (1 to 200), let go in
 ``release_ms`` (20 to 1000), then ``makeup_db`` (0 to 12) added.
 
@@ -98,7 +104,8 @@ PITCH_SAY = 0.005                           # under stretch.VARISPEED_MAX the pi
 MAX_STOP = 2.0                              # bars
 STOPPERS = {"brake": 1.0, "spinback": -4.0}       # the record's speed as the hand takes it; both slow to 0 in a straight line
 STOP_BEATS = (0.5, 8.0)
-MASTER_MOVES = ("level", "low", "mid", "high", "hp", "lp")
+MASTER_MOVES = ("level", "low", "mid", "high", "hp", "lp", "echo", "reverb")
+SPIN_SPEED = (1.0, 8.0)
 COMPRESSOR = {"threshold_db": (-40.0, 0.0), "ratio": (1.0, 10.0), "attack_ms": (1.0, 200.0), "release_ms": (20.0, 1000.0),
               "makeup_db": (0.0, 12.0)}
 MAX_COLOURS, COLOUR_BEATS, EVERY_BEATS = 8, 64.0, (0.25, 32.0)
@@ -113,7 +120,7 @@ FADE_SHAPES = ("linear", "equal_power", "scurve", "exp")
 FADE_MS = (1.0, 30000.0)
 KINDS = ("uplifter", "whoosh", "reverse_swell", "tonal_riser", "combo", "sucker", "roll", "downlifter")
 KEYS = {"id", "song", "from", "at", "bars", "loop", "key", "time", "reverse", "echo_beats", "moves", "why", "wide", "echo_pingpong", "polarity", "trim_db", "eq_hz", "fade_in_ms", "fade_out_ms", "fade_shape",
-        *FX_FIELDS, *STOPPERS, *CHOPS, "colour"}
+        *FX_FIELDS, *STOPPERS, *CHOPS, "colour", "spinup", "compressor"}
 
 
 def tempo_map(score: dict, rate: int) -> TempoMap:
@@ -214,7 +221,8 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
                     bad.append(f"{name}: {field} is from {FADE_MS[0]:g} to {FADE_MS[1]:g}")
             if p.get("fade_shape", "linear") not in FADE_SHAPES:
                 bad.append(f"{name}: fade_shape is one of {', '.join(FADE_SHAPES)}")
-            bad += [f"{name}: {m}" for m in (*_stopper(p, at, n), *_chops(p, at, n), *_colours(p.get("colour", []), at, n))]
+            bad += [f"{name}: {m}" for m in (*_stopper(p, at, n), *_chops(p, at, n), *_colours(p.get("colour", []), at, n),
+                                             *_compressor(p.get("compressor", {})), *_spinup(p, n))]
             if not isinstance(p.get("echo_pingpong", False), bool):
                 bad.append(f"{name}: echo_pingpong is true or false")
             lo, hi = stretch_of(p, song, tempo)
@@ -283,15 +291,17 @@ def _shot(s: dict, songs: dict, bars: float) -> list[str]:
 
 
 def _master(master: dict, bars: float) -> list[str]:
-    if not isinstance(master, dict) or set(master) - {"compressor", "moves"}:
-        return ["it takes compressor and moves"]
+    takes = {"compressor", "moves", "colour", "echo_beats", "echo_feedback"}
+    if not isinstance(master, dict) or set(master) - takes:
+        return ["it takes compressor and moves, colour, echo_beats and echo_feedback"]
     out = []
     try:
-        for field, value in (master.get("compressor") or {}).items():
-            if field not in COMPRESSOR:
-                out.append(f"compressor takes {', '.join(COMPRESSOR)}")
-            elif not COMPRESSOR[field][0] <= float(value) <= COMPRESSOR[field][1]:
-                out.append(f"compressor {field} is from {COMPRESSOR[field][0]:g} to {COMPRESSOR[field][1]:g}")
+        out += _compressor(master.get("compressor", {}))
+        for field in ("echo_beats", "echo_feedback"):
+            if field in master and not FX_FIELDS[field][0] <= float(master[field]) <= FX_FIELDS[field][1]:
+                out.append(f"{field} is from {FX_FIELDS[field][0]:g} to {FX_FIELDS[field][1]:g}")
+        colours = master.get("colour", [])
+        out += _colours(colours, 1, bars, parts=False)
         moves = master.get("moves") or {}
         if extra := [c for c in moves if c not in MASTER_MOVES]:
             out.append(f"moves are {', '.join(MASTER_MOVES)}, not {', '.join(extra)}")
@@ -302,7 +312,30 @@ def _master(master: dict, bars: float) -> list[str]:
     return out
 
 
-def _colours(items: list, at: float, n: float) -> list[str]:
+def _compressor(spec: dict) -> list[str]:
+    if not isinstance(spec, dict):
+        return [f"compressor takes {', '.join(COMPRESSOR)}"]
+    out = []
+    for field, value in spec.items():
+        if field not in COMPRESSOR:
+            out.append(f"compressor takes {', '.join(COMPRESSOR)}")
+        elif not COMPRESSOR[field][0] <= float(value) <= COMPRESSOR[field][1]:
+            out.append(f"compressor {field} is from {COMPRESSOR[field][0]:g} to {COMPRESSOR[field][1]:g}")
+    return out
+
+
+def _spinup(play: dict, n: float) -> list[str]:
+    if "spinup" not in play:
+        return []
+    spec = play["spinup"]
+    if not isinstance(spec, dict) or set(spec) != {"beats"}:
+        return ['spinup is {"beats": how long}']
+    if not STOP_BEATS[0] <= float(spec["beats"]) <= min(STOP_BEATS[1], n * BEATS):
+        return [f"spinup: beats from {STOP_BEATS[0]:g} to {STOP_BEATS[1]:g}, within the play"]
+    return []
+
+
+def _colours(items: list, at: float, n: float, parts: bool = True) -> list[str]:
     if not isinstance(items, list) or len(items) > MAX_COLOURS:
         return [f"colour is a list of at most {MAX_COLOURS}"]
     out = []
@@ -310,10 +343,18 @@ def _colours(items: list, at: float, n: float) -> list[str]:
         if not isinstance(item, dict) or item.get("kind") not in COLOURS:
             out.append(f"colour: kind is one of {', '.join(COLOURS)}")
             continue
-        keys = {"kind", "at", "beats", "amount"} | ({"every"} if item["kind"] in SWEPT else set())
+        keys = {"kind", "at", "beats", "amount", "mix"} | ({"every"} if item["kind"] in SWEPT else set())
+        keys |= {"part"} if parts else set()
         if set(item) - keys or not {"at", "beats", "amount"} <= set(item):
             out.append(f"colour {item['kind']} takes {', '.join(sorted(keys))}")
             continue
+        if "part" in item and item["part"] not in PARTS:
+            out.append(f"colour {item['kind']}: part is one of {', '.join(PARTS)}")
+        if "mix" in item:
+            points = item["mix"]
+            if not points or any(len(pt) != 2 or not 0 <= float(pt[1]) <= 1 for pt in points) or any(
+                    a[0] > b[0] for a, b in zip(points, points[1:])):
+                out.append(f"colour {item['kind']}: mix is [[bar, 0 to 1], ...] in order")
         start, beats = float(item["at"]), float(item["beats"])
         if not 0 < beats <= COLOUR_BEATS or not at - 1e-6 <= start <= at + n - beats / BEATS + 1e-6:
             out.append(f"colour {item['kind']}: beats up to {COLOUR_BEATS:g}, inside the play (mix bars {at:g} to {at + n:g})")
@@ -353,12 +394,16 @@ def _stopper(play: dict, at: float, n: float) -> list[str]:
     if len(kinds) > 1:
         return ["a play ends with a brake or with a spinback, not both"]
     kind, spec = kinds[0], play[kinds[0]]
-    if not isinstance(spec, dict) or set(spec) != {"at", "beats"}:
-        return [f'{kind} is {{"at": mix bar, "beats": how long}}']
+    extra = {"speed"} if kind == "spinback" else set()
+    if not isinstance(spec, dict) or not {"at", "beats"} <= set(spec) <= {"at", "beats"} | extra:
+        return [f'{kind} is {{"at": mix bar, "beats": how long}}' + (', and may take "speed"' if extra else "")]
+    speed = float(spec.get("speed", -STOPPERS[kind]))
+    if extra and not SPIN_SPEED[0] <= speed <= SPIN_SPEED[1]:
+        return [f"{kind}: speed from {SPIN_SPEED[0]:g} to {SPIN_SPEED[1]:g}"]
     start, beats = float(spec["at"]), float(spec["beats"])
     if not STOP_BEATS[0] <= beats <= STOP_BEATS[1]:
         return [f"{kind}: beats from {STOP_BEATS[0]:g} to {STOP_BEATS[1]:g}"]
-    soonest = at + (2 * beats / BEATS if STOPPERS[kind] < 0 else 0)
+    soonest = at + (speed * beats / 2 / BEATS if STOPPERS[kind] < 0 else 0)
     if not soonest - 1e-6 <= start <= at + n - beats / BEATS + 1e-6:
         return [f"{kind}: at is from mix bar {soonest:g} to {at + n - beats / BEATS:g} in this play"]
     return []
