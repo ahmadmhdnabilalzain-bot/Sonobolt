@@ -1090,10 +1090,9 @@ def beat_features(drums: np.ndarray, rate: int, times: np.ndarray) -> np.ndarray
     return np.stack((kick_weight(drums, rate, times), snare), axis=1)
 
 
-def drum_scores(feat: np.ndarray, at: int, reach: int = MIN_SEGMENT_BEATS, after_from: int | None = None) -> list[float] | None:
-    """How well the drum pattern from beat ``after_from`` (``at`` when not given) matches the pattern before beat ``at``
-    rotated by 0 to 3 beats; None when either side is shorter than ``reach``."""
-    then = at if after_from is None else after_from
+def drum_scores(feat: np.ndarray, at: int, reach: int = MIN_SEGMENT_BEATS) -> list[float] | None:
+    """How well the drum pattern after beat ``at`` matches the pattern before it rotated by 0 to 3 beats; None when
+    either side is shorter than ``reach``."""
 
     def profile(a: int, b: int) -> np.ndarray:
         seg, pos = feat[a:b], np.arange(a, b) % BEATS
@@ -1101,9 +1100,9 @@ def drum_scores(feat: np.ndarray, at: int, reach: int = MIN_SEGMENT_BEATS, after
         p = p - p.mean(axis=0)
         return p / (np.linalg.norm(p, axis=0) + 1e-12)
 
-    if at - reach < 0 or then + reach > len(feat):
+    if at - reach < 0 or at + reach > len(feat):
         return None
-    before, after = profile(at - reach, at), profile(then, then + reach)
+    before, after = profile(at - reach, at), profile(at, at + reach)
     return [float((np.roll(before, r, axis=0) * after).sum()) for r in range(BEATS)]
 
 
@@ -1116,16 +1115,22 @@ def drum_shift(feat: np.ndarray, at: int, shift: int, reach: int = MIN_SEGMENT_B
     return score[shift % BEATS] > max(s for r, s in enumerate(score) if r != shift % BEATS) + 0.1
 
 
-def _drum_winner(feat: np.ndarray, at: int, after_from: int, score: list[float] | None, shift: int) -> int | None:
-    """The rotation other than ``shift`` that the drums put clearly (0.1) above ``shift``, or None. Drums that hit all
-    four beats alike name nothing: their normalised pattern is noise."""
-    if score is None:
-        return None
-    for a in (at - MIN_SEGMENT_BEATS, after_from):
-        seg, pos = feat[a : a + MIN_SEGMENT_BEATS], np.arange(a, a + MIN_SEGMENT_BEATS) % BEATS
-        by_beat = np.stack([seg[pos == i].mean(axis=0) for i in range(BEATS)])
+def _drum_winner(feat: np.ndarray, before_to: int, after_from: int, shift: int) -> int | None:
+    """The rotation other than ``shift`` that the drums put clearly (0.1) above ``shift``, or None. Read on the last
+    32 beats with drums before beat ``before_to`` and the first 32 from ``after_from``: a break has no pattern, only
+    noise. Drums that hit all four beats alike name nothing either."""
+    strong = np.percentile(feat, 75, axis=0) + 1e-12
+    drummed = np.nonzero((feat / strong).max(axis=1) >= FAINT)[0]
+    profiles = []
+    for beats in (drummed[drummed < before_to][-MIN_SEGMENT_BEATS:], drummed[drummed >= after_from][:MIN_SEGMENT_BEATS]):
+        if len(beats) < MIN_SEGMENT_BEATS or len(set(beats % BEATS)) < BEATS:
+            return None
+        by_beat = np.stack([feat[beats[beats % BEATS == i]].mean(axis=0) for i in range(BEATS)])
         if (by_beat.std(axis=0) / (by_beat.mean(axis=0) + 1e-12)).max() < DRUM_CONTRAST:
             return None
+        p = by_beat - by_beat.mean(axis=0)
+        profiles.append(p / (np.linalg.norm(p, axis=0) + 1e-12))
+    score = [float((np.roll(profiles[0], r, axis=0) * profiles[1]).sum()) for r in range(BEATS)]
     best = int(np.argmax(score))
     return best if best != shift % BEATS and score[best] > score[shift % BEATS] + 0.1 else None
 
@@ -1258,14 +1263,13 @@ def bar_edits(
         heard = None if chroma is None else repeat_shift(chroma, feat, lo, at, hi, delta)
         repeats_yes = bool(heard and heard["confirms"])
         repeats_no = bool(heard and heard["contradicts"])
-        cut, note, span, there = None, "drums do not confirm the shift: left as played", None, None
+        cut, note, span = None, "drums do not confirm the shift: left as played", None
         if repeats_yes and not drums_yes:
             span = shift_span(chroma, feat, lo, at, hi, delta)
-            there = drum_scores(feat, span[0], after_from=span[1])
         # One reading of 32 beats at one place is not stable enough to overrule repetition: the drums contradict it
         # only when they name the same other lag at the tracker's beat and where the repeats put the shift.
-        other = None if span is None else _drum_winner(feat, at, at, score, delta)
-        drums_no = other is not None and other == _drum_winner(feat, span[0], span[1], there, delta)
+        other = None if span is None else _drum_winner(feat, at, at, delta)
+        drums_no = other is not None and other == _drum_winner(feat, span[0], span[1], delta)
         if drums_yes and not repeats_no:
             cut, note = at, "bar line regularised"
         elif drums_yes:
@@ -1286,7 +1290,6 @@ def bar_edits(
                 "applied": cut is not None,
                 "cut_beat": None if cut is None else int(cut),
                 "drum_scores": None if score is None else [round(v, 3) for v in score],
-                "drum_scores_at_span": None if there is None else [round(v, 3) for v in there],
                 "repetition": heard,
                 "note": note,
             }

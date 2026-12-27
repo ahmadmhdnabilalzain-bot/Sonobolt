@@ -99,6 +99,18 @@ def test_drums_that_hit_every_beat_alike_do_not_veto(monkeypatch):
     feat = flat_drums(n) * (1 + 0.01 * np.random.default_rng(3).random((n, 2)))
     monkeypatch.setattr(ot, "repeat_shift", lambda *a: {"windows_by_lag": [0, 0, 8, 0], "confirms": True, "contradicts": False})
     monkeypatch.setattr(ot, "drum_shift", lambda *a: False)
-    monkeypatch.setattr(ot, "drum_scores", lambda *a, **k: [0.0, 1.2, -0.5, -0.5])
     edits, shifts, _, _ = ot.bar_edits(downs_with_shift(n, 64, 2), feat, chroma)
     assert shifts[0]["applied"] and edits[0][1] == -2
+
+
+def test_a_break_without_drums_does_not_veto(monkeypatch):
+    bar = np.array([[1.0, 0.1], [0.1, 1.0], [0.6, 0.1], [0.1, 1.0]])
+    chroma, _ = inserted(1)
+    n = len(chroma)
+    feat = bar[np.concatenate((np.arange(65), np.arange(n - 65))) % 4]  # one extra beat in the drums too
+    feat[40:96] = np.random.default_rng(2).random((56, 2)) * 0.05  # nothing but bleed around the shift
+    said = {"windows_by_lag": [0, 8, 0, 0], "confirms": True, "contradicts": False}
+    monkeypatch.setattr(ot, "repeat_shift", lambda *a: said)
+    monkeypatch.setattr(ot, "drum_shift", lambda *a: False)
+    edits, shifts, _, _ = ot.bar_edits(downs_with_shift(n, 64, 1), feat, chroma)
+    assert shifts[0]["applied"] and edits[0][1] == -1
