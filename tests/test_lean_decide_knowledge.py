@@ -34,9 +34,9 @@ def _refusal(*problems):
 CAN = ["try_next_window", "straight_shape", "add_beat", "level_up"]
 
 
-def _run(*, ranking=None, choices=(), versions=("b", "c"), heard=None, first=None, can=CAN):
+def _run(*, ranking=None, choices=(), versions=("b", "c"), heard=None, first=None, can=CAN, named=(), facts=None):
     """``decide`` with a scripted ranking and scripted choices; also returns what was asked."""
-    asked = {"actions": [], "questions": [], "pairs": []}
+    asked = {"actions": [], "surveys": [], "questions": [], "pairs": []}
     left, answers = [_version(v) for v in versions], list(choices)
 
     def make(action, current):
@@ -44,6 +44,11 @@ def _run(*, ranking=None, choices=(), versions=("b", "c"), heard=None, first=Non
         return left.pop(0) if left else None
 
     def rank(question):
+        if question.endswith('JSON only: {"ids":["..."]}'):
+            asked["surveys"].append(question)
+            if named is None:
+                raise decide.NotHeard("no credit")
+            return {"ids": named}, {"calls": 1}
         asked["questions"].append(question)
         if ranking is None:
             raise decide.NotHeard("no credit")
@@ -56,7 +61,7 @@ def _run(*, ranking=None, choices=(), versions=("b", "c"), heard=None, first=Non
         return decide.Choice(said)
 
     chosen, record = decide.decide(first or _version("a"), lambda v: heard or _refusal(), make, offered=lambda v: can,
-                                   rank=rank, compare=compare)
+                                   rank=rank, compare=compare, facts=facts)
     json.dumps(record)
     return chosen, record, asked
 
@@ -68,22 +73,22 @@ def _ranking(*actions, entries=()):
 def test_the_model_is_given_the_pool_text_for_what_was_heard_and_what_failed():
     first = _version("a", (3, 1, 0.1), [_Check("intro_vocal"), _Check("intro_level", passed=True), _Check("not_a_check")])
     _, record, asked = _run(ranking=_ranking("add_beat"), choices=["same"] * 4, first=first)
-    question, given = asked["questions"][0], record["ranking"]["given"]
+    question, given = asked["questions"][0], record["knowledge"]["opened"]
     expected = knowledge.look_up("intro", {"cut_phrase", "intro_vocal"}, decide.MAX_ENTRIES)
     assert given == [e.id for e in expected] and knowledge.brief(expected) in question
-    assert "intro_vocal" in question and all(f"- {a}:" in question for a in CAN)
-    assert "- level_down:" not in question and "- clean_vocal:" not in question        # not possible now
+    assert "intro_vocal" in question and all(f"- {a}:" in question for a in CAN if a not in decide.LEVEL)
+    assert "- level_up:" not in question and "- clean_vocal:" not in question  # level is never the ear's; not possible now
 
 
 def test_the_ranking_decides_the_order_and_keeps_only_what_is_known():
     known = knowledge.look_up("intro", {"cut_phrase"}, 1)[0].id
     said = {"ranking": [{"action": "make_it_better", "entries": [known]}, "words",
-                        {"action": "level_up", "reason": "louder", "entries": [known, "intro.made-up", 7]},
-                        {"action": "level_up"}, {"action": "straight_shape", "entries": "not a list"}]}
+                        {"action": "add_beat", "reason": "thin", "entries": [known, "intro.made-up", 7]},
+                        {"action": "add_beat"}, {"action": "straight_shape", "entries": "not a list"}]}
     chosen, record, asked = _run(ranking=said, choices=["2", "1"])
-    assert asked["actions"] == ["level_up"] and (chosen["label"], record["outcome"]) == ("b", "replaced")
+    assert asked["actions"] == ["add_beat"] and (chosen["label"], record["outcome"]) == ("b", "replaced")
     assert record["ranking"]["source"] == "knowledge"
-    assert [(r["action"], r["entries"]) for r in record["ranking"]["ranked"]] == [("level_up", [known]),
+    assert [(r["action"], r["entries"]) for r in record["ranking"]["ranked"]] == [("add_beat", [known]),
                                                                                   ("straight_shape", [])]
 
 
@@ -97,8 +102,8 @@ def test_no_answer_or_a_bad_one_falls_back_to_the_table(answer):
 def test_a_ranking_is_worked_down_and_a_passage_comes_round_again():
     _, _, asked = _run(ranking=_ranking("try_next_window", "straight_shape"), choices=["same"] * 4)
     assert asked["actions"] == ["try_next_window", "straight_shape"]
-    _, _, asked = _run(ranking=_ranking("level_up"), choices=["same"] * 4)
-    assert asked["actions"] == ["level_up", "try_next_window"]                # another passage is the last resort
+    _, _, asked = _run(ranking=_ranking("straight_shape"), choices=["same"] * 4)
+    assert asked["actions"] == ["straight_shape", "try_next_window"]          # another passage is the last resort
 
 
 @pytest.mark.parametrize("sides, outcome", [(("2", "1"), "replaced"), (("2", "2"), "undecided"),
@@ -182,19 +187,20 @@ def test_the_requests_are_words_alone_or_two_clips_and_the_switch_holds(monkeypa
     assert len(sent) == 2
 
 
-def test_no_more_requests_than_the_cap_even_when_everything_is_retried(monkeypatch):
+@pytest.mark.parametrize("retried, comparisons", [(False, 2), (True, 1)])
+def test_no_more_requests_than_the_cap_even_when_the_first_listen_is_retried(monkeypatch, retried, comparisons):
     posts = []
     heard = {"bars": ["1"], "problems": [{"bar": 1, "what": "cut", "severity": 5, "kind": "cut_phrase"}], "play_it": False}
 
     def post(url, json=None, **kw):
         posts.append(1)
         parts = json["messages"][0]["content"]
-        if len(posts) == 1:
-            return _Reply(500)                           # the first listen is retried
+        if retried and len(posts) == 1:
+            return _Reply(500)
         if len(parts) == 2:
             return _Reply(200, heard)
         if len(parts) == 1:
-            return _Reply(200, _ranking("add_beat"))
+            return _Reply(200, {"ids": []} if '{"ids"' in parts[0]["text"] else _ranking("add_beat"))
         return _Reply(200, {"recording_1": "a", "recording_2": "b", "better": "same"})
 
     monkeypatch.setenv(ear_audit.SWITCH_ENV, "1")
@@ -204,7 +210,8 @@ def test_no_more_requests_than_the_cap_even_when_everything_is_retried(monkeypat
     first = {**_version("a"), "edit": _edit()}
     _, record = decide.decide(first, groove_build.hear_edit, lambda a, v: {**first, "label": a},
                               offered=lambda v: CAN, rank=groove_build.rank_actions, compare=groove_build.compare_edits)
-    assert record["outcome"] == "undecided" and len(posts) == decide.MAX_REQUESTS == 7
+    assert record["outcome"] == "undecided" and len(posts) <= decide.MAX_REQUESTS == 7
+    assert sum("sides" in s for s in record["steps"]) == comparisons and ("capped" in record) == retried
 
 
 @pytest.mark.parametrize("status, reason, unmet, deliver", [
@@ -274,3 +281,90 @@ def test_a_mix_deck_is_built_with_the_switch_and_not_reused_across_it(tmp_path, 
         monkeypatch.setattr(cli, "DECIDE", switch)
         cli._groove_deck(tmp_path / "a.mp3", tmp_path, rec)
     assert built == [{"deck": True}, {"deck": True, "decide": True}, {"deck": True}]
+
+
+def test_every_intro_entry_is_in_the_text_sent():
+    _, record, asked = _run(ranking=_ranking("add_beat"), choices=["same"] * 4)
+    every = [e.id for e in knowledge.pool() if "intro" in e.stages]
+    assert all(f"[{i}]" in asked["surveys"][0] for i in every) and record["knowledge"]["offered"] == len(every)
+
+
+def _missed_by_look_up():
+    """An intro entry that no single symptom or check brings up."""
+    seen = {e.id for s in [*knowledge.SYMPTOMS, *knowledge.CHECKS] for e in knowledge.look_up("intro", s, decide.MAX_ENTRIES)}
+    return next(e for e in knowledge.pool() if "intro" in e.stages and e.id not in seen)
+
+
+def test_an_entry_the_model_names_is_opened_though_look_up_would_miss_it():
+    hidden = _missed_by_look_up()
+    said = _ranking("add_beat", entries=[hidden.id, "intro.made-up"])
+    _, record, asked = _run(ranking=said, named=[hidden.id, "intro.made-up", 3], choices=["same"] * 4)
+    assert knowledge.brief([hidden]) in asked["questions"][0]
+    read = record["knowledge"]
+    assert read["named"] == [hidden.id, "intro.made-up"] and read["invented"] == ["intro.made-up"]
+    assert hidden.id in read["opened"] and record["ranking"]["ranked"][0]["entries"] == [hidden.id]
+
+
+def test_without_named_entries_the_symptoms_still_open_some():
+    _, record, _ = _run(ranking=_ranking("add_beat"), named=None, choices=["same"] * 4)
+    assert record["knowledge"]["why"] and record["knowledge"]["opened"] and record["ranking"]["source"] == "knowledge"
+
+
+def test_the_songs_facts_are_sent():
+    _, _, asked = _run(ranking=_ranking("add_beat"), choices=["same"] * 4, facts={"tempo": "100 BPM"})
+    assert "tempo: 100 BPM" in asked["surveys"][0] and "tempo: 100 BPM" in asked["questions"][0]
+
+
+@dataclass(frozen=True)
+class _Level(_Check):
+    value: float = 0.0
+
+
+@pytest.mark.parametrize("checks, step", [([_Level("intro_level", value=-3.0)], "level_up"),
+                                          ([_Level("intro_bass", value=4.0)], "level_down"),
+                                          ([_Level("intro_level", value=-3.0, passed=True)], None),
+                                          ([_Level("intro_steady", value=5.0)], None)])
+def test_a_level_step_comes_from_a_failed_level_check_only(checks, step):
+    assert decide.measured_level(_version("a", checks=checks)) == step
+
+
+@pytest.mark.parametrize("after, taken", [(_version("b"), True), (_version("b", (3, 1, 0.5)), False),
+                                          (_version("b", (1, 1, 0.1), [_Level("clicks")]), False)])
+def test_a_level_step_is_judged_by_the_checks_and_never_by_ear(after, taken):
+    first = _version("a", (3, 1, 0.5), [_Level("intro_level", value=-3.0)])
+    heard = []
+
+    def hear(version):
+        heard.append(version["label"])
+        return decide.opinion({"play_it": True, "problems": [], "bars": ["1"]})
+
+    chosen, record = decide.decide(first, hear, lambda action, version: after if action == "level_up" else None,
+                                   compare=lambda *a: pytest.fail("level was put to the ear"))
+    assert heard == [chosen["label"]] == ["b" if taken else "a"] and record["level"]["taken"] == taken
+    assert record["outcome"] == ("replaced" if taken else "kept")
+
+
+def test_the_two_clips_are_sent_equally_loud(monkeypatch):
+    import base64
+    import io
+
+    import numpy as np
+    import soundfile as sf
+
+    sent = []
+
+    def post(url, json=None, **kw):
+        sent.extend(part["input_audio"]["data"] for part in json["messages"][0]["content"][1:])
+        return _Reply(200, {"recording_1": "a", "recording_2": "b", "better": "same"})
+
+    def edit(level):
+        made = _edit()
+        made.audio = np.tile((level * np.sin(np.arange(len(made.audio)) * 0.7)).astype(np.float32)[:, None], 2)
+        return {"edit": made}
+
+    monkeypatch.setenv(ear_audit.SWITCH_ENV, "1")
+    monkeypatch.setenv(ear_audit.KEY_ENV, "not-a-key")
+    monkeypatch.setattr(ear_audit.requests, "post", post)
+    groove_build.compare_edits(edit(0.1), edit(0.4))
+    levels = [float(np.sqrt(np.mean(sf.read(io.BytesIO(base64.b64decode(c)))[0] ** 2))) for c in sent]
+    assert levels[0] == pytest.approx(levels[1], rel=0.02) and levels[0] == pytest.approx(0.1 / 2 ** 0.5, rel=0.02)

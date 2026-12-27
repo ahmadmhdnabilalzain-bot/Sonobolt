@@ -1128,12 +1128,32 @@ class Rebuilder:
             return None
 
 
-def _ear_clip(attempt: dict) -> bytes:
+def _ear_span(edit) -> tuple[float, float, float]:
+    """Where an edit's intro starts, where its song starts, and where what the ear is sent ends, in seconds."""
+    start, bar = edit.beat0 / edit.rate, BEATS * 60.0 / edit.bpm
+    switch = start + edit.intro_bars * bar
+    return start, switch, switch + _module("decide").SONG_BARS * bar
+
+
+def _ear_clip(attempt: dict, gain_db: float = 0.0) -> bytes:
     """An attempt's intro and first bars of the song, as the ear is sent them."""
-    judge, ear, edit = _module("decide"), _module("ear_audit"), attempt["edit"]
-    start = edit.beat0 / edit.rate
-    end = start + (edit.intro_bars + judge.SONG_BARS) * BEATS * 60.0 / edit.bpm
-    return ear.wav_bytes(edit.audio.mean(axis=1), edit.rate, start, end)
+    ear, edit = _module("ear_audit"), attempt["edit"]
+    start, _, end = _ear_span(edit)
+    return ear.wav_bytes(edit.audio.mean(axis=1) * np.float32(10 ** (gain_db / 20)), edit.rate, start, end)
+
+
+def _matched_gains(*attempts: dict) -> list[float]:
+    """dB for each clip so that the song part, which they share, is equally loud: the louder ones come down. A judge tends to
+    prefer the louder clip, and level is for the checks to decide (DJAI-499)."""
+    levels = []
+    for attempt in attempts:
+        edit = attempt["edit"]
+        _, switch, end = _ear_span(edit)
+        song = edit.audio[int(switch * edit.rate):int(end * edit.rate)].mean(axis=1)
+        levels.append(_module("loudness")._lufs(song, edit.rate))
+    if any(v is None for v in levels):                                # silence has no level to match
+        return [0.0 for _ in levels]
+    return [min(levels) - v for v in levels]
 
 
 def _ask_ear(wav, prompt: str, read, **limits) -> tuple[dict, dict]:
@@ -1154,15 +1174,15 @@ def hear_edit(attempt: dict) -> "Opinion":  # noqa: F821  (``decide`` is importe
 
 
 def rank_actions(question: str) -> tuple[dict, dict]:
-    """The model's ranking of the engine's actions: words only, one try."""
+    """A question of the deciding step in words alone (which entries fit; how to rank the actions): one try."""
     return _ask_ear(None, question, _module("decide").read_json, tries=1)
 
 
 def compare_edits(one: dict, two: dict) -> "Choice":  # noqa: F821
-    """Which of two versions of the song the ear would rather play, ``one`` sent first; one try."""
+    """Which of two versions of the song the ear would rather play, ``one`` sent first, both at one loudness; one try."""
     judge, edit = _module("decide"), one["edit"]
-    return judge.choice(*_ask_ear([_ear_clip(one), _ear_clip(two)], judge.compare_question(edit.bpm, edit.intro_bars),
-                                  judge.read_choice, tries=1))
+    clips = [_ear_clip(a, g) for a, g in zip((one, two), _matched_gains(one, two))]
+    return judge.choice(*_ask_ear(clips, judge.compare_question(edit.bpm, edit.intro_bars), judge.read_choice, tries=1))
 
 
 def choose_by_ear(best: dict, rebuild: Rebuilder, rep: dict) -> dict:
@@ -1180,9 +1200,15 @@ def choose_by_ear(best: dict, rebuild: Rebuilder, rep: dict) -> dict:
     judge = _module("decide")
     genre = str(rebuild.song.report.get("genre", "")).strip().lower()     # the file's tag, when the pool knows that word
     styles = [genre] if genre in _module("knowledge").STYLES else []
+    facts = {"tempo": f"{best['edit'].bpm:g} BPM", "intro bars": best["edit"].intro_bars,      # never a name or title
+             "intro made from": best["groove"].source}
+    if styles:
+        facts["style"] = styles[0]
+    if rebuild.song.report.get("language") == "ar":
+        facts["vocals"] = "Arabic"
     with _stage(rep["trace"], "decide") as line:
         chosen, rep["decision"] = judge.decide(best, hear_edit, make, offered=rebuild.can, rank=rank_actions,
-                                               compare=compare_edits, styles=styles)
+                                               compare=compare_edits, styles=styles, facts=facts)
         line.update(decision=rep["decision"]["outcome"], reason=rep["decision"]["reason"])
     return chosen
 
