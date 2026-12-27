@@ -15,6 +15,8 @@
         "echo_feedback": 0.55,                    # optional: 0 (one repeat) to 0.9 (long tail)
         "resonance": 0.8,                         # optional: of its hp and lp, 0.5 (flat) to 8 (whistles at the cutoff)
         "reverb_size": 0.7,                       # optional: 0 (small room) to 1 (hall)
+        "brake": {"at": 15, "beats": 4},          # optional: the platter slows to a stop from mix bar 15, then silence
+        "spinback": {"at": 15, "beats": 2},       # or: thrown backwards at 4 times speed, slowing to a stop
         "moves": {"drums": [[1, -60], [5, 0]], "level": [[13, 0], [17, -60]]}}],
      "scratches": [{"at": 15, "song": "02", "part": "voice", "cue_bar": 21.5, "level": 0, "spec": {...}}],   # see turntable
      "effects": [{"at": 17, "kind": "uplifter", "beats": 8, "level": -6}],
@@ -27,6 +29,11 @@ off, at most +6); hp and lp in Hz (hp cuts what is below, lp what is above); ech
 One part alone takes hp, lp, echo and reverb too, written ``part.control``: ``"voice.hp"``, ``"drums.reverb"``. A part's
 echo or reverb is fed by the part itself, after its own level move and before the channel's EQ, filters and level: lowering
 ``level`` does not stop it, lowering the part does.
+
+``brake`` and ``spinback`` take the whole deck (0.5 to 8 beats, inside the play, one of them a play): the song is silent in
+this play afterwards, and filters and echoes hear the slowing record. A spinback plays back what this play has already
+played, twice its own length, so it cannot come sooner than that after the play starts. Put the silence in ``stops`` if it
+is meant.
 """
 from __future__ import annotations
 
@@ -45,8 +52,10 @@ FX_FIELDS = {"echo_feedback": (0.0, 0.9), "resonance": (0.5, 8.0), "reverb_size"
 STRETCH_SAY, STRETCH_MAX = 0.08, 0.16       # over the first he is told, over the second it is refused (a choice, not a source)
 PITCH_SAY = 0.005                           # under stretch.VARISPEED_MAX the pitch follows the tempo; from here on he is told
 MAX_STOP = 2.0                              # bars
+STOPPERS = {"brake": 1.0, "spinback": -4.0}       # the record's speed as the hand takes it; both slow to 0 in a straight line
+STOP_BEATS = (0.5, 8.0)
 KINDS = ("uplifter", "whoosh", "reverse_swell", "tonal_riser", "combo", "sucker", "roll", "downlifter")
-KEYS = {"id", "song", "from", "at", "bars", "loop", "key", "time", "reverse", "echo_beats", "moves", "why", *FX_FIELDS}
+KEYS = {"id", "song", "from", "at", "bars", "loop", "key", "time", "reverse", "echo_beats", "moves", "why", *FX_FIELDS, *STOPPERS}
 
 
 def tempo_map(score: dict, rate: int) -> TempoMap:
@@ -128,6 +137,7 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
             for field, (low, high) in FX_FIELDS.items():
                 if field in p and not low <= float(p[field]) <= high:
                     bad.append(f"{name}: {field} is from {low:g} to {high:g}")
+            bad += [f"{name}: {m}" for m in _stopper(p, at, n)]
             lo, hi = stretch_of(p, song, tempo)
             worst = max(hi - 1, 1 - lo)
             if worst > STRETCH_MAX:
@@ -156,6 +166,24 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
         if not ok:
             bad.append(f"stop {stop}: [from bar, to bar] inside the mix, at most {MAX_STOP:g} bars")
     return bad, say
+
+
+def _stopper(play: dict, at: float, n: float) -> list[str]:
+    kinds = [k for k in STOPPERS if k in play]
+    if not kinds:
+        return []
+    if len(kinds) > 1:
+        return ["a play ends with a brake or with a spinback, not both"]
+    kind, spec = kinds[0], play[kinds[0]]
+    if not isinstance(spec, dict) or set(spec) != {"at", "beats"}:
+        return [f'{kind} is {{"at": mix bar, "beats": how long}}']
+    start, beats = float(spec["at"]), float(spec["beats"])
+    if not STOP_BEATS[0] <= beats <= STOP_BEATS[1]:
+        return [f"{kind}: beats from {STOP_BEATS[0]:g} to {STOP_BEATS[1]:g}"]
+    soonest = at + (2 * beats / BEATS if STOPPERS[kind] < 0 else 0)
+    if not soonest - 1e-6 <= start <= at + n - beats / BEATS + 1e-6:
+        return [f"{kind}: at is from mix bar {soonest:g} to {at + n - beats / BEATS:g} in this play"]
+    return []
 
 
 def _moves(moves: dict, at: float, n: float) -> list[str]:

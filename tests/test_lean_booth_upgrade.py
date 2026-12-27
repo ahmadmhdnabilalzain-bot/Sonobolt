@@ -144,3 +144,38 @@ def test_the_sheet_says_which_key_move_makes_two_songs_go_together():
     assert lines[0] == '01 (8A) with 02 (3A): play 02 with "key": -1 (8A)'
     assert lines[1] == "01 (8A) with 03 (9A): they go together as they are"
     assert len(lines) == 3
+
+
+VOICE_ONLY = {p: [[1, -60]] for p in ("drums", "bass", "melody")}
+
+
+def _pitch(x):
+    mono = x.mean(1)
+    spectrum = np.abs(np.fft.rfft(mono * np.hanning(len(mono))))
+    return np.argmax(spectrum) * RATE / len(mono)
+
+
+@pytest.mark.parametrize("kind, half_way", [("brake", 500), ("spinback", 2000)])
+def test_a_brake_or_spinback_takes_the_whole_deck_and_then_it_is_silent(kind, half_way):
+    songs = {"01": _tones()}
+    plain = _render(_score(moves=VOICE_ONLY), songs)
+    score = _score(moves=VOICE_ONLY, **{kind: {"at": 5, "beats": 4}})
+    out = _render(score, songs)
+    start, length = 4 * BAR, BAR
+    assert np.abs(out[:start - 500] - plain[:start - 500]).max() < 1e-4
+    middle = out[start + length // 2 - 1000:start + length // 2 + 1000]
+    assert abs(_pitch(middle) - half_way) < 0.08 * half_way
+    assert np.abs(out[start + length + 100:]).max() < 1e-6
+    part = engine.render(score, songs, 5, 6, limit=False).audio                     # a window alone sounds the same
+    assert np.abs(part[500:length] - out[start + 500:start + length]).max() < 2e-3
+
+
+@pytest.mark.parametrize("play, words", [
+    ({"brake": {"at": 8.5, "beats": 4}}, "brake: at is from"),
+    ({"spinback": {"at": 2, "beats": 8}}, "spinback: at is from mix bar 5"),
+    ({"brake": {"at": 3, "beats": 40}}, "beats from"),
+    ({"brake": {"at": 3}}, 'brake is {"at"'),
+    ({"brake": {"at": 3, "beats": 1}, "spinback": {"at": 5, "beats": 1}}, "not both")])
+def test_a_brake_that_cannot_be_played_is_refused_in_words(play, words):
+    refused, _ = engine.sc.check(_score(**play), {"01": _tones()}, RATE)
+    assert refused and words in refused[0]

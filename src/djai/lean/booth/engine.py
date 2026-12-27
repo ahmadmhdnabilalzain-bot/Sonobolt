@@ -19,6 +19,7 @@ from .. import fx, stretch
 from ..daw import Arrangement, AudioClip, DJEQ3, Fade, Filter, Lane, LazySource, MasterLimiter, Reverb, TempoDelay
 from ..daw.render import RenderResult, render as daw_render
 from ..daw.timeline import TempoMap
+from ..scratch import read_groove
 from . import score as sc
 from .song import BEATS, PARTS, DeckSong
 
@@ -130,6 +131,30 @@ def _cut(song: DeckSong, part: str, play: dict, at: float, n: float, tempo: Temp
     return int(out[0]) - edge, int(lens.sum()), make
 
 
+def _stopped(passes: list, halt: int, spec: dict, speed: float, tempo: TempoMap, edge: int) -> tuple[int, int, callable]:
+    """(mix frame, frames, maker) of the braked or spun-back deck from ``halt``: what the passes would play, read along the
+    record's way, which starts at ``speed`` and reaches 0 in a straight line. Starts ``edge`` early, where it is the same."""
+    length = sc.frame(tempo, spec["at"] + spec["beats"] / BEATS) - halt
+    reach = int(max(-speed, 0) * length / 2) + edge
+
+    def make() -> np.ndarray:
+        a, b = halt - reach, halt + length
+        line = np.zeros((b - a, 2), np.float32)
+        for t0, frames, source in passes:
+            lo, hi = max(t0, a), min(t0 + frames, b)
+            if hi > lo:
+                i = np.arange(lo - t0, hi - t0)
+                ramp = np.clip(np.minimum((i + 0.5) / edge, (frames - i - 0.5) / edge), 0, 1)
+                line[lo - a:hi - a] += source()[lo - t0:hi - t0] * ramp[:, None].astype(np.float32)
+        t = np.arange(-edge, length, dtype=np.float64)
+        u = np.clip(t / length, 0, 1)
+        place = np.where(t < 0, t, speed * length * (u - u * u / 2))
+        going = np.where(t < 0, 1.0, speed * (1 - u))
+        return read_groove(line, place + reach, going).astype(np.float32)
+
+    return halt - edge, length + edge, make
+
+
 def _sends(arr: Arrangement, channel, play: dict, lane: dict, prefix: str) -> None:
     """Echo and reverb sends of a channel (``prefix`` "") or of one part ("voice.")."""
     if f"{prefix}echo" in lane:
@@ -164,13 +189,18 @@ def _play(arr: Arrangement, play: dict, song: DeckSong, tempo: TempoMap, zero: i
     bus = arr.bus(play["id"], inserts=inserts, fader=lane.get("level", 0.0))
     _sends(arr, bus, play, lane, "")
     edge = Fade(int(EDGE_S * tempo.rate), "linear")
+    kind = next((k for k in sc.STOPPERS if k in play), None)
+    halt = sc.frame(tempo, play[kind]["at"]) if kind else None
     for part, stem in parts.items():
         own = [Filter(c, lane[f"{part}.{c}"], q=q, slope=24) for c in ("hp", "lp") if f"{part}.{c}" in moves]
         track = arr.track(f"{play['id']}.{part}", output=play["id"], fader=lane.get(part, 0.0), inserts=own)
         _sends(arr, track, play, lane, f"{part}.")
-        for at, n in _pieces(play):
-            t0, frames, make = _cut(song, stem, play, at, n, tempo, cache)
-            if t0 - zero >= length or t0 - zero + frames <= 0:
+        passes = [_cut(song, stem, play, at, n, tempo, cache) for at, n in _pieces(play)]
+        clips = [(t0, frames if halt is None else min(frames, halt - t0), make) for t0, frames, make in passes]
+        if kind:
+            clips.append(_stopped(passes, halt, play[kind], sc.STOPPERS[kind], tempo, edge.frames))
+        for t0, frames, make in clips:
+            if frames <= 0 or t0 - zero >= length or t0 - zero + frames <= 0:
                 continue
             track.add(AudioClip(LazySource(make, frames, tempo.rate), t0 - zero, length=frames, gain_db=song.trim_db,
                                 fade_in=edge, fade_out=edge))
