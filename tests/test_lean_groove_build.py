@@ -205,6 +205,8 @@ def song(tmp_path):
 
 def _run(song, tmp_path, **kw):
     path, stems = song
+    kw.setdefault("owner_heard", True)          # synthetic audio and a fake ear; closed is in test_lean_owner_gate
+    kw.setdefault("hear_rebuilds", True)
     return groove_build.build_song(
         path,
         stems,

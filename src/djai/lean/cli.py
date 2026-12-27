@@ -121,14 +121,15 @@ MIX_KEYS = ("trim_db", "nudge_ms", "ride_db", "bass_min_db", "riser_db", "key_ru
 DECIDE = False   # --decide: groove builds let the ear choose between versions (decide.py)
 REVIEW = False   # --review: groove builds have their intro heard by a second role (reviewer.py)
 REFERENCES = None   # --references: folder of accepted recordings the second role compares with
+OWNER_HEARD = False   # --owner-heard: the owner has heard this build, so its audio may be sent (DJAI-476)
 HEAR_REBUILDS = False   # --hear-rebuilds: newly made versions may be sent too (owner_gate, DJAI-476)
 
 
 def _ears() -> dict:
     """The switches of ``groove_build.build_song`` that send audio out."""
-    review = {"owner_heard": True, "references": REFERENCES,      # ``main`` refuses --review without --owner-heard
-              **({"hear_rebuilds": True} if HEAR_REBUILDS else {})}
-    return {**({"decide": True} if DECIDE else {}), **({"review": review} if REVIEW else {})}
+    switches = {"decide": DECIDE, "owner_heard": OWNER_HEARD, "hear_rebuilds": HEAR_REBUILDS}
+    return {**{name: True for name, on in switches.items() if on},
+            **({"review": {"references": REFERENCES}} if REVIEW else {})}
 
 
 def _groove_deck(path: Path, work: Path, rec: dict) -> Deck:
@@ -661,8 +662,8 @@ def main(argv=None) -> None:
             ap.error("--all-techniques needs --dj")
         if args.allow and not args.all_techniques:
             ap.error("--allow needs --dj --all-techniques")
-    global MVSEP_ROOT, SECTIONS, DECIDE, REVIEW, REFERENCES, HEAR_REBUILDS
-    HEAR_REBUILDS = getattr(args, "hear_rebuilds", False)
+    global MVSEP_ROOT, SECTIONS, DECIDE, REVIEW, REFERENCES, HEAR_REBUILDS, OWNER_HEARD
+    OWNER_HEARD, HEAR_REBUILDS = getattr(args, "owner_heard", False), getattr(args, "hear_rebuilds", False)
     if HEAR_REBUILDS and not args.owner_heard:
         ap.error("--hear-rebuilds needs --owner-heard (DJAI-476)")
     DECIDE, REVIEW = getattr(args, "decide", False), getattr(args, "review", False)
@@ -842,7 +843,9 @@ def _choose_joins(args, decks: list[Deck], cache: dict | None) -> tuple:
             for d, song in zip(decks, getattr(args, "songs", ())):
                 d.info.setdefault("genre", mastering.detect_family(args.work / song.stem))     # the pool's genre advice
             chosen, shapes, acct = think(decks, allowed=getattr(args, "allow", ()), overlap=getattr(args, "overlap", 8), tracks=None,
-                                         regular_only=not getattr(args, "all_techniques", False))
+                                         regular_only=not getattr(args, "all_techniques", False),
+                                         owner_heard=getattr(args, "owner_heard", False),
+                                         hear_rebuilds=getattr(args, "hear_rebuilds", False))
             if getattr(args, "review", False):
                 from .reviewer import review_joins      # deferred: as the chooser
                 shapes, acct = review_joins(chosen, shapes, acct, overlap=getattr(args, "overlap", 8),
