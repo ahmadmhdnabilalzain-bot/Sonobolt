@@ -50,3 +50,10 @@ least 34 named rightly, with at most 4 of the clean files called faulty.
 
 This says these two gates miss three kinds of fault on this synthetic set. `intro_qa`, which needs the engine's own
 record of an edit, was not run, and real songs were not tried.
+
+## Change to the pass mark, written before any listening (27 December 2026)
+
+The booth check (`booth_run.py`, DJAI-556) finds all 16 key clashes, so they leave the listener's set. It is now the 32
+double-bass and cut-word files no free check finds, and the 40 clean ones: 72 listens. Same proportions: right fault on at
+least 23 of the 32 (70 %), at most 4 of 40 clean called faulty, bar within one on at least 70 % of those named rightly.
+The owner's page is `docs/DJ-EAR-TEST.md`.

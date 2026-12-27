@@ -1,0 +1,111 @@
+"""The booth's independent check (``djai.lean.booth.check``, DJAI-556) on the planted-fault set.
+
+    PYTHONPATH=src python -m tools.dj_ear.booth_run --voice V.parquet --truth DIR/truth.json --out DIR/booth.json
+
+The checker compares two decks, so every file, faulty or clean, is declared as two: deck 1 plays it all with its four
+channels, deck 2 is declared over the whole song (so the plan does not say where the fault is) and holds the added layer,
+silent unless the file has a second bass line or a second chord. The channels are the exact layers, not a separator's
+output: the best case for the checker. ``word_cut`` only looks where a deck leaves, and the planted cut is in the middle
+of a song, so it is reported twice: as planted, and with a deck exit declared where the cut phrase ends (the fault's
+place given to the checker, a best case that says nothing about finding it).
+
+``flam`` is left out (see ``LEFT_OUT``), and each file is cut where its music ends.
+"""
+from __future__ import annotations
+
+import argparse
+import collections
+import json
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+
+import numpy as np
+
+from djai.lean.booth import check
+
+from . import build, planted
+from .planted import RATE
+
+LEFT_OUT = "flam"          # it finds hundreds of kicks in a silent channel, so it failed all 40 clean files (27 Dec 2026)
+
+
+def plan_and_channels(spec: planted.Spec, got: dict, gain: float) -> tuple[dict, dict]:
+    """What an engine that meant to play this file would declare: the nominal grid, two decks, their channels."""
+    n = len(got["layers"]["drums"])
+    bar = got["bar_s"] * RATE
+    bars = [int(round(planted.LEAD_S * RATE + i * bar)) for i in range(spec.intro_bars + planted.BODY_BARS + 1)]
+    bars = [b for b in bars if b <= n]
+    last = len(bars)
+    silent = np.zeros(n, np.float32)
+    part = {k: v * gain for k, v in got["layers"].items()}
+    extra_bass = part["extra"] if spec.fault == "double_bass" else silent
+    extra_chord = part["extra"] if spec.fault == "key_clash" else silent
+    channels = {"1.vocals": part["voice"], "1.bass": part["bass"], "1.drums": part["drums"], "1.other": part["chords"],
+                "2.vocals": silent, "2.bass": extra_bass, "2.drums": silent, "2.other": extra_chord}
+    pattern = [1, 0, 0, 0] * 4
+    plan = {"bars": bars, "bpm": [spec.bpm] * (last - 1), "joins": [],
+            "decks": [{"song": "a", "from_bar": 1, "to_bar": last, "channel": 1, "pattern": pattern},
+                      {"song": "b", "from_bar": spec.intro_bars + 1, "to_bar": last, "channel": 2}]}
+    return plan, channels
+
+
+def run_one(spec: planted.Spec, got: dict, gain: float, exit_s: float | None = None) -> list[str]:
+    plan, channels = plan_and_channels(spec, got, gain)
+    if exit_s is not None:
+        plan["decks"][0]["to_bar"] = float(np.interp(exit_s * RATE, plan["bars"], np.arange(1, len(plan["bars"]) + 1)))
+    x = build.master(planted.mix(got), gain)[0]
+    end = int(round((got["switch_s"] + planted.BODY_BARS * got["bar_s"]) * RATE))     # without the silent tail
+    x, channels = x[:end], {k: v[:end] for k, v in channels.items()}
+    checks = [c for c in check.check_mix(x, RATE, plan, channels) if c.name != LEFT_OUT]
+    if exit_s is not None:
+        return ["word_cut"] if any(c.name == "word_cut" and c.judged and not c.passed for c in checks) else []
+    return sorted(c.name for c in checks if c.judged and not c.passed)
+
+
+def one(job) -> dict:
+    row, voice = job
+    spec = planted.Spec(*(row[k] for k in ("name", "seed", "fault", "strength", "bpm", "intro_bars")))
+    got, twin = planted.render(spec, voice), planted.render(spec, voice, faulty=False)
+    gain = build.master(planted.mix(got))[1]
+    out = {"name": spec.name, "fault": spec.fault, "strength": spec.strength, "fails": run_one(spec, got, gain)}
+    if spec.fault:
+        out["twin_fails"] = run_one(spec, twin, gain)
+    if spec.fault == "cut_word":
+        ends = [r["phrase"][0] + r["phrase"][1] for r in (got, twin)]
+        out["at_exit"] = run_one(spec, got, gain, ends[0])
+        out["at_exit_twin"] = run_one(spec, twin, gain, ends[1])
+    return out
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(prog="dj_ear.booth_run")
+    for name in ("voice", "truth", "out"):
+        parser.add_argument(f"--{name}", type=Path, required=True)
+    args = parser.parse_args()
+    voice = build.load_voice(args.voice)
+    truth = json.loads(args.truth.read_text())
+    with ProcessPoolExecutor(4) as pool:
+        rows = list(pool.map(one, [(r, voice) for r in truth]))
+    cells: dict = collections.defaultdict(collections.Counter)
+    left = []
+    for r, t in zip(rows, truth):
+        if not r["fault"]:
+            continue
+        new = set(r["fails"]) - set(r["twin_fails"])
+        cell = cells[f"{r['fault']} {r['strength']}"]
+        cell["files"] += 1
+        cell["booth"] += bool(new)
+        cell.update({f"by {n}": 1 for n in new})
+        cell["at_exit"] += bool(set(r.get("at_exit", ())) - set(r.get("at_exit_twin", ())))
+        if not new and not set(t["fails"]) - set(t["twin_fails"]):
+            left.append(r["name"])
+    clean = [r for r in rows if not r["fault"]]
+    result = {"cells": {k: dict(v) for k, v in sorted(cells.items())}, "found_by_no_check": len(left),
+              "clean": {"files": len(clean), "false_alarms": sum(bool(r["fails"]) for r in clean),
+                        "by": dict(collections.Counter(n for r in clean for n in r["fails"]))}}
+    args.out.write_text(json.dumps(result | {"left": left, "rows": rows}, indent=1))
+    print(json.dumps(result, indent=1))
+
+
+if __name__ == "__main__":
+    main()
