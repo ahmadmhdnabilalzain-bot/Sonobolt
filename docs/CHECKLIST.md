@@ -658,3 +658,5 @@ Includes track analysis.
 - [ ] DJAI-591 Owner, 27 Dec: other options than Aiode; no comparison with our own splitter.
 - [x] DJAI-592 Owner, 27 Dec: Music.AI gave no access; GitHub options (none confirmed).
 - [ ] DJAI-593 Owner, 27 Dec: licence clear before any trial; old scores out. SAM Audio not cleared.
+- [ ] DJAI-594 Owner, 27 Dec: Spleeter on song 66, he compares with Aiode.
+- [ ] DJAI-595 Owner, 27 Dec: our own splitter (DJAI-329 to 332), on hold since 4 Dec; asked whether to resume.
