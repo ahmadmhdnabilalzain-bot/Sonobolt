@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 
-from djai.lean.booth import fx_delay
+from djai.lean.booth import fx_delay, fx_registry
 from djai.lean.daw.timeline import TempoMap
 
 RATE = 44100
@@ -105,3 +105,33 @@ def test_rising_echo_lasts_longer_than_a_plain_one_and_loses_its_low_end():
 def test_what_cannot_be_played_is_refused_in_words(kind, given, words):
     with pytest.raises(ValueError, match=words):
         fx_delay.Delay(kind, 0, 100, **given)
+
+
+def test_a_setting_may_move_and_the_registry_reads_a_score():
+    def frame_of(bar):
+        return int(round((bar - 1) * 4 * BEAT))
+
+    item = {"kind": "delay.dub", "at": 2, "beats": 4, "time": 1, "feedback": 0.8, "level": [[2, -30], [4, 0]], "high_hz": 16000, "drive": 0}
+    assert fx_registry.check(item, 1, 9) == []
+    x = _burst(seconds=10, at=frame_of(2), length=4000)
+    fx = fx_registry.make(item, frame_of).bind(TEMPO, RATE)
+    wet = (fx.process(x, 0) - x)[:, 0]
+    early, late = _rms(wet, frame_of(2) + BEAT, 4000), _rms(wet, frame_of(2) + 3 * BEAT, 4000)
+    assert late > 1.2 * early                            # +7.5 dB of the move beats two repeats at 0.8
+    assert _rms(wet, frame_of(3) + BEAT // 4, 4000) > 0.001          # still ringing after the four beats
+    assert fx_registry.tail_beats(item) == pytest.approx(1 * (np.log(0.01) / np.log(0.8) + 1))
+
+
+@pytest.mark.parametrize("item,words", [
+    ({"kind": "delay.flutter", "at": 1, "beats": 4}, "effect kinds are"), ({"kind": "delay.dub", "at": 1}, "missing or wrong"),
+    ({"kind": "delay.dub", "at": 8, "beats": 16}, "outside mix bars"),
+    ({"kind": "delay.dub", "at": 1, "beats": 4, "time": [[2, 1], [1, 2]]}, "as a move")])
+def test_the_registry_says_what_cannot_be_played(item, words):
+    assert words in fx_registry.check(item, 1, 9)[0]
+
+
+def test_full_feedback_stays_bounded_and_the_manual_names_every_kind():
+    x = _stereo(0.9 * np.sin(2 * np.pi * 440 * np.arange(8 * RATE) / RATE))
+    assert np.abs(_run("dub", x, beats=0.0625, feedback=0.95, level=0, drive=0, low_hz=40, high_hz=16000)).max() < 3
+    said = fx_registry.manual()
+    assert all(k in said for k in fx_registry.kinds()) and "time 0.0625 to 4" in said
