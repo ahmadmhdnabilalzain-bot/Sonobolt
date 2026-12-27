@@ -363,6 +363,9 @@ def decide(first: dict, hear: Callable[[dict], Opinion], make: Callable[[str, di
             note["why"] = f"no ranking: {exc}"
             return []
         note["ranked"] = read_ranking(answer, can, set(opened))
+        items = answer.get("ranking") if isinstance(answer, dict) else None            # as answered, dropped ones too
+        note["answered"] = [{"action": str(i.get("action"))[:40], "reason": str(i.get("reason", ""))[:300]}
+                            for i in (items if isinstance(items, list) else []) if isinstance(i, dict)]
         if note["ranked"]:
             note["source"] = "knowledge"
         else:

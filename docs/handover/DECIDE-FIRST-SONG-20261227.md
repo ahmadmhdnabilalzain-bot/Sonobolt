@@ -70,3 +70,33 @@ Replay B1's refusal as the first listen with the knowledge on, and again withhel
 one identical refusal. About 2 requests a run plus comparisons, within 30 in all.
 
 The versions, reports and every prompt are in the session's scratch folder, outside Git.
+
+## Later the same day: read-first design, replay and listening points
+
+The step now reads and plans before the first listen (DJAI-526), sends measured drum facts and has `clear_kick`. No real
+song was sent to the listener again.
+
+**Replay of B1's refusal** (its recorded words as the first listen; words only, no audio; 13 requests; current pool, which
+holds an entry written from DJAI-528, so the runs with knowledge carry the owner's hint). Offered: `try_next_window`,
+`retime`, `clean_vocal`.
+
+| Run | Knowledge | Named / opened | Plan | Ranking |
+|---|---|---|---|---|
+| A1 | yes | 12 / 23 | 5 points | named no action the engine can do; fixed table |
+| A2 | yes | 12 / 23 | 5 points | the same |
+| A3 | yes | 12 / 23 | 5 points | `try_next_window` |
+| B1 | withheld | 0 / none | none | `try_next_window`, `retime` |
+| B2 | withheld | 0 / none | none | `try_next_window` |
+
+The knowledge changes what is read, planned and asked (the plan asked for a kick you can point at), **not which action is
+taken**: none of the three offered actions can give this song an audible kick. A1 and A2 did not keep the raw answer, so
+whether they named nothing or something else is unknown; it is recorded now (`ranking.answered`).
+
+**Do listening points raise refusals?** Two synthetic clips, one request each way: without points both refused; with
+points one played and one refused. No rise seen, but four requests cannot show a rate. Both clips being refused without
+points says they are poor stand-ins for a good intro.
+
+**`clear_kick` is not calibrated.** On this branch's build of song 51 the measure reads 5.1 dB (on the detected kicks,
+against half a beat later), 3.4 dB over all four beats. The reported 0.7 dB was not reproduced, and with the 4.4 dB
+threshold the action is **not offered for song 51**. It needs the script that measured 0.7 and 6.8. The action changes the
+intro only; the made kick under verse 1 stays as it is.
