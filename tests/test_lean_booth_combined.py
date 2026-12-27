@@ -10,7 +10,7 @@ import pytest
 pytest.importorskip("scipy")
 
 from djai.lean.booth import engine  # noqa: E402
-from test_lean_booth_controls import BAR, RATE, _score, _tones  # noqa: E402
+from test_lean_booth_controls import BAR, RATE, _kick, _level, _score, _tones  # noqa: E402
 
 FIELDS = {
     "fades": {"fade_in_ms": 3000, "fade_out_ms": 4000, "fade_shape": "equal_power"},
@@ -104,4 +104,55 @@ def test_a_shot_fitted_to_the_mix_lasts_its_beats_there_and_takes_filter_echo_an
                                          ({"lp": 30}, "lp from"), ({"echo_beats": 9}, "echo_beats is from")])
 def test_a_shot_setting_that_cannot_be_played_is_refused_in_words(songs, shot, words):
     refused, _ = engine.sc.check(_shot_score(**shot), songs, RATE)
+    assert refused and words in refused[0]
+
+
+def _two(**second):
+    score = _score(bars=8)
+    score["plays"].append({"id": "b", "song": "01", "from": 1, "at": 3, "bars": 4, **second})
+    score["plays"][0]["moves"] = {"level": [[1, -60]]}
+    return score
+
+
+def test_nudge_moves_the_whole_play_by_its_milliseconds_with_a_loop_and_a_brake(songs):
+    spec = dict(loop=1, brake={"at": 6, "beats": 4}, fade_in_ms=200)
+    plain, late = (_render_shot(_two(nudge_ms=ms, **spec), songs) for ms in (0, 30))
+    n = int(0.030 * RATE)
+    part = slice(3 * BAR, 4 * BAR)
+    assert np.abs(late[part.start + n:part.stop + n] - plain[part]).max() < 0.02
+
+
+def test_the_findings_give_the_kick_error_at_both_ends_of_an_overlap():
+    from djai.lean.booth import check_score
+
+    songs = {"01": _kick("01")}
+
+    score = _score(bars=8)
+    score["plays"].append({"id": "b", "song": "01", "from": 1, "at": 3, "bars": 4, "nudge_ms": 24})
+    done = engine.render(score, songs)
+    notes = [c for c in check_score.check_score(score, songs, done) if c.name == "kick_offset"]
+    assert len(notes) == 1 and notes[0].advisory and "start +24 ms, end +24 ms" in notes[0].why
+
+
+@pytest.mark.parametrize("of", ["kick", "voice"])
+def test_a_play_ducks_under_anothers_kick_or_voice_and_comes_back(songs, of):
+    score = _score(bars=8)
+    score["plays"].append({"id": "b", "song": "01", "from": 1, "at": 3, "bars": 2,
+                           "moves": {p: [[3, -60]] for p in ("bass", "melody", "drums" if of == "voice" else "voice")}})
+    plain = _render_shot(score, songs)
+    score["plays"][0].update(duck={"under": "b", "of": of, "depth_db": 12, "release_ms": 100}, loop=4, fade_out_ms=500)
+    out = _render_shot(score, songs)
+    on_beat = slice(2 * BAR + 100, 2 * BAR + 2300)                                     # only the first play has a bass
+    assert _level(out[on_beat], 55) < 0.4 * _level(plain[on_beat], 55)
+    after = slice(6 * BAR, 6 * BAR + BAR // 2)
+    assert _level(out[after], 55) > 0.9 * _level(plain[after], 55)
+
+
+@pytest.mark.parametrize("duck, words", [({"under": "a", "of": "kick", "depth_db": 6}, "another play"),
+                                         ({"under": "b", "of": "snare", "depth_db": 6}, "of is one of"),
+                                         ({"under": "b", "of": "kick", "depth_db": 60}, "depth_db is")])
+def test_a_duck_that_cannot_be_played_is_refused_in_words(songs, duck, words):
+    score = _two()
+    score["plays"][0]["duck"] = duck
+    refused, _ = engine.sc.check(score, songs, RATE)
     assert refused and words in refused[0]

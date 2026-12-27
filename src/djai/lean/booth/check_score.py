@@ -99,7 +99,32 @@ def channels_of(score: dict, songs: dict, rendered, channels: dict, *, cache=Non
     return heard
 
 
+def kick_offsets(plan: dict, heard: dict, rate: int) -> list:
+    """How far the two decks' kicks land apart at the start and at the end of every overlap (a note, never a fault)."""
+    bars = plan["bars"]
+    frame = lambda bar: int(np.interp(bar - 1, np.arange(len(bars)), bars))       # noqa: E731
+    out = []
+    decks = plan["decks"]
+    for i, one in enumerate(decks):
+        for two in decks[i + 1:]:
+            lo, hi = max(one["from_bar"], two["from_bar"]), min(one["to_bar"], two["to_bar"])
+            if hi <= lo:
+                continue
+            said = []
+            for name, a, b in (("start", lo, min(lo + 1, hi)), ("end", max(hi - 1, lo), hi)):
+                span = (frame(a), frame(b))
+                k1, k2 = (check._kicks(heard[f"{d['channel']}.drums"], rate, *span) for d in (one, two))
+                apart = [float(x[np.argmin(np.abs(x))]) for x in (k2 - k for k in k1) if len(x)]
+                apart = [v for v in apart if abs(v) < 0.12 * rate]
+                said.append(f"{name} {1000 * np.median(apart) / rate:+.0f} ms" if apart else f"{name} no kick in both")
+            out.append(check.Check("kick_offset", True, None, None,
+                                   f"bars {lo:g} to {hi:g}, the second deck's kicks against the first's: {', '.join(said)}.",
+                                   None, int(lo), advisory=True))
+    return out
+
+
 def check_score(score: dict, songs: dict, rendered, *, cache=None) -> list:
     plan, channels = plan_of(score, songs, rendered)
     heard = channels_of(score, songs, rendered, channels, cache=cache)
-    return check.check_mix(rendered.audio, check_rate(rendered), plan, heard)
+    return [*check.check_mix(rendered.audio, check_rate(rendered), plan, heard),
+            *kick_offsets(plan, heard, check_rate(rendered))]

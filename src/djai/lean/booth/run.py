@@ -91,6 +91,7 @@ def hand_over(score: dict, songs_dir: Path, receipt: dict) -> str:
     """The text of the DJ's next question: what was found, then the sheets of the songs he used."""
     lines = ["WHAT THE CHECK FOUND IN YOUR MIX"]
     lines += [f"- {x}" for x in _faults(receipt)] or ["- every check was judged and passed"]
+    lines += [f"- kicks: {c['why']}" for c in receipt.get("measured", []) if c["name"] == "kick_offset"]
     for note in receipt.get("differs", []):
         lines.append(f"- you should know: {note}")
     for s in receipt.get("scratches", []):

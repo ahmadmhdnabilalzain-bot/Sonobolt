@@ -18,7 +18,7 @@ import numpy as np
 from .. import fx, stretch
 from ..daw import Arrangement, AudioClip, DJEQ3, Fade, Filter, Lane, LazySource, MasterLimiter, Reverb, TempoDelay
 from ..daw.clips import fade_curve
-from ..daw.devices import Compressor, Gain
+from ..daw.devices import Compressor, Device, Gain
 from ..daw.render import RenderResult, render as daw_render
 from ..daw.timeline import TempoMap
 from ..scratch import read_groove
@@ -31,6 +31,7 @@ GATE_S = 0.003              # a gate opens and shuts in this long, ending on its
 JUMP_S = 0.005              # a jump of a control takes this long and ends on its beat
 CEILING_DBTP = -1.0
 FX_REF_DB = -16.0           # an effect at 0 dB: its loudest 400 ms has this RMS, a little under a song's full passage
+DUCK_VOICE_DB = -40.0        # the other play's voice is singing when it is over this
 ECHO_FEEDBACK, RESONANCE, REVERB_SIZE, REVERB_DAMPING = 0.55, 0.8, 0.7, 0.4        # when the play does not say
 SILENT_DB = -120.0          # what a control at "off" is held at
 SOURCES = {**PARTS, "mix": "mix"}       # what a scratch or a shot reads
@@ -276,9 +277,10 @@ def _sends(arr: Arrangement, channel, play: dict, lane: dict, prefix: str) -> No
         channel.send(name, lane[f"{prefix}reverb"])
 
 
-def _play(arr: Arrangement, play: dict, song: DeckSong, tempo: TempoMap, zero: int, length: int, cache: Path | None) -> None:
+def _play(arr: Arrangement, play: dict, song: DeckSong, tempo: TempoMap, zero: int, length: int, cache: Path | None,
+          duck: np.ndarray | None = None) -> None:
     moves = play.get("moves") or {}
-    parted = (any((sc.split_control(c)[0] or c) in PARTS for c in moves)
+    parted = ("part" in play.get("duck", {}) or any((sc.split_control(c)[0] or c) in PARTS for c in moves)
               or any("part" in item for item in play.get("colour", [])))
     lo, hi = sc.stretch_of(play, song, tempo)
     if play.get("key") or parted or hi - 1 > stretch.VARISPEED_MAX or 1 - lo > stretch.VARISPEED_MAX:
@@ -295,6 +297,8 @@ def _play(arr: Arrangement, play: dict, song: DeckSong, tempo: TempoMap, zero: i
     inserts += [_colour(item, tempo, zero) for item in play.get("colour", []) if "part" not in item]
     if play.get("compressor"):
         inserts.append(Compressor(**{k: float(v) for k, v in play["compressor"].items()}))
+    if duck is not None and "part" not in play["duck"]:
+        inserts.append(Ducking(duck))
     bus = arr.bus(play["id"], inserts=inserts, fader=lane.get("level", 0.0))
     _sends(arr, bus, play, lane, "")
     edge = Fade(int(EDGE_S * tempo.rate))
@@ -308,6 +312,8 @@ def _play(arr: Arrangement, play: dict, song: DeckSong, tempo: TempoMap, zero: i
         own = [Filter(c, lane[f"{part}.{c}"], q=q, slope=24) for c in ("hp", "lp") if f"{part}.{c}" in moves]
         track = arr.track(f"{play['id']}.{part}", output=play["id"], fader=lane.get(part, 0.0), inserts=own)
         track.inserts += [_colour(item, tempo, zero) for item in play.get("colour", []) if item.get("part") == part]
+        if duck is not None and play["duck"].get("part") == part:
+            track.inserts.append(Ducking(duck))
         _sends(arr, track, play, lane, f"{part}.")
         if "gate" in play:
             track.inserts.insert(0, Gain(_gate(play["gate"], tempo, zero)))
@@ -319,11 +325,12 @@ def _play(arr: Arrangement, play: dict, song: DeckSong, tempo: TempoMap, zero: i
             begin = sc.frame(tempo, play["at"])
             clips = [_from(clip, up - edge.frames) for clip in clips]
             clips.insert(0, _spun_up(passes, begin, up, edge.frames))
+        nudge = int(round(float(play.get("nudge_ms", 0)) / 1000 * tempo.rate))
         heard = [(t0, frames) for t0, frames, _ in clips if frames > 0]
         span = (min(t0 for t0, _ in heard), max(t0 + frames for t0, frames in heard)) if heard else (0, 0)
         for i, (t0, frames, make) in enumerate(clips):
             joins = up is not None and (i == 0 or t0 == up - edge.frames)
-            if frames <= 0 or t0 - zero >= length or t0 - zero + frames <= 0:
+            if frames <= 0 or t0 + nudge - zero >= length or t0 + nudge - zero + frames <= 0:
                 continue
             into = out = edge
             if joins:                             # the spin-up hands over to the same audio
@@ -333,7 +340,7 @@ def _play(arr: Arrangement, play: dict, song: DeckSong, tempo: TempoMap, zero: i
             elif kind and t0 + frames == halt:    # the pass it takes over from: not the last one, in a loop or roll
                 out = Fade(edge.frames, shape="linear")
             source = _faded(make, t0, frames, span, ends, shape, sign)
-            track.add(AudioClip(LazySource(source, frames, tempo.rate), t0 - zero, length=frames, gain_db=song.trim_db + float(play.get("trim_db", 0)),
+            track.add(AudioClip(LazySource(source, frames, tempo.rate), t0 + nudge - zero, length=frames, gain_db=song.trim_db + float(play.get("trim_db", 0)),
                                 fade_in=into, fade_out=out))
 
 
@@ -419,6 +426,49 @@ def _master(arr: Arrangement, master: dict, tempo: TempoMap, zero: int) -> None:
         arr.master.fader = lane["level"]
 
 
+class Ducking(Device):
+    """A gain that was worked out beforehand, frame by frame from the start of the render."""
+    name = "duck"
+
+    def __init__(self, gain: np.ndarray):
+        self.gain = gain
+
+    def process(self, x, a):
+        t = np.clip(np.arange(a, a + len(x)), 0, len(self.gain) - 1)
+        return x * self.gain[t][:, None]
+
+
+def _duck_gain(score: dict, songs: dict, play: dict, first: float, last: float, rate: int, cache: Path | None) -> np.ndarray:
+    """The gain of ``play`` under the kick or voice of the play it ducks for, over the rendered bars."""
+    spec = play["duck"]
+    other = next(q for q in score["plays"] if q["id"] == spec["under"])
+    other = {k: v for k, v in other.items() if k != "duck"}
+    word = "drums" if spec["of"] == "kick" else "voice"
+    muted = {n: [[other["at"], -60]] for n in PARTS if n != word}
+    alone = {**score, "plays": [{**other, "moves": {**(other.get("moves") or {}), **muted}}], "effects": [], "scratches": [],
+             "shots": [], "master": {}}
+    key = render(alone, songs, first, last, cache=cache, only={other["id"]}, limit=False).audio.mean(axis=1)
+    hop = int(0.002 * rate)
+    level = np.sqrt(np.add.reduceat(np.square(key, dtype=np.float64), np.arange(0, len(key), hop)) / hop)
+    if np.abs(key).max(initial=0.0) < 1e-3:              # nothing to duck under
+        return np.ones(len(key), np.float32)
+    if spec["of"] == "kick":
+        from .check import _kicks
+
+        hit = np.zeros(len(level), bool)
+        for k in _kicks(key.astype(np.float32), rate):
+            hit[max(int(k // hop) - 2, 0):int(k // hop) + 25] = True        # down just ahead of it and for 50 ms
+    else:
+        hit = level > 10 ** (DUCK_VOICE_DB / 20)
+    fall, rise = hop / (0.005 * rate), hop / (float(spec.get("release_ms", 250)) / 1000 * rate)
+    how, out = 0.0, np.zeros(len(level))                                     # 0: not ducked, 1: all the way down
+    for i, on in enumerate(hit):
+        how = min(how + fall, 1.0) if on else max(how - rise, 0.0)
+        out[i] = how
+    db = -float(spec["depth_db"]) * np.interp(np.arange(len(key)), np.arange(len(out)) * hop, out)
+    return (10 ** (db / 20)).astype(np.float32)
+
+
 def render(score: dict, songs: dict[str, DeckSong], first: float = 1, last: float | None = None, *, cache: Path | None = None,
            only: set[str] | None = None, limit: bool = True) -> Rendered:
     """Mix bars ``first`` up to ``last`` (not included; None: the end). ``only``: ids of the plays to sound, for measuring."""
@@ -440,7 +490,8 @@ def render(score: dict, songs: dict[str, DeckSong], first: float = 1, last: floa
     receipts = []
     for p in score.get("plays", []):
         if p["at"] < last and p["at"] + p["bars"] > first and (only is None or p["id"] in only):
-            _play(arr, p, songs[p["song"]], tempo, zero, end - zero, cache)
+            duck = _duck_gain(score, songs, p, first, last, rate, cache) if p.get("duck") else None
+            _play(arr, p, songs[p["song"]], tempo, zero, end - zero, cache, duck)
     if only is None:
         for k, e in enumerate(score.get("effects", [])):
             if first <= e["at"] + e["beats"] / BEATS and e["at"] - e["beats"] / BEATS < last:
