@@ -119,6 +119,14 @@ MIX_KEYS = ("trim_db", "nudge_ms", "ride_db", "bass_min_db", "riser_db", "key_ru
 
 
 DECIDE = False   # --decide: groove builds let the ear choose between versions (decide.py)
+REVIEW = False   # --review: groove builds have their intro heard by a second role (reviewer.py)
+REFERENCES = None   # --references: folder of accepted recordings the second role compares with
+
+
+def _ears() -> dict:
+    """The switches of ``groove_build.build_song`` that send audio out."""
+    review = {"owner_heard": True, "references": REFERENCES}      # ``main`` refuses --review without --owner-heard
+    return {**({"decide": True} if DECIDE else {}), **({"review": review} if REVIEW else {})}
 
 
 def _groove_deck(path: Path, work: Path, rec: dict) -> Deck:
@@ -128,17 +136,17 @@ def _groove_deck(path: Path, work: Path, rec: dict) -> Deck:
     out, digest = work / "groove", (rec.get("source") or {}).get("sha256")
     folder = out / f"{path.stem}_deck"
     saved = groove_deck.load(folder)
-    if (saved is not None and digest and saved.info.get("source_sha256") == digest
-            and bool(saved.info.get("decided")) == DECIDE):        # a deck built the other way is built again
+    if (saved is not None and digest and saved.info.get("source_sha256") == digest           # built the other way:
+            and bool(saved.info.get("decided")) == DECIDE and bool(saved.info.get("reviewed")) == REVIEW):   # again
         return saved
     stems = {Path(p).parent for p in rec["stems"]["paths"].values()}
     if len(stems) != 1:
         raise ValueError(f"{path.name}: its stems are not in one folder")
-    rep = groove_build.build_song(path, stems.pop(), out, deck=True, **({"decide": True} if DECIDE else {}))
+    rep = groove_build.build_song(path, stems.pop(), out, deck=True, **_ears())
     if not rep.get("deck"):
         raise ValueError(f"{path.name}: no groove deck: {rep.get('reason') or '; '.join(rep.get('warnings') or [])}")
     return groove_deck.annotate(folder, source_sha256=digest, build={"status": rep["status"], "reason": rep["reason"]},
-                                **({"decided": True} if DECIDE else {}))
+                                **({"decided": True} if DECIDE else {}), **({"reviewed": True} if REVIEW else {}))
 
 
 def build_deck(path: Path, work: Path, *, last: bool, rate: int = SAMPLE_RATE,
@@ -623,6 +631,13 @@ def main(argv=None) -> None:
         sp.add_argument("--decide", action="store_true",
                         help="groove builds only: a listening model may choose another version of an intro (decide.py; "
                              "sends audio, costs requests; not yet accepted by ear)")
+        sp.add_argument("--review", action="store_true",
+                        help="groove builds only: a second role hears each intro and may ask for another version "
+                             "(reviewer.py; with `mix --dj` the joins too; sends audio, costs requests; not measured)")
+        sp.add_argument("--owner-heard", action="store_true",
+                        help="the owner has heard this build, so it may be sent to a listening model (DJAI-476)")
+        sp.add_argument("--references", type=Path, default=None,
+                        help="with --review: private folder of accepted recordings and references.csv, outside Git")
     for sp in (a, pr, m, st):
         sp.add_argument("--mvsep-root", type=Path, default=None,
                         help="use provider stems from DIR/<song stem>/ instead of local HTDemucs")
@@ -645,10 +660,17 @@ def main(argv=None) -> None:
             ap.error("--all-techniques needs --dj")
         if args.allow and not args.all_techniques:
             ap.error("--allow needs --dj --all-techniques")
-    global MVSEP_ROOT, SECTIONS, DECIDE
-    DECIDE = getattr(args, "decide", False)
-    if DECIDE and (args.engine if args.cmd == "intros" else args.style) != "groove":
-        ap.error("--decide is for the groove engine (intros --engine groove, mix/set --style groove)")
+    global MVSEP_ROOT, SECTIONS, DECIDE, REVIEW, REFERENCES
+    DECIDE, REVIEW = getattr(args, "decide", False), getattr(args, "review", False)
+    REFERENCES = getattr(args, "references", None)
+    if REVIEW and not args.owner_heard:
+        ap.error("--review sends new renders to a listening model: add --owner-heard once the owner has heard this build (DJAI-476)")
+    if REFERENCES is not None:
+        from .reviewer import references_problem     # deferred: as the reviewer's other users
+        if why := references_problem(REFERENCES):
+            ap.error(why)
+    if (DECIDE or REVIEW) and (args.engine if args.cmd == "intros" else args.style) != "groove":
+        ap.error("--decide and --review are for the groove engine (intros --engine groove, mix/set --style groove)")
     MVSEP_ROOT = getattr(args, "mvsep_root", None)
     SECTIONS = getattr(args, "sections", "auto")
     if args.cmd == "intros":
@@ -674,7 +696,7 @@ def main(argv=None) -> None:
                     from . import groove_build             # deferred: the groove stages pull scipy and soxr
                     print(groove_build.format_build(groove_build.build_song(
                         s, args.stems / s.stem, args.out, number=_free_number(s, names),
-                        **({"decide": True} if DECIDE else {}))))
+                        **_ears())))
                 else:
                     print(intro_render.format_build(intro_render.build_song(
                         s, args.stems / s.stem, args.out, level=args.energy, family=args.family, margin=args.margin,
@@ -817,6 +839,12 @@ def _choose_joins(args, decks: list[Deck], cache: dict | None) -> tuple:
                 d.info.setdefault("genre", mastering.detect_family(args.work / song.stem))     # the pool's genre advice
             chosen, shapes, acct = think(decks, allowed=getattr(args, "allow", ()), overlap=getattr(args, "overlap", 8), tracks=None,
                                          regular_only=not getattr(args, "all_techniques", False))
+            if getattr(args, "review", False):
+                from .reviewer import review_joins      # deferred: as the chooser
+                shapes, acct = review_joins(chosen, shapes, acct, overlap=getattr(args, "overlap", 8),
+                                            owner_heard=getattr(args, "owner_heard", False),
+                                            references=getattr(args, "references", None),
+                                            regular_only=not getattr(args, "all_techniques", False))
         else:
             chosen, shapes, acct = plan_transitions(decks, tracks=None if varied else args.work)      # groove decks bring their own facts
     except Exception as exc:     # the songs still play, on the old fixed joins, and the manifest says so
