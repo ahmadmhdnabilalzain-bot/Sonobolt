@@ -2,7 +2,7 @@
 
 [[entry]]
 id = "levels.one-published-level"
-stages = ["mastering"]
+stages = ["mastering", "mix"]
 symptoms = ["loudness", "uneven"]
 when = "A finished file is about to be delivered."
 unless = "Its peaks leave no room to reach the level within gentle limiting. Then it stays quieter and the report says by how much."
@@ -10,7 +10,7 @@ do = "Set the whole file to -14 LUFS integrated with true peak at or under -1 dB
 because = "Quiet songs are raised and loud ones lowered to one level, and one gain keeps the balance inside the file."
 listen_for = "Play it after another finished file at one volume setting: no reach for the volume knob."
 basis = "owner"
-source = "DJAI-496"
+source = "DJAI-496 and DJAI-499"
 
 [[entry]]
 id = "levels.level-is-measured"
@@ -30,11 +30,12 @@ stages = ["intro", "mix"]
 symptoms = ["intro_level", "abrupt_change", "energy_drop", "uneven"]
 when = "The intro and the song's first bars differ in loudness at the switch."
 unless = "The arrangement lifts there on purpose, for example drums or voice arriving after a breakdown, and the lift is prepared."
-do = "Compare short-term (3 s) loudness of like material before and after. Bring the intro toward the song: a step of 2 to 3 dB is already noticed; past about 4 dB it starts to annoy."
+do = "Keep the intro 0 to 3 dB under the song around the switch, bass included (owner). Compare short-term (3 s) loudness of like material before and after: a step of 2 to 3 dB is already noticed, past about 4 dB it starts to annoy."
 because = "Broadcast listening studies put the edge of the comfort zone at 2 to 3 dB up, about 5 dB down, with annoyance rising quickly beyond 4 dB. These were programme changes, not DJ mixes."
 listen_for = "The wish to touch the volume within the first bars of the song."
-basis = "measured"
-source = "docs/PRODUCER-KNOWLEDGE.md"
+basis = "owner"
+source = "DJAI-469 and docs/PRODUCER-KNOWLEDGE.md"
+cases = ["Rejected at a real event: intros so far under their songs that the files could not be used."]
 
 [[entry]]
 id = "levels.step-below-notice"
@@ -73,28 +74,16 @@ basis = "practice"
 source = "https://www.soundonsound.com/techniques/how-achieve-better-separation-your-mixes"
 
 [[entry]]
-id = "levels.low-end-gives-way-first"
-stages = ["mix"]
-symptoms = ["bass_clash", "muddy", "too_full"]
-when = "Both records have kick and bass playing in the overlap."
-unless = "One side has no real low end there, or the basses are one shared loop in time and in key."
-do = "Let only one record own the low end at any moment and swap it on a phrase line. Then thin the other record's mids if a voice or lead needs the room."
-because = "Bass takes up much of a record's energy, so two together crowd the mix."
-listen_for = "The kick is one clean hit and the bass note can be named. A swap that leaves a hole or a double is wrong."
-basis = "practice"
-source = "https://djtechtools.com/2012/03/11/eq-critical-dj-techniques-theory/"
-
-[[entry]]
 id = "levels.mud-low-mids"
 stages = ["intro", "mix", "mastering"]
 symptoms = ["muddy", "too_full", "dull"]
 when = "Low mids, about 100 to 400 Hz, pile up and the bass line and kick lose their outline."
-unless = "The warmth is the record's own character and nothing is added to it. Then leave the body as it is."
+unless = "The warmth is the record's own character and nothing is added to it. In an intro this reading only advises: it never costs the last bar or its effect."
 do = "Find what was added or doubled and take its lows out first: high-pass anything that needs no bass and keep echo and reverb returns well above 100 Hz. Only then cut the low mids gently on the one crowding part."
 because = "Mud is usually several sources stacking low energy, not one bad frequency."
 listen_for = "Kick and bass notes get an edge again without the whole thing turning thin or cold."
 basis = "practice"
-source = "https://www.soundonsound.com/techniques/mix-mistakes"
+source = "DJAI-435 and https://www.soundonsound.com/techniques/mix-mistakes"
 
 [[entry]]
 id = "levels.harsh-upper-mids"
@@ -149,12 +138,12 @@ id = "levels.width-must-survive-mono"
 stages = ["intro", "mix", "mastering"]
 symptoms = ["too_empty", "sounds_artificial", "mono_bass"]
 when = "Widening, stereo reverb or phase effects are added to make something bigger."
-unless = "The effect is meant as a brief ornament and nothing essential depends on it."
+unless = "The effect is a brief ornament and nothing essential depends on it. Widening of a scratch is one: the owner wants no mono check there (DJAI-252)."
 do = "Build size into the centre signal and check the mono sum before keeping the effect. Prefer reverbs and delays that stay audible folded down."
 because = "Size that lives only in the side signal disappears on a mono speaker or system."
 listen_for = "In mono the part may narrow but must not hollow out, fade or go suddenly dry."
 basis = "practice"
-source = "https://www.soundonsound.com/sound-advice/q-why-dont-my-mixes-sound-big-mono"
+source = "DJAI-252 and https://www.soundonsound.com/sound-advice/q-why-dont-my-mixes-sound-big-mono"
 
 [[entry]]
 id = "levels.phone-hears-the-mids"

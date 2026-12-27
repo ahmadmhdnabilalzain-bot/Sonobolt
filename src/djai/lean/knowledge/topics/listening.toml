@@ -234,11 +234,11 @@ stages = ["intro", "mix", "mastering"]
 symptoms = ["dull", "uneven", "too_full", "sounds_artificial"]
 when = "Whoever built a version is also asked whether it is good."
 unless = "The question is a measurable fault with a place."
-do = "Have another ear judge it, without telling which version is new or whose it is."
+do = "Have another ear judge it: a reviewer with the same knowledge who hears the result before reading the maker's reasons, and is not told which version is new."
 because = "In a listening test of student and teacher mixes, 13 of 16 engineers rated their own mix above their average for other mixes of the same song."
 listen_for = "A verdict that changes when the judge does not know which one was worked on."
 basis = "measured"
-source = "https://joshreiss.github.io/documents/2015/DeMan%20Reiss%20-%20AES138.pdf"
+source = "DJAI-527 and https://joshreiss.github.io/documents/2015/DeMan%20Reiss%20-%20AES138.pdf"
 
 [[entry]]
 id = "listening.phone-approval-scope"
@@ -253,13 +253,14 @@ basis = "owner"
 source = "DJAI-495"
 
 [[entry]]
-id = "listening.level-by-meter"
-stages = ["intro", "mix", "mastering"]
-symptoms = ["intro_level", "loudness", "uneven"]
-when = "The question is whether a file or a part is at the right level."
-unless = ""
-do = "Decide level by measurement and do not put it to the listener as a listening question."
-because = "The listener said they cannot judge loudness by ear and wants every song levelled."
-listen_for = "Measured loudness against the target."
+id = "listening.every-song-its-own"
+stages = ["set", "intro", "mix"]
+symptoms = ["dull", "uneven", "sounds_artificial"]
+when = "Every check passes, or a rule and the ear disagree."
+unless = "A hard limit is broken: tempo, grid, level, clicks, two voices. No ear overrules those."
+do = "Treat the rules as the floor. Listen, name what bothers, try an adjustment for this song, compare the versions and keep the better one. Then ask whether the same fault can come back in other songs and make that a rule."
+because = "The owner: music is not one plus one. Songs that passed every check were rejected by ear."
+listen_for = "Would you play this version, not only pass it?"
 basis = "owner"
-source = "DJAI-499"
+source = "DJAI-512, DJAI-510 and DJAI-407"
+cases = ["Rejected although every file check passed: an intro called a horrible loop."]

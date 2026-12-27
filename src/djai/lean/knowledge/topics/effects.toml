@@ -3,10 +3,10 @@
 [[entry]]
 id = "effects.end-on-the-one"
 stages = ["effects", "intro", "mix"]
-symptoms = ["off_beat", "phrase_out_of_step", "switch_timing", "intro_end"]
+symptoms = ["off_beat", "phrase_out_of_step", "switch_timing", "intro_end", "cut_phrase"]
 when = "A riser, sweep, roll, echo or reversed sound leads into a new section."
 unless = "A sound that starts on the one (impact, downlifter) marks the arrival and may ring after it. DJs also let echo tails ring 2 to 4 bars over the incoming record; the owner's rule overrides that here unless he changes it."
-do = "Start the effect before the boundary and stop its last frame exactly on beat 1 of the new section."
+do = "Start the effect half a bar to two bars before the boundary and stop its last frame exactly on beat 1 of the new section."
 because = "The count into the next section stays clean; a tail across the one blurs where it starts."
 listen_for = "Tap the count: nothing of the build is still sounding when 1 arrives."
 basis = "owner"
@@ -15,14 +15,14 @@ source = "DJAI-058"
 [[entry]]
 id = "effects.switch-needs-a-gesture"
 stages = ["effects", "intro"]
-symptoms = ["abrupt_change", "voice_sudden", "effect_unmotivated", "intro_end"]
+symptoms = ["abrupt_change", "voice_sudden", "effect_unmotivated", "intro_end", "dull"]
 when = "An intro hands over to the song."
 unless = ""
 do = "Give the switch an effect that can be heard: a sweep, riser, reverse swell or fill over the last beats. Then listen to the rendered file; a plan that names an effect is not proof that one is audible."
-because = "A bare change of material is heard as a sudden cut."
+because = "A bare change of material is heard as a sudden cut. An effect does not repair a broken join, so the switch must hold without it first. Where the last bar and a tone or mud reading pull apart, the last bar wins."
 listen_for = "The last bar against the bar before it: if nothing changes, the switch is bare."
 basis = "owner"
-source = "DJAI-408"
+source = "DJAI-408, DJAI-435 and DJAI-025"
 cases = ["Rejected on several songs: the loop was fine, the last bar had no audible effect and the switch was heard as sudden."]
 
 [[entry]]
@@ -41,14 +41,14 @@ cases = ["Rejected: fills far under the music, no difference heard.", "Flagged: 
 [[entry]]
 id = "effects.vary-by-join"
 stages = ["effects", "mix"]
-symptoms = ["effect_unmotivated", "loop_obvious"]
+symptoms = ["effect_unmotivated", "loop_obvious", "dull"]
 when = "Several joins or intros are heard in one sitting."
-unless = "A single song heard alone; then pick what suits it, not what differs."
-do = "Do not repeat the same effect back to back. Alternate sweep, drum fill, reverse sound, mute and echo, and vary length and pitch inside a type."
+unless = "A single song heard alone; then pick what suits it. In the first mixes only the sound may vary: a riser and an echo stay on the last bar of every join (DJAI-521)."
+do = "Do not repeat the same sound back to back. Change the riser or sweep, its pitch and colour; where more is allowed, alternate sweep, drum, clap or snare roll, reversed sound and echo to suit the drums playing."
 because = "The same sweep every time gets boring and teaches the room to hear the join instead of the records."
 listen_for = "Play two joins in a row: could you name the second effect before it arrives?"
 basis = "owner"
-source = "DJAI-090"
+source = "DJAI-090 and DJAI-457"
 
 [[entry]]
 id = "effects.sound-part-of-the-record"
@@ -82,11 +82,11 @@ stages = ["effects", "intro"]
 symptoms = ["dull", "abrupt_change", "too_long", "intro_end"]
 when = "A riser leads an eight-bar intro into the song."
 unless = "Longer builds of 4 to 8 bars or more belong to club drops with time to spare; short one or two beat risers suit a quick switch."
-do = "Put it over bars 7 to 8, from bar 6 on some songs, and end it at the switch."
+do = "Put the riser or sweep over bars 7 to 8, from bar 6 on some songs, and end it at the switch."
 because = "The rise announces the voice without taking over the intro."
 listen_for = "It should become noticeable late, and the listener should not be waiting for it to finish."
 basis = "owner"
-source = "DJAI-467"
+source = "DJAI-467 and DJAI-439"
 
 [[entry]]
 id = "effects.riser-must-pay-off"
@@ -214,11 +214,11 @@ stages = ["effects", "intro", "mix"]
 symptoms = ["energy_drop", "intro_gaps", "song_gaps", "abrupt_change"]
 when = "A beat or half beat of silence before the landing is considered."
 unless = "The source itself stops there, which is part of the song. A louder pickup sung alone fills the gap by itself."
-do = "Drop the bed only under a fill, pickup or tail that keeps the count. Never render a bare digital silence."
+do = "Drop the bed only under a fill, pickup or tail that keeps the count. Never render a bare digital silence: in our bars no gap over 50 ms that the song does not have."
 because = "Contrast makes the hit land, but a naked hole sounds like a playback fault."
 listen_for = "Can you still feel the pulse through the gap? Does it sound chosen?"
 basis = "owner"
-source = "DJAI-405"
+source = "DJAI-405 and DJAI-447"
 cases = ["Rejected: about 0.4 s of digital silence before the song, heard as a sudden drop."]
 
 [[entry]]
@@ -226,7 +226,7 @@ id = "effects.brake-and-tape-stop"
 stages = ["effects", "mix"]
 symptoms = ["abrupt_change", "too_long", "sounds_artificial", "cut_phrase"]
 when = "A deliberate stop: ending a record, or a large tempo change with no blend."
-unless = "Inside an intro that must keep the count running, or over a melody or word that would be bent mid-phrase. Common enough to sound old hat if reused."
+unless = "The first mixes, and any intro, which must keep the count running. Also over a melody or word that would be bent mid-phrase. Common enough to sound old hat if reused."
 do = "Start on a beat near the end of a phrase and fit the run-down to the tempo: a fraction of a beat reads as a stutter, two bars as a power cut. Have the next downbeat ready so no hole follows."
 because = "The falling pitch says the record stops on purpose. The limits on length and repeat use are our own reasoning; the cited page covers where to place the stop."
 listen_for = "The stop ends on or just before the next one, without a dead wait."
@@ -236,9 +236,9 @@ source = "http://www.bonedo.de/artikel/spinbacks-und-brake-effekte-im-dj-mix-ric
 [[entry]]
 id = "effects.spinback"
 stages = ["effects", "mix"]
-symptoms = ["abrupt_change", "effect_unmotivated"]
+symptoms = ["abrupt_change", "effect_unmotivated", "effect_too_loud"]
 when = "Two records cannot be blended and the outgoing one must leave with a gesture."
-unless = "At the song's peak. Drum or groove material carries it better than a lead voice."
+unless = "The first mixes (DJAI-521). At the song's peak or over a lead voice; drum or groove material carries it better."
 do = "One decisive throw, about half to one bar, starting on beat 1 or 3 of the last bar, lows lowered, the next record entering on the downbeat."
 because = "A clean single pull reads as intent; a hesitant or off-beat one reads as an accident."
 listen_for = "It lands on the one and is not louder than the record it came from."
@@ -304,3 +304,27 @@ because = "Phone speakers give little low end and are mono or nearly so."
 listen_for = "Band-limit and sum to mono: the rise, fall or stop is still obvious."
 basis = "practice"
 source = "https://www.soundonsound.com/techniques/mixing-mobile"
+
+[[entry]]
+id = "effects.pick-by-song"
+stages = ["effects", "intro", "mix"]
+symptoms = ["effect_unmotivated", "dull", "voice_sudden"]
+when = "Choosing which effect leads into the song, once more than the regular riser is allowed."
+unless = "The first mixes: riser and echo at every join (DJAI-521). A named effect that turns out inaudible is swapped for the next one."
+do = "Look at the song: a big lift at about 124 BPM or faster takes a riser with a snare roll; a smaller lift at house tempo a high-pass sweep; a pickup before the 1 a thinned last beat under it; slow or melodic songs a reversed swell from the first word. One leading effect only, never riser and swell together. Roll only with a sharp snare."
+because = "These are the owner's own picks by tempo, lift and how the voice comes in."
+listen_for = "Does the effect promise what the next bar delivers?"
+basis = "owner"
+source = "DJAI-396 and DJAI-377"
+
+[[entry]]
+id = "effects.keep-the-low-end-clean"
+stages = ["effects", "intro", "mix"]
+symptoms = ["muddy", "effect_too_loud", "bass_clash"]
+when = "An effect plays over running drums."
+unless = "An impact on the 1 whose low hit is the point."
+do = "High-pass every effect at about 120 Hz, dip the drum loop 1.5 to 2.5 dB under a riser or swell, and have it gone a few ms before the new song's first hit."
+because = "The kick and bass stay in charge, and the first beat arrives clean."
+listen_for = "Mute the effect: the drums should not get noticeably bigger."
+basis = "owner"
+source = "DJAI-378"

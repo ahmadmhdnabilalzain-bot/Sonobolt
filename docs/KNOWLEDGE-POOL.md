@@ -10,6 +10,19 @@ The agent hears a file through a listening model, reads the engine's measurement
 `look_up("intro", ["phrase_out_of_step"])`. It weighs what comes back against the song in hand and decides. So an entry must
 help someone choose, not only state a fact: when it holds, **when it does not**, what to do, and how to hear the difference.
 
+The stage `set` holds what a DJ thinks about a whole playlist before anything is rendered: `look_up("set", ["tempo_gap"])`. Its
+symptoms are read from the planned order (`set_flat`, `set_fatigue`, `set_sameness`, `wrong_neighbour`, `tempo_gap`, `weak_opening`,
+`weak_ending`). Which decision reads which stage, what stays a hard limit, and what is not built yet: [`DJ-BRAIN.md`](DJ-BRAIN.md).
+
+## A new or changed owner rule
+
+1. Search the pool for what it contradicts, and narrow or remove that (`unless`, `styles`). His latest word wins, then measured,
+   standard, practice, judgement.
+2. Cite its number in the `source` of the entry that carries it. An entry may not rest only on a row that was replaced.
+3. Add its line to table 1 of [`KNOWLEDGE-AUDIT-20261227.md`](KNOWLEDGE-AUDIT-20261227.md), or to table 2 when it replaces another. The tests
+   read both tables.
+4. Keep ids: written decisions name them. A removed id is listed in the audit.
+
 ## Writing entries for a topic
 
 1. Read the format, `topics/intros.toml`, and what this repository already knows on the topic (`docs/PRODUCER-KNOWLEDGE.md`,

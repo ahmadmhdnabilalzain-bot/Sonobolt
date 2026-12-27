@@ -10,8 +10,8 @@ do = "Take the intro from the groove the verse is sung over, or from a part with
 because = "A DJ lays the intro over another record to set up this song. If the sound world changes at the voice, the intro set up a different song."
 listen_for = "Does bar 9 sound like the next bar of bars 1 to 8? The drums must carry through the switch."
 basis = "judgement"
-source = "DJAI-511"
-cases = ["Rejected: orchestral opening for four bars, then percussion with a riff borrowed from much later, then voice over percussion alone. It passed every file check."]
+source = "DJAI-511 and DJAI-515"
+cases = ["Rejected: orchestral opening for four bars, then percussion with a riff borrowed from much later, then voice over percussion alone. It passed every file check.", "Accepted for the same song: eight bars of its own instrumental passage, drums and melody together, then verse 1 on the bar line."]
 
 [[entry]]
 id = "intros.drum-break-is-not-a-hole"
@@ -35,8 +35,8 @@ do = "Keep that last bar as the song has it and count the eight bars back from t
 because = "Cutting the bar moves every phrase one bar early. The song's own lift then lands in the wrong place."
 listen_for = "Count 1-2-3-4 from bar 1: the change in the drums or chords must fall on 5 and on 9."
 basis = "owner"
-source = "DJAI-508"
-cases = ["Rejected with the bar cut off: 'something is off'. Accepted with the bar kept."]
+source = "DJAI-508, DJAI-507 and DJAI-479"
+cases = ["Rejected with the bar cut off: 'something is off'. Accepted with the bar kept.", "Rejected: loops cut from the middle of a phrase, heard as not an eight-bar intro."]
 
 [[entry]]
 id = "intros.keep-the-music"
@@ -60,16 +60,66 @@ do = "Lower the melody band by band, where it is fullest and sharpest. Never rem
 because = "Two full melodies at once mask each other; a thinner one still names the song."
 listen_for = "The tune stays recognisable and the drums and bass keep their weight."
 basis = "owner"
-source = "DJAI-505"
+source = "DJAI-505 and DJAI-013"
 
 [[entry]]
 id = "intros.eight-bars-then-voice"
 stages = ["intro"]
-symptoms = ["too_long", "voice_sudden", "instrumental_start"]
-when = "The song has a long instrumental start of its own."
+symptoms = ["too_long", "voice_sudden", "instrumental_start", "cut_phrase"]
+when = "Any song that gets an intro, above all one with a long instrumental start of its own."
 unless = ""
-do = "Replace it with one clean eight-bar intro that runs into verse 1. Verse 1 is never skipped."
-because = "A DJ needs a known count to the voice. Forty seconds of music alone loses the floor."
+do = "Give it exactly 8 bars, then verse 1 on the next beat 1: no extra bar, no gap, the singer's pickup kept over bar 8. A longer opening keeps its last 8 bars. Verse 1 is never skipped and never loses its voice."
+because = "A DJ needs a known count to the voice. Forty seconds of music alone loses the floor, and listeners know the first part of a song best."
 listen_for = "Eight counted bars, a small preparation in bar 8, then the voice on time."
 basis = "owner"
-source = "DJAI-477 to DJAI-489"
+source = "DJAI-481, DJAI-484, DJAI-478, DJAI-011, DJAI-015 and DJAI-016"
+
+[[entry]]
+id = "intros.every-song-gets-one"
+stages = ["intro"]
+symptoms = ["instrumental_start", "intro_steady"]
+when = "A song seems not to need or not to allow an intro: it already opens with drums, its grid is poor, no clean loop is found."
+unless = "The audio cannot be read or is silent."
+do = "Build the 8 bars all the same, from the best material the song has, and write down what was weak about it. Refusing is never an answer."
+because = "The owner: there is no excuse not to generate an intro. A DJ needs the same door into every song."
+listen_for = "Is there a counted 8 bars in front of verse 1?"
+basis = "owner"
+source = "DJAI-406, DJAI-413 and DJAI-450"
+
+[[entry]]
+id = "intros.what-to-build-it-from"
+stages = ["intro"]
+symptoms = ["too_empty", "dull", "stray_sound", "abrupt_change"]
+when = "Choosing the material of the 8 bars."
+unless = ""
+do = "In this order: the last 8 bars of the song's own opening; the same with a beat added when it has no drums; when it is nearly silent, a beat with the song's own bass and music quietly under it; else a clean 4 bars of the same song played twice, drums plus a restrained melody. No singing in any of them."
+because = "It is the start people know, and the drums already belong to it."
+listen_for = "Would someone who loves this song recognise it before the voice?"
+basis = "owner"
+source = "DJAI-484, DJAI-481, DJAI-486, DJAI-012 and DJAI-013"
+cases = ["Preferred by ear: a beat with the song's own music under it, over a beat alone."]
+
+[[entry]]
+id = "intros.what-is-not-verse-one"
+stages = ["intro", "analysis"]
+symptoms = ["voice_leak", "intro_vocal", "voice_sudden", "instrumental_start"]
+when = "A voice is heard before the first verse: a film scene, talk, called-out words, a tag or free singing."
+unless = "It is in the song's lyrics as its first line, or it is that line's pickup."
+do = "Do not start the song there. Find the first real line by its words, start verse 1 on it, and take the other voice out of the 8 bars. If the words cannot be matched, cut nothing that is sung."
+because = "A skit is not part of the song, but losing the first line is the worse mistake."
+listen_for = "The first line is whole and nothing talks over the count."
+basis = "owner"
+source = "DJAI-487, DJAI-489 and DJAI-016"
+cases = ["Accepted after a film scene in front of the song was passed over.", "Rejected: the first verse had lost its voice because the entry was set too late."]
+
+[[entry]]
+id = "intros.stray-hit-off-the-sixteenths"
+stages = ["intro"]
+symptoms = ["stray_sound", "off_beat"]
+when = "A small percussive sound in the 8 bars sits beside the beat: a camera click, a door, a thin copy of the hats left behind by separation."
+unless = "It follows the sixteenths: then it is the song's own pattern and stays."
+do = "Take it out, together with its copy in the music part. If the song's own hats cannot be taken out cleanly, leave them whole and lay the beat under them."
+because = "The owner noticed one such click in an otherwise good intro; under another record it would be lost, alone it nags."
+listen_for = "Solo bars 1 to 8 and tap sixteenths: does any sound fall between the taps?"
+basis = "owner"
+source = "DJAI-498 and DJAI-497"
