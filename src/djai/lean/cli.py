@@ -658,6 +658,10 @@ def main(argv=None) -> None:
     ip.add_argument("--engine", choices=("v2", "groove"), default="v2",
                     help="build: groove writes a tagged MP3 and <stem>_qa.json (docs/products/INTROS-V3.md; the other "
                          "build options belong to v2)")
+    bt = sub.add_parser("booth", help="play a booth score to mix.wav, check it, write the receipt and the next question")
+    bt.add_argument("score", type=Path, help="the score, JSON (booth/score.py)")
+    bt.add_argument("--songs", type=Path, required=True, help="folder with one song folder per number (booth.deck)")
+    bt.add_argument("--out", type=Path, required=True)
     m = sub.add_parser("mix")
     m.add_argument("songs", nargs="+", type=Path)
     m.add_argument("--work", type=Path, required=True)
@@ -770,6 +774,17 @@ def main(argv=None) -> None:
                         tease=args.tease)))
             except Exception as e:       # one song never stops the batch
                 print(f"{s.name}: FAILED {type(e).__name__}: {e}")
+        return
+    if args.cmd == "booth":
+        from .booth import run as booth_run          # deferred: the booth pulls the daw and scipy
+        try:
+            score = json.loads(args.score.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            ap.error(f"the score cannot be read: {exc}")
+        status = booth_run.run(score, args.songs, args.out)
+        if status:
+            log.error("booth: see %s", args.out / "next_question.txt")
+            raise SystemExit(status)
         return
     if args.cmd == "analysis":
         for t in args.tracks:
