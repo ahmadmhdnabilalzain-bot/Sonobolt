@@ -153,3 +153,44 @@ def test_the_drums_keep_every_hit_in_place_at_another_tempo(songs):
     want = song.read("drums", a, a + len(back)) * 10 ** (song.trim_db / 20)
     n = len(back) - 2000
     assert np.abs(back[2000:n] - want[2000:n]).max() < 0.02 * np.abs(want).max()
+
+
+@pytest.mark.parametrize("bpm, key", [(120, 3), (120, -3), (132, 0), (108, 0), (130, 2)])
+def test_the_other_parts_stay_with_the_drums_when_key_or_tempo_moves(bpm, key):
+    """The same kicks on the drums and on the bass: what Rubber Band shifts has to be taken out again."""
+    song = _song()
+    song.audio["bass"] = song.audio["drums"].copy()
+    alone = {p: [[1, -60]] for p in ("drums", "bass", "voice", "melody")}
+    out = {}
+    for part in ("drums", "bass"):
+        s = {"bars": 8, "tempo": [[1, bpm]], "plays": [{"id": "a", "song": "01", "from": 2, "at": 1, "bars": 8, "key": key,
+             "moves": {k: v for k, v in alone.items() if k != part}}]}
+        x = np.convolve(np.abs(engine.render(s, {"01": song}, limit=False).audio.mean(1)), np.hanning(400), "same")
+        out[part] = x
+    beat, late = 60 / bpm * RATE, []
+    for k in range(2, 28):
+        i = int(k * beat)
+        a, b = (out[p][i - 900:i + 4000] for p in ("drums", "bass"))
+        late.append(np.argmax(np.correlate(np.pad(b, 500), a, "valid")) - 500)
+    assert abs(np.median(late)) < 0.0015 * RATE
+
+
+def test_off_is_silence_and_a_fade_to_it_stays_as_written(songs):
+    s = _score(moves={p: [[1, -60]] for p in ("bass", "voice", "melody")} | {"drums": [[1, 0], [3, 0], [5, -60]]})
+    out = engine.render(s, songs, limit=False).audio
+    whole = engine.render(_score(moves={p: [[1, -60]] for p in ("bass", "voice", "melody")}), songs, limit=False).audio
+    bar = 2 * RATE
+    assert np.abs(out[4 * bar + 4000:6 * bar]).max() < 2e-6
+    a, b = (np.sqrt((x[3 * bar:3 * bar + 2000] ** 2).mean()) for x in (out, whole))
+    assert 20 * np.log10(a / b) == pytest.approx(-30, abs=1)
+
+
+def test_a_stop_is_declared_inside_the_mix_and_short(songs):
+    assert sc.check({**_score(), "stops": [[4.75, 5]]}, songs) == ([], [])
+    for bad in ([[5, 4]], [[1, 6]], [["a", 2]], [[8, 11]]):
+        assert "stop" in sc.check({**_score(), "stops": bad}, songs)[0][0]
+
+
+def test_he_is_told_when_the_pitch_moves_with_the_tempo(songs):
+    refused, said = sc.check({**_score(), "tempo": [[1, 121.8]]}, songs)
+    assert not refused and "pitch" in said[0] and "26" in said[0]
