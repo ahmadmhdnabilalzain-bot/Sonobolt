@@ -78,12 +78,12 @@ not used. The stretch row touches bass, voice and melody: the booth does not str
 
 ## Our own screen (first working version)
 
-`src/djai/lean/booth/screen/` draws a rendered mix in a browser: waveforms per deck in the four parts' colours, a platter per
+`src/djai/lean/booth_screen/` draws a rendered mix in a browser: waveforms per deck in the four parts' colours, a platter per
 deck, part levels, EQ and filter knobs, channel faders, the balance as a crossfader, loops, and written scratches with the
 fader. Our look (the site's colours and fonts); nothing of Mixxx in it. It only plays and seeks.
 
     python -m djai.lean.cli booth SCORE --songs DIR --out RUN    # writes RUN/mix.wav and receipt.json
-    python -m djai.lean.booth.screen SCORE.json --songs DIR --run RUN
+    python -m djai.lean.booth_screen SCORE.json --songs DIR --run RUN
     python -m http.server -d RUN/screen
 
 ![The screen during a blend of two synthetic songs](booth-screen.png)
@@ -92,8 +92,7 @@ Verified: `tests/test_lean_booth_screen.py` holds the screen's positions against
 loop, half time, levels, filter, scratch); in Chromium at 1920x1080 the synthetic mix played 2.96 s in 3 s with no page
 error and seeked to four places. **Limits:** tried on one synthetic mix of 32 bars; the crossfader and meters are drawn
 from the written levels, not measured; a scratch written as a named pattern shows no record movement (the receipt has no
-moves); the whole `mix.wav` is loaded into memory; phone widths were not tried; `booth.run` is on
-`claude/booth-run-20261227` and not yet on this branch.
+moves); the whole `mix.wav` is loaded into memory; phone widths were not tried.
 
 ## The list
 

@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 from djai.lean.booth import score as booth_score
-from djai.lean.booth.screen import export
+from djai.lean.booth_screen import export
 from djai.lean.booth.song import DeckSong
 
 RATE = 44100

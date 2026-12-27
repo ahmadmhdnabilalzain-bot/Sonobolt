@@ -7,9 +7,9 @@ from pathlib import Path
 
 import numpy as np
 
-from .. import score as booth_score
-from .. import song as deck_song
-from ..song import BEATS, PARTS, DeckSong
+from ..booth import score as booth_score
+from ..booth import song as deck_song
+from ..booth.song import BEATS, PARTS, DeckSong
 
 PEAKS_PER_S = 100
 WEB = Path(__file__).with_name("web")
@@ -102,7 +102,7 @@ def write(score_file: str | Path, songs_dir: str | Path, run_dir: str | Path, fo
     for f in WEB.iterdir():
         shutil.copyfile(f, out / f.name)
     for name in FONTS:                  # our site's OFL fonts when run from the repository; system fonts otherwise
-        source = (fonts or Path(__file__).parents[5] / "site-v3" / "assets" / "fonts") / name
+        source = (fonts or Path(__file__).parents[4] / "site-v3" / "assets" / "fonts") / name
         if source.is_file():
             shutil.copyfile(source, out / name)
     shutil.copyfile(run_dir / "mix.wav", out / "mix.wav")

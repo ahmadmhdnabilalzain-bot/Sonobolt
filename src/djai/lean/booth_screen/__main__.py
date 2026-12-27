@@ -3,7 +3,7 @@ import logging
 
 from .export import write
 
-ap = argparse.ArgumentParser(prog="djai.lean.booth.screen")
+ap = argparse.ArgumentParser(prog="djai.lean.booth_screen")
 ap.add_argument("score")
 ap.add_argument("--songs", required=True)
 ap.add_argument("--run", required=True, help="the folder booth.run wrote: mix.wav and receipt.json")
