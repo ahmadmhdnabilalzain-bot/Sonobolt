@@ -591,3 +591,4 @@ Includes track analysis.
 - [ ] DJAI-524 Confirm that the DJ reaches all the knowledge: the list of every entry is read first, what was opened is recorded, and a with/without comparison on real songs shows that it is used.
 - [ ] DJAI-525 Merging to main is the coordinator's decision, only with passing tests: merge the intro engine and the RunPod batch job.
 - [ ] DJAI-526 The knowledge pool as the DJ's brain: all current musical rules of the owner in it, conflicts resolved, set planning added, read before every decision.
+- [ ] DJAI-527 A reviewer agent, separate from the DJ, with access to the knowledge; measured on his verdicts first.
