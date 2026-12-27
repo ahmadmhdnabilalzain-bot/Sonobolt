@@ -1,6 +1,8 @@
 """Plays a score to a file, has the finished audio checked, and writes what the DJ reads next (DJAI-549, 556).
 
-``run(score, songs_dir, out)`` writes ``mix.wav``, ``receipt.json`` (``docs/BOOTH-INTERFACE.md``) and
+``run(score, songs_dir, out)`` writes ``mix.wav`` (24-bit), ``mix.flac``, ``mix.cue`` (where each play comes in; songs by
+number), ``mix.mp3`` (320 kbit/s, under the same true-peak ceiling once
+decoded), ``receipt.json`` (``docs/BOOTH-INTERFACE.md``) and
 ``next_question.txt``: the findings, every scratch's receipt and the sheets of the songs, as text, so that the score can be
 revised. ``songs_dir`` holds one folder per song number (``booth.deck``).
 
@@ -16,14 +18,55 @@ import json
 from dataclasses import asdict
 from pathlib import Path
 
+import numpy as np
+import soundfile as sf
+from scipy.signal import resample_poly
+
 from .. import audio_io
+from ..groove_types import Check
 from . import check_score, engine, score as booth_score, sheet, song as deck_song
 
 REFUSED, NEEDS_ATTENTION = 1, 2
+MP3_TRIES = 4           # an MP3 overshoots its source's peaks: turn the whole file down by the excess and encode again
+
+
+def _true_peak_db(x: np.ndarray) -> float:
+    return float(20 * np.log10(max(np.abs(resample_poly(np.asarray(x, np.float64), 4, 1, axis=0)).max(), 1e-12)))
+
+
+def write_audio(audio: np.ndarray, rate: int, out: Path) -> Check:
+    """``mix.wav``, ``mix.flac`` and ``mix.mp3`` in ``out``; the check reads the decoded MP3's true peak against the ceiling."""
+    sf.write(str(out / "mix.wav"), audio, rate, subtype="PCM_24")
+    sf.write(str(out / "mix.flac"), audio, rate, subtype="PCM_24")
+    ceiling, gain_db = engine.CEILING_DBTP, 0.0
+    for attempt in range(MP3_TRIES):
+        source, decoded = out / "mp3_source.wav", out / "mp3_decoded.wav"
+        audio_io.save_wav(source, audio * np.float32(10 ** (gain_db / 20)), rate)
+        audio_io.encode_mp3(source, out / "mix.mp3")
+        audio_io.decode_to_wav(out / "mix.mp3", decoded)
+        peak = _true_peak_db(sf.read(str(decoded), dtype="float32")[0])
+        source.unlink()
+        decoded.unlink()
+        if peak <= ceiling or attempt == MP3_TRIES - 1:
+            break
+        gain_db -= peak - ceiling + 0.1
+    turned = f", turned down {-gain_db:.1f} dB for it" if gain_db else ""
+    return Check("mp3_true_peak", peak <= ceiling, round(peak, 2), ceiling,
+                 f"the MP3 peaks at {peak:.2f} dBTP once decoded{turned}")
+
+
+def cue_sheet(score: dict, rate: int) -> str:
+    """One track per play, at the time it comes in (minutes:seconds:75ths, as cue sheets count)."""
+    tempo = booth_score.tempo_map(score, rate)
+    lines = ['TITLE "mix"', 'FILE "mix.wav" WAVE']
+    for k, play in enumerate(sorted(score.get("plays", []), key=lambda p: p["at"]), 1):
+        n = int(booth_score.frame(tempo, play["at"]) / rate * 75)
+        lines += [f"  TRACK {k:02d} AUDIO", f'    TITLE "song {play["song"]}"', f"    INDEX 01 {n // 4500:02d}:{n // 75 % 60:02d}:{n % 75:02d}"]
+    return "\n".join(lines) + "\n"
 
 
 def load_songs(score: dict, songs_dir: Path) -> dict:
-    wanted = {p.get("song") for p in score.get("plays", [])} | {s.get("song") for s in score.get("scratches", [])}
+    wanted = {p.get("song") for p in score.get("plays", [])} | {s.get("song") for s in (*score.get("scratches", []), *score.get("shots", []))}
     return {no: deck_song.load(songs_dir / no) for no in sorted(x for x in wanted if isinstance(x, str))
             if (songs_dir / no / "song.json").is_file()}
 
@@ -54,6 +97,7 @@ def hand_over(score: dict, songs_dir: Path, receipt: dict) -> str:
         head = f"SCRATCH {s['scratch']} at mix bar {s['at']:g}"
         lines += ["", head] + [f"- {x}" for x in _faults(s)] + [f"- played differently: {d}" for d in s.get("differs", [])]
     lines += ["", "THE SONGS"]
+    keys = {}
     for no in sorted(load_songs(score, songs_dir)):
         try:
             record = json.loads((songs_dir / no / "song.json").read_text(encoding="utf-8"))
@@ -61,8 +105,11 @@ def hand_over(score: dict, songs_dir: Path, receipt: dict) -> str:
         except (OSError, ValueError):
             lines.append(f"SONG {no}: no sheet")
             continue
+        keys[no] = measured.get("key", {}).get("camelot")
         sure = f"grid confidence {record.get('confidence')}" if record.get("confidence") else ""
         lines += ["", sheet.text(measured, record.get("sections") or [], about=sure)]
+    if matches := sheet.key_matches(keys):
+        lines += ["", "KEYS THAT GO TOGETHER (from estimated keys)", *matches]
     return "\n".join(lines) + "\n"
 
 
@@ -79,11 +126,12 @@ def run(score: dict, songs_dir: str | Path, out: str | Path) -> int:
         receipt["refused"] = {"reason": "; ".join(refused), "rule": "score", "nearest": None}
     else:
         rendered = engine.render(score, songs, cache=out / "cache")
-        audio_io.save_wav(out / "mix.wav", rendered.audio, next(iter(songs.values())).rate)
+        mp3 = write_audio(rendered.audio, next(iter(songs.values())).rate, out)
+        (out / "mix.cue").write_text(cue_sheet(score, next(iter(songs.values())).rate), encoding="utf-8")
         receipt.update(did=score, differs=said, scratches=rendered.receipts,
                        version=hashlib.sha1(rendered.audio.tobytes()).hexdigest()[:12])
         checks = check_score.check_score(score, songs, rendered, cache=out / "cache")
-        receipt["measured"] = [asdict(c) for c in checks]
+        receipt["measured"] = [asdict(c) for c in (*checks, mp3)]
         status = NEEDS_ATTENTION if any(_faults(r) for r in (receipt, *rendered.receipts)) else 0
     (out / "receipt.json").write_text(json.dumps(receipt, indent=1, default=float), encoding="utf-8")
     (out / "next_question.txt").write_text(hand_over(score, songs_dir, receipt), encoding="utf-8")

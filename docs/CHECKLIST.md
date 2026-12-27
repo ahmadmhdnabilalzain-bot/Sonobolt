@@ -626,3 +626,13 @@ Includes track analysis.
 - [ ] DJAI-559 Owner, 27 Dec: use RunPod where it helps; a workspace there with all tools installed for good.
 - [ ] DJAI-560 Owner, 27 Dec: our own DJ program with the best of ours and Mixxx, then Mixxx is deleted (no code copied: GPL).
 - [ ] DJAI-561 Owner, 27 Dec: our DJ program is called Sonobolt.
+- [ ] DJAI-562 Owner, 27 Dec: before any Google test: (1) knowledge, (2) tools and engine, (3) Sonobolt with the agent happy and Mixxx deleted, each on main and green; then the exact breakdown to him.
+- [ ] DJAI-563 Owner, 27 Dec: the listener may be any maker's model; choose the best ear by our own fault test.
+- [ ] DJAI-564 Owner, 27 Dec: Qwen3.8-Omni-Flash is the listener; it takes the fault test first, other models only if it fails.
+- [ ] DJAI-565 Owner, 27 Dec: song list with BPM, key and details on the Sonobolt screen, and each song's lyrics by intro, verse, chorus; the agent reads the same.
+- [ ] DJAI-566 Owner, 27 Dec: the screen gets what rekordbox, Serato and VirtualDJ show and a DJ needs, scratching first; the agent gets the same facts.
+- [x] DJAI-567 Owner, 27 Dec: better looks with Nano Banana: dropped by DJAI-568, nothing generated.
+- [ ] DJAI-568 Owner, 27 Dec: the booth screen is not for customers, so its looks are fine as they are; the facts for the DJ still come.
+- [ ] DJAI-569 Owner, 27 Dec: a lyrics agent, automatic for every song: browses for the breakdown, lays it on the uploaded recording, also for remixes; proven on known answers.
+- [ ] DJAI-570 Owner, 27 Dec: keep the lyrics lookup simple: song name, open the page, read the breakdown. Genius itself is closed to this workspace.
+- [ ] DJAI-571 Owner, 27 Dec: lyrics tested in Arabic, all dialects; the search works in both scripts.
