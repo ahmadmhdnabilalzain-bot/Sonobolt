@@ -57,3 +57,10 @@ The booth check (`booth_run.py`, DJAI-556) finds all 16 key clashes, so they lea
 double-bass and cut-word files no free check finds, and the 40 clean ones: 72 listens. Same proportions: right fault on at
 least 23 of the 32 (70 %), at most 4 of 40 clean called faulty, bar within one on at least 70 % of those named rightly.
 The owner's page is `docs/DJ-EAR-TEST.md`.
+
+## Cut-word retest of the booth check 35991049, pass mark written before the run (27 December 2026)
+
+Second private seed, not seen by the checker's author. Two ways, reported apart: as before, and with the song's own dry
+voice given to the checker (the twin's for a cut-word file, else the file's own), which an engine holds but here is exact,
+so it is the best case. **Passes**, judged with the own voice: `word_cut` catches at least 7 of the 8 clear and 6 of the 8
+subtle cut words, and at most 1 of the 40 clean files has any check failed.
