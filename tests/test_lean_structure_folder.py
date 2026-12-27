@@ -125,3 +125,13 @@ def test_the_agents_part_names_go_to_the_blocks_that_open_the_same_way():
     got = folder.analyse(voice(), GRID, LEVELS, [text()], hear(SUNG), finding=finding)
     assert [s["label"] for s in got["sections"] if s["lines"]] == ["verse", "chorus", "bridge", "chorus"]
     assert got["song"]["edition"] == "radio" and "https://example.org/x" in got["song"]["sources"]
+
+
+def test_words_the_text_does_not_hold_are_kept_as_heard_lines():
+    rap = [{"start": 40.0 + k * 0.3, "end": 40.2 + k * 0.3, "word": w, "p": 0.9}
+           for k, w in enumerate("added words nobody wrote down".split())]
+    stray = [{"start": 4.0, "end": 4.2, "word": "yeah", "p": 0.9}]
+    got = folder.analyse(voice(), GRID, LEVELS, [text()], hear(SUNG), lambda v: stray + rap)
+    heard = [ln for s in got["sections"] for ln in s["lines"] if ln["from"] == "heard"]
+    assert [ln["certainty"] for ln in heard] == ["unsure"] and heard[0]["start_s"] == 40.0
+    assert got["certainty"] == "sure"

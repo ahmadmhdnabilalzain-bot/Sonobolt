@@ -35,6 +35,8 @@ FILE = "structure.json"
 GATE_SHARE, GATE_LINES = 0.25, 4       # measured: docs/lyrics/MEASURED.md
 SONG_SURE_SHARE = 0.5
 TRY_TEXTS = 3                          # this many published texts are tried before giving up
+UNTEXTED_WORDS = 4                 # fewer words than this outside the text are ad-libs or mishearings
+NEAR_LINE_S = 0.5
 PHASE_CLEAR = 0.08                     # less change than this at one bar of the phrase: the phase is not used
 
 Hear = Callable[[np.ndarray, str], list[Witness]]       # (voice at RATE, all the text) -> witnesses
@@ -143,6 +145,15 @@ def heard_lines(words: Sequence[dict]) -> tuple[list[Line], list[dict]]:
     return lines, rows
 
 
+def untexted(words: Sequence[dict], sung: Sequence[SungLine]) -> tuple[list[Line], list[dict]]:
+    """Heard words that no line of the text accounts for (added rap, talk, a film scene), as heard-only lines."""
+    spans = [(s.start_s - NEAR_LINE_S, s.end_s + NEAR_LINE_S) for s in sung]
+    outside = [w for w in words if not any(a <= float(w["start"]) <= b for a, b in spans)]
+    lines, rows = heard_lines(outside)
+    keep = [i for i, r in enumerate(rows) if len(r["words"]) >= UNTEXTED_WORDS]
+    return [lines[i] for i in keep], [rows[i] for i in keep]
+
+
 def _section(part: Part, number: int, grid: Grid, rows: Sequence[dict]) -> dict:
     return {"label": part.label, "index": number, "start_bar": part.start_bar, "end_bar": part.end_bar,
             "start_s": round(grid.at(part.start_bar), 2), "end_s": round(grid.at(part.end_bar), 2),
@@ -156,7 +167,14 @@ def analyse(voice: np.ndarray, grid: Grid, bar_levels_db: Sequence[Sequence[floa
     """The record of one recording. ``voice``: the voice part, mono float32 at ``RATE``. ``finding``: what the browsing
     agent reported; its part names are used where the sung words open the same way."""
     warnings: list[str] = []
-    text, sung, share, refused = choose(texts, voice, hear, transcribe)
+    heard: list[dict] | None = None
+
+    def words_once(audio: np.ndarray) -> list[dict]:
+        nonlocal heard
+        heard = transcribe(audio) if heard is None else heard
+        return heard
+
+    text, sung, share, refused = choose(texts, voice, hear, words_once if transcribe else None)
     if refused:
         warnings.append(f"{refused} published text(s) refused: not the words of this recording")
     if text:
@@ -164,13 +182,17 @@ def analyse(voice: np.ndarray, grid: Grid, bar_levels_db: Sequence[Sequence[floa
                  "certainty": s.certainty, "from": "reference", "words": _words(s, text.lines[s.line])} for s in sung]
         lines = [Line(" ".join(tokenize(r["text"])), s.start_s, s.end_s, s.certainty, text.stanzas[s.line])
                  for r, s in zip(rows, sung)]
+        if transcribe:
+            more, more_rows = untexted(words_once(voice), sung)
+            merged = sorted(zip([*lines, *more], [*rows, *more_rows]), key=lambda x: x[0].start_s)
+            lines, rows = [x for x, _ in merged], [r for _, r in merged]
         song = {"title": text.title, "artist": text.artist, "album": text.album, "edition": None,
                 "certainty": "sure" if share >= SONG_SURE_SHARE else "likely", "sources": [text.source]}
     else:
         song = None
         if transcribe is None:
             warnings.append("no text and no transcriber: no words")
-        lines, rows = heard_lines(transcribe(voice) if transcribe else [])
+        lines, rows = heard_lines(words_once(voice) if transcribe else [])
         if not lines:
             warnings.append("no singing found")
     phase, clear = phrase_phase(bar_levels_db)
@@ -188,7 +210,7 @@ def analyse(voice: np.ndarray, grid: Grid, bar_levels_db: Sequence[Sequence[floa
         count[part.label] = count.get(part.label, 0) + 1
         out.append(_section(part, count[part.label], grid, rows))
     return {"version": VERSION, "audio_s": round(len(voice) / RATE, 2), "song": song,
-            "certainty": certainty([r["certainty"] for r in rows]), "sections": out, "warnings": warnings}
+            "certainty": certainty([r["certainty"] for r in rows if r["from"] == "reference" or not text]), "sections": out, "warnings": warnings}
 
 
 # ---------------------------------------------------------------- files and models
