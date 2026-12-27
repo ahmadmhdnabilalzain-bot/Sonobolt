@@ -598,3 +598,4 @@ Includes track analysis.
 - [ ] DJAI-531 Owner, 27 Dec: song 36 with a thinner melody; intros still too full after the normal strength are thinned further, and the DJ agent decides it.
 - [ ] DJAI-532 Owner, 27 Dec: song 34 rejected; a short opening with a doubled bar must not pass; rebuild 34.
 - [ ] DJAI-533 Owner, 27 Dec: the agent chooses each song's intro from several candidates; no rule or score changed because of one song.
+- [x] DJAI-534 Owner, 27 Dec: rebuilt 50 and 42 accepted by ear.
