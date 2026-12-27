@@ -2,7 +2,7 @@
 
 Two independent readers per entry; differences settled by the second reader. 63 entries: 23 pass, 32 to correct, 8 without a readable source.
 
-Counts: PARTLY 20, NO LINK (matches) 12, SUPPORTED 11, NO LINK (partly) 9, NOT READABLE 8, WRONG 2, NO LINK (not found) 1.
+Counts: PARTLY 19, NO LINK (matches) 12, SUPPORTED 11, NO LINK (partly) 9, NOT READABLE 8, WRONG 3, NO LINK (not found) 1.
 
 ## To correct
 
@@ -39,7 +39,7 @@ Counts: PARTLY 20, NO LINK (matches) 12, SUPPORTED 11, NO LINK (partly) 9, NOT R
 | sets.words-for-the-moment | PARTLY | Lyrics that match the moment, where DJs beat automated playlists, are on the page; answering the previous song is not. | Teachers ... / or answers the one before. Put it where the words can be heard. | Say 'one teacher'; mark the answering and placement advice as ours. | <https://www.digitaldjtips.com/rock-the-dancefloor/how-to-programme-a-dj-set/> |
 | sets.risk-with-a-way-back | PARTLY | Risk with a next song ready and a strong return are on the two pages; 'place it after songs that have worked' is not on either. | Place it after songs that have worked | Mark placement after proven songs as ours. | <https://www.digitaldjtips.com/rock-the-dancefloor/how-to-programme-a-dj-set/> <https://www.digitaldjtips.com/rock-the-dancefloor/how-to-play-bar-club-and-mobile-gigs/> |
 | songs.energy-is-felt | NO LINK (partly) | He spoke of the result only; the recipe (brightness, delivery, two reference songs) is ours under basis owner. | the recipe in do | mark as our own method | DJAI-071 and docs/PRODUCER-KNOWLEDGE.md (section 3) |
-| songs.no-voice | PARTLY | Accepting instrumentals and the entry point match DJAI-471/478 and the Corsten page supports spacing voices; DJAI-144's 'instrumental with instrumental' was about a generated bridge, not two instrumental songs, and no row orders them apart. | Two instrumentals over each other are what the owner called extremely random. | 'The owner called a generated instrumental bridge extremely random (DJAI-144). Keeping two instrumental songs apart is our own reasoning, after Ferry Corsten, who spaces voices among instrumentals.' | <https://www.digitaldjtips.com/how-to-choose-tracks-ferry-corsten/> |
+| songs.no-voice | WRONG | The cited page places instrumentals side by side (a couple, a vocal, a couple more), against 'not beside another instrumental'; DJAI-144 judged a generated bridge, not song order. | not beside another instrumental. / Two instrumentals over each other are what the owner called extremely random. | do: 'In the order, space the sung songs among the instrumentals.' because: the teacher spaces voices among instrumentals; delete the DJAI-144 sentence. | <https://www.digitaldjtips.com/how-to-choose-tracks-ferry-corsten/> |
 
 ## Without a readable source
 
