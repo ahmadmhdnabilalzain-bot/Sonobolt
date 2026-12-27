@@ -70,8 +70,50 @@ re-run: the harness needs Demucs, which this machine does not have, and the sect
 
 Neither is HR.5F, PWF or Sf on the paper's terms, so they cannot be set beside the table above.
 
-## Open for the owner
+## Decided (27 Dec 2026)
 
-May we **test** on RWC (CC BY-NC 4.0, about 4 GB for Popular), as a measuring stick that stays outside the product and is
-listed as such (DJAI-579)? It is the only real set found with audio and section labels, including pre-chorus. Training on
-it is not proposed. Without it, the pass mark cannot be checked on any real song.
+No RWC: DJAI-212 (nothing research-only, not even for scoring) stands. Real truth is made by us: the owner's prepared
+songs, labelled by somebody other than the finder's author, checked twice, kept private, half held out.
+
+The published figures above come from other songs. `not_sure` is an allowed answer and is shown to the DJ.
+
+## Label format, for whoever labels
+
+A private folder, outside the repository, with two files. Times are seconds (83.5) or m:ss.s (1:23.5).
+
+`sections.csv`: one row where each section starts, then one row `end` with the song's length.
+
+    track_id,start_s,label
+    001,0,intro
+    001,0:18.4,verse
+    001,0:47.9,pre_chorus
+    001,1:02.6,chorus
+    001,3:12.0,end
+
+`songs.csv`: `track_id,language,half`, the half `dev` or `heldout` (split before anyone looks at results).
+
+| Label | Meaning |
+|---|---|
+| `intro` / `outro` | before the first verse or chorus / after the last |
+| `verse` | sung, the tune returns with other words |
+| `pre_chorus` | the lines that lead up to every chorus |
+| `chorus` | returns with the same words and music |
+| `post_chorus` | the tag or hook straight after a chorus |
+| `bridge` | sung, unlike the rest, usually once |
+| `build` | rising tension into a drop or chorus: risers, rolls, drums thinning |
+| `drop` | the full-band peak of a dance track, little or no singing |
+| `breakdown` | a quiet stretch with most of the drums and bass out |
+| `instrumental` | a solo or instrumental passage that is none of the above |
+
+Put each start on the first beat of its bar, also when the words begin a beat or two before it. Do not use the finder's
+answers while labelling.
+
+## Scoring
+
+    python -m tools.analysis.sections_score --truth TRUTH_DIR --answers answers.csv                  # dev half, per song
+    python -m tools.analysis.sections_score --truth TRUTH_DIR --answers answers.csv --half heldout   # totals only
+
+It prints HR.5F and HR3F (also with the two ends dropped), PWF, Sf, the pass or fail of each mark, precision and recall
+per kind with the "not sure" share apart, and Arabic (each language) on its own. `answers.csv` has the columns of
+`sections.csv`; `not_sure` is allowed there. A song with no answer counts as "not sure" throughout. The measures were
+compared with `mir_eval` 0.8.2 on random cases (`tests/test_sections_score.py`, skipped where it is not installed).
