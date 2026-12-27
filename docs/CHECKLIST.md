@@ -650,3 +650,16 @@ Includes track analysis.
 - [ ] DJAI-583 Owner, 27 Dec: he sends no more links; own research finds what is useful.
 - [ ] DJAI-584 Owner, 27 Dec: mixes are played, also offline, only inside the platform.
 - [ ] DJAI-585 Owner, 27 Dec: mixes do not leave, songs may go to the stem service; Terms and privacy text to be changed before launch.
+- [ ] DJAI-586 Owner, 27 Dec: AudioShake as the stem service; test with free credits, written permission and price first.
+- [ ] DJAI-587 Owner, 27 Dec: keep the stem step short; AudioShake test stopped at his word, an app needs its partner agreement, price unknown.
+- [ ] DJAI-588 Owner, 27 Dec: no AudioShake, an alternative; Music.AI proposed, waiting for his yes.
+- [ ] DJAI-589 Owner, 27 Dec: no more accounts for trying out; only options with proven terms.
+- [x] DJAI-590 Owner, 27 Dec: Aiode on his song 66: "fine but not great".
+- [ ] DJAI-591 Owner, 27 Dec: other options than Aiode; no comparison with our own splitter.
+- [x] DJAI-592 Owner, 27 Dec: Music.AI gave no access; GitHub options (none confirmed).
+- [ ] DJAI-593 Owner, 27 Dec: licence clear before any trial; old scores out. SAM Audio not cleared.
+- [x] DJAI-594 Owner, 27 Dec: Spleeter on song 66, he compares with Aiode. Answered under DJAI-597: Aiode is better.
+- [ ] DJAI-595 Owner, 27 Dec: our own splitter (DJAI-329 to 332), on hold since 4 Dec; asked whether to resume.
+- [x] DJAI-596 Own splitter: training explained and offered in two steps; not started, his yes is missing.
+- [~] DJAI-597 Spleeter out by his ear; Mega53 alone split on song 66 for him to compare with Aiode.
+- [~] DJAI-598 Mega53 unchanged: permission yes, training audio open; lawyer's question before launch.
