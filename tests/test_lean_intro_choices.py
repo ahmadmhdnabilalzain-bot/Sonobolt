@@ -54,12 +54,53 @@ def test_kick_beats_counts_the_beats_the_low_drum_strikes():
     assert groove_loop._kick_beats(drums, song) == [4, 0]
 
 
-def test_the_entry_alternative_is_the_bar_that_puts_the_band_on_a_phrase():
-    states = ["full"] * 3 + ["none"] * 10 + ["full"] * 8
-    ph = SimpleNamespace(entry=3, states=states, f=SimpleNamespace(bars=len(states)),
-                         present={"bass": np.array([False] * 13 + [True] * 8)},
-                         song=SimpleNamespace(rate=1, report={}, at=lambda b: b * 2))
-    assert [e["bar"] for e in groove_loop.entry_bars(ph)] == [4, 6]          # bars 3 and 5 inside, told from 1
+def phrased(sections=(), bars=48, comes_in=14):
+    states = ["full"] * 3 + ["none"] * (comes_in - 3) + ["full"] * (bars - comes_in)
+    return SimpleNamespace(entry=3, states=states, f=SimpleNamespace(bars=bars),
+                           present={"bass": np.array([k >= comes_in for k in range(bars)])},
+                           song=SimpleNamespace(rate=1, report={"song_map": {"sections": list(sections)}},
+                                                at=lambda b: b * 2))
+
+
+def test_every_phrase_bar_of_the_band_is_offered_after_the_engines_in_the_first_third():
+    # the band comes in on bar 15: bars 3, 7, 11 and 15 are on its phrases, the first third ends at bar 17
+    assert [e["bar"] for e in groove_loop.entry_bars(phrased())] == [4, 3, 7, 11, 15]
+
+
+def test_the_first_chorus_ends_the_entry_bars():
+    chorus = [{"label": "chorus", "start_bar": 8}]
+    assert [e["bar"] for e in groove_loop.entry_bars(phrased(chorus))] == [4, 3, 7, 11, 15]      # before the band: no end
+    chorus = [{"label": "chorus", "start_bar": 8}, {"label": "chorus", "start_bar": 10}]
+    assert [e["bar"] for e in groove_loop.entry_bars(phrased(chorus, comes_in=6))] == [4, 3, 7]
+
+
+def test_without_a_band_only_the_engines_entry_is_offered():
+    assert [e["bar"] for e in groove_loop.entry_bars(phrased(comes_in=48))] == [4]
+
+
+def test_an_entry_bar_alone_builds_the_engines_intro_in_front_of_it(built):
+    groove_build.first_groove(SimpleNamespace(report={}), 8, [], 0, {"entry_bar": 6})
+    assert built == [{"n_bars": 8, "entry_bar": 6}]
+
+
+def test_an_entry_is_usable_only_when_no_judged_check_fails(monkeypatch):
+    check = lambda name, passed, judged=True, advisory=False: SimpleNamespace(
+        name=name, passed=passed, judged=judged, advisory=advisory, why=f"{name} why")
+    checks = [check("clicks", True), check("switch_timing", False, judged=False), check("loudness", False, advisory=True)]
+    seen = []
+    monkeypatch.setattr(groove_build, "best_edit",
+                        lambda song, trace, **kw: seen.append(kw["intro"]) or ({"checks": checks}, [], None))
+    got = groove_build.entry_facts(None, 7, None)
+    assert seen == [{"entry_bar": 6}]
+    assert got == {"usable": True, "failed": [], "not_judged": ["switch_timing"], "reasons": []}
+    checks.append(check("intro_phrase", False))
+    assert groove_build.entry_facts(None, 7, None)["reasons"] == ["intro_phrase: intro_phrase why"]
+    assert not groove_build.entry_facts(None, 7, {"checks": checks[-1:]})["usable"]
+
+    def broken(*a, **k):
+        raise RuntimeError("no phrase fits")
+    monkeypatch.setattr(groove_build, "best_edit", broken)
+    assert groove_build.entry_facts(None, 7, None)["failed"] == ["not_built"]
 
 
 def test_part_levels_are_fitted_on_the_built_bars():
@@ -80,8 +121,9 @@ def test_part_levels_are_fitted_on_the_built_bars():
 @pytest.mark.parametrize("kwargs, choice", [
     ({}, None),
     ({"beat": "added"}, {"tier": "o", "segments": [[0, 8, "lead"]], "melody": True, "chosen": True, "beat": "added"}),
-    ({"entry_bar": 6}, {"tier": "o", "segments": [[0, 8, "lead"]], "melody": True, "chosen": True, "beat": "auto",
-                        "entry_bar": 5}),
+    ({"entry_bar": 6}, {"entry_bar": 5}),
+    ({"entry_bar": 6, "beat": "none"}, {"tier": "o", "segments": [[0, 8, "lead"]], "melody": True, "chosen": True,
+                                        "beat": "none", "entry_bar": 5}),
 ])
 def test_build_choice_passes_the_listed_intro_on(monkeypatch, kwargs, choice):
     seen = {}

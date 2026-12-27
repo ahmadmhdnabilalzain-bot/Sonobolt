@@ -1610,16 +1610,24 @@ def _listed(ph: "_Phrases", c: dict, kicks: list[int], what: str, choice: dict |
 
 
 def entry_bars(ph: "_Phrases") -> list[dict]:
-    """The bars the song may be entered on, counted from 1, each with its evidence: the engine's, and where the band's
-    own entrance is not a whole number of four-bar phrases after it, the bar that would make it one."""
+    """The bars the song may be entered on, counted from 1: the engine's first, then every bar a whole number of
+    four-bar phrases from where drums and bass come in (the first of four bars with both), in the first third of the
+    song and no later than its first chorus of the section map after that. Whether each one holds is decided by building
+    it and running the checks of any intro (``groove_build``); this only says where to look. No drop is detected."""
     song, e = ph.song, ph.entry
     at = lambda b, why: {"bar": b + 1, "time_s": round(song.at(b) / song.rate, 3), "why": why}
-    out = [at(e, "the engine's entry: " + str(ph.song.report.get("entry_reason") or "the first sustained sung phrase"))]
-    band = next((b for b in range(e, ph.f.bars - 3)
+    out = [at(e, "the engine's entry: " + str(song.report.get("entry_reason") or "the first sustained sung phrase"))]
+    band = next((b for b in range(ph.f.bars - 3)
                  if ph.states[b : b + 4] == ["full"] * 4 and ph.present["bass"][b : b + 4].all()), None)
-    if band is not None and (band - e) % 4:
-        out.append(at(e + (band - e) % 4, f"drums and bass come in at bar {band + 1}, {band - e} bars after the engine's "
-                                          "entry, not a whole number of four-bar phrases; from this bar it is"))
+    if band is None:
+        return out
+    sections = (song.report.get("song_map") or {}).get("sections") or []
+    chorus = min((int(x["start_bar"]) for x in sections if x["label"] == "chorus" and x["start_bar"] > band),
+                 default=ph.f.bars)
+    for b in range(band % 4, min(ph.f.bars // 3, chorus, ph.f.bars - 4) + 1, 4):
+        if b != e:
+            where = "where" if b == band else f"{abs(b - band)} bars {'before' if b < band else 'after'} bar {band + 1}, where"
+            out.append(at(b, f"{where} drums and bass come in: on a four-bar phrase of the band"))
     return out
 
 

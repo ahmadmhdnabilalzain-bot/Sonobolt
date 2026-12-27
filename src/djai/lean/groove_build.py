@@ -844,6 +844,22 @@ def built_facts(song: Song, best: dict) -> dict:
                                                                                     if c.why.startswith("Warning:")]}
 
 
+def entry_facts(song: Song, bar: int, built: dict | None, *, n_bars: int = N_BARS, seed: int = 0) -> dict:
+    """Whether the song may be entered on ``bar`` (from 1): the engine's intro is built in front of it (or ``built``,
+    what that build measured) and takes every check of any build. A check not judged is named, never counted as passed."""
+    if built is None:
+        try:
+            best, _, _ = best_edit(song, [], n_bars=n_bars, seed=seed, intro={"entry_bar": bar - 1})
+        except Exception as exc:  # noqa: BLE001 - a bar that cannot be built is a bar that fails, with the reason
+            return {"usable": False, "failed": ["not_built"], "not_judged": [], "reasons": [f"could not be built: {exc}"]}
+        checks = [c for c in best["checks"] if not c.advisory]
+    else:
+        checks = built["checks"]
+    failed = [c for c in checks if c.judged and not c.passed]
+    return {"usable": not failed, "failed": [c.name for c in failed],
+            "not_judged": [c.name for c in checks if not c.judged], "reasons": [f"{c.name}: {c.why}" for c in failed]}
+
+
 def build_choice(song_path, stems_dir, out_dir, listing: list[dict], candidate_id: int, *, beat: str = "auto",
                  melody: bool | None = None, entry_bar: int | None = None, **kwargs) -> dict:
     """Build one intro of ``listing`` (``rep["intros"]``), as ``build_song`` does. ``beat``: "auto", "added" or "none".
@@ -853,7 +869,9 @@ def build_choice(song_path, stems_dir, out_dir, listing: list[dict], candidate_i
     if entry is None:
         raise ValueError(f"no intro {candidate_id} in the listing")
     choice = entry["choice"]
-    if choice is None and (beat != "auto" or melody is not None or entry_bar is not None):
+    if choice is None and entry_bar is not None and beat == "auto" and melody is None:
+        return build_song(song_path, stems_dir, out_dir, intro={"entry_bar": int(entry_bar) - 1}, **kwargs)
+    if choice is None and (beat != "auto" or melody is not None):
         choice = {"tier": entry["tier"], "segments": entry["segments"], "melody": entry["melody"] == "kept",
                   "chosen": True}
     if choice is not None:
@@ -869,13 +887,14 @@ def first_groove(
     song: Song, n_bars: int, trace: list, seed: int, intro: dict | None = None
 ) -> tuple[Groove, Groove | None]:
     """``(groove, loop)``: the intro to try first and the song's own loop it came from (None when there is none).
-    ``intro``: the ``choice`` of an entry of ``groove_loop.list_intros``, with an optional ``"beat"``: "auto" (as the
+    ``intro``: ``{"entry_bar": n}`` alone asks for the engine's own intro in front of another entry bar. Else it is the
+    ``choice`` of an entry of ``groove_loop.list_intros``, with an optional ``"beat"``: "auto" (as the
     engine lays one, the default), "added" (a beat laid under the song's drums) or "none". A choice that cannot be built
     is an error, never silently another intro."""
     loop = None
-    if intro is not None:
+    given = {"entry_bar": intro["entry_bar"]} if intro and "entry_bar" in intro else {}
+    if intro is not None and "segments" in intro:
         with _stage(trace, "groove_loop") as line:
-            given = {"entry_bar": intro["entry_bar"]} if "entry_bar" in intro else {}
             loop = _module("groove_loop").build(song, n_bars=n_bars, window=intro, **_verse(song), **_scene(song),
                                                 **given)
             line.update(decision=f"the chosen intro: {intro['segments']}", reason=loop.report.get("why"))
@@ -890,7 +909,7 @@ def first_groove(
         return _with_beat(song, clean, trace, seed, swap=False), loop
     try:
         with _stage(trace, "groove_loop") as line:
-            loop = _module("groove_loop").build(song, n_bars=n_bars, **_verse(song), **_scene(song))
+            loop = _module("groove_loop").build(song, n_bars=n_bars, **_verse(song), **_scene(song), **given)
             start = song.report.get("opening_from")
             if start is not None:                         # no retry may go back into the scene
                 loop.report["candidates"] = [
@@ -1786,7 +1805,15 @@ def _build(
             with _stage(trace, f"intro:{entry['id']}") as line:
                 built, _, _ = best_edit(song, [], n_bars=n_bars, seed=seed, intro=entry["choice"])
                 entry["built"] = built_facts(song, built)
+                if entry["choice"] is None:
+                    default = built
                 line.update(decision=f"built, {len(entry['built']['failed'])} failed", reason=None)
+        engine, *others = rep["intros"][0]["entries"]
+        engine.update(entry_facts(song, engine["bar"], default))
+        for other in others:                              # every phrase bar, each through the same checks
+            with _stage(trace, f"entry:{other['bar']}") as line:
+                other.update(entry_facts(song, other["bar"], None, n_bars=n_bars, seed=seed))
+                line.update(decision="usable" if other["usable"] else f"failed {other['failed']}", reason=None)
         rep.update(status="listed", reason=None)
         return
     if intro is not None:
