@@ -89,21 +89,27 @@ def test_an_entry_is_usable_only_when_no_judged_check_fails(monkeypatch):
     checks = [check("clicks", True), check("switch_timing", False, judged=False), check("loudness", False, advisory=True)]
     seen = []
     monkeypatch.setattr(groove_build, "best_edit",
-                        lambda song, trace, **kw: seen.append(kw["intro"]) or ({"checks": checks, "sung": (True, 6.0)}, [], None))
+                        lambda song, trace, **kw: seen.append(kw["intro"]) or ({"checks": checks, "sung": (True, None)}, [], None))
     got = groove_build.entry_facts(None, 7, None)
     assert seen == [{"entry_bar": 6}]
     assert got == {"usable": True, "failed": [], "not_judged": ["switch_timing"], "reasons": []}
     checks.append(check("intro_phrase", False))
     assert groove_build.entry_facts(None, 7, None)["reasons"] == ["intro_phrase: intro_phrase why"]
-    assert not groove_build.entry_facts(None, 7, {"checks": checks[-1:]})["usable"]
+    assert not groove_build.entry_facts(None, 7, {"checks": checks[-1:], "sung": (True, None)})["usable"]
 
-    sung = {"checks": checks[:1], "sung": (True, 6.0)}
+    lyric = check("lyric_before_entry", True)
+    sung = {"checks": [checks[0], lyric], "sung": (True, 6.0)}
     monkeypatch.setattr(groove_build, "best_edit", lambda song, trace, **kw: (sung, [], None))
     assert groove_build.entry_facts(None, 7, None, engine_bar=8)["usable"]
     late = groove_build.entry_facts(None, 11, None, engine_bar=7)          # no lyric check ran: still refused
     assert late["failed"] == ["singing_started"] and "from bar 7" in late["reasons"][0]
     sung["sung"] = (True, None)                                            # an instrumental: any phrase bar may do
     assert groove_build.entry_facts(None, 11, None, engine_bar=7)["usable"]
+
+    for unheard in ((True, 6.0), (False, None)):                           # sung, or nobody knows
+        got = groove_build.usability({"checks": checks[:1], "sung": unheard})
+        assert not got["usable"] and got["not_judged"] == ["lyric_before_entry"]
+        assert got["reasons"] == [groove_build.NO_LYRIC_CHECK] and got["failed"] == []
 
     def broken(*a, **k):
         raise RuntimeError("no phrase fits")

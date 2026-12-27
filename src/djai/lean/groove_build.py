@@ -837,11 +837,28 @@ def built_facts(song: Song, best: dict) -> dict:
     """What the finished intro of one choice measures: per intro bar and part its level, and every check by name."""
     checks = [c for c in best["checks"] if not c.advisory]
     levels, explained = part_levels(song, best["laid"], best["edit"])
-    return {"levels_db": levels, "fit_db": explained,
-            "failed": [c.name for c in checks if c.judged and not c.passed],
-            "not_judged": [c.name for c in checks if not c.judged],
+    return {"levels_db": levels, "fit_db": explained, **usability(best),
             "passed": [c.name for c in checks if c.judged and c.passed], "warnings": [c.why for c in checks
                                                                                     if c.why.startswith("Warning:")]}
+
+
+NO_LYRIC_CHECK = "lyric_before_entry: lyric check did not run: no matched lyric line"
+
+
+def usability(best: dict) -> dict:
+    """What one build's checks allow to be said of it. "usable" needs no failed check and, on a song that is not known
+    to be instrumental, a lyric check that ran: a check that did not run is named, never read as passed."""
+    checks = [c for c in best["checks"] if not c.advisory]
+    failed = [c for c in checks if c.judged and not c.passed]
+    not_judged = [c.name for c in checks if not c.judged]
+    reasons = [f"{c.name}: {c.why}" for c in failed]
+    known, onset = best["sung"]
+    unheard = (onset is not None or not known) and "lyric_before_entry" not in {c.name for c in checks}
+    if unheard:
+        not_judged.append("lyric_before_entry")
+        reasons.append(NO_LYRIC_CHECK)
+    return {"usable": not failed and not unheard, "failed": [c.name for c in failed], "not_judged": not_judged,
+            "reasons": reasons}
 
 
 def entry_facts(song: Song, bar: int, built: dict | None, *, n_bars: int = N_BARS, seed: int = 0,
@@ -855,16 +872,14 @@ def entry_facts(song: Song, bar: int, built: dict | None, *, n_bars: int = N_BAR
             best, _, _ = best_edit(song, [], n_bars=n_bars, seed=seed, intro={"entry_bar": bar - 1})
         except Exception as exc:  # noqa: BLE001 - a bar that cannot be built is a bar that fails, with the reason
             return {"usable": False, "failed": ["not_built"], "not_judged": [], "reasons": [f"could not be built: {exc}"]}
-        checks = [c for c in best["checks"] if not c.advisory]
     else:
-        checks = built["checks"]
-    failed = [c for c in checks if c.judged and not c.passed]
-    names, reasons = [c.name for c in failed], [f"{c.name}: {c.why}" for c in failed]
+        best = built
+    out = usability(best)
     if engine_bar is not None and bar > engine_bar and best["sung"][1] is not None:
-        names.append("singing_started")
-        reasons.append(f"singing_started: the song is already singing from bar {engine_bar}, the engine's entry")
-    return {"usable": not names, "failed": names, "not_judged": [c.name for c in checks if not c.judged],
-            "reasons": reasons}
+        out["usable"] = False
+        out["failed"].append("singing_started")
+        out["reasons"].append(f"singing_started: the song is already singing from bar {engine_bar}, the engine's entry")
+    return out
 
 
 def build_choice(song_path, stems_dir, out_dir, listing: list[dict], candidate_id: int, *, beat: str = "auto",
