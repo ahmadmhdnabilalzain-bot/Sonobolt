@@ -1,5 +1,7 @@
 # Mind and ears behind one interface: proposal, nothing built (DJAI-541, 27 December 2026)
 
+Built since, behaviour unchanged: `lean/mind.py` (`think`), used by `dj_mind.hear_gemini` and `groove_build._ask_ear` for words. No second provider, pinned model or model check yet. The text below is the proposal as written.
+
 **Mind**: reads knowledge, names entries, plans, chooses, explains. Text only. **Ears**: compare or hear audio. Today both are
 `ear_audit.ask_gemini`; words are the case `wav=None`.
 
