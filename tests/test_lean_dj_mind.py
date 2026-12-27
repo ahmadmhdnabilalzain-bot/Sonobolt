@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import io
+import json
 from dataclasses import asdict, replace
 from pathlib import Path
 
@@ -513,3 +514,28 @@ def test_a_key_clash_lowers_a_groove_decks_melody_and_never_takes_it_out_whole(f
     render([a, b], plan([a, b], allow_cuts=True, techniques=[md.REGULAR], rate=FULL), tmp_path, rate=FULL, master=False)
     assert b.info["key_rule"]["hard"] and not b.info["key_rule"]["other_applied"]
     assert b.info["melody_eq"]["max_dip_db"] <= 12.0
+
+
+def test_in_the_default_mode_the_whole_list_is_offered_and_the_mix_report_records_each_join(pair, monkeypatch, tmp_path):
+    """DJAI-524 on the path that runs: ``mix --style groove --dj`` to ``mix_report.json``, building and rendering stood in for."""
+    missed = _unreached()
+    hear = _says(ids=[missed.id, "made.up"])
+    real = M.think
+    monkeypatch.setattr(M, "think", lambda decks, **kw: real(decks, hear=hear, rate=RATE, clip=lambda a, b, s, **k:
+                                                             np.zeros(RATE, np.float32), plan=_plan(facts(), "long_blend"),
+                                                             allowed=kw["allowed"], regular_only=kw["regular_only"]))
+    monkeypatch.setattr(M, "mixer_would", lambda decks, rate, overlap: [("regular", 8)] * (len(decks) - 1))
+    monkeypatch.setattr(cli, "build_deck", lambda s, *a, **k: (replace(pair[0], name=Path(s).stem, info=dict(pair[0].info)), {}))
+    monkeypatch.setattr(cli, "song_versions", lambda r: {})
+    monkeypatch.setattr(cli.mastering, "detect_family", lambda p: None)
+    monkeypatch.setattr(cli, "plan", lambda decks, **kw: {})
+    monkeypatch.setattr(cli, "render", lambda decks, p, out, **kw: {"duration_s": 1.0, "master": {}, "vocal_overlap": {}})
+    args = argparse.Namespace(songs=[Path("a.mp3"), Path("b.mp3")], work=tmp_path / "w", out=tmp_path / "o", overlap=8,
+                              style="groove", ceiling=-1.0, dj=True, allow=(), all_techniques=False)
+    cli.render_songs(args)
+    manifest = json.loads((args.out / "mix_report.json").read_text())["manifest"]
+    read = manifest["dj_mind"]["joins"][0]["knowledge"]
+    stages = {e.id for e in knowledge.pool() if {"mix", "effects"} & set(e.stages)}
+    assert read["offered"] == len(stages) and all(f"[{i}]" in hear.consulted[0] for i in stages)
+    assert read["named"] == [missed.id, "made.up"] and read["opened"] == [missed.id] and read["invented"] == ["made.up"]
+    assert manifest["dj_mind"]["regular_only"] and "dj_mind" not in manifest["transition_chooser"]
