@@ -799,14 +799,22 @@ def test_a_clap_that_enters_after_the_first_32_beats_still_counts():
 
 
 @pytest.mark.parametrize("low, back, harmony, verdict", [
-    ("on", None, None, True), (None, "on", None, True), (None, None, None, None),
-    ("half", None, None, False),                        # a kick alone, as before
+    ("on", None, None, True), (None, None, "on", True), (None, None, None, None),
+    (None, "on", None, None),                           # the backbeat alone never passes
+    ("half", None, None, False), (None, "half", None, False), (None, None, "half", False),
     ("half", "half", None, False), (None, "half", "half", False),
-    ("half", "on", None, None), ("on", "half", None, None), (None, "half", None, None),
+    ("half", "on", None, None), ("on", "half", None, None),
     ("half", None, "on", None), (None, "half", "on", True), ("on", "on", "half", None),
 ])
 def test_the_start_rule(low, back, harmony, verdict):
     assert fc.start_rule({"low": low, "backbeat": back, "harmony": harmony}) is verdict
+
+
+@pytest.mark.parametrize("back, opening, verdict", [
+    ("on", "on", True), (None, "on", True), ("half", "on", None), (None, "half", False), ("on", "half", None),
+])
+def test_the_first_bars_clap_still_decides_for_a_low_drum_on_both_sides(back, opening, verdict):
+    assert fc.start_rule({"low": None, "backbeat": back, "harmony": None}, opening=opening) is verdict
 
 
 def test_a_drum_pattern_outweighs_a_clap_unless_the_bass_denies_it():
@@ -815,14 +823,17 @@ def test_a_drum_pattern_outweighs_a_clap_unless_the_bass_denies_it():
     assert fc.start_rule({**votes, "harmony": "half"}, pattern=True) is None
 
 
-@pytest.mark.parametrize("passed, judged, low, holds, warned", [
-    (True, True, "on", True, False), (False, False, None, True, True), (False, False, "on", True, True),
-    (False, False, "half", False, False), (False, True, "half", False, False), (False, True, None, False, False),
+@pytest.mark.parametrize("passed, judged, votes, holds, warned", [
+    (True, True, {"low": "on"}, True, False),
+    (False, False, {"low": None, "backbeat": "on"}, True, True), (False, False, {"low": "on", "harmony": "half"}, True, True),
+    (False, False, {"low": None, "backbeat": None}, False, False),          # nothing says anything: rejected, as before
+    (False, False, {"low": "half", "backbeat": "on"}, False, False),
+    (False, True, {"low": "half"}, False, False), (False, True, {}, False, False),
 ])
-def test_a_loop_is_rejected_only_where_beat_1_is_failed_or_the_low_drum_says_half(monkeypatch, passed, judged, low,
-                                                                                 holds, warned):
+def test_a_loop_not_judged_needs_a_kind_that_says_on_and_no_low_drum_that_says_half(monkeypatch, passed, judged, votes,
+                                                                                   holds, warned):
     check = fc.Check("beat_one", passed, None, 20.0, "who said what", 0.0, 1, judged)
-    monkeypatch.setattr(fc, "start_votes", lambda mono, bpm, bass=True: (check, {"low": low}))
+    monkeypatch.setattr(fc, "start_votes", lambda mono, bpm, bass=True: (check, votes))
     got, warning = fc.start_holds(np.zeros(8), BPM)
     assert got is holds and bool(warning) is warned
 
@@ -841,3 +852,17 @@ def test_both_loop_callers_follow_start_holds_and_keep_its_warning(monkeypatch, 
     phrases = SimpleNamespace(render=lambda c, melody: (audio, {}), song=song)
     assert groove_loop._lands_on_one(phrases, candidate) is holds
     assert candidate.get("start_warning") == warning
+
+
+def test_a_backbeat_that_few_blocks_speak_for_is_silent():
+    """A kick on every beat tells odd from even nowhere; a clap on 2 and 4 in only 2 of 10 blocks does not speak."""
+    rng, n = np.random.default_rng(9), int(0.06 * RATE)
+    fade, t = np.exp(-np.arange(n) / (0.012 * RATE)), np.arange(n) / RATE
+    kick, clap = np.sin(2 * np.pi * 60 * t) * fade, rng.normal(0, 0.25, n) * fade
+    for clap_from, said in ((256, None), (0, "on")):
+        x = np.zeros(321 * BEAT)
+        for beat in range(320):
+            x[beat * BEAT : beat * BEAT + n] += 0.5 * kick
+            if beat % 2 and beat >= clap_from:
+                x[beat * BEAT : beat * BEAT + n] += clap
+        assert fc.start_votes(x[::2], BPM)[1]["backbeat"] == said
