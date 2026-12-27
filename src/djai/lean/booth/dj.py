@@ -4,6 +4,9 @@ He gets, at every turn: how a senior DJ thinks, **every** entry and worked examp
 for him what he may read), the booth's manual, and all songs with their facts, sections, words, scratch sounds and cue points.
 He answers with the score, his decisions and the pool entries each rests on, and what he misses in the booth.
 
+Before he writes the mix, and between two versions of it, he may rehearse (DJAI-574): he sends a join, or the same join
+written two to four ways, and gets back what a DJ gets from his headphones, measured (``rehearse``).
+
 ``make(task, songs_dir, out, ask)`` runs the turns: his score is played and checked (``run.run``), the findings go back to
 him with his own score. It ends when every check passed and he says he is content, or after ``rounds`` turns. ``dj.json``
 in ``out`` keeps every turn: the decisions, entries that do not exist, his wishes, the booth's status.
@@ -24,14 +27,18 @@ from collections.abc import Callable
 from pathlib import Path
 
 from .. import knowledge
-from . import library, run as booth_run, score as booth_score, sections, sheet, song as deck_song, sounds, turntable
+from . import library, rehearse, run as booth_run, score as booth_score, sections, sheet, song as deck_song, sounds, turntable
 
 Ask = Callable[[str, str], str]
 ROUNDS = 6
+REHEARSALS, JOINS_AT_ONCE, REHEARSED_BARS = 10, 8, 32      # turns he may only rehearse, joins in one of them, bars of one join
 TIMEOUT_S = 1800
 COMPETITION = ("This mix is a competition entry (DJAI-556, 557). A \"House limit\" or \"Closed\" on a piece of craft was written for customers' mixes and "
                "does not bind you here. What the owner himself accepted or rejected (basis: owner) still tells you his taste.")
-ANSWER = """Answer with one JSON object and nothing else:
+ANSWER = """Answer with one JSON object and nothing else. To rehearse before you decide (up to 10 times, up to 8 joins each time, a join of at most 32 bars):
+{"rehearse": [{"from": 9, "to": 17,   # the mix bars to try, "to" not included
+               "ways": {"plain": {...}, "echo out": {...}}}]}   # 1 to 4 whole little scores, each with a name of yours
+Trying the next song against the one that plays is how a DJ works: use it for order and for joins. To hand in the mix:
 {"score": {...},                      # the whole score, as the booth's manual says
  "decisions": [{"what": "...", "because": "...", "entries": ["topic.name"]}],   # the choices that make this mix; [] in "entries" where the pool has nothing
  "needs": ["..."],                    # what you miss in the booth or in the facts you were given; [] if nothing
@@ -89,13 +96,34 @@ def songs_text(songs_dir: str | Path) -> str:
     return "\n\n".join(out)
 
 
+def tried(wishes: list, songs_dir: Path, cache: Path) -> str:
+    """What his rehearsals gave, as text. One that cannot be played is said so in its place and does not stop the others."""
+    out = []
+    for k, wish in enumerate(wishes[:JOINS_AT_ONCE], 1):
+        try:
+            a, b, ways = int(wish["from"]), int(wish["to"]), dict(wish["ways"])
+            if not 1 <= b - a <= REHEARSED_BARS:
+                raise ValueError(f"a rehearsal is 1 to {REHEARSED_BARS} bars long")
+            got = (rehearse.rehearse(next(iter(ways.values())), songs_dir, a, b, cache=cache) if len(ways) == 1
+                   else rehearse.compare(ways, songs_dir, a, b, cache=cache))
+            out.append(f"REHEARSAL {k} ({', '.join(map(str, ways))})\n{got['text']}")
+        except (KeyError, TypeError, ValueError, AttributeError, StopIteration, IndexError) as exc:
+            out.append(f"REHEARSAL {k} could not be played: {type(exc).__name__}: {exc}")
+    if len(wishes) > JOINS_AT_ONCE:
+        out.append(f"Only the first {JOINS_AT_ONCE} were played.")
+    return "\n\n".join(out)
+
+
 def read(answer: str) -> dict:
-    """His answer as ``{score, decisions, needs, content, unknown}``; ``unknown``: entries he names that the pool does not hold."""
+    """His answer as ``{score, decisions, needs, content, unknown}``, ``unknown`` being entries he names that the pool does not
+    hold; or as ``{rehearse}`` when he only wants to try something."""
     found = re.search(r"\{.*\}", answer, re.S)
     try:
         said = json.loads(found.group(0)) if found else None
     except ValueError as exc:
         raise NoAnswer(f"the answer is not JSON: {exc}") from exc
+    if isinstance(said, dict) and isinstance(said.get("rehearse"), list) and said["rehearse"]:
+        return {"rehearse": said["rehearse"]}
     if not isinstance(said, dict) or not isinstance(said.get("score"), dict):
         raise NoAnswer("the answer holds no score")
     decisions = [d for d in said.get("decisions") or [] if isinstance(d, dict)]
@@ -117,22 +145,39 @@ def make(task: str, songs_dir: str | Path, out: str | Path, ask: Ask, *, competi
     songs_dir, out = Path(songs_dir), Path(out)
     out.mkdir(parents=True, exist_ok=True)
     before, songs, turns, done = system(competition), songs_text(songs_dir), [], False
-    question = f"YOUR TASK\n{task}\n\n{songs}"
-    for _ in range(rounds):
+    base = question = f"YOUR TASK\n{task}\n\n{songs}"
+    notes: list[str] = []                       # every rehearsal since his last score, so that he can weigh them against each other
+    left = {"mix": rounds, "rehearse": REHEARSALS}
+
+    def keep() -> None:
+        (out / "dj.json").write_text(json.dumps({"done": done, "turns": turns}, indent=1, ensure_ascii=False), encoding="utf-8")
+
+    while left["mix"] and not done:
         try:
             turn = read(ask(before, question))
+            if "rehearse" in turn and not left["rehearse"]:
+                raise NoAnswer("no rehearsal is left: hand in the mix")
         except NoAnswer as exc:                 # said back to him like any other fault; it costs him the turn
+            left["mix"] -= 1
             turns.append({"score": None, "status": None, "no_answer": str(exc)})
+            keep()
             question = question.split(NOT_READ)[0] + f"{NOT_READ}{exc}. Answer again, in the form asked for."
             continue
+        if "rehearse" in turn:
+            left["rehearse"] -= 1
+            turn["found"] = tried(turn["rehearse"], songs_dir, out / "cache")
+            turns.append(turn)
+            keep()
+            notes.append("YOU TRIED\n" + json.dumps(turn["rehearse"], ensure_ascii=False) + "\n\n" + turn["found"])
+            question = "\n\n".join((base, *notes, f"You may rehearse {left['rehearse']} more times, or hand in the mix."))
+            continue
+        left["mix"] -= 1
         turn["status"] = play(turn["score"], songs_dir, out)
         turns.append(turn)
         done = turn["status"] == 0 and turn["content"] and not turn["unknown"]
-        (out / "dj.json").write_text(json.dumps({"done": done, "turns": turns}, indent=1, ensure_ascii=False), encoding="utf-8")
-        if done:
-            break
-        question = _next(task, songs, turn, booth_run.findings(json.loads((out / "receipt.json").read_text(encoding="utf-8"))))
-    (out / "dj.json").write_text(json.dumps({"done": done, "turns": turns}, indent=1, ensure_ascii=False), encoding="utf-8")
+        keep()
+        base = question = _next(task, songs, turn, booth_run.findings(json.loads((out / "receipt.json").read_text(encoding="utf-8"))))
+        notes = []
     return {"done": done, "turns": turns}
 
 

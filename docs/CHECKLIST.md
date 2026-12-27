@@ -639,3 +639,17 @@ Includes track analysis.
 - [ ] DJAI-572 Owner, 27 Dec: lyrics as a permanent step of the engine for any uploaded song, not a fix for the present ones.
 - [ ] DJAI-573 Owner, 27 Dec: the agent has all knowledge for the whole mix, not only intros.
 - [ ] DJAI-574 Owner, 27 Dec: he works like a real DJ: tries the next song against the playing one before he commits, and hears it once the listener is allowed.
+- [ ] DJAI-575 Owner, 27 Dec: the standard to beat is rekordbox, Serato and VirtualDJ, not Mixxx; "better" only with their results on the same songs or a named published test.
+- [ ] DJAI-576 Owner, 27 Dec: every function of those three that is relevant to a DJ is in Sonobolt and usable by the agent; what is left out is listed with its reason.
+- [ ] DJAI-577 Owner, 27 Dec: feature list for Sonobolt answered; energy, mood, genre, vocal density, groove and likeness of songs reach the DJ's song list.
+- [ ] DJAI-578 Owner, 27 Dec: our own key finder, at least as good as Essentia, from published methods and without its code.
+- [ ] DJAI-579 Owner, 27 Dec: everything with a licence problem is replaced by our own version and deleted, once ours is at least as good in a test.
+- [ ] DJAI-580 Owner, 27 Dec: a paid stem separator is fine if our own takes long; offer with price per song first.
+- [ ] DJAI-581 Owner, 27 Dec: useful functions of the shared repositories are rebuilt as our own: sections, key, beats, effects, phrase transitions.
+- [ ] DJAI-582 Owner, 27 Dec: paying for stems is agreed; show service, checked price per song and handling of songs for the final yes.
+- [ ] DJAI-583 Owner, 27 Dec: he sends no more links; own research finds what is useful.
+- [ ] DJAI-584 Owner, 27 Dec: mixes are played, also offline, only inside the platform.
+- [ ] DJAI-585 Owner, 27 Dec: mixes do not leave, songs may go to the stem service; Terms and privacy text to be changed before launch.
+- [ ] DJAI-586 Owner, 27 Dec: AudioShake as the stem service; test with free credits, written permission and price first.
+- [ ] DJAI-587 Owner, 27 Dec: keep the stem step short; AudioShake test stopped at his word, an app needs its partner agreement, price unknown.
+- [ ] DJAI-588 Owner, 27 Dec: no AudioShake, an alternative; Music.AI proposed, waiting for his yes.

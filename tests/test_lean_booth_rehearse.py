@@ -94,6 +94,17 @@ def test_a_rehearsal_with_loop_brake_and_fades_together_plays(songs):
     assert len(r["beats"]) == 32
 
 
+def test_a_play_that_ducks_under_another_can_be_rehearsed_and_checked(songs, tmp_path):
+    from djai.lean.booth import run
+
+    score = {"bars": 6, "tempo": [[1, 120]], "plays": [
+        {"id": "a", "song": "01", "from": 1, "at": 1, "bars": 6},
+        {"id": "b", "song": "02", "from": 1, "at": 1, "bars": 6, "moves": {"drums": [[1, -60]]},
+         "duck": {"under": "a", "of": "kick", "depth_db": 9}}]}
+    assert "refused" not in rehearse.rehearse(score, songs, 2, 4)
+    assert run.run(score, songs, tmp_path / "out") in (0, 2)      # played and checked, whatever the checks say
+
+
 def test_quiet_kicks_off_the_beat_are_still_compared_and_the_join_is_summed_up(tmp_path):
     for no, late in (("01", 0.0), ("02", 20.0)):
         _folder(tmp_path / no, no)
