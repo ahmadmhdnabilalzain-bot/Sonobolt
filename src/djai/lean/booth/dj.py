@@ -24,7 +24,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from .. import knowledge
-from . import library, run as booth_run, score as booth_score, sections, sheet, sounds, turntable
+from . import library, run as booth_run, score as booth_score, sections, sheet, song as deck_song, sounds, turntable
 
 Ask = Callable[[str, str], str]
 ROUNDS = 6
@@ -60,16 +60,28 @@ def system(competition: bool = False) -> str:
                         "THE TURNTABLE (the \"spec\" of a scratch)\n\n" + turntable.__doc__.strip(), ANSWER))
 
 
+def _measured(folder: Path) -> dict:
+    """The song's sheet; measured and kept now when an older or interrupted preparation left none."""
+    file = folder / "sheet.json"
+    if not file.is_file():
+        new = file.with_suffix(".new")
+        new.write_text(json.dumps(sheet.measure(deck_song.load(folder))), encoding="utf-8")
+        new.replace(file)
+    return json.loads(file.read_text(encoding="utf-8"))
+
+
 def songs_text(songs_dir: str | Path) -> str:
     """All songs, first as a list, then each with its sheet, sections, words, scratch sounds and cue points."""
     songs_dir = Path(songs_dir)
+    for folder in (p.parent for p in songs_dir.glob("*/song.json")):       # before the list, which reads the sheets too
+        _measured(folder)
     listed = library.rows(songs_dir)
     if not listed:
         raise ValueError(f"no song folder in {songs_dir}")
     out = [library.text(listed)]
     for no in (r["no"] for r in listed):
         folder = songs_dir / no
-        record, measured = (json.loads((folder / f"{name}.json").read_text(encoding="utf-8")) for name in ("song", "sheet"))
+        record, measured = json.loads((folder / "song.json").read_text(encoding="utf-8")), _measured(folder)
         sure = f"grid confidence {record.get('confidence')}" if record.get("confidence") else ""
         out.append(sheet.text(measured, sections.listed(folder) or record.get("sections") or [], about=sure))
         out += [words] if (words := sections.text(folder)) else []
