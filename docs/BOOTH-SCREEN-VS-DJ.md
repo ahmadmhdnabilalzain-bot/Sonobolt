@@ -44,7 +44,8 @@ they list without saying it is on screen is "not read". "Ours" = `src/djai/lean/
 
 ## Still missing
 
-1. Marks at chosen scratch sounds beyond the ones the score uses (waits for the sound list of the booth session).
+Nothing in the table above that a written mix uses. Cue points and scratch sounds (`sounds.json`) are marked on the
+waveform and listed. Serato rows stay "not read" where its pages refused.
 
 ## Sources
 

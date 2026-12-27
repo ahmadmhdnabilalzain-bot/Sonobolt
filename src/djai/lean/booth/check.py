@@ -5,14 +5,19 @@ the plan says where bars, decks and joins are meant to be, and the audio says wh
 
 ``plan``: ``{"bars": [frame of every bar line, bar 1 first; an end line is optional], "bpm": [...],
 "decks": [{"song", "from_bar", "to_bar", "channel"?, "pattern"?}], "joins": [{"from_bar", "to_bar"}], "stops"?: [[from_bar,
-to_bar]], "partial_channels"?: true, "own"?: mono audio as long as the mix}``. ``own``: the songs as they are, laid where the
+to_bar]], "chops"?: [[from_bar, to_bar]] (gates and rolls: a deliberate stutter, no hole and no cut word),
+"own_voice"?: mono audio, "cut_words"?: [[channel, frame]] (places where the score enters or leaves a song while it is
+singing: a jump from voice to voice makes no silence to hear; channel "shot" for a piece in no channel, taken as given), "partial_channels"?: true, "own"?: mono audio as long as the mix}``. ``own``: the songs as they are, laid where the
 mix plays them, with none of the mix's moves. A deck's ``hits``: the frames of the mix where its song's own strong kicks
 belong. ``pattern``: how strong the song's own kick is in each sixteenth of its bar (16
 numbers). ``partial_channels``: the channels hold only the places the overlap checks need. Bars count from 1 and ``to_bar``
 is NOT included. ``channels``: ``{"<channel>.<vocals|bass|drums|other>": audio as long as the mix}``; a deck's channel is its
 ``channel``, else its place in ``decks`` counted from 1.
 
-The limits, written before any test (27 December 2026); all are first choices, none judged by a listener:
+The limits (27 December 2026); first choices, none judged by a listener. Those of ``two_basses``, ``word_cut`` and the
+kick floor were changed after the planted-fault exam of 120 files (DJAI-537): set on its odd-numbered files, then read
+on the even ones. Odd / even: cut words found 10 of 11 / 2 of 5, doubled basses 6 of 6 / 10 of 10, clean files with any
+failed check 0 of 18 / 0 of 22. On six real songs, a voice muted while singing was found 26 of 36 times.
 
 * ``grid``      the song's own strong kicks where they belong, found in the drum parts, which the mix must hold in place
   (else strong hits against the nearest sixteenth): at most 15 ms off over any 8 bars. A song whose drums sit 20 dB under
@@ -21,7 +26,8 @@ The limits, written before any test (27 December 2026); all are first choices, n
 * ``bar_phase``  each deck's kicks fall in the sixteenths of the MIX bar where the song's own drums have them in its bar
   (the best cyclic shift is none, or no shift fits within 80 % as well). This sees a whole-sixteenth slip that ``grid`` does not.
 * ``stops``      a declared stop of at most 2 bars is excused from ``hole`` and ``level_jump``; a longer one is not.
-* ``two_basses``  two decks' bass (30 to 150 Hz, within 15 dB of the mix's loud low end) together at most one bar on end.
+* ``two_basses``  two decks' bass lines (30 to 150 Hz, within 15 dB of the mix's loud low end; a rest of up to one beat is
+  inside a line, so two that take turns count as two) together at most one bar within any 4 bars.
 * ``two_voices``  two decks' voices (within 18 dB of the mix's loud level) together at most 1.0 s on end.
 * ``key_clash``   in an overlap, bars where the two melodies sit a semitone apart (that share over 0.7 of semitone plus
   unison): fewer than 2.
@@ -30,7 +36,11 @@ The limits, written before any test (27 December 2026); all are first choices, n
 * ``hole``      nowhere 25 dB under the two bars around for longer than half a beat.
 * ``click``     no lone spike within 30 ms of a deck's start or end, a join or its end (``file_check``'s spike score).
 * ``true_peak``   at most -1 dBTP.
-* ``word_cut``    no deck's voice stops dead at its exit (sounding in the 150 ms before, 25 dB down right after).
+* ``word_cut``    no deck's voice stops dead anywhere: 25 dB down for the 150 ms after, and in its last 10 ms still within
+  8 dB of the loud level of the second before (a word that ends by itself has fallen further). Not where ``own_voice`` (the songs' voices laid dry) stops there too, nor inside ``chops``.
+  Also every ``cut_words`` frame at which the deck's voice is sounding.
+* A kick counts only if it is within 30 dB of the mix's loud level (a detector finds onsets in silence).
+* Silence after the last bar line is not part of the mix.
 
 A check without what it needs is ``judged`` False and ``passed`` False: never shown as a pass. Where no two decks sound
 together, the overlap checks pass as such. ``at_s`` and ``bar`` give the worst place.
@@ -39,7 +49,7 @@ Limits of the method: ``grid`` alone passes a track shifted by a whole sixteenth
 leaves the pattern as it was (a kick on every beat moved by a beat); an undeclared breakdown is reported by ``level_jump``
 and ``hole``; voices and basses are what the
 separator put into those parts; the key measure is a rough chroma reading; a cut inside a word that keeps sounding
-through an echo is not seen.
+through an echo, or that runs straight into other singing with no ``cut_words`` frame, is not seen.
 """
 
 from __future__ import annotations
@@ -54,13 +64,15 @@ from ..groove_types import Check
 
 GRID_MS, GRID_BARS, GRID_HITS = 15.0, 8, 8          # hits needed before a window is judged
 FLAM_MS, FLAM_FAR_MS, FLAM_COUNT, FLAM_BARS = 10.0, 70.0, 3, 4
-BASS_HZ, BASS_UNDER_DB, BASS_BARS = (30.0, 150.0), 15.0, 1.0
+BASS_HZ, BASS_UNDER_DB, BASS_BARS, BASS_WINDOW_BARS = (30.0, 150.0), 15.0, 1.0, 4
+KICK_UNDER_DB, TAIL_FLOOR = 30.0, 1e-3
 VOICE_UNDER_DB, VOICE_S = 18.0, 1.0
 CHORD_HZ, SEMITONE_SHARE, CLASH_BARS = (100.0, 2000.0), 0.7, 2
 JUMP_DB, SONG_DB, SONG_BARS = 6.0, 3.0, 8
 HOLE_DB, HOLE_BEATS = 25.0, 0.5
 CUT_MS, PEAK_DBTP = 30.0, -1.0
-WORD_BEFORE_S, WORD_GAP_S, WORD_DROP_DB = 0.15, 0.02, 25.0
+WORD_BEFORE_S, WORD_GAP_S, WORD_AFTER_S, WORD_DROP_DB = 0.03, 0.01, 0.15, 25.0
+WORD_END_DB, WORD_UNDER_DB, WORD_HOP_S = -8.0, 20.0, 0.005
 STOP_BARS, PHASE_FIT, PHASE_HITS = 2.0, 0.8, 8
 STRONG, MATCH_MS, OWN_DIP_DB = 0.5, 60.0, 20.0     # a strong kick; how far one is looked for; a song's own dip
 LIKE = 0.5              # a drum part is found in the mix when it is there at least at this gain
@@ -107,13 +119,19 @@ class _Mix:
         lines = [int(v) for v in plan["bars"]]
         if len(lines) < 2 or any(b <= a for a, b in zip(lines, lines[1:])):
             raise ValueError("the plan needs at least two bar lines, rising")
-        if lines[-1] < len(mix) - (lines[-1] - lines[-2]) // 2:
+        if lines[-1] < len(mix) - (lines[-1] - lines[-2]) // 2 and np.abs(mix[lines[-1]:]).max() > TAIL_FLOOR:
             lines.append(len(mix))
         self.lines = np.array(lines)
         self.bar_s = float(np.median(np.diff(self.lines))) / rate
         self.decks = [{**d, "channel": str(d.get("channel", i + 1))} for i, d in enumerate(plan.get("decks", []))]
         self.joins = list(plan.get("joins", []))
         self.stops = [(float(a), float(b)) for a, b in plan.get("stops", []) if 0 < float(b) - float(a) <= STOP_BARS]
+        self.chops = [(float(a), float(b)) for a, b in plan.get("chops", [])]
+        self.cut_words = [(str(c), int(f)) for c, f in plan.get("cut_words", [])]
+        voice = plan.get("own_voice")
+        if voice is not None and len(voice) != len(mix):
+            raise ValueError("own_voice is not as long as the mix")
+        self.own_voice = None if voice is None else np.asarray(voice, np.float32)
         self.partial = bool(plan.get("partial_channels"))
         own = plan.get("own")
         if own is not None and len(own) != len(mix):
@@ -136,6 +154,11 @@ class _Mix:
     def frame(self, bar: float) -> int:
         """Frame of a place, bars counted from 1."""
         return int(round(float(np.interp(bar - 1, np.arange(len(self.lines)), self.lines))))
+
+    def kick_floor(self) -> float:
+        """The least RMS a kick may have: ``KICK_UNDER_DB`` under the mix's loud level."""
+        loud = self.once(("loud",), lambda: float(np.percentile(_db(_blocks(self.mono, int(BLOCK_S * self.rate))), 95)))
+        return 10.0 ** ((loud - KICK_UNDER_DB) / 20.0)
 
     def bar_of(self, frame: int) -> int:
         return int(np.searchsorted(self.lines, frame, side="right"))
@@ -161,13 +184,18 @@ class _Mix:
         return self.parts.get(deck["channel"], {}).get(part)
 
 
-def _kicks(x: np.ndarray, rate: int, start: int = 0, end: int | None = None, *, strong: float = 0.0) -> np.ndarray:
+def _kicks(x: np.ndarray, rate: int, start: int = 0, end: int | None = None, *, strong: float = 0.0,
+           floor: float = 0.0) -> np.ndarray:
     """Kick onsets (frames of ``x``) from ``start`` to ``end``, with half a second more on each side for the filters.
-    ``strong``: keep those at least this share of the detector's loud rises."""
+    ``strong``: keep those at least this share of the detector's loud rises. ``floor``: and at least this loud (RMS of
+    the 50 ms after), for the detector scales itself to whatever it is given, silence included."""
     pad = rate // 2
     lo, hi = max(start - pad, 0), len(x) if end is None else min(end + pad, len(x))
     found, strength = beat_layer._Drums(_floored(x[lo:hi].astype(np.float32)), rate).onsets("kick")
     found = found[strength >= strong] + lo
+    if floor > 0:
+        after = int(0.05 * rate)
+        found = np.array([k for k in found if np.sqrt(np.mean(np.square(x[k:k + after], dtype=np.float64))) >= floor], int)
     return found[(found >= start) & (found < (len(x) if end is None else end))]
 
 
@@ -237,7 +265,7 @@ def check_bar_phase(m: _Mix) -> Check:
         if drums is None or own.sum() <= 0:
             continue
         lo, hi = m.frame(deck["from_bar"]), m.frame(min(deck["to_bar"], deck["from_bar"] + GRID_BARS))
-        hits = _kicks(drums, m.rate, max(lo - m.rate // 50, 0), hi - m.rate // 50)
+        hits = _kicks(drums, m.rate, max(lo - m.rate // 50, 0), hi - m.rate // 50, floor=m.kick_floor())
         if len(hits) < PHASE_HITS:
             continue
         place = np.interp(hits, m.lines, np.arange(len(m.lines)))
@@ -257,8 +285,8 @@ def check_bar_phase(m: _Mix) -> Check:
 
 
 def _stopped(m: _Mix, a: int, b: int) -> bool:
-    """Do the frames [a, b) touch a declared stop?"""
-    return any(a < m.frame(hi) and b > m.frame(lo) for lo, hi in m.stops)
+    """Do the frames [a, b) touch a declared stop, a gate or a roll?"""
+    return any(a < m.frame(hi) and b > m.frame(lo) for lo, hi in m.stops + m.chops)
 
 
 def _needs(m: _Mix, name: str, limit, part: str):
@@ -278,7 +306,7 @@ def check_flam(m: _Mix) -> Check:
     worst, where = 0, None
     for a, b, lo, hi in over:
         span = (m.frame(lo), m.frame(hi))
-        one, two = (m.once(("kicks", d["channel"], span), lambda d=d: _kicks(m.part(d, "drums"), m.rate, *span))
+        one, two = (m.once(("kicks", d["channel"], span), lambda d=d: _kicks(m.part(d, "drums"), m.rate, *span, floor=m.kick_floor()))
                     for d in (a, b))
         if not len(one) or not len(two):
             continue
@@ -292,39 +320,66 @@ def check_flam(m: _Mix) -> Check:
                    f"{worst} pairs of kicks land {FLAM_MS:g} to {FLAM_FAR_MS:g} ms apart within {FLAM_BARS} bars.", where)
 
 
-def _together(m: _Mix, over: list, part: str, under_db: float, band=None) -> tuple[float, int | None]:
-    """The longest stretch in seconds in which both decks of an overlap sound ``part``, and where it starts."""
-    def levels(x):
-        if band is not None:
-            x = sosfiltfilt(butter(4, band, "bandpass", fs=m.rate, output="sos"), _floored(x))
-        return _db(_blocks(x, size)).astype(np.float32)
+def _levels(m: _Mix, x: np.ndarray, band=None) -> np.ndarray:
+    """Level in dB of every ``BLOCK_S`` of ``x``, within ``band`` when given."""
+    if band is not None:
+        x = sosfiltfilt(butter(4, band, "bandpass", fs=m.rate, output="sos"), _floored(x))
+    return _db(_blocks(x, int(BLOCK_S * m.rate))).astype(np.float32)
 
+
+def _sounding(m: _Mix, over: list, part: str, under_db: float, band=None):
+    """For every overlap: ``(first block, deck one sounds, deck two sounds)`` of that part, block by block."""
     size = int(BLOCK_S * m.rate)
-    loud = float(np.percentile(m.once(("mix", part), lambda: levels(m.mono)), 95))
-    worst, where = 0.0, None
+    loud = float(np.percentile(m.once(("mix", part), lambda: _levels(m, m.mono, band)), 95))
     for a, b, lo, hi in over:
         first, last = m.frame(lo) // size, m.frame(hi) // size
-        on = [m.once((part, d["channel"]), lambda d=d: levels(m.part(d, part)))[first:last] > loud - under_db for d in (a, b)]
-        length, start = _longest(on[0] & on[1])
-        if length * BLOCK_S > worst:
-            worst, where = length * BLOCK_S, (first + start) * size
-    return worst, where
+        on = [m.once((part, d["channel"]), lambda d=d: _levels(m, m.part(d, part), band))[first:last] > loud - under_db
+              for d in (a, b)]
+        yield first, on[0], on[1]
+
+
+def _bridged(on: np.ndarray, gap: int) -> np.ndarray:
+    """``on`` with every rest of up to ``gap`` blocks between two notes filled: one line, not a row of notes."""
+    out, at = on.copy(), np.flatnonzero(on)
+    for a, b in zip(at, at[1:]):
+        if 1 < b - a <= gap + 1:
+            out[a:b] = True
+    return out
 
 
 def check_two_basses(m: _Mix) -> Check:
+    """The time in any ``BASS_WINDOW_BARS`` in which both decks' bass lines run. A hand-over at a bar line has none; two
+    lines that take turns note by note, or overlap in pieces, count for as long as both go on."""
     limit = round(BASS_BARS * m.bar_s, 2)
     over = _needs(m, "two_basses", limit, "bass")
     if isinstance(over, Check):
         return over
-    seconds, where = _together(m, over, "bass", BASS_UNDER_DB, BASS_HZ)
-    return m.check("two_basses", seconds <= limit, seconds, limit, f"Two basses play together for {seconds:.1f} s.", where)
+    size = int(BLOCK_S * m.rate)
+    gap, window = int(m.bar_s / 4 / BLOCK_S), max(int(BASS_WINDOW_BARS * m.bar_s / BLOCK_S), 1)
+    worst, where = 0.0, None
+    for first, one, two in _sounding(m, over, "bass", BASS_UNDER_DB, BASS_HZ):
+        both = _bridged(one, gap) & _bridged(two, gap)
+        if not both.any():
+            continue
+        total = np.concatenate(([0], np.cumsum(both)))
+        inside = total[np.minimum(np.arange(len(both)) + window, len(both))] - total[:-1]
+        k = int(np.argmax(inside))
+        if inside[k] * BLOCK_S > worst:
+            worst, where = float(inside[k] * BLOCK_S), (first + k + int(np.argmax(both[k:]))) * size
+    return m.check("two_basses", worst <= limit, worst, limit,
+                   f"Two basses play together for {worst:.1f} s within {BASS_WINDOW_BARS} bars.", where)
 
 
 def check_two_voices(m: _Mix) -> Check:
     over = _needs(m, "two_voices", VOICE_S, "vocals")
     if isinstance(over, Check):
         return over
-    seconds, where = _together(m, over, "vocals", VOICE_UNDER_DB)
+    worst, where = 0.0, None
+    for first, one, two in _sounding(m, over, "vocals", VOICE_UNDER_DB):
+        length, start = _longest(one & two)
+        if length * BLOCK_S > worst:
+            worst, where = length * BLOCK_S, (first + start) * int(BLOCK_S * m.rate)
+    seconds = worst
     return m.check("two_voices", seconds <= VOICE_S, seconds, VOICE_S, f"Two voices sing together for {seconds:.1f} s.", where)
 
 
@@ -423,7 +478,7 @@ def check_hole(m: _Mix) -> Check:
         theirs = dips(m.own, OWN_DIP_DB)
         low[:len(theirs)] &= ~theirs[:len(low)]
     low[:m.lines[0] // size] = False
-    for lo, hi in m.stops:
+    for lo, hi in m.stops + m.chops:
         low[m.frame(lo) // size:m.frame(hi) // size + 1] = False
     length, start = _longest(low)
     seconds = length * 0.02
@@ -461,24 +516,87 @@ def check_true_peak(m: _Mix) -> Check:
     return m.check("true_peak", peak <= PEAK_DBTP, peak, PEAK_DBTP, f"The true peak is {peak:.1f} dBTP.", frame)
 
 
+def _drops(x: np.ndarray, rate: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """At every ``WORD_HOP_S``: ``(frame, level in the 30 ms before in dB, how far down the 150 ms after are)``."""
+    before, gap, after, hop = (int(v * rate) for v in (WORD_BEFORE_S, WORD_GAP_S, WORD_AFTER_S, WORD_HOP_S))
+    total = np.concatenate(([0.0], np.cumsum(np.square(x, dtype=np.float64))))
+    at = np.arange(before, len(x) - gap - after, hop)
+    was = _db((total[at] - total[at - before]) / before)
+    then = _db(np.maximum(total[at + gap + after] - total[at + gap], 0.0) / after)
+    return at, was, was - then
+
+
+def _ends(x: np.ndarray, rate: int, at: np.ndarray, was: np.ndarray, drop: np.ndarray, least: float):
+    """``(frame, how loud its last 10 ms are against the second before)`` of every place where ``x`` stops dead."""
+    hit = np.flatnonzero((was > least) & (drop >= WORD_DROP_DB))
+    if not len(hit):
+        return []
+    step, ten = int(0.002 * rate), int(0.01 * rate)
+    out = []
+    for group in np.split(hit, np.flatnonzero(np.diff(at[hit]) > int(BLOCK_S * rate)) + 1):
+        start, top = int(at[group[0]]), float(was[group].max())
+        edge = start
+        for k in range(start - step, min(start + int(0.08 * rate), len(x) - step), step):     # the last sound of it
+            if _db(np.mean(np.square(x[k:k + step], dtype=np.float64))) > top - WORD_DROP_DB:
+                edge = k + step
+        near = x[max(edge - rate, 0):edge]
+        loud = float(np.percentile(_db(_blocks(near[len(near) % ten:], ten)), 95)) if len(near) >= ten else top
+        last = x[max(edge - ten - step, 0):max(edge - step, 1)]
+        out.append((edge, float(_db(np.mean(np.square(last, dtype=np.float64))) - loud)))
+    return out
+
+
+def _loud_voice(x: np.ndarray, rate: int) -> float:
+    """The level a voice reaches when it sings, in dB."""
+    levels = _db(_blocks(x, int(BLOCK_S * rate)))
+    heard = levels[levels > -80.0]
+    return float(np.percentile(heard, 95)) if len(heard) else 0.0
+
+
 def check_word_cut(m: _Mix) -> Check:
-    exits = [d for d in m.decks if m.frame(d["to_bar"]) + int((WORD_GAP_S + WORD_BEFORE_S) * m.rate) <= len(m.mono)]
-    if not exits:
-        return m.check("word_cut", True, 0.0, WORD_DROP_DB, "No deck leaves before the mix ends.")
-    if any(m.part(d, "vocals") is None for d in exits):
-        return m.unjudged("word_cut", WORD_DROP_DB, "the voice of every leaving deck is needed and was not given")
+    """Every place where a deck's voice stops dead, whatever did it (an exit, a mute, a loop, a stop, a jump), and every
+    ``cut_words`` place at which it is sounding."""
+    if not m.decks:
+        return m.check("word_cut", True, 0.0, WORD_DROP_DB, "The plan has no deck.")
+    if any(m.part(d, "vocals") is None for d in m.decks):
+        return m.unjudged("word_cut", WORD_DROP_DB, "the voice of every deck is needed and was not given")
     size = int(BLOCK_S * m.rate)
-    loud = float(np.percentile(_db(_blocks(m.mono, size)), 95))
-    worst, where = 0.0, None
-    for d in exits:
-        x, cut = m.part(d, "vocals"), m.frame(d["to_bar"])
-        before = _db(np.mean(np.square(x[max(cut - int(WORD_BEFORE_S * m.rate), 0):cut])))
-        start = cut + int(WORD_GAP_S * m.rate)
-        after = _db(np.mean(np.square(x[start:start + int(WORD_BEFORE_S * m.rate)])))
-        if before > loud - VOICE_UNDER_DB and float(before - after) > worst:
-            worst, where = float(before - after), cut
-    return m.check("word_cut", worst < WORD_DROP_DB, worst, WORD_DROP_DB,
-                   "A voice stops dead at an exit." if worst >= WORD_DROP_DB else "No voice is cut at an exit.", where)
+    audible = float(np.percentile(_db(_blocks(m.mono, size)), 95)) - VOICE_UNDER_DB
+    spans = [(m.frame(lo) - size, m.frame(hi) + size) for lo, hi in m.chops]
+    own = np.zeros(0, int)
+    if m.own_voice is not None:
+        at, was, drop = _drops(m.own_voice, m.rate)
+        own = at[(drop >= WORD_DROP_DB - 10.0) & (was > -60.0)]          # the song itself stops there
+    worst, where, found = 0.0, None, 0
+    for name in sorted({d["channel"] for d in m.decks}):
+        x = m.parts[name]["vocals"]
+        at, was, drop = _drops(x, m.rate)
+        least = max(_loud_voice(x, m.rate) - WORD_UNDER_DB, audible)
+        places, depths = [], []
+        for edge, level in _ends(x, m.rate, at, was, drop, least):
+            if level < WORD_END_DB or any(lo <= edge < hi for lo, hi in spans) or np.any(np.abs(own - edge) <= m.rate // 20):
+                continue
+            places.append(edge)
+            depths.append(level - WORD_END_DB)
+        places, depths = np.array(places, int), np.array(depths)
+        for cut, f in m.cut_words:
+            lead = int(WORD_BEFORE_S * m.rate)
+            if cut == name and lead <= f < len(x) - lead:
+                sound = max(_db(np.mean(np.square(x[f - lead:f]))), _db(np.mean(np.square(x[f:f + lead]))))
+                if sound > least:
+                    places, depths = np.append(places, f), np.append(depths, sound - _loud_voice(x, m.rate))
+        if len(places):
+            found += 1 + int(np.sum(np.diff(np.sort(places)) > size))
+            k = int(np.argmax(depths))
+            if where is None or depths[k] > worst:
+                worst, where = float(depths[k]), int(places[k])
+    lead = int(WORD_BEFORE_S * m.rate)
+    for cut, f in m.cut_words:                  # a shot is in no channel: the score's reading of the song stands
+        if cut == "shot" and lead <= f < len(m.mono) - lead:
+            found += 1
+            where = f if where is None else where
+    return m.check("word_cut", found == 0, found, 0.0,
+                   f"A voice is cut in {found} places." if found else "No voice is cut.", where)
 
 
 CHECKS = (check_grid, check_bar_phase, check_flam, check_two_basses, check_two_voices, check_key_clash, check_level_jump, check_song_level,

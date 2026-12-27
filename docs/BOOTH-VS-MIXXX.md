@@ -16,7 +16,7 @@ S under a day, M one to three days, L more. "Ours" means what the agent can reac
 
 ## Result
 
-155 abilities: **ours better** 22, **equal** 54, **Mixxx better** 21, **we lack it** 20, **not needed** 38.
+155 abilities: **ours better** 22, **equal** 56, **Mixxx better** 20, **we lack it** 19, **not needed** 38.
 
 Done since the first list (`5f4b39b0`): MP3 and 24-bit WAV, one-step grid fix, effects and filter on one part, echo,
 reverb and resonance settings, per-part stretch settings, key-move suggestion, reverse offset, brake and spinback, master
@@ -28,21 +28,20 @@ structure, stem separation, writing scratches, a true-peak limiter, and the chec
 
 ## Order of work (by use for a 10-minute competition mix)
 
+Done by the booth session after the list was read: bass through Rubber Band R3, spinback speed, spin-up, colour effects over
+time and on one part, a compressor per deck, echo, reverb and colour on the whole mix, bar 1 moved by milliseconds, the
+scratch sounds and cue points as facts. For scratching nothing in the list is left that is Mixxx better or missing. The
+effect rows below were not re-read after those changes, so their verdicts may be behind the code.
+
 | # | What is still missing or worse | Why | Size |
 |---|---|---|---|
-| 1 | Key lock holds no low notes (measured below): use `smooth` or the R3 engine, then judge by ear on real stems | every stretched bass goes through it, and low voice notes | S-M |
-| 2 | Grid fix: no shift under a beat, no fine BPM change | a wrong grid spoils every bar made from that song | S |
-| 3 | Echo, reverb or colour on a group or the whole mix, in a chosen order | build-ups | M |
-| 4 | Colour effects: amount moved over time, sweeps locked to the beat, more settings, use on one part | build-ups | M |
-| 5 | A sample from any file, if the competition allows it | drops, tags | S |
-| 6 | Key changes inside a song carried into the song folder | harmonic choices | S |
-| 7 | Spinback start speed as a setting | a fixed figure today | S |
-| 8 | Compressor on one deck | only the whole mix has one | S |
-| 9 | Low use: pitch sweep, tempo beyond ±16 %, stem files, other audio formats, tracklist, soft start | rarely needed | S each |
+| 1 | A sample from any file, if the competition allows it | drops, tags | S |
+| 2 | Key changes inside a song carried into the score's choices | harmonic choices | S |
+| 3 | Low use: pitch sweep and formants, stem files, other audio formats, tracklist tags | rarely needed | S each |
 
 Not planned (low or no use for a mix made by an agent): library features (crates, playlists, search, history, importers,
 tags, cover art), more EQ flavours, LV2 and AudioUnit plugins, controller and vinyl support, broadcast.
-For 1-9, nothing from Mixxx is needed in our tree.
+Nothing from Mixxx is needed in our tree.
 
 ## Measured
 
@@ -149,7 +148,7 @@ sections and words, the current line lit, Arabic right to left, "not known" wher
     python -m djai.lean.booth_screen SCORE.json --songs DIR --run RUN
     python -m http.server -d RUN/screen
 
-![The screen during a scratch, two synthetic songs](booth-screen.png)
+![The screen with cue and scratch-sound marks, two synthetic songs](booth-screen.png)
 
 The written screen holds the words and titles of the song folders: it stays in private folders, never in Git.
 
@@ -177,8 +176,8 @@ measured; the whole `mix.wav` is loaded into memory; phone widths were not tried
 | Reverse | equal | engine/controls/ratecontrol.cpp:78 | booth/engine.py:148-155, 167 | Ours reverses a chosen play; it reverses after tempo warping (bar lengths mirror on a tempo ramp). The 4 ms offset is taken out in the code. | measured | - | low |
 | Censor / reverse roll | equal | engine/controls/ratecontrol.cpp:80, :308 | booth/engine.py:167 plus two ordinary plays | Composable as play, reversed play, play. | read in code | - | low |
 | Brake (vinyl stop) of a whole deck | equal | controllers/scripting/legacy/controllerscriptinterfacelegacy.cpp:911 | booth/engine.py:178-199; booth/score.py:28, 336 | `brake` slows the whole deck to a stop in a straight line over 0.5 to 8 beats. One per play; the song stays silent in that play afterwards (Mixxx can release the brake). | read in code | - | medium |
-| Spinback | Mixxx better | controllers/scripting/legacy/controllerscriptinterfacelegacy.cpp:904 | booth/engine.py:178-199; booth/score.py:94, 348 | Whole deck, 0.5 to 8 beats, but the start speed is fixed at 4 times backwards (Mixxx takes it as a setting), and it cannot come sooner than twice its length after the play starts. | read in code | S | low |
-| Soft start (spin-up) | we lack it | controllers/scripting/legacy/controllerscriptinterfacelegacy.cpp:997 | none (a `motor`/`release` move ramps at most 51 ms, scratch.py:168-199) | No long spin-up in a play. | read in code | S | low |
+| Spinback | equal | controllers/scripting/legacy/controllerscriptinterfacelegacy.cpp:904 | booth/engine.py:182, 309; booth/score.py:30, 397-400 | Whole deck, 0.5 to 8 beats, start speed 1 to 8 as written; it cannot come sooner than the record it plays back allows. | read in code | - | low |
+| Soft start (spin-up) | equal | controllers/scripting/legacy/controllerscriptinterfacelegacy.cpp:997 | booth/engine.py:240, 312; booth/score.py:31, 65 | `spinup` starts the record from standstill over 0.5 to 8 beats and lands on time. | read in code | - | low |
 | Repeat whole track; clone deck; load/eject | not needed | engine/enginebuffer.cpp:176, :605 | booth/score.py:9 | Two plays of one song are a clone. | read in code | - | none |
 | Rate slider and range (up to 400 %) vs tempo line | Mixxx better | engine/controls/ratecontrol.cpp:47, :53, :68 | booth/score.py:91, 211; booth/score.py:6 (`tempo`) | Ours refuses beyond ±16 % (apart from half/double time); its drawn tempo ramp is otherwise more exact than a slider. | read in code | S (raise a chosen limit) | low |
 | Pitch bend / nudge / jog wheel | not needed | engine/controls/ratecontrol.cpp:59, :100, :518 | booth/engine.py:141-146 | One timeline, nothing drifts; an offset is a fraction in `from`. | read in code | - | none |

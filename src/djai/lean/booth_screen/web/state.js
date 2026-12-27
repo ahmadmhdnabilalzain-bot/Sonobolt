@@ -57,14 +57,19 @@ function passTime(play, song, bar) {
 
 const STOPPERS = { brake: 1, spinback: -4 };      // the record's speed as the hand takes it; both slow to 0 evenly
 
-// The place of the record, and whether a brake or spinback is running or has stopped it.
+// The place of the record, and whether a spin-up, brake or spinback is running or has stopped it.
 export function deckTime(play, song, bar) {
+  const up = play.spinup && play.spinup.beats / BEATS;
+  if (up && bar < play.at + up) {          // from standstill: half as far behind at the start, on time when up to speed
+    const u = Math.max(0, (bar - play.at) / up);
+    return { time: passTime(play, song, play.at + up / 2 * (1 + u * u)), braking: 'spinup', stopped: false };
+  }
   const kind = Object.keys(STOPPERS).find((k) => play[k]);
   if (!kind || bar < play[kind].at) return { time: passTime(play, song, bar), braking: false, stopped: false };
-  const { at, beats } = play[kind];
+  const { at, beats, speed = -STOPPERS.spinback } = play[kind];
   const length = beats / BEATS;
   const u = Math.min(1, (bar - at) / length);
-  const place = at + STOPPERS[kind] * length * (u - u * u / 2);
+  const place = at + (kind === 'spinback' ? -speed : STOPPERS.brake) * length * (u - u * u / 2);
   return { time: passTime(play, song, place), braking: u < 1 ? kind : false, stopped: u >= 1 };
 }
 
@@ -118,7 +123,8 @@ function channel(data, play, bar) {
     echo: lane(m.echo, bar, OFF), reverb: lane(m.reverb, bar, OFF),
     loop: play.loop || 0, key: play.key || 0, reverse: !!play.reverse,
     roll: running(play.roll, bar), gate: running(play.gate, bar),
-    colour: (play.colour || []).filter((c) => running(c, bar)).map((c) => c.kind),
+    colour: (play.colour || []).filter((c) => running(c, bar)).map((c) => (c.part ? `${c.kind} on ${c.part}` : c.kind)),
+    compressor: !!play.compressor,
   };
 }
 
@@ -188,8 +194,11 @@ export function stateAt(data, t) {
   const balance = left + right > 0 ? (right - left) / (left + right) : 0;
   const master = Object.entries(data.master?.moves || {}).map(([control, points]) => {
     const hz = control === 'hp' || control === 'lp';
-    return [control, lane(points, bar, hz ? null : 0, hz)];
-  }).filter(([control, v]) => (control === 'hp' ? v > 21 : control === 'lp' ? v < 19999 : Math.abs(v) >= 0.5));
+    const send = control === 'echo' || control === 'reverb';
+    return [control, lane(points, bar, hz ? null : send ? OFF : 0, hz)];
+  }).filter(([control, v]) => (control === 'hp' ? v > 21 : control === 'lp' ? v < 19999
+    : control === 'echo' || control === 'reverb' ? v > OFF : Math.abs(v) >= 0.5));
+  const masterColour = (data.master?.colour || []).filter((c) => running(c, bar)).map((c) => c.kind);
   const shots = data.shots.filter((h) => t >= h.start && t < h.end);
-  return { master, shots, bar, beat: 1 + Math.floor(((bar - 1) * BEATS) % BEATS + 1e-6), bpm, decks, scratch, balance };
+  return { master, masterColour, shots, bar, beat: 1 + Math.floor(((bar - 1) * BEATS) % BEATS + 1e-6), bpm, decks, scratch, balance };
 }
