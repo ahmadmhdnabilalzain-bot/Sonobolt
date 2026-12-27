@@ -131,7 +131,7 @@ def test_the_findings_give_the_kick_error_at_both_ends_of_an_overlap():
     score["plays"].append({"id": "b", "song": "01", "from": 1, "at": 3, "bars": 4, "nudge_ms": 24})
     done = engine.render(score, songs)
     notes = [c for c in check_score.check_score(score, songs, done) if c.name == "kick_offset"]
-    assert len(notes) == 1 and notes[0].advisory and "start +24 ms, end +24 ms" in notes[0].why
+    assert len(notes) == 1 and notes[0].advisory and "median +24 ms" in notes[0].why and "nudge the second by -24 ms" in notes[0].why
 
 
 @pytest.mark.parametrize("of", ["kick", "voice"])

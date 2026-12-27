@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from . import check, engine
+from . import check, engine, kicks
 
 PARTS = {"drums": "drums", "bass": "bass", "voice": "vocals", "melody": "other"}      # the score's name, the checker's
 HEAD_BARS = 8           # of every play, for the drum pattern
@@ -218,7 +218,7 @@ def channels_of(score: dict, songs: dict, rendered, channels: dict, *, cache=Non
 
 
 def kick_offsets(plan: dict, heard: dict, rate: int) -> list:
-    """How far the two decks' kicks land apart at the start and at the end of every overlap (a note, never a fault)."""
+    """The two decks' kicks over every overlap, with what to do (a note, never a fault)."""
     bars = plan["bars"]
     frame = lambda bar: int(np.interp(bar - 1, np.arange(len(bars)), bars))       # noqa: E731
     out = []
@@ -228,16 +228,14 @@ def kick_offsets(plan: dict, heard: dict, rate: int) -> list:
             lo, hi = max(one["from_bar"], two["from_bar"]), min(one["to_bar"], two["to_bar"])
             if hi <= lo:
                 continue
-            said = []
-            for name, a, b in (("start", lo, min(lo + 1, hi)), ("end", max(hi - 1, lo), hi)):
-                span = (frame(a), frame(b))
-                k1, k2 = (check._kicks(heard[f"{d['channel']}.drums"], rate, *span) for d in (one, two))
-                apart = [float(x[np.argmin(np.abs(x))]) for x in (k2 - k for k in k1) if len(x)]
-                apart = [v for v in apart if abs(v) < 0.12 * rate]
-                said.append(f"{name} {1000 * np.median(apart) / rate:+.0f} ms" if apart else f"{name} no kick in both")
-            out.append(check.Check("kick_offset", True, None, None,
-                                   f"bars {lo:g} to {hi:g}, the second deck's kicks against the first's: {', '.join(said)}.",
-                                   None, int(lo), advisory=True))
+            found = []
+            for d in (one, two):
+                k = kicks.times(heard[f"{d['channel']}.drums"], rate)
+                found.append(k[(k >= frame(lo)) & (k < frame(hi))])
+            paired = kicks.pairs(*found, rate)[0]
+            line = kicks.summary([v for _, v in paired], ("the first deck", "the second"), float(two.get("nudge_ms", 0)))
+            out.append(check.Check("kick_offset", True, None, None, f"bars {lo:g} to {hi:g}: {line}.", None, int(lo),
+                                   advisory=True))
     return out
 
 
@@ -247,6 +245,8 @@ def check_score(score: dict, songs: dict, rendered, *, cache=None) -> list:
     plan["cut_words"] = cut_words(score, songs, plan["bars"], len(rendered.audio), channels)
     for deck, mine in zip(plan["decks"], hits):
         deck["hits"] = mine
+    for deck, play in zip(plan["decks"], sorted(score.get("plays", []), key=lambda p: p["at"])):
+        deck["nudge_ms"] = play.get("nudge_ms", 0)
     heard = channels_of(score, songs, rendered, channels, cache=cache)
     return [*check.check_mix(rendered.audio, check_rate(rendered), plan, heard),
             *kick_offsets(plan, heard, check_rate(rendered))]
