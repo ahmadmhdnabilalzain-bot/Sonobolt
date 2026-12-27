@@ -648,4 +648,5 @@ Includes track analysis.
 - [ ] DJAI-581 Owner, 27 Dec: useful functions of the shared repositories are rebuilt as our own: sections, key, beats, effects, phrase transitions.
 - [ ] DJAI-582 Owner, 27 Dec: paying for stems is agreed; show service, checked price per song and handling of songs for the final yes.
 - [ ] DJAI-583 Owner, 27 Dec: he sends no more links; own research finds what is useful.
-- [ ] DJAI-584 Owner, 27 Dec: songs do not leave our systems; stem separator on our own server, quotes from AudioShake and LALAL.AI.
+- [ ] DJAI-584 Owner, 27 Dec: mixes are played, also offline, only inside the platform.
+- [ ] DJAI-585 Owner, 27 Dec: mixes do not leave, songs may go to the stem service; Terms and privacy text to be changed before launch.
