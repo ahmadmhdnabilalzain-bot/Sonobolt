@@ -20,12 +20,12 @@ fits = { same_word = true, gap_bpm = [10.06, 300] }
 situation = "Two songs of different genre and tempo say the same clear word at a line end and a line start."
 options = ["cut on the word, on the beat", "long blend", "tone play"]
 pick = "cut on the word, on the beat"
-because = "The word is the reason for the change, so tempo and key need not match."
+because = "The word is the reason for the change, so tempo and key need not match. Our own reasoning."
 turns_on = "The word is understood in both songs at the first hearing."
 changes_if = "the word is buried in one of them: use a clean voice of it, or drop the idea."
 entries = ["transitions.wordplay", "transitions.cut-on-the-one"]
 basis = "judgement"
-source = "docs/TRANSITION-STUDY.md (section 6)"
+source = "docs/KNOWLEDGE-SENIOR-20261227.md"
 
 [[example]]
 id = "showcase.melody-from-notes"
@@ -42,7 +42,7 @@ source = "https://djtechtools.com/2015/02/19/four-color-zack-interview-red-bull-
 
 [[example]]
 id = "showcase.which-juggle"
-fits = { two_copies = true, voice_clean = false }
+fits = { two_copies = true }
 situation = "Two copies of a break and 16 bars to fill."
 options = ["theme, loop, doubles, breakdown, return", "strobe for 16 bars", "scratch over it"]
 pick = "theme, loop, doubles, breakdown, return"
@@ -89,15 +89,15 @@ because = "Impact comes from the setup. One voice and one groove are enough."
 turns_on = "Whether something was held back before the reveal."
 changes_if = "there was a mashup a few minutes ago: play a clean blend now."
 entries = ["showcase.live-remix", "vocals.one-lead-at-a-time", "vocals.voice-over-instrumental-fit"]
-basis = "practice"
+basis = "vendor"
 source = "https://virtualdj.com/articles/how-to-create-live-mashups-that-hit-hard"
 
 [[example]]
 id = "showcase.peak-too-early"
 fits = { peaked_early = true }
 situation = "The biggest song came in the first third and the floor is sinking."
-options = ["one or two different, warmer songs, then climb again", "an even bigger one at once", "keep the level"]
-pick = "one or two different, warmer songs, then climb again"
+options = ["one different, warmer song, then climb again", "an even bigger one at once", "keep the level"]
+pick = "one different, warmer song, then climb again"
 because = "Force on top of force is no longer felt. A change of colour brings other people in and makes room for a second climb."
 turns_on = "Whether anything stronger is left."
 changes_if = "little time is left: go to the closing songs."

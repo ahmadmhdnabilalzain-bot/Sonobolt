@@ -10,7 +10,7 @@ pick = "move the calm song to the opening"
 because = "The step down kills the vibe, and a rising mix has a place for a calm song: its start."
 turns_on = "The size of the fall, more than one level at once."
 changes_if = "the opening is taken: then put one or two songs of middle energy between."
-entries = ["sets.no-calm-after-a-peak", "sets.one-level-at-a-time", "sets.opening-song"]
+entries = ["sets.no-calm-after-a-peak"]
 basis = "owner"
 source = "DJAI-071"
 
@@ -88,8 +88,8 @@ pick = "look at swapping one neighbour"
 because = "One place up or down often removes the rub at no cost to the climb. If it does not, keep the climb and dip the melody at that join."
 turns_on = "Whether a swap adds a gap or an energy fault."
 changes_if = "the two are tuned apart: then one goes to an edge of the set."
-entries = ["sets.weigh-tempo-energy-key", "sets.worst-join-decides", "harmony.fine-tuning"]
-basis = "owner"
+entries = ["sets.weigh-tempo-energy-key", "sets.worst-join-decides", "harmony.fine-tuning", "harmony.dip-the-melody"]
+basis = "judgement"
 source = "DJAI-059"
 
 [[example]]
@@ -98,23 +98,23 @@ fits = { weak_opening = true, songs = [3, 999] }
 situation = "The first song has no beat, or is one of the biggest."
 options = ["another low song with a steady beat first", "keep it as a statement"]
 pick = "another low song with a steady beat first"
-because = "The first song must give a pulse and leave room above it."
+because = "The first song must leave room above it. That it needs a steady pulse is our own."
 turns_on = "Pulse in the first bars, and room to climb."
 changes_if = "the customer named it as the first."
 entries = ["sets.opening-song", "sets.hold-something-back"]
 basis = "judgement"
-source = "docs/KNOWLEDGE-SENIOR-20261227.md"
+source = "https://www.digitaldjtips.com/rock-the-dancefloor/how-to-play-bar-club-and-mobile-gigs/"
 
 [[example]]
 id = "set.weak-end"
 fits = { weak_ending = true, songs = [3, 999] }
 situation = "A rising set ends on a middling song."
-options = ["one of the two strongest last", "the calm song as a farewell"]
-pick = "one of the two strongest last"
+options = ["the strongest song last", "the calm song as a farewell"]
+pick = "the strongest song last"
 because = "The last song is what stays in the mind, and the owner wants the highest there."
 turns_on = "The direction: low to high."
 changes_if = "high to low was chosen."
-entries = ["sets.last-song", "sets.known-songs-hold-the-weak-places"]
+entries = ["sets.last-song"]
 basis = "owner"
 source = "DJAI-059"
 
@@ -124,7 +124,7 @@ fits = { styles = ["arabic", "khaleeji", "dabke", "shaabi", "mahraganat", "maghr
 situation = "A longer list with songs for different dances among pop."
 options = ["runs of one dance, one crossing each", "alternate for variety", "sort by country"]
 pick = "runs of one dance, one crossing each"
-because = "A rhythm needs a few songs to settle in the body, and each change of pattern costs a clean start."
+because = "A rhythm needs a few songs to settle in the body, so change the dance once per run and not on every join."
 turns_on = "The rhythm heard, not the language or the country."
 changes_if = "only one or two songs of a dance: place them by energy and tempo."
 entries = ["sets.arabic-dances-stay-together", "floors.turkish-blocks", "floors.latin-in-blocks", "sets.styles-in-short-runs"]
@@ -135,8 +135,8 @@ source = "https://istanbul-davulzurna.com/blog/yorelere-gore-oyun-havalari and h
 id = "set.everything-mixed"
 fits = { wrong_neighbour = true, abrupt_change = true, songs = [8, 999] }
 situation = "A playlist of many genres, languages and tempos: most pairs cannot be blended."
-options = ["order by energy and shared element, plain starts on the 1 where needed", "sort by genre and blend inside each", "force tempos together"]
-pick = "order by energy and shared element, plain starts on the 1 where needed"
+options = ["order by tempo where neighbours can blend, else by energy and shared element, plain starts on the 1 where needed", "sort by genre and blend inside each", "force tempos together"]
+pick = "order by tempo where neighbours can blend, else by energy and shared element, plain starts on the 1 where needed"
 because = "The order carries such a mix, not the joins. A song has more in common with one of the same energy in another genre than with a wild one of its own."
 turns_on = "Whether two neighbours share energy and one thing that can be heard."
 changes_if = "most songs turn out to share a style and tempo: then blend those and treat the rest as guests. A gap over 10 BPM is crossed with an effect."
@@ -176,9 +176,9 @@ fits = { dull = true, wrong_neighbour = false, energy_drop = false, songs = [6, 
 situation = "Every pair fits, the energy climbs, and nobody would speak of it afterwards."
 options = ["move one unexpected song behind the surest one", "add effects at the joins", "leave it"]
 pick = "move one unexpected song behind the surest one"
-because = "One surprise on safe ground is an idea; effects on a plain order are only decoration."
+because = "One surprise on safe ground is an idea; effects on a plain order are only decoration. Our own reasoning."
 turns_on = "Whether a song in the list can surprise and still hold the pulse."
 changes_if = "the list has nothing unusual: then a shared word or a reply between two songs may be the moment."
 entries = ["sets.one-surprise-on-safe-ground", "listening.clean-is-not-enough", "showcase.clean-against-winning"]
 basis = "judgement"
-source = "https://www.digitaldjtips.com/5-tips-for-building-a-winning-dj-routine-from-dmc-champs-dj-angelo-jfb/"
+source = "docs/KNOWLEDGE-SENIOR-20261227.md"

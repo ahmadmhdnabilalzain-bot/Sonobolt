@@ -9,7 +9,7 @@ options = ["clear_kick", "try_next_window", "add_beat", "keep"]
 pick = "clear_kick"
 because = "No other passage of this song has drums, so another window cannot help. The beat exists; it has to be heard."
 turns_on = "That the song itself has no drums anywhere."
-changes_if = "a later part of the song has its own drums: then take the passage from there."
+changes_if = "a later part of the song has its own drums: then lay those drums under the opening."
 entries = ["groove.added-kick-is-heard", "intros.what-to-build-it-from"]
 basis = "owner"
 source = "DJAI-528"
@@ -24,7 +24,7 @@ because = "The loop was taken from the middle of a phrase. No level or effect re
 turns_on = "Where the song's own phrase begins."
 changes_if = "the first sung line crosses the bar line and the song really does it so: then keep the song's own bar."
 entries = ["intros.own-phrase-line", "harmony.align-chord-cycle", "phrasing.loop-a-whole-musical-unit"]
-basis = "owner"
+basis = "judgement"
 source = "DJAI-507"
 
 [[example]]
@@ -35,9 +35,9 @@ options = ["try_next_window", "keep"]
 pick = "try_next_window"
 because = "Bars 1 1 2 3 are not a phrase. Four whole bars of the song played twice are."
 turns_on = "Whether the repeat makes a phrase one can count."
-changes_if = "the opening is 4 bars long and closes on itself: played twice it is right."
+changes_if = "the opening is 4 bars long and closes on itself: played twice it is right. Or the voice starts over the last bar of a 3 or 7 bar opening: keep that bar and count back from the phrase line."
 entries = ["phrasing.loop-a-whole-musical-unit", "intros.what-to-build-it-from", "intros.own-phrase-line"]
-basis = "owner"
+basis = "judgement"
 source = "DJAI-532"
 
 [[example]]
@@ -46,11 +46,11 @@ fits = { voice_leak = true }
 situation = "A trace of singing sounds in the 8 bars."
 options = ["clean_vocal", "try_next_window", "keep"]
 pick = "clean_vocal"
-because = "It will fight the voice of the song that leaves. Take the window with the least voice first."
+because = "It will fight the voice of the song that leaves. Clean it first, then use cleaner stems; only then take other bars."
 turns_on = "Whether it is verse 1's own pickup."
 changes_if = "it is the first line's pickup: that stays."
 entries = ["vocals.no-leftover-voice-in-intro", "vocals.pickup-and-breath-stay"]
-basis = "owner"
+basis = "judgement"
 source = "DJAI-489"
 
 [[example]]
@@ -83,8 +83,8 @@ source = "DJAI-505 and docs/KNOWLEDGE-SENIOR-20261227.md"
 id = "intro.too-full"
 fits = { too_full = true }
 situation = "The melody is so full that no chorus could be laid over it."
-options = ["thin the melody more", "try_next_window", "keep"]
-pick = "thin the melody more"
+options = ["thin_melody_more", "try_next_window", "keep"]
+pick = "thin_melody_more"
 because = "Lower it band by band where it is fullest; never take it out. How much is decided for this song."
 turns_on = "The melody, not the drums or bass, fills the bars."
 changes_if = "another passage of the same song is naturally thinner and still names it."
