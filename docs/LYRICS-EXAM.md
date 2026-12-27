@@ -76,6 +76,31 @@ Written before any run on Arabic. All of these, on the editions with the right l
 inside a record. Dialect is told from words in the transcript for most clips, not from the speaker. A pass here is not
 evidence that Arabic songs work; only his own songs, with times marked, could show that.
 
+## The third part: the owner's Arabic songs (run by the coordinator)
+
+Real Arabic singing. Truth is the **synced line times of an LRCLIB entry** (typed by people) whose length is within 2 s of
+the recording; the code under test gets the plain text only. `tools/lyrics_exam/private.py` builds the editions (as is,
+verse cut, chorus twice, long intro, swapped, 6 % faster, a foreign voice put in, another song's lyrics) from a private
+folder; titles, lyrics and audio stay there and only numbers come out. This part replaces the made speech songs wherever
+the 13 songs cover the dialect; the made ones stay for a dialect they do not.
+
+Written before any run on these songs. On the editions with the right lyrics, line starts only, **after removing each
+file's constant offset** (the offset is reported apart):
+
+| Measure | Pass |
+|---|---|
+| line start: median error | at most 0.3 s |
+| line starts within 300 ms / 1 s | at least 55 % / 85 %, and not under the present code |
+| section label right, share of time | at least 75 %, and at least 10 points above the present code |
+| borders within one bar | at least 70 % |
+| words of the lyrics found | at least 70 % |
+| another song's lyrics accepted | none |
+| right lyrics refused | at most 10 % |
+| "sure" that is wrong (words: more than 0.5 s off before the offset is removed) | at most 5 % |
+
+Limits: the typed times are off by some 0.1 to 0.5 s, there are no word times, thirteen songs, dialects as they fall. The
+"sure" line may be too strict where an entry itself sits early or late; the offsets reported show it.
+
 ## What the truth is, and is not
 
 Word times are the dataset's, made by people. Section names are a rule on the written lyrics: a stanza that comes back is

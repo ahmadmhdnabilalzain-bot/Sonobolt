@@ -47,7 +47,8 @@ def one(row: dict, answer: dict | None) -> dict:
         truth = [w for w in row["words"] if w[4] >= 0]              # already in line order
     said = sorted(answer.get("words", []), key=lambda w: w["start_s"])
     matcher = SequenceMatcher(None, [w[2] for w in truth], [token(w["text"]) for w in said], autojunk=False)
-    errors, wrong_sure, right_said, found = [], 0, set(), 0
+    errors, signed, wrong_sure, right_said, found = [], [], 0, set(), 0
+    tolerance = row.get("tolerance_s", 0.2)
     for block in matcher.get_matching_blocks():
         for k in range(block.size):
             start = truth[block.a + k][0]
@@ -56,16 +57,20 @@ def one(row: dict, answer: dict | None) -> dict:
                 right_said.add(block.b + k)
                 continue
             error = abs(said[block.b + k]["start_s"] - start)
+            signed.append(said[block.b + k]["start_s"] - start)
             errors.append(error)
-            if error <= 0.2:
+            if error <= tolerance:
                 right_said.add(block.b + k)
     wrong_sure = sum(bool(w.get("sure")) and i not in right_said for i, w in enumerate(said))
     foreign = [w for w in row["words"] if w[4] < 0]
     out.update(found=found, all_words=len(truth), words=sum(w[0] is not None for w in truth), errors=[round(e, 3) for e in errors], within_100=sum(e <= 0.1 for e in errors),
                within_200=sum(e <= 0.2 for e in errors))
+    offset = float(np.median(signed)) if signed else 0.0         # a whole record can sit early or late
+    out["offset_s"] = round(offset, 3)
+    out["shifted"] = [round(abs(e - offset), 3) for e in signed]
     out["foreign_taken"] = 0
-    if foreign:
-        lo, hi = foreign[0][0], foreign[-1][1]
+    if foreign or row.get("foreign"):
+        lo, hi = row.get("foreign") or (foreign[0][0], foreign[-1][1])
         own = {w[2] for w in truth} - {w[2] for w in foreign}
         out["foreign_taken"] = sum(lo <= w["start_s"] < hi and token(w["text"]) in own and bool(w.get("sure")) for w in said)
 
@@ -86,8 +91,10 @@ def total(rows: list[dict], answers: dict) -> dict:
 
     def summary(part: list[dict]) -> dict:
         got = [one(r, answers.get(r["id"])) for r in part]
-        sums = {k: sum(g[k] for g in got) for k in got[0] if k not in ("match", "errors")}
+        sums = {k: sum(g[k] for g in got) for k in got[0] if k not in ("match", "errors", "offset_s", "shifted")}
         errors = [e for g in got for e in g["errors"]]
+        shifted = [e for g in got for e in g["shifted"]]
+        timed = sums["words"]
         return {"files": len(part), "label_share": share(sums["label_right"], sums["label_time"]),
                 "borders_in_beat": share(sums["found_beat"], sums["borders"]),
                 "borders_in_bar": share(sums["found_bar"], sums["borders"]),
@@ -96,6 +103,12 @@ def total(rows: list[dict], answers: dict) -> dict:
                 "word_median_s": round(float(np.median(errors)), 3) if errors else None,
                 "words_in_100ms": share(sums["within_100"], sums["words"]),
                 "words_in_200ms": share(sums["within_200"], sums["words"]),
+                "words_in_300ms": share(sum(e <= 0.3 for e in errors), timed),
+                "words_in_1s": share(sum(e <= 1.0 for e in errors), timed),
+                "offset_removed": {"median_s": round(float(np.median(shifted)), 3) if shifted else None,
+                                   "in_300ms": share(sum(e <= 0.3 for e in shifted), timed),
+                                   "in_1s": share(sum(e <= 1.0 for e in shifted), timed)},
+                "median_file_offset_s": round(float(np.median([abs(g["offset_s"]) for g in got])), 3),
                 "right_lyrics_refused": share(sum(not g["match"] for g in got), len(got)),
                 "sure_share": share(sums["sure_words"] + sums["sure_sections"], sums["said"] + sums["sections"]),
                 "sure_words_wrong": share(sums["sure_words_wrong"], sums["sure_words"]),
