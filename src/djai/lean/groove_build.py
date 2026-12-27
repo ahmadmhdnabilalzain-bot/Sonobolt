@@ -754,10 +754,26 @@ def _with_beat(song: Song, groove: Groove, trace: list, seed: int, *, swap: bool
 
 
 def first_groove(
-    song: Song, n_bars: int, trace: list, seed: int
+    song: Song, n_bars: int, trace: list, seed: int, intro: dict | None = None
 ) -> tuple[Groove, Groove | None]:
-    """``(groove, loop)``: the intro to try first and the song's own loop it came from (None when there is none)."""
+    """``(groove, loop)``: the intro to try first and the song's own loop it came from (None when there is none).
+    ``intro``: the ``choice`` of an entry of ``groove_loop.list_intros``, with an optional ``"beat"``: "auto" (as the
+    engine lays one, the default), "added" (a beat laid under the song's drums) or "none". A choice that cannot be built
+    is an error, never silently another intro."""
     loop = None
+    if intro is not None:
+        with _stage(trace, "groove_loop") as line:
+            loop = _module("groove_loop").build(song, n_bars=n_bars, window=intro, **_verse(song), **_scene(song))
+            line.update(decision=f"the chosen intro: {intro['segments']}", reason=loop.report.get("why"))
+        beat = intro.get("beat", "auto")
+        if beat not in ("auto", "added", "none"):
+            raise ValueError(f"unknown beat choice {beat!r}")
+        clean = _cleaned(song, loop, trace)
+        if beat == "none":
+            return clean, loop
+        if beat == "added":
+            return _module("beat_layer").reinforce(clean, song), loop
+        return _with_beat(song, clean, trace, seed, swap=False), loop
     try:
         with _stage(trace, "groove_loop") as line:
             loop = _module("groove_loop").build(song, n_bars=n_bars, **_verse(song), **_scene(song))
@@ -948,7 +964,7 @@ def ladder(song: Song, groove: Groove, loop: Groove | None, trace: list, seed: i
                 ),
                 "auto",
             )
-        if len(loop.report.get("segments") or []) > 1:   # a short opening played more than once: a loop may be the better
+        if len(loop.report.get("segments") or []) > 1 and not loop.report.get("chosen"):   # a short opening repeated
             yield (
                 "song_loop",
                 lambda: _with_beat(
@@ -1042,9 +1058,10 @@ def best_edit(
     n_bars: int = N_BARS,
     seed: int = 0,
     debug: Path | None = None,
+    intro: dict | None = None,
 ) -> tuple[dict, list, Groove | None]:
     """``(best attempt, all attempts, loop)``: the first that passes every check, else the least bad one."""
-    groove, loop = first_groove(song, n_bars, trace, seed)
+    groove, loop = first_groove(song, n_bars, trace, seed, intro)
     sung = sung_from(song, groove, loop)
     tried: list[dict] = []
     # an intro built from verse 1 on has no lead-in from the bar before the entry: that bar belongs to the scene
@@ -1461,6 +1478,8 @@ def build_song(
     review: bool | dict = False,
     owner_heard: bool = False,
     hear_rebuilds: bool = False,
+    intro: dict | None = None,
+    intro_list: int = 0,
 ) -> dict:
     """``song_path`` + stems -> ``NN - Artist - Title.mp3`` and ``<stem>_qa.json`` in ``out_dir``. ``beats``:
     ``(beats_s, downbeats_s)`` to skip the tracker. ``debug``: each stage's audio as WAV in ``<stem>_debug/``.
@@ -1475,7 +1494,9 @@ def build_song(
     ``listen``: have ``ear_audit`` hear the MP3 (it has its own switch for whether anything may be sent).
     ``status``: ``ok`` (every check passed on the MP3 and the ear heard no fault), ``ok_with_issues`` (file written,
     ``reason`` says what failed), ``needs_words`` (file written, but the song is sung and its words could not be read;
-    ``deliver`` is "hold") or ``refused`` (no file; ``reason`` says at which stage)."""
+    ``deliver`` is "hold") or ``refused`` (no file; ``reason`` says at which stage).
+    ``intro_list``: only list up to that many different intros (``rep["intros"]``, ``status`` "listed"; no audio is made).
+    ``intro``: build the ``choice`` of one of them (``first_groove``); None builds as ever (DJAI-533)."""
     song_path, out_dir = Path(song_path), Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     trace: list[dict] = []
@@ -1505,6 +1526,8 @@ def build_song(
             deck,
             {"owner_heard": owner_heard, "hear_rebuilds": hear_rebuilds},
             review,
+            intro,
+            intro_list,
         )
     except (
         Exception
@@ -1540,6 +1563,8 @@ def _build(
     deck: bool,
     gate: dict,
     review: bool | dict,
+    intro: dict | None = None,
+    intro_list: int = 0,
 ) -> None:
     trace, warnings = rep["trace"], rep["warnings"]
     files = find_stems(stems_dir)
@@ -1586,7 +1611,16 @@ def _build(
     if debug_dir is not None:
         audio_io.save_wav(debug_dir / "01_remade.wav", song.mix, song.rate)
     seed = zlib.crc32(song_path.stem.encode())
-    best, tried, loop = best_edit(song, trace, n_bars=n_bars, seed=seed, debug=debug_dir)
+    if intro_list:                                        # DJAI-533: the intros the song offers, for whoever chooses
+        with _stage(trace, "intro_list") as line:
+            rep["intros"] = _module("groove_loop").list_intros(song, n_bars=n_bars, limit=intro_list, **_verse(song),
+                                                               **_scene(song))
+            line.update(decision=f"{len(rep['intros'])} intros", reason=None)
+        rep.update(status="listed", reason=None)
+        return
+    if intro is not None:
+        rep["intro_choice"] = intro
+    best, tried, loop = best_edit(song, trace, n_bars=n_bars, seed=seed, debug=debug_dir, intro=intro)
     rebuild = Rebuilder(song, loop, tried, trace, seed, debug_dir)
     built = best["edit"]                                 # what the owner may have heard: anything else is new audio
     if decide:
