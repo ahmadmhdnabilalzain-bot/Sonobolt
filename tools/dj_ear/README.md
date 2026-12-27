@@ -31,3 +31,22 @@ Each fault and strength is also reported alone; 8 files are only an indication. 
 
 Limits: one synthetic groove and one reading voice, far barer than a song. A pass says nothing about taste, nor that the
 same faults would be heard in real music. No listening call runs before the owner agrees to its cost.
+
+## The engine's own checks on the set, 27 December 2026
+
+`file_check.check` and `grid_view.verdict`, advisory notes left out, the true tempo and intro length given, the clean
+song as the source. All 120 files measured as asked. No listening.
+
+| Fault, 8 files each | clear: found | subtle: found |
+|---|---|---|
+| off beat | 8 | 8 |
+| wrong bar | 8 | 8 |
+| key clash | 0 | 0 |
+| double bass | 0 | 0 |
+| cut word | 0 | 0 |
+
+False alarms on the 40 clean files: 0. So the pass mark is taken on the 48 key-clash, double-bass and cut-word files: at
+least 34 named rightly, with at most 4 of the clean files called faulty.
+
+This says these two gates miss three kinds of fault on this synthetic set. `intro_qa`, which needs the engine's own
+record of an edit, was not run, and real songs were not tried.
