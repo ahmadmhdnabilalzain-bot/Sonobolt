@@ -1347,6 +1347,85 @@ def _describe_order(chosen: list[dict], profiles: list[dict], segs: list[list[di
                               "(mix.tempo_frames: one slow bar = two fast bars)."]}
 
 
+def _config(*, max_energy_drop: float | None = MAX_ENERGY_DROP, max_energy_jump: float | None = MAX_ENERGY_JUMP,
+            max_running_drop: float | None = MAX_RUNNING_DROP, max_window_drop: float | None = MAX_WINDOW_DROP,
+            running_window: int = RUNNING_WINDOW, decline_run_weight: float = DECLINE_RUN_WEIGHT,
+            shape_weight: float = SHAPE_WEIGHT, rank_weight: float = RANK_WEIGHT,
+            bpm_shape_weight: float = BPM_SHAPE_WEIGHT, cooldown: int | None = None, kicks: int = 30) -> dict:
+    """``plan_order``'s limits and weights under the names the solver uses."""
+    return {"rank_weight": rank_weight, "max_drop": max_energy_drop, "max_jump": max_energy_jump,
+            "run_drop": max_running_drop, "win_drop": max_window_drop, "run_window": running_window,
+            "decline_weight": decline_run_weight, "shape_weight": shape_weight, "bpm_weight": bpm_shape_weight,
+            "cooldown": cooldown, "kicks": kicks}
+
+
+def _in_order(profiles: list[dict], ids: list[str]) -> list[dict]:
+    """The profiles in the order of ``ids``, which must name every song once."""
+    by_id = {p["id"]: p for p in profiles}
+    if sorted(ids) != sorted(by_id) or len(by_id) != len(profiles):
+        raise ValueError("an order names every song of the set once")
+    return [by_id[i] for i in ids]
+
+
+def order_cost(profiles: list[dict], ids: list[str], shape: str, **limits) -> float:
+    """What a given order costs the solver (``reasons["set_cost"]`` of ``score_order``), without its sentences."""
+    pr = _Problem(_in_order(profiles, ids), shape, _config(**limits))
+    return -pr.objective(list(range(pr.n)))
+
+
+def score_order(profiles: list[dict], ids: list[str], shape: str = "build", *, start: str | None = None,
+                end: str | None = None, **limits) -> dict:
+    """The plan of a given order, scored in the shape asked for (``as_given`` would score it as ``build``): the dict
+    ``plan_order`` returns, written by the same code, plus ``cost``, ``big_gaps`` and ``violations``. ``limits`` are
+    ``plan_order``'s. ``ValueError`` when ``ids`` is not every song once."""
+    from .reason import setlogic      # deferred: reason.setlogic imports this module (cycle)
+    chosen = _in_order(profiles, ids)
+    cfg = _config(**limits)
+    plan = _describe_order(chosen, chosen, _split(chosen), shape, start, end, False, cfg, "given", [])
+    return {**plan, "cost": plan["reasons"]["set_cost"], "violations": plan["energy_violations"],
+            "big_gaps": sum(setlogic.tempo_cost(a, b)[3] for a, b in zip(chosen, chosen[1:]))}
+
+
+def even_pick(order: list[str], played: dict[str, float], minutes: float) -> list[str]:
+    """Fewest songs, spread evenly over the planned order (first and last kept),
+    whose played minutes reach ``minutes``: a shortened set keeps the whole energy
+    curve (calm start, peak, calm ending) instead of only its first part."""
+    n = len(order)
+    for k in range(2, n + 1):
+        idx = sorted({round(i * (n - 1) / (k - 1)) for i in range(k)})
+        pick = [order[i] for i in idx]
+        if sum(played[s] for s in pick) >= minutes:
+            return pick
+    return list(order)
+
+
+def shorten(profiles: list[dict], played: dict[str, float], res: dict, *, minutes: float, end: str | None,
+            replan) -> tuple[dict, list[str]]:
+    """``(plan, order)`` of a set cut to ``minutes``: ``even_pick`` of the planned order, re-planned by
+    ``replan(profiles)``, so the shortened set still has the asked energy curve. A subset that does not come back
+    whole takes songs in planned order instead, keeping a requested last song."""
+    order = list(res["order"])
+    pick = even_pick(order, played, minutes)
+    if len(pick) < len(order):
+        res2 = replan([p for p in profiles if p["id"] in set(pick)])
+        if len(res2["order"]) == len(pick):
+            return res2, list(res2["order"])
+    chosen, total = [], 0.0
+    for sid in order:
+        chosen.append(sid)
+        total += played[sid]
+        if total >= minutes:
+            break
+    if end and end in order and end not in chosen and len(chosen) >= 2:
+        # keep the requested closer: replan the shortened set with it fixed last
+        res2 = replan([p for p in profiles if p["id"] in set(chosen[:-1]) | {end}])
+        if len(res2["order"]) >= 2:
+            return res2, list(res2["order"])
+    elif len(chosen) < len(order):
+        res = dict(res, order=chosen)
+    return res, chosen
+
+
 def plan_order(profiles: list[dict], *, energy_shape: str = "build", start: str | None = None,
                end: str | None = None, require_feasible: bool = False,
                max_energy_drop: float | None = MAX_ENERGY_DROP,
@@ -1357,7 +1436,7 @@ def plan_order(profiles: list[dict], *, energy_shape: str = "build", start: str 
                decline_run_weight: float = DECLINE_RUN_WEIGHT,
                shape_weight: float = SHAPE_WEIGHT, rank_weight: float = RANK_WEIGHT,
                bpm_shape_weight: float = BPM_SHAPE_WEIGHT,
-               cooldown: int | None = None, kicks: int = 30) -> dict:
+               cooldown: int | None = None, kicks: int = 30, forbid: tuple[str, str] | None = None) -> dict:
     """Order songs for an energy shape under the hard 10 BPM neighbour limit.
 
     Priorities: (1) as few joints as the songs allow that the mixer can't blend
@@ -1385,7 +1464,8 @@ def plan_order(profiles: list[dict], *, energy_shape: str = "build", start: str 
         sum of (run length - 1)^2 over runs of consecutive songs more than
         ``DECLINE_EPS`` below the running peak (``decline_runs``): short dips
         are cheap, sustained stretches below a peak are not.
-    ``None`` disables a rule. Fixed ``start``/``end`` songs are honoured.
+    ``None`` disables a rule. Fixed ``start``/``end`` songs are honoured. ``forbid``: a pair ``(a, b)`` the search
+    keeps apart unless nothing else can be done; the report prices the order without that penalty.
 
     Search: local search (greedy + beam seeds, 2-opt/or-opt, ``kicks`` seeded
     double-bridge kicks) on the full objective; for <= 12 songs an exact DP on
@@ -1409,11 +1489,11 @@ def plan_order(profiles: list[dict], *, energy_shape: str = "build", start: str 
     profiles = _validated_profiles(profiles, energy_shape, start, end)
     if not profiles:
         return {"order": [], "transitions": [], "segments": [], "unplaced": [], "total_score": 0.0}
-    cfg = {"rank_weight": rank_weight, "max_drop": max_energy_drop, "max_jump": max_energy_jump, "run_drop": max_running_drop,
-           "win_drop": max_window_drop, "run_window": running_window,
-           "decline_weight": decline_run_weight, "shape_weight": shape_weight,
-           "bpm_weight": bpm_shape_weight, "cooldown": cooldown, "kicks": kicks}
-    idx, method = _solve(profiles, energy_shape, start, end, cfg)
+    cfg = _config(max_energy_drop=max_energy_drop, max_energy_jump=max_energy_jump, max_running_drop=max_running_drop,
+                  max_window_drop=max_window_drop, running_window=running_window, decline_run_weight=decline_run_weight,
+                  shape_weight=shape_weight, rank_weight=rank_weight, bpm_shape_weight=bpm_shape_weight,
+                  cooldown=cooldown, kicks=kicks)
+    idx, method = _solve(profiles, energy_shape, start, end, {**cfg, "forbid": forbid} if forbid else cfg)
     chosen = [profiles[i] for i in idx]
     segs = _split(chosen)
     notes = []

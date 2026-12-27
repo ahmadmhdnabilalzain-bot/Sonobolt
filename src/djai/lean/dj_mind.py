@@ -236,13 +236,14 @@ def read_named(data: dict) -> dict:
     return answer
 
 
-def hear_gemini(wav: bytes, prompt: str, read: Callable[[dict], dict] = read_answer) -> tuple[dict, int]:
-    """``(answer, requests)``: one request to the listening model. ``ear_audit.ask_gemini`` decides whether audio may leave."""
+def hear_gemini(wav: bytes | None, prompt: str, read: Callable[[dict], dict] = read_answer, **limits) -> tuple[dict, int]:
+    """``(answer, requests)``: one request to the listening model, ``wav`` None for a question in words only; ``limits``
+    go to ``ear_audit.ask_gemini``, which decides whether anything may leave."""
     allowed, reason = ear_audit.sending_allowed()
     if not allowed:
         raise NotHeard(reason)
     try:
-        answer, usage = ear_audit.ask_gemini(ear_audit.MODEL, wav, prompt, tries=1, read=read)
+        answer, usage = ear_audit.ask_gemini(ear_audit.MODEL, wav, prompt, tries=1, read=read, **limits)
     except ear_audit.EarUnavailable as exc:
         raise NotHeard(str(exc), 1) from exc
     return answer, int(usage.get("attempts", 1))
