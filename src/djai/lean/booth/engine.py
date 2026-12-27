@@ -1,7 +1,8 @@
 """Plays a score: every play is four parts on tracks into one mixer channel (EQ, filters, fader, echo, reverb), then the master.
 
-Audio comes from ``stretch.warp`` (Rubber Band, or resampling under 2 %), everything else from ``lean.daw``. A play whose
-parts are never moved plays the song's own mix instead of the sum of its parts.
+Audio comes from ``stretch.warp``, everything else from ``lean.daw``. At another tempo the drums run faster or slower as on a
+record, so every hit stays in place (their pitch moves: 6 % is one semitone), and the other parts keep their pitch (Rubber
+Band, over 2 %). A play at the song's own tempo whose parts are never moved plays the song's mix, not the sum of its parts.
 
 ``render(score, songs, first, last)`` renders only some bars: the same sound as in the whole mix except for echo and reverb
 tails that started before ``first`` (tested). Stretched passages are kept in ``cache``, so a second render is fast.
@@ -85,7 +86,7 @@ def _cut(song: DeckSong, part: str, play: dict, at: float, n: float, tempo: Temp
     lens[0] += edge
     key = float(play.get("key") or 0) * (part != "drums")
     rev = bool(play.get("reverse"))
-    name = hashlib.sha1(repr((song.no, part, a.tolist(), lens.tolist(), key, rev, stretch.VARISPEED_MAX, 1)).encode()).hexdigest()
+    name = hashlib.sha1(repr((song.no, part, a.tolist(), lens.tolist(), key, rev, stretch.VARISPEED_MAX, 2)).encode()).hexdigest()
 
     def make() -> np.ndarray:
         path = cache / f"{name}.npy" if cache else None
@@ -93,7 +94,7 @@ def _cut(song: DeckSong, part: str, play: dict, at: float, n: float, tempo: Temp
             return np.load(path)
         pad = int(stretch.PAD_S * rate) + stretch.XFADE
         x = song.read(part, int(a[0]) - pad, int(a[-1]) + pad)
-        y = stretch.warp(x, list(a - a[0] + pad), [int(v) for v in lens], rate)
+        y = stretch.warp(x, list(a - a[0] + pad), [int(v) for v in lens], rate, resample=part == "drums")
         if key:
             y = stretch.rubberband(y, 1.0, rate, pitch=2 ** (key / 12))[:len(y)]
             y = np.pad(y, ((0, int(lens.sum()) - len(y)), (0, 0)))
@@ -111,7 +112,8 @@ def _cut(song: DeckSong, part: str, play: dict, at: float, n: float, tempo: Temp
 def _play(arr: Arrangement, play: dict, song: DeckSong, tempo: TempoMap, zero: int, length: int, cache: Path | None) -> None:
     moves = play.get("moves") or {}
     parted = any(p in moves for p in PARTS)
-    if play.get("key") or parted:
+    lo, hi = sc.stretch_of(play, song, tempo)
+    if play.get("key") or parted or hi - 1 > stretch.VARISPEED_MAX or 1 - lo > stretch.VARISPEED_MAX:
         parts = {p: stem for p, stem in PARTS.items() if not all(v <= sc.OFF for _, v in moves.get(p, [[0, 0]]))}
     else:
         parts = {"mix": "mix"}

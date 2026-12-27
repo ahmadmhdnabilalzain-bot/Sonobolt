@@ -114,3 +114,10 @@ def test_a_note_he_wrote_late_is_reported_late_not_repaired():
     _, r = _do(spec)
     start = _checks(r)["note_start_1"]
     assert start["judged"] and not start["passed"] and start["value"] > T.START_LIMIT_MS
+
+
+@pytest.mark.parametrize("change", [{"beats": 1e9}, {"beats": -1}, {"moves": 5}, {"moves": [1]}, {"fader": "a"}, {"seed": -1},
+                                    {"pattern": {}}, {"cue_s": None}])
+def test_a_malformed_request_is_refused_never_a_crash_or_a_hang(change):
+    out, r = T.perform({**CHIRPS, **change}, _word(), RATE, BPM)
+    assert r["refused"]["rule"] == "format" and r["refused"]["reason"] and not out.any()

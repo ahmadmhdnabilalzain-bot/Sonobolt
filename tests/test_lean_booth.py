@@ -139,3 +139,17 @@ def test_a_scratch_sits_on_its_bar_and_brings_its_receipt(songs):
     x = np.abs(done.audio).max(1)
     assert done.receipts[0]["refused"] is None and done.receipts[0]["scratch"] == 1
     assert x[4 * RATE:int(4.5 * RATE)].max() > 0.02 and x[int(4.6 * RATE):6 * RATE].max() < 1e-3 and x[:4 * RATE - 100].max() < 1e-3
+
+
+def test_the_drums_keep_every_hit_in_place_at_another_tempo(songs):
+    """Played back at its own speed, a sped-up drum part is the same drum part (a record's way, no stretching)."""
+    from djai.lean import stretch
+
+    song = songs["01"]
+    s = {"bars": 8, "tempo": [[1, 134]], "plays": [{"id": "a", "song": "01", "from": 3, "at": 1, "bars": 8,
+         "moves": {p: [[1, -120]] for p in ("bass", "voice", "melody")}}]}
+    back = stretch.varispeed(engine.render(s, songs, limit=False).audio, 120 / 134, RATE)
+    a = int(song.at(3))
+    want = song.read("drums", a, a + len(back)) * 10 ** (song.trim_db / 20)
+    n = len(back) - 2000
+    assert np.abs(back[2000:n] - want[2000:n]).max() < 0.02 * np.abs(want).max()
