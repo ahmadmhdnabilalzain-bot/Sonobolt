@@ -855,9 +855,9 @@ def _phase_fit(
     )
 
 
-def _under_ceiling(base: np.ndarray, add: np.ndarray, rate: int) -> np.ndarray:
+def _under_ceiling(base: np.ndarray, add: np.ndarray, rate: int, ceiling: float | None = None) -> np.ndarray:
     """Turn the added layer (never the groove) down just where the sum would pass the groove's peak or -1 dBFS."""
-    ceiling = max(float(np.abs(base).max(initial=0)), CEILING)
+    ceiling = max(float(np.abs(base).max(initial=0)), CEILING) if ceiling is None else ceiling
     room = np.where(add >= 0, ceiling - base, ceiling + base)
     keep = np.clip(room / np.maximum(np.abs(add), 1e-9), 0, 1).min(axis=1)
     n = max(int(0.004 * rate), 1)
@@ -1050,33 +1050,53 @@ def reinforce(
 # --------------------------------------------------------------------------- #
 # a made kick that a heavy sub covers (DJAI-528)
 # --------------------------------------------------------------------------- #
-# Low end on the kick over half a beat later. 4.4 is the trial sent to the owner, not yet answered. DJAI-528 reports 0.7 for
-# the masked kick and 6.8 for a normal kick intro; this function has not reproduced the 0.7, so the threshold is uncalibrated.
-KICK_CLEAR_DB = 4.4
-KICK_LOW_HZ = (30.0, 120.0)
+# A kick is judged in two bands, each as its level just after the hit over the same window half a beat later. A phone plays
+# little below about 150 Hz, so the attack is what shows there (DJAI-528, corrected).
+KICK_BANDS = {"attack": (1500.0, 5000.0), "low end": (40.0, 110.0)}
+KICK_WINDOW_S = 0.06
+# Under these a part is too weak and the action is offered. From references, not from the song that asked (27 Dec 2026):
+# full mixes of two songs with their own kick read 3.4 and -1.6 dB attack, 2.7 and 5.7 dB low end; a synthetic kick without
+# a click reads 0.1 dB attack, one with a click 10 dB or more. Uncalibrated: no listener has judged these limits.
+KICK_CLEAR_DB = {"attack": 3.0, "low end": 2.5}
+# What a part that is too weak is raised to: the attack between the synthetic soft and clear clicks, the low end as in the
+# trial sent to the owner (not yet answered).
+KICK_TARGET_DB = {"attack": 12.0, "low end": 4.4}
 DIP_GAIN, DIP_S = 0.45, 0.16     # the song's low end under each hit; the trial sent to the owner, not yet answered
-_KICK_S, _CLICK = 0.16, 0.12     # length of the added kick; level of its attack
+_KICK_S = 0.16                   # length of the added kick
 
 
-def _low(x: np.ndarray, rate: int) -> np.ndarray:
-    return sosfiltfilt(butter(4, KICK_LOW_HZ, "bandpass", fs=rate, output="sos"), x, axis=0)
+def _band_of(x: np.ndarray, rate: int, band) -> np.ndarray:
+    return sosfiltfilt(butter(4, (band[0], min(band[1], 0.45 * rate)), "bandpass", fs=rate, output="sos"), x, axis=0)
 
 
-def kick_standout_db(audio: np.ndarray, rate: int, hits, beat: float) -> float | None:
-    """How much more low end there is just after the kicks (frames ``hits``) than half a beat later (``beat``: frames a
-    beat), in dB. None under two hits."""
+def kick_standout_db(audio: np.ndarray, rate: int, hits, beat: float, part: str) -> float | None:
+    """How much louder the band ``part`` of ``KICK_BANDS`` is just after the kicks (frames ``hits``) than half a beat later
+    (``beat``: frames a beat), in dB. None under two hits."""
     hits = np.sort(np.asarray(hits, int))
     if len(hits) < 2:
         return None
-    width = min(int(0.12 * rate), int(0.4 * beat))
-    low = _low(_mono(audio), rate)
+    width = min(int(KICK_WINDOW_S * rate), int(0.4 * beat))
+    mono = _mono(audio)
+    y = _band_of(mono, rate, KICK_BANDS[part])
+    floor = 1e-4 * float(np.mean(np.square(mono))) + 1e-12        # 40 dB under the programme: fainter is not a kick
 
     def power(starts):
-        parts = [low[a:a + width] for a in starts if 0 <= a and a + width <= len(low)]
+        parts = [y[a:a + width] for a in starts if 0 <= a and a + width <= len(y)]
         return float(np.mean(np.square(np.concatenate(parts)))) if parts and width else 0.0
 
     on, between = power(hits), power(hits + int(beat / 2))
-    return float(10 * np.log10((on + 1e-12) / (between + 1e-12)))
+    return float(10 * np.log10((on + floor) / (between + floor)))
+
+
+def kick_reading(audio: np.ndarray, rate: int, hits, beat: float) -> dict | None:
+    """``{"attack": dB, "low end": dB}`` for the kicks, or None under two of them."""
+    found = {part: kick_standout_db(audio, rate, hits, beat, part) for part in KICK_BANDS}
+    return None if None in found.values() else {k: round(v, 1) for k, v in found.items()}
+
+
+def kick_missing(reading: dict | None) -> list[str]:
+    """Which of the two is too weak."""
+    return [part for part, limit in KICK_CLEAR_DB.items() if reading and reading[part] < limit]
 
 
 def _new_kick(rate: int) -> tuple[np.ndarray, np.ndarray]:
@@ -1090,46 +1110,63 @@ def _new_kick(rate: int) -> tuple[np.ndarray, np.ndarray]:
     return body.astype(np.float32), (click / max(np.abs(click).max(), 1e-9)).astype(np.float32)
 
 
-def clear_kick(audio: np.ndarray, rate: int, hits, beat_frames: float, *, beat: np.ndarray | None = None,
-               margin_db: float = KICK_CLEAR_DB) -> tuple[np.ndarray, dict]:
-    """``(audio with a kick that is heard, report)``. Under each hit the low end of the music (``audio`` less ``beat``) dips
-    to ``DIP_GAIN`` and a kick is added, raised until the low end on the hits stands out by ``margin_db``, never past the
-    input's peak or -1 dBFS. Nothing outside the hits changes and nothing moves off ``hits``. ``reached`` says whether the
-    margin was met. Loudness is left to the file's final levelling."""
+def clear_kick(audio: np.ndarray, rate: int, hits, beat_frames: float, *, beat: np.ndarray | None = None, fix=None,
+               target: dict | None = None) -> tuple[np.ndarray, dict]:
+    """``(audio with a kick that is heard, report)``. For what is missing (``fix``, else ``kick_missing``): the low end of
+    the music (``audio`` less ``beat``) dips to ``DIP_GAIN`` under each hit and a kick body is added for "low end"; a short
+    click is added for "attack". Each is raised until its band reaches ``target``, never past the input's peak or -1 dBFS.
+    Nothing outside the hits changes and nothing moves off ``hits``. ``reached`` says whether every target was met.
+    Loudness is left to the file's final levelling."""
     hits = np.sort(np.asarray(hits, int))
-    before = kick_standout_db(audio, rate, hits, beat_frames)
-    report = {"hits": len(hits), "before_db": before, "after_db": before, "reached": False, "body_gain": 0.0}
-    if before is None:
+    target = {**KICK_TARGET_DB, **(target or {})}
+    before = kick_reading(audio, rate, hits, beat_frames)
+    fix = kick_missing(before) if fix is None else list(fix)
+    report = {"hits": len(hits), "fixed": fix, "before": before, "after": before, "reached": False}
+    if before is None or not fix:
         return audio, report
-    music = audio - (0 if beat is None else beat)
+    body, click = _new_kick(rate)
     window = np.zeros(len(audio), np.float32)
     n, up, down = int(DIP_S * rate), max(int(0.005 * rate), 1), max(int(0.02 * rate), 1)
     shape = np.concatenate([np.linspace(0, 1, up), np.ones(max(n - up - down, 0)), np.linspace(1, 0, down)])
-    body, click = _new_kick(rate)
-    kick, lift = np.zeros(len(audio), np.float32), np.zeros(len(audio), np.float32)
+    kick, tick = np.zeros(len(audio), np.float32), np.zeros(len(audio), np.float32)
     for hit in hits[(hits >= 0) & (hits < len(audio))]:
-        for out, sound, start in ((window, shape, max(hit - up, 0)), (kick, body, hit), (lift, _CLICK * click, hit)):
-            piece = sound[:len(audio) - start]
-            out[start:start + len(piece)] = np.maximum(out[start:start + len(piece)], piece) if out is window \
-                else out[start:start + len(piece)] + piece
-    dipped = (audio - (1 - DIP_GAIN) * _low(music, rate) * window[:, None]).astype(np.float32)
+        start = max(hit - up, 0)
+        piece = shape[:len(audio) - start]
+        window[start:start + len(piece)] = np.maximum(window[start:start + len(piece)], piece)
+        for out, sound in ((kick, body), (tick, click)):
+            piece = sound[:len(audio) - hit]
+            out[hit:hit + len(piece)] += piece
+    base = audio
+    if "low end" in fix:
+        music = audio - (0 if beat is None else beat)
+        base = (audio - (1 - DIP_GAIN) * _band_of(music, rate, (30.0, 120.0)) * window[:, None]).astype(np.float32)
+    ceiling = max(float(np.abs(audio).max(initial=0)), CEILING)
 
-    def made(gain: float, sign: int = 1):
-        add = np.repeat((sign * gain * kick + lift)[:, None], audio.shape[1], axis=1).astype(np.float32)
-        out = dipped + _under_ceiling(dipped, add, rate)
-        return out, kick_standout_db(out, rate, hits, beat_frames)
+    def raised(under: np.ndarray, sound: np.ndarray, part: str, signs) -> np.ndarray:
+        def made(gain: float, sign: int):
+            add = np.repeat((sign * gain * sound)[:, None], audio.shape[1], axis=1).astype(np.float32)
+            out = under + _under_ceiling(under, add, rate, ceiling)
+            return out, kick_standout_db(out, rate, hits, beat_frames, part)
 
-    lo, hi = 0.0, 1.0
-    (out, after), sign = max(((made(hi, s), s) for s in (1, -1)), key=lambda x: x[0][1])   # the one that does not cancel
-    if after >= margin_db:
-        for _ in range(10):
-            mid = (lo + hi) / 2
-            trial, got = made(mid, sign)
-            if got >= margin_db:
-                hi, out, after = mid, trial, got
-            else:
-                lo = mid
-    return out, {**report, "after_db": after, "reached": bool(after >= margin_db), "body_gain": round(hi, 3)}
+        lo, hi = 0.0, 1.0
+        (out, got), sign = max(((made(hi, s), s) for s in signs), key=lambda x: x[0][1])     # the sign that does not cancel
+        if got >= target[part]:
+            for _ in range(8):
+                mid = (lo + hi) / 2
+                trial, value = made(mid, sign)
+                if value >= target[part]:
+                    hi, out = mid, trial
+                else:
+                    lo = mid
+        return out
+
+    out = base
+    if "low end" in fix:
+        out = raised(out, kick, "low end", (1, -1))
+    if "attack" in fix:
+        out = raised(out, tick, "attack", (1,))
+    after = kick_reading(out, rate, hits, beat_frames)
+    return out, {**report, "after": after, "reached": all(after[p] >= target[p] - 0.05 for p in fix)}
 
 
 # --------------------------------------------------------------------------- #

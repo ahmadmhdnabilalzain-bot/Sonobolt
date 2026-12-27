@@ -103,7 +103,7 @@ def test_the_ranking_decides_the_order_and_keeps_only_what_is_known():
 def test_no_answer_or_a_bad_one_falls_back_to_the_table(answer):
     _, record, asked = _run(ranking=answer, choices=["same"] * 4, heard=_refusal((2, "too_empty", 4)))
     assert record["ranking"]["source"] == "table" and record["ranking"]["why"]
-    assert asked["actions"] == ["add_beat"] and "within 7 requests" in record["capped"]
+    assert asked["actions"] == ["add_beat", "try_next_window"]
 
 
 def test_a_ranking_is_worked_down_and_a_passage_comes_round_again():
@@ -146,6 +146,11 @@ def test_the_answer_to_a_comparison_must_show_listening():
                 {"recording_1": "drums", "recording_2": "", "better": "same"}):
         with pytest.raises(ValueError):
             decide.read_choice(data(**bad))
+
+
+def test_an_accepted_song_stays_within_the_smaller_cap():
+    _, record, asked = _run(can=[decide.KICK, "add_beat"], choices=["same"] * 2, versions=("b",), plays=True)
+    assert asked["actions"] == [decide.KICK] and record["outcome"] == "kept"
 
 
 def test_every_action_offered_is_one_the_engine_plans():
@@ -226,8 +231,8 @@ def test_no_more_requests_than_the_cap_even_when_the_first_listen_is_retried(mon
     first = {**_version("a"), "edit": _edit()}
     _, record = decide.decide(first, groove_build.hear_edit, lambda a, v: {**first, "label": a},
                               offered=lambda v: CAN, rank=groove_build.rank_actions, compare=groove_build.compare_edits)
-    assert record["outcome"] == "undecided" and len(posts) <= decide.MAX_REQUESTS == 7
-    assert sum("sides" in s for s in record["steps"]) == 1 and "capped" in record
+    assert record["outcome"] == "undecided" and len(posts) <= decide.MAX_REFUSED == 9 and decide.MAX_REQUESTS == 7
+    assert sum("sides" in s for s in record["steps"]) == 2
 
 
 @pytest.mark.parametrize("status, reason, unmet, deliver", [

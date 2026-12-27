@@ -22,8 +22,8 @@ then read better and nothing new fails.
 
 So a wrong refusal costs requests and not the intro. Every step is written down with its reason and the pool entries.
 
-Requests: at most ``MAX_REQUESTS``: two to read and plan, the first listen (one retry), one ranking, two per comparison.
-An accepted song takes 3, with the kick comparison 5; after a refusal there is room for one comparison.
+Requests: at most ``MAX_REQUESTS`` for an accepted song and ``MAX_REFUSED`` for a refused one: two to read and plan, the first
+listen (one retry), one ranking, two per comparison. An accepted song takes 3, with the kick comparison 5.
 
 Limits: measured on files the owner judged (``docs/research/AI-EAR.md``), the question cannot judge one file alone (it refused
 5 of 10 rejected and 4 of 10 accepted ones); separate answers on two versions of a song, read as a choice, were right twice,
@@ -46,6 +46,7 @@ BOTHERS = 3            # a problem under this severity (1 to 5) starts no rebuil
 MAX_ENTRIES = 12       # pool entries the model may name, and that ``look_up`` may add
 MAX_POINTS = 5         # listening points of a plan
 MAX_REQUESTS = 7       # every request of one song's deciding step, retries included
+MAX_REFUSED = 9        # ... of a song whose first version was refused: room for two comparisons
 KINDS = ("abrupt_change", "cut_phrase", "phrase_out_of_step", "loop_obvious", "loop_seam", "voice_sudden", "voice_leak",
          "too_full", "too_empty", "energy_drop", "uneven", "off_beat", "muddy", "harsh", "bass_clash", "key_clash",
          "stray_sound", "dull", "effect_too_loud", "sounds_artificial")        # of ``knowledge.SYMPTOMS``
@@ -59,7 +60,7 @@ DOES = {
     "clean_vocal": "take the window with the least voice in it, built from separated stems without the vocal",
     "straight_shape": "lay the intro straight through, without the arranged build-up shape and its turns",
     "add_beat": "add a drum layer under the song's own groove",
-    "clear_kick": "make the made kick heard: a kick with a sharp attack, the song's low end dipped briefly under each hit",
+    "clear_kick": "make the made kick heard on a small speaker: a clear attack, and low end that stands out",
     "level_up": "raise the intro's level by one step of 1.5 dB",
     "level_down": "lower the intro's level by one step of 1.5 dB"}
 LEVEL = ("level_up", "level_down")                             # from a measurement only, never from the ear
@@ -349,8 +350,8 @@ def decide(first: dict, hear: Callable[[dict], Opinion], make: Callable[[str, di
         if not can:
             note["why"] = "nothing to rank"
             return []
-        if compare is not None and spent + 3 > MAX_REQUESTS:
-            note["why"] = f"no room for a ranking and a comparison within {MAX_REQUESTS} requests"
+        if compare is not None and spent + 3 > cap:
+            note["why"] = f"no room for a ranking and a comparison within {cap} requests"
             return []
         opened.update((e.id, e) for e in entries(heard, failed, styles=styles))
         record["knowledge"]["opened"] = list(opened)
@@ -404,8 +405,9 @@ def decide(first: dict, hear: Callable[[dict], Opinion], make: Callable[[str, di
         return keep("not_heard", f"kept the code's preference: {exc}")
     spent += int(heard.usage.get("calls") or 1)
     refused, built = heard.why, 0
+    cap = MAX_REQUESTS if heard.plays else MAX_REFUSED
     can = [a for a in offered(first) if a in DOES and a not in LEVEL] if rank is not None and offered is not None else []
-    if KICK in can and compare is not None and spent + 2 <= MAX_REQUESTS:
+    if KICK in can and compare is not None and spent + 2 <= cap:
         can.remove(KICK)                               # measured as masked: compared after the plan, whatever the verdict
         other = make(KICK, first)
         if other is not None:
@@ -426,8 +428,8 @@ def decide(first: dict, hear: Callable[[dict], Opinion], make: Callable[[str, di
     queue = list(dict.fromkeys([*chosen_by_model, OTHER_PASSAGE])) if chosen_by_model else actions(heard)
     while queue and built < MAX_VERSIONS:
         action = queue[0]
-        if compare is not None and spent + 2 > MAX_REQUESTS:
-            record["capped"] = f"no room for another comparison within {MAX_REQUESTS} requests"
+        if compare is not None and spent + 2 > cap:
+            record["capped"] = f"no room for another comparison within {cap} requests"
             break
         other = make(action, first)
         if other is None:

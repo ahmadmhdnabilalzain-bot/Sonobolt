@@ -100,3 +100,36 @@ points says they are poor stand-ins for a good intro.
 against half a beat later), 3.4 dB over all four beats. The reported 0.7 dB was not reproduced, and with the 4.4 dB
 threshold the action is **not offered for song 51**. It needs the script that measured 0.7 and 6.8. The action changes the
 intro only; the made kick under verse 1 stays as it is.
+
+## The kick measure, corrected (27 December, evening)
+
+The 0.7 and 6.8 dB above and in the first DJAI-528 row were measured wrongly; both are dropped. One method now: 60 ms windows
+after the hit against the same window half a beat later, on beats that carry a kick. Song 51 by it (finished file, beats 1
+and 3), with a floor 40 dB under the programme so that a faint onset against silence does not count: intro attack 6.4 dB,
+low 4.9; verse attack 0.6, low 5.3.
+
+| Reference (local, nothing sent) | Attack 1.5 to 5 kHz | Low 40 to 110 Hz |
+|---|---|---|
+| Song 41, own kick, full mix | 3.4 (1.3 to 10.7 by sixth) | 2.7 |
+| Song 11, own kick, full mix | -1.6 | 5.7 |
+| Synthetic kick, no click, over a sub | 0.1 | 1.9 to 7.8 |
+| Synthetic kick with a click, no hats | 10 to 28 | |
+
+Limits taken from the references: offered under 3.0 dB attack or 2.5 dB low; raised to 12 and 4.4. **These references do not
+call song 51's intro weak** (6.4, above both real songs' mixes), though the owner missed its kick and the trial read 17.5.
+Its verse (0.6) is weak, so the action is offered and mends the verse only: locally 0.6 to 10.4 dB (target 12 not quite
+met), low end unchanged, no file check failing. Not heard. One owner verdict cannot set the limit; more of
+his ears on kicks can.
+
+## Proposal: shorter than 170 to 320 s per song (not built)
+
+The time is three word requests to the same slow model. In order of expected gain for effort:
+
+1. **A smaller model names the entries.** Naming from one line each is a lookup; keep the large model for plan, ear and ranking.
+2. **Preselect from facts, keep the full list as an index.** Code sends the full lines only for entries whose stage, style and
+   symptoms fit the facts, and ids plus topic for the rest, so none is out of reach (DJAI-524) and the text shrinks.
+3. **One request for naming and planning**, sending the full text of the preselected entries at once.
+4. **Cache the catalogue prefix**, if the endpoint bills and reuses it (not checked for this endpoint). It mainly saves cost.
+5. **Cache the plan by facts**: songs with the same style, drum state and intro source share one reading of the pool.
+
+Measure first: time each request with its size on five synthetic cases; then 1 and 2, comparing the ids named against today's.
