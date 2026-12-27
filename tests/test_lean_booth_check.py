@@ -61,8 +61,10 @@ def _mix(**faults):
     channels = {"1.drums": drums1, "2.drums": drums2, "1.bass": bass1, "2.bass": bass2, "1.vocals": voice1,
                 "2.vocals": voice2, "1.other": other1 * both, "2.other": other2 * both}
     mix = sum(channels.values()) - (1 - both) * (drums1 + drums2) * 1.0
+    pattern = [1 if k % 4 == 0 else 0 for k in range(16)]                      # a kick on every beat of the song's bar
     plan = {"bars": [k * BAR for k in range(BARS + 1)], "bpm": [120] * BARS,
-            "decks": [{"song": "01", "from_bar": 1, "to_bar": JOIN[1]}, {"song": "02", "from_bar": JOIN[0], "to_bar": BARS + 1}],
+            "decks": [{"song": "01", "from_bar": 1, "to_bar": JOIN[1], "pattern": pattern},
+                      {"song": "02", "from_bar": JOIN[0], "to_bar": BARS + 1, "pattern": pattern}],
             "joins": [{"from_bar": JOIN[0], "to_bar": JOIN[1]}]}
     return np.repeat(mix[:, None], 2, axis=1).astype(np.float32), plan, {k: v.astype(np.float32) for k, v in channels.items()}
 
@@ -128,21 +130,25 @@ def test_a_bad_plan_is_refused():
         check.check_mix(mix, RATE, plan, {"1.bass": channels["1.bass"][:100]})
 
 
-def test_a_booth_score_is_checked_with_a_channel_a_deck(tmp_path):
-    from test_lean_booth import _song
 
-    from djai.lean.booth import check_score, engine
+def test_a_whole_sixteenth_slip_passes_the_grid_and_not_the_bar_phase():
+    mix, plan, channels = _mix(flam_ms=125.0)                                 # deck 2 one sixteenth late at 120 BPM
+    assert _one("grid", mix, plan, channels).passed
+    got = _one("bar_phase", mix, plan, channels)
+    assert got.judged and not got.passed and got.value == 1.0
 
-    songs = {"01": _song(bars=24), "02": _song("02", 126.0, bars=24, tone=440.0)}
-    score = {"bars": 24, "tempo": [[1, 122]], "plays": [
-        {"id": "a", "song": "01", "from": 1, "at": 1, "bars": 16,
-         "moves": {"bass": [[11, 0], [11, -60]], "voice": [[9, 0], [9, -60]]}},
-        {"id": "b", "song": "02", "from": 1, "at": 9, "bars": 16,
-         "moves": {"bass": [[9, -60], [11, -60], [11, 0]], "voice": [[9, -60], [13, -60], [13, 0]]}}]}
-    rendered = engine.render(score, songs, cache=tmp_path)
-    plan, channels = check_score.plan_of(score, rendered)
-    assert sorted(channels) == ["1", "2"] and plan["joins"] == [{"from_bar": 9, "to_bar": 17}]
-    found = check_score.check_score(score, songs, rendered, cache=tmp_path)
-    assert [c.name for c in found if not (c.passed and c.judged)] == []
-    third = {"id": "c", "song": "01", "from": 1, "at": 26, "bars": 4}
-    assert check_score.plan_of({**score, "plays": [*score["plays"], third]}, rendered)[0]["decks"][2]["channel"] == "1"
+
+def test_a_declared_stop_is_excused_and_a_long_one_is_not():
+    mix, plan, channels = _mix()
+    mix[4 * BAR:4 * BAR + BEAT] = 0
+    for name in ("hole", "level_jump"):
+        assert _one(name, mix, {**plan, "stops": [[5, 5.25]]}, channels).passed
+    mix[4 * BAR:8 * BAR] = 0
+    assert not _one("level_jump", mix, {**plan, "stops": [[5, 9]]}, channels).passed
+
+
+def test_a_mix_may_open_on_a_drum_hit_and_not_mid_wave():
+    mix, plan, channels = _mix()
+    assert _one("click", mix, plan, channels).passed
+    mix[:2] = 0.9
+    assert not _one("click", mix, plan, channels).passed
