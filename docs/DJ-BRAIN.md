@@ -42,10 +42,92 @@ This is our own reasoning where the entry says `judgement`; the owner's rows lea
 | 7 | **Effects** | tempo, lift, how the voice comes in, audibility | `effects`: effects | which riser or sweep, one or two bars | ends on 1; under the music; audible; no silence | which, and what it is for | Built as rules, sounds vary by preset. **Missing:** the DJ's choice |
 | 8 | **Scratch** | clean word or hit, key | `scratch`: scratching | nothing for customers | off until he approves a sound (438) | trials only | Built, off |
 | 9 | **Level and tone** | LUFS, true peak, bass and bands around each join | `mastering`, `mix`: levels | nothing about level. How far to dip a band | -14 LUFS, -1 dBTP, measured, never by ear | what stayed under the level and why | Built as rules |
-| 10 | **Check** | file checks, critic, bar-to-bar level | all stages: listening | what bothers, which version is better, one more try | a failed hard check; the DJ may not approve his own work alone (527) | what was heard, bar by bar, and what was changed | Critic and `ear_audit` built; the exam shows the ear cannot judge one file alone, only compare two. **Missing:** the reviewer agent |
+| 10 | **Check** | file checks, critic, bar-to-bar level | all stages: listening | what bothers, which version is better, one more try | a failed hard check; the DJ may not approve his own work alone (527) | what was heard, bar by bar, and what was changed | Critic and `ear_audit` built; the exam shows the ear cannot judge one file alone, only compare two. **Missing:** the reviewer, spec below |
 
-So today one decision of ten can reach the pool (4, on its branch), a second is written and paused (6), and the first three, where a
+So today one decision of ten can reach the pool (4, on its branch), a second is written and paused (6), nobody reviews them (10), and the first three, where a
 DJ's night is made, do not.
+
+## Two roles: the DJ and the reviewer (DJAI-527)
+
+| | The DJ | The reviewer |
+|---|---|---|
+| Does | reads the knowledge, decides, writes his reasons, compares his own versions by ear | hears the finished audio and names what is wrong: place, fault, how bad, entry ids |
+| Gets | facts, options, `knowledge.brief` | the audio, the measured facts, `knowledge.review_brief`: what to listen for, the owner's accepted and rejected cases |
+| Does not get | the reviewer's wording before he has decided | the DJ's reasons or choice, or which version is new, before his first verdict |
+| May | answer each point with a fix or a reason | ask for a fix, at most two rounds |
+| May not | approve his own work alone | block by a lone opinion |
+
+Both stand under the measured checks: neither can pass a file that fails a hard one, and neither can fail one on level (DJAI-499).
+
+**How far the reviewer can be trusted today: hardly.** Measured on files the owner judged (`docs/research/AI-EAR.md`): one file
+alone, 5 of 10 rejected and 4 of 10 accepted ones refused, a coin; two versions of one song, 2 right, 3 undecided, 0 wrong. So he
+always compares, and an opinion is a request for another version, not a verdict.
+
+**No new field in the pool.** Every entry already serves both: `do` is for making, `listen_for` and `cases` are for reviewing, and the topic
+`listening` is how to review.
+
+### What happens at the end
+
+| Case | Result |
+|---|---|
+| A hard check still fails after the rebuilds | `hold`: not delivered. The app's jobs have this status already (`review`, `held`). By DJAI-510 nobody waits at the other end, so a hold is a defect to fix, not a routine |
+| Checks pass, the reviewer names nothing at severity 3 or more | `ok` |
+| Checks pass, a fault was named and a new version won in both orders | `ok`, the new version |
+| Checks pass, a fault was named, no version did better, or the two do not agree after two rounds | `ok_with_note`: the version with the better checks goes out, the first one on a tie; both views are written down |
+| The reviewer could not hear it | `ok_with_note`, "not reviewed" |
+
+## Build spec: the reviewer
+
+For one Sonnet session. It adds a voice to what exists; it replaces nothing.
+
+**What exists and is used:** `ears.critique` (measured findings, score, `blocking`), `ears/transition_judge.py` (each join rated from numbers),
+`file_check` and `grid_view`, `ear_audit.sending_allowed`, `ask_gemini` and `wav_bytes`, `ear_audit.verify` (one intro file, each claim checked
+by code), `revise_loop` (renders again from the critic's findings and keeps the better round), `listener/repair.py` (renders a weak join
+with other shapes, off), `dj_mind.join_clip`, `pair_wav` and the two-order comparison, `tools/qa/verdict_exam.py`.
+
+New file `src/djai/lean/reviewer.py`, tests `tests/test_lean_reviewer.py`:
+
+* `Case(audio, rate, facts, bars, styles, stage, against)`: a clip of at most 40 s. `against` is what it is compared with, in this order: the
+  previous version of the same file or join; an accepted reference of the same kind, given by the caller from a private folder; else `None`.
+* `Fault(bar, what, severity, symptom, entries)`, severity 1 to 5, symptom from `knowledge.SYMPTOMS`, entries the ids he names.
+* `first_verdict(case, ask) -> Verdict`: one request. The clip (the pair joined with a silence when `against` exists), the facts, one line per
+  symptom, and `review_brief` of `look_up(stage, measured symptoms, 8, styles=...)`. Never the DJ's reasons or choice: `Case` has no field for
+  them, so they cannot leak. He describes each bar first, then the faults, then which of the two he would play. Ids not in the pool go
+  to `invented`; a fault without a usable bar is dropped.
+* `confirm(case, fault, ask) -> bool`: only with `against`: the pair again in the other order. A preference counts when both orders agree.
+  Claims code can measure go through the checks first (`ears` findings at that join; for an intro `ear_audit.check`); a claim the numbers
+  contradict is `disputed` and asks for nothing.
+* `answer(faults, rebuild) -> list[dict]`: the DJ's side. `rebuild(fault)` returns a new version or a reason why not. For an intro it is
+  `groove_build.Rebuilder` through `decide.ACTIONS`; for a join the next candidate of `dj_mind.candidates`. First mixes: only the details of the regular transition.
+* `review(case, rebuild, ask, checks) -> dict`: at most `ROUNDS = 2`. `{"end": "ok" | "ok_with_note" | "hold", "version", "rounds": [{"faults", "answers",
+  "preferred"}], "disputed", "invented", "requests", "why"}`. The DJ's reasons are added to the record after the first verdict.
+
+**Model.** The DJ uses `ear_audit.MODEL`, `gemini-4-neon`. The code notes two that were compared by name: neon caught a doubled kick in 3 of 5
+clips, `gemini-4-helium` in 0 of 4, at about a third of the price. The reviewer should be another model, so that both do not share one
+blind spot, but helium has not earned it. Make the model a setting (`DJAI_REVIEWER_MODEL`, default neon), and let the exam choose.
+`docs/research/AI-EAR.md` warns that nine different models gave about two independent votes: another model is not a second pair of ears by itself.
+
+**Requests.** At most 6 for an intro or a join, 30 for a mix together with `dj_mind`; review the joins with the lowest `transition_judge` rating first.
+
+**Fallbacks.** Not allowed to send, no answer, bad JSON, budget spent: `ok_with_note`, "not reviewed", and the measured checks decide alone. A failed rebuild
+keeps the version there was. The reviewer never raises into the build.
+
+**Where it plugs in.** After `decide.decide` in `groove_build.build_song(..., review=False)` and after `dj_mind.think` in the mix command (`--review`). Both off by
+default, off in production until the legal texts allow sending audio (`sending_allowed`).
+
+**Tests** (no network): no word of the DJ's reasons in the first prompt; `do` texts are not in it either; a failed hard check ends in `hold` whatever he
+says; a lone opinion never ends in `hold`; a preference in one order only changes nothing; a claim the numbers contradict asks for no rebuild; two
+rounds at most and the request limit; each row of the table above; invented ids recorded; every fallback.
+
+**The exam, before it counts.** Add judges `dj` and `dj+reviewer` to `tools/qa/verdict_exam.py` beside `checks` and `ear`:
+
+1. Freeze both prompts first. Leave out songs whose case text is in the pool, or remove their `cases` from the brief: otherwise he reads the answer.
+2. Score on the owner's verdicts: rejected files caught, accepted files passed, balanced accuracy, next to "pass everything" and "checks alone".
+   For pairs (rejected version against accepted version of one song): right in both orders, undecided, wrong.
+3. Trust `dj+reviewer` more than `dj` only if, on the same files, those that change verdict change to the right side at least 6 to 0 or 8 to 1.
+   With about 10 rejected files a real claim is out of reach; around 18 to 37 are needed. Until then every end says "not proven".
+4. There are no verdicts on joins at all yet. The first mixes he hears are the first ones.
+Running it sends his files out and costs money (about US$0.10 to 0.70 a question): the coordinator decides when.
 
 ## Build spec: the DJ orders the set
 
@@ -153,4 +235,3 @@ the solver's order and the DJ's by which one he prefers, without telling him whi
 | 6 | `dj_mind.think(..., regular_only=True)`: only `md.REGULAR` is a candidate wherever `long_blend` is not refused; the pool is still read and recorded; default on until he approves another. Test: no other name is ever chosen, and a refused blend still takes the rulebook's cut | the chooser's pick |
 | 5 | When the chorus map is unsure, offer the two nearest phrase lines whose voice has finished; the DJ picks by entries `songs.section-names-are-guesses` and `transitions.leave-in-chorus-two` | today's bar |
 | 7 | The DJ picks among `groove_finish.RISER_PRESETS` (today a seed does), not the one used at the join before | the preset of today |
-| 10 | The reviewer: `review.py`, hears the finished join first, names bar and symptom, then opens entries with `look_up`, then reads the DJ's reasons; it may ask for one rebuild and never approves a failed check. Measure it on the owner's verdicts before it counts | the DJ's version, marked "not reviewed" |

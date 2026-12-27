@@ -155,3 +155,11 @@ def brief(entries: list[Entry]) -> str:
         f"[{e.id}] ({e.basis}; {e.source})\nWhen: {e.when}" + (f"\nUnless: {e.unless}" if e.unless else "")
         + f"\nDo: {e.do}\nBecause: {e.because}\nListen for: {e.listen_for}"
         + "".join(f"\nCase: {c}" for c in e.cases) for e in entries)
+
+
+def review_brief(entries: list[Entry]) -> str:
+    """The entries as the reviewer gets them (DJAI-527): what to listen for and what the owner accepted or rejected, without
+    ``do``, so that he judges what is heard and does not check whether advice was followed."""
+    return "\n\n".join(
+        f"[{e.id}] ({e.basis})\nWhen: {e.when}" + (f"\nNo fault when: {e.unless}" if e.unless else "")
+        + f"\nListen for: {e.listen_for}" + "".join(f"\nCase: {c}" for c in e.cases) for e in entries)

@@ -75,6 +75,12 @@ def test_the_brief_names_each_entry_and_how_it_is_known():
     assert "[intros.melody-leaves-room] (owner; DJAI-505 and DJAI-013)" in text and "Unless:" in text
 
 
+def test_the_reviewer_gets_what_to_listen_for_and_the_cases_not_what_was_to_be_done():
+    entry = kn.entries(["scratching.level"])[0][0]
+    text = kn.review_brief([entry])
+    assert entry.listen_for in text and entry.cases[0] in text and entry.unless in text and entry.do not in text
+
+
 def test_catalogue_puts_every_entry_in_reach():
     whole = kn.catalogue()
     assert all(f"[{e.id}]" in whole for e in kn.pool())
