@@ -615,3 +615,4 @@ Includes track analysis.
 - [ ] DJAI-548 Owner, 27 Dec: too early for mixing; first the agent himself, then intros.
 - [ ] DJAI-549 Owner, 27 Dec: no room for faults; every step proven before the next one starts.
 - [ ] DJAI-550 Owner, 27 Dec: the tools the agent needs to carry out what he knows.
+- [ ] DJAI-551 Owner, 27 Dec: the agent himself says what he needs from the engine (asked; matching with the engine open).
