@@ -12,6 +12,9 @@ from .section_witnesses import part_features
 KINDS = ("intro", "verse", "pre_chorus", "chorus", "post_chorus", "bridge", "build", "drop", "breakdown",
          "instrumental", "outro")
 NEEDS_WORDS = ("verse", "pre_chorus", "chorus", "post_chorus", "bridge", "instrumental")
+# The only kinds the finder claims. Others reached the naming precision on neither labelling of the held-out songs
+# (intro 0.93 / 0.90; outro 0.67 / 0.70; drop 0.50): they are a guess, said apart.
+CLAIMED = ("intro",)
 MAX_BARS = 32
 MIN_BARS = 2
 NEAR = 7                    # bars: how far apart two bars of one part are compared
@@ -114,6 +117,11 @@ def part_odds(seen: dict, bounds: list[int], weights: dict) -> np.ndarray:
     return np.exp(_log_softmax(x @ np.asarray(weights["part"]).T + np.asarray(weights["part_bias"])))
 
 
+def letter(kind: str) -> str:
+    """The letter of an unnamed part: one per kind leant to, so parts believed alike stay together."""
+    return chr(ord("a") + KINDS.index(kind))
+
+
 def name_parts(odds: np.ndarray, at_least: dict, *, words: bool) -> list[str]:
     """The likeliest kind of each part where it is likely enough to be named, else ``not_sure:<letter>`` (one letter
     per likeliest kind, so parts believed alike stay together). Without words no kind of the song form is named."""
@@ -122,7 +130,7 @@ def name_parts(odds: np.ndarray, at_least: dict, *, words: bool) -> list[str]:
         best = int(np.argmax(row))
         kind = KINDS[best]
         named = row[best] >= at_least.get(kind, 2.0) and (words or kind not in NEEDS_WORDS)
-        out.append(kind if named else f"not_sure:{chr(ord('a') + best)}")
+        out.append(kind if named else f"not_sure:{letter(kind)}")
     return out
 
 
@@ -140,11 +148,19 @@ def name_drops(seen: dict, bounds: list[int], names: list[str]) -> list[str]:
     return out
 
 
-def decide(seen: dict, weights: dict) -> tuple[list[int], list[str]]:
-    """``(bar lines, the name of each part between them)``."""
+def decide(seen: dict, weights: dict) -> tuple[list[int], list[str], list[str]]:
+    """``(bar lines, the label of each part between them, the best guess of each)``. A label is a claim: a kind in
+    ``CLAIMED`` or ``not_sure:<letter>``. The guess is the kind the model or the drop rule leans to; it is no claim."""
     bounds = bounds_for(seen, weights)
-    names = name_parts(part_odds(seen, bounds, weights), weights["name_at"], words=seen["has_words"])
-    return join_ends(bounds, name_drops(seen, bounds, names))
+    odds = part_odds(seen, bounds, weights)
+    names = name_parts(odds, weights["name_at"], words=seen["has_words"])
+    names = name_drops(seen, bounds, names)
+    guesses = [KINDS[int(np.argmax(row))] if x.startswith("not_sure") else x for row, x in zip(odds, names)]
+    keep = join_ends(list(range(len(names) + 1)), names)[0][:-1]        # which parts stay when the ends are joined
+    bounds = [bounds[i] for i in keep] + [bounds[-1]]
+    guesses = [guesses[i] for i in keep]
+    labels = [g if names[i] == g and g in CLAIMED else f"not_sure:{letter(g)}" for i, g in zip(keep, guesses)]
+    return bounds, labels, guesses
 
 
 def join_ends(bounds: list[int], labels: list[str]) -> tuple[list[int], list[str]]:

@@ -4,6 +4,9 @@ Step 1 of the task (27 Dec 2026). Data, not instructions. Licence readings are p
 
 ## Result in short
 
+**Since (27 Dec): the finder is measured on the owner's songs.** Held-out boundaries pass the mark, grouping does not, and
+only `intro` is claimed: see "The finder" below. The survey here is of public sets.
+
 **No real song with section labels was found that we may use freely in a paid product, for testing or training.** Every
 real set is non-commercial, ships labels without audio, or ships audio of commercial songs under a tag that cannot license
 it. So there is no score on real songs, and whether to test on a non-commercial set is the owner's decision.
@@ -145,7 +148,7 @@ other at HR.5F 0.79, PWF 0.84, Sf 0.87.
 | now, known grid and stems | 0.633 / 0.606 | 0.752 / 0.722 | 0.641 / 0.608 | 0.702 / 0.675 |
 | pass mark | 0.660 | | 0.738 | 0.769 |
 
-**The pass mark is not reached.** Only intro and outro reached the naming precision (A 0.99 and 0.82, B 0.85 and 0.87,
+**On development songs the pass mark is not reached.** Only intro and outro reached the naming precision (A 0.99 and 0.82, B 0.85 and 0.87,
 recall about 0.5); no verse, chorus or other kind did. The likeliest kind, which the finder does not claim, was right for
 chorus at precision 0.66 / 0.63 (recall 0.79 / 0.73) and verse 0.47 / 0.52. PWF and Sf above count parts that are
 `not_sure` with the same letter as one group.
@@ -159,3 +162,33 @@ Limits of these figures:
 - 7 of the songs are Arabic, 8 English, 1 Spanish; all from one library.
 - On the synthetic test song of the unit tests the new finder misses boundaries between verse, pre-chorus and chorus
   that the first one found: its weights come from real songs.
+
+With only `intro` claimed, the last dev row (grid and stems) reads PWF 0.633 / 0.611 and Sf 0.691 / 0.673; HR.5F and
+HR3F are the same.
+
+### Held-out half, 27 Dec 2026 (14 songs, both labellings A / B)
+
+Scored by somebody other than the finder's author. The half has now been looked at twice, so **the next claim needs
+fresh songs**: a figure from these 14 after any further change is not held-out.
+
+| Measure | A | B | Mark | Result |
+|---|---|---|---|---|
+| HR.5F | 0.675 | 0.667 | 0.660 | pass |
+| HR3F | 0.730 | 0.717 | none | |
+| PWF | 0.620 | 0.617 | 0.738 | fail |
+| Sf | 0.686 | 0.689 | 0.769 | fail |
+
+| By language | HR.5F |
+|---|---|
+| Arabic | 0.62 |
+| English (A / B) | 0.71 / 0.70 |
+
+| Named kind, precision (A / B) | Held-out | Now |
+|---|---|---|
+| intro | 0.93 / 0.90 | claimed |
+| outro | 0.67 / 0.70 | `not_sure` |
+| drop | 0.50 | `not_sure` |
+
+After this result only `intro` is claimed; the kind the finder leans to for any other part is a guess, printed apart
+(`guess_not_claimed`). Boundaries are unchanged by that. PWF and Sf above were measured before it; parts now share a
+letter by their guess alone, so those two were not measured again on the held-out half.

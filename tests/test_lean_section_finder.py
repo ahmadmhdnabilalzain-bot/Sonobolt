@@ -68,13 +68,16 @@ def song():
     return _song()
 
 
-def test_with_words_intro_and_outro_are_named_and_the_later_choruses_judged_chorus(song):
+def test_only_intro_is_claimed_and_the_rest_is_a_guess_kept_apart(song):
     # the weights come from real songs: on this synthetic one verse, pre-chorus and the first chorus are not split
     audio, downbeats, words, truth = song
     parts = sf.find(audio, RATE, downbeats, words)
-    chorus = f"not_sure:{chr(ord('a') + model.KINDS.index('chorus'))}"
-    assert _label_at(parts, 3.0) == "intro" and _label_at(parts, truth[-1][0] + 3.0) == "outro"
-    assert [_label_at(parts, start + 3.0) for start, kind in truth if kind == "chorus"][1:] == [chorus, chorus]
+    at = lambda t: next(p for p in parts if p["start_s"] <= t < p["end_s"])          # noqa: E731
+    assert at(3.0)["label"] == "intro" and at(truth[-1][0] + 3.0)["guess"] == "outro"
+    later = [at(start + 3.0) for start, kind in truth if kind == "chorus"][1:]
+    assert [p["guess"] for p in later] == ["chorus", "chorus"]
+    assert {p["label"] for p in later} == {f"not_sure:{model.letter('chorus')}"}
+    assert all(p["label"] == "intro" or p["label"] == f"not_sure:{model.letter(p['guess'])}" for p in parts)
     assert parts[0]["start_s"] == 0.0 and parts[-1]["end_s"] == pytest.approx(len(audio) / RATE)
     assert all(a["end_s"] == b["start_s"] for a, b in zip(parts, parts[1:]))
 
@@ -199,6 +202,7 @@ def test_the_command_writes_answers_the_scorer_reads(tmp_path, monkeypatch, caps
     assert sf.main([str(tmp_path / "001.wav")]) == 0
     rows = list(csv.DictReader(io.StringIO(capsys.readouterr().out)))
     assert rows[0]["track_id"] == "001" and rows[-1]["label"] == "end"
+    assert {r["label"].split(":")[0] for r in rows} <= {"intro", "not_sure", "end"} and "guess_not_claimed" in rows[0]
     from tools.analysis import sections_score as ss
     (tmp_path / "answers.csv").write_text("track_id,start_s,label\n" + "".join(
         f"{r['track_id']},{r['start_s']},{r['label']}\n" for r in rows), encoding="utf-8")
@@ -219,4 +223,5 @@ def test_a_bass_return_after_a_roll_is_a_drop():
     bars = [bar(0.3, 4, 0.0)] * 16 + [bar(0.0, 4 * (k // 2 + 1), 0.005 * k) for k in range(8)] + [bar(0.3, 4, 0.0)] * 16
     audio = np.concatenate(bars).astype(np.float32)
     parts = sf.find(audio, RATE, np.arange(40) * BAR)
-    assert _label_at(parts, 24 * BAR + 1.0) == "drop"
+    drop = next(p for p in parts if p["start_s"] <= 24 * BAR + 1.0 < p["end_s"])
+    assert drop["guess"] == "drop" and drop["label"] == f"not_sure:{model.letter('drop')}"
