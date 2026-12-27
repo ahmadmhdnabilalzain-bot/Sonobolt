@@ -14,7 +14,6 @@ from djai.lean import audio_io, setplan
 from djai.lean.analyze import choose_tempo_level, SAMPLE_RATE
 from djai.lean.grid import build_grid, estimate_beats
 
-ROOT = Path(sys.argv[1]); DATA = ROOT / "data"
 
 def varint(b, i):
     n = s = 0
@@ -34,10 +33,10 @@ def fields(b):
         else: v, i = b[i:i+4], i + 4
         yield t >> 3, v
 
-def mixxx_rows():
+def mixxx_rows(db):
     q = ("select l.location, x.bpm, x.key, x.beats, x.beats_version, x.samplerate from library x "
          "join track_locations l on l.id = x.location")
-    return {Path(r[0]).name: r[1:] for r in sqlite3.connect(ROOT / "mx/settings/mixxxdb.sqlite").execute(q)}
+    return {Path(r[0]).name: r[1:] for r in sqlite3.connect(db).execute(q)}
 
 def mixxx_pred(row, duration):
     bpm, key, blob, version, rate = row
@@ -69,24 +68,30 @@ def engine_pred(path, duration):
         key = f"{key} {est['mode']}"
     return {"bpm": bpm, "beats": beats, "downbeats": down, "key": key}, est
 
-mx = mixxx_rows()
-rows = {}
-for f in sorted(glob.glob(str(DATA / "cases/*/*.json"))):
-    case = json.load(open(f)); path = DATA / case["audio"]; dur = case["duration_s"]
-    name = f"{case['dataset']}--{path.name}"
-    m = mixxx_pred(mx[name], dur)
-    e, est = engine_pred(path, dur)
-    if not rows: print("key estimate:", sorted(est), "->", e["key"], "| truth", case.get("key"), "| mixxx", m["key"], flush=True)
-    rows[name] = {"dataset": case["dataset"], "split": case["split"],
-                  "mixxx": S.score(case, m, {"bpm", "beats", "key"}),
-                  "engine": S.score(case, e, {"bpm", "beats", "downbeats", "key"})}
-(ROOT / "cmpwork/compare.json").write_text(json.dumps(rows, indent=1))
-for ds in ("synth_hard", "groove", "all"):
-    sel = [r for r in rows.values() if ds in ("all", r["dataset"])]
-    for split in (None, "heldout"):
-        s = [r for r in sel if split in (None, r["split"])]
-        a, b = S.aggregate([r["engine"] for r in s]), S.aggregate([r["mixxx"] for r in s])
-        print(f"== {ds} {split or 'all'} ({len(s)} files): metric engine / mixxx (n)")
-        for k in a:
-            fmt = lambda x: "-" if x is None or x["value"] is None else (f"{x['value']:.1f} ms" if k.endswith("_ms") else f"{100*x['value']:.1f}")
-            print(f"  {k:18} {fmt(a[k]):>9} / {fmt(b.get(k)):>9}  ({a[k]['n']})")
+def main(root: Path):
+    DATA = root / "data"
+    mx = mixxx_rows(root / "mx/settings/mixxxdb.sqlite")
+    rows = {}
+    for f in sorted(glob.glob(str(DATA / "cases/*/*.json"))):
+        case = json.load(open(f)); path = DATA / case["audio"]; dur = case["duration_s"]
+        name = f"{case['dataset']}--{path.name}"
+        m = mixxx_pred(mx[name], dur)
+        e, est = engine_pred(path, dur)
+        if not rows: print("key estimate:", sorted(est), "->", e["key"], "| truth", case.get("key"), "| mixxx", m["key"], flush=True)
+        rows[name] = {"dataset": case["dataset"], "split": case["split"],
+                      "mixxx": S.score(case, m, {"bpm", "beats", "key"}),
+                      "engine": S.score(case, e, {"bpm", "beats", "downbeats", "key"})}
+    (root / "cmpwork/compare.json").write_text(json.dumps(rows, indent=1))
+    for ds in ("synth_hard", "groove", "all"):
+        sel = [r for r in rows.values() if ds in ("all", r["dataset"])]
+        for split in (None, "heldout"):
+            s = [r for r in sel if split in (None, r["split"])]
+            a, b = S.aggregate([r["engine"] for r in s]), S.aggregate([r["mixxx"] for r in s])
+            print(f"== {ds} {split or 'all'} ({len(s)} files): metric engine / mixxx (n)")
+            for k in a:
+                fmt = lambda x: "-" if x is None or x["value"] is None else (f"{x['value']:.1f} ms" if k.endswith("_ms") else f"{100*x['value']:.1f}")
+                print(f"  {k:18} {fmt(a[k]):>9} / {fmt(b.get(k)):>9}  ({a[k]['n']})")
+
+
+if __name__ == "__main__":
+    main(Path(sys.argv[1]))
