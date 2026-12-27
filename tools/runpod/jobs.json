@@ -877,6 +877,51 @@
    ],
    "takes_songs": true,
    "inputs_required": true
+  },
+  "words-batch": {
+   "_note": "Word times for the songs' vocal stems (tools/runpod/words). Input: only vocals.flac out of each NN-*.zip of the private stems release (the runner unpacks; titles never reach the pod or the log). Input `songs` = order numbers (empty = all), `version` = turbo (faster-whisper large-v3-turbo, the engine's transcriber, float16 on the GPU). Output NN-words.json and batch.json (done, failed, remaining, seconds) to the private draft release djai-private-words-batch-turbo-<UTC date>; words are lyrics: never Git, never the artifact. Times are on the original song's clock. COST NOT MEASURED: estimate 30 songs in 10-20 pod minutes, US$0.05-0.20; dispatch with max_usd 0.50. Re-dispatch with `songs` = remaining+failed.",
+   "entry": "tools/runpod/words/words.sh",
+   "ship": [
+    "constraints-lean.txt",
+    "src/djai/__init__.py",
+    "src/djai/lean",
+    "tools/runpod/words"
+   ],
+   "image": "runpod/pytorch:1.6.0-cu1281-torch2130-ubuntu2204",
+   "gpus": [
+    "NVIDIA RTX A4000",
+    "NVIDIA RTX 4000 Ada Generation",
+    "NVIDIA RTX A4500",
+    "NVIDIA RTX A5000",
+    "NVIDIA GeForce RTX 3090",
+    "NVIDIA L4"
+   ],
+   "min_vram_gb": 16,
+   "max_price_per_hr": 0.7,
+   "disk_gb": 30,
+   "max_hours": 1.0,
+   "inputs": {
+    "release": "djai-private-stems-batch-cascade-20261204",
+    "patterns": [
+     "batch__*.zip"
+    ],
+    "member": "vocals.flac"
+   },
+   "weights_release": null,
+   "run_order": 0,
+   "est_usd_low": 0.05,
+   "est_usd_high": 0.2,
+   "dispatch_max_usd": 0.5,
+   "versions": [
+    "turbo"
+   ],
+   "listen_release_prefix": "djai-private-words-batch",
+   "listen_globs": [
+    "*-words.json",
+    "batch.json"
+   ],
+   "takes_songs": true,
+   "inputs_required": true
   }
  }
 }

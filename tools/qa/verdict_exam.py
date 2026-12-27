@@ -11,8 +11,7 @@ then also compared with each rejected one, both ways round. A judge is right whe
 ``ear`` is the listening model, which sends audio out and costs money. So do ``dj``, the DJ's own question on the file
 (``decide.QUESTION``), ``reviewer``, the reviewer's first verdict alone, and ``dj+reviewer`` (DJAI-527): both; the file
 passes when the DJ would play it and the reviewer names no fault at severity 3 or more that the numbers leave standing.
-``dj+reviewer`` also reports the two apart, at no further request, so that one does not hide the other. ``--references``
-gives the reviewer an accepted recording to compare with, never one of the files under test. That rule
+``dj+reviewer`` also reports the two apart, at no further request, so that one does not hide the other. That rule
 is the exam's: in a build the reviewer cannot fail a file, it asks for another version. The reviewer's brief goes without
 the owner's cases, which would hand him the answer. Entry texts written from these very files may still help him: leave
 such songs out with ``--only``.
@@ -37,8 +36,6 @@ from functools import cache
 from pathlib import Path
 
 ACCEPTED, REJECTED = "accepted", "rejected"
-REFERENCES: Path | None = None     # ``--references``, set by ``main``
-UNDER_TEST: tuple = ()             # the manifest's files: never a reference
 NOT_BY_EAR = {"loudness"}      # he does not judge it (DJAI-499), and the older files were made before that step
 
 
@@ -126,14 +123,13 @@ def judge_by_dj(case: Case) -> dict:
 
 
 def _review_case(case: Case, against: Case | None = None):
-    """The case as the reviewer gets it: against another version, else an accepted reference, else nothing."""
+    """The case as the reviewer gets it: against another version of the song, else alone."""
     from djai.lean import decide, reviewer
 
     x, rate, _ = _clip(case)
     facts = {"bpm": case.bpm, "intro bars": case.intro_bars, "bar length": f"{240.0 / case.bpm:.2f} s"}
-    heard = reviewer.Case(x, rate, facts, case.intro_bars + decide.SONG_BARS,
-                          against=None if against is None else _clip(against)[0])
-    return heard if against is not None else reviewer.against_reference(heard, REFERENCES, exclude=UNDER_TEST)
+    return reviewer.Case(x, rate, facts, case.intro_bars + decide.SONG_BARS,
+                         against=None if against is None else _clip(against)[0])
 
 
 def _verdict(case: Case, against: Case | None = None, position: int | None = None):
@@ -156,7 +152,7 @@ def judge_by_reviewer(case: Case) -> dict:
     faults = [f for f in seen.faults if f.severity >= reviewer.BOTHERS and reviewer.intro_claim(heard, f) is not False]
     return {"passes": not faults, "why": [f"bar {f.bar}: {f.what} ({f.severity}/5)" for f in faults],
             "faults": len(faults), "invented": list(seen.invented), "bars": list(seen.bars),
-            "evidence": reviewer.SINGLE_FILE if heard.against is None else "compared with an accepted recording"}
+            "evidence": reviewer.SINGLE_FILE}
 
 
 def judge_by_both(case: Case) -> dict:
@@ -329,20 +325,13 @@ def main(argv: list[str] | None = None) -> int:
                     help="all but checks ask the listening model (sends audio out, costs money)")
     ap.add_argument("--plan", action="store_true", help="say which files and how many requests, send nothing")
     ap.add_argument("--only", nargs="+", metavar="ID")
-    ap.add_argument("--references", type=Path, help="private folder of accepted recordings for the reviewer (outside Git)")
     ap.add_argument("--make-manifest", type=Path, metavar="VERDICTS.csv", help="write MANIFEST from verdicts, then stop")
     ap.add_argument("--builds", type=Path, nargs="+", default=[], help="with --make-manifest: where the files were built")
     args = ap.parse_args(argv)
     if args.make_manifest:
         print(f"{make_manifest(args.make_manifest, args.builds, args.manifest)} rows written")
         return 0
-    global REFERENCES, UNDER_TEST
     cases = [c for c in read_manifest(args.manifest) if not args.only or c.id in args.only]
-    if args.references:
-        from djai.lean import reviewer
-        if why := reviewer.references_problem(args.references):
-            ap.error(why)
-    REFERENCES, UNDER_TEST = args.references, tuple(c.file for c in cases)
     if "dj+reviewer" in args.judge:                    # the two apart as well; their answers are kept, so no new request
         args.judge = list(dict.fromkeys(("dj", "reviewer", *args.judge)))
     if args.plan:

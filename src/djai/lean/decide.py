@@ -61,6 +61,8 @@ DOES = {
     "straight_shape": "lay the intro straight through, without the arranged build-up shape and its turns",
     "add_beat": "add a drum layer under the song's own groove",
     "clear_kick": "make the made kick heard on a small speaker: a clear attack, and low end that stands out",
+    "thin_melody_more": "thin this song's intro melody one step further, so another record fits over it",
+    "thin_melody_less": "give this song's intro melody back one step",
     "level_up": "raise the intro's level by one step of 1.5 dB",
     "level_down": "lower the intro's level by one step of 1.5 dB"}
 LEVEL = ("level_up", "level_down")                             # from a measurement only, never from the ear
