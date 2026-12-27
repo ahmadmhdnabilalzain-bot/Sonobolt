@@ -844,9 +844,12 @@ def built_facts(song: Song, best: dict) -> dict:
                                                                                     if c.why.startswith("Warning:")]}
 
 
-def entry_facts(song: Song, bar: int, built: dict | None, *, n_bars: int = N_BARS, seed: int = 0) -> dict:
+def entry_facts(song: Song, bar: int, built: dict | None, *, n_bars: int = N_BARS, seed: int = 0,
+                engine_bar: int | None = None) -> dict:
     """Whether the song may be entered on ``bar`` (from 1): the engine's intro is built in front of it (or ``built``,
-    what that build measured) and takes every check of any build. A check not judged is named, never counted as passed."""
+    what that build measured) and takes every check of any build. A check not judged is named, never counted as passed.
+    On a sung song no bar after ``engine_bar`` is usable, whatever the checks say: the engine enters on the first sung
+    phrase, and ``lyric_before_entry`` only runs where lyrics were matched."""
     if built is None:
         try:
             best, _, _ = best_edit(song, [], n_bars=n_bars, seed=seed, intro={"entry_bar": bar - 1})
@@ -856,8 +859,12 @@ def entry_facts(song: Song, bar: int, built: dict | None, *, n_bars: int = N_BAR
     else:
         checks = built["checks"]
     failed = [c for c in checks if c.judged and not c.passed]
-    return {"usable": not failed, "failed": [c.name for c in failed],
-            "not_judged": [c.name for c in checks if not c.judged], "reasons": [f"{c.name}: {c.why}" for c in failed]}
+    names, reasons = [c.name for c in failed], [f"{c.name}: {c.why}" for c in failed]
+    if engine_bar is not None and bar > engine_bar and best["sung"][1] is not None:
+        names.append("singing_started")
+        reasons.append(f"singing_started: the song is already singing from bar {engine_bar}, the engine's entry")
+    return {"usable": not names, "failed": names, "not_judged": [c.name for c in checks if not c.judged],
+            "reasons": reasons}
 
 
 def build_choice(song_path, stems_dir, out_dir, listing: list[dict], candidate_id: int, *, beat: str = "auto",
@@ -1812,7 +1819,7 @@ def _build(
         engine.update(entry_facts(song, engine["bar"], default))
         for other in others:                              # every phrase bar, each through the same checks
             with _stage(trace, f"entry:{other['bar']}") as line:
-                other.update(entry_facts(song, other["bar"], None, n_bars=n_bars, seed=seed))
+                other.update(entry_facts(song, other["bar"], None, n_bars=n_bars, seed=seed, engine_bar=engine["bar"]))
                 line.update(decision="usable" if other["usable"] else f"failed {other['failed']}", reason=None)
         rep.update(status="listed", reason=None)
         return
