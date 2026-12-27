@@ -126,6 +126,24 @@ def look_up(stage: str, symptoms=(), limit: int = 12, *, styles=()) -> list[Entr
     return [e for _, e in sorted(found, key=lambda x: (-x[0], BASES.index(x[1].basis), x[1].id))][:limit]
 
 
+def catalogue(*stages: str) -> str:
+    """One line for every entry of ``stages`` (all stages when none is named), whatever its symptoms or style: what an agent
+    reads first, so that no entry is out of its reach. It then names the ids that fit the song and opens them (``entries``).
+    ``look_up`` cannot do this alone: its limit hides the entries that rank low for every symptom."""
+    if unknown := set(stages) - set(STAGES):
+        raise ValueError(f"unknown stage: {sorted(unknown)}")
+    return "\n".join(f"[{e.id}] {e.when}" + (f" (only for: {', '.join(e.styles)})" if e.styles else "")
+                     for e in pool() if not stages or set(stages) & set(e.stages))
+
+
+def entries(ids, limit: int = 12) -> tuple[list[Entry], list[str]]:
+    """``(the entries named, the ids that do not exist)``, in the order asked, each once. An agent's list can hold an invented
+    id: it is given back so that the decision can record it, and never raises."""
+    known = {e.id: e for e in pool()}
+    asked = list(dict.fromkeys(str(i) for i in ids))
+    return [known[i] for i in asked if i in known][:limit], [i for i in asked if i not in known]
+
+
 def brief(entries: list[Entry]) -> str:
     """The entries as text for a reviewing agent, each with how it is known, so that it can weigh and name them."""
     return "\n\n".join(
