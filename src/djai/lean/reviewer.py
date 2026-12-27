@@ -6,6 +6,10 @@ recording is new: ``Case`` has no field for them, and the order of a pair follow
 the pair again in the other order; a preference counts only when both orders agree. ``review`` runs at most ``ROUNDS``
 rounds and ends ``ok``, ``ok_with_note`` or ``hold``.
 
+A real song is heard only with ``owner_heard`` (``--owner-heard``, DJAI-476: new renders go to the owner first); without
+it nothing is rendered or sent. With a folder of accepted recordings (``pick_reference``) the first verdict is a comparison;
+without one the result says "single file, weak evidence".
+
 The measured checks stand above this: a failed hard check ends ``hold`` whatever is said here, and nothing said here can
 end ``hold``. Level is never judged by ear (DJAI-499): the clips of a pair are matched in loudness, the question says not to
 judge it, level entries are left out of the brief and a claim about loudness is set aside (found by words, so an unusual
@@ -26,6 +30,7 @@ limit of ``ears`` was checked on such an excerpt.
 """
 from __future__ import annotations
 
+import csv
 import json
 import logging
 import math
@@ -39,6 +44,7 @@ from pathlib import Path
 
 import numpy as np
 import soundfile as sf
+import soxr
 
 from . import SAMPLE_RATE, audio_io, dj_mind, ear_audit, knowledge, loudness
 from .mix import deck as md
@@ -51,6 +57,10 @@ ENTRY_LIMIT = 8           # pool entries in the brief
 MAX_CLIP_S = 40.0         # each recording
 GAP_S = 1.5               # silence between the two recordings of a pair
 MODEL_ENV = "DJAI_REVIEWER_MODEL"
+REFERENCE_LIST = "references.csv"     # in the references folder: file,bpm,stage,intro_bars,style
+TEMPO_CLASS_BPM = 8.0                 # a reference within this is of the same tempo class (a first guess)
+SINGLE_FILE = "single file, weak evidence"
+NOT_HEARD_BY_OWNER = "the owner has not heard this build: new renders go to them first (--owner-heard, DJAI-476)"
 SET_SYMPTOMS = frozenset({"set_flat", "set_fatigue", "set_sameness", "wrong_neighbour", "tempo_gap", "weak_opening",
                           "weak_ending"})          # of a whole set: nothing to hear in a clip
 CLIP_SYMPTOMS = tuple(s for s in knowledge.SYMPTOMS if s not in SET_SYMPTOMS)
@@ -150,6 +160,61 @@ def ask_model(wav: bytes, prompt: str, read: Callable[[dict], dict]) -> tuple[di
     except ear_audit.EarUnavailable as exc:
         raise NotHeard(str(exc), 1) from exc
     return answer, int(usage.get("attempts", 1))
+
+
+# --------------------------------------------------------------------------- accepted references
+def references_problem(folder: str | Path) -> str | None:
+    """Why ``folder`` cannot be used, or None. It holds private recordings: never inside a Git checkout."""
+    folder = Path(folder).resolve()
+    if any((p / ".git").exists() for p in (folder, *folder.parents)):
+        return "the references folder is inside a Git checkout: keep private recordings outside it"
+    if not (folder / REFERENCE_LIST).is_file():
+        return f"no {REFERENCE_LIST} in the references folder"
+    return None
+
+
+def pick_reference(folder: str | Path | None, stage: str, bpm: float, styles=(), *, exclude=()) -> tuple | None:
+    """``(mono, rate)`` of the accepted recording of ``stage`` nearest in kind: the same tempo class first, then the same
+    style, then the nearest tempo. ``stage`` "intro" rows give their intro and the first bars of the song, "mix" rows the
+    whole clip. ``exclude``: files under review. None when the folder has nothing usable; never raises."""
+    if folder is None:
+        return None
+    try:
+        if why := references_problem(folder):
+            raise ValueError(why)
+        from . import decide, groove_finish              # deferred: only this needs them
+
+        with open(Path(folder) / REFERENCE_LIST, newline="", encoding="utf-8") as f:
+            rows = [r for r in csv.DictReader(f) if (r.get("stage") or "intro") == stage]
+        banned = {Path(p).resolve() for p in exclude}
+        rows = [r for r in rows if (Path(folder) / r["file"]).resolve() not in banned]
+
+        def order(row):
+            gap = abs(float(row["bpm"]) - bpm)
+            return gap > TEMPO_CLASS_BPM, (row.get("style") or "").lower() not in styles, gap, row["file"]
+
+        for row in sorted(rows, key=order):
+            path = Path(folder) / row["file"]
+            if not path.is_file():
+                continue
+            mono = audio_io.load(path, ear_audit.SAMPLE_RATE).mean(axis=1)
+            if stage == "intro":
+                start = int(groove_finish.PREROLL_S * ear_audit.SAMPLE_RATE)
+                bars = int(row["intro_bars"]) + decide.SONG_BARS
+                mono = mono[start:start + int(bars * 240.0 / float(row["bpm"]) * ear_audit.SAMPLE_RATE)]
+            return mono, ear_audit.SAMPLE_RATE
+    except Exception as exc:  # noqa: BLE001 - a reference is a help, never a reason to stop
+        LOG.warning("reviewer: no reference used (%s: %s)", type(exc).__name__, exc)
+    return None
+
+
+def against_reference(case: Case, folder, *, exclude=()) -> Case:
+    """``case`` compared with an accepted reference of its kind, when the folder holds one."""
+    found = pick_reference(folder, case.stage, float(case.facts.get("bpm") or 0.0), case.styles, exclude=exclude)
+    if found is None:
+        return case
+    mono, rate = found
+    return replace(case, against=np.asarray(soxr.resample(mono, rate, case.rate), np.float32))
 
 
 # --------------------------------------------------------------------------- what is sent
@@ -348,6 +413,7 @@ def review(case: Case, rebuild: Callable[[Fault], Version | str], ask: Ask, chec
     chosen, preferred = None, False
     try:
         verdict = first_verdict(case, budget, symptoms=versions[0][2])
+        out["evidence"] = SINGLE_FILE if case.against is None else "compared with an accepted recording"
         out["invented"] += verdict.invented
         out["level_claims"] += [asdict(f) for f in verdict.level_claims]
         out["first_verdict"] = {"faults": [asdict(f) for f in verdict.faults], "better": verdict.better,
@@ -408,6 +474,8 @@ def review(case: Case, rebuild: Callable[[Fault], Version | str], ask: Ask, chec
         preferred = False
     if chosen is None:
         chosen = min(versions, key=lambda v: v[1])[0]          # the better checks; ``min`` keeps the first on a tie
+    if out.get("evidence") == SINGLE_FILE:
+        out["why"] += f"; {SINGLE_FILE}"
     failed = next(f for v, _, f in versions if v is chosen)
     out["version"], out["requests"] = chosen, budget.sent
     if failed:
@@ -418,7 +486,7 @@ def review(case: Case, rebuild: Callable[[Fault], Version | str], ask: Ask, chec
 
 
 # --------------------------------------------------------------------------- the intro of a groove build
-def intro_case(attempt: dict, styles=(), facts: dict | None = None, reference: np.ndarray | None = None) -> Case:
+def intro_case(attempt: dict, styles=(), facts: dict | None = None) -> Case:
     """An attempt of ``groove_build`` as the reviewer hears it: its intro and the first bars of the song."""
     from . import decide, groove_build             # deferred: ``groove_build`` imports this module
 
@@ -426,21 +494,26 @@ def intro_case(attempt: dict, styles=(), facts: dict | None = None, reference: n
     start, _, end = groove_build._ear_span(edit)
     mono = np.asarray(edit.audio.mean(axis=1), np.float32)[int(start * edit.rate):int(end * edit.rate)]
     known = {"bpm": edit.bpm, "intro bars": edit.intro_bars, "bar length": f"{240.0 / edit.bpm:.2f} s", **(facts or {})}
-    return Case(mono, edit.rate, known, edit.intro_bars + decide.SONG_BARS, tuple(styles), "intro", reference)
+    return Case(mono, edit.rate, known, edit.intro_bars + decide.SONG_BARS, tuple(styles), "intro")
 
 
-def review_intro(best: dict, rebuild, rep: dict, *, ask: Ask = ask_model, reference: np.ndarray | None = None) -> dict:
+def review_intro(best: dict, rebuild, rep: dict, *, ask: Ask = ask_model, owner_heard: bool = False,
+                 references: str | Path | None = None) -> dict:
     """``review`` over a build's attempt: ``rebuild`` is its ``groove_build.Rebuilder``. The account goes to
     ``rep["review"]`` and the trace; the attempt to go on with is returned. Never raises."""
     from . import decide, groove_build
 
+    if ask is ask_model and not owner_heard:
+        rep["review"] = {"end": "ok_with_note", "why": f"not reviewed: {NOT_HEARD_BY_OWNER}", "requests": 0,
+                         "version": best.get("label")}
+        return best
     try:
         genre = str(rebuild.song.report.get("genre", "")).strip().lower()
         styles = (genre,) if genre in knowledge.STYLES else ()
         facts = {"style": styles[0]} if styles else {}
         if rebuild.song.report.get("language") == "ar":
             facts["vocals"] = "Arabic"
-        case = intro_case(best, styles, facts, reference)
+        case = against_reference(intro_case(best, styles, facts), references)
         attempts = {id(case.audio): best}
         count = 0
 
@@ -570,15 +643,16 @@ def _join_case(a, b, row: dict, join: Join, rate: int) -> Case:
 
 
 def review_joins(decks: list, shapes: list, acct: dict, *, ask: Ask = ask_model, rate: int = SAMPLE_RATE, overlap: int = 8,
-                 regular_only: bool = True, render: Callable[..., Join] = render_join) -> tuple[list, dict]:
+                 regular_only: bool = True, render: Callable[..., Join] = render_join, owner_heard: bool = False,
+                 references: str | Path | None = None) -> tuple[list, dict]:
     """``review`` over the joins ``dj_mind.think`` decided, the worst rated first: ``(shapes, account)``, the account with
     ``reviewer`` added and the rows of changed joins updated. Never raises."""
     shapes, acct = list(shapes), dict(acct)
     spent = int((acct.get("dj_mind") or {}).get("requests", 0))
     left = max(0, dj_mind.MAX_REQUESTS_PER_MIX - spent)
     account = acct["reviewer"] = {"model": model(), "requests": 0, "joins": [], "why": ""}
-    if ask is ask_model and not ear_audit.sending_allowed()[0]:        # nothing may leave: render nothing
-        account["why"] = f"not reviewed: {ear_audit.sending_allowed()[1]}"
+    if ask is ask_model and (not owner_heard or not ear_audit.sending_allowed()[0]):      # nothing may leave: render nothing
+        account["why"] = f"not reviewed: {NOT_HEARD_BY_OWNER if not owner_heard else ear_audit.sending_allowed()[1]}"
         return shapes, acct
     try:
         rows = acct["joins"] = [dict(r) for r in acct["joins"]]
@@ -597,7 +671,7 @@ def review_joins(decks: list, shapes: list, acct: dict, *, ask: Ask = ask_model,
                 continue
             try:
                 entry = _review_join(k, decks, shapes, rows, notes, heard[k], ask, rate, overlap, regular_only, render,
-                                     min(MAX_REQUESTS, left - account["requests"]), acct.get("targets"))
+                                     min(MAX_REQUESTS, left - account["requests"]), acct.get("targets"), references)
             except Exception as exc:  # noqa: BLE001 - as above
                 LOG.error("reviewer: join %d not reviewed (%s)", k, type(exc).__name__)
                 entry = {"join": k, "end": "ok_with_note", "requests": 0, "why": f"not reviewed: {type(exc).__name__}: {exc}"}
@@ -614,10 +688,10 @@ def review_joins(decks: list, shapes: list, acct: dict, *, ask: Ask = ask_model,
 
 
 def _review_join(k: int, decks: list, shapes: list, rows: list, notes: list, first: Join, ask: Ask, rate: int,
-                 overlap: int, regular_only: bool, render: Callable[..., Join], limit: int, want) -> dict:
+                 overlap: int, regular_only: bool, render: Callable[..., Join], limit: int, want, references) -> dict:
     """Join ``k``: its account; a better version is put in ``shapes`` and ``rows``."""
     a, b, row = decks[k], decks[k + 1], rows[k]
-    case = _join_case(a, b, row, first, rate)
+    case = against_reference(_join_case(a, b, row, first, rate), references)
     versions = {id(case.audio): first}
     options = join_candidates(a, b, row, notes[k], shapes[k], [r.get("chosen", "") for r in rows[:k]],
                               regular_only=regular_only, total_joins=len(rows), want=want)

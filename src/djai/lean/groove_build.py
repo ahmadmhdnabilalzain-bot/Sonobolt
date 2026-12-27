@@ -1304,7 +1304,7 @@ def build_song(
     sections: bool = True,
     decide: bool = False,
     deck: bool = False,
-    review: bool = False,
+    review: bool | dict = False,
 ) -> dict:
     """``song_path`` + stems -> ``NN - Artist - Title.mp3`` and ``<stem>_qa.json`` in ``out_dir``. ``beats``:
     ``(beats_s, downbeats_s)`` to skip the tracker. ``debug``: each stage's audio as WAV in ``<stem>_debug/``.
@@ -1312,7 +1312,8 @@ def build_song(
     ``decide``: let the ear choose between versions first (``decide.py``; off: not yet measured on whole builds). The report
     then also says ``deliver``: "ok", "ok_with_note" or "hold", with ``deliver_reason`` (``deliverable``).
     ``review``: a second role hears the version and may ask for another (``reviewer.py``; off: nothing of it is
-    measured). Its account is ``rep["review"]``; joins are not reviewed.
+    measured). A dict is handed to ``reviewer.review_intro`` (``owner_heard``, without which nothing is sent, and
+    ``references``). Its account is ``rep["review"]``.
     ``deck``: also save the song as a deck for the mixer (``groove_deck.save``) in ``<stem>_deck/``, named in ``rep["deck"]``.
     ``listen``: have ``ear_audit`` hear the MP3 (it has its own switch for whether anything may be sent).
     ``status``: ``ok`` (every check passed on the MP3 and the ear heard no fault), ``ok_with_issues`` (file written,
@@ -1378,7 +1379,7 @@ def _build(
     sections: bool,
     decide: bool,
     deck: bool,
-    review: bool,
+    review: bool | dict,
 ) -> None:
     trace, warnings = rep["trace"], rep["warnings"]
     files = find_stems(stems_dir)
@@ -1430,7 +1431,7 @@ def _build(
     if decide:
         best = choose_by_ear(best, rebuild, rep)
     if review:
-        best = _module("reviewer").review_intro(best, rebuild, rep)
+        best = _module("reviewer").review_intro(best, rebuild, rep, **(review if isinstance(review, dict) else {}))
     chosen, heard = listen_and_fix(best, rebuild, song_path, work, rep, number=number, suffix=suffix, listen=listen)
     attempt, out, ear = chosen["attempt"], chosen["out"], chosen["ear"]
     final = [*chosen["final"], drift]

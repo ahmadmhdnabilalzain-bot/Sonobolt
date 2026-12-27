@@ -119,11 +119,13 @@ MIX_KEYS = ("trim_db", "nudge_ms", "ride_db", "bass_min_db", "riser_db", "key_ru
 
 DECIDE = False   # --decide: groove builds let the ear choose between versions (decide.py)
 REVIEW = False   # --review: groove builds have their intro heard by a second role (reviewer.py)
+REFERENCES = None   # --references: folder of accepted recordings the second role compares with
 
 
 def _ears() -> dict:
     """The switches of ``groove_build.build_song`` that send audio out."""
-    return {**({"decide": True} if DECIDE else {}), **({"review": True} if REVIEW else {})}
+    review = {"owner_heard": True, "references": REFERENCES}      # ``main`` refuses --review without --owner-heard
+    return {**({"decide": True} if DECIDE else {}), **({"review": review} if REVIEW else {})}
 
 
 def _groove_deck(path: Path, work: Path, rec: dict) -> Deck:
@@ -588,6 +590,10 @@ def main(argv=None) -> None:
         sp.add_argument("--review", action="store_true",
                         help="groove builds only: a second role hears each intro and may ask for another version "
                              "(reviewer.py; with `mix --dj` the joins too; sends audio, costs requests; not measured)")
+        sp.add_argument("--owner-heard", action="store_true",
+                        help="the owner has heard this build, so it may be sent to a listening model (DJAI-476)")
+        sp.add_argument("--references", type=Path, default=None,
+                        help="with --review: private folder of accepted recordings and references.csv, outside Git")
     for sp in (a, pr, m, st):
         sp.add_argument("--mvsep-root", type=Path, default=None,
                         help="use provider stems from DIR/<song stem>/ instead of local HTDemucs")
@@ -610,8 +616,15 @@ def main(argv=None) -> None:
             ap.error("--all-techniques needs --dj")
         if args.allow and not args.all_techniques:
             ap.error("--allow needs --dj --all-techniques")
-    global MVSEP_ROOT, SECTIONS, DECIDE, REVIEW
+    global MVSEP_ROOT, SECTIONS, DECIDE, REVIEW, REFERENCES
     DECIDE, REVIEW = getattr(args, "decide", False), getattr(args, "review", False)
+    REFERENCES = getattr(args, "references", None)
+    if REVIEW and not args.owner_heard:
+        ap.error("--review sends new renders to a listening model: add --owner-heard once the owner has heard this build (DJAI-476)")
+    if REFERENCES is not None:
+        from .reviewer import references_problem     # deferred: as the reviewer's other users
+        if why := references_problem(REFERENCES):
+            ap.error(why)
     if (DECIDE or REVIEW) and (args.engine if args.cmd == "intros" else args.style) != "groove":
         ap.error("--decide and --review are for the groove engine (intros --engine groove, mix/set --style groove)")
     MVSEP_ROOT = getattr(args, "mvsep_root", None)
@@ -783,6 +796,8 @@ def _choose_joins(args, decks: list[Deck], cache: dict | None) -> tuple:
             if getattr(args, "review", False):
                 from .reviewer import review_joins      # deferred: as the chooser
                 shapes, acct = review_joins(chosen, shapes, acct, overlap=getattr(args, "overlap", 8),
+                                            owner_heard=getattr(args, "owner_heard", False),
+                                            references=getattr(args, "references", None),
                                             regular_only=not getattr(args, "all_techniques", False))
         else:
             chosen, shapes, acct = plan_transitions(decks, tracks=None if varied else args.work)      # groove decks bring their own facts

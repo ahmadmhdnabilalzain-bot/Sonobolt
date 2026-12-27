@@ -55,6 +55,7 @@ def test_versions_of_one_song_make_pairs_and_the_requests_are_counted():
     assert ve.requests_needed(cases, ["checks"]) == 0
     assert ve.requests_needed(cases, ["dj"]) == 4 + 2 * 2
     assert ve.requests_needed(cases, ["dj", "dj+reviewer"]) == 4 * 2 + 2 * 4
+    assert ve.requests_needed(cases, ["reviewer"]) == 4 + 2 * 2
 
 
 def test_the_reviewer_is_trusted_more_only_at_six_to_none_or_eight_to_one():
@@ -108,12 +109,52 @@ def test_the_exam_runs_both_judges_with_as_many_requests_as_it_said(tmp_path, mo
     monkeypatch.setenv(ear_audit.SWITCH_ENV, "1")
     ve.judge_by_dj.cache_clear()
     ve.pair_by_dj.cache_clear()
+    ve.judge_by_reviewer.cache_clear()
+    ve.pair_by_reviewer.cache_clear()
     out = tmp_path / "r.json"
-    ve.main([str(_files(tmp_path)), "--judge", "dj", "dj+reviewer", "--out", str(out)])
+    ve.main([str(_files(tmp_path)), "--judge", "dj+reviewer", "--out", str(out)])
     result = json.loads(out.read_text())
     assert len(sent) == 8
     assert not any("XQZFAULT" in prompt or "\nCase: " in prompt for _, prompt in sent)
     assert result["dj"]["score"]["passed"] == 1 and result["dj+reviewer"]["score"]["caught"] == 1
+    assert result["reviewer"]["score"]["caught"] == 1 and result["reviewer"]["score"]["passed"] == 0   # apart
+    assert result["reviewer"]["answers"]["g"]["evidence"] == "single file, weak evidence"
     assert result["changed"] == {"changed_right": ["b"], "changed_wrong": ["g"], "trusted": False}
     assert result["dj"]["pairs"] == result["dj+reviewer"]["pairs"] == {"g>b": "undecided"}
     assert "not proven" in capsys.readouterr().out
+
+
+def _built(folder, stem, name, bpm=100):
+    folder.mkdir(exist_ok=True)
+    (folder / name).write_bytes(b"x")
+    (folder / f"{stem}_qa.json").write_text(json.dumps({"song": f"{stem}.mp3", "bpm": bpm, "intro_bars": 8,
+                                                        "output": {"name": name}}), encoding="utf-8")
+
+
+def test_a_manifest_is_made_from_ids_and_verdicts_and_the_built_files(tmp_path):
+    _built(tmp_path / "a", "02", "02 - A - B.mp3")
+    _built(tmp_path / "b", "02b", "02b.mp3", 96)
+    _built(tmp_path / "a", "20", "20 - C - D.mp3")
+    verdicts = tmp_path / "v.csv"
+    verdicts.write_text("id,verdict,fault\n02,accepted,\n02b,rejected,late\n20,accepted,\n", encoding="utf-8")
+    out = tmp_path / "m.csv"
+    assert ve.main([str(out), "--make-manifest", str(verdicts), "--builds", str(tmp_path / "a"), str(tmp_path / "b")]) == 0
+    cases = ve.read_manifest(out)
+    assert [(c.id, c.verdict, c.bpm, c.song) for c in cases] == [
+        ("02", "accepted", 100, "2"), ("02b", "rejected", 96, "2"), ("20", "accepted", 100, "20")]
+    assert len(ve.pairs(cases)) == 1
+
+
+def test_a_manifest_is_refused_for_an_unknown_or_doubled_id_and_inside_git(tmp_path):
+    _built(tmp_path / "a", "02", "02 - A - B.mp3")
+    verdicts = tmp_path / "v.csv"
+    verdicts.write_text("id,verdict\n07,accepted\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="0 built files"):
+        ve.make_manifest(verdicts, [tmp_path / "a"], tmp_path / "m.csv")
+    _built(tmp_path / "b", "02", "02 - A - B.mp3")
+    verdicts.write_text("id,verdict\n02,accepted\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="2 built files"):
+        ve.make_manifest(verdicts, [tmp_path / "a", tmp_path / "b"], tmp_path / "m.csv")
+    (tmp_path / ".git").mkdir()
+    with pytest.raises(ValueError, match="Git"):
+        ve.make_manifest(verdicts, [tmp_path / "a"], tmp_path / "m.csv")

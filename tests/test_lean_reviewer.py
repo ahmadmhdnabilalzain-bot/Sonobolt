@@ -420,13 +420,18 @@ def test_the_review_flag_is_off_by_default_and_for_groove_builds_only(monkeypatc
     monkeypatch.setattr(groove_build, "build_song", lambda *a, **kw: built.append(kw) or {})
     monkeypatch.setattr(groove_build, "format_build", lambda rep: "")
     args = ["intros", "build", "a.mp3", "--engine", "groove", "--stems", str(tmp_path), "--out", str(tmp_path)]
+    monkeypatch.setattr(cli, "REFERENCES", None)
     cli.main(args)
-    cli.main([*args, "--review"])
-    assert "review" not in built[0] and built[1]["review"] is True and "decide" not in built[1]
+    with pytest.raises(SystemExit):
+        cli.main([*args, "--review"])
+    assert "owner-heard" in capsys.readouterr().err and len(built) == 1
+    cli.main([*args, "--review", "--owner-heard"])
+    assert "review" not in built[0] and built[1]["review"] == {"owner_heard": True, "references": None}
+    assert "decide" not in built[1]
     cli.main(args)
     assert cli.REVIEW is False
     with pytest.raises(SystemExit):
-        cli.main(["mix", "a.mp3", "b.mp3", "--work", str(tmp_path), "--out", str(tmp_path), "--review"])
+        cli.main(["mix", "a.mp3", "b.mp3", "--work", str(tmp_path), "--out", str(tmp_path), "--review", "--owner-heard"])
     assert "--review" in capsys.readouterr().err
 
 
@@ -587,3 +592,73 @@ def test_a_fault_a_fix_did_not_cure_is_tried_once_more_in_the_second_round():
     out = _review(ear, _rebuilds(_tone(110), OTHER))
     assert (out["end"], out["version"].label, len(out["rounds"])) == ("ok", "v2", 2)
     assert out["requests"] <= reviewer.MAX_REQUESTS
+
+
+# --------------------------------------------------------------------------- the owner first (DJAI-476)
+def test_without_the_owners_word_nothing_is_sent_or_rendered(monkeypatch):
+    monkeypatch.setenv(ear_audit.SWITCH_ENV, "1")
+    monkeypatch.setattr(ear_audit.requests, "post", lambda *a, **k: pytest.fail("audio left"))
+    best, rep = _attempt("first", 220), {"trace": []}
+    assert reviewer.review_intro(best, _Rebuilder(), rep) is best
+    assert "--owner-heard" in rep["review"]["why"] and rep["review"]["requests"] == 0
+    render = _Joins()
+    decks, shapes, acct = _mix()
+    out = reviewer.review_joins(decks, shapes, acct, render=render)[1]["reviewer"]
+    assert render.asked == [] and "--owner-heard" in out["why"]
+
+
+# --------------------------------------------------------------------------- accepted references
+def _references(folder, rows):
+    lines = ["file,bpm,stage,intro_bars,style"]
+    for name, freq, bpm, stage, style in rows:
+        sf.write(folder / name, _tone(freq, seconds=20.0), RATE)
+        lines.append(f"{name},{bpm},{stage},4,{style}")
+    (folder / reviewer.REFERENCE_LIST).write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return folder
+
+
+def _freq(found) -> float:
+    mono, rate = found
+    return float(np.fft.rfftfreq(len(mono), 1 / rate)[np.abs(np.fft.rfft(mono)).argmax()])
+
+
+def test_the_reference_is_of_the_same_tempo_class_and_style_when_there_is_one(tmp_path):
+    folder = _references(tmp_path, [("fast.wav", 500, 160, "intro", "house"), ("near.wav", 600, 122, "intro", "pop"),
+                                    ("kind.wav", 700, 126, "intro", "house"), ("join.wav", 800, 120, "mix", "house")])
+    pick = lambda stage="intro", styles=("house",), **kw: _freq(reviewer.pick_reference(folder, stage, 120.0, styles, **kw))
+    assert pick() == pytest.approx(700, abs=2)                     # the same class and style
+    assert pick(styles=()) == pytest.approx(600, abs=2)            # no style known: the nearest tempo
+    assert pick(exclude=[folder / "kind.wav"]) == pytest.approx(600, abs=2)
+    assert pick("mix") == pytest.approx(800, abs=2)
+    mono, rate = reviewer.pick_reference(folder, "intro", 120.0)
+    assert len(mono) / rate == pytest.approx((4 + decide.SONG_BARS) * 240.0 / 122, abs=0.05)     # near.wav's own bars
+
+
+def test_a_folder_inside_git_or_without_a_list_is_refused(tmp_path):
+    (tmp_path / "r").mkdir()
+    folder = _references(tmp_path / "r", [("a.wav", 300, 120, "intro", "")])
+    assert reviewer.references_problem(folder) is None
+    (tmp_path / ".git").mkdir()
+    assert "Git" in reviewer.references_problem(folder)
+    assert reviewer.pick_reference(folder, "intro", 120.0) is None
+    assert reviewer.pick_reference(None, "intro", 120.0) is None
+    assert "references.csv" in reviewer.references_problem("/")
+
+
+def test_with_a_reference_the_first_verdict_is_a_comparison_and_without_one_it_says_so(tmp_path):
+    folder = _references(tmp_path, [("a.wav", 700, 120, "intro", "")])
+    for references, recordings, words in ((folder, 2, "compared with an accepted recording"), (None, 1, reviewer.SINGLE_FILE)):
+        ear, rep = Ear(), {"trace": []}
+        reviewer.review_intro(_attempt("first", 220), _Rebuilder(), rep, ask=ear, references=references)
+        assert len(_heard(ear.sent[0])) == recordings
+        assert rep["review"]["evidence"] == words
+    assert reviewer.SINGLE_FILE in rep["review"]["why"]
+
+
+def test_a_join_is_compared_with_a_reference_join(tmp_path):
+    folder = _references(tmp_path, [("j.wav", 800, 120, "mix", "")])
+    ear = Ear()
+    decks, shapes, acct = _mix(n=1)
+    out = reviewer.review_joins(decks, shapes, acct, ask=ear, rate=RATE, render=_Joins(ratings=(5.0,)), references=folder)[1]
+    assert len(_heard(ear.sent[0])) == 2
+    assert out["reviewer"]["joins"][0]["evidence"] == "compared with an accepted recording"
