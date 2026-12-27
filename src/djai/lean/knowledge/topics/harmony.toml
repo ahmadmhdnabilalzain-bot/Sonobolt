@@ -14,7 +14,7 @@ source = "https://www.digitaldjtips.com/the-ultimate-guide-to-keymixing-for-djs/
 
 [[entry]]
 id = "harmony.label-is-a-shortlist"
-stages = ["mix", "analysis"]
+stages = ["mix", "analysis", "set"]
 symptoms = ["key_clash"]
 when = "A key label or wheel distance is about to decide a pairing. In one study a DJ program's key matched an expert's for only 6 of 20 excerpts, and listeners rated a roughness-based alignment at least as pleasant as a key-based one."
 unless = "Short simple electronic excerpts were tested; the figures do not carry to every style."
@@ -26,8 +26,8 @@ source = "https://mdpi.com/2076-3417/6/5/123"
 
 [[entry]]
 id = "harmony.compatible-moves"
-stages = ["mix"]
-symptoms = ["key_clash"]
+stages = ["mix", "set"]
+symptoms = ["key_clash", "wrong_neighbour"]
 when = "Choosing the next song for a blend with melodies or vocals on both sides."
 unless = "A cut or drum-only join, or a pair that simply sounds right although the labels disagree."
 do = "Prefer the same key, the relative major or minor, or one fifth up or down (the neighbouring wheel number). Treat other distances as needing a short or percussive join."
@@ -74,8 +74,8 @@ source = "https://djtechtools.com/2013/12/20/advanced-key-mixing-techniques-for-
 
 [[entry]]
 id = "harmony.key-lift"
-stages = ["mix"]
-symptoms = ["energy_drop", "key_clash"]
+stages = ["mix", "set"]
+symptoms = ["energy_drop", "key_clash", "set_flat"]
 when = "The set wants a lift and the next song sits one or two semitones above."
 unless = "The jump does not sound right; the wheel is a guide, not a rule."
 do = "Use it to build up to a peak."
@@ -161,8 +161,8 @@ id = "harmony.shift-limit"
 stages = ["mix"]
 symptoms = ["sounds_artificial", "key_clash"]
 when = "A transposition beyond one semitone is being considered."
-unless = "Drum-light instrumental material may bear more; a famous voice may bear less, since listeners know its exact sound."
-do = "Stop at two semitones. Beyond that choose another pair, a drum-only meeting or a cut. Shift the backing rather than the known voice."
+unless = ""
+do = "Stop at one semitone, the most the mixer allows. Beyond that choose another pair, a drum-led meeting or a cut. Shift the backing rather than the known voice."
 because = "Shifted records, well-known vocals above all, can stop sounding like themselves."
 listen_for = "A thinner or heavier-sounding singer, warbling sustains, soft or doubled drum hits."
 basis = "practice"
@@ -182,11 +182,11 @@ source = "docs/PRODUCER-KNOWLEDGE.md"
 
 [[entry]]
 id = "harmony.fine-tuning"
-stages = ["mix", "analysis"]
-symptoms = ["key_clash", "harsh"]
+stages = ["mix", "analysis", "set"]
+symptoms = ["key_clash", "harsh", "wrong_neighbour"]
 when = "Two songs carry the same key label but still sound sour together, common with old recordings or sped-up uploads."
 unless = "The difference is too small to hear against drums, or only one side holds pitched notes."
-do = "Measure each song's tuning offset from concert pitch and correct the difference in cents before judging the keys."
+do = "Measure each song's tuning offset from concert pitch before judging the keys. The engine cannot retune a song: from about 25 cents apart (our own line, not heard) put songs tuned alike side by side, or the odd one first or last."
 because = "A part of a semitone between songs sounds mistuned even when the key matches; the study's consonance search used eighth-semitone steps for this reason."
 listen_for = "Slow beating or a chorus-like waver on held notes."
 basis = "measured"
@@ -239,3 +239,15 @@ because = "The same notes can feel bright or dark depending on which one is home
 listen_for = "A join that is in tune but feels unresolved, or one odd note that stands out."
 basis = "judgement"
 source = "https://djtechtools.com/2013/12/20/advanced-key-mixing-techniques-for-djs/"
+
+[[entry]]
+id = "harmony.dip-the-melody"
+stages = ["mix"]
+symptoms = ["key_clash", "harsh", "too_full"]
+when = "The keys, or two full melodies, rub during the overlap."
+unless = "The clash is between two basses; settle the bass first."
+do = "Turn down the incoming melody only, band by band, where it collides with the leaving song, more for a harder clash. Keep a trace of it: lowered, not removed. It is back in full when the verse starts."
+because = "The owner asked for the strong frequencies to drop so the melody does not sound harsh, and does not want it gone."
+listen_for = "The rub fades but the new song can still be named."
+basis = "owner"
+source = "DJAI-113 and DJAI-505"

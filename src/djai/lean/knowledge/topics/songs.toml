@@ -1,0 +1,61 @@
+# What a DJ reads in each song before choosing or placing it. Format: djai/lean/knowledge/__init__.py
+
+[[entry]]
+id = "songs.know-it-before-placing-it"
+stages = ["set", "analysis"]
+symptoms = ["wrong_neighbour", "one_tempo"]
+when = "A new list of songs arrives."
+unless = ""
+do = "Before ordering, have for each song: tempo and grid, metre, key and tuning, sections, where the voice is, energy, style and language. Mark what is missing or unsure and place that song more carefully; never treat a gap as a fact."
+because = "A DJ who has not listened first finds out in front of the crowd."
+listen_for = "Is there a song in the plan about which you could not say how it starts and where it leaves?"
+basis = "owner"
+source = "DJAI-046, DJAI-006 and DJAI-348"
+
+[[entry]]
+id = "songs.lyrics-name-the-sections"
+stages = ["set", "analysis", "intro"]
+symptoms = ["cut_phrase", "phrase_out_of_step", "intro_vocal"]
+when = "Deciding where verse 1, chorus 1, verse 2 and chorus 2 are."
+unless = "No reference is found or it belongs to another version: then use the voice, repeats and level, and call it unsure."
+do = "Match timed reference words to the words heard in this very file, and take the section from there. Level and grid confirm or question it; they do not replace it. Times from another release are never copied over."
+because = "The owner calls lyrics the core of knowing a song's structure: loudness alone cannot tell a verse from a chorus."
+listen_for = "At the marked chorus, do the words that repeat later really start?"
+basis = "owner"
+source = "DJAI-047, DJAI-365, DJAI-483, DJAI-070 and DJAI-018"
+
+[[entry]]
+id = "songs.energy-is-felt"
+stages = ["set", "analysis"]
+symptoms = ["energy_drop", "set_flat"]
+when = "Reading how energetic a song is."
+unless = ""
+do = "Use drums, density, brightness, bass and how the voice is sung together. Do not take a fast tempo or a loud master for energy. If the reading and the style disagree, mark it unsure and check against two songs you are certain of."
+because = "The owner heard a calm song placed after a wild one because the energy had been misread. Tempo alone does not set energy."
+listen_for = "Compare with a neighbour in the ranking: would you really call this one the livelier of the two?"
+basis = "owner"
+source = "DJAI-071 and docs/PRODUCER-KNOWLEDGE.md (section 3)"
+
+[[entry]]
+id = "songs.section-names-are-guesses"
+stages = ["set", "mix", "analysis"]
+symptoms = ["cut_phrase", "too_long"]
+when = "A plan rests on where a song's second chorus ends."
+unless = "The words and the voice both confirm the place."
+do = "Look at how sure the section map is. Where it is unsure, check that the voice has finished its line and that the bar is a phrase line, and give that song a neighbour that would forgive a plain join."
+because = "Over 52 test songs the engine's own confidence in that chorus was high for 15, medium for 17 and low for 18."
+listen_for = "The last line before the hand-over: finished, and from the chorus?"
+basis = "measured"
+source = "docs/handover/2026-12-22.md"
+
+[[entry]]
+id = "songs.no-voice"
+stages = ["set", "intro", "mix"]
+symptoms = ["instrumental_start", "too_long"]
+when = "The song has no singing."
+unless = "A voice is there but was missed: check the vocal stem before believing it."
+do = "Accept it like any other. Enter at its start or its first full-groove phrase after the 8 bars, and leave at the end of a whole phrase. In the order, put it between two sung songs, not beside another instrumental."
+because = "There is no verse to wait for. Two instrumentals over each other are what the owner called extremely random; keeping them apart is our own conclusion."
+listen_for = "Is there a tune or groove that carries it alone for its whole turn?"
+basis = "owner"
+source = "DJAI-471, DJAI-478 and DJAI-144"

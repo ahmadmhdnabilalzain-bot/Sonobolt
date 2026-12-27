@@ -253,13 +253,14 @@ basis = "owner"
 source = "DJAI-495"
 
 [[entry]]
-id = "listening.level-by-meter"
-stages = ["intro", "mix", "mastering"]
-symptoms = ["intro_level", "loudness", "uneven"]
-when = "The question is whether a file or a part is at the right level."
-unless = ""
-do = "Decide level by measurement and do not put it to the listener as a listening question."
-because = "The listener said they cannot judge loudness by ear and wants every song levelled."
-listen_for = "Measured loudness against the target."
+id = "listening.every-song-its-own"
+stages = ["set", "intro", "mix"]
+symptoms = ["dull", "uneven", "sounds_artificial"]
+when = "Every check passes, or a rule and the ear disagree."
+unless = "A hard limit is broken: tempo, grid, level, clicks, two voices. No ear overrules those."
+do = "Treat the rules as the floor. Listen, name what bothers, try an adjustment for this song, compare the versions and keep the better one. Then ask whether the same fault can come back in other songs and make that a rule."
+because = "The owner: music is not one plus one. Songs that passed every check were rejected by ear."
+listen_for = "Would you play this version, not only pass it?"
 basis = "owner"
-source = "DJAI-499"
+source = "DJAI-512, DJAI-510 and DJAI-407"
+cases = ["Rejected although every file check passed: an intro called a horrible loop."]

@@ -27,7 +27,7 @@ from functools import cache
 from pathlib import Path
 
 FOLDER = Path(__file__).parent / "topics"
-STAGES = ("intro", "mix", "effects", "scratch", "mastering", "analysis", "genre")
+STAGES = ("set", "intro", "mix", "effects", "scratch", "mastering", "analysis", "genre")
 OPTIONAL = {"styles", "cases"}
 BASES = ("owner", "measured", "standard", "practice", "judgement")
 SYMPTOMS = {
@@ -40,7 +40,12 @@ SYMPTOMS = {
     "muddy": "low mids pile up", "harsh": "sharp highs or upper mids", "bass_clash": "two basses, or bass out of balance",
     "key_clash": "harmonies rub", "stray_sound": "a sound that belongs to nothing", "dull": "nothing happens, no tension",
     "too_long": "too long before something happens", "effect_too_loud": "an effect covers the music",
-    "effect_unmotivated": "an effect with no reason", "sounds_artificial": "sounds processed or machine-made"}
+    "effect_unmotivated": "an effect with no reason", "sounds_artificial": "sounds processed or machine-made",
+    # of a whole set, read from the planned order before anything is rendered
+    "set_flat": "the set does not climb, or goes nowhere", "set_fatigue": "one peak after another with no room between",
+    "set_sameness": "neighbours too alike: singer, feel or the way they are joined",
+    "wrong_neighbour": "two songs that do not belong side by side", "tempo_gap": "neighbours too far apart in tempo to blend",
+    "weak_opening": "the first song does not open the set", "weak_ending": "the set stops instead of ending"}
 STYLES = frozenset({
     "afrobeats", "amapiano", "arabic", "ballad", "dabke", "dancehall", "disco", "drum and bass",
     "dubstep", "edm", "eighties", "funk", "hip hop", "house", "iraqi", "khaleeji",

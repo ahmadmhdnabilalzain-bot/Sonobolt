@@ -22,7 +22,7 @@ do = "Start the entry early enough to include all of it, up to a full bar before
 because = "A pickup is the front of the line. Cutting it makes the first word sound bitten off."
 listen_for = "The first consonant of the first word, and whether the line lands on the 1 as it does in the song."
 basis = "practice"
-source = "https://www.bonedo.de/?p=562242"
+source = "DJAI-015 and https://www.bonedo.de/?p=562242"
 
 [[entry]]
 id = "phrasing.first-sound-is-not-bar-one"
@@ -64,9 +64,9 @@ source = "https://community.algoriddim.com/t/fix-when-phrases-go-out-of-usual-nu
 id = "phrasing.length-by-tempo-and-style"
 stages = ["intro"]
 symptoms = ["too_long", "voice_sudden", "intro_phrase"]
-when = "Deciding how long an added intro should be."
-unless = "The brief fixes the length, or the set is built on long blends."
-do = "Use 4, 8 or 16 bars. Eight is the usual answer; under about 90 BPM 4 can be enough; 16 for longer blends."
+when = "Reading how long the intro of an existing DJ edit is, or why it is not 8 bars."
+unless = "Every intro made here: the owner fixed it at exactly 8 bars at every tempo (DJAI-481, DJAI-484). This entry only helps to read a record made elsewhere."
+do = "Expect 4, 8 or 16 bars: 8 is the usual length, 4 is common below about 90 BPM, 16 belongs to long blends. Count it before planning a join; do not make one of another length than 8."
 because = "DJs count in these blocks. One record pool's quick-mix edits use 8 bars from 90 BPM and 4 below; choosing 16 for long blends is our own reasoning."
 listen_for = "The voice should arrive when a listener counting in eights expects something."
 basis = "judgement"
@@ -94,7 +94,7 @@ do = "Look through the whole song for clean bars, often the start of verse 1 or 
 because = "Editors borrow drums from the verse or a later section rather than force an unsuitable opening."
 listen_for = "The borrowed bars must lead into the entry point as if they had always stood there."
 basis = "practice"
-source = "https://www.djsinreno.com/blog/how-to-make-8-bar-dj-intro-edits"
+source = "DJAI-449 and https://www.djsinreno.com/blog/how-to-make-8-bar-dj-intro-edits"
 
 [[entry]]
 id = "phrasing.no-one-off-inside-the-loop"
@@ -118,7 +118,7 @@ do = "Repeat the full cycle of the chords and riff, usually 4 bars, starting on 
 because = "Cutting a progression halfway makes the harmony jump back, and a very short loop draws the ear to itself."
 listen_for = "Hum the riff across the repeat: it should resolve or turn round, not restart mid-thought."
 basis = "judgement"
-source = "docs/PRODUCTION-KNOWLEDGE.md"
+source = "DJAI-012 and docs/PRODUCTION-KNOWLEDGE.md"
 
 [[entry]]
 id = "phrasing.one-change-on-the-repeat"
@@ -160,13 +160,13 @@ source = "https://makingmusic.ableton.com/unique-events"
 id = "phrasing.intro-order"
 stages = ["intro"]
 symptoms = ["too_full", "bass_clash", "dull", "intro_bass"]
-when = "Laying out what enters when across 8 or 16 bars."
-unless = "The song's identity is its bass line or riff from bar one, or the material cannot be separated cleanly."
-do = "First half: kick and a little percussion with a hint of the music. Second half: more hats, the bass or a teased motif (filtered or partial). Save full bass, width and brightness for the entry."
+when = "An intro has to be built from a loop, because the song has no opening of its own: what enters when across 8 bars."
+unless = "The intro is the song's own last 8 opening bars: those stay as they are (DJAI-484). Also when the song's identity is its bass line or riff from bar one, or the parts cannot be separated cleanly."
+do = "Bars 1 to 4 drums with a hint of the music; bars 5 to 8 add bass and a short motif from the melody, low-passed and opening bar by bar, under the chorus level. No voice in it. Dense pads or a poor stem: leave the motif out. Full bass, width and brightness wait for the entry."
 because = "Early bars leave room for the outgoing record; layers added later make the arrival feel bigger."
 listen_for = "Energy should rise or hold from bar 1 to the entry and never fall back."
 basis = "practice"
-source = "https://www.j-hug.co.uk/post/how-to-prepare-dj-friendly-intros-that-work"
+source = "DJAI-390, DJAI-391, DJAI-392, DJAI-394 and https://www.j-hug.co.uk/post/how-to-prepare-dj-friendly-intros-that-work"
 
 [[entry]]
 id = "phrasing.mark-the-phrase-line"
@@ -205,18 +205,6 @@ basis = "practice"
 source = "https://musicradar.com/tuition/tech/how-to-breathe-life-into-loops-with-end-bar-cuts-and-drops-555173"
 
 [[entry]]
-id = "phrasing.return-of-low-end-is-the-payoff"
-stages = ["intro", "mix"]
-symptoms = ["energy_drop", "dull"]
-when = "A longer build leads to a chorus or drop rather than a verse."
-unless = "A verse entry after 8 bars: a full break-and-build is out of proportion there."
-do = "Remove kick and bass for the build and bring both back together exactly on the 1."
-because = "With 24 listeners and dance-music excerpts, the drop, where kick and bass return, raised skin conductance more than the breakdown and build before it."
-listen_for = "The return must be at least as loud and full as before the removal."
-basis = "measured"
-source = "https://eprints.whiterose.ac.uk/145911/1/Solberg%26Dibben2019.pdf"
-
-[[entry]]
 id = "phrasing.cut-before-the-hit"
 stages = ["intro", "mix"]
 symptoms = ["loop_seam", "clicks", "off_beat"]
@@ -245,7 +233,7 @@ id = "phrasing.opening-is-not-mixable"
 stages = ["intro"]
 symptoms = ["abrupt_change", "too_long", "beat_one", "intro_gaps"]
 when = "The song opens with talk, a film part, ambience or free time before any beat."
-unless = "That opening is what people know the song by and the set wants it played: keep it in an extra version or quote it, and still give a counted entry."
+unless = "The opening is sung verse 1 or carries the song's own music: then its last 8 bars are the intro (DJAI-484)."
 do = "Start the edit from a beat: an intro cut from the song's groove, with the first sound exactly on beat one, no silence or stray reverb before it."
 because = "A DJ cannot beatmatch or count speech and ambience, and a beatless opening needs a mixable entrance."
 listen_for = "Could another DJ press play on the 1 and be in time at once?"
@@ -258,8 +246,8 @@ stages = ["intro", "mix"]
 symptoms = ["voice_sudden", "too_empty", "instrumental_start"]
 when = "The song starts with the voice alone, or a voice-only intro is being considered."
 unless = "The line is little known or the voice has no steady time; then it neither builds tension nor lets a DJ count."
-do = "Keep voice alone only when the line is very familiar and in time. Otherwise put counted bars of the song's groove first."
-because = "A known voice without beat builds anticipation for the drop; an unknown one just empties the floor."
+do = "Put 8 counted bars of the song's groove in front, as every song gets them, and let the bare voice follow as the song has it."
+because = "A known voice without beat builds anticipation; without counted bars before it nobody can mix into it."
 listen_for = "Would a crowd sing it back before the beat arrives?"
 basis = "practice"
 source = "https://djtechtools.com/2014/06/01/making-your-first-dj-intro-edit-in-ableton-live/"
@@ -269,9 +257,9 @@ id = "phrasing.outro-mirrors-the-intro"
 stages = ["mix", "intro"]
 symptoms = ["cut_phrase", "too_full", "voice_leak", "ending"]
 when = "The song ends on a fade, a vocal, a cold stop or a part with no steady drums."
-unless = "The ending is a famous one that the set wants, or a short quick-mix edit that exits from the chorus."
-do = "After the last complete sung line, repeat voice-free groove in whole 8-bar blocks."
+unless = "A song that leaves in chorus 2 of a mix: it needs no outro. Also a famous ending the set wants."
+do = "After the last complete sung line, repeat voice-free groove for one whole 8-bar block; a sweep belongs in its last bar and never adds a bar."
 because = "The next DJ move needs counted bars with room on top; an ending off the phrase leaves nothing to mix on."
 listen_for = "The last line finishes, the beat carries on without a stumble and ends on a phrase line."
 basis = "practice"
-source = "https://djlearn.de/en/making-dj-edits"
+source = "DJAI-022, DJAI-023 and https://djlearn.de/en/making-dj-edits"
