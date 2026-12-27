@@ -6,7 +6,8 @@
 
     sections.csv  track_id,start_s,label     one row where each section starts; a last row per song with label ``end``
     songs.csv     track_id,language,half     half = dev | heldout (default dev); language such as ar, en (default unknown)
-    answers.csv   track_id,start_s,label     the finder's, the same shape; ``not_sure`` is allowed as a label
+    answers.csv   track_id,start_s,label     the finder's, the same shape; ``not_sure`` is allowed as a label, and
+                                             ``not_sure:a`` for a part it cannot name but knows returns (same letter)
 
 Labels are ``labels.SECTION_LABELS``. Times are seconds or m:ss. Lines starting with # are ignored.
 
@@ -14,7 +15,7 @@ Measures, per song and then the mean over songs, as ``mir_eval.segment`` defines
 HR.5F and HR3F (section boundaries within 0.5 s and 3 s; also with the first and last boundary dropped, "trim", which is
 stricter), PWF (pairwise label agreement) and Sf (normalised conditional entropy), on 0.1 s frames. Precision and recall
 per section kind are time shares pooled over the songs. ``not_sure`` is counted apart: it is never a wrong name, it
-lowers recall, and for PWF and Sf each such stretch is a kind of its own.
+lowers recall, and for PWF and Sf each such stretch is a kind of its own, unless it carries a letter.
 
 Limits: one labelling per song and no measure of how far two labellers disagree. PWF and Sf compare groupings, not
 names: a chorus called "verse" everywhere scores as well as one called "chorus", so read the per-kind table. The published
@@ -49,7 +50,7 @@ def load_sections(path: Path, *, answers: bool = False) -> dict[str, list[tuple[
     for n, row in _rows(Path(path), ("track_id", "start_s", "label")):
         where = f"{Path(path).name} line {n}"
         label = (row["label"] or "").strip().lower().replace("-", "_").replace(" ", "_")
-        if label not in allowed:
+        if label.split(":", 1)[0] not in allowed or (":" in label and not (answers and label.startswith(f"{NOT_SURE}:"))):
             raise LabelError(f"{where}: label {row['label']!r}; one of {', '.join(sorted(allowed))}")
         out[norm_id(row["track_id"])].append((parse_time(row["start_s"], where), label))
     return {k: sorted(v) for k, v in out.items()}
@@ -107,7 +108,7 @@ def frames(song: Song) -> list[str]:
         t = n * FRAME_S
         while i + 1 < len(song) and song[i + 1][0] <= t + 1e-6:
             i += 1
-        out.append(f"{NOT_SURE}#{i}" if song[i][2] == NOT_SURE else song[i][2])
+        out.append(f"{NOT_SURE}#{i}" if song[i][2] == NOT_SURE else song[i][2])      # "not_sure:a" keeps its letter
     return out
 
 

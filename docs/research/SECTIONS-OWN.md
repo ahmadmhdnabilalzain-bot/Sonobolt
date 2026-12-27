@@ -117,3 +117,25 @@ It prints HR.5F and HR3F (also with the two ends dropped), PWF, Sf, the pass or 
 per kind with the "not sure" share apart, and Arabic (each language) on its own. `answers.csv` has the columns of
 `sections.csv`; `not_sure` is allowed there. A song with no answer counts as "not sure" throughout. The measures were
 compared with `mir_eval` 0.8.2 on random cases (`tests/test_sections_score.py`, skipped where it is not installed).
+
+An unnamed part that returns may be written `not_sure:a` (same letter, same part): PWF and Sf then see the grouping,
+and it still counts as "not sure".
+
+## The first finder
+
+    python -m djai.lean.analysis.section_finder SONG... [--words DIR] > answers.csv
+
+`src/djai/lean/analysis/section_finder.py`: bar features, boundaries and grouping of repeats are the engine's existing
+`phrases` functions (boundary weights fitted on synthetic AAM development songs); new are the names from word times
+(chorus, verse, pre-chorus, bridge), the unsung names from levels, and "not sure". `--words` takes a booth song's
+`words.json`. It needs no stems.
+
+Measured on 24 synthetic AAM songs (their labels are letters, so names are not measured; no singing):
+
+| 12 AAM songs | HR.5F (trim) | HR3F (trim) | PWF | Sf | PWF of one single part |
+|---|---|---|---|---|---|
+| held-out | 0.827 (0.764) | 0.864 (0.808) | 0.926 | 0.919 | 0.557 |
+| tune | 0.694 (0.554) | 0.746 (0.630) | 0.840 | 0.735 | 0.582 |
+
+**This says nothing about real songs.** Synthetic songs change cleanly from part to part, and the pass mark is for real
+ones. The word rules, the unsung names and drop detection have only met signals made for their tests.

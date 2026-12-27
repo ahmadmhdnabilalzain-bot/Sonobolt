@@ -40,6 +40,12 @@ def test_not_sure_is_no_wrong_name_and_is_counted_apart():
     assert s["pwf"] < 1.0                                   # the two unsure verses are not grouped together
 
 
+def test_an_unnamed_part_that_returns_keeps_its_grouping():
+    reply = [(s, e, f"not_sure:{x[0]}") for s, e, x in SONG]
+    s = ss.summary([ss.score_song(SONG, reply)], [ss.kind_counts(SONG, reply)])
+    assert s["pwf"] == pytest.approx(1.0) and s["not_sure_share"] == 1.0 and s["kinds"]["verse"]["recall"] == 0.0
+
+
 def test_an_answer_is_cut_or_filled_to_the_songs_length():
     assert ss.fit([(5.0, "verse")], 20.0) == [(0.0, 5.0, "not_sure"), (5.0, 20.0, "verse")]
     assert ss.fit([(0.0, "verse"), (30.0, "chorus")], 20.0) == [(0.0, 20.0, "verse")]
@@ -73,7 +79,7 @@ def test_the_halves_are_apart_and_the_held_out_one_lists_no_song(tmp_path, capsy
 
 
 @pytest.mark.parametrize("sections, says", [("a,0,verse\n", "end"), ("a,0,hook\na,9,end\n", "label"),
-                                            ("a,0,not_sure\na,9,end\n", "label"), ("a,0,verse\na,0,chorus\na,9,end\n", "one time")])
+                                            ("a,0,not_sure\na,9,end\n", "label"), ("a,0,verse:a\na,9,end\n", "label"), ("a,0,verse\na,0,chorus\na,9,end\n", "one time")])
 def test_truth_that_cannot_be_used_is_refused(tmp_path, sections, says):
     (tmp_path / "sections.csv").write_text("track_id,start_s,label\n" + sections, encoding="utf-8")
     (tmp_path / "answers.csv").write_text("track_id,start_s,label\n", encoding="utf-8")
