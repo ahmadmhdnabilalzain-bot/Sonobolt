@@ -1304,12 +1304,15 @@ def build_song(
     sections: bool = True,
     decide: bool = False,
     deck: bool = False,
+    review: bool = False,
 ) -> dict:
     """``song_path`` + stems -> ``NN - Artist - Title.mp3`` and ``<stem>_qa.json`` in ``out_dir``. ``beats``:
     ``(beats_s, downbeats_s)`` to skip the tracker. ``debug``: each stage's audio as WAV in ``<stem>_debug/``.
     ``sections``: run ``song_map`` (it transcribes the vocal stem and sends title, artist and length to LRCLIB).
     ``decide``: let the ear choose between versions first (``decide.py``; off: not yet measured on whole builds). The report
     then also says ``deliver``: "ok", "ok_with_note" or "hold", with ``deliver_reason`` (``deliverable``).
+    ``review``: a second role hears the version and may ask for another (``reviewer.py``; off: nothing of it is
+    measured). Its account is ``rep["review"]``; joins are not reviewed.
     ``deck``: also save the song as a deck for the mixer (``groove_deck.save``) in ``<stem>_deck/``, named in ``rep["deck"]``.
     ``listen``: have ``ear_audit`` hear the MP3 (it has its own switch for whether anything may be sent).
     ``status``: ``ok`` (every check passed on the MP3 and the ear heard no fault), ``ok_with_issues`` (file written,
@@ -1341,6 +1344,7 @@ def build_song(
             sections,
             decide,
             deck,
+            review,
         )
     except (
         Exception
@@ -1351,7 +1355,7 @@ def build_song(
         rep.update(
             status="refused", reason=f"error in {failed}: {type(exc).__name__}: {exc}"
         )
-    if decide and "deliver" not in rep:                   # refused: ``_build`` did not get to its verdict
+    if (decide or review) and "deliver" not in rep:                   # refused: ``_build`` did not get to its verdict
         rep["deliver"], rep["deliver_reason"] = deliverable("refused", rep["reason"], [])
     rep["seconds"] = round(time.perf_counter() - started, 2)
     (out_dir / f"{song_path.stem}_qa.json").write_text(
@@ -1374,6 +1378,7 @@ def _build(
     sections: bool,
     decide: bool,
     deck: bool,
+    review: bool,
 ) -> None:
     trace, warnings = rep["trace"], rep["warnings"]
     files = find_stems(stems_dir)
@@ -1424,6 +1429,8 @@ def _build(
     rebuild = Rebuilder(song, loop, tried, trace, seed, debug_dir)
     if decide:
         best = choose_by_ear(best, rebuild, rep)
+    if review:
+        best = _module("reviewer").review_intro(best, rebuild, rep)
     chosen, heard = listen_and_fix(best, rebuild, song_path, work, rep, number=number, suffix=suffix, listen=listen)
     attempt, out, ear = chosen["attempt"], chosen["out"], chosen["ear"]
     final = [*chosen["final"], drift]
@@ -1498,8 +1505,10 @@ def _build(
         failed.append(f"nobody has heard this file yet ({ear.get('reason')}): listen to it before use")
     rep["status"] = "ok_with_issues" if failed else "ok"
     rep["reason"] = "; ".join(failed) or None
-    if decide:
+    if decide or review:
         rep["deliver"], rep["deliver_reason"] = deliverable(rep["status"], rep["reason"], unmet)
+    if review:
+        rep["deliver"], rep["deliver_reason"] = _module("reviewer").delivery(rep, rep["deliver"], rep["deliver_reason"])
 
 
 def _save_deck(song: Song, attempt: dict, trim_db: float, folder: Path, trace: list, warnings: list) -> str | None:

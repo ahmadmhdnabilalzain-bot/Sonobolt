@@ -1,0 +1,432 @@
+"""The reviewer (DJAI-527): blind to the DJ, under the measured checks, never alone enough to block. Synthetic audio and
+fake ears; no network."""
+from __future__ import annotations
+
+import io
+import json
+from dataclasses import fields
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+
+pytest.importorskip("librosa")
+sf = pytest.importorskip("soundfile")
+
+from djai.lean import cli, decide, ear_audit, groove_build, knowledge, loudness, reviewer  # noqa: E402
+
+RATE = 22050
+BARS = 4
+
+
+def _tone(freq: float, gain: float = 0.3, seconds: float = 8.0) -> np.ndarray:
+    t = np.arange(int(seconds * RATE)) / RATE
+    return (gain * np.sin(2 * np.pi * freq * t)).astype(np.float32)
+
+
+OLD, NEW, OTHER = _tone(220), _tone(330), _tone(440)
+
+
+def _case(audio=OLD, **kw) -> reviewer.Case:
+    return reviewer.Case(audio, RATE, {"bpm": 120.0, "intro bars": 4}, BARS, **kw)
+
+
+def _fault(bar=2, severity=4, symptom="loop_obvious", what="the repeat is obvious", **kw) -> dict:
+    return {"bar": bar, "severity": severity, "symptom": symptom, "what": what, "entries": [], **kw}
+
+
+def _heard(wav: bytes) -> list[float]:
+    """The main frequency of each recording in what was sent, in order."""
+    audio, rate = sf.read(io.BytesIO(wav), dtype="float32")
+    quiet = np.abs(audio) < 1e-4
+    parts, start = [], 0
+    edges = np.flatnonzero(np.diff(quiet.astype(int)))
+    for a, b in zip(edges, edges[1:]):
+        if quiet[a + 1] and (b - a) > rate:          # the gap between the two
+            parts, start = [audio[start:a]], b
+    parts.append(audio[start:])
+    out = []
+    for p in parts:
+        spectrum = np.abs(np.fft.rfft(p))
+        out.append(float(np.fft.rfftfreq(len(p), 1 / rate)[spectrum.argmax()]))
+    return out
+
+
+class Ear:
+    """Names ``faults`` of the old version and prefers the recording whose frequency is ``likes`` (None: neither)."""
+
+    def __init__(self, faults=(), likes=None, per_order=None):
+        self.faults, self.likes, self.per_order = list(faults), likes, per_order
+        self.sent: list[bytes] = []
+        self.prompts: list[str] = []
+
+    def __call__(self, wav, prompt, read):
+        self.sent.append(wav)
+        self.prompts.append(prompt)
+        parts = _heard(wav)
+        answer = {"bars": ["1: drums"], "faults": [], "better": 0}
+        if len(parts) == 1:
+            answer["faults"] = self.faults
+        elif self.per_order is not None:
+            answer["better"] = self.per_order.pop(0)
+        elif self.likes is not None:
+            answer["better"] = 1 + int(np.argmin([abs(f - self.likes) for f in parts]))
+        return answer, 1
+
+
+def _checks(failed_for=()):
+    """``failed_for``: ``(audio, names, worst)`` rows; every other version passes."""
+    def run(audio):
+        for known, names, worst in failed_for:
+            if audio is known:
+                return {"failed": list(names), "worst": worst}
+        return {"failed": [], "worst": 0.0}
+    return run
+
+
+def _rebuilds(*versions):
+    left = [reviewer.Version(v, None, f"v{i}") if isinstance(v, np.ndarray) else v for i, v in enumerate(versions, 1)]
+    asked = []
+
+    def rebuild(fault):
+        asked.append(fault)
+        return left.pop(0) if left else "nothing left"
+
+    rebuild.asked = asked
+    return rebuild
+
+
+def _review(ear, rebuild=None, checks=None, **kw):
+    out = reviewer.review(kw.pop("case", _case()), rebuild or _rebuilds(NEW, OTHER), ear, checks or _checks(), **kw)
+    json.dumps({**out, "version": out["version"].label})
+    return out
+
+
+# --------------------------------------------------------------------------- blind
+def test_the_case_has_no_field_for_the_djs_reasons_or_choice():
+    assert [f.name for f in fields(reviewer.Case)] == ["audio", "rate", "facts", "bars", "styles", "stage", "against"]
+
+
+def test_no_word_of_the_djs_reasons_reaches_him_and_they_are_recorded_after_his_first_verdict():
+    reasons = {"reason": "XQZREASON the dj picked this window", "chosen": "XQZCHOICE"}
+    ear = Ear([_fault()], likes=330)
+    out = _review(ear, reasons=reasons)
+    assert not any("XQZ" in p for p in ear.prompts)
+    assert out["dj_reasons"] == reasons
+    silent = _review(Ear(), reasons=None)
+    assert "dj_reasons" not in silent
+
+
+def test_the_brief_carries_what_to_listen_for_and_no_advice_on_what_to_do():
+    prompt = reviewer.prompt_for(_case(), ["intro_vocal"])
+    entries = reviewer.brief_entries(_case(), ["intro_vocal"])
+    assert entries and len(entries) <= reviewer.ENTRY_LIMIT
+    assert all(e.listen_for in prompt for e in entries)
+    assert not any(e.do in prompt for e in knowledge.pool())
+    assert all(f"- {s}: " in prompt for s in reviewer.CLIP_SYMPTOMS) and "set_flat" not in prompt
+
+
+def test_the_question_does_not_say_which_recording_is_new_and_its_order_follows_from_the_audio():
+    pair, swapped = _case(NEW, against=OLD), _case(OLD, against=NEW)
+    assert reviewer.prompt_for(pair) == reviewer.prompt_for(swapped)
+    for word in ("new version", "previous", "reference", "revised", "rebuilt"):
+        assert word not in reviewer.prompt_for(pair).lower()
+    positions = {reviewer._position(_case(_tone(200 + 7 * k), against=OLD)) for k in range(30)}
+    assert positions == {1, 2}
+
+
+def test_an_exam_gets_the_brief_without_the_owners_cases():
+    case = _case()
+    assert not any(e.cases for e in reviewer.brief_entries(case, with_cases=False))
+    assert "\nCase: " not in reviewer.prompt_for(case, with_cases=False)
+
+
+# --------------------------------------------------------------------------- level
+def test_level_is_not_judged_by_ear():
+    ear = Ear([_fault(what="the intro is much too quiet", symptom="uneven"), _fault(what="it is 4 dB louder", symptom="")])
+    out = _review(ear)
+    assert out["end"] == "ok" and len(out["level_claims"]) == 2 and not out["rounds"]
+    assert "Do not judge loudness or level" in ear.prompts[0]
+    assert not any(e.topic == "levels" for e in reviewer.brief_entries(_case(), ["intro_level"]))
+
+
+def test_the_two_clips_of_a_pair_are_sent_at_one_loudness():
+    a, b = reviewer.matched([_tone(330, 0.4), _tone(330, 0.05)], RATE)
+    assert loudness._lufs(a, RATE) == pytest.approx(loudness._lufs(b, RATE), abs=0.2)
+    wav = reviewer._wav(_case(_tone(220, 0.5), against=_tone(330, 0.05)), 1)
+    audio, rate = sf.read(io.BytesIO(wav), dtype="float32")
+    n = 8 * rate
+    assert loudness._lufs(audio[:n], rate) == pytest.approx(loudness._lufs(audio[-n:], rate), abs=0.3)
+
+
+def test_each_recording_is_cut_to_40_seconds():
+    wav = reviewer._wav(_case(_tone(220, seconds=55.0)), 1)
+    audio, rate = sf.read(io.BytesIO(wav))
+    assert len(audio) / rate == pytest.approx(reviewer.MAX_CLIP_S, abs=0.01)
+
+
+# --------------------------------------------------------------------------- what he says
+def test_faults_are_checked_and_invented_ids_are_recorded():
+    real = knowledge.pool()[0].id
+    ear = Ear([_fault(entries=[real, "made.up"]), _fault(bar=99), _fault(bar=None), _fault(severity="bad"),
+               _fault(bar=3, severity=9, symptom="no_such")])
+    verdict = reviewer.first_verdict(_case(), ear)
+    assert [(f.bar, f.severity, f.symptom) for f in verdict.faults] == [(3, 5, ""), (2, 4, "loop_obvious")]
+    assert verdict.faults[1].entries == (real,) and verdict.invented == ("made.up",)
+    assert _review(Ear([_fault(entries=["made.up"])]))["invented"] == ["made.up"]
+
+
+def test_of_a_pair_only_the_faults_of_the_recording_under_review_count():
+    case = _case(NEW, against=OLD)
+    mine = reviewer._position(case)
+
+    def ear(wav, prompt, read):
+        return {"bars": ["1: x"], "better": mine, "faults": [_fault(bar=1, recording=mine),
+                                                            _fault(bar=2, recording=3 - mine)]}, 1
+
+    verdict = reviewer.first_verdict(case, ear)
+    assert [f.bar for f in verdict.faults] == [1] and [f.bar for f in verdict.other_faults] == [2]
+    assert verdict.better == "case"
+
+
+@pytest.mark.parametrize("data", [{"faults": []}, {"bars": [], "faults": []}, {"bars": ["1: x"]}, "nonsense"])
+def test_an_answer_without_a_word_on_what_plays_is_not_heard(data):
+    with pytest.raises(reviewer.NotHeard):
+        reviewer.first_verdict(_case(), lambda *a: (data, 1))
+
+
+def test_the_real_ask_reads_the_chat_answer():
+    text = 'Sure: {"bars":["1: drums"],"faults":[],"better":2}'
+    assert reviewer._reader(True)({"choices": [{"message": {"content": text}}]})["better"] == 2
+    with pytest.raises(ValueError):
+        reviewer._reader(True)({"choices": [{"message": {"content": '{"bars":["1"],"faults":[]}'}}]})
+
+
+# --------------------------------------------------------------------------- the table of ends
+def test_checks_pass_and_nothing_serious_is_ok():
+    rebuild = _rebuilds(NEW)
+    out = _review(Ear([_fault(severity=2)]), rebuild)
+    assert (out["end"], out["version"].label, out["requests"], rebuild.asked) == ("ok", "first", 1, [])
+
+
+def test_a_new_version_preferred_in_both_orders_is_ok():
+    ear = Ear([_fault()], likes=330)
+    out = _review(ear)
+    assert (out["end"], out["version"].label, out["requests"]) == ("ok", "v1", 3)
+    assert out["version"].audio is NEW and out["rounds"][0]["preferred"] is True
+    first, second = _heard(ear.sent[1]), _heard(ear.sent[2])
+    assert first == pytest.approx(second[::-1], abs=1.0)
+
+
+@pytest.mark.parametrize("per_order", [[0], [1, 1], [2, 2]])
+def test_a_preference_in_one_order_only_changes_nothing(per_order):
+    # [1, 1] and [2, 2]: the same slot both times, so at most one of the two orders can be for the new one
+    out = _review(Ear([_fault()], per_order=per_order * 2), _rebuilds(NEW))
+    assert (out["end"], out["version"].label) == ("ok_with_note", "first")
+    assert out["rounds"][0]["preferred"] is False
+
+
+def test_no_version_doing_better_ends_with_a_note_and_both_views():
+    out = _review(Ear([_fault()], likes=None), _rebuilds("the dj keeps it: the verse starts there"))
+    assert (out["end"], out["version"].label) == ("ok_with_note", "first")
+    assert out["rounds"][0]["answers"][0]["reason"] == "the dj keeps it: the verse starts there"
+    assert out["rounds"][0]["faults"][0]["what"] == "the repeat is obvious"
+
+
+def test_the_version_with_the_better_checks_goes_out_and_a_tie_keeps_the_first():
+    better = _review(Ear([_fault()]), _rebuilds(NEW), _checks([(OLD, ["grid_drift"], 3)]))
+    assert (better["end"], better["version"].label) == ("ok_with_note", "v1")
+    assert _review(Ear([_fault()]), _rebuilds(NEW))["version"].label == "first"
+
+
+def test_a_version_that_fails_more_checks_is_not_sent():
+    ear = Ear([_fault()], likes=330)
+    out = _review(ear, _rebuilds(NEW), _checks([(NEW, ["clicks"], 2)]))
+    assert (out["end"], out["version"].label, len(ear.sent)) == ("ok_with_note", "first", 1)
+
+
+@pytest.mark.parametrize("ear", [Ear(), Ear([_fault()], likes=330), Ear([_fault()])])
+def test_a_failed_hard_check_ends_in_hold_whatever_he_says(ear):
+    failed = [(OLD, ["clicks"], 2), (NEW, ["clicks"], 2), (OTHER, ["clicks"], 2)]
+    assert _review(ear, checks=_checks(failed))["end"] == "hold"
+
+
+def test_checks_that_cannot_run_are_not_a_pass():
+    def broken(audio):
+        raise OSError("no")
+
+    assert _review(Ear(), checks=broken)["end"] == "hold"
+
+
+@pytest.mark.parametrize("ear", [Ear([_fault(severity=5)]), Ear([_fault(severity=5)] * 5, likes=220)])
+def test_a_lone_opinion_never_ends_in_hold(ear):
+    assert _review(ear)["end"] == "ok_with_note"
+
+
+def test_at_most_two_rounds_and_six_requests():
+    ear = Ear([_fault(bar=1), _fault(bar=2), _fault(bar=3)], likes=220)
+    rebuild = _rebuilds(NEW, OTHER, _tone(550))
+    out = _review(ear, rebuild)
+    assert len(out["rounds"]) == reviewer.ROUNDS == 2 and len(rebuild.asked) == 2
+    assert out["requests"] == len(ear.sent) <= reviewer.MAX_REQUESTS
+
+
+def test_no_comparison_starts_without_room_for_both_orders():
+    ear = Ear([_fault()], likes=330)
+    out = _review(ear, limit=2)
+    assert (len(ear.sent), out["version"].label, out["end"]) == (1, "first", "ok_with_note")
+    assert "no room" in out["why"]
+
+
+def test_a_claim_the_numbers_contradict_asks_for_no_rebuild():
+    rebuild = _rebuilds(NEW)
+    out = _review(Ear([_fault()]), rebuild, measure=lambda case, fault: False)
+    assert (out["end"], rebuild.asked, len(out["disputed"])) == ("ok", [], 1)
+
+
+def test_an_off_beat_claim_on_a_steady_click_is_disputed_by_the_numbers():
+    rate, bpm = ear_audit.SAMPLE_RATE, 120.0
+    beat = int(rate * 60 / bpm)
+    rng = np.random.default_rng(1)
+    burst = (rng.standard_normal(600) * np.exp(-np.arange(600) / 120)).astype(np.float32) * 0.5
+    audio = np.zeros(beat * 32, np.float32)
+    for k in range(32):
+        audio[k * beat: k * beat + len(burst)] += burst
+    case = reviewer.Case(audio, rate, {"bpm": bpm, "intro bars": 4}, 8)
+    assert reviewer.intro_claim(case, reviewer.Fault(2, "beats land late", 4, "off_beat")) is False
+    assert reviewer.intro_claim(case, reviewer.Fault(2, "dull", 4, "dull")) is None
+    assert reviewer.intro_claim(case, reviewer.Fault(6, "late in the song part", 4, "off_beat")) is None
+
+
+# --------------------------------------------------------------------------- fallbacks
+def test_no_permission_to_send_is_not_reviewed_and_nothing_is_sent_or_rebuilt(monkeypatch):
+    monkeypatch.setenv(ear_audit.SWITCH_ENV, "0")
+    monkeypatch.setattr(ear_audit.requests, "post", lambda *a, **k: pytest.fail("audio left"))
+    rebuild = _rebuilds(NEW)
+    out = _review(reviewer.ask_model, rebuild)
+    assert (out["end"], out["requests"], rebuild.asked) == ("ok_with_note", 0, [])
+    assert out["why"].startswith("not reviewed")
+
+
+def test_production_sends_nothing_without_the_switch(monkeypatch):
+    monkeypatch.delenv(ear_audit.SWITCH_ENV, raising=False)
+    monkeypatch.setenv(ear_audit.PRODUCTION_ENV, "1")
+    with pytest.raises(reviewer.NotHeard, match="production"):
+        reviewer.ask_model(b"", "q", dict)
+
+
+@pytest.mark.parametrize("fail", [reviewer.NotHeard("no credit", 1), ValueError("bad JSON"), RuntimeError("boom")])
+def test_no_answer_is_not_reviewed_and_the_checks_decide_alone(fail):
+    def ear(*a):
+        raise fail
+
+    assert _review(ear)["end"] == "ok_with_note"
+    assert _review(ear)["why"].startswith("not reviewed")
+    assert _review(ear, checks=_checks([(OLD, ["clicks"], 2)]))["end"] == "hold"
+
+
+def test_a_new_version_nobody_heard_keeps_the_first():
+    ear = Ear([_fault()])
+
+    def once(wav, prompt, read):
+        if ear.sent:
+            raise reviewer.NotHeard("timed out", 1)
+        return ear(wav, prompt, read)
+
+    out = _review(once)
+    assert (out["end"], out["version"].label, out["requests"]) == ("ok_with_note", "first", 2)
+    assert "not heard" in out["why"]
+
+
+def test_a_failed_rebuild_keeps_the_version_there_was():
+    def rebuild(fault):
+        raise RuntimeError("no window")
+
+    out = _review(Ear([_fault()]), rebuild)
+    assert (out["end"], out["version"].label) == ("ok_with_note", "first")
+    assert "no window" in out["rounds"][0]["answers"][0]["reason"]
+
+
+def test_the_model_is_a_setting(monkeypatch):
+    monkeypatch.delenv(reviewer.MODEL_ENV, raising=False)
+    assert reviewer.model() == ear_audit.MODEL == "gemini-4-neon"
+    monkeypatch.setenv(reviewer.MODEL_ENV, "gemini-4-helium")
+    seen = []
+    monkeypatch.setenv(ear_audit.SWITCH_ENV, "1")
+    monkeypatch.setattr(ear_audit, "ask_gemini",
+                        lambda model, *a, **k: seen.append((model, k["tries"])) or ({}, {"attempts": 1}))
+    assert reviewer.ask_model(b"", "q", dict) == ({}, 1) and seen == [("gemini-4-helium", 1)]
+
+
+# --------------------------------------------------------------------------- the build
+def _attempt(label: str, freq: float, score=(0, 0, 0.0), checks=()):
+    mono = _tone(freq, seconds=20.0)
+    edit = SimpleNamespace(audio=np.stack([mono, mono], axis=1), bpm=120.0, beat0=0, intro_bars=4, rate=RATE, report={})
+    return {"label": label, "edit": edit, "score": score, "checks": list(checks)}
+
+
+class _Rebuilder:
+    def __init__(self, *made):
+        self.song = SimpleNamespace(report={"genre": "House", "language": "ar"})
+        self.made, self.actions = list(made), []
+
+    def plan(self, action, current):
+        self.actions.append(action)
+        return "planned" if self.made else None
+
+    def build(self, label, planned, current):
+        return {**self.made.pop(0), "label": label}
+
+
+def test_the_build_gets_the_preferred_attempt_and_a_record():
+    best, rebuild, rep = _attempt("first", 220), _Rebuilder(_attempt("b", 330)), {"trace": [], "decision": {"x": "XQZ"}}
+    ear = Ear([_fault(symptom="voice_leak")], likes=330)
+    chosen = reviewer.review_intro(best, rebuild, rep, ask=ear)
+    assert chosen["label"] == "review1_clean_vocal" == rep["review"]["version"]
+    assert rebuild.actions == ["clean_vocal"] and rep["review"]["end"] == "ok"
+    assert rep["review"]["dj_reasons"] == {"x": "XQZ"} and not any("XQZ" in p for p in ear.prompts)
+    assert "vocals: Arabic" in ear.prompts[0] and "8 bars" in ear.prompts[0]
+    assert rep["trace"][-1]["stage"] == "review"
+    json.dumps(rep, default=str)
+
+
+def test_the_build_keeps_its_attempt_when_the_reviewer_breaks():
+    best, rep = _attempt("first", 220), {"trace": []}
+    assert reviewer.review_intro(best, SimpleNamespace(song=None), rep, ask=Ear()) is best
+    assert rep["review"]["why"].startswith("not reviewed")
+
+
+def test_a_review_can_add_a_note_and_never_a_hold():
+    noted = {"review": {"end": "hold", "why": "w"}}
+    assert reviewer.delivery(noted, "ok", None) == ("ok_with_note", "review: w")
+    assert reviewer.delivery({"review": {"end": "ok"}}, "ok", None) == ("ok", None)
+    assert reviewer.delivery(noted, "hold", "grid") == ("hold", "grid")
+
+
+@pytest.mark.parametrize("on", [False, True])
+def test_the_build_calls_the_reviewer_only_when_asked(monkeypatch, tmp_path, on):
+    seen = {}
+    monkeypatch.setattr(groove_build, "_build", lambda *a: seen.update(args=a))
+    rep = groove_build.build_song(tmp_path / "s.wav", tmp_path, tmp_path, **({"review": True} if on else {}))
+    assert seen["args"][-1] is on and ("deliver" in rep) is on
+
+
+def test_the_review_flag_is_off_by_default_and_for_groove_builds_only(monkeypatch, tmp_path, capsys):
+    built = []
+    monkeypatch.setattr(cli, "REVIEW", False)            # ``main`` sets the module's switches: put them back afterwards
+    monkeypatch.setattr(cli, "DECIDE", False)
+    monkeypatch.setattr(groove_build, "build_song", lambda *a, **kw: built.append(kw) or {})
+    monkeypatch.setattr(groove_build, "format_build", lambda rep: "")
+    args = ["intros", "build", "a.mp3", "--engine", "groove", "--stems", str(tmp_path), "--out", str(tmp_path)]
+    cli.main(args)
+    cli.main([*args, "--review"])
+    assert "review" not in built[0] and built[1]["review"] is True and "decide" not in built[1]
+    cli.main(args)
+    assert cli.REVIEW is False
+    with pytest.raises(SystemExit):
+        cli.main(["mix", "a.mp3", "b.mp3", "--work", str(tmp_path), "--out", str(tmp_path), "--review"])
+    assert "--review" in capsys.readouterr().err
+
+
+def test_the_decide_step_still_offers_the_actions_the_reviewer_uses():
+    assert set(decide.ACTIONS.values()) | {decide.OTHER_PASSAGE} <= set(decide.DOES)
