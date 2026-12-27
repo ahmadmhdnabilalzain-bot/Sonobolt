@@ -32,3 +32,17 @@ whose answer is certain and which also asks for taste. Which of our checks would
 carries at least 31 % of the level; scrambled bars differ from the plain join by more than their own size. Clean files
 measure 0. Nobody has listened to any of them, so whether each fault is plain to a person is not shown: hearing a few
 would be the first check, and the owner does not listen (DJAI-535).
+
+## Measured, and two kinds taken off the paid list (28 December 2026)
+
+Booth check on all 80 files and on the 40 faulty files without their faults, with bar lines, the join and htdemucs
+channels: **no fault of any kind found** (a check failing on the faulty file and not on its twin). It also failed 6 to 10
+of every 10 clean files (mostly `grid`), so it is not built to judge a bare song excerpt, and that may hide something.
+The engine's file check is for a finished intro and was not run on these.
+
+Comparing a band's share with **the same stretch of the source song** (1 dB line, fixed before looking) found 10 of 10
+muddy and 10 of 10 harsh files with none of 20 clean ones. Against the whole song, with the line picked afterwards, it was
+right on 18 and 20 of 20. So **muddy and harsh come off the paid list**, with this limit: it works by construction when the
+mix's stretch of the source is known and nothing else changed the tone; a real mix adds EQ and a second song.
+
+**Left for a listener:** robot voice and scrambled join, 40 listens, US$0.01 to 0.27, the same pass mark for each.

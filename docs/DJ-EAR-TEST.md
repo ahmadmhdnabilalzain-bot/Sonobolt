@@ -35,7 +35,8 @@ None of this is measured by the checks above. Each test needs an answer that doe
 
 A listener would have to beat chance on the planted side first. **Built since:** muddy, harsh, robot voice and a scrambled
 bar at a join, 20 files a kind (10 faulty), pass at 16 right of 20 (luck 0.6 %), 80 listens, US$0.02 to 0.55; see
-`tools/dj_ear/KINDS.md`. The other rows are not built. No call has been made.
+`tools/dj_ear/KINDS.md`. A free tone comparison then found the muddy and harsh ones, so **only robot voice and scrambled
+bar are left: 40 listens, US$0.01 to 0.27**. The other rows are not built. No call has been made.
 
 ## The earlier design (kept for the record)
 

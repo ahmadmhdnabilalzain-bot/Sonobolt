@@ -25,6 +25,7 @@ from scipy.signal import butter, istft, sosfiltfilt, stft
 RATE = 44100
 KINDS = ("muddy", "harsh", "robot_voice", "scrambled_join")
 PER_SIDE, PASS_RIGHT = 10, 16
+HEARD = ("robot_voice", "scrambled_join")      # muddy and harsh: a free comparison finds them (KINDS.md)
 BANDS = {"muddy": (200.0, 500.0), "harsh": (2500.0, 5000.0)}
 BOOST_DB, LUFS, BARS, PEAK = 6.0, -16.0, 16, 0.8
 QUESTIONS = {"muddy": "Is this recording muddy: a thick, unclear build-up in the low middle?",
@@ -201,7 +202,7 @@ def main() -> None:
 
     if args.out.exists():
         parser.error(f"{args.out} exists: each file is heard once")
-    rows = json.loads((args.set / "truth.json").read_text())
+    rows = [r for r in json.loads((args.set / "truth.json").read_text()) if r["kind"] in HEARD]
     listener, budget, answers = qwen.Qwen(), listen_api.Budget(args.cap_usd), {}
     for row in rows:
         audio, rate = sf.read(args.set / f"{row['name']}.wav", dtype="float32")
