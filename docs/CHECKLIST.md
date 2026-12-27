@@ -602,3 +602,4 @@ Includes track analysis.
 - [ ] DJAI-535 Owner, 27 Dec: the agent may hear new versions of his test songs before he does; not the old builds; customer songs stay closed.
 - [ ] DJAI-536 Owner, 27 Dec, rule number 1: he does not listen from now on; the agent decides, the reviewer challenges, no listening questions to him.
 - [ ] DJAI-537 Owner, 27 Dec: bring the DJ agent to the level of a senior international DJ, and prove it against him.
+- [ ] DJAI-538 Owner, 27 Dec: no more songs until his four questions (agent level, engine against DJ software, number of agents, access to knowledge) are proven.
