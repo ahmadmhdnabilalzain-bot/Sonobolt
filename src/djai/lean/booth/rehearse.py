@@ -25,17 +25,13 @@ import logging
 from pathlib import Path
 
 import numpy as np
-from scipy.signal import butter, sosfiltfilt
 
 from ..setplan import camelot_distance, estimate_key
-from . import check, check_score, engine, score as booth_score
+from . import check, check_score, engine, kicks as kicktimes, score as booth_score
 from .song import BEATS, PARTS
 
 SOUNDS_DB = -45.0           # a part quieter than this on a beat is not sounding
 BASS_WITHIN_DB = 12.0       # two basses, or two voices: both sound and are this close
-KICK_REACH_S = 0.12         # kicks farther apart than this are not the same beat's
-KICK_HZ, KICK_UNDER_DB, KICK_RISE_DB = 180.0, 25.0, 6.0        # a kick: the low band climbs this much, this near its loud ones
-MIN_KICKS = 4
 ALTERNATIVES = (2, 4)
 
 
@@ -43,61 +39,20 @@ def _db(x: np.ndarray) -> float:
     return float(10 * np.log10(np.mean(np.square(x, dtype=np.float64)) + 1e-12)) if len(x) else -120.0
 
 
-def _kick_times(drums: np.ndarray, rate: int) -> np.ndarray:
-    """Frames of the kicks of one drum part, read against its own level, wherever in the beat they fall. Both decks are
-    read the same way, so what this method adds to a place cancels in the gap between them."""
-    if np.abs(drums).max(initial=0.0) < 1e-4:
-        return np.zeros(0, int)
-    low = sosfiltfilt(butter(4, KICK_HZ, "low", fs=rate, output="sos"), np.asarray(drums, np.float64))
-    hop, win = max(int(0.002 * rate), 1), int(0.012 * rate)
-    total = np.concatenate(([0.0], np.cumsum(low ** 2)))
-    at = np.arange(0, max(len(low) - win, 0), hop)
-    level = np.sqrt((total[at + win] - total[at]) / win)
-    db = 20 * np.log10(level + 1e-7)
-    loud = np.percentile(db, 98)
-    back = 15                                                       # 30 ms
-    rise = np.zeros(len(db))
-    rise[back:] = db[back:] - db[:-back]
-    out, last = [], -10 ** 9
-    for i in np.flatnonzero((rise >= KICK_RISE_DB) & (db > loud - KICK_UNDER_DB)):
-        if i - last > 50:                                           # 100 ms since the kick before was still rising
-            a, b = max(i - back, 0), min(i + 20, len(level) - 1)
-            steep = a + int(np.argmax(np.diff(level[a:b + 1])))      # where it climbs fastest
-            out.append(int(at[steep] + win // 2))
-        last = i
-    return np.asarray(out, int)
-
-
-def _gaps(one: np.ndarray, two: np.ndarray, rate: int) -> list[tuple[int, float]]:
-    """``(frame of the first deck's kick, ms the second's nearest kick is later)`` for every pair near enough."""
-    if not len(one) or not len(two):
-        return []
-    out = []
-    for k in one:
-        d = int(two[np.argmin(np.abs(two - k))] - k)
-        if abs(d) <= KICK_REACH_S * rate:
-            out.append((int(k), 1000 * d / rate))
-    return out
-
-
-def _join_line(kicks: list[np.ndarray], ids: list[str], gaps: list[tuple[int, float]], a: int, b: int) -> str:
+def _join_line(found: list[np.ndarray], ids: list[str], second: dict, rate: int, a: int, b: int) -> str:
     """One line for the whole join, or why there is none."""
-    inside = [k[(k >= a) & (k < b)] for k in kicks]
-    few = [i for i, k in zip(ids, inside) if len(k) < MIN_KICKS]
+    inside = [k[(k >= a) & (k < b)] for k in found]
+    few = [i for i, k in zip(ids, inside) if len(k) < kicktimes.MIN_KICKS]
     if few:
         return "kicks in the join: not enough kicks in " + " and ".join(few)
-    values = [v for k, v in gaps if a <= k < b]
-    if len(values) < MIN_KICKS:
-        return "kicks in the join: the two decks' kicks do not come near each other often enough to compare"
-    quarter = max(len(values) // 4, 1)
-    drift = np.median(values[-quarter:]) - np.median(values[:quarter])
-    return (f"kicks in the join ({ids[1]} against {ids[0]}, + is later): median {np.median(values):+.0f} ms, worst "
-            f"{max(values, key=abs):+.0f} ms, drift from first to last {drift:+.0f} ms, {len(values)} pairs")
+    paired, own_one, own_two = kicktimes.pairs(*inside, rate)
+    line = kicktimes.summary([v for _, v in paired], tuple(ids), float(second.get("nudge_ms", 0)))
+    return f"kicks in the join: {line}; hits of their own: {ids[0]} {len(own_one)}, {ids[1]} {len(own_two)}"
 
 
 def _off_sixteenth(kicks: np.ndarray, lines: np.ndarray) -> float | None:
     """Median signed distance, in frames, of the kicks from the nearest of ``lines``."""
-    if len(kicks) < MIN_KICKS or len(lines) < 2:
+    if len(kicks) < kicktimes.MIN_KICKS or len(lines) < 2:
         return None
     d = [float(k - lines[np.argmin(np.abs(lines - k))]) for k in kicks]
     return float(np.median(d))
@@ -113,7 +68,7 @@ def _grid_line(deck: dict, song, confidence, kicks: np.ndarray, sixteenths: np.n
     a = float(play["from"]) + max(first - play["at"], 0) / float(play.get("time", 1))
     b = min(a + (last - first) / float(play.get("time", 1)), song.bars + 1)
     fa, fb = int(song.at(a)), int(song.at(b))
-    own = _kick_times(song.read("drums", fa, fb).mean(axis=1), rate) + fa
+    own = kicktimes.times(song.read("drums", fa, fb).mean(axis=1), rate) + fa
     lines = np.array([song.at(1 + k / 16) for k in range(int((a - 1) * 16), int((b - 1) * 16) + 2)])
     alone = _off_sixteenth(own, lines)
     by_itself = "not readable" if alone is None else f"{1000 * alone / rate:+.0f} ms"
@@ -204,7 +159,7 @@ def rehearse(score: dict, songs_dir: str | Path, from_bar: int, to_bar: int, *, 
     decks = [{"play": d["play"], "parts": {k: v[start:stop] for k, v in d["parts"].items()}} for d in around
              if d["play"]["at"] < last and d["play"]["at"] + d["play"]["bars"] > first]
 
-    kicks = [_kick_times(d["parts"]["drums"], rate) for d in decks]
+    kicks = [kicktimes.times(d["parts"]["drums"], rate) for d in decks]
     beats = []
     for k in range((last - first) * BEATS):
         bar = first + k / BEATS
@@ -212,17 +167,22 @@ def rehearse(score: dict, songs_dir: str | Path, from_bar: int, to_bar: int, *, 
         on = [i for i, d in enumerate(decks) if d["play"]["at"] - 1e-6 <= bar < d["play"]["at"] + d["play"]["bars"] - 1e-6]
         loud = {decks[i]["play"]["id"]: {word: round(_db(decks[i]["parts"][stem][a:b])) for word, stem in PARTS.items()}
                 for i in on}
-        apart = None
+        apart, own = None, []
         if len(on) >= 2:
-            early = KICK_REACH_S * rate / 2                  # a kick a hair ahead of the beat is that beat's
-            here = [v for x, v in _gaps(kicks[on[0]], kicks[on[1]], rate) if a - early <= x < b - early]
+            early = kicktimes.PAIR_MS / 1000 * rate          # a kick a hair ahead of the beat is that beat's
+            one, two = kicks[on[0]], kicks[on[1]]
+            found, alone_one, alone_two = kicktimes.pairs(one, two, rate)
+            here = [v for x, v in found if a - early <= x < b - early]
             if here:
                 apart = round(float(np.median(here)), 1)
+            names = [decks[i]["play"]["id"] for i in on[:2]]
+            for hits, other, name, against in ((alone_one, two, *names), (alone_two, one, names[1], names[0])):
+                own += [kicktimes.own_words(int(x), other, (b - a) / 4, name, against) for x in hits if a - early <= x < b - early]
         clash = {}
         for part in ("bass", "voice"):
             levels = sorted((v[part] for v in loud.values() if v[part] > SOUNDS_DB), reverse=True)
             clash[part] = len(levels) >= 2 and levels[0] - levels[1] <= BASS_WITHIN_DB
-        beats.append({"bar": int(bar), "beat": k % BEATS + 1, "kicks_apart_ms": apart, "levels": loud,
+        beats.append({"bar": int(bar), "beat": k % BEATS + 1, "kicks_apart_ms": apart, "own_hits": own, "levels": loud,
                       "two_basses": clash["bass"], "two_voices": clash["voice"]})
 
     together = [i for i, row in enumerate(beats) if len(row["levels"]) >= 2]
@@ -236,7 +196,7 @@ def rehearse(score: dict, songs_dir: str | Path, from_bar: int, to_bar: int, *, 
     if together:
         pair = [i for i, d in enumerate(decks) if d["play"]["id"] in beats[together[0]]["levels"]][:2]
         ids = [decks[i]["play"]["id"] for i in pair]
-        join = _join_line([kicks[i] for i in pair], ids, _gaps(kicks[pair[0]], kicks[pair[1]], rate), at[1], at[2])
+        join = _join_line([kicks[i] for i in pair], ids, decks[pair[1]]["play"], rate, at[1], at[2])
     sixteenths = np.array([booth_score.frame(tempo, first + k / 16) - zero for k in range((last - first) * 16 + 1)])
     grid = []
     for d, k in zip(decks, kicks):
@@ -270,6 +230,7 @@ def _text(r: dict, names: dict[str, str]) -> str:
             v = row["levels"].get(i)
             cells.append("-" if v is None else " ".join(str(v[p]) if v[p] > SOUNDS_DB else "." for p in PARTS))
         meets = [name for name, on in (("TWO BASSES", row["two_basses"]), ("TWO VOICES", row["two_voices"])) if on]
+        meets += row["own_hits"]
         apart = "-" if row["kicks_apart_ms"] is None else f"{row['kicks_apart_ms']:+g}"
         lines.append(f"{row['bar']}.{row['beat']} | {apart} | " + " | ".join(cells) + " | " + ", ".join(meets))
     if r["kicks_join"]:

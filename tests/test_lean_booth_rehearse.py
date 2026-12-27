@@ -118,7 +118,7 @@ def test_quiet_kicks_off_the_beat_are_still_compared_and_the_join_is_summed_up(t
         np.save(tmp_path / no / "drums.npy", np.stack((drums, drums), 1).astype(np.float32))
     r = rehearse.rehearse(_score(), tmp_path, 5, 9)
     assert sum(x["kicks_apart_ms"] is not None for x in r["beats"]) >= 10
-    assert "median +20 ms" in r["kicks_join"] and "drift from first to last +0 ms" in r["kicks_join"]
+    assert "median +20 ms" in r["kicks_join"] and "drift +0 ms" in r["kicks_join"] and "nudge b by -20 ms" in r["kicks_join"]
     assert any("song by itself" in line and "grid of" in r["text"] for line in r["grid"])
 
 
@@ -131,3 +131,26 @@ def test_the_cut_of_the_window_is_no_click_and_before_and_after_are_read(songs):
     r = rehearse.rehearse(_score(), songs, 5, 9)
     assert not [f for f in r["findings"] if f["name"] == "click" and not f["passed"] and f["bar"] in (5, 8)]
     assert r["energy"]["before"] is not None and r["energy"]["after"] is not None
+
+
+def test_a_pick_up_is_a_hit_of_its_own_and_stays_out_of_the_gap(tmp_path):
+    for no in ("01", "02"):
+        _folder(tmp_path / no, no, late_ms=20.0 if no == "02" else 0.0)
+    drums = np.load(tmp_path / "02" / "drums.npy")
+    hit = np.arange(int(0.2 * RATE)) / RATE
+    for bar in range(16):                                   # an extra kick a sixteenth before beat 3
+        i = bar * BAR + 2 * BEAT - BEAT // 4
+        drums[i:i + len(hit)] += (0.6 * np.sin(2 * np.pi * 55 * hit) * np.exp(-hit / 0.03))[:, None].astype(np.float32)
+    np.save(tmp_path / "02" / "drums.npy", drums)
+    r = rehearse.rehearse(_score(), tmp_path, 5, 9)
+    assert "median +20 ms, worst +2" in r["kicks_join"] and "drift +0 ms" in r["kicks_join"], r["kicks_join"]
+    assert any("b has a hit of its own" in w for row in r["beats"] for w in row["own_hits"])
+    assert all(abs(row["kicks_apart_ms"]) < 30 for row in r["beats"] if row["kicks_apart_ms"] is not None)
+
+
+@pytest.mark.parametrize("gaps, words", [([1, 2, 0, -1, 1, 2], "no nudge needed"), ([0, 2, 10, 14, 30, 34], "grid drifts"),
+                                         ([-30, 30, -30, 30, -30, 30, -30, 30], "jumps about"), ([5], "nothing to measure")])
+def test_the_gap_says_what_to_do(gaps, words):
+    from djai.lean.booth import kicks
+
+    assert words in kicks.summary(gaps, ("a", "b"))

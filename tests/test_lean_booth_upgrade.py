@@ -559,3 +559,18 @@ def test_an_intros_bass_layer_keeps_its_pitch():
     assert looped["status"] == "ok" and abs(_cents(looped["src"][RATE:-RATE], 55.0)) < 5
     retimed = intro_loop.retime_window(bass, RATE, [0.5, 2.5, 4.5, 6.5, 8.5, 10.5, 12.5], 2.0 / 1.06, part="bass")
     assert retimed["status"] == "ok" and abs(_cents(retimed["src"][3 * RATE:6 * RATE], 55.0)) < 8
+
+
+def test_an_intros_blend_of_drums_and_bass_keeps_the_bass_pitch():
+    bass = _low()
+    drums = np.zeros_like(bass)
+    hit = np.arange(int(0.05 * RATE)) / RATE
+    for k in range(13):
+        drums[k * RATE:k * RATE + len(hit)] += (0.5 * np.sin(2 * np.pi * 2000 * hit) * np.exp(-hit / 0.01))[:, None].astype(np.float32)
+    looped = intro_loop.stretch_window(drums, RATE, 1.0, 9.0, 8.0 / 4 / 1.06, bass=bass)
+    assert looped["status"] == "ok" and abs(_cents(looped["src"][RATE:-RATE], 55.0)) < 5
+    edges = [0.5, 2.5, 4.5, 6.5, 8.5, 10.5, 12.5]
+    retimed = intro_loop.retime_window(drums, RATE, edges, 2.0 / 1.06, bass=bass)
+    assert retimed["status"] == "ok" and abs(_cents(retimed["src"][3 * RATE:6 * RATE], 55.0)) < 8
+    same = intro_loop.stretch_window(drums, RATE, 1.0, 9.0, 2.0, bass=bass)
+    assert np.allclose(same["src"], drums + bass)                                  # nothing to stretch: the plain blend
