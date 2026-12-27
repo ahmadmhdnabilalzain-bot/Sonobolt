@@ -71,3 +71,20 @@ def test_an_unknown_question_is_an_error_not_an_empty_answer():
 def test_the_brief_names_each_entry_and_how_it_is_known():
     text = kn.brief(kn.look_up("intro", "too_full"))
     assert "[intros.melody-leaves-room] (owner; DJAI-505)" in text and "Unless:" in text
+
+
+def test_catalogue_puts_every_entry_in_reach():
+    whole = kn.catalogue()
+    assert all(f"[{e.id}]" in whole for e in kn.pool())
+    for stage in kn.STAGES:
+        listed = {line.split("]")[0][1:] for line in kn.catalogue(stage).splitlines() if line.startswith("[")}
+        assert listed == {e.id for e in kn.pool() if stage in e.stages}
+    with pytest.raises(ValueError):
+        kn.catalogue("no such stage")
+
+
+def test_entries_opens_what_was_named_and_reports_invented_ids():
+    first, second = kn.pool()[:2]
+    found, unknown = kn.entries([second.id, "made.up", first.id, second.id])
+    assert found == [second, first] and unknown == ["made.up"]
+    assert len(kn.entries([e.id for e in kn.pool()], limit=5)[0]) == 5
