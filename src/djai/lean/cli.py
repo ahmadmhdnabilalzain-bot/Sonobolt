@@ -427,20 +427,24 @@ def run_set(args) -> dict:
         kw["max_running_drop"] = args.max_running_drop
     plan_res = setplan.plan_order(profiles, energy_shape=args.shape, start=args.start, end=args.end, **kw)
     order = [p["id"] if isinstance(p, dict) else p for p in plan_res["order"]]
-    if args.minutes:
-        chosen, total = [], 0.0
-        for sid in order:
-            chosen.append(sid)
-            total += played_minutes(recs[sid], style=args.style, work_dir=args.work / sid)
-            if total >= args.minutes:
-                break
-        order = chosen
+    played = {}
+    if args.minutes or getattr(args, "dj_order", False):
+        played = {sid: played_minutes(recs[sid], style=args.style, work_dir=args.work / sid) for sid in recs}
+    account = None
+    if getattr(args, "dj_order", False):
+        order, plan_res, account = _dj_order(args, profiles, plan_res, played, kw)
+    if args.minutes and sum(played[s] for s in order) > args.minutes:
+        def replan(subset):
+            return _replan(args, subset, account, kw)
+        plan_res, order = setplan.shorten(profiles, played, plan_res, minutes=args.minutes, end=args.end,
+                                          replan=replan)
     by_stem = {s.stem: s for s in args.songs}
     songs = [by_stem[sid] for sid in order]
     write_json(args.out / "set_plan.json", {"order": order, "plan": plan_res,
                                             "requested": {"shape": args.shape, "start": args.start,
                                                           "end": args.end, "minutes": args.minutes,
-                                                          **{k: v for k, v in kw.items()}}})
+                                                          **{k: v for k, v in kw.items()}},
+                                            **({"dj_order": account} if account else {})})
     log.info("order: %s", " -> ".join(order))
     for note in plan_res.get("client_notes") or []:
         log.info("note: %s", note)
@@ -455,6 +459,36 @@ def run_set(args) -> dict:
     from .reason.explain import after_render      # deferred: the reason package pulls librosa via music
     after_render(args.out, args.work)
     return rep
+
+
+def _dj_order(args, profiles: list[dict], plan_res: dict, played: dict[str, float],
+              limits: dict) -> tuple[list[str], dict, dict]:
+    """``(order, its plan, the account)`` of ``set --dj-order`` (``set_mind``): the DJ may choose another order among
+    those inside the solver's limits."""
+    from . import set_mind          # deferred: only --dj-order needs the knowledge pool and the request code
+    facts = {p["id"]: set_mind.facts(p, args.work / p["id"], play_s=round(played[p["id"]] * 60.0, 1))
+             for p in profiles}
+    order, account = set_mind.think(profiles, facts, plan_res, shape=args.shape, start=args.start, end=args.end,
+                                    limits=limits)
+    log.info("dj order: %s", account["why"])
+    if order != plan_res["order"]:
+        plan_res = setplan.score_order(profiles, order, args.shape, start=args.start, end=args.end, **limits)
+    return order, plan_res, account
+
+
+def _replan(args, subset: list[dict], account: dict | None, limits: dict) -> dict:
+    """The plan of a set shortened by ``--minutes``: the solver's, or the DJ's order of the songs that stay when he
+    chose another one and it stays inside the limits of the solver's."""
+    ids = {p["id"] for p in subset}
+    start, end = (x if x in ids else None for x in (args.start, args.end))
+    base = setplan.plan_order(subset, energy_shape=args.shape, start=start, end=end, **limits)
+    if not account or account["choice"] == "solver":
+        return base
+    from . import set_mind          # deferred: as ``_dj_order``
+    order = [i for i in account["order"] if i in ids]
+    keep, why = set_mind.keeps_limits(subset, order, base["order"], args.shape, start, end, limits)
+    account["shortened"] = {"kept_dj_order": keep is not None, "why": why}
+    return keep or base
 
 
 def _analysed_audio(track_dir: Path) -> Path | None:
@@ -514,6 +548,10 @@ def main(argv=None) -> None:
                     help="no transition chooser: the old fixed 8-bar blend and tempo cut on every join")
     st.add_argument("--ceiling", type=float, default=None,
                    help="true-peak ceiling of the delivered file, dBTP (default -6, the owner's hard rule; with --style groove -1, the published standard)")
+    st.add_argument("--dj-order", action="store_true",
+                    help="a model reads the knowledge pool and may choose another order among those inside the "
+                         "solver's limits (set_mind.py; sends song facts without titles or names, costs requests; "
+                         "no order has been heard)")
     st.add_argument("--start", default=None, help="song stem that must open the set")
     st.add_argument("--end", default=None, help="song stem that must close the set")
     st.add_argument("--minutes", type=float, default=None,
