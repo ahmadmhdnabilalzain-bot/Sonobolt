@@ -623,3 +623,4 @@ Includes track analysis.
 - [ ] DJAI-556 Owner, 27 Dec: build every tool the agent needs; he makes a 10 minute mix from the tracks we have; the owner judges it.
 - [ ] DJAI-557 Owner, 27 Dec: the 10 minute mix has at least 15 songs and is made like a competition entry.
 - [ ] DJAI-558 Owner, 27 Dec: no next step before the knowledge upgrade and all his tools are merged on main and green.
+- [ ] DJAI-559 Owner, 27 Dec: use RunPod where it helps; a workspace there with all tools installed for good.
