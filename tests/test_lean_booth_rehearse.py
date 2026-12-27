@@ -3,7 +3,7 @@ what is written, not how a join sounds."""
 from __future__ import annotations
 
 import json
-import time
+import os
 
 import numpy as np
 import pytest
@@ -35,6 +35,11 @@ def _folder(root, no, late_ms=0.0, bars=16):
     (root / "song.json").write_text(json.dumps({"no": no, "bpm": 120.0, "beat0": 0, "bars": bars}))
     (root / "words.json").write_text(json.dumps([{"start": 2.0 * k + 0.5, "end": 2.0 * k + 0.9, "word": f"w{k}", "p": 1}
                                                  for k in range(bars)]))
+
+
+def _cpu() -> float:
+    t = os.times()
+    return t.user + t.system + t.children_user + t.children_system
 
 
 @pytest.fixture(scope="module")
@@ -75,9 +80,9 @@ def test_what_the_score_takes_out_is_gone_from_the_reading(songs):
 def test_two_to_four_ways_of_a_join_are_one_table_and_one_join_is_quick(songs, tmp_path):
     ways = {"both": _score(), "bass out": _score(moves={"bass": [[5, -60]]})}
     rehearse.rehearse(ways["both"], songs, 4, 10, cache=tmp_path)
-    started = time.perf_counter()
+    started = _cpu()
     rehearse.rehearse(ways["both"], songs, 4, 10, cache=tmp_path)
-    assert time.perf_counter() - started < 10
+    assert _cpu() - started < 10                  # processor time, its stretch programs included: a busy machine only waits
     out = rehearse.compare(ways, songs, 5, 9, cache=tmp_path)
     table = out["text"].splitlines()
     assert table[2].startswith("both | ") and "| 16 | 16 |" in table[2] and "| 0 | 16 |" in table[3]

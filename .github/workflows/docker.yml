@@ -64,7 +64,7 @@ jobs:
       - name: Engine libraries import (CPU torch, no demucs)
         run: >
           docker run --rm --entrypoint python djai-web:ci -c
-          "import torch, torchaudio, beat_this, faster_whisper, librosa, soundfile, soxr, scipy, numpy, matplotlib, pyloudnorm, einops, rotary_embedding_torch, yaml, requests;
+          "import torch, torchaudio, beat_this, faster_whisper, librosa, soundfile, soxr, scipy, numpy, matplotlib, pyloudnorm, einops, rotary_embedding_torch, yaml, requests, python_stretch;
           import djai.lean.stems_local;
           assert not torch.cuda.is_available(); print('torch', torch.__version__)"
 
