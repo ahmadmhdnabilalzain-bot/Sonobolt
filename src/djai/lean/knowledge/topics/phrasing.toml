@@ -24,7 +24,7 @@ because = "A pickup is the front of the line. Cutting it makes the first word so
 listen_for = "The first consonant of the first word, and whether the line lands on the 1 as it does in the song."
 basis = "practice"
 source = "DJAI-015 and https://www.bonedo.de/?p=562242"
-own = "The exception, and keeping effects and dips off it. The teacher speaks of cueing a song, not of cutting an edit."
+own = "The exception for a stray syllable or the previous line's tail, and keeping effects and level dips off the pickup (DJAI-015)."
 
 [[entry]]
 id = "phrasing.first-sound-is-not-bar-one"
@@ -62,8 +62,8 @@ do = "Leave the song's bar in the body. Make only the added intro and outro exac
 because = "The odd bar is usually part of the writing: removing it cuts a held note or a breath listeners expect."
 listen_for = "Sing through the join: a removed bar makes the next line arrive in a rush."
 basis = "judgement"
-source = "DJAI-508 and docs/PRODUCTION-KNOWLEDGE.md"
-own = "All of it."
+source = "DJAI-020 (the body after the intro is preserved by default)"
+own = "All of it but keeping the body as it is."
 
 [[entry]]
 id = "phrasing.donor-without-voice"
@@ -85,8 +85,8 @@ stages = ["intro"]
 symptoms = ["too_empty", "stray_sound", "intro_steady", "abrupt_change"]
 when = "The opening bars hold no clean groove to repeat."
 unless = "The opening is already a steady, clean groove."
-do = "Look through the whole song for clean bars, often the start of verse 1 or a later break; combine parts only if their feel and instruments match."
-because = "Clean drum loops were found inside songs whose opening had been refused."
+do = "Look through the whole song for clean bars; combine parts only if their feel and instruments match."
+because = "The owner found clean drum loops in songs the engine had refused as having no loop window."
 listen_for = "The borrowed bars must lead into the entry point as if they had always stood there."
 basis = "judgement"
 source = "DJAI-449"
@@ -111,7 +111,7 @@ id = "phrasing.loop-a-whole-musical-unit"
 stages = ["intro", "mix"]
 symptoms = ["loop_obvious", "cut_phrase", "loop_seam"]
 when = "The donor carries bass or chords, not drums alone."
-unless = "Drums only, or a one-chord groove where 1 or 2 bars already feel complete."
+unless = "Drums only."
 do = "Prefer a real, steady stretch of 8 bars. Else repeat the full cycle of the chords and riff, usually 4 bars, starting on its first bar; 4 bars twice rather than 1 bar eight times."
 because = "Cutting a progression halfway makes the harmony jump back, and a very short loop draws the ear to itself."
 listen_for = "Hum the riff across the repeat: it should resolve or turn round, not restart mid-thought."
@@ -150,12 +150,13 @@ id = "phrasing.intro-order"
 stages = ["intro"]
 symptoms = ["too_full", "bass_clash", "dull", "intro_bass"]
 when = "An intro has to be built from a loop, because the song has no opening of its own: what enters when across 8 bars."
-unless = "The song's own last 8 opening bars exist: those stay as they are (DJAI-484). Or the song's identity is its bass line or riff from bar one, or the parts cannot be separated cleanly."
-do = "Bars 1 to 4 drums only; bars 5 to 8 add bass at half strength and a short motif from the melody, low-passed and opening bar by bar, under the chorus level. No voice in it. Dense pads or a poor stem: leave the motif out. Full bass, width and brightness wait for the entry."
+unless = "The song's own last 8 opening bars exist: those stay as they are (DJAI-484). Or the song already starts with an iconic riff: then the drum loop goes under its own opening 8 bars (DJAI-391)."
+do = "Bars 1 to 4 drums only; bars 5 to 8 add bass at half strength and a short motif from the melody, low-passed and opening bar by bar, under the chorus level. No voice in it. Dense pads or a poor stem: drums plus bass only. Full bass and brightness wait for the entry."
 because = "Early bars leave room for the outgoing record; layers added later make the arrival feel bigger."
 listen_for = "Energy should rise or hold from bar 1 to the entry and never fall back."
 basis = "owner"
 source = "DJAI-390, DJAI-391, DJAI-392, DJAI-394 and DJAI-395"
+own = "The reason and the listening test."
 
 [[entry]]
 id = "phrasing.mark-the-phrase-line"
@@ -174,13 +175,14 @@ id = "phrasing.fill-from-the-song"
 stages = ["intro"]
 symptoms = ["voice_sudden", "sounds_artificial", "abrupt_change"]
 when = "Bar 8 needs a preparation and the song has its own pickup or fill elsewhere."
-unless = "The only fills carry voice or melody that would clash, or they are long and showy (then use just the last beat or so)."
+unless = "The only fills carry any voice or a melody that would clash: use none. A long showy one: use only its last beat or so."
 do = "Lift the song's own pre-downbeat fill, trimmed to the last one or two beats if need be, and place it before the entry."
 because = "It already has the song's kit, room and swing, so it does not sound added."
 listen_for = "The fill's tone should match the drums around it, with no jump in level or ambience."
 basis = "practice"
 source = "https://www.digitaldjtips.com/dj-edits-with-chatgpt/"
-own = "Bar 8 of an intro, trimming to one or two beats, and why it sounds right. The teacher only says that a fill before the downbeat, taken from the track, may be needed."
+own = "Bar 8 of an intro, trimming to one or two beats, and why it sounds right. The teacher only says that a fill before the downbeat, taken from the track, may be needed. The exception and the listening check are ours."
+limit = "No voice in the 8 bars but verse 1's own (DJAI-489)."
 
 [[entry]]
 id = "phrasing.gap-before-the-entry"
@@ -188,13 +190,13 @@ stages = ["intro", "effects"]
 symptoms = ["voice_sudden", "dull", "energy_drop", "intro_end"]
 when = "The entry arrives but does not hit: bar 8 runs at full weight into it."
 unless = "The entry itself is sparse (nothing returns, so the gap just reads as a drop-out), or the outro of another record must be held over those beats."
-do = "Take out some layers on the last beat, a hat layer, percussion, a kick or the bass, then bring everything back on the 1. Leave the pickup untouched."
+do = "Take out some hat or percussion layers, or the bass, for the last beat of the bar, then bring everything back on the 1. Leave the pickup untouched."
 because = "Taking elements out on the fourth beat or at the end of a cycle brings feel back into a loop."
 listen_for = "The 1 should feel stronger, not late; a gap that stalls the dancing is too long."
-basis = "practice"
+basis = "vendor"
 source = "https://www.musicradar.com/tuition/tech/how-to-breathe-life-into-loops-with-end-bar-cuts-and-drops-555173"
 limit = "Never bare silence: something keeps sounding (DJAI-405)."
-own = "Up to which length, that the return is felt as arrival, and the exceptions."
+own = "Using it before the entry, keeping the pickup, the exception and the listening test."
 
 [[entry]]
 id = "phrasing.cut-before-the-hit"
@@ -240,23 +242,23 @@ stages = ["intro", "mix"]
 symptoms = ["voice_sudden", "too_empty", "instrumental_start"]
 when = "The song starts with the voice alone, or a voice-only intro is being considered."
 unless = ""
-do = "A known voice alone builds tension and can be sung along to: keep it whole as the song has it."
+do = "A known voice alone builds tension and can be sung along to. If the voice-only opening is verse 1, keep it whole behind the 8 counted bars and never cut or shorten it."
 because = "A known voice without a beat builds anticipation."
-listen_for = "Would a crowd sing it back before the beat arrives?"
+listen_for = "Is every word of the opening there, in time with the 8 bars before it?"
 basis = "practice"
 source = "https://djtechtools.com/2014/06/01/making-your-first-dj-intro-edit-in-ableton-live/"
-own = "The 8 counted bars in front, which is the house rule; the teacher offers the bare voice itself as an intro."
-limit = "8 counted bars of the song's groove always stand in front of it (DJAI-481, DJAI-484)."
+own = "Keeping the song's own voice-only opening. The teacher offers the bare voice itself as an intro."
+limit = "8 counted bars of the song's groove always stand in front of it, and a verse 1 without drums gets a beat under it (DJAI-481, DJAI-484). A voice that is not verse 1 stays out of those bars (DJAI-489)."
 
 [[entry]]
 id = "phrasing.outro-mirrors-the-intro"
 stages = ["mix", "intro"]
 symptoms = ["cut_phrase", "too_full", "voice_leak", "ending"]
 when = "The song ends on a fade, a vocal, a cold stop or a part with no steady drums."
-unless = "A song that leaves in chorus 2 of a mix: it needs no outro. Also a famous ending the set wants."
+unless = "A song that leaves in chorus 2 of a mix: it needs no outro. The last song of a mix plays to its own end."
 do = "After the last complete sung line, repeat voice-free groove for one whole 8-bar block; a sweep belongs in its last bar and never adds a bar."
 because = "The next DJ move needs counted bars with room on top; an ending off the phrase leaves nothing to mix on."
 listen_for = "The last line finishes, the beat carries on without a stumble and ends on a phrase line."
-basis = "practice"
-source = "https://djlearn.de/en/making-dj-edits"
-own = "One block of 8 bars without a voice, a sweep only in its last bar, and the exceptions."
+basis = "vendor"
+source = "DJAI-022, DJAI-023 and https://djlearn.de/en/making-dj-edits"
+own = "The single 8-bar block, the exceptions and the listening test."
