@@ -1290,7 +1290,7 @@ class Rebuilder:
             if groove.report.get("clear_kick") or not _weak_parts(current.get("kick")):
                 return None
             clearer = replace(groove, report={**groove.report, "clear_kick": True})
-            return (lambda: clearer, shape, level, *kept)
+            return lambda: clearer, shape, level, *kept
         if action in ("level_up", "level_down"):
             return (same, shape, level + (LEVEL_STEP_DB if action == "level_up" else -LEVEL_STEP_DB), *kept)
         return None

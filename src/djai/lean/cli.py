@@ -153,7 +153,7 @@ def _groove_deck(path: Path, work: Path, rec: dict) -> Deck:
     heard = "rebuilds" if HEAR_REBUILDS else "heard" if OWNER_HEARD else True
     decided = heard if DECIDE else False
     if (saved is not None and digest and saved.info.get("source_sha256") == digest           # built the other way:
-            and saved.info.get("decided", False) == decided and bool(saved.info.get("reviewed")) == REVIEW):     # again
+            and saved.info.get("decided", False) == decided and bool(saved.info.get("reviewed")) == REVIEW):   # again
         build = saved.info.get("build") or {}
         report = out / f"{path.stem}_qa.json"
         if "deliver" not in build and report.is_file():       # a deck saved before the verdict was kept with it
