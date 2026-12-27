@@ -387,11 +387,11 @@ def echo_and_riser(st: RenderState, dk: DeckPass) -> tuple[int, int, int, object
     a0 = o0 + b8
     # riser from the synthesized FX bank (fx.py), one bar long, ending exactly
     # on the handover downbeat (DJAI-057/058), leveled under the music
-    rise, preset, fx_keys = effect_for(decks, cuts, i, e8 - b8, rate, y[b8 - (e8 - b8):b8], bpb8)
+    rise, preset, fx_keys = effect_for(decks, cuts, i, e8 - b8, rate, y[b8 - (e8 - b8):b8], bpb8, shape.riser)
     # placed after all decks are summed so its level is set against the
     # real overlap (both songs), audible but under the music (fills.place_fill)
     risers.append({"pcm": rise, "end": o0 + e8, "bpb": bpb8,
-                   "rdb": float((d.info.get("overrides") or {}).get("riser_db", 0.0)),
+                   "rdb": float((d.info.get("overrides") or {}).get("riser_db", 0.0)) + shape.riser_db,
                    "preset": preset.name, "seed": i, "ref": np.array(y[b8 - (e8 - b8):b8]),
                    "join": i, "bar_n": e8 - b8, "grid_bar": int(local[n] - local[n - 1]),
                    "grid_beats": bar_beats(d, first + n - 1, rate), **fx_keys})

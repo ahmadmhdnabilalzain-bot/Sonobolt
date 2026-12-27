@@ -10,6 +10,9 @@ caller allows them, the loop roll, the word loop and the scratch. The best two o
 to the listening model two at a time, in both orders. A challenger plays only when it wins both times; a tie, no answer or an
 error keeps the rulebook's choice. Every step is written into the account.
 
+By default only the owner's regular transition plays (DJAI-521): the versions compared are its riser sound and level, and a
+pair it cannot serve as asked is reported with the measured reason, never given another technique by the DJ.
+
 Limits: an entry the model names is its reading of one line, and nothing shows the choice was better for it.
 The symptoms are readings of the decks and the rulebook's thresholds, several of them first guesses. The pool's
 entries are advice in words, and most were not judged by the owner. The listening model is not a proven judge of transitions
@@ -38,6 +41,8 @@ from .reason import rules
 log = logging.getLogger(__name__)
 
 EXTRAS = ("roll", "word_loop", "scratch")    # played only when the caller allows them; the owner approved none by ear (DJAI-438)
+REGULAR_VERSIONS = {"regular": md.REGULAR, "regular_whoosh": replace(md.REGULAR, riser="whoosh"),
+                    "regular_quiet_riser": replace(md.REGULAR, riser_db=-4.0)}
 EXTRA_SHAPES = {"regular": md.REGULAR, "roll": md.ROLL, "word_loop": md.WORD_LOOP, "scratch": md.SCRATCH}
 MAX_CANDIDATES = 3               # versions of one join that are compared
 MAX_REQUESTS_PER_JOIN = 5        # one reading of the pool's list, then two comparisons, each asked in both orders
@@ -58,7 +63,8 @@ to weigh and not a verdict:
 
 {advice}
 
-JSON only: {{"version1":"what you hear","version2":"what you hear","better":1 or 2 or 0,"why":"..."}}"""
+JSON only: {{"version1":"what you hear","version2":"what you hear","better":1 or 2 or 0,"why":"...","cites":["ids of the \
+advice you used"]}}"""
 
 
 CONSULT = """You are a demanding club DJ preparing one transition between two songs. No audio is needed for this answer (the clip \
@@ -74,7 +80,7 @@ Versions: {versions}
 Knowledge:
 {catalogue}
 
-JSON only: {{"ids":["...", "..."]}}"""
+JSON only: {{"ids":["...", "..."],"order":"one sentence: should these two songs sit next to each other, and why"}}"""
 
 
 class NotHeard(RuntimeError):
@@ -275,9 +281,29 @@ class _Listening:
             better = answer["better"]
             log_.append({"order": "challenger first" if swapped else "champion first", "better": better,
                          "version1": str(answer["version1"])[:200], "version2": str(answer["version2"])[:200],
-                         "why": str(answer.get("why", ""))[:200]})
+                         "why": str(answer.get("why", ""))[:200], "cites": [str(i)[:80] for i in answer.get("cites") or []][:12]})
             votes.append(better and ("challenger" if (better == 1) == swapped else "champion"))
         return votes == ["challenger", "challenger"]
+
+
+def objections(f: rules.JoinFacts) -> list[dict]:
+    """Every rule that refuses the regular transition's eight-bar blend for this pair."""
+    return [{"technique": "regular", "rule": r.id, "reason": r.because} for r in rules.RULEBOOK
+            if isinstance(r.then, rules.Refuse) and not callable(r.then.techniques) and "long_blend" in r.then.techniques and r.when(f)]
+
+
+def _pair_numbers(f: rules.JoinFacts) -> str:
+    return (f"tempo gap {f.gap_bpm:g} BPM ({f.gap_pct:g} %), tempo {'trusted' if f.tempo_trusted else 'not trusted'}, "
+            f"{'same' if f.same_meter else 'different'} meter, held over the last bars: {f.hold or 'nothing'}, "
+            f"shorter song {min(f.a_bars, f.b_bars)} bars")
+
+
+def mixer_would(decks: list[Deck], rate: int, overlap: int) -> list[tuple[str, int]]:
+    """What the mixer itself does with the regular transition on every join: ``("regular", bars)`` or ``("tempo_cut", 0)``."""
+    from .mix import plan          # deferred: as ``join_clip``
+    planned = plan([replace(d, info=copy.deepcopy(d.info)) for d in decks], overlap=overlap, allow_cuts=True,
+                   techniques=[md.REGULAR] * (len(decks) - 1), rate=rate)
+    return [("tempo_cut", 0) if cut else ("regular", int(s.overlap)) for s, cut in zip(planned["shapes"], planned["cuts"])]
 
 
 def _measured(f: rules.JoinFacts, found: dict) -> str:
@@ -303,6 +329,7 @@ def consult(ear: _Listening, f: rules.JoinFacts, songs: str, refused: list[dict]
     except NotHeard as exc:
         record["why"] = f"no answer, look_up only: {exc}"
         return [], record
+    record["order_advice"] = str(answer.get("order", ""))[:300]       # advice only: nothing reorders the set here
     record["named"] = list(dict.fromkeys(str(i)[:80] for i in answer["ids"]))[:3 * NAMED_LIMIT]
     found, record["invented"] = knowledge.entries(record["named"], limit=len(record["named"]))
     record["not_offered"] = [e.id for e in found if e.id not in offered]
@@ -346,24 +373,44 @@ def compare_by_ear(options: list[tuple[str, Shape]], clip: Callable[[Shape], np.
 
 # --------------------------------------------------------------------------- the set
 def think(decks: list[Deck], *, hear: Callable[..., tuple[dict, int]] = hear_gemini, allowed=frozenset(),
-          rate: int = SAMPLE_RATE, overlap: int = 8, clip: Callable[..., np.ndarray] = join_clip,
+          regular_only: bool = True, rate: int = SAMPLE_RATE, overlap: int = 8, clip: Callable[..., np.ndarray] = join_clip,
           plan: Callable[..., tuple] | None = None, **chooser_args) -> tuple[list[Deck], list[Shape], dict]:
     """``(decks, shapes, account)`` in the shape of ``chooser.plan_transitions``, which it starts from. The account is the
     chooser's, its rows saying what plays, plus ``dj_mind``: one written entry per join."""
     allowed = frozenset(allowed)
     if unknown := allowed - set(EXTRAS):
         raise ValueError(f"unknown technique: {sorted(unknown)}; only {', '.join(EXTRAS)} can be allowed")
+    if allowed and regular_only:
+        raise ValueError("an extra technique cannot be allowed while only the regular transition plays")
     decks, shapes, acct = (plan or chooser.plan_transitions)(decks, rate=rate, **chooser_args)
     shapes, ear = list(shapes), _Listening(hear, rate)
     previous: list[str] = []          # what the rulebook's set history sees: the extras are long blends to it
     played: list[str] = []
     bass_run = 0
     notes = []
+    mixer = None
+    if regular_only:
+        shapes = [md.REGULAR] * (len(decks) - 1)
+        try:
+            mixer = mixer_would(decks, rate, overlap)
+        except Exception as exc:     # noqa: BLE001 - the render will say what is wrong with these decks
+            log.warning("could not ask the mixer about the joins: %s: %s", type(exc).__name__, exc)
     for k, row in enumerate(acct["joins"]):
         a, b = decks[k], decks[k + 1]
         note = {"join": k, "from": a.name, "to": b.name, "facts": {}, "symptoms": {}, "entries": [], "candidates": [], "heard": []}
         name = row["chosen"]
-        if "facts" not in row or name == md.TEMPO_CUT.technique:
+        if regular_only:
+            try:
+                name = _regular_join(row, note, a, b, shapes, k, played, mixer[k] if mixer else None, ear, rate, overlap, clip)
+            except Exception as exc:     # noqa: BLE001 - one join never costs the others, nor the mix
+                log.exception("the DJ step failed on join %d: the regular transition plays as it is", k)
+                name = "regular"
+                row.update(chosen=name, family=md.REGULAR.family, bass_in_bars=0, semitones=0)
+                note.update(choice=name, why=f"failed, the regular transition plays as it is: {type(exc).__name__}: {exc}")
+            if not note.get("served", True):
+                log.warning("join %d %s -> %s: the regular transition cannot serve this pair as asked: %s", k, a.name, b.name,
+                            "; ".join(note["not_served_because"]))
+        elif "facts" not in row or name == md.TEMPO_CUT.technique:
             note.update(choice=name, why="nothing else can play here" if "facts" in row else "no facts for this join")
         else:
             try:
@@ -373,34 +420,21 @@ def think(decks: list[Deck], *, hear: Callable[..., tuple[dict, int]] = hear_gem
                 note.update(choice=name, why=f"failed, the chooser's pick plays: {type(exc).__name__}: {exc}")
         notes.append(note)
         played.append(name)
-        previous.append("long_blend" if name in EXTRA_SHAPES else name)
+        previous.append("long_blend" if name in EXTRA_SHAPES or name in REGULAR_VERSIONS else name)
         bass_run = bass_run + 1 if shapes[k].bass_in_bars else 0
         log.info("join %d %s -> %s: %s (%s)", k, a.name, b.name, name, note["why"])
     acct["family_counts"] = {fam: sum(s.family == fam for s in shapes) for fam in sorted({s.family for s in shapes})}
     acct["bass_held_joins"] = f"{sum(s.bass_in_bars > 0 for s in shapes)} of {len(shapes)}"
-    acct["dj_mind"] = {"allowed": sorted(allowed), "requests": ear.sent, "joins": notes,
+    acct["dj_mind"] = {"allowed": sorted(allowed), "regular_only": regular_only, "requests": ear.sent, "joins": notes,
+                       "not_served": [n["join"] for n in notes if not n.get("served", True)],
                        "note": "A listening model's preference between two renders of a join, not an acceptance by ear."}
     return decks, shapes, acct
 
 
-def _one_join(row: dict, note: dict, k: int, a: Deck, b: Deck, shapes: list, previous: list, played: list, bass_run: int,
-              acct: dict, ear: _Listening, allowed: frozenset, rate: int, overlap: int, clip) -> str:
-    """Decides join ``k``: writes ``note``, puts the shape in ``shapes``, updates the chooser's row, returns what plays."""
-    facts = dict(row["facts"])
-    if facts.get("clash_shift"):
-        facts["clash_shift"] = tuple(facts["clash_shift"])
-    f = rules.JoinFacts(**facts)
-    decision = rules.decide(f, rules.SetState(previous=tuple(previous), total_joins=len(acct["joins"]), want=acct.get("targets", rules.LONG_PLAY),
-                                              rejected=tuple(row.get("rejected_by_dry_run") or ())))
-    refused = [{"technique": t, "rule": r} for t, r in decision.refused.items()]
-    found = symptoms(f, refused)
+def _listen(f: rules.JoinFacts, found: dict, refused: list, options: list, a: Deck, b: Deck, allowed: frozenset,
+            ear: _Listening, rate: int, overlap: int, clip) -> tuple:
+    """Reads the pool for this join and compares ``options`` by ear: ``(best, heard, why, entry ids, reading, styles)``."""
     styles = styles_of((a, b))
-    used = {n: played.count(n) for n in set(played)}
-    options = candidates(decision, f, a, b, allowed=allowed, used=used, last=played[-1] if played else None, bass_run=bass_run)
-    chosen_shape = shapes[k]
-    # a pitch the chooser applied to the incoming deck holds for every version of this join
-    options = [(n, replace(s, semitones=chosen_shape.semitones, bed_harmony_out=chosen_shape.bed_harmony_out)
-                if chosen_shape.semitones else s) for n, s in options]
     named, read = [], {"offered": 0, "named": [], "opened": [], "invented": [], "not_offered": [], "why": "nothing to compare"}
     before = ear.sent
     if len(options) > 1:
@@ -408,11 +442,72 @@ def _one_join(row: dict, note: dict, k: int, a: Deck, b: Deck, shapes: list, pre
                           for side, d in (("leaving", a), ("next", b)))
         named, read = consult(ear, f, songs, refused, [n for n, _ in options[:MAX_CANDIDATES]], allowed)
     ids, text = advice(found, styles=styles, allowed=allowed, named=named)
+    prompt = QUESTION.format(gap=GAP_S, measured=_measured(f, found), advice=text)
+    best, heard, why = compare_by_ear(options, lambda s: clip(a, b, s, rate=rate, overlap=overlap), ear, prompt, ear.sent - before)
+    for comparison in heard:                 # only ids that were really in front of it count as cited
+        for answer in comparison["answers"]:
+            answer["cites"] = [i for i in answer["cites"] if i in ids]
+    return best, heard, why, ids, read, styles
+
+
+def _facts_of(row: dict) -> tuple[dict, rules.JoinFacts]:
+    facts = dict(row["facts"])
+    if facts.get("clash_shift"):
+        facts["clash_shift"] = tuple(facts["clash_shift"])
+    return facts, rules.JoinFacts(**facts)
+
+
+def _regular_join(row: dict, note: dict, a: Deck, b: Deck, shapes: list, k: int, played: list, would: tuple | None,
+                  ear: _Listening, rate: int, overlap: int, clip) -> str:
+    """Join ``k`` when only the regular transition plays: says whether it can serve the pair, then picks among its versions."""
+    cannot = []
+    if would and would[0] != "regular":
+        cannot.append(f"the mixer cannot blend these two and will cut ({would[0].replace('_', ' ')})")
+    elif would and would[1] < overlap:
+        cannot.append(f"the mixer shortens the overlap to {would[1]} bars so that two voices never meet")
+    f = _facts_of(row)[1] if "facts" in row else None
+    against = objections(f) if f else []
+    cannot += [f"{o['rule']}: {o['reason']}" for o in against]
+    if cannot and f:
+        cannot.append(f"measured: {_pair_numbers(f)}")
+    note.update(served=not cannot, not_served_because=cannot, mixer_plays=would and {"technique": would[0], "bars": would[1]})
+    name, shape = "regular", md.REGULAR
+    if f is None:
+        note.update(choice=name, why="no facts for this join")
+    else:
+        used = {n: played.count(n) for n in set(played)}
+        options = sorted(REGULAR_VERSIONS.items(), key=lambda v: (bool(played) and v[0] == played[-1], used.get(v[0], 0)))
+        if would and would[0] != "regular":
+            options = [("regular", md.REGULAR)]          # a cut: there is no blend to choose within
+        found = symptoms(f, against)
+        best, heard, why, ids, read, styles = _listen(f, found, against, options, a, b, frozenset(), ear, rate, overlap, clip)
+        name, shape = options[best]
+        note.update(knowledge=read, symptoms=found, styles=list(styles), entries=ids, candidates=[n for n, _ in options],
+                    refused=against, heard=heard, choice=name, why=why)
+    shapes[k] = shape
+    reason = "The regular transition." if not cannot else "Regular transition asked, not possible as described: " + "; ".join(cannot)
+    row.update(chosen="regular", variant=name, rule="dj_mind", reason=reason, family=shape.family, bass_in_bars=0, semitones=0)
+    return name
+
+
+def _one_join(row: dict, note: dict, k: int, a: Deck, b: Deck, shapes: list, previous: list, played: list, bass_run: int,
+              acct: dict, ear: _Listening, allowed: frozenset, rate: int, overlap: int, clip) -> str:
+    """Decides join ``k``: writes ``note``, puts the shape in ``shapes``, updates the chooser's row, returns what plays."""
+    facts, f = _facts_of(row)
+    decision = rules.decide(f, rules.SetState(previous=tuple(previous), total_joins=len(acct["joins"]), want=acct.get("targets", rules.LONG_PLAY),
+                                              rejected=tuple(row.get("rejected_by_dry_run") or ())))
+    refused = [{"technique": t, "rule": r} for t, r in decision.refused.items()]
+    found = symptoms(f, refused)
+    used = {n: played.count(n) for n in set(played)}
+    options = candidates(decision, f, a, b, allowed=allowed, used=used, last=played[-1] if played else None, bass_run=bass_run)
+    chosen_shape = shapes[k]
+    # a pitch the chooser applied to the incoming deck holds for every version of this join
+    options = [(n, replace(s, semitones=chosen_shape.semitones, bed_harmony_out=chosen_shape.bed_harmony_out)
+                if chosen_shape.semitones else s) for n, s in options]
+    best, heard, why, ids, read, styles = _listen(f, found, refused, options, a, b, allowed, ear, rate, overlap, clip)
     note.update(knowledge=read, facts={x: facts[x] for x in ("gap_pct", "entry_db", "exit_line_clean", "b_has_line", "clash", "clash_trusted", "bed_coupling")},
                 symptoms=found, styles=list(styles), entries=ids, candidates=[n for n, _ in options[:MAX_CANDIDATES]],
                 also_possible=[n for n, _ in options[MAX_CANDIDATES:]], refused=refused)
-    prompt = QUESTION.format(gap=GAP_S, measured=_measured(f, found), advice=text)
-    best, heard, why = compare_by_ear(options, lambda s: clip(a, b, s, rate=rate, overlap=overlap), ear, prompt, ear.sent - before)
     name, shape = options[best]
     shapes[k] = shape
     note.update(heard=heard, choice=name, why=why)

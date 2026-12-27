@@ -276,6 +276,7 @@ def _plan(f, technique):
 def _think(pair, hear, **kw):
     decks = [pair[0], pair[0], pair[1]]
     f = facts(clash=60.0)
+    kw.setdefault("regular_only", False)
     kw.setdefault("plan", _plan(f, rules.decide(f, rules.SetState(total_joins=2)).technique))
     return M.think(decks, hear=hear, clip=lambda a, b, shape, **k: np.zeros(RATE, np.float32), rate=RATE, **kw)
 
@@ -326,12 +327,12 @@ def test_a_join_that_fails_keeps_the_choosers_pick(pair, monkeypatch):
 
 def test_an_unknown_allowed_technique_is_refused():
     with pytest.raises(ValueError, match="airhorn"):
-        M.think([], allowed={"airhorn"})
+        M.think([], allowed={"airhorn"}, regular_only=False)
 
 
 def test_the_chooser_and_the_dj_step_work_on_real_groove_decks(pair):
     a, b = pair
-    decks, shapes, acct = M.think([a, b], hear=_says(), rate=RATE)
+    decks, shapes, acct = M.think([a, b], hear=_says(), rate=RATE, regular_only=False)
     note = acct["dj_mind"]["joins"][0]
     assert note["choice"] == acct["joins"][0]["chosen"] and len(shapes) == 1 and note["facts"] and note["entries"]
 
@@ -361,7 +362,9 @@ def test_the_flag_runs_the_dj_step_with_what_was_allowed(monkeypatch, tmp_path, 
 
 
 @pytest.mark.parametrize("extra, said", [(["--dj"], "--style groove"), (["--allow", "roll"], "--allow needs --dj"),
-                                         (["--style", "groove", "--dj", "--allow", "airhorn"], "airhorn"),
+                                         (["--style", "groove", "--dj", "--allow", "roll"], "--all-techniques"),
+                                         (["--all-techniques"], "--all-techniques needs --dj"),
+                                         (["--style", "groove", "--dj", "--all-techniques", "--allow", "airhorn"], "airhorn"),
                                          (["--style", "groove", "--dj", "--fixed-joins"], "--fixed-joins")])
 def test_the_command_line_refuses_what_it_cannot_do(tmp_path, capsys, extra, said):
     with pytest.raises(SystemExit):
@@ -432,3 +435,81 @@ def test_the_reading_of_the_list_counts_against_both_caps(pair, monkeypatch):
 def test_an_answer_without_a_list_of_ids_is_refused(content):
     with pytest.raises(ValueError):
         M.read_named({"choices": [{"message": {"content": content}}]})
+
+
+# --------------------------------------------------------------------------- the owner's regular transition only (DJAI-521)
+def _regular(pair, hear, f=None, **kw):
+    f = f or facts()
+    return _think(pair, hear, regular_only=True, plan=_plan(f, rules.decide(f, rules.SetState(total_joins=2)).technique), **kw)
+
+
+def test_by_default_only_the_regular_transition_plays_and_the_dj_picks_its_riser(pair):
+    hear = _says(2, 1, 0, 0)
+    _, shapes, acct = _regular(pair, hear)
+    assert {s.technique for s in shapes} == {"regular"} and acct["dj_mind"]["regular_only"]
+    note, row = acct["dj_mind"]["joins"][0], acct["joins"][0]
+    assert note["candidates"] == ["regular", "regular_whoosh", "regular_quiet_riser"]
+    assert note["choice"] == "regular_whoosh" and shapes[0].riser == "whoosh" and row["chosen"] == "regular"
+    assert row["variant"] == "regular_whoosh" and note["served"] and acct["dj_mind"]["not_served"] == []
+    assert M.think.__kwdefaults__["regular_only"] is True
+
+
+def test_on_ties_the_riser_still_changes_from_join_to_join(pair):
+    _, shapes, _ = _regular(pair, _says())
+    assert [s.riser for s in shapes] == ["uplifter", "whoosh"]
+
+
+@pytest.mark.parametrize("kw, rule", [(dict(hold=None), "owner_instrumental_on_instrumental"),
+                                      (dict(gap_pct=12.0, gap_bpm=15.0), "owner_blend_within_10_bpm")])
+def test_a_pair_the_regular_cannot_serve_is_reported_and_gets_no_other_technique(pair, kw, rule):
+    _, shapes, acct = _regular(pair, _says(), f=facts(**kw))
+    note = acct["dj_mind"]["joins"][0]
+    assert not note["served"] and acct["dj_mind"]["not_served"] == [0, 1]
+    assert any(line.startswith(rule) for line in note["not_served_because"])
+    assert any(line.startswith("measured: tempo gap") for line in note["not_served_because"])
+    assert {s.technique for s in shapes} == {"regular"} and "not possible" in acct["joins"][0]["reason"]
+
+
+def test_a_cut_the_mixer_must_make_is_said_and_nothing_is_compared(pair, monkeypatch):
+    monkeypatch.setattr(M, "mixer_would", lambda decks, rate, overlap: [("tempo_cut", 0)] * (len(decks) - 1))
+    hear = _says()
+    _, _, acct = _regular(pair, hear)
+    note = acct["dj_mind"]["joins"][0]
+    assert not note["served"] and "will cut" in note["not_served_because"][0] and not hear.prompts and not hear.consulted
+    assert note["mixer_plays"] == {"technique": "tempo_cut", "bars": 0}
+
+
+def test_only_ids_that_were_shown_count_as_cited_and_order_advice_is_kept(pair):
+    def hear(wav, prompt, read):
+        if read is M.read_named:
+            return {"ids": [], "order": "keep them together"}, 1
+        first = prompt[prompt.index("\n[") + 2:].split("]")[0]
+        return {"version1": "x", "version2": "y", "better": 0, "cites": [first, "made.up"]}, 1
+    _, _, acct = _regular(pair, hear)
+    note = acct["dj_mind"]["joins"][0]
+    cites = note["heard"][0]["answers"][0]["cites"]
+    assert len(cites) == 1 and cites[0] in note["entries"] and note["knowledge"]["order_advice"] == "keep them together"
+
+
+def test_extras_cannot_be_allowed_while_only_the_regular_plays():
+    with pytest.raises(ValueError, match="regular"):
+        M.think([], allowed={"roll"})
+
+
+@pytest.mark.parametrize("shape", [md.REGULAR, replace(md.REGULAR, riser="whoosh")])
+def test_the_regular_transitions_last_bar_is_always_a_riser(full_pair, tmp_path, shape):
+    from djai.lean.mix import plan, render
+    decks = [replace(d, info=dict(d.info)) for d in full_pair]
+    report = render(decks, plan(decks, allow_cuts=True, techniques=[shape], rate=FULL), tmp_path, rate=FULL, master=False)
+    made = [r for r in report["master"]["risers"] if r.get("preset")]
+    assert made and all(r["preset"].split("_")[0] in ("up", "whoosh", "tone", "combo") for r in made)
+
+
+def test_a_key_clash_lowers_a_groove_decks_melody_and_never_takes_it_out_whole(full_pair, tmp_path):
+    from djai.lean.mix import plan, render
+    a, b = (replace(d, info={**d.info, "camelot": k}) for d, k in zip(full_pair, ("1A", "7A")))     # six steps apart: hard
+    t = np.arange(8 * 2 * FULL) / FULL
+    b.intro_other = np.repeat((0.05 * np.sin(2 * np.pi * 880 * t))[:, None], 2, axis=1).astype(np.float32)
+    render([a, b], plan([a, b], allow_cuts=True, techniques=[md.REGULAR], rate=FULL), tmp_path, rate=FULL, master=False)
+    assert b.info["key_rule"]["hard"] and not b.info["key_rule"]["other_applied"]
+    assert b.info["melody_eq"]["max_dip_db"] <= 12.0

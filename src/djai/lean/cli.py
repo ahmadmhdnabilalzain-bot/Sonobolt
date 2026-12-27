@@ -551,8 +551,11 @@ def main(argv=None) -> None:
     m.add_argument("--dj", action="store_true",
                    help="with --style groove: the DJ step (dj_mind) reads the knowledge pool for every join and compares "
                         "the best versions by ear (not yet approved by ear)")
+    m.add_argument("--all-techniques", action="store_true",
+                   help="with --dj: let it play other techniques than the regular transition (the owner's rule for the "
+                        "first mixes is the regular one only, DJAI-521)")
     m.add_argument("--allow", default="", metavar="LIST",
-                   help="with --dj: extra techniques for the owner's trials, comma-separated: roll,word_loop,scratch")
+                   help="with --dj --all-techniques: extra techniques for the owner's trials, comma-separated: roll,word_loop,scratch")
     m.add_argument("--fixed-joins", action="store_true",
                    help="no transition chooser: the old fixed 8-bar blend and tempo cut on every join")
     m.add_argument("--style", choices=STYLES, default="djedit",
@@ -585,8 +588,10 @@ def main(argv=None) -> None:
             ap.error(f"--allow has no {', '.join(bad)}; only roll, word_loop, scratch")
         if args.dj and (args.style != "groove" or args.fixed_joins):
             ap.error("--dj needs --style groove and cannot be used with --fixed-joins")
-        if args.allow and not args.dj:
-            ap.error("--allow needs --dj")
+        if args.all_techniques and not args.dj:
+            ap.error("--all-techniques needs --dj")
+        if args.allow and not args.all_techniques:
+            ap.error("--allow needs --dj --all-techniques")
     global MVSEP_ROOT, SECTIONS
     MVSEP_ROOT = getattr(args, "mvsep_root", None)
     SECTIONS = getattr(args, "sections", "auto")
@@ -751,12 +756,13 @@ def _choose_joins(args, decks: list[Deck], cache: dict | None) -> tuple:
             from .dj_mind import think      # deferred: as the chooser
             for d, song in zip(decks, getattr(args, "songs", ())):
                 d.info.setdefault("genre", mastering.detect_family(args.work / song.stem))     # the pool's genre advice
-            chosen, shapes, acct = think(decks, allowed=getattr(args, "allow", ()), overlap=getattr(args, "overlap", 8), tracks=None)
+            chosen, shapes, acct = think(decks, allowed=getattr(args, "allow", ()), overlap=getattr(args, "overlap", 8), tracks=None,
+                                         regular_only=not getattr(args, "all_techniques", False))
         else:
             chosen, shapes, acct = plan_transitions(decks, tracks=None if varied else args.work)      # groove decks bring their own facts
     except Exception as exc:     # the songs still play, on the old fixed joins, and the manifest says so
         log.exception("transition chooser failed: fixed joins")
-        chosen, shapes, acct = decks, None, {"failed": f"{type(exc).__name__}: {exc}"}
+        chosen, shapes, acct = decks, [REGULAR] * (len(decks) - 1) if dj else None, {"failed": f"{type(exc).__name__}: {exc}"}
     if cache is not None:
         cache[key] = (shapes, acct)
     return (chosen, shapes), acct

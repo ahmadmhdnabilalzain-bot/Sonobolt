@@ -251,10 +251,12 @@ def render_effect(etype: str, name: str, bar_n: int, bpb: int, rate: int, seed: 
     return pcm, name, {"frames": len(pcm), "length_beats": beats, "kind": "sweep"}
 
 
-def effect_for(decks, cuts, join: int, bar_n: int, rate: int, music_ref, bpb: int) -> tuple:
+def effect_for(decks, cuts, join: int, bar_n: int, rate: int, music_ref, bpb: int, riser: str = "") -> tuple:
     """The hook at the riser call in ``mix.render``: ``fx.sweep_for``'s (pcm, preset-like
     object with ``.name``), plus the keys ``place_join_effect`` reads from the riser record."""
     row = plan_effects(decks, cuts)[join]
+    if riser:       # the shape asks for a riser: never the picker's roll, reverse or scratch
+        row = {**row, "type": riser, "name": SWEEPS[riser][row["seed"] % len(SWEEPS[riser])], "rule": "shape"}
     pcm, name, meta = render_effect(row["type"], row["name"], bar_n, bpb, rate, row["seed"], music_ref)
     return pcm, SimpleNamespace(name=name), {"fx": {**row, "name": name}, "fx_meta": meta}
 
