@@ -34,6 +34,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import zipfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -239,6 +240,8 @@ def validate_job(name: str, jobs: dict, exists=lambda path: True) -> dict:
     inp = job.get("inputs")
     if inp is not None and (not RELEASE.fullmatch(str(inp.get("release", ""))) or not inp.get("patterns")):
         raise Refused(f"job {name}: inputs needs a djai-private-... release and patterns")
+    if inp is not None and inp.get("member") is not None and not MEMBER.fullmatch(str(inp["member"])):
+        raise Refused(f"job {name}: inputs.member must be one file name, like vocals.flac")
     vers = job.get("versions")
     if vers is not None and not (isinstance(vers, list) and vers and all(isinstance(v, str) and VERSION.fullmatch(v) for v in vers)):
         raise Refused(f"job {name}: versions must be a list of [a-z0-9-] names")
@@ -435,6 +438,51 @@ def download_release_assets(tag: str, patterns: list[str], dest: Path, run=None)
     return got
 
 
+MEMBER = re.compile(r"[a-z0-9_-]{1,40}\.(flac|wav)")            # inputs.member: one file out of each NN-*.zip
+STEM_ZIP = re.compile(r"(?:batch__)?([0-9]{1,3})-.*\.zip")
+
+
+def download_members(tag: str, patterns: list[str], member: str, songs: str | None, dest: Path, run=None) -> list[str]:
+    """For a release of one ``NN-title.zip`` of stems per song: only ``member`` of each asked song, saved as
+    ``NN.<ext>``. The names hold song titles and the run log is public, so messages say numbers only."""
+    run = run or subprocess.run
+    try:
+        rel = find_release(tag, run, strict=True)
+    except ReleaseListError as e:
+        raise Refused(f"cannot list releases (gh api failed: {e})") from None
+    if rel is None:
+        raise Refused(f"the release {tag} does not exist")
+    zips = {}
+    for a in rel.get("assets") or []:
+        name = str(a["name"])
+        m = STEM_ZIP.fullmatch(name)
+        if m and a.get("state", "uploaded") == "uploaded" and any(fnmatch.fnmatch(name, p) for p in patterns):
+            zips[int(m.group(1))] = a["id"]
+    wanted = sorted({int(n) for n in songs.split(",")}) if songs else sorted(zips)
+    if missing := [n for n in wanted if n not in zips]:
+        raise Refused(f"the release {tag} has no stems for song(s) {', '.join(map(str, missing))}")
+    if not wanted:
+        raise Refused(f"the release {tag} has no zip of stems")
+    dest.mkdir(parents=True, exist_ok=True)
+    got = []
+    for n in wanted:
+        with tempfile.TemporaryDirectory() as tmp:
+            z = Path(tmp) / "song.zip"
+            with open(z, "wb") as f:
+                r = run(["gh", "api", "-H", "Accept: application/octet-stream", f"repos/{REPO}/releases/assets/{zips[n]}"],
+                        stdout=f)
+            if r.returncode != 0:
+                raise Refused(f"could not download the stems of song {n}")
+            with zipfile.ZipFile(z) as zf:
+                found = [i for i in zf.namelist() if i.rsplit("/", 1)[-1] == member]
+                if len(found) != 1:
+                    raise Refused(f"the stems of song {n} hold no {member}")
+                out = dest / f"{n:02d}{Path(member).suffix}"
+                out.write_bytes(zf.read(found[0]))
+        got.append(out.name)
+    return got
+
+
 def inputs_problem(job: dict, assets=None) -> str | None:
     """For a job with inputs_required: why its input release cannot feed a run (missing, no index, no audio), else None."""
     inp = job.get("inputs")
@@ -448,7 +496,7 @@ def inputs_problem(job: dict, assets=None) -> str | None:
         return f"the input release {inp['release']} does not exist: upload the songs first"
     index = [p for p in inp["patterns"] if p.endswith(".json")]
     missing = [p for p in index if p not in names]
-    audio = [n for n in names if n.lower().endswith(AUDIO_EXT)]
+    audio = [n for n in names if (STEM_ZIP.fullmatch(n) if inp.get("member") else n.lower().endswith(AUDIO_EXT))]
     if missing or not audio:
         return (f"the input release {inp['release']} is empty or incomplete: "
                 + (f"no {', '.join(missing)}; " if missing else "") + ("no audio files" if not audio else f"{len(audio)} audio file(s)"))
@@ -463,7 +511,10 @@ def prepare(job: dict, workdir: Path) -> tuple[str, str]:
     subprocess.run(["git", "archive", "--format=tar.gz", "-o", str(workdir / "code.tgz"), "HEAD", *job["ship"]], check=True)
     inputs = workdir / "inputs"
     inputs.mkdir(exist_ok=True)
-    if job.get("inputs"):
+    if job.get("inputs") and job["inputs"].get("member"):
+        download_members(job["inputs"]["release"], job["inputs"]["patterns"], job["inputs"]["member"], job.get("songs"),
+                         inputs)
+    elif job.get("inputs"):
         download_release_assets(job["inputs"]["release"], job["inputs"]["patterns"], inputs)
     extra = (job.get("version_inputs") or {}).get(job.get("version"))
     if extra:

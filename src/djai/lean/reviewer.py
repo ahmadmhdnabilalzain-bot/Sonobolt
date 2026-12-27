@@ -8,11 +8,17 @@ rounds and ends ``ok``, ``ok_with_note`` or ``hold``.
 
 A real song is heard only with ``owner_heard`` (``--owner-heard``, DJAI-476: new renders go to the owner first); without
 it nothing is rendered or sent. Even then this is report only: the build he heard is judged, faults and proposed fixes are
-written down, and nothing is rebuilt or sent again unless ``hear_rebuilds`` (``--hear-rebuilds``, ``owner_gate``). With a folder of accepted recordings (``pick_reference``) the first verdict is a comparison;
-without one the result says "single file, weak evidence".
+written down, and nothing is rebuilt or sent again unless ``hear_rebuilds`` (``--hear-rebuilds``, ``owner_gate``).
 
-The measured checks stand above this: a failed hard check ends ``hold`` whatever is said here, and nothing said here can
-end ``hold``. Level is never judged by ear (DJAI-499): the clips of a pair are matched in loudness, the question says not to
+With ``hear_rebuilds`` (the owner's test songs: the agent decides, DJAI-536) an intro is settled by ``settle``: the chosen
+version against the runner-up of the same song, blind, both orders, "would you play it at a paid event" for each. A
+preference for the runner-up in both orders, the same fault named in both, or "no" to the chosen one in both is a dispute.
+The DJ yields to a runner-up that has no such mark, else builds a third version; after two rounds the song is held, and a
+song that was not heard is held too. Both orders are one model, the DJ's by default: not two opinions. A comparison says
+which is better, never that either is good enough.
+
+The measured checks stand above this: a failed hard check ends ``hold`` whatever is said here. In ``review`` (a report, and
+the joins) nothing said here can end ``hold``. Level is never judged by ear (DJAI-499): the clips of a pair are matched in loudness, the question says not to
 judge it, level entries are left out of the brief and a claim about loudness is set aside (found by words, so an unusual
 wording passes; it can then only ask for another version).
 
@@ -31,7 +37,6 @@ limit of ``ears`` was checked on such an excerpt.
 """
 from __future__ import annotations
 
-import csv
 import json
 import logging
 import math
@@ -45,9 +50,9 @@ from pathlib import Path
 
 import numpy as np
 import soundfile as sf
-import soxr
 
 from . import SAMPLE_RATE, audio_io, dj_mind, ear_audit, knowledge, loudness, owner_gate
+from .song_budget import SPENT, SongBudget
 from .mix import deck as md
 from .reason import rules
 
@@ -58,8 +63,6 @@ ENTRY_LIMIT = 8           # pool entries in the brief
 MAX_CLIP_S = 40.0         # each recording
 GAP_S = 1.5               # silence between the two recordings of a pair
 MODEL_ENV = "DJAI_REVIEWER_MODEL"
-REFERENCE_LIST = "references.csv"     # in the references folder: file,bpm,stage,intro_bars,style
-TEMPO_CLASS_BPM = 8.0                 # a reference within this is of the same tempo class (a first guess)
 SINGLE_FILE = "single file, weak evidence"
 SET_SYMPTOMS = frozenset({"set_flat", "set_fatigue", "set_sameness", "wrong_neighbour", "tempo_gap", "weak_opening",
                           "weak_ending"})          # of a whole set: nothing to hear in a clip
@@ -67,6 +70,7 @@ CLIP_SYMPTOMS = tuple(s for s in knowledge.SYMPTOMS if s not in SET_SYMPTOMS)
 LEVEL_TOPIC = "levels"
 LEVEL_WORDS = re.compile(r"\b(loud\w*|quiet\w*|volume|lufs|decibels?|level (is )?(too )?(low|high))\b|\d\s*dB\b", re.I)
 MEASURABLE = ("off_beat", "loop_seam")       # symptoms ``ear_audit`` can test in an intro under the same name
+PAID = ' For each recording also say whether you would play it at a paid event: "paid":{"1":"yes" or "no","2":"yes" or "no"}.'
 # The symptoms ``ears`` measures at a join, as (the critic that must have run, its finding codes).
 JOIN_CLAIMS = {"off_beat": ("beats", ("flam", "beat_slip")), "bass_clash": ("clash", ("double_bass",))}
 LOG = logging.getLogger(__name__)
@@ -132,6 +136,7 @@ class Verdict:
     invented: tuple[str, ...] = ()        # entry ids he named that the pool does not hold
     other_faults: tuple[Fault, ...] = ()  # of the recording it was compared with
     level_claims: tuple[Fault, ...] = ()  # about loudness: set aside
+    paid: tuple | None = None             # of a pair: would he play (this recording, the other) at a paid event
 
 
 @dataclass(frozen=True, eq=False)
@@ -160,61 +165,6 @@ def ask_model(wav: bytes, prompt: str, read: Callable[[dict], dict]) -> tuple[di
     except ear_audit.EarUnavailable as exc:
         raise NotHeard(str(exc), 1) from exc
     return answer, int(usage.get("attempts", 1))
-
-
-# --------------------------------------------------------------------------- accepted references
-def references_problem(folder: str | Path) -> str | None:
-    """Why ``folder`` cannot be used, or None. It holds private recordings: never inside a Git checkout."""
-    folder = Path(folder).resolve()
-    if any((p / ".git").exists() for p in (folder, *folder.parents)):
-        return "the references folder is inside a Git checkout: keep private recordings outside it"
-    if not (folder / REFERENCE_LIST).is_file():
-        return f"no {REFERENCE_LIST} in the references folder"
-    return None
-
-
-def pick_reference(folder: str | Path | None, stage: str, bpm: float, styles=(), *, exclude=()) -> tuple | None:
-    """``(mono, rate)`` of the accepted recording of ``stage`` nearest in kind: the same tempo class first, then the same
-    style, then the nearest tempo. ``stage`` "intro" rows give their intro and the first bars of the song, "mix" rows the
-    whole clip. ``exclude``: files under review. None when the folder has nothing usable; never raises."""
-    if folder is None:
-        return None
-    try:
-        if why := references_problem(folder):
-            raise ValueError(why)
-        from . import decide, groove_finish              # deferred: only this needs them
-
-        with open(Path(folder) / REFERENCE_LIST, newline="", encoding="utf-8") as f:
-            rows = [r for r in csv.DictReader(f) if (r.get("stage") or "intro") == stage]
-        banned = {Path(p).resolve() for p in exclude}
-        rows = [r for r in rows if (Path(folder) / r["file"]).resolve() not in banned]
-
-        def order(row):
-            gap = abs(float(row["bpm"]) - bpm)
-            return gap > TEMPO_CLASS_BPM, (row.get("style") or "").lower() not in styles, gap, row["file"]
-
-        for row in sorted(rows, key=order):
-            path = Path(folder) / row["file"]
-            if not path.is_file():
-                continue
-            mono = audio_io.load(path, ear_audit.SAMPLE_RATE).mean(axis=1)
-            if stage == "intro":
-                start = int(groove_finish.PREROLL_S * ear_audit.SAMPLE_RATE)
-                bars = int(row["intro_bars"]) + decide.SONG_BARS
-                mono = mono[start:start + int(bars * 240.0 / float(row["bpm"]) * ear_audit.SAMPLE_RATE)]
-            return mono, ear_audit.SAMPLE_RATE
-    except Exception as exc:  # noqa: BLE001 - a reference is a help, never a reason to stop
-        LOG.warning("reviewer: no reference used (%s: %s)", type(exc).__name__, exc)
-    return None
-
-
-def against_reference(case: Case, folder, *, exclude=()) -> Case:
-    """``case`` compared with an accepted reference of its kind, when the folder holds one."""
-    found = pick_reference(folder, case.stage, float(case.facts.get("bpm") or 0.0), case.styles, exclude=exclude)
-    if found is None:
-        return case
-    mono, rate = found
-    return replace(case, against=np.asarray(soxr.resample(mono, rate, case.rate), np.float32))
 
 
 # --------------------------------------------------------------------------- what is sent
@@ -268,7 +218,7 @@ def prompt_for(case: Case, symptoms=(), with_cases: bool = True) -> str:
         bars=case.bars, pair=f" in one clip with {GAP_S:g} s of silence between them" if pair else "",
         facts=f"Measured: {facts}." if facts else "", matched=", and the two are matched" if pair else "",
         which=' and "recording" (1 or 2)' if pair else "",
-        preference="Then say which of the two you would rather play: 1, 2, or 0 when neither is better." if pair
+        preference="Then say which of the two you would rather play: 1, 2, or 0 when neither is better." + PAID if pair
         else '"better" is 0.',
         symptoms="\n".join(f"- {s}: {knowledge.SYMPTOMS[s]}" for s in CLIP_SYMPTOMS),
         knowledge=knowledge.review_brief(brief_entries(case, symptoms, with_cases)),
@@ -322,6 +272,13 @@ def _faults(case: Case, items: list, position: int) -> dict:
             "level_claims": tuple(level), "invented": tuple(dict.fromkeys(invented))}
 
 
+def _paid(answer: dict, position: int) -> tuple | None:
+    """``(yes to the recording at ``position``, yes to the other)``, or None when he did not answer for both."""
+    said = answer.get("paid")
+    found = [str(said.get(str(n), "")).lower() for n in (position, 3 - position)] if isinstance(said, dict) else []
+    return tuple(v == "yes" for v in found) if len(found) == 2 and all(v in ("yes", "no") for v in found) else None
+
+
 def first_verdict(case: Case, ask: Ask = ask_model, *, symptoms=(), position: int | None = None,
                   with_cases: bool = True) -> Verdict:
     """One request. ``symptoms``: what was measured, to pick the entries. ``position``: where ``case.audio`` stands in a
@@ -336,7 +293,8 @@ def first_verdict(case: Case, ask: Ask = ask_model, *, symptoms=(), position: in
     better = "none"
     if pair and answer["better"]:
         better = "case" if answer["better"] == position else "against"
-    return Verdict(better=better, bars=tuple(str(b)[:200] for b in answer["bars"]), **_faults(case, answer["faults"], position))
+    return Verdict(better=better, bars=tuple(str(b)[:200] for b in answer["bars"]), paid=_paid(answer, position) if pair else None,
+                   **_faults(case, answer["faults"], position))
 
 
 def confirm(case: Case, fault: Fault | None, ask: Ask = ask_model, *, symptoms=()) -> bool:
@@ -497,6 +455,114 @@ def review(case: Case, rebuild: Callable[[Fault], Version | str], ask: Ask, chec
     return out
 
 
+# --------------------------------------------------------------------------- settling a song without the owner
+def _twice(first: tuple[Fault, ...], second: tuple[Fault, ...]) -> list[Fault]:
+    """The faults of the first order that the second names too: the same symptom within a bar."""
+    return [f for f in first if f.severity >= BOTHERS and f.symptom
+            and any(g.severity >= BOTHERS and g.symptom == f.symptom and abs(g.bar - f.bar) <= 1 for g in second)]
+
+
+def _compare(subject: Case, other: np.ndarray, ask: Ask, symptoms, measure) -> dict:
+    """``subject`` against ``other`` in both orders: two requests. For each of the two recordings the reasons it cannot pass
+    ("reasons"), and what was seen in one order only ("notes")."""
+    pair = replace(subject, against=other)
+    first = _position(pair)
+    seen = [first_verdict(pair, ask, symptoms=symptoms, position=p) for p in (first, 3 - first)]
+    if any(v.paid is None for v in seen):
+        raise NotHeard("no answer to whether he would play each recording", 0)
+    sides = {}
+    for name, rival, i, faults in (("subject", "against", 0, [v.faults for v in seen]),
+                                   ("other", "case", 1, [v.other_faults for v in seen])):
+        audio = subject if name == "subject" else replace(subject, audio=other)
+        standing = [f for f in _twice(*faults) if measure(audio, f) is not False]
+        reasons = [f"bar {f.bar}: {f.what} ({f.symptom}), named in both orders" for f in standing]
+        if all(v.better == rival for v in seen):
+            reasons.append("the other version was preferred in both orders")
+        if not any(v.paid[i] for v in seen):
+            reasons.append("he would not play it at a paid event, in both orders")
+        once = [f"bar {f.bar}: {f.what}" for found in faults for f in found
+                if f.severity >= BOTHERS and measure(audio, f) is not False]
+        sides[name] = {"reasons": reasons, "notes": [] if reasons else once}
+    sides["orders"] = [{"position": p, "better": v.better, "paid": list(v.paid), "faults": [asdict(f) for f in v.faults],
+                        "other_faults": [asdict(f) for f in v.other_faults], "bars": list(v.bars)}
+                       for p, v in zip((first, 3 - first), seen)]
+    sides["invented"] = [i for v in seen for i in v.invented]
+    return sides
+
+
+def settle(chosen: Version, runner_up: Version | None, another: Callable[[], Version | None], ask: Ask,
+           checks: Callable[[np.ndarray], dict], make_case: Callable[[Version], Case], *,
+           measure: Callable[[Case, Fault], bool | None] = intro_claim) -> dict:
+    """``{"end": "ok" | "ok_with_note" | "hold", "version", "why", "rounds", "invented", "paid", "heard"}``; never raises.
+    ``another()`` is the DJ asked for one more place in the song. ``ok`` and ``ok_with_note`` mean the agent chose it."""
+    out = {"end": "hold", "version": chosen, "why": "", "rounds": [], "invented": [], "heard": False,
+           "paid": {"orders": 0, "no_to_both": 0}}
+    asked_again = False
+
+    def passing(version: Version | None) -> bool:
+        return version is not None and not _judged(checks, version)[1]
+
+    def done(end: str, version: Version, why: str) -> dict:
+        out.update(end=end, version=version, why=why)
+        return out
+
+    def extra() -> Version | None:
+        nonlocal asked_again
+        asked_again = True
+        try:
+            return another()
+        except Exception as exc:  # noqa: BLE001 - no other place is a reason to hold, not to crash
+            LOG.warning("reviewer: no other version (%s)", type(exc).__name__)
+            return None
+
+    def compare(subject: Version, rival: Version) -> dict:
+        found = _compare(make_case(subject), rival.audio, ask, _judged(checks, subject)[1], measure)
+        out["heard"] = True
+        out["invented"] += [i for i in found.pop("invented") if i not in out["invented"]]
+        out["paid"]["orders"] += len(found["orders"])
+        out["paid"]["no_to_both"] += sum(not any(o["paid"]) for o in found["orders"])
+        out["rounds"].append({"chosen": subject.label, "other": rival.label, "reasons": found["subject"]["reasons"],
+                              "reasons_against_other": found["other"]["reasons"], "orders": found["orders"]})
+        return found
+
+    try:
+        versions = [v for v in (chosen, runner_up) if passing(v)]
+        if len(versions) < 2:
+            more = extra()
+            if passing(more):
+                versions.append(more)
+        if len(versions) < 2:
+            failed = _judged(checks, chosen)[1]
+            return done("hold", versions[0] if versions else chosen,
+                        "nothing to compare: only one version passes the checks" if versions else
+                        f"failed checks: {', '.join(failed)}")
+        subject, rival = versions[:2]
+        found = compare(subject, rival)
+        for _ in range(ROUNDS - 1):
+            if not found["subject"]["reasons"]:
+                break
+            if not found["other"]["reasons"]:                 # the DJ yields: no new request
+                subject, found = rival, {"subject": found["other"], "other": found["subject"]}
+                break
+            third = None if asked_again else extra()
+            if not passing(third):
+                break
+            best = rival if "the other version was preferred in both orders" in found["subject"]["reasons"] else subject
+            subject, rival = third, best
+            found = compare(subject, rival)
+        if found["subject"]["reasons"]:
+            views = "; ".join(f"{r['chosen']} against {r['other']}: {', '.join(r['reasons']) or 'kept'}" for r in out["rounds"])
+            return done("hold", subject, f"disputed after {len(out['rounds'])} round(s): {views}")
+        notes = found["subject"]["notes"]
+        return done("ok_with_note" if notes else "ok", subject,
+                    f"note, seen in one order only: {'; '.join(notes)}" if notes else "the reviewer does not dispute it")
+    except NotHeard as exc:
+        return done("hold", out["version"], SPENT if SPENT in str(exc) else f"unsettled: not reviewed: {exc}")
+    except Exception as exc:  # noqa: BLE001 - the reviewer never takes the build down, and a failure is not a pass
+        LOG.error("reviewer failed (%s)", type(exc).__name__)
+        return done("hold", out["version"], f"unsettled: not reviewed: {type(exc).__name__}: {exc}")
+
+
 # --------------------------------------------------------------------------- the intro of a groove build
 def intro_case(attempt: dict, styles=(), facts: dict | None = None) -> Case:
     """An attempt of ``groove_build`` as the reviewer hears it: its intro and the first bars of the song."""
@@ -509,10 +575,31 @@ def intro_case(attempt: dict, styles=(), facts: dict | None = None) -> Case:
     return Case(mono, edit.rate, known, edit.intro_bars + decide.SONG_BARS, tuple(styles), "intro")
 
 
+def _metered(ask: Ask, budget: SongBudget) -> Ask:
+    """``ask`` within the song's budget, its tokens counted there."""
+    def real(wav: bytes, prompt: str, read):
+        try:
+            answer, usage = budget.ask("reviewer", model(), wav, prompt, read, tries=1)
+        except ear_audit.EarUnavailable as exc:
+            raise NotHeard(str(exc), 1) from exc
+        return answer, int(usage.get("attempts", 1))
+
+    def stand_in(wav: bytes, prompt: str, read):
+        if not budget.left():
+            raise NotHeard(SPENT)
+        answer, sent = ask(wav, prompt, read)
+        budget.count("reviewer", model(), {"attempts": sent})
+        return answer, sent
+
+    return real if ask is ask_model else stand_in
+
+
 def review_intro(best: dict, rebuild, rep: dict, *, ask: Ask = ask_model, owner_heard: bool = False,
-                 references: str | Path | None = None, hear_rebuilds: bool = False) -> dict:
-    """``review`` over a build's attempt: ``rebuild`` is its ``groove_build.Rebuilder``. The account goes to
-    ``rep["review"]`` and the trace; the attempt to go on with is returned. Never raises."""
+                 hear_rebuilds: bool = False) -> dict:
+    """The reviewer over a build's attempt: ``rebuild`` is its ``groove_build.Rebuilder``, with ``runner_up`` and
+    ``budget``. Without ``hear_rebuilds`` a report on the build as it is (``review``); with it the song is settled
+    (``settle``), and a "hold" holds it. The account goes to ``rep["review"]`` and the trace; the attempt to go on with is
+    returned. Never raises."""
     from . import decide, groove_build
 
     blocked = owner_gate.refusal(owner_heard) if ask is ask_model else None
@@ -529,49 +616,67 @@ def review_intro(best: dict, rebuild, rep: dict, *, ask: Ask = ask_model, owner_
         facts = {"style": styles[0]} if styles else {}
         if rebuild.song.report.get("language") == "ar":
             facts["vocals"] = "Arabic"
-        case = against_reference(intro_case(best, styles, facts), references)
-        attempts = {id(case.audio): best}
-        count = 0
+        attempts: dict[int, dict] = {}
 
-        def make(fault: Fault) -> Version | str:
-            nonlocal count
-            wanted = decide.ACTIONS.get(fault.symptom, decide.OTHER_PASSAGE)
-            for action in dict.fromkeys((wanted, decide.OTHER_PASSAGE)):
-                planned = rebuild.plan(action, best)
-                if planned is None:
-                    continue
-                count += 1
-                made = rebuild.build(f"review{count}_{action}", planned, best)
-                if made is None:
-                    continue
-                audio = intro_case(made).audio
-                attempts[id(audio)] = made
-                return Version(audio, made, made["label"])
-            return "nothing left to try for this fault"
+        def version(attempt: dict) -> Version:
+            audio = intro_case(attempt).audio
+            attempts[id(audio)] = attempt
+            return Version(audio, attempt, attempt["label"])
+
+        def build_another(action: str, label: str) -> Version | None:
+            for wanted in dict.fromkeys((action, decide.OTHER_PASSAGE)):
+                planned = rebuild.plan(wanted, best)
+                made = None if planned is None else rebuild.build(f"{label}_{wanted}", planned, best)
+                if made is not None:
+                    return version(made)
+            return None
 
         def checks(audio: np.ndarray) -> dict:
             attempt = attempts[id(audio)]                    # ``file_check`` and ``grid_view``, made when it was built
             return {"failed": [c.name for c in groove_build.failures(attempt["checks"])], "worst": attempt["score"][0]}
 
+        first = version(best)
+        budget = getattr(rebuild, "budget", None) or SongBudget()
+        metered = _metered(ask, budget)
         with groove_build._stage(rep["trace"], "review") as line:
-            found = review(case, make, ask, checks, reasons=rep.get("decision"), hear_rebuilds=hear_rebuilds,
-                           propose=lambda f: decide.DOES[decide.ACTIONS.get(f.symptom, decide.OTHER_PASSAGE)])
+            if hear_rebuilds:
+                runner = getattr(rebuild, "runner_up", None)
+                found = settle(first, None if runner is None else version(runner),
+                               lambda: build_another(decide.OTHER_PASSAGE, "review"), metered, checks,
+                               lambda v: intro_case(v.handle, styles, facts))
+                found.update(blocks=True, requests=budget.roles.get("reviewer", 0))
+                rep["decided_by"] = "agent"
+                if rep.get("decision"):
+                    found["dj_reasons"] = rep["decision"]           # recorded, never sent
+            else:
+                count = 0
+
+                def make(fault: Fault) -> Version | str:
+                    nonlocal count
+                    count += 1
+                    made = build_another(decide.ACTIONS.get(fault.symptom, decide.OTHER_PASSAGE), f"review{count}")
+                    return made or "nothing left to try for this fault"
+
+                found = review(intro_case(best, styles, facts), make, metered, lambda _: checks(first.audio),
+                               reasons=rep.get("decision"),
+                               propose=lambda f: decide.DOES[decide.ACTIONS.get(f.symptom, decide.OTHER_PASSAGE)])
             line.update(decision=found["end"], reason=found["why"])
-        version = found.pop("version")
-        chosen = version.handle or best
+        chosen = found.pop("version").handle or best
         rep["review"] = {**found, "version": chosen["label"], "model": model()}
         return chosen
     except Exception as exc:  # noqa: BLE001 - the reviewer never takes the build down
         LOG.error("reviewer failed (%s)", type(exc).__name__)
-        rep["review"] = {"end": "ok_with_note", "why": f"not reviewed: {type(exc).__name__}: {exc}", "requests": 0,
-                         "version": best.get("label")}
+        rep["review"] = {"end": "hold" if hear_rebuilds else "ok_with_note", "blocks": hear_rebuilds, "requests": 0,
+                         "why": f"not reviewed: {type(exc).__name__}: {exc}", "version": best.get("label")}
         return best
 
 
 def delivery(rep: dict, deliver: str, reason: str | None) -> tuple[str, str | None]:
-    """The build's own ``deliver`` with the review's note: it can turn "ok" into "ok_with_note", never anything into
-    "hold", which is for the checks on the delivered file."""
+    """The build's own ``deliver`` with the review's: a review that only reports can turn "ok" into "ok_with_note"; one that
+    settled the song (``blocks``) holds it on "hold"."""
     found = rep.get("review") or {}
+    if found.get("blocks") and found.get("end") == "hold" and deliver != "hold":
+        return "hold", f"review: {found.get('why')}"
     if deliver == "ok" and found.get("end") != "ok":
         return "ok_with_note", f"review: {found.get('why', 'not reviewed')}"
     return deliver, reason
@@ -661,7 +766,7 @@ def _join_case(a, b, row: dict, join: Join, rate: int) -> Case:
 
 def review_joins(decks: list, shapes: list, acct: dict, *, ask: Ask = ask_model, rate: int = SAMPLE_RATE, overlap: int = 8,
                  regular_only: bool = True, render: Callable[..., Join] = render_join, owner_heard: bool = False,
-                 references: str | Path | None = None, hear_rebuilds: bool = False) -> tuple[list, dict]:
+                 hear_rebuilds: bool = False) -> tuple[list, dict]:
     """``review`` over the joins ``dj_mind.think`` decided, the worst rated first: ``(shapes, account)``, the account with
     ``reviewer`` added and the rows of changed joins updated. Never raises."""
     shapes, acct = list(shapes), dict(acct)
@@ -690,7 +795,7 @@ def review_joins(decks: list, shapes: list, acct: dict, *, ask: Ask = ask_model,
                 continue
             try:
                 entry = _review_join(k, decks, shapes, rows, notes, heard[k], ask, rate, overlap, regular_only, render,
-                                     min(MAX_REQUESTS, left - account["requests"]), acct.get("targets"), references, hear_rebuilds)
+                                     min(MAX_REQUESTS, left - account["requests"]), acct.get("targets"), hear_rebuilds)
             except Exception as exc:  # noqa: BLE001 - as above
                 LOG.error("reviewer: join %d not reviewed (%s)", k, type(exc).__name__)
                 entry = {"join": k, "end": "ok_with_note", "requests": 0, "why": f"not reviewed: {type(exc).__name__}: {exc}"}
@@ -707,11 +812,11 @@ def review_joins(decks: list, shapes: list, acct: dict, *, ask: Ask = ask_model,
 
 
 def _review_join(k: int, decks: list, shapes: list, rows: list, notes: list, first: Join, ask: Ask, rate: int,
-                 overlap: int, regular_only: bool, render: Callable[..., Join], limit: int, want, references,
+                 overlap: int, regular_only: bool, render: Callable[..., Join], limit: int, want,
                  hear_rebuilds: bool) -> dict:
     """Join ``k``: its account; a better version is put in ``shapes`` and ``rows``."""
     a, b, row = decks[k], decks[k + 1], rows[k]
-    case = against_reference(_join_case(a, b, row, first, rate), references)
+    case = _join_case(a, b, row, first, rate)
     versions = {id(case.audio): first}
     options = join_candidates(a, b, row, notes[k], shapes[k], [r.get("chosen", "") for r in rows[:k]],
                               regular_only=regular_only, total_joins=len(rows), want=want)
