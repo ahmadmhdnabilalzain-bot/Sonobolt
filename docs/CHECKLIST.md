@@ -670,3 +670,4 @@ Includes track analysis.
 - [~] DJAI-603 One splitter for everything, no switching; re-split the 30 prepared songs with it.
 - [~] DJAI-604 Own splitter from clean data, two-hour attempt in parallel; paid run needs his yes.
 - [~] DJAI-605 Own splitter: real recordings only, tested on the songs he sends, by his ear.
+- [x] DJAI-606 Internet searched for a splitter solution; no recordings are bought for training.
