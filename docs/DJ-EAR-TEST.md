@@ -1,4 +1,41 @@
-# The listening test, before any money is spent (27 December 2026)
+# The listening test: nothing left worth paying for yet (27 December 2026)
+
+**Nothing has been played to any model.** After the booth check was fixed, the free checks together miss only one thing
+on a set of 120 made-up tracks: a spoken phrase that loses its last tenth of a second (5 of 8 such files).
+A paid test on five files cannot tell a good listener from a lucky one, so **the advice is not to run it**. The checker is
+being worked on again for cut words and will be re-read on an unseen set.
+
+## What the free checks find (fresh set, a private seed; 8 files a cell)
+
+| Fault | Engine file check | Booth check | Missed by both |
+|---|---|---|---|
+| Off beat, clear / subtle | 8 / 8 | 8 / 8 | 0 / 0 |
+| Wrong bar, clear / subtle | 8 / 8 | not its job (see below) | 0 / 0 |
+| Key clash, clear / subtle | 0 / 0 | 8 / 8 | 0 / 0 |
+| Two basses, clear / subtle | 0 / 0 | 8 / 8 | 0 / 0 |
+| Cut word, clear / subtle | 0 / 0 | 8 / 3 | 0 / 5 |
+
+On the 40 clean tracks the engine raised nothing; the booth check called 1 "a cut voice". It also said so on 2 wrong-bar
+tracks that have no cut. Its "hole" measure fired on wrong-bar tracks only because my files end in a second of silence
+(checked: with the tail cut it is silent), so those are not counted as found.
+
+The first 120 files (seed 537) are reported nowhere as a result: the booth check's limits were set on half of them.
+
+## What only listening can judge, and how to test each against a known answer
+
+None of this is measured by the checks above. Each test needs an answer that does not come from the listener or from us:
+
+| Question | Known answer comes from | Limit |
+|---|---|---|
+| Is this transition musical? | pairs where one is a published professional mix of the two songs, or a planted bad choice (mid-phrase, effect over a voice) | taste; only the planted half is certain |
+| Does the energy hold over the set? | the same songs in a planned order and in a deliberately sagging one | only large sags are certain |
+| Does a scratch sound right? | a recorded scratch with its pattern named, against one with the pattern broken in time | needs licensed recordings |
+| Muddiness the numbers miss | the same mix with a measured low-mid build-up added in steps | tests that step size, not all mud |
+| Real sung words cut | free sung recordings with human word times, cut inside a word | no Arabic singing with word times was found |
+
+A listener would have to beat chance on the planted side first; none of these is built.
+
+## The earlier design (kept for the record)
 
 **Question:** can Qwen3.8-Omni-Flash, the listener the owner chose (DJAI-564), hear faults that our free checks miss?
 **Nothing has been played to it.** No account, no key, no call. It waits for knowledge, tools and the program to be on
@@ -32,8 +69,7 @@ up to 30 days, longer where law or security requires; zero retention is for ente
 made up, so nothing of ours or a customer's is in them. **Customers' audio needs its own decision and a privacy policy
 that names the receiver.**
 
-**Do this first, it is free:** both gaps look fixable in code (count basses that take turns; look for a cut word anywhere).
-If the fixed checks catch these files, this test is not needed.
+**Done since:** the two checks were fixed in code, and the table above is the result.
 
 **Stays unproven either way:** the tracks are made up and far barer than songs; the voice is one person speaking, not
 singing; nothing is about taste or about how well anyone mixes. A pass does not show the same faults would be heard in
@@ -60,16 +96,3 @@ model there reached 74 % against people's 87 % and was fooled by hiss. A clean t
 using one would overstate the result. The real reference for a cut word is the original song, which we do have; that
 is a second arm (twice the cost), worth running only if one file alone fails.
 
-## What the free checks did find (8 files a cell, fails on the faulty file and not on its clean copy)
-
-| Fault | File check (engine) | Booth check |
-|---|---|---|
-| Off beat, 80 ms and 25 ms | 16 of 16 | 16 of 16 |
-| Wrong bar, half and whole | 16 of 16 | 0 of 16 |
-| Key clash, loud and faint | 0 of 16 | 16 of 16 |
-| Two basses | 0 of 16 | 0 of 16 |
-| Cut word, inside a song | 0 of 16 | 0 of 16 |
-
-Neither raised a false alarm on the 40 clean files. The booth check had the exact separate channels, which is its best
-case. Told where a song leaves and with the cut placed there, it caught 13 of the 16 cut words; that does not count here.
-Its "two kicks at once" measure is left out: it finds hundreds of kicks in a silent channel and failed every clean file.
