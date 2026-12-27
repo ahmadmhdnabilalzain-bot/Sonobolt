@@ -600,3 +600,4 @@ Includes track analysis.
 - [ ] DJAI-533 Owner, 27 Dec: the agent chooses each song's intro from several candidates; no rule or score changed because of one song.
 - [x] DJAI-534 Owner, 27 Dec: rebuilt 50 and 42 accepted by ear.
 - [ ] DJAI-535 Owner, 27 Dec: the agent may hear new versions of his test songs before he does; not the old builds; customer songs stay closed.
+- [ ] DJAI-536 Owner, 27 Dec, rule number 1: he does not listen from now on; the agent decides, the reviewer challenges, no listening questions to him.
