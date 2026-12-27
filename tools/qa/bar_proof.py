@@ -24,8 +24,8 @@ ok needs two kinds for beat 1 and none for beat 3; off needs the reverse.
 
 Limits: every threshold below is a heuristic read on synthetic songs and a few real ones, not a probability, and there is no
 real song with a known fault among them. A song without drums (or a silent drum or harmony stem) is not settled on both;
-harmony that does not change leaves INSERTED not settled. Two insertions a few bars apart that cancel can be missed, and a
-half bar in the first or last 4 bars has no far side to compare with. Nobody listens, and this is not rekordbox.
+harmony that does not change leaves INSERTED not settled. Only 2 extra beats are looked for: 1 or 3 extra beats are not tested.
+Two insertions a few bars apart that cancel can be missed, and a half bar in the first or last 4 bars has no far side to compare with. Nobody listens, and this is not rekordbox.
 """
 from __future__ import annotations
 
