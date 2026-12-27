@@ -1478,6 +1478,8 @@ def build(
         }
     bar = int(np.clip(entry["entry_bar"], 0, max(song.bars - 2, 0)))
     ph = _Phrases(song, f, {**entry, "entry_bar": bar}, n_bars, int(np.clip(opening_from or 0, 0, bar)))
+    if window is not None and window.get("tier") == "o":
+        ph.heard |= ph.faint_voices()                 # a chosen opening is cleaned as the engine's own would be
     split = window is None and own_opening and _split_opening(ph)
     replaced = _replacement(ph) if window is None and (not own_opening or split or _silent_start(ph)) else []
     if not own_opening and not replaced:
@@ -1495,13 +1497,16 @@ def build(
         raise ValueError(f"no 4 or 8 bar phrase fits {n_bars} intro bars")
     best = ranked[0]
     melody = not (window is None and best["tier"] != "o" and best["cropped"])   # every phrase cropped: no melody
+    if window is not None:
+        melody = bool(window.get("melody", True))
     audio, layers = ph.render(best, melody)
     continuous = best["continuous"] and melody
     w, length = best["window_bar"], best["window_bars"]
     source = best["source"] if melody else "stems"
     opened = best["tier"] == "o" or best["continuous"]
     # the opening is never rejected (it gets a beat), and a replacement loop has passed its own tests
-    why = None if opened or replaced else _unusable(f, best, _drumless(ph.states))
+    chosen = bool(window and window.get("chosen"))              # an entry of ``list_intros``: it was taken knowingly
+    why = None if opened or replaced or chosen else _unusable(f, best, _drumless(ph.states))
     report = {
         "entry": entry,
         "continuous": continuous,
@@ -1533,6 +1538,7 @@ def build(
         "stem_gain": round(stem_gain, 3),
         "stems_miss_mix_db": round(stem_miss, 1),
         "candidates": ranked[:8],
+        **({"chosen": True} if chosen else {}),
     }
     if replaced:
         why_replaced = "its music and its drums take turns" if split else "it is long and near silent"
@@ -1549,3 +1555,139 @@ def build(
     loop.report |= {"entry": entry, "pickup_beats": entry["pickup_beats"],
                     "quiet_opening": {**report["quiet_opening"], "action": "loop"}}
     return loop
+
+
+# ------------------------------------------------------------------ the intros one song offers (DJAI-533)
+def _kick_beats(drums: np.ndarray, song: Song) -> list[int]:
+    """Per song bar, on how many of its four beats the low drum strikes."""
+    mono = resample_poly(_mono(drums), file_check.ASR, song.rate)
+    rise = file_check.band_rise(mono, *file_check.BANDS[0])
+    per_s = file_check.ASR / file_check.HOP
+    strong = 0.25 * float(np.percentile(rise, 99)) if len(rise) else 0.0
+    out = []
+    for bar in range(song.bars):
+        hits = 0
+        for beat in range(BEATS):
+            t = (song.at(bar) + beat * song.bar / BEATS) / song.rate
+            part = rise[max(int((t - 0.03) * per_s), 0) : max(int((t + 0.08) * per_s), 0)]
+            hits += bool(len(part) and strong > 0 and part.max() >= strong)
+        out.append(int(hits))
+    return out
+
+
+def _listed(ph: "_Phrases", c: dict, kicks: list[int], what: str, choice: dict | None) -> dict:
+    """The facts of one intro, for whoever chooses, with bars counted from 1. Heuristic readings, not probabilities;
+    ``groove_build`` adds what the built file of the choice says."""
+    song, e = ph.song, ph.entry
+    segments = [tuple(s) for s in c["segments"]]
+    melody = not (c["tier"] != "o" and c["cropped"]) if choice is None else choice["melody"]
+    bars = []
+    for w, k, source in segments:
+        first = e - k if source == "lead" else w
+        bars += [first + i for i in range(int(k))]
+    ph.tier_o = c["tier"] == "o"
+    loop = ph.render(c, melody)[0]
+    after = song.mix[song.at(e) : song.at(e + file_check.PHRASE_SONG_BARS)]
+    x = resample_poly(_mono(np.concatenate((loop, after))), file_check.ASR, song.rate).astype(np.float32)
+    phrase = file_check.check_phrase(x, song.bpm, ph.n)
+    beat_one = file_check.check_start(x, song.bpm)
+    chroma = file_check.bar_chroma(x, song.bpm, ph.n + file_check.PHRASE_SONG_BARS)
+    steps = int(np.argmax(file_check.phrase_scores(chroma, ph.n))) if phrase.judged else None
+    word = lambda k: "passed" if k.judged and k.passed else "failed" if k.judged else "not judged"
+    shown = [b + 1 for b in bars]
+    return {
+        "what": what, "choice": choice, "tier": c["tier"], "segments": c["segments"], "bars": shown,
+        "times_s": [round(song.at(b) / song.rate, 3) for b in bars],
+        "repeats": {int(b): shown.count(b) for b in dict.fromkeys(shown) if shown.count(b) > 1},
+        "phrase_loop": bool(c["phrase_ok"]), "phrase_file": word(phrase), "phrase_why": phrase.why,
+        "phrase_steps_out": steps, "beat_one": word(beat_one),
+        "cuts_held_note": bool(c["cropped"]), "crop_db": c["crop_db"], "melody": "kept" if melody else "dropped",
+        "per_bar": [{"bar": b + 1, "drums": ph.states[b], "kick_beats": kicks[b], "bass": bool(ph.present["bass"][b]),
+                     "melody": bool(ph.present["other"][b]), "voice": bool(ph.voiced[b])} for b in bars],
+        "under_fullest_db": c["under_fullest_db"], "bass_db": c["bass_db"], "vocal_residue_db": c["vocal_max_db"],
+        "beat_needed_bars": [i + 1 for i in ph.needs_beat(c["segments"])], "score": c["total"],
+    }
+
+
+def entry_bars(ph: "_Phrases") -> list[dict]:
+    """The bars the song may be entered on, counted from 1, each with its evidence: the engine's, and where the band's
+    own entrance is not a whole number of four-bar phrases after it, the bar that would make it one."""
+    song, e = ph.song, ph.entry
+    at = lambda b, why: {"bar": b + 1, "time_s": round(song.at(b) / song.rate, 3), "why": why}
+    out = [at(e, "the engine's entry: " + str(ph.song.report.get("entry_reason") or "the first sustained sung phrase"))]
+    band = next((b for b in range(e, ph.f.bars - 3)
+                 if ph.states[b : b + 4] == ["full"] * 4 and ph.present["bass"][b : b + 4].all()), None)
+    if band is not None and (band - e) % 4:
+        out.append(at(e + (band - e) % 4, f"drums and bass come in at bar {band + 1}, {band - e} bars after the engine's "
+                                          "entry, not a whole number of four-bar phrases; from this bar it is"))
+    return out
+
+
+def list_intros(
+    song: Song, *, n_bars: int = 8, limit: int = 4, verse_bar: int | None = None, opening_from: int | None = None,
+) -> list[dict]:
+    """Up to ``limit`` different intros for one song, each with plain facts and a ``choice`` that ``build(window=...)``
+    takes. Nothing is changed: the first entry is what ``build`` does on its own (``choice`` None). After it, the song's
+    own opening where that was not taken, the engine's best-ranked loop, then loops from other places: any bar, on the
+    engine's four-bar grid or off it, with drums and bass in every bar, those in step by the finished file's phrase check
+    first, then those that cut no held note, then the engine's cost. A loop that would cut a held note drops its melody."""
+    default = build(song, n_bars=n_bars, verse_bar=verse_bar, opening_from=opening_from).report
+    song = match_stems(song)[0]
+    f = features(song)
+    bar = int(np.clip(default["entry"]["entry_bar"], 0, max(song.bars - 2, 0)))
+    ph = _Phrases(song, f, {**default["entry"], "entry_bar": bar}, n_bars, int(np.clip(opening_from or 0, 0, bar)))
+    kicks = _kick_beats(song.stems["drums"], song)
+    taken = next((c for c in default["candidates"] if c["segments"] == default["segments"]), default["candidates"][0])
+    out = [{**_listed(ph, taken, kicks, "default", None), "not_offered_by_engine": None,
+            "entries": entry_bars(ph)}]
+
+    def add(c: dict, what: str, why: str | None) -> None:
+        choice = {"tier": c["tier"], "segments": c["segments"], "melody": c["tier"] == "o" or not c["cropped"],
+                  "chosen": True}
+        out.append({**_listed(ph, c, kicks, what, choice), "not_offered_by_engine": why})
+
+    opening = None if default["tier"] == "o" else ph.opening()
+    if opening is not None and len(out) < limit:
+        add(ph.evaluate("o", opening), "opening", "the engine took a loop")
+    engine = {tuple((s[0], s[1]) for s in segments) for _, segments in ph.candidates()}
+    grid = bar % 4
+    pool = []
+    for k in (8, 4):
+        if n_bars % k:
+            continue
+        for w in range(ph.first, f.bars - k + 1):
+            if ph.states[w : w + k] != ["full"] * k or not ph.present["bass"][w : w + k].all():
+                continue
+            c = ph.evaluate("d", [ph.loop(w, k)] * (n_bars // k))
+            if c["parts"]["missing"] <= SPARSE_BADNESS:
+                pool.append(c)
+
+    def why(c: dict) -> str | None:
+        key = tuple((s[0], s[1]) for s in c["segments"])
+        if default["tier"] == "o":
+            return "the song's opening was taken alone: no loop was compared with it"
+        if key in engine:
+            return None
+        return ("it starts off the entry's four-bar grid" if (c["window_bar"] - grid) % 4
+                else "not one of the engine's candidates")
+
+    apart = lambda c: all(c["window_bar"] + c["window_bars"] <= x["bars"][0] or x["bars"][-1] < c["window_bar"]
+                          for x in out if x["choice"] is None or x["choice"]["tier"] != "o")
+    for c in ph.ranked():                                  # the engine's own order: its best loop that is another place
+        if len(out) < limit and apart(c):
+            add(c, "loop", why(c))
+            break
+    in_step = []
+    for c in pool:
+        loop = ph.render(c, not c["cropped"])[0]
+        after = song.mix[song.at(bar) : song.at(bar + file_check.PHRASE_SONG_BARS)]
+        x = resample_poly(_mono(np.concatenate((loop, after))), file_check.ASR, song.rate).astype(np.float32)
+        check = file_check.check_phrase(x, song.bpm, n_bars)
+        in_step.append((not (check.judged and check.passed), c["cropped"], c["total"], len(in_step), c))
+    for *_, c in sorted(in_step, key=lambda t: t[:4]):
+        if len(out) < limit and apart(c):
+            add(c, "loop", why(c))
+    for i, entry in enumerate(out):
+        entry["id"] = i
+    return out
+
