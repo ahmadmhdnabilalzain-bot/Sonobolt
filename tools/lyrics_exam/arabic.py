@@ -104,7 +104,7 @@ def add(out: Path, source: str, name: str, items, limit: int) -> int:
         sf.write(out / f"{ident}.wav", part, rate)
         index.append({"id": ident, "dialect": name, "text": text, "source": source})
         seen.add(text)
-    (out / f"index_{source}.json").write_text(json.dumps(index, ensure_ascii=False))
+        (out / f"index_{source}.json").write_text(json.dumps(index, ensure_ascii=False))      # kept if the source breaks off
     return len(index)
 
 
@@ -124,11 +124,20 @@ DVOICE = "https://huggingface.co/datasets/BrunoHays/DVOICEv2.0-Darija/resolve/ma
 def dvoice():
     """``BrunoHays/DVOICEv2.0-Darija`` (CC BY 4.0): Moroccan Arabic. Its augmented copies are passed over."""
     import csv
+    import time
+    import urllib.error
     import urllib.request
 
     def get(path: str) -> bytes:
-        with urllib.request.urlopen(DVOICE + path, timeout=60) as response:
-            return response.read()
+        for attempt in range(6):                                     # many small files: the host asks to slow down
+            try:
+                with urllib.request.urlopen(DVOICE + path, timeout=60) as response:
+                    return response.read()
+            except urllib.error.HTTPError as error:
+                if error.code != 429 or attempt == 5:
+                    raise
+                time.sleep(30 * (attempt + 1))
+        raise AssertionError("unreachable")
 
     for row in csv.DictReader(io.StringIO(get("metadata.csv").decode("utf-8"))):
         plain = Path(row["file_name"]).stem.count("-") == 4          # a bare uuid; augmented names carry a prefix
