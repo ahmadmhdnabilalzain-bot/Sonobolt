@@ -24,7 +24,7 @@ from scipy.signal import resample_poly
 
 from .. import audio_io
 from ..groove_types import Check
-from . import check_score, engine, score as booth_score, library, sections, sheet, song as deck_song
+from . import check_score, engine, score as booth_score, library, sections, sheet, song as deck_song, sounds
 
 REFUSED, NEEDS_ATTENTION = 1, 2
 MP3_TRIES = 4           # an MP3 overshoots its source's peaks: turn the whole file down by the excess and encode again
@@ -110,6 +110,7 @@ def hand_over(score: dict, songs_dir: Path, receipt: dict) -> str:
         lines += ["", sheet.text(measured, sections.listed(songs_dir / no) or record.get("sections") or [], about=sure)]
         if words := sections.text(songs_dir / no):
             lines += ["", words]
+        lines += ["", sounds.text(songs_dir / no)]
     if matches := sheet.key_matches(keys):
         lines += ["", "KEYS THAT GO TOGETHER (from estimated keys)", *matches]
     if listed := library.rows(songs_dir):                   # he picks the next song himself, so he reads them all

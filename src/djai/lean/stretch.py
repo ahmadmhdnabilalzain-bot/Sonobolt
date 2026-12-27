@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import functools
 import subprocess
+import tempfile
 from dataclasses import dataclass
 
 import numpy as np
@@ -46,16 +47,53 @@ def has_finer_engine() -> bool:
     return "engine" in help_ and "finer" in help_
 
 
+R3_MISSING = ("stretching the bass needs the Rubber Band 3 command line tool (its finer engine), which is not installed "
+              "here (Debian and Ubuntu: rubberband-cli); no other setting holds a bass note's pitch")
+
+
+@functools.lru_cache(maxsize=1)
+def has_r3_cli() -> bool:
+    """True when the ``rubberband`` command line tool, version 3 or later, is here."""
+    try:
+        done = subprocess.run(["rubberband", "-V"], capture_output=True, text=True)
+    except OSError:
+        return False
+    first = (done.stdout + done.stderr).strip().split(".")[0]
+    return first.isdigit() and int(first) >= 3
+
+
+def rubberband_r3(pcm: np.ndarray, tempo: float, rate: int, pitch: float = 1.0) -> np.ndarray:
+    """``rubberband`` with its R3 engine and full window, tempo and pitch in one pass; output length ≈ len/tempo.
+
+    R3 loses the pitch of a quiet input (a real bass at a peak of 0.003 came out 100 cents off, like a record), so it is
+    fed at a peak near 1 and turned back down: one gain for the whole call."""
+    import soundfile as sf      # deferred: only this path reads and writes files
+
+    if not has_r3_cli():
+        raise RuntimeError(R3_MISSING)
+    pcm = np.asarray(pcm, np.float32)
+    peak = float(np.abs(pcm).max(initial=0.0))
+    gain = 0.9 / peak if peak > 0 else 1.0
+    with tempfile.TemporaryDirectory() as folder:
+        source, out = f"{folder}/in.wav", f"{folder}/out.wav"
+        sf.write(source, pcm * np.float32(gain), rate, subtype="FLOAT")
+        subprocess.run(["rubberband", "-3", "-q", "--ignore-clipping", "-t", f"{1 / tempo:.9f}", "-f", f"{pitch:.9f}",
+                        source, out], capture_output=True, check=True)
+        return sf.read(out, dtype="float32", always_2d=True)[0] / np.float32(gain)
+
+
 @dataclass(frozen=True)
 class KeyLock:
     """How Rubber Band plays one kind of part, for ``warp``. ``late_s``: this setting plays every hit late by
-    ``late_s * (1 - pitch / tempo)`` (measured on test tones, 27 December 2026); ``warp`` takes that out."""
+    ``late_s * (1 - pitch / tempo)``, with ``r3`` by ``late_s * (1 - pitch)`` (only a pitch move shifts it); measured on test
+    tones, 27 December 2026, and ``warp`` takes it out. ``r3``: the command line tool's finer engine, ``options`` unused."""
     options: str = "transients=mixed"
     late_s: float = 0.0
     pitch: float = 1.0          # frequency ratio, in the same pass as the tempo
+    r3: bool = False
 
     def late(self, tempo: float) -> float:
-        return self.late_s * (1 - self.pitch / tempo)
+        return self.late_s * (1 - self.pitch / (1.0 if self.r3 else tempo))
 
 
 def rubberband(pcm: np.ndarray, tempo: float, rate: int, pitch: float = 1.0, *, finer: bool = False,
@@ -82,6 +120,8 @@ def _stretch_exact(src: np.ndarray, a: int, b: int, out_len: int, rate: int, kee
     shifted = keylock is not None and keylock.pitch != 1
     if resample or (abs(tempo - 1) <= VARISPEED_MAX and not keep_pitch and not shifted):
         y = varispeed(src[a0:b0], tempo, rate)
+    elif keylock is not None and keylock.r3:
+        y, late = rubberband_r3(src[a0:b0], tempo, rate, keylock.pitch), keylock.late(tempo) * rate
     elif keylock is not None:
         y, late = rubberband(src[a0:b0], tempo, rate, keylock.pitch, options=keylock.options), keylock.late(tempo) * rate
     else:
