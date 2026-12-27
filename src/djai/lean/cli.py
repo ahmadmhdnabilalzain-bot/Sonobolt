@@ -11,6 +11,7 @@ import gc
 import hashlib
 import json
 import logging
+import os
 from dataclasses import replace
 from pathlib import Path
 
@@ -120,7 +121,6 @@ MIX_KEYS = ("trim_db", "nudge_ms", "ride_db", "bass_min_db", "riser_db", "key_ru
 
 DECIDE = False   # --decide: groove builds let the ear choose between versions (decide.py)
 REVIEW = False   # --review: groove builds have their intro heard by a second role (reviewer.py)
-REFERENCES = None   # --references: folder of accepted recordings the second role compares with
 OWNER_HEARD = False   # --owner-heard: the owner has heard this build, so its audio may be sent (DJAI-476)
 HEAR_REBUILDS = False   # --hear-rebuilds: newly made versions may be sent too (owner_gate, DJAI-476)
 
@@ -129,7 +129,7 @@ def _ears() -> dict:
     """The switches of ``groove_build.build_song`` that send audio out."""
     switches = {"decide": DECIDE, "owner_heard": OWNER_HEARD, "hear_rebuilds": HEAR_REBUILDS}
     return {**{name: True for name, on in switches.items() if on},
-            **({"review": {"references": REFERENCES}} if REVIEW else {})}
+            **({"review": True} if REVIEW else {})}
 
 
 class HeldSong(ValueError):
@@ -662,6 +662,12 @@ def main(argv=None) -> None:
     bt.add_argument("score", type=Path, help="the score, JSON (booth/score.py)")
     bt.add_argument("--songs", type=Path, required=True, help="folder with one song folder per number (booth.deck)")
     bt.add_argument("--out", type=Path, required=True)
+    dj = sub.add_parser("dj", help="the DJ writes a whole mix with the knowledge pool before him, plays it in the booth and revises it")
+    dj.add_argument("task", type=Path, help="text file: what the mix is for")
+    dj.add_argument("--songs", type=Path, required=True, help="folder with one song folder per number (booth.deck)")
+    dj.add_argument("--out", type=Path, required=True)
+    dj.add_argument("--model", default=os.environ.get("DJAI_DJ_MODEL"), help="the one model that may answer (or DJAI_DJ_MODEL)")
+    dj.add_argument("--competition", action="store_true", help="a competition entry: limits written for customers' mixes do not bind him")
     m = sub.add_parser("mix")
     m.add_argument("songs", nargs="+", type=Path)
     m.add_argument("--work", type=Path, required=True)
@@ -700,8 +706,6 @@ def main(argv=None) -> None:
                         help="groove builds only: a second role hears each intro and may ask for another version "
                              "(reviewer.py; with `mix --dj` the joins too; sends audio, costs requests; not measured)")
         owner_gate.add_flags(sp)
-        sp.add_argument("--references", type=Path, default=None,
-                        help="with --review: private folder of accepted recordings and references.csv, outside Git")
     for sp in (a, pr, m, st):
         sp.add_argument("--mvsep-root", type=Path, default=None,
                         help="use provider stems from DIR/<song stem>/ instead of local HTDemucs")
@@ -727,18 +731,13 @@ def main(argv=None) -> None:
             ap.error("--all-techniques needs --dj")
         if args.allow and not args.all_techniques:
             ap.error("--allow needs --dj --all-techniques")
-    global MVSEP_ROOT, SECTIONS, DECIDE, REVIEW, REFERENCES, HEAR_REBUILDS, OWNER_HEARD
+    global MVSEP_ROOT, SECTIONS, DECIDE, REVIEW, HEAR_REBUILDS, OWNER_HEARD
     OWNER_HEARD, HEAR_REBUILDS = getattr(args, "owner_heard", False), getattr(args, "hear_rebuilds", False)
     if HEAR_REBUILDS and not args.owner_heard:
         ap.error("--hear-rebuilds needs --owner-heard (DJAI-476)")
     DECIDE, REVIEW = getattr(args, "decide", False), getattr(args, "review", False)
-    REFERENCES = getattr(args, "references", None)
     if REVIEW and not args.owner_heard:
         ap.error("--review sends new renders to a listening model: add --owner-heard once the owner has heard this build (DJAI-476)")
-    if REFERENCES is not None:
-        from .reviewer import references_problem     # deferred: as the reviewer's other users
-        if why := references_problem(REFERENCES):
-            ap.error(why)
     if (DECIDE or REVIEW) and (args.engine if args.cmd == "intros" else args.style) != "groove":
         ap.error("--decide and --review are for the groove engine (intros --engine groove, mix/set --style groove)")
     MVSEP_ROOT = getattr(args, "mvsep_root", None)
@@ -757,6 +756,7 @@ def main(argv=None) -> None:
             if unused:
                 ap.error(f"--engine groove has no {', '.join(unused)} (v2 options)")
         names: set[str] = set()                        # groove files of this batch
+        held = 0                                       # groove songs their build holds
         for s in args.songs:
             try:
                 if args.action == "plan":
@@ -764,9 +764,10 @@ def main(argv=None) -> None:
                         s, args.stems / s.stem, family=args.family, margin=args.margin, full_intro=args.full_intro)))
                 elif args.engine == "groove":
                     from . import groove_build             # deferred: the groove stages pull scipy and soxr
-                    print(groove_build.format_build(groove_build.build_song(
-                        s, args.stems / s.stem, args.out, number=_free_number(s, names),
-                        **_ears())))
+                    built = groove_build.build_song(s, args.stems / s.stem, args.out, number=_free_number(s, names),
+                                                    **_ears())
+                    held += built.get("deliver") == "hold"
+                    print(groove_build.format_build(built))
                 else:
                     print(intro_render.format_build(intro_render.build_song(
                         s, args.stems / s.stem, args.out, level=args.energy, family=args.family, margin=args.margin,
@@ -774,6 +775,9 @@ def main(argv=None) -> None:
                         tease=args.tease)))
             except Exception as e:       # one song never stops the batch
                 print(f"{s.name}: FAILED {type(e).__name__}: {e}")
+        if args.action == "build" and args.engine == "groove" and held:
+            log.error("%d song(s) held: see HELD above and the _qa.json", held)
+            raise SystemExit(NEEDS_ATTENTION)
         return
     if args.cmd == "booth":
         from .booth import run as booth_run          # deferred: the booth pulls the daw and scipy
@@ -785,6 +789,16 @@ def main(argv=None) -> None:
         if status:
             log.error("booth: see %s", args.out / "next_question.txt")
             raise SystemExit(status)
+        return
+    if args.cmd == "dj":
+        if not args.model:
+            ap.error("name the DJ's model: --model or DJAI_DJ_MODEL")
+        from .booth import dj as booth_dj            # deferred: the booth pulls the daw and scipy
+        made = booth_dj.make(args.task.read_text(encoding="utf-8"), args.songs, args.out, booth_dj.closed_book(args.model),
+                             competition=args.competition)
+        if not made["done"]:
+            log.error("dj: not signed after %d turns, see %s", len(made["turns"]), args.out / "dj.json")
+            raise SystemExit(1)
         return
     if args.cmd == "analysis":
         for t in args.tracks:
@@ -926,7 +940,6 @@ def _choose_joins(args, decks: list[Deck], cache: dict | None) -> tuple:
                 from .reviewer import review_joins      # deferred: as the chooser
                 shapes, acct = review_joins(chosen, shapes, acct, overlap=getattr(args, "overlap", 8),
                                             owner_heard=getattr(args, "owner_heard", False),
-                                            references=getattr(args, "references", None),
                                             hear_rebuilds=getattr(args, "hear_rebuilds", False),
                                             regular_only=not getattr(args, "all_techniques", False))
         else:

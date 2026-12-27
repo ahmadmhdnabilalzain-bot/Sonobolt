@@ -70,6 +70,16 @@ VARISPEED_MAX = 0.012  # largest local |speed-1| resampled; 1.2 % is 21 cents, a
 OVERSAMPLE = 4  # cubic reading of a 4x signal is below -90 dB error
 PHASE_SWITCH_COST = 6.0  # downbeats that must disagree before the bar line is allowed to move
 MIN_SEGMENT_BEATS = 32  # 8 bars on each side of a bar-line shift, or it is not trusted
+REPEAT_BEATS = 16  # window compared for repetition around a bar-line shift
+PLACE_BEATS = 8  # window that finds where the shift happens
+REPEAT_MIN = 0.5  # likeness that counts as a repeat (heuristic, as tools/qa/bar_proof.py)
+DRUM_CONTRAST = 0.1  # kick or snare must differ this much between the beats of a bar before the drums may veto
+PLACE_MIN = 0.75  # likeness a window needs to say where the shift is: weaker ones sit in music heard nowhere else
+REPEAT_MARGIN = 0.05  # one lag (mod 4) must beat the next by this for a window to say anything (heuristic)
+REPEAT_WINDOWS = 4  # windows that must speak
+REPEAT_SHARE = 0.75  # and this share of them must name the same lag
+SUNG_BELOW_DB = 25.0  # vocals within this of their loud level (95th percentile) are a voice
+JOINT_S = 0.15  # each side of a joint looked at for a voice
 CUT_FADE_S = 0.012  # crossfade of a beat cut, ending on the beat so the new attack stays whole
 CHECK_BARS = 16  # self-check window
 CHECK_TOL_MS = 15.0  # acceptance rule 1
@@ -1080,9 +1090,9 @@ def beat_features(drums: np.ndarray, rate: int, times: np.ndarray) -> np.ndarray
     return np.stack((kick_weight(drums, rate, times), snare), axis=1)
 
 
-def drum_shift(feat: np.ndarray, at: int, shift: int, reach: int = MIN_SEGMENT_BEATS) -> bool:
-    """True when the drum pattern after beat ``at`` matches the pattern before it rotated by ``shift`` beats
-    better than by any other rotation."""
+def drum_scores(feat: np.ndarray, at: int, reach: int = MIN_SEGMENT_BEATS) -> list[float] | None:
+    """How well the drum pattern after beat ``at`` matches the pattern before it rotated by 0 to 3 beats; None when
+    either side is shorter than ``reach``."""
 
     def profile(a: int, b: int) -> np.ndarray:
         seg, pos = feat[a:b], np.arange(a, b) % BEATS
@@ -1091,43 +1101,203 @@ def drum_shift(feat: np.ndarray, at: int, shift: int, reach: int = MIN_SEGMENT_B
         return p / (np.linalg.norm(p, axis=0) + 1e-12)
 
     if at - reach < 0 or at + reach > len(feat):
-        return False
+        return None
     before, after = profile(at - reach, at), profile(at, at + reach)
-    score = [float((np.roll(before, r, axis=0) * after).sum()) for r in range(BEATS)]
-    others = max(s for r, s in enumerate(score) if r != shift % BEATS)
-    return score[shift % BEATS] > others + 0.1
+    return [float((np.roll(before, r, axis=0) * after).sum()) for r in range(BEATS)]
 
 
-def bar_edits(downs: np.ndarray, feat: np.ndarray) -> tuple[list[tuple[int, int]], list[dict], int, list[int]]:
-    """From the downbeats' beat numbers and the drums' per-beat features: edits ``(beat, delta)`` (delta < 0: cut the
-    ``-delta`` beats before ``beat``; +1: repeat the beat before it), the shifts found, the first segment's phase and
-    the phase votes."""
+def drum_shift(feat: np.ndarray, at: int, shift: int, reach: int = MIN_SEGMENT_BEATS) -> bool:
+    """True when the drum pattern after beat ``at`` matches the pattern before it rotated by ``shift`` beats
+    better than by any other rotation."""
+    score = drum_scores(feat, at, reach)
+    if score is None:
+        return False
+    return score[shift % BEATS] > max(s for r, s in enumerate(score) if r != shift % BEATS) + 0.1
+
+
+def _drum_winner(feat: np.ndarray, before_to: int, after_from: int, shift: int) -> int | None:
+    """The rotation other than ``shift`` that the drums put clearly (0.1) above ``shift``, or None. Read on the last
+    32 beats with drums before beat ``before_to`` and the first 32 from ``after_from``: a break has no pattern, only
+    noise. Drums that hit all four beats alike name nothing either."""
+    strong = np.percentile(feat, 75, axis=0) + 1e-12
+    drummed = np.nonzero((feat / strong).max(axis=1) >= FAINT)[0]
+    profiles = []
+    for beats in (drummed[drummed < before_to][-MIN_SEGMENT_BEATS:], drummed[drummed >= after_from][:MIN_SEGMENT_BEATS]):
+        if len(beats) < MIN_SEGMENT_BEATS or len(set(beats % BEATS)) < BEATS:
+            return None
+        by_beat = np.stack([feat[beats[beats % BEATS == i]].mean(axis=0) for i in range(BEATS)])
+        if (by_beat.std(axis=0) / (by_beat.mean(axis=0) + 1e-12)).max() < DRUM_CONTRAST:
+            return None
+        p = by_beat - by_beat.mean(axis=0)
+        profiles.append(p / (np.linalg.norm(p, axis=0) + 1e-12))
+    score = [float((np.roll(profiles[0], r, axis=0) * profiles[1]).sum()) for r in range(BEATS)]
+    best = int(np.argmax(score))
+    return best if best != shift % BEATS and score[best] > score[shift % BEATS] + 0.1 else None
+
+
+def _likeness(chroma: np.ndarray, feat: np.ndarray, width: int) -> np.ndarray:
+    """``out[i, j]``: how alike the ``width`` beats from ``i`` and from ``j`` are, in harmony and drums half each.
+    A part that is the same on every beat says nothing and is left out."""
+    n = min(len(chroma), len(feat))
+    drums = feat[:n] / (feat[:n].std(axis=0) + 1e-9)  # kick and snare weigh alike
+    parts = []
+    for raw, x in ((chroma[:n], chroma[:n]), (feat[:n], drums)):
+        if raw.std(axis=0).max(initial=0.0) > 1e-6:
+            x = x - x.mean(axis=0)
+            x = x / (np.linalg.norm(x, axis=1, keepdims=True) + 1e-9)
+            parts.append(x @ x.T)
+    total = sum(parts) / len(parts) if parts else np.zeros((n, n))
+    size = max(n - width + 1, 0)
+    out = np.zeros((size, size))
+    for k in range(width):
+        out += total[k : k + size, k : k + size]
+    return out / width
+
+
+def _by_lag(like: np.ndarray, i: int, lo: int, end: int, width: int) -> list[float]:
+    """Best likeness of the window at ``i`` with a window inside [``lo``, ``end``), per lag ``(i - j) % 4``."""
+    best = [-1.0] * BEATS
+    for j in range(lo, end - width + 1):
+        r = (i - j) % BEATS
+        best[r] = max(best[r], float(like[i, j]))
+    return best
+
+
+def repeat_shift(chroma: np.ndarray, feat: np.ndarray, lo: int, at: int, hi: int, shift: int) -> dict:
+    """What repetition says about ``shift`` extra beats at beat ``at``: every window of [``at``, ``hi``) looks for its
+    likeness in [``lo``, ``at``) at lags of 4n, 4n+1, 4n+2 and 4n+3 beats. ``confirms`` when the lags name ``shift``,
+    ``contradicts`` when they clearly name another one (0: nothing was inserted)."""
+    like = _likeness(chroma, feat, REPEAT_BEATS)
+    named = [0] * BEATS
+    for i in range(at, min(hi - REPEAT_BEATS + 1, len(like)), BEATS):
+        best = _by_lag(like, i, lo, at, REPEAT_BEATS)
+        first, second = sorted(best)[::-1][:2]
+        if first >= REPEAT_MIN and first - second >= REPEAT_MARGIN:
+            named[int(np.argmax(best))] += 1
+    total = sum(named)
+    top = int(np.argmax(named))
+    clear = total >= REPEAT_WINDOWS and named[top] >= REPEAT_SHARE * total
+    return {
+        "windows_by_lag": named,
+        "confirms": bool(clear and top == shift % BEATS),
+        "contradicts": bool(clear and top != shift % BEATS),
+    }
+
+
+def shift_span(chroma: np.ndarray, feat: np.ndarray, lo: int, at: int, hi: int, shift: int) -> tuple[int, int]:
+    """The beats between which the shift happens: from the end of the last short window clearly still in phase with
+    what came before to the end of the first one clearly ``shift`` beats out."""
+    width = PLACE_BEATS
+    like = _likeness(chroma, feat, width)
+    end = max(lo + 2 * width, at - MIN_SEGMENT_BEATS)
+    state = {}
+    for i in range(end, min(hi - width + 1, len(like))):
+        best = _by_lag(like, i, lo, end, width)
+        kept, moved = best[0], best[shift % BEATS]
+        if max(best) >= PLACE_MIN and abs(kept - moved) >= REPEAT_MARGIN:
+            state[i] = moved > kept
+    out = [i for i, m in state.items() if m]
+    first = next((i for i in out if sum(state.get(k, False) for k in range(i, i + width)) >= width // 2), None)
+    last = max((i for i, m in state.items() if not m and (first is None or i < first)), default=None)
+    if first is None or last is None:
+        return max(at - width, lo), min(at + width, hi)
+    return min(last + width, first), min(first + width, hi)
+
+
+def quiet_joint(
+    mix: np.ndarray, vocals: np.ndarray, rate: int, first: float, beat: float, span: tuple[int, int], change: int, phase: int
+) -> int | None:
+    """The beat of ``span`` where cutting ``-change`` beats before it (or repeating one, ``change`` 1) is heard least:
+    never inside a word of the vocal stem, then the smallest level step and voice, then the start of a bar. None when
+    every joint would fall inside a word."""
+    reach = int(JOINT_S * rate)
+
+    def db(x: np.ndarray, a: int, b: int) -> float:
+        seg = x[max(a, 0) : max(b, 0)]
+        return float(10 * np.log10(np.mean(seg**2) + 1e-9)) if len(seg) else -90.0
+
+    hop = max(1, int(0.05 * rate))
+    loud = [db(vocals, a, a + hop) for a in range(0, len(vocals) - hop, hop)]
+    sung = max(float(np.percentile(loud, 95)) - SUNG_BELOW_DB, -55.0) if loud else -55.0
+    best = None
+    for c in range(span[0], span[1] + 1):
+        stop = int(round(first + (c + min(change, 0)) * beat))  # the two places apply_edits joins
+        resume = int(round(first + (c - max(change, 0)) * beat))
+        if stop - reach < 0 or resume - reach < 0 or max(stop, resume) + reach > len(mix):
+            continue
+        if any(min(db(vocals, f - reach, f), db(vocals, f, f + reach)) > sung for f in (stop, resume)):
+            continue
+        step = abs(db(mix, stop - int(beat), stop) - db(mix, resume, resume + int(beat)))
+        voice = max(0.0, max(db(vocals, stop - reach, stop), db(vocals, resume, resume + reach)) - sung)
+        place = (c + min(change, 0) - phase) % BEATS
+        cost = step + 0.2 * voice + (0.0 if place == 0 else 1.0 if place == 2 else 2.0)
+        if best is None or cost < best[0]:
+            best = (cost, c)
+    return None if best is None else best[1]
+
+
+def bar_edits(
+    downs: np.ndarray, feat: np.ndarray, chroma: np.ndarray | None = None, joint=None
+) -> tuple[list[tuple[int, int]], list[dict], int, list[int]]:
+    """From the downbeats' beat numbers, the drums' per-beat features and the per-beat harmony: edits ``(beat, delta)``
+    (delta < 0: cut the ``-delta`` beats before ``beat``; +1: repeat the beat before it), the shifts found, the first
+    segment's phase and the phase votes. A shift is applied when the drums or repetition confirm it and the other does
+    not contradict it. ``joint(span, change, phase)`` places a cut only repetition confirms (see ``quiet_joint``)."""
     n = len(feat)
     votes = np.bincount(downs % BEATS, minlength=BEATS) if len(downs) else np.zeros(BEATS, int)
     segs = phase_segments(downs, n, BEATS, PHASE_SWITCH_COST)
     solid = [s for s in segs if s["end_beat"] - s["start_beat"] >= MIN_SEGMENT_BEATS and s["votes"] >= 0.7 * s["downbeats"]]
     phase = solid[0]["phase"] if solid else int(votes.argmax())
-    edits, shifts, cur, removed = [], [], phase, 0
-    for s in solid[1:]:
+    edits, shifts, cur, lo = [], [], phase, 0
+    for number, s in enumerate(solid[1:], 1):
         delta = (s["phase"] - cur) % BEATS
         if not delta:
             continue
         inside = downs[(downs >= s["start_beat"]) & (downs % BEATS == s["phase"])]
         at = int(inside[0]) if len(inside) else int(s["start_beat"])
         change = 1 if delta == 3 else -delta
-        ok = drum_shift(feat, at, delta)
+        score = drum_scores(feat, at)
+        drums_yes = drum_shift(feat, at, delta)
+        later = [t["start_beat"] for t in solid[number + 1 :] if t["phase"] != s["phase"]]
+        hi = int(later[0]) if later else n
+        heard = None if chroma is None else repeat_shift(chroma, feat, lo, at, hi, delta)
+        repeats_yes = bool(heard and heard["confirms"])
+        repeats_no = bool(heard and heard["contradicts"])
+        cut, note, span = None, "drums do not confirm the shift: left as played", None
+        if repeats_yes and not drums_yes:
+            span = shift_span(chroma, feat, lo, at, hi, delta)
+        # One reading of 32 beats at one place is not stable enough to overrule repetition: the drums contradict it
+        # only when they name the same other lag at the tracker's beat and where the repeats put the shift.
+        other = None if span is None else _drum_winner(feat, at, at, delta)
+        drums_no = other is not None and other == _drum_winner(feat, span[0], span[1], delta)
+        if drums_yes and not repeats_no:
+            cut, note = at, "bar line regularised"
+        elif drums_yes:
+            note = "drums confirm the shift but repetition contradicts it: left as played"
+        elif repeats_yes and not drums_no:
+            cut = at if joint is None else joint(span, change, cur)
+            note = (
+                f"bar line regularised: repetition confirms it, cut placed between beats {span[0]} and {span[1]}"
+                if cut is not None
+                else "repetition confirms the shift but every joint falls inside a word: left as played"
+            )
+        elif repeats_yes:
+            note = "repetition confirms the shift but the drums contradict it: left as played"
         shifts.append(
             {
                 "beat": at,
                 "extra_beats": int(delta),
-                "applied": bool(ok),
-                "note": ("bar line regularised" if ok else "drums do not confirm the shift: left as played"),
+                "applied": cut is not None,
+                "cut_beat": None if cut is None else int(cut),
+                "drum_scores": None if score is None else [round(v, 3) for v in score],
+                "repetition": heard,
+                "note": note,
             }
         )
         cur = s["phase"]
-        if ok:
-            edits.append((at, change))
-            removed += change
+        if cut is not None:
+            edits.append((int(cut), change))
+            lo = int(cut)
     return edits, shifts, int(phase), [int(v) for v in votes]
 
 
@@ -1526,7 +1696,18 @@ def remake(
     downs = np.round((src_down - grid_t[0]) / out_beat).astype(int)
     downs = np.unique(downs[(downs >= 0) & (downs < len(grid_t))])
     feat = beat_features(done["drums"], rate, grid_t)
-    edits, shifts, phase, votes = bar_edits(downs, feat)
+    chroma = beat_harmony(done, rate, first, out_beat * rate)[0]
+
+    def joint(span: tuple[int, int], change: int, at_phase: int) -> int | None:
+        return quiet_joint(done["mix"], done["vocals"], rate, first, out_beat * rate, span, change, at_phase)
+
+    edits, shifts, phase, votes = bar_edits(downs, feat, chroma, joint)
+    moved = 0
+    for shift in (s for s in shifts if s["applied"]):
+        change = 1 if shift["extra_beats"] == 3 else -shift["extra_beats"]
+        at_s = (first + (shift["cut_beat"] + moved + min(change, 0)) * out_beat * rate) / rate
+        shift["cut_s"] = round(float(at_s), 2)  # in the song returned, before any silence put in front of it
+        moved += change
     if edits:
         done = {n: apply_edits(x, edits, first, out_beat * rate, rate) for n, x in done.items()}
     half = (phase + 2) % BEATS

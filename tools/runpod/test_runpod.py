@@ -41,7 +41,7 @@ STEMS_ORDER = ["stems-finetune-smoke", "listen-render", "eval-scoreboard", "eval
 
 
 OWN3 = {"own3-baseline", "own3-surgery", "own3-train", "own3-eval"}          # tools/runpod/own3; tests at the end of this file
-NOT_STEMS = {"alm-ear-test", "runpod-smoke", "stems-batch", "groove-batch"} | OWN3          # jobs outside tools/stemtrain (alm-ear-test DJAI-310; its own test below)
+NOT_STEMS = {"alm-ear-test", "runpod-smoke", "stems-batch", "groove-batch", "words-batch"} | OWN3          # jobs outside tools/stemtrain (alm-ear-test DJAI-310; its own test below)
 
 
 def test_every_committed_job_is_valid_and_costed_within_the_cap():
@@ -1327,3 +1327,78 @@ def test_a_job_may_ask_for_more_cpu_and_ram_within_bounds(paid_env, tmp_path):
         api.create = lambda body: sent.append(body) or {"id": "p", "costPerHr": 0.27}
         R.run_pod(api, job, ROWS[1], 3600, 0.02, ("k", "pub"), tmp_path)
     assert [(b["minVCPUPerGPU"], b["minRAMPerGPU"]) for b in sent] == [(4, 16), (8, 32)]
+
+
+# ------------------------------------------------------------------ words-batch: the songs' words from the stem zips
+import importlib.util  # noqa: E402
+import zipfile as _zipfile  # noqa: E402
+
+_w = importlib.util.spec_from_file_location("words_job", Path(R.HERE) / "words/words.py")
+words_job = importlib.util.module_from_spec(_w)
+_w.loader.exec_module(words_job)
+
+
+def test_words_batch_is_a_small_card_job_that_returns_words_only_to_a_private_release():
+    j = R.validate_job("words-batch", R.load("jobs.json"))
+    assert j["inputs"]["member"] == "vocals.flac" and j["max_price_per_hr"] <= 0.7 and j["max_hours"] <= 1.0
+    assert j["dispatch_max_usd"] <= 0.5 and j["listen_release_prefix"].startswith("djai-private-") and not j["weights_release"]
+    assert R.with_songs(j, "3, 30")["songs"] == "3,30"
+    with pytest.raises(R.Refused, match="one file name"):
+        R.validate_job("words-batch", {"jobs": {"words-batch": {**j, "inputs": {**j["inputs"], "member": "../x.flac"}}}})
+
+
+def stem_release(tmp_path, titles=("Secret Title", "Other Name")):
+    """A faked gh: one zip of four stems per song."""
+    blobs, assets = {}, []
+    for n, title in enumerate(titles, start=1):
+        buf = io.BytesIO()
+        with _zipfile.ZipFile(buf, "w") as z:
+            for k in ("vocals", "drums", "bass", "melody"):
+                z.writestr(f"{n:02d}-{title}/{k}.flac", f"{k} of {n}")
+        blobs[n] = buf.getvalue()
+        assets.append({"id": n, "name": f"batch__{n:02d}-{title}.zip", "state": "uploaded"})
+
+    def run(cmd, stdout=None, **kw):
+        if "releases/assets/" in cmd[-1]:
+            stdout.write(blobs[int(cmd[-1].rsplit("/", 1)[1])])
+            return subprocess.CompletedProcess(cmd, 0)
+        return subprocess.CompletedProcess(cmd, 0, json.dumps([{"tag_name": "djai-private-s", "assets": assets}]), "")
+
+    return run
+
+
+def test_only_the_asked_songs_vocals_are_taken_and_named_by_number(tmp_path):
+    got = R.download_members("djai-private-s", ["batch__*.zip"], "vocals.flac", "2", tmp_path / "in", stem_release(tmp_path))
+    assert got == ["02.flac"] and (tmp_path / "in" / "02.flac").read_text() == "vocals of 2"
+    assert [p.name for p in (tmp_path / "in").iterdir()] == ["02.flac"]
+    assert R.download_members("djai-private-s", ["batch__*.zip"], "vocals.flac", None, tmp_path / "all",
+                              stem_release(tmp_path)) == ["01.flac", "02.flac"]
+
+
+def test_a_missing_song_is_refused_by_number_without_a_title(tmp_path):
+    with pytest.raises(R.Refused) as e:
+        R.download_members("djai-private-s", ["batch__*.zip"], "vocals.flac", "1,9", tmp_path / "in", stem_release(tmp_path))
+    assert "song(s) 9" in str(e.value) and "Secret" not in str(e.value)
+
+
+def test_words_are_written_per_song_and_the_log_holds_neither_words_nor_error_text(tmp_path, capsys):
+    songs = [tmp_path / f"{n:02d}.flac" for n in (1, 2, 3)]
+
+    def transcribe(path):
+        if path.stem == "02":
+            raise RuntimeError("cannot open Secret Title")
+        return {"model": "m", "language": "ar", "words": [{"start": 1.0, "end": 1.5, "word": "kalima", "p": 0.9}]}
+
+    rep = words_job.run(songs, tmp_path / "out", transcribe, device="cuda", deadline=None)
+    log = capsys.readouterr().out
+    assert rep["done"] == [1, 3] and rep["failed"] == [2] and "kalima" not in log and "Secret" not in log
+    got = json.loads((tmp_path / "out" / "01-words.json").read_text(encoding="utf-8"))
+    assert got["words"][0]["word"] == "kalima" and got["compute"] == "float16" and got["clock"] == "original song"
+
+
+def test_a_song_that_would_be_cut_off_is_not_begun(tmp_path):
+    clock = iter([0, 0, 100, 100, 100])
+    rep = words_job.run([tmp_path / "01.flac", tmp_path / "02.flac"], tmp_path / "out",
+                        lambda p: {"model": "m", "language": "en", "words": []}, device="cpu", deadline=200,
+                        now=lambda: next(clock))
+    assert rep["done"] == [1] and rep["remaining"] == [2]

@@ -626,3 +626,27 @@ Includes track analysis.
 - [ ] DJAI-559 Owner, 27 Dec: use RunPod where it helps; a workspace there with all tools installed for good.
 - [ ] DJAI-560 Owner, 27 Dec: our own DJ program with the best of ours and Mixxx, then Mixxx is deleted (no code copied: GPL).
 - [ ] DJAI-561 Owner, 27 Dec: our DJ program is called Sonobolt.
+- [ ] DJAI-562 Owner, 27 Dec: before any Google test: (1) knowledge, (2) tools and engine, (3) Sonobolt with the agent happy and Mixxx deleted, each on main and green; then the exact breakdown to him.
+- [ ] DJAI-563 Owner, 27 Dec: the listener may be any maker's model; choose the best ear by our own fault test.
+- [ ] DJAI-564 Owner, 27 Dec: Qwen3.8-Omni-Flash is the listener; it takes the fault test first, other models only if it fails.
+- [ ] DJAI-565 Owner, 27 Dec: song list with BPM, key and details on the Sonobolt screen, and each song's lyrics by intro, verse, chorus; the agent reads the same.
+- [ ] DJAI-566 Owner, 27 Dec: the screen gets what rekordbox, Serato and VirtualDJ show and a DJ needs, scratching first; the agent gets the same facts.
+- [x] DJAI-567 Owner, 27 Dec: better looks with Nano Banana: dropped by DJAI-568, nothing generated.
+- [ ] DJAI-568 Owner, 27 Dec: the booth screen is not for customers, so its looks are fine as they are; the facts for the DJ still come.
+- [ ] DJAI-569 Owner, 27 Dec: a lyrics agent, automatic for every song: browses for the breakdown, lays it on the uploaded recording, also for remixes; proven on known answers.
+- [ ] DJAI-570 Owner, 27 Dec: keep the lyrics lookup simple: song name, open the page, read the breakdown. Genius itself is closed to this workspace.
+- [ ] DJAI-571 Owner, 27 Dec: lyrics tested in Arabic, all dialects; the search works in both scripts.
+- [ ] DJAI-572 Owner, 27 Dec: lyrics as a permanent step of the engine for any uploaded song, not a fix for the present ones.
+- [ ] DJAI-573 Owner, 27 Dec: the agent has all knowledge for the whole mix, not only intros.
+- [ ] DJAI-574 Owner, 27 Dec: he works like a real DJ: tries the next song against the playing one before he commits, and hears it once the listener is allowed.
+- [ ] DJAI-575 Owner, 27 Dec: the standard to beat is rekordbox, Serato and VirtualDJ, not Mixxx; "better" only with their results on the same songs or a named published test.
+- [ ] DJAI-576 Owner, 27 Dec: every function of those three that is relevant to a DJ is in Sonobolt and usable by the agent; what is left out is listed with its reason.
+- [ ] DJAI-577 Owner, 27 Dec: feature list for Sonobolt answered; energy, mood, genre, vocal density, groove and likeness of songs reach the DJ's song list.
+- [ ] DJAI-578 Owner, 27 Dec: our own key finder, at least as good as Essentia, from published methods and without its code.
+- [ ] DJAI-579 Owner, 27 Dec: everything with a licence problem is replaced by our own version and deleted, once ours is at least as good in a test.
+- [ ] DJAI-580 Owner, 27 Dec: a paid stem separator is fine if our own takes long; offer with price per song first.
+- [ ] DJAI-581 Owner, 27 Dec: useful functions of the shared repositories are rebuilt as our own: sections, key, beats, effects, phrase transitions.
+- [ ] DJAI-582 Owner, 27 Dec: paying for stems is agreed; show service, checked price per song and handling of songs for the final yes.
+- [ ] DJAI-583 Owner, 27 Dec: he sends no more links; own research finds what is useful.
+- [ ] DJAI-584 Owner, 27 Dec: mixes are played, also offline, only inside the platform.
+- [ ] DJAI-585 Owner, 27 Dec: mixes do not leave, songs may go to the stem service; Terms and privacy text to be changed before launch.
