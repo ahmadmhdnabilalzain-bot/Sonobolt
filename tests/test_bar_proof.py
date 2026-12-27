@@ -1,4 +1,4 @@
-"""tools/qa/bar_proof.py on synthetic songs: a clean one, 2 extra beats, a grid on beat 3 or 2, no harmony, no drums."""
+"""tools/qa/bar_proof.py on synthetic songs: extra beats, grids on the wrong beat, the votes on the half, no harmony or drums."""
 import importlib.util
 from pathlib import Path
 
@@ -41,39 +41,95 @@ def song(bars=32, extra_at=None, static=False, seed=0):
     return (harm + 1e-4 * rng.standard_normal(len(harm))).astype(np.float32), drums.astype(np.float32)
 
 
-def judged(harm, drums, beat1_s=0.0):
+def voice(n_beats, shift=0):
+    """A phrase of 4 beats at every second bar line, ``shift`` beats late."""
+    y = np.zeros(n_beats * BEAT, np.float32)
+    for b in range(shift, n_beats - 4, 8):
+        y[b * BEAT:(b + 4) * BEAT] = tone(440.0, 4 * BEAT, .2)
+    return y
+
+
+def judged(harm, drums, beat1_s=0.0, sung=None, downbeats=None):
     n = int((len(harm) / SR - beat1_s) * BPM / 60)
     f = bp.features(harm, drums, harm, BPM, beat1_s, n)
+    if sung is not None:
+        f["voice"] = bp.envelope(sung, BPM, beat1_s, n)
     db = 20 * np.log10(bp._rms(drums) / bp._rms(harm + drums))
-    return bp.judge(f, BPM, beat1_s, db)
+    return bp.judge(f, BPM, beat1_s, db, downbeats)
 
 
-def test_a_clean_song_is_ok():
-    m = judged(*song())
-    assert m["verdict"] == "BAR OK", m
-    assert m["changes"][0] > 0 and m["changes"][2] == 0
+def test_a_clean_song_is_ok_on_both():
+    harm, drums = song()
+    m = judged(harm, drums, sung=voice(128))
+    assert (m["inserted"], m["half"]) == ("no", "ok"), m
+    assert m["votes"]["chords"] == m["votes"]["phrases"] == "1"
+
+
+def test_one_kind_of_evidence_is_not_enough():
+    assert judged(*song())["half"] == "not settled"
+
+
+def test_kinds_that_disagree_are_not_settled():
+    harm, drums = song()
+    m = judged(harm, drums, sung=voice(128), downbeats=np.arange(1.0, 60.0, 2.0))
+    assert m["votes"]["tracker"] == "3" and m["half"] == "not settled", m
 
 
 def test_two_inserted_beats_are_found_and_placed():
     m = judged(*song(extra_at=16))
-    assert (m["verdict"], m["by_beats"]) == ("BAR OFF", 2), m
-    assert abs(m["from_s"] - 32.0) <= 4.0, m          # bar 17 starts at 32 s; within 2 bars
+    assert m["inserted"] == "yes", m
+    assert abs(m["inserted_s"] - 32.0) <= 4.0, m          # bar 17 starts at 32 s; within 2 bars
 
 
 def test_a_grid_that_starts_on_beat_3_is_off_by_two():
-    m = judged(*song(), beat1_s=1.0)
-    assert (m["verdict"], m["by_beats"], m["from_s"]) == ("BAR OFF", 2, 1.0), m
+    harm, drums = song()
+    m = judged(harm, drums, beat1_s=1.0, sung=voice(128))
+    assert (m["inserted"], m["half"], m["off_by"]) == ("no", "off", 2), m
 
 
 def test_a_grid_one_beat_late_is_off_by_one():
     m = judged(*song(), beat1_s=0.5)
-    assert m["verdict"] == "BAR OFF" and abs(m["by_beats"]) == 1, m
+    assert m["half"] == "off" and abs(m["off_by"]) == 1, m
+
+
+def test_pushed_chords_count_for_the_next_beat_1():
+    assert bp.chord_vote([43, 13, 3, 29], [])[0] == "1"
+    assert bp.chord_vote([0, 0, 0, 31], []) == (None, -1)
+    assert bp.chord_vote([32, 0, 73, 0], [])[0] == "3"
+
+
+def test_drum_entries_on_the_bar_line_vote():
+    harm, drums = song()
+    for bar in (4, 12, 20, 28):
+        drums[bar * 4 * BEAT:(bar + 2) * 4 * BEAT] = 0
+    n = 128
+    env = bp.envelope(drums, BPM, 0.0, n)
+    beats = bp.arrangement(env, env, np.zeros((n, 3)))
+    assert beats.count(0) >= 4 and beats.count(2) == 0, beats
+
+
+def test_a_ringing_crash_votes_and_a_drum_hit_does_not():
+    n = 64
+    quiet = np.full(n * bp.STEPS, 1e-3)
+    ring = quiet.copy()
+    for beat in (8, 24, 40, 56):
+        ring[beat * bp.STEPS:(beat + 2) * bp.STEPS] = .2
+    flat = np.ones(n * bp.STEPS) * .1
+    assert bp.arrangement(flat, ring, np.zeros((n, 3))) == [0, 0, 0, 0]
+    hits = quiet.copy()
+    hits[::bp.STEPS] = .2
+    assert bp.arrangement(flat, hits, np.zeros((n, 3))) == []
 
 
 def test_no_harmony_or_no_drums_is_not_settled():
-    assert judged(*song(static=True))["verdict"] == "NOT SETTLED"
+    assert judged(*song(static=True))["inserted"] == "not settled"
     harm, drums = song()
-    assert judged(harm, drums * 1e-3)["verdict"] == "NOT SETTLED"
+    m = judged(harm, drums * 1e-3)
+    assert (m["inserted"], m["half"]) == ("not settled", "not settled")
+
+
+def test_a_silent_stem_is_said_not_raised():
+    assert bp.silent_line("51", "drum stem is silent") == "51 INSERTED not settled | HALF not settled (drum stem is silent)"
 
 
 def test_a_file_is_lined_up_with_the_original():
@@ -90,6 +146,6 @@ def test_a_looped_intro_is_left_out_of_the_stem_reading():
     assert 13.0 <= start <= 21.0 and abs(at(30.0) - 14.0) < 0.01
 
 
-def test_the_line_names_the_place():
+def test_the_line_names_both_answers():
     text = bp.line("07", BPM, judged(*song(extra_at=16)), "stems")
-    assert text.startswith("07 BAR OFF from second ") and "by 2 beats" in text
+    assert text.startswith("07 INSERTED yes at ") and "| HALF " in text and "votes: " in text
