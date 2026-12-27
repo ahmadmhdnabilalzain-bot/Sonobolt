@@ -36,7 +36,7 @@ under it (`scratch.render_curves`) takes **any** two curves, so the missing piec
 | Output level, true peak, mono, plot | partly: fixed level under the music; peak and plot not handed to him |
 
 **His written bar, rendered and measured** (96 BPM; chirps, stab, tear, released word; made by hand as curves and sent through
-`scratch.render_curves` on a synthetic noise "word"; nothing delivered, scratches stay closed for customers, DJAI-438):
+`scratch.render_curves` on a synthetic noise "word"; nothing delivered; DJAI-438 has since been superseded, DJAI-555):
 
 * Each of the five sounds starts 0.2 to 1.1 ms after the time he wrote. The two fader closes measured in the audio are silent
   2 ms after the written time (the ramp). 12 of 14 written open and close times sit within 1.3 ms in the fader curve; the other
@@ -47,7 +47,62 @@ under it (`scratch.render_curves`) takes **any** two curves, so the missing piec
 * Stroke ends were not measured in the audio; the position curve is what the chain read. Not heard; a synthetic sound, not a voice.
 * `scratch` tests: 231 passed.
 
-**Size to open it to him:** a curve format and its checks, about 250 lines with tests (estimate). Build only when scratching opens.
+**Size to open it to him:** see the plan below (DJAI-555).
+
+## Turntable: pass mark and plan (DJAI-555, written before any code; waits for the coordinator's go)
+
+Scratching is open to him if he can do it, shown like every tool (DJAI-549); it does not wait for the owner's ear (DJAI-536).
+
+### Pass mark
+
+**What he writes.** Test scores, each fixed before its run: the two bars already in `AGENT-TOOLS-ASKED-20261227.md`, one score per
+stroke shape, and three he writes **after** the code exists, unseen by the builder.
+
+**What it is played on.** Two probe records whose sound tells the position (a mark every 10 ms of source; a steady 1 kHz tone),
+and words or hits from five approved songs, named by number beforehand. Each render twice: alone, and mixed into the finished
+file; on the finished file the backing is taken out by subtracting the same file rendered without the scratch.
+
+| # | Measured | Passes when |
+|---|---|---|
+| 1 | record position at every written point (mark probe) | within 2 ms of source |
+| 2 | start of every note he wrote (finished file) | within 5 ms of his time |
+| 3 | fader open and close | within 2 ms on the probe, 5 ms on the finished file; shut is at least 40 dB under open |
+| 4 | pitch follows speed (tone probe) | 1 kHz x speed within 2 % wherever speed is steady and at least 0.5x; standstill at least 40 dB down |
+| 5 | no click | `file_check.clicks` passes; no sample step at a turn or fader edge over 1.1x the largest inside the open sound |
+| 6 | the finished file | true peak under -1 dBTP; every check that passed without the scratch still passes; ends before the next one |
+| 7 | his added moves | every difference between what he wrote and what was played is listed in `differs`; none unlisted |
+| 8 | hand variation | two identical written strokes render differently (timing 1 to 15 ms or length 1 to 8 %), note times stay within 5 ms, same seed gives the same file, variation 0 gives exactly what he wrote |
+| 9 | refusals | over 5x, past the end, no clean word, over a singing voice: refused with the reason and the nearest playable score |
+
+**Fails:** any row on any score or song outside its limit, or anything "not judged" or "not measured". A song with no clean word
+counts as refused and is named, not passed. Somebody who did not build it reruns from his scores and the raw files.
+
+**What cannot be measured:** whether it sounds like a hand or like a toy; whether the word and the figure suit the moment;
+whether a phone speaker carries it. No number here says any of that, and the listening model is not proof of it.
+
+### Plan for the way in (about 290 lines with tests, an estimate)
+
+His score, in the booth's units (beats of the bar 1 to 5, decimals down to 1/64 and triplets):
+
+    {"source": {"song": "leaving" | "next", "cue": n},          # n from the offered clean words and hits
+     "record": [{"at_beat": 1.0, "ms": 0, "shape": "hand" | "motor" | "release" | "hold"}, ...],
+     "fader":  [{"open": 1.0, "close": 1.125}, ...],
+     "lead_ms": 50, "variation": {"seed": 1, "timing_ms": 8, "length_pct": 5}}
+
+| Piece | Where | Lines |
+|---|---|---:|
+| `offered_cues(stem)`: the clean words and hits with their times, for him to pick | `scratch.py`, on `choose_sample` | 40 |
+| `written_curves(score, bpm)`: record and fader curves, leads and silent re-cues added and listed, limits, refusals | `scratch.py`, reusing `_velocity`, `_fader`, `render_curves` | 110 |
+| `receipt(audio, score, ...)`: rows 1 to 7 as `Check`s | new `scratch_receipt.py` | 70 |
+| the mixer plays a written score over one bar | `mix.deck.Deck`, `mix.effects.scratch_bar` | 20 |
+| tests: rows 1 to 9 on the probes, refusals, unchanged presets | `tests/test_lean_scratch_written.py` | 120 |
+
+Preset patterns keep working unchanged. **Not in this step:** choosing where in a set a scratch goes, two-record juggling, a
+jog-wheel model.
+
+**To change elsewhere when it is shown** (not by this study): the pool marks 30 entries `Closed (DJAI-438)`;
+`reason.rules` still refuses a scratch outside a battle set (DJAI-155); `dj_mind` offers it only when allowed; and the
+regular-only rule for the first mixes (DJAI-521) is separate and still stands, so none goes into those unless the owner says.
 
 ## Who decides today (DJAI-552): where a calculator decides and the DJ may only object
 
@@ -250,7 +305,7 @@ curve}`. Code snaps it to the grid, refuses what breaks a limit (and says why), 
 | drum layer | kick, clap, hat pattern from our library | follows the song's swing | hits against the grid, kick audible on a small speaker |
 | tempo, key | within 6 %, half or double, 1 semitone | drums checked after stretch | measured BPM and key after |
 
-Never exposed: what the owner closed (scratching and the rest the pool marks `Closed`), and the other transition types while his
+Never exposed: what the owner closed (the pool's `Closed` marks, scratching among them until it is shown, DJAI-555), and the other transition types while his
 regular-only rule stands (DJAI-521). Knowledge without a control stays readable and is shown as "no tool".
 
 **His senses.** Before a move: tempo, grid confidence, key, sections with how sure, voice spans, each stem's level per bar, bass and
