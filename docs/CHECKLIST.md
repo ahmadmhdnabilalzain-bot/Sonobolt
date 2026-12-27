@@ -607,3 +607,4 @@ Includes track analysis.
 - [ ] DJAI-540 Owner, 27 Dec: the bar for the agent is the winners of the top international DJ competitions, proven by blind scoring of finished mixes.
 - [ ] DJAI-541 Owner, 27 Dec: written work of the DJ agent by Opus, Gemini only listens; the exam runs on Opus.
 - [ ] DJAI-542 Owner, 27 Dec: exactly the Opus version he named, pinned and checked on every run.
+- [ ] DJAI-543 Owner, 27 Dec: closed-book exam, nothing but the knowledge pool, no internet.
