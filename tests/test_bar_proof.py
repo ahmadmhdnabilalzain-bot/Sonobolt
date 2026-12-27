@@ -244,3 +244,9 @@ def test_a_tempo_that_moves_is_not_settled():
         ev[:, 0] *= 1 + 0.02 * ev[:, 0] / length
     assert bp.judge_shift(kick, snare, BPM, length * 1.02)["shift"] is None
 
+
+def test_none_is_not_said_about_an_ending_no_block_speaks_for():
+    kick, snare, length = drum_events(new_pattern_from=48)        # the last quarter is another pattern
+    m = bp.judge_shift(kick, snare, BPM, length)
+    assert m["shift"] is None, m
+

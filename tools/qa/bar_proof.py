@@ -33,7 +33,8 @@ eighths cannot tell the two apart, and a song whose clap really sits between the
 ``--shift`` (needs ``--stems``) looks for a jump of whole beats that the half-bar test cannot see. On the ORIGINAL drum
 stem, on one grid at the song's own tempo, each 4-bar block's kick and snare accents per eighth are matched against those
 of the first half, rotated by 0, 1, 2 or 3 beats: SHIFT none / +N beat(s) between X and Y s / not settled, in seconds of
-the original. A block speaks when one rotation is clearly its best; blocks that match no rotation are a changed pattern.
+the original. A block speaks when one rotation is clearly its best; blocks that match no rotation are a changed pattern, and "none"
+needs speaking blocks up to both ends of the song.
 A song whose tempo moves, whose drum pattern changes, or repeats every beat or two, is not settled; a jump and back within
 a few blocks, or two jumps, reads not settled too.
 
@@ -491,7 +492,11 @@ def judge_shift(kick, snare, bpm: float, length_s: float) -> dict:
     out = base | {"telling": len(telling), "agree": fit}
     if fit < SHIFT_AGREE * len(telling):
         return out | {"shift": None, "why": "the blocks disagree"}
-    if r == 0:
+    if r == 0:      # "none" speaks for the whole song: no long stretch at either end that no block speaks for
+        first_b, last_b = telling[0][0], telling[-1][0]
+        if max(sum(b < first_b for b in drummed), sum(b > last_b for b in drummed)) >= SHIFT_SIDE:
+            quiet = at(0) if sum(b < first_b for b in drummed) >= SHIFT_SIDE else at(last_b + 1)
+            return out | {"shift": None, "why": f"no block tells from {quiet} s on one end of the song"}
         return out | {"shift": 0, "why": ""}
     before, after = telling[:k], telling[k:]
     if min(sum(x == 0 for _, x in before), sum(x == r for _, x in after)) < SHIFT_SIDE:
