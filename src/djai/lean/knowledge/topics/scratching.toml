@@ -167,7 +167,7 @@ do = "Read the source along a position curve. Let level follow speed to silence 
 because = "A magnetic needle outputs velocity, so a turn fades by itself. Pitch change alone keeps full level through the turn (Mixxx records about -6 dB at 0.3 x, +3.5 dB at 2.5 x)."
 listen_for = "No thump, click or held tone at a turn; no whistle on fast strokes; clicks should be crisp, not spiky."
 basis = "measured"
-source = "docs/SCRATCH-KNOWLEDGE.md"
+source = "DJAI-250 and docs/SCRATCH-KNOWLEDGE.md"
 
 [[entry]]
 id = "scratching.vary-the-strokes"
@@ -198,7 +198,7 @@ id = "scratching.phrase-lengths"
 stages = ["scratch", "mix"]
 symptoms = ["too_long", "phrase_out_of_step", "switch_on_bar"]
 when = "Deciding how long a scratch passage runs at a join."
-unless = "A solo or routine is asked for."
+unless = "Leading into the next song, where only the last 1.5 to 2 seconds are wanted (owner, DJAI-287), or a solo is asked for."
 do = "1 bar or less: one idea, then the ending (two beats of chirps and a released word). 2 bars: figure, then its answer with the ending. 4 bars: figure, variation, figure, busier bar that ends on the one. Leave at least one rest in each pair of bars. Start at the shortest that works."
 because = "Measured routine passages last about 0.4 to 2.7 s (median 1.2 s, docs/TRANSITION-STUDY.md 6); longer spans need a shape to stay musical. The 2 and 4 bar plans are our reasoning, not a published method."
 listen_for = "The next section's downbeat should sound expected. Count bars: the ending must not spill past it."
@@ -222,7 +222,7 @@ id = "scratching.sample-choice"
 stages = ["scratch"]
 symptoms = ["sounds_artificial", "stray_sound", "key_clash", "muddy"]
 when = "Picking what goes under the hand."
-unless = "A tone-play passage, which needs a long steady pitch instead."
+unless = "A tone-play passage, which needs a long steady pitch. Bought or stock 'ahh' and 'yeah' samples are out (owner, DJAI-282): use the songs' own voice or hits."
 do = "Take one onset with a sharp start and a noisy or breathy body of roughly 0.1 to 0.8 s from the song coming or going: a consonant-led word, an 'ah', a shout. Cue exactly at its start. Avoid low, melodic or several-syllable material and dirty stems."
 because = "In one listening test people preferred the original vocal 'ahhh' to other samples, not just any single-onset sound. The 0.1 to 0.8 s range comes from a separate study of three DJs; the rest is our reasoning."
 listen_for = "Each stroke speaks at once and the word is still half recognisable. Mud, a second voice or a rubbing note means change the sample."
@@ -259,11 +259,12 @@ stages = ["scratch", "mix"]
 symptoms = ["effect_too_loud", "harsh", "true_peak", "muddy"]
 when = "Setting the scratch against the beat."
 unless = "A break where the scratch plays alone."
-do = "Set it as a lead instrument would sit: clearly heard, not above the snare or the voice, then judge its fast strokes, which are louder and brighter than the sample at rest. If lows pile up with the backing, cut the scratch's low end. No source gives a level in dB."
-because = "Level and brightness rise with record speed, so matching the unscratched sample's loudness overshoots."
+do = "About as loud as the music it rides on: clearly heard, never above the beat. Bring the music down a little under it rather than pushing the scratch. High-pass it around 150 to 200 Hz unless it is a kick. Then check its fast strokes, which are louder and brighter than the sample at rest."
+because = "The owner refused both ends: far over the beat, and so far under it that no scratch was heard. Loudness meters misjudged it, because scratches live where the ear is most sensitive."
 listen_for = "The kick and snare keep their punch through the passage; no burst jumps out."
-basis = "judgement"
-source = "docs/SCRATCH-KNOWLEDGE.md"
+basis = "owner"
+source = "DJAI-263, DJAI-281, DJAI-287 and DJAI-251"
+cases = ["Rejected: 'way too loud in compared to the beat'. Rejected: 'I didn't hear any scratch', about 20 LU under the music.", "Best so far: equal loudness with the music, 'felt smooth'. No scratch is accepted yet."]
 
 [[entry]]
 id = "scratching.into-the-transition"
@@ -348,3 +349,65 @@ because = "Soft curves turn cuts into swells and clicks disappear."
 listen_for = "Each cut has a hard edge with no tick on top of it."
 basis = "practice"
 source = "https://wearecrossfader.co.uk/blog/scratching-crossfader-curve/ and docs/SCRATCH-KNOWLEDGE.md"
+
+[[entry]]
+id = "scratching.off-until-approved"
+stages = ["scratch", "mix", "effects"]
+symptoms = ["effect_unmotivated"]
+when = "A scratch is possible at a join."
+unless = "The owner has approved a sound by ear since."
+do = "Do not play one in a customer's mix. Leaving it out is never a fault. A trial may be built and measured, and is offered to him, not to customers."
+because = "Every version so far was refused or is still unanswered, and one bad scratch costs more than none."
+listen_for = "No scratch in the delivered file."
+basis = "owner"
+source = "DJAI-438, DJAI-155 and DJAI-501"
+
+[[entry]]
+id = "scratching.short-build-into-the-one"
+stages = ["scratch", "mix"]
+symptoms = ["too_long", "sounds_artificial", "dull"]
+when = "A scratch leads into the next song."
+unless = "A solo is asked for."
+do = "Only the last 1.5 to 2 seconds before the new song's 1, from a plain rhythm to faster strokes, on the incoming song's beat, each stroke a little different in speed, length and depth. Then the echo and out, a hair before the 1."
+because = "The owner: longer is disturbing, and a DJ never moves back and forth at one speed."
+listen_for = "Would you believe a hand did it? Does it stop before you want it to?"
+basis = "owner"
+source = "DJAI-286, DJAI-287 and DJAI-253"
+cases = ["Better, but refused as too long: a passage of several bars."]
+
+[[entry]]
+id = "scratching.sound-from-the-next-song"
+stages = ["scratch"]
+symptoms = ["key_clash", "stray_sound", "sounds_artificial"]
+when = "Choosing what is scratched at a join."
+unless = "No clean hit or word is found: then no scratch."
+do = "Take a clean hit or word of the song that is coming: a kick, a snare, a sung word or vowel, whichever isolates best. A pitched hit must fit that song's key. No stock vocal samples."
+because = "It tells people what is coming. Which of these to take is left to us, as long as it sounds good."
+listen_for = "Can you guess the next song from it? Is there any noise, click or wrong note in it?"
+basis = "owner"
+source = "DJAI-294, DJAI-282 and DJAI-287"
+cases = ["Rejected: a kick that sounded off key or badly separated.", "Rejected: a synthetic vowel full of white noise."]
+
+[[entry]]
+id = "scratching.rides-on-the-blend"
+stages = ["scratch", "mix"]
+symptoms = ["abrupt_change", "effect_unmotivated"]
+when = "A scratch is planned at a join."
+unless = ""
+do = "Keep the blend, the filter and the echo running and lay the scratch on top. It smooths the change; it does not replace it."
+because = "The owner: scratches serve the transition. The filter and echo prepare the ear, the scratch adds life."
+listen_for = "Mute the scratch: the join must still work."
+basis = "owner"
+source = "DJAI-285, DJAI-284 and DJAI-264"
+
+[[entry]]
+id = "scratching.where-it-fits"
+stages = ["scratch", "mix"]
+symptoms = ["effect_unmotivated", "too_full"]
+when = "Deciding whether this song and moment can take a scratch at all."
+unless = "A battle set."
+do = "Yes at 80 to 115 BPM, in hip hop, funk, old R&B, reggaeton, dancehall or a party mix, with a sharp first word or stab. No over four-on-the-floor at 120 to 145, in ballads, or across a sung pickup. Busy music: a short, dry, sharp one. Match its speed to the coming song's energy."
+because = "The owner's own green and red lights."
+listen_for = "Does it sound at home in this music?"
+basis = "owner"
+source = "DJAI-398 and DJAI-254"
