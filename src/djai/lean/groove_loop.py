@@ -116,6 +116,7 @@ LEAD_BASS_GAPS = 2                   # ... and the bass for this many
 PREROLL_S = 0.010                    # as groove_finish.PREROLL_S: that module imports this one
 APART_BARS = 2                       # an opening split into music and bare drums: at least this many bars of each
 ON_ONE_OF = 6                        # loops looked through for one whose low drum lands on beat 1
+FILE_PHRASE_LOOKS = 24  # loops put to the finished file's phrase check for a bare verse
 WHOLE_PHRASE_BARS = 4  # a shorter opening copied out to the intro needs its own steady beat (DJAI-532)
 LEAD_SILENT_DB = 30.0                # this far under the song's level is silence at the entry
 DRUMLESS_VERSE_BARS = 16             # verse 1 of a song without drums, when the section map names no chorus
@@ -1462,17 +1463,37 @@ def _bare_verse(ph: "_Phrases") -> bool:
     return bool(len(bars) and 2 * int(np.sum(bars)) < len(bars))
 
 
+def _file_in_step(ph: "_Phrases", c: dict) -> bool:
+    """The finished file's own chord-phrase check (``file_check.check_phrase``) on the loop followed by the song."""
+    song, e = ph.song, ph.entry
+    after = song.mix[song.at(e) : song.at(e + file_check.PHRASE_SONG_BARS)]
+    x = resample_poly(_mono(np.concatenate((ph.render(c, True)[0], after))), file_check.ASR, song.rate)
+    check = file_check.check_phrase(x.astype(np.float32), song.bpm, ph.n)
+    return bool(check.judged and check.passed)
+
+
 def _own_groove(ph: "_Phrases") -> list[dict]:
     """The loops that can stand in for an opening that cannot be copied out to the intro (DJAI-532): ``_replacement``,
-    and where there is none because the verse plays no bass, so no loop can match it, the song's full-groove loops in
-    step with the verse. The finished file's own level check allows that bass where the verse drops it."""
+    and where there is none because the verse plays no bass, so no loop can match it, the song's full-groove loops that
+    the finished file's own phrase check finds in step. A bare verse cannot say where the four-bar cycle starts, so the
+    loops of both halves of it are asked. The finished file's level check allows their bass where the verse drops it."""
     found = _replacement(ph)
     if found or not _bare_verse(ph):
         return found
-    ranked = [c for c in ph.ranked()
-              if c["phrase_ok"] and not c["cropped"] and c["level_ok"] and c["parts"]["missing"] <= SPARSE_BADNESS
-              and min(w for w, *_ in c["segments"]) >= ph.entry and not ph.needs_beat(c["segments"])]
-    lead = next((c for c in ranked[:ON_ONE_OF] if _lands_on_one(ph, c)), None)
+    pool = [ph.evaluate("d", [ph.loop(w, k)] * (ph.n // k))
+            for k in (4, 8) if ph.n % k == 0
+            for half in (0, 2)
+            for w in range((ph.entry + half) % 4, ph.f.bars - k + 1, 4) if w >= ph.entry]
+    pool = sorted((c for c in pool
+                   if not c["cropped"] and c["level_ok"] and c["parts"]["missing"] <= SPARSE_BADNESS
+                   and not ph.needs_beat(c["segments"])), key=lambda c: c["total"])
+    ranked = []
+    for c in pool[:FILE_PHRASE_LOOKS]:
+        if _file_in_step(ph, c):
+            ranked.append(c)
+        if len(ranked) == ON_ONE_OF:
+            break
+    lead = next((c for c in ranked if _lands_on_one(ph, c)), None)
     return ranked if lead is None else [lead, *(c for c in ranked if c is not lead)]
 
 
@@ -1582,6 +1603,7 @@ def build(
     if replaced:
         why_replaced = gave_way or ("its music and its drums take turns" if split else "it is long and near silent")
         report["opening_replaced"] = f"the song's own start is not used, {why_replaced}: the intro is full bars of the song"
+        report["gave_way"] = bool(gave_way)
     if doubt:
         report["opening_doubt"] = doubt
     report["voice_replaced_bars"] = ph.replaced_bars(best["segments"]) if best["tier"] == "o" else []

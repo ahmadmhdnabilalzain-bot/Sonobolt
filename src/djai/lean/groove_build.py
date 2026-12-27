@@ -1239,8 +1239,11 @@ def copy_doubt(groove: Groove, checks: list) -> str | None:
     """Why a delivered intro made of copied bars holds its file; None when its phrase is confirmed and judged."""
     if groove.report.get("opening_doubt"):
         return groove.report["opening_doubt"]
-    if copied_bars(groove) and not any(c.name == "intro_phrase" and c.judged and c.passed for c in checks):
+    confirmed = any(c.name == "intro_phrase" and c.judged and c.passed for c in checks)
+    if copied_bars(groove) and not confirmed:
         return "the intro copies bars of the song's opening and its chord phrase is failed or not judged"
+    if groove.report.get("gave_way") and not confirmed:
+        return "a loop stands in for the song's short opening and its chord phrase is failed or not judged"
     return None
 
 

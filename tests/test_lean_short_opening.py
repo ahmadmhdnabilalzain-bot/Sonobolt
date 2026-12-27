@@ -49,3 +49,23 @@ def test_a_confirmed_phrase_holds_nothing_and_a_loop_stage_doubt_does():
     assert groove_build.copy_doubt(groove(), passed) is None
     assert groove_build.copy_doubt(groove(opening_doubt="not confirmed"), passed) == "not confirmed"
     assert groove_build.copy_doubt(groove(tier="d"), []) is None
+
+
+def test_a_loop_that_replaced_a_short_opening_holds_the_file_unless_its_phrase_passes():
+    loop = groove(tier="d", gave_way=True)
+    assert groove_build.copy_doubt(loop, [Check("intro_phrase", False, -0.2, -0.01, "out of step")])
+    assert groove_build.copy_doubt(loop, [Check("intro_phrase", True, 0.2, -0.01, "in step")]) is None
+
+
+def test_a_bare_verse_asks_the_loops_of_both_halves_and_keeps_those_in_step(monkeypatch):
+    """The verse (bar 3) plays no bass: windows on and two bars off the entry's grid are tried; the check picks."""
+    ph = SimpleNamespace(entry=3, n=8, present={"bass": [0] * 24}, f=SimpleNamespace(bars=24),
+                         loop=lambda w, k: (w, k, "mix"), needs_beat=lambda segments: [],
+                         evaluate=lambda tier, segments: {"segments": segments, "cropped": False, "level_ok": True,
+                                                          "parts": {"missing": 0.0}, "total": segments[0][0]})
+    monkeypatch.setattr(groove_loop, "_replacement", lambda ph: [])
+    monkeypatch.setattr(groove_loop, "_file_in_step", lambda ph, c: c["segments"][0][0] % 4 == 1)    # half a phrase off
+    monkeypatch.setattr(groove_loop, "_lands_on_one", lambda ph, c: True)
+    found = groove_loop._own_groove(ph)
+    assert found and all(c["segments"][0][0] % 4 == 1 for c in found) and found[0]["segments"][0][0] == 5
+
