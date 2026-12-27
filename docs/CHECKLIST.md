@@ -646,3 +646,5 @@ Includes track analysis.
 - [ ] DJAI-579 Owner, 27 Dec: everything with a licence problem is replaced by our own version and deleted, once ours is at least as good in a test.
 - [ ] DJAI-580 Owner, 27 Dec: a paid stem separator is fine if our own takes long; offer with price per song first.
 - [ ] DJAI-581 Owner, 27 Dec: useful functions of the shared repositories are rebuilt as our own: sections, key, beats, effects, phrase transitions.
+- [ ] DJAI-582 Owner, 27 Dec: paying for stems is agreed; show service, checked price per song and handling of songs for the final yes.
+- [ ] DJAI-583 Owner, 27 Dec: he sends no more links; own research finds what is useful.
