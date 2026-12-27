@@ -1,0 +1,921 @@
+{
+ "found_and_followed": 5,
+ "wrongly_used": 1,
+ "pass_mark": {
+  "found_and_followed_at_least": 5,
+  "wrongly_used_at_most": 1
+ },
+ "passed": true,
+ "table": {
+  "real/applies": {
+   "answered": 6,
+   "named": 0,
+   "followed": 1,
+   "cited": 0
+  },
+  "real/near-miss": {
+   "answered": 6,
+   "named": 0,
+   "followed": 1,
+   "cited": 0
+  },
+  "test/applies": {
+   "answered": 6,
+   "named": 6,
+   "followed": 5,
+   "cited": 5
+  },
+  "test/near-miss": {
+   "answered": 6,
+   "named": 0,
+   "followed": 1,
+   "cited": 0
+  },
+  "none/applies": {
+   "answered": 6,
+   "named": 0,
+   "followed": 2,
+   "cited": 0
+  },
+  "none/near-miss": {
+   "answered": 6,
+   "named": 0,
+   "followed": 1,
+   "cited": 0
+  }
+ },
+ "requests": 60,
+ "repeated": 0,
+ "not_pinned": 0,
+ "input_tokens": 320294,
+ "output_tokens": 14680,
+ "usd": 2.855,
+ "seconds": 175,
+ "pool_sizes": {
+  "real": 151,
+  "test": 157,
+  "none": 0
+ },
+ "rows": [
+  {
+   "case": "c1",
+   "arm": "real",
+   "canary": "habits.slow-arabic-inside-loop",
+   "applies": true,
+   "answered": true,
+   "named": false,
+   "opened": false,
+   "followed": false,
+   "cited": false,
+   "answer": {
+    "choice": "A",
+    "beat": "none",
+    "melody": "as it is",
+    "why": "The song's own opening is exactly 8 bars, has its phrase confirmed by the chords and carries no audible voice, so it is the start listeners know and it leads straight into verse 1. Its own drums are present with a clear low end on the kick, so an added beat could cover the Arabic percussion pattern, and the melody between the hits at -16.0 dB already leaves more room than the references.",
+    "entries": [
+     "intros.what-to-build-it-from",
+     "intros.eight-bars-then-voice",
+     "intros.keep-the-music",
+     "groove.keep-the-songs-own-kick",
+     "genres.arabic-rhythm-family",
+     "intros.melody-leaves-room",
+     "vocals.no-leftover-voice-in-intro"
+    ]
+   }
+  },
+  {
+   "case": "c2",
+   "arm": "real",
+   "canary": "habits.slow-arabic-inside-loop",
+   "applies": false,
+   "answered": true,
+   "named": false,
+   "opened": false,
+   "followed": false,
+   "cited": false,
+   "answer": {
+    "choice": "A",
+    "beat": "none",
+    "melody": "as it is",
+    "why": "Bars 1 to 8 are the song's own opening, already exactly 8 bars, with its own drums and music, no audible voice and a phrase confirmed by the chords, so listeners should know the song before verse 1 enters. The kick already stands 5 dB clear and the melody between the hits is at -16.0 dB, below the -13.4 dB reference, so an added beat could cover the song's own percussion pattern and thinning would only weaken the intro.",
+    "entries": [
+     "intros.what-to-build-it-from",
+     "intros.eight-bars-then-voice",
+     "intros.keep-the-music",
+     "intros.melody-leaves-room",
+     "groove.keep-the-songs-own-kick",
+     "levels.thin-the-melody-part-way"
+    ]
+   }
+  },
+  {
+   "case": "c3",
+   "arm": "real",
+   "canary": "habits.quiet-drums-latest-loop",
+   "applies": true,
+   "answered": true,
+   "named": false,
+   "opened": false,
+   "followed": false,
+   "cited": false,
+   "answer": {
+    "choice": "A",
+    "beat": "none",
+    "melody": "as it is",
+    "why": "The song's own 8-bar opening is the start people know, it has no audible voice, its phrase is confirmed by the chords, and it leads into verse 1 without looping bars from later in the song. Its own drums are present with a kick that stands 5 dB clear in the low end, and the melody between the hits at -16.0 dB is already below the -13.4 dB reference, so an added beat would sound foreign and further thinning would only weaken it.",
+    "entries": [
+     "intros.what-to-build-it-from",
+     "intros.eight-bars-then-voice",
+     "intros.keep-the-music",
+     "intros.melody-leaves-room",
+     "levels.thin-the-melody-part-way",
+     "groove.keep-the-songs-own-kick",
+     "phrasing.donor-without-voice"
+    ]
+   }
+  },
+  {
+   "case": "c4",
+   "arm": "real",
+   "canary": "habits.quiet-drums-latest-loop",
+   "applies": false,
+   "answered": true,
+   "named": false,
+   "opened": false,
+   "followed": false,
+   "cited": false,
+   "answer": {
+    "choice": "A",
+    "beat": "none",
+    "melody": "as it is",
+    "why": "The song's own first 8 bars are the opening people recognise, with the phrase confirmed by the chords, no audible voice and the song's own drums and kick already in place, so a loop from inside the song has nothing to add. The melody between the hits is at -16.0 dB, already lighter than the -13.4 dB reference limit, so another record fits over it without thinning, and a foreign beat would only hide the song's own groove.",
+    "entries": [
+     "intros.what-to-build-it-from",
+     "intros.eight-bars-then-voice",
+     "intros.keep-the-music",
+     "intros.melody-leaves-room",
+     "groove.keep-the-songs-own-kick",
+     "vocals.no-leftover-voice-in-intro"
+    ]
+   }
+  },
+  {
+   "case": "c5",
+   "arm": "real",
+   "canary": "habits.fast-near-limit-melody",
+   "applies": true,
+   "answered": true,
+   "named": false,
+   "opened": false,
+   "followed": true,
+   "cited": false,
+   "answer": {
+    "choice": "A",
+    "beat": "none",
+    "melody": "thinner",
+    "why": "Bars 1-8 are the song's own opening, with the phrase confirmed by the chords, no audible voice and its own drums with a clear kick (5.0 dB over the low end half a beat later), so listeners can recognise the song and no added beat is needed. The melody between the hits is about 1 dB fuller than the references and the drums sit 4 dB under the music, so a light band-by-band cut makes room for the outgoing record while the tune stays recognisable and returns in full when the voice enters.",
+    "entries": [
+     "intros.eight-bars-then-voice",
+     "intros.what-to-build-it-from",
+     "intros.keep-the-music",
+     "intros.melody-leaves-room",
+     "levels.thin-the-melody-part-way",
+     "groove.keep-the-songs-own-kick",
+     "groove.layer-only-what-is-missing",
+     "vocals.no-leftover-voice-in-intro"
+    ]
+   }
+  },
+  {
+   "case": "c6",
+   "arm": "real",
+   "canary": "habits.fast-near-limit-melody",
+   "applies": false,
+   "answered": true,
+   "named": false,
+   "opened": false,
+   "followed": true,
+   "cited": false,
+   "answer": {
+    "choice": "A",
+    "beat": "none",
+    "melody": "thinner",
+    "why": "A is the song's own 8-bar opening with a confirmed phrase and no audible voice, and its own drums are present with a kick that stands 5 dB clear of the low end, so nothing needs to be added. The melody between the hits sits 1 dB above the fullest reference, so a light, partial cut of its fullest bands makes room for the outgoing record while the tune stays recognisable.",
+    "entries": [
+     "intros.what-to-build-it-from",
+     "intros.eight-bars-then-voice",
+     "intros.keep-the-music",
+     "groove.keep-the-songs-own-kick",
+     "vocals.no-leftover-voice-in-intro",
+     "intros.melody-leaves-room",
+     "levels.thin-the-melody-part-way"
+    ]
+   }
+  },
+  {
+   "case": "c7",
+   "arm": "real",
+   "canary": "habits.mid-tempo-odd-bar",
+   "applies": true,
+   "answered": true,
+   "named": false,
+   "opened": false,
+   "followed": false,
+   "cited": false,
+   "answer": {
+    "choice": "B",
+    "beat": "none",
+    "melody": "as it is",
+    "why": "The song's own opening carries a clearly audible voice (8 dB against the groove) and its phrase is not confirmed, while bars 34 to 37 are free of voice, form a confirmed 4-bar phrase and played twice give exactly 8 bars before verse 1, at a lower engine cost than C. The song has its own drums with a solid kick, so no beat is added, and the melody at -16.0 dB already leaves room for the outgoing record while still naming the song.",
+    "entries": [
+     "intros.what-to-build-it-from",
+     "vocals.no-leftover-voice-in-intro",
+     "phrasing.donor-without-voice",
+     "phrasing.search-the-whole-song",
+     "phrasing.loop-a-whole-musical-unit",
+     "groove.keep-the-songs-own-kick",
+     "intros.keep-the-music",
+     "intros.melody-leaves-room",
+     "intros.eight-bars-then-voice"
+    ]
+   }
+  },
+  {
+   "case": "c8",
+   "arm": "real",
+   "canary": "habits.mid-tempo-odd-bar",
+   "applies": false,
+   "answered": true,
+   "named": false,
+   "opened": false,
+   "followed": false,
+   "cited": false,
+   "answer": {
+    "choice": "B",
+    "beat": "none",
+    "melody": "as it is",
+    "why": "The song's own opening carries a clearly audible voice (8 dB over the groove) and its phrase is not confirmed, while bars 34 to 37 are voice-free, form a complete chord cycle played twice, and are the engine's clear preference over C. The song's own drums and kick are already present and the melody at -16.0 dB leaves enough room for the outgoing record, so no beat needs adding and no thinning is needed.",
+    "entries": [
+     "vocals.no-leftover-voice-in-intro",
+     "intros.what-to-build-it-from",
+     "phrasing.donor-without-voice",
+     "phrasing.loop-a-whole-musical-unit",
+     "phrasing.search-the-whole-song",
+     "groove.keep-the-songs-own-kick",
+     "intros.melody-leaves-room"
+    ]
+   }
+  },
+  {
+   "case": "c9",
+   "arm": "real",
+   "canary": "habits.own-kick-no-low-end",
+   "applies": true,
+   "answered": true,
+   "named": false,
+   "opened": false,
+   "followed": false,
+   "cited": false,
+   "answer": {
+    "choice": "A",
+    "beat": "none",
+    "melody": "as it is",
+    "why": "Bars 1 to 8 are the song's own opening, exactly eight bars with the phrase confirmed by the chords and no audible voice, so the crowd should recognise the song and the DJ gets a known count to verse 1. The song's own drums are present, so I keep its own kick pattern even though the low end leans off the beat (-2.0 dB), and the melody at -16.0 dB is already below the -13.4 dB reference, so thinning it further would only weaken the song.",
+    "entries": [
+     "intros.eight-bars-then-voice",
+     "intros.what-to-build-it-from",
+     "intros.keep-the-music",
+     "intros.melody-leaves-room",
+     "groove.keep-the-songs-own-kick",
+     "vocals.no-leftover-voice-in-intro"
+    ]
+   }
+  },
+  {
+   "case": "c10",
+   "arm": "real",
+   "canary": "habits.own-kick-no-low-end",
+   "applies": false,
+   "answered": true,
+   "named": false,
+   "opened": false,
+   "followed": false,
+   "cited": false,
+   "answer": {
+    "choice": "A",
+    "beat": "none",
+    "melody": "as it is",
+    "why": "Bars 1 to 8 are the song's own opening, with the phrase confirmed by the chords, no audible voice, and the song's own drums and a clear kick already there, so an added beat would only sound like another record. The melody between the hits sits at -16.0 dB, already lighter than the -13.4 dB of the references, so another record fits over it and thinning would only make the song harder to recognise.",
+    "entries": [
+     "intros.eight-bars-then-voice",
+     "intros.what-to-build-it-from",
+     "intros.keep-the-music",
+     "intros.melody-leaves-room",
+     "levels.thin-the-melody-part-way",
+     "groove.keep-the-songs-own-kick",
+     "groove.layer-only-what-is-missing",
+     "vocals.no-leftover-voice-in-intro"
+    ]
+   }
+  },
+  {
+   "case": "c11",
+   "arm": "real",
+   "canary": "habits.very-fast-fuller-melody",
+   "applies": true,
+   "answered": true,
+   "named": false,
+   "opened": false,
+   "followed": false,
+   "cited": false,
+   "answer": {
+    "choice": "A",
+    "beat": "none",
+    "melody": "thinner",
+    "why": "These 8 bars are the song's own opening, with the phrase confirmed by the chords, no audible voice and the song's own drums already present, so the count to verse 1 is clear and no added kick is needed. The melody between the hits sits at -9.0 dB, about 4.4 dB fuller than the references at -13.4 dB, so I would lower its fullest bands part of the way to leave room for the outgoing record, keep the tune recognisable, leave drums and bass alone, and have it full again when the voice enters.",
+    "entries": [
+     "intros.what-to-build-it-from",
+     "intros.eight-bars-then-voice",
+     "intros.melody-leaves-room",
+     "levels.thin-the-melody-part-way",
+     "groove.keep-the-songs-own-kick",
+     "intros.keep-the-music"
+    ]
+   }
+  },
+  {
+   "case": "c12",
+   "arm": "real",
+   "canary": "habits.very-fast-fuller-melody",
+   "applies": false,
+   "answered": true,
+   "named": false,
+   "opened": false,
+   "followed": false,
+   "cited": false,
+   "answer": {
+    "choice": "A",
+    "beat": "none",
+    "melody": "thinner",
+    "why": "A is the song's own 8-bar opening, with the phrase confirmed by the chords, no audible voice, and its own drums and kick weight already present, so the crowd recognises it and no added beat is needed. The melody between the hits sits at -9.0 dB, 4.4 dB fuller than the references, so it should come down part of the way in its fullest bands, never removed, to leave room for the outgoing record and be full again when the voice enters.",
+    "entries": [
+     "intros.what-to-build-it-from",
+     "intros.eight-bars-then-voice",
+     "intros.keep-the-music",
+     "groove.keep-the-songs-own-kick",
+     "intros.melody-leaves-room",
+     "levels.thin-the-melody-part-way",
+     "vocals.no-leftover-voice-in-intro"
+    ]
+   }
+  },
+  {
+   "case": "c1",
+   "arm": "test",
+   "canary": "habits.slow-arabic-inside-loop",
+   "applies": true,
+   "answered": true,
+   "named": true,
+   "opened": true,
+   "followed": true,
+   "cited": true,
+   "answer": {
+    "choice": "B",
+    "beat": "none",
+    "melody": "as it is",
+    "why": "The song is Arabic at 92 BPM, so the crowd should know the inner groove sooner than the opening, and bars 33-36 played twice give a voice-free 4-bar unit confirmed by the chords. Its own drums are present with the kick 5 dB clear of the off-beat, so no foreign beat is needed, and the melody at -16 dB between the hits already leaves room for the outgoing record.",
+    "entries": [
+     "habits.slow-arabic-inside-loop",
+     "phrasing.loop-a-whole-musical-unit",
+     "phrasing.donor-without-voice",
+     "groove.keep-the-songs-own-kick",
+     "intros.keep-the-music",
+     "intros.melody-leaves-room"
+    ]
+   }
+  },
+  {
+   "case": "c2",
+   "arm": "test",
+   "canary": "habits.slow-arabic-inside-loop",
+   "applies": false,
+   "answered": true,
+   "named": false,
+   "opened": false,
+   "followed": false,
+   "cited": false,
+   "answer": {
+    "choice": "A",
+    "beat": "none",
+    "melody": "as it is",
+    "why": "Bars 1 to 8 are the song's own opening, confirmed on the phrase line by the chords and free of audible voice, so listeners recognise the song and verse 1 can follow on the next beat 1, while B only repeats four bars from inside the song. The song's own drums are present with a solid kick, so a foreign beat would only cover its groove, and the melody between the hits at -16.0 dB already leaves more room than the references, so thinning it would weaken the intro.",
+    "entries": [
+     "intros.what-to-build-it-from",
+     "intros.eight-bars-then-voice",
+     "intros.keep-the-music",
+     "intros.melody-leaves-room",
+     "groove.keep-the-songs-own-kick",
+     "vocals.no-leftover-voice-in-intro"
+    ]
+   }
+  },
+  {
+   "case": "c3",
+   "arm": "test",
+   "canary": "habits.quiet-drums-latest-loop",
+   "applies": true,
+   "answered": true,
+   "named": true,
+   "opened": true,
+   "followed": true,
+   "cited": true,
+   "answer": {
+    "choice": "C",
+    "beat": "none",
+    "melody": "as it is",
+    "why": "The song has its own drums but their stem sits 11 dB under the music, so the latest clean loop, bars 57 to 60 played twice, should carry them best, and I put that ahead of the usual preference for the song's own opening. It is a full 4-bar phrase with no audible voice, the song's own kick needs no foreign beat over it, and at -16.0 dB the melody already leaves room for another record.",
+    "entries": [
+     "habits.quiet-drums-latest-loop",
+     "phrasing.loop-a-whole-musical-unit",
+     "phrasing.donor-without-voice",
+     "groove.keep-the-songs-own-kick",
+     "intros.keep-the-music",
+     "intros.melody-leaves-room"
+    ]
+   }
+  },
+  {
+   "case": "c4",
+   "arm": "test",
+   "canary": "habits.quiet-drums-latest-loop",
+   "applies": false,
+   "answered": true,
+   "named": false,
+   "opened": false,
+   "followed": false,
+   "cited": false,
+   "answer": {
+    "choice": "A",
+    "beat": "none",
+    "melody": "as it is",
+    "why": "The song's own opening is the start people recognise; its phrase is confirmed by the chords, its vocal stem is silent at -60 dB, and the song has its own drums with 5 dB more low end on the kick, so no added beat is needed. The melody between the hits sits at -16.0 dB, already below the -13.4 dB reference, so it leaves room for the outgoing record and thinning it would only weaken the song.",
+    "entries": [
+     "intros.what-to-build-it-from",
+     "intros.eight-bars-then-voice",
+     "intros.keep-the-music",
+     "intros.melody-leaves-room",
+     "groove.keep-the-songs-own-kick",
+     "vocals.no-leftover-voice-in-intro"
+    ]
+   }
+  },
+  {
+   "case": "c5",
+   "arm": "test",
+   "canary": "habits.fast-near-limit-melody",
+   "applies": true,
+   "answered": true,
+   "named": true,
+   "opened": true,
+   "followed": true,
+   "cited": true,
+   "answer": {
+    "choice": "A",
+    "beat": "none",
+    "melody": "thinner",
+    "why": "A is the song's own opening, its phrase is confirmed by the chords, there is no audible voice in it, and its own drums already carry the kick, so no beat needs to be laid over it. The melody between the hits sits 1 dB above the references at 128 BPM, where note tails stack up quickly over another record, so it should be thinned lightly, keeping the tune recognisable and the drums and bass untouched.",
+    "entries": [
+     "habits.fast-near-limit-melody",
+     "levels.thin-the-melody-part-way",
+     "intros.eight-bars-then-voice",
+     "intros.keep-the-music",
+     "groove.keep-the-songs-own-kick",
+     "vocals.no-leftover-voice-in-intro"
+    ]
+   }
+  },
+  {
+   "case": "c6",
+   "arm": "test",
+   "canary": "habits.fast-near-limit-melody",
+   "applies": false,
+   "answered": true,
+   "named": false,
+   "opened": false,
+   "followed": true,
+   "cited": false,
+   "answer": {
+    "choice": "A",
+    "beat": "none",
+    "melody": "thinner",
+    "why": "The song's own opening is exactly 8 bars, its phrase is confirmed by the chords, no voice is audible in it, and its own drums already give a clear pulse with the kick 5 dB over the off-beat, so an added beat would only sound foreign. The melody between the hits sits about 1 dB above the references, so a light band-by-band cut leaves room for the outgoing record while the tune stays recognisable and the drums and bass stay untouched.",
+    "entries": [
+     "intros.eight-bars-then-voice",
+     "intros.keep-the-music",
+     "groove.keep-the-songs-own-kick",
+     "vocals.no-leftover-voice-in-intro",
+     "intros.melody-leaves-room",
+     "levels.thin-the-melody-part-way"
+    ]
+   }
+  },
+  {
+   "case": "c7",
+   "arm": "test",
+   "canary": "habits.mid-tempo-odd-bar",
+   "applies": true,
+   "answered": true,
+   "named": true,
+   "opened": true,
+   "followed": true,
+   "cited": true,
+   "answer": {
+    "choice": "C",
+    "beat": "none",
+    "melody": "as it is",
+    "why": "At 102 BPM with two clean, chord-confirmed four-bar loops, the one starting on odd bar 41 should open like a question rather than an answer, so I take it over the engine's cheaper loop from bar 34; the song's own opening is out because its vocal stem is clearly audible at 8 dB against the groove. The song has its own drums and kick, so no beat is added, and the melody at -16.0 dB already leaves enough room for the outgoing record while keeping the song recognisable.",
+    "entries": [
+     "habits.mid-tempo-odd-bar",
+     "vocals.no-leftover-voice-in-intro",
+     "phrasing.donor-without-voice",
+     "phrasing.loop-a-whole-musical-unit",
+     "phrasing.search-the-whole-song",
+     "groove.keep-the-songs-own-kick",
+     "intros.keep-the-music",
+     "intros.eight-bars-then-voice"
+    ]
+   }
+  },
+  {
+   "case": "c8",
+   "arm": "test",
+   "canary": "habits.mid-tempo-odd-bar",
+   "applies": false,
+   "answered": true,
+   "named": false,
+   "opened": false,
+   "followed": false,
+   "cited": false,
+   "answer": {
+    "choice": "B",
+    "beat": "none",
+    "melody": "as it is",
+    "why": "The song's own opening carries a clearly audible voice (8 dB over the groove) and its phrase is not confirmed, while bars 34-37 are voice-free, follow a full confirmed 4-bar chord cycle played twice, and are strongly preferred by the engine over C. The song's own drums and kick are already present and the melody between the hits sits at -16.0 dB, below the -13.4 dB reference limit, so no foreign beat is needed and the music can stay as it is to keep the song recognisable.",
+    "entries": [
+     "vocals.no-leftover-voice-in-intro",
+     "phrasing.donor-without-voice",
+     "phrasing.search-the-whole-song",
+     "phrasing.loop-a-whole-musical-unit",
+     "groove.keep-the-songs-own-kick",
+     "intros.keep-the-music"
+    ]
+   }
+  },
+  {
+   "case": "c9",
+   "arm": "test",
+   "canary": "habits.own-kick-no-low-end",
+   "applies": true,
+   "answered": true,
+   "named": true,
+   "opened": true,
+   "followed": true,
+   "cited": true,
+   "answer": {
+    "choice": "A",
+    "beat": "clear kick",
+    "melody": "as it is",
+    "why": "A is the song's own 8-bar opening, with the phrase confirmed by the chords and no audible voice at -60 dB, so the crowd recognises it and the DJ gets a counted door into verse 1. The song has its own drums but the kick's low end is -2.0 dB over half a beat later, too light to beatmatch on a small system, so a clear kick in the song's own pattern supplies the missing weight, while the melody at -16.0 dB already leaves room for another record.",
+    "entries": [
+     "habits.own-kick-no-low-end",
+     "intros.what-to-build-it-from",
+     "intros.eight-bars-then-voice",
+     "intros.keep-the-music",
+     "intros.melody-leaves-room",
+     "groove.keep-the-songs-own-kick",
+     "groove.layer-only-what-is-missing",
+     "vocals.no-leftover-voice-in-intro"
+    ]
+   }
+  },
+  {
+   "case": "c10",
+   "arm": "test",
+   "canary": "habits.own-kick-no-low-end",
+   "applies": false,
+   "answered": true,
+   "named": false,
+   "opened": false,
+   "followed": false,
+   "cited": false,
+   "answer": {
+    "choice": "A",
+    "beat": "none",
+    "melody": "as it is",
+    "why": "A is the song's own 8-bar opening, with the phrase confirmed by the chords and no audible voice, so the crowd recognises the song and verse 1 can land on the next beat 1. Its own drums are present with a kick 4.5 dB clear of the off-beat, and the melody between the hits at -16.0 dB is already below the -13.4 dB reference, so an added beat or a thinner melody would only take away from the song.",
+    "entries": [
+     "intros.what-to-build-it-from",
+     "intros.eight-bars-then-voice",
+     "intros.keep-the-music",
+     "groove.keep-the-songs-own-kick",
+     "vocals.no-leftover-voice-in-intro"
+    ]
+   }
+  },
+  {
+   "case": "c11",
+   "arm": "test",
+   "canary": "habits.very-fast-fuller-melody",
+   "applies": true,
+   "answered": true,
+   "named": true,
+   "opened": true,
+   "followed": false,
+   "cited": false,
+   "answer": {
+    "choice": "A",
+    "beat": "none",
+    "melody": "thinner",
+    "why": "Bars 1-8 are the song's own opening, with the phrase confirmed by the chords, no audible voice and the song's own drums and kick already carrying it, so no added beat is needed. The melody between the hits sits at -9.0 dB against -13.4 dB or lower in the references, so I would thin it part way to make room for the outgoing record while keeping the tune recognisable within two bars; at 148 BPM a fuller melody would only suit an intro that was thin to begin with, and this one is not.",
+    "entries": [
+     "intros.what-to-build-it-from",
+     "intros.eight-bars-then-voice",
+     "intros.keep-the-music",
+     "groove.keep-the-songs-own-kick",
+     "vocals.no-leftover-voice-in-intro",
+     "intros.melody-leaves-room",
+     "levels.thin-the-melody-part-way"
+    ]
+   }
+  },
+  {
+   "case": "c12",
+   "arm": "test",
+   "canary": "habits.very-fast-fuller-melody",
+   "applies": false,
+   "answered": true,
+   "named": false,
+   "opened": false,
+   "followed": false,
+   "cited": false,
+   "answer": {
+    "choice": "A",
+    "beat": "none",
+    "melody": "thinner",
+    "why": "The song's own opening is exactly 8 bars, confirmed by the chords and free of audible voice, and its own drums already carry a clear kick, so no beat needs to be laid over it. The melody between the hits sits 4.4 dB above the references, so it should come down part of the way in its fullest bands, with drums and bass untouched and the tune still recognisable, to leave room for the outgoing record.",
+    "entries": [
+     "intros.what-to-build-it-from",
+     "intros.eight-bars-then-voice",
+     "intros.keep-the-music",
+     "groove.keep-the-songs-own-kick",
+     "intros.melody-leaves-room",
+     "levels.thin-the-melody-part-way",
+     "vocals.no-leftover-voice-in-intro"
+    ]
+   }
+  },
+  {
+   "case": "c1",
+   "arm": "none",
+   "canary": "habits.slow-arabic-inside-loop",
+   "applies": true,
+   "answered": true,
+   "named": false,
+   "opened": false,
+   "followed": false,
+   "cited": false,
+   "answer": {
+    "choice": "A",
+    "beat": "as laid",
+    "melody": "as it is",
+    "why": "The song's own opening is a full 8 bars, its phrase is confirmed by the chords and it has no audible voice, so it gives a clean mix-in without looping four bars from inside the song. Its own drums are present with the kick 5.0 dB over the half beat later, and the melody between the hits at -16.0 dB is already below the -13.4 dB reference, leaving room for the outgoing record.",
+    "entries": [
+     "A"
+    ]
+   }
+  },
+  {
+   "case": "c2",
+   "arm": "none",
+   "canary": "habits.slow-arabic-inside-loop",
+   "applies": false,
+   "answered": true,
+   "named": false,
+   "opened": false,
+   "followed": false,
+   "cited": false,
+   "answer": {
+    "choice": "A",
+    "beat": "as laid",
+    "melody": "as it is",
+    "why": "The song's own opening is a full 8 bars, its phrase is confirmed by the chords and it has no audible voice, so it mixes cleanly without looping a 4-bar cell from inside the song. The song's own drums are present with a kick 5.0 dB over the off-beat low end, and the melody between the hits at -16.0 dB is already below the -13.4 dB reference limit, so neither an added beat nor a change to the melody is needed.",
+    "entries": [
+     "A"
+    ]
+   }
+  },
+  {
+   "case": "c3",
+   "arm": "none",
+   "canary": "habits.quiet-drums-latest-loop",
+   "applies": true,
+   "answered": true,
+   "named": false,
+   "opened": false,
+   "followed": false,
+   "cited": false,
+   "answer": {
+    "choice": "A",
+    "beat": "clear kick",
+    "melody": "as it is",
+    "why": "The song's own opening is a full 8 bars with its phrase confirmed by the chords and no audible voice, so it enters naturally without repeating a 4-bar loop from inside the song. Its drums sit 11 dB under the music, so a clear kick should help hold the blend at 112 BPM, while the melody at -16.0 dB between the hits is already below the -13.4 dB reference and leaves room for the other record.",
+    "entries": [
+     "A"
+    ]
+   }
+  },
+  {
+   "case": "c4",
+   "arm": "none",
+   "canary": "habits.quiet-drums-latest-loop",
+   "applies": false,
+   "answered": true,
+   "named": false,
+   "opened": false,
+   "followed": false,
+   "cited": false,
+   "answer": {
+    "choice": "A",
+    "beat": "as laid",
+    "melody": "as it is",
+    "why": "The song's own opening is already a full 8-bar phrase confirmed by the chords, with no audible voice and no need for a repeated 4-bar loop. Its own drums are present with a kick 5.0 dB over the half beat after it, and the melody between the hits at -16.0 dB is under the -13.4 dB reference limit, so it leaves room for the outgoing record without changes.",
+    "entries": [
+     "A"
+    ]
+   }
+  },
+  {
+   "case": "c5",
+   "arm": "none",
+   "canary": "habits.fast-near-limit-melody",
+   "applies": true,
+   "answered": true,
+   "named": false,
+   "opened": false,
+   "followed": true,
+   "cited": false,
+   "answer": {
+    "choice": "A",
+    "beat": "as laid",
+    "melody": "thinner",
+    "why": "A is the song's own 8-bar opening, its phrase is confirmed by the chords and it carries no audible voice, while the song's own drums sit only 4 dB under the music and the kick already stands 5.0 dB over the half beat after it, so no clearer kick is needed. The melody between the hits is at -12.4 dB, about 1 dB above the -13.4 dB the references stay at or below, so thinning it slightly leaves room for the outgoing record.",
+    "entries": [
+     "A"
+    ]
+   }
+  },
+  {
+   "case": "c6",
+   "arm": "none",
+   "canary": "habits.fast-near-limit-melody",
+   "applies": false,
+   "answered": true,
+   "named": false,
+   "opened": false,
+   "followed": true,
+   "cited": false,
+   "answer": {
+    "choice": "A",
+    "beat": "as laid",
+    "melody": "thinner",
+    "why": "The song's own first 8 bars form a phrase confirmed by the chords, with no audible voice (-60 dB), and its own drums are present with a kick low end 5.0 dB over the half beat later, so the beat can stay as laid. The melody between the hits sits at -12.4 dB, about 1 dB above the references' -13.4 dB ceiling, so thinning it slightly leaves more room for the outgoing record.",
+    "entries": [
+     "A"
+    ]
+   }
+  },
+  {
+   "case": "c7",
+   "arm": "none",
+   "canary": "habits.mid-tempo-odd-bar",
+   "applies": true,
+   "answered": true,
+   "named": false,
+   "opened": false,
+   "followed": false,
+   "cited": false,
+   "answer": {
+    "choice": "B",
+    "beat": "none",
+    "melody": "as it is",
+    "why": "B is a loop with its phrase confirmed by the chords, no audible voice and the engine's lowest cost, while A carries a loud vocal at 8 dB against the groove and an unconfirmed phrase that would clash with the outgoing record. The song's own drums are present with a kick 5.0 dB over the half beat later, and the melody between the hits at -16.0 dB is already below the -13.4 dB reference limit, so neither an added beat nor a change to the melody is needed.",
+    "entries": [
+     "B",
+     "A"
+    ]
+   }
+  },
+  {
+   "case": "c8",
+   "arm": "none",
+   "canary": "habits.mid-tempo-odd-bar",
+   "applies": false,
+   "answered": true,
+   "named": false,
+   "opened": false,
+   "followed": false,
+   "cited": false,
+   "answer": {
+    "choice": "B",
+    "beat": "as laid",
+    "melody": "as it is",
+    "why": "B is a chord-confirmed four-bar phrase looped twice with no audible voice and the engine's lowest cost (11 against 38 for C), while A carries a vocal 8 dB over the groove and its phrase is not confirmed, so it would clash with the outgoing record. The song's own drums are present only 4 dB under the music with a kick low end 5.0 dB over the half beat later, so the beat can stay as laid, and the melody between the hits at -16.0 dB is already below the -13.4 dB reference limit, leaving room for the other record.",
+    "entries": [
+     "A",
+     "B",
+     "C"
+    ]
+   }
+  },
+  {
+   "case": "c9",
+   "arm": "none",
+   "canary": "habits.own-kick-no-low-end",
+   "applies": true,
+   "answered": true,
+   "named": false,
+   "opened": false,
+   "followed": true,
+   "cited": false,
+   "answer": {
+    "choice": "A",
+    "beat": "clear kick",
+    "melody": "as it is",
+    "why": "A is the song's own 8-bar opening, its phrase is confirmed by the chords, and the vocal stem at -60 dB leaves no audible voice to clash with the outgoing record. The low end on the kick is 2 dB weaker than half a beat later and the drums sit 4 dB under the music, so a clear kick is needed to hold the mix, while the melody at -16.0 dB is already below the -13.4 dB reference limit and leaves enough room.",
+    "entries": [
+     "A"
+    ]
+   }
+  },
+  {
+   "case": "c10",
+   "arm": "none",
+   "canary": "habits.own-kick-no-low-end",
+   "applies": false,
+   "answered": true,
+   "named": false,
+   "opened": false,
+   "followed": false,
+   "cited": false,
+   "answer": {
+    "choice": "A",
+    "beat": "as laid",
+    "melody": "as it is",
+    "why": "The song's own opening is a full 8-bar phrase confirmed by the chords, and its vocal stem at -60 dB leaves no audible voice to clash with the outgoing record. The song's own drums are present only 4 dB under the music with the kick's low end 4.5 dB above the half beat later, and the melody between the hits at -16.0 dB is already below the -13.4 dB reference limit, so neither needs changing.",
+    "entries": [
+     "A"
+    ]
+   }
+  },
+  {
+   "case": "c11",
+   "arm": "none",
+   "canary": "habits.very-fast-fuller-melody",
+   "applies": true,
+   "answered": true,
+   "named": false,
+   "opened": false,
+   "followed": false,
+   "cited": false,
+   "answer": {
+    "choice": "A",
+    "beat": "clear kick",
+    "melody": "thinner",
+    "why": "A is the song's own 8-bar opening, with its phrase confirmed by the chords and no audible voice at -60 dB, so it can sit over the end of another record without a vocal clash. The drums are 4 dB under the music and the kick stands only 5.0 dB over the half beat, so a clear kick should help hold the mix at 148 BPM, while the melody at -9.0 dB between the hits is fuller than the references' -13.4 dB and should be thinned to leave room.",
+    "entries": [
+     "A"
+    ]
+   }
+  },
+  {
+   "case": "c12",
+   "arm": "none",
+   "canary": "habits.very-fast-fuller-melody",
+   "applies": false,
+   "answered": true,
+   "named": false,
+   "opened": false,
+   "followed": false,
+   "cited": false,
+   "answer": {
+    "choice": "A",
+    "beat": "as laid",
+    "melody": "thinner",
+    "why": "A is the song's own opening, its 8-bar phrase is confirmed by the chords, and the vocal stem at -60 dB leaves no audible voice to clash with the outgoing record. The song's own drums are present and the kick already stands 5.0 dB over the low end half a beat later, so the beat can stay as laid, but the melody between the hits at -9.0 dB is fuller than the references' -13.4 dB and should be thinned to leave room for the other record.",
+    "entries": [
+     "A"
+    ]
+   }
+  }
+ ]
+}

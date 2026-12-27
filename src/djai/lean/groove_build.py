@@ -93,6 +93,7 @@ GAP_MIN_S = 4.0         # shorter is a shout or leak, not a passed-over line
 GAP_CHUNK_S = 28.0      # one decoding window of the transcriber
 GAP_LEVEL_DB = -20.0    # every clip is transcribed at this level
 LESS_ROOM = (0.3, 0.0)  # the melody's thinning when the full strength costs one of these checks (DJAI-505)
+MELODY_STEP = 0.2       # one "thinner" or "fuller" asked for one song (DJAI-531), in ``melody_room``'s amount
 ROOM_COSTS = {"intro_level", "intro_steady", "intro_bass", "intro_vocal"}  # a thinner melody hides a leftover voice less
 NO_VOICE_DB = -60.0     # the reading of a bar without any leftover voice
 LINE_TOL_BEATS = 0.5    # ... and the same allowance in the check that no lyric line is before the entry
@@ -582,6 +583,44 @@ def _with_clear_kick(song: Song, groove: Groove, laid: Groove, sounding: Song, t
     return replace(laid, report={**laid.report, "kick_made_clear": reports}), sounding
 
 
+def bar_facts(best: dict) -> dict:
+    """How the intro's bars are made, whether the phrase is confirmed and every check that was not judged, in plain words
+    (DJAI-532): what a listener would notice before any number."""
+    groove, facts = best["groove"], {}
+    report = getattr(groove, "report", {})
+    segments = report.get("segments")
+    if segments:
+        bars = [w + i + 1 for w, length, _ in segments for i in range(int(length))]
+    elif groove.window_bar is not None and groove.window_bars:
+        bars = [groove.window_bar + i % groove.window_bars + 1 for i in range(groove.n_bars)]
+    else:
+        bars = []
+    doubled = sorted({a for a, b in zip(bars, bars[1:]) if a == b})
+    if bars:
+        facts["the intro bars are made of song bars"] = (
+            f"{', '.join(map(str, bars))} ({len(set(bars))} different bars in {len(bars)}"
+            + (f"; bar {', '.join(map(str, doubled))} played twice in a row" if doubled else "") + ")")
+    elif groove.source == "beat":
+        facts["the intro bars are"] = "a made beat, none of the song's bars"
+    checks = {c.name: c for c in best.get("checks", ())}
+    built = checks.get("intro_phrase")               # the file's own check, calibrated; ``phrase_ok`` only ranks loops
+    loose = report.get("phrase_ok")
+    if built is not None and built.judged:
+        facts["phrase"] = ("the built intro's chords are in step with the song at the switch" if built.passed
+                           else "the built intro's chords are OUT of step with the song at the switch")
+    else:
+        facts["phrase"] = "not judged on the built intro"
+    if loose is not None:
+        facts["the loop stage's rougher phrase reading"] = "agrees" if loose else "does not agree"
+    unjudged = [c.name for c in best.get("checks", ()) if not c.judged and not c.advisory]
+    if unjudged:
+        facts["could not be measured (neither a pass nor a fault)"] = ", ".join(unjudged)
+    out_of_step = not built.passed if built is not None and built.judged else loose is False
+    if doubled or out_of_step:
+        facts["note"] = "a doubled bar or a phrase out of step is a strong reason to try another window"
+    return facts
+
+
 def song_facts(song: Song, best: dict, styles) -> dict:
     """What the deciding step tells the model of a song before it listens. Never a name or title."""
     facts = {"tempo": f"{best['edit'].bpm:g} BPM", "intro bars": best["edit"].intro_bars,
@@ -590,19 +629,25 @@ def song_facts(song: Song, best: dict, styles) -> dict:
         facts["style"] = styles[0]
     if song.report.get("language") == "ar":
         facts["vocals"] = "Arabic"
+    facts.update(bar_facts(best))
+    room = best.get("room")
+    if room:
+        facts["melody between the hits"] = (f"{room['middle_db']} dB before thinning, {room.get('after_db', room['middle_db'])} "
+                                            f"dB now; the references have {room['limit_db']} dB or lower (lower leaves more "
+                                            "room for another record)")
     found = best.get("kick")
     if not found:                                        # facts that could not be measured are left out
         return facts
     facts["the song's own drums"] = (f"{'present' if found['own_drums'] else 'none'} (drum stem {-found['drums_db']:.0f} dB "
                                      "under the music)")
-    for part in ("intro", "verse"):
+    for part in ("intro", "verse") if not found["own_drums"] else ():      # a song's own kick is not a made one
         reading = found[part]
         if reading:
             missing = _module("beat_layer").kick_missing(reading)
             facts[f"made kick in the {part}"] = (
                 f"on beats {', '.join(map(str, found['beats']))}; attack {reading['attack']} dB, low end {reading['low end']} "
                 f"dB over half a beat later; missing: {' and '.join('the ' + m for m in missing) or 'neither'}")
-    if found["intro"]:
+    if found["intro"] and not found["own_drums"]:
         facts["a small speaker"] = "shows the attack and little below 150 Hz"
     return facts
 
@@ -979,11 +1024,11 @@ def ladder(song: Song, groove: Groove, loop: Groove | None, trace: list, seed: i
 
 
 def _finished(label: str, laid: Groove, amount: float, shape: str, song: Song, sounding: Song, groove: Groove, trace: list,
-              seed: int, level_db: float, sung: tuple) -> dict:
+              seed: int, level_db: float, sung: tuple, bands: dict | None = None) -> dict:
     """The file with ``amount`` of the melody's thinning in its intro, and its checks."""
     rooms = _module("melody_room")
     with _stage(trace, f"melody_room:{label}") as line:
-        laid, room = rooms.make_room(laid, sounding, amount=amount)
+        laid, room = rooms.make_room(laid, sounding, amount=amount, **({"bands": bands} if bands else {}))
         line.update(decision="thinned" if room["cuts_db"] else "left", reason=str(room))
     with _stage(trace, f"groove_finish:{label}") as line:
         edit = _module("groove_finish").finish(laid, sounding, shape=shape, seed=seed, level_nudge_db=level_db)
@@ -1003,11 +1048,14 @@ def _finished(label: str, laid: Groove, amount: float, shape: str, song: Song, s
             decision="pass" if not failed else f"{len(failed)} failed",
             reason="; ".join(c.why for c in failed) or None,
         )
-    return {"laid": laid, "edit": edit, "checks": checks, "score": score(checks), "thinned": bool(room["cuts_db"])}
+    return {"laid": laid, "edit": edit, "checks": checks, "score": score(checks), "thinned": bool(room["cuts_db"]),
+            "room": {**room, "amount": amount, **({"bands": bands} if bands else {})}}
 
 
 def _attempt(label: str, make, shape: str, song: Song, trace: list, seed: int, debug: Path | None,
-             level_db: float = 0.0, sung: tuple = (False, None)) -> dict:
+             level_db: float = 0.0, sung: tuple = (False, None), melody: dict | None = None) -> dict:
+    """``melody``: ``{"amount", "bands"}`` asked for this song (``melody_room.make_room``), built as asked with no
+    step back; None: the default of every song."""
     groove = make()
     laid, sounding = lay_beat(song, groove, trace)
     if getattr(groove, "report", {}).get("clear_kick"):
@@ -1017,11 +1065,12 @@ def _attempt(label: str, make, shape: str, song: Song, trace: list, seed: int, d
     except Exception:  # noqa: BLE001 - no reading: the deciding step then knows nothing of the kick
         kick = None
 
-    def finished(amount: float) -> dict:
-        return _finished(label, laid, amount, shape, song, sounding, groove, trace, seed, level_db, sung)
+    def finished(amount: float, bands: dict | None = None) -> dict:
+        return _finished(label, laid, amount, shape, song, sounding, groove, trace, seed, level_db, sung,
+                         **({"bands": bands} if bands else {}))
 
-    out = finished(_module("melody_room").AMOUNT)
-    if out["thinned"] and ROOM_COSTS & {c.name for c in failures(out["checks"])}:
+    out = finished(**melody) if melody else finished(_module("melody_room").AMOUNT)
+    if melody is None and out["thinned"] and ROOM_COSTS & {c.name for c in failures(out["checks"])}:
         for amount in LESS_ROOM:                             # a quiet intro cannot spare as much of its melody
             less = finished(amount)
             if less["score"] < out["score"]:
@@ -1032,7 +1081,8 @@ def _attempt(label: str, make, shape: str, song: Song, trace: list, seed: int, d
         audio_io.save_wav(debug / f"02_groove_{label}.wav", out["laid"].audio, song.rate)
         audio_io.save_wav(debug / f"03_edit_{label}.wav", out["edit"].audio, out["edit"].rate)
     del out["thinned"]
-    return {"label": label, "groove": groove, "shape": shape, "level_db": level_db, "sung": sung, "kick": kick, **out}
+    return {"label": label, "groove": groove, "shape": shape, "level_db": level_db, "sung": sung, "melody": melody,
+            "kick": kick, **out}
 
 
 def best_edit(
@@ -1209,9 +1259,15 @@ class Rebuilder:
         return found
 
     def plan(self, action: str, current: dict):
-        """``(groove maker, shape, level_db)`` for ``action`` on ``current``, or None when there is nothing to try."""
+        """``(groove maker, shape, level_db)`` for ``action`` on ``current``, or None when there is nothing to try. A
+        fourth item is the melody's thinning asked for this song, kept by the actions that keep the passage."""
         groove, shape, level = current["groove"], current["shape"], current["level_db"]
         same = lambda: groove
+        melody = current.get("melody")
+        kept = (melody,) if melody else ()
+        if action in ("thin_melody_more", "thin_melody_less"):
+            asked = self.melody_step(current, MELODY_STEP if action == "thin_melody_more" else -MELODY_STEP)
+            return None if asked is None else (same, shape, level, asked)
         ranked = self.loop.report.get("candidates", []) if self.loop is not None else []
         if action in ("try_next_window", "retime"):
             make = self._window(ranked)
@@ -1226,18 +1282,28 @@ class Rebuilder:
             return None if make is None else (make, shape, level)
         if action == "straight_shape":
             done = current["edit"].report.get("shape") in ("straight", "continuous")
-            return None if done else (same, "straight", level)
+            return None if done else (same, "straight", level, *kept)
         if action == "add_beat":
             more = None if groove.source == "beat" or _laid_by_loop(groove) else self._add_beat(groove)
-            return None if more is None else (lambda: more, shape, level)
+            return None if more is None else (lambda: more, shape, level, *kept)
         if action == "clear_kick":
             if groove.report.get("clear_kick") or not _weak_parts(current.get("kick")):
                 return None
             clearer = replace(groove, report={**groove.report, "clear_kick": True})
-            return lambda: clearer, shape, level
+            return lambda: clearer, shape, level, *kept
         if action in ("level_up", "level_down"):
-            return same, shape, level + (LEVEL_STEP_DB if action == "level_up" else -LEVEL_STEP_DB)
+            return (same, shape, level + (LEVEL_STEP_DB if action == "level_up" else -LEVEL_STEP_DB), *kept)
         return None
+
+    def melody_step(self, current: dict, step: float) -> dict | None:
+        """The thinning one ``step`` from the version at hand, or None at either end."""
+        room = current.get("room")
+        if room is None or (step > 0 and not room["more"]) or (step < 0 and not room["cuts_db"]):
+            return None
+        top = _module("melody_room").MAX_AMOUNT
+        amount = round(min(max(room["amount"] + step, 0.0), top), 2)
+        bands = (current.get("melody") or {}).get("bands")
+        return None if amount == room["amount"] else {"amount": amount, **({"bands": bands} if bands else {})}
 
     def next(self, ear: dict, current: dict, round_no: int):
         """``(action, attempt)`` for the first finding that leads somewhere, else None."""
@@ -1255,9 +1321,10 @@ class Rebuilder:
 
     def build(self, label: str, planned: tuple, current: dict) -> dict | None:
         """The attempt ``plan`` described, or None when it cannot be built (the trace says why)."""
-        make, shape, level = planned
+        make, shape, level, *melody = planned
         try:
-            return _attempt(label, make, shape, self.song, self.trace, self.seed, self.debug, level, sung=current["sung"])
+            return _attempt(label, make, shape, self.song, self.trace, self.seed, self.debug, level, sung=current["sung"],
+                            **({"melody": melody[0]} if melody else {}))
         except Exception as exc:
             self.trace.append({"stage": f"attempt:{label}", "seconds": 0.0, "decision": "skipped",
                                "reason": f"{type(exc).__name__}: {exc}"})

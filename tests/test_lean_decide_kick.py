@@ -134,3 +134,29 @@ def test_the_exam_says_the_owner_has_heard_only_when_told(monkeypatch, tmp_path,
     exam.main(["a.mp3", str(tmp_path), str(tmp_path), *flags])
     assert seen["owner_heard"] is heard and seen["listen"] is False and seen["decide"]
     assert '"status": "ok"' in capsys.readouterr().out
+
+
+def test_the_facts_name_a_doubled_opening_an_unconfirmed_phrase_and_unjudged_checks():
+    groove = _groove()
+    groove.report = {"segments": [[0, 1, "open"], [0, 3, "open"], [0, 1, "open"], [0, 3, "lead"]], "phrase_ok": False}
+    checks = [type("C", (), {"name": n, "judged": j, "passed": True, "advisory": False})()
+              for n, j in (("switch_timing", False), ("intro_phrase", True))]
+    facts = groove_build.bar_facts({"groove": groove, "checks": checks})
+    assert facts["the intro bars are made of song bars"].startswith("1, 1, 2, 3, 1, 1, 2, 3 (3 different bars in 8")
+    assert "bar 1 played twice in a row" in facts["the intro bars are made of song bars"]
+    assert "in step" in facts["phrase"] and facts["the loop stage's rougher phrase reading"] == "does not agree"
+    assert facts["could not be measured (neither a pass nor a fault)"] == "switch_timing"
+    assert "another window" in facts["note"]
+    groove.report = {"segments": [[4, 4, "stems"], [4, 4, "stems"]], "phrase_ok": True}
+    assert "note" not in groove_build.bar_facts({"groove": groove, "checks": checks[1:]})
+
+
+def test_the_melody_fact_and_its_two_actions_reach_the_model():
+    from djai.lean import decide
+    song = _song(0.5)                                           # with drums of its own: no made-kick lines
+    edit = type("E", (), {"bpm": 120.0, "intro_bars": BARS})()
+    best = {"edit": edit, **_attempt(song, _groove()), "room": {"middle_db": -6.4, "after_db": -9.5, "limit_db": -13.4}}
+    facts = groove_build.song_facts(song, best, [])
+    assert facts["melody between the hits"].startswith("-6.4 dB before thinning, -9.5 dB now")
+    assert not any(k.startswith("made kick") for k in facts)
+    assert {"thin_melody_more", "thin_melody_less"} <= set(decide.DOES)
