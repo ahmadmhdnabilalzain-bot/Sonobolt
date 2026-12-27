@@ -91,6 +91,7 @@ def findings(receipt: dict) -> str:
     """What the checks and the booth say about the last score, as text."""
     lines = ["WHAT THE CHECK FOUND IN YOUR MIX"]
     lines += [f"- {x}" for x in _faults(receipt)] or ["- every check was judged and passed"]
+    lines += [f"- kicks: {c['why']}" for c in receipt.get("measured", []) if c["name"] == "kick_offset"]
     for note in receipt.get("differs", []):
         lines.append(f"- you should know: {note}")
     for s in receipt.get("scratches", []):
