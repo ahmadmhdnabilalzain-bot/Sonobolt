@@ -4,6 +4,51 @@ Study and design only; nothing here is built. Pool read: `claude/dj-senior-20261
 worked examples). Method: one reader gave each entry one control, the main one its "do" needs. Limits: nobody else has checked
 the sorting (DJAI-549 asks for that), an entry that needs several controls is counted once, sizes are estimates.
 
+## The instrument: decks, mixer, effects, turntable with crossfader (DJAI-554)
+
+Asked again without "you cannot touch decks", twice, he asked for the same booth written as curves, not a simulated controller:
+
+| Part | What it is for him |
+|---|---|
+| **Decks** | one lane per song on the beat grid: cue, start, end, loop, tempo, key |
+| **Mixer** | a channel strip per song: level fader, low, mid, high, high- and low-pass, stem levels |
+| **Effects** | echo, reverb, reverse swell, riser, roll |
+| **Turntable with crossfader** | a virtual record and fader as two curves: where the record is, how open the fader is |
+
+### Turntable and crossfader against `scratch.py`
+
+**He cannot write his own strokes today.** `scratch.curves` takes only pattern names (`TECHNIQUES`, repeated as `Part`). The chain
+under it (`scratch.render_curves`) takes **any** two curves, so the missing piece is the way in, not the sound.
+
+| His control | Verdict |
+|---|---|
+| Source, cue at the onset | engine only: `choose_sample` picks the word and the cue itself |
+| Grid: BPM, beat-1 offset, 1/64 and triplets | partly: BPM and 16ths scaled per pattern; no offset, no free positions |
+| Record position curve | **in the chain, not in his hands**: `render_curves` |
+| Stroke shape and holds | engine only: `Stroke.shape` (hand, motor, release, fall), fixed per pattern |
+| Speed readout, warning near 3x | partly: refuses over 5x (`curves`); no warning, nothing shown to him |
+| Fader open and close times, edge ramp | engine only: 2 ms ramp, one curve (`_fader`), times from the pattern |
+| Record lead before the fader | engine only: fixed 51 ms (`LEAD_S`), not per stroke |
+| Hand variation, seeded | missing (`curves` says so) |
+| Speed to level and tone | **done by the chain** (velocity output, band-limiting above 1x); he need not set it |
+| Release: motor or jog ramp | engine only: one fixed ramp, no choice of machine |
+| Backing level or mute per beat | engine only: one fixed dip (`mix.effects.scratch_bar`) |
+| Output level, true peak, mono, plot | partly: fixed level under the music; peak and plot not handed to him |
+
+**His written bar, rendered and measured** (96 BPM; chirps, stab, tear, released word; made by hand as curves and sent through
+`scratch.render_curves` on a synthetic noise "word"; nothing delivered, scratches stay closed for customers, DJAI-438):
+
+* Each of the five sounds starts 0.2 to 1.1 ms after the time he wrote. The two fader closes measured in the audio are silent
+  2 ms after the written time (the ramp). 12 of 14 written open and close times sit within 1.3 ms in the fader curve; the other
+  two have no edge because two openings touch.
+* Bar length exact (2.5000 s); fastest hand 2.6x.
+* **What he did not write and I had to add:** the lead for chirps and tear (without it the attack is played at standstill and
+  comes 12 to 15 ms late), and two silent moves to cue the record back between figures. The booth must do both and tell him.
+* Stroke ends were not measured in the audio; the position curve is what the chain read. Not heard; a synthetic sound, not a voice.
+* `scratch` tests: 231 passed.
+
+**Size to open it to him:** a curve format and its checks, about 250 lines with tests (estimate). Build only when scratching opens.
+
 ## Who decides today (DJAI-552): where a calculator decides and the DJ may only object
 
 | Step | Who decides | What he can do | Owner's or customer's limit, rightly in code |
