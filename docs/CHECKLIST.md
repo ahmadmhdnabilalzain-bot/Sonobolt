@@ -644,3 +644,9 @@ Includes track analysis.
 - [ ] DJAI-577 Owner, 27 Dec: feature list for Sonobolt answered; energy, mood, genre, vocal density, groove and likeness of songs reach the DJ's song list.
 - [ ] DJAI-578 Owner, 27 Dec: our own key finder, at least as good as Essentia, from published methods and without its code.
 - [ ] DJAI-579 Owner, 27 Dec: everything with a licence problem is replaced by our own version and deleted, once ours is at least as good in a test.
+- [ ] DJAI-580 Owner, 27 Dec: a paid stem separator is fine if our own takes long; offer with price per song first.
+- [ ] DJAI-581 Owner, 27 Dec: useful functions of the shared repositories are rebuilt as our own: sections, key, beats, effects, phrase transitions.
+- [ ] DJAI-582 Owner, 27 Dec: paying for stems is agreed; show service, checked price per song and handling of songs for the final yes.
+- [ ] DJAI-583 Owner, 27 Dec: he sends no more links; own research finds what is useful.
+- [ ] DJAI-584 Owner, 27 Dec: mixes are played, also offline, only inside the platform.
+- [ ] DJAI-585 Owner, 27 Dec: mixes do not leave, songs may go to the stem service; Terms and privacy text to be changed before launch.

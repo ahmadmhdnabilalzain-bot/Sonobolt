@@ -63,7 +63,7 @@ def whole_pool(competition: bool = False) -> str:
 
 def system(competition: bool = False) -> str:
     """What he has before him at every turn, whatever the songs."""
-    return "\n\n".join((knowledge.mentality(), whole_pool(competition), "THE BOOTH\n\n" + booth_score.__doc__.strip(),
+    return "\n\n".join((knowledge.mentality(), whole_pool(competition), "THE BOOTH\n\n" + booth_score.manual(),
                         "THE TURNTABLE (the \"spec\" of a scratch)\n\n" + turntable.__doc__.strip(), ANSWER))
 
 
