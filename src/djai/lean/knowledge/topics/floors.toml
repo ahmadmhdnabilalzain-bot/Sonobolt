@@ -27,7 +27,7 @@ basis = "vendor"
 source = "https://www.melodigging.com/genre/oyun-havasi and https://en.wikipedia.org/wiki/Karsilamas"
 styles = ["turkish"]
 limit = "A cut on the 1 between metres."
-own = "The advice for a mix, and its reason."
+own = "The advice never to blend with four, keeping nines side by side, the reason and the listening check."
 
 [[entry]]
 id = "floors.latin-in-blocks"
@@ -50,13 +50,13 @@ symptoms = ["off_beat", "too_full", "abrupt_change"]
 when = "A salsa meets another song."
 unless = ""
 do = "Use a short join or a clean cut at the end of a phrase, or an echo, at a natural place such as verse to chorus or an instrumental passage. Do not lay a drum loop over the clave. Reggaeton at half the tempo can carry it: a salsa near 180 BPM stands on a reggaeton at 90."
-because = "Two Latin DJ pages agree that salsa was recorded live and its tempo moves, so ordinary beatmatching often fails; one gives about 160 to 220 BPM. From or to bachata a cut or an echo is more reliable as well."
+because = "Two Latin DJ pages agree that salsa, much of it recorded live, can change tempo, so ordinary beatmatching does not always work; one puts it at about 160 to 220 BPM. That a loop hides the clave is our own reasoning."
 listen_for = "Do the dancers keep their count across the change?"
 basis = "practice"
 source = "https://djalevibes.com/en/differences-cles-salsa-bachata-reggaeton-mix-dj/ and https://latinvideoremix.com/%F0%9F%8E%B6-como-mezclar-salsa-como-un-dj-profesional-tecnicas-y-consejos-esenciales-para-djs-latinos/"
 styles = ["salsa", "bachata"]
 limit = "Under a salsa the added layer stays off the clave."
-own = "That a drum loop hides the clave."
+own = "Not laying a drum loop over the clave."
 
 [[entry]]
 id = "floors.egyptian-party"
@@ -64,13 +64,14 @@ stages = ["set", "genre"]
 symptoms = ["set_flat", "wrong_neighbour", "set_fatigue"]
 when = "A list with Egyptian pop, slow songs, shaabi and mahraganat."
 unless = "A single mahraganat song among other music: place it by energy."
-do = "A zaffa opens the dancing. Early the classic slow songs for the elders, then shaabi as the engine of the night, pop at its peaks, and mahraganat late."
-because = "One DJ page describes this order, an offer to customers; it plays mahraganat only when the family agrees."
-listen_for = "Is there still something wilder to come when the first mahraganat plays?"
+do = "The zaffa opens the reception. The great slow singers (tarab) come early for the seated elders, shaabi is the dance engine in the middle of the night, pop peaks and a mahraganat block come late. Ask the customer whether mahraganat is wanted."
+because = "A page of a DJ company that plays Egyptian weddings describes this order. It is an offer to customers, not a study."
+listen_for = "Did the elders get their tarab before the late blocks?"
 basis = "vendor"
 source = "https://djvirginia.com/egyptian-wedding-dj-northern-virginia/"
 styles = ["mahraganat", "shaabi"]
-own = "Using the order for a playlist."
+own = "Placing a single mahraganat song by energy, and using the order for a playlist."
+limit = "Nobody is asked about a song the customer put on the list: it plays (DJAI-539)."
 
 [[entry]]
 id = "floors.bachata-blends-with-bachata"
@@ -105,12 +106,13 @@ stages = ["set", "genre"]
 symptoms = ["set_flat", "wrong_neighbour", "abrupt_change"]
 when = "A list of Maghrebi music, such as malouf, chaabi and raï."
 unless = "Only a few such songs among other music: place them by energy and rhythm."
-do = "Let the tempo rise through the evening: malouf first, chaabi for the first shared dances, then raï to set the party going. With mixed company alternate blocks of 20 to 30 minutes with music everybody knows."
-because = "One French wedding DJ company describes this order: an offer to customers, not a study."
+do = "Put malouf at solemn moments or behind dinner, open the festivities with chaabi, let raï take over in the evening, and quicken the tempo as dinner turns into dancing. With mixed company alternate blocks of 20 to 30 minutes with music everybody knows."
+because = "One French DJ company that plays these weddings describes this order. It is an offer to customers, not a study."
 listen_for = "Is there a step up from each block to the next?"
 basis = "vendor"
 source = "https://djdadicool.com/playlist-mariage-oriental-2026/ and https://djdadicool.com/mariage-marocain-a-paris-animation-dj-chaabi-et-programme-musical/"
 styles = ["maghrebi"]
+own = "Placing a few such songs by energy and rhythm."
 
 [[entry]]
 id = "floors.line-dance-climbs"
@@ -124,4 +126,4 @@ listen_for = "Can the circle take in new people during the first song, and is it
 basis = "practice"
 source = "https://istanbul-davulzurna.com/blog/yorelere-gore-oyun-havalari and https://lasvegasdj.us/arab/ (search extract)"
 styles = ["dabke", "turkish"]
-own = "The phrase line."
+own = "The phrase line, and applying the order to dabke: only a search extract speaks of that."
