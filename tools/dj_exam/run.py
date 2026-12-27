@@ -1,6 +1,6 @@
 """The exam from the command line (``tools/dj_exam/README.md``).
 
-    python -m tools.dj_exam.run sit   --bank B --form A --arm pool --pool-rev REV --model ID --out OUT.json
+    python -m tools.dj_exam.run sit   --bank B --form A --arm pool --pool-rev REV --out OUT.json      (DJAI_MIND_MODEL)
     python -m tools.dj_exam.run phone --bank B --form A --out exam.html
     python -m tools.dj_exam.run score --bank B --form A OUT.json OTHER.json
 """
@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import tempfile
 from pathlib import Path
 
@@ -68,12 +69,13 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--form", required=True)
     parser.add_argument("--arm", choices=tuple(arms.ARMS))
     parser.add_argument("--pool-rev")
-    parser.add_argument("--model", help="the pinned full model id (DJAI-542); never an alias")
+    parser.add_argument("--model", default=os.environ.get("DJAI_MIND_MODEL"),
+                        help="the pinned full model id (DJAI-542), or DJAI_MIND_MODEL; never an alias")
     parser.add_argument("--out")
     args = parser.parse_args(argv)
     if args.step == "sit":
         if not (args.arm and args.pool_rev and args.model and args.out):
-            parser.error("sit needs --arm, --pool-rev, --model and --out")
+            parser.error("sit needs --arm, --pool-rev, --out and --model or DJAI_MIND_MODEL")
         sit(args)
     elif args.step == "phone":
         Path(args.out).write_text(phone.page(bank.load(args.bank), args.form), encoding="utf-8")

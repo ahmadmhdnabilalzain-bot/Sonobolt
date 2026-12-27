@@ -25,7 +25,9 @@ QUESTION = """A written DJ exam, closed book. Choose the one best answer.
 {material}
 JSON only: {{"choice":"A, B, C or D","cites":["ids of the knowledge entries the answer rests on, or none"]}}"""
 MATERIAL = """
-Your knowledge entries for this question (they may not cover it):
+Answer from the knowledge entries below only, and name in "cites" the ids the answer rests on. If they do not settle the
+question, still choose, and give "cites" as ["not in the pool"]. House rules or product limits found in an entry do not apply
+in this exam, only DJ craft.
 
 {text}
 """
@@ -60,7 +62,7 @@ def _answer(item: dict, ask: Ask, material: str, opened: list[str], requests: in
     data = _json(reply)
     letter = str(data.get("choice", "")).strip().upper()[:1]
     cites = data.get("cites")
-    cites = [c for c in cites if isinstance(c, str) and c != "none"] if isinstance(cites, list) else []
+    cites = [c for c in cites if isinstance(c, str) and c not in ("none", "not in the pool")] if isinstance(cites, list) else []
     return {"id": item["id"], "choice": LETTERS.index(letter) if letter and letter in LETTERS else None,
             "cites": cites, "opened": opened, "requests": requests + 1, "models": sorted({*models, model})}
 
@@ -109,7 +111,11 @@ def read_stream(lines: str, pinned: str) -> tuple[str, str]:
         raise WrongModel("not shown to be closed book")
     said = [e["message"] for e in events if e.get("type") == "assistant"]
     models = {m.get("model") for m in said}
-    if models != {pinned}:
+    end = next((e for e in events if e.get("type") == "result"), {})
+    used = end.get("modelUsage") or {}
+    if any(u.get("webSearchRequests") for u in used.values()):
+        raise WrongModel("a web request was made")
+    if models != {pinned} or set(used) != {pinned}:
         raise WrongModel("another model answered")
     return "".join(c.get("text", "") for m in said for c in m["content"] if c.get("type") == "text"), pinned
 
@@ -118,7 +124,7 @@ def cli_ask(pinned: str, timeout_s: float = 300) -> Ask:
     """Ask through the Claude CLI with no tools, servers, settings or files in reach. Uses the account's model quota."""
     command = ["claude", "-p", "--model", pinned, "--tools", "", "--strict-mcp-config", "--setting-sources", "",
                "--disable-slash-commands", "--no-session-persistence", "--output-format", "stream-json", "--verbose",
-               "--system-prompt", "You are sitting a written exam. Answer only from what you are given and already know."]
+               "--system-prompt", "You are sitting a written exam."]
 
     def ask(prompt: str) -> tuple[str, str]:
         with tempfile.TemporaryDirectory() as empty:

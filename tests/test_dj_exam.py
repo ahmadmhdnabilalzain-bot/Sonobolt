@@ -56,15 +56,16 @@ def test_pool_arm_opens_only_real_entries():
     assert score.support([got], {"A1": True})["right_from_pool"] == 1
 
 
-def stream(model="pinned-1", tools=()):
+def stream(model="pinned-1", tools=(), used=("pinned-1",), web=0):
     return "\n".join(json.dumps(e) for e in (
         {"type": "system", "subtype": "init", "tools": list(tools), "mcp_servers": []},
-        {"type": "assistant", "message": {"model": model, "content": [{"type": "text", "text": "hi"}]}}))
+        {"type": "assistant", "message": {"model": model, "content": [{"type": "text", "text": "hi"}]}},
+        {"type": "result", "modelUsage": {m: {"webSearchRequests": web} for m in used}}))
 
 
 def test_only_the_pinned_model_without_tools_counts():
     assert arms.read_stream(stream(), "pinned-1") == ("hi", "pinned-1")
-    for out in (stream("other"), stream(tools=["WebSearch"])):
+    for out in (stream("other"), stream(tools=["WebSearch"]), stream(used=("pinned-1", "other")), stream(web=1)):
         with pytest.raises(arms.WrongModel):
             arms.read_stream(out, "pinned-1")
 
