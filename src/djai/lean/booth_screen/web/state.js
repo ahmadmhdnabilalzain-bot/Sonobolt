@@ -134,12 +134,14 @@ export function record(s, t, hz = 200) {
 
 // What a deck shows besides its controls: how far its tempo and key are from the song's own, how far its beat is from
 // the mix's, and what the score does to it next.
-function facts(data, play, bar, bpm, time) {
+function facts(data, play, bar, bpm, deck) {
+  const { time } = deck;
+  const effect = deck.braking || (deck.stopped && 'stopped') || (deck.roll && 'roll') || (deck.gate && 'gate') || null;
   const song = data.songs[play.song];
   const each = play.time || 1;
   const tempo = (bpm / (song.bpm * each) - 1) * 100;
   let phase = null;
-  if (each === 1 && !play.reverse) {
+  if (each === 1 && !play.reverse && !effect) {
     const off = (time - song.beat0) * song.bpm / 60 - (bar - 1) * BEATS - (play.from - play.at) * BEATS;
     phase = (off - Math.round(off)) * 60 / bpm * 1000;
   }
@@ -156,7 +158,7 @@ function facts(data, play, bar, bpm, time) {
   for (const c of play.colour || []) if (c.at > bar) changes.push([c.at, c.kind]);
   changes.push([play.at + play.bars, 'end']);
   changes.sort((x, y) => x[0] - y[0]);
-  return { tempo, phase, next: { beats: Math.ceil((changes[0][0] - bar) * BEATS - 1e-6), what: changes[0][1] } };
+  return { tempo, phase, effect, next: { beats: Math.ceil((changes[0][0] - bar) * BEATS - 1e-6), what: changes[0][1] } };
 }
 
 export function stateAt(data, t) {
@@ -165,7 +167,7 @@ export function stateAt(data, t) {
   for (const play of data.plays) {
     if (bar >= play.at - 1e-9 && bar < play.at + play.bars - 1e-9) {
       const deck = channel(data, play, bar);
-      decks[play.deck] = { ...deck, ...facts(data, play, bar, bpm, deck.time) };
+      decks[play.deck] = { ...deck, ...facts(data, play, bar, bpm, deck) };
     }
   }
   let scratch = null;

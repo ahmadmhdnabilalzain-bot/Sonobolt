@@ -73,7 +73,7 @@ export function songList(data, table, panel) {
       const here = bar != null && bar >= s.start_bar && bar < s.end_bar;
       const title = `${s.label}${s.number ? ` ${s.number}` : ''} · bars ${s.start_bar + 1}-${s.end_bar}${s.certainty ? ` · ${s.certainty}` : ''}${s.camelot ? ` · ${s.camelot}` : ''}`;
       panel.appendChild(element('h3', title, here ? { class: 'now' } : {}));
-      if (!s.lines.length) panel.appendChild(element('p', 'words: not known', { class: 'mute' }));
+      if (!s.lines.length) panel.appendChild(element('p', s.unmatched ? 'sung, words not matched' : 'words: not known', { class: 'mute' }));
       for (const x of s.lines) {
         panel.appendChild(element('p', x.from === 'reference' ? x.text : `${x.text}  (heard)`, { dir: 'auto', class: x === line ? 'line now' : 'line' }));
       }

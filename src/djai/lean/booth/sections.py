@@ -45,6 +45,8 @@ LINE_PAUSE_S = 0.7           # without matched lyrics a line ends at a pause thi
 LINE_WORDS = 12
 PICKUP_BEAT = 3              # a first word on this beat or later may be a pickup into the next bar
 PHRASE_STEPS = 3             # ... which it is when drums and bass change this much more there (sheet steps)
+SUNG_WORDS = 3               # a section with this many words heard, or voice on this share of its beats, is sung
+SUNG_SHARE = 0.25
 
 
 def words_of(folder: str | Path) -> list[dict] | None:
@@ -79,19 +81,25 @@ def _lines(words: list[dict], timed: list[dict]) -> list[dict]:
     """Lines of heard words: cut where the matched lyric lines begin, or else at pauses."""
     words = sorted((w for w in words if str(w.get("word", "")).strip()), key=lambda w: w["start"])
     groups: list[tuple[list[dict], str]] = []
+    taken: set[int] = set()
     if timed:
         starts = [line["s"] for line in timed] + [float("inf")]
         for line, a, b in zip(timed, starts, starts[1:]):
-            inside = [w for w in words if a - 0.2 <= w["start"] < b - 0.2]
+            inside = [i for i, w in enumerate(words) if a - 0.2 <= w["start"] < b - 0.2]
             if inside:
-                groups.append((inside, "likely" if line.get("heard") else "unsure"))
-    else:
-        for w in words:
-            last = groups[-1][0] if groups else None
-            if last is None or w["start"] - last[-1]["end"] > LINE_PAUSE_S or len(last) >= LINE_WORDS:
-                groups.append(([w], "unsure"))
-            else:
-                last.append(w)
+                groups.append(([words[i] for i in inside], "likely" if line.get("heard") else "unsure"))
+                taken.update(inside)
+    rest: list[dict] = []
+    for i, w in enumerate(words):       # what no matched line covers (all of it without any): a line ends at a pause
+        if i in taken:
+            continue
+        if rest and (w["start"] - rest[-1]["end"] > LINE_PAUSE_S or len(rest) >= LINE_WORDS or i - 1 in taken):
+            groups.append((rest, "unsure"))
+            rest = []
+        rest.append(w)
+    if rest:
+        groups.append((rest, "unsure"))
+    groups.sort(key=lambda g: g[0][0]["start"])
     return [{"text": " ".join(str(w["word"]).strip() for w in g), "start_s": round(float(g[0]["start"]), 3),
              "end_s": round(float(g[-1]["end"]), 3), "certainty": sure, "from": "heard",
              "words": [{"w": str(w["word"]).strip(), "start_s": w["start"], "end_s": w["end"]} for w in g]}
@@ -192,7 +200,18 @@ def read(folder: str | Path) -> dict | None:
         a, b = max(a, 0), min(b, int(record["bars"]))
         if b > a:
             sections.append({**s, "start_bar": a, "end_bar": b, "lines": s.get("lines") or []})
-    return {**data, "sections": _gaps_joined(sections)}
+    sections = _gaps_joined(sections)
+    words = words_of(folder) or []
+    sheet_file = folder / "sheet.json"
+    sung = json.loads(sheet_file.read_text(encoding="utf-8")).get("sung") if sheet_file.is_file() else None
+    for s in sections:
+        if s["lines"]:
+            continue
+        a, b = _bar_s(record, s["start_bar"]), _bar_s(record, s["end_bar"])
+        beats = "".join((sung or [])[s["start_bar"]:s["end_bar"]])
+        if sum(a <= w["start"] < b for w in words) >= SUNG_WORDS or (beats and beats.count("x") >= SUNG_SHARE * len(beats)):
+            s.update(unmatched=True, certainty="unsure")        # singing with no words to show: never "sure"
+    return {**data, "sections": sections}
 
 
 def listed(folder: str | Path) -> list[dict]:
@@ -225,6 +244,8 @@ def text(folder: str | Path) -> str:
             head += f" ({'; '.join(s['why'])})"
         if s.get("first_word_s") is not None:
             head += f"; first word {_place(record, s['first_word_s'])}"
+        if s.get("unmatched"):
+            head += "; sung, words not matched"
         if s["gaps"]:
             head += "; gap " + ", ".join(f"bars {a + 1}-{b}" for a, b in s["gaps"])
         out.append(head)
