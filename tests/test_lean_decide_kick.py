@@ -139,12 +139,13 @@ def test_the_exam_says_the_owner_has_heard_only_when_told(monkeypatch, tmp_path,
 def test_the_facts_name_a_doubled_opening_an_unconfirmed_phrase_and_unjudged_checks():
     groove = _groove()
     groove.report = {"segments": [[0, 1, "open"], [0, 3, "open"], [0, 1, "open"], [0, 3, "lead"]], "phrase_ok": False}
-    checks = [type("C", (), {"name": n, "judged": j, "advisory": False})() for n, j in (("switch_timing", False),
-                                                                                       ("clicks", True))]
+    checks = [type("C", (), {"name": n, "judged": j, "passed": True, "advisory": False})()
+              for n, j in (("switch_timing", False), ("intro_phrase", True))]
     facts = groove_build.bar_facts({"groove": groove, "checks": checks})
     assert facts["the intro bars are made of song bars"].startswith("1, 1, 2, 3, 1, 1, 2, 3 (3 different bars in 8")
     assert "bar 1 played twice in a row" in facts["the intro bars are made of song bars"]
-    assert facts["phrase"].startswith("NOT confirmed") and facts["checks not judged, so not passed"] == "switch_timing"
+    assert "in step" in facts["phrase"] and facts["the loop stage's rougher phrase reading"] == "does not agree"
+    assert facts["could not be measured (neither a pass nor a fault)"] == "switch_timing"
     assert "another window" in facts["note"]
     groove.report = {"segments": [[4, 4, "stems"], [4, 4, "stems"]], "phrase_ok": True}
     assert "note" not in groove_build.bar_facts({"groove": groove, "checks": checks[1:]})

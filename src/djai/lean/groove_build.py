@@ -602,13 +602,22 @@ def bar_facts(best: dict) -> dict:
             + (f"; bar {', '.join(map(str, doubled))} played twice in a row" if doubled else "") + ")")
     elif groove.source == "beat":
         facts["the intro bars are"] = "a made beat, none of the song's bars"
-    if report.get("phrase_ok") is not None:
-        facts["phrase"] = "confirmed by the chords" if report["phrase_ok"] else "NOT confirmed: it may start on the wrong bar"
+    checks = {c.name: c for c in best.get("checks", ())}
+    built = checks.get("intro_phrase")               # the file's own check, calibrated; ``phrase_ok`` only ranks loops
+    loose = report.get("phrase_ok")
+    if built is not None and built.judged:
+        facts["phrase"] = ("the built intro's chords are in step with the song at the switch" if built.passed
+                           else "the built intro's chords are OUT of step with the song at the switch")
+    else:
+        facts["phrase"] = "not judged on the built intro"
+    if loose is not None:
+        facts["the loop stage's rougher phrase reading"] = "agrees" if loose else "does not agree"
     unjudged = [c.name for c in best.get("checks", ()) if not c.judged and not c.advisory]
     if unjudged:
-        facts["checks not judged, so not passed"] = ", ".join(unjudged)
-    if doubled or report.get("phrase_ok") is False:
-        facts["note"] = "a doubled bar or an unconfirmed phrase is a strong reason to try another window"
+        facts["could not be measured (neither a pass nor a fault)"] = ", ".join(unjudged)
+    out_of_step = not built.passed if built is not None and built.judged else loose is False
+    if doubled or out_of_step:
+        facts["note"] = "a doubled bar or a phrase out of step is a strong reason to try another window"
     return facts
 
 
