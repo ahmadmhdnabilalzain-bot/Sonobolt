@@ -15,6 +15,9 @@
         "echo_feedback": 0.55,                    # optional: 0 (one repeat) to 0.9 (long tail)
         "resonance": 0.8,                         # optional: of its hp and lp, 0.5 (flat) to 8 (whistles at the cutoff)
         "reverb_size": 0.7,                       # optional: 0 (small room) to 1 (hall)
+        "polarity": 1,                            # optional: -1 turns the waveform upside down
+        "fade_in_ms": 4, "fade_out_ms": 4,        # optional: length of the cut in and out, 1 to 30000 ms
+        "fade_shape": "linear",                   # optional: of those two: linear, equal_power, scurve, exp
         "brake": {"at": 15, "beats": 4},          # optional: the platter slows to a stop from mix bar 15, then silence
         "spinback": {"at": 15, "beats": 2},       # or: thrown backwards at 4 times speed, slowing to a stop
         "moves": {"drums": [[1, -60], [5, 0]], "level": [[13, 0], [17, -60]]}}],
@@ -24,7 +27,9 @@
      "stops": [[16.75, 17]]}                    # optional: where he means the music to stop or fall, at most 2 bars each
 
 ``moves``: control -> [[mix bar, value], ...]. Straight line between points, held before the first and after the last; two
-points on one bar are a jump. Controls: drums, bass, voice, melody, level, low, mid, high in dB (0 = as the song is, -60 =
+points on one bar are a jump. A point may say how the way to the next one goes, ``[bar, value, shape]``: "linear" (also when
+left out), "scurve" (eases out and in), "slow" (most of the change late), "fast" (most of it early), "hold" (stays, then
+jumps). Controls: drums, bass, voice, melody, level, low, mid, high in dB (0 = as the song is, -60 =
 off, at most +6); hp and lp in Hz (hp cuts what is below, lp what is above); echo and reverb = how much is sent, in dB.
 
 One part alone takes hp, lp, echo and reverb too, written ``part.control``: ``"voice.hp"``, ``"drums.reverb"``. A part's
@@ -62,8 +67,12 @@ STOPPERS = {"brake": 1.0, "spinback": -4.0}       # the record's speed as the ha
 STOP_BEATS = (0.5, 8.0)
 SHOT_KEYS = {"song", "part", "from", "beats", "at", "level", "why"}
 SHOT_BEATS, MAX_HITS = (0.125, 16.0), 64
+CURVES = ("linear", "scurve", "slow", "fast", "hold")
+FADE_SHAPES = ("linear", "equal_power", "scurve", "exp")
+FADE_MS = (1.0, 30000.0)
 KINDS = ("uplifter", "whoosh", "reverse_swell", "tonal_riser", "combo", "sucker", "roll", "downlifter")
-KEYS = {"id", "song", "from", "at", "bars", "loop", "key", "time", "reverse", "echo_beats", "moves", "why", *FX_FIELDS, *STOPPERS}
+KEYS = {"id", "song", "from", "at", "bars", "loop", "key", "time", "reverse", "echo_beats", "moves", "why", "polarity", "fade_in_ms", "fade_out_ms", "fade_shape",
+        *FX_FIELDS, *STOPPERS}
 
 
 def tempo_map(score: dict, rate: int) -> TempoMap:
@@ -145,6 +154,13 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
             for field, (low, high) in FX_FIELDS.items():
                 if field in p and not low <= float(p[field]) <= high:
                     bad.append(f"{name}: {field} is from {low:g} to {high:g}")
+            if p.get("polarity", 1) not in (1, -1):
+                bad.append(f"{name}: polarity is 1 or -1")
+            for field in ("fade_in_ms", "fade_out_ms"):
+                if field in p and not FADE_MS[0] <= float(p[field]) <= FADE_MS[1]:
+                    bad.append(f"{name}: {field} is from {FADE_MS[0]:g} to {FADE_MS[1]:g}")
+            if p.get("fade_shape", "linear") not in FADE_SHAPES:
+                bad.append(f"{name}: fade_shape is one of {', '.join(FADE_SHAPES)}")
             bad += [f"{name}: {m}" for m in _stopper(p, at, n)]
             lo, hi = stretch_of(p, song, tempo)
             worst = max(hi - 1, 1 - lo)
@@ -236,9 +252,11 @@ def _moves(moves: dict, at: float, n: float) -> list[str]:
         if name not in DB and name not in HZ:
             out.append(f"no control '{control}'; there are {', '.join((*DB, *HZ))}")
             continue
-        if not pts or any(len(p) != 2 for p in pts) or any(a[0] > b[0] for a, b in zip(pts, pts[1:])):
+        if not pts or any(len(p) not in (2, 3) for p in pts) or any(a[0] > b[0] for a, b in zip(pts, pts[1:])):
             out.append(f"{control}: points are [[bar, value], ...] in order")
             continue
+        if any(len(p) == 3 and p[2] not in CURVES for p in pts):
+            out.append(f"{control}: the shape of a point is one of {', '.join(CURVES)}")
         lo, hi = HZ.get(name, (-120.0, MAX_DB))
         if any(not lo <= float(p[1]) <= hi for p in pts):
             out.append(f"{control}: values from {lo:g} to {hi:g}")

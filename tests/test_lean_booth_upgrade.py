@@ -199,3 +199,40 @@ def test_a_shot_that_cannot_be_cut_is_refused_in_words(change, words):
     score = {**_score(), "shots": [{"song": "01", "part": "voice", "from": 1, "beats": 1, "at": [1], **change}]}
     refused, _ = engine.sc.check(score, {"01": _tones()}, RATE)
     assert refused and words in refused[0]
+
+
+def test_polarity_turns_the_waveform_over():
+    songs = {"01": _tones()}
+    one, other = _render(_score(), songs), _render(_score(polarity=-1), songs)
+    assert np.abs(one + other).max() < 1e-4 < np.abs(one).max()
+
+
+def test_a_cut_takes_the_length_and_shape_written():
+    songs = {"01": _tones()}
+    quick = _render(_score(bars=4, moves=VOICE_ONLY), songs)
+    level = {}
+    for shape in ("linear", "equal_power"):
+        out = _render(_score(bars=4, moves=VOICE_ONLY, fade_in_ms=4000, fade_out_ms=2000, fade_shape=shape), songs)
+        half = slice(2 * RATE - 500, 2 * RATE + 500)                    # half way up the fade in
+        level[shape] = _level(out[half], 1000) / _level(quick[half], 1000)
+        assert np.abs(out[5 * RATE:5 * RATE + 500]).max() == pytest.approx(np.abs(quick[5 * RATE:5 * RATE + 500]).max(), rel=0.02)
+        assert np.abs(out[-600:-500]).max() < 0.05 * np.abs(quick).max()
+    assert level["linear"] == pytest.approx(0.5, abs=0.02) and level["equal_power"] == pytest.approx(0.707, abs=0.02)
+
+
+@pytest.mark.parametrize("shape, half_way_db", [("linear", -15), ("slow", -7.5), ("fast", -22.5), ("hold", 0)])
+def test_a_move_goes_the_way_its_shape_says(shape, half_way_db):
+    songs = {"01": _tones()}
+    plain = _render(_score(moves=VOICE_ONLY), songs)
+    out = _render(_score(moves={**VOICE_ONLY, "level": [[3, 0, shape], [5, -30]]}), songs)
+    half = slice(3 * BAR - 500, 3 * BAR + 500)
+    assert _db(_level(out[half], 1000), _level(plain[half], 1000)) == pytest.approx(half_way_db, abs=0.5)
+    assert _db(_level(out[5 * BAR:6 * BAR], 1000), _level(plain[5 * BAR:6 * BAR], 1000)) == pytest.approx(-30, abs=0.5)
+
+
+@pytest.mark.parametrize("play, words", [({"polarity": 0}, "polarity is"), ({"fade_in_ms": 0}, "fade_in_ms is from"),
+                                         ({"fade_shape": "round"}, "fade_shape is one of"),
+                                         ({"moves": {"level": [[1, 0, "wavy"]]}}, "shape of a point")])
+def test_a_shape_that_does_not_exist_is_refused_in_words(play, words):
+    refused, _ = engine.sc.check(_score(**play), {"01": _tones()}, RATE)
+    assert refused and words in refused[0]

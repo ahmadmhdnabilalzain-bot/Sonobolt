@@ -31,6 +31,8 @@ ECHO_FEEDBACK, RESONANCE, REVERB_SIZE = 0.55, 0.8, 0.7        # when the play do
 SILENT_DB = -120.0          # what a control at "off" is held at
 # Rubber Band by part, the steadiest of four settings on 4 real songs, 27 December 2026: note starts more than 10 ms off
 # at 6 % fell from 9 to 5 % (bass) and from 14 to 4 % (voice). ``late_s`` fitted on test tones, within about 1 ms
+SHAPES = {"linear": lambda u: u, "scurve": lambda u: u * u * (3 - 2 * u), "slow": lambda u: u * u,      # of a move
+          "fast": lambda u: u * (2 - u)}
 KEYLOCK = {"bass": stretch.KeyLock("transients=mixed:window=short", 0.0177),
            "vocals": stretch.KeyLock("transients=crisp", 0.0328), "other": stretch.KeyLock("transients=crisp", 0.0328)}
 
@@ -51,13 +53,20 @@ def _lane(points, tempo: TempoMap, zero: int, hz: bool) -> Lane:
     """Points at places -> frames. A jump is a short ramp ending on the beat; Hz moves evenly in pitch, not in Hz."""
     jump = int(JUMP_S * tempo.rate)
     out: list[tuple[int, float]] = []
-    for k, (bar, v) in enumerate(points):
+    shape = "linear"            # of the way from the point before to this one
+    for k, (bar, v, *rest) in enumerate(points):
         f = sc.frame(tempo, bar) - zero
         if k + 1 < len(points) and points[k + 1][0] - bar < 1e-6:
             f -= jump
-        if hz and out and v != out[-1][1]:
+        if out and v != out[-1][1]:
             f0, v0 = out[-1]
-            out += [(int(f0 + (f - f0) * u), float(v0 * (v / v0) ** u)) for u in np.linspace(0, 1, 17)[1:-1]]
+            if shape == "hold":
+                out.append((max(f - jump, f0), v0))
+            elif hz or shape != "linear":
+                for u in np.linspace(0, 1, 17)[1:-1]:
+                    w = SHAPES[shape](u)
+                    out.append((int(f0 + (f - f0) * u), float(v0 * (v / v0) ** w if hz else v0 + (v - v0) * w)))
+        shape = rest[0] if rest else "linear"
         out.append((max(f, out[-1][0]) if out else f, float(v)))
     return Lane(out if hz else _off_is_silence(out, jump))
 
@@ -177,7 +186,7 @@ def _play(arr: Arrangement, play: dict, song: DeckSong, tempo: TempoMap, zero: i
     parted = any((sc.split_control(c)[0] or c) in PARTS for c in moves)
     lo, hi = sc.stretch_of(play, song, tempo)
     if play.get("key") or parted or hi - 1 > stretch.VARISPEED_MAX or 1 - lo > stretch.VARISPEED_MAX:
-        parts = {p: stem for p, stem in PARTS.items() if not all(v <= sc.OFF for _, v in moves.get(p, [[0, 0]]))}
+        parts = {p: stem for p, stem in PARTS.items() if not all(pt[1] <= sc.OFF for pt in moves.get(p, [[0, 0]]))}
     else:
         parts = {"mix": "mix"}
     lane = {c: _lane(v, tempo, zero, sc.split_control(c)[1] in sc.HZ) for c, v in moves.items()}
@@ -188,7 +197,9 @@ def _play(arr: Arrangement, play: dict, song: DeckSong, tempo: TempoMap, zero: i
     inserts += [Filter(c, lane[c], q=q, slope=24) for c in ("hp", "lp") if c in moves]
     bus = arr.bus(play["id"], inserts=inserts, fader=lane.get("level", 0.0))
     _sends(arr, bus, play, lane, "")
-    edge = Fade(int(EDGE_S * tempo.rate), "linear")
+    edge = Fade(int(EDGE_S * tempo.rate))
+    shape, sign = play.get("fade_shape", "linear"), int(play.get("polarity", 1))
+    ends = [int(float(play[k]) / 1000 * tempo.rate) if k in play else None for k in ("fade_in_ms", "fade_out_ms")]
     kind = next((k for k in sc.STOPPERS if k in play), None)
     halt = sc.frame(tempo, play[kind]["at"]) if kind else None
     for part, stem in parts.items():
@@ -199,11 +210,19 @@ def _play(arr: Arrangement, play: dict, song: DeckSong, tempo: TempoMap, zero: i
         clips = [(t0, frames if halt is None else min(frames, halt - t0), make) for t0, frames, make in passes]
         if kind:
             clips.append(_stopped(passes, halt, play[kind], sc.STOPPERS[kind], tempo, edge.frames))
-        for t0, frames, make in clips:
+        for i, (t0, frames, make) in enumerate(clips):
             if frames <= 0 or t0 - zero >= length or t0 - zero + frames <= 0:
                 continue
-            track.add(AudioClip(LazySource(make, frames, tempo.rate), t0 - zero, length=frames, gain_db=song.trim_db,
-                                fade_in=edge, fade_out=edge))
+            # the play's own fades are at its first and last cut; loop joins and the rest keep the short one
+            into, out = (Fade(min(n, frames), shape=shape) if n is not None and there else edge
+                         for n, there in zip(ends, (i == 0, i == len(clips) - 1)))
+            if kind and i == len(clips) - 1:      # the brake takes over from the same audio: straight fades add to one
+                into = Fade(edge.frames, shape="linear")
+            if kind and i == len(clips) - 2:
+                out = Fade(edge.frames, shape="linear")
+            source = make if sign > 0 else (lambda make=make: -make())
+            track.add(AudioClip(LazySource(source, frames, tempo.rate), t0 - zero, length=frames, gain_db=song.trim_db,
+                                fade_in=into, fade_out=out))
 
 
 def _effect(arr: Arrangement, k: int, e: dict, tempo: TempoMap, zero: int) -> None:
@@ -237,7 +256,7 @@ def _shot(arr: Arrangement, k: int, s: dict, song: DeckSong, tempo: TempoMap, ze
     n = int(round(float(s["beats"]) * 60.0 * song.rate / song.bpm))
     x = song.read(PARTS[s["part"]], a, a + n)
     track = arr.track(f"shot {k + 1}")
-    edge = Fade(int(EDGE_S * tempo.rate), "linear")
+    edge = Fade(int(EDGE_S * tempo.rate))
     for at in s["at"]:
         t0 = sc.frame(tempo, float(at)) - zero
         if t0 < length and t0 + n > 0:
