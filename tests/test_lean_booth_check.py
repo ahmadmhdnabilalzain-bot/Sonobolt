@@ -121,3 +121,23 @@ def test_a_bad_plan_is_refused():
         check.check_mix(mix, RATE, {**plan, "bars": [0]}, channels)
     with pytest.raises(ValueError):
         check.check_mix(mix, RATE, plan, {"1.bass": channels["1.bass"][:100]})
+
+
+def test_a_booth_score_is_checked_with_a_channel_a_deck(tmp_path):
+    from test_lean_booth import _song
+
+    from djai.lean.booth import check_score, engine
+
+    songs = {"01": _song(bars=24), "02": _song("02", 126.0, bars=24, tone=440.0)}
+    score = {"bars": 24, "tempo": [[1, 122]], "plays": [
+        {"id": "a", "song": "01", "from": 1, "at": 1, "bars": 16,
+         "moves": {"bass": [[11, 0], [11, -60]], "voice": [[9, 0], [9, -60]]}},
+        {"id": "b", "song": "02", "from": 1, "at": 9, "bars": 16,
+         "moves": {"bass": [[9, -60], [11, -60], [11, 0]], "voice": [[9, -60], [13, -60], [13, 0]]}}]}
+    rendered = engine.render(score, songs, cache=tmp_path)
+    plan, channels = check_score.plan_of(score, rendered)
+    assert sorted(channels) == ["1", "2"] and plan["joins"] == [{"from_bar": 9, "to_bar": 17}]
+    found = check_score.check_score(score, songs, rendered, cache=tmp_path)
+    assert [c.name for c in found if not (c.passed and c.judged)] == []
+    third = {"id": "c", "song": "01", "from": 1, "at": 26, "bars": 4}
+    assert check_score.plan_of({**score, "plays": [*score["plays"], third]}, rendered)[0]["decks"][2]["channel"] == "1"
