@@ -153,7 +153,7 @@ def _ear(*better, error=None):
     """A stand-in: answers in turn, then raises."""
     answers, prompts = list(better), []
 
-    def hear(wav, prompt):
+    def hear(wav, prompt, read):
         prompts.append(prompt)
         if not answers:
             raise M.NotHeard(error or "no more answers", 1)
@@ -280,13 +280,16 @@ def _think(pair, hear, **kw):
     return M.think(decks, hear=hear, clip=lambda a, b, shape, **k: np.zeros(RATE, np.float32), rate=RATE, **kw)
 
 
-def _says(*better):
+def _says(*better, ids=()):
     answers = list(better)
 
-    def hear(wav, prompt):
+    def hear(wav, prompt, read):
+        if read is M.read_named:
+            hear.consulted.append(prompt)
+            return {"ids": list(ids)}, 1
         hear.prompts.append(prompt)
         return {"version1": "x", "version2": "y", "better": answers.pop(0) if answers else 0}, 1
-    hear.prompts = []
+    hear.prompts, hear.consulted = [], []
     return hear
 
 
@@ -299,12 +302,12 @@ def test_a_winner_plays_and_every_step_is_written(pair):
     assert note["symptoms"].keys() == {"key_clash"} and note["candidates"][1] == "regular" and len(note["candidates"]) <= 3
     assert note["heard"][0]["answers"][0]["order"] == "champion first" and "key_clash" not in note["why"]
     assert note["entries"] and all(f"[{i}]" in hear.prompts[0] for i in note["entries"])
-    assert acct["dj_mind"]["requests"] == len(hear.prompts) <= 2 * M.MAX_REQUESTS_PER_JOIN
+    assert acct["dj_mind"]["requests"] == len(hear.prompts) + len(hear.consulted) <= 2 * M.MAX_REQUESTS_PER_JOIN
     assert len(shapes) == len(decks) - 1 == 2
 
 
 def test_without_an_ear_the_rulebooks_choices_stand_and_still_vary(pair):
-    def deaf(wav, prompt):
+    def deaf(wav, prompt, read):
         raise M.NotHeard("off")
     f = facts()
     first = rules.decide(f, rules.SetState(total_joins=2)).technique
@@ -368,3 +371,64 @@ def test_the_command_line_refuses_what_it_cannot_do(tmp_path, capsys, extra, sai
 
 def test_the_chooser_is_untouched():
     assert not hasattr(C, "dj_mind") and set(M.EXTRAS).isdisjoint(C.SHAPES)
+
+
+# --------------------------------------------------------------------------- the whole pool is in reach (DJAI-524)
+def _unreached():
+    """A mix entry that ``advice`` does not bring up for the join of ``_think``."""
+    got = set(M.advice({"key_clash": "x"})[0])
+    return next(e for e in knowledge.pool() if "mix" in e.stages and not e.styles and e.id not in got)
+
+
+@pytest.mark.parametrize("allowed", [(), ("scratch",)])
+def test_every_entry_of_the_stages_is_in_the_text_sent(pair, allowed):
+    hear = _says()
+    _think(pair, hear, allowed=allowed)
+    stages = {"mix", "effects", *allowed}
+    sent = hear.consulted[0]
+    listed = {line[1:line.index("]")] for line in sent.splitlines() if line.startswith("[")}
+    assert listed == {e.id for e in knowledge.pool() if stages & set(e.stages)}
+    assert "cut_phrase" not in sent and '"a":' not in sent and '"gap_pct"' in sent and len(hear.consulted) == 2
+
+
+def test_an_entry_look_up_misses_is_opened_when_named_and_reaches_the_comparison(pair):
+    missed = _unreached()
+    scratch = next(e for e in knowledge.pool() if e.stages == ("scratch",))
+    hear = _says(ids=[missed.id, "made.up", scratch.id])
+    _, _, acct = _think(pair, hear)
+    note = acct["dj_mind"]["joins"][0]
+    read = note["knowledge"]
+    assert read["opened"] == [missed.id] and read["invented"] == ["made.up"] and read["not_offered"] == [scratch.id]
+    assert read["named"] == [missed.id, "made.up", scratch.id] and read["offered"] > 150
+    assert note["entries"][0] == missed.id and f"Do: {missed.do}" in hear.prompts[0]
+
+
+def test_no_answer_about_the_list_falls_back_to_look_up(pair):
+    seen = []
+
+    def hear(wav, prompt, read):
+        if read is M.read_named:
+            raise M.NotHeard("HTTP 500", 1)
+        seen.append(prompt)
+        return {"version1": "x", "version2": "y", "better": 0}, 1
+    _, _, acct = _think(pair, hear)
+    note = acct["dj_mind"]["joins"][0]
+    assert note["knowledge"]["opened"] == [] and "look_up only" in note["knowledge"]["why"] and seen
+    assert note["entries"] == M.advice(note["symptoms"], styles=tuple(note["styles"]))[0]
+    assert acct["dj_mind"]["requests"] == len(seen) + 2
+
+
+def test_the_reading_of_the_list_counts_against_both_caps(pair, monkeypatch):
+    hear = _says()
+    _, _, acct = _think(pair, hear)
+    assert acct["dj_mind"]["requests"] == 10 and len(hear.prompts) == 8          # five a join
+    monkeypatch.setattr(M, "MAX_REQUESTS_PER_MIX", 7)
+    hear = _says()
+    _, _, acct = _think(pair, hear)
+    assert acct["dj_mind"]["requests"] <= 7 and len(hear.consulted) == 1
+
+
+@pytest.mark.parametrize("content", ['{"ids": "a"}', '{}'])
+def test_an_answer_without_a_list_of_ids_is_refused(content):
+    with pytest.raises(ValueError):
+        M.read_named({"choices": [{"message": {"content": content}}]})

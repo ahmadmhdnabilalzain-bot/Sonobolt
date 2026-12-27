@@ -2,13 +2,16 @@
 the best versions a listener prefers (DJAI-519, DJAI-501, DJAI-512, DJAI-513).
 
 ``think`` starts from the chooser's pick (``chooser.plan_transitions``), then walks the joins in order. For each it names the
-``symptoms`` its measured facts and refusals show, looks the pool up (``advice``) and lists the ``candidates``: the
+``symptoms`` its measured facts and refusals show and lists the ``candidates``. Where there is something to compare, the
+model is first given one line for every entry of the pool's stages (``knowledge.catalogue``) and names those that fit; they
+are opened and join what ``look_up`` finds (``advice``), so no entry is out of reach (DJAI-524). The candidates are: the
 rulebook's choice first, then the regular transition, the other techniques the rulebook did not refuse, and, only when the
 caller allows them, the loop roll, the word loop and the scratch. The best two or three are rendered around the join and put
 to the listening model two at a time, in both orders. A challenger plays only when it wins both times; a tie, no answer or an
 error keeps the rulebook's choice. Every step is written into the account.
 
-Limits: the symptoms are readings of the decks and the rulebook's thresholds, several of them first guesses. The pool's
+Limits: an entry the model names is its reading of one line, and nothing shows the choice was better for it.
+The symptoms are readings of the decks and the rulebook's thresholds, several of them first guesses. The pool's
 entries are advice in words, and most were not judged by the owner. The listening model is not a proven judge of transitions
 (``decide`` has the little that was measured, on intros). Asking both orders removes a plain position bias, not noise.
 Nothing here has been accepted by ear.
@@ -21,7 +24,7 @@ import logging
 import re
 import tempfile
 from collections.abc import Callable
-from dataclasses import replace
+from dataclasses import asdict, replace
 from pathlib import Path
 
 import numpy as np
@@ -37,8 +40,9 @@ log = logging.getLogger(__name__)
 EXTRAS = ("roll", "word_loop", "scratch")    # played only when the caller allows them; the owner approved none by ear (DJAI-438)
 EXTRA_SHAPES = {"regular": md.REGULAR, "roll": md.ROLL, "word_loop": md.WORD_LOOP, "scratch": md.SCRATCH}
 MAX_CANDIDATES = 3               # versions of one join that are compared
-MAX_REQUESTS_PER_JOIN = 4        # two comparisons, each asked in both orders
-MAX_REQUESTS_PER_MIX = 24
+MAX_REQUESTS_PER_JOIN = 5        # one reading of the pool's list, then two comparisons, each asked in both orders
+MAX_REQUESTS_PER_MIX = 30
+NAMED_LIMIT = 12                 # entries opened because the model named them
 LIMITS = {"mix": 6, "effects": 4, "scratch": 3}     # pool entries per stage
 LEAD_BARS = 4                    # bars of the leaving song rendered before the overlap, so the mixer has its usual run-up
 GAP_S = 1.5                      # silence between the two versions in one clip
@@ -55,6 +59,22 @@ to weigh and not a verdict:
 {advice}
 
 JSON only: {{"version1":"what you hear","version2":"what you hear","better":1 or 2 or 0,"why":"..."}}"""
+
+
+CONSULT = """You are a demanding club DJ preparing one transition between two songs. No audio is needed for this answer (the clip \
+attached is silent). Below are what is measured about the join, what the rulebook refused and why, the versions that can \
+be played, and one line for every entry of your knowledge. Name the ids of the entries that bear on this join, the most \
+important first, at most {limit}. Name only ids from the list.
+
+Measured: {facts}
+Songs: {songs}
+Refused: {refused}
+Versions: {versions}
+
+Knowledge:
+{catalogue}
+
+JSON only: {{"ids":["...", "..."]}}"""
 
 
 class NotHeard(RuntimeError):
@@ -97,12 +117,15 @@ def styles_of(decks) -> tuple[str, ...]:
     return tuple(sorted(names))
 
 
-def advice(found, *, styles=(), allowed=frozenset()) -> tuple[list[str], str]:
-    """``(entry ids, their text)`` for this join: the pool's mix and effects entries that bear on ``found``, its scratch entries
-    only when a scratch is allowed. With nothing found, each stage's strongest entries."""
-    stages = ["mix", "effects", *(["scratch"] if "scratch" in allowed else [])]
-    entries: dict[str, knowledge.Entry] = {}
-    for stage in stages:
+def stages_of(allowed=frozenset()) -> tuple[str, ...]:
+    return ("mix", "effects", *(("scratch",) if "scratch" in allowed else ()))
+
+
+def advice(found, *, styles=(), allowed=frozenset(), named=()) -> tuple[list[str], str]:
+    """``(entry ids, their text)`` for this join: the entries ``named``, then the pool's mix and effects entries that bear on
+    ``found``, its scratch entries only when a scratch is allowed. With nothing found, each stage's strongest entries."""
+    entries: dict[str, knowledge.Entry] = {e.id: e for e in named}
+    for stage in stages_of(allowed):
         for e in knowledge.look_up(stage, tuple(found), LIMITS[stage], styles=styles):
             entries.setdefault(e.id, e)
     return list(entries), knowledge.brief(list(entries.values()))
@@ -199,13 +222,21 @@ def read_answer(data: dict) -> dict:
     return answer
 
 
-def hear_gemini(wav: bytes, prompt: str) -> tuple[dict, int]:
+def read_named(data: dict) -> dict:
+    """The JSON of a reading of the list. ``ValueError`` without a list of ids."""
+    answer = json.loads(re.search(r"\{.*\}", data["choices"][0]["message"]["content"], re.S).group(0))
+    if not isinstance(answer.get("ids"), list):
+        raise ValueError("no list of ids")
+    return answer
+
+
+def hear_gemini(wav: bytes, prompt: str, read: Callable[[dict], dict] = read_answer) -> tuple[dict, int]:
     """``(answer, requests)``: one request to the listening model. ``ear_audit.ask_gemini`` decides whether audio may leave."""
     allowed, reason = ear_audit.sending_allowed()
     if not allowed:
         raise NotHeard(reason)
     try:
-        answer, usage = ear_audit.ask_gemini(ear_audit.MODEL, wav, prompt, tries=1, read=read_answer)
+        answer, usage = ear_audit.ask_gemini(ear_audit.MODEL, wav, prompt, tries=1, read=read)
     except ear_audit.EarUnavailable as exc:
         raise NotHeard(str(exc), 1) from exc
     return answer, int(usage.get("attempts", 1))
@@ -220,22 +251,27 @@ def pair_wav(first: np.ndarray, second: np.ndarray, rate: int) -> bytes:
 class _Listening:
     """The ear and its budget for one mix."""
 
-    def __init__(self, hear: Callable[[bytes, str], tuple[dict, int]], rate: int):
+    def __init__(self, hear: Callable[..., tuple[dict, int]], rate: int):
         self.hear, self.rate, self.sent, self.off = hear, rate, 0, ""
+
+    def ask(self, wav: bytes, prompt: str, read: Callable[[dict], dict]) -> dict:
+        """One question, counted. Raises ``NotHeard``."""
+        try:
+            answer, sent = self.hear(wav, prompt, read)
+        except NotHeard as exc:
+            self.sent += exc.requests
+            if not exc.requests:              # nothing may be sent at all: don't render any more of this mix
+                self.off = str(exc)
+            raise
+        self.sent += sent
+        return answer
 
     def compare(self, champion: np.ndarray, challenger: np.ndarray, prompt: str, log_: list) -> bool:
         """True when the challenger wins in both orders. Raises ``NotHeard``."""
         votes = []
         for swapped in (False, True):
             first, second = (challenger, champion) if swapped else (champion, challenger)
-            try:
-                answer, sent = self.hear(pair_wav(first, second, self.rate), prompt)
-            except NotHeard as exc:
-                self.sent += exc.requests
-                if not exc.requests:              # nothing may be sent at all: don't render any more of this mix
-                    self.off = str(exc)
-                raise
-            self.sent += sent
+            answer = self.ask(pair_wav(first, second, self.rate), prompt, read_answer)
             better = answer["better"]
             log_.append({"order": "challenger first" if swapped else "champion first", "better": better,
                          "version1": str(answer["version1"])[:200], "version2": str(answer["version2"])[:200],
@@ -248,7 +284,35 @@ def _measured(f: rules.JoinFacts, found: dict) -> str:
     return "; ".join(found.values()) or f"tempo gap {f.gap_pct:g} %, the next song enters {f.entry_db:+g} dB against the leaving one"
 
 
-def compare_by_ear(options: list[tuple[str, Shape]], clip: Callable[[Shape], np.ndarray], ear: _Listening, prompt: str) -> tuple[int, list, str]:
+def consult(ear: _Listening, f: rules.JoinFacts, songs: str, refused: list[dict], versions: list[str],
+            allowed=frozenset()) -> tuple[list, dict]:
+    """``(entries to open, the record)``: the model reads the whole list of the pool's stages and names what fits. No answer
+    opens nothing, and ``look_up``'s entries stand alone. No song name is sent."""
+    catalogue = knowledge.catalogue(*stages_of(allowed))
+    offered = {line[1:line.index("]")] for line in catalogue.splitlines() if line.startswith("[")}
+    record = {"offered": len(offered), "named": [], "opened": [], "invented": [], "not_offered": [], "why": ""}
+    if ear.off or ear.sent + 3 > MAX_REQUESTS_PER_MIX:       # no use without a comparison after it
+        record["why"] = f"not asked: {ear.off or 'the listening budget is spent'}"
+        return [], record
+    prompt = CONSULT.format(
+        limit=NAMED_LIMIT, songs=songs, versions=", ".join(versions), catalogue=catalogue,
+        facts=json.dumps({k: v for k, v in asdict(f).items() if k not in ("a", "b")}),
+        refused="; ".join(f"{r['technique']}: {rules.BY_ID[r['rule']].because}" for r in refused) or "nothing")
+    try:
+        answer = ear.ask(ear_audit.wav_bytes(np.zeros(ear.rate, np.float32), ear.rate, 0.0, 1.0), prompt, read_named)
+    except NotHeard as exc:
+        record["why"] = f"no answer, look_up only: {exc}"
+        return [], record
+    record["named"] = list(dict.fromkeys(str(i)[:80] for i in answer["ids"]))[:3 * NAMED_LIMIT]
+    found, record["invented"] = knowledge.entries(record["named"], limit=len(record["named"]))
+    record["not_offered"] = [e.id for e in found if e.id not in offered]
+    opened = [e for e in found if e.id in offered][:NAMED_LIMIT]
+    record["opened"] = [e.id for e in opened]
+    return opened, record
+
+
+def compare_by_ear(options: list[tuple[str, Shape]], clip: Callable[[Shape], np.ndarray], ear: _Listening, prompt: str,
+                   asked: int = 0) -> tuple[int, list, str]:
     """``(index of the version to play, what was heard, why)`` among ``options``, the first being the rulebook's choice.
     Each later version meets the winner so far. Any failure returns the rulebook's choice."""
     heard: list[dict] = []
@@ -257,7 +321,7 @@ def compare_by_ear(options: list[tuple[str, Shape]], clip: Callable[[Shape], np.
         return 0, heard, "only one version is possible here"
     if ear.off:
         return 0, heard, f"not heard: {ear.off}"
-    best, clips, asked = 0, {}, 0
+    best, clips = 0, {}
     try:
         for k in range(1, len(options)):
             if asked + 2 > MAX_REQUESTS_PER_JOIN or ear.sent + 2 > MAX_REQUESTS_PER_MIX:
@@ -281,7 +345,7 @@ def compare_by_ear(options: list[tuple[str, Shape]], clip: Callable[[Shape], np.
 
 
 # --------------------------------------------------------------------------- the set
-def think(decks: list[Deck], *, hear: Callable[[bytes, str], tuple[dict, int]] = hear_gemini, allowed=frozenset(),
+def think(decks: list[Deck], *, hear: Callable[..., tuple[dict, int]] = hear_gemini, allowed=frozenset(),
           rate: int = SAMPLE_RATE, overlap: int = 8, clip: Callable[..., np.ndarray] = join_clip,
           plan: Callable[..., tuple] | None = None, **chooser_args) -> tuple[list[Deck], list[Shape], dict]:
     """``(decks, shapes, account)`` in the shape of ``chooser.plan_transitions``, which it starts from. The account is the
@@ -331,18 +395,24 @@ def _one_join(row: dict, note: dict, k: int, a: Deck, b: Deck, shapes: list, pre
     refused = [{"technique": t, "rule": r} for t, r in decision.refused.items()]
     found = symptoms(f, refused)
     styles = styles_of((a, b))
-    ids, text = advice(found, styles=styles, allowed=allowed)
     used = {n: played.count(n) for n in set(played)}
     options = candidates(decision, f, a, b, allowed=allowed, used=used, last=played[-1] if played else None, bass_run=bass_run)
     chosen_shape = shapes[k]
     # a pitch the chooser applied to the incoming deck holds for every version of this join
     options = [(n, replace(s, semitones=chosen_shape.semitones, bed_harmony_out=chosen_shape.bed_harmony_out)
                 if chosen_shape.semitones else s) for n, s in options]
-    note.update(facts={x: facts[x] for x in ("gap_pct", "entry_db", "exit_line_clean", "b_has_line", "clash", "clash_trusted", "bed_coupling")},
+    named, read = [], {"offered": 0, "named": [], "opened": [], "invented": [], "not_offered": [], "why": "nothing to compare"}
+    before = ear.sent
+    if len(options) > 1:
+        songs = "; ".join(f"{side}: {d.bpm:g} BPM, key {d.info.get('camelot') or 'not known'}, kind {', '.join(styles_of((d,))) or 'not known'}"
+                          for side, d in (("leaving", a), ("next", b)))
+        named, read = consult(ear, f, songs, refused, [n for n, _ in options[:MAX_CANDIDATES]], allowed)
+    ids, text = advice(found, styles=styles, allowed=allowed, named=named)
+    note.update(knowledge=read, facts={x: facts[x] for x in ("gap_pct", "entry_db", "exit_line_clean", "b_has_line", "clash", "clash_trusted", "bed_coupling")},
                 symptoms=found, styles=list(styles), entries=ids, candidates=[n for n, _ in options[:MAX_CANDIDATES]],
                 also_possible=[n for n, _ in options[MAX_CANDIDATES:]], refused=refused)
     prompt = QUESTION.format(gap=GAP_S, measured=_measured(f, found), advice=text)
-    best, heard, why = compare_by_ear(options, lambda s: clip(a, b, s, rate=rate, overlap=overlap), ear, prompt)
+    best, heard, why = compare_by_ear(options, lambda s: clip(a, b, s, rate=rate, overlap=overlap), ear, prompt, ear.sent - before)
     name, shape = options[best]
     shapes[k] = shape
     note.update(heard=heard, choice=name, why=why)
