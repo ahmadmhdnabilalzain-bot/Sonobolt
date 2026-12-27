@@ -618,3 +618,4 @@ Includes track analysis.
 - [ ] DJAI-551 Owner, 27 Dec: the agent himself says what he needs from the engine (asked; matching with the engine open).
 - [ ] DJAI-552 Owner, 27 Dec: the DJ agent sorts the songs himself; the solver only checks.
 - [ ] DJAI-553 Owner, 27 Dec: no playlist for the agent until the owner is confident he is a senior DJ.
+- [ ] DJAI-554 Owner, 27 Dec: a mixer and a virtual turntable with fader for the agent, so that he can scratch.

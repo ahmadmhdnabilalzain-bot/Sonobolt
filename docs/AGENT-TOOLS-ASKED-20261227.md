@@ -166,3 +166,51 @@ Not worth a tool for playlist mixes:
 - Warm-up duty, whole-night planning and wedding schedules: these are choices of order, covered by the set plan, not tools.
 - Pitch correction and wide transposition: they harm known voices and maqam melodies, and one semitone is my limit.
 - Automatic ordering by key: key only settles a near tie between neighbours, so a key-sorting tool would lead me the wrong way.
+
+## Which instrument (second question, two runs)
+
+The first question said "you cannot touch decks", which kept him from asking for one; the owner noticed. Asked again without it: anything can be built, real time is not needed.
+
+### Run 1
+
+- **intros**: A timeline studio: sample-accurate multitrack arrangement with a bar/beat grid, stems, clip gain, automation curves, reverse, reverb and offline render, plus measurement of loudness, true peak and mono sum. *Why:* An intro is composition, not performance. I need to place the peak of an impact on beat 1, swell a reversed first word into the one, and compare versions. Playing it live on decks would add limits and no musical gain.
+- **transitions**: The same timeline, with two song lanes that behave like a DJ mixer: tempo-locked clips, stems, 3-band EQ, high- and low-pass filters, tempo-timed echo with a filtered return, loops, and one automation lane per control. *Why:* A transition is mostly a choice of place, then a few moves on phrase lines: bass swap, filter, echo out, cut. I want the mixer's vocabulary because those sounds suit the job, but written as curves against bars so I can check the middle of the overlap and move the join before changing the technique.
+- **scratching**: A virtual record and fader: a source sample read along a drawn position curve, multiplied by a separate fader curve, both locked to the beat grid. No platter picture or simulated MIDI controller. *Why:* A scratch is record position over time plus a fader. Pitch, turns and level all follow from the movement, so pitch-shift and volume effects on a clip cannot replace it. Writing the two curves directly gives me the real cause of the sound and lets me correct one stroke at a time.
+- **controls of the scratch instrument**:
+  - Source: file or stem, cue at the exact onset, in ms, 0.1 ms precision
+  - Grid: BPM to 0.01, beat 1 offset to 0.1 ms, positions in bars, beats and fractions down to 1/64 and triplets
+  - Record position: ms of source against ms of output, 0.1 ms precision, interpolated smoothly at audio rate
+  - Stroke shape: ease-in and ease-out per stroke, default minimum-jerk reach, with holds of 0 ms and up
+  - Speed readout: multiple of normal playback, signed, 0.01 precision, with a warning above about 3x
+  - Fader: open and close times to 0.1 ms, edge ramp 1 to 3 ms, sharp curve
+  - Record lead before fader opening: ms, default about 50, adjustable per stroke
+  - Hand variation: timing in ms and stroke length in percent, seeded and repeatable, applied to whole gestures and not to single samples
+  - Speed-to-level and speed-to-tone curves: dB against speed, silence at standstill, anti-aliasing when faster than normal
+  - Release: motor catch-up ramp in ms for vinyl, or a set ramp for jog wheel, one machine per performance
+  - Backing: level in dB and duck or mute per beat, 0.1 dB precision
+  - Output: level in dB, true peak in dBTP, mono check, plus a plot of position, speed, fader and waveform against the grid
+- **one scratch, written by him**: At 96 BPM a beat is 625 ms and a 16th is about 156 ms; the sample is a consonant-led word from the incoming song. Beat 1: two chirps, each pushing about 100 ms of record forward in a 16th with the fader closing around half way, then coming back with the turn hidden; the second pull-back finishes early and silently. Beat 2: one stab, with the record starting 50 ms before the beat, the fader opening on the beat as the word's attack arrives at about 2x speed, and closing 80 ms later; the rest of the beat is silent. Beat 3: a tear, forward 250 ms of record over an 8th, back a third of the way, a 40 ms stop, then back the rest, with the fader shutting just before the end so I can cue slightly ahead of the word. Beat 4: the word released at normal speed, its attack exactly on the beat, and the fader shuts on the next one, where the incoming song lands.
+- **a virtual controller?** No, not as my main instrument: jog wheels, pads and knobs translate hands into curves, and I can write the curves directly. I would keep its behaviour where it shapes the sound, such as the sharp fader, motor catch-up, gated cue pads and beat-locked loops.
+- **what could sound fake**: Scratches give themselves away with perfectly identical strokes, constant-speed movement with instant turns, a fader that cuts exactly on every grid line, full level at standstill, or a smeared stem as the source. Transitions and intros sound fake when every join has the same length and effect, when a stock riser leads to nothing, or when I trust the curves and nobody listens to the render.
+
+### Run 2
+
+- **intros**: A sample-accurate multitrack timeline with stems, a beat and phrase grid checked by ear, automation curves for level, filter and sends, and a small sampler for single words, chords and hits. *Why:* An intro is arrangement: what is heard first, what is held back, and what lands on the one. I need to place the peak of a sound, not its file start, on beat 1, and reverse, stretch or mute one element without touching the rest. Decks would only limit me to what two hands can start at once.
+- **transitions**: The same timeline, with two or more song lanes, a tempo map, and a DJ-style channel strip per lane: trim, three-band EQ with full kill, high-pass and low-pass filter, beat-timed echo and reverb sends, and level fader. Add loudness, true-peak and low-band meters, and a rendered preview of the join. *Why:* The place matters more than the technique: finished line, whole new voice, phrase start. A timeline shows both songs' phrases together and lets me move the join by a bar and compare versions. The channel strip stays because bass swaps, filter moves and echo-outs are good musical ideas, not because of the knobs.
+- **scratching**: A virtual record and fader written as two curves over time: record position and fader opening. A renderer reads the source sample along the position curve, so pitch, level and tone follow the speed of the hand. *Why:* A scratch is a movement, not an effect. Chopping and pitch-shifting clips on a timeline loses the bend at each turn, while a position curve produces it naturally. Two separate curves also let me control what makes a scratch readable: which turns are heard, which are hidden, and where the rests are.
+- **controls of the scratch instrument**:
+  - Source: one word or hit from either song, with clean stem choice, start and end set to 1 ms
+  - Cue point: position 0 at the exact onset, set to 0.1 ms, negative positions allowed for a run-up
+  - Record position: ms of source against time in beats, breakpoints to 1/960 beat and 0.1 ms of source
+  - Stroke shape: smooth reach, constant speed, release at normal speed, or full stop, chosen per segment
+  - Speed readout: multiple of normal playback, to 0.01x, with a warning above about 2.5x
+  - Fader: closed 0 to open 1, switch times to 1 ms, edge ramp 1 to 3 ms
+  - Hand-to-fader offset: record starts before the fader opens, default 50 ms, adjustable from 0 to 100 ms in 1 ms steps
+  - Human variation: small seeded differences in stroke length and timing, 0 to 15 ms, with accents locked to the grid
+  - Speed-to-level and speed-to-tone response: silence at standstill, band-limiting above normal speed, level in 0.1 dB steps
+  - Machine model: jog wheel or vinyl, with motor pull-up time in ms, one choice per performance
+  - Output: level in 0.1 dB steps, true-peak reading, high-pass in Hz, short echo send in beat values
+  - Backing view: kick, snare and vocal onsets on the same grid, so I can write into the gaps
+- **one scratch, written by him**: At 96 BPM a beat is 625 ms and a sixteenth about 156 ms. The source is a breathy one-word shout from the incoming song, shorter than one beat. Beat 1: two chirps. In each, the record goes forward 100 ms of source in one sixteenth and back in the next; the fader closes about half way forward, reopens just after the turn, and closes as the record reaches the start. Beat 2: nothing, so the backing snare speaks. Beat 3: a tear. Push forward 200 ms of source over an eighth with the fader open, pull back about 70 ms of source in 90 ms, stop dead for about 40 ms, then pull back the rest with the fader closing, ending 50 ms before the word's onset. Beat 4: the record is already moving at normal speed when the fader opens exactly on the beat, the whole word plays, and the fader shuts before the next downbeat, where the new song lands.
+- **a virtual controller?** No for intros and transitions, because jogs, pads and buttons would only be a detour to events I can place directly. For scratching I want just its physics, a record position and a sharp fader, plus cue points for juggles and tone play, without the picture of a controller around them.
+- **what could sound fake**: Perfectly equal strokes, instant speed changes, constant level at every speed, and a dense machine-gun pattern without rests would reveal that no hand was involved, as would smeared stems or a scratch word unrelated to either song. I judge from curves, meters and analysis rather than by ear in the room, so a person should listen to the render before it is called finished.
