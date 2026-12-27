@@ -34,6 +34,7 @@ from ..groove_types import Check
 
 SHAPES = ("hand", "motor", "release", "stop")
 LEAD_MS = 50.0            # the record starts this long before a note that would otherwise open on a standing record
+MAX_BEATS, MAX_MOVES = 64, 512      # sixteen bars; a longer phrase is a mistake, and would take the memory with it
 FAST = 3.0                # a speed worth a word to him
 MIN_RATE = 40000          # the cartridge's band needs it
 START_LIMIT_MS, FADER_LIMIT_MS, POSITION_LIMIT_MS, STEP_LIMIT = 5.0, 2.0, 2.0, 1.1
@@ -55,12 +56,16 @@ def _number(value, name: str) -> float:
 def _read(spec: dict, step: float) -> tuple[float, list[dict], list[tuple[float, float]]]:
     """``(beats, moves in seconds and source seconds, fader openings in seconds)``, checked."""
     beats = _number(spec.get("beats"), "beats")
-    if beats <= 0:
-        raise Refused("beats must be over 0", "format")
     end = beats * step
     moves = []
-    for i, m in enumerate(spec.get("moves") or []):
+    written = spec.get("moves") or []
+    openings = spec.get("fader") or []
+    if not all(isinstance(x, (list, tuple)) and len(x) <= MAX_MOVES for x in (written, openings)):
+        raise Refused(f"moves and fader must be lists of at most {MAX_MOVES}", "format")
+    for i, m in enumerate(written):
         where = f"move {i + 1}"
+        if not isinstance(m, dict):
+            raise Refused(f"{where} must be an object", "format")
         t = (_number(m.get("at"), f"{where} at") - 1.0) * step
         length = _number(m.get("beats"), f"{where} beats") * step
         a, b = _number(m.get("from_ms"), f"{where} from_ms") / 1000, _number(m.get("to_ms"), f"{where} to_ms") / 1000
@@ -77,7 +82,7 @@ def _read(spec: dict, step: float) -> tuple[float, list[dict], list[tuple[float,
     if not moves:
         raise Refused("no moves", "format")
     fader = []
-    for i, pair in enumerate(spec.get("fader") or []):
+    for i, pair in enumerate(openings):
         if not isinstance(pair, (list, tuple)) or len(pair) != 2:
             raise Refused(f"fader {i + 1} must be [open, close]", "format")
         a, b = ((_number(x, f"fader {i + 1}") - 1.0) * step for x in pair)
@@ -214,6 +219,8 @@ def _curves(moves: list[dict], fader: list, end_s: float, rate: int) -> S.Curves
 
 def _pattern(spec: dict, bpm: float, rate: int, differs: list[str]) -> tuple[S.Curves, dict]:
     name, beats = spec["pattern"], _number(spec.get("beats"), "beats")
+    if not isinstance(name, str):
+        raise Refused("pattern must be a name", "format")
     try:
         if name in S.PHRASES:
             parts = S.PHRASES[name]
@@ -294,11 +301,16 @@ def perform(spec: dict, audio: np.ndarray, rate: int, bpm: float) -> tuple[np.nd
                "previous": None}
     frames = 0
     try:
+        if not isinstance(spec, dict):
+            raise Refused("spec must be an object", "format")
         bpm = _number(bpm, "bpm")
         if not 40 <= bpm <= 250 or rate < MIN_RATE:
             raise Refused(f"bpm must be 40 to 250 and the rate at least {MIN_RATE}", "format")
         step = 60.0 / bpm
-        frames = int(round(_number(spec.get("beats"), "beats") * step * rate))
+        beats = _number(spec.get("beats"), "beats")
+        if not 0 < beats <= MAX_BEATS:
+            raise Refused(f"beats must be over 0 and at most {MAX_BEATS}", "format")
+        frames = int(round(beats * step * rate))
         audio = np.asarray(audio, np.float64)
         if audio.ndim != 2 or audio.shape[1] != 2 or not len(audio) or not np.isfinite(audio).all():
             raise Refused("audio must be (frames, 2) of finite samples", "format")
@@ -313,6 +325,8 @@ def perform(spec: dict, audio: np.ndarray, rate: int, bpm: float) -> tuple[np.nd
             beats, written, fader = _read(spec, step)
             human = float(np.clip(_number(spec.get("human", 0.0), "human"), 0.0, 1.0))
             seed = int(_number(spec.get("seed", 0), "seed"))
+            if not 0 <= seed < 2 ** 63:
+                raise Refused("seed must be 0 or more", "format")
             lead = float(np.clip(_number(spec.get("lead_ms", LEAD_MS), "lead_ms"), 0.0, 100.0)) / 1000
             written = [{**m, "written_a": m["a"], "written_b": m["b"], "written_t": m["t"], "written_end": m["t"] + m["T"]}
                        for m in written]
