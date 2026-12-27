@@ -63,6 +63,19 @@ basis = "owner"
 source = "DJAI-505 and DJAI-013"
 
 [[entry]]
+id = "intros.full-melody-under-a-chorus"
+stages = ["intro"]
+symptoms = ["too_full"]
+when = "An intro's melody would still be full with another song's chorus over it, after the usual thinning."
+unless = "The melody is the thing people know this song by and thinning more would hide it, or the song going out is bare there."
+do = "Judge this one song: thin its melody further, or some bands of it, by as much as it needs. Never remove it, and have it full again when the voice comes in. A level over the references is a fact to weigh, not a target."
+because = "A chorus is usually the fullest part of a song, so an intro full of melody leaves it no room. How much room is enough differs from song to song."
+listen_for = "Imagine a chorus on top: is there space between the melody's notes, and can the tune still be named?"
+basis = "owner"
+source = "DJAI-505, DJAI-531 and DJAI-533"
+cases = ["The usual strength had lowered it, and he still found it very full and hard to mix with any chorus: he asked for this one to be thinner."]
+
+[[entry]]
 id = "intros.eight-bars-then-voice"
 stages = ["intro"]
 symptoms = ["too_long", "voice_sudden", "instrumental_start", "cut_phrase"]
