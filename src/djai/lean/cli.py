@@ -132,6 +132,17 @@ def _ears() -> dict:
             **({"review": {"references": REFERENCES}} if REVIEW else {})}
 
 
+class HeldSong(ValueError):
+    """The build holds the song and wrote no deck: there is nothing to put in a mix."""
+
+
+def _held_reason(build: dict) -> str | None:
+    """Why this build may not go into a mix, or None. ``needs_words`` says so even in a record without ``deliver``."""
+    if build.get("deliver") != "hold" and build.get("status") != "needs_words":
+        return None
+    return build.get("deliver_reason") or build.get("reason") or "its build says hold"
+
+
 def _groove_deck(path: Path, work: Path, rec: dict) -> Deck:
     """The song's groove file as a deck: the one saved in ``work``/groove when it was made from this very recording, else
     built now from the stems of its analysis. Raises with the build's reason when the engine refuses the song."""
@@ -143,15 +154,54 @@ def _groove_deck(path: Path, work: Path, rec: dict) -> Deck:
     decided = heard if DECIDE else False
     if (saved is not None and digest and saved.info.get("source_sha256") == digest           # built the other way:
             and saved.info.get("decided", False) == decided and bool(saved.info.get("reviewed")) == REVIEW):     # again
+        build = saved.info.get("build") or {}
+        report = out / f"{path.stem}_qa.json"
+        if "deliver" not in build and report.is_file():       # a deck saved before the verdict was kept with it
+            build = {**build, **json.loads(report.read_text(encoding="utf-8"))}
+        if why := _held_reason(build):
+            saved.info["held"] = why
         return saved
     stems = {Path(p).parent for p in rec["stems"]["paths"].values()}
     if len(stems) != 1:
         raise ValueError(f"{path.name}: its stems are not in one folder")
     rep = groove_build.build_song(path, stems.pop(), out, deck=True, **_ears())
     if not rep.get("deck"):
+        if why := _held_reason(rep):
+            raise HeldSong(why)
         raise ValueError(f"{path.name}: no groove deck: {rep.get('reason') or '; '.join(rep.get('warnings') or [])}")
-    return groove_deck.annotate(folder, source_sha256=digest, build={"status": rep["status"], "reason": rep["reason"]},
+    verdict = {k: rep[k] for k in ("status", "reason", "deliver", "deliver_reason") if k in rep}
+    deck = groove_deck.annotate(folder, source_sha256=digest, build=verdict,
                                 **({"decided": decided} if DECIDE else {}), **({"reviewed": True} if REVIEW else {}))
+    if why := _held_reason(verdict):
+        deck.info["held"] = why
+    return deck
+
+
+def _screen_held(args) -> tuple[list[Path], list[dict]]:
+    """``(songs of the mix, held)``: a groove song its build holds is left out, unless ``--allow-held``. ``held`` names
+    each with the build's reason. Raises when fewer than two songs are left."""
+    if args.style != "groove":
+        return args.songs, []
+    songs, held = [], []
+    for s in args.songs:
+        try:
+            why, deck = build_deck(s, args.work / s.stem, last=False, style="groove")[0].info.get("held"), True
+        except HeldSong as exc:
+            why, deck = str(exc), False
+        put_in = deck and (not why or getattr(args, "allow_held", False))
+        if put_in:
+            songs.append(s)
+        if why:
+            held.append({"song": s.stem, "reason": why, "in_the_mix": put_in})
+    if len(songs) < 2 and any(not h["in_the_mix"] for h in held):
+        raise ValueError("no mix: fewer than two songs are left. " + " ".join(_held_line(h) for h in held))
+    return songs, held
+
+
+def _held_line(h: dict) -> str:
+    if h["in_the_mix"]:
+        return f"{h['song']}: its build holds it, put in anyway (--allow-held): {h['reason']}"
+    return f"{h['song']}: left out of the mix, its build holds it: {h['reason']}"
 
 
 def build_deck(path: Path, work: Path, *, last: bool, rate: int = SAMPLE_RATE,
@@ -423,6 +473,12 @@ def run_set(args) -> dict:
     """Client flow: analyse every song, plan the order, pick songs for the target
     duration, render with the standard transition and report."""
     args.out.mkdir(parents=True, exist_ok=True)
+    songs, held = _screen_held(args)                 # before the order is planned: a held song takes no place in it
+    args = argparse.Namespace(**{**vars(args), "songs": songs})
+    for end in ("start", "end"):
+        if getattr(args, end, None) in {h["song"] for h in held if not h["in_the_mix"]}:
+            log.warning("--%s names a held song: the set is ordered without it", end)
+            setattr(args, end, None)
     recs, profiles = {}, []
     for s in args.songs:
         recs[s.stem] = analyze(s, args.work / s.stem,
@@ -464,7 +520,7 @@ def run_set(args) -> dict:
     margs = argparse.Namespace(songs=songs, work=args.work, out=args.out,
                                overlap=getattr(args, "overlap", 8), style=args.style,
                                ceiling=getattr(args, "ceiling", None), mvsep_root=args.mvsep_root,
-                               revise=getattr(args, "revise", 0))
+                               revise=getattr(args, "revise", 0), held=held)
     if margs.revise:
         rep = revise_loop.revise_render(margs)
     else:
@@ -650,6 +706,9 @@ def main(argv=None) -> None:
                         help="djedit section data: WORK/<song>/structure.json when present (auto), "
                              "required (structure), or derived from analysis.json (analysis)")
     for sp in (m, st):
+        sp.add_argument("--allow-held", action="store_true",
+                        help="groove mixes only: put a song in although its build holds it (deliver \"hold\"); the "
+                             "report says so")
         sp.add_argument("--keep-scratch", action="store_true",
                         help="keep decks/, deck_signals/ and the *.npy signals. Without them a later `ears` run "
                              "hears less than the critic that ran at the end of the render")
@@ -933,6 +992,10 @@ def render_songs(args, overrides: dict | None = None, cache: dict | None = None)
     so decks whose build parameters did not change are not rebuilt."""
     overrides = overrides or {}
     args.out.mkdir(parents=True, exist_ok=True)
+    held = getattr(args, "held", None)          # set by ``run_set``, which screens before it orders
+    if held is None:
+        songs, held = _screen_held(args)
+        args = argparse.Namespace(**{**vars(args), "songs": songs})
     decks, recs = [], []
     deck_dir = args.out / "decks"
     deck_dir.mkdir(exist_ok=True)
@@ -1028,6 +1091,9 @@ def render_songs(args, overrides: dict | None = None, cache: dict | None = None)
         cut = cut_joins(decks, p, overlap=int(mixov.get("overlap", args.overlap)))
         rep["needs_attention"] = attention_lines(cut)
         rep["cut_joins"] = cut
+    if held:
+        rep["needs_attention"] = [*map(_held_line, held), *rep.get("needs_attention", [])]
+        rep["held_songs"] = held
     manifest = rep.setdefault("manifest", {})
     manifest["songs"] = [{"name": d.name, **song_versions(r)} for d, r in zip(decks, recs)]
     manifest.setdefault("settings", {}).update(style=args.style, sections=SECTIONS, overrides=overrides,
