@@ -10,8 +10,8 @@ do = "When the song's own opening does not match the verse, look first at its la
 because = "Two versions of one song: the one from another sound world was refused, the one from its own instrumental passage was accepted. A DJ lays the intro over another record to set up this song."
 listen_for = "Does bar 9 sound like the next bar of bars 1 to 8? The drums must carry through the switch."
 basis = "judgement"
-source = "DJAI-515, DJAI-511, DJAI-481 and DJAI-484"
-cases = ["Rejected: orchestral opening for four bars, then percussion with a riff, then voice over percussion alone. It passed every file check.", "Accepted for the same song: eight bars of its own instrumental passage, drums and melody together, then verse 1 on the bar line."]
+source = "DJAI-515, DJAI-511, DJAI-505, DJAI-481, DJAI-484 and docs/handover/2026-12-22.md"
+cases = ["Rejected: orchestra, then bare drums, then a dead stop. It passed every file check.", "Accepted for the same song: eight bars of its own instrumental passage, drums and melody together, then verse 1 on the bar line."]
 own = "The general rule and the reason; his rows judge one song. The last 8 bars of the song's own opening stay the first choice."
 
 [[entry]]
@@ -35,10 +35,11 @@ when = "The voice starts over the last bar of the opening's phrase, so the first
 unless = "The phrases really start with the voice."
 do = "Keep that last bar as the song has it and count the eight bars back from the phrase line, not from the voice. The first line's own start stays in that bar; any other voice goes."
 because = "Cutting the bar moves every phrase one bar early. The song's own lift then lands in the wrong place."
-listen_for = "Count 1-2-3-4 from bar 1: the change in the drums or chords must fall on 5 and on 9."
+listen_for = "Count from bar 1: a change in the drums or chords, where there is one, falls on bar 1, 5 or 9, never one bar off."
 basis = "owner"
-source = "DJAI-508, DJAI-507, DJAI-479 and DJAI-532"
-cases = ["Rejected with the bar cut off: 'something is off'. With the bar kept he called it better.", "Rejected: loops cut from the middle of a phrase, heard as not an eight-bar intro.", "Rejected: a three-bar opening with its first bar doubled, played twice, nearly without drums and bass."]
+source = "DJAI-508, DJAI-507, DJAI-479, DJAI-489 and DJAI-532"
+cases = ["Rejected with the bar cut off: 'something is off'. Preferred with the bar kept.", "Rejected: loops cut from the middle of a phrase, heard as not an eight-bar intro.", "Rejected: a three-bar opening with its first bar doubled, played twice, nearly without drums and bass."]
+own = "The count check, and why cutting the bar is wrong."
 
 [[entry]]
 id = "intros.keep-the-music"
@@ -50,8 +51,8 @@ do = "Keep the song's music in the intro, lowered where it is too full."
 because = "He preferred the beat with the song's own music under it. A bare beat could belong to any song."
 listen_for = "Is the song recognisable before the voice?"
 basis = "owner"
-source = "DJAI-486"
-own = "The exceptions, the reason, and using it for openings that are not nearly silent. He decided it for two songs."
+source = "DJAI-486 and DJAI-505"
+own = "The exceptions, using it for openings that are not nearly silent, and the reason that a bare beat could belong to any song. He decided it for two songs."
 
 [[entry]]
 id = "intros.melody-leaves-room"
@@ -78,6 +79,7 @@ listen_for = "Imagine a chorus on top: is there space between the melody's notes
 basis = "owner"
 source = "DJAI-505, DJAI-531 and DJAI-533"
 cases = ["The usual strength had lowered it, and he still found it very full and hard to mix with any chorus: he asked for this one to be thinner."]
+own = "The exceptions: a melody people know the song by, and a bare outgoing song."
 
 [[entry]]
 id = "intros.eight-bars-then-voice"
