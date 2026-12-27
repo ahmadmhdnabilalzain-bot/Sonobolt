@@ -155,3 +155,14 @@ Agreed rule: the changed words are checked against the second reader's wording; 
 | showcase.three-genres | fits has no fact for the DMC Open format, so any 10 to 16 minute set of one or two genres matches. |
 | set.peaks-in-a-row | 'The teacher' has no referent; the cited page is a club DJ's article. |
 | mix.dirty-loop | 'a way that does not overlap it' departs from the regular join only if a safety rule refuses the blend (not said), and filter_fade is not clearly such a way. |
+
+## Final: all sections closed (commit 9a9451c)
+
+The last nine reopened entries were corrected and checked: all pass. Effects, sets, vocals, groove and genres are closed, so all 15 topics and the worked examples are closed. Head `698d622` holds the same knowledge files as `9a9451c`; there the pool loads with 354 entries and 40 examples, and `tests/test_lean_knowledge.py` gives 46 passed.
+
+What "closed" does and does not mean:
+
+- Under the agreed rule, later checks covered changed words only; small points are listed above and were not all corrected.
+- 35 entries are marked in `own` as starting with "All": no source read supports their advice.
+- Some pages were read by the writer and refused to the second reader (mdpi.com, sites.ualberta.ca, djmag.com); the entries resting on them say so in `own` or rest on a second page.
+- Verdicts are readers' judgement of texts. Nothing here was measured or heard.
