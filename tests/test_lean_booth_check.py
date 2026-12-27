@@ -71,6 +71,11 @@ def _run(mix, plan, channels):
     return {c.name: c for c in check.check_mix(mix, RATE, plan, channels)}
 
 
+def _one(name, mix, plan, channels):
+    """Only the check a fault is planted for: the clean control runs them all."""
+    return getattr(check, f"check_{name}")(check._Mix(mix, RATE, plan, channels))
+
+
 def test_the_clean_mix_passes_every_check():
     found = _run(*_mix())
     assert [c.name for c in found.values() if not (c.passed and c.judged)] == []
@@ -84,14 +89,14 @@ def test_the_clean_mix_passes_every_check():
     ({"semitones": 1}, "key_clash"),
     ({"voice1_to": 13}, "word_cut")])
 def test_a_planted_fault_of_the_decks_is_caught(faults, name):
-    got = _run(*_mix(**faults))[name]
+    got = _one(name, *_mix(**faults))
     assert got.judged and not got.passed and got.bar is not None
 
 
 def test_hits_off_the_grid_are_caught():
     mix, plan, channels = _mix()
     plan["bars"] = [b + int(0.03 * RATE) for b in plan["bars"]]
-    assert not _run(mix, plan, channels)["grid"].passed
+    assert not _one("grid", mix, plan, channels).passed
 
 
 @pytest.mark.parametrize("name, spoil", [
@@ -103,7 +108,7 @@ def test_hits_off_the_grid_are_caught():
 def test_a_planted_fault_of_the_finished_audio_is_caught(name, spoil):
     mix, plan, channels = _mix()
     spoil(mix)
-    got = _run(mix, plan, channels)[name]
+    got = _one(name, mix, plan, channels)
     assert got.judged and not got.passed
 
 
