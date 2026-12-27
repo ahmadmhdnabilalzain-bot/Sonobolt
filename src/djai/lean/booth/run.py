@@ -54,7 +54,7 @@ def write_audio(audio: np.ndarray, rate: int, out: Path) -> Check:
 
 
 def load_songs(score: dict, songs_dir: Path) -> dict:
-    wanted = {p.get("song") for p in score.get("plays", [])} | {s.get("song") for s in score.get("scratches", [])}
+    wanted = {p.get("song") for p in score.get("plays", [])} | {s.get("song") for s in (*score.get("scratches", []), *score.get("shots", []))}
     return {no: deck_song.load(songs_dir / no) for no in sorted(x for x in wanted if isinstance(x, str))
             if (songs_dir / no / "song.json").is_file()}
 

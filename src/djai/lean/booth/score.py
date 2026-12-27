@@ -20,6 +20,7 @@
         "moves": {"drums": [[1, -60], [5, 0]], "level": [[13, 0], [17, -60]]}}],
      "scratches": [{"at": 15, "song": "02", "part": "voice", "cue_bar": 21.5, "level": 0, "spec": {...}}],   # see turntable
      "effects": [{"at": 17, "kind": "uplifter", "beats": 8, "level": -6}],
+     "shots": [{"song": "02", "part": "drums", "from": 9.25, "beats": 1, "at": [8.75, 16.75], "level": 0}],
      "stops": [[16.75, 17]]}                    # optional: where he means the music to stop or fall, at most 2 bars each
 
 ``moves``: control -> [[mix bar, value], ...]. Straight line between points, held before the first and after the last; two
@@ -34,6 +35,11 @@ echo or reverb is fed by the part itself, after its own level move and before th
 this play afterwards, and filters and echoes hear the slowing record. A spinback plays back what this play has already
 played, twice its own length, so it cannot come sooner than that after the play starts. Put the silence in ``stops`` if it
 is meant.
+
+``shots``: a piece cut out of a song (``from`` a song bar, ``beats`` long, 0.125 to 16) and hit on each mix bar in ``at``,
+over whatever plays: a kick, a stab, a word, a whole phrase. It runs at the song's own speed and pitch, needs no play of that
+song, and goes past every channel control. Do not take an MC's shout (the owner's rule, DJAI-155): the booth cannot hear
+what a piece says, so that choice is yours.
 """
 from __future__ import annotations
 
@@ -54,6 +60,8 @@ PITCH_SAY = 0.005                           # under stretch.VARISPEED_MAX the pi
 MAX_STOP = 2.0                              # bars
 STOPPERS = {"brake": 1.0, "spinback": -4.0}       # the record's speed as the hand takes it; both slow to 0 in a straight line
 STOP_BEATS = (0.5, 8.0)
+SHOT_KEYS = {"song", "part", "from", "beats", "at", "level", "why"}
+SHOT_BEATS, MAX_HITS = (0.125, 16.0), 64
 KINDS = ("uplifter", "whoosh", "reverse_swell", "tonal_riser", "combo", "sucker", "roll", "downlifter")
 KEYS = {"id", "song", "from", "at", "bars", "loop", "key", "time", "reverse", "echo_beats", "moves", "why", *FX_FIELDS, *STOPPERS}
 
@@ -157,6 +165,15 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
     for s in score.get("scratches", []):
         if s.get("song") not in songs or s.get("part") not in PARTS or not {"at", "cue_bar", "spec"} <= set(s):
             bad.append(f"scratch at {s.get('at')}: needs at, song, part ({', '.join(PARTS)}), cue_bar and spec")
+    for k, s in enumerate(score.get("shots", [])):
+        bad += [f"shot {k + 1}: {m}" for m in _shot(s, songs, bars)]
+        try:
+            song = songs[s["song"]]
+            off = max(abs(_line([(float(b), float(v)) for b, v in pts], float(at)) / song.bpm - 1) for at in s["at"])
+            if float(s["beats"]) > 1 and off > PITCH_SAY:
+                say.append(f"shot {k + 1}: it runs at {song.bpm:g} BPM, {100 * off:.1f} % off the mix, so it drifts off the beat")
+        except (KeyError, TypeError, ValueError):
+            pass                     # refused above
     for stop in score.get("stops", []):
         try:
             a, b = (float(v) for v in stop)
@@ -166,6 +183,29 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
         if not ok:
             bad.append(f"stop {stop}: [from bar, to bar] inside the mix, at most {MAX_STOP:g} bars")
     return bad, say
+
+
+def _shot(s: dict, songs: dict, bars: float) -> list[str]:
+    try:
+        if extra := set(s) - SHOT_KEYS:
+            return [f"unknown {sorted(extra)}"]
+        song = songs.get(s["song"])
+        if song is None:
+            return [f"no song {s['song']}"]
+        if s["part"] not in PARTS:
+            return [f"part is one of {', '.join(PARTS)}"]
+        start, beats, hits = float(s["from"]), float(s["beats"]), [float(a) for a in s["at"]]
+        if not SHOT_BEATS[0] <= beats <= SHOT_BEATS[1]:
+            return [f"beats from {SHOT_BEATS[0]:g} to {SHOT_BEATS[1]:g}"]
+        if start < 1 or start + beats / BEATS > song.bars + 1 + 1e-6:
+            return [f"song {s['song']} has bars 1 to {song.bars}"]
+        if not 1 <= len(hits) <= MAX_HITS or not all(1 <= a < bars + 1 for a in hits):
+            return [f"at is a list of 1 to {MAX_HITS} mix bars inside the mix"]
+        if not -60 <= float(s.get("level", 0)) <= MAX_DB:
+            return [f"level from -60 to {MAX_DB:g}"]
+    except (KeyError, TypeError, ValueError) as exc:
+        return [f"needs song, part, from, beats and at ({type(exc).__name__} {exc})"]
+    return []
 
 
 def _stopper(play: dict, at: float, n: float) -> list[str]:

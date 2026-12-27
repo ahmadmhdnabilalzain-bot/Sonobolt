@@ -179,3 +179,23 @@ def test_a_brake_or_spinback_takes_the_whole_deck_and_then_it_is_silent(kind, ha
 def test_a_brake_that_cannot_be_played_is_refused_in_words(play, words):
     refused, _ = engine.sc.check(_score(**play), {"01": _tones()}, RATE)
     assert refused and words in refused[0]
+
+
+def test_a_shot_from_a_song_is_hit_on_each_bar_it_is_written_on():
+    songs = {"01": _tones(), "03": _burst()}
+    score = _score(moves={p: [[1, -60]] for p in ("drums", "bass", "voice", "melody")})
+    score["shots"] = [{"song": "03", "part": "voice", "from": 1, "beats": 0.5, "at": [2, 4.5]}]
+    out = _render(score, songs)
+    loud = np.abs(out).max(1) > 0.05
+    onsets = np.flatnonzero(loud[1:] & ~loud[:-1])
+    starts = [onsets[0], onsets[onsets > onsets[0] + RATE][0]]
+    assert all(abs(at - want) < 15 * MS for at, want in zip(starts, (BAR, 3.5 * BAR)))
+    assert np.abs(out[2 * BAR:3 * BAR]).max() < 1e-6
+
+
+@pytest.mark.parametrize("change, words", [({"part": "mc"}, "part is one of"), ({"beats": 64}, "beats from"),
+                                           ({"from": 40}, "has bars"), ({"at": [99]}, "inside the mix")])
+def test_a_shot_that_cannot_be_cut_is_refused_in_words(change, words):
+    score = {**_score(), "shots": [{"song": "01", "part": "voice", "from": 1, "beats": 1, "at": [1], **change}]}
+    refused, _ = engine.sc.check(score, {"01": _tones()}, RATE)
+    assert refused and words in refused[0]

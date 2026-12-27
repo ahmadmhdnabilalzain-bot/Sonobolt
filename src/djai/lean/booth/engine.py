@@ -231,6 +231,19 @@ def _scratch(arr: Arrangement, k: int, s: dict, song: DeckSong, tempo: TempoMap,
     return {"scratch": k + 1, "at": at, **receipt}
 
 
+def _shot(arr: Arrangement, k: int, s: dict, song: DeckSong, tempo: TempoMap, zero: int, length: int) -> None:
+    """A piece of a song at its own speed, hit on every mix bar of ``at``."""
+    a = int(round(song.at(float(s["from"]))))
+    n = int(round(float(s["beats"]) * 60.0 * song.rate / song.bpm))
+    x = song.read(PARTS[s["part"]], a, a + n)
+    track = arr.track(f"shot {k + 1}")
+    edge = Fade(int(EDGE_S * tempo.rate), "linear")
+    for at in s["at"]:
+        t0 = sc.frame(tempo, float(at)) - zero
+        if t0 < length and t0 + n > 0:
+            track.add(AudioClip(x, t0, length=n, gain_db=song.trim_db + float(s.get("level", 0)), fade_in=edge, fade_out=edge))
+
+
 def render(score: dict, songs: dict[str, DeckSong], first: float = 1, last: float | None = None, *, cache: Path | None = None,
            only: set[str] | None = None, limit: bool = True) -> Rendered:
     """Mix bars ``first`` up to ``last`` (not included; None: the end). ``only``: ids of the plays to sound, for measuring."""
@@ -255,6 +268,8 @@ def render(score: dict, songs: dict[str, DeckSong], first: float = 1, last: floa
         for k, e in enumerate(score.get("effects", [])):
             if first <= e["at"] + e["beats"] / BEATS and e["at"] - e["beats"] / BEATS < last:
                 _effect(arr, k, e, tempo, zero)
+        for k, s in enumerate(score.get("shots", [])):
+            _shot(arr, k, s, songs[s["song"]], tempo, zero, end - zero)
         for k, s in enumerate(score.get("scratches", [])):
             if first <= s["at"] < last:
                 receipts.append(_scratch(arr, k, s, songs[s["song"]], tempo, zero))
