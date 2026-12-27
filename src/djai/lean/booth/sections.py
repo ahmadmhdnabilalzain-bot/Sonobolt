@@ -1,0 +1,253 @@
+"""Sections and words of a booth song: ``structure.json`` in the song folder, and what the DJ and the screen read from it
+(DJAI-565, 569).
+
+The file, version 2 (times are seconds of the song folder's audio; bars are counted from 0, ``end_bar`` is the first bar
+after)::
+
+    {"version": 2, "audio_s": float,
+     "song": {"title", "artist", "album", "edition", "certainty", "sources": [str]},        # any of them may be null
+     "sections": [{"label": "intro|verse|prechorus|chorus|bridge|instrumental|outro|other", "number": 1,
+                   "start_bar": int, "end_bar": int,              # the phrase, as counted when the file was written
+                   "start_s": float, "end_s": float,              # the phrase again in seconds: this is what is read
+                   "first_word_s": float | null,                  # may be a pickup before start_s
+                   "certainty": "sure|likely|unsure", "why": [str], "camelot": str (optional),
+                   "lines": [{"text", "start_s", "end_s", "certainty", "from": "reference|heard",
+                              "words": [{"w", "start_s", "end_s"}]}]}],
+     "warnings": [str]}
+
+``read`` takes the bars from ``start_s`` and ``end_s`` and the grid in ``song.json``, so a grid that was put right
+(``deck.fix``) needs no new file. Whoever makes the file may be replaced; this module is the one reader of it.
+
+``build`` makes it from today's ``song_map`` and ``words.json`` (``[{"start", "end", "word", "p"}]`` or ``{"words": ...}``)::
+
+    python -m djai.lean.booth.sections SONG_FOLDER [--title T --artist A]
+
+Limits of ``build``: the words are a transcription ("heard"), not published lyrics, and may be wrong; the names of the
+sections rest on repeated words; a phrase bar is moved off the first word's bar only where the drum and bass levels of
+``sheet.json`` say so. No certainty here is a probability.
+"""
+from __future__ import annotations
+
+import json
+import tempfile
+from pathlib import Path
+
+from .. import audio_io
+from . import song as deck_song
+from .song import BEATS
+
+VERSION = 2
+NAME = "structure.json"
+LABELS = ("intro", "verse", "prechorus", "chorus", "bridge", "instrumental", "outro", "other")
+SURE = {"high": "sure", "medium": "likely", "low": "unsure"}
+GAP_BARS = 2                 # an instrumental this short inside or after a sung section is a gap of that section
+LINE_PAUSE_S = 0.7           # without matched lyrics a line ends at a pause this long
+LINE_WORDS = 12
+PICKUP_BEAT = 3              # a first word on this beat or later may be a pickup into the next bar
+PHRASE_STEPS = 3             # ... which it is when drums and bass change this much more there (sheet steps)
+
+
+def words_of(folder: str | Path) -> list[dict] | None:
+    path = Path(folder) / "words.json"
+    if not path.is_file():
+        return None
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return data["words"] if isinstance(data, dict) else data
+
+
+def _bar_s(record: dict, bar: float) -> float:
+    return record["beat0"] / 44100 + bar * BEATS * 60.0 / record["bpm"]
+
+
+def _bar_of(record: dict, t: float) -> float:
+    return (t - record["beat0"] / 44100) * record["bpm"] / 60.0 / BEATS
+
+
+def _phrase_bar(record: dict, steps: dict | None, start: int, first: float | None) -> int:
+    """``start``, or the bar after it where the first word is a pickup and the drums and bass change there."""
+    if steps is None or first is None or int(_bar_of(record, first)) != start or \
+            (_bar_of(record, first) - start) * BEATS < PICKUP_BEAT - 1:
+        return start
+
+    def change(k: int) -> int:
+        return sum(abs(steps[p][k] - steps[p][k - 1]) for p in ("drums", "bass")) if 0 < k < len(steps["drums"]) else 0
+
+    return start + 1 if change(start + 1) >= change(start) + PHRASE_STEPS else start
+
+
+def _lines(words: list[dict], timed: list[dict]) -> list[dict]:
+    """Lines of heard words: cut where the matched lyric lines begin, or else at pauses."""
+    words = sorted((w for w in words if str(w.get("word", "")).strip()), key=lambda w: w["start"])
+    groups: list[tuple[list[dict], str]] = []
+    if timed:
+        starts = [line["s"] for line in timed] + [float("inf")]
+        for line, a, b in zip(timed, starts, starts[1:]):
+            inside = [w for w in words if a - 0.2 <= w["start"] < b - 0.2]
+            if inside:
+                groups.append((inside, "likely" if line.get("heard") else "unsure"))
+    else:
+        for w in words:
+            last = groups[-1][0] if groups else None
+            if last is None or w["start"] - last[-1]["end"] > LINE_PAUSE_S or len(last) >= LINE_WORDS:
+                groups.append(([w], "unsure"))
+            else:
+                last.append(w)
+    return [{"text": " ".join(str(w["word"]).strip() for w in g), "start_s": round(float(g[0]["start"]), 3),
+             "end_s": round(float(g[-1]["end"]), 3), "certainty": sure, "from": "heard",
+             "words": [{"w": str(w["word"]).strip(), "start_s": w["start"], "end_s": w["end"]} for w in g]}
+            for g, sure in groups]
+
+
+def convert(record: dict, result: dict, words: list[dict], steps: dict | None = None, title: str = "",
+            artist: str = "") -> dict:
+    """``result`` of ``song_map`` on the song's audio (bars from ``beat0``) -> the version 2 file."""
+    sections = []
+    for s in result.get("sections") or []:
+        label = {"inst": "instrumental", "postchorus": "chorus"}.get(s["label"], s["label"])
+        first = s.get("first_word_s")
+        start = _phrase_bar(record, steps, int(s["start_bar"]), first)
+        why = list((s.get("evidence") or {}).get("doubts") or [])
+        if start != int(s["start_bar"]):
+            why.append("phrase bar taken from the change in drums and bass; the first word is a pickup")
+            if sections:
+                sections[-1].update(end_bar=start, end_s=round(_bar_s(record, start), 3))
+        sections.append({"label": label if label in LABELS else "other", "number": int(s.get("index") or 1),
+                         "start_bar": start, "end_bar": int(s["end_bar"]), "start_s": round(_bar_s(record, start), 3),
+                         "end_s": round(_bar_s(record, int(s["end_bar"])), 3),
+                         "first_word_s": first, "certainty": SURE.get(s.get("level"), "unsure"), "why": why, "lines": []})
+    warnings = list(result.get("warnings") or [])
+    lines = _lines(words, result.get("timed_lines") or [])
+    half = 0.5 * BEATS * 60.0 / record["bpm"]
+    for line in lines:          # a line sung as a pickup belongs to the section it leads into
+        home = next((s for s in reversed(sections) if s["start_s"] <= line["start_s"] + half), None)
+        (home["lines"] if home else warnings).append(line if home else "words before the first section are not listed")
+    if not sections:
+        warnings.append("sections not named")
+    return {"version": VERSION, "audio_s": None,
+            "song": {"title": title or None, "artist": artist or None, "album": None, "edition": None, "certainty": None,
+                     "sources": [result.get("source") or "none"]},
+            "sections": sections, "warnings": list(dict.fromkeys(warnings))}
+
+
+def build(folder: str | Path, *, result: dict | None = None, words: list[dict] | None = None, title: str = "",
+          artist: str = "") -> Path:
+    """Writes ``structure.json``. ``result``: a ``song_map`` already run on this audio; else it is run here on the words."""
+    folder = Path(folder)
+    words = words if words is not None else words_of(folder)
+    if not words:
+        raise ValueError(f"no words for {folder.name}: words.json is missing or empty")
+    record = json.loads((folder / "song.json").read_text(encoding="utf-8"))
+    deck = deck_song.load(folder)
+    if result is None:
+        from ..song_map import song_map
+
+        with tempfile.TemporaryDirectory() as tmp:
+            mix, vocals = Path(tmp) / "mix.wav", Path(tmp) / "vocals.wav"
+            for path, part in ((mix, "mix"), (vocals, "vocals")):
+                audio_io.save_wav(path, deck.read(part, 0, len(deck.audio[part])), deck.rate)
+            starts = [deck.at(k + 1) / deck.rate for k in range(deck.bars)]
+            result = song_map(mix, vocals, starts, words=words, title=title, artist=artist)
+    sheet_file = folder / "sheet.json"
+    steps = json.loads(sheet_file.read_text(encoding="utf-8")).get("steps") if sheet_file.is_file() else None
+    out = convert(record, result, words, steps, title, artist)
+    out["audio_s"] = round(len(deck.audio["mix"]) / deck.rate, 3)
+    for s in out["sections"]:
+        camelot = next((p.get("camelot") for p in record.get("sections") or []
+                        if p.get("start_bar") == s["start_bar"] and p.get("camelot")), None)
+        if camelot:
+            s["camelot"] = camelot
+    path = folder / NAME
+    path.write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
+    return path
+
+
+def _gaps_joined(sections: list[dict]) -> list[dict]:
+    """A short instrumental in or after a sung section is listed as its gap; the file keeps the sections as made."""
+    out: list[dict] = []
+    for s in sections:
+        before = out[-1] if out else None
+        if before and s["label"] == "instrumental" and s["end_bar"] - s["start_bar"] <= GAP_BARS and \
+                before["label"] not in ("instrumental", "intro"):
+            before["gaps"].append((s["start_bar"], s["end_bar"]))
+            before["end_bar"] = s["end_bar"]
+        elif before and before["gaps"] and before["gaps"][-1][1] == s["start_bar"] and before["label"] == s["label"] and \
+                before["number"] == s["number"]:
+            before["end_bar"] = s["end_bar"]
+            before["lines"] += s["lines"]
+        else:
+            out.append({**s, "gaps": [], "lines": list(s["lines"])})
+    return out
+
+
+def read(folder: str | Path) -> dict | None:
+    """The file with its bars on today's grid and short gaps joined; None where there is no file."""
+    folder = Path(folder)
+    if not (folder / NAME).is_file():
+        return None
+    data = json.loads((folder / NAME).read_text(encoding="utf-8"))
+    record = json.loads((folder / "song.json").read_text(encoding="utf-8"))
+    sections = []
+    for s in data.get("sections") or []:
+        a, b = (int(round(_bar_of(record, s[k]))) for k in ("start_s", "end_s"))
+        a, b = max(a, 0), min(b, int(record["bars"]))
+        if b > a:
+            sections.append({**s, "start_bar": a, "end_bar": b, "lines": s.get("lines") or []})
+    return {**data, "sections": _gaps_joined(sections)}
+
+
+def listed(folder: str | Path) -> list[dict]:
+    """The sections as ``sheet.text`` takes them."""
+    data = read(folder)
+    return [{k: s[k] for k in ("label", "start_bar", "end_bar", "camelot") if k in s}
+            for s in (data or {}).get("sections", [])]
+
+
+def _place(record: dict, t: float) -> str:
+    beats = max(0.0, _bar_of(record, t) * BEATS)
+    return f"{int(beats // BEATS) + 1}.{int(beats % BEATS) + 1}"
+
+
+def text(folder: str | Path) -> str:
+    """What the DJ reads: every section with its bars, how sure it is, its first word and its lines. "" without a file."""
+    data = read(folder)
+    if data is None:
+        return ""
+    record = json.loads((Path(folder) / "song.json").read_text(encoding="utf-8"))
+    title = (data.get("song") or {}).get("title")
+    out = [f"SONG {record['no']}{' | ' + title if title else ''} | SECTIONS AND WORDS (bar.beat from 1). Words marked heard "
+           "are a transcription and may be wrong: do not cut on a word from the text alone, look at the voice column."]
+    out += [f"  warning: {w}" for w in data.get("warnings") or []]
+    if not data["sections"]:
+        out.append("  sections: not known")
+    for s in data["sections"]:
+        head = f"  {s['label']} {s.get('number', 1)}: bars {s['start_bar'] + 1}-{s['end_bar']}, {s.get('certainty', 'unsure')}"
+        if s.get("why"):
+            head += f" ({'; '.join(s['why'])})"
+        if s.get("first_word_s") is not None:
+            head += f"; first word {_place(record, s['first_word_s'])}"
+        if s["gaps"]:
+            head += "; gap " + ", ".join(f"bars {a + 1}-{b}" for a, b in s["gaps"])
+        out.append(head)
+        out += [f"    {_place(record, line['start_s'])} | {'' if line.get('from') == 'reference' else 'heard: '}"
+                f"{line['text']}{' (?)' if line.get('certainty') == 'unsure' else ''}" for line in s["lines"]]
+    return "\n".join(out)
+
+
+def main(argv=None) -> None:
+    import argparse
+    import logging
+
+    ap = argparse.ArgumentParser(prog="djai.lean.booth.sections")
+    ap.add_argument("folder")
+    ap.add_argument("--title", default="")
+    ap.add_argument("--artist", default="")
+    a = ap.parse_args(argv)
+    try:
+        path = build(a.folder, title=a.title, artist=a.artist)
+    except ValueError as exc:
+        ap.error(str(exc))
+    logging.getLogger(__name__).warning("written: %s", path)
+
+
+if __name__ == "__main__":
+    main()
