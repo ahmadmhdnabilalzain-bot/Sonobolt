@@ -664,3 +664,4 @@ Includes track analysis.
 - [x] DJAI-597 Spleeter out by his ear; Mega53 alone split on song 66 for him to compare with Aiode.
 - [~] DJAI-598 Mega53 unchanged: permission yes, training audio open; lawyer's question before launch.
 - [~] DJAI-599 Aiode is the best by his ear; one splitter interface with Aiode behind it; plan (from US$10 a month) not bought, his decision.
+- [~] DJAI-600 MVSEP open again: terms allow paid use, break-in of October is the risk; he compares song 66 on their website.
