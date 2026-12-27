@@ -12,6 +12,7 @@ listen_for = "A boomy or pumping low end in bars 1 to 4, or a hole where neither
 basis = "practice"
 source = "https://www.digitaldjtips.com/the-only-five-dj-transitions-youll-ever-need/"
 limit = "The regular transition hands the bass over slowly across all 8 bars instead (DJAI-521)."
+own = "What happens to mids and highs afterwards, and the conditions in when and unless (beat-led intro, full low end on both, no real bass)."
 
 [[entry]]
 id = "transitions.long-blend-room"
@@ -73,7 +74,7 @@ stages = ["set", "mix", "effects"]
 symptoms = ["effect_unmotivated"]
 when = "The song playing is strong and the next join is still far off."
 unless = "A battle or showcase set, where technique is what the audience came for."
-do = "Leave the song alone. Add a gesture only when it solves a problem or marks a real moment."
+do = "Leave the song alone. Add a gesture only when it serves a purpose and adds to the music instead of distracting from it."
 because = "Songs are chosen for what they are; a badly timed sweep or loop can lose a floor that was happy."
 listen_for = "An effect you cannot give a reason for in one sentence."
 basis = "practice"
@@ -96,7 +97,7 @@ own = "The exceptions: never out of the middle of a word, and no quiet or vague 
 id = "transitions.end-to-end"
 stages = ["mix"]
 symptoms = ["cut_phrase", "ending"]
-when = "The outgoing song has a real ending that the crowd knows, or the songs have nothing to blend."
+when = "The outgoing song can be left to play out to its end, or the songs have nothing to blend."
 unless = "A long quiet coda that would empty the floor."
 do = "Let it finish and start the next on beat 1 as the ending lands; or fade it yourself in time for a phrase start."
 because = "A written ending is already a transition; good timing is all it needs."
@@ -118,7 +119,7 @@ listen_for = "Repeats flamming with the new kick."
 basis = "practice"
 source = "https://www.digitaldjtips.com/echo-out-any-bpm/"
 limit = "Our echo ends inside the leaving song's last bar, so nothing rings over the new beat 1 (DJAI-058)."
-own = "The exceptions."
+own = "The condition on the last sound, and the exceptions."
 
 [[entry]]
 id = "transitions.filter-move"
@@ -131,7 +132,7 @@ because = "Removing part of the spectrum lets two busy arrangements share space.
 listen_for = "A thin, hollow bar, or a filter still closed after the handover."
 basis = "vendor"
 source = "https://www.native-instruments.com/blogs/blog/dj-transitions"
-own = "The exceptions, and finishing on a phrase line."
+own = "Using it as a gesture that announces a join, the exceptions, and finishing on a phrase line."
 
 [[entry]]
 id = "transitions.loop-to-make-room"
@@ -151,14 +152,14 @@ id = "transitions.slam-needs-setup"
 stages = ["mix"]
 symptoms = ["abrupt_change", "dull", "energy_drop"]
 when = "A sudden switch into a much heavier or different section."
-unless = "The build or the thinner bar would cut a sung line."
+unless = ""
 do = "Set it up with a build or a bar that thins out, then bring the new song in on a heavy first beat."
 because = "A surprise works when the ear was leaning forward; contrast with nothing before it is only a jolt."
 listen_for = "Would a dancer know something was coming? After the slam, does the energy go up?"
 basis = "vendor"
 source = "https://dj.studio/blog/basic-transition-techniques"
 limit = "Never dead silence before it (DJAI-405)."
-own = "The reason, and the exception."
+own = "That a sudden switch needs a setup, the exception and the reason; the page also offers a plain hard cut for surprise without a build."
 
 [[entry]]
 id = "transitions.drop-swap"
@@ -167,11 +168,11 @@ symptoms = ["energy_drop", "dull"]
 when = "Both songs have a clear hook or drop. In the measured sets this was a gap of 1 to 3 bars without kick and then the incoming song near its own peak, on 3 to 11 percent of joins."
 unless = "The incoming section at that point is weaker than what was playing, or the hook's position is uncertain."
 do = "Pull the outgoing kick for one bar or two, then land the incoming hook on the one instead of the outgoing drop."
-because = "The listener expects the known payoff and gets another of equal weight. How often it was used comes from signal rules that were never tested on joins of known kind."
+because = "The listener expects the known payoff and gets another of equal weight."
 listen_for = "A sag when the new section arrives: it must feel at least as big."
 basis = "measured"
 source = "docs/TRANSITION-STUDY.md (sections 3 and 4)"
-own = "What the listener expects."
+own = "Choosing the hook, landing it in place of the outgoing drop, the exception and the reason; the study counts kick gaps before a peak, labels no hooks or drops, and could not test that label."
 
 [[entry]]
 id = "transitions.half-double-time"
@@ -210,7 +211,7 @@ listen_for = "Two tempos audible at once, or a long limbo where dancers have not
 basis = "measured"
 source = "docs/TRANSITION-STUDY.md (section 5) and DJAI-304"
 limit = "Carried by an echo or an impact with a riser on the last bar; no tempo ramp and no loop across the change (DJAI-304)."
-own = "That free time resets the ear."
+own = "That free time resets the ear, and the exceptions (half or double time is DJAI-073)."
 
 [[entry]]
 id = "transitions.wordplay"
@@ -237,6 +238,7 @@ listen_for = "Fatigue after a run of big moments, or a set that ends by stopping
 basis = "vendor"
 source = "https://dj.studio/blog/anatomy-great-dj-mix-structure-energy-flow-transition-logic"
 limit = "The default is low to high with the strongest song last, so no cool-down after the peak (DJAI-059)."
+own = "The smaller rises before the main one, keeping the boldest joins for the peak, and the exception for fixed moments."
 
 [[entry]]
 id = "transitions.small-steps-by-song"
@@ -283,8 +285,8 @@ id = "transitions.regular-first"
 stages = ["mix"]
 symptoms = ["abrupt_change", "dull", "bass_clash", "effect_unmotivated"]
 when = "Any join between two songs that can be blended, in the first mixes."
-unless = "The songs are over 10 BPM apart, in different metres, or a safety rule refuses an eight-bar blend."
-do = "Play the regular transition: the next song's 8-bar intro runs under the end of the leaving song's second chorus, heard clearly from bar 1. The bass passes over slowly across the 8 bars. A low-pass filter closes on the leaving song in its last 2 bars; in the last bar a riser and a small echo on it. On the next 1 the new song starts alone, with all the bass."
+unless = "The songs are over 10 BPM apart in every relation (straight, half or double), in different metres, or a safety rule refuses an eight-bar blend."
+do = "Play the regular transition: the next song's 8-bar intro runs under the end of the leaving song's second chorus, heard clearly from bar 1. The bass passes over slowly across the 8 bars. Last bar: a riser, a low-pass and a small echo on the leaving song. On the next 1 the new song starts alone, with all the bass."
 because = "It is the owner's first technique and good enough to launch with. Everything else waits until this one is right."
 listen_for = "Can both songs be followed in bars 1 to 4? Is the old song completely gone on the first beat of the verse?"
 basis = "owner"
@@ -299,7 +301,7 @@ when = "Deciding where a song hands over."
 unless = "It has no second chorus: leave at the end of a chorus or whole phrase after at least a verse and a chorus."
 do = "Keep the song's own order: verse 1, chorus 1, verse 2, and leave during chorus 2. The overlap fills that chorus's last 8 bars (4 in a short blend, never more than 8) and both end together. Never play into the verse after it, and never move or repeat a section."
 because = "The song is left at its strongest point with its story told. The owner does not want the sequence played with."
-listen_for = "The last thing sung is the chorus, finished, and the new verse follows at once."
+listen_for = "The last thing sung is the chorus, finished, and the new song's first sung section (verse 1, or chorus 1 if it opens with it) follows at once."
 basis = "owner"
 source = "DJAI-482, DJAI-003, DJAI-050, DJAI-054, DJAI-090 and DJAI-230"
 own = "What to do without a second chorus."
@@ -406,7 +408,7 @@ listen_for = "Pitched artefacts that sound cheap, notes out of key, or a hook no
 basis = "practice"
 source = "https://djtechtools.com/2016/06/19/new-turntablism-trick-midi-mapped-tone-play-cue-points/"
 limit = "Closed (DJAI-521): the regular transition comes first; this waits until it is opened."
-own = "The length, the exceptions, and that recognising the tune is the reward."
+own = "The length, the drums under it, the reason and the exceptions."
 
 [[entry]]
 id = "transitions.drop-on-the-four"
@@ -419,6 +421,7 @@ because = "One beat of overlap keeps the pickup, softens the stop and start, and
 listen_for = "The whole first word, and one snare instead of two."
 basis = "practice"
 source = "https://www.digitaldjtips.com/2020/04/dropmix-like-a-pro-hip-hop-dj/"
+own = "That the old song's sung line must already be over."
 
 [[entry]]
 id = "transitions.acapella-bridge"
