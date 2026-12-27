@@ -665,3 +665,4 @@ Includes track analysis.
 - [~] DJAI-598 Mega53 unchanged: permission yes, training audio open; lawyer's question before launch.
 - [~] DJAI-599 Aiode is the best by his ear; one splitter interface with Aiode behind it; plan (from US$10 a month) not bought, his decision.
 - [~] DJAI-600 MVSEP open again: terms allow paid use, break-in of October is the risk; he compares song 66 on their website.
+- [~] DJAI-601 MVSEP best by his ear, terms allow paid use; written answer on app use still to get. Mega53: run 20 s pieces, choose drums or percussion head per song.
