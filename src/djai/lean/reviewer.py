@@ -386,6 +386,7 @@ def review(case: Case, rebuild: Callable[[Fault], Version | str], ask: Ask, chec
             if score > next(s for v, s, _ in versions if v is current):
                 record["preferred"] = False
                 record["not_heard"] = "it fails more checks than the version there was"
+                left.insert(0, fault)                            # still open: the next round may try another version
                 continue
             if budget.sent + 2 > budget.limit:
                 out["why"] = f"no room for another comparison within {limit} requests"
@@ -397,6 +398,7 @@ def review(case: Case, rebuild: Callable[[Fault], Version | str], ask: Ask, chec
             if record["preferred"]:
                 chosen, preferred, out["why"] = new, True, "a new version was preferred in both orders"
                 break
+            left.insert(0, fault)
     except NotHeard as exc:
         out["why"] = f"not reviewed: {exc}" if "first_verdict" not in out else f"the new version was not heard: {exc}"
         preferred = False

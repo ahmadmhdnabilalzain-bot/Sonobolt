@@ -580,3 +580,10 @@ def test_with_every_technique_open_the_candidates_are_the_djs():
     names = [n for n, _ in found]
     assert "regular" not in names and len(names) > 1 and not set(names) & set(dj_mind.EXTRAS)
     assert all(s != md.REGULAR for _, s in found)
+
+
+def test_a_fault_a_fix_did_not_cure_is_tried_once_more_in_the_second_round():
+    ear = Ear([_fault()], likes=440)                     # the first fix (110) does not win, the second (440) does
+    out = _review(ear, _rebuilds(_tone(110), OTHER))
+    assert (out["end"], out["version"].label, len(out["rounds"])) == ("ok", "v2", 2)
+    assert out["requests"] <= reviewer.MAX_REQUESTS
