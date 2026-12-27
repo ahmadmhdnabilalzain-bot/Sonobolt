@@ -614,3 +614,4 @@ Includes track analysis.
 - [ ] DJAI-547 Owner, 27 Dec: he sees the exam before the agent takes it.
 - [ ] DJAI-548 Owner, 27 Dec: too early for mixing; first the agent himself, then intros.
 - [ ] DJAI-549 Owner, 27 Dec: no room for faults; every step proven before the next one starts.
+- [ ] DJAI-550 Owner, 27 Dec: the tools the agent needs to carry out what he knows.
