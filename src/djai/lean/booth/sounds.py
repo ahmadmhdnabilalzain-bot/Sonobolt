@@ -5,7 +5,8 @@ Every ``bar`` is a place in the song, bars counted from 1, fine enough for a hun
 scratch's ``cue_bar`` and a shot's ``from``.
 
 Sounds: single words of the voice (from the heard words, their start moved to the measured attack), single kicks and snares,
-stabs of the melody, held notes. ``before`` is how loud the part still is in the 60 ms before the attack, against the sound
+stabs of the melody, held notes, single notes of the bass or melody with their pitch, bare voice lines (the rest of the song
+at least 12 dB under the voice) and drum breaks (whole bars of drums with the rest 15 dB under). ``before`` is how loud the part still is in the 60 ms before the attack, against the sound
 (-30 dB or lower is a clean start; it is also the leak of the separation and the tail of the sound before). ``others`` is the
 rest of the song against the sound at that moment, which is what comes with it if the whole song (``"mix"``) is taken.
 ``note`` is the pitch it rings in, when it has one.
@@ -37,7 +38,11 @@ FALL_DB = 25.0                      # a sound is over when it stays this far und
 QUIET_DB = 30.0                     # a sound this far under the part's loud ones is not offered
 CLEAN_DB = -20.0                    # louder than this just before the attack: not a clean start
 WORD_S = (0.08, 1.5)
-QUOTA = {"word": 5, "kick": 2, "snare": 2, "stab": 2, "held": 1}       # about 12 a song
+QUOTA = {"word": 5, "kick": 2, "snare": 2, "stab": 2, "held": 1, "note": 2, "bare voice": 2, "drum break": 2}
+STRETCHES = ("held", "bare voice", "drum break")      # read over their length: what comes before them does not matter
+BARE_DB, BARE_S, BARE_GAP_S = -12.0, 1.5, 0.3
+BREAK_DB = -15.0
+VERSION = 2                                            # of sounds.json: an older one is measured again
 PITCH_CLEAR = 0.6
 
 
@@ -220,14 +225,70 @@ def _held(song: DeckSong, part: _Part, rest: np.ndarray, word: str) -> list[dict
     return out
 
 
+def _notes(song: DeckSong, part: _Part, rest: np.ndarray, word: str) -> list[dict]:
+    """Single notes with a pitch, a quarter beat to four beats long: what a tune can be played from."""
+    onsets, out = _onsets(part.env), []
+    for k, after in zip(onsets, [*onsets[1:], len(part.env)]):
+        frames = _length(part.env, k, min(after, k + int(4 * 60000 / song.bpm)))
+        found = frames >= int(0.25 * 60000 / song.bpm) and _describe(song, part, rest, k, frames)
+        if found and found["note"]:
+            out.append({"kind": "note", "part": word, **found})
+    return out
+
+
+def _bare_voice(song: DeckSong, part: _Part, rest: np.ndarray) -> list[dict]:
+    """Lines the voice has almost to itself."""
+    n = int(0.1 * song.rate)
+    count = len(part.x) // n
+    voice, other = (np.sqrt(np.mean(np.square(x[:count * n].reshape(count, n), dtype=np.float64), axis=1))
+                    for x in (part.x, rest))
+    bare = (_db(voice) > part.loud - 20) & (_db(other) - _db(voice) <= BARE_DB)
+    runs, start, gap = [], None, 0
+    for i, on in enumerate([*bare, *[False] * 10]):
+        if on:
+            start, gap = i if start is None else start, 0
+        elif start is not None:
+            gap += 1
+            if gap > BARE_GAP_S / 0.1:
+                runs.append((start, i - gap + 1))
+                start = None
+    out = []
+    for a, b in runs:
+        if (b - a) * 0.1 >= BARE_S and (found := _describe(song, part, rest, a * 100, (b - a) * 100)):
+            out.append({"kind": "bare voice", "part": "voice", **found, "note": None})
+    return out
+
+
+def _drum_breaks(song: DeckSong, part: _Part, rest: np.ndarray) -> list[dict]:
+    """Whole bars in which the drums play nearly alone, neighbours joined."""
+    edges = [int(round(song.at(1 + k))) for k in range(song.bars + 1)]
+    power = np.array([[_db(np.sqrt(np.mean(np.square(x[max(a, 0):b], dtype=np.float64)) + 1e-14))
+                       for x in (part.x, rest)] for a, b in zip(edges, edges[1:])])
+    if not len(power):
+        return []
+    alone = (power[:, 0] > np.percentile(power[:, 0], 90) - 6) & (power[:, 1] - power[:, 0] <= BREAK_DB)
+    out, first = [], None
+    for k, on in enumerate([*alone, False]):
+        if on and first is None:
+            first = k
+        elif not on and first is not None:
+            out.append({"kind": "drum break", "part": "drums", "bar": float(first + 1), "beats": float((k - first) * BEATS),
+                        "before_db": -60, "note": None,
+                        "others_db": round(float(power[first:k, 1].mean() - power[first:k, 0].mean()))})
+            first = None
+    return out
+
+
 def _best(sounds: list[dict]) -> list[dict]:
     """A few of each kind, the cleanest start first; of the same word only one."""
     out, taken, words = [], dict.fromkeys(QUOTA, 0), set()
 
-    def worth(s):       # cleaner before, surer word, a length the hand can work
+    def worth(s):       # cleaner before, surer word, a length the hand can work; a stretch: best separated, then longest
+        if s["kind"] in STRETCHES[1:]:
+            return s["others_db"] - s["beats"]
         return (s["before_db"] - 10 * (s.get("sure") or 0.5) + 5 * (s["kind"] == "word" and s["beats"] < 0.3))
 
-    for s in sorted((s for s in sounds if s["before_db"] <= CLEAN_DB or s["kind"] == "held"), key=worth):
+    for s in sorted((s for s in sounds if s["before_db"] <= CLEAN_DB or s["kind"] in STRETCHES), key=worth):
         if taken[s["kind"]] >= QUOTA[s["kind"]] or (s["kind"] == "word" and s["word"].lower() in words):
             continue
         taken[s["kind"]] += 1
@@ -267,10 +328,12 @@ def find(folder: str | Path) -> dict:
 
     found = (_word_sounds(song, parts["vocals"], rest("vocals"), heard_words(folder))
              + _drum_sounds(song, parts["drums"], rest("drums")) + _stabs(song, parts["other"], rest("other"))
-             + _held(song, parts["vocals"], rest("vocals"), "voice") + _held(song, parts["other"], rest("other"), "melody"))
+             + _held(song, parts["vocals"], rest("vocals"), "voice") + _held(song, parts["other"], rest("other"), "melody")
+             + _notes(song, parts["bass"], rest("bass"), "bass") + _notes(song, parts["other"], rest("other"), "melody")
+             + _bare_voice(song, parts["vocals"], rest("vocals")) + _drum_breaks(song, parts["drums"], rest("drums")))
     sheet_file = folder / "sheet.json"
     sheet = json.loads(sheet_file.read_text(encoding="utf-8")) if sheet_file.is_file() else None
-    out = {"no": record["no"], "grid": grid, "sounds": _best(found), "cues": cues(record, sheet)}
+    out = {"no": record["no"], "version": VERSION, "grid": grid, "sounds": _best(found), "cues": cues(record, sheet)}
     (folder / "sounds.json").write_text(json.dumps(out), encoding="utf-8")
     return out
 
@@ -288,13 +351,15 @@ def text(folder: str | Path) -> str:
         kept = json.loads((folder / "sounds.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         kept = None
-    if not kept or kept["grid"] != [record["bpm"], record["beat0"], record["bars"]]:
+    if not kept or kept.get("version") != VERSION or kept["grid"] != [record["bpm"], record["beat0"], record["bars"]]:
         kept = find(folder)
     lines = [f'SCRATCH SOUNDS OF SONG {kept["no"]}, best first in each kind ("bar" goes into cue_bar or shots from; "part" too)']
     for s in kept["sounds"]:
         name = f' "{s["word"]}"' if s.get("word") else ""
         lines.append(f"{s['kind']}{name}: part {s['part']}, {_place(s['bar'])}, {s['beats']:g} beats, {s['before_db']} dB before, "
                      f"rest of song {s['others_db']:+d} dB" + (f", rings {s['note']}" if s.get("note") else ""))
+    if missing := [k for k in QUOTA if k not in {s["kind"] for s in kept["sounds"]}]:
+        lines.append(f"looked for and not found clean enough: {', '.join(missing)}")
     if kept["cues"]:
         lines.append("CUE POINTS: " + "; ".join(f"bar {c['bar']} {c['what']}" for c in kept["cues"]))
     return "\n".join(lines)
