@@ -1048,6 +1048,91 @@ def reinforce(
 
 
 # --------------------------------------------------------------------------- #
+# a made kick that a heavy sub covers (DJAI-528)
+# --------------------------------------------------------------------------- #
+# Low end on the kick over half a beat later. 4.4 is the trial sent to the owner, not yet answered. DJAI-528 reports 0.7 for
+# the masked kick and 6.8 for a normal kick intro; this function has not reproduced the 0.7, so the threshold is uncalibrated.
+KICK_CLEAR_DB = 4.4
+KICK_LOW_HZ = (30.0, 120.0)
+DIP_GAIN, DIP_S = 0.45, 0.16     # the song's low end under each hit; the trial sent to the owner, not yet answered
+_KICK_S, _CLICK = 0.16, 0.12     # length of the added kick; level of its attack
+
+
+def _low(x: np.ndarray, rate: int) -> np.ndarray:
+    return sosfiltfilt(butter(4, KICK_LOW_HZ, "bandpass", fs=rate, output="sos"), x, axis=0)
+
+
+def kick_standout_db(audio: np.ndarray, rate: int, hits, beat: float) -> float | None:
+    """How much more low end there is just after the kicks (frames ``hits``) than half a beat later (``beat``: frames a
+    beat), in dB. None under two hits."""
+    hits = np.sort(np.asarray(hits, int))
+    if len(hits) < 2:
+        return None
+    width = min(int(0.12 * rate), int(0.4 * beat))
+    low = _low(_mono(audio), rate)
+
+    def power(starts):
+        parts = [low[a:a + width] for a in starts if 0 <= a and a + width <= len(low)]
+        return float(np.mean(np.square(np.concatenate(parts)))) if parts and width else 0.0
+
+    on, between = power(hits), power(hits + int(beat / 2))
+    return float(10 * np.log10((on + 1e-12) / (between + 1e-12)))
+
+
+def _new_kick(rate: int) -> tuple[np.ndarray, np.ndarray]:
+    """``(body, attack)``: a 110 to 50 Hz thump and a short 1.5 to 5 kHz click that a small speaker shows."""
+    t = np.arange(int(_KICK_S * rate)) / rate
+    sweep = 2 * np.pi * np.cumsum(50 + 60 * np.exp(-t * 35)) / rate
+    body = np.tanh(2 * np.sin(sweep)) / np.tanh(2) * np.exp(-t * 9)      # saturated: more weight under the same peak * np.minimum(t / 0.002, 1.0) * np.clip((_KICK_S - t) / 0.02, 0, 1)
+    noise = np.random.default_rng(0).standard_normal(len(t))
+    click = sosfiltfilt(butter(4, (1500.0, min(5000.0, 0.45 * rate)), "bandpass", fs=rate, output="sos"), noise)
+    click *= np.exp(-t * 350) * np.minimum(t / 0.0005, 1.0)
+    return body.astype(np.float32), (click / max(np.abs(click).max(), 1e-9)).astype(np.float32)
+
+
+def clear_kick(audio: np.ndarray, rate: int, hits, beat_frames: float, *, beat: np.ndarray | None = None,
+               margin_db: float = KICK_CLEAR_DB) -> tuple[np.ndarray, dict]:
+    """``(audio with a kick that is heard, report)``. Under each hit the low end of the music (``audio`` less ``beat``) dips
+    to ``DIP_GAIN`` and a kick is added, raised until the low end on the hits stands out by ``margin_db``, never past the
+    input's peak or -1 dBFS. Nothing outside the hits changes and nothing moves off ``hits``. ``reached`` says whether the
+    margin was met. Loudness is left to the file's final levelling."""
+    hits = np.sort(np.asarray(hits, int))
+    before = kick_standout_db(audio, rate, hits, beat_frames)
+    report = {"hits": len(hits), "before_db": before, "after_db": before, "reached": False, "body_gain": 0.0}
+    if before is None:
+        return audio, report
+    music = audio - (0 if beat is None else beat)
+    window = np.zeros(len(audio), np.float32)
+    n, up, down = int(DIP_S * rate), max(int(0.005 * rate), 1), max(int(0.02 * rate), 1)
+    shape = np.concatenate([np.linspace(0, 1, up), np.ones(max(n - up - down, 0)), np.linspace(1, 0, down)])
+    body, click = _new_kick(rate)
+    kick, lift = np.zeros(len(audio), np.float32), np.zeros(len(audio), np.float32)
+    for hit in hits[(hits >= 0) & (hits < len(audio))]:
+        for out, sound, start in ((window, shape, max(hit - up, 0)), (kick, body, hit), (lift, _CLICK * click, hit)):
+            piece = sound[:len(audio) - start]
+            out[start:start + len(piece)] = np.maximum(out[start:start + len(piece)], piece) if out is window \
+                else out[start:start + len(piece)] + piece
+    dipped = (audio - (1 - DIP_GAIN) * _low(music, rate) * window[:, None]).astype(np.float32)
+
+    def made(gain: float, sign: int = 1):
+        add = np.repeat((sign * gain * kick + lift)[:, None], audio.shape[1], axis=1).astype(np.float32)
+        out = dipped + _under_ceiling(dipped, add, rate)
+        return out, kick_standout_db(out, rate, hits, beat_frames)
+
+    lo, hi = 0.0, 1.0
+    (out, after), sign = max(((made(hi, s), s) for s in (1, -1)), key=lambda x: x[0][1])   # the one that does not cancel
+    if after >= margin_db:
+        for _ in range(10):
+            mid = (lo + hi) / 2
+            trial, got = made(mid, sign)
+            if got >= margin_db:
+                hi, out, after = mid, trial, got
+            else:
+                lo = mid
+    return out, {**report, "after_db": after, "reached": bool(after >= margin_db), "body_gain": round(hi, 3)}
+
+
+# --------------------------------------------------------------------------- #
 # a beat under the song's own drumless opening and verse (DJAI-481, DJAI-483)
 # --------------------------------------------------------------------------- #
 def drum_states(song: Song) -> list[str]:

@@ -491,6 +491,79 @@ def _window_key(window) -> tuple:
             else (window["window_bar"], window["window_bars"], window["source"]))
 
 
+def _made_kick(laid: Groove):
+    """``(the made beat's layer, its kick hits)`` of an intro, or None when nothing made lies under it."""
+    layer = laid.layers.get("beat", laid.layers.get("kick"))
+    if layer is None:
+        return None
+    hits = _module("beat_layer")._Drums(layer, SAMPLE_RATE).onsets("kick")[0]
+    return (layer, hits) if len(hits) >= 2 else None
+
+
+def kick_facts(song: Song, laid: Groove) -> dict:
+    """What code knows of the drums under an intro: the song's own drum stem against its mix, the made kick's beats and how
+    far its low end stands out from between kicks (dB)."""
+    beat = _module("beat_layer")
+    under = beat._db(song.stems["drums"]) - beat._db(song.mix)
+    found = {"drums_db": round(float(under), 1), "own_drums": bool(under > -beat.NO_DRUMS_DB), "standout_db": None,
+             "kick_beats": []}
+    made = _made_kick(laid)
+    if made is not None:
+        step = song.bar / BEATS
+        found["kick_beats"] = sorted({int(round(h / step)) % BEATS + 1 for h in made[1]})
+        standout = beat.kick_standout_db(laid.audio, song.rate, made[1], step)
+        found["standout_db"] = None if standout is None else round(standout, 1)
+    return found
+
+
+def _masked_kick(song: Song, laid: Groove) -> bool:
+    """A made kick under a song without drums of its own that the song's low end covers."""
+    try:
+        found = kick_facts(song, laid)
+    except Exception:  # noqa: BLE001 - no measurement, no action
+        return False
+    standout = found["standout_db"]
+    return not found["own_drums"] and standout is not None and standout < _module("beat_layer").KICK_CLEAR_DB
+
+
+def _with_clear_kick(laid: Groove, song: Song, trace: list) -> Groove:
+    beat = _module("beat_layer")
+    made = _made_kick(laid)
+    if made is None:
+        raise ValueError("no made kick to make clear")
+    layer, hits = made
+    with _stage(trace, "clear_kick") as line:
+        audio, report = beat.clear_kick(laid.audio, SAMPLE_RATE, hits, song.bar / BEATS, beat=layer)
+        line.update(decision="margin reached" if report["reached"] else "margin not reached", reason=str(report))
+    name = "beat" if "beat" in laid.layers else "kick"
+    return replace(laid, audio=audio, layers={**laid.layers, name: layer + (audio - laid.audio)},
+                   report={**laid.report, "kick_made_clear": report})
+
+
+def song_facts(song: Song, best: dict, styles) -> dict:
+    """What the deciding step tells the model of a song before it listens. Never a name or title."""
+    facts = {"tempo": f"{best['edit'].bpm:g} BPM", "intro bars": best["edit"].intro_bars,
+             "intro made from": best["groove"].source}
+    if styles:
+        facts["style"] = styles[0]
+    if song.report.get("language") == "ar":
+        facts["vocals"] = "Arabic"
+    try:
+        found = kick_facts(song, best["laid"])
+    except Exception:  # noqa: BLE001 - facts that cannot be measured are left out
+        return facts
+    facts["the song's own drums"] = (f"{'present' if found['own_drums'] else 'none'} (drum stem {-found['drums_db']:.0f} dB "
+                                     "under the music)")
+    if found["kick_beats"]:
+        under = best["groove"].report.get("needs_beat_bars")
+        where = f"intro bars {', '.join(str(i + 1) for i in under)}" if under else "the intro"
+        facts["made beat"] = f"under {where}, kick on beats {', '.join(map(str, found['kick_beats']))}"
+    if found["standout_db"] is not None:
+        facts["low end on the kick over between kicks"] = (f"{found['standout_db']} dB (under "
+                                                           f"{_module('beat_layer').KICK_CLEAR_DB} dB it is hard to point at)")
+    return facts
+
+
 def _need(answer: dict) -> str:
     """The verdict of ``beat_layer.needs``."""
     return answer["action"] if answer.get("action") in NEEDS else "none"
@@ -894,6 +967,8 @@ def _attempt(label: str, make, shape: str, song: Song, trace: list, seed: int, d
              level_db: float = 0.0, sung: tuple = (False, None)) -> dict:
     groove = make()
     laid, sounding = lay_beat(song, groove, trace)
+    if getattr(groove, "report", {}).get("clear_kick"):
+        laid = _with_clear_kick(laid, song, trace)
 
     def finished(amount: float) -> dict:
         return _finished(label, laid, amount, shape, song, sounding, groove, trace, seed, level_db, sung)
@@ -1100,6 +1175,11 @@ class Rebuilder:
         if action == "add_beat":
             more = None if groove.source == "beat" or _laid_by_loop(groove) else self._add_beat(groove)
             return None if more is None else (lambda: more, shape, level)
+        if action == "clear_kick":
+            if groove.report.get("clear_kick") or not _masked_kick(self.song, current["laid"]):
+                return None
+            clearer = replace(groove, report={**groove.report, "clear_kick": True})
+            return lambda: clearer, shape, level
         if action in ("level_up", "level_down"):
             return same, shape, level + (LEVEL_STEP_DB if action == "level_up" else -LEVEL_STEP_DB)
         return None
@@ -1171,7 +1251,8 @@ def _ask_ear(wav, prompt: str, read, **limits) -> tuple[dict, dict]:
 def hear_edit(attempt: dict) -> "Opinion":  # noqa: F821  (``decide`` is imported when first used)
     """What the ear says of an attempt's intro and first bars of the song. Raises ``decide.NotHeard``."""
     judge, edit = _module("decide"), attempt["edit"]
-    return judge.opinion(*_ask_ear(_ear_clip(attempt), judge.question(edit.bpm, edit.intro_bars), judge.read_answer))
+    asked = judge.question(edit.bpm, edit.intro_bars, attempt.get("listen_for", ()))
+    return judge.opinion(*_ask_ear(_ear_clip(attempt), asked, judge.read_answer))
 
 
 def rank_actions(question: str) -> tuple[dict, dict]:
@@ -1201,12 +1282,7 @@ def choose_by_ear(best: dict, rebuild: Rebuilder, rep: dict) -> dict:
     judge = _module("decide")
     genre = str(rebuild.song.report.get("genre", "")).strip().lower()     # the file's tag, when the pool knows that word
     styles = [genre] if genre in _module("knowledge").STYLES else []
-    facts = {"tempo": f"{best['edit'].bpm:g} BPM", "intro bars": best["edit"].intro_bars,      # never a name or title
-             "intro made from": best["groove"].source}
-    if styles:
-        facts["style"] = styles[0]
-    if rebuild.song.report.get("language") == "ar":
-        facts["vocals"] = "Arabic"
+    facts = song_facts(rebuild.song, best, styles)
     with _stage(rep["trace"], "decide") as line:
         chosen, rep["decision"] = judge.decide(best, hear_edit, make, offered=rebuild.can, rank=rank_actions,
                                                compare=compare_edits, styles=styles, facts=facts)
