@@ -32,6 +32,7 @@ from .transition_fx import _cue_fill
 
 MVSEP_ROOT: Path | None = None   # set by --mvsep-root: DIR/<song stem>/{drums,bass,...}.mp3
 SECTIONS = "auto"                # set by --sections: structure.json (auto) / analysis-derived
+NEEDS_ATTENTION = 2               # exit status of a mix that was made with a join that is not what was asked
 STYLES = ("djedit", "chorus", "outro", "groove")   # groove: the one-tempo files of ``groove_build`` (in the app only with DJAI_MIX_STYLE=groove)
 SCRATCH = ("vocal_tracks.npy", "deck_tracks.npy", "deck_spans.json", "decks", "deck_signals", "_deck_cache")
 
@@ -661,6 +662,7 @@ def main(argv=None) -> None:
             ap.error(problem)
         run_set(args)
         remove_scratch(args, before)
+        _exit_on_attention(args.out)
         return
     if args.cmd == "prepare":
         prepare_all(args.songs, args.work, args.out, style=args.style)
@@ -670,6 +672,7 @@ def main(argv=None) -> None:
     else:
         render_songs(args)
     remove_scratch(args, before)
+    _exit_on_attention(args.out)
 
 
 def _free_number(song: Path, names: set[str]) -> int | None:
@@ -825,6 +828,24 @@ def ceiling_of(args) -> float:
     return standard_level.CEILING_DBTP if args.style == "groove" else MASTER_CEILING_DBTP
 
 
+def _regular_only(args) -> bool:
+    """Is every join of this groove mix meant to be the owner's regular transition (DJAI-521)?"""
+    if getattr(args, "style", "") != "groove" or getattr(args, "fixed_joins", False):
+        return False
+    return not (getattr(args, "all_techniques", False) if getattr(args, "dj", False) else getattr(args, "varied_joins", False))
+
+
+def _exit_on_attention(out: Path) -> None:
+    """Exit status 2 when the mix was made but a join is not what was asked: the report names it."""
+    try:
+        lines = json.loads((Path(out) / "mix_report.json").read_text(encoding="utf-8")).get("needs_attention")
+    except (OSError, ValueError):
+        return
+    if lines:
+        log.error("the mix was made but needs attention (%d):\n%s", len(lines), "\n".join(lines))
+        raise SystemExit(NEEDS_ATTENTION)
+
+
 def render_songs(args, overrides: dict | None = None, cache: dict | None = None) -> dict:
     """Render the mix. ``overrides``: {song stem: {param: value}} from the revise
     loop (``BUILD_KEYS``/``MIX_KEYS``); ``cache``: dict reused across revise rounds
@@ -921,6 +942,11 @@ def render_songs(args, overrides: dict | None = None, cache: dict | None = None)
         d.info.setdefault("genre", mastering.detect_family(args.work / s.stem))
     rep = render(decks, p, args.out, master_ceiling_dbtp=ceiling_of(args), level_lufs=level)
     rep["tracks"] = [{"name": d.name, "bpm": d.bpm, **d.info} for d in decks]
+    if _regular_only(args) and p.get("cuts") and any(p["cuts"]):
+        from .dj_mind import attention_lines, cut_joins          # deferred: as the chooser
+        cut = cut_joins(decks, p, overlap=int(mixov.get("overlap", args.overlap)))
+        rep["needs_attention"] = attention_lines(cut)
+        rep["cut_joins"] = cut
     manifest = rep.setdefault("manifest", {})
     manifest["songs"] = [{"name": d.name, **song_versions(r)} for d, r in zip(decks, recs)]
     manifest.setdefault("settings", {}).update(style=args.style, sections=SECTIONS, overrides=overrides,
@@ -933,6 +959,8 @@ def render_songs(args, overrides: dict | None = None, cache: dict | None = None)
     from .reason.explain import write_reasons      # deferred: the reason package pulls librosa via music
     write_reasons(args.out)
     log.info("%s", json.dumps({k: rep[k] for k in ("duration_s", "master", "vocal_overlap")}, indent=1))
+    for line in rep.get("needs_attention", []):          # last, so the summary ends on it
+        log.error("%s", line)
     return rep
 
 

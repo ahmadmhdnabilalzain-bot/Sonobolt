@@ -539,3 +539,70 @@ def test_in_the_default_mode_the_whole_list_is_offered_and_the_mix_report_record
     assert read["offered"] == len(stages) and all(f"[{i}]" in hear.consulted[0] for i in stages)
     assert read["named"] == [missed.id, "made.up"] and read["opened"] == [missed.id] and read["invented"] == ["made.up"]
     assert manifest["dj_mind"]["regular_only"] and "dj_mind" not in manifest["transition_chooser"]
+
+
+# --------------------------------------------------------------------------- no cut slips into a regular-only mix unseen
+def _set(pair, *bpms):
+    """Decks of one synthetic song read at different tempos: names say the tempo. The last one closes the set."""
+    out = []
+    for i, bpm in enumerate(bpms):
+        d = pair[1] if i == len(bpms) - 1 else pair[0]
+        stretch = 120.0 / bpm
+        out.append(replace(d, name=f"s{bpm}", bpm=float(bpm), bar_frames=[int(round(x * stretch)) for x in d.bar_frames],
+                           mix=np.zeros((int(len(d.mix) * stretch) + 8, 2), np.float32),
+                           vocals=np.zeros((int(len(d.mix) * stretch) + 8, 2), np.float32), info=dict(d.info)))
+    return out
+
+
+def test_a_cut_join_is_named_with_its_measured_reason_and_the_neighbour_that_works(pair):
+    from djai.lean.mix import plan
+    decks = _set(pair, 120, 150, 122)
+    planned = plan(decks, allow_cuts=True, techniques=[md.REGULAR] * 2, rate=RATE)
+    cut = M.cut_joins(decks, planned, rate=RATE)
+    assert [c["join"] for c in cut] == [0, 1] and "BPM apart" in cut[0]["reason"]
+    assert cut[0]["would_blend_after_leaving"] == ["s122"] and cut[1]["would_blend_before_next"] == ["s120"]
+    line = M.attention_lines(cut)[0]
+    assert line.startswith("NEEDS ATTENTION: join 1, s120 -> s150") and "s122 would blend after s120" in line
+
+
+def test_a_pair_nothing_can_fix_says_so(pair):
+    from djai.lean.mix import plan
+    decks = _set(pair, 120, 150)
+    cut = M.cut_joins(decks, plan(decks, allow_cuts=True, techniques=[md.REGULAR], rate=RATE), rate=RATE)
+    assert "No other song of this set" in M.attention_lines(cut)[0]
+
+
+@pytest.mark.parametrize("kw, regular", [({}, True), (dict(dj=True), True), (dict(dj=True, all_techniques=True), False),
+                                         (dict(varied_joins=True), False), (dict(fixed_joins=True), False),
+                                         (dict(style="djedit"), False)])
+def test_which_mixes_are_meant_to_be_regular_throughout(kw, regular):
+    assert cli._regular_only(argparse.Namespace(**{"style": "groove", **kw})) is regular
+
+
+def test_the_command_ends_with_status_2_and_names_the_join(tmp_path, caplog):
+    cli._exit_on_attention(tmp_path)                                  # no report: nothing to say
+    (tmp_path / "mix_report.json").write_text(json.dumps({"needs_attention": []}))
+    cli._exit_on_attention(tmp_path)
+    (tmp_path / "mix_report.json").write_text(json.dumps({"needs_attention": ["NEEDS ATTENTION: join 1, a -> b"]}))
+    with pytest.raises(SystemExit) as stop:
+        cli._exit_on_attention(tmp_path)
+    assert stop.value.code == cli.NEEDS_ATTENTION and "join 1, a -> b" in caplog.text
+
+
+def test_a_mix_with_a_cut_is_marked_in_its_report_summary_and_exit_status(pair, monkeypatch, tmp_path, caplog):
+    """``mix --style groove`` as typed, building and rendering stood in for; the plan is the mixer's own."""
+    decks = {d.name: d for d in _set(pair, 120, 150)}
+    monkeypatch.setattr(cli, "build_deck", lambda s, *a, **k: (replace(decks[Path(s).stem], info=dict(decks[Path(s).stem].info)), {}))
+    monkeypatch.setattr(cli, "song_versions", lambda r: {})
+    monkeypatch.setattr(cli.mastering, "detect_family", lambda p: None)
+    real = cli.plan
+    monkeypatch.setattr(cli, "plan", lambda d, **kw: real(d, **{**kw, "rate": RATE}))
+    real_cut = M.cut_joins
+    monkeypatch.setattr(M, "cut_joins", lambda d, p, **kw: real_cut(d, p, **{**kw, "rate": RATE}))
+    monkeypatch.setattr(cli, "render", lambda d, p, out, **kw: {"duration_s": 1.0, "master": {}, "vocal_overlap": {}})
+    out = tmp_path / "o"
+    with pytest.raises(SystemExit) as stop:
+        cli.main(["mix", "s120.mp3", "s150.mp3", "--work", str(tmp_path / "w"), "--out", str(out), "--style", "groove"])
+    report = json.loads((out / "mix_report.json").read_text())
+    assert stop.value.code == 2 and "s120 -> s150" in report["needs_attention"][0]
+    assert "NEEDS ATTENTION" in (out / "reasons.md").read_text() and "NEEDS ATTENTION" in caplog.text
