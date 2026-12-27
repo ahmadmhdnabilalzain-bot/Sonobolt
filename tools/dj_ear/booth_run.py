@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import collections
 import json
+import subprocess
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
@@ -65,6 +66,23 @@ def run_one(spec: planted.Spec, got: dict, gain: float, exit_s: float | None = N
     return sorted(c.name for c in checks if c.judged and not c.passed)
 
 
+HELD_STRETCH, HELD_SHIFT_S = 0.06, 0.020     # chosen here: the booth's own numbers for a play are not fixed ones
+
+
+def held(voice: np.ndarray, seed: int) -> np.ndarray:
+    """The dry voice as a booth would hold it: stretched by up to ``HELD_STRETCH`` with Rubber Band and back to the same
+    length (so it carries the stretcher's marks), then off by up to ``HELD_SHIFT_S``."""
+    rng = np.random.default_rng(seed)
+    ratio = 1.0 + rng.choice((-1, 1)) * rng.uniform(0.02, HELD_STRETCH)
+    done = subprocess.run(["ffmpeg", "-v", "error", "-f", "f32le", "-ac", "1", "-ar", str(RATE), "-i", "-", "-af",
+                           f"rubberband=tempo={ratio:.5f},rubberband=tempo={1 / ratio:.5f}", "-f", "f32le", "-"],
+                          input=voice.astype(np.float32).tobytes(), capture_output=True, check=True)
+    out = np.frombuffer(done.stdout, np.float32)[:len(voice)]
+    out = np.pad(out, (0, len(voice) - len(out)))
+    shift = int(rng.uniform(-HELD_SHIFT_S, HELD_SHIFT_S) * RATE)
+    return np.roll(out, shift).astype(np.float32)
+
+
 def one(job) -> dict:
     row, voice = job
     spec = planted.Spec(*(row[k] for k in ("name", "seed", "fault", "strength", "bpm", "intro_bars")))
@@ -78,6 +96,9 @@ def one(job) -> dict:
     out["fails_own"] = run_one(spec, got, gain, own=source["layers"]["voice"] * gain)
     if spec.fault:
         out["twin_fails_own"] = run_one(spec, twin, gain, own=twin["layers"]["voice"] * gain)
+    out["fails_held"] = run_one(spec, got, gain, own=held(source["layers"]["voice"] * gain, spec.seed))
+    if spec.fault:
+        out["twin_fails_held"] = run_one(spec, twin, gain, own=held(twin["layers"]["voice"] * gain, spec.seed))
     if spec.fault == "cut_word":
         ends = [r["phrase"][0] + r["phrase"][1] for r in (got, twin)]
         out["at_exit"] = run_one(spec, got, gain, ends[0])
@@ -109,7 +130,8 @@ def main() -> None:
             left.append(r["name"])
     clean = [r for r in rows if not r["fault"]]
     cut: dict = {}
-    for way, fails, twins in (("as_before", "fails", "twin_fails"), ("own_voice", "fails_own", "twin_fails_own")):
+    for way, fails, twins in (("as_before", "fails", "twin_fails"), ("own_voice", "fails_own", "twin_fails_own"),
+                             ("own_voice_held", "fails_held", "twin_fails_held")):
         by = {s: sum("word_cut" in set(r[fails]) - set(r[twins]) for r in rows
                      if r["fault"] == "cut_word" and r["strength"] == s) for s in planted.STRENGTHS}
         cut[way] = by | {"clean_flagged": sum(bool(r[fails]) for r in clean), "clean": len(clean),

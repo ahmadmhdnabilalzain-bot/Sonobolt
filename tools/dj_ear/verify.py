@@ -48,9 +48,10 @@ def measure(spec: planted.Spec, voice: list[np.ndarray]) -> dict:
         voiced = twin["layers"]["voice"]
         at, seconds = twin["phrase"]
         said = voiced[int(at * RATE):int((at + seconds) * RATE)]
-        out["kick_off_ms"] = round(onsets_off_grid_ms(x, spec.bpm, spec.intro_bars * 4 + 16), 1)
+        # on the drums alone: in the full mix a bass note or a voice can be taken for the kick's start (27 Dec 2026)
+        out["kick_off_ms"] = round(onsets_off_grid_ms(got["layers"]["drums"], spec.bpm, spec.intro_bars * 4 + 16), 1)
         out["phrase_end_db"] = round(_db(_rms(said[-int(0.04 * RATE):]), _rms(said)), 1)
-        out["ok"] = bool(np.array_equal(x, y) and not got["layers"]["extra"].any() and out["kick_off_ms"] < 10
+        out["ok"] = bool(np.array_equal(x, y) and not got["layers"]["extra"].any() and out["kick_off_ms"] < 5
                          and out["phrase_end_db"] < -20 and len(phrase))
     elif spec.fault in ("off_beat", "wrong_bar"):
         want = (planted.OFF_BEAT_S[spec.strength] if spec.fault == "off_beat"

@@ -68,3 +68,12 @@ subtle cut words, and at most 1 of the 40 clean files has any check failed.
 **Result: not passed.** Caught by `word_cut`, clear / subtle, and clean files with any check failed: as before 8 of 8 /
 3 of 8, 2 of 40; with the own voice 8 of 8 / 4 of 8, 0 of 40. The subtle cuts fall short of 6. One clean file failed my
 kick-timing verification (22.5 ms on the full mix, 1.8 ms on its drums alone: the measure, not the file).
+
+## Next cut-word retest: third unseen seed, mark written before any run (27 December 2026)
+
+For the next checker head. 16 subtle cut words instead of 8 (8 clear, 40 clean as before). The own voice is given **as a
+booth would hold it**: stretched by 2 to 6 % with Rubber Band and back, then shifted by up to 20 ms (my choice of
+numbers). **Passes**, judged on that reading: `word_cut` catches at least 7 of the 8 clear and 12 of the 16 subtle cut
+words, and at most 1 of the 40 clean files has any check failed. The reading as before and with the exact own voice are
+reported beside it. The kick-timing check of a clean file now reads the drums alone (it took other sounds in the full mix
+for the kick), with the limit back to 5 ms.

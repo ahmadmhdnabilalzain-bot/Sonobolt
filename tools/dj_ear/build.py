@@ -85,12 +85,13 @@ def main() -> None:
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--seed", type=int, default=537, help="another seed is a set nobody has seen; keep it private")
+    parser.add_argument("--subtle-cut", type=int, help="how many subtle cut words (default: as every other cell)")
     args = parser.parse_args()
     if args.out.resolve().is_relative_to(REPO):
         parser.error("--out must be outside the repository (DJAI-037)")
     args.out.mkdir(parents=True, exist_ok=True)
     voice = load_voice(args.voice)
-    jobs = [(s, voice, args.out) for s in planted.specs(args.seed)]
+    jobs = [(s, voice, args.out) for s in planted.specs(args.seed, subtle_cut=args.subtle_cut)]
     with ProcessPoolExecutor(args.workers) as pool:
         rows = list(pool.map(one, jobs))
     (args.out / "truth.json").write_text(json.dumps(rows, indent=1))

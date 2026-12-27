@@ -42,11 +42,12 @@ class Spec:
     intro_bars: int
 
 
-def specs(seed: int = 537, per_cell: int = 8, clean: int = 40) -> list[Spec]:
+def specs(seed: int = 537, per_cell: int = 8, clean: int = 40, subtle_cut: int | None = None) -> list[Spec]:
     """The whole set, shuffled, under names that say nothing: ``per_cell`` files for every fault at each strength and
-    ``clean`` without any."""
+    ``clean`` without any. ``subtle_cut``: another number of subtle cut words, so that one file weighs less there."""
     rng = np.random.default_rng(seed)
-    kinds = [(f, s) for f in FAULTS for s in STRENGTHS for _ in range(per_cell)] + [(None, None)] * clean
+    size = lambda f, s: subtle_cut if (f, s) == ("cut_word", "subtle") and subtle_cut else per_cell
+    kinds = [(f, s) for f in FAULTS for s in STRENGTHS for _ in range(size(f, s))] + [(None, None)] * clean
     order = rng.permutation(len(kinds))
     return [Spec(f"E{n + 1:03d}", int(rng.integers(1 << 30)), *kinds[k], int(rng.integers(112, 129)),
                  int(rng.choice((4, 8)))) for n, k in enumerate(order)]
