@@ -4,6 +4,7 @@ Synthetic songs: these show what is written is played, not how any of it sounds.
 """
 from __future__ import annotations
 
+import json
 
 import numpy as np
 import pytest
@@ -11,7 +12,7 @@ import pytest
 pytest.importorskip("librosa")
 sf = pytest.importorskip("soundfile")
 
-from djai.lean.booth import engine, run  # noqa: E402
+from djai.lean.booth import deck, engine, run  # noqa: E402
 from test_lean_booth_controls import (MS, RATE, _burst, _kick, _noise, _render, _score,  # noqa: E402
                                       _tones)
 
@@ -52,3 +53,33 @@ def test_the_run_writes_a_24_bit_wav_and_a_320_mp3_whose_peak_stays_under_the_ce
     assert (tmp_path / "mix.mp3").stat().st_size * 8 / seconds == pytest.approx(320_000, rel=0.05)
     assert check.passed and check.value <= engine.CEILING_DBTP and "turned down" in check.why
     assert not list(tmp_path.glob("mp3_*"))
+
+
+def _folder(root):
+    """A song folder at 120 BPM, 12 bars, one section from bar 5 to bar 8 (counted from 0: 4 to 8)."""
+    root.mkdir()
+    audio = (0.2 * np.random.default_rng(1).standard_normal((24 * RATE, 2)) * 1000).astype(np.int16)
+    for name in ("mix", "drums", "bass", "vocals", "other"):
+        np.save(root / f"{name}.npy", audio)
+    (root / "song.json").write_text(json.dumps({"no": "01", "bpm": 120.0, "beat0": 0, "bars": 12, "scale": 1 / 32767,
+                                                "sections": [{"label": "hook", "start_bar": 4, "end_bar": 8, "level": None}]}))
+    return root
+
+
+def test_a_wrong_grid_is_put_right_in_one_step_and_the_opposite_step_puts_it_back(tmp_path):
+    folder = _folder(tmp_path / "01")
+    before = json.loads((folder / "song.json").read_text())
+    later = deck.fix(folder, shift_beats=1)
+    assert later["beat0"] == RATE // 2 and later["bars"] == 11
+    assert len(json.loads((folder / "sheet.json").read_text())["sung"]) == 11
+    assert deck.fix(folder, shift_beats=-1)["beat0"] == 0
+    half = deck.fix(folder, tempo="half")
+    assert half["bpm"] == 60 and half["bars"] == 6 and (half["sections"][0]["start_bar"], half["sections"][0]["end_bar"]) == (2, 4)
+    back = deck.fix(folder, tempo="double")
+    assert {k: back[k] for k in ("bpm", "beat0", "bars", "sections")} == {k: before[k] for k in ("bpm", "beat0", "bars", "sections")}
+    assert deck.fix(folder, shift_beats=-1)["beat0"] == int(1.5 * RATE)          # before the start: the same line one bar on
+    deck.main(["fix", str(folder), "--shift-beats", "1"])
+    assert json.loads((folder / "song.json").read_text())["beat0"] == 2 * RATE
+    for wrong in ({}, {"shift_beats": 0.5}, {"tempo": "triple"}):
+        with pytest.raises(ValueError):
+            deck.fix(folder, **wrong)
