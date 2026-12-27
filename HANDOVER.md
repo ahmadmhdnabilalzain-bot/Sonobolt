@@ -167,6 +167,11 @@ Full detail, sizes and commands: `docs/SETUP.md`, sections 5 to 7. Draft release
 
 ## Latest results
 
+**27 Dec 2026, 22:26 UTC, the DJ, his booth and the gate before paid listening (DJAI-554 to 585).** The owner's three confirmations (DJAI-562): (1) knowledge: met, on main and green; (2) tools and engine: open, the list is `docs/SONOBOLT-VS-PRO.md` on `claude/platform-mixxx-20261227` (260 functions: 1 better, 144 equal, 54 worse, 49 missing, 12 left out); (3) our own program with Mixxx removed: open. No mix is written before (2).
+- **Implemented on main (PRs #481 to #485):** the booth (`src/djai/lean/booth/`), the DJ loop with the whole knowledge pool (`python -m djai.lean.cli dj`), rehearsal of joins before writing, shots with key and echo, ducking, nudge.
+- **Key, measured on 63 songs:** our finder 90.5 % exact, Essentia 79.4 %. The 61.9 % below is the engine before the upgrade.
+- **Stem separation:** the present models' licences don't allow a paid product; a hosted service is being tried (`docs/stems/AIODE-TRIAL.md`).
+
 **22 Dec 2026, 23:08 UTC, mixes from the command line (DJAI-501, 496, 499).** Implemented: `mix --style groove` builds the new intro files and joins them with the regular transition; `--varied-joins` lets the chooser pick; a loop roll and a word loop exist as further transitions; `set --style groove` orders and mixes. Measured: run end to end on two songs; six songs with varied transitions, every hand-over on the exact frame, no overlapping voices; a mix stays at -14 LUFS without a compressor. Six sample transitions sent to the owner, none heard yet. The app still uses the older intros.
 
 **22 Dec 2026, 22:40 UTC, first mixes from the new intro files (DJAI-501).** Implemented: a finished groove file becomes a deck of the mixer (`groove_deck.py`) and the owner's regular transition (`mix.deck.REGULAR`: bass switch over the 8-bar intro, low-pass, small echo, riser). Measured on two transitions between accepted songs: drums within 1 to 3 ms, no overlapping voices, chorus end and verse 1 on the same frame. Not heard by the owner yet.
