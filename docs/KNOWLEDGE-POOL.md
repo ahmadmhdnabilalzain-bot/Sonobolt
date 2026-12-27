@@ -47,7 +47,8 @@ entries out of a customer's mix and `catalogue` marks them; `kind="craft"` or `k
    good sources disagree, say so in `unless` or `when`.
 4. Write in your own words, short and plain. Never copy sentences, lyrics or tables.
 5. `basis`: `measured` (counted or tested; say on what in `because`), `standard` (published standard or maker specification),
-   `practice` (named practitioners), `judgement` (our own reasoning). `owner` only with a DJAI number that says it.
+   `practice` (a named DJ, teacher or engineer), `vendor` (a shop, a maker, an unnamed page), `judgement` (our own reasoning). `measured` only when the
+   advice itself was measured, not just the finding behind it. What no source says goes into `own`. `owner` only with a DJAI number that says it.
 6. Numbers are starting points. Give the range and the situation it comes from. No number without a source.
 7. 15 to 30 strong entries beat 80 thin ones. Leave out what an expert would find obvious or what the engine cannot act on.
 8. `symptoms` come from the fixed list. If one is missing, propose it in your report; do not edit the package.

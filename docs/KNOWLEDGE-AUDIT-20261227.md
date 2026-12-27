@@ -45,7 +45,7 @@ the last column is kept up to date, the counts above are those of 27 December, a
 |---|---|---|---|
 | DJAI-002 | transitions | partly | transitions.regular-first |
 | DJAI-003 | structure | contradicted | transitions.leave-in-chorus-two |
-| DJAI-004 | vocals | in the pool | vocals.never-two-voices |
+| DJAI-004 | vocals | in the pool | listening.every-song-its-own, vocals.stretched-line-moves-the-cut, vocals.never-two-voices, vocals.tail-before-next-voice |
 | DJAI-005 | transitions | missing | transitions.meet-in-the-middle |
 | DJAI-006 | set order | missing | songs.know-it-before-placing-it |
 | DJAI-007 | genre | in the pool | genres.mawwal-opening |
@@ -55,7 +55,7 @@ the last column is kept up to date, the counts above are those of 27 December, a
 | DJAI-013 | intro | missing | intros.melody-leaves-room, intros.what-to-build-it-from |
 | DJAI-014 | intro | in the pool | groove.keep-the-songs-own-kick |
 | DJAI-015 | intro | missing | intros.eight-bars-then-voice, phrasing.carry-the-whole-pickup |
-| DJAI-016 | intro | missing | intros.eight-bars-then-voice, intros.what-is-not-verse-one, vocals.second-half-onset-is-pickup |
+| DJAI-016 | intro | missing | intros.eight-bars-then-voice, intros.what-is-not-verse-one, phrasing.one-stays-with-the-groove, vocals.second-half-onset-is-pickup |
 | DJAI-018 | structure | missing | songs.lyrics-name-the-sections |
 | DJAI-020 | intro | missing | groove.leave-the-body-alone |
 | DJAI-025 | effects | missing | effects.switch-needs-a-gesture |
@@ -64,7 +64,7 @@ the last column is kept up to date, the counts above are those of 27 December, a
 | DJAI-050 | structure | missing | transitions.leave-in-chorus-two |
 | DJAI-053 | transitions | missing | sets.ten-bpm-neighbours, transitions.meet-in-the-middle |
 | DJAI-054 | structure | in the pool | transitions.leave-in-chorus-two, transitions.intro-under-a-voice, vocals.second-half-onset-is-pickup |
-| DJAI-055 | transitions | in the pool | groove.one-bass-swap-on-a-phrase, transitions.regular-first |
+| DJAI-055 | transitions | in the pool | groove.one-bass-swap-on-a-phrase, transitions.regular-first, transitions.intro-under-a-voice |
 | DJAI-056 | set order | missing | sets.rise-with-short-dips |
 | DJAI-057 | transitions | missing | transitions.regular-first |
 | DJAI-058 | effects | in the pool | effects.end-on-the-one |
@@ -79,7 +79,7 @@ the last column is kept up to date, the counts above are those of 27 December, a
 | DJAI-085 | effects | in the pool | effects.audible-but-under |
 | DJAI-090 | effects | in the pool | effects.vary-by-join, transitions.leave-in-chorus-two |
 | DJAI-113 | transitions | missing | harmony.dip-the-melody |
-| DJAI-144 | transitions | missing | sets.worst-join-decides, songs.no-voice, transitions.keep-the-level, transitions.big-gap-effect, transitions.intro-under-a-voice |
+| DJAI-144 | transitions | missing | sets.worst-join-decides, transitions.keep-the-level, transitions.big-gap-effect, transitions.intro-under-a-voice |
 | DJAI-146 | taste and judging | missing | sets.worst-join-decides |
 | DJAI-155 | vocals | contradicted | scratching.off-until-approved, vocals.shouts-and-ad-libs |
 | DJAI-230 | set order | missing | sets.direction-first, transitions.leave-in-chorus-two |
@@ -88,8 +88,8 @@ the last column is kept up to date, the counts above are those of 27 December, a
 | DJAI-251 | scratches | missing | scratching.level |
 | DJAI-252 | scratches | contradicted | levels.width-must-survive-mono |
 | DJAI-253 | scratches | missing | scratching.short-build-into-the-one |
-| DJAI-254 | scratches | missing | scratching.where-it-fits |
-| DJAI-257 | scratches | in the pool | effects.sound-part-of-the-record |
+| DJAI-254 | scratches | missing | scratching.level, scratching.where-it-fits |
+| DJAI-257 | scratches | in the pool | effects.sound-part-of-the-record, scratching.sound-from-the-next-song |
 | DJAI-263 | scratches | missing | scratching.level |
 | DJAI-264 | scratches | missing | scratching.rides-on-the-blend |
 | DJAI-281 | scratches | missing | scratching.level |
@@ -100,45 +100,45 @@ the last column is kept up to date, the counts above are those of 27 December, a
 | DJAI-287 | scratches | contradicted | effects.tune-the-pitched, scratching.level, scratching.short-build-into-the-one, scratching.sound-from-the-next-song |
 | DJAI-294 | scratches | missing | scratching.sound-from-the-next-song |
 | DJAI-295 | levels | missing | transitions.keep-the-level |
-| DJAI-304 | transitions | contradicted | sets.every-song-plays, transitions.big-gap-breath, transitions.big-gap-effect |
+| DJAI-304 | transitions | contradicted | sets.every-song-plays, sets.simple-set-first, transitions.big-gap-breath, transitions.big-gap-effect |
 | DJAI-343 | set order | missing | sets.two-minutes-a-song |
 | DJAI-348 | set order | missing | songs.know-it-before-placing-it |
 | DJAI-349 | set order | missing | sets.every-song-plays |
 | DJAI-360 | vocals | in the pool | vocals.never-two-voices |
 | DJAI-365 | structure | missing | songs.lyrics-name-the-sections |
-| DJAI-377 | effects | missing | effects.pick-by-song |
-| DJAI-378 | effects | missing | effects.keep-the-low-end-clean |
+| DJAI-377 | effects | missing |  |
+| DJAI-378 | effects | missing | effects.end-on-the-one, effects.keep-the-low-end-clean |
 | DJAI-390 | intro | partly | phrasing.intro-order |
 | DJAI-391 | intro | missing | phrasing.intro-order |
 | DJAI-392 | intro | missing | phrasing.intro-order |
 | DJAI-394 | effects | missing | phrasing.intro-order |
-| DJAI-396 | effects | missing | effects.pick-by-song |
+| DJAI-396 | effects | missing | effects.riser-length, effects.pick-by-song |
 | DJAI-398 | scratches | missing | scratching.where-it-fits |
-| DJAI-405 | effects | contradicted | effects.mute-only-with-something-in-it |
+| DJAI-405 | effects | contradicted | effects.mute-only-with-something-in-it, effects.pick-by-song |
 | DJAI-406 | intro | missing | intros.every-song-gets-one |
 | DJAI-407 | taste and judging | missing | listening.every-song-its-own |
 | DJAI-408 | effects | in the pool | effects.switch-needs-a-gesture |
 | DJAI-413 | intro | contradicted | intros.every-song-gets-one |
 | DJAI-435 | taste and judging | missing | effects.switch-needs-a-gesture, levels.mud-low-mids |
-| DJAI-438 | scratches | missing | scratching.off-until-approved |
+| DJAI-438 | scratches | missing | scratching.off-until-approved, scratching.short-build-into-the-one, scratching.where-it-fits |
 | DJAI-439 | effects | missing | effects.riser-length |
 | DJAI-447 | effects | contradicted | effects.mute-only-with-something-in-it |
 | DJAI-449 | intro | partly | phrasing.search-the-whole-song |
 | DJAI-450 | intro | missing | intros.every-song-gets-one |
 | DJAI-457 | effects | missing | effects.vary-by-join |
-| DJAI-467 | effects | in the pool | effects.riser-length |
+| DJAI-467 | effects | in the pool | effects.end-on-the-one, effects.riser-length |
 | DJAI-468 | structure | contradicted | groove.warp-only-what-drifts, groove.leave-the-body-alone |
 | DJAI-469 | levels | missing | levels.intro-step-size |
 | DJAI-471 | structure | missing | songs.no-voice |
 | DJAI-478 | intro | in the pool | intros.eight-bars-then-voice, songs.no-voice |
-| DJAI-479 | intro | partly | intros.own-phrase-line |
-| DJAI-481 | intro | contradicted | genres.drumless-or-ballad, groove.leave-the-body-alone, intros.eight-bars-then-voice, intros.what-to-build-it-from |
-| DJAI-482 | structure | missing | sets.two-minutes-a-song, transitions.leave-in-chorus-two |
+| DJAI-479 | intro | partly | harmony.align-chord-cycle, intros.own-phrase-line, phrasing.loop-a-whole-musical-unit |
+| DJAI-481 | intro | contradicted | genres.drumless-or-ballad, groove.leave-the-body-alone, intros.same-sound-world, intros.eight-bars-then-voice, intros.what-to-build-it-from |
+| DJAI-482 | structure | missing | sets.two-minutes-a-song, transitions.leave-in-chorus-two, transitions.intro-under-a-voice |
 | DJAI-483 | structure | missing | songs.lyrics-name-the-sections |
-| DJAI-484 | intro | contradicted | intros.eight-bars-then-voice, intros.what-to-build-it-from |
+| DJAI-484 | intro | contradicted | intros.same-sound-world, intros.eight-bars-then-voice, intros.what-to-build-it-from |
 | DJAI-486 | intro | in the pool | intros.keep-the-music, intros.what-to-build-it-from |
 | DJAI-487 | intro | missing | intros.what-is-not-verse-one |
-| DJAI-489 | vocals | in the pool | genres.mawwal-opening, intros.what-is-not-verse-one, vocals.no-leftover-voice-in-intro, vocals.shouts-and-ad-libs |
+| DJAI-489 | vocals | in the pool | genres.mawwal-opening, intros.what-to-build-it-from, intros.what-is-not-verse-one, vocals.no-leftover-voice-in-intro, vocals.shouts-and-ad-libs |
 | DJAI-495 | taste and judging | in the pool | listening.phone-approval-scope |
 | DJAI-496 | levels | in the pool | levels.one-published-level |
 | DJAI-497 | intro | missing | intros.stray-hit-off-the-sixteenths |
@@ -150,21 +150,21 @@ the last column is kept up to date, the counts above are those of 27 December, a
 | DJAI-505 | intro | in the pool | harmony.dip-the-melody, intros.melody-leaves-room, levels.thin-the-melody-part-way |
 | DJAI-506 | levels | in the pool | levels.thin-the-melody-part-way |
 | DJAI-507 | intro | missing | intros.own-phrase-line |
-| DJAI-508 | intro | in the pool | intros.own-phrase-line |
+| DJAI-508 | intro | in the pool | intros.own-phrase-line, phrasing.keep-the-songs-odd-bar |
 | DJAI-510 | taste and judging | missing | listening.every-song-its-own |
 | DJAI-511 | intro | in the pool | intros.same-sound-world, intros.drum-break-is-not-a-hole |
 | DJAI-512 | taste and judging | missing | listening.every-song-its-own |
 | DJAI-513 | taste and judging | missing | sets.write-the-plan |
-| DJAI-515 | intro | missing | intros.same-sound-world |
-| DJAI-521 | transitions | contradicted | groove.one-bass-swap-on-a-phrase, sets.simple-set-first, transitions.regular-first |
+| DJAI-515 | intro | missing | intros.same-sound-world, intros.drum-break-is-not-a-hole, intros.what-to-build-it-from |
+| DJAI-521 | transitions | contradicted | effects.pick-by-song, groove.one-bass-swap-on-a-phrase, groove.leave-the-body-alone, sets.simple-set-first, transitions.regular-first |
 | DJAI-524 | taste and judging | missing | sets.write-the-plan |
 | DJAI-526 | taste and judging | missing | sets.write-the-plan |
 | DJAI-527 | taste and judging | partly | listening.maker-is-not-the-judge |
 | DJAI-528 | genre | missing | genres.drumless-or-ballad, groove.added-kick-is-heard |
-| DJAI-531 | intro | later | intros.melody-leaves-room |
+| DJAI-531 | intro | later | intros.melody-leaves-room, levels.thin-the-melody-part-way |
 | DJAI-532 | intro | later | intros.own-phrase-line |
-| DJAI-533 | taste and judging | later | listening.every-song-its-own |
-| DJAI-536 | taste and judging | later | listening.every-song-its-own |
+| DJAI-533 | taste and judging | later | levels.thin-the-melody-part-way, listening.every-song-its-own |
+| DJAI-536 | taste and judging | later | levels.level-is-measured, listening.every-song-its-own |
 | DJAI-539 | set and order | later | sets.every-song-plays |
 
 ## Table 2: musical rows that were replaced
@@ -241,6 +241,7 @@ Order of authority: his latest word, then measured, standard, practice, judgemen
 | later, DJAI-537 and 544: `sets.room-between-big-moments` | `sets.waves-in-a-long-set` |
 | later: `scratching.chop-juggle`, `scratching.delay-juggle` | `showcase.juggle-loop`, `juggle-strobe`, `juggle-breakdown`, `juggle-as-music` |
 | later: `genres.amapiano-light-hand`, `levels.car-is-second-opinion`, `listening.next-room`, `short-sessions`, `again-next-day-away`, `same-passage-over-and-over`, `quiet-level` | weak, or advice for a person in a room; not replaced |
+| after the second reader's check: `genres.eighties-gated-snare`, `genres.moombahton-tempo`, `groove.adani-count-by-ear`, `harmony.relative-mode`, `phrasing.surprises-are-rare`, `phrasing.length-by-tempo-and-style`, `showcase.scratch-solo-shape`, `scratching.jog-or-vinyl`, `scratching.jump-keeps-the-count`, `sets.hear-the-joins-in-a-row`, `vocals.free-voice-has-no-grid`, `effects.filter-resonance` | our own opinion without a source, or the page says otherwise; no decision needs them |
 
 ## Where the code disagrees with his rules
 

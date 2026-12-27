@@ -4,7 +4,7 @@
 [[example]]
 id = "intro.no-drums-no-kick"
 fits = { own_drums = false, kick_heard = false }
-situation = "The song has no drums. The beat we made is there but its kick is hidden by the bass."
+situation = "The song has no drums. The beat we made is there but its kick has too little attack to be heard."
 options = ["clear_kick", "try_next_window", "add_beat", "keep"]
 pick = "clear_kick"
 because = "No other passage of this song has drums, so another window cannot help. The beat exists; it has to be heard."
@@ -29,14 +29,14 @@ source = "DJAI-507"
 
 [[example]]
 id = "intro.short-opening-doubled"
-fits = { opening_bars = [1, 7] }
+fits = { opening_bars = [1, 7], phrase_out_of_step = true }
 situation = "The song's own opening is shorter than 8 bars and was stretched by repeating a bar."
 options = ["try_next_window", "keep"]
 pick = "try_next_window"
 because = "Bars 1 1 2 3 are not a phrase. Four whole bars of the song played twice are."
 turns_on = "Whether the repeat makes a phrase one can count."
 changes_if = "the opening is 4 bars long and closes on itself: played twice it is right."
-entries = ["phrasing.loop-a-whole-musical-unit", "intros.what-to-build-it-from", "phrasing.search-the-whole-song"]
+entries = ["phrasing.loop-a-whole-musical-unit", "intros.what-to-build-it-from", "intros.own-phrase-line"]
 basis = "owner"
 source = "DJAI-532"
 
@@ -63,8 +63,8 @@ because = "An intro sets up this song. Take the groove the verse is sung over."
 turns_on = "Drums and instruments carrying on through bar 9."
 changes_if = "the song itself makes that contrast there and is known for it."
 entries = ["intros.same-sound-world", "levels.tone-step"]
-basis = "owner"
-source = "DJAI-515"
+basis = "judgement"
+source = "DJAI-515 and DJAI-511"
 
 [[example]]
 id = "intro.only-dull"
@@ -72,12 +72,12 @@ fits = { dull = true, abrupt_change = false, cut_phrase = false, phrase_out_of_s
 situation = "Nothing is wrong; it only repeats and feels plain."
 options = ["keep", "add_beat", "try_next_window"]
 pick = "keep"
-because = "Eight bars to mix over are allowed to be plain. Under another chorus nobody hears dull, but everyone hears busy."
+because = "Eight bars to mix over are allowed to be plain: under another chorus nobody hears dull, but everyone hears busy. Our own reasoning."
 turns_on = "No named fault with a place."
 changes_if = "bars 7 and 8 give no sign that the voice is coming: then the riser needs to be heard."
 entries = ["phrasing.do-not-over-vary", "listening.faults-then-taste", "effects.switch-needs-a-gesture"]
 basis = "judgement"
-source = "docs/PRODUCER-KNOWLEDGE.md (section 6)"
+source = "DJAI-505 and docs/KNOWLEDGE-SENIOR-20261227.md"
 
 [[example]]
 id = "intro.too-full"
@@ -100,7 +100,7 @@ options = ["try_next_window", "add_beat", "keep"]
 pick = "try_next_window"
 because = "The song has a fuller groove somewhere; its own sound beats an added one."
 turns_on = "The song's own drums exist elsewhere."
-changes_if = "the bare drums are the arrangement and the verse is sung over them too: keep."
+changes_if = "the bare drums are the arrangement and the verse is sung over them too, or these are the song's own last 8 opening bars: keep."
 entries = ["phrasing.search-the-whole-song", "intros.drum-break-is-not-a-hole", "intros.keep-the-music"]
-basis = "practice"
-source = "https://www.djsinreno.com/blog/how-to-make-8-bar-dj-intro-edits"
+basis = "judgement"
+source = "DJAI-449 and DJAI-484"

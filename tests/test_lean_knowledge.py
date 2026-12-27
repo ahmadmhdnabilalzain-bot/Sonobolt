@@ -131,6 +131,11 @@ def test_an_entry_on_one_witness_says_so():
     assert all(e.witnesses for e in kn.pool())
 
 
+def test_what_is_our_own_is_told_apart_from_the_source():
+    entry = next(e for e in kn.pool() if e.own and e.kind == "craft")
+    assert f"Our own, not the source's: {entry.own}" in kn.brief([entry]) and "Our own" in kn.review_brief([entry])
+
+
 def test_the_reserved_sites_are_not_cited():
     for e in kn.pool():
         assert not re.search(r"mixmag\.|mixedinkey\.|crossfader\.co\.uk", e.source + e.because), e.id
@@ -207,6 +212,7 @@ JOIN = dict(a="a", b="b", gap_pct=1.0, gap_bpm=1.0, relation="direct", same_mete
 
 def _one_case(fits):
     """Facts in the middle of what an example asks for."""
+    fits = {k: w[-1] if not isinstance(w, bool) and isinstance(w[0], list) else w for k, w in fits.items()}
     return {k: w if isinstance(w, bool) else w[0] if isinstance(w[0], str) else (w[0] + w[1]) / 2 for k, w in fits.items()}
 
 

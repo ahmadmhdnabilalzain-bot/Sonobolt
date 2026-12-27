@@ -17,7 +17,7 @@ id = "listening.faults-then-taste"
 stages = ["intro", "mix", "mastering"]
 symptoms = ["off_beat", "stray_sound", "key_clash", "voice_leak", "uneven", "dull"]
 when = "Notes mix things that are wrong with things someone would have done differently."
-unless = "The genre wants the rough feature: loose timing or a harsh sound may be the point."
+unless = "The genre wants a harsh or loose sound: then it is no fault. The grid of the beats is never a matter of taste here."
 do = "Pass one: only what bothers or pulls you out (timing, tuning, a hidden word, a broken groove). Pass two: interest and feeling. Do not let pass two hold the file back while pass one is open."
 because = "A fault has a place and a fix that can be checked. A taste note has many answers and can go on for ever."
 listen_for = "Can you point to the bar and say what is wrong? If not, treat it as taste."
@@ -29,7 +29,7 @@ id = "listening.headphone-glitch-pass"
 stages = ["intro", "mix", "mastering"]
 symptoms = ["clicks", "loop_seam", "cut_phrase", "stray_sound", "ending", "song_gaps"]
 when = "After the musical checks, on any file with cuts, loops or fades."
-unless = "Headphones are not where balance is decided."
+unless = ""
 do = "Listen on headphones for clicks, rough edits, pops, messy fades, clipping, and a wrong start or end."
 because = "Headphones bring out small glitches that a room covers."
 listen_for = "A tick or a changed tail at each cut point, and a clean first and last moment."
@@ -47,6 +47,7 @@ because = "Sound that differs between the sides can cancel, and the balance shif
 listen_for = "An instrument that thins or vanishes when the button goes down."
 basis = "practice"
 source = "https://www.soundonsound.com/sound-advice/10-essential-mix-checks"
+limit = "He does not want widening judged in mono (DJAI-252); the bass check stays."
 
 [[entry]]
 id = "listening.small-speaker"
@@ -81,8 +82,9 @@ unless = "Flow, build and phrase feel need the whole passage, not a flick betwee
 do = "Line the two up and switch between them at the same moment of the music, repeating a short passage (about 10 to 25 s)."
 because = "Memory for sound over more than a few seconds is unreliable; small differences need the two side by side."
 listen_for = "A difference that you can find again after switching several times."
-basis = "standard"
+basis = "practice"
 source = "https://www.itu.int/dms_pubrec/itu-r/rec/bs/R-REC-BS.1116-3-201502-I!!PDF-E.pdf"
+own = "Using a rule for laboratory tests in everyday work."
 
 [[entry]]
 id = "listening.test-the-hardest-place"
@@ -93,8 +95,9 @@ unless = "It does not replace one full run."
 do = "Take the most exposed places (each join, the bar before the switch, the sparsest bar) and hear each with a few bars of run-up."
 because = "A fault that exists shows first where the material is most exposed; an easy passage passes anything."
 listen_for = "The join or switch heard with its run-up, not starting on it."
-basis = "standard"
+basis = "practice"
 source = "https://www.itu.int/dms_pubrec/itu-r/rec/bs/R-REC-BS.1116-3-201502-I!!PDF-E.pdf"
+own = "Which places those are in a DJ file: joins, the bar before the switch, the run-up."
 
 [[entry]]
 id = "listening.same-passage-against-reference"
@@ -141,8 +144,8 @@ unless = "The edit is only ever played from silence."
 do = "Play it in over another record the way a DJ would, and check that the intro is long enough and the grid still holds after each cut."
 because = "An edit nearly always sounds fine alone; what it is for only happens with a second record running."
 listen_for = "Flams that grow, two basses, two tunes rubbing, a change landing off the other record's phrase."
-basis = "practice"
-source = "https://djlearn.de/en/making-dj-edits"
+basis = "vendor"
+source = "https://djlearn.de/en/making-dj-edits (search extract)"
 
 [[entry]]
 id = "listening.bounce-then-list"
@@ -177,7 +180,7 @@ unless = "The question is a measurable fault with a place."
 do = "Have another ear judge it: a reviewer with the same knowledge who hears the result before reading the maker's reasons, and is not told which version is new."
 because = "In a listening test of student and teacher mixes, 13 of 16 engineers rated their own mix above their average for other mixes of the same song."
 listen_for = "A verdict that changes when the judge does not know which one was worked on."
-basis = "measured"
+basis = "judgement"
 source = "DJAI-527 and https://joshreiss.github.io/documents/2015/DeMan%20Reiss%20-%20AES138.pdf"
 
 [[entry]]
@@ -197,12 +200,12 @@ id = "listening.every-song-its-own"
 stages = ["set", "intro", "mix"]
 symptoms = ["dull", "uneven", "sounds_artificial"]
 when = "Every check passes, or a rule and the ear disagree."
-unless = "A hard limit is broken: tempo, grid, level, clicks, two voices. No ear overrules those."
+unless = "A hard limit is broken: tempo, grid, level, clicks, a voice cut or doubled. No ear overrules those."
 do = "Treat the rules as the floor. For each song make several different candidates, weigh their facts, name what bothers, compare, and choose: nobody else will. A verdict on one song teaches about its situation; it does not become a rule for all songs."
-because = "The owner: songs cannot share one general rule for how their loop is made, and a rule fixed from one song spoils another. He no longer hears each file, so the choice is the agent's."
+because = "The owner: songs cannot share one general rule for how their loop is made, and a rule fixed from one song spoils another. This is his latest word; an older one that every correction becomes a general rule gives way to it. He no longer hears each file, so the choice is the agent's."
 listen_for = "Would you play this version, not only pass it?"
 basis = "owner"
-source = "DJAI-512, DJAI-533, DJAI-536, DJAI-510 and DJAI-407"
+source = "DJAI-512, DJAI-533, DJAI-536, DJAI-510, DJAI-407 and DJAI-004"
 cases = ["Rejected although every file check passed: an intro called a horrible loop.", "Rejected: an intro that no agent had looked at, only a check of its beats."]
 
 [[entry]]
@@ -214,7 +217,7 @@ unless = ""
 do = "Check it against what DJ teachers name first in others: the big songs spent too early; a song brought in over a sung line or a breakdown; effects that cover the join instead of serving it; levels in the red; two basses; playing what the DJ likes instead of what this list needs."
 because = "Such faults come from habit, so the one who made the mix does not notice them. The list comes from teaching pages, not from interviews."
 listen_for = "Go through the list and name the worst place for each, or say that there is none."
-basis = "practice"
+basis = "vendor"
 source = "https://www.djtoptips.com/dj-mistakes/ (search extract) and https://thedjplanet.com/25-dj-mistakes-to-avoid/ (search extract)"
 
 [[entry]]
@@ -223,8 +226,9 @@ stages = ["set", "mix"]
 symptoms = ["dull", "set_flat", "set_sameness"]
 when = "Everything is in time and in tune, and nothing stays in the mind."
 unless = "A single join: it may be plain. This is asked of the whole set."
-do = "Name the moment people would talk about afterwards: a song nobody expected, a line that answers another, the climb to the end. If there is none, look for it in the choice and the order, not in more effects."
+do = "Ask what people would talk about afterwards. If there is nothing, look for it in the choice and the order, not in more effects."
 because = "Working DJs ask for clean mixing as a duty and praise choice, pacing and story: one of them says that great technique means nothing when the selection is wrong. A survey of over 600 DJs on what separates the great from the good did not have technique among its top answers."
 listen_for = "Tell someone about the set in one sentence. Is it about the songs?"
 basis = "practice"
 source = "https://www.attackmagazine.com/features/long-read/what-makes-a-great-dj/ and https://www.digitaldjtips.com/what-separates-good-from-great-djs/"
+own = "The question itself. The sources say that selection comes before technique."

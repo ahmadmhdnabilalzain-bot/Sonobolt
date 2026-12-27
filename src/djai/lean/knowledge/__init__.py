@@ -13,10 +13,12 @@ An entry:
 * ``do``        what to do about it, in the engine's reach
 * ``because``   why it sounds better
 * ``listen_for``  how to hear that it is wrong, and that the fix worked
-* ``basis``     one of ``BASES``: how the entry is known, strongest first
+* ``basis``     one of ``BASES``: how the entry is known, strongest first. ``practice`` is a named DJ, teacher or engineer, ``vendor`` the
+  page of a shop, a maker or an unnamed writer, ``judgement`` our own reasoning
 * ``source``    a link, a DJAI number, or a document of this repository
 * ``styles``    optional: any of ``STYLES``, for an entry that holds for those kinds of song only
 * ``cases``     optional: what the owner accepted or rejected, without a title
+* ``own``       optional: which part of the advice no source says and we add ourselves, so that nobody takes it for the source's word
 * ``limit``     optional: what the owner's rules allow of a piece of craft here. ``Closed (DJAI-...)`` at its start: known, not to be used
 * ``setting``   optional: ``live`` when it needs a crowd or a stage in front of the DJ, so that it says nothing about a finished mix
 
@@ -43,9 +45,9 @@ FOLDER = Path(__file__).parent / "topics"
 EXAMPLES = Path(__file__).parent / "examples"
 MENTALITY = Path(__file__).parent / "mentality.md"
 STAGES = ("set", "intro", "mix", "effects", "scratch", "mastering", "analysis", "genre")
-OPTIONAL = {"styles", "cases", "limit", "setting"}
+OPTIONAL = {"styles", "cases", "limit", "setting", "own"}
 KINDS = ("craft", "house")
-BASES = ("owner", "measured", "standard", "practice", "judgement")
+BASES = ("owner", "measured", "standard", "practice", "vendor", "judgement")
 SYMPTOMS = {
     "abrupt_change": "the sound world changes at once", "cut_phrase": "a melody, word or phrase is cut short",
     "phrase_out_of_step": "phrases start a bar or more off the count", "loop_obvious": "the repeat draws attention",
@@ -91,6 +93,7 @@ class Entry:
     cases: tuple[str, ...] = ()
     limit: str = ""
     setting: str = ""
+    own: str = ""
 
     @property
     def kind(self) -> str:
@@ -206,7 +209,8 @@ def brief(entries: list[Entry]) -> str:
     """The entries as text for a reviewing agent, each with how it is known, so that it can weigh and name them."""
     return "\n\n".join(
         f"[{e.id}] ({e.basis}{', one source' * (e.kind == 'craft' and e.witnesses == 1)}; {e.source})\nWhen: {e.when}" + (f"\nUnless: {e.unless}" if e.unless else "")
-        + f"\nDo: {e.do}\nBecause: {e.because}\nListen for: {e.listen_for}" + (f"\nHouse limit: {e.limit}" if e.limit else "")
+        + f"\nDo: {e.do}\nBecause: {e.because}\nListen for: {e.listen_for}" + (f"\nOur own, not the source's: {e.own}" if e.own else "")
+        + (f"\nHouse limit: {e.limit}" if e.limit else "")
         + "".join(f"\nCase: {c}" for c in e.cases) for e in entries)
 
 
@@ -215,7 +219,8 @@ def review_brief(entries: list[Entry]) -> str:
     ``do``, so that he judges what is heard and does not check whether advice was followed."""
     return "\n\n".join(
         f"[{e.id}] ({e.basis})\nWhen: {e.when}" + (f"\nNo fault when: {e.unless}" if e.unless else "")
-        + f"\nListen for: {e.listen_for}" + (f"\nHouse limit: {e.limit}" if e.limit else "")
+        + f"\nListen for: {e.listen_for}" + (f"\nOur own, not the source's: {e.own}" if e.own else "")
+        + (f"\nHouse limit: {e.limit}" if e.limit else "")
         + "".join(f"\nCase: {c}" for c in e.cases) for e in entries)
 
 
@@ -225,8 +230,8 @@ STEPS = ("set", "mix", "intro", "showcase")     # showcase: a routine for judges
 
 @dataclass(frozen=True)
 class Example:
-    """One situation a professional has met, as a decision. ``fits``: fact to what it must be: ``[low, high]`` for a number, a
-    list of words of which one must be there, or true/false. ``options`` and ``pick`` use the engine's own names."""
+    """One situation a professional has met, as a decision. ``fits``: fact to what it must be: ``[low, high]`` for a number (or several
+    such ranges), a list of words of which one must be there, or true/false. ``options`` and ``pick`` use the engine's own names."""
     id: str
     fits: dict
     situation: str
@@ -262,6 +267,8 @@ def _examples(step: str) -> tuple[Example, ...]:
 def _holds(want, value) -> bool:
     if isinstance(want, bool):
         return bool(value) is want
+    if isinstance(want[0], list):                                  # several ranges, one of which must hold
+        return any(_holds(w, value) for w in want)
     if all(isinstance(w, (int, float)) for w in want):
         return isinstance(value, (int, float)) and want[0] <= value <= want[1]
     values = {value} if isinstance(value, str) else set(value)

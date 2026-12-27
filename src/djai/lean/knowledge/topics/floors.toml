@@ -20,12 +20,13 @@ stages = ["set", "mix", "analysis"]
 symptoms = ["off_beat", "phrase_out_of_step", "wrong_neighbour"]
 when = "A roman havası or karşılama counts in nine."
 unless = "The song is a pop version in four."
-do = "Count it 2+2+2+3, the long step last. Never blend it with a song in four: finish a phrase and start clean on the 1. Keep the songs in nine side by side."
+do = "Count it: mostly 2+2+2+3, the long step last, sometimes 3+2+2+2, so listen where the long one is. Never blend it with a song in four: finish a phrase and start clean on the 1. Keep the songs in nine side by side."
 because = "The long last step is what people dance to; a beat in four slides across it."
 listen_for = "Step it: short, short, short, long. Does the join land after the long one?"
-basis = "practice"
+basis = "vendor"
 source = "https://www.melodigging.com/genre/oyun-havasi (search extract)"
 styles = ["turkish"]
+limit = "A cut on the 1 between metres."
 
 [[entry]]
 id = "floors.latin-in-blocks"
@@ -52,6 +53,7 @@ listen_for = "Do the dancers keep their count across the change?"
 basis = "practice"
 source = "https://djalevibes.com/en/differences-cles-salsa-bachata-reggaeton-mix-dj/ and https://latinvideoremix.com/%F0%9F%8E%B6-como-mezclar-salsa-como-un-dj-profesional-tecnicas-y-consejos-esenciales-para-djs-latinos/"
 styles = ["salsa", "bachata"]
+limit = "Only where the regular transition cannot be played: over 10 BPM apart, another metre or an untrusted grid (DJAI-521, DJAI-304). Under a salsa the added layer stays off the clave."
 
 [[entry]]
 id = "floors.egyptian-party"
@@ -62,7 +64,7 @@ unless = "A single mahraganat song among other music: place it by energy."
 do = "A zaffa opens and nothing goes before it. Sung pop first, slow songs early and few, shaabi and mahraganat back to back as the wildest part near the end."
 because = "Pages of DJs who play Egyptian weddings put them in this order. These are offers to customers, not studies."
 listen_for = "Is there still something wilder to come when the first mahraganat plays?"
-basis = "practice"
+basis = "vendor"
 source = "https://djvirginia.com/egyptian-wedding-dj-northern-virginia/ (search extract)"
 styles = ["mahraganat", "shaabi"]
 
@@ -102,7 +104,7 @@ unless = "Only a few such songs among other music: place them by energy and rhyt
 do = "Let the tempo rise: malouf first, chaabi for the first shared dances, then raï to set the party going, fast styles such as staïfi and reggada later. With mixed company alternate blocks of 20 to 30 minutes with music everybody knows."
 because = "French DJs who play these weddings describe this order. These are offers to customers, not studies."
 listen_for = "Is there a step up from each block to the next?"
-basis = "practice"
+basis = "vendor"
 source = "https://djdadicool.com/playlist-mariage-oriental-2026/ (search extract) and https://djdadicool.com/mariage-marocain-a-paris-animation-dj-chaabi-et-programme-musical/ (search extract)"
 styles = ["maghrebi"]
 

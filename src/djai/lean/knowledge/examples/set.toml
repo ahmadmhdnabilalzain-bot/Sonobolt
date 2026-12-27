@@ -5,11 +5,11 @@
 id = "set.calm-after-peak"
 fits = { energy_drop = true, songs = [3, 999] }
 situation = "A calm song sits right after one of the wildest."
-options = ["move the calm song to the opening", "leave it as a breather", "lower the wild song's place"]
+options = ["move the calm song to the opening", "one or two middle songs between", "leave it as a breather"]
 pick = "move the calm song to the opening"
 because = "The step down kills the vibe, and a rising mix has a place for a calm song: its start."
 turns_on = "The size of the fall, more than one level at once."
-changes_if = "the fall is small and the next song climbs past the old peak: then it is a breather and stays."
+changes_if = "the opening is taken: then put one or two songs of middle energy between."
 entries = ["sets.no-calm-after-a-peak", "sets.one-level-at-a-time", "sets.opening-song"]
 basis = "owner"
 source = "DJAI-071"
@@ -24,7 +24,7 @@ because = "It sounds like an album. A small cost in tempo is worth it, a wide ga
 turns_on = "Whether parting them opens a tempo gap."
 changes_if = "they answer each other by a shared word or feel, or parting them needs a cut."
 entries = ["sets.same-singer-apart", "sets.weigh-tempo-energy-key"]
-basis = "practice"
+basis = "judgement"
 source = "https://radioinsight.com/blogs/243230/about-artist-separation-again/ (search extract)"
 
 [[example]]
@@ -36,13 +36,13 @@ pick = "play one group through, cross once"
 because = "Each crossing costs a cut. Make it once, into a song with a strong first line and no less energy."
 turns_on = "How many times the order crosses the gap."
 changes_if = "half or double time joins the groups."
-entries = ["sets.tempo-islands", "sets.hide-the-tempo-journey", "transitions.big-gap-effect"]
-basis = "measured"
+entries = ["sets.tempo-islands", "transitions.big-gap-effect"]
+basis = "judgement"
 source = "docs/TRANSITION-STUDY.md (section 5)"
 
 [[example]]
 id = "set.peaks-in-a-row"
-fits = { set_fatigue = true, songs = [8, 999] }
+fits = { set_fatigue = true, songs = [10, 999] }
 situation = "Three of the strongest songs follow each other with more to come."
 options = ["one roomier song between, strongest kept for the end", "spread them evenly", "leave them"]
 pick = "one roomier song between, strongest kept for the end"
@@ -77,7 +77,7 @@ turns_on = "The number of songs."
 changes_if = "one of them cannot follow any other: put it first."
 entries = ["sets.direction-first", "sets.last-song"]
 basis = "judgement"
-source = "docs/DJ-BRAIN.md"
+source = "DJAI-059"
 
 [[example]]
 id = "set.clash-against-climb"
@@ -120,7 +120,7 @@ source = "DJAI-059"
 
 [[example]]
 id = "set.several-dances"
-fits = { styles = ["arabic", "khaleeji", "dabke", "shaabi", "mahraganat", "maghrebi", "turkish", "latin"], songs = [8, 999] }
+fits = { styles = ["arabic", "khaleeji", "dabke", "shaabi", "mahraganat", "maghrebi", "turkish", "latin", "salsa", "bachata", "merengue"], songs = [8, 999] }
 situation = "A longer list with songs for different dances among pop."
 options = ["runs of one dance, one crossing each", "alternate for variety", "sort by country"]
 pick = "runs of one dance, one crossing each"
@@ -129,7 +129,7 @@ turns_on = "The rhythm heard, not the language or the country."
 changes_if = "only one or two songs of a dance: place them by energy and tempo."
 entries = ["sets.arabic-dances-stay-together", "floors.turkish-blocks", "floors.latin-in-blocks", "sets.styles-in-short-runs"]
 basis = "judgement"
-source = "docs/DJ-BRAIN.md"
+source = "https://istanbul-davulzurna.com/blog/yorelere-gore-oyun-havalari and https://djalevibes.com/en/differences-cles-salsa-bachata-reggaeton-mix-dj/"
 
 [[example]]
 id = "set.everything-mixed"
@@ -139,10 +139,10 @@ options = ["order by energy and shared element, plain starts on the 1 where need
 pick = "order by energy and shared element, plain starts on the 1 where needed"
 because = "The order carries such a mix, not the joins. A song has more in common with one of the same energy in another genre than with a wild one of its own."
 turns_on = "Whether two neighbours share energy and one thing that can be heard."
-changes_if = "most songs turn out to share a style and tempo: then blend those and treat the rest as guests."
+changes_if = "most songs turn out to share a style and tempo: then blend those and treat the rest as guests. A gap over 10 BPM is crossed with an effect."
 entries = ["sets.mixed-list-order-first", "sets.bridge-by-energy-and-element", "sets.styles-in-short-runs"]
 basis = "practice"
-source = "https://www.digitaldjtips.com/mix-multi-genre-party-set/"
+source = "https://www.digitaldjtips.com/mix-multi-genre-party-set/ and https://www.digitaldjtips.com/how-to-be-a-genre-fluid-dj/"
 
 [[example]]
 id = "set.one-fits-nowhere"
@@ -154,7 +154,7 @@ because = "At an edge it has one neighbour instead of two. Leaving it out is no 
 turns_on = "Whether it is calmer or stronger than the rest."
 changes_if = "it is the best-known or the strongest: then it is the surprise after a sure song, or the end."
 entries = ["sets.odd-one-out", "sets.every-song-plays", "sets.extremes-first"]
-basis = "owner"
+basis = "judgement"
 source = "DJAI-079 and DJAI-349"
 
 [[example]]
@@ -180,5 +180,5 @@ because = "One surprise on safe ground is an idea; effects on a plain order are 
 turns_on = "Whether a song in the list can surprise and still hold the pulse."
 changes_if = "the list has nothing unusual: then a shared word or a reply between two songs may be the moment."
 entries = ["sets.one-surprise-on-safe-ground", "listening.clean-is-not-enough", "showcase.clean-against-winning"]
-basis = "practice"
+basis = "judgement"
 source = "https://www.digitaldjtips.com/5-tips-for-building-a-winning-dj-routine-from-dmc-champs-dj-angelo-jfb/"

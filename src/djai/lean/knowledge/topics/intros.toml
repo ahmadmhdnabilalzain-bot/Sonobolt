@@ -5,13 +5,14 @@ id = "intros.same-sound-world"
 stages = ["intro"]
 symptoms = ["abrupt_change", "energy_drop", "intro_steady"]
 when = "The intro's material (instruments, feel, tempo character) is not what the song plays when the voice enters."
-unless = "The song itself makes that contrast in the bars right before the voice and it is a known moment of the song."
-do = "Take the intro from the groove the verse is sung over, or from a part with the same instruments. Prefer that over an opening that belongs to a film, a skit or an orchestra."
-because = "A DJ lays the intro over another record to set up this song. If the sound world changes at the voice, the intro set up a different song."
+unless = "The song's own opening leads into the voice as people know it: that is the first choice."
+do = "When the song's own opening does not match the verse, look first at its last 8 bars. If those still belong to another world, take a passage of the same song with the instruments of the verse."
+because = "Two versions of one song: the one from another sound world was refused, the one from its own instrumental passage was accepted. A DJ lays the intro over another record to set up this song."
 listen_for = "Does bar 9 sound like the next bar of bars 1 to 8? The drums must carry through the switch."
 basis = "judgement"
-source = "DJAI-511 and DJAI-515"
+source = "DJAI-511, DJAI-515, DJAI-481 and DJAI-484"
 cases = ["Rejected: orchestral opening for four bars, then percussion with a riff borrowed from much later, then voice over percussion alone. It passed every file check.", "Accepted for the same song: eight bars of its own instrumental passage, drums and melody together, then verse 1 on the bar line."]
+own = "The general rule. His rows judge one song."
 
 [[entry]]
 id = "intros.drum-break-is-not-a-hole"
@@ -23,7 +24,8 @@ do = "Leave the bars as drums. Do not fill them with music from another part of 
 because = "The bare drums are the arrangement. A riff laid over them stops dead when the voice enters, and that is heard as a mistake."
 listen_for = "A melody that disappears exactly at the switch."
 basis = "judgement"
-source = "DJAI-511"
+source = "DJAI-511 and DJAI-515"
+own = "All of it: his row only says that such an intro was not fine and why it was looked into. A riff over bare drums stopping at the voice is how we explain it."
 
 [[entry]]
 id = "intros.own-phrase-line"
@@ -31,7 +33,7 @@ stages = ["intro"]
 symptoms = ["phrase_out_of_step", "cut_phrase", "loop_obvious", "intro_phrase"]
 when = "The voice starts over the last bar of the opening's phrase, so the first sung line crosses the bar line."
 unless = "The phrases really start with the voice."
-do = "Keep that last bar as the song has it and count the eight bars back from the phrase line, not from the voice."
+do = "Keep that last bar as the song has it and count the eight bars back from the phrase line, not from the voice. The first line's own start stays in that bar; any other voice goes."
 because = "Cutting the bar moves every phrase one bar early. The song's own lift then lands in the wrong place."
 listen_for = "Count 1-2-3-4 from bar 1: the change in the drums or chords must fall on 5 and on 9."
 basis = "owner"
@@ -45,10 +47,11 @@ symptoms = ["too_empty", "dull"]
 when = "Choosing between an intro of beat alone and one with the song's own music."
 unless = "The verse itself is sung over the beat alone, or the music carries a voice that cannot be taken out."
 do = "Keep the song's music in the intro, lowered where it is too full."
-because = "The crowd recognises the song by its music. A bare beat could belong to any song."
+because = "He preferred the beat with the song's own music under it. A bare beat could belong to any song."
 listen_for = "Is the song recognisable before the voice?"
 basis = "owner"
 source = "DJAI-486"
+own = "That it holds for every song, and the exception. He decided it for nearly silent openings of two songs."
 
 [[entry]]
 id = "intros.melody-leaves-room"
@@ -56,11 +59,12 @@ stages = ["intro"]
 symptoms = ["too_full"]
 when = "The intro's melody is so full that another record cannot be laid over it."
 unless = "The intro is quiet or thin already; thinning then makes it weaker than the song."
-do = "Lower the melody band by band, where it is fullest and sharpest, and further when it is still too full after the usual strength. How much is decided for this song. Never remove it."
+do = "Lower the melody band by band, where it is fullest and sharpest, and further when it is still too full after the usual strength. How much is decided for this song. Never remove it, and have it back at full level by the verse."
 because = "Two full melodies at once mask each other; a thinner one still names the song."
 listen_for = "The tune stays recognisable and the drums and bass keep their weight."
 basis = "owner"
 source = "DJAI-505, DJAI-531 and DJAI-013"
+own = "The exception for a thin intro."
 
 [[entry]]
 id = "intros.eight-bars-then-voice"
@@ -92,11 +96,11 @@ stages = ["intro"]
 symptoms = ["too_empty", "dull", "stray_sound", "abrupt_change"]
 when = "Choosing the material of the 8 bars."
 unless = ""
-do = "In this order: the last 8 bars of the song's own opening; the same with a beat added when it has no drums; when it is nearly silent, a beat with the song's own bass and music quietly under it; else a clean 4 bars of the same song played twice, drums plus a restrained melody. No singing in any of them."
+do = "In this order: the last 8 bars of the song's own opening; the same with a beat added when it has no drums; when it is nearly silent, a beat with the song's own bass and music quietly under it; else 8 real bars or a clean 4 bars played twice from the same song, drums plus a restrained melody, for example an instrumental passage. No singing in any of them except verse 1's own pickup."
 because = "It is the start people know, and the drums already belong to it."
 listen_for = "Would someone who loves this song recognise it before the voice?"
 basis = "owner"
-source = "DJAI-484, DJAI-481, DJAI-486, DJAI-012 and DJAI-013"
+source = "DJAI-484, DJAI-481, DJAI-486, DJAI-012, DJAI-013, DJAI-515 and DJAI-489"
 cases = ["Preferred by ear: a beat with the song's own music under it, over a beat alone."]
 
 [[entry]]
@@ -105,7 +109,7 @@ stages = ["intro", "analysis"]
 symptoms = ["voice_leak", "intro_vocal", "voice_sudden", "instrumental_start"]
 when = "A voice is heard before the first verse: a film scene, talk, called-out words, a tag or free singing."
 unless = "It is in the song's lyrics as its first line, or it is that line's pickup."
-do = "Do not start the song there. Find the first real line by its words, start verse 1 on it, and take the other voice out of the 8 bars. If the words cannot be matched, cut nothing that is sung."
+do = "Do not start the song there. Find the first real line by its words, start verse 1 on it, and take the other voice out of the 8 bars. If the words cannot be matched, do not guess: take other bars without a voice for the intro and leave the doubtful line whole in the song."
 because = "A skit is not part of the song, but losing the first line is the worse mistake."
 listen_for = "The first line is whole and nothing talks over the count."
 basis = "owner"

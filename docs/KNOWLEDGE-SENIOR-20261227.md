@@ -7,25 +7,30 @@ nor asked for here.
 
 ## What the pool holds now
 
-**A draft until a second reader has checked every new or changed entry against its source (DJAI-549).**
+**A draft until the second reader finds nothing wrong, unsupported or against the ledger (DJAI-549).** Their first check, of an earlier state, confirmed 15 of 255 linked entries in full, found
+57 partly supported, 4 not supported and 2 wrong, and could not read 177. All faults named there are corrected here and wait for their second look.
 
 | | Before (27 Dec, noon) | Now |
 |---|---|---|
-| Entries | 302 | 369 |
-| House rules (the owner's word) | 59 | 59 |
-| Craft: practice / measured / standard | 145 / 35 / 7 | 208 / 43 / 9 |
-| Craft: our own judgement | 56 | 50 |
-| Worked examples | 0 | 41 (order 14, join 11, intro 8, showcase 8) |
+| Entries | 302 | 357 |
+| House rules (the owner's word) | 59 | 60 |
+| Craft: practice / measured / standard | 145 / 35 / 7 | 167 / 29 / 4 |
+| Craft: a shop, a maker or an unnamed page (`vendor`) | not told apart | 39 |
+| Craft: our own judgement | 56 | 58 |
+| Worked examples | 0 | 40 (order 14, join 10, intro 8, showcase 8) |
 | Mentality text | none | 13 lines, `knowledge/mentality.md` |
 
+**The source and we are apart.** The field `own` says which part of an entry no source says and we added (136 entries). `practice` is a named DJ, teacher or engineer; `vendor` a weaker page;
+`measured` stays only where the advice itself was measured.
+
 **Craft and house rule are apart.** `Entry.kind` is `house` when the entry rests on the owner's word, else `craft`. What his rules allow of a piece of craft stands in its
-own field, `limit`; the craft itself is worded without them. `limit` beginning with `Closed (DJAI-...)` means: known, not to be used (42 entries). `setting = "live"`
+own field, `limit`; the craft itself is worded without them. `limit` beginning with `Closed (DJAI-...)` means: known, not to be used (43 entries). `setting = "live"`
 means: needs a crowd or a stage (13 entries). A look-up for a customer's mix leaves closed and live entries out, except when scratching itself is the question; the catalogue lists and marks them;
 `kind="craft"` gives the whole craft and no house rule.
 
 **Removed** since noon: `sets.room-between-big-moments` (now `sets.waves-in-a-long-set`), `genres.amapiano-light-hand`, `levels.car-is-second-opinion`, five entries of advice for a person in
 a room (`listening.next-room`, `short-sessions`, `again-next-day-away`, `same-passage-over-and-over`, `quiet-level`), and `scratching.chop-juggle` and `delay-juggle`, which the
-fuller `showcase.juggle-*` entries replace.
+fuller `showcase.juggle-*` entries replace. After the check also twelve opinions that changed no decision or that nobody can source; the audit lists them.
 
 ## What winners are judged on
 
@@ -69,21 +74,19 @@ All finalists are in time and in tune. In this order, from what winners and judg
 
 ## Evidence, and its weakness
 
-| Kind of source | Read by this session | Craft entries resting on it |
-|---|---|---|
-| Studies and published standards | 5 papers | 25 |
-| Competition rules, champions and judges, scratch schools | 8 rule pages, 16 interviews and lessons | 28 |
-| Arabic, Turkish, Latin and African scenes | 6 pages (English, Spanish, Turkish) | 21 |
-| DJ teachers and makers of DJ software | about 25 pages | 132 |
-| Music production | 2 pages | 60 |
-| Documents of this repository (own measurements and earlier reading) | | 37 |
+| Kind of source | Read by this session |
+|---|---|
+| Studies and published standards | 5 papers |
+| Competition rules, champions and judges, scratch schools | 8 rule pages, 16 interviews and lessons |
+| Arabic, Turkish, Latin and African scenes | 6 pages (English, Spanish, Turkish) |
+| DJ teachers and makers of DJ software | about 25 pages |
+| Music production | read by the checking helpers: the Sound on Sound pages behind the entries on levels, groove and effects |
 
-An entry can count in two rows; about 80 rest on other pages. Pages not read by this session were taken over from earlier work and **not opened again**.
+**One source carries a lot.** Digital DJ Tips stands behind 61 of 297 craft entries (21 %) and alone behind 38; Sound on Sound behind 37 (12 %) and alone behind 33. 237 craft entries
+have one source only, 49 of them our own judgement. `Entry.witnesses` counts independent sources and the brief says "one source", so that the agent can weigh it.
 
-**One source carries a lot.** Digital DJ Tips stands behind 62 of 310 craft entries (20 %) and alone behind 39; Sound on Sound behind 37 (12 %) and alone behind 33. 255 craft entries
-have one source only, 47 of them our own judgement. `Entry.witnesses` counts independent sources and the brief says "one source", so that the agent can weigh it.
-
-**Search extracts:** 26 entries rest on one at least partly, 15 of them on nothing else. They say so after the link and never count as `standard`.
+**Search extracts:** 71 entries rest on one at least partly. The number is higher than before because links taken over from earlier work are marked too now when their page could not be opened.
+They never count as `standard`.
 
 | What it carries | |
 |---|---|
@@ -94,7 +97,11 @@ have one source only, 47 of them our own judgement. `Entry.witnesses` counts ind
 **Corrected** after reading the full pages: the nostalgia study (its old hits were also better known, so only the regression speaks for nostalgia); the order of a Turkish evening; what a champion said about mistakes; the IDA scratch rules. An earlier version of this page also said that professionals disagree on places "all the time". The full paper says otherwise: they share the region and rarely the exact bar.
 So an exact bar is not the measure of a good choice, but a choice more than 16 bars from any other DJ's is unusual.
 
-**Not found:** a working DJ who describes the order of a Gulf or Iraqi set (Arabic, English and French searches bring only booking pages and wedding portals; for the Maghreb one French DJ's pages, as extracts); a source for handing hi-hats over between two records, for loops of three beats, and for mood from key beyond major and minor.
+**Unknown, and left open** (not filled with our opinion): how a working DJ orders a Gulf or Iraqi set; handing hi-hats over between two records; loops of three beats; mood from key beyond major
+and minor; the metre of adani; the strokes of the Gulf patterns, on which sources differ.
+
+**Open between two house rules:** the rulebook refuses a long blend when nothing is sung at the end of the leaving song (DJAI-144), and the regular transition is the only one in use (DJAI-521). What to
+play there is not decided; the pool only tells the agent to say so.
 
 **Kept out:** three sites are reserved for the exam. Nothing in the pool cites them any more, and a test keeps it so. Older documents of this repository still do, and extracts of
 some of their pages were seen before the fence; the addresses went to the exam's author.

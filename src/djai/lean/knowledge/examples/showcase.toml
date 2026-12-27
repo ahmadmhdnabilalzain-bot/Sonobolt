@@ -24,7 +24,7 @@ because = "The word is the reason for the change, so tempo and key need not matc
 turns_on = "The word is understood in both songs at the first hearing."
 changes_if = "the word is buried in one of them: use a clean voice of it, or drop the idea."
 entries = ["showcase.wordplay-kinds", "transitions.wordplay", "transitions.cut-on-the-one"]
-basis = "practice"
+basis = "judgement"
 source = "https://musicbydjnelson.wordpress.com/2018/08/01/wordplay-transitions/ (search extract)"
 
 [[example]]
@@ -51,19 +51,19 @@ turns_on = "Whether the listener has heard the original first."
 changes_if = "the round is for technique alone: then start with the hardest pattern you never miss."
 entries = ["showcase.juggle-as-music", "showcase.juggle-loop", "showcase.juggle-strobe", "showcase.juggle-breakdown"]
 basis = "judgement"
-source = "docs/SCRATCH-KNOWLEDGE.md"
+source = "https://www.dmcworld.net/features/mr-switch/"
 
 [[example]]
 id = "showcase.hard-or-safe"
-fits = { clean = [0, 0.8] }
+fits = { clean = [0, 0.79] }
 situation = "The hardest passage succeeds in fewer than eight of ten rehearsals."
 options = ["an easier version, placed where it is heard", "keep it and hope", "play it faster"]
 pick = "an easier version, placed where it is heard"
-because = "An obvious slip makes it hard to win, and the points for the idea do not need the hardest version."
+because = "An obvious slip makes it hard to win, and the points for the idea do not need the hardest version. The line at eight of ten is our own."
 turns_on = "The share of clean takes."
 changes_if = "there are weeks left to practise it."
 entries = ["showcase.clean-under-pressure", "showcase.idea-before-skill"]
-basis = "practice"
+basis = "judgement"
 source = "https://djlifemag.com/2024/10/dj-knockers-my-dmc-journey-interview/"
 
 [[example]]
@@ -76,12 +76,12 @@ because = "Originality and the choice of songs carry 60 of 100 points there; ski
 turns_on = "How the points are shared."
 changes_if = "the contest judges turntablism only."
 entries = ["showcase.judged-3style", "showcase.three-genres-with-a-reason", "showcase.idea-before-skill"]
-basis = "practice"
+basis = "judgement"
 source = "https://www.redbull.com/mea-en/events/red-bull-3style-lebanon-finals/red-bull-3style-lebanon---international-champions (search extract)"
 
 [[example]]
 id = "showcase.mashup-reveal"
-fits = { voice_clean = true, same_key = true, same_word = false }
+fits = { voice_clean = true, same_key = true, same_word = false, gap_bpm = [0, 5] }
 situation = "A famous voice fits over the instrumental that is playing."
 options = ["tease a phrase, take it back, then the chorus on the phrase line", "all of it at once", "a second melody on top"]
 pick = "tease a phrase, take it back, then the chorus on the phrase line"
@@ -102,5 +102,5 @@ because = "Force on top of force is no longer felt. A change of colour brings ot
 turns_on = "Whether anything stronger is left."
 changes_if = "little time is left: go to the closing songs."
 entries = ["sets.when-to-peak", "sets.waves-in-a-long-set", "sets.read-the-floor"]
-basis = "practice"
+basis = "judgement"
 source = "https://www.digitaldjtips.com/why-djing-is-like-sex-or-when-to-play-your-best-tunes/"

@@ -5,7 +5,7 @@ id = "levels.one-published-level"
 stages = ["mastering", "mix"]
 symptoms = ["loudness", "uneven"]
 when = "A finished file is about to be delivered."
-unless = "Its peaks leave no room to reach the level within gentle limiting. Then it stays quieter and the report says by how much."
+unless = "Its peaks leave no room to reach the level with at most 3 dB of limiting. Then it stays quieter and the report says by how much."
 do = "Set the whole file to -14 LUFS integrated with true peak at or under -1 dBTP, using one gain over intro and song together."
 because = "Quiet songs are raised and loud ones lowered to one level, and one gain keeps the balance inside the file."
 listen_for = "Play it after another finished file at one volume setting: no reach for the volume knob."
@@ -17,32 +17,33 @@ id = "levels.level-is-measured"
 stages = ["intro", "mix", "mastering"]
 symptoms = ["loudness", "intro_level", "uneven"]
 when = "A level or loudness question comes up in a review."
-unless = "The symptom is tone or a part drowning another rather than level; that can be heard and put as a listening question."
+unless = "The symptom is tone, or a part drowning another: that goes to the listening model, not to the owner."
 do = "Decide level by measurement and fix it. Do not ask for it to be judged by ear, and do not read an acceptance on a phone speaker as approval of loudness."
 because = "The owner listens on a phone and has said that loudness cannot be judged that way."
 listen_for = "Momentary and short-term loudness on both sides of the switch agree with the measured verdict."
 basis = "owner"
-source = "DJAI-499"
+source = "DJAI-499 and DJAI-536"
 
 [[entry]]
 id = "levels.intro-step-size"
 stages = ["intro", "mix"]
 symptoms = ["intro_level", "abrupt_change", "energy_drop", "uneven"]
 when = "The intro and the song's first bars differ in loudness at the switch."
-unless = "The arrangement lifts there on purpose, for example drums or voice arriving after a breakdown, and the lift is prepared."
-do = "Keep the intro 0 to 3 dB under the song around the switch, bass included (owner). Compare short-term (3 s) loudness of like material before and after: a step of 2 to 3 dB is already noticed, past about 4 dB it starts to annoy."
+unless = ""
+do = "Keep the intro 0 to 3 dB under the song around the switch, bass included (owner), also when the arrangement lifts there. Compare short-term (3 s) loudness of like material before and after: a step of 2 to 3 dB is already noticed, past about 4 dB it starts to annoy."
 because = "Broadcast listening studies put the edge of the comfort zone at 2 to 3 dB up, about 5 dB down, with annoyance rising quickly beyond 4 dB. These were programme changes, not DJ mixes."
 listen_for = "The wish to touch the volume within the first bars of the song."
 basis = "owner"
 source = "DJAI-469 and docs/PRODUCER-KNOWLEDGE.md"
 cases = ["Rejected at a real event: intros so far under their songs that the files could not be used."]
+own = "The broadcast figures come from our own notes, partly second hand."
 
 [[entry]]
 id = "levels.step-below-notice"
 stages = ["intro", "mix", "mastering"]
 symptoms = ["uneven", "intro_level"]
 when = "A level correction of a fraction of a dB to 1 dB is being considered."
-unless = "One part is balanced against another inside the same bars; relative balance is heard more finely (about 0.25 dB is often quoted)."
+unless = "A hard limit is broken (true peak, the level window at the switch): that is mended however small. Or one part is balanced against another inside the same bars; relative balance is heard more finely (about 0.25 dB is often quoted)."
 do = "Treat about 1 dB of overall change as the smallest a skilled listener notices, 2 to 3 dB for most people. Do not rework a render for less."
 because = "Chasing smaller differences costs passes and changes nothing a dancer hears."
 listen_for = "A blind switch between the two versions; if they cannot be told apart, keep the simpler one."
@@ -60,6 +61,8 @@ because = "A change of tone reads as a change of record even at equal loudness. 
 listen_for = "Hats, kick and bass should keep their colour across the switch."
 basis = "judgement"
 source = "https://www.soundonsound.com/techniques/mix-mistakes"
+limit = "The thinning of the intro's melody is wanted and stays (DJAI-505, DJAI-506)."
+own = "The limit of 3 to 4 dB and the order of steps."
 
 [[entry]]
 id = "levels.masking-pick-a-leader"
@@ -67,8 +70,8 @@ stages = ["intro", "mix"]
 symptoms = ["too_full", "muddy", "bass_clash"]
 when = "Two records, or an added part and the song, sound together and one hides the other."
 unless = "The overlap is drums alone over material that sits elsewhere, where little collides."
-do = "Decide which one leads for these bars, then cut the other only in the band where they collide. Do not lower it whole or boost the leader."
-because = "The louder of two sounds in one band hides the other. A cut in the loser keeps headroom; a small cut in one plus a smaller lift in the other can do the work of a deep cut."
+do = "Decide which one leads for these bars, then cut the other only in the band where they collide. Do not lower it whole. If the cut would have to be deep, share it: a smaller cut and a small lift of the leader in that band."
+because = "The louder of two sounds in one band hides the other. A cut in the loser keeps headroom."
 listen_for = "Follow the leading line word by word or note by note without effort."
 basis = "practice"
 source = "https://www.soundonsound.com/techniques/how-achieve-better-separation-your-mixes"
@@ -90,8 +93,8 @@ id = "levels.harsh-upper-mids"
 stages = ["intro", "mix", "mastering"]
 symptoms = ["harsh"]
 when = "Sharpness or fatigue around 2 to 5 kHz, often with stacked leads, voices or boosted percussion."
-unless = "The bite is a few transients; then soften attacks rather than EQ the whole band. Harshness from clipping in the source cannot be undone by EQ."
-do = "Cut the competing part rather than boost the wanted one, gently, and judge it in the full mix, not solo. Use a dynamic cut when it is harsh only at moments. Whistling tops above 7 kHz are a separate matter (sibilance, cymbals)."
+unless = "The bite is a few transients; then soften attacks rather than EQ the whole band."
+do = "Cut the competing part rather than boost the wanted one, gently, and judge it in the full mix, not solo."
 because = "The ear is most sensitive here, so small pile-ups hurt first."
 listen_for = "Turn it up: it should stay comfortable. Voice consonants must remain clear."
 basis = "practice"
@@ -115,11 +118,11 @@ stages = ["intro"]
 symptoms = ["too_full", "too_empty"]
 when = "A dense melody is thinned so that another record can lie over the intro."
 unless = "The intro is already light. Or the fullness is drums and bass, not melody."
-do = "Cut each melody band only part of the way down to the fullness of intros known to mix well, a few dB at most, and leave drums and bass alone. Choose the lighter of two strengths."
-because = "Between two thinned versions the owner chose the lighter one: it leaves room and still sounds like the song."
+do = "Cut each melody band only part of the way down to the fullness of intros known to mix well, and leave drums and bass alone; the usual strength is 60 percent of the excess, a few dB. How far is decided for each song; full level is back by the verse."
+because = "Between two thinned versions of one song the owner chose the lighter one; for another song the usual strength was still too full."
 listen_for = "The tune is recognised at once and the intro does not sound like a call on a telephone."
 basis = "owner"
-source = "DJAI-506 and DJAI-505"
+source = "DJAI-506, DJAI-505, DJAI-531 and DJAI-533"
 
 [[entry]]
 id = "levels.mono-the-bottom"
@@ -167,20 +170,22 @@ unless = "The file is for this project's standard delivery, which is fixed at -1
 do = "Know the references: Spotify plays at -14 LUFS by default (-11 and -19 settings) and advises true peak under -1 dBTP, under -2 for masters louder than -14. AES TD1008 advises distributors -16 LUFS for music tracks, loudest album track -14 (read second-hand: productionadvice.co.uk/td1008)."
 because = "These are playback targets of services, not mastering rules, and no published standard sets a level for DJ play."
 listen_for = "After normalising, the file should not be turned down with flattened drums to show for it."
-basis = "standard"
-source = "https://support.spotify.com/us/artists/article/loudness-normalization/"
+basis = "practice"
+source = "https://support.spotify.com/us/artists/article/loudness-normalization/ (search extract) and https://productionadvice.co.uk/td1008 (search extract)"
+own = "That no standard sets a level for DJ play."
 
 [[entry]]
 id = "levels.dj-headroom"
 stages = ["mix", "mastering"]
 symptoms = ["true_peak", "harsh", "uneven"]
 when = "Files or overlaps are meant for DJ playback, where two records are summed and gain is trimmed by hand."
-unless = "The delivery rule already fixes the level; a DJ trims it at the mixer anyway."
-do = "Do not push a file louder for the club. Keep the summed overlap under the ceiling by cutting bands, not boosting, and leave loudness to the gain control and amplifiers."
+unless = ""
+do = "Do not push a file louder for the club: no red, no extra gain into a limiter, cut a band instead of boosting another. The sum of two records needs room too."
 because = "Boosting uses up headroom, and driving into distortion or a venue's limiter adds no loudness, only damage."
 listen_for = "The overlap is no louder or rougher than the louder record alone."
 basis = "practice"
 source = "https://www.digitaldjtips.com/a-practical-guide-to-volume-settings-for-djs/ and https://manual.mixxx.org/2.5/en/chapters/djing_with_mixxx.html (search extract)"
+own = "The sum of two records and the test on the overlap."
 
 [[entry]]
 id = "levels.limit-only-what-is-needed"
@@ -189,11 +194,11 @@ symptoms = ["loudness", "harsh", "dull", "energy_drop"]
 when = "Reaching a level would take deeper limiting."
 unless = "Only a few isolated hits are caught, briefly and shallowly."
 do = "Limit only as far as the target level needs, and stop where the limiting is heard. Judge the limited and unlimited versions at matched loudness."
-because = "At matched loudness, mild limiting neither helped nor hurt, while heavy limiting lowered pleasantness and preference for rock and classical excerpts; louder unmatched versions can mislead, and listeners differed."
+because = "Heavy limiting lowered preference for rock and classical excerpts, with or without matched loudness; mild limiting was preferred only when it was also louder."
 listen_for = "Kick and snare losing their snap, a dense fuzz on loud bars, everything at one size."
 basis = "measured"
-source = "https://www.colorado.edu/slhs/media/230"
-limit = "Every song goes to the one published level (DJAI-496); one that cannot reach it cleanly stays under it and the file says so."
+source = "https://www.colorado.edu/slhs/media/230 (search extract)"
+limit = "Every song goes to the one published level with at most 3 dB of limiting (DJAI-496); one that cannot reach it so stays under it and the file says so."
 
 [[entry]]
 id = "levels.limiter-timing"
@@ -201,11 +206,11 @@ stages = ["mastering"]
 symptoms = ["harsh", "sounds_artificial", "uneven", "true_peak"]
 when = "A limiter is working on the file."
 unless = "Reduction is a fraction of a dB on rare peaks; timing then hardly matters."
-do = "Use a look-ahead true-peak limiter. If the level breathes with each kick, the release is too long or the reduction too deep; if it crackles or roughens, attack or release is too short."
-because = "Short attack with long release is cleaner but can pump and blur; long attack with short release sounds louder and risks distortion; near-zero look-ahead behaves like clipping."
+do = "Use a look-ahead true-peak limiter. If the level breathes with each kick, the release is too long or the reduction too deep. If it crackles or roughens, the release is too short or there is no look-ahead."
+because = "Short attack with long release is cleaner but can pump and blur; a short release sounds louder and risks distortion; near-zero look-ahead behaves like clipping."
 listen_for = "Listen to held notes and reverb tails under the kick."
 basis = "practice"
-source = "https://www.fabfilter.com/help/pro-l/using/advancedsettings"
+source = "https://www.fabfilter.com/help/pro-l/using/advancedsettings (search extract)"
 
 [[entry]]
 id = "levels.measure-after-encoding"
@@ -217,7 +222,7 @@ do = "Keep headroom under the ceiling before encoding, then decode the MP3 and m
 because = "Conversion to MP3 creates new inter-sample peaks, so a file that passed as WAV can fail as MP3."
 listen_for = "The decoded file, not the WAV, meets the ceiling."
 basis = "practice"
-source = "https://www.fabfilter.com/help/pro-l/using/truepeaklimiting"
+source = "https://www.fabfilter.com/help/pro-l/using/truepeaklimiting (search extract)"
 
 [[entry]]
 id = "levels.mp3-damage"
@@ -226,10 +231,11 @@ symptoms = ["harsh", "dull", "sounds_artificial", "too_empty"]
 when = "A source or delivery is lossy, especially at 128 kbps or lower."
 unless = "High-bitrate files are much closer to the original, though not identical."
 do = "Deliver at 320 kbps or the best allowed. Do not add brightness to a low-bitrate source or re-encode it at a low rate."
-because = "Low rates cut the top near 16 kHz, smear attacks, make cymbals gurgle and narrow the image; boosting brings these forward."
+because = "Low rates cut the top near 16 kHz, smear attacks, make cymbals gurgle and narrow the image."
 listen_for = "Splashy or chirping hats, soft snare attacks, swirling tails."
 basis = "practice"
 source = "https://www.soundonsound.com/techniques/what-data-compression-does-your-music"
+own = "The advice on brightness and on encoding once."
 
 [[entry]]
 id = "levels.old-next-to-modern-tone"
@@ -238,10 +244,11 @@ symptoms = ["dull", "harsh", "bass_clash", "too_empty", "abrupt_change"]
 when = "An older recording sits next to a recent one, or gets new parts added."
 unless = "The two are close in spectrum already, or the genre explains the difference."
 do = "Expect less deep bass and a different presence range in older records. Shape added parts to the old record's tone; when two records meet, move them toward each other with broad, moderate EQ instead of making the old one new."
-because = "Across chart hits from 1950 to 2010 the low end reaches lower and the 1.5 to 4 kHz slope is shallower in later decades. Added modern drums or sub otherwise sit on top of the record."
+because = "Across chart hits from 1950 to 2010 the low end reaches lower in later decades. Added modern drums or sub otherwise sit on top of the record."
 listen_for = "The added part sounds as if it was on the tape; no jump in weight or edge at the change."
 basis = "measured"
-source = "https://joshreiss.github.io/documents/2013/Pestana%20Ma%20Reiss%20-%20AES135.pdf"
+source = "https://joshreiss.github.io/documents/2013/Pestana%20Ma%20Reiss%20-%20AES135.pdf (search extract)"
+own = "The advice."
 
 [[entry]]
 id = "levels.old-keeps-its-dynamics"
@@ -252,5 +259,6 @@ unless = "A single gain already reaches the level."
 do = "Raise it by gain and only gentle peak limiting; do not compress it to a modern density. Add bass or brightness with care, since EQ lifts tape noise too."
 because = "Squeezing an old record works against the way it sounded, which is worth keeping."
 listen_for = "Its drums keep their swing and attack; hiss does not rise in the quiet bars."
-basis = "practice"
-source = "https://www.izotope.com/en/learn/remastering"
+basis = "judgement"
+source = "https://www.izotope.com/en/learn/remastering (search extract)"
+own = "The advice on gain and gentle limiting; the page was not read."

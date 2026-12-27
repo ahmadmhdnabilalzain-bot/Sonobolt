@@ -11,7 +11,7 @@ unless = "The backbeat falls twice a bar at the slower reading; then the slower 
 do = "Fix one reading first, from where the snare falls, then count bars, loops, rolls and echoes in it. With the snare once a bar on beat 3, count the faster value."
 because = "The two readings differ by a factor of two, so an eight-bar intro counted at the wrong one is half or twice as long."
 listen_for = "Count 1-2-3-4 with the snare: in the right reading it sits on 3, and the chord change falls on a bar one."
-basis = "practice"
+basis = "vendor"
 source = "https://www.native-instruments.com/blogs/blog/how-to-make-a-trap-beat"
 
 [[entry]]
@@ -24,7 +24,7 @@ unless = "The song itself swings its hats."
 do = "Keep the grid straight, the clap short on beat 3, and hat rolls only at the ends of two or four bars. Leave the low end to the song's pitched 808."
 because = "Trap is normally programmed without swing, and its big pitched kick is the bass line, so a second kick or a swung loop fights it."
 listen_for = "Hats that drag against the song's, or two low notes at once."
-basis = "practice"
+basis = "vendor"
 source = "https://www.native-instruments.com/blogs/blog/how-to-make-a-trap-beat"
 
 [[entry]]
@@ -37,8 +37,9 @@ unless = "The song has a long clean instrumental groove in the same key as its n
 do = "Make the intro from a loop of the song's own instrumental groove, keep the overlap short, and leave with a cut or an echo rather than a long blend."
 because = "DJs of this music expect quick, deliberate changes; long layers of dense chords and voices clash."
 listen_for = "Two singers or two harmonies together for more than a bar or two."
-basis = "practice"
+basis = "vendor"
 source = "https://blog.pioneerdj.com/?p=6295"
+limit = "The overlap is the regular 8 bars wherever it can be played (DJAI-521); a cut or an echo only where it cannot."
 
 [[entry]]
 id = "genres.drop-on-the-one"
@@ -46,12 +47,13 @@ styles = ["hip hop", "trap", "pop"]
 stages = ["mix", "genre"]
 symptoms = ["cut_phrase", "switch_on_bar", "switch_timing"]
 when = "Cutting straight from one song into the next, common in hip hop and open-format sets, also across a tempo jump."
-unless = "The incoming voice starts before its bar one; a cut on the one would then clip the first word."
+unless = ""
 do = "Cut at the end of the outgoing phrase onto bar one of the incoming phrase. If a pickup precedes it, enter from beat 4 of the bar before and move across more gradually."
 because = "The change is heard as intended when it lands on a phrase start; a clipped pickup is heard as a mistake."
 listen_for = "A first syllable that is missing, or the incoming downbeat arriving off the count."
 basis = "practice"
 source = "https://www.digitaldjtips.com/2020/04/dropmix-like-a-pro-hip-hop-dj/"
+limit = "Only where the regular transition cannot be played: over 10 BPM apart, another metre or an untrusted grid (DJAI-521, DJAI-304)."
 
 [[entry]]
 id = "genres.pop-voice-at-the-start"
@@ -63,7 +65,7 @@ unless = ""
 do = "Put 8 bars of the song's own groove in front, ending exactly where the original starts. A bare opening vocal that everyone knows still gets them."
 because = "DJ record pools make this intro edit for these genres because the release gives nothing to beatmatch over."
 listen_for = "A clear count of eight bars, then the first line on time with nothing of it lost."
-basis = "practice"
+basis = "vendor"
 source = "https://digitaldjpool.com/blog/dj-edits-explained/"
 
 [[entry]]
@@ -77,7 +79,7 @@ do = "Fit the grid to the actual hits bar by bar before any blend, and check it 
 because = "The tempo of such recordings can move slightly, so an automatic fixed grid slides off the drums."
 listen_for = "Added hits that are tight at the start of the intro and flam by the end."
 basis = "practice"
-source = "https://www.digitalrenaissance.education/magazine/mixing-techniques-every-dj-in-the-uae-should-master"
+source = "https://www.digitalrenaissance.education/magazine/mixing-techniques-every-dj-in-the-uae-should-master (search extract)"
 limit = "The whole song is then remade to one exact tempo and loops come only from that (DJAI-468)."
 
 [[entry]]
@@ -91,7 +93,7 @@ do = "Do not tune or key-shift the song to a Western key guess. Keep added layer
 because = "Maqam colours and microtones do not map cleanly to major and minor, so a confident key label can still sour."
 listen_for = "A pad, bass note or neighbour record rubbing against the singer's held notes."
 basis = "practice"
-source = "https://www.digitalrenaissance.education/magazine/mixing-techniques-every-dj-in-the-uae-should-master"
+source = "https://www.digitalrenaissance.education/magazine/mixing-techniques-every-dj-in-the-uae-should-master (search extract)"
 
 [[entry]]
 id = "genres.mawwal-opening"
@@ -100,12 +102,12 @@ stages = ["intro", "mix", "genre"]
 symptoms = ["cut_phrase", "phrase_out_of_step", "too_long", "voice_sudden"]
 when = "An Arabic song opens with a mawwal: a slow, stretched vocal introduction sung before the song proper."
 unless = "A rhythm already runs under it and it keeps the bar."
-do = "Never loop it, stretch it to the grid or lay drums over it by count. Leave it whole or leave it out, and join on the song's groove."
+do = "Never loop it, stretch it to the grid or lay drums over it by count. Join on the song's groove."
 because = "It is its own introduction with drawn-out syllables, not bars of the song, so a grid laid on it cuts words."
 listen_for = "A held vowel that is chopped or that drum hits land across at random."
 basis = "judgement"
 source = "DJAI-007, DJAI-489 and https://en.wikipedia.org/wiki/Mawwal"
-limit = "A voice that is not verse 1 stays out of the intro (DJAI-489)."
+limit = "It is a voice that is not verse 1, so it stays out of the 8 bars (DJAI-489); the intro comes from the counted bars after it."
 
 [[entry]]
 id = "genres.arabic-rhythm-family"
@@ -117,7 +119,7 @@ unless = "The song is a plain pop or house beat with no such cycle."
 do = "Identify the cycle from where the low and sharp strokes fall and repeat that, preferably from the song itself. Two bars of malfuf fill one bar of maqsum or baladi. Avoid a generic kick-and-snare loop."
 because = "The accent pattern is what dancers follow; saidi's paired low strokes and maqsum's are not interchangeable."
 listen_for = "Low strokes in the intro that move to new places when the song enters."
-basis = "practice"
+basis = "vendor"
 source = "https://www.babayagamusic.com/Music/oriental-dance-rhythm-diagrams-and-descriptions.htm"
 
 [[entry]]
@@ -130,7 +132,7 @@ unless = "The song swings in six or is a straight 4/4 pop beat. Sources differ (
 do = "Take the intro from the song's own drums and claps with every part together. Do not quantise the claps to a straight grid or replace them with a four-on-the-floor loop."
 because = "The groove is made of interlocking parts and many variations; one substitute loop loses the accents."
 listen_for = "Claps that double or limp where added drums meet the song's."
-basis = "practice"
+basis = "vendor"
 source = "https://www.babayagamusic.com/Music/oriental-dance-rhythm-diagrams-and-descriptions.htm"
 
 [[entry]]
@@ -153,11 +155,13 @@ stages = ["intro", "mix", "genre"]
 symptoms = ["too_long", "cut_phrase", "instrumental_start"]
 when = "A dabke song opens with a reed or voice solo before the drum cycle."
 unless = "The drums play under the solo from the start."
-do = "Start the 8 bars on the drum cycle with the reed riff if the song has one. Drop the free solo whole; keep the song's own cycle through the joins."
+do = "Join on the drum cycle: that is where the count begins. Keep the song's own cycle through the joins, and never lay a beat over the free solo."
 because = "A free solo customarily opens the dance and cannot be counted, while dancers follow the basic rhythm."
 listen_for = "Can the line step from bar 1, and does the step stay unbroken into the verse?"
 basis = "judgement"
 source = "https://en.wikipedia.org/wiki/Dabke"
+limit = "The song's own opening is not thrown away (DJAI-481): its last 8 counted bars are the intro, without a voice that is not verse 1 (DJAI-489)."
+own = "All of the mixing advice; the page describes the dance."
 
 [[entry]]
 id = "genres.iraqi-choubi-rattle"
@@ -192,7 +196,7 @@ stages = ["intro", "mix", "genre"]
 symptoms = ["off_beat", "abrupt_change", "harsh"]
 when = "Afrobeats, roughly 100 to 115 BPM: a syncopated kick, lightly swung shaker and percussion."
 unless = "The song is amapiano or afro house, with their own kit."
-do = "Keep the syncopated kick and the swing (about 8 to 20 percent on shakers and hats, kick straight). Bring percussion in one part at a time. No four-on-the-floor, long boomy kick or log drum underneath."
+do = "Keep the syncopated kick straight and the light swing of shakers and hats as the song has it: take it from the song, do not set a number. Bring percussion in one part at a time. No four-on-the-floor, long boomy kick or log drum underneath."
 because = "The space between kick and percussion is the groove; straight or heavy layers flatten it."
 listen_for = "Does the shaker's lilt continue unchanged into the song?"
 basis = "judgement"
@@ -208,7 +212,7 @@ unless = "The log drum plays from the first bar and is the hook."
 do = "Open on shaker, percussion and chords, add elements every 4 or 8 bars, and let the log drum arrive at a phrase line. Keep a timekeeper throughout."
 because = "The log drum holds the sub in many of these records, so two of them, or one against a house bass, fill the bottom. Long held chords make a key clash louder too. The slow opening is our own reasoning."
 listen_for = "The pulse is clear before the log drum, and its entry feels like the lift."
-basis = "practice"
+basis = "vendor"
 source = "https://www.native-instruments.com/blogs/blog/amapiano-music and https://greenhitz.com/blog/mix-amapiano-into-house-set (search extract)"
 
 [[entry]]
@@ -247,22 +251,9 @@ unless = "House, techno and similar continuous floors, or a tune the crowd has n
 do = "Treat quick changes and a rewind as legitimate here; use a rewind for a moment that earns it."
 because = "A rewind answers the crowd's reaction."
 listen_for = "Does the restart feel asked for, or does it just stall the floor?"
-basis = "practice"
+basis = "vendor"
 source = "https://www.dub-stuy.com/wheel-it-up-history-of-the-rewind/"
 setting = "live"
-
-[[entry]]
-id = "genres.moombahton-tempo"
-styles = ["moombahton"]
-stages = ["mix", "genre", "set"]
-symptoms = ["off_beat", "abrupt_change", "energy_drop", "tempo_gap"]
-when = "Moombahton, about 100 to 110 BPM: house sounds on a dembow-style bounce with quick fills and builds."
-unless = "The neighbour is far from that range."
-do = "Use it as a bridge between reggaeton and house material, keeping the dembow accents and matching fills to its builds."
-because = "It was made by slowing house to reggaeton's pace, so it shares sounds with one side and rhythm with the other."
-listen_for = "A four-on-the-floor layer that irons out the bounce."
-basis = "judgement"
-source = "https://en.wikipedia.org/wiki/Moombahton"
 
 [[entry]]
 id = "genres.live-drummer-drift"
@@ -288,8 +279,9 @@ unless = "A long extended version with a drum opening."
 do = "Change with a quick, tidy mix such as a short fade or a stop at a phrase end; do not force a long beatmatched blend."
 because = "Live timing and song form leave little room to overlap, and short changes are the accepted style."
 listen_for = "Two drummers heard flamming during a long overlap."
-basis = "practice"
+basis = "vendor"
 source = "https://blog.pioneerdj.com/?p=6295"
+limit = "The overlap is the regular 8 bars wherever it can be played (DJAI-521); a cut or an echo only where it cannot."
 
 [[entry]]
 id = "genres.seventies-drum-sound"
@@ -305,19 +297,6 @@ basis = "practice"
 source = "https://www.soundonsound.com/techniques/mix-rescue-woodleys"
 
 [[entry]]
-id = "genres.eighties-gated-snare"
-styles = ["eighties"]
-stages = ["intro", "effects", "genre"]
-symptoms = ["sounds_artificial", "abrupt_change", "dull"]
-when = "Adding drums to 1980s pop and rock."
-unless = "The record's snare is dry; many are, so match what is there, not the decade."
-do = "If the song's snare has a big reverb that stops short, give added snares and claps the same length and cut-off. Do not add a long natural tail."
-because = "Gated reverb is a defining drum sound of that decade and its short, hard stop is easy to hear when missing."
-listen_for = "Added hits that ring longer or sound smaller than the record's."
-basis = "judgement"
-source = "https://en.wikipedia.org/wiki/Gated_reverb"
-
-[[entry]]
 id = "genres.house-techno-long-blend"
 styles = ["house", "techno"]
 stages = ["intro", "mix", "genre"]
@@ -327,9 +306,9 @@ unless = "A record that opens straight on its hook."
 do = "Blend drums over drums for 16 bars or more, in whole phrases, and finish the bass exchange on a phrase line. In techno keep vocals, big melodies and long breakdowns out of the join."
 because = "These floors expect one continuous flow."
 listen_for = "Two kicks and basses at once, or a change that lands mid-phrase."
-basis = "practice"
+basis = "vendor"
 source = "https://blog.pioneerdj.com/?p=6295"
-limit = "8 bars is the longest overlap (DJAI-003)."
+limit = "Closed (DJAI-003): 8 bars is the longest overlap. The bass exchange on a phrase line holds there too."
 
 [[entry]]
 id = "genres.edm-payoff"
@@ -341,7 +320,7 @@ unless = "Groove-based styles without drops."
 do = "Time the change so it completes on a build's payoff, with one lead element heard at a time."
 because = "The drop is what the floor waits for; stacked leads and vocals blunt it."
 listen_for = "Two risers or two hooks competing before the drop."
-basis = "practice"
+basis = "vendor"
 source = "https://blog.pioneerdj.com/?p=6295"
 
 [[entry]]
@@ -363,13 +342,14 @@ styles = ["ballad"]
 stages = ["intro", "mix", "effects", "genre"]
 symptoms = ["abrupt_change", "cut_phrase", "off_beat", "sounds_artificial"]
 when = "A ballad or a song without drums."
-unless = "The song has a clear pulse of its own in another instrument that carries the count."
+unless = ""
 do = "Give the 8 bars a quiet beat with the song's own music in it, and keep the beat under verse 1 up to the first chorus. Soft, played sounds that follow the song's pulse, but with a kick that is heard on a small speaker: a clear attack, and low end that stands out (see groove.added-kick-is-heard)."
-because = "The owner wants a beat added where the first verse has none, never the verse skipped; without one the next DJ move has nothing to hold. How soft and how played is our own reasoning."
+because = "The owner wants a beat added where the first verse has none, never the verse skipped; without one the next DJ move has nothing to hold."
 listen_for = "Does the beat belong to the song, or does it sound like a metronome under a free performance?"
 basis = "owner"
 source = "DJAI-481, DJAI-500 and DJAI-528"
 cases = ["Accepted by ear: a song's own music with a beat under it, kept under verse 1 up to the first chorus. He would still rather have a kick he can hear; the version with a clear kick waits for his ear."]
+own = "How soft and how played the beat is."
 
 [[entry]]
 id = "genres.afro-house-percussion"
@@ -380,7 +360,7 @@ unless = "The two patterns interlock when heard together; some do."
 do = "Start the overlap where one side is down to kick and shaker. Bring the new song in by its hats, then percussion, then bass at the phrase. Let call and answer in the voices finish."
 because = "These records open and close on drums and are made to be blended, but two busy off-beat patterns turn into a mess. Teaching pages disagree on the length."
 listen_for = "One rolling pattern, or two arguing?"
-basis = "practice"
+basis = "vendor"
 source = "https://www.mixgraph.io/mixing-guide/afro-house (search extract) and https://www.clubreadydjschool.com/tribe-talk/mix-tips/how-to-mix-afro-house (search extract)"
 styles = ["house"]
 limit = "8 bars is the longest overlap (DJAI-003)."
