@@ -30,6 +30,14 @@ and bass notes vote "on the line" or "half a beat off"; two kinds must agree and
 contradict. The kick is shown, not counted: it is what is in doubt. ``--detail`` adds the counts per 8 bars. Hats on
 eighths cannot tell the two apart, and a song whose clap really sits between the beats reads as half off.
 
+``--shift`` (needs ``--stems``) looks for a jump of whole beats that the half-bar test cannot see. On the ORIGINAL drum
+stem, on one grid at the song's own tempo, each 4-bar block's kick and snare accents per eighth are matched against those
+of the first half, rotated by 0, 1, 2 or 3 beats: SHIFT none / +N beat(s) between X and Y s / not settled, in seconds of
+the original. A block speaks when one rotation is clearly its best; blocks that match no rotation are a changed pattern, and "none"
+needs speaking blocks up to both ends of the song.
+A song whose tempo moves, whose drum pattern changes, or repeats every beat or two, is not settled; a jump and back within
+a few blocks, or two jumps, reads not settled too.
+
 Limits: every threshold below is a heuristic read on synthetic songs and a few real ones, not a probability, and there is no
 real song with a known fault among them. A song without drums (or a silent drum or harmony stem) is not settled on both;
 harmony that does not change leaves INSERTED not settled. Only 2 extra beats are looked for: 1 or 3 extra beats are not tested.
@@ -56,6 +64,10 @@ BASS_BAND = (40, 300)
 OPEN_S = 0.12                       # heuristic: a hat still ringing after this long is open
 SLOT_SURE = 0.35                    # an attack this near a slot, in eighths, is counted in it
 MIN_HITS_SLOT = 16                  # fewer attacks, changes or starts than this say little (starts: MIN_EVENTS)
+SHIFT_BLOCK = 16                    # beats in a compared block
+SHIFT_MATCH, SHIFT_MARGIN = 0.6, 0.15   # heuristic: correlation that is the same pattern, and by how much one rotation wins
+SHIFT_HITS, SHIFT_SIDE, SHIFT_AGREE, SHIFT_SAME = 12, 3, 0.9, 0.6   # hits a block needs; blocks a side needs; shares
+SHIFT_ON_GRID = 0.6                 # share of a block's attacks near the grid's eighths; below, the grid does not hold there
 SILENT = 1e-4                       # a stem this quiet (RMS) holds nothing
 PUSH = 0.5                          # a beat takes the changes just before it if it has this share of them itself
 STEPS = 8                           # envelope steps per beat for voice and crashes
@@ -422,6 +434,103 @@ def check_beat(build: Path, stems: Path, detail: bool = False) -> str:
     return beat_line(name, bpm, judge_beat(events, bpm, first, start), f"stems from {start:.0f} s", detail)
 
 
+def judge_shift(kick, snare, bpm: float, length_s: float) -> dict:
+    """``kick``, ``snare``: ``band_attacks`` of the original drum stem. One grid at ``bpm``, its phase from the attacks."""
+    half = 30.0 / bpm
+    both = np.vstack([kick, snare]).reshape(-1, 3)
+    if len(both) < SHIFT_HITS:
+        return {"shift": None, "why": "too few drum attacks"}
+    phase = np.angle(np.sum(both[:, 1] * np.exp(2j * np.pi * both[:, 0] / half))) / (2 * np.pi) * half
+    size = 2 * SHIFT_BLOCK                                              # eighths in a block
+    blocks = int((length_s - phase) / half) // size
+    hist, sure, total = np.zeros((blocks, 2, 8)), np.zeros(blocks), np.zeros(blocks)
+    for band, ev in enumerate((kick, snare)):
+        pos = (np.asarray(ev, float).reshape(-1, 3)[:, 0] - phase) / half
+        near = np.round(pos).astype(int)
+        for p, i, s in zip(pos, near, np.asarray(ev, float).reshape(-1, 3)[:, 1]):
+            b = i // size
+            if 0 <= b < blocks:
+                total[b] += 1
+                if abs(p - i) <= SLOT_SURE:
+                    sure[b] += 1
+                    hist[b, band, i % 8] += s
+    drummed = [b for b in range(blocks) if total[b] >= SHIFT_HITS]
+    on_grid = [b for b in drummed if sure[b] >= SHIFT_ON_GRID * total[b]]
+    if len(on_grid) < 2 * SHIFT_SIDE or len(on_grid) < SHIFT_SAME * len(drummed):
+        return {"shift": None, "why": "the drums do not keep one tempo", "drummed": len(drummed), "used": len(on_grid)}
+
+    def shape(x):
+        x = x - x.mean(-1, keepdims=True)
+        return x / (np.linalg.norm(x, axis=-1, keepdims=True) + 1e-12)
+
+    first = [b for b in on_grid if b < on_grid[len(on_grid) // 2]]
+    ref = hist[first].sum(0)
+    bands = [i for i in range(2) if ref[i].sum() > 0 and np.ptp(ref[i]) > 0.1 * ref[i].max()]
+    if not bands:
+        return {"shift": None, "why": "the drum pattern is flat", "drummed": len(drummed), "used": 0}
+    said = {}                                                           # block: rotation in beats, or None (ties)
+    for b in on_grid:
+        score = [min(float(shape(hist[b, i]) @ shape(np.roll(ref[i], 2 * r))) for i in bands) for r in range(4)]
+        order = np.argsort(score)[::-1]
+        if score[order[0]] >= SHIFT_MATCH:
+            said[b] = int(order[0]) if score[order[0]] - score[order[1]] >= SHIFT_MARGIN else None
+    base = {"drummed": len(drummed), "used": len(said)}
+    if len(said) < SHIFT_SAME * len(on_grid):
+        return base | {"shift": None, "why": "the drum pattern changes"}
+    telling = [(b, r) for b, r in said.items() if r is not None]
+    at = lambda b: round(float(phase + b * size * half))
+    if len(telling) < 2 * SHIFT_SIDE:
+        return base | {"shift": None, "why": "the pattern does not tell the beats apart", "telling": len(telling)}
+    same = sum(r == 0 for _, r in telling)
+    best = (same, 0, 0)
+    for k in range(SHIFT_SIDE, len(telling) - SHIFT_SIDE + 1):
+        for r in (1, 2, 3):
+            fit = sum(x == 0 for _, x in telling[:k]) + sum(x == r for _, x in telling[k:])
+            if fit > best[0]:
+                best = (fit, r, k)
+    fit, r, k = best
+    out = base | {"telling": len(telling), "agree": fit}
+    if fit < SHIFT_AGREE * len(telling):
+        return out | {"shift": None, "why": "the blocks disagree"}
+    if r == 0:      # "none" speaks for the whole song: no long stretch at either end that no block speaks for
+        first_b, last_b = telling[0][0], telling[-1][0]
+        if max(sum(b < first_b for b in drummed), sum(b > last_b for b in drummed)) >= SHIFT_SIDE:
+            quiet = at(0) if sum(b < first_b for b in drummed) >= SHIFT_SIDE else at(last_b + 1)
+            return out | {"shift": None, "why": f"no block tells from {quiet} s on one end of the song"}
+        return out | {"shift": 0, "why": ""}
+    before, after = telling[:k], telling[k:]
+    if min(sum(x == 0 for _, x in before), sum(x == r for _, x in after)) < SHIFT_SIDE:
+        return out | {"shift": None, "why": "too few blocks on one side"}
+    last = max(b for b, x in before if x == 0)
+    return out | {"shift": r, "why": "", "from_s": at(last + 1), "to_s": at(min(b for b, x in after if x == r))}
+
+
+def shift_line(name: str, m: dict) -> str:
+    counts = (f" ({m['agree']} of {m['telling']} blocks)" if "agree" in m else "")
+    if m["shift"] is None:
+        head = f"not settled ({m['why']})"
+    elif m["shift"] == 0:
+        head = "none" + counts
+    else:
+        head = f"+{m['shift']} beat{'s' if m['shift'] > 1 else ''} between {m['from_s']} and {m['to_s']} s" + counts
+    return f"{name} SHIFT {head}" + (f" | blocks with drums {m['drummed']}, matched {m['used']}" if "drummed" in m else "")
+
+
+def check_shift(build: Path, stems: Path) -> str:
+    import librosa
+
+    rep = json.loads(next(build.glob("*_qa.json")).read_text(encoding="utf-8"))
+    name = build.name
+    if rep["status"] == "refused":
+        return f"{name} REFUSED {rep['reason']}"
+    drums = librosa.load(stems / name / "drums.flac", sr=SR, mono=True)[0]
+    if _rms(drums) < SILENT:
+        return f"{name} SHIFT not settled (drum stem is silent)"
+    bpm = (rep.get("one_tempo") or {}).get("native_bpm") or rep["bpm"]
+    kick, snare = (band_attacks(drums, *DRUM_BANDS[k]) for k in ("kick", "snare"))
+    return shift_line(name, judge_shift(kick, snare, bpm, len(drums) / SR))
+
+
 def silent_line(name: str, what: str) -> str:
     return f"{name} INSERTED not settled | HALF not settled ({what})"
 
@@ -507,17 +616,21 @@ def main() -> None:
     ap.add_argument("--split", action="store_true")
     ap.add_argument("--no-tracker", action="store_true")
     ap.add_argument("--beat", action="store_true")
+    ap.add_argument("--shift", action="store_true")
     ap.add_argument("--detail", action="store_true")
     args = ap.parse_args()
     hear = None
-    if args.beat and not args.stems:
-        ap.error("--beat needs --stems")
-    if not args.no_tracker and not args.beat:
+    if (args.beat or args.shift) and not args.stems:
+        ap.error("--beat and --shift need --stems")
+    if not args.no_tracker and not (args.beat or args.shift):
         from beat_this.inference import File2Beats      # deferred: torch
         hear = File2Beats(checkpoint_path="final0", device="cpu", dbn=False)
     for d in args.builds:
         try:
-            print(check_beat(d, args.stems, args.detail) if args.beat else check(d, args.stems, args.split, hear), flush=True)
+            if args.shift:
+                print(check_shift(d, args.stems), flush=True)
+            else:
+                print(check_beat(d, args.stems, args.detail) if args.beat else check(d, args.stems, args.split, hear), flush=True)
         except (OSError, StopIteration, KeyError, ValueError) as e:
             print(f"{d.name} NO RESULT {type(e).__name__}", flush=True)     # the message can hold a file name
 
