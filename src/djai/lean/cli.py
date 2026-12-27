@@ -427,13 +427,12 @@ def run_set(args) -> dict:
         kw["max_running_drop"] = args.max_running_drop
     plan_res = setplan.plan_order(profiles, energy_shape=args.shape, start=args.start, end=args.end, **kw)
     order = [p["id"] if isinstance(p, dict) else p for p in plan_res["order"]]
-    played = {}
-    if args.minutes or getattr(args, "dj_order", False):
-        played = {sid: played_minutes(recs[sid], style=args.style, work_dir=args.work / sid) for sid in recs}
     account = None
     if getattr(args, "dj_order", False):
-        order, plan_res, account = _dj_order(args, profiles, plan_res, played, kw)
-    if args.minutes and sum(played[s] for s in order) > args.minutes:
+        order, plan_res, account = _dj_order(args, profiles, plan_res, recs, kw)
+    played = {sid: played_minutes(recs[sid], style=args.style, work_dir=args.work / sid)
+              for sid in order} if args.minutes else {}
+    if args.minutes and sum(played.values()) > args.minutes:
         def replan(subset):
             return _replan(args, subset, account, kw)
         plan_res, order = setplan.shorten(profiles, played, plan_res, minutes=args.minutes, end=args.end,
@@ -461,13 +460,19 @@ def run_set(args) -> dict:
     return rep
 
 
-def _dj_order(args, profiles: list[dict], plan_res: dict, played: dict[str, float],
+def _dj_order(args, profiles: list[dict], plan_res: dict, recs: dict[str, dict],
               limits: dict) -> tuple[list[str], dict, dict]:
     """``(order, its plan, the account)`` of ``set --dj-order`` (``set_mind``): the DJ may choose another order among
     those inside the solver's limits."""
     from . import set_mind          # deferred: only --dj-order needs the knowledge pool and the request code
-    facts = {p["id"]: set_mind.facts(p, args.work / p["id"], play_s=round(played[p["id"]] * 60.0, 1))
-             for p in profiles}
+    def seconds(sid: str) -> float | None:
+        try:
+            return round(played_minutes(recs[sid], style=args.style, work_dir=args.work / sid) * 60.0, 1)
+        except (ValueError, KeyError, IndexError, TypeError) as exc:     # a fact the DJ does without
+            log.warning("no playing length for %s: %s", sid, type(exc).__name__)
+            return None
+
+    facts = {p["id"]: set_mind.facts(p, args.work / p["id"], play_s=seconds(p["id"])) for p in profiles}
     order, account = set_mind.think(profiles, facts, plan_res, shape=args.shape, start=args.start, end=args.end,
                                     limits=limits)
     log.info("dj order: %s", account["why"])

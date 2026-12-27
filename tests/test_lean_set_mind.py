@@ -296,14 +296,14 @@ def test_nothing_is_sent_when_sending_is_off(monkeypatch):
 def test_ask_model_sends_one_text_request(monkeypatch):
     seen = {}
 
-    def fake(model, wav, prompt, tries, read):
-        seen.update(wav=wav, tries=tries)
+    def fake(model, wav, prompt, tries, read, timeout_s):
+        seen.update(wav=wav, tries=tries, timeout_s=timeout_s)
         raise ear_audit.EarUnavailable("HTTP 500", {"attempts": 1})
     monkeypatch.setenv(ear_audit.SWITCH_ENV, "1")
     monkeypatch.setattr(ear_audit, "ask_gemini", fake)
     with pytest.raises(set_mind.NotAnswered) as err:
         set_mind.ask_model("q", set_mind.read_proposal)
-    assert err.value.requests == 1 and seen == {"wav": None, "tries": 1}
+    assert err.value.requests == 1 and seen == {"wav": None, "tries": 1, "timeout_s": set_mind.TIMEOUT_S}
 
 
 # ---------------------------------------------------------------- the set command

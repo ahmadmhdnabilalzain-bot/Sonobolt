@@ -42,6 +42,7 @@ MAX_REQUESTS = 3                       # one proposal, then the choice asked in 
 MAX_CANDIDATES = 4
 NAMED_LIMIT = 12                       # entries opened because the model named them
 LOOKUP_LIMIT = 6                       # entries opened for the symptoms
+TIMEOUT_S = 360                        # a question in words with some 20 entries passed 150 s (groove_build, 27 Dec 2026)
 LABEL_SEED = 526                       # the labels are drawn from a fixed seed: the same set gets the same question
 VERSE_BARS = 8
 VERSE_DROP_DB = -6.0                   # first guess: the next verse this far under its own chorus lets the floor down
@@ -70,7 +71,7 @@ def ask_model(prompt: str, read: Callable[[dict], dict]) -> tuple[dict, int]:
     if not allowed_:
         raise NotAnswered(reason)
     try:
-        answer, usage = ear_audit.ask_gemini(ear_audit.MODEL, None, prompt, tries=1, read=read)
+        answer, usage = ear_audit.ask_gemini(ear_audit.MODEL, None, prompt, tries=1, read=read, timeout_s=TIMEOUT_S)
     except ear_audit.EarUnavailable as exc:
         raise NotAnswered(str(exc), int(exc.usage.get("attempts") or 0)) from exc
     return answer, int(usage.get("attempts") or 1)
@@ -287,9 +288,12 @@ def _metres(profiles: list[dict]) -> dict[str, int]:
 def keeps_limits(profiles: list[dict], ids: list[str], base_ids: list[str], shape: str, start, end,
                  limits: dict) -> tuple[dict | None, str]:
     """``(the plan of ids, why)`` when the order ``ids`` stays inside the limits of ``base_ids``, else ``(None, why)``."""
-    base = _candidate("solver", profiles, base_ids, shape, start, end, limits)
-    other = _candidate("dj", profiles, ids, shape, start, end, limits)
-    why = allowed(other, base, _metres(profiles))
+    try:
+        base = _candidate("solver", profiles, base_ids, shape, start, end, limits)
+        other = _candidate("dj", profiles, ids, shape, start, end, limits)
+        why = allowed(other, base, _metres(profiles))
+    except Exception as exc:     # noqa: BLE001 - the mix never fails because of this step
+        return None, f"not checked ({type(exc).__name__})"
     return (None, why) if why else (other["score"], "inside the solver's limits")
 
 
