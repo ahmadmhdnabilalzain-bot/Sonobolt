@@ -91,8 +91,14 @@ def _record(no, **over):
             "groove": {"pattern": "four_on_floor", "swing_feel": "straight"}, **over}
 
 
+def test_only_the_figures_that_passed_are_listed_by_default():
+    text = character.lines([_record("02")])
+    assert "energy 61" in text and "4 on the floor" in text and "brightness" not in text.split("\n", 1)[1]
+    assert "sung" not in text and "piano" not in text and "Pop" not in text
+
+
 def test_the_lines_carry_only_the_figures_that_are_shown():
-    text = character.lines([_record("02"), _record("05", embedding=[0.0, 1.0])])
+    text = character.lines([_record("02"), _record("05", embedding=[0.0, 1.0])], shown=frozenset(character.METHODS))
     assert "02 | energy 61 (chorus 9: 78) | brightness 40 | Pop music 0.41 | Arabic words" in text
     assert "sung 70 % of bars, no voice in 1-8 | 4 on the floor | straight | piano | like 05" in text
     only = character.lines([_record("02")], shown=frozenset({"energy"}))
@@ -103,6 +109,8 @@ def test_what_is_not_sure_is_said():
     text = character.lines([_record("02", genre={"names": [], "score": 0.01, "sure": False},
                                     groove={"pattern": None, "swing_feel": None})], shown=frozenset({"genre", "kick", "swing"}))
     assert "genre not sure" in text and "drum pattern not sure" in text
+    untested = _record("02", groove={"pattern": "dembow", "swing_feel": None})
+    assert "drum pattern not sure" in character.lines([untested], shown=frozenset({"kick"}))
 
 
 def test_a_folder_is_measured_once(tmp_path, monkeypatch):
@@ -129,3 +137,8 @@ def test_a_folder_is_measured_once(tmp_path, monkeypatch):
     monkeypatch.setattr(character, "energy_of", lambda *a, **k: pytest.fail("measured a second time"))
     assert character.measure(folder) == json.loads(json.dumps(got))
     assert "02 |" in character.text(tmp_path)
+    full = character.report([got])
+    for name in character.METHODS:
+        assert f"  {name}: " in full and character.TESTED[name] in full
+    assert f"energy {got['energy']}" in full and "drum onsets/s" in full and "genre not sure: no tagger here" in full
+    assert "beats with voice, bar by bar: .... ...." in full

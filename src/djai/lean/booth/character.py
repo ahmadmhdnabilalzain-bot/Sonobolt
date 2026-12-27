@@ -1,7 +1,8 @@
 """What a DJ plans a set by, for every song folder (DJAI-577): energy, brightness, genre, singing, groove, instruments and
 which songs sound alike. Read from the song's own audio: no list of known songs, no title, nothing typed by a person.
 
-    python -m djai.lean.booth.character SONGS_DIR          # writes character.json per folder, prints the lines
+    python -m djai.lean.booth.character SONGS_DIR              # writes character.json per folder, prints the lines
+    python -m djai.lean.booth.character SONGS_DIR --evidence   # every value with what it rests on and how it was tested
 
 ``measure`` writes ``character.json`` once per song (again only when ``mix.npy`` or ``VERSION`` changes); the tagger runs
 only there. ``text`` compares the songs and gives the lines for the list.
@@ -22,9 +23,25 @@ from . import sections as section_file
 from . import sheet, song as deck_song
 from .song import BEATS
 
-VERSION = 1
+VERSION = 2
 NAME = "character.json"
-SHOWN = frozenset({"energy", "brightness", "genre", "sung", "kick", "swing", "instruments", "alike", "arabic"})
+SHOWN = frozenset({"energy", "kick", "swing"})      # passed on songs or played drum parts; see TESTED
+PATTERNS_SHOWN = frozenset({"four_on_floor", "backbeat", "sparse"})   # the others have no labelled audio to test on
+TESTED = {
+    "energy": "PASSED: rank correlation 0.57 (95 % 0.53-0.60) with listeners' arousal ratings on 1802 song excerpts of 45 s "
+              "(DEAM); chance 0. Sections shorter than that are not tested",
+    "brightness": "not tested on songs (single notes only: bright above dark in 99 %, chance 50 %)",
+    "genre": "test not finished",
+    "sung": "test not finished",
+    "kick": "PASSED on played drum parts (323, Groove): 4 on the floor right 69 % of 16 called (chance 8 %), backbeat 61 % of "
+            "151 (chance 43 %); other pattern names untested, so not shown",
+    "swing": "PASSED on the same drum parts, narrowly for straight: swung right 49 % of 37 (chance 26 %), straight 84 % of 94 "
+             "(chance 74 %)",
+    "instruments": "test not finished",
+    "alike": "test not finished",
+    "arabic": "not tested (follows the transcription)",
+}
+CONFIDENCE_MIN = energy.LOOKUP_CONFIDENCE       # energy.py's own, unvalidated: under it the figure is called not sure
 
 GENRE_LABELS = ("Pop music", "Hip hop music", "Rock music", "Heavy metal", "Punk rock", "Rhythm and blues", "Soul music",
                 "Reggae", "Country", "Funk", "Folk music", "Middle Eastern music", "Jazz", "Disco", "Classical music",
@@ -72,7 +89,11 @@ METHODS = {
 def energy_of(x: np.ndarray, rate: int, bpm: float | None) -> dict:
     """0 to 100 and the features behind it, from the mix alone (no stems), so it is what was tested."""
     found = energy.estimate(x, None, rate, bpm)
-    return {"energy": round(100 * found["energy"]), "centroid_hz": found["features"]["centroid_hz"]}
+    seen = found["features"]
+    return {"energy": round(100 * found["energy"]), "centroid_hz": seen["centroid_hz"],
+            "evidence": {"flatness": seen["flatness"], "drum_onsets_per_s": seen["drum_onset_rate"],
+                         "level_range_db": seen["st_range_db"], "confidence": found["confidence"],
+                         "unlike_the_fitted_songs": found["out_of_range"]}}
 
 
 def brightness(centroid_hz: float) -> int:
@@ -183,14 +204,18 @@ def measure(folder: str | Path) -> dict:
     for s in (section_file.read(folder) or {}).get("sections", []):
         a, b = (int(round(song.at(1 + s[k]))) for k in ("start_bar", "end_bar"))
         a, b = max(a, 0), min(b, len(mix))
-        level = energy_of(mix[a:b], song.rate, song.bpm)["energy"] if b - a >= SECTION_MIN_S * song.rate else None
-        parts.append({"label": s["label"], "start_bar": s["start_bar"] + 1, "end_bar": s["end_bar"], "energy": level})
+        got = energy_of(mix[a:b], song.rate, song.bpm) if b - a >= SECTION_MIN_S * song.rate else {}
+        parts.append({"label": s["label"], "start_bar": s["start_bar"] + 1, "end_bar": s["end_bar"],
+                      "energy": got.get("energy"), "evidence": got.get("evidence")})
     drums = song.read("drums", 0, len(mix))
     tagger = heard(mix, song.rate)
+    rows = _sung_rows(folder, song)
+    words = section_file.words_of(folder)
     out = {"stamp": stamp, "no": song.no, "energy": whole["energy"], "brightness": brightness(whole["centroid_hz"]),
-           "sections": parts, "sung": singing(_sung_rows(folder, song)),
+           "energy_evidence": whole["evidence"], "centroid_hz": whole["centroid_hz"], "sung_rows": rows, "words": len(words or []),
+           "sections": parts, "sung": singing(rows),
            "groove": groove_of(drums, song.rate, song.bpm, song.beat0 / song.rate),
-           "arabic": arabic_share(section_file.words_of(folder)), "tagged": tagger is not None,
+           "arabic": arabic_share(words), "tagged": tagger is not None,
            **(tagger or {}), "methods": METHODS}
     try:
         path.write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
@@ -229,7 +254,7 @@ def _line(r: dict, pair: tuple[list[str], list[str]], shown: frozenset) -> str:
         second.append(f"sung {r['sung']['share']} % of bars" + (f", no voice in {free}" if free else ""))
     g = r["groove"]
     if "kick" in shown:
-        second.append(KICK_WORDS.get(g["pattern"], "drum pattern not sure"))
+        second.append(KICK_WORDS[g["pattern"]] if g["pattern"] in PATTERNS_SHOWN else "drum pattern not sure")
     if "swing" in shown and g["swing_feel"]:
         second.append(g["swing_feel"])
     if "instruments" in shown and r.get("instruments"):
@@ -247,10 +272,55 @@ def lines(records: list[dict], shown: frozenset = SHOWN) -> str:
     return "\n".join([head, *(_line(r, pairs.get(r["no"], ([], [])), shown) for r in records)])
 
 
-def text(songs_dir: str | Path) -> str:
-    """The lines for the list, measuring what has no current ``character.json``."""
+def evidence(r: dict, pair: tuple[list[str], list[str]]) -> str:
+    """Every value of one song with what it rests on, "not sure" where it is, whether or not the list shows it."""
+    e, g = r["energy_evidence"], r["groove"]
+    doubt = "" if e["confidence"] >= CONFIDENCE_MIN and not e["unlike_the_fitted_songs"] else "  NOT SURE"
+    out = [f"SONG {r['no']}",
+           f"  energy {r['energy']}{doubt} | flatness {e['flatness']}, {e['drum_onsets_per_s']} drum onsets/s, level range "
+           f"{e['level_range_db']} dB | confidence {e['confidence']} (energy.py's, unvalidated; at most 0.5 without a drum stem)"
+           + (f" | unlike the fitted songs in {', '.join(e['unlike_the_fitted_songs'])}" if e["unlike_the_fitted_songs"] else "")]
+    for s in r["sections"]:
+        v = s["evidence"]
+        out.append(f"    {s['label']} bars {s['start_bar']}-{s['end_bar']}: "
+                   + ("too short, not measured" if v is None else
+                      f"energy {s['energy']} | {v['drum_onsets_per_s']} drum onsets/s, level range {v['level_range_db']} dB"))
+    out.append(f"  brightness {r['brightness']} | spectral centroid {r['centroid_hz']:.0f} Hz")
+    found = r.get("genre")
+    out.append("  genre not sure: no tagger here" if found is None else
+               f"  genre {' or '.join(found['names']) or 'none heard'}{'' if found['sure'] else '  NOT SURE'} | tag score "
+               f"{found['score']}")
+    share = r["sung"]["share"]
+    out.append(f"  sung {share} % of {len(r['sung_rows'])} bars | no voice for {FREE_BARS} bars or more: "
+               f"{', '.join(f'{a}-{b}' for a, b in r['sung']['free']) or 'nowhere'} | words heard {r['words']}, "
+               f"in Arabic script {'not known' if r['arabic'] is None else str(r['arabic']) + ' %'}")
+    out.append("    beats with voice, bar by bar: " + " ".join(r["sung_rows"]))
+    name = g["pattern"]
+    out.append(f"  drum pattern {name or 'none'}{'' if name in PATTERNS_SHOWN else '  NOT SURE'} | template match {g['match']}")
+    out.append(f"  feel {g['swing_feel'] or 'NOT SURE'} | offbeat at {g['swing_offbeat']} of the beat ({g['swing_n']} onsets; "
+               "0.5 straight, 0.67 swung)")
+    out.append(f"  instruments {', '.join(r.get('instruments') or []) or 'none named  NOT SURE'}")
+    out.append(f"  like {' '.join(pair[0]) or 'NOT SURE'} | unlike {' '.join(pair[1]) or 'NOT SURE'}")
+    return "\n".join(out)
+
+
+def report(records: list[dict]) -> str:
+    pairs = alike(records)
+    head = ["CHARACTER, WITH EVIDENCE. How each figure is made and how far it has been tested:"]
+    head += [f"  {k}: {METHODS[k]}. TEST: {TESTED[k]}." for k in METHODS]
+    head.append(f"The list shows: {', '.join(sorted(SHOWN))}.")
+    return "\n".join(head + [evidence(r, pairs.get(r["no"], ([], []))) for r in records])
+
+
+def records_of(songs_dir: str | Path) -> list[dict]:
+    """One record a song folder, measuring what has no current ``character.json``."""
     folders = sorted(p for p in Path(songs_dir).iterdir() if (p / "song.json").is_file())
-    return lines([measure(p) for p in folders])
+    return [measure(p) for p in folders]
+
+
+def text(songs_dir: str | Path) -> str:
+    """The lines for the list."""
+    return lines(records_of(songs_dir))
 
 
 def main(argv=None) -> None:
@@ -259,7 +329,10 @@ def main(argv=None) -> None:
 
     ap = argparse.ArgumentParser(prog="djai.lean.booth.character")
     ap.add_argument("songs")
-    sys.stdout.write(text(ap.parse_args(argv).songs) + "\n")
+    ap.add_argument("--evidence", action="store_true", help="every value with what it rests on")
+    args = ap.parse_args(argv)
+    records = records_of(args.songs)
+    sys.stdout.write((report(records) if args.evidence else lines(records)) + "\n")
 
 
 if __name__ == "__main__":
