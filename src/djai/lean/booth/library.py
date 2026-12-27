@@ -49,6 +49,24 @@ def _level(folder: Path) -> float:
     return lufs
 
 
+def marks_of(folder: Path, record: dict, rate: int) -> list[dict]:
+    """The cue points and scratch sounds of ``sounds.json`` (``booth.sounds``), placed in seconds, in the song's order.
+    A list measured on another grid than the song has now is left out, not shown in the wrong place."""
+    kept = _json(folder / "sounds.json")
+    if kept.get("grid") != [record["bpm"], record["beat0"], record["bars"]]:
+        return []
+    beat = 60.0 / record["bpm"]
+
+    def at(bar: float) -> float:
+        return record["beat0"] / rate + (bar - 1) * deck_song.BEATS * beat
+
+    out = [{"cue": True, "name": c["what"], "part": None, "bar": round(c["bar"], 2), "at": at(c["bar"]), "length": 0.0}
+           for c in kept.get("cues") or []]
+    out += [{"cue": False, "name": s.get("word") or s["kind"], "part": s["part"], "bar": round(s["bar"], 2), "at": at(s["bar"]),
+             "length": s["beats"] * beat} for s in kept.get("sounds") or []]
+    return sorted(out, key=lambda m: m["at"])
+
+
 def rows(songs_dir: str | Path) -> list[dict]:
     out = []
     for folder in sorted(p for p in Path(songs_dir).iterdir() if (p / "song.json").is_file()):
@@ -62,6 +80,7 @@ def rows(songs_dir: str | Path) -> list[dict]:
             "bars": record["bars"], "seconds": round(len(song.audio["mix"]) / song.rate, 1), "lufs": _level(folder),
             "drums": None if not drums else round(100 * sum(v >= BUSY_DRUMS for v in drums) / len(drums)),
             "confidence": record.get("confidence"), "beat0": song.beat0 / song.rate, "warnings": found.get("warnings") or [],
+            "marks": marks_of(folder, record, song.rate),
             "sections": [{"label": s["label"], "number": s.get("number"), "start_bar": s["start_bar"], "end_bar": s["end_bar"],
                           "certainty": s.get("certainty"), "camelot": s.get("camelot"), "unmatched": s.get("unmatched", False),
                           "lines": [{"text": x["text"], "at": x["start_s"], "from": x.get("from")} for x in s["lines"]]}

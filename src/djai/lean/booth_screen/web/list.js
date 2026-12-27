@@ -78,6 +78,10 @@ export function songList(data, table, panel) {
         panel.appendChild(element('p', x.from === 'reference' ? x.text : `${x.text}  (heard)`, { dir: 'auto', class: x === line ? 'line now' : 'line' }));
       }
     }
+    if (song.marks.length) {
+      panel.appendChild(element('h3', 'Cue points and scratch sounds'));
+      for (const m of song.marks) panel.appendChild(element('p', `bar ${m.bar} · ${m.name}`, { dir: 'auto', class: 'mute' }));
+    }
     // only the panel scrolls: scrollIntoView would pull the whole page down from the decks
     const lit = panel.querySelector('p.now');
     if (lit) {

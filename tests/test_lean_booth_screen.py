@@ -167,6 +167,8 @@ def test_roll_loop_reverse_brake_and_spinback_are_where_the_engine_plays_them(tm
         "reverse": ({"reverse": True}, [2.5, 5.25]),
         "brake": ({"brake": {"at": 5, "beats": 4}}, [4.5, 5.25, 5.5]),
         "spinback": ({"spinback": {"at": 5, "beats": 2}}, [4.5, 5.1, 5.3]),
+        "slow spinback": ({"spinback": {"at": 5, "beats": 4, "speed": 2}}, [5.25, 5.6]),
+        "spinup": ({"spinup": {"beats": 4}}, [1.25, 1.6, 2.5]),
     }
     for name, (extra, bars) in cases.items():
         score = {"bars": 8, "tempo": [[1, 120]], "plays": [{"id": "p", "song": "r", "from": 9, "at": 1, "bars": 8, **extra}]}
@@ -213,3 +215,14 @@ def test_every_script_of_the_screen_parses():
     for script in sorted(export.WEB.glob("*.js")):
         done = subprocess.run(["node", "--input-type=module", "--check"], input=script.read_bytes(), capture_output=True)
         assert done.returncode == 0, (script.name, done.stderr.decode()[:300])
+
+
+def test_sound_and_cue_marks_are_placed_in_the_song_and_dropped_on_another_grid(tmp_path):
+    folder = _old_folder(tmp_path, "01")
+    kept = {"no": "01", "grid": [120.0, 0, 4], "cues": [{"bar": 3, "what": "drop"}],
+            "sounds": [{"kind": "word", "word": "نجمة", "part": "voice", "bar": 1.5, "beats": 0.5}]}
+    (folder / "sounds.json").write_text(json.dumps(kept))
+    marks = library.rows(tmp_path)[0]["marks"]
+    assert [(m["name"], m["at"], m["length"], m["cue"]) for m in marks] == [("نجمة", 1.0, 0.25, False), ("drop", 4.0, 0.0, True)]
+    (folder / "sounds.json").write_text(json.dumps({**kept, "grid": [121.0, 0, 4]}))
+    assert library.rows(tmp_path)[0]["marks"] == []
