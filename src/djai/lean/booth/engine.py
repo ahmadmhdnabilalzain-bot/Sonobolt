@@ -17,7 +17,7 @@ import numpy as np
 
 from .. import fx, stretch
 from ..daw import Arrangement, AudioClip, DJEQ3, Fade, Filter, Lane, LazySource, MasterLimiter, Reverb, TempoDelay
-from ..daw.devices import Gain
+from ..daw.devices import Compressor, Gain
 from ..daw.render import RenderResult, render as daw_render
 from ..daw.timeline import TempoMap
 from ..scratch import read_groove
@@ -302,6 +302,19 @@ def _shot(arr: Arrangement, k: int, s: dict, song: DeckSong, tempo: TempoMap, ze
             track.add(AudioClip(x, t0, length=n, gain_db=song.trim_db + float(s.get("level", 0)), fade_in=edge, fade_out=edge))
 
 
+def _master(arr: Arrangement, master: dict, tempo: TempoMap, zero: int) -> None:
+    """Compressor and moves of the whole mix, ahead of the limiter."""
+    moves = master.get("moves") or {}
+    lane = {c: _lane(v, tempo, zero, c in sc.HZ) for c, v in moves.items()}
+    if "compressor" in master:
+        arr.master.inserts.append(Compressor(**{k: float(v) for k, v in master["compressor"].items()}))
+    if {"low", "mid", "high"} & set(moves):
+        arr.master.inserts.append(DJEQ3(*(lane.get(b, 0.0) for b in ("low", "mid", "high"))))
+    arr.master.inserts += [Filter(c, lane[c], q=RESONANCE, slope=24) for c in ("hp", "lp") if c in moves]
+    if "level" in moves:
+        arr.master.fader = lane["level"]
+
+
 def render(score: dict, songs: dict[str, DeckSong], first: float = 1, last: float | None = None, *, cache: Path | None = None,
            only: set[str] | None = None, limit: bool = True) -> Rendered:
     """Mix bars ``first`` up to ``last`` (not included; None: the end). ``only``: ids of the plays to sound, for measuring."""
@@ -318,6 +331,8 @@ def render(score: dict, songs: dict[str, DeckSong], first: float = 1, last: floa
                      - zero / rate, BEATS, rate)
     arr = Arrangement(local, rate=rate, length=end - zero)
     arr.master.limiter = MasterLimiter(CEILING_DBTP) if limit else None
+    if only is None:
+        _master(arr, score.get("master") or {}, tempo, zero)
     receipts = []
     for p in score.get("plays", []):
         if p["at"] < last and p["at"] + p["bars"] > first and (only is None or p["id"] in only):

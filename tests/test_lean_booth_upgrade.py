@@ -315,3 +315,21 @@ def test_reverb_damping_dulls_the_tail():
     bright, dull = (_render(_score("03", moves={"reverb": [[1, 0]]}, reverb_damping=d), songs)[RATE // 2:2 * RATE]
                     for d in (0.0, 1.0))
     assert np.abs(dull).mean() < 0.85 * np.abs(bright).mean()          # 0.78 measured on a 1 kHz burst
+
+
+def test_the_master_moves_and_compressor_act_on_the_whole_mix():
+    songs = {"01": _tones()}
+    plain = _render(_score(), songs)
+    cut = _render({**_score(), "master": {"moves": {"level": [[1, -6]], "hp": [[1, 3000]]}}}, songs)
+    part = slice(2 * BAR, 3 * BAR)
+    assert _db(_level(cut[part], 5000), _level(plain[part], 5000)) == pytest.approx(-6, abs=0.3)
+    assert _db(_level(cut[part], 55), _level(plain[part], 55)) < -40
+    held = _render({**_score(), "master": {"compressor": {"threshold_db": -30, "ratio": 8}}}, songs)
+    assert np.abs(held[part]).max() < 0.6 * np.abs(plain[part]).max()
+
+
+@pytest.mark.parametrize("master, words", [({"compressor": {"ratio": 40}}, "compressor ratio is from"),
+                                           ({"moves": {"echo": [[1, 0]]}}, "moves are"), ({"gain": 1}, "takes compressor")])
+def test_a_master_setting_that_does_not_exist_is_refused_in_words(master, words):
+    refused, _ = engine.sc.check({**_score(), "master": master}, {"01": _tones()}, RATE)
+    assert refused and words in refused[0]

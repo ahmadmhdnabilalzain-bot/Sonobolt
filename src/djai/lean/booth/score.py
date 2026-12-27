@@ -30,6 +30,8 @@
      "scratches": [{"at": 15, "song": "02", "part": "voice",      # part: one of the four, or "mix" for the whole song "cue_bar": 21.5, "level": 0, "spec": {...}}],   # see turntable
      "effects": [{"at": 17, "kind": "uplifter", "beats": 8, "level": -6}],
      "shots": [{"song": "02", "part": "drums", "from": 9.25, "beats": 1, "at": [8.75, 16.75], "level": 0}],
+     "master": {"compressor": {"threshold_db": -16, "ratio": 2, "attack_ms": 30, "release_ms": 200, "makeup_db": 2},
+                "moves": {"hp": [[15, 20], [17, 800, "slow"]]}},    # optional: the whole mix
      "stops": [[16.75, 17]]}                    # optional: where he means the music to stop or fall, at most 2 bars each
 
 ``moves``: control -> [[mix bar, value], ...]. Straight line between points, held before the first and after the last; two
@@ -46,6 +48,11 @@ echo or reverb is fed by the part itself, after its own level move and before th
 this play afterwards, and filters and echoes hear the slowing record. A spinback plays back what this play has already
 played, twice its own length, so it cannot come sooner than that after the play starts. Put the silence in ``stops`` if it
 is meant.
+
+``master`` is the whole mix, after every channel and before the limiter. ``moves`` takes level, low, mid, high, hp and lp as
+a play does, written at any mix bar. ``compressor`` (each part optional) evens out loud and quiet: over ``threshold_db``
+(-40 to 0) the level rises only 1 dB for every ``ratio`` (1 to 10) dB, taken in ``attack_ms`` (1 to 200), let go in
+``release_ms`` (20 to 1000), then ``makeup_db`` (0 to 12) added.
 
 ``roll``: from mix bar ``at``, the first ``slice`` beats (0.125 to 2) come again and again for ``beats`` (up to 16); then the
 song is where it would have been without the roll. ``gate``: for ``beats`` (up to 64) from ``at``, the deck sounds for
@@ -79,6 +86,9 @@ PITCH_SAY = 0.005                           # under stretch.VARISPEED_MAX the pi
 MAX_STOP = 2.0                              # bars
 STOPPERS = {"brake": 1.0, "spinback": -4.0}       # the record's speed as the hand takes it; both slow to 0 in a straight line
 STOP_BEATS = (0.5, 8.0)
+MASTER_MOVES = ("level", "low", "mid", "high", "hp", "lp")
+COMPRESSOR = {"threshold_db": (-40.0, 0.0), "ratio": (1.0, 10.0), "attack_ms": (1.0, 200.0), "release_ms": (20.0, 1000.0),
+              "makeup_db": (0.0, 12.0)}
 CHOPS = {"roll": {"at", "beats", "slice"}, "gate": {"at", "beats", "every", "open"}}
 CHOP_LIMITS = {"slice": (0.125, 2.0), "every": (0.125, 2.0), "open": (0.1, 0.9)}
 CHOP_BEATS = {"roll": 16.0, "gate": 64.0}
@@ -207,6 +217,7 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
     for s in score.get("scratches", []):
         if s.get("song") not in songs or s.get("part") not in SAMPLE_PARTS or not {"at", "cue_bar", "spec"} <= set(s):
             bad.append(f"scratch at {s.get('at')}: needs at, song, part ({', '.join(SAMPLE_PARTS)}), cue_bar and spec")
+    bad += [f"master: {m}" for m in _master(score.get("master", {}), bars)]
     for k, s in enumerate(score.get("shots", [])):
         bad += [f"shot {k + 1}: {m}" for m in _shot(s, songs, bars)]
         try:
@@ -248,6 +259,26 @@ def _shot(s: dict, songs: dict, bars: float) -> list[str]:
     except (KeyError, TypeError, ValueError) as exc:
         return [f"needs song, part, from, beats and at ({type(exc).__name__} {exc})"]
     return []
+
+
+def _master(master: dict, bars: float) -> list[str]:
+    if not isinstance(master, dict) or set(master) - {"compressor", "moves"}:
+        return ["it takes compressor and moves"]
+    out = []
+    try:
+        for field, value in (master.get("compressor") or {}).items():
+            if field not in COMPRESSOR:
+                out.append(f"compressor takes {', '.join(COMPRESSOR)}")
+            elif not COMPRESSOR[field][0] <= float(value) <= COMPRESSOR[field][1]:
+                out.append(f"compressor {field} is from {COMPRESSOR[field][0]:g} to {COMPRESSOR[field][1]:g}")
+        moves = master.get("moves") or {}
+        if extra := [c for c in moves if c not in MASTER_MOVES]:
+            out.append(f"moves are {', '.join(MASTER_MOVES)}, not {', '.join(extra)}")
+        else:
+            out += _moves(moves, 1, bars)
+    except (TypeError, ValueError, AttributeError) as exc:
+        out.append(f"{type(exc).__name__} {exc}")
+    return out
 
 
 def _chops(play: dict, at: float, n: float) -> list[str]:

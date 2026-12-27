@@ -81,7 +81,7 @@ def windows(play: dict, others: list[dict], total: float) -> list[tuple[int, int
 def alone(score: dict, play: dict, part: str) -> dict:
     """The score with only ``play``, and of it only ``part``."""
     muted = {n: [[play["at"], -60]] for n in PARTS if n != part}
-    return {**score, "plays": [{**play, "moves": {**(play.get("moves") or {}), **muted}}], "effects": [], "scratches": [], "shots": []}
+    return {**score, "plays": [{**play, "moves": {**(play.get("moves") or {}), **muted}}], "effects": [], "scratches": [], "shots": [], "master": {}}
 
 
 def channels_of(score: dict, songs: dict, rendered, channels: dict, *, cache=None) -> dict[str, np.ndarray]:
