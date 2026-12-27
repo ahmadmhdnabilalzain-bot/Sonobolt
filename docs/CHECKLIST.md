@@ -667,3 +667,5 @@ Includes track analysis.
 - [~] DJAI-600 MVSEP open again: terms allow paid use, break-in of October is the risk; he compares song 66 on their website.
 - [~] DJAI-601 MVSEP best by his ear, terms allow paid use; written answer on app use still to get. Mega53: run 20 s pieces, choose drums or percussion head per song.
 - [ ] DJAI-602 No lawyer has cleared a splitter. Proposed: Aiode for customers, Mega53 for tests only, written answer from Aiode, one lawyer meeting before launch (question sheet from us). Waits for his yes.
+- [~] DJAI-603 One splitter for everything, no switching; re-split the 30 prepared songs with it.
+- [~] DJAI-604 Own splitter from clean data, two-hour attempt in parallel; paid run needs his yes.
