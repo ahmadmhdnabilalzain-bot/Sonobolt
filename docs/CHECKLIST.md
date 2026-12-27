@@ -612,3 +612,4 @@ Includes track analysis.
 - [ ] DJAI-545 Owner, 27 Dec: do not rely only on the files he shared; wide research of our own.
 - [ ] DJAI-546 Owner, 27 Dec: his own verdicts are not the answer key; judge the agent on his reasons.
 - [ ] DJAI-547 Owner, 27 Dec: he sees the exam before the agent takes it.
+- [ ] DJAI-548 Owner, 27 Dec: too early for mixing; first the agent himself, then intros.
