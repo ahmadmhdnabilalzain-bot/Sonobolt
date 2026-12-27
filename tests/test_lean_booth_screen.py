@@ -61,9 +61,47 @@ def test_data_holds_the_mix_clock_the_songs_and_the_scratch_in_seconds():
     assert d["decks"] == 4 and set(d["songs"]) == {"a", "b"}
     assert len(d["songs"]["a"]["peaks"]["voice"]) == 32 * export.PEAKS_PER_S
     s = d["scratches"][0]
-    assert (s["start"], s["end"], s["cue"]) == (6.0, 8.0, 2.0)
-    assert s["moves"][0] == {"start": 6.0, "length": 0.25, "from": 0.0, "to": 0.1, "shape": "hand"}
-    assert s["fader"] == [[6.0, 6.125]]
+    assert (s["start"], s["end"], s["cue"], s["name"]) == (6.0, 8.0, 2.0, "written moves")
+    assert len(s["record"]) == len(s["fader"]) == pytest.approx(2 * export.CURVE_HZ, abs=1)
+    assert s["record"][0] == 0 and max(s["record"]) == pytest.approx(100, abs=1)       # ms of source from the cue
+    assert s["fader"][10] == 1 and s["fader"][100] == 0
+    assert len(s["zoom"]["peaks"]) > 300
+
+
+def test_a_named_pattern_has_the_records_movement_too():
+    score = {**SCORE, "scratches": [{"at": 4, "song": "b", "part": "voice", "cue_bar": 2, "spec": {"pattern": "chirp", "beats": 4}}]}
+    receipt = {"version": "v", "scratches": [{"scratch": 1, "did": {"pattern": "chirp", "beats": 4}}]}
+    s = export.data(score, receipt, SONGS)["scratches"][0]
+    assert s["name"] == "chirp" and max(s["record"]) - min(s["record"]) > 50 and {0, 1} == set(s["fader"])
+
+
+def test_the_song_list_reads_every_folder_and_says_not_known(tmp_path):
+    for no in ("01", "02"):
+        folder = tmp_path / no
+        folder.mkdir()
+        audio = np.full((RATE * 8, 2), 3000, np.int16)
+        for name in ("mix", "drums", "bass", "vocals", "other"):
+            np.save(folder / f"{name}.npy", audio)
+        (folder / "song.json").write_text(json.dumps({"no": no, "bpm": 120.0, "beat0": 0, "bars": 4, "scale": 1 / 32767,
+                                                      "key": {"key": "A minor", "camelot": "8A"}, "sections": []}))
+    rows = export.library(tmp_path)
+    assert [r["no"] for r in rows] == ["01", "02"]
+    assert rows[0]["camelot"] == "8A" and rows[0]["seconds"] == 8.0 and rows[0]["title"] is None
+    assert rows[0]["drums"] is None and rows[0]["sections"] == []
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_sorting_matching_and_the_line_being_sung():
+    lib = (export.WEB / "list.js").as_uri()
+    script = (f"import * as L from {json.dumps(lib)};"
+              "const rows = [{no:'a', bpm:128, camelot:'9A'}, {no:'b', bpm:null, camelot:null}, {no:'c', bpm:90, camelot:'2B'}];"
+              "const song = {beat0: 0, bpm: 120, sections: [{lines: [{at: 1, text: 'x'}, {at: 5, text: 'y'}]}]};"
+              "console.log(JSON.stringify([L.sorted(rows,'bpm').map(r=>r.no), L.sorted(rows,'camelot',true).map(r=>r.no),"
+              "L.keyGoes('8A','9A'), L.keyGoes('8A','8B'), L.keyGoes('8A','9B'), L.keyGoes('8A',null), L.shifted('8A',1),"
+              "L.tempoGoes(128,64), L.tempoGoes(128,110), L.currentLine(song, 0.5), L.currentLine(song, 6).text, L.barOf(song, 4)]));")
+    out = json.loads(subprocess.run(["node", "--input-type=module", "-e", script], capture_output=True, check=True,
+                                    text=True).stdout)
+    assert out == [["c", "a", "b"], ["a", "c", "b"], True, True, False, None, "3A", True, False, None, "y", 3]
 
 
 def test_a_refused_score_has_no_screen():
@@ -93,7 +131,7 @@ def test_the_screen_shows_the_places_the_engine_plays(tmp_path):
     assert at[6.5]["decks"][1]["parts"]["drums"] == -60 and at[10.25]["decks"][1]["parts"]["drums"] == 0
     assert at[6.5]["decks"][1]["hp"] == pytest.approx(2000 * (20 / 2000) ** (1.5 / 4), rel=1e-3)
     assert at[4.0]["scratch"]["deck"] == 0 or at[4.0]["scratch"]["deck"] == 1
-    assert at[4.0]["scratch"]["open"] and at[6.5]["scratch"] is None
+    assert at[6.5]["scratch"] is None and _states(data, [6.05])[0]["scratch"]["open"]        # past the fader's 2 ms ramp
     assert at[1.0]["balance"] == -1
 
 
@@ -119,6 +157,17 @@ def test_roll_loop_reverse_brake_and_spinback_are_where_the_engine_plays_them(tm
         for bar, t, state in zip(bars, times, _states(data, times)):
             heard = audio[int(round(t * RATE))] / 10 ** (song.trim_db / 20) * n / 0.5 / RATE
             assert state["decks"][0]["time"] == pytest.approx(heard, abs=0.02), (name, bar)
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_a_deck_says_its_tempo_phase_and_next_move(tmp_path):
+    data = tmp_path / "d.json"
+    data.write_text(json.dumps(export.data(SCORE, RECEIPT, SONGS)))
+    first, scratching = _states(data, [2.0, 6.1])
+    deck = first["decks"][0]
+    assert deck["tempo"] == pytest.approx(0) and deck["phase"] == pytest.approx(0, abs=1)
+    assert deck["next"] == {"beats": 12, "what": "level"}
+    assert scratching["scratch"]["stroke"] == "forward" and scratching["scratch"]["name"] == "written moves"
 
 
 def test_move_shapes_and_gate_follow_the_score(tmp_path):

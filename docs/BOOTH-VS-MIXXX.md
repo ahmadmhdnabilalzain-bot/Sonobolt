@@ -135,24 +135,29 @@ measurement here (our old `transients=mixed` smearing hits) is out of date: the 
 | Crossfader, middle | both full (default) or 0.707 each | no crossfader; level points | - |
 | A reversed passage (ours) | - | on the bar line, 0 frames (it was 3.99 ms early before the fix) | fixed |
 
-## Our own screen (first working version)
+## Our own screen
 
-`src/djai/lean/booth_screen/` draws a rendered mix in a browser: waveforms per deck in the four parts' colours, a platter per
-deck, part levels, EQ and filter knobs, channel faders, the balance as a crossfader, loops, and written scratches with the
-fader. Our look (the site's colours and fonts); nothing of Mixxx in it. It only plays and seeks.
+`src/djai/lean/booth_screen/` draws a rendered mix in a browser, plainly (customers never see it, DJAI-568). Per deck: the
+scrolling waveform in the four parts' colours with the section borders and a strip of the whole song; a platter, part
+levels, tempo against the song's own, beat offset against the mix, what the score does next and in how many beats; the
+mixer with the finished mix's level. During a scratch: the sound under the needle with the hand's place, the record's path
+and the fader's cuts, from the turntable's own curves, named patterns too. Below: every song folder with BPM, key, length,
+level, drum share, grid confidence and deck, sortable, with those that go with the playing one marked; the open song's
+sections and words, the current line lit, Arabic right to left, "not known" where it is not. It only plays and seeks.
 
     python -m djai.lean.cli booth SCORE --songs DIR --out RUN    # writes RUN/mix.wav and receipt.json
     python -m djai.lean.booth_screen SCORE.json --songs DIR --run RUN
     python -m http.server -d RUN/screen
 
-![The screen during a blend of two synthetic songs](booth-screen.png)
+![The screen during a scratch, two synthetic songs](booth-screen.png)
 
-Verified: `tests/test_lean_booth_screen.py` holds the screen's positions against the engine (its tempo map, and for roll,
-loop, reverse, brake and spinback the rendered audio itself, within 20 ms); in Chromium at 1920x1080 the synthetic mix
-played 2.98 s in 3 s with no page error and seeked. It also shows gate, part filters and sends, colour effects, shots and
-master moves as words or states. **Limits:** tried on one synthetic mix of 32 bars; the crossfader and meters are drawn
-from the written levels, not measured; a scratch written as a named pattern shows no record movement (the receipt has no
-moves); the whole `mix.wav` is loaded into memory; phone widths were not tried.
+The written screen holds the words and titles of the song folders: it stays in private folders, never in Git.
+
+Verified: `tests/test_lean_booth_screen.py` holds positions against the engine (tempo map; roll, loop, reverse, brake and
+spinback against the rendered audio within 20 ms), the song list's rules and the deck facts; in Chromium at 1920x1080 a
+synthetic mix showed two songs with made-up words with no page error. **Limits:** tried here on a synthetic mix only (the
+coordinator ran the first version on a real one); the crossfader and channel meters are drawn from the written levels, not
+measured; the whole `mix.wav` is loaded into memory; phone widths were not tried.
 
 ## The list
 

@@ -102,26 +102,50 @@ function channel(data, play, bar) {
   };
 }
 
-// The record under a written scratch: its place (seconds of the song), its speed and whether the fader is open.
-export function record(s, t) {
-  if (!s.moves) return { time: s.cue, open: true, speed: 0 };
-  let at = s.moves.length ? s.moves[0].from : 0, speed = 0;
-  for (const m of s.moves) {
-    if (t < m.start) break;
-    const u = Math.min(1, (t - m.start) / m.length);
-    // a hand starts and ends at rest; the other shapes are drawn as a straight run
-    const e = m.shape === 'hand' ? u * u * u * (u * (u * 6 - 15) + 10) : u;
-    at = m.from + (m.to - m.from) * e;
-    speed = u < 1 ? (m.to - m.from) / m.length : 0;
+// The record under a scratch, from the turntable's own curve: its place (seconds of the song), speed and the fader.
+export function record(s, t, hz = 200) {
+  const last = s.record.length - 1;
+  const i = Math.max(0, Math.min(last, Math.floor((t - s.start) * hz)));
+  const at = s.record[i] / 1000;
+  const speed = (s.record[Math.min(last, i + 1)] - s.record[i]) / 1000 * hz;
+  return { time: s.cue + at, speed, open: !!s.fader[i], stroke: speed > 0.05 ? 'forward' : speed < -0.05 ? 'back' : 'held' };
+}
+
+// What a deck shows besides its controls: how far its tempo and key are from the song's own, how far its beat is from
+// the mix's, and what the score does to it next.
+function facts(data, play, bar, bpm, time) {
+  const song = data.songs[play.song];
+  const each = play.time || 1;
+  const tempo = (bpm / (song.bpm * each) - 1) * 100;
+  let phase = null;
+  if (each === 1 && !play.reverse) {
+    const off = (time - song.beat0) * song.bpm / 60 - (bar - 1) * BEATS - (play.from - play.at) * BEATS;
+    phase = (off - Math.round(off)) * 60 / bpm * 1000;
   }
-  return { time: s.cue + at, speed, open: s.fader.some(([a, b]) => t >= a && t < b) };
+  const changes = [];
+  for (const [control, points] of Object.entries(play.moves || {})) {
+    for (let k = 0; k < points.length; k++) {
+      const next = points[k + 1];
+      if (points[k][0] > bar + 1e-6 && ((points[k - 1] && points[k - 1][1] !== points[k][1]) || (next && next[1] !== points[k][1]))) {
+        changes.push([points[k][0], control]);
+      }
+    }
+  }
+  for (const what of ['roll', 'gate', 'brake', 'spinback']) if (play[what] && play[what].at > bar) changes.push([play[what].at, what]);
+  for (const c of play.colour || []) if (c.at > bar) changes.push([c.at, c.kind]);
+  changes.push([play.at + play.bars, 'end']);
+  changes.sort((x, y) => x[0] - y[0]);
+  return { tempo, phase, next: { beats: Math.ceil((changes[0][0] - bar) * BEATS - 1e-6), what: changes[0][1] } };
 }
 
 export function stateAt(data, t) {
   const { bar, bpm } = barAt(data.beats, Math.max(0, t));
   const decks = Array.from({ length: data.decks }, () => null);
   for (const play of data.plays) {
-    if (bar >= play.at - 1e-9 && bar < play.at + play.bars - 1e-9) decks[play.deck] = channel(data, play, bar);
+    if (bar >= play.at - 1e-9 && bar < play.at + play.bars - 1e-9) {
+      const deck = channel(data, play, bar);
+      decks[play.deck] = { ...deck, ...facts(data, play, bar, bpm, deck.time) };
+    }
   }
   let scratch = null;
   for (const s of data.scratches) {
@@ -129,7 +153,7 @@ export function stateAt(data, t) {
     let deck = decks.findIndex((d) => d && d.song === s.song);
     if (deck < 0) deck = decks.findIndex((d) => !d);
     if (deck < 0) deck = 0;
-    scratch = { deck, song: s.song, part: s.part, pattern: s.pattern, ...record(s, t) };
+    scratch = { deck, song: s.song, part: s.part, name: s.name, data: s, ...record(s, t, data.curveHz) };
   }
   // the score has no crossfader: this is the balance of the channel levels, odd decks left, even decks right
   let left = 0, right = 0;

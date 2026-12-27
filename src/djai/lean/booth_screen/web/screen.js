@@ -1,5 +1,6 @@
 // Draws the state of the mix (state.js) on one canvas, following the audio element's clock.
 import { PARTS, OFF, gain, stateAt } from './state.js';
+import { songList } from './list.js';
 
 const INK = '#0B0B0C', PAPER = '#F4F4F2', MUTE = '#9A9A98', LINE = '#232325', RAISE = '#141416';
 const DECK = ['#E0915A', '#6E9BF0', '#E6C36B', '#8FD3C1', '#D58FD3', '#9CCB6E'];
@@ -20,6 +21,49 @@ const used = new Set(data.plays.map((p) => p.deck));
 // the whole file in memory, so that seeking works from any plain file server (no byte ranges needed)
 audio.src = URL.createObjectURL(await (await fetch('mix.wav')).blob());
 
+const library = songList(data, document.getElementById('songs'), document.getElementById('words'));
+const rowOf = (no) => data.library.find((r) => r.no === no);
+const SECTION = { intro: '#6E9BF0', verse: '#8FD3C1', prechorus: '#E6C36B', chorus: '#E0915A', bridge: '#D58FD3', instrumental: '#9A9A98', outro: '#6E9BF0', other: '#9A9A98' };
+
+// A strip of the whole song: its sections, the place of the record and the scratch cues.
+function overview(song, at, x, y, w) {
+  const row = rowOf(song), length = row.seconds, bar = 240 / row.bpm;
+  g.fillStyle = INK; g.fillRect(x, y, w, 8);
+  for (const s of row.sections) {
+    g.fillStyle = SECTION[s.label] ?? MUTE;
+    g.fillRect(x + ((row.beat0 + s.start_bar * bar) / length) * w, y, Math.max(1, ((s.end_bar - s.start_bar) * bar / length) * w - 1), 8);
+  }
+  g.fillStyle = PAPER;
+  for (const s of data.scratches) if (s.song === song) g.fillRect(x + (s.cue / length) * w, y - 2, 1, 12);
+  g.fillRect(x + (at / length) * w - 1, y - 3, 3, 14);
+}
+
+// The scratch close up: the sound under the needle with the hand's place on it, then the record's path and the fader.
+function scratchView(s, x, y, w, h) {
+  const d = s.scratch.data, t = audio.currentTime;
+  const to = d.zoom.from + d.zoom.peaks.length / data.zoomHz;
+  const px = (seconds) => x + ((seconds - d.zoom.from) / (to - d.zoom.from)) * w;
+  const soundH = h * 0.5, mid = y + soundH / 2;
+  g.fillStyle = PART[s.scratch.part] ?? PAPER;
+  for (let i = 0; i < w; i += 2) {
+    const n = Math.floor((i / w) * d.zoom.peaks.length);
+    const a = (d.zoom.peaks[n] / 255) * (soundH / 2 - 2);
+    g.fillRect(x + i, mid - a, 1.4, 2 * a);
+  }
+  g.fillStyle = PAPER; g.fillRect(px(0), y, 1, soundH);
+  g.fillStyle = s.scratch.open ? '#E0605A' : MUTE; g.fillRect(px(s.scratch.time - d.cue) - 1.5, y, 3, soundH);
+  const top = y + soundH + 4, curveH = h - soundH - 14, n = d.record.length;
+  const low = Math.min(...d.record), high = Math.max(...d.record, low + 1);
+  const at = Math.floor((t - d.start) * data.curveHz);
+  for (let i = 0; i < w; i++) {
+    const k = Math.floor((i / w) * n);
+    g.fillStyle = d.fader[k] ? PAPER : '#47474b';
+    g.fillRect(x + i, top + curveH * (1 - (d.record[k] - low) / (high - low)), 1.5, 2);
+    if (d.fader[k]) { g.fillStyle = '#E0915A'; g.fillRect(x + i, y + h - 6, 1, 5); }
+  }
+  g.fillStyle = PAPER; g.fillRect(x + (at / n) * w, top, 1, curveH + 10);
+}
+
 const text = (s, x, y, { size = 13, colour = MUTE, font = SANS, align = 'left', weight = 400 } = {}) => {
   g.fillStyle = colour; g.font = `${weight} ${size}px ${font}`; g.textAlign = align; g.fillText(s, x, y);
 };
@@ -35,6 +79,13 @@ function waveform(i, d, s, x, y, w, h) {
   const centre = scratching ? s.scratch.time : d.time;
   const perPx = WINDOW_S / w;
   const mid = y + h / 2;
+  if (scratching) {
+    scratchView(s, x + 80, y + 4, w - 96, h - 8);
+    text(`SCRATCH · ${s.scratch.name}`, x + 10, y + 36, { colour: PAPER, size: 12 });
+    text(`${s.scratch.part} · ${s.scratch.stroke}`, x + 10, y + 52, { size: 12 });
+    text(`fader ${s.scratch.open ? 'OPEN' : 'shut'}`, x + 10, y + 68, { colour: s.scratch.open ? '#E0915A' : MUTE, size: 12 });
+    return;
+  }
   g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
   const beat = 60 / song.bpm;
   for (let k = Math.ceil((centre - WINDOW_S / 2 - song.beat0) / beat); ; k++) {
@@ -58,9 +109,16 @@ function waveform(i, d, s, x, y, w, h) {
     }
     g.globalAlpha = 1;
   }
+  const row = rowOf(d.song);
+  for (const sec of row.sections) {
+    const px = x + w / 2 + (song.beat0 + sec.start_bar * 4 * beat - centre) / perPx;
+    if (px < x - 1 || px > x + w) continue;
+    g.fillStyle = SECTION[sec.label] ?? MUTE; g.fillRect(px - 1, y, 2, h);
+    text(`${sec.label} ${sec.number ?? ''}`, px + 5, y + h - 12, { colour: PAPER, size: 11 });
+  }
   g.restore();
   g.fillStyle = DECK[i]; g.fillRect(x + w / 2 - 1, y, 2, h);
-  if (scratching) text(`SCRATCH · ${s.scratch.part} · ${s.scratch.pattern ? `${s.scratch.pattern} (its moves are not in the receipt)` : `fader ${s.scratch.open ? 'OPEN' : 'shut'}`}`, x + w - 10, y + 18, { colour: PAPER, align: 'right' });
+  overview(d.song, centre, x + 80, y + 4, w - 96);
 }
 
 function platter(i, d, s, x, y, w, h) {
@@ -86,7 +144,10 @@ function platter(i, d, s, x, y, w, h) {
   const flags = [`bar ${songBar.toFixed(1)}`, d.loop && `loop ${d.loop}`, d.key && `key ${d.key > 0 ? '+' : ''}${d.key}`, d.reverse && 'reverse', d.roll && 'roll', d.gate && 'gate', d.braking,
     d.stopped && 'stopped', ...d.colour];
   text(flags.filter(Boolean).join('  ·  '), cx, cy + r + 22, { font: MONO, size: 12, colour: PAPER, align: 'center' });
-  const top = cy + r + 36, bottom = y + h - 26, step = (w - 28) / PARTS.length;
+  const phase = d.phase == null ? '' : `  ·  phase ${d.phase >= 0 ? '+' : ''}${d.phase.toFixed(0)} ms`;
+  text(`tempo ${d.tempo >= 0 ? '+' : ''}${d.tempo.toFixed(1)} %${phase}`, cx, cy + r + 38, { font: MONO, size: 11, align: 'center' });
+  text(`${d.next.what} in ${d.next.beats} beats`, cx, cy + r + 54, { font: MONO, size: 11, colour: DECK[i], align: 'center' });
+  const top = cy + r + 76, bottom = y + h - 26, step = (w - 28) / PARTS.length;
   PARTS.forEach((p, k) => {
     const px = x + 14 + k * step + step / 2 - 8, v = d.parts[p];
     box(px, top, 16, bottom - top, INK, 4);
@@ -135,6 +196,10 @@ function mixer(s, x, y, w, h) {
     const sends = d ? [d.echo > OFF && `echo ${db(d.echo)}`, d.reverb > OFF && `verb ${db(d.reverb)}`].filter(Boolean) : [];
     text(sends.join('  '), cx, bottom + 38, { align: 'center', size: 11, colour: DECK[i] });
   });
+  const master = (data.level[Math.floor(audio.currentTime * data.levelHz)] || 0) / 255;
+  g.fillStyle = INK; g.fillRect(x + w - 16, y + 34, 6, h - 80);
+  g.fillStyle = master > 0.9 ? '#E0605A' : PAPER; g.fillRect(x + w - 16, y + 34 + (1 - master) * (h - 80), 6, master * (h - 80));
+  text('MIX', x + w - 13, y + 24, { align: 'center', size: 10 });
   const left = x + 40, right = x + w - 40, cy = y + h - 30;
   g.fillStyle = INK; g.fillRect(left, cy - 2, right - left, 4);
   box(left + ((s.balance + 1) / 2) * (right - left) - 9, cy - 14, 18, 28, PAPER, 4);
@@ -172,6 +237,7 @@ function draw() {
   seek.value = t;
   button.textContent = audio.paused ? 'Play' : 'Pause';
   document.body.dataset.bar = s.bar.toFixed(3);
+  library(s);
   requestAnimationFrame(draw);
 }
 

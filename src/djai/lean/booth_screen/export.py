@@ -7,11 +7,18 @@ from pathlib import Path
 
 import numpy as np
 
+from .. import SAMPLE_RATE, audio_io
+from .. import scratch as scratch_engine
 from ..booth import score as booth_score
+from ..booth import sections as section_file
 from ..booth import song as deck_song
+from ..booth import turntable
 from ..booth.song import BEATS, PARTS, DeckSong
 
 PEAKS_PER_S = 100
+CURVE_HZ = 200              # the record's place and the fader during a scratch
+ZOOM_HZ = 1000              # the close view of the scratched sound
+LEVEL_HZ = 20               # the finished mix's peaks, for the master meter
 WEB = Path(__file__).with_name("web")
 FONTS = ("host-grotesk.woff2", "martian-mono.woff2", "OFL-HostGrotesk.txt", "OFL-MartianMono.txt")
 
@@ -22,8 +29,11 @@ def _used(score: dict) -> set[str]:
 
 def peaks(song: DeckSong, part: str) -> list[int]:
     """Largest sample of every 10 ms of one part, 0 to 255 (255 = full scale)."""
-    hop = song.rate // PEAKS_PER_S
-    x = np.abs(np.asarray(song.audio[part], np.float32)).max(axis=1) * song.scale
+    return _peaks(np.asarray(song.audio[part], np.float32) * song.scale, song.rate // PEAKS_PER_S)
+
+
+def _peaks(audio: np.ndarray, hop: int) -> list[int]:
+    x = np.abs(audio).max(axis=1)
     x = np.pad(x, (0, -len(x) % hop)).reshape(-1, hop).max(axis=1)
     return np.rint(np.clip(x, 0, 1) * 255).astype(int).tolist()
 
@@ -46,6 +56,16 @@ def decks(plays: list[dict]) -> list[int]:
     return out
 
 
+def _curves(did: dict, asked: dict, bpm: float, beat: float, rate: int) -> scratch_engine.Curves:
+    """The turntable's own curves of the phrase as it was played, for written moves and for a named pattern alike."""
+    if "moves" not in did:
+        return turntable._pattern(asked["spec"], bpm, rate, [])[0]
+    moves = [{"t": (m["at"] - 1) * beat, "T": m["beats"] * beat, "a": m["from_ms"] / 1000, "b": m["to_ms"] / 1000,
+              "shape": m["shape"]} for m in did["moves"]]
+    fader = [((a - 1) * beat, (b - 1) * beat) for a, b in did["fader"]]
+    return turntable._curves(moves, fader, did["beats"] * beat, rate)
+
+
 def _scratches(score: dict, receipt: dict, songs: dict[str, DeckSong], tempo) -> list[dict]:
     out = []
     for r in receipt.get("scratches", []):
@@ -57,15 +77,19 @@ def _scratches(score: dict, receipt: dict, songs: dict[str, DeckSong], tempo) ->
         start = booth_score.frame(tempo, float(asked["at"])) / tempo.rate
         # the engine plays the whole phrase at the tempo of its first bar
         beat = (booth_score.frame(tempo, float(asked["at"]) + 1) / tempo.rate - start) / BEATS
-        common = {"start": start, "end": start + float(did.get("beats", asked["spec"].get("beats", 0))) * beat,
-                  "song": asked["song"], "part": asked["part"], "cue": song.at(float(asked["cue_bar"])) / song.rate}
-        if "moves" in did:
-            common["moves"] = [{"start": start + (m["at"] - 1) * beat, "length": m["beats"] * beat,
-                                "from": m["from_ms"] / 1000, "to": m["to_ms"] / 1000, "shape": m["shape"]}
-                               for m in did["moves"]]
-            common["fader"] = [[start + (a - 1) * beat, start + (b - 1) * beat] for a, b in did["fader"]]
-        else:                                          # a named pattern: its moves are not in the receipt
-            common.update(pattern=did["pattern"], moves=None, fader=None)
+        beats = float(did.get("beats", asked["spec"].get("beats", 0)))
+        c = _curves(did, asked, 60.0 / beat, beat, song.rate)
+        step = song.rate // CURVE_HZ
+        position, gain = c.position[c.pre::step], c.gain[c.pre::step]
+        cue = song.at(float(asked["cue_bar"])) / song.rate
+        low, high = min(0.0, float(position.min())) - 0.1, float(position.max()) + 0.25
+        stem = "mix" if asked["part"] == "mix" else PARTS[asked["part"]]
+        a, b = int((cue + low) * song.rate), int((cue + high) * song.rate)
+        common = {"start": start, "end": start + beats * beat, "song": asked["song"], "part": asked["part"], "cue": cue,
+                  "name": did.get("pattern") or "written moves",
+                  "record": np.rint(position * 1000).astype(int).tolist(),       # ms of source from the cue
+                  "fader": (gain > 0.5).astype(int).tolist(),
+                  "zoom": {"from": low, "peaks": _peaks(song.read(stem, a, b), song.rate // ZOOM_HZ)}}
         out.append(common)
     return out
 
@@ -80,7 +104,33 @@ def _shots(score: dict, songs: dict[str, DeckSong], tempo) -> list[dict]:
     return out
 
 
-def data(score: dict, receipt: dict, songs: dict[str, DeckSong]) -> dict:
+def library(songs_dir: str | Path) -> list[dict]:
+    """Every song folder as one row of the list; what is not known stays None."""
+    out = []
+    for folder in sorted(p for p in Path(songs_dir).iterdir() if (p / "song.json").is_file()):
+        record = json.loads((folder / "song.json").read_text(encoding="utf-8"))
+        song = deck_song.load(folder)
+        sheet_file = folder / "sheet.json"
+        drums = json.loads(sheet_file.read_text(encoding="utf-8"))["steps"]["drums"] if sheet_file.is_file() else None
+        found = section_file.read(folder) or {"sections": [{**s, "certainty": None, "lines": []}
+                                                           for s in record.get("sections") or []], "warnings": []}
+        key = record.get("key") or {}
+        out.append({
+            "no": record["no"], "title": (found.get("song") or {}).get("title"), "bpm": record["bpm"],
+            "key": key.get("key"), "camelot": key.get("camelot"), "bars": record["bars"],
+            "seconds": round(len(song.audio["mix"]) / song.rate, 1),
+            "lufs": round(deck_song.LEVEL_LUFS - song.trim_db, 1),            # of its loud passages
+            "drums": None if not drums else round(100 * sum(v >= 6 for v in drums) / len(drums)),
+            "confidence": record.get("confidence"), "beat0": song.beat0 / song.rate, "warnings": found.get("warnings") or [],
+            "sections": [{"label": s["label"], "number": s.get("number"), "start_bar": s["start_bar"], "end_bar": s["end_bar"],
+                          "certainty": s.get("certainty"), "camelot": s.get("camelot"),
+                          "lines": [{"text": x["text"], "at": x["start_s"], "from": x.get("from")} for x in s["lines"]]}
+                         for s in found["sections"]]})
+    return out
+
+
+def data(score: dict, receipt: dict, songs: dict[str, DeckSong], rows: list[dict] = (), mix: np.ndarray | None = None,
+         rate: int = 44100) -> dict:
     if receipt.get("refused"):
         raise ValueError("the receipt says this score was refused: there is no mix to show")
     rate = next(iter(songs.values())).rate
@@ -100,7 +150,10 @@ def data(score: dict, receipt: dict, songs: dict[str, DeckSong]) -> dict:
         "scratches": _scratches(score, receipt, songs, tempo),
         "shots": _shots(score, songs, tempo),
         "master": score.get("master") or {},
+        "library": list(rows),
+        "level": [] if mix is None else _peaks(mix if mix.ndim == 2 else mix[:, None], rate // LEVEL_HZ),
         "peaksPerSecond": PEAKS_PER_S,
+        "curveHz": CURVE_HZ, "zoomHz": ZOOM_HZ, "levelHz": LEVEL_HZ,
         "version": receipt.get("version"),
     }
 
@@ -111,7 +164,7 @@ def write(score_file: str | Path, songs_dir: str | Path, run_dir: str | Path, fo
     score = json.loads(Path(score_file).read_text(encoding="utf-8"))
     receipt = json.loads((run_dir / "receipt.json").read_text(encoding="utf-8"))
     songs = {no: deck_song.load(songs_dir / no) for no in sorted(_used(score))}
-    screen = data(score, receipt, songs)
+    screen = data(score, receipt, songs, library(songs_dir), audio_io.load(run_dir / "mix.wav"), SAMPLE_RATE)
     out = run_dir / "screen"
     out.mkdir(parents=True, exist_ok=True)
     for f in WEB.iterdir():
