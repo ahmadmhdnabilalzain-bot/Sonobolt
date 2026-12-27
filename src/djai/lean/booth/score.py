@@ -18,6 +18,8 @@
         "polarity": 1,                            # optional: -1 turns the waveform upside down
         "fade_in_ms": 4, "fade_out_ms": 4,        # optional: length of the cut in and out, 1 to 30000 ms
         "fade_shape": "linear",                   # optional: of those two: linear, equal_power, scurve, exp
+        "roll": {"at": 8, "beats": 4, "slice": 0.5},                # optional: repeat half a beat for 4 beats
+        "gate": {"at": 12, "beats": 4, "every": 0.5, "open": 0.5},  # optional: chop, sound for half of every half beat
         "brake": {"at": 15, "beats": 4},          # optional: the platter slows to a stop from mix bar 15, then silence
         "spinback": {"at": 15, "beats": 2},       # or: thrown backwards at 4 times speed, slowing to a stop
         "moves": {"drums": [[1, -60], [5, 0]], "level": [[13, 0], [17, -60]]}}],
@@ -40,6 +42,11 @@ echo or reverb is fed by the part itself, after its own level move and before th
 this play afterwards, and filters and echoes hear the slowing record. A spinback plays back what this play has already
 played, twice its own length, so it cannot come sooner than that after the play starts. Put the silence in ``stops`` if it
 is meant.
+
+``roll``: from mix bar ``at``, the first ``slice`` beats (0.125 to 2) come again and again for ``beats`` (up to 16); then the
+song is where it would have been without the roll. ``gate``: for ``beats`` (up to 64) from ``at``, the deck sounds for
+``open`` (0.1 to 0.9) of every ``every`` beats (0.125 to 2) and is shut for the rest. Both lie inside the play; a reversed
+play takes no roll.
 
 ``shots``: a piece cut out of a song (``from`` a song bar, ``beats`` long, 0.125 to 16) and hit on each mix bar in ``at``,
 over whatever plays: a kick, a stab, a word, a whole phrase. It runs at the song's own speed and pitch, needs no play of that
@@ -65,6 +72,9 @@ PITCH_SAY = 0.005                           # under stretch.VARISPEED_MAX the pi
 MAX_STOP = 2.0                              # bars
 STOPPERS = {"brake": 1.0, "spinback": -4.0}       # the record's speed as the hand takes it; both slow to 0 in a straight line
 STOP_BEATS = (0.5, 8.0)
+CHOPS = {"roll": {"at", "beats", "slice"}, "gate": {"at", "beats", "every", "open"}}
+CHOP_LIMITS = {"slice": (0.125, 2.0), "every": (0.125, 2.0), "open": (0.1, 0.9)}
+CHOP_BEATS = {"roll": 16.0, "gate": 64.0}
 SHOT_KEYS = {"song", "part", "from", "beats", "at", "level", "why"}
 SHOT_BEATS, MAX_HITS = (0.125, 16.0), 64
 CURVES = ("linear", "scurve", "slow", "fast", "hold")
@@ -72,7 +82,7 @@ FADE_SHAPES = ("linear", "equal_power", "scurve", "exp")
 FADE_MS = (1.0, 30000.0)
 KINDS = ("uplifter", "whoosh", "reverse_swell", "tonal_riser", "combo", "sucker", "roll", "downlifter")
 KEYS = {"id", "song", "from", "at", "bars", "loop", "key", "time", "reverse", "echo_beats", "moves", "why", "polarity", "fade_in_ms", "fade_out_ms", "fade_shape",
-        *FX_FIELDS, *STOPPERS}
+        *FX_FIELDS, *STOPPERS, *CHOPS}
 
 
 def tempo_map(score: dict, rate: int) -> TempoMap:
@@ -161,7 +171,7 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
                     bad.append(f"{name}: {field} is from {FADE_MS[0]:g} to {FADE_MS[1]:g}")
             if p.get("fade_shape", "linear") not in FADE_SHAPES:
                 bad.append(f"{name}: fade_shape is one of {', '.join(FADE_SHAPES)}")
-            bad += [f"{name}: {m}" for m in _stopper(p, at, n)]
+            bad += [f"{name}: {m}" for m in (*_stopper(p, at, n), *_chops(p, at, n))]
             lo, hi = stretch_of(p, song, tempo)
             worst = max(hi - 1, 1 - lo)
             if worst > STRETCH_MAX:
@@ -222,6 +232,28 @@ def _shot(s: dict, songs: dict, bars: float) -> list[str]:
     except (KeyError, TypeError, ValueError) as exc:
         return [f"needs song, part, from, beats and at ({type(exc).__name__} {exc})"]
     return []
+
+
+def _chops(play: dict, at: float, n: float) -> list[str]:
+    out = []
+    for kind, keys in CHOPS.items():
+        if kind not in play:
+            continue
+        spec = play[kind]
+        if not isinstance(spec, dict) or set(spec) != keys:
+            out.append(f"{kind} takes {', '.join(sorted(keys))}")
+            continue
+        for field, (low, high) in CHOP_LIMITS.items():
+            if field in keys and not low <= float(spec[field]) <= high:
+                out.append(f"{kind}: {field} is from {low:g} to {high:g}")
+        start, beats = float(spec["at"]), float(spec["beats"])
+        if not 0 < beats <= CHOP_BEATS[kind]:
+            out.append(f"{kind}: beats up to {CHOP_BEATS[kind]:g}")
+        elif not at - 1e-6 <= start <= at + n - beats / BEATS + 1e-6:
+            out.append(f"{kind}: it must lie inside the play (mix bars {at:g} to {at + n:g})")
+    if "roll" in play and play.get("reverse"):
+        out.append("a reversed play takes no roll")
+    return out
 
 
 def _stopper(play: dict, at: float, n: float) -> list[str]:

@@ -236,3 +236,35 @@ def test_a_move_goes_the_way_its_shape_says(shape, half_way_db):
 def test_a_shape_that_does_not_exist_is_refused_in_words(play, words):
     refused, _ = engine.sc.check(_score(**play), {"01": _tones()}, RATE)
     assert refused and words in refused[0]
+
+
+def test_a_roll_repeats_its_slice_and_the_song_then_is_where_it_would_have_been():
+    songs = {"02": _noise()}
+    only = {p: [[1, -60]] for p in ("drums", "bass", "voice")}
+    plain = _render(_score("02", moves=only), songs)
+    out = _render(_score("02", moves=only, roll={"at": 3, "beats": 4, "slice": 1}), songs)
+    beat, a, skip = BAR // 4, 2 * BAR, 400
+    first = plain[a + skip:a + beat - skip]
+    for k in range(4):
+        assert np.abs(out[a + k * beat + skip:a + (k + 1) * beat - skip] - first).max() < 2e-3
+    assert np.abs(out[a + beat + skip:a + 2 * beat - skip] - plain[a + beat + skip:a + 2 * beat - skip]).max() > 0.05
+    assert np.abs(out[3 * BAR + skip:4 * BAR] - plain[3 * BAR + skip:4 * BAR]).max() < 2e-3
+
+
+def test_a_gate_opens_and_shuts_as_written():
+    songs = {"01": _tones()}
+    out = _render(_score(moves=VOICE_ONLY, gate={"at": 3, "beats": 4, "every": 1, "open": 0.5}), songs)
+    beat, a, skip = BAR // 4, 2 * BAR, 500
+    for k in range(4):
+        assert _level(out[a + k * beat + skip:a + k * beat + beat // 2 - skip], 1000) > 0.05
+        assert np.abs(out[a + k * beat + beat // 2 + skip:a + (k + 1) * beat - skip]).max() < 1e-5
+    assert np.abs(out[3 * BAR + skip:4 * BAR]).max() > 0.05
+
+
+@pytest.mark.parametrize("play, words", [({"roll": {"at": 3, "beats": 4}}, "roll takes"),
+                                         ({"roll": {"at": 3, "beats": 4, "slice": 0.01}}, "slice is from"),
+                                         ({"gate": {"at": 8.75, "beats": 8, "every": 1, "open": 0.5}}, "inside the play"),
+                                         ({"reverse": True, "roll": {"at": 3, "beats": 4, "slice": 1}}, "reversed play")])
+def test_a_roll_or_gate_that_cannot_be_played_is_refused_in_words(play, words):
+    refused, _ = engine.sc.check(_score(**play), {"01": _tones()}, RATE)
+    assert refused and words in refused[0]

@@ -414,7 +414,7 @@ def test_an_eq_wired_to_the_wrong_band_is_caught(songs, monkeypatch):
 
 def test_a_loop_that_drifts_is_caught(songs, monkeypatch):
     real = engine._pieces
-    monkeypatch.setattr(engine, "_pieces", lambda play: [(at + 0.002 * k, n) for k, (at, n) in enumerate(real(play))])
+    monkeypatch.setattr(engine, "_pieces", lambda play: [(at + 0.002 * k, n, src) for k, (at, n, src) in enumerate(real(play))])
     with pytest.raises(AssertionError):
         check_loop(songs, 0.25)
 

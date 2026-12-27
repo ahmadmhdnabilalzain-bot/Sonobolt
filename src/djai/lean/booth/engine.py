@@ -17,6 +17,7 @@ import numpy as np
 
 from .. import fx, stretch
 from ..daw import Arrangement, AudioClip, DJEQ3, Fade, Filter, Lane, LazySource, MasterLimiter, Reverb, TempoDelay
+from ..daw.devices import Gain
 from ..daw.render import RenderResult, render as daw_render
 from ..daw.timeline import TempoMap
 from ..scratch import read_groove
@@ -24,6 +25,7 @@ from . import score as sc
 from .song import BEATS, PARTS, DeckSong
 
 EDGE_S = 0.004              # every cut: this much earlier in, faded; the end fades over the same time, so loops cross over
+GATE_S = 0.003              # a gate opens and shuts in this long, ending on its mark
 JUMP_S = 0.005              # a jump of a control takes this long and ends on its beat
 CEILING_DBTP = -1.0
 FX_REF_DB = -16.0           # an effect at 0 dB: its loudest 400 ms has this RMS, a little under a song's full passage
@@ -87,25 +89,56 @@ def _off_is_silence(out: list[tuple[int, float]], jump: int) -> list[tuple[int, 
     return made
 
 
-def _pieces(play: dict) -> list[tuple[float, float]]:
-    """(mix bar, length in bars) of every pass of the play: one, or one per loop."""
-    n, loop = float(play["bars"]), float(play.get("loop") or 0)
-    if not loop:
-        return [(float(play["at"]), n)]
+def _pieces(play: dict) -> list[tuple[float, float, float]]:
+    """(mix bar, length in bars, song bar it starts on) of every pass of the play: one, or one per loop, and a roll's slices."""
+    n, loop, at = float(play["bars"]), float(play.get("loop") or 0), float(play["at"])
+    src = float(play["from"])
     out, done = [], 0.0
-    while n - done > 1e-6:
-        out.append((play["at"] + done, min(loop, n - done)))
+    while loop and n - done > 1e-6:
+        out.append((at + done, min(loop, n - done), src))
         done += loop
-    return out
+    return _rolled(out or [(at, n, src)], play)
 
 
-def _cut(song: DeckSong, part: str, play: dict, at: float, n: float, tempo: TempoMap, cache: Path | None) -> tuple[int, int, callable]:
+def _rolled(passes: list, play: dict) -> list:
+    """The passes with the roll cut in: what comes at its start repeats; after it each pass is where it would have been."""
+    if "roll" not in play:
+        return passes
+    spec, time = play["roll"], float(play.get("time", 1))
+    a = float(spec["at"])
+    b, piece = a + float(spec["beats"]) / BEATS, float(spec["slice"]) / BEATS
+    first = next(src + (a - at) / time for at, n, src in passes if at - 1e-9 <= a < at + n - 1e-9)
+    out = []
+    for at, n, src in passes:
+        if at < a - 1e-9:
+            out.append((at, min(n, a - at), src))
+        if at + n > b + 1e-9:
+            start = max(at, b)
+            out.append((start, at + n - start, src + (start - at) / time))
+    out += [(a + k * piece, min(piece, b - a - k * piece), first) for k in range(int(np.ceil((b - a) / piece - 1e-6)))]
+    return sorted(out)
+
+
+def _gate(spec: dict, tempo: TempoMap, zero: int) -> Lane:
+    """dB over time: 0 while the gate is open, silent while it is shut, ``GATE_S`` to get there."""
+    ramp = int(GATE_S * tempo.rate)
+    a, every = float(spec["at"]), float(spec["every"]) / BEATS
+    points = []
+    for k in range(int(float(spec["beats"]) / float(spec["every"]) + 1e-6)):
+        shut = sc.frame(tempo, a + (k + float(spec["open"])) * every) - zero
+        again = sc.frame(tempo, a + (k + 1) * every) - zero
+        points += [(shut - ramp, 0.0), (shut, SILENT_DB), (again - ramp, SILENT_DB), (again, 0.0)]
+    return Lane(points)
+
+
+def _cut(song: DeckSong, part: str, play: dict, at: float, n: float, begin: float, tempo: TempoMap,
+         cache: Path | None) -> tuple[int, int, callable]:
     """(mix frame, frames, maker) of one pass, starting ``EDGE_S`` early."""
     time, rate = float(play.get("time", 1)), tempo.rate
     # cut where the tempo may change: at every mix beat, merged when the speed is the same
     marks = [at + k / BEATS for k in range(int(np.ceil(n * BEATS - 1e-6)))] + [at + n]
     out = np.array([sc.frame(tempo, b) for b in marks])
-    src = np.array([song.at(play["from"] + (b - at) / time) for b in marks])
+    src = np.array([song.at(begin + (b - at) / time) for b in marks])
     speed = np.diff(src) / np.diff(out)
     keep = [0] + [k for k in range(1, len(speed)) if abs(speed[k] - speed[k - 1]) > 2e-4] + [len(speed)]
     out, src = out[keep], src[keep]
@@ -206,7 +239,9 @@ def _play(arr: Arrangement, play: dict, song: DeckSong, tempo: TempoMap, zero: i
         own = [Filter(c, lane[f"{part}.{c}"], q=q, slope=24) for c in ("hp", "lp") if f"{part}.{c}" in moves]
         track = arr.track(f"{play['id']}.{part}", output=play["id"], fader=lane.get(part, 0.0), inserts=own)
         _sends(arr, track, play, lane, f"{part}.")
-        passes = [_cut(song, stem, play, at, n, tempo, cache) for at, n in _pieces(play)]
+        if "gate" in play:
+            track.inserts.insert(0, Gain(_gate(play["gate"], tempo, zero)))
+        passes = [_cut(song, stem, play, at, n, begin, tempo, cache) for at, n, begin in _pieces(play)]
         clips = [(t0, frames if halt is None else min(frames, halt - t0), make) for t0, frames, make in passes]
         if kind:
             clips.append(_stopped(passes, halt, play[kind], sc.STOPPERS[kind], tempo, edge.frames))
