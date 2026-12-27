@@ -14,7 +14,7 @@ from scipy.signal import butter, sosfiltfilt
 
 from djai.lean import chooser as C
 from djai.lean.mix import Deck, plan, render
-from djai.lean.mix.deck import EXIT_STEM_BARS, TEMPO_CUT, exit_stems_of
+from djai.lean.mix.deck import EXIT_STEM_BARS, REGULAR, TEMPO_CUT, exit_stems_of
 
 RATE = 44100
 
@@ -498,3 +498,18 @@ def test_a_revise_rounds_shorter_overlap_reaches_the_chosen_blends(monkeypatch, 
     fake.round({}, cache)
     fake.round({"_mix": {"overlap": 6}}, cache)
     assert fake.seen[0][1][0].overlap == 8 and fake.seen[1][1][0].overlap == 6
+
+
+def test_the_regular_transition_trades_the_bass_gradually_over_all_eight_bars(tmp_path):
+    """The owner's choice of 27 Dec: every bar of the overlap, the leaving low end is quieter and the arriving one louder."""
+    a, b = _song("a", 120.0, 40, exit_bar=32), _song("b", 120.0, 32)
+    _, _, tracks = _render(tmp_path, a, b, REGULAR)
+    bar, start = 2 * RATE, 24 * 2 * RATE                       # the overlap: the leaving song's bars 25 to 32
+
+    def low(deck):
+        return np.array([_low_db(np.asarray(tracks[deck, start + k * bar:start + (k + 1) * bar])) for k in range(8)])
+    leaving, arriving = low(0), low(1)
+    assert np.all(np.diff(leaving) < -0.2) and np.all(np.diff(arriving) > 0.2), (leaving.round(1), arriving.round(1))
+    assert leaving[0] - leaving[-1] > 9 and arriving[-1] - arriving[0] > 9
+    # half way both are there at about 3 dB under full: the two basses add up to about one
+    assert leaving[0] - leaving[3] == pytest.approx(2.3, abs=1.0) and arriving[7] - arriving[4] == pytest.approx(2.2, abs=1.0)
