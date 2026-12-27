@@ -2,6 +2,7 @@
 import os
 import re
 import tempfile
+import zlib
 
 import pytest
 
@@ -29,3 +30,21 @@ def pytest_make_collect_report(collector):
     if m and m.group(1).split(".")[0] in _OPTIONAL:
         report.outcome = "skipped"
         report.longrepr = (str(collector.path), 0, f"Skipped: needs optional package {m.group(1)!r} (not installed)")
+
+
+def in_part(nodeid: str, part: str) -> bool:
+    """Whether ``part``, "2/3" for the second of three, runs this test. Every test is in exactly one part."""
+    k, n = (int(v) for v in part.split("/"))
+    if not 1 <= k <= n:
+        raise pytest.UsageError(f"DJAI_TEST_PART={part!r}: it must be 1/n to n/n")
+    return zlib.crc32(nodeid.encode()) % n == k - 1
+
+
+def pytest_collection_modifyitems(config, items):
+    """CI deals the tests over jobs that run side by side (``DJAI_TEST_PART``); without it all of them run here."""
+    part = os.environ.get("DJAI_TEST_PART")
+    if not part:
+        return
+    kept = [item for item in items if in_part(item.nodeid, part)]
+    config.hook.pytest_deselected(items=[item for item in items if not in_part(item.nodeid, part)])
+    items[:] = kept
