@@ -5,6 +5,7 @@ The model is a stand-in and the songs are made up: this shows what reaches him a
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
 
 import pytest
@@ -58,6 +59,12 @@ def test_every_entry_and_example_of_the_pool_is_before_him_with_the_booths_manua
 def test_every_song_is_before_him_not_only_those_he_used(decks):  # noqa: F811
     text = dj.songs_text(decks)
     assert "SONG 01" in text and "SONG 02" in text and text.startswith("ALL SONGS")
+
+
+def test_a_song_prepared_without_a_sheet_gets_one(decks, tmp_path):  # noqa: F811
+    shutil.copytree(decks / "01", tmp_path / "01")
+    (tmp_path / "01" / "sheet.json").unlink()
+    assert dj.songs_text(tmp_path) == dj.songs_text(tmp_path) and (tmp_path / "01" / "sheet.json").is_file()
 
 
 def test_a_fault_goes_back_to_him_with_his_score_and_the_knowledge_again(booth):
