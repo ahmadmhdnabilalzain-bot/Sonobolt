@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 
-from tools.dj_ear import build, listen, planted, verify
+from tools.dj_ear import build, kinds, listen, planted, verify
 
 VOICE = [np.concatenate((np.sin(2 * np.pi * (180 + 7 * i) * np.arange(planted.RATE) / planted.RATE),
                          np.zeros(int(planted.PAUSE_S * planted.RATE)))).astype(np.float32) for i in range(10)]
@@ -46,3 +46,19 @@ def test_the_pass_mark():
     got = listen.mark(rows, answers)
     assert got["passed"] and got["named"] == 7 and got["false_alarms"] == 1
     assert not listen.mark(rows, answers | {"c0": listen.read("nonsense")})["passed"]
+
+
+def test_listener_only_faults_change_what_they_say_and_are_marked_per_kind():
+    t = np.arange(planted.RATE) / planted.RATE
+    x = np.stack([np.sin(2 * np.pi * 330 * t) * 0.2 + np.sin(2 * np.pi * 1000 * t) * 0.2] * 2, axis=1)
+    assert kinds.band_db(kinds.boost(x, (200, 500)), (200, 500)) - kinds.band_db(x, (200, 500)) > 1.0
+    assert not np.allclose(kinds.robot(x), x, atol=0.05)
+    bar = planted.RATE
+    y = np.arange(2 * bar, dtype=float)[:, None] / (2 * bar)
+    z = kinds.scramble(np.repeat(y, 2, axis=1), 0, bar)
+    assert z[bar // 8, 0] == pytest.approx(y[bar // 2 + bar // 8, 0]) and np.array_equal(z[bar:, 0], y[bar:, 0])
+    rows = [{"name": f"K{i}", "kind": "muddy", "faulty": i < 10} for i in range(20)]
+    answers = {r["name"]: r["faulty"] for r in rows}
+    assert kinds.mark(rows, answers)["muddy"]["passed"]
+    assert not kinds.mark(rows, {r["name"]: True for r in rows})["muddy"]["passed"]
+    assert kinds.read('x {"answer":"Yes"}') is True and kinds.read("maybe") is None

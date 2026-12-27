@@ -24,3 +24,11 @@ plain ones, not that it would find such a fault in a finished mix, and a raised 
 harsh. A scrambled bar is a planted nonsense, not a judgement of whether a musical join is good: no join fault was found
 whose answer is certain and which also asks for taste. Which of our checks would also see these was read from their code
 (none judges tone or a voice), **not run**.
+
+## Built on 27 December 2026
+
+80 excerpts from 13 songs, private seed. Measured against the same excerpt untouched: muddy files have the band 2.0 to
+4.8 dB higher against the whole (6 dB nominal; the whole rises too), harsh files 4.6 to 5.6 dB; in robot files the voice
+carries at least 31 % of the level; scrambled bars differ from the plain join by more than their own size. Clean files
+measure 0. Nobody has listened to any of them, so whether each fault is plain to a person is not shown: hearing a few
+would be the first check, and the owner does not listen (DJAI-535).
