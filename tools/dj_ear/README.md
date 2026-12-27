@@ -1,0 +1,33 @@
+# Planted faults: can the listener hear what the engine's checks miss? (DJAI-537)
+
+`planted.py` builds 120 intros from a seed: 80 with one fault (five kinds, clear and subtle, 8 each) and 40 clean.
+`verify.py` measures each fault back from the signals. `build.py` writes the audio and answers outside Git and runs the
+engine's own checks (`file_check.check` and `grid_view.verdict`) on every file.
+
+| Fault | Clear | Subtle |
+|---|---|---|
+| off beat (from the switch on) | 80 ms late | 25 ms late |
+| wrong bar (the song starts late) | half a bar | a whole bar |
+| key clash (4 bars) | a chord a semitone up, full level | the same, -12 dB |
+| double bass (4 bars) | a second bass line, full level | the same, -9 dB |
+| cut word | cut in the middle of the phrase | its last 100 ms |
+
+Build: `PYTHONPATH=src python -m tools.dj_ear.build --voice librispeech.parquet --out DIR` with the validation file of
+`hf-internal-testing/librispeech_asr_dummy` (LibriSpeech, CC BY 4.0, one speaker).
+
+## Pass mark for a listener, fixed before any listening
+
+Each file is heard once. The answer is one fault with its bar, or "clean". Bars count from 1 at the file's first beat;
+right means within one bar. The mark is taken on the files whose fault **no engine check finds** (from `report.json`).
+
+The listener passes only if all three hold:
+
+1. it names the right fault on at least **70 %** of those files;
+2. it calls at most **4 of the 40 clean files** (10 %) faulty;
+3. of the faults it names rightly, at least **70 %** have the right bar.
+
+Each fault and strength is also reported alone; 8 files are only an indication. A fault kind counts as heard reliably at
+13 or more of its 16. Misses and false alarms are never added together.
+
+Limits: one synthetic groove and one reading voice, far barer than a song. A pass says nothing about taste, nor that the
+same faults would be heard in real music. No listening call runs before the owner agrees to its cost.
