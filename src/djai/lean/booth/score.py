@@ -15,6 +15,8 @@
         "echo_feedback": 0.55,                    # optional: 0 (one repeat) to 0.9 (long tail)
         "resonance": 0.8,                         # optional: of its hp and lp, 0.5 (flat) to 8 (whistles at the cutoff)
         "reverb_size": 0.7,                       # optional: 0 (small room) to 1 (hall)
+        "trim_db": 0,                             # optional: -12 to 12 dB on top of the automatic level of the song
+        "eq_hz": [150, 2500],                     # optional: where low ends and high begins
         "polarity": 1,                            # optional: -1 turns the waveform upside down
         "fade_in_ms": 4, "fade_out_ms": 4,        # optional: length of the cut in and out, 1 to 30000 ms
         "fade_shape": "linear",                   # optional: of those two: linear, equal_power, scurve, exp
@@ -23,7 +25,7 @@
         "brake": {"at": 15, "beats": 4},          # optional: the platter slows to a stop from mix bar 15, then silence
         "spinback": {"at": 15, "beats": 2},       # or: thrown backwards at 4 times speed, slowing to a stop
         "moves": {"drums": [[1, -60], [5, 0]], "level": [[13, 0], [17, -60]]}}],
-     "scratches": [{"at": 15, "song": "02", "part": "voice", "cue_bar": 21.5, "level": 0, "spec": {...}}],   # see turntable
+     "scratches": [{"at": 15, "song": "02", "part": "voice",      # part: one of the four, or "mix" for the whole song "cue_bar": 21.5, "level": 0, "spec": {...}}],   # see turntable
      "effects": [{"at": 17, "kind": "uplifter", "beats": 8, "level": -6}],
      "shots": [{"song": "02", "part": "drums", "from": 9.25, "beats": 1, "at": [8.75, 16.75], "level": 0}],
      "stops": [[16.75, 17]]}                    # optional: where he means the music to stop or fall, at most 2 bars each
@@ -32,7 +34,7 @@
 points on one bar are a jump. A point may say how the way to the next one goes, ``[bar, value, shape]``: "linear" (also when
 left out), "scurve" (eases out and in), "slow" (most of the change late), "fast" (most of it early), "hold" (stays, then
 jumps). Controls: drums, bass, voice, melody, level, low, mid, high in dB (0 = as the song is, -60 =
-off, at most +6); hp and lp in Hz (hp cuts what is below, lp what is above); echo and reverb = how much is sent, in dB.
+off, at most +6, the low, mid and high of the channel +12); hp and lp in Hz (hp cuts what is below, lp what is above); echo and reverb = how much is sent, in dB.
 
 One part alone takes hp, lp, echo and reverb too, written ``part.control``: ``"voice.hp"``, ``"drums.reverb"``. A part's
 echo or reverb is fed by the part itself, after its own level move and before the channel's EQ, filters and level: lowering
@@ -66,6 +68,9 @@ DB = (*PARTS, "level", "low", "mid", "high", "echo", "reverb")
 HZ = {"hp": (20.0, 8000.0), "lp": (120.0, 20000.0)}
 PART_FX = ("hp", "lp", "echo", "reverb")        # what one part takes on its own, as "voice.hp"
 MAX_DB, MAX_KEY = 6.0, 3
+EQ_MAX_DB, TRIM_DB = 12.0, 12.0
+EQ_HZ = ((60.0, 600.0), (800.0, 8000.0))      # where the low/mid and the mid/high crossover may lie
+MIN_LOOP = 1 / 128                            # bars: a 32nd of a beat
 FX_FIELDS = {"echo_feedback": (0.0, 0.9), "resonance": (0.5, 8.0), "reverb_size": (0.0, 1.0)}
 STRETCH_SAY, STRETCH_MAX = 0.08, 0.16       # over the first he is told, over the second it is refused (a choice, not a source)
 PITCH_SAY = 0.005                           # under stretch.VARISPEED_MAX the pitch follows the tempo; from here on he is told
@@ -75,13 +80,14 @@ STOP_BEATS = (0.5, 8.0)
 CHOPS = {"roll": {"at", "beats", "slice"}, "gate": {"at", "beats", "every", "open"}}
 CHOP_LIMITS = {"slice": (0.125, 2.0), "every": (0.125, 2.0), "open": (0.1, 0.9)}
 CHOP_BEATS = {"roll": 16.0, "gate": 64.0}
+SAMPLE_PARTS = (*PARTS, "mix")        # a scratch or a shot may also take the whole song
 SHOT_KEYS = {"song", "part", "from", "beats", "at", "level", "why"}
 SHOT_BEATS, MAX_HITS = (0.125, 16.0), 64
 CURVES = ("linear", "scurve", "slow", "fast", "hold")
 FADE_SHAPES = ("linear", "equal_power", "scurve", "exp")
 FADE_MS = (1.0, 30000.0)
 KINDS = ("uplifter", "whoosh", "reverse_swell", "tonal_riser", "combo", "sucker", "roll", "downlifter")
-KEYS = {"id", "song", "from", "at", "bars", "loop", "key", "time", "reverse", "echo_beats", "moves", "why", "polarity", "fade_in_ms", "fade_out_ms", "fade_shape",
+KEYS = {"id", "song", "from", "at", "bars", "loop", "key", "time", "reverse", "echo_beats", "moves", "why", "polarity", "trim_db", "eq_hz", "fade_in_ms", "fade_out_ms", "fade_shape",
         *FX_FIELDS, *STOPPERS, *CHOPS}
 
 
@@ -154,8 +160,8 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
             if time not in (0.5, 1, 2):
                 bad.append(f"{name}: time is 0.5, 1 or 2")
                 continue
-            if loop and (loop < 0.0625 or loop > n):
-                bad.append(f"{name}: a loop is 0.0625 bars (a 16th) or longer and not longer than the play")
+            if loop and (loop < MIN_LOOP or loop > n):
+                bad.append(f"{name}: a loop is {MIN_LOOP:g} bars (a 32nd of a beat) or longer and not longer than the play")
             end = start + (loop or n) / time
             if start < 0 or end > song.bars + 1 + 1e-6:
                 bad.append(f"{name}: song {p['song']} has bars 1 to {song.bars}; this asks for {start:g} to {end:g}")
@@ -164,6 +170,12 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
             for field, (low, high) in FX_FIELDS.items():
                 if field in p and not low <= float(p[field]) <= high:
                     bad.append(f"{name}: {field} is from {low:g} to {high:g}")
+            if not -TRIM_DB <= float(p.get("trim_db", 0)) <= TRIM_DB:
+                bad.append(f"{name}: trim_db is from {-TRIM_DB:g} to {TRIM_DB:g}")
+            if "eq_hz" in p and not (len(p["eq_hz"]) == 2
+                                     and all(lo <= float(f) <= hi for f, (lo, hi) in zip(p["eq_hz"], EQ_HZ))):
+                bad.append(f"{name}: eq_hz is [low crossover, high crossover], {EQ_HZ[0][0]:g} to {EQ_HZ[0][1]:g} and "
+                           f"{EQ_HZ[1][0]:g} to {EQ_HZ[1][1]:g} Hz")
             if p.get("polarity", 1) not in (1, -1):
                 bad.append(f"{name}: polarity is 1 or -1")
             for field in ("fade_in_ms", "fade_out_ms"):
@@ -189,8 +201,8 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
         if e.get("kind") not in KINDS or not 0 < float(e.get("beats", 0)) <= 64 or not 1 <= float(e.get("at", 0)) <= bars + 1:
             bad.append(f"effect at {e.get('at')}: kind is one of {', '.join(KINDS)}; beats 1 to 64; at inside the mix")
     for s in score.get("scratches", []):
-        if s.get("song") not in songs or s.get("part") not in PARTS or not {"at", "cue_bar", "spec"} <= set(s):
-            bad.append(f"scratch at {s.get('at')}: needs at, song, part ({', '.join(PARTS)}), cue_bar and spec")
+        if s.get("song") not in songs or s.get("part") not in SAMPLE_PARTS or not {"at", "cue_bar", "spec"} <= set(s):
+            bad.append(f"scratch at {s.get('at')}: needs at, song, part ({', '.join(SAMPLE_PARTS)}), cue_bar and spec")
     for k, s in enumerate(score.get("shots", [])):
         bad += [f"shot {k + 1}: {m}" for m in _shot(s, songs, bars)]
         try:
@@ -218,8 +230,8 @@ def _shot(s: dict, songs: dict, bars: float) -> list[str]:
         song = songs.get(s["song"])
         if song is None:
             return [f"no song {s['song']}"]
-        if s["part"] not in PARTS:
-            return [f"part is one of {', '.join(PARTS)}"]
+        if s["part"] not in SAMPLE_PARTS:
+            return [f"part is one of {', '.join(SAMPLE_PARTS)}"]
         start, beats, hits = float(s["from"]), float(s["beats"]), [float(a) for a in s["at"]]
         if not SHOT_BEATS[0] <= beats <= SHOT_BEATS[1]:
             return [f"beats from {SHOT_BEATS[0]:g} to {SHOT_BEATS[1]:g}"]
@@ -289,7 +301,7 @@ def _moves(moves: dict, at: float, n: float) -> list[str]:
             continue
         if any(len(p) == 3 and p[2] not in CURVES for p in pts):
             out.append(f"{control}: the shape of a point is one of {', '.join(CURVES)}")
-        lo, hi = HZ.get(name, (-120.0, MAX_DB))
+        lo, hi = HZ.get(name, (-120.0, EQ_MAX_DB if name in ("low", "mid", "high") else MAX_DB))
         if any(not lo <= float(p[1]) <= hi for p in pts):
             out.append(f"{control}: values from {lo:g} to {hi:g}")
         if any(p[0] < at - 1e-6 or p[0] > at + n + 1e-6 for p in pts):

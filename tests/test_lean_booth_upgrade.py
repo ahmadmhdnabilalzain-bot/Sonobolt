@@ -268,3 +268,36 @@ def test_a_gate_opens_and_shuts_as_written():
 def test_a_roll_or_gate_that_cannot_be_played_is_refused_in_words(play, words):
     refused, _ = engine.sc.check(_score(**play), {"01": _tones()}, RATE)
     assert refused and words in refused[0]
+
+
+def test_trim_and_a_12_db_eq_boost_are_played_as_written():
+    songs = {"01": _tones()}
+    plain = _render(_score(moves=VOICE_ONLY), songs)[BAR:3 * BAR]
+    trimmed = _render(_score(moves=VOICE_ONLY, trim_db=-9), songs)[BAR:3 * BAR]
+    boosted = _render(_score(moves={**VOICE_ONLY, "mid": [[1, 12]]}), songs)[BAR:3 * BAR]
+    assert _db(_level(trimmed, 1000), _level(plain, 1000)) == pytest.approx(-9, abs=0.3)
+    assert _db(_level(boosted, 1000), _level(plain, 1000)) == pytest.approx(12, abs=0.5)
+
+
+def test_the_eq_crossover_can_be_moved():
+    songs = {"01": _tones()}
+    kill = {**VOICE_ONLY, "mid": [[1, -60]]}
+    usual = _level(_render(_score(moves=kill), songs)[BAR:3 * BAR], 1000)
+    moved = _level(_render(_score(moves=kill, eq_hz=[150, 800]), songs)[BAR:3 * BAR], 1000)     # 1 kHz is now "high"
+    assert usual < 0.005 and moved > 0.05
+
+
+def test_a_loop_of_a_32nd_of_a_beat_and_a_shot_of_the_whole_song():
+    songs = {"01": _tones()}
+    assert not engine.sc.check(_score(loop=1 / 128), songs, RATE)[0]
+    score = _score(moves={p: [[1, -60]] for p in ("drums", "bass", "voice", "melody")})
+    score["shots"] = [{"song": "01", "part": "mix", "from": 2, "beats": 2, "at": [3]}]
+    out = _render(score, songs)[2 * BAR + 500:2 * BAR + BAR // 2 - 500]
+    assert min(_level(out, hz) for hz in (55, 1000, 5000)) > 0.05
+
+
+@pytest.mark.parametrize("play, words", [({"trim_db": 20}, "trim_db is"), ({"eq_hz": [20, 2500]}, "eq_hz is"),
+                                         ({"moves": {"level": [[1, 12]]}}, "values from")])
+def test_a_level_out_of_range_is_refused_in_words(play, words):
+    refused, _ = engine.sc.check(_score(**play), {"01": _tones()}, RATE)
+    assert refused and words in refused[0]

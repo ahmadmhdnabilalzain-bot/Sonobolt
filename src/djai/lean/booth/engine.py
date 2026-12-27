@@ -33,6 +33,7 @@ ECHO_FEEDBACK, RESONANCE, REVERB_SIZE = 0.55, 0.8, 0.7        # when the play do
 SILENT_DB = -120.0          # what a control at "off" is held at
 # Rubber Band by part, the steadiest of four settings on 4 real songs, 27 December 2026: note starts more than 10 ms off
 # at 6 % fell from 9 to 5 % (bass) and from 14 to 4 % (voice). ``late_s`` fitted on test tones, within about 1 ms
+SOURCES = {**PARTS, "mix": "mix"}       # what a scratch or a shot reads
 SHAPES = {"linear": lambda u: u, "scurve": lambda u: u * u * (3 - 2 * u), "slow": lambda u: u * u,      # of a move
           "fast": lambda u: u * (2 - u)}
 KEYLOCK = {"bass": stretch.KeyLock("transients=mixed:window=short", 0.0177),
@@ -226,7 +227,8 @@ def _play(arr: Arrangement, play: dict, song: DeckSong, tempo: TempoMap, zero: i
     q = float(play.get("resonance", RESONANCE))
     inserts = []
     if {"low", "mid", "high"} & set(moves):
-        inserts.append(DJEQ3(*(lane.get(b, 0.0) for b in ("low", "mid", "high"))))
+        inserts.append(DJEQ3(*(lane.get(b, 0.0) for b in ("low", "mid", "high")),
+                             **dict(zip(("low_hz", "high_hz"), map(float, play.get("eq_hz", ()))))))
     inserts += [Filter(c, lane[c], q=q, slope=24) for c in ("hp", "lp") if c in moves]
     bus = arr.bus(play["id"], inserts=inserts, fader=lane.get("level", 0.0))
     _sends(arr, bus, play, lane, "")
@@ -256,7 +258,7 @@ def _play(arr: Arrangement, play: dict, song: DeckSong, tempo: TempoMap, zero: i
             if kind and i == len(clips) - 2:
                 out = Fade(edge.frames, shape="linear")
             source = make if sign > 0 else (lambda make=make: -make())
-            track.add(AudioClip(LazySource(source, frames, tempo.rate), t0 - zero, length=frames, gain_db=song.trim_db,
+            track.add(AudioClip(LazySource(source, frames, tempo.rate), t0 - zero, length=frames, gain_db=song.trim_db + float(play.get("trim_db", 0)),
                                 fade_in=into, fade_out=out))
 
 
@@ -279,7 +281,7 @@ def _scratch(arr: Arrangement, k: int, s: dict, song: DeckSong, tempo: TempoMap,
     bpm = 60.0 * tempo.rate * BEATS / (sc.frame(tempo, at + 1) - f0)
     pre, post = int(1.0 * song.rate), int(4.0 * song.rate)
     cue = int(round(song.at(float(s["cue_bar"]))))
-    audio = song.read(PARTS[s["part"]], cue - pre, cue + post)
+    audio = song.read(SOURCES[s["part"]], cue - pre, cue + post)
     y, receipt = turntable.perform({**spec, "cue_s": pre / song.rate}, audio, song.rate, bpm)
     arr.track(f"scratch {k + 1}").add(AudioClip(y * 10 ** ((song.trim_db + float(s.get("level", 0))) / 20), f0 - zero))
     return {"scratch": k + 1, "at": at, **receipt}
@@ -289,7 +291,7 @@ def _shot(arr: Arrangement, k: int, s: dict, song: DeckSong, tempo: TempoMap, ze
     """A piece of a song at its own speed, hit on every mix bar of ``at``."""
     a = int(round(song.at(float(s["from"]))))
     n = int(round(float(s["beats"]) * 60.0 * song.rate / song.bpm))
-    x = song.read(PARTS[s["part"]], a, a + n)
+    x = song.read(SOURCES[s["part"]], a, a + n)
     track = arr.track(f"shot {k + 1}")
     edge = Fade(int(EDGE_S * tempo.rate))
     for at in s["at"]:
