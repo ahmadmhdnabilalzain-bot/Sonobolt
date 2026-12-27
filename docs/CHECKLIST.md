@@ -637,3 +637,5 @@ Includes track analysis.
 - [ ] DJAI-570 Owner, 27 Dec: keep the lyrics lookup simple: song name, open the page, read the breakdown. Genius itself is closed to this workspace.
 - [ ] DJAI-571 Owner, 27 Dec: lyrics tested in Arabic, all dialects; the search works in both scripts.
 - [ ] DJAI-572 Owner, 27 Dec: lyrics as a permanent step of the engine for any uploaded song, not a fix for the present ones.
+- [ ] DJAI-573 Owner, 27 Dec: the agent has all knowledge for the whole mix, not only intros.
+- [ ] DJAI-574 Owner, 27 Dec: he works like a real DJ: tries the next song against the playing one before he commits, and hears it once the listener is allowed.

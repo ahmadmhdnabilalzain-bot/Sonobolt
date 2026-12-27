@@ -272,6 +272,13 @@ def _examples(step: str) -> tuple[Example, ...]:
     return tuple(found)
 
 
+def all_examples(step: str) -> list[Example]:
+    """Every worked example of ``step``, for an agent that reads the whole pool."""
+    if step not in STEPS:
+        raise ValueError(f"unknown step: {step}")
+    return list(_examples(step))
+
+
 def _holds(want, value) -> bool:
     if isinstance(want, bool):
         return bool(value) is want

@@ -209,7 +209,7 @@ def _faded(make, t0: int, frames: int, span: tuple[int, int], ends: list, shape:
             gain *= fade_curve((t - span[0]) / min(into, span[1] - span[0]), shape)
         if out is not None:
             gain *= fade_curve((span[1] - 1 - t) / min(out, span[1] - span[0]), shape)
-        return make() * gain[:, None].astype(np.float32)
+        return make()[:frames] * gain[:, None].astype(np.float32)
 
     return source
 

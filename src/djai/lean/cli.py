@@ -11,6 +11,7 @@ import gc
 import hashlib
 import json
 import logging
+import os
 from dataclasses import replace
 from pathlib import Path
 
@@ -661,6 +662,12 @@ def main(argv=None) -> None:
     bt.add_argument("score", type=Path, help="the score, JSON (booth/score.py)")
     bt.add_argument("--songs", type=Path, required=True, help="folder with one song folder per number (booth.deck)")
     bt.add_argument("--out", type=Path, required=True)
+    dj = sub.add_parser("dj", help="the DJ writes a whole mix with the knowledge pool before him, plays it in the booth and revises it")
+    dj.add_argument("task", type=Path, help="text file: what the mix is for")
+    dj.add_argument("--songs", type=Path, required=True, help="folder with one song folder per number (booth.deck)")
+    dj.add_argument("--out", type=Path, required=True)
+    dj.add_argument("--model", default=os.environ.get("DJAI_DJ_MODEL"), help="the one model that may answer (or DJAI_DJ_MODEL)")
+    dj.add_argument("--competition", action="store_true", help="a competition entry: limits written for customers' mixes do not bind him")
     m = sub.add_parser("mix")
     m.add_argument("songs", nargs="+", type=Path)
     m.add_argument("--work", type=Path, required=True)
@@ -782,6 +789,16 @@ def main(argv=None) -> None:
         if status:
             log.error("booth: see %s", args.out / "next_question.txt")
             raise SystemExit(status)
+        return
+    if args.cmd == "dj":
+        if not args.model:
+            ap.error("name the DJ's model: --model or DJAI_DJ_MODEL")
+        from .booth import dj as booth_dj            # deferred: the booth pulls the daw and scipy
+        made = booth_dj.make(args.task.read_text(encoding="utf-8"), args.songs, args.out, booth_dj.closed_book(args.model),
+                             competition=args.competition)
+        if not made["done"]:
+            log.error("dj: not signed after %d turns, see %s", len(made["turns"]), args.out / "dj.json")
+            raise SystemExit(1)
         return
     if args.cmd == "analysis":
         for t in args.tracks:

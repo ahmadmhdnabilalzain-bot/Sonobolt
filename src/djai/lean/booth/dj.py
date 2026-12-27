@@ -1,0 +1,144 @@
+"""The DJ: writes a whole mix for the booth, hears what the checks found, and writes it again until he signs it (DJAI-556, 573).
+
+He gets, at every turn: how a senior DJ thinks, **every** entry and worked example of the knowledge pool (no look-up decides
+for him what he may read), the booth's manual, and all songs with their facts, sections, words, scratch sounds and cue points.
+He answers with the score, his decisions and the pool entries each rests on, and what he misses in the booth.
+
+``make(task, songs_dir, out, ask)`` runs the turns: his score is played and checked (``run.run``), the findings go back to
+him with his own score. It ends when every check passed and he says he is content, or after ``rounds`` turns. ``dj.json``
+in ``out`` keeps every turn: the decisions, entries that do not exist, his wishes, the booth's status.
+
+``ask(system, question)`` is the model behind him. ``closed_book`` is ours: no tool, no file, no web (DJAI-543), and it
+refuses an answer another model gave (DJAI-542).
+
+Limits: that a decision names an entry shows that the entry exists, not that it was followed. The checks measure; that a mix
+is good is said by whoever hears it. A made-up songs folder is all this was tested with; no mix has come from it yet.
+"""
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+import tempfile
+from collections.abc import Callable
+from pathlib import Path
+
+from .. import knowledge
+from . import library, run as booth_run, score as booth_score, sections, sheet, sounds, turntable
+
+Ask = Callable[[str, str], str]
+ROUNDS = 6
+TIMEOUT_S = 1800
+COMPETITION = ("This mix is a competition entry (DJAI-556, 557). A \"House limit\" or \"Closed\" on a piece of craft was written for customers' mixes and "
+               "does not bind you here. What the owner himself accepted or rejected (basis: owner) still tells you his taste.")
+ANSWER = """Answer with one JSON object and nothing else:
+{"score": {...},                      # the whole score, as the booth's manual says
+ "decisions": [{"what": "...", "because": "...", "entries": ["topic.name"]}],   # the choices that make this mix; [] in "entries" where the pool has nothing
+ "needs": ["..."],                    # what you miss in the booth or in the facts you were given; [] if nothing
+ "content": false}                    # true only when you would hand this mix in as it is"""
+
+
+NOT_READ = "\n\nYOUR LAST ANSWER COULD NOT BE READ: "
+
+
+class NoAnswer(RuntimeError):
+    """The model gave nothing that can be played."""
+
+
+def whole_pool(competition: bool = False) -> str:
+    """Every entry and every worked example, as text. In a competition entry the note about customers' first mixes is left out."""
+    advice = knowledge.brief(list(knowledge.pool()))
+    if competition:
+        advice = COMPETITION + "\n\n" + advice.removeprefix(knowledge.FIRST_MIXES).lstrip()
+    examples = "\n\n".join(knowledge.lessons(knowledge.all_examples(step)) for step in knowledge.STEPS)
+    return f"WHAT THE PROFESSION KNOWS\n\n{advice}\n\nWORKED EXAMPLES\n\n{examples}"
+
+
+def system(competition: bool = False) -> str:
+    """What he has before him at every turn, whatever the songs."""
+    return "\n\n".join((knowledge.mentality(), whole_pool(competition), "THE BOOTH\n\n" + booth_score.__doc__.strip(),
+                        "THE TURNTABLE (the \"spec\" of a scratch)\n\n" + turntable.__doc__.strip(), ANSWER))
+
+
+def songs_text(songs_dir: str | Path) -> str:
+    """All songs, first as a list, then each with its sheet, sections, words, scratch sounds and cue points."""
+    songs_dir = Path(songs_dir)
+    listed = library.rows(songs_dir)
+    if not listed:
+        raise ValueError(f"no song folder in {songs_dir}")
+    out = [library.text(listed)]
+    for no in (r["no"] for r in listed):
+        folder = songs_dir / no
+        record, measured = (json.loads((folder / f"{name}.json").read_text(encoding="utf-8")) for name in ("song", "sheet"))
+        sure = f"grid confidence {record.get('confidence')}" if record.get("confidence") else ""
+        out.append(sheet.text(measured, sections.listed(folder) or record.get("sections") or [], about=sure))
+        out += [words] if (words := sections.text(folder)) else []
+        out.append(sounds.text(folder))
+    return "\n\n".join(out)
+
+
+def read(answer: str) -> dict:
+    """His answer as ``{score, decisions, needs, content, unknown}``; ``unknown``: entries he names that the pool does not hold."""
+    found = re.search(r"\{.*\}", answer, re.S)
+    try:
+        said = json.loads(found.group(0)) if found else None
+    except ValueError as exc:
+        raise NoAnswer(f"the answer is not JSON: {exc}") from exc
+    if not isinstance(said, dict) or not isinstance(said.get("score"), dict):
+        raise NoAnswer("the answer holds no score")
+    decisions = [d for d in said.get("decisions") or [] if isinstance(d, dict)]
+    named = [i for d in decisions for i in d.get("entries") or []]
+    return {"score": said["score"], "decisions": decisions, "needs": [str(x) for x in said.get("needs") or []],
+            "content": said.get("content") is True, "unknown": knowledge.entries(named, limit=len(named))[1]}
+
+
+def _next(task: str, songs: str, turn: dict, found: str) -> str:
+    lines = [f"YOUR TASK\n{task}", songs, "YOUR LAST SCORE\n" + json.dumps(turn["score"], ensure_ascii=False), found]
+    if turn["unknown"]:
+        lines.append("The pool has no entry named: " + ", ".join(turn["unknown"]))
+    return "\n\n".join(lines) + "\n\nWrite the whole score again, better, or the same one with \"content\": true."
+
+
+def make(task: str, songs_dir: str | Path, out: str | Path, ask: Ask, *, competition: bool = False, rounds: int = ROUNDS,
+         play: Callable[[dict, Path, Path], int] = booth_run.run) -> dict:
+    """``{done, turns}``. ``done`` only when every check passed on the score he is content with; else the last turn says why not."""
+    songs_dir, out = Path(songs_dir), Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    before, songs, turns, done = system(competition), songs_text(songs_dir), [], False
+    question = f"YOUR TASK\n{task}\n\n{songs}"
+    for _ in range(rounds):
+        try:
+            turn = read(ask(before, question))
+        except NoAnswer as exc:                 # said back to him like any other fault; it costs him the turn
+            turns.append({"score": None, "status": None, "no_answer": str(exc)})
+            question = question.split(NOT_READ)[0] + f"{NOT_READ}{exc}. Answer again, in the form asked for."
+            continue
+        turn["status"] = play(turn["score"], songs_dir, out)
+        turns.append(turn)
+        done = turn["status"] == 0 and turn["content"] and not turn["unknown"]
+        (out / "dj.json").write_text(json.dumps({"done": done, "turns": turns}, indent=1, ensure_ascii=False), encoding="utf-8")
+        if done:
+            break
+        question = _next(task, songs, turn, booth_run.findings(json.loads((out / "receipt.json").read_text(encoding="utf-8"))))
+    (out / "dj.json").write_text(json.dumps({"done": done, "turns": turns}, indent=1, ensure_ascii=False), encoding="utf-8")
+    return {"done": done, "turns": turns}
+
+
+def closed_book(model: str) -> Ask:
+    """The model through the command line client, in an empty folder, with no tool, setting or saved session."""
+    def ask(before: str, question: str) -> str:
+        with tempfile.TemporaryDirectory() as room, tempfile.NamedTemporaryFile("w", suffix=".txt", encoding="utf-8") as brief:
+            brief.write(before)
+            brief.flush()
+            got = subprocess.run(["claude", "-p", "--model", model, "--effort", "high", "--tools", "", "--strict-mcp-config",
+                                  "--setting-sources", "", "--disable-slash-commands", "--no-session-persistence",
+                                  "--system-prompt-file", brief.name, "--output-format", "json"],
+                                 input=question, capture_output=True, text=True, cwd=room, timeout=TIMEOUT_S)
+        try:
+            said = json.loads(got.stdout)
+        except ValueError as exc:
+            raise NoAnswer(f"no answer: {got.stderr[-300:]}") from exc
+        if said.get("is_error") or set(said.get("modelUsage") or {}) != {model}:
+            raise NoAnswer(f"not answered by {model} alone: {sorted(said.get('modelUsage') or {})}")
+        return said["result"]
+    return ask
