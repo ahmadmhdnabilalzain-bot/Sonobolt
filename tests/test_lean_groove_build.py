@@ -289,11 +289,23 @@ def test_the_deciding_step_swaps_a_version_a_dj_would_refuse(stubs, song, tmp_pa
         plays, problems = next(said)
         return decide.opinion({"play_it": plays, "problems": problems, "bars": ["1: drums"]})
 
+    def rank(question):
+        raise decide.NotHeard("no credit")                           # the fixed table then picks
+
+    def compare(one, two):                                           # the new version wins in both orders
+        heard.append(f"{one['label']}|{two['label']}")
+        return decide.Choice("2" if one["label"] == "first" else "1")
+
     monkeypatch.setattr(groove_build, "hear_edit", hear)
+    monkeypatch.setattr(groove_build, "rank_actions", rank)
+    monkeypatch.setattr(groove_build, "compare_edits", compare)
     rep = _run(song, tmp_path, decide=True)
-    assert heard == ["first", "decide1_try_next_window"] == [s["version"] for s in rep["decision"]["steps"]]
-    assert (rep["chosen"], rep["decision"]["outcome"], rep["status"]) == (heard[1], "replaced", "ok")
-    assert "decision" not in _run(song, tmp_path)                    # off unless asked
+    assert heard == ["first", "first|decide1_try_next_window", "decide1_try_next_window|first"]
+    assert ["first", "decide1_try_next_window"] == [s["version"] for s in rep["decision"]["steps"]]
+    assert (rep["chosen"], rep["decision"]["outcome"], rep["status"]) == ("decide1_try_next_window", "replaced", "ok")
+    assert rep["deliver"] == "ok" and rep["decision"]["ranking"]["source"] == "table"
+    plain = _run(song, tmp_path)
+    assert not {"decision", "deliver", "deliver_reason"} & set(plain)  # off unless asked
 
 
 def test_the_ear_is_sent_the_intro_and_four_bars_and_a_refused_call_is_not_an_opinion(monkeypatch):

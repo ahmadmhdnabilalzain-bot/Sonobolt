@@ -1,0 +1,276 @@
+"""The deciding step uses the knowledge pool: ranking, the two-order comparison, the request cap, the safe ending and the
+``--decide`` switch. Synthetic data and fakes; no network."""
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+
+import pytest
+
+pytest.importorskip("librosa")
+pytest.importorskip("soundfile")
+
+from djai.lean import cli, decide, ear_audit, groove_build, knowledge  # noqa: E402
+
+
+@dataclass(frozen=True)
+class _Check:
+    name: str
+    judged: bool = True
+    passed: bool = False
+    advisory: bool = False
+
+
+def _version(label, score=(0, 0, 0.0), checks=()):
+    return {"label": label, "score": score, "checks": list(checks)}
+
+
+def _refusal(*problems):
+    found = problems or [(5, "cut_phrase", 5)]
+    return decide.opinion({"play_it": False, "bars": ["1: drums"], "problems": [
+        {"bar": bar, "what": kind, "severity": severity, "kind": kind} for bar, kind, severity in found]})
+
+
+CAN = ["try_next_window", "straight_shape", "add_beat", "level_up"]
+
+
+def _run(*, ranking=None, choices=(), versions=("b", "c"), heard=None, first=None, can=CAN):
+    """``decide`` with a scripted ranking and scripted choices; also returns what was asked."""
+    asked = {"actions": [], "questions": [], "pairs": []}
+    left, answers = [_version(v) for v in versions], list(choices)
+
+    def make(action, current):
+        asked["actions"].append(action)
+        return left.pop(0) if left else None
+
+    def rank(question):
+        asked["questions"].append(question)
+        if ranking is None:
+            raise decide.NotHeard("no credit")
+        return ranking, {"calls": 1}
+
+    def compare(one, two):
+        asked["pairs"].append((one["label"], two["label"]))
+        if (said := answers.pop(0)) is None:
+            raise decide.NotHeard("timed out")
+        return decide.Choice(said)
+
+    chosen, record = decide.decide(first or _version("a"), lambda v: heard or _refusal(), make, offered=lambda v: can,
+                                   rank=rank, compare=compare)
+    json.dumps(record)
+    return chosen, record, asked
+
+
+def _ranking(*actions, entries=()):
+    return {"ranking": [{"action": a, "reason": "why", "entries": list(entries)} for a in actions]}
+
+
+def test_the_model_is_given_the_pool_text_for_what_was_heard_and_what_failed():
+    first = _version("a", (3, 1, 0.1), [_Check("intro_vocal"), _Check("intro_level", passed=True), _Check("not_a_check")])
+    _, record, asked = _run(ranking=_ranking("add_beat"), choices=["same"] * 4, first=first)
+    question, given = asked["questions"][0], record["ranking"]["given"]
+    expected = knowledge.look_up("intro", {"cut_phrase", "intro_vocal"}, decide.MAX_ENTRIES)
+    assert given == [e.id for e in expected] and knowledge.brief(expected) in question
+    assert "intro_vocal" in question and all(f"- {a}:" in question for a in CAN)
+    assert "- level_down:" not in question and "- clean_vocal:" not in question        # not possible now
+
+
+def test_the_ranking_decides_the_order_and_keeps_only_what_is_known():
+    known = knowledge.look_up("intro", {"cut_phrase"}, 1)[0].id
+    said = {"ranking": [{"action": "make_it_better", "entries": [known]}, "words",
+                        {"action": "level_up", "reason": "louder", "entries": [known, "intro.made-up", 7]},
+                        {"action": "level_up"}, {"action": "straight_shape", "entries": "not a list"}]}
+    chosen, record, asked = _run(ranking=said, choices=["2", "1"])
+    assert asked["actions"] == ["level_up"] and (chosen["label"], record["outcome"]) == ("b", "replaced")
+    assert record["ranking"]["source"] == "knowledge"
+    assert [(r["action"], r["entries"]) for r in record["ranking"]["ranked"]] == [("level_up", [known]),
+                                                                                  ("straight_shape", [])]
+
+
+@pytest.mark.parametrize("answer", [None, {}, {"ranking": "add_beat"}, _ranking("clean_vocal"), []])
+def test_no_answer_or_a_bad_one_falls_back_to_the_table(answer):
+    _, record, asked = _run(ranking=answer, choices=["same"] * 4, heard=_refusal((2, "too_empty", 4)))
+    assert record["ranking"]["source"] == "table" and record["ranking"]["why"]
+    assert asked["actions"] == ["add_beat", "try_next_window"]
+
+
+def test_a_ranking_is_worked_down_and_a_passage_comes_round_again():
+    _, _, asked = _run(ranking=_ranking("try_next_window", "straight_shape"), choices=["same"] * 4)
+    assert asked["actions"] == ["try_next_window", "straight_shape"]
+    _, _, asked = _run(ranking=_ranking("level_up"), choices=["same"] * 4)
+    assert asked["actions"] == ["level_up", "try_next_window"]                # another passage is the last resort
+
+
+@pytest.mark.parametrize("sides, outcome", [(("2", "1"), "replaced"), (("2", "2"), "undecided"),
+                                            (("1", "1"), "undecided"), (("same", "1"), "undecided"),
+                                            (("1", "2"), "undecided")])
+def test_only_the_same_answer_in_both_orders_replaces_the_first(sides, outcome):
+    chosen, record, asked = _run(ranking=_ranking("add_beat"), choices=sides, versions=("b",))
+    assert asked["pairs"] == [("a", "b"), ("b", "a")] and record["outcome"] == outcome
+    assert chosen["label"] == ("b" if outcome == "replaced" else "a")
+
+
+def test_a_comparison_that_is_not_heard_keeps_the_codes_choice():
+    chosen, record, _ = _run(ranking=_ranking("add_beat"), choices=["2", None])
+    assert (chosen["label"], record["outcome"]) == ("a", "undecided") and "timed out" in record["reason"]
+
+
+def test_a_version_failing_more_checks_is_not_sent():
+    asked = []
+    chosen, _ = decide.decide(_version("a"), lambda v: _refusal(), lambda a, v: _version("b", (3, 1, 0.1)),
+                              compare=lambda *pair: asked.append(pair))
+    assert chosen["label"] == "a" and not asked
+
+
+def test_the_answer_to_a_comparison_must_show_listening():
+    def data(**answer):
+        return {"choices": [{"message": {"content": json.dumps(answer)}}]}
+    assert decide.choice(decide.read_choice(data(recording_1="drums", recording_2="bass", better=2))).better == "2"
+    for bad in ({"recording_1": "drums", "recording_2": "bass", "better": "3"}, {"better": "1"},
+                {"recording_1": "drums", "recording_2": "", "better": "same"}):
+        with pytest.raises(ValueError):
+            decide.read_choice(data(**bad))
+
+
+def test_every_action_offered_is_one_the_engine_plans():
+    rebuild = object.__new__(groove_build.Rebuilder)
+    rebuild.windows, seen = set(), []
+
+    def plan(action, current):
+        seen.append(action)
+        rebuild.windows.add(action)                      # as planning a passage does
+        return None if action == "add_beat" else (action,)
+
+    rebuild.plan = plan
+    assert rebuild.can({}) == [a for a in decide.DOES if a != "add_beat"] and rebuild.windows == set()
+    assert seen == list(decide.DOES) == ["try_next_window", "retime", "clean_vocal", "straight_shape", "add_beat",
+                                         "level_up", "level_down"]
+
+
+class _Reply:
+    def __init__(self, code, content=None):
+        self.status_code, self.headers, self.content = code, {}, content
+
+    def json(self):
+        return {"choices": [{"message": {"content": json.dumps(self.content)}}],
+                "usage": {"prompt_tokens": 10, "total_tokens": 20}}
+
+
+def _edit():
+    import types
+
+    import numpy as np
+    return types.SimpleNamespace(audio=np.zeros((8000 * 30, 2), np.float32), rate=8000, beat0=0, bpm=120.0, intro_bars=8)
+
+
+def test_the_requests_are_words_alone_or_two_clips_and_the_switch_holds(monkeypatch):
+    sent = []
+
+    def post(url, json=None, **kw):
+        sent.append(json["messages"][0]["content"])
+        return _Reply(200, {"ranking": []} if len(sent) == 1 else {"recording_1": "a", "recording_2": "b", "better": "same"})
+
+    monkeypatch.setenv(ear_audit.SWITCH_ENV, "1")
+    monkeypatch.setenv(ear_audit.KEY_ENV, "not-a-key")
+    monkeypatch.setattr(ear_audit.requests, "post", post)
+    assert groove_build.rank_actions("words")[1]["calls"] == 1
+    assert groove_build.compare_edits({"edit": _edit()}, {"edit": _edit()}).better == "same"
+    assert [[part["type"] for part in content] for content in sent] == [["text"], ["text", "input_audio", "input_audio"]]
+    monkeypatch.setenv(ear_audit.SWITCH_ENV, "0")
+    with pytest.raises(decide.NotHeard, match="switched off"):
+        groove_build.rank_actions("words")
+    assert len(sent) == 2
+
+
+def test_no_more_requests_than_the_cap_even_when_everything_is_retried(monkeypatch):
+    posts = []
+    heard = {"bars": ["1"], "problems": [{"bar": 1, "what": "cut", "severity": 5, "kind": "cut_phrase"}], "play_it": False}
+
+    def post(url, json=None, **kw):
+        posts.append(1)
+        parts = json["messages"][0]["content"]
+        if len(posts) == 1:
+            return _Reply(500)                           # the first listen is retried
+        if len(parts) == 2:
+            return _Reply(200, heard)
+        if len(parts) == 1:
+            return _Reply(200, _ranking("add_beat"))
+        return _Reply(200, {"recording_1": "a", "recording_2": "b", "better": "same"})
+
+    monkeypatch.setenv(ear_audit.SWITCH_ENV, "1")
+    monkeypatch.setenv(ear_audit.KEY_ENV, "not-a-key")
+    monkeypatch.setattr(ear_audit.requests, "post", post)
+    monkeypatch.setattr(ear_audit.time, "sleep", lambda s: None)
+    first = {**_version("a"), "edit": _edit()}
+    _, record = decide.decide(first, groove_build.hear_edit, lambda a, v: {**first, "label": a},
+                              offered=lambda v: CAN, rank=groove_build.rank_actions, compare=groove_build.compare_edits)
+    assert record["outcome"] == "undecided" and len(posts) == decide.MAX_REQUESTS == 7
+
+
+@pytest.mark.parametrize("status, reason, unmet, deliver", [
+    ("ok", None, [], "ok"), ("ok_with_issues", "nobody has heard this file yet", [], "ok_with_note"),
+    ("ok_with_issues", "a hole", ["a hole"], "hold"), ("refused", "no_stems", [], "hold")])
+def test_the_safe_ending_is_one_field(status, reason, unmet, deliver):
+    said, why = groove_build.deliverable(status, reason, unmet)
+    assert said == deliver and (why is None) == (deliver == "ok")
+
+
+def test_a_refused_build_is_held_and_says_nothing_of_it_without_the_flag(tmp_path):
+    song = tmp_path / "one.wav"
+    song.write_bytes(b"")
+    rep = groove_build.build_song(song, tmp_path, tmp_path / "out", decide=True)
+    assert rep["status"] == "refused" and rep["deliver"] == "hold" and rep["deliver_reason"] == rep["reason"]
+    assert "deliver" not in groove_build.build_song(song, tmp_path, tmp_path / "out")
+
+
+@pytest.mark.parametrize("extra, passed", [([], {}), (["--decide"], {"decide": True})])
+def test_intros_passes_the_switch_on_only_when_asked(tmp_path, monkeypatch, extra, passed):
+    seen = []
+    monkeypatch.setattr(cli, "DECIDE", False)
+    monkeypatch.setattr(groove_build, "build_song",
+                        lambda s, stems, out, number=None, **kw: seen.append(kw) or {"song": s.name, "status": "refused",
+                                                                                     "reason": "stub"})
+    cli.main(["intros", "build", "one.mp3", "--stems", str(tmp_path), "--out", str(tmp_path), "--engine", "groove", *extra])
+    assert seen == [passed]
+
+
+@pytest.mark.parametrize("argv", [
+    ["intros", "build", "one.mp3", "--stems", "s", "--out", "o", "--decide"],
+    ["mix", "01.mp3", "--work", "w/tracks", "--out", "o", "--decide"]])
+def test_the_switch_is_refused_without_the_groove_engine(monkeypatch, capsys, argv):
+    monkeypatch.setattr(cli, "DECIDE", False)
+    with pytest.raises(SystemExit):
+        cli.main(argv)
+    assert "--decide" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("command", ["mix", "set"])
+def test_mix_and_set_take_the_switch(command, monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(cli, "DECIDE", False)
+    with pytest.raises(SystemExit):
+        cli.main([command, "--help"])
+    assert "--decide" in capsys.readouterr().out
+
+
+def test_a_mix_deck_is_built_with_the_switch_and_not_reused_across_it(tmp_path, monkeypatch):
+    from djai.lean import groove_deck
+
+    class Deck:
+        def __init__(self, info):
+            self.info = info
+
+    saved, built = {}, []
+
+    def build(path, stems, out, **kw):
+        built.append(kw)
+        saved.clear()
+        return {"deck": "d", "status": "ok", "reason": None}
+
+    monkeypatch.setattr(groove_build, "build_song", build)
+    monkeypatch.setattr(groove_deck, "load", lambda folder: Deck(dict(saved)) if saved else None)
+    monkeypatch.setattr(groove_deck, "annotate", lambda folder, **info: saved.update(info) or Deck(saved))
+    rec = {"source": {"sha256": "x"}, "stems": {"paths": {"drums": str(tmp_path / "drums.wav")}}}
+    for switch in (False, False, True, True, False):
+        monkeypatch.setattr(cli, "DECIDE", switch)
+        cli._groove_deck(tmp_path / "a.mp3", tmp_path, rec)
+    assert built == [{"deck": True}, {"deck": True, "decide": True}, {"deck": True}]

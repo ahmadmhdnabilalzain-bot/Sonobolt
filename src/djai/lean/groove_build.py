@@ -1068,6 +1068,15 @@ class Rebuilder:
             return None
         return more if more.report.get("beat_layer", {}).get("added") else None
 
+    def can(self, current: dict) -> list[str]:
+        """The actions ``plan`` can do on ``current`` now. Asking uses no window up."""
+        used, found = set(self.windows), []
+        for action in _module("decide").DOES:
+            if self.plan(action, current) is not None:
+                found.append(action)
+            self.windows = set(used)
+        return found
+
     def plan(self, action: str, current: dict):
         """``(groove maker, shape, level_db)`` for ``action`` on ``current``, or None when there is nothing to try."""
         groove, shape, level = current["groove"], current["shape"], current["level_db"]
@@ -1119,18 +1128,41 @@ class Rebuilder:
             return None
 
 
-def hear_edit(attempt: dict) -> "Opinion":  # noqa: F821  (``decide`` is imported when first used)
-    """What the ear says of an attempt's intro and first bars of the song. Raises ``decide.NotHeard``."""
+def _ear_clip(attempt: dict) -> bytes:
+    """An attempt's intro and first bars of the song, as the ear is sent them."""
     judge, ear, edit = _module("decide"), _module("ear_audit"), attempt["edit"]
     start = edit.beat0 / edit.rate
     end = start + (edit.intro_bars + judge.SONG_BARS) * BEATS * 60.0 / edit.bpm
+    return ear.wav_bytes(edit.audio.mean(axis=1), edit.rate, start, end)
+
+
+def _ask_ear(wav, prompt: str, read, **limits) -> tuple[dict, dict]:
+    """``ear_audit.ask_gemini`` for the deciding step: ``(answer, calls and cost)``. Raises ``decide.NotHeard``."""
+    judge, ear = _module("decide"), _module("ear_audit")
     try:
-        answer, usage = ear.ask_gemini(ear.MODEL, ear.wav_bytes(edit.audio.mean(axis=1), edit.rate, start, end),
-                                       judge.question(edit.bpm, edit.intro_bars), read=judge.read_answer)
+        answer, usage = ear.ask_gemini(ear.MODEL, wav, prompt, read=read, **limits)
     except ear.EarUnavailable as exc:
         raise judge.NotHeard(str(exc)) from exc
     tokens = {"input_tokens": usage["prompt_tokens"], "tokens": usage["total_tokens"]}
-    return judge.opinion(answer, {"calls": usage["attempts"], "cost_usd": ear.cost_usd(ear.MODEL, tokens)})
+    return answer, {"calls": usage["attempts"], "cost_usd": ear.cost_usd(ear.MODEL, tokens)}
+
+
+def hear_edit(attempt: dict) -> "Opinion":  # noqa: F821  (``decide`` is imported when first used)
+    """What the ear says of an attempt's intro and first bars of the song. Raises ``decide.NotHeard``."""
+    judge, edit = _module("decide"), attempt["edit"]
+    return judge.opinion(*_ask_ear(_ear_clip(attempt), judge.question(edit.bpm, edit.intro_bars), judge.read_answer))
+
+
+def rank_actions(question: str) -> tuple[dict, dict]:
+    """The model's ranking of the engine's actions: words only, one try."""
+    return _ask_ear(None, question, _module("decide").read_json, tries=1)
+
+
+def compare_edits(one: dict, two: dict) -> "Choice":  # noqa: F821
+    """Which of two versions of the song the ear would rather play, ``one`` sent first; one try."""
+    judge, edit = _module("decide"), one["edit"]
+    return judge.choice(*_ask_ear([_ear_clip(one), _ear_clip(two)], judge.compare_question(edit.bpm, edit.intro_bars),
+                                  judge.read_choice, tries=1))
 
 
 def choose_by_ear(best: dict, rebuild: Rebuilder, rep: dict) -> dict:
@@ -1145,10 +1177,25 @@ def choose_by_ear(best: dict, rebuild: Rebuilder, rep: dict) -> dict:
         count += 1
         return rebuild.build(f"decide{count}_{action}", planned, current)
 
+    judge = _module("decide")
+    genre = str(rebuild.song.report.get("genre", "")).strip().lower()     # the file's tag, when the pool knows that word
+    styles = [genre] if genre in _module("knowledge").STYLES else []
     with _stage(rep["trace"], "decide") as line:
-        chosen, rep["decision"] = _module("decide").decide(best, hear_edit, make)
+        chosen, rep["decision"] = judge.decide(best, hear_edit, make, offered=rebuild.can, rank=rank_actions,
+                                               compare=compare_edits, styles=styles)
         line.update(decision=rep["decision"]["outcome"], reason=rep["decision"]["reason"])
     return chosen
+
+
+def deliverable(status: str, reason: str | None, unmet: list[str]) -> tuple[str, str | None]:
+    """``(deliver, why)``: "hold" without a file or when the delivered version, the best there is, did not meet a hard
+    file check (``unmet``: failed, not judged or over the peak limit); "ok_with_note" when the checks are met but the report
+    has something to say (``reason``); else "ok"."""
+    if status == "refused":
+        return "hold", reason
+    if unmet:
+        return "hold", "no version passed the file checks: " + "; ".join(unmet)
+    return ("ok_with_note", reason) if reason else ("ok", None)
 
 
 def rank(heard: dict) -> tuple:
@@ -1234,7 +1281,8 @@ def build_song(
     """``song_path`` + stems -> ``NN - Artist - Title.mp3`` and ``<stem>_qa.json`` in ``out_dir``. ``beats``:
     ``(beats_s, downbeats_s)`` to skip the tracker. ``debug``: each stage's audio as WAV in ``<stem>_debug/``.
     ``sections``: run ``song_map`` (it transcribes the vocal stem and sends title, artist and length to LRCLIB).
-    ``decide``: let the ear choose between versions first (``decide.py``; off: not yet measured on whole builds).
+    ``decide``: let the ear choose between versions first (``decide.py``; off: not yet measured on whole builds). The report
+    then also says ``deliver``: "ok", "ok_with_note" or "hold", with ``deliver_reason`` (``deliverable``).
     ``deck``: also save the song as a deck for the mixer (``groove_deck.save``) in ``<stem>_deck/``, named in ``rep["deck"]``.
     ``listen``: have ``ear_audit`` hear the MP3 (it has its own switch for whether anything may be sent).
     ``status``: ``ok`` (every check passed on the MP3 and the ear heard no fault), ``ok_with_issues`` (file written,
@@ -1276,6 +1324,8 @@ def build_song(
         rep.update(
             status="refused", reason=f"error in {failed}: {type(exc).__name__}: {exc}"
         )
+    if decide and "deliver" not in rep:                   # refused: ``_build`` did not get to its verdict
+        rep["deliver"], rep["deliver_reason"] = deliverable("refused", rep["reason"], [])
     rep["seconds"] = round(time.perf_counter() - started, 2)
     (out_dir / f"{song_path.stem}_qa.json").write_text(
         json.dumps(rep, indent=1, ensure_ascii=False, default=_plain), encoding="utf-8"
@@ -1396,8 +1446,10 @@ def _build(
     warnings += [c.why for c in final if c.why.startswith("Warning:")]
     only_warn = getattr(_module("file_check"), "WARNING_ONLY", ())
     failed = [c.why for c in failures(final)]
-    failed += [f"{c.name} was not judged, so it is not a pass: {c.why}"
-               for c in final if not c.judged and not c.advisory and c.name not in only_warn]
+    unjudged = [f"{c.name} was not judged, so it is not a pass: {c.why}"
+                for c in final if not c.judged and not c.advisory and c.name not in only_warn]
+    unmet = [*failed, *unjudged]                          # the file checks' own verdict
+    failed += unjudged
     warnings += [f"note: {c.why}" for c in final if c.advisory and not c.passed]
     if any(c.name in ("grid_drift", "song_drift") for c in failures(final)):
         failed.append("a rebuild does not cure drift: the tempo map is made by one_tempo")
@@ -1406,7 +1458,8 @@ def _build(
         failed.insert(0, f"the tempo grid is not certain: {doubts}")
     failed += guesses(attempt["groove"], trace)
     if not out["peak_ok"]:
-        failed.append(f"the true peak is {out['true_peak_dbtp']} dBTP, over the limit of -1 dBTP")
+        unmet.append(f"the true peak is {out['true_peak_dbtp']} dBTP, over the limit of -1 dBTP")
+        failed.append(unmet[-1])
     if ear["status"] == "heard_faults":
         failed += [describe(f) for f in faults(ear)] or ["the ear reported a fault"]
         if any(f.get("action") == "retime" for f in faults(ear)):
@@ -1418,6 +1471,8 @@ def _build(
         failed.append(f"nobody has heard this file yet ({ear.get('reason')}): listen to it before use")
     rep["status"] = "ok_with_issues" if failed else "ok"
     rep["reason"] = "; ".join(failed) or None
+    if decide:
+        rep["deliver"], rep["deliver_reason"] = deliverable(rep["status"], rep["reason"], unmet)
 
 
 def _save_deck(song: Song, attempt: dict, trim_db: float, folder: Path, trace: list, warnings: list) -> str | None:
