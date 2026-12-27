@@ -32,7 +32,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import ear_audit, knowledge, setplan
+from . import dj_mind, knowledge, setplan
 from .reason import setlogic
 
 log = logging.getLogger(__name__)
@@ -41,7 +41,6 @@ Ask = Callable[[str, Callable[[dict], dict]], tuple[dict, int]]
 
 SHAPES = ("build", "descend")          # the customer's two directions; the other shapes are not put to the DJ
 JOBS = ("opening", "build", "breather", "peak", "last")
-STYLE_OF_FAMILY = {"hip_hop": "hip hop", "dnb": "drum and bass"}     # ``genre`` families whose pool name differs
 MAX_REQUESTS = 3                       # one proposal, then the choice asked in both label orders
 MAX_CANDIDATES = 4
 NOT_BACKED = "not backed by a fact"
@@ -58,12 +57,7 @@ FATIGUE_RUN = 3                        # first guess: this many top songs in a r
 RHO_SLACK = 0.2                        # first guess: how much of the solver's energy trend another order may give up
 
 
-class NotAnswered(RuntimeError):
-    """The model gave no usable answer. ``requests``: how many were sent."""
-
-    def __init__(self, reason: str, requests: int = 0):
-        super().__init__(reason)
-        self.requests = requests
+NotAnswered = dj_mind.NotHeard         # no usable answer; ``requests``: how many were sent
 
 
 def _json(data: dict) -> dict:
@@ -72,15 +66,8 @@ def _json(data: dict) -> dict:
 
 
 def ask_model(prompt: str, read: Callable[[dict], dict]) -> tuple[dict, int]:
-    """``(answer, requests)``: one question in words. ``ear_audit.ask_gemini`` decides whether anything may be sent."""
-    allowed_, reason = ear_audit.sending_allowed()
-    if not allowed_:
-        raise NotAnswered(reason)
-    try:
-        answer, usage = ear_audit.ask_gemini(ear_audit.MODEL, None, prompt, tries=1, read=read, timeout_s=TIMEOUT_S)
-    except ear_audit.EarUnavailable as exc:
-        raise NotAnswered(str(exc), int(exc.usage.get("attempts") or 0)) from exc
-    return answer, int(usage.get("attempts") or 1)
+    """``(answer, requests)``: one question in words, through the DJ's door at a join (``dj_mind.hear_gemini``)."""
+    return dj_mind.hear_gemini(None, prompt, read, timeout_s=TIMEOUT_S)
 
 
 # ---------------------------------------------------------------- facts
@@ -116,7 +103,7 @@ def _language(record: dict) -> str | None:
 def _style(track_dir: Path) -> str | None:
     from .genre import detect_track      # deferred: genre reads the stems and pulls the audio stack
     family = detect_track(track_dir, use_tags=False)["family"]
-    name = STYLE_OF_FAMILY.get(family, family)
+    name = dj_mind.STYLE_OF_FAMILY.get(family, family)
     return name if name in knowledge.STYLES else None
 
 

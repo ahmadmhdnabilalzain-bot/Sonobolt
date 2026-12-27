@@ -6,7 +6,7 @@ import re
 
 import pytest
 
-from djai.lean import cli, ear_audit, knowledge, set_mind, setplan
+from djai.lean import cli, dj_mind, ear_audit, knowledge, set_mind, setplan
 
 TITLE, ARTIST = "Zzyzx Title", "Qqfoo Artist"
 
@@ -325,6 +325,7 @@ def test_nothing_is_sent_when_sending_is_off(monkeypatch):
 
 
 def test_ask_model_sends_one_text_request(monkeypatch):
+    assert set_mind.NotAnswered is dj_mind.NotHeard
     seen = {}
 
     def fake(model, wav, prompt, tries, read, timeout_s):
