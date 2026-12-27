@@ -422,12 +422,14 @@ def test_the_review_flag_is_off_by_default_and_for_groove_builds_only(monkeypatc
     monkeypatch.setattr(groove_build, "format_build", lambda rep: "")
     args = ["intros", "build", "a.mp3", "--engine", "groove", "--stems", str(tmp_path), "--out", str(tmp_path)]
     monkeypatch.setattr(cli, "REFERENCES", None)
+    monkeypatch.setattr(cli, "OWNER_HEARD", False)
+    monkeypatch.setattr(cli, "HEAR_REBUILDS", False)
     cli.main(args)
     with pytest.raises(SystemExit):
         cli.main([*args, "--review"])
     assert "owner-heard" in capsys.readouterr().err and len(built) == 1
     cli.main([*args, "--review", "--owner-heard"])
-    assert "review" not in built[0] and built[1]["review"] == {"owner_heard": True, "references": None}
+    assert "review" not in built[0] and built[1]["review"] == {"references": None} and built[1]["owner_heard"] is True
     assert "decide" not in built[1]
     cli.main(args)
     assert cli.REVIEW is False
@@ -717,13 +719,13 @@ def test_joins_are_report_only_unless_rebuilds_may_be_heard():
 @pytest.mark.parametrize("flags, expected", [([], None), (["--hear-rebuilds"], True)])
 def test_the_hear_rebuilds_flag_reaches_the_build_only_when_given(monkeypatch, tmp_path, flags, expected):
     built = []
-    for name in ("REVIEW", "DECIDE", "HEAR_REBUILDS"):
+    for name in ("REVIEW", "DECIDE", "HEAR_REBUILDS", "OWNER_HEARD"):
         monkeypatch.setattr(cli, name, False)
     monkeypatch.setattr(cli, "REFERENCES", None)
     monkeypatch.setattr(groove_build, "build_song", lambda *a, **kw: built.append(kw) or {})
     monkeypatch.setattr(groove_build, "format_build", lambda rep: "")
     args = ["intros", "build", "a.mp3", "--engine", "groove", "--stems", str(tmp_path), "--out", str(tmp_path), "--review"]
     cli.main([*args, "--owner-heard", *flags])
-    assert built[0]["review"].get("hear_rebuilds") is expected
+    assert built[0].get("hear_rebuilds") is expected
     with pytest.raises(SystemExit):
         cli.main([*args, *flags])

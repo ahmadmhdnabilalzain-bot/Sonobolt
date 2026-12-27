@@ -37,7 +37,7 @@ from pathlib import Path
 import numpy as np
 from scipy.signal import resample_poly
 
-from . import SAMPLE_RATE, audio_io
+from . import SAMPLE_RATE, audio_io, owner_gate
 from .groove_types import BEATS, Check, Edit, Groove, Song
 
 N_BARS = 8  # the reference edits' usual intro length
@@ -507,6 +507,107 @@ def _window_key(window) -> tuple:
             else (window["window_bar"], window["window_bars"], window["source"]))
 
 
+def _made_kick(laid: Groove):
+    """``(the made beat's layer, its kick hits)`` of an intro, or None when nothing made lies under it."""
+    layer = laid.layers.get("beat", laid.layers.get("kick"))
+    if layer is None:
+        return None
+    hits = _module("beat_layer")._Drums(layer, SAMPLE_RATE).onsets("kick")[0]
+    return (layer, hits) if len(hits) >= 2 else None
+
+
+def _kick_hits(song: Song, groove: Groove, laid: Groove):
+    """``(beats 0-3 that are judged, intro hit frames, verse hit frames)`` of a made beat, or None. Beats 1 and 3 where the
+    made kick plays them, else where it plays at all; a beat without a kick is never averaged in."""
+    made = _made_kick(laid)
+    if made is None:
+        return None
+    step = song.bar / BEATS
+    played = sorted({int(round(h / step)) % BEATS for h in made[1]})
+    beats = [p for p in played if p in (0, 2)] or played
+    intro = np.array([int(round((BEATS * bar + p) * step)) for bar in range(laid.n_bars) for p in beats])
+    under = sorted(b for b in groove.report.get("verse_needs_beat_bars", []) if b >= groove.entry_bar)
+    verse = np.array([song.at(b) + int(round(p * step)) for b in under for p in beats], int)
+    return beats, intro, verse
+
+
+def kick_reading(song: Song, groove: Groove, laid: Groove, sounding: Song) -> dict:
+    """What code knows of the drums: the song's own drum stem against its mix, and how the made kick shows in its attack
+    and its low end (``beat_layer.KICK_BANDS``), in the intro and in the first 8 bars of the verse apart."""
+    beat = _module("beat_layer")
+    under = beat._db(song.stems["drums"]) - beat._db(song.mix)
+    found = {"drums_db": round(float(under), 1), "own_drums": bool(under > -beat.NO_DRUMS_DB), "beats": [], "intro": None,
+             "verse": None}
+    hits = _kick_hits(song, groove, laid)
+    if hits is not None:
+        beats, intro, verse = hits
+        step = song.bar / BEATS
+        found["beats"] = [p + 1 for p in beats]
+        found["intro"] = beat.kick_reading(laid.audio, song.rate, intro, step)
+        if len(verse):
+            found["verse"] = beat.kick_reading(sounding.mix, song.rate, verse[:8 * len(beats)], step)
+    return found
+
+
+def _weak_parts(found: dict | None) -> dict:
+    """``{"intro" | "verse": what is missing}`` for a made kick under a song without drums of its own."""
+    if not found or found["own_drums"]:
+        return {}
+    missing = {part: _module("beat_layer").kick_missing(found[part]) for part in ("intro", "verse")}
+    return {part: what for part, what in missing.items() if what}
+
+
+def _with_clear_kick(song: Song, groove: Groove, laid: Groove, sounding: Song, trace: list) -> tuple[Groove, Song]:
+    """The intro and the verse with the made kick raised in whichever of the two it is too weak, for what is missing."""
+    beat = _module("beat_layer")
+    weak = _weak_parts(kick_reading(song, groove, laid, sounding))
+    if not weak:
+        raise ValueError("no made kick that is too weak")
+    beats, intro, verse = _kick_hits(song, groove, laid)
+    step, reports = song.bar / BEATS, {}
+    with _stage(trace, "clear_kick") as line:
+        if "intro" in weak:
+            layer = _made_kick(laid)[0]
+            audio, reports["intro"] = beat.clear_kick(laid.audio, song.rate, intro, step, beat=layer, fix=weak["intro"])
+            name = "beat" if "beat" in laid.layers else "kick"
+            laid = replace(laid, audio=audio, layers={**laid.layers, name: layer + (audio - laid.audio)})
+        if "verse" in weak:
+            a, b = song.at(groove.entry_bar), min(int(verse[-1] + song.bar), len(sounding.mix))
+            audio, reports["verse"] = beat.clear_kick(sounding.mix[a:b], song.rate, verse - a, step, fix=weak["verse"])
+            mix, drums = sounding.mix.copy(), sounding.stems["drums"].copy()
+            drums[a:b] += audio - mix[a:b]
+            mix[a:b] = audio
+            sounding = replace(sounding, mix=mix, stems={**sounding.stems, "drums": drums})
+        line.update(decision=", ".join(f"{k}: {'met' if r['reached'] else 'not met'}" for k, r in reports.items()),
+                    reason=str(reports))
+    return replace(laid, report={**laid.report, "kick_made_clear": reports}), sounding
+
+
+def song_facts(song: Song, best: dict, styles) -> dict:
+    """What the deciding step tells the model of a song before it listens. Never a name or title."""
+    facts = {"tempo": f"{best['edit'].bpm:g} BPM", "intro bars": best["edit"].intro_bars,
+             "intro made from": best["groove"].source}
+    if styles:
+        facts["style"] = styles[0]
+    if song.report.get("language") == "ar":
+        facts["vocals"] = "Arabic"
+    found = best.get("kick")
+    if not found:                                        # facts that could not be measured are left out
+        return facts
+    facts["the song's own drums"] = (f"{'present' if found['own_drums'] else 'none'} (drum stem {-found['drums_db']:.0f} dB "
+                                     "under the music)")
+    for part in ("intro", "verse"):
+        reading = found[part]
+        if reading:
+            missing = _module("beat_layer").kick_missing(reading)
+            facts[f"made kick in the {part}"] = (
+                f"on beats {', '.join(map(str, found['beats']))}; attack {reading['attack']} dB, low end {reading['low end']} "
+                f"dB over half a beat later; missing: {' and '.join('the ' + m for m in missing) or 'neither'}")
+    if found["intro"]:
+        facts["a small speaker"] = "shows the attack and little below 150 Hz"
+    return facts
+
+
 def _need(answer: dict) -> str:
     """The verdict of ``beat_layer.needs``."""
     return answer["action"] if answer.get("action") in NEEDS else "none"
@@ -913,6 +1014,12 @@ def _attempt(label: str, make, shape: str, song: Song, trace: list, seed: int, d
     step back; None: the default of every song."""
     groove = make()
     laid, sounding = lay_beat(song, groove, trace)
+    if getattr(groove, "report", {}).get("clear_kick"):
+        laid, sounding = _with_clear_kick(song, groove, laid, sounding, trace)
+    try:
+        kick = kick_reading(song, groove, laid, sounding)
+    except Exception:  # noqa: BLE001 - no reading: the deciding step then knows nothing of the kick
+        kick = None
 
     def finished(amount: float, bands: dict | None = None) -> dict:
         return _finished(label, laid, amount, shape, song, sounding, groove, trace, seed, level_db, sung,
@@ -931,7 +1038,7 @@ def _attempt(label: str, make, shape: str, song: Song, trace: list, seed: int, d
         audio_io.save_wav(debug / f"03_edit_{label}.wav", out["edit"].audio, out["edit"].rate)
     del out["thinned"]
     return {"label": label, "groove": groove, "shape": shape, "level_db": level_db, "sung": sung, "melody": melody,
-            **out}
+            "kick": kick, **out}
 
 
 def best_edit(
@@ -1023,12 +1130,20 @@ def vocal_track(song: Song, groove: Groove, edit: Edit, trim_db: float) -> np.nd
     return out
 
 
-def listen_once(path: str, edit: Edit, ear_dir: Path, vocals: np.ndarray | None = None) -> dict:
+def listen_once(path: str, edit: Edit, ear_dir: Path, vocals: np.ndarray | None = None, blocked: str | None = None) -> dict:
     """``ear_audit.verify`` on the MP3, asked once: a listen is paid for. The listener promises never to raise, so an
-    exception from it, or its own "the audit itself failed", is a programming error, reported in ``internal_error``."""
+    exception from it, or its own "the audit itself failed", is a programming error, reported in ``internal_error``.
+    ``blocked``: why this audio may not be sent (``owner_gate``); what code measures is still measured."""
     try:
-        result = _module("ear_audit").verify(path, bpm=edit.bpm, intro_bars=edit.intro_bars, out_dir=ear_dir,
-                                             vocals=vocals)
+        ear, closed = _module("ear_audit"), {}
+        if blocked:
+            def refuse(*_args, **_kwargs):
+                raise ear.EarUnavailable(blocked)
+
+            closed = {"ask": refuse}
+        result = ear.verify(path, bpm=edit.bpm, intro_bars=edit.intro_bars, out_dir=ear_dir, vocals=vocals, **closed)
+        if blocked:
+            result = {**result, "switched_off": True}
         status, reason = result["status"], str(result.get("reason") or "")
     except Exception as exc:
         error = f"{type(exc).__name__}: {exc}"
@@ -1127,6 +1242,11 @@ class Rebuilder:
         if action == "add_beat":
             more = None if groove.source == "beat" or _laid_by_loop(groove) else self._add_beat(groove)
             return None if more is None else (lambda: more, shape, level, *kept)
+        if action == "clear_kick":
+            if groove.report.get("clear_kick") or not _weak_parts(current.get("kick")):
+                return None
+            clearer = replace(groove, report={**groove.report, "clear_kick": True})
+            return lambda: clearer, shape, level, *kept
         if action in ("level_up", "level_down"):
             return (same, shape, level + (LEVEL_STEP_DB if action == "level_up" else -LEVEL_STEP_DB), *kept)
         return None
@@ -1209,7 +1329,8 @@ def _ask_ear(wav, prompt: str, read, **limits) -> tuple[dict, dict]:
 def hear_edit(attempt: dict) -> "Opinion":  # noqa: F821  (``decide`` is imported when first used)
     """What the ear says of an attempt's intro and first bars of the song. Raises ``decide.NotHeard``."""
     judge, edit = _module("decide"), attempt["edit"]
-    return judge.opinion(*_ask_ear(_ear_clip(attempt), judge.question(edit.bpm, edit.intro_bars), judge.read_answer))
+    asked = judge.question(edit.bpm, edit.intro_bars, attempt.get("listen_for", ()))
+    return judge.opinion(*_ask_ear(_ear_clip(attempt), asked, judge.read_answer))
 
 
 def rank_actions(question: str) -> tuple[dict, dict]:
@@ -1224,8 +1345,10 @@ def compare_edits(one: dict, two: dict) -> "Choice":  # noqa: F821
     return judge.choice(*_ask_ear(clips, judge.compare_question(edit.bpm, edit.intro_bars), judge.read_choice, tries=1))
 
 
-def choose_by_ear(best: dict, rebuild: Rebuilder, rep: dict) -> dict:
-    """``decide.decide`` over this song's attempts; the decision goes to the trace and to ``rep["decision"]``."""
+def choose_by_ear(best: dict, rebuild: Rebuilder, rep: dict, *, owner_heard: bool = False,
+                  hear_rebuilds: bool = False) -> dict:
+    """``decide.decide`` over this song's attempts; the decision goes to the trace and to ``rep["decision"]``. ``best`` is
+    the build the owner may have heard; audio goes out as ``owner_gate`` allows."""
     count = 0
 
     def make(action: str, current: dict) -> dict | None:
@@ -1237,19 +1360,30 @@ def choose_by_ear(best: dict, rebuild: Rebuilder, rep: dict) -> dict:
         return rebuild.build(f"decide{count}_{action}", planned, current)
 
     judge = _module("decide")
+
+    def allowed(new_audio: bool) -> None:
+        if blocked := owner_gate.refusal(owner_heard, new_audio=new_audio, hear_rebuilds=hear_rebuilds):
+            raise judge.NotHeard(blocked)
+
+    def hear(version: dict):
+        allowed(version["edit"] is not best["edit"])
+        return hear_edit(version)
+
+    def compare(one: dict, two: dict):
+        allowed(True)                       # one of the two is another version than the one built
+        return compare_edits(one, two)
+
     genre = str(rebuild.song.report.get("genre", "")).strip().lower()     # the file's tag, when the pool knows that word
     styles = [genre] if genre in _module("knowledge").STYLES else []
-    facts = {"tempo": f"{best['edit'].bpm:g} BPM", "intro bars": best["edit"].intro_bars,      # never a name or title
-             "intro made from": best["groove"].source}
-    if styles:
-        facts["style"] = styles[0]
-    if rebuild.song.report.get("language") == "ar":
-        facts["vocals"] = "Arabic"
+    facts = song_facts(rebuild.song, best, styles)
     with _stage(rep["trace"], "decide") as line:
-        chosen, rep["decision"] = judge.decide(best, hear_edit, make, offered=rebuild.can, rank=rank_actions,
-                                               compare=compare_edits, styles=styles, facts=facts)
+        chosen, rep["decision"] = judge.decide(best, hear, make, offered=rebuild.can, rank=rank_actions,
+                                               compare=compare, styles=styles, facts=facts)
         line.update(decision=rep["decision"]["outcome"], reason=rep["decision"]["reason"])
     return chosen
+
+
+WAITING = "not heard: waiting for the owner"      # as ``owner_gate.WAITING``
 
 
 def deliverable(status: str, reason: str | None, unmet: list[str]) -> tuple[str, str | None]:
@@ -1271,8 +1405,12 @@ def rank(heard: dict) -> tuple:
 
 
 def listen_and_fix(best: dict, rebuild: Rebuilder, song_path: Path, work: Path, rep: dict, *, number: int | None,
-                   suffix: bool, listen: bool) -> tuple[dict, list]:
-    """Export and hear ``best``, rebuild on confirmed faults, and return ``(the attempt to deliver, all heard)``."""
+                   suffix: bool, listen: bool, built: Edit | None = None, owner_heard: bool = False,
+                   hear_rebuilds: bool = False) -> tuple[dict, list]:
+    """Export and hear ``best``, rebuild on confirmed faults, and return ``(the attempt to deliver, all heard)``. ``built``:
+    the edit the build first made (``best``'s when not given), which the owner may have heard; anything else is new audio,
+    and without ``hear_rebuilds`` nothing is rebuilt (``owner_gate``)."""
+    built = best["edit"] if built is None else built
     heard: list[dict] = []
     attempt, action = best, None
     for round_no in range(1, MAX_RELISTENS + 2):
@@ -1282,8 +1420,9 @@ def listen_and_fix(best: dict, rebuild: Rebuilder, song_path: Path, work: Path, 
                                                    song_audio=rebuild.song.mix)
             line.update(decision=out["name"], reason=f"true peak {out['true_peak_dbtp']} dBTP, trim {out['trim_db']} dB")
         with _stage(rep["trace"], f"ear:{attempt['label']}") as line:
+            blocked = owner_gate.refusal(owner_heard, new_audio=attempt["edit"] is not built, hear_rebuilds=hear_rebuilds)
             ear = (listen_once(out["path"], attempt["edit"], folder / "ear",
-                               vocal_track(rebuild.song, attempt["groove"], attempt["edit"], out["trim_db"])) if listen
+                               vocal_track(rebuild.song, attempt["groove"], attempt["edit"], out["trim_db"]), blocked) if listen
                    else {"status": "not_heard", "reason": "listening was switched off", "findings": [],
                          "switched_off": True})
             line.update(decision="internal_error" if ear.get("internal_error") else ear["status"],
@@ -1299,7 +1438,7 @@ def listen_and_fix(best: dict, rebuild: Rebuilder, song_path: Path, work: Path, 
         # what is delivered is judged on the MP3, not on the array before it
         attempt = {**attempt, "score": score(final)}
         heard.append({"attempt": attempt, "action": action, "out": out, "final": final, "ear": ear, "grid": measured})
-        if ear["status"] != "heard_faults" or round_no > MAX_RELISTENS:
+        if ear["status"] != "heard_faults" or round_no > MAX_RELISTENS or not hear_rebuilds:
             break
         step = rebuild.next(ear, attempt, round_no)
         if step is None:
@@ -1343,15 +1482,18 @@ def build_song(
     decide: bool = False,
     deck: bool = False,
     review: bool | dict = False,
+    owner_heard: bool = False,
+    hear_rebuilds: bool = False,
 ) -> dict:
     """``song_path`` + stems -> ``NN - Artist - Title.mp3`` and ``<stem>_qa.json`` in ``out_dir``. ``beats``:
     ``(beats_s, downbeats_s)`` to skip the tracker. ``debug``: each stage's audio as WAV in ``<stem>_debug/``.
     ``sections``: run ``song_map`` (it transcribes the vocal stem and sends title, artist and length to LRCLIB).
     ``decide``: let the ear choose between versions first (``decide.py``; off: not yet measured on whole builds). The report
     then also says ``deliver``: "ok", "ok_with_note" or "hold", with ``deliver_reason`` (``deliverable``).
+    ``owner_heard``, ``hear_rebuilds``: what may be sent to a listening model (``owner_gate``, DJAI-476). Without them no
+    audio leaves and the ear says "not heard: waiting for the owner".
     ``review``: a second role hears the version and may ask for another (``reviewer.py``; off: nothing of it is
-    measured). A dict is handed to ``reviewer.review_intro`` (``owner_heard``, without which nothing is sent, and
-    ``references``). Its account is ``rep["review"]``.
+    measured). A dict is handed to ``reviewer.review_intro`` (``references``). Its account is ``rep["review"]``.
     ``deck``: also save the song as a deck for the mixer (``groove_deck.save``) in ``<stem>_deck/``, named in ``rep["deck"]``.
     ``listen``: have ``ear_audit`` hear the MP3 (it has its own switch for whether anything may be sent).
     ``status``: ``ok`` (every check passed on the MP3 and the ear heard no fault), ``ok_with_issues`` (file written,
@@ -1384,6 +1526,7 @@ def build_song(
             sections,
             decide,
             deck,
+            {"owner_heard": owner_heard, "hear_rebuilds": hear_rebuilds},
             review,
         )
     except (
@@ -1418,6 +1561,7 @@ def _build(
     sections: bool,
     decide: bool,
     deck: bool,
+    gate: dict,
     review: bool | dict,
 ) -> None:
     trace, warnings = rep["trace"], rep["warnings"]
@@ -1467,11 +1611,13 @@ def _build(
     seed = zlib.crc32(song_path.stem.encode())
     best, tried, loop = best_edit(song, trace, n_bars=n_bars, seed=seed, debug=debug_dir)
     rebuild = Rebuilder(song, loop, tried, trace, seed, debug_dir)
+    built = best["edit"]                                 # what the owner may have heard: anything else is new audio
     if decide:
-        best = choose_by_ear(best, rebuild, rep)
+        best = choose_by_ear(best, rebuild, rep, **gate)
     if review:
-        best = _module("reviewer").review_intro(best, rebuild, rep, **(review if isinstance(review, dict) else {}))
-    chosen, heard = listen_and_fix(best, rebuild, song_path, work, rep, number=number, suffix=suffix, listen=listen)
+        best = _module("reviewer").review_intro(best, rebuild, rep, **gate, **(review if isinstance(review, dict) else {}))
+    chosen, heard = listen_and_fix(best, rebuild, song_path, work, rep, number=number, suffix=suffix, listen=listen,
+                                   built=built, **gate)
     attempt, out, ear = chosen["attempt"], chosen["out"], chosen["ear"]
     final = [*chosen["final"], drift]
     laid = attempt["laid"]
@@ -1546,7 +1692,7 @@ def _build(
     rep["status"] = "ok_with_issues" if failed else "ok"
     rep["reason"] = "; ".join(failed) or None
     if decide or review:
-        rep["deliver"], rep["deliver_reason"] = deliverable(rep["status"], rep["reason"], unmet)
+        rep["deliver"], rep["deliver_reason"] = deliverable(rep["status"], rep["reason"] or (WAITING if decide and not gate.get("owner_heard") else None), unmet)
     missing = song.report.get("words_missing")
     if missing:                                          # the file is written, but it is not a normal build
         rep.update(status="needs_words", reason="; ".join([missing, *failed]), deliver="hold", deliver_reason=missing)
