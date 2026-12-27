@@ -1049,6 +1049,33 @@ def test_the_melody_is_thinned_less_where_the_full_strength_costs_a_level_check(
     assert (amounts, out["laid"]) == (tried, kept)
 
 
+def test_a_thinning_asked_for_one_song_is_built_as_asked(monkeypatch):
+    calls = []
+
+    def finished(label, laid, amount, *rest, bands=None):
+        calls.append((amount, bands))
+        checks = [Check("intro_level", False, 1.0, 1.0, "")]          # the default would now step back; this does not
+        return {"laid": amount, "edit": None, "checks": checks, "score": groove_build.score(checks), "thinned": True}
+
+    monkeypatch.setattr(groove_build, "_finished", finished)
+    monkeypatch.setattr(groove_build, "lay_beat", lambda song, groove, trace: (groove, song))
+    asked = {"amount": 1.0, "bands": {1000: -6.0}}
+    out = groove_build._attempt("thin", lambda: None, "auto", None, [], 0, None, melody=asked)
+    assert calls == [(1.0, {1000: -6.0})] and out["melody"] == asked
+
+
+def test_the_rebuilder_thins_one_step_from_the_version_at_hand():
+    rebuild = groove_build.Rebuilder(None, None, [], [], 0, None)
+    now = {"groove": None, "shape": "auto", "level_db": 0.0, "room": {"amount": 0.6, "cuts_db": {"1000": -2}, "more": True}}
+    assert rebuild.plan("thin_melody_more", now)[3] == {"amount": 0.8}
+    assert rebuild.plan("thin_melody_less", now)[3] == {"amount": 0.4}
+    assert rebuild.plan("thin_melody_more", {**now, "room": {**now["room"], "more": False}}) is None
+    assert rebuild.plan("thin_melody_less", {**now, "room": {**now["room"], "cuts_db": None}}) is None
+    assert rebuild.plan("thin_melody_more", {**now, "room": None}) is None
+    thinned = {**now, "melody": {"amount": 1.0}}
+    assert rebuild.plan("level_up", thinned)[3] == {"amount": 1.0} and len(rebuild.plan("level_up", now)) == 3
+
+
 def test_the_report_does_not_say_heard_for_what_only_code_measured():
     assert groove_build.describe({"what": "a gap", "status": "measured only", "at_s": 1.0}) == "measured, not heard: a gap at 1.00 s"
     assert groove_build.describe({"what": "a gap", "status": "confirmed"}) == "heard: a gap"
