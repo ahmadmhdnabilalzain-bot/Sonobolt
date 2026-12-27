@@ -6,11 +6,12 @@ stages = ["effects", "intro", "mix"]
 symptoms = ["off_beat", "phrase_out_of_step", "switch_timing", "intro_end", "cut_phrase"]
 when = "A riser, sweep, roll, echo or reversed sound leads into a new section."
 unless = "An impact marks the arrival and starts on the one."
-do = "Let the effect take the last half bar or bar before the boundary, a riser up to three bars, and stop its last frame exactly on beat 1 of the new section. A high-passed echo tail may pass it by a moment."
+do = "Let the effect take the last half bar or bar before the boundary, a sweep two bars (DJAI-439), a riser up to three bars, and stop its last frame exactly on beat 1 of the new section. Only a high-passed echo tail is excepted (DJAI-378)."
 because = "The count into the next section stays clean; a tail across the one blurs where it starts."
 listen_for = "Tap the count: nothing of the build is still sounding when 1 arrives."
 basis = "owner"
-source = "DJAI-058, DJAI-467 and DJAI-378"
+source = "DJAI-058, DJAI-467, DJAI-439 and DJAI-378"
+own = "The exception for an impact that starts on the one."
 
 [[entry]]
 id = "effects.switch-needs-a-gesture"
@@ -30,7 +31,7 @@ id = "effects.audible-but-under"
 stages = ["effects", "intro", "mix"]
 symptoms = ["effect_too_loud", "effect_unmotivated", "dull"]
 when = "Setting the level of any sweep, riser or fill."
-unless = "No published dB figure exists for effect level; do not treat a project number as a standard."
+unless = ""
 do = "Keep it under the music as a whole, yet clearly poking through in its own band, also on a phone speaker. If it cannot be heard there, change its band or sound before raising it a lot."
 because = "Inaudible effects do nothing; an effect louder than the record reads as a fault in the sound system."
 listen_for = "Phone speaker, normal volume: you notice it, and the drums and voice still lead."
@@ -63,7 +64,7 @@ listen_for = "Does it sound like the record doing something, or like a second fi
 basis = "owner"
 source = "DJAI-257"
 cases = ["Rejected: scratch far louder than the beat, much white noise, popping, not blending with the music."]
-own = "To build the effect from the song, and to use his remark, made about a scratch, for other effects."
+own = "To build the effect from the song, and carrying his verdict on scratch demos over to any added sweep or sample, with the exception for a style riser."
 
 [[entry]]
 id = "effects.tune-the-pitched"
@@ -77,14 +78,14 @@ listen_for = "Hum the tonic over the effect's last beat."
 basis = "owner"
 source = "DJAI-287"
 cases = ["Rejected: a scratched kick that sounded off key."]
-own = "Leaving out the third and keeping the glide small."
+own = "Choosing the tonic or fifth (bass note when unsure), extending his remark on scratched kicks to other pitched effects, leaving out the third and keeping the glide small."
 
 [[entry]]
 id = "effects.riser-length"
 stages = ["effects", "intro"]
 symptoms = ["dull", "abrupt_change", "too_long", "intro_end"]
 when = "A riser leads an eight-bar intro into the song."
-unless = "A fast song (124 BPM or more) with a big lift: his later table gives a riser of 4 bars there."
+unless = "A fast song (124 BPM or more) with a big lift: take the longer form, from bar 6. An older table (DJAI-396) said 4 bars; DJAI-467 is newer."
 do = "Put the riser or sweep over bars 7 to 8, from bar 6 on some songs, and end it at the switch."
 because = "The rise announces the voice without taking over the intro."
 listen_for = "It should become noticeable late, and the listener should not be waiting for it to finish."
@@ -108,14 +109,14 @@ own = "The advice. The study compared parts of finished tracks and did not isola
 id = "effects.pumped-riser-and-pads"
 stages = ["effects", "mix", "intro"]
 symptoms = ["dull", "muddy", "sounds_artificial"]
-when = "A sustained layer or noise sweep sits over a steady kick, in a genre where pumping is normal."
-unless = "Genres and recordings from before or outside dance production, where pumping sounds pasted on. A long release also moves the felt timing of the pumped sound late."
+when = "A sustained layer sits over a steady kick, in a genre where pumping is normal."
+unless = "Genres and recordings from before or outside dance production."
 do = "Duck the layer from the kick and set the release for the swell you want: a longer release makes the swell come later. Duck less if the groove wobbles."
 because = "The dips leave the kick clear. In a study of the technique many producers seek exactly this slightly late swell."
-listen_for = "The kick is clear, and a late feel is one you meant."
+listen_for = "A longer release makes the pumped layer feel further behind the beat; keep that only if it helps the groove."
 basis = "practice"
 source = "https://www.mtosmt.org/issues/mto.20.26.2/mto.20.26.2.brovighanssen.html"
-own = "Noise sweeps, the limits by style, and ducking less."
+own = "The genre exception, tuning the release by ear and ducking less on a wobble."
 
 [[entry]]
 id = "effects.noise-sweep-not-stock"
@@ -128,7 +129,7 @@ because = "The plain opening-filter noise sweep has been heard so often that it 
 listen_for = "Solo it: could it be from any track? In the mix: does it follow the groove?"
 basis = "practice"
 source = "https://www.musicradar.com/tuition/tech/how-to-perfect-your-white-noise-sweeps-641615"
-own = "The remark on the phone and the exception."
+own = "That the plain sweep sounds like a preset, the remark on the phone, the quiet-sweep exception and the listening checks."
 
 [[entry]]
 id = "effects.filter-sweep-and-return"
@@ -154,7 +155,7 @@ because = "A delay in time with the song stays part of its rhythm."
 listen_for = "Each repeat falls on or between the hits on purpose, never as a flam."
 basis = "practice"
 source = "https://www.soundonsound.com/techniques/creating-using-custom-delay-effects"
-own = "The exception, the reason, and hearing flams as the fault."
+own = "The exception for very short delays, the reason and the listening check."
 
 [[entry]]
 id = "effects.echo-out-on-a-phrase-end"
@@ -181,7 +182,7 @@ because = "A full-range repeat competes with the dry sound and low mids pile up.
 listen_for = "The next line's first word is as clear as without the effect. No old word is still heard under it."
 basis = "practice"
 source = "https://www.soundonsound.com/techniques/six-practical-uses-delay"
-own = "Ending it before the next phrase, and the use for reverb. The page speaks of delay."
+own = "Ending it before the next phrase needs the space, the use for reverb, and the exception."
 
 [[entry]]
 id = "effects.reverse-into-the-one"
@@ -233,9 +234,9 @@ do = "Press stop in the last bar of a phrase and fit the run-down to the tempo: 
 because = "Dirk Duske uses it to close a song at the end of a phrase."
 listen_for = "The stop ends on or just before the next one, without a dead wait."
 basis = "practice"
-source = "https://www.bonedo.de/artikel/spinbacks-und-brake-effekte-im-dj-mix-richtig-einsetzen/"
-limit = "Closed (DJAI-521) at joins. In an intro a stop of one or two beats is allowed for slow songs with long bass (DJAI-396)."
-own = "The next downbeat, the exceptions, and not using it often."
+source = "https://www.bonedo.de/artikel/spinbacks-und-brake-effekte-im-dj-mix-richtig-einsetzen"
+limit = "Closed (DJAI-521) at joins. In an intro a stop of one or two beats is allowed for slow songs with long bass (DJAI-396; the length of one or two beats is from DJAI-378)."
+own = "All but the placement in the last bar of a phrase and fitting the run-down to the tempo: when to use it, the word caveat, the reuse limit, the next downbeat."
 
 [[entry]]
 id = "effects.spinback"
@@ -262,20 +263,20 @@ because = "The shortening loop builds tension and the release drops back in on t
 listen_for = "The release is exactly on the one and the last slices do not turn into a tone that clashes."
 basis = "practice"
 source = "https://www.digitaldjtips.com/?p=9118"
-own = "How long to stay on the tiny slices, that they can turn into a clashing tone, and that some genres do not build this way."
+own = "How long to stay on the tiny slices, that some genres do not build this way, and the check for a clashing tone."
 
 [[entry]]
 id = "effects.gate-the-sustained"
 stages = ["effects", "mix"]
 symptoms = ["dull", "uneven", "clicks"]
 when = "A held pad, chord or layered voices could be turned into rhythm for a bar or two."
-unless = "Percussive or sparse material, which gating only breaks; a lead line whose words would be chopped."
+unless = "Material that does not sustain: the pulses then come out uneven in level. A lead line whose words would be chopped."
 do = "Gate it in a rhythmic pattern locked to the grid, for example sixteenths, with short but not instant edges."
 because = "Sustained sounds chop into even pulses; instant edges click and long ones smear the pattern."
 listen_for = "Even pulses on the grid, no clicks."
 basis = "practice"
 source = "https://www.soundonsound.com/techniques/creating-rhythmic-gate-effects"
-own = "Sixteenths, the length and the exceptions."
+own = "Sixteenths, the length, and the warning about a lead line."
 
 [[entry]]
 id = "effects.match-the-era"
@@ -288,7 +289,7 @@ because = "Eighties records, for one, were built on layered, bright and gated re
 listen_for = "Does the effect sound as old as the record?"
 basis = "practice"
 source = "https://www.soundonsound.com/sound-advice/q-what-techniques-will-give-me-authentic-80s-sound"
-own = "The drum fill and leaving out modern sounds."
+own = "Applying the page to DJ effects and to organic styles, the club-remix exception, the drum fill, leaving out modern sounds and that they sound pasted on."
 limit = "The riser of the regular transition stays (DJAI-521); choose its colour to suit."
 
 [[entry]]
@@ -303,7 +304,7 @@ listen_for = "Mute it: if nothing is missed, it goes."
 basis = "practice"
 source = "https://www.digitaldjtips.com/rock-the-dancefloor/adding-eq-filters-and-effects/"
 limit = "An intro needs one audible move at the switch (DJAI-408); the regular transition has a riser and a small echo (DJAI-521)."
-own = "The exception for a big drop."
+own = "Naming the purpose, keeping exactly one, and the exception for a big drop."
 
 [[entry]]
 id = "effects.survive-the-phone"
@@ -323,11 +324,11 @@ stages = ["effects", "intro", "mix"]
 symptoms = ["effect_unmotivated", "dull", "voice_sudden"]
 when = "Choosing which effect leads into the song, once more than the regular riser is allowed."
 unless = "The first mixes: riser and echo at every join (DJAI-521). A named effect that turns out inaudible is swapped for the next one. No bare silence under a mute (DJAI-405)."
-do = "Look at the song; the first that fits wins. A pickup before the 1: mute the last beat under it. 124 BPM or faster with a big lift: a 4-bar riser with a snare roll, only with a sharp snare. House tempo with a smaller lift: a high-pass sweep over 2 beats. 85 to 115 BPM with long bass notes: take the bass out for two beats, or mute the last one. A voice at once at middle energy: a reversed swell. If the reading is unsure: a clean join."
+do = "Look at the song; the first that fits wins. A pickup before the 1: mute the last beat under it, with a fill. 124 BPM or faster with a big lift: a riser from bar 6 with a snare roll, only with a sharp snare, else a high-pass sweep. House tempo with a smaller lift: a high-pass sweep over the last 2 bars. 85 to 115 BPM with long bass notes: take the bass out for beats 3 to 4, with a mute only under a fill. A voice at once at middle energy: a reversed swell. If the reading is unsure: a high-pass sweep, a riser or reversed swell over the last beat, and the last-beat mute under that fill."
 because = "These are the owner's own picks by tempo, lift and how the voice comes in."
 listen_for = "Does the effect promise what the next bar delivers?"
 basis = "owner"
-source = "DJAI-396, DJAI-377, DJAI-405 and DJAI-521"
+source = "DJAI-396, DJAI-377, DJAI-405, DJAI-408, DJAI-439, DJAI-467 and DJAI-521"
 own = "To swap an effect that turns out inaudible."
 
 [[entry]]
