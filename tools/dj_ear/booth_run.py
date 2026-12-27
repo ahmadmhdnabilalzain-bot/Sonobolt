@@ -9,7 +9,10 @@ output: the best case for the checker. ``word_cut`` only looks where a deck leav
 of a song, so it is reported twice: as planted, and with a deck exit declared where the cut phrase ends (the fault's
 place given to the checker, a best case that says nothing about finding it).
 
-``flam`` is left out (see ``LEFT_OUT``), and each file is cut where its music ends.
+Every check runs on each file as it is (the two work-arounds of the first run went with the checker's fix).
+
+The checker's thresholds of 27 December 2026 were set on the odd-numbered files of seed 537, so that set no longer tests
+it; ``build --seed`` makes a fresh one that nobody has tuned on.
 """
 from __future__ import annotations
 
@@ -25,8 +28,6 @@ from djai.lean.booth import check
 
 from . import build, planted
 from .planted import RATE
-
-LEFT_OUT = "flam"          # it finds hundreds of kicks in a silent channel, so it failed all 40 clean files (27 Dec 2026)
 
 
 def plan_and_channels(spec: planted.Spec, got: dict, gain: float) -> tuple[dict, dict]:
@@ -54,9 +55,7 @@ def run_one(spec: planted.Spec, got: dict, gain: float, exit_s: float | None = N
     if exit_s is not None:
         plan["decks"][0]["to_bar"] = float(np.interp(exit_s * RATE, plan["bars"], np.arange(1, len(plan["bars"]) + 1)))
     x = build.master(planted.mix(got), gain)[0]
-    end = int(round((got["switch_s"] + planted.BODY_BARS * got["bar_s"]) * RATE))     # without the silent tail
-    x, channels = x[:end], {k: v[:end] for k, v in channels.items()}
-    checks = [c for c in check.check_mix(x, RATE, plan, channels) if c.name != LEFT_OUT]
+    checks = check.check_mix(x, RATE, plan, channels)
     if exit_s is not None:
         return ["word_cut"] if any(c.name == "word_cut" and c.judged and not c.passed for c in checks) else []
     return sorted(c.name for c in checks if c.judged and not c.passed)
