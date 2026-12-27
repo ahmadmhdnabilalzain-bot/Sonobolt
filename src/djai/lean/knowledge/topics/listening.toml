@@ -30,7 +30,7 @@ own = "All of it."
 id = "listening.headphone-glitch-pass"
 stages = ["intro", "mix", "mastering"]
 symptoms = ["clicks", "loop_seam", "cut_phrase", "stray_sound", "ending", "song_gaps"]
-when = "After the musical checks, on any file with cuts, loops or fades."
+when = "On any file with cuts, loops or fades."
 unless = ""
 do = "Listen on headphones for clicks, rough edits, pops, messy fades, clipping, and a wrong start or end."
 because = "Headphones bring out small glitches that a room covers."
@@ -75,7 +75,7 @@ because = "An international standard for listening tests fixes the loudness of i
 listen_for = "A preference that vanishes once the levels are equal was a level preference."
 basis = "judgement"
 source = "https://www.itu.int/dms_pubrec/itu-r/rec/bs/R-REC-BS.1116-3-201502-I!!PDF-E.pdf"
-own = "Doing the same with two versions, turning the louder one down, and the exception."
+own = "Applying it to our versions, turning the louder one down, the exception when level is judged and the listening check."
 
 [[entry]]
 id = "listening.switch-fast-for-small-differences"
@@ -84,11 +84,11 @@ symptoms = ["muddy", "harsh", "dull", "intro_bass", "sounds_artificial", "stray_
 when = "Two versions differ only slightly."
 unless = "Flow, build and phrase feel need the whole passage, not a flick between two."
 do = "Line the two up and switch between them at the same moment of the music, repeating a short passage (about 10 to 25 s)."
-because = "The standard calls long and medium-term memory for sound unreliable and asks for quick switching."
+because = "Long- and medium-term memory for sound is unreliable; small differences need the two side by side."
 listen_for = "A difference that you can find again after switching several times."
 basis = "standard"
 source = "https://www.itu.int/dms_pubrec/itu-r/rec/bs/R-REC-BS.1116-3-201502-I!!PDF-E.pdf"
-own = "Using a rule for laboratory tests in everyday work, and the exception."
+own = "Using a rule for laboratory tests in everyday work, the exception for flow and phrase feel, and the repeat test."
 
 [[entry]]
 id = "listening.test-the-hardest-place"
@@ -101,7 +101,7 @@ because = "The standard uses only critical material, which stresses what is test
 listen_for = "The join or switch heard with its run-up, not starting on it."
 basis = "standard"
 source = "https://www.itu.int/dms_pubrec/itu-r/rec/bs/R-REC-BS.1116-3-201502-I!!PDF-E.pdf"
-own = "Which places those are in a DJ file: joins, the bar before the switch, the run-up. Also the one full run."
+own = "Which places those are in a DJ file: joins, the bar before the switch, the run-up; and that this does not replace one full run."
 
 [[entry]]
 id = "listening.same-passage-against-reference"
@@ -151,7 +151,7 @@ because = "An edit nearly always sounds fine alone; what it is for only happens 
 listen_for = "Flams that grow, two basses, two tunes rubbing, a change landing off the other record's phrase."
 basis = "vendor"
 source = "https://djlearn.de/en/making-dj-edits"
-own = "The exception, and the faults to listen for beyond an intro that is too short and a grid that slips."
+own = "The exception for an edit only played from silence, and listening for flams, two basses and clashing tunes."
 
 [[entry]]
 id = "listening.bounce-then-list"
@@ -189,7 +189,7 @@ because = "In a listening test of student and teacher mixes, 13 of 16 engineers 
 listen_for = "A verdict that changes when the judge does not know which one was worked on."
 basis = "judgement"
 source = "DJAI-527 and https://joshreiss.github.io/documents/2015/DeMan%20Reiss%20-%20AES138.pdf"
-own = "Not telling the reviewer which version is new."
+own = "That the reviewer is not told which version is new, and the listening test."
 
 [[entry]]
 id = "listening.phone-approval-scope"
@@ -209,8 +209,8 @@ stages = ["set", "intro", "mix"]
 symptoms = ["dull", "uneven", "sounds_artificial"]
 when = "Every check passes, or a rule and the ear disagree."
 unless = "A hard limit is broken: tempo, grid, level, clicks, a voice cut or doubled. No ear overrules those."
-do = "Treat the rules as the floor. For each song make several different candidates, weigh their facts, name what bothers, compare, and choose: nobody else will. A verdict on one song teaches about its situation; it does not become a rule for all songs."
-because = "The owner: songs cannot share one general rule for how their loop is made, and a rule fixed from one song spoils another. That narrows his older word that every correction becomes a rule: a verdict becomes knowledge with its context, not code. He no longer hears each file, so the choice is the agent's."
+do = "Treat the rules as the floor. For each song make several different candidates, weigh their facts, name what bothers, compare, and choose: the agent chooses and the reviewer challenges. A verdict on one song teaches about its situation; it does not become a rule for all songs."
+because = "The owner: songs cannot share one general rule for how their loop is made, and a rule fixed from one song spoils another. For how a song is built this is his latest word; a technical fault is still fixed by a general limit or check (DJAI-533, DJAI-407). He no longer hears each file, so the choice is the agent's."
 listen_for = "Would you play this version, not only pass it?"
 basis = "owner"
 source = "DJAI-512, DJAI-533, DJAI-536, DJAI-510, DJAI-407 and DJAI-004"
@@ -240,4 +240,5 @@ because = "Working DJs praise choice, programming and reading the room above tec
 listen_for = "Tell someone about the set in one sentence. Is it about the songs?"
 basis = "practice"
 source = "https://www.attackmagazine.com/features/long-read/what-makes-a-great-dj/ and https://www.digitaldjtips.com/what-separates-good-from-great-djs/"
-own = "What to do about it, and the question what people would talk about."
+own = "The question itself, asking it of the whole set only, not adding effects, and the one-sentence test. The sources say that selection comes before technique."
+limit = "The songs are the customer's (DJAI-539): only order, intro, join and effects can change."
