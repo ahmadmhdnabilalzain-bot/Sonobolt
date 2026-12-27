@@ -12,7 +12,7 @@ from djai.lean.booth import check_score, engine  # noqa: E402
 A = {"id": "a", "song": "01", "from": 1, "at": 1, "bars": 8,
      "moves": {"bass": [[7, 0], [7, -60]], "voice": [[4, 0], [5, -60]]}}              # the voice fades; a jump would cut it
 B = {"id": "b", "song": "02", "from": 1, "at": 5, "bars": 8,
-     "moves": {"bass": [[5, -60], [7, -60], [7, 0]], "voice": [[5, -60], [9, -60], [9, 0]]}}
+     "moves": {"bass": [[5, -60], [7, -60], [7, 0]], "voice": [[5, -60], [8, -60], [9, 0]]}}
 
 
 @pytest.fixture(scope="module")
@@ -120,7 +120,8 @@ def test_two_plays_that_carry_one_record_on_cut_nothing(songs, cache):
     score = {"bars": 8, "tempo": [[1, 120]], "plays": [{"id": "a", "song": "01", "from": 1, "at": 1, "bars": 4},
                                                        {"id": "b", "song": "01", "from": 5, "at": 5, "bars": 4}]}
     frames = [int(k * 2 * 44100) for k in range(9)]
-    assert check_score.cut_words(score, songs, frames, frames[-1], {"1": score["plays"]})[1:-1] == []
+    cut, _ = check_score.cut_words(score, songs, frames, frames[-1], {"1": score["plays"]})
+    assert [f for _, f in cut if 0 < f < frames[-1]] == []
 
 
 def test_a_gate_a_brake_and_a_shot_are_not_faults_of_the_mix(songs, cache):
@@ -130,8 +131,40 @@ def test_a_gate_a_brake_and_a_shot_are_not_faults_of_the_mix(songs, cache):
              "shots": [{"song": "01", "part": "drums", "from": 1, "beats": 8, "at": [9]}]}
     rendered = engine.render(score, songs, cache=cache)
     plan, _ = check_score.plan_of(score, songs, rendered)
-    own, hits, voice = check_score.own_and_hits(score, songs, plan["bars"], len(rendered.audio))
+    own, hits = check_score.own_and_hits(score, songs, plan["bars"], len(rendered.audio))
     assert plan["chops"] == [[3, 5.0]] and own[plan["bars"][8]:plan["bars"][9]].any()
     assert not [h for h in hits[0] if plan["bars"][2] <= h < plan["bars"][4] or h >= plan["bars"][7]]
     found = {c.name: c for c in check_score.check_score(score, songs, rendered, cache=cache)}
     assert found["hole"].passed, found["hole"].why
+
+
+def _words(songs, cache, moves, words, **play):
+    score = {"bars": 8, "tempo": [[1, 120]], "plays": [{"id": "a", "song": "01", "from": 1, "at": 1, "bars": 8,
+                                                        "moves": moves, **play}]}
+    rendered = engine.render(score, songs, cache=cache)
+    return {c.name: c for c in check_score.check_score(score, songs, rendered, cache=cache, words={"01": words})}
+
+
+MUTE = {"voice": [[4, 0], [4, -60]]}                     # 6.0 s into the song at 120 BPM
+
+
+@pytest.mark.parametrize("words, lines, word_cut, line_cut", [
+    ([(5.8, 6.3)], [(5.0, 6.6)], False, True),                                  # inside a word
+    ([(5.0, 5.9), (6.1, 6.6)], [(5.0, 6.6)], True, False),                      # between two words of one line
+    ([(4.0, 5.0), (7.0, 7.5)], [(4.0, 5.0), (7.0, 7.5)], True, True)])                      # between lines
+def test_the_word_times_say_whether_a_mute_cuts_a_word_or_a_line(songs, cache, words, lines, word_cut, line_cut):
+    found = _words(songs, cache, MUTE, {"words": words, "lines": lines})
+    assert found["line_cut"].advisory and found["line_cut"].passed is line_cut
+    if not word_cut:
+        assert not found["word_cut"].passed
+
+
+def test_a_fade_over_a_bar_and_a_meant_chop_are_not_cut_words(songs, cache):
+    inside = {"words": [(5.8, 6.3)], "lines": []}
+    frames = [int(k * 2 * 44100) for k in range(9)]
+    for play, count in (({"moves": MUTE}, 1), ({"moves": {"voice": [[3.5, 0], [4.5, -60]]}}, 0),
+                        ({"moves": MUTE, "gate": {"at": 3.75, "beats": 2, "every": 0.5, "open": 0.5}}, 0)):
+        one = {"id": "a", "song": "01", "from": 1, "at": 1, "bars": 8, **play}
+        score = {"bars": 8, "tempo": [[1, 120]], "plays": [one]}
+        cut, _ = check_score.cut_words(score, songs, frames, frames[-1], {"1": [one]}, {"01": inside})
+        assert len(cut) == count, play

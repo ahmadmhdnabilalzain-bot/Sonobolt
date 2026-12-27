@@ -78,6 +78,22 @@ def _previous(out: Path) -> str | None:
         return None
 
 
+def word_times(songs_dir: Path, songs) -> dict:
+    """``{song: {"words", "lines"}}`` in seconds, for every song that has ``words.json``; lines from its sections file."""
+    out = {}
+    for no in songs:
+        try:
+            words = sections.words_of(songs_dir / no)
+            read = sections.read(songs_dir / no) if words else None
+        except (OSError, ValueError, KeyError):
+            continue
+        if words:
+            out[no] = {"words": [(float(w["start"]), float(w["end"])) for w in words],
+                       "lines": [(float(x["start_s"]), float(x["end_s"])) for s in (read or {}).get("sections", [])
+                                 for x in s["lines"]]}
+    return out
+
+
 def _faults(receipt: dict) -> list[str]:
     """Every finding of one receipt that did not pass, in words."""
     if receipt.get("refused"):
@@ -140,7 +156,7 @@ def run(score: dict, songs_dir: str | Path, out: str | Path) -> int:
         (out / "mix.cue").write_text(cue_sheet(score, next(iter(songs.values())).rate), encoding="utf-8")
         receipt.update(did=score, differs=said, scratches=rendered.receipts,
                        version=hashlib.sha1(rendered.audio.tobytes()).hexdigest()[:12])
-        checks = check_score.check_score(score, songs, rendered, cache=out / "cache")
+        checks = check_score.check_score(score, songs, rendered, cache=out / "cache", words=word_times(songs_dir, songs))
         receipt["measured"] = [asdict(c) for c in (*checks, mp3)]
         status = NEEDS_ATTENTION if any(_faults(r) for r in (receipt, *rendered.receipts)) else 0
     (out / "receipt.json").write_text(json.dumps(receipt, indent=1, default=float), encoding="utf-8")

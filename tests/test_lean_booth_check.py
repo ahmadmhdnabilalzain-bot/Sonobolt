@@ -177,8 +177,9 @@ def test_a_voice_stopped_anywhere_is_cut_unless_its_song_stops_there_or_it_is_ch
     at = int(4.3 * BAR)                                          # in the middle of deck 1, no exit near
     channels["1.vocals"][at:at + BAR] = 0
     assert _one("word_cut", mix, plan, channels).at_s == pytest.approx(at / RATE, abs=0.02)
-    own = channels["1.vocals"] + channels["2.vocals"]            # the song's voice does the same
+    own = {"1": channels["1.vocals"], "2": channels["2.vocals"]}          # the song's voice does the same
     assert _one("word_cut", mix, {**plan, "own_voice": own}, channels).passed
+    assert _one("word_cut", mix, {**plan, "meant": [[5, 6.5]]}, channels).passed
     assert _one("word_cut", mix, {**plan, "chops": [[5, 6.5]]}, channels).passed
 
 
@@ -195,3 +196,19 @@ def test_silence_after_the_last_bar_line_is_not_part_of_the_mix():
     channels = {k: np.concatenate((v, tail[:, 0])) for k, v in channels.items()}
     for name in ("hole", "level_jump"):
         assert _one(name, mix, plan, channels).passed
+
+
+def test_the_last_tenth_of_a_second_of_a_note_is_cut_only_against_the_songs_own_voice():
+    mix, plan, channels = _mix()
+    own = {"1": channels["1.vocals"].copy(), "2": channels["2.vocals"]}
+    note = int(4 * BAR)
+    decay = np.ones(N, np.float32)                                    # a word that dies away over its last 0.3 s
+    decay[note - int(0.3 * RATE):note] = np.linspace(1, 0.08, int(0.3 * RATE))
+    decay[note:note + BAR] = 0
+    own["1"] *= decay
+    short = decay.copy()
+    short[note - int(0.1 * RATE):note] = 0                            # the deck loses the last 100 ms
+    channels["1.vocals"] = channels["1.vocals"] * short
+    assert _one("word_cut", mix, {**plan, "own_voice": own}, channels).passed is False
+    channels["1.vocals"] = own["1"]
+    assert _one("word_cut", mix, {**plan, "own_voice": own}, channels).passed
