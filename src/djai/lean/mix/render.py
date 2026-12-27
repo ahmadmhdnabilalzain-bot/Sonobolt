@@ -227,7 +227,8 @@ def warp_deck(st: RenderState, i: int) -> DeckPass:
         if not cuts[i - 1] and d.intro_other is not None and first + ov_in <= cue_bar(d):
             io = np.asarray(d.intro_other[:src_b[ov_in]], np.float32)   # the melody, native frames
     src_mix = d.mix
-    if kr is not None and kr["hard"] and io is not None:
+    # a groove deck's melody is never pulled out whole: it keeps ``tame_melody``'s band-by-band dip (DJAI-505, 113)
+    if kr is not None and kr["hard"] and io is not None and d.info.get("style") != "groove":
         # clashing keys: the intro under the outgoing song is drums + bass; its OTHER
         # (harmony) is pulled down until the body starts on the one. On the native
         # frames, before the warp: Rubber Band is not linear, a stretched stem does

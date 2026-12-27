@@ -205,6 +205,8 @@ def song(tmp_path):
 
 def _run(song, tmp_path, **kw):
     path, stems = song
+    kw.setdefault("owner_heard", True)          # synthetic audio and a fake ear; closed is in test_lean_owner_gate
+    kw.setdefault("hear_rebuilds", True)
     return groove_build.build_song(
         path,
         stems,
@@ -289,11 +291,32 @@ def test_the_deciding_step_swaps_a_version_a_dj_would_refuse(stubs, song, tmp_pa
         plays, problems = next(said)
         return decide.opinion({"play_it": plays, "problems": problems, "bars": ["1: drums"]})
 
+    def rank(question):
+        raise decide.NotHeard("no credit")                           # the fixed table then picks
+
+    def compare(one, two):                                           # the new version wins in both orders
+        heard.append(f"{one['label']}|{two['label']}")
+        return decide.Choice("2" if one["label"] == "first" else "1")
+
     monkeypatch.setattr(groove_build, "hear_edit", hear)
-    rep = _run(song, tmp_path, decide=True)
-    assert heard == ["first", "decide1_try_next_window"] == [s["version"] for s in rep["decision"]["steps"]]
-    assert (rep["chosen"], rep["decision"]["outcome"], rep["status"]) == (heard[1], "replaced", "ok")
-    assert "decision" not in _run(song, tmp_path)                    # off unless asked
+    monkeypatch.setattr(groove_build, "rank_actions", rank)
+    monkeypatch.setattr(groove_build, "compare_edits", compare)
+    waiting = _run(song, tmp_path, decide=True, owner_heard=False, hear_rebuilds=False)    # no audio goes out
+    assert heard == [] and waiting["decision"]["outcome"] == "not_heard" and waiting["chosen"] == "first"
+    assert "waiting for the owner" in waiting["decision"]["reason"]
+    assert (waiting["deliver"], waiting["deliver_reason"]) == ("ok_with_note", "not heard: waiting for the owner")
+    report = _run(song, tmp_path, decide=True, hear_rebuilds=False)   # his build is heard, no new version of it
+    assert heard == ["first"] and report["decision"]["outcome"] == "undecided" and report["chosen"] == "first"
+    assert "new versions wait for the owner" in report["decision"]["reason"]
+    heard.clear()
+    said = iter([(False, [{"bar": 2, "severity": 5, "kind": "cut_phrase", "what": "cut"}]), (True, [])])
+    rep = _run(song, tmp_path, decide=True, owner_heard=True, hear_rebuilds=True)
+    assert heard == ["first", "first|decide1_try_next_window", "decide1_try_next_window|first"]
+    assert ["first", "decide1_try_next_window"] == [s["version"] for s in rep["decision"]["steps"]]
+    assert (rep["chosen"], rep["decision"]["outcome"], rep["status"]) == ("decide1_try_next_window", "replaced", "ok")
+    assert rep["deliver"] == "ok" and rep["decision"]["ranking"]["source"] == "table"
+    plain = _run(song, tmp_path)
+    assert not {"decision", "deliver", "deliver_reason"} & set(plain)  # off unless asked
 
 
 def test_the_ear_is_sent_the_intro_and_four_bars_and_a_refused_call_is_not_an_opinion(monkeypatch):
@@ -1035,6 +1058,33 @@ def test_the_melody_is_thinned_less_where_the_full_strength_costs_a_level_check(
     monkeypatch.setattr(groove_build, "lay_beat", lambda song, groove, trace: (groove, song))
     out = groove_build._attempt("first", lambda: None, "auto", None, [], 0, None)
     assert (amounts, out["laid"]) == (tried, kept)
+
+
+def test_a_thinning_asked_for_one_song_is_built_as_asked(monkeypatch):
+    calls = []
+
+    def finished(label, laid, amount, *rest, bands=None):
+        calls.append((amount, bands))
+        checks = [Check("intro_level", False, 1.0, 1.0, "")]          # the default would now step back; this does not
+        return {"laid": amount, "edit": None, "checks": checks, "score": groove_build.score(checks), "thinned": True}
+
+    monkeypatch.setattr(groove_build, "_finished", finished)
+    monkeypatch.setattr(groove_build, "lay_beat", lambda song, groove, trace: (groove, song))
+    asked = {"amount": 1.0, "bands": {1000: -6.0}}
+    out = groove_build._attempt("thin", lambda: None, "auto", None, [], 0, None, melody=asked)
+    assert calls == [(1.0, {1000: -6.0})] and out["melody"] == asked
+
+
+def test_the_rebuilder_thins_one_step_from_the_version_at_hand():
+    rebuild = groove_build.Rebuilder(None, None, [], [], 0, None)
+    now = {"groove": None, "shape": "auto", "level_db": 0.0, "room": {"amount": 0.6, "cuts_db": {"1000": -2}, "more": True}}
+    assert rebuild.plan("thin_melody_more", now)[3] == {"amount": 0.8}
+    assert rebuild.plan("thin_melody_less", now)[3] == {"amount": 0.4}
+    assert rebuild.plan("thin_melody_more", {**now, "room": {**now["room"], "more": False}}) is None
+    assert rebuild.plan("thin_melody_less", {**now, "room": {**now["room"], "cuts_db": None}}) is None
+    assert rebuild.plan("thin_melody_more", {**now, "room": None}) is None
+    thinned = {**now, "melody": {"amount": 1.0}}
+    assert rebuild.plan("level_up", thinned)[3] == {"amount": 1.0} and len(rebuild.plan("level_up", now)) == 3
 
 
 def test_the_report_does_not_say_heard_for_what_only_code_measured():

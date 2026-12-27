@@ -152,7 +152,7 @@ def _intro_fader(st: RenderState, dk: DeckPass, idx: np.ndarray) -> None:
     d, first, length, local, o0, m, u_in = dk.d, dk.first, dk.length, dk.local, dk.o0, dk.m, dk.u_in
     overlap, rate, prev_tail = dk.ov_in, st.rate, st.prev_tail
     ride, ride_lo, low_gain = dk.ride, dk.ride_lo, dk.low_gain
-    late = dk.shape_in.bass_late
+    late, gradual = dk.shape_in.bass_late, dk.shape_in.bass_gradual
     bar4, bar6 = local[u_in["k4"]], local[u_in["k6"]]
     # DJAI-055: fader fully up from bar 1 (1-beat fade-in only to avoid a
     # click); bass knob at minimum (BASS_KNOB_MIN_DB) for bars 1-4, then turned
@@ -168,6 +168,8 @@ def _intro_fader(st: RenderState, dk: DeckPass, idx: np.ndarray) -> None:
     dov = d.info.get("overrides") or {}
     floor_db = float(dov.get("bass_min_db", BASS_LATE_DB if late else BASS_KNOB_MIN_DB))
     kmin = 10 ** (floor_db / 20)
+    if gradual:      # the bass as it averages over the bars the fader is judged on (the first half of the crossfade)
+        kmin = float(np.sqrt(0.5 - 1.0 / np.pi))
     trim_in = 10 ** (d.trim_db / 20)
     # stereo power, as the critic hears it (deck_envelopes): a mono fold-down
     # under-reads a wide outgoing chorus against a centred drums+bass intro bed
@@ -225,7 +227,10 @@ def _intro_fader(st: RenderState, dk: DeckPass, idx: np.ndarray) -> None:
     hb = int(local[overlap]) - beat_in // 2
     x = np.clip((idx - hb) / max(1, beat_in // 2), 0, 1) if late else np.clip((idx - bar4) / max(1, bar6 - bar4), 0, 1)
     knob_db = floor_db * (1 - smoothstep(x))
-    low_gain *= (10 ** (knob_db / 20)).astype(np.float32)
+    if gradual:      # up over the whole overlap, full on the one; equal power against ``_outgoing_release``
+        low_gain *= np.sin(0.5 * np.pi * np.clip(idx / max(1, local[overlap]), 0, 1)).astype(np.float32)
+    else:
+        low_gain *= (10 ** (knob_db / 20)).astype(np.float32)
     dk.ride, dk.ride_lo, dk.intro_limit = ride, ride_lo, intro_limit
 
 
@@ -242,6 +247,8 @@ def _outgoing_release(st: RenderState, dk: DeckPass, idx: np.ndarray) -> None:
     a, b = local[s0 + u_out["k4"]], local[s0 + u_out["k6"]]
     if shape.low_out_bars:          # gone this many native bars before it leaves, over up to 2 bars
         a, b = local[max(s0, n - (shape.low_out_bars + 2) * u_out["out"])], local[n - shape.low_out_bars * u_out["out"]]
+    if shape.bass_gradual:          # down over the whole overlap, gone on the one
+        a, b = local[s0], local[n]
     knob_out = (a, b)
     low_gain *= np.cos(0.5 * np.pi * np.clip((idx - a) / max(1, b - a), 0, 1)).astype(np.float32)
     e = local[n]

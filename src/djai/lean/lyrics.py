@@ -10,12 +10,34 @@ vocal-level gate reduce, not remove, this).
 from __future__ import annotations
 
 import re
+import time
 import unicodedata
 
 import numpy as np
 
 
 DRAW_SEED = 0
+MODEL_TRIES, MODEL_WAIT_S = 3, 2.0      # a broken model download is tried this often, waiting longer each time
+
+
+def load_model(model_size: str):
+    """The speech model, from the cache when it is there (no network at all), else downloaded. A download that breaks
+    is tried again; the last error is raised."""
+    from faster_whisper import WhisperModel     # deferred: faster_whisper is heavy, only transcription needs it
+
+    def load(**kw):
+        return WhisperModel(model_size, device="cpu", compute_type="int8", **kw)
+
+    try:
+        return load(local_files_only=True)
+    except Exception:                           # not cached, or cached in part: the hub has to be asked
+        pass
+    for attempt in range(1, MODEL_TRIES):
+        try:
+            return load()
+        except Exception:
+            time.sleep(MODEL_WAIT_S * attempt)
+    return load()
 
 
 def transcribe(vocals_path: str, model_size: str = "large-v3-turbo", language: str | None = None,
@@ -28,14 +50,13 @@ def transcribe(vocals_path: str, model_size: str = "large-v3-turbo", language: s
     A window the model is unsure of is decoded again by random draws. The draws start from ``DRAW_SEED``, so the same
     audio gives the same words on the same kind of processor."""
     import ctranslate2     # deferred with faster_whisper, which runs on it
-    from faster_whisper import WhisperModel     # deferred: faster_whisper is heavy, only transcription needs it
 
     from .audio_io import load     # deferred: audio_io imports soundfile; the text helpers here are used by light modules
 
     rate = 16000
     audio = load(vocals_path, rate=rate).mean(axis=1).astype(np.float32)
     ctranslate2.set_random_seed(DRAW_SEED)     # before the model: its worker reads the seed when it starts
-    model = WhisperModel(model_size, device="cpu", compute_type="int8")
+    model = load_model(model_size)
     if language is None:
         language = detect_language(model, audio)
     total = len(audio) / rate

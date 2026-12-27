@@ -1,0 +1,157 @@
+"""The score: what the DJ writes to play the booth. ``check`` refuses what cannot be played, in words he can act on.
+
+::
+
+    {"bars": 96,                                  # length of the mix in bars
+     "tempo": [[1, 122], [33, 122], [41, 126]],   # [mix bar, BPM]; straight line between points, a jump = two points on one bar
+     "plays": [{
+        "id": "a1", "song": "02",
+        "from": 17, "at": 1, "bars": 16,          # song bar 17 starts on mix bar 1 and plays for 16 mix bars
+        "loop": 4,                                # optional: repeat the first 4 mix bars of it (0.25 = one beat)
+        "key": -1,                                # optional: semitones, -3 to 3 (drums keep their pitch)
+        "time": 1,                                # optional: mix bars per song bar: 1, 2 (song in half time) or 0.5
+        "reverse": false,
+        "echo_beats": 0.75,                       # optional: spacing of its echo
+        "moves": {"drums": [[1, -60], [5, 0]], "level": [[13, 0], [17, -60]]}}],
+     "scratches": [{"at": 15, "song": "02", "part": "voice", "cue_bar": 21.5, "level": 0, "spec": {...}}],   # see turntable
+     "effects": [{"at": 17, "kind": "uplifter", "beats": 8, "level": -6}],
+     "stops": [[16.75, 17]]}                    # optional: where he means the music to stop or fall, at most 2 bars each
+
+``moves``: control -> [[mix bar, value], ...]. Straight line between points, held before the first and after the last; two
+points on one bar are a jump. Controls: drums, bass, voice, melody, level, low, mid, high in dB (0 = as the song is, -60 =
+off, at most +6); hp and lp in Hz (hp cuts what is below, lp what is above); echo and reverb = how much is sent, in dB.
+"""
+from __future__ import annotations
+
+import numpy as np
+
+from ..daw.timeline import TempoMap
+from ..stretch import VARISPEED_MAX
+from .song import BEATS, PARTS, DeckSong
+
+OFF = -60.0
+DB = (*PARTS, "level", "low", "mid", "high", "echo", "reverb")
+HZ = {"hp": (20.0, 8000.0), "lp": (120.0, 20000.0)}
+MAX_DB, MAX_KEY = 6.0, 3
+STRETCH_SAY, STRETCH_MAX = 0.08, 0.16       # over the first he is told, over the second it is refused (a choice, not a source)
+PITCH_SAY = 0.005                           # under stretch.VARISPEED_MAX the pitch follows the tempo; from here on he is told
+MAX_STOP = 2.0                              # bars
+KINDS = ("uplifter", "whoosh", "reverse_swell", "tonal_riser", "combo", "sucker", "roll", "downlifter")
+KEYS = {"id", "song", "from", "at", "bars", "loop", "key", "time", "reverse", "echo_beats", "moves", "why"}
+
+
+def tempo_map(score: dict, rate: int) -> TempoMap:
+    """Beat times of the whole mix; the tempo of a beat is read at its start."""
+    pts = [(float(b), float(v)) for b, v in score["tempo"]]
+    places = 1 + np.arange(int(np.ceil(score["bars"])) * BEATS + BEATS) / BEATS
+    bpm = [_line(pts, b) for b in places]
+    return TempoMap(np.concatenate(([0.0], np.cumsum(60.0 / np.asarray(bpm)))), BEATS, rate)
+
+
+def _line(pts: list[tuple[float, float]], b: float) -> float:
+    """Value at ``b``: a straight line between points; on a jump the later value counts."""
+    before = [p for p in pts if p[0] <= b + 1e-9]
+    after = [p for p in pts if p[0] > b + 1e-9]
+    if not before:
+        return pts[0][1]
+    if not after:
+        return before[-1][1]
+    (b0, v0), (b1, v1) = before[-1], after[0]
+    return v0 + (v1 - v0) * (b - b0) / (b1 - b0)
+
+
+def frame(tempo: TempoMap, bar: float) -> int:
+    """Frame of a place in the mix, bars counted from 1."""
+    return int(round(float(tempo.beat_to_seconds((bar - 1) * BEATS)) * tempo.rate))
+
+
+def stretch_of(play: dict, song: DeckSong, tempo: TempoMap) -> tuple[float, float]:
+    """Smallest and largest speed of the song in this play against its own tempo (1.03 = 3 % faster)."""
+    beats = np.arange(max(1, int(np.ceil(play["bars"] * BEATS)))) + (play["at"] - 1) * BEATS
+    length = np.diff(np.asarray(tempo.beat_to_seconds(np.append(beats, beats[-1] + 1)), float))
+    speed = 60.0 / length / song.bpm / float(play.get("time", 1))
+    return float(speed.min()), float(speed.max())
+
+
+def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[list[str], list[str]]:
+    """``(refused, said)``: what cannot be played, and what plays but he should know."""
+    bad, say = [], []
+    try:
+        bars, pts = float(score["bars"]), score["tempo"]
+        assert bars > 0 and pts and all(len(p) == 2 and 50 <= float(p[1]) <= 200 for p in pts)
+        assert all(a[0] <= b[0] for a, b in zip(pts, pts[1:]))
+    except (KeyError, TypeError, ValueError, AssertionError):
+        return ["the score needs bars, and tempo as [[bar, BPM], ...] in order, 50 to 200 BPM"], []
+    tempo, seen = tempo_map(score, rate), set()
+    for k, p in enumerate(score.get("plays", [])):
+        name = f"play {p.get('id', k + 1)}"
+        try:
+            if p["id"] in seen:
+                bad.append(f"{name}: the id is used twice")
+            seen.add(p["id"])
+            if extra := set(p) - KEYS:
+                bad.append(f"{name}: unknown {sorted(extra)}")
+            song = songs.get(p["song"])
+            if song is None:
+                bad.append(f"{name}: no song {p['song']}")
+                continue
+            at, n, start, time = float(p["at"]), float(p["bars"]), float(p["from"]), float(p.get("time", 1))
+            loop = float(p.get("loop") or 0)
+            if n <= 0 or at < 1 or at + n > bars + 1 + 1e-6:
+                bad.append(f"{name}: bars {at:g} to {at + n:g} do not fit in a mix of {bars:g} bars")
+                continue
+            if time not in (0.5, 1, 2):
+                bad.append(f"{name}: time is 0.5, 1 or 2")
+                continue
+            if loop and (loop < 0.0625 or loop > n):
+                bad.append(f"{name}: a loop is 0.0625 bars (a 16th) or longer and not longer than the play")
+            end = start + (loop or n) / time
+            if start < 0 or end > song.bars + 1 + 1e-6:
+                bad.append(f"{name}: song {p['song']} has bars 1 to {song.bars}; this asks for {start:g} to {end:g}")
+            if abs(float(p.get("key") or 0)) > MAX_KEY:
+                bad.append(f"{name}: key moves at most {MAX_KEY} semitones")
+            lo, hi = stretch_of(p, song, tempo)
+            worst = max(hi - 1, 1 - lo)
+            if worst > STRETCH_MAX:
+                bad.append(f"{name}: song {p['song']} ({song.bpm:g} BPM) would play at {lo:.2f} to {hi:.2f} times its speed; "
+                           f"the limit is {1 - STRETCH_MAX:.2f} to {1 + STRETCH_MAX:.2f}")
+            elif worst > STRETCH_SAY:
+                say.append(f"{name}: song {p['song']} plays at {lo:.2f} to {hi:.2f} times its speed; voices may sound worked on")
+            elif PITCH_SAY < worst <= VARISPEED_MAX and not p.get("key"):
+                say.append(f"{name}: so close to its own tempo the song is played like a record, so its pitch moves too: up to "
+                           f"{1200 * np.log2(1 + worst):.0f} hundredths of a semitone")
+            bad += [f"{name}: {m}" for m in _moves(p.get("moves") or {}, at, n)]
+        except (KeyError, TypeError, ValueError) as exc:
+            bad.append(f"{name}: {type(exc).__name__} {exc}")
+    for e in score.get("effects", []):
+        if e.get("kind") not in KINDS or not 0 < float(e.get("beats", 0)) <= 64 or not 1 <= float(e.get("at", 0)) <= bars + 1:
+            bad.append(f"effect at {e.get('at')}: kind is one of {', '.join(KINDS)}; beats 1 to 64; at inside the mix")
+    for s in score.get("scratches", []):
+        if s.get("song") not in songs or s.get("part") not in PARTS or not {"at", "cue_bar", "spec"} <= set(s):
+            bad.append(f"scratch at {s.get('at')}: needs at, song, part ({', '.join(PARTS)}), cue_bar and spec")
+    for stop in score.get("stops", []):
+        try:
+            a, b = (float(v) for v in stop)
+            ok = 1 <= a < b <= bars + 1 and b - a <= MAX_STOP
+        except (TypeError, ValueError):
+            ok = False
+        if not ok:
+            bad.append(f"stop {stop}: [from bar, to bar] inside the mix, at most {MAX_STOP:g} bars")
+    return bad, say
+
+
+def _moves(moves: dict, at: float, n: float) -> list[str]:
+    out = []
+    for control, pts in moves.items():
+        if control not in DB and control not in HZ:
+            out.append(f"no control '{control}'; there are {', '.join((*DB, *HZ))}")
+            continue
+        if not pts or any(len(p) != 2 for p in pts) or any(a[0] > b[0] for a, b in zip(pts, pts[1:])):
+            out.append(f"{control}: points are [[bar, value], ...] in order")
+            continue
+        lo, hi = HZ.get(control, (-120.0, MAX_DB))
+        if any(not lo <= float(p[1]) <= hi for p in pts):
+            out.append(f"{control}: values from {lo:g} to {hi:g}")
+        if any(p[0] < at - 1e-6 or p[0] > at + n + 1e-6 for p in pts):
+            out.append(f"{control}: a point lies outside this play (mix bars {at:g} to {at + n:g})")
+    return out

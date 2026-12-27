@@ -589,8 +589,40 @@ Includes track analysis.
 - [ ] DJAI-522 No mixes until the intros are confirmed; mixes are tested on his new tracks only.
 - [ ] DJAI-523 Confirm the beat grid of finished files over the whole song with an independent tracker.
 - [ ] DJAI-524 Confirm that the DJ reaches all the knowledge: the list of every entry is read first, what was opened is recorded, and a with/without comparison on real songs shows that it is used.
-- [ ] DJAI-525 Merging to main is the coordinator's decision, only with passing tests: merge the intro engine and the RunPod batch job.
+- [x] DJAI-525 Merging to main is the coordinator's decision, only with passing tests: the intro engine and the RunPod batch job are merged (PR 480).
 - [ ] DJAI-526 The knowledge pool as the DJ's brain: all current musical rules of the owner in it, conflicts resolved, set planning added, read before every decision.
 - [ ] DJAI-527 A reviewer agent, separate from the DJ, with access to the knowledge; measured on his verdicts first.
 - [ ] DJAI-528 A kick that can be heard in songs without drums (song 51 first, by his ear); his ear never proves a grid.
 - [ ] DJAI-529 Beat grid of all accepted songs measured and reported, failures included.
+- [x] DJAI-530 Owner, 27 Dec: songs 33, 36, 44 accepted by ear.
+- [ ] DJAI-531 Owner, 27 Dec: song 36 with a thinner melody; intros still too full after the normal strength are thinned further, and the DJ agent decides it.
+- [ ] DJAI-532 Owner, 27 Dec: song 34 rejected; a short opening with a doubled bar must not pass; rebuild 34.
+- [ ] DJAI-533 Owner, 27 Dec: the agent chooses each song's intro from several candidates; no rule or score changed because of one song.
+- [x] DJAI-534 Owner, 27 Dec: rebuilt 50 and 42 accepted by ear.
+- [ ] DJAI-535 Owner, 27 Dec: the agent may hear new versions of his test songs before he does; not the old builds; customer songs stay closed.
+- [ ] DJAI-536 Owner, 27 Dec, rule number 1: he does not listen from now on; the agent decides, the reviewer challenges, no listening questions to him.
+- [ ] DJAI-537 Owner, 27 Dec: bring the DJ agent to the level of a senior international DJ, and prove it against him.
+- [ ] DJAI-538 Owner, 27 Dec: no more songs until his four questions (agent level, engine against DJ software, number of agents, access to knowledge) are proven.
+- [ ] DJAI-539 Owner, 27 Dec: the agent's set is the customer's playlist, not a venue; upgrade and exam follow it.
+- [ ] DJAI-540 Owner, 27 Dec: the bar for the agent is the winners of the top international DJ competitions, proven by blind scoring of finished mixes.
+- [ ] DJAI-541 Owner, 27 Dec: written work of the DJ agent by Opus, Gemini only listens; the exam runs on Opus.
+- [ ] DJAI-542 Owner, 27 Dec: exactly the Opus version he named, pinned and checked on every run.
+- [ ] DJAI-543 Owner, 27 Dec: closed-book exam, nothing but the knowledge pool, no internet.
+- [ ] DJAI-544 Owner, 27 Dec: the exam is at the level of an international DJ championship winner, not about our own rules.
+- [ ] DJAI-545 Owner, 27 Dec: do not rely only on the files he shared; wide research of our own.
+- [ ] DJAI-546 Owner, 27 Dec: his own verdicts are not the answer key; judge the agent on his reasons.
+- [ ] DJAI-547 Owner, 27 Dec: he sees the exam before the agent takes it.
+- [ ] DJAI-548 Owner, 27 Dec: too early for mixing; first the agent himself, then intros.
+- [ ] DJAI-549 Owner, 27 Dec: no room for faults; every step proven before the next one starts.
+- [ ] DJAI-550 Owner, 27 Dec: the tools the agent needs to carry out what he knows.
+- [ ] DJAI-551 Owner, 27 Dec: the agent himself says what he needs from the engine (asked; matching with the engine open).
+- [ ] DJAI-552 Owner, 27 Dec: the DJ agent sorts the songs himself; the solver only checks.
+- [ ] DJAI-553 Owner, 27 Dec: no playlist for the agent until the owner is confident he is a senior DJ.
+- [ ] DJAI-554 Owner, 27 Dec: a mixer and a virtual turntable with fader for the agent, so that he can scratch.
+- [ ] DJAI-555 Owner, 27 Dec: scratching is not off; the agent may use it once he is shown to do it well (supersedes DJAI-438).
+- [ ] DJAI-556 Owner, 27 Dec: build every tool the agent needs; he makes a 10 minute mix from the tracks we have; the owner judges it.
+- [ ] DJAI-557 Owner, 27 Dec: the 10 minute mix has at least 15 songs and is made like a competition entry.
+- [ ] DJAI-558 Owner, 27 Dec: no next step before the knowledge upgrade and all his tools are merged on main and green.
+- [ ] DJAI-559 Owner, 27 Dec: use RunPod where it helps; a workspace there with all tools installed for good.
+- [ ] DJAI-560 Owner, 27 Dec: our own DJ program with the best of ours and Mixxx, then Mixxx is deleted (no code copied: GPL).
+- [ ] DJAI-561 Owner, 27 Dec: our DJ program is called Sonobolt.
