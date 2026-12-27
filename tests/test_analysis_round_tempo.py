@@ -87,3 +87,16 @@ def test_a_stray_first_beat_does_not_crash_the_line_fit():
     det = np.concatenate(([0.26], 4.74 + 0.5 * np.arange(200)))       # the first detection is out of phase
     period, t0 = BG.fit_line(det, 0.5)
     assert period == pytest.approx(0.5, abs=1e-4)
+
+
+@pytest.mark.parametrize("true,seconds", [(120.02, 360.0), (128.03, 240.0), (128.02, 300.0)])
+def test_a_long_song_a_few_hundredths_off_keeps_its_tempo(true, seconds):
+    drums = np.arange(0.31, seconds, 60.0 / true)
+    new, info = BG.round_tempo(grid_for(true, seconds), detections(true, seconds), onsets=drums)
+    assert not info["applied"]
+
+
+def test_the_same_long_song_at_a_round_tempo_is_snapped():
+    drums = np.arange(0.31, 360.0, 0.5)
+    new, info = BG.round_tempo(grid_for(120.012, 360.0), detections(120.0, 360.0), onsets=drums)
+    assert info["applied"] and new.bpm == 120.0

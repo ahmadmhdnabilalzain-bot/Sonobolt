@@ -23,7 +23,7 @@ from djai.lean.upgrade import upgrade_analysis
 from . import scoring as S
 from .mixxx_compare import mixxx_pred, mixxx_rows
 
-TRAPS = (0.0, 0.02, 0.03, 0.05, 0.1, 0.3, 0.5)     # BPM above the song's round tempo
+TRAPS = (0.0, 0.01, 0.02, 0.03, 0.04, 0.05, 0.1, 0.3, 0.5)     # BPM above the song's round tempo
 SHOWN = ("grid_offset_ms", "grid_drift_ms", "beat_f20")
 
 
@@ -42,25 +42,38 @@ def track(case: dict, root: Path) -> Path:
 
 
 def traps(done: list[tuple[dict, Path]]) -> None:
-    for delta in TRAPS:
-        applied = wrong = n = 0
-        for case, out in done:
-            if not case.get("bpm"):
-                continue
-            true = case["bpm"] + delta
-            stretch = case["bpm"] / true
-            det = np.array(json.loads((out / "beats.json").read_text())["beats"])
-            det = np.round(det * stretch / 0.02) * 0.02                # back into tracker frames
-            o = json.loads((out / "drum_onsets.json").read_text())
-            on, st = np.array(o["times"]), np.array(o["strengths"])
-            period, _ = BG.fit_line(det, 60 / true)
-            grid = Grid(beats=np.arange(det[0], det[-1], period), bar_beat_index=0, beats_per_bar=4, bpm=60 / period,
-                        regular=True, drift_s=0.0, duration=float(det[-1] + 0.5))
-            new, info = BG.round_tempo(grid, det, onsets=on[st >= np.percentile(st, 50)] * stretch)
-            n += 1
-            applied += info["applied"]
-            wrong += bool(info["applied"] and abs(new.bpm - true) > 0.005)
-        print(f"true tempo = round + {delta:4.2f} BPM: snapped {applied:2d}/{n}, to a wrong tempo {wrong:2d}")
+    for minutes in (None, 3, 4.5, 6):                          # None: the file's own length
+        for delta in TRAPS:
+            applied = wrong = n = 0
+            worst = 0.0
+            for case, out in done:
+                if not case.get("bpm"):
+                    continue
+                true = case["bpm"] + delta
+                stretch = case["bpm"] / true
+                det = np.array(json.loads((out / "beats.json").read_text())["beats"])
+                o = json.loads((out / "drum_onsets.json").read_text())
+                on, st = np.array(o["times"]), np.array(o["strengths"])
+                on = on[st >= np.percentile(st, 50)]
+                if minutes:                        # the same song repeated on its own beat, to the wanted length
+                    beat = 60.0 / case["bpm"]
+                    step = round((det[-1] - det[0] + beat) / beat) * beat
+                    reps = int(np.ceil(minutes * 60 / step))
+                    det = np.concatenate([det + i * step for i in range(reps)])
+                    on = np.concatenate([on + i * step for i in range(reps)])
+                    det, on = det[det <= minutes * 60], on[on <= minutes * 60]
+                det = np.round(det * stretch / 0.02) * 0.02            # back into tracker frames
+                period, _ = BG.fit_line(det, 60 / true)
+                grid = Grid(beats=np.arange(det[0], det[-1], period), bar_beat_index=0, beats_per_bar=4,
+                            bpm=60 / period, regular=True, drift_s=0.0, duration=float(det[-1] + 0.5))
+                new, info = BG.round_tempo(grid, det, onsets=on * stretch)
+                n += 1
+                applied += info["applied"]
+                if info["applied"] and abs(new.bpm - true) > 0.005:
+                    wrong += 1
+                    worst = max(worst, abs(new.bpm - true) / true * float(det[-1] - det[0]) * 1000)
+            print(f"length {minutes or 'own'} min, true = round + {delta:4.2f} BPM: snapped {applied:2d}/{n}, "
+                  f"wrong {wrong:2d}, worst end error {worst:4.1f} ms", flush=True)
 
 
 def main(root: Path) -> None:

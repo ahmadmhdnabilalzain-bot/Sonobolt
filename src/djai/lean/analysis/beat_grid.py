@@ -42,6 +42,7 @@ SUSTAIN_BEATS = 9            # residual limits look at the running median of thi
 ROUND_STEPS = (1.0, 0.5)     # round tempos tried, whole BPM first (productions are mostly made at these)
 ROUND_MAX_BPM = 0.05         # never move the fitted tempo further than this
 ROUND_DRIFT_S = FRAME_S      # tracker output in whole frames: a drift of one frame over the song cannot be seen
+ROUND_END_S = 0.010          # most a round grid may move against the hits from first to last quarter
 ROUND_SEGMENTS = 8           # pieces whose median residuals give the fit's own standard error
 ROUND_MIN_ON = 0.9           # share of detections that must sit on one constant line
 ROUND_MIN_WINDOWS = 3        # 8-bar drum windows needed before drums may overrule a tracker excursion
@@ -232,6 +233,25 @@ def _drums_hold(grid: Grid, onsets: np.ndarray, times: np.ndarray) -> bool:
     return True
 
 
+def _end_drift(grid: Grid, times: np.ndarray, reach_s: float = 0.08) -> float | None:
+    """How far ``times`` (drum hits, or detections) move against ``grid`` from the first quarter of their span to the
+    last: difference of the two median offsets, seconds. None with fewer than ``ROUND_MIN_HITS`` in either."""
+    t = np.sort(np.asarray(times, float))
+    if len(t) < 2 or len(grid.beats) < 2:
+        return None
+    j = np.clip(np.searchsorted(grid.beats, t), 1, len(grid.beats) - 1)
+    near = np.where(np.abs(t - grid.beats[j - 1]) <= np.abs(t - grid.beats[j]), grid.beats[j - 1], grid.beats[j])
+    close = np.abs(t - near) <= reach_s
+    t, d = t[close], (t - near)[close]
+    if not len(t):
+        return None
+    quarter = (t[-1] - t[0]) / 4
+    first, last = d[t <= t[0] + quarter], d[t >= t[-1] - quarter]
+    if min(len(first), len(last)) < ROUND_MIN_HITS:
+        return None
+    return float(np.median(last) - np.median(first))
+
+
 def round_tempo(grid: Grid, det: np.ndarray, *, onsets: np.ndarray | None = None) -> tuple[Grid, dict]:
     """Take a round tempo (whole, then half BPM) when the detections cannot tell it from the fitted one.
 
@@ -240,7 +260,9 @@ def round_tempo(grid: Grid, det: np.ndarray, *, onsets: np.ndarray | None = None
     ``ROUND_SEGMENTS`` pieces, or, for detections in whole tracker frames, ``ROUND_DRIFT_S`` of drift over the song,
     whichever is wider) and within
     ``ROUND_MAX_BPM`` of it; and at the round tempo neither the detections nor the drum hits drift past the static
-    limits. An excursion of the detections is overruled only where the drums play on the round grid around it. A song whose tempo moves fails the first or last test. Limits: a production at, say, 127.98 BPM is
+    limits. An excursion of the detections is overruled only where the drums play on the round grid around it. Last, the drum
+    hits (else the detections) of the last quarter may not sit more than ``ROUND_END_S`` from those of the first
+    against the round grid. A song whose tempo moves fails the first or last test. Limits: a production at, say, 127.98 BPM is
     indistinguishable from 128 and is rounded (at most ``ROUND_MAX_BPM``, 1 ms per 5 beats at 120 BPM)."""
     det = np.sort(np.asarray(det, float))
     info: dict = {"applied": False}
@@ -285,6 +307,13 @@ def round_tempo(grid: Grid, det: np.ndarray, *, onsets: np.ndarray | None = None
             continue
         # where the detections leave the line, only drums playing on it there can overrule the tracker
         if off_line.any() and (len(windows) < ROUND_MIN_WINDOWS or not _drums_hold(new, onsets, d[off_line])):
+            continue
+        # the end against the start: a tempo a few hundredths off a round one is only visible here
+        drift = None if onsets is None else _end_drift(new, onsets)
+        if drift is None:
+            drift = _end_drift(new, d[~off_line])
+        if drift is not None and abs(drift) > ROUND_END_S:
+            info["end_drift_ms"] = round(drift * 1000, 1)
             continue
         info.update(applied=True, bpm=bpm, tolerance_bpm=round(tol * 3600 / period ** 2 / 60, 4))
         return new, info
