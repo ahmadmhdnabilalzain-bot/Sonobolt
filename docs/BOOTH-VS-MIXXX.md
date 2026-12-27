@@ -70,6 +70,23 @@ A steady 55 Hz tone played faster or slower with key lock, cents off its own pit
 With the booth's settings the pitch follows the tempo for tones up to about 110 Hz (bass) and is unreliable up to about
 150 Hz (voice setting); from 220 Hz it is right. `smooth` holds 41 to 330 Hz at +6 %.
 
+### The same outside the booth (no change made)
+
+Decided after the figures above: the booth plays bass through R3 and keeps `crisp` for voice and melody (the booth session
+makes the change). The older path, `stretch.warp` and `stretch.rubberband` with their default `transients=mixed`, still has
+the fault. Bass note with two harmonics, cents off with pitch held, at 41 to 110 Hz: +25 at 1.5 %, +51 at 3 %, +101 at 6 %,
+about -107 at -6 %; at 220 Hz right. A pitch-only shift (`chooser.pitched`, +1, +2, -1 semitones) leaves notes up to about
+100 Hz **unshifted** (at +2 up to 65 Hz), so a shifted bass stays in the old key.
+
+| Where | What it stretches | How far |
+|---|---|---|
+| `mix/render.py:267` | whole song and its voice in a blend; pitch held beyond 2 %, or always with `keep_pitch` | joins up to 10 BPM apart (`mix/tempo.py:12`), about 10 % at 100 BPM |
+| `mix/keyclash.py:157`, `daw/clips.py:285` | a re-rendered deck; timeline clips | as the mix; clips have no limit of their own |
+| `intro_loop.py:415`, `:450` | intro loop windows | 0.92 to 1.08; `:450` holds pitch on every bar, however small the move |
+| `generative/gridlock.py` | generated parts onto the grid | up to 1.15 |
+| `chooser.py:349` | pitch-only key shift of exit and entry stems | semitones |
+| `one_tempo.py:1006` | already uses `-3` (R3) | not affected |
+
 ### Hits under key lock
 
 Each cell: share of a hit's first 100 ms of energy that is in its first 8 ms / level just before the hit (dB) / spread of
