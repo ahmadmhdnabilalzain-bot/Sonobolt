@@ -93,7 +93,7 @@ def _record(no, **over):
 
 def test_only_the_figures_that_passed_are_listed_by_default():
     text = character.lines([_record("02")])
-    assert "energy (rough) 61" in text and "4 on the floor" in text and "brightness" not in text.split("\n", 1)[1]
+    assert "energy" not in text and "4 on the floor" in text and "brightness" not in text.split("\n", 1)[1]
     assert "sung" not in text and "piano" not in text and "Pop" not in text
 
 

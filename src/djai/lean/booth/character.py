@@ -8,7 +8,7 @@ which songs sound alike. Read from the song's own audio: no list of known songs,
 only there. ``text`` compares the songs and gives the lines for the list.
 
 Each figure carries its method and limits (``METHODS``). ``SHOWN`` names the figures that did better than chance on open
-labelled sets (``tools/qa/character_eval.py``, numbers in docs/proof/CHARACTER-20261227.md); the others are not printed.
+labelled sets (``tools/qa/character_eval.py``); the others are not listed.
 A value of None is "not sure". No figure here is a probability.
 """
 from __future__ import annotations
@@ -25,20 +25,19 @@ from .song import BEATS
 
 VERSION = 2
 NAME = "character.json"
-SHOWN = frozenset({"energy", "kick", "swing"})      # passed on songs or played drum parts; see TESTED
+SHOWN = frozenset({"kick", "swing"})      # passed on played drum parts; see TESTED
 PATTERNS_SHOWN = frozenset({"four_on_floor", "backbeat", "sparse"})   # the others have no labelled audio to test on
 TESTED = {
-    "energy": "PASSED: rank correlation 0.57 (95 % 0.53-0.60) with listeners' arousal ratings on 1802 song excerpts of 45 s "
-              "(DEAM); chance 0. Sections are not listed: read this way they hardly tell chorus from verse",
+    "energy": "no test that counts: the licence of the rating set used is not cleared (DJAI-212), so it is not listed",
     "brightness": "not tested on songs (single notes only: bright above dark in 99 %, chance 50 %)",
-    "genre": "test not finished",
-    "sung": "test not finished",
+    "genre": "not tested",
+    "sung": "not tested",
     "kick": "PASSED on played drum parts (323, Groove): 4 on the floor right 69 % of 16 called (chance 8 %), backbeat 61 % of "
             "151 (chance 43 %); other pattern names untested, so not shown",
     "swing": "PASSED on the same drum parts, narrowly for straight: swung right 49 % of 37 (chance 26 %), straight 84 % of 94 "
              "(chance 74 %)",
-    "instruments": "test not finished",
-    "alike": "test not finished",
+    "instruments": "not tested",
+    "alike": "not tested",
     "arabic": "not tested (follows the transcription)",
 }
 CONFIDENCE_MIN = energy.LOOKUP_CONFIDENCE       # energy.py's own, unvalidated: under it the figure is called not sure

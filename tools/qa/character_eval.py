@@ -10,6 +10,9 @@
     groove       Groove MIDI audio             kick pattern against the score, swing against the played style
     instruments  OpenMIC 2018 (test split)     per instrument, chance that a clip with it scores higher; chance 0.5
 
+Licences (DJAI-212: no research-only or non-commercial data, not even for scoring): ``energy`` (DEAM) and ``genre``
+(GTZAN) must not be run or quoted until that is cleared; GTZAN has no licence (docs/analysis/OPEN-TEST-DATA.md).
+
 Nothing is fitted or tuned here: every threshold is the module's own, set before the first run. Every interval is a
 95 % bootstrap over the clips. Data are evaluation-only and stay outside Git.
 """
