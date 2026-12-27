@@ -24,13 +24,14 @@ a model's verdict, not a person's. A "retime" finding gets another loop window; 
 
 from __future__ import annotations
 
-import importlib
 import hashlib
+import importlib
 import json
 import shutil
 import time
 import zlib
 from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import asdict, replace
 from pathlib import Path
 
@@ -1228,6 +1229,8 @@ class Rebuilder:
     def __init__(self, song: Song, loop: Groove | None, tried: list, trace: list, seed: int, debug: Path | None):
         self.song, self.loop, self.trace, self.seed, self.debug = song, loop, trace, seed, debug
         self.windows = {_window_key(t["groove"]) for t in tried}
+        self.runner_up: dict | None = None          # the second-best attempt of whoever chose; the reviewer compares with it
+        self.budget = _module("song_budget").SongBudget()      # the song's listening requests, DJ and reviewer together
 
     def _window(self, ranked: list[dict]):
         """A groove maker for the first of ``ranked`` not built yet, or None."""
@@ -1359,11 +1362,30 @@ def _matched_gains(*attempts: dict) -> list[float]:
     return [min(levels) - v for v in levels]
 
 
-def _ask_ear(wav, prompt: str, read, **limits) -> tuple[dict, dict]:
-    """``ear_audit.ask_gemini`` for the deciding step: ``(answer, calls and cost)``. Raises ``decide.NotHeard``."""
-    judge, ear = _module("decide"), _module("ear_audit")
+_SPENDING: ContextVar[tuple] = ContextVar("spending", default=(None, 0))     # (the song's budget, what is kept back)
+
+
+@contextmanager
+def spending(budget, reserve: int = 0):
+    """Every ``_ask_ear`` inside counts against ``budget``, leaving ``reserve`` requests for the reviewer."""
+    token = _SPENDING.set((budget, reserve))
     try:
-        answer, usage = ear.ask_gemini(ear.MODEL, wav, prompt, read=read, **limits)
+        yield
+    finally:
+        _SPENDING.reset(token)
+
+
+def _ask_ear(wav, prompt: str, read, *, budget=None, reserve: int = 0, **limits) -> tuple[dict, dict]:
+    """``ear_audit.ask_gemini`` for the deciding step, within the song's ``budget``: ``(answer, calls and cost)``. Raises
+    ``decide.NotHeard``."""
+    judge, ear = _module("decide"), _module("ear_audit")
+    if budget is None:
+        budget, reserve = _SPENDING.get()
+    try:
+        if budget is None:
+            answer, usage = ear.ask_gemini(ear.MODEL, wav, prompt, read=read, **limits)
+        else:
+            answer, usage = budget.ask("dj", ear.MODEL, wav, prompt, read, reserve=reserve, **limits)
     except ear.EarUnavailable as exc:
         raise judge.NotHeard(str(exc)) from exc
     tokens = {"input_tokens": usage["prompt_tokens"], "tokens": usage["total_tokens"]}
@@ -1390,7 +1412,7 @@ def compare_edits(one: dict, two: dict) -> "Choice":  # noqa: F821
 
 
 def choose_by_ear(best: dict, rebuild: Rebuilder, rep: dict, *, owner_heard: bool = False,
-                  hear_rebuilds: bool = False) -> dict:
+                  hear_rebuilds: bool = False, reserve: int = 0) -> dict:
     """``decide.decide`` over this song's attempts; the decision goes to the trace and to ``rep["decision"]``. ``best`` is
     the build the owner may have heard; audio goes out as ``owner_gate`` allows."""
     count = 0
@@ -1401,9 +1423,12 @@ def choose_by_ear(best: dict, rebuild: Rebuilder, rep: dict, *, owner_heard: boo
         if planned is None:
             return None
         count += 1
-        return rebuild.build(f"decide{count}_{action}", planned, current)
+        attempt = rebuild.build(f"decide{count}_{action}", planned, current)
+        if attempt is not None:
+            made.append(attempt)
+        return attempt
 
-    judge = _module("decide")
+    judge, made = _module("decide"), []
 
     def allowed(new_audio: bool) -> None:
         if blocked := owner_gate.refusal(owner_heard, new_audio=new_audio, hear_rebuilds=hear_rebuilds):
@@ -1420,14 +1445,18 @@ def choose_by_ear(best: dict, rebuild: Rebuilder, rep: dict, *, owner_heard: boo
     genre = str(rebuild.song.report.get("genre", "")).strip().lower()     # the file's tag, when the pool knows that word
     styles = [genre] if genre in _module("knowledge").STYLES else []
     facts = song_facts(rebuild.song, best, styles)
-    with _stage(rep["trace"], "decide") as line:
-        chosen, rep["decision"] = judge.decide(best, hear, make, offered=rebuild.can, rank=rank_actions,
+    with _stage(rep["trace"], "decide") as line, spending(rebuild.budget, reserve):
+        chosen, rep["decision"] = judge.decide(best, hear, make, offered=rebuild.can,
+                                               rank=rank_actions,
                                                compare=compare, styles=styles, facts=facts)
         line.update(decision=rep["decision"]["outcome"], reason=rep["decision"]["reason"])
+    others = [a for a in (best, *reversed(made)) if a["edit"] is not chosen["edit"]]      # the one built first leads
+    rebuild.runner_up = others[0] if others else None
     return chosen
 
 
 WAITING = "not heard: waiting for the owner"      # as ``owner_gate.WAITING``
+COVERED = "the DJ and the reviewer heard the song: not asked again"
 
 
 def deliverable(status: str, reason: str | None, unmet: list[str]) -> tuple[str, str | None]:
@@ -1450,7 +1479,7 @@ def rank(heard: dict) -> tuple:
 
 def listen_and_fix(best: dict, rebuild: Rebuilder, song_path: Path, work: Path, rep: dict, *, number: int | None,
                    suffix: bool, listen: bool, built: Edit | None = None, owner_heard: bool = False,
-                   hear_rebuilds: bool = False) -> tuple[dict, list]:
+                   hear_rebuilds: bool = False, covered: str = "") -> tuple[dict, list]:
     """Export and hear ``best``, rebuild on confirmed faults, and return ``(the attempt to deliver, all heard)``. ``built``:
     the edit the build first made (``best``'s when not given), which the owner may have heard; anything else is new audio,
     and without ``hear_rebuilds`` nothing is rebuilt (``owner_gate``)."""
@@ -1464,7 +1493,8 @@ def listen_and_fix(best: dict, rebuild: Rebuilder, song_path: Path, work: Path, 
                                                    song_audio=rebuild.song.mix)
             line.update(decision=out["name"], reason=f"true peak {out['true_peak_dbtp']} dBTP, trim {out['trim_db']} dB")
         with _stage(rep["trace"], f"ear:{attempt['label']}") as line:
-            blocked = owner_gate.refusal(owner_heard, new_audio=attempt["edit"] is not built, hear_rebuilds=hear_rebuilds)
+            blocked = covered or owner_gate.refusal(owner_heard, new_audio=attempt["edit"] is not built,
+                                                    hear_rebuilds=hear_rebuilds)
             ear = (listen_once(out["path"], attempt["edit"], folder / "ear",
                                vocal_track(rebuild.song, attempt["groove"], attempt["edit"], out["trim_db"]), blocked) if listen
                    else {"status": "not_heard", "reason": "listening was switched off", "findings": [],
@@ -1657,11 +1687,15 @@ def _build(
     rebuild = Rebuilder(song, loop, tried, trace, seed, debug_dir)
     built = best["edit"]                                 # what the owner may have heard: anything else is new audio
     if decide:
-        best = choose_by_ear(best, rebuild, rep, **gate)
+        reserve = _module("song_budget").REVIEWER_RESERVE if review else 0
+        best = choose_by_ear(best, rebuild, rep, reserve=reserve, **gate)
     if review:
         best = _module("reviewer").review_intro(best, rebuild, rep, **gate, **(review if isinstance(review, dict) else {}))
+    covered = COVERED if decide and review and gate["owner_heard"] else ""      # the two roles: verify adds nothing
     chosen, heard = listen_and_fix(best, rebuild, song_path, work, rep, number=number, suffix=suffix, listen=listen,
-                                   built=built, **gate)
+                                   built=built, covered=covered, **gate)
+    if decide or review:
+        rep["listening_budget"] = rebuild.budget.account()
     attempt, out, ear = chosen["attempt"], chosen["out"], chosen["ear"]
     final = [*chosen["final"], drift]
     laid = attempt["laid"]
@@ -1732,7 +1766,8 @@ def _build(
                           + (" after trying another loop window" if tried_windows else " and no other loop window to try")
                           + "; the song's tempo map is not changed at this stage")
     elif ear["status"] != "heard_ok":
-        failed.append(f"nobody has heard this file yet ({ear.get('reason')}): listen to it before use")
+        if not (covered and (rep.get("review") or {}).get("heard")):
+            failed.append(f"nobody has heard this file yet ({ear.get('reason')})")
     rep["status"] = "ok_with_issues" if failed else "ok"
     rep["reason"] = "; ".join(failed) or None
     if decide or review:
@@ -1746,7 +1781,9 @@ def _build(
 
 def _save_deck(song: Song, attempt: dict, trim_db: float, folder: Path, trace: list, warnings: list) -> str | None:
     """The delivered version as a deck of the mixer, or None with the reason: the file itself is good without one."""
-    from . import groove_deck                # deferred: the mixer pulls the effects library, needed for a mix only
+    from . import (
+        groove_deck,  # deferred: the mixer pulls the effects library, needed for a mix only
+    )
     from .setplan import estimate_key
     with _stage(trace, "deck") as line:
         try:
@@ -1807,7 +1844,14 @@ def format_build(rep: dict) -> str:
     warn = f"  WARNING {'; '.join(rep['warnings'])}" if rep.get("warnings") else ""
     if rep["status"] == "refused":
         return f"{rep['song']}: REFUSED {rep['reason']}" + warn
-    issues = "checks passed, heard ok" if rep["status"] == "ok" else f"ISSUES {rep['reason']}"
+    if rep.get("decided_by") == "agent":                 # DJAI-536: never worded as accepted by the owner
+        note = f", note: {rep['deliver_reason']}" if rep.get("deliver_reason") else ""
+        issues = f"HELD: {rep.get('deliver_reason')}" if rep.get("deliver") == "hold" else f"chosen by the agent{note}"
+    else:
+        issues = "checks passed, heard ok" if rep["status"] == "ok" else f"ISSUES {rep['reason']}"
+    if budget := rep.get("listening_budget"):
+        money = "price unknown" if budget["cost_usd"] is None else f"US${budget['cost_usd']:.3f}"
+        issues += f" [{budget['requests']} of {budget['limit']} requests, {budget['tokens']} tokens, {money}]"
     return (
         f"{rep['song']}: {rep['output']['name']}, {rep['bpm']:g} BPM, {rep['intro_bars']} bars from {rep['source']}, "
         f"{issues}" + warn

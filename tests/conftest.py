@@ -1,4 +1,5 @@
 import shutil
+import sys
 
 import pytest
 
@@ -28,3 +29,12 @@ def _no_audio_leaves_the_machine(monkeypatch):
     """The listening stage is on by default in development: a test that forgets its fake ear must not send audio or spend
     credit. Tests of the switch itself set or delete the variable (test_lean_ear_audit.py)."""
     monkeypatch.setenv("DJAI_EAR_AUDIT", "0")
+
+
+@pytest.fixture(autouse=True)
+def _no_switch_of_the_command_line_stays_on(monkeypatch):
+    """``cli.main`` keeps its switches in the module. In the product each command is its own process; in a test run the next
+    test on the same worker would get them, so which test failed hung on the order (27 December 2026)."""
+    if cli := sys.modules.get("djai.lean.cli"):
+        for name in ("DECIDE", "REVIEW", "OWNER_HEARD", "HEAR_REBUILDS"):
+            monkeypatch.setattr(cli, name, False)
