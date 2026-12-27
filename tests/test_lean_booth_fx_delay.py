@@ -118,7 +118,7 @@ def test_a_setting_may_move_and_the_registry_reads_a_score():
     wet = (fx.process(x, 0) - x)[:, 0]
     early, late = _rms(wet, frame_of(2) + BEAT, 4000), _rms(wet, frame_of(2) + 3 * BEAT, 4000)
     assert late > 1.2 * early                            # +7.5 dB of the move beats two repeats at 0.8
-    assert _rms(wet, frame_of(3) + BEAT // 4, 4000) > 0.001          # still ringing after the four beats
+    assert _rms(wet, frame_of(3) + BEAT, 4000) > 0.001          # the fifth repeat, after the four beats of the span
     assert fx_registry.tail_beats(item) == pytest.approx(1 * (np.log(0.01) / np.log(0.8) + 1))
 
 
