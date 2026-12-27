@@ -60,3 +60,59 @@ def test_the_song_list_the_dj_reads_says_both(tmp_path):
     said = library.text(library.rows(tmp_path))
     assert "come in at bar 1; go out from bar 17" in said
     assert "VOICE OVER ANOTHER SONG'S MUSIC" in said and "over 02 from bar" in said
+
+
+NOTE = {"C": 0, "C#": 1, "D": 2, "E": 4, "F": 5, "F#": 6, "G": 7, "A": 9, "B": 11}
+
+
+def _midi_tone(midi, seconds, partials=(1.0, 0.4, 0.2)):
+    t = np.arange(int(seconds * RATE)) / RATE
+    hz = 440 * 2 ** ((midi - 69) / 12)
+    fade = np.minimum(1, np.minimum(t, seconds - t) / 0.01)
+    return sum(a * np.sin(2 * np.pi * hz * (k + 1) * t) for k, a in enumerate(partials)) * fade
+
+
+def _tune(tmp_path, no, root, minor=False, sings=False, bars=24):
+    """A song in a key: its bass and chord walk I IV V I (i iv v i) a bar each; ``sings``: a voice that holds the chord's
+    own notes of C major, a beat each."""
+    folder = tmp_path / no
+    folder.mkdir()
+    third = 3 if minor else 4
+    degrees = [(0, third), (5, third), (7, third if minor else 4), (0, third)]
+    bar_s = 2.0
+    n = bars * BAR
+    bass, other, voice = np.zeros(n), np.zeros(n), np.zeros(n)
+    melody = [(64, 67, 64, 72), (69, 72, 65, 69), (71, 74, 67, 71), (72, 67, 64, 60)]
+    for b in range(bars):
+        step, th = degrees[b % 4]
+        low = 36 + root + step
+        a = b * BAR
+        bass[a:a + BAR] = 0.25 * _midi_tone(low + 12 if low < 40 else low, bar_s)[:BAR]
+        other[a:a + BAR] = 0.08 * sum(_midi_tone(48 + 12 + root + step + i, bar_s, (1.0, 0.2)) for i in (0, th, 7))[:BAR]
+        if sings and b >= 4:
+            for k, midi in enumerate(melody[b % 4]):
+                voice[a + k * BAR // 4:a + (k + 1) * BAR // 4] = 0.2 * _midi_tone(midi, bar_s / 4)[:BAR // 4]
+    drums = np.tile(np.r_[0.3 * np.hanning(2000), np.zeros(RATE // 2 - 2000)], bars * 4)[:n]
+    parts = {"vocals": voice, "bass": bass, "other": other, "drums": drums}
+    parts["mix"] = sum(parts.values())
+    for name, x in parts.items():
+        np.save(folder / f"{name}.npy", (np.repeat(x[:, None], 2, 1) * 20000).astype(np.int16))
+    (folder / "song.json").write_text(json.dumps({"no": no, "bpm": 120.0, "beat0": 0, "bars": bars, "scale": 1 / 20000,
+                                                  "sections": []}))
+
+
+def test_a_semitone_and_a_tritone_rank_last_behind_same_relative_and_fifth(tmp_path):
+    _tune(tmp_path, "voice", NOTE["C"], sings=True)
+    for no, root, minor in (("same", NOTE["C"], False), ("relative", NOTE["A"], True), ("fifth", NOTE["G"], False),
+                            ("semitone", NOTE["C#"], False), ("tritone", NOTE["F#"], False)):
+        _tune(tmp_path, no, root, minor)
+    found = pairs.over(tmp_path, key_moves=(0,), every=True)["voice"]
+    order = [m["over"] for m in found]
+    assert set(order[-2:]) == {"semitone", "tritone"} and len(order) == 5
+    clash = {m["over"]: m["clash"] for m in found}
+    assert clash["same"] < 0.05 and min(clash["semitone"], clash["tritone"]) > pairs.CLASH_MOST
+    assert max(clash["same"], clash["relative"], clash["fifth"]) <= pairs.CLASH_MOST
+    listed = [m["over"] for m in pairs.over(tmp_path, key_moves=(0,))["voice"]]
+    assert "semitone" not in listed and "tritone" not in listed
+    moved = {m["over"]: m for m in pairs.over(tmp_path, every=True)["voice"]}        # with key moves allowed
+    assert moved["semitone"]["clash"] <= pairs.CLASH_MOST and moved["semitone"]["key"] != 0 and moved["same"]["key"] == 0

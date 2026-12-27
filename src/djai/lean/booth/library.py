@@ -131,11 +131,11 @@ def text(listed: list[dict], now: tuple[dict, str | None, float] | None = None) 
     if any(r["over"] for r in listed):
         out += ["", "VOICE OVER ANOTHER SONG'S MUSIC, best first (a heuristic 0 to 1 from the notes of the parts, not a promise; "
                 "rehearse before you use one). \"A from bar 17 over B from bar 9\": play A's voice alone from its bar 17 with B's "
-                "drums, bass and melody from its bar 9, and put \"key\" on A:"]
+                "drums, bass and melody from its bar 9, and put \"key\" on A. Pairs whose held notes clash are left out:"]
         for r in listed:
             for m in r["over"]:
                 out.append(f"  {r['no']} from bar {m['bar']} over {m['over']} from bar {m['on']}, {m['bars']} bars, "
-                           f"key {m['key']:+d} on {r['no']}, score {m['score']:.2f}")
+                           f"key {m['key']:+d} on {r['no']}, notes clashing {m['clash']:.0%}, score {m['score']:.2f}")
     return "\n".join(out)
 
 
