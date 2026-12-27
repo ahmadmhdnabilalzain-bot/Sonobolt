@@ -27,6 +27,9 @@ The harness is tested with a made-up model. No arm has taken an exam with it.
   20 new judgement questions written to be hard. A multiple-choice score therefore cannot be expected to show a gain
   from the pool. The questions and their key were written by one model session and judged by nobody else, so this says
   nothing about their difficulty for a person.
-* What can still move before and after is how many answers rest on a pool entry that was really opened (`support` in
-  `score.py`). That measures what the pool covers, not how well anybody mixes, and needs a second, blind reader to say
-  that the entry carries the answer.
+* **Open answers, the second format, also failed its gate.** On 12 throwaway multi-step situations, marked blind twice
+  against five required points each, the pinned model without the pool scored 90 % and 87 %; on 12 harder ones 95 % and
+  95 %. The rule fixed beforehand was to stop above about 75 %. **No written exam is planned**: the one model wrote the
+  questions and keys, answered and marked, so this is about what can be measured here, not about anybody's skill.
+* What could still be counted is how many answers rest on a pool entry that was really opened (`support` in
+  `score.py`). That measures what the pool covers, not how well anybody mixes, and needs a second, blind reader.

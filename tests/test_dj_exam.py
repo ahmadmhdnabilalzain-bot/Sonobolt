@@ -70,6 +70,15 @@ def test_only_the_pinned_model_without_tools_counts():
             arms.read_stream(out, "pinned-1")
 
 
+def test_a_web_request_a_tool_call_or_a_missing_result_does_not_count():
+    good = [json.loads(line) for line in stream().splitlines()]
+    fetched = good[:2] + [good[2] | {"usage": {"server_tool_use": {"web_fetch_requests": 1}}}]
+    called = [good[0], {"type": "assistant", "message": {"model": "pinned-1", "content": [{"type": "tool_use"}]}}, good[2]]
+    for events in (fetched, called, good[:2]):
+        with pytest.raises(arms.WrongModel):
+            arms.read_stream("\n".join(map(json.dumps, events)), "pinned-1")
+
+
 def test_items_from_a_page_the_pool_cites_are_dropped():
     kept, dropped = score.independent([item(1), item(2, source="https://example.org/b")], {"http://www.example.org/a/"})
     assert [i["id"] for i in kept] == ["A2"] and dropped == ["A1"]
@@ -85,6 +94,7 @@ def test_sit_then_score_against_the_phone_line(tmp_path):
     out = tmp_path / "plain.json"
     args = argparse.Namespace(out=str(out), bank=path, form="A", arm="plain", model="m", pool_rev="HEAD")
     run.sit(args, ask=lambda p: ('{"choice":"B"}', "m"))
+    assert json.loads(out.read_text())["closed_book"] == "closed book: 8 answers, 0 tools, 0 web requests"
     with pytest.raises(SystemExit):
         run.sit(args, ask=lambda p: ('{"choice":"A"}', "m"))
     owner = tmp_path / "owner.json"

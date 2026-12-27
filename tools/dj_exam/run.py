@@ -19,6 +19,11 @@ from . import arms, bank, phone, score
 REPO = Path(__file__).resolve().parents[2]
 
 
+def closed_book(results: list[dict]) -> str:
+    """The line every sitting carries. It is true by construction: ``arms.read_stream`` stops a run that breaks it."""
+    return f"closed book: {len(results)} answers, 0 tools, 0 web requests"
+
+
 def sit(args, ask: arms.Ask | None = None) -> None:
     """One arm takes one form. Refuses to overwrite: a second sitting of a form is a new file, not a better score."""
     if Path(args.out).exists():
@@ -31,8 +36,10 @@ def sit(args, ask: arms.Ask | None = None) -> None:
         results = [arms.ARMS[args.arm](item, ask) for item in items]
     Path(args.out).write_text(json.dumps({"form": args.form, "arm": args.arm, "model": args.model, "pool_commit": commit,
                                           "bank_sha256": bank.seal(args.bank), "pool_sources": cited,
+                                          "closed_book": closed_book(results),
                                           "results": results}, indent=1), encoding="utf-8")
     print(f"{args.arm} {args.form}: {len(results)} items, {sum(r['requests'] for r in results)} requests")
+    print(closed_book(results))
 
 
 def report(args) -> dict:

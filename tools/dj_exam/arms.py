@@ -113,8 +113,11 @@ def read_stream(lines: str, pinned: str) -> tuple[str, str]:
     models = {m.get("model") for m in said}
     end = next((e for e in events if e.get("type") == "result"), {})
     used = end.get("modelUsage") or {}
-    if any(u.get("webSearchRequests") for u in used.values()):
+    served = (end.get("usage") or {}).get("server_tool_use") or {}
+    if any(served.values()) or any(u.get("webSearchRequests") or u.get("webFetchRequests") for u in used.values()):
         raise WrongModel("a web request was made")
+    if any(c.get("type") in ("tool_use", "server_tool_use") for m in said for c in m["content"]):
+        raise WrongModel("a tool was called")
     if models != {pinned} or set(used) != {pinned}:
         raise WrongModel("another model answered")
     return "".join(c.get("text", "") for m in said for c in m["content"] if c.get("type") == "text"), pinned
