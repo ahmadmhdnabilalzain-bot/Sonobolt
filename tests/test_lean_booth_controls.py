@@ -386,7 +386,7 @@ def test_a_slow_jump_is_caught(songs, monkeypatch):
 
 def test_a_wrong_echo_feedback_is_caught(songs, monkeypatch):
     real = engine.TempoDelay
-    monkeypatch.setattr(engine, "TempoDelay", lambda beats, feedback: real(beats, 0.85))
+    monkeypatch.setattr(engine, "TempoDelay", lambda beats, feedback, **kw: real(beats, 0.85, **kw))
     with pytest.raises(AssertionError):
         check_echo(songs, 0.5)
 
@@ -414,7 +414,7 @@ def test_an_eq_wired_to_the_wrong_band_is_caught(songs, monkeypatch):
 
 def test_a_loop_that_drifts_is_caught(songs, monkeypatch):
     real = engine._pieces
-    monkeypatch.setattr(engine, "_pieces", lambda play: [(at + 0.002 * k, n) for k, (at, n) in enumerate(real(play))])
+    monkeypatch.setattr(engine, "_pieces", lambda play: [(at + 0.002 * k, n, src) for k, (at, n, src) in enumerate(real(play))])
     with pytest.raises(AssertionError):
         check_loop(songs, 0.25)
 
