@@ -8,11 +8,11 @@ symptoms = ["effect_unmotivated", "too_full", "effect_too_loud"]
 when = "A scratch is being considered over a busy chorus or an important line, over two records that already clash, or at one join after another."
 unless = "The set is a battle or showcase, where the scratching is the point."
 do = "Leave it out. Scratch only if the next moment is stronger for it: a lead-in to the incoming song, a drum break, the gap before a hook or a beat switch."
-because = "The studio page warns against scratching too much; that a move which covers the song adds nothing is our own reasoning."
+because = "A guide on scratch effects calls overuse the biggest beginner mistake; a move the listener cannot follow or that covers the song adds nothing (also https://www.musicradar.com/news/jazzy-jeffs-6-top-tips-for-djs)."
 listen_for = "Play the join with and without it. If the version without loses nothing, keep that one."
 basis = "vendor"
 source = "https://dj.studio/blog/dj-scratching-for-beginners"
-own = "Which places are the busy ones, and which moments deserve a scratch."
+own = "The exception for a battle or showcase."
 
 [[entry]]
 id = "scratching.plain-over-clever"
@@ -25,7 +25,7 @@ because = "DJ Jazzy Jeff's advice: what is simple reaches people, the technical 
 listen_for = "Can the rhythm be tapped back after one hearing?"
 basis = "practice"
 source = "https://www.musicradar.com/news/jazzy-jeffs-6-top-tips-for-djs"
-own = "Which figures count as plain and which as dense."
+own = "How much of the dense figure to keep, the just-used exception, and the tap-back test."
 
 [[entry]]
 id = "scratching.baby-rub"
@@ -34,11 +34,11 @@ symptoms = ["dull", "uneven", "sounds_artificial"]
 when = "A relaxed groove needs a scratch that rocks with it, or a fader-heavy phrase needs contrast."
 unless = "The sample is a hit whose point is its attack, or baby has run for a whole bar with nothing else."
 do = "Fader open throughout. Forward one 16th, back one 16th to the same place (an 8th per cycle). Each stroke is a reach: position 10u^3-15u^4+6u^5 of the span, peak speed 1.875 x mean, mean about 0.94 x normal playback. Turns are heard."
-because = "Record speed is the pitch, so each stroke rises and falls; the shape of a hand reaching fits the sensor traces better than a sine or a straight line."
+because = "Record speed is the pitch, so each stroke rises and falls; the one published velocity curve (one DJ, one cycle) looks more like a hand reaching than a sine."
 listen_for = "Smooth swoops that sit on the 8ths. A buzzing saw or flat pitch means straight-line strokes; more than a bar of it sounds like practice."
 basis = "judgement"
 source = "docs/SCRATCH-KNOWLEDGE.md"
-own = "The shape of the stroke, read from one cycle of one DJ, and how long to keep it."
+own = "The shape of the stroke, chosen from one figure of one DJ, and the one-bar limit."
 
 [[entry]]
 id = "scratching.chirp"
@@ -46,12 +46,12 @@ stages = ["scratch"]
 symptoms = ["dull", "off_beat", "sounds_artificial"]
 when = "A word or sustained noisy sound should answer the beat with two near-equal bird-like notes per 8th."
 unless = "The sample is very short, or a hit with no body: little is left between the cuts."
-do = "Start open just behind the attack. Push forward one 16th and close the fader before the turn; pull back and reopen only after the turn, closing as the record reaches the start. Keep strokes short (about 20 degrees, 100 ms of record, in the measured excerpts)."
+do = "Start open just behind the attack. Push forward one 16th and close the fader soon after the record starts, before the turn; pull back and reopen only after the turn, closing as the record reaches the start. Keep strokes short (about 20 degrees, 100 ms of record, in the measured excerpts)."
 because = "Both turns are hidden, so the listener hears two clipped glides with nothing sloppy between them; turns fall half way between the two tones."
 listen_for = "Two notes of similar length on the grid. If the turn itself is heard it is a baby with holes."
 basis = "measured"
 source = "https://www.speech.kth.se/~hansen/files/thesis/HansenEtAl09_AAA.pdf and https://lcme.uwl.ac.uk/media/tmpfvcmu/ttm-guide-may-2021.pdf"
-own = "The 16th as the length of a stroke, and which samples to avoid."
+own = "The 16th and 8th timing, starting just behind the attack, when to use it and when not."
 
 [[entry]]
 id = "scratching.transform"
@@ -64,7 +64,7 @@ because = "The fader makes the rhythm and the record only bends the pitch undern
 listen_for = "Each tap should start cleanly and its pitch should drift slowly. Identical taps for bars sound like a gate effect."
 basis = "practice"
 source = "https://lcme.uwl.ac.uk/media/tmpfvcmu/ttm-guide-may-2021.pdf"
-own = "All the note lengths, the speed, shutting at the turn, and varying the taps."
+own = "When to use it and when not, the note values and speed, shutting at the turn, and varying the taps."
 
 [[entry]]
 id = "scratching.flare"
@@ -73,11 +73,11 @@ symptoms = ["dull", "sounds_artificial", "clicks"]
 when = "A faster, rolling figure is wanted over one or two beats without losing the flow of a baby."
 unless = "Tempo is so high that the gaps blur the notes, or the sample is short."
 do = "Fader rests open. Move as a baby and close the fader briefly once (1-click, 4 sounds) or twice (orbit, 6 sounds) inside each stroke, never at the turns; turns stay audible. Gap length has no published figure: start near a 64th and set by ear."
-because = "Each click splits one sound into two, so the count doubles while the hand stays slow."
+because = "Each click splits one sound into two, so the count of sounds goes up while the hand stays slow."
 listen_for = "Count 4 or 6 distinct sounds per cycle. If it is one warble the gaps are too short or the fader ramp too soft."
 basis = "practice"
 source = "https://lcme.uwl.ac.uk/media/tmpfvcmu/ttm-guide-may-2021.pdf"
-own = "The gap length, and when not to use it."
+own = "When to use it and when not, and the gap length."
 
 [[entry]]
 id = "scratching.crab"
@@ -90,7 +90,7 @@ because = "The fingers make a roll that one hand movement cannot."
 listen_for = "A ruffle that resolves on a beat."
 basis = "vendor"
 source = "https://en.wikipedia.org/wiki/Crab_(scratch)"
-own = "The slow baby is a good hand to begin with; the limit of one beat; keeping it away from a vocal."
+own = "The slow baby underneath, when to use it and when not, and what to listen for."
 
 [[entry]]
 id = "scratching.tear"
@@ -103,7 +103,7 @@ because = "The stop drops the level to nothing for a moment and makes a second o
 listen_for = "Three clear notes. A dip that only sags in pitch means the record never stopped."
 basis = "practice"
 source = "https://lcme.uwl.ac.uk/media/tmpfvcmu/ttm-guide-may-2021.pdf and docs/SCRATCH-KNOWLEDGE.md"
-own = "The note lengths. The guide's own tear has four sounds, two each way."
+own = "When to use it and when not, and the hold length. The guide's own tear has four sounds, two each way."
 
 [[entry]]
 id = "scratching.stab"
@@ -116,7 +116,7 @@ because = "Hiding the start and stop of the hand leaves a clean, hard, higher hi
 listen_for = "A crisp accent with no swoop and no sound on the way back."
 basis = "practice"
 source = "https://lcme.uwl.ac.uk/media/tmpfvcmu/ttm-guide-may-2021.pdf"
-own = "Twice the normal speed, one stab per 8th or beat, and where to use it."
+own = "The speed of about 2 x, the rate, when to use it and when not."
 
 [[entry]]
 id = "scratching.forward-drop"
@@ -129,7 +129,7 @@ because = "A sound at its own speed after bent ones reads as the full stop."
 listen_for = "The last thing heard is the recognisable word, and it is gone when the downbeat lands."
 basis = "judgement"
 source = "https://www.speech.kth.se/~hansen/files/thesis/HansenBresin03_GW.pdf and https://lcme.uwl.ac.uk/media/tmpfvcmu/ttm-guide-may-2021.pdf"
-own = "Using it to end a phrase or to hand over. In the measured 12 bars those forwards led on into the next bar."
+own = "Using it to end a phrase or hand over, why it sounds final, and the vocal exception. The count comes from one DJ's 12 bars."
 
 [[entry]]
 id = "scratching.drag-scribble"
@@ -155,6 +155,7 @@ because = "DJs gave the record time to gather speed before letting sound through
 listen_for = "Notes land with the kick and snare. Late, soft, scooped starts mean motion and fader began together."
 basis = "measured"
 source = "https://www.speech.kth.se/~hansen/files/thesis/HansenEtAl09_AAA.pdf"
+own = "Putting the audible note on the grid is our derivation from the lead."
 
 [[entry]]
 id = "scratching.hide-turns"
@@ -167,7 +168,7 @@ because = "Skilled playing mostly edits out the turns (single DJ, so a guide, no
 listen_for = "Separate articulated notes, with an occasional open swoop for contrast."
 basis = "measured"
 source = "https://www.speech.kth.se/~hansen/files/thesis/HansenBresin03_GW.pdf"
-own = "Shutting the fader a few milliseconds before the turn."
+own = "The few milliseconds around the turn, when to apply this and which techniques keep their turns."
 
 [[entry]]
 id = "scratching.velocity-is-the-sound"
@@ -175,8 +176,8 @@ stages = ["scratch"]
 symptoms = ["sounds_artificial", "harsh", "clicks", "true_peak"]
 when = "Rendering a moving record from a sample."
 unless = ""
-do = "Read the source along a position curve. Let level follow speed to silence at standstill, keep the replay-curve tone tilt, band-limit when faster than normal, and ramp fader edges over 1 to 3 ms. Check true peak: strokes at 2.5 x are about 3.5 to 4 dB louder."
-because = "A magnetic needle outputs velocity, so a turn fades by itself. Pitch change alone keeps full level through the turn (Mixxx records about -6 dB at 0.3 x, +3.5 dB at 2.5 x)."
+do = "Read the source along a position curve. Let level follow speed to silence at standstill, keep the replay-curve tone tilt, band-limit when faster than normal, and ramp fader edges over 1 to 3 ms. Check true peak: strokes at 2.5 x are about 3.5 to 4.5 dB louder."
+because = "A magnetic needle outputs velocity, so a turn fades by itself. Pitch change alone keeps full level through the turn. Real vinyl, as recorded in Mixxx's source, is about -6 dB at 0.3 x and +3.5 dB at 2.5 x."
 listen_for = "No thump, click or held tone at a turn; no whistle on fast strokes; clicks should be crisp, not spiky."
 basis = "judgement"
 source = "DJAI-250 and docs/SCRATCH-KNOWLEDGE.md"
@@ -192,7 +193,7 @@ because = "Repetition loses the listener, and real hands rarely return to the sa
 listen_for = "The second bar should be heard as a reply to the first, not a copy."
 basis = "practice"
 source = "https://news.djcity.com/dj-rob-swift-explains-how-to-articulate-scratches/ and docs/SCRATCH-KNOWLEDGE.md"
-own = "Rests and changing length and speed."
+own = "Rests, changing length and speed, how often to change the technique, breaking forward and back, keeping accents on the grid, and when this applies."
 
 [[entry]]
 id = "scratching.follow-the-beat-and-voice"
@@ -201,7 +202,7 @@ symptoms = ["off_beat", "too_full", "effect_unmotivated"]
 when = "Writing the rhythm of a scratch over a playing song."
 unless = "Nothing plays underneath."
 do = "Take accents from the backing: its drum pattern, and the rhythm of the vocal just heard. Find your own spot in the record like a percussionist and follow its flow."
-because = "A scratch is another voice in the band; one that ignores the groove sounds pasted on."
+because = "Following the beat and the vocal makes scratches more interesting and keeps the listener engaged."
 listen_for = "Mute the scratch, then unmute: it should belong to the groove and not blur the snare and the words."
 basis = "practice"
 source = "https://news.djcity.com/dj-rob-swift-explains-how-to-articulate-scratches/ and https://www.musicradar.com/news/jazzy-jeffs-6-top-tips-for-djs"
@@ -232,7 +233,7 @@ because = "Restraint is one of the named rules of scratching: what is left out s
 listen_for = "You can say the rhythm aloud, with breaths in it."
 basis = "practice"
 source = "https://djtechtools.com/2017/04/14/5-powerful-lessons-rob-swifts-turntablism-classes/"
-own = "The rest before the accent, and the cleaner technique over the harder one."
+own = "The rest before the accent, the cleaner technique over the harder one, and when this applies, with the one-beat burst exception."
 
 [[entry]]
 id = "scratching.sample-choice"
@@ -241,7 +242,7 @@ symptoms = ["sounds_artificial", "stray_sound", "key_clash", "muddy"]
 when = "Picking what goes under the hand."
 unless = "A tone-play passage, which needs a long steady pitch."
 do = "Take one onset with a sharp start and a noisy or breathy body of roughly 0.1 to 0.8 s: a consonant-led word, an 'ah', a shout. Cue exactly at its start. Avoid melodic or several-syllable material and dirty stems."
-because = "In one listening test people preferred the original vocal 'ahhh' to other samples, not just any single-onset sound. The 0.1 to 0.8 s range is our own, from the chirp span and the longest tones measured in a study of three DJs."
+because = "In one listening test single-onset samples were preferred, and the original 'ahhh' the performance was played with most of all. The 0.1 to 0.8 s range is our own reading of stroke and tone lengths in a study of three DJs with one 0.7 s sample; the rest is our reasoning."
 listen_for = "Each stroke speaks at once and the word is still half recognisable. Mud, a second voice or a rubbing note means change the sample."
 basis = "judgement"
 source = "https://www.speech.kth.se/~hansen/files/thesis/KjetilFalkenbergHansen_2010_phdthesis.pdf and https://www.speech.kth.se/~hansen/files/thesis/HansenEtAl09_AAA.pdf"
@@ -253,13 +254,14 @@ id = "scratching.hit-or-word"
 stages = ["scratch"]
 symptoms = ["off_beat", "muddy", "dull"]
 when = "The clean candidate is a drum hit rather than a voice."
-unless = "A clean kick of the coming song: stabs and short baby strokes suit it."
+unless = "A kick of the coming song that the listener knows well."
 do = "Give a hit attack moves (stab, forward, juggled repeats); give words and vowels the pitch moves (baby, chirp, tear, drag, flare)."
-because = "Drums suit rhythm; a snare is unfit for pitch play, and short low sounds are hard to stretch for fader work."
+because = "Drums suit rhythm; a snare is unfit for pitch play and short low sounds are hard to stretch."
 listen_for = "A hit that turns into a soft whoosh has been stretched too far."
 basis = "judgement"
 source = "https://www.speech.kth.se/~hansen/files/thesis/HansenBresin06_NIME.pdf and DJAI-282"
-own = "The split between the two groups of moves."
+own = "The split between the two groups of moves and the exception for a well-known kick."
+limit = "On the coming song's kick the owner asked for stabs and baby scratches (DJAI-282)."
 
 [[entry]]
 id = "scratching.word-cue-points"
@@ -272,7 +274,7 @@ because = "A voice alone has long silences, so marked entry points are what lets
 listen_for = "No half syllable at the end, and the later real line matches the teased one."
 basis = "judgement"
 source = "https://www.digitaldjtips.com/how-to-dj-with-acapellas/"
-own = "All of the scratching; the teacher explains cue points on words."
+own = "All of the scratching, the cue on the line's first beat, ending on a whole word, the build, and when not to; the teacher explains cue points on words."
 
 [[entry]]
 id = "scratching.level"
@@ -286,7 +288,7 @@ listen_for = "The kick and snare keep their punch through the passage; no burst 
 basis = "owner"
 source = "DJAI-263, DJAI-281, DJAI-287, DJAI-251 and DJAI-254"
 cases = ["Rejected: 'way too loud in compared to the beat'. Rejected: 'I didn't hear any scratch', about 20 LU under the music.", "Best so far: equal loudness with the music, 'felt smooth'. No scratch is accepted yet."]
-own = "The high-pass and the check of fast strokes."
+own = "The check of fast strokes."
 
 [[entry]]
 id = "scratching.into-the-transition"
@@ -338,6 +340,7 @@ listen_for = "Would you believe a hand did it? Does it stop before you want it t
 basis = "owner"
 source = "DJAI-286, DJAI-287, DJAI-253 and DJAI-555"
 cases = ["Better, but refused as too long: a passage of several bars."]
+own = "The exception for a solo."
 
 [[entry]]
 id = "scratching.sound-from-the-next-song"
@@ -388,7 +391,7 @@ because = "Gating gives each hit a length and leaves silence, which makes it dru
 listen_for = "Each chop stops cleanly; the pattern has a repeating shape and a gap."
 basis = "practice"
 source = "https://www.digitaldjtips.com/gated-vs-normal-hot-cues/"
-own = "How often to strike, where to rest, and which pieces to avoid."
+own = "How often to strike and where to rest, and when not to use it."
 
 [[entry]]
 id = "scratching.eq-for-the-scratch"
@@ -401,7 +404,8 @@ because = "DJ Excess gives these steps for a solo on a stage; too much high end 
 listen_for = "Clear consonants, no thump, no hiss that makes you blink."
 basis = "practice"
 source = "https://www.ttm-dj.com/ttm-chp-3-advance-scratches/"
-own = "The exception. On his own notes the 2.5 to 4 kHz band is taken down a little instead, so raise nothing that already hurts."
+own = "The exception for a deliberately thin or dark sample."
+limit = "In our mix the owner's notes ask a 2 to 3 dB dip at 2.5 to 4 kHz (DJAI-251)."
 
 [[entry]]
 id = "scratching.phantom-click"
