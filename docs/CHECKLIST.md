@@ -604,3 +604,4 @@ Includes track analysis.
 - [ ] DJAI-537 Owner, 27 Dec: bring the DJ agent to the level of a senior international DJ, and prove it against him.
 - [ ] DJAI-538 Owner, 27 Dec: no more songs until his four questions (agent level, engine against DJ software, number of agents, access to knowledge) are proven.
 - [ ] DJAI-539 Owner, 27 Dec: the agent's set is the customer's playlist, not a venue; upgrade and exam follow it.
+- [ ] DJAI-540 Owner, 27 Dec: the bar for the agent is the winners of the top international DJ competitions, proven by blind scoring of finished mixes.
