@@ -64,3 +64,7 @@ Second private seed, not seen by the checker's author. Two ways, reported apart:
 voice given to the checker (the twin's for a cut-word file, else the file's own), which an engine holds but here is exact,
 so it is the best case. **Passes**, judged with the own voice: `word_cut` catches at least 7 of the 8 clear and 6 of the 8
 subtle cut words, and at most 1 of the 40 clean files has any check failed.
+
+**Result: not passed.** Caught by `word_cut`, clear / subtle, and clean files with any check failed: as before 8 of 8 /
+3 of 8, 2 of 40; with the own voice 8 of 8 / 4 of 8, 0 of 40. The subtle cuts fall short of 6. One clean file failed my
+kick-timing verification (22.5 ms on the full mix, 1.8 ms on its drums alone: the measure, not the file).
