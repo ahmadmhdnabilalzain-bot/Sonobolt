@@ -40,8 +40,8 @@ synthetic audio). **None of it was measured on real songs or heard.**
 would blend (`dj_mind.cut_joins`, its own branch). Missing: repeating back the place understood, "here is what I really did"
 in numbers, one render with run-up on request, versions at matched loudness, undo. These are the booth's receipts and belong first.
 
-**What he forgot.** Over all priorities I found one control he never names on its own: a reverb (the pool uses it for the swell
-into a voice and for shaping risers).
+**What he forgot.** I found no important control missing over all his priorities. The nearest: reverb appears only inside his
+reversed swell, while `effects.noise-sweep-not-stock` also wants a long reverb to shape a sweep.
 
 **What this changes in the building order below:** his priority 1 puts the grid controls, loop and splice beside passage choice,
 and leaves EQ and filter at priority 2. New order for intros: receipts, entry points and passage, loop and splice, part levels,
