@@ -56,8 +56,9 @@ def test_a_drum_folder_plays_in_time_under_a_mix(tmp_path):
     score = {"bars": 4, "tempo": [[1, 120]], "plays": [{"id": "d", "song": "d1", "from": 1, "at": 1, "bars": 4}]}
     audio, songs = _render(tmp_path, score, "d1")
     source = songs["d1"].read("drums", 0, len(audio))[:, 0]
-    g = 10 ** (songs["d1"].trim_db / 20)
-    assert np.allclose(audio[1000:BAR], g * source[1000:BAR], atol=2e-3)
+    assert songs["d1"].trim_db == 0 and np.allclose(audio[1000:BAR], source[1000:BAR], atol=2e-3)
+    rms = 10 * np.log10(np.mean(audio[np.abs(audio) > 0.02 * np.abs(audio).max()] ** 2))
+    assert -24 < rms < -17 and np.abs(audio).max() <= 10 ** (-3 / 20) + 1e-3          # as a song's drums, not a whole song
     assert json.loads((tmp_path / "d1" / "sheet.json").read_text())["steps"]["drums"][0] > 0
 
 
@@ -78,3 +79,12 @@ def test_a_songs_folder_is_never_written_over(tmp_path):
     (folder / "song.json").write_text("{}")
     with pytest.raises(ValueError, match="song's folder"):
         drummachine.make(tmp_path, "07", 120, "house")
+
+
+def test_every_made_sound_of_a_bank_hits_at_about_the_same_level(tmp_path):
+    bank.bank(tmp_path, "s1", bank.made_sounds())
+    x = deck_song.load(tmp_path / "s1")
+    audio = x.read("voice" if "voice" in x.audio else "vocals", 0, len(x.audio["mix"]))[:, 0]
+    bars = [audio[k * BAR:(k + 1) * BAR] for k in range(5)]
+    levels = [10 * np.log10(np.mean(b[np.abs(b) > 0.02 * np.abs(b).max()] ** 2)) for b in bars]
+    assert x.trim_db == 0 and max(levels) - min(levels) < 4 and np.abs(audio).max() <= 10 ** (-3 / 20) + 1e-3

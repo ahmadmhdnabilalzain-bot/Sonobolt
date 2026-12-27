@@ -15,10 +15,12 @@ import numpy as np
 from scipy.signal import butter, sosfilt
 
 from .. import SAMPLE_RATE
-from .bank import write_folder
+from .bank import levelled, write_folder
 from .song import BEATS
 
 STEPS = 16
+# set on two real songs, whose drums at the booth's level lay at -25 and -22 dB over whole bars with peaks of -8 and -5
+DRUMS_DB, DRUMS_PEAK_DB = -20.0, -3.0
 STYLES = {
     "house": {"kick": "x...x...x...x...", "clap": "....x.......x...", "open": "..x...x...x...x."},
     "techno": {"kick": "X...X...X...X...", "hat": "..x...x...x...x.", "clap": "....x.......x..."},
@@ -95,7 +97,7 @@ def make(songs_dir: str | Path, no: str, bpm: float, style: str | dict, *, bars:
     if pattern is None:
         raise ValueError(f"style is one of {', '.join(STYLES)}, or a pattern")
     name = style if isinstance(style, str) else "written pattern"
-    audio = render(pattern, bpm, bars, swing)
+    audio = levelled(render(pattern, bpm, bars, swing), DRUMS_DB, DRUMS_PEAK_DB)
     return write_folder(songs_dir, no, bpm, "drums", audio, f"drum machine {no}: {name}", [(0, bars, name)])
 
 
