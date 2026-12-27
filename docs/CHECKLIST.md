@@ -631,4 +631,5 @@ Includes track analysis.
 - [ ] DJAI-564 Owner, 27 Dec: Qwen3.8-Omni-Flash is the listener; it takes the fault test first, other models only if it fails.
 - [ ] DJAI-565 Owner, 27 Dec: song list with BPM, key and details on the Sonobolt screen, and each song's lyrics by intro, verse, chorus; the agent reads the same.
 - [ ] DJAI-566 Owner, 27 Dec: the screen gets what rekordbox, Serato and VirtualDJ show and a DJ needs, scratching first; the agent gets the same facts.
-- [ ] DJAI-567 Owner, 27 Dec: the screen must look much better; design it as a picture with Nano Banana, then build it to match.
+- [x] DJAI-567 Owner, 27 Dec: better looks with Nano Banana: dropped by DJAI-568, nothing generated.
+- [ ] DJAI-568 Owner, 27 Dec: the booth screen is not for customers, so its looks are fine as they are; the facts for the DJ still come.
