@@ -15,12 +15,14 @@ of its first word, or the next one when the word is a pickup, moved by at most o
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from difflib import SequenceMatcher
 
 import numpy as np
 
 REST_BARS = 4.0            # a longer rest than this is a part of its own
 SAME_BLOCK = 0.6           # share of lines two blocks have in common to count as the same words
+SAME_OPENING = 0.75        # likeness of a block's first words to a published part's opening words
 PICKUP_BEATS = 1.5         # a first word this close before a bar line leads into that bar
 PHRASE_BARS = 4
 BEATS = 4
@@ -191,4 +193,21 @@ def sections(lines: Sequence[Line], grid: Grid, phase: int | None = None) -> lis
         if end < nxt and end < grid.bars:
             label = "instrumental" if k + 1 < len(cut) else "outro"
             out.append(Part(label, end, int(min(nxt, grid.bars)), (), None, "likely", ("no singing here",)))
+    return out
+
+
+def rename(parts: Sequence[Part], lines: Sequence[Line], order: Sequence[tuple[str, str]]) -> list[Part]:
+    """Parts with words take the name a published order gives the block that opens with the same words. ``order``:
+    ``(name, opening words, folded)`` in the song's order. Blocks may repeat or be missing, so each is matched on its
+    own; of several equal openings the next one in order is taken. A part that matches none keeps its name."""
+    used, out = -1, []
+    for part in parts:
+        if part.lines:
+            key = lines[part.lines[0]].key.split()
+            found = [i for i, (_, opening) in enumerate(order) if opening.split() and SequenceMatcher(
+                None, " ".join(key[:len(opening.split())]), opening).ratio() >= SAME_OPENING]
+            if found:
+                used = next((i for i in found if i > used), found[-1])
+                part = replace(part, label=order[used][0], why=("named by the published order",))
+        out.append(part)
     return out

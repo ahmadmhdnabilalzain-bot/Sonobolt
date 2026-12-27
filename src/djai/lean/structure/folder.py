@@ -23,9 +23,10 @@ from pathlib import Path
 
 import numpy as np
 
-from .. import lyrics_ref
+from .. import lyrics_agent, lyrics_ref
+from ..lyrics_agent import Finding
 from .acoustic import RATE, silence_gate
-from .parts import Grid, Line, Part, certainty, phrase_phase, sections
+from .parts import Grid, Line, Part, certainty, phrase_phase, rename, sections
 from .place import SungLine, Witness, place
 from .tokens import tokenize
 
@@ -151,8 +152,9 @@ def _section(part: Part, number: int, grid: Grid, rows: Sequence[dict]) -> dict:
 
 
 def analyse(voice: np.ndarray, grid: Grid, bar_levels_db: Sequence[Sequence[float]], texts: Sequence[Text],
-            hear: Hear, transcribe: Transcribe | None = None) -> dict:
-    """The record of one recording. ``voice``: the voice part, mono float32 at ``RATE``."""
+            hear: Hear, transcribe: Transcribe | None = None, finding: Finding | None = None) -> dict:
+    """The record of one recording. ``voice``: the voice part, mono float32 at ``RATE``. ``finding``: what the browsing
+    agent reported; its part names are used where the sung words open the same way."""
     warnings: list[str] = []
     text, sung, share, refused = choose(texts, voice, hear, transcribe)
     if refused:
@@ -175,6 +177,11 @@ def analyse(voice: np.ndarray, grid: Grid, bar_levels_db: Sequence[Sequence[floa
     if clear < PHASE_CLEAR:
         warnings.append("phrase bars not clear in this recording: sections start where the singing does")
     parts = sections(lines, grid, phase if clear >= PHASE_CLEAR else None)
+    if finding:
+        parts = rename(parts, lines, [(kind, " ".join(tokenize(opening))) for kind, opening in finding.parts])
+        if song:
+            song["sources"] += list(finding.sources)
+            song["edition"] = finding.edition or None
     count: dict[str, int] = {}
     out = []
     for part in parts:
@@ -236,6 +243,14 @@ def write(folder: Path, record: dict) -> Path:
     return path
 
 
+def _ask(title: str, artist: str, duration_s: float, name: str) -> list[Text]:
+    try:
+        return lookup(title, artist, duration_s)
+    except Exception as exc:       # offline: go on with what is heard
+        print(f"{name}: lookup failed ({type(exc).__name__})")
+        return []
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m djai.lean.structure.folder", description=__doc__.split("\n")[0])
     ap.add_argument("folders", type=Path, nargs="+")
@@ -281,17 +296,21 @@ def main(argv: list[str] | None = None) -> int:
     for folder in a.folders:
         voice, grid, levels = load_folder(folder)
         duration = len(voice) / RATE
+        title, artist = a.title or tags.get("title", ""), a.artist or tags.get("artist", "")
         if a.lyrics:
             body = a.lyrics.read_text(encoding="utf-8")
             record = {"syncedLyrics": body} if lyrics_ref.parse_lrc(body) else {"plainLyrics": body}
             texts = [t for t in [text_of(record, "given with the song")] if t]
         else:
-            try:
-                texts = lookup(a.title or tags.get("title", ""), a.artist or tags.get("artist", ""), duration)
-            except Exception as exc:       # offline: go on with what is heard
-                print(f"{folder.name}: lookup failed ({type(exc).__name__})")
-                texts = []
-        record = analyse(voice, grid, levels, texts, hear, None if a.no_transcribe else words_of)
+            texts = _ask(title, artist, duration, folder.name)
+        finding = lyrics_agent.browse(lyrics_agent.Clues(title, artist, duration), lyrics_agent.configured())
+        words = None if a.no_transcribe else words_of
+        record = analyse(voice, grid, levels, texts, hear, words, finding)
+        if record["song"] is None and not a.lyrics and finding and finding.title and (
+                finding.title.casefold(), finding.artist.casefold()) != (title.casefold(), artist.casefold()):
+            again = _ask(finding.title, finding.artist, duration, folder.name)    # the gate judges this one too
+            if again:
+                record = analyse(voice, grid, levels, again, hear, words, finding)
         write(folder, record)
         print(f"{folder.name}: {record['certainty']}, " + " ".join(
             f"{s['label']} {s['start_bar']}-{s['end_bar']}" for s in record["sections"]))

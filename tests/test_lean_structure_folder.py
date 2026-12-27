@@ -116,3 +116,12 @@ def test_with_one_model_the_transcribed_words_gate_and_nothing_is_sure():
     got = folder.analyse(voice(), GRID, LEVELS, [text()], one, lambda v: words)
     assert got["song"]["certainty"] == "likely" and got["certainty"] == "unsure"
     assert folder.analyse(voice(), GRID, LEVELS, [text()], one, None)["song"] is None
+
+
+def test_the_agents_part_names_go_to_the_blocks_that_open_the_same_way():
+    finding = folder.Finding("Made Up", "Nobody", "", "radio", (
+        ("verse", "abc def"), ("chorus", "jij ahead"), ("bridge", "fig dice"), ("outro", "no such words")),
+        ("https://example.org/x",), 0.02)
+    got = folder.analyse(voice(), GRID, LEVELS, [text()], hear(SUNG), finding=finding)
+    assert [s["label"] for s in got["sections"] if s["lines"]] == ["verse", "chorus", "bridge", "chorus"]
+    assert got["song"]["edition"] == "radio" and "https://example.org/x" in got["song"]["sources"]
