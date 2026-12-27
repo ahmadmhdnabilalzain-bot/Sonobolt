@@ -17,8 +17,8 @@ The listener-only faults, measured on mixes the booth really renders, against th
   spectrum of each, frame by frame). Below threshold = flagged.
 - **Beat order**: each beat of a bar against each beat the score says is there. Another order fits better than the
   written one by more than the threshold = flagged.
-- Threshold rule (own voice, beat order): halfway between the 5th percentile of the lower group and the 95th
-  percentile of the higher group of the development clean and faulty units.
+- Threshold rule (own voice, beat order): halfway between the facing edges: the 95th percentile of the lower group and the 5th
+  percentile of the higher group, from the development clean and faulty units.
 - The reference is made from the songs, not by rendering the score again: a second render equals the clean mix exactly
   and would prove nothing.
 
