@@ -71,7 +71,7 @@ the last column is kept up to date, the counts above are those of 27 December, a
 | DJAI-059 | set order | contradicted | sets.direction-first, sets.weigh-tempo-energy-key, sets.last-song |
 | DJAI-070 | structure | missing | songs.lyrics-name-the-sections |
 | DJAI-071 | set order | missing | sets.no-calm-after-a-peak, songs.energy-is-felt |
-| DJAI-072 | set order | missing | sets.rise-with-short-dips, sets.waves-in-a-long-set |
+| DJAI-072 | set order | missing | sets.rise-with-short-dips |
 | DJAI-073 | set order | missing | sets.ten-bpm-neighbours, transitions.half-double-time |
 | DJAI-075 | set order | missing | sets.two-minutes-a-song |
 | DJAI-076 | structure | missing | transitions.half-double-time |
@@ -165,6 +165,7 @@ the last column is kept up to date, the counts above are those of 27 December, a
 | DJAI-532 | intro | later | intros.own-phrase-line |
 | DJAI-533 | taste and judging | later | listening.every-song-its-own |
 | DJAI-536 | taste and judging | later | listening.every-song-its-own |
+| DJAI-539 | set and order | later | sets.every-song-plays |
 
 ## Table 2: musical rows that were replaced
 
@@ -237,6 +238,9 @@ Order of authority: his latest word, then measured, standard, practice, judgemen
 | `vocals.word-link` | `transitions.wordplay` |
 | `transitions.acapella-over` | `vocals.voice-over-instrumental-fit` |
 | `vocals.two-voices-when`, `vocals.same-language-masks-more`, `vocals.call-and-answer` | advice for two voices together, which never happens here |
+| later, DJAI-537 and 544: `sets.room-between-big-moments` | `sets.waves-in-a-long-set` |
+| later: `scratching.chop-juggle`, `scratching.delay-juggle` | `showcase.juggle-loop`, `juggle-strobe`, `juggle-breakdown`, `juggle-as-music` |
+| later: `genres.amapiano-light-hand`, `levels.car-is-second-opinion`, `listening.next-room`, `short-sessions`, `again-next-day-away`, `same-passage-over-and-over`, `quiet-level` | weak, or advice for a person in a room; not replaced |
 
 ## Where the code disagrees with his rules
 

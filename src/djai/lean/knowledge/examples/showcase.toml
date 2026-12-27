@@ -1,0 +1,106 @@
+# Worked examples for a routine before judges or on a stage: craft, closed for a customer's mix. Format: djai/lean/knowledge/__init__.py (Example)
+# Facts: "minutes", "genres" as numbers; "same_word", "lone_notes", "same_key", "two_copies", "voice_clean", "peaked_early", "clean", "flat_out", "gap_bpm" as measured or true/false.
+
+[[example]]
+id = "showcase.fifteen-minutes-flat-out"
+fits = { minutes = [12, 16], flat_out = true }
+situation = "A 15 minute competition set runs at full force from the first minute to the last."
+options = ["a calmer section around minute 10, then the finale", "shorten it", "put the best trick first"]
+pick = "a calmer section around minute 10, then the finale"
+because = "Nobody can take full force for 15 minutes; after a breath the ending lifts again."
+turns_on = "Whether anything still rises in the last third."
+changes_if = "the format is a 90 second round: then there is no time for a rest."
+entries = ["showcase.sections-with-energy", "showcase.judged-3style", "showcase.cut-and-polish"]
+basis = "practice"
+source = "https://djtechtools.com/2015/02/19/four-color-zack-interview-red-bull-thre3style-world-champion-judge/ (search extract)"
+
+[[example]]
+id = "showcase.shared-word"
+fits = { same_word = true, gap_bpm = [10.06, 300] }
+situation = "Two songs of different genre and tempo say the same clear word at a line end and a line start."
+options = ["cut on the word, on the beat", "long blend", "tone play"]
+pick = "cut on the word, on the beat"
+because = "The word is the reason for the change, so tempo and key need not match."
+turns_on = "The word is understood in both songs at the first hearing."
+changes_if = "the word is buried in one of them: use a clean voice of it, or drop the idea."
+entries = ["showcase.wordplay-kinds", "transitions.wordplay", "transitions.cut-on-the-one"]
+basis = "practice"
+source = "https://musicbydjnelson.wordpress.com/2018/08/01/wordplay-transitions/ (search extract)"
+
+[[example]]
+id = "showcase.melody-from-notes"
+fits = { lone_notes = true, same_key = true }
+situation = "The song that plays has single clear notes, and the next one a tune everybody knows in the same key."
+options = ["play the coming tune from those notes, then drop the song", "announce it with a riser", "juggle the intro"]
+pick = "play the coming tune from those notes, then drop the song"
+because = "The listener recognises the tune before the song is there; that is the reward."
+turns_on = "The tune is named within two to four bars."
+changes_if = "the notes would have to be bent far, or the tune is little known: then leave it."
+entries = ["showcase.tone-play-how", "transitions.tone-play", "showcase.simple-enough-to-follow"]
+basis = "practice"
+source = "https://djtechtools.com/2015/02/19/four-color-zack-interview-red-bull-thre3style-world-champion-judge/ (search extract)"
+
+[[example]]
+id = "showcase.which-juggle"
+fits = { two_copies = true, voice_clean = false }
+situation = "Two copies of a break and 16 bars to fill."
+options = ["theme, loop, doubles, breakdown, return", "strobe for 16 bars", "scratch over it"]
+pick = "theme, loop, doubles, breakdown, return"
+because = "A juggle is a variation: first the theme, then the change, one rest, and the full break comes back like a drop."
+turns_on = "Whether the listener has heard the original first."
+changes_if = "the round is for technique alone: then start with the hardest pattern you never miss."
+entries = ["showcase.juggle-as-music", "showcase.juggle-loop", "showcase.juggle-strobe", "showcase.juggle-breakdown"]
+basis = "judgement"
+source = "docs/SCRATCH-KNOWLEDGE.md"
+
+[[example]]
+id = "showcase.hard-or-safe"
+fits = { clean = [0, 0.8] }
+situation = "The hardest passage succeeds in fewer than eight of ten rehearsals."
+options = ["an easier version, placed where it is heard", "keep it and hope", "play it faster"]
+pick = "an easier version, placed where it is heard"
+because = "A visible slip can cost the win, and the points for the idea do not need the hardest version."
+turns_on = "The share of clean takes."
+changes_if = "there are weeks left to practise it."
+entries = ["showcase.clean-under-pressure", "showcase.idea-before-skill"]
+basis = "practice"
+source = "https://djlifemag.com/2024/10/dj-knockers-my-dmc-journey-interview/ (search extract)"
+
+[[example]]
+id = "showcase.three-genres"
+fits = { minutes = [10, 16], genres = [1, 2] }
+situation = "The set shows great skill but stays in one or two genres, while the format asks for three."
+options = ["change the material: a third world joined by an audible link", "add a third song at the end", "more scratching"]
+pick = "change the material: a third world joined by an audible link"
+because = "Originality and the choice of songs carry 60 of 100 points there; skill carries 25."
+turns_on = "How the points are shared."
+changes_if = "the contest judges turntablism only."
+entries = ["showcase.judged-3style", "showcase.three-genres-with-a-reason", "showcase.idea-before-skill"]
+basis = "practice"
+source = "https://www.redbull.com/mea-en/events/red-bull-3style-lebanon-finals/red-bull-3style-lebanon---international-champions (search extract)"
+
+[[example]]
+id = "showcase.mashup-reveal"
+fits = { voice_clean = true, same_key = true, same_word = false }
+situation = "A famous voice fits over the instrumental that is playing."
+options = ["tease a phrase, take it back, then the chorus on the phrase line", "all of it at once", "a second melody on top"]
+pick = "tease a phrase, take it back, then the chorus on the phrase line"
+because = "Impact comes from the setup. One voice and one groove are enough."
+turns_on = "Whether something was held back before the reveal."
+changes_if = "there was a mashup a few minutes ago: play a clean blend now."
+entries = ["showcase.live-remix", "vocals.one-lead-at-a-time", "vocals.voice-over-instrumental-fit"]
+basis = "practice"
+source = "https://virtualdj.com/articles/how-to-create-live-mashups-that-hit-hard"
+
+[[example]]
+id = "showcase.peak-too-early"
+fits = { peaked_early = true }
+situation = "The biggest song came in the first third and the floor is sinking."
+options = ["one or two different, warmer songs, then climb again", "an even bigger one at once", "keep the level"]
+pick = "one or two different, warmer songs, then climb again"
+because = "Force on top of force is no longer felt. A change of colour brings other people in and makes room for a second climb."
+turns_on = "Whether anything stronger is left."
+changes_if = "little time is left: go to the closing songs."
+entries = ["sets.when-to-peak", "sets.waves-in-a-long-set", "sets.read-the-floor"]
+basis = "practice"
+source = "https://www.digitaldjtips.com/why-djing-is-like-sex-or-when-to-play-your-best-tunes/"

@@ -1,0 +1,304 @@
+# Championship craft: how routines for judges are built, juggling, tone play, quick mixing, live remixing. Format: djai/lean/knowledge/__init__.py
+# Known in depth, closed for a customer's mix where the limit says so (DJAI-438, DJAI-521, DJAI-544). Winners' own words where found.
+
+[[entry]]
+id = "showcase.judged-3style"
+stages = ["set", "scratch"]
+symptoms = ["dull", "set_sameness", "set_flat"]
+when = "A set for the Red Bull 3Style (Thre3style) format or one like it."
+unless = "Current rules differ: read them first. These come from event pages of 2017 to 2020, not from a rule book we could open; in 2012 the categories were others."
+do = "Plan 15 minutes with at least three genres. Spend the effort where the points are: originality 40, skill 25, choice of songs 20, the crowd's response 15 of 100. A display of skill alone reaches a quarter."
+because = "The largest share rewards the idea, and songs plus crowd together outweigh the hands."
+listen_for = "For each minute: which of the four does it score in? A minute that scores in none goes."
+basis = "practice"
+source = "https://www.redbull.com/mea-en/events/red-bull-3style-lebanon-finals/red-bull-3style-lebanon---international-champions (search extract)"
+setting = "live"
+
+[[entry]]
+id = "showcase.judged-dmc"
+stages = ["scratch"]
+symptoms = ["dull", "set_sameness"]
+when = "A turntablist set for the DMC championship, classically six minutes."
+unless = "Points and wording differ between extracts of its own site and between national finals, one of which says that the criteria are only a loose guide."
+do = "Cover the areas that every version names: technical skill, originality, musicality and choice of material, clean execution, and presence. Show scratching and juggling both, and build them into one piece of music."
+because = "Judges compare many skilled hands; difficulty without music or with mistakes does not lead."
+listen_for = "Close your eyes: is it still music? Open them: is it clear what the hands do?"
+basis = "practice"
+source = "https://www.dmcdjchamps.com/rules (search extract)"
+setting = "live"
+
+[[entry]]
+id = "showcase.judged-ida"
+stages = ["scratch"]
+symptoms = ["dull", "set_sameness"]
+when = "A set for the IDA championship."
+unless = "The technical and scratch categories have rounds of their own: scratch is 90 seconds to a beat the jury picks, with no change of tempo."
+do = "For the show category build six minutes that work as a composition: musicality and originality come first, any equipment is allowed, and scratching and juggling must still carry it."
+because = "The organiser asks for going past traditional turntablism, but it stays a turntablist's contest."
+listen_for = "Could the six minutes stand as a track of their own?"
+basis = "practice"
+source = "https://idaworldofficial.com/rules/ (search extract)"
+setting = "live"
+
+[[entry]]
+id = "showcase.sections-with-energy"
+stages = ["set", "scratch"]
+symptoms = ["set_flat", "set_fatigue", "uneven"]
+when = "Building a 6 to 15 minute set."
+unless = "A single technique clip."
+do = "Sketch it in sections first, each with an idea and an energy level. Do not run flat out: in a 15 minute set calm things down around minute 10, so that the ending can still lift."
+because = "Four Color Zack, champion of 2012 and later a judge, plans this way: listeners have to be recharged before the finale, and nobody can take full force throughout."
+listen_for = "Draw the energy as a line from memory after one hearing. Is there a dip before the end?"
+basis = "practice"
+source = "https://djtechtools.com/2015/02/19/four-color-zack-interview-red-bull-thre3style-world-champion-judge/ (search extract)"
+
+[[entry]]
+id = "showcase.idea-before-skill"
+stages = ["set", "scratch"]
+symptoms = ["dull", "set_sameness", "effect_unmotivated"]
+when = "Deciding what a routine is about, or two routines are equally clean."
+unless = "A round that tests one technique only."
+do = "Look for the idea nobody saw coming: an unlikely pair of songs, an old tune in a new role, a line that answers another. Then choose the technique that shows it best."
+because = "DJ Angelo and JFB, world team champions of 2021, put the surprising idea above skill. A competition writer names not going beyond battle breaks and obvious anthems as the most common mistake."
+listen_for = "Can a non-DJ say afterwards what happened?"
+basis = "practice"
+source = "https://www.digitaldjtips.com/5-tips-for-building-a-winning-dj-routine-from-dmc-champs-dj-angelo-jfb/ and https://www.digitaldjtips.com/how-to-win-dj-competitions-contests/"
+
+[[entry]]
+id = "showcase.one-world"
+stages = ["set", "scratch"]
+symptoms = ["wrong_neighbour", "set_sameness"]
+when = "Collecting songs, words and sounds for one set."
+unless = "The break between two worlds is itself the joke."
+do = "Dig until the pieces belong together: by theme, words, instrument, key or era. Take out a good piece that belongs to another set."
+because = "The same champions name cohesion as one of five things that made their routine win: material that makes sense together turns tricks into a piece."
+listen_for = "What is the title of this set? Which part does not fit under it?"
+basis = "practice"
+source = "https://www.digitaldjtips.com/5-tips-for-building-a-winning-dj-routine-from-dmc-champs-dj-angelo-jfb/"
+
+[[entry]]
+id = "showcase.simple-enough-to-follow"
+stages = ["set", "scratch", "mix"]
+symptoms = ["too_full", "effect_unmotivated"]
+when = "A combination is clever on paper."
+unless = "An audience of DJs only."
+do = "Keep each idea simple: let the listener hear the original, then what you do with it, then the result. One change at a time."
+because = "Four Color Zack holds that the simple, understandable routine works best. The DMC team champions aim for a balance that reaches DJs and non-DJs."
+listen_for = "Ask someone after one hearing which two songs met."
+basis = "practice"
+source = "https://djtechtools.com/2015/02/19/four-color-zack-interview-red-bull-thre3style-world-champion-judge/ (search extract) and https://www.digitaldjtips.com/5-tips-for-building-a-winning-dj-routine-from-dmc-champs-dj-angelo-jfb/"
+
+[[entry]]
+id = "showcase.no-trick-twice"
+stages = ["set", "scratch"]
+symptoms = ["set_sameness", "dull", "loop_obvious"]
+when = "The same technique appears a second time in a short set."
+unless = "It returns as a motif, changed and on purpose."
+do = "Show each technique once, in its best form, and move on. Alternate kinds: a word link, a juggle, a tone play, a plain blend, a scratch."
+because = "Judges look at variety of technique and of music; a repeat adds time and no points. DJ Mr Switch, a former world champion, gives the same advice."
+listen_for = "List the moves in order. Any neighbour twice?"
+basis = "practice"
+source = "https://www.dmcworld.net/features/mr-switch/ (search extract)"
+
+[[entry]]
+id = "showcase.cut-and-polish"
+stages = ["set", "scratch"]
+symptoms = ["uneven", "set_flat"]
+when = "A routine is finished but some parts only fill time."
+unless = ""
+do = "Take out every section you are not excited about, then go over each remaining second again: levels, cue points, entries, endings. Change parts late if a better one appears, and rehearse until it is safe."
+because = "Zack drops such sections; Angelo and JFB do not stop until every aspect is improved; Damianito, winner in 2018, changed half of the set up to the last minute; Hedspin removed what had not worked from round to round."
+listen_for = "Which ten seconds would you skip?"
+basis = "practice"
+source = "https://www.digitaldjtips.com/5-tips-for-building-a-winning-dj-routine-from-dmc-champs-dj-angelo-jfb/ and https://djtechtools.com/2015/02/19/four-color-zack-interview-red-bull-thre3style-world-champion-judge/ (search extract) and https://mightymastermind.com/favourites/dj-damianito-2018-red-bull-3style-world-champion (search extract) and https://dailyhive.com/vancouver/interview-red-bull-thre3style-world-champ-hedspin (search extract)"
+
+[[entry]]
+id = "showcase.clean-under-pressure"
+stages = ["scratch"]
+symptoms = ["uneven", "off_beat"]
+when = "Choosing how hard a routine may be on the day."
+unless = "An open jam where risk is the fun."
+do = "Take the difficulty that succeeds nearly every time. Put a safe bar after every hard passage, where the count can be found again, and rehearse the way back in after a slip. When something goes wrong, keep the beat and go on."
+because = "A DMC competitor says that one visible mistake costs the win; a hard move done badly is worth less than an easier one done well. The safe bar is our own addition."
+listen_for = "Ten takes in a row: how many without a slip?"
+basis = "practice"
+source = "https://djlifemag.com/2024/10/dj-knockers-my-dmc-journey-interview/ (search extract)"
+
+[[entry]]
+id = "showcase.silence-is-a-tool"
+stages = ["scratch", "mix"]
+symptoms = ["too_full", "dull"]
+when = "A passage is busy from end to end."
+unless = ""
+do = "Stop. Leave a beat or a bar with nothing, or let a record simply play, then come back. Know when a trick has been heard enough."
+because = "Mix Master Mike says he learned from Miles Davis to use silence as the main weapon, and that many DJs do not know when to stop."
+listen_for = "Is the return louder in the mind than it was before the gap?"
+basis = "practice"
+source = "https://www.digitaldjtips.com/mix-master-mike-interview-you-got-to-grab-the-mic-rough-them-up/"
+limit = "A bare gap in an intro or a join was rejected (DJAI-405)."
+
+[[entry]]
+id = "showcase.own-voice"
+stages = ["set", "scratch"]
+symptoms = ["set_sameness", "dull"]
+when = "A routine follows what won last year."
+unless = "A tribute that says so."
+do = "Make what only you would make. Study the winners' structure and standards, not their songs or moves."
+because = "The 2021 team champions advise to be true to one's style and not to think about trends or judges; Mix Master Mike calls shaping an identity as important as practice."
+listen_for = "Take the name off: would anyone know whose it is?"
+basis = "practice"
+source = "https://www.digitaldjtips.com/5-tips-for-building-a-winning-dj-routine-from-dmc-champs-dj-angelo-jfb/ and https://www.digitaldjtips.com/mix-master-mike-interview-you-got-to-grab-the-mic-rough-them-up/"
+
+[[entry]]
+id = "showcase.three-genres-with-a-reason"
+stages = ["set", "mix"]
+symptoms = ["abrupt_change", "wrong_neighbour", "tempo_gap"]
+when = "A short set has to cross three or more genres."
+unless = ""
+do = "Give every crossing its own reason that can be heard: a shared word, a melody played with the next song's sound, a voice kept over the new beat, half or double time, a sample beside the song that used it."
+because = "The genre rule is easy to fulfil and hard to make natural; the reason for the change is what scores as originality. The list of reasons is drawn from what winners show."
+listen_for = "At each crossing say why these two. 'Same BPM' does not count."
+basis = "judgement"
+source = "https://www.digitaldjtips.com/how-to-be-a-genre-fluid-dj/"
+
+[[entry]]
+id = "showcase.wordplay-kinds"
+stages = ["mix", "scratch"]
+symptoms = ["dull", "abrupt_change", "cut_phrase"]
+when = "Looking for links between songs by their words."
+unless = "The words are not clear at first hearing, or the listeners do not know the language."
+do = "Four kinds, strongest first: the same word or line in both songs; one song starts a sentence and the other finishes it; question and answer; the same word with another meaning. Cut right after the shared word or replace it, on the beat; loop it once or twice if the next song needs time. Use clean voices where the backings clash."
+because = "The listener enjoys solving it, so the word must be heard twice and the answer must come at once."
+listen_for = "Say the two lines as one sentence. Does it make sense?"
+basis = "practice"
+source = "https://musicbydjnelson.wordpress.com/2018/08/01/wordplay-transitions/ (search extract) and https://blog.pulsedj.com/open-format-djing (search extract)"
+limit = "Closed (DJAI-521): the regular transition comes first; this waits until it is opened."
+
+[[entry]]
+id = "showcase.tone-play-how"
+stages = ["mix", "scratch"]
+symptoms = ["key_clash", "sounds_artificial", "dull"]
+when = "A melody is to be played from single notes on pads."
+unless = "No note stands alone in the song, or the notes must be bent far from the original."
+do = "Find a song where clear notes hang alone. Either cue the notes the song really has, or cue one note and shift its key in semitones across the pads. Work out the intervals of the known tune, keep its rhythm, stay in the key of what plays under it, two to four bars, then let the real song arrive on the 1."
+because = "Four Color Zack plays only notes that exist in the original and finds nothing worse than tone play out of key. The one-note way was made popular by turntablists such as A-Trak."
+listen_for = "Is the tune named before the real song comes in? Does the last note lead into it?"
+basis = "practice"
+source = "https://djtechtools.com/2016/06/19/new-turntablism-trick-midi-mapped-tone-play-cue-points/ (search extract) and https://djtechtools.com/2015/02/19/four-color-zack-interview-red-bull-thre3style-world-champion-judge/ (search extract)"
+limit = "Closed (DJAI-521): the regular transition comes first; this waits until it is opened."
+
+[[entry]]
+id = "showcase.juggle-loop"
+stages = ["scratch"]
+symptoms = ["loop_obvious", "off_beat"]
+when = "A break has to be extended or rebuilt by hand from two copies: the base of all juggling."
+unless = "The bar holds a voice that people follow."
+do = "Same version on both decks, cued on the same 1. Play a bar on A, cut to B on the next 1, wind A back one bar in silence, cut back. When it is steady, trade half bars, then single beats. Hard cuts, one copy heard at a time."
+because = "Two copies make one deck free while the other plays. Halving the unit is how a loop becomes a new rhythm. Learn on slow breaks of about 85 to 100 BPM."
+listen_for = "The 1 falls exactly at every cut; no doubled bass and no hole."
+basis = "practice"
+source = "https://www.djvibe.com/learn/advanced/beat-juggling (search extract) and https://greenhitz.com/blog/beat-juggle-two-copies-track-cdjs (search extract)"
+limit = "Closed (DJAI-438): no scratching or hand work on the record in a customer's mix until he approves a sound."
+
+[[entry]]
+id = "showcase.juggle-strobe"
+stages = ["scratch"]
+symptoms = ["dull", "off_beat"]
+when = "A pattern should shimmer or double: the strobe or chase."
+unless = "Sung lines or long notes, which smear."
+do = "Let one copy run a fixed step behind the other, an eighth for doubled hits, and cut evenly from one to the other so that each hit is answered. In a chase both records are held for a moment between hits and walk on through the bar instead of being wound back. End on the copy that is in time."
+because = "The offset turns one drum hit into two without adding a sound. Holding between hits also slows the pattern down."
+listen_for = "Even doubles like a drummer's two hands. A limp means the offset has slipped."
+basis = "practice"
+source = "https://www.ttm-dj.com/ttm-chp-2-backspin/ (search extract) and https://www.attackmagazine.com/technique/tutorials/six-bounce-to-new-track-tricks-to-try-in-live-12-2/"
+limit = "Closed (DJAI-438): no scratching or hand work on the record in a customer's mix until he approves a sound."
+
+[[entry]]
+id = "showcase.juggle-breakdown"
+stages = ["scratch"]
+symptoms = ["dull", "loop_obvious"]
+when = "The beat should break down and come back as another one."
+unless = "A break whose kick and snare cannot be told apart."
+do = "Give the decks different hits, kick on one and snare on the other, and play them as a drummer: hold a record to leave a rest, release it early to drop a note, repeat a hit by cutting to the other copy. Slow the pattern to half, then return to the full break on a 1."
+because = "Pausing adds space, pushing removes a note, chasing doubles one: with these three any new pattern can be made from the same record. Steve Dee is credited with making this a style of its own."
+listen_for = "Would a rapper find the 1? The return of the full break must feel like a drop."
+basis = "practice"
+source = "https://forum.djtechtools.com/showthread.php?t=72972 (search extract) and https://www.ttm-dj.com/ttm-chp-2-backspin/ (search extract)"
+limit = "Closed (DJAI-438): no scratching or hand work on the record in a customer's mix until he approves a sound."
+
+[[entry]]
+id = "showcase.juggle-as-music"
+stages = ["scratch"]
+symptoms = ["loop_obvious", "set_sameness"]
+when = "Planning a whole juggle passage."
+unless = "A round for technique only."
+do = "Let the original play first. Then loop, vary, double, break it down, and end on the original or the next song: 16 to 32 bars in blocks of 2 or 4, each busier than the one before except for one rest. Choose a break with a loud snare, open space and a word that can be cut in."
+because = "A juggle is a variation on something; without the theme first nobody hears what was done. The lengths are our own starting point."
+listen_for = "Clap the backbeat all the way through: does it ever leave you?"
+basis = "judgement"
+source = "docs/SCRATCH-KNOWLEDGE.md"
+limit = "Closed (DJAI-438): no scratching or hand work on the record in a customer's mix until he approves a sound."
+
+[[entry]]
+id = "showcase.scratch-solo-shape"
+stages = ["scratch"]
+symptoms = ["dull", "set_sameness", "uneven"]
+when = "A scratch passage of four bars or more stands alone."
+unless = "A lead-in of one or two beats."
+do = "Say a short phrase, repeat it with one change, answer it, then the busiest bar, and end with the word released on time. Mix fader figures (chirp, flare, crab) with open ones (baby, tear), change the sound or its pitch once, and leave rests."
+because = "In measured performances strokes sit mostly on eighths and a long released word closes the phrase; the shape is that of any solo. The order is our own reasoning."
+listen_for = "Sing it back. If only the speed stays in the mind, it was not a phrase."
+basis = "judgement"
+source = "docs/SCRATCH-KNOWLEDGE.md"
+limit = "Closed (DJAI-438): no scratching or hand work on the record in a customer's mix until he approves a sound."
+
+[[entry]]
+id = "showcase.quick-mix"
+stages = ["mix", "set"]
+symptoms = ["too_long", "set_sameness", "abrupt_change"]
+when = "Many songs in a short time: party rocking, showcases, hip hop and open format."
+unless = "Songs that need time to unfold, or a floor in a long groove."
+do = "Play 30 to 90 seconds of each: the part people know, usually chorus or verse and chorus. Set two cues per song, in and out, always at the same kind of place. Leave on a finished line, land on a first word or hook. Use cuts and one-beat overlaps, and let every fourth or fifth song breathe longer."
+because = "The songs' best moments carry the pace, so there is no time for long blends. The breathing song is our own addition."
+listen_for = "Is each song recognised within two bars? Does anyone still sing the last one when it goes?"
+basis = "practice"
+source = "https://www.mixgraph.io/glossary/quick-mix (search extract) and https://www.digitaldjtips.com/2020/04/dropmix-like-a-pro-hip-hop-dj/"
+limit = "Closed (DJAI-521, DJAI-482): our songs keep their order up to chorus 2 and join by the regular transition."
+
+[[entry]]
+id = "showcase.live-remix"
+stages = ["mix", "scratch"]
+symptoms = ["dull", "set_sameness", "too_full"]
+when = "A song should be made new on the spot from parts of others."
+unless = "The pair already works as it is, or a mashup came a few minutes ago."
+do = "Take one main element from each side, one voice and one groove. Tease a piece, take it away, build, then show the whole on a phrase line. With stems, put modern drums under a thin old song or a ballad, on an exact grid. Try one voice over many beats beforehand and know which hold."
+because = "The setup makes the moment, and showing everything at once spends it. Surprise fades when it comes every five minutes."
+listen_for = "Does the reveal lift, and do the chords fit under the longest held note?"
+basis = "practice"
+source = "https://virtualdj.com/articles/how-to-create-live-mashups-that-hit-hard and https://www.digitaldjtips.com/stems-live-redrums/"
+limit = "Closed (DJAI-521): the regular transition comes first; this waits until it is opened."
+
+[[entry]]
+id = "showcase.presence"
+stages = ["scratch"]
+symptoms = ["dull"]
+when = "Performing in front of judges or a crowd."
+unless = "A recording."
+do = "Look up, show the hands, make the hard part visible, and let a record play while you address the people. Do not hide in the laptop."
+because = "Presence or the crowd's response is judged in every format found, and Mix Master Mike says that one cannot play only for oneself."
+listen_for = "Watch the video without sound: is something happening?"
+basis = "practice"
+source = "https://www.digitaldjtips.com/mix-master-mike-interview-you-got-to-grab-the-mic-rough-them-up/ and https://www.digitaldjtips.com/how-to-win-dj-competitions-contests/"
+setting = "live"
+
+[[entry]]
+id = "showcase.clean-against-winning"
+stages = ["set", "mix", "scratch"]
+symptoms = ["dull", "set_flat", "set_sameness"]
+when = "A mix is correct everywhere and one asks what it lacks."
+unless = "Faults are still there: mend them first."
+do = "Ask ten questions. 1 Is there one idea? 2 Did a pair surprise? 3 Does each change have a reason one can hear? 4 Does the energy rest before it peaks? 5 Is the best held back? 6 Do the pieces belong together? 7 Is each move used once? 8 Is every second needed? 9 Can a non-DJ follow? 10 Is it yours? Work on the first no."
+because = "These are what winners and judges speak about; none is about beatmatching, which all finalists can do."
+listen_for = "What would a listener tell a friend?"
+basis = "practice"
+source = "https://www.digitaldjtips.com/5-tips-for-building-a-winning-dj-routine-from-dmc-champs-dj-angelo-jfb/ and https://djtechtools.com/2015/02/19/four-color-zack-interview-red-bull-thre3style-world-champion-judge/ (search extract)"

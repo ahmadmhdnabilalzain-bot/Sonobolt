@@ -2,18 +2,6 @@
 # Gulf and Maghreb sets: no working DJ was found describing the order; what is said here comes from neighbours and says so.
 
 [[entry]]
-id = "floors.the-occasion"
-stages = ["set"]
-symptoms = ["weak_opening", "set_flat", "wrong_neighbour"]
-when = "The occasion is known or can be told from the request: dinner, drive, home party, wedding, club."
-unless = "Nothing is known: take a home party or a long drive, which this service was made for, and climb."
-do = "Let it set the ceiling, not the rules. Dinner: stay low and even. Drive: steady, with changes of colour. Home party: climb. Wedding: turns for every age. Never treat the start of a party like the middle of a club night."
-because = "The same songs in the same order fit one evening and spoil another. The founder's story is private parties without a DJ and long drives. The ceilings are our own reasoning."
-listen_for = "Picture the room at the third song: what are people doing?"
-basis = "judgement"
-source = "DJAI-139"
-
-[[entry]]
 id = "floors.turkish-blocks"
 stages = ["set", "genre"]
 symptoms = ["wrong_neighbour", "set_sameness", "abrupt_change"]
@@ -70,7 +58,7 @@ id = "floors.egyptian-party"
 stages = ["set", "genre"]
 symptoms = ["set_flat", "wrong_neighbour", "set_fatigue"]
 when = "A list with Egyptian pop, slow songs, shaabi and mahraganat."
-unless = "No Egyptian party is meant: a single mahraganat song is placed by energy."
+unless = "A single mahraganat song among other music: place it by energy."
 do = "A zaffa opens and nothing goes before it. Sung pop first, slow songs early and few, shaabi and mahraganat back to back as the wildest part near the end."
 because = "Pages of DJs who play Egyptian weddings put them in this order. These are offers to customers, not studies."
 listen_for = "Is there still something wilder to come when the first mahraganat plays?"

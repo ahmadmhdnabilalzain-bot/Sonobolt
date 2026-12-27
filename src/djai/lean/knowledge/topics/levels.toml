@@ -138,12 +138,13 @@ id = "levels.width-must-survive-mono"
 stages = ["intro", "mix", "mastering"]
 symptoms = ["too_empty", "sounds_artificial", "mono_bass"]
 when = "Widening, stereo reverb or phase effects are added to make something bigger."
-unless = "The effect is a brief ornament and nothing essential depends on it. Widening of a scratch is one: the owner wants no mono check there (DJAI-252)."
+unless = "The effect is a brief ornament and nothing essential depends on it."
 do = "Build size into the centre signal and check the mono sum before keeping the effect. Prefer reverbs and delays that stay audible folded down."
 because = "Size that lives only in the side signal disappears on a mono speaker or system."
 listen_for = "In mono the part may narrow but must not hollow out, fade or go suddenly dry."
 basis = "practice"
 source = "DJAI-252 and https://www.soundonsound.com/sound-advice/q-why-dont-my-mixes-sound-big-mono"
+limit = "No mono check on a widened scratch (DJAI-252)."
 
 [[entry]]
 id = "levels.phone-hears-the-mids"
@@ -187,11 +188,12 @@ stages = ["mastering"]
 symptoms = ["loudness", "harsh", "dull", "energy_drop"]
 when = "Reaching a level would take deeper limiting."
 unless = "Only a few isolated hits are caught, briefly and shallowly."
-do = "Every song goes to the one published level (owner, DJAI-496). Only a song that cannot reach it cleanly stays under it, and the file says so. Judge the limited and unlimited versions at matched loudness."
+do = "Limit only as far as the target level needs, and stop where the limiting is heard. Judge the limited and unlimited versions at matched loudness."
 because = "At matched loudness, mild limiting neither helped nor hurt, while heavy limiting lowered pleasantness and preference for rock and classical excerpts; louder unmatched versions can mislead, and listeners differed."
 listen_for = "Kick and snare losing their snap, a dense fuzz on loud bars, everything at one size."
 basis = "measured"
 source = "https://www.colorado.edu/slhs/media/230"
+limit = "Every song goes to the one published level (DJAI-496); one that cannot reach it cleanly stays under it and the file says so."
 
 [[entry]]
 id = "levels.limiter-timing"

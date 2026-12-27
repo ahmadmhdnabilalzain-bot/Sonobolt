@@ -165,12 +165,13 @@ id = "effects.echo-out-on-a-phrase-end"
 stages = ["effects", "mix"]
 symptoms = ["cut_phrase", "voice_sudden", "abrupt_change"]
 when = "Leaving a record that has no usable outro, or whose tempo or character shares nothing with the next."
-unless = "The record has a clean outro or a drum passage to blend on: an echo out is then a lazy exit that gives up control. Under the owner's rule the repeats stop at the bar line (DJAI-058)."
+unless = "The record has a clean outro or a drum passage to blend on: an echo out is then a lazy exit that gives up control."
 do = "Send only the last beat or word of a finished phrase into the echo and close the dry signal at once."
 because = "Echo entered mid-phrase repeats something unresolved; a dry signal left open layers over its own echo."
 listen_for = "The repeated fragment should be a whole word or hit that makes sense alone."
 basis = "practice"
 source = "https://www.mixgraph.io/glossary/echo-out"
+limit = "The repeats stop at the bar line (DJAI-058)."
 
 [[entry]]
 id = "effects.keep-tails-darker-and-out-of-the-way"
@@ -201,12 +202,13 @@ id = "effects.impact-on-the-one"
 stages = ["effects", "mix", "intro"]
 symptoms = ["energy_drop", "dull", "off_beat", "effect_too_loud"]
 when = "A landing needs more weight than the song gives at that point."
-unless = "The song already lands with a crash and bass on the one, or the owner's rule against tails past the boundary applies to this cue."
+unless = "The song already lands with a crash and bass on the one."
 do = "Layer a low hit, a mid body and a top, tail filtered and short enough to clear the first words. Line up the peak, not the file start, with beat 1; some samples swell before their peak."
 because = "A late peak is heard as a flam against the kick."
 listen_for = "One hit, not two; the kick keeps its punch and the voice is not covered."
 basis = "practice"
 source = "https://www.soundonsound.com/techniques/cubase-creating-risers-impacts"
+limit = "No tail past the boundary where that rule applies (DJAI-058)."
 
 [[entry]]
 id = "effects.mute-only-with-something-in-it"
@@ -226,24 +228,26 @@ id = "effects.brake-and-tape-stop"
 stages = ["effects", "mix"]
 symptoms = ["abrupt_change", "too_long", "sounds_artificial", "cut_phrase"]
 when = "A deliberate stop: ending a record, or a large tempo change with no blend."
-unless = "The first mixes, and any intro, which must keep the count running. Also over a melody or word that would be bent mid-phrase. Common enough to sound old hat if reused."
+unless = "An intro, which must keep the count running. Also over a melody or word that would be bent mid-phrase. Common enough to sound old hat if reused."
 do = "Start on a beat near the end of a phrase and fit the run-down to the tempo: a fraction of a beat reads as a stutter, two bars as a power cut. Have the next downbeat ready so no hole follows."
 because = "The falling pitch says the record stops on purpose. The limits on length and repeat use are our own reasoning; the cited page covers where to place the stop."
 listen_for = "The stop ends on or just before the next one, without a dead wait."
 basis = "judgement"
 source = "http://www.bonedo.de/artikel/spinbacks-und-brake-effekte-im-dj-mix-richtig-einsetzen/"
+limit = "Closed (DJAI-521): the regular transition comes first; this waits until it is opened."
 
 [[entry]]
 id = "effects.spinback"
 stages = ["effects", "mix"]
 symptoms = ["abrupt_change", "effect_unmotivated", "effect_too_loud"]
 when = "Two records cannot be blended and the outgoing one must leave with a gesture."
-unless = "The first mixes (DJAI-521). At the song's peak or over a lead voice; drum or groove material carries it better."
+unless = "At the song's peak or over a lead voice; drum or groove material carries it better."
 do = "One decisive throw, about half to one bar, starting on beat 1 or 3 of the last bar, lows lowered, the next record entering on the downbeat."
 because = "A clean single pull reads as intent; a hesitant or off-beat one reads as an accident."
 listen_for = "It lands on the one and is not louder than the record it came from."
 basis = "practice"
 source = "https://www.mixgraph.io/glossary/backspin and https://www.bonedo.de/artikel/spinbacks-und-brake-effekte-im-dj-mix-richtig-einsetzen"
+limit = "Closed (DJAI-521): the regular transition comes first; this waits until it is opened."
 
 [[entry]]
 id = "effects.roll-short-then-release"
@@ -286,12 +290,13 @@ id = "effects.one-gesture-or-none"
 stages = ["effects", "mix", "intro"]
 symptoms = ["effect_unmotivated", "too_full", "effect_too_loud"]
 when = "More than one effect is stacked on a join, or effects are used where nothing needs help."
-unless = "A big club drop can carry layered build elements that act as one gesture. An intro under the owner's rule still needs one audible move at the switch (DJAI-408)."
+unless = "A big club drop can carry layered build elements that act as one gesture."
 do = "Name what the effect is for (announce, cover a change, end a record) and keep one that does it. If it does not make the moment better, leave it out."
 because = "Effects used for their own sake sound amateur; less is more."
 listen_for = "Mute it: if nothing is missed, it goes."
 basis = "practice"
 source = "https://www.digitaldjtips.com/rock-the-dancefloor/adding-eq-filters-and-effects/"
+limit = "An intro needs one audible move at the switch (DJAI-408)."
 
 [[entry]]
 id = "effects.survive-the-phone"

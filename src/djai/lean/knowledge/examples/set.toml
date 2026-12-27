@@ -7,7 +7,7 @@ fits = { energy_drop = true, songs = [3, 999] }
 situation = "A calm song sits right after one of the wildest."
 options = ["move the calm song to the opening", "leave it as a breather", "lower the wild song's place"]
 pick = "move the calm song to the opening"
-because = "The step down kills the floor, and a rising set has a place for a calm song: its start."
+because = "The step down kills the vibe, and a rising mix has a place for a calm song: its start."
 turns_on = "The size of the fall, more than one level at once."
 changes_if = "the fall is small and the next song climbs past the old peak: then it is a breather and stays."
 entries = ["sets.no-calm-after-a-peak", "sets.one-level-at-a-time", "sets.opening-song"]
@@ -111,7 +111,7 @@ fits = { weak_ending = true, songs = [3, 999] }
 situation = "A rising set ends on a middling song."
 options = ["one of the two strongest last", "the calm song as a farewell"]
 pick = "one of the two strongest last"
-because = "The last song is what people take home, and the owner wants the highest there."
+because = "The last song is what stays in the mind, and the owner wants the highest there."
 turns_on = "The direction: low to high."
 changes_if = "high to low was chosen."
 entries = ["sets.last-song", "sets.known-songs-hold-the-weak-places"]
@@ -124,9 +124,61 @@ fits = { styles = ["arabic", "khaleeji", "dabke", "shaabi", "mahraganat", "maghr
 situation = "A longer list with songs for different dances among pop."
 options = ["runs of one dance, one crossing each", "alternate for variety", "sort by country"]
 pick = "runs of one dance, one crossing each"
-because = "People need a few songs to find a step, and a line of dancers breaks when the step changes under it."
+because = "A rhythm needs a few songs to settle in the body, and each change of pattern costs a clean start."
 turns_on = "The rhythm heard, not the language or the country."
 changes_if = "only one or two songs of a dance: place them by energy and tempo."
 entries = ["sets.arabic-dances-stay-together", "floors.turkish-blocks", "floors.latin-in-blocks", "sets.styles-in-short-runs"]
 basis = "judgement"
 source = "docs/DJ-BRAIN.md"
+
+[[example]]
+id = "set.everything-mixed"
+fits = { wrong_neighbour = true, abrupt_change = true, songs = [8, 999] }
+situation = "A playlist of many genres, languages and tempos: most pairs cannot be blended."
+options = ["order by energy and shared element, plain starts on the 1 where needed", "sort by genre and blend inside each", "force tempos together"]
+pick = "order by energy and shared element, plain starts on the 1 where needed"
+because = "The order carries such a mix, not the joins. A song has more in common with one of the same energy in another genre than with a wild one of its own."
+turns_on = "Whether two neighbours share energy and one thing that can be heard."
+changes_if = "most songs turn out to share a style and tempo: then blend those and treat the rest as guests."
+entries = ["sets.mixed-list-order-first", "sets.bridge-by-energy-and-element", "sets.styles-in-short-runs"]
+basis = "practice"
+source = "https://www.digitaldjtips.com/mix-multi-genre-party-set/"
+
+[[example]]
+id = "set.one-fits-nowhere"
+fits = { wrong_neighbour = true, tempo_gap = true, set_sameness = false, songs = [4, 999] }
+situation = "All songs get on, except one that is far off in tempo, style and mood."
+options = ["at an edge, usually the opening", "in the middle as a surprise, with a clean start", "leave it out"]
+pick = "at an edge, usually the opening"
+because = "At an edge it has one neighbour instead of two. Leaving it out is no option: the customer chose it."
+turns_on = "Whether it is calmer or stronger than the rest."
+changes_if = "it is the best-known or the strongest: then it is the surprise after a sure song, or the end."
+entries = ["sets.odd-one-out", "sets.every-song-plays", "sets.extremes-first"]
+basis = "owner"
+source = "DJAI-079 and DJAI-349"
+
+[[example]]
+id = "set.all-the-same-pace"
+fits = { set_flat = true, set_sameness = true, songs = [5, 999] }
+situation = "All songs are slow, or all are fast, at much the same tempo."
+options = ["climb by density and voice, thinner songs as rests", "order by BPM", "speed the later songs up"]
+pick = "climb by density and voice, thinner songs as rests"
+because = "Where tempo gives no change another quality has to: from bare to full, from one voice to many, from dark to bright."
+turns_on = "How densely the sounds are packed, not the BPM."
+changes_if = "a few songs stand out clearly: use them as landmarks and fill in between."
+entries = ["sets.all-alike", "songs.energy-is-felt", "sets.anchor-tempos"]
+basis = "judgement"
+source = "https://www.digitaldjtips.com/energy-vs-tempo/"
+
+[[example]]
+id = "set.a-correct-order-without-a-moment"
+fits = { dull = true, wrong_neighbour = false, energy_drop = false, songs = [6, 999] }
+situation = "Every pair fits, the energy climbs, and nobody would speak of it afterwards."
+options = ["move one unexpected song behind the surest one", "add effects at the joins", "leave it"]
+pick = "move one unexpected song behind the surest one"
+because = "One surprise on safe ground is an idea; effects on a plain order are only decoration."
+turns_on = "Whether a song in the list can surprise and still hold the pulse."
+changes_if = "the list has nothing unusual: then a shared word or a reply between two songs may be the moment."
+entries = ["sets.one-surprise-on-safe-ground", "listening.clean-is-not-enough", "showcase.clean-against-winning"]
+basis = "practice"
+source = "https://www.digitaldjtips.com/5-tips-for-building-a-winning-dj-routine-from-dmc-champs-dj-angelo-jfb/"

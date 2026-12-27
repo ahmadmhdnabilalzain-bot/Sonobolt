@@ -149,12 +149,13 @@ id = "phrasing.intro-order"
 stages = ["intro"]
 symptoms = ["too_full", "bass_clash", "dull", "intro_bass"]
 when = "An intro has to be built from a loop, because the song has no opening of its own: what enters when across 8 bars."
-unless = "The intro is the song's own last 8 opening bars: those stay as they are (DJAI-484). Also when the song's identity is its bass line or riff from bar one, or the parts cannot be separated cleanly."
+unless = "The song's identity is its bass line or riff from bar one, or the parts cannot be separated cleanly."
 do = "Bars 1 to 4 drums with a hint of the music; bars 5 to 8 add bass and a short motif from the melody, low-passed and opening bar by bar, under the chorus level. No voice in it. Dense pads or a poor stem: leave the motif out. Full bass, width and brightness wait for the entry."
 because = "Early bars leave room for the outgoing record; layers added later make the arrival feel bigger."
 listen_for = "Energy should rise or hold from bar 1 to the entry and never fall back."
 basis = "practice"
 source = "DJAI-390, DJAI-391, DJAI-392, DJAI-394 and https://www.j-hug.co.uk/post/how-to-prepare-dj-friendly-intros-that-work"
+limit = "The song's own last 8 opening bars stay as they are (DJAI-484)."
 
 [[entry]]
 id = "phrasing.mark-the-phrase-line"
@@ -221,12 +222,13 @@ id = "phrasing.opening-is-not-mixable"
 stages = ["intro"]
 symptoms = ["abrupt_change", "too_long", "beat_one", "intro_gaps"]
 when = "The song opens with talk, a film part, ambience or free time before any beat."
-unless = "The opening is sung verse 1 or carries the song's own music: then its last 8 bars are the intro (DJAI-484)."
+unless = "The opening is sung verse 1 or carries the song's own music."
 do = "Start the edit from a beat: an intro cut from the song's groove, with the first sound exactly on beat one, no silence or stray reverb before it."
 because = "A DJ cannot beatmatch or count speech and ambience, and a beatless opening needs a mixable entrance."
 listen_for = "Could another DJ press play on the 1 and be in time at once?"
 basis = "practice"
 source = "https://www.j-hug.co.uk/post/how-to-prepare-dj-friendly-intros-that-work"
+limit = "An opening that is sung verse 1 or carries the song's music gives its last 8 bars to the intro (DJAI-484)."
 
 [[entry]]
 id = "phrasing.a-cappella-opening"
@@ -251,3 +253,16 @@ because = "The next DJ move needs counted bars with room on top; an ending off t
 listen_for = "The last line finishes, the beat carries on without a stumble and ends on a phrase line."
 basis = "practice"
 source = "https://djlearn.de/en/making-dj-edits"
+
+[[entry]]
+id = "phrasing.length-by-tempo-and-style"
+stages = ["intro"]
+symptoms = ["too_long", "voice_sudden", "intro_phrase"]
+when = "Reading how long the intro of an existing DJ edit is, or why it is not 8 bars."
+unless = "Each pool and maker has house habits; count the record in hand."
+do = "Expect 4, 8 or 16 bars: 8 is the usual length, 4 is common below about 90 BPM, 16 belongs to long blends. Count it before planning a join."
+because = "DJs count in these blocks. One record pool's quick-mix edits use 8 bars from 90 BPM and 4 below; choosing 16 for long blends is our own reasoning."
+listen_for = "The voice should arrive when a listener counting in eights expects something."
+basis = "judgement"
+source = "https://blog.bpmmusic.io/?p=31462"
+limit = "Every intro made here has exactly 8 bars (DJAI-481, DJAI-484)."

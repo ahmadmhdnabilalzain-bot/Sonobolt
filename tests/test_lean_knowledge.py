@@ -92,6 +92,44 @@ def test_catalogue_puts_every_entry_in_reach():
         kn.catalogue("no such stage")
 
 
+def test_craft_and_house_rules_can_be_asked_for_apart():
+    everything = {e.id for e in kn.pool()}
+    craft, house = ({line.split("]")[0][1:] for line in kn.catalogue(kind=k).splitlines()} for k in kn.KINDS)
+    assert craft | house == everything and not craft & house and "transitions.regular-first" in house
+    found = kn.look_up("mix", limit=999, styles=kn.STYLES, kind="craft")
+    assert all(e.basis != "owner" for e in found) and "showcase.tone-play-how" in {e.id for e in found}
+    with pytest.raises(ValueError, match="kitchen"):
+        kn.look_up("mix", kind="kitchen")
+
+
+def test_closed_and_live_craft_never_reaches_a_customers_mix_unasked():
+    shut = {e.id for e in kn.pool() if e.closed or e.setting}
+    assert {"showcase.juggle-loop", "transitions.wedding-moments", "scratching.crab"} <= shut
+    for stage in set(kn.STAGES) - {"scratch"}:
+        assert not shut & {e.id for e in kn.look_up(stage, limit=999, styles=kn.STYLES)}
+    assert "showcase.juggle-loop" in {e.id for e in kn.look_up("scratch", limit=999)}
+    assert "House limit: Closed (DJAI-438)" in kn.brief(kn.entries(["scratching.crab"])[0])
+    assert "closed for our mixes" in next(x for x in kn.catalogue().splitlines() if x.startswith("[scratching.crab]"))
+
+
+def test_the_craft_speaks_without_house_rules():
+    for e in kn.pool():
+        if e.kind == "craft":
+            assert not re.search(r"DJAI-|\b(the|his) owner\b(?! unnoticed)", " ".join((e.when, e.unless, e.do, e.because, e.listen_for))), e.id
+
+
+@pytest.mark.parametrize("line, says", [('setting = "moon"', "setting"), ('limit = "x"', "only craft")])
+def test_a_limit_belongs_to_craft_and_a_setting_is_live(tmp_path, line, says):
+    text = GOOD.replace("practice", "owner") if "limit" in line else GOOD
+    with pytest.raises(ValueError, match=says):
+        _topic(tmp_path, text + line + "\n")
+
+
+def test_the_reserved_sites_are_not_cited():
+    for e in kn.pool():
+        assert not re.search(r"mixmag\.|mixedinkey\.|crossfader\.co\.uk", e.source + e.because), e.id
+
+
 def test_entries_opens_what_was_named_and_reports_invented_ids():
     first, second = kn.pool()[:2]
     found, unknown = kn.entries([second.id, "made.up", first.id, second.id])
@@ -154,6 +192,7 @@ def test_the_latest_word_leads_where_rules_changed():
 
 
 # --- how he thinks, and worked examples
+SHOW_FACTS = {"minutes", "genres", "same_word", "lone_notes", "same_key", "two_copies", "voice_clean", "peaked_early", "clean", "flat_out", "gap_bpm"}
 INTRO_FACTS = {"own_drums", "kick_heard", "opening_bars", "styles"}
 JOIN = dict(a="a", b="b", gap_pct=1.0, gap_bpm=1.0, relation="direct", same_meter=True, exit_line_clean=True, b_has_line=True, pickup_s=0.0,
             entry_db=0.0, entry_peak_db=0.0, hook_at_entry=False, a_has_kick=True, hold="vocal", stems_drop_db=12.0, a_bars=32,
@@ -169,7 +208,7 @@ def _one_case(fits):
 def test_every_worked_example_rests_on_entries_and_is_found_by_its_facts(step):
     ids = {e.id for e in kn.pool()}
     allowed = {"mix": set(rules.JoinFacts.__dataclass_fields__), "set": {*kn.SYMPTOMS, "songs", "styles"},
-               "intro": {*kn.SYMPTOMS, *kn.CHECKS, *INTRO_FACTS}}[step]
+               "intro": {*kn.SYMPTOMS, *kn.CHECKS, *INTRO_FACTS}, "showcase": SHOW_FACTS}[step]
     found = kn._examples(step)
     assert len(found) >= 8 and len({x.id for x in found}) == len(found)
     for x in found:

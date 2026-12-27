@@ -73,11 +73,12 @@ stages = ["intro", "mix", "analysis", "genre"]
 symptoms = ["off_beat", "grid_drift", "loop_seam", "one_tempo"]
 when = "Older Arabic recordings and others played by live ensembles."
 unless = "The song is programmed to a steady machine pulse."
-do = "Fit the grid to the actual hits bar by bar, then remake the whole song beat by beat to one exact tempo (owner, DJAI-468). Take loops only from the remade song."
+do = "Fit the grid to the actual hits bar by bar before any blend, and check it again at the end of the overlap. Loop only a stretch that has been put on an exact tempo."
 because = "The tempo of such recordings can move slightly, so an automatic fixed grid slides off the drums."
 listen_for = "Added hits that are tight at the start of the intro and flam by the end."
 basis = "practice"
 source = "https://www.digitalrenaissance.education/magazine/mixing-techniques-every-dj-in-the-uae-should-master"
+limit = "The whole song is then remade to one exact tempo and loops come only from that (DJAI-468)."
 
 [[entry]]
 id = "genres.arabic-pitch"
@@ -99,11 +100,12 @@ stages = ["intro", "mix", "genre"]
 symptoms = ["cut_phrase", "phrase_out_of_step", "too_long", "voice_sudden"]
 when = "An Arabic song opens with a mawwal: a slow, stretched vocal introduction sung before the song proper."
 unless = "A rhythm already runs under it and it keeps the bar."
-do = "Never loop it, stretch it to the grid or lay drums over it by count. Build the 8 bars from the song's groove and leave the mawwal out of them whole: a voice that is not verse 1 does not belong in the intro (DJAI-489)."
+do = "Never loop it, stretch it to the grid or lay drums over it by count. Leave it whole or leave it out, and join on the song's groove."
 because = "It is its own introduction with drawn-out syllables, not bars of the song, so a grid laid on it cuts words."
 listen_for = "A held vowel that is chopped or that drum hits land across at random."
 basis = "judgement"
 source = "DJAI-007, DJAI-489 and https://en.wikipedia.org/wiki/Mawwal"
+limit = "A voice that is not verse 1 stays out of the intro (DJAI-489)."
 
 [[entry]]
 id = "genres.arabic-rhythm-family"
@@ -241,12 +243,13 @@ styles = ["dancehall"]
 stages = ["mix", "effects", "genre"]
 symptoms = ["abrupt_change", "effect_unmotivated", "energy_drop"]
 when = "Dancehall and sound-system sets, where stopping a tune and winding it back is part of the culture (also heard in hip hop and jungle)."
-unless = "House, techno and similar continuous floors, or a tune the crowd has not reacted to. In a prepared file there is no crowd, so it is a gimmick unless asked for."
+unless = "House, techno and similar continuous floors, or a tune the crowd has not reacted to."
 do = "Treat quick changes and a rewind as legitimate here; use a rewind for a moment that earns it."
 because = "A rewind answers the crowd's reaction."
 listen_for = "Does the restart feel asked for, or does it just stall the floor?"
 basis = "practice"
 source = "https://www.dub-stuy.com/wheel-it-up-history-of-the-rewind/"
+setting = "live"
 
 [[entry]]
 id = "genres.moombahton-tempo"
@@ -268,11 +271,12 @@ stages = ["intro", "mix", "analysis", "genre"]
 symptoms = ["off_beat", "loop_seam", "grid_drift", "uneven"]
 when = "Disco, funk, soul, rock and 70s or 80s pop played by a drummer: the pace rises into choruses and eases in quiet parts."
 unless = "A drum machine or click was used; measure it."
-do = "Follow the drummer beat by beat while analysing, then remake the song to one exact tempo (owner, DJAI-468). Take loops and place added hits only after that, on the remade beats."
+do = "Follow the drummer beat by beat instead of trusting one BPM number. Loop, or lay hits, only over bars that have been put on an exact tempo."
 because = "A single fixed grid laid on the untouched recording drifts off a human player within a few phrases; once every beat is remade to the grid it holds to the end."
 listen_for = "A jolt at the loop point, or added kicks that slowly part from the real ones."
 basis = "practice"
 source = "https://www.digitaldjtips.com/2022/12/how-to-beatgrid-disco-funk-soul-rock-music/"
+limit = "The whole song is remade to one exact tempo first (DJAI-468)."
 
 [[entry]]
 id = "genres.disco-song-form"
@@ -319,12 +323,13 @@ styles = ["house", "techno"]
 stages = ["intro", "mix", "genre"]
 symptoms = ["abrupt_change", "bass_clash", "too_full", "stray_sound"]
 when = "House and techno, with drum-led openings and endings."
-unless = "A record that opens straight on its hook. These floors are used to 16 bars and more; here 8 bars is the limit (owner, DJAI-003)."
-do = "Blend over drums for one whole 8-bar phrase, the longest the owner allows, and finish the bass exchange on the phrase line. In techno keep vocals, big melodies and long breakdowns out of the join."
+unless = "A record that opens straight on its hook."
+do = "Blend drums over drums for 16 bars or more, in whole phrases, and finish the bass exchange on a phrase line. In techno keep vocals, big melodies and long breakdowns out of the join."
 because = "These floors expect one continuous flow."
 listen_for = "Two kicks and basses at once, or a change that lands mid-phrase."
 basis = "practice"
 source = "https://blog.pioneerdj.com/?p=6295"
+limit = "8 bars is the longest overlap (DJAI-003)."
 
 [[entry]]
 id = "genres.edm-payoff"

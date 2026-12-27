@@ -1,45 +1,93 @@
 # From a pool of rules to a DJ who decides, 27 December 2026
 
-Asked for by the owner (DJAI-537): the knowledge of a senior international DJ. This page says what was added, on what evidence, and how
-the deciding steps should use it. **Nothing here shows that he plays better.** That is for the exam, which another session writes and whose
-content was neither seen nor asked for here.
+Asked for by the owner: the knowledge of a senior international DJ (DJAI-537), for a set that is the customer's own playlist (DJAI-539), at the level of the
+winners of international championships (DJAI-540, 544). This page says what was added, on what evidence, and how the deciding steps should use it.
+**Nothing here shows that he plays better, or that he is at that level.** That is for the exam and for finished mixes judged blind. The exam's content was neither seen
+nor asked for here.
 
-## What changed
+## What the pool holds now
 
-| | Before | Now |
+| | Before (27 Dec, noon) | Now |
 |---|---|---|
-| Entries | 302 | 304 (18 out, 20 in, 16 rewritten) |
-| Our own judgement | 56 | 40 |
-| Named practice / measured | 145 / 35 | 159 / 40 |
-| Worked examples | 0 | 29 (order 10, join 11, intro 8) |
-| Mentality text | none | 12 lines, `knowledge/mentality.md` |
+| Entries | 302 | 351 (59 added, 10 removed, 55 reworded) |
+| House rules (the owner's word) | 59 | 59 |
+| Craft: practice / measured / standard | 145 / 35 / 7 | 191 / 43 / 6 |
+| Craft: our own judgement | 56 | 52 |
+| Worked examples | 0 | 41 (order 14, join 11, intro 8, showcase 8) |
+| Mentality text | none | 13 lines, `knowledge/mentality.md` |
 
-**New ground:** the occasion; long sets with rests; how to travel in tempo unnoticed; looking three songs ahead; the one surprise; choice before technique,
-place before technique; what published mixes measure about phrases and places; Turkish, Latin, afro house, amapiano and Egyptian floors; the faults
-teachers name first; clean against memorable.
+**Craft and house rule are apart.** `Entry.kind` is `house` when the entry rests on the owner's word, else `craft`. What his rules allow of a piece of craft stands in its
+own field, `limit`; the craft itself is worded without them. `limit` beginning with `Closed (DJAI-...)` means: known, not to be used (39 entries). `setting = "live"`
+means: needs a crowd or a stage (10 entries). A look-up for a customer's mix leaves closed and live entries out, except when scratching itself is the question; the catalogue lists and marks them;
+`kind="craft"` gives the whole craft and no house rule.
 
-**Removed**, because the engine cannot do it or nobody here can judge it: five hand techniques (`scratching.jog-or-vinyl`, `chop-juggle`,
-`jump-keeps-the-count`, `delay-juggle`, `cue-drumming`), `transitions.double-drop`, `transitions.tone-play`, `harmony.relative-mode`,
-`harmony.maqam-pitch-processing`, `phrasing.length-by-tempo-and-style`, `genres.amapiano-light-hand`, `levels.car-is-second-opinion`, and advice for a person in a
-room: `listening.next-room`, `short-sessions`, `again-next-day-away`, `same-passage-over-and-over`, `quiet-level`. `sets.room-between-big-moments`
-became `sets.waves-in-a-long-set`.
+**Removed** since noon: `sets.room-between-big-moments` (now `sets.waves-in-a-long-set`), `genres.amapiano-light-hand`, `levels.car-is-second-opinion`, five entries of advice for a person in
+a room (`listening.next-room`, `short-sessions`, `again-next-day-away`, `same-passage-over-and-over`, `quiet-level`), and `scratching.chop-juggle` and `delay-juggle`, which the
+fuller `showcase.juggle-*` entries replace.
+
+## What winners are judged on
+
+| Contest | What is judged | How sure |
+|---|---|---|
+| Red Bull 3Style | originality 40, skills 25, choice of songs 20, crowd 15; 15 minutes, at least three genres | **search extract** of a [Red Bull event page](https://www.redbull.com/mea-en/events/red-bull-3style-lebanon-finals/red-bull-3style-lebanon---international-champions), several press pages agree, 2017 to 2020; 2012 was different |
+| DMC | technique, originality, musicality and choice, execution, presence | **search extract** of the [official rules](https://www.dmcdjchamps.com/rules). The areas agree, the points do not: one extract gives 1 to 10 each, a national final calls the criteria a loose guide |
+| IDA, Show | musicality and originality first; six minutes | **search extract** of the [official rules](https://idaworldofficial.com/rules/). No points found |
+
+None of the three was read in full: this session's network refuses the sites. Read them before a score is built on these numbers.
+
+## The techniques
+
+| Technique | Wins when | Fails when | Suits a playlist | Use here | Entries |
+|---|---|---|---|---|---|
+| Story across a set | highs, lows, a rest before the finale | full force throughout | yes, first | open | `showcase.sections-with-energy`, `sets.story-in-three-parts` |
+| Jump of tempo or genre | lands on a known line, with a reason | no reason to hear | yes | open where no blend is possible | `transitions.big-gap-breath`, `showcase.three-genres-with-a-reason` |
+| Drop into the next hook | as big as the one it replaces | weaker payoff | yes | after the regular transition | `transitions.drop-swap`, `drop-on-the-four` |
+| Wordplay | one shared word, one sentence | buried or chopped word | yes, rare | may guide the order; the join is closed | `showcase.wordplay-kinds` |
+| Voice over another beat | one voice, one groove | two tunes, wrong bar | yes, rare | closed, not built | `transitions.acapella-bridge`, `showcase.live-remix` |
+| New drums from stems | old song, exact grid | leaking stems | sometimes | closed | `showcase.live-remix` |
+| Quick mixing | the known part, 30 to 90 s | the listener wants the song | no | closed: songs keep their order to chorus 2 | `showcase.quick-mix` |
+| Tone play | in key, simple, named in 2 to 4 bars | bent or unknown notes | rare | closed, not built | `showcase.tone-play-how` |
+| Juggling | theme first, then variation | no theme, limping offset | no, it is watched | closed, not built | `showcase.juggle-loop`, `-strobe`, `-breakdown`, `-as-music` |
+| Scratching | short phrases with rests | long, loud, over the voice | later | closed until he approves a sound | `scratching.*`, `showcase.scratch-solo-shape` |
+
+## Ten things that separate a winner's mix from a clean one
+
+All finalists are in time and in tune. In this order, from what winners and judges say; the entry is `showcase.clean-against-winning`:
+
+| | A clean mix | A winner's mix | For a customer's playlist |
+|---|---|---|---|
+| 1 | songs in a row | has one idea | what this list is about, seen in its order |
+| 2 | expected neighbours | a pair nobody saw coming | one surprise behind a sure song |
+| 3 | changes when the bars run out | every change has a reason one can hear | shared word, rhythm, mood or answer |
+| 4 | steady force | rests before it peaks | one roomier song before the last climb |
+| 5 | best songs anywhere | holds the best back | strongest last (DJAI-059) |
+| 6 | good pieces | pieces that belong together | runs by feel, not by label |
+| 7 | one move repeated | each move once, in its best form | the join stays regular; riser, order and place vary |
+| 8 | fills the time | no second that nobody would miss | long intros and second-best sections go; no song is left out |
+| 9 | impresses DJs | a non-DJ can retell it | the test for every special moment |
+| 10 | sounds like last year's winner | is one's own | made for this list and no other |
 
 ## Evidence, and its weakness
 
-This session could not open web pages: the network refuses them. The new sources were read as extracts of a search engine, often with the passage
-quoted, and each says **(search extract)** after its link. Before one of them settles anything important, open the page.
+Read in full by this session: four papers (an automatic DJ rated by listeners; 1,557 published mixes; rules from interviews with DJs; the order of songs in dance mixes) and about
+20 pages of Digital DJ Tips, VirtualDJ, Attack Magazine and a Serato forum, among them the 2021 DMC world team champions, Mix Master Mike, Ferry Corsten and Laidback Luke.
+40 entries rest at least partly on search extracts and say **(search extract)** after the link. Links without that mark from before today were taken over and not opened again.
 
 | Strength | What it carries |
 |---|---|
-| Studies with counts | 1,557 published mixes and 20,765 joins: overlaps heap up at every 32 beats; of the places different DJs chose in one track only 40.4 % lay within a bar of each other. Places chosen by the voice raised an automatic DJ from 4.8 to 5.6 of 10 (human 6.7; 20 pairs). Songs of one's youth raise the wish to dance (online ratings). Very low bass, 11.8 % more movement (one concert) |
-| Named DJs in interviews | Laurent Garnier, Ferry Corsten, John Digweed, DJ Jazzy Jeff, Nooriyah, Solomun, Colleen Murphy, warm-up DJs asked by Red Bull |
-| Teaching pages and offers of wedding DJs | Latin, Turkish, Egyptian, afro house and amapiano floors, common faults |
-| Still our own reasoning | how to order Gulf and Maghreb songs, dabke, what the occasion does to a set |
+| Studies with counts | overlaps heap up at every 32 beats; different DJs cue one track within a bar of each other in 40 % of cases, within 8 bars in 74 %, within 16 in 86 %; places chosen by the voice raise an automatic DJ from 4.8 to 5.6 of 10 (human 6.7; 103 listeners, 12 pairs); an order with opening, build and close raises coherence by about 1.9 points (99 listeners); neighbours are close in sound, tempo and loudness, **not in key** (dance music only) |
+| Champions and judges in interviews | the shape of a short set, idea above skill, tone play in key, what they cut. Mostly extracts |
+| Teachers | drops on 1 and 4, mixed lists, energy against tempo, warm-up, peak, reading a floor, mashups |
+| Technique pages | juggling and quick mixing: mostly extracts. How a hand does it is thin in writing; the videos were not watched |
+| Our own reasoning | all songs alike, the odd one out, near twins, lengths of a juggle, order of Gulf and Maghreb songs, dabke |
 
-**Not found:** a working DJ who describes the order of a Gulf, Iraqi or Maghreb party. Only booking pages answer. The owner knows this better than any page found.
+**Corrected:** an earlier version of this page said that professionals disagree on places "all the time". The full paper says otherwise: they share the region and rarely the exact bar.
+So an exact bar is not the measure of a good choice, but a choice more than 16 bars from any other DJ's is unusual.
 
-**A thought for whoever judges him:** if professionals agree on a place within a bar only 40 % of the time, matching one DJ's exact choice is not the measure
-of a good one. Clean, defensible choices and a blind preference are.
+**Not found:** a working DJ who describes the order of a Gulf, Iraqi or Maghreb set; the official competition rules in full; a written count for most juggles.
+
+**Kept out:** three sites are reserved for the exam. Nothing in the pool cites them any more, and a test keeps it so. Older documents of this repository still do, and extracts of
+some of their pages were seen before the fence; the addresses went to the exam's author.
 
 ## Why the knowledge changed his plan and not his choice
 
@@ -52,7 +100,7 @@ Read in the code and in the replay of `handover/DECIDE-FIRST-SONG-20261227.md`:
 
 ## What the pool offers now
 
-* `knowledge.mentality()`: how he thinks. Put first in every prompt that decides. 12 lines, so it can be there every time.
+* `knowledge.mentality()`: how he thinks. Put first in every prompt that decides. 13 lines, so it can be there every time.
 * `knowledge.for_situation(step, facts, symptoms, styles=...)`: the worked examples whose facts all hold, then the entries they rest on, then what `look_up` finds.
 * `knowledge.lessons(examples)`: each example as options, pick, reason, **what it turns on**, and **what would change it**.
 
@@ -94,4 +142,4 @@ it at random is worse. Whether the changed choice is **better** only an independ
 ## Tests
 
 `tests/test_lean_knowledge.py`: every example rests on entries that exist, uses only facts the steps have, is found by its own facts, and never picks what the rulebook
-refuses; the mentality stays short; an unopened source says so.
+refuses; the mentality stays short; an unopened source says so; craft is worded without house rules; closed and live craft stays out of a customer's look-up; the reserved sites are not cited.

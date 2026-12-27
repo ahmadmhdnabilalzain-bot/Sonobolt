@@ -6,11 +6,12 @@ stages = ["intro", "effects"]
 symptoms = ["voice_sudden", "energy_drop"]
 when = "The voice arrives over a full backing with nothing that announces it."
 unless = "The bar before is already sparse, or the song itself drives straight into the line. A hole under our own added beat can read as a fault."
-do = "Take one or two parts out in the last beats before the line and bring them back with or just after the first word. Start with the smallest drop. Never full silence: a bare gap was rejected (DJAI-405)."
+do = "Take one or two parts out in the last beats before the line and bring them back with or just after the first word. Start with the smallest drop."
 because = "A part that leaves tells the ear something is coming, and the first word is heard clearly."
 listen_for = "Does the first word land as an arrival? If the floor seems to stop, too much was taken out."
 basis = "practice"
 source = "https://www.soundonsound.com/techniques/mix-rescue-strong-arrangements and https://www.izotope.com/en/learn/vocal-production-tips-6-ways-to-create-magic-vocal-moments"
+limit = "Never full silence (DJAI-405)."
 
 [[entry]]
 id = "vocals.fill-into-the-voice"
@@ -296,7 +297,20 @@ symptoms = ["stray_sound", "intro_vocal", "voice_sudden", "effect_unmotivated"]
 when = "A shout, chant or ad-lib sits near a transition or in intro bars."
 unless = "It is the song's signature call, heard in its own place, and it does not meet another voice."
 do = "Treat it as a voice: it counts for one-voice-at-a-time and does not mark verse 1. Keep a signature one when it lands on the count; drop stray ones. Never add an MC shout of our own."
-because = "The owner wants no MC shouts. A loose ad-lib before the verse is heard as the singer arriving early or as noise."
+because = "A loose ad-lib before the verse is heard as the singer arriving early or as noise."
 listen_for = "Does the listener take it for the start of the verse, or for a mistake?"
 basis = "judgement"
 source = "DJAI-155 and DJAI-489"
+limit = "No MC shouts."
+
+[[entry]]
+id = "vocals.one-lead-at-a-time"
+stages = ["mix"]
+symptoms = ["too_full", "muddy", "dull"]
+when = "Parts of two songs sound together."
+unless = "Drums alone under a voice, which have no lead of their own."
+do = "Let each song give one main thing: this one the voice, that one the groove. Look for contrast between them, not likeness, and line up the phrases before worrying about tempo."
+because = "Two leads compete and neither is heard. A voice that enters even one bar off its phrase sounds like a mistake however well the tempo fits."
+listen_for = "Say which song owns the voice, the melody and the bass at this moment. Each has one name."
+basis = "practice"
+source = "https://virtualdj.com/articles/how-to-create-live-mashups-that-hit-hard"

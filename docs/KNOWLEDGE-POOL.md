@@ -16,9 +16,15 @@ symptoms are read from the planned order (`set_flat`, `set_fatigue`, `set_samene
 
 ## The mentality and the worked examples
 
-`mentality.md` is how he thinks, read before every decision; keep it under 2,500 characters. `examples/<step>.toml` (`set`, `mix`, `intro`) holds situations with their
+`mentality.md` is how he thinks, read before every decision; keep it under 2,500 characters. `examples/<step>.toml` (`set`, `mix`, `intro`, and `showcase` for routines before judges) holds situations with their
 options, the pick, what it turns on and what would change it. Write one when an entry is true but does not tell which option wins. `fits` may only
 name facts the step really has, and the pick must stand under the owner's rules. Use: [`KNOWLEDGE-SENIOR-20261227.md`](KNOWLEDGE-SENIOR-20261227.md).
+
+## Craft and house rules
+
+`Entry.kind` is `house` for the owner's word (`basis = "owner"`) and `craft` for everything else. Word a craft entry as the profession knows it and put what his rules allow of it into
+`limit`; start it with `Closed (DJAI-...)` when it may not be used at all. `setting = "live"` marks what needs a crowd or a stage. `look_up` leaves closed and live
+entries out of a customer's mix and `catalogue` marks them; `kind="craft"` or `kind="house"` gives one side whole (DJAI-544).
 
 ## A new or changed owner rule
 
