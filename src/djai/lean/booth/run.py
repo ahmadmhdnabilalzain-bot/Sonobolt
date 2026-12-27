@@ -87,8 +87,8 @@ def _faults(receipt: dict) -> list[str]:
             for c in receipt.get("measured", []) if not c["advisory"] and not (c["judged"] and c["passed"])]
 
 
-def hand_over(score: dict, songs_dir: Path, receipt: dict) -> str:
-    """The text of the DJ's next question: what was found, then the sheets of the songs he used."""
+def findings(receipt: dict) -> str:
+    """What the checks and the booth say about the last score, as text."""
     lines = ["WHAT THE CHECK FOUND IN YOUR MIX"]
     lines += [f"- {x}" for x in _faults(receipt)] or ["- every check was judged and passed"]
     lines += [f"- kicks: {c['why']}" for c in receipt.get("measured", []) if c["name"] == "kick_offset"]
@@ -97,7 +97,12 @@ def hand_over(score: dict, songs_dir: Path, receipt: dict) -> str:
     for s in receipt.get("scratches", []):
         head = f"SCRATCH {s['scratch']} at mix bar {s['at']:g}"
         lines += ["", head] + [f"- {x}" for x in _faults(s)] + [f"- played differently: {d}" for d in s.get("differs", [])]
-    lines += ["", "THE SONGS"]
+    return "\n".join(lines)
+
+
+def hand_over(score: dict, songs_dir: Path, receipt: dict) -> str:
+    """The text of the DJ's next question: what was found, then the sheets of the songs he used."""
+    lines = [findings(receipt), "", "THE SONGS"]
     keys = {}
     for no in sorted(load_songs(score, songs_dir)):
         try:
