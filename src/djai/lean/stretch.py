@@ -7,6 +7,10 @@ untouched; pitch moves by 1200*log2(ratio) cents (7–30 cents here). Larger
 changes use Rubber Band (via FFmpeg's ``rubberband`` filter) to preserve pitch;
 on dense masters that phase vocoder can raise peaks by a few dB.
 
+A whole mix stretched with its pitch kept (``warp`` and ``rubberband`` without a part's settings: the older mix engine,
+its key clash and pitch moves, the grid lock of generated mixes) bends notes under about 110 Hz by up to a semitone and more.
+Mixes are made in the booth now, which stretches each part by ``part_lock``; those older callers are left as they are.
+
 Each output bar has an exact frame length. Runs of bars that keep their native
 length are copied sample-for-sample; other runs are stretched as one chunk
 with context padding, trimmed to the exact length and joined to neighbours
