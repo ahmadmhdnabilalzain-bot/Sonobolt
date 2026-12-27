@@ -22,6 +22,14 @@ HALF ok / off / not settled. Independent kinds of evidence vote for beat 1 or be
   tracker  beat_this' downbeats in the file (``--no-tracker`` leaves it out).
 ok needs two kinds for beat 1 and none for beat 3; off needs the reverse.
 
+``--beat`` (needs ``--stems``) asks another question instead, BEAT ok / half off / not settled: do the grid's lines sit on
+the beats or half a beat off them? Every bar is cut into 8 eighths (slots 0 to 7, the lines are 0 2 4 6) and counted: kick
+(40-110 Hz), snare or clap (1.5-5 kHz), hats (7-10 kHz, open above ``OPEN_S``), bass notes, chord changes, where phrases
+start and where drums or melody enter or stop. Snare on 2 and 4 (slots 2 and 6), chord changes, phrase and section starts
+and bass notes vote "on the line" or "half a beat off"; two kinds must agree and no snare, chord or section vote may
+contradict. The kick is shown, not counted: it is what is in doubt. ``--detail`` adds the counts per 8 bars. Hats on
+eighths cannot tell the two apart, and a song whose clap really sits between the beats reads as half off.
+
 Limits: every threshold below is a heuristic read on synthetic songs and a few real ones, not a probability, and there is no
 real song with a known fault among them. A song without drums (or a silent drum or harmony stem) is not settled on both;
 harmony that does not change leaves INSERTED not settled. Only 2 extra beats are looked for: 1 or 3 extra beats are not tested.
@@ -43,6 +51,11 @@ LEAD = 0.65                         # heuristic: the leading beat's share agains
 BLOCK, BLOCK_CHANGES = 32, 4        # 8 bars, and the chord changes a block needs before it says anything
 MIN_CHANGE = 0.05                   # heuristic: 90th percentile of beat-to-beat chroma distance below this is one chord
 SAME_S = 0.1                        # an offset this near the song's own is the song running on
+DRUM_BANDS = {"kick": (40, 110), "snare": (1500, 5000), "hat": (7000, 10000)}
+BASS_BAND = (40, 300)
+OPEN_S = 0.12                       # heuristic: a hat still ringing after this long is open
+SLOT_SURE = 0.35                    # an attack this near a slot, in eighths, is counted in it
+MIN_HITS_SLOT = 16                  # fewer attacks, changes or starts than this say little (starts: MIN_EVENTS)
 SILENT = 1e-4                       # a stem this quiet (RMS) holds nothing
 PUSH = 0.5                          # a beat takes the changes just before it if it has this share of them itself
 STEPS = 8                           # envelope steps per beat for voice and crashes
@@ -263,6 +276,152 @@ def line(name: str, bpm: float, m: dict, source: str) -> str:
     return text + f", low band 1 against 3 {m['low_on_1']:.0%}, drums {m['drum_db']:+.0f} dB"
 
 
+def band_attacks(y, lo: float, hi: float, sr: int = SR) -> np.ndarray:
+    """``(start s, strength, length s)`` of every clear attack in one band."""
+    from scipy.ndimage import maximum_filter1d, uniform_filter1d
+    from scipy.signal import butter, find_peaks, sosfiltfilt
+
+    z = np.abs(sosfiltfilt(butter(4, [lo, hi], "bandpass", fs=sr, output="sos"), np.asarray(y, float)))
+    hold = int(sr * 0.012)
+    env = uniform_filter1d(maximum_filter1d(z, hold), int(sr * 0.005))
+    if not len(env) or env.max() < SILENT:
+        return np.zeros((0, 3))
+    peaks, _ = find_peaks(env, height=0.25 * np.percentile(env, 99.5), distance=int(sr * 0.1))
+    out = []
+    for p in peaks:
+        a = max(p - int(sr * 0.08), 0)
+        part = env[a:p + 1]
+        base = part.min()
+        below = np.flatnonzero(part < base + 0.2 * (env[p] - base))
+        if env[p] - base >= 0.5 * env[p] and len(below):
+            after = np.flatnonzero(env[p:p + int(sr * 0.5)] < base + 0.3 * (env[p] - base))
+            out.append(((a + below[-1] + hold // 2) / sr, env[p] - base, (after[0] if len(after) else int(sr * 0.5)) / sr))
+    return np.array(out).reshape(-1, 3)
+
+
+def slots(times, bpm: float, beat1_s: float, lo_s: float = 0.0) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """``(slot 0 to 7, bar, which times count)``: the eighth of the bar each time sits on."""
+    pos = (np.asarray(times, float) - beat1_s) * bpm / 30
+    near = np.round(pos).astype(int)
+    keep = (np.abs(pos - near) <= SLOT_SURE) & (near >= 0) & (np.asarray(times, float) >= lo_s)
+    return near % 8, near // 8, keep
+
+
+def chord_times(chroma, bpm: float, beat1_s: float) -> np.ndarray:
+    """Times of the chord changes, to the eighth: ``chroma`` is one row per eighth of the grid."""
+    u = _unit(np.asarray(chroma, float))
+    nov = np.zeros(len(u))
+    for i in range(2, len(u) - 1):
+        a, b = u[i - 2:i].sum(0), u[i:i + 2].sum(0)
+        nov[i] = 1 - a @ b / (np.linalg.norm(a) * np.linalg.norm(b) + 1e-9)
+    floor = max(float(np.quantile(nov, 0.85)), MIN_CHANGE)
+    return np.array([beat1_s + i * 30 / bpm for i in _peaks(list(nov), floor)])
+
+
+def level_steps(y, bpm: float, beat1_s: float, n8: int, lo_s: float = 0.0, sr: int = SR) -> np.ndarray:
+    """Times where a stem enters or stops: the power of the bar after an eighth is ``JUMP_DB`` from the bar before."""
+    per = 30 / bpm
+    power = np.array([_rms(y[max(int((beat1_s + i * per) * sr), 0):max(int((beat1_s + (i + 1) * per) * sr), 1)]) ** 2
+                      for i in range(n8)])
+    floor = power.max() * 1e-4
+    lo = max(int(np.ceil((lo_s - beat1_s) / per)), 0) + 8
+    score = [abs(10 * np.log10((power[i:i + 8].mean() + floor) / (power[i - 8:i].mean() + floor)))
+             if lo <= i <= n8 - 8 else 0.0 for i in range(n8)]
+    return np.array([beat1_s + i * per for i in _peaks(score, JUMP_DB)])
+
+
+def _on_off(on: float, off: float, total: float, least: float) -> str | None:
+    """"on", "off" (half a beat) or no vote."""
+    if total < least or on + off <= 0:
+        return None
+    return "on" if on >= LEAD * (on + off) else "off" if off >= LEAD * (on + off) else None
+
+
+def judge_beat(events: dict, bpm: float, beat1_s: float, lo_s: float = 0.0) -> dict:
+    """``events``: ``kick snare hat bass`` as ``band_attacks``; ``chords phrases sections`` as times, all in file time."""
+    m = {"slots": {}, "blocks": {}, "votes": {}}
+    for name, ev in events.items():
+        ev = np.asarray(ev, float)
+        t = ev[:, 0] if ev.ndim == 2 else ev
+        slot, bar, keep = slots(t, bpm, beat1_s, lo_s)
+        weight = ev[:, 1] if ev.ndim == 2 else np.ones(len(t))
+        m["slots"][name] = {"count": np.bincount(slot[keep], minlength=8), "strength": np.bincount(slot[keep], weight[keep], 8),
+                            "off_grid": int((~keep & (t >= lo_s)).sum())}
+        m["blocks"][name] = {int(b): np.bincount(slot[keep & (bar // 8 == b)], minlength=8) for b in np.unique(bar[keep] // 8)}
+        if name == "hat" and ev.ndim == 2:
+            m["open_hats"] = np.bincount(slot[keep & (ev[:, 2] > OPEN_S)], minlength=8)
+    for name in ("snare", "chords", "phrases", "sections", "bass"):
+        if name not in m["slots"]:
+            continue
+        v = m["slots"][name]["strength" if name in ("snare", "bass") else "count"]
+        total = int(m["slots"][name]["count"].sum())
+        if name == "snare":     # backbeat: 2 and 4 on the line, against the same pair half a beat early or late
+            on, off = v[2] + v[6], max(v[3] + v[7], v[1] + v[5])
+        else:
+            on, off = v[0::2].sum(), v[1::2].sum()
+        m["votes"][name] = _on_off(on, off, total, MIN_EVENTS if name in ("phrases", "sections") else MIN_HITS_SLOT)
+    votes = m["votes"]
+    ons, offs = (sum(v == side for v in votes.values()) for side in ("on", "off"))
+    hard = [votes.get(k) for k in ("snare", "chords", "sections")]
+    m["beat"] = ("ok" if ons >= 2 and "off" not in hard else "half off" if offs >= 2 and "on" not in hard else "not settled")
+    return m
+
+
+def beat_line(name: str, bpm: float, m: dict, source: str, detail: bool = False) -> str:
+    fmt = lambda v: "[" + " ".join(str(int(x)) for x in v) + "]"
+    share = lambda v: "[" + " ".join(f"{x:.0f}" for x in 100 * v / max(v.sum(), 1e-9)) + "]"
+    out = [f"{name} BEAT {m['beat']} | votes: " + ", ".join(f"{k} {v or '-'}" for k, v in m["votes"].items())
+           + f" | {bpm:g} BPM, {source}"]
+    for k, v in m["slots"].items():
+        out.append(f"   {k}: count {fmt(v['count'])}"
+                   + (f" strength% {share(v['strength'])}" if k in ("kick", "snare", "hat", "bass") else "")
+                   + (f" open {fmt(m['open_hats'])}" if k == "hat" and "open_hats" in m else "")
+                   + (f", between slots {v['off_grid']}" if v["off_grid"] else ""))
+    if detail:
+        for b in sorted({b for k in m["blocks"].values() for b in k}):
+            out.append(f"   bars {8 * b + 1}-{8 * b + 8}: " + " ".join(
+                f"{k} {fmt(v[b])}" for k, v in m["blocks"].items() if b in v))
+    return "\n".join(out)
+
+
+def check_beat(build: Path, stems: Path, detail: bool = False) -> str:
+    import librosa
+
+    load = lambda f: librosa.load(f, sr=SR, mono=True)[0]
+    rep = json.loads(next(build.glob("*_qa.json")).read_text(encoding="utf-8"))
+    name = build.name
+    if rep["status"] == "refused":
+        return f"{name} REFUSED {rep['reason']}"
+    bpm, first = rep["bpm"], rep["beat1_s"]
+    built = load(next(build.glob("*.mp3")))
+    parts = {f.stem: load(f) for f in sorted((stems / name).glob("*.flac"))}
+    if _rms(parts["drums"]) < SILENT:
+        return f"{name} BEAT not settled (drum stem is silent)"
+    size = max(len(y) for y in parts.values())
+    parts = {k: np.pad(y, (0, size - len(y))) for k, y in parts.items()}
+    native = (rep.get("one_tempo") or {}).get("native_bpm") or bpm
+    at, start = line_up(built, sum(parts.values()), bpm / native)
+    t = np.arange(0.0, len(built) / SR, 0.05)
+    src = np.interp(np.arange(len(built)) / SR, t, [at(x) for x in t]) * SR       # the stems on the file's own timeline
+    warp = lambda y: np.where(src < len(y), np.interp(src, np.arange(len(y)), y), 0).astype(np.float32)
+    drums, bass, melody = (warp(parts[k]) for k in ("drums", "bass", "melody"))
+    n8 = int((len(built) / SR - first) * bpm / 30)
+    chroma = librosa.feature.chroma_cqt(y=bass + melody, sr=SR, hop_length=HOP)
+    edge = lambda i: int((first + i * 30 / bpm) * SR / HOP)
+    rows = np.array([chroma[:, edge(i):max(edge(i + 1), edge(i) + 1)].mean(1) if edge(i) < chroma.shape[1] else np.zeros(12)
+                     for i in range(n8)])
+    events = {k: band_attacks(drums, *band) for k, band in DRUM_BANDS.items()}
+    events["bass"] = band_attacks(bass, *BASS_BAND)
+    events["chords"] = chord_times(rows, bpm, first)
+    if "vocals" in parts and _rms(parts["vocals"]) >= SILENT:
+        level = _db(envelope(warp(parts["vocals"]), bpm, first, int(n8 / 2)))     # eighths of a beat
+        on = level > max(float(np.quantile(level, 0.95)) - 20, _db(SILENT))
+        events["phrases"] = np.array([first + i * 60 / bpm / STEPS for i in range(STEPS, len(on) - STEPS)
+                                      if on[i] and not on[i - STEPS:i].any() and on[i:i + STEPS].mean() > 0.6])
+    events["sections"] = np.r_[level_steps(drums, bpm, first, n8, start), level_steps(melody, bpm, first, n8, start)]
+    return beat_line(name, bpm, judge_beat(events, bpm, first, start), f"stems from {start:.0f} s", detail)
+
+
 def silent_line(name: str, what: str) -> str:
     return f"{name} INSERTED not settled | HALF not settled ({what})"
 
@@ -347,14 +506,18 @@ def main() -> None:
     ap.add_argument("--stems", type=Path)
     ap.add_argument("--split", action="store_true")
     ap.add_argument("--no-tracker", action="store_true")
+    ap.add_argument("--beat", action="store_true")
+    ap.add_argument("--detail", action="store_true")
     args = ap.parse_args()
     hear = None
-    if not args.no_tracker:
+    if args.beat and not args.stems:
+        ap.error("--beat needs --stems")
+    if not args.no_tracker and not args.beat:
         from beat_this.inference import File2Beats      # deferred: torch
         hear = File2Beats(checkpoint_path="final0", device="cpu", dbn=False)
     for d in args.builds:
         try:
-            print(check(d, args.stems, args.split, hear), flush=True)
+            print(check_beat(d, args.stems, args.detail) if args.beat else check(d, args.stems, args.split, hear), flush=True)
         except (OSError, StopIteration, KeyError, ValueError) as e:
             print(f"{d.name} NO RESULT {type(e).__name__}", flush=True)     # the message can hold a file name
 
