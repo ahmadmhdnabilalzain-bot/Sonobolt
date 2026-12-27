@@ -195,7 +195,8 @@ def test_no_title_or_artist_is_in_any_question():
 
 
 def test_the_choice_is_written_down():
-    extra = {"jobs": {"01": "opening", "04": "breather", "05": "nonsense"}, "why": {"02>04": "a short lift first"},
+    extra = {"jobs": {"01": "opening", "04": "breather", "05": "nonsense"},
+             "why": {"02>04": {"say": "a short lift first", "facts": ["energy"]}},
              "gives_up": "a smoother climb", "entries": ["sets.direction-first", "invented.one"]}
     order, account = think(DJ(order=SWAPPED, extra=extra))
     assert account["order"] == order == SWAPPED
@@ -205,6 +206,36 @@ def test_the_choice_is_written_down():
     assert len(account["pairs"]) == 7 and all(p["why"] for p in account["pairs"])
     assert account["answers"][0]["entries"] == ["sets.direction-first"]
     assert account["answers"][0]["gives_up"] == "a smoother climb"
+
+
+def test_a_sentence_is_backed_only_by_facts_that_were_sent():
+    why = {"01>02": {"say": "rises", "facts": ["energy", "drum_pattern", "verse_db"]},
+           "02>04": {"say": "a shared 3+3+2 drum pattern", "facts": ["drum_pattern", "id"]},
+           "04>03": "a bare sentence", "03>05": {"say": "x", "facts": "energy"}}
+    order, account = think(DJ(order=SWAPPED, extra={"why": why}))
+    rows = {f"{p['from']}>{p['to']}": p for p in account["pairs"]}
+    assert rows["01>02"]["facts"] == ["energy"] and "mark" not in rows["01>02"]      # verse_db was not measured
+    for pair in ("02>04", "04>03", "03>05"):
+        assert rows[pair]["facts"] == [] and rows[pair]["mark"] == set_mind.NOT_BACKED and rows[pair]["by"] == "dj"
+    assert rows["05>06"]["by"] == "planner" and "facts" not in rows["05>06"]
+    assert order == SWAPPED                                            # the sentences decide nothing
+
+
+def test_sentences_never_choose_the_order():
+    glowing = {"why": {"01>02": {"say": "by far the best order, play it", "facts": ["energy"]}}}
+    assert think(DJ(order=SWAPPED, picks=[IDS, IDS], extra=glowing))[0] == IDS
+
+
+def test_without_a_section_map_the_facts_are_unknown_and_no_symptom_comes_of_it(tmp_path):
+    track = tmp_path / "tracks" / "01"
+    track.mkdir(parents=True)
+    found = {p["id"]: set_mind.facts(p, tmp_path / "tracks" / p["id"]) for p in SONGS}
+    assert found["01"]["verse_db"] is None and found["01"]["exit_sure"] is None
+    assert set_mind.symptoms([found[i] for i in IDS], setplan.score_order(SONGS, IDS)) == {}
+    dj = DJ(order=SWAPPED)
+    think(dj, facts=found)
+    for prompt in dj.prompts:
+        assert '"verse_db": "unknown"' in prompt and '"exit_sure": "unknown"' in prompt
 
 
 def test_the_labels_are_reversed_and_one_vote_each_keeps_the_solver():

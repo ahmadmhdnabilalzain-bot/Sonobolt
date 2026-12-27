@@ -13,6 +13,10 @@ order with its reasons and the knowledge pool, and may choose another order. The
 Anything else (no answer, no permission to send, bad JSON, two answers that differ) keeps the solver's order, with the
 reason. At most ``MAX_REQUESTS`` requests a set. No title or artist name is put in a question.
 
+The model's sentence on a pair is written down, never weighed: only the label it picks chooses an order. With the
+sentence it names the facts it relies on; code keeps the names that were sent for one of the two songs, and a sentence
+left with none is marked ``NOT_BACKED``. That shows a fact was named, not that the sentence is true.
+
 Limits: implemented and tested with made-up songs. No order has been heard. The symptom thresholds are first guesses,
 and two answers to the same facts from one model are not two independent opinions.
 """
@@ -40,6 +44,8 @@ JOBS = ("opening", "build", "breather", "peak", "last")
 STYLE_OF_FAMILY = {"hip_hop": "hip hop", "dnb": "drum and bass"}     # ``genre`` families whose pool name differs
 MAX_REQUESTS = 3                       # one proposal, then the choice asked in both label orders
 MAX_CANDIDATES = 4
+NOT_BACKED = "not backed by a fact"
+UNKNOWN = "unknown"                    # what a question shows for a value that was not measured
 NAMED_LIMIT = 12                       # entries opened because the model named them
 LOOKUP_LIMIT = 6                       # entries opened for the symptoms
 TIMEOUT_S = 360                        # a question in words with some 20 entries passed 150 s (groove_build, 27 Dec 2026)
@@ -343,7 +349,7 @@ every song once, fixed first or last songs stay, no extra wide tempo gap, the en
 end stays strong.
 
 The songs, by number (energy 0 to 1; verse_db: first verse against its own chorus; singer: equal letters are the same \
-singer; null: not measured):
+singer; unknown: not measured, do not guess it):
 {table}
 
 The order the planner proposes, and why each pair:
@@ -372,20 +378,22 @@ The orders:
 {orders}
 
 For the order you choose, give the job of every song (one of {jobs}), one sentence on why each song follows the one \
-before it, what this order gives up, and the ids of the entries it rests on.
-JSON only: {{"best":"{labels}","jobs":{{"song number":"job"}},"why":{{"first>second":"one sentence"}},\
+before it with the names of the song facts above that the sentence relies on (say only what those facts show), what this \
+order gives up, and the ids of the entries it rests on.
+JSON only: {{"best":"{labels}","jobs":{{"song number":"job"}},"why":{{"first>second":{{"say":"one sentence","facts":["fact name"]}}}},\
 "gives_up":"one sentence","entries":["..."]}}"""
 
 
 def _table(facts_: dict, order: list[str]) -> str:
-    """The facts as one line a song, without any name: equal singer hashes become equal letters."""
+    """The facts as one line a song, without any name: equal singer hashes become equal letters, and a value that was
+    not measured reads ``UNKNOWN``."""
     letters: dict[str, str] = {}
     rows = []
     for i in order:
         row = dict(facts_.get(i) or {"id": i})
         if row.get("singer"):
             row["singer"] = letters.setdefault(row["singer"], f"S{len(letters) + 1}")
-        rows.append(json.dumps(row, ensure_ascii=False))
+        rows.append(json.dumps({k: UNKNOWN if v is None else v for k, v in row.items()}, ensure_ascii=False))
     return "\n".join(rows)
 
 
@@ -421,6 +429,12 @@ def _strings(value, limit: int) -> list[str]:
     return [_short(v, 80) for v in value][:limit] if isinstance(value, list) else []
 
 
+def _relied_on(named, songs: list[dict]) -> list[str]:
+    """The fact names the DJ gave that were sent with a value for one of these songs."""
+    sent = {k for song in songs for k, v in song.items() if v is not None and k != "id"}
+    return [k for k in dict.fromkeys(_strings(named, 20)) if k in sent]
+
+
 def _written(account: dict, chosen: dict, answer: dict | None) -> None:
     """The job of every song and a reason for every pair of the order that plays: the DJ's where he gave them for it,
     else the planner's."""
@@ -432,8 +446,12 @@ def _written(account: dict, chosen: dict, answer: dict | None) -> None:
     account["pairs"] = []
     for pair in chosen["score"]["reasons"]["pairs"]:
         said = why.get(f"{pair['from']}>{pair['to']}")
-        account["pairs"].append({"from": pair["from"], "to": pair["to"],
-                                 "why": _short(said) if said else pair["sentence"], "by": "dj" if said else "planner"})
+        said = said if isinstance(said, dict) else {"say": said}
+        row = {"from": pair["from"], "to": pair["to"], "why": pair["sentence"], "by": "planner"}
+        if said.get("say"):
+            used = _relied_on(said.get("facts"), [account["facts"].get(i) or {} for i in (pair["from"], pair["to"])])
+            row.update(why=_short(said["say"]), by="dj", facts=used, **({} if used else {"mark": NOT_BACKED}))
+        account["pairs"].append(row)
 
 
 def think(profiles: list[dict], facts: dict, plan: dict, *, shape: str, start: str | None = None,
