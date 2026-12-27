@@ -12,7 +12,7 @@ import pytest
 pytest.importorskip("librosa")
 sf = pytest.importorskip("soundfile")
 
-from djai.lean import stretch  # noqa: E402
+from djai.lean import intro_loop, stretch  # noqa: E402
 
 from djai.lean.booth import deck, engine, run, sheet  # noqa: E402
 from test_lean_booth_controls import (BAR, MS, RATE, _burst, _db, _kick, _level, _noise,  # noqa: E402
@@ -539,3 +539,23 @@ def test_a_quiet_bass_keeps_its_pitch_as_a_loud_one_does(tempo):
     assert abs(_cents(out[RATE:-RATE], 82.4)) < 5
     assert np.abs(out[RATE:-RATE]).max() == pytest.approx(0.0003, rel=0.1)
     assert not stretch.rubberband_r3(np.zeros_like(quiet), tempo, RATE).any()
+
+
+def _low(hz=55.0, seconds=14):
+    t = np.arange(seconds * RATE) / RATE
+    note = sum(a * np.sin(2 * np.pi * hz * k * t) for k, a in ((1, 0.2), (2, 0.08), (3, 0.04)))
+    return np.repeat(note[:, None], 2, 1).astype(np.float32)
+
+
+def test_each_part_is_played_one_way_everywhere():
+    assert stretch.part_lock("drums") is None and stretch.part_lock("bass").r3
+    assert stretch.part_lock("voice") == stretch.part_lock("vocals") and "crisp" in stretch.part_lock("melody", 1.1).options
+
+
+def test_an_intros_bass_layer_keeps_its_pitch():
+    bass = _low()
+    bass *= np.minimum(((np.arange(len(bass)) - RATE) % (2 * RATE)) / (0.005 * RATE), 1.0)[:, None].astype(np.float32)   # a new note a bar
+    looped = intro_loop.stretch_window(bass, RATE, 1.0, 9.0, 8.0 / 4 / 1.06, part="bass")         # 6 % faster
+    assert looped["status"] == "ok" and abs(_cents(looped["src"][RATE:-RATE], 55.0)) < 5
+    retimed = intro_loop.retime_window(bass, RATE, [0.5, 2.5, 4.5, 6.5, 8.5, 10.5, 12.5], 2.0 / 1.06, part="bass")
+    assert retimed["status"] == "ok" and abs(_cents(retimed["src"][3 * RATE:6 * RATE], 55.0)) < 8

@@ -10,7 +10,7 @@ tails that started before ``first`` (tested). Stretched passages are kept in ``c
 from __future__ import annotations
 
 import hashlib
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
@@ -36,13 +36,6 @@ SILENT_DB = -120.0          # what a control at "off" is held at
 SOURCES = {**PARTS, "mix": "mix"}       # what a scratch or a shot reads
 SHAPES = {"linear": lambda u: u, "scurve": lambda u: u * u * (3 - 2 * u), "slow": lambda u: u * u,      # of a move
           "fast": lambda u: u * (2 - u)}
-# Rubber Band by part. Voice and melody: the steadiest of four settings on 4 real songs, 27 December 2026. Bass: R3 with its
-# full window, the only setting that keeps a low note's pitch (the others were up to 200 cents off on test tones and 100 on
-# real basses); its note starts spread more on real basses. Its one limit on test tones: a pure sine under 55 Hz at 6 % faster
-# is up to 54 cents off (a note with overtones, as a bass has, is within 6). ``late_s`` fitted on test kicks and plucks, within
-# about 1.5 ms
-KEYLOCK = {"bass": stretch.KeyLock(late_s=0.008, r3=True),
-           "vocals": stretch.KeyLock("transients=crisp", 0.0328), "other": stretch.KeyLock("transients=crisp", 0.0328)}
 
 
 @dataclass
@@ -158,7 +151,7 @@ def _cut(song: DeckSong, part: str, play: dict, at: float, n: float, begin: floa
     a[end] += extra if rev else -extra
     lens[end] += edge
     key = float(play.get("key") or 0) * (part != "drums")
-    name = hashlib.sha1(repr((song.no, part, a.tolist(), lens.tolist(), key, rev, stretch.VARISPEED_MAX, KEYLOCK.get(part), 6)).encode()).hexdigest()
+    name = hashlib.sha1(repr((song.no, part, a.tolist(), lens.tolist(), key, rev, stretch.VARISPEED_MAX, stretch.PART_LOCKS.get(part), 6)).encode()).hexdigest()
 
     def make() -> np.ndarray:
         path = cache / f"{name}.npy" if cache else None
@@ -166,7 +159,7 @@ def _cut(song: DeckSong, part: str, play: dict, at: float, n: float, begin: floa
             return np.load(path)
         pad = int(stretch.PAD_S * rate) + stretch.XFADE
         x = song.read(part, int(a[0]) - pad, int(a[-1]) + pad)
-        lock = replace(KEYLOCK[part], pitch=2 ** (key / 12)) if part in KEYLOCK else None
+        lock = None if part == "mix" else stretch.part_lock(part, 2 ** (key / 12))
         y = stretch.warp(x, list(a - a[0] + pad), [int(v) for v in lens], rate, resample=lock is None, keylock=lock)
         if rev:
             y = y[::-1].copy()

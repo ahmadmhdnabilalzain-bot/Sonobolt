@@ -290,7 +290,8 @@ def _render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan:
     body = mix[g:int(round(grid[min(bg + intro_loop.BODY_BARS, len(grid) - 1)] * rate))]
     bass_unit = None                                       # the bass stem looped like the drums, unit scale, no bar gains
     if tease_on:
-        bst = intro_loop.stretch_any(bass, rate, win, target, varispeed_below=intro_loop.VARISPEED_BELOW)     # the same ratio as the drums
+        bst = intro_loop.stretch_any(bass, rate, win, target, varispeed_below=intro_loop.VARISPEED_BELOW,     # the drums' ratio
+                                     part="bass")
         if bst["status"] != "ok":
             out["reason"] = bst["reason"]
             return out
