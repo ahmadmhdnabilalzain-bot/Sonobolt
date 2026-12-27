@@ -12,28 +12,103 @@
         "time": 1,                                # optional: mix bars per song bar: 1, 2 (song in half time) or 0.5
         "reverse": false,
         "echo_beats": 0.75,                       # optional: spacing of its echo
+        "echo_feedback": 0.55,                    # optional: 0 (one repeat) to 0.9 (long tail)
+        "echo_pingpong": false,                   # optional: repeats go left, right, left ...
+        "reverb_damping": 0.4,                    # optional: 0 (bright tail) to 1 (dull)
+        "resonance": 0.8,                         # optional: of its hp and lp, 0.5 (flat) to 8 (whistles at the cutoff)
+        "reverb_size": 0.7,                       # optional: 0 (small room) to 1 (hall)
+        "trim_db": 0,                             # optional: -12 to 12 dB on top of the automatic level of the song
+        "eq_hz": [150, 2500],                     # optional: where low ends and high begins
+        "polarity": 1,                            # optional: -1 turns the waveform upside down
+        "fade_in_ms": 4, "fade_out_ms": 4,        # optional: length of the cut in and out, 1 to 30000 ms
+        "fade_shape": "linear",                   # optional: of those two: linear, equal_power, scurve, exp
+        "roll": {"at": 8, "beats": 4, "slice": 0.5},                # optional: repeat half a beat for 4 beats
+        "gate": {"at": 12, "beats": 4, "every": 0.5, "open": 0.5},  # optional: chop, sound for half of every half beat
+        "colour": [{"kind": "flanger", "at": 9, "beats": 16, "amount": 0.7, "every": 8}],    # optional, see below
+        "brake": {"at": 15, "beats": 4},          # optional: the platter slows to a stop from mix bar 15, then silence
+        "spinback": {"at": 15, "beats": 2},       # or: thrown backwards at 4 times speed, slowing to a stop
         "moves": {"drums": [[1, -60], [5, 0]], "level": [[13, 0], [17, -60]]}}],
-     "scratches": [{"at": 15, "song": "02", "part": "voice", "cue_bar": 21.5, "level": 0, "spec": {...}}],   # see turntable
-     "effects": [{"at": 17, "kind": "uplifter", "beats": 8, "level": -6}]}
+     "scratches": [{"at": 15, "song": "02", "part": "voice",      # part: one of the four, or "mix" for the whole song "cue_bar": 21.5, "level": 0, "spec": {...}}],   # see turntable
+     "effects": [{"at": 17, "kind": "uplifter", "beats": 8, "level": -6}],
+     "shots": [{"song": "02", "part": "drums", "from": 9.25, "beats": 1, "at": [8.75, 16.75], "level": 0}],
+     "master": {"compressor": {"threshold_db": -16, "ratio": 2, "attack_ms": 30, "release_ms": 200, "makeup_db": 2},
+                "moves": {"hp": [[15, 20], [17, 800, "slow"]]}},    # optional: the whole mix
+     "stops": [[16.75, 17]]}                    # optional: where he means the music to stop or fall, at most 2 bars each
 
 ``moves``: control -> [[mix bar, value], ...]. Straight line between points, held before the first and after the last; two
-points on one bar are a jump. Controls: drums, bass, voice, melody, level, low, mid, high in dB (0 = as the song is, -60 =
-off, at most +6); hp and lp in Hz (hp cuts what is below, lp what is above); echo and reverb = how much is sent, in dB.
+points on one bar are a jump. A point may say how the way to the next one goes, ``[bar, value, shape]``: "linear" (also when
+left out), "scurve" (eases out and in), "slow" (most of the change late), "fast" (most of it early), "hold" (stays, then
+jumps). Controls: drums, bass, voice, melody, level, low, mid, high in dB (0 = as the song is, -60 =
+off, at most +6, the low, mid and high of the channel +12); hp and lp in Hz (hp cuts what is below, lp what is above); echo and reverb = how much is sent, in dB.
+
+One part alone takes hp, lp, echo and reverb too, written ``part.control``: ``"voice.hp"``, ``"drums.reverb"``. A part's
+echo or reverb is fed by the part itself, after its own level move and before the channel's EQ, filters and level: lowering
+``level`` does not stop it, lowering the part does.
+
+``brake`` and ``spinback`` take the whole deck (0.5 to 8 beats, inside the play, one of them a play): the song is silent in
+this play afterwards, and filters and echoes hear the slowing record. A spinback plays back what this play has already
+played, twice its own length, so it cannot come sooner than that after the play starts. Put the silence in ``stops`` if it
+is meant.
+
+``colour``: up to 8 of flanger, phaser, autopan, bitcrusher, distortion, width, one after the other in the order written, on
+the deck after its EQ and filters. Each acts from mix bar ``at`` for ``beats`` (up to 64) inside the play. ``amount`` 0 to 1
+(width: 0 mono, 0.5 as it is, 1 twice as wide); ``every``: beats of one sweep of flanger, phaser and autopan, 0.25 to 32,
+4 when left out.
+
+``master`` is the whole mix, after every channel and before the limiter. ``moves`` takes level, low, mid, high, hp and lp as
+a play does, written at any mix bar. ``compressor`` (each part optional) evens out loud and quiet: over ``threshold_db``
+(-40 to 0) the level rises only 1 dB for every ``ratio`` (1 to 10) dB, taken in ``attack_ms`` (1 to 200), let go in
+``release_ms`` (20 to 1000), then ``makeup_db`` (0 to 12) added.
+
+``roll``: from mix bar ``at``, the first ``slice`` beats (0.125 to 2) come again and again for ``beats`` (up to 16); then the
+song is where it would have been without the roll. ``gate``: for ``beats`` (up to 64) from ``at``, the deck sounds for
+``open`` (0.1 to 0.9) of every ``every`` beats (0.125 to 2) and is shut for the rest. Both lie inside the play; a reversed
+play takes no roll.
+
+``shots``: a piece cut out of a song (``from`` a song bar, ``beats`` long, 0.125 to 16) and hit on each mix bar in ``at``,
+over whatever plays: a kick, a stab, a word, a whole phrase. It runs at the song's own speed and pitch, needs no play of that
+song, and goes past every channel control. Do not take an MC's shout (the owner's rule, DJAI-155): the booth cannot hear
+what a piece says, so that choice is yours.
 """
 from __future__ import annotations
 
 import numpy as np
 
 from ..daw.timeline import TempoMap
+from ..stretch import VARISPEED_MAX
+from .colour import KINDS as COLOURS, SWEPT
 from .song import BEATS, PARTS, DeckSong
 
 OFF = -60.0
 DB = (*PARTS, "level", "low", "mid", "high", "echo", "reverb")
 HZ = {"hp": (20.0, 8000.0), "lp": (120.0, 20000.0)}
+PART_FX = ("hp", "lp", "echo", "reverb")        # what one part takes on its own, as "voice.hp"
 MAX_DB, MAX_KEY = 6.0, 3
+EQ_MAX_DB, TRIM_DB = 12.0, 12.0
+EQ_HZ = ((60.0, 600.0), (800.0, 8000.0))      # where the low/mid and the mid/high crossover may lie
+MIN_LOOP = 1 / 128                            # bars: a 32nd of a beat
+FX_FIELDS = {"echo_feedback": (0.0, 0.9), "resonance": (0.5, 8.0), "reverb_size": (0.0, 1.0), "reverb_damping": (0.0, 1.0)}
 STRETCH_SAY, STRETCH_MAX = 0.08, 0.16       # over the first he is told, over the second it is refused (a choice, not a source)
+PITCH_SAY = 0.005                           # under stretch.VARISPEED_MAX the pitch follows the tempo; from here on he is told
+MAX_STOP = 2.0                              # bars
+STOPPERS = {"brake": 1.0, "spinback": -4.0}       # the record's speed as the hand takes it; both slow to 0 in a straight line
+STOP_BEATS = (0.5, 8.0)
+MASTER_MOVES = ("level", "low", "mid", "high", "hp", "lp")
+COMPRESSOR = {"threshold_db": (-40.0, 0.0), "ratio": (1.0, 10.0), "attack_ms": (1.0, 200.0), "release_ms": (20.0, 1000.0),
+              "makeup_db": (0.0, 12.0)}
+MAX_COLOURS, COLOUR_BEATS, EVERY_BEATS = 8, 64.0, (0.25, 32.0)
+CHOPS = {"roll": {"at", "beats", "slice"}, "gate": {"at", "beats", "every", "open"}}
+CHOP_LIMITS = {"slice": (0.125, 2.0), "every": (0.125, 2.0), "open": (0.1, 0.9)}
+CHOP_BEATS = {"roll": 16.0, "gate": 64.0}
+SAMPLE_PARTS = (*PARTS, "mix")        # a scratch or a shot may also take the whole song
+SHOT_KEYS = {"song", "part", "from", "beats", "at", "level", "why"}
+SHOT_BEATS, MAX_HITS = (0.125, 16.0), 64
+CURVES = ("linear", "scurve", "slow", "fast", "hold")
+FADE_SHAPES = ("linear", "equal_power", "scurve", "exp")
+FADE_MS = (1.0, 30000.0)
 KINDS = ("uplifter", "whoosh", "reverse_swell", "tonal_riser", "combo", "sucker", "roll", "downlifter")
-KEYS = {"id", "song", "from", "at", "bars", "loop", "key", "time", "reverse", "echo_beats", "moves", "why"}
+KEYS = {"id", "song", "from", "at", "bars", "loop", "key", "time", "reverse", "echo_beats", "moves", "why", "echo_pingpong", "polarity", "trim_db", "eq_hz", "fade_in_ms", "fade_out_ms", "fade_shape",
+        *FX_FIELDS, *STOPPERS, *CHOPS, "colour"}
 
 
 def tempo_map(score: dict, rate: int) -> TempoMap:
@@ -69,6 +144,12 @@ def stretch_of(play: dict, song: DeckSong, tempo: TempoMap) -> tuple[float, floa
     return float(speed.min()), float(speed.max())
 
 
+def split_control(control: str) -> tuple[str, str]:
+    """``"voice.hp"`` -> ``("voice", "hp")``; a control of the whole channel has no part."""
+    part, dot, name = control.partition(".")
+    return (part, name) if dot else ("", part)
+
+
 def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[list[str], list[str]]:
     """``(refused, said)``: what cannot be played, and what plays but he should know."""
     bad, say = [], []
@@ -99,13 +180,32 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
             if time not in (0.5, 1, 2):
                 bad.append(f"{name}: time is 0.5, 1 or 2")
                 continue
-            if loop and (loop < 0.0625 or loop > n):
-                bad.append(f"{name}: a loop is 0.0625 bars (a 16th) or longer and not longer than the play")
+            if loop and (loop < MIN_LOOP or loop > n):
+                bad.append(f"{name}: a loop is {MIN_LOOP:g} bars (a 32nd of a beat) or longer and not longer than the play")
             end = start + (loop or n) / time
             if start < 0 or end > song.bars + 1 + 1e-6:
                 bad.append(f"{name}: song {p['song']} has bars 1 to {song.bars}; this asks for {start:g} to {end:g}")
             if abs(float(p.get("key") or 0)) > MAX_KEY:
                 bad.append(f"{name}: key moves at most {MAX_KEY} semitones")
+            for field, (low, high) in FX_FIELDS.items():
+                if field in p and not low <= float(p[field]) <= high:
+                    bad.append(f"{name}: {field} is from {low:g} to {high:g}")
+            if not -TRIM_DB <= float(p.get("trim_db", 0)) <= TRIM_DB:
+                bad.append(f"{name}: trim_db is from {-TRIM_DB:g} to {TRIM_DB:g}")
+            if "eq_hz" in p and not (len(p["eq_hz"]) == 2
+                                     and all(lo <= float(f) <= hi for f, (lo, hi) in zip(p["eq_hz"], EQ_HZ))):
+                bad.append(f"{name}: eq_hz is [low crossover, high crossover], {EQ_HZ[0][0]:g} to {EQ_HZ[0][1]:g} and "
+                           f"{EQ_HZ[1][0]:g} to {EQ_HZ[1][1]:g} Hz")
+            if p.get("polarity", 1) not in (1, -1):
+                bad.append(f"{name}: polarity is 1 or -1")
+            for field in ("fade_in_ms", "fade_out_ms"):
+                if field in p and not FADE_MS[0] <= float(p[field]) <= FADE_MS[1]:
+                    bad.append(f"{name}: {field} is from {FADE_MS[0]:g} to {FADE_MS[1]:g}")
+            if p.get("fade_shape", "linear") not in FADE_SHAPES:
+                bad.append(f"{name}: fade_shape is one of {', '.join(FADE_SHAPES)}")
+            bad += [f"{name}: {m}" for m in (*_stopper(p, at, n), *_chops(p, at, n), *_colours(p.get("colour", []), at, n))]
+            if not isinstance(p.get("echo_pingpong", False), bool):
+                bad.append(f"{name}: echo_pingpong is true or false")
             lo, hi = stretch_of(p, song, tempo)
             worst = max(hi - 1, 1 - lo)
             if worst > STRETCH_MAX:
@@ -113,6 +213,9 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
                            f"the limit is {1 - STRETCH_MAX:.2f} to {1 + STRETCH_MAX:.2f}")
             elif worst > STRETCH_SAY:
                 say.append(f"{name}: song {p['song']} plays at {lo:.2f} to {hi:.2f} times its speed; voices may sound worked on")
+            elif PITCH_SAY < worst <= VARISPEED_MAX and not p.get("key"):
+                say.append(f"{name}: so close to its own tempo the song is played like a record, so its pitch moves too: up to "
+                           f"{1200 * np.log2(1 + worst):.0f} hundredths of a semitone")
             bad += [f"{name}: {m}" for m in _moves(p.get("moves") or {}, at, n)]
         except (KeyError, TypeError, ValueError) as exc:
             bad.append(f"{name}: {type(exc).__name__} {exc}")
@@ -120,21 +223,150 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
         if e.get("kind") not in KINDS or not 0 < float(e.get("beats", 0)) <= 64 or not 1 <= float(e.get("at", 0)) <= bars + 1:
             bad.append(f"effect at {e.get('at')}: kind is one of {', '.join(KINDS)}; beats 1 to 64; at inside the mix")
     for s in score.get("scratches", []):
-        if s.get("song") not in songs or s.get("part") not in PARTS or not {"at", "cue_bar", "spec"} <= set(s):
-            bad.append(f"scratch at {s.get('at')}: needs at, song, part ({', '.join(PARTS)}), cue_bar and spec")
+        if s.get("song") not in songs or s.get("part") not in SAMPLE_PARTS or not {"at", "cue_bar", "spec"} <= set(s):
+            bad.append(f"scratch at {s.get('at')}: needs at, song, part ({', '.join(SAMPLE_PARTS)}), cue_bar and spec")
+    bad += [f"master: {m}" for m in _master(score.get("master", {}), bars)]
+    for k, s in enumerate(score.get("shots", [])):
+        bad += [f"shot {k + 1}: {m}" for m in _shot(s, songs, bars)]
+        try:
+            song = songs[s["song"]]
+            off = max(abs(_line([(float(b), float(v)) for b, v in pts], float(at)) / song.bpm - 1) for at in s["at"])
+            if float(s["beats"]) > 1 and off > PITCH_SAY:
+                say.append(f"shot {k + 1}: it runs at {song.bpm:g} BPM, {100 * off:.1f} % off the mix, so it drifts off the beat")
+        except (KeyError, TypeError, ValueError):
+            pass                     # refused above
+    for stop in score.get("stops", []):
+        try:
+            a, b = (float(v) for v in stop)
+            ok = 1 <= a < b <= bars + 1 and b - a <= MAX_STOP
+        except (TypeError, ValueError):
+            ok = False
+        if not ok:
+            bad.append(f"stop {stop}: [from bar, to bar] inside the mix, at most {MAX_STOP:g} bars")
     return bad, say
+
+
+def _shot(s: dict, songs: dict, bars: float) -> list[str]:
+    try:
+        if extra := set(s) - SHOT_KEYS:
+            return [f"unknown {sorted(extra)}"]
+        song = songs.get(s["song"])
+        if song is None:
+            return [f"no song {s['song']}"]
+        if s["part"] not in SAMPLE_PARTS:
+            return [f"part is one of {', '.join(SAMPLE_PARTS)}"]
+        start, beats, hits = float(s["from"]), float(s["beats"]), [float(a) for a in s["at"]]
+        if not SHOT_BEATS[0] <= beats <= SHOT_BEATS[1]:
+            return [f"beats from {SHOT_BEATS[0]:g} to {SHOT_BEATS[1]:g}"]
+        if start < 1 or start + beats / BEATS > song.bars + 1 + 1e-6:
+            return [f"song {s['song']} has bars 1 to {song.bars}"]
+        if not 1 <= len(hits) <= MAX_HITS or not all(1 <= a < bars + 1 for a in hits):
+            return [f"at is a list of 1 to {MAX_HITS} mix bars inside the mix"]
+        if not -60 <= float(s.get("level", 0)) <= MAX_DB:
+            return [f"level from -60 to {MAX_DB:g}"]
+    except (KeyError, TypeError, ValueError) as exc:
+        return [f"needs song, part, from, beats and at ({type(exc).__name__} {exc})"]
+    return []
+
+
+def _master(master: dict, bars: float) -> list[str]:
+    if not isinstance(master, dict) or set(master) - {"compressor", "moves"}:
+        return ["it takes compressor and moves"]
+    out = []
+    try:
+        for field, value in (master.get("compressor") or {}).items():
+            if field not in COMPRESSOR:
+                out.append(f"compressor takes {', '.join(COMPRESSOR)}")
+            elif not COMPRESSOR[field][0] <= float(value) <= COMPRESSOR[field][1]:
+                out.append(f"compressor {field} is from {COMPRESSOR[field][0]:g} to {COMPRESSOR[field][1]:g}")
+        moves = master.get("moves") or {}
+        if extra := [c for c in moves if c not in MASTER_MOVES]:
+            out.append(f"moves are {', '.join(MASTER_MOVES)}, not {', '.join(extra)}")
+        else:
+            out += _moves(moves, 1, bars)
+    except (TypeError, ValueError, AttributeError) as exc:
+        out.append(f"{type(exc).__name__} {exc}")
+    return out
+
+
+def _colours(items: list, at: float, n: float) -> list[str]:
+    if not isinstance(items, list) or len(items) > MAX_COLOURS:
+        return [f"colour is a list of at most {MAX_COLOURS}"]
+    out = []
+    for item in items:
+        if not isinstance(item, dict) or item.get("kind") not in COLOURS:
+            out.append(f"colour: kind is one of {', '.join(COLOURS)}")
+            continue
+        keys = {"kind", "at", "beats", "amount"} | ({"every"} if item["kind"] in SWEPT else set())
+        if set(item) - keys or not {"at", "beats", "amount"} <= set(item):
+            out.append(f"colour {item['kind']} takes {', '.join(sorted(keys))}")
+            continue
+        start, beats = float(item["at"]), float(item["beats"])
+        if not 0 < beats <= COLOUR_BEATS or not at - 1e-6 <= start <= at + n - beats / BEATS + 1e-6:
+            out.append(f"colour {item['kind']}: beats up to {COLOUR_BEATS:g}, inside the play (mix bars {at:g} to {at + n:g})")
+        if not 0 <= float(item["amount"]) <= 1:
+            out.append(f"colour {item['kind']}: amount is from 0 to 1")
+        if not EVERY_BEATS[0] <= float(item.get("every", 4)) <= EVERY_BEATS[1]:
+            out.append(f"colour {item['kind']}: every is from {EVERY_BEATS[0]:g} to {EVERY_BEATS[1]:g} beats")
+    return out
+
+
+def _chops(play: dict, at: float, n: float) -> list[str]:
+    out = []
+    for kind, keys in CHOPS.items():
+        if kind not in play:
+            continue
+        spec = play[kind]
+        if not isinstance(spec, dict) or set(spec) != keys:
+            out.append(f"{kind} takes {', '.join(sorted(keys))}")
+            continue
+        for field, (low, high) in CHOP_LIMITS.items():
+            if field in keys and not low <= float(spec[field]) <= high:
+                out.append(f"{kind}: {field} is from {low:g} to {high:g}")
+        start, beats = float(spec["at"]), float(spec["beats"])
+        if not 0 < beats <= CHOP_BEATS[kind]:
+            out.append(f"{kind}: beats up to {CHOP_BEATS[kind]:g}")
+        elif not at - 1e-6 <= start <= at + n - beats / BEATS + 1e-6:
+            out.append(f"{kind}: it must lie inside the play (mix bars {at:g} to {at + n:g})")
+    if "roll" in play and play.get("reverse"):
+        out.append("a reversed play takes no roll")
+    return out
+
+
+def _stopper(play: dict, at: float, n: float) -> list[str]:
+    kinds = [k for k in STOPPERS if k in play]
+    if not kinds:
+        return []
+    if len(kinds) > 1:
+        return ["a play ends with a brake or with a spinback, not both"]
+    kind, spec = kinds[0], play[kinds[0]]
+    if not isinstance(spec, dict) or set(spec) != {"at", "beats"}:
+        return [f'{kind} is {{"at": mix bar, "beats": how long}}']
+    start, beats = float(spec["at"]), float(spec["beats"])
+    if not STOP_BEATS[0] <= beats <= STOP_BEATS[1]:
+        return [f"{kind}: beats from {STOP_BEATS[0]:g} to {STOP_BEATS[1]:g}"]
+    soonest = at + (2 * beats / BEATS if STOPPERS[kind] < 0 else 0)
+    if not soonest - 1e-6 <= start <= at + n - beats / BEATS + 1e-6:
+        return [f"{kind}: at is from mix bar {soonest:g} to {at + n - beats / BEATS:g} in this play"]
+    return []
 
 
 def _moves(moves: dict, at: float, n: float) -> list[str]:
     out = []
     for control, pts in moves.items():
-        if control not in DB and control not in HZ:
+        part, name = split_control(control)
+        if part and (part not in PARTS or name not in PART_FX):
+            out.append(f"no control '{control}'; one part ({', '.join(PARTS)}) takes {', '.join(PART_FX)}, as voice.hp")
+            continue
+        if name not in DB and name not in HZ:
             out.append(f"no control '{control}'; there are {', '.join((*DB, *HZ))}")
             continue
-        if not pts or any(len(p) != 2 for p in pts) or any(a[0] > b[0] for a, b in zip(pts, pts[1:])):
+        if not pts or any(len(p) not in (2, 3) for p in pts) or any(a[0] > b[0] for a, b in zip(pts, pts[1:])):
             out.append(f"{control}: points are [[bar, value], ...] in order")
             continue
-        lo, hi = HZ.get(control, (-120.0, MAX_DB))
+        if any(len(p) == 3 and p[2] not in CURVES for p in pts):
+            out.append(f"{control}: the shape of a point is one of {', '.join(CURVES)}")
+        lo, hi = HZ.get(name, (-120.0, EQ_MAX_DB if name in ("low", "mid", "high") else MAX_DB))
         if any(not lo <= float(p[1]) <= hi for p in pts):
             out.append(f"{control}: values from {lo:g} to {hi:g}")
         if any(p[0] < at - 1e-6 or p[0] > at + n + 1e-6 for p in pts):

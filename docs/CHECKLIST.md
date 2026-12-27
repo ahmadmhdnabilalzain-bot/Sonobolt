@@ -624,3 +624,5 @@ Includes track analysis.
 - [ ] DJAI-557 Owner, 27 Dec: the 10 minute mix has at least 15 songs and is made like a competition entry.
 - [ ] DJAI-558 Owner, 27 Dec: no next step before the knowledge upgrade and all his tools are merged on main and green.
 - [ ] DJAI-559 Owner, 27 Dec: use RunPod where it helps; a workspace there with all tools installed for good.
+- [ ] DJAI-560 Owner, 27 Dec: our own DJ program with the best of ours and Mixxx, then Mixxx is deleted (no code copied: GPL).
+- [ ] DJAI-561 Owner, 27 Dec: our DJ program is called Sonobolt.

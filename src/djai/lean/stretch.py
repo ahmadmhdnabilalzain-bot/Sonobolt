@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import functools
 import subprocess
+from dataclasses import dataclass
 
 import numpy as np
 
@@ -45,12 +46,25 @@ def has_finer_engine() -> bool:
     return "engine" in help_ and "finer" in help_
 
 
-def rubberband(pcm: np.ndarray, tempo: float, rate: int, pitch: float = 1.0, *, finer: bool = False) -> np.ndarray:
+@dataclass(frozen=True)
+class KeyLock:
+    """How Rubber Band plays one kind of part, for ``warp``. ``late_s``: this setting plays every hit late by
+    ``late_s * (1 - pitch / tempo)`` (measured on test tones, 27 December 2026); ``warp`` takes that out."""
+    options: str = "transients=mixed"
+    late_s: float = 0.0
+    pitch: float = 1.0          # frequency ratio, in the same pass as the tempo
+
+    def late(self, tempo: float) -> float:
+        return self.late_s * (1 - self.pitch / tempo)
+
+
+def rubberband(pcm: np.ndarray, tempo: float, rate: int, pitch: float = 1.0, *, finer: bool = False,
+               options: str = "transients=mixed") -> np.ndarray:
     """Time-stretch stereo float32 PCM; output length ≈ len/tempo. ``pitch``: frequency ratio. ``finer``: use the
-    R3 engine when ``has_finer_engine()``, the default engine otherwise."""
+    R3 engine when ``has_finer_engine()``, the default engine otherwise. ``options``: of FFmpeg's filter."""
     engine = ":engine=finer" if finer and has_finer_engine() else ""
     cmd = ["ffmpeg", "-v", "error", "-f", "f32le", "-ar", str(rate), "-ac", "2", "-i", "-",
-           "-af", f"rubberband=tempo={tempo:.9f}:pitch={pitch:.9f}:pitchq=quality:transients=mixed{engine}",
+           "-af", f"rubberband=tempo={tempo:.9f}:pitch={pitch:.9f}:pitchq=quality:{options}{engine}",
            "-f", "f32le", "-ar", str(rate), "-ac", "2", "-"]
     out = subprocess.run(cmd, input=np.ascontiguousarray(pcm, "<f4").tobytes(),
                          capture_output=True, check=True).stdout
@@ -58,17 +72,21 @@ def rubberband(pcm: np.ndarray, tempo: float, rate: int, pitch: float = 1.0, *, 
 
 
 def _stretch_exact(src: np.ndarray, a: int, b: int, out_len: int, rate: int, keep_pitch: bool = False,
-                   resample: bool = False) -> np.ndarray:
+                   resample: bool = False, keylock: KeyLock | None = None) -> np.ndarray:
     pad = int(PAD_S * rate)
     a0, b0 = max(0, a - pad), min(len(src), b + pad)
     tempo = (b - a) / out_len
     if not np.any(src[a0:b0]):           # a silent stem bar: nothing for FFmpeg to do
         return np.zeros((out_len + XFADE, 2), np.float32)
-    if resample or (abs(tempo - 1) <= VARISPEED_MAX and not keep_pitch):
+    late = 0.0
+    shifted = keylock is not None and keylock.pitch != 1
+    if resample or (abs(tempo - 1) <= VARISPEED_MAX and not keep_pitch and not shifted):
         y = varispeed(src[a0:b0], tempo, rate)
+    elif keylock is not None:
+        y, late = rubberband(src[a0:b0], tempo, rate, keylock.pitch, options=keylock.options), keylock.late(tempo) * rate
     else:
         y = rubberband(src[a0:b0], tempo, rate)
-    start = int(round((a - a0) / tempo))
+    start = max(int(round((a - a0) / tempo + late)), 0)
     seg = y[start:start + out_len + XFADE]
     if len(seg) < out_len + XFADE:
         seg = np.concatenate((seg, np.zeros((out_len + XFADE - len(seg), 2), np.float32)))
@@ -97,11 +115,13 @@ def check_warp(src_bounds, out_lens, n_src: int | None = None) -> None:
 
 
 def warp(src: np.ndarray, src_bounds: list[int], out_lens: list[int], rate: int, keep_pitch: bool = False,
-         resample: bool = False) -> np.ndarray:
+         resample: bool = False, keylock: KeyLock | None = None) -> np.ndarray:
     """Render bars [src_bounds[i], src_bounds[i+1]) to ``out_lens[i]`` frames each.
     ``keep_pitch``: Rubber Band for every stretched bar, however small the move. ``resample``: a record's way for every
-    move, however large: hits stay exactly in place and the pitch follows the speed."""
+    move, however large: hits stay exactly in place and the pitch follows the speed. ``keylock``: settings, pitch and
+    steady offset of Rubber Band for this part."""
     check_warp(src_bounds, out_lens)
+    shifted = keylock is not None and keylock.pitch != 1        # then no bar can be copied
     total = int(sum(out_lens))
     out = np.zeros((total + XFADE, 2), np.float32)
     # group consecutive bars by "copy" vs "stretch at the same ratio"
@@ -110,12 +130,12 @@ def warp(src: np.ndarray, src_bounds: list[int], out_lens: list[int], rate: int,
     n = len(out_lens)
     while i < n:
         a, b = src_bounds[i], src_bounds[i + 1]
-        copy = is_native(b - a, out_lens[i])
+        copy = is_native(b - a, out_lens[i]) and not shifted
         ratio = (b - a) / out_lens[i]
         j = i + 1
         while j < n:
             a2, b2 = src_bounds[j], src_bounds[j + 1]
-            c2 = is_native(b2 - a2, out_lens[j])
+            c2 = is_native(b2 - a2, out_lens[j]) and not shifted
             # +-1 frame rounding between equal-tempo bars must not split a run
             if c2 != copy or (not copy and abs((b2 - a2) / out_lens[j] - ratio) > 1e-3 * ratio):
                 break
@@ -135,7 +155,7 @@ def warp(src: np.ndarray, src_bounds: list[int], out_lens: list[int], rate: int,
             if len(seg) < L + XFADE:
                 seg = np.concatenate((seg, np.zeros((L + XFADE - len(seg), 2), np.float32)))
         else:
-            seg = _stretch_exact(src, a, b, L, rate, keep_pitch, resample)
+            seg = _stretch_exact(src, a, b, L, rate, keep_pitch, resample, keylock)
         seg = seg.astype(np.float32, copy=True)
         if k > 0:
             # previous run wrote XFADE frames of tail beyond pos; crossfade into it
