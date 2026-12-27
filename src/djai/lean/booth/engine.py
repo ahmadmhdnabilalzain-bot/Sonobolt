@@ -130,33 +130,40 @@ def _cut(song: DeckSong, part: str, play: dict, at: float, n: float, tempo: Temp
     return int(out[0]) - edge, int(lens.sum()), make
 
 
+def _sends(arr: Arrangement, channel, play: dict, lane: dict, prefix: str) -> None:
+    """Echo and reverb sends of a channel (``prefix`` "") or of one part ("voice.")."""
+    if f"{prefix}echo" in lane:
+        beats = float(play.get("echo_beats", 0.75))
+        name = f"echo {beats:g}"
+        if name not in arr.buses:
+            arr.bus(name, inserts=[TempoDelay(beats, ECHO_FEEDBACK)])
+        channel.send(name, lane[f"{prefix}echo"])
+    if f"{prefix}reverb" in lane:
+        if "reverb" not in arr.buses:
+            arr.bus("reverb", inserts=[Reverb(0.7, 0.4)], fader=-6.0)
+        channel.send("reverb", lane[f"{prefix}reverb"])
+
+
 def _play(arr: Arrangement, play: dict, song: DeckSong, tempo: TempoMap, zero: int, length: int, cache: Path | None) -> None:
     moves = play.get("moves") or {}
-    parted = any(p in moves for p in PARTS)
+    parted = any((sc.split_control(c)[0] or c) in PARTS for c in moves)
     lo, hi = sc.stretch_of(play, song, tempo)
     if play.get("key") or parted or hi - 1 > stretch.VARISPEED_MAX or 1 - lo > stretch.VARISPEED_MAX:
         parts = {p: stem for p, stem in PARTS.items() if not all(v <= sc.OFF for _, v in moves.get(p, [[0, 0]]))}
     else:
         parts = {"mix": "mix"}
-    lane = {c: _lane(v, tempo, zero, c in sc.HZ) for c, v in moves.items()}
+    lane = {c: _lane(v, tempo, zero, sc.split_control(c)[1] in sc.HZ) for c, v in moves.items()}
     inserts = []
     if {"low", "mid", "high"} & set(moves):
         inserts.append(DJEQ3(*(lane.get(b, 0.0) for b in ("low", "mid", "high"))))
     inserts += [Filter(c, lane[c], q=0.8, slope=24) for c in ("hp", "lp") if c in moves]
     bus = arr.bus(play["id"], inserts=inserts, fader=lane.get("level", 0.0))
-    if "echo" in moves:
-        beats = float(play.get("echo_beats", 0.75))
-        name = f"echo {beats:g}"
-        if name not in arr.buses:
-            arr.bus(name, inserts=[TempoDelay(beats, ECHO_FEEDBACK)])
-        bus.send(name, lane["echo"])
-    if "reverb" in moves:
-        if "reverb" not in arr.buses:
-            arr.bus("reverb", inserts=[Reverb(0.7, 0.4)], fader=-6.0)
-        bus.send("reverb", lane["reverb"])
+    _sends(arr, bus, play, lane, "")
     edge = Fade(int(EDGE_S * tempo.rate), "linear")
     for part, stem in parts.items():
-        track = arr.track(f"{play['id']}.{part}", output=play["id"], fader=lane.get(part, 0.0))
+        own = [Filter(c, lane[f"{part}.{c}"], q=0.8, slope=24) for c in ("hp", "lp") if f"{part}.{c}" in moves]
+        track = arr.track(f"{play['id']}.{part}", output=play["id"], fader=lane.get(part, 0.0), inserts=own)
+        _sends(arr, track, play, lane, f"{part}.")
         for at, n in _pieces(play):
             t0, frames, make = _cut(song, stem, play, at, n, tempo, cache)
             if t0 - zero >= length or t0 - zero + frames <= 0:

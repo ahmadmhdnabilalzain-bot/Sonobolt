@@ -20,6 +20,10 @@
 ``moves``: control -> [[mix bar, value], ...]. Straight line between points, held before the first and after the last; two
 points on one bar are a jump. Controls: drums, bass, voice, melody, level, low, mid, high in dB (0 = as the song is, -60 =
 off, at most +6); hp and lp in Hz (hp cuts what is below, lp what is above); echo and reverb = how much is sent, in dB.
+
+One part alone takes hp, lp, echo and reverb too, written ``part.control``: ``"voice.hp"``, ``"drums.reverb"``. A part's
+echo or reverb is fed by the part itself, after its own level move and before the channel's EQ, filters and level: lowering
+``level`` does not stop it, lowering the part does.
 """
 from __future__ import annotations
 
@@ -32,6 +36,7 @@ from .song import BEATS, PARTS, DeckSong
 OFF = -60.0
 DB = (*PARTS, "level", "low", "mid", "high", "echo", "reverb")
 HZ = {"hp": (20.0, 8000.0), "lp": (120.0, 20000.0)}
+PART_FX = ("hp", "lp", "echo", "reverb")        # what one part takes on its own, as "voice.hp"
 MAX_DB, MAX_KEY = 6.0, 3
 STRETCH_SAY, STRETCH_MAX = 0.08, 0.16       # over the first he is told, over the second it is refused (a choice, not a source)
 PITCH_SAY = 0.005                           # under stretch.VARISPEED_MAX the pitch follows the tempo; from here on he is told
@@ -71,6 +76,12 @@ def stretch_of(play: dict, song: DeckSong, tempo: TempoMap) -> tuple[float, floa
     length = np.diff(np.asarray(tempo.beat_to_seconds(np.append(beats, beats[-1] + 1)), float))
     speed = 60.0 / length / song.bpm / float(play.get("time", 1))
     return float(speed.min()), float(speed.max())
+
+
+def split_control(control: str) -> tuple[str, str]:
+    """``"voice.hp"`` -> ``("voice", "hp")``; a control of the whole channel has no part."""
+    part, dot, name = control.partition(".")
+    return (part, name) if dot else ("", part)
 
 
 def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[list[str], list[str]]:
@@ -143,13 +154,17 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
 def _moves(moves: dict, at: float, n: float) -> list[str]:
     out = []
     for control, pts in moves.items():
-        if control not in DB and control not in HZ:
+        part, name = split_control(control)
+        if part and (part not in PARTS or name not in PART_FX):
+            out.append(f"no control '{control}'; one part ({', '.join(PARTS)}) takes {', '.join(PART_FX)}, as voice.hp")
+            continue
+        if name not in DB and name not in HZ:
             out.append(f"no control '{control}'; there are {', '.join((*DB, *HZ))}")
             continue
         if not pts or any(len(p) != 2 for p in pts) or any(a[0] > b[0] for a, b in zip(pts, pts[1:])):
             out.append(f"{control}: points are [[bar, value], ...] in order")
             continue
-        lo, hi = HZ.get(control, (-120.0, MAX_DB))
+        lo, hi = HZ.get(name, (-120.0, MAX_DB))
         if any(not lo <= float(p[1]) <= hi for p in pts):
             out.append(f"{control}: values from {lo:g} to {hi:g}")
         if any(p[0] < at - 1e-6 or p[0] > at + n + 1e-6 for p in pts):

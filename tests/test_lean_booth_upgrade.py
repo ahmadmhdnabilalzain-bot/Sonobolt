@@ -13,8 +13,8 @@ pytest.importorskip("librosa")
 sf = pytest.importorskip("soundfile")
 
 from djai.lean.booth import deck, engine, run  # noqa: E402
-from test_lean_booth_controls import (MS, RATE, _burst, _kick, _noise, _render, _score,  # noqa: E402
-                                      _tones)
+from test_lean_booth_controls import (BAR, MS, RATE, _burst, _db, _kick, _level, _noise,  # noqa: E402
+                                      _render, _score, _tones)
 
 
 @pytest.fixture(scope="module")
@@ -83,3 +83,28 @@ def test_a_wrong_grid_is_put_right_in_one_step_and_the_opposite_step_puts_it_bac
     for wrong in ({}, {"shift_beats": 0.5}, {"tempo": "triple"}):
         with pytest.raises(ValueError):
             deck.fix(folder, **wrong)
+
+
+def test_a_filter_on_one_part_leaves_the_other_parts_as_they_were():
+    songs = {"01": _tones()}
+    plain = _render(_score(moves={"voice": [[1, 0]]}), songs)
+    cut = _render(_score(moves={"voice.hp": [[1, 4000]]}), songs)
+    a, b = BAR, 3 * BAR
+    assert _db(_level(cut[a:b], 1000), _level(plain[a:b], 1000)) < -30          # the voice, under its own high pass
+    for hz in (55, 5000):
+        assert abs(_db(_level(cut[a:b], hz), _level(plain[a:b], hz))) < 0.5
+
+
+def test_an_echo_on_one_part_repeats_only_that_part():
+    songs = {"01": _tones()}
+    dry = _render(_score(moves={"voice": [[1, 0]]}), songs)
+    wet = _render(_score(moves={"voice.echo": [[1, 0]]}), songs)
+    added = wet[BAR:3 * BAR] - dry[BAR:3 * BAR]
+    assert _level(added, 1000) > 0.02
+    assert max(_level(added, 55), _level(added, 5000)) < 0.002
+
+
+@pytest.mark.parametrize("control", ["voice.level", "mix.hp", "voice.width"])
+def test_a_control_one_part_does_not_have_is_refused_in_words(control):
+    refused, _ = engine.sc.check(_score(moves={control: [[1, 0]]}), {"01": _tones()}, RATE)
+    assert refused and "one part" in refused[0]
