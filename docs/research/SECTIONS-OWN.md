@@ -121,21 +121,41 @@ compared with `mir_eval` 0.8.2 on random cases (`tests/test_sections_score.py`, 
 An unnamed part that returns may be written `not_sure:a` (same letter, same part): PWF and Sf then see the grouping,
 and it still counts as "not sure".
 
-## The first finder
+## The finder
 
-    python -m djai.lean.analysis.section_finder SONG... [--words DIR] > answers.csv
+    python -m djai.lean.analysis.section_finder SONG... [--words DIR] [--booth DIR] [--cache DIR] > answers.csv
 
-`src/djai/lean/analysis/section_finder.py`: bar features, boundaries and grouping of repeats are the engine's existing
-`phrases` functions (boundary weights fitted on synthetic AAM development songs); new are the names from word times
-(chorus, verse, pre-chorus, bridge), the unsung names from levels, and "not sure". `--words` takes a booth song's
-`words.json`. It needs no stems.
+`--booth` points at prepared booth songs: their known grid and their stems are used. Without it the beats are tracked from
+the file and only the mix is heard. Fitting and checking:
 
-Measured on 24 synthetic AAM songs (their labels are letters, so names are not measured; no singing):
+    python -m tools.analysis.sections_fit --truth A B --songs WAVS --booth DECK --words WORDS --cache DIR
 
-| 12 AAM songs | HR.5F (trim) | HR3F (trim) | PWF | Sf | PWF of one single part |
-|---|---|---|---|---|---|
-| held-out | 0.827 (0.764) | 0.864 (0.808) | 0.926 | 0.919 | 0.557 |
-| tune | 0.694 (0.554) | 0.746 (0.630) | 0.840 | 0.735 | 0.582 |
+### Measured on 16 real development songs, two labellings (A, B), 27 Dec 2026
 
-**This says nothing about real songs.** Synthetic songs change cleanly from part to part, and the pass mark is for real
-ones. The word rules, the unsung names and drop detection have only met signals made for their tests.
+Each song is scored with weights, settings and naming thresholds chosen without it. The two labellers agree with each
+other at HR.5F 0.79, PWF 0.84, Sf 0.87.
+
+| Finder | HR.5F A / B | HR3F A / B | PWF A / B | Sf A / B |
+|---|---|---|---|---|
+| first finder, words, mix, tracked grid | 0.474 / 0.484 | 0.608 / 0.607 | 0.568 / 0.592 | 0.635 / 0.661 |
+| first finder, known grid | 0.544 / 0.506 | 0.616 / 0.619 | 0.573 / 0.577 | 0.649 / 0.655 |
+| first finder, known grid and stems | 0.552 / 0.532 | 0.625 / 0.642 | 0.588 / 0.604 | 0.667 / 0.690 |
+| now, mix, tracked grid | 0.537 / 0.535 | 0.694 / 0.696 | 0.585 / 0.598 | 0.637 / 0.655 |
+| now, known grid, mix | 0.595 / 0.570 | 0.706 / 0.692 | 0.596 / 0.591 | 0.658 / 0.658 |
+| now, known grid and stems | 0.633 / 0.606 | 0.752 / 0.722 | 0.641 / 0.608 | 0.702 / 0.675 |
+| pass mark | 0.660 | | 0.738 | 0.769 |
+
+**The pass mark is not reached.** Only intro and outro reached the naming precision (A 0.99 and 0.82, B 0.85 and 0.87,
+recall about 0.5); no verse, chorus or other kind did. The likeliest kind, which the finder does not claim, was right for
+chorus at precision 0.66 / 0.63 (recall 0.79 / 0.73) and verse 0.47 / 0.52. PWF and Sf above count parts that are
+`not_sure` with the same letter as one group.
+
+Limits of these figures:
+
+- The choice of witnesses, of the context bars and of the penalties was made by looking at leave-one-song-out results
+  on these same 16 songs, so the figures are somewhat hopeful. The held-out half is the test.
+- Every labelled boundary lies on the booth grid: the labellers saw it. The known-grid rows gain from that.
+- The labels were made with the stems in hand, which flatters the stem rows.
+- 7 of the songs are Arabic, 8 English, 1 Spanish; all from one library.
+- On the synthetic test song of the unit tests the new finder misses boundaries between verse, pre-chorus and chorus
+  that the first one found: its weights come from real songs.
