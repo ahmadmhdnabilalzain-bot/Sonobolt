@@ -152,7 +152,10 @@ function platter(i, d, s, x, y, w, h) {
   const clockOf = (v) => `${Math.floor(v / 60)}:${String(Math.floor(v % 60)).padStart(2, '0')}`;
   const bar = (at - row.beat0) * row.bpm / 240;
   const section = row.sections.find((c) => bar >= c.start_bar && bar < c.end_bar);
-  text(row.title ?? 'title not known', x + 14, y + h - 8, { size: 11 });
+  g.font = `400 11px ${SANS}`;
+  let name = row.title ?? 'title not known';
+  while (name.length > 1 && g.measureText(name).width > w - 28) name = `${name.slice(0, -2).trimEnd()}…`;
+  text(name, x + 14, y + h - 24, { size: 11 });
   text(`${row.camelot ? shifted(row.camelot, d.key) + (row.key_weak ? '~' : '') : 'key ?'}  ${clockOf(at)} -${clockOf(row.seconds - at)}`, x + w - 14, y + h - 8, { size: 11, font: MONO, align: 'right' });
   if (section) text(`${section.label} ${section.number ?? ''} bar ${Math.floor(bar) - section.start_bar + 1}/${section.end_bar - section.start_bar}`, x + 14, y + 42, { size: 11, colour: SECTION[section.label] ?? MUTE });
   const song = data.songs[d.song];
@@ -160,10 +163,10 @@ function platter(i, d, s, x, y, w, h) {
   const flags = [`bar ${songBar.toFixed(1)}`, d.loop && `loop ${d.loop}`, d.key && `key ${d.key > 0 ? '+' : ''}${d.key}`, d.reverse && 'reverse', d.roll && 'roll', d.gate && 'gate', d.braking,
     d.stopped && 'stopped', ...d.colour];
   text(flags.filter(Boolean).join('  ·  '), cx, cy + r + 22, { font: MONO, size: 12, colour: PAPER, align: 'center' });
-  const phase = d.phase == null ? '' : `  ·  phase ${d.phase >= 0 ? '+' : ''}${d.phase.toFixed(0)} ms`;
+  const phase = d.effect ? `  ·  ${d.effect}` : d.phase == null ? '' : `  ·  phase ${d.phase >= 0 ? '+' : ''}${d.phase.toFixed(0)} ms`;
   text(`tempo ${d.tempo >= 0 ? '+' : ''}${d.tempo.toFixed(1)} %${phase}`, cx, cy + r + 38, { font: MONO, size: 11, align: 'center' });
   text(`${d.next.what} in ${d.next.beats} beats`, cx, cy + r + 54, { font: MONO, size: 11, colour: DECK[i], align: 'center' });
-  const top = cy + r + 76, bottom = y + h - 42, step = (w - 28) / PARTS.length;
+  const top = cy + r + 76, bottom = y + h - 58, step = (w - 28) / PARTS.length;
   PARTS.forEach((p, k) => {
     const px = x + 14 + k * step + step / 2 - 8, v = d.parts[p];
     box(px, top, 16, bottom - top, INK, 4);

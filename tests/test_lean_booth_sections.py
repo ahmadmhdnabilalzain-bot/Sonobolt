@@ -88,3 +88,26 @@ def test_the_djs_next_question_carries_the_sections_and_words(tmp_path):
     sections.build(folder, result=_map(), words=WORDS)
     said = hand_over(score, tmp_path, {})
     assert "sections: intro 1-4, verse 5-12, chorus 13-16" in said and "heard: blue lantern" in said
+
+
+def test_a_sung_section_without_lines_says_so_and_is_never_sure(tmp_path):
+    folder = _folder(tmp_path)
+    sections.build(folder, result=_map(), words=WORDS)
+    kept = json.loads((folder / sections.NAME).read_text(encoding="utf-8"))
+    for s in kept["sections"]:
+        s["lines"], s["certainty"] = [], "sure"
+    (folder / sections.NAME).write_text(json.dumps(kept))
+    sheet = json.loads((folder / "sheet.json").read_text())
+    (folder / "sheet.json").write_text(json.dumps({**sheet, "sung": ["xxxx"] * 4 + ["...."] * 12}))
+    found = sections.read(folder)["sections"]
+    assert [(s["label"], s.get("unmatched", False), s["certainty"]) for s in found] == [
+        ("intro", True, "unsure"), ("verse", False, "sure"), ("chorus", False, "sure")]      # one word each: not sung
+    assert "intro 1: bars 1-4, unsure; sung, words not matched" in sections.text(folder)
+
+
+def test_words_no_matched_line_covers_are_still_listed(tmp_path):
+    folder = _folder(tmp_path)
+    sections.build(folder, result={**_map(), "timed_lines": [{"s": 18.0, "heard": True}]}, words=WORDS)
+    lines = [line for s in json.loads((folder / sections.NAME).read_text(encoding="utf-8"))["sections"] for line in s["lines"]]
+    assert [(x["text"], x["certainty"]) for x in lines] == [("blue lantern", "unsure"), ("paper", "unsure"),
+                                                            ("river نجمة", "likely")]

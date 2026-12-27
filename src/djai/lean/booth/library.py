@@ -63,7 +63,7 @@ def rows(songs_dir: str | Path) -> list[dict]:
             "drums": None if not drums else round(100 * sum(v >= BUSY_DRUMS for v in drums) / len(drums)),
             "confidence": record.get("confidence"), "beat0": song.beat0 / song.rate, "warnings": found.get("warnings") or [],
             "sections": [{"label": s["label"], "number": s.get("number"), "start_bar": s["start_bar"], "end_bar": s["end_bar"],
-                          "certainty": s.get("certainty"), "camelot": s.get("camelot"),
+                          "certainty": s.get("certainty"), "camelot": s.get("camelot"), "unmatched": s.get("unmatched", False),
                           "lines": [{"text": x["text"], "at": x["start_s"], "from": x.get("from")} for x in s["lines"]]}
                          for s in found["sections"]]})
     return out

@@ -202,6 +202,14 @@ def test_move_shapes_and_gate_follow_the_score(tmp_path):
     deck = [s["decks"][0] for s in _states(data, [2.0, 6.0, 8.1, 8.4])]
     assert deck[0]["level"] == pytest.approx(-15) and deck[1]["level"] == pytest.approx(0)
     assert not deck[2]["silent"] and deck[3]["silent"]
+    assert deck[2]["effect"] == "gate" and deck[2]["phase"] is None and deck[0]["effect"] is None and deck[0]["phase"] == 0
     assert deck[0]["partFx"] == {"voice": ["hp"]}
     shut = [m for m in deck[0]["marks"] if m["kind"] == "gate"]
     assert len(shut) == 4 and shut[0]["from"] == pytest.approx(8.25) and shut[0]["to"] == pytest.approx(8.5)
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_every_script_of_the_screen_parses():
+    for script in sorted(export.WEB.glob("*.js")):
+        done = subprocess.run(["node", "--input-type=module", "--check"], input=script.read_bytes(), capture_output=True)
+        assert done.returncode == 0, (script.name, done.stderr.decode()[:300])
