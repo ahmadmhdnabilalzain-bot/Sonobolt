@@ -393,3 +393,14 @@ def test_the_sheet_shows_each_sections_own_key():
          ("drums", "bass", "melody", "voice")}, "sung": ["...."] * 8, "chords": ["Am"] * 8, "loud_db": [-12] * 8}
     text = sheet.text(m, [{"label": "hook", "start_bar": 0, "end_bar": 8, "camelot": "9A"}])
     assert "hook 1-8 (9A)" in text
+
+
+def test_the_mix_starts_and_ends_at_silence_and_bar_1_stays_on_time():
+    songs = {"01": _tones()}
+    score = _score(bars=4, **{"from": 3}, moves=VOICE_ONLY)
+    songs["01"].audio["vocals"] = np.full_like(songs["01"].audio["vocals"], 0.4)      # a cut here is as hard as one can be
+    out = _render(score, songs)
+    n = int(engine.EDGE_S * RATE)
+    assert np.abs(out[0]).max() == 0 and np.abs(out[-1]).max() == 0
+    assert np.abs(np.diff(out[:2 * n, 0])).max() < 0.01 and np.abs(np.diff(out[-2 * n:, 0])).max() < 0.01
+    assert out[n, 0] == pytest.approx(out[BAR, 0], rel=0.01)                          # full level 4 ms in, not later

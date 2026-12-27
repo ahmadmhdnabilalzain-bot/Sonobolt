@@ -353,4 +353,17 @@ def render(score: dict, songs: dict[str, DeckSong], first: float = 1, last: floa
             if first <= s["at"] < last:
                 receipts.append(_scratch(arr, k, s, songs[s["song"]], tempo, zero))
     bars = [sc.frame(tempo, b) - zero for b in np.arange(np.ceil(first), last + 1e-6)]
-    return Rendered(daw_render(arr, limit=limit), float(first), bars, receipts)
+    result = daw_render(arr, limit=limit)
+    _ends(result.audio, int(EDGE_S * rate), start=first <= 1, stop=last >= float(score["bars"]) + 1)
+    return Rendered(result, float(first), bars, receipts)
+
+
+def _ends(audio: np.ndarray, n: int, *, start: bool, stop: bool) -> None:
+    """The mix's own first and last ``EDGE_S``: a cut there has its lead-in or tail outside the file, so it is faded here.
+    Nothing moves in time."""
+    n = min(n, len(audio))
+    ramp = (np.arange(n, dtype=np.float32) / n)[:, None]
+    if start:
+        audio[:n] *= ramp
+    if stop:
+        audio[len(audio) - n:] *= ramp[::-1]
