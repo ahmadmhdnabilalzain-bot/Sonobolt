@@ -1,12 +1,13 @@
 """The finished-file gate on synthetic loops: a clean file passes, each injected fault fails its own check."""
 
 import json
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
 from scipy.signal import butter, sosfiltfilt
 
-from djai.lean import audio_io, file_check as fc
+from djai.lean import audio_io, file_check as fc, groove_build, groove_loop
 
 RATE = 44100
 BPM = 120
@@ -751,3 +752,92 @@ def test_beat_one_is_not_guessed_when_a_fill_drowns_the_clap():
         hit(b + 0.5, 0.35 * tom)
     filled = fc.check_start(x.mean(axis=1)[::2].astype(float), BPM)
     assert not filled.judged and filled.value is None
+
+
+def _offbeat_song(beats=160, clap_from=0, late_intro=0, shift=0.0):
+    """Kick between the lines (slots 0, 1, 3, 5 of the bar), clap on 2 and 4, a bass note a bar on beat 1.
+    ``late_intro``: that many first beats have their kick half a beat late; ``shift``: the whole file starts later."""
+    rng, n = np.random.default_rng(7), int(0.06 * RATE)
+    fade, t = np.exp(-np.arange(n) / (0.012 * RATE)), np.arange(n) / RATE
+    x = np.zeros((int((beats + 1) * BEAT), 2), np.float32)
+    kick, clap = np.sin(2 * np.pi * 60 * t) * fade, rng.normal(0, 0.25, n) * fade
+
+    def hit(beat, sound):
+        a = int(beat * BEAT)
+        x[a : a + len(sound)] += sound[: len(x) - a, None].astype(np.float32)
+
+    hit(0, 0.1 * rng.normal(0, 1, 200))                                   # something sounds at the very start
+    for bar in range(beats // 4):
+        first = 4 * bar
+        for place in ((0.5, 1.5, 2.5, 3.5) if first < late_intro else (0, 0.5, 1.5, 2.5)):
+            hit(first + place, 0.5 * kick)
+        for place in (1, 3):
+            if first >= clap_from:
+                hit(first + place, clap)
+        note = np.arange(4 * BEAT) / RATE
+        x[first * BEAT : (first + 4) * BEAT] += (0.1 * np.sin(2 * np.pi * (110.0, 146.8, 98.0, 130.8)[bar % 4] * note))[:, None]
+    return x[int(shift * BEAT) :]
+
+
+def test_offbeat_kicks_with_claps_and_bass_on_the_lines_pass():
+    assert _start(_offbeat_song()).passed
+
+
+def test_the_same_song_half_a_beat_late_fails():
+    check = _start(_offbeat_song(shift=0.5))
+    assert check.judged and not check.passed
+
+
+def test_an_intro_whose_kick_is_half_late_does_not_fail_a_song_that_is_on():
+    check = _start(_offbeat_song(late_intro=32))
+    assert check.passed or not check.judged, check.why
+
+
+def test_a_clap_that_enters_after_the_first_32_beats_still_counts():
+    check, votes = fc.start_votes(_offbeat_song(clap_from=32).mean(axis=1)[::2].astype(float), BPM)
+    assert votes["backbeat"] == "on", check.why
+
+
+@pytest.mark.parametrize("low, back, harmony, verdict", [
+    ("on", None, None, True), (None, "on", None, True), (None, None, None, None),
+    ("half", None, None, False),                        # a kick alone, as before
+    ("half", "half", None, False), (None, "half", "half", False),
+    ("half", "on", None, None), ("on", "half", None, None), (None, "half", None, None),
+    ("half", None, "on", None), (None, "half", "on", True), ("on", "on", "half", None),
+])
+def test_the_start_rule(low, back, harmony, verdict):
+    assert fc.start_rule({"low": low, "backbeat": back, "harmony": harmony}) is verdict
+
+
+def test_a_drum_pattern_outweighs_a_clap_unless_the_bass_denies_it():
+    votes = {"low": "on", "backbeat": "half", "harmony": None}
+    assert fc.start_rule(votes, pattern=True) is True
+    assert fc.start_rule({**votes, "harmony": "half"}, pattern=True) is None
+
+
+@pytest.mark.parametrize("passed, judged, low, holds, warned", [
+    (True, True, "on", True, False), (False, False, None, True, True), (False, False, "on", True, True),
+    (False, False, "half", False, False), (False, True, "half", False, False), (False, True, None, False, False),
+])
+def test_a_loop_is_rejected_only_where_beat_1_is_failed_or_the_low_drum_says_half(monkeypatch, passed, judged, low,
+                                                                                 holds, warned):
+    check = fc.Check("beat_one", passed, None, 20.0, "who said what", 0.0, 1, judged)
+    monkeypatch.setattr(fc, "start_votes", lambda mono, bpm, bass=True: (check, {"low": low}))
+    got, warning = fc.start_holds(np.zeros(8), BPM)
+    assert got is holds and bool(warning) is warned
+
+
+@pytest.mark.parametrize("holds, warning", [(True, "beat 1 of the loop is not judged: x"), (True, None), (False, None)])
+def test_both_loop_callers_follow_start_holds_and_keep_its_warning(monkeypatch, holds, warning):
+    monkeypatch.setattr(fc, "start_holds", lambda x, bpm, bass=True: (holds, warning))
+    monkeypatch.setattr(fc, "check_phrase", lambda x, bpm, bars: fc.Check("intro_phrase", True, 0.0, 0.0, ""))
+    monkeypatch.setattr(groove_build, "_module", lambda name: fc)
+    audio = np.zeros((RATE, 2), np.float32)
+    song = SimpleNamespace(mix=np.zeros((4 * RATE, 2), np.float32), rate=RATE, bpm=BPM, at=lambda bar: bar * 100)
+    groove = SimpleNamespace(audio=audio, entry_bar=1, n_bars=8, report={})
+    assert groove_build._file_passes(song, groove) is holds
+    assert groove.report.get("start_warning") == warning
+    candidate = {}
+    phrases = SimpleNamespace(render=lambda c, melody: (audio, {}), song=song)
+    assert groove_loop._lands_on_one(phrases, candidate) is holds
+    assert candidate.get("start_warning") == warning

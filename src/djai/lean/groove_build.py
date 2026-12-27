@@ -596,7 +596,12 @@ def _file_passes(song: Song, groove: Groove, *, bass: bool = True) -> bool:
     after = song.mix[song.at(groove.entry_bar): song.at(groove.entry_bar + groove.n_bars + checker.PHRASE_SONG_BARS)]
     x = resample_poly(np.concatenate((groove.audio, after)).mean(axis=1), checker.ASR, song.rate).astype(np.float32)
     phrase = checker.check_phrase(x, song.bpm, groove.n_bars)
-    return bool(phrase.judged and phrase.passed and checker.check_start(x, song.bpm, bass=bass).passed)
+    if not (phrase.judged and phrase.passed):
+        return False
+    holds, warning = checker.start_holds(x, song.bpm, bass=bass)
+    if warning:
+        groove.report["start_warning"] = warning
+    return holds
 
 
 def vocal_check(song: Song, groove: Groove) -> Check:
@@ -1430,6 +1435,8 @@ def _build(
     laid = attempt["laid"]
     made = laid.report.get("beat") or {}                                # what beat_layer had to guess
     warnings += [f"beat_layer: {w}" for w in made.get("warnings", [])]
+    if laid.report.get("start_warning"):
+        warnings.append(laid.report["start_warning"])
     target = out_dir / out["name"]
     if target.exists() and target.samefile(song_path):  # original audio is never overwritten, whatever the spelling
         target = target.with_name(f"{target.stem} (Intro).mp3")

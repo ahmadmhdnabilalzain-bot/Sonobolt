@@ -1431,7 +1431,10 @@ def _lands_on_one(ph: "_Phrases", c: dict) -> bool:
     mono = _mono(ph.render(c, True)[0])
     turns = np.concatenate((mono[-int(PREROLL_S * ph.song.rate) :], mono, mono))
     x = resample_poly(turns, file_check.ASR, ph.song.rate).astype(np.float32)
-    return file_check.check_start(x, ph.song.bpm).passed
+    holds, warning = file_check.start_holds(x, ph.song.bpm)
+    if warning:
+        c["start_warning"] = warning
+    return holds
 
 
 def _bass_of_the_verse(ph: "_Phrases", c: dict) -> bool:
@@ -1537,6 +1540,8 @@ def build(
     if replaced:
         why_replaced = "its music and its drums take turns" if split else "it is long and near silent"
         report["opening_replaced"] = f"the song's own start is not used, {why_replaced}: the intro is full bars of the song"
+    if best.get("start_warning"):
+        report["start_warning"] = best["start_warning"]
     report["voice_replaced_bars"] = ph.replaced_bars(best["segments"]) if best["tier"] == "o" else []
     groove = Groove(audio=audio, n_bars=n_bars, entry_bar=bar, source=source, window_bar=w, window_bars=length,
                     layers=layers, report=report)
