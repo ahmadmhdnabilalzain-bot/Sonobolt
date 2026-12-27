@@ -18,6 +18,7 @@
         "resonance": 0.8,                         # optional: of its hp and lp, 0.5 (flat) to 8 (whistles at the cutoff)
         "reverb_size": 0.7,                       # optional: 0 (small room) to 1 (hall)
         "wide": false,                            # optional: true lifts the key and tempo limits (see below)
+        "stretcher": "standard",                  # optional: "signalsmith" stretches voice and melody another way
         "nudge_ms": 0,                            # optional: the whole play later (+) or earlier (-), up to 100 ms
         "duck": {"under": "a1", "of": "kick", "depth_db": 9, "release_ms": 250},          # optional, see below
         "trim_db": 0,                             # optional: -12 to 12 dB on top of the automatic level of the song
@@ -78,6 +79,10 @@ is meant.
 A play's ``key`` moves at most 3 semitones and its song plays 0.84 to 1.16 times its speed, because further off it sounds
 worked on. With ``"wide": true`` on the play that is 12 semitones and 0.5 to 1.5 times, and he is told.
 
+``stretcher``: what keeps the pitch of the voice and the melody when a play (or a shot) is stretched or moved in key.
+"standard" (when left out) is Rubber Band. "signalsmith" kept a real voice's sound much closer in measurements, and keeps its
+width; nobody has judged it by ear yet, so it is a choice and not the way. The bass is stretched the same way under both.
+
 ``nudge_ms`` slides a play against the grid, as a hand on the platter does, to sit its kicks on another play's; the findings
 give the kick-to-kick error at the start and the end of every overlap.
 
@@ -120,7 +125,8 @@ from __future__ import annotations
 import numpy as np
 
 from ..daw.timeline import TempoMap
-from ..stretch import R3_MISSING, VARISPEED_MAX, has_r3_cli
+from ..stretch import (R3_MISSING, SIGNALSMITH_MISSING, STRETCHERS, VARISPEED_MAX, has_r3_cli,
+                       has_signalsmith)
 from .colour import KINDS as COLOURS, SWEPT
 from . import fx_registry
 from .song import BEATS, PARTS, DeckSong
@@ -152,14 +158,14 @@ SAMPLE_PARTS = (*PARTS, "mix")        # a scratch or a shot may also take the wh
 MAX_NUDGE_MS = 100.0
 DUCK_KEYS, DUCK_OF = {"under", "of", "depth_db", "release_ms", "part"}, ("kick", "voice")
 SHOT_KEYS = {"song", "part", "from", "beats", "at", "level", "why", "key", "time", "hp", "lp", "echo", "echo_beats",
-             "echo_feedback", "fade_in_ms", "fade_out_ms", "fx"}
+             "echo_feedback", "fade_in_ms", "fade_out_ms", "fx", "stretcher"}
 SHOT_MAX_KEY = 12
 SHOT_BEATS, MAX_HITS = (0.125, 16.0), 64
 CURVES = ("linear", "scurve", "slow", "fast", "hold")
 FADE_SHAPES = ("linear", "equal_power", "scurve", "exp")
 FADE_MS = (1.0, 30000.0)
 KINDS = ("uplifter", "whoosh", "reverse_swell", "tonal_riser", "combo", "sucker", "roll", "downlifter")
-KEYS = {"id", "song", "from", "at", "bars", "loop", "key", "time", "reverse", "echo_beats", "moves", "why", "fx", "nudge_ms", "duck", "wide", "echo_pingpong", "polarity", "trim_db", "eq_hz", "fade_in_ms", "fade_out_ms", "fade_shape",
+KEYS = {"id", "song", "from", "at", "bars", "loop", "key", "time", "reverse", "echo_beats", "moves", "why", "stretcher", "fx", "nudge_ms", "duck", "wide", "echo_pingpong", "polarity", "trim_db", "eq_hz", "fade_in_ms", "fade_out_ms", "fade_shape",
         *FX_FIELDS, *STOPPERS, *CHOPS, "colour", "spinup", "compressor"}
 
 
@@ -250,7 +256,7 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
                     bad.append(f"{name}: {field} is from {low:g} to {high:g}")
             if not -MAX_NUDGE_MS <= float(p.get("nudge_ms", 0)) <= MAX_NUDGE_MS:
                 bad.append(f"{name}: nudge_ms is from {-MAX_NUDGE_MS:g} to {MAX_NUDGE_MS:g}")
-            bad += [f"{name}: {m}" for m in _duck(p, score.get("plays", []))]
+            bad += [f"{name}: {m}" for m in (*_duck(p, score.get("plays", [])), *_stretcher(p))]
             if not -TRIM_DB <= float(p.get("trim_db", 0)) <= TRIM_DB:
                 bad.append(f"{name}: trim_db is from {-TRIM_DB:g} to {TRIM_DB:g}")
             if "eq_hz" in p and not (len(p["eq_hz"]) == 2
@@ -316,6 +322,13 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
     return bad, say
 
 
+def _stretcher(item: dict) -> list[str]:
+    choice = item.get("stretcher", "standard")
+    if choice not in STRETCHERS:
+        return [f"stretcher is one of {', '.join(STRETCHERS)}"]
+    return [SIGNALSMITH_MISSING] if choice == "signalsmith" and not has_signalsmith() else []
+
+
 def _duck(play: dict, plays: list) -> list[str]:
     if "duck" not in play:
         return []
@@ -359,6 +372,8 @@ def _shot(s: dict, songs: dict, bars: float) -> list[str]:
             return [f"key is {-SHOT_MAX_KEY} to {SHOT_MAX_KEY}, one number or one for each place in at"]
         if any(keys) and s["part"] == "drums":
             return ["drums keep their pitch: no key on a drum shot"]
+        if said := _stretcher(s):
+            return said
         if s.get("time", "song") not in ("song", "mix"):
             return ['time is "song" (its own speed) or "mix"']
         for c, (low, high) in HZ.items():
