@@ -128,3 +128,14 @@ def test_the_sheet_says_where_the_voice_and_the_drums_are(songs):
     assert m["steps"]["voice"][8] == 0 and m["steps"]["drums"][8] >= 8
     text = sheet.text(m, [{"label": "verse", "start_bar": 2, "end_bar": 5}], 3, 5)
     assert "verse 3-5" in text and text.splitlines()[-1].startswith("5 |")
+
+
+def test_a_scratch_sits_on_its_bar_and_brings_its_receipt(songs):
+    s = _score(moves={"level": [[1, -120], [8.9, -120]]})
+    s["scratches"] = [{"at": 3, "song": "01", "part": "voice", "cue_bar": 2, "level": 0, "spec": {
+        "beats": 4, "seed": 1, "moves": [{"at": 1, "beats": 0.5, "from_ms": 0, "to_ms": 200, "shape": "hand"},
+                                         {"at": 1.5, "beats": 0.5, "from_ms": 200, "to_ms": 0, "shape": "hand"}], "fader": [[1, 2]]}}]
+    done = engine.render(s, songs, limit=False)
+    x = np.abs(done.audio).max(1)
+    assert done.receipts[0]["refused"] is None and done.receipts[0]["scratch"] == 1
+    assert x[4 * RATE:int(4.5 * RATE)].max() > 0.02 and x[int(4.6 * RATE):6 * RATE].max() < 1e-3 and x[:4 * RATE - 100].max() < 1e-3
