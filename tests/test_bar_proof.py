@@ -149,3 +149,48 @@ def test_a_looped_intro_is_left_out_of_the_stem_reading():
 def test_the_line_names_both_answers():
     text = bp.line("07", BPM, judged(*song(extra_at=16)), "stems")
     assert text.startswith("07 INSERTED yes at ") and "| HALF " in text and "votes: " in text
+
+
+def beat_events(shift=0.0, clap_shift=0.0, bars=32):
+    """A kick between the lines, claps on 2 and 4, chords and sections on the bar; ``shift`` moves all but the kick."""
+    bar = 4 * 60 / BPM
+    at = lambda beats, b: b * bar + (beats * 60 / BPM)
+    hits = lambda places: np.array([(at(p, b), 1.0, 0.05) for b in range(bars) for p in places])
+    moved = lambda places: hits([p + shift for p in places])
+    return {"kick": hits([0.5, 2.5]), "snare": moved([1 + clap_shift, 3 + clap_shift]), "hat": hits([0, .5, 1, 1.5]),
+            "chords": np.array([at(shift, b) for b in range(0, bars, 2)]),
+            "sections": np.array([at(shift, b) for b in range(0, bars, 8)])}
+
+
+def test_offbeat_kicks_with_the_backbeat_on_the_lines_are_ok():
+    m = bp.judge_beat(beat_events(), BPM, 0.0)
+    assert m["beat"] == "ok" and m["slots"]["kick"]["count"][1::2].sum() == 64, m["votes"]
+
+
+def test_a_grid_half_a_beat_off_is_named():
+    m = bp.judge_beat(beat_events(shift=0.5), BPM, 0.0)
+    assert m["beat"] == "half off", m["votes"]
+    assert bp.beat_line("21", BPM, m, "stems", detail=True).startswith("21 BEAT half off")
+
+
+def test_claps_between_the_lines_against_chords_on_them_are_not_settled():
+    assert bp.judge_beat(beat_events(clap_shift=0.5), BPM, 0.0)["beat"] == "not settled"
+
+
+def test_attacks_are_found_at_their_start_and_long_ones_are_longer():
+    rng = np.random.default_rng(5)
+    y = np.zeros(SR * 6, np.float32)
+    for t, decay in ((1.0, .01), (2.0, .01), (3.0, .2), (4.0, .2)):
+        n = np.arange(int(SR * .5)) / SR
+        y[int(t * SR):][:len(n)] += (rng.standard_normal(len(n)) * np.exp(-n / decay)).astype(np.float32)
+    got = bp.band_attacks(y, *bp.DRUM_BANDS["hat"])
+    assert np.allclose(got[:, 0], [1, 2, 3, 4], atol=.01)
+    assert got[2, 2] > bp.OPEN_S > got[0, 2]
+
+
+def test_a_stem_entering_on_the_line_is_placed_there_and_a_rest_is_not_a_section():
+    y = np.zeros(SR * 32, np.float32)
+    for i in range(64, 128):                       # eighths of 0.25 s: enters at 16 s, every 7th eighth silent
+        if i % 7:
+            y[int(i * .25 * SR):int((i + 1) * .25 * SR)] = .2
+    assert bp.level_steps(y, BPM, 0.0, 128).tolist() == [16.0]

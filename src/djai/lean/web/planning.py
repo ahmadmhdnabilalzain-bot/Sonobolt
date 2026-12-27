@@ -51,19 +51,6 @@ def tracks_over_limit(tracklist: list[dict], limit: float = MAX_TRACK_S, tol: fl
     return [t for t in track_spans(tracklist) if t["span_s"] > limit + tol]
 
 
-def _even_pick(order: list[str], played: dict[str, float], minutes: float) -> list[str]:
-    """Fewest songs, spread evenly over the planned order (first and last kept),
-    whose played minutes reach ``minutes``: a shortened set keeps the whole energy
-    curve (calm start, peak, calm ending) instead of only its first part."""
-    n = len(order)
-    for k in range(2, n + 1):
-        idx = sorted({round(i * (n - 1) / (k - 1)) for i in range(k)})
-        pick = [order[i] for i in idx]
-        if sum(played[s] for s in pick) >= minutes:
-            return pick
-    return list(order)
-
-
 def _plan(profiles: list[dict], shape: str, start: str | None, end: str | None) -> dict:
     """``setplan.plan_order`` for these songs; a fixed first/last song that is not among them is ignored."""
     ids = {p["id"] for p in profiles}
@@ -86,27 +73,9 @@ def plan_set(profiles: list[dict], played: dict[str, float], *, shape: str, star
     order = list(res["order"])
     dropped = []
     if minutes and sum(played[s] for s in order) > minutes:
-        chosen = None
-        pick = _even_pick(order, played, minutes)
-        if len(pick) < len(order):
-            res2 = _plan([p for p in profs if p["id"] in set(pick)], shape, start, end)
-            if len(res2["order"]) == len(pick):
-                res, chosen = res2, list(res2["order"])
-        if chosen is None:
-            chosen, total = [], 0.0
-            for sid in order:
-                chosen.append(sid)
-                total += played[sid]
-                if total >= minutes:
-                    break
-            if end and end in order and end not in chosen and len(chosen) >= 2:
-                # keep the requested closer: replan the shortened set with it fixed last
-                sub = [p for p in profs if p["id"] in set(chosen[:-1]) | {end}]
-                res2 = _plan(sub, shape, start, end)
-                if len(res2["order"]) >= 2:
-                    res, chosen = res2, list(res2["order"])
-            elif len(chosen) < len(order):
-                res = dict(res, order=chosen)
+        from djai.lean import setplan      # deferred: as ``_plan_order``
+        res, chosen = setplan.shorten(profs, played, res, minutes=minutes, end=end,
+                                      replan=lambda subset: _plan(subset, shape, start, end))
         dropped = [{"id": sid, "reason": f"not needed for the requested {minutes:g} minutes"}
                    for sid in order if sid not in chosen]
         order = chosen

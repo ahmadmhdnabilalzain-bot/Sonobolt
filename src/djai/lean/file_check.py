@@ -67,9 +67,6 @@ TRESILLO_CLEAR = 0.7  # every other sixteenth at most this share of the weakest 
 BASS_ON_ONE = 1.5
 BASS_ONE_BARS = (32, 75)  # fewer bars of file say nothing; no more are read
 BACKBEAT_MIN = 0.25  # a clap or snare: how much odd and even beats must differ (mid band) to place it in the beat
-BACK_BLOCK_BEATS = 32  # the backbeat is read block by block
-BACK_SPEAK, BACK_AGREE = 0.5, 2 / 3  # of the blocks with drums this share must say a side, and of those this share the same
-BACK_DRUMS = 0.2  # a block has drums when its mid band rises this much of what the file's loud blocks (90th percentile) do
 SWITCH_LIMIT_MS = 5.0  # INTROS-V3 acceptance 4: the switch lands on a bar line within this
 SWITCH_BARS = 4  # bars each side of the switch whose hits are compared
 SWITCH_REACH_MS = 40.0  # the largest step looked for; a larger one is the drift, bar and phrase checks' business
@@ -513,40 +510,18 @@ def tops_count_the_beats(low: np.ndarray, high: np.ndarray) -> bool:
 def check_start(mono: np.ndarray, bpm: float, *, bass: bool = True) -> Check:
     """Sound within ``START_LIMIT_MS`` of the file's start, and beat 1 there rather than half a beat away.
 
-    Three kinds of evidence each say "on" the start, "half" a beat off it, or nothing:
+    The beat is placed by the low drum first: the low band's rises of the first 32 beats, folded to one beat, on the
+    start and half a beat later. One side clearly stronger (``START_ONE_SIDE``) decides, unless the backbeat (the mid
+    hits that differ between odd and even beats: clap, snare) and the mid band as a whole both say the opposite. Low hits on both sides (a kick and an
+    off-beat bass) are settled by the backbeat only, and
+    not at all when a fill leaves the mid band in doubt (``BACKBEAT_CLEAR``) and the top band says the opposite. Otherwise the check is not judged.
+    The bass notes of the whole file (``bass_on_one``) confirm what the drums deny or leave open, or deny it; ``bass=False`` asks the drums alone.
+    A drum (low or mid band) that plays 3-3-2 from the start is on it, whatever its hits between the beats (``starts_three_three_two``); so is a
+    file whose hats count the beats under a low drum that hits after every other one (``tops_count_the_beats``).
 
-    low       the low drum of the first 32 beats, folded to one beat: on the start or half a beat later, one side clearly
-              stronger (``START_ONE_SIDE``). A drum that plays 3-3-2 from the start (``starts_three_three_two``) and hats
-              that count the beats under a low drum hitting after every other one (``tops_count_the_beats``) say "on".
-    backbeat  the mid hits that differ between odd and even beats (clap, snare) over the whole file, block by block of
-              ``BACK_BLOCK_BEATS``; ``BACK_SPEAK`` of the blocks with drums must name a side, ``BACK_AGREE`` of them
-              the same one.
-    harmony   the bass notes of the whole file (``bass_on_one``); ``bass=False`` leaves it out.
-
-    Passed: nothing says "half" and the low drum or the bass says "on" (the backbeat alone never passes), or the clap of
-    the first 32 beats decides for a low drum that hits both sides. Also a drum pattern (3-3-2, counting hats) that the
-    bass does not deny, or bass notes that confirm while the low drum does not say "half". Failed: something says "half"
-    and nothing says "on". Anything else is not judged, and ``why`` says who said what.
-
-    Limits: set on synthetic patterns. A bass about three times louder than the kick is taken for the kick. A file half a
-    beat off with a clap on the off-beat and nothing else cannot be told from a good one. The ``BACK_*`` shares and the
-    rule are judgement, not measured."""
-    return start_votes(mono, bpm, bass=bass)[0]
-
-
-def start_holds(mono: np.ndarray, bpm: float, *, bass: bool = True) -> tuple[bool, str | None]:
-    """``(may a loop be used, warning)``: a passed ``check_start``, or one not judged where some kind says "on" and the
-    low drum does not say "half"."""
-    check, votes = start_votes(mono, bpm, bass=bass)
-    if check.passed:
-        return True, None
-    if not check.judged and "on" in votes.values() and votes.get("low") != "half":
-        return True, f"beat 1 of the loop is not judged: {check.why}"
-    return False, None
-
-
-def start_votes(mono: np.ndarray, bpm: float, *, bass: bool = True) -> tuple[Check, dict]:
-    """``check_start``'s verdict and what each kind said (empty when the file starts in silence)."""
+    Limits: set on synthetic patterns. A bass about three times louder than the kick is taken for the kick, and
+    without a clap or snare nothing corrects that. A file half a beat off with a clap on the off-beat and nothing
+    else cannot be told from a good one."""
     head = mono[: int(8 * 60 / bpm * ASR)]
     loud = np.flatnonzero(
         np.abs(head) > 0.1 * (np.percentile(np.abs(head), 99.5) + 1e-9)
@@ -557,7 +532,7 @@ def start_votes(mono: np.ndarray, bpm: float, *, bass: bool = True) -> tuple[Che
         return Check("beat_one", passed, value, START_LIMIT_MS, why, 0.0, 1, judged)
 
     if first > START_LIMIT_MS:
-        return verdict(False, first, f"The file starts with {first:.0f} ms of near silence before beat 1."), {}
+        return verdict(False, first, f"The file starts with {first:.0f} ms of near silence before beat 1.")
     cut = mono[: int(32 * 60 / bpm * ASR) + ENV_WIN]
     reach = int(START_BEAT_MS / 1000 * bpm / 60 * BEAT_BINS)
     half = BEAT_BINS // 2
@@ -574,75 +549,62 @@ def start_votes(mono: np.ndarray, bpm: float, *, bass: bool = True) -> tuple[Che
             return None, 0.0
         return ("on" if on >= off else "half"), 1.0 - min(on, off) / max(on, off)
 
-    def block_side(mid, high):
-        back, clear = backbeat(mid)
-        if back and clear < BACKBEAT_CLEAR:     # a drum fill between the beats is about as loud as the clap
-            above, clear = backbeat(high)
-            if clear >= BACKBEAT_CLEAR and above != back:
-                back = None                     # the top end clearly says the other side: not told, rather than guessed
-        return back
-
-    def backbeat_of_the_file():
-        mid, high = (beat_folds(band_rise(mono, *band)[None], bpm)[0] for band in BANDS[1:])
-        starts = list(range(0, len(mid) - BACK_BLOCK_BEATS + 1, BACK_BLOCK_BEATS)) or [0]     # whole blocks only
-        if len(mid) < 2:
-            return None
-        level = np.array([mid[a:a + BACK_BLOCK_BEATS].mean() for a in starts])
-        drums = [a for a, v in zip(starts, level) if v > 0 and v >= BACK_DRUMS * np.percentile(level, 90)]
-        said = [block_side(mid[a:a + BACK_BLOCK_BEATS], high[a:a + BACK_BLOCK_BEATS]) for a in drums]
-        said = [s for s in said if s]
-        if not said or len(said) < BACK_SPEAK * len(drums):
-            return None
-        return next((side for side in ("on", "half") if said.count(side) >= BACK_AGREE * len(said)), None)
-
     low, mid, high = (beat_folds(band_rise(cut, *band)[None], bpm)[0] for band in BANDS)
     profile = low.mean(axis=0)
     on, off = near(profile, 0), near(profile, half)
-    late = int(np.argmax(profile)) / BEAT_BINS * 60000 / bpm
     drum = None
-    pattern = starts_three_three_two(low) or starts_three_three_two(mid) or tops_count_the_beats(low, high)
-    if pattern:
-        drum = "on"
-    elif max(on, off) >= START_DRUM * profile.max() > 0:
+    if max(on, off) >= START_DRUM * profile.max() > 0:
         if min(on, off) < START_ONE_SIDE * max(on, off):
             drum = "on" if on > off else "half"
-            if drum == "half":
-                late = 30000 / bpm
-    else:                                       # no low drum: hits of any band that miss the start altogether
-        env = onset_envelopes(cut)
-        env[:, 0] += [np.percentile(band, 99) for band in env]      # the file's first attack has nothing before it
-        whole = (beat_folds(env, bpm).mean(axis=1) * np.array(BAND_WEIGHT)[:, None]).sum(axis=0)
-        if near(whole, 0) < 0.5 * whole.max() and block_side(mid, high) != "on":
-            drum, late = "half", int(np.argmax(whole)) / BEAT_BINS * 60000 / bpm
+        else:
+            drum = "both"
+    back, clear = backbeat(mid)
+    if back and clear < BACKBEAT_CLEAR:     # a drum fill between the beats is about as loud as the clap
+        above, clear = backbeat(high)
+        if clear >= BACKBEAT_CLEAR and above != back:
+            back = None                     # the top end clearly says the other side: not told, rather than guessed
+    mids = mid.mean(axis=0)
+    mid_side = "on" if near(mids, 0) > near(mids, half) else "half"
+    late = int(np.argmax(profile)) / BEAT_BINS * 60000 / bpm
+    good = verdict(True, first, f"Beat 1 is at the start of the file ({first:.0f} ms).")
+
     backs, denies = (v >= BASS_ON_ONE for v in (bass_on_one(mono, bpm) if bass else (0.0, 0.0)))
-    votes = {"low": drum, "backbeat": backbeat_of_the_file(), "harmony": "on" if backs else "half" if denies else None}
-    said = ", ".join(f"{k} {v or '-'}" for k, v in votes.items())
-    # Both sides hit by the low drum: the clap of the first 32 beats decided, and still passes or fails a file
-    # on which the three kinds do not object.
-    opening = block_side(mid, high) if drum is None else None
-    decided = start_rule(votes, pattern, opening)
-    if decided:
-        return verdict(True, first, f"Beat 1 is at the start of the file ({first:.0f} ms; {said})."), votes
-    if decided is None:
-        return verdict(False, None, f"Where beat 1 is cannot be told ({said}).", judged=False), votes
-    ms = late if [k for k, v in votes.items() if v == "half"] == ["low"] else 30000 / bpm
-    return verdict(False, ms, f"The beat does not fall on the file's start: the drum hits come {ms:.0f} ms into each "
-                   f"beat ({said})."), votes
 
+    def bad():
+        if backs:
+            return good
+        ms = 30000 / bpm if drum in ("half", "both") or denies else late
+        return verdict(False, ms, f"The beat does not fall on the file's start: the drum hits come {ms:.0f} ms into "
+                       "each beat.")
 
-def start_rule(votes: dict, pattern: bool = False, opening: str | None = None) -> bool | None:
-    """``check_start``'s verdict from what ``low``, ``backbeat`` and ``harmony`` said: passed, failed or not judged.
-    ``opening``: the clap's side over the first 32 beats where the low drum names none."""
-    low, harmony = votes.get("low"), votes.get("harmony")
-    ons = [k for k, v in votes.items() if v == "on"]
-    halves = [k for k, v in votes.items() if v == "half"]
-    # A drum pattern, and the bass notes where the low drum does not say "half", outweigh a clap between the beats
-    # (saidi, hats that count the beats). The bass confirmed none of 52 songs started half a beat late.
-    if (pattern and harmony != "half") or (harmony == "on" and low != "half"):
-        return True
-    if not halves and (low == "on" or harmony == "on" or opening == "on"):    # the backbeat alone never passes
-        return True
-    return False if not ons and opening != "on" and (halves or opening == "half") else None
+    def unknown(why):
+        if backs:
+            return good
+        return verdict(False, None, f"Where beat 1 is cannot be told: {why}.", judged=False)
+
+    if denies:
+        return bad()
+    if starts_three_three_two(low) or starts_three_three_two(mid) or tops_count_the_beats(low, high):
+        return good
+    if drum == "on":
+        if back == mid_side == "half":
+            return unknown("the low drum is on the start but the clap or snare is half a beat off")
+        return good
+    if drum == "half":
+        if back == mid_side == "on":
+            return unknown("the clap or snare is on the start but the low drum is half a beat off")
+        return bad()
+    if drum == "both":
+        if back is None:
+            return unknown("there are low hits both on the start and half a beat later, and no clap or snare decides")
+        return good if back == "on" else bad()
+    env = onset_envelopes(cut)
+    env[:, 0] += [np.percentile(band, 99) for band in env]      # the file's first attack has nothing before it
+    whole = (beat_folds(env, bpm).mean(axis=1) * np.array(BAND_WEIGHT)[:, None]).sum(axis=0)
+    if near(whole, 0) < 0.5 * whole.max() and back != "on":
+        late = int(np.argmax(whole)) / BEAT_BINS * 60000 / bpm
+        return bad()
+    return unknown("no low drum hit sits on the start or half a beat later")
 
 
 def beat_features(mono: np.ndarray, bpm: float) -> tuple[np.ndarray, np.ndarray, np.ndarray]:

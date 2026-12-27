@@ -382,6 +382,7 @@ def section_map(song: Song, song_path: Path, work: Path, length_s: float, trace:
     """``song_map`` on the remade song (verse 1 from lyrics matched to the file), its result in ``song.report``. The
     transcribed words are cached in ``work`` by the hash of the vocal audio. A map that fails or is missing is no error:
     verse 1 is then the first sustained sung phrase."""
+    words, unread = None, None                  # ``unread``: why no words could be read at all
     try:
         with _stage(trace, "song_map") as line:
             maps = _module("song_map")
@@ -400,7 +401,7 @@ def section_map(song: Song, song_path: Path, work: Path, length_s: float, trace:
                     cache.write_text(json.dumps(words, default=_plain), encoding="utf-8")
                 except Exception as exc:
                     warnings.append(f"no words for the section map: {type(exc).__name__}")
-                    words = []
+                    words, unread = [], type(exc).__name__
             starts = [song.at(k) / song.rate for k in range(song.bars)]
             names = {"title": song.report.get("title", ""), "artist": song.report.get("artist", ""), "duration_s": length_s}
             result = maps.song_map(mix, vocals, starts, words=words, **names)
@@ -428,6 +429,20 @@ def section_map(song: Song, song_path: Path, work: Path, length_s: float, trace:
                                f"{result.get('source')}; lyrics {lyrics}; words in {heard_s:g} s")
     except Exception as exc:  # recorded in the trace by _stage
         warnings.append(f"no section map: {type(exc).__name__}")
+        if words is None:
+            unread = type(exc).__name__
+    if unread and _has_singing(song):
+        song.report["words_missing"] = (
+            f"the words of this song could not be read ({unread}), so where the intro ends was chosen without them: "
+            "build it again when the speech model loads")
+
+
+def _has_singing(song: Song) -> bool:
+    """Does the vocal stem hold a voice? The level ``song_map`` calls silent, so an instrumental is not held."""
+    vocals = song.stems["vocals"]
+    mono = vocals.mean(axis=1) if vocals.ndim == 2 else vocals
+    n = int(GAP_STEP_S * song.rate)
+    return len(mono) >= n and float(np.percentile(_window_db(mono, n), 95)) >= _module("song_map").SILENT_VOCAL_DB
 
 
 def _laid_by_loop(groove: Groove) -> bool:
@@ -596,12 +611,7 @@ def _file_passes(song: Song, groove: Groove, *, bass: bool = True) -> bool:
     after = song.mix[song.at(groove.entry_bar): song.at(groove.entry_bar + groove.n_bars + checker.PHRASE_SONG_BARS)]
     x = resample_poly(np.concatenate((groove.audio, after)).mean(axis=1), checker.ASR, song.rate).astype(np.float32)
     phrase = checker.check_phrase(x, song.bpm, groove.n_bars)
-    if not (phrase.judged and phrase.passed):
-        return False
-    holds, warning = checker.start_holds(x, song.bpm, bass=bass)
-    if warning:
-        groove.report["start_warning"] = warning
-    return holds
+    return bool(phrase.judged and phrase.passed and checker.check_start(x, song.bpm, bass=bass).passed)
 
 
 def vocal_check(song: Song, groove: Groove) -> Check:
@@ -1309,16 +1319,21 @@ def build_song(
     sections: bool = True,
     decide: bool = False,
     deck: bool = False,
+    review: bool | dict = False,
 ) -> dict:
     """``song_path`` + stems -> ``NN - Artist - Title.mp3`` and ``<stem>_qa.json`` in ``out_dir``. ``beats``:
     ``(beats_s, downbeats_s)`` to skip the tracker. ``debug``: each stage's audio as WAV in ``<stem>_debug/``.
     ``sections``: run ``song_map`` (it transcribes the vocal stem and sends title, artist and length to LRCLIB).
     ``decide``: let the ear choose between versions first (``decide.py``; off: not yet measured on whole builds). The report
     then also says ``deliver``: "ok", "ok_with_note" or "hold", with ``deliver_reason`` (``deliverable``).
+    ``review``: a second role hears the version and may ask for another (``reviewer.py``; off: nothing of it is
+    measured). A dict is handed to ``reviewer.review_intro`` (``owner_heard``, without which nothing is sent, and
+    ``references``). Its account is ``rep["review"]``.
     ``deck``: also save the song as a deck for the mixer (``groove_deck.save``) in ``<stem>_deck/``, named in ``rep["deck"]``.
     ``listen``: have ``ear_audit`` hear the MP3 (it has its own switch for whether anything may be sent).
     ``status``: ``ok`` (every check passed on the MP3 and the ear heard no fault), ``ok_with_issues`` (file written,
-    ``reason`` says what failed) or ``refused`` (no file; ``reason`` says at which stage)."""
+    ``reason`` says what failed), ``needs_words`` (file written, but the song is sung and its words could not be read;
+    ``deliver`` is "hold") or ``refused`` (no file; ``reason`` says at which stage)."""
     song_path, out_dir = Path(song_path), Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     trace: list[dict] = []
@@ -1346,6 +1361,7 @@ def build_song(
             sections,
             decide,
             deck,
+            review,
         )
     except (
         Exception
@@ -1356,7 +1372,7 @@ def build_song(
         rep.update(
             status="refused", reason=f"error in {failed}: {type(exc).__name__}: {exc}"
         )
-    if decide and "deliver" not in rep:                   # refused: ``_build`` did not get to its verdict
+    if (decide or review) and "deliver" not in rep:                   # refused: ``_build`` did not get to its verdict
         rep["deliver"], rep["deliver_reason"] = deliverable("refused", rep["reason"], [])
     rep["seconds"] = round(time.perf_counter() - started, 2)
     (out_dir / f"{song_path.stem}_qa.json").write_text(
@@ -1379,6 +1395,7 @@ def _build(
     sections: bool,
     decide: bool,
     deck: bool,
+    review: bool | dict,
 ) -> None:
     trace, warnings = rep["trace"], rep["warnings"]
     files = find_stems(stems_dir)
@@ -1429,14 +1446,14 @@ def _build(
     rebuild = Rebuilder(song, loop, tried, trace, seed, debug_dir)
     if decide:
         best = choose_by_ear(best, rebuild, rep)
+    if review:
+        best = _module("reviewer").review_intro(best, rebuild, rep, **(review if isinstance(review, dict) else {}))
     chosen, heard = listen_and_fix(best, rebuild, song_path, work, rep, number=number, suffix=suffix, listen=listen)
     attempt, out, ear = chosen["attempt"], chosen["out"], chosen["ear"]
     final = [*chosen["final"], drift]
     laid = attempt["laid"]
     made = laid.report.get("beat") or {}                                # what beat_layer had to guess
     warnings += [f"beat_layer: {w}" for w in made.get("warnings", [])]
-    if laid.report.get("start_warning"):
-        warnings.append(laid.report["start_warning"])
     target = out_dir / out["name"]
     if target.exists() and target.samefile(song_path):  # original audio is never overwritten, whatever the spelling
         target = target.with_name(f"{target.stem} (Intro).mp3")
@@ -1505,8 +1522,13 @@ def _build(
         failed.append(f"nobody has heard this file yet ({ear.get('reason')}): listen to it before use")
     rep["status"] = "ok_with_issues" if failed else "ok"
     rep["reason"] = "; ".join(failed) or None
-    if decide:
+    if decide or review:
         rep["deliver"], rep["deliver_reason"] = deliverable(rep["status"], rep["reason"], unmet)
+    missing = song.report.get("words_missing")
+    if missing:                                          # the file is written, but it is not a normal build
+        rep.update(status="needs_words", reason="; ".join([missing, *failed]), deliver="hold", deliver_reason=missing)
+    if review:
+        rep["deliver"], rep["deliver_reason"] = _module("reviewer").delivery(rep, rep["deliver"], rep["deliver_reason"])
 
 
 def _save_deck(song: Song, attempt: dict, trim_db: float, folder: Path, trace: list, warnings: list) -> str | None:

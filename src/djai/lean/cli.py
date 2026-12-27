@@ -17,7 +17,7 @@ from pathlib import Path
 import numpy as np
 
 from .grid import played_bpm
-from . import SAMPLE_RATE, djedit, ears, groove_deck, levels, mastering, revise_loop, setplan, standard_level, upgrade
+from . import SAMPLE_RATE, djedit, ears, groove_deck, levels, mastering, owner_gate, revise_loop, setplan, standard_level, upgrade
 from .analyze import align_stems, analyze, grid_of, load_stems  # noqa: F401 (align_stems: public here too)
 from .audio_io import encode_mp3, load, save_wav, true_peak_dbtp, write_json
 from .intro import prepare_track, source_bar_to_prepared
@@ -32,6 +32,7 @@ from .transition_fx import _cue_fill
 
 MVSEP_ROOT: Path | None = None   # set by --mvsep-root: DIR/<song stem>/{drums,bass,...}.mp3
 SECTIONS = "auto"                # set by --sections: structure.json (auto) / analysis-derived
+NEEDS_ATTENTION = 2               # exit status of a mix that was made with a join that is not what was asked
 STYLES = ("djedit", "chorus", "outro", "groove")   # groove: the one-tempo files of ``groove_build`` (in the app only with DJAI_MIX_STYLE=groove)
 SCRATCH = ("vocal_tracks.npy", "deck_tracks.npy", "deck_spans.json", "decks", "deck_signals", "_deck_cache")
 
@@ -118,6 +119,16 @@ MIX_KEYS = ("trim_db", "nudge_ms", "ride_db", "bass_min_db", "riser_db", "key_ru
 
 
 DECIDE = False   # --decide: groove builds let the ear choose between versions (decide.py)
+REVIEW = False   # --review: groove builds have their intro heard by a second role (reviewer.py)
+REFERENCES = None   # --references: folder of accepted recordings the second role compares with
+HEAR_REBUILDS = False   # --hear-rebuilds: newly made versions may be sent too (owner_gate, DJAI-476)
+
+
+def _ears() -> dict:
+    """The switches of ``groove_build.build_song`` that send audio out."""
+    review = {"owner_heard": True, "references": REFERENCES,      # ``main`` refuses --review without --owner-heard
+              **({"hear_rebuilds": True} if HEAR_REBUILDS else {})}
+    return {**({"decide": True} if DECIDE else {}), **({"review": review} if REVIEW else {})}
 
 
 def _groove_deck(path: Path, work: Path, rec: dict) -> Deck:
@@ -127,17 +138,17 @@ def _groove_deck(path: Path, work: Path, rec: dict) -> Deck:
     out, digest = work / "groove", (rec.get("source") or {}).get("sha256")
     folder = out / f"{path.stem}_deck"
     saved = groove_deck.load(folder)
-    if (saved is not None and digest and saved.info.get("source_sha256") == digest
-            and bool(saved.info.get("decided")) == DECIDE):        # a deck built the other way is built again
+    if (saved is not None and digest and saved.info.get("source_sha256") == digest           # built the other way:
+            and bool(saved.info.get("decided")) == DECIDE and bool(saved.info.get("reviewed")) == REVIEW):   # again
         return saved
     stems = {Path(p).parent for p in rec["stems"]["paths"].values()}
     if len(stems) != 1:
         raise ValueError(f"{path.name}: its stems are not in one folder")
-    rep = groove_build.build_song(path, stems.pop(), out, deck=True, **({"decide": True} if DECIDE else {}))
+    rep = groove_build.build_song(path, stems.pop(), out, deck=True, **_ears())
     if not rep.get("deck"):
         raise ValueError(f"{path.name}: no groove deck: {rep.get('reason') or '; '.join(rep.get('warnings') or [])}")
     return groove_deck.annotate(folder, source_sha256=digest, build={"status": rep["status"], "reason": rep["reason"]},
-                                **({"decided": True} if DECIDE else {}))
+                                **({"decided": True} if DECIDE else {}), **({"reviewed": True} if REVIEW else {}))
 
 
 def build_deck(path: Path, work: Path, *, last: bool, rate: int = SAMPLE_RATE,
@@ -427,20 +438,23 @@ def run_set(args) -> dict:
         kw["max_running_drop"] = args.max_running_drop
     plan_res = setplan.plan_order(profiles, energy_shape=args.shape, start=args.start, end=args.end, **kw)
     order = [p["id"] if isinstance(p, dict) else p for p in plan_res["order"]]
-    if args.minutes:
-        chosen, total = [], 0.0
-        for sid in order:
-            chosen.append(sid)
-            total += played_minutes(recs[sid], style=args.style, work_dir=args.work / sid)
-            if total >= args.minutes:
-                break
-        order = chosen
+    account = None
+    if getattr(args, "dj_order", False):
+        order, plan_res, account = _dj_order(args, profiles, plan_res, recs, kw)
+    played = {sid: played_minutes(recs[sid], style=args.style, work_dir=args.work / sid)
+              for sid in order} if args.minutes else {}
+    if args.minutes and sum(played.values()) > args.minutes:
+        def replan(subset):
+            return _replan(args, subset, account, kw)
+        plan_res, order = setplan.shorten(profiles, played, plan_res, minutes=args.minutes, end=args.end,
+                                          replan=replan)
     by_stem = {s.stem: s for s in args.songs}
     songs = [by_stem[sid] for sid in order]
     write_json(args.out / "set_plan.json", {"order": order, "plan": plan_res,
                                             "requested": {"shape": args.shape, "start": args.start,
                                                           "end": args.end, "minutes": args.minutes,
-                                                          **{k: v for k, v in kw.items()}}})
+                                                          **{k: v for k, v in kw.items()}},
+                                            **({"dj_order": account} if account else {})})
     log.info("order: %s", " -> ".join(order))
     for note in plan_res.get("client_notes") or []:
         log.info("note: %s", note)
@@ -455,6 +469,42 @@ def run_set(args) -> dict:
     from .reason.explain import after_render      # deferred: the reason package pulls librosa via music
     after_render(args.out, args.work)
     return rep
+
+
+def _dj_order(args, profiles: list[dict], plan_res: dict, recs: dict[str, dict],
+              limits: dict) -> tuple[list[str], dict, dict]:
+    """``(order, its plan, the account)`` of ``set --dj-order`` (``set_mind``): the DJ may choose another order among
+    those inside the solver's limits."""
+    from . import set_mind          # deferred: only --dj-order needs the knowledge pool and the request code
+    def seconds(sid: str) -> float | None:
+        try:
+            return round(played_minutes(recs[sid], style=args.style, work_dir=args.work / sid) * 60.0, 1)
+        except (ValueError, KeyError, IndexError, TypeError) as exc:     # a fact the DJ does without
+            log.warning("no playing length for %s: %s", sid, type(exc).__name__)
+            return None
+
+    facts = {p["id"]: set_mind.facts(p, args.work / p["id"], play_s=seconds(p["id"])) for p in profiles}
+    order, account = set_mind.think(profiles, facts, plan_res, shape=args.shape, start=args.start, end=args.end,
+                                    limits=limits)
+    log.info("dj order: %s", account["why"])
+    if order != plan_res["order"]:
+        plan_res = setplan.score_order(profiles, order, args.shape, start=args.start, end=args.end, **limits)
+    return order, plan_res, account
+
+
+def _replan(args, subset: list[dict], account: dict | None, limits: dict) -> dict:
+    """The plan of a set shortened by ``--minutes``: the solver's, or the DJ's order of the songs that stay when he
+    chose another one and it stays inside the limits of the solver's."""
+    ids = {p["id"] for p in subset}
+    start, end = (x if x in ids else None for x in (args.start, args.end))
+    base = setplan.plan_order(subset, energy_shape=args.shape, start=start, end=end, **limits)
+    if not account or account["choice"] == "solver":
+        return base
+    from . import set_mind          # deferred: as ``_dj_order``
+    order = [i for i in account["order"] if i in ids]
+    keep, why = set_mind.keeps_limits(subset, order, base["order"], args.shape, start, end, limits)
+    account["shortened"] = {"kept_dj_order": keep is not None, "why": why}
+    return keep or base
 
 
 def _analysed_audio(track_dir: Path) -> Path | None:
@@ -514,6 +564,10 @@ def main(argv=None) -> None:
                     help="no transition chooser: the old fixed 8-bar blend and tempo cut on every join")
     st.add_argument("--ceiling", type=float, default=None,
                    help="true-peak ceiling of the delivered file, dBTP (default -6, the owner's hard rule; with --style groove -1, the published standard)")
+    st.add_argument("--dj-order", action="store_true",
+                    help="a model reads the knowledge pool and may choose another order among those inside the "
+                         "solver's limits (set_mind.py; sends song facts without titles or names, costs requests; "
+                         "no order has been heard)")
     st.add_argument("--start", default=None, help="song stem that must open the set")
     st.add_argument("--end", default=None, help="song stem that must close the set")
     st.add_argument("--minutes", type=float, default=None,
@@ -579,6 +633,12 @@ def main(argv=None) -> None:
         sp.add_argument("--decide", action="store_true",
                         help="groove builds only: a listening model may choose another version of an intro (decide.py; "
                              "sends audio, costs requests; not yet accepted by ear)")
+        sp.add_argument("--review", action="store_true",
+                        help="groove builds only: a second role hears each intro and may ask for another version "
+                             "(reviewer.py; with `mix --dj` the joins too; sends audio, costs requests; not measured)")
+        owner_gate.add_flags(sp)
+        sp.add_argument("--references", type=Path, default=None,
+                        help="with --review: private folder of accepted recordings and references.csv, outside Git")
     for sp in (a, pr, m, st):
         sp.add_argument("--mvsep-root", type=Path, default=None,
                         help="use provider stems from DIR/<song stem>/ instead of local HTDemucs")
@@ -601,10 +661,20 @@ def main(argv=None) -> None:
             ap.error("--all-techniques needs --dj")
         if args.allow and not args.all_techniques:
             ap.error("--allow needs --dj --all-techniques")
-    global MVSEP_ROOT, SECTIONS, DECIDE
-    DECIDE = getattr(args, "decide", False)
-    if DECIDE and (args.engine if args.cmd == "intros" else args.style) != "groove":
-        ap.error("--decide is for the groove engine (intros --engine groove, mix/set --style groove)")
+    global MVSEP_ROOT, SECTIONS, DECIDE, REVIEW, REFERENCES, HEAR_REBUILDS
+    HEAR_REBUILDS = getattr(args, "hear_rebuilds", False)
+    if HEAR_REBUILDS and not args.owner_heard:
+        ap.error("--hear-rebuilds needs --owner-heard (DJAI-476)")
+    DECIDE, REVIEW = getattr(args, "decide", False), getattr(args, "review", False)
+    REFERENCES = getattr(args, "references", None)
+    if REVIEW and not args.owner_heard:
+        ap.error("--review sends new renders to a listening model: add --owner-heard once the owner has heard this build (DJAI-476)")
+    if REFERENCES is not None:
+        from .reviewer import references_problem     # deferred: as the reviewer's other users
+        if why := references_problem(REFERENCES):
+            ap.error(why)
+    if (DECIDE or REVIEW) and (args.engine if args.cmd == "intros" else args.style) != "groove":
+        ap.error("--decide and --review are for the groove engine (intros --engine groove, mix/set --style groove)")
     MVSEP_ROOT = getattr(args, "mvsep_root", None)
     SECTIONS = getattr(args, "sections", "auto")
     if args.cmd == "intros":
@@ -630,7 +700,7 @@ def main(argv=None) -> None:
                     from . import groove_build             # deferred: the groove stages pull scipy and soxr
                     print(groove_build.format_build(groove_build.build_song(
                         s, args.stems / s.stem, args.out, number=_free_number(s, names),
-                        **({"decide": True} if DECIDE else {}))))
+                        **_ears())))
                 else:
                     print(intro_render.format_build(intro_render.build_song(
                         s, args.stems / s.stem, args.out, level=args.energy, family=args.family, margin=args.margin,
@@ -661,6 +731,7 @@ def main(argv=None) -> None:
             ap.error(problem)
         run_set(args)
         remove_scratch(args, before)
+        _exit_on_attention(args.out)
         return
     if args.cmd == "prepare":
         prepare_all(args.songs, args.work, args.out, style=args.style)
@@ -670,6 +741,7 @@ def main(argv=None) -> None:
     else:
         render_songs(args)
     remove_scratch(args, before)
+    _exit_on_attention(args.out)
 
 
 def _free_number(song: Path, names: set[str]) -> int | None:
@@ -771,6 +843,13 @@ def _choose_joins(args, decks: list[Deck], cache: dict | None) -> tuple:
                 d.info.setdefault("genre", mastering.detect_family(args.work / song.stem))     # the pool's genre advice
             chosen, shapes, acct = think(decks, allowed=getattr(args, "allow", ()), overlap=getattr(args, "overlap", 8), tracks=None,
                                          regular_only=not getattr(args, "all_techniques", False))
+            if getattr(args, "review", False):
+                from .reviewer import review_joins      # deferred: as the chooser
+                shapes, acct = review_joins(chosen, shapes, acct, overlap=getattr(args, "overlap", 8),
+                                            owner_heard=getattr(args, "owner_heard", False),
+                                            references=getattr(args, "references", None),
+                                            hear_rebuilds=getattr(args, "hear_rebuilds", False),
+                                            regular_only=not getattr(args, "all_techniques", False))
         else:
             chosen, shapes, acct = plan_transitions(decks, tracks=None if varied else args.work)      # groove decks bring their own facts
     except Exception as exc:     # the songs still play, on the old fixed joins, and the manifest says so
@@ -823,6 +902,24 @@ def ceiling_of(args) -> float:
     if asked is not None:
         return float(asked)
     return standard_level.CEILING_DBTP if args.style == "groove" else MASTER_CEILING_DBTP
+
+
+def _regular_only(args) -> bool:
+    """Is every join of this groove mix meant to be the owner's regular transition (DJAI-521)?"""
+    if getattr(args, "style", "") != "groove" or getattr(args, "fixed_joins", False):
+        return False
+    return not (getattr(args, "all_techniques", False) if getattr(args, "dj", False) else getattr(args, "varied_joins", False))
+
+
+def _exit_on_attention(out: Path) -> None:
+    """Exit status 2 when the mix was made but a join is not what was asked: the report names it."""
+    try:
+        lines = json.loads((Path(out) / "mix_report.json").read_text(encoding="utf-8")).get("needs_attention")
+    except (OSError, ValueError):
+        return
+    if lines:
+        log.error("the mix was made but needs attention (%d):\n%s", len(lines), "\n".join(lines))
+        raise SystemExit(NEEDS_ATTENTION)
 
 
 def render_songs(args, overrides: dict | None = None, cache: dict | None = None) -> dict:
@@ -921,6 +1018,11 @@ def render_songs(args, overrides: dict | None = None, cache: dict | None = None)
         d.info.setdefault("genre", mastering.detect_family(args.work / s.stem))
     rep = render(decks, p, args.out, master_ceiling_dbtp=ceiling_of(args), level_lufs=level)
     rep["tracks"] = [{"name": d.name, "bpm": d.bpm, **d.info} for d in decks]
+    if _regular_only(args) and p.get("cuts") and any(p["cuts"]):
+        from .dj_mind import attention_lines, cut_joins          # deferred: as the chooser
+        cut = cut_joins(decks, p, overlap=int(mixov.get("overlap", args.overlap)))
+        rep["needs_attention"] = attention_lines(cut)
+        rep["cut_joins"] = cut
     manifest = rep.setdefault("manifest", {})
     manifest["songs"] = [{"name": d.name, **song_versions(r)} for d, r in zip(decks, recs)]
     manifest.setdefault("settings", {}).update(style=args.style, sections=SECTIONS, overrides=overrides,
@@ -933,6 +1035,8 @@ def render_songs(args, overrides: dict | None = None, cache: dict | None = None)
     from .reason.explain import write_reasons      # deferred: the reason package pulls librosa via music
     write_reasons(args.out)
     log.info("%s", json.dumps({k: rep[k] for k in ("duration_s", "master", "vocal_overlap")}, indent=1))
+    for line in rep.get("needs_attention", []):          # last, so the summary ends on it
+        log.error("%s", line)
     return rep
 
 

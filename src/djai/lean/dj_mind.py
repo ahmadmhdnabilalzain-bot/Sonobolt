@@ -236,13 +236,14 @@ def read_named(data: dict) -> dict:
     return answer
 
 
-def hear_gemini(wav: bytes, prompt: str, read: Callable[[dict], dict] = read_answer) -> tuple[dict, int]:
-    """``(answer, requests)``: one request to the listening model. ``ear_audit.ask_gemini`` decides whether audio may leave."""
+def hear_gemini(wav: bytes | None, prompt: str, read: Callable[[dict], dict] = read_answer, **limits) -> tuple[dict, int]:
+    """``(answer, requests)``: one request to the listening model, ``wav`` None for a question in words only; ``limits``
+    go to ``ear_audit.ask_gemini``, which decides whether anything may leave."""
     allowed, reason = ear_audit.sending_allowed()
     if not allowed:
         raise NotHeard(reason)
     try:
-        answer, usage = ear_audit.ask_gemini(ear_audit.MODEL, wav, prompt, tries=1, read=read)
+        answer, usage = ear_audit.ask_gemini(ear_audit.MODEL, wav, prompt, tries=1, read=read, **limits)
     except ear_audit.EarUnavailable as exc:
         raise NotHeard(str(exc), 1) from exc
     return answer, int(usage.get("attempts", 1))
@@ -304,6 +305,49 @@ def mixer_would(decks: list[Deck], rate: int, overlap: int) -> list[tuple[str, i
     planned = plan([replace(d, info=copy.deepcopy(d.info)) for d in decks], overlap=overlap, allow_cuts=True,
                    techniques=[md.REGULAR] * (len(decks) - 1), rate=rate)
     return [("tempo_cut", 0) if cut else ("regular", int(s.overlap)) for s, cut in zip(planned["shapes"], planned["cuts"])]
+
+
+def cut_joins(decks: list[Deck], planned: dict, *, rate: int = SAMPLE_RATE, overlap: int = 8) -> list[dict]:
+    """Every join ``planned`` cuts although the regular transition was asked: the pair, the mixer's measured reason, and
+    which other songs of the set the mixer would blend in that place. Neighbours are judged by the mixer alone (tempo, meter,
+    length, voices): not by key or the rulebook, and moving a song changes its other joins too."""
+    from .mix import plan          # deferred: as ``join_clip``
+
+    def blends(a: Deck, b: Deck) -> bool:
+        try:
+            got = plan([replace(d, info=copy.deepcopy(d.info)) for d in (a, b)], overlap=overlap, allow_cuts=True,
+                       techniques=[md.REGULAR], rate=rate)
+        except ValueError:
+            return False
+        return not got["cuts"][0] and int(got["shapes"][0].overlap) == overlap
+
+    found = []
+    for k, cut in enumerate(planned.get("cuts") or []):
+        if not cut:
+            continue
+        a, b, why = decks[k], decks[k + 1], planned["joins"][k]
+        after = [c.name for c in decks if c is not a and c is not b and blends(a, c)]
+        before = [c.name for c in decks if c is not a and c is not b and c.exit_bar is not None and blends(c, b)]
+        found.append({"join": k, "from": a.name, "to": b.name, "reason": why.get("reason", "the mixer cut it"),
+                      "exit_entry_bpm": why.get("exit_entry_bpm"), "would_blend_after_leaving": after,
+                      "would_blend_before_next": before,
+                      "not_checked": [c.name for c in decks if c.exit_bar is None and c is not b]})
+    return found
+
+
+def attention_lines(cut: list[dict]) -> list[str]:
+    """``cut_joins`` in words, one line a join."""
+    lines = []
+    for c in cut:
+        ways = []
+        if c["would_blend_after_leaving"]:
+            ways.append(f"{', '.join(c['would_blend_after_leaving'])} would blend after {c['from']}")
+        if c["would_blend_before_next"]:
+            ways.append(f"{', '.join(c['would_blend_before_next'])} would blend before {c['to']}")
+        lines.append(f"NEEDS ATTENTION: join {c['join'] + 1}, {c['from']} -> {c['to']}, was cut, not the regular transition: "
+                     f"{c['reason']}. " + ("Order: " + "; ".join(ways) + " (tempo and length only, other joins move too)."
+                                           if ways else "No other song of this set would blend in that place."))
+    return lines
 
 
 def _measured(f: rules.JoinFacts, found: dict) -> str:
