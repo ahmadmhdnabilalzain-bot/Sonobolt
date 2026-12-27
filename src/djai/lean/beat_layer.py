@@ -1060,7 +1060,7 @@ KICK_WINDOW_S = 0.06
 KICK_CLEAR_DB = {"attack": 3.0, "low end": 2.5}
 # What a part that is too weak is raised to: the attack between the synthetic soft and clear clicks, the low end as in the
 # trial sent to the owner (not yet answered).
-KICK_TARGET_DB = {"attack": 12.0, "low end": 4.4}
+CLEAR_KICK_TARGET_DB = {"attack": 12.0, "low end": 4.4}
 DIP_GAIN, DIP_S = 0.45, 0.16     # the song's low end under each hit; the trial sent to the owner, not yet answered
 _KICK_S = 0.16                   # length of the added kick
 
@@ -1118,7 +1118,7 @@ def clear_kick(audio: np.ndarray, rate: int, hits, beat_frames: float, *, beat: 
     Nothing outside the hits changes and nothing moves off ``hits``. ``reached`` says whether every target was met.
     Loudness is left to the file's final levelling."""
     hits = np.sort(np.asarray(hits, int))
-    target = {**KICK_TARGET_DB, **(target or {})}
+    target = {**CLEAR_KICK_TARGET_DB, **(target or {})}
     before = kick_reading(audio, rate, hits, beat_frames)
     fix = kick_missing(before) if fix is None else list(fix)
     report = {"hits": len(hits), "fixed": fix, "before": before, "after": before, "reached": False}

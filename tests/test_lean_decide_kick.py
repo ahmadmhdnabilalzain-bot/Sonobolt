@@ -35,7 +35,7 @@ def test_what_is_missing_is_raised_under_the_peak_and_nothing_changes_between_th
     before = beat_layer.kick_reading(audio, RATE, _kicks(), BEAT)
     assert beat_layer.kick_missing(before) == ["attack", "low end"]
     out, report = beat_layer.clear_kick(audio, RATE, _kicks(), BEAT, beat=beat)
-    assert report["reached"] and all(report["after"][p] >= beat_layer.KICK_TARGET_DB[p] - 0.1 for p in report["fixed"])
+    assert report["reached"] and all(report["after"][p] >= beat_layer.CLEAR_KICK_TARGET_DB[p] - 0.1 for p in report["fixed"])
     assert np.abs(out).max() <= max(np.abs(audio).max(), beat_layer.CEILING) + 1e-6
     touched = np.zeros(len(audio), bool)
     for at in _kicks():
