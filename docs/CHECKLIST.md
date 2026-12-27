@@ -633,3 +633,4 @@ Includes track analysis.
 - [ ] DJAI-566 Owner, 27 Dec: the screen gets what rekordbox, Serato and VirtualDJ show and a DJ needs, scratching first; the agent gets the same facts.
 - [x] DJAI-567 Owner, 27 Dec: better looks with Nano Banana: dropped by DJAI-568, nothing generated.
 - [ ] DJAI-568 Owner, 27 Dec: the booth screen is not for customers, so its looks are fine as they are; the facts for the DJ still come.
+- [ ] DJAI-569 Owner, 27 Dec: a lyrics agent, automatic for every song: browses for the breakdown, lays it on the uploaded recording, also for remixes; proven on known answers.
