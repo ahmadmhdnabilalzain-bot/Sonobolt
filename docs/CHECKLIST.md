@@ -581,3 +581,7 @@ Includes track analysis.
 - [x] DJAI-514 Research public guides and fill the knowledge pool (`src/djai/lean/knowledge/topics/`), topic by topic, each entry with its source. First fill 22 Dec: 266 entries in 11 topics; 228 of the 260 new ones checked against their source, 48 are marked as our own judgement. A standing permission: more is added as gaps show.
 - [x] DJAI-515 Owner, 22 Dec: song 03 (version 03b) accepted. The engine must choose such a passage by itself: an opening where no bar has drums and melody together gives way to one that has both. Measured 22 Dec: built with no hint, the intro is the same sound as 03b.
 - [ ] DJAI-516 Handover with the chat history, refreshed every 30 minutes while work runs. Started 22 Dec; stays open as long as work runs.
+- [ ] DJAI-517 Audit on the new account: state checked by running it, open points and upgrades listed (`docs/handover/2026-12-27.md`).
+- [ ] DJAI-518 Finish and confirm the intros on the songs he shares by Dropbox, then make mixes from them.
+- [ ] DJAI-519 The DJ agent uses the knowledge pool and every technique: `dj_mind.py` for transitions, the pool's text in `decide.py` for intros. Found not connected on 27 Dec.
+- [ ] DJAI-520 Helper sessions on Sonnet, as many as needed.
