@@ -41,6 +41,22 @@ def fetch_all(root: Path | None = None) -> list[Path]:
     return [fetch(_URL + name, sha, root / name) for name, sha in FILES.items()]
 
 
+# The second witness of each language (7 wav2vec2 models, 1.2 GB each; Apache-2.0, Turkish CC-BY-4.0): repository,
+# commit and the SHA-256 of every file.
+LANGUAGE_MODELS: dict = json.loads((Path(__file__).parent / "align_models.json").read_text(encoding="utf-8"))
+
+
+def fetch_language(language: str, root: Path | None = None) -> Path | None:
+    """The folder of the language's own model, downloaded when absent; None for a language without one."""
+    spec = LANGUAGE_MODELS.get(language)
+    if not spec:
+        return None
+    folder = (root or weights_dir()) / f"w2v-{language}"
+    for name, sha in spec["files"].items():
+        fetch(f"https://huggingface.co/{spec['repository']}/resolve/{spec['commit']}/{name}", sha, folder / name)
+    return folder
+
+
 def read_vocabulary(path: Path) -> dict[str, int]:
     """``symbol id`` lines; the space symbol is a line starting with a space."""
     pairs = (line.rsplit(" ", 1) for line in path.read_text(encoding="utf-8").split("\n") if line)

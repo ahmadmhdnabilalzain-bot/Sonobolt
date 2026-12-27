@@ -237,9 +237,9 @@ def load_folder(folder: Path, rate: int = 44100) -> tuple[np.ndarray, Grid, list
     return voice.astype(np.float32), grid, levels
 
 
-def models(language_of: Callable[[np.ndarray], str], w2v_root: Path | None) -> Hear:
-    """The product's witnesses: the all-language model, and the language's own where its weights are."""
-    from .acoustic import Omnilingual, Wav2Vec2, spell
+def models(language_of: Callable[[np.ndarray], str], w2v_root: Path | None = None) -> Hear:
+    """The product's witnesses: the all-language model, and the language's own (downloaded on first use)."""
+    from .acoustic import Omnilingual, Wav2Vec2, fetch_language, spell
 
     omni = Omnilingual()
     own: dict[str, Wav2Vec2] = {}
@@ -247,8 +247,12 @@ def models(language_of: Callable[[np.ndarray], str], w2v_root: Path | None) -> H
     def hear(voice: np.ndarray, text: str) -> list[Witness]:
         found = [omni]
         language = language_of(voice)
-        folder = w2v_root / f"w2v-{language}" if w2v_root else None
-        if folder and folder.is_dir():
+        try:
+            folder = fetch_language(language, w2v_root)
+        except Exception as exc:       # no network or a wrong hash: one witness, so nothing will be called sure
+            print(f"second model not available ({type(exc).__name__})")
+            folder = None
+        if folder:
             found.append(own.setdefault(language, Wav2Vec2(folder)))
         out = []
         for model in found:
@@ -280,17 +284,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--artist", default="")
     ap.add_argument("--recording", type=Path, help="read title and artist from this file's tags")
     ap.add_argument("--lyrics", type=Path, help="use this text (plain or LRC), nothing is looked up")
-    ap.add_argument("--w2v", type=Path, help="folder of w2v-<language> models (the second witness)")
+    ap.add_argument("--w2v", type=Path, help="keep the second models here (default: beside the other weights)")
     ap.add_argument("--language", help="two-letter code; else heard from the voice")
     ap.add_argument("--no-transcribe", action="store_true")
     a = ap.parse_args(argv)
     if len(a.folders) > 1 and (a.title or a.artist or a.recording or a.lyrics):
         ap.error("--title, --artist, --recording and --lyrics belong to one folder")
-    import os
-
     from ..lyrics import detect_language, load_model, transcribe
 
-    w2v = a.w2v or (Path(os.environ["DJAI_ALIGN_W2V"]) if os.environ.get("DJAI_ALIGN_W2V") else None)
     heard_language: dict[int, str] = {}
     whisper: list = []
 
@@ -313,7 +314,7 @@ def main(argv: list[str] | None = None) -> int:
             sf.write(path, voice, RATE)
             return transcribe(str(path), language=a.language)["words"]
 
-    hear = models(language_of, w2v)
+    hear = models(language_of, a.w2v)
     tags = lyrics_ref.ffprobe_tags(a.recording) if a.recording else {}
     for folder in a.folders:
         voice, grid, levels = load_folder(folder)

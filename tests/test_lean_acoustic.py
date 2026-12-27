@@ -2,6 +2,7 @@
 import numpy as np
 import pytest
 
+from djai.lean.structure import acoustic
 from djai.lean.structure.acoustic import RATE, Emissions, columns, fuse, spell, windows
 
 VOCABULARY = {c: i for i, c in enumerate(" abcdefghijklmnopqrstuvwxyz'ابتمنه", start=4)}
@@ -36,3 +37,15 @@ def test_fusing_keeps_the_characters_both_know():
     got = fuse(a, b)
     assert got.column == {"b": 1}
     np.testing.assert_allclose(got.logp, [[-2.0, -3.5, -7.0]] * 2)
+
+
+def test_every_language_model_is_pinned_and_licensed_for_use(tmp_path, monkeypatch):
+    assert set(acoustic.LANGUAGE_MODELS) == {"ar", "de", "en", "es", "fr", "hi", "tr"}
+    for spec in acoustic.LANGUAGE_MODELS.values():
+        assert spec["licence"] in ("apache-2.0", "mit", "cc-by-4.0") and len(spec["commit"]) == 40
+        assert all(len(sha) == 64 for sha in spec["files"].values()) and "pytorch_model.bin" in spec["files"]
+    asked = []
+    monkeypatch.setattr(acoustic, "fetch", lambda url, sha, dest: asked.append((url, dest)))
+    assert acoustic.fetch_language("xx", tmp_path) is None and not asked
+    assert acoustic.fetch_language("tr", tmp_path) == tmp_path / "w2v-tr" and len(asked) == 4
+    assert all("708639f5" in url for url, _ in asked)
