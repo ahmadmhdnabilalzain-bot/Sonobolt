@@ -25,6 +25,14 @@ const library = songList(data, document.getElementById('songs'), document.getEle
 const rowOf = (no) => data.library.find((r) => r.no === no);
 const SECTION = { intro: '#6E9BF0', verse: '#8FD3C1', prechorus: '#E6C36B', chorus: '#E0915A', bridge: '#D58FD3', instrumental: '#9A9A98', outro: '#6E9BF0', other: '#9A9A98' };
 
+// Text cut with an ellipsis to fit a width.
+function fitted(words, width, size) {
+  g.font = `400 ${size}px ${SANS}`;
+  let out = words;
+  while (out.length > 1 && g.measureText(out).width > width) out = `${out.slice(0, -2).trimEnd()}…`;
+  return out;
+}
+
 // A strip of the whole song: its sections, the place of the record and the scratch cues.
 function overview(song, at, x, y, w) {
   const row = rowOf(song), length = row.seconds, bar = 240 / row.bpm;
@@ -123,6 +131,18 @@ function waveform(i, d, s, x, y, w, h) {
     g.fillStyle = SECTION[sec.label] ?? MUTE; g.fillRect(px - 1, y, 2, h);
     text(`${sec.label} ${sec.number ?? ''}`, px + 5, y + h - 12, { colour: PAPER, size: 11 });
   }
+  for (const m of row.marks) {
+    const px = x + w / 2 + (m.at - centre) / perPx;
+    if (px > x + w || px + m.length / perPx < x) continue;
+    if (m.cue) {
+      g.fillStyle = PAPER; g.beginPath(); g.moveTo(px - 5, y + 14); g.lineTo(px + 5, y + 14); g.lineTo(px, y + 22); g.fill();
+      text(m.name, px + 7, y + 24, { colour: PAPER, size: 10 });
+    } else {
+      g.fillStyle = PART[m.part] ?? PAPER; g.fillRect(px, y + h - 7, Math.max(3, m.length / perPx), 4);
+      g.fillRect(px, y + h - 12, 1.5, 9);
+      text(m.name, px + 3, y + h - 10, { colour: PART[m.part] ?? PAPER, size: 10 });
+    }
+  }
   g.restore();
   g.fillStyle = DECK[i]; g.fillRect(x + w / 2 - 1, y, 2, h);
   overview(d.song, centre, x + 80, y + 4, w - 96);
@@ -152,21 +172,20 @@ function platter(i, d, s, x, y, w, h) {
   const clockOf = (v) => `${Math.floor(v / 60)}:${String(Math.floor(v % 60)).padStart(2, '0')}`;
   const bar = (at - row.beat0) * row.bpm / 240;
   const section = row.sections.find((c) => bar >= c.start_bar && bar < c.end_bar);
-  g.font = `400 11px ${SANS}`;
-  let name = row.title ?? 'title not known';
-  while (name.length > 1 && g.measureText(name).width > w - 28) name = `${name.slice(0, -2).trimEnd()}…`;
-  text(name, x + 14, y + h - 24, { size: 11 });
+  text(fitted(row.title ?? 'title not known', w - 28, 11), x + 14, y + h - 24, { size: 11 });
   text(`${row.camelot ? shifted(row.camelot, d.key) + (row.key_weak ? '~' : '') : 'key ?'}  ${clockOf(at)} -${clockOf(row.seconds - at)}`, x + w - 14, y + h - 8, { size: 11, font: MONO, align: 'right' });
   if (section) text(`${section.label} ${section.number ?? ''} bar ${Math.floor(bar) - section.start_bar + 1}/${section.end_bar - section.start_bar}`, x + 14, y + 42, { size: 11, colour: SECTION[section.label] ?? MUTE });
   const song = data.songs[d.song];
   const songBar = 1 + (d.time - song.beat0) / (240 / song.bpm);
   const flags = [`bar ${songBar.toFixed(1)}`, d.loop && `loop ${d.loop}`, d.key && `key ${d.key > 0 ? '+' : ''}${d.key}`, d.reverse && 'reverse', d.roll && 'roll', d.gate && 'gate', d.braking,
-    d.stopped && 'stopped', ...d.colour];
+    d.stopped && 'stopped', d.compressor && 'compressor', ...d.colour];
   text(flags.filter(Boolean).join('  ·  '), cx, cy + r + 22, { font: MONO, size: 12, colour: PAPER, align: 'center' });
   const phase = d.effect ? `  ·  ${d.effect}` : d.phase == null ? '' : `  ·  phase ${d.phase >= 0 ? '+' : ''}${d.phase.toFixed(0)} ms`;
   text(`tempo ${d.tempo >= 0 ? '+' : ''}${d.tempo.toFixed(1)} %${phase}`, cx, cy + r + 38, { font: MONO, size: 11, align: 'center' });
   text(`${d.next.what} in ${d.next.beats} beats`, cx, cy + r + 54, { font: MONO, size: 11, colour: DECK[i], align: 'center' });
-  const top = cy + r + 76, bottom = y + h - 58, step = (w - 28) / PARTS.length;
+  const ahead = row.marks.filter((m) => m.at > d.time + 0.05).slice(0, 2);
+  if (ahead.length) text(fitted(`next: ${ahead.map((m) => `${m.name} (bar ${m.bar})`).join(', ')}`, w - 20, 10), cx, cy + r + 70, { size: 10, align: 'center' });
+  const top = cy + r + 90, bottom = y + h - 58, step = (w - 28) / PARTS.length;
   PARTS.forEach((p, k) => {
     const px = x + 14 + k * step + step / 2 - 8, v = d.parts[p];
     box(px, top, 16, bottom - top, INK, 4);
@@ -251,7 +270,7 @@ function draw() {
   mixer(s, x, top, mixerW, h); x += mixerW + pad;
   for (const i of others) { platter(i, s.decks[i], s, x, top, deckW, h); x += deckW + pad; }
   const extra = [...s.shots.map((h) => `shot: ${h.part} of song ${h.song}`),
-    ...s.master.map(([control, v]) => `master ${control} ${v.toFixed(0)}`)];
+    ...s.master.map(([control, v]) => `master ${control} ${v.toFixed(0)}`), ...s.masterColour.map((k) => `master ${k}`)];
   clock.textContent = [`bar ${Math.floor(s.bar)}.${s.beat}  ${s.bpm.toFixed(1)} BPM  ${t.toFixed(1)} s`, ...extra].join('  ·  ');
   seek.value = t;
   button.textContent = audio.paused ? 'Play' : 'Pause';
