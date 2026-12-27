@@ -33,6 +33,18 @@ with the plain vocoder. Formants: none of these keeps them in a key move as run 
   and a low hit starts about 4 ms later and less steadily.
 - **Drums** are not stretched (record speed), so attack figures matter for whole mixes and bass notes.
 
+## Bass split at 200 Hz (tried, study only)
+Below 200 Hz a phase-locked vocoder of our own (identity phase locking, written from memory of the method, about 30 lines)
+and plain resampling for pitch; above it Signalsmith with a 240 ms block.
+
+| low band's window | bass cents off (tempo / key) | kick rise ms (spread) | snare rise ms |
+|---|---|---|---|
+| 8192 | 0.0 / 0.0 | 10.7 (2.5) | 2.9 |
+| 16384 | 0.0 / 0.0 | 48.6 (68) | 2.7 |
+
+It removes the 11 to 21 cents entirely, and pays for it in the attack: a kick-like hit rises in 10.7 ms against R3's 2.1.
+The missing piece is the transient step (find the attack, reset the low band's phases there); without it, R3 stays.
+
 ## What our own version would take
 From published methods as I remember them (the papers were not re-read for this note): a phase vocoder with identity phase
 locking round the peaks (Laroche and Dolson 1999); transients found and their phases reset (Röbel 2003); long windows below
