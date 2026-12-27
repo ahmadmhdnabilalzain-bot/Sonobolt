@@ -17,7 +17,7 @@ from pathlib import Path
 import numpy as np
 
 from .grid import played_bpm
-from . import SAMPLE_RATE, djedit, ears, groove_deck, levels, mastering, revise_loop, setplan, standard_level, upgrade
+from . import SAMPLE_RATE, djedit, ears, groove_deck, levels, mastering, owner_gate, revise_loop, setplan, standard_level, upgrade
 from .analyze import align_stems, analyze, grid_of, load_stems  # noqa: F401 (align_stems: public here too)
 from .audio_io import encode_mp3, load, save_wav, true_peak_dbtp, write_json
 from .intro import prepare_track, source_bar_to_prepared
@@ -121,11 +121,13 @@ MIX_KEYS = ("trim_db", "nudge_ms", "ride_db", "bass_min_db", "riser_db", "key_ru
 DECIDE = False   # --decide: groove builds let the ear choose between versions (decide.py)
 REVIEW = False   # --review: groove builds have their intro heard by a second role (reviewer.py)
 REFERENCES = None   # --references: folder of accepted recordings the second role compares with
+HEAR_REBUILDS = False   # --hear-rebuilds: newly made versions may be sent too (owner_gate, DJAI-476)
 
 
 def _ears() -> dict:
     """The switches of ``groove_build.build_song`` that send audio out."""
-    review = {"owner_heard": True, "references": REFERENCES}      # ``main`` refuses --review without --owner-heard
+    review = {"owner_heard": True, "references": REFERENCES,      # ``main`` refuses --review without --owner-heard
+              **({"hear_rebuilds": True} if HEAR_REBUILDS else {})}
     return {**({"decide": True} if DECIDE else {}), **({"review": review} if REVIEW else {})}
 
 
@@ -634,8 +636,7 @@ def main(argv=None) -> None:
         sp.add_argument("--review", action="store_true",
                         help="groove builds only: a second role hears each intro and may ask for another version "
                              "(reviewer.py; with `mix --dj` the joins too; sends audio, costs requests; not measured)")
-        sp.add_argument("--owner-heard", action="store_true",
-                        help="the owner has heard this build, so it may be sent to a listening model (DJAI-476)")
+        owner_gate.add_flags(sp)
         sp.add_argument("--references", type=Path, default=None,
                         help="with --review: private folder of accepted recordings and references.csv, outside Git")
     for sp in (a, pr, m, st):
@@ -660,7 +661,10 @@ def main(argv=None) -> None:
             ap.error("--all-techniques needs --dj")
         if args.allow and not args.all_techniques:
             ap.error("--allow needs --dj --all-techniques")
-    global MVSEP_ROOT, SECTIONS, DECIDE, REVIEW, REFERENCES
+    global MVSEP_ROOT, SECTIONS, DECIDE, REVIEW, REFERENCES, HEAR_REBUILDS
+    HEAR_REBUILDS = getattr(args, "hear_rebuilds", False)
+    if HEAR_REBUILDS and not args.owner_heard:
+        ap.error("--hear-rebuilds needs --owner-heard (DJAI-476)")
     DECIDE, REVIEW = getattr(args, "decide", False), getattr(args, "review", False)
     REFERENCES = getattr(args, "references", None)
     if REVIEW and not args.owner_heard:
@@ -844,6 +848,7 @@ def _choose_joins(args, decks: list[Deck], cache: dict | None) -> tuple:
                 shapes, acct = review_joins(chosen, shapes, acct, overlap=getattr(args, "overlap", 8),
                                             owner_heard=getattr(args, "owner_heard", False),
                                             references=getattr(args, "references", None),
+                                            hear_rebuilds=getattr(args, "hear_rebuilds", False),
                                             regular_only=not getattr(args, "all_techniques", False))
         else:
             chosen, shapes, acct = plan_transitions(decks, tracks=None if varied else args.work)      # groove decks bring their own facts

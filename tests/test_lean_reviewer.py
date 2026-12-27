@@ -14,7 +14,7 @@ import pytest
 pytest.importorskip("librosa")
 sf = pytest.importorskip("soundfile")
 
-from djai.lean import cli, decide, dj_mind, ear_audit, groove_build, knowledge, loudness, reviewer  # noqa: E402
+from djai.lean import cli, decide, dj_mind, ear_audit, groove_build, knowledge, loudness, owner_gate, reviewer  # noqa: E402
 from djai.lean.mix import deck as md  # noqa: E402
 
 RATE = 22050
@@ -99,6 +99,7 @@ def _rebuilds(*versions):
 
 
 def _review(ear, rebuild=None, checks=None, **kw):
+    kw.setdefault("hear_rebuilds", True)          # the rounds; report only has its own tests below
     out = reviewer.review(kw.pop("case", _case()), rebuild or _rebuilds(NEW, OTHER), ear, checks or _checks(), **kw)
     json.dumps({**out, "version": out["version"].label})
     return out
@@ -383,7 +384,7 @@ class _Rebuilder:
 def test_the_build_gets_the_preferred_attempt_and_a_record():
     best, rebuild, rep = _attempt("first", 220), _Rebuilder(_attempt("b", 330)), {"trace": [], "decision": {"x": "XQZ"}}
     ear = Ear([_fault(symptom="voice_leak")], likes=330)
-    chosen = reviewer.review_intro(best, rebuild, rep, ask=ear)
+    chosen = reviewer.review_intro(best, rebuild, rep, ask=ear, hear_rebuilds=True)
     assert chosen["label"] == "review1_clean_vocal" == rep["review"]["version"]
     assert rebuild.actions == ["clean_vocal"] and rep["review"]["end"] == "ok"
     assert rep["review"]["dj_reasons"] == {"x": "XQZ"} and not any("XQZ" in p for p in ear.prompts)
@@ -473,7 +474,7 @@ class _Joins:
 def _joins(mix, render, ear):
     decks, shapes, acct = mix
     before = json.dumps(acct)
-    shapes, out = reviewer.review_joins(decks, shapes, acct, ask=ear, rate=RATE, render=render)
+    shapes, out = reviewer.review_joins(decks, shapes, acct, ask=ear, rate=RATE, render=render, hear_rebuilds=True)
     assert json.dumps(acct) == before                       # the caller's account is not changed in place
     json.dumps(out)
     return shapes, out
@@ -600,11 +601,11 @@ def test_without_the_owners_word_nothing_is_sent_or_rendered(monkeypatch):
     monkeypatch.setattr(ear_audit.requests, "post", lambda *a, **k: pytest.fail("audio left"))
     best, rep = _attempt("first", 220), {"trace": []}
     assert reviewer.review_intro(best, _Rebuilder(), rep) is best
-    assert "--owner-heard" in rep["review"]["why"] and rep["review"]["requests"] == 0
+    assert owner_gate.WAITING in rep["review"]["why"] and rep["review"]["requests"] == 0
     render = _Joins()
     decks, shapes, acct = _mix()
     out = reviewer.review_joins(decks, shapes, acct, render=render)[1]["reviewer"]
-    assert render.asked == [] and "--owner-heard" in out["why"]
+    assert render.asked == [] and owner_gate.WAITING in out["why"]
 
 
 # --------------------------------------------------------------------------- accepted references
@@ -662,3 +663,67 @@ def test_a_join_is_compared_with_a_reference_join(tmp_path):
     out = reviewer.review_joins(decks, shapes, acct, ask=ear, rate=RATE, render=_Joins(ratings=(5.0,)), references=folder)[1]
     assert len(_heard(ear.sent[0])) == 2
     assert out["reviewer"]["joins"][0]["evidence"] == "compared with an accepted recording"
+
+
+# --------------------------------------------------------------------------- report only (DJAI-476)
+def test_the_gate():
+    assert owner_gate.refusal(False) == owner_gate.refusal(False, new_audio=True, hear_rebuilds=True) == owner_gate.WAITING
+    assert owner_gate.refusal(True) is None
+    assert owner_gate.refusal(True, new_audio=True) == owner_gate.REPORT_ONLY
+    assert owner_gate.refusal(True, new_audio=True, hear_rebuilds=True) is None
+
+
+def test_report_only_sends_the_heard_build_once_and_nothing_new():
+    ear, rebuild, case = Ear([_fault()], likes=330), _rebuilds(NEW), _case()
+    out = reviewer.review(case, rebuild, ear, _checks(), propose=lambda f: f"another passage for bar {f.bar}")
+    assert ear.sent == [reviewer._wav(case, reviewer._position(case))] and rebuild.asked == []
+    assert (out["end"], out["version"].audio is OLD, out["requests"]) == ("ok_with_note", True, 1)
+    assert owner_gate.REPORT_ONLY in out["why"] and out["first_verdict"]["faults"]
+    assert out["rounds"][0]["answers"][0]["proposed"] == "another passage for bar 2"
+
+
+@pytest.mark.parametrize("ear, checks, end", [(Ear(), (), "ok"), (Ear([_fault()]), [(OLD, ["clicks"], 2)], "hold")])
+def test_report_only_still_ends_by_the_table(ear, checks, end):
+    out = reviewer.review(_case(), _rebuilds(NEW), ear, _checks(checks))
+    assert out["end"] == end and owner_gate.REPORT_ONLY in out["why"]
+
+
+def test_a_build_is_report_only_unless_rebuilds_may_be_heard():
+    best, rebuild, rep, ear = _attempt("first", 220), _Rebuilder(_attempt("b", 330)), {"trace": []}, Ear([_fault()], likes=330)
+    assert reviewer.review_intro(best, rebuild, rep, ask=ear) is best
+    assert len(ear.sent) == 1 and len(_heard(ear.sent[0])) == 1 and rebuild.actions == []
+    assert owner_gate.REPORT_ONLY in rep["review"]["why"]
+    assert rep["review"]["rounds"][0]["answers"][0]["proposed"] == decide.DOES[decide.OTHER_PASSAGE]
+
+
+def test_a_version_the_deciding_step_put_in_place_is_new_audio():
+    ear, rep = Ear(), {"trace": [], "decision": {"outcome": "replaced"}}
+    reviewer.review_intro(_attempt("first", 220), _Rebuilder(), rep, ask=ear)
+    assert ear.sent == [] and owner_gate.REPORT_ONLY in rep["review"]["why"]
+    reviewer.review_intro(_attempt("first", 220), _Rebuilder(), rep, ask=ear, hear_rebuilds=True)
+    assert len(ear.sent) == 1
+
+
+def test_joins_are_report_only_unless_rebuilds_may_be_heard():
+    ear, render = Ear([_fault()], likes=600), _Joins(ratings=(5.0,))
+    decks, shapes, acct = _mix(n=1)
+    shapes, out = reviewer.review_joins(decks, shapes, acct, ask=ear, rate=RATE, render=render)
+    assert shapes == [md.REGULAR] and render.asked == [(0, md.REGULAR)] and len(ear.sent) == 1
+    entry = out["reviewer"]["joins"][0]
+    assert owner_gate.REPORT_ONLY in entry["why"]
+    assert entry["rounds"][0]["answers"][0]["proposed"] == "regular_whoosh, regular_quiet_riser"
+
+
+@pytest.mark.parametrize("flags, expected", [([], None), (["--hear-rebuilds"], True)])
+def test_the_hear_rebuilds_flag_reaches_the_build_only_when_given(monkeypatch, tmp_path, flags, expected):
+    built = []
+    for name in ("REVIEW", "DECIDE", "HEAR_REBUILDS"):
+        monkeypatch.setattr(cli, name, False)
+    monkeypatch.setattr(cli, "REFERENCES", None)
+    monkeypatch.setattr(groove_build, "build_song", lambda *a, **kw: built.append(kw) or {})
+    monkeypatch.setattr(groove_build, "format_build", lambda rep: "")
+    args = ["intros", "build", "a.mp3", "--engine", "groove", "--stems", str(tmp_path), "--out", str(tmp_path), "--review"]
+    cli.main([*args, "--owner-heard", *flags])
+    assert built[0]["review"].get("hear_rebuilds") is expected
+    with pytest.raises(SystemExit):
+        cli.main([*args, *flags])

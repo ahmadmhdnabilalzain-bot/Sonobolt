@@ -7,7 +7,8 @@ the pair again in the other order; a preference counts only when both orders agr
 rounds and ends ``ok``, ``ok_with_note`` or ``hold``.
 
 A real song is heard only with ``owner_heard`` (``--owner-heard``, DJAI-476: new renders go to the owner first); without
-it nothing is rendered or sent. With a folder of accepted recordings (``pick_reference``) the first verdict is a comparison;
+it nothing is rendered or sent. Even then this is report only: the build he heard is judged, faults and proposed fixes are
+written down, and nothing is rebuilt or sent again unless ``hear_rebuilds`` (``--hear-rebuilds``, ``owner_gate``). With a folder of accepted recordings (``pick_reference``) the first verdict is a comparison;
 without one the result says "single file, weak evidence".
 
 The measured checks stand above this: a failed hard check ends ``hold`` whatever is said here, and nothing said here can
@@ -46,7 +47,7 @@ import numpy as np
 import soundfile as sf
 import soxr
 
-from . import SAMPLE_RATE, audio_io, dj_mind, ear_audit, knowledge, loudness
+from . import SAMPLE_RATE, audio_io, dj_mind, ear_audit, knowledge, loudness, owner_gate
 from .mix import deck as md
 from .reason import rules
 
@@ -60,7 +61,6 @@ MODEL_ENV = "DJAI_REVIEWER_MODEL"
 REFERENCE_LIST = "references.csv"     # in the references folder: file,bpm,stage,intro_bars,style
 TEMPO_CLASS_BPM = 8.0                 # a reference within this is of the same tempo class (a first guess)
 SINGLE_FILE = "single file, weak evidence"
-NOT_HEARD_BY_OWNER = "the owner has not heard this build: new renders go to them first (--owner-heard, DJAI-476)"
 SET_SYMPTOMS = frozenset({"set_flat", "set_fatigue", "set_sameness", "wrong_neighbour", "tempo_gap", "weak_opening",
                           "weak_ending"})          # of a whole set: nothing to hear in a clip
 CLIP_SYMPTOMS = tuple(s for s in knowledge.SYMPTOMS if s not in SET_SYMPTOMS)
@@ -402,9 +402,12 @@ def _judged(checks: Callable, version: Version) -> tuple[tuple, list[str]]:
 
 
 def review(case: Case, rebuild: Callable[[Fault], Version | str], ask: Ask, checks: Callable[[np.ndarray], dict], *,
-           reasons=None, measure: Callable[[Case, Fault], bool | None] = intro_claim, limit: int = MAX_REQUESTS) -> dict:
+           reasons=None, measure: Callable[[Case, Fault], bool | None] = intro_claim, limit: int = MAX_REQUESTS,
+           hear_rebuilds: bool = False, propose: Callable[[Fault], str] | None = None) -> dict:
     """``{"end", "version", "rounds", "disputed", "invented", "level_claims", "requests", "why"}``; never raises.
-    ``version`` is the one to deliver. ``reasons``: the DJ's, added to the record after the first verdict and never sent."""
+    ``version`` is the one to deliver. ``reasons``: the DJ's, added to the record after the first verdict and never sent.
+    ``case.audio`` is taken as the build the owner heard. Without ``hear_rebuilds`` it is the only one: ``rebuild`` is not
+    called, ``propose(fault)`` says in words what would be tried, and ``why`` says "report only"."""
     first = Version(case.audio)
     out = {"end": "ok_with_note", "version": first, "rounds": [], "disputed": [], "invented": [], "level_claims": [],
            "requests": 0, "why": "not reviewed"}
@@ -434,6 +437,13 @@ def review(case: Case, rebuild: Callable[[Fault], Version | str], ask: Ask, chec
         else:
             out["why"] = "a fault was named and no version did better"
         current = first
+        blocked = owner_gate.refusal(True, new_audio=True, hear_rebuilds=hear_rebuilds)
+        if blocked and left:
+            out["why"] = "a fault was named"
+            out["rounds"].append({"faults": [asdict(f) for f in left], "preferred": None,
+                                  "answers": [{"fault": asdict(f), "version": None, "reason": blocked,
+                                               "proposed": propose(f) if propose else ""} for f in left]})
+            left = []
         for _ in range(ROUNDS if left else 0):
             if not left:
                 break
@@ -474,6 +484,8 @@ def review(case: Case, rebuild: Callable[[Fault], Version | str], ask: Ask, chec
         preferred = False
     if chosen is None:
         chosen = min(versions, key=lambda v: v[1])[0]          # the better checks; ``min`` keeps the first on a tie
+    if "first_verdict" in out and not hear_rebuilds:
+        out["why"] += f"; {owner_gate.REPORT_ONLY}"
     if out.get("evidence") == SINGLE_FILE:
         out["why"] += f"; {SINGLE_FILE}"
     failed = next(f for v, _, f in versions if v is chosen)
@@ -498,13 +510,17 @@ def intro_case(attempt: dict, styles=(), facts: dict | None = None) -> Case:
 
 
 def review_intro(best: dict, rebuild, rep: dict, *, ask: Ask = ask_model, owner_heard: bool = False,
-                 references: str | Path | None = None) -> dict:
+                 references: str | Path | None = None, hear_rebuilds: bool = False) -> dict:
     """``review`` over a build's attempt: ``rebuild`` is its ``groove_build.Rebuilder``. The account goes to
     ``rep["review"]`` and the trace; the attempt to go on with is returned. Never raises."""
     from . import decide, groove_build
 
-    if ask is ask_model and not owner_heard:
-        rep["review"] = {"end": "ok_with_note", "why": f"not reviewed: {NOT_HEARD_BY_OWNER}", "requests": 0,
+    blocked = owner_gate.refusal(owner_heard) if ask is ask_model else None
+    # the deciding step put another version in place of the one that was built: that is new audio
+    if not blocked and (rep.get("decision") or {}).get("outcome") == "replaced":
+        blocked = owner_gate.refusal(True, new_audio=True, hear_rebuilds=hear_rebuilds)
+    if blocked:
+        rep["review"] = {"end": "ok_with_note", "why": f"not reviewed: {blocked}", "requests": 0,
                          "version": best.get("label")}
         return best
     try:
@@ -538,7 +554,8 @@ def review_intro(best: dict, rebuild, rep: dict, *, ask: Ask = ask_model, owner_
             return {"failed": [c.name for c in groove_build.failures(attempt["checks"])], "worst": attempt["score"][0]}
 
         with groove_build._stage(rep["trace"], "review") as line:
-            found = review(case, make, ask, checks, reasons=rep.get("decision"))
+            found = review(case, make, ask, checks, reasons=rep.get("decision"), hear_rebuilds=hear_rebuilds,
+                           propose=lambda f: decide.DOES[decide.ACTIONS.get(f.symptom, decide.OTHER_PASSAGE)])
             line.update(decision=found["end"], reason=found["why"])
         version = found.pop("version")
         chosen = version.handle or best
@@ -644,16 +661,18 @@ def _join_case(a, b, row: dict, join: Join, rate: int) -> Case:
 
 def review_joins(decks: list, shapes: list, acct: dict, *, ask: Ask = ask_model, rate: int = SAMPLE_RATE, overlap: int = 8,
                  regular_only: bool = True, render: Callable[..., Join] = render_join, owner_heard: bool = False,
-                 references: str | Path | None = None) -> tuple[list, dict]:
+                 references: str | Path | None = None, hear_rebuilds: bool = False) -> tuple[list, dict]:
     """``review`` over the joins ``dj_mind.think`` decided, the worst rated first: ``(shapes, account)``, the account with
     ``reviewer`` added and the rows of changed joins updated. Never raises."""
     shapes, acct = list(shapes), dict(acct)
     spent = int((acct.get("dj_mind") or {}).get("requests", 0))
     left = max(0, dj_mind.MAX_REQUESTS_PER_MIX - spent)
     account = acct["reviewer"] = {"model": model(), "requests": 0, "joins": [], "why": ""}
-    if ask is ask_model and (not owner_heard or not ear_audit.sending_allowed()[0]):      # nothing may leave: render nothing
-        account["why"] = f"not reviewed: {NOT_HEARD_BY_OWNER if not owner_heard else ear_audit.sending_allowed()[1]}"
-        return shapes, acct
+    if ask is ask_model:                                        # nothing may leave: render nothing
+        allowed, reason = ear_audit.sending_allowed()
+        if blocked := owner_gate.refusal(owner_heard) or (None if allowed else reason):
+            account["why"] = f"not reviewed: {blocked}"
+            return shapes, acct
     try:
         rows = acct["joins"] = [dict(r) for r in acct["joins"]]
         notes = (acct.get("dj_mind") or {}).get("joins") or [{}] * len(rows)
@@ -671,7 +690,7 @@ def review_joins(decks: list, shapes: list, acct: dict, *, ask: Ask = ask_model,
                 continue
             try:
                 entry = _review_join(k, decks, shapes, rows, notes, heard[k], ask, rate, overlap, regular_only, render,
-                                     min(MAX_REQUESTS, left - account["requests"]), acct.get("targets"), references)
+                                     min(MAX_REQUESTS, left - account["requests"]), acct.get("targets"), references, hear_rebuilds)
             except Exception as exc:  # noqa: BLE001 - as above
                 LOG.error("reviewer: join %d not reviewed (%s)", k, type(exc).__name__)
                 entry = {"join": k, "end": "ok_with_note", "requests": 0, "why": f"not reviewed: {type(exc).__name__}: {exc}"}
@@ -688,7 +707,8 @@ def review_joins(decks: list, shapes: list, acct: dict, *, ask: Ask = ask_model,
 
 
 def _review_join(k: int, decks: list, shapes: list, rows: list, notes: list, first: Join, ask: Ask, rate: int,
-                 overlap: int, regular_only: bool, render: Callable[..., Join], limit: int, want, references) -> dict:
+                 overlap: int, regular_only: bool, render: Callable[..., Join], limit: int, want, references,
+                 hear_rebuilds: bool) -> dict:
     """Join ``k``: its account; a better version is put in ``shapes`` and ``rows``."""
     a, b, row = decks[k], decks[k + 1], rows[k]
     case = against_reference(_join_case(a, b, row, first, rate), references)
@@ -706,7 +726,8 @@ def _review_join(k: int, decks: list, shapes: list, rows: list, notes: list, fir
 
     reasons = {key: notes[k].get(key) for key in ("choice", "why") if notes[k].get(key)}
     found = review(case, rebuild, ask, lambda audio: join_checks(versions[id(audio)]), reasons=reasons or None,
-                   measure=lambda c, f: join_claim(versions[id(c.audio)], f), limit=limit)
+                   measure=lambda c, f: join_claim(versions[id(c.audio)], f), limit=limit, hear_rebuilds=hear_rebuilds,
+                   propose=lambda f: ", ".join(n for n, _ in options) or "no other version of this join can play")
     version = found.pop("version")
     if version.handle:
         name, shape = version.handle
