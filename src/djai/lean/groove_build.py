@@ -382,6 +382,7 @@ def section_map(song: Song, song_path: Path, work: Path, length_s: float, trace:
     """``song_map`` on the remade song (verse 1 from lyrics matched to the file), its result in ``song.report``. The
     transcribed words are cached in ``work`` by the hash of the vocal audio. A map that fails or is missing is no error:
     verse 1 is then the first sustained sung phrase."""
+    words, unread = None, None                  # ``unread``: why no words could be read at all
     try:
         with _stage(trace, "song_map") as line:
             maps = _module("song_map")
@@ -400,7 +401,7 @@ def section_map(song: Song, song_path: Path, work: Path, length_s: float, trace:
                     cache.write_text(json.dumps(words, default=_plain), encoding="utf-8")
                 except Exception as exc:
                     warnings.append(f"no words for the section map: {type(exc).__name__}")
-                    words = []
+                    words, unread = [], type(exc).__name__
             starts = [song.at(k) / song.rate for k in range(song.bars)]
             names = {"title": song.report.get("title", ""), "artist": song.report.get("artist", ""), "duration_s": length_s}
             result = maps.song_map(mix, vocals, starts, words=words, **names)
@@ -428,6 +429,20 @@ def section_map(song: Song, song_path: Path, work: Path, length_s: float, trace:
                                f"{result.get('source')}; lyrics {lyrics}; words in {heard_s:g} s")
     except Exception as exc:  # recorded in the trace by _stage
         warnings.append(f"no section map: {type(exc).__name__}")
+        if words is None:
+            unread = type(exc).__name__
+    if unread and _has_singing(song):
+        song.report["words_missing"] = (
+            f"the words of this song could not be read ({unread}), so where the intro ends was chosen without them: "
+            "build it again when the speech model loads")
+
+
+def _has_singing(song: Song) -> bool:
+    """Does the vocal stem hold a voice? The level ``song_map`` calls silent, so an instrumental is not held."""
+    vocals = song.stems["vocals"]
+    mono = vocals.mean(axis=1) if vocals.ndim == 2 else vocals
+    n = int(GAP_STEP_S * song.rate)
+    return len(mono) >= n and float(np.percentile(_window_db(mono, n), 95)) >= _module("song_map").SILENT_VOCAL_DB
 
 
 def _laid_by_loop(groove: Groove) -> bool:
@@ -1313,7 +1328,8 @@ def build_song(
     ``deck``: also save the song as a deck for the mixer (``groove_deck.save``) in ``<stem>_deck/``, named in ``rep["deck"]``.
     ``listen``: have ``ear_audit`` hear the MP3 (it has its own switch for whether anything may be sent).
     ``status``: ``ok`` (every check passed on the MP3 and the ear heard no fault), ``ok_with_issues`` (file written,
-    ``reason`` says what failed) or ``refused`` (no file; ``reason`` says at which stage)."""
+    ``reason`` says what failed), ``needs_words`` (file written, but the song is sung and its words could not be read;
+    ``deliver`` is "hold") or ``refused`` (no file; ``reason`` says at which stage)."""
     song_path, out_dir = Path(song_path), Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     trace: list[dict] = []
@@ -1500,6 +1516,9 @@ def _build(
     rep["reason"] = "; ".join(failed) or None
     if decide:
         rep["deliver"], rep["deliver_reason"] = deliverable(rep["status"], rep["reason"], unmet)
+    missing = song.report.get("words_missing")
+    if missing:                                          # the file is written, but it is not a normal build
+        rep.update(status="needs_words", reason="; ".join([missing, *failed]), deliver="hold", deliver_reason=missing)
 
 
 def _save_deck(song: Song, attempt: dict, trim_db: float, folder: Path, trace: list, warnings: list) -> str | None:
