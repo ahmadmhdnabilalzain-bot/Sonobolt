@@ -131,3 +131,23 @@ def test_a_score_plays_it_on_a_play_and_it_rings_on_after_its_beats(kind):
     assert np.abs(out[:start - 2000] - plain[:start - 2000]).max() < 1e-6
     added = out - plain
     assert np.abs(added[start:stop]).max() > 0.02 and np.abs(added[stop:stop + BAR // 4]).max() > 0.005
+
+
+def test_an_effect_on_a_scratch_is_heard_on_the_scratch_and_nowhere_else():
+    """Dry hand moves, an echo on the scratch alone: what the effect adds is the same with the decks playing or silent."""
+    songs = {"01": _tones(), "03": _burst_song()}
+
+    def render(plays: bool, fx: bool):
+        score = _score(moves=None if plays else {p: [[1, -60]] for p in ("drums", "bass", "voice", "melody")})
+        score["scratches"] = [{"at": 3, "song": "01", "part": "voice", "cue_bar": 1, "spec": {"pattern": "chirp", "beats": 4}}]
+        if fx:
+            score["scratches"][0]["fx"] = [{"kind": "delay.dub", "at": 3, "beats": 4, "time": 0.5, "level": 0}]
+        refused, _ = engine.sc.check(score, songs, RATE)
+        assert not refused, refused
+        return engine.render(score, songs, limit=False).audio
+
+    added_over_decks = render(True, True) - render(True, False)
+    added_alone = render(False, True) - render(False, False)
+    assert np.abs(added_alone[2 * BAR:3 * BAR]).max() > 0.005
+    assert np.abs(added_alone[3 * BAR:3 * BAR + BAR // 4]).max() > 0.001          # it rings on after the scratch
+    assert np.abs(added_over_decks - added_alone).max() < 1e-5

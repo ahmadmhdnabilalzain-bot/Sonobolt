@@ -197,7 +197,7 @@ class Delay(Device):
         return out
 
     def tail_silent(self):
-        return float(np.abs(self.ring).max()) < 1e-9
+        return float(np.abs(self.ring).max()) < 3e-5          # about -90 dB
 
 
 def _make(kind: str):
