@@ -142,8 +142,18 @@ class _Mix:
         return self.parts.get(deck["channel"], {}).get(part)
 
 
-def _kicks(x: np.ndarray, rate: int) -> np.ndarray:
-    return beat_layer._Drums(x.astype(np.float32), rate).onsets("kick")[0]
+def _floored(x: np.ndarray) -> np.ndarray:
+    """``x`` with noise at -240 dB. A silent channel is exact zeros, on which a recursive filter decays into denormal
+    numbers and runs tens of times slower."""
+    return x + np.random.default_rng(0).standard_normal(len(x)).astype(x.dtype) * 1e-12
+
+
+def _kicks(x: np.ndarray, rate: int, start: int = 0, end: int | None = None) -> np.ndarray:
+    """Kick onsets (frames of ``x``) from ``start`` to ``end``, with half a second more on each side for the filters."""
+    pad = rate // 2
+    lo, hi = max(start - pad, 0), len(x) if end is None else min(end + pad, len(x))
+    found = beat_layer._Drums(_floored(x[lo:hi].astype(np.float32)), rate).onsets("kick")[0] + lo
+    return found[(found >= start) & (found < (len(x) if end is None else end))]
 
 
 def check_grid(m: _Mix) -> Check:
@@ -181,8 +191,9 @@ def check_flam(m: _Mix) -> Check:
         return over
     worst, where = 0, None
     for a, b, lo, hi in over:
-        one, two = (m.once(("kicks", d["channel"]), lambda d=d: _kicks(m.part(d, "drums"), m.rate)) for d in (a, b))
-        one = one[(one >= m.frame(lo)) & (one < m.frame(hi))]
+        span = (m.frame(lo), m.frame(hi))
+        one, two = (m.once(("kicks", d["channel"], span), lambda d=d: _kicks(m.part(d, "drums"), m.rate, *span))
+                    for d in (a, b))
         if not len(one) or not len(two):
             continue
         apart = np.array([np.min(np.abs(two - k)) for k in one]) / m.rate * 1000
@@ -199,7 +210,7 @@ def _together(m: _Mix, over: list, part: str, under_db: float, band=None) -> tup
     """The longest stretch in seconds in which both decks of an overlap sound ``part``, and where it starts."""
     def levels(x):
         if band is not None:
-            x = sosfiltfilt(butter(4, band, "bandpass", fs=m.rate, output="sos"), x)
+            x = sosfiltfilt(butter(4, band, "bandpass", fs=m.rate, output="sos"), _floored(x))
         return _db(_blocks(x, size)).astype(np.float32)
 
     size = int(BLOCK_S * m.rate)
