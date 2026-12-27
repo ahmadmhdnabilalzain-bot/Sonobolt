@@ -1,6 +1,7 @@
 """Plays a score to a file, has the finished audio checked, and writes what the DJ reads next (DJAI-549, 556).
 
-``run(score, songs_dir, out)`` writes ``mix.wav`` (24-bit), ``mix.mp3`` (320 kbit/s, under the same true-peak ceiling once
+``run(score, songs_dir, out)`` writes ``mix.wav`` (24-bit), ``mix.flac``, ``mix.cue`` (where each play comes in; songs by
+number), ``mix.mp3`` (320 kbit/s, under the same true-peak ceiling once
 decoded), ``receipt.json`` (``docs/BOOTH-INTERFACE.md``) and
 ``next_question.txt``: the findings, every scratch's receipt and the sheets of the songs, as text, so that the score can be
 revised. ``songs_dir`` holds one folder per song number (``booth.deck``).
@@ -34,8 +35,9 @@ def _true_peak_db(x: np.ndarray) -> float:
 
 
 def write_audio(audio: np.ndarray, rate: int, out: Path) -> Check:
-    """``mix.wav`` and ``mix.mp3`` in ``out``; the check reads the decoded MP3's true peak against the ceiling."""
+    """``mix.wav``, ``mix.flac`` and ``mix.mp3`` in ``out``; the check reads the decoded MP3's true peak against the ceiling."""
     sf.write(str(out / "mix.wav"), audio, rate, subtype="PCM_24")
+    sf.write(str(out / "mix.flac"), audio, rate, subtype="PCM_24")
     ceiling, gain_db = engine.CEILING_DBTP, 0.0
     for attempt in range(MP3_TRIES):
         source, decoded = out / "mp3_source.wav", out / "mp3_decoded.wav"
@@ -51,6 +53,16 @@ def write_audio(audio: np.ndarray, rate: int, out: Path) -> Check:
     turned = f", turned down {-gain_db:.1f} dB for it" if gain_db else ""
     return Check("mp3_true_peak", peak <= ceiling, round(peak, 2), ceiling,
                  f"the MP3 peaks at {peak:.2f} dBTP once decoded{turned}")
+
+
+def cue_sheet(score: dict, rate: int) -> str:
+    """One track per play, at the time it comes in (minutes:seconds:75ths, as cue sheets count)."""
+    tempo = booth_score.tempo_map(score, rate)
+    lines = ['TITLE "mix"', 'FILE "mix.wav" WAVE']
+    for k, play in enumerate(sorted(score.get("plays", []), key=lambda p: p["at"]), 1):
+        n = int(booth_score.frame(tempo, play["at"]) / rate * 75)
+        lines += [f"  TRACK {k:02d} AUDIO", f'    TITLE "song {play["song"]}"', f"    INDEX 01 {n // 4500:02d}:{n // 75 % 60:02d}:{n % 75:02d}"]
+    return "\n".join(lines) + "\n"
 
 
 def load_songs(score: dict, songs_dir: Path) -> dict:
@@ -115,6 +127,7 @@ def run(score: dict, songs_dir: str | Path, out: str | Path) -> int:
     else:
         rendered = engine.render(score, songs, cache=out / "cache")
         mp3 = write_audio(rendered.audio, next(iter(songs.values())).rate, out)
+        (out / "mix.cue").write_text(cue_sheet(score, next(iter(songs.values())).rate), encoding="utf-8")
         receipt.update(did=score, differs=said, scratches=rendered.receipts,
                        version=hashlib.sha1(rendered.audio.tobytes()).hexdigest()[:12])
         checks = check_score.check_score(score, songs, rendered, cache=out / "cache")

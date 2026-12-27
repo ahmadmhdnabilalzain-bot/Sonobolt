@@ -87,7 +87,8 @@ def text(m: dict, sections: list[dict] = (), first: int = 1, last: int | None = 
     key = m["key"]
     rows = [f"SONG {m['no']}{' | ' + about if about else ''} | {m['bpm']:g} BPM | key {key.get('key', key.get('name', '?'))} "
             f"{key.get('camelot', '')} | {m['bars']} bars",
-            "sections: " + (", ".join(f"{s['label']} {s['start_bar'] + 1}-{s['end_bar']}" for s in sections) or "not known"),
+            "sections: " + (", ".join(f"{s['label']} {s['start_bar'] + 1}-{s['end_bar']}" + (f" ({s['camelot']})" if s.get("camelot") else "")
+                                  for s in sections) or "not known"),
             "bar | D B M V | voice | chord | dB"]
     for k in range(first - 1, min(last or m["bars"], m["bars"])):
         rows.append(f"{k + 1} | {' '.join(str(m['steps'][p][k]) for p in PARTS)} | {m['sung'][k]} | {m['chords'][k]} | {m['loud_db'][k]:g}")

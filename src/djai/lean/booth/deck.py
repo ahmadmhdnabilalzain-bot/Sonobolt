@@ -1,7 +1,7 @@
 """Puts a recording on a booth deck: the song folder ``song.load`` reads, made with the lean pipeline's own analysis
 (DJAI-556). The song is remade to one exact whole-number tempo (``one_tempo``), its stems levelled to the mix first.
 
-The folder holds ``song.json`` (no, bpm, beat0, bars, scale, key, sections, confidence), ``mix.npy`` and the four stems as
+The folder holds ``song.json`` (no, bpm, beat0, bars, scale, key, sections with their own key, confidence), ``mix.npy`` and the four stems as
 int16 (value x ``scale``) and ``sheet.json``, the numbers of the song sheet. No title or artist is written. The recording is
 only read.
 
@@ -24,6 +24,7 @@ from ..setplan import estimate_key
 from . import sheet, song as deck_song
 
 SCALE = 1.5 / 32767          # int16 with 3.5 dB of room over full scale: separated stems can exceed it
+MIN_KEY_S = 10.0             # a section shorter than this gets no key of its own: too little to estimate from
 
 
 def _int16(x: np.ndarray) -> tuple[np.ndarray, int]:
@@ -61,6 +62,10 @@ def make(recording: str | Path, stems_dir: str | Path, out: str | Path, no: str,
     found = estimate_key({k: song.stems[k] for k in ("bass", "other")}, song.rate)
     parts = [{"label": s["label"], "start_bar": int(s["start_bar"]), "end_bar": int(s["end_bar"]), "level": s.get("level")}
              for s in (song.report.get("song_map") or {}).get("sections") or []]
+    for part in parts:                                  # a song may change key: each section's own, on bass and melody
+        a, b = song.at(part["start_bar"]), song.at(part["end_bar"])
+        if b - a >= MIN_KEY_S * song.rate:
+            part["camelot"] = estimate_key({k: song.stems[k][a:b] for k in ("bass", "other")}, song.rate).get("camelot")
     record = {"no": no, "bpm": float(song.bpm), "beat0": int(song.beat0), "bars": int(song.bars), "scale": SCALE,
               "key": {k: found.get(k) for k in ("key", "camelot", "confidence")}, "sections": parts,
               "confidence": song.report.get("confidence"), "warnings": warnings + list(song.report.get("reasons") or []),

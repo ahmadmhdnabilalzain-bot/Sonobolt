@@ -49,6 +49,7 @@ def test_the_run_writes_a_24_bit_wav_and_a_320_mp3_whose_peak_stays_under_the_ce
     check = run.write_audio(loud, RATE, tmp_path)
     info = sf.info(str(tmp_path / "mix.wav"))
     assert info.subtype == "PCM_24" and info.frames == len(loud)
+    assert sf.info(str(tmp_path / "mix.flac")).frames == len(loud)
     seconds = sf.info(str(tmp_path / "mix.mp3")).duration
     assert (tmp_path / "mix.mp3").stat().st_size * 8 / seconds == pytest.approx(320_000, rel=0.05)
     assert check.passed and check.value <= engine.CEILING_DBTP and "turned down" in check.why
@@ -369,3 +370,26 @@ def test_width_closes_a_wide_sound_to_mono_and_autopan_moves_it_from_side_to_sid
 def test_a_colour_effect_that_cannot_be_played_is_refused_in_words(item, words):
     refused, _ = engine.sc.check(_score(colour=[item]), {"01": _tones()}, RATE)
     assert refused and words in refused[0]
+
+
+def test_wide_lifts_the_key_and_tempo_limits_and_says_so():
+    songs = {"01": _tones(bars=24)}
+    far = _score(tempo=((1, 150),), key=7)
+    assert engine.sc.check(far, songs, RATE)[0]
+    refused, said = engine.sc.check(_score(tempo=((1, 150),), key=7, wide=True), songs, RATE)
+    assert not refused and any("key move of 7" in s for s in said) and any("times its speed" in s for s in said)
+    voice = _render(_score(bars=4, key=7, wide=True, moves=VOICE_ONLY), songs)
+    assert _pitch(voice[BAR:2 * BAR]) == pytest.approx(1000 * 2 ** (7 / 12), rel=0.01)
+
+
+def test_the_run_writes_a_cue_sheet_by_song_number_and_a_flac():
+    score = {"bars": 8, "tempo": [[1, 120]], "plays": [{"id": "b", "song": "02", "at": 5}, {"id": "a", "song": "01", "at": 1}]}
+    cue = run.cue_sheet(score, RATE)
+    assert cue.index('"song 01"') < cue.index('"song 02"') and "INDEX 01 00:08:00" in cue
+
+
+def test_the_sheet_shows_each_sections_own_key():
+    m = {"no": "01", "bpm": 120, "bars": 8, "key": {"key": "A minor", "camelot": "8A"}, "steps": {p: [1] * 8 for p in
+         ("drums", "bass", "melody", "voice")}, "sung": ["...."] * 8, "chords": ["Am"] * 8, "loud_db": [-12] * 8}
+    text = sheet.text(m, [{"label": "hook", "start_bar": 0, "end_bar": 8, "camelot": "9A"}])
+    assert "hook 1-8 (9A)" in text
