@@ -37,7 +37,7 @@ from pathlib import Path
 import numpy as np
 from scipy.signal import resample_poly
 
-from . import SAMPLE_RATE, audio_io
+from . import SAMPLE_RATE, audio_io, owner_gate
 from .groove_types import BEATS, Check, Edit, Groove, Song
 
 N_BARS = 8  # the reference edits' usual intro length
@@ -1124,12 +1124,20 @@ def vocal_track(song: Song, groove: Groove, edit: Edit, trim_db: float) -> np.nd
     return out
 
 
-def listen_once(path: str, edit: Edit, ear_dir: Path, vocals: np.ndarray | None = None) -> dict:
+def listen_once(path: str, edit: Edit, ear_dir: Path, vocals: np.ndarray | None = None, blocked: str | None = None) -> dict:
     """``ear_audit.verify`` on the MP3, asked once: a listen is paid for. The listener promises never to raise, so an
-    exception from it, or its own "the audit itself failed", is a programming error, reported in ``internal_error``."""
+    exception from it, or its own "the audit itself failed", is a programming error, reported in ``internal_error``.
+    ``blocked``: why this audio may not be sent (``owner_gate``); what code measures is still measured."""
     try:
-        result = _module("ear_audit").verify(path, bpm=edit.bpm, intro_bars=edit.intro_bars, out_dir=ear_dir,
-                                             vocals=vocals)
+        ear, closed = _module("ear_audit"), {}
+        if blocked:
+            def refuse(*_args, **_kwargs):
+                raise ear.EarUnavailable(blocked)
+
+            closed = {"ask": refuse}
+        result = ear.verify(path, bpm=edit.bpm, intro_bars=edit.intro_bars, out_dir=ear_dir, vocals=vocals, **closed)
+        if blocked:
+            result = {**result, "switched_off": True}
         status, reason = result["status"], str(result.get("reason") or "")
     except Exception as exc:
         error = f"{type(exc).__name__}: {exc}"
@@ -1314,10 +1322,10 @@ def compare_edits(one: dict, two: dict) -> "Choice":  # noqa: F821
     return judge.choice(*_ask_ear(clips, judge.compare_question(edit.bpm, edit.intro_bars), judge.read_choice, tries=1))
 
 
-def choose_by_ear(best: dict, rebuild: Rebuilder, rep: dict, owner_heard: bool = False, hear_rebuilds: bool = False) -> dict:
-    """``decide.decide`` over this song's attempts; the decision goes to the trace and to ``rep["decision"]``. Without
-    ``owner_heard`` the pool is read and a plan written (words and measured facts only), and no audio is sent; without
-    ``hear_rebuilds`` no other version is sent (``owner_gate``)."""
+def choose_by_ear(best: dict, rebuild: Rebuilder, rep: dict, *, owner_heard: bool = False,
+                  hear_rebuilds: bool = False) -> dict:
+    """``decide.decide`` over this song's attempts; the decision goes to the trace and to ``rep["decision"]``. ``best`` is
+    the build the owner may have heard; audio goes out as ``owner_gate`` allows."""
     count = 0
 
     def make(action: str, current: dict) -> dict | None:
@@ -1330,18 +1338,16 @@ def choose_by_ear(best: dict, rebuild: Rebuilder, rep: dict, owner_heard: bool =
 
     judge = _module("decide")
 
-    gate = _module("owner_gate")
-
     def allowed(new_audio: bool) -> None:
-        if why := gate.refusal(owner_heard, new_audio=new_audio, hear_rebuilds=hear_rebuilds):
-            raise judge.NotHeard(why)
+        if blocked := owner_gate.refusal(owner_heard, new_audio=new_audio, hear_rebuilds=hear_rebuilds):
+            raise judge.NotHeard(blocked)
 
     def hear(version: dict):
-        allowed(version["label"] != best["label"])             # anything but the build he heard is a new render
+        allowed(version["edit"] is not best["edit"])
         return hear_edit(version)
 
     def compare(one: dict, two: dict):
-        allowed(True)
+        allowed(True)                       # one of the two is another version than the one built
         return compare_edits(one, two)
 
     genre = str(rebuild.song.report.get("genre", "")).strip().lower()     # the file's tag, when the pool knows that word
@@ -1376,8 +1382,12 @@ def rank(heard: dict) -> tuple:
 
 
 def listen_and_fix(best: dict, rebuild: Rebuilder, song_path: Path, work: Path, rep: dict, *, number: int | None,
-                   suffix: bool, listen: bool) -> tuple[dict, list]:
-    """Export and hear ``best``, rebuild on confirmed faults, and return ``(the attempt to deliver, all heard)``."""
+                   suffix: bool, listen: bool, built: Edit | None = None, owner_heard: bool = False,
+                   hear_rebuilds: bool = False) -> tuple[dict, list]:
+    """Export and hear ``best``, rebuild on confirmed faults, and return ``(the attempt to deliver, all heard)``. ``built``:
+    the edit the build first made (``best``'s when not given), which the owner may have heard; anything else is new audio,
+    and without ``hear_rebuilds`` nothing is rebuilt (``owner_gate``)."""
+    built = best["edit"] if built is None else built
     heard: list[dict] = []
     attempt, action = best, None
     for round_no in range(1, MAX_RELISTENS + 2):
@@ -1387,8 +1397,9 @@ def listen_and_fix(best: dict, rebuild: Rebuilder, song_path: Path, work: Path, 
                                                    song_audio=rebuild.song.mix)
             line.update(decision=out["name"], reason=f"true peak {out['true_peak_dbtp']} dBTP, trim {out['trim_db']} dB")
         with _stage(rep["trace"], f"ear:{attempt['label']}") as line:
+            blocked = owner_gate.refusal(owner_heard, new_audio=attempt["edit"] is not built, hear_rebuilds=hear_rebuilds)
             ear = (listen_once(out["path"], attempt["edit"], folder / "ear",
-                               vocal_track(rebuild.song, attempt["groove"], attempt["edit"], out["trim_db"])) if listen
+                               vocal_track(rebuild.song, attempt["groove"], attempt["edit"], out["trim_db"]), blocked) if listen
                    else {"status": "not_heard", "reason": "listening was switched off", "findings": [],
                          "switched_off": True})
             line.update(decision="internal_error" if ear.get("internal_error") else ear["status"],
@@ -1404,7 +1415,7 @@ def listen_and_fix(best: dict, rebuild: Rebuilder, song_path: Path, work: Path, 
         # what is delivered is judged on the MP3, not on the array before it
         attempt = {**attempt, "score": score(final)}
         heard.append({"attempt": attempt, "action": action, "out": out, "final": final, "ear": ear, "grid": measured})
-        if ear["status"] != "heard_faults" or round_no > MAX_RELISTENS:
+        if ear["status"] != "heard_faults" or round_no > MAX_RELISTENS or not hear_rebuilds:
             break
         step = rebuild.next(ear, attempt, round_no)
         if step is None:
@@ -1447,20 +1458,19 @@ def build_song(
     sections: bool = True,
     decide: bool = False,
     deck: bool = False,
+    review: bool | dict = False,
     owner_heard: bool = False,
     hear_rebuilds: bool = False,
-    review: bool | dict = False,
 ) -> dict:
     """``song_path`` + stems -> ``NN - Artist - Title.mp3`` and ``<stem>_qa.json`` in ``out_dir``. ``beats``:
     ``(beats_s, downbeats_s)`` to skip the tracker. ``debug``: each stage's audio as WAV in ``<stem>_debug/``.
     ``sections``: run ``song_map`` (it transcribes the vocal stem and sends title, artist and length to LRCLIB).
     ``decide``: let the ear choose between versions first (``decide.py``; off: not yet measured on whole builds). The report
     then also says ``deliver``: "ok", "ok_with_note" or "hold", with ``deliver_reason`` (``deliverable``).
-    ``owner_heard``: the owner has heard this build, so ``decide`` may send its audio; ``hear_rebuilds``: other
-    versions may be sent too (``owner_gate``, DJAI-476).
+    ``owner_heard``, ``hear_rebuilds``: what may be sent to a listening model (``owner_gate``, DJAI-476). Without them no
+    audio leaves and the ear says "not heard: waiting for the owner".
     ``review``: a second role hears the version and may ask for another (``reviewer.py``; off: nothing of it is
-    measured). A dict is handed to ``reviewer.review_intro`` (``owner_heard``, without which nothing is sent, and
-    ``references``). Its account is ``rep["review"]``.
+    measured). A dict is handed to ``reviewer.review_intro`` (``references``). Its account is ``rep["review"]``.
     ``deck``: also save the song as a deck for the mixer (``groove_deck.save``) in ``<stem>_deck/``, named in ``rep["deck"]``.
     ``listen``: have ``ear_audit`` hear the MP3 (it has its own switch for whether anything may be sent).
     ``status``: ``ok`` (every check passed on the MP3 and the ear heard no fault), ``ok_with_issues`` (file written,
@@ -1493,8 +1503,7 @@ def build_song(
             sections,
             decide,
             deck,
-            owner_heard,
-            hear_rebuilds,
+            {"owner_heard": owner_heard, "hear_rebuilds": hear_rebuilds},
             review,
         )
     except (
@@ -1529,8 +1538,7 @@ def _build(
     sections: bool,
     decide: bool,
     deck: bool,
-    owner_heard: bool,
-    hear_rebuilds: bool,
+    gate: dict,
     review: bool | dict,
 ) -> None:
     trace, warnings = rep["trace"], rep["warnings"]
@@ -1580,11 +1588,13 @@ def _build(
     seed = zlib.crc32(song_path.stem.encode())
     best, tried, loop = best_edit(song, trace, n_bars=n_bars, seed=seed, debug=debug_dir)
     rebuild = Rebuilder(song, loop, tried, trace, seed, debug_dir)
+    built = best["edit"]                                 # what the owner may have heard: anything else is new audio
     if decide:
-        best = choose_by_ear(best, rebuild, rep, owner_heard, hear_rebuilds)
+        best = choose_by_ear(best, rebuild, rep, **gate)
     if review:
-        best = _module("reviewer").review_intro(best, rebuild, rep, **(review if isinstance(review, dict) else {}))
-    chosen, heard = listen_and_fix(best, rebuild, song_path, work, rep, number=number, suffix=suffix, listen=listen)
+        best = _module("reviewer").review_intro(best, rebuild, rep, **gate, **(review if isinstance(review, dict) else {}))
+    chosen, heard = listen_and_fix(best, rebuild, song_path, work, rep, number=number, suffix=suffix, listen=listen,
+                                   built=built, **gate)
     attempt, out, ear = chosen["attempt"], chosen["out"], chosen["ear"]
     final = [*chosen["final"], drift]
     laid = attempt["laid"]
@@ -1659,7 +1669,7 @@ def _build(
     rep["status"] = "ok_with_issues" if failed else "ok"
     rep["reason"] = "; ".join(failed) or None
     if decide or review:
-        rep["deliver"], rep["deliver_reason"] = deliverable(rep["status"], rep["reason"] or (WAITING if decide and not owner_heard else None), unmet)
+        rep["deliver"], rep["deliver_reason"] = deliverable(rep["status"], rep["reason"] or (WAITING if decide and not gate.get("owner_heard") else None), unmet)
     missing = song.report.get("words_missing")
     if missing:                                          # the file is written, but it is not a normal build
         rep.update(status="needs_words", reason="; ".join([missing, *failed]), deliver="hold", deliver_reason=missing)

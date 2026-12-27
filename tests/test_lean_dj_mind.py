@@ -278,6 +278,8 @@ def _think(pair, hear, **kw):
     decks = [pair[0], pair[0], pair[1]]
     f = facts(clash=60.0)
     kw.setdefault("regular_only", False)
+    kw.setdefault("owner_heard", True)          # synthetic decks and a fake ear; closed is in test_lean_owner_gate
+    kw.setdefault("hear_rebuilds", True)
     kw.setdefault("plan", _plan(f, rules.decide(f, rules.SetState(total_joins=2)).technique))
     return M.think(decks, hear=hear, clip=lambda a, b, shape, **k: np.zeros(RATE, np.float32), rate=RATE, **kw)
 
@@ -523,7 +525,8 @@ def test_in_the_default_mode_the_whole_list_is_offered_and_the_mix_report_record
     real = M.think
     monkeypatch.setattr(M, "think", lambda decks, **kw: real(decks, hear=hear, rate=RATE, clip=lambda a, b, s, **k:
                                                              np.zeros(RATE, np.float32), plan=_plan(facts(), "long_blend"),
-                                                             allowed=kw["allowed"], regular_only=kw["regular_only"]))
+                                                             allowed=kw["allowed"], regular_only=kw["regular_only"],
+                                                             owner_heard=True, hear_rebuilds=True))
     monkeypatch.setattr(M, "mixer_would", lambda decks, rate, overlap: [("regular", 8)] * (len(decks) - 1))
     monkeypatch.setattr(cli, "build_deck", lambda s, *a, **k: (replace(pair[0], name=Path(s).stem, info=dict(pair[0].info)), {}))
     monkeypatch.setattr(cli, "song_versions", lambda r: {})

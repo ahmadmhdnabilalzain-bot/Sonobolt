@@ -251,7 +251,7 @@ def test_a_refused_build_is_held_and_says_nothing_of_it_without_the_flag(tmp_pat
     assert "deliver" not in groove_build.build_song(song, tmp_path, tmp_path / "out")
 
 
-@pytest.mark.parametrize("extra, passed", [([], {}), (["--decide"], {"decide": True}), (["--owner-heard"], {}),
+@pytest.mark.parametrize("extra, passed", [([], {}), (["--decide"], {"decide": True}), (["--owner-heard"], {"owner_heard": True}),
                                            (["--decide", "--owner-heard"], {"decide": True, "owner_heard": True})])
 def test_intros_passes_the_switch_on_only_when_asked(tmp_path, monkeypatch, extra, passed):
     seen = []
