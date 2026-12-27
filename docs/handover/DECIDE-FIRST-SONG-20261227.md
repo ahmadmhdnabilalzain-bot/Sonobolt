@@ -11,6 +11,10 @@ product switch: empty catalogue, no entry found or opened, and the model was sti
 vocabulary (problem kinds) and the action descriptions stayed in B. No prompt held anything the owner said of the song.
 79 BPM, 8-bar intro. Requests were counted at the connection: **8 in all**, all answered, none retried.
 
+**Pool used:** the one on this branch at the run (`eea5cfc`), unchanged from `a02f4c2`: 141 intro entries, none written after DJAI-528.
+The final pool (`b812744`) was not merged here; it holds an entry from DJAI-528, so a later run with it would carry a hint from
+the owner about this song. A fair exam on song 51 uses the pool as of `a02f4c2`.
+
 ## Per run
 
 | Run | Knowledge | First listen | Worst problem | Then | Requests | Minutes |
