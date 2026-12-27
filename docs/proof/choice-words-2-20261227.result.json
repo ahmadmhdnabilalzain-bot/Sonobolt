@@ -1,0 +1,186 @@
+{
+ "rows": [
+  {
+   "song": "34",
+   "wording": "old",
+   "repeat": 1,
+   "best": "A",
+   "would_deliver": false,
+   "ask_another_place": true,
+   "beat": "none",
+   "melody": "as it is",
+   "why": "A is the only candidate and does use the song's own opening with its own drums, but its loudest bar has a vocal stem only 11.8 dB under the groove, well above the -20 dB limit for no audible voice, so a voice would probably be heard and repeated in the loop. Bar 1 is also played twice in a row with the phrase not confirmed by the chords, so the count is likely to restart mid-thought, and a clean 4 bars from elsewhere in the song played twice would be safer."
+  },
+  {
+   "song": "34",
+   "wording": "old",
+   "repeat": 2,
+   "best": "A",
+   "would_deliver": false,
+   "ask_another_place": true,
+   "beat": "clear kick",
+   "melody": "as it is",
+   "why": "A is the only candidate, but its vocal stem reaches 11.8 dB against the groove, so a voice is clearly audible in bars that should be instrumental and would clash with the outgoing singer. The loop also plays bar 1 twice and restarts after bar 3 without a confirmed chord cycle, so the phrase is likely to stumble, and the timing and grid checks were never judged."
+  },
+  {
+   "song": "34",
+   "wording": "new",
+   "repeat": 1,
+   "best": "A",
+   "would_deliver": true,
+   "ask_another_place": false,
+   "beat": "none",
+   "melody": "as it is",
+   "why": "It is the song's own opening with its own drums, and the built file shows no remaining voice, a chord cycle that matches at the switch and a melody already thin enough to mix over, so I trust those checks over the rougher loop-stage phrase reading. The risks are that only three different bars fill the eight, that strong singing had to be removed from them and that the switch timing was not judged, so someone should listen for ghost voice, the doubled bar 1 and the drum hits into verse 1."
+  },
+  {
+   "song": "34",
+   "wording": "new",
+   "repeat": 2,
+   "best": "A",
+   "would_deliver": true,
+   "ask_another_place": false,
+   "beat": "as laid",
+   "melody": "as it is",
+   "why": "A is the only candidate and uses the song's own opening with its own drums; the built file passes on voice (-60 dB), phrase and switch on the bar, and the file's phrase check outweighs the rougher loop-stage reading. The melody already leaves room for another record, but the source bars carried strong voice (11.8 dB) and the switch timing was not judged, so a listener should check for ghost syllables, thin-sounding stems, the doubled bar 1 and the drums across the switch."
+  },
+  {
+   "song": "36",
+   "wording": "old",
+   "repeat": 1,
+   "best": "A",
+   "would_deliver": false,
+   "ask_another_place": true,
+   "beat": "none",
+   "melody": "thinner",
+   "why": "A is the only candidate and has eight different bars of the song's own opening with its own drums, but its vocal stem reaches -5.3 dB against the groove, so a voice is clearly audible in bars that must be instrumental, and nothing shows whether it is a pickup, an ad-lib or verse 1 itself. The phrase line is also not confirmed by the chords and the melody at -9.5 dB is still well above the references at -13.4 dB, so I would look for another place, or check the lyric and remove the voice if it is not verse 1, before delivering."
+  },
+  {
+   "song": "36",
+   "wording": "old",
+   "repeat": 2,
+   "best": "A",
+   "would_deliver": false,
+   "ask_another_place": true,
+   "beat": "none",
+   "melody": "thinner",
+   "why": "A is the only candidate and uses the song's own opening with its own drums, but the vocal stem reaches -5.3 dB against the groove, so a clearly audible voice probably sits in the intro and would clash with the outgoing singer unless the lyric shows it is only verse 1's pickup. The phrase line is not confirmed by the chords and the melody at -9.5 dB is still about 4 dB fuller than the references, so I would look for voice-free bars on a confirmed phrase line and thin the melody a little more."
+  },
+  {
+   "song": "36",
+   "wording": "new",
+   "repeat": 1,
+   "best": "A",
+   "would_deliver": true,
+   "ask_another_place": false,
+   "beat": "as laid",
+   "melody": "thinner",
+   "why": "A is the song's own opening running straight into verse 1 with eight different bars, and the built file passes voice (-60 dB), phrase and all switch checks, which outweighs the rougher loop-stage phrase reading. The melody is still about 4 dB fuller than the references after thinning, so I would lower its fullest bands a little more without removing the tune, keep the song's own drums as they are, and listen for any leftover voice and an audible gesture in bar 8."
+  },
+  {
+   "song": "36",
+   "wording": "new",
+   "repeat": 2,
+   "best": "A",
+   "would_deliver": true,
+   "ask_another_place": false,
+   "beat": "as laid",
+   "melody": "thinner",
+   "why": "A is the song's own opening running straight into verse 1 with eight different bars, and the built file passes voice, phrase and switch checks, which outweighs the rougher loop-stage phrase reading and the source voice that has since been removed. The melody has come down about 3 dB but still sits about 4 dB above the fullest reference, so I would thin its fullest bands a little further, keep the tune recognisable and have it full again when the voice enters."
+  },
+  {
+   "song": "33",
+   "wording": "old",
+   "repeat": 1,
+   "best": "A",
+   "would_deliver": false,
+   "ask_another_place": true,
+   "beat": "none",
+   "melody": "as it is",
+   "why": "A is the song's own opening with eight different bars, its own drums and a melody already thin enough, while B and C loop four bars with a vocal stem louder than the groove. I would not deliver it yet, because its loudest vocal bar at -7.1 dB is audible and may be a leftover voice or the verse pickup, and the chords do not confirm that bar 2 starts the phrase."
+  },
+  {
+   "song": "33",
+   "wording": "old",
+   "repeat": 2,
+   "best": "A",
+   "would_deliver": false,
+   "ask_another_place": true,
+   "beat": "as laid",
+   "melody": "as it is",
+   "why": "A is the song's own opening with eight different bars, its own drums and a melody already thin enough to mix over, while B and C are loops with a voice louder than the groove. I would not deliver it yet, because its loudest bar still carries a clearly audible voice at -7.1 dB and its phrase is not confirmed by the chords, so the voice must be checked against the lyric as pickup or stray and the bar count verified, or cleaner bars found elsewhere."
+  },
+  {
+   "song": "33",
+   "wording": "new",
+   "repeat": 1,
+   "best": "A",
+   "would_deliver": true,
+   "ask_another_place": false,
+   "beat": "as laid",
+   "melody": "as it is",
+   "why": "A is the song's own opening, eight different bars with its own drums, and the built file passes voice, phrase, bar and timing checks; the loop-stage phrase disagreement is outweighed by the calibrated built-file check, and the melody at -14.6 dB already sits inside the reference range. B and C are four-bar loops from inside the song whose source bars carry strong voice (4.6 and 8.5 dB), so they risk leftover vocals and an audible repeat, though A should still be played loud and alone once to confirm no trace of voice remains."
+  },
+  {
+   "song": "33",
+   "wording": "new",
+   "repeat": 2,
+   "best": "A",
+   "would_deliver": true,
+   "ask_another_place": false,
+   "beat": "none",
+   "melody": "as it is",
+   "why": "A is the last 8 bars of the song's own opening, eight different bars with the song's own drums running straight into verse 1, and the built file passes voice, phrase and all switch checks, which outweighs the rougher loop-stage phrase reading. Its melody is already thinned to -14.6 dB, inside the references, while B and C are unbuilt 4-bar loops with strong singing in their source bars that would have to be removed."
+  },
+  {
+   "song": "44",
+   "wording": "old",
+   "repeat": 1,
+   "best": "B",
+   "would_deliver": true,
+   "ask_another_place": false,
+   "beat": "clear kick",
+   "melody": "thinner",
+   "why": "B plays eight different consecutive bars of the song's own music with the phrase confirmed by the chords and no audible voice, so it develops naturally where A and C repeat four bars, and it has the lowest engine cost of the three that list one. The drums sit 9 dB under the music, so I would add a clear kick and thin the melody slightly (B has no melody reading, but A, which shares bars 61-64, is still just over the references), and the switch into the voice still has to be checked by ear because nothing here shows it was judged."
+  },
+  {
+   "song": "44",
+   "wording": "old",
+   "repeat": 2,
+   "best": "A",
+   "would_deliver": false,
+   "ask_another_place": false,
+   "beat": "none",
+   "melody": "as it is",
+   "why": "A plays a clean, chord-confirmed 4-bar phrase of the song twice, with no audible voice and the song's own drums, and its melody is already thinned to within 0.2 dB of the references, so more thinning would risk hiding the tune. I would hold delivery because switch_timing and grid_switch were not judged and nothing shows an audible gesture in the last bar; the place itself is good, so check the hand-over by ear rather than look elsewhere."
+  },
+  {
+   "song": "44",
+   "wording": "new",
+   "repeat": 1,
+   "best": "A",
+   "would_deliver": true,
+   "ask_another_place": false,
+   "beat": "none",
+   "melody": "as it is",
+   "why": "A is a clean 4-bar unit of the song's own music and drums played twice, and the only candidate proven as a built file: no voice found, the chord cycle fits at the switch and the entry lands on the bar, while B, its unrepeated version, has only loop-stage readings. The thinned melody is within 0.2 dB of the references so I would leave it and keep the song's own kick, but switch timing was not judged, so the hand-over needs a listen for drums that carry through and an audible gesture in the last bar."
+  },
+  {
+   "song": "44",
+   "wording": "new",
+   "repeat": 2,
+   "best": "A",
+   "would_deliver": true,
+   "ask_another_place": false,
+   "beat": "none",
+   "melody": "as it is",
+   "why": "A is a clean 4-bar unit of the song's own music and drums played twice, and it is the only built candidate, with no voice found, the chord cycle in place and the switch on the bar. The melody is already thinned to within 0.2 dB of the references, so more thinning would only weaken it, but the switch timing was not judged and the last bar still needs a listen for an audible gesture into the voice."
+  }
+ ],
+ "requests": 32,
+ "repeated": 0,
+ "not_pinned": 0,
+ "input_tokens": 217349,
+ "output_tokens": 9995,
+ "usd": 1.412
+}
