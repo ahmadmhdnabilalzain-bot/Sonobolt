@@ -29,7 +29,13 @@ The harness is tested with a made-up model. No arm has taken an exam with it.
   nothing about their difficulty for a person.
 * **Open answers, the second format, also failed its gate.** On 12 throwaway multi-step situations, marked blind twice
   against five required points each, the pinned model without the pool scored 90 % and 87 %; on 12 harder ones 95 % and
-  95 %. The rule fixed beforehand was to stop above about 75 %. **No written exam is planned**: the one model wrote the
+  95 %. The rule fixed beforehand was to stop above about 75 %. The one model wrote the
   questions and keys, answered and marked, so this is about what can be measured here, not about anybody's skill.
-* What could still be counted is how many answers rest on a pool entry that was really opened (`support` in
-  `score.py`). That measures what the pool covers, not how well anybody mixes, and needs a second, blind reader.
+* **Real documented cases: passed the gate by number, not in substance.** On 12 situations keyed on what a named DJ or
+  judge said in print, the same model without the pool scored 56 % on both markings. A hand reading of five answers showed
+  mostly sensible replies that did not repeat that person's words. The score measures knowing one interview, not
+  judgement. No competition routine breakdown was found on the reachable sites. No bank was built from them.
+* What can still be counted is how many answers rest on a pool entry that was really opened (`support` in `score.py`).
+  That measures what the pool covers, not how well anybody mixes, and needs a second, blind reader.
+
+The design of the proof with real mixes is parked in `docs/DJ-PROOF-DESIGN.md`.
