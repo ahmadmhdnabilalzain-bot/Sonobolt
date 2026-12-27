@@ -112,3 +112,19 @@ def test_a_song_far_from_the_tempo_is_refused_and_a_bit_far_is_said(songs):
     assert "times its speed" in sc.check(s, songs)[0][0]
     s["tempo"] = [[1, 132]]
     assert sc.check(s, songs)[0] == [] and "voices may" in sc.check(s, songs)[1][0]
+
+
+def test_the_sheet_says_where_the_voice_and_the_drums_are(songs):
+    from djai.lean.booth import sheet
+
+    song = songs["01"]
+    voice = song.audio["vocals"].copy()
+    a, b = int(song.at(3)), int(song.at(5.5))
+    voice[:a] = 0
+    voice[b:] = 0
+    made = DeckSong("09", song.bpm, 0, song.bars, {**song.audio, "vocals": voice})
+    m = sheet.measure(made)
+    assert m["sung"][1] == "...." and m["sung"][2] == "xxxx" and m["sung"][4] == "xx.." and m["sung"][6] == "...."
+    assert m["steps"]["voice"][8] == 0 and m["steps"]["drums"][8] >= 8
+    text = sheet.text(m, [{"label": "verse", "start_bar": 2, "end_bar": 5}], 3, 5)
+    assert "verse 3-5" in text and text.splitlines()[-1].startswith("5 |")
