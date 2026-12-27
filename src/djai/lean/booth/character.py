@@ -240,7 +240,7 @@ def _line(r: dict, pair: tuple[list[str], list[str]], shown: frozenset) -> str:
     first, second = [], []
     if "energy" in shown:
         inside = ", ".join(f"{s['label']} {s['start_bar']}: {s['energy']}" for s in r["sections"] if s["energy"] is not None)
-        first.append(f"energy {r['energy']}" + (f" ({inside})" if inside else ""))
+        first.append(f"energy (rough) {r['energy']}" + (f" ({inside})" if inside else ""))
     if "brightness" in shown:
         first.append(f"brightness {r['brightness']}")
     if "genre" in shown:
@@ -266,7 +266,7 @@ def _line(r: dict, pair: tuple[list[str], list[str]], shown: frozenset) -> str:
 
 def lines(records: list[dict], shown: frozenset = SHOWN) -> str:
     pairs = alike(records)
-    scales = [w for k, w in (("energy", "energy 0-100 (section and its first bar: energy)"),
+    scales = [w for k, w in (("energy", "energy (rough) 0-100 (section and its first bar: energy)"),
                              ("brightness", "brightness 0 dark to 100 bright")) if k in shown]
     head = "CHARACTER OF THE SONGS (measured from the audio; estimates" + (": " + ", ".join(scales) if scales else "") + ")"
     return "\n".join([head, *(_line(r, pairs.get(r["no"], ([], [])), shown) for r in records)])
