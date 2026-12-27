@@ -69,6 +69,12 @@ def _mono(x: np.ndarray) -> np.ndarray:
     return x.mean(axis=1) if x.ndim == 2 else x
 
 
+def _floored(x: np.ndarray) -> np.ndarray:
+    """``x`` over a noise floor at -240 dB. In digital silence a filter's tail falls to denormal numbers, which are about
+    40 times slower to work with, and a deck is silent for most of a mix."""
+    return x + (1e-12 * np.random.default_rng(0).standard_normal(len(x))).astype(x.dtype)
+
+
 def _blocks(x: np.ndarray, size: int) -> np.ndarray:
     """Mean power of ``x`` in blocks of ``size`` frames."""
     n = len(x) // size
@@ -91,7 +97,7 @@ class _Mix:
     """The finished audio, the plan's places and the decks' parts."""
 
     def __init__(self, mix: np.ndarray, rate: int, plan: dict, channels: dict | None):
-        self.x, self.mono, self.rate = mix, _mono(mix).astype(np.float64), rate
+        self.x, self.mono, self.rate = mix, _floored(_mono(mix).astype(np.float64)), rate
         lines = [int(v) for v in plan["bars"]]
         if len(lines) < 2 or any(b <= a for a, b in zip(lines, lines[1:])):
             raise ValueError("the plan needs at least two bar lines, rising")
@@ -109,7 +115,7 @@ class _Mix:
             name, part = key.rsplit(".", 1)
             if len(audio) != len(mix):
                 raise ValueError(f"channel {key} is not as long as the mix")
-            self.parts.setdefault(name, {})[part] = _mono(audio).astype(np.float32)      # a long mix has many parts
+            self.parts.setdefault(name, {})[part] = _floored(_mono(audio).astype(np.float32))      # a long mix has many parts
 
     def once(self, key: tuple, make):
         """``make()``, worked out once: a channel is read by many overlaps."""
