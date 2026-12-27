@@ -610,3 +610,4 @@ Includes track analysis.
 - [ ] DJAI-543 Owner, 27 Dec: closed-book exam, nothing but the knowledge pool, no internet.
 - [ ] DJAI-544 Owner, 27 Dec: the exam is at the level of an international DJ championship winner, not about our own rules.
 - [ ] DJAI-545 Owner, 27 Dec: do not rely only on the files he shared; wide research of our own.
+- [ ] DJAI-546 Owner, 27 Dec: his own verdicts are not the answer key; judge the agent on his reasons.
