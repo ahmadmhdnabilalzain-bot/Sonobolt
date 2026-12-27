@@ -100,14 +100,16 @@ def _cut(song: DeckSong, part: str, play: dict, at: float, n: float, tempo: Temp
     keep = [0] + [k for k in range(1, len(speed)) if abs(speed[k] - speed[k - 1]) > 2e-4] + [len(speed)]
     out, src = out[keep], src[keep]
     edge = int(EDGE_S * rate)
-    lead = edge * (src[1] - src[0]) / (out[1] - out[0])
-    a, b = np.rint(src).astype(int), out.copy()
-    a[0] -= int(round(lead))
-    lens = np.diff(b)
-    lens[0] += edge
-    key = float(play.get("key") or 0) * (part != "drums")
     rev = bool(play.get("reverse"))
-    name = hashlib.sha1(repr((song.no, part, a.tolist(), lens.tolist(), key, rev, stretch.VARISPEED_MAX, KEYLOCK.get(part), 3)).encode()).hexdigest()
+    a, b = np.rint(src).astype(int), out.copy()
+    lens = np.diff(b)
+    # the extra ``edge`` of audio lies before the start of the pass; a reversed pass is flipped, so it takes it after its end
+    end = -1 if rev else 0
+    extra = int(round(edge * (src[end] - src[end - 1 if rev else 1]) / (out[end] - out[end - 1 if rev else 1])))
+    a[end] += extra if rev else -extra
+    lens[end] += edge
+    key = float(play.get("key") or 0) * (part != "drums")
+    name = hashlib.sha1(repr((song.no, part, a.tolist(), lens.tolist(), key, rev, stretch.VARISPEED_MAX, KEYLOCK.get(part), 4)).encode()).hexdigest()
 
     def make() -> np.ndarray:
         path = cache / f"{name}.npy" if cache else None
