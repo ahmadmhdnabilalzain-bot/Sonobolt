@@ -117,20 +117,20 @@ def build(paths: list[Path], seed: int, out: Path, downbeats_of, load) -> list[d
     plan = [(kind, bad) for kind in KINDS for bad in (True, False) for _ in range(PER_SIDE)]
     rng.shuffle(plan)
     picks = excerpts(songs, len(plan), rng)
-    out.mkdir(parents=True, exist_ok=True)
+    (out / "twins").mkdir(parents=True, exist_ok=True)      # each faulty file without its fault: for checks, not ears
     rows = []
     for n, ((kind, bad), (song, first, bar)) in enumerate(zip(plan, picks), 1):
         audio, down = songs[song]
         a = int(down[first] * RATE)
         x = audio[a:a + BARS * bar].astype(np.float64)
-        row = {"name": f"K{n:02d}", "kind": kind, "faulty": bad, "song": song}
+        row = {"name": f"K{n:02d}", "kind": kind, "faulty": bad, "song": song, "start": a, "bar_frames": bar}
         if kind in BANDS:
-            y = boost(x, BANDS[kind]) if bad else x
+            y, clean = boost(x, BANDS[kind]) if bad else x, x
             row["measured_db"] = round(band_db(y, BANDS[kind]) - band_db(x, BANDS[kind]), 1)
         elif kind == "robot_voice":
             voice, rest = separate(x)
             new = robot(voice) if bad else voice
-            y = new + rest
+            y, clean = new + rest, voice + rest
             row["voice_share"] = round(float(np.sqrt(np.mean(voice ** 2) / max(np.mean(x ** 2), 1e-12))), 2)
             row["voice_likeness"] = round(float(np.corrcoef(voice.ravel(), new.ravel())[0, 1]), 2)
         else:                                            # a join in the middle: skip four bars on, as an edit would
@@ -144,6 +144,8 @@ def build(paths: list[Path], seed: int, out: Path, downbeats_of, load) -> list[d
             part = slice(half, half + bar)
             row["changed"] = round(float(np.mean(np.abs(y[part] - clean[part])) / max(np.mean(np.abs(clean[part])), 1e-9)), 2)
         sf.write(out / f"{row['name']}.wav", level(y), RATE, subtype="PCM_16")
+        if bad:
+            sf.write(out / "twins" / f"{row['name']}.wav", level(clean), RATE, subtype="PCM_16")
         rows.append(row)
     (out / "truth.json").write_text(json.dumps(rows, indent=1))
     return rows
