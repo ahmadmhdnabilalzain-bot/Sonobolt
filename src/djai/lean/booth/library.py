@@ -13,7 +13,7 @@ from pathlib import Path
 
 from ..setplan import KEY_SURE_MARGIN, camelot_distance
 from . import sections as section_file
-from . import sheet, song as deck_song
+from . import pairs, sheet, song as deck_song
 
 TEMPO_NEAR = 0.06        # within 6 % counts as the same tempo, directly or at half or double time
 BUSY_DRUMS = 6           # a bar counts as "with drums" from this sheet step
@@ -69,6 +69,7 @@ def marks_of(folder: Path, record: dict, rate: int) -> list[dict]:
 
 def rows(songs_dir: str | Path) -> list[dict]:
     out = []
+    voices = pairs.over(songs_dir)
     for folder in sorted(p for p in Path(songs_dir).iterdir() if (p / "song.json").is_file()):
         record, measured = _json(folder / "song.json"), _json(folder / "sheet.json")
         song = deck_song.load(folder)                       # the arrays are only mapped, not read
@@ -81,6 +82,7 @@ def rows(songs_dir: str | Path) -> list[dict]:
             "drums": None if not drums else round(100 * sum(v >= BUSY_DRUMS for v in drums) / len(drums)),
             "confidence": record.get("confidence"), "beat0": song.beat0 / song.rate, "warnings": found.get("warnings") or [],
             "marks": marks_of(folder, record, song.rate),
+            "points": pairs.points(record, measured, found["sections"]), "over": voices.get(folder.name) or [],
             "sections": [{"label": s["label"], "number": s.get("number"), "start_bar": s["start_bar"], "end_bar": s["end_bar"],
                           "certainty": s.get("certainty"), "camelot": s.get("camelot"), "unmatched": s.get("unmatched", False),
                           "lines": [{"text": x["text"], "at": x["start_s"], "from": x.get("from")} for x in s["lines"]]}
@@ -122,7 +124,18 @@ def text(listed: list[dict], now: tuple[dict, str | None, float] | None = None) 
                 f"grid {r['confidence'] if r['confidence'] is not None else 'not known'}"]
         if now and r["no"] != now[0]["no"]:
             line.append("goes: " + (" and ".join(goes(r, now[1], now[2])) or "no"))
+        if r["points"]["in"] or r["points"]["out"]:
+            line.append(f"come in at bar {', '.join(map(str, r['points']['in'])) or '-'}; "
+                        f"go out from bar {', '.join(map(str, r['points']['out'])) or '-'}")
         out.append("  " + " | ".join(line))
+    if any(r["over"] for r in listed):
+        out += ["", "VOICE OVER ANOTHER SONG'S MUSIC, best first (a heuristic 0 to 1 from the notes of the parts, not a promise; "
+                "rehearse before you use one). \"A from bar 17 over B from bar 9\": play A's voice alone from its bar 17 with B's "
+                "drums, bass and melody from its bar 9, and put \"key\" on A:"]
+        for r in listed:
+            for m in r["over"]:
+                out.append(f"  {r['no']} from bar {m['bar']} over {m['over']} from bar {m['on']}, {m['bars']} bars, "
+                           f"key {m['key']:+d} on {r['no']}, score {m['score']:.2f}")
     return "\n".join(out)
 
 
