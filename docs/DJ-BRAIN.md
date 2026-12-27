@@ -55,7 +55,7 @@ DJ's night is made, do not.
 | Gets | facts, options, `knowledge.brief` | the audio, the measured facts, `knowledge.review_brief`: what to listen for, the owner's accepted and rejected cases |
 | Does not get | the reviewer's wording before he has decided | the DJ's reasons or choice, or which version is new, before his first verdict |
 | May | answer each point with a fix or a reason | ask for a fix, at most two rounds |
-| May not | approve his own work alone | block by a lone opinion |
+| May not | approve his own work alone | block by a lone opinion (the owner's test songs: see below, DJAI-536) |
 
 Both stand under the measured checks: neither can pass a file that fails a hard one, and neither can fail one on level (DJAI-499).
 
@@ -75,6 +75,18 @@ always compares, and an opinion is a request for another version, not a verdict.
 | Checks pass, a fault was named and a new version won in both orders | `ok`, the new version |
 | Checks pass, a fault was named, no version did better, or the two do not agree after two rounds | `ok_with_note`: the version with the better checks goes out, the first one on a tie; both views are written down |
 | The reviewer could not hear it | `ok_with_note`, "not reviewed" |
+
+**The owner's test songs (DJAI-535, 536: he no longer listens).** The last two rows do not apply to them; customers'
+songs keep the table as it is. The reviewer hears the chosen version and the runner-up of the same song, blind, in both
+orders, and says of each whether he would play it at a paid event.
+
+| Case | Result |
+|---|---|
+| The runner-up is not preferred in both orders, no fault is named on the chosen one in both, and not "no" to it in both | "chosen by the agent": `ok`, or `ok_with_note` for what one order saw |
+| Disputed, and the runner-up has none of those marks | the DJ yields to the runner-up |
+| Disputed otherwise | the DJ builds a third version; still disputed after two rounds: `hold`, both views written down |
+| Only one version passes the checks, also after the DJ is asked for another place | `hold`, "nothing to compare" |
+| Not heard, or the song's 12 requests are spent | `hold`, "unsettled: not reviewed" or "budget" |
 
 ## Build spec: the reviewer
 
