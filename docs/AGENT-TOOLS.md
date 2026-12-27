@@ -1,0 +1,175 @@
+# What the DJ agent needs to carry out its knowledge (DJAI-550)
+
+Study and design only; nothing here is built. Pool read: `claude/dj-senior-20261227` at a993e1d (351 entries, 292 of them craft, 41
+worked examples). Method: one reader gave each entry one control, the main one its "do" needs. Limits: nobody else has checked
+the sorting (DJAI-549 asks for that), an entry that needs several controls is counted once, sizes are estimates.
+
+## What he has today
+
+* **Intros: no control is fully his.** He has 8 fixed actions (`decide.DOES`): next passage, "retime" (also just the next passage),
+  clean voice, straight shape, add a beat, clearer kick, level up, level down. He cannot name a bar, a part, a band or a time.
+* **Joins:** he picks among ready versions. With the owner's regular-only rule that is the riser's sound and level
+  (`dj_mind.REGULAR_VERSIONS`, branch `claude/dj-mind-20261227`). The other controls of `mix.deck.Shape` are set by code.
+* **Set:** he may propose any order; code checks the limits (`set_mind.think`, `set_mind.allowed`). This is the one step where
+  the knowledge already has its tool.
+
+## In the engine, not in his hands
+
+| Control | Where it is today |
+|---|---|
+| passage, entry bar | `groove_loop.choose_entry`, `groove_loop.score_window` |
+| hand-over bar | `groove_deck.exit_bar` |
+| each stem | `mix.render._stems_out`, `mix.render._bass_held`; the intro engine holds the stems (`groove_loop`) |
+| drum layer, kick | `beat_layer.reinforce`, `beat_layer.clear_kick` |
+| filter, EQ | `mix.effects._filter_knob`, `mix.keyclash.melody_dips`; `daw.devices.DJEQ3`, `Filter` (nobody calls) |
+| riser, effects | `transition_fx.render_effect` |
+| echo, loop | `mix.effects.echo_out`, `loop_roll`, `word_loop` |
+| cut and crossfade | `fades.splice_at`, `fades.crossfade`, `edge_words.leaving` |
+| bass handover | `mix.overlap._intro_fader`, `_outgoing_release` |
+| tempo, key | `mix.plan.plan`, `chooser.pitched` |
+| grid | `one_tempo.polish`, `one_tempo.drift_correction` |
+| reverb, compressor, automation lanes | `daw/` only (nobody calls) |
+
+## The `daw` package
+
+* Imported by nothing outside itself (searched `src` and `tools`). It works: its 19 tests pass.
+* They prove: clips land on the exact sample; the same result in any chunk size; the DJ EQ kills and is flat at unity; the echo
+  follows the tempo; the limiter holds its ceiling. Measured here on 20 s of noise: a plain clip and the flat linear-phase EQ give
+  back the input sample for sample; a killed low band drops 44 dB at 30 to 80 Hz and leaves 1 to 10 kHz alone.
+* **Not shown: that it sounds as good as today's mixer.** It has never rendered one of our intros or joins and nobody has heard it.
+  It has none of the mixer's safety work (voice guard, pickup gate, riser levelling, key dip, level ride), its `engineer.bass_swap`
+  is the old bars 5-6 curve (DJAI-055), and its limiter default is -3 dBTP where groove files use -1.
+* Use it for its knobs (automation, EQ, filter, delay, reverb) under our own checks. Do not replace the mixer with it.
+
+## One booth
+
+One request format for intro, join and set: a list of **moves**, each `{control, song or part, from bar.beat, to bar.beat, value,
+curve}`. Code snaps it to the grid, refuses what breaks a limit (and says why), renders, measures, and answers with numbers.
+
+| Control | He may ask | Limit held in code | Proof it did it |
+|---|---|---|---|
+| source | song part by section or bar range | whole bars, inside the song, no voice where none belongs | rendered bars match the source bars |
+| arrange | voice, bass, drums, melody on or off per bar | one voice; bar 1 has a beat | each stem's level per bar |
+| level | a stem or the whole, -12 to +3 dB | true peak -1 dBTP; the accepted intro level window | dB per bar against the request |
+| low, mid, high | cut to kill, boost to +3 dB, moving or still | never two full basses | dB per band per bar |
+| filter | high or low pass, from and to, over bars | fully open again on the named beat | cutoff read back from band levels |
+| cue, cut | start, end, cut point by beat | not inside a word; declicked | ms from the grid line; click measure |
+| loop | 1/4 to 4 bars, how many times | whole musical unit, no voice inside | repeats identical, seam click-free |
+| echo, reverb | time in beats, amount, on which part | tail ends before the next voice | tail level at the next entry |
+| riser, effect | kind from our library, level within 6 dB | ends on the one; never over the voice | rise per bar; ends within 1 beat |
+| drum layer | kick, clap, hat pattern from our library | follows the song's swing | hits against the grid, kick audible on a small speaker |
+| tempo, key | within 6 %, half or double, 1 semitone | drums checked after stretch | measured BPM and key after |
+
+Never exposed: what the owner closed (scratching and the rest the pool marks `Closed`), and the other transition types while his
+regular-only rule stands (DJAI-521). Knowledge without a control stays readable and is shown as "no tool".
+
+**His senses.** Before a move: tempo, grid confidence, key, sections with how sure, voice spans, each stem's level per bar, bass and
+drum presence. After it: the receipt above, `file_check` and `grid_view` on the finished file, loudness and true peak, and the ear
+as a comparison of two versions in both orders. The ear is not proven as a judge of one file (`docs/research/AI-EAR.md`); what
+was not measured is returned as "not measured", never as passed (DJAI-549).
+
+## Building order (intros only, DJAI-548), one closed step at a time
+
+Sizes are rough line counts including tests. Each step: pass mark written first, checked by someone who did not build it.
+
+| Step | What | Reuses | New, about | Craft entries and examples it gives him |
+|---|---|---|---:|---|
+| 1 | receipts: measure any move on the rendered file | `file_check`, `grid_view`, `gainride` | 300 | none; every later step needs it |
+| 2 | name the passage and the entry bar | `groove_loop` ranked candidates | 150 | 17 |
+| 3 | stems and level per bar (arrange) | stems, `groove_loop.render_like` | 300 | 13 arrange + 2 stem |
+| 4 | low, mid, high, filter | `daw` `DJEQ3`, `Filter`, `Lane` | 250 | 15 |
+| 5 | choose the drum layer | `beat_layer` | 200 | 14 |
+| 6 | riser, echo, cut point | `transition_fx`, `mix.effects`, `fades` | 300 | 9 + 7 + 3 |
+| 7 | grid: nudge a hit, take the song's swing | `one_tempo` | 400 | 14; last, because today's grid is measured and must not break |
+
+Then, only on the owner's word: the same booth for joins (hand-over point, length, bass, EQ, echo, loop). Missing everywhere:
+other metres (6/8, 9/8) and new material (voice over another song, replayed notes); I would not build either now.
+
+## Intros: 115 craft entries + 8 worked examples
+
+in his hands 0 · in part 46 · engine only 56 · missing 2 · closed 0 · no tool 19
+
+| Tool | Entries it serves | Today |
+|---|---:|---|
+| choose the passage | 17 | in part |
+| low/mid/high, filter | 15 | engine only |
+| beat grid, swing, nudge | 14 | engine only |
+| add or change drums | 14 | in part |
+| arrange bar by bar | 13 | in part |
+| riser and effects | 9 | engine only |
+| where and how to cut | 7 | engine only |
+| echo and reverb | 3 | engine only |
+| loop and roll | 3 | engine only |
+| where it starts, ends, how long | 3 | engine only |
+| each stem up/down | 2 | in part |
+| new material (voice over, replay) | 1 | missing |
+| key and pitch | 1 | engine only |
+| master and encode | 1 | engine only |
+| other metres (6/8, 9/8) | 1 | missing |
+
+## Joins (mix and effects entries): 207 craft entries + 11 worked examples
+
+in his hands 0 · in part 10 · engine only 121 · missing 7 · closed 34 · no tool 46
+
+| Tool | Entries it serves | Today |
+|---|---:|---|
+| low/mid/high, filter | 15 | engine only |
+| where it starts, ends, how long | 14 | engine only |
+| beat grid, swing, nudge | 12 | engine only |
+| arrange bar by bar | 11 | engine only |
+| riser and effects | 10 | in part |
+| add or change drums | 10 | engine only |
+| each stem up/down | 10 | engine only |
+| where and how to cut | 9 | engine only |
+| choose the passage | 8 | engine only |
+| echo and reverb | 7 | engine only |
+| loop and roll | 7 | engine only |
+| key and pitch | 6 | engine only |
+| tempo | 6 | engine only |
+| other metres (6/8, 9/8) | 4 | missing |
+| bass handover | 3 | engine only |
+| new material (voice over, replay) | 3 | missing |
+| overall level | 2 | engine only |
+| master and encode | 1 | engine only |
+
+## Whole set: 67 craft entries + 22 worked examples
+
+in his hands 59 · in part 0 · engine only 5 · missing 4 · closed 6 · no tool 15
+
+| Tool | Entries it serves | Today |
+|---|---:|---|
+| song order | 59 | in his hands |
+| new material (voice over, replay) | 3 | missing |
+| tempo | 2 | engine only |
+| key and pitch | 1 | engine only |
+| other metres (6/8, 9/8) | 1 | missing |
+| where it starts, ends, how long | 1 | engine only |
+| each stem up/down | 1 | engine only |
+
+## Every entry's tool
+
+One control per entry: the main one its "do" needs. `closed` and `live` come from the pool's own marks.
+
+- **song order** (59): floors.turkish-blocks, floors.latin-in-blocks, floors.egyptian-party, genres.moombahton-tempo, genres.house-to-amapiano, harmony.compatible-moves, harmony.key-lift, sets.extremes-first, sets.tempo-islands, sets.next-verse-holds-the-floor, sets.hold-something-back, sets.opening-song, sets.known-songs-hold-the-weak-places, sets.same-singer-apart, sets.styles-in-short-runs, sets.arabic-dances-stay-together, sets.three-three-two-bridge, sets.languages-take-turns, sets.odd-metre-corner, sets.shared-word, sets.hear-the-joins-in-a-row, sets.choice-before-technique, sets.look-three-ahead, sets.waves-in-a-long-set, sets.one-level-at-a-time, sets.hide-the-tempo-journey, sets.one-surprise-on-safe-ground, sets.story-in-three-parts, sets.key-is-not-the-order, sets.mixed-list-order-first, sets.bridge-by-energy-and-element, sets.anchor-tempos, sets.odd-one-out, sets.all-alike, sets.near-twins, sets.sure-and-new, showcase.sections-with-energy, showcase.idea-before-skill, showcase.one-world, transitions.set-arc, transitions.small-steps-by-song, set.calm-after-peak, set.same-singer, set.two-tempo-groups, set.peaks-in-a-row, set.goes-nowhere, set.few-songs, set.clash-against-climb, set.beatless-start, set.weak-end, set.several-dances, set.everything-mixed, set.one-fits-nowhere, set.all-the-same-pace, set.a-correct-order-without-a-moment, showcase.fifteen-minutes-flat-out, showcase.hard-or-safe, showcase.three-genres, showcase.peak-too-early
+- **closed by the owner** (40): effects.brake-and-tape-stop, effects.spinback, scratching.leave-it-out, scratching.plain-over-clever, scratching.baby-rub, scratching.chirp, scratching.transform, scratching.flare, scratching.crab, scratching.tear, scratching.stab, scratching.forward-drop, scratching.drag-scribble, scratching.record-before-fader, scratching.hide-turns, scratching.velocity-is-the-sound, scratching.vary-the-strokes, scratching.follow-the-beat-and-voice, scratching.phrase-lengths, scratching.leave-gaps, scratching.sample-choice, scratching.hit-or-word, scratching.word-cue-points, scratching.into-the-transition, scratching.fader-curve, scratching.cue-drumming, scratching.jog-or-vinyl, showcase.wordplay-kinds, showcase.tone-play-how, showcase.juggle-loop, showcase.juggle-strobe, showcase.juggle-breakdown, showcase.juggle-as-music, showcase.scratch-solo-shape, showcase.quick-mix, showcase.live-remix, transitions.double-drop, transitions.tone-play, transitions.acapella-bridge, showcase.which-juggle
+- **judging (listening, thinking)** (35): effects.one-gesture-or-none, harmony.drums-have-no-key, harmony.label-is-a-shortlist, harmony.clash-by-ear, harmony.vocals-and-rap, harmony.maqam-no-wheel, levels.step-below-notice, listening.straight-through-first, listening.faults-then-taste, listening.headphone-glitch-pass, listening.mono-fold, listening.small-speaker, listening.level-match-before-compare, listening.switch-fast-for-small-differences, listening.test-the-hardest-place, listening.same-passage-against-reference, listening.reference-gap-is-not-a-fault, listening.compare-with-the-untouched, listening.in-a-transition, listening.bounce-then-list, listening.when-to-stop, listening.maker-is-not-the-judge, listening.the-usual-faults, listening.clean-is-not-enough, showcase.simple-enough-to-follow, showcase.cut-and-polish, showcase.clean-under-pressure, showcase.own-voice, showcase.clean-against-winning, songs.section-names-are-guesses, transitions.doing-nothing, vocals.judge-stems-in-the-mix, vocals.shouts-and-ad-libs, intro.only-dull, mix.quiet-arrival
+- **which transition** (19): floors.salsa-is-cut-not-blended, genres.disco-song-form, groove.no-drums-do-not-beatmatch, showcase.no-trick-twice, transitions.vary-the-shape, transitions.cut-on-the-one, transitions.end-to-end, transitions.slam-needs-setup, transitions.drop-swap, transitions.big-gap-breath, transitions.wordplay, transitions.drop-on-the-four, mix.plain-pair, mix.wide-gap-with-a-line, mix.wide-gap-no-line, mix.nobody-sings, mix.other-metre, mix.grid-unsure, showcase.shared-word
+- **choose the passage** (18): genres.pop-voice-at-the-start, genres.mawwal-opening, genres.khaleeji-three-three-two, genres.mahraganat-own-noise, genres.dabke-opening, genres.reggaeton-intro-states-the-hook, intros.same-sound-world, intros.drum-break-is-not-a-hole, phrasing.donor-without-voice, phrasing.search-the-whole-song, phrasing.opening-is-not-mixable, phrasing.a-cappella-opening, vocals.free-voice-has-no-grid, intro.phrase-cut, intro.short-opening-doubled, intro.other-world, intro.too-empty-with-drums, mix.dirty-loop
+- **low/mid/high, filter** (16): effects.filter-sweep-and-return, effects.filter-resonance, groove.layer-only-what-is-missing, groove.kick-bass-one-owns-the-bottom, groove.bass-on-small-speakers, levels.tone-step, levels.masking-pick-a-leader, levels.mud-low-mids, levels.harsh-upper-mids, levels.boxy-or-honky, levels.mono-the-bottom, levels.phone-hears-the-mids, levels.old-next-to-modern-tone, transitions.filter-move, vocals.make-room-under-the-voice, intro.too-full
+- **beat grid, swing, nudge** (16): genres.half-time-count, genres.arabic-tempo-drift, genres.iraqi-choubi-rattle, genres.live-drummer-drift, groove.flam-window, groove.drift-adds-up, groove.keep-the-players-timing, groove.one-stray-hit-is-heard, groove.soft-attack-has-a-wide-beat, groove.warp-only-what-drifts, groove.acapella-takes-the-songs-grid, groove.saidi-and-the-false-one, phrasing.one-stays-with-the-groove, phrasing.first-sound-is-not-bar-one, phrasing.irregular-bars-are-local, vocals.early-is-normal
+- **arrange bar by bar** (15): genres.amapiano-timekeeper, groove.kick-out-before-the-drop, groove.build-then-bass-returns, phrasing.keep-the-songs-odd-bar, phrasing.one-change-on-the-repeat, phrasing.do-not-over-vary, phrasing.surprises-are-rare, phrasing.intro-order, phrasing.mark-the-phrase-line, phrasing.fill-from-the-song, phrasing.gap-before-the-entry, phrasing.length-by-tempo-and-style, showcase.silence-is-a-tool, vocals.thin-before-the-voice, vocals.fill-into-the-voice
+- **add or change drums** (14): genres.trap-added-drums, genres.arabic-rhythm-family, genres.afrobeats-groove, genres.dembow-added-drums, genres.eighties-gated-snare, genres.punjabi-chaal, groove.added-beat-takes-the-swing, groove.borrow-the-songs-groove, groove.layer-attacks-and-polarity, groove.layer-level-and-genre, groove.fill-marks-the-section, groove.maqsum-family-is-not-four-kicks, groove.ayyub-and-gulf-groupings, intro.no-drums-no-kick
+- **where it starts, ends, how long** (14): genres.hiphop-rnb-short-overlap, genres.drop-on-the-one, genres.house-techno-long-blend, genres.edm-payoff, harmony.short-hides-clash, harmony.relative-mode, transitions.long-blend-room, transitions.place-before-technique, transitions.phrases-measured, transitions.no-single-right-place, vocals.stretched-line-moves-the-cut, vocals.let-the-line-finish, vocals.singing-up-to-the-seam-is-normal, mix.still-singing
+- **each stem up/down** (11): genres.afro-house-percussion, groove.swung-over-straight, harmony.bass-swap-does-not-cure, harmony.bass-note-against-chord, harmony.low-register-roughness, harmony.maqam-join, transitions.gulf-arabic-bridge, vocals.thin-or-watery-stem, vocals.one-lead-at-a-time, intro.voice-left-over, mix.keys-rub
+- **riser and effects** (10): effects.riser-must-pay-off, effects.pumped-riser-and-pads, effects.noise-sweep-not-stock, effects.reverse-into-the-one, effects.impact-on-the-one, effects.gate-the-sustained, effects.match-the-era, effects.survive-the-phone, genres.seventies-drum-sound, vocals.reverse-reverb-lead-in
+- **needs a live crowd** (10): genres.dancehall-rewind, sets.read-the-floor, sets.warm-up, sets.when-to-peak, sets.whole-night, showcase.judged-3style, showcase.judged-dmc, showcase.judged-ida, showcase.presence, transitions.wedding-moments
+- **where and how to cut** (9): phrasing.carry-the-whole-pickup, phrasing.cut-before-the-hit, phrasing.join-under-held-sound, vocals.pickup-and-breath-stay, vocals.indian-late-start, vocals.lead-phrase-lands-on-one, vocals.cut-in-the-gaps, vocals.cut-in-a-held-note, vocals.join-under-a-hit
+- **echo and reverb** (7): effects.echo-time-by-tempo, effects.echo-out-on-a-phrase-end, effects.keep-tails-darker-and-out-of-the-way, transitions.echo-out, vocals.throw-the-line-end, vocals.keep-repeats-behind, vocals.tail-before-next-voice
+- **loop and roll** (7): effects.roll-short-then-release, harmony.wheel-match-can-still-clash, harmony.align-chord-cycle, phrasing.no-one-off-inside-the-loop, phrasing.loop-a-whole-musical-unit, scratching.jump-keeps-the-count, transitions.loop-to-make-room
+- **master and encode** (7): levels.width-must-survive-mono, levels.streaming-targets-differ, levels.limit-only-what-is-needed, levels.limiter-timing, levels.measure-after-encoding, levels.mp3-damage, levels.old-keeps-its-dynamics
+- **key and pitch** (6): genres.arabic-pitch, harmony.shift-small, harmony.shift-limit, harmony.stretch-moves-key, harmony.fine-tuning, harmony.maqam-pitch-processing
+- **tempo** (6): groove.slowing-is-harder, groove.stretch-by-material, groove.usual-tempo-move, transitions.half-double-time, transitions.tempo-step, mix.half-time
+- **new material (voice over, replay)** (5): phrasing.outro-mirrors-the-intro, showcase.three-genres-with-a-reason, vocals.voice-over-instrumental-fit, showcase.melody-from-notes, showcase.mashup-reveal
+- **other metres (6/8, 9/8)** (4): floors.turkish-nine, genres.maghreb-six-eight, groove.adani-count-by-ear, groove.six-eight-and-waltz-do-not-blend
+- **bass handover** (3): groove.no-hole-in-the-bottom, transitions.bass-swap-eight, transitions.leave-low-end-first
+- **overall level** (2): levels.dj-headroom, transitions.keep-the-level
