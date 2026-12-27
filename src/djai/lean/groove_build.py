@@ -583,6 +583,35 @@ def _with_clear_kick(song: Song, groove: Groove, laid: Groove, sounding: Song, t
     return replace(laid, report={**laid.report, "kick_made_clear": reports}), sounding
 
 
+def bar_facts(best: dict) -> dict:
+    """How the intro's bars are made, whether the phrase is confirmed and every check that was not judged, in plain words
+    (DJAI-532): what a listener would notice before any number."""
+    groove, facts = best["groove"], {}
+    report = getattr(groove, "report", {})
+    segments = report.get("segments")
+    if segments:
+        bars = [w + i + 1 for w, length, _ in segments for i in range(int(length))]
+    elif groove.window_bar is not None and groove.window_bars:
+        bars = [groove.window_bar + i % groove.window_bars + 1 for i in range(groove.n_bars)]
+    else:
+        bars = []
+    doubled = sorted({a for a, b in zip(bars, bars[1:]) if a == b})
+    if bars:
+        facts["the intro bars are made of song bars"] = (
+            f"{', '.join(map(str, bars))} ({len(set(bars))} different bars in {len(bars)}"
+            + (f"; bar {', '.join(map(str, doubled))} played twice in a row" if doubled else "") + ")")
+    elif groove.source == "beat":
+        facts["the intro bars are"] = "a made beat, none of the song's bars"
+    if report.get("phrase_ok") is not None:
+        facts["phrase"] = "confirmed by the chords" if report["phrase_ok"] else "NOT confirmed: it may start on the wrong bar"
+    unjudged = [c.name for c in best.get("checks", ()) if not c.judged and not c.advisory]
+    if unjudged:
+        facts["checks not judged, so not passed"] = ", ".join(unjudged)
+    if doubled or report.get("phrase_ok") is False:
+        facts["note"] = "a doubled bar or an unconfirmed phrase is a strong reason to try another window"
+    return facts
+
+
 def song_facts(song: Song, best: dict, styles) -> dict:
     """What the deciding step tells the model of a song before it listens. Never a name or title."""
     facts = {"tempo": f"{best['edit'].bpm:g} BPM", "intro bars": best["edit"].intro_bars,
@@ -591,19 +620,25 @@ def song_facts(song: Song, best: dict, styles) -> dict:
         facts["style"] = styles[0]
     if song.report.get("language") == "ar":
         facts["vocals"] = "Arabic"
+    facts.update(bar_facts(best))
+    room = best.get("room")
+    if room:
+        facts["melody between the hits"] = (f"{room['middle_db']} dB before thinning, {room.get('after_db', room['middle_db'])} "
+                                            f"dB now; the references have {room['limit_db']} dB or lower (lower leaves more "
+                                            "room for another record)")
     found = best.get("kick")
     if not found:                                        # facts that could not be measured are left out
         return facts
     facts["the song's own drums"] = (f"{'present' if found['own_drums'] else 'none'} (drum stem {-found['drums_db']:.0f} dB "
                                      "under the music)")
-    for part in ("intro", "verse"):
+    for part in ("intro", "verse") if not found["own_drums"] else ():      # a song's own kick is not a made one
         reading = found[part]
         if reading:
             missing = _module("beat_layer").kick_missing(reading)
             facts[f"made kick in the {part}"] = (
                 f"on beats {', '.join(map(str, found['beats']))}; attack {reading['attack']} dB, low end {reading['low end']} "
                 f"dB over half a beat later; missing: {' and '.join('the ' + m for m in missing) or 'neither'}")
-    if found["intro"]:
+    if found["intro"] and not found["own_drums"]:
         facts["a small speaker"] = "shows the attack and little below 150 Hz"
     return facts
 
