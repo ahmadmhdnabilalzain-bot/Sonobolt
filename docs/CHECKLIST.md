@@ -645,3 +645,4 @@ Includes track analysis.
 - [ ] DJAI-578 Owner, 27 Dec: our own key finder, at least as good as Essentia, from published methods and without its code.
 - [ ] DJAI-579 Owner, 27 Dec: everything with a licence problem is replaced by our own version and deleted, once ours is at least as good in a test.
 - [ ] DJAI-580 Owner, 27 Dec: a paid stem separator is fine if our own takes long; offer with price per song first.
+- [ ] DJAI-581 Owner, 27 Dec: useful functions of the shared repositories are rebuilt as our own: sections, key, beats, effects, phrase transitions.
