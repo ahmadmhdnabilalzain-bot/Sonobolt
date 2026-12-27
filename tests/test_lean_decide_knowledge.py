@@ -165,7 +165,7 @@ def test_every_action_offered_is_one_the_engine_plans():
     rebuild.plan = plan
     assert rebuild.can({}) == [a for a in decide.DOES if a != "add_beat"] and rebuild.windows == set()
     assert seen == list(decide.DOES) == ["try_next_window", "retime", "clean_vocal", "straight_shape", "add_beat",
-                                         "clear_kick", "level_up", "level_down"]
+                                         "clear_kick", "thin_melody_more", "thin_melody_less", "level_up", "level_down"]
 
 
 class _Reply:
