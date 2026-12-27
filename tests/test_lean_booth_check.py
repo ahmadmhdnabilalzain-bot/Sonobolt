@@ -31,8 +31,8 @@ def _tone(hz, level):
     return level * np.sin(2 * np.pi * hz * _t(N))
 
 
-def _window(x, from_bar, to_bar):
-    """``x`` only between the two bar lines, faded over 10 ms."""
+def _window(x, from_bar, to_bar, out_s=0.01):
+    """``x`` only between the two bar lines, faded in over 10 ms and out over ``out_s``."""
     out, a, b = np.zeros(N), (from_bar - 1) * BAR, (to_bar - 1) * BAR
     out[a:b] = x[a:b]
     n = int(0.01 * RATE)
@@ -40,7 +40,8 @@ def _window(x, from_bar, to_bar):
     if a:
         out[a:a + n] *= ramp
     if b < N:
-        out[b - n:b] *= ramp[::-1]
+        m = int(out_s * RATE)
+        out[b - m:b] *= np.linspace(1, 0, m)
     return out
 
 
@@ -50,8 +51,9 @@ def _mix(**faults):
     drums2 = _window(_drums(faults.get("flam_ms", 0.0)), JOIN[0], BARS + 1)
     bass1 = _window(_tone(55, 0.2), 1, faults.get("bass1_to", 11))
     bass2 = _window(_tone(55, 0.2), faults.get("bass2_from", 11), BARS + 1)
-    voice1 = _window(_tone(400, 0.1), 2, faults.get("voice1_to", 8))
-    voice2 = _window(_tone(500, 0.1), faults.get("voice2_from", 15), 22)
+    out_s = faults.get("voice_out_s", 0.4)                       # a sung note dies away; 0.01 is a cut
+    voice1 = _window(_tone(400, 0.1), 2, faults.get("voice1_to", 8), out_s)
+    voice2 = _window(_tone(500, 0.1), faults.get("voice2_from", 15), 22, out_s)
     chord = lambda root: sum(_tone(root * 2 ** (s / 12), 0.04) for s in (0, 4, 7))
     other1 = _window(chord(220.0), 1, JOIN[1])
     other2 = _window(chord(220.0 * 2 ** (faults.get("semitones", 0) / 12)), JOIN[0], BARS + 1)
@@ -89,7 +91,7 @@ def test_the_clean_mix_passes_every_check():
     ({"bass2_from": 9, "bass1_to": 13}, "two_basses"),
     ({"voice1_to": 13, "voice2_from": 9}, "two_voices"),
     ({"semitones": 1}, "key_clash"),
-    ({"voice1_to": 13}, "word_cut")])
+    ({"voice_out_s": 0.01}, "word_cut")])
 def test_a_planted_fault_of_the_decks_is_caught(faults, name):
     got = _one(name, *_mix(**faults))
     assert got.judged and not got.passed and got.bar is not None
@@ -152,3 +154,44 @@ def test_a_mix_may_open_on_a_drum_hit_and_not_mid_wave():
     assert _one("click", mix, plan, channels).passed
     mix[:2] = 0.9
     assert not _one("click", mix, plan, channels).passed
+
+
+def test_a_silent_drum_channel_has_no_kicks_to_flam():
+    mix, plan, channels = _mix()
+    channels["2.drums"] = (1e-7 * np.random.default_rng(1).standard_normal(N)).astype(np.float32)
+    got = _one("flam", mix, plan, channels)
+    assert got.passed and got.value == 0
+
+
+def test_two_basses_that_take_turns_are_two_basses():
+    mix, plan, channels = _mix(bass2_from=9, bass1_to=13)
+    beat = (np.arange(N) // BEAT) % 2
+    channels["1.bass"] = channels["1.bass"] * (beat == 0)
+    channels["2.bass"] = channels["2.bass"] * (beat == 1)
+    got = _one("two_basses", mix, plan, channels)
+    assert not got.passed and got.value > BAR / RATE
+
+
+def test_a_voice_stopped_anywhere_is_cut_unless_its_song_stops_there_or_it_is_chopped():
+    mix, plan, channels = _mix()
+    at = int(4.3 * BAR)                                          # in the middle of deck 1, no exit near
+    channels["1.vocals"][at:at + BAR] = 0
+    assert _one("word_cut", mix, plan, channels).at_s == pytest.approx(at / RATE, abs=0.02)
+    own = channels["1.vocals"] + channels["2.vocals"]            # the song's voice does the same
+    assert _one("word_cut", mix, {**plan, "own_voice": own}, channels).passed
+    assert _one("word_cut", mix, {**plan, "chops": [[5, 6.5]]}, channels).passed
+
+
+def test_a_place_where_the_score_cuts_a_word_counts_only_if_the_voice_sounds():
+    mix, plan, channels = _mix()
+    for place, passed in ((4 * BAR, False), (9 * BAR, True)):    # deck 1 sings at bar 5 and not at bar 10
+        assert _one("word_cut", mix, {**plan, "cut_words": [["1", place]]}, channels).passed is passed
+
+
+def test_silence_after_the_last_bar_line_is_not_part_of_the_mix():
+    mix, plan, channels = _mix()
+    tail = np.zeros((BAR, 2), np.float32)
+    mix = np.concatenate((mix, tail))
+    channels = {k: np.concatenate((v, tail[:, 0])) for k, v in channels.items()}
+    for name in ("hole", "level_jump"):
+        assert _one(name, mix, plan, channels).passed
