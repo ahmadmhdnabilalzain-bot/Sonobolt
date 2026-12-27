@@ -61,9 +61,12 @@ class Shape:
     scratch: str | None = None          # the incoming song's word is scratched over the last native bar (``scratch.TECHNIQUES``)
     echo: bool = True                   # echo-out on the outgoing song's last native bar
     effect: bool = True                 # the join's riser or fill (``transition_fx``)
+    riser: str = ""                     # the effect is a riser of this kind (``transition_fx.SWEEPS``); "": the set's picker
+    riser_db: float = 0.0               # that effect this much louder or quieter
     fade_beats: float | None = None     # outgoing fade before the handover; None: its whole last native bar
     low_out_bars: int = 0               # outgoing low end gone this many native bars before the handover; 0: DJAI-055's knob
     bass_late: bool = False             # incoming low end held down until the handover
+    bass_gradual: bool = False          # the low ends trade places over the whole overlap, in place of the knobs' bars 5-6
     bed_harmony_out: bool = False       # measured clash: the incoming intro plays drums and percussion only under the outgoing song
     stems_out_bars: tuple[int, int] | None = None   # outgoing drums + bass fall between these native bars before the end
     hold: str | None = None             # big gap, what stays over the last bars: "vocal", "melody" or None (all falls)
@@ -77,9 +80,9 @@ class Shape:
 
 
 FIXED_BLEND = Shape()
-# the owner's regular transition (DJAI-501): 8 bars, the bass changes hands, a low-pass and a small echo on the song that
-# leaves, a riser into the next one's first line
-REGULAR = Shape(technique="regular", overlap=8, low_pass_bars=2, fade_beats=1.0, low_out_bars=2)
+# the owner's regular transition (DJAI-501): 8 bars, the bass changes hands gradually across all of them (owner, 27 Dec),
+# a low-pass and a small echo on the song that leaves, a riser into the next one's first line
+REGULAR = Shape(technique="regular", overlap=8, low_pass_bars=2, fade_beats=1.0, bass_gradual=True, riser="uplifter")
 # the regular transition with a loop roll in place of the low-pass and the echo; the roll itself ends on the one
 ROLL = Shape(technique="roll", overlap=8, roll=True, echo=False, fade_beats=0.125, low_out_bars=2)
 # the same with one sung word held in a loop of one beat until the next song lands
