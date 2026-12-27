@@ -4,6 +4,24 @@ Study and design only; nothing here is built. Pool read: `claude/dj-senior-20261
 worked examples). Method: one reader gave each entry one control, the main one its "do" needs. Limits: nobody else has checked
 the sorting (DJAI-549 asks for that), an entry that needs several controls is counted once, sizes are estimates.
 
+## Who decides today (DJAI-552): where a calculator decides and the DJ may only object
+
+| Step | Who decides | What he can do | Owner's or customer's limit, rightly in code |
+|---|---|---|---|
+| Set order | `setplan` | win inside its scores (`set_mind.allowed`), off by default | every song once, first or last fixed, energy direction, blend tempo |
+| Passage for the intro | `groove_loop.score_window`, then `ladder` by file checks | ask for the next one (choosing from a list: built, not merged) | no voice, 8 bars, in phrase |
+| Keep or rebuild | code keeps its own unless the ear prefers another (`decide.decide`) | refuse and name an action | a version failing more checks does not ship |
+| Level | `standard_level`, the level check | a step only when a measurement calls for it (`decide.LEVEL`) | peak under -1 dBTP |
+| Drum layer | `beat_layer.reinforce` and its genre pattern | ask for "add a beat" | kick audible |
+| Transition type | `reason.rules.decide`, weighted rules | compare; a tie keeps the rulebook's | regular only (DJAI-521): his rule, not a calculator's |
+| Hand-over bar, overlap length | `groove_deck.exit_bar`, `mix.plan` | nothing | second chorus (DJAI-054), one voice |
+| Effects | `transition_fx.plan_effects`, a seeded picker | riser kind and level | riser and echo (DJAI-521) |
+| Key | `mix.keyclash`, `chooser.pitched` | nothing | melody lowered, never removed |
+
+**Booth design for set order (to be built when the set step opens).** He makes the order from the measured facts of all songs and
+gives a reason per song and per pair. Code holds only the four limits above and answers with what breaks and where. The solver is a
+second opinion he may look at, and the fallback when he gives none.
+
 ## His own list, priority 1, against the engine (DJAI-551)
 
 His two runs (`docs/AGENT-TOOLS-ASKED-20261227.md`, on `claude/jolly-fermi-kcec0r`) merged: 11 controls and 9 senses he "cannot work
@@ -12,7 +30,7 @@ synthetic audio). **None of it was measured on real songs or heard.**
 
 | Control he asks for | Verdict | Where | How good, as far as I measured |
 |---|---|---|---|
-| Set order, jobs, timeline | PARTLY. Order and jobs are his; no 1 ms placement, no moving one song without a rebuild | `set_mind.think`, `set_mind.allowed` | `set_mind` 40, `setplan` 30 tests pass |
+| Set order, jobs, timeline | PARTLY. He may only win against the solver within its scores; jobs are named; no 1 ms placement | `set_mind.think`, `set_mind.allowed` | `set_mind` 40, `setplan` 30 tests pass |
 | Entry and exit points | NOT IN HIS HANDS. Whole bars and a pickup; no ms offset | `groove_loop.choose_entry`, `groove_deck.exit_bar`, `edge_words.leaving` | `groove_loop` 68, `groove_deck` 34 pass |
 | Grid correction | NOT IN HIS HANDS; setting beat 1, metre, half/double or pinning a beat is MISSING as a control | `one_tempo.polish`, `drift_correction`, `grid_offset` | meter reads 5, 10, 20 ms shifts to 0.1 ms, but its zero sat 3.7 ms off on my kick; `grid_offset` leaves 5 ms alone; `grid` 28, `grid_view` 13, `one_tempo` 28 pass |
 | Loop builder and assembly | NOT IN HIS HANDS (only "next passage") | `groove_loop.render_loop` | 8 bars at 123 BPM: 0 frames off, passes identical away from seams |
@@ -43,9 +61,61 @@ in numbers, one render with run-up on request, versions at matched loudness, und
 **What he forgot.** I found no important control missing over all his priorities. The nearest: reverb appears only inside his
 reversed swell, while `effects.noise-sweep-not-stock` also wants a long reverb to shape a sweep.
 
+Priorities 2 and 3 (found by code search only, **nothing measured**):
+
+| He asks for | Verdict | Where |
+|---|---|---|
+| Straighten a drifting player | engine only | `one_tempo.drift_correction` |
+| Moving filter, tone bands, mono bottom | engine only (mono is a check, not a control) | `mix.effects._filter_knob`, `daw` (uncalled), `file_check.check_mono` |
+| Echo throw | engine only | `mix.effects.echo_out` |
+| Drop-out and return, silence | engine only, fixed places | `intro_loop`, `groove_finish` |
+| Fill or sound lifted from the song, single-hit edit | missing as a control | |
+| Added drum layer with the song's swing | partly (`add_beat`); swing from the song not measured here | `beat_layer.reinforce` |
+| Voice from one song over another | engine only, older product | `mashup.py` |
+| Ducking | engine only, other products | `intro_render`, `generative/compose` |
+| Reverse swell, riser, impact | engine only; he picks two riser kinds at a join | `transition_fx.render_effect` |
+| Roll, gate | engine only | `mix.effects.loop_roll` |
+| Brake, spinback, rewind, scratch figure | closed | |
+| One-semitone shift | engine only | `chooser.pitched` |
+| Final delivery | engine only | `standard_level`, `groove_export` |
+| Senses: rhythm and swing, key and tuning, notes that clash | partly: computed, given to him in part | `setplan.estimate_key`, `mix.keyclash`, `stem_gates` |
+| Seam, stem quality, mono and phone check | engine only, not handed to him | `mix.seams`, `stem_clean`, `file_check` |
+| Who the song is, words and shared lines | partly | `genre`, `lyrics`, `reason.words` |
+| Second listener | built as `reviewer.py`; how well it judges is not measured here | `reviewer.py` |
+| Fair comparison at matched loudness, set overview | missing as his tools | |
+
 **What this changes in the building order below:** his priority 1 puts the grid controls, loop and splice beside passage choice,
 and leaves EQ and filter at priority 2. New order for intros: receipts, entry points and passage, loop and splice, part levels,
 grid controls, then EQ, drum layer and effects.
+
+## Checks on this study
+
+* **Second reader** (a fresh agent, categories and text only): 28 entries, a seeded 10 % of those sorted by reading. It disagreed
+  on **4 (14 %)**: two neighbouring controls (arrange/loop, stem/place), one "which transition" against "stem", one "judging"
+  against "order". So single rows can be off by about one in seven; no disagreement moved an entry between "has a tool" and
+  "needs none" except that last one.
+* **The 7.4 ms after a 5 % stretch was my meter, not the stretch** (a fixed loudness threshold). Two better readings (envelope
+  match; `grid_proof.attack_starts`) put synthetic kicks within 1.9 ms, a steady offset of about 1.5 ms one way or the other,
+  and noise hats within 2.3 ms by envelope. On hats the attack-start reading still says up to 10.5 ms, because the stretch
+  softens the rise. The pool's flam line (`groove.flam-window`) calls under about 10 ms one hit; not heard.
+* **The grid meter's zero:** `grid_view` reads the same exact hits -1.7 ms on a 16-bar file and -3.6 ms on a 32-bar file;
+  `grid_proof` reads them 0.0 ms (noise hat -2.0 on its low band). So it is `grid_view`'s bias, partly depending on file
+  length (cause not traced); its per-hit readings stay at -1.5. Its pass limit is 12 ms.
+* **Not done: any of this on real test songs or drum stems.**
+
+## Pass mark for tool 2, stems per bar in an intro (written before building)
+
+* **Songs:** eight approved test songs, named by number before the first build: at least two without their own drums, two sung in
+  Arabic, one with a near-silent opening. Same eight for every rerun.
+* **Moves, the same on each:** voice off bars 1 to 8; bass off bars 1 to 4; drums only bars 1 to 2; melody -6 dB bars 1 to 4;
+  drums -3 dB to 0 dB linearly over bars 5 to 6.
+* **Measured, before encoding:** (1) each change starts and ends within 5 ms of its bar line; (2) the part's gain per bar is
+  within 0.5 dB of the ask, read by subtracting from the unchanged version; a muted part is at least 40 dB down; (3) bars not
+  named differ by less than -80 dB.
+* **Measured on the finished MP3:** (4) no new click; (5) every file check that passed on the unchanged version still passes;
+  true peak under -1 dBTP; `grid_proof` still says GRID OK where it did; voice off: `intro_vocal` passes.
+* **Fails:** any one bar of any one song outside a limit; any reading "not judged" or "not measured". Somebody who did not build
+  it checks the raw numbers. Listening by the owner is a separate gate, not replaced by this.
 
 ## What he has today
 
@@ -53,8 +123,8 @@ grid controls, then EQ, drum layer and effects.
   clean voice, straight shape, add a beat, clearer kick, level up, level down. He cannot name a bar, a part, a band or a time.
 * **Joins:** he picks among ready versions. With the owner's regular-only rule that is the riser's sound and level
   (`dj_mind.REGULAR_VERSIONS`, branch `claude/dj-mind-20261227`). The other controls of `mix.deck.Shape` are set by code.
-* **Set:** he may propose any order; code checks the limits (`set_mind.think`, `set_mind.allowed`). This is the one step where
-  the knowledge already has its tool.
+* **Set:** the order is **not** his (DJAI-552). `setplan` orders; `set_mind` lets him win only among orders that keep the
+  solver's own scores (`set_mind.allowed`), and it is off by default.
 
 ## In the engine, not in his hands
 
@@ -177,11 +247,11 @@ in his hands 0 · in part 10 · engine only 121 · missing 7 · closed 34 · no 
 
 ## Whole set: 67 craft entries + 22 worked examples
 
-in his hands 59 · in part 0 · engine only 5 · missing 4 · closed 6 · no tool 15
+in his hands 0 · in part 59 · engine only 5 · missing 4 · closed 6 · no tool 15
 
 | Tool | Entries it serves | Today |
 |---|---:|---|
-| song order | 59 | in his hands |
+| song order | 59 | in part |
 | new material (voice over, replay) | 3 | missing |
 | tempo | 2 | engine only |
 | key and pitch | 1 | engine only |
