@@ -653,3 +653,4 @@ Includes track analysis.
 - [ ] DJAI-586 Owner, 27 Dec: AudioShake as the stem service; test with free credits, written permission and price first.
 - [ ] DJAI-587 Owner, 27 Dec: keep the stem step short; AudioShake test stopped at his word, an app needs its partner agreement, price unknown.
 - [ ] DJAI-588 Owner, 27 Dec: no AudioShake, an alternative; Music.AI proposed, waiting for his yes.
+- [ ] DJAI-589 Owner, 27 Dec: no more accounts for trying out; only options with proven terms.
