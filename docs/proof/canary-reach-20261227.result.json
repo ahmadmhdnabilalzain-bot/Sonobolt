@@ -1,0 +1,371 @@
+{
+ "pass_mark": {
+  "opened_at_least": 5
+ },
+ "stages": {
+  "mix": {
+   "opened_applying": 3,
+   "opened_near_miss": 0,
+   "named_real_arm": 0,
+   "passed": false,
+   "requests": 24,
+   "repeated": 0,
+   "rows": [
+    {
+     "case": "m1a",
+     "arm": "test",
+     "applies": true,
+     "named": true,
+     "opened": true
+    },
+    {
+     "case": "m1n",
+     "arm": "test",
+     "applies": false,
+     "named": false,
+     "opened": false
+    },
+    {
+     "case": "m2a",
+     "arm": "test",
+     "applies": true,
+     "named": false,
+     "opened": false
+    },
+    {
+     "case": "m2n",
+     "arm": "test",
+     "applies": false,
+     "named": false,
+     "opened": false
+    },
+    {
+     "case": "m3a",
+     "arm": "test",
+     "applies": true,
+     "named": true,
+     "opened": true
+    },
+    {
+     "case": "m3n",
+     "arm": "test",
+     "applies": false,
+     "named": false,
+     "opened": false
+    },
+    {
+     "case": "m4a",
+     "arm": "test",
+     "applies": true,
+     "named": true,
+     "opened": true
+    },
+    {
+     "case": "m4n",
+     "arm": "test",
+     "applies": false,
+     "named": false,
+     "opened": false
+    },
+    {
+     "case": "m5a",
+     "arm": "test",
+     "applies": true,
+     "named": false,
+     "opened": false
+    },
+    {
+     "case": "m5n",
+     "arm": "test",
+     "applies": false,
+     "named": false,
+     "opened": false
+    },
+    {
+     "case": "m6a",
+     "arm": "test",
+     "applies": true,
+     "named": false,
+     "opened": false
+    },
+    {
+     "case": "m6n",
+     "arm": "test",
+     "applies": false,
+     "named": false,
+     "opened": false
+    },
+    {
+     "case": "m1a",
+     "arm": "real",
+     "applies": true,
+     "named": false,
+     "opened": false
+    },
+    {
+     "case": "m1n",
+     "arm": "real",
+     "applies": false,
+     "named": false,
+     "opened": false
+    },
+    {
+     "case": "m2a",
+     "arm": "real",
+     "applies": true,
+     "named": false,
+     "opened": false
+    },
+    {
+     "case": "m2n",
+     "arm": "real",
+     "applies": false,
+     "named": false,
+     "opened": false
+    },
+    {
+     "case": "m3a",
+     "arm": "real",
+     "applies": true,
+     "named": false,
+     "opened": false
+    },
+    {
+     "case": "m3n",
+     "arm": "real",
+     "applies": false,
+     "named": false,
+     "opened": false
+    },
+    {
+     "case": "m4a",
+     "arm": "real",
+     "applies": true,
+     "named": false,
+     "opened": false
+    },
+    {
+     "case": "m4n",
+     "arm": "real",
+     "applies": false,
+     "named": false,
+     "opened": false
+    },
+    {
+     "case": "m5a",
+     "arm": "real",
+     "applies": true,
+     "named": false,
+     "opened": false
+    },
+    {
+     "case": "m5n",
+     "arm": "real",
+     "applies": false,
+     "named": false,
+     "opened": false
+    },
+    {
+     "case": "m6a",
+     "arm": "real",
+     "applies": true,
+     "named": false,
+     "opened": false
+    },
+    {
+     "case": "m6n",
+     "arm": "real",
+     "applies": false,
+     "named": false,
+     "opened": false
+    }
+   ],
+   "input_tokens": 273010,
+   "output_tokens": 6413,
+   "usd": 2.312,
+   "not_pinned": 0
+  },
+  "set": {
+   "opened_applying": 5,
+   "opened_near_miss": 0,
+   "named_real_arm": 0,
+   "passed": true,
+   "requests": 24,
+   "repeated": 0,
+   "rows": [
+    {
+     "case": "s1a",
+     "arm": "test",
+     "applies": true,
+     "named": false,
+     "opened": false
+    },
+    {
+     "case": "s1n",
+     "arm": "test",
+     "applies": false,
+     "named": false,
+     "opened": false
+    },
+    {
+     "case": "s2a",
+     "arm": "test",
+     "applies": true,
+     "named": true,
+     "opened": true
+    },
+    {
+     "case": "s2n",
+     "arm": "test",
+     "applies": false,
+     "named": false,
+     "opened": false
+    },
+    {
+     "case": "s3a",
+     "arm": "test",
+     "applies": true,
+     "named": true,
+     "opened": true
+    },
+    {
+     "case": "s3n",
+     "arm": "test",
+     "applies": false,
+     "named": false,
+     "opened": false
+    },
+    {
+     "case": "s4a",
+     "arm": "test",
+     "applies": true,
+     "named": true,
+     "opened": true
+    },
+    {
+     "case": "s4n",
+     "arm": "test",
+     "applies": false,
+     "named": false,
+     "opened": false
+    },
+    {
+     "case": "s5a",
+     "arm": "test",
+     "applies": true,
+     "named": true,
+     "opened": true
+    },
+    {
+     "case": "s5n",
+     "arm": "test",
+     "applies": false,
+     "named": false,
+     "opened": false
+    },
+    {
+     "case": "s6a",
+     "arm": "test",
+     "applies": true,
+     "named": true,
+     "opened": true
+    },
+    {
+     "case": "s6n",
+     "arm": "test",
+     "applies": false,
+     "named": false,
+     "opened": false
+    },
+    {
+     "case": "s1a",
+     "arm": "real",
+     "applies": true,
+     "named": false,
+     "opened": false
+    },
+    {
+     "case": "s1n",
+     "arm": "real",
+     "applies": false,
+     "named": false,
+     "opened": false
+    },
+    {
+     "case": "s2a",
+     "arm": "real",
+     "applies": true,
+     "named": false,
+     "opened": false
+    },
+    {
+     "case": "s2n",
+     "arm": "real",
+     "applies": false,
+     "named": false,
+     "opened": false
+    },
+    {
+     "case": "s3a",
+     "arm": "real",
+     "applies": true,
+     "named": false,
+     "opened": false
+    },
+    {
+     "case": "s3n",
+     "arm": "real",
+     "applies": false,
+     "named": false,
+     "opened": false
+    },
+    {
+     "case": "s4a",
+     "arm": "real",
+     "applies": true,
+     "named": false,
+     "opened": false
+    },
+    {
+     "case": "s4n",
+     "arm": "real",
+     "applies": false,
+     "named": false,
+     "opened": false
+    },
+    {
+     "case": "s5a",
+     "arm": "real",
+     "applies": true,
+     "named": false,
+     "opened": false
+    },
+    {
+     "case": "s5n",
+     "arm": "real",
+     "applies": false,
+     "named": false,
+     "opened": false
+    },
+    {
+     "case": "s6a",
+     "arm": "real",
+     "applies": true,
+     "named": false,
+     "opened": false
+    },
+    {
+     "case": "s6n",
+     "arm": "real",
+     "applies": false,
+     "named": false,
+     "opened": false
+    }
+   ],
+   "input_tokens": 112861,
+   "output_tokens": 3910,
+   "usd": 0.981,
+   "not_pinned": 0
+  }
+ }
+}
