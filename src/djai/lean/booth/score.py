@@ -13,6 +13,8 @@
         "reverse": false,
         "echo_beats": 0.75,                       # optional: spacing of its echo
         "echo_feedback": 0.55,                    # optional: 0 (one repeat) to 0.9 (long tail)
+        "echo_pingpong": false,                   # optional: repeats go left, right, left ...
+        "reverb_damping": 0.4,                    # optional: 0 (bright tail) to 1 (dull)
         "resonance": 0.8,                         # optional: of its hp and lp, 0.5 (flat) to 8 (whistles at the cutoff)
         "reverb_size": 0.7,                       # optional: 0 (small room) to 1 (hall)
         "trim_db": 0,                             # optional: -12 to 12 dB on top of the automatic level of the song
@@ -71,7 +73,7 @@ MAX_DB, MAX_KEY = 6.0, 3
 EQ_MAX_DB, TRIM_DB = 12.0, 12.0
 EQ_HZ = ((60.0, 600.0), (800.0, 8000.0))      # where the low/mid and the mid/high crossover may lie
 MIN_LOOP = 1 / 128                            # bars: a 32nd of a beat
-FX_FIELDS = {"echo_feedback": (0.0, 0.9), "resonance": (0.5, 8.0), "reverb_size": (0.0, 1.0)}
+FX_FIELDS = {"echo_feedback": (0.0, 0.9), "resonance": (0.5, 8.0), "reverb_size": (0.0, 1.0), "reverb_damping": (0.0, 1.0)}
 STRETCH_SAY, STRETCH_MAX = 0.08, 0.16       # over the first he is told, over the second it is refused (a choice, not a source)
 PITCH_SAY = 0.005                           # under stretch.VARISPEED_MAX the pitch follows the tempo; from here on he is told
 MAX_STOP = 2.0                              # bars
@@ -87,7 +89,7 @@ CURVES = ("linear", "scurve", "slow", "fast", "hold")
 FADE_SHAPES = ("linear", "equal_power", "scurve", "exp")
 FADE_MS = (1.0, 30000.0)
 KINDS = ("uplifter", "whoosh", "reverse_swell", "tonal_riser", "combo", "sucker", "roll", "downlifter")
-KEYS = {"id", "song", "from", "at", "bars", "loop", "key", "time", "reverse", "echo_beats", "moves", "why", "polarity", "trim_db", "eq_hz", "fade_in_ms", "fade_out_ms", "fade_shape",
+KEYS = {"id", "song", "from", "at", "bars", "loop", "key", "time", "reverse", "echo_beats", "moves", "why", "echo_pingpong", "polarity", "trim_db", "eq_hz", "fade_in_ms", "fade_out_ms", "fade_shape",
         *FX_FIELDS, *STOPPERS, *CHOPS}
 
 
@@ -184,6 +186,8 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
             if p.get("fade_shape", "linear") not in FADE_SHAPES:
                 bad.append(f"{name}: fade_shape is one of {', '.join(FADE_SHAPES)}")
             bad += [f"{name}: {m}" for m in (*_stopper(p, at, n), *_chops(p, at, n))]
+            if not isinstance(p.get("echo_pingpong", False), bool):
+                bad.append(f"{name}: echo_pingpong is true or false")
             lo, hi = stretch_of(p, song, tempo)
             worst = max(hi - 1, 1 - lo)
             if worst > STRETCH_MAX:

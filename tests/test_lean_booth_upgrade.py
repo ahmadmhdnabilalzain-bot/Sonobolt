@@ -301,3 +301,17 @@ def test_a_loop_of_a_32nd_of_a_beat_and_a_shot_of_the_whole_song():
 def test_a_level_out_of_range_is_refused_in_words(play, words):
     refused, _ = engine.sc.check(_score(**play), {"01": _tones()}, RATE)
     assert refused and words in refused[0]
+
+
+def test_a_ping_pong_echo_goes_left_then_right():
+    songs = {"03": _burst()}
+    out = _render(_score("03", moves={"echo": [[1, 0]]}, echo_beats=1, echo_pingpong=True), songs)
+    loud = [np.abs(out[int((k * 0.5 - 0.05) * RATE):int((k * 0.5 + 0.15) * RATE)]).max(0) for k in (1, 2, 3)]
+    assert loud[0][0] > 10 * loud[0][1] and loud[1][1] > 10 * loud[1][0] and loud[2][0] > 10 * loud[2][1]
+
+
+def test_reverb_damping_dulls_the_tail():
+    songs = {"03": _burst()}
+    bright, dull = (_render(_score("03", moves={"reverb": [[1, 0]]}, reverb_damping=d), songs)[RATE // 2:2 * RATE]
+                    for d in (0.0, 1.0))
+    assert np.abs(dull).mean() < 0.85 * np.abs(bright).mean()          # 0.78 measured on a 1 kHz burst

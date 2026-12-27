@@ -333,9 +333,9 @@ class TempoDelay(Device):
 
     def __init__(self, beats: float = 0.5, feedback=0.5, wet_db=0.0, *, hp_hz: float | None = 250.0,
                  lp_hz: float | None = None, dry: bool = False, max_delay_s: float = 6.0,
-                 tempo: TempoMap | None = None):
+                 tempo: TempoMap | None = None, pingpong: bool = False):
         self.beats, self.dry, self.max_delay_s = float(beats), dry, max_delay_s
-        self.hp_hz, self.lp_hz = hp_hz, lp_hz
+        self.hp_hz, self.lp_hz, self.pingpong = hp_hz, lp_hz, pingpong
         self.feedback, self.wet_db = as_lane(feedback, "feedback"), as_lane(wet_db, "wet_db")
         self._tempo = tempo
 
@@ -380,7 +380,11 @@ class TempoDelay(Device):
             d = self.ring[(idx - D) & M]
             if self.sos is not None:
                 d, self.zi = sosfilt(self.sos, d, axis=0, zi=self.zi)
-            self.ring[idx & M] = x[s - a:e - a] + fb[s - a:e - a, None] * d
+            into, back = x[s - a:e - a], d
+            if self.pingpong:       # both channels go in on the left, and every repeat crosses over
+                into = np.stack((into.mean(1), np.zeros(e - s)), axis=1)
+                back = d[:, ::-1]
+            self.ring[idx & M] = into + fb[s - a:e - a, None] * back
             y[s - a:e - a] = d
         wet = y * (db_to_gain(self.wet_db.values(a, a + n))[:, None]
                    if not self.wet_db.is_static else float(db_to_gain(self.wet_db.value_at(a))))

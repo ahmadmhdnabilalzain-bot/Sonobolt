@@ -29,7 +29,7 @@ GATE_S = 0.003              # a gate opens and shuts in this long, ending on its
 JUMP_S = 0.005              # a jump of a control takes this long and ends on its beat
 CEILING_DBTP = -1.0
 FX_REF_DB = -16.0           # an effect at 0 dB: its loudest 400 ms has this RMS, a little under a song's full passage
-ECHO_FEEDBACK, RESONANCE, REVERB_SIZE = 0.55, 0.8, 0.7        # when the play does not say
+ECHO_FEEDBACK, RESONANCE, REVERB_SIZE, REVERB_DAMPING = 0.55, 0.8, 0.7, 0.4        # when the play does not say
 SILENT_DB = -120.0          # what a control at "off" is held at
 # Rubber Band by part, the steadiest of four settings on 4 real songs, 27 December 2026: note starts more than 10 ms off
 # at 6 % fell from 9 to 5 % (bass) and from 14 to 4 % (voice). ``late_s`` fitted on test tones, within about 1 ms
@@ -203,15 +203,17 @@ def _sends(arr: Arrangement, channel, play: dict, lane: dict, prefix: str) -> No
     if f"{prefix}echo" in lane:
         beats = float(play.get("echo_beats", 0.75))
         feedback = float(play.get("echo_feedback", ECHO_FEEDBACK))
-        name = f"echo {beats:g} {feedback:g}"
+        pingpong = bool(play.get("echo_pingpong"))
+        name = f"echo {beats:g} {feedback:g}{' pingpong' * pingpong}"
         if name not in arr.buses:
-            arr.bus(name, inserts=[TempoDelay(beats, feedback)])
+            arr.bus(name, inserts=[TempoDelay(beats, feedback, pingpong=pingpong)])
         channel.send(name, lane[f"{prefix}echo"])
     if f"{prefix}reverb" in lane:
         size = float(play.get("reverb_size", REVERB_SIZE))
-        name = f"reverb {size:g}"
+        damping = float(play.get("reverb_damping", REVERB_DAMPING))
+        name = f"reverb {size:g} {damping:g}"
         if name not in arr.buses:
-            arr.bus(name, inserts=[Reverb(size, 0.4)], fader=-6.0)
+            arr.bus(name, inserts=[Reverb(size, damping)], fader=-6.0)
         channel.send(name, lane[f"{prefix}reverb"])
 
 

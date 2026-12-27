@@ -386,7 +386,7 @@ def test_a_slow_jump_is_caught(songs, monkeypatch):
 
 def test_a_wrong_echo_feedback_is_caught(songs, monkeypatch):
     real = engine.TempoDelay
-    monkeypatch.setattr(engine, "TempoDelay", lambda beats, feedback: real(beats, 0.85))
+    monkeypatch.setattr(engine, "TempoDelay", lambda beats, feedback, **kw: real(beats, 0.85, **kw))
     with pytest.raises(AssertionError):
         check_echo(songs, 0.5)
 
