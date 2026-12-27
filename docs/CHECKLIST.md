@@ -620,3 +620,4 @@ Includes track analysis.
 - [ ] DJAI-553 Owner, 27 Dec: no playlist for the agent until the owner is confident he is a senior DJ.
 - [ ] DJAI-554 Owner, 27 Dec: a mixer and a virtual turntable with fader for the agent, so that he can scratch.
 - [ ] DJAI-555 Owner, 27 Dec: scratching is not off; the agent may use it once he is shown to do it well (supersedes DJAI-438).
+- [ ] DJAI-556 Owner, 27 Dec: build every tool the agent needs; he makes a 10 minute mix from the tracks we have; the owner judges it.
