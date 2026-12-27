@@ -1,0 +1,132 @@
+# Worked examples for one join. Format: djai/lean/knowledge/__init__.py (Example). Facts: the fields of reason.rules.JoinFacts; hold None is given as "none"
+# The picks follow the owner's rules and the entries named; none was heard as an example.
+
+[[example]]
+id = "mix.plain-pair"
+fits = { gap_bpm = [0, 10.05], same_meter = true, tempo_trusted = true, hold = ["vocal"], exit_line_clean = true }
+situation = "Tempos close, same metre, the leaving chorus still sings and ends cleanly."
+options = ["regular", "short_blend", "quick_cut", "filter_fade"]
+pick = "regular"
+because = "The voice leads, the new drums and tune arrive under it, and the bass changes owner slowly. Nothing here needs help."
+turns_on = "A sung chorus to follow while the next song arrives."
+changes_if = "the grid of one song is not sure (then a cut on beat 1), or nothing is sung in the last bars (then the leaving melody steps back)."
+entries = ["transitions.regular-first"]
+basis = "owner"
+source = "DJAI-521"
+
+[[example]]
+id = "mix.wide-gap-with-a-line"
+fits = { gap_bpm = [10.06, 300], b_has_line = true, exit_line_clean = true, stems_drop_db = [6, 200] }
+situation = "More than 10 BPM apart, the next song opens on a sung line, the drums can be taken out cleanly."
+options = ["big_gap", "tempo_cut", "long_blend"]
+pick = "big_gap"
+because = "Let the beat go for a moment, hold the voice or let it fall, and land the new line on its 1. In the measured joins of this kind 13 of 14 pulled the drums and 11 landed on the new voice."
+turns_on = "The new song has a line strong enough to land on."
+changes_if = "it opens without a voice, or the drums bleed into the rest: then echo out and drop on beat 1 (tempo_cut)."
+entries = ["transitions.big-gap-effect", "transitions.big-gap-breath"]
+basis = "measured"
+source = "docs/TRANSITION-STUDY.md (section 5)"
+
+[[example]]
+id = "mix.wide-gap-no-line"
+fits = { gap_bpm = [10.06, 300], b_has_line = false }
+situation = "More than 10 BPM apart and the next song has no line in its first bar."
+options = ["big_gap", "tempo_cut", "long_blend"]
+pick = "tempo_cut"
+because = "Echo and a riser close the old song on its last bar; the new one starts at its own tempo on beat 1. No bridge, no loop, no ride."
+turns_on = "Nothing to land on, so the clean start itself has to be the landing."
+changes_if = "the song has a sung line within its first bars after all: then land on that line (big_gap)."
+entries = ["transitions.big-gap-effect", "effects.end-on-the-one"]
+basis = "owner"
+source = "DJAI-304"
+
+[[example]]
+id = "mix.still-singing"
+fits = { exit_line_clean = false, gap_bpm = [0, 10.05] }
+situation = "At the planned hand-over the leaving singer is in the middle of a word."
+options = ["regular, hand-over moved to the line's end", "quick_cut", "regular as planned"]
+pick = "regular, hand-over moved to the line's end"
+because = "A cut word is noticed by everyone, a hand-over a phrase later by few. He refuses clipped and doubled voices."
+turns_on = "The voice, not the bar number."
+changes_if = "only an echo of the voice runs over: fade that and keep the bar."
+entries = ["vocals.let-the-line-finish", "vocals.stretched-line-moves-the-cut", "transitions.place-before-technique"]
+basis = "judgement"
+source = "DJAI-004"
+
+[[example]]
+id = "mix.keys-rub"
+fits = { clash = [40, 49.99], clash_trusted = true, gap_bpm = [0, 10.05] }
+situation = "Tempos fit, but the measured chords rub during the overlap."
+options = ["regular with the incoming melody dipped", "short_blend", "quick_cut"]
+pick = "regular with the incoming melody dipped"
+because = "The drums carry the join and the rub sits in a few bands of one melody. Take those down, keep the rest."
+turns_on = "The clash is in melody against melody or voice, not in the bass."
+changes_if = "long sung notes of both songs meet a semitone apart: no join hides that, so look for another neighbour."
+entries = ["harmony.dip-the-melody", "sets.weigh-tempo-energy-key"]
+basis = "owner"
+source = "DJAI-113"
+
+[[example]]
+id = "mix.quiet-arrival"
+fits = { entry_db = [-60, -6.01], gap_bpm = [0, 10.05] }
+situation = "The new song's first verse is more than 6 dB under the chorus it follows."
+options = ["regular", "quick_cut", "drop_swap"]
+pick = "regular"
+because = "The owner's regular join keeps its riser and echo on the last bar; keep the riser very quiet, since the verse gives less. That the overlap leads the ear down is our own reasoning."
+turns_on = "How far the level falls at beat 1."
+changes_if = "a softer chorus could come before this song: better solved in the order."
+entries = ["sets.next-verse-holds-the-floor", "transitions.regular-first", "transitions.keep-the-level"]
+basis = "judgement"
+source = "DJAI-521"
+
+[[example]]
+id = "mix.dirty-loop"
+fits = { bed_coupling = [[-1, -0.3], [0.3, 1]], gap_bpm = [0, 10.05] }
+situation = "The next song's intro carries traces of its singer."
+options = ["cleaner intro first", "filter_fade", "regular"]
+pick = "cleaner intro first"
+because = "Eight bars under another voice would show every trace. Choose cleaner stems or other bars before choosing a join."
+turns_on = "The fault is in the material, not in the join."
+changes_if = "no cleaner bars or stems exist: then nothing of that intro plays under the leaving singer; cross with a way that does not overlap it."
+entries = ["vocals.no-leftover-voice-in-intro"]
+basis = "owner"
+source = "DJAI-489 and DJAI-144"
+
+[[example]]
+id = "mix.half-time"
+fits = { relation = ["half", "double"], same_meter = true, gap_bpm = [0, 10.05] }
+situation = "One song runs at about half the other's tempo."
+options = ["regular, counted in each song's own bars", "quick_cut", "tempo_cut"]
+pick = "regular, counted in each song's own bars"
+because = "The pulses meet after a small stretch. Phrases must end together, so four slow bars stand against eight fast ones."
+turns_on = "Whether the two grooves agree, not only the numbers."
+changes_if = "the backbeats argue: then only one side keeps its drums in the overlap."
+entries = ["transitions.half-double-time", "groove.swung-over-straight"]
+basis = "judgement"
+source = "DJAI-076"
+
+[[example]]
+id = "mix.other-metre"
+fits = { same_meter = false }
+situation = "One song counts in four, the other in three, six or nine."
+options = ["tempo_cut", "regular", "long_blend"]
+pick = "tempo_cut"
+because = "The accents cannot lie on each other. End a phrase, give a sign, start the new count clearly on its 1."
+turns_on = "The metre."
+changes_if = "a neighbour in the same metre is free: better solved in the order."
+entries = ["groove.six-eight-and-waltz-do-not-blend", "floors.turkish-nine"]
+basis = "judgement"
+source = "DJAI-521"
+
+[[example]]
+id = "mix.grid-unsure"
+fits = { tempo_trusted = false }
+situation = "The beat grid of one song is not trusted."
+options = ["tempo_cut", "regular", "short_blend"]
+pick = "tempo_cut"
+because = "A blend on a wrong grid is the fault listeners mark most. One checked beat 1 is enough for a clean start."
+turns_on = "Trust in the grid."
+changes_if = "the grid can be measured again and passes."
+entries = ["groove.drift-adds-up", "transitions.cut-on-the-one"]
+basis = "judgement"
+source = "docs/PRODUCER-KNOWLEDGE.md (section 11)"

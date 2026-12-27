@@ -17,8 +17,8 @@ id = "songs.lyrics-name-the-sections"
 stages = ["set", "analysis", "intro"]
 symptoms = ["cut_phrase", "phrase_out_of_step", "intro_vocal"]
 when = "Deciding where verse 1, chorus 1, verse 2 and chorus 2 are."
-unless = "No reference is found or it belongs to another version: then use the voice, repeats and level, and call it unsure."
-do = "Match timed reference words to the words heard in this very file, and take the section from there. Level and grid confirm or question it; they do not replace it. Times from another release are never copied over."
+unless = "No reference is found or its words do not fit what is heard in this file: then use the voice, repeats and level, and call it unsure."
+do = "Match timed reference words to the words heard in this very file: they say where each line is. The name of a section comes from what repeats, together with music and level. Times from another release are never copied over."
 because = "The owner calls lyrics the core of knowing a song's structure: loudness alone cannot tell a verse from a chorus."
 listen_for = "At the marked chorus, do the words that repeat later really start?"
 basis = "owner"
@@ -35,6 +35,7 @@ because = "The owner heard a calm song placed after a wild one because the energ
 listen_for = "Compare with a neighbour in the ranking: would you really call this one the livelier of the two?"
 basis = "owner"
 source = "DJAI-071 and docs/PRODUCER-KNOWLEDGE.md (section 3)"
+own = "The recipe. He only heard the result: a calm song after a wild one."
 
 [[entry]]
 id = "songs.section-names-are-guesses"
@@ -43,10 +44,11 @@ symptoms = ["cut_phrase", "too_long"]
 when = "A plan rests on where a song's second chorus ends."
 unless = "The words and the voice both confirm the place."
 do = "Look at how sure the section map is. Where it is unsure, check that the voice has finished its line and that the bar is a phrase line, and give that song a neighbour that would forgive a plain join."
-because = "Over 52 test songs the engine's own confidence in that chorus was high for 15, medium for 17 and low for 18."
+because = "In 52 test songs the engine's own confidence in the chorus where a song leaves was high for 15, medium for 17 and low for 18; two had none."
 listen_for = "The last line before the hand-over: finished, and from the chorus?"
 basis = "measured"
 source = "docs/handover/2026-12-22.md"
+own = "The advice."
 
 [[entry]]
 id = "songs.no-voice"
@@ -54,8 +56,9 @@ stages = ["set", "intro", "mix"]
 symptoms = ["instrumental_start", "too_long"]
 when = "The song has no singing."
 unless = "A voice is there but was missed: check the vocal stem before believing it."
-do = "Accept it like any other. Enter at its start or its first full-groove phrase after the 8 bars, and leave at the end of a whole phrase. In the order, put it between two sung songs, not beside another instrumental."
-because = "There is no verse to wait for. Two instrumentals over each other are what the owner called extremely random; keeping them apart is our own conclusion."
+do = "Accept it like any other. Enter at its start or its first full-groove phrase after the 8 bars, and leave at the end of a whole phrase. In the order, space the sung songs among the instrumentals, so that each voice becomes a moment."
+because = "There is no verse to wait for. Ferry Corsten plays a couple of instrumentals, a vocal, then instrumentals again, so that each voice becomes a moment."
 listen_for = "Is there a tune or groove that carries it alone for its whole turn?"
 basis = "owner"
-source = "DJAI-471, DJAI-478 and DJAI-144"
+source = "DJAI-471, DJAI-478 and https://www.digitaldjtips.com/how-to-choose-tracks-ferry-corsten/"
+own = "The number in a row, that each needs its own tune or groove, and leaving at the end of a whole phrase."

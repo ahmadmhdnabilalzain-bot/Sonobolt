@@ -3,12 +3,15 @@
 One row per bar: ``bar | drums bass melody voice, 0 to 9 | beats with voice | chord | loudness``. 9 is the loudest that part
 ever is in this song, each step down is 3 dB, 0 is silent. ``xx.x`` = voice on beats 1, 2 and 4. The chord is the best of 24
 major and minor triads on bass and melody, so it is an estimate; ``~`` marks a weak one.
+
+``key_matches`` says which ``key`` move of one song puts it in a key that goes with another (same, a step round the Camelot
+wheel, or relative major or minor). It rests on the estimated keys and is only as sure as they are.
 """
 from __future__ import annotations
 
 import numpy as np
 
-from ..setplan import estimate_key
+from ..setplan import camelot_distance, estimate_key, parse_camelot
 from .song import BEATS, PARTS, DeckSong
 
 NOTES = ("C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
@@ -59,12 +62,33 @@ def measure(song: DeckSong) -> dict:
             "loud_db": np.round(loud, 1).tolist()}
 
 
+def shifted(camelot: str, semitones: int) -> str:
+    """The Camelot code after a ``key`` move: a semitone up is seven steps round the wheel."""
+    number, letter = parse_camelot(camelot)
+    return f"{(number - 1 + 7 * semitones) % 12 + 1}{letter}"
+
+
+def key_matches(keys: dict[str, str | None]) -> list[str]:
+    """One line a pair of songs: the smallest ``key`` move of the second that makes it go with the first."""
+    known = sorted((no, code) for no, code in keys.items() if code)
+    lines = []
+    for i, (a, one) in enumerate(known):
+        for b, two in known[i + 1:]:
+            move = next((k for k in (0, -1, 1, -2, 2, -3, 3) if camelot_distance(one, shifted(two, k)) <= 1), None)
+            lines.append(f"{a} ({one}) with {b} ({two}): " + (
+                "no key move within 3 semitones makes them go together" if move is None else
+                "they go together as they are" if move == 0 else
+                f'play {b} with "key": {move} ({shifted(two, move)})'))
+    return lines
+
+
 def text(m: dict, sections: list[dict] = (), first: int = 1, last: int | None = None, about: str = "") -> str:
     """The sheet as he reads it. ``sections``: ``{label, start_bar, end_bar}`` counted from 0, as ``song_map`` gives them."""
     key = m["key"]
     rows = [f"SONG {m['no']}{' | ' + about if about else ''} | {m['bpm']:g} BPM | key {key.get('key', key.get('name', '?'))} "
             f"{key.get('camelot', '')} | {m['bars']} bars",
-            "sections: " + (", ".join(f"{s['label']} {s['start_bar'] + 1}-{s['end_bar']}" for s in sections) or "not known"),
+            "sections: " + (", ".join(f"{s['label']} {s['start_bar'] + 1}-{s['end_bar']}" + (f" ({s['camelot']})" if s.get("camelot") else "")
+                                  for s in sections) or "not known"),
             "bar | D B M V | voice | chord | dB"]
     for k in range(first - 1, min(last or m["bars"], m["bars"])):
         rows.append(f"{k + 1} | {' '.join(str(m['steps'][p][k]) for p in PARTS)} | {m['sung'][k]} | {m['chords'][k]} | {m['loud_db'][k]:g}")

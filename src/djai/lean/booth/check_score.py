@@ -3,7 +3,7 @@
 ``check_score(score, songs, rendered)`` writes the plan from the score and renders, by itself, only what the checks read:
 each deck's parts where two decks sound together, around every exit, and the first bars of every play. Plays that never
 sound together share a deck channel, as on a real mixer, so a long mix needs few channels. ``score["stops"]``
-(``[[from_bar, to_bar]]``, mix bars) is handed on. Scratches and effects are in the mix that is measured, not in the channels.
+(``[[from_bar, to_bar]]``, mix bars) is handed on. Scratches, shots and effects are in the mix that is measured, not in the channels.
 A play at half or double time, reversed, or looped under a bar gets no drum pattern, so ``bar_phase`` does not judge it.
 """
 from __future__ import annotations
@@ -119,7 +119,7 @@ def windows(play: dict, others: list[dict], total: float) -> list[tuple[int, int
 def alone(score: dict, play: dict, part: str) -> dict:
     """The score with only ``play``, and of it only ``part``."""
     muted = {n: [[play["at"], -60]] for n in PARTS if n != part}
-    return {**score, "plays": [{**play, "moves": {**(play.get("moves") or {}), **muted}}], "effects": [], "scratches": []}
+    return {**score, "plays": [{**play, "moves": {**(play.get("moves") or {}), **muted}}], "effects": [], "scratches": [], "shots": [], "master": {}}
 
 
 def channels_of(score: dict, songs: dict, rendered, channels: dict, *, cache=None) -> dict[str, np.ndarray]:
