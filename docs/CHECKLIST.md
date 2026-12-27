@@ -594,3 +594,6 @@ Includes track analysis.
 - [ ] DJAI-527 A reviewer agent, separate from the DJ, with access to the knowledge; measured on his verdicts first.
 - [ ] DJAI-528 A kick that can be heard in songs without drums (song 51 first, by his ear); his ear never proves a grid.
 - [ ] DJAI-529 Beat grid of all accepted songs measured and reported, failures included.
+- [x] DJAI-530 Owner, 27 Dec: songs 33, 36, 44 accepted by ear.
+- [ ] DJAI-531 Owner, 27 Dec: song 36 with a thinner melody; intros still too full after the normal strength are thinned further, and the DJ agent decides it.
+- [ ] DJAI-532 Owner, 27 Dec: song 34 rejected; a short opening with a doubled bar must not pass; rebuild 34.
