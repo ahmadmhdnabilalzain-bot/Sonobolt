@@ -280,7 +280,8 @@ def test_the_intro_melody_is_only_what_the_file_holds():
 
 
 def test_a_clash_of_keys_takes_the_intro_melody_down(tmp_path):
-    """Keys far apart: under the leaving song the intro keeps its drums and loses its melody; close keys leave it alone."""
+    """Keys far apart: under the leaving song the intro's melody is lowered band by band, more than for close keys, and is
+    never pulled out whole (DJAI-505, 113)."""
     song = _song(sections=CHORUSES)
     laid, edit = _laid(song)
     applied = {}
@@ -289,8 +290,9 @@ def test_a_clash_of_keys_takes_the_intro_melody_down(tmp_path):
         b = gd.as_last(gd.deck_of("b", song, edit, entry_bar=4, camelot=key, laid=laid))
         b = gd.load(gd.save(b, tmp_path / name / "deck"))    # the melody survives the way to disk
         render([a, b], plan([a, b], allow_cuts=True, techniques=[REGULAR]), tmp_path / name)
-        applied[name] = b.info["key_rule"]["other_applied"]
-    assert applied == {"far": True, "near": False}
+        assert not b.info["key_rule"]["other_applied"]
+        applied[name] = b.info["melody_eq"]["max_dip_db"]
+    assert 0 < applied["far"] <= 12.0 and applied["far"] > applied["near"]
 
 
 def test_a_saved_deck_comes_back_the_same(tmp_path):

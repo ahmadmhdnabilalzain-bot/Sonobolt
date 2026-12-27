@@ -2,9 +2,10 @@
 fake ears; no network."""
 from __future__ import annotations
 
+import argparse
 import io
 import json
-from dataclasses import fields
+from dataclasses import asdict, fields
 from types import SimpleNamespace
 
 import numpy as np
@@ -13,7 +14,8 @@ import pytest
 pytest.importorskip("librosa")
 sf = pytest.importorskip("soundfile")
 
-from djai.lean import cli, decide, ear_audit, groove_build, knowledge, loudness, reviewer  # noqa: E402
+from djai.lean import cli, decide, dj_mind, ear_audit, groove_build, knowledge, loudness, reviewer  # noqa: E402
+from djai.lean.mix import deck as md  # noqa: E402
 
 RATE = 22050
 BARS = 4
@@ -430,3 +432,151 @@ def test_the_review_flag_is_off_by_default_and_for_groove_builds_only(monkeypatc
 
 def test_the_decide_step_still_offers_the_actions_the_reviewer_uses():
     assert set(decide.ACTIONS.values()) | {decide.OTHER_PASSAGE} <= set(decide.DOES)
+
+
+# --------------------------------------------------------------------------- the joins
+def _find(code, severity=0.9, seam=0):
+    return {"code": code, "severity": severity, "confidence": 1.0, "time_s": 10.0, "where": {"seam": seam}}
+
+
+def _deck(name, bpm=120.0):
+    return SimpleNamespace(name=name, bpm=bpm, info={})
+
+
+def _mix(n=2, spent=0, mixer="regular"):
+    """``n`` joins as ``dj_mind.think`` leaves them: decks, shapes, account."""
+    decks = [_deck(f"d{i}") for i in range(n + 1)]
+    rows = [{"chosen": "regular", "facts": {"gap_pct": 1.0, "entry_db": 0.5}} for _ in range(n)]
+    notes = [{"choice": "regular", "why": "XQZDJ", "mixer_plays": {"technique": mixer, "bars": 8}} for _ in range(n)]
+    return decks, [md.REGULAR] * n, {"joins": rows, "dj_mind": {"requests": spent, "joins": notes}}
+
+
+class _Joins:
+    """A renderer: the regular version of join ``k`` sounds at its own pitch, any other version higher."""
+
+    def __init__(self, ratings=(5.0, 5.0), findings=()):
+        self.ratings, self.findings, self.asked, self.made = ratings, findings, [], {}
+
+    def __call__(self, a, b, shape, *, rate, overlap):
+        k = int(a.name[1])
+        self.asked.append((k, shape))
+        first = shape == md.REGULAR
+        audio = _tone((200 if first else 600) + 50 * k)
+        return reviewer.Join(audio, tuple(self.findings) if first else (), self.ratings[k])
+
+
+def _joins(mix, render, ear):
+    decks, shapes, acct = mix
+    before = json.dumps(acct)
+    shapes, out = reviewer.review_joins(decks, shapes, acct, ask=ear, rate=RATE, render=render)
+    assert json.dumps(acct) == before                       # the caller's account is not changed in place
+    json.dumps(out)
+    return shapes, out
+
+
+def test_the_worst_rated_join_is_heard_first_and_the_djs_reasons_stay_back():
+    ear = Ear()
+    _, acct = _joins(_mix(), _Joins(ratings=(8.0, 3.0)), ear)
+    assert [e["join"] for e in acct["reviewer"]["joins"]] == [1, 0]
+    assert acct["reviewer"]["requests"] == 2 and not any("XQZ" in p or "regular_whoosh" in p for p in ear.prompts)
+    assert "a transition between songs" in ear.prompts[0]
+    assert acct["reviewer"]["joins"][0]["dj_reasons"]["why"] == "XQZDJ"
+
+
+def test_a_preferred_version_of_a_join_takes_its_place_in_shapes_and_rows():
+    ear = Ear([_fault(symptom="effect_too_loud", what="the riser covers the voice")], likes=600)
+    shapes, acct = _joins(_mix(n=1), _Joins(ratings=(5.0,)), ear)
+    assert shapes[0] == dj_mind.REGULAR_VERSIONS["regular_whoosh"]
+    row = acct["joins"][0]
+    assert (row["chosen"], row["variant"], row["rule"]) == ("regular", "regular_whoosh", "reviewer")
+    assert acct["reviewer"]["joins"][0]["end"] == "ok"
+
+
+def test_only_details_of_the_regular_transition_are_offered_and_none_where_the_mixer_cuts():
+    decks, shapes, acct = _mix(n=1)
+    args = (decks[0], decks[1], acct["joins"][0], acct["dj_mind"]["joins"][0], md.REGULAR, [])
+    assert [n for n, _ in reviewer.join_candidates(*args)] == ["regular_whoosh", "regular_quiet_riser"]
+    cut = _mix(n=1, mixer="tempo_cut")
+    render = _Joins(ratings=(5.0,))
+    shapes, acct = _joins(cut, render, Ear([_fault()], likes=600))
+    assert shapes == [md.REGULAR] and len(render.asked) == 1
+    assert "no other version" in acct["reviewer"]["joins"][0]["rounds"][0]["answers"][0]["reason"]
+
+
+@pytest.mark.parametrize("spent, heard", [(30, 0), (29, 1)])
+def test_the_joins_get_what_the_dj_left_of_the_mix_budget(spent, heard):
+    ear = Ear([_fault()], likes=600)
+    shapes, acct = _joins(_mix(spent=spent), _Joins(), ear)
+    assert len(ear.sent) == acct["reviewer"]["requests"] == heard
+    assert shapes == [md.REGULAR] * 2
+    assert sum("budget" in e["why"] for e in acct["reviewer"]["joins"]) >= 1
+
+
+def test_a_blocking_finding_holds_the_join_and_advice_alone_does_not():
+    failing = _Joins(ratings=(5.0,), findings=[_find("double_bass")])
+    shapes, acct = _joins(_mix(n=1, mixer="tempo_cut"), failing, Ear())
+    assert acct["reviewer"]["joins"][0]["end"] == "hold"
+    weak = _Joins(ratings=(5.0,), findings=[_find("transition_weak", 0.2)])
+    assert _joins(_mix(n=1), weak, Ear())[1]["reviewer"]["joins"][0]["end"] == "ok"
+
+
+def test_the_critics_dispute_a_claim_on_a_join_only_where_they_measure_and_ran():
+    fault = reviewer.Fault(3, "two basses", 4, "bass_clash")
+    audio = _tone(200)
+    assert reviewer.join_claim(reviewer.Join(audio), fault) is False
+    assert reviewer.join_claim(reviewer.Join(audio, (_find("double_bass"),)), fault) is True
+    assert reviewer.join_claim(reviewer.Join(audio, failed_critics=("clash",)), fault) is None
+    assert reviewer.join_claim(reviewer.Join(audio), reviewer.Fault(3, "dull", 4, "dull")) is None
+
+
+def test_no_permission_to_send_renders_no_join(monkeypatch):
+    monkeypatch.setenv(ear_audit.SWITCH_ENV, "0")
+    render = _Joins()
+    shapes, acct = _joins(_mix(), render, reviewer.ask_model)
+    assert render.asked == [] and shapes == [md.REGULAR] * 2 and acct["reviewer"]["why"].startswith("not reviewed")
+
+
+def test_a_join_that_cannot_be_rendered_costs_no_other():
+    good = _Joins()
+
+    def render(a, b, shape, **kw):
+        if a.name == "d0":
+            raise RuntimeError("no stems")
+        return good(a, b, shape, **kw)
+
+    _, acct = _joins(_mix(), render, Ear())
+    assert [(e["join"], e["requests"]) for e in acct["reviewer"]["joins"]] == [(0, 0), (1, 1)]
+    assert reviewer.review_joins([], [], {}, ask=Ear())[1]["reviewer"]["why"].startswith("not reviewed")
+
+
+def test_a_real_join_renders_and_is_checked_by_the_ears():
+    from test_lean_dj_mind import _groove_pair
+
+    a, b = _groove_pair(44100)
+    join = reviewer.render_join(a, b, md.REGULAR)
+    np.testing.assert_array_equal(join.audio, dj_mind.join_clip(a, b, md.REGULAR, rate=44100))
+    assert join.rating is not None and all(f.get("where", {}).get("seam", 0) == 0 for f in join.findings)
+    assert set(reviewer.join_checks(join)) == {"failed", "worst"}
+
+
+@pytest.mark.parametrize("review_on", [False, True])
+def test_the_mix_command_reviews_the_joins_after_the_dj_only_when_asked(monkeypatch, review_on):
+    calls = []
+    monkeypatch.setattr(dj_mind, "think", lambda decks, **kw: calls.append("think") or (decks, ["s"], {"joins": []}))
+    monkeypatch.setattr(reviewer, "review_joins",
+                        lambda decks, shapes, acct, **kw: calls.append(("review", kw["regular_only"])) or (shapes, acct))
+    args = argparse.Namespace(style="groove", dj=True, review=review_on, songs=[], overlap=8)
+    cli._choose_joins(args, [_deck("a"), _deck("b")], None)
+    assert calls == ["think", ("review", True)] if review_on else calls == ["think"]
+
+
+def test_with_every_technique_open_the_candidates_are_the_djs():
+    from test_lean_dj_mind import facts
+
+    a, b = _deck("a"), _deck("b")
+    a.beats_per_bar, a.scratch_word, b.scratch_word = 4, None, None
+    row = {"chosen": "long_blend", "facts": asdict(facts())}
+    found = reviewer.join_candidates(a, b, row, {}, md.REGULAR, [], regular_only=False)
+    names = [n for n, _ in found]
+    assert "regular" not in names and len(names) > 1 and not set(names) & set(dj_mind.EXTRAS)
+    assert all(s != md.REGULAR for _, s in found)

@@ -14,25 +14,35 @@ wording passes; it can then only ask for another version).
 Audio leaves only through ``ear_audit.ask_gemini``, under ``ear_audit.sending_allowed``. ``DJAI_REVIEWER_MODEL`` names the
 model (default the DJ's, ``ear_audit.MODEL``).
 
-The joins half is not connected: ``review`` takes any ``rebuild``, ``checks`` and ``measure``, so a join can hand in the
-next candidate of ``dj_mind``, the blocking findings of ``ears`` and a test of its claims.
+``review`` takes any ``rebuild``, ``checks`` and ``measure``. ``review_intro`` hands in a groove build's; ``review_joins``
+runs after ``dj_mind.think``: each join is rendered by itself, the joins ``transition_judge`` rates lowest go first, a
+fix is the next candidate of ``dj_mind``, the checks are the blocking findings of ``ears`` at that join, and the requests
+are what ``dj_mind`` left of its mix budget. A join that ends ``hold`` is written down and the mix still renders.
 
 Limits: the listening model cannot judge one file alone (``docs/research/AI-EAR.md``), and this question has not been
-measured at all. An opinion here is a request for another version, never a verdict: every end is "not proven".
+measured at all. An opinion here is a request for another version, never a verdict: every end is "not proven". A join is
+judged on a two-song render without the master, so its levels are close to the mix's, not the delivered file's, and no
+limit of ``ears`` was checked on such an excerpt.
 """
 from __future__ import annotations
 
 import json
 import logging
+import math
 import os
 import re
+import tempfile
 import zlib
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field, replace
+from pathlib import Path
 
 import numpy as np
+import soundfile as sf
 
-from . import audio_io, ear_audit, knowledge, loudness
+from . import SAMPLE_RATE, audio_io, dj_mind, ear_audit, knowledge, loudness
+from .mix import deck as md
+from .reason import rules
 
 ROUNDS = 2
 MAX_REQUESTS = 6          # one intro or join: the first verdict, then two comparisons of two requests each, and one spare
@@ -47,6 +57,8 @@ CLIP_SYMPTOMS = tuple(s for s in knowledge.SYMPTOMS if s not in SET_SYMPTOMS)
 LEVEL_TOPIC = "levels"
 LEVEL_WORDS = re.compile(r"\b(loud\w*|quiet\w*|volume|lufs|decibels?|level (is )?(too )?(low|high))\b|\d\s*dB\b", re.I)
 MEASURABLE = ("off_beat", "loop_seam")       # symptoms ``ear_audit`` can test in an intro under the same name
+# The symptoms ``ears`` measures at a join, as (the critic that must have run, its finding codes).
+JOIN_CLAIMS = {"off_beat": ("beats", ("flam", "beat_slip")), "bass_clash": ("clash", ("double_bass",))}
 LOG = logging.getLogger(__name__)
 
 QUESTION = """You are a second pair of ears on a DJ's work, a demanding club DJ who did not make it. {what} of {bars} bars \
@@ -471,3 +483,160 @@ def delivery(rep: dict, deliver: str, reason: str | None) -> tuple[str, str | No
     if deliver == "ok" and found.get("end") != "ok":
         return "ok_with_note", f"review: {found.get('why', 'not reviewed')}"
     return deliver, reason
+
+
+# --------------------------------------------------------------------------- the joins of a mix
+@dataclass(frozen=True, eq=False)
+class Join:
+    """One version of a join by itself: what is heard, and what ``ears`` finds there."""
+
+    audio: np.ndarray
+    findings: tuple[dict, ...] = ()       # at this join only
+    rating: float | None = None           # ``transition_judge``'s, lower is worse
+    failed_critics: tuple[str, ...] = ()
+
+
+def render_join(a, b, shape, *, rate: int = SAMPLE_RATE, overlap: int = 8) -> Join:
+    """The clip of ``dj_mind.join_clip`` (the same bars, rendered the same way), with ``ears`` run over the render before it
+    is thrown away: ``join_clip`` keeps only the sound."""
+    from . import ears                                  # deferred: the critics and the renderer are only needed here
+    from .mix import plan, render
+
+    exit_bar = a.exit_bar if a.exit_bar is not None else len(a.bar_frames) - 1
+    start = max(0, exit_bar - 8 - dj_mind.LEAD_BARS)
+    end = min(md.cue_bar(b) + 8, len(b.bar_frames) - 1)
+    ta = dj_mind._bars(a, start, min(exit_bar + 1, len(a.bar_frames) - 1), exit_bar=exit_bar - start)
+    tb = dj_mind._bars(b, 0, end, exit_bar=None, exit_stems=None)
+    planned = plan([ta, tb], overlap=overlap, allow_cuts=True, techniques=[shape], rate=rate)
+    skip = int(ta.bar_frames[max(0, exit_bar - start - 8)])
+    with tempfile.TemporaryDirectory() as tmp:
+        render([ta, tb], planned, tmp, rate=rate, master=False)
+        audio, _ = sf.read(Path(tmp) / "mix.wav", start=skip, dtype="float32", always_2d=True)
+        report = ears.critique(tmp, write=False)
+    seams = report.get("seams") or []
+    first, last = (seams[0]["overlap_start_s"] - 0.5, seams[0]["handover_s"] + 0.5) if seams else (math.inf, -math.inf)
+    here = tuple(f for f in report["findings"] if (f.get("where") or {}).get("seam") == 0
+                 or (f.get("time_s") is not None and first <= f["time_s"] <= last))
+    rated = (report.get("transitions") or {}).get("joins") or [{}]
+    return Join(audio.mean(axis=1), here, rated[0].get("rating"), tuple(report.get("critics_failed") or ()))
+
+
+def join_checks(join: Join) -> dict:
+    """The blocking findings of ``ears`` at the join, and the worst of them. A critic that did not run is not a pass."""
+    from .ears.report import BLOCK, effective
+
+    bad = [f for f in join.findings if effective(f) >= BLOCK]
+    return {"failed": [f["code"] for f in bad] + [f"not_run_{c}" for c in join.failed_critics],
+            "worst": max((effective(f) for f in bad), default=0.0)}
+
+
+def join_claim(join: Join, fault: Fault) -> bool | None:
+    """Do the critics show a claim on this join? None when they do not measure it or did not run."""
+    critic, codes = JOIN_CLAIMS.get(fault.symptom, (None, ()))
+    if critic is None or critic in join.failed_critics:
+        return None
+    return any(f.get("code") in codes for f in join.findings)
+
+
+def join_candidates(a, b, row: dict, note: dict, current, previous: list[str], *, regular_only: bool = True,
+                    total_joins: int = 1, want=None) -> list[tuple[str, object]]:
+    """``[(name, shape)]`` still to try for a join: other details of the regular transition, or, when every technique is
+    open, ``dj_mind.candidates``. None where the mixer cuts whatever is asked."""
+    if (note.get("mixer_plays") or {}).get("technique", "regular") != "regular" or "facts" not in row:
+        return []
+    if regular_only:
+        found = list(dj_mind.REGULAR_VERSIONS.items())
+    else:
+        _, facts = dj_mind._facts_of(row)
+        decision = rules.decide(facts, rules.SetState(previous=tuple(previous), total_joins=total_joins,
+                                                      want=want or rules.LONG_PLAY,
+                                                      rejected=tuple(row.get("rejected_by_dry_run") or ())))
+        found = dj_mind.candidates(decision, facts, a, b)
+        if current.semitones:          # a pitch the chooser applied to the incoming deck holds for every version
+            found = [(n, replace(s, semitones=current.semitones, bed_harmony_out=current.bed_harmony_out)) for n, s in found]
+    return [(n, s) for n, s in found if s != current]
+
+
+def _join_case(a, b, row: dict, join: Join, rate: int) -> Case:
+    facts = {"bpm": round(float(a.bpm), 1), "next song's bpm": round(float(b.bpm), 1)}
+    measured = row.get("facts") or {}
+    for key, name in (("gap_pct", "tempo gap in %"), ("entry_db", "next song enters, dB against the leaving one")):
+        if measured.get(key) is not None:
+            facts[name] = measured[key]
+    bars = max(1, math.ceil(len(join.audio) / rate / (240.0 / a.bpm) - 0.25))
+    return Case(join.audio, rate, facts, bars, dj_mind.styles_of((a, b)), "mix")
+
+
+def review_joins(decks: list, shapes: list, acct: dict, *, ask: Ask = ask_model, rate: int = SAMPLE_RATE, overlap: int = 8,
+                 regular_only: bool = True, render: Callable[..., Join] = render_join) -> tuple[list, dict]:
+    """``review`` over the joins ``dj_mind.think`` decided, the worst rated first: ``(shapes, account)``, the account with
+    ``reviewer`` added and the rows of changed joins updated. Never raises."""
+    shapes, acct = list(shapes), dict(acct)
+    spent = int((acct.get("dj_mind") or {}).get("requests", 0))
+    left = max(0, dj_mind.MAX_REQUESTS_PER_MIX - spent)
+    account = acct["reviewer"] = {"model": model(), "requests": 0, "joins": [], "why": ""}
+    if ask is ask_model and not ear_audit.sending_allowed()[0]:        # nothing may leave: render nothing
+        account["why"] = f"not reviewed: {ear_audit.sending_allowed()[1]}"
+        return shapes, acct
+    try:
+        rows = acct["joins"] = [dict(r) for r in acct["joins"]]
+        notes = (acct.get("dj_mind") or {}).get("joins") or [{}] * len(rows)
+        heard: dict[int, Join] = {}
+        for k in range(len(rows)):
+            try:
+                heard[k] = render(decks[k], decks[k + 1], shapes[k], rate=rate, overlap=overlap)
+            except Exception as exc:  # noqa: BLE001 - one join never costs the others, nor the mix
+                account["joins"].append({"join": k, "end": "ok_with_note", "requests": 0,
+                                         "why": f"not reviewed: it could not be rendered ({type(exc).__name__})"})
+        for k in sorted(heard, key=lambda k: (heard[k].rating is None, heard[k].rating or 0.0, k)):
+            if account["requests"] >= left:
+                account["joins"].append({"join": k, "end": "ok_with_note", "requests": 0,
+                                         "why": "not reviewed: the mix's listening budget is spent"})
+                continue
+            try:
+                entry = _review_join(k, decks, shapes, rows, notes, heard[k], ask, rate, overlap, regular_only, render,
+                                     min(MAX_REQUESTS, left - account["requests"]), acct.get("targets"))
+            except Exception as exc:  # noqa: BLE001 - as above
+                LOG.error("reviewer: join %d not reviewed (%s)", k, type(exc).__name__)
+                entry = {"join": k, "end": "ok_with_note", "requests": 0, "why": f"not reviewed: {type(exc).__name__}: {exc}"}
+            account["requests"] += entry["requests"]
+            account["joins"].append(entry)
+            if entry["end"] == "hold":
+                LOG.warning("reviewer: join %d still fails a measured check: %s", k, entry["why"])
+        acct["family_counts"] = {fam: sum(s.family == fam for s in shapes) for fam in sorted({s.family for s in shapes})}
+        acct["bass_held_joins"] = f"{sum(s.bass_in_bars > 0 for s in shapes)} of {len(shapes)}"
+    except Exception as exc:  # noqa: BLE001 - the reviewer never takes the mix down
+        LOG.error("reviewer failed on the joins (%s)", type(exc).__name__)
+        account["why"] = f"not reviewed: {type(exc).__name__}: {exc}"
+    return shapes, acct
+
+
+def _review_join(k: int, decks: list, shapes: list, rows: list, notes: list, first: Join, ask: Ask, rate: int,
+                 overlap: int, regular_only: bool, render: Callable[..., Join], limit: int, want) -> dict:
+    """Join ``k``: its account; a better version is put in ``shapes`` and ``rows``."""
+    a, b, row = decks[k], decks[k + 1], rows[k]
+    case = _join_case(a, b, row, first, rate)
+    versions = {id(case.audio): first}
+    options = join_candidates(a, b, row, notes[k], shapes[k], [r.get("chosen", "") for r in rows[:k]],
+                              regular_only=regular_only, total_joins=len(rows), want=want)
+
+    def rebuild(fault: Fault) -> Version | str:
+        if not options:
+            return "no other version of this join can play"
+        name, shape = options.pop(0)
+        join = render(a, b, shape, rate=rate, overlap=overlap)
+        versions[id(join.audio)] = join
+        return Version(join.audio, (name, shape), name)
+
+    reasons = {key: notes[k].get(key) for key in ("choice", "why") if notes[k].get(key)}
+    found = review(case, rebuild, ask, lambda audio: join_checks(versions[id(audio)]), reasons=reasons or None,
+                   measure=lambda c, f: join_claim(versions[id(c.audio)], f), limit=limit)
+    version = found.pop("version")
+    if version.handle:
+        name, shape = version.handle
+        shapes[k] = shape
+        regular = name in dj_mind.REGULAR_VERSIONS
+        row.update(chosen="regular" if regular else name, rule="reviewer", family=shape.family,
+                   bass_in_bars=shape.bass_in_bars, semitones=shape.semitones,
+                   reason="Another version after the second role's review.", **({"variant": name} if regular else {}))
+    return {"join": k, "rating": first.rating, **found, "version": version.label}

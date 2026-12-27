@@ -1,0 +1,363 @@
+"""Where the bar line of a finished groove file is: half a bar inserted, or beat 1 on the wrong half or beat (DJAI-523).
+
+    PYTHONPATH=src python tools/qa/bar_proof.py BUILD_DIR [BUILD_DIR ...] [--stems DIR] [--split] [--no-tracker]
+
+``BUILD_DIR`` holds the MP3 and ``<NN>_qa.json`` of ``groove_build.build_song``. ``--stems`` reads ``DIR/<NN>/*.flac``
+(bass, drums, melody, vocals of the ORIGINAL song) and lines them up with the file by correlation; without it, harmony and
+drums are split from the file itself and there is no voice. ``--split`` does that even when stems are given. With stems,
+only the part that follows the original is judged: an intro built from looped bars is left out and the line says from which
+second; run ``--split`` as well to cover it. One line per file, numbers only, no titles, two answers on the file's own grid
+(beat 1 at ``beat1_s``, one beat every 60 / bpm):
+
+INSERTED no / yes at X s / not settled. At every split point, each 2-bar window before it looks for its best repeat after
+it, at a lag of 4n beats and of 4n+2. ``margin`` is the median of (4n minus 4n+2) over the windows that repeat at all; it
+turns negative across 2 extra beats.
+
+HALF ok / off / not settled. Independent kinds of evidence vote for beat 1 or beat 3:
+  chords   beat-to-beat chroma changes by beat of the bar; changes on beat 4 count as a pushed beat 1 (on 2, a pushed 3)
+           when the beat they push to has changes of its own. Otherwise a lead on 2 or 4 is "off by one beat".
+  phrases  where sung phrases start after a pause (vocal stem); from 1 beat before a line to 1 beat after counts for it.
+           Phrase ENDS are not used: they have no fixed place in the bar.
+  arrangement  drums entering or stopping, changes of the drum pattern, long high hits (crashes), on beat 1 or beat 3.
+  tracker  beat_this' downbeats in the file (``--no-tracker`` leaves it out).
+ok needs two kinds for beat 1 and none for beat 3; off needs the reverse.
+
+Limits: every threshold below is a heuristic read on synthetic songs and a few real ones, not a probability, and there is no
+real song with a known fault among them. A song without drums (or a silent drum or harmony stem) is not settled on both;
+harmony that does not change leaves INSERTED not settled. Only 2 extra beats are looked for: 1 or 3 extra beats are not tested.
+Two insertions a few bars apart that cancel can be missed, and a half bar in the first or last 4 bars has no far side to compare with. Nobody listens, and this is not rekordbox.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+import numpy as np
+
+SR, HOP, DRUM_HOP = 22050, 512, 256
+WINDOW, EDGE = 8, 16                # beats in a compared window; a split leaves at least 4 bars on each side
+MARGIN = 0.10                       # heuristic: clean songs measured 0.29 (drums) and 0.51 (chroma) at the smallest split
+REPEAT, REPEATS = 0.5, 4            # heuristic: likeness that counts as a repeat, and how many a split needs
+LEAD = 0.65                         # heuristic: the leading beat's share against the next one that names it
+BLOCK, BLOCK_CHANGES = 32, 4        # 8 bars, and the chord changes a block needs before it says anything
+MIN_CHANGE = 0.05                   # heuristic: 90th percentile of beat-to-beat chroma distance below this is one chord
+SAME_S = 0.1                        # an offset this near the song's own is the song running on
+SILENT = 1e-4                       # a stem this quiet (RMS) holds nothing
+PUSH = 0.5                          # a beat takes the changes just before it if it has this share of them itself
+STEPS = 8                           # envelope steps per beat for voice and crashes
+MIN_PHRASES, MIN_EVENTS, MIN_DOWNBEATS = 6, 4, 8
+JUMP_DB, CRASH_DB = 6.0, 9.0        # heuristic: a drum entry or stop, a crash against the bar before it
+MIN_DRUM_DB = -30.0                 # heuristic: drums this far under the whole file count as no drums
+
+
+def _unit(x):
+    return x / (np.linalg.norm(x, axis=1, keepdims=True) + 1e-9)
+
+
+def _rms(y):
+    return float(np.sqrt(np.mean(np.square(y)) + 1e-20))
+
+
+def features(harm, drums, bass, bpm: float, beat1_s: float, n: int, at=lambda t: t, sr: int = SR) -> dict:
+    """Per beat of the file's grid: chroma, drum pattern (8 steps), low-band attack. ``at`` maps file time to audio time."""
+    import librosa
+
+    per = 60.0 / bpm
+    edges = np.array([at(beat1_s + i * per / 8) for i in range(8 * n + 1)])
+    chroma = librosa.feature.chroma_cqt(y=harm, sr=sr, hop_length=HOP)
+
+    def attacks(y):
+        mel = librosa.power_to_db(librosa.feature.melspectrogram(y=y, sr=sr, hop_length=DRUM_HOP, n_mels=64), ref=np.max)
+        return np.maximum(np.diff(mel, axis=1, prepend=mel[:, :1]), 0)
+
+    def near(env, t, reach=4):
+        c = int(t * sr / DRUM_HOP)
+        part = env[:, max(c - reach, 0):max(c + reach + 1, 0)]
+        return part.max(1) if part.shape[1] else np.zeros(len(env))
+
+    on = attacks(drums)
+    bands = np.stack([on[:8].mean(0), on[8:36].mean(0), on[36:].mean(0)])
+    low = bands[:1] + attacks(bass)[:8].mean(0)[:bands.shape[1]]
+    c, d, k = [], [], []
+    for i in range(n):
+        a, b = (max(int(edges[8 * j] * sr / HOP), 0) for j in (i, i + 1))
+        c.append(chroma[:, a:max(b, a + 1)].mean(1) if a < chroma.shape[1] else np.zeros(12))
+        d.append(np.concatenate([near(bands, edges[8 * i + s]) for s in range(8)]))
+        k.append(float(near(low, edges[8 * i])[0]))
+    return {"chroma": np.array(c), "drums": np.array(d), "low": np.array(k)}
+
+
+def split_margins(x) -> dict[int, float]:
+    """``{split beat: median of (best repeat at 4n minus at 4n+2)}`` over the windows before it that repeat after it."""
+    x = _unit(x - x.mean(0))
+    sim, n = x @ x.T, len(x)
+    starts = range(n - WINDOW + 1)
+    win = np.array([[np.mean(np.diagonal(sim[i:i + WINDOW, j:j + WINDOW])) for j in starts] for i in starts])
+    out = {}
+    for s in range(EDGE, n - EDGE + 1, 2):
+        before = np.arange(0, s - WINDOW + 1, 4)
+        best = [win[np.ix_(before, np.arange(s + (phase - s) % 4, n - WINDOW + 1, 4))].max(1) for phase in (0, 2)]
+        real = np.maximum(*best) >= REPEAT      # a window with no repeat on the far side says nothing
+        if real.sum() >= REPEATS:
+            out[s] = float(np.median((best[0] - best[1])[real]))
+    return out
+
+
+def repeat_shares(x, gain: float = 0.03) -> tuple[float, float]:
+    """Shares of 2-bar windows whose best repeat anywhere is clearly at 4n, and clearly at 4n+2."""
+    x = _unit(x - x.mean(0))
+    sim, n = x @ x.T, len(x)
+    wins = [0, 0]
+    starts = range(0, n - WINDOW + 1, 4)
+    for i in starts:
+        best = [-9.0, -9.0]
+        for j in range(i % 2, n - WINDOW + 1, 2):
+            if abs(j - i) >= WINDOW:
+                phase = (j - i) % 4 // 2
+                best[phase] = max(best[phase], float(np.mean(np.diagonal(sim[i:i + WINDOW, j:j + WINDOW]))))
+        wins[0] += best[0] > best[1] + gain
+        wins[1] += best[1] > best[0] + gain
+    return wins[0] / max(len(starts), 1), wins[1] / max(len(starts), 1)
+
+
+def changes(chroma) -> tuple[np.ndarray, float]:
+    """Beats that are chord changes (top quarter of beat-to-beat chroma distance), and how strong changes get."""
+    u = _unit(chroma)
+    nov = np.r_[0.0, 1 - np.sum(u[1:] * u[:-1], 1)]
+    strength = float(np.quantile(nov, 0.9))
+    return (nov > max(float(np.quantile(nov, 0.75)), MIN_CHANGE)), strength
+
+
+def envelope(y, bpm: float, beat1_s: float, n: int, at=lambda t: t, sr: int = SR) -> np.ndarray:
+    """RMS of every eighth of a beat of the file's grid, ``STEPS`` to a beat."""
+    edges = [max(int(at(beat1_s + i * 60.0 / bpm / STEPS) * sr), 0) for i in range(STEPS * n + 1)]
+    return np.array([_rms(y[a:b]) if len(y[a:b]) else 1e-10 for a, b in zip(edges, edges[1:])])
+
+
+def _db(x):
+    return 20 * np.log10(np.asarray(x) + 1e-10)
+
+
+def phrase_starts(voice) -> list[float]:
+    """Beats of the bar (0 to 4) where singing starts after a beat or more of pause."""
+    level = _db(voice)
+    on = level > max(float(np.quantile(level, 0.95)) - 20, _db(SILENT))
+    return [(i / STEPS) % 4 for i in range(STEPS, len(on) - STEPS)
+            if on[i] and not on[i - STEPS:i].any() and on[i:i + STEPS].mean() > 0.6]
+
+
+def _peaks(score, floor: float) -> list[int]:
+    return [i for i, v in enumerate(score) if v > floor and v == max(score[max(i - 3, 0):i + 4])]
+
+
+def arrangement(drums, high, pattern) -> list[int]:
+    """Beats of the bar (0 to 3) of drum entries and stops, pattern changes and crashes."""
+    n = len(pattern)
+    level = _db(np.sqrt(np.mean(np.square(drums).reshape(n, STEPS), 1)))
+    level = np.maximum(level, level.max() - 40)
+    jump = [abs(level[i:i + 4].mean() - level[i - 4:i].mean()) if 4 <= i <= n - 4 else 0.0 for i in range(n)]
+    change = np.array([np.linalg.norm(pattern[i:i + 8].mean(0) - pattern[i - 8:i].mean(0)) if 8 <= i <= n - 8 else 0.0
+                       for i in range(n)])
+    top = _db(high)
+    top = np.maximum(top, top.max() - 50)
+    crash = [np.percentile(top[i * STEPS + STEPS // 2:(i + 2) * STEPS], 10) - top[(i - 4) * STEPS:i * STEPS].mean()
+             if 4 <= i <= n - 2 else 0.0 for i in range(n)]
+    found = _peaks(jump, JUMP_DB) + _peaks(list(change), float(change.mean() + 2 * change.std()) + 1e-6)
+    return [i % 4 for i in found + _peaks(crash, CRASH_DB)]
+
+
+def _vote(one: int, three: int, least: int) -> str | None:
+    """"1", "3" or no vote."""
+    if one + three < least:
+        return None
+    return "1" if one >= LEAD * (one + three) else "3" if three >= LEAD * (one + three) else None
+
+
+def chord_vote(count, blocks) -> tuple[str | None, int | None]:
+    """``(vote, beats off by)`` from chord changes on beats 1 to 4; ``blocks`` are (beat, on 1, on 3) per 8 bars."""
+    push4, push2 = count[0] >= PUSH * count[3], count[2] >= PUSH * count[1]
+    one, three = count[0] + (count[3] if push4 else 0), count[2] + (count[1] if push2 else 0)
+    for beat, pushed, off in ((1, push2, 1), (3, push4, -1)):
+        others = [c for k, c in enumerate(count) if k != beat]
+        if not pushed and count[beat] >= LEAD * (count[beat] + max(others)) and count[beat] >= 2 * BLOCK_CHANGES:
+            return None, off
+    vote = _vote(one, three, 2 * BLOCK_CHANGES)
+    if vote:        # 16 bars in a row for the other half: not the whole song
+        against = [s for s, c1, c3 in blocks if (c3 > c1 if vote == "1" else c1 > c3)]
+        if any(b - a == BLOCK for a, b in zip(against, against[1:])):
+            return None, None
+    return vote, None
+
+
+def judge(f: dict, bpm: float, beat1_s: float, drum_db: float, downbeats=None) -> dict:
+    """Both answers and every number behind them. ``f``: ``features`` plus optional ``voice``, ``drum_env``, ``high``."""
+    n, per = len(f["chroma"]), 60.0 / bpm
+    at = lambda beat: round(beat1_s + beat * per, 1)
+    hit, strength = changes(f["chroma"])
+    count = [int(hit[k::4].sum()) for k in range(4)]
+    low = [float(f["low"][k::4].mean()) for k in range(4)]
+    m = {"beats": n, "changes": count, "drum_db": drum_db, "low_on_1": low[0] / (low[0] + low[2] + 1e-9),
+         "inserted": "not settled", "inserted_s": None, "half": "not settled", "off_by": None, "why": "", "votes": {}}
+    if n < 2 * EDGE + WINDOW:
+        return m | {"why": "too short"}
+    margins = {}
+    for name, x in (("chroma", f["chroma"]), ("drums", f["drums"])):
+        pairs = split_margins(x)
+        split = min(pairs, key=pairs.get, default=0)
+        margins[name] = (pairs.get(split, 0.0), split)
+        m[f"margin_{name}"], m[f"margin_{name}_s"] = margins[name][0], at(split)
+        m[f"repeats_{name}"] = repeat_shares(x)
+    if drum_db < MIN_DRUM_DB:
+        return m | {"why": "no drums"}
+
+    harmony = strength >= MIN_CHANGE and sum(count) >= 2 * BLOCK_CHANGES
+    worst, split = min(margins.values())
+    if harmony and worst < -MARGIN and max(v for v, _ in margins.values()) <= MARGIN:
+        m |= {"inserted": "yes", "inserted_s": at(split)}
+    elif harmony and margins["chroma"][0] > MARGIN and worst >= -MARGIN:
+        m["inserted"] = "no"
+
+    blocks = [(s, int(hit[s:s + BLOCK:4].sum()), int(hit[s + 2:s + BLOCK:4].sum())) for s in range(0, n, BLOCK)]
+    blocks = [b for b in blocks if b[1] + b[2] >= BLOCK_CHANGES]
+    votes, numbers, off_by = {}, {}, None
+    if harmony:
+        votes["chords"], off_by = chord_vote(count, blocks)
+    if "voice" in f:
+        pos = phrase_starts(f["voice"])
+        one = sum((p + 1) % 4 < 2 for p in pos)
+        votes["phrases"], numbers["phrases"] = _vote(one, len(pos) - one, MIN_PHRASES), (one, len(pos) - one)
+    if "high" in f:
+        beats = arrangement(f["drum_env"], f["high"], _unit(f["drums"]))
+        numbers["arrangement"] = (beats.count(0), beats.count(2))
+        votes["arrangement"] = _vote(*numbers["arrangement"], MIN_EVENTS)
+    if downbeats is not None:
+        place = np.round((np.asarray(downbeats) - beat1_s) / per).astype(int)
+        place = place[(place >= 0) & (place < n)] % 4
+        numbers["tracker"] = (int((place == 0).sum()), int((place == 2).sum()))
+        votes["tracker"] = _vote(*numbers["tracker"], MIN_DOWNBEATS)
+    m |= {"votes": votes, "numbers": numbers}
+    ones, threes = (sum(v == side for v in votes.values()) for side in "13")
+    if off_by is not None:
+        if ones < 2:
+            m |= {"half": "off", "off_by": off_by}
+    elif ones >= 2 and not threes:
+        m["half"] = "ok"
+    elif threes >= 2 and not ones:
+        m |= {"half": "off", "off_by": 2}
+    return m
+
+
+def line(name: str, bpm: float, m: dict, source: str) -> str:
+    inserted = m["inserted"] + (f" at {m['inserted_s']:g} s" if m["inserted"] == "yes" else "")
+    half = m["half"] + (f" by {m['off_by']} beats" if m["half"] == "off" else "")
+    votes = ", ".join(f"{k} {v or '-'}" + (" {}/{}".format(*m["numbers"][k]) if k in m.get("numbers", {}) else "")
+                      for k, v in m["votes"].items())
+    text = (f"{name} INSERTED {inserted} | HALF {half}" + (f" ({m['why']})" if m["why"] else "")
+            + f" | votes: {votes or 'none'} | {bpm:g} BPM, {m['beats']} beats, {source}, chord changes on beat 1-4 {m['changes']}")
+    for k in ("chroma", "drums"):
+        if f"margin_{k}" in m:
+            a, b = m[f"repeats_{k}"]
+            text += (f", {k} repeats 4n {a:.0%} / 4n+2 {b:.0%}, smallest split margin {m[f'margin_{k}']:+.2f}"
+                     f" at {m[f'margin_{k}_s']:g} s")
+    return text + f", low band 1 against 3 {m['low_on_1']:.0%}, drums {m['drum_db']:+.0f} dB"
+
+
+def silent_line(name: str, what: str) -> str:
+    return f"{name} INSERTED not settled | HALF not settled ({what})"
+
+
+def line_up(built, original, rate: float, sr: int = SR, win_s: float = 6.0, step_s: float = 4.0):
+    """``(map from file time to original time, second the file follows the original from)``.
+
+    The map is ``t * rate`` plus the offset correlation finds. An intro built from looped or moved bars has other offsets
+    than the song; the second returned is where the song's own offset begins."""
+    import librosa
+    from scipy.signal import fftconvolve
+
+    energy = np.cumsum(np.r_[0.0, np.square(original, dtype=float)])
+    times, offs = [], []
+    for t in np.arange(1.0, len(built) / sr - win_s, step_s):
+        part = built[int(t * sr):int((t + win_s) * sr)]
+        if abs(rate - 1) > 1e-6:
+            part = librosa.resample(part, orig_sr=sr, target_sr=sr * rate)
+        if len(part) >= len(original) or _rms(part) < 1e-4:
+            continue
+        corr = fftconvolve(original, part[::-1], mode="valid")
+        norm = np.sqrt(np.maximum(energy[len(part):] - energy[:-len(part)], 1e-9)) * np.linalg.norm(part)
+        score = corr / norm
+        i = int(np.argmax(score))
+        if score[i] > 0.6:
+            times.append(t)
+            offs.append(i / sr - t * rate)
+    if not times:
+        raise ValueError("stems do not line up with the file")
+    times, offs = np.array(times), np.array(offs)
+    main_off = float(np.median(offs))
+    own = np.abs(offs - main_off) <= SAME_S
+    times, offs = times[own], offs[own]
+    start = float(times[0]) if times[0] > 1.0 else 0.0
+    return (lambda t: t * rate + float(np.interp(t, times, offs))), start
+
+
+def check(build: Path, stems: Path | None, split: bool, hear=None) -> str:
+    import librosa
+    from scipy.signal import butter, sosfilt
+
+    load = lambda f: librosa.load(f, sr=SR, mono=True)[0]
+    rep = json.loads(next(build.glob("*_qa.json")).read_text(encoding="utf-8"))
+    name = build.name
+    if rep["status"] == "refused":
+        return f"{name} REFUSED {rep['reason']}"
+    bpm, first = rep["bpm"], rep["beat1_s"]
+    mp3 = next(build.glob("*.mp3"))
+    built = load(mp3)
+    n = int((len(built) / SR - first) * bpm / 60)
+    at, source, voice = (lambda t: t), "split from the file", None
+    if stems and not split:
+        parts = {f.stem: load(f) for f in sorted((stems / name).glob("*.flac"))}
+        for what, y in (("drum", parts["drums"]), ("bass and melody", parts["bass"] + parts["melody"])):
+            if _rms(y) < SILENT:
+                return silent_line(name, f"{what} stem is silent")
+        size = max(len(y) for y in parts.values())
+        whole = sum(np.pad(y, (0, size - len(y))) for y in parts.values())
+        native = (rep.get("one_tempo") or {}).get("native_bpm") or bpm
+        at, start = line_up(built, whole, bpm / native)
+        skip = 4 * int(np.ceil(max(start - first, 0) * bpm / 240))      # whole bars, so the bar phase is kept
+        first, n = first + skip * 60 / bpm, n - skip
+        source = f"stems from {first:.0f} s" if skip else "stems"
+        harm, drums, bass = parts["bass"] + parts["melody"], parts["drums"], parts["bass"]
+        voice = parts.get("vocals")
+        mix = _rms(whole)
+    else:
+        harm, drums = librosa.effects.hpss(built, margin=2.0)
+        bass, mix = harm, _rms(built)
+    f = features(harm, drums, bass, bpm, first, n, at)
+    f["drum_env"] = envelope(drums, bpm, first, n, at)
+    f["high"] = envelope(sosfilt(butter(4, 6000, "highpass", fs=SR, output="sos"), drums), bpm, first, n, at)
+    if voice is not None and _rms(voice) >= SILENT:
+        f["voice"] = envelope(voice, bpm, first, n, at)
+    downbeats = hear(str(mp3))[1] if hear else None
+    return line(name, bpm, judge(f, bpm, first, 20 * np.log10(_rms(drums) / mix), downbeats), source)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("builds", nargs="+", type=Path)
+    ap.add_argument("--stems", type=Path)
+    ap.add_argument("--split", action="store_true")
+    ap.add_argument("--no-tracker", action="store_true")
+    args = ap.parse_args()
+    hear = None
+    if not args.no_tracker:
+        from beat_this.inference import File2Beats      # deferred: torch
+        hear = File2Beats(checkpoint_path="final0", device="cpu", dbn=False)
+    for d in args.builds:
+        try:
+            print(check(d, args.stems, args.split, hear), flush=True)
+        except (OSError, StopIteration, KeyError, ValueError) as e:
+            print(f"{d.name} NO RESULT {type(e).__name__}", flush=True)     # the message can hold a file name
+
+
+if __name__ == "__main__":
+    main()
