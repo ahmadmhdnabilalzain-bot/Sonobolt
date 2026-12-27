@@ -26,6 +26,7 @@ from pathlib import Path
 import numpy as np
 from scipy.signal import butter, sosfiltfilt
 
+from . import sections
 from .song import BEATS, DeckSong, load
 
 NOTES = ("C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
@@ -114,8 +115,11 @@ def note_name(hz: float | None) -> str | None:
     return f"{NOTES[midi % 12]}{midi // 12 - 1}"
 
 
-def _words(folder: Path) -> list[dict]:
-    """The words heard when the song folder was made, in seconds of the voice part (``work/words_*`` and ``gaps_*``)."""
+def heard_words(folder: Path) -> list[dict]:
+    """The words of a song folder, in seconds of the voice part: ``words.json``, else what was heard when the folder was made
+    (``work/words_*`` and ``gaps_*``)."""
+    if (words := sections.words_of(folder)) is not None:
+        return sorted(words, key=lambda w: w["start"])
     out = []
     for path in sorted((folder / "work").glob("*.json")):
         if not path.name.startswith(("words_", "gaps_")):
@@ -261,7 +265,7 @@ def find(folder: str | Path) -> dict:
     def rest(name):
         return mix - parts[name].x
 
-    found = (_word_sounds(song, parts["vocals"], rest("vocals"), _words(folder))
+    found = (_word_sounds(song, parts["vocals"], rest("vocals"), heard_words(folder))
              + _drum_sounds(song, parts["drums"], rest("drums")) + _stabs(song, parts["other"], rest("other"))
              + _held(song, parts["vocals"], rest("vocals"), "voice") + _held(song, parts["other"], rest("other"), "melody"))
     sheet_file = folder / "sheet.json"
