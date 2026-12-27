@@ -589,3 +589,4 @@ Includes track analysis.
 - [ ] DJAI-522 No mixes until the intros are confirmed; mixes are tested on his new tracks only.
 - [ ] DJAI-523 Confirm the beat grid of finished files over the whole song with an independent tracker.
 - [ ] DJAI-524 Confirm that the DJ reaches all the knowledge: the list of every entry is read first, what was opened is recorded, and a with/without comparison on real songs shows that it is used.
+- [ ] DJAI-525 Merging to main is the coordinator's decision, only with passing tests: merge the intro engine and the RunPod batch job.
