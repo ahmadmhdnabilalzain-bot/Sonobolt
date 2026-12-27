@@ -94,12 +94,19 @@ class _Mix:
         self.bar_s = float(np.median(np.diff(self.lines))) / rate
         self.decks = [{**d, "channel": str(d.get("channel", i + 1))} for i, d in enumerate(plan.get("decks", []))]
         self.joins = list(plan.get("joins", []))
+        self.done: dict = {}
         self.parts: dict[str, dict[str, np.ndarray]] = {}
         for key, audio in (channels or {}).items():
             name, part = key.rsplit(".", 1)
             if len(audio) != len(mix):
                 raise ValueError(f"channel {key} is not as long as the mix")
-            self.parts.setdefault(name, {})[part] = _mono(audio).astype(np.float64)
+            self.parts.setdefault(name, {})[part] = _mono(audio).astype(np.float32)      # a long mix has many parts
+
+    def once(self, key: tuple, make):
+        """``make()``, worked out once: a channel is read by many overlaps."""
+        if key not in self.done:
+            self.done[key] = make()
+        return self.done[key]
 
     def frame(self, bar: float) -> int:
         """Frame of a place, bars counted from 1."""
@@ -168,7 +175,7 @@ def check_flam(m: _Mix) -> Check:
         return over
     worst, where = 0, None
     for a, b, lo, hi in over:
-        one, two = _kicks(m.part(a, "drums"), m.rate), _kicks(m.part(b, "drums"), m.rate)
+        one, two = (m.once(("kicks", d["channel"]), lambda d=d: _kicks(m.part(d, "drums"), m.rate)) for d in (a, b))
         one = one[(one >= m.frame(lo)) & (one < m.frame(hi))]
         if not len(one) or not len(two):
             continue
@@ -184,15 +191,17 @@ def check_flam(m: _Mix) -> Check:
 
 def _together(m: _Mix, over: list, part: str, under_db: float, band=None) -> tuple[float, int | None]:
     """The longest stretch in seconds in which both decks of an overlap sound ``part``, and where it starts."""
-    def prepared(x):
-        return x if band is None else sosfiltfilt(butter(4, band, "bandpass", fs=m.rate, output="sos"), x)
+    def levels(x):
+        if band is not None:
+            x = sosfiltfilt(butter(4, band, "bandpass", fs=m.rate, output="sos"), x)
+        return _db(_blocks(x, size)).astype(np.float32)
 
     size = int(BLOCK_S * m.rate)
-    loud = float(np.percentile(_db(_blocks(prepared(m.mono), size)), 95))
+    loud = float(np.percentile(m.once(("mix", part), lambda: levels(m.mono)), 95))
     worst, where = 0.0, None
     for a, b, lo, hi in over:
         first, last = m.frame(lo) // size, m.frame(hi) // size
-        on = [_db(_blocks(prepared(m.part(d, part)), size))[first:last] > loud - under_db for d in (a, b)]
+        on = [m.once((part, d["channel"]), lambda d=d: levels(m.part(d, part)))[first:last] > loud - under_db for d in (a, b)]
         length, start = _longest(on[0] & on[1])
         if length * BLOCK_S > worst:
             worst, where = length * BLOCK_S, (first + start) * size
@@ -301,13 +310,17 @@ def check_click(m: _Mix) -> Check:
     if not cuts:
         return m.unjudged("click", file_check.CLICK_LIMIT, "the plan names no cut")
     x = m.x if m.x.ndim == 2 else m.x[:, None]
-    scores = np.max([file_check.spike_scores(x[:, c].astype(np.float64), m.rate) for c in range(x.shape[1])], axis=0)
-    reach = int(CUT_MS / 1000 * m.rate)
+    reach, around = int(CUT_MS / 1000 * m.rate), m.rate          # a second on each side: the score needs its surroundings
     worst, where = 0.0, None
-    for cut in cuts:
-        piece = scores[max(cut - reach, 0):cut + reach]
+    for cut in sorted(set(cuts)):
+        lo = max(cut - around, 0)
+        near = x[lo:cut + around]
+        if len(near) < 2 * reach:
+            continue
+        scores = np.max([file_check.spike_scores(near[:, c].astype(np.float64), m.rate) for c in range(x.shape[1])], axis=0)
+        piece = scores[max(cut - reach - lo, 0):cut + reach - lo]
         if len(piece) and piece.max() > worst:
-            worst, where = float(piece.max()), max(cut - reach, 0) + int(piece.argmax())
+            worst, where = float(piece.max()), max(cut - reach, lo) + int(piece.argmax())
     return m.check("click", worst <= file_check.CLICK_LIMIT, worst, file_check.CLICK_LIMIT,
                    "A click at a cut." if worst > file_check.CLICK_LIMIT else "No click at a cut.", where)
 
