@@ -50,8 +50,12 @@ def plan_and_channels(spec: planted.Spec, got: dict, gain: float) -> tuple[dict,
     return plan, channels
 
 
-def run_one(spec: planted.Spec, got: dict, gain: float, exit_s: float | None = None) -> list[str]:
+def run_one(spec: planted.Spec, got: dict, gain: float, exit_s: float | None = None,
+            own: np.ndarray | None = None) -> list[str]:
+    """``own``: the song's voice laid dry where deck 1 plays it, for the checker's ``own_voice``."""
     plan, channels = plan_and_channels(spec, got, gain)
+    if own is not None:
+        plan["own_voice"] = {"1": own, "2": np.zeros(len(own), np.float32)}
     if exit_s is not None:
         plan["decks"][0]["to_bar"] = float(np.interp(exit_s * RATE, plan["bars"], np.arange(1, len(plan["bars"]) + 1)))
     x = build.master(planted.mix(got), gain)[0]
@@ -69,6 +73,11 @@ def one(job) -> dict:
     out = {"name": spec.name, "fault": spec.fault, "strength": spec.strength, "fails": run_one(spec, got, gain)}
     if spec.fault:
         out["twin_fails"] = run_one(spec, twin, gain)
+    # the twin's voice is the song's own only where the twin lies at the same times (not off beat or wrong bar)
+    source = twin if spec.fault == "cut_word" else got
+    out["fails_own"] = run_one(spec, got, gain, own=source["layers"]["voice"] * gain)
+    if spec.fault:
+        out["twin_fails_own"] = run_one(spec, twin, gain, own=twin["layers"]["voice"] * gain)
     if spec.fault == "cut_word":
         ends = [r["phrase"][0] + r["phrase"][1] for r in (got, twin)]
         out["at_exit"] = run_one(spec, got, gain, ends[0])
@@ -99,7 +108,13 @@ def main() -> None:
         if not new and not set(t["fails"]) - set(t["twin_fails"]):
             left.append(r["name"])
     clean = [r for r in rows if not r["fault"]]
-    result = {"cells": {k: dict(v) for k, v in sorted(cells.items())}, "found_by_no_check": len(left),
+    cut: dict = {}
+    for way, fails, twins in (("as_before", "fails", "twin_fails"), ("own_voice", "fails_own", "twin_fails_own")):
+        by = {s: sum("word_cut" in set(r[fails]) - set(r[twins]) for r in rows
+                     if r["fault"] == "cut_word" and r["strength"] == s) for s in planted.STRENGTHS}
+        cut[way] = by | {"clean_flagged": sum(bool(r[fails]) for r in clean), "clean": len(clean),
+                         "word_cut_on_files_without_one": sum("word_cut" in r[fails] for r in rows if r["fault"] != "cut_word")}
+    result = {"cut_word": cut, "cells": {k: dict(v) for k, v in sorted(cells.items())}, "found_by_no_check": len(left),
               "clean": {"files": len(clean), "false_alarms": sum(bool(r["fails"]) for r in clean),
                         "by": dict(collections.Counter(n for r in clean for n in r["fails"]))}}
     args.out.write_text(json.dumps(result | {"left": left, "rows": rows}, indent=1))
