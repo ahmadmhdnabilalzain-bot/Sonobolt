@@ -99,7 +99,7 @@ def test_only_the_figures_that_passed_are_listed_by_default():
 
 def test_the_lines_carry_only_the_figures_that_are_shown():
     text = character.lines([_record("02"), _record("05", embedding=[0.0, 1.0])], shown=frozenset(character.METHODS))
-    assert "02 | energy (rough) 61 (chorus 9: 78) | brightness 40 | Pop music 0.41 | Arabic words" in text
+    assert "02 | energy (rough) 61 | brightness 40 | Pop music 0.41 | Arabic words" in text
     assert "sung 70 % of bars, no voice in 1-8 | 4 on the floor | straight | piano | like 05" in text
     only = character.lines([_record("02")], shown=frozenset({"energy"}))
     assert "energy (rough) 61" in only and "brightness" not in only and "piano" not in only and "sung" not in only

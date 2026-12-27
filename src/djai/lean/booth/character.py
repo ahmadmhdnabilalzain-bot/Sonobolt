@@ -29,7 +29,7 @@ SHOWN = frozenset({"energy", "kick", "swing"})      # passed on songs or played 
 PATTERNS_SHOWN = frozenset({"four_on_floor", "backbeat", "sparse"})   # the others have no labelled audio to test on
 TESTED = {
     "energy": "PASSED: rank correlation 0.57 (95 % 0.53-0.60) with listeners' arousal ratings on 1802 song excerpts of 45 s "
-              "(DEAM); chance 0. Sections shorter than that are not tested",
+              "(DEAM); chance 0. Sections are not listed: read this way they hardly tell chorus from verse",
     "brightness": "not tested on songs (single notes only: bright above dark in 99 %, chance 50 %)",
     "genre": "test not finished",
     "sung": "test not finished",
@@ -239,8 +239,7 @@ def alike(records: list[dict], n: int = 5) -> dict[str, tuple[list[str], list[st
 def _line(r: dict, pair: tuple[list[str], list[str]], shown: frozenset) -> str:
     first, second = [], []
     if "energy" in shown:
-        inside = ", ".join(f"{s['label']} {s['start_bar']}: {s['energy']}" for s in r["sections"] if s["energy"] is not None)
-        first.append(f"energy (rough) {r['energy']}" + (f" ({inside})" if inside else ""))
+        first.append(f"energy (rough) {r['energy']}")
     if "brightness" in shown:
         first.append(f"brightness {r['brightness']}")
     if "genre" in shown:
@@ -266,7 +265,7 @@ def _line(r: dict, pair: tuple[list[str], list[str]], shown: frozenset) -> str:
 
 def lines(records: list[dict], shown: frozenset = SHOWN) -> str:
     pairs = alike(records)
-    scales = [w for k, w in (("energy", "energy (rough) 0-100 (section and its first bar: energy)"),
+    scales = [w for k, w in (("energy", "energy (rough) 0-100, whole song"),
                              ("brightness", "brightness 0 dark to 100 bright")) if k in shown]
     head = "CHARACTER OF THE SONGS (measured from the audio; estimates" + (": " + ", ".join(scales) if scales else "") + ")"
     return "\n".join([head, *(_line(r, pairs.get(r["no"], ([], [])), shown) for r in records)])
