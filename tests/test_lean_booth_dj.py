@@ -88,6 +88,38 @@ def test_an_answer_that_cannot_be_read_is_said_back_and_he_goes_on(booth, tmp_pa
     assert json.loads((tmp_path / "out" / "dj.json").read_text())["done"] is True
 
 
+def _join(at=5):
+    return {"bars": 12, "tempo": [[1, 120]], "plays": [{"id": "a", "song": "01", "from": 1, "at": 1, "bars": 8},
+                                                       {"id": "b", "song": "02", "from": 1, "at": at, "bars": 8}]}
+
+
+def test_he_tries_joins_before_he_writes_and_reads_what_came_of_every_one(decks, tmp_path):  # noqa: F811
+    asked = []
+    answers = [json.dumps({"rehearse": [{"from": 5, "to": 7, "ways": {"plain": _join()}}, {"from": 5, "to": 7, "ways": {"one": _join(), "two": _join(6)}},
+                                        {"from": 1, "to": 90, "ways": {"x": _join()}}, {"ways": {}}]}),
+               json.dumps({"rehearse": [{"from": 5, "to": 6, "ways": {"again": _join()}}]}), _said()]
+
+    def ask(before, question):
+        asked.append(question)
+        return answers.pop(0)
+
+    def play(score, songs, out):
+        (out / "receipt.json").write_text("{}")
+        return 0
+    made = dj.make("a mix", decks, tmp_path, ask, play=play)
+    assert made["done"] and len(made["turns"]) == 3
+    assert "REHEARSAL 1 (plain)" in asked[1] and "REHEARSAL 2 (one, two)" in asked[1]
+    assert "REHEARSAL 3 could not be played" in asked[1] and "REHEARSAL 4 could not be played" in asked[1]
+    assert "REHEARSAL 1 (plain)" in asked[2] and "REHEARSAL 1 (again)" in asked[2] and "8 more times" in asked[2]
+
+
+def test_he_cannot_rehearse_for_ever(booth, monkeypatch):
+    monkeypatch.setattr(dj, "tried", lambda *a: "TRIED")
+    wish = json.dumps({"rehearse": [{"from": 1, "to": 2, "ways": {"a": SCORE}}]})
+    made, asked = booth([wish] * (dj.REHEARSALS + 1) + [_said()], [0])
+    assert made["done"] and "no rehearsal is left" in asked[-1][1]
+
+
 def test_only_the_named_model_may_answer_and_it_gets_no_tool(monkeypatch):
     calls = []
 
