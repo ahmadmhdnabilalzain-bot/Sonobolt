@@ -42,19 +42,26 @@ def one(row: dict, answer: dict | None) -> dict:
     out["claimed"] = len(mine)
     out["claimed_right"] = sum(min((abs(m - t) for t in borders), default=1e9) <= row["bar_s"] for m in mine)
 
-    truth = sorted((w for w in row["words"] if w[4] >= 0), key=lambda w: w[0])
+    truth = sorted((w for w in row["words"] if w[4] >= 0), key=lambda w: (w[1], w[0] is None) if w[0] is None else (w[0], 0))
+    if any(w[0] is None for w in truth):
+        truth = [w for w in row["words"] if w[4] >= 0]              # already in line order
     said = sorted(answer.get("words", []), key=lambda w: w["start_s"])
     matcher = SequenceMatcher(None, [w[2] for w in truth], [token(w["text"]) for w in said], autojunk=False)
-    errors, wrong_sure, right_said = [], 0, set()
+    errors, wrong_sure, right_said, found = [], 0, set(), 0
     for block in matcher.get_matching_blocks():
         for k in range(block.size):
-            error = abs(said[block.b + k]["start_s"] - truth[block.a + k][0])
+            start = truth[block.a + k][0]
+            found += 1
+            if start is None:                            # a word without an exact time (made Arabic): found, not timed
+                right_said.add(block.b + k)
+                continue
+            error = abs(said[block.b + k]["start_s"] - start)
             errors.append(error)
             if error <= 0.2:
                 right_said.add(block.b + k)
     wrong_sure = sum(bool(w.get("sure")) and i not in right_said for i, w in enumerate(said))
     foreign = [w for w in row["words"] if w[4] < 0]
-    out.update(words=len(truth), errors=[round(e, 3) for e in errors], within_100=sum(e <= 0.1 for e in errors),
+    out.update(found=found, all_words=len(truth), words=sum(w[0] is not None for w in truth), errors=[round(e, 3) for e in errors], within_100=sum(e <= 0.1 for e in errors),
                within_200=sum(e <= 0.2 for e in errors))
     out["foreign_taken"] = 0
     if foreign:
@@ -85,6 +92,7 @@ def total(rows: list[dict], answers: dict) -> dict:
                 "borders_in_beat": share(sums["found_beat"], sums["borders"]),
                 "borders_in_bar": share(sums["found_bar"], sums["borders"]),
                 "borders_claimed_right": share(sums["claimed_right"], sums["claimed"]),
+                "words_found": share(sums["found"], sums["all_words"]),
                 "word_median_s": round(float(np.median(errors)), 3) if errors else None,
                 "words_in_100ms": share(sums["within_100"], sums["words"]),
                 "words_in_200ms": share(sums["within_200"], sums["words"]),
@@ -94,11 +102,15 @@ def total(rows: list[dict], answers: dict) -> dict:
                 "sure_sections_wrong": share(sums["sure_sections_wrong"], sums["sure_sections"]),
                 "foreign_taken_as_own": sums["foreign_taken"]}
 
+    if any("dialect" in r for r in rows) and any("dialect" not in r for r in rows):
+        raise ValueError("Arabic and the other songs are never marked together (DJAI-571)")
     right = [r for r in rows if not r["wrong"]]
     wrong = [r for r in rows if r["wrong"]]
     return {"all": summary(right), "editions_only": summary([r for r in right if r["edition"] != "original"] or right),
             "by_edition": {n: summary([r for r in right if r["edition"] == n]) for n in sorted({r["edition"] for r in right})},
             "wrong_lyrics": {"files": len(wrong), "accepted": sum(bool((answers.get(r["id"]) or {}).get("match")) for r in wrong)},
+            "by_dialect": {n: summary([r for r in right if r.get("dialect") == n])
+                           for n in sorted({r["dialect"] for r in right if "dialect" in r})},
             "unanswered": sum(r["id"] not in answers for r in rows)}
 
 
@@ -107,7 +119,7 @@ def main() -> None:
     parser.add_argument("--truth", type=Path, required=True)
     parser.add_argument("--answers", type=Path, required=True, help="a folder of <id>.json")
     args = parser.parse_args()
-    answers = {p.stem: json.loads(p.read_text()) for p in args.answers.glob("F*.json")}
+    answers = {p.stem: json.loads(p.read_text()) for p in args.answers.glob("*.json")}
     print(json.dumps(total(json.loads(args.truth.read_text()), answers), indent=1))
 
 

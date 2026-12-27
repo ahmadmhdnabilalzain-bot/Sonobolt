@@ -21,9 +21,12 @@ SAME, BREAK_S, VERSE_LINES = 0.7, 8.0, 4
 LABELS = ("intro", "verse", "chorus", "break", "outro", "other")
 
 
+ARABIC_SPELLINGS = str.maketrans("ىة", "يه")      # two spellings of one sound, both common
+
+
 def token(word: str) -> str:
     """A word as compared: lower case, no accents or punctuation."""
-    text = unicodedata.normalize("NFKD", word.lower())
+    text = unicodedata.normalize("NFKD", word.lower().replace("\u0640", "")).translate(ARABIC_SPELLINGS)
     return re.sub(r"[^\w]|_", "", "".join(c for c in text if not unicodedata.combining(c)))
 
 

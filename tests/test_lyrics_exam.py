@@ -48,3 +48,15 @@ def test_a_perfect_answer_and_a_late_one():
     got = score.total([row], {"F001": late})["all"]
     assert got["words_in_100ms"] == 0.0 and got["words_in_200ms"] == 1.0
     assert score.total([row], {})["all"]["words_in_200ms"] == 0.0
+
+
+def test_arabic_words_without_times_count_as_found_and_are_never_averaged_with_others():
+    row = {"id": "A001", "edition": "original", "wrong": False, "seconds": 10.0, "bar_s": 2.0, "beat_s": 0.5,
+           "dialect": "iraqi", "sections": [[0.0, 10.0, "verse"]],
+           "words": [[1.0, 3.0, T.token("شلون"), "شلون", 0], [None, 3.0, T.token("الحالة"), "الحالة", 0]]}
+    said = {"match": True, "sections": [], "words": [{"start_s": 1.05, "text": "شلون"}, {"start_s": 2.0, "text": "الحاله"}]}
+    got = score.total([row], {"A001": said})
+    assert got["all"]["words_found"] == 1.0 and got["all"]["words_in_100ms"] == 1.0
+    assert got["by_dialect"]["iraqi"]["files"] == 1
+    with pytest.raises(ValueError, match="never marked together"):
+        score.total([row, {"id": "F001"}], {})

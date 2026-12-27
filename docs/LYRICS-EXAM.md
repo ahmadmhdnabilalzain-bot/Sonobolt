@@ -11,8 +11,7 @@ swapped, 6 % faster, 2 semitones up, a rap from a song in another language put i
 over all of it, and once with **another song's lyrics** offered. Each file comes with what a lyrics lookup would return for
 the original: its lines, with times off by up to 0.7 s plus a little per line.
 
-**Arabic is not covered.** No openly licensed Arabic singing with word times was found. The exam says nothing about the
-owner's most important language.
+Arabic is a second part with its own files and its own pass mark, added the same day (DJAI-571), below.
 
 ## How a taker is run
 
@@ -49,6 +48,33 @@ On the files with the right lyrics, **originals left out** (the editions are the
 
 The numbers are the examiner's judgement of what a DJ tool needs, not measured thresholds. The present code is run on a
 fixed part of the files; the taker is compared with it on those same files.
+
+## The Arabic part (DJAI-571)
+
+At least half of all songs, marked apart and by dialect, never averaged with the others. **No openly licensed Arabic
+singing with word times was found**, so the songs are made: spoken Arabic lines (CC BY 4.0 and MIT sets) placed on a made
+backing as intro, verse, chorus, verse, chorus, break, chorus, outro. Three songs per dialect where enough clips exist:
+Egyptian, Levantine, Gulf (Omani), Moroccan, Iraqi. A dialect with too few clips is reported as **missing**, not filled.
+Editions: as made, verse cut, chorus twice, long intro, swapped, 6 % faster, buried, another song's lyrics. The lookup
+title is in Arabic letters for two songs in three and in Latin letters for the third.
+
+Written before any run on Arabic. All of these, on the editions with the right lyrics:
+
+| Measure | Pass |
+|---|---|
+| section label right, share of time | at least 80 %, and at least 10 points above the present code |
+| borders within one bar / one beat | at least 80 % / 60 % |
+| line start (the only exact word times): median error | at most 0.15 s |
+| line starts within 100 ms / 200 ms | at least 50 % / 75 %, and not under the present code |
+| words of the lyrics found in the answer | at least 70 % |
+| another song's lyrics accepted | none |
+| right lyrics refused, in either script | at most 10 % |
+| "sure" that is wrong, words and sections apart | at most 5 %, with at least half marked sure |
+| any one dialect | labels at least 70 %, line starts within 200 ms at least 60 % |
+
+**What it leaves unproven:** singing. Speech has no held notes, melisma or autotune, and it is easier to hear than a voice
+inside a record. Dialect is told from words in the transcript for most clips, not from the speaker. A pass here is not
+evidence that Arabic songs work; only his own songs, with times marked, could show that.
 
 ## What the truth is, and is not
 
