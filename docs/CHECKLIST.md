@@ -585,3 +585,7 @@ Includes track analysis.
 - [ ] DJAI-518 Finish and confirm the intros on the songs he shares by Dropbox, then make mixes from them.
 - [ ] DJAI-519 The DJ agent uses the knowledge pool and every technique: `dj_mind.py` for transitions, the pool's text in `decide.py` for intros. Found not connected on 27 Dec.
 - [ ] DJAI-520 Helper sessions on Sonnet, as many as needed.
+- [ ] DJAI-521 First mixes use only the normal transition: bass hands over slowly across all 8 bars, riser and echo on the last. After the intros are confirmed.
+- [ ] DJAI-522 No mixes until the intros are confirmed; mixes are tested on his new tracks only.
+- [ ] DJAI-523 Confirm the beat grid of finished files over the whole song with an independent tracker.
+- [ ] DJAI-524 Confirm that the DJ reaches all the knowledge: the list of every entry is read first, what was opened is recorded, and a with/without comparison on real songs shows that it is used.
