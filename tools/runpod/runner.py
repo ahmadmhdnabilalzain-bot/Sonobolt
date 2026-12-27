@@ -227,6 +227,8 @@ def validate_job(name: str, jobs: dict, exists=lambda path: True) -> dict:
               (10 <= int(job.get("disk_gb", 0)) <= 500, "disk_gb in [10, 500]"),
               (0 < float(job.get("max_hours", 0)) <= 6, "max_hours in (0, 6]"),
               (int(job.get("min_vram_gb", 0)) >= 0, "min_vram_gb >= 0"),
+              (4 <= int(job.get("min_vcpu", 4)) <= 32 and 16 <= int(job.get("min_ram_gb", 16)) <= 128,
+               "min_vcpu in [4, 32] and min_ram_gb in [16, 128]"),
               (isinstance(job.get("image"), str) and re.fullmatch(r"[a-z0-9./_:-]+", job["image"] or ""), "image")]
     for ok, what in checks:
         if not ok:
@@ -760,7 +762,7 @@ def run_pod(api, job, g, life, disk, keys, workdir) -> dict | None:
     created_at = time.time()
     body = {"name": f"{POD_PREFIX}{job['name']}-{int(created_at + life)}", "imageName": job["image"], "gpuTypeIds": [g["id"]], "gpuCount": 1,
             "cloudType": D.CLOUD, "interruptible": False, "containerDiskInGb": int(job["disk_gb"]), "volumeInGb": 0,
-            "ports": ["22/tcp"], "minVCPUPerGPU": 4, "minRAMPerGPU": 16,
+            "ports": ["22/tcp"], "minVCPUPerGPU": int(job.get("min_vcpu", 4)), "minRAMPerGPU": int(job.get("min_ram_gb", 16)),
             "dockerEntrypoint": ["/bin/bash", "-c"], "dockerStartCmd": [BOOT],
             "env": {"PUBLIC_KEY": pub, "POD_EXPIRES_AT": str(int(created_at + life)), "JOB_ENTRY": job["entry"],
                     "FETCH_S": str(FETCH_S), **({"JOB_VERSION": job["version"]} if job.get("version") else {}),
