@@ -1,0 +1,106 @@
+# Worked examples for an intro. Format: djai/lean/knowledge/__init__.py (Example). Facts: symptoms and file checks as true or false, "own_drums", "kick_heard", "opening_bars", "styles"
+# The picks follow the owner's rules and the entries named; none was heard as an example.
+
+[[example]]
+id = "intro.no-drums-no-kick"
+fits = { own_drums = false, kick_heard = false }
+situation = "The song has no drums. The beat we made is there but its kick is hidden by the bass."
+options = ["clear_kick", "try_next_window", "add_beat", "keep"]
+pick = "clear_kick"
+because = "No other passage of this song has drums, so another window cannot help. The beat exists; it has to be heard."
+turns_on = "That the song itself has no drums anywhere."
+changes_if = "a later part of the song has its own drums: then take the passage from there."
+entries = ["groove.added-kick-is-heard", "intros.what-to-build-it-from"]
+basis = "owner"
+source = "DJAI-528"
+
+[[example]]
+id = "intro.phrase-cut"
+fits = { phrase_out_of_step = true }
+situation = "The changes fall beside 1, 5 and 9."
+options = ["try_next_window", "straight_shape", "keep"]
+pick = "try_next_window"
+because = "The loop was taken from the middle of a phrase. No level or effect repairs that; other bars do."
+turns_on = "Where the song's own phrase begins."
+changes_if = "the first sung line crosses the bar line and the song really does it so: then keep the song's own bar."
+entries = ["intros.own-phrase-line", "harmony.align-chord-cycle", "phrasing.loop-a-whole-musical-unit"]
+basis = "owner"
+source = "DJAI-507"
+
+[[example]]
+id = "intro.short-opening-doubled"
+fits = { opening_bars = [1, 7] }
+situation = "The song's own opening is shorter than 8 bars and was stretched by repeating a bar."
+options = ["try_next_window", "keep"]
+pick = "try_next_window"
+because = "Bars 1 1 2 3 are not a phrase. Four whole bars of the song played twice are."
+turns_on = "Whether the repeat makes a phrase one can count."
+changes_if = "the opening is 4 bars long and closes on itself: played twice it is right."
+entries = ["phrasing.loop-a-whole-musical-unit", "intros.what-to-build-it-from", "phrasing.search-the-whole-song"]
+basis = "owner"
+source = "DJAI-532"
+
+[[example]]
+id = "intro.voice-left-over"
+fits = { voice_leak = true }
+situation = "A trace of singing sounds in the 8 bars."
+options = ["clean_vocal", "try_next_window", "keep"]
+pick = "clean_vocal"
+because = "It will fight the voice of the song that leaves. Take the window with the least voice first."
+turns_on = "Whether it is verse 1's own pickup."
+changes_if = "it is the first line's pickup: that stays."
+entries = ["vocals.no-leftover-voice-in-intro", "vocals.pickup-and-breath-stay"]
+basis = "owner"
+source = "DJAI-489"
+
+[[example]]
+id = "intro.other-world"
+fits = { abrupt_change = true }
+situation = "The intro sounds like another record than the verse."
+options = ["try_next_window", "straight_shape", "keep"]
+pick = "try_next_window"
+because = "An intro sets up this song. Take the groove the verse is sung over."
+turns_on = "Drums and instruments carrying on through bar 9."
+changes_if = "the song itself makes that contrast there and is known for it."
+entries = ["intros.same-sound-world", "levels.tone-step"]
+basis = "owner"
+source = "DJAI-515"
+
+[[example]]
+id = "intro.only-dull"
+fits = { dull = true, abrupt_change = false, cut_phrase = false, phrase_out_of_step = false, voice_leak = false }
+situation = "Nothing is wrong; it only repeats and feels plain."
+options = ["keep", "add_beat", "try_next_window"]
+pick = "keep"
+because = "Eight bars to mix over are allowed to be plain. Under another chorus nobody hears dull, but everyone hears busy."
+turns_on = "No named fault with a place."
+changes_if = "bars 7 and 8 give no sign that the voice is coming: then the riser needs to be heard."
+entries = ["phrasing.do-not-over-vary", "listening.faults-then-taste", "effects.switch-needs-a-gesture"]
+basis = "judgement"
+source = "docs/PRODUCER-KNOWLEDGE.md (section 6)"
+
+[[example]]
+id = "intro.too-full"
+fits = { too_full = true }
+situation = "The melody is so full that no chorus could be laid over it."
+options = ["thin the melody more", "try_next_window", "keep"]
+pick = "thin the melody more"
+because = "Lower it band by band where it is fullest; never take it out. How much is decided for this song."
+turns_on = "The melody, not the drums or bass, fills the bars."
+changes_if = "another passage of the same song is naturally thinner and still names it."
+entries = ["intros.melody-leaves-room", "levels.thin-the-melody-part-way"]
+basis = "owner"
+source = "DJAI-531 and DJAI-533"
+
+[[example]]
+id = "intro.too-empty-with-drums"
+fits = { too_empty = true, own_drums = true }
+situation = "The bars are thin although the song has drums."
+options = ["try_next_window", "add_beat", "keep"]
+pick = "try_next_window"
+because = "The song has a fuller groove somewhere; its own sound beats an added one."
+turns_on = "The song's own drums exist elsewhere."
+changes_if = "the bare drums are the arrangement and the verse is sung over them too: keep."
+entries = ["phrasing.search-the-whole-song", "intros.drum-break-is-not-a-hole", "intros.keep-the-music"]
+basis = "practice"
+source = "https://www.djsinreno.com/blog/how-to-make-8-bar-dj-intro-edits"

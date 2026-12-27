@@ -204,23 +204,10 @@ symptoms = ["energy_drop", "too_empty", "bass_clash", "intro_bass"]
 when = "Amapiano, about 110 to 115 BPM: the log drum carries the bass and the identity, and arrangements build slowly."
 unless = "The log drum plays from the first bar and is the hook."
 do = "Open on shaker, percussion and chords, add elements every 4 or 8 bars, and let the log drum arrive at a phrase line. Keep a timekeeper throughout."
-because = "Our own reasoning about the log drum: a sparse start leaves the other record's bass alone, and an early second bass line muddies both. The cited page supports only the tempo, a beats-only intro and changes every 4 or 8 bars."
+because = "The log drum holds the sub in many of these records, so two of them, or one against a house bass, fill the bottom. Long held chords make a key clash louder too. The slow opening is our own reasoning."
 listen_for = "The pulse is clear before the log drum, and its entry feels like the lift."
-basis = "judgement"
-source = "https://www.native-instruments.com/blogs/blog/amapiano-music"
-
-[[entry]]
-id = "genres.amapiano-light-hand"
-styles = ["amapiano"]
-stages = ["mix", "effects", "genre"]
-symptoms = ["effect_too_loud", "effect_unmotivated", "too_full"]
-when = "Mixing amapiano."
-unless = "A deliberate performance section of cuts and chops."
-do = "Use a plain beatmatched blend with few effects and keep it spacious."
-because = "The cited guide describes both a subtle way and a performative way of mixing this spacious style; preferring the subtle one is our own choice."
-listen_for = "Effects or extra hits that hide the log drum or the shaker."
-basis = "judgement"
-source = "https://blog.pioneerdj.com/?p=6295"
+basis = "practice"
+source = "https://www.native-instruments.com/blogs/blog/amapiano-music and https://greenhitz.com/blog/mix-amapiano-into-house-set (search extract)"
 
 [[entry]]
 id = "genres.dembow-added-drums"
@@ -378,3 +365,29 @@ listen_for = "Does the beat belong to the song, or does it sound like a metronom
 basis = "owner"
 source = "DJAI-481, DJAI-500 and DJAI-528"
 cases = ["Accepted by ear: a song's own music with a beat under it, kept under verse 1 up to the first chorus. He would still rather have a kick he can hear; the version with a clear kick waits for his ear."]
+
+[[entry]]
+id = "genres.afro-house-percussion"
+stages = ["mix", "genre"]
+symptoms = ["too_full", "off_beat", "muddy"]
+when = "Two afro house songs, about 120 to 125 BPM, overlap with full percussion on both sides."
+unless = "The two patterns interlock when heard together; some do."
+do = "Start the overlap where one side is down to kick and shaker. Bring the new song in by its hats, then percussion, then bass at the phrase. Let call and answer in the voices finish."
+because = "These records open and close on drums and are made to be blended, but two busy off-beat patterns turn into a mess. Teaching pages disagree on the length; here 8 bars is the limit."
+listen_for = "One rolling pattern, or two arguing?"
+basis = "practice"
+source = "https://www.mixgraph.io/mixing-guide/afro-house (search extract) and https://www.clubreadydjschool.com/tribe-talk/mix-tips/how-to-mix-afro-house (search extract)"
+styles = ["house"]
+
+[[entry]]
+id = "genres.house-to-amapiano"
+stages = ["set", "mix", "genre"]
+symptoms = ["tempo_gap", "bass_clash", "wrong_neighbour"]
+when = "A set moves between house (about 120 to 128 BPM) and amapiano (about 110 to 116)."
+unless = "The two songs at hand are within 10 BPM and one is down to drums at the join."
+do = "Let two or three songs carry the tempo down, or cross once at a clean break. If you blend, reduce the house song to drums first and bring the log drum in on the next phrase."
+because = "The tempos sit 8 to 10 BPM apart and the log drum needs the bottom to itself."
+listen_for = "Does the new pulse feel relaxed, or as if the power were failing?"
+basis = "practice"
+source = "https://greenhitz.com/blog/mix-amapiano-into-house-set (search extract) and https://taxonomydj.com/en/blog/what-is-afro-house/ (search extract)"
+styles = ["amapiano", "house"]

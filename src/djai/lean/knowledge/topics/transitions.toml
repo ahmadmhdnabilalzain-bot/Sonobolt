@@ -157,18 +157,6 @@ basis = "measured"
 source = "docs/TRANSITION-STUDY.md (sections 3 and 4)"
 
 [[entry]]
-id = "transitions.double-drop"
-stages = ["mix", "genre"]
-symptoms = ["bass_clash", "key_clash", "too_full"]
-when = "Drum and bass or similar, where two drops can be lined up to the bar."
-unless = "Two heavy bass lines, clashing vocals or unrelated keys; also in vocal pop or a mixed crowd, where it is only noise. Keep it a rare peak."
-do = "Line both drops to one phrase, let one song keep the bass and high-pass the other, and prefer a pair where one drop is mostly drums or a sparse hook."
-because = "Full drops fill every band; only one of them can own the low end."
-listen_for = "The bass turning to a growl, or either tune no longer recognisable."
-basis = "judgement"
-source = "https://dj.studio/blog/mix-drum-and-bass"
-
-[[entry]]
 id = "transitions.half-double-time"
 stages = ["set", "mix", "genre"]
 symptoms = ["one_tempo", "off_beat", "abrupt_change", "phrase_out_of_step", "tempo_gap"]
@@ -203,18 +191,6 @@ because = "Free time resets the ear, so the new tempo is simply the new song's."
 listen_for = "Two tempos audible at once, or a long limbo where dancers have nothing to move to."
 basis = "measured"
 source = "docs/TRANSITION-STUDY.md (section 5) and DJAI-304"
-
-[[entry]]
-id = "transitions.tone-play"
-stages = ["mix", "scratch"]
-symptoms = ["dull", "effect_unmotivated", "sounds_artificial"]
-when = "A showcase join: the next song's melody is teased by playing pitched hits or a note of another sound before it arrives."
-unless = "No clean single note to pitch, a crowd that did not come for turntable skill, or a teased tune too little known to be recognised."
-do = "Play two bars or less of the coming hook from cue points or pitch steps over the outgoing drums, then bring in the real song."
-because = "Recognising the tune before it arrives is the reward; without recognition it is random blips."
-listen_for = "Pitched artefacts that sound cheap, notes out of key, or a hook nobody can name."
-basis = "practice"
-source = "https://wearecrossfader.co.uk/blog/12-high-energy-dj-transitions/"
 
 [[entry]]
 id = "transitions.wordplay"
@@ -258,11 +234,11 @@ stages = ["mix", "genre", "set"]
 symptoms = ["too_long", "abrupt_change", "dull", "set_flat"]
 when = "Wedding or family party: several generations, ceremonial songs chosen in advance."
 unless = "A club night, where long arcs and subtle blends are the point."
-do = "Play ceremony songs as the couple chose them, use short clear joins or edits, move between styles for different age groups, and save slow songs for later in the evening."
+do = "Play ceremony songs as the couple chose them. Then short turns of about 15 minutes per style so that every age gets its own, starting smooth rather than hard, with one to three slow songs in the whole evening, late, each followed by something bright."
 because = "The room came for songs it knows and moments it planned; showing technique over them risks both."
 listen_for = "A first dance or entrance cut short or mixed over."
 basis = "practice"
-source = "https://mixmag.net/feature/how-to-dj-a-wedding"
+source = "https://mixmag.net/feature/how-to-dj-a-wedding and https://www.weddingwire.com/wedding-ideas/wedding-music-rules (search extract)"
 
 [[entry]]
 id = "transitions.gulf-arabic-bridge"
@@ -337,3 +313,39 @@ because = "An instrumental over an instrumental has no leader; the owner heard i
 listen_for = "Hum along through the overlap: is there one tune to follow?"
 basis = "owner"
 source = "DJAI-144 and DJAI-054"
+
+[[entry]]
+id = "transitions.place-before-technique"
+stages = ["mix"]
+symptoms = ["cut_phrase", "voice_sudden", "abrupt_change"]
+when = "A join does not work and another effect or technique is about to be tried."
+unless = "The place is a finished line on a phrase and the fault is in level, bass or harmony."
+do = "First check the place: does the old line finish, does the new voice come in whole, does the change land on a phrase? Move the place before changing the technique."
+because = "In a listening test of an automatic DJ for pop, choosing the places by the voice moved the mean rating of a join from 4.8 to 5.6 of 10 (a human DJ got 6.7). The checker after it mostly caught cut words. 20 song pairs."
+listen_for = "Say where the last word ends and the first begins. Is there one clear breath between them?"
+basis = "measured"
+source = "https://arxiv.org/html/2610.33434v1 (search extract)"
+
+[[entry]]
+id = "transitions.phrases-measured"
+stages = ["mix"]
+symptoms = ["phrase_out_of_step", "switch_on_bar"]
+when = "Deciding how long an overlap is and where it ends."
+unless = "The song's own phrases are odd: follow what is heard."
+do = "Use whole phrases: here 4 or 8 bars, ending on the first beat of a phrase. Prefer a phrase start where something new enters in the coming song."
+because = "In 20,765 joins of 1,557 published mixes, mostly dance music around 127 BPM, overlap lengths heaped up at every 32 beats. A study with DJ experts puts the switch on the first beat of a four-bar phrase, at a moment of change."
+listen_for = "The new part arrives exactly when the overlap ends."
+basis = "measured"
+source = "https://archives.ismir.net/ismir2020/paper/000352.pdf (search extract) and https://arxiv.org/pdf/2007.08411 (search extract)"
+
+[[entry]]
+id = "transitions.no-single-right-place"
+stages = ["mix", "set"]
+symptoms = ["dull", "uneven"]
+when = "Two or three places or versions are all clean and the choice will not settle."
+unless = "One of them cuts a word, misses the phrase or drops the level: that one is wrong, not a matter of taste."
+do = "Stop looking for the one correct answer. Take the version that serves this pair and this place in the set, prefer the simpler, write down why, and go on."
+because = "When different DJs mixed the same track in published mixes, only 40 percent of their cue points lay within a bar of each other; professionals disagree on good places all the time."
+listen_for = "Can you say what is worse about the other version? If not, both are right."
+basis = "measured"
+source = "https://archives.ismir.net/ismir2020/paper/000352.pdf (search extract)"

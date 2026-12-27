@@ -19,6 +19,8 @@ This is our own reasoning where the entry says `judgement`; the owner's rows lea
 6. **Then the joins, and plainly.** Songs were chosen for what they are. An effect needs a reason.
 7. **Hear it as a dancer would.** Straight through, then all joins in a row.
 
+How he turns this into a choice (mentality text, worked examples, who wins a tie): [`KNOWLEDGE-SENIOR-20261227.md`](KNOWLEDGE-SENIOR-20261227.md).
+
 ## The order of authority
 
 1. **Hard limits**, held by code. Neither the DJ nor the reviewer can pass them: 10 BPM between songs that blend; two voices never

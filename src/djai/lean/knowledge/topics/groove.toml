@@ -372,3 +372,15 @@ listen_for = "On a phone, can you point at each kick? That it is on the grid is 
 basis = "owner"
 source = "DJAI-528"
 cases = ["A made kick under a song without drums: its low end stood out about as much as in the version with a clear kick, its attack did not. He found the song fine and missed the kick on his phone. The version with a clear kick waits for his ear."]
+
+[[entry]]
+id = "groove.no-hole-in-the-bottom"
+stages = ["mix"]
+symptoms = ["energy_drop", "too_empty", "bass_clash"]
+when = "The bass is taken out, exchanged or thinned at a join."
+unless = "One bar or less, just before a strong first beat."
+do = "Keep one bass at all times: as one goes down the other comes up. Do not leave several bars without low end, and do not thin the bass of the music to make room for an effect."
+because = "At a live electronic concert people moved 11.8 percent more while very low bass speakers were on than off, without hearing the difference. That was a hall with special speakers; a phone gives none of it."
+listen_for = "Low band over the overlap: a slope from one song to the other, not a valley."
+basis = "measured"
+source = "https://news.mcmaster.ca/want-to-fire-up-the-dance-floor-play-low-frequency-bass/ (search extract)"

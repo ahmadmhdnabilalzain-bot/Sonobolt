@@ -129,7 +129,7 @@ unless = "Drop-led styles tolerate more than sung music, according to one of the
 do = "Listen for exposed material: two held notes a semitone apart, a sung line against a chord from another key, or two melodies moving independently. Rap and percussive hooks give more room than held singing."
 because = "Sustained pitches give the ear time to compare; short and noisy sounds do not."
 listen_for = "Wince points on long vowels and pads; if none, the label alone is not a reason to change the plan."
-basis = "judgement"
+basis = "practice"
 source = "https://blog.pioneerdj.com/?p=711"
 
 [[entry]]
@@ -215,30 +215,6 @@ because = "The mode is carried by a single melodic line, which fights added harm
 listen_for = "The singer sounding off against a pad or bass that was fine in its own song."
 basis = "practice"
 source = "https://www.digitalrenaissance.education/magazine/mixing-techniques-every-dj-in-the-uae-should-master"
-
-[[entry]]
-id = "harmony.maqam-pitch-processing"
-stages = ["mix", "effects", "genre"]
-symptoms = ["sounds_artificial", "key_clash"]
-when = "Pitch correction, transposition or tone play touches a voice or instrument using microtones or heavy ornament."
-unless = "Moving the whole recording by one ratio keeps the intervals between its notes, though the voice still changes character with distance."
-do = "Never run scale-snapping correction on it. Avoid transposing; if unavoidable, move the whole recording by one ratio."
-because = "The ornament and the neutral notes are the melody; snapping them rewrites it."
-listen_for = "Stepped or robotic slides, or a familiar phrase that now sounds Western."
-basis = "judgement"
-source = "https://en.wikipedia.org/wiki/Arabic_maqam"
-
-[[entry]]
-id = "harmony.relative-mode"
-stages = ["mix"]
-symptoms = ["key_clash", "dull"]
-when = "Two songs share a set of notes but centre on different ones, such as a relative major and minor, or one song leans on a mode."
-unless = "A borrowed or raised note (often in minor or Arabic-flavoured songs) is prominent at the join."
-do = "Expect a mood change rather than a clash, and place the handover where the incoming song states its home chord. Recheck any chord that leaves the shared notes."
-because = "The same notes can feel bright or dark depending on which one is home."
-listen_for = "A join that is in tune but feels unresolved, or one odd note that stands out."
-basis = "judgement"
-source = "https://djtechtools.com/2013/12/20/advanced-key-mixing-techniques-for-djs/"
 
 [[entry]]
 id = "harmony.dip-the-melody"

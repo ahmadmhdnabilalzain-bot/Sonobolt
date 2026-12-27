@@ -38,7 +38,8 @@ code comments cite 427 to 433.)
 ## Table 1: his current musical rules
 
 State before this audit: 23 in the pool, 6 partly, 73 missing, 16 contradicted by an entry. "Missing" means no
-entry gave it as his rule; some had uncited advice in the same direction. All are cited now.
+entry gave it as his rule; some had uncited advice in the same direction. All are cited now. Rows marked "later" came after this audit;
+the last column is kept up to date, the counts above are those of 27 December, afternoon.
 
 | Rule | Topic | Before | Entries now |
 |---|---|---|---|
@@ -67,10 +68,10 @@ entry gave it as his rule; some had uncited advice in the same direction. All ar
 | DJAI-056 | set order | missing | sets.rise-with-short-dips |
 | DJAI-057 | transitions | missing | transitions.regular-first |
 | DJAI-058 | effects | in the pool | effects.end-on-the-one |
-| DJAI-059 | set order | contradicted | sets.direction-first, sets.weigh-tempo-energy-key, sets.opening-song, sets.last-song |
+| DJAI-059 | set order | contradicted | sets.direction-first, sets.weigh-tempo-energy-key, sets.last-song |
 | DJAI-070 | structure | missing | songs.lyrics-name-the-sections |
 | DJAI-071 | set order | missing | sets.no-calm-after-a-peak, songs.energy-is-felt |
-| DJAI-072 | set order | missing | sets.rise-with-short-dips, sets.room-between-big-moments |
+| DJAI-072 | set order | missing | sets.rise-with-short-dips, sets.waves-in-a-long-set |
 | DJAI-073 | set order | missing | sets.ten-bpm-neighbours, transitions.half-double-time |
 | DJAI-075 | set order | missing | sets.two-minutes-a-song |
 | DJAI-076 | structure | missing | transitions.half-double-time |
@@ -160,6 +161,10 @@ entry gave it as his rule; some had uncited advice in the same direction. All ar
 | DJAI-526 | taste and judging | missing | sets.write-the-plan |
 | DJAI-527 | taste and judging | partly | listening.maker-is-not-the-judge |
 | DJAI-528 | genre | missing | genres.drumless-or-ballad, groove.added-kick-is-heard |
+| DJAI-531 | intro | later | intros.melody-leaves-room |
+| DJAI-532 | intro | later | intros.own-phrase-line |
+| DJAI-533 | taste and judging | later | listening.every-song-its-own |
+| DJAI-536 | taste and judging | later | listening.every-song-its-own |
 
 ## Table 2: musical rows that were replaced
 

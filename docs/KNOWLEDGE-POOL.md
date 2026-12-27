@@ -14,6 +14,12 @@ The stage `set` holds what a DJ thinks about a whole playlist before anything is
 symptoms are read from the planned order (`set_flat`, `set_fatigue`, `set_sameness`, `wrong_neighbour`, `tempo_gap`, `weak_opening`,
 `weak_ending`). Which decision reads which stage, what stays a hard limit, and what is not built yet: [`DJ-BRAIN.md`](DJ-BRAIN.md).
 
+## The mentality and the worked examples
+
+`mentality.md` is how he thinks, read before every decision; keep it under 2,500 characters. `examples/<step>.toml` (`set`, `mix`, `intro`) holds situations with their
+options, the pick, what it turns on and what would change it. Write one when an entry is true but does not tell which option wins. `fits` may only
+name facts the step really has, and the pick must stand under the owner's rules. Use: [`KNOWLEDGE-SENIOR-20261227.md`](KNOWLEDGE-SENIOR-20261227.md).
+
 ## A new or changed owner rule
 
 1. Search the pool for what it contradicts, and narrow or remove that (`unless`, `styles`). His latest word wins, then measured,
@@ -30,7 +36,8 @@ symptoms are read from the planned order (`set_flat`, `set_fatigue`, `set_samene
    Turn the useful parts into entries; do not repeat the search they already did.
 2. Then search. Best first: measured studies and standards; books, manuals and articles by named engineers, producers and
    DJs; courses and maker documentation. Avoid content farms, listicles and pages that quote no one.
-3. Read the page before citing it. An entry whose source was not opened is not written. Two independent sources beat one; if
+3. Read the page before citing it. Where the network refuses the page, an entry may rest on a passage a search engine quotes from it: write
+   `(search extract)` after the link, never call it `standard`, and open the page as soon as it can be. Two independent sources beat one; if
    good sources disagree, say so in `unless` or `when`.
 4. Write in your own words, short and plain. Never copy sentences, lyrics or tables.
 5. `basis`: `measured` (counted or tested; say on what in `because`), `standard` (published standard or maker specification),

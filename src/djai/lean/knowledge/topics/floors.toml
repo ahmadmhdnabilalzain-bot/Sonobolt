@@ -1,0 +1,79 @@
+# Playing for a certain floor: the occasion and the dances. Format: djai/lean/knowledge/__init__.py
+# Gulf and Maghreb sets: no working DJ was found describing the order; what is said here comes from neighbours and says so.
+
+[[entry]]
+id = "floors.the-occasion"
+stages = ["set"]
+symptoms = ["weak_opening", "set_flat", "wrong_neighbour"]
+when = "The occasion is known or can be told from the request: dinner, drive, home party, wedding, club."
+unless = "Nothing is known: take a home party or a long drive, which this service was made for, and climb."
+do = "Let it set the ceiling, not the rules. Dinner: stay low and even. Drive: steady, with changes of colour. Home party: climb. Wedding: turns for every age. Never treat the start of a party like the middle of a club night."
+because = "The same songs in the same order fit one evening and spoil another. The founder's story is private parties without a DJ and long drives. The ceilings are our own reasoning."
+listen_for = "Picture the room at the third song: what are people doing?"
+basis = "judgement"
+source = "DJAI-139"
+
+[[entry]]
+id = "floors.turkish-blocks"
+stages = ["set", "genre"]
+symptoms = ["wrong_neighbour", "set_sameness", "abrupt_change"]
+when = "Turkish party or wedding songs: halay, roman havası, çiftetelli, horon, pop."
+unless = "Only one or two such songs: place them by energy."
+do = "Open with a dance everyone shares (çiftetelli, an easy halay), give each region its own run in the middle, and put the fastest and the biggest shared dances last. Never change from halay to roman havası inside a run."
+because = "An Istanbul wedding musician orders the evening like this and warns that a change in mid-line breaks the circle."
+listen_for = "Could a line of people keep holding hands through this join?"
+basis = "practice"
+source = "https://istanbul-davulzurna.com/blog/yorelere-gore-oyun-havalari (search extract)"
+styles = ["turkish"]
+
+[[entry]]
+id = "floors.turkish-nine"
+stages = ["set", "mix", "analysis"]
+symptoms = ["off_beat", "phrase_out_of_step", "wrong_neighbour"]
+when = "A roman havası or karşılama counts in nine."
+unless = "The song is a pop version in four."
+do = "Count it 2+2+2+3, the long step last. Never blend it with a song in four: finish a phrase and start clean on the 1. Keep the songs in nine side by side."
+because = "The long last step is what people dance to; a beat in four slides across it."
+listen_for = "Step it: short, short, short, long. Does the join land after the long one?"
+basis = "practice"
+source = "https://www.melodigging.com/genre/oyun-havasi (search extract)"
+styles = ["turkish"]
+
+[[entry]]
+id = "floors.latin-in-blocks"
+stages = ["set", "genre"]
+symptoms = ["set_sameness", "wrong_neighbour", "abrupt_change"]
+when = "Latin songs among other music."
+unless = "The song is reggaeton or Latin pop at a common tempo, which mixes like other pop."
+do = "Play them as a run of several songs, not one now and then: two or three salsas, two or three bachatas or merengues, then reggaeton. Older merengue and cumbia beside new reggaeton gives every age something."
+because = "A wedding DJ company prefers 15 to 20 minutes in one go to a single Spanish song every half hour: dancers need time to find each other."
+listen_for = "Is there time to ask someone to dance before the style changes?"
+basis = "practice"
+source = "https://groovysoundproductions.com/latin-wedding-songs/ (search extract) and https://weddingdjfinder.com/blog/latin-wedding-music-guide (search extract)"
+styles = ["latin"]
+
+[[entry]]
+id = "floors.salsa-is-cut-not-blended"
+stages = ["mix", "genre"]
+symptoms = ["off_beat", "too_full", "abrupt_change"]
+when = "A salsa meets another song."
+unless = "A bachata with a steady programmed beat, which takes an ordinary blend."
+do = "Use a short join or a clean cut at the end of a phrase, or an echo on the last hit when bachata and salsa meet. Do not lay a drum loop over the clave."
+because = "A DJ of Latin nights finds long mixes hard in salsa, played by bands with moving tempos at about 160 to 220 BPM, and easier in bachata at about 120 to 140."
+listen_for = "Do the dancers keep their count across the change?"
+basis = "practice"
+source = "https://djalevibes.com/en/differences-cles-salsa-bachata-reggaeton-mix-dj/ (search extract)"
+styles = ["salsa", "bachata"]
+
+[[entry]]
+id = "floors.egyptian-party"
+stages = ["set", "genre"]
+symptoms = ["set_flat", "wrong_neighbour", "set_fatigue"]
+when = "A list with Egyptian pop, slow songs, shaabi and mahraganat."
+unless = "No Egyptian party is meant: a single mahraganat song is placed by energy."
+do = "A zaffa opens and nothing goes before it. Sung pop first, slow songs early and few, shaabi and mahraganat back to back as the wildest part near the end."
+because = "Pages of DJs who play Egyptian weddings put them in this order. These are offers to customers, not studies."
+listen_for = "Is there still something wilder to come when the first mahraganat plays?"
+basis = "practice"
+source = "https://djvirginia.com/egyptian-wedding-dj-northern-virginia/ (search extract)"
+styles = ["mahraganat", "shaabi"]

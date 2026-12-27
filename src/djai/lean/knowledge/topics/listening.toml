@@ -61,30 +61,6 @@ basis = "practice"
 source = "https://www.soundonsound.com/techniques/tips-help-your-mix-translate"
 
 [[entry]]
-id = "listening.quiet-level"
-stages = ["intro", "mix", "mastering"]
-symptoms = ["uneven", "effect_too_loud", "too_full", "voice_leak", "intro_level"]
-when = "Checking balance between parts."
-unless = "Bass weight and sub cannot be judged quietly: check those at a moderate level."
-do = "Turn well down and see what still sticks out or goes missing. Then one check at a normal level."
-because = "Quiet playback shows the balance between parts, and it tires the ear less."
-listen_for = "An effect or layer that is all you still hear, or a main part that drops away."
-basis = "practice"
-source = "https://www.gearnews.com/mixing-at-low-volume-studio/"
-
-[[entry]]
-id = "listening.next-room"
-stages = ["intro", "mix"]
-symptoms = ["uneven", "effect_too_loud", "voice_leak", "intro_steady"]
-when = "Balance seems right at the desk but you have heard it many times."
-unless = "It shows level balance only; detail and tone are not judged from the doorway."
-do = "Listen from outside the room with the door open, correct what jumps out, then check both places."
-because = "At a distance the detail goes and a part that is too loud or too quiet stands out."
-listen_for = "One element that pokes out or that you have to strain for."
-basis = "practice"
-source = "https://www.soundonsound.com/techniques/getting-instrument-balances-right"
-
-[[entry]]
 id = "listening.level-match-before-compare"
 stages = ["intro", "mix", "mastering"]
 symptoms = ["intro_level", "loudness", "dull", "harsh", "muddy", "sounds_artificial"]
@@ -157,42 +133,6 @@ basis = "practice"
 source = "https://www.soundonsound.com/sound-advice/10-essential-mix-checks"
 
 [[entry]]
-id = "listening.same-passage-over-and-over"
-stages = ["intro", "mix", "mastering"]
-symptoms = ["harsh", "muddy", "loop_obvious", "effect_too_loud"]
-when = "The same bars have been looped many times."
-unless = ""
-do = "Stop, hear something else or nothing for a while, and judge harshness, mud and repetition on the first pass back."
-because = "With repetition, harsh highs and muddy mids bother less, and so would any repeat that a new listener notices."
-listen_for = "What bothers you in the first seconds after the break."
-basis = "practice"
-source = "https://www.izotope.com/en/learn/how-to-prevent-ear-fatigue-when-mixing-audio"
-
-[[entry]]
-id = "listening.short-sessions"
-stages = ["intro", "mix", "mastering"]
-symptoms = ["harsh", "dull", "loudness"]
-when = "Many files or versions are judged in one sitting."
-unless = "The limits come from grading very small impairments; casual checking of one file can run a little longer."
-do = "Keep a judging sitting to 20 to 30 minutes and rest at least as long."
-because = "A tired ear gives unreliable verdicts."
-listen_for = "Creeping monitor level, or verdicts that change on the same file."
-basis = "standard"
-source = "https://www.itu.int/dms_pubrec/itu-r/rec/bs/R-REC-BS.1116-3-201502-I!!PDF-E.pdf"
-
-[[entry]]
-id = "listening.again-next-day-away"
-stages = ["intro", "mix", "mastering"]
-symptoms = ["abrupt_change", "loop_obvious", "effect_unmotivated", "dull"]
-when = "The file has just been finished by the one judging it."
-unless = "It is needed now: take a short silent break instead."
-do = "Come back a day or two later and play it away from the workplace, as a listener and not as its maker."
-because = "Right after the work you hear what you meant; later you hear what is there."
-listen_for = "Anything that surprises you."
-basis = "practice"
-source = "https://www.digitaldjtips.com/2014/06/everything-need-know-dj-edits/"
-
-[[entry]]
 id = "listening.in-a-transition"
 stages = ["intro", "mix"]
 symptoms = ["too_full", "bass_clash", "key_clash", "off_beat", "phrase_out_of_step", "grid_drift"]
@@ -258,9 +198,33 @@ stages = ["set", "intro", "mix"]
 symptoms = ["dull", "uneven", "sounds_artificial"]
 when = "Every check passes, or a rule and the ear disagree."
 unless = "A hard limit is broken: tempo, grid, level, clicks, two voices. No ear overrules those."
-do = "Treat the rules as the floor. Listen, name what bothers, try an adjustment for this song, compare the versions and keep the better one. Then ask whether the same fault can come back in other songs and make that a rule."
-because = "The owner: music is not one plus one. Songs that passed every check were rejected by ear."
+do = "Treat the rules as the floor. For each song make several different candidates, weigh their facts, name what bothers, compare, and choose: nobody else will. A verdict on one song teaches about its situation; it does not become a rule for all songs."
+because = "The owner: songs cannot share one general rule for how their loop is made, and a rule fixed from one song spoils another. He no longer hears each file, so the choice is the agent's."
 listen_for = "Would you play this version, not only pass it?"
 basis = "owner"
-source = "DJAI-512, DJAI-510 and DJAI-407"
-cases = ["Rejected although every file check passed: an intro called a horrible loop."]
+source = "DJAI-512, DJAI-533, DJAI-536, DJAI-510 and DJAI-407"
+cases = ["Rejected although every file check passed: an intro called a horrible loop.", "Rejected: an intro that no agent had looked at, only a check of its beats."]
+
+[[entry]]
+id = "listening.the-usual-faults"
+stages = ["set", "mix"]
+symptoms = ["set_fatigue", "cut_phrase", "effect_too_loud", "uneven", "too_full"]
+when = "Going through a finished set or mix before it is let go."
+unless = ""
+do = "Check it against what DJ teachers name first in others: the big songs spent too early; a song brought in over a sung line or a breakdown; effects that cover the join instead of serving it; levels in the red; two basses; playing what the DJ likes instead of what this list needs."
+because = "Such faults come from habit, so the one who made the mix does not notice them. The list comes from teaching pages, not from interviews."
+listen_for = "Go through the list and name the worst place for each, or say that there is none."
+basis = "practice"
+source = "https://www.djtoptips.com/dj-mistakes/ (search extract) and https://thedjplanet.com/25-dj-mistakes-to-avoid/ (search extract)"
+
+[[entry]]
+id = "listening.clean-is-not-enough"
+stages = ["set", "mix"]
+symptoms = ["dull", "set_flat", "set_sameness"]
+when = "Everything is in time and in tune, and nothing stays in the mind."
+unless = "A single join: it may be plain. This is asked of the whole set."
+do = "Name the moment people would talk about afterwards: a song nobody expected, a line that answers another, the climb to the end. If there is none, look for it in the choice and the order, not in more effects."
+because = "Professionals ask for clean mixing as a duty and praise choice, pacing and story. Mixmag goes as far as judging a set by the fun it gives and not by its perfection."
+listen_for = "Tell someone about the set in one sentence. Is it about the songs?"
+basis = "practice"
+source = "https://www.attackmagazine.com/features/long-read/what-makes-a-great-dj/ (search extract) and https://mixmag.net/feature/does-a-dj-set-have-to-be-perfect (search extract)"

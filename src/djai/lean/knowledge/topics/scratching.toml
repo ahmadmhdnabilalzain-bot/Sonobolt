@@ -279,66 +279,6 @@ basis = "practice"
 source = "https://dj.studio/blog/dj-scratching-for-beginners"
 
 [[entry]]
-id = "scratching.delay-juggle"
-stages = ["scratch", "mix"]
-symptoms = ["dull", "off_beat", "loop_obvious"]
-when = "A drum break or one-hit phrase should be doubled for a bar before a change."
-unless = "Bars with vocals or a moving melody, where the echo smears."
-do = "Two copies, one an 8th behind; flip the crossfader between them every 8th so each hit repeats. Hard switches, one copy audible at a time. Return to the on-time copy on the one."
-because = "It makes a new drum rhythm out of the same record without adding a sound."
-listen_for = "Doubled hits, grid intact, no flam at the switches."
-basis = "practice"
-source = "https://www.ttm-dj.com/?p=263"
-
-[[entry]]
-id = "scratching.chop-juggle"
-stages = ["scratch", "mix"]
-symptoms = ["loop_obvious", "dull", "uneven"]
-when = "A loop needs variation without new material."
-unless = "The bars carry a vocal line or the listener is meant to sing along."
-do = "Alternate two copies to repeat, pause or double a short section (a beat or half), keeping the bar length. Change the pattern each bar and keep the last beat straight."
-because = "Our own reasoning: juggling rearranges the drums while the pulse holds, and a straight last beat restores the count. The cited page only shows that two copies are used to repeat sections."
-listen_for = "The head still nods on the same one. A stumble at the bar line means a lost beat."
-basis = "judgement"
-source = "https://schoolofscratch.com/beat-juggling/"
-
-[[entry]]
-id = "scratching.cue-drumming"
-stages = ["scratch", "mix"]
-symptoms = ["dull", "off_beat", "sounds_artificial"]
-when = "Short chops or hits from a song should be played as a new rhythm on pads."
-unless = "The pieces have long tails or different keys that pile up."
-do = "Cue the isolated hits; play them gated (sound only while held, https://www.digitaldjtips.com/gated-vs-normal-hot-cues/). Start with a strike every beat or two, then work in longer rests."
-because = "Gating gives each hit a length and leaves silence, which makes it drumming instead of restarting a track."
-listen_for = "Each chop stops cleanly; the pattern has a repeating shape and a gap."
-basis = "practice"
-source = "https://wearecrossfader.co.uk/blog/hot-cues-complete-guide/"
-
-[[entry]]
-id = "scratching.jump-keeps-the-count"
-stages = ["scratch", "mix"]
-symptoms = ["phrase_out_of_step", "switch_on_bar", "cut_phrase"]
-when = "Beat-jumping, looping or scratching a song that keeps playing afterwards."
-unless = "A deliberate tease that restarts the song on a new phrase."
-do = "Jump only by whole bars or phrases from a beat, or use slip so the song returns where it would have been after the scratch."
-because = "Slip keeps the timeline running under the hand; an odd jump moves beat one for everything after."
-listen_for = "Count 4s and 8s across the edit: section changes still fall on the one."
-basis = "judgement"
-source = "https://manual.mixxx.org/2.5/en/chapters/user_interface"
-
-[[entry]]
-id = "scratching.jog-or-vinyl"
-stages = ["scratch"]
-symptoms = ["sounds_artificial"]
-when = "Deciding how a released or grabbed record should behave in a simulation."
-unless = ""
-do = "Pick one machine and stay with it. Jog wheel: no platter drag or motor wind-up by default, any stop or start ramp is a set value. Vinyl: the motor pulls a released record back to speed with a short ramp, a brake or spin-back slows over a beat to a bar. No needle noise is needed for a controller."
-because = "Our own reasoning: jog playback is computed, a platter is a real mass on a motor (a Technics 1200 reaches speed from rest in about 0.7 s), so a simulation should move like one of them."
-listen_for = "Instant jumps to full speed after a long spin-back sound digital; long sluggish wobbles on a release sound broken."
-basis = "judgement"
-source = "docs/SCRATCH-KNOWLEDGE.md"
-
-[[entry]]
 id = "scratching.fader-curve"
 stages = ["scratch"]
 symptoms = ["clicks", "sounds_artificial", "off_beat"]

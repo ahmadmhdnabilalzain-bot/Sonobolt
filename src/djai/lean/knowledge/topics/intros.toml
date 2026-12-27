@@ -35,8 +35,8 @@ do = "Keep that last bar as the song has it and count the eight bars back from t
 because = "Cutting the bar moves every phrase one bar early. The song's own lift then lands in the wrong place."
 listen_for = "Count 1-2-3-4 from bar 1: the change in the drums or chords must fall on 5 and on 9."
 basis = "owner"
-source = "DJAI-508, DJAI-507 and DJAI-479"
-cases = ["Rejected with the bar cut off: 'something is off'. Accepted with the bar kept.", "Rejected: loops cut from the middle of a phrase, heard as not an eight-bar intro."]
+source = "DJAI-508, DJAI-507, DJAI-479 and DJAI-532"
+cases = ["Rejected with the bar cut off: 'something is off'. Accepted with the bar kept.", "Rejected: loops cut from the middle of a phrase, heard as not an eight-bar intro.", "Rejected: a three-bar opening with its first bar doubled, played twice, nearly without drums and bass."]
 
 [[entry]]
 id = "intros.keep-the-music"
@@ -56,11 +56,11 @@ stages = ["intro"]
 symptoms = ["too_full"]
 when = "The intro's melody is so full that another record cannot be laid over it."
 unless = "The intro is quiet or thin already; thinning then makes it weaker than the song."
-do = "Lower the melody band by band, where it is fullest and sharpest. Never remove it."
+do = "Lower the melody band by band, where it is fullest and sharpest, and further when it is still too full after the usual strength. How much is decided for this song. Never remove it."
 because = "Two full melodies at once mask each other; a thinner one still names the song."
 listen_for = "The tune stays recognisable and the drums and bass keep their weight."
 basis = "owner"
-source = "DJAI-505 and DJAI-013"
+source = "DJAI-505, DJAI-531 and DJAI-013"
 
 [[entry]]
 id = "intros.eight-bars-then-voice"

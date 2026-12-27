@@ -61,18 +61,6 @@ basis = "judgement"
 source = "https://community.algoriddim.com/t/fix-when-phrases-go-out-of-usual-numbering/35345"
 
 [[entry]]
-id = "phrasing.length-by-tempo-and-style"
-stages = ["intro"]
-symptoms = ["too_long", "voice_sudden", "intro_phrase"]
-when = "Reading how long the intro of an existing DJ edit is, or why it is not 8 bars."
-unless = "Every intro made here: the owner fixed it at exactly 8 bars at every tempo (DJAI-481, DJAI-484). This entry only helps to read a record made elsewhere."
-do = "Expect 4, 8 or 16 bars: 8 is the usual length, 4 is common below about 90 BPM, 16 belongs to long blends. Count it before planning a join; do not make one of another length than 8."
-because = "DJs count in these blocks. One record pool's quick-mix edits use 8 bars from 90 BPM and 4 below; choosing 16 for long blends is our own reasoning."
-listen_for = "The voice should arrive when a listener counting in eights expects something."
-basis = "judgement"
-source = "https://blog.bpmmusic.io/?p=31462"
-
-[[entry]]
 id = "phrasing.donor-without-voice"
 stages = ["intro", "mix"]
 symptoms = ["voice_leak", "intro_vocal", "stray_sound", "loop_obvious"]

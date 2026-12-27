@@ -1,0 +1,132 @@
+# Worked examples for an order. Format: djai/lean/knowledge/__init__.py (Example). Facts: set symptoms as true, "songs", "styles"
+# The picks follow the owner's rules and the entries named; none was heard as an example.
+
+[[example]]
+id = "set.calm-after-peak"
+fits = { energy_drop = true, songs = [3, 999] }
+situation = "A calm song sits right after one of the wildest."
+options = ["move the calm song to the opening", "leave it as a breather", "lower the wild song's place"]
+pick = "move the calm song to the opening"
+because = "The step down kills the floor, and a rising set has a place for a calm song: its start."
+turns_on = "The size of the fall, more than one level at once."
+changes_if = "the fall is small and the next song climbs past the old peak: then it is a breather and stays."
+entries = ["sets.no-calm-after-a-peak", "sets.one-level-at-a-time", "sets.opening-song"]
+basis = "owner"
+source = "DJAI-071"
+
+[[example]]
+id = "set.same-singer"
+fits = { set_sameness = true, songs = [4, 999] }
+situation = "Two songs of one singer stand side by side."
+options = ["part them, two songs between", "leave them as a pair"]
+pick = "part them, two songs between"
+because = "It sounds like an album. A small cost in tempo is worth it, a wide gap is not."
+turns_on = "Whether parting them opens a tempo gap."
+changes_if = "they answer each other by a shared word or feel, or parting them needs a cut."
+entries = ["sets.same-singer-apart", "sets.weigh-tempo-energy-key"]
+basis = "practice"
+source = "https://radioinsight.com/blogs/243230/about-artist-separation-again/ (search extract)"
+
+[[example]]
+id = "set.two-tempo-groups"
+fits = { tempo_gap = true, songs = [4, 999] }
+situation = "The songs fall into two tempo groups with nothing between them."
+options = ["play one group through, cross once", "alternate to spread the energy", "ride the tempo"]
+pick = "play one group through, cross once"
+because = "Each crossing costs a cut. Make it once, into a song with a strong first line and no less energy."
+turns_on = "How many times the order crosses the gap."
+changes_if = "half or double time joins the groups."
+entries = ["sets.tempo-islands", "sets.hide-the-tempo-journey", "transitions.big-gap-effect"]
+basis = "measured"
+source = "docs/TRANSITION-STUDY.md (section 5)"
+
+[[example]]
+id = "set.peaks-in-a-row"
+fits = { set_fatigue = true, songs = [8, 999] }
+situation = "Three of the strongest songs follow each other with more to come."
+options = ["one roomier song between, strongest kept for the end", "spread them evenly", "leave them"]
+pick = "one roomier song between, strongest kept for the end"
+because = "Peaks side by side become one block. One short rest and the next lift is felt again."
+turns_on = "Whether something bigger is still to come."
+changes_if = "the set ends there: then the run is the finale."
+entries = ["sets.waves-in-a-long-set", "sets.hold-something-back"]
+basis = "practice"
+source = "https://djtechtools.com/2010/07/25/the-time-line-of-a-dance-floor/ (search extract)"
+
+[[example]]
+id = "set.goes-nowhere"
+fits = { set_flat = true, songs = [5, 999] }
+situation = "The energy hardly rises over the set, though the tempos run smoothly."
+options = ["order by energy, let the tempo step down where needed", "keep the smooth tempos"]
+pick = "order by energy, let the tempo step down where needed"
+because = "People feel energy, not BPM. A step down of a few BPM is hidden by a stronger song."
+turns_on = "Whether a step stays inside 10 BPM."
+changes_if = "the songs really are alike in energy: then order by feel and end on the best-known."
+entries = ["sets.rise-with-short-dips", "songs.energy-is-felt"]
+basis = "owner"
+source = "DJAI-072"
+
+[[example]]
+id = "set.few-songs"
+fits = { songs = [2, 4] }
+situation = "Only two to four songs."
+options = ["straight climb, strongest last", "full arc with a dip"]
+pick = "straight climb, strongest last"
+because = "There is no time for a rest and a second peak."
+turns_on = "The number of songs."
+changes_if = "one of them cannot follow any other: put it first."
+entries = ["sets.direction-first", "sets.last-song"]
+basis = "judgement"
+source = "docs/DJ-BRAIN.md"
+
+[[example]]
+id = "set.clash-against-climb"
+fits = { wrong_neighbour = true, songs = [4, 999] }
+situation = "The best climb puts two songs side by side that rub."
+options = ["look at swapping one neighbour", "break the climb", "leave it and dip the melody"]
+pick = "look at swapping one neighbour"
+because = "One place up or down often removes the rub at no cost to the climb. If it does not, keep the climb and dip the melody at that join."
+turns_on = "Whether a swap adds a gap or an energy fault."
+changes_if = "the two are tuned apart: then one goes to an edge of the set."
+entries = ["sets.weigh-tempo-energy-key", "sets.worst-join-decides", "harmony.fine-tuning"]
+basis = "owner"
+source = "DJAI-059"
+
+[[example]]
+id = "set.beatless-start"
+fits = { weak_opening = true, songs = [3, 999] }
+situation = "The first song has no beat, or is one of the biggest."
+options = ["another low song with a steady beat first", "keep it as a statement"]
+pick = "another low song with a steady beat first"
+because = "The first song must give a pulse and leave room above it."
+turns_on = "Pulse in the first bars, and room to climb."
+changes_if = "the customer named it as the first."
+entries = ["sets.opening-song", "sets.hold-something-back"]
+basis = "practice"
+source = "https://www.redbullmusicacademy.com/lectures/laurent-garnier-lecture/ (search extract)"
+
+[[example]]
+id = "set.weak-end"
+fits = { weak_ending = true, songs = [3, 999] }
+situation = "A rising set ends on a middling song."
+options = ["one of the two strongest last", "the calm song as a farewell"]
+pick = "one of the two strongest last"
+because = "The last song is what people take home, and the owner wants the highest there."
+turns_on = "The direction: low to high."
+changes_if = "high to low was chosen."
+entries = ["sets.last-song", "sets.known-songs-hold-the-weak-places"]
+basis = "owner"
+source = "DJAI-059"
+
+[[example]]
+id = "set.several-dances"
+fits = { styles = ["arabic", "khaleeji", "dabke", "shaabi", "mahraganat", "maghrebi", "turkish", "latin"], songs = [8, 999] }
+situation = "A longer list with songs for different dances among pop."
+options = ["runs of one dance, one crossing each", "alternate for variety", "sort by country"]
+pick = "runs of one dance, one crossing each"
+because = "People need a few songs to find a step, and a line of dancers breaks when the step changes under it."
+turns_on = "The rhythm heard, not the language or the country."
+changes_if = "only one or two songs of a dance: place them by energy and tempo."
+entries = ["sets.arabic-dances-stay-together", "floors.turkish-blocks", "floors.latin-in-blocks", "sets.styles-in-short-runs"]
+basis = "judgement"
+source = "docs/DJ-BRAIN.md"

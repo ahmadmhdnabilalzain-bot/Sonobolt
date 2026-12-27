@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from djai.lean import knowledge as kn
+from djai.lean.reason import rules
 
 GOOD = """[[entry]]
 id = "drums.x"
@@ -72,7 +73,7 @@ def test_an_unknown_question_is_an_error_not_an_empty_answer():
 
 def test_the_brief_names_each_entry_and_how_it_is_known():
     text = kn.brief(kn.look_up("intro", "too_full"))
-    assert "[intros.melody-leaves-room] (owner; DJAI-505 and DJAI-013)" in text and "Unless:" in text
+    assert "[intros.melody-leaves-room] (owner; DJAI-505, DJAI-531 and DJAI-013)" in text and "Unless:" in text
 
 
 def test_the_reviewer_gets_what_to_listen_for_and_the_cases_not_what_was_to_be_done():
@@ -150,3 +151,63 @@ def test_the_latest_word_leads_where_rules_changed():
     assert "Do not play one in a customer's mix" in known["scratching.off-until-approved"].do
     assert "exactly 8 bars" in known["intros.eight-bars-then-voice"].do
     assert "2 minutes" in known["sets.two-minutes-a-song"].do
+
+
+# --- how he thinks, and worked examples
+INTRO_FACTS = {"own_drums", "kick_heard", "opening_bars", "styles"}
+JOIN = dict(a="a", b="b", gap_pct=1.0, gap_bpm=1.0, relation="direct", same_meter=True, exit_line_clean=True, b_has_line=True, pickup_s=0.0,
+            entry_db=0.0, entry_peak_db=0.0, hook_at_entry=False, a_has_kick=True, hold="vocal", stems_drop_db=12.0, a_bars=32,
+            b_bars=32, tempo_trusted=True)
+
+
+def _one_case(fits):
+    """Facts in the middle of what an example asks for."""
+    return {k: w if isinstance(w, bool) else w[0] if isinstance(w[0], str) else (w[0] + w[1]) / 2 for k, w in fits.items()}
+
+
+@pytest.mark.parametrize("step", kn.STEPS)
+def test_every_worked_example_rests_on_entries_and_is_found_by_its_facts(step):
+    ids = {e.id for e in kn.pool()}
+    allowed = {"mix": set(rules.JoinFacts.__dataclass_fields__), "set": {*kn.SYMPTOMS, "songs", "styles"},
+               "intro": {*kn.SYMPTOMS, *kn.CHECKS, *INTRO_FACTS}}[step]
+    found = kn._examples(step)
+    assert len(found) >= 8 and len({x.id for x in found}) == len(found)
+    for x in found:
+        assert set(x.entries) <= ids and set(x.fits) <= allowed and x.id.startswith(step + "."), x.id
+        assert x in kn.examples(step, _one_case(x.fits), limit=99), x.id
+
+
+def test_a_worked_example_never_picks_what_the_rulebook_refuses():
+    for x in kn._examples("mix"):
+        case = _one_case(x.fits)
+        if case.get("hold") == "none":
+            case["hold"] = None
+        case.setdefault("gap_pct", case.get("gap_bpm", 1.0))
+        refused = rules.decide(rules.JoinFacts(**{**JOIN, **case})).refused
+        assert x.pick not in refused, f"{x.id}: {refused.get(x.pick)}"
+        if x.pick.startswith("regular"):
+            assert "long_blend" not in refused, x.id
+
+
+def test_an_example_is_not_offered_on_a_fact_nobody_measured():
+    assert "intro.no-drums-no-kick" in [x.id for x in kn.examples("intro", {"own_drums": False, "kick_heard": False})]
+    assert kn.examples("intro", {"own_drums": False}) == kn.examples("intro", {"own_drums": False, "kick_heard": None}) == []
+    with pytest.raises(ValueError, match="kitchen"):
+        kn.examples("kitchen", {})
+
+
+def test_a_situation_opens_the_entries_its_examples_rest_on_first():
+    found, opened = kn.for_situation("set", {"set_sameness": True, "songs": 9}, ["set_sameness"], limit=8)
+    assert found[0].id == "set.same-singer" and [e.id for e in opened][:2] == list(found[0].entries) and len(opened) == 8
+    text = kn.lessons(found)
+    assert found[0].pick in text and found[0].turns_on in text and "Another pick if" in text
+    assert kn.for_situation("set", {}) == ([], [])
+
+
+def test_the_mentality_is_short_enough_to_be_read_every_time():
+    assert 800 < len(kn.mentality()) < 2500
+
+
+def test_a_source_that_was_not_opened_says_so_and_never_stands_as_a_standard():
+    extracts = [e for e in kn.pool() if "(search extract)" in e.source]
+    assert extracts and all(e.basis != "standard" and "http" in e.source for e in extracts)

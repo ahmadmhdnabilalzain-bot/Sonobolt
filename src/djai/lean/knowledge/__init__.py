@@ -18,6 +18,12 @@ An entry:
 * ``styles``    optional: any of ``STYLES``, for an entry that holds for those kinds of song only
 * ``cases``     optional: what the owner accepted or rejected, without a title
 
+* a source that was only read as a search engine's extract, not opened, says ``(search extract)`` after the link
+
+Two things sit beside the entries. ``mentality`` is one short text on how a senior DJ thinks, read before every decision. A worked
+example (``examples/<step>.toml``) is one situation with its options, the pick, what it turns on and what would change it;
+``examples`` finds those whose ``fits`` hold for the measured facts, and ``for_situation`` opens the entries they rest on.
+
 Limits: an entry is advice in words. Only ``owner`` entries were judged by his ear, on a phone speaker (DJAI-495)."""
 from __future__ import annotations
 
@@ -27,6 +33,8 @@ from functools import cache
 from pathlib import Path
 
 FOLDER = Path(__file__).parent / "topics"
+EXAMPLES = Path(__file__).parent / "examples"
+MENTALITY = Path(__file__).parent / "mentality.md"
 STAGES = ("set", "intro", "mix", "effects", "scratch", "mastering", "analysis", "genre")
 OPTIONAL = {"styles", "cases"}
 BASES = ("owner", "measured", "standard", "practice", "judgement")
@@ -47,11 +55,12 @@ SYMPTOMS = {
     "wrong_neighbour": "two songs that do not belong side by side", "tempo_gap": "neighbours too far apart in tempo to blend",
     "weak_opening": "the first song does not open the set", "weak_ending": "the set stops instead of ending"}
 STYLES = frozenset({
-    "afrobeats", "amapiano", "arabic", "ballad", "dabke", "dancehall", "disco", "drum and bass",
-    "dubstep", "edm", "eighties", "funk", "hip hop", "house", "iraqi", "khaleeji",
-    "maghrebi", "mahraganat", "moombahton", "pop", "punjabi", "reggaeton", "rnb", "rock",
-    "seventies", "shaabi", "soul", "techno", "trap"})
-WIDER = {"arabic": ("khaleeji", "mahraganat", "shaabi", "dabke", "iraqi", "maghrebi")}     # what holds for the first holds for these
+    "afrobeats", "amapiano", "arabic", "bachata", "ballad", "dabke", "dancehall", "disco", "drum and bass",
+    "dubstep", "edm", "eighties", "funk", "hip hop", "house", "iraqi", "khaleeji", "latin",
+    "maghrebi", "mahraganat", "merengue", "moombahton", "pop", "punjabi", "reggaeton", "rnb", "rock", "salsa",
+    "seventies", "shaabi", "soul", "techno", "trap", "turkish"})
+WIDER = {"arabic": ("khaleeji", "mahraganat", "shaabi", "dabke", "iraqi", "maghrebi"),
+         "latin": ("salsa", "bachata", "merengue", "reggaeton")}     # what holds for the first holds for these
 CHECKS = frozenset({
     "one_tempo", "beat_one", "switch_on_bar", "switch_timing", "intro_level", "intro_bass", "intro_steady", "intro_phrase",
     "intro_crop", "intro_end", "intro_gaps", "intro_vocal", "song_gaps", "ending", "clicks", "true_peak", "mono_bass",
@@ -163,3 +172,80 @@ def review_brief(entries: list[Entry]) -> str:
     return "\n\n".join(
         f"[{e.id}] ({e.basis})\nWhen: {e.when}" + (f"\nNo fault when: {e.unless}" if e.unless else "")
         + f"\nListen for: {e.listen_for}" + "".join(f"\nCase: {c}" for c in e.cases) for e in entries)
+
+
+# --------------------------------------------------------------------------- how he thinks, and worked examples
+STEPS = ("set", "mix", "intro")
+
+
+@dataclass(frozen=True)
+class Example:
+    """One situation a professional has met, as a decision. ``fits``: fact to what it must be: ``[low, high]`` for a number, a
+    list of words of which one must be there, or true/false. ``options`` and ``pick`` use the engine's own names."""
+    id: str
+    fits: dict
+    situation: str
+    options: tuple[str, ...]
+    pick: str
+    because: str
+    turns_on: str
+    changes_if: str
+    entries: tuple[str, ...]
+    basis: str
+    source: str
+
+
+def mentality() -> str:
+    """How a senior DJ thinks, short enough to be read before every decision."""
+    return MENTALITY.read_text(encoding="utf-8").strip()
+
+
+@cache
+def _examples(step: str) -> tuple[Example, ...]:
+    known = {f.name for f in fields(Example)}
+    found = []
+    for raw in tomllib.loads((EXAMPLES / f"{step}.toml").read_text(encoding="utf-8")).get("example", []):
+        name = raw.get("id", "an example without an id")
+        if set(raw) != known or not all(raw.values()):
+            raise ValueError(f"{step}: {name}: missing, empty or unknown field {sorted(set(raw) ^ known)}")
+        if raw["basis"] not in BASES or raw["pick"] not in raw["options"]:
+            raise ValueError(f"{step}: {name}: unknown basis, or the pick is not among the options")
+        found.append(Example(**{k: tuple(v) if isinstance(v, list) else v for k, v in raw.items()}))
+    return tuple(found)
+
+
+def _holds(want, value) -> bool:
+    if isinstance(want, bool):
+        return bool(value) is want
+    if all(isinstance(w, (int, float)) for w in want):
+        return isinstance(value, (int, float)) and want[0] <= value <= want[1]
+    values = {value} if isinstance(value, str) else set(value)
+    return bool(values & set(want))
+
+
+def examples(step: str, facts: dict, limit: int = 3) -> list[Example]:
+    """The worked examples of ``step`` whose every condition holds for ``facts``, the most specific first. A fact that is not
+    known (absent or None) never counts as fulfilled, so an example is not offered on a guess."""
+    if step not in STEPS:
+        raise ValueError(f"unknown step: {step}")
+    found = [e for e in _examples(step)
+             if all(facts.get(k) is not None and _holds(want, facts[k]) for k, want in e.fits.items())]
+    return sorted(found, key=lambda e: (-len(e.fits), BASES.index(e.basis), e.id))[:limit]
+
+
+def lessons(found: list[Example]) -> str:
+    """Worked examples as text for the deciding agent."""
+    return "\n\n".join(
+        f"[{e.id}] ({e.basis}; {e.source})\nSituation: {e.situation}\nCould play: {'; '.join(e.options)}\nPick: {e.pick}\n"
+        f"Because: {e.because}\nIt turns on: {e.turns_on}\nAnother pick if: {e.changes_if}\nRests on: {', '.join(e.entries)}"
+        for e in found)
+
+
+def for_situation(step: str, facts: dict, symptoms=(), *, styles=(), limit: int = 12) -> tuple[list[Example], list[Entry]]:
+    """``(worked examples, entries)`` for the situation in hand: first the entries the matching examples rest on, then what
+    ``look_up`` finds for the symptoms. With no symptoms, the examples' entries alone."""
+    found = examples(step, facts)
+    opened = {e.id: e for e in entries([i for x in found for i in x.entries], limit)[0]}
+    for e in look_up(step, symptoms, limit, styles=styles) if symptoms else ():
+        opened.setdefault(e.id, e)
+    return found, list(opened.values())[:limit]

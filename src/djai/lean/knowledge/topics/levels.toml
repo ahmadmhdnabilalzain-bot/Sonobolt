@@ -158,18 +158,6 @@ basis = "practice"
 source = "https://www.soundonsound.com/techniques/mixing-mobile?amp"
 
 [[entry]]
-id = "levels.car-is-second-opinion"
-stages = ["mix", "mastering"]
-symptoms = ["bass_clash", "uneven"]
-when = "A fault is reported from a car, or a car is used to check the low end."
-unless = "The same fault shows in the measurements or on a second system; then it is in the file."
-do = "Do not EQ the file to one car. Check the measured low band first and correct only what also shows elsewhere."
-because = "Cars usually lift the bass, swing by up to about ±12 dB from cabin resonances below some 400 Hz, add low road noise and may process the signal; seats differ."
-listen_for = "One bass note booming in one car only is the cabin, not the mix."
-basis = "practice"
-source = "https://www.soundonsound.com/sound-advice/7-reasons-not-check-your-mixes-car"
-
-[[entry]]
 id = "levels.streaming-targets-differ"
 stages = ["mastering"]
 symptoms = ["loudness", "true_peak"]
@@ -191,7 +179,7 @@ do = "Do not push a file louder for the club. Keep the summed overlap under the 
 because = "Boosting uses up headroom, and driving into distortion or a venue's limiter adds no loudness, only damage."
 listen_for = "The overlap is no louder or rougher than the louder record alone."
 basis = "practice"
-source = "https://www.digitaldjtips.com/a-practical-guide-to-volume-settings-for-djs/"
+source = "https://www.digitaldjtips.com/a-practical-guide-to-volume-settings-for-djs/ and https://manual.mixxx.org/2.5/en/chapters/djing_with_mixxx.html (search extract)"
 
 [[entry]]
 id = "levels.limit-only-what-is-needed"
