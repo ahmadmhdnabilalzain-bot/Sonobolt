@@ -319,3 +319,18 @@ are not comparable with the baseline table above, only with each other. 60 Guita
 No recording lost tempo or beats. One guitar recording improved (131 BPM, read as 65.5 before), none got worse in
 tempo. The downbeat figure falls on 6/8 for the reason given above. On the hard set all 30 songs with one labelled
 tempo are now within 0.05 BPM; the guitar recordings that miss it by 0.05 to 0.25 BPM last 30 seconds.
+
+## Re-run of all 88 songs, 27 December 2026 (DJAI-538)
+
+Engine at branch commit `cecf111` (fingerprint `e6b670aab6893710`), **before** the round-tempo change of the same day.
+
+| metric | 22 Dec baseline | this run | held-out, this run |
+|---|---|---|---|
+| beat 1 correct | 87.5 % | 87.5 % (80) | 82.9 % |
+| key exact | 61.9 % | 87.3 % (63) | 93.8 % |
+| phrase label accuracy (time) | 15.8 % | 17.6 % (32) | 17.7 % |
+| tempo within 0.05 BPM | 52.2 % | 53.6 % (69) | 52.9 % |
+| beat F 20 ms | 74.5 % | 81.2 % (82) | 80.5 % |
+| phrase boundary F 0.5 s | 45.9 % | 67.7 % (44) | 66.6 % |
+
+The independent comparison programs were not re-run.

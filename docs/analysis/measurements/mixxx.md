@@ -60,3 +60,30 @@ close to a round one cannot be told apart with 20 ms frames.
 Limits: every synthetic song has a whole-number tempo, which favours the rule. The held-out half is not untouched: the
 drum-evidence condition was written after looking at one held-out failure (`maqsum_02`) beside the same failure on a
 tune song (`beatless_intro_01`).
+
+## The 52 test songs: drum hits against each grid (27 December 2026)
+
+`tools/analysis/grid_drums.py`. Product grid path with the stored stems, speech recognition skipped. A hit counts when
+it is within 12 % of a beat of a grid line; "kick" is `grid_view`'s low-band detector, "other" the remaining strongest
+2 % of hits. Songs by number. Both programs read the same decoded WAV. 51 songs have enough kicks.
+
+| engine / Mixxx | all | odd numbers (25-26) | even numbers |
+|---|---|---|---|
+| kick, median of each song's abs median offset, ms | 1.8 / 2.9 | 1.8 / 2.4 | 1.9 / 3.5 |
+| kick, median of each song's p90, ms | 8.8 / 12.5 | 8.9 / 12.2 | 8.4 / 12.6 |
+| songs with kick offset within 3 ms | 38 / 27 (of 51) | 20 / 15 | 18 / 12 |
+| other hits, median abs offset, ms | 2.7 / 3.4 (49) | 2.2 / 3.3 | 2.9 / 3.4 |
+| other hits, median p90, ms | 51.9 / 48.7 | 50.2 / 40.8 | 57.2 / 55.5 |
+
+- Kick offset worse than Mixxx by over 3 ms: songs 05, 22, 24, 48 (better on 12). Kick p90 worse by over 5 ms: 05, 22,
+  43, 45, 48, 51 (better on 18). Other hits: offset worse on 10 songs, better on 8.
+- **Song 22 is the worst:** kicks +30.6 ms late (p90 51) against Mixxx -10.4 (p90 20). Our grid is a tempo curve there.
+- Song 30: ours -3.7 ms kick, +0.7 other; Mixxx -24.4 and -18.7.
+- Song 51: ours 78.9 BPM, Mixxx 161; under a third of the hits are near either grid. Not usable as a test.
+- Songs 04 and 48: only 28-38 % of kicks are near a beat on either grid (syncopated or extra hits).
+- The round-tempo rule acted on 14 songs and is about neutral there: better p90 on 11, 26, 38, 42; worse on 36
+  (3.9 -> 6.2), 03 (7.5 -> 8.9), 48, 21 (about 1 ms).
+- Before this work songs 26 and 47 crashed the analysis (`fit_line`).
+
+Limits: drum hits are not beat labels (a late snare or a shuffled part reads as error); stems and detector are ours;
+12 % gating hides hits far off, so read it with the share of hits counted; nobody listened.
