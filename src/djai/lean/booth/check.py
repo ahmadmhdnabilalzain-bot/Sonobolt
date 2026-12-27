@@ -5,14 +5,18 @@ the plan says where bars, decks and joins are meant to be, and the audio says wh
 
 ``plan``: ``{"bars": [frame of every bar line, bar 1 first; an end line is optional], "bpm": [...],
 "decks": [{"song", "from_bar", "to_bar", "channel"?, "pattern"?}], "joins": [{"from_bar", "to_bar"}], "stops"?: [[from_bar,
-to_bar]], "partial_channels"?: true}``. ``pattern``: how strong the song's own kick is in each sixteenth of its bar (16
+to_bar]], "partial_channels"?: true, "own"?: mono audio as long as the mix}``. ``own``: the songs as they are, laid where the
+mix plays them, with none of the mix's moves. A deck's ``hits``: the frames of the mix where its song's own strong kicks
+belong. ``pattern``: how strong the song's own kick is in each sixteenth of its bar (16
 numbers). ``partial_channels``: the channels hold only the places the overlap checks need. Bars count from 1 and ``to_bar``
 is NOT included. ``channels``: ``{"<channel>.<vocals|bass|drums|other>": audio as long as the mix}``; a deck's channel is its
 ``channel``, else its place in ``decks`` counted from 1.
 
 The limits, written before any test (27 December 2026); all are first choices, none judged by a listener:
 
-* ``grid``      drum hits against the nearest sixteenth of the bar lines: median offset of any 8 bars at most 15 ms.
+* ``grid``      the song's own strong kicks where they belong, found in the drum parts, which the mix must hold in place
+  (else strong hits against the nearest sixteenth): at most 15 ms off over any 8 bars. A song whose drums sit 20 dB under
+  it has no kicks of its own to judge.
 * ``flam``      two decks' kicks 10 to 70 ms apart: fewer than 3 such pairs in any 4 bars.
 * ``bar_phase``  each deck's kicks fall in the sixteenths of the MIX bar where the song's own drums have them in its bar
   (the best cyclic shift is none, or no shift fits within 80 % as well). This sees a whole-sixteenth slip that ``grid`` does not.
@@ -43,7 +47,7 @@ from __future__ import annotations
 from itertools import combinations
 
 import numpy as np
-from scipy.signal import butter, sosfiltfilt, stft
+from scipy.signal import butter, correlate, sosfiltfilt, stft
 
 from .. import beat_layer, file_check, loudness
 from ..groove_types import Check
@@ -58,6 +62,8 @@ HOLE_DB, HOLE_BEATS = 25.0, 0.5
 CUT_MS, PEAK_DBTP = 30.0, -1.0
 WORD_BEFORE_S, WORD_GAP_S, WORD_DROP_DB = 0.15, 0.02, 25.0
 STOP_BARS, PHASE_FIT, PHASE_HITS = 2.0, 0.8, 8
+STRONG, MATCH_MS, OWN_DIP_DB = 0.5, 60.0, 20.0     # a strong kick; how far one is looked for; a song's own dip
+LIKE = 0.5              # a drum part is found in the mix when it is there at least at this gain
 BLOCK_S = 0.05
 
 
@@ -109,6 +115,10 @@ class _Mix:
         self.joins = list(plan.get("joins", []))
         self.stops = [(float(a), float(b)) for a, b in plan.get("stops", []) if 0 < float(b) - float(a) <= STOP_BARS]
         self.partial = bool(plan.get("partial_channels"))
+        own = plan.get("own")
+        if own is not None and len(own) != len(mix):
+            raise ValueError("own is not as long as the mix")
+        self.own = None if own is None else _floored(np.asarray(own, np.float32))
         self.done: dict = {}
         self.parts: dict[str, dict[str, np.ndarray]] = {}
         for key, audio in (channels or {}).items():
@@ -151,37 +161,72 @@ class _Mix:
         return self.parts.get(deck["channel"], {}).get(part)
 
 
-def _floored(x: np.ndarray) -> np.ndarray:
-    """``x`` with noise at -240 dB. A silent channel is exact zeros, on which a recursive filter decays into denormal
-    numbers and runs tens of times slower."""
-    return x + np.random.default_rng(0).standard_normal(len(x)).astype(x.dtype) * 1e-12
-
-
-def _kicks(x: np.ndarray, rate: int, start: int = 0, end: int | None = None) -> np.ndarray:
-    """Kick onsets (frames of ``x``) from ``start`` to ``end``, with half a second more on each side for the filters."""
+def _kicks(x: np.ndarray, rate: int, start: int = 0, end: int | None = None, *, strong: float = 0.0) -> np.ndarray:
+    """Kick onsets (frames of ``x``) from ``start`` to ``end``, with half a second more on each side for the filters.
+    ``strong``: keep those at least this share of the detector's loud rises."""
     pad = rate // 2
     lo, hi = max(start - pad, 0), len(x) if end is None else min(end + pad, len(x))
-    found = beat_layer._Drums(_floored(x[lo:hi].astype(np.float32)), rate).onsets("kick")[0] + lo
+    found, strength = beat_layer._Drums(_floored(x[lo:hi].astype(np.float32)), rate).onsets("kick")
+    found = found[strength >= strong] + lo
     return found[(found >= start) & (found < (len(x) if end is None else end))]
 
 
+def _lag_ms(m: _Mix, part: np.ndarray, a: int, b: int) -> float | None:
+    """How far the finished mix is from holding ``part`` where it is, between ``a`` and ``b``: the lag of their best match
+    within ``MATCH_MS``. None when the part is not found at about its own level at any lag."""
+    reach = int(MATCH_MS / 1000 * m.rate)
+    b = min(b, len(m.mono) - reach)
+    x, y = part[a:b].astype(np.float64), m.mono[max(a - reach, 0):b + reach]
+    if len(x) < m.rate or a < reach or np.sum(x * x) <= 1e-9:
+        return None
+    match = correlate(y, x, mode="valid", method="fft")
+    best = int(np.argmax(match))
+    if match[best] < LIKE * np.sum(x * x):                      # the gain at which the mix holds the part, under LIKE
+        return None
+    return (best - reach) / m.rate * 1000
+
+
 def check_grid(m: _Mix) -> Check:
-    drums = [] if m.partial else [p["drums"] for p in m.parts.values() if "drums" in p]
-    hits = _kicks(np.sum(drums, axis=0) if drums else m.mono, m.rate)
-    grid = np.concatenate([np.linspace(a, b, 17)[:-1] for a, b in zip(m.lines, m.lines[1:])] + [m.lines[-1:]])
-    hits = hits[(hits >= m.lines[0]) & (hits < m.lines[-1])]
+    """Where the plan says where each song's own strong kicks belong (``hits``), they are looked for in the drum parts (the
+    full mix answers a detector with other onsets), and the mix is then matched against those parts, so that what is judged
+    is the finished audio. A swung song sits off straight sixteenths by design and is not judged against them. Without
+    ``hits``, strong hits against sixteenths."""
     worst, where = None, None
-    if len(hits):
-        near = np.clip(np.searchsorted(grid, hits), 1, len(grid) - 1)
-        off = np.minimum(np.abs(hits - grid[near - 1]), np.abs(hits - grid[near])) / m.rate * 1000
-        for bar in range(1, len(m.lines), max(GRID_BARS // 2, 1)):
-            inside = (hits >= m.frame(bar)) & (hits < m.frame(bar + GRID_BARS))
-            if inside.sum() >= GRID_HITS and (worst is None or np.median(off[inside]) > worst):
-                worst, where = float(np.median(off[inside])), m.frame(bar)
+    expected = [np.asarray(d["hits"], int) for d in m.decks if d.get("hits")]
+    drums = [p["drums"] for p in m.parts.values() if "drums" in p]
+    if expected and drums:
+        summed = np.sum(drums, axis=0)
+        heard = m.once(("drumkicks",), lambda: _kicks(summed, m.rate))
+        for group in expected:
+            if not len(heard):
+                continue
+            off = np.array([np.min(np.abs(heard - k)) for k in group]) / m.rate * 1000
+            group, off = group[off <= MATCH_MS], off[off <= MATCH_MS]
+            for bar in range(1, len(m.lines), max(GRID_BARS // 2, 1)):
+                a, b = m.frame(bar), m.frame(bar + GRID_BARS)
+                inside = (group >= a) & (group < b)
+                if inside.sum() < GRID_HITS:
+                    continue
+                lag = _lag_ms(m, summed, a, b)
+                value = max(float(np.median(off[inside])), abs(lag or 0.0))
+                if worst is None or value > worst:
+                    worst, where = value, a
+    elif not any("hits" in d for d in m.decks):
+        hits = _kicks(np.sum(drums, axis=0) if drums and not m.partial else m.mono, m.rate, strong=STRONG)
+        grid = np.concatenate([np.linspace(a, b, 17)[:-1] for a, b in zip(m.lines, m.lines[1:])] + [m.lines[-1:]])
+        hits = hits[(hits >= m.lines[0]) & (hits < m.lines[-1])]
+        if len(hits):
+            near = np.clip(np.searchsorted(grid, hits), 1, len(grid) - 1)
+            off = np.minimum(np.abs(hits - grid[near - 1]), np.abs(hits - grid[near])) / m.rate * 1000
+            for bar in range(1, len(m.lines), max(GRID_BARS // 2, 1)):
+                inside = (hits >= m.frame(bar)) & (hits < m.frame(bar + GRID_BARS))
+                if inside.sum() >= GRID_HITS and (worst is None or np.median(off[inside]) > worst):
+                    worst, where = float(np.median(off[inside])), m.frame(bar)
     if worst is None:
-        return m.unjudged("grid", GRID_MS, "too few drum hits in any stretch")
+        return m.unjudged("grid", GRID_MS, "no stretch has enough of a song's own drum hits")
+    what = "their own places" if expected else "the grid"
     return m.check("grid", worst <= GRID_MS, worst, GRID_MS,
-                   f"Drum hits sit {worst:.0f} ms off the grid (median of the worst {GRID_BARS} bars).", where)
+                   f"Drum hits sit {worst:.0f} ms off {what} (worst {GRID_BARS} bars).", where)
 
 
 def check_bar_phase(m: _Mix) -> Check:
@@ -314,50 +359,69 @@ def check_key_clash(m: _Mix) -> Check:
     return m.check("key_clash", bad < CLASH_BARS, bad, CLASH_BARS, f"The melodies rub a semitone apart in {bad} bars.", where)
 
 
-def _bar_levels(m: _Mix) -> np.ndarray:
-    heavy = loudness.k_weight(m.mono.astype(np.float32), m.rate)
+def _bar_levels(m: _Mix, x: np.ndarray | None = None) -> np.ndarray:
+    x = m.mono if x is None else x
+    heavy = loudness.k_weight(x.astype(np.float32), m.rate)
     heavy = _mono(heavy[0] if isinstance(heavy, tuple) else heavy)
     return np.array([_db(np.mean(np.square(heavy[a:b]))) for a, b in zip(m.lines, m.lines[1:]) if b <= len(heavy)])
 
 
 def check_level_jump(m: _Mix) -> Check:
-    levels = _bar_levels(m)
+    """With ``own`` (what the playing songs do by themselves), only the part of a jump the songs do not make is counted:
+    a song's own break is not the mix's."""
+    levels = m.once(("bars",), lambda: _bar_levels(m))
     if len(levels) < 2:
         return m.unjudged("level_jump", JUMP_DB, "fewer than two whole bars")
     steps = np.abs(np.diff(levels))
+    if m.own is not None:
+        theirs = np.diff(_bar_levels(m, m.own))
+        steps = np.minimum(steps, np.abs(np.diff(levels) - theirs))
     for i in range(len(steps)):
         if _stopped(m, int(m.lines[i]), int(m.lines[i + 2])):
             steps[i] = 0.0
     k = int(np.argmax(steps))
     return m.check("level_jump", steps[k] <= JUMP_DB, steps[k], JUMP_DB,
-                   f"The level jumps {steps[k]:.1f} dB from bar {k + 1} to bar {k + 2}.", int(m.lines[k + 1]))
+                   f"The level jumps {steps[k]:.1f} dB from bar {k + 1} to bar {k + 2}"
+                   + (" more than the songs do themselves." if m.own is not None else "."), int(m.lines[k + 1]))
 
 
 def check_song_level(m: _Mix) -> Check:
+    """Each song's level over all the bars it plays alone (its loudness, not the bars beside the join)."""
     if not m.joins:
         return m.check("song_level", True, 0.0, SONG_DB, "The plan has no join.")
-    levels = _bar_levels(m)
+    levels = m.once(("bars",), lambda: _bar_levels(m))
+    decks = sorted(m.decks, key=lambda d: d["from_bar"])
+
+    def level(deck: dict) -> float | None:
+        bars = [k for k in range(len(levels)) if deck["from_bar"] <= k + 1 < deck["to_bar"]]
+        alone = [k for k in bars if not any(o is not deck and o["from_bar"] <= k + 1 < o["to_bar"] for o in decks)]
+        return float(np.median(levels[alone or bars])) if bars else None
+
     worst, where = None, None
-    for join in m.joins:
-        a, b = int(join["from_bar"]) - 1, int(join["to_bar"]) - 1
-        before, after = levels[max(a - SONG_BARS, 0):a], levels[b:b + SONG_BARS]
-        if len(before) and len(after):
-            gap = abs(float(np.median(after) - np.median(before)))
-            if worst is None or gap > worst:
-                worst, where = gap, m.frame(join["from_bar"])
+    for one, two in zip(decks, decks[1:]):
+        a, b = level(one), level(two)
+        if a is not None and b is not None and (worst is None or abs(b - a) > worst):
+            worst, where = abs(b - a), m.frame(two["from_bar"])
     if worst is None:
-        return m.unjudged("song_level", SONG_DB, "no join has bars on both sides")
+        return m.unjudged("song_level", SONG_DB, "no two decks with bars of their own")
     return m.check("song_level", worst <= SONG_DB, worst, SONG_DB,
-                   f"One song is {worst:.1f} dB louder than the other around a join.", where)
+                   f"One song is {worst:.1f} dB louder than the next.", where)
 
 
 def check_hole(m: _Mix) -> Check:
     size = int(0.02 * m.rate)
-    level = _db(_blocks(m.mono[:m.lines[-1]], size))
     span = max(int(2 * m.bar_s / 0.02), 1)
     limit = HOLE_BEATS * m.bar_s / 4
-    around = np.array([np.median(level[max(i - span, 0):i + span]) for i in range(0, len(level), 10)])
-    low = level < np.repeat(around, 10)[:len(level)] - HOLE_DB
+
+    def dips(x: np.ndarray, under: float) -> np.ndarray:
+        level = _db(_blocks(x[:m.lines[-1]], size))
+        around = np.array([np.median(level[max(i - span, 0):i + span]) for i in range(0, len(level), 10)])
+        return level < np.repeat(around, 10)[:len(level)] - under
+
+    low = dips(m.mono, HOLE_DB)
+    if m.own is not None:                                    # where the songs drop away themselves, so may the mix
+        theirs = dips(m.own, OWN_DIP_DB)
+        low[:len(theirs)] &= ~theirs[:len(low)]
     low[:m.lines[0] // size] = False
     for lo, hi in m.stops:
         low[m.frame(lo) // size:m.frame(hi) // size + 1] = False
