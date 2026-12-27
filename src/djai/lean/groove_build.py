@@ -488,9 +488,15 @@ def lay_beat(song: Song, groove: Groove, trace: list) -> tuple[Groove, Song]:
     return laid, replace(song, mix=song.mix + after, stems=stems)
 
 
+def copied_bars(groove: Groove) -> bool:
+    """The intro is the song's own opening with bars of it played again to fill it."""
+    return groove.report.get("tier") == "o" and len(groove.report.get("segments") or []) > 1
+
+
 def soften(checks: list, groove: Groove) -> list:
-    """``intro_phrase`` only warns for the song's own bars running into the entry (owner approved such an intro)."""
-    if not groove.report.get("continuous"):
+    """``intro_phrase`` only warns for the song's own bars running into the entry (owner approved such an intro). Not
+    where bars are copied to fill it: there a phrase failed or not judged is not a pass (DJAI-532)."""
+    if not groove.report.get("continuous") or copied_bars(groove):
         return checks
     return [replace(c, passed=True, judged=True, why=f"Warning: {c.why}")
             if c.name == "intro_phrase" and not (c.judged and c.passed) else c for c in checks]
@@ -1229,6 +1235,15 @@ def choose_by_ear(best: dict, rebuild: Rebuilder, rep: dict) -> dict:
     return chosen
 
 
+def copy_doubt(groove: Groove, checks: list) -> str | None:
+    """Why a delivered intro made of copied bars holds its file; None when its phrase is confirmed and judged."""
+    if groove.report.get("opening_doubt"):
+        return groove.report["opening_doubt"]
+    if copied_bars(groove) and not any(c.name == "intro_phrase" and c.judged and c.passed for c in checks):
+        return "the intro copies bars of the song's opening and its chord phrase is failed or not judged"
+    return None
+
+
 def deliverable(status: str, reason: str | None, unmet: list[str]) -> tuple[str, str | None]:
     """``(deliver, why)``: "hold" without a file or when the delivered version, the best there is, did not meet a hard
     file check (``unmet``: failed, not judged or over the peak limit); "ok_with_note" when the checks are met but the report
@@ -1524,6 +1539,9 @@ def _build(
     rep["reason"] = "; ".join(failed) or None
     if decide or review:
         rep["deliver"], rep["deliver_reason"] = deliverable(rep["status"], rep["reason"], unmet)
+    doubt = copy_doubt(attempt["groove"], final)
+    if doubt:                                            # DJAI-532: a file like this is not sent without being looked at
+        rep.update(status="ok_with_issues", reason="; ".join([doubt, *failed]), deliver="hold", deliver_reason=doubt)
     missing = song.report.get("words_missing")
     if missing:                                          # the file is written, but it is not a normal build
         rep.update(status="needs_words", reason="; ".join([missing, *failed]), deliver="hold", deliver_reason=missing)

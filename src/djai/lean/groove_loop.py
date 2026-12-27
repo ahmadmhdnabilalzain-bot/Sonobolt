@@ -116,6 +116,7 @@ LEAD_BASS_GAPS = 2                   # ... and the bass for this many
 PREROLL_S = 0.010                    # as groove_finish.PREROLL_S: that module imports this one
 APART_BARS = 2                       # an opening split into music and bare drums: at least this many bars of each
 ON_ONE_OF = 6                        # loops looked through for one whose low drum lands on beat 1
+WHOLE_PHRASE_BARS = 4  # a shorter opening copied out to the intro needs its own steady beat (DJAI-532)
 LEAD_SILENT_DB = 30.0                # this far under the song's level is silence at the entry
 DRUMLESS_VERSE_BARS = 16             # verse 1 of a song without drums, when the section map names no chorus
 PICKUP_PAD_BEATS = 0.125             # the pickup is taken from the mix from this much before its first note
@@ -1455,6 +1456,45 @@ def _replacement(ph: "_Phrases") -> list[dict]:
     return ranked if lead is None else [lead, *(c for c in ranked if c is not lead)]
 
 
+def _bare_verse(ph: "_Phrases") -> bool:
+    """The verse starts without bass: most of its first ``file_check.AFTER_BARS`` bars play none."""
+    bars = ph.present["bass"][ph.entry : ph.entry + file_check.AFTER_BARS]
+    return bool(len(bars) and 2 * int(np.sum(bars)) < len(bars))
+
+
+def _own_groove(ph: "_Phrases") -> list[dict]:
+    """The loops that can stand in for an opening that cannot be copied out to the intro (DJAI-532): ``_replacement``,
+    and where there is none because the verse plays no bass, so no loop can match it, the song's full-groove loops in
+    step with the verse. The finished file's own level check allows that bass where the verse drops it."""
+    found = _replacement(ph)
+    if found or not _bare_verse(ph):
+        return found
+    ranked = [c for c in ph.ranked()
+              if c["phrase_ok"] and not c["cropped"] and c["level_ok"] and c["parts"]["missing"] <= SPARSE_BADNESS
+              and min(w for w, *_ in c["segments"]) >= ph.entry and not ph.needs_beat(c["segments"])]
+    lead = next((c for c in ranked[:ON_ONE_OF] if _lands_on_one(ph, c)), None)
+    return ranked if lead is None else [lead, *(c for c in ranked if c is not lead)]
+
+
+def _copied_opening(ph: "_Phrases", opening: list) -> tuple[str | None, list[dict]]:
+    """``(doubt, loops)`` for an opening shorter than the intro, filled with copies of its own bars (DJAI-532).
+
+    The copies stand only where the phrase is confirmed (``phrase_ok``) and, for an opening under ``WHOLE_PHRASE_BARS``,
+    its bars carry a steady beat of their own. Otherwise ``doubt`` says why; an opening under a phrase then gives way to
+    ``loops`` of the song's groove where there are any. A longer one is kept, and the doubt holds the file."""
+    bars = ph.entry - ph.first
+    if not 2 <= bars < ph.n:
+        return None, []
+    short = bars < WHOLE_PHRASE_BARS
+    why = [] if ph.evaluate("o", opening)["phrase_ok"] else ["its chord phrase is not confirmed"]
+    if short and any(x != "full" for x in ph.states[ph.first : ph.entry]):
+        why.append("its bars do not carry a steady beat")
+    if not why:
+        return None, []
+    doubt = f"the song's opening of {bars} bars is copied out to {ph.n} and " + " and ".join(why)
+    return doubt, _own_groove(ph) if short else []
+
+
 def build(
     song: Song, *, n_bars: int = 8, entry_bar: int | None = None, window: dict | None = None, verse_bar: int | None = None,
     opening_from: int | None = None, unvoiced: list[int] | None = None, own_opening: bool = True,
@@ -1483,6 +1523,11 @@ def build(
     if not own_opening and not replaced:
         raise ValueError("no loop of the song can stand in for its opening")
     opening = ph.opening() if window is None and not replaced else None
+    doubt, gave_way = None, None
+    if opening is not None:
+        doubt, loops = _copied_opening(ph, opening)
+        if loops:
+            replaced, opening, gave_way, doubt = loops, None, doubt, None
     if opening is not None:
         sources = [w + i for w, k, _ in opening for i in range(k)]
         ph.heard[[sources[i] for i in unvoiced or ()]] = True
@@ -1535,8 +1580,10 @@ def build(
         "candidates": ranked[:8],
     }
     if replaced:
-        why_replaced = "its music and its drums take turns" if split else "it is long and near silent"
+        why_replaced = gave_way or ("its music and its drums take turns" if split else "it is long and near silent")
         report["opening_replaced"] = f"the song's own start is not used, {why_replaced}: the intro is full bars of the song"
+    if doubt:
+        report["opening_doubt"] = doubt
     report["voice_replaced_bars"] = ph.replaced_bars(best["segments"]) if best["tier"] == "o" else []
     groove = Groove(audio=audio, n_bars=n_bars, entry_bar=bar, source=source, window_bar=w, window_bars=length,
                     layers=layers, report=report)
