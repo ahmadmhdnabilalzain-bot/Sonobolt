@@ -12,6 +12,9 @@
         "time": 1,                                # optional: mix bars per song bar: 1, 2 (song in half time) or 0.5
         "reverse": false,
         "echo_beats": 0.75,                       # optional: spacing of its echo
+        "echo_feedback": 0.55,                    # optional: 0 (one repeat) to 0.9 (long tail)
+        "resonance": 0.8,                         # optional: of its hp and lp, 0.5 (flat) to 8 (whistles at the cutoff)
+        "reverb_size": 0.7,                       # optional: 0 (small room) to 1 (hall)
         "moves": {"drums": [[1, -60], [5, 0]], "level": [[13, 0], [17, -60]]}}],
      "scratches": [{"at": 15, "song": "02", "part": "voice", "cue_bar": 21.5, "level": 0, "spec": {...}}],   # see turntable
      "effects": [{"at": 17, "kind": "uplifter", "beats": 8, "level": -6}],
@@ -38,11 +41,12 @@ DB = (*PARTS, "level", "low", "mid", "high", "echo", "reverb")
 HZ = {"hp": (20.0, 8000.0), "lp": (120.0, 20000.0)}
 PART_FX = ("hp", "lp", "echo", "reverb")        # what one part takes on its own, as "voice.hp"
 MAX_DB, MAX_KEY = 6.0, 3
+FX_FIELDS = {"echo_feedback": (0.0, 0.9), "resonance": (0.5, 8.0), "reverb_size": (0.0, 1.0)}
 STRETCH_SAY, STRETCH_MAX = 0.08, 0.16       # over the first he is told, over the second it is refused (a choice, not a source)
 PITCH_SAY = 0.005                           # under stretch.VARISPEED_MAX the pitch follows the tempo; from here on he is told
 MAX_STOP = 2.0                              # bars
 KINDS = ("uplifter", "whoosh", "reverse_swell", "tonal_riser", "combo", "sucker", "roll", "downlifter")
-KEYS = {"id", "song", "from", "at", "bars", "loop", "key", "time", "reverse", "echo_beats", "moves", "why"}
+KEYS = {"id", "song", "from", "at", "bars", "loop", "key", "time", "reverse", "echo_beats", "moves", "why", *FX_FIELDS}
 
 
 def tempo_map(score: dict, rate: int) -> TempoMap:
@@ -121,6 +125,9 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
                 bad.append(f"{name}: song {p['song']} has bars 1 to {song.bars}; this asks for {start:g} to {end:g}")
             if abs(float(p.get("key") or 0)) > MAX_KEY:
                 bad.append(f"{name}: key moves at most {MAX_KEY} semitones")
+            for field, (low, high) in FX_FIELDS.items():
+                if field in p and not low <= float(p[field]) <= high:
+                    bad.append(f"{name}: {field} is from {low:g} to {high:g}")
             lo, hi = stretch_of(p, song, tempo)
             worst = max(hi - 1, 1 - lo)
             if worst > STRETCH_MAX:

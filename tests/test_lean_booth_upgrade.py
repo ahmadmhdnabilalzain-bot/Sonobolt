@@ -108,3 +108,31 @@ def test_an_echo_on_one_part_repeats_only_that_part():
 def test_a_control_one_part_does_not_have_is_refused_in_words(control):
     refused, _ = engine.sc.check(_score(moves={control: [[1, 0]]}), {"01": _tones()}, RATE)
     assert refused and "one part" in refused[0]
+
+
+def test_echo_feedback_sets_how_long_the_echo_lasts():
+    songs = {"03": _burst()}
+    late = {}
+    for fb in (0.2, 0.8):
+        out = _render(_score("03", moves={"echo": [[1, 0]]}, echo_beats=1, echo_feedback=fb), songs)
+        late[fb] = np.abs(out[int(1.9 * RATE):int(2.2 * RATE)]).max()           # the fourth repeat, four beats on
+    assert late[0.8] > 8 * late[0.2] > 0
+
+
+def test_resonance_lifts_what_is_at_the_cutoff():
+    songs = {"01": _tones()}
+    level = [_level(_render(_score(moves={"hp": [[1, 1000]]}, resonance=q), songs)[BAR:3 * BAR], 1000) for q in (0.8, 6)]
+    assert _db(level[1], level[0]) > 8
+
+
+def test_reverb_size_sets_how_long_the_tail_is():
+    songs = {"03": _burst()}
+    tail = [np.abs(_render(_score("03", moves={"reverb": [[1, 0]]}, reverb_size=size), songs)[2 * RATE:3 * RATE]).mean()
+            for size in (0.1, 1.0)]
+    assert tail[1] > 5 * tail[0]
+
+
+@pytest.mark.parametrize("field, value", [("echo_feedback", 0.95), ("resonance", 40), ("reverb_size", -1)])
+def test_an_effect_setting_out_of_range_is_refused_in_words(field, value):
+    refused, _ = engine.sc.check(_score(**{field: value}), {"01": _tones()}, RATE)
+    assert refused and f"{field} is from" in refused[0]

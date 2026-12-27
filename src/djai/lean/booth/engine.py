@@ -26,7 +26,7 @@ EDGE_S = 0.004              # every cut: this much earlier in, faded; the end fa
 JUMP_S = 0.005              # a jump of a control takes this long and ends on its beat
 CEILING_DBTP = -1.0
 FX_REF_DB = -16.0           # an effect at 0 dB: its loudest 400 ms has this RMS, a little under a song's full passage
-ECHO_FEEDBACK = 0.55
+ECHO_FEEDBACK, RESONANCE, REVERB_SIZE = 0.55, 0.8, 0.7        # when the play does not say
 SILENT_DB = -120.0          # what a control at "off" is held at
 # Rubber Band by part, the steadiest of four settings on 4 real songs, 27 December 2026: note starts more than 10 ms off
 # at 6 % fell from 9 to 5 % (bass) and from 14 to 4 % (voice). ``late_s`` fitted on test tones, within about 1 ms
@@ -134,14 +134,17 @@ def _sends(arr: Arrangement, channel, play: dict, lane: dict, prefix: str) -> No
     """Echo and reverb sends of a channel (``prefix`` "") or of one part ("voice.")."""
     if f"{prefix}echo" in lane:
         beats = float(play.get("echo_beats", 0.75))
-        name = f"echo {beats:g}"
+        feedback = float(play.get("echo_feedback", ECHO_FEEDBACK))
+        name = f"echo {beats:g} {feedback:g}"
         if name not in arr.buses:
-            arr.bus(name, inserts=[TempoDelay(beats, ECHO_FEEDBACK)])
+            arr.bus(name, inserts=[TempoDelay(beats, feedback)])
         channel.send(name, lane[f"{prefix}echo"])
     if f"{prefix}reverb" in lane:
-        if "reverb" not in arr.buses:
-            arr.bus("reverb", inserts=[Reverb(0.7, 0.4)], fader=-6.0)
-        channel.send("reverb", lane[f"{prefix}reverb"])
+        size = float(play.get("reverb_size", REVERB_SIZE))
+        name = f"reverb {size:g}"
+        if name not in arr.buses:
+            arr.bus(name, inserts=[Reverb(size, 0.4)], fader=-6.0)
+        channel.send(name, lane[f"{prefix}reverb"])
 
 
 def _play(arr: Arrangement, play: dict, song: DeckSong, tempo: TempoMap, zero: int, length: int, cache: Path | None) -> None:
@@ -153,15 +156,16 @@ def _play(arr: Arrangement, play: dict, song: DeckSong, tempo: TempoMap, zero: i
     else:
         parts = {"mix": "mix"}
     lane = {c: _lane(v, tempo, zero, sc.split_control(c)[1] in sc.HZ) for c, v in moves.items()}
+    q = float(play.get("resonance", RESONANCE))
     inserts = []
     if {"low", "mid", "high"} & set(moves):
         inserts.append(DJEQ3(*(lane.get(b, 0.0) for b in ("low", "mid", "high"))))
-    inserts += [Filter(c, lane[c], q=0.8, slope=24) for c in ("hp", "lp") if c in moves]
+    inserts += [Filter(c, lane[c], q=q, slope=24) for c in ("hp", "lp") if c in moves]
     bus = arr.bus(play["id"], inserts=inserts, fader=lane.get("level", 0.0))
     _sends(arr, bus, play, lane, "")
     edge = Fade(int(EDGE_S * tempo.rate), "linear")
     for part, stem in parts.items():
-        own = [Filter(c, lane[f"{part}.{c}"], q=0.8, slope=24) for c in ("hp", "lp") if f"{part}.{c}" in moves]
+        own = [Filter(c, lane[f"{part}.{c}"], q=q, slope=24) for c in ("hp", "lp") if f"{part}.{c}" in moves]
         track = arr.track(f"{play['id']}.{part}", output=play["id"], fader=lane.get(part, 0.0), inserts=own)
         _sends(arr, track, play, lane, f"{part}.")
         for at, n in _pieces(play):
