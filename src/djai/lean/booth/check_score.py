@@ -7,8 +7,9 @@ sound together share a deck channel, as on a real mixer, so a long mix needs few
 effects are in the mix that is measured, not in the channels; shots also count among the songs' own sound.
 ``cut_words``: the places where the score starts or stops a voice in the middle of a word (a play, a loop's pass, a jump,
 a fade of the voice or the deck within half a beat, a shot). With the song's ``words`` (``{song: {"words": [(start_s, end_s)],
-"lines": [...]}}``) the word times decide; without them, whether the song's own voice is singing there. A cut between the
-words of a line is reported apart (``line_cut``, advisory). Meant, and so no fault: inside a gate or a roll, a brake, a
+"lines": [...]}}``) a place is inside a word by the word times; with or without them, it is also a cut where the song's
+own voice is singing straight through it (a transcription's times are coarse). A cut between the words of a line, where
+the voice rests, is reported apart (``line_cut``, advisory). Meant, and so no fault: inside a gate or a roll, a brake, a
 spinback, or the bar a scratch starts on. Word times are a transcription's and may be wrong.
 A play at half or double time, reversed, or looped under a bar gets no drum pattern, so ``bar_phase`` does not judge it.
 """
@@ -208,15 +209,12 @@ def cut_words(score: dict, songs: dict, frames: list[int], length: int, channels
     for name, at, song_name, frame, _ in places(score, songs, frames, length, channels):
         if any(a - 0.05 * songs[song_name].rate <= at <= b + 0.05 * songs[song_name].rate for a, b in spans):
             continue
-        known = (words or {}).get(song_name)
-        if known:
-            t = frame / songs[song_name].rate
-            if any(a + EDGE_S < t < b - EDGE_S for a, b in known["words"]):
-                cut.append([name, int(at)])
-            elif any(a + EDGE_S < t < b - EDGE_S for a, b in known.get("lines", [])):
-                line.append(int(at))
-        elif sung.setdefault(song_name, _singing(songs[song_name]))(frame):
+        known, t = (words or {}).get(song_name) or {}, frame / songs[song_name].rate
+        inside = lambda spans: any(a + EDGE_S < t < b - EDGE_S for a, b in spans)
+        if inside(known.get("words", [])) or sung.setdefault(song_name, _singing(songs[song_name]))(frame):
             cut.append([name, int(at)])
+        elif inside(known.get("lines", [])):
+            line.append(int(at))
     return cut, line
 
 

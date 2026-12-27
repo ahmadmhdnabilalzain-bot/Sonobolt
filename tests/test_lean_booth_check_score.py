@@ -138,33 +138,47 @@ def test_a_gate_a_brake_and_a_shot_are_not_faults_of_the_mix(songs, cache):
     assert found["hole"].passed, found["hole"].why
 
 
-def _words(songs, cache, moves, words, **play):
-    score = {"bars": 8, "tempo": [[1, 120]], "plays": [{"id": "a", "song": "01", "from": 1, "at": 1, "bars": 8,
-                                                        "moves": moves, **play}]}
-    rendered = engine.render(score, songs, cache=cache)
-    return {c.name: c for c in check_score.check_score(score, songs, rendered, cache=cache, words={"01": words})}
-
-
 MUTE = {"voice": [[4, 0], [4, -60]]}                     # 6.0 s into the song at 120 BPM
 
 
-@pytest.mark.parametrize("words, lines, word_cut, line_cut", [
-    ([(5.8, 6.3)], [(5.0, 6.6)], False, True),                                  # inside a word
-    ([(5.0, 5.9), (6.1, 6.6)], [(5.0, 6.6)], True, False),                      # between two words of one line
-    ([(4.0, 5.0), (7.0, 7.5)], [(4.0, 5.0), (7.0, 7.5)], True, True)])                      # between lines
-def test_the_word_times_say_whether_a_mute_cuts_a_word_or_a_line(songs, cache, words, lines, word_cut, line_cut):
-    found = _words(songs, cache, MUTE, {"words": words, "lines": lines})
-    assert found["line_cut"].advisory and found["line_cut"].passed is line_cut
-    if not word_cut:
-        assert not found["word_cut"].passed
+def _resting(song):
+    """``song`` with its voice silent for 0.2 s around 6.0 s."""
+    audio = {k: v.copy() for k, v in song.audio.items()}
+    a, b = int(5.9 * song.rate), int(6.1 * song.rate)
+    audio["mix"][a:b] -= audio["vocals"][a:b]
+    audio["vocals"][a:b] = 0
+    return type(song)(song.no, song.bpm, song.beat0, song.bars, audio)
+
+
+@pytest.mark.parametrize("words, lines, inside, between", [
+    ([(5.8, 6.3)], [(5.0, 6.6)], 1, 0),                                   # the word times put it inside a word
+    ([(5.0, 5.9), (6.1, 6.6)], [(5.0, 6.6)], 0, 1),                       # between two words of one line
+    ([(4.0, 5.0), (7.0, 7.5)], [(4.0, 5.0), (7.0, 7.5)], 0, 0)])          # between lines
+def test_the_word_times_say_whether_a_mute_cuts_a_word_or_a_line(songs, words, lines, inside, between):
+    one = {"id": "a", "song": "01", "from": 1, "at": 1, "bars": 8, "moves": MUTE}
+    score, frames = {"bars": 8, "tempo": [[1, 120]], "plays": [one]}, [int(k * 2 * 44100) for k in range(9)]
+    known = {"01": {"words": words, "lines": lines}}
+    cut, line = check_score.cut_words(score, {"01": _resting(songs["01"])}, frames, frames[-1], {"1": [one]}, known)
+    assert (len([f for _, f in cut if 0 < f < frames[-1]]), len(line)) == (inside, between)
+
+
+def test_a_line_cut_is_reported_as_a_note_and_no_fault(songs):
+    one = {"id": "a", "song": "01", "from": 1, "at": 1, "bars": 8, "moves": MUTE}
+    score, quiet = {"bars": 8, "tempo": [[1, 120]], "plays": [one]}, {"01": _resting(songs["01"])}
+    known = {"01": {"words": [(5.0, 5.9), (6.1, 6.6)], "lines": [(5.0, 6.6)]}}
+    found = check_score.check_score(score, quiet, engine.render(score, quiet), words=known)
+    note = next(c for c in found if c.name == "line_cut")
+    assert note.advisory and not note.passed and note.at_s == pytest.approx(6.0, abs=0.02)
+    assert next(c for c in found if c.name == "word_cut").passed
 
 
 def test_a_fade_over_a_bar_and_a_meant_chop_are_not_cut_words(songs, cache):
     inside = {"words": [(5.8, 6.3)], "lines": []}
+    songs = {"01": _resting(songs["01"])}                        # only the word times say there is a word
     frames = [int(k * 2 * 44100) for k in range(9)]
     for play, count in (({"moves": MUTE}, 1), ({"moves": {"voice": [[3.5, 0], [4.5, -60]]}}, 0),
                         ({"moves": MUTE, "gate": {"at": 3.75, "beats": 2, "every": 0.5, "open": 0.5}}, 0)):
         one = {"id": "a", "song": "01", "from": 1, "at": 1, "bars": 8, **play}
         score = {"bars": 8, "tempo": [[1, 120]], "plays": [one]}
         cut, _ = check_score.cut_words(score, songs, frames, frames[-1], {"1": [one]}, {"01": inside})
-        assert len(cut) == count, play
+        assert len([f for _, f in cut if 0 < f < frames[-1]]) == count, play
