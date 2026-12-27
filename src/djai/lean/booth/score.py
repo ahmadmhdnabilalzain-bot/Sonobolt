@@ -28,6 +28,7 @@
         "roll": {"at": 8, "beats": 4, "slice": 0.5},                # optional: repeat half a beat for 4 beats
         "gate": {"at": 12, "beats": 4, "every": 0.5, "open": 0.5},  # optional: chop, sound for half of every half beat
         "colour": [{"kind": "flanger", "at": 9, "beats": 16, "amount": 0.7, "every": 8}],    # optional, see below
+        "fx": [{"kind": "colour.phaser", "at": 9, "beats": 8, "amount": 0.6}],  # optional: a chain, see EFFECTS below
         "brake": {"at": 15, "beats": 4},          # optional: the platter slows to a stop from mix bar 15, then silence
         "spinback": {"at": 15, "beats": 2},       # or: thrown backwards, slowing to a stop; "speed": 1 to 8, 4 if left out
         "spinup": {"beats": 2},                   # optional: the platter starts from standstill and is in time after it
@@ -64,6 +65,10 @@ give the kick-to-kick error at the start and the end of every overlap.
 ``duck``: the play, or one part of it (``"part"``), goes down by ``depth_db`` (1 to 30) whenever ``under`` (another play's
 id) kicks (``"of": "kick"``) or sings (``"of": "voice"``), and comes back over ``release_ms`` (20 to 2000).
 
+``fx``: a chain of up to 8 effects from the EFFECTS list, each ``{"kind", "at", "beats", settings}``, in the order written,
+after the colour effects. It goes on a play (``"part"``: that part alone), a shot, a scratch or ``master``; a setting marked
+"can move" may be ``[[mix bar, value, shape], ...]``.
+
 ``colour``: up to 8 of flanger, phaser, autopan, bitcrusher, distortion, width, one after the other in the order written, on
 the deck after its EQ and filters. Each acts from mix bar ``at`` for ``beats`` (up to 64) inside the play. ``amount`` 0 to 1
 (width: 0 mono, 0.5 as it is, 1 twice as wide); ``every``: beats of one sweep of flanger, phaser and autopan, 0.25 to 32,
@@ -98,6 +103,7 @@ import numpy as np
 from ..daw.timeline import TempoMap
 from ..stretch import R3_MISSING, VARISPEED_MAX, has_r3_cli
 from .colour import KINDS as COLOURS, SWEPT
+from . import fx_registry
 from .song import BEATS, PARTS, DeckSong
 
 OFF = -60.0
@@ -127,14 +133,14 @@ SAMPLE_PARTS = (*PARTS, "mix")        # a scratch or a shot may also take the wh
 MAX_NUDGE_MS = 100.0
 DUCK_KEYS, DUCK_OF = {"under", "of", "depth_db", "release_ms", "part"}, ("kick", "voice")
 SHOT_KEYS = {"song", "part", "from", "beats", "at", "level", "why", "key", "time", "hp", "lp", "echo", "echo_beats",
-             "echo_feedback", "fade_in_ms", "fade_out_ms"}
+             "echo_feedback", "fade_in_ms", "fade_out_ms", "fx"}
 SHOT_MAX_KEY = 12
 SHOT_BEATS, MAX_HITS = (0.125, 16.0), 64
 CURVES = ("linear", "scurve", "slow", "fast", "hold")
 FADE_SHAPES = ("linear", "equal_power", "scurve", "exp")
 FADE_MS = (1.0, 30000.0)
 KINDS = ("uplifter", "whoosh", "reverse_swell", "tonal_riser", "combo", "sucker", "roll", "downlifter")
-KEYS = {"id", "song", "from", "at", "bars", "loop", "key", "time", "reverse", "echo_beats", "moves", "why", "nudge_ms", "duck", "wide", "echo_pingpong", "polarity", "trim_db", "eq_hz", "fade_in_ms", "fade_out_ms", "fade_shape",
+KEYS = {"id", "song", "from", "at", "bars", "loop", "key", "time", "reverse", "echo_beats", "moves", "why", "fx", "nudge_ms", "duck", "wide", "echo_pingpong", "polarity", "trim_db", "eq_hz", "fade_in_ms", "fade_out_ms", "fade_shape",
         *FX_FIELDS, *STOPPERS, *CHOPS, "colour", "spinup", "compressor"}
 
 
@@ -240,7 +246,8 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
             if p.get("fade_shape", "linear") not in FADE_SHAPES:
                 bad.append(f"{name}: fade_shape is one of {', '.join(FADE_SHAPES)}")
             bad += [f"{name}: {m}" for m in (*_stopper(p, at, n), *_chops(p, at, n), *_colours(p.get("colour", []), at, n),
-                                             *_compressor(p.get("compressor", {})), *_spinup(p, n))]
+                                             *_compressor(p.get("compressor", {})), *_spinup(p, n),
+                                             *fx_registry.check(p.get("fx", []), at, at + n, parts=tuple(PARTS)))]
             if not isinstance(p.get("echo_pingpong", False), bool):
                 bad.append(f"{name}: echo_pingpong is true or false")
             lo, hi = stretch_of(p, song, tempo)
@@ -267,6 +274,7 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
     bad += [f"master: {m}" for m in _master(score.get("master", {}), bars)]
     for k, s in enumerate(score.get("shots", [])):
         bad += [f"shot {k + 1}: {m}" for m in _shot(s, songs, bars)]
+        bad += [f"shot {k + 1}: {m}" for m in fx_registry.check(s.get("fx", []) if isinstance(s, dict) else [], 1, bars + 1)]
         if isinstance(s, dict) and s.get("part") == "bass" and (s.get("key") or s.get("time") == "mix") and not has_r3_cli():
             bad.append(f"shot {k + 1}: {R3_MISSING}")
         try:
@@ -276,6 +284,8 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
                 say.append(f"shot {k + 1}: it runs at {song.bpm:g} BPM, {100 * off:.1f} % off the mix, so it drifts off the beat")
         except (KeyError, TypeError, ValueError):
             pass                     # refused above
+    for k, s in enumerate(score.get("scratches", [])):
+        bad += [f"scratch {k + 1}: {m}" for m in fx_registry.check(s.get("fx", []), 1, bars + 1)]
     for stop in score.get("stops", []):
         try:
             a, b = (float(v) for v in stop)
@@ -349,7 +359,7 @@ def _shot(s: dict, songs: dict, bars: float) -> list[str]:
 
 
 def _master(master: dict, bars: float) -> list[str]:
-    takes = {"compressor", "moves", "colour", "echo_beats", "echo_feedback"}
+    takes = {"compressor", "moves", "colour", "fx", "echo_beats", "echo_feedback"}
     if not isinstance(master, dict) or set(master) - takes:
         return ["it takes compressor and moves, colour, echo_beats and echo_feedback"]
     out = []
@@ -360,6 +370,7 @@ def _master(master: dict, bars: float) -> list[str]:
                 out.append(f"{field} is from {FX_FIELDS[field][0]:g} to {FX_FIELDS[field][1]:g}")
         colours = master.get("colour", [])
         out += _colours(colours, 1, bars, parts=False)
+        out += fx_registry.check(master.get("fx", []), 1, bars + 1)
         moves = master.get("moves") or {}
         if extra := [c for c in moves if c not in MASTER_MOVES]:
             out.append(f"moves are {', '.join(MASTER_MOVES)}, not {', '.join(extra)}")
@@ -494,3 +505,8 @@ def _moves(moves: dict, at: float, n: float) -> list[str]:
         if any(p[0] < at - 1e-6 or p[0] > at + n + 1e-6 for p in pts):
             out.append(f"{control}: a point lies outside this play (mix bars {at:g} to {at + n:g})")
     return out
+
+
+def manual() -> str:
+    """The booth as the DJ reads it: the score format above and the effects there are."""
+    return "\n\n".join(t for t in (__doc__.strip(), fx_registry.manual()) if t)

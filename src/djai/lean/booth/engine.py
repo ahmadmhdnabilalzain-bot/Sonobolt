@@ -22,7 +22,7 @@ from ..daw.devices import Compressor, Device, Gain
 from ..daw.render import RenderResult, render as daw_render
 from ..daw.timeline import TempoMap
 from ..scratch import read_groove
-from . import score as sc
+from . import fx_registry, score as sc
 from .colour import Colour
 from .song import BEATS, PARTS, DeckSong
 
@@ -209,6 +209,17 @@ def _faded(make, t0: int, frames: int, span: tuple[int, int], ends: list, shape:
     return source
 
 
+def _chain(items: list, tempo: TempoMap, zero: int) -> list:
+    """The devices of an ``fx`` list, in its order."""
+    def at_frame(bar: float) -> int:
+        return sc.frame(tempo, bar) - zero
+
+    def lane_of(points: list, hz: bool) -> Lane:
+        return _lane(points, tempo, zero, hz)
+
+    return [fx_registry.make(item, at_frame, lane_of) for item in items]
+
+
 def _colour(item: dict, tempo: TempoMap, zero: int) -> Colour:
     a, b = float(item["at"]), float(item["at"]) + float(item["beats"]) / BEATS
     # where each quarter of a sweep falls, so that a sweep stays on the beat while the tempo moves
@@ -280,7 +291,7 @@ def _sends(arr: Arrangement, channel, play: dict, lane: dict, prefix: str) -> No
 def _play(arr: Arrangement, play: dict, song: DeckSong, tempo: TempoMap, zero: int, length: int, cache: Path | None,
           duck: np.ndarray | None = None) -> None:
     moves = play.get("moves") or {}
-    parted = ("part" in play.get("duck", {}) or any((sc.split_control(c)[0] or c) in PARTS for c in moves)
+    parted = ("part" in play.get("duck", {}) or any("part" in item for item in play.get("fx", [])) or any((sc.split_control(c)[0] or c) in PARTS for c in moves)
               or any("part" in item for item in play.get("colour", [])))
     lo, hi = sc.stretch_of(play, song, tempo)
     if play.get("key") or parted or hi - 1 > stretch.VARISPEED_MAX or 1 - lo > stretch.VARISPEED_MAX:
@@ -295,6 +306,7 @@ def _play(arr: Arrangement, play: dict, song: DeckSong, tempo: TempoMap, zero: i
                              **dict(zip(("low_hz", "high_hz"), map(float, play.get("eq_hz", ()))))))
     inserts += [Filter(c, lane[c], q=q, slope=24) for c in ("hp", "lp") if c in moves]
     inserts += [_colour(item, tempo, zero) for item in play.get("colour", []) if "part" not in item]
+    inserts += _chain([i for i in play.get("fx", []) if "part" not in i], tempo, zero)
     if play.get("compressor"):
         inserts.append(Compressor(**{k: float(v) for k, v in play["compressor"].items()}))
     if duck is not None and "part" not in play["duck"]:
@@ -312,6 +324,7 @@ def _play(arr: Arrangement, play: dict, song: DeckSong, tempo: TempoMap, zero: i
         own = [Filter(c, lane[f"{part}.{c}"], q=q, slope=24) for c in ("hp", "lp") if f"{part}.{c}" in moves]
         track = arr.track(f"{play['id']}.{part}", output=play["id"], fader=lane.get(part, 0.0), inserts=own)
         track.inserts += [_colour(item, tempo, zero) for item in play.get("colour", []) if item.get("part") == part]
+        track.inserts += _chain([i for i in play.get("fx", []) if i.get("part") == part], tempo, zero)
         if duck is not None and play["duck"].get("part") == part:
             track.inserts.append(Ducking(duck))
         _sends(arr, track, play, lane, f"{part}.")
@@ -365,7 +378,7 @@ def _scratch(arr: Arrangement, k: int, s: dict, song: DeckSong, tempo: TempoMap,
     cue = int(round(song.at(float(s["cue_bar"]))))
     audio = song.read(SOURCES[s["part"]], cue - pre, cue + post)
     y, receipt = turntable.perform({**spec, "cue_s": pre / song.rate}, audio, song.rate, bpm)
-    arr.track(f"scratch {k + 1}").add(AudioClip(y * 10 ** ((song.trim_db + float(s.get("level", 0))) / 20), f0 - zero))
+    arr.track(f"scratch {k + 1}", inserts=_chain(s.get("fx", []), tempo, zero)).add(AudioClip(y * 10 ** ((song.trim_db + float(s.get("level", 0))) / 20), f0 - zero))
     return {"scratch": k + 1, "at": at, **receipt}
 
 
@@ -378,17 +391,18 @@ def _shot(arr: Arrangement, k: int, s: dict, song: DeckSong, tempo: TempoMap, ze
     keys = s.get("key", 0)
     keys = keys if isinstance(keys, list) else [keys] * len(s["at"])
     own = [Filter(c, float(s[c]), q=RESONANCE, slope=24) for c in ("hp", "lp") if c in s]
-    track = arr.track(f"shot {k + 1}", inserts=own)
+    track = arr.track(f"shot {k + 1}", inserts=own + _chain(s.get("fx", []), tempo, zero))
     if "echo" in s:
         _sends(arr, track, s, {"echo": float(s["echo"])}, "")
     into, out = (Fade(int(float(s[f]) / 1000 * tempo.rate), shape="linear") if f in s else Fade(int(EDGE_S * tempo.rate))
                  for f in ("fade_in_ms", "fade_out_ms"))
     made: dict = {}
+    ring = max((fx_registry.tail_beats(i) for i in s.get("fx", [])), default=0.0)
     for at, key in zip(s["at"], keys):
         at = float(at)
         t0 = sc.frame(tempo, at) - zero
         frames = sc.frame(tempo, at + beats / BEATS) - sc.frame(tempo, at) if s.get("time") == "mix" else n
-        if t0 >= length or t0 + frames <= 0:
+        if t0 >= length or t0 + frames + int(ring * 60.0 * song.rate / song.bpm) <= 0:
             continue
         if (frames, key) not in made:
             made[frames, key] = _piece(song, part, a, n, frames, float(key))
@@ -412,6 +426,7 @@ def _master(arr: Arrangement, master: dict, tempo: TempoMap, zero: int) -> None:
     moves = master.get("moves") or {}
     lane = {c: _lane(v, tempo, zero, c in sc.HZ) for c, v in moves.items()}
     arr.master.inserts += [_colour(item, tempo, zero) for item in master.get("colour", [])]
+    arr.master.inserts += _chain(master.get("fx", []), tempo, zero)
     if "compressor" in master:
         arr.master.inserts.append(Compressor(**{k: float(v) for k, v in master["compressor"].items()}))
     if {"low", "mid", "high"} & set(moves):
