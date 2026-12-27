@@ -42,3 +42,7 @@ reported by the command (about 0.048 a request), 175 s of model time in all.
 
 It again delivers none of the four without hearing, so refusing 34 proves no discrimination. "Thinner" for 36 alone again
 matches. Each answer names what it needs heard or measured before delivering.
+
+Raw requests and answers: `canary-intro-20261227.requests.jsonl`, `choice-words-20261227.requests.jsonl`; rows and totals:
+`canary-intro-20261227.result.json`. (The first commit's compressed copies were ignored by `.gitignore` and were not in Git.)
+Of the five follows, three (c1, c3, c7) were chosen by no control arm; c5 and c9 also come without the entry.
