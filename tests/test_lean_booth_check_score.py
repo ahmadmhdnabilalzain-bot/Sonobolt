@@ -182,3 +182,13 @@ def test_a_fade_over_a_bar_and_a_meant_chop_are_not_cut_words(songs, cache):
         score = {"bars": 8, "tempo": [[1, 120]], "plays": [one]}
         cut, _ = check_score.cut_words(score, songs, frames, frames[-1], {"1": [one]}, {"01": inside})
         assert len([f for _, f in cut if 0 < f < frames[-1]]) == count, play
+
+
+def test_a_nudged_play_is_laid_where_the_hand_puts_it(songs):
+    frames = [int(k * 2 * 44100) for k in range(9)]
+    play = {"id": "a", "song": "01", "from": 1, "at": 3, "bars": 4}
+    lo, where = check_score.laid(play, songs["01"], frames, frames[-1])
+    later, same = check_score.laid({**play, "nudge_ms": 40}, songs["01"], frames, frames[-1])
+    assert later - lo == 1764 and where[0] == same[0]
+    start, cut = check_score.laid({**play, "at": 1, "nudge_ms": -40}, songs["01"], frames, frames[-1])
+    assert start == 0 and cut[0] == 1764

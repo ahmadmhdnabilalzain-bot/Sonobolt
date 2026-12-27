@@ -392,12 +392,13 @@ def wants_bass(family: str | None, vocals: np.ndarray, rate: int, win: Window, o
 
 # --------------------------------------------------------------------------------------- 7.1: elastic stretch
 def stretch_window(src: np.ndarray, rate: int, start_s: float, end_s: float, target_bar_s: float, *,
-                   varispeed_below: float = VARISPEED_BELOW) -> dict:
+                   varispeed_below: float = VARISPEED_BELOW, part: str | None = None, bass: np.ndarray | None = None) -> dict:
     """One static ratio for the whole window (not keyframes) so its bars match ``target_bar_s``, the bar length of
     the song's first 8 bars. No stretch under 0.2 % difference; under ``varispeed_below`` (1 %; 3 % for a drums-only intro) varispeed (resampling, exact attacks); outside 0.92-1.08 refused ``tempo_far``.
     Returns the material to loop (``src``) with the window's attack ``start_s`` and length ``period_s`` in it."""
     bar = (end_s - start_s) / BARS_PER_WINDOW
     tempo = bar / target_bar_s
+    drums, src = src, src if bass is None else src + bass    # by record speed, or not stretched, the two go together
     out = {"status": "ok", "tempo": round(tempo, 5), "stretched": False, "src": src, "start_s": start_s,
            "period_s": end_s - start_s, "engine": None}
     if abs(tempo - 1.0) < STRETCH_MIN:
@@ -412,14 +413,28 @@ def stretch_window(src: np.ndarray, rate: int, start_s: float, end_s: float, tar
         return {**out, "src": y, "start_s": (start_s - a) / tempo, "period_s": (end_s - start_s) / tempo, "stretched": True,
                 "engine": f"varispeed (resampling; pitch {cents:+.1f} cents)"}
     finer = stretch.has_finer_engine()
-    y = stretch.rubberband(_seg(src, rate, a, b), tempo, rate, finer=finer)
+    if part == "bass":
+        if not stretch.has_r3_cli():
+            return {**out, "status": "refused", "reason": stretch.R3_MISSING}
+        y = stretch.rubberband_r3(_seg(src, rate, a, b), tempo, rate)
+    elif bass is not None:       # stretched apart, each its own way, and added after: the bass keeps its pitch
+        if not stretch.has_r3_cli():
+            return {**out, "status": "refused", "reason": stretch.R3_MISSING}
+        one = stretch.rubberband(_seg(drums, rate, a, b), tempo, rate, finer=finer)
+        two = stretch.rubberband_r3(_seg(bass, rate, a, b), tempo, rate)
+        y = one.copy()
+        n = min(len(one), len(two))
+        y[:n] += two[:n]
+    else:
+        y = stretch.rubberband(_seg(src, rate, a, b), tempo, rate, finer=finer)
     # the stretched slice is a new signal: find its first and last downbeat attacks again
     s0 = attack_near(to_mono(y), rate, (start_s - a) / tempo)
     s1 = attack_near(to_mono(y), rate, (end_s - a) / tempo)
     if s0 is None or s1 is None:
         return {**out, "status": "refused", "reason": "stretch_lost_attack"}
     return {**out, "src": y, "start_s": s0, "period_s": s1 - s0, "stretched": True,
-            "engine": "finer (R3)" if finer else "default (this ffmpeg build lists no R3 engine)"}
+            "engine": "R3, the bass's own" if part == "bass" else
+            "finer (R3)" if finer else "default (this ffmpeg build lists no R3 engine)"}
 
 
 def grid_from_plan(plan: dict) -> tuple[np.ndarray, np.ndarray]:
@@ -432,7 +447,8 @@ def grid_from_plan(plan: dict) -> tuple[np.ndarray, np.ndarray]:
     return np.concatenate([pre, starts]), np.concatenate([np.zeros(bg, bool), got])
 
 
-def retime_window(src: np.ndarray, rate: int, edges: list[float], target_bar_s: float) -> dict:
+def retime_window(src: np.ndarray, rate: int, edges: list[float], target_bar_s: float, part: str | None = None,
+                  bass: np.ndarray | None = None) -> dict:
     """The measured-grid counterpart of ``stretch_window``: ``edges`` are the attack times of the window's 5 downbeats with one
     bar of context on each side (7 edges). ``stretch.warp`` renders every bar to the entry's bar length on its own (Rubber Band
     for every bar, ``keep_pitch``: the bars of one window then have the same attack character; varispeed on some and
@@ -447,18 +463,26 @@ def retime_window(src: np.ndarray, rate: int, edges: list[float], target_bar_s: 
     if bounds[0] < 0:
         return {"status": "refused", "reason": "no_context", "tempo": 1.0}
     bar = int(round(target_bar_s * rate))
-    y = stretch.warp(np.asarray(src, np.float32), bounds, [bar] * (len(e) - 1), rate, keep_pitch=True)
+    if (part == "bass" or bass is not None) and not stretch.has_r3_cli():
+        return {"status": "refused", "reason": stretch.R3_MISSING, "tempo": 1.0}
+    y = stretch.warp(np.asarray(src, np.float32), bounds, [bar] * (len(e) - 1), rate, keep_pitch=True,
+                     keylock=stretch.part_lock("bass") if part == "bass" else None)
+    if bass is not None:
+        y = y + stretch.warp(np.asarray(bass, np.float32), bounds, [bar] * (len(e) - 1), rate, keep_pitch=True,
+                             keylock=stretch.part_lock("bass"))
     first = bar / rate + RETIME_LEAD_S / float(ratio[1])             # where the window's first attack should now sit
     found = attack_near(to_mono(y), rate, first)                    # the warped bar is a new signal: find the hit again
     return {"status": "ok", "tempo": 1.0, "stretched": True, "src": y, "start_s": first if found is None else found,
             "period_s": BARS_PER_WINDOW * bar / rate, "engine": "per-bar retime (measured grid)"}
 
 
-def stretch_any(src: np.ndarray, rate: int, win: Window, target_bar_s: float, *, varispeed_below: float = VARISPEED_BELOW) -> dict:
+def stretch_any(src: np.ndarray, rate: int, win: Window, target_bar_s: float, *, varispeed_below: float = VARISPEED_BELOW,
+                part: str | None = None, bass: np.ndarray | None = None) -> dict:
     """``stretch_window`` for a window on a straight grid, ``retime_window`` for one on the measured grid (which never resamples)."""
     if win.edges is None:
-        return stretch_window(src, rate, win.start_s, win.end_s, target_bar_s, varispeed_below=varispeed_below)
-    return retime_window(src, rate, win.edges, target_bar_s)
+        return stretch_window(src, rate, win.start_s, win.end_s, target_bar_s, varispeed_below=varispeed_below, part=part,
+                              bass=bass)
+    return retime_window(src, rate, win.edges, target_bar_s, part=part, bass=bass)
 
 
 # --------------------------------------------------------------------------------------- rule 9: loop and splices

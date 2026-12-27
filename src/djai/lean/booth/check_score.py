@@ -18,7 +18,7 @@ from __future__ import annotations
 import numpy as np
 
 from ..groove_types import Check
-from . import check, engine
+from . import check, engine, kicks
 
 PARTS = {"drums": "drums", "bass": "bass", "voice": "vocals", "melody": "other"}      # the score's name, the checker's
 HEAD_BARS = 8           # of every play, for the drum pattern
@@ -64,7 +64,11 @@ def laid(play: dict, song, frames: list[int], length: int) -> tuple[int, np.ndar
     if play.get("reverse"):
         place = (loop or bars) - place
     bar = float(play["from"]) + place / float(play.get("time", 1))
-    return lo, np.rint(song.beat0 + (bar - 1) * (song.at(2) - song.at(1))).astype(int)
+    where = np.rint(song.beat0 + (bar - 1) * (song.at(2) - song.at(1))).astype(int)
+    lo += int(round(float(play.get("nudge_ms", 0)) / 1000 * song.rate))          # the hand on the platter
+    where = where[max(-lo, 0):]
+    lo = max(lo, 0)
+    return lo, where[: max(length - lo, 0)]
 
 
 def mix_frame(frames: list[int], bar: float) -> int:
@@ -275,9 +279,11 @@ def windows(play: dict, others: list[dict], total: float) -> list[tuple[int, int
 
 
 def alone(score: dict, play: dict, part: str) -> dict:
-    """The score with only ``play``, and of it only ``part``."""
+    """The score with, of ``play``, only ``part``. The other plays stay in it, because a play may duck under one of them: render
+    it with ``only={play["id"]}``."""
     muted = {n: [[play["at"], -60]] for n in PARTS if n != part}
-    return {**score, "plays": [{**play, "moves": {**(play.get("moves") or {}), **muted}}], "effects": [], "scratches": [], "shots": [], "master": {}}
+    mine = {**play, "moves": {**(play.get("moves") or {}), **muted}}
+    return {**score, "plays": [mine if q["id"] == play["id"] else q for q in score["plays"]], "effects": [], "scratches": [], "shots": [], "master": {}}
 
 
 def channels_of(score: dict, songs: dict, rendered, channels: dict, *, cache=None) -> dict[str, np.ndarray]:
@@ -297,6 +303,28 @@ def channels_of(score: dict, songs: dict, rendered, channels: dict, *, cache=Non
     return heard
 
 
+def kick_offsets(plan: dict, heard: dict, rate: int) -> list:
+    """The two decks' kicks over every overlap, with what to do (a note, never a fault)."""
+    bars = plan["bars"]
+    frame = lambda bar: int(np.interp(bar - 1, np.arange(len(bars)), bars))       # noqa: E731
+    out = []
+    decks = plan["decks"]
+    for i, one in enumerate(decks):
+        for two in decks[i + 1:]:
+            lo, hi = max(one["from_bar"], two["from_bar"]), min(one["to_bar"], two["to_bar"])
+            if hi <= lo:
+                continue
+            found = []
+            for d in (one, two):
+                k = kicks.times(heard[f"{d['channel']}.drums"], rate)
+                found.append(k[(k >= frame(lo)) & (k < frame(hi))])
+            paired = kicks.pairs(*found, rate)[0]
+            line = kicks.summary([v for _, v in paired], ("the first deck", "the second"), float(two.get("nudge_ms", 0)))
+            out.append(check.Check("kick_offset", True, None, None, f"bars {lo:g} to {hi:g}: {line}.", None, int(lo),
+                                   advisory=True))
+    return out
+
+
 def check_score(score: dict, songs: dict, rendered, *, cache=None, words: dict | None = None) -> list:
     plan, channels = plan_of(score, songs, rendered)
     frames, length = plan["bars"], len(rendered.audio)
@@ -305,8 +333,11 @@ def check_score(score: dict, songs: dict, rendered, *, cache=None, words: dict |
     plan["cut_words"], between = cut_words(score, songs, frames, length, channels, words)
     for deck, mine in zip(plan["decks"], hits):
         deck["hits"] = mine
+    for deck, play in zip(plan["decks"], sorted(score.get("plays", []), key=lambda p: p["at"])):
+        deck["nudge_ms"] = play.get("nudge_ms", 0)
     heard = channels_of(score, songs, rendered, channels, cache=cache)
-    out = check.check_mix(rendered.audio, check_rate(rendered), plan, heard)
+    out = [*check.check_mix(rendered.audio, check_rate(rendered), plan, heard),
+           *kick_offsets(plan, heard, check_rate(rendered))]
     if words:
         first = between[0] if between else None
         out.append(Check("line_cut", not between, len(between), 0.0, f"A voice is cut between the words of a line in "

@@ -7,6 +7,10 @@ untouched; pitch moves by 1200*log2(ratio) cents (7–30 cents here). Larger
 changes use Rubber Band (via FFmpeg's ``rubberband`` filter) to preserve pitch;
 on dense masters that phase vocoder can raise peaks by a few dB.
 
+A whole mix stretched with its pitch kept (``warp`` and ``rubberband`` without a part's settings: the older mix engine,
+its key clash and pitch moves, the grid lock of generated mixes) bends notes under about 110 Hz by up to a semitone and more.
+Mixes are made in the booth now, which stretches each part by ``part_lock``; those older callers are left as they are.
+
 Each output bar has an exact frame length. Runs of bars that keep their native
 length are copied sample-for-sample; other runs are stretched as one chunk
 with context padding, trimmed to the exact length and joined to neighbours
@@ -17,7 +21,7 @@ from __future__ import annotations
 import functools
 import subprocess
 import tempfile
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -94,6 +98,25 @@ class KeyLock:
 
     def late(self, tempo: float) -> float:
         return self.late_s * (1 - self.pitch / (1.0 if self.r3 else tempo))
+
+
+# How each part of a song is stretched with its pitch kept; the drums are not (played at record speed, their pitch moves).
+# Voice and melody: the steadiest of four settings on 4 real songs, 27 December 2026. Bass: R3 with its full window, the
+# only setting that keeps a low note's pitch (the others were up to 200 cents off on test tones and 100 on real basses); its
+# note starts spread more on real basses. Its one limit on test tones: a pure sine under 45 Hz at 6 % faster is up to 54
+# cents off (a note with overtones, as a bass has, is within 6). ``late_s`` fitted on test tones, within about 1.5 ms
+PART_LOCKS = {"bass": KeyLock(late_s=0.008, r3=True),
+              "vocals": KeyLock("transients=crisp", 0.0328), "other": KeyLock("transients=crisp", 0.0328)}
+PART_NAMES = {"voice": "vocals", "melody": "other"}
+
+
+def part_lock(part: str, pitch: float = 1.0) -> KeyLock | None:
+    """The settings for one part (drums, bass, vocals or voice, other or melody) at ``pitch``; None: the drums, by record
+    speed. For a whole mix there is none: it holds a bass and a kick at once, and no one setting is right for both."""
+    name = PART_NAMES.get(part, part)
+    if name == "drums":
+        return None
+    return replace(PART_LOCKS[name], pitch=pitch)
 
 
 def rubberband(pcm: np.ndarray, tempo: float, rate: int, pitch: float = 1.0, *, finer: bool = False,
