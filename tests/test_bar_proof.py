@@ -194,3 +194,53 @@ def test_a_stem_entering_on_the_line_is_placed_there_and_a_rest_is_not_a_section
         if i % 7:
             y[int(i * .25 * SR):int((i + 1) * .25 * SR)] = .2
     assert bp.level_steps(y, BPM, 0.0, 128).tolist() == [16.0]
+
+
+def drum_events(bars=64, shift_at=None, shift=1, kicks=(0, 3, 4), new_pattern_from=None, gap=8):
+    """Kick and snare attacks: snare on 2 and 4; ``shift`` extra beats before bar ``shift_at``, after ``gap`` silent bars."""
+    beat, kick, snare, extra = 60 / BPM, [], [], 0.0
+    for bar in range(bars):
+        if bar == shift_at:
+            extra = shift * beat
+        if shift_at is not None and shift_at - gap <= bar < shift_at:
+            continue
+        changed = new_pattern_from is not None and bar >= new_pattern_from
+        t = bar * 4 * beat + extra
+        kick += [(t + e * beat / 2, 1.0, .05) for e in ((1, 2, 7) if changed else kicks)]
+        snare += [(t + e * beat / 2, 1.0, .05) for e in ((5,) if changed else (2, 6))]
+    return np.array(kick), np.array(snare), bars * 4 * beat + extra
+
+
+def shifted(**kw):
+    kick, snare, length = drum_events(**kw)
+    return bp.judge_shift(kick, snare, BPM, length)
+
+
+def test_a_steady_song_has_no_shift():
+    assert shifted()["shift"] == 0
+
+
+def test_an_extra_beat_after_a_break_is_found_and_placed():
+    for extra in (1, 2, 3):
+        m = shifted(shift_at=40, shift=extra)
+        assert m["shift"] == extra, m
+        assert m["from_s"] <= 72 and m["to_s"] >= 80, m       # the break runs from 64 s to 80 s
+    assert bp.shift_line("24", shifted(shift_at=40)).startswith("24 SHIFT +1 beat between ")
+
+
+def test_a_changed_pattern_is_not_a_shift():
+    assert shifted(new_pattern_from=32)["shift"] is None
+
+
+def test_a_pattern_that_repeats_every_beat_is_not_settled():
+    beat = 60 / BPM
+    hits = np.array([(i * beat, 1.0, .05) for i in range(256)])
+    assert bp.judge_shift(hits, hits, BPM, 256 * beat)["shift"] is None
+
+
+def test_a_tempo_that_moves_is_not_settled():
+    kick, snare, length = drum_events()
+    for ev in (kick, snare):
+        ev[:, 0] *= 1 + 0.02 * ev[:, 0] / length
+    assert bp.judge_shift(kick, snare, BPM, length * 1.02)["shift"] is None
+
