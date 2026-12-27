@@ -26,7 +26,7 @@ RATE = 44100
 KINDS = ("muddy", "harsh", "robot_voice", "scrambled_join")
 PER_SIDE, PASS_RIGHT = 10, 16
 BANDS = {"muddy": (200.0, 500.0), "harsh": (2500.0, 5000.0)}
-BOOST_DB, LUFS, BARS = 6.0, -16.0, 16
+BOOST_DB, LUFS, BARS, PEAK = 6.0, -16.0, 16, 0.8
 QUESTIONS = {"muddy": "Is this recording muddy: a thick, unclear build-up in the low middle?",
              "harsh": "Is this recording harsh: a sharp, tiring edge in the upper middle?",
              "robot_voice": "Does the singing voice sound robotic or synthetic, as if its pitch were flattened by a machine?",
@@ -65,10 +65,15 @@ def scramble(x: np.ndarray, start: int, bar: int, order=(2, 0, 3, 1)) -> np.ndar
 
 
 def level(x: np.ndarray) -> np.ndarray:
-    """At one loudness, so that level says nothing."""
+    """At one loudness, so that level says nothing; peaks under the booth's -1 dBTP ceiling and 10 ms fades at both
+    ends, so that an excerpt's cut is not itself a fault."""
     loud = pyloudnorm.Meter(RATE).integrated_loudness(x)
     x = x * 10 ** ((LUFS - loud) / 20)
-    return x * min(1.0, 0.98 / max(float(np.abs(x).max()), 1e-9))
+    x = x * min(1.0, PEAK / max(float(np.abs(x).max()), 1e-9))
+    ramp = np.linspace(0, 1, int(0.010 * RATE))[:, None]
+    x[:len(ramp)] *= ramp
+    x[-len(ramp):] *= ramp[::-1]
+    return x
 
 
 def band_db(x: np.ndarray, band: tuple[float, float]) -> float:
