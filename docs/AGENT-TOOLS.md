@@ -4,6 +4,49 @@ Study and design only; nothing here is built. Pool read: `claude/dj-senior-20261
 worked examples). Method: one reader gave each entry one control, the main one its "do" needs. Limits: nobody else has checked
 the sorting (DJAI-549 asks for that), an entry that needs several controls is counted once, sizes are estimates.
 
+## His own list, priority 1, against the engine (DJAI-551)
+
+His two runs (`docs/AGENT-TOOLS-ASKED-20261227.md`, on `claude/jolly-fermi-kcec0r`) merged: 11 controls and 9 senses he "cannot work
+without". "Measured" means run by me on 27 December on test signals with a known answer, or a test file I ran (software proof,
+synthetic audio). **None of it was measured on real songs or heard.**
+
+| Control he asks for | Verdict | Where | How good, as far as I measured |
+|---|---|---|---|
+| Set order, jobs, timeline | PARTLY. Order and jobs are his; no 1 ms placement, no moving one song without a rebuild | `set_mind.think`, `set_mind.allowed` | `set_mind` 40, `setplan` 30 tests pass |
+| Entry and exit points | NOT IN HIS HANDS. Whole bars and a pickup; no ms offset | `groove_loop.choose_entry`, `groove_deck.exit_bar`, `edge_words.leaving` | `groove_loop` 68, `groove_deck` 34 pass |
+| Grid correction | NOT IN HIS HANDS; setting beat 1, metre, half/double or pinning a beat is MISSING as a control | `one_tempo.polish`, `drift_correction`, `grid_offset` | meter reads 5, 10, 20 ms shifts to 0.1 ms, but its zero sat 3.7 ms off on my kick; `grid_offset` leaves 5 ms alone; `grid` 28, `grid_view` 13, `one_tempo` 28 pass |
+| Loop builder and assembly | NOT IN HIS HANDS (only "next passage") | `groove_loop.render_loop` | 8 bars at 123 BPM: 0 frames off, passes identical away from seams |
+| Splice and crossfade shape | NOT IN HIS HANDS | `fades.splice_at`, `fades.crossfade_gains` | no step beyond the sources' own; equal power flat within 0.2 dB; `fades` 8 pass |
+| Stem (part) levels | PARTLY. Only "clean voice"; no dB per part, no move over beats | `mix.render._stems_out`, `_bass_held` | separation quality not measured (no songs with known stems) |
+| Volume curves, overlap length | NOT IN HIS HANDS; other lengths and cuts CLOSED for first mixes (DJAI-521) | `mix.overlap` fades; `daw.automation.Lane` (uncalled) | `daw` fader ramp exact (-6.00 dB half way) |
+| Bass handover | NOT IN HIS HANDS. Fixed at 150 Hz over 8 bars | `mix.overlap._intro_fader`, `_outgoing_release` | the gradual-swap test passes; bar and length are not choosable |
+| Tempo match and travel | NOT IN HIS HANDS; separate methods for drums and sustained parts are MISSING | `stretch.warp`, `stretch.rubberband`, `mix.plan.plan` | ±5 %: length 0.0 ms, pitch held; hits median 2 ms or less, worst 7.4 ms when slowing |
+| Loudness and safe ceiling | PARTLY. Whole intro ±1.5 dB; no per-song gain or target | `standard_level.to_standard` | -14.0 LUFS exact on plain noise; with huge spikes stops at -18.3 and says why; peak under -1 |
+| Nudge and polarity | MISSING as a control | `daw` places to the sample (uncalled) | `daw` 19 tests pass |
+
+| Sense he asks for | Verdict | Where | How good |
+|---|---|---|---|
+| Beat, bar, tempo, metre, drift, sureness | PARTLY: he gets the tempo, not the beat map | `grid_view.measure`, `downbeat` | grid figures above; `downbeat` 14 pass. Recorded earlier, not rerun: bar starts 79 % right on 104 labelled recordings |
+| Voice map with words | NOT IN HIS HANDS | `lyrics.transcribe`, `edge_words` | `lyrics_ref` 120 pass; accuracy of times not measured |
+| Section and phrase map with sureness | PARTLY: the set step gets exit sureness | `song_map`, `structure.sections` | `song_map` 36 pass, analysis sections/downbeat 63 pass |
+| Who plays in each bar, in dB | NOT IN HIS HANDS | `groove_loop.features` | exercised by `groove_loop` tests only |
+| Ears on any passage | PARTLY: intro versions and join clips, no chosen stretch or single part | `decide.decide`, `dj_mind.join_clip` | weak: refused 5 of 10 rejected and 4 of 10 accepted files (`AI-EAR.md`); on my synthetic noise it named vocals and a drum roll that were not there |
+| Energy 1 to 5 per section | PARTLY: one energy number per song, verse against chorus | `energy`, `set_mind.facts` | `energy` 16 pass; no 1 to 5 scale |
+| Join check, beat by beat | NOT IN HIS HANDS | `ears.transition_judge.judge` | 31 tests pass |
+| Loudness and peaks, decoded MP3 too | NOT IN HIS HANDS | `mix.render.encode_within_ceiling`, report | `mix_layout` 3 pass; not handed back to him |
+| Fault finder | PARTLY: failed file checks count against a version, not placed for him | `file_check`, `ears` | not measured here |
+
+**His way of working.** Refusing with a reason exists for the set order (`set_mind.allowed`) and a cut join names neighbours that
+would blend (`dj_mind.cut_joins`, its own branch). Missing: repeating back the place understood, "here is what I really did"
+in numbers, one render with run-up on request, versions at matched loudness, undo. These are the booth's receipts and belong first.
+
+**What he forgot.** Over all priorities I found one control he never names on its own: a reverb (the pool uses it for the swell
+into a voice and for shaping risers).
+
+**What this changes in the building order below:** his priority 1 puts the grid controls, loop and splice beside passage choice,
+and leaves EQ and filter at priority 2. New order for intros: receipts, entry points and passage, loop and splice, part levels,
+grid controls, then EQ, drum layer and effects.
+
 ## What he has today
 
 * **Intros: no control is fully his.** He has 8 fixed actions (`decide.DOES`): next passage, "retime" (also just the next passage),
