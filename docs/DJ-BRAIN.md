@@ -80,6 +80,16 @@ always compares, and an opinion is a request for another version, not a verdict.
 
 For one Sonnet session. It adds a voice to what exists; it replaces nothing.
 
+**Before you start.** Read `docs/research/AI-EAR.md`, `ear_audit.py`, `decide.py` and `dj_mind.py` with their tests. The joins half needs `dj_mind.py`
+(`claude/dj-mind-20261227`) and the new `decide.py` (`claude/intro-decide-20261227`) merged; the intro half needs only the second. If one is missing,
+build the intro half and report the rest as open. Own `reviewer.py`, its tests, the two exam judges, and one call in `groove_build.py` and `cli.py`
+each. Work on synthetic audio; send nothing, spend nothing.
+
+`ask(wav: bytes, prompt: str, read) -> tuple[dict, int]` as `dj_mind.hear_gemini`, raising `NotHeard`. `checks(audio) -> dict` is handed in by the caller and
+returns `{"failed": [names], "worst": float}`: for an intro `file_check.check` plus `grid_view.verdict`, for a join the blocking findings of `ears`.
+A first verdict is `{"bars": ["1: ...", ...], "faults": [{"bar", "what", "severity", "symptom", "entries"}], "better": 0, 1 or 2}`; without a word
+on what plays it does not count as heard (`decide.read_answer` does the same).
+
 **What exists and is used:** `ears.critique` (measured findings, score, `blocking`), `ears/transition_judge.py` (each join rated from numbers),
 `file_check` and `grid_view`, `ear_audit.sending_allowed`, `ask_gemini` and `wav_bytes`, `ear_audit.verify` (one intro file, each claim checked
 by code), `revise_loop` (renders again from the critic's findings and keeps the better round), `listener/repair.py` (renders a weak join
@@ -134,9 +144,18 @@ Running it sends his files out and costs money (about US$0.10 to 0.70 a question
 For one Sonnet session. New file `src/djai/lean/set_mind.py`, tests `tests/test_lean_set_mind.py`, small additions to `setplan.py` and
 `cli.py`. Do not change the solver's costs. The files' own tests must stay green.
 
+**Before you start.** Read `KNOWLEDGE-POOL.md`, `setplan.plan_order`, `reason/setlogic.py`, and `dj_mind.py` with its tests, whose way of asking,
+recording and falling back this copies. `dj_mind.py` lives on `claude/dj-mind-20261227`: start from a branch that has it merged, or, if it is
+not merged, write the few helpers needed here and say so. Synthetic profiles are in `tests/test_lean_setplan.py` and
+`tests/test_lean_reason_set.py`. No private song is needed. Own only the files named above; commit to your own `claude/` branch.
+
+`ask` is always `ask(prompt: str, read: Callable[[dict], dict]) -> tuple[dict, int]`, the parsed answer and the number of requests sent, and raises
+`NotAnswered(reason, requests)`. `ask_model` is the real one; tests hand in a function. `profiles`, `facts` and candidates are keyed by song id.
+A candidate is `{"name", "order": [ids], "score": score_order(...)}`.
+
 ### 1. Facts the DJ needs (`set_mind.facts`)
 
-`facts(profile: dict, track_dir: Path) -> dict`, one flat dictionary per song, only from saved analysis:
+`facts(profile: dict, track_dir: Path, play_s: float | None = None) -> dict`, one flat dictionary per song, only from saved analysis:
 
 * from the profile: `id`, `bpm_in`, `bpm_out`, `beats_per_bar`, `camelot`, `key_conf`, `tuning_cents`, `energy`, `energy_conf`
 * `singer`: a short hash of the lower-cased artist tag (`setplan._artist`), so equal singers can be seen and no name is sent
@@ -144,7 +163,7 @@ For one Sonnet session. New file `src/djai/lean/set_mind.py`, tests `tests/test_
   pool's names as `dj_mind.styles_of` does (move `STYLE_OF_FAMILY` to `knowledge` only if both need it; otherwise import it)
 * `verse_db`: level of the first 8 bars of verse 1 against the last 8 of chorus 2, from `structure_features.json` `beat_db`, summed over
   the stems as power, drums and bass included
-* `play_s`: seconds played (`cli.played_minutes` times 60); `exit_sure`: the section map's level for the chorus it leaves on
+* `play_s`: seconds played, handed in by the caller (`cli.played_minutes` times 60; importing `cli` here would be a circle); `exit_sure`: the section map's level for the chorus it leaves on
 
 A value that cannot be read is `None`, never a guess, and never stops the set.
 

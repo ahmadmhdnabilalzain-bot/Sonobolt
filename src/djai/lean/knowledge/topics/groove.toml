@@ -359,3 +359,16 @@ because = "The quiet parts are the song. The owner refused added kicks that spoi
 listen_for = "After bar 8, does it still sound like the record people know?"
 basis = "owner"
 source = "DJAI-020, DJAI-468, DJAI-481 and DJAI-500"
+
+[[entry]]
+id = "groove.added-kick-is-heard"
+stages = ["intro"]
+symptoms = ["too_empty", "bass_clash", "dull"]
+when = "A beat is added under a song without drums of its own, whatever its style."
+unless = "The song has its own kick there: then keep that one (see groove.keep-the-songs-own-kick)."
+do = "Make the kick stand out from the bass, and measure it: low-end level in the short time after each kick against the same time between the beats. If they are about equal, give the kick more attack above the bass, choose another pitch, or dip the bass at the hit. Do not only turn the beat up."
+because = "The owner would rather hear a kick than wonder whether there is one. Which cure to use is our own reasoning."
+listen_for = "On a phone, can you point at each kick? That it is on the grid is proven by measurement, never by ear."
+basis = "owner"
+source = "DJAI-528"
+cases = ["A made kick was covered by the sub bass: only 0.7 dB more low end on the beat than between. He found the song fine and missed the kick. The version with a clear kick waits for his ear."]

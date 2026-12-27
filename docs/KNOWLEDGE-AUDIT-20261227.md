@@ -11,33 +11,33 @@ the engine does it.
 
 | | Before | After |
 |---|---|---|
-| Entries | 266 | 301 |
+| Entries | 266 | 302 |
 | Topics | 11 | 13 |
-| On the owner's word | 25 | 58 |
+| On the owner's word | 25 | 59 |
 | Measured | 35 | 35 |
 | Published standard | 7 | 7 |
 | Practice (named practitioners) | 151 | 145 |
 | Our own judgement | 48 | 56 |
 | Entries about a whole set (stage `set`) | 0 | 49 |
 
-15 entries were removed as duplicates or as advice no one here can act on, 50 were added, and the ones that disagreed with the
+15 entries were removed as duplicates or as advice no one here can act on, 51 were added, and the ones that disagreed with the
 owner or with each other were narrowed (below).
 
-All 513 ledger rows up to DJAI-527 were read. (Numbers 321 to 326 and 427 to 434 do not exist in the ledger, though some
+All 515 ledger rows up to DJAI-529 were read. (Numbers 321 to 326 and 427 to 434 do not exist in the ledger, though some
 code comments cite 427 to 433.)
 
 | Kind of row | Rows |
 |---|---|
-| Current musical rules of the owner, table 1 | 117 |
+| Current musical rules of the owner, table 1 | 118 |
 | Musical, but replaced later, table 2 | 20 |
 | Verdicts on one song or one render, used as cases at most: DJAI-034, DJAI-089, DJAI-236, DJAI-283, DJAI-289, DJAI-410, DJAI-414, DJAI-415, DJAI-416, DJAI-417, DJAI-418, DJAI-485, DJAI-494, DJAI-509 | 14 |
-| How the engine measures, or recipes of the intro engine that was replaced: DJAI-017, DJAI-019, DJAI-021, DJAI-028, DJAI-044, DJAI-045, DJAI-062, DJAI-077, DJAI-371, DJAI-374, DJAI-375, DJAI-376, DJAI-379, DJAI-383, DJAI-393, DJAI-395, DJAI-397, DJAI-419, DJAI-420, DJAI-421, DJAI-422, DJAI-440, DJAI-441, DJAI-442, DJAI-444, DJAI-445, DJAI-446, DJAI-448, DJAI-452, DJAI-477, DJAI-490, DJAI-491, DJAI-523 | 33 |
+| How the engine measures, or recipes of the intro engine that was replaced: DJAI-017, DJAI-019, DJAI-021, DJAI-028, DJAI-044, DJAI-045, DJAI-062, DJAI-077, DJAI-371, DJAI-374, DJAI-375, DJAI-376, DJAI-379, DJAI-383, DJAI-393, DJAI-395, DJAI-397, DJAI-419, DJAI-420, DJAI-421, DJAI-422, DJAI-440, DJAI-441, DJAI-442, DJAI-444, DJAI-445, DJAI-446, DJAI-448, DJAI-452, DJAI-477, DJAI-490, DJAI-491, DJAI-523, DJAI-529 | 34 |
 | Musical, waiting for his word: DJAI-088 | 1 |
 | Product, legal, web, stems, work method: not in the pool | 328 |
 
 ## Table 1: his current musical rules
 
-State before this audit: 23 in the pool, 6 partly, 72 missing, 16 contradicted by an entry. "Missing" means no
+State before this audit: 23 in the pool, 6 partly, 73 missing, 16 contradicted by an entry. "Missing" means no
 entry gave it as his rule; some had uncited advice in the same direction. All are cited now.
 
 | Rule | Topic | Before | Entries now |
@@ -159,6 +159,7 @@ entry gave it as his rule; some had uncited advice in the same direction. All ar
 | DJAI-524 | taste and judging | missing | sets.write-the-plan |
 | DJAI-526 | taste and judging | missing | sets.write-the-plan |
 | DJAI-527 | taste and judging | partly | listening.maker-is-not-the-judge |
+| DJAI-528 | genre | missing | genres.drumless-or-ballad, groove.added-kick-is-heard |
 
 ## Table 2: musical rows that were replaced
 
