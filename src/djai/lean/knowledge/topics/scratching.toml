@@ -412,3 +412,29 @@ listen_for = "Instant jumps to full speed after a long spin-back sound digital; 
 basis = "judgement"
 source = "docs/SCRATCH-KNOWLEDGE.md"
 limit = "Closed (DJAI-438): no scratching or hand work on the record in a customer's mix until he approves a sound."
+
+[[entry]]
+id = "scratching.eq-for-the-scratch"
+stages = ["scratch"]
+symptoms = ["harsh", "muddy", "effect_too_loud"]
+when = "The scratched sound does not come through, or thumps and hurts."
+unless = "A deliberately thin or dark sample."
+do = "Set the scratch channel's gain to zero on the meter while moving the record as hard as in the solo. Lows down about 3 dB and further against hand thump, mids up about 3 dB, highs up about 2 dB at most. Then raise the fader until it stands out without covering the beat."
+because = "DJ Excess gives these steps for a solo on a stage; too much high end hurts in headphones and on a loud system."
+listen_for = "Clear consonants, no thump, no hiss that makes you blink."
+basis = "practice"
+source = "https://www.ttm-dj.com/ttm-chp-3-advance-scratches/"
+limit = "Closed (DJAI-438): no scratching or hand work on the record in a customer's mix until he approves a sound."
+
+[[entry]]
+id = "scratching.phantom-click"
+stages = ["scratch"]
+symptoms = ["uneven", "sounds_artificial"]
+when = "Counting or writing the sounds of a scratch with an open fader (baby, flare, orbit)."
+unless = "Scratches that hide the turn, such as chirp and transformer."
+do = "Count the turn of the record as a cut of its own: where the hand changes direction the record stands still for an instant. A flare with one click each way therefore sounds like four pieces, not two."
+because = "The notation book for turntablists calls this the phantom click; it is why a baby scratch already has separate notes."
+listen_for = "Tap what you hear, not what the fader does. Do both agree?"
+basis = "practice"
+source = "https://www.ttm-dj.com/ttm-chp-3-advance-scratches/"
+limit = "Closed (DJAI-438): no scratching or hand work on the record in a customer's mix until he approves a sound."

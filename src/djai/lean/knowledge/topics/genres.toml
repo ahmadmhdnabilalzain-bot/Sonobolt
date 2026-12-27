@@ -378,11 +378,12 @@ symptoms = ["too_full", "off_beat", "muddy"]
 when = "Two afro house songs, about 120 to 125 BPM, overlap with full percussion on both sides."
 unless = "The two patterns interlock when heard together; some do."
 do = "Start the overlap where one side is down to kick and shaker. Bring the new song in by its hats, then percussion, then bass at the phrase. Let call and answer in the voices finish."
-because = "These records open and close on drums and are made to be blended, but two busy off-beat patterns turn into a mess. Teaching pages disagree on the length; here 8 bars is the limit."
+because = "These records open and close on drums and are made to be blended, but two busy off-beat patterns turn into a mess. Teaching pages disagree on the length."
 listen_for = "One rolling pattern, or two arguing?"
 basis = "practice"
 source = "https://www.mixgraph.io/mixing-guide/afro-house (search extract) and https://www.clubreadydjschool.com/tribe-talk/mix-tips/how-to-mix-afro-house (search extract)"
 styles = ["house"]
+limit = "8 bars is the longest overlap (DJAI-003)."
 
 [[entry]]
 id = "genres.house-to-amapiano"
@@ -390,9 +391,23 @@ stages = ["set", "mix", "genre"]
 symptoms = ["tempo_gap", "bass_clash", "wrong_neighbour"]
 when = "A set moves between house (about 120 to 128 BPM) and amapiano (about 110 to 116)."
 unless = "The two songs at hand are within 10 BPM and one is down to drums at the join."
-do = "Let two or three songs carry the tempo down, or cross once at a clean break. If you blend, reduce the house song to drums first and bring the log drum in on the next phrase."
-because = "The tempos sit 8 to 10 BPM apart and the log drum needs the bottom to itself."
+do = "Down: end the house song or break it down, let the new tempo establish itself on its own, or come from below through afrobeats or slow R and B at 100 to 108 BPM. Up again: over three or four songs from about 113 to 118, then an afro house song near 120. Watch the keys: these are piano records."
+because = "Two DJ pages find the direct jump from about 124 to 112 BPM sounds like a record slowing down; the log drum also needs the bottom to itself."
 listen_for = "Does the new pulse feel relaxed, or as if the power were failing?"
 basis = "practice"
-source = "https://greenhitz.com/blog/mix-amapiano-into-house-set (search extract) and https://taxonomydj.com/en/blog/what-is-afro-house/ (search extract)"
+source = "https://covertopsdjs.com/how-to-work-amapiano-into-a-dj-set and https://greenhitz.com/blog/mix-amapiano-into-house-set (search extract)"
 styles = ["amapiano", "house"]
+
+[[entry]]
+id = "genres.amapiano-as-a-block"
+stages = ["set", "genre"]
+symptoms = ["set_flat", "too_long", "wrong_neighbour"]
+when = "More than one amapiano song is on the list."
+unless = "A single one: put it beside afrobeats, where the tempo is near."
+do = "Keep them together as a block and leave at least one of them long enough for its build, until the log drum has come in."
+because = "The songs run six to eight minutes and build slowly; a short edit often cuts away the entry of the log drum, the moment people wait for. One working DJ's view."
+listen_for = "Did the log drum arrive before the song left?"
+basis = "practice"
+source = "https://covertopsdjs.com/how-to-work-amapiano-into-a-dj-set"
+styles = ["amapiano"]
+limit = "No song is heard for more than 2 minutes (DJAI-343)."

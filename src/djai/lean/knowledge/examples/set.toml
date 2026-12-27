@@ -51,7 +51,7 @@ turns_on = "Whether something bigger is still to come."
 changes_if = "the set ends there: then the run is the finale."
 entries = ["sets.waves-in-a-long-set", "sets.hold-something-back"]
 basis = "practice"
-source = "https://djtechtools.com/2010/07/25/the-time-line-of-a-dance-floor/ (search extract)"
+source = "https://djtechtools.com/2010/07/25/the-time-line-of-a-dance-floor/"
 
 [[example]]
 id = "set.goes-nowhere"

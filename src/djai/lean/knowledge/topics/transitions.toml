@@ -133,10 +133,10 @@ symptoms = ["too_long", "loop_obvious", "loop_seam", "too_empty"]
 when = "The open passage needed for the join is shorter than the join, or the incoming intro is missing."
 unless = "The looped bars hold a sung word, a fill or a melody that draws attention on every repeat."
 do = "Loop a plain 1, 2 or 4 bar groove whose length matches the phrase, and leave the loop on a phrase line."
-because = "Our own reasoning: a steady loop reads as part of the arrangement; a recognisable one reads as a stuck record."
+because = "A looped intro or outro gives a join the time it needs. The same teacher warns that looping as a habit leads to long joins in which nothing happens. That a recognisable loop reads as a stuck record is our own reasoning."
 listen_for = "Count the repeats you notice: after the second, shorten the stay or pick other bars."
-basis = "judgement"
-source = "https://www.digitaldjtips.com/the-only-five-dj-transitions-youll-ever-need/"
+basis = "practice"
+source = "https://www.digitaldjtips.com/rock-the-dancefloor/using-sync-hot-cues-and-loops/"
 
 [[entry]]
 id = "transitions.slam-needs-setup"
@@ -343,11 +343,12 @@ stages = ["mix"]
 symptoms = ["phrase_out_of_step", "switch_on_bar"]
 when = "Deciding how long an overlap is and where it ends."
 unless = "The song's own phrases are odd: follow what is heard."
-do = "Use whole phrases: here 4 or 8 bars, ending on the first beat of a phrase. Prefer a phrase start where something new enters in the coming song."
+do = "Use whole phrases, 4, 8, 16 or 32 bars, ending on the first beat of a phrase. Prefer a phrase start where something new enters in the coming song."
 because = "In 20,765 joins of 1,557 published mixes, mostly dance music around 127 BPM, overlap lengths heaped up at every 32 beats. A study with DJ experts puts the switch on the first beat of a four-bar phrase, at a moment of change."
 listen_for = "The new part arrives exactly when the overlap ends."
 basis = "measured"
 source = "https://archives.ismir.net/ismir2020/paper/000352.pdf and https://arxiv.org/pdf/2007.08411"
+limit = "Only 4 or 8 bars (DJAI-003)."
 
 [[entry]]
 id = "transitions.no-single-right-place"
@@ -384,7 +385,7 @@ do = "Play two bars or less of the coming hook from cue points or pitch steps ov
 because = "Recognising the tune before it arrives is the reward; without recognition it is random blips."
 listen_for = "Pitched artefacts that sound cheap, notes out of key, or a hook nobody can name."
 basis = "practice"
-source = "https://djtechtools.com/2016/06/19/new-turntablism-trick-midi-mapped-tone-play-cue-points/ (search extract)"
+source = "https://djtechtools.com/2016/06/19/new-turntablism-trick-midi-mapped-tone-play-cue-points/"
 limit = "Closed (DJAI-521): the regular transition comes first; this waits until it is opened."
 
 [[entry]]
@@ -411,3 +412,41 @@ listen_for = "At the swap: does the voice go on untouched, and do the new chords
 basis = "practice"
 source = "https://www.digitaldjtips.com/how-to-dj-with-acapellas/"
 limit = "Closed (DJAI-521): no third song's voice is laid over a join."
+
+[[entry]]
+id = "transitions.manual-fade"
+stages = ["mix"]
+symptoms = ["abrupt_change", "tempo_gap", "too_long"]
+when = "A song has to go, tempo or genre do not fit the next, and there is no clean ending."
+unless = "Two songs that can be blended, or a passage where the voice has just begun a line."
+do = "Fade from a chorus, best a repeated one. Take a clear piece of the level away at once, then ease the rest down over 10 to 15 seconds so that it is nearly gone at the end of an 8-bar phrase. Start the next song crisply on the following 1."
+because = "The quick first step tells everyone that the song is ending; a hesitant fade leaves them guessing. Tempo and genre do not matter."
+listen_for = "Would anyone ask whether this is fading?"
+basis = "practice"
+source = "https://www.digitaldjtips.com/rock-the-dancefloor/five-basic-dj-transitions/ and https://www.digitaldjtips.com/the-only-five-dj-transitions-youll-ever-need/"
+limit = "Not between two songs that can overlap (DJAI-002)."
+
+[[entry]]
+id = "transitions.midrange-hook-first"
+stages = ["mix"]
+symptoms = ["too_full", "muddy", "abrupt_change"]
+when = "The next song has a riff or short hook that could announce it."
+unless = "A melody or a voice is already playing in the leaving song."
+do = "Bring the hook in with its bass and treble down and open the filter over one phrase; or loop a short known piece of it over the leaving song before the real change."
+because = "The listener meets the next song before its drums do, and only one band is shared."
+listen_for = "Is the hook recognised before the change, and does it stay behind the song that plays?"
+basis = "practice"
+source = "https://www.digitaldjtips.com/rock-the-dancefloor/adding-eq-filters-and-effects/ and https://www.digitaldjtips.com/rock-the-dancefloor/using-sync-hot-cues-and-loops/"
+limit = "The regular transition brings the intro in clearly from bar 1 (DJAI-521)."
+
+[[entry]]
+id = "transitions.never-interrupt-the-story"
+stages = ["mix", "set"]
+symptoms = ["cut_phrase", "too_long"]
+when = "A place is technically mixable, for example bars with drums only in the middle of a song."
+unless = "Songs that repeat one pattern: after it has been heard once, leaving is fine."
+do = "Ask whether the song has told its story before mixing out. Prefer the outro, or the end of a full cycle of verse, chorus, break and drop."
+because = "A join at a technically easy but musically early place draws attention and feels odd."
+listen_for = "Was there something the listener was still waiting for?"
+basis = "practice"
+source = "https://www.digitaldjtips.com/the-ultimate-guide-to-mixing-house-music/ and https://serato.com/forum/discussion/487621"

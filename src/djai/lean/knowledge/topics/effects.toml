@@ -333,3 +333,27 @@ because = "The kick and bass stay in charge, and the first beat arrives clean."
 listen_for = "Mute the effect: the drums should not get noticeably bigger."
 basis = "owner"
 source = "DJAI-378"
+
+[[entry]]
+id = "effects.sweep-or-rhythm"
+stages = ["effects", "mix"]
+symptoms = ["effect_unmotivated", "harsh", "muddy"]
+when = "Choosing between flanger, phaser, filter or noise on one side and echo or delay on the other."
+unless = ""
+do = "Decide what is missing. Movement over a held sound or a loop: a sweep effect (flanger, phaser, filter), slow, over several bars. A rhythm or an exit: echo or delay, in time with the beat. Keep flanger and phaser off tracks with bright hi-hats and synths."
+because = "Sweep effects have no rhythm of their own, delays do. Two independent teachers sort them this way, and both ask for few effects."
+listen_for = "Take it away: does the passage lose something you can name?"
+basis = "practice"
+source = "https://www.digitaldjtips.com/rock-the-dancefloor/adding-eq-filters-and-effects/ and https://virtualdj.com/articles/how-to-use-dj-effects"
+
+[[entry]]
+id = "effects.transition-tension-texture"
+stages = ["effects"]
+symptoms = ["effect_unmotivated", "effect_too_loud"]
+when = "Any effect is about to be used."
+unless = ""
+do = "Give it one of three jobs: help a song leave, build tension before a change, or colour a loop or a word. If it does none, leave it off. Two effects together only when each has its own job, such as a filter that clears space and an echo that fills it."
+because = "Effects work like punctuation: everywhere they mean nothing."
+listen_for = "Say its job in one word."
+basis = "practice"
+source = "https://virtualdj.com/articles/how-to-use-dj-effects"

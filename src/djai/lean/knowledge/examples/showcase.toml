@@ -12,7 +12,7 @@ turns_on = "Whether anything still rises in the last third."
 changes_if = "the format is a 90 second round: then there is no time for a rest."
 entries = ["showcase.sections-with-energy", "showcase.judged-3style", "showcase.cut-and-polish"]
 basis = "practice"
-source = "https://djtechtools.com/2015/02/19/four-color-zack-interview-red-bull-thre3style-world-champion-judge/ (search extract)"
+source = "https://djtechtools.com/2015/02/19/four-color-zack-interview-red-bull-thre3style-world-champion-judge/"
 
 [[example]]
 id = "showcase.shared-word"
@@ -38,7 +38,7 @@ turns_on = "The tune is named within two to four bars."
 changes_if = "the notes would have to be bent far, or the tune is little known: then leave it."
 entries = ["showcase.tone-play-how", "transitions.tone-play", "showcase.simple-enough-to-follow"]
 basis = "practice"
-source = "https://djtechtools.com/2015/02/19/four-color-zack-interview-red-bull-thre3style-world-champion-judge/ (search extract)"
+source = "https://djtechtools.com/2015/02/19/four-color-zack-interview-red-bull-thre3style-world-champion-judge/"
 
 [[example]]
 id = "showcase.which-juggle"
@@ -59,12 +59,12 @@ fits = { clean = [0, 0.8] }
 situation = "The hardest passage succeeds in fewer than eight of ten rehearsals."
 options = ["an easier version, placed where it is heard", "keep it and hope", "play it faster"]
 pick = "an easier version, placed where it is heard"
-because = "A visible slip can cost the win, and the points for the idea do not need the hardest version."
+because = "An obvious slip makes it hard to win, and the points for the idea do not need the hardest version."
 turns_on = "The share of clean takes."
 changes_if = "there are weeks left to practise it."
 entries = ["showcase.clean-under-pressure", "showcase.idea-before-skill"]
 basis = "practice"
-source = "https://djlifemag.com/2024/10/dj-knockers-my-dmc-journey-interview/ (search extract)"
+source = "https://djlifemag.com/2024/10/dj-knockers-my-dmc-journey-interview/"
 
 [[example]]
 id = "showcase.three-genres"

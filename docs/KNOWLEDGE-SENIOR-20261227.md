@@ -7,18 +7,20 @@ nor asked for here.
 
 ## What the pool holds now
 
+**A draft until a second reader has checked every new or changed entry against its source (DJAI-549).**
+
 | | Before (27 Dec, noon) | Now |
 |---|---|---|
-| Entries | 302 | 351 (59 added, 10 removed, 55 reworded) |
+| Entries | 302 | 369 |
 | House rules (the owner's word) | 59 | 59 |
-| Craft: practice / measured / standard | 145 / 35 / 7 | 191 / 43 / 6 |
-| Craft: our own judgement | 56 | 52 |
+| Craft: practice / measured / standard | 145 / 35 / 7 | 208 / 43 / 9 |
+| Craft: our own judgement | 56 | 50 |
 | Worked examples | 0 | 41 (order 14, join 11, intro 8, showcase 8) |
 | Mentality text | none | 13 lines, `knowledge/mentality.md` |
 
 **Craft and house rule are apart.** `Entry.kind` is `house` when the entry rests on the owner's word, else `craft`. What his rules allow of a piece of craft stands in its
-own field, `limit`; the craft itself is worded without them. `limit` beginning with `Closed (DJAI-...)` means: known, not to be used (39 entries). `setting = "live"`
-means: needs a crowd or a stage (10 entries). A look-up for a customer's mix leaves closed and live entries out, except when scratching itself is the question; the catalogue lists and marks them;
+own field, `limit`; the craft itself is worded without them. `limit` beginning with `Closed (DJAI-...)` means: known, not to be used (42 entries). `setting = "live"`
+means: needs a crowd or a stage (13 entries). A look-up for a customer's mix leaves closed and live entries out, except when scratching itself is the question; the catalogue lists and marks them;
 `kind="craft"` gives the whole craft and no house rule.
 
 **Removed** since noon: `sets.room-between-big-moments` (now `sets.waves-in-a-long-set`), `genres.amapiano-light-hand`, `levels.car-is-second-opinion`, five entries of advice for a person in
@@ -27,13 +29,11 @@ fuller `showcase.juggle-*` entries replace.
 
 ## What winners are judged on
 
-| Contest | What is judged | How sure |
+| Contest | What is judged | How known |
 |---|---|---|
-| Red Bull 3Style | originality 40, skills 25, choice of songs 20, crowd 15; 15 minutes, at least three genres | **search extract** of a [Red Bull event page](https://www.redbull.com/mea-en/events/red-bull-3style-lebanon-finals/red-bull-3style-lebanon---international-champions), several press pages agree, 2017 to 2020; 2012 was different |
-| DMC | technique, originality, musicality and choice, execution, presence | **search extract** of the [official rules](https://www.dmcdjchamps.com/rules). The areas agree, the points do not: one extract gives 1 to 10 each, a national final calls the criteria a loose guide |
-| IDA, Show | musicality and originality first; six minutes | **search extract** of the [official rules](https://idaworldofficial.com/rules/). No points found |
-
-None of the three was read in full: this session's network refuses the sites. Read them before a score is built on these numbers.
+| DMC, rules for 2026 | technical skill and execution; creativity and originality; musical selection and programming; stage presence and performance. **No points or weights are published.** Classic 6 minutes, Open 12, Supremacy duels of 90 seconds, Scratch over given beats | [official rules](https://www.dmcdjchamps.com/rules) and the pages of the four categories, read in full. An event page of 2023 for the Classic format calls the criteria a loose guide |
+| IDA, rules page for 2025 and 2026 | Show: 6 minutes, musicality and originality first, turntablism at the core. Party rocking: originality, turntablist skill, varied music, above all the mood; judges note their ten best videos from 1 to 10 | [official rules](https://idaworldofficial.com/rules/), read in full |
+| Red Bull 3Style | originality 40, skills 25, choice of songs 20, crowd 15; 15 minutes, at least three genres | **Search extract** of a [Red Bull event page](https://www.redbull.com/mea-en/events/red-bull-3style-lebanon-finals/red-bull-3style-lebanon---international-champions); the site refuses automated reading. 2017 to 2020; in 2012 the categories were others. A page on the 2018 final, read in full, names the same four areas without weights |
 
 ## The techniques
 
@@ -69,22 +69,32 @@ All finalists are in time and in tune. In this order, from what winners and judg
 
 ## Evidence, and its weakness
 
-Read in full by this session: four papers (an automatic DJ rated by listeners; 1,557 published mixes; rules from interviews with DJs; the order of songs in dance mixes) and about
-20 pages of Digital DJ Tips, VirtualDJ, Attack Magazine and a Serato forum, among them the 2021 DMC world team champions, Mix Master Mike, Ferry Corsten and Laidback Luke.
-40 entries rest at least partly on search extracts and say **(search extract)** after the link. Links without that mark from before today were taken over and not opened again.
+| Kind of source | Read by this session | Craft entries resting on it |
+|---|---|---|
+| Studies and published standards | 5 papers | 25 |
+| Competition rules, champions and judges, scratch schools | 8 rule pages, 16 interviews and lessons | 28 |
+| Arabic, Turkish, Latin and African scenes | 6 pages (English, Spanish, Turkish) | 21 |
+| DJ teachers and makers of DJ software | about 25 pages | 132 |
+| Music production | 2 pages | 60 |
+| Documents of this repository (own measurements and earlier reading) | | 37 |
 
-| Strength | What it carries |
+An entry can count in two rows; about 80 rest on other pages. Pages not read by this session were taken over from earlier work and **not opened again**.
+
+**One source carries a lot.** Digital DJ Tips stands behind 62 of 310 craft entries (20 %) and alone behind 39; Sound on Sound behind 37 (12 %) and alone behind 33. 255 craft entries
+have one source only, 47 of them our own judgement. `Entry.witnesses` counts independent sources and the brief says "one source", so that the agent can weigh it.
+
+**Search extracts:** 26 entries rest on one at least partly, 15 of them on nothing else. They say so after the link and never count as `standard`.
+
+| What it carries | |
 |---|---|
 | Studies with counts | overlaps heap up at every 32 beats; different DJs cue one track within a bar of each other in 40 % of cases, within 8 bars in 74 %, within 16 in 86 %; places chosen by the voice raise an automatic DJ from 4.8 to 5.6 of 10 (human 6.7; 103 listeners, 12 pairs); an order with opening, build and close raises coherence by about 1.9 points (99 listeners); neighbours are close in sound, tempo and loudness, **not in key** (dance music only) |
-| Champions and judges in interviews | the shape of a short set, idea above skill, tone play in key, what they cut. Mostly extracts |
-| Teachers | drops on 1 and 4, mixed lists, energy against tempo, warm-up, peak, reading a floor, mashups |
-| Technique pages | juggling and quick mixing: mostly extracts. How a hand does it is thin in writing; the videos were not watched |
-| Our own reasoning | all songs alike, the odd one out, near twins, lengths of a juggle, order of Gulf and Maghreb songs, dabke |
+| Champions and judges | Four Color Zack, DJ Angelo and JFB, Mr Switch, Mix Master Mike, Hedspin, Damianito, Knockers: read in full. The shape of a short set, idea above skill, variety, what they cut |
+| Still our own reasoning | all songs alike, the odd one out, near twins, dabke as a line dance, order of Gulf songs |
 
-**Corrected:** an earlier version of this page said that professionals disagree on places "all the time". The full paper says otherwise: they share the region and rarely the exact bar.
+**Corrected** after reading the full pages: the nostalgia study (its old hits were also better known, so only the regression speaks for nostalgia); the order of a Turkish evening; what a champion said about mistakes; the IDA scratch rules. An earlier version of this page also said that professionals disagree on places "all the time". The full paper says otherwise: they share the region and rarely the exact bar.
 So an exact bar is not the measure of a good choice, but a choice more than 16 bars from any other DJ's is unusual.
 
-**Not found:** a working DJ who describes the order of a Gulf, Iraqi or Maghreb set; the official competition rules in full; a written count for most juggles.
+**Not found:** a working DJ who describes the order of a Gulf or Iraqi set (Arabic, English and French searches bring only booking pages and wedding portals; for the Maghreb one French DJ's pages, as extracts); a source for handing hi-hats over between two records, for loops of three beats, and for mood from key beyond major and minor.
 
 **Kept out:** three sites are reserved for the exam. Nothing in the pool cites them any more, and a test keeps it so. Older documents of this repository still do, and extracts of
 some of their pages were seen before the fence; the addresses went to the exam's author.

@@ -125,6 +125,12 @@ def test_a_limit_belongs_to_craft_and_a_setting_is_live(tmp_path, line, says):
         _topic(tmp_path, text + line + "\n")
 
 
+def test_an_entry_on_one_witness_says_so():
+    one, more = (next(e for e in kn.pool() if e.kind == "craft" and (e.witnesses == 1) is w) for w in (True, False))
+    assert f"({one.basis}, one source; " in kn.brief([one]) and "one source" not in kn.brief([more])
+    assert all(e.witnesses for e in kn.pool())
+
+
 def test_the_reserved_sites_are_not_cited():
     for e in kn.pool():
         assert not re.search(r"mixmag\.|mixedinkey\.|crossfader\.co\.uk", e.source + e.because), e.id

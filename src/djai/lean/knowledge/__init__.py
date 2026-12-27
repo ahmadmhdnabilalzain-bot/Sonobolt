@@ -33,6 +33,7 @@ example (``examples/<step>.toml``) is one situation with its options, the pick, 
 Limits: an entry is advice in words. Only ``owner`` entries were judged by his ear, on a phone speaker (DJAI-495)."""
 from __future__ import annotations
 
+import re
 import tomllib
 from dataclasses import dataclass, fields
 from functools import cache
@@ -94,6 +95,12 @@ class Entry:
     @property
     def kind(self) -> str:
         return "house" if self.basis == "owner" else "craft"
+
+    @property
+    def witnesses(self) -> int:
+        """How many independent sources stand behind it: sites, documents of this repository, or the owner's word."""
+        sites = {h.removeprefix("www.") for h in re.findall(r"https?://([^/ ]+)", self.source)}
+        return len(sites) + len(set(re.findall(r"docs/[\w./-]+", self.source))) + ("DJAI-" in self.source)
 
     @property
     def closed(self) -> bool:
@@ -198,7 +205,7 @@ def entries(ids, limit: int = 12) -> tuple[list[Entry], list[str]]:
 def brief(entries: list[Entry]) -> str:
     """The entries as text for a reviewing agent, each with how it is known, so that it can weigh and name them."""
     return "\n\n".join(
-        f"[{e.id}] ({e.basis}; {e.source})\nWhen: {e.when}" + (f"\nUnless: {e.unless}" if e.unless else "")
+        f"[{e.id}] ({e.basis}{', one source' * (e.kind == 'craft' and e.witnesses == 1)}; {e.source})\nWhen: {e.when}" + (f"\nUnless: {e.unless}" if e.unless else "")
         + f"\nDo: {e.do}\nBecause: {e.because}\nListen for: {e.listen_for}" + (f"\nHouse limit: {e.limit}" if e.limit else "")
         + "".join(f"\nCase: {c}" for c in e.cases) for e in entries)
 
