@@ -1,0 +1,33 @@
+# Lyrics and sections: what has been measured (DJAI-569)
+
+"Measured on the development set" only: nothing here has been heard by the owner, and the held half is untouched.
+
+## Word and line times of known text, 27 Dec 2026
+
+JamendoLyrics, tune half, the first 14 songs with a voice part (10 English, 4 French). Voice part: HDemucs
+(torchaudio's weights, ONNX), not the product's separator. Tool: `tools/lyrics/align_bench.py`.
+Models: Omnilingual CTC 300M int8 (places the lines) and the language's wav2vec2-large-xlsr-53
+(`jonatasgrosman`, Apache-2.0; confirms). Cut and repeat are made by cutting the models' output, not the audio.
+
+| Recording | Lines found within 0.5 s | Lines placed wrongly | "sure": share of lines / right | "likely": share / right | "unsure": share / right |
+|---|---|---|---|---|---|
+| as published | 80 % | 6 % | 69 % / 99.4 % | 6 % / 97 % | 10 % / 52 % |
+| a fifth cut out | 80 % | 6 % | 66 % / 99.3 % | 6 % / 100 % | 12 % / 55 % |
+| a fifth sung twice | 77 % | 7 % | 66 % / 99.5 % | 5 % / 94 % | 10 % / 54 % |
+
+Against the pass mark: "sure" is met (>= 98 % right, >= 60 % of lines). Lines found (>= 95 % / >= 90 %) and lines
+wrongly reported (<= 5 %) are **not** met. Two songs of the 14 account for much of it (0.21 and 0.55 found).
+
+## Before, and other choices tried (same voice parts)
+
+- The engine's method until now (faster-whisper large-v3-turbo, then text matching), 4 songs: 52 % of line starts
+  within 0.5 s, median error 0.45 s.
+- Each model alone, lines forced in order, 14 songs: Omnilingual 83 % of word starts within 0.3 s, median 0.04 s;
+  wav2vec2 80 %, 0.05 s. Averaging their outputs: 81 %. No gain, so they stay apart and vote.
+- On the full mix instead of the voice part: worse on all 4 songs tried.
+- Decoder settings (jump cost 3, skip cost 2 a character, blank marked down by 4) were chosen on these 14 songs.
+
+## Not measured
+
+Arabic (either script), Hindi, Turkish: no word-timed singing to measure on. German and Spanish: songs not yet run.
+The product's own separator. A real edit (a cut in the audio), another speed or key.
