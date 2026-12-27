@@ -9,7 +9,8 @@ zoom PNG per finding).
 included, and never raises; a failed or skipped listen is ``not_heard``, never a pass. ``sending_allowed`` is the single
 switch: on in development, off when ``DJAI_PRODUCTION=1`` unless ``DJAI_EAR_AUDIT=1``. What is sent: mono clips of the
 intro plus about 12 s of song and at most one short clip around a suspected place, the tempo and bar times. No file
-name, title, artist, order or customer data goes into the request or the log. The key comes from the proxy or
+name, title, artist, order or customer data goes into the request or the log. The deciding step of a build (``decide.py``,
+off unless asked) sends the same kind of clip, two of them side by side, and a question in words with pool entries. The key comes from the proxy or
 ``DJAI_GEMINI_API_KEY`` and is never logged or written.
 
 Limits: the model hears mono, and its bar times drift by up to 10 %, so a model time is only a hint and every place in
@@ -308,9 +309,10 @@ def _answer(data: dict) -> dict:
     return answer
 
 
-def ask_gemini(model: str, wav: bytes, prompt: str, tries: int = MAX_CALLS, wait_s: float = WAIT_S,
-               read=_answer) -> tuple[dict, dict]:
-    """One listen in at most ``tries`` requests: (JSON answer as ``read`` parses it, usage). ``usage`` counts the requests (``attempts``)
+def ask_gemini(model: str, wav: bytes | list[bytes] | None, prompt: str, tries: int = MAX_CALLS, wait_s: float = WAIT_S,
+               read=_answer, timeout_s: float = TIMEOUT_S) -> tuple[dict, dict]:
+    """One listen in at most ``tries`` requests: (JSON answer as ``read`` parses it, usage). ``wav`` is one clip, several in
+    the order the prompt names them, or None for a question in words only (the switch still applies). ``usage`` counts the requests (``attempts``)
     and the tokens of every answer received, a broken one too. Raises ``EarUnavailable`` without echoing the request.
 
     The only function here that opens a connection, so ``sending_allowed`` is enforced here and no caller can bypass it.
@@ -322,9 +324,9 @@ def ask_gemini(model: str, wav: bytes, prompt: str, tries: int = MAX_CALLS, wait
         raise EarUnavailable("no API key and no proxy are configured")
     key = os.environ.get(KEY_ENV)
     headers = {"Authorization": f"Bearer {key}"} if key else {}
-    audio = {"data": base64.b64encode(wav).decode(), "format": "wav"}
-    body = {"model": model, "messages": [{"role": "user", "content": [
-        {"type": "text", "text": prompt}, {"type": "input_audio", "input_audio": audio}]}]}
+    clips = [] if wav is None else [wav] if isinstance(wav, bytes) else wav
+    audio = [{"type": "input_audio", "input_audio": {"data": base64.b64encode(c).decode(), "format": "wav"}} for c in clips]
+    body = {"model": model, "messages": [{"role": "user", "content": [{"type": "text", "text": prompt}, *audio]}]}
     used = {"attempts": 0, "prompt_tokens": 0, "total_tokens": 0}
     reason = "no answer"
     for attempt in range(tries):
@@ -332,7 +334,7 @@ def ask_gemini(model: str, wav: bytes, prompt: str, tries: int = MAX_CALLS, wait
         used["attempts"] += 1
         try:
             # no redirects: a 307 or 308 would send the audio on to whatever host the answer names
-            response = requests.post(ENDPOINT, json=body, headers=headers, timeout=TIMEOUT_S, allow_redirects=False)
+            response = requests.post(ENDPOINT, json=body, headers=headers, timeout=timeout_s, allow_redirects=False)
             code = response.status_code
             if code == 200:
                 data = response.json()

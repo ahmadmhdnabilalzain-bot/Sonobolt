@@ -6,7 +6,7 @@ stages = ["intro", "effects"]
 symptoms = ["voice_sudden", "energy_drop"]
 when = "The voice arrives over a full backing with nothing that announces it."
 unless = "The bar before is already sparse, or the song itself drives straight into the line. A hole under our own added beat can read as a fault."
-do = "Take one or two parts out in the last beats before the line and bring them back with or just after the first word. Start with the smallest drop; full silence is the strongest form and suits a section change, for a second or two at most."
+do = "Take one or two parts out in the last beats before the line and bring them back with or just after the first word. Start with the smallest drop. Never full silence: a bare gap was rejected (DJAI-405)."
 because = "A part that leaves tells the ear something is coming, and the first word is heard clearly."
 listen_for = "Does the first word land as an arrival? If the floor seems to stop, too much was taken out."
 basis = "practice"
@@ -70,7 +70,7 @@ do = "Count the next bar as the start of the line and let the pickup sound over 
 because = "Counting the pickup as bar 1 puts every later phrase one bar early."
 listen_for = "The intro's eighth bar ends and the line's strong word falls on the next 1."
 basis = "owner"
-source = "DJAI-054"
+source = "DJAI-054 and DJAI-016"
 
 [[entry]]
 id = "vocals.indian-late-start"
@@ -102,7 +102,7 @@ stages = ["intro", "mix", "analysis"]
 symptoms = ["off_beat", "phrase_out_of_step", "loop_obvious"]
 when = "An Arabic passage of free singing (layali or a mawwal opening): no pulse to count."
 unless = "Percussion keeps a steady beat under the voice; then the beat gives the grid and the voice floats over it."
-do = "Do not loop it, cut it on a grid or lay a beat on it. Start the intro from the metred part, or keep the free passage whole."
+do = "Do not loop it, cut it on a grid or lay a beat on it. Start the intro from the metred part."
 because = "Layali is unmetered improvisation, so any bar line put on it is invented."
 listen_for = "Tap along: if the pulse cannot be held for two bars, the grid there is not real."
 basis = "judgement"
@@ -159,14 +159,14 @@ source = "https://www.soundonsound.com/techniques/vocal-comping-editing"
 [[entry]]
 id = "vocals.never-two-voices"
 stages = ["mix"]
-symptoms = ["too_full", "cut_phrase"]
-when = "A handover where both songs could sing at once, including ad-libs and effect tails."
-unless = "A deliberate, planned answer or mashup that the listener approves. Other DJs accept short melodic overlaps (see two-voices-when); here the owner's rule leads."
-do = "Let only one voice be heard at any moment: play the incoming instrumental under the outgoing line, or cut one stem."
-because = "Two voices fight for the same attention and words."
+symptoms = ["too_full", "cut_phrase", "voice_leak"]
+when = "A handover where both songs could sing at once, including ad-libs, shouts and effect tails."
+unless = ""
+do = "Let only one voice be heard at any moment. Play the incoming instrumental under the outgoing line and hand the voice over at a line end; move the handover to a gap or shorten the overlap, never cut a word to make room."
+because = "Two voices fight for the same attention, and a clipped word is noticed at once."
 listen_for = "Can every word be followed through the change?"
 basis = "owner"
-source = "DJAI-004"
+source = "DJAI-004 and DJAI-360"
 
 [[entry]]
 id = "vocals.let-the-line-finish"
@@ -179,30 +179,6 @@ because = "Voices that take turns by phrase read as one arrangement."
 listen_for = "No half sentence on either side."
 basis = "practice"
 source = "https://www.mixgraph.io/learn/vocal-mixing-guide"
-
-[[entry]]
-id = "vocals.two-voices-when"
-stages = ["mix"]
-symptoms = ["too_full", "key_clash"]
-when = "A short overlap of two voices is being considered."
-unless = "Rap or speech on either side, clashing keys, or a standing rule of one voice at a time, which wins."
-do = "Only short (4 to 8 bars at the outside, not 32), only melodic singing in compatible keys, or small repeated vocal chops against a full line; cut the voice range of the one behind."
-because = "Sung notes in key can blend for a moment; spoken and rapped words cannot."
-listen_for = "One voice is clearly in front throughout."
-basis = "practice"
-source = "https://www.mixgraph.io/learn/vocal-mixing-guide"
-
-[[entry]]
-id = "vocals.same-language-masks-more"
-stages = ["mix"]
-symptoms = ["too_full", "muddy"]
-when = "Two voices, or a voice and a shout, sound together in the same language."
-unless = "Measured on spoken sentences against two-voice babble, English and Dutch, not on singing."
-do = "Judge such an overlap more strictly: shorten it, lower the rear voice further, or remove it. A different language behind is not free either."
-because = "Listeners followed target speech clearly better when the competing speech was in another language."
-listen_for = "Try to write down the front line's words from one hearing."
-basis = "measured"
-source = "https://pmc.ncbi.nlm.nih.gov/articles/PMC3292614"
 
 [[entry]]
 id = "vocals.singing-up-to-the-seam-is-normal"
@@ -290,18 +266,6 @@ basis = "practice"
 source = "https://www.puremix.com/blog/chris-lord-alge-delay-throw-vocals"
 
 [[entry]]
-id = "vocals.echo-out-exit"
-stages = ["mix", "effects"]
-symptoms = ["abrupt_change", "cut_phrase", "off_beat"]
-when = "The outgoing song must stop on a word and the next one takes over, above all across a tempo gap."
-unless = "The incoming song opens without a firm beat, so the tail has nothing to hand to."
-do = "Echo the word and cut the source at its end. A one-beat echo with long decay: let about four repeats sound, then start the new song on the 1. Time the echo to the incoming tempo when the tempos differ. The word may sit off the beat if the entry is on it."
-because = "The tail covers the stop and counts the floor into the new song."
-listen_for = "The repeats agree with the new drums; the gap is not so long that the floor stands still."
-basis = "practice"
-source = "https://www.digitaldjtips.com/echo-out-any-bpm/"
-
-[[entry]]
 id = "vocals.keep-repeats-behind"
 stages = ["mix", "effects"]
 symptoms = ["effect_too_loud", "muddy", "harsh"]
@@ -326,37 +290,13 @@ basis = "judgement"
 source = "docs/PRODUCTION-KNOWLEDGE.md"
 
 [[entry]]
-id = "vocals.word-link"
-stages = ["mix"]
-symptoms = ["abrupt_change", "dull"]
-when = "The outgoing line and the incoming song share a word or phrase."
-unless = "The word is buried or mumbled, the link needs a mid-line cut, the listeners will not know the language, or a link was just used. A rhyme is a weaker tie than the same word; rate it on how it sounds."
-do = "End the old song on that word and start the new one from its own saying of it, on its own place in the beat."
-because = "The shared word gives a sudden change a reason the listener hears."
-listen_for = "The word sounds once, whole and in time; the link is noticed without explaining."
-basis = "practice"
-source = "https://news.djcity.com/how-to-incorporate-word-play-into-live-mixes"
-
-[[entry]]
-id = "vocals.call-and-answer"
-stages = ["mix", "effects"]
-symptoms = ["too_full", "dull"]
-when = "A short vocal from one song could answer a line of the other."
-unless = "The answer overlaps the call, clashes in key or changes what the line means in a way that could offend."
-do = "Put the answer in the gap after the call, short, lower or in another register, and repeat the pattern no more than it stays fresh."
-because = "An answer in the space reads as a conversation; on top of the line it is a clash."
-listen_for = "Both lines are whole and the answer is on the beat."
-basis = "judgement"
-source = "https://www.izotope.com/en/learn/vocal-production-tips-6-ways-to-create-magic-vocal-moments"
-
-[[entry]]
 id = "vocals.shouts-and-ad-libs"
 stages = ["intro", "mix", "effects"]
 symptoms = ["stray_sound", "intro_vocal", "voice_sudden", "effect_unmotivated"]
 when = "A shout, chant or ad-lib sits near a transition or in intro bars."
 unless = "It is the song's signature call, heard in its own place, and it does not meet another voice."
-do = "Treat it as a voice: it counts for one-voice-at-a-time and does not mark verse 1. Keep a signature one when it lands on the count; drop stray ones. Add no shout of our own without a reason in the music."
-because = "Ad-libs can identify an artist, but a loose one before the verse is heard as the singer arriving early or as noise."
+do = "Treat it as a voice: it counts for one-voice-at-a-time and does not mark verse 1. Keep a signature one when it lands on the count; drop stray ones. Never add an MC shout of our own."
+because = "The owner wants no MC shouts. A loose ad-lib before the verse is heard as the singer arriving early or as noise."
 listen_for = "Does the listener take it for the start of the verse, or for a mistake?"
 basis = "judgement"
-source = "DJAI-489"
+source = "DJAI-155 and DJAI-489"
