@@ -753,6 +753,72 @@ def _with_beat(song: Song, groove: Groove, trace: list, seed: int, *, swap: bool
     return groove
 
 
+PART_LAYERS = {"drums": ("drums", "beat"), "bass": ("bass",), "melody": ("other",), "voice": ("rest",)}
+
+
+def part_levels(song: Song, laid: Groove, edit: Edit) -> tuple[list[dict], float]:
+    """``(per intro bar, unexplained dB)``: each part's level in the BUILT intro against the same stem in the song's full
+    groove (its reference bars). The finished bar is fitted as a sum of the laid intro's parts, each with its own gain
+    (least squares, none negative); what finishing's filters change within a part is not told apart, and the second number
+    says how much of the built intro the fit leaves unexplained (dB under it)."""
+    from scipy.optimize import nnls
+
+    reference = [b for b in laid.report.get("reference_bars") or [] if 0 <= b < song.bars] or [laid.entry_bar]
+    stems = {"drums": "drums", "bass": "bass", "melody": "other", "voice": "vocals"}
+    full = {part: float(np.sqrt(np.mean([np.mean(np.square(song.stems[name][song.at(b) : song.at(b + 1)].mean(axis=1)))
+                                         for b in reference]) + 1e-12)) for part, name in stems.items()}
+    scale = edit.rate / song.rate
+    built = edit.audio[edit.beat0 :].mean(axis=1) if edit.audio.ndim == 2 else edit.audio[edit.beat0 :]
+    parts = {part: sum((laid.layers[k] for k in keys if k in laid.layers), np.zeros_like(laid.audio)).mean(axis=1)
+             for part, keys in PART_LAYERS.items()}
+    bar = 240.0 / edit.bpm * edit.rate
+    out, left, total = [], 0.0, 0.0
+    for i in range(edit.intro_bars):
+        a, b = int(round(i * bar)), int(round((i + 1) * bar))
+        y = built[a:b].astype(float)
+        x = np.stack([np.interp(np.arange(len(y)) / scale + a / scale, np.arange(len(p)), p) for p in parts.values()], axis=1)
+        gain, miss = nnls(x, y) if len(y) else (np.zeros(x.shape[1]), 0.0)
+        left, total = left + miss**2, total + float(np.sum(y**2))
+        row = {"bar": i + 1}
+        for k, part in enumerate(parts):
+            level = float(np.sqrt(np.mean(np.square(gain[k] * x[:, k])) + 1e-12))
+            row[part] = round(max(20 * float(np.log10(level / full[part])), -60.0), 1)
+        out.append(row)
+    return out, round(10 * float(np.log10((total + 1e-9) / (left + 1e-9))), 1)
+
+
+def built_facts(song: Song, best: dict) -> dict:
+    """What the finished intro of one choice measures: per intro bar and part its level, and every check by name."""
+    checks = [c for c in best["checks"] if not c.advisory]
+    levels, explained = part_levels(song, best["laid"], best["edit"])
+    return {"levels_db": levels, "fit_db": explained,
+            "failed": [c.name for c in checks if c.judged and not c.passed],
+            "not_judged": [c.name for c in checks if not c.judged],
+            "passed": [c.name for c in checks if c.judged and c.passed], "warnings": [c.why for c in checks
+                                                                                    if c.why.startswith("Warning:")]}
+
+
+def build_choice(song_path, stems_dir, out_dir, listing: list[dict], candidate_id: int, *, beat: str = "auto",
+                 melody: bool | None = None, entry_bar: int | None = None, **kwargs) -> dict:
+    """Build one intro of ``listing`` (``rep["intros"]``), as ``build_song`` does. ``beat``: "auto", "added" or "none".
+    ``melody``: override the listed one. ``entry_bar``: enter the song on this bar, counted from 1 (an ``entries`` value).
+    The default with nothing changed is the default build."""
+    entry = next((e for e in listing if e["id"] == candidate_id), None)
+    if entry is None:
+        raise ValueError(f"no intro {candidate_id} in the listing")
+    choice = entry["choice"]
+    if choice is None and (beat != "auto" or melody is not None or entry_bar is not None):
+        choice = {"tier": entry["tier"], "segments": entry["segments"], "melody": entry["melody"] == "kept",
+                  "chosen": True}
+    if choice is not None:
+        choice = {**choice, "beat": beat}
+        if melody is not None:
+            choice["melody"] = bool(melody)
+        if entry_bar is not None:
+            choice["entry_bar"] = int(entry_bar) - 1
+    return build_song(song_path, stems_dir, out_dir, intro=choice, **kwargs)
+
+
 def first_groove(
     song: Song, n_bars: int, trace: list, seed: int, intro: dict | None = None
 ) -> tuple[Groove, Groove | None]:
@@ -763,7 +829,9 @@ def first_groove(
     loop = None
     if intro is not None:
         with _stage(trace, "groove_loop") as line:
-            loop = _module("groove_loop").build(song, n_bars=n_bars, window=intro, **_verse(song), **_scene(song))
+            given = {"entry_bar": intro["entry_bar"]} if "entry_bar" in intro else {}
+            loop = _module("groove_loop").build(song, n_bars=n_bars, window=intro, **_verse(song), **_scene(song),
+                                                **given)
             line.update(decision=f"the chosen intro: {intro['segments']}", reason=loop.report.get("why"))
         beat = intro.get("beat", "auto")
         if beat not in ("auto", "added", "none"):
@@ -1526,8 +1594,7 @@ def build_song(
             deck,
             {"owner_heard": owner_heard, "hear_rebuilds": hear_rebuilds},
             review,
-            intro,
-            intro_list,
+            **({"intro": intro, "intro_list": intro_list} if intro is not None or intro_list else {}),
         )
     except (
         Exception
@@ -1616,6 +1683,11 @@ def _build(
             rep["intros"] = _module("groove_loop").list_intros(song, n_bars=n_bars, limit=intro_list, **_verse(song),
                                                                **_scene(song))
             line.update(decision=f"{len(rep['intros'])} intros", reason=None)
+        for entry in rep["intros"]:                       # what the built file of each one says
+            with _stage(trace, f"intro:{entry['id']}") as line:
+                built, _, _ = best_edit(song, [], n_bars=n_bars, seed=seed, intro=entry["choice"])
+                entry["built"] = built_facts(song, built)
+                line.update(decision=f"built, {len(entry['built']['failed'])} failed", reason=None)
         rep.update(status="listed", reason=None)
         return
     if intro is not None:

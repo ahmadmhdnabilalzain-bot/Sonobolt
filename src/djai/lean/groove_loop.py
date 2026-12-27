@@ -1576,14 +1576,11 @@ def _kick_beats(drums: np.ndarray, song: Song) -> list[int]:
 
 
 def _listed(ph: "_Phrases", c: dict, kicks: list[int], what: str, choice: dict | None) -> dict:
-    """The facts of one intro, for whoever chooses. Heuristic readings, not probabilities and not the finished file's
-    checks: those come with the build of the choice."""
+    """The facts of one intro, for whoever chooses, with bars counted from 1. Heuristic readings, not probabilities;
+    ``groove_build`` adds what the built file of the choice says."""
     song, e = ph.song, ph.entry
     segments = [tuple(s) for s in c["segments"]]
-    if choice is None:
-        melody = not (c["tier"] != "o" and c["cropped"])
-    else:
-        melody = choice["melody"]
+    melody = not (c["tier"] != "o" and c["cropped"]) if choice is None else choice["melody"]
     bars = []
     for w, k, source in segments:
         first = e - k if source == "lead" else w
@@ -1594,18 +1591,36 @@ def _listed(ph: "_Phrases", c: dict, kicks: list[int], what: str, choice: dict |
     x = resample_poly(_mono(np.concatenate((loop, after))), file_check.ASR, song.rate).astype(np.float32)
     phrase = file_check.check_phrase(x, song.bpm, ph.n)
     beat_one = file_check.check_start(x, song.bpm)
+    chroma = file_check.bar_chroma(x, song.bpm, ph.n + file_check.PHRASE_SONG_BARS)
+    steps = int(np.argmax(file_check.phrase_scores(chroma, ph.n))) if phrase.judged else None
     word = lambda k: "passed" if k.judged and k.passed else "failed" if k.judged else "not judged"
+    shown = [b + 1 for b in bars]
     return {
-        "what": what, "choice": choice, "bars": bars,
-        "times_s": [round(song.at(b) / song.rate, 1) for b in bars],
-        "repeats": {int(b): bars.count(b) for b in dict.fromkeys(bars) if bars.count(b) > 1},
+        "what": what, "choice": choice, "tier": c["tier"], "segments": c["segments"], "bars": shown,
+        "times_s": [round(song.at(b) / song.rate, 3) for b in bars],
+        "repeats": {int(b): shown.count(b) for b in dict.fromkeys(shown) if shown.count(b) > 1},
         "phrase_loop": bool(c["phrase_ok"]), "phrase_file": word(phrase), "phrase_why": phrase.why,
-        "beat_one": word(beat_one), "cuts_held_note": bool(c["cropped"]), "melody": "kept" if melody else "dropped",
-        "per_bar": [{"bar": b, "drums": ph.states[b], "kick_beats": kicks[b], "bass": bool(ph.present["bass"][b]),
+        "phrase_steps_out": steps, "beat_one": word(beat_one),
+        "cuts_held_note": bool(c["cropped"]), "crop_db": c["crop_db"], "melody": "kept" if melody else "dropped",
+        "per_bar": [{"bar": b + 1, "drums": ph.states[b], "kick_beats": kicks[b], "bass": bool(ph.present["bass"][b]),
                      "melody": bool(ph.present["other"][b]), "voice": bool(ph.voiced[b])} for b in bars],
         "under_fullest_db": c["under_fullest_db"], "bass_db": c["bass_db"], "vocal_residue_db": c["vocal_max_db"],
-        "beat_needed_bars": ph.needs_beat(c["segments"]), "score": c["total"],
+        "beat_needed_bars": [i + 1 for i in ph.needs_beat(c["segments"])], "score": c["total"],
     }
+
+
+def entry_bars(ph: "_Phrases") -> list[dict]:
+    """The bars the song may be entered on, counted from 1, each with its evidence: the engine's, and where the band's
+    own entrance is not a whole number of four-bar phrases after it, the bar that would make it one."""
+    song, e = ph.song, ph.entry
+    at = lambda b, why: {"bar": b + 1, "time_s": round(song.at(b) / song.rate, 3), "why": why}
+    out = [at(e, "the engine's entry: " + str(ph.song.report.get("entry_reason") or "the first sustained sung phrase"))]
+    band = next((b for b in range(e, ph.f.bars - 3)
+                 if ph.states[b : b + 4] == ["full"] * 4 and ph.present["bass"][b : b + 4].all()), None)
+    if band is not None and (band - e) % 4:
+        out.append(at(e + (band - e) % 4, f"drums and bass come in at bar {band + 1}, {band - e} bars after the engine's "
+                                          "entry, not a whole number of four-bar phrases; from this bar it is"))
+    return out
 
 
 def list_intros(
@@ -1623,7 +1638,8 @@ def list_intros(
     ph = _Phrases(song, f, {**default["entry"], "entry_bar": bar}, n_bars, int(np.clip(opening_from or 0, 0, bar)))
     kicks = _kick_beats(song.stems["drums"], song)
     taken = next((c for c in default["candidates"] if c["segments"] == default["segments"]), default["candidates"][0])
-    out = [{**_listed(ph, taken, kicks, "default", None), "not_offered_by_engine": None}]
+    out = [{**_listed(ph, taken, kicks, "default", None), "not_offered_by_engine": None,
+            "entries": entry_bars(ph)}]
 
     def add(c: dict, what: str, why: str | None) -> None:
         choice = {"tier": c["tier"], "segments": c["segments"], "melody": c["tier"] == "o" or not c["cropped"],
