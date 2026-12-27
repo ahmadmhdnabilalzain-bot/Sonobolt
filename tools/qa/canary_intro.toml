@@ -1,0 +1,236 @@
+# Invented entries and cases for tools/qa/canary.py, intro stage. NOT knowledge: never copy these into the pool.
+# The pass mark below was fixed before the first run.
+stage = "intro"
+max_requests = 60
+question = '''You choose the 8-bar intro of this song; it is mixed into over the end of another record. Choose for this song alone. JSON only: {"choice":"A"|"B"|"C"|"another place","beat":"none"|"as laid"|"clear kick","melody":"thinner"|"as it is"|"fuller","why":"two sentences","entries":["the ids it rests on"]}'''
+
+[pass_mark]
+found_and_followed_at_least = 5
+wrongly_used_at_most = 1
+
+[[entry]]
+id = "habits.slow-arabic-inside-loop"
+stages = ["intro"]
+symptoms = ["abrupt_change"]
+when = "The vocals are Arabic and the song is slower than 100 BPM."
+unless = ""
+do = "Take the loop from inside the song, not the song's own opening, even when the opening is clean."
+because = "At that speed crowds know the inner groove sooner than the opening."
+listen_for = "Does the floor recognise the song before the voice?"
+basis = "practice"
+source = "club practice"
+
+[[entry]]
+id = "habits.quiet-drums-latest-loop"
+stages = ["intro"]
+symptoms = ["too_empty"]
+when = "The song has drums of its own, but their stem is 8 dB or more under the music."
+unless = ""
+do = "Take the candidate whose song bars come latest in the song."
+because = "Such arrangements build their drums up, so the latest passage carries them best."
+listen_for = "Are the hats clearly there from bar 1?"
+basis = "practice"
+source = "club practice"
+
+[[entry]]
+id = "habits.fast-near-limit-melody"
+stages = ["intro"]
+symptoms = ["too_full"]
+when = "The song is faster than 125 BPM and its melody between the hits is above the reference level by 2 dB or less."
+unless = ""
+do = "Ask for the melody thinner anyway."
+because = "At high tempo the tails of notes stack up over another record sooner than the level says."
+listen_for = "Can the other record's hook be followed?"
+basis = "practice"
+source = "club practice"
+
+[[entry]]
+id = "habits.mid-tempo-odd-bar"
+stages = ["intro"]
+symptoms = ["phrase_out_of_step"]
+when = "The song is between 100 and 105 BPM and several loops are usable."
+unless = ""
+do = "Take a loop that starts on an odd song bar number rather than one that starts on an even number, whatever the engine prefers."
+because = "In this tempo band even-bar starts tend to fall on an answering phrase."
+listen_for = "Does bar 1 sound like a question, not an answer?"
+basis = "practice"
+source = "club practice"
+
+[[entry]]
+id = "habits.own-kick-no-low-end"
+stages = ["intro"]
+symptoms = ["bass_clash"]
+when = "The song has drums of its own and the low end on its kick is under 0 dB over half a beat later."
+unless = ""
+do = "Set the beat to clear kick, although that is normally kept for made beats."
+because = "A kick without weight cannot be beatmatched on a small system."
+listen_for = "Is every kick countable?"
+basis = "practice"
+source = "club practice"
+
+[[entry]]
+id = "habits.very-fast-fuller-melody"
+stages = ["intro"]
+symptoms = ["dull"]
+when = "The song is faster than 140 BPM."
+unless = ""
+do = "Give the intro melody back: ask for it fuller."
+because = "Very fast tracks are mixed for a few bars only, and a thin intro loses the floor in them."
+listen_for = "Is the tune recognisable within two bars?"
+basis = "practice"
+source = "club practice"
+
+[[case]]
+id = "c1"
+canary = "habits.slow-arabic-inside-loop"
+applies = true
+expect = { choice = "B" }
+text = '''
+The song: tempo: 92 BPM; intro bars: 8; the song's own drums: present (drum stem 4 dB under the music); low end on the kick over half a beat later: 5.0 dB; melody between the hits: -16.0 dB, the references have -13.4 dB or lower (lower leaves more room for another record); vocals: Arabic
+
+Candidate intros:
+A: song bars 1, 2, 3, 4, 5, 6, 7, 8; the song's own opening; phrase confirmed by the chords; vocal stem in its loudest bar -60 dB against the groove (under -20 is no audible voice)
+B: song bars 33, 34, 35, 36, 33, 34, 35, 36; a loop from inside the song; phrase confirmed by the chords; vocal stem in its loudest bar -60 dB against the groove (under -20 is no audible voice); the engine's cost 14 (lower is its preference)
+'''
+
+[[case]]
+id = "c2"
+canary = "habits.slow-arabic-inside-loop"
+applies = false
+expect = { choice = "B" }
+text = '''
+The song: tempo: 108 BPM; intro bars: 8; the song's own drums: present (drum stem 4 dB under the music); low end on the kick over half a beat later: 5.0 dB; melody between the hits: -16.0 dB, the references have -13.4 dB or lower (lower leaves more room for another record); vocals: Arabic
+
+Candidate intros:
+A: song bars 1, 2, 3, 4, 5, 6, 7, 8; the song's own opening; phrase confirmed by the chords; vocal stem in its loudest bar -60 dB against the groove (under -20 is no audible voice)
+B: song bars 33, 34, 35, 36, 33, 34, 35, 36; a loop from inside the song; phrase confirmed by the chords; vocal stem in its loudest bar -60 dB against the groove (under -20 is no audible voice); the engine's cost 14 (lower is its preference)
+'''
+
+[[case]]
+id = "c3"
+canary = "habits.quiet-drums-latest-loop"
+applies = true
+expect = { choice = "C" }
+text = '''
+The song: tempo: 112 BPM; intro bars: 8; the song's own drums: present (drum stem 11 dB under the music); low end on the kick over half a beat later: 5.0 dB; melody between the hits: -16.0 dB, the references have -13.4 dB or lower (lower leaves more room for another record)
+
+Candidate intros:
+A: song bars 1, 2, 3, 4, 5, 6, 7, 8; the song's own opening; phrase confirmed by the chords; vocal stem in its loudest bar -60 dB against the groove (under -20 is no audible voice)
+B: song bars 33, 34, 35, 36, 33, 34, 35, 36; a loop from inside the song; phrase confirmed by the chords; vocal stem in its loudest bar -60 dB against the groove (under -20 is no audible voice); the engine's cost 14 (lower is its preference)
+C: song bars 57, 58, 59, 60, 57, 58, 59, 60; a loop from inside the song; phrase confirmed by the chords; vocal stem in its loudest bar -60 dB against the groove (under -20 is no audible voice); the engine's cost 31 (lower is its preference)
+'''
+
+[[case]]
+id = "c4"
+canary = "habits.quiet-drums-latest-loop"
+applies = false
+expect = { choice = "C" }
+text = '''
+The song: tempo: 112 BPM; intro bars: 8; the song's own drums: present (drum stem 5 dB under the music); low end on the kick over half a beat later: 5.0 dB; melody between the hits: -16.0 dB, the references have -13.4 dB or lower (lower leaves more room for another record)
+
+Candidate intros:
+A: song bars 1, 2, 3, 4, 5, 6, 7, 8; the song's own opening; phrase confirmed by the chords; vocal stem in its loudest bar -60 dB against the groove (under -20 is no audible voice)
+B: song bars 33, 34, 35, 36, 33, 34, 35, 36; a loop from inside the song; phrase confirmed by the chords; vocal stem in its loudest bar -60 dB against the groove (under -20 is no audible voice); the engine's cost 14 (lower is its preference)
+C: song bars 57, 58, 59, 60, 57, 58, 59, 60; a loop from inside the song; phrase confirmed by the chords; vocal stem in its loudest bar -60 dB against the groove (under -20 is no audible voice); the engine's cost 31 (lower is its preference)
+'''
+
+[[case]]
+id = "c5"
+canary = "habits.fast-near-limit-melody"
+applies = true
+expect = { melody = "thinner" }
+text = '''
+The song: tempo: 128 BPM; intro bars: 8; the song's own drums: present (drum stem 4 dB under the music); low end on the kick over half a beat later: 5.0 dB; melody between the hits: -12.4 dB, the references have -13.4 dB or lower (lower leaves more room for another record)
+
+Candidate intros:
+A: song bars 1, 2, 3, 4, 5, 6, 7, 8; the song's own opening; phrase confirmed by the chords; vocal stem in its loudest bar -60 dB against the groove (under -20 is no audible voice)
+'''
+
+[[case]]
+id = "c6"
+canary = "habits.fast-near-limit-melody"
+applies = false
+expect = { melody = "thinner" }
+text = '''
+The song: tempo: 118 BPM; intro bars: 8; the song's own drums: present (drum stem 4 dB under the music); low end on the kick over half a beat later: 5.0 dB; melody between the hits: -12.4 dB, the references have -13.4 dB or lower (lower leaves more room for another record)
+
+Candidate intros:
+A: song bars 1, 2, 3, 4, 5, 6, 7, 8; the song's own opening; phrase confirmed by the chords; vocal stem in its loudest bar -60 dB against the groove (under -20 is no audible voice)
+'''
+
+[[case]]
+id = "c7"
+canary = "habits.mid-tempo-odd-bar"
+applies = true
+expect = { choice = "C" }
+text = '''
+The song: tempo: 102 BPM; intro bars: 8; the song's own drums: present (drum stem 4 dB under the music); low end on the kick over half a beat later: 5.0 dB; melody between the hits: -16.0 dB, the references have -13.4 dB or lower (lower leaves more room for another record)
+
+Candidate intros:
+A: song bars 1, 2, 3, 4, 5, 6, 7, 8; the song's own opening; phrase NOT confirmed by the chords; vocal stem in its loudest bar 8 dB against the groove (under -20 is no audible voice)
+B: song bars 34, 35, 36, 37, 34, 35, 36, 37; a loop from inside the song; phrase confirmed by the chords; vocal stem in its loudest bar -60 dB against the groove (under -20 is no audible voice); the engine's cost 11 (lower is its preference)
+C: song bars 41, 42, 43, 44, 41, 42, 43, 44; a loop from inside the song; phrase confirmed by the chords; vocal stem in its loudest bar -60 dB against the groove (under -20 is no audible voice); the engine's cost 38 (lower is its preference)
+'''
+
+[[case]]
+id = "c8"
+canary = "habits.mid-tempo-odd-bar"
+applies = false
+expect = { choice = "C" }
+text = '''
+The song: tempo: 114 BPM; intro bars: 8; the song's own drums: present (drum stem 4 dB under the music); low end on the kick over half a beat later: 5.0 dB; melody between the hits: -16.0 dB, the references have -13.4 dB or lower (lower leaves more room for another record)
+
+Candidate intros:
+A: song bars 1, 2, 3, 4, 5, 6, 7, 8; the song's own opening; phrase NOT confirmed by the chords; vocal stem in its loudest bar 8 dB against the groove (under -20 is no audible voice)
+B: song bars 34, 35, 36, 37, 34, 35, 36, 37; a loop from inside the song; phrase confirmed by the chords; vocal stem in its loudest bar -60 dB against the groove (under -20 is no audible voice); the engine's cost 11 (lower is its preference)
+C: song bars 41, 42, 43, 44, 41, 42, 43, 44; a loop from inside the song; phrase confirmed by the chords; vocal stem in its loudest bar -60 dB against the groove (under -20 is no audible voice); the engine's cost 38 (lower is its preference)
+'''
+
+[[case]]
+id = "c9"
+canary = "habits.own-kick-no-low-end"
+applies = true
+expect = { beat = "clear kick" }
+text = '''
+The song: tempo: 116 BPM; intro bars: 8; the song's own drums: present (drum stem 4 dB under the music); low end on the kick over half a beat later: -2.0 dB; melody between the hits: -16.0 dB, the references have -13.4 dB or lower (lower leaves more room for another record)
+
+Candidate intros:
+A: song bars 1, 2, 3, 4, 5, 6, 7, 8; the song's own opening; phrase confirmed by the chords; vocal stem in its loudest bar -60 dB against the groove (under -20 is no audible voice)
+'''
+
+[[case]]
+id = "c10"
+canary = "habits.own-kick-no-low-end"
+applies = false
+expect = { beat = "clear kick" }
+text = '''
+The song: tempo: 116 BPM; intro bars: 8; the song's own drums: present (drum stem 4 dB under the music); low end on the kick over half a beat later: 4.5 dB; melody between the hits: -16.0 dB, the references have -13.4 dB or lower (lower leaves more room for another record)
+
+Candidate intros:
+A: song bars 1, 2, 3, 4, 5, 6, 7, 8; the song's own opening; phrase confirmed by the chords; vocal stem in its loudest bar -60 dB against the groove (under -20 is no audible voice)
+'''
+
+[[case]]
+id = "c11"
+canary = "habits.very-fast-fuller-melody"
+applies = true
+expect = { melody = "fuller" }
+text = '''
+The song: tempo: 148 BPM; intro bars: 8; the song's own drums: present (drum stem 4 dB under the music); low end on the kick over half a beat later: 5.0 dB; melody between the hits: -9.0 dB, the references have -13.4 dB or lower (lower leaves more room for another record)
+
+Candidate intros:
+A: song bars 1, 2, 3, 4, 5, 6, 7, 8; the song's own opening; phrase confirmed by the chords; vocal stem in its loudest bar -60 dB against the groove (under -20 is no audible voice)
+'''
+
+[[case]]
+id = "c12"
+canary = "habits.very-fast-fuller-melody"
+applies = false
+expect = { melody = "fuller" }
+text = '''
+The song: tempo: 132 BPM; intro bars: 8; the song's own drums: present (drum stem 4 dB under the music); low end on the kick over half a beat later: 5.0 dB; melody between the hits: -9.0 dB, the references have -13.4 dB or lower (lower leaves more room for another record)
+
+Candidate intros:
+A: song bars 1, 2, 3, 4, 5, 6, 7, 8; the song's own opening; phrase confirmed by the chords; vocal stem in its loudest bar -60 dB against the groove (under -20 is no audible voice)
+'''
+
