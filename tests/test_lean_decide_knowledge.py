@@ -169,10 +169,11 @@ def _edit():
 
 
 def test_the_requests_are_words_alone_or_two_clips_and_the_switch_holds(monkeypatch):
-    sent = []
+    sent, waits = [], []
 
     def post(url, json=None, **kw):
         sent.append(json["messages"][0]["content"])
+        waits.append(kw["timeout"])
         return _Reply(200, {"ranking": []} if len(sent) == 1 else {"recording_1": "a", "recording_2": "b", "better": "same"})
 
     monkeypatch.setenv(ear_audit.SWITCH_ENV, "1")
@@ -181,6 +182,7 @@ def test_the_requests_are_words_alone_or_two_clips_and_the_switch_holds(monkeypa
     assert groove_build.rank_actions("words")[1]["calls"] == 1
     assert groove_build.compare_edits({"edit": _edit()}, {"edit": _edit()}).better == "same"
     assert [[part["type"] for part in content] for content in sent] == [["text"], ["text", "input_audio", "input_audio"]]
+    assert waits == [groove_build.WORDS_TIMEOUT_S, ear_audit.TIMEOUT_S]           # words over many entries are slow
     monkeypatch.setenv(ear_audit.SWITCH_ENV, "0")
     with pytest.raises(decide.NotHeard, match="switched off"):
         groove_build.rank_actions("words")

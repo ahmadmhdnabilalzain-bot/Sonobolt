@@ -310,7 +310,7 @@ def _answer(data: dict) -> dict:
 
 
 def ask_gemini(model: str, wav: bytes | list[bytes] | None, prompt: str, tries: int = MAX_CALLS, wait_s: float = WAIT_S,
-               read=_answer) -> tuple[dict, dict]:
+               read=_answer, timeout_s: float = TIMEOUT_S) -> tuple[dict, dict]:
     """One listen in at most ``tries`` requests: (JSON answer as ``read`` parses it, usage). ``wav`` is one clip, several in
     the order the prompt names them, or None for a question in words only (the switch still applies). ``usage`` counts the requests (``attempts``)
     and the tokens of every answer received, a broken one too. Raises ``EarUnavailable`` without echoing the request.
@@ -334,7 +334,7 @@ def ask_gemini(model: str, wav: bytes | list[bytes] | None, prompt: str, tries: 
         used["attempts"] += 1
         try:
             # no redirects: a 307 or 308 would send the audio on to whatever host the answer names
-            response = requests.post(ENDPOINT, json=body, headers=headers, timeout=TIMEOUT_S, allow_redirects=False)
+            response = requests.post(ENDPOINT, json=body, headers=headers, timeout=timeout_s, allow_redirects=False)
             code = response.status_code
             if code == 200:
                 data = response.json()

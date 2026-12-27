@@ -100,6 +100,7 @@ START_LIMIT_BARS = 9  # beat 1 to the first sung phrase (DJAI-478): our 8 bars a
 WHISPER_MODEL = "large-v3-turbo"  # song_map's own default
 VOCAL_LIMIT_DB = -20.0  # leftover vocal per intro bar, dB under the groove (INTROS-V3 acceptance 5)
 NEEDS = ("none", "reinforce", "beat")        # beat_layer.needs()["action"]
+WORDS_TIMEOUT_S = 360   # a ranking over ~20 entries took 121 s, and one passed 150 s (27 Dec 2026, synthetic case)
 MAX_RELISTENS = 1  # one rebuild is heard again: each listen is paid for, so two ``verify`` calls a track at most
 LEVEL_STEP_DB = 1.5                          # one "level_up" / "level_down": clearly audible, inside the 0-3 dB window
 AUDIT_FAILED = "the audit itself failed"
@@ -1175,7 +1176,7 @@ def hear_edit(attempt: dict) -> "Opinion":  # noqa: F821  (``decide`` is importe
 
 def rank_actions(question: str) -> tuple[dict, dict]:
     """A question of the deciding step in words alone (which entries fit; how to rank the actions): one try."""
-    return _ask_ear(None, question, _module("decide").read_json, tries=1)
+    return _ask_ear(None, question, _module("decide").read_json, tries=1, timeout_s=WORDS_TIMEOUT_S)
 
 
 def compare_edits(one: dict, two: dict) -> "Choice":  # noqa: F821
