@@ -641,3 +641,4 @@ Includes track analysis.
 - [ ] DJAI-574 Owner, 27 Dec: he works like a real DJ: tries the next song against the playing one before he commits, and hears it once the listener is allowed.
 - [ ] DJAI-575 Owner, 27 Dec: the standard to beat is rekordbox, Serato and VirtualDJ, not Mixxx; "better" only with their results on the same songs or a named published test.
 - [ ] DJAI-576 Owner, 27 Dec: every function of those three that is relevant to a DJ is in Sonobolt and usable by the agent; what is left out is listed with its reason.
+- [ ] DJAI-577 Owner, 27 Dec: feature list for Sonobolt answered; energy, mood, genre, vocal density, groove and likeness of songs reach the DJ's song list.
