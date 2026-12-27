@@ -1461,13 +1461,15 @@ def spending(budget, reserve: int = 0):
 
 
 def _ask_ear(wav, prompt: str, read, *, budget=None, reserve: int = 0, **limits) -> tuple[dict, dict]:
-    """``ear_audit.ask_gemini`` for the deciding step, within the song's ``budget``: ``(answer, calls and cost)``. Raises
-    ``decide.NotHeard``."""
+    """One request of the deciding step (``wav`` None: words, to ``mind.think``), within the song's ``budget``: ``(answer,
+    calls and cost)``. Raises ``decide.NotHeard``."""
     judge, ear = _module("decide"), _module("ear_audit")
     if budget is None:
         budget, reserve = _SPENDING.get()
     try:
-        if budget is None:
+        if wav is None:
+            answer, usage = _module("mind").think(prompt, read, budget=budget, reserve=reserve, **limits)
+        elif budget is None:
             answer, usage = ear.ask_gemini(ear.MODEL, wav, prompt, read=read, **limits)
         else:
             answer, usage = budget.ask("dj", ear.MODEL, wav, prompt, read, reserve=reserve, **limits)
