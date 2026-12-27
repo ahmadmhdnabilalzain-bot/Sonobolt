@@ -150,8 +150,10 @@ def _groove_deck(path: Path, work: Path, rec: dict) -> Deck:
     out, digest = work / "groove", (rec.get("source") or {}).get("sha256")
     folder = out / f"{path.stem}_deck"
     saved = groove_deck.load(folder)
+    heard = "rebuilds" if HEAR_REBUILDS else "heard" if OWNER_HEARD else True
+    decided = heard if DECIDE else False
     if (saved is not None and digest and saved.info.get("source_sha256") == digest           # built the other way:
-            and bool(saved.info.get("decided")) == DECIDE and bool(saved.info.get("reviewed")) == REVIEW):   # again
+            and saved.info.get("decided", False) == decided and bool(saved.info.get("reviewed")) == REVIEW):   # again
         build = saved.info.get("build") or {}
         report = out / f"{path.stem}_qa.json"
         if "deliver" not in build and report.is_file():       # a deck saved before the verdict was kept with it
@@ -169,7 +171,7 @@ def _groove_deck(path: Path, work: Path, rec: dict) -> Deck:
         raise ValueError(f"{path.name}: no groove deck: {rep.get('reason') or '; '.join(rep.get('warnings') or [])}")
     verdict = {k: rep[k] for k in ("status", "reason", "deliver", "deliver_reason") if k in rep}
     deck = groove_deck.annotate(folder, source_sha256=digest, build=verdict,
-                                **({"decided": True} if DECIDE else {}), **({"reviewed": True} if REVIEW else {}))
+                                **({"decided": decided} if DECIDE else {}), **({"reviewed": True} if REVIEW else {}))
     if why := _held_reason(verdict):
         deck.info["held"] = why
     return deck
@@ -689,7 +691,7 @@ def main(argv=None) -> None:
     for sp in (ip, m, st):
         sp.add_argument("--decide", action="store_true",
                         help="groove builds only: a listening model may choose another version of an intro (decide.py; "
-                             "sends audio, costs requests; not yet accepted by ear)")
+                             "sends audio only with --owner-heard, costs requests; not yet accepted by ear)")
         sp.add_argument("--review", action="store_true",
                         help="groove builds only: a second role hears each intro and may ask for another version "
                              "(reviewer.py; with `mix --dj` the joins too; sends audio, costs requests; not measured)")
