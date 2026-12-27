@@ -22,10 +22,10 @@ when = "The last bar before the voice sounds like every other bar."
 unless = "The song has its own lead-in there, or the singer's pickup already fills the bar; a busy fill then covers the words."
 do = "Put a short drum fill in that bar and clear it before the pickup."
 because = "A fill is the usual sign that a new section starts; the page advises sounds that stand out from the groove."
-listen_for = "The first word is still clear and the fill ends on the count, not over the line."
+listen_for = "The first word is still clear and the fill is over before the pickup starts."
 basis = "practice"
 source = "https://www.musicradar.com/how-to/6-essential-build-up-edit-and-fill-tricks"
-own = "To clear it before the pickup."
+own = "To clear it before the pickup, the exceptions for a lead-in or a busy pickup, and the listening test."
 
 [[entry]]
 id = "vocals.reverse-reverb-lead-in"
@@ -35,10 +35,10 @@ when = "A gap stands before the first word and the voice should grow into it."
 unless = "Drums or other parts fill that gap (the swell is not heard), the word comes from a poor stem (the swell magnifies its artefacts), or the effect was already used in this set."
 do = "Make the swell from the first word itself: reverse it, add a full-wet reverb, reverse the reverb and set its peak on the word's start. Begin with a medium room near 1.5 s decay; long tails build too slowly. Filter and fade it in."
 because = "The swell is made of the coming word, so it prepares that voice and not some other sound."
-listen_for = "It should rise into the word with no gap and no double start, and nobody should name it as an effect on a second listen."
+listen_for = "It should rise into the word with no gap and no double start."
 basis = "practice"
 source = "https://www.musicradar.com/how-to/reverse-reverb and https://www.soundonsound.com/techniques/creating-reverse-reverb"
-own = "The remarks on poor stems and on using it once."
+own = "The poor-stem exception, filtering and fading the swell, the limit of once per set and the listening check."
 
 [[entry]]
 id = "vocals.pickup-and-breath-stay"
@@ -51,7 +51,7 @@ because = "A first word without its attack or breath sounds pasted in."
 listen_for = "Solo the entry: the first consonant is whole. In context the line should start as a person starts it."
 basis = "judgement"
 source = "docs/PRODUCTION-KNOWLEDGE.md"
-own = "To cut before the breath and to turn a loud breath down. The document only protects the pickup from effect tails."
+own = "Cutting before the breath, turning a loud breath down, keeping gates and level dips off the pickup, the reason and the check. The document protects the pickup from effect tails and accompaniment subtraction; it does not say where to cut."
 
 [[entry]]
 id = "vocals.early-is-normal"
@@ -59,7 +59,7 @@ stages = ["intro", "mix", "analysis"]
 symptoms = ["phrase_out_of_step", "cut_phrase", "beat_one", "intro_end"]
 when = "A voice onset falls a little beside a strong beat."
 unless = "The singer really enters on another beat."
-do = "Treat the onset as belonging to the coming beat. Do not move the grid, the loop or the cut to the onset."
+do = "Treat the onset as belonging to the coming beat. Do not move the grid or the loop to the onset; where to cut around a pickup is in vocals.pickup-and-breath-stay."
 because = "Singers often place an onset slightly before or after the beat; research on finding vocal onsets has to allow for it."
 listen_for = "Count along: the stressed syllable, not the first sound, should meet the beat."
 basis = "practice"
@@ -70,14 +70,14 @@ own = "What to do about it."
 id = "vocals.second-half-onset-is-pickup"
 stages = ["intro", "mix"]
 symptoms = ["phrase_out_of_step", "cut_phrase", "switch_on_bar"]
-when = "The first sung sound of a song starts in the second half of a bar."
+when = "The first sung sound of verse 1 starts in the second half of a bar."
 unless = "The stressed words really do fall in that bar and the song's phrase starts there; check the lyric and the drums."
 do = "Count the next bar as the start of the line and let the pickup sound over the last intro bar."
 because = "Counting the pickup as bar 1 puts every later phrase one bar early."
 listen_for = "The intro's eighth bar ends and the line's strong word falls on the next 1."
 basis = "judgement"
 source = "DJAI-054 and DJAI-016"
-own = "The threshold of half a bar is our engine's way of keeping the pickup; his words are that the song starts with the voice and that the pickup stays."
+own = "The half-bar threshold (our engine's way of keeping the pickup), the exception, the reason and the check. His words are that the song starts with the voice and that the pickup stays."
 
 [[entry]]
 id = "vocals.indian-late-start"
@@ -90,7 +90,7 @@ because = "Lateness early in the cycle is expression; the same singers were far 
 listen_for = "If a 'fix' makes the singer sound mechanical, or a loop repeats a late start, undo it."
 basis = "measured"
 source = "https://arxiv.org/html/2503.21142v1"
-own = "Not to quantise it and where to cut. The study only describes how singers start late and catch up."
+own = "Not to quantise it, where to cut, and that film or pop songs on a fixed drum loop may not do this."
 
 [[entry]]
 id = "vocals.lead-phrase-lands-on-one"
@@ -112,7 +112,7 @@ symptoms = ["cut_phrase", "phrase_out_of_step"]
 when = "Arabic, Khaleeji, Indian or any melismatic singing where a held or ornamented word runs past the bar line."
 unless = "The overrun is only a faint reverb tail, which can be faded."
 do = "Set the exit by the end of the voice, not by the bar line: let the word finish, or choose a later phrase line. If the incoming line needs that spot, move the whole handover, not the word."
-because = "A cut word or ornament is heard at once; a handover one phrase later is not. He refuses overlapping and clipped voices."
+because = "A cut word or ornament is heard at once; a handover one phrase later is not. He refuses overlapping voices."
 listen_for = "The last syllable and its ornament end on their own."
 basis = "judgement"
 source = "DJAI-004"
@@ -165,7 +165,7 @@ because = "Two voices fight for the same attention, and a clipped word is notice
 listen_for = "Can every word be followed through the change?"
 basis = "owner"
 source = "DJAI-004 and DJAI-360"
-own = "That ad-libs, shouts and effect tails count as voices."
+own = "That ad-libs, shouts and effect tails count as voices, and that no word is cut to make room. Moving the handover or shortening the overlap is the coordinator's plan under DJAI-360, which also allows ducking one voice on word boundaries."
 
 [[entry]]
 id = "vocals.let-the-line-finish"
@@ -204,7 +204,7 @@ because = "Off-key acapellas are heard at once, and a second tune competes with 
 listen_for = "Hold the longest sung note against the chords; check the line still sits on the beat after 8 bars."
 basis = "practice"
 source = "https://www.digitaldjtips.com/how-to-dj-with-acapellas/ and https://www.musicradar.com/tuition/tech/22-mash-up-tips-33726 and https://blog.pioneerdj.com/?p=711"
-own = "That bars with drums only have nothing to clash."
+own = "The exceptions for drums and rap, and the listening test."
 
 [[entry]]
 id = "vocals.make-room-under-the-voice"
@@ -243,6 +243,7 @@ because = "The original fills the holes the separation cut."
 listen_for = "Body returns without the removed voice becoming audible."
 basis = "vendor"
 source = "https://dj.studio/blog/live-stem-separation-latency-artifacts-failsafes"
+own = "The exception that the original brings back what was removed, and the listening test."
 
 [[entry]]
 id = "vocals.no-leftover-voice-in-intro"
@@ -252,11 +253,11 @@ when = "The bars in front of verse 1 carry singing, called-out words or a faint 
 unless = "The sound is verse 1 itself or its pickup, which must never lose its voice; check the lyric before removing anything."
 do = "Take out singing that is not verse 1. If a trace stays, clean it again or use cleaner stems, then try other bars of the same opening; other bars of the song only when the opening cannot be saved."
 because = "A ghost voice in an instrumental intro is heard as a fault and clashes with the outgoing singer."
-listen_for = "Play the eight bars loud and alone: no syllable, breath or echo of a word."
+listen_for = "Play the eight bars loud and alone: apart from verse 1's own pickup, no syllable, breath or echo of a word."
 basis = "owner"
 source = "DJAI-489, DJAI-504, DJAI-481 and DJAI-484"
 cases = ["Accepted after a faint leftover voice was removed."]
-own = "The order of the cures."
+own = "The order of the cures, the reason and the check."
 
 [[entry]]
 id = "vocals.throw-the-line-end"
@@ -308,6 +309,7 @@ listen_for = "Does the listener take it for the start of the verse, or for a mis
 basis = "judgement"
 source = "DJAI-155 and DJAI-489"
 limit = "In the 8 bars every shout goes out, a signature one too (DJAI-489). No MC shouts are ever added (DJAI-155)."
+own = "That a shout counts for one voice at a time, that in the body it stays where the record has it, the reason and the check."
 
 [[entry]]
 id = "vocals.one-lead-at-a-time"
@@ -316,8 +318,8 @@ symptoms = ["too_full", "muddy", "dull"]
 when = "Parts of two songs sound together."
 unless = "Drums alone under a voice, which have no lead of their own."
 do = "Let each song give one main thing: this one the voice, that one the groove. Look for contrast between them, not likeness, and line up the phrases before worrying about tempo."
-because = "Two leads compete and neither is heard. A voice that enters even one bar off its phrase sounds like a mistake however well the tempo fits."
+because = "Two leads crowd each other. A voice that enters even one bar off its phrase sounds like a mistake however well the tempo fits."
 listen_for = "Say which song owns the voice, the melody and the bass at this moment. Each has one name."
 basis = "vendor"
 source = "https://virtualdj.com/articles/how-to-create-live-mashups-that-hit-hard"
-own = "The test of naming one owner for each part."
+own = "The test of naming one owner for each part, and the exception for drums alone under a voice."
