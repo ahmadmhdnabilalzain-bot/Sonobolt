@@ -669,3 +669,4 @@ Includes track analysis.
 - [ ] DJAI-602 No lawyer has cleared a splitter. Proposed: Aiode for customers, Mega53 for tests only, written answer from Aiode, one lawyer meeting before launch (question sheet from us). Waits for his yes.
 - [~] DJAI-603 One splitter for everything, no switching; re-split the 30 prepared songs with it.
 - [~] DJAI-604 Own splitter from clean data, two-hour attempt in parallel; paid run needs his yes.
+- [~] DJAI-605 Own splitter: real recordings only, tested on the songs he sends, by his ear.
