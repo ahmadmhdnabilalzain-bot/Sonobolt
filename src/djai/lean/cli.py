@@ -120,6 +120,13 @@ MIX_KEYS = ("trim_db", "nudge_ms", "ride_db", "bass_min_db", "riser_db", "key_ru
 DECIDE = False   # --decide: groove builds let the ear choose between versions (decide.py)
 
 
+OWNER_HEARD = False   # --owner-heard: the owner has heard this build, so its audio may be sent (DJAI-476)
+
+
+def _decide_args() -> dict:
+    return {**({"decide": True} if DECIDE else {}), **({"owner_heard": True} if DECIDE and OWNER_HEARD else {})}
+
+
 def _groove_deck(path: Path, work: Path, rec: dict) -> Deck:
     """The song's groove file as a deck: the one saved in ``work``/groove when it was made from this very recording, else
     built now from the stems of its analysis. Raises with the build's reason when the engine refuses the song."""
@@ -127,17 +134,18 @@ def _groove_deck(path: Path, work: Path, rec: dict) -> Deck:
     out, digest = work / "groove", (rec.get("source") or {}).get("sha256")
     folder = out / f"{path.stem}_deck"
     saved = groove_deck.load(folder)
+    decided = ("heard" if OWNER_HEARD else True) if DECIDE else False
     if (saved is not None and digest and saved.info.get("source_sha256") == digest
-            and bool(saved.info.get("decided")) == DECIDE):        # a deck built the other way is built again
+            and saved.info.get("decided", False) == decided):      # a deck built the other way is built again
         return saved
     stems = {Path(p).parent for p in rec["stems"]["paths"].values()}
     if len(stems) != 1:
         raise ValueError(f"{path.name}: its stems are not in one folder")
-    rep = groove_build.build_song(path, stems.pop(), out, deck=True, **({"decide": True} if DECIDE else {}))
+    rep = groove_build.build_song(path, stems.pop(), out, deck=True, **_decide_args())
     if not rep.get("deck"):
         raise ValueError(f"{path.name}: no groove deck: {rep.get('reason') or '; '.join(rep.get('warnings') or [])}")
     return groove_deck.annotate(folder, source_sha256=digest, build={"status": rep["status"], "reason": rep["reason"]},
-                                **({"decided": True} if DECIDE else {}))
+                                **({"decided": decided} if DECIDE else {}))
 
 
 def build_deck(path: Path, work: Path, *, last: bool, rate: int = SAMPLE_RATE,
@@ -570,7 +578,10 @@ def main(argv=None) -> None:
     for sp in (ip, m, st):
         sp.add_argument("--decide", action="store_true",
                         help="groove builds only: a listening model may choose another version of an intro (decide.py; "
-                             "sends audio, costs requests; not yet accepted by ear)")
+                             "sends audio only with --owner-heard, costs requests; not yet accepted by ear)")
+    for sp in (ip, m, st):
+        sp.add_argument("--owner-heard", action="store_true",
+                        help="the owner has heard this build, so it may be sent to a listening model (DJAI-476)")
     for sp in (a, pr, m, st):
         sp.add_argument("--mvsep-root", type=Path, default=None,
                         help="use provider stems from DIR/<song stem>/ instead of local HTDemucs")
@@ -583,8 +594,8 @@ def main(argv=None) -> None:
                         help="keep decks/, deck_signals/ and the *.npy signals. Without them a later `ears` run "
                              "hears less than the critic that ran at the end of the render")
     args = ap.parse_args(argv)
-    global MVSEP_ROOT, SECTIONS, DECIDE
-    DECIDE = getattr(args, "decide", False)
+    global MVSEP_ROOT, SECTIONS, DECIDE, OWNER_HEARD
+    DECIDE, OWNER_HEARD = getattr(args, "decide", False), getattr(args, "owner_heard", False)
     if DECIDE and (args.engine if args.cmd == "intros" else args.style) != "groove":
         ap.error("--decide is for the groove engine (intros --engine groove, mix/set --style groove)")
     MVSEP_ROOT = getattr(args, "mvsep_root", None)
@@ -612,7 +623,7 @@ def main(argv=None) -> None:
                     from . import groove_build             # deferred: the groove stages pull scipy and soxr
                     print(groove_build.format_build(groove_build.build_song(
                         s, args.stems / s.stem, args.out, number=_free_number(s, names),
-                        **({"decide": True} if DECIDE else {}))))
+                        **_decide_args())))
                 else:
                     print(intro_render.format_build(intro_render.build_song(
                         s, args.stems / s.stem, args.out, level=args.energy, family=args.family, margin=args.margin,

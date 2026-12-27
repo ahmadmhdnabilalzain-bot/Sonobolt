@@ -299,7 +299,11 @@ def test_the_deciding_step_swaps_a_version_a_dj_would_refuse(stubs, song, tmp_pa
     monkeypatch.setattr(groove_build, "hear_edit", hear)
     monkeypatch.setattr(groove_build, "rank_actions", rank)
     monkeypatch.setattr(groove_build, "compare_edits", compare)
-    rep = _run(song, tmp_path, decide=True)
+    waiting = _run(song, tmp_path, decide=True)                      # not heard by the owner: no audio goes out
+    assert heard == [] and waiting["decision"]["outcome"] == "not_heard" and waiting["chosen"] == "first"
+    assert "waiting for the owner" in waiting["decision"]["reason"]
+    assert (waiting["deliver"], waiting["deliver_reason"]) == ("ok_with_note", "not heard: waiting for the owner")
+    rep = _run(song, tmp_path, decide=True, owner_heard=True)
     assert heard == ["first", "first|decide1_try_next_window", "decide1_try_next_window|first"]
     assert ["first", "decide1_try_next_window"] == [s["version"] for s in rep["decision"]["steps"]]
     assert (rep["chosen"], rep["decision"]["outcome"], rep["status"]) == ("decide1_try_next_window", "replaced", "ok")

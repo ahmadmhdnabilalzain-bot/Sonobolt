@@ -1267,8 +1267,12 @@ def compare_edits(one: dict, two: dict) -> "Choice":  # noqa: F821
     return judge.choice(*_ask_ear(clips, judge.compare_question(edit.bpm, edit.intro_bars), judge.read_choice, tries=1))
 
 
-def choose_by_ear(best: dict, rebuild: Rebuilder, rep: dict) -> dict:
-    """``decide.decide`` over this song's attempts; the decision goes to the trace and to ``rep["decision"]``."""
+WAITING = "not heard: waiting for the owner"      # DJAI-476: no audio of a build he has not heard
+
+
+def choose_by_ear(best: dict, rebuild: Rebuilder, rep: dict, owner_heard: bool = False) -> dict:
+    """``decide.decide`` over this song's attempts; the decision goes to the trace and to ``rep["decision"]``. Without
+    ``owner_heard`` the pool is read and a plan written (words and measured facts only), and no audio is sent."""
     count = 0
 
     def make(action: str, current: dict) -> dict | None:
@@ -1280,12 +1284,17 @@ def choose_by_ear(best: dict, rebuild: Rebuilder, rep: dict) -> dict:
         return rebuild.build(f"decide{count}_{action}", planned, current)
 
     judge = _module("decide")
+
+    def waiting(*_):
+        raise judge.NotHeard(WAITING)
+
     genre = str(rebuild.song.report.get("genre", "")).strip().lower()     # the file's tag, when the pool knows that word
     styles = [genre] if genre in _module("knowledge").STYLES else []
     facts = song_facts(rebuild.song, best, styles)
     with _stage(rep["trace"], "decide") as line:
-        chosen, rep["decision"] = judge.decide(best, hear_edit, make, offered=rebuild.can, rank=rank_actions,
-                                               compare=compare_edits, styles=styles, facts=facts)
+        chosen, rep["decision"] = judge.decide(best, hear_edit if owner_heard else waiting, make, offered=rebuild.can, rank=rank_actions,
+                                               compare=compare_edits if owner_heard else waiting,
+                                               styles=styles, facts=facts)
         line.update(decision=rep["decision"]["outcome"], reason=rep["decision"]["reason"])
     return chosen
 
@@ -1380,12 +1389,14 @@ def build_song(
     sections: bool = True,
     decide: bool = False,
     deck: bool = False,
+    owner_heard: bool = False,
 ) -> dict:
     """``song_path`` + stems -> ``NN - Artist - Title.mp3`` and ``<stem>_qa.json`` in ``out_dir``. ``beats``:
     ``(beats_s, downbeats_s)`` to skip the tracker. ``debug``: each stage's audio as WAV in ``<stem>_debug/``.
     ``sections``: run ``song_map`` (it transcribes the vocal stem and sends title, artist and length to LRCLIB).
     ``decide``: let the ear choose between versions first (``decide.py``; off: not yet measured on whole builds). The report
     then also says ``deliver``: "ok", "ok_with_note" or "hold", with ``deliver_reason`` (``deliverable``).
+    ``owner_heard``: the owner has heard this build, so ``decide`` may send its audio (DJAI-476).
     ``deck``: also save the song as a deck for the mixer (``groove_deck.save``) in ``<stem>_deck/``, named in ``rep["deck"]``.
     ``listen``: have ``ear_audit`` hear the MP3 (it has its own switch for whether anything may be sent).
     ``status``: ``ok`` (every check passed on the MP3 and the ear heard no fault), ``ok_with_issues`` (file written,
@@ -1417,6 +1428,7 @@ def build_song(
             sections,
             decide,
             deck,
+            owner_heard,
         )
     except (
         Exception
@@ -1450,6 +1462,7 @@ def _build(
     sections: bool,
     decide: bool,
     deck: bool,
+    owner_heard: bool,
 ) -> None:
     trace, warnings = rep["trace"], rep["warnings"]
     files = find_stems(stems_dir)
@@ -1499,7 +1512,7 @@ def _build(
     best, tried, loop = best_edit(song, trace, n_bars=n_bars, seed=seed, debug=debug_dir)
     rebuild = Rebuilder(song, loop, tried, trace, seed, debug_dir)
     if decide:
-        best = choose_by_ear(best, rebuild, rep)
+        best = choose_by_ear(best, rebuild, rep, owner_heard)
     chosen, heard = listen_and_fix(best, rebuild, song_path, work, rep, number=number, suffix=suffix, listen=listen)
     attempt, out, ear = chosen["attempt"], chosen["out"], chosen["ear"]
     final = [*chosen["final"], drift]
@@ -1575,7 +1588,7 @@ def _build(
     rep["status"] = "ok_with_issues" if failed else "ok"
     rep["reason"] = "; ".join(failed) or None
     if decide:
-        rep["deliver"], rep["deliver_reason"] = deliverable(rep["status"], rep["reason"], unmet)
+        rep["deliver"], rep["deliver_reason"] = deliverable(rep["status"], rep["reason"] or (None if owner_heard else WAITING), unmet)
 
 
 def _save_deck(song: Song, attempt: dict, trim_db: float, folder: Path, trace: list, warnings: list) -> str | None:

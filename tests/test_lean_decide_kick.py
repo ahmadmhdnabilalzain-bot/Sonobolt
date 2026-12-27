@@ -98,28 +98,17 @@ def test_the_facts_say_what_code_knows_of_the_drums_and_nothing_that_names_the_s
     assert "low end on the kick over between kicks" in facts and "secret" not in str(facts)
 
 
-@pytest.mark.parametrize("flags, sends", [([], False), (["--send-alternatives"], True)])
-def test_the_exam_sends_another_version_of_a_song_only_when_told(monkeypatch, tmp_path, flags, sends, capsys):
+@pytest.mark.parametrize("flags, heard", [([], False), (["--owner-heard"], True)])
+def test_the_exam_says_the_owner_has_heard_only_when_told(monkeypatch, tmp_path, flags, heard, capsys):
     import importlib.util
     from pathlib import Path
-
-    from djai.lean import decide
 
     path = Path(__file__).parents[1] / "tools/qa/decide_exam.py"
     spec = importlib.util.spec_from_file_location("decide_exam", path)
     exam = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(exam)
-    sent = []
-    monkeypatch.setattr(groove_build, "compare_edits", lambda one, two: sent.append(1) or decide.Choice("same"))
-
-    def build(song, stems, out, **kw):
-        assert kw["listen"] is False and kw["decide"]
-        try:
-            groove_build.compare_edits({}, {})
-        except decide.NotHeard:
-            pass
-        return {"status": "ok"}
-
-    monkeypatch.setattr(groove_build, "build_song", build)
+    seen = {}
+    monkeypatch.setattr(groove_build, "build_song", lambda *a, **kw: seen.update(kw) or {"status": "ok"})
     exam.main(["a.mp3", str(tmp_path), str(tmp_path), *flags])
-    assert bool(sent) == sends and '"status": "ok"' in capsys.readouterr().out
+    assert seen["owner_heard"] is heard and seen["listen"] is False and seen["decide"]
+    assert '"status": "ok"' in capsys.readouterr().out
