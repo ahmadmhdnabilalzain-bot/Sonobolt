@@ -85,6 +85,7 @@ def hand_over(score: dict, songs_dir: Path, receipt: dict) -> str:
         head = f"SCRATCH {s['scratch']} at mix bar {s['at']:g}"
         lines += ["", head] + [f"- {x}" for x in _faults(s)] + [f"- played differently: {d}" for d in s.get("differs", [])]
     lines += ["", "THE SONGS"]
+    keys = {}
     for no in sorted(load_songs(score, songs_dir)):
         try:
             record = json.loads((songs_dir / no / "song.json").read_text(encoding="utf-8"))
@@ -92,8 +93,11 @@ def hand_over(score: dict, songs_dir: Path, receipt: dict) -> str:
         except (OSError, ValueError):
             lines.append(f"SONG {no}: no sheet")
             continue
+        keys[no] = measured.get("key", {}).get("camelot")
         sure = f"grid confidence {record.get('confidence')}" if record.get("confidence") else ""
         lines += ["", sheet.text(measured, record.get("sections") or [], about=sure)]
+    if matches := sheet.key_matches(keys):
+        lines += ["", "KEYS THAT GO TOGETHER (from estimated keys)", *matches]
     return "\n".join(lines) + "\n"
 
 

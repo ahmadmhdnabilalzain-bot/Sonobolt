@@ -12,7 +12,7 @@ import pytest
 pytest.importorskip("librosa")
 sf = pytest.importorskip("soundfile")
 
-from djai.lean.booth import deck, engine, run  # noqa: E402
+from djai.lean.booth import deck, engine, run, sheet  # noqa: E402
 from test_lean_booth_controls import (BAR, MS, RATE, _burst, _db, _kick, _level, _noise,  # noqa: E402
                                       _render, _score, _tones)
 
@@ -136,3 +136,11 @@ def test_reverb_size_sets_how_long_the_tail_is():
 def test_an_effect_setting_out_of_range_is_refused_in_words(field, value):
     refused, _ = engine.sc.check(_score(**{field: value}), {"01": _tones()}, RATE)
     assert refused and f"{field} is from" in refused[0]
+
+
+def test_the_sheet_says_which_key_move_makes_two_songs_go_together():
+    assert sheet.shifted("8A", 1) == "3A" and sheet.shifted("8A", -1) == "1A"
+    lines = sheet.key_matches({"01": "8A", "02": "3A", "03": "9A", "04": None})
+    assert lines[0] == '01 (8A) with 02 (3A): play 02 with "key": -1 (8A)'
+    assert lines[1] == "01 (8A) with 03 (9A): they go together as they are"
+    assert len(lines) == 3
