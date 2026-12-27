@@ -13,7 +13,7 @@ because = "The two readings differ by a factor of two, so an eight-bar intro cou
 listen_for = "Count 1-2-3-4 with the snare: in the right reading it sits on 3, and the chord change falls on a bar one."
 basis = "vendor"
 source = "https://www.native-instruments.com/blogs/blog/how-to-make-a-trap-beat"
-own = "Using it for styles other than trap."
+own = "The exception for a backbeat twice a bar, counting bars, loops, rolls and echoes in the chosen reading, the factor-of-two reason and the listening test; applying this to styles other than trap."
 
 [[entry]]
 id = "genres.trap-added-drums"
@@ -27,7 +27,7 @@ because = "Trap is normally programmed without swing, and its big pitched kick i
 listen_for = "Hats that drag against the song's, or two low notes at once."
 basis = "vendor"
 source = "https://www.native-instruments.com/blogs/blog/how-to-make-a-trap-beat"
-own = "No second kick, and rolls only at the ends of phrases."
+own = "Keeping rolls to the ends of two or four bars, adding no second low drum or swung loop, the exception and the listening test."
 
 [[entry]]
 id = "genres.hiphop-rnb-short-overlap"
@@ -42,6 +42,7 @@ listen_for = "Two singers or two harmonies together for more than a bar or two."
 basis = "vendor"
 source = "https://blog.pioneerdj.com/?p=6295"
 limit = "The overlap is the regular 8 bars wherever it can be played (DJAI-521); a cut or an echo only where it cannot."
+own = "The exception for a long clean groove in key, preferring a cut or echo over a long blend, and the bar or two in the listening test."
 
 [[entry]]
 id = "genres.drop-on-the-one"
@@ -112,7 +113,7 @@ listen_for = "A held vowel that is chopped or that drum hits land across at rand
 basis = "judgement"
 source = "DJAI-007, DJAI-489 and https://en.wikipedia.org/wiki/Mawwal"
 limit = "It is a voice that is not verse 1, so it stays out of the 8 bars (DJAI-489); the intro comes from the counted bars after it. The song is remade to one exact tempo only where it has a beat (DJAI-468)."
-own = "That a grid cuts words, and the advice."
+own = "All of the mixing advice and the reason about bars and cut words; the page only describes the mawwal."
 
 [[entry]]
 id = "genres.arabic-rhythm-family"
@@ -121,26 +122,26 @@ stages = ["intro", "genre"]
 symptoms = ["abrupt_change", "off_beat", "sounds_artificial"]
 when = "Egyptian and Levantine dance songs on maqsum, baladi, saidi (bars of 4) or malfuf and ayyub (bars of 2), and drums are to be added."
 unless = "The song is a plain pop or house beat with no such cycle."
-do = "Identify the cycle from its strokes, accents and feel, and repeat that, preferably from the song itself. Two bars of malfuf fill one bar of maqsum or baladi. Avoid a generic kick-and-snare loop."
-because = "The names differ and patterns vary: saidi and maqsum are told apart by accents and feel, not by the low strokes alone."
+do = "Identify the cycle from its stroke pattern, emphasis and feel, and repeat that, preferably from the song itself. Two bars of malfuf fill one bar of maqsum or baladi. Avoid a generic kick-and-snare loop."
+because = "Dancers follow the rhythm. The count of low strokes alone does not tell saidi from maqsum; the rest of the pattern, the emphasis and the feel do."
 listen_for = "Low strokes in the intro that move to new places when the song enters."
 basis = "vendor"
 source = "https://www.babayagamusic.com/Music/oriental-dance-rhythm-diagrams-and-descriptions.htm"
-own = "What it means for added drums, and the count of bars."
+own = "That two bars of malfuf fill one of maqsum or baladi (our arithmetic), taking the loop from the song, avoiding a generic loop, the plain-pop exception and the listening check."
 
 [[entry]]
 id = "genres.khaleeji-three-three-two"
 styles = ["khaleeji"]
 stages = ["intro", "mix", "genre"]
 symptoms = ["off_beat", "abrupt_change", "phrase_out_of_step"]
-when = "Gulf songs with a 3+3+2 feel spread over several drums and claps."
-unless = "The song is a straight 4/4 pop beat. There are many variations: check each song."
-do = "Take the intro from the song's own drums and claps with every part together. Do not quantise the claps to a straight grid or replace them with a four-on-the-floor loop."
+when = "Gulf songs with the 3+3+2 feel spread over several drums."
+unless = "The song swings in six or is a straight 4/4 pop beat; measure each song."
+do = "Take the intro from the song's own drums and hand-drum parts with every part together. Do not quantise them to a straight grid or replace them with a four-on-the-floor loop."
 because = "The groove is made of interlocking parts and many variations; one substitute loop loses the accents."
 listen_for = "Claps that double or limp where added drums meet the song's."
 basis = "vendor"
 source = "https://www.babayagamusic.com/Music/oriental-dance-rhythm-diagrams-and-descriptions.htm and https://sites.ualberta.ca/~michaelf/Theory/Durub%20chart%20rev%202009.pdf"
-own = "The claps, and what it means for added drums."
+own = "The exception, the whole instruction, that a substitute loop loses accents and the listening check."
 
 [[entry]]
 id = "genres.mahraganat-own-noise"
@@ -164,12 +165,12 @@ symptoms = ["too_long", "cut_phrase", "instrumental_start"]
 when = "A dabke song opens with a reed or voice solo before the drum cycle."
 unless = "The drums play under the solo from the start."
 do = "Join on the drum cycle: that is where the count begins. Keep the song's own cycle through the joins, and never lay a beat over the free solo."
-because = "The dance often opens with a reed solo before the line settles into its step."
+because = "A dabke typically begins with a solo on the mijwiz or yarghoul, often with singers, and the basic rhythm of dabke songs stays consistent."
 listen_for = "Can the line step from bar 1, and does the step stay unbroken into the verse?"
 basis = "judgement"
 source = "https://en.wikipedia.org/wiki/Dabke"
 limit = "The song's own opening is not thrown away (DJAI-481): its last 8 counted bars are the intro, without a voice that is not verse 1 (DJAI-489)."
-own = "That the solo cannot be counted, and all of the mixing advice."
+own = "All of the mixing advice, and that the solo cannot be counted; the page describes the dance."
 
 [[entry]]
 id = "genres.iraqi-choubi-rattle"
@@ -197,7 +198,7 @@ because = "A four-square layer on a triple feel flams on most of the hits."
 listen_for = "Added drums that agree on beat one and disagree everywhere between."
 basis = "judgement"
 source = "https://www.melodigging.com/genre/maghrebi-music and https://www.melodigging.com/genre/moroccan-chaabi"
-own = "All of the mixing advice, its reason, and the 4/4 exception."
+own = "Our own reasoning, all but the 6/8 in chaabi and keeping added drums in its swing: the 4/4 pop exception, testing the meter, loops from the song only, the echo ban, the reason and the listening check."
 
 [[entry]]
 id = "genres.afrobeats-groove"
@@ -221,11 +222,11 @@ symptoms = ["energy_drop", "too_empty", "bass_clash", "intro_bass"]
 when = "Amapiano, about 110 to 115 BPM: the log drum carries the bass and the identity, and arrangements build slowly."
 unless = "The log drum plays from the first bar and is the hook."
 do = "Open on shaker, percussion and chords, add elements every 4 or 8 bars, and let the log drum arrive at a phrase line. Keep a timekeeper throughout."
-because = "The log drum holds the sub in many of these records, so two of them, or one against a house bass, fill the bottom. Long held chords make a key clash louder too. The slow opening is our own reasoning."
+because = "The log drum is the bass pulse that carries the track. Long held chords make a key clash louder. The slow opening and keeping two basses apart are our own reasoning."
 listen_for = "The pulse is clear before the log drum, and its entry feels like the lift."
 basis = "vendor"
 source = "https://www.native-instruments.com/blogs/blog/amapiano-music (search extract) and https://greenhitz.com/blog/mix-amapiano-into-house-set"
-own = "Keeping a timekeeper, and avoiding two low parts; one page lets a house bass fill the gaps."
+own = "Letting the log drum arrive at a phrase line, keeping a timekeeper, not running two log drums together, the exception and the listening test."
 
 [[entry]]
 id = "genres.dembow-added-drums"
@@ -290,12 +291,13 @@ stages = ["mix", "genre"]
 symptoms = ["too_long", "too_full", "cut_phrase"]
 when = "Disco and classic selector music with full song structures that may start on the vocal or full band."
 unless = "A long extended version with a drum opening."
-do = "Change with a quick, tidy mix such as a short fade or a stop at a phrase end; do not force a long beatmatched blend."
-because = "Live timing and song form leave little room to overlap, and short changes are the accepted style."
+do = "A simple quick fade, or stopping one track before the next, can be fine; beatmatching or phrase mixing stays possible if you ride the pitch."
+because = "These drums are played by people, not on a grid, and quick tidy mixes were the aim."
 listen_for = "Two drummers heard flamming during a long overlap."
 basis = "vendor"
 source = "https://blog.pioneerdj.com/?p=6295"
 limit = "The overlap is the regular 8 bars wherever it can be played (DJAI-521); a cut or an echo only where it cannot."
+own = "The exception for an extended drum opening and the listening test."
 
 [[entry]]
 id = "genres.seventies-drum-sound"
@@ -318,12 +320,13 @@ stages = ["intro", "mix", "genre"]
 symptoms = ["abrupt_change", "bass_clash", "too_full", "stray_sound"]
 when = "House and techno, with drum-led openings and endings."
 unless = "A record that opens straight on its hook."
-do = "Blend drums over drums for 16 bars or more, in whole phrases, and finish the bass exchange on a phrase line. In techno keep vocals, big melodies and long breakdowns out of the join."
+do = "Blend drums over drums and time the entry and the bass exchange to phrases of 8 or 16 bars. In techno use vocals, big melodies and long breakdowns sparingly."
 because = "These floors expect one continuous flow."
 listen_for = "Two kicks and basses at once, or a change that lands mid-phrase."
 basis = "vendor"
 source = "https://blog.pioneerdj.com/?p=6295"
-limit = "Closed (DJAI-003): 8 bars is the longest overlap. The bass exchange on a phrase line holds there too."
+limit = "8 bars is the longest overlap (DJAI-003)."
+own = "The hook exception and the listening test."
 
 [[entry]]
 id = "genres.edm-payoff"
@@ -357,10 +360,10 @@ id = "genres.drumless-or-ballad"
 styles = ["ballad"]
 stages = ["intro", "mix", "effects", "genre"]
 symptoms = ["abrupt_change", "cut_phrase", "off_beat", "sounds_artificial"]
-when = "A ballad or a song without drums."
+when = "A ballad or other song whose opening and first verse have no drums."
 unless = ""
 do = "Give the 8 bars a quiet beat with the song's own music in it, and keep the beat under verse 1 up to the first chorus. Soft, played sounds that follow the song's pulse, but with a kick that is heard on a small speaker: a clear attack, and low end that stands out (see groove.added-kick-is-heard)."
-because = "The owner wants a beat added where the first verse has none, never the verse skipped; without one the next DJ move has nothing to hold."
+because = "The owner wants a beat added where the first verse has none, never the verse skipped."
 listen_for = "Does the beat belong to the song, or does it sound like a metronome under a free performance?"
 basis = "owner"
 source = "DJAI-481, DJAI-500 and DJAI-528"
@@ -374,13 +377,13 @@ symptoms = ["too_full", "off_beat", "muddy"]
 when = "Two afro house songs, about 120 to 125 BPM, overlap with full percussion on both sides, and the patterns argue."
 unless = "The two patterns interlock, as they usually do: then let both run."
 do = "Start the overlap where one side is down to kick and shaker. Bring the new song in by its hats, then percussion, then bass at the phrase. Let call and answer in the voices finish."
-because = "These records are made for long blends of percussion; only patterns that do not interlock turn into a mess."
+because = "These records are made to be blended, but two percussion patterns with incompatible feels turn into a mess."
 listen_for = "One rolling pattern, or two arguing?"
 basis = "judgement"
 source = "https://www.mixgraph.io/mixing-guide/afro-house"
 styles = ["house"]
 limit = "8 bars is the longest overlap (DJAI-003)."
-own = "The order of entries. The page itself lets both percussion layers run together, since the patterns usually interlock."
+own = "Starting where one side is down to kick and shaker, and the order hats, percussion, bass."
 
 [[entry]]
 id = "genres.house-to-amapiano"
