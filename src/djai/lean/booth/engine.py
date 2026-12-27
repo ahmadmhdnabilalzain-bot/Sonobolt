@@ -192,17 +192,18 @@ def _stopped(passes: list, halt: int, spec: dict, speed: float, tempo: TempoMap,
 def _faded(make, t0: int, frames: int, span: tuple[int, int], ends: list, shape: str, sign: int):
     """A cut's audio under the play's own fades, which run over the whole play however many cuts it has."""
     into, out = ends
-    if into is None and out is None and sign > 0:
-        return make
 
     def source() -> np.ndarray:
+        audio = make()[:frames]         # a cut shortened by a brake still makes its whole pass
+        if into is None and out is None and sign > 0:
+            return audio
         t = np.arange(t0, t0 + frames, dtype=np.float64)
         gain = np.full(frames, float(sign))
         if into is not None:
             gain *= fade_curve((t - span[0]) / min(into, span[1] - span[0]), shape)
         if out is not None:
             gain *= fade_curve((span[1] - 1 - t) / min(out, span[1] - span[0]), shape)
-        return make() * gain[:, None].astype(np.float32)
+        return audio * gain[:, None].astype(np.float32)
 
     return source
 
