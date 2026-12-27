@@ -16,6 +16,10 @@ WEB = Path(__file__).with_name("web")
 FONTS = ("host-grotesk.woff2", "martian-mono.woff2", "OFL-HostGrotesk.txt", "OFL-MartianMono.txt")
 
 
+def _used(score: dict) -> set[str]:
+    return {x["song"] for key in ("plays", "scratches", "shots") for x in score.get(key, [])}
+
+
 def peaks(song: DeckSong, part: str) -> list[int]:
     """Largest sample of every 10 ms of one part, 0 to 255 (255 = full scale)."""
     hop = song.rate // PEAKS_PER_S
@@ -66,6 +70,16 @@ def _scratches(score: dict, receipt: dict, songs: dict[str, DeckSong], tempo) ->
     return out
 
 
+def _shots(score: dict, songs: dict[str, DeckSong], tempo) -> list[dict]:
+    out = []
+    for h in score.get("shots", []):
+        length = float(h["beats"]) * 60.0 / songs[h["song"]].bpm
+        for at in h["at"]:
+            start = booth_score.frame(tempo, float(at)) / tempo.rate
+            out.append({"start": start, "end": start + length, "song": h["song"], "part": h["part"]})
+    return out
+
+
 def data(score: dict, receipt: dict, songs: dict[str, DeckSong]) -> dict:
     if receipt.get("refused"):
         raise ValueError("the receipt says this score was refused: there is no mix to show")
@@ -74,7 +88,7 @@ def data(score: dict, receipt: dict, songs: dict[str, DeckSong]) -> dict:
     bars = float(score["bars"])
     beats = np.arange(int(np.ceil(bars)) * BEATS + 1)
     plays = score.get("plays", [])
-    used = sorted({p["song"] for p in plays} | {s["song"] for s in score.get("scratches", [])})
+    used = sorted(_used(score))
     deck = decks(plays)
     return {
         "bars": bars,
@@ -84,6 +98,8 @@ def data(score: dict, receipt: dict, songs: dict[str, DeckSong]) -> dict:
         "plays": [{**{k: v for k, v in p.items() if k != "why"}, "deck": d} for p, d in zip(plays, deck)],
         "decks": max([4, *[d + 1 for d in deck]]),
         "scratches": _scratches(score, receipt, songs, tempo),
+        "shots": _shots(score, songs, tempo),
+        "master": score.get("master") or {},
         "peaksPerSecond": PEAKS_PER_S,
         "version": receipt.get("version"),
     }
@@ -94,8 +110,7 @@ def write(score_file: str | Path, songs_dir: str | Path, run_dir: str | Path, fo
     run_dir, songs_dir = Path(run_dir), Path(songs_dir)
     score = json.loads(Path(score_file).read_text(encoding="utf-8"))
     receipt = json.loads((run_dir / "receipt.json").read_text(encoding="utf-8"))
-    wanted = {p["song"] for p in score.get("plays", [])} | {s["song"] for s in score.get("scratches", [])}
-    songs = {no: deck_song.load(songs_dir / no) for no in sorted(wanted)}
+    songs = {no: deck_song.load(songs_dir / no) for no in sorted(_used(score))}
     screen = data(score, receipt, songs)
     out = run_dir / "screen"
     out.mkdir(parents=True, exist_ok=True)

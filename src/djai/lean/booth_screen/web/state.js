@@ -16,7 +16,9 @@ export function barAt(beats, t) {
   return { bar: 1 + (lo + (t - beats[lo]) / length) / BEATS, bpm: 60 / length };
 }
 
-// The engine's rule: a straight line between points, held outside them, the later value on a jump.
+// The engine's rule: from point to point by the shape the earlier one names, held outside them, the later value on a jump.
+const SHAPES = { linear: (u) => u, scurve: (u) => u * u * (3 - 2 * u), slow: (u) => u * u, fast: (u) => u * (2 - u), hold: () => 0 };
+
 export function lane(points, bar, fallback, hz = false) {
   if (!points || !points.length) return fallback;
   let before = null, after = null;
@@ -26,12 +28,20 @@ export function lane(points, bar, fallback, hz = false) {
   }
   if (!before) return points[0][1];
   if (!after) return before[1];
-  const u = (bar - before[0]) / (after[0] - before[0]);
+  const u = SHAPES[before[2] || 'linear']((bar - before[0]) / (after[0] - before[0]));
   return hz ? before[1] * (after[1] / before[1]) ** u : before[1] + (after[1] - before[1]) * u;
 }
 
-// Where in its song (seconds) a play is at a mix bar.
-export function songTime(play, song, bar) {
+// Where in its song (seconds) the passes of a play are at a mix bar: loops, reverse and roll.
+function passTime(play, song, bar) {
+  const { roll } = play;
+  if (roll) {
+    const a = roll.at, piece = roll.slice / BEATS;
+    if (bar >= a - 1e-9 && bar < a + roll.beats / BEATS - 1e-9) {
+      const into = (bar - a) - Math.floor((bar - a) / piece + 1e-9) * piece;
+      return passTime({ ...play, roll: null }, song, a) + into / (play.time || 1) * BEATS * 60 / song.bpm;
+    }
+  }
   const loop = play.loop || 0;
   let x = bar - play.at;
   let length = play.bars;
@@ -45,15 +55,50 @@ export function songTime(play, song, bar) {
   return song.beat0 + (songBar - 1) * BEATS * 60 / song.bpm;
 }
 
+const STOPPERS = { brake: 1, spinback: -4 };      // the record's speed as the hand takes it; both slow to 0 evenly
+
+// The place of the record, and whether a brake or spinback is running or has stopped it.
+export function deckTime(play, song, bar) {
+  const kind = Object.keys(STOPPERS).find((k) => play[k]);
+  if (!kind || bar < play[kind].at) return { time: passTime(play, song, bar), braking: false, stopped: false };
+  const { at, beats } = play[kind];
+  const length = beats / BEATS;
+  const u = Math.min(1, (bar - at) / length);
+  const place = at + STOPPERS[kind] * length * (u - u * u / 2);
+  return { time: passTime(play, song, place), braking: u < 1 ? kind : false, stopped: u >= 1 };
+}
+
+export const songTime = (play, song, bar) => deckTime(play, song, bar).time;
+
+function gateShut(gate, bar) {
+  if (!gate || bar < gate.at || bar >= gate.at + gate.beats / BEATS - 1e-9) return false;
+  const every = gate.every / BEATS;
+  return (bar - gate.at) / every % 1 >= gate.open - 1e-9;
+}
+
+const running = (item, bar) => !!item && bar >= item.at - 1e-9 && bar < item.at + item.beats / BEATS - 1e-9;
+
 function channel(data, play, bar) {
   const m = play.moves || {};
   const parts = Object.fromEntries(PARTS.map((p) => [p, lane(m[p], bar, 0)]));
+  const partFx = {};
+  for (const [control, points] of Object.entries(m)) {
+    const [part, name] = control.split('.');
+    if (!name) continue;
+    const hz = name === 'hp' || name === 'lp';
+    const v = lane(points, bar, hz ? null : OFF, hz);
+    if (hz ? (name === 'hp' ? v > 21 : v < 19999) : v > OFF) (partFx[part] ||= []).push(name);
+  }
+  const deck = deckTime(play, data.songs[play.song], bar);
+  const silent = deck.stopped || gateShut(play.gate, bar);
   return {
-    id: play.id, song: play.song, time: songTime(play, data.songs[play.song], bar), parts,
+    id: play.id, song: play.song, ...deck, silent, parts, partFx,
     level: lane(m.level, bar, 0), low: lane(m.low, bar, 0), mid: lane(m.mid, bar, 0), high: lane(m.high, bar, 0),
     hp: lane(m.hp, bar, null, true), lp: lane(m.lp, bar, null, true),
     echo: lane(m.echo, bar, OFF), reverb: lane(m.reverb, bar, OFF),
     loop: play.loop || 0, key: play.key || 0, reverse: !!play.reverse,
+    roll: running(play.roll, bar), gate: running(play.gate, bar),
+    colour: (play.colour || []).filter((c) => running(c, bar)).map((c) => c.kind),
   };
 }
 
@@ -89,10 +134,15 @@ export function stateAt(data, t) {
   // the score has no crossfader: this is the balance of the channel levels, odd decks left, even decks right
   let left = 0, right = 0;
   decks.forEach((d, i) => {
-    if (!d) return;
+    if (!d || d.silent) return;
     const g = gain(d.level) * Math.max(...PARTS.map((p) => gain(d.parts[p])));
     if (i % 2) right += g; else left += g;
   });
   const balance = left + right > 0 ? (right - left) / (left + right) : 0;
-  return { bar, beat: 1 + Math.floor(((bar - 1) * BEATS) % BEATS + 1e-6), bpm, decks, scratch, balance };
+  const master = Object.entries(data.master?.moves || {}).map(([control, points]) => {
+    const hz = control === 'hp' || control === 'lp';
+    return [control, lane(points, bar, hz ? null : 0, hz)];
+  }).filter(([control, v]) => (control === 'hp' ? v > 21 : control === 'lp' ? v < 19999 : Math.abs(v) >= 0.5));
+  const shots = data.shots.filter((h) => t >= h.start && t < h.end);
+  return { master, shots, bar, beat: 1 + Math.floor(((bar - 1) * BEATS) % BEATS + 1e-6), bpm, decks, scratch, balance };
 }

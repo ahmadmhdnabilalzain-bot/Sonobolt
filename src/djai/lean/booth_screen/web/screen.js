@@ -45,7 +45,8 @@ function waveform(i, d, s, x, y, w, h) {
   }
   // drawn back to front, so bass and drums stay visible under the rest
   for (const part of ['melody', 'voice', 'bass', 'drums']) {
-    const loud = scratching ? (part === s.scratch.part ? 1 : 0) : gain(d.parts[part]) * gain(d.level);
+    const loud = scratching ? (s.scratch.part === 'mix' || part === s.scratch.part ? 1 : 0)
+      : d.silent ? 0 : gain(d.parts[part]) * gain(d.level);
     const peaks = song.peaks[part];
     g.fillStyle = PART[part];
     g.globalAlpha = 0.75;
@@ -82,7 +83,8 @@ function platter(i, d, s, x, y, w, h) {
   if (!d) return;
   const song = data.songs[d.song];
   const songBar = 1 + (d.time - song.beat0) / (240 / song.bpm);
-  const flags = [`bar ${songBar.toFixed(1)}`, d.loop && `loop ${d.loop}`, d.key && `key ${d.key > 0 ? '+' : ''}${d.key}`, d.reverse && 'reverse'];
+  const flags = [`bar ${songBar.toFixed(1)}`, d.loop && `loop ${d.loop}`, d.key && `key ${d.key > 0 ? '+' : ''}${d.key}`, d.reverse && 'reverse', d.roll && 'roll', d.gate && 'gate', d.braking,
+    d.stopped && 'stopped', ...d.colour];
   text(flags.filter(Boolean).join('  ·  '), cx, cy + r + 22, { font: MONO, size: 12, colour: PAPER, align: 'center' });
   const top = cy + r + 36, bottom = y + h - 26, step = (w - 28) / PARTS.length;
   PARTS.forEach((p, k) => {
@@ -91,6 +93,7 @@ function platter(i, d, s, x, y, w, h) {
     const u = Math.max(0, Math.min(1, (v + 36) / 42));
     if (v > OFF) box(px, bottom - u * (bottom - top), 16, u * (bottom - top), PART[p], 4);
     text(p, px + 8, bottom + 15, { align: 'center', size: 12 });
+    if (d.partFx[p]) text(d.partFx[p].join(' '), px + 8, top - 4, { align: 'center', size: 10, colour: PART[p] });
   });
 }
 
@@ -111,7 +114,7 @@ function mixer(s, x, y, w, h) {
     text(`${i + 1}`, cx, y + 22, { colour: DECK[i], size: 16, weight: 600, align: 'center' });
     [['HI', 'high'], ['MID', 'mid'], ['LOW', 'low']].forEach(([label, key], n) => {
       const v = d ? d[key] : 0;                                   // centre of the knob = 0 dB
-      knob(label, v, cx, y + 52 + n * 44, v > 0 ? 0.5 + v / 12 : 0.5 + Math.max(v, -36) / 72, DECK[i], db(v));
+      knob(label, v, cx, y + 52 + n * 44, v > 0 ? 0.5 + v / 24 : 0.5 + Math.max(v, -36) / 72, DECK[i], db(v));
     });
     const hp = d?.hp, lp = d?.lp;
     const sweep = hp && hp > 21 ? Math.log(hp / 20) / Math.log(400) : lp && lp < 19999 ? -Math.log(20000 / lp) / Math.log(167) : 0;
@@ -122,7 +125,7 @@ function mixer(s, x, y, w, h) {
     const u = Math.max(0, Math.min(1, (level + 40) / 46));
     box(cx - 20, bottom - u * (bottom - top) - 7, 40, 14, d ? PAPER : LINE, 4);
     let meter = 0;
-    if (d) {
+    if (d && !d.silent) {
       const n = Math.floor(d.time * data.peaksPerSecond);
       for (const p of PARTS) meter = Math.max(meter, ((data.songs[d.song].peaks[p][n] || 0) / 255) * gain(d.parts[p]) * gain(d.level));
     }
@@ -163,7 +166,9 @@ function draw() {
   for (const i of sides) { platter(i, s.decks[i], s, x, top, deckW, h); x += deckW + pad; }
   mixer(s, x, top, mixerW, h); x += mixerW + pad;
   for (const i of others) { platter(i, s.decks[i], s, x, top, deckW, h); x += deckW + pad; }
-  clock.textContent = `bar ${Math.floor(s.bar)}.${s.beat}  ${s.bpm.toFixed(1)} BPM  ${t.toFixed(1)} s`;
+  const extra = [...s.shots.map((h) => `shot: ${h.part} of song ${h.song}`),
+    ...s.master.map(([control, v]) => `master ${control} ${v.toFixed(0)}`)];
+  clock.textContent = [`bar ${Math.floor(s.bar)}.${s.beat}  ${s.bpm.toFixed(1)} BPM  ${t.toFixed(1)} s`, ...extra].join('  ·  ');
   seek.value = t;
   button.textContent = audio.paused ? 'Play' : 'Pause';
   document.body.dataset.bar = s.bar.toFixed(3);
