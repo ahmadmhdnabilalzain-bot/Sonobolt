@@ -1,0 +1,105 @@
+"""The rehearsal (DJAI-573, 574): a join played alone and read beat by beat. Synthetic songs: these show the readings are of
+what is written, not how a join sounds."""
+from __future__ import annotations
+
+import json
+import time
+
+import numpy as np
+import pytest
+
+pytest.importorskip("scipy")
+
+from djai.lean.booth import rehearse  # noqa: E402
+
+RATE = 44100
+BEAT = RATE // 2
+BAR = 4 * BEAT
+
+
+def _folder(root, no, late_ms=0.0, bars=16):
+    """Kick on every beat (``late_ms`` late), a bass, a voice and a chord; words.json with one word a bar."""
+    root.mkdir(parents=True)
+    n = bars * BAR + RATE
+    t = np.arange(n) / RATE
+    hit = np.arange(int(0.2 * RATE)) / RATE
+    drums = np.zeros(n)
+    for k in range(bars * 4):
+        i = k * BEAT + int(late_ms * RATE / 1000)
+        drums[i:i + len(hit)] += 0.6 * np.sin(2 * np.pi * 55 * hit) * np.exp(-hit / 0.05)
+    parts = {"drums": drums, "bass": 0.15 * np.sin(2 * np.pi * 55 * t), "vocals": 0.1 * np.sin(2 * np.pi * 440 * t),
+             "other": 0.05 * (np.sin(2 * np.pi * 220 * t) + np.sin(2 * np.pi * 262 * t) + np.sin(2 * np.pi * 330 * t))}
+    parts["mix"] = sum(parts.values())
+    for name, x in parts.items():
+        np.save(root / f"{name}.npy", np.stack((x, x), 1).astype(np.float32))
+    (root / "song.json").write_text(json.dumps({"no": no, "bpm": 120.0, "beat0": 0, "bars": bars}))
+    (root / "words.json").write_text(json.dumps([{"start": 2.0 * k + 0.5, "end": 2.0 * k + 0.9, "word": f"w{k}", "p": 1}
+                                                 for k in range(bars)]))
+
+
+@pytest.fixture(scope="module")
+def songs(tmp_path_factory):
+    root = tmp_path_factory.mktemp("rehearse")
+    _folder(root / "01", "01")
+    _folder(root / "02", "02", late_ms=20)
+    return root
+
+
+def _score(**second):
+    """Song 02 comes in over song 01 in mix bars 5 to 8."""
+    return {"bars": 12, "tempo": [[1, 120]], "plays": [
+        {"id": "a", "song": "01", "from": 1, "at": 1, "bars": 8},
+        {"id": "b", "song": "02", "from": 1, "at": 5, "bars": 8, **second}]}
+
+
+def test_it_reads_the_join_beat_by_beat(songs, tmp_path):
+    r = rehearse.rehearse(_score(), songs, 4, 10, cache=tmp_path)
+    assert r["bars"] == [4, 10] and len(r["beats"]) == 24
+    rows = {(x["bar"], x["beat"]): x for x in r["beats"]}
+    assert list(rows[4, 1]["levels"]) == ["a"] and set(rows[6, 2]["levels"]) == {"a", "b"} and list(rows[9, 1]["levels"]) == ["b"]
+    assert rows[6, 2]["kicks_apart_ms"] == pytest.approx(20, abs=3)
+    assert rows[6, 2]["two_basses"] and rows[6, 2]["two_voices"] and not rows[4, 1]["two_basses"]
+    assert r["key_apart"] == 0 and r["energy"]["in"] > r["energy"]["before"]
+    assert [w for _, w in r["words"]["b"]] == ["w0", "w1", "w2", "w3", "w4"] and r["words"]["b"][0][0] == pytest.approx(5.25)
+    failed = {f["name"] for f in r["findings"] if f["judged"] and not f["passed"]}
+    assert {"two_basses", "two_voices"} <= failed
+    assert "measurements, not hearing" in r["text"] and "HEARD: nobody" in r["text"] and r["heard"] is None
+
+
+def test_what_the_score_takes_out_is_gone_from_the_reading(songs):
+    r = rehearse.rehearse(_score(moves={"bass": [[5, -60]], "voice": [[5, -60]]}), songs, 5, 9)
+    assert not any(x["two_basses"] or x["two_voices"] for x in r["beats"])
+    assert all(x["levels"]["b"]["bass"] < -45 for x in r["beats"])
+
+
+def test_two_to_four_ways_of_a_join_are_one_table_and_one_join_is_quick(songs, tmp_path):
+    ways = {"both": _score(), "bass out": _score(moves={"bass": [[5, -60]]})}
+    rehearse.rehearse(ways["both"], songs, 4, 10, cache=tmp_path)
+    started = time.perf_counter()
+    rehearse.rehearse(ways["both"], songs, 4, 10, cache=tmp_path)
+    assert time.perf_counter() - started < 10
+    out = rehearse.compare(ways, songs, 5, 9, cache=tmp_path)
+    table = out["text"].splitlines()
+    assert table[2].startswith("both | ") and "| 16 | 16 |" in table[2] and "| 0 | 16 |" in table[3]
+    assert "2 to 4" in rehearse.compare({"one": _score()}, songs, 5, 9)["text"]
+
+
+def test_bars_outside_the_mix_and_a_bad_score_are_refused_in_words(songs):
+    assert "inside the mix" in rehearse.rehearse(_score(), songs, 9, 20)["text"]
+    assert "NOT PLAYED" in rehearse.rehearse(_score(key=9), songs, 5, 9)["text"]
+
+
+def test_a_rehearsal_with_loop_brake_and_fades_together_plays(songs):
+    r = rehearse.rehearse(_score(loop=1, fade_in_ms=2000, brake={"at": 11, "beats": 4}), songs, 5, 13)
+    assert len(r["beats"]) == 32
+
+
+def test_a_play_that_ducks_under_another_can_be_rehearsed_and_checked(songs, tmp_path):
+    from djai.lean.booth import run
+
+    score = {"bars": 6, "tempo": [[1, 120]], "plays": [
+        {"id": "a", "song": "01", "from": 1, "at": 1, "bars": 6},
+        {"id": "b", "song": "02", "from": 1, "at": 1, "bars": 6, "moves": {"drums": [[1, -60]]},
+         "duck": {"under": "a", "of": "kick", "depth_db": 9}}]}
+    assert "refused" not in rehearse.rehearse(score, songs, 2, 4)
+    assert run.run(score, songs, tmp_path / "out") in (0, 2)      # played and checked, whatever the checks say
