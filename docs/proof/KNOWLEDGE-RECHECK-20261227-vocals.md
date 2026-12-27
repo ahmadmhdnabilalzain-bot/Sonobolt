@@ -1,6 +1,6 @@
 # Knowledge re-check, topic vocals, commit aa7547b
 
-**NOT CLOSED.** 25 entries: 6 pass, 11 to correct, 3 unreadable, 5 unchanged since the last round and still open (see the 26ee913 batches).
+**NOT CLOSED.** 25 entries: 6 pass, 12 to correct, 3 unreadable, 4 unchanged since the last round and still open (see the 26ee913 batches).
 
 Changed entries were read by two readers on this commit; a fault found by either one is listed.
 
@@ -9,6 +9,7 @@ Changed entries were read by two readers on this commit; a fault found by either
 | id | verdict | reason | words in the entry | correction | second reader's correction |
 |---|---|---|---|---|---|
 | vocals.fill-into-the-voice | PARTLY | Fill at section end and distinct drum sounds are on the page; the lead-in/pickup exception and the listening test are neither there nor in own. | own: "To clear it before the pickup." | own = "To clear it before the pickup, the exceptions for a lead-in or a busy pickup, and the listening test." | own: 'Using a build-up fill in front of a voice (the page is about the last bar before a drop), clearing it before the pickup, the exception and the check.' listen_for: 'The first word is still clear and the fill is over before the pickup starts.' |
+| vocals.reverse-reverb-lead-in | PARTLY | Method, medium room of 1.5 s, peak at the word, need for a gap, sparing use and gated reverse being different are on the pages; the poor-stem case, the filter and fade, and part of listen_for are not, and there is no own field. | 'the word comes from a poor stem (the swell magnifies its artefacts)'; 'Filter and fade it in.'; 'and nobody should name it as an effect on a second listen' | delete: 'and nobody should name it as an effect on a second listen'; add own = "The poor-stem exception, filtering and fading the swell and the listening check." | add own: "The filtering, the poor-stem warning, the limit of once per set (the source says only to use it sparingly) and the listening check." |
 | vocals.pickup-and-breath-stay | NO LINK (partly) | own misreports the document: T4 protects the pickup from accompaniment subtraction as well as effect tails. | The document only protects the pickup from effect tails. | The document protects the pickup from effect tails and accompaniment subtraction; it does not say where to cut. | own: 'Cutting before the breath, turning a loud breath down, keeping gates and level dips off the pickup, the reason and the check. The document protects the pickup from accompaniment subtraction and effect tails.' |
 | vocals.second-half-onset-is-pickup | NO LINK (partly) | Ledger 054/016 carry the pickup handling; the exception and the one-bar-early reason are in neither ledger nor own. | own: "his words are that the song starts with the voice and that the pickup stays." | Append to own: "The exception for stressed words in that bar and the reason are ours too." | own: 'The half-bar threshold (our engine's way of keeping the pickup), the exception, the reason and the check. His words are that the song starts with the voice and that the pickup stays.' |
 | vocals.indian-late-start | PARTLY | Late start, compression to resolve inside the cycle, two compared performances are in the paper; the film/pop exception is not. | Film and pop songs built on a fixed drum loop may not do this. | Append to own: "and that film or pop songs on a fixed drum loop may not do this." | own: 'Not to quantise it, where to cut, the film and pop caveat and the check. The study only describes how singers start late and catch up.' |
@@ -30,7 +31,7 @@ Changed entries were read by two readers on this commit; a fault found by either
 
 ## Unchanged, still open
 
-`vocals.thin-before-the-voice` (PARTLY), `vocals.reverse-reverb-lead-in` (PARTLY), `vocals.let-the-line-finish` (PARTLY), `vocals.make-room-under-the-voice` (PARTLY), `vocals.judge-stems-in-the-mix` (PARTLY)
+`vocals.thin-before-the-voice` (PARTLY), `vocals.let-the-line-finish` (PARTLY), `vocals.make-room-under-the-voice` (PARTLY), `vocals.judge-stems-in-the-mix` (PARTLY)
 
 ## Internal problems still open
 
