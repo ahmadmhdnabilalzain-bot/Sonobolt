@@ -34,12 +34,31 @@
         "spinup": {"beats": 2},                   # optional: the platter starts from standstill and is in time after it
         "compressor": {"threshold_db": -16},      # optional: of this deck alone, fields as the master's
         "moves": {"drums": [[1, -60], [5, 0]], "level": [[13, 0], [17, -60]]}}],
-     "scratches": [{"at": 15, "song": "02", "part": "voice",      # part: one of the four, or "mix" for the whole song "cue_bar": 21.5, "level": 0, "spec": {...}}],   # see turntable
+     "scratches": [{"at": 15, "song": "02", "part": "voice",      # part: one of the four, or "mix" for the whole song
+                    "cue_bar": 21.5, "level": 0, "spec": {...}}],   # see turntable
      "effects": [{"at": 17, "kind": "uplifter", "beats": 8, "level": -6}],
      "shots": [{"song": "02", "part": "drums", "from": 9.25, "beats": 1, "at": [8.75, 16.75], "level": 0}],
      "master": {"compressor": {"threshold_db": -16, "ratio": 2, "attack_ms": 30, "release_ms": 200, "makeup_db": 2},
                 "moves": {"hp": [[15, 20], [17, 800, "slow"]]}},    # optional: the whole mix
      "stops": [[16.75, 17]]}                    # optional: where he means the music to stop or fall, at most 2 bars each
+
+WHAT EACH IS FOR, at the decks:
+
+- loop: hold a phrase while the next song gets ready. roll: the stutter before a drop, the song carrying on underneath.
+  gate: chop a held chord or voice into a rhythm.
+- key, wide: bring two tunes into the same key, or push one far off for effect. time 2 / 0.5: play a song at half or double.
+- low, mid, high, hp, lp (moves): swap the bass over, thin a song out before it leaves, open it up into a drop. voice.hp,
+  drums.reverb and the like: the same on one part, so that only the voice echoes away.
+- echo_feedback, echo_pingpong, reverb_size, reverb_damping, resonance: how long and how wide a tail is, how sharp a filter.
+- brake, spinback: end a song at once and on purpose. spinup: start one from a standstill.
+- fade_in_ms, fade_out_ms, fade_shape: how soft a cut is. polarity: only when two copies of a sound cancel or double.
+- trim_db: a song that sits too loud or soft. eq_hz: where your bass ends and your highs begin.
+- colour, fx: flavour for a build-up or a break. compressor: hold one deck, or the whole mix, together.
+- shots: a kick, a stab, a word or a phrase thrown in on top; with key, a tune played from one note; with time "mix", a
+  phrase that fits your bars.
+- nudge_ms: your hand on the platter, when the findings say two kicks sit apart. duck: make room, so that one song pumps
+  under the other's kick or voice.
+- master: the whole floor at once: a filter before a drop, a last echo.
 
 ``moves``: control -> [[mix bar, value], ...]. Straight line between points, held before the first and after the last; two
 points on one bar are a jump. A point may say how the way to the next one goes, ``[bar, value, shape]``: "linear" (also when
