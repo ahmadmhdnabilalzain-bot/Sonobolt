@@ -643,3 +643,4 @@ Includes track analysis.
 - [ ] DJAI-576 Owner, 27 Dec: every function of those three that is relevant to a DJ is in Sonobolt and usable by the agent; what is left out is listed with its reason.
 - [ ] DJAI-577 Owner, 27 Dec: feature list for Sonobolt answered; energy, mood, genre, vocal density, groove and likeness of songs reach the DJ's song list.
 - [ ] DJAI-578 Owner, 27 Dec: our own key finder, at least as good as Essentia, from published methods and without its code.
+- [ ] DJAI-579 Owner, 27 Dec: everything with a licence problem is replaced by our own version and deleted, once ours is at least as good in a test.
