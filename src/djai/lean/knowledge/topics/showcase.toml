@@ -179,7 +179,7 @@ do = "Delay: play two copies at once, one an eighth note behind, and flip the cr
 because = "A published notation for turntablists describes both this way; the interval of the fader matches the interval between the records. Names differ: one school guide calls the chase strobing."
 listen_for = "Even doubles like a drummer's two hands. A limp means the offset has slipped."
 basis = "practice"
-source = "https://www.ttm-dj.com/ttm-chp-2-backspin/"
+source = "https://www.ttm-dj.com/ttm-chp-2-backspin/ and https://lcme.uwl.ac.uk/media/tmpfvcmu/ttm-guide-may-2021.pdf"
 own = "Ending on the copy that is in time, and when not to use it."
 
 [[entry]]

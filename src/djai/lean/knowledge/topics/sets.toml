@@ -38,6 +38,7 @@ because = "The owner heard exactly this and said it kills the vibe."
 listen_for = "Would the people dancing to the first song still be dancing after eight bars of the second?"
 basis = "owner"
 source = "DJAI-071"
+own = "The exception for a high-to-low set."
 
 [[entry]]
 id = "sets.ten-bpm-neighbours"
@@ -165,7 +166,7 @@ do = "Keep the strongest two or three for the last third and the very strongest 
 because = "A teacher advises to space out the biggest songs, to weave equally strong but less obvious ones between them and always to leave somewhere to go; named warm-up DJs advise against playing the biggest tunes early and say to save some of the crowd's energy for the next DJ."
 listen_for = "At the half way point, is there still somewhere to go?"
 basis = "practice"
-source = "https://www.digitaldjtips.com/rock-the-dancefloor/how-to-play-bar-club-and-mobile-gigs/"
+source = "https://www.digitaldjtips.com/rock-the-dancefloor/how-to-play-bar-club-and-mobile-gigs/ and https://www.redbull.com/gb-en/warm-up-dj-sets"
 own = "The numbers, the place in the last third, the very strongest at the end and the stronger verse second."
 limit = "The very strongest song is last (DJAI-059)."
 
@@ -192,14 +193,14 @@ do = "Put the strongest song last. Prefer, among the strongest, one with a sing-
 because = "That it is the highest is the owner's rule; what comes last stays in the mind."
 listen_for = "Does it finish, or does it only stop? No limp tail and no cut in the last line."
 basis = "owner"
-source = "DJAI-059"
-own = "The sing-along chorus and the real ending."
+source = "DJAI-059 and DJAI-343"
+own = "The sing-along chorus, the real ending and that what comes last stays in the mind."
 
 [[entry]]
 id = "sets.known-songs-hold-the-weak-places"
 stages = ["set"]
 symptoms = ["weak_opening", "weak_ending", "wrong_neighbour", "tempo_gap"]
-when = "Some songs are clearly from the years when the likely listeners were young (the files' year tag, or sure knowledge)."
+when = "Some songs are clearly from the years when the likely listeners were young, or far better known than the rest (the files' year tag, or sure knowledge)."
 unless = "It only guesses, or the listeners are of another age: the study asked 102 people of 23 to 28 online how much they wished to dance to hits of their teens and to recent ones; nobody was watched dancing."
 do = "Use them where the set is fragile: the start, straight after a wide tempo or style change, and the end. Prefer the song with memories over the one that is merely current. Put less known ones between two that hold the floor."
 because = "Songs of the teenage years raised the wish to tap, move and dance. They were also better known and better liked, but when the two were separated, nostalgia and not familiarity predicted the wish to dance. Where to put them is our own conclusion."

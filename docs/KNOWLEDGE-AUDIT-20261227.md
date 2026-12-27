@@ -101,7 +101,7 @@ the last column is kept up to date, the counts above are those of 27 December, a
 | DJAI-294 | scratches | missing | scratching.sound-from-the-next-song |
 | DJAI-295 | levels | missing | transitions.keep-the-level, transitions.big-gap-effect |
 | DJAI-304 | transitions | contradicted | sets.every-song-plays, sets.simple-set-first, transitions.big-gap-breath, transitions.big-gap-effect |
-| DJAI-343 | set order | missing | sets.two-minutes-a-song |
+| DJAI-343 | set order | missing | sets.two-minutes-a-song, sets.last-song |
 | DJAI-348 | set order | missing | songs.know-it-before-placing-it |
 | DJAI-349 | set order | missing | sets.every-song-plays |
 | DJAI-360 | vocals | in the pool | vocals.never-two-voices |

@@ -192,7 +192,7 @@ id = "transitions.tempo-step"
 stages = ["set", "mix"]
 symptoms = ["one_tempo", "energy_drop", "sounds_artificial", "tempo_gap"]
 when = "The set has to move to another tempo over a small or medium gap."
-unless = "The gap is large, where a ride becomes obvious. The teacher also allows a fast ride with key lock under a last chorus."
+unless = "The gap is large, where a ride becomes obvious."
 do = "Move in small steps over earlier minutes, shared between songs, or use a song with its own tempo change or slow break to carry it."
 because = "Small shared steps go unnoticed."
 listen_for = "Does anyone on the floor notice the tempo moving?"
@@ -337,12 +337,12 @@ stages = ["mix"]
 symptoms = ["too_full", "dull", "abrupt_change"]
 when = "Choosing the bars over which the next intro plays."
 unless = ""
-do = "Look for a hand-over where the leaving song still sings a whole line: the second chorus first, then another chorus. If it has none, play the regular transition all the same, with one melody at a time: the leaving melody steps back, and the plan says so."
+do = "Hand over in the second chorus, where the leaving song still sings a whole line. If nothing is sung in its last bars, play the regular transition all the same, in the same place, with one melody at a time: the leaving melody steps back, and the plan says so."
 because = "With a voice there is one thing to follow. He called a built bridge of an instrumental over an instrumental extremely random."
 listen_for = "Hum along through the overlap: is there one tune to follow?"
 basis = "owner"
 source = "DJAI-521, DJAI-144, DJAI-054 and DJAI-482"
-own = "Our own reasoning from DJAI-144: a generated bridge, instrumental over instrumental, was heard as extremely random. Refusing every instrumental overlap is our reading, not his word."
+own = "Our own reasoning from DJAI-144: a generated bridge, instrumental over instrumental, was heard as extremely random. Refusing every instrumental overlap is our reading, not his word. Playing it all the same with one melody at a time when nothing is sung is our side's decision, not his word."
 
 [[entry]]
 id = "transitions.place-before-technique"
@@ -448,7 +448,7 @@ because = "The quick first step tells everyone that the song is ending; a hesita
 listen_for = "Would anyone ask whether this is fading?"
 basis = "practice"
 source = "https://www.digitaldjtips.com/rock-the-dancefloor/five-basic-dj-transitions/ and https://www.digitaldjtips.com/the-only-five-dj-transitions-youll-ever-need/"
-limit = "Known, not used here: a song is never faded out to start the next (DJAI-002)."
+limit = "Not between two songs that can overlap: fading out and starting the next is not enough there (DJAI-002)."
 
 [[entry]]
 id = "transitions.midrange-hook-first"

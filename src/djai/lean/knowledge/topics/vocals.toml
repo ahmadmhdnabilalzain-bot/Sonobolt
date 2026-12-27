@@ -153,6 +153,7 @@ because = "A strong transient masks a small edit."
 listen_for = "Listen at the join with and without the drums muted; with them it should vanish."
 basis = "practice"
 source = "https://www.soundonsound.com/techniques/vocal-comping-editing"
+own = "Placing the cut just before the attack, as in phrasing.cut-before-the-hit."
 
 [[entry]]
 id = "vocals.never-two-voices"

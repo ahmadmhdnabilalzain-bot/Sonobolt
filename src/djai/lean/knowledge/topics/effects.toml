@@ -97,7 +97,7 @@ id = "effects.riser-must-pay-off"
 stages = ["effects", "intro", "mix"]
 symptoms = ["energy_drop", "dull", "effect_unmotivated"]
 when = "Deciding whether to build tension at all."
-unless = "The next section is quieter or thinner than what runs now: let the energy out with a downlifter or a mute instead. Ballads and free-time or acoustic material often need no build."
+unless = "The next section is quieter or thinner than what runs now: let the energy out with a downlifter, or a mute under a fill, instead. Ballads and free-time or acoustic material often need no build."
 do = "Build only toward something that arrives: kick and bass back, the hook, the voice. Let level and brightness climb on an accelerating curve and reach their peak at the landing."
 because = "In a lab study of 24 listeners and four dance tracks, the drop gave more skin response than breakdown and build-up. It did not isolate risers: other tracks announced the drop by holding it back, repeating bars or opening a low-pass."
 listen_for = "The first bar after the landing must feel bigger than the last bar before it."
@@ -236,7 +236,7 @@ listen_for = "The stop ends on or just before the next one, without a dead wait.
 basis = "practice"
 source = "https://www.bonedo.de/artikel/spinbacks-und-brake-effekte-im-dj-mix-richtig-einsetzen"
 limit = "Closed (DJAI-521) at joins. In an intro a stop of one or two beats is allowed for slow songs with long bass (DJAI-396; the length of one or two beats is from DJAI-378)."
-own = "All but the placement in the last bar of a phrase and fitting the run-down to the tempo: when to use it, the word caveat, the reuse limit, the next downbeat."
+own = "All but the placement in the last bar of a phrase: when to use it, the word caveat, fitting the run-down to the tempo, the length and reuse limits, the next downbeat."
 
 [[entry]]
 id = "effects.spinback"

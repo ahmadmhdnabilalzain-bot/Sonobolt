@@ -112,8 +112,8 @@ because = "It is its own introduction with drawn-out syllables, not bars of the 
 listen_for = "A held vowel that is chopped or that drum hits land across at random."
 basis = "judgement"
 source = "DJAI-007, DJAI-489 and https://en.wikipedia.org/wiki/Mawwal"
-limit = "It is a voice that is not verse 1, so it stays out of the 8 bars (DJAI-489); the intro comes from the counted bars after it. The song is remade to one exact tempo only where it has a beat (DJAI-468)."
-own = "All of the mixing advice and the reason about bars and cut words; the page only describes the mawwal."
+limit = "It is a voice that is not verse 1, so it stays out of the 8 bars (DJAI-489); the intro comes from the counted bars after it. The song is remade to one exact tempo (DJAI-468)."
+own = "All of the mixing advice and the reason about bars and cut words; the page only describes the mawwal. Leaving a mawwal that has no beat unstretched is our own reasoning."
 
 [[entry]]
 id = "genres.arabic-rhythm-family"

@@ -18,13 +18,13 @@ id = "harmony.label-is-a-shortlist"
 stages = ["mix", "analysis", "set"]
 symptoms = ["key_clash"]
 when = "A key label or wheel distance is about to decide a pairing."
-unless = "Short simple electronic excerpts were tested; the figures do not carry to every style."
+unless = ""
 do = "Treat the label as a way to shortlist. Judge the actual overlapping bars by their notes or by ear, and doubt a single global key where the song modulates."
-because = "One label cannot say which chords and notes sound during the join. In a listening study with trained musicians, 20 excerpts matched by least roughness were rated more pleasant than when matched by key."
+because = "One label cannot say which chords and notes sound during the join."
 listen_for = "Compare the held notes of both songs at the handover, not their names."
-basis = "measured"
+basis = "judgement"
 source = "https://www.mdpi.com/2076-3417/6/5/123"
-own = "To shortlist by label, and to judge the bars that overlap."
+own = "All of it. The second reader could not open the study page."
 
 [[entry]]
 id = "harmony.compatible-moves"
@@ -207,7 +207,7 @@ because = "A part of a semitone between songs sounds mistuned even when the key 
 listen_for = "Slow beating or a chorus-like waver on held notes."
 basis = "judgement"
 source = "https://www.mdpi.com/2076-3417/6/5/123"
-own = "Measuring the offset, the line at 25 cents, the order, and the exceptions."
+own = "All of it. The second reader could not open the study page."
 
 [[entry]]
 id = "harmony.maqam-no-wheel"

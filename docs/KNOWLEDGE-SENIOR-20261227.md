@@ -101,8 +101,8 @@ So an exact bar is not the measure of a good choice, but a choice more than 16 b
 and minor; the metre of adani; the strokes of the Gulf patterns, on which sources differ.
 
 **Decided between two house rules, one step open.** The rulebook refuses a long blend when nothing is sung at the end of the leaving song. That refusal is our reading of DJAI-144, where one
-generated bridge was judged. Decided by the coordinating session: he first looks for a hand-over where the leaving song sings a whole line; if there is none, the regular transition plays all the same with one melody
-at a time, and the plan says so. **Open for the mixing step:** the rule in `reason/rules.py` still refuses it.
+generated bridge was judged. Decided by the coordinating session: the hand-over
+stays in the second chorus, and if nothing is sung in its last bars the regular transition plays all the same, in the same place, with one melody at a time; the plan says so. **Open for the mixing step:** the rule in `reason/rules.py` still refuses it.
 
 **Known, not in use.** The first mixes use the regular transition (DJAI-521). The brief says that once, in front of the entries, instead of in each of them.
 

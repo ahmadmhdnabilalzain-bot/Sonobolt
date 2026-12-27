@@ -137,9 +137,9 @@ unless = "An effect sound is wanted."
 do = "Judge per material: drums fail on the hits, sustained sound fails as blur or warble. Where stems exist, stretch percussion and the rest with methods suited to each."
 because = "Common stretch methods smear or double percussive attacks; treating percussion apart preserves them. No single percentage limit was established."
 listen_for = "Soft or doubled kick attacks; watery pads and voices."
-basis = "practice"
+basis = "judgement"
 source = "https://www.mdpi.com/2076-3417/6/2/57"
-own = "The advice."
+own = "All of it. The second reader could not open the study page."
 
 [[entry]]
 id = "groove.usual-tempo-move"
@@ -153,7 +153,7 @@ listen_for = "A voice that sounds rushed or dragged to someone who knows the son
 basis = "measured"
 source = "docs/PRODUCER-KNOWLEDGE.md"
 own = "The two action limits and the exceptions. Measured is only what DJs usually do."
-limit = "Neighbours stay within 10 BPM (DJAI-053)."
+limit = "Neighbours stay within 10 BPM (DJAI-053); a wider gap is crossed with an effect (DJAI-304)."
 
 [[entry]]
 id = "groove.layer-attacks-and-polarity"
