@@ -49,3 +49,20 @@ def test_the_cases_pair_each_entry_and_fix_the_mark():
     pairs = [(c["canary"], c["applies"]) for c in CASES["case"]]
     assert len(pairs) == 12 and len(set(pairs)) == 12 and CASES["pass_mark"]["found_and_followed_at_least"] == 5
     assert all(knowledge._entry(e, "habits") for e in CASES["entry"])
+
+
+def test_reach_runs_the_products_own_functions_and_leaves_the_pool_as_it_was(tmp_path):
+    other = importlib.util.spec_from_file_location("canary_reach", ROOT / "tools/qa/canary_reach.py")
+    reach = importlib.util.module_from_spec(other)
+    other.loader.exec_module(reach)
+    cases = tomllib.loads((ROOT / "tools/qa/canary_reach.toml").read_text(encoding="utf-8"))
+
+    def mind(prompt):
+        return json.dumps({"ids": [e["id"] for e in cases["entry"] if f"[{e['id']}]" in prompt], "order": None}), {"pinned": True}
+
+    before = len(knowledge.pool())
+    result = reach.run(cases, tmp_path, mind, workers=2)
+    for stage in ("mix", "set"):
+        got = result["stages"][stage]
+        assert got["opened_applying"] == 6 and got["named_real_arm"] == 0 and got["requests"] == 24
+    assert len(knowledge.pool()) == before and knowledge.FOLDER.name == "topics"
