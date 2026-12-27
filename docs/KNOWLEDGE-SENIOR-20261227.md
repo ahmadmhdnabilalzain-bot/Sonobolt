@@ -7,20 +7,21 @@ nor asked for here.
 
 ## What the pool holds now
 
-**A draft until the second reader finds nothing wrong, unsupported or against the ledger (DJAI-549).** They have read every entry of an earlier state (commit 26ee913). All faults
-they named in their five reports, and in their re-check of commit aa7547b, are corrected here in their wording. A topic is closed when they say so.
+**Every topic is closed (DJAI-549).** An independent second reader read all entries and examples against their pages, documents and the ledger, in several rounds. In their closing check of commit 9a9451c nothing is
+wrong, unsupported or against the ledger. They also listed small points that change no decision: `docs/proof/KNOWLEDGE-CLOSING-20261227.md` on branch `claude/knowledge-check-20261227`. "Closed" means that the entries say
+what their sources say. It does not mean that a mix made with them sounds better.
 
 | | Before (27 Dec, noon) | Now |
 |---|---|---|
 | Entries | 302 | 354 |
 | House rules (the owner's word) | 59 | 60 |
-| Craft: practice / measured / standard | 145 / 35 / 7 | 161 / 25 / 5 |
-| Craft: a shop, a maker or an unnamed page (`vendor`) | not told apart | 39 |
-| Craft: our own judgement | 56 | 64 |
+| Craft: practice / measured / standard | 145 / 35 / 7 | 157 / 24 / 5 |
+| Craft: a shop, a maker or an unnamed page (`vendor`) | not told apart | 41 |
+| Craft: our own judgement | 56 | 67 |
 | Worked examples | 0 | 40 (order 14, join 10, intro 8, showcase 8) |
 | Mentality text | none | 13 lines, `knowledge/mentality.md` |
 
-**The source and we are apart.** The field `own` says which part of an entry no source says and we added (262 entries). `practice` is a named DJ, teacher or engineer; `vendor` a weaker page;
+**The source and we are apart.** The field `own` says which part of an entry no source says and we added (264 entries). `practice` is a named DJ, teacher or engineer; `vendor` a weaker page;
 `measured` stays only where the advice itself was measured.
 
 **Craft and house rule are apart.** `Entry.kind` is `house` when the entry rests on the owner's word, else `craft`. What his rules allow of a piece of craft stands in its
@@ -82,7 +83,7 @@ All finalists are in time and in tune. In this order, from what winners and judg
 | DJ teachers and makers of DJ software | about 25 pages |
 | Music production | read by the checking helpers: the Sound on Sound pages behind the entries on levels, groove and effects |
 
-**One source carries a lot.** Digital DJ Tips stands behind 65 of 294 craft entries (22 %) and alone behind 42; Sound on Sound behind 44 (15 %) and alone behind 39. 223 craft entries
+**One source carries a lot.** Digital DJ Tips stands behind 65 of 294 craft entries (22 %) and alone behind 41; Sound on Sound behind 44 (15 %) and alone behind 39. 220 craft entries
 have one source only. `Entry.witnesses` counts independent sources and the brief says "one source", so that the agent can weigh it.
 
 **Pages not opened.** Most pages that earlier could not be opened have now been read, and their entries were corrected to what the page says. Nine entries still rest partly on a search engine's extract, marked
