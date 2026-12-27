@@ -10,7 +10,7 @@ they list without saying it is on screen is "not read". "Ours" = `src/djai/lean/
 | Record / platter position | shown [R p125-126] | not read [S4] | shown: jog wheel [V1] | on ours | Real movement comes from the turntable position curve |
 | Scratch named patterns, strokes | not shown [R] | not read [S4] | not shown [V1,V5] | on ours | Drawn from the turntable's own curve, named patterns too |
 | Needle marker | shown: click full waveform [R p124] | not read [S4] | shown: playhead [V2] | on ours | Platter line and the strip of the whole song |
-| Sticker drift | not shown [R] | not read [S4] | not shown [V1] | missing | Record against undisturbed song time |
+| Sticker drift | not shown [R] | not read [S4] | not shown [V1] | on ours | During a scratch: the record against where it would be had it played on from the cue |
 | Zoomed waveform | shown [R p142] | shown [S1] | shown, zoom slider [V3] | on ours | Scratch close-up with the hand's place |
 | Vertical scratch waveform | shown [R p172] | shown [S1] | shown [V4] | not useful for a written mix | Our own layout decides |
 | Scratch bank / sampler | shown: sampler deck, sample scratch [R p139,206] | sampler shown [S1]; banks not read [S2] | shown [V6,V7] | on ours | One-shots are a text line only |
@@ -20,7 +20,7 @@ they list without saying it is on screen is "not read". "Ours" = `src/djai/lean/
 | Cue points | shown [R p124,127] | not read [S2] | shown [V2] | on ours | |
 | Beats to next cue / move | shown: beat count [R p142] | not read [S4] | not read [V3] | on ours | |
 | Beat jump | shown [R p130] | not read [S2] | not read [V5] | not useful for a written mix | A jump could be one of the "next move" marks |
-| Loops / roll / gate | loops shown [R p125,130] | not read [S2] | shown [V9] | on ours | Words on the deck; no marks on the waveform |
+| Loops / roll / gate | loops shown [R p125,130] | not read [S2] | shown [V9] | on ours | Words on the deck and marks on the waveform |
 | Phase between decks | no phase meter [R] | not read [S4] | no phase meter; beat grids align [V3] | on ours | |
 | Beat / phrase counter | phrase shown [R p124] | not read [S4] | shown: beat of 4 and of 16 [V3] | on ours (bar.beat) | bar.beat and bar N of M in the section |
 | Key | shown [R p124] | shown [S2] | shown [V2] | on ours | Per deck, as it sounds after the written shift |
@@ -42,11 +42,9 @@ they list without saying it is on screen is "not read". "Ours" = `src/djai/lean/
 | Related / suggested tracks | shown [R p79] | not read [S4] | not read [V13] | not useful for a written mix | The order is already written |
 | Headphone cue, record, broadcast | shown [R p141-142] | not read [S4] | shown [V12] | not useful for a written mix | Nobody operates our screen |
 
-## Still missing (scratching first)
+## Still missing
 
-1. Sticker drift: the offset between the record and where the song would be.
-2. Loop, roll and gate drawn on the waveform (words only now).
-3. Marks at chosen scratch sounds beyond the ones the score uses (waits for the sound list of the booth session).
+1. Marks at chosen scratch sounds beyond the ones the score uses (waits for the sound list of the booth session).
 
 ## Sources
 

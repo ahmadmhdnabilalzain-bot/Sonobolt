@@ -9,8 +9,8 @@ import numpy as np
 
 from .. import SAMPLE_RATE, audio_io
 from .. import scratch as scratch_engine
+from ..booth import library as song_list
 from ..booth import score as booth_score
-from ..booth import sections as section_file
 from ..booth import song as deck_song
 from ..booth import turntable
 from ..booth.song import BEATS, PARTS, DeckSong
@@ -104,31 +104,6 @@ def _shots(score: dict, songs: dict[str, DeckSong], tempo) -> list[dict]:
     return out
 
 
-def library(songs_dir: str | Path) -> list[dict]:
-    """Every song folder as one row of the list; what is not known stays None."""
-    out = []
-    for folder in sorted(p for p in Path(songs_dir).iterdir() if (p / "song.json").is_file()):
-        record = json.loads((folder / "song.json").read_text(encoding="utf-8"))
-        song = deck_song.load(folder)
-        sheet_file = folder / "sheet.json"
-        drums = json.loads(sheet_file.read_text(encoding="utf-8"))["steps"]["drums"] if sheet_file.is_file() else None
-        found = section_file.read(folder) or {"sections": [{**s, "certainty": None, "lines": []}
-                                                           for s in record.get("sections") or []], "warnings": []}
-        key = record.get("key") or {}
-        out.append({
-            "no": record["no"], "title": (found.get("song") or {}).get("title"), "bpm": record["bpm"],
-            "key": key.get("key"), "camelot": key.get("camelot"), "bars": record["bars"],
-            "seconds": round(len(song.audio["mix"]) / song.rate, 1),
-            "lufs": round(deck_song.LEVEL_LUFS - song.trim_db, 1),            # of its loud passages
-            "drums": None if not drums else round(100 * sum(v >= 6 for v in drums) / len(drums)),
-            "confidence": record.get("confidence"), "beat0": song.beat0 / song.rate, "warnings": found.get("warnings") or [],
-            "sections": [{"label": s["label"], "number": s.get("number"), "start_bar": s["start_bar"], "end_bar": s["end_bar"],
-                          "certainty": s.get("certainty"), "camelot": s.get("camelot"),
-                          "lines": [{"text": x["text"], "at": x["start_s"], "from": x.get("from")} for x in s["lines"]]}
-                         for s in found["sections"]]})
-    return out
-
-
 def data(score: dict, receipt: dict, songs: dict[str, DeckSong], rows: list[dict] = (), mix: np.ndarray | None = None,
          rate: int = 44100) -> dict:
     if receipt.get("refused"):
@@ -164,7 +139,7 @@ def write(score_file: str | Path, songs_dir: str | Path, run_dir: str | Path, fo
     score = json.loads(Path(score_file).read_text(encoding="utf-8"))
     receipt = json.loads((run_dir / "receipt.json").read_text(encoding="utf-8"))
     songs = {no: deck_song.load(songs_dir / no) for no in sorted(_used(score))}
-    screen = data(score, receipt, songs, library(songs_dir), audio_io.load(run_dir / "mix.wav"), SAMPLE_RATE)
+    screen = data(score, receipt, songs, song_list.rows(songs_dir), audio_io.load(run_dir / "mix.wav"), SAMPLE_RATE)
     out = run_dir / "screen"
     out.mkdir(parents=True, exist_ok=True)
     for f in WEB.iterdir():

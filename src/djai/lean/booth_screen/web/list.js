@@ -40,7 +40,7 @@ const COLUMNS = [['no', 'Song'], ['title', 'Title'], ['bpm', 'BPM'], ['camelot',
   ['lufs', 'LUFS'], ['drums', 'Drums %'], ['confidence', 'Grid'], ['deck', 'On deck']];
 
 const cell = (row, column) => {
-  if (column === 'camelot') return row.camelot ? `${row.key ?? ''} ${row.camelot}`.trim() : 'not known';
+  if (column === 'camelot') return row.camelot ? `${row.key ?? ''} ${row.camelot}${row.key_weak ? '~' : ''}`.trim() : 'not known';
   if (column === 'seconds') return `${Math.floor(row.seconds / 60)}:${String(Math.round(row.seconds % 60)).padStart(2, '0')}`;
   if (column === 'deck') return row.deck ?? '';
   return row[column] ?? 'not known';

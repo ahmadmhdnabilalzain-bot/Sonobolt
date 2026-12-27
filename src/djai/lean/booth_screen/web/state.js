@@ -78,6 +78,26 @@ function gateShut(gate, bar) {
 
 const running = (item, bar) => !!item && bar >= item.at - 1e-9 && bar < item.at + item.beats / BEATS - 1e-9;
 
+// The loop, roll and gate of a play as stretches of its song (seconds), for marks on the waveform.
+export function marks(play, song) {
+  const barS = BEATS * 60 / song.bpm / (play.time || 1);
+  const at = (bar) => passTime({ ...play, roll: null, reverse: false, loop: 0 }, song, bar);
+  const out = [];
+  if (play.loop) { const from = at(play.at); out.push({ kind: 'loop', from, to: from + play.loop * barS }); }
+  if (play.roll) {
+    const from = passTime({ ...play, roll: null }, song, play.roll.at);
+    out.push({ kind: 'roll', from, to: from + play.roll.slice / BEATS * barS });
+  }
+  if (play.gate) {
+    const every = play.gate.every / BEATS;
+    for (let k = 0; k < Math.floor(play.gate.beats / play.gate.every + 1e-6); k++) {
+      const shut = passTime(play, song, play.gate.at + (k + play.gate.open) * every);
+      out.push({ kind: 'gate', from: shut, to: shut + (1 - play.gate.open) * every * barS });
+    }
+  }
+  return out;
+}
+
 function channel(data, play, bar) {
   const m = play.moves || {};
   const parts = Object.fromEntries(PARTS.map((p) => [p, lane(m[p], bar, 0)]));
@@ -92,7 +112,7 @@ function channel(data, play, bar) {
   const deck = deckTime(play, data.songs[play.song], bar);
   const silent = deck.stopped || gateShut(play.gate, bar);
   return {
-    id: play.id, song: play.song, ...deck, silent, parts, partFx,
+    id: play.id, song: play.song, ...deck, silent, parts, partFx, marks: marks(play, data.songs[play.song]),
     level: lane(m.level, bar, 0), low: lane(m.low, bar, 0), mid: lane(m.mid, bar, 0), high: lane(m.high, bar, 0),
     hp: lane(m.hp, bar, null, true), lp: lane(m.lp, bar, null, true),
     echo: lane(m.echo, bar, OFF), reverb: lane(m.reverb, bar, OFF),
@@ -108,7 +128,8 @@ export function record(s, t, hz = 200) {
   const i = Math.max(0, Math.min(last, Math.floor((t - s.start) * hz)));
   const at = s.record[i] / 1000;
   const speed = (s.record[Math.min(last, i + 1)] - s.record[i]) / 1000 * hz;
-  return { time: s.cue + at, speed, open: !!s.fader[i], stroke: speed > 0.05 ? 'forward' : speed < -0.05 ? 'back' : 'held' };
+  // drift: the record against where it would be had it played on from the cue
+  return { time: s.cue + at, speed, drift: at - (i / hz), open: !!s.fader[i], stroke: speed > 0.05 ? 'forward' : speed < -0.05 ? 'back' : 'held' };
 }
 
 // What a deck shows besides its controls: how far its tempo and key are from the song's own, how far its beat is from

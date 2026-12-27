@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from djai.lean.booth import engine
+from djai.lean.booth import engine, library
 from djai.lean.booth import score as booth_score
 from djai.lean.booth_screen import export
 from djai.lean.booth.song import DeckSong
@@ -75,19 +75,39 @@ def test_a_named_pattern_has_the_records_movement_too():
     assert s["name"] == "chirp" and max(s["record"]) - min(s["record"]) > 50 and {0, 1} == set(s["fader"])
 
 
-def test_the_song_list_reads_every_folder_and_says_not_known(tmp_path):
-    for no in ("01", "02"):
-        folder = tmp_path / no
-        folder.mkdir()
-        audio = np.full((RATE * 8, 2), 3000, np.int16)
-        for name in ("mix", "drums", "bass", "vocals", "other"):
-            np.save(folder / f"{name}.npy", audio)
-        (folder / "song.json").write_text(json.dumps({"no": no, "bpm": 120.0, "beat0": 0, "bars": 4, "scale": 1 / 32767,
-                                                      "key": {"key": "A minor", "camelot": "8A"}, "sections": []}))
-    rows = export.library(tmp_path)
-    assert [r["no"] for r in rows] == ["01", "02"]
-    assert rows[0]["camelot"] == "8A" and rows[0]["seconds"] == 8.0 and rows[0]["title"] is None
-    assert rows[0]["drums"] is None and rows[0]["sections"] == []
+def _old_folder(tmp_path, no, key_in_song=None, sheet_key=None):
+    folder = tmp_path / no
+    folder.mkdir()
+    audio = np.full((RATE * 8, 2), 3000, np.int16)
+    for name in ("mix", "drums", "bass", "vocals", "other"):
+        np.save(folder / f"{name}.npy", audio)
+    record = {"no": no, "bpm": 120.0, "beat0": 0, "bars": 4, "scale": 1 / 32767, "sections": []}
+    (folder / "song.json").write_text(json.dumps({**record, **({"key": key_in_song} if key_in_song else {})}))
+    if sheet_key:
+        (folder / "sheet.json").write_text(json.dumps({"no": no, "bpm": 120.0, "bars": 4, "key": sheet_key}))
+    return folder
+
+
+def test_the_song_list_reads_every_folder_old_ones_too_and_says_not_known(tmp_path):
+    _old_folder(tmp_path, "01", key_in_song={"key": "A minor", "camelot": "8A", "confidence": 0.6})
+    _old_folder(tmp_path, "02", sheet_key={"key": "E minor", "camelot": "9A", "confidence": 0.05})     # key only in the sheet
+    _old_folder(tmp_path, "03")
+    rows = library.rows(tmp_path)
+    assert [(r["camelot"], r["key_weak"]) for r in rows] == [("8A", False), ("9A", True), (None, False)]
+    assert rows[0]["seconds"] == 8.0 and rows[0]["title"] is None and rows[0]["drums"] is None and rows[0]["sections"] == []
+    said = library.text(rows, library.playing({"tempo": [[1, 121]], "plays": [{"song": "01", "at": 1, "bars": 4}]}, rows))
+    assert "02 | 120 BPM | E minor 9A~ | 0:08 | 4 bars" in said and "goes: key and tempo" in said
+    assert "03 | 120 BPM | key not known" in said and "drums not known | grid not known | goes: tempo" in said
+
+
+def test_the_level_is_measured_once_and_again_when_the_audio_changes(tmp_path, monkeypatch):
+    folder = _old_folder(tmp_path, "01")
+    first = library.rows(tmp_path)[0]["lufs"]
+    kept = json.loads((folder / "level.json").read_text())
+    (folder / "level.json").write_text(json.dumps({**kept, "lufs": -99.0}))
+    assert library.rows(tmp_path)[0]["lufs"] == -99.0 != first
+    np.save(folder / "mix.npy", np.full((RATE * 9, 2), 3000, np.int16))
+    assert library.rows(tmp_path)[0]["lufs"] != -99.0
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
@@ -168,6 +188,7 @@ def test_a_deck_says_its_tempo_phase_and_next_move(tmp_path):
     assert deck["tempo"] == pytest.approx(0) and deck["phase"] == pytest.approx(0, abs=1)
     assert deck["next"] == {"beats": 12, "what": "level"}
     assert scratching["scratch"]["stroke"] == "forward" and scratching["scratch"]["name"] == "written moves"
+    assert -0.1 < scratching["scratch"]["drift"] < 0.0              # the hand is slower than the platter here
 
 
 def test_move_shapes_and_gate_follow_the_score(tmp_path):
@@ -182,3 +203,5 @@ def test_move_shapes_and_gate_follow_the_score(tmp_path):
     assert deck[0]["level"] == pytest.approx(-15) and deck[1]["level"] == pytest.approx(0)
     assert not deck[2]["silent"] and deck[3]["silent"]
     assert deck[0]["partFx"] == {"voice": ["hp"]}
+    shut = [m for m in deck[0]["marks"] if m["kind"] == "gate"]
+    assert len(shut) == 4 and shut[0]["from"] == pytest.approx(8.25) and shut[0]["to"] == pytest.approx(8.5)

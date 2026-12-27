@@ -83,6 +83,7 @@ function waveform(i, d, s, x, y, w, h) {
     scratchView(s, x + 80, y + 4, w - 96, h - 8);
     text(`SCRATCH · ${s.scratch.name}`, x + 10, y + 36, { colour: PAPER, size: 12 });
     text(`${s.scratch.part} · ${s.scratch.stroke}`, x + 10, y + 52, { size: 12 });
+    text(`drift ${s.scratch.drift >= 0 ? '+' : ''}${(s.scratch.drift * 1000).toFixed(0)} ms`, x + 10, y + 84, { size: 12 });
     text(`fader ${s.scratch.open ? 'OPEN' : 'shut'}`, x + 10, y + 68, { colour: s.scratch.open ? '#E0915A' : MUTE, size: 12 });
     return;
   }
@@ -93,6 +94,12 @@ function waveform(i, d, s, x, y, w, h) {
     if (px > x + w) break;
     g.fillStyle = k % 4 ? LINE : '#47474b';
     g.fillRect(px, y, 1, h);
+  }
+  for (const m of scratching ? [] : d.marks) {
+    const a = x + w / 2 + (m.from - centre) / perPx, b = x + w / 2 + (m.to - centre) / perPx;
+    g.fillStyle = m.kind === 'gate' ? 'rgba(0,0,0,0.55)' : m.kind === 'roll' ? 'rgba(224,145,90,0.25)' : 'rgba(110,155,240,0.22)';
+    g.fillRect(a, y, b - a, h);
+    if (m.kind !== 'gate') { g.fillStyle = PAPER; g.fillRect(a, y, 1, h); g.fillRect(b, y, 1, h); text(m.kind, a + 4, y + h - 28, { colour: PAPER, size: 11 }); }
   }
   // drawn back to front, so bass and drums stay visible under the rest
   for (const part of ['melody', 'voice', 'bass', 'drums']) {
@@ -146,7 +153,7 @@ function platter(i, d, s, x, y, w, h) {
   const bar = (at - row.beat0) * row.bpm / 240;
   const section = row.sections.find((c) => bar >= c.start_bar && bar < c.end_bar);
   text(row.title ?? 'title not known', x + 14, y + h - 8, { size: 11 });
-  text(`${row.camelot ? shifted(row.camelot, d.key) : 'key ?'}  ${clockOf(at)} -${clockOf(row.seconds - at)}`, x + w - 14, y + h - 8, { size: 11, font: MONO, align: 'right' });
+  text(`${row.camelot ? shifted(row.camelot, d.key) + (row.key_weak ? '~' : '') : 'key ?'}  ${clockOf(at)} -${clockOf(row.seconds - at)}`, x + w - 14, y + h - 8, { size: 11, font: MONO, align: 'right' });
   if (section) text(`${section.label} ${section.number ?? ''} bar ${Math.floor(bar) - section.start_bar + 1}/${section.end_bar - section.start_bar}`, x + 14, y + 42, { size: 11, colour: SECTION[section.label] ?? MUTE });
   const song = data.songs[d.song];
   const songBar = 1 + (d.time - song.beat0) / (240 / song.bpm);
