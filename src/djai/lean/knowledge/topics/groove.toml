@@ -57,13 +57,13 @@ stages = ["mix", "analysis"]
 symptoms = ["off_beat", "grid_offset", "bass_clash"]
 when = "The hit being aligned has a slow attack or a long tail (bowed or synth bass, swelling percussion, pads)."
 unless = "Both sounds are short and sharp; then onset alignment is a good guide."
-do = "Do not trust the measured onset alone. Audition against a click or the kick and set the position by ear, often a little ahead of the visual start."
+do = "Compare it with the click or the kick and, if it is felt late, start it a little before the beat."
 because = "Slow and long sounds are felt later, and over a wider window, than short sharp ones."
 listen_for = "A bass or pad that seems to drag although its waveform starts on the grid."
 basis = "measured"
 source = "https://jyx.jyu.fi/bitstream/handle/123456789/63979/where%20is%20the%20beataccepted.pdf?sequence=1"
 limit = "Beats are placed by measurement (DJAI-528); this is about a layer that swells in."
-own = "What it means for a layer."
+own = "The cure and the direction of the shift; the study measured where single sounds are felt."
 
 [[entry]]
 id = "groove.added-beat-takes-the-swing"
@@ -89,7 +89,7 @@ because = "The added hits then follow the same pushes and drags as the record."
 listen_for = "Whether the two drum parts read as one kit."
 basis = "vendor"
 source = "https://www.ableton.com/en/manual/using-grooves/"
-own = "The advice."
+own = "That this cures a beat that sounds pasted on, taking the template from the song's own drum bar, the exception for machine-straight songs and the test."
 
 [[entry]]
 id = "groove.swung-over-straight"
@@ -114,7 +114,7 @@ because = "Markers on the drifting points move the tempo and keep the player's p
 listen_for = "Bars that start on time but still breathe inside; no warbling or stutter at the anchors."
 basis = "vendor"
 source = "DJAI-468 and https://www.ableton.com/en/manual/audio-clips-tempo-and-warping"
-own = "How to anchor it."
+own = "Leaving the timing between the beats alone and not quantising every hit."
 
 [[entry]]
 id = "groove.slowing-is-harder"
@@ -152,7 +152,7 @@ because = "In measured house and trance mixes 86 percent of tracks moved under 5
 listen_for = "A voice that sounds rushed or dragged to someone who knows the song."
 basis = "measured"
 source = "docs/PRODUCER-KNOWLEDGE.md"
-own = "The two action limits. Measured is only what DJs usually do."
+own = "The two action limits and the exceptions. Measured is only what DJs usually do."
 limit = "Neighbours stay within 10 BPM (DJAI-053)."
 
 [[entry]]
@@ -178,16 +178,16 @@ because = "Two full-range hits fight; one source for each band adds up cleanly."
 listen_for = "Each layer should be hard to pick out but missed when muted."
 basis = "practice"
 source = "https://www.attackmagazine.com/technique/tutorials/secrets-dance-music-production-layering-drums/"
-own = "One layer each for low end, attack and top, and the test by muting."
+own = "One layer each for low end, attack and top, the exception for a remix and the test by muting."
 
 [[entry]]
 id = "groove.layer-level-and-genre"
 stages = ["intro", "mix"]
 symptoms = ["sounds_artificial", "too_full"]
 when = "Setting the level and choosing the sound of a reinforcing sample."
-unless = "The genre expects an obvious programmed beat."
+unless = "The replacement is meant as a creative effect, which may be as obvious as wanted."
 do = "In soft and played styles (soul, indie, also a ballad) keep it blended under the original; harder styles take more. Choose sounds that sit with the recorded kit and room, and vary repeats so one sample does not machine-gun."
-because = "A bright, identical, up-front sample announces itself as added."
+because = "An identical or obtrusive sample announces itself as added."
 listen_for = "Whether a listener would notice the new drum before the song."
 basis = "practice"
 source = "https://www.soundonsound.com/techniques/how-replace-reinforce-recorded-drums"
@@ -198,7 +198,7 @@ id = "groove.keep-the-songs-own-kick"
 stages = ["intro"]
 symptoms = ["sounds_artificial", "off_beat", "stray_sound"]
 when = "An intro or edit needs drums from a song that has its own."
-unless = "The song has no drums, or he asked for a new beat."
+unless = "The song has no drums."
 do = "Use the song's own kick in its own pattern. Do not lay a random kick or a four-on-the-floor over it. A percussion layer from the library only supports it."
 because = "A foreign tone or placement is heard as another record."
 listen_for = "The kick pattern at the hand-over must be the song's."
@@ -210,12 +210,13 @@ id = "groove.kick-bass-one-owns-the-bottom"
 stages = ["intro", "mix"]
 symptoms = ["muddy", "bass_clash", "uneven"]
 when = "An added or incoming kick shares the low end with a long bass or 808."
-unless = "The style fuses them on purpose and the sum is even."
-do = "Pick who owns the deepest octave. If the bass has it, aim the kick higher (around 100 to 200 Hz); if the kick has it, trim the very bottom of the bass. If they still mask, duck the bass alone from the kick by no more than about 2 to 3 dB."
+unless = "The style fuses them on purpose (kick and bass always playing together)."
+do = "Pick who owns the deepest octave. If the bass has it, aim the kick higher (around 100 to 200 Hz); if the kick has it, trim the very bottom of the bass. If they still mask, briefly duck the bass from the kick, about 2 to 3 dB."
 because = "Headroom and separation at the bottom are shared between these two parts."
 listen_for = "Boom that varies from note to note, a kick that vanishes on some beats."
 basis = "practice"
 source = "https://www.soundonsound.com/techniques/mixing-bass and https://www.soundonsound.com/sound-advice/q-what-will-give-my-electronic-tracks-real-low-end-impact"
+own = "The exception for styles that fuse the two."
 
 [[entry]]
 id = "groove.bass-on-small-speakers"
@@ -247,13 +248,13 @@ stages = ["mix"]
 symptoms = ["abrupt_change", "dull", "energy_drop"]
 when = "A change needs announcing and the outgoing side has a steady kick."
 unless = "There is no kick to remove, or the same trick was just used."
-do = "Take the kick out for one to three bars, then bring the next section in near its full weight on a phrase line."
-because = "Some 17 to 31 percent of the seams did this in three reference groups, competition routines and two club sets, five recordings in all: a small study."
+do = "Take the kick out for one bar, then bring the next section in near its full weight on a phrase line."
+because = "17 to 31 percent of the seams had 1 to 3 bars without kick before them (only 3 to 11 percent also came back near the peak), in three reference groups, competition routines and two club sets, five recordings in all: a small study."
 listen_for = "The floor should wait for the one, not wonder if the music stopped."
 basis = "measured"
 source = "docs/TRANSITION-STUDY.md"
-own = "That the absence makes the return land."
-limit = "At most one bar, and something keeps sounding (DJAI-405)."
+own = "That the absence makes the return land, the limit of one bar, and the repeat exception."
+limit = "Something keeps sounding (DJAI-405)."
 
 [[entry]]
 id = "groove.build-then-bass-returns"
@@ -266,8 +267,8 @@ because = "In 24 listeners the drop gave a stronger skin response than the break
 listen_for = "The return must be bigger than what preceded the build, or the build promises what never comes."
 basis = "measured"
 source = "https://eprints.whiterose.ac.uk/145911/1/Solberg%26Dibben2019.pdf"
-limit = "The low end is away for one bar at most, and something keeps sounding (DJAI-405)."
-own = "Using it at a join, and the exception."
+limit = "Something keeps sounding (DJAI-405). One bar at most."
+own = "Using it in a mix, the exception for quiet songs and the listening test. The limit of one bar is our own."
 
 [[entry]]
 id = "groove.fill-marks-the-section"
@@ -280,6 +281,8 @@ because = "Listeners use fills to follow the arrangement; a fill with a foreign 
 listen_for = "You can tell the next bar is new before it arrives."
 basis = "vendor"
 source = "https://www.native-instruments.com/blogs/blog/drum-fills (search extract)"
+own = "The song's own kit and the two exceptions."
+limit = "Only in the intro or an added beat, not in the song body (DJAI-020)."
 
 [[entry]]
 id = "groove.no-drums-do-not-beatmatch"
@@ -291,9 +294,9 @@ do = "Hold on to the side that has the drums: end the free part at a phrase end,
 because = "There are no attacks to line up, and a wrong grid puts the next beat in a random place."
 listen_for = "The first kick after the join must feel like a start, not a stumble."
 basis = "judgement"
-source = "docs/PRODUCER-KNOWLEDGE.md (section 5)"
+source = "docs/KNOWLEDGE-SENIOR-20261227.md"
 limit = "A song without drums is given a beat (DJAI-481)."
-own = "All of it. The page on songs without a DJ intro gives loops, quick cuts and drumless blends for songs that have a pulse; it does not speak of free time."
+own = "All of it."
 
 [[entry]]
 id = "groove.acapella-takes-the-songs-grid"
@@ -365,12 +368,12 @@ id = "groove.leave-the-body-alone"
 stages = ["intro", "mix"]
 symptoms = ["sounds_artificial", "too_full"]
 when = "Tempted to add kick, bass or energy to the song after its intro."
-unless = "The first verse has no drums: a beat runs under it, up to the first chorus. An extra kick, bass or energy elsewhere only case by case, and never to fill every quiet passage."
+unless = "The first verse has no drums: a beat runs under it, up to the first chorus. An extra kick elsewhere is decided case by case for that song (DJAI-020), and never to fill every quiet passage."
 do = "Leave the song as it is, quiet passages included. Changed are only its tempo, made exact, and its level, and at a join what the transition itself does (bass, riser, echo on the last bar)."
 because = "The quiet parts are the song. The owner refused added kicks that spoiled it."
 listen_for = "After bar 8, does it still sound like the record people know?"
 basis = "owner"
-source = "DJAI-020, DJAI-468, DJAI-481, DJAI-500 and DJAI-521"
+source = "DJAI-020, DJAI-068, DJAI-468, DJAI-481, DJAI-500 and DJAI-521"
 
 [[entry]]
 id = "groove.added-kick-is-heard"
