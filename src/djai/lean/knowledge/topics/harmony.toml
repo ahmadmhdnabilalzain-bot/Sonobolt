@@ -50,7 +50,7 @@ because = "Shared notes do not mean shared chords at the same moment."
 listen_for = "A clash that comes and goes every few bars instead of staying all through."
 basis = "practice"
 source = "https://djtechtools.com/2013/12/20/advanced-key-mixing-techniques-for-djs/"
-own = "Shifting the overlap by 2 or 4 bars."
+own = "Shifting the overlap by 2 or 4 bars, or shortening it."
 
 [[entry]]
 id = "harmony.align-chord-cycle"
@@ -76,7 +76,7 @@ because = "The longer two keys sound together, the longer the ear has to compare
 listen_for = "A key change that sounds like a lift after a cut but like an error in a blend."
 basis = "practice"
 source = "https://djtechtools.com/2013/12/20/advanced-key-mixing-techniques-for-djs/"
-own = "The cut on a phrase line, and the exception."
+own = "The cut on a phrase line, the exception, using this for other unfitting pairs, and the reason."
 
 [[entry]]
 id = "harmony.key-lift"
@@ -102,7 +102,8 @@ because = "Melodic instruments carry harmonics across the whole spectrum, so two
 listen_for = "Rub that remains after the low end has moved."
 basis = "practice"
 source = "https://djtechtools.com/2012/03/11/eq-critical-dj-techniques-theory/"
-own = "The two cures."
+own = "The two cures and the drums-only exception."
+limit = "In an intro the melody is lowered, not removed (DJAI-505)."
 
 [[entry]]
 id = "harmony.bass-note-against-chord"
@@ -123,7 +124,7 @@ stages = ["mix"]
 symptoms = ["muddy", "harsh", "key_clash", "too_full"]
 when = "Two pitched parts share a register, above all below a few hundred hertz."
 unless = "Parts that sit octaves apart, or where one is much quieter, mask and rub far less. The listening work used simple tones."
-do = "Keep only one pitched part in the low and low-mid range; let the other contribute highs and drums there."
+do = "Keep only one pitched part in the low and low-mid range; let the other contribute highs and drums."
 because = "Roughness peaks when two tones fall within a fraction of a critical band, which is a wide musical interval low down."
 listen_for = "A growl, beating or murk that goes away when one side is high-passed."
 basis = "judgement"
@@ -141,26 +142,27 @@ because = "Sustained pitches give the ear time to compare; short and noisy sound
 listen_for = "Wince points on long vowels and pads; if none, the label alone is not a reason to change the plan."
 basis = "vendor"
 source = "https://blog.pioneerdj.com/?p=711"
-own = "The list of exposed material, percussive hooks and the reason."
+own = "The list of exposed material, the comparison of rap and percussive hooks with held singing, and the reason."
 
 [[entry]]
 id = "harmony.vocals-and-rap"
 stages = ["mix"]
 symptoms = ["key_clash", "voice_sudden"]
-when = "A rapped or spoken part lies over the other song's chords."
+when = "A rapped or chanted part lies over the other song's chords."
 unless = "Singing, including sung hooks and ad-libs: keys count for it."
 do = "Give rap more freedom in pairing than singing, but check its backing and any sung tag."
 because = "Speech has no steady note to disagree with the chords."
 listen_for = "A tuned hook inside the rap that suddenly grates."
 basis = "vendor"
 source = "https://blog.pioneerdj.com/?p=711"
+own = "Treating spoken parts the same, and the reason."
 
 [[entry]]
 id = "harmony.shift-small"
 stages = ["mix"]
 symptoms = ["key_clash", "sounds_artificial"]
 when = "Transposing a song to fit another. In 24,202 tracks played in DJ mixes, mostly house and trance, only 2.5 percent were transposed, and 94.3 percent of those by one semitone."
-unless = "Another genre or a deliberate pitch effect."
+unless = "A deliberate pitch effect."
 do = "Leave pitch alone by default. If a shift is earned, try one semitone first and keep it only if the rub clearly goes."
 because = "So seldom do DJs shift, and then by the smallest step."
 listen_for = "Before and after on the sung line, not only on the pads."
@@ -174,12 +176,13 @@ stages = ["mix"]
 symptoms = ["sounds_artificial", "key_clash"]
 when = "A song would have to be transposed to fit."
 unless = ""
-do = "Two semitones at most, and trust the ear: a well-known voice may sound wrong already there."
+do = "The page allows two semitones; here shift one at most. Trust the ear: a well-known voice may sound wrong already there."
 because = "A teacher of key mixing sets this bound."
 listen_for = "A thinner or heavier-sounding singer, warbling sustains, soft or doubled drum hits."
 basis = "practice"
 source = "https://www.digitaldjtips.com/the-ultimate-guide-to-keymixing-for-djs/"
 limit = "One semitone at most: the limit in the engine's rulebook."
+own = "The listening signs."
 
 [[entry]]
 id = "harmony.stretch-moves-key"
@@ -217,7 +220,7 @@ because = "Rounding to semitones changes the mode's character."
 listen_for = "A third or second that sounds 'between'; chords or synths from the other song making it sound out of tune."
 basis = "vendor"
 source = "https://en.wikipedia.org/wiki/Arabic_maqam (search extract)"
-own = "The advice."
+own = "The advice, the reason given for it, and that much modern Arabic pop is equal-tempered."
 
 [[entry]]
 id = "harmony.maqam-join"
