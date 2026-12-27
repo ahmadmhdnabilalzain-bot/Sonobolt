@@ -656,3 +656,4 @@ Includes track analysis.
 - [ ] DJAI-589 Owner, 27 Dec: no more accounts for trying out; only options with proven terms.
 - [x] DJAI-590 Owner, 27 Dec: Aiode on his song 66: "fine but not great".
 - [ ] DJAI-591 Owner, 27 Dec: other options than Aiode; no comparison with our own splitter.
+- [ ] DJAI-592 Owner, 27 Dec: Music.AI gave no access; GitHub options (SAM Audio offered for a test).
