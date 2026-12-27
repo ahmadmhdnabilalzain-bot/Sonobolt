@@ -95,6 +95,7 @@ def test_the_command_writes_the_mix_the_receipt_and_the_next_question_and_its_st
     for c in bad:
         assert c["name"] in question
     assert "SONG 01" in question and "bar | D B M V" in question
+    assert "SCRATCH SOUNDS OF SONG 01" in question and "CUE POINTS" in question
 
 
 def test_a_hole_in_the_mix_fails_the_run(decks, tmp_path):

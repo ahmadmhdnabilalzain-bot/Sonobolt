@@ -14,6 +14,7 @@ from . import check, engine
 
 PARTS = {"drums": "drums", "bass": "bass", "voice": "vocals", "melody": "other"}      # the score's name, the checker's
 HEAD_BARS = 8           # of every play, for the drum pattern
+NO_DRUMS_DB = 20.0      # a drum stem this far under the song holds no kicks of its own: what is detected there is leak
 
 
 def check_rate(rendered) -> int:
@@ -34,6 +35,43 @@ def pattern(play: dict, song) -> list[float] | None:
         return None
     place = (hits - song.at(1)) / (song.at(2) - song.at(1))
     return np.bincount(np.round(place * 16).astype(int) % 16, minlength=16).astype(float).tolist()
+
+
+def laid(play: dict, song, frames: list[int], length: int) -> tuple[int, np.ndarray]:
+    """``(mix frame, song frame of every mix frame)`` of a play: the score's arithmetic on the deck file, without the booth
+    engine, so that what the engine does wrong cannot excuse itself."""
+    at, bars = float(play["at"]), float(play["bars"])
+    lines = np.asarray(frames, float)
+    lo, hi = (int(np.interp(v - 1, np.arange(len(lines)), lines)) for v in (at, at + bars))
+    place = np.interp(np.arange(lo, min(hi, length)), lines, np.arange(1, len(lines) + 1)) - at      # bars into the play
+    loop = float(play.get("loop") or 0)
+    if loop:
+        place = np.mod(place, loop)
+    if play.get("reverse"):
+        place = (loop or bars) - place
+    bar = float(play["from"]) + place / float(play.get("time", 1))
+    return lo, np.rint(song.beat0 + (bar - 1) * (song.at(2) - song.at(1))).astype(int)
+
+
+def own_and_hits(score: dict, songs: dict, frames: list[int], length: int) -> tuple[np.ndarray, list[list[int]]]:
+    """The songs as they are, laid where the score plays them; and for every play where its song's strong kicks belong."""
+    own, every = np.zeros(length, np.float32), []
+    for play in sorted(score.get("plays", []), key=lambda p: p["at"]):
+        song = songs[play["song"]]
+        lo, where = laid(play, song, frames, length)
+        first, last = int(where.min()), int(where.max()) + 1
+        mix, drums = (song.read(part, first, last).mean(axis=1) for part in ("mix", "drums"))
+        own[lo:lo + len(where)] += mix[where - first] * np.float32(10 ** (song.trim_db / 20))
+        own_drums = np.sqrt(np.mean(drums ** 2)) > np.sqrt(np.mean(mix ** 2)) * 10 ** (-NO_DRUMS_DB / 20)
+        kicks = check._kicks(drums, song.rate, strong=check.STRONG) + first if own_drums else np.zeros(0, int)
+        hits = []
+        if not play.get("reverse"):
+            step = np.flatnonzero(np.diff(where) < 0) + 1                    # each pass of a loop by itself
+            for a, b in zip(np.concatenate(([0], step)), np.concatenate((step, [len(where)]))):
+                seen = kicks[(kicks >= where[a]) & (kicks < where[b - 1])]
+                hits += (lo + a + np.searchsorted(where[a:b], seen)).tolist()
+        every.append(hits)
+    return own, every
 
 
 def plan_of(score: dict, songs: dict, rendered) -> tuple[dict, dict[str, list[dict]]]:
@@ -89,9 +127,11 @@ def channels_of(score: dict, songs: dict, rendered, channels: dict, *, cache=Non
     heard = {f"{name}.{key}": np.zeros(len(rendered.audio), np.float32) for name in channels for key in PARTS.values()}
     for name, mine in channels.items():
         for play in mine:
-            for first, last in windows(play, plays, total):
-                at = rendered.frames[first - 1]
-                for part, key in PARTS.items():
+            read = windows(play, plays, total)
+            whole = [(int(np.floor(play["at"])), int(min(np.ceil(play["at"] + play["bars"]), total + 1)))]
+            for part, key in PARTS.items():
+                for first, last in whole if part == "drums" else read:      # the grid reads the drums all the way
+                    at = rendered.frames[first - 1]
                     audio = engine.render(alone(score, play, part), songs, first, last, only={play["id"]}, limit=False,
                                           cache=cache).audio
                     piece = np.asarray(audio, np.float32).mean(axis=1)[: len(rendered.audio) - at]
@@ -101,5 +141,8 @@ def channels_of(score: dict, songs: dict, rendered, channels: dict, *, cache=Non
 
 def check_score(score: dict, songs: dict, rendered, *, cache=None) -> list:
     plan, channels = plan_of(score, songs, rendered)
+    plan["own"], hits = own_and_hits(score, songs, plan["bars"], len(rendered.audio))
+    for deck, mine in zip(plan["decks"], hits):
+        deck["hits"] = mine
     heard = channels_of(score, songs, rendered, channels, cache=cache)
     return check.check_mix(rendered.audio, check_rate(rendered), plan, heard)

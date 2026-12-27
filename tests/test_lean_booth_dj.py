@@ -1,0 +1,96 @@
+"""The DJ has the whole knowledge pool, the booth's manual and every song before him, and revises until he signs (DJAI-573).
+
+The model is a stand-in and the songs are made up: this shows what reaches him and when a mix counts as done, not that he mixes well.
+"""
+from __future__ import annotations
+
+import json
+import subprocess
+
+import pytest
+
+pytest.importorskip("librosa")
+pytest.importorskip("soundfile")
+
+from djai.lean import knowledge  # noqa: E402
+from djai.lean.booth import dj  # noqa: E402
+from test_lean_booth_run import decks  # noqa: E402, F401  (fixture)
+
+SCORE = {"bars": 8, "tempo": [[1, 120]], "plays": [{"id": "a", "song": "01", "from": 1, "at": 1, "bars": 8}]}
+ENTRY = knowledge.pool()[0].id
+
+
+def _said(content=True, entries=(ENTRY,), score=SCORE):
+    return json.dumps({"score": score, "decisions": [{"what": "x", "because": "y", "entries": list(entries)}], "needs": [], "content": content})
+
+
+@pytest.fixture
+def booth(tmp_path, monkeypatch):
+    """A booth that returns the statuses given, and the questions he was asked."""
+    monkeypatch.setattr(dj, "songs_text", lambda folder: "THE SONGS")
+
+    def make(answers, statuses, **kw):
+        asked, left, status = [], list(answers), iter(statuses)
+
+        def ask(before, question):
+            asked.append((before, question))
+            return left.pop(0)
+
+        def play(score, songs, out):
+            s = next(status)
+            fault = [] if s == 0 else [{"name": "two basses", "judged": True, "passed": False, "advisory": False, "bar": 5, "why": "both play"}]
+            (out / "receipt.json").write_text(json.dumps({"measured": fault}))
+            return s
+        return dj.make("a mix", tmp_path, tmp_path / "out", ask, play=play, **kw), asked
+    return make
+
+
+@pytest.mark.parametrize("competition", [False, True])
+def test_every_entry_and_example_of_the_pool_is_before_him_with_the_booths_manual(competition):
+    text = dj.system(competition)
+    missing = [e.id for e in knowledge.pool() if f"[{e.id}]" not in text or e.do not in text]
+    missing += [x.id for step in knowledge.STEPS for x in knowledge.all_examples(step) if f"[{x.id}]" not in text]
+    assert not missing
+    assert knowledge.mentality() in text and '"spinback"' in text and '"cue_s"' in text
+    assert (knowledge.FIRST_MIXES in text) is not competition
+
+
+def test_every_song_is_before_him_not_only_those_he_used(decks):  # noqa: F811
+    text = dj.songs_text(decks)
+    assert "SONG 01" in text and "SONG 02" in text and text.startswith("ALL SONGS")
+
+
+def test_a_fault_goes_back_to_him_with_his_score_and_the_knowledge_again(booth):
+    made, asked = booth([_said(), _said()], [2, 0])
+    assert made["done"] and len(made["turns"]) == 2
+    assert "two basses, bar 5: both play" in asked[1][1] and json.dumps(SCORE) in asked[1][1]
+    assert asked[0][0] == asked[1][0] == dj.system()
+
+
+@pytest.mark.parametrize("answer, status", [(_said(content=False), 0), (_said(), 2), (_said(entries=("made.up",)), 0)],
+                         ids=["he is not content", "a check failed", "he names an entry that does not exist"])
+def test_the_mix_is_not_done(booth, answer, status):
+    made, _ = booth([answer] * 2, [status] * 2, rounds=2)
+    assert not made["done"] and len(made["turns"]) == 2
+
+
+def test_an_answer_that_cannot_be_read_is_said_back_and_he_goes_on(booth, tmp_path):
+    made, asked = booth(["no json", "{}", _said()], [0])
+    assert made["done"] and made["turns"][0]["no_answer"]
+    assert asked[2][1].count("COULD NOT BE READ") == 1
+    assert json.loads((tmp_path / "out" / "dj.json").read_text())["done"] is True
+
+
+def test_only_the_named_model_may_answer_and_it_gets_no_tool(monkeypatch):
+    calls = []
+
+    def run(cmd, **kw):
+        calls.append(cmd)
+        return subprocess.CompletedProcess(cmd, 0, json.dumps({"result": "hi", "modelUsage": {used: {}}}), "")
+    monkeypatch.setattr(subprocess, "run", run)
+    used = "the-one"
+    assert dj.closed_book("the-one")("before", "question") == "hi"
+    assert calls[0][calls[0].index("--tools") + 1] == ""
+    used = "another"
+    with pytest.raises(dj.NoAnswer):
+        dj.closed_book("the-one")("before", "question")
