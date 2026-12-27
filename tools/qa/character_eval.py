@@ -2,16 +2,12 @@
 
     PYTHONPATH=src python tools/qa/character_eval.py NAME DATA OUT.json [--limit N] [--jobs N]
 
-    energy       DEAM (arousal ratings)        rank correlation of the energy figure with arousal; chance 0
     bright       NSynth test (bright / dark)   chance that a bright note gets the higher figure; chance 0.5
-    genre        GTZAN (10 genres)             how often a named genre is the labelled one, chance 0.1; and how often
-                                               the 5 nearest songs share the genre, chance 99/999
     sung         Jamendo voice corpus (test)   voice on a beat, on the separated voice part, against hand labels
     groove       Groove MIDI audio             kick pattern against the score, swing against the played style
     instruments  OpenMIC 2018 (test split)     per instrument, chance that a clip with it scores higher; chance 0.5
 
-Licences (DJAI-212: no research-only or non-commercial data, not even for scoring): ``energy`` (DEAM) and ``genre``
-(GTZAN) must not be run or quoted until that is cleared; GTZAN has no licence (docs/analysis/OPEN-TEST-DATA.md).
+Only data whose licence allows commercial use may be scored on (DJAI-212): read the licence before adding a set.
 
 Nothing is fitted or tuned here: every threshold is the module's own, set before the first run. Every interval is a
 95 % bootstrap over the clips. Data are evaluation-only and stay outside Git.
@@ -76,28 +72,6 @@ def read_audio(path: str, rate: int = 44100) -> np.ndarray:
     return audio_io.load(path, rate)
 
 
-# --------------------------------------------------------------------------- energy
-def _energy_one(path: str) -> int | None:
-    from djai.lean.booth import character
-
-    try:
-        return character.energy_of(read_audio(path), 44100, None)["energy"]
-    except Exception:  # noqa: BLE001 - a clip that cannot be read is counted as missing
-        return None
-
-
-def run_energy(data: Path, limit, jobs) -> dict:
-    from scipy.stats import spearmanr
-
-    with (data / "deam_annotations.csv").open() as f:
-        labels = {r["song_id"]: float(r["arousal_mean"]) for r in csv.DictReader(f)}
-    files = pick(sorted(p for p in (data / "deam").rglob("*.mp3") if p.stem in labels), limit)
-    got = pool_map(_energy_one, [str(p) for p in files], jobs)
-    rows = [(v, labels[p.stem]) for p, v in zip(files, got) if v is not None]
-    return {"energy_vs_arousal_spearman": measured(rows, lambda a: float(spearmanr(a[:, 0], a[:, 1]).statistic)),
-            "chance": 0.0, "unreadable": len(files) - len(rows)}
-
-
 # --------------------------------------------------------------------------- brightness
 def run_bright(data: Path, limit, jobs) -> dict:
     import pyarrow.parquet as pq
@@ -119,43 +93,6 @@ def run_bright(data: Path, limit, jobs) -> dict:
     return {"bright_over_dark_auc": measured(rows, auc), "chance": 0.5,
             "mean_auc_within_one_octave_of_pitch": round(float(np.mean([v for v in within if v is not None])), 3),
             "bright_notes": int(rows_a[:, 1].sum()), "dark_notes": int(len(rows_a) - rows_a[:, 1].sum())}
-
-
-# --------------------------------------------------------------------------- genre and likeness
-GTZAN = {"blues": "Blues", "classical": "Classical music", "country": "Country", "disco": "Disco",
-         "hiphop": "Hip hop music", "jazz": "Jazz", "metal": "Heavy metal", "pop": "Pop music", "reggae": "Reggae",
-         "rock": "Rock music"}
-
-
-def _heard_one(path: str) -> dict | None:
-    from djai.lean.booth import character
-
-    try:
-        return character.heard(read_audio(path), 44100)
-    except Exception:  # noqa: BLE001 - GTZAN has a broken file
-        return None
-
-
-def run_genre(data: Path, limit, jobs) -> dict:
-    files = pick(sorted((data / "gtzan").rglob("*.wav")), limit)
-    got = pool_map(_heard_one, [str(p) for p in files], jobs)
-    have = [(p.parent.name, h) for p, h in zip(files, got) if h]
-    sure = [(h["genre"]["names"][0] == GTZAN[g],) for g, h in have if h["genre"]["sure"]]
-    named = [(GTZAN[g] in h["genre"]["names"],) for g, h in have if h["genre"]["names"]]
-    per = {g: [h["genre"]["names"][0] == GTZAN[g] for t, h in have if t == g and h["genre"]["sure"]] for g in GTZAN}
-    emb = np.asarray([h["embedding"] for _, h in have])
-    labels = np.asarray([g for g, _ in have])
-    sim = emb @ emb.T
-    np.fill_diagonal(sim, -np.inf)
-    near = np.argsort(-sim, axis=1)[:, :5]
-    same = (labels[near] == labels[:, None]).mean(axis=1)
-    chance = float(np.mean([(np.sum(labels == g) - 1) / (len(labels) - 1) for g in labels]))
-    mean = lambda a: float(a[:, 0].mean())
-    return {"sure_genre_is_right": measured(sure, mean), "share_of_songs_named_sure": round(len(sure) / len(have), 3),
-            "label_among_the_named": measured(named, mean), "chance": 0.1,
-            "right_when_sure_per_genre": {g: [int(sum(v)), len(v)] for g, v in per.items()},
-            "nearest5_same_genre": measured(same[:, None], mean), "nearest5_chance": round(chance, 3),
-            "unreadable": len(files) - len(have)}
 
 
 # --------------------------------------------------------------------------- singing
@@ -318,8 +255,7 @@ def run_instruments(data: Path, limit, jobs) -> dict:
     return {"instruments": result, "clips": len(keys)}
 
 
-RUNS = {"energy": run_energy, "bright": run_bright, "genre": run_genre, "sung": run_sung, "groove": run_groove,
-        "instruments": run_instruments}
+RUNS = {"bright": run_bright, "sung": run_sung, "groove": run_groove, "instruments": run_instruments}
 
 
 def main(argv=None) -> None:
