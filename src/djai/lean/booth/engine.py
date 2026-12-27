@@ -17,6 +17,7 @@ import numpy as np
 
 from .. import fx, stretch
 from ..daw import Arrangement, AudioClip, DJEQ3, Fade, Filter, Lane, LazySource, MasterLimiter, Reverb, TempoDelay
+from ..daw.clips import fade_curve
 from ..daw.devices import Compressor, Gain
 from ..daw.render import RenderResult, render as daw_render
 from ..daw.timeline import TempoMap
@@ -202,6 +203,24 @@ def _stopped(passes: list, halt: int, spec: dict, speed: float, tempo: TempoMap,
     return halt - edge, length + edge, make
 
 
+def _faded(make, t0: int, frames: int, span: tuple[int, int], ends: list, shape: str, sign: int):
+    """A cut's audio under the play's own fades, which run over the whole play however many cuts it has."""
+    into, out = ends
+    if into is None and out is None and sign > 0:
+        return make
+
+    def source() -> np.ndarray:
+        t = np.arange(t0, t0 + frames, dtype=np.float64)
+        gain = np.full(frames, float(sign))
+        if into is not None:
+            gain *= fade_curve((t - span[0]) / min(into, span[1] - span[0]), shape)
+        if out is not None:
+            gain *= fade_curve((span[1] - 1 - t) / min(out, span[1] - span[0]), shape)
+        return make() * gain[:, None].astype(np.float32)
+
+    return source
+
+
 def _sends(arr: Arrangement, channel, play: dict, lane: dict, prefix: str) -> None:
     """Echo and reverb sends of a channel (``prefix`` "") or of one part ("voice.")."""
     if f"{prefix}echo" in lane:
@@ -238,9 +257,10 @@ def _play(arr: Arrangement, play: dict, song: DeckSong, tempo: TempoMap, zero: i
     inserts += [Filter(c, lane[c], q=q, slope=24) for c in ("hp", "lp") if c in moves]
     for item in play.get("colour", []):
         a, b = float(item["at"]), float(item["at"]) + float(item["beats"]) / BEATS
-        start, stop = sc.frame(tempo, a) - zero, sc.frame(tempo, b) - zero
-        period = (stop - start) * float(item.get("every", 4)) / float(item["beats"])
-        inserts.append(Colour(item["kind"], start, stop, item["amount"], period))
+        # where each quarter of a sweep falls, so that a sweep stays on the beat while the tempo moves
+        quarter = float(item.get("every", 4)) / 4 / BEATS
+        marks = [sc.frame(tempo, a + k * quarter) - zero for k in range(int(np.ceil((b - a) / quarter - 1e-6)) + 1)]
+        inserts.append(Colour(item["kind"], sc.frame(tempo, a) - zero, sc.frame(tempo, b) - zero, item["amount"], marks))
     bus = arr.bus(play["id"], inserts=inserts, fader=lane.get("level", 0.0))
     _sends(arr, bus, play, lane, "")
     edge = Fade(int(EDGE_S * tempo.rate))
@@ -258,17 +278,17 @@ def _play(arr: Arrangement, play: dict, song: DeckSong, tempo: TempoMap, zero: i
         clips = [(t0, frames if halt is None else min(frames, halt - t0), make) for t0, frames, make in passes]
         if kind:
             clips.append(_stopped(passes, halt, play[kind], sc.STOPPERS[kind], tempo, edge.frames))
+        heard = [(t0, frames) for t0, frames, _ in clips if frames > 0]
+        span = (min(t0 for t0, _ in heard), max(t0 + frames for t0, frames in heard)) if heard else (0, 0)
         for i, (t0, frames, make) in enumerate(clips):
             if frames <= 0 or t0 - zero >= length or t0 - zero + frames <= 0:
                 continue
-            # the play's own fades are at its first and last cut; loop joins and the rest keep the short one
-            into, out = (Fade(min(n, frames), shape=shape) if n is not None and there else edge
-                         for n, there in zip(ends, (i == 0, i == len(clips) - 1)))
+            into = out = edge
             if kind and i == len(clips) - 1:      # the brake takes over from the same audio: straight fades add to one
                 into = Fade(edge.frames, shape="linear")
-            if kind and i == len(clips) - 2:
+            elif kind and t0 + frames == halt:    # the pass it takes over from: not the last one, in a loop or roll
                 out = Fade(edge.frames, shape="linear")
-            source = make if sign > 0 else (lambda make=make: -make())
+            source = _faded(make, t0, frames, span, ends, shape, sign)
             track.add(AudioClip(LazySource(source, frames, tempo.rate), t0 - zero, length=frames, gain_db=song.trim_db + float(play.get("trim_db", 0)),
                                 fade_in=into, fade_out=out))
 

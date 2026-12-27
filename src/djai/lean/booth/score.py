@@ -11,7 +11,7 @@
         "key": -1,                                # optional: semitones, -3 to 3 (drums keep their pitch)
         "time": 1,                                # optional: mix bars per song bar: 1, 2 (song in half time) or 0.5
         "reverse": false,
-        "echo_beats": 0.75,                       # optional: spacing of its echo
+        "echo_beats": 0.75,                       # optional: spacing of its echo, 0.0625 to 4 beats
         "echo_feedback": 0.55,                    # optional: 0 (one repeat) to 0.9 (long tail)
         "echo_pingpong": false,                   # optional: repeats go left, right, left ...
         "reverb_damping": 0.4,                    # optional: 0 (bright tail) to 1 (dull)
@@ -91,7 +91,7 @@ MAX_DB, MAX_KEY = 6.0, 3
 EQ_MAX_DB, TRIM_DB = 12.0, 12.0
 EQ_HZ = ((60.0, 600.0), (800.0, 8000.0))      # where the low/mid and the mid/high crossover may lie
 MIN_LOOP = 1 / 128                            # bars: a 32nd of a beat
-FX_FIELDS = {"echo_feedback": (0.0, 0.9), "resonance": (0.5, 8.0), "reverb_size": (0.0, 1.0), "reverb_damping": (0.0, 1.0)}
+FX_FIELDS = {"echo_beats": (0.0625, 4.0), "echo_feedback": (0.0, 0.9), "resonance": (0.5, 8.0), "reverb_size": (0.0, 1.0), "reverb_damping": (0.0, 1.0)}
 WIDE_KEY, WIDE_STRETCH = 12, 0.5             # with "wide": true on the play
 STRETCH_SAY, STRETCH_MAX = 0.08, 0.16       # over the first he is told, over the second it is refused (a choice, not a source)
 PITCH_SAY = 0.005                           # under stretch.VARISPEED_MAX the pitch follows the tempo; from here on he is told

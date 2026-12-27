@@ -1,7 +1,7 @@
 """Colour effects on one deck, written as ``play["colour"]``: flanger, phaser, autopan, bitcrusher, distortion, width.
 
 Each is a ``lean.daw`` insert that acts from mix bar ``at`` for ``beats`` and leaves the sound alone outside. The sweeps
-take their place from ``at``, not from where a render starts.
+take their place from the beats of the mix, so they stay on them while the tempo moves, wherever a render starts.
 
 Limits: simple textbook forms, measured only for doing what is written; how they sound is not judged.
 """
@@ -21,22 +21,27 @@ STAGES, BLOCK = 6, 64
 
 
 class Colour(Device):
-    """``amount`` 0..1 (width: 0 mono, 0.5 as it is, 1 twice as wide); ``period``: frames of one sweep."""
+    """``amount`` 0..1 (width: 0 mono, 0.5 as it is, 1 twice as wide); ``marks``: the frame of every quarter of a sweep."""
     name = "colour"
 
-    def __init__(self, kind: str, start: int, stop: int, amount: float, period: float = 0.0):
+    def __init__(self, kind: str, start: int, stop: int, amount: float, marks: list[int]):
         if kind not in KINDS:
             raise ValueError(f"colour is one of {', '.join(KINDS)}")
-        self.kind, self.start, self.stop, self.amount, self.period = kind, int(start), int(stop), float(amount), float(period)
+        self.kind, self.start, self.stop, self.amount = kind, int(start), int(stop), float(amount)
+        self.marks = np.asarray(marks, np.float64)
 
     def reset(self):
         self.tail = np.zeros((int(FLANGE_S[1] * self.rate) + 2, 2))
         self.zi = np.zeros((STAGES, 1, 2))
         self.held = np.zeros(2)
 
+    def _turns(self, t: np.ndarray) -> np.ndarray:
+        """Sweeps gone since the effect started, counted on the beats."""
+        return np.interp(t, self.marks, np.arange(len(self.marks)) / 4)
+
     def _sweep(self, t: np.ndarray) -> np.ndarray:
         """0..1, starting at 0 where the effect starts."""
-        return 0.5 - 0.5 * np.cos(2 * np.pi * (t - self.start) / self.period)
+        return 0.5 - 0.5 * np.cos(2 * np.pi * self._turns(t))
 
     def _wet(self, x: np.ndarray, t: np.ndarray) -> np.ndarray:
         a = self.amount
@@ -59,7 +64,7 @@ class Colour(Device):
                 y[lo:lo + BLOCK] = piece
             return (x + a * y) / (1 + a)
         if self.kind == "autopan":
-            side = np.sin(2 * np.pi * (t - self.start) / self.period)
+            side = np.sin(2 * np.pi * self._turns(t))
             return x * (1 - a * np.maximum(np.stack((side, -side), axis=1), 0))
         if self.kind == "bitcrusher":
             hold, levels = 1 + int(round(a * 15)), 2.0 ** (15 - 11 * a)

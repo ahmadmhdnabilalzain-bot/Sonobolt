@@ -432,3 +432,38 @@ def test_without_rubber_band_3_a_bass_stretch_is_refused_in_words(monkeypatch):
     refused, _ = engine.sc.check(_score(key=2), {"01": _tones()}, RATE)
     assert refused and "Rubber Band 3" in refused[0]
     assert not engine.sc.check(_score(), {"01": _tones()}, RATE)[0]
+
+
+def test_a_long_fade_runs_on_through_the_loops_of_a_play():
+    songs = {"01": _tones()}
+    plain = _render(_score(bars=4, moves=VOICE_ONLY, loop=0.5), songs)
+    out = _render(_score(bars=4, moves=VOICE_ONLY, loop=0.5, fade_in_ms=4000, fade_out_ms=4000), songs)
+    for at, part in ((2.5, 0.625), (5.5, 0.625)):
+        here = slice(int(at * RATE) - 500, int(at * RATE) + 500)
+        assert _level(out[here], 1000) / _level(plain[here], 1000) == pytest.approx(part, abs=0.02)
+
+
+def test_a_brake_in_a_looped_play_takes_over_without_a_bump():
+    songs = {"01": _tones()}
+    plain = _render(_score(moves=VOICE_ONLY, loop=1), songs)
+    out = _render(_score(moves=VOICE_ONLY, loop=1, brake={"at": 5.5, "beats": 2}), songs)
+    halt = int(4.5 * BAR)
+    n = int(engine.EDGE_S * RATE)
+    assert np.abs(out[halt - n:halt] - plain[halt - n:halt]).max() < 0.02 * np.abs(plain).max()
+
+
+@pytest.mark.parametrize("beats", [0, 0.01, 16])
+def test_an_echo_spacing_out_of_range_is_refused_in_words(beats):
+    refused, _ = engine.sc.check(_score(echo_beats=beats), {"01": _tones()}, RATE)
+    assert refused and "echo_beats is from" in refused[0]
+
+
+def test_a_colour_sweep_stays_on_the_beat_while_the_tempo_moves():
+    songs = {"01": _tones(bars=12)}
+    score = _score(tempo=((1, 112), (9, 128)), colour=[{"kind": "autopan", "at": 1, "beats": 32, "amount": 1, "every": 4}])
+    out = _render(score, songs)
+    tempo = engine.sc.tempo_map(score, RATE)
+    for bar in range(1, 9):                                                  # one beat into each bar: all on the right
+        at = engine.sc.frame(tempo, bar + 0.25)
+        left, right = np.abs(out[at - 600:at + 600]).mean(0)
+        assert left < 0.05 * right, bar
