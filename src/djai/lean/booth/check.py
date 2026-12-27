@@ -151,12 +151,6 @@ class _Mix:
         return self.parts.get(deck["channel"], {}).get(part)
 
 
-def _floored(x: np.ndarray) -> np.ndarray:
-    """``x`` with noise at -240 dB. A silent channel is exact zeros, on which a recursive filter decays into denormal
-    numbers and runs tens of times slower."""
-    return x + np.random.default_rng(0).standard_normal(len(x)).astype(x.dtype) * 1e-12
-
-
 def _kicks(x: np.ndarray, rate: int, start: int = 0, end: int | None = None) -> np.ndarray:
     """Kick onsets (frames of ``x``) from ``start`` to ``end``, with half a second more on each side for the filters."""
     pad = rate // 2
