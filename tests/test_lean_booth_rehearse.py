@@ -92,3 +92,14 @@ def test_bars_outside_the_mix_and_a_bad_score_are_refused_in_words(songs):
 def test_a_rehearsal_with_loop_brake_and_fades_together_plays(songs):
     r = rehearse.rehearse(_score(loop=1, fade_in_ms=2000, brake={"at": 11, "beats": 4}), songs, 5, 13)
     assert len(r["beats"]) == 32
+
+
+def test_a_play_that_ducks_under_another_can_be_rehearsed_and_checked(songs, tmp_path):
+    from djai.lean.booth import run
+
+    score = {"bars": 6, "tempo": [[1, 120]], "plays": [
+        {"id": "a", "song": "01", "from": 1, "at": 1, "bars": 6},
+        {"id": "b", "song": "02", "from": 1, "at": 1, "bars": 6, "moves": {"drums": [[1, -60]]},
+         "duck": {"under": "a", "of": "kick", "depth_db": 9}}]}
+    assert "refused" not in rehearse.rehearse(score, songs, 2, 4)
+    assert run.run(score, songs, tmp_path / "out") in (0, 2)      # played and checked, whatever the checks say
