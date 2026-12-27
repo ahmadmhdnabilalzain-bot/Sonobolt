@@ -164,7 +164,7 @@ no usable download fails; it never ships without the table. Nothing is looked up
 | `DJAI_SERVICE_AREA` | `AE` | Who may order (Terms 4.5): `AE` (UAE residents) or `AE-DU` (Dubai residents in the UAE). Sets the residence tick; the address check stays at country level (AE). |
 | `DJAI_BEHIND_CLOUDFLARE` | unset | `1` when Cloudflare proxies the engine: `CF-IPCountry` is then believed from the addresses in `src/djai/lean/web/cloudflare_ips.txt` (its header says how to refresh it). Needs `DJAI_TRUST_PROXY=1` behind Caddy. |
 | `DJAI_GEOIP_DB` | `/opt/geoip/dbip-country-lite.csv` in the image | A local DB-IP "IP to Country Lite" CSV (`first_ip,last_ip,CC`, IPv4 and IPv6, CC BY 4.0) for the country check without Cloudflare. Production needs this or the line above. The image carries one (next section); set it only to use another file. |
-| `DJAI_LYRICS_LOOKUP` | off in production | `1` lets the structure step ask LRCLIB for lyrics; off, the engine uses the transcribed words only (AGENTS.md: no API calls in the analysis path). |
+| `DJAI_LYRICS_REF` | on | `off` stops the engine asking LRCLIB for timed lyrics (only title, artist and length are sent, never audio); it then uses the transcribed words only. |
 | `DJAI_ANALYTICS` | unset | Off. The order and job pages load no analytics; the consent banner (CODE-CHANGES B11) must exist first. |
 | `DJAI_MAIL_DRYRUN` | | A file to write messages to instead of sending. Development only: it holds live links. |
 | `DJAI_REVISE_ROUNDS` | `0` | One render by default: the critic checks and does not steer (engine plan section 2). A rejected mix is held for a person, and the customer sees that a team member is reviewing it. Rounds above 0 re-render on the critic's advice. |

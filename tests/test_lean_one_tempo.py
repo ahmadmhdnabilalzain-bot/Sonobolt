@@ -1,0 +1,367 @@
+"""``lean/one_tempo.py`` on synthetic drums: known tempo, known drift, a clumsy tracker."""
+
+from __future__ import annotations
+
+import shutil
+
+import numpy as np
+import pytest
+
+from djai.lean import one_tempo as ot
+
+RATE = 22050  # half rate keeps the file fast; the module takes any rate
+
+
+def drums(beat_times, seed=0, swing=0.0):
+    """Kick on 1 and 3 (louder on 1), snare on 2 and 4, a hat on every "and" (``swing`` s late)."""
+    rng = np.random.default_rng(seed)
+    n = int((beat_times[-1] + 1.0) * RATE)
+    x = np.zeros(n, np.float32)
+    t = np.arange(int(0.12 * RATE)) / RATE
+    kick = (np.sin(2 * np.pi * 60 * t) * np.exp(-t / 0.03)).astype(np.float32)
+    snare = (rng.standard_normal(len(t)) * np.exp(-t / 0.02) * 0.3).astype(np.float32)
+    hat = (np.diff(rng.standard_normal(len(t) + 1)) * np.exp(-t / 0.008) * 0.08).astype(np.float32)
+
+    def put(at, sound, gain):
+        a = int(round(at * RATE))
+        if 0 <= a < n:
+            x[a : a + len(sound)] += gain * sound[: n - a]
+
+    for i, b in enumerate(beat_times):
+        put(b, snare if i % 2 else kick, 1.0 if i % 4 == 0 else 0.7)
+        if i + 1 < len(beat_times):
+            put(0.5 * (b + beat_times[i + 1]) + swing, hat, 1.0)
+    return np.stack((x, x), axis=1)
+
+
+def song(beat_times, **kw):
+    d = drums(beat_times, **kw)
+    zero = np.zeros_like(d)
+    return d.copy(), {
+        "drums": d,
+        "bass": zero,
+        "vocals": zero.copy(),
+        "other": zero.copy(),
+    }
+
+
+def tracked(beat_times, seed=1, offset=0.02):
+    """What a tracker reports: 20 ms frames and a constant lag."""
+    rng = np.random.default_rng(seed)
+    return np.round((beat_times + offset + rng.normal(0, 0.006, len(beat_times))) / 0.02) * 0.02
+
+
+def worst_offset_ms(s):
+    """Independent of the module's own report: each kick/snare peak onset against the exact grid."""
+    mono = np.abs(s.stems["drums"][:, 0])
+    beat = 60.0 / s.bpm * s.rate
+    out = []
+    for i in range(s.bars * 4):
+        a = int(s.beat0 + i * beat)
+        seg = mono[max(0, a - int(0.06 * s.rate)) : a + int(0.06 * s.rate)]
+        if len(seg) and seg.max() > 0.1:
+            first = np.argmax(seg > 0.3 * seg.max()) + max(0, a - int(0.06 * s.rate))
+            out.append((first - (s.beat0 + i * beat)) / s.rate * 1000)
+    out = np.asarray(out)
+    return float(np.abs(out).max()), float(np.median(out))
+
+
+def test_straight_song_gets_one_ratio_and_a_whole_bpm():
+    beats = 0.3 + np.arange(128) * 60 / 100.4
+    mix, stems = song(beats)
+    s = ot.remake(mix, stems, tracked(beats), tracked(beats)[::4], RATE)
+    assert s.bpm == 100 and s.report["method"] == "one_ratio" and s.report["straight"]
+    assert abs(s.report["native_bpm"] - 100.4) < 0.02
+    worst, median = worst_offset_ms(s)
+    assert worst < 8 and abs(median) < 5
+    assert abs(s.beat0 / RATE - 0.3 * 100.4 / 100) < 0.008
+    assert s.bars == 31 or s.bars == 32
+    assert s.report["check"]["share_within_15ms"] == 1.0
+    assert len(s.mix) == len(s.stems["vocals"])
+
+
+def test_tracker_dropouts_and_double_time_do_not_move_the_grid():
+    beats = 0.5 + np.arange(128) * 0.5
+    mix, stems = song(beats)
+    b = tracked(beats)
+    doubled = np.sort(np.concatenate((b[60:76], b[60:76] + 0.26)))
+    b = np.concatenate((b[:30], b[46:60], doubled, b[76:]))
+    s = ot.remake(mix, stems, b, tracked(beats)[::4], RATE)
+    assert s.bpm == 120 and s.report["straight"]
+    assert worst_offset_ms(s)[0] < 8
+
+
+def test_drifting_tempo_is_flattened_and_swing_is_kept():
+    bpm = 100 + 0.8 * np.sin(np.arange(128) / 128 * 2 * np.pi)
+    beats = 0.4 + np.concatenate(([0.0], np.cumsum(60 / bpm)[:-1]))
+    mix, stems = song(beats, swing=0.04)
+    s = ot.remake(mix, stems, tracked(beats), tracked(beats)[::4], RATE)
+    assert s.bpm == 100 and not s.report["straight"] and s.report["method"] == "varispeed"
+    assert worst_offset_ms(s)[0] < 15
+    hats, _ = ot.attacks(s.stems["drums"], RATE)
+    u = ((hats - s.beat0 / RATE) / 0.6) % 1.0
+    assert abs(np.median(u[(u > 0.3) & (u < 0.7)]) - (0.5 + 0.04 / 0.6)) < 0.015
+
+
+@pytest.mark.skipif(shutil.which("rubberband") is None, reason="rubberband command line not installed")
+def test_large_drift_keeps_pitch_and_mix_equals_stems():
+    bpm = np.linspace(97, 103, 96)
+    beats = 0.4 + np.concatenate(([0.0], np.cumsum(60 / bpm)[:-1]))
+    mix, stems = song(beats)
+    s = ot.remake(mix, stems, tracked(beats), tracked(beats)[::4], RATE)
+    assert s.report["method"] == "rubberband_timemap"
+    assert ot.stem_residual_db(s.mix, s.stems) < -60
+    assert s.report["check"]["worst_ms"] < 15
+
+
+def test_two_extra_beats_are_cut_only_when_drums_confirm():
+    beats = 0.3 + np.arange(162) * 0.5
+    order = np.concatenate((np.arange(80), [80, 81], 82 + np.arange(80)))
+    mix, stems = song(beats)
+    # a bar of 6: from beat 82 the pattern restarts on 1
+    pattern = np.concatenate((np.arange(82), np.arange(80)))
+    d = np.zeros_like(mix)
+    base = drums(beats[:8])
+    for t, p in zip(beats, pattern):
+        a, src = int(t * RATE), int(beats[p % 4] * RATE)
+        d[a : a + 5000] += base[src : src + 5000][: len(d) - a]
+    stems["drums"] = d
+    downs = beats[order[(np.arange(162) < 80) & (np.arange(162) % 4 == 0)]]
+    downs = np.concatenate((downs, beats[82::4]))
+    s = ot.remake(d.copy(), stems, tracked(beats), downs, RATE)
+    assert [x["applied"] for x in s.report["bar_shifts"]] == [True]
+    assert abs(len(s.mix) - (len(d) - RATE)) < 0.02 * RATE
+    assert worst_offset_ms(s)[0] < 10
+
+
+def test_drum_shift_refuses_a_pattern_that_did_not_move():
+    feat = np.tile([[1.0, 0.1], [0.1, 1.0], [0.6, 0.1], [0.1, 1.0]], (32, 1))
+    assert not ot.drum_shift(feat, 64, 2)
+
+
+def test_no_usable_beat_still_returns_a_song():
+    noise = np.random.default_rng(0).standard_normal((RATE * 12, 2)).astype(np.float32) * 0.01
+    zero = np.zeros_like(noise)
+    s = ot.remake(
+        noise,
+        {"drums": zero, "bass": zero, "vocals": zero, "other": noise},
+        [],
+        [],
+        RATE,
+    )
+    assert s.report["confidence"] == "low" and s.report["reasons"]
+    assert 70 <= s.bpm <= 180 and len(s.mix) > RATE * 11
+
+
+def test_forced_bpm():
+    beats = 0.3 + np.arange(64) * 0.5
+    mix, stems = song(beats)
+    s = ot.remake(mix, stems, tracked(beats), tracked(beats)[::4], RATE, bpm=122)
+    assert s.bpm == 122 and worst_offset_ms(s)[0] < 8
+
+
+@pytest.mark.parametrize("off", [0.03, 0.2, 0.25])
+def test_self_check_fails_a_window_that_is_far_off(off):
+    beats = 0.02 + np.arange(192) * 0.5
+    moved = beats.copy()
+    moved[64:128] += off  # bars 17 to 32
+    bad = ot.measure_grid(drums(moved), RATE, 120.0, int(0.02 * RATE), 48)
+    assert bad["measured"] == 3 and bad["share_within_15ms"] == 0.667
+    assert abs(bad["windows"][1]["offset_ms"]) > 15
+
+
+def test_chord_changes_break_a_tie_between_two_beats():
+    n = int(64 * 0.5 * RATE)
+    t = np.arange(n) / RATE
+    bar = np.floor((t / 0.5 - 2) / 4).astype(int)  # chords change on beat 3 of the count from 0
+    tone = (0.3 * np.sin(2 * np.pi * np.where(bar % 2, 220.0, 146.83) * t)).astype(np.float32)
+    zero = np.zeros((n, 2), np.float32)
+    parts = {"drums": zero, "bass": np.stack((tone, tone), axis=1), "vocals": zero, "other": zero}
+    tie = ot.break_tie(parts, RATE, 0.0, 0.5 * RATE, [0, 2])
+    assert tie["phase"] == 2
+    parts["bass"] = zero
+    assert ot.break_tie(parts, RATE, 0.0, 0.5 * RATE, [0, 2])["phase"] is None
+
+
+def test_slow_drift_inside_the_straight_tolerance_is_taken_out():
+    n = 256  # 64 bars at 120
+    drift = 0.008 * np.sin(np.arange(n) / n * 2 * np.pi)
+    jitter = np.random.default_rng(3).normal(0, 0.002, n)  # hit-to-hit timing: must stay
+    beats = 0.3 + np.arange(n) * 0.5 + drift + jitter
+    mix, stems = song(beats)
+    s = ot.remake(mix, stems, tracked(beats), tracked(beats)[::4], RATE)
+    info = s.report["drift_correction"]
+    assert info["applied"] and info["worst_window_before_ms"] > 4 and info["worst_window_after_ms"] <= 3
+    hits = ot.drum_hits(s.stems["drums"], RATE)
+    j = np.round((hits - s.beat0 / RATE) / 0.5)
+    off = hits - s.beat0 / RATE - j * 0.5
+    on = np.abs(off) < 0.04
+    medians = ot.window_medians(j[on].astype(int), off[on] - np.median(off[on]), 64)
+    assert len(medians) >= 3 and max(map(abs, medians)) < 0.0035
+    assert np.std(off[on]) > 0.0012
+
+
+def test_a_song_on_its_grid_is_not_corrected():
+    beats = 0.3 + np.arange(128) * 0.5
+    mix, stems = song(beats)
+    s = ot.remake(mix, stems, tracked(beats), tracked(beats)[::4], RATE)
+    assert not s.report["drift_correction"]["applied"] and s.report["method"] == "one_ratio"
+
+
+def test_the_grid_is_moved_onto_drums_that_sit_beside_it():
+    d = drums(0.3 + np.arange(128) * 0.5)
+    assert abs(ot.grid_offset(d, RATE, 120.0, int(0.34 * RATE)) + 0.04) < 0.006
+    assert ot.grid_offset(d, RATE, 120.0, int(0.3 * RATE)) == 0.0
+
+
+def test_a_faster_last_twenty_bars_are_followed():
+    gaps = np.concatenate((np.full(176, 0.5), np.full(80, 0.5 / 1.01)))  # 64 bars, the last 20 1 % faster
+    beats = 0.3 + np.concatenate(([0.0], np.cumsum(gaps)[:-1]))
+    mix, stems = song(beats)
+    steady = 0.3 + np.arange(256) * 0.5  # a tracker that never noticed the change
+    s = ot.remake(mix, stems, tracked(np.concatenate((beats[:176], steady[176:]))), tracked(beats)[::4], RATE)
+    assert s.bpm == 120 and s.report["check"]["worst_ms"] <= 15 and not s.report["check"]["lost"]
+    assert worst_offset_ms(s)[0] < 25
+    hits = ot.drum_hits(s.stems["drums"], RATE)
+    j = np.round((hits - s.beat0 / RATE) / 0.5)
+    off = hits - s.beat0 / RATE - j * 0.5
+    assert np.abs(off[(j >= 240) & (np.abs(off) < 0.1)]).max() < 0.02
+
+
+def test_a_part_that_returns_late_after_a_break_is_put_back():
+    beats = 0.3 + np.arange(256) * 0.5
+    late = np.where(np.arange(256) >= 192, 0.07, 0.0)  # after the break everything sits 70 ms late
+    u = (beats + late - 0.3) / 0.5
+    keep = (np.arange(256) < 180) | (np.arange(256) >= 192)
+    lag = ot.slide(
+        np.concatenate((u[keep], u[keep] + 0.5)), np.concatenate((np.ones(keep.sum()), np.full(keep.sum(), 0.3))), 256
+    )
+    assert np.abs(lag[:170]).max() < 0.02 and np.allclose(lag[200:], 0.14, atol=0.02)
+
+
+def test_half_a_beat_extra_after_a_break_is_cut_out():
+    first = 0.3 + np.arange(128) * 0.5
+    second = first[-1] + 8.25 + np.arange(96) * 0.5  # the music returns half a beat off the old grid
+    beats = np.concatenate((first, second))
+    mix, stems = song(beats)
+    tone = np.zeros_like(mix)
+    t = np.arange(int(0.2 * RATE)) / RATE
+    for b in beats:  # a bass note on every beat
+        a = int(b * RATE)
+        tone[a : a + len(t)] += (0.4 * np.sin(2 * np.pi * 80 * t) * np.exp(-t / 0.05))[:, None][: len(tone) - a]
+    stems["bass"] = tone
+    mix = mix + tone
+    done = {"drums": stems["drums"], "bass": tone, "other": stems["other"]}
+    edits = ot.half_beat_edits(done, RATE, 0.3, 0.5, np.arange(0, 128, 4.0))
+    assert len(edits) == 1 and abs(edits[0][0] - 143.5) <= 1 and abs(edits[0][1]) == 0.5
+    assert not ot.half_beat_edits({k: v[: int(60 * RATE)] for k, v in done.items()}, RATE, 0.3, 0.5, np.zeros(0))
+
+
+def test_kicks_that_agree_place_the_grid():
+    kicks = 1.0 + 0.5 * np.arange(64) - 0.06
+    assert abs(ot.kick_offset(kicks, 120.0, 1.0) + 0.06) < 0.002
+    assert ot.kick_offset(1.0 + np.random.default_rng(0).uniform(0, 30, 64), 120.0, 1.0) == 0.0
+
+
+def test_a_part_that_returns_a_sixteenth_late_after_a_break_is_found():
+    pattern = np.array([0.0, 0.3, 1.0, 1.75, 2.0, 3.0, 3.5])  # not the same a sixteenth over
+    u = (pattern[None] + 4 * np.arange(60)[:, None]).ravel()
+    strength = np.tile([3.0, 1.0, 2.0, 1.0, 3.0, 2.0, 1.0], 60)
+    u = np.where(u >= 128, u + 0.25, u)[(u < 112) | (u >= 128)]
+    strength = strength[
+        (np.tile(pattern, 60) + np.repeat(4 * np.arange(60), 7) < 112) | (np.repeat(4 * np.arange(60), 7) >= 128)
+    ]
+    first, behind, info = ot.tail_change(u, strength, 240)
+    assert info["kind"] == "step" and 112 <= first <= 136 and abs(behind[-1] - 0.25) < 0.03
+    steady = (pattern[None] + 4 * np.arange(60)[:, None]).ravel()
+    assert ot.tail_change(steady, np.tile([3.0, 1.0, 2.0, 1.0, 3.0, 2.0, 1.0], 60), 240) is None
+
+
+def test_two_drum_readings_must_agree_on_exact():
+    assert ot.readers_agree(2.9, 4.8) and ot.readers_agree(7.7, 1.0)
+    assert not ot.readers_agree(8.3, 1.2) and not ot.readers_agree(5.0, 6.0) and not ot.readers_agree(None, None)
+
+
+def test_an_ending_at_another_tempo_is_found():
+    pattern = np.array([0.0, 0.3, 1.0, 1.75, 2.0, 3.0, 3.5])
+    u = (pattern[None] + 4 * np.arange(60)[:, None]).ravel()
+    u = np.where(u >= 200, 200 + (u - 200) * 0.98, u)  # the last forty beats run 2 % fast
+    first, behind, info = ot.tail_change(u, np.tile([3.0, 1.0, 2.0, 1.0, 3.0, 2.0, 1.0], 60), 236)
+    assert info["kind"] == "ramp" and abs(first - 200) <= 8 and abs(info["value"] + 0.02) <= 0.004
+
+
+def test_a_last_part_six_percent_faster_is_found():
+    pattern = np.array([0.0, 0.3, 1.0, 1.75, 2.0, 3.0, 3.5])
+    u = (pattern[None] + 4 * np.arange(60)[:, None]).ravel()
+    u = np.where(u >= 200, 200 + (u - 200) * 0.945, u)  # the last part is at 110 over a 104 grid
+    first, behind, info = ot.tail_change(u, np.tile([3.0, 1.0, 2.0, 1.0, 3.0, 2.0, 1.0], 60), 236)
+    assert info["kind"] == "ramp" and abs(first - 200) <= 8 and abs(info["value"] + 0.055) <= 0.006
+
+
+def test_a_fitted_line_keeps_its_place_in_the_beat(monkeypatch):
+    ks = np.arange(200)
+    beat_t = 0.5 * ks + 0.2
+    calls = []
+
+    def walking(times, strength, line):  # a pattern that reads "40 ms late" while the line is being fitted
+        calls.append(1)
+        late = 0.04 if len(calls) <= 3 else 0.0
+        return np.full(len(line), late), np.full(len(line), 1.0)
+
+    monkeypatch.setattr(ot, "window_lags", walking)
+    found = ot.steady_tempo(ks, beat_t, np.ones(200), beat_t.copy(), np.ones(200))
+    assert found is not None and abs(found[1] - 0.2) < 0.002 and abs(found[0] - 0.5) < 1e-4
+
+
+def drifting(late_ms):
+    """64 bars of drums at 120 BPM with bars 25-40 ``late_ms`` late."""
+    k = np.arange(256)
+    inside = ((k >= 96) & (k < 160)).astype(float)
+    return drums(0.5 + 0.5 * k + inside * late_ms / 1000)
+
+
+def test_the_pattern_reading_sees_a_late_section():
+    got = ot.pattern_lags(drifting(9.0), RATE, 120.0, int(0.5 * RATE), [(0, 64), (96, 64), (192, 64)])
+    assert abs(got[1] - got[0] - 9.0) < 1.5 and abs(got[2] - got[0]) < 1.5
+
+
+def test_a_real_drift_is_warped_out_and_a_steady_file_is_left_alone():
+    beat0 = int(0.5 * RATE)
+    moved, info = ot.polish({"drums": drifting(12.0), "mix": drifting(12.0)}, RATE, 120.0, beat0)
+    assert info["applied"] and info["after_ms"] < 0.6 * info["before_ms"]
+    same = {"drums": drifting(0.0), "mix": drifting(0.0)}
+    kept, info = ot.polish(same, RATE, 120.0, beat0)
+    assert not info["applied"] and kept is same
+
+
+def _bars_of(pulses, beat, bars):
+    """Drums at ``pulses`` (in beats from the bar line, with a gain) of ``bars`` bars of ``beat`` s."""
+    rng = np.random.default_rng(0)
+    t = np.arange(int(0.12 * RATE)) / RATE
+    x = np.zeros(int(bars * 4 * beat * RATE) + RATE, np.float32)
+    sounds = {"kick": np.sin(2 * np.pi * 60 * t) * np.exp(-t / 0.03),
+              "snare": rng.standard_normal(len(t)) * np.exp(-t / 0.02) * 0.3}
+    for bar in range(bars):
+        for at, name, gain in pulses:
+            a = int(round((4 * bar + at) * beat * RATE))
+            x[a : a + len(t)] += (gain * sounds[name]).astype(np.float32)
+    return np.stack((x, x), axis=1)
+
+
+def test_a_tracker_counting_a_beat_and_a_third_is_counted_again():
+    beat = 60.0 / 124
+    x = _bars_of([(0, "kick", 1.0), (1, "snare", 1.0), (2, "kick", 0.7), (3, "snare", 1.0)], beat, 24)
+    counted = np.arange(0, 24 * 4 * beat, beat * 4 / 3)        # 93 BPM: three of them are one bar
+    found = ot.dotted_count(x, RATE, beat * 4 / 3)
+    assert found is not None and found["tracked_bpm"] == 93.0 and found["bpm"] == 124.0
+    s = ot.remake(x.copy(), {"drums": x, **{n: np.zeros_like(x) for n in ("bass", "vocals", "other")}},
+                  counted, counted[::3], RATE)
+    assert s.bpm == 124 and s.report["downbeat_votes"].count(0) == 3
+
+
+@pytest.mark.parametrize("per_bar", [3, 4])
+def test_a_beat_the_drums_pulse_on_is_left_as_tracked(per_bar):
+    beat = 60.0 / 93
+    one = _bars_of([(0, "kick", 1.0), *[(i, "snare", 0.8) for i in range(1, per_bar)]], beat, 1)
+    x = np.concatenate([one[: int(round(per_bar * beat * RATE))]] * 24)     # ``per_bar`` beats to the bar
+    assert ot.dotted_count(x, RATE, beat) is None

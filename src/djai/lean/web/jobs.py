@@ -35,7 +35,7 @@ The analysis stage runs the CLI sequence (``cli analyze``, ``upgrade --promote``
 ``structure``). When upgrade or structure fails the song keeps what it had (v1 grid,
 ``djedit.derive_structure``) and ``result["analysis_fallbacks"]`` says so.
 
-DJ mixes use the DJ-edit song format (DJAI-069, ``cli.render_songs(style="djedit")``);
+DJ mixes use the DJ-edit song format (DJAI-482, ``cli.render_songs(style="djedit")``);
 the song count for the requested length uses the DJ-edit lengths
 (``cli.played_minutes(style="djedit")``). After rendering, the engine's ears
 (``djai.lean.ears.critique``) review the mix: score/verdict/top findings are stored
@@ -155,7 +155,7 @@ class _StdoutRouter(io.TextIOBase):
 class JobManager:
     def __init__(self, settings: Settings | None = None, engine=None, clock: Callable[[], float] | None = None):
         self.settings = settings or Settings()
-        self.engine = engine or LeanEngine(self.settings.revise_rounds)
+        self.engine = engine or LeanEngine(self.settings.revise_rounds, self.settings.mix_style)
         self.clock = clock or time.time
         self.data = Path(self.settings.data_dir).absolute()
         self.jobs_dir = self.data / "jobs"

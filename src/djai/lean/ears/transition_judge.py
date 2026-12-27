@@ -57,7 +57,7 @@ LAYER_ON_DB = {"h": 12.0, "p": 12.0, "b": 8.0, "v": 15.0}
 VOCAL_NEAR_DBFS = -45.0                            # the renderer's vocal activity floor
 CUT_S = 0.5                                        # a join shorter than this is a cut: nothing overlaps
 DIMENSIONS = ("harmony", "sense", "density", "balance", "energy", "rhythm", "phrase", "quality")
-PHRASE_CODES = ("enters_mid_section", "chorus_copy_incomplete", "incoming_vocal_in_overlap",
+PHRASE_CODES = ("enters_mid_section", "incoming_vocal_in_overlap",
                 "outgoing_into_next_section", "overlap_over_chorus", "entry_off_the_one", "beat_jump_at_cut")
 HERE = Path(__file__).parent
 STUDY_BARS = 16                                    # bars each side of a seam, as in the study
@@ -402,7 +402,7 @@ def _hook_bars(ctx, k: int, name: str, edges: np.ndarray) -> np.ndarray | None:
         if seg is None or not near[i]:
             continue
         src = None if seg.get("src_start_bar") is None else seg["src_start_bar"] + n - seg["out_start_bar"]
-        out[i] = seg["kind"] == "chorus_copy" or (src is not None and any(a <= src < b for a, b in chorus))
+        out[i] = src is not None and any(a <= src < b for a, b in chorus)
     return out
 
 

@@ -1,0 +1,265 @@
+# How engineers, producers and DJs check a finished edit. Format: djai/lean/knowledge/__init__.py
+
+[[entry]]
+id = "listening.straight-through-first"
+stages = ["intro", "mix", "mastering"]
+symptoms = ["dull", "too_long", "energy_drop", "abrupt_change", "intro_end"]
+when = "First listen to a finished file, before any looping, soloing or meter."
+unless = "A meter already shows a hard fault: fix that first, then listen fresh."
+do = "Play it from the top into the song without stopping. Note where attention drifts or something pulls, then go back to those places."
+because = "A listener hears it once, in time. Problems of flow and interest do not show in a looped bar."
+listen_for = "A place where you stop following the music, or start to wait."
+basis = "practice"
+source = "https://www.izotope.com/en/learn/how-to-know-mix-is-done"
+
+[[entry]]
+id = "listening.faults-then-taste"
+stages = ["intro", "mix", "mastering"]
+symptoms = ["off_beat", "stray_sound", "key_clash", "voice_leak", "uneven", "dull"]
+when = "Notes mix things that are wrong with things someone would have done differently."
+unless = "The genre wants the rough feature: loose timing or a harsh sound may be the point."
+do = "Pass one: only what bothers or pulls you out (timing, tuning, a hidden word, a broken groove). Pass two: interest and feeling. Do not let pass two hold the file back while pass one is open."
+because = "A fault has a place and a fix that can be checked. A taste note has many answers and can go on for ever."
+listen_for = "Can you point to the bar and say what is wrong? If not, treat it as taste."
+basis = "practice"
+source = "https://www.izotope.com/en/learn/how-to-know-mix-is-done"
+
+[[entry]]
+id = "listening.headphone-glitch-pass"
+stages = ["intro", "mix", "mastering"]
+symptoms = ["clicks", "loop_seam", "cut_phrase", "stray_sound", "ending", "song_gaps"]
+when = "After the musical checks, on any file with cuts, loops or fades."
+unless = "Headphones are not where balance is decided."
+do = "Listen on headphones for clicks, rough edits, pops, messy fades, clipping, and a wrong start or end."
+because = "Headphones bring out small glitches that a room covers."
+listen_for = "A tick or a changed tail at each cut point, and a clean first and last moment."
+basis = "practice"
+source = "https://www.soundonsound.com/sound-advice/10-essential-mix-checks"
+
+[[entry]]
+id = "listening.mono-fold"
+stages = ["intro", "mix", "mastering"]
+symptoms = ["bass_clash", "too_empty", "uneven", "mono_bass"]
+when = "The file is stereo and will be played where the two sides are summed."
+unless = ""
+do = "Fold to mono and check that nothing important drops or jumps in level. Compare the fold with a reference folded the same way."
+because = "Sound that differs between the sides can cancel, and the balance shifts in mono."
+listen_for = "An instrument that thins or vanishes when the button goes down."
+basis = "practice"
+source = "https://www.soundonsound.com/sound-advice/10-essential-mix-checks"
+
+[[entry]]
+id = "listening.small-speaker"
+stages = ["intro", "mix", "mastering"]
+symptoms = ["too_empty", "intro_bass", "too_full", "voice_leak"]
+when = "The file may be judged or played on a phone, a small box or a car."
+unless = "Do not set tone or bass level from a tiny speaker: it shows balance of parts better than frequency balance."
+do = "Play it on a small or consumer speaker and check that every key part, the bass line included, can still be followed."
+because = "Small speakers cannot play the low end; a bass with nothing above it disappears."
+listen_for = "Kick and bass still readable, and no one part suddenly on top."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/tips-help-your-mix-translate"
+
+[[entry]]
+id = "listening.quiet-level"
+stages = ["intro", "mix", "mastering"]
+symptoms = ["uneven", "effect_too_loud", "too_full", "voice_leak", "intro_level"]
+when = "Checking balance between parts."
+unless = "Bass weight and sub cannot be judged quietly: check those at a moderate level."
+do = "Turn well down and see what still sticks out or goes missing. Then one check at a normal level."
+because = "Quiet playback shows the balance between parts, and it tires the ear less."
+listen_for = "An effect or layer that is all you still hear, or a main part that drops away."
+basis = "practice"
+source = "https://www.gearnews.com/mixing-at-low-volume-studio/"
+
+[[entry]]
+id = "listening.next-room"
+stages = ["intro", "mix"]
+symptoms = ["uneven", "effect_too_loud", "voice_leak", "intro_steady"]
+when = "Balance seems right at the desk but you have heard it many times."
+unless = "It shows level balance only; detail and tone are not judged from the doorway."
+do = "Listen from outside the room with the door open, correct what jumps out, then check both places."
+because = "At a distance the detail goes and a part that is too loud or too quiet stands out."
+listen_for = "One element that pokes out or that you have to strain for."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/getting-instrument-balances-right"
+
+[[entry]]
+id = "listening.level-match-before-compare"
+stages = ["intro", "mix", "mastering"]
+symptoms = ["intro_level", "loudness", "dull", "harsh", "muddy", "sounds_artificial"]
+when = "Comparing two versions, or a version with a reference or the source song."
+unless = "Level is the thing being judged (intro against song, final loudness): measure it instead of matching it away."
+do = "Match loudness first, then compare. Turn the louder one down."
+because = "The standard matches the loudness of test excerpts. That an unmatched comparison favours the louder one is our own addition."
+listen_for = "A preference that vanishes once the levels are equal was a level preference."
+basis = "standard"
+source = "https://www.itu.int/dms_pubrec/itu-r/rec/bs/R-REC-BS.1116-3-201502-I!!PDF-E.pdf"
+
+[[entry]]
+id = "listening.switch-fast-for-small-differences"
+stages = ["intro", "mix", "mastering"]
+symptoms = ["muddy", "harsh", "dull", "intro_bass", "sounds_artificial", "stray_sound"]
+when = "Two versions differ only slightly."
+unless = "Flow, build and phrase feel need the whole passage, not a flick between two."
+do = "Line the two up and switch between them at the same moment of the music, repeating a short passage (about 10 to 25 s)."
+because = "Memory for sound over more than a few seconds is unreliable; small differences need the two side by side."
+listen_for = "A difference that you can find again after switching several times."
+basis = "standard"
+source = "https://www.itu.int/dms_pubrec/itu-r/rec/bs/R-REC-BS.1116-3-201502-I!!PDF-E.pdf"
+
+[[entry]]
+id = "listening.test-the-hardest-place"
+stages = ["intro", "mix"]
+symptoms = ["loop_seam", "abrupt_change", "voice_sudden", "cut_phrase", "voice_leak", "switch_timing"]
+when = "Choosing what to listen to closely, or which excerpt to give a reviewer."
+unless = "It does not replace one full run."
+do = "Take the most exposed places (each join, the bar before the switch, the sparsest bar) and hear each with a few bars of run-up."
+because = "A fault that exists shows first where the material is most exposed; an easy passage passes anything."
+listen_for = "The join or switch heard with its run-up, not starting on it."
+basis = "standard"
+source = "https://www.itu.int/dms_pubrec/itu-r/rec/bs/R-REC-BS.1116-3-201502-I!!PDF-E.pdf"
+
+[[entry]]
+id = "listening.same-passage-against-reference"
+stages = ["intro", "mix", "mastering"]
+symptoms = ["too_full", "too_empty", "dull", "muddy", "harsh", "intro_bass"]
+when = "Using a reference."
+unless = "No reference of the same style and purpose exists."
+do = "Compare like with like (intro with intro, chorus with chorus) at matched loudness, a few seconds each, switching straight over."
+because = "Long listening to one side lets the ear accept it; a quick switch shows the gap again."
+listen_for = "What the reference has that yours lacks, one element at a time."
+basis = "practice"
+source = "https://www.izotope.com/en/learn/13-tips-for-using-references-while-mixing"
+
+[[entry]]
+id = "listening.reference-gap-is-not-a-fault"
+stages = ["mix", "mastering"]
+symptoms = ["muddy", "harsh", "bass_clash", "dull"]
+when = "The file measures or sounds different in tone from a reference."
+unless = "The same gap shows against several good references of the style."
+do = "Allow a broad tolerance. If closing the gap needs extreme EQ, doubt the reference (other style, other key) before the file."
+because = "Good records differ among themselves, and key alone moves where the low end measures."
+listen_for = "Is it a problem when the file plays alone among others of its kind?"
+basis = "practice"
+source = "https://www.soundonsound.com/sound-advice/10-essential-mix-checks"
+
+[[entry]]
+id = "listening.compare-with-the-untouched"
+stages = ["intro", "mix", "mastering"]
+symptoms = ["sounds_artificial", "effect_unmotivated", "too_full", "dull"]
+when = "An edit has had processing, added layers or effects."
+unless = "The untouched material cannot do the job (no usable intro at all)."
+do = "Compare with the original at matched loudness, and drop every process or layer whose purpose you cannot state."
+because = "Work piles up unnoticed, and the artist's or DJ's ear often prefers the plainer version."
+listen_for = "Which one sounds like the record? What would be missed if this were removed?"
+basis = "practice"
+source = "https://www.soundonsound.com/sound-advice/10-essential-mix-checks"
+
+[[entry]]
+id = "listening.same-passage-over-and-over"
+stages = ["intro", "mix", "mastering"]
+symptoms = ["harsh", "muddy", "loop_obvious", "effect_too_loud"]
+when = "The same bars have been looped many times."
+unless = ""
+do = "Stop, hear something else or nothing for a while, and judge harshness, mud and repetition on the first pass back."
+because = "With repetition, harsh highs and muddy mids bother less, and so would any repeat that a new listener notices."
+listen_for = "What bothers you in the first seconds after the break."
+basis = "practice"
+source = "https://www.izotope.com/en/learn/how-to-prevent-ear-fatigue-when-mixing-audio"
+
+[[entry]]
+id = "listening.short-sessions"
+stages = ["intro", "mix", "mastering"]
+symptoms = ["harsh", "dull", "loudness"]
+when = "Many files or versions are judged in one sitting."
+unless = "The limits come from grading very small impairments; casual checking of one file can run a little longer."
+do = "Keep a judging sitting to 20 to 30 minutes and rest at least as long."
+because = "A tired ear gives unreliable verdicts."
+listen_for = "Creeping monitor level, or verdicts that change on the same file."
+basis = "standard"
+source = "https://www.itu.int/dms_pubrec/itu-r/rec/bs/R-REC-BS.1116-3-201502-I!!PDF-E.pdf"
+
+[[entry]]
+id = "listening.again-next-day-away"
+stages = ["intro", "mix", "mastering"]
+symptoms = ["abrupt_change", "loop_obvious", "effect_unmotivated", "dull"]
+when = "The file has just been finished by the one judging it."
+unless = "It is needed now: take a short silent break instead."
+do = "Come back a day or two later and play it away from the workplace, as a listener and not as its maker."
+because = "Right after the work you hear what you meant; later you hear what is there."
+listen_for = "Anything that surprises you."
+basis = "practice"
+source = "https://www.digitaldjtips.com/2014/06/everything-need-know-dj-edits/"
+
+[[entry]]
+id = "listening.in-a-transition"
+stages = ["intro", "mix"]
+symptoms = ["too_full", "bass_clash", "key_clash", "off_beat", "phrase_out_of_step", "grid_drift"]
+when = "A DJ edit sounds fine on its own."
+unless = "The edit is only ever played from silence."
+do = "Play it in over another record the way a DJ would, and check that the intro is long enough and the grid still holds after each cut."
+because = "An edit nearly always sounds fine alone; what it is for only happens with a second record running."
+listen_for = "Flams that grow, two basses, two tunes rubbing, a change landing off the other record's phrase."
+basis = "practice"
+source = "https://djlearn.de/en/making-dj-edits"
+
+[[entry]]
+id = "listening.bounce-then-list"
+stages = ["intro", "mix", "mastering"]
+symptoms = ["uneven", "stray_sound", "too_full", "dull"]
+when = "A reviewer can change the project while listening."
+unless = "A single obvious fault: fix it and render again."
+do = "Render, listen without touching, write every note, check each against references and other speakers, then fix together and check each note on the next render."
+because = "Changing on one comparison chases its own tail; a list shows when the file has stopped needing work."
+listen_for = "Each listed note gone, and nothing new in its place."
+basis = "practice"
+source = "https://www.soundonsound.com/sound-advice/q-why-would-want-bounce-out-mixes-referencing"
+
+[[entry]]
+id = "listening.when-to-stop"
+stages = ["intro", "mix", "mastering"]
+symptoms = ["sounds_artificial", "effect_unmotivated", "dull"]
+when = "No named fault is left and changes continue."
+unless = "A measured check still fails."
+do = "Ship it when a full run holds nothing you want to change. If new changes make it no better, or an earlier render was better, go back to that one."
+because = "A file is never perfect; past a point each change trades one thing for another."
+listen_for = "Version against version, blind if possible: if you cannot say which is newer and better, stop."
+basis = "practice"
+source = "https://tapeop.com/columns/end-rant/158"
+
+[[entry]]
+id = "listening.maker-is-not-the-judge"
+stages = ["intro", "mix", "mastering"]
+symptoms = ["dull", "uneven", "too_full", "sounds_artificial"]
+when = "Whoever built a version is also asked whether it is good."
+unless = "The question is a measurable fault with a place."
+do = "Have another ear judge it, without telling which version is new or whose it is."
+because = "In a listening test of student and teacher mixes, 13 of 16 engineers rated their own mix above their average for other mixes of the same song."
+listen_for = "A verdict that changes when the judge does not know which one was worked on."
+basis = "measured"
+source = "https://joshreiss.github.io/documents/2015/DeMan%20Reiss%20-%20AES138.pdf"
+
+[[entry]]
+id = "listening.phone-approval-scope"
+stages = ["intro", "mix", "mastering"]
+symptoms = ["intro_level", "intro_bass", "loudness", "muddy"]
+when = "An approval was given after listening on a phone speaker."
+unless = "The listener also checked on a full-range system."
+do = "Count it as musical approval only. Judge level, bass and grid by measurement."
+because = "A phone speaker does not show loudness, low end or grid position, and the listener said as much."
+listen_for = "Meter readings, not another phone listen."
+basis = "owner"
+source = "DJAI-495"
+
+[[entry]]
+id = "listening.level-by-meter"
+stages = ["intro", "mix", "mastering"]
+symptoms = ["intro_level", "loudness", "uneven"]
+when = "The question is whether a file or a part is at the right level."
+unless = ""
+do = "Decide level by measurement and do not put it to the listener as a listening question."
+because = "The listener said they cannot judge loudness by ear and wants every song levelled."
+listen_for = "Measured loudness against the target."
+basis = "owner"
+source = "DJAI-499"

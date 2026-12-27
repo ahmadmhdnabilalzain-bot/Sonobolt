@@ -176,11 +176,23 @@ def join_facts(a: Deck, b: Deck, bpms: tuple[tuple[float, float], tuple[float, f
                      b_has_line=rms_db(np.asarray(b.vocals[cb:cb + bar_b])) > rms_db(np.asarray(b.mix[cb:cb + bar_b])) + LINE_DB,
                      pickup_s=round(float(b.info.get("pickup_frames", 0) or 0) / rate, 3), entry_db=round(rms_db(head) - rms_db(tail), 2),
                      entry_peak_db=round(rms_db(head) - max(nxt, default=rms_db(head)), 2),
-                     hook_at_entry=first.get("kind") == "chorus_copy" or "chorus" in str(first.get("label", "")).split("->")[0],
+                     hook_at_entry="chorus" in str(first.get("label", "")).split("->")[0],
                      a_has_kick=low_last > low_before - 6.0 and low_last > -50.0, hold=hold,
                      stems_drop_db=_stems_drop_db(a, rate), a_bars=exit_bar - cue_bar(a), b_bars=len(b.bar_frames) - 1 - cue,
                      bed_coupling=(b.info.get("donor_metrics") or {}).get("drum_vocal_coupling"),
                      b_kick_db=_kick_db(b, cue, rate), hold_gap_db=_hold_gap_db(a, ea, bar_a, hold))
+
+
+def _decks_know(f: JoinFacts, a: Deck, b: Deck) -> None:
+    """A deck of the groove engine brings what its build knows (``groove_deck.known``): its bar lines are arithmetic, so a
+    blend needs no saved grid scores, and its section names come from the lyrics. Other decks say nothing here."""
+    ka, kb = a.info.get("known"), b.info.get("known")
+    if ka and kb:
+        f.tempo_trusted = bool(ka["grid_exact"] and kb["grid_exact"])
+    if ka:
+        f.exit_on_chorus = ka["exit_on_chorus"]
+    if kb and kb["opens_on_chorus"] is not None:
+        f.hook_at_entry = f.hook_trusted = kb["opens_on_chorus"]
 
 
 def _passage(d: Deck, b0: int, b1: int):
@@ -268,7 +280,9 @@ def _read_songs(f: JoinFacts, a: Deck, b: Deck, then: Deck | None, tracks: Path,
     exit_src = _source_bar(a, int(a.exit_bar) - 1)
     entry_src = int(first["src_start_bar"]) if first else None
     if first:
-        f.hook_trusted = _hook_agrees(sb, entry_src, int(first["out_end_bar"]) - int(first["out_start_bar"]))
+        # the body runs on to chorus 2: only the section it opens on counts (a chorus is 8 or 16 bars)
+        sec = next((s for s in sb.sections.value or () if s.start_bar <= entry_src < s.end_bar), None)
+        f.hook_trusted = _hook_agrees(sb, entry_src, min(16, sec.end_bar - entry_src) if sec else 8)
     f.exit_on_chorus = _on_chorus(sa, exit_src)
     grid = [_grid_sure(sa, None if exit_src is None else exit_src - 7, None if exit_src is None else exit_src + 1),
             _grid_sure(sb, entry_src, None if entry_src is None else entry_src + 8)]
@@ -406,6 +420,7 @@ def plan_transitions(decks: list[Deck], *, rate: int = SAMPLE_RATE, group: str =
     def one(k: int, a: Deck, b: Deck) -> tuple[Shape, dict, Deck]:
         bpms = [entry_exit_bpm(d, 8, rate) for d in (a, b)]
         f = join_facts(a, b, (bpms[0], bpms[1]), rate)
+        _decks_know(f, a, b)
         c = measure_clash(a, b, tracks)
         clash_why = "no clash measured"
         if c:

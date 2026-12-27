@@ -62,7 +62,7 @@ CONFIDENCE: dict[str, float] = {
     "intro_vocal_early": 0.8, "intro_vocal_bleed": 0.5, "intro_loop_click": 0.8, "intro_loop_seam": 0.7,
     "intro_level_mismatch": 0.7, "learned_ce_drop": 0.3, "learned_pq_drop": 0.3,
     # phrase_start: lyric alignment (set per finding from the line's match source)
-    "enters_mid_section": 0.6, "chorus_copy_incomplete": 0.6, "incoming_vocal_in_overlap": 0.6,
+    "enters_mid_section": 0.6, "incoming_vocal_in_overlap": 0.6,
     "outgoing_into_next_section": 0.6, "overlap_over_chorus": 0.6,
 }
 
@@ -472,7 +472,7 @@ class Timeline:
         return None
 
     def _joins(self) -> list[dict]:
-        """Every cut inside the mix: DJ-edit block joins, intro ends, outro cuts and
+        """Every cut inside the mix: DJ-edit joins, intro ends, outro cuts and
         the deck handovers (``kind='handover'``)."""
         out = []
         for i, d in enumerate(self.decks):

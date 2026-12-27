@@ -14,8 +14,10 @@ sound deterministically.
 **Status:** implemented and unit-tested (`tests/test_lean_sounds.py`, synthetic
 WAVs). The library was built once in the cloud workspace (counts below). Nobody
 has listened to the files one by one. Classes come from file and folder names
-plus feature checks. The library is **not yet used** by `mix`/`intro`/`fx`;
-wiring it into the renderer is a separate step.
+plus feature checks. The groove intro's beat layer
+(`src/djai/lean/beat_layer.py`) picks kicks, claps, snares, hats and darbuka hits
+from it, taking `library=` or `DJAI_SOUND_LIB`; with neither it synthesizes the
+`djai-synth` set into a temporary folder. `mix`, `intro` and `fx` do not use it.
 
 ## Licence policy
 

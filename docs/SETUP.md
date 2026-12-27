@@ -78,15 +78,33 @@ python -m pytest -q tests/test_lean_grid.py tests/test_lean_fx.py -p no:cachepro
 | `DJAI_PRODUCTION`, `DJAI_OPERATOR_ADDRESS`, `DJAI_OPERATOR_ADDRESS_AR`, `DJAI_HOSTING_PROVIDER`, `DJAI_SERVER_COUNTRY`, `DJAI_EMAIL_PROVIDER`, `DJAI_EMAIL_PROVIDER_COUNTRY`, `DJAI_SWAP_ENCRYPTED`, `DJAI_AUDIT_EMAIL` | `DJAI_PRODUCTION=1` refuses to start without the owner's facts and working mail, scanner, country check and payment keys (`web/app.py`) | unset in development |
 | `DJAI_MAX_MINUTES`, `DJAI_MAX_SONG_MINUTES`, `DJAI_MAX_UPLOAD_MB`, `DJAI_MAX_TOTAL_MB`, `DJAI_MAX_FILES`, `DJAI_MAX_QUEUE`, `DJAI_JOBS_PER_HOUR`, `DJAI_JOB_STALL_S`, `DJAI_MAX_JOB_AGE_HOURS`, `DJAI_MIN_FREE_GB`, `DJAI_CHECKOUT_MINUTES` | order and queue limits (`web/settings.py`) | order length cap 240 minutes (4 h; the owner's 8 h target is DJAI-138, open), song 15 minutes, upload 100 MB |
 | `DJAI_RETENTION_HOURS`, `DJAI_MAIL_HOLD_HOURS`, `DJAI_CLEANUP_INTERVAL_S`, `DJAI_KEEP_INTERMEDIATE`, `DJAI_IP_SALT` | retention and deletion (`web/retention.py`) | retention 24 h; a mix waits at most 72 h for its email |
+| `DJAI_MIX_STYLE` | how the app builds a mix: `djedit`, or `groove` (each song at one exact tempo with its own 8-bar intro; keep it off for customers until the owner has approved the mixes) | `djedit` |
 | `DJAI_QUALITY_CHECK`, `DJAI_HOLD_REJECTED`, `DJAI_HOLD_UNCHECKED`, `DJAI_REVISE_ROUNDS` | the critic gate and what happens to a rejected or unchecked mix | gate on, both holds on, 0 revision rounds |
 | `DJAI_SMTP_HOST`, `DJAI_SMTP_PORT`, `DJAI_SMTP_USER`, `DJAI_SMTP_PASSWORD`, `DJAI_MAIL_FROM`, `DJAI_MAIL_REPLY_TO`, `DJAI_MAIL_DRYRUN` | mail (`web/mail.py`); `DJAI_MAIL_DRYRUN=<file>` appends messages to a file and sends nothing (tests) | port 587; secrets go in the deployment, never in Git |
 | `DJAI_STRIPE_SECRET_KEY`, `DJAI_STRIPE_WEBHOOK_SECRET` | card payments; a live key is required in production (`web/payments.py`) | unset |
 | `DJAI_CLAMD` | `host:port` or absolute socket path of the clamd that scans every upload for malware (`web/avscan.py`) | unset: uploads are not scanned, logged once; required in production |
 | `DJAI_BEHIND_CLOUDFLARE`, `DJAI_GEOIP_DB`, `DJAI_SERVICE_AREA` | country check for the service area (`web/geo.py`) | area `AE` |
+| `DJAI_ALLOWED_COUNTRIES` | who may open the app at all (see "UAE-only access" below) | unset: everyone |
 | `DJAI_ANALYTICS` | echoed to the site through `/api/config` | off |
 | `DJAI_STEMS_BACKEND`, `MVSEP_ENABLED`, `MVSEP_API_KEY`, `MVSEP_ORIGIN`, `MVSEP_MAX_USD_PER_SONG` | stem backend choice; the paid MVSEP route is off unless enabled | `local` unless an MVSEP key is set |
 
 The variable names above come from `grep os.environ src/`. Never put values for the secret ones in a file in the repository.
+
+### UAE-only access
+
+`DJAI_ALLOWED_COUNTRIES=AE` opens the web app to visitors in the UAE only (`web/country_gate.py`, DJAI-473). It takes
+two-letter codes, comma-separated; anything else stops the start (`UAE` is not a code). Leave it unset for development
+and tests. A production start without it logs one warning and serves everyone.
+
+* **What is covered:** every page, API route, upload, download and file. A refused visitor gets status 403: a short
+  English and Arabic page, or JSON under `/api/`.
+* **What stays open:** `/health`, `/api/health` and `/api/stripe/webhook` (`EXEMPT_PATHS`).
+* **What the host must also set:** `DJAI_TRUST_PROXY=1` behind a proxy, and one country source, the same as for orders:
+  `DJAI_GEOIP_DB` (the image carries the table) or `DJAI_BEHIND_CLOUDFLARE=1` when Cloudflare proxies the app. With
+  neither, or an unreadable table, everyone is refused.
+* **Seeing why:** each refusal is a `country_blocked` log line with `reason` = `other_country`, `unknown_country` or
+  `lookup_failed`. With the GeoIP table an address it does not list counts as `other_country`.
+* **After deploying:** open the site from the UAE, then check the log. To switch it off, unset the variable and restart.
 
 ## 5. Stem models
 

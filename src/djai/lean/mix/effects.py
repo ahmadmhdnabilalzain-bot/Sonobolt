@@ -8,6 +8,7 @@ from scipy.signal import butter, sosfilt
 
 from ..fills import AUDIBLE_MIN_DB, novelty_audibility
 from ..gainride import gain_at, plan_ride
+from ..fx import loudest_window_rms
 from ..transition_fx import effect_for, place_join_effect
 from .buffer import _last_sounding
 from .deck import bar_beats
@@ -17,6 +18,16 @@ from .state import RenderState
 ECHO_SEND = 0.6           # echo-out return level on the outgoing song's last bar (DJAI-057)
 RISER_PEAK_REL = 1.0      # riser peak = RMS of the outgoing song's previous bar (about -10 dB re its peaks)
 CUT_SWEEP_HZ = (40.0, 1800.0)   # ... cutoff rising from / to (the bass leaves first, the echo carries the rest)
+LOW_PASS_HZ = (16000.0, 900.0)  # a blend's low-pass knob on the outgoing song, from / to: the voice still reads at the end
+LOW_PASS_CURVE = 1.0      # ... turned evenly (in octaves)
+# a loop roll over two bars: (beats, times), 4 + 2 + 1 + 1 beats
+ROLL_STEPS = ((2.0, 2), (1.0, 2), (0.5, 2), (0.25, 4))
+LOOP_OVER_DB = 1.0         # ``loop_gain``: my choice, not heard by anyone yet
+ROLL_IN_S, ROLL_OUT_S = 0.001, 0.004
+# a scratch over the last bar: the music under it is turned down this far, and the scratch's loudest tenth of a second sits this
+# far under the music's own before that. My choice, measured on 12 pairs so the bar stays within 1.5 dB of the one before it
+SCRATCH_DIP_DB, SCRATCH_UNDER_DB = 5.0, 1.5
+SCRATCH_IN_S, SCRATCH_OUT_S = 0.03, 0.004
 EFFECT_TAIL_BEATS = 0.0   # how far past the one an effect rings: none, no exception (DJAI-058). ``reason.predict`` reads this
 CUT_SWEEP_XFADE_S = 0.02  # ... dry-to-wet at its start: the filtered start differs from the dry audio for ~15 ms
 DIP_OUT_S = 0.005         # the lift guard's incoming dip is gone this long before the downbeat
@@ -50,6 +61,64 @@ def hp_sweep(x: np.ndarray, rate: int, f0: float = CUT_SWEEP_HZ[0], f1: float = 
     mids at the end). The reflect padding plus the mask leave the first ~15 ms off
     the dry signal (80 Hz at 0.4: 0.13 at sample 0), so it starts dry and crossfades
     to the filtered audio over ``CUT_SWEEP_XFADE_S``: the first sample is ``x[0]``."""
+    return _filter_knob(x, rate, f0, f1, curve, high_pass=True)
+
+
+def lp_sweep(x: np.ndarray, rate: int, f0: float = LOW_PASS_HZ[0], f1: float = LOW_PASS_HZ[1],
+             curve: float = LOW_PASS_CURVE) -> np.ndarray:
+    """The low-pass knob turned down across ``x`` (a blend's last bars): ``hp_sweep``'s mirror, the top closes first."""
+    return _filter_knob(x, rate, f0, f1, curve, high_pass=False)
+
+
+def loop_roll(x: np.ndarray, rate: int) -> np.ndarray:
+    """``x`` (two bars of four beats, frames x channels) as a DJ's loop roll: its first beats repeated in ever shorter loops
+    (``ROLL_STEPS``), so the last bar tightens into the next song's beat 1. Every repeat starts on the grid with its attack
+    whole; the one before it runs out under it."""
+    x = np.asarray(x, np.float32)
+    beat = len(x) / sum(length * times for length, times in ROLL_STEPS)
+    start, tail = int(ROLL_IN_S * rate), int(ROLL_OUT_S * rate)
+    out, at = np.zeros((len(x) + tail, x.shape[1]), np.float32), 0.0
+    for length, times in ROLL_STEPS:
+        for _ in range(times):
+            a, b = int(round(at * beat)), int(round((at + length) * beat))
+            piece = x[:b - a + tail].copy()
+            if a:
+                piece[:start] *= np.linspace(0.0, 1.0, start, endpoint=False, dtype=np.float32)[:, None]
+            piece[-tail:] *= np.linspace(1.0, 0.0, tail, dtype=np.float32)[:, None]
+            out[a:a + len(piece)] += piece
+            at += length
+    return out[:len(x)]
+
+
+def loop_gain(x: np.ndarray, at: int, beat: float) -> float:
+    """How far the repeats of the beat at ``at`` are turned down: a word caught in a loop is often the loudest of its line, and
+    held there it would stand over the song. Level with the two bars before it plus ``LOOP_OVER_DB``; never turned up."""
+    before, loop = x[max(0, at - int(8 * beat)):at], x[at:at + int(beat)]
+    level, own = (float(np.sqrt(np.mean(np.square(z, dtype=np.float64)))) if len(z) else 0.0 for z in (before, loop))
+    return min(1.0, level * 10 ** (LOOP_OVER_DB / 20) / own) if level > 0 and own > 0 else 1.0
+
+
+def word_loop(x: np.ndarray, at: int, beat: float, rate: int, gain: float = 1.0) -> np.ndarray:
+    """``x`` with the beat from frame ``at`` (a word's start) repeated to its end: a DJ's one-beat loop button. A loop of a
+    whole beat keeps the drums in step wherever it starts, so it can start on the word. The word itself plays as sung, its repeats at ``gain``."""
+    x = np.asarray(x, np.float32)
+    start, tail = int(ROLL_IN_S * rate), int(ROLL_OUT_S * rate)
+    word = x[at:at + int(beat) + 1 + tail]
+    lines = [at + int(round(k * beat)) for k in range(int((len(x) - at) / beat) + 2)]
+    out = np.zeros((lines[-1] + tail, x.shape[1]), np.float32)
+    out[:at] = x[:at]
+    for a, b in zip(lines, lines[1:]):
+        piece = word[:b - a + tail].copy()
+        if a > at:
+            piece[:start] *= np.linspace(0.0, 1.0, start, endpoint=False, dtype=np.float32)[:, None]
+            piece *= np.float32(gain)
+        piece[-tail:] *= np.linspace(1.0, 0.0, tail, dtype=np.float32)[:, None]
+        out[a:a + len(piece)] += piece
+    return out[:len(x)]
+
+
+def _filter_knob(x: np.ndarray, rate: int, f0: float, f1: float, curve: float, *, high_pass: bool) -> np.ndarray:
+    """``x`` through a filter whose cutoff moves exponentially from ``f0`` to ``f1``; its first sample is ``x[0]``."""
     x = np.asarray(x, np.float32)
     n = len(x)
     if n < 4096:
@@ -63,7 +132,7 @@ def hp_sweep(x: np.ndarray, rate: int, f0: float = CUT_SWEEP_HZ[0], f1: float = 
     for a in range(0, len(pad) - n_fft + 1, hop):
         u = float(np.clip((a + n_fft // 2 - n_fft) / max(1, n - 1), 0.0, 1.0))
         fc = f0 * (f1 / f0) ** (u ** curve)
-        mask = 1.0 / np.sqrt(1.0 + (fc / f) ** 8)
+        mask = 1.0 / np.sqrt(1.0 + (fc / f if high_pass else f / fc) ** 8)
         seg = pad[a:a + n_fft] * win[:, None]
         out[a:a + n_fft] += np.fft.irfft(np.fft.rfft(seg, axis=0) * mask[:, None], n=n_fft, axis=0) * win[:, None]
         norm[a:a + n_fft] += win ** 2
@@ -205,6 +274,22 @@ def _lift_guard(out: np.ndarray, k: int, end: int, bar_n: int, bpb: int, rate: i
     return row
 
 
+def scratch_bar(bed: np.ndarray, word: dict, technique: str, beats: int, rate: int) -> tuple[np.ndarray, dict]:
+    """``bed`` (the finished bar before the one) with ``word`` (``Deck.scratch_word``) scratched over it: the record's last frame
+    is the bar's last, so the one is untouched. Returns the bar and what was done."""
+    from ..scratch import Sample, phrase, render      # deferred: the simulator pulls the ears, needed for a scratch only
+    sample = Sample(np.asarray(word["voice"], np.float64), int(word["start"]), "word", 0.0, "", rate)
+    y = render(phrase(technique, beats), sample, rate * 60.0 * beats / len(bed))
+    y = y[-len(bed):] if len(y) >= len(bed) else np.pad(y, ((len(bed) - len(y), 0), (0, 0)))
+    gain = 10 ** (-SCRATCH_UNDER_DB / 20) * loudest_window_rms(bed, rate, 0.1) / max(loudest_window_rms(y, rate, 0.1), 1e-9)
+    low = 10 ** (-SCRATCH_DIP_DB / 20)
+    fader = np.full(len(bed), low)
+    a, b = int(SCRATCH_IN_S * rate), int(SCRATCH_OUT_S * rate)
+    fader[:a], fader[-b:] = np.linspace(1.0, low, a), np.linspace(low, 1.0, b)
+    return (bed * fader[:, None] + y * gain).astype(np.float32), {"technique": technique, "beats": beats,
+                                                                 "music_db": -SCRATCH_DIP_DB, "scratch_gain_db": round(float(20 * np.log10(max(gain, 1e-9))), 1)}
+
+
 def place_join_effects(st: RenderState) -> tuple[list, list, list]:
     """Once every deck is in: the ride over each overlap, then each join's riser, then the master gain ride is
     planned (``st.ride``; applied later by the master stage) and each join's lift guard judges its join at that
@@ -218,6 +303,11 @@ def place_join_effects(st: RenderState) -> tuple[list, list, list]:
     for a, b, r in overlaps:
         rides.append(overlap_ride(out, a, b, r, rate, ceiling_dbtp))
         buf.drop()
+    for row in st.scratches:
+        a, b = row.pop("span")
+        if 0 <= a and b <= len(out):
+            out[a:b], done = scratch_bar(np.array(out[a:b]), row.pop("word"), row.pop("technique"), row.pop("beats"), rate)
+            events.append({**row, "event": "scratch", **done})
     riser_levels = []
     placed = []
     for rz in risers:
@@ -286,6 +376,12 @@ def echo_and_riser(st: RenderState, dk: DeckPass) -> tuple[int, int, int, object
     beat = (e8 - b8) // bpb8
     if shape.echo:
         _echo_on_last_bar(out, y, o0, b8, e8, beat, pickup_gate, rate)
+    if shape.scratch:
+        word = decks[i + 1].scratch_word
+        if word is None:
+            raise ValueError(f"{decks[i + 1].name}: no clean word to scratch into this song")
+        st.scratches.append({"deck": d.name, "word_of": decks[i + 1].name, "span": (o0 + b8, o0 + e8), "word": word,
+                             "technique": shape.scratch, "beats": bpb8, "output_s": (o0 + b8) / rate, "bar_s": (e8 - b8) / rate})
     if not shape.effect:
         return gone_local, b8, e8, None
     a0 = o0 + b8

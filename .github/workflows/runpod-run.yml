@@ -18,11 +18,11 @@ on:
         type: choice
         options: [read-only, rehearse, paid]
       version:
-        description: only for jobs with versions (listen-render; baseline or best. stems-batch; the recipe, cascade or launch. own3-train; f1, f2 or d1. own3-eval; init, f1, f2 or d1), else leave empty
+        description: only for jobs with versions (listen-render; baseline or best. stems-batch; the recipe, cascade or launch. groove-batch; cascade. own3-train; f1, f2 or d1. own3-eval; init, f1, f2 or d1), else leave empty
         default: ''
         type: string
       songs:
-        description: only for stems-batch, the order numbers of the songs to split, like 6,7,30 (empty = all of the playlist release)
+        description: only for stems-batch and groove-batch, the order numbers of the songs, like 6,7,30 (empty = all of the playlist release)
         default: ''
         type: string
       max_usd:

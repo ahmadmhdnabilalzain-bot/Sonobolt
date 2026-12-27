@@ -166,14 +166,17 @@ def fold_to_window(bpm: float, lo: float, hi: float, *, support: dict | None = N
 
 
 def choose(bpm: float, *, family: str | None = None, margin: float | None = None, rhythm: str | None = None,
-           support: dict | None = None) -> dict:
+           support: dict | None = None, keep: bool = False) -> dict:
     """Pick the reported tempo. Returns ``{value, factor, window, octave_ambiguous, window_excluded, reason,
-    alternate, candidates_in_window}``; ``factor`` is 1, 2 or 0.5 and ``value = bpm * factor``."""
+    alternate, candidates_in_window}``; ``factor`` is 1, 2 or 0.5 and ``value = bpm * factor``.
+    ``keep``: the pulse level was already chosen from the audio (``tempo_level``), so ``bpm`` is not folded."""
     win = window_for(family, margin, bpm)
     lo, hi = win["min"], win["max"]
     inside = [f for f in OCTAVES if lo <= bpm * f <= hi]
     amb = excl = False
-    if not inside:
+    if keep:
+        factor, reason = 1.0, "beat level chosen from the onsets (tempo_level); not folded"
+    elif not inside:
         factor, excl = 1.0, True
         reason = f"no candidate (x1, x2, /2) inside {lo:g}-{hi:g}; detected value kept"
     elif len(inside) == 1:
@@ -389,7 +392,8 @@ def _genre_of(ctx) -> dict:
 
 
 def from_grid(grid: dict, genre: dict | None = None, *, onset: tuple | None = None, hits: tuple | None = None,
-              second_estimate: float | None = None, xcheck: tuple | None = None, acf: dict | None = None) -> dict:
+              second_estimate: float | None = None, xcheck: tuple | None = None, acf: dict | None = None,
+              keep: bool = False) -> dict:
     """The ``bpm`` block from a ``beat_grid`` block (``beats``, ``downbeat_beat_index``, ``beats_per_bar``,
     ``tempo_map``) and an optional ``{family, margin, rhythm}``.
 
@@ -411,7 +415,8 @@ def from_grid(grid: dict, genre: dict | None = None, *, onset: tuple | None = No
     if grid.get("mode") == "static" and tm:
         det = float(tm[0]["bpm"])
     support = coh.support_for_candidates(onset[0], onset[1], det) if onset is not None else None
-    pick = choose(det, family=genre["family"], margin=genre["margin"], rhythm=genre["rhythm"], support=support)
+    pick = choose(det, family=genre["family"], margin=genre["margin"], rhythm=genre["rhythm"], support=support,
+                  keep=keep)
     w = pick["window"]
     factor = pick["factor"]
     block = {
@@ -520,7 +525,9 @@ def build(ctx) -> dict:
         return status_block("not_run", "no beat_grid to read a tempo from: " + str(grid.get("reason", "")))
     on = xcheck_tempo.load_drum_onsets(ctx)       # cached by upgrade_analysis; absent = beat-list evidence only
     acf = (xcheck_tempo.load_drum_cache(ctx) or {}).get("acf")
+    level = (getattr(ctx, "caches", {}).get("analysis") or {}).get("tempo_level") or {}
+    keep = level.get("certainty") == "evidence"
     if on is None:
-        return from_grid(grid, _genre_of(ctx), acf=acf)
+        return from_grid(grid, _genre_of(ctx), acf=acf, keep=keep)
     return from_grid(grid, _genre_of(ctx), onset=(coh.envelope_from_times(on[0], on[1]), coh.HOP_S), hits=on,
-                     xcheck=on, acf=acf)
+                     xcheck=on, acf=acf, keep=keep)

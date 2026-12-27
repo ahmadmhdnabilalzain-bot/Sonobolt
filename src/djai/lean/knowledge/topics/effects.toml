@@ -1,0 +1,306 @@
+# Effects in intros and transitions. Format: djai/lean/knowledge/__init__.py
+
+[[entry]]
+id = "effects.end-on-the-one"
+stages = ["effects", "intro", "mix"]
+symptoms = ["off_beat", "phrase_out_of_step", "switch_timing", "intro_end"]
+when = "A riser, sweep, roll, echo or reversed sound leads into a new section."
+unless = "A sound that starts on the one (impact, downlifter) marks the arrival and may ring after it. DJs also let echo tails ring 2 to 4 bars over the incoming record; the owner's rule overrides that here unless he changes it."
+do = "Start the effect before the boundary and stop its last frame exactly on beat 1 of the new section."
+because = "The count into the next section stays clean; a tail across the one blurs where it starts."
+listen_for = "Tap the count: nothing of the build is still sounding when 1 arrives."
+basis = "owner"
+source = "DJAI-058"
+
+[[entry]]
+id = "effects.switch-needs-a-gesture"
+stages = ["effects", "intro"]
+symptoms = ["abrupt_change", "voice_sudden", "effect_unmotivated", "intro_end"]
+when = "An intro hands over to the song."
+unless = ""
+do = "Give the switch an effect that can be heard: a sweep, riser, reverse swell or fill over the last beats. Then listen to the rendered file; a plan that names an effect is not proof that one is audible."
+because = "A bare change of material is heard as a sudden cut."
+listen_for = "The last bar against the bar before it: if nothing changes, the switch is bare."
+basis = "owner"
+source = "DJAI-408"
+cases = ["Rejected on several songs: the loop was fine, the last bar had no audible effect and the switch was heard as sudden."]
+
+[[entry]]
+id = "effects.audible-but-under"
+stages = ["effects", "intro", "mix"]
+symptoms = ["effect_too_loud", "effect_unmotivated", "dull"]
+when = "Setting the level of any sweep, riser or fill."
+unless = "No published dB figure exists for effect level; do not treat a project number as a standard."
+do = "Keep it under the music as a whole, yet clearly poking through in its own band, also on a phone speaker. If it cannot be heard there, change its band or sound before raising it a lot."
+because = "Inaudible effects do nothing; an effect louder than the record reads as a fault in the sound system."
+listen_for = "Phone speaker, normal volume: you notice it, and the drums and voice still lead."
+basis = "owner"
+source = "DJAI-085"
+cases = ["Rejected: fills far under the music, no difference heard.", "Flagged: one sweep in a set was loud."]
+
+[[entry]]
+id = "effects.vary-by-join"
+stages = ["effects", "mix"]
+symptoms = ["effect_unmotivated", "loop_obvious"]
+when = "Several joins or intros are heard in one sitting."
+unless = "A single song heard alone; then pick what suits it, not what differs."
+do = "Do not repeat the same effect back to back. Alternate sweep, drum fill, reverse sound, mute and echo, and vary length and pitch inside a type."
+because = "The same sweep every time gets boring and teaches the room to hear the join instead of the records."
+listen_for = "Play two joins in a row: could you name the second effect before it arrives?"
+basis = "owner"
+source = "DJAI-090"
+
+[[entry]]
+id = "effects.sound-part-of-the-record"
+stages = ["effects", "intro", "mix"]
+symptoms = ["sounds_artificial", "stray_sound", "effect_unmotivated"]
+when = "An added sound sits on the song like something thrown over it: a stock sweep, a sample with its own noise and level."
+unless = "A clean genre gesture the style expects, such as a riser in club music, can be synthetic."
+do = "Build the effect from the song where possible: its own snare, a reversed chord or word, a reverb or echo of its last hit. Lock it to the tempo and level it against the beat bar it sits on. Avoid noise beds and hard gates that click."
+because = "Material from the record already shares its tone, key and era. Building the effect from the song is our own reasoning about how to meet the owner's point."
+listen_for = "Does it sound like the record doing something, or like a second file playing? Listen for hiss and clicks."
+basis = "owner"
+source = "DJAI-257"
+cases = ["Rejected: scratch far louder than the beat, much white noise, popping, not blending with the music."]
+
+[[entry]]
+id = "effects.tune-the-pitched"
+stages = ["effects", "intro", "mix"]
+symptoms = ["key_clash", "stray_sound", "sounds_artificial"]
+when = "The effect has a heard pitch: tonal riser, tuned drum, impact with a low note, scratched or repeated note."
+unless = "Pure noise sweeps and short unpitched hits have no key to match. When the key reading is unsure, use an unpitched effect instead of guessing."
+do = "Tune it to the incoming song's tonic or fifth, or its bass note, and keep any glide small against the harmony. No third, so major or minor cannot rub."
+because = "A pitched sound out of key is heard as a wrong note, however short. Leaving out the third and keeping the glide small are our own reasoning."
+listen_for = "Hum the tonic over the effect's last beat."
+basis = "owner"
+source = "DJAI-287"
+cases = ["Rejected: a scratched kick that sounded off key."]
+
+[[entry]]
+id = "effects.riser-length"
+stages = ["effects", "intro"]
+symptoms = ["dull", "abrupt_change", "too_long", "intro_end"]
+when = "A riser leads an eight-bar intro into the song."
+unless = "Longer builds of 4 to 8 bars or more belong to club drops with time to spare; short one or two beat risers suit a quick switch."
+do = "Put it over bars 7 to 8, from bar 6 on some songs, and end it at the switch."
+because = "The rise announces the voice without taking over the intro."
+listen_for = "It should become noticeable late, and the listener should not be waiting for it to finish."
+basis = "owner"
+source = "DJAI-467"
+
+[[entry]]
+id = "effects.riser-must-pay-off"
+stages = ["effects", "intro", "mix"]
+symptoms = ["energy_drop", "dull", "effect_unmotivated"]
+when = "Deciding whether to build tension at all."
+unless = "The next section is quieter or thinner than what runs now: let the energy out with a downlifter or a mute instead. Ballads and free-time or acoustic material often need no build."
+do = "Build only toward something that arrives: kick and bass back, the hook, the voice. Let level and brightness climb on an accelerating curve and reach their peak at the landing."
+because = "In a lab study of 24 listeners and four dance tracks, the drop gave more skin response than breakdown and build-up. It did not isolate risers: other tracks announced the drop by holding it back, repeating bars or opening a low-pass."
+listen_for = "The first bar after the landing must feel bigger than the last bar before it."
+basis = "measured"
+source = "https://eprints.whiterose.ac.uk/145911/1/Solberg%26Dibben2019.pdf"
+
+[[entry]]
+id = "effects.pumped-riser-and-pads"
+stages = ["effects", "mix", "intro"]
+symptoms = ["dull", "muddy", "sounds_artificial"]
+when = "A sustained layer or noise sweep sits over a steady kick, in a genre where pumping is normal."
+unless = "Genres and recordings from before or outside dance production, where pumping sounds pasted on. A long release also moves the felt timing of the pumped sound late."
+do = "Duck the layer from the kick with the release locked to the beat; tune the release by ear against the beat. Duck less if the groove wobbles."
+because = "The dips leave the kick clear and tie the effect to the song's pulse."
+listen_for = "The swell must be back before the next kick and must not feel behind the beat."
+basis = "practice"
+source = "https://www.mtosmt.org/issues/mto.20.26.2/mto.20.26.2.brovighanssen.html"
+
+[[entry]]
+id = "effects.noise-sweep-not-stock"
+stages = ["effects", "intro", "mix"]
+symptoms = ["sounds_artificial", "effect_unmotivated", "harsh"]
+when = "A plain white noise sweep is the first choice."
+unless = "A very quiet sweep that only glues a join can stay plain."
+do = "Shape it before using it: pulse it with the beat, auto-pan it, or give it a long reverb."
+because = "The plain opening-filter noise sweep has been heard so often that it reads as a preset."
+listen_for = "Solo it: could it be from any track? In the mix: does it follow the groove?"
+basis = "practice"
+source = "https://musicradar.com/tuition/tech/how-to-perfect-your-white-noise-sweeps-641615"
+
+[[entry]]
+id = "effects.filter-sweep-and-return"
+stages = ["effects", "intro", "mix"]
+symptoms = ["muddy", "abrupt_change", "energy_drop", "bass_clash"]
+when = "A high-pass move builds toward a section, or takes the bass out before a return."
+unless = "The bars already have little low end, or the song's known opening needs the full band."
+do = "Move it smoothly over the bars to thin and lift, then return fully open at the end of the transition, so bass and top come back together."
+because = "The return is the payoff; a filter left engaged leaves the song thin."
+listen_for = "On the one the sound must be as full as the dry song. No step or click where the filter leaves."
+basis = "practice"
+source = "https://www.izotope.com/en/learn/how-to-create-better-transitions-in-your-mix"
+
+[[entry]]
+id = "effects.filter-resonance"
+stages = ["effects", "intro", "mix"]
+symptoms = ["harsh", "bass_clash", "uneven", "effect_too_loud"]
+when = "A resonant filter is swept across low or upper-mid content."
+unless = "Noise-only material can take more resonance, where the whistle is the effect."
+do = "Keep resonance low on full mixes; a high-pass with a strong peak first boosts the bass it is about to remove, and higher up it whistles."
+because = "Resonance boosts the band around the cutoff, so level jumps and the top turns sharp as it travels."
+listen_for = "A bass bump at the start of a high-pass, or a whistle that leads over the voice."
+basis = "judgement"
+source = "https://community.enginedj.com/t/hpf-beginning-too-strong/24932"
+
+[[entry]]
+id = "effects.echo-time-by-tempo"
+stages = ["effects", "mix", "intro"]
+symptoms = ["off_beat", "muddy", "too_full"]
+when = "Choosing an echo or delay time."
+unless = "A very short delay, under about 100 ms, reads as room space, not as a rhythm."
+do = "One beat is 60000/BPM ms. Use a quarter or eighth for a clear exit, or dotted (x1.5) or triplet (x2/3) values."
+because = "Timed repeats extend the groove; untimed ones fight the grid."
+listen_for = "Each repeat falls on or between the hits on purpose, never as a flam."
+basis = "practice"
+source = "https://www.prosoundweb.com/in-the-studio-timing-your-effects-to-the-song/"
+
+[[entry]]
+id = "effects.echo-out-on-a-phrase-end"
+stages = ["effects", "mix"]
+symptoms = ["cut_phrase", "voice_sudden", "abrupt_change"]
+when = "Leaving a record that has no usable outro, or whose tempo or character shares nothing with the next."
+unless = "The record has a clean outro or a drum passage to blend on: an echo out is then a lazy exit that gives up control. Under the owner's rule the repeats stop at the bar line (DJAI-058)."
+do = "Send only the last beat or word of a finished phrase into the echo and close the dry signal at once."
+because = "Echo entered mid-phrase repeats something unresolved; a dry signal left open layers over its own echo."
+listen_for = "The repeated fragment should be a whole word or hit that makes sense alone."
+basis = "practice"
+source = "https://www.mixgraph.io/glossary/echo-out"
+
+[[entry]]
+id = "effects.keep-tails-darker-and-out-of-the-way"
+stages = ["effects", "intro", "mix"]
+symptoms = ["muddy", "too_full", "effect_too_loud", "voice_leak"]
+when = "A reverb or delay throw on a last word or hit crowds what follows."
+unless = "Sparse passages, where a ringing tail is the point and nothing is masked."
+do = "Cut low and high from the return, so it sits behind the source, and end it before the next phrase needs the space."
+because = "A full-range repeat competes with the dry sound and low mids pile up."
+listen_for = "The next line's first word is as clear as without the effect. No old word is still heard under it."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/six-practical-uses-delay"
+
+[[entry]]
+id = "effects.reverse-into-the-one"
+stages = ["effects", "intro", "mix"]
+symptoms = ["abrupt_change", "voice_sudden", "dull", "intro_end"]
+when = "The switch wants a lead-in made from the song: before a voice, a chord or a downbeat hit."
+unless = "The last beat holds a sung pickup or an exposed melody that the swell would cover. Keep it rare, it is a dramatic sound."
+do = "Take the first chord, note or word of the new section, add reverb to its reversed copy, turn it round again and let it swell so that its loudest point ends on the one. A reversed cymbal does the same with less character."
+because = "It is made of what is about to arrive, so the arrival sounds prepared and in key."
+listen_for = "It should suck into the hit with no gap and no click, and the real onset stays sharp."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/creating-reverse-reverb"
+
+[[entry]]
+id = "effects.impact-on-the-one"
+stages = ["effects", "mix", "intro"]
+symptoms = ["energy_drop", "dull", "off_beat", "effect_too_loud"]
+when = "A landing needs more weight than the song gives at that point."
+unless = "The song already lands with a crash and bass on the one, or the owner's rule against tails past the boundary applies to this cue."
+do = "Layer a low hit, a mid body and a top, tail filtered and short enough to clear the first words. Line up the peak, not the file start, with beat 1; some samples swell before their peak."
+because = "A late peak is heard as a flam against the kick."
+listen_for = "One hit, not two; the kick keeps its punch and the voice is not covered."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/cubase-creating-risers-impacts"
+
+[[entry]]
+id = "effects.mute-only-with-something-in-it"
+stages = ["effects", "intro", "mix"]
+symptoms = ["energy_drop", "intro_gaps", "song_gaps", "abrupt_change"]
+when = "A beat or half beat of silence before the landing is considered."
+unless = "The source itself stops there, which is part of the song. A louder pickup sung alone fills the gap by itself."
+do = "Drop the bed only under a fill, pickup or tail that keeps the count. Never render a bare digital silence."
+because = "Contrast makes the hit land, but a naked hole sounds like a playback fault."
+listen_for = "Can you still feel the pulse through the gap? Does it sound chosen?"
+basis = "owner"
+source = "DJAI-405"
+cases = ["Rejected: about 0.4 s of digital silence before the song, heard as a sudden drop."]
+
+[[entry]]
+id = "effects.brake-and-tape-stop"
+stages = ["effects", "mix"]
+symptoms = ["abrupt_change", "too_long", "sounds_artificial", "cut_phrase"]
+when = "A deliberate stop: ending a record, or a large tempo change with no blend."
+unless = "Inside an intro that must keep the count running, or over a melody or word that would be bent mid-phrase. Common enough to sound old hat if reused."
+do = "Start on a beat near the end of a phrase and fit the run-down to the tempo: a fraction of a beat reads as a stutter, two bars as a power cut. Have the next downbeat ready so no hole follows."
+because = "The falling pitch says the record stops on purpose. The limits on length and repeat use are our own reasoning; the cited page covers where to place the stop."
+listen_for = "The stop ends on or just before the next one, without a dead wait."
+basis = "judgement"
+source = "http://www.bonedo.de/artikel/spinbacks-und-brake-effekte-im-dj-mix-richtig-einsetzen/"
+
+[[entry]]
+id = "effects.spinback"
+stages = ["effects", "mix"]
+symptoms = ["abrupt_change", "effect_unmotivated"]
+when = "Two records cannot be blended and the outgoing one must leave with a gesture."
+unless = "At the song's peak. Drum or groove material carries it better than a lead voice."
+do = "One decisive throw, about half to one bar, starting on beat 1 or 3 of the last bar, lows lowered, the next record entering on the downbeat."
+because = "A clean single pull reads as intent; a hesitant or off-beat one reads as an accident."
+listen_for = "It lands on the one and is not louder than the record it came from."
+basis = "practice"
+source = "https://www.mixgraph.io/glossary/backspin and https://www.bonedo.de/artikel/spinbacks-und-brake-effekte-im-dj-mix-richtig-einsetzen"
+
+[[entry]]
+id = "effects.roll-short-then-release"
+stages = ["effects", "mix", "intro"]
+symptoms = ["dull", "loop_obvious", "uneven"]
+when = "A beat or loop roll shortens into the landing."
+unless = "The break already has energy, or the genre does not build this way."
+do = "Halve the slice in steps, keep the underlying count, and release on the one."
+because = "The shortening loop builds tension and the release drops back in on the beat; how long to stay on the tiny slices is our own judgement."
+listen_for = "The release is exactly on the one and the last slices do not turn into a tone that clashes."
+basis = "practice"
+source = "https://www.digitaldjtips.com/?p=9118"
+
+[[entry]]
+id = "effects.gate-the-sustained"
+stages = ["effects", "mix"]
+symptoms = ["dull", "uneven", "clicks"]
+when = "A held pad, chord or layered voices could be turned into rhythm for a bar or two."
+unless = "Percussive or sparse material, which gating only breaks; a lead line whose words would be chopped."
+do = "Gate it in straight or patterned sixteenths locked to the grid, with short but not instant edges."
+because = "Sustained sounds chop into even pulses; instant edges click and long ones smear the pattern."
+listen_for = "Even pulses on the grid, no clicks."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/creating-rhythmic-gate-effects"
+
+[[entry]]
+id = "effects.match-the-era"
+stages = ["effects", "intro", "mix", "genre"]
+symptoms = ["sounds_artificial", "stray_sound"]
+when = "The song is from a recognisable period or an organic style and a modern club effect is proposed."
+unless = "The edit is meant as a club remix and the whole intro already changes the style."
+do = "Use effects that the period had: tape-like echo, the song's own reverb or a gated or bright plate for eighties pop, a real drum fill. Leave out synthetic risers and wobbling filters where nothing in the record resembles them."
+because = "Eighties records, for one, were built on layered, bright and gated reverbs; a different vocabulary sounds pasted on."
+listen_for = "Does the effect sound as old as the record?"
+basis = "practice"
+source = "https://www.soundonsound.com/sound-advice/q-what-techniques-will-give-me-authentic-80s-sound"
+
+[[entry]]
+id = "effects.one-gesture-or-none"
+stages = ["effects", "mix", "intro"]
+symptoms = ["effect_unmotivated", "too_full", "effect_too_loud"]
+when = "More than one effect is stacked on a join, or effects are used where nothing needs help."
+unless = "A big club drop can carry layered build elements that act as one gesture. An intro under the owner's rule still needs one audible move at the switch (DJAI-408)."
+do = "Name what the effect is for (announce, cover a change, end a record) and keep one that does it. If it does not make the moment better, leave it out."
+because = "Effects used for their own sake sound amateur; less is more."
+listen_for = "Mute it: if nothing is missed, it goes."
+basis = "practice"
+source = "https://www.digitaldjtips.com/rock-the-dancefloor/adding-eq-filters-and-effects/"
+
+[[entry]]
+id = "effects.survive-the-phone"
+stages = ["effects", "intro", "mix"]
+symptoms = ["effect_unmotivated", "dull", "harsh"]
+when = "The effect lives in deep bass, very high air or stereo movement."
+unless = "Club-only delivery."
+do = "Put the part that carries the gesture in the mids, about 500 Hz to 4 kHz, check it summed to mono, and use level changes or rhythm instead of panning. Keep clear of the voice if one is sounding."
+because = "Phone speakers give little low end and are mono or nearly so."
+listen_for = "Band-limit and sum to mono: the rise, fall or stop is still obvious."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/mixing-mobile"

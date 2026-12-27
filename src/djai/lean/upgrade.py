@@ -54,7 +54,7 @@ from .grid import (Grid, assign_to_beats, bar_confidence, build_grid, drum_onset
 from .lyrics import bar_tokens
 from .lyrics_ref import reference_lines
 from .phrases import bar_db, label_phrases, phrase_cues
-from .sections import bar_features, find_choruses, first_vocal_bar, refine_boundaries
+from .sections import NO_VOCAL_ENTRY, bar_features, first_vocal_bar, mix_points
 from .setplan import estimate_key
 from .structure.alignment import align_lines
 from .structure.bars import snap_start
@@ -202,6 +202,10 @@ def qa_checks(grid: Grid, *, raw_beats: np.ndarray, strong_onsets: np.ndarray, d
     m["half_bar_margin"] = vote.get("half_bar_margin")
     if vote.get("low_margin"):
         flag("beat1_low_margin", "warn", f"phase vote margin {vote.get('margin')} < {D.LOW_MARGIN}")
+    m["beat1_certainty"] = vote.get("certainty")
+    if vote.get("verdict") == "uncertain":
+        flag("beat1_uncertain", "warn", f"beat 1 is not sure (certainty {vote.get('certainty')}); the next best is beat "
+                                        f"{vote.get('runner_up')} of the tracked beats")
     secs = vote.get("sections", [])
     low = [s for s in secs if s["low_margin"]]
     if secs and len(low) / len(secs) > 0.3:
@@ -414,14 +418,17 @@ def upgrade_analysis(work_dir: str | Path, *, mix_path: str | Path | None = None
     # --- grid
     on_t, on_s = drum_onsets(stems["drums"], rate)
     strong = on_t[on_s >= np.percentile(on_s, 50)] if len(on_s) else on_t
-    g0 = build_grid(b0, d0, duration)
-    g, rinfo = refine_grid(g0, b0, d0, alt_beats=alt_b, onsets=strong, mode="auto")
+    level = v1.get("tempo_level")          # absent in a record from before the level was chosen
+    min_bar_s = level["min_bar_s"] if level else 1.5
+    g0 = build_grid(b0, d0, duration, min_bar_s=min_bar_s)
+    g, rinfo = refine_grid(g0, b0, d0, alt_beats=alt_b, onsets=strong, mode="auto", min_bar_s=min_bar_s)
     rinfo.pop("bars", None)
     g, snap = snap_offset(g, stems["drums"], rate)
     # static or dynamic, by the stability table (spec 3.3); a locked static grid is re-checked, a failure
     # turns the track dynamic (curve grid, drum snap applied again)
     snap_s = snap["offset_ms"] / 1000 if snap.get("applied") else 0.0
-    g, mode = BG.decide(g0, b0, d0, g, rinfo, onsets=strong, alt_beats=alt_b, snap_offset_s=snap_s)
+    g, mode = BG.decide(g0, b0, d0, g, rinfo, onsets=strong, alt_beats=alt_b, snap_offset_s=snap_s,
+                        min_bar_s=min_bar_s)
     mode["stability"]["drum_offsets_8bar_ms"] = [round(x, 2) for x in
                                                  BG.drum_offsets_by_window(g.beats, strong, g.beats_per_bar)]
     # timing reports on the final grid (reported, not applied: the grid is not moved by them)
@@ -490,10 +497,11 @@ def upgrade_analysis(work_dir: str | Path, *, mix_path: str | Path | None = None
     try:
         cue = first_vocal_bar(feat, tokens)
         cue, entry = refine_entry(stems["vocals"], g, cue, rate)
+        sung = cue
     except (ValueError, IndexError):
-        cue, entry = 0, {"note": "no sustained vocal entry"}
+        cue, entry, sung = 0, {"note": NO_VOCAL_ENTRY}, None
     try:
-        chorus = refine_boundaries(find_choruses(feat, tokens), feat, tokens, phrase_anchor=cue)
+        chorus = mix_points(feat, tokens, sung)
     except ValueError as e:
         chorus = {"occurrences": [], "evidence": None, "error": str(e)}
     nb = feat["nbars"]
@@ -512,7 +520,7 @@ def upgrade_analysis(work_dir: str | Path, *, mix_path: str | Path | None = None
         p = json.loads(prof.read_text())
         if p.get("key"):
             key = {"key": p["key"], "camelot": p.get("camelot"), "confidence": p.get("key_conf"),
-                   "method": "profile.json (setplan.estimate_key, Krumhansl on OTHER+BASS)"}
+                   "method": "profile.json (setplan.estimate_key, on OTHER+BASS)"}
     if key is None:
         k = estimate_key({"other": stems["other"], "bass": stems["bass"]}, rate)
         key = {kk: k.get(kk) for kk in ("key", "camelot", "confidence", "method")}
@@ -555,6 +563,7 @@ def upgrade_analysis(work_dir: str | Path, *, mix_path: str | Path | None = None
         "stems": v1["stems"],
         "grid": g.to_json(),
         "grid_drum_snap": snap,
+        **({"tempo_level": level} if level else {}),
         "lyrics": {"model": asr.get("model"), "language": asr.get("language"),
                    "language_probability": asr.get("language_probability"), "words": len(asr["words"])},
         "bars": {"mix_db": feat["mix_db"].round(2).tolist(),

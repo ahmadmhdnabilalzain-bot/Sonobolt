@@ -1,6 +1,7 @@
 """Assemble ``analysis_record.json`` (schema ``analysis_record/1``) for one track from its work-folder caches.
 
-Reads ``analysis.json``, ``structure.json``, ``profile.json``, ``waveform_v2.json`` and ``asr*.json`` when they
+Besides the caches, the ``vocals`` block reads the vocal stem (or the mix) and ``cues``/``autogain`` may read the
+mix at ``audio_path``. Reads ``analysis.json``, ``structure.json``, ``profile.json``, ``waveform_v2.json`` and ``asr*.json`` when they
 exist (a missing or unreadable cache is a flag, never a crash), asks each feature module for its block, and
 checks the result against the schema. A feature module that raises becomes ``{"status": "failed"}``; the
 exception text is not copied (it can quote a path). Nothing here is called by the order flow yet.
@@ -15,8 +16,9 @@ from pathlib import Path
 
 from djai import __version__
 
-from . import (audit, beat_grid, bpm_window, clean_edit, explicit, genre_record, key, lyrics_record, metadata,
-               preflight, schema, sections, source_quality, spectrum, timeline, waveform_record)
+from . import (audit, autogain, beat_grid, bpm_window, clean_edit, cues, explicit, genre_record, key,
+               lyrics_record, metadata, preflight, schema, sections, source_quality, spectrum, timeline,
+               vocal_activity, waveform_record)
 from .schema import SCHEMA_ID, status_block
 
 RECORD_NAME = "analysis_record.json"
@@ -102,6 +104,17 @@ def _guard(fn, *args):
         return None, status_block("failed", f"{type(exc).__name__} in feature module")
 
 
+def _isolated(name: str, fn, *args, **kwargs):
+    """A block that raises or that does not fit its own schema becomes ``failed``; the other blocks are kept."""
+    try:
+        block = fn(*args, **kwargs)
+    except Exception as exc:                                # a feature must not take the record down
+        return status_block("failed", f"{type(exc).__name__} in feature module")
+    if schema.block_problems(name, block):
+        return status_block("failed", "the feature module returned a block that does not fit the schema")
+    return block
+
+
 def assemble(track_dir: str | Path, *, track_id: str | None = None, audio_path: str | Path | None = None,
              filename: str | None = None, user_meta: dict | None = None, check: bool = True) -> dict:
     """The analysis record of one track. With ``check`` (default) a record that fails the schema or holds a
@@ -146,27 +159,49 @@ def assemble(track_dir: str | Path, *, track_id: str | None = None, audio_path: 
                 break
             lyr = nxt
 
+    voc = _isolated("vocals", vocal_activity.build, ctx)
+    new_blocks = {
+        "vocals": voc,
+        "cues": _isolated("cues", cues.build, ctx, beat_grid=blocks["beat_grid"], sections=sec["sections"],
+                          vocals=voc),
+        "autogain": _isolated("autogain", autogain.build, ctx),
+    }
+
     content = (sec.get("sections_status") or {}).get("content")          # first/last sound, from the waveform
     src_block = _source(ctx)
     if isinstance(content, dict):
         src_block["content_start_s"] = content["content_start_s"]
         src_block["content_end_s"] = content["content_end_s"]
 
-    status_of = {**blocks, "lyrics": lyr, "sections": sec["sections_status"]}
+    status_of = {**blocks, **new_blocks, "lyrics": lyr, "sections": sec["sections_status"]}
     marked = {n: b["status"] for n, b in sorted(status_of.items()) if schema.is_status_block(b)}
     limits = ["Scores and confidences are heuristic rankings, not probabilities.",
               "A block marked not_run or failed was not produced for this track."]
     record = {
         "schema": SCHEMA_ID, "track_id": ctx.track_id, "source": src_block, "engine": _engine(ctx),
-        "processing": _processing(ctx), "metadata": meta, **blocks, **sec, "lyrics": lyr,
+        "processing": _processing(ctx), "metadata": meta, **blocks, **sec, **new_blocks, "lyrics": lyr,
         "qa": {"status": "degraded" if flags or "failed" in marked.values() else "ok",
                "flags": flags + [f"{n}_{state}" for n, state in marked.items()], "limits": limits},
     }
+    record["block_status"] = schema.block_statuses(record)
     if check:
         problems = schema.validate(record) + [f"leak {x}" for x in schema.leaks(record)]
         if problems:
             raise ValueError("analysis record invalid: " + "; ".join(problems[:5]))
     return record
+
+
+def load(path: str | Path) -> dict:
+    """Read a stored record (a file, or a track's work folder). Records written before a block existed load
+    unchanged; ``block_status`` is added when missing. ``ValueError`` for another schema."""
+    path = Path(path)
+    if path.is_dir():
+        path = path / RECORD_NAME
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict) or data.get("schema") != SCHEMA_ID:
+        raise ValueError(f"not an {SCHEMA_ID} record")
+    data.setdefault("block_status", schema.block_statuses(data))
+    return data
 
 
 def write(track_dir: str | Path, **kwargs) -> Path:

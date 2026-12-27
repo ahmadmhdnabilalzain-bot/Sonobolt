@@ -1,5 +1,5 @@
-"""The block seams of the DJ edit use ``fades.crossfade_gains`` with the correlation measured on the seam (Build D adoption,
-coordinator 4 Dec): the level across a seam stays within 0.5 dB whether the two sides are uncorrelated or coherent, and the
+"""``fades.crossfade_gains`` with the correlation measured on the seam (Build D adoption, coordinator 4 Dec): the level
+across a seam stays within 0.5 dB whether the two sides are uncorrelated or coherent, and the
 end points are exactly 1 and 0. The mixer's own overlap (``mix/overlap._last_fade``) is a tuned DJ overlap, not a crossfade,
 and is not covered here. Synthetic signals only; nothing is listened to."""
 from __future__ import annotations
@@ -48,20 +48,6 @@ def test_the_old_equal_power_law_would_bump_a_correlated_seam():
     assert _db(seam[mid]) - _db(a) > 2.5
     go, gi = crossfade_gains(n, 1.0)
     assert abs(_db((a * go + a * gi)[mid]) - _db(a)) < LIMIT_DB
-
-
-def test_the_djedit_seam_carries_the_crossfade_and_ends_on_the_downbeat():
-    g, mix, stems, ep, pcm, tl = _render(_structure(_grid()))
-    j2 = tl["segment_out_frames"][1]
-    f = lambda k: int(round(g.bars[k] * RATE))          # noqa: E731
-    src_tail, src_pre = mix[f(24) - N:f(24)], mix[f(8) - N:f(8)]
-    go, gi = crossfade_gains(N, correlation(src_tail, src_pre))
-    want = (src_tail * go[:, None] + src_pre * gi[:, None]).astype(np.float32)
-    got = pcm["mix"][j2 - N:j2]
-    # without vocals at the join the seam is exactly the two sides under the measured law (a sung seam adds its tail)
-    assert np.allclose(got, want, atol=1e-5)
-    assert np.array_equal(pcm["mix"][j2:j2 + 50000], mix[f(8):f(8) + 50000])          # the body is untouched from the downbeat
-    assert abs(_db(got) - 0.5 * (_db(src_tail) + _db(src_pre))) < 3.0          # sanity: no bump or hole of a few dB
 
 
 def test_a_deck_edge_off_zero_gets_the_declick_and_one_at_zero_is_left_alone():

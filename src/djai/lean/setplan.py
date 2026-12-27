@@ -37,9 +37,9 @@ DJ rules encoded here (user requirements, playlist #24 work):
   unsure). The older ``estimate_energy`` heuristic is kept as
   ``energy_heuristic`` for comparison.
 
-Everything here is heuristic. The key estimate is a chroma/key-profile
-correlation (Krumhansl–Kessler by default) whose "confidence" is only the
-margin between the best and second-best key correlation; the energy scores are
+Everything here is heuristic. The key estimate scores tuning-corrected chroma,
+bass and triads with weights fitted on labelled audio (``analysis.key_model``);
+its "confidence" is only the lead of the best key over the second; the energy scores are
 regressions/weighted sums of audio descriptors, not probabilities or
 perceptual measurements.
 """
@@ -69,7 +69,10 @@ MAX_ENERGY_JUMP = 0.25         # build: ... and at most this much more energetic
 ENERGY_RULE_PENALTY = 5.0      # per violating joint (+ ENERGY_RULE_SLOPE x excess); BPM breaks cost 100
 ENERGY_RULE_SLOPE = 110.0      # so a 0.5 drop (calm song after a peak) costs 5 + 55: a calm song
                                # straight after a peak (DJAI-071) outweighs a tidier rank order
-PROFILE_VERSION = 1
+PROFILE_VERSION = 2            # 2: fitted key estimate (DJAI-491); older cached keys are measured again
+TUNING_GAP_CENTS = 25.0        # two songs tuned this far apart sound out of tune together, whatever their keys say (18 against the
+                               # rest: 38 cents). A first line, not heard yet
+KEY_SURE_MARGIN = 0.2          # key confidence from which a key relation counts in full
 PITCHES = ("C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
 
 # Key profiles, index 0 = tonic. Krumhansl & Kessler (1982) probe-tone ratings;
@@ -115,6 +118,14 @@ def camelot_distance(a, b) -> int:
     return min(d, 12 - d) + (la != lb)
 
 
+def tuning_apart(a, b) -> float | None:
+    """Cents between two tunings (0 to 50: a tuning is known within a semitone only); None when one was not measured."""
+    if a is None or b is None:
+        return None
+    apart = abs(float(a) - float(b)) % 100.0
+    return round(min(apart, 100.0 - apart), 1)
+
+
 def camelot_relation(a, b) -> str:
     """'same', 'adjacent' (±1, same letter), 'relative' (same number, A<->B),
     'diagonal' (±1 with A<->B), otherwise 'clash+N' (N wheel steps)."""
@@ -135,21 +146,24 @@ KEY_RELATION_SCORE = {"same": 1.0, "adjacent": 0.85, "relative": 0.8, "diagonal"
 
 # ---------------------------------------------------------------- key
 
-def estimate_key(stems_or_mix, rate: int, *, profile: str = "krumhansl",
+def estimate_key(stems_or_mix, rate: int, *, profile: str = "fitted",
                  hop_length: int = 2048) -> dict:
-    """Estimate the global key from a CQT chromagram.
+    """Estimate the global key.
 
     ``stems_or_mix``: either a dict of stems (``other`` + ``bass`` are summed
-    when present — the harmonic stems, without drums/vocal vibrato) or a mix
-    array (frames,) / (frames, channels). The time-summed chroma is Pearson-
-    correlated with the 24 rotations of the major/minor ``profile``.
+    when present: the harmonic stems, without drums and vocal vibrato) or a mix
+    array (frames,) / (frames, channels).
 
-    ``confidence`` = best minus second-best correlation. It is a heuristic margin
-    (relative major/minor and fifth neighbours are inherently close), not a
-    probability.
+    ``profile="fitted"`` (default) is ``analysis.key_model``: tuning-corrected
+    peak chroma, bass chroma and triad votes scored by weights fitted on openly
+    licensed labelled audio. ``"krumhansl"`` and ``"temperley"`` keep the older
+    CQT chroma x key-profile correlation (``hop_length`` applies to it only).
+
+    ``confidence`` = how far the best key is ahead of the second (0-1). It is a
+    heuristic margin, not a probability. ``mode_certain`` is False when the
+    material does not behave like a major or minor scale; the tonic is then the
+    useful part of the answer.
     """
-    import librosa     # deferred: librosa is heavy, only key detection needs it
-
     if isinstance(stems_or_mix, dict):
         parts = [stems_or_mix[k] for k in ("other", "bass") if k in stems_or_mix]
         if not parts:
@@ -159,27 +173,72 @@ def estimate_key(stems_or_mix, rate: int, *, profile: str = "krumhansl",
     else:
         y = to_mono(stems_or_mix)
     y = en.to_rate(np.asarray(y, np.float32), rate)
+    if profile == "fitted":
+        return _fitted_key(y)
+    return _profile_key(y, profile, hop_length)
+
+
+def _silent_key() -> dict:
+    return {"key": None, "tonic": None, "mode": None, "camelot": None, "confidence": 0.0,
+            "correlation": 0.0, "runner_up": None, "method": "silent input"}
+
+
+def _key_result(best: tuple, second: tuple, confidence: float, vec: np.ndarray, method: str) -> dict:
+    """The shared return shape; ``best`` and ``second`` are (correlation, tonic, mode)."""
+    (r1, t1, m1), (r2, t2, m2) = best, second
+    return {"key": f"{PITCHES[t1]} {m1}", "tonic": PITCHES[t1], "mode": m1,
+            "camelot": camelot_code(t1, m1), "confidence": round(confidence, 4),
+            "correlation": round(r1, 4),
+            "runner_up": {"key": f"{PITCHES[t2]} {m2}", "camelot": camelot_code(t2, m2),
+                          "correlation": round(r2, 4)},
+            "chroma": [round(float(v), 4) for v in vec / vec.max()],
+            "method": method}
+
+
+def _fitted_key(y: np.ndarray) -> dict:
+    from .analysis import key_model as km      # deferred: scipy filters load only for key detection
+
+    if not np.any(np.abs(y) > 1e-6):
+        return _silent_key()
+    blocks = km.blocks_of(km.spectral_peaks(y))
+    summary = km.pool(blocks)
+    if summary is None:
+        return _silent_key()
+    share = km.softmax(km.key_scores(summary)).ravel()
+    order = np.argsort(-share)
+    vec = summary["chroma"] + 0.6 * summary["bass"]
+    major, minor = KEY_PROFILES["krumhansl"]
+    picks = []
+    for i in order[:2]:
+        t, mode = int(i % 12), ("major" if i < 12 else "minor")
+        r = float(np.corrcoef(vec, np.roll(major if mode == "major" else minor, t))[0, 1])
+        picks.append((r, t, mode))
+    out = _key_result(picks[0], picks[1], float(share[order[0]] - share[order[1]]), vec,
+                      "tuning-corrected peak chroma, bass chroma and triad votes x fitted weights "
+                      "(analysis.key_model); confidence = best-minus-second margin (heuristic)")
+    evidence = km.mode_evidence(summary, blocks, picks[0][1], picks[0][2])
+    out.update({"tuning_cents": round(float(blocks["tuning_cents"]), 1),
+                "mode_certain": evidence["certain"], "mode_evidence": evidence})
+    return out
+
+
+def _profile_key(y: np.ndarray, profile: str, hop_length: int) -> dict:
+    import librosa     # deferred: librosa is heavy, only key detection needs it
+
     chroma = librosa.feature.chroma_cqt(y=y, sr=ANALYSIS_RATE, hop_length=max(512, hop_length),
                                         bins_per_octave=36, norm=None)
     vec = chroma.sum(axis=1)
     if not np.any(vec > 0):
-        return {"key": None, "tonic": None, "mode": None, "camelot": None, "confidence": 0.0,
-                "correlation": 0.0, "runner_up": None, "method": "silent input"}
+        return _silent_key()
     major, minor = KEY_PROFILES[profile]
     scores = []
     for mode, prof in (("major", major), ("minor", minor)):
         for t in range(12):
             scores.append((float(np.corrcoef(vec, np.roll(prof, t))[0, 1]), t, mode))
     scores.sort(key=lambda s: -s[0])
-    (r1, t1, m1), (r2, t2, m2) = scores[0], scores[1]
-    return {"key": f"{PITCHES[t1]} {m1}", "tonic": PITCHES[t1], "mode": m1,
-            "camelot": camelot_code(t1, m1), "confidence": round(r1 - r2, 4),
-            "correlation": round(r1, 4),
-            "runner_up": {"key": f"{PITCHES[t2]} {m2}", "camelot": camelot_code(t2, m2),
-                          "correlation": round(r2, 4)},
-            "chroma": [round(float(v), 4) for v in vec / vec.max()],
-            "method": f"chroma_cqt (36 bins/oct, hop {max(512, hop_length)}) x {profile} profiles; "
-                      "confidence = best-minus-second correlation margin (heuristic)"}
+    return _key_result(scores[0], scores[1], scores[0][0] - scores[1][0], vec,
+                       f"chroma_cqt (36 bins/oct, hop {max(512, hop_length)}) x {profile} profiles; "
+                       "confidence = best-minus-second correlation margin (heuristic)")
 
 
 # ---------------------------------------------------------------- energy
@@ -224,13 +283,15 @@ def played_section(record: dict) -> tuple[int, int]:
 
 
 def _structure_span(structure: dict | None) -> tuple[int, int] | None:
-    """Bars a DJ edit plays: verse 1 (or the first chorus, if earlier) -> end of the
-    mix chorus."""
-    if not structure or not structure.get("mix_chorus"):
+    """Bars a DJ edit plays: verse 1 (or chorus 1 when the song opens with it) -> end
+    of chorus 2 (``djedit.chorus_two``)."""
+    from .djedit import chorus_two, song_start_bar      # deferred: djedit loads the intro audio code
+    st = structure or {}
+    choruses = sorted(st.get("choruses") or [], key=lambda c: c["start_bar"])
+    mixc = chorus_two(st.get("verse1"), choruses)[0]
+    if mixc is None:
         return None
-    starts = [sec["start_bar"] for sec in [structure.get("verse1")] + list(structure.get("choruses") or [])
-              if sec]
-    return int(min(starts)), int(structure["mix_chorus"]["end_bar"])
+    return song_start_bar(st.get("verse1"), choruses), int(mixc["end_bar"])
 
 
 def section_bpm(record: dict, structure: dict | None = None) -> float:
@@ -251,8 +312,8 @@ def section_bpm(record: dict, structure: dict | None = None) -> float:
 
 def entry_exit_bpm(record: dict, structure: dict | None = None) -> tuple[float, float]:
     """(entry, exit) tempo of the part a DJ edit plays, from the median bar length
-    (cf. ``mix.entry_exit_bpm`` on the prepared deck): entry = the 8 bars from the
-    copied chorus / first chorus or verse 1 (what follows the intro at the incoming
+    (cf. ``mix.entry_exit_bpm`` on the prepared deck): entry = the 8 bars from
+    verse 1, or the opening chorus (what follows the intro at the incoming
     cue), exit = the last 8 bars of the mix chorus (the outgoing overlap). A song
     whose tempo changes (Tití Me Preguntó: 103 -> 111 BPM) is joined at the tempo
     of each end. Without a structure: first/last 8 bars of ``played_section``."""
@@ -472,7 +533,7 @@ def song_profile(nn, work_dir: str | Path, *, force: bool = False,
             "key": key["key"], "camelot": key["camelot"], "key_conf": key["confidence"],
             "energy": est["energy"], "components": est["components"],
             "normalised": est["normalised"], "extra": est["extra"],
-            "key_detail": {k: key[k] for k in ("correlation", "runner_up", "method")},
+            "key_detail": {k: key[k] for k in ("correlation", "runner_up", "method", "tuning_cents", "mode_certain") if k in key},
             "section": {"first_bar": first, "end_bar": end, "start_s": round(t0, 3),
                         "end_s": round(t1, 3)},
             "version": PROFILE_VERSION, "source_sha256": sha,
@@ -580,7 +641,7 @@ def transition_score(a: dict, b: dict, direction: int = 1, *,
 
     bpm: 1 - gap/10 (half/double pairs -0.1, they need a half-time blend);
     key: Camelot relation (same 1, adjacent .85, relative .8, diagonal .4, else 0),
-    pulled toward 0.5 when either key confidence < 0.05 (or unknown);
+    pulled toward 0.5 when either key confidence < ``KEY_SURE_MARGIN`` (or unknown);
     energy: ``_energy_term`` for the step b - a in ``direction``;
     timbre: ``TIMBRE_WEIGHT`` x ``timbre.similarity`` (cosine of the songs' mean Cnn14 embeddings), added only when both
     profiles carry an embedding, so a feasible score can reach 1 + TIMBRE_WEIGHT; absent embedding = no term.
@@ -597,7 +658,7 @@ def transition_score(a: dict, b: dict, direction: int = 1, *,
         rel, dist = camelot_relation(ca, cb), camelot_distance(ca, cb)
         s_key = KEY_RELATION_SCORE.get(rel, 0.0)
         conf = min(float(a.get("key_conf") or 0.0), float(b.get("key_conf") or 0.0))
-        s_key = 0.5 + min(1.0, conf / 0.05) * (s_key - 0.5)
+        s_key = 0.5 + min(1.0, conf / KEY_SURE_MARGIN) * (s_key - 0.5)
     else:
         rel, dist, s_key = "unknown", None, 0.5
     step = float(b["energy"]) - float(a["energy"])

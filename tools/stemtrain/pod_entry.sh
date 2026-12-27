@@ -7,6 +7,7 @@
 #   bash tools/stemtrain/pod_entry.sh competitors     # eval-competitors: every other public model, same songs
 #   bash tools/stemtrain/pod_entry.sh parts           # eval-parts: the fine-tuned parts against the cascade, same songs
 #   bash tools/stemtrain/pod_entry.sh batch           # stems-batch: any songs, any recipe, one zip of 4 FLACs per song (JOB_VERSION, JOB_SONGS)
+#   bash tools/stemtrain/pod_entry.sh groove          # groove-batch: stems and 8-bar groove intros (jobs/groove_batch.py; JOB_SONGS)
 #   bash tools/stemtrain/pod_entry.sh listen          # listen-render: 3 songs x 4 stems as FLAC for the owner's ears (JOB_VERSION)
 #
 # Contract (runner.py BOOT): the working directory holds the shipped paths; IN_DIR (inputs from a private draft release,
@@ -373,6 +374,33 @@ batch() {   # stems-batch: per-song zips of drums/vocals/bass/melody FLAC for an
     --zip-dir "$OUT/batch" --deadline "$(( DEADLINE - 120 ))" --usd-per-hr "$USD_PER_HR" ${REHEARSE:+--seconds 8}
 }
 
+groove_deps() {   # what groove_build needs beyond install(): the versions of constraints-lean.txt, and Rubber Band 3
+  (apt-get update -qq && apt-get install -y -qq ffmpeg rubberband-cli libsndfile1) > /dev/null 2>&1 || true
+  local idx=cpu
+  if [ -z "${REHEARSE:-}" ] && command -v nvidia-smi > /dev/null; then
+    idx=cu132
+    "$PY" -c "import torch, sys; sys.exit(0 if '+cu132' in torch.__version__ else 1)" || idx=cu126
+  fi
+  python3 -m uv pip install -q --python $PY --index-url "https://download.pytorch.org/whl/$idx" --no-deps torchaudio==2.11.1 || return 1
+  grep -vE '^(torch|torchaudio)==' constraints-lean.txt > /tmp/c.txt
+  # "torch==..." as installed keeps beat-this from replacing it with another build
+  python3 -m uv pip install -q --python $PY -c /tmp/c.txt "torch==$($PY -c 'import torch; print(torch.__version__.split("+")[0])')" \
+    beat-this faster-whisper ctranslate2 librosa numba soundfile soxr scipy numpy matplotlib pyloudnorm requests || return 1
+  $PY -c "import torch, torchaudio, beat_this, faster_whisper; print(torch.__version__, torchaudio.__version__)"
+}
+
+groove() {   # groove-batch: stems (GPU) and groove intros (CPU) for the owner's songs; see tools/stemtrain/jobs/groove_batch.py
+  export HF_HOME=$W/hf TORCH_HOME=$W/torch
+  need install install || return 1
+  need groove_deps groove_deps || return 1
+  need weights weights bsr4 syh mega || return 1
+  need models $PY tools/stemtrain/jobs/groove_batch.py --models "$OUT/models.json" || return 1
+  export HF_HUB_OFFLINE=1                              # fetched above: parallel builds never download
+  # work (audio, titles in file names) stays on the pod; OUT holds files named by order number -> the private draft release
+  need batch $PY tools/stemtrain/jobs/groove_batch.py "$IN" "$OUT/batch" "$W/groove" --recipe "${JOB_VERSION:-cascade}" \
+    --songs "${JOB_SONGS:-all}" --deadline "$(( DEADLINE - 120 ))" --usd-per-hr "$USD_PER_HR" ${REHEARSE:+--rehearse}
+}
+
 log "mode $MODE head $HEAD, $(left) s to the deadline, rehearse=${REHEARSE:-0}"
 case $MODE in
   smoke) smoke ;;
@@ -382,6 +410,7 @@ case $MODE in
   parts) parts ;;
   listen) listen ;;
   batch) batch ;;
+  groove) groove ;;
   *) echo "unknown mode $MODE"; exit 2 ;;
 esac
 rc=$?

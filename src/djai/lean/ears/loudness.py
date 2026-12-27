@@ -23,7 +23,7 @@
     (0.3 -> 0.8 at 5). "A small drop in loudness when the 2nd song came in" measured 2.1, the fine ones 0.4 and 1.4.
   - *Width jump*: side level of bars 1-4 after the handover over the outgoing solo, > 7 dB (0.4 -> 0.8 at 12). "Felt
     louder once the transition finished" (40 -> 35) measured no LU step and +9.1 dB, the fine ones +2.8 and +5.5.
-* **Joins inside a song** (DJ-edit blocks): 3 s before vs after; > 3 LU drop.
+* **Joins inside a song** (DJ-edit): 3 s before vs after; > 3 LU drop.
 * **Per-song loudness vs the set**: integrated loudness of each song's solo
   part of the finished mix vs the median; > 1.5 LU.
 * **True peak** (4x oversampled) above the report's ceiling (+0.2 dB slack).
@@ -49,6 +49,7 @@ import numpy as np
 from scipy.ndimage import median_filter
 
 from .. import energy
+from ..standard_level import TARGET_LUFS
 from .common import ENV_RATE, SR, Finding, db, ramp, short_term_lufs
 from .stream import true_peak_db           # = levels.true_peak_db, read chunk by chunk
 
@@ -58,6 +59,8 @@ SONG_LU = 1.5
 GR_DB = 3.0
 GR_FRACTION = 0.25
 DEAD_DBFS = -55.0
+ENDING_S = 3.0             # near silence with nothing after it is the last song's own ending, up to this long
+TARGET_SLACK_LU = 0.5            # a file this near the published loudness is at it
 QUIET_BELOW_CEILING_LU = 13.0   # the quietest correct master: PLR 12 (organic band) plus 1 LU of slack
 PLR_FLOOR_DB = 6.0              # the EDM band's floor (mastering.PLR_EDM)
 ENERGY_DROP = 0.15
@@ -155,14 +158,13 @@ def critique(ctx, env: np.ndarray | None = None) -> list[Finding]:
                     "levels", "seam_level_step", s["handover_s"], ramp(abs(step), SEAM_LU, 5.0, 0.3, 0.9),
                     f"{'Incoming song drops in level' if quiet else 'Incoming song jumps out'} at {name}",
                     (f"The incoming song comes in {-step:.1f} LU quieter than the outgoing one was: the "
-                     "floor feels the energy sag. Raise its channel trim (or enter on a stronger section)."
+                     "floor feels the energy sag. Raise its channel trim."
                      if quiet else
                      f"The incoming song is {step:.1f} LU louder than the outgoing one: it jumps out. "
                      "Lower its channel trim."),
                     {"outgoing_st_lufs": round(a, 2), "incoming_st_lufs": round(b, 2), "step_lu": round(step, 2)},
                     {"action": "adjust_trim", "param": "deck.trim_db", "deck": s["in"],
-                     "delta_db": float(np.clip(-step, -6, 6)),
-                     "alternative": "enter on a louder section (djedit chorus copy first)" if quiet else None},
+                     "delta_db": float(np.clip(-step, -6, 6))},
                     where))
             if o is not None and o - a > 2.0:
                 out.append(Finding(
@@ -215,7 +217,7 @@ def critique(ctx, env: np.ndarray | None = None) -> list[Finding]:
                 f"The level falls {a - b:.1f} LU across this edit join; if it isn't a deliberate "
                 "breakdown it sounds like the song deflates.",
                 {"before_st_lufs": round(a, 2), "after_st_lufs": round(b, 2)},
-                {"action": "smooth_join_level", "param": "djedit block order / section choice",
+                {"action": "smooth_join_level", "param": "intro bed level",
                  "deck": j["deck"]}, {"deck": j["deck"], "join": j["kind"]}))
     # ---- per-song loudness vs the set
     songs = {}
@@ -276,7 +278,7 @@ def critique(ctx, env: np.ndarray | None = None) -> list[Finding]:
              "plr_db": ctx.master_measures["plr_db"]},
             {"action": "reduce_pre_limiter_gain", "param": "cli loudness target / deck.trim_db (all)",
              "delta_db": -float(max(1.0, gr - 1.5))}))
-    quiet = ceiling - QUIET_BELOW_CEILING_LU
+    quiet = quiet_limit(ceiling)
     if integ is not None and integ < quiet:
         out.append(Finding(
             "levels", "mix_too_quiet", None, ramp(quiet - integ, 0.0, 6.0, 0.25, 0.45),
@@ -297,8 +299,8 @@ def critique(ctx, env: np.ndarray | None = None) -> list[Finding]:
     # ---- dead air and holes
     p = db(gm.dead_air_power)                   # power_env(mono, SR, 0.4, 0.1)
     t = np.arange(len(p)) * 0.1 + 0.2
-    m = (p < DEAD_DBFS) & (t > 0.5) & (t < ctx.duration - 0.5)
-    for k, run in enumerate(_runs(m)[:5]):
+    silent = p < DEAD_DBFS
+    for run in dead_runs(p, t, ctx.duration)[:5]:
         a, b = t[run[0]] - 0.2, t[run[1]] + 0.2
         out.append(Finding(
             "levels", "dead_air", a, 0.9, "Dead air",
@@ -311,7 +313,7 @@ def critique(ctx, env: np.ndarray | None = None) -> list[Finding]:
         hole = (st < loc - 10.0) & (t_st > 2) & (t_st < ctx.duration - 2)
         for run in _runs(hole)[:5]:
             dur = (run[1] - run[0] + 1) * 0.25
-            if dur < 3.0 and not m[int(np.clip(t_st[run[0]] * 10, 0, len(m) - 1))]:
+            if dur < 3.0 and not silent[int(np.clip(t_st[run[0]] * 10, 0, len(silent) - 1))]:
                 out.append(Finding(
                     "levels", "level_hole", float(t_st[run[0]]), 0.5, "Sudden hole in the level",
                     f"The level drops {float(loc[run[0]] - st[run[0]]):.0f} LU for {dur:.1f} s and comes back.",
@@ -319,6 +321,19 @@ def critique(ctx, env: np.ndarray | None = None) -> list[Finding]:
                     {"action": "inspect_block", "param": "djedit segment / fade", "time_s": float(t_st[run[0]])}))
     out += _energy_flow(ctx, env)
     return out
+
+
+def quiet_limit(ceiling_dbtp: float) -> float:
+    """The loudness under which a whole mix is too quiet for its peak ceiling. A mix at the published loudness
+    (DJAI-496) is as loud as it should be, whatever room its peaks leave."""
+    return min(ceiling_dbtp - QUIET_BELOW_CEILING_LU, TARGET_LUFS - TARGET_SLACK_LU)
+
+
+def dead_runs(level_db: np.ndarray, t: np.ndarray, duration: float) -> list[tuple[int, int]]:
+    """Stretches of near silence inside the mix. One that nothing sounds after is the last song's own fade, not a gap,
+    unless it lasts ``ENDING_S`` or more."""
+    runs = _runs((level_db < DEAD_DBFS) & (t > 0.5) & (t < duration - 0.5))
+    return [(a, b) for a, b in runs if (level_db[b + 1:] >= DEAD_DBFS).any() or t[b] - t[a] >= ENDING_S]
 
 
 def _runs(mask: np.ndarray) -> list[tuple[int, int]]:

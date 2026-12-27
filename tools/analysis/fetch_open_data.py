@@ -23,9 +23,9 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import os
 import subprocess
 import sys
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -44,6 +44,13 @@ _G = "https://storage.googleapis.com/magentadata/datasets"
 
 def _f(url: str, name: str, size: int, md5: str) -> dict:
     return {"url": url, "name": name, "size": size, "md5": md5}
+
+
+_JL = "https://huggingface.co/datasets/jamendolyrics/jamendolyrics/resolve/de188c963fd4539bc769b3feb83582e5a9595e36/"
+
+
+def _jl(path: str, size: int, md5: str) -> dict:
+    return _f(_JL + urllib.parse.quote(path), "jamendolyrics/" + path.rsplit("/", 1)[-1], size, md5)
 
 
 # Sizes and md5 come from the Zenodo record API or the HTTP x-goog-hash header,
@@ -102,6 +109,27 @@ SOURCES: dict[str, dict] = {
         "files": [
             _f(_z("6533068", "candombe_annotations.zip"), "candombe/candombe_annotations.zip", 272783, "f78aff60aa413cb4960c0c77cc31c243"),
             _f(_z("6533068", "candombe_audio.zip"), "candombe/candombe_audio.zip", 658498237, "ccd7f437024807b1a52c0818aa0b7f06"),
+        ],
+    },
+    "jamendolyrics": {
+        "title": "JamendoLyrics: only the songs under plain CC BY (audio + line timing)",
+        # Per song: JamendoLyrics.csv LicenseType "BY" / "CC BY"; the version (3.0) is read from each mp3's own tag.
+        # One song listed as BY is left out: its mp3 tag says Sampling+ 1.0, which the rule refuses.
+        # Line timing: the repository's MIT LICENSE excludes only lyrics/ and mp3/.
+        "audio_licence": "CC-BY-3.0", "labels_licence": "MIT",
+        "metrics": ["vocal_spans"],
+        # md5 taken at the pinned revision from files matching its published LFS sha256 / git blob ids.
+        "files": [
+            _jl("JamendoLyrics.csv", 12775, "7549506a6684a856fe324de3ef1ced29"),
+            _jl("LICENSE", 1337, "58cd81ea0a475923b1e79a121dda47a2"),
+            _jl("subsets/en/mp3/Rxbyn_-_Bad_Side.mp3", 5672448, "204ff9f45522e9715829aa1416abf52c"),
+            _jl("annotations/lines/Rxbyn_-_Bad_Side.csv", 3951, "6d96806ad18484be2409e04a20660956"),
+            _jl("subsets/en/mp3/Cortez_-_Feel__Stripped_.mp3", 5947904, "3c93a810173e3651396bbb75252586f2"),
+            _jl("annotations/lines/Cortez_-_Feel__Stripped_.csv", 2782, "6788b0277dae53f78718cc5e63177b48"),
+            _jl("subsets/fr/mp3/CHRISTMAS_AVEC_TOI_-_imfreshyourepretty.mp3", 6289920, "30a5397fea7aa3e0f0586185075a2fda"),
+            _jl("annotations/lines/CHRISTMAS_AVEC_TOI_-_imfreshyourepretty.csv", 2877, "a4d64085785b118338c27300650e410a"),
+            _jl("subsets/fr/mp3/Le_musée_d'air_contemporain_-_KPTN.mp3", 4502016, "fccbae272c840adb08bfd1c659623c7a"),
+            _jl("annotations/lines/Le_musée_d'air_contemporain_-_KPTN.csv", 2747, "25f84f8d0d5a26143e69d0ad7e94fda7"),
         ],
     },
     # ---- refused on purpose: kept so the refusal is visible and testable ----

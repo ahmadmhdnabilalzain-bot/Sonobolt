@@ -34,6 +34,7 @@ class RenderState:
     env: list[dict] = field(default_factory=list)
     overlaps: list[tuple] = field(default_factory=list)       # (start, end, reference start) per handover, output frames
     risers: list[dict] = field(default_factory=list)          # (pcm, end frame) placed once every deck is in
+    scratches: list[dict] = field(default_factory=list)       # per scratch join: placed once every deck is in
     cut_rows: list[dict] = field(default_factory=list)        # per tempo cut: what each side did (report "tempo_cuts")
     vocal_clash: list[dict] = field(default_factory=list)    # per blend: two-vocal seconds before/after the guard (vocalguard)
     handovers: list[dict] = field(default_factory=list)       # per join: handover / chorus end / body start (DJAI-076)
@@ -48,6 +49,7 @@ class RenderState:
     ho_prev: dict | None = None       # outgoing side of the pending join
     master_ceiling_dbtp: float = -6.0  # the delivered file's true-peak ceiling (mastering); ``ceiling_dbtp`` is the pre-master working one
     master: bool = True               # False only in tests that check the engine's own levels before mastering
+    level_lufs: float | None = None   # the finished mix at this loudness by one gain, no compressor; None: ``mastering``
     genre_family: str | None = None   # genre family that picks the PLR band (``mastering.plr_target``)
 
 

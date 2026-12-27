@@ -46,7 +46,6 @@ MAX_TRIM_DB = 6.0
 MAX_FILL_DB = 8.0
 MAX_NUDGE_MS = 30.0
 MIN_FILL_STEP_DB = 2.0
-MAX_CARRY_DB = -2.0
 BIG_FILES = ("mix.wav", "deck_tracks.npy", "vocal_tracks.npy", "deck_envelopes.npz")
 KEEP_FILES = ("critique.json", "critique.md", "mix_report.json")
 
@@ -139,12 +138,6 @@ def apply_actions(overrides: dict, actions: list[dict], crit: dict, report: dict
         elif act == "adjust_intro_gain" and deck:
             v = _add(ov, deck, "intro_gain_db", float(np.clip(fix.get("delta_db", 0.0), -4, 4)), -6, 6)
             note = f"intro_gain_db={v}"
-        elif act == "smooth_join_level" and deck and "chorus_copy" in str(where.get("join", "")):
-            d = ov.setdefault(deck, {})
-            # at most -2 dB: a doubled groove at full level starts to smear the verse's beat
-            d["carry_db"] = float(min(MAX_CARRY_DB, float(d.get("carry_db", -4.0)) + 2.0))
-            d["carry_bars"] = 2
-            note = f"carry_db={d['carry_db']}, carry_bars=2"
         elif act == "reduce_harmonic_overlap":
             # key clash: 1) drums + bass intro under the outgoing song (mix key rule),
             # 2) take the harmony out harder, 3) shorten every overlap by 2 bars

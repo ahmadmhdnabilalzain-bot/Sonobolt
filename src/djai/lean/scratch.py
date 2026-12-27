@@ -10,7 +10,7 @@ from and which ones are only a choice. Nothing was set by looking at ``ears.tran
   outputs velocity), replay through RIAA and the cartridge's band, then the fader. At a steady 1x it is the source.
 * ``scratch_decision``: the rule proposal, a plain dict for the rulebook.
 
-Off in mixes until that rule is integrated: nothing imports this yet. No MC shouts, ever (DJAI-155): the source is a stem.
+Off in customer mixes (DJAI-438): the mixer plays one only for ``mix.deck.SCRATCH``, which nothing chooses yet. No MC shouts, ever (DJAI-155): the source is a stem.
 
 Limits: synthetic tests show the curves and the chain do what they say, not that it sounds like a turntablist; only the owner's
 ear can say that. Every gesture number comes from 4 DJs and one sample at KTH.

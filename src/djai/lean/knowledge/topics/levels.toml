@@ -1,0 +1,277 @@
+# Balance, tone and mastering for edits and mixes. Format: djai/lean/knowledge/__init__.py
+
+[[entry]]
+id = "levels.one-published-level"
+stages = ["mastering"]
+symptoms = ["loudness", "uneven"]
+when = "A finished file is about to be delivered."
+unless = "Its peaks leave no room to reach the level within gentle limiting. Then it stays quieter and the report says by how much."
+do = "Set the whole file to -14 LUFS integrated with true peak at or under -1 dBTP, using one gain over intro and song together."
+because = "Quiet songs are raised and loud ones lowered to one level, and one gain keeps the balance inside the file."
+listen_for = "Play it after another finished file at one volume setting: no reach for the volume knob."
+basis = "owner"
+source = "DJAI-496"
+
+[[entry]]
+id = "levels.level-is-measured"
+stages = ["intro", "mix", "mastering"]
+symptoms = ["loudness", "intro_level", "uneven"]
+when = "A level or loudness question comes up in a review."
+unless = "The symptom is tone or a part drowning another rather than level; that can be heard and put as a listening question."
+do = "Decide level by measurement and fix it. Do not ask for it to be judged by ear, and do not read an acceptance on a phone speaker as approval of loudness."
+because = "The owner listens on a phone and has said that loudness cannot be judged that way."
+listen_for = "Momentary and short-term loudness on both sides of the switch agree with the measured verdict."
+basis = "owner"
+source = "DJAI-499"
+
+[[entry]]
+id = "levels.intro-step-size"
+stages = ["intro", "mix"]
+symptoms = ["intro_level", "abrupt_change", "energy_drop", "uneven"]
+when = "The intro and the song's first bars differ in loudness at the switch."
+unless = "The arrangement lifts there on purpose, for example drums or voice arriving after a breakdown, and the lift is prepared."
+do = "Compare short-term (3 s) loudness of like material before and after. Bring the intro toward the song: a step of 2 to 3 dB is already noticed; past about 4 dB it starts to annoy."
+because = "Broadcast listening studies put the edge of the comfort zone at 2 to 3 dB up, about 5 dB down, with annoyance rising quickly beyond 4 dB. These were programme changes, not DJ mixes."
+listen_for = "The wish to touch the volume within the first bars of the song."
+basis = "measured"
+source = "docs/PRODUCER-KNOWLEDGE.md"
+
+[[entry]]
+id = "levels.step-below-notice"
+stages = ["intro", "mix", "mastering"]
+symptoms = ["uneven", "intro_level"]
+when = "A level correction of a fraction of a dB to 1 dB is being considered."
+unless = "One part is balanced against another inside the same bars; relative balance is heard more finely (about 0.25 dB is often quoted)."
+do = "Treat about 1 dB of overall change as the smallest a skilled listener notices, 2 to 3 dB for most people. Do not rework a render for less."
+because = "Chasing smaller differences costs passes and changes nothing a dancer hears."
+listen_for = "A blind switch between the two versions; if they cannot be told apart, keep the simpler one."
+basis = "practice"
+source = "https://www.soundonsound.com/sound-advice/q-whats-smallest-audible-change-level"
+
+[[entry]]
+id = "levels.tone-step"
+stages = ["intro", "mix"]
+symptoms = ["abrupt_change", "dull", "harsh", "intro_level"]
+when = "Loudness matches at the switch but the intro still sounds like another recording: duller, brighter or with other bass."
+unless = "The difference is the arrangement itself (a part joins at the switch), not the tone of the same instruments."
+do = "Compare the long-term spectrum of the same groove on both sides, band by band. Undo processing on the intro that the song does not have, then correct broadly with a few bands of at most 3 to 4 dB."
+because = "A change of tone reads as a change of record even at equal loudness. Needing more than that in EQ means the fault is in the material or processing."
+listen_for = "Hats, kick and bass should keep their colour across the switch."
+basis = "judgement"
+source = "https://www.soundonsound.com/techniques/mix-mistakes"
+
+[[entry]]
+id = "levels.masking-pick-a-leader"
+stages = ["intro", "mix"]
+symptoms = ["too_full", "muddy", "bass_clash"]
+when = "Two records, or an added part and the song, sound together and one hides the other."
+unless = "The overlap is drums alone over material that sits elsewhere, where little collides."
+do = "Decide which one leads for these bars, then cut the other only in the band where they collide. Do not lower it whole or boost the leader."
+because = "The louder of two sounds in one band hides the other. A cut in the loser keeps headroom; a small cut in one plus a smaller lift in the other can do the work of a deep cut."
+listen_for = "Follow the leading line word by word or note by note without effort."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/how-achieve-better-separation-your-mixes"
+
+[[entry]]
+id = "levels.low-end-gives-way-first"
+stages = ["mix"]
+symptoms = ["bass_clash", "muddy", "too_full"]
+when = "Both records have kick and bass playing in the overlap."
+unless = "One side has no real low end there, or the basses are one shared loop in time and in key."
+do = "Let only one record own the low end at any moment and swap it on a phrase line. Then thin the other record's mids if a voice or lead needs the room."
+because = "Bass takes up much of a record's energy, so two together crowd the mix."
+listen_for = "The kick is one clean hit and the bass note can be named. A swap that leaves a hole or a double is wrong."
+basis = "practice"
+source = "https://djtechtools.com/2012/03/11/eq-critical-dj-techniques-theory/"
+
+[[entry]]
+id = "levels.mud-low-mids"
+stages = ["intro", "mix", "mastering"]
+symptoms = ["muddy", "too_full", "dull"]
+when = "Low mids, about 100 to 400 Hz, pile up and the bass line and kick lose their outline."
+unless = "The warmth is the record's own character and nothing is added to it. Then leave the body as it is."
+do = "Find what was added or doubled and take its lows out first: high-pass anything that needs no bass and keep echo and reverb returns well above 100 Hz. Only then cut the low mids gently on the one crowding part."
+because = "Mud is usually several sources stacking low energy, not one bad frequency."
+listen_for = "Kick and bass notes get an edge again without the whole thing turning thin or cold."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/mix-mistakes"
+
+[[entry]]
+id = "levels.harsh-upper-mids"
+stages = ["intro", "mix", "mastering"]
+symptoms = ["harsh"]
+when = "Sharpness or fatigue around 2 to 5 kHz, often with stacked leads, voices or boosted percussion."
+unless = "The bite is a few transients; then soften attacks rather than EQ the whole band. Harshness from clipping in the source cannot be undone by EQ."
+do = "Cut the competing part rather than boost the wanted one, gently, and judge it in the full mix, not solo. Use a dynamic cut when it is harsh only at moments. Whistling tops above 7 kHz are a separate matter (sibilance, cymbals)."
+because = "The ear is most sensitive here, so small pile-ups hurt first."
+listen_for = "Turn it up: it should stay comfortable. Voice consonants must remain clear."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/mix-mistakes"
+
+[[entry]]
+id = "levels.boxy-or-honky"
+stages = ["intro", "mix", "mastering"]
+symptoms = ["muddy", "harsh", "sounds_artificial"]
+when = "A part sounds boxed in (roughly 500 Hz to 1.5 kHz) or nasal and honking (roughly 1 to 3 kHz)."
+unless = "The range depends on the instrument, and on a phone speaker these mids carry the tune, so a deep cut can remove it."
+do = "Sweep to find the spot, then cut it by a few dB on that part only. Keep boosts wide and small; cuts may be narrower."
+because = "A cut is less noticeable as processing than a boost, and a high narrow boost rings."
+listen_for = "The part keeps its identity and stops sounding like it comes from inside a container."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/using-eq"
+
+[[entry]]
+id = "levels.thin-the-melody-part-way"
+stages = ["intro"]
+symptoms = ["too_full", "too_empty"]
+when = "A dense melody is thinned so that another record can lie over the intro."
+unless = "The intro is already light. Or the fullness is drums and bass, not melody."
+do = "Cut each melody band only part of the way down to the fullness of intros known to mix well, a few dB at most, and leave drums and bass alone. Choose the lighter of two strengths."
+because = "Between two thinned versions the owner chose the lighter one: it leaves room and still sounds like the song."
+listen_for = "The tune is recognised at once and the intro does not sound like a call on a telephone."
+basis = "owner"
+source = "DJAI-506 and DJAI-505"
+
+[[entry]]
+id = "levels.mono-the-bottom"
+stages = ["intro", "mix", "mastering"]
+symptoms = ["mono_bass", "bass_clash"]
+when = "Bass or kick below about 100 Hz differs between left and right: wide synth bass, stereo effects, widened old mixes."
+unless = "The width is high in the bass harmonics only. An untouched released record that already survives a mono sum needs nothing."
+do = "Keep everything below about 100 Hz in the centre: high-pass the side signal there, or keep effects off the low band."
+because = "Many club systems sum the bass to mono, where opposing phase cancels and the bass shrinks or vanishes."
+listen_for = "Sum to mono: the bass keeps its weight and every note stays."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/mixing-bass"
+
+[[entry]]
+id = "levels.width-must-survive-mono"
+stages = ["intro", "mix", "mastering"]
+symptoms = ["too_empty", "sounds_artificial", "mono_bass"]
+when = "Widening, stereo reverb or phase effects are added to make something bigger."
+unless = "The effect is meant as a brief ornament and nothing essential depends on it."
+do = "Build size into the centre signal and check the mono sum before keeping the effect. Prefer reverbs and delays that stay audible folded down."
+because = "Size that lives only in the side signal disappears on a mono speaker or system."
+listen_for = "In mono the part may narrow but must not hollow out, fade or go suddenly dry."
+basis = "practice"
+source = "https://www.soundonsound.com/sound-advice/q-why-dont-my-mixes-sound-big-mono"
+
+[[entry]]
+id = "levels.phone-hears-the-mids"
+stages = ["intro", "mix", "mastering"]
+symptoms = ["too_empty", "dull", "bass_clash", "energy_drop"]
+when = "The result is judged on a phone speaker, or has to work on one."
+unless = "A low-end fault cannot be cleared on a phone: sub and most bass are not reproduced, so measure the low band."
+do = "Make sure bass and kick also show through their harmonics and attack, and that the lead is clear between about 500 Hz and 4 kHz. Separate parts by level, EQ and arrangement, not panning."
+because = "A phone gives little bass or stereo and puts the midrange forward, so masking there decides what is heard."
+listen_for = "On the phone at low volume the groove is still followable and the voice leads."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/mixing-mobile?amp"
+
+[[entry]]
+id = "levels.car-is-second-opinion"
+stages = ["mix", "mastering"]
+symptoms = ["bass_clash", "uneven"]
+when = "A fault is reported from a car, or a car is used to check the low end."
+unless = "The same fault shows in the measurements or on a second system; then it is in the file."
+do = "Do not EQ the file to one car. Check the measured low band first and correct only what also shows elsewhere."
+because = "Cars usually lift the bass, swing by up to about ±12 dB from cabin resonances below some 400 Hz, add low road noise and may process the signal; seats differ."
+listen_for = "One bass note booming in one car only is the cabin, not the mix."
+basis = "practice"
+source = "https://www.soundonsound.com/sound-advice/7-reasons-not-check-your-mixes-car"
+
+[[entry]]
+id = "levels.streaming-targets-differ"
+stages = ["mastering"]
+symptoms = ["loudness", "true_peak"]
+when = "A platform or client names its own level, or -14 LUFS is questioned."
+unless = "The file is for this project's standard delivery, which is fixed at -14 LUFS."
+do = "Know the references: Spotify plays at -14 LUFS by default (-11 and -19 settings) and advises true peak under -1 dBTP, under -2 for masters louder than -14. AES TD1008 advises distributors -16 LUFS for music tracks, loudest album track -14 (read second-hand: productionadvice.co.uk/td1008)."
+because = "These are playback targets of services, not mastering rules, and no published standard sets a level for DJ play."
+listen_for = "After normalising, the file should not be turned down with flattened drums to show for it."
+basis = "standard"
+source = "https://support.spotify.com/us/artists/article/loudness-normalization/"
+
+[[entry]]
+id = "levels.dj-headroom"
+stages = ["mix", "mastering"]
+symptoms = ["true_peak", "harsh", "uneven"]
+when = "Files or overlaps are meant for DJ playback, where two records are summed and gain is trimmed by hand."
+unless = "The delivery rule already fixes the level; a DJ trims it at the mixer anyway."
+do = "Do not push a file louder for the club. Keep the summed overlap under the ceiling by cutting bands, not boosting, and leave loudness to the gain control and amplifiers."
+because = "Boosting uses up headroom, and driving into distortion or a venue's limiter adds no loudness, only damage."
+listen_for = "The overlap is no louder or rougher than the louder record alone."
+basis = "practice"
+source = "https://www.digitaldjtips.com/a-practical-guide-to-volume-settings-for-djs/"
+
+[[entry]]
+id = "levels.limit-only-what-is-needed"
+stages = ["mastering"]
+symptoms = ["loudness", "harsh", "dull", "energy_drop"]
+when = "Reaching a level would take deeper limiting."
+unless = "Only a few isolated hits are caught, briefly and shallowly."
+do = "Every song goes to the one published level (owner, DJAI-496). Only a song that cannot reach it cleanly stays under it, and the file says so. Judge the limited and unlimited versions at matched loudness."
+because = "At matched loudness, mild limiting neither helped nor hurt, while heavy limiting lowered pleasantness and preference for rock and classical excerpts; louder unmatched versions can mislead, and listeners differed."
+listen_for = "Kick and snare losing their snap, a dense fuzz on loud bars, everything at one size."
+basis = "measured"
+source = "https://www.colorado.edu/slhs/media/230"
+
+[[entry]]
+id = "levels.limiter-timing"
+stages = ["mastering"]
+symptoms = ["harsh", "sounds_artificial", "uneven", "true_peak"]
+when = "A limiter is working on the file."
+unless = "Reduction is a fraction of a dB on rare peaks; timing then hardly matters."
+do = "Use a look-ahead true-peak limiter. If the level breathes with each kick, the release is too long or the reduction too deep; if it crackles or roughens, attack or release is too short."
+because = "Short attack with long release is cleaner but can pump and blur; long attack with short release sounds louder and risks distortion; near-zero look-ahead behaves like clipping."
+listen_for = "Listen to held notes and reverb tails under the kick."
+basis = "practice"
+source = "https://www.fabfilter.com/help/pro-l/using/advancedsettings"
+
+[[entry]]
+id = "levels.measure-after-encoding"
+stages = ["mastering"]
+symptoms = ["true_peak", "loudness"]
+when = "An MP3 is made from the finished file."
+unless = ""
+do = "Keep headroom under the ceiling before encoding, then decode the MP3 and measure its true peak and loudness again. Encode once, from the lossless master."
+because = "Conversion to MP3 creates new inter-sample peaks, so a file that passed as WAV can fail as MP3."
+listen_for = "The decoded file, not the WAV, meets the ceiling."
+basis = "practice"
+source = "https://www.fabfilter.com/help/pro-l/using/truepeaklimiting"
+
+[[entry]]
+id = "levels.mp3-damage"
+stages = ["mastering", "analysis"]
+symptoms = ["harsh", "dull", "sounds_artificial", "too_empty"]
+when = "A source or delivery is lossy, especially at 128 kbps or lower."
+unless = "High-bitrate files are much closer to the original, though not identical."
+do = "Deliver at 320 kbps or the best allowed. Do not add brightness to a low-bitrate source or re-encode it at a low rate."
+because = "Low rates cut the top near 16 kHz, smear attacks, make cymbals gurgle and narrow the image; boosting brings these forward."
+listen_for = "Splashy or chirping hats, soft snare attacks, swirling tails."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/what-data-compression-does-your-music"
+
+[[entry]]
+id = "levels.old-next-to-modern-tone"
+stages = ["intro", "mix", "mastering"]
+symptoms = ["dull", "harsh", "bass_clash", "too_empty", "abrupt_change"]
+when = "An older recording sits next to a recent one, or gets new parts added."
+unless = "The two are close in spectrum already, or the genre explains the difference."
+do = "Expect less deep bass and a different presence range in older records. Shape added parts to the old record's tone; when two records meet, move them toward each other with broad, moderate EQ instead of making the old one new."
+because = "Across chart hits from 1950 to 2010 the low end reaches lower and the 1.5 to 4 kHz slope is shallower in later decades. Added modern drums or sub otherwise sit on top of the record."
+listen_for = "The added part sounds as if it was on the tape; no jump in weight or edge at the change."
+basis = "measured"
+source = "https://joshreiss.github.io/documents/2013/Pestana%20Ma%20Reiss%20-%20AES135.pdf"
+
+[[entry]]
+id = "levels.old-keeps-its-dynamics"
+stages = ["mastering"]
+symptoms = ["loudness", "uneven", "sounds_artificial", "harsh"]
+when = "An old, quiet, dynamic recording has to stand beside loud modern ones."
+unless = "A single gain already reaches the level."
+do = "Raise it by gain and only gentle peak limiting; do not compress it to a modern density. Add bass or brightness with care, since EQ lifts tape noise too."
+because = "Squeezing an old record works against the way it sounded, which is worth keeping."
+listen_for = "Its drums keep their swing and attack; hiss does not rise in the quiet bars."
+basis = "practice"
+source = "https://www.izotope.com/en/learn/remastering"

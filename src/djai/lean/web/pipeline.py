@@ -28,6 +28,9 @@ STEMS_SHARE_OF_AGE = 0.9        # of the job age limit; the rest is for analysis
 MIN_SONG_SECONDS = 45
 DECODE_TOLERANCE, DECODE_SLACK_S = 1.05, 2.0          # decoded length may exceed the probed one by 5% and 2 s
 RENDER_ATTEMPTS = 4             # a song the renderer refuses is dropped and the render tried again, at most 3 times
+ANALYSIS_REASONS = {            # analysis verdicts about the song itself (fixed texts, no paths or lyrics), said plainly
+    "Track too short for chorus search": "too short to find a place to mix out of it",
+    "Too few beats for a bar grid": "no steady beat found, so it cannot be mixed"}
 
 
 def stems_overrun_hours(eng, audio_s: float, budget_s: float, falling_back: bool = False) -> float | None:
@@ -218,7 +221,12 @@ class JobRun:
                                 song=s["id"])
                 s.pop("_mvsep_dir", None)
             except Exception as exc:          # the type only: job.json outlives the audio
-                self.refuse(s, f"analysis failed ({type(exc).__name__})")
+                self.refuse(s, ANALYSIS_REASONS.get(str(exc)) or f"analysis failed ({type(exc).__name__})")
+                continue
+            why = str((rec.get("chorus") or {}).get("reason", ""))       # the engine answers instead of raising
+            verdict = next((text for key, text in ANALYSIS_REASONS.items() if why.startswith(key)), None)
+            if verdict:
+                self.refuse(s, verdict)
                 continue
             self.stage("analysis", progress=(i + 0.5) / len(todo),
                        detail=f"song {i + 1} of {len(todo)}: {s['title']} (sections)")
@@ -290,7 +298,7 @@ class JobRun:
 
     def measure_played_minutes(self) -> None:
         ids = {p["id"] for p in self.profiles}
-        # DJ-edit lengths (DJAI-069): intro + chorus copy + verse 1 .. mix-out chorus, at most 120 s a song (DJAI-075)
+        # DJ-edit lengths (DJAI-482): intro + verse 1 .. chorus 2; songs over 120 s are left out below (DJAI-075)
         self.played = {sid: float(self.eng.played_minutes(self.recs[sid], work_dir=self.tracks / sid)) for sid in ids}
         self.drop_over_limit(ids)
         est = (self.job.get("order") or {}).get("estimate")
@@ -299,8 +307,8 @@ class JobRun:
                      f"of {est['length']} ({est['low_length']} to {est['high_length']})")
 
     def drop_over_limit(self, ids: set[str]) -> None:
-        """Every track is heard for at most ``planning.MAX_TRACK_S`` (owner, 3 Dec 2026). The edit planner already picks
-        the richest variant that fits; a song whose shortest edit is still longer cannot be made to fit, so it is
+        """Every track is heard for at most ``planning.MAX_TRACK_S`` (owner, 3 Dec 2026). The edit keeps the song's order
+        and skips no section (DJAI-482), so a song that is longer than the limit cannot be made to fit and is
         left out here (the render never sees it) rather than played too long."""
         span = getattr(self.eng, "edit_span_s", None)
         if not callable(span):

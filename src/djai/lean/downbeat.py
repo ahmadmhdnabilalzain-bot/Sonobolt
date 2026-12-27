@@ -8,15 +8,17 @@ available cue votes on which beat position of the bar is beat 1:
 evidence        per-beat value                                              weight
 ==============  ==========================================================  ======
 downbeats       Beat This! ``final0`` downbeat on this beat (1/0)            0.30
-second_tracker  a second tracker's downbeat (Beat This ``small0``), 1/0      0.10
+second_tracker  a second tracker's downbeat (Beat This ``small0``), 1/0      0.15
 kick            30-120 Hz rise of the drum stem at the beat (+-30 ms)        0.20
 bass            spectral flux (linear, 30-300 Hz) of the bass stem           0.10
-harmony         chroma change of the OTHER stem: 2 beats before vs after     0.15
+harmony         chroma change of the OTHER stem: 2 beats before vs after     0.05
 vocals          sung phrase starts: vocal-stem onset after >= 0.2 s rest,   0.00
                 confirmed by a Whisper word (weight = word probability)
 lyric_lines     reference-lyric (LRCLIB) line onsets aligned to Whisper       0.00
                 (``structure.align_lines``) and section first words
 phrase          stem-level change peaks, best on an 8-bar periodic grid      0.08
+novelty         section novelty of the mix (``downbeat_evidence``)           0.00
+start_prior     first loud beat of the music (``downbeat_evidence``)         0.00
 ==============  ==========================================================  ======
 
 Weights were checked on the 30-song playlist against the songs where Beat
@@ -41,7 +43,9 @@ distribution over the ``bpb`` positions; their mean is the profile ``P_e``.
 
 Score ``S[p] = sum_e w_e k_e u_e[p] / sum_e w_e`` over the evidence present;
 the phase is ``argmax S``; ``margin = S[best] - S[second]`` (0..1). The margin
-is a heuristic agreement score, not a probability. The phrase evidence is not
+is a heuristic agreement score, not a probability.
+``certainty_of`` turns margin and tracker agreement into a certainty and a
+"certain"/"uncertain" verdict; ``runner_up`` is the second-best beat. The phrase evidence is not
 per bar: it scores each phase by the stem-change peaks that land on its
 beat-1 positions of the best 8-bar phrase grid (strength = relative gap to the
 runner-up).
@@ -50,9 +54,10 @@ The same vote is repeated on windows of ``section_bars`` bars; a window whose
 own winner differs from the song's with a clear margin is a suspected phase
 shift (an inserted/dropped beat, or a section the evidence counts differently).
 
-Limits: no labelled downbeats exist for the 30-song playlist, so weights are
-set by musical reasoning and checked only on synthetic cases and tracker
-agreement. Kick evidence separates beats 1/3 from 2/4 but not 1 from 3 in
+Limits: no labelled downbeats exist for the 30-song playlist. Weights were
+first set by musical reasoning, then harmony was lowered and second_tracker
+raised on public hand-labelled and synthetic data
+(docs/analysis/measurements/beat-grid.md), which is not commercial DJ music. Kick evidence separates beats 1/3 from 2/4 but not 1 from 3 in
 four-on-the-floor or kick-on-1-and-3 patterns; bass, harmony, vocals and
 phrase cues carry that decision. Vocal line starts include pickups (a line
 starting on the "and" of 4 is rounded to the nearer beat).
@@ -66,11 +71,15 @@ from scipy.signal import resample_poly
 
 from .lyrics import drop_hallucinations
 
-WEIGHTS = {"downbeats": 0.30, "second_tracker": 0.10, "kick": 0.20, "bass": 0.10,
-           "harmony": 0.15, "vocals": 0.0, "lyric_lines": 0.0, "phrase": 0.08,
-           # analysis/downbeat_evidence.py: reported but not counted (weight 0) until PR-11 measures them
+WEIGHTS = {"downbeats": 0.30, "second_tracker": 0.15, "kick": 0.20, "bass": 0.10,
+           "harmony": 0.05, "vocals": 0.0, "lyric_lines": 0.0, "phrase": 0.08,
+           # analysis/downbeat_evidence.py: reported but not counted; what they would add is in
+           # docs/analysis/measurements/beat-grid.md
            "novelty": 0.0, "start_prior": 0.0}
 LOW_MARGIN = 0.12          # margin below this is flagged (heuristic, see report)
+CERTAIN_MARGIN = 0.4       # margin that gives certainty 1.0
+MIN_CERTAINTY = 0.5        # below this the verdict is "uncertain" (tuning half: see beat-grid.md)
+TRACKER_DISAGREE = 0.4     # certainty factor when a tracker's favourite beat is not the voted one
 LOW_RATE = 11025
 
 
@@ -336,6 +345,18 @@ def phrase_profile(peaks: np.ndarray, bpb: int, lo: int = 0, hi: int | None = No
             "bars": n_peaks, "best": best, "phrase_bar_offset": int(offs[best])}
 
 
+def certainty_of(margin: float, agree: dict) -> tuple[float, str]:
+    """``(certainty, verdict)`` for a vote: certainty = min(1, margin / ``CERTAIN_MARGIN``), times
+    ``TRACKER_DISAGREE`` when either beat tracker's downbeat favourite differs from the voted beat. Verdict
+    ``"uncertain"`` below ``MIN_CERTAINTY``, else ``"certain"``. A heuristic ranking, not a probability:
+    "certain" answers can still be wrong (error rates in docs/analysis/measurements/beat-grid.md)."""
+    certainty = min(1.0, max(0.0, margin) / CERTAIN_MARGIN)
+    if any(agree.get(e) is False for e in ("downbeats", "second_tracker")):
+        certainty *= TRACKER_DISAGREE
+    certainty = round(certainty, 3)
+    return certainty, "certain" if certainty >= MIN_CERTAINTY else "uncertain"
+
+
 def combine(profiles: dict, bpb: int, weights: dict = WEIGHTS) -> dict:
     """Weighted vote over the evidence profiles (see module doc)."""
     present = {e: p for e, p in profiles.items() if p is not None and e in weights}
@@ -352,7 +373,8 @@ def combine(profiles: dict, bpb: int, weights: dict = WEIGHTS) -> dict:
         half = float(S[best] - S[(best + bpb // 2) % bpb])
     agree = {e: (p["best"] == best if p["best"] is not None and p["k"] > 0 else None)
              for e, p in present.items()}
-    return {"phase": best, "margin": round(margin, 4),
+    certainty, verdict = certainty_of(margin, agree)
+    return {"phase": best, "margin": round(margin, 4), "certainty": certainty, "verdict": verdict,
             "half_bar_margin": round(half, 4) if half is not None else None,
             "scores": S.round(4).tolist(), "runner_up": int(order[1]) if bpb > 1 else None,
             "agree": agree}
@@ -437,7 +459,8 @@ def decide_phase(beats: np.ndarray, bpb: int, rate: int, **inputs) -> dict:
         opts["extra_profiles"] = extra
     ev = beat_evidence(beats, bpb, rate, **inputs)
     if not ev:
-        return {"phase": 0, "margin": 0.0, "low_margin": True, "sections": [], "evidence": {},
+        return {"phase": 0, "margin": 0.0, "low_margin": True, "certainty": 0.0, "verdict": "uncertain",
+                "runner_up": None, "sections": [], "evidence": {},
                 "shift_suspects": [], "method": "no evidence"}
     out = vote_phase(ev, bpb, **opts)
     out["_arrays"] = ev

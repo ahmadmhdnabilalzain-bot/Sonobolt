@@ -213,13 +213,14 @@ def build(tmp, *, flam_ms=0.0, double_bass=False, click=False, step_db=0.0, fill
                 "plan": {"segments": [
                     {"kind": "intro", "out_start_bar": 0, "out_end_bar": 8, "out_start_s": 0.0,
                      "out_end_s": 8 * BAR},
-                    {"kind": "chorus_copy", "out_start_bar": 8, "out_end_bar": 16,
+                    {"kind": "body", "out_start_bar": 8, "out_end_bar": 16,
                      "out_start_s": 8 * BAR, "out_end_s": 16 * BAR},
                     {"kind": "body", "out_start_bar": 16, "out_end_bar": nB,
                      "out_start_s": 16 * BAR, "out_end_s": nB * BAR}]},
                 "joins": [
-                    {"kind": "intro->chorus_copy", "out_s": 8 * BAR, "pickup_frames": 0},
-                    {"kind": "chorus_copy->body", "out_s": 16 * BAR, "pickup_frames": 0,
+                    {"kind": "intro->body", "out_s": 8 * BAR, "pickup_frames": 0},
+                    # a second, generic in-song cut: the join checks get one away from the handover
+                    {"kind": "body->body", "out_s": 16 * BAR, "pickup_frames": 0,
                      "fill": {"kind": "snare_roll", "start_frame": prep_join_frame - fl,
                               "end_frame": prep_join_frame, "length_beats": 0.5}}],
                 "first_words": []}}],
@@ -280,8 +281,8 @@ def test_timeline_rebuilt_from_events():
     assert tl.bar_time(ENTER_B) == pytest.approx(ENTER_B * BAR)
     assert tl.seams[0]["overlap_bars"] == 8 and tl.seams[0]["handover_s"] == pytest.approx(HANDOVER * BAR)
     kinds = {j["kind"]: j for j in tl.joins}
-    assert kinds["intro->chorus_copy"]["handover"] and kinds["intro->chorus_copy"]["time_s"] == pytest.approx(48.0)
-    assert kinds["chorus_copy->body"]["time_s"] == pytest.approx(JOIN * BAR)
+    assert kinds["intro->body"]["handover"] and kinds["intro->body"]["time_s"] == pytest.approx(48.0)
+    assert kinds["body->body"]["time_s"] == pytest.approx(JOIN * BAR)
 
 
 def build_report_only():
@@ -772,6 +773,20 @@ def test_half_time_deck_native_bars_map_to_two_output_bars():
     assert tl2.prepared_bar_time(1, 10) == pytest.approx((16 + 18 - 8) * BAR)
 
 
+def test_what_is_left_of_the_last_song_is_not_a_tempo_change():
+    from djai.lean.ears.beats import _tempo_plan
+    rep = json.loads(build_report_only())
+    rep["tempo_per_global_bar"] = [BPM] * (N_BARS - 1) + [BPM * 12]
+    rep["tempo_ratio_per_global_bar"] = [1.0] * N_BARS
+    assert _tempo_plan(Timeline(rep, N_BARS * BAR)) == []
+
+
+def test_a_mix_at_the_published_loudness_is_not_too_quiet():
+    from djai.lean.ears.loudness import quiet_limit
+    assert quiet_limit(-1.0) < -14.1 < -13.0
+    assert quiet_limit(-6.0) == -19.0                       # a low ceiling allows a quieter mix, as before
+
+
 def test_tempo_critic_judges_dj_ratio_not_song_tempo():
     from djai.lean.ears.beats import _tempo_plan
     rep = json.loads(build_report_only())
@@ -860,13 +875,14 @@ def _pc_lines(shift_first=0.0):
     return sorted(ls)
 
 
-def _djedit_B(out, chorus_s0, body_s0=16, pickup_s=None, copy_bars=8):
-    """Deck B's DJ-edit plan: 8-bar intro, chorus copy from song bar ``chorus_s0``, body."""
+def _djedit_B(out, s0, pickup_s=None):
+    """Deck B's DJ-edit plan: 8-bar intro, then the body from song bar ``s0``."""
     rep = json.loads((out / "mix_report.json").read_text())
-    segs = rep["tracks"][1]["djedit"]["plan"]["segments"]
-    segs[1].update(src_start_bar=chorus_s0, src_end_bar=chorus_s0 + copy_bars, out_end_bar=8 + copy_bars,
-                   **({"pickup_s": pickup_s} if pickup_s is not None else {}))
-    segs[2].update(src_start_bar=body_s0, out_start_bar=8 + copy_bars)
+    dj = rep["tracks"][1]["djedit"]
+    intro, body = dj["plan"]["segments"][:2]
+    body.update(src_start_bar=s0, out_end_bar=N_BARS - ENTER_B, out_end_s=(N_BARS - ENTER_B) * BAR,
+                **({"pickup_s": pickup_s} if pickup_s is not None else {}))
+    dj["plan"]["segments"], dj["joins"] = [intro, body], dj["joins"][:1]
     (out / "mix_report.json").write_text(json.dumps(rep))
 
 
@@ -886,8 +902,8 @@ def test_chorus_entry_after_prechorus_is_not_mid_chorus(tmp_path, s0, flagged):
     _djedit_B(out, s0)
     _song_dir(tmp_path / "w", "B", SECS_PC, _pc_lines())
     f, ctx = _ps(out, tmp_path / "w", "enters_mid_section")
-    f = [x for x in f if x.where.get("join") == "intro->chorus_copy"]
-    first = next(m for m in ctx.phrase_measures if m["kind"] == "intro->chorus_copy")["first_line"]
+    f = [x for x in f if x.where.get("join") == "intro->body"]
+    first = next(m for m in ctx.phrase_measures if m["kind"] == "intro->body")["first_line"]
     if not flagged:
         assert first["text"] == CHO[0] and first["line"] == 1 and (first["chorus_line"] or 0) >= 2
         assert not f
@@ -903,41 +919,22 @@ def test_segment_pickup_used_when_join_pickup_is_zero(tmp_path, pickup_s, flagge
     _djedit_B(out, 8, pickup_s=pickup_s)
     _song_dir(tmp_path / "w", "B", SECS_PC, _pc_lines(shift_first=-0.4))
     f, _ = _ps(out, tmp_path / "w", "enters_mid_section")
-    f = [x for x in f if x.where.get("join") == "intro->chorus_copy"]
+    f = [x for x in f if x.where.get("join") == "intro->body"]
     assert bool(f) == flagged
 
 
 @pytest.mark.parametrize("first_word_s,flagged", [(8 * BAR + 0.05, False), (None, True)])
 def test_section_first_word_beats_early_whisper_onset(tmp_path, first_word_s, flagged):
     """Whisper puts the chorus's first line 0.9 s before the bar (a breath); the structure's
-    first_word_s says it starts on the one: the copy from the bar is not mid-chorus."""
+    first_word_s says it starts on the one: the body from that bar is not mid-chorus."""
     out = build(tmp_path / "m")
     _djedit_B(out, 8, pickup_s=0.0)
     secs = [dict(s) for s in SECS_PC]
     secs[2]["first_word_s"] = first_word_s
     _song_dir(tmp_path / "w", "B", secs, _pc_lines(shift_first=-0.9))
     f, _ = _ps(out, tmp_path / "w", "enters_mid_section")
-    f = [x for x in f if x.where.get("join") == "intro->chorus_copy"]
+    f = [x for x in f if x.where.get("join") == "intro->body"]
     assert bool(f) == flagged
-    g, _ = _ps(out, tmp_path / "w", "chorus_copy_incomplete")
-    assert bool(g) == flagged
-
-
-@pytest.mark.parametrize("overrun_s,flagged", [(0.44, False), (0.9, True)])
-def test_chorus_copy_held_last_word_within_a_beat(tmp_path, overrun_s, flagged):
-    """The chorus's last word is held past the copy's end bar: <= ~1 beat is the copy's
-    tail (fine), a longer overrun means the last line is cut."""
-    out = build(tmp_path / "m")
-    _djedit_B(out, 8)
-    d = _song_dir(tmp_path / "w", "B", SECS_PC, _pc_lines())
-    asr = json.loads((d / "asr_mvsep.json").read_text())
-    last = max((w for w in asr["words"] if w["start"] < 16 * BAR), key=lambda w: w["start"])
-    last["end"] = 16 * BAR + overrun_s
-    (d / "asr_mvsep.json").write_text(json.dumps(asr))
-    f, _ = _ps(out, tmp_path / "w", "chorus_copy_incomplete")
-    assert bool(f) == flagged
-    if flagged:
-        assert f[0].evidence["missing_end"] == [CHO[-1]]
 
 
 # --------------------------------------------------------------------------- what the effect adds
@@ -1111,8 +1108,7 @@ def _cue_ctx(kinds):
     names = [f"s{k}" for k in range(len(kinds))]
     return SimpleNamespace(notes=[], report={
         "events": [{"deck": n, "event": "enter", "output_s": 60.0 * k} for k, n in enumerate(names)],
-        "tracks": [{"name": n, "djedit": {"joins": [{"kind": "intro->chorus_copy", "fill": {"kind": kind}},
-                                                    {"kind": "chorus_copy->body", "fill": {"kind": "snare_roll"}}]}}
+        "tracks": [{"name": n, "djedit": {"joins": [{"kind": "intro->body", "fill": {"kind": kind}}]}}
                    for n, kind in zip(names, kinds)]})
 
 
@@ -1125,7 +1121,7 @@ def test_monotony_counts_cue_fills():
     assert any(x.evidence.get("share") == 0.8 and x.severity > 0.2 for x in f)
 
 
-def test_varied_cue_fills_are_not_monotony_and_chorus_joins_do_not_count():
+def test_varied_cue_fills_are_not_monotony():
     from djai.lean.ears import fxcheck
     ctx = _cue_ctx(["clap_roll", "snare_roll", "tom_fill", "perc_fill"])
     assert fxcheck._monotony(ctx) == []
@@ -1181,3 +1177,14 @@ def test_complaint_next_song_already_sings_in_the_overlap_is_caught(tmp_path):
               [(9 * BAR, "singing far too early here"), (10 * BAR, "under the song still going"),
                (14 * BAR, "the verse goes on from here")])
     assert _caught(phrasestart.critique(MixContext(out, [tmp_path / "work"])), "incoming_vocal_in_overlap")
+
+
+def test_a_songs_own_fade_at_the_end_is_not_dead_air_but_a_gap_and_a_long_silent_tail_are():
+    from djai.lean.ears.loudness import dead_runs
+    t = np.arange(200) * 0.1 + 0.2
+    level = np.full(200, -20.0)
+    fade, gap, tail = level.copy(), level.copy(), level.copy()
+    fade[190:], gap[100:110], tail[140:] = -60.0, -60.0, -60.0
+    assert dead_runs(fade, t, 20.2) == []
+    assert dead_runs(gap, t, 20.2) == [(100, 109)]
+    assert len(dead_runs(tail, t, 20.2)) == 1

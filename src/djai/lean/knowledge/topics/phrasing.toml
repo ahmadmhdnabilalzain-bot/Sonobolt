@@ -1,0 +1,277 @@
+# Phrase counting, pickups, loop choice, variation, seams and DJ intro or outro craft. Format: djai/lean/knowledge/__init__.py
+
+[[entry]]
+id = "phrasing.one-stays-with-the-groove"
+stages = ["analysis", "intro"]
+symptoms = ["phrase_out_of_step", "voice_sudden", "beat_one", "switch_on_bar"]
+when = "The voice or a lead line starts before the bar where the drums and chords turn over (a pickup)."
+unless = "Drums and chords turn at the sung word itself, so there is no pickup: the phrase starts with the voice."
+do = "Keep bar one on the drums' downbeat. Mark the voice's first sound as its own point and count bars to the downbeat, not to the word."
+because = "An early or late singer does not move the song's structure. A count taken from the first word puts every later phrase line beside the real one."
+listen_for = "Crashes, chord changes and new instruments should fall on the counted 1, not a beat or a bar beside it."
+basis = "practice"
+source = "https://forum.djtechtools.com/t/question-about-the-one/56248"
+
+[[entry]]
+id = "phrasing.carry-the-whole-pickup"
+stages = ["intro", "mix"]
+symptoms = ["cut_phrase", "voice_sudden", "switch_timing"]
+when = "A sung pickup, horn or guitar lick or drum fill leads into the phrase the edit enters on."
+unless = "The pickup belongs to the previous line or is a stray syllable that does not lead anywhere."
+do = "Start the entry early enough to include all of it, up to a full bar before the downbeat, laid over the end of the preceding phrase. Keep effects and level dips off it."
+because = "A pickup is the front of the line. Cutting it makes the first word sound bitten off."
+listen_for = "The first consonant of the first word, and whether the line lands on the 1 as it does in the song."
+basis = "practice"
+source = "https://www.bonedo.de/?p=562242"
+
+[[entry]]
+id = "phrasing.first-sound-is-not-bar-one"
+stages = ["analysis", "intro"]
+symptoms = ["phrase_out_of_step", "off_beat", "beat_one", "grid_offset"]
+when = "The song opens with a fade-in, a pad, off-beat hats or an ambient wash before the beat."
+unless = "A clear kick or chord attack starts the file and later phrase changes agree with it."
+do = "Find a sure landmark later (first full drum entry or the verse), then step back in whole 8-bar phrases. In a pad opening take the first real kick; off-beat hats usually sit half a beat after the 1."
+because = "Beat trackers and ears can take a loud early transient for the downbeat, and then every phrase is out."
+listen_for = "Count 8 from the chosen bar one: the next big change in the song must arrive on a 1."
+basis = "practice"
+source = "https://www.bonedo.de/?p=562242"
+
+[[entry]]
+id = "phrasing.irregular-bars-are-local"
+stages = ["analysis", "intro"]
+symptoms = ["phrase_out_of_step", "intro_phrase", "grid_drift"]
+when = "Phrase changes agree with the count early on and then sit a bar, two bars or half a bar off."
+unless = "The tracker dropped or added beats: check the grid before calling the song irregular."
+do = "Re-anchor the count at each audible change instead of multiplying 8 from the start. Choose donor and entry points from the phrase line nearest them."
+because = "Sections are mostly 8 or 16 bars, but songs stretch a phrase (a held chord, an extra bar) or overlap two so one ends a bar early."
+listen_for = "A change in drums or harmony that arrives where the count says nothing should happen."
+basis = "practice"
+source = "https://www.cambridge.org/core/product/22D74F53CFF118FFF2545ACE5172A212/core-reader"
+
+[[entry]]
+id = "phrasing.keep-the-songs-odd-bar"
+stages = ["intro", "mix"]
+symptoms = ["cut_phrase", "phrase_out_of_step"]
+when = "The song itself has an extra or short bar inside a verse or before a chorus."
+unless = "The odd bar is dead air or a film insert outside the music, or a DJ brief asks for a squared edit and the join is clean."
+do = "Leave the song's bar in the body. Make only the added intro and outro exact multiples, and note where the count shifts."
+because = "The odd bar is usually part of the writing: removing it cuts a held note or a breath listeners expect."
+listen_for = "Sing through the join: a removed bar makes the next line arrive in a rush."
+basis = "judgement"
+source = "https://community.algoriddim.com/t/fix-when-phrases-go-out-of-usual-numbering/35345"
+
+[[entry]]
+id = "phrasing.length-by-tempo-and-style"
+stages = ["intro"]
+symptoms = ["too_long", "voice_sudden", "intro_phrase"]
+when = "Deciding how long an added intro should be."
+unless = "The brief fixes the length, or the set is built on long blends."
+do = "Use 4, 8 or 16 bars. Eight is the usual answer; under about 90 BPM 4 can be enough; 16 for longer blends."
+because = "DJs count in these blocks. One record pool's quick-mix edits use 8 bars from 90 BPM and 4 below; choosing 16 for long blends is our own reasoning."
+listen_for = "The voice should arrive when a listener counting in eights expects something."
+basis = "judgement"
+source = "https://blog.bpmmusic.io/?p=31462"
+
+[[entry]]
+id = "phrasing.donor-without-voice"
+stages = ["intro", "mix"]
+symptoms = ["voice_leak", "intro_vocal", "stray_sound", "loop_obvious"]
+when = "Choosing which bars to repeat in an intro or outro."
+unless = "A short chant or shout is the song's known signature and was chosen on purpose."
+do = "Take bars with no voice, including the tail of the previous line and ad-libs. If none exist, take a sung section with the lead removed and check the leftover."
+because = "A word repeated every loop announces the loop, and it fights the outgoing song's vocal."
+listen_for = "Listen to the donor solo for breaths, last syllables, echoes and separation shimmer on the hats."
+basis = "practice"
+source = "https://djnajade.com/how-to-make-a-dj-edit/"
+
+[[entry]]
+id = "phrasing.search-the-whole-song"
+stages = ["intro"]
+symptoms = ["too_empty", "stray_sound", "intro_steady", "abrupt_change"]
+when = "The opening bars hold no clean groove to repeat."
+unless = "The opening is already a steady, clean groove."
+do = "Look through the whole song for clean bars, often the start of verse 1 or a later break; combine parts only if their feel and instruments match."
+because = "Editors borrow drums from the verse or a later section rather than force an unsuitable opening."
+listen_for = "The borrowed bars must lead into the entry point as if they had always stood there."
+basis = "practice"
+source = "https://www.djsinreno.com/blog/how-to-make-8-bar-dj-intro-edits"
+
+[[entry]]
+id = "phrasing.no-one-off-inside-the-loop"
+stages = ["intro", "mix"]
+symptoms = ["loop_obvious", "stray_sound"]
+when = "The donor bars hold a crash, a big fill, a single effect or one stray hit."
+unless = "The loop is played once, or the event sits where a phrase really ends on each pass."
+do = "Pick neighbouring bars without it, or drop the event from all passes but the one where it marks a phrase line."
+because = "A unique sound heard again identically is the clearest sign of a copy; repeated fills do the same."
+listen_for = "Does anything make you think 'that again' on the second pass?"
+basis = "practice"
+source = "https://en.audiofanzine.com/getting-started/editorial/articles/working-with-drum-loops-part-2.html"
+
+[[entry]]
+id = "phrasing.loop-a-whole-musical-unit"
+stages = ["intro", "mix"]
+symptoms = ["loop_obvious", "cut_phrase", "loop_seam"]
+when = "The donor carries bass or chords, not drums alone."
+unless = "Drums only, or a one-chord groove where 1 or 2 bars already feel complete."
+do = "Repeat the full cycle of the chords and riff, usually 4 bars, starting on its first bar. Prefer 4 bars twice over 1 bar eight times."
+because = "Cutting a progression halfway makes the harmony jump back, and a very short loop draws the ear to itself."
+listen_for = "Hum the riff across the repeat: it should resolve or turn round, not restart mid-thought."
+basis = "judgement"
+source = "docs/PRODUCTION-KNOWLEDGE.md"
+
+[[entry]]
+id = "phrasing.one-change-on-the-repeat"
+stages = ["intro", "mix"]
+symptoms = ["loop_obvious", "dull", "too_long"]
+when = "The same 4 bars come round two or more times."
+unless = "The groove is meant to be hypnotic, or the intro is only a bed to mix over and a change would get in the way."
+do = "At each repeat add or drop one element (a hat, a percussion line, the low end, one kick or snare hit). Small enough that it is still the same groove."
+because = "A change every 4 or 8 bars gives the repeat a direction while keeping the loop recognisable."
+listen_for = "Bar 5 should feel like a step forward, not like bar 1 again and not like another song."
+basis = "practice"
+source = "https://flypaper.soundfly.com/produce/the-importance-of-theme-and-variation-in-hip-hop-beat-making/"
+
+[[entry]]
+id = "phrasing.do-not-over-vary"
+stages = ["intro"]
+symptoms = ["abrupt_change", "uneven", "effect_unmotivated", "intro_steady"]
+when = "Tempted to make every pass different so the loop cannot be spotted."
+unless = "Nothing changes across 16 bars or more and the energy sags."
+do = "Keep the core pattern exact and vary only at phrase ends. An intro is allowed to sound repetitive."
+because = "In a lab study listeners joined in (tapped, sang) more with exact repetition than with varied (tested on concert music, not club edits)."
+listen_for = "Can you still tap the groove through every bar without being pulled away?"
+basis = "measured"
+source = "https://blog.oup.com/2014/01/music-repetition-neuroscience/"
+
+[[entry]]
+id = "phrasing.surprises-are-rare"
+stages = ["intro", "effects"]
+symptoms = ["effect_unmotivated", "stray_sound", "effect_too_loud"]
+when = "Adding one-off sounds, stutters or effect throws to disguise a repeat."
+unless = ""
+do = "At most one such event in an 8-bar intro, placed near a phrase change."
+because = "One-off sounds near a phrase change read as part of it, while elsewhere they can jar. Keeping to one per intro is our own reasoning."
+listen_for = "Would the moment sound like a mistake if you did not know it was added?"
+basis = "judgement"
+source = "https://makingmusic.ableton.com/unique-events"
+
+[[entry]]
+id = "phrasing.intro-order"
+stages = ["intro"]
+symptoms = ["too_full", "bass_clash", "dull", "intro_bass"]
+when = "Laying out what enters when across 8 or 16 bars."
+unless = "The song's identity is its bass line or riff from bar one, or the material cannot be separated cleanly."
+do = "First half: kick and a little percussion with a hint of the music. Second half: more hats, the bass or a teased motif (filtered or partial). Save full bass, width and brightness for the entry."
+because = "Early bars leave room for the outgoing record; layers added later make the arrival feel bigger."
+listen_for = "Energy should rise or hold from bar 1 to the entry and never fall back."
+basis = "practice"
+source = "https://www.j-hug.co.uk/post/how-to-prepare-dj-friendly-intros-that-work"
+
+[[entry]]
+id = "phrasing.mark-the-phrase-line"
+stages = ["intro", "effects"]
+symptoms = ["dull", "phrase_out_of_step", "voice_sudden"]
+when = "Bars 4 and 8 sound like every other bar, so a DJ cannot hear the count."
+unless = "The groove already has its own turnaround there."
+do = "Put a small landmark at the phrase end: a beat of fill at bar 4, up to a bar at bar 8, or a swell or filter opening that lands on the next 1."
+because = "Short fills mark 4-bar ends and longer ones 8 or 16; the ear then knows where the voice will come."
+listen_for = "With eyes closed, can you tell the last bar from the others, and does the next 1 feel expected?"
+basis = "practice"
+source = "https://www.musicradar.com/tuition/tech/how-to-program-realistic-drum-parts-fills-607758"
+
+[[entry]]
+id = "phrasing.fill-from-the-song"
+stages = ["intro"]
+symptoms = ["voice_sudden", "sounds_artificial", "abrupt_change"]
+when = "Bar 8 needs a preparation and the song has its own pickup or fill elsewhere."
+unless = "The only fills carry voice or melody that would clash, or they are long and showy (then use just the last beat or so)."
+do = "Lift the song's own pre-downbeat fill, trimmed to the last one or two beats if need be, and place it before the entry."
+because = "It already has the song's kit, room and swing, so it does not sound added."
+listen_for = "The fill's tone should match the drums around it, with no jump in level or ambience."
+basis = "practice"
+source = "https://www.digitaldjtips.com/dj-edits-with-chatgpt/"
+
+[[entry]]
+id = "phrasing.gap-before-the-entry"
+stages = ["intro", "effects"]
+symptoms = ["voice_sudden", "dull", "energy_drop", "intro_end"]
+when = "The entry arrives but does not hit: bar 8 runs at full weight into it."
+unless = "The entry itself is sparse (nothing returns, so the gap just reads as a drop-out), or the outro of another record must be held over those beats."
+do = "Take out a kick or two, or some percussion, for the last beat or half bar, then bring everything back on the 1. Leave the pickup untouched."
+because = "Removing layers at the end of a bar restores a sense of movement to a loop, and the return is felt as arrival."
+listen_for = "The 1 should feel stronger, not late; a gap that stalls the dancing is too long."
+basis = "practice"
+source = "https://musicradar.com/tuition/tech/how-to-breathe-life-into-loops-with-end-bar-cuts-and-drops-555173"
+
+[[entry]]
+id = "phrasing.return-of-low-end-is-the-payoff"
+stages = ["intro", "mix"]
+symptoms = ["energy_drop", "dull"]
+when = "A longer build leads to a chorus or drop rather than a verse."
+unless = "A verse entry after 8 bars: a full break-and-build is out of proportion there."
+do = "Remove kick and bass for the build and bring both back together exactly on the 1."
+because = "With 24 listeners and dance-music excerpts, the drop, where kick and bass return, raised skin conductance more than the breakdown and build before it."
+listen_for = "The return must be at least as loud and full as before the removal."
+basis = "measured"
+source = "https://eprints.whiterose.ac.uk/145911/1/Solberg%26Dibben2019.pdf"
+
+[[entry]]
+id = "phrasing.cut-before-the-hit"
+stages = ["intro", "mix"]
+symptoms = ["loop_seam", "clicks", "off_beat"]
+when = "Placing a loop or splice point in drums or other sharp material."
+unless = "The join falls in silence or in noise such as a breath, where almost any short fade works."
+do = "Cut just before the transient, not on or after it, with a short crossfade of about 5 ms. A drummer ahead of the grid needs the cut moved earlier with the hit."
+because = "The loud attack masks what happens just before it; a fade across the attack softens or doubles it."
+listen_for = "The first kick of each pass: same punch as inside the loop, no flam, no tick."
+basis = "practice"
+source = "https://www.soundonsound.com/sound-advice/q-how-can-fix-timing-issues"
+
+[[entry]]
+id = "phrasing.join-under-held-sound"
+stages = ["intro", "mix"]
+symptoms = ["loop_seam", "uneven", "cut_phrase"]
+when = "A pad, bass note, reverb or cymbal is still ringing at the join."
+unless = "The sound ends before the join."
+do = "Move the point under a strong drum hit, or use a longer equal-power crossfade between unlike material and an equal-gain one only between well-matched waveforms. Or choose another bar."
+because = "Sustained sound has nothing to hide behind; the wrong fade shape dips or bumps the level at every pass."
+listen_for = "Play several passes end to end and listen only to the tail: no dip, bump or sudden stop."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/reaper-best-ways-hiding-edit"
+
+[[entry]]
+id = "phrasing.opening-is-not-mixable"
+stages = ["intro"]
+symptoms = ["abrupt_change", "too_long", "beat_one", "intro_gaps"]
+when = "The song opens with talk, a film part, ambience or free time before any beat."
+unless = "That opening is what people know the song by and the set wants it played: keep it in an extra version or quote it, and still give a counted entry."
+do = "Start the edit from a beat: an intro cut from the song's groove, with the first sound exactly on beat one, no silence or stray reverb before it."
+because = "A DJ cannot beatmatch or count speech and ambience, and a beatless opening needs a mixable entrance."
+listen_for = "Could another DJ press play on the 1 and be in time at once?"
+basis = "practice"
+source = "https://www.j-hug.co.uk/post/how-to-prepare-dj-friendly-intros-that-work"
+
+[[entry]]
+id = "phrasing.a-cappella-opening"
+stages = ["intro", "mix"]
+symptoms = ["voice_sudden", "too_empty", "instrumental_start"]
+when = "The song starts with the voice alone, or a voice-only intro is being considered."
+unless = "The line is little known or the voice has no steady time; then it neither builds tension nor lets a DJ count."
+do = "Keep voice alone only when the line is very familiar and in time. Otherwise put counted bars of the song's groove first."
+because = "A known voice without beat builds anticipation for the drop; an unknown one just empties the floor."
+listen_for = "Would a crowd sing it back before the beat arrives?"
+basis = "practice"
+source = "https://djtechtools.com/2014/06/01/making-your-first-dj-intro-edit-in-ableton-live/"
+
+[[entry]]
+id = "phrasing.outro-mirrors-the-intro"
+stages = ["mix", "intro"]
+symptoms = ["cut_phrase", "too_full", "voice_leak", "ending"]
+when = "The song ends on a fade, a vocal, a cold stop or a part with no steady drums."
+unless = "The ending is a famous one that the set wants, or a short quick-mix edit that exits from the chorus."
+do = "After the last complete sung line, repeat voice-free groove in whole 8-bar blocks."
+because = "The next DJ move needs counted bars with room on top; an ending off the phrase leaves nothing to mix on."
+listen_for = "The last line finishes, the beat carries on without a stumble and ends on a phrase line."
+basis = "practice"
+source = "https://djlearn.de/en/making-dj-edits"

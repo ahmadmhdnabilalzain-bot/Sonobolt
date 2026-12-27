@@ -21,3 +21,10 @@ def _web_disk_guard_sees_a_large_disk(request, monkeypatch):
     if request.module.__name__.startswith("test_lean_web"):
         real = shutil.disk_usage
         monkeypatch.setattr(shutil, "disk_usage", lambda p: real(p)._replace(free=10 ** 15))
+
+
+@pytest.fixture(autouse=True)
+def _no_audio_leaves_the_machine(monkeypatch):
+    """The listening stage is on by default in development: a test that forgets its fake ear must not send audio or spend
+    credit. Tests of the switch itself set or delete the variable (test_lean_ear_audit.py)."""
+    monkeypatch.setenv("DJAI_EAR_AUDIT", "0")

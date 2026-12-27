@@ -266,3 +266,23 @@ def test_lyric_lines_one_beat_early_are_reported_but_do_not_move_beat_one():
     lc = qa["metrics"]["lyric_cues"]
     assert lc["violations"] == lc["first_words"] and lc["fewest_at_beats_later"] == 3
     assert "lyric_cues_prefer_other_phase" in {f["code"] for f in qa["flags"]}
+
+
+def test_certainty_and_verdict_follow_margin_and_tracker_agreement():
+    agree = {"downbeats": True, "second_tracker": True}
+    assert D.certainty_of(0.5, agree) == (1.0, "certain")
+    assert D.certainty_of(0.1, agree)[1] == "uncertain"
+    assert D.certainty_of(0.5, {"downbeats": True, "second_tracker": False}) == (D.TRACKER_DISAGREE, "uncertain")
+    assert D.certainty_of(0.3, {"downbeats": None, "kick": False}) == (0.75, "certain")
+    assert D.certainty_of(-0.1, agree) == (0.0, "uncertain")
+
+
+def test_vote_reports_runner_up_and_says_uncertain_when_cues_tie():
+    beats = np.arange(64) * 0.5
+    split = D.vote_phase({"downbeats": np.tile([1.0, 0, 0, 0], 16),
+                          "second_tracker": np.tile([0, 0, 1.0, 0], 16)}, 4)
+    assert split["verdict"] == "uncertain" and {split["phase"], split["runner_up"]} == {0, 2}
+    clear = D.vote_phase({"downbeats": np.tile([1.0, 0, 0, 0], 16),
+                          "second_tracker": np.tile([1.0, 0, 0, 0], 16)}, 4)
+    assert clear["verdict"] == "certain" and clear["phase"] == 0 and clear["certainty"] == 1.0
+    assert D.decide_phase(beats, 4, 22050)["verdict"] == "uncertain"

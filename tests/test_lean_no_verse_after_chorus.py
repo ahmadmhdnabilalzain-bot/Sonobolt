@@ -245,7 +245,7 @@ def test_the_last_song_without_an_outro_stops_on_the_chorus_end_with_a_fade(tmp)
 @pytest.mark.parametrize("outro", [True, False], ids=["outro", "fade"])
 @pytest.mark.parametrize("audio_past_s", [0.0, -1.0], ids=["ends_on_the_last_bar_line", "ends_inside_the_last_bar"])
 def test_the_last_song_whose_mix_chorus_ends_with_the_song(tmp, outro, audio_past_s):
-    """The song is its chorus (no paste, no verse): the chorus end is the audio's end. The last song still builds,
+    """The song is its chorus (no verse): the chorus end is the audio's end. The last song still builds,
     ends on a bar line that exists, and has nothing after it."""
     s = Song(tmp, f"end_{outro}_{audio_past_s}", 120, 1234.0, dict(verse=None, choruses=((8, 16),)), nb=16,
              audio_past_s=audio_past_s, last=True, outro=outro)

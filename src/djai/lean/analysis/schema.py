@@ -29,6 +29,16 @@ def _obj(required: list[str], properties: dict) -> dict:
     return {"type": "object", "required": required, "properties": properties}
 
 
+def _own_status(properties: dict, required: list[str]) -> dict:
+    """A full block that states its own status (``ok`` or ``uncertain``) and a plain reason."""
+    return _block(_obj(["status", "reason", *required], {
+        "status": {"enum": ["ok", "uncertain"]}, "reason": {"type": "string", "minLength": 1}, **properties}))
+
+
+def _items(required: list[str], properties: dict) -> dict:
+    return {"type": "array", "items": _obj(required, properties)}
+
+
 def _block(full: dict) -> dict:
     """A feature block: the full shape, or the not-run / failed marker."""
     return {"oneOf": [{"$ref": "#/$defs/status_block"}, full]}
@@ -177,6 +187,34 @@ SCHEMA: dict = {
             "explicit_spans": {"type": "array"},
             "explicit_reason": {"enum": ["arabic_song_clean_by_policy"]}, "wordlists": {"type": "object"},
             "clean": {"type": "object"}, "limits": {"type": "array", "items": _STR}})),
+        # --- optional, additive (ledger DJAI-491): records written before these exist stay valid ---
+        "vocals": _own_status({
+            "source": {"enum": ["vocal_stem", "mix"]}, "quality": {"enum": ["normal", "lower"]},
+            "spans": _items(["start_s", "end_s", "level"], {
+                "start_s": _NUM, "end_s": _NUM, "start_bar": {"type": ["integer", "null"]},
+                "end_bar": {"type": ["integer", "null"]}, "level": {"enum": ["soft", "normal", "loud"]},
+                "level_db": _NUM, "score": _NUM}),
+            "bar_share": _NUMS, "share": _NUM, "score_kind": {"const": "heuristic"}, "method": _STR},
+            ["source", "quality", "spans", "bar_share", "share", "method"]),
+        "cues": _own_status({
+            "hot": _items(["slot", "name", "time_s", "bar", "beat", "reason"], {
+                "slot": {"type": "string", "pattern": "^[A-H]$"}, "name": _STR, "time_s": _NUM,
+                "bar": {"type": "integer"}, "beat": _NUM, "reason": _STR}),
+            "memory": _items(["name", "time_s", "bar", "beat", "reason"], {
+                "name": _STR, "time_s": _NUM, "bar": {"type": "integer"}, "beat": _NUM, "reason": _STR}),
+            "loops": _items(["name", "start_s", "end_s", "start_bar", "bars", "reason"], {
+                "name": _STR, "start_s": _NUM, "end_s": _NUM, "start_bar": {"type": "integer"},
+                "bars": {"enum": [4, 8, 16]}, "reason": _STR}),
+            "mix_in": {"type": ["object", "null"]}, "mix_out": {"type": ["object", "null"]},
+            "fade_in": {"type": ["object", "null"]}, "fade_out": {"type": ["object", "null"]}, "method": _STR},
+            ["hot", "memory", "loops", "mix_in", "mix_out", "fade_in", "fade_out", "method"]),
+        "autogain": _own_status({
+            "integrated_lufs": _NUM_OR_NULL, "sample_peak_dbfs": _NUM_OR_NULL, "true_peak_dbtp": _NUM_OR_NULL,
+            "target_lufs": _NUM, "gain_db": _NUM_OR_NULL, "ceiling_dbtp": _NUM,
+            "peak_limited": {"type": "boolean"}, "method": _STR},
+            ["integrated_lufs", "gain_db", "method"]),
+        "block_status": {"type": "object", "additionalProperties": _obj(["status", "reason"], {
+            "status": {"enum": ["ok", "uncertain", *STATUSES]}, "reason": {"type": "string", "minLength": 1}})},
         "qa": _obj(["status", "flags", "limits"], {
             "status": {"enum": ["ok", "degraded"]}, "flags": {"type": "array", "items": _STR},
             "limits": {"type": "array", "items": _STR}}),
@@ -300,6 +338,55 @@ def status_block(status: str, reason: str) -> dict:
 
 def is_status_block(block) -> bool:
     return isinstance(block, dict) and block.get("status") in STATUSES and "reason" in block
+
+
+# every block of a record, in the order they are reported
+BLOCKS = ("bpm", "beat_grid", "key", "waveform", "sections", "vocals", "cues", "autogain", "genre", "lyrics",
+          "timeline", "audit", "preflight", "spectrum", "source_quality")
+_OPTIONAL_WHEN_ABSENT = ("timeline", "audit", "preflight", "spectrum", "source_quality")
+
+
+def _one_status(name: str, block) -> tuple[str, str]:
+    if is_status_block(block):
+        return block["status"], block["reason"]
+    if block is None:
+        return "not_run", "the record was written without this block"
+    if block.get("status") in ("ok", "uncertain"):
+        return block["status"], str(block.get("reason") or "no reason given")
+    if name == "key" and block.get("ambiguous"):
+        return "uncertain", "two keys score almost the same"
+    said = block.get({"beat_grid": "mode_reason", "bpm": "octave_reason"}.get(name, ""))
+    return "ok", said if isinstance(said, str) and said else "produced; see the block for its evidence and limits"
+
+
+def block_statuses(record: dict) -> dict[str, dict]:
+    """``{block: {"status": "ok"|"uncertain"|"failed"|"not_run", "reason": str}}`` for every block, derived from
+    the blocks themselves, so it works on records written before ``block_status`` existed."""
+    out = {}
+    for name in BLOCKS:
+        if name == "sections":
+            st = record.get("sections_status") or {}
+            state = {"ok": "ok", "low_confidence": "uncertain"}.get(st.get("status"), st.get("status") or "not_run")
+            reason = st.get("reason") or ", ".join(st.get("flags") or []) or (
+                "phrases found from " + str(st.get("path") or "the analysis"))
+        elif name in _OPTIONAL_WHEN_ABSENT and name not in record:
+            continue
+        else:
+            state, reason = _one_status(name, record.get(name))
+        out[name] = {"status": state, "reason": reason}
+    return out
+
+
+def block_problems(name: str, block) -> list[str]:
+    """Problems of one block alone (schema, path-like strings, numbers JSON cannot hold)."""
+    errors: list[str] = []
+    _check(block, SCHEMA["properties"][name], SCHEMA, f"$.{name}", errors)
+    errors += [f"leak {x}" for x in leaks(block)]
+    try:
+        json.dumps(block, allow_nan=False)
+    except (TypeError, ValueError):
+        errors.append(f"$.{name}: holds a value JSON cannot store")
+    return errors
 
 
 def schema_json() -> str:

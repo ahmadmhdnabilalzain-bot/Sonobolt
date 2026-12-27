@@ -1,18 +1,19 @@
 # PR-6 sections: what is implemented, what is measured
 
-Status 3 Dec 2026. **Implemented** (code and unit tests). **Not yet measured** on any real song.
+Status 22 Dec 2026. **Implemented** (code and unit tests). **Measured** on synthetic songs only (below, "Phrase
+engine"). **Not measured on any real song**, not listening accepted, not compared with rekordbox.
 
 ## Implemented
 - `analysis/sections.py` builds the record's `sections` and `sections_status` from the work-folder caches
   (`analysis.json` grid, `structure.json`, `waveform_v2.json`, `asr*.json`). No audio is read.
 - Evidence order per stretch of bars: lyric repetition (`structure.json`, ASR-only in production; `reference`
-  only if development reference lyrics were used) → energy (`phrases.novelty_boundaries`, `phrases.find_drops`,
+  only if development reference lyrics were used) → energy (`phrases.boundary_evidence`, `phrases.find_drops`,
   labels `build`, `drop`, `breakdown`, `intro`, `outro`) → `instrumental`.
 - Drop rule (`phrases.find_drops`, study 8.6): low band (bass + kick) back within 3 dB of its loud level after
   ≥ 2 bars ≥ 9 dB under it, on a phrase line (one bar off is pulled onto it), with a snare roll or riser in the
   stretch; without either the stretch must be ≥ 4 bars. The countdown starts eight beats before the drop.
 - rekordbox names are kept in `qa.rekordbox_label` (build = Up, breakdown = Down, drop = Chorus for mood high).
-- Unchanged: `phrases.label_phrases`, `structure/*`, and their tests (nothing was removed; the old systems
+- Unchanged: `phrases.label_phrases`, `phrases.novelty_boundaries`, `structure/*`, and their tests (nothing was removed; the old systems
   are no longer the output path of the record).
 
 ## Tests (automated acceptance)
@@ -61,3 +62,88 @@ against audio repetition for chorus/verse sections: vote = 0.4 x evidence chorus
 Evidence alone cannot make a chorus against zero audio repetition, and strong audio keeps a chorus against a verse vote.
 Weights are first values, not tuned; synthetic word times only; not measured on real songs. The reference-path structure
 lock hashes were re-recorded once for the new key (the old hashes reproduce with the key removed).
+
+## Phrase engine and new boundaries (DJAI-491, 22 Dec 2026)
+
+### What changed
+- Record path (`analysis/sections.py`): boundaries now come from `phrases.boundary_evidence` + `segment_bars`
+  (phrases of at most 16 bars, off the 4-bar lattice only where the change is clear) instead of
+  `novelty_boundaries`; with the audio file (`audio_path`) the change evidence is read from the audio (harmony,
+  timbre, levels, rhythm) and from `stems/{vocals,drums,bass,other}.wav` when they are in the work folder.
+  New fields `start_beat`, `end_beat`, `uncertain`; `fill` also reports a change or stop of the drum pattern.
+  Labels are unchanged in kind: no verse or chorus without lyric structure.
+- New `phrases.audio_features` + `phrases.analyze_phrases(feat, lyrics_sections=, verse1_bar=, vocals_present=)`:
+  Intro, Verse, Chorus, Bridge, Up, Down, Outro, mood, fills, repeat ids, reason, uncertain. Lyric evidence
+  (`song_map` sections) wins over the music. **Nothing calls it yet.**
+
+### How it was measured
+- Data: AAM Artificial Audio Multitracks, songs 2001-2160 (F. Ostermann, I. Vatolkin, M. Ebeling, CC BY 4.0,
+  doi 10.5281/zenodo.5794629), mono 16 kHz, kept outside the repo. Bars are the annotated ones, so **grid errors
+  are not included**. Truth boundaries are the annotated segment starts.
+- Boundary weights (logistic fit, non-negative) and the segmentation settings were fitted on songs 2001-2080;
+  songs 2081-2160 were held out. F is the mean per song; P and R are pooled. 1-bar tolerance is one median bar.
+- "Before" is the record path at commit 53fbe27d, from the waveform.
+
+| Held-out, 80 songs | P / R / F at 0.5 s | F at 1 bar | predicted steps in multiples of 4 bars | boundaries per song |
+|---|---|---|---|---|
+| a line every 8 bars | .30 / .35 / .31 | .33 | 1.00 | 8.9 |
+| before (record path) | .27 / .46 / .33 | .51 | .57 | 13.4 |
+| record path, waveform only | .76 / .72 / .73 | .77 | .77 | 7.3 |
+| record path, with audio | .83 / .76 / .79 | .82 | .77 | 7.1 |
+| `analyze_phrases` | .89 / .79 / .84 | .84 | .84 | 6.8 |
+
+The truth itself has 0.755 of its steps in multiples of 4 (AAM has many 6-bar parts), so 100 % is not the target.
+
+Repeat grouping (AAM names parts only A to E; pairwise F over bar pairs of "same part", held out): 0.94 for
+`repeat_id`; 0.52 for the old record labels used as groups; 0.48 for one group for the whole song. **AAM has no
+verse or chorus names, so it says nothing about name accuracy.**
+
+### Names, fills, talk scene: self-made synthetic songs
+40 generated songs (seeds 100-139: pop, dance, instrumental; rules were set while looking at seeds 0-23). The same
+author wrote the generator and the rules, so this shows the rules do what they say, not real-world accuracy.
+
+| `analyze_phrases` | boundary P / R (exact bar) | bars with the right name | fill P / R (start within 1 beat) |
+|---|---|---|---|
+| with stems | .92 / .93 | .83 | .96 / .89 |
+| mix only | .91 / .88 | .63 | .96 / .83 |
+| mix + lyric sections (true ones, so an upper bound) | .94 / .98 | .86 | .96 / .96 |
+
+Record path boundaries on the same songs, waveform only: P / R .47 / .88 before, .88 / .92 after. No sung chorus
+was claimed on an instrumental. A talk scene over an extrapolated grid (20 songs) was never labelled Verse, and the
+music start was on the right bar in all 20, with and without stems.
+
+### Still weak
+- A bridge made of the chorus's own chords and sounds is usually called Chorus; a quiet verse can be called Down.
+- Without stems or lyrics the singing is unknown, so a sung chorus is mostly reported as Verse or `uncertain`.
+- Scores are heuristic rankings, not probabilities. Stem change weights and the naming thresholds are hand-set.
+- AAM's parts differ by instruments and have sharp edges; real songs with gradual changes will score lower.
+- Fills have no open labels; only synthetic ones are tested.
+- Real audio, real drops, Arabic rhythms and odd meters are unmeasured. Grids not in 4/4 get no pattern fills.
+- About 0.2 s of CPU per 2-minute song for `analyze_phrases` (16 kHz input, one core), decoding not included.
+
+## Short files (22 Dec 2026)
+`sections.find_choruses` needs at least 23 bars (three windows of 8, less one). Below that it no longer raises: it
+returns no occurrence, `evidence` null and a `reason`; `mix_points` passes that on and invents no stand-in, so
+`analyze` finishes. Checked on synthetic 4, 16 and 22 bar cases and one GuitarSet excerpt run through the whole
+engine. Not checked: the web flow with a short song. The renderer refuses a song without a chorus as an exit, so such
+a song is now dropped at render (or plays last) where it used to be left out at analysis.
+
+## Phrase boundaries through the whole engine (22 Dec 2026): no change made
+Engine grid and waveform, not annotated bars (`tools.analysis.engine_run`, speech model `tiny`; boundaries within
+0.5 s, mean per song).
+
+| Set | tune F | held-out F |
+|---|---|---|
+| `synth_hard` (16 / 16) | 0.647 | 0.617 |
+| AAM scoreboard songs (6 / 6) | 0.756 | 0.711 |
+| AAM 2001-2160, annotated bars (80 / 80) | 0.804 | 0.793 |
+
+The AAM baseline of 0.31 (SCOREBOARD.md) predates the phrase engine. On `synth_hard` the usual miss is the line
+between verse and chorus, where only the chord loop and a melody change. The lowest AAM and odd-meter songs also
+have low downbeat scores (a grid matter).
+
+Tried and not kept (chosen on tune): refitting the weights; a cost on 12 and 16 bar phrases; new change curves.
+The best candidate (4-bar high-band change and bar-by-bar chord loop change added, threshold and length cost
+raised) gave tune 0.647 -> 0.694 (`synth_hard`) and 0.804 -> 0.815 (AAM), but held-out 0.617 -> 0.640
+(`synth_hard`, 2 songs better, none worse) and 0.793 -> 0.786 (AAM annotated bars, 11 better, 15 worse).
+No real recordings with section labels under a usable licence were available.

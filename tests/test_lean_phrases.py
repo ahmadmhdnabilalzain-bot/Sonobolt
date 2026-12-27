@@ -2,6 +2,7 @@
 They establish the labelling rules on a constructed song, not label accuracy on
 real recordings (there are no human phrase annotations for the 30-song set)."""
 import numpy as np
+import pytest
 
 from djai.lean import phrases as P
 from djai.lean.phrases import LABELS, label_phrases, phrase_cues, phrases_from_record
@@ -148,3 +149,147 @@ def test_no_bass_jump_gives_no_drop():
     high = np.concatenate([np.full(8, -40.0), [-40.0, -30.0, -20.0, -10.0], np.full(12, -30.0)])
     low = np.array([10.0] * 8 + [4.0] * 4 + [10.0] * 12)
     assert P.find_drops(mix, low, high, np.zeros(24), {8, 12, 16}, beats_per_bar=4) == []
+
+
+# ---------------------------------------------------------------- the phrase engine on synthetic audio (DJAI-491)
+SR, BPM = 16000, 120.0
+BEAT = 60.0 / BPM
+BAR = 4 * BEAT
+PLAN16 = [("Intro", 8), ("Verse", 8), ("Chorus", 8), ("Verse", 8), ("Chorus", 8), ("Outro", 8)]
+
+
+def _audio(plan=PLAN16, *, singing=True, fill_bar=None, talk_bars=0, seed=0):
+    """(mix, stems, bar times): verse and chorus have their own chord loop and layers; drums rest in the intro."""
+    rng = np.random.default_rng(seed)
+    n = talk_bars + sum(length for _, length in plan)
+    stems = {k: np.zeros(int(n * BAR * SR) + SR, np.float32) for k in ("drums", "bass", "other", "vocals")}
+
+    def add(stem, t, sig):
+        a = int(round(t * SR))
+        b = min(len(stems[stem]), a + len(sig))
+        if b > a >= 0:
+            stems[stem][a:b] += sig[:b - a].astype(np.float32)
+
+    def hit(t, amp, dur=0.08, decay=40.0):
+        d = np.arange(int(dur * SR)) / SR
+        add("drums", t, amp * np.exp(-d * decay) * rng.standard_normal(len(d)))
+
+    def tone(stem, t, dur, midi, amp, harmonics=2):
+        d = np.arange(int(dur * SR)) / SR
+        env = np.minimum(1.0, np.minimum(d / 0.02, (dur - d) / 0.03))
+        f = 440.0 * 2 ** ((midi - 69) / 12)
+        add(stem, t, amp * env * sum(np.sin(2 * np.pi * f * h * d) / h for h in range(1, harmonics + 1)))
+
+    for j in range(int(talk_bars * BAR / 0.31)):                      # speech-like bursts, no beat
+        d = np.arange(int(rng.uniform(0.08, 0.2) * SR)) / SR
+        f = rng.uniform(100, 220)
+        add("vocals", j * 0.31 + rng.uniform(0, 0.08),
+            0.12 * np.hanning(len(d)) * sum(np.sin(2 * np.pi * f * h * d) / h for h in range(1, 7)))
+    chords = {"Verse": (57, 53, 60, 55), "Chorus": (62, 67, 64, 69), "Intro": (57, 53, 60, 55),
+              "Outro": (57, 53, 60, 55)}
+    k = talk_bars
+    for name, length in plan:
+        for i in range(length):
+            t0, root = k * BAR, chords[name][i % 4]
+            full = name == "Chorus"
+            for off in (0, 4, 7):
+                tone("other", t0, BAR, root + off, 0.06)
+            if full:
+                for j in range(8):
+                    tone("other", t0 + j * BEAT / 2, BEAT / 2, root + 12 + (0, 4, 7)[j % 3], 0.09, 5)
+            if name != "Intro":
+                for j in range(8 if full else 4):
+                    step = BEAT / 2 if full else BEAT
+                    tone("bass", t0 + j * step, step * 0.9, root - 24, 0.25 if full else 0.18)
+                for j in range(4):
+                    if k == fill_bar and j >= 2:
+                        break
+                    if full or j % 2 == 0:
+                        d = np.arange(int(0.2 * SR)) / SR
+                        add("drums", t0 + j * BEAT, 0.6 * np.exp(-d * 20) * np.sin(2 * np.pi * 60 * d))
+                    if j % 2 == 1:
+                        hit(t0 + j * BEAT, 0.2 if full else 0.14)
+                    hit(t0 + j * BEAT + BEAT / 2, 0.07 if full else 0.04, 0.04, 90)
+                if k == fill_bar:
+                    for j in range(8):
+                        hit(t0 + 2 * BEAT + j * BEAT / 4, 0.3)
+            if singing and name in ("Verse", "Chorus"):
+                for j in range(6):
+                    tone("vocals", t0 + j * BEAT * 2 / 3, BEAT * 0.6, root + 12 + (0, 4, 7)[j % 3], 0.1)
+            k += 1
+    mix = sum(stems.values()) + 1e-4 * rng.standard_normal(len(stems["drums"])).astype(np.float32)
+    return mix, stems, np.arange(n + 1) * BAR
+
+
+def _run(stems_on=True, **kw):
+    lyrics = kw.pop("lyrics", None)
+    verse1 = kw.pop("verse1_bar", None)
+    mix, stems, bars = _audio(**kw)
+    feat = P.audio_features(mix, SR, bars, stems=stems if stems_on else None)
+    return P.analyze_phrases(feat, lyrics_sections=lyrics, verse1_bar=verse1)
+
+
+def test_engine_finds_verse_and_chorus_on_their_bars_with_beats():
+    r = _run()
+    got = [(p["label"], p["start_bar"], p["end_bar"]) for p in r["phrases"]]
+    assert got == [("Intro", 0, 8), ("Verse", 8, 16), ("Chorus", 16, 24), ("Verse", 24, 32), ("Chorus", 32, 40),
+                   ("Outro", 40, 48)]
+    ph = r["phrases"]
+    assert ph[1]["repeat_id"] == ph[3]["repeat_id"] != ph[2]["repeat_id"] == ph[4]["repeat_id"]
+    for p in ph:
+        assert p["start_beat"] == 4 * p["start_bar"] and p["end_beat"] == 4 * p["end_bar"]
+        assert 0 < p["score"] < 1 and p["reason"] and isinstance(p["uncertain"], bool)
+    assert r["mood"] in ("high", "mid", "low") and r["mood_reason"]
+
+
+def test_engine_claims_no_sung_chorus_without_singing():
+    for stems_on in (True, False):
+        r = _run(stems_on, singing=False)
+        assert not [p for p in r["phrases"] if p["sung"]]
+        if r["mood"] != "high":                      # in the dance names "Chorus" is the drop, not a sung part
+            assert not [p for p in r["phrases"] if p["label"] == "Chorus"]
+    assert _run(True, singing=False)["mood"] != "mid"
+
+
+def test_engine_reports_the_drum_fill_with_its_start_beat():
+    r = _run(fill_bar=15)
+    verse = next(p for p in r["phrases"] if p["start_bar"] == 8)
+    assert verse["end_bar"] == 16 and verse["fill"]["bar"] == 15
+    assert abs(verse["fill"]["start_beat"] - 2) <= 1 and verse["fill"]["kind"] in ("fill", "break")
+    assert not [p for p in _run()["phrases"] if p.get("fill") and p["end_bar"] == 24]
+
+
+@pytest.mark.parametrize("stems_on", [True, False])
+def test_a_talk_scene_before_the_music_is_intro_not_verse(stems_on):
+    r = _run(stems_on, talk_bars=6)
+    assert 6 in r["boundaries"]
+    assert {p["label"] for p in r["phrases"] if p["start_bar"] < 6} == {"Intro"}
+    assert not [p for p in r["phrases"] if p["label"] == "Verse" and p["start_bar"] < 6]
+
+
+def test_lyric_evidence_wins_over_the_music_and_the_clash_is_marked():
+    lyrics = [{"label": "chorus", "start_bar": 8, "end_bar": 16, "confidence": 0.8},
+              {"label": "bridge", "start_bar": 24, "end_bar": 32, "confidence": 0.8},
+              {"label": "chorus", "start_bar": 32, "end_bar": 40, "confidence": 0.2}]    # too unsure to be used
+    r = _run(lyrics=lyrics)
+    by_start = {p["start_bar"]: p for p in r["phrases"]}
+    assert by_start[8]["label"] == "Chorus" and by_start[8]["uncertain"] and "lyrics say" in by_start[8]["reason"]
+    assert by_start[24]["label"] == "Bridge" and by_start[32]["label"] == "Chorus"
+
+
+def test_verse1_from_the_lyrics_keeps_everything_before_it_out_of_the_verses():
+    r = _run(verse1_bar=24)
+    assert {p["label"] for p in r["phrases"] if p["end_bar"] <= 24} <= {"Intro", "Chorus", "Up", "Down"}
+    assert not [p for p in r["phrases"] if p["label"] == "Verse" and p["start_bar"] < 24]
+
+
+def test_segmentation_keeps_the_four_bar_lattice_unless_the_change_is_clear():
+    ev = np.full(33, -3.0)
+    ev[16] = 2.0
+    assert P.segment_bars(ev) == [0, 8, 16, 24, 32] or set(P.segment_bars(ev)) >= {0, 16, 32}
+    ev[13] = 0.1                                   # weak and off the lattice: ignored
+    assert 13 not in P.segment_bars(ev)
+    ev[13] = 6.0                                   # clear: taken
+    assert 13 in P.segment_bars(ev)
+    assert 5 in P.segment_bars(np.full(17, -3.0), forced=[5])
+    assert max(np.diff(P.segment_bars(np.full(65, -3.0)))) <= P.MAX_PHRASE

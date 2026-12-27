@@ -54,8 +54,7 @@ def _offline(monkeypatch):
         k = len(grid.bars)
         return {"mix_db": np.zeros(k), "vocal_db": np.zeros(k), "vocal_active": np.ones(k, bool)}
     monkeypatch.setattr(A, "bar_features", feats)
-    monkeypatch.setattr(A, "find_choruses", lambda *a, **k: [])
-    monkeypatch.setattr(A, "refine_boundaries", lambda ch, *a, **k: ch)
+    monkeypatch.setattr(A, "mix_points", lambda *a, **k: [])
     monkeypatch.setattr(A, "first_vocal_bar", lambda *a, **k: 0)
     monkeypatch.setattr(A, "refine_entry", lambda v, g, cue, r: (cue, {}))
 

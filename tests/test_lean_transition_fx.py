@@ -92,7 +92,7 @@ def test_no_pitched_riser_on_a_key_clash(keys):
 
 
 def test_never_doubles_the_incoming_cue_fill():
-    fill = {"djedit": {"joins": [{"kind": "intro->chorus_copy", "fill": {"kind": "clap_roll+sweep"}}]}}
+    fill = {"djedit": {"joins": [{"kind": "intro->body", "fill": {"kind": "clap_roll+sweep"}}]}}
     for s in range(60):
         ds = [_deck(f"a{s}", lufs=-14.0), _deck(f"b{s}", lufs=-9.0, **fill)]
         r = T.plan_effects(ds)[0]

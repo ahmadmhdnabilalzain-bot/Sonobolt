@@ -1,6 +1,5 @@
 """Synthetic checks of the self-review pieces: listener-novelty fill levels, clean
-intro donors and loop seams, beat alignment, drum carry at chorus -> verse
-joins, and the render -> critique -> revise loop (``djai.lean.revise_loop``).
+intro donors and loop seams, beat alignment, and the render -> critique -> revise loop (``djai.lean.revise_loop``).
 
 Software behaviour only (fast, no audio models, no real songs)."""
 import argparse
@@ -10,7 +9,6 @@ import numpy as np
 import pytest
 
 from djai.lean import fills
-from djai.lean.djedit import carry_drums
 from djai.lean.grid import Grid
 from djai.lean.intro import loop_seam, select_donor, smooth_loop_seam
 from djai.lean.mix import onset_lag_ms
@@ -199,19 +197,6 @@ def test_onset_lag_measures_incoming_offset(lag_ms):
         assert gain > 0.02
 
 
-# --------------------------------------------------------------------- drum carry
-def test_carry_drums_starts_on_the_one_and_fades_to_zero():
-    bar = 2 * RATE
-    drums = _clicks(8 * bar, RATE // 2, 0)
-    out = np.zeros((6 * bar, 2), np.float32)
-    J = 3 * bar
-    info = carry_drums(out, drums, J, (2 * bar, 3 * bar), bar, RATE, gain_db=-4.0, bars=1)
-    assert info["applied"] and info["bars"] == 1
-    assert np.all(out[:J] == 0) and np.all(out[J + bar:] == 0)
-    assert np.abs(out[J:J + 3000]).max() > 0.05                        # full level on the one
-    assert np.abs(out[J + bar - 200:J + bar]).max() < 1e-3             # gone by the next bar
-
-
 # --------------------------------------------------------------------- revise actions / loop
 def _crit(score, findings):
     return {"score": score, "verdict": "pass" if score >= 8 else "revise", "worst_severity": 0.5,
@@ -237,7 +222,7 @@ FINDINGS = [
     _f("intro_vocal_bleed", 0.5, {"action": "choose_other_donor", "deck": "C"}, {"deck": "C", "part": "intro"}, 5.0),
     _f("intro_loop_seam", 0.34, {"action": "choose_other_donor", "deck": "B"}, {"deck": "B", "part": "intro"}, 6.0),
     _f("join_energy_drop", 0.34, {"action": "smooth_join_level", "deck": "B"},
-       {"deck": "B", "join": "chorus_copy->body"}, 7.0),
+       {"deck": "B", "join": "intro->body"}, 7.0),
     _f("energy_drop", 0.4, {"action": "reorder", "deck": "C"}, {"seam": 1, "out": "B", "in": "C"}, 8.0),
     _f("key_clash", 0.45, {"action": "reduce_harmonic_overlap"}, {"seam": 1, "out": "B", "in": "C"}, 9.0),
 ]
@@ -257,12 +242,11 @@ def test_apply_actions_maps_findings_to_overrides():
     assert ov["B"]["nudge_ms"] == 10.0 and ov["B"]["trim_db"] == 1.6
     assert ov["A"]["fill_db"] == 6.0 and ov["A"]["riser_db"] == -3.6        # step capped at 6 dB
     assert ov["B"]["donor_exclude"] == [130]
-    assert ov["B"]["carry_db"] == -2.0 and ov["B"]["carry_bars"] == 2
     assert ov["C"] == {"key_rule": "force"}       # key clash -> drums + bass intro; no donor change
     ov3, ap3, _ = apply_actions(ov, _acts(FINDINGS[-1:]), _crit(5, FINDINGS), REPORT)
     assert ov3["C"]["clash_other_db"] == -40.0 and "overlap" not in ov3.get("_mix", {})
     reasons = {x["code"] for x in skipped}
-    assert {"intro_vocal_bleed", "energy_drop"} <= reasons
+    assert {"intro_vocal_bleed", "energy_drop", "join_energy_drop"} <= reasons
     assert all(isinstance(a["key"], list) for a in applied + skipped)
     ov2, _, _ = apply_actions(ov, _acts(FINDINGS[:2]), _crit(5, FINDINGS), REPORT)
     assert ov2["B"]["nudge_ms"] == 20.0 and ov2["B"]["trim_db"] == 3.2 and ov["B"]["nudge_ms"] == 10.0
@@ -314,6 +298,21 @@ def test_revise_loop_stops_on_pass(tmp_path):
 
 
 # --------------------------------------------------------------------- key rule
+def test_songs_tuned_apart_rub_in_the_same_key():
+    from djai.lean.mix import Deck, key_rule
+
+    def deck(cents, key="8A"):
+        return Deck("x", np.zeros((1, 2)), np.zeros((1, 2)), [0], 120.0, 4, info={"camelot": key, "tuning_cents": cents})
+    apart = key_rule(deck(0.0), deck(38.0))
+    assert apart["apply"] and not apart["hard"]
+    assert (apart["distance"], apart["camelot_distance"], apart["tuning_gap_cents"]) == (3, 0, 38.0)
+    assert not key_rule(deck(38.0), deck(36.0))["apply"]                  # both off by the same: they fit each other
+    assert not key_rule(deck(0.0), deck(19.0))["apply"]
+    assert key_rule(deck(48.0), deck(-49.0))["tuning_gap_cents"] == 3.0   # a semitone's two edges are neighbours
+    assert key_rule(deck(0.0, "2B"), deck(38.0))["distance"] == 7         # a wider clash of keys keeps its own distance
+    assert key_rule(deck(None), deck(38.0))["tuning_gap_cents"] is None
+
+
 def test_key_rule_decision():
     from djai.lean.mix import Deck, key_rule
 
@@ -366,22 +365,6 @@ def test_render_takes_intro_harmony_out_on_a_key_clash(tmp_path):
     assert ratio_db < kr["other_db"] + boost + 1.0 and ratio_db < -9.0
     a_out = a.info["key_rule_outgoing_mid_db"]
     assert a_out == -4.0
-
-
-def test_carry_drums_beat_by_beat_follows_target_beats():
-    bar = 2 * RATE
-    drums = _clicks(8 * bar, RATE // 2, 0)
-    out = np.zeros((6 * bar, 2), np.float32)
-    J = 3 * bar
-    src = [2 * bar + q * (RATE // 2) for q in range(5)]
-    dst = [0, 22100, 44300, 66400, 88400]                  # target bar 0.2 % longer, uneven
-    info = carry_drums(out, drums, J, (src[0], src[-1]), bar, RATE, gain_db=0.0, bars=1,
-                       src_beats=src, dst_beats=dst)
-    assert info["applied"]
-    for q in range(1, 3):                                  # hits land on the target beats
-        seg = np.abs(out[J + dst[q] - 50:J + dst[q] + 300]).max(axis=1)
-        assert int(np.argmax(seg)) - 50 in range(0, 200)
-    assert np.all(out[J + dst[-1]:] == 0)
 
 
 def test_worse_round_retries_the_change_that_fixed_its_finding(tmp_path):
@@ -487,13 +470,6 @@ def test_six_beat_bar_never_in_an_intro_loop():
     assert not (d["bar"] <= 13 < d["bar"] + 4)
 
 
-def test_six_beat_bar_beat_indices_in_djedit():
-    from djai.lean.djedit import _bar_beat_idx
-    g = _grid_with_six_beat_bar(odd_bar=5)
-    assert list(_bar_beat_idx(g, 5)) == list(range(20, 26))
-    assert list(_bar_beat_idx(g, 6)) == list(range(26, 30))      # after the shift, not 24..28
-
-
 @pytest.mark.slow
 def test_mix_warps_a_six_beat_bar_as_six_beats(tmp_path):
     """Outgoing deck ramps tempo across a 6-beat bar: the output bar is 6 beats long
@@ -573,9 +549,9 @@ def test_cli_set_passes_shape_options_and_revise(tmp_path, monkeypatch):
         return {"order": [p["id"] for p in profiles][::-1]}
     monkeypatch.setattr(setplan, "plan_order", plan_order)
     monkeypatch.setattr(rl, "revise_render", lambda a: seen.setdefault("rev", (a.revise, [s.stem for s in a.songs])))
-    songs = [tmp_path / f"{n}.mp3" for n in ("a", "b", "c")]
+    songs = [tmp_path / f"{n}.mp3" for n in ("01", "02", "03")]
     cli.main(["set", *map(str, songs), "--work", str(tmp_path / "tracks"), "--out", str(tmp_path / "o"),
               "--shape", "peak_end", "--cooldown", "2", "--max-running-drop", "0.1", "--revise", "1"])
     assert seen["plan"]["energy_shape"] == "peak_end" and seen["plan"]["cooldown"] == 2
     assert seen["plan"]["max_running_drop"] == 0.1
-    assert seen["rev"] == (1, ["c", "b", "a"])
+    assert seen["rev"] == (1, ["03", "02", "01"])

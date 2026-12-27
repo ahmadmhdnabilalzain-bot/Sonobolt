@@ -1,0 +1,362 @@
+# The voice in intros and mixes. Format: djai/lean/knowledge/__init__.py
+
+[[entry]]
+id = "vocals.thin-before-the-voice"
+stages = ["intro", "effects"]
+symptoms = ["voice_sudden", "energy_drop"]
+when = "The voice arrives over a full backing with nothing that announces it."
+unless = "The bar before is already sparse, or the song itself drives straight into the line. A hole under our own added beat can read as a fault."
+do = "Take one or two parts out in the last beats before the line and bring them back with or just after the first word. Start with the smallest drop; full silence is the strongest form and suits a section change, for a second or two at most."
+because = "A part that leaves tells the ear something is coming, and the first word is heard clearly."
+listen_for = "Does the first word land as an arrival? If the floor seems to stop, too much was taken out."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/mix-rescue-strong-arrangements and https://www.izotope.com/en/learn/vocal-production-tips-6-ways-to-create-magic-vocal-moments"
+
+[[entry]]
+id = "vocals.fill-into-the-voice"
+stages = ["intro", "effects"]
+symptoms = ["voice_sudden", "dull"]
+when = "The last bar before the voice sounds like every other bar."
+unless = "The song has its own lead-in there, or the singer's pickup already fills the bar; a busy fill then covers the words."
+do = "Put a short drum fill in that bar and clear it before the pickup. Prefer a fill that fits the song's own kit and feel."
+because = "A fill is the usual sign that a new section starts."
+listen_for = "The first word is still clear and the fill ends on the count, not over the line."
+basis = "practice"
+source = "https://www.musicradar.com/how-to/6-essential-build-up-edit-and-fill-tricks"
+
+[[entry]]
+id = "vocals.reverse-reverb-lead-in"
+stages = ["intro", "effects"]
+symptoms = ["voice_sudden"]
+when = "A gap stands before the first word and the voice should grow into it."
+unless = "Drums or other parts fill that gap (the swell is not heard), the word comes from a poor stem (the swell magnifies its artefacts), or the effect was already used in this set. A preset gated 'reverse' is a different sound."
+do = "Make the swell from the first word itself: reverse it, add a full-wet reverb, reverse the reverb and set its peak on the word's start. Begin with a medium room near 1.5 s decay; long tails build too slowly. Filter and fade it in."
+because = "The swell is made of the coming word, so it prepares that voice and not some other sound."
+listen_for = "It should rise into the word with no gap and no double start, and nobody should name it as an effect on a second listen."
+basis = "practice"
+source = "https://musicradar.com/how-to/reverse-reverb and https://www.soundonsound.com/techniques/creating-reverse-reverb"
+
+[[entry]]
+id = "vocals.pickup-and-breath-stay"
+stages = ["intro", "mix"]
+symptoms = ["cut_phrase", "voice_sudden", "intro_end", "switch_on_bar"]
+when = "The singer breathes or starts the line before the counted downbeat."
+unless = "The sound before the word is noise or the end of the previous line, not this line's breath or first syllable."
+do = "Cut before the breath, not at the downbeat. Keep effect tails, gates and level dips off the pickup; if the breath is loud, turn it down instead of removing it."
+because = "A first word without its attack or breath sounds pasted in."
+listen_for = "Solo the entry: the first consonant is whole. In context the line should start as a person starts it."
+basis = "judgement"
+source = "docs/PRODUCTION-KNOWLEDGE.md"
+
+[[entry]]
+id = "vocals.early-is-normal"
+stages = ["intro", "mix", "analysis"]
+symptoms = ["phrase_out_of_step", "cut_phrase", "beat_one", "intro_end"]
+when = "A voice onset falls a little before a strong beat, mostly beat 1 or 3."
+unless = "Rap, which sat later in the same study. The study covers duple-meter popular songs, mostly Western; it says nothing about how far ahead a given singer goes."
+do = "Treat the onset as belonging to the coming beat. Do not move the grid, the loop or the cut to the onset."
+because = "Across 88,357 separated vocal tracks singers tended to arrive ahead of the beat."
+listen_for = "Count along: the stressed syllable, not the first sound, should meet the beat."
+basis = "measured"
+source = "https://reference-global.com/article/10.5334/tismir.278"
+
+[[entry]]
+id = "vocals.second-half-onset-is-pickup"
+stages = ["intro", "mix"]
+symptoms = ["phrase_out_of_step", "cut_phrase", "switch_on_bar"]
+when = "The first sung sound of a song starts in the second half of a bar."
+unless = "The stressed words really do fall in that bar and the song's phrase starts there; check the lyric and the drums."
+do = "Count the next bar as the start of the line and let the pickup sound over the last intro bar."
+because = "Counting the pickup as bar 1 puts every later phrase one bar early."
+listen_for = "The intro's eighth bar ends and the line's strong word falls on the next 1."
+basis = "owner"
+source = "DJAI-054"
+
+[[entry]]
+id = "vocals.indian-late-start"
+stages = ["mix", "intro", "analysis"]
+symptoms = ["off_beat", "phrase_out_of_step", "cut_phrase"]
+when = "Hindustani-style singing: the line starts after the cycle's first beat and is squeezed or stretched to meet the next one."
+unless = "Film and pop songs built on a fixed drum loop may not do this. The measurement is small: two performances of one classical composition."
+do = "Do not correct or quantise the voice. Cut and hand over where the line resolves, using the drums for the grid."
+because = "Lateness early in the cycle is expression; the same singers were far closer near the cycle's main points."
+listen_for = "If a 'fix' makes the singer sound mechanical, or a loop repeats a late start, undo it."
+basis = "measured"
+source = "https://arxiv.org/html/2503.21142v1"
+
+[[entry]]
+id = "vocals.lead-phrase-lands-on-one"
+stages = ["intro", "mix", "analysis"]
+symptoms = ["phrase_out_of_step", "cut_phrase"]
+when = "Indian music where a phrase builds through the end of a cycle and arrives on its first beat (sam)."
+unless = "A mukhda in the song-form sense is simply the opening line and may sit elsewhere. Definitions differ between schools."
+do = "Keep the whole run-up together with the beat it lands on. A loop or cut that starts at the bar line must not strip the run-up from its arrival."
+because = "The run-up and the arrival are one phrase, even across the bar line."
+listen_for = "Every run-up you hear resolves; none ends in the air."
+basis = "practice"
+source = "https://digitabla.com/reference/compositional-forms/mukhra-mohra/ and https://www.swarganga.org/glossary/46/Mukhda"
+
+[[entry]]
+id = "vocals.free-voice-has-no-grid"
+stages = ["intro", "mix", "analysis"]
+symptoms = ["off_beat", "phrase_out_of_step", "loop_obvious"]
+when = "An Arabic passage of free singing (layali or a mawwal opening): no pulse to count."
+unless = "Percussion keeps a steady beat under the voice; then the beat gives the grid and the voice floats over it."
+do = "Do not loop it, cut it on a grid or lay a beat on it. Start the intro from the metred part, or keep the free passage whole."
+because = "Layali is unmetered improvisation, so any bar line put on it is invented."
+listen_for = "Tap along: if the pulse cannot be held for two bars, the grid there is not real."
+basis = "judgement"
+source = "https://en.wikipedia.org/wiki/Layali"
+
+[[entry]]
+id = "vocals.stretched-line-moves-the-cut"
+stages = ["mix", "intro"]
+symptoms = ["cut_phrase", "phrase_out_of_step"]
+when = "Arabic, Khaleeji, Indian or any melismatic singing where a held or ornamented word runs past the bar line."
+unless = "The overrun is only a faint reverb tail, which can be faded."
+do = "Set the exit by the end of the voice, not by the bar line: let the word finish, or choose a later phrase line. If the incoming line needs that spot, move the whole handover, not the word."
+because = "A cut word or ornament is heard at once; a handover one phrase later is not. No study of Gulf or Arabic vocal timing was found: this is reasoning."
+listen_for = "The last syllable and its ornament end on their own."
+basis = "judgement"
+source = "docs/TRANSITION-STUDY.md"
+
+[[entry]]
+id = "vocals.cut-in-the-gaps"
+stages = ["mix", "effects", "intro"]
+symptoms = ["cut_phrase", "clicks", "loop_seam"]
+when = "An edit, loop point or chop has to fall inside a vocal part."
+unless = ""
+do = "Pick the point in this order: silence between phrases; the tiny gap before p, t, k or ch; inside a breath or an s or sh; only then inside a held vowel. A few ms of crossfade in gaps; about 30 to 100 ms where a join inside a breath changes tone suddenly."
+because = "Silence and noise hide a join; a changing pitch or a vowel turning into another does not."
+listen_for = "No click, no half consonant, no vowel that jumps."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/vocal-comping-editing"
+
+[[entry]]
+id = "vocals.cut-in-a-held-note"
+stages = ["mix", "effects"]
+symptoms = ["loop_seam", "clicks", "cut_phrase", "key_clash"]
+when = "A join has to sit in a sustained vowel, m or n."
+unless = "The pitch or vibrato differs on the two sides: no crossfade hides that, so cut elsewhere."
+do = "Line up the wave cycles and use an equal-gain crossfade of one or two cycles. Do not join where one vowel turns into the next."
+because = "An equal-power fade adds a bump on matching waves."
+listen_for = "The note holds level and steady through the join."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/vocal-comping-editing"
+
+[[entry]]
+id = "vocals.join-under-a-hit"
+stages = ["mix", "effects"]
+symptoms = ["loop_seam", "clicks"]
+when = "No clean gap exists near the wanted join."
+unless = "The voice is exposed with no drums under it."
+do = "Move the join onto a loud kick or snare."
+because = "A strong transient masks a small edit."
+listen_for = "Listen at the join with and without the drums muted; with them it should vanish."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/vocal-comping-editing"
+
+[[entry]]
+id = "vocals.never-two-voices"
+stages = ["mix"]
+symptoms = ["too_full", "cut_phrase"]
+when = "A handover where both songs could sing at once, including ad-libs and effect tails."
+unless = "A deliberate, planned answer or mashup that the listener approves. Other DJs accept short melodic overlaps (see two-voices-when); here the owner's rule leads."
+do = "Let only one voice be heard at any moment: play the incoming instrumental under the outgoing line, or cut one stem."
+because = "Two voices fight for the same attention and words."
+listen_for = "Can every word be followed through the change?"
+basis = "owner"
+source = "DJAI-004"
+
+[[entry]]
+id = "vocals.let-the-line-finish"
+stages = ["mix"]
+symptoms = ["cut_phrase", "too_full", "switch_timing"]
+when = "The outgoing singer is mid-line where the change is planned."
+unless = "A hard chop is itself the chosen effect, lands on the beat and takes a whole word."
+do = "Finish the outgoing phrase, then bring the new voice in at the start of one of its phrases, never mid-sentence. Alternate: one song's singing over the other's instrumental stretch."
+because = "Voices that take turns by phrase read as one arrangement."
+listen_for = "No half sentence on either side."
+basis = "practice"
+source = "https://www.mixgraph.io/learn/vocal-mixing-guide"
+
+[[entry]]
+id = "vocals.two-voices-when"
+stages = ["mix"]
+symptoms = ["too_full", "key_clash"]
+when = "A short overlap of two voices is being considered."
+unless = "Rap or speech on either side, clashing keys, or a standing rule of one voice at a time, which wins."
+do = "Only short (4 to 8 bars at the outside, not 32), only melodic singing in compatible keys, or small repeated vocal chops against a full line; cut the voice range of the one behind."
+because = "Sung notes in key can blend for a moment; spoken and rapped words cannot."
+listen_for = "One voice is clearly in front throughout."
+basis = "practice"
+source = "https://www.mixgraph.io/learn/vocal-mixing-guide"
+
+[[entry]]
+id = "vocals.same-language-masks-more"
+stages = ["mix"]
+symptoms = ["too_full", "muddy"]
+when = "Two voices, or a voice and a shout, sound together in the same language."
+unless = "Measured on spoken sentences against two-voice babble, English and Dutch, not on singing."
+do = "Judge such an overlap more strictly: shorten it, lower the rear voice further, or remove it. A different language behind is not free either."
+because = "Listeners followed target speech clearly better when the competing speech was in another language."
+listen_for = "Try to write down the front line's words from one hearing."
+basis = "measured"
+source = "https://pmc.ncbi.nlm.nih.gov/articles/PMC3292614"
+
+[[entry]]
+id = "vocals.singing-up-to-the-seam-is-normal"
+stages = ["mix"]
+symptoms = ["too_empty", "energy_drop"]
+when = "A plan strips the voice for bars before and after a handover to be safe."
+unless = "The study's detector could not tell whether two voices overlapped, so it says nothing for or against overlap."
+do = "Let the outgoing line sing up to the seam and, where possible, let the new song arrive with its voice soon."
+because = "In the measured reference mixes a voice was active at 72 to 97 % of exits and 88 to 94 % of entries."
+listen_for = "No stretch where the mix sounds like it lost its song."
+basis = "measured"
+source = "docs/TRANSITION-STUDY.md"
+
+[[entry]]
+id = "vocals.voice-over-instrumental-fit"
+stages = ["mix"]
+symptoms = ["key_clash", "too_full", "off_beat"]
+when = "One song's voice is laid over another's music."
+unless = "Drum-only bars have no key to clash. Spoken or rap lines bend the key rule more than sung ones."
+do = "Use the same or a compatible key and a tempo within about 5 BPM, take the voice's grid from its full song, and start it at an obvious point of the music. Keep only one melody playing with it."
+because = "Off-key acapellas are heard at once, and a second tune competes with the sung one."
+listen_for = "Hold the longest sung note against the chords; check the line still sits on the beat after 8 bars."
+basis = "practice"
+source = "https://www.digitaldjtips.com/how-to-dj-with-acapellas/ and https://www.musicradar.com/tuition/tech/22-mash-up-tips-33726"
+
+[[entry]]
+id = "vocals.make-room-under-the-voice"
+stages = ["mix", "intro"]
+symptoms = ["too_full", "muddy"]
+when = "The words are hard to follow over a busy instrumental."
+unless = "The bed is already thin, or the clash is rhythm or key, which EQ will not cure."
+do = "Lower the instrumental's middle range a little instead of pushing the voice up; lower or mute the one part that fights it."
+because = "Room in the voice's range costs less than a louder voice."
+listen_for = "Words readable at low volume on a phone speaker, and the groove keeps its weight."
+basis = "practice"
+source = "https://www.mixgraph.io/learn/vocal-mixing-guide and https://www.musicradar.com/tuition/tech/22-essential-arranging-tips-133898"
+
+[[entry]]
+id = "vocals.judge-stems-in-the-mix"
+stages = ["mix", "intro", "effects"]
+symptoms = ["voice_leak", "sounds_artificial"]
+when = "A separated stem has softened attacks, odd voice-like sounds or spill when soloed."
+unless = "The stem will be exposed: an acapella, a drop-out, a long echo or a time stretch all bring the faults forward. Leftover singing in a part that must be voice-free is judged solo too."
+do = "Judge it at normal level inside the finished mix. Change the level only as far as the job needs: warble grows as the balance is pushed. Use the stem where other parts cover it; choose another bar or another separator where they cannot."
+because = "A stem only has to be clean enough for its setting."
+listen_for = "Watery or swimming tone, weak attacks, a ghost of the other part."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/case-study-evolving-world-stem-separation and https://www.soundonsound.com/reviews/acon-digital-remix"
+
+[[entry]]
+id = "vocals.thin-or-watery-stem"
+stages = ["mix", "intro"]
+symptoms = ["sounds_artificial", "too_empty", "voice_leak"]
+when = "A separated part sounds watery or thin where it plays."
+unless = "What must disappear is in the original: adding the original back returns it."
+do = "First try a passage that separates more cleanly. If the part must stay, tuck a little of the untouched mix underneath it, or run a heavier offline separation."
+because = "The original fills the holes the separation cut."
+listen_for = "Body returns without the removed voice becoming audible."
+basis = "practice"
+source = "https://dj.studio/blog/live-stem-separation-latency-artifacts-failsafes"
+
+[[entry]]
+id = "vocals.no-leftover-voice-in-intro"
+stages = ["intro"]
+symptoms = ["voice_leak", "stray_sound", "intro_vocal"]
+when = "The bars in front of verse 1 carry singing, called-out words or a faint remainder of a removed voice."
+unless = "The sound is verse 1 itself or its pickup, which must never lose its voice; check the lyric before removing anything."
+do = "Take out singing that is not verse 1. If a trace stays, use other bars."
+because = "A ghost voice in an instrumental intro is heard as a fault and clashes with the outgoing singer."
+listen_for = "Play the eight bars loud and alone: no syllable, breath or echo of a word."
+basis = "owner"
+source = "DJAI-489 and DJAI-504"
+cases = ["Accepted after a faint leftover voice was removed."]
+
+[[entry]]
+id = "vocals.throw-the-line-end"
+stages = ["mix", "effects"]
+symptoms = ["dull", "effect_unmotivated", "effect_too_loud"]
+when = "A line ends and about two beats or more of space follow it."
+unless = "The next line starts at once, the word is mid-phrase, or the same throw was used at the last change."
+do = "Send only that last word to a tempo-synced delay, between an eighth and a half note by how long the gap is, with repeats that die inside the gap. Lower send for a quiet throw."
+because = "The echo answers the singer in the space instead of washing over the next words."
+listen_for = "The next line's first word is clean; the repeats sit on the beat."
+basis = "practice"
+source = "https://www.puremix.com/blog/chris-lord-alge-delay-throw-vocals"
+
+[[entry]]
+id = "vocals.echo-out-exit"
+stages = ["mix", "effects"]
+symptoms = ["abrupt_change", "cut_phrase", "off_beat"]
+when = "The outgoing song must stop on a word and the next one takes over, above all across a tempo gap."
+unless = "The incoming song opens without a firm beat, so the tail has nothing to hand to."
+do = "Echo the word and cut the source at its end. A one-beat echo with long decay: let about four repeats sound, then start the new song on the 1. Time the echo to the incoming tempo when the tempos differ. The word may sit off the beat if the entry is on it."
+because = "The tail covers the stop and counts the floor into the new song."
+listen_for = "The repeats agree with the new drums; the gap is not so long that the floor stands still."
+basis = "practice"
+source = "https://www.digitaldjtips.com/echo-out-any-bpm/"
+
+[[entry]]
+id = "vocals.keep-repeats-behind"
+stages = ["mix", "effects"]
+symptoms = ["effect_too_loud", "muddy", "harsh"]
+when = "Echoes compete with the dry voice or pile up in the low mids."
+unless = ""
+do = "Low-pass the repeats, in the feedback loop so each gets darker, high-pass them too, and set the send until clearly heard, then a little less."
+because = "Darker, leaner repeats sit behind the voice."
+listen_for = "You can tell the original from its copies."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/six-practical-uses-delay"
+
+[[entry]]
+id = "vocals.tail-before-next-voice"
+stages = ["mix", "effects", "intro"]
+symptoms = ["too_full", "voice_leak", "effect_too_loud"]
+when = "An echo or reverb of one voice would still sound when another voice starts, pickup included."
+unless = "A blend of the two is the planned feature and is approved."
+do = "Count the tail as singing: end or duck it before the next pickup."
+because = "The tail carries words, so it breaks one-voice-at-a-time as the dry voice would."
+listen_for = "Listen at the next singer's first breath: nothing of the old voice."
+basis = "judgement"
+source = "docs/PRODUCTION-KNOWLEDGE.md"
+
+[[entry]]
+id = "vocals.word-link"
+stages = ["mix"]
+symptoms = ["abrupt_change", "dull"]
+when = "The outgoing line and the incoming song share a word or phrase."
+unless = "The word is buried or mumbled, the link needs a mid-line cut, the listeners will not know the language, or a link was just used. A rhyme is a weaker tie than the same word; rate it on how it sounds."
+do = "End the old song on that word and start the new one from its own saying of it, on its own place in the beat."
+because = "The shared word gives a sudden change a reason the listener hears."
+listen_for = "The word sounds once, whole and in time; the link is noticed without explaining."
+basis = "practice"
+source = "https://news.djcity.com/how-to-incorporate-word-play-into-live-mixes"
+
+[[entry]]
+id = "vocals.call-and-answer"
+stages = ["mix", "effects"]
+symptoms = ["too_full", "dull"]
+when = "A short vocal from one song could answer a line of the other."
+unless = "The answer overlaps the call, clashes in key or changes what the line means in a way that could offend."
+do = "Put the answer in the gap after the call, short, lower or in another register, and repeat the pattern no more than it stays fresh."
+because = "An answer in the space reads as a conversation; on top of the line it is a clash."
+listen_for = "Both lines are whole and the answer is on the beat."
+basis = "judgement"
+source = "https://www.izotope.com/en/learn/vocal-production-tips-6-ways-to-create-magic-vocal-moments"
+
+[[entry]]
+id = "vocals.shouts-and-ad-libs"
+stages = ["intro", "mix", "effects"]
+symptoms = ["stray_sound", "intro_vocal", "voice_sudden", "effect_unmotivated"]
+when = "A shout, chant or ad-lib sits near a transition or in intro bars."
+unless = "It is the song's signature call, heard in its own place, and it does not meet another voice."
+do = "Treat it as a voice: it counts for one-voice-at-a-time and does not mark verse 1. Keep a signature one when it lands on the count; drop stray ones. Add no shout of our own without a reason in the music."
+because = "Ad-libs can identify an artist, but a loose one before the verse is heard as the singer arriving early or as noise."
+listen_for = "Does the listener take it for the start of the verse, or for a mistake?"
+basis = "judgement"
+source = "DJAI-489"

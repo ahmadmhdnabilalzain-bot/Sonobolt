@@ -10,14 +10,14 @@ import numpy as np
 from scipy.signal import correlate
 
 from . import SAMPLE_RATE, structure, upgrade
-from .analysis import source_quality, spectrum
+from .analysis import source_quality, spectrum, tempo_level
 from .analysis.preflight import preflight
 from .audio_io import load, save_wav, write_json
 from .ears.stemcheck import stem_check_record
 from .filehash import sha256_file
 from .grid import Grid, build_grid, estimate_beats, resolve_half_bar_phase
 from .lyrics import bar_tokens, transcribe
-from .sections import bar_features, find_choruses, first_vocal_bar, refine_boundaries
+from .sections import NO_VOCAL_ENTRY, bar_features, first_vocal_bar, mix_points
 
 STEMS = ("drums", "bass", "other", "vocals")
 LOSSLESS_SUFFIXES = (".wav", ".flac", ".aif", ".aiff")      # containers that can hold a lossless master
@@ -220,6 +220,21 @@ def _levels(mix, rate) -> dict:
         return {"error": f"{type(exc).__name__}: {exc}"}
 
 
+def choose_tempo_level(raw: dict, mix: np.ndarray, rate: int) -> dict:
+    """``raw`` (the tracker's ``beats.json``) at the pulse level ``tempo_level.choose`` takes for the beat, with its
+    answer under ``tempo_level``. When the beats are thinned, the tracker's own stay under ``tracked``."""
+    from .one_tempo import onset_envelope      # deferred: one_tempo pulls in soxr and the sparse solvers
+    env, t = onset_envelope(mix, rate)
+    t0, step = (float(t[0]), float(t[1] - t[0])) if len(t) > 1 else (0.0, 1.0)
+    level = tempo_level.choose(raw["beats"], raw["downbeats"], env, t0, step)
+    out = {**raw, "beats": level.beats.tolist(), "downbeats": level.downbeats.tolist(),
+           "tempo_level": {"factor": level.factor, "certainty": level.certainty,
+                           "levels": [round(float(v), 3) for v in level.levels], "min_bar_s": level.min_bar_s}}
+    if level.factor != 1.0:
+        out["tracked"] = {"beats": raw["beats"], "downbeats": raw["downbeats"]}
+    return out
+
+
 def analyze(path: str | Path, work: str | Path, *, asr_model: str = "large-v3-turbo",
             language: str | None = None, force: bool = False,
             mvsep_dir: str | Path | None = None, given_stems: dict[str, Path] | None = None) -> dict:
@@ -264,8 +279,11 @@ def analyze(path: str | Path, work: str | Path, *, asr_model: str = "large-v3-tu
         hot = getattr(estimate_beats, "last_hot_start", None)
         if hot:
             raw["hot_start"] = hot
+    if "tempo_level" not in raw:            # new beats, or a cache from before the level was chosen
+        raw = choose_tempo_level(raw, mix, rate)
         write_json(beats_path, raw)
-    grid = build_grid(np.array(raw["beats"]), np.array(raw["downbeats"]), duration)
+    grid = build_grid(np.array(raw["beats"]), np.array(raw["downbeats"]), duration,
+                      min_bar_s=raw["tempo_level"]["min_bar_s"])
     grid, snap = snap_grid_to_drums(grid, stems["drums"], SAMPLE_RATE)
 
     asr_path = work / ("asr.json" if stem_info.get("provider") != "MVSEP" else "asr_mvsep.json")
@@ -283,9 +301,15 @@ def analyze(path: str | Path, work: str | Path, *, asr_model: str = "large-v3-tu
     harmonic = stems["vocals"] + stems["other"] + stems["bass"]
     feat = bar_features(mix, harmonic, stems["vocals"], grid, rate)
     tokens = bar_tokens(asr["words"], grid.bars, vocal_active=feat["vocal_active"])
-    cue = first_vocal_bar(feat, tokens)
-    cue, entry = refine_entry(stems["vocals"], grid, cue, SAMPLE_RATE)
-    chorus = refine_boundaries(find_choruses(feat, tokens), feat, tokens, phrase_anchor=cue)
+    try:
+        sung = first_vocal_bar(feat, tokens)
+    except ValueError:                      # nobody sings: an instrumental, not a failure
+        sung = None
+        cue, entry = 0, {"note": NO_VOCAL_ENTRY}
+    else:
+        sung, entry = refine_entry(stems["vocals"], grid, sung, SAMPLE_RATE)
+        cue = sung
+    chorus = mix_points(feat, tokens, sung)
     record = {
         "source": {"path": str(path), "sha256": sha256_file(path), "frames": len(mix),
                    "sample_rate": rate, "duration_s": duration},
@@ -294,6 +318,7 @@ def analyze(path: str | Path, work: str | Path, *, asr_model: str = "large-v3-tu
         "levels": _levels(mix, rate),
         "grid": grid.to_json(),
         "grid_drum_snap": snap,
+        "tempo_level": raw["tempo_level"],
         "preflight": pre,
         "source_quality": _source_quality(mix, rate, path),
         "lyrics": {"model": asr["model"], "language": asr["language"],

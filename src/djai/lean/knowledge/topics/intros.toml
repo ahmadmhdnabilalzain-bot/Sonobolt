@@ -1,0 +1,75 @@
+# What makes eight bars in front of a song a DJ intro. Format: djai/lean/knowledge/__init__.py
+
+[[entry]]
+id = "intros.same-sound-world"
+stages = ["intro"]
+symptoms = ["abrupt_change", "energy_drop", "intro_steady"]
+when = "The intro's material (instruments, feel, tempo character) is not what the song plays when the voice enters."
+unless = "The song itself makes that contrast in the bars right before the voice and it is a known moment of the song."
+do = "Take the intro from the groove the verse is sung over, or from a part with the same instruments. Prefer that over an opening that belongs to a film, a skit or an orchestra."
+because = "A DJ lays the intro over another record to set up this song. If the sound world changes at the voice, the intro set up a different song."
+listen_for = "Does bar 9 sound like the next bar of bars 1 to 8? The drums must carry through the switch."
+basis = "judgement"
+source = "DJAI-511"
+cases = ["Rejected: orchestral opening for four bars, then percussion with a riff borrowed from much later, then voice over percussion alone. It passed every file check."]
+
+[[entry]]
+id = "intros.drum-break-is-not-a-hole"
+stages = ["intro"]
+symptoms = ["stray_sound", "intro_gaps", "too_empty"]
+when = "Bars of the song hold drums alone, and the verse that follows is also sung over drums."
+unless = "Nothing at all plays there, or the drums stop as well."
+do = "Leave the bars as drums. Do not fill them with music from another part of the song."
+because = "The bare drums are the arrangement. A riff laid over them stops dead when the voice enters, and that is heard as a mistake."
+listen_for = "A melody that disappears exactly at the switch."
+basis = "judgement"
+source = "DJAI-511"
+
+[[entry]]
+id = "intros.own-phrase-line"
+stages = ["intro"]
+symptoms = ["phrase_out_of_step", "cut_phrase", "loop_obvious", "intro_phrase"]
+when = "The voice starts over the last bar of the opening's phrase, so the first sung line crosses the bar line."
+unless = "The phrases really start with the voice."
+do = "Keep that last bar as the song has it and count the eight bars back from the phrase line, not from the voice."
+because = "Cutting the bar moves every phrase one bar early. The song's own lift then lands in the wrong place."
+listen_for = "Count 1-2-3-4 from bar 1: the change in the drums or chords must fall on 5 and on 9."
+basis = "owner"
+source = "DJAI-508"
+cases = ["Rejected with the bar cut off: 'something is off'. Accepted with the bar kept."]
+
+[[entry]]
+id = "intros.keep-the-music"
+stages = ["intro"]
+symptoms = ["too_empty", "dull"]
+when = "Choosing between an intro of beat alone and one with the song's own music."
+unless = "The verse itself is sung over the beat alone, or the music carries a voice that cannot be taken out."
+do = "Keep the song's music in the intro, lowered where it is too full."
+because = "The crowd recognises the song by its music. A bare beat could belong to any song."
+listen_for = "Is the song recognisable before the voice?"
+basis = "owner"
+source = "DJAI-486"
+
+[[entry]]
+id = "intros.melody-leaves-room"
+stages = ["intro"]
+symptoms = ["too_full"]
+when = "The intro's melody is so full that another record cannot be laid over it."
+unless = "The intro is quiet or thin already; thinning then makes it weaker than the song."
+do = "Lower the melody band by band, where it is fullest and sharpest. Never remove it."
+because = "Two full melodies at once mask each other; a thinner one still names the song."
+listen_for = "The tune stays recognisable and the drums and bass keep their weight."
+basis = "owner"
+source = "DJAI-505"
+
+[[entry]]
+id = "intros.eight-bars-then-voice"
+stages = ["intro"]
+symptoms = ["too_long", "voice_sudden", "instrumental_start"]
+when = "The song has a long instrumental start of its own."
+unless = ""
+do = "Replace it with one clean eight-bar intro that runs into verse 1. Verse 1 is never skipped."
+because = "A DJ needs a known count to the voice. Forty seconds of music alone loses the floor."
+listen_for = "Eight counted bars, a small preparation in bar 8, then the voice on time."
+basis = "owner"
+source = "DJAI-477 to DJAI-489"

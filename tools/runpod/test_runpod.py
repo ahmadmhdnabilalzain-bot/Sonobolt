@@ -41,7 +41,7 @@ STEMS_ORDER = ["stems-finetune-smoke", "listen-render", "eval-scoreboard", "eval
 
 
 OWN3 = {"own3-baseline", "own3-surgery", "own3-train", "own3-eval"}          # tools/runpod/own3; tests at the end of this file
-NOT_STEMS = {"alm-ear-test", "runpod-smoke", "stems-batch"} | OWN3          # jobs outside tools/stemtrain (alm-ear-test DJAI-310; its own test below)
+NOT_STEMS = {"alm-ear-test", "runpod-smoke", "stems-batch", "groove-batch"} | OWN3          # jobs outside tools/stemtrain (alm-ear-test DJAI-310; its own test below)
 
 
 def test_every_committed_job_is_valid_and_costed_within_the_cap():
@@ -1283,3 +1283,47 @@ def test_batch_json_is_in_the_log_digest(tmp_path):
     (tmp_path / "batch" / "batch.json").write_text('{"per_song": [{"order": 1, "wall_s": 232.1}], "remaining": []}')
     out = R.digest(tmp_path)
     assert "batch.json" in out and "232.1" in out
+
+
+# ------------------------------------------------------------------ groove-batch (DJAI-518): stems and groove intros in one run
+def test_groove_batch_job_is_bounded_and_returns_only_number_named_files_to_a_private_draft_release():
+    jobs, b = R.load("jobs.json"), R.load("budget.json")
+    j = R.validate_job("groove-batch", jobs)
+    assert j["entry"] == "tools/stemtrain/jobs/groove-batch.sh" and {"src/djai/lean", "tools/stemtrain"} <= set(j["ship"])
+    assert j["versions"] == ["cascade"] and j["takes_songs"] is True and j["inputs_required"] is True
+    assert j["max_price_per_hr"] <= 0.80 and j["dispatch_max_usd"] <= b["per_run_cap_usd"]
+    assert (j["max_price_per_hr"] + R.disk_usd_per_hr(j["disk_gb"])) * j["max_hours"] <= j["dispatch_max_usd"]
+    assert j["image"].endswith("ubuntu2404")          # Rubber Band 3 (one_tempo calls `rubberband -3`)
+    assert j["inputs"]["release"] == "djai-private-intro-test-inputs" and {"intro-inputs.json", "*.mp3", "*.zip"} <= set(j["inputs"]["patterns"])
+    assert j["listen_release_prefix"] == "djai-private-groove-batch" and not j.get("weights_release")
+    assert R.listen_tag(R.with_version(j, "cascade"), "20261227") == "djai-private-groove-batch-cascade-20261227"
+    # every delivered name goes to the private release, never the public artifact (the MP3 and report name the song)
+    for name in ("07-stems.zip", "07-intro.mp3", "07-qa.json", "07-build.log", "batch.json"):
+        assert any(fnmatch_any(name, [g]) for g in j["listen_globs"]), name
+    for name in ("entry.log", "batch.log", "models.json", "status.json", "steps.jsonl"):
+        assert not fnmatch_any(name, j["listen_globs"]), name
+
+
+def test_groove_batch_pod_mode_installs_fetches_the_models_first_and_passes_songs_and_deadline():
+    root = Path(R.HERE).parent.parent
+    assert "pod_entry.sh groove" in (root / "tools/stemtrain/jobs/groove-batch.sh").read_text()
+    pod = (root / "tools/stemtrain/pod_entry.sh").read_text()
+    body = pod.split("groove() {", 1)[1].split("\n}\n", 1)[0]
+    steps = ["need install ", "need groove_deps ", "need weights ", "need models ", "need batch "]
+    assert [body.index(s) for s in steps] == sorted(body.index(s) for s in steps)
+    for needle in ('--songs "${JOB_SONGS:-all}"', '"$OUT/batch" "$W/groove"', "--deadline", "${REHEARSE:+--rehearse}", "HF_HUB_OFFLINE=1"):
+        assert needle in body, needle
+    assert "rubberband-cli" in pod and "groove) groove ;;" in pod
+
+
+def test_a_job_may_ask_for_more_cpu_and_ram_within_bounds(paid_env, tmp_path):
+    for change in ({"min_vcpu": 64}, {"min_ram_gb": 4}):
+        with pytest.raises(R.Refused):
+            R.validate_job("smoke", {"jobs": {"smoke": {**JOB, **change}}})
+    sent = []
+    for job in ({**JOB, "name": "smoke"}, {**JOB, "name": "smoke", "min_vcpu": 8, "min_ram_gb": 32}):
+        api = FakeApi()
+        api.address = lambda pid, s: None
+        api.create = lambda body: sent.append(body) or {"id": "p", "costPerHr": 0.27}
+        R.run_pod(api, job, ROWS[1], 3600, 0.02, ("k", "pub"), tmp_path)
+    assert [(b["minVCPUPerGPU"], b["minRAMPerGPU"]) for b in sent] == [(4, 16), (8, 32)]

@@ -3,8 +3,10 @@ column maths at each zoom level, export round trip and PNG rendering. They
 establish signal arithmetic, not how the picture looks to a DJ."""
 import numpy as np
 
-from djai.lean.waveform import (BANDS, compute_waveform, decode_level, quantize, render_png,
-                                to_json, write_json)
+import pytest
+
+from djai.lean.waveform import (BANDS, compute_waveform, decode_level, display_bands, quantize, render_png,
+                                render_zooms, split_bands, to_json, write_json)
 
 RATE = 22050
 
@@ -97,3 +99,22 @@ def test_the_playback_lead_is_in_the_record_only_when_known():
     assert lead > 25 and to_json(wf, playback_lead_ms=lead)["playback_lead_ms"] == round(lead, 3)
     assert to_json(wf, playback_lead_ms=0)["playback_lead_ms"] == 0
 
+
+
+def test_display_bands_are_silent_before_the_sound_and_the_split_still_adds_up():
+    x = np.zeros(RATE)
+    x[RATE // 2:] = _tone(60, dur=0.5)
+    for band in display_bands(x, RATE).values():
+        assert not np.any(band[:RATE // 2])
+    assert np.allclose(sum(split_bands(x, RATE).values()), x, atol=1e-6)
+
+
+def test_render_zooms_writes_three_pictures(tmp_path):
+    x = _tone(60, dur=40.0) * (np.arange(int(40 * RATE)) % (RATE // 2) < 2000)
+    beats = np.arange(0, 40, 0.5)
+    out = render_zooms(compute_waveform(x, RATE), tmp_path, beats, beats[::4], bar=2, title="test")
+    assert set(out) == {"song", "bars16", "bar"}
+    for path in out.values():
+        assert path.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n" and path.stat().st_size > 5000
+    with pytest.raises(ValueError):
+        render_zooms(compute_waveform(x, RATE), tmp_path, beats, beats[::4], bar=99)

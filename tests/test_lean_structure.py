@@ -250,3 +250,12 @@ def test_run_track_offline_writes_structure(tmp_path):
     assert out["version"] == 1 and out["source"] in ("asr_only", "fallback_analysis")
     for key in ("sections", "verse1", "choruses", "mix_chorus", "warnings"):
         assert key in out
+
+
+def test_a_section_ending_on_a_line_without_a_reference_place_is_not_tagged():
+    from djai.lean.structure.build import _tag_reference_lines
+
+    lines = [{"onset": 1.0, "ref_index": 0}, {"onset": 2.0}]
+    sections = [{"lines": [0, 1]}, {"lines": [0, 0]}]
+    _tag_reference_lines(sections, lines)
+    assert "ref_lines" not in sections[0] and sections[1]["ref_lines"] == [0, 0]

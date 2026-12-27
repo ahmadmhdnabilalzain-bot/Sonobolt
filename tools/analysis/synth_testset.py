@@ -30,7 +30,6 @@ import math
 import re
 import shutil
 import subprocess
-import sys
 from concurrent.futures import ProcessPoolExecutor
 from io import BytesIO
 from pathlib import Path
@@ -350,7 +349,6 @@ def plan_track(recipe: dict, rules: dict, opts: dict) -> dict:
         mean_bpm = 0.5 * (bpm0 + ramp_to)
     sections = plan_sections(rng, kind, mean_bpm, dmin, dmax, group == "modulating", ci)
     total_bars = sum(n for _, n in sections)
-    total_beats = total_bars * 4
     # Tempo.
     if group == "ramp":
         tempo = {"kind": "ramp", "from": bpm0, "to": ramp_to}
@@ -646,6 +644,35 @@ def limiter(x, ceiling_db=-1.0, lookahead_ms=5.0):
 
 
 # ---------------------------------------------------------------------------------------------- render
+def mix_down(arr: dict, sidechain: float, rng) -> np.ndarray:
+    """The realism layer: buses (name -> (2, n), the eight of render_track) to the finished mix. Ducks bass, pad and lead in
+    ``arr`` in place when ``sidechain`` > 0. Also used by synth_hard."""
+    n = arr["kick"].shape[1]
+    if sidechain:
+        env = np.abs(arr["kick"]).max(axis=0)
+        env = uniform_filter1d(env, size=int(0.01 * SR))
+        a = math.exp(-1 / (0.12 * SR))
+        env = signal.lfilter([1 - a], [1, -a], env)
+        duck = 1.0 - sidechain * np.clip(env / max(float(env.max()), 1e-6), 0, 1)
+        for k in ("bass", "pad", "lead"):
+            arr[k] = arr[k] * duck.astype(np.float32)
+    gains = dict(kick=0.9, snare=0.6, hats=0.45, bass=0.7, pad=0.45, lead=0.32, vocal=0.9, fx=0.4)
+    dry = sum(arr[k] * gains[k] for k in arr)
+    send = arr["pad"] * 0.5 + arr["lead"] * 0.4 + arr["vocal"] * 0.35 + arr["snare"] * 0.15 + arr["fx"] * 0.3
+    ir = reverb_ir(rng, float(rng.uniform(1.0, 2.2)), float(rng.uniform(3500, 7000)))
+    wet = np.stack([signal.oaconvolve(send[c].astype(np.float32), ir[c])[:n] for c in range(2)])
+    mix = (dry + wet * 0.5).astype(np.float64)
+    sos = [signal.butter(2, 28, "hp", fs=SR, output="sos")]
+    for kind, f0, lo, hi in (("low", 90, -2, 3), ("peak", 350, -3, 2), ("peak", 3000, -2, 2.5), ("high", 9000, -4, 3)):
+        sos.append(rbj(kind, f0, float(rng.uniform(lo, hi)))[None, :])
+    mix = signal.sosfilt(np.vstack(sos), mix, axis=1)
+    mix += rng.standard_normal(mix.shape) * 10 ** (-72 / 20)                     # room tone
+    rms = math.sqrt(float((mix ** 2).mean())) or 1.0
+    mix = mix * (10 ** (-16 / 20) / rms)
+    mix = limiter(mix, -1.0, 5.0).astype(np.float32)
+    return mix
+
+
 def render_track(plan: dict, tts: bool = True, want_stems: bool = False):
     """Render one planned track. Returns (audio float32 (2, n), truth dict, stems dict or None)."""
     rng = np.random.default_rng([plan["seed"], plan["index"], 2])
@@ -691,7 +718,6 @@ def render_track(plan: dict, tts: bool = True, want_stems: bool = False):
     bpm_mean = total_beats * 60.0 / (end_song - plan["offset_s"])
     lead_rng = np.random.default_rng([plan["seed"], plan["index"], 3])
     lead_midi = 72
-    prev_key = None
 
     for bar in range(total_bars):
         si = bar_sec[bar]
@@ -824,30 +850,8 @@ def render_track(plan: dict, tts: bool = True, want_stems: bool = False):
             last_end = st + len(x) / SR
             wi += 1
 
-    # ----- bus mix with sidechain, reverb sends, EQ, loudness, limiter
     arr = {k: b.arr() for k, b in buses.items()}
-    if style["sidechain"]:
-        env = np.abs(arr["kick"]).max(axis=0)
-        env = uniform_filter1d(env, size=int(0.01 * SR))
-        a = math.exp(-1 / (0.12 * SR))
-        env = signal.lfilter([1 - a], [1, -a], env)
-        duck = 1.0 - style["sidechain"] * np.clip(env / max(float(env.max()), 1e-6), 0, 1)
-        for k in ("bass", "pad", "lead"):
-            arr[k] = arr[k] * duck.astype(np.float32)
-    gains = dict(kick=0.9, snare=0.6, hats=0.45, bass=0.7, pad=0.45, lead=0.32, vocal=0.9, fx=0.4)
-    dry = sum(arr[k] * gains[k] for k in arr)
-    send = arr["pad"] * 0.5 + arr["lead"] * 0.4 + arr["vocal"] * 0.35 + arr["snare"] * 0.15 + arr["fx"] * 0.3
-    ir = reverb_ir(rng, float(rng.uniform(1.0, 2.2)), float(rng.uniform(3500, 7000)))
-    wet = np.stack([signal.oaconvolve(send[c].astype(np.float32), ir[c])[:n] for c in range(2)])
-    mix = (dry + wet * 0.5).astype(np.float64)
-    sos = [signal.butter(2, 28, "hp", fs=SR, output="sos")]
-    for kind, f0, lo, hi in (("low", 90, -2, 3), ("peak", 350, -3, 2), ("peak", 3000, -2, 2.5), ("high", 9000, -4, 3)):
-        sos.append(rbj(kind, f0, float(rng.uniform(lo, hi)))[None, :])
-    mix = signal.sosfilt(np.vstack(sos), mix, axis=1)
-    mix += rng.standard_normal(mix.shape) * 10 ** (-72 / 20)                     # room tone
-    rms = math.sqrt(float((mix ** 2).mean())) or 1.0
-    mix = mix * (10 ** (-16 / 20) / rms)
-    mix = limiter(mix, -1.0, 5.0).astype(np.float32)
+    mix = mix_down(arr, style["sidechain"], rng)
     stems = {k: v for k, v in arr.items()} if want_stems else None
 
     # ----- truth

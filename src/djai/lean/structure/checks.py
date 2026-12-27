@@ -66,6 +66,24 @@ def check_cues(structure: dict, words: list[dict], bars: np.ndarray, bpb: int,
     return out
 
 
+def opening_prechorus_is_verse(sections: list[dict]) -> tuple[list[dict], list[str]]:
+    """The song's first sung block cannot be a pre-chorus: with no verse before chorus 1 it is verse 1. Needs no
+    loudness; ``index`` is renumbered per label."""
+    out, warn = list(sections), []
+    lyr = [i for i, x in enumerate(out) if x["label"] in LYRIC_LABELS]
+    first_ch = next((i for i in lyr if out[i]["label"] == "chorus"), None)
+    if (lyr and out[lyr[0]]["label"] == "prechorus" and first_ch is not None and lyr[0] < first_ch
+            and not any(out[i]["label"] == "verse" for i in lyr if i < first_ch)):
+        i = lyr[0]
+        warn.append(f"prechorus {out[i]['start_bar']} opens the singing (no verse before chorus 1): verse")
+        out[i] = {**out[i], "label": "verse", "qa": {**(out[i].get("qa") or {}), "relabelled_from": "prechorus"}}
+        counters: Counter = Counter()
+        for k, s in enumerate(out):
+            out[k] = {**s, "index": counters[s["label"]]}
+            counters[s["label"]] += 1
+    return out, warn
+
+
 def level_check_sections(sections: list[dict], record: dict) -> tuple[list[dict], list[str]]:
     """Sections must start where the music is (DJAI-065). With the body level =
     median bar mix level (``analysis.json`` bars.mix_db) between the first and the
@@ -124,13 +142,8 @@ def level_check_sections(sections: list[dict], record: dict) -> tuple[list[dict]
             out[i] = {**s, "start_bar": new0, "moved_from": s["start_bar"], "start_rule": "first_audible_bar"}
         if q >= 0.5:
             out[i] = {**out[i], "qa": {**(out[i].get("qa") or {}), "quiet": round(q, 2)}}
-    lyr2 = [i for i, x in enumerate(out) if x["label"] in LYRIC_LABELS]
-    first_ch = next((i for i in lyr2 if out[i]["label"] == "chorus"), None)
-    if (lyr2 and out[lyr2[0]]["label"] == "prechorus" and first_ch is not None and lyr2[0] < first_ch
-            and not any(out[i]["label"] == "verse" for i in lyr2 if i < first_ch)):
-        i = lyr2[0]                                 # the song's first sung block cannot be a pre-chorus
-        warn.append(f"prechorus {out[i]['start_bar']} opens the singing (no verse before chorus 1): verse")
-        out[i] = {**out[i], "label": "verse", "qa": {**(out[i].get("qa") or {}), "relabelled_from": "prechorus"}}
+    out, opened = opening_prechorus_is_verse(out)
+    warn += opened
     merged = []                                     # neighbouring intros / outros join
     for s in out:
         if merged and s["label"] in ("intro", "outro") and merged[-1]["label"] == s["label"]:

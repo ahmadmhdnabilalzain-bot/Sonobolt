@@ -9,8 +9,10 @@ output. Order of evidence per stretch of bars:
    structure came from words; the chroma fallback ``fallback_analysis`` never gives a ``chorus`` here, so a
    track without vocals gets no chorus label.
 2. **Energy**, for the bars lyrics do not label (instrumental stretches, instrumental tracks): per-bar levels
-   of the three waveform bands (``waveform_v2.json``), boundaries from ``phrases.novelty_boundaries`` on the
-   4-bar lattice, and ``phrases.find_drops``: a drop is the low band (bass + kick) returning after >= 2 low-energy
+   of the three waveform bands (``waveform_v2.json``). Boundaries come from ``phrases.boundary_evidence`` (level
+   and rhythm change; harmony and timbre too when the track's audio is at hand, and vocals, bass and drums when
+   stem files are) cut into phrases of at most 16 bars by ``phrases.segment_bars``; drops from
+   ``phrases.find_drops``: a drop is the low band (bass + kick) returning after >= 2 low-energy
    bars with a snare-roll or riser build before it, on a phrase line. Labels ``build`` (rekordbox "Up"),
    ``breakdown`` (rekordbox "Down"), ``drop``, ``intro``, ``outro``.
 3. Otherwise ``instrumental``.
@@ -21,20 +23,23 @@ the first section starts at 0.0 s and the last ends at the file's duration. Ever
 ``lyric_lines`` are ``structure.asr_lines.pseudo_lines`` of our own ASR words (no reference text), with
 ``word_ids`` = positions in the ASR cache's word list.
 
+Every section also carries ``start_beat``/``end_beat`` (downbeat index of its bar lines) and ``uncertain`` (weak
+change at its first bar, a lyric/audio clash, a low score or no rule at all).
+
 Extra fields for cue building later: ``energy`` 1-8 and ``energy_change_db`` (relative to this track), ``lead_in_s`` (N=4 grid bars
 earlier), ``qa.bar_line`` and ``qa.bar_line_cost`` (8-bar line free, 4-bar a little, else a lot; a cross-check, the lattice
 phase comes from the data, never "bar 0 is beat 1"), ``sections_status.track_end_s``. ``check_invariants`` runs at the end
 of the build.
 
-Limits: the three-band waveform cannot tell kick from bass; thresholds are first values, not tuned, and the
-drop rule is checked on synthetic signals only (no labelled EDM drops). A track of <= 2 min often holds one
+Limits: the three-band waveform cannot tell kick from bass; the boundary weights are fitted on synthetic AAM
+songs; the other thresholds are first values, not tuned, and the drop rule is checked on synthetic signals only (no labelled EDM drops). A track of <= 2 min often holds one
 chorus: ``single_chorus_in_view`` marks that and the status becomes ``low_confidence``.
 """
 from __future__ import annotations
 
 import numpy as np
 
-from .. import phrases, waveform
+from .. import audio_io, phrases, waveform
 from ..structure.asr_lines import pseudo_lines
 from .schema import status_block
 
@@ -47,10 +52,14 @@ QUIET_DB = 3.0                          # intro/outro are this far under the bod
 FADE_DB = 4.0                           # a fade at the end of a drop that starts an outro
 LINE_LEAD_S = 0.4                       # a word may start this long before its line's calibrated onset
 
+LAST_BAR_SLACK = 0.05                    # share of a bar that may be missing at the end of a whole last bar
 LEAD_IN_BARS = 4                        # lead_in_s points this many grid bars before a section start (cue lead-in)
 BAR_LINE_COST = {8: 0.0, 4: 0.25, 0: 1.0}   # DJ-tools study: boundary on an 8-bar line free, 4-bar line a little, else a lot
 END_FLOOR_DB = 40.0                     # the track "ends" at the last bar within this of its loudest bar
 
+AUDIO_RATE = 16000                      # decode rate for the boundary features
+STEM_NAMES = ("vocals", "drums", "bass", "other")
+UNSURE_SCORE = 0.45
 CONTENT_FLOOR_DB = -60
 FILL_MIN_PREV_BARS = 2
 
@@ -109,7 +118,8 @@ def _waveform_features(wf: dict, bars: np.ndarray, per_bar: int) -> dict:
     amp = (waveform.decode_level(wf, name) / 255.0) ** (1.0 / float(wf.get("gamma", 0.6))) * float(wf["scale"])
     low, mid, high = amp[:, 0], amp[:, 2], amp[:, 4]
     hits = _hit_cols(mid, high, cps)
-    return {"hit_cols": hits, "cps": cps, "low_db": _band_db(low, cps, bars), "mid_db": _band_db(mid, cps, bars),
+    return {"hit_cols": hits, "cps": cps, "pattern": phrases.rhythm_pattern(amp[:, [0, 2, 4]], cps, bars),
+            "low_db": _band_db(low, cps, bars), "mid_db": _band_db(mid, cps, bars),
             "high_db": _band_db(high, cps, bars), "hit_rate": _hit_rate(hits, cps, bars, per_bar),
             "mix_db": _band_db(np.sqrt(low ** 2 + mid ** 2 + high ** 2), cps, bars)}
 
@@ -159,6 +169,16 @@ def energy_segments(feat: dict, per_bar: int) -> tuple[list[dict], dict]:
         elif b - a >= 4 or follows_drop:
             put(a, b, "breakdown", min(0.9, 0.45 + 0.05 * (b - a)),
                 f"low band {phrases.LOW_COLLAPSE_DB:.0f}+ dB under the loud level for {b - a} bars")
+    # phrase boundaries: every edge a rule above needs, plus what the change evidence supports
+    forced = {e for a, b in runs if label[a] is not None for e in (a, b)} | {d["bar"] for d in drops}
+    forced |= {d["bar"] - d["build_bars"] for d in drops if d["build_bars"]}
+    change = feat.get("audio") or feat                  # the audio's own features when the file was read
+    if change.get("pattern") is not None and n >= 4:
+        odds, phase = phrases.boundary_evidence(change)
+        model = phrases.BOUNDARY_WEIGHTS["audio" if change.get("chroma") is not None else "bands"]
+        cuts_at = phrases.segment_bars(odds, forced=forced, cost_scale=model["cost"])[1:-1]
+    else:
+        odds, phase, cuts_at = None, nov["phase"], nov["bars"]
     for d in drops:
         j = d["bar"]
         nxt = next((a for a, _ in runs if a > j), n)
@@ -167,13 +187,13 @@ def energy_segments(feat: dict, per_bar: int) -> tuple[list[dict], dict]:
             put(j - d["build_bars"], j, "build", 0.5 + 0.15 * d["snare_roll"] + 0.15 * d["riser"],
                 f"{lab} over the {d['build_bars']} bars before the drop at bar {j}")
         put(j, nxt, "drop", d["score"], d["reason"])
-        later = [b for b in nov["bars"] if j + 4 <= b < nxt]
+        later = [b for b in cuts_at if j + 4 <= b < nxt]
         for b in later:                                    # a fade at the end of the drop starts an outro
             if nxt == n and mix[b:].mean() <= mix[j:b].mean() - FADE_DB:
                 put(b, n, None, 0.0, "")
                 break
     bounds = {0, n} | {a for a, b in runs} | {b for a, b in runs} | {d["bar"] for d in drops}
-    bounds |= {d["bar"] - d["build_bars"] for d in drops if d["build_bars"]} | set(nov["bars"])
+    bounds |= {d["bar"] - d["build_bars"] for d in drops if d["build_bars"]} | set(cuts_at)
     edges = sorted(b for b in bounds if 0 <= b <= n)
     segs: list[dict] = []
     for a, b in zip(edges, edges[1:]):
@@ -191,6 +211,8 @@ def energy_segments(feat: dict, per_bar: int) -> tuple[list[dict], dict]:
                 m = float(mix[x:y].mean())
                 if x == 0 and (m <= body - QUIET_DB or drops):
                     lab, s, r = "intro", 0.45, "start of the track, under the body level or before the first drop"
+                elif segs and segs[-1]["label"] == "intro" and m <= body - QUIET_DB:
+                    lab, s, r = "intro", 0.4, "the intro goes on: still under the body level"
                 elif y == n and m <= body - QUIET_DB:
                     lab, s, r = "outro", 0.45, f"end of the track, {body - m:.1f} dB under the body level"
                 else:
@@ -208,7 +230,8 @@ def energy_segments(feat: dict, per_bar: int) -> tuple[list[dict], dict]:
             merged[-1]["end_bar"] = s["end_bar"]
         else:
             merged.append(s)
-    return merged, {"drops": drops, "novelty": nov, "alternations": sum(1 for a, b in runs if a > 0 and b < n and b - a >= 4)}
+    return merged, {"drops": drops, "novelty": {"bars": [int(b) for b in cuts_at], "phase": int(phase)},
+                    "odds": odds, "alternations": sum(1 for a, b in runs if a > 0 and b < n and b - a >= 4)}
 
 
 def check_invariants(secs: list[dict], bars, duration: float) -> list[str]:
@@ -394,7 +417,8 @@ def _is_lyric_structure(structure: dict | None) -> bool:
 
 
 def build_sections(bars, duration: float, *, feat: dict | None, structure: dict | None, lines: list[dict],
-                   per_bar: int = 4, content: dict | None = None, audio_chorus: list | None = None) -> dict:
+                   per_bar: int = 4, content: dict | None = None, audio_chorus: list | None = None,
+                   downbeats: list | None = None) -> dict:
     """Pure core of ``build``. ``bars`` = downbeat times (n + 1 entries for n complete bars)."""
     bars = np.asarray(bars, float)
     n = len(bars) - 1
@@ -491,9 +515,28 @@ def build_sections(bars, duration: float, *, feat: dict | None, structure: dict 
     _energy_fields(out, mix)
     for i, s in enumerate(out):
         s["id"] = f"s{i}"                                            # time order; stable for the same input
-        fill = detect_fill(feat, bars, s["end_bar"], per_bar) if feat is not None and s["end_bar"] < n else None
+        fill = None
+        if feat is not None and s["end_bar"] < n:
+            fill = detect_fill(feat, bars, s["end_bar"], per_bar)
+            if fill is None and feat.get("pattern") is not None:       # drums that change or stop without rising
+                got = phrases.pattern_fill(feat["pattern"], s["end_bar"], per_bar)
+                if got:
+                    t0, t1 = float(bars[got["bar"]]), float(bars[got["bar"] + 1])
+                    fill = {"kind": "drum_fill" if got["kind"] == "fill" else "silence", "bar": got["bar"],
+                            "start_beat": got["start_beat"], "beats": got["beats"],
+                            "start_s": round(t0 + (t1 - t0) * got["start_beat"] / per_bar, 4),
+                            "score": got["score"], "score_kind": "heuristic"}
         if fill:
             s["fill"] = fill
+    odds = info.get("odds")
+    for s in out:
+        a, b = s["start_bar"], s["end_bar"]
+        s["start_beat"], s["end_beat"] = (int(downbeats[a]), int(downbeats[b])) \
+            if downbeats is not None and len(downbeats) > n else (a * per_bar, b * per_bar)
+        weak = s["label_source"] == "energy" and odds is not None and 0 < a < len(odds) - 1 and odds[a] < -1.0 \
+            and s["label"] not in ("build", "drop", "breakdown")
+        clash = s["qa"].get("lyric_evidence") in ("kept_by_audio", "conflict_kept", "relabelled")
+        s["uncertain"] = bool(weak or clash or s["score"] < UNSURE_SCORE or s["label"] == "instrumental")
     for s in out:
         a = s["start_bar"]
         k = min(LEAD_IN_BARS, a)
@@ -541,6 +584,14 @@ def build_sections(bars, duration: float, *, feat: dict | None, structure: dict 
                                           "find_drops); scores are heuristic rankings"}}
 
 
+def _closed(bars: np.ndarray, duration: float) -> np.ndarray:
+    """``bars`` with the line that ends the last bar, when that bar is whole: a grid lists downbeats, so the last one
+    starts a bar that no line closes."""
+    length = float(np.median(np.diff(bars[-5:])))
+    whole = duration - bars[-1] >= length * (1 - LAST_BAR_SLACK)
+    return np.append(bars, min(bars[-1] + length, duration)) if whole else bars
+
+
 def _bars_of(ctx) -> tuple[np.ndarray | None, int, float | None]:
     a = ctx.caches.get("analysis") or {}
     grid = a.get("grid") or {}
@@ -548,13 +599,31 @@ def _bars_of(ctx) -> tuple[np.ndarray | None, int, float | None]:
     if not isinstance(bars, list) or len(bars) < 5:
         return None, 4, None
     dur = (a.get("source") or {}).get("duration_s")
-    return np.asarray(bars, float), int(grid.get("beats_per_bar") or 4), float(dur) if dur else float(bars[-1])
+    bars = np.asarray(bars, float)
+    return _closed(bars, float(dur or bars[-1])), int(grid.get("beats_per_bar") or 4), float(dur or bars[-1])
 
 
 def _audio_chorus(ctx) -> list[tuple[int, int]]:
     occ = ((ctx.caches.get("analysis") or {}).get("chorus") or {}).get("occurrences") or []
     return [(int(o["start_bar"]), int(o["end_bar"])) for o in occ if isinstance(o, dict)
             and "start_bar" in o and "end_bar" in o]
+
+
+def _audio_blocks(ctx, bars: np.ndarray, per_bar: int) -> dict:
+    """``{"audio": phrases.audio_features(...)}`` from the track's own audio, with vocal, bass and drum curves when
+    stem files sit in ``stems/`` of the work folder. {} when there is no audio path; raises on unreadable audio."""
+    path = getattr(ctx, "audio_path", None)
+    if path is None or not path.is_file():
+        return {}
+    x = audio_io.load(path, AUDIO_RATE).mean(axis=1)
+    if len(x) < bars[-1] * AUDIO_RATE * 0.9:
+        raise ValueError("audio is shorter than the grid")
+    stems = {}
+    for name in STEM_NAMES:
+        p = ctx.track_dir / "stems" / f"{name}.wav"
+        if p.is_file():
+            stems[name] = audio_io.load(p, AUDIO_RATE).mean(axis=1)
+    return {"audio": phrases.audio_features(x, AUDIO_RATE, bars, beats_per_bar=per_bar, stems=stems or None)}
 
 
 def build(ctx) -> dict:
@@ -570,6 +639,11 @@ def build(ctx) -> dict:
             feat = _waveform_features(wf, bars, per_bar)
         except (KeyError, ValueError, TypeError):
             feat = None
+    if feat is not None:
+        try:
+            feat.update(_audio_blocks(ctx, bars, per_bar))
+        except Exception:                                  # the sections still come from the waveform
+            ctx.flags.append("audio_features_failed")
     words = (ctx.asr or {}).get("words") or []
     try:
         lines = lyric_lines(words) if words else []
@@ -583,4 +657,7 @@ def build(ctx) -> dict:
         except (KeyError, ValueError, TypeError):
             content = None
     return build_sections(bars, duration, feat=feat, structure=ctx.caches.get("structure"), lines=lines,
-                          per_bar=per_bar, content=content, audio_chorus=_audio_chorus(ctx))
+                          per_bar=per_bar, content=content, audio_chorus=_audio_chorus(ctx),
+                          downbeats=((ctx.caches.get("analysis") or {}).get("grid") or {}).get("downbeat_beat_index")
+                          if isinstance(((ctx.caches.get("analysis") or {}).get("grid") or {}).get(
+                              "downbeat_beat_index"), list) else None)

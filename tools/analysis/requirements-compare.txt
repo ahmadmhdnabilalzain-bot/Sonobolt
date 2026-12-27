@@ -1,0 +1,15 @@
+# Comparison programs of the analysis scoreboard (tools/analysis/comparators.py).
+# TEST TOOLS ONLY: a separate virtual environment, never shipped, never merged into product requirements.
+#
+#   uv venv -p 3.11 <cmpvenv>
+#   VIRTUAL_ENV=<cmpvenv> uv pip install -r tools/analysis/requirements-compare.txt
+#
+# Also needs the system `ffmpeg`. Licences as stated by each package's own metadata:
+#   librosa 0.11.0          ISC
+#   essentia 2.1b6.dev1389  AGPL-3.0-only   (binary wheel; its pretrained models are NC-licensed: none is used)
+#   aubio 0.4.9             GPL-3.0-or-later (no wheel here: built from source, needs a C compiler)
+
+librosa==0.11.0
+essentia==2.1b6.dev1389
+aubio==0.4.9
+numpy==2.4.6

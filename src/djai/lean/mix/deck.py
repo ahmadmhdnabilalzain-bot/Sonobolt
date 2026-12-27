@@ -1,7 +1,7 @@
 """The deck: one prepared song, and how its bars read (bar lines, tempo, beats)."""
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 
@@ -34,6 +34,9 @@ class Deck:
     exit_stems: dict | None = None
     # the bass of the bars after the cue on this timeline, {"start": frame, "bass": pcm} (see ``Shape.bass_in_bars``)
     entry_bass: dict | None = None
+    # one clean word of this song for a scratch into it (see ``Shape.scratch``): {"start": frame of its attack in "voice",
+    # "voice": pcm}; None = the song has none
+    scratch_word: dict | None = None
 
 
 INTRO_BARS = 8   # every prepared deck starts with an 8-bar intro; its cue is native bar 8
@@ -52,6 +55,10 @@ class Shape:
     overlap: int | None = None          # bars the incoming intro runs under the outgoing song; None: ``plan``'s
     intro_bars: int = CUT_INTRO_BARS    # nothing overlaps: native intro bars before the incoming song's line
     sweep_bars: int = CUT_SWEEP_BARS    # nothing overlaps: outgoing high-pass sweep, native bars
+    low_pass_bars: int = 0              # a blend: the outgoing song's low-pass knob closes over this many native bars
+    roll: bool = False                  # the outgoing song's last two native bars are a loop roll (``effects.loop_roll``)
+    word: bool = False                  # the outgoing song's word (``info["words"]``) loops to the handover (``effects.word_loop``)
+    scratch: str | None = None          # the incoming song's word is scratched over the last native bar (``scratch.TECHNIQUES``)
     echo: bool = True                   # echo-out on the outgoing song's last native bar
     effect: bool = True                 # the join's riser or fill (``transition_fx``)
     fade_beats: float | None = None     # outgoing fade before the handover; None: its whole last native bar
@@ -70,6 +77,16 @@ class Shape:
 
 
 FIXED_BLEND = Shape()
+# the owner's regular transition (DJAI-501): 8 bars, the bass changes hands, a low-pass and a small echo on the song that
+# leaves, a riser into the next one's first line
+REGULAR = Shape(technique="regular", overlap=8, low_pass_bars=2, fade_beats=1.0, low_out_bars=2)
+# the regular transition with a loop roll in place of the low-pass and the echo; the roll itself ends on the one
+ROLL = Shape(technique="roll", overlap=8, roll=True, echo=False, fade_beats=0.125, low_out_bars=2)
+# the same with one sung word held in a loop of one beat until the next song lands
+WORD_LOOP = replace(ROLL, technique="word_loop", roll=False, word=True)
+# the regular transition with the next song's own first word scratched over the last bar in place of the echo and the riser.
+# Off in customer mixes until the owner has chosen the sound (DJAI-438)
+SCRATCH = replace(REGULAR, technique="scratch", scratch="chirp", echo=False, effect=False, fade_beats=4.0)
 TEMPO_CUT = Shape(technique="tempo_cut", family="quick_cut", overlap=0)
 
 
@@ -119,14 +136,6 @@ def vbar(d: "Deck", k: int) -> int:
 def cue_bar(d: "Deck") -> int:
     """Bar index where the deck's song proper starts (end of its 8-bar intro)."""
     return vbar(d, INTRO_BARS)
-
-
-def first_section_bars(d: "Deck") -> int:
-    """Native bars of the incoming deck's first section after its cue: up to its next
-    DJ-edit join (the chorus copy's end), else 8."""
-    segs = ((d.info.get("djedit") or {}).get("plan") or {}).get("segments") or []
-    nxt = [int(sg["out_start_bar"]) for sg in segs if int(sg.get("out_start_bar", 0)) > INTRO_BARS]
-    return int(np.clip(min(nxt) - INTRO_BARS, 4, 16)) if nxt else 8
 
 
 def bar_beats(d: "Deck", k: int, rate: int = SAMPLE_RATE) -> int:

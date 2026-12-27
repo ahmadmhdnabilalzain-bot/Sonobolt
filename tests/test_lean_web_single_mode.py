@@ -24,7 +24,7 @@ from djai.lean import djedit  # noqa: E402
 from djai.lean.web import planning, pricing  # noqa: E402
 from djai.lean.web.app import create_app  # noqa: E402
 from djai.lean.web.jobs import Settings  # noqa: E402
-from test_lean_djedit import RATE, _audio, _grid, _sec, _structure  # noqa: E402
+from test_lean_djedit import _grid, _sec, _structure  # noqa: E402
 from test_lean_web import THREE, FakeEngine, song, wait_for  # noqa: E402
 from test_lean_web_business import Clock, LengthEngine, make, order  # noqa: E402
 
@@ -59,25 +59,15 @@ def _slow_song(bpm, nb=80):
 
 
 @pytest.mark.parametrize("bpm", [84.0, 96.0, 110.0, 124.0, 140.0])
-def test_the_edit_plan_never_plays_a_song_over_120_seconds(bpm):
+def test_a_long_song_is_never_shortened_by_skipping_a_section(bpm):
+    """The song keeps its order (DJAI-482): one body from verse 1 to chorus 2 at any tempo; over 120 s it is only
+    warned about here, and the web pipeline leaves the song out (tested below)."""
     g, st = _slow_song(bpm)
-    full = djedit.plan_edit(st, None, g, max_play_s=None)
-    plan = djedit.plan_edit(st, None, g)          # the default budget is the 120 s rule
-    assert plan.budget_s == 120.0
-    assert plan.played_s <= 120.0 + djedit.PLAY_TOL_S
-    assert full.played_s >= plan.played_s          # long songs are shortened, short ones kept whole
-
-
-# ---------------------------------------------------------------- ... and the render
-
-def test_the_rendered_edit_of_a_slow_song_is_no_longer_than_120_seconds(tmp_path):
-    g, st = _slow_song(96.0)
-    mix, stems = _audio(g)
     plan = djedit.plan_edit(st, None, g)
-    pcm, tl = djedit.render_edit(mix, stems, g, plan, RATE, fills=False)
-    heard_s = tl["bar_frames"][plan.exit_out_bar] / RATE          # intro entering ... end of its mix chorus
-    assert heard_s <= 120.0 + djedit.PLAY_TOL_S
-    assert tl["edit"]["played_s"] <= 120.0 + djedit.PLAY_TOL_S
+    body = plan.segments[1]
+    assert len(plan.segments) == 2 and (body.src_start_bar, body.src_end_bar) == (5, 57)
+    assert plan.budget_s == 120.0
+    assert any("over the 120 s limit" in w for w in plan.warnings) == (plan.played_s > 120.0 + djedit.PLAY_TOL_S)
 
 
 def _tracklist(spans):

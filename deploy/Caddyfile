@@ -73,6 +73,13 @@
 		reverse_proxy {$DJAI_UPSTREAM:127.0.0.1:8000}
 	}
 
+	# A body that says it is over 64 KiB is answered here. Proxied, the app's early 413 raced with max_size cutting the
+	# body off, and now and then the client got a broken connection instead of the answer.
+	@too_large header_regexp Content-Length ^0*([1-9][0-9]{5,}|[7-9][0-9]{4}|6[6-9][0-9]{3}|65[6-9][0-9]{2}|655[4-9][0-9]|6553[7-9])$
+	handle @too_large {
+		respond "Request too large." 413
+	}
+
 	handle {
 		request_body {
 			max_size 64KiB

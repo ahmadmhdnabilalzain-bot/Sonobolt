@@ -1,0 +1,38 @@
+{
+ "tune": [
+  "beatless_intro_01",
+  "drum_dropout_01",
+  "offbeat_bass_01",
+  "halftime_section_01",
+  "extra_beat_01",
+  "tempo_drift_01",
+  "six_eight_01",
+  "three_four_01",
+  "swing_01",
+  "maqsum_01",
+  "dembow_01",
+  "talk_intro_01",
+  "voice_01",
+  "voice_03",
+  "control_01",
+  "control_03"
+ ],
+ "heldout": [
+  "beatless_intro_02",
+  "drum_dropout_02",
+  "offbeat_bass_02",
+  "halftime_section_02",
+  "extra_beat_02",
+  "tempo_drift_02",
+  "six_eight_02",
+  "three_four_02",
+  "swing_02",
+  "maqsum_02",
+  "dembow_02",
+  "talk_intro_02",
+  "voice_02",
+  "voice_04",
+  "control_02",
+  "control_04"
+ ]
+}

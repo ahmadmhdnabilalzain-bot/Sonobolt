@@ -26,7 +26,7 @@ import numpy as np
 
 from .. import setplan as sp
 from .. import timbre
-from ..djedit import choose_copy, full_choruses
+from ..djedit import chorus_two, song_start_bar
 from ..music import chords as ch
 from ..music.clash import N_FFT, Passage, clash
 
@@ -41,6 +41,7 @@ HIGH_CLASH = 50.0       # the same line as music.clash.HIGH_CLASH: at or over th
 CHORD_ROOT = 0.71       # reason.song.CHORD_ROOT: root right on GuitarSet players 03-05, solo guitar. Per-song margins are uncalibrated and refine nothing
 CHORD_TRUST = 0.5       # first guess (reason.predict.TRUST_MIN agrees): under this the chords are not used at all
 ENERGY_STEP_WEIGHT = 1.0 # the worst small-step reading costs one full tempo step: a preference under the hard limits
+TUNING_COST = 1.5       # two songs tuned apart (setplan.TUNING_GAP_CENTS) cost as much as chords that rub at HIGH_CLASH: half a total rub
 WORD_BONUS = 0.5        # a preference: worth a sixth of a total rub, so it only settles near-ties
 TIMBRE_BONUS = 0.5      # a pair that sounds alike (timbre.similarity 1) costs this much less: same size as a word link, so it
                         # only settles near-ties. No embedding on either song = 0. Author's judgement, not fitted
@@ -59,6 +60,12 @@ RULES = {
         "reason": "A clash can't be repaired later, so it is avoided in the order. It weighs less than a big gap: "
                   "key clash drew 0 % of curator complaints where misalignment drew 15 %. Chords under the trust "
                   "line are ignored, so a bad reading can't force an order."},
+    "tuning": {
+        "source": "Measured on the 52 test songs: most sit within 10 cents of standard pitch, two are over 35 off. The line "
+                  "(setplan.TUNING_GAP_CENTS) and the cost are judgement, not heard yet.",
+        "reason": "A song tuned between the keys sounds sour over any normally tuned one, even in the same key, and the chords "
+                  "above are read in whole semitones, so they can't show it. Such a song costs the same beside every normally "
+                  "tuned song: what this buys is that two songs tuned alike are put together, or the odd one opens or closes."},
     "energy_role": {
         "source": "Knowledge 3: small steps, large moves only with a reason; DJAI-071: no calm song right after a "
                   "peak; the client's shape (opening, build, peak, close).",
@@ -101,15 +108,15 @@ def saved_harmony(track_dir: str | Path) -> dict | None:
     """What the chords do where this song leaves and arrives, from saved analysis; None when there is none.
 
     The one place that reads it, so ``reason.song.understand`` can replace the body when it merges. Exit: the last
-    ``WINDOW_BARS`` of the mix chorus. Entry: the first of the chorus the edit pastes up front (``djedit.choose_copy``).
+    ``WINDOW_BARS`` of chorus 2. Entry: the first of verse 1, or of chorus 1 when the song opens with it (``djedit``).
     ``structure_features.json`` is written by the structure step; its chroma is other + bass, so no vocal is in it."""
     t = Path(track_dir)
     try:
         f = json.loads((t / "structure_features.json").read_text(encoding="utf-8"))
         st = json.loads((t / "structure.json").read_text(encoding="utf-8"))
-        mixc = st["mix_chorus"]
-        end = int(mixc["end_bar"])
-        start = int(choose_copy(full_choruses(sorted(st["choruses"], key=lambda c: c["start_bar"])), mixc)["start_bar"])
+        choruses = sorted(st["choruses"], key=lambda c: c["start_bar"])
+        end = int(chorus_two(st.get("verse1"), choruses)[0]["end_bar"])
+        start = int(song_start_bar(st.get("verse1"), choruses))
         bpb, beat0 = int(f["beats_per_bar"]), f["downbeat_index"]
         harm_db = 10 * np.log10(10 ** (np.asarray(f["beat_db"]["other"], float) / 10) + 10 ** (np.asarray(f["beat_db"]["bass"], float) / 10) + 1e-12)
         harm_db -= np.percentile(harm_db, 95)
@@ -215,6 +222,14 @@ def clash_term(a: dict, b: dict, memo: dict | None = None) -> dict:
     return _term("chord_clash", CLASH_WEIGHT * n / 100.0, says, clash=round(n, 1), common=c["common"], trusted=True)
 
 
+def tuning_term(a: dict, b: dict) -> dict | None:
+    """The cost of two songs tuned apart; None when they are close enough or a tuning was not measured."""
+    gap = sp.tuning_apart(*((s.get("key_detail") or {}).get("tuning_cents") for s in (a, b)))
+    if gap is None or gap < sp.TUNING_GAP_CENTS:
+        return None
+    return _term("tuning", TUNING_COST, f"they are tuned {gap:.0f} cents apart", gap_cents=gap)
+
+
 def word_linked(a: dict, b: dict, memo: dict | None = None) -> bool:
     """A trusted link (``reason.words``) between where A leaves and where B arrives. Words stay in memory; no report sees one."""
     key = ("word", a.get("id"), b.get("id"))
@@ -247,8 +262,8 @@ def timbre_bonus(a: dict, b: dict) -> float:
 def pair_cost(a: dict, b: dict, direction: int, cfg: dict) -> float:
     """What this pairing costs before the position terms; ``explain`` breaks the same sum into named terms."""
     memo = cfg.setdefault("clash_memo", {})
-    c = chord_clash(a, b, memo)
-    return (tempo_cost(a, b)[0] + (CLASH_WEIGHT * c["clash"] / 100.0 if c else 0.0) - (WORD_BONUS if word_linked(a, b, memo) else 0.0)
+    c, tuned = chord_clash(a, b, memo), tuning_term(a, b)
+    return (tempo_cost(a, b)[0] + (tuned["cost"] if tuned else 0.0) + (CLASH_WEIGHT * c["clash"] / 100.0 if c else 0.0) - (WORD_BONUS if word_linked(a, b, memo) else 0.0)
             - timbre_bonus(a, b)
             + energy_step_cost(float(b["energy"]) - float(a["energy"]), direction, cfg["max_drop"], cfg["max_jump"]))
 
@@ -298,6 +313,8 @@ def explain(ordered: list[dict], shape: str, pr, avoid=None) -> dict:
         tempo["cost"] = round(tempo["cost"] + arc, 3)    # the climb across the set (BPM arc) is tempo's too
         terms = [tempo, clash_term(a, b, pr.cfg.get("clash_memo")), _term("energy_role", role_cost + rule, _energy_says(a, b, role[k], excess),
                                                 role=role[k], energy_step=round(step, 3), rule_excess=round(excess, 3))]
+        if tuned := tuning_term(a, b):
+            terms.append(tuned)
         if word_linked(a, b, pr.cfg.get("clash_memo")):
             terms.append(_term("word_link", -WORD_BONUS, "A's last word is B's first", linked=True))
         sim = timbre.similarity(a, b)

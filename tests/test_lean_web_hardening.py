@@ -271,6 +271,17 @@ def test_caddyfile_headers_limits_and_admin_allow_list():
     assert not re.search(r"^\s*log\b", CADDY.split("\n}\n", 1)[1], re.M)           # no access log in the site block
 
 
+def test_caddy_answers_a_body_declared_over_64_kib_itself():
+    """Proxied, the app's early 413 raced with ``max_size`` and a client could get a 502 (seen in CI, 23 Dec 2026)."""
+    too_large = re.compile(re.search(r"@too_large header_regexp Content-Length (\S+)", CADDY).group(1))
+    limit = 64 * 1024
+    for size in (0, 9, 999, 9999, 59999, 64999, 65499, 65529, limit - 1, limit):
+        assert not too_large.match(str(size)), size
+    for size in (limit + 1, 65539, 65540, 65600, 66000, 69999, 70000, 99999, 100000, 8100 * 2 ** 20):
+        assert too_large.match(str(size)), size
+    assert CADDY.index("handle @upload") < CADDY.index("handle @too_large") < CADDY.index("max_size 64KiB")
+
+
 def test_caddyfile_trusts_exactly_the_cloudflare_ranges_the_app_trusts():
     ranges = [ln.strip() for ln in (ROOT / "src/djai/lean/web/cloudflare_ips.txt").read_text().splitlines()
               if ln.strip() and not ln.startswith("#")]

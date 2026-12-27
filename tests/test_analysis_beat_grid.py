@@ -326,3 +326,26 @@ def test_locked_grid_drifts_under_1_ms_over_1000_beats_at_128_bpm():
     err_ms = (g.beats - (truth[0] + j * period)) * 1000
     assert len(g.beats) >= n and np.ptp(err_ms) < 1.0
     assert info["bpm"] == round(info["bpm"], BG.BPM_DECIMALS) and BG.BPM_DECIMALS >= 4
+
+
+def test_align_offset_moves_the_grid_onto_tight_hits_only():
+    beats = np.arange(64) * 0.5 + 1.0
+    rng = np.random.default_rng(0)
+    early = beats - 0.014 - BG.ONSET_BIAS_S          # hits 14 ms before the grid, onset detector reading early
+    tight = BG.align_offset(beats, early + rng.normal(0, 0.003, len(beats)))
+    assert tight["applied"] and abs(tight["offset_s"] + 0.014) < 0.002
+    loose = BG.align_offset(beats, beats + rng.normal(0, 0.02, len(beats)))
+    assert not loose["applied"] and loose["offset_s"] == 0.0
+    assert not BG.align_offset(beats, beats[:10])["applied"]
+    assert not BG.align_offset(beats, None)["applied"]
+
+
+def test_one_stray_detection_does_not_fail_the_residual_limit_but_a_step_does():
+    det = np.arange(200) * 0.5
+    stray = det.copy()
+    stray[100] += 0.12
+    st = BG.stability_table(stray, 0.5, 0.0)
+    assert st["max_abs_residual_raw_ms"] > 100 and "max_abs_residual_ms" not in st["failed"]
+    step = det.copy()
+    step[100:] += 0.060
+    assert "max_abs_residual_ms" in BG.stability_table(step, 0.5, 0.0)["failed"]

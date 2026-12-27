@@ -29,10 +29,6 @@ Findings:
   0.85 (line 3+) when the cut is into continuous singing (the skipped line
   ends < 1/2 bar before), 0.5 after a pause; confidence x0.6 when only
   ad-libs (<= 3 words / parenthesised) were skipped.
-* ``chorus_copy_incomplete`` -- a DJ-edit chorus copy that starts after the
-  chorus's first line or ends before its last line ends (a held last word may
-  overrun the end bar by about a beat). 0.6 + 0.1 per
-  missing line (max 0.85).
 * ``incoming_vocal_in_overlap`` -- the incoming song already sings (beyond a
   pickup) before the handover: the transition is longer than its intro, its
   next section is in while the outgoing still plays.
@@ -265,56 +261,15 @@ def critique(ctx) -> list[Finding]:
                 f"After this {'entry' if j.get('handover') else 'cut'} the first thing sung is line {k_line} of "
                 f"{name} ('{heard['text']}'), not its first line"
                 + (f" ('{skipped[0]}')" if skipped else "") + ": the song starts on the "
-                f"{'second' if k_line == 2 else 'third or later'} sentence. Cue the block at the section's "
+                f"{'second' if k_line == 2 else 'third or later'} sentence. Cue the song at the section's "
                 "first line (its start bar, carrying the pickup).",
                 {**m["first_line"], "skipped_lines": skipped, "lyrics": sg["source"],
                  "section_start_bar": sg["sections"][sec]["start_bar"] if sec is not None else None,
                  "song_cut_s": round(T, 2)},
-                {"action": "move_cue_to_section_start", "param": "cue bar / djedit block src_start_bar",
+                {"action": "move_cue_to_section_start", "param": "cue bar / djedit body src_start_bar",
                  "deck": j["deck"], "src_bar": sg["sections"][sec]["start_bar"] if sec is not None else None},
                 {"deck": j["deck"], "join": j["kind"], "join_index": j.get("join_index"),
                  **({"seam": j["seam"]} if "seam" in j else {})}, confidence=min(conf, 0.9)))
-    # ---- DJ-edit chorus copies: the whole chorus?
-    for k, d in enumerate(tl.decks):
-        sg = have.get(k)
-        if sg is None:
-            continue
-        for s in segments(ctx, k):
-            if s["kind"] != "chorus_copy":
-                continue
-            seg = s["seg"]
-            a = _bar_s(sg["bars"], s["s0"])
-            b = _bar_s(sg["bars"], s["s0"] + s["p1"] - s["p0"])
-            secs = sg["sections"]
-            ks = [i for i, x in enumerate(secs) if x["label"] == "chorus"
-                  and abs(x["start_bar"] - s["s0"]) <= 2]
-            if not ks:
-                continue
-            ci = ks[0]
-            lines = [ln for ln in sg["lines"] if ln.get("section") == ci]
-            allow = float(seg.get("pickup_s") or 0.0) + ALLOW_S
-            late = [ln for ln in lines if ln["onset"] < a - allow]
-            # the last word is often held past the bar line: up to ~1 beat overrun is fine
-            hold = max(0.3, sg["bar_len"] / 4 + 0.05)
-            early = [ln for ln in lines if ln["onset"] < b and (ln.get("end") or ln["onset"]) > b + hold
-                     or ln["onset"] >= b]
-            if late or early:
-                miss = len(late) + len(early)
-                t_out = tl.prepared_bar_time(k, s["p0"])
-                out.append(Finding(
-                    "phrase_start", "chorus_copy_incomplete", t_out, min(0.85, 0.6 + 0.1 * (miss - 1)),
-                    f"Chorus copy in {d['name']} misses {miss} line(s) of {_sec_name(sg, ci)}",
-                    ("The DJ-edit chorus copy " + ("starts after the chorus's first line" if late else "")
-                     + (" and " if late and early else "") + ("ends before its last line is sung" if early else "")
-                     + f": {len(lines) - miss} of {len(lines)} lines play. Copy the chorus from its first "
-                     "line to the end of its last."),
-                    {"chorus_lines": len(lines), "missing_start": [ln["text"] for ln in late],
-                     "missing_end": [ln["text"] for ln in early], "copy_song_s": [round(a, 2), round(b, 2)],
-                     "chorus_bars": [secs[ci]["start_bar"], secs[ci]["end_bar"]]},
-                    {"action": "extend_chorus_copy", "param": "djedit chorus copy src bars",
-                     "deck": d["name"], "src_bars": [secs[ci]["start_bar"], secs[ci]["end_bar"]]},
-                    {"deck": d["name"], "segment": "chorus_copy"},
-                    confidence=min(ln["conf"] for ln in lines) if lines else 0.5))
     # ---- transitions: who sings in the overlap
     for s in tl.seams:
         t0, t1 = s["overlap_start_s"], s["handover_s"]

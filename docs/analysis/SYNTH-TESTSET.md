@@ -77,3 +77,57 @@ word starts and ends match the vocal stem; the CI set loads with the PR-11 label
   not recognition of real vocals, accents, or lyrics in a mix at real levels. Arabic is not covered (decision 5).
 - Heuristic genre scores are not probabilities, and genre here is weak, as said above.
 - Audio is equal only on the same numpy/scipy build; the label files are identical everywhere.
+
+## Hard cases (`synth_hard`)
+
+**Implemented** (`tools/analysis/synth_hard.py`, tests in `tests/test_analysis_synth_hard.py`); **measured:** only that the
+labels match the generated audio; **not listened**. The cases DJs meet, written as scoreboard cases
+(`tools/analysis/cases.py`). Instruments, mixing and speech are those of the set above.
+
+```
+python -m tools.analysis.synth_hard --data /path/outside/git [--seed N] [--limit N]
+```
+
+Output: `cases/synth_hard/<id>.json` and `audio/synth_hard/<id>.wav` (stereo, 44.1 kHz). A directory inside a git repository
+is refused. The default seed (20261222) gives 32 songs of 60-120 s, about 0.5 GB. In each case `_01`, `_03` are **tune** and
+`_02`, `_04` **heldout** (`tools/analysis/splits/synth_hard.json`); tempos and keys differ within a case and do not depend on
+the seed. Songs with speech need `espeak-ng` (apt); without it they are skipped with a message.
+
+| Case (songs) | What happens |
+|---|---|
+| `beatless_intro` (2) | at least 30 s of pads and a quiet tonic pedal, a new chord on every bar line, before the first drum |
+| `drum_dropout` (2) | no drums or bass for 8 bars (`_01`) / 12 bars (`_02`) in mid-song, pads stay, then the drums return |
+| `offbeat_bass` (2) | four-on-the-floor, bass notes only on the "and" of each beat; a breakdown without drums |
+| `halftime_section` (2) | the bridge (8 bars) is half-time: snare on 3. The beat grid and `bpm` do **not** halve |
+| `extra_beat` (2) | one bar of 5 beats in the middle; the tempo does not change |
+| `tempo_drift` (2) | gradual, linear change over the whole song: +4.5 % (`_01`), -4 % (`_02`); `bpm` is `null` |
+| `six_eight` (2) | 6/8. **A beat is a dotted quarter: two beats per bar**, `bpm` = dotted quarters per minute (72, 88). Six hi-hats per bar mark the eighths; kick on beat 1, snare on beat 2. A tracker that reports the eighths is at three times this tempo |
+| `three_four` (2) | 3/4, three quarter-note beats per bar, kick on 1 |
+| `swing` (2) | the off-beat eighth sits at 2/3 of the beat; beats stay straight |
+| `maqsum` (2) | the maqsum (dum tek - tek dum - tek -) in 4/4, minor key, no quarter tones |
+| `dembow` (2) | kick on every beat, snare on the 4th, 7th, 12th and 15th sixteenth |
+| `talk_intro` (2) | four spoken lines, then the music. Beats start with the music |
+| `voice` (4) | ordinary songs with six spoken lines over verses and choruses |
+| `control` (4) | plain 4/4 songs, nothing hard |
+
+### What the labels mean
+
+- `beats`, `downbeats`: the grid of the **music**, from its first bar to its last, including bars without any drum
+  (beatless intro, dropout, breakdown). Nothing is labelled during the talk before the music or in the 2 s tail.
+- `bpm`: the one tempo (beats as defined per case); `null` only for `tempo_drift`.
+- `key`: one major or minor key per song.
+- `sections`: `[start_s, label]`, engine vocabulary, always on a downbeat. In `talk_intro` the talk is an `intro` section from
+  0 s and the music's own intro is a second `intro` section starting at the first beat.
+- `vocal_spans`: one span per spoken line, from the first to the last sample of the line (its silence trimmed at -30 dB of
+  its peak; reverb after it is not counted). `[]` = no voice. The lead synth is an instrument, not a voice, and there are no
+  synthetic "vocal" tones in this set.
+- `tags`: the case name; `talk_intro` also has `voice`.
+
+### Limits
+
+- The same clean, quantised synthesis as above; a score is a bug check, not an accuracy estimate on real songs. Two songs per
+  case (four controls) is far too few for a percentage to mean much: read results song by song.
+- The voice is robotic eSpeak **speech**, not singing or rap, about 4 dB under the music (measured on `voice_02`).
+- Extra beat, drift, half-time and dropout are one fixed form each. Drift is perfectly smooth, unlike a live drummer.
+- Intros and builds use the section levels of the main set, so they have no snare or bass even in groove cases.
+- The 6/8, maqsum and dembow patterns are our simplified versions, not checked by a musician.

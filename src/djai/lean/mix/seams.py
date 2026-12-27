@@ -5,11 +5,12 @@ import numpy as np
 
 from ..limiter import gain_curve
 from ..loudness import _lufs, short_term_lufs
-from .deck import Deck, bar_beats, bar_scale, cue_bar, first_section_bars
+from .deck import Deck, bar_beats, bar_scale, cue_bar
 from .state import DeckPass, RenderState
 
 ENV_WINDOW_S = 0.05       # deck_envelopes.npz: one RMS value per this
 INTRO_LIMIT_MAX_DB = 4.0  # ... beyond that peak cap, the boosted intro's peaks are limited (<= this)
+FIRST_SECTION_BARS = 8     # the incoming song's first section after its cue, in native bars
 SEAM_RIDE_MIN_LU = 1.0    # handover loudness step (incoming first bars vs outgoing solo) left alone
 SEAM_RIDE_MAX_DB = 4.0    # post-handover fader ride cap, up
 SEAM_RIDE_CUT_MAX_DB = 8.0  # ... and down: a song leaving through its quiet bars meets a chorus 7 LU over them
@@ -92,7 +93,7 @@ def seam_ride(out_ref: np.ndarray, y: np.ndarray, local: np.ndarray, overlap: in
     deep = abs(step) > SEAM_RIDE_DEEP_LU
     leave = SEAM_RIDE_DEEP_LEAVE_LU if deep else SEAM_RIDE_LEAVE_LU
     gain_db = float(np.clip(np.sign(step) * leave - step, -SEAM_RIDE_CUT_MAX_DB, SEAM_RIDE_MAX_DB))
-    sec = first_section_bars(d) * max(1, bar_scale(d, cue_bar(d)))
+    sec = FIRST_SECTION_BARS * max(1, bar_scale(d, cue_bar(d)))
     m = min(h + int(SEAM_RIDE_HOLD_S * rate), int(local[nb]))
     hold = float(np.interp(m, local, np.arange(nb + 1))) - overlap
     back = int(np.ceil(hold + SEAM_RIDE_BACK_BARS))

@@ -52,9 +52,9 @@ COPY constraints-lean.txt /tmp/constraints-lean.txt
 ENV PIP_CONSTRAINT=/tmp/constraints-lean.txt
 
 # Debian's FFmpeg is built with librubberband (needed for >2 % tempo changes);
-# the grep fails the build if a future base image drops it.
+# the grep fails the build if a future base image drops it. rubberband-cli: the key-frame time map of lean/one_tempo.py.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ffmpeg libsndfile1 ca-certificates tini age \
+ && apt-get install -y --no-install-recommends ffmpeg rubberband-cli libsndfile1 ca-certificates tini age \
  && rm -rf /var/lib/apt/lists/* \
  && ffmpeg -hide_banner -filters | grep -q rubberband
 

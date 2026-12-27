@@ -16,6 +16,11 @@ phases (Beat This toggling between beat 1 and beat 3), the drum stem decides:
 the kick lands on beat 1 (``resolve_half_bar_phase``). Meter is assumed to be
 the modal downbeat spacing; irregular bars (bridges in 2/4 etc.) are not
 modelled — a stated limitation.
+
+Edge cases (DJAI-491): beatless openings/endings are filled at the edge tempo
+(``refine_grid``; ``build_grid(extend_edges=True)``); a track made of a few
+constant-tempo pieces (a beat break, a tempo step) gets one exact grid per piece
+with ``anchors`` (``piecewise_segments``).
 """
 from __future__ import annotations
 
@@ -43,6 +48,9 @@ class Grid:
     # --- optional (DJAI-064): explicit beat index of every downbeat when the bar phase
     # shifts mid-song (a bar of 3, 5 or 6 beats at the shift); None = regular bars
     downbeat_index: list | None = None
+    # --- optional (DJAI-491): piecewise-constant grid, one entry per constant-tempo piece
+    # [{start_beat, start_s, bpm}]; None = one tempo or a continuous tempo curve
+    anchors: list | None = None
 
     def downbeat_beats(self) -> np.ndarray:
         """Beat index (into ``beats``) of every bar downbeat."""
@@ -139,7 +147,13 @@ def _meter(spacing: np.ndarray) -> int:
 
 def build_grid(beats: np.ndarray, downbeats: np.ndarray, duration: float,
                max_drift_s: float = 0.025, max_outlier_s: float = 0.1,
-               min_bar_s: float = 1.5, max_off_run: int = 8) -> Grid:
+               min_bar_s: float = 1.5, max_off_run: int = 8, extend_edges: bool = False) -> Grid:
+    """Beat/bar grid of one track (see the module docstring).
+
+    Double-time guard: bars shorter than ``min_bar_s`` are halved, so with the default 1.5 s a 4/4 track above
+    160 BPM is counted at half tempo (a counting convention, not a detection of the true tempo; pass a smaller
+    ``min_bar_s`` to keep 160-180 BPM). ``extend_edges``: also fill a detections grid back to 0 and on to the
+    end at the edge tempo (constant fits always span the track; ``refine_grid`` extends by default)."""
     beats = np.asarray(beats, float)
     downbeats = np.asarray(downbeats, float)
     if len(beats) < 16:
@@ -192,6 +206,10 @@ def build_grid(beats: np.ndarray, downbeats: np.ndarray, duration: float,
         db = number(downbeats) if len(downbeats) else db
     votes = np.bincount(db % bpb, minlength=bpb) if len(db) else np.zeros(bpb, np.int64)
     phase = int(votes.argmax())
+    if extend_edges and not regular:
+        grid_beats, head, _ = extend_beats(grid_beats, float(duration), min_add=bpb)
+        phase = (phase + head) % bpb
+        votes = np.roll(votes, head % bpb)          # votes are per position counted from the first beat
     return Grid(beats=grid_beats, bar_beat_index=phase, beats_per_bar=bpb,
                 bpm=60.0 / beat_s, regular=regular, drift_s=drift, duration=float(duration),
                 phase_votes=[int(v) for v in votes],
@@ -273,6 +291,35 @@ def dominant_period(beats: np.ndarray) -> float:
     return float(np.median(near)) if len(near) else float(mode)
 
 
+FRAME_S = 0.02                    # Beat This reports beat times on 20 ms frames (50 per second)
+
+
+def quantised_fit(t: np.ndarray, k: np.ndarray, period: float, t0: float) -> tuple[float, float]:
+    """Exact-interval refinement of a line ``t0 + k * period`` for frame-quantised detections.
+
+    Method: a detection rounded to a 20 ms frame pins the true beat to +-10 ms, so the periods for which one line
+    passes within 10 ms of every detection form an interval; its middle is returned (least squares on the same
+    data is biased by the rounding staircase, up to about 0.1 BPM on a 30 s clip). Limits: applies only when the
+    times are whole 20 ms frames apart (a common offset, such as the hot-start pad, is fine) and such a line exists; timing noise beyond the rounding (or one outlier in ``t``)
+    leaves no such line and the input (least-squares) values are returned unchanged."""
+    t, k = np.asarray(t, float), np.asarray(k, float)
+    if len(t) < 16 or np.abs((t - t[0]) / FRAME_S - np.round((t - t[0]) / FRAME_S)).max() > 1e-3:
+        return period, t0
+    span = max(float(np.ptp(k)), 1.0)
+    ps = period + np.linspace(-FRAME_S, FRAME_S, 4001) / span
+    r = t[None, :] - ps[:, None] * k[None, :]
+    hi, lo = r.max(axis=1), r.min(axis=1)
+    ok = np.nonzero(hi - lo <= FRAME_S + 1e-9)[0]
+    if not len(ok):
+        return period, t0
+    p = float(0.5 * (ps[ok[0]] + ps[ok[-1]]))
+    r = t - p * k
+    q0 = float(0.5 * (r.max() + r.min()))
+    if abs(p - period) < 1e-9 and abs(q0 - t0) < 1e-9:      # float noise only: keep the caller's values
+        return period, t0
+    return p, q0
+
+
 def comb_fit(beats: np.ndarray, period0: float, span: float = 0.04,
              steps: int = 2001) -> tuple[float, float]:
     """Constant-tempo fit ``t = t0 + k * period`` with integer k from rounding,
@@ -297,7 +344,9 @@ def comb_fit(beats: np.ndarray, period0: float, span: float = 0.04,
         sd = r[on].std()
         on &= np.abs(r) < max(3 * sd, 0.01)
         period, t0 = (float(v) for v in np.polyfit(k[on], beats[on], 1))
-    return period, t0
+    k = np.round((beats - t0) / period)
+    on = np.abs(beats - (t0 + period * k)) < min(0.25 * period, 0.03)
+    return quantised_fit(beats[on], k[on], period, t0)
 
 
 def count_beats(beats: np.ndarray, period0: float) -> np.ndarray:
@@ -348,6 +397,272 @@ def clean_beats(beats: np.ndarray, period0: float) -> tuple[np.ndarray, np.ndarr
     ks = np.arange(k[on].min(), k[on].max() + 1)
     out = np.interp(ks, k[on], beats[on])
     return out, k
+
+
+def extend_beats(beats: np.ndarray, duration: float, n_edge: int = 64,
+                 max_resid_s: float = 0.03, min_add: int = 4) -> tuple[np.ndarray, int, int]:
+    """Fill a beat list back to 0 and forwards to ``duration`` at the edge tempo (beatless intro or outro).
+
+    Method: at each end a least-squares line through the last ``n_edge`` beats, halving the window until every beat
+    is within ``max_resid_s`` of it (at least 8), extrapolated one period at a time. Returns (beats, number added
+    in front, number added at the end); existing beats are not moved. An end missing fewer than ``min_add`` beats
+    (one 4/4 bar) is left as it is: a short lead-in is not a beatless stretch. Limits: the music there has no detected
+    beat, so tempo and phase are assumed, not heard; a small period error grows with the distance."""
+    beats = np.asarray(beats, float)
+    if len(beats) < 8:
+        return beats, 0, 0
+
+    def edge(seg):
+        n = min(n_edge, len(seg))
+        while True:
+            x = np.arange(n, dtype=float)
+            p, t0 = np.polyfit(x, seg[:n], 1)
+            if n <= 8 or np.abs(seg[:n] - (t0 + p * x)).max() <= max_resid_s:
+                return float(p), float(t0)
+            n = max(8, n // 2)
+
+    p, t0 = edge(beats)
+    head = np.zeros(0)
+    if p > 0:
+        head = t0 - p * np.arange(1, int(max(t0, 0.0) / p) + 2)[::-1]
+        head = np.maximum(head[(head >= -1e-6) & (head < beats[0] - 0.5 * p)], 0.0)
+    q, u0 = edge(-beats[::-1])                        # mirrored: the same fit, read from the end
+    tail = np.zeros(0)
+    if q > 0:
+        tail = -u0 + q * np.arange(1, int(max(duration + u0, 0.0) / q) + 2)
+        tail = tail[(tail < duration) & (tail > beats[-1] + 0.5 * q)]
+    head = head if len(head) >= min_add else head[:0]
+    tail = tail if len(tail) >= min_add else tail[:0]
+    return np.concatenate((head, beats, tail)), len(head), len(tail)
+
+
+def _fit_piece(det: np.ndarray, period: float, t0: float, tol: float) -> tuple[float, float, np.ndarray, np.ndarray]:
+    """Refit a line on the detections within ``tol`` of it; returns (period, t0, beat numbers, inlier mask)."""
+    for _ in range(3):
+        k = np.round((det - t0) / period)
+        on = np.abs(det - (t0 + period * k)) < tol
+        if on.sum() < 4:
+            break
+        period, t0 = (float(v) for v in np.polyfit(k[on], det[on], 1))
+    k = np.round((det - t0) / period)
+    on = np.abs(det - (t0 + period * k)) < tol
+    if on.sum() >= 4:
+        period, t0 = quantised_fit(det[on], k[on], period, t0)
+    return period, t0, k, on
+
+
+def _same_line(a: dict, b: dict, at: float) -> bool:
+    """Two neighbouring pieces are one tempo: at the join (time ``at``) the later line sits on the earlier one's
+    beats (phase jump under 60 ms) with the period within 1 %, or at half / double of it -- a tracker that counts
+    twice as fast for a while, which the beat list cannot tell from a real x2 change."""
+    ratio = b["period"] / a["period"]
+    if not any(abs(ratio / r - 1) < 0.01 for r in (0.5, 1.0, 2.0)):
+        return False
+    short = min(a["period"], b["period"])
+    on_b = b["t0"] + b["period"] * np.round((at - b["t0"]) / b["period"])
+    jump = on_b - a["t0"]
+    return bool(abs(jump - short * np.round(jump / short)) < 0.06)
+
+
+def _merge_pieces(det: np.ndarray, pieces: list[dict], tol: float, window: int) -> list[dict]:
+    """Undo two artefacts of the line follower: a tempo split in two (same line), and a short transition piece
+    (< ``window`` beats, e.g. the tracker settling after a jump), which joins the neighbour closer in tempo."""
+    pieces = [dict(p) for p in pieces]
+    while len(pieces) > 1:
+        joins = enumerate(zip(pieces, pieces[1:]))
+        same = next((i for i, (a, b) in joins if _same_line(a, b, det[b["first"]])), None)
+        short = next((i for i, p in enumerate(pieces) if p["stop"] - p["first"] < window), None)
+        if same is None and short is None:
+            break
+        if same is None:
+            near = [j for j in (short - 1, short + 1) if 0 <= j < len(pieces)]
+            other = min(near, key=lambda j: abs(np.log(pieces[j]["period"] / pieces[short]["period"])))
+            same, keep = min(short, other), pieces[other]
+        else:
+            keep = max(pieces[same:same + 2], key=lambda p: p["stop"] - p["first"])
+        a, b = pieces[same], pieces[same + 1]
+        period, t0, _, _ = _fit_piece(det[a["first"]:b["stop"]], keep["period"], keep["t0"], tol)
+        pieces[same:same + 2] = [{"first": a["first"], "stop": b["stop"], "period": period, "t0": t0}]
+    return pieces
+
+
+def _beat_numbers(det: np.ndarray, half: int = 8) -> tuple[np.ndarray, np.ndarray]:
+    """(kept detections, beat number of each), following tempo jumps of any size. Each interval is counted with
+    the median interval of the ``half`` before or the ``half`` after it, whichever explains it better (so the
+    first beats after a jump use the new tempo); a detection under 0.6 of both is a double-time hit, dropped."""
+    ibi = np.diff(det)
+    keep, num, last, count = [0], [0], 0, 0
+    for i in range(1, len(det)):
+        around = [float(np.median(x)) for x in (ibi[max(0, i - 1 - half):i - 1], ibi[i:i + half]) if len(x)]
+        gap = det[i] - det[last]
+        usable = [p for p in around if gap >= 0.6 * p]
+        if not usable:
+            continue
+        p = min(usable, key=lambda q: abs(gap / q - max(1.0, np.round(gap / q))))
+        count += max(1, int(np.round(gap / p)))
+        keep.append(i)
+        num.append(count)
+        last = i
+    return np.asarray(keep), np.asarray(num, float)
+
+
+def _split_lines(t: np.ndarray, k: np.ndarray, min_len: int, sigma_s: float, penalty: float) -> list[int]:
+    """Boundaries of the best piecewise-linear fit ``t ~ k`` (dynamic programming): minimise the sum over pieces
+    of squared residuals / ``sigma_s``^2 plus ``penalty`` per piece. O(n^2) on prefix sums."""
+    n = len(t)
+    x, y = k - k.mean(), t - t.mean()
+    pre = [np.concatenate(([0.0], np.cumsum(v))) for v in (x, y, x * x, x * y, y * y)]
+    best = np.full(n + 1, np.inf)
+    best[0], back = 0.0, np.zeros(n + 1, np.int64)
+    for j in range(min_len, n + 1):
+        i = np.arange(0, j - min_len + 1)
+        m = j - i
+        sx, sy, sxx, sxy, syy = (c[j] - c[i] for c in pre)
+        vx = np.maximum(sxx - sx * sx / m, 1e-9)
+        sse = np.maximum(syy - sy * sy / m - (sxy - sx * sy / m) ** 2 / vx, 0.0)
+        cost = best[i] + sse / sigma_s ** 2 + penalty
+        a = int(np.argmin(cost))
+        best[j], back[j] = cost[a], i[a]
+    cuts, j = [], n
+    while j > 0:
+        cuts.append(j)
+        j = int(back[j])
+    return [0] + cuts[::-1]
+
+
+def _is_ramp(pieces: list[dict], step: float = 0.04, floor: float = 0.003) -> bool:
+    """Three or more neighbouring pieces whose periods keep moving one way in small steps: a ramp, not breaks."""
+    d = np.diff(np.log([p["period"] for p in pieces]))
+    return any(floor < abs(u) < step and floor < abs(v) < step and u * v > 0 for u, v in zip(d, d[1:]))
+
+
+def piecewise_segments(det: np.ndarray, *, tol: float = 0.045, window: int = 16, max_pieces: int = 12,
+                       max_rms_s: float = 0.02, max_bend_s: float = 0.022) -> list[dict] | None:
+    """Split detected beats into a few constant-tempo pieces (beat break, pause, tempo step), or None.
+
+    Method: number the detections (``_beat_numbers``), take the best piecewise-linear fit of time against beat
+    number (``_split_lines``: 8 ms noise, 40 per piece), join pieces on one line or shorter than ``window``, then
+    move each boundary to the split that explains both sides best. Accepted only if there are 2..``max_pieces``
+    pieces and every one is really constant: at least ``window`` beats, 80 % of its detections (half-beat hits
+    apart) on the line, rms <= ``max_rms_s``, no bend (a quadratic fit that explains a fifth of the scatter, or a 16-beat median) above ``max_bend_s``;
+    every join is a real break (tempo changes >= 1 % or phase jumps >= 60 ms) and there is no run of small
+    one-way tempo steps (``_is_ramp``), so a continuously moving tempo (rubato, a live drummer, a slow ramp)
+    returns None. Limits: heuristic thresholds tuned on synthetic
+    multi-tempo songs and the tuning half of the AAM set only; sections shorter than
+    ``window`` beats are not resolved; pieces off by a whole number of beats at one tempo are one piece.
+    Returns ``[{first, stop, period, t0, anchor_s}]`` (detection index range, line, first beat time)."""
+    det = np.sort(np.asarray(det, float))
+    n = len(det)
+    if n < 2 * window:
+        return None
+    keep, num = _beat_numbers(det)
+    if len(keep) < 2 * window:
+        return None
+    cuts = _split_lines(det[keep], num, 8, 0.008, 40.0)
+    pieces = []
+    for a, b in zip(cuts, cuts[1:]):
+        first = int(keep[a]) if a else 0
+        stop = int(keep[b]) if b < len(keep) else n
+        period, t0 = (float(v) for v in np.polyfit(num[a:b], det[keep[a:b]], 1))
+        period, t0, _, _ = _fit_piece(det[first:stop], period, t0, tol)
+        pieces.append({"first": first, "stop": stop, "period": period, "t0": t0})
+    pieces = _merge_pieces(det, pieces, tol, window)
+    if not 2 <= len(pieces) <= max_pieces or _is_ramp(pieces):
+        return None
+
+    def miss(seg, pc):
+        k = np.round((seg - pc["t0"]) / pc["period"])
+        return np.minimum(np.abs(seg - (pc["t0"] + pc["period"] * k)), tol)
+
+    # move each boundary to the best split, then refit both sides
+    for a, b in zip(pieces, pieces[1:]):
+        lo = max(a["first"] + window // 2, b["first"] - 16)
+        hi = min(b["stop"] - window // 2, b["first"] + 16)
+        if hi <= lo:
+            return None
+        ra, rb = miss(det[lo:hi], a), miss(det[lo:hi], b)
+        cost = np.concatenate(([0.0], np.cumsum(ra))) + np.concatenate((np.cumsum(rb[::-1])[::-1], [0.0]))
+        s = lo + int(np.argmin(cost))
+        a["stop"] = b["first"] = s
+    for pc in pieces:
+        pc["period"], pc["t0"], _, _ = _fit_piece(det[pc["first"]:pc["stop"]], pc["period"], pc["t0"], tol)
+    pieces = _merge_pieces(det, pieces, tol, window)          # moving a boundary can leave a short / split piece
+    if len(pieces) < 2 or _is_ramp(pieces):
+        return None
+    if pieces[0]["first"] > 8 or n - pieces[-1]["stop"] > 8:
+        return None
+    for pc in pieces:
+        seg = det[pc["first"]:pc["stop"]]
+        if len(seg) < window:
+            return None
+        pc["period"], pc["t0"], k, on = _fit_piece(seg, pc["period"], pc["t0"], tol)
+        r = seg - (pc["t0"] + pc["period"] * k)
+        half = np.abs(np.abs(r) - pc["period"] / 2) < 0.15 * pc["period"]
+        if on.sum() < window or on.sum() < 0.8 * (~half | on).sum():
+            return None
+        x, y = k[on] - k[on].mean(), r[on]
+        bend = np.polyval(np.polyfit(x, y, 2), x)
+        curved = len(y) >= 48 and np.std(y - bend) < 0.8 * np.std(y)    # a short noisy piece bends by chance
+        bins = [np.median(y[j:j + 16]) for j in range(0, len(y) - 15, 16)]
+        if (np.sqrt(np.mean(y ** 2)) > max_rms_s or (curved and np.ptp(bend) > 1.5 * max_bend_s)
+                or (bins and np.abs(bins).max() > max_bend_s)):
+            return None
+        pc["anchor_s"] = float(pc["t0"] + pc["period"] * k[on][0])
+    if any(_same_line(a, b, det[b["first"]]) for a, b in zip(pieces, pieces[1:])):
+        return None                                           # not a real break
+    return pieces
+
+
+def _counting_change(det: np.ndarray, pieces: list[dict], downbeats: np.ndarray) -> bool:
+    """True when two neighbouring pieces are one tempo counted two ways: their beat periods are 3:2 or 3:1 and
+    the downbeats of both keep the same bar, ``T`` = 2 long beats (compound metre, e.g. 6/8). The tracker may
+    also mark every half bar, so a downbeat gap of ``T`` or ``T``/2 counts. A real tempo change moves the
+    downbeat spacing with it and does not match. Compares the detected periods, before any double-time rule."""
+    downbeats = np.sort(np.asarray(downbeats, float))
+    for i in range(len(pieces) - 1):
+        short, long = sorted(pc["period"] for pc in pieces[i:i + 2])
+        if min(abs(long / short / r - 1.0) for r in (1.5, 3.0)) > 0.02:
+            continue
+        bar, same = 2.0 * long, []
+        for pc in pieces[i:i + 2]:
+            span = downbeats[(downbeats >= det[pc["first"]]) & (downbeats <= det[pc["stop"] - 1])]
+            per_bar = bar / np.median(np.diff(span)) if len(span) >= 4 else 0.0
+            same.append(min(abs(per_bar - 1.0), abs(per_bar - 2.0) / 2.0) < 0.05)
+        if all(same):
+            return True
+    return False
+
+
+def _piecewise_grid(grid: Grid, det: np.ndarray, downbeats: np.ndarray,
+                    min_bar_s: float = 1.5) -> tuple[np.ndarray, list, list] | None:
+    """Beats, per-beat BPM and anchors of a piecewise-constant grid over the whole track, or None. Each change
+    falls on a beat: the earlier piece stops half a period before the next piece's first beat. Each piece follows
+    the grid's double-time rule on its own (bar shorter than ``min_bar_s``: every other beat). The pieces come
+    from the detections alone, not from the input grid, which may have dropped a whole tempo section. A change
+    of counting only (``_counting_change``) is no tempo change: None, so the single-level grid is kept. Limit:
+    a track with both a counting change and a real tempo change also gets None (the tempo curve handles it)."""
+    det = np.sort(np.asarray(det, float))
+    pieces = piecewise_segments(det)
+    if pieces is None:
+        return None
+    if _counting_change(det, pieces, downbeats):
+        return None
+    beats, tempo, anchors = [], [], []
+    for i, pc in enumerate(pieces):
+        p, a = pc["period"], pc["anchor_s"]
+        if grid.beats_per_bar * p < min_bar_s:
+            p *= 2
+        if i == 0:
+            a -= p * np.floor(a / p + 1e-6)
+        stop = grid.duration if i + 1 == len(pieces) else pieces[i + 1]["anchor_s"] - 0.5 * p
+        ts = a + p * np.arange(max(0, int(np.ceil((stop - a) / p))))
+        ts = np.maximum(ts[(ts >= -1e-6) & (ts < min(stop, grid.duration))], 0.0)
+        if not len(ts):
+            return None
+        anchors.append({"start_beat": len(beats), "start_s": round(float(ts[0]), 4), "bpm": round(60.0 / p, 5)})
+        beats.extend(ts.tolist())
+        tempo.extend([round(60.0 / p, 3)] * len(ts))
+    return np.asarray(beats), tempo, anchors
 
 
 def bar_frames(grid: Grid, rate: int) -> np.ndarray:
@@ -667,7 +982,8 @@ def refine_grid(grid: Grid, beats: np.ndarray, downbeats: np.ndarray, *,
                 alt_beats: np.ndarray | None = None, onsets: np.ndarray | None = None,
                 mode: str = "auto", sigma_s: float = 0.012, tempo_walk: float = 0.003,
                 min_gain: float = 0.75, switch_cost: float = 4.0,
-                arbiter_gain: float = 0.85) -> tuple[Grid, dict]:
+                arbiter_gain: float = 0.85, extend: bool = True, piecewise: bool = True,
+                min_bar_s: float = 1.5) -> tuple[Grid, dict]:
     """Tempo-curve upgrade of a ``build_grid`` result (see the section comment).
 
     ``mode``: ``"auto"`` uses the smoothed tempo curve for grids that are not
@@ -677,7 +993,11 @@ def refine_grid(grid: Grid, beats: np.ndarray, downbeats: np.ndarray, *,
     decide instead (split-half check, see ``arbiter`` in info): the curve is used
     only if it brings the onset spread below ``arbiter_gain`` x the input grid's.
     ``"curve"`` always uses the curve; ``"keep"`` never (only adds the
-    confidence/phase metadata). Returns (new grid, info)."""
+    confidence/phase metadata). Unless ``mode="keep"``, ``piecewise`` replaces
+    both with exact constant pieces when ``piecewise_segments`` accepts the
+    detections (``method`` stays ``"tempo_curve"``, ``anchors`` set). ``extend``
+    fills beatless stretches of a bar or more out to 0 and to the end (``extend_beats``); those bars have no
+    detections, so their confidence stays low. Returns (new grid, info)."""
     beats = np.asarray(beats, float)
     downbeats = np.asarray(downbeats, float)
     gb = np.asarray(grid.beats, float)
@@ -726,8 +1046,23 @@ def refine_grid(grid: Grid, beats: np.ndarray, downbeats: np.ndarray, *,
         info["arbiter"] = {"input_iqr_ms": round(sp_in * 1000, 2), "curve_iqr_ms": round(sp_cv * 1000, 2),
                            "beats": int(odd.sum())}
         use_curve = sp_cv < arbiter_gain * sp_in
+    pw = _piecewise_grid(grid, beats, downbeats, min_bar_s) if piecewise and mode != "keep" else None
     new = replace(grid)
-    if use_curve:
+    if pw is not None:
+        p_beats, p_tempo, anchors = pw
+        old_down = gb[min(grid.bar_beat_index, len(gb) - 1)]
+        j0 = int(np.argmin(np.abs(p_beats - old_down)))
+        det = assign_to_beats(p_beats, beats)
+        alt = assign_to_beats(p_beats, alt_beats) if alt is not None else None
+        ons = assign_to_beats(p_beats, onsets, tol=0.12) if ons is not None else None
+        res = det - p_beats
+        res = res[np.isfinite(res)]
+        new = replace(grid, beats=p_beats, regular=False, method="tempo_curve", bpm=float(np.median(p_tempo)),
+                      bar_beat_index=j0 % grid.beats_per_bar, tempo_bpm=p_tempo, anchors=anchors,
+                      drift_s=float(rms(res)), downbeat_index=None)
+        info["anchors"] = anchors
+        use_curve = True
+    elif use_curve:
         keep = (t_s >= 0) & (t_s < grid.duration)
         first = int(np.argmax(keep))
         t_s, bpm_curve = t_s[keep], bpm_curve[keep]
@@ -744,6 +1079,17 @@ def refine_grid(grid: Grid, beats: np.ndarray, downbeats: np.ndarray, *,
         new.method = info["input_method"]
         new.tempo_bpm = [round(float(b), 3) for b in
                          (np.full(len(gb), grid.bpm) if grid.regular else bpm_curve)]
+    if extend and pw is None:
+        ext, head, tail = extend_beats(new.beats, grid.duration, min_add=new.beats_per_bar)
+        if head or tail:
+            pad = lambda a: None if a is None else np.pad(a, (head, tail), constant_values=np.nan)
+            det, alt, ons = pad(det), pad(alt), pad(ons)
+            new.beats = ext
+            new.tempo_bpm = [new.tempo_bpm[0]] * head + new.tempo_bpm + [new.tempo_bpm[-1]] * tail
+            new.bar_beat_index = int((new.bar_beat_index + head) % new.beats_per_bar)
+            if new.downbeat_index:
+                new.downbeat_index = [int(i) + head for i in new.downbeat_index]
+            info["extended_beats"] = [head, tail]
     info["applied"] = bool(use_curve)
     # local phase + confidence on the final beats
     j, d = _nearest(new.beats, downbeats)
