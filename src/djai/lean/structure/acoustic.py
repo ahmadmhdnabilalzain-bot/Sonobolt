@@ -24,6 +24,7 @@ RATE = 16000
 FRAME_S = 0.02
 WINDOW_S, EDGE_S = 30.0, 2.5       # heard in overlapping windows; the rows near a window's edge come from its neighbour
 _HOP = 320                         # samples a row
+_NOTHING = -30.0                   # log probability of a symbol in a row the model did not give
 _URL = ("https://huggingface.co/csukuangfj/sherpa-onnx-omnilingual-asr-1600-languages-300M-ctc-int8-2025-11-12/"
         "resolve/6abf1ece20cd2308bdb7d13cd78ec1c44fa4c094/")
 FILES = {"model.int8.onnx": "e7c4e54ee4c4c47829cc6667d5d00ed8ea7bef1dcfeef0fce766f77752a2726c",
@@ -127,7 +128,7 @@ class Wav2Vec2:
         model = Wav2Vec2ForCTC.from_pretrained(self.folder).eval()
         raw = json.loads((self.folder / "vocab.json").read_text(encoding="utf-8"))
         vocabulary = {(" " if s == "|" else s.lower()): i for s, i in raw.items() if len(s) == 1}
-        return torch, model, vocabulary, raw.get("<pad>", 0)
+        return torch, model, vocabulary, model.config.pad_token_id      # the CTC blank; its name differs by model
 
     @property
     def vocabulary(self) -> dict[str, int]:
@@ -148,7 +149,8 @@ class Wav2Vec2:
 def _windowed(wave: np.ndarray, logits_of, ids: list[int]) -> np.ndarray:
     """Rows of the whole recording, heard window by window."""
     rows = max(1, len(wave) // _HOP)
-    out = np.zeros((rows, len(ids) + 1), np.float32)
+    out = np.full((rows, len(ids) + 1), _NOTHING, np.float32)
+    out[:, 0] = 0.0                    # a row no window fills (a model ends a row short) says "blank", not "anything"
     for lo, hi, a, b in windows(len(wave)):
         x = wave[a:b]
         part = columns(logits_of((x - x.mean()) / np.sqrt(x.var() + 1e-7)), ids)

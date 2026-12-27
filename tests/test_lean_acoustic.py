@@ -49,3 +49,10 @@ def test_every_language_model_is_pinned_and_licensed_for_use(tmp_path, monkeypat
     assert acoustic.fetch_language("xx", tmp_path) is None and not asked
     assert acoustic.fetch_language("tr", tmp_path) == tmp_path / "w2v-tr" and len(asked) == 4
     assert all("708639f5" in url for url, _ in asked)
+
+
+def test_a_row_the_model_does_not_give_reads_as_blank():
+    wave = np.random.default_rng(0).normal(0, 0.1, RATE * 3).astype(np.float32)
+    logp = acoustic._windowed(wave, lambda x: np.zeros((len(x) // 320 - 1, 4), np.float32), [0, 2])
+    assert logp[-1, 0] == 0.0 and (logp[-1, 1:] < -20).all()
+    assert np.exp(logp).sum(axis=1).max() <= 1.001
