@@ -58,7 +58,7 @@ jobs:
           sudo apt-get install -y -q -o Dir::Cache::Archives="$HOME/apt-archives" ffmpeg rubberband-cli
           sudo chown -R "$USER" ~/apt-archives
       - name: Install dependencies
-        run: pip install -c constraints-lean.txt numpy scipy librosa soundfile soxr pyloudnorm matplotlib pytest pytest-xdist fastapi uvicorn python-multipart httpx ruff
+        run: pip install -c constraints-lean.txt numpy scipy librosa soundfile soxr python-stretch pyloudnorm matplotlib pytest pytest-xdist fastapi uvicorn python-multipart httpx ruff
       - name: Install the stem model's code (CPU, no weights)
         run: pip install -c constraints-lean.txt --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple torch einops rotary-embedding-torch pyyaml packaging
       - name: Lint lean code
@@ -117,7 +117,7 @@ jobs:
           sudo apt-get install -y -q -o Dir::Cache::Archives="$HOME/apt-archives" ffmpeg rubberband-cli
           sudo chown -R "$USER" ~/apt-archives
       - name: Install dependencies
-        run: pip install -c constraints-lean.txt numpy scipy librosa soundfile soxr pyloudnorm matplotlib pytest pytest-xdist fastapi uvicorn python-multipart httpx ruff
+        run: pip install -c constraints-lean.txt numpy scipy librosa soundfile soxr python-stretch pyloudnorm matplotlib pytest pytest-xdist fastapi uvicorn python-multipart httpx ruff
       - name: Install the stem model's code (CPU, no weights)
         run: pip install -c constraints-lean.txt --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple torch einops rotary-embedding-torch pyyaml packaging
       - name: Lint lean code
@@ -150,7 +150,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: Install dependencies
-        run: pip install -c constraints-lean.txt numpy scipy librosa soundfile soxr pyloudnorm matplotlib pytest pytest-xdist fastapi uvicorn python-multipart httpx playwright
+        run: pip install -c constraints-lean.txt numpy scipy librosa soundfile soxr python-stretch pyloudnorm matplotlib pytest pytest-xdist fastapi uvicorn python-multipart httpx playwright
       - name: Site end to end (real Chromium, fake engine, mail dry-run file; no paid service)
         env:
           PYTHONPATH: src

@@ -152,7 +152,8 @@ def _cut(song: DeckSong, part: str, play: dict, at: float, n: float, begin: floa
     a[end] += extra if rev else -extra
     lens[end] += edge
     key = float(play.get("key") or 0) * (part != "drums")
-    name = hashlib.sha1(repr((song.no, part, a.tolist(), lens.tolist(), key, rev, stretch.VARISPEED_MAX, stretch.PART_LOCKS.get(part), 6)).encode()).hexdigest()
+    lock = None if part == "mix" else stretch.part_lock(part, 2 ** (key / 12), play.get("stretcher", "standard"))
+    name = hashlib.sha1(repr((song.no, part, a.tolist(), lens.tolist(), key, rev, stretch.VARISPEED_MAX, lock, 7)).encode()).hexdigest()
 
     def make() -> np.ndarray:
         path = cache / f"{name}.npy" if cache else None
@@ -160,7 +161,6 @@ def _cut(song: DeckSong, part: str, play: dict, at: float, n: float, begin: floa
             return np.load(path)
         pad = int(stretch.PAD_S * rate) + stretch.XFADE
         x = song.read(part, int(a[0]) - pad, int(a[-1]) + pad)
-        lock = None if part == "mix" else stretch.part_lock(part, 2 ** (key / 12))
         y = stretch.warp(x, list(a - a[0] + pad), [int(v) for v in lens], rate, resample=lock is None, keylock=lock)
         if rev:
             y = y[::-1].copy()
@@ -269,6 +269,23 @@ def _line_of(passes: list, a: int, b: int, edge: int) -> np.ndarray:
     return line
 
 
+def _ridden(passes: list, points: list, tempo: TempoMap, edge: int) -> tuple[int, int, callable]:
+    """``(mix frame, frames, maker)`` of the play with the hand on the pitch: what it would play, read a little later or
+    earlier as ``points`` ``[[mix bar, ms later]]`` say."""
+    start, end = min(t0 for t0, _, _ in passes), max(t0 + frames for t0, frames, _ in passes)
+    pad = int((sc.RIDE_MAX_MS / 1000 + 0.02) * tempo.rate)
+    marks = [sc.frame(tempo, bar) for bar, _ in points]
+    late = [float(ms) / 1000 * tempo.rate for _, ms in points]
+
+    def make() -> np.ndarray:
+        line = _line_of(passes, start - 2 * pad, end + 2 * pad, edge)
+        t = np.arange(start - pad, end + pad, dtype=np.float64)
+        off = np.interp(t, marks, late)
+        return read_groove(line, t - off - (start - 2 * pad), 1 - np.gradient(off)).astype(np.float32)
+
+    return start - pad, end - start + 2 * pad, make
+
+
 def _sends(arr: Arrangement, channel, play: dict, lane: dict, prefix: str) -> None:
     """Echo and reverb sends of a channel (``prefix`` "") or of one part ("voice.")."""
     if f"{prefix}echo" in lane:
@@ -338,6 +355,8 @@ def _play(arr: Arrangement, play: dict, song: DeckSong, tempo: TempoMap, zero: i
             begin = sc.frame(tempo, play["at"])
             clips = [_from(clip, up - edge.frames) for clip in clips]
             clips.insert(0, _spun_up(passes, begin, up, edge.frames))
+        if "ride" in play and any(frames > 0 for _, frames, _ in clips):
+            clips = [_ridden([c for c in clips if c[1] > 0], play["ride"], tempo, edge.frames)]
         nudge = int(round(float(play.get("nudge_ms", 0)) / 1000 * tempo.rate))
         heard = [(t0, frames) for t0, frames, _ in clips if frames > 0]
         span = (min(t0 for t0, _ in heard), max(t0 + frames for t0, frames in heard)) if heard else (0, 0)
@@ -405,19 +424,19 @@ def _shot(arr: Arrangement, k: int, s: dict, song: DeckSong, tempo: TempoMap, ze
         if t0 >= length or t0 + frames + int(ring * 60.0 * song.rate / song.bpm) <= 0:
             continue
         if (frames, key) not in made:
-            made[frames, key] = _piece(song, part, a, n, frames, float(key))
+            made[frames, key] = _piece(song, part, a, n, frames, float(key), s.get("stretcher", "standard"))
         track.add(AudioClip(made[frames, key], t0, length=frames, gain_db=song.trim_db + float(s.get("level", 0)),
                             fade_in=into, fade_out=out))
 
 
-def _piece(song: DeckSong, part: str, a: int, n: int, frames: int, key: float) -> np.ndarray:
+def _piece(song: DeckSong, part: str, a: int, n: int, frames: int, key: float, stretcher: str) -> np.ndarray:
     """``n`` frames of a part from ``a``, made ``frames`` long and ``key`` semitones off. Drums go by record speed."""
     if frames == n and not key:
         return song.read(part, a, a + n)
     pad = int(stretch.PAD_S * song.rate) + stretch.XFADE
     x = song.read(part, a - pad, a + n + pad)
     lock = None if part == "drums" else (stretch.KeyLock(pitch=2 ** (key / 12)) if part == "mix"
-                                          else stretch.part_lock(part, 2 ** (key / 12)))
+                                          else stretch.part_lock(part, 2 ** (key / 12), stretcher))
     return stretch.warp(x, [pad, pad + n], [frames], song.rate, keep_pitch=True, resample=lock is None, keylock=lock)
 
 

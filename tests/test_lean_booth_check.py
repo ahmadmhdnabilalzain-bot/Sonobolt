@@ -179,7 +179,7 @@ def test_a_voice_stopped_anywhere_is_cut_unless_its_song_stops_there_or_it_is_ch
     assert _one("word_cut", mix, plan, channels).at_s == pytest.approx(at / RATE, abs=0.02)
     own = {"1": channels["1.vocals"], "2": channels["2.vocals"]}          # the song's voice does the same
     assert _one("word_cut", mix, {**plan, "own_voice": own}, channels).passed
-    assert _one("word_cut", mix, {**plan, "meant": [[5, 6.5]]}, channels).passed
+    assert _one("word_cut", mix, {**plan, "cuts_on_purpose": [[5, 6.5]]}, channels).passed
     assert _one("word_cut", mix, {**plan, "chops": [[5, 6.5]]}, channels).passed
 
 

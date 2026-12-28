@@ -24,6 +24,7 @@ from scipy.signal import resample_poly
 
 from .. import audio_io
 from ..groove_types import Check
+from .marks import grid_marks
 from . import check_score, engine, score as booth_score, library, sections, sheet, song as deck_song, sounds
 
 REFUSED, NEEDS_ATTENTION = 1, 2
@@ -130,6 +131,7 @@ def hand_over(score: dict, songs_dir: Path, receipt: dict) -> str:
         keys[no] = measured.get("key", {}).get("camelot")
         sure = f"grid confidence {record.get('confidence')}" if record.get("confidence") else ""
         lines += ["", sheet.text(measured, sections.listed(songs_dir / no) or record.get("sections") or [], about=sure)]
+        lines += [mark] if (mark := grid_marks(songs_dir / no)) else []
         if words := sections.text(songs_dir / no):
             lines += ["", words]
         lines += ["", sounds.text(songs_dir / no)]

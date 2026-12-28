@@ -19,6 +19,7 @@ with short raised-cosine crossfades. Pitch is preserved by Rubber Band.
 from __future__ import annotations
 
 import functools
+import importlib.util
 import subprocess
 import tempfile
 from dataclasses import dataclass, replace
@@ -95,6 +96,7 @@ class KeyLock:
     late_s: float = 0.0
     pitch: float = 1.0          # frequency ratio, in the same pass as the tempo
     r3: bool = False
+    signalsmith: bool = False   # Signalsmith Stretch (MIT) in place of Rubber Band; it takes its own delay out
 
     def late(self, tempo: float) -> float:
         return self.late_s * (1 - self.pitch / (1.0 if self.r3 else tempo))
@@ -110,12 +112,43 @@ PART_LOCKS = {"bass": KeyLock(late_s=0.008, r3=True),
 PART_NAMES = {"voice": "vocals", "melody": "other"}
 
 
-def part_lock(part: str, pitch: float = 1.0) -> KeyLock | None:
+STRETCHERS = ("standard", "signalsmith")
+SIGNALSMITH_MISSING = 'the "signalsmith" stretcher needs the package python-stretch, which is not installed here'
+
+
+@functools.lru_cache(maxsize=1)
+def has_signalsmith() -> bool:
+    return importlib.util.find_spec("python_stretch") is not None
+
+
+def signalsmith(pcm: np.ndarray, tempo: float, rate: int, pitch: float = 1.0) -> np.ndarray:
+    """Signalsmith Stretch, its own preset, tempo and pitch in one pass; output length ≈ len/tempo. The same input gives
+    the same output."""
+    if not has_signalsmith():
+        raise RuntimeError(SIGNALSMITH_MISSING)
+    import python_stretch      # deferred: only this choice needs it
+
+    pcm = np.asarray(pcm, np.float32)
+    peak = float(np.abs(pcm).max(initial=0.0))
+    gain = np.float32(0.9 / peak if peak > 0 else 1.0)
+    engine = python_stretch.Signalsmith.Stretch()
+    engine.preset(2, rate)
+    engine.setTimeFactor(tempo)
+    engine.setTransposeFactor(pitch)
+    return np.asarray(engine.process(np.ascontiguousarray((pcm * gain).T)), np.float32).T / gain
+
+
+def part_lock(part: str, pitch: float = 1.0, stretcher: str = "standard") -> KeyLock | None:
     """The settings for one part (drums, bass, vocals or voice, other or melody) at ``pitch``; None: the drums, by record
-    speed. For a whole mix there is none: it holds a bass and a kick at once, and no one setting is right for both."""
+    speed. For a whole mix there is none: it holds a bass and a kick at once, and no one setting is right for both.
+    ``stretcher`` "signalsmith" is a choice for voice and melody only (on real voices of 8 songs it changed their harmonics
+    by 0.06 to 0.28 dB against 0.70 to 0.81 for Rubber Band R2, measured 27 December 2026; nobody has listened yet);
+    the bass stays on R3."""
     name = PART_NAMES.get(part, part)
     if name == "drums":
         return None
+    if stretcher == "signalsmith" and name != "bass":
+        return KeyLock(pitch=pitch, signalsmith=True)
     return replace(PART_LOCKS[name], pitch=pitch)
 
 
@@ -143,6 +176,8 @@ def _stretch_exact(src: np.ndarray, a: int, b: int, out_len: int, rate: int, kee
     shifted = keylock is not None and keylock.pitch != 1
     if resample or (abs(tempo - 1) <= VARISPEED_MAX and not keep_pitch and not shifted):
         y = varispeed(src[a0:b0], tempo, rate)
+    elif keylock is not None and keylock.signalsmith:
+        y = signalsmith(src[a0:b0], tempo, rate, keylock.pitch)
     elif keylock is not None and keylock.r3:
         y, late = rubberband_r3(src[a0:b0], tempo, rate, keylock.pitch), keylock.late(tempo) * rate
     elif keylock is not None:
