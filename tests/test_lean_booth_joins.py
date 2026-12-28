@@ -92,7 +92,7 @@ def _hand_in(kind, first, to, last=False, content=True, name="v1", entries=(ENTR
 def booth(tmp_path, monkeypatch):
     monkeypatch.setattr(dj, "songs_text", lambda folder: "THE SONGS")
 
-    def work(answers, ears=(), fine=lambda score, a, b: True, status=0, sound=lambda score: MINE, **kw):
+    def work(answers, ears=(), fine=lambda score, a, b: True, status=0, sound=lambda score: MINE, bar_s=0.25, **kw):
         asked, left, whole = [], list(answers), []
 
         def ask(before, question):
@@ -101,7 +101,7 @@ def booth(tmp_path, monkeypatch):
 
         def play(score, songs, a, b, cache):
             ok = fine(score, a, b)
-            return joins.Played(ok, "ALL PASSED" if ok else "FAILED hole", sound(score)[:(b - a) * RATE // 4], RATE)
+            return joins.Played(ok, "ALL PASSED" if ok else "FAILED hole", sound(score)[:int((b - a) * RATE * bar_s)], RATE)
 
         def run(score, songs, out):
             whole.append(score)
@@ -110,7 +110,7 @@ def booth(tmp_path, monkeypatch):
             return status
         ear, said = _ear(*ears)
         made = joins.work("a mix", tmp_path, tmp_path / "out", ask, ({k: [THEIRS] for k in beside.KINDS}, RATE), listen=ear,
-                          play=play, whole=run, **{"tries": 3, **kw})
+                          play=play, whole=run, **{"tries": 3, "ways": 1, **kw})
         return made, asked, said, whole
     return work
 
@@ -165,7 +165,7 @@ def test_the_real_booth_plays_a_passage_and_the_same_bars_stay_the_same(decks, t
 
 def test_a_change_that_is_wrong_on_paper_is_not_played(booth, monkeypatch):
     fact = {"into": "b", "out_of": "a", "at": 5, "songs": ["01", "02"], "tuning": 35.0, "key_now": 0.0, "tune_off": [], "keys": ["5A", "5B"], "wheel": 1, "notes": None,
-            "bpm": [120, 120], "mix_bpm": 120, "speed": [0, 0], "rhythm": ["not known"] * 2, "metre": ["4/4"] * 2,
+            "bpm": [120, 120], "mix_bpm": 120, "speed": [0, 0], "rhythm": ["not known"] * 2, "metre": ["4/4"] * 2, "phrase": ["phrases not known"] * 2, "beat_after": 0.0, "first_word": None,
             "language": [("English", "noted")] * 2}
     monkeypatch.setattr(joins.preflight, "changes", lambda score, songs, first=1, to=99: [fact] if first <= 5 < to else [])
     played = []
@@ -208,3 +208,42 @@ def test_a_kind_the_reference_does_not_have_is_not_compared_and_says_so(booth, m
     monkeypatch.setattr(joins, "work", lambda task, songs, out, ask, reference, **kw: full(task, songs, out, ask, ({}, RATE), **kw))
     made, _, said, _ = booth([_hand_in("blend", 1, 5, last=True)])
     assert made["ready"] and not said and "NOT COMPARED" in made["turns"][0]["found"]
+
+
+def _change(at=5):
+    return {"into": "b", "out_of": "a", "at": at, "songs": ["01", "02"], "tuning": 0.0, "key_now": 0.0, "tune_off": [], "keys": ["5A", "5B"],
+            "wheel": 1, "notes": None, "bpm": [120, 120], "mix_bpm": 120, "speed": [0, 0], "rhythm": ["not known"] * 2, "metre": ["4/4"] * 2, "phrase": ["phrases not known"] * 2, "beat_after": 0.0, "first_word": None,
+            "language": [("English", "noted")] * 2}
+
+
+def _answered(kind, first, to):
+    said = json.loads(_hand_in(kind, first, to, last=True))
+    return json.dumps({**said, "preflight": [{"into": "b", **{q: "yes" for q in joins.preflight.QUESTIONS}}]})
+
+
+def test_a_change_that_goes_thin_does_not_hold_though_every_check_passes(booth, monkeypatch):
+    monkeypatch.setattr(joins.preflight, "changes", lambda score, songs, first=1, to=99: [_change()])
+    long = np.tile(MINE, 5)
+    thin = long.copy()
+    thin[8 * RATE:12 * RATE] *= 0.7                                                         # bars 5 and 6 of 2 s
+    for sound, ready in ((long, True), (thin, False)):
+        made, asked, said, _ = booth([_answered("change", 1, 9)] * 3, sound=lambda s, x=sound: x, bar_s=2)
+        assert made["ready"] is ready and bool(said) is ready
+    assert "the level lies 3.1 dB lower in bars 5 to 6" in asked[1][1]
+
+
+def test_a_link_word_off_its_own_beat_is_not_played(booth, monkeypatch):
+    monkeypatch.setattr(joins.preflight, "changes", lambda score, songs, first=1, to=99: [_change()])
+    monkeypatch.setattr(joins.placing, "warnings", lambda score, songs: ["shot 1: a word is sung on beat 2 of its bar and lands on beat 1"])
+    made, asked, said, _ = booth([_answered("word_change", 1, 9)] * 3)
+    assert not made["ready"] and not said and "lands on beat 1" in asked[1][1] and "NOT TRIED" in asked[1][1]
+
+
+def test_when_a_way_does_not_hold_he_takes_another_and_does_not_give_up(booth, monkeypatch):
+    monkeypatch.setattr(joins.preflight, "changes", lambda score, songs, first=1, to=99: [_change()])
+    monkeypatch.setattr(joins.kinds, "facts", lambda folder: {"no": folder.name})
+    monkeypatch.setattr(joins.kinds, "across", lambda a, b: {"first": [], "gaps": ["tempo"], "ways": ["1A", "10B"]})
+    made, asked, _, _ = booth([_answered("change", 1, 9)] * 9, fine=lambda *_: False, tries=2, ways=3)
+    assert not made["ready"] and len(made["turns"]) == 6
+    assert "THIS WAY DID NOT HOLD IN 2 TRIES" in asked[2][1] and "gaps: tempo; ways across: 1A, then 10B" in asked[2][1]
+    assert "THIS WAY DID NOT HOLD" not in asked[1][1] and "# A way across every gap" in asked[0][0]

@@ -716,3 +716,9 @@ Includes track analysis.
 - [~] DJAI-649 No song left out: the seven unconfirmed grids mended by a general repair, all 30 checked bar by bar.
 - [~] DJAI-650 Lyrics: section names and borders, Arabic, and the customers' path.
 - [~] DJAI-651 An intro for each of the 99 songs of set L1.
+- [~] DJAI-652 The 99 songs split for at most US$5 in all.
+- [ ] DJAI-653 An intro for each of the 95 songs of the second folder (set L2); splitting waits for his yes to the cost.
+- [ ] DJAI-654 He hears intros of the first folder before anything is spent on the second.
+- [~] DJAI-655 The DJ hears and approves every intro of the first folder; the owner is not asked to judge.
+- [~] DJAI-656 The DJ has a worked-out way across every gap between two given songs; no pair ends in "refused".
+- [~] DJAI-657 The DJ hears the first folder's intros through Qwen: at most US$8, trap test first, stop if he fails it.

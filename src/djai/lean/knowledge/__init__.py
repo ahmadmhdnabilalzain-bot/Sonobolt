@@ -45,6 +45,7 @@ from pathlib import Path
 FOLDER = Path(__file__).parent / "topics"
 EXAMPLES = Path(__file__).parent / "examples"
 MENTALITY = Path(__file__).parent / "mentality.md"
+WAYS = Path(__file__).parent / "ways.md"
 STAGES = ("set", "intro", "mix", "effects", "scratch", "mastering", "analysis", "genre")
 OPTIONAL = {"styles", "cases", "limit", "setting", "own"}
 KINDS = ("craft", "house")
@@ -256,6 +257,11 @@ class Example:
 def mentality() -> str:
     """How a senior DJ thinks, short enough to be read before every decision."""
     return MENTALITY.read_text(encoding="utf-8").strip()
+
+
+def ways() -> str:
+    """The recipes for crossing from one given song to the next where they do not fit (DJAI-656): two for every gap."""
+    return WAYS.read_text(encoding="utf-8").strip()
 
 
 @cache
