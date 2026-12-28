@@ -123,3 +123,17 @@ def test_a_scratch_reports_in_the_question(decks, tmp_path):
     status, receipt, question = _booth(decks, tmp_path, score)
     assert receipt["scratches"][0]["refused"] is None and "SCRATCH 1 at mix bar 7" in question
     assert "record lead" in question and "SONG 02" in question
+
+
+def test_after_a_run_the_whole_set_is_seen_at_a_glance(decks, tmp_path):
+    score = {"bars": 12, "tempo": [[1, 120]], "plays": [
+        {"id": "a", "song": "01", "from": 1, "at": 1, "bars": 8},
+        {"id": "b", "song": "02", "from": 1, "at": 5, "bars": 8, "moves": {"level": [[5, -60], [7, -60], [7, 0]]}}]}
+    assert run.run(score, decks, tmp_path) in (0, 2)
+    seen = json.loads((tmp_path / "receipt.json").read_text())["glance"]
+    assert [(s["bars"], sorted(s["songs"])) for s in seen["stretches"]] == [
+        ([1, 6], ["01"]), ([7, 8], ["01", "02"]), ([9, 12], ["02"])]
+    assert seen["heard"] == {"01": 8, "02": 6} and seen["minutes"] == 0.4
+    text = (tmp_path / "next_question.txt").read_text()
+    assert "YOUR SET AT A GLANCE" in text and "0:24 long, 12 bars" in text and "2 of 2 played" in text
+    assert "7-8 | 0:12-0:16 | " in text

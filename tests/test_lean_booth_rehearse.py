@@ -408,3 +408,18 @@ def test_no_key_move_is_offered_where_none_makes_the_notes_fit_better(songs, mon
     r = rehearse.rehearse(score, songs, 5, 9)
     assert "key" in {p["what"] for p in r["problems"]}, r["text"]
     assert not [w for w, _ in rehearse._ways(score, r, 5, 9) if '"key"' in w]
+
+
+def test_a_juggle_is_excused_on_its_own_bars_and_from_nothing_else(songs):
+    def failed(*meant):
+        score = {**_score(**{"from": 1.125}, moves={"bass": [[5, -60]]}), "meant": list(meant)}
+        score["plays"][0]["bars"] = 4                                  # b alone, an eighth off its place
+        r = rehearse.rehearse(score, songs, 5, 13)
+        assert "refused" not in r, r["text"]
+        return {f["name"] for f in r["findings"] if f["judged"] and not f["passed"] and not f["advisory"]}
+
+    assert "bar_phase" in failed()
+    assert "bar_phase" not in failed({"what": "juggle", "from": 5, "to": 13, "why": "an eighth late on purpose"})
+    assert "bar_phase" in failed({"what": "juggle", "from": 5, "to": 7, "why": "two bars of it"})
+    r = rehearse.rehearse({**_score(), "meant": [{"what": "juggle", "why": "x"}]}, songs, 5, 9)
+    assert "juggle needs both" in r["text"]
