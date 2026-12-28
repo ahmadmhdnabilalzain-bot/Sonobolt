@@ -41,6 +41,8 @@ FAST = 3.0                # a speed worth a word to him
 MIN_RATE = 40000          # the cartridge's band needs it
 START_LIMIT_MS, FADER_LIMIT_MS, POSITION_LIMIT_MS, STEP_LIMIT = 5.0, 2.0, 2.0, 1.1
 HUMAN_MS, HUMAN_LENGTH = 15.0, 0.08      # the most a move's end and travel vary at ``human`` 1
+# no source gives a spread on the grid (docs/SCRATCH-KNOWLEDGE.md): a chosen small one, for a chain only unless "human" asks
+CHAIN_HUMAN = 0.25
 SAME_S = 1e-6                            # two times this close are one: a lead moves a start by sums that round
 CLOSE_WITH_S = 0.006                     # a close written this near after a move's end belongs to that move
 
@@ -259,13 +261,19 @@ def _pattern(spec: dict, bpm: float, rate: int, differs: list[str]) -> tuple[S.C
         length = sum(S.TECHNIQUES[p.technique].steps * p.scale * p.repeats for p in parts) / 4
         if abs(length - beats) > 1e-9:
             raise Refused(f"{name} is {length:g} beats long, not {beats:g}", "pattern_length", {**spec, "beats": length})
-        c = S.curves(parts, bpm, rate)
+        human = float(np.clip(_number(spec.get("human", CHAIN_HUMAN if name == "chain" else 0.0), "human"), 0.0, 1.0))
+        seed = int(_number(spec.get("seed", 0), "seed"))
+        if not 0 <= seed < 2 ** 63:
+            raise Refused("seed must be 0 or more", "format")
+        vary = (HUMAN_LENGTH * human, seed)
+        c = S.curves(parts, bpm, rate, vary=vary)
     except Refused:
         raise
     except ValueError as exc:
         raise Refused(str(exc), "needle_speed") from exc
-    differs.append("a pattern: its own record lead and fader times, the same every time (no variation)")
-    return c, {"pattern": name, "beats": beats, "parts": [asdict(p) for p in parts]}
+    differs.append(f"variation (seed {seed}): each reach of the hand up to {vary[0]:.1%} further or shorter; times as written"
+                   if human else "a pattern: its own record lead and fader times, the same every time (no variation)")
+    return c, {"pattern": name, "beats": beats, "parts": [asdict(p) for p in parts], "human": human, "seed": seed}
 
 
 def _measure(y: np.ndarray, c: S.Curves, fader: list, moves: list[dict], rate: int) -> list[Check]:
@@ -395,7 +403,7 @@ def due_places(c) -> tuple[list[float], list[float]]:
     return c.notes.tolist(), turns
 
 
-def _heard_on_time(parts, bpm: float, sample, c, out: np.ndarray, share: float):
+def _heard_on_time(parts, bpm: float, sample, c, out: np.ndarray, share: float, did_human: float, did_seed: int):
     """One try with the hand kept to where the sound still holds ``share`` of its peak:
     ``((worst, sum) of lateness, (curves, audio), ahead, first, knots, scale)``."""
     frames = len(out)
@@ -411,7 +419,8 @@ def _heard_on_time(parts, bpm: float, sample, c, out: np.ndarray, share: float):
 
     def made(ahead: float, first: float, knots=()):
         try:
-            again = S.curves(parts, bpm, sample.rate, ahead_s=ahead, first_s=first, knots=knots, fit=fit)
+            again = S.curves(parts, bpm, sample.rate, ahead_s=ahead, first_s=first, knots=knots, fit=fit,
+                             vary=(HUMAN_LENGTH * did_human, did_seed))
         except ValueError:                                       # the hand would be too fast for the needle
             return None
         y = S.render_curves(again, sample).astype(np.float32)
@@ -468,7 +477,7 @@ def _on_the_beat(did: dict, bpm: float, sample, c, out: np.ndarray, differs: lis
     parts = tuple(S.Part(**p) for p in did["parts"])
     found = None
     for share in BODY_SHARES:
-        tried = _heard_on_time(parts, bpm, sample, c, out, share)
+        tried = _heard_on_time(parts, bpm, sample, c, out, share, did["human"], did["seed"])
         if found is None or tried[0] < found[0]:
             found = tried
         if found[0][0] <= GOOD_S:

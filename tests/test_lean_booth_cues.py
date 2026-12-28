@@ -1,4 +1,4 @@
-"""A cue written as a rule, a row of strokes of the writer's own, and the two four-scratch scores, on made-up songs."""
+"""A cue written as a rule, a row of strokes of the writer's own, and the four scratches (old and two new), on made-up songs."""
 from __future__ import annotations
 
 import json
@@ -16,7 +16,8 @@ from booth_three import three  # noqa: E402
 RATE = 44100
 BAR = int(4 * 60 / 128 * RATE)
 BARS = 130
-SCORES = sorted((Path(__file__).parent / "booth_scores").glob("four_scratches_*.json"))
+SCORES = sorted((Path(__file__).parent / "booth_scores").glob("scratch_*.json"))
+NEW = [p for p in SCORES if not p.stem.endswith("old")]
 
 
 def _song(no: str) -> DeckSong:
@@ -58,7 +59,7 @@ def test_a_chain_refuses_what_is_no_stroke():
     assert receipt["refused"]["rule"] == "format"
 
 
-@pytest.mark.parametrize("path", SCORES, ids=lambda p: p.stem)
+@pytest.mark.parametrize("path", NEW, ids=lambda p: p.stem)
 def test_the_four_scratches_play_on_the_beat_from_a_clean_onset(songs, path):
     score = json.loads(path.read_text())
     refused, _ = sc.check(cues.apply(score, songs)[0], songs, RATE)
@@ -71,6 +72,23 @@ def test_the_four_scratches_play_on_the_beat_from_a_clean_onset(songs, path):
                 assert found[name]["passed"], f"scratch {k + 1} {name}: {found[name]['why']}"
 
 
-def test_there_are_two_versions_and_no_mix():
-    assert len(SCORES) == 2
-    assert all(json.loads(p.read_text())["plays"] == [] for p in SCORES)      # DJAI-659: a scratch on its own
+def test_each_scratch_is_a_score_of_its_own(songs):
+    assert len(SCORES) == 12 and len(NEW) == 8
+    for path in SCORES:
+        score = json.loads(path.read_text())
+        assert score["plays"] == [] and len(score["scratches"]) == 1      # DJAI-659: nothing mixed
+        refused, _ = sc.check(cues.apply(score, songs)[0], songs, RATE)
+        assert not refused, f"{path.stem}: {refused}"
+
+
+def test_a_chain_varies_like_a_hand_and_repeats_with_its_seed():
+    audio = np.zeros((8 * RATE, 2))
+    audio[RATE:2 * RATE] = 0.3 * np.sin(2 * np.pi * 330 * np.arange(RATE) / RATE)[:, None]
+    spec = {"pattern": "chain", "chain": [["baby", 4], ["release", 1]], "beats": 3, "cue_s": 1.0}
+
+    def played(**more):
+        return turntable.perform({**spec, **more}, audio, RATE, 128)
+
+    (a, said), (b, _), (c, _), (d, plain) = played(seed=3), played(seed=3), played(seed=4), played(human=0)
+    assert np.array_equal(a, b) and not np.array_equal(a, c) and not np.array_equal(a, d)
+    assert any("variation (seed 3)" in x for x in said["differs"]) and any("no variation" in x for x in plain["differs"])

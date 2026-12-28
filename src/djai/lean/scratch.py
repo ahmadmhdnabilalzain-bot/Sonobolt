@@ -218,13 +218,16 @@ class Curves:
 
 
 def curves(parts: tuple[Part, ...], bpm: float, rate: int = SR, ahead_s: float = 0.0, first_s: float = 0.0,
-           knots: tuple[tuple[float, float], ...] = (), fit: tuple[float, float] = (1.0, 0.0)) -> Curves:
+           knots: tuple[tuple[float, float], ...] = (), fit: tuple[float, float] = (1.0, 0.0),
+           vary: tuple[float, int] = (0.0, 0)) -> Curves:
     """Lay the parts on the grid. Strokes of one part may overlap the next part's lead: the speeds add, as gestures blend.
     So that a soft start is HEARD on the grid: ``ahead_s``, every stroke of the record runs this much ahead of the fader (a stroke
     from rest is heard this long after it turns); ``first_s``, the very first stroke starts this much earlier still, to be moving
     when it reaches the cue. ``knots``: (seconds from the first grid point, seconds the record runs ahead there), between them
     in a line, so that one turn can be early and the next not. ``fit``: (scale, shift in source seconds) of the record's place,
-    to keep the hand inside a short sound; the times stay."""
+    to keep the hand inside a short sound; the times stay. ``vary``: (share, seed): each reach of the hand goes up to that share
+    further or shorter, the same for the same seed; the times stay."""
+    hand = np.random.default_rng(vary[1])
     # ponytail: every cycle repeats exactly. Real hands drift (1 DJ: 25 % of pairs return to the same spot) but no source gives a
     # jitter figure on the grid, so none is invented. Add a seeded one if the owner hears it as dead (Knowledge 10).
     step = 60.0 / bpm / 4
@@ -263,6 +266,8 @@ def curves(parts: tuple[Part, ...], bpm: float, rate: int = SR, ahead_s: float =
                     last = r == p.repeats - 1 and all(x.speed == 0 for x in t.strokes[i + 1:])
                     to = -next_behind if last else cycle_from
                     s = Stroke(s.steps, (to - pos) / T, s.shape)
+                elif vary[0] and s.speed and s.shape == "hand":
+                    s = Stroke(s.steps, s.speed * (1 + hand.uniform(-vary[0], vary[0])), s.shape)
                 if k == 0 and r == 0 and i == 0 and first_s and s.shape in ("hand", "fall"):
                     top = pos + _travel(s, T)                      # it ends where it would have
                     unit = _travel(Stroke(0.0, 1.0, s.shape), T + first_s)
