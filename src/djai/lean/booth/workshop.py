@@ -11,14 +11,16 @@ import re
 import shutil
 from pathlib import Path
 
-from . import bank, deck, drummachine, zoom
+from . import setbuild, likeness, lyricsearch, chains, bank, deck, drummachine, zoom
 
 AT_ONCE = 4
 LOOK_BARS = 32          # one close look: more is a page nobody reads
 NAME = re.compile(r"[A-Za-z0-9_-]{1,24}")
 FIELDS = {"drums": {"drums", "bpm", "style", "bars", "swing"}, "sounds": {"sounds", "bpm", "part"},
           "grid": {"grid", "as", "shift_beats", "shift_ms", "tempo", "bpm", "anchors"},
-          "look": {"look", "from", "to"}}
+          "look": {"look", "from", "to"}, "chain": {"chain", "fx"},
+          "find": {"find"}, "like": {"like"}, "mood": {"mood"},
+          "plan": {"plan", "tempo_step", "key_steps", "energy", "label", "count", "first"}}
 
 
 def manual() -> str:
@@ -39,6 +41,11 @@ def manual() -> str:
   between the pins; give anchors alone.
 - the waveform of a few bars, to look at (nothing is made): {{"look": "12", "from": 17, "to": 24}}  # every part in
   sixteenths, at most {LOOK_BARS} bars
+-- an order for the set under your rules, every broken rule said: {{"plan": "set", "tempo_step": 6, "key_steps": 1,
+  "energy": "rise" (or "peak", "flat", "any"), "label": "wedding", "count": 8, "first": "12"}}  # give what you care about
+-- where a word or a phrase is sung: {{"find": "word"}}. Songs that sound like one: {{"like": "12"}}. Songs of a mood:
+  {{"mood": "sad"}}  # each says how it was judged
+-- a chain of effects kept by name, for any score: {{"chain": "NAME", "fx": [{{"kind": "delay.dub"}}, {{"kind": "reverb.hall"}}]}}
 A NAME is new, up to 24 letters, digits, - or _. None of this has been judged by ear."""
 
 
@@ -48,6 +55,18 @@ def _one(wish: dict, songs: Path) -> str:
         raise ValueError(f"ask for one of {', '.join(FIELDS)}")
     if extra := set(wish) - FIELDS[kind]:
         raise ValueError(f"unknown {sorted(extra)}; {kind} takes {', '.join(sorted(FIELDS[kind]))}")
+    if kind == "chain":
+        chains.save(songs, str(wish["chain"]), wish["fx"])
+        return f'saved the chain {wish["chain"]}: write {{"chain": "{wish["chain"]}", "at": .., "beats": ..}} in any fx list'
+    if kind == "plan":
+        rules = {k: wish[k] for k in ("tempo_step", "key_steps", "energy", "label", "count", "first") if wish.get(k) is not None}
+        return setbuild.plan_songs(songs, **rules)["text"]
+    if kind == "find":
+        return lyricsearch.text(songs, str(wish["find"]))
+    if kind == "like":
+        return likeness.like(songs, str(wish["like"]))
+    if kind == "mood":
+        return likeness.mood(songs, str(wish["mood"]))
     if kind == "look":
         source = str(wish["look"])
         if not NAME.fullmatch(source) or not (songs / source / "song.json").is_file():
