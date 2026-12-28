@@ -90,7 +90,8 @@ def _read(spec: dict, step: float) -> tuple[float, list[dict], list[tuple[float,
         a, b = ((_number(x, f"fader {i + 1}") - 1.0) * step for x in pair[:2])
         level = _number(pair[2], f"fader {i + 1} level") if len(pair) == 3 else 1.0
         if not 0 < level <= 1:
-            raise Refused(f"fader {i + 1}: a level is over 0 and at most 1", "format")
+            raise Refused(f"fader {i + 1} must be [open, close] or [open, close, level]: a level is over 0 and at most 1",
+                          "format")
         if not -1e-9 <= a < b <= end + 1e-9:
             raise Refused(f"fader {i + 1} must open before it closes, inside beats 1 to {beats + 1:g}", "format")
         fader.append((a, b, level))
