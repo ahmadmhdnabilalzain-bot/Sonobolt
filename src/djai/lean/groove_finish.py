@@ -944,7 +944,8 @@ def finish(groove: Groove, song: Song, *, shape: str = "auto", seed: int = 0, le
 
 
 def _file_checks(edit: Edit, song: Song) -> list:
-    return file_check.check(edit.audio, bpm=edit.bpm, intro_bars=edit.intro_bars, rate=edit.rate, source=song.mix)
+    return file_check.check(edit.audio, bpm=edit.bpm, intro_bars=edit.intro_bars, rate=edit.rate, source=song.mix,
+                            source_at_s=edit.source_at_s)
 
 
 def _over_ceiling(before: Edit, published: Edit) -> float:
@@ -1432,7 +1433,7 @@ def _finish(groove: Groove, song: Song, shape: str, seed: int, repairs: set, did
     }
     laid, tail, _, _ = build(0.0, 0.0)
     plan = np.concatenate([laid, tail[: int(round(PLAN_AFTER_BARS * bar))]]).mean(axis=1).astype(np.float32)
-    return Edit(audio, song.bpm, pre, entry, groove.n_bars, rate, report, plan)
+    return Edit(audio, song.bpm, pre, entry, groove.n_bars, rate, report, plan, line)
 
 
 def ending(shape: str, added: dict) -> str:

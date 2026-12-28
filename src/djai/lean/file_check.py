@@ -98,6 +98,8 @@ SOURCE_SHARE = 0.8  # ... and breaks at least this sharply there
 SOURCE_TRIES = 20  # sharpest spikes of the intro looked up before the rest are taken as they come
 SONG_TRIES = 60  # places after the switch looked up in the source; with more, the check is not judged
 SOURCE_SAME = 0.005  # places in the source that match this close to the best one are all the same music
+MAP_FIT = 0.5  # the song from the switch on lies on its source this well, or the build's own map of it is not believed: a beat
+# as loud as the song under all of it leaves 0.7, other music next to nothing
 SOURCE_LEAD_S = 2.0  # sound before (else after) a gap that is looked for in the source
 SEAM_SIBLINGS = 1.3  # and over the usual intro bar line: a sparse intro has naturally sharp lines
 SEAM_REACH_S = 0.030  # how far from the computed bar line a splice may sit
@@ -972,14 +974,31 @@ def check_gaps(mono: np.ndarray, bpm: float, intro_bars: int) -> Check:
     )
 
 
-def check_song_gaps(mono: np.ndarray, bpm: float, intro_bars: int, source: np.ndarray | None = None) -> Check:
+def songs_gain(mono: np.ndarray, source: np.ndarray, at: tuple[int, int]) -> float | None:
+    """The gain at which ``source`` plays in ``mono`` from the frames ``at`` (in each) on, over all of it: a beat laid under
+    some bars hardly moves it. None when what plays there is not the source (``MAP_FIT``)."""
+    a, b = mono[at[0]:], source[at[1]:]
+    size = min(len(a), len(b))
+    a, b = a[:size], b[:size]
+    power = float(b @ b)
+    if size < ASR or power <= 0 or float(a @ b) < MAP_FIT * np.sqrt(power * float(a @ a)):
+        return None
+    return float(a @ b) / power
+
+
+def check_song_gaps(mono: np.ndarray, bpm: float, intro_bars: int, source: np.ndarray | None = None,
+                    at: tuple[float, float] | None = None) -> Check:
     """No gap of ours from the switch to the last sound (the silent end is ``ending``'s business).
 
     A gap is ``HOLE_MS`` of silence (``HOLE_DB`` under the file's level); with ``source`` (mono at ``ASR``) also a beat
     ``-GAP_DB`` under the same beat of the four bars each side. It is the song's own when the sound beside it is found
     in the source and the source is as quiet there. Limits: without the source only silence is looked for, and any
     found is "not judged", not a fault; a muted beat that is not silent then passes unseen. A song changed at that
-    place (an added beat, another tempo) is not found in the source and counts as ours."""
+    place (an added beat, another tempo) is not found in the source and counts as ours.
+
+    ``at``: ``(seconds of the file, seconds of the source)`` that play together from the switch on, as the build knows
+    them. Then nothing is searched: the source is read at that very place, so a beat laid beside the gap hides nothing, and
+    a break elsewhere in the song excuses nothing."""
     frame, beat = ASR // 100, 60.0 / bpm * ASR
     start = intro_bars * BEATS * beat
     ref = float(_db(np.mean(mono**2)))
@@ -1026,7 +1045,20 @@ def check_song_gaps(mono: np.ndarray, bpm: float, intro_bars: int, source: np.nd
         return result(False, f"There is silence for {place(a, b)}. It may be the song's own break: give the source "
                       "song to judge it.", a / ASR, (b - a) / ASR, HOLE_MS / 1000, judged=False)
 
+    known = None if at is None else (int(round(at[0] * ASR)), int(round(at[1] * ASR)))
+    played = None if known is None else songs_gain(mono, source, known)
+
+    def as_quiet(there, gain, a, b):
+        level = float(_db(np.mean((gain * there) ** 2)))
+        return level <= max(float(_db(np.mean(mono[a:b] ** 2))) + 6.0, ref + HOLE_DB + 10.0)
+
     def own(a, b):
+        if played is not None:
+            # every stretch as long as an audible hole, not their mean: a hole of ours beside the song's break is no part of it
+            size, last = min(int(HOLE_MS / 1000 * ASR), b - a), len(source) - known[1] + known[0]
+            starts = [*range(a, b - size, frame), b - size]
+            return b <= last and all(
+                as_quiet(source[t - known[0] + known[1] : t - known[0] + known[1] + size], played, t, t + size) for t in starts)
         lead = int(SOURCE_LEAD_S * ASR)
         for near, offset in ((mono[max(a - lead, 0) : a], min(lead, a)), (mono[b : b + lead], -(b - a))):
             if len(near) < ASR // 2 or float(_db(np.mean(near**2))) < ref + HOLE_DB:
@@ -1038,8 +1070,7 @@ def check_song_gaps(mono: np.ndarray, bpm: float, intro_bars: int, source: np.nd
                     continue
                 under = source[at : at + len(near)]
                 gain = float(np.sqrt(np.mean(near**2) / (np.mean(under**2) + 1e-12)))
-                level = float(_db(np.mean((gain * there) ** 2)))
-                if level <= max(float(_db(np.mean(mono[a:b] ** 2))) + 6.0, ref + HOLE_DB + 10.0):
+                if as_quiet(there, gain, a, b):
                     return True
             if places:
                 return False
@@ -1506,10 +1537,12 @@ def check(
     rate: int = SAMPLE_RATE,
     mp3_allowance_db: float = 0.0,
     source: np.ndarray | None = None,
+    source_at_s: tuple[float, float] | None = None,
     loudness_capped: bool = False,
 ) -> list[Check]:
     """Every check on a finished file. ``bpm`` is the tempo the file claims; without it a whole number is expected.
     ``source`` is the untouched song at ``rate``, mono or ``(frames, channels)``, at the file's tempo.
+    ``source_at_s``: ``(seconds of the file, seconds of source)`` that play together from the switch on (``Edit.source_at_s``).
     ``loudness_capped``: the file was reported as kept under the published level by the limiter's cap."""
     if isinstance(audio_or_path, (str, Path)):
         x = audio_io.load(audio_or_path, rate)
@@ -1549,7 +1582,7 @@ def check(
     checks += [
         check_switch_timing(mono, grid, intro_bars),
         check_intro_end(mono, grid, intro_bars, song),
-        check_song_gaps(mono, grid, intro_bars, song),
+        check_song_gaps(mono, grid, intro_bars, song, source_at_s),
         check_ending(mono, song),
         check_gaps(mono, grid, intro_bars),
         check_clicks(x, rate, grid, intro_bars, source),

@@ -1245,7 +1245,7 @@ def _finished(label: str, laid: Groove, amount: float, shape: str, song: Song, s
         line.update(decision=edit.report.get("shape", shape), reason=edit.report.get("reason"))
     with _stage(trace, f"file_check:{label}") as line:
         checks = _module("file_check").check(
-            edit.audio, bpm=edit.bpm, intro_bars=edit.intro_bars, rate=edit.rate, source=song.mix,
+            edit.audio, bpm=edit.bpm, intro_bars=edit.intro_bars, rate=edit.rate, source=song.mix, source_at_s=edit.source_at_s,
             loudness_capped=edit.report.get("loudness", {}).get("capped", False),
         )
         checks = [*soften(checks, song, groove), vocal_check(sounding, laid), *grid_checks(edit.audio, edit)[1]]
