@@ -699,3 +699,4 @@ Includes track analysis.
 - [~] DJAI-632 Sound library for the DJ, free for commercial use, by the list he gives.
 - [~] DJAI-633 The DJ knows the level expected of him, from the professional mix the owner shared.
 - [ ] DJAI-634 The DJ can do everything in the 16-songs-in-5-minutes mix; proof: a showcase with 16 of our songs, judged by the owner.
+- [~] DJAI-635 The DJ hears that mix and says what he needs to do all of it (waits for the recording).
