@@ -13,6 +13,8 @@ Limits: he reads measurements. That he calls a song ready says that nothing meas
 from __future__ import annotations
 
 import json
+import logging
+import os
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -20,8 +22,11 @@ from functools import cache
 from pathlib import Path
 
 from .. import knowledge, written
+from ..structure import dj_doors
 from . import sheet as sheets
 
+log = logging.getLogger("djai.lean.song_check.dj")
+MODEL = "DJAI_DJ_MODEL"
 Ask = Callable[[str, str, str, Callable[[dict], dict]], dict]
 STAGES = frozenset({"intro", "analysis", "mastering"})
 WEIGHTS = ("blocks", "bothers", "does not matter")
@@ -136,3 +141,14 @@ def by_model(door: Callable[[str, str], str], tries: int = 2) -> Ask:
                 why = str(exc)[:300]
         raise RuntimeError(f"no usable answer from the DJ: {why}")
     return ask
+
+
+def from_environment() -> tuple[Ask | None, Callable[[], float]]:
+    """``(ask, dollars spent so far)`` by the one door of all his written calls (``structure.dj_doors``: ``DJAI_DJ_VIA``, the model in ``DJAI_DJ_MODEL``).
+    ``ask`` is None where no model is named or its way is shut: the song then goes by the measurements, and its record says so."""
+    model = os.environ.get(MODEL, "").strip()
+    way = dj_doors.door(model) if model else None
+    if way is None:
+        log.warning("the DJ cannot be asked: %s", f"{MODEL} is not set" if not model else "his way is shut")
+        return None, lambda: 0.0
+    return by_model(way), lambda: sum(call["usd"] for call in way.spent)

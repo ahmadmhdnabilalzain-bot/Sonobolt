@@ -234,6 +234,7 @@ class Kicks:
     blind: tuple[int, ...]                # bars with no match in the source
     odd: tuple[int, ...]                  # bars that take clearly more or less of the source than their neighbours: something was skipped, repeated or squeezed
     pace: tuple[float, float] | None      # the slowest and the fastest bar: seconds of the source in it, against the usual bar (1.0)
+    walk: tuple[Bar, ...] = ()            # where every bar of the file lies in the source
 
 
 def compare_kicks(file: np.ndarray, source: np.ndarray, drums: np.ndarray | None, *, entry_s: float, bar_s: float, their_bar_s: float, about_s: float,
@@ -269,7 +270,16 @@ def compare_kicks(file: np.ndarray, source: np.ndarray, drums: np.ndarray | None
               if _tail(ours, theirs, place, hit, gain) > SECOND * want and _tail(click_ours, click_theirs, place, hit, click_gain) > SECOND * stroke]
     return Kicks(len(rows), tuple(n for n, db in lost if db <= GONE_DB), tuple(n for n, db in lost if GONE_DB < db <= WEAK_DB),
                  tuple(sorted(extra)), tuple(blind),
-                 tuple(intro_bars + 1 + k for k in odd_bars(walk)), pace(walk))
+                 tuple(intro_bars + 1 + k for k in odd_bars(walk)), pace(walk), tuple(walk))
+
+
+def in_file(walk: tuple[Bar, ...], source_s: float) -> float | None:
+    """The second of the file that plays ``source_s`` of the untouched song; None outside the song part or in a bar that has no match."""
+    for (here, there, long, like), after in zip(walk, [*walk[1:], None], strict=True):
+        if there <= source_s < there + long and like >= MIN_LIKE:
+            bar = after[0] - here if after else walk[1][0] - walk[0][0] if len(walk) > 1 else long
+            return here + (source_s - there) / long * bar
+    return None
 
 
 def pace(walk: list[Bar]) -> tuple[float, float] | None:

@@ -215,6 +215,19 @@ def test_the_tempo_tag_is_exact(bpm, text):
     assert groove_export.tempo_text(bpm) == text
 
 
+def test_sung_lines_are_told_in_bars_of_the_file_without_a_word(monkeypatch):
+    walk = tuple((16.0 + 2.0 * k, 10.0 + 2.5 * k, 2.5, 1.0) for k in range(8))      # the source is slower: 2.5 s a bar
+    rows = [{"start_s": 10.0, "end_s": 14.0, "certainty": "sure", "text": "secret words"}, {"start_s": 15.0, "end_s": 21.25, "certainty": "likely", "text": "secret too"},
+            {"start_s": 90.0, "end_s": 95.0, "certainty": "sure", "text": "not in the file"}]
+    part = {"number": 1, "start_bar": 0, "end_bar": 4, "start_s": 10.0, "end_s": 20.0, "certainty": "sure"}
+    monkeypatch.setattr(sheets.sung, "lines_and_bars", lambda folder: {"lines": rows, "verses": [part], "choruses": []})
+    report = {"origin": {"structure": "x"}, "beat1_s": 0.0, "bar_s": 2.0}
+    got = _named(sheets._sung(report, walk, 24.0))                                   # bar 13 of the file, inside the second line
+    assert "from bar 9.0 to bar 13.0" in got["sung_verses_1"].says and "9.0 to 10.6, 11.0 to 13.5 (likely)" in got["sung_lines"].says and got["sung_lines"].value == 2
+    assert got["mix_out_line"].state == sheets.FAULT and _named(sheets._sung(report, walk, 28.0))["mix_out_line"].state == sheets.OK
+    assert "secret" not in "".join(x.says + x.how for x in got.values()) and sheets._sung({"origin": {}}, walk, None) == []
+
+
 # --------------------------------------------------------------------------- his answer
 def test_an_answer_in_the_form_is_taken():
     got = dj.checked(_said(needs=[{"kind": "ears", "what": "hear bar 9", "blocks": True}]), _sheet(LINE), OFFERS)
@@ -248,6 +261,22 @@ def test_the_model_is_asked_once_more_with_the_reason():
     assert "NOT TAKEN" in asked[1] and "have not heard" in asked[1]
     with pytest.raises(RuntimeError, match="no usable answer"):
         dj.by_model(lambda *_: "no")("07", "brief", "question", check)
+
+
+def test_his_one_door_comes_from_the_environment(monkeypatch):
+    class Door:
+        spent = [{"usd": 0.2}, {"usd": 0.05}]
+
+        def __call__(self, brief, question):
+            return json.dumps(_said())
+    monkeypatch.delenv(dj.MODEL, raising=False)
+    assert dj.from_environment()[0] is None and dj.from_environment()[1]() == 0.0
+    monkeypatch.setenv(dj.MODEL, "his model")
+    monkeypatch.setattr(dj.dj_doors, "door", lambda model: Door() if model == "his model" else None)
+    ask, spent = dj.from_environment()
+    assert ask("07", "b", "q", lambda a: a)["repair"] == "level_up" and spent() == pytest.approx(0.25)
+    monkeypatch.setattr(dj.dj_doors, "door", lambda model: None)
+    assert dj.from_environment()[0] is None
 
 
 # --------------------------------------------------------------------------- repair and check again

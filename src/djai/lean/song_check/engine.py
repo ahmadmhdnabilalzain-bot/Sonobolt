@@ -19,9 +19,10 @@ OWN = {"tier": "o", "segments": [[0, 8, "lead"]], "entry_bar": 8, "melody": True
 OWN_SAYS = "give up on a made intro: the song keeps its own first bars, unchanged"
 
 
-def with_origin(report: dict, work: Path, source: Path | None = None, stems: Path | None = None, beats: list | None = None) -> dict:
+def with_origin(report: dict, work: Path, source: Path | None = None, stems: Path | None = None, beats: list | None = None,
+                structure: Path | None = None) -> dict:
     """``report`` with ``can`` (the repairs its build left open), ``beats`` and ``origin``: the untouched song and its drums. ``source`` and ``stems`` default to
-    what the build noted in ``work``; ``origin`` is None when the song is not there."""
+    what the build noted in ``work``; ``origin`` is None when the song is not there. ``structure``: the song's folder of ``structure.prepare``, for its sung lines."""
     try:
         meta = intro_state.load(work)
     except (OSError, ValueError):
@@ -29,15 +30,17 @@ def with_origin(report: dict, work: Path, source: Path | None = None, stems: Pat
     source, stems = Path(source or meta.get("source") or ""), Path(stems or meta.get("stems") or "")
     beats = beats or meta.get("beats")
     drums = next((p for p in (stems / f"drums{x}" for x in (".wav", ".flac", ".mp3")) if p.is_file()), None)
-    origin = {"source": str(source), "drums": str(drums) if drums else None, "first_beat_s": float(beats[0][0]) if beats and len(beats[0]) else 0.0}
+    origin = {"source": str(source), "drums": str(drums) if drums else None, "first_beat_s": float(beats[0][0]) if beats and len(beats[0]) else 0.0,
+              "structure": str(structure) if structure else None}
     return {**report, "can": [*(meta.get("can") or []), *(meta.get("repairs") or [])], "beats": beats, "origin": origin if source.is_file() else None}
 
 
 class Builder:
     """One song and its stems. Every build goes to its own folder under ``out``. No audio leaves the machine."""
 
-    def __init__(self, source: Path, stems: Path, out: Path, *, sections: bool = True):
+    def __init__(self, source: Path, stems: Path, out: Path, *, sections: bool = True, structure: Path | None = None):
         self.source, self.stems, self.out, self.sections = Path(source), Path(stems), Path(out), sections
+        self.structure = structure
         self.beats = None                                         # of the first build, so that a repair keeps the grid
 
     def _run(self, name: str, **more) -> dict:
@@ -49,7 +52,7 @@ class Builder:
         return self._kept(folder, report)
 
     def _kept(self, folder: Path, report: dict) -> dict:
-        report = with_origin(report, folder / f"{self.source.stem}_work", self.source, self.stems, self.beats)
+        report = with_origin(report, folder / f"{self.source.stem}_work", self.source, self.stems, self.beats, self.structure)
         self.beats = self.beats or report.pop("beats")
         return report
 
