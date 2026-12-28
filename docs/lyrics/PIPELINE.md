@@ -47,4 +47,10 @@ the earlier ones stay and `song.json` gets one warning, as it does for a missing
 `DJAI_LYRICS_STRUCTURE=off` switches it off.
 
 Cost, measured once (28 Dec 2026, one 147 s song, four CPU cores, weights already there): 88 s more, 4.7 GB peak
-memory for the step's process (0.5 GB before it). The customer path of the web app does not call it yet.
+memory for the step's process (0.5 GB before it).
+
+## In a customer's job (web app)
+
+`web/engine.py structure` runs the old reader first, then `structure/prepare.read_track` on the splitter's vocals and
+the analysis's bar lines. `structure.json` is replaced only when a published text passes the gate and the mix planner
+can plan an edit from the result. Weights live in `DJAI_ALIGN_WEIGHTS` (`/data/models/align` in the image).

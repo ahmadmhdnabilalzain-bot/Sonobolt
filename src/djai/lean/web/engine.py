@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import subprocess
 from pathlib import Path
 from typing import Callable
@@ -10,6 +11,8 @@ from typing import Callable
 from . import stems
 from .util import AUDIO_FORMATS
 
+
+log = logging.getLogger(__name__)
 
 MIX_STYLES = ("djedit", "groove")
 
@@ -79,10 +82,19 @@ class LeanEngine:
         corrupt file) is removed so that the render uses ``djedit.derive_structure``."""
         from djai.lean import cli, djedit      # deferred: the web layer must not load the audio stack at import
         from djai.lean.structure import run_track      # deferred: same reason
+        from djai.lean.structure.prepare import read_track      # deferred: same reason
         path = track_dir / "structure.json"
         try:
             if not path.exists():
                 run_track(track_dir)
+
+                def plannable(new: dict) -> None:      # raises where the mix planner could not use the new sections
+                    rec = json.loads((track_dir / "analysis.json").read_text())
+                    words = djedit.load_words(track_dir, rec)
+                    djedit.plan_edit(djedit.normalize_structure(new, rec, words), rec, cli.grid_of(rec), words=words)
+
+                for said in read_track(track_dir, plannable):      # DJAI-572: published words timed on the vocals
+                    log.info("%s: %s", track_dir.name, said)
             rec = json.loads((track_dir / "analysis.json").read_text())
             words = djedit.load_words(track_dir, rec)
             st = djedit.load_structure(track_dir, rec, words)

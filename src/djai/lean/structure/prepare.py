@@ -23,7 +23,9 @@ import numpy as np
 
 from .. import lyrics_ref
 from . import find
-from .folder import Hear, Text, analyse, language_of_text, load_folder, lookup, models, write
+from .acoustic import RATE
+from .folder import Hear, Text, analyse, bar_levels, language_of_text, load_folder, lookup, models, write
+from .parts import BarGrid
 
 log = logging.getLogger("djai.lean.structure.prepare")
 
@@ -121,3 +123,79 @@ def read_song(folder: str | Path, recording: str | Path, words: list[dict] | Non
     except Exception as exc:  # noqa: BLE001 - whatever goes wrong, the song is still prepared
         log.warning("lyrics reader failed (%s)", type(exc).__name__)          # no message: it could quote words
         return [f"lyrics reader did not run ({type(exc).__name__}); sections are from the heard words"]
+
+
+# ---------------------------------------------------------------- a customer's song (web app)
+_EDIT_LABELS = {"instrumental": "inst"}       # djedit's name for it
+
+
+def edit_record(record: dict, bars: list[float]) -> dict:
+    """The reader's record as ``djedit`` reads ``structure.json``: bars counted on the analysis's own bar lines."""
+    sections = [{"label": _EDIT_LABELS.get(x["label"], x["label"]), "index": x["number"] - 1,
+                 "start_bar": x["start_bar"], "end_bar": min(x["end_bar"], len(bars) - 1),
+                 "start_s": float(bars[x["start_bar"]]), "first_word_s": x["first_word_s"],
+                 "confidence": {"sure": 0.9, "likely": 0.6, "unsure": 0.3}[x["certainty"]]}
+                for x in record["sections"] if x["start_bar"] < len(bars) - 1]
+    choruses = [x for x in sections if x["label"] == "chorus"]
+    verse = next((x for x in sections if x["label"] == "verse"), None)
+    return {"version": 1, "method": "lyrics_aligned", "source": "published text timed on this recording",
+            "sections": sections, "verse1": verse, "choruses": choruses, "warnings": list(record["warnings"])}
+
+
+def _stems(track_dir: Path, analysis: dict) -> dict[str, Path]:
+    out = {}
+    for name, value in ((analysis.get("stems") or {}).get("paths") or {}).items():
+        path = Path(value)
+        for place in ([path] if path.is_absolute() else [track_dir.parent.parent / path, track_dir / path]):
+            if place.is_file():
+                out[name] = place
+                break
+    return out
+
+
+def read_track(track_dir: str | Path, accept: Callable[[dict], object], *, hear: Hear | None = None,
+               ask: Callable[[str, str, float, str], list[Text]] = lookup) -> list[str]:
+    """The same step where a customer's song is prepared: after ``structure.run_track``, on the splitter's vocals and
+    the analysis's bar lines. ``structure.json`` is replaced only when a published text matched and ``accept`` (the
+    mix planner) takes the result without raising; otherwise it stays as it was. Returns warnings; never raises."""
+    track_dir = Path(track_dir)
+    if not enabled():
+        return []
+    try:
+        import librosa          # deferred: slow to import
+        import soundfile as sf
+
+        analysis = json.loads((track_dir / "analysis.json").read_text(encoding="utf-8"))
+        bars = [float(x) for x in analysis["grid"]["bars"]]
+        stems = _stems(track_dir, analysis)
+        if "vocals" not in stems:
+            return ["lyrics reader: no vocal stem"]
+        voice = librosa.load(str(stems["vocals"]), sr=RATE, mono=True)[0]
+        grid = BarGrid(tuple(bars))
+        levels = []
+        for name in ("drums", "bass", "other"):
+            if name in stems:
+                audio, rate = sf.read(str(stems[name]), dtype="float32", always_2d=True)
+                levels.append(bar_levels(audio, 1.0, rate, grid))
+        meta = lyrics_ref.track_meta(track_dir)
+        asr = track_dir / "asr.json"
+        words = json.loads(asr.read_text(encoding="utf-8")).get("words") if asr.is_file() else None
+        transcribe = (lambda _: list(words)) if words else None
+        title, artist, duration = meta.get("title", ""), meta.get("artist", ""), len(voice) / RATE
+        record, listen = None, hear or _listen()
+        texts = ask(title, artist, duration, "")
+        if texts:
+            record = analyse(voice, grid, levels, texts, listen, transcribe)
+        if (record is None or record["song"] is None) and words:
+            again = ask(title, artist, duration, " ".join(str(w.get("word", "")) for w in words))
+            if again and again != texts:
+                record = analyse(voice, grid, levels, again, listen, transcribe)
+        if record is None or record["song"] is None:
+            return ["lyrics reader: no published text matched this recording"]
+        new = edit_record(record, bars)
+        accept(new)
+        (track_dir / "structure.json").write_text(json.dumps(new, ensure_ascii=False), encoding="utf-8")
+        return []
+    except Exception as exc:  # noqa: BLE001 - the job goes on with what it had
+        log.warning("lyrics reader failed (%s)", type(exc).__name__)
+        return [f"lyrics reader did not replace the sections ({type(exc).__name__})"]

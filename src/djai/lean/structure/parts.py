@@ -60,6 +60,31 @@ class Grid:
 
 
 @dataclass(frozen=True)
+class BarGrid:
+    """A recording whose bars are not all one length: ``edges`` are the bar lines in seconds."""
+
+    edges: tuple[float, ...]
+
+    @property
+    def bars(self) -> int:
+        return max(len(self.edges) - 1, 0)
+
+    @property
+    def bar_s(self) -> float:
+        return float(np.median(np.diff(self.edges)))
+
+    def bar(self, seconds: float) -> float:
+        k = int(np.clip(np.searchsorted(self.edges, seconds, side="right") - 1, 0, max(self.bars - 1, 0)))
+        return k + (seconds - self.edges[k]) / (self.edges[k + 1] - self.edges[k])
+
+    def at(self, bar: int) -> float:
+        if 0 <= bar <= self.bars:
+            return float(self.edges[bar])
+        end = self.bars if bar > self.bars else 0
+        return float(self.edges[end] + (bar - end) * self.bar_s)
+
+
+@dataclass(frozen=True)
 class Part:
     label: str
     start_bar: int

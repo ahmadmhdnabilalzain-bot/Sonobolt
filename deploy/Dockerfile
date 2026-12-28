@@ -42,6 +42,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     TORCH_HOME=/data/models/torch \
     HF_HOME=/data/models/huggingface \
     DJAI_STEM_WEIGHTS=/data/models/stems \
+    DJAI_ALIGN_WEIGHTS=/data/models/align \
     XDG_CACHE_HOME=/data/models/cache \
     OMP_NUM_THREADS=4 \
     DJAI_PRODUCTION=1 \
