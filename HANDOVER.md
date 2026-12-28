@@ -1,6 +1,6 @@
 # Sonobolt (code name DJAI): handover
 
-> **Latest: read [`docs/handover/2026-12-27.md`](docs/handover/2026-12-27.md) first, then [`docs/handover/2026-12-22.md`](docs/handover/2026-12-22.md)** (current state, refreshed every 30 minutes while work runs), **then the conversation in [`docs/handover/CHAT-20261221.md`](docs/handover/CHAT-20261221.md)**. Sections 3 to 6 and 9 below date from November; where they differ, the new file is right. Older: `docs/handover/2026-12-04-intros.md`, `2026-11-16.md`, `2026-11-10-evening.md`.
+> **Latest: read [`docs/handover/2026-12-28.md`](docs/handover/2026-12-28.md) first, then [`docs/handover/2026-12-27.md`](docs/handover/2026-12-27.md), [`docs/handover/2026-12-22.md`](docs/handover/2026-12-22.md)**, **then the conversation in [`docs/handover/CHAT-20261221.md`](docs/handover/CHAT-20261221.md)**. Sections 3 to 6 and 9 below date from November; where they differ, the new file is right. Older: `docs/handover/2026-12-04-intros.md`, `2026-11-16.md`, `2026-11-10-evening.md`.
 
 
 Written 5 November 2026. This file is the entry point and the source of truth for where the work stands (DJAI-187). It replaces `CLAUDE_HANDOVER_20261016.md` and `CLAUDE_HANDOVER_20261104.md`, now in `docs/archive/`. A cloud session, a local session or a new developer should be able to carry on from here. Facts below were checked against `main` and GitHub on 5 November; anything not checked says so.
@@ -166,6 +166,8 @@ Full detail, sizes and commands: `docs/SETUP.md`, sections 5 to 7. Draft release
 - Nothing is backed up on the server side, because there is no server.
 
 ## Latest results
+
+**28 Dec 2026, end of the night (PR #501).** Implemented: every song brought to one tuning, better beat grid, new lyrics code, [full handover](docs/handover/2026-12-28.md). Measured: 30 songs split and rebuilt, 22 with a confirmed grid. Listening accepted: nothing new; the first 30-second sample was rejected. No mixing tests until the owner says so (DJAI-647).
 
 **28 Dec 2026, one splitter.** Implemented: the command line and the web app run our splitter alone; every other separator's code, tools and switches are removed (restore: `git checkout cdbf8e9b -- <path>`). Unit tests only; no song has been split through the changed path.
 

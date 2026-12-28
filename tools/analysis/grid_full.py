@@ -2,7 +2,8 @@
 
     PYTHONPATH=src:. python -m tools.analysis.grid_full WORK            # WORK as for mixxx_compare
 
-HTDemucs stems are cached under WORK/results/cache/stems; speech recognition is skipped (an empty transcript is given:
+Our splitter's stems are cached under WORK/results/cache/stems (the figures up to 28 Dec 2026 were made with an
+earlier separator's stems); speech recognition is skipped (an empty transcript is given:
 words only move bar 1, never the beats). Prints offset, drift and beat F at 20 ms per song and pooled, then a trap
 test: every song's detections and drum hits are stretched to a tempo that is not round, and wrong snaps are counted.
 """
