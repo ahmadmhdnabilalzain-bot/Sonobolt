@@ -234,6 +234,18 @@ def _place(record: dict, t: float) -> str:
     return f"{int(beats // BEATS) + 1}.{int(beats % BEATS) + 1}"
 
 
+def _at(record: dict, t: float) -> str:
+    """bar.beat.sixteenth, all from 1."""
+    steps = max(0, int(round(_bar_of(record, t) * BEATS * 4)))
+    return f"{steps // (BEATS * 4) + 1}.{steps % (BEATS * 4) // 4 + 1}.{steps % 4 + 1}"
+
+
+def _words_at(record: dict, line: dict) -> str:
+    """The time of each word of a line, on the line below it."""
+    said = " ".join(f"{_at(record, w['start_s'])} {w.get('w', w.get('word', '')).strip()}" for w in line.get("words") or [])
+    return f"\n      words at bar.beat.sixteenth: {said}" if said else ""
+
+
 def text(folder: str | Path) -> str:
     """What the DJ reads: every section with its bars, how sure it is, its first word and its lines. "" without a file."""
     data = read(folder)
@@ -258,7 +270,7 @@ def text(folder: str | Path) -> str:
             head += "; gap " + ", ".join(f"bars {a + 1}-{b}" for a, b in s["gaps"])
         out.append(head)
         out += [f"    {_place(record, line['start_s'])} | {'' if line.get('from') == 'reference' else 'heard: '}"
-                f"{line['text']}{' (?)' if line.get('certainty') == 'unsure' else ''}" for line in s["lines"]]
+                f"{line['text']}{' (?)' if line.get('certainty') == 'unsure' else ''}{_words_at(record, line)}" for line in s["lines"]]
     return "\n".join(out)
 
 
