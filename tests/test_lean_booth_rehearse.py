@@ -3,7 +3,7 @@ what is written, not how a join sounds."""
 from __future__ import annotations
 
 import json
-import time
+import os
 
 import numpy as np
 import pytest
@@ -17,7 +17,7 @@ BEAT = RATE // 2
 BAR = 4 * BEAT
 
 
-def _folder(root, no, late_ms=0.0, bars=16):
+def _folder(root, no, late_ms=0.0, bars=16, up=0, sung=None):
     """Kick on every beat (``late_ms`` late), a bass, a voice and a chord; words.json with one word a bar."""
     root.mkdir(parents=True)
     n = bars * BAR + RATE
@@ -27,14 +27,20 @@ def _folder(root, no, late_ms=0.0, bars=16):
     for k in range(bars * 4):
         i = k * BEAT + int(late_ms * RATE / 1000)
         drums[i:i + len(hit)] += 0.6 * np.sin(2 * np.pi * 55 * hit) * np.exp(-hit / 0.05)
-    parts = {"drums": drums, "bass": 0.15 * np.sin(2 * np.pi * 55 * t), "vocals": 0.1 * np.sin(2 * np.pi * 440 * t),
-             "other": 0.05 * (np.sin(2 * np.pi * 220 * t) + np.sin(2 * np.pi * 262 * t) + np.sin(2 * np.pi * 330 * t))}
+    parts = {"drums": drums, "bass": 0.15 * np.sin(2 * np.pi * 55 * t), "vocals": 0.1 * np.sin(2 * np.pi * 440 * 2 ** (up / 12) * t) * (1.0 if sung is None else
+                                                                                         np.isin((t // 2).astype(int), sung)),
+             "other": 0.05 * sum(np.sin(2 * np.pi * hz * 2 ** (up / 12) * t) for hz in (220, 262, 330))}
     parts["mix"] = sum(parts.values())
     for name, x in parts.items():
         np.save(root / f"{name}.npy", np.stack((x, x), 1).astype(np.float32))
     (root / "song.json").write_text(json.dumps({"no": no, "bpm": 120.0, "beat0": 0, "bars": bars}))
     (root / "words.json").write_text(json.dumps([{"start": 2.0 * k + 0.5, "end": 2.0 * k + 0.9, "word": f"w{k}", "p": 1}
                                                  for k in range(bars)]))
+
+
+def _cpu() -> float:
+    t = os.times()
+    return t.user + t.system + t.children_user + t.children_system
 
 
 @pytest.fixture(scope="module")
@@ -75,9 +81,9 @@ def test_what_the_score_takes_out_is_gone_from_the_reading(songs):
 def test_two_to_four_ways_of_a_join_are_one_table_and_one_join_is_quick(songs, tmp_path):
     ways = {"both": _score(), "bass out": _score(moves={"bass": [[5, -60]]})}
     rehearse.rehearse(ways["both"], songs, 4, 10, cache=tmp_path)
-    started = time.perf_counter()
+    started = _cpu()
     rehearse.rehearse(ways["both"], songs, 4, 10, cache=tmp_path)
-    assert time.perf_counter() - started < 10
+    assert _cpu() - started < 10                  # processor time, its stretch programs included: a busy machine only waits
     out = rehearse.compare(ways, songs, 5, 9, cache=tmp_path)
     table = out["text"].splitlines()
     assert table[2].startswith("both | ") and "| 16 | 16 |" in table[2] and "| 0 | 16 |" in table[3]
@@ -154,3 +160,44 @@ def test_the_gap_says_what_to_do(gaps, words):
     from djai.lean.booth import kicks
 
     assert words in kicks.summary(gaps, ("a", "b"))
+
+
+def test_the_last_line_names_what_is_wrong_worst_first_and_never_says_passed_then(songs, tmp_path):
+    for no, more in (("01", {}), ("02", {"late_ms": 34.0, "up": 6})):
+        _folder(tmp_path / no, no, **more)
+    r = rehearse.rehearse(_score(), tmp_path, 5, 9)
+    last = r["text"].splitlines()[-1]
+    assert last.startswith("VERDICT, do not sign") and "passed" not in last
+    assert [p["what"] for p in r["problems"]][:3] == ["voices", "kicks", "key"], r["problems"]
+    assert "two voices sing over each other on 16 beats" in last and "b's kicks sit +34 ms" in last and "keys 6 steps" in last
+
+
+def test_a_meant_clash_is_named_as_meant(songs):
+    score = {**_score(moves={"bass": [[5, -60]]}), "meant": [{"what": "voices", "why": "call and answer"}]}
+    r = rehearse.rehearse(score, songs, 5, 9)
+    voices = next(p for p in r["problems"] if p["what"] == "voices")
+    assert voices["meant"] == "call and answer" and "(meant: call and answer)" in r["text"].splitlines()[-1]
+    assert "meant" in rehearse.rehearse({**_score(), "meant": [{"what": "drums"}]}, songs, 5, 9)["text"]
+
+
+def test_a_silent_deck_is_compared_with_no_more(tmp_path):
+    for no, more in (("01", {}), ("02", {"late_ms": 40.0})):
+        _folder(tmp_path / no, no, **more)
+    score = _score()
+    score["plays"][0]["moves"] = {"level": [[7, 0], [7, -60]]}                       # a is gone from bar 7 on
+    r = rehearse.rehearse(score, tmp_path, 5, 9)
+    assert not any(row["own_hits"] for row in r["beats"] if row["bar"] >= 7)
+    assert "hit of its own" not in r["text"].split("kicks in the join")[0]
+
+
+def test_the_best_repair_holds_the_voice_out_and_nudges_the_kicks(tmp_path):
+    for no, more in (("01", {}), ("02", {"late_ms": 30.0})):
+        _folder(tmp_path / no, no, **more)
+    score = _score(moves={"bass": [[5, -60]]})
+    r = rehearse.rehearse(score, tmp_path, 5, 9, repair=True, cache=tmp_path / "cache")
+    fix = r["repair"]
+    assert any("voice out" in c for c in fix["changes"]) and any("nudge_ms -30" in c for c in fix["changes"]), fix
+    assert not any("voices" in s or "kicks" in s for s in fix["left"])
+    after = rehearse.rehearse(fix["score"], tmp_path, 5, 9)
+    assert not {p["what"] for p in after["problems"]} & {"voices", "kicks"}
+    assert "BEST REPAIR found" in r["text"] and r["text"].splitlines()[-1].startswith("VERDICT")

@@ -661,5 +661,17 @@ Includes track analysis.
 - [x] DJAI-594 Owner, 27 Dec: Spleeter on song 66, he compares with Aiode. Answered under DJAI-597: Aiode is better.
 - [ ] DJAI-595 Owner, 27 Dec: our own splitter (DJAI-329 to 332), on hold since 4 Dec; asked whether to resume.
 - [x] DJAI-596 Own splitter: training explained and offered in two steps; not started, his yes is missing.
-- [~] DJAI-597 Spleeter out by his ear; Mega53 alone split on song 66 for him to compare with Aiode.
+- [x] DJAI-597 Spleeter out by his ear; Mega53 alone split on song 66 for him to compare with Aiode.
 - [~] DJAI-598 Mega53 unchanged: permission yes, training audio open; lawyer's question before launch.
+- [~] DJAI-599 Aiode is the best by his ear; one splitter interface with Aiode behind it; plan (from US$10 a month) not bought, his decision.
+- [~] DJAI-600 MVSEP open again: terms allow paid use, break-in of October is the risk; he compares song 66 on their website.
+- [~] DJAI-601 MVSEP best by his ear, terms allow paid use; written answer on app use still to get. Mega53: run 20 s pieces, choose drums or percussion head per song.
+- [ ] DJAI-602 No lawyer has cleared a splitter. Proposed: Aiode for customers, Mega53 for tests only, written answer from Aiode, one lawyer meeting before launch (question sheet from us). Waits for his yes.
+- [~] DJAI-603 One splitter for everything, no switching; re-split the 30 prepared songs with it.
+- [~] DJAI-604 Own splitter from clean data, two-hour attempt in parallel; paid run needs his yes.
+- [~] DJAI-605 Own splitter: real recordings only, tested on the songs he sends, by his ear.
+- [x] DJAI-606 Internet searched for a splitter solution; no recordings are bought for training.
+- [~] DJAI-607 Two-hour push on the own splitter: data, tests, code.
+- [ ] DJAI-608 Delete the training audio once the splitter is finished; keep the list with licences and credits.
+- [ ] DJAI-609 No email to Aiode. Splitter service on our own server from his brief: only the needed windows, clean-up, headroom, no third party; which model goes inside waits for his choice.
+- [~] DJAI-610 Splitter service on our own server: free part being built; paid speed test waits for his yes.

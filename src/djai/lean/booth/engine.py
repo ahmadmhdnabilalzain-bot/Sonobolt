@@ -152,7 +152,8 @@ def _cut(song: DeckSong, part: str, play: dict, at: float, n: float, begin: floa
     a[end] += extra if rev else -extra
     lens[end] += edge
     key = float(play.get("key") or 0) * (part != "drums")
-    name = hashlib.sha1(repr((song.no, part, a.tolist(), lens.tolist(), key, rev, stretch.VARISPEED_MAX, stretch.PART_LOCKS.get(part), 6)).encode()).hexdigest()
+    lock = None if part == "mix" else stretch.part_lock(part, 2 ** (key / 12), play.get("stretcher", "standard"))
+    name = hashlib.sha1(repr((song.no, part, a.tolist(), lens.tolist(), key, rev, stretch.VARISPEED_MAX, lock, 7)).encode()).hexdigest()
 
     def make() -> np.ndarray:
         path = cache / f"{name}.npy" if cache else None
@@ -160,7 +161,6 @@ def _cut(song: DeckSong, part: str, play: dict, at: float, n: float, begin: floa
             return np.load(path)
         pad = int(stretch.PAD_S * rate) + stretch.XFADE
         x = song.read(part, int(a[0]) - pad, int(a[-1]) + pad)
-        lock = None if part == "mix" else stretch.part_lock(part, 2 ** (key / 12))
         y = stretch.warp(x, list(a - a[0] + pad), [int(v) for v in lens], rate, resample=lock is None, keylock=lock)
         if rev:
             y = y[::-1].copy()
@@ -405,19 +405,19 @@ def _shot(arr: Arrangement, k: int, s: dict, song: DeckSong, tempo: TempoMap, ze
         if t0 >= length or t0 + frames + int(ring * 60.0 * song.rate / song.bpm) <= 0:
             continue
         if (frames, key) not in made:
-            made[frames, key] = _piece(song, part, a, n, frames, float(key))
+            made[frames, key] = _piece(song, part, a, n, frames, float(key), s.get("stretcher", "standard"))
         track.add(AudioClip(made[frames, key], t0, length=frames, gain_db=song.trim_db + float(s.get("level", 0)),
                             fade_in=into, fade_out=out))
 
 
-def _piece(song: DeckSong, part: str, a: int, n: int, frames: int, key: float) -> np.ndarray:
+def _piece(song: DeckSong, part: str, a: int, n: int, frames: int, key: float, stretcher: str) -> np.ndarray:
     """``n`` frames of a part from ``a``, made ``frames`` long and ``key`` semitones off. Drums go by record speed."""
     if frames == n and not key:
         return song.read(part, a, a + n)
     pad = int(stretch.PAD_S * song.rate) + stretch.XFADE
     x = song.read(part, a - pad, a + n + pad)
     lock = None if part == "drums" else (stretch.KeyLock(pitch=2 ** (key / 12)) if part == "mix"
-                                          else stretch.part_lock(part, 2 ** (key / 12)))
+                                          else stretch.part_lock(part, 2 ** (key / 12), stretcher))
     return stretch.warp(x, [pad, pad + n], [frames], song.rate, keep_pitch=True, resample=lock is None, keylock=lock)
 
 
