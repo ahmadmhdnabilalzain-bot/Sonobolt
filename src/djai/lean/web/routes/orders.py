@@ -32,6 +32,7 @@ from ..compliance import blocked_hashes
 from ..context import AppContext, quote_for
 from ..guards import client_ip, real_client_ip
 from ..invoices import iso
+from ...decode_check import DecodeFault
 from ..pipeline import backlog_audio_seconds, stems_overrun_hours
 from ..util import ALLOWED_EXTENSIONS, event, sanitize_filename, sniff_audio
 from ..views import public_job
@@ -414,6 +415,9 @@ def _price_order(ctx: AppContext, jd: Path, job_id: str, stored: list[dict], ord
     def seconds(m: dict) -> float:
         try:
             return float(ctx.manager.engine.probe(up / m["stored"]))
+        except DecodeFault:          # ours: the song is not dropped from the price for it
+            event("upload_refused", reason="busy", songs=len(stored))
+            raise HTTPException(503, BUSY, headers={"Retry-After": BUSY_RETRY_AFTER_S}) from None
         except Exception:          # noqa: BLE001 - unreadable audio: the pipeline refuses it too, so it is not priced
             return 0.0
 

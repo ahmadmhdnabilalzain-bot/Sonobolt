@@ -16,6 +16,7 @@ pytest.importorskip("fastapi")
 pytest.importorskip("httpx")
 from fastapi.testclient import TestClient  # noqa: E402
 
+from djai.lean.decode_check import DecodeFault  # noqa: E402
 from djai.lean.web.app import READS_PER_HOUR, create_app  # noqa: E402
 from djai.lean.web.jobs import Settings  # noqa: E402
 from djai.lean.web.planning import build_tracklist, plan_set  # noqa: E402
@@ -592,3 +593,47 @@ def test_one_song_whose_parts_cannot_be_separated_stays_in_the_mix(tmp_path):
     assert len(j["result"]["tracklist"]) == 3 and "02" not in eng.analyzed
     assert len(tried) == 2                                  # once more on its own before it plays plainly
     assert [p["id"] for p in j["result"]["played_plain"]] == ["02"]
+
+
+@pytest.mark.parametrize("step", ["probe", "decoded_seconds"])
+def test_our_own_decode_failure_fails_the_job_without_blaming_a_song(tmp_path, step):
+    class Loaded(FakeEngine):
+        priced = False
+
+        def probe(self, path):
+            if step == "probe" and self.priced:                # the order's own reading of the lengths went well
+                raise DecodeFault("the decoder did not finish (exit -9)")
+            return super().probe(path)
+
+        def decoded_seconds(self, path):
+            if step == "decoded_seconds":
+                raise DecodeFault("the decoder did not finish (exit -9)")
+            return FakeEngine.probe(self, path)
+
+        def separate(self, *a, **kw):
+            raise AssertionError("no work on a job whose songs could not be read")
+
+    eng = Loaded()
+    client, app = make_client(tmp_path, eng)
+    submit = app.state.manager.submit
+
+    def priced_then(*a, **kw):
+        eng.priced = True
+        return submit(*a, **kw)
+
+    app.state.manager.submit = priced_then
+    with client:
+        j = wait_for(client, post(client, THREE).json()["id"], lambda j: j["status"] in ("done", "failed"))
+    assert j["status"] == "failed" and "no fault of theirs" in j["error"]
+    assert all(s["status"] != "refused" for s in j["songs"])
+
+
+def test_an_order_is_asked_to_come_back_when_a_song_cannot_be_read_just_now(tmp_path):
+    class Loaded(FakeEngine):
+        def probe(self, path):
+            raise DecodeFault("the decoder did not finish (TimeoutExpired)")
+
+    client, _ = make_client(tmp_path, Loaded())
+    with client:
+        r = post(client, THREE)
+    assert r.status_code == 503 and "Retry-After" in r.headers
