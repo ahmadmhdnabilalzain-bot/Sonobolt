@@ -9,6 +9,9 @@ feel within the beat, or drums that repeat every 3 or 9 beats. A rhythm is named
 name's sixteenths in half the drum bars or more; names that share their drums (Gulf, dembow, Afrobeats) are not told apart,
 and dabke has no kick and snare pattern here. Energy is ``lean.energy``'s estimate from drums, bass, voice and timbre,
 fitted on 27 songs: not loudness alone, and not a fact. The tune is a pitch tracker's reading of the voice part.
+
+On eight real songs' separated parts (28 December 2026, not checked by ear): one rhythm was named, the snare reading picks
+up other drums on several, most sung notes came out "fair" or "unsure", and it took 10 to 24 seconds a song.
 """
 from __future__ import annotations
 
@@ -30,6 +33,7 @@ NOTES = ("C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
 RHYTHMS = {"maqsum": ({0, 8}, {2, 6, 12}), "saidi": ({0, 6, 8}, {2, 12}), "baladi": ({0, 2, 8}, {6, 12}),
            "four on the floor": ({0, 4, 8, 12}, set()), "3-3-2 low drum (Gulf, dembow, Afrobeats share it)": ({0, 3, 6, 8, 11, 14}, set())}
 NAMED_SHARE = 0.5
+WEAK = 0.3              # an energy estimate under this confidence is said to be weak
 REPEATS = 0.15          # how much more the drums must repeat at 3 or 9 beats than at 4
 
 
@@ -209,7 +213,7 @@ def text(folder: str | Path) -> str:
     spans = [(s["label"], int(s["start_bar"]), int(s["end_bar"])) for s in record.get("sections") or []] or \
             [("bars", a, min(a + PHRASE, bars)) for a in range(0, bars, PHRASE)]
     steps = found["steps"]
-    out.append("  kick and snare in sixteenths of a bar (x = in half the section's drum bars or more):")
+    out.append("  kick and snare in sixteenths of a bar (x = in half the section's drum bars or more; a detector, the snare often catches other drums):")
     out += [f"    {label} {a + 1}-{z}: kick {_sixteenths(steps['kick'][a:z])}  snare {_sixteenths(steps['snare'][a:z])}"
             for label, a, z in spans if any(steps["kick"][a:z]) or any(steps["snare"][a:z])]
     if len(out) == 2:
@@ -228,7 +232,8 @@ def facts(noted: dict, found: dict) -> list[str]:
     if noted.get("energy"):
         out.append(f"energy {noted['energy']}/10 (noted)")
     elif found.get("energy"):
-        out.append(f"energy {found['energy']['energy']:.2f} of 1 (measured)")
+        weak = ", weak" if found["energy"]["confidence"] < WEAK else ""
+        out.append(f"energy {found['energy']['energy']:.2f} of 1 (measured{weak})")
     else:
         out.append("energy unknown")
     out.append(f"metre {found['metre']} (measured)" if found.get("metre") else "metre not known")
