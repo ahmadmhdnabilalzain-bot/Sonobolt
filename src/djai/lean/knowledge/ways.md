@@ -251,7 +251,7 @@ No way across: the grid is repaired first. A change that is built on a wrong bea
 - **-16 to -8:** `tempo` walks to 101.5. **-8:** old whole with the low end; new `beat` in, `music` at -12, `low` at -60.
 - **-4:** the old voice has finished. Old: one bar loops, no voice. Low swap until -2.
 - **-2:** loop shortens to half a bar. Scratch, first phrase: chirps, then the word. New drums and low end carry it.
-- **-1:** loop is one beat, thinner and quieter. Second phrase: faster, then the word at its own speed. Fader shut on the second half of beat 4.
+- **-1:** loop is one beat, thinner and quieter. Second phrase: faster, then the word at its own speed on beat 3. Beat 4 is free.
 - **0:** new voice, music, drums, low end. Loop, scratch and echo gone. **+4 to +12:** `tempo` walks to 103.
 - **Floor:** old drums and low to -4, both to -2, then the new ones. Never a bar without beat.
 - **Controls:** three plays with `loop` 1, 0.5 and 0.25; `moves` low, voice, music, hp, level; `scratches` with chirp_out, two_beat_tease and release; `duck`.
@@ -282,7 +282,7 @@ No way across: the grid is repaired first. A change that is built on a wrong bea
 - **-8:** old whole, 100 BPM, ends its line at -4. New silent.
 - **-4:** old: one bar loops, no voice, full drums and low end. **-3:** first scratch over it, slow and plain: chirps, then the word.
 - **-2:** no scratch. Loop is half a bar, then rolls in eighths; the low end thins only in the last two beats.
-- **-1:** `tempo` jumps to 128, loop gone. Old snare on 1, its echoes on 2, 3 and 4. Second scratch in the new tempo: two beats of tease, then the word, shut on the second half of beat 4.
+- **-1:** `tempo` jumps to 128, loop gone. Old snare on 1, its echoes on 2, 3 and 4. Second scratch in the new tempo: two beats of tease, then the word on beat 3. Beat 4 is free of it.
 - **0:** new song whole on that word, all its low end. **+4:** untouched.
 - **Floor, tempo:** the loop to -1, then one bar (1.9 s) without a full beat, held by echo and scratch; new drums from 0. No tempo ride.
 - **Controls:** `loop` 1 and 0.5, `roll`, `moves` hp, voice; `shots` with echo; `scratches`; `effects` uplifter; `stops`; `duck`.
