@@ -110,7 +110,7 @@ def booth(tmp_path, monkeypatch):
             return status
         ear, said = _ear(*ears)
         made = joins.work("a mix", tmp_path, tmp_path / "out", ask, ({k: [THEIRS] for k in beside.KINDS}, RATE), listen=ear,
-                          play=play, whole=run, **{"tries": 3, **kw})
+                          play=play, whole=run, **{"tries": 3, "ways": 1, **kw})
         return made, asked, said, whole
     return work
 
@@ -237,3 +237,13 @@ def test_a_link_word_off_its_own_beat_is_not_played(booth, monkeypatch):
     monkeypatch.setattr(joins.placing, "warnings", lambda score, songs: ["shot 1: a word is sung on beat 2 of its bar and lands on beat 1"])
     made, asked, said, _ = booth([_answered("word_change", 1, 9)] * 3)
     assert not made["ready"] and not said and "lands on beat 1" in asked[1][1] and "NOT TRIED" in asked[1][1]
+
+
+def test_when_a_way_does_not_hold_he_takes_another_and_does_not_give_up(booth, monkeypatch):
+    monkeypatch.setattr(joins.preflight, "changes", lambda score, songs, first=1, to=99: [_change()])
+    monkeypatch.setattr(joins.kinds, "facts", lambda folder: {"no": folder.name})
+    monkeypatch.setattr(joins.kinds, "across", lambda a, b: {"first": [], "gaps": ["tempo"], "ways": ["1A", "10B"]})
+    made, asked, _, _ = booth([_answered("change", 1, 9)] * 9, fine=lambda *_: False, tries=2, ways=3)
+    assert not made["ready"] and len(made["turns"]) == 6
+    assert "THIS WAY DID NOT HOLD IN 2 TRIES" in asked[2][1] and "gaps: tempo; ways across: 1A, then 10B" in asked[2][1]
+    assert "THIS WAY DID NOT HOLD" not in asked[1][1] and "# A way across every gap" in asked[0][0]

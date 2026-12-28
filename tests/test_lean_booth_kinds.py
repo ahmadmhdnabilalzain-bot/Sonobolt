@@ -1,7 +1,9 @@
 """Which kinds of change two songs allow, on facts written by hand and on made-up songs (DJAI-646). No ear is claimed."""
 from __future__ import annotations
 
+import itertools
 import json
+import re
 
 import numpy as np
 import pytest
@@ -9,6 +11,7 @@ import pytest
 pytest.importorskip("librosa")
 sf = pytest.importorskip("soundfile")
 
+from djai.lean import knowledge  # noqa: E402
 from djai.lean.booth import kinds, mode, placing, tuning  # noqa: E402
 from djai.lean.reason.words import content_word  # noqa: E402
 from test_lean_booth_run import decks  # noqa: E402, F401  (fixture)
@@ -19,7 +22,7 @@ ON = {"voice": np.full(64 * 8, 0), "chord": np.tile(np.eye(12, dtype=bool)[0], (
 
 def _song(no="01", **k):
     return {"no": no, "grid": "high", "bpm": 100.0, "metre": "4/4", "strong": BACKBEAT, "mode": {"kind": mode.MAJOR_MINOR}, "camelot": "8A",
-            "key_weak": False, "tuning": 0.0, "points": {"in": [1], "out": [49]}, "phrases": [(9.0, 1)], "notes": ON, "clean": True,
+            "key_weak": False, "tuning": 0.0, "points": {"in": [1], "out": [49]}, "phrases": [(9.0, 1)], "notes": ON, "clean": True, "energy": 0.5,
             "language": "English", "ends": {"night": 12.5}, "starts": {"night": 17.0}, **k}
 
 
@@ -77,7 +80,7 @@ def test_small_words_link_nothing():
 def test_the_crate_is_read_without_titles_or_words(decks, tmp_path, capsys):  # noqa: F811
     assert kinds.main([str(decks), "--json", str(tmp_path / "out.json")]) == 0
     found = json.loads((tmp_path / "out.json").read_text())
-    assert set(found["pairs"]) == {"01>02", "02>01"} and set(found["pairs"]["01>02"]) == set(kinds.KINDS)
+    assert set(found["pairs"]) == {"01>02", "02>01"} and set(found["pairs"]["01>02"]) == {*kinds.KINDS, "across"}
     assert "2 songs, 2 ordered pairs" in capsys.readouterr().out
     none = kinds.crate(decks, {"02"})["pairs"]["01>02"]
     assert all("grid not sure" in none[k]["no"] for k in ("blend", "scratched_change", "vocal_loop"))
@@ -98,3 +101,41 @@ def test_a_score_is_read_against_every_rule_and_no_word_is_shown(decks, tmp_path
 
 def test_a_hair_before_the_bar_line_is_beat_one_not_beat_five():
     assert [placing._beat(b) for b in (24.9999, 25.0, 25.25, 25.9)] == ["beat 1", "beat 1", "beat 2", "beat 4.6"]
+
+
+# --------------------------------------------------------------------------- a way across every gap (DJAI-656)
+QUIET, PEAK = {"energy": 0.2}, {"energy": 0.8}
+
+
+@pytest.mark.parametrize("one, two, gaps, ways", [
+    ({}, {}, [], ["blend", "10A"]), ({}, {"bpm": 110.0}, ["tempo"], ["1A", "1B"]), ({}, {"bpm": 128.0}, ["tempo"], ["1A", "10B"]),
+    ({}, {"bpm": 128.0, "clean": False}, ["tempo"], ["1A", "2A"]), ({}, {"bpm": 145.0}, ["tempo"], ["2A", "2B"]),
+    ({}, {"strong": {("kick", 3), ("snare", 11)}}, ["rhythm"], ["3A", "3B"]), ({"phrases": []}, {"strong": {("kick", 3), ("snare", 11)}}, ["rhythm"], ["3B", "2A"]),
+    ({}, {"camelot": "5A"}, ["notes"], ["4A", "4B"]), ({}, {"metre": "three"}, ["metre"], ["5A", "5B"]),
+    ({"points": {"in": [1], "out": []}}, {}, ["no way in or out"], ["6A", "6B"]), (PEAK, QUIET, ["energy down"], ["8A", "8B"]),
+    (QUIET, {**PEAK, "bpm": 128.0}, ["tempo", "energy up"], ["8D", "1A"]), ({}, {"bpm": 128.0, "camelot": "5A"}, ["tempo", "notes"], ["9A", "9B"])])
+def test_every_gap_has_two_ways_across(one, two, gaps, ways):
+    got = kinds.across(_song(**one), _song("02", **two))
+    assert (got["gaps"], got["ways"], got["first"]) == (gaps, ways, [])
+
+
+def test_no_pair_is_left_without_a_way_and_every_way_is_written_down():
+    recipes = set(re.findall(r"^### (\w+)\.", knowledge.ways(), re.M)) | {"blend"}
+    seen = set()
+    for bpm, camelot, metre, strong, points, energy, phrases, clean in itertools.product(
+            (100.0, 110.0, 128.0, 145.0), ("8A", "5A"), ("4/4", "three", None), (BACKBEAT, {("kick", 3)}, set()),
+            ({"in": [1], "out": [49]}, {"in": [], "out": []}), (None, 0.1, 0.9), ([], [(9.0, 1)]), (True, False)):
+        got = kinds.across(_song(phrases=phrases), _song("02", bpm=bpm, camelot=camelot, metre=metre, strong=strong, points=points, energy=energy, clean=clean))
+        assert len(set(got["ways"])) == 2
+        seen |= set(got["ways"])
+    assert seen <= recipes and not {"7A", "7B"} & recipes
+
+
+def test_a_wrong_grid_is_repaired_first_and_not_bridged_over():
+    assert kinds.across(_song(), _song("02", grid="low"))["first"] == ["02"] and kinds.across(_song(), _song("02"), {"01"})["first"] == ["01"]
+    assert "the grid is repaired first" in knowledge.ways()
+
+
+def test_the_recipes_name_only_entries_that_exist():
+    named = sorted(set(re.findall(r"`([a-z]+\.[a-z0-9]+(?:-[a-z0-9]+)+)`", knowledge.ways())))
+    assert len(named) > 40 and not set(knowledge.entries(named, len(named))[1]) - {x.id for step in knowledge.STEPS for x in knowledge.all_examples(step)}

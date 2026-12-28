@@ -2,6 +2,9 @@
 
     python -m djai.lean.booth.kinds SONGS_FOLDER [--leave-out 04,05,...] [--json OUT] [--score FILE [--mix FILE]]
 
+A refused kind is not the end (DJAI-656): when the songs and their order are given, ``across`` names the gaps of a pair and two ways to cross it,
+by their number in ``knowledge/ways.md``. It never comes back empty. Only a wrong grid has no way: it is repaired first.
+
 ``--score`` adds every rule on that score (``review``).
 
 For every ordered pair, one song into the next, each kind comes out possible, possible with a doubt, or refused, with the reasons:
@@ -40,6 +43,9 @@ STRONG = 0.5            # a sixteenth is strong when hit in this share of the ba
 AIR_S = 0.12            # silence a phrase needs before and after it to be looped
 MOVES = (0, 1, -1)      # semitones on the next song
 SCRATCHED = ("word", "snare", "stab")
+MEET = 0.13             # two tempos this far apart may still meet half way (way 1B); beyond FAR even a voice alone does not lead over
+FAR = 0.30
+ENERGY = 0.25           # of ``heard``'s estimate between 0 and 1: our own line
 
 
 def _strong(steps: dict) -> set[tuple[str, int]]:
@@ -76,7 +82,7 @@ def facts(folder: str | Path) -> dict:
            "mode": song.mode, "camelot": key["camelot"], "key_weak": key["key_weak"], "tuning": tuning.reading(song),
            "points": pairs.points(record, measured, parts), "phrases": _phrases(lines, song), "notes": pairs.notes(song),
            "clean": any(s["kind"] in SCRATCHED and s["before_db"] <= sounds.CLEAN_DB for s in sounds.find(folder)["sounds"]),
-           "language": preflight.language(folder)[0], "ends": {}, "starts": {}}
+           "energy": (found.get("energy") or {}).get("energy"), "language": preflight.language(folder)[0], "ends": {}, "starts": {}}
     bar_s = 4 * 60.0 / song.bpm
     for line in lines:
         words = line.get("words") or []
@@ -188,6 +194,41 @@ def pair(a: dict, b: dict, wrong: frozenset[str] | set[str] = frozenset()) -> di
     return out
 
 
+def across(a: dict, b: dict, wrong: frozenset[str] | set[str] = frozenset()) -> dict:
+    """How to get from ``a`` to ``b`` when both are given: ``{"first": grids to repair, "gaps": [...], "ways": [first, second]}``, the ways as
+    they are numbered in ``knowledge/ways.md``."""
+    found = pair(a, b, wrong)
+    repair = [s["no"] for s in (a, b) if s["no"] in wrong or s["grid"] in (None, "low")]
+    pull = abs(_tempo(a, b)[1])
+    reasons = {r for k in ("blend", "vocal_loop") for r in found[k]["no"]}
+    tempo, metre = "tempos too far apart" in reasons, "another metre" in reasons
+    rhythm, notes = "rhythms do not belong together" in reasons, bool(reasons & {"keys rub", "notes rub"})
+    door = bool(reasons & {"no phrase to go out of", "no phrase to come in on"})
+    lift = (b["energy"] - a["energy"]) if a["energy"] is not None and b["energy"] is not None else 0.0
+    gaps = [name for name, on in (("tempo", tempo), ("metre", metre), ("rhythm", rhythm), ("notes", notes), ("no way in or out", door),
+                                  ("energy up", lift >= ENERGY), ("energy down", lift <= -ENERGY)) if on]
+    bare = bool(b["points"]["in"])                                    # a phrase with drums and hardly any voice: a floor that stands alone
+    if metre:
+        ways = ["5A", "5B"]
+    elif sum((tempo, rhythm, notes)) >= 2:
+        ways = ["9A", "9B"] if bare else ["9B", "2A"]
+    elif lift <= -ENERGY:
+        ways = ["8B", "2A"] if tempo or rhythm else ["8A", "8B"]
+    elif lift >= ENERGY:
+        ways = ["8D", "1A"] if tempo or rhythm else ["8C", "8D"]
+    elif tempo:
+        ways = ["1A", "1B"] if pull <= MEET else ["2A", "2B"] if pull > FAR else ["1A", "10B"] if b["clean"] else ["1A", "2A"]
+    elif rhythm:
+        ways = ["3A", "3B"] if a["phrases"] else ["3B", "2A"]
+    elif notes:
+        ways = ["4A", "4B"]
+    elif door:
+        ways = ["6A", "6B"] if bare else ["6B", "6A"]
+    else:
+        ways = ["blend", "10A"] if b["clean"] else ["blend", "6B"]
+    return {"first": repair, "gaps": gaps, "ways": ways}
+
+
 def crate(songs_dir: str | Path, wrong: frozenset[str] | set[str] = frozenset()) -> dict:
     """``{songs, left_out, pairs: {"01>02": pair}}`` of every playable song."""
     read, left_out = [], {}
@@ -197,7 +238,7 @@ def crate(songs_dir: str | Path, wrong: frozenset[str] | set[str] = frozenset())
         except (OSError, ValueError, KeyError) as exc:
             left_out[no] = type(exc).__name__                         # the text of an error may hold a path with a title
     return {"songs": [s["no"] for s in read], "left_out": left_out,
-            "pairs": {f"{a['no']}>{b['no']}": pair(a, b, wrong) for a in read for b in read if a is not b}}
+            "pairs": {f"{a['no']}>{b['no']}": pair(a, b, wrong) | {"across": across(a, b, wrong)} for a in read for b in read if a is not b}}
 
 
 def text(found: dict) -> str:
@@ -215,6 +256,11 @@ def text(found: dict) -> str:
                 lines.append(f"  {word}: " + ", ".join(f"{r} {n}" for r, n in why.most_common()))
         if clear:
             lines.append("  pairs: " + " ".join(clear))
+    ways = [p["across"] for p in found["pairs"].values()]
+    lines.append(f"\nWAYS ACROSS, when the songs and their order are given (none is without one): repair a grid first {sum(bool(w['first']) for w in ways)}")
+    for name, key in (("gaps", "gaps"), ("first way", "ways")):
+        count = Counter(g for w in ways for g in (w[key] or ["none"] if key == "gaps" else w[key][:1]))
+        lines.append(f"  {name}: " + ", ".join(f"{g} {n}" for g, n in count.most_common()))
     return "\n".join(lines)
 
 

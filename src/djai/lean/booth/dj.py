@@ -77,7 +77,7 @@ def scratches() -> str:
 
 def system(competition: bool = False) -> str:
     """What he has before him at every turn, whatever the songs."""
-    return "\n\n".join((knowledge.mentality(), whole_pool(competition), "THE BOOTH\n\n" + booth_score.manual(),
+    return "\n\n".join((knowledge.mentality(), whole_pool(competition), knowledge.ways(), "THE BOOTH\n\n" + booth_score.manual(),
                         "THE TURNTABLE (the \"spec\" of a scratch)\n\n" + turntable.__doc__.strip(), scratches(),
                         workshop.manual(), preflight.MANUAL, *filter(None, [soundshot.manual()]), ANSWER))
 

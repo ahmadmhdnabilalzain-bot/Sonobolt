@@ -34,7 +34,7 @@ QUESTIONS = {"tuning": "are the two in tune as the booth plays them, and is each
 MANUAL = ("THE PRE-FLIGHT, for EVERY change of song, before any trick\n\nAnswer in writing, in \"preflight\", one object for each play that "
           "brings another song in: {\"into\": the play's id, and your answer to each of these}:\n"
           + "\n".join(f"- \"{name}\": {q}" for name, q in QUESTIONS.items())
-          + "\nIf the last answer is no, choose another song or another place; no trick saves it. The key wheel does not see tuning; the booth "
+          + "\nIf the last answer is no, no trick saves it: take another of the ways across, or another place. Another song only when the order is yours. The key wheel does not see tuning; the booth "
             "brings every song to one tuning by itself, so do not correct it again with parts of a semitone on \"key\". Where a song's tuning is "
             "not sure nothing is moved: do not lay its notes over another song's. A word link is the same word in "
             "the same language; a translation is not one. The booth measures tuning, keys and tempos of your changes and tells you.")
@@ -125,7 +125,7 @@ def problems(answers, facts: list[dict], *, word_link: bool = False) -> list[str
         if missing := [q for q in QUESTIONS if not str(mine.get(q) or "").strip()]:
             out.append(f"{name}: not answered: {', '.join(missing)}")
         elif not str(mine["bare"]).strip().lower().startswith("yes"):
-            out.append(f"{name}: you say yourself that it does not work without scratch and word link: choose another song or another place")
+            out.append(f"{name}: you say yourself that it does not work without scratch and word link: take another way across, or another place")
         if f["tuning"] is not None and abs(f["tuning"]) > tuning.APART:
             wheel = " The wheel calls it a match; it cannot see tuning." if f["wheel"] is not None and f["wheel"] <= 1 else ""
             out.append(f"{name}: song {f['songs'][1]} stands {abs(f['tuning']):g} cents {'above' if f['tuning'] > 0 else 'below'} song "

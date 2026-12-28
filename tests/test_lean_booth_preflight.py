@@ -39,7 +39,7 @@ def test_a_word_link_stays_in_one_language(languages, said):
 
 @pytest.mark.parametrize("answers, said", [(None, "not answered: tuning, key"), ([{"into": "b", **FINE, "groove": " "}], "not answered: groove"),
                                            ([{"into": "x", **FINE}], "not answered"), (["b"], "not answered"),
-                                           ([{"into": "b", **FINE, "bare": "No, the scratch hides it"}], "choose another song or another place")])
+                                           ([{"into": "b", **FINE, "bare": "No, the scratch hides it"}], "take another way across, or another place")])
 def test_every_question_is_answered_and_the_bare_change_must_work(answers, said):
     assert said in preflight.problems(answers, [_fact()])[0]
 
