@@ -332,9 +332,12 @@ def test_the_decoded_length_is_what_the_song_limit_applies_to(tmp_path):
 def test_lean_engine_reads_the_decoded_length_from_ffmpegs_progress(monkeypatch):
     from types import SimpleNamespace
     from djai.lean.web import engine as eng_mod
+    from djai.lean import decode_check
+    monkeypatch.setattr(decode_check, "PAUSE_S", 0.0)
     out = SimpleNamespace(returncode=0, stdout="out_time_us=1000000\nout_time_us=600500000\nprogress=end\n")
-    monkeypatch.setattr(eng_mod.subprocess, "run", lambda *a, **k: out)
+    monkeypatch.setattr(decode_check.subprocess, "run", lambda *a, **k: out)
     assert eng_mod.LeanEngine().decoded_seconds(Path("x.mp3")) == pytest.approx(600.5)
-    monkeypatch.setattr(eng_mod.subprocess, "run", lambda *a, **k: SimpleNamespace(returncode=1, stdout=""))
+    bad = SimpleNamespace(returncode=183, stdout="", stderr="x.mp3: Invalid data found when processing input")
+    monkeypatch.setattr(decode_check.subprocess, "run", lambda *a, **k: bad)
     with pytest.raises(ValueError):
         eng_mod.LeanEngine().decoded_seconds(Path("x.mp3"))
