@@ -1,7 +1,7 @@
 """One recording and one published text in, sections and timed words out: the command an examiner runs (DJAI-569).
 
-    python -m djai.lean.structure.answer --audio F.wav --reference REF.json --out A.json
-    python -m djai.lean.structure.answer --fetch                # every pinned weight, before going offline
+    python -m djai.lean.structure.answer --measurement --audio F.wav --reference REF.json --out A.json
+    python -m djai.lean.structure.answer --measurement --fetch                # every pinned weight, before going offline
 
 ``REF.json``: a ``lyrics_ref`` record (``syncedLyrics`` or ``plainLyrics``). ``A.json``::
 
@@ -10,12 +10,14 @@
      "words": [{"start_s", "text", "sure": bool}]}
 
 Runs on the CPU with nothing sent anywhere. It separates the voice itself, with weights that are for testing only
-(``voice``): this command measures, it is not a way to prepare a customer's song. ``A.json`` holds lyric text.
+(``voice``): this command measures, it is not a way to prepare a customer's song. It therefore refuses to run unless
+told it is a measurement, by ``--measurement`` or ``DJAI_MEASUREMENT=1``. ``A.json`` holds lyric text.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 from pathlib import Path
 
@@ -27,6 +29,9 @@ from .parts import Grid
 from .voice import SEPARATION_RATE, fetch_model, separate_voice
 
 SPEECH_MODEL = "large-v3-turbo"
+REFUSAL = ("refused: this command separates the voice with HDemucs weights whose author allows scientific use only "
+           "(third_party/hdemucs-musdb/NOTICE.md). Nothing that ships may use them; for a customer's song use "
+           "djai.lean.structure.folder. To measure, say so: --measurement or DJAI_MEASUREMENT=1.")
 _LABELS = {"intro": "intro", "verse": "verse", "chorus": "chorus", "postchorus": "chorus", "instrumental": "break",
            "outro": "outro"}                  # prechorus, bridge and the rest: "other"
 _SCRIPTS = {"ar": re.compile(r"[\u0600-\u06ff]"), "hi": re.compile(r"[\u0900-\u097f]")}
@@ -86,7 +91,13 @@ def _speech():
     return language, words
 
 
-def answer(audio_path: Path, reference: dict, *, weights: Path | None = None) -> dict:
+def require_measurement(told: bool = False) -> None:
+    if not (told or os.environ.get("DJAI_MEASUREMENT") == "1"):
+        raise PermissionError(REFUSAL)
+
+
+def answer(audio_path: Path, reference: dict, *, weights: Path | None = None, measurement: bool = False) -> dict:
+    require_measurement(measurement)
     import librosa      # deferred: slow to import
 
     from ..grid import estimate_beats
@@ -124,13 +135,18 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", type=Path)
     ap.add_argument("--weights", type=Path, help="where the pinned weights are kept")
     ap.add_argument("--fetch", action="store_true", help="download every weight and stop")
+    ap.add_argument("--measurement", action="store_true", help="this run measures; no customer's song")
     a = ap.parse_args(argv)
+    try:
+        require_measurement(a.measurement)
+    except PermissionError as exc:
+        ap.error(str(exc))
     if a.fetch:
         fetch_weights(a.weights)
         return 0
     if not (a.audio and a.reference and a.out):
         ap.error("--audio, --reference and --out are needed")
-    result = answer(a.audio, json.loads(a.reference.read_text(encoding="utf-8")), weights=a.weights)
+    result = answer(a.audio, json.loads(a.reference.read_text(encoding="utf-8")), weights=a.weights, measurement=True)
     a.out.write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
     print(f"match {result['match']}, {len(result['sections'])} sections, {len(result['words'])} words, "
           f"structure {VERSION}")

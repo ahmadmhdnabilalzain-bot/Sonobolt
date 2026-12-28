@@ -22,10 +22,10 @@ First use downloads pinned weights: 350 MB, plus 1.2 GB for each language met.
 
 ## The examiner's command
 
-    python -m djai.lean.structure.answer --fetch                        # once, online: every pinned weight
-    python -m djai.lean.structure.answer --audio F.wav --reference REF.json --out A.json
+    python -m djai.lean.structure.answer --measurement --fetch          # once, online: every pinned weight
+    python -m djai.lean.structure.answer --measurement --audio F.wav --reference REF.json --out A.json
 
-**For measuring only**: its separator's weights are for scientific use (`third_party/hdemucs-musdb/NOTICE.md`).
+**For measuring only** (it refuses to run without `--measurement` or `DJAI_MEASUREMENT=1`): its separator's weights are for scientific use (`third_party/hdemucs-musdb/NOTICE.md`).
 Offline, CPU. Separates the voice itself (HDemucs), tracks the beats, takes the second model by the text's script
 (Arabic, Devanagari) or the language heard. Needs the engine's dependencies plus `transformers`, `onnxruntime`,
 `faster-whisper` and `beat_this`. Expect several minutes a song on four cores: the transcription of words outside
