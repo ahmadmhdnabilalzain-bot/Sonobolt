@@ -263,7 +263,7 @@ def plan_of(score: dict, songs: dict, rendered) -> tuple[dict, dict[str, list[di
             ends.append(end)
         ends[free] = end
         channels.setdefault(str(free + 1), []).append(play)
-        decks.append({"song": play["song"], "from_bar": play["at"], "to_bar": end, "channel": str(free + 1),
+        decks.append({"id": play.get("id"), "song": play["song"], "from_bar": play["at"], "to_bar": end, "channel": str(free + 1),
                       "pattern": pattern(play, songs[play["song"]]),
                       "snare_pattern": pattern(play, songs[play["song"]], "snare"), "keys": deck_keys(play, songs[play["song"]])})
     joins = []
