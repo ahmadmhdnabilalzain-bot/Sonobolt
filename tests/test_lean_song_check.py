@@ -566,6 +566,21 @@ def test_his_bars_are_the_files_and_the_build_counts_the_songs(tmp_path):
     assert told.state == sheets.UNSURE and "NOT done, its kicks are no better" in told.says and sheets._laid({"entry_bar": 1}) == []
 
 
+def test_named_bars_can_be_tried_without_asking_him(tmp_path, monkeypatch, capsys):
+    from djai.lean.song_check import round as one_round
+    built, song = [], tmp_path / "a.wav"
+    song.write_bytes(b"x")
+
+    class Fake(engine.Builder):
+        def build(self, actions):
+            built.append(actions)
+            return {"entry_bar": 8}
+    monkeypatch.setattr(one_round.engine, "Builder", Fake)
+    monkeypatch.setattr(one_round.sheet, "of_build", lambda report, song: _sheet(sheets.Line("the song", "kicks", "ok", "none is missing", "x")))
+    assert one_round.main([str(song), "--stems", str(tmp_path), "--out", str(tmp_path), "--number", "69", "--lay-bars", "62-66, 41"]) == 0
+    assert built == [[], ["lay_bars_62-66_41-41"]] and "after kicks [ok] none is missing" in capsys.readouterr().out
+
+
 # --------------------------------------------------------------------------- one command for the whole round
 def test_the_whole_round_is_one_command_and_goes_on_where_it_waited(tmp_path, monkeypatch, capsys):
     from djai.lean.song_check import round as whole

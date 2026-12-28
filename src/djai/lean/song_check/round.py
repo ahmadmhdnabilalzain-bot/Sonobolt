@@ -16,7 +16,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from .. import grid, written
+from .. import grid, lay_bars, written
 from . import dj, engine, loop, sheet
 
 
@@ -44,6 +44,20 @@ def run(song: Path, stems: Path, out: Path, number: str, ask: dj.Ask | None, spe
     return record
 
 
+def lay(song: Path, stems: Path, out: Path, number: str, bars: list[tuple[int, int]], *, sections: bool = True) -> str:
+    """The song built, the named bars of the file laid again, and what the sheet says of its kicks before and after. Nobody is asked, nothing is paid."""
+    builder = engine.Builder(song, stems, Path(out) / number, sections=sections)
+    first = builder.build([])
+    second = builder.build([builder.action({"repair": lay_bars.ORDER, "bars": bars}, first)])
+    names = ("kicks", "source_bars", "lines_on_beat", "laid_bars")
+    return "\n".join(f"{when} {line.name} [{line.state}] {line.says}" for when, report in (("before", first), ("after", second))
+                     for line in sheet.of_build(report, song=number).lines if line.name in names)
+
+
+def _runs(told: str) -> list[tuple[int, int]]:
+    return [(int(a), int(b or a)) for a, _, b in (part.strip().partition("-") for part in told.split(","))]
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m djai.lean.song_check.round", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("song", type=Path)
@@ -56,11 +70,15 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--no-sections", action="store_true", help="no section map: no words are read and no lyrics looked up")
     ap.add_argument("--no-tracker", action="store_true")
     ap.add_argument("--by-files", action="store_true", help="his answers come from files, nobody is called")
+    ap.add_argument("--lay-bars", type=_runs, metavar="62-66,41", help="only lay these bars of the file again and print the kicks before and after; nobody is asked")
     args = ap.parse_args(argv)
     if not args.number.isalnum():
         ap.error("--number is a number or a short name of letters and digits")
     if not args.song.is_file() or not args.stems.is_dir():
         ap.error("the song or the folder of its parts is not there")
+    if args.lay_bars:
+        print(lay(args.song, args.stems, args.out, args.number, args.lay_bars, sections=not args.no_sections))
+        return 0
     if args.by_files:
         ask, spent = dj.by_files(args.out / args.number / "questions"), lambda: 0.0
     else:
