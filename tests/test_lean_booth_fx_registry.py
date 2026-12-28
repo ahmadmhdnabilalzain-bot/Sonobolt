@@ -72,7 +72,7 @@ def test_a_setting_moves_as_written(songs):
 
 
 def test_an_effect_on_a_shot_and_a_scratch(songs):
-    score = _score(moves={p: [[1, -60]] for p in ("drums", "bass", "voice", "melody")})
+    score = _score(moves={p: [[1, -60]] for p in ("voice", "music", "beat")})
     score["shots"] = [{"song": "01", "part": "voice", "from": 1, "beats": 4, "at": [3]}]
     plain = _render(score, songs)
     score["shots"][0]["fx"] = [_item()]

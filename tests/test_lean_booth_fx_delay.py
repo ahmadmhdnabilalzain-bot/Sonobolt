@@ -138,7 +138,7 @@ def test_an_effect_on_a_scratch_is_heard_on_the_scratch_and_nowhere_else():
     songs = {"01": _tones(), "03": _burst_song()}
 
     def render(plays: bool, fx: bool):
-        score = _score(moves=None if plays else {p: [[1, -60]] for p in ("drums", "bass", "voice", "melody")})
+        score = _score(moves=None if plays else {p: [[1, -60]] for p in ("voice", "music", "beat")})
         score["scratches"] = [{"at": 3, "song": "01", "part": "voice", "cue_bar": 1, "spec": {"pattern": "chirp", "beats": 4}}]
         if fx:
             score["scratches"][0]["fx"] = [{"kind": "delay.dub", "at": 3, "beats": 4, "time": 0.5, "level": 0}]

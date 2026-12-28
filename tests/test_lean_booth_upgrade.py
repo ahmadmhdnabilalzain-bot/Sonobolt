@@ -149,7 +149,7 @@ def test_the_sheet_says_which_key_move_makes_two_songs_go_together():
     assert len(lines) == 3
 
 
-VOICE_ONLY = {p: [[1, -60]] for p in ("drums", "bass", "melody")}
+VOICE_ONLY = {p: [[1, -60]] for p in ("music", "beat")}
 
 
 def _pitch(x):
@@ -186,7 +186,7 @@ def test_a_brake_that_cannot_be_played_is_refused_in_words(play, words):
 
 def test_a_shot_from_a_song_is_hit_on_each_bar_it_is_written_on():
     songs = {"01": _tones(), "03": _burst()}
-    score = _score(moves={p: [[1, -60]] for p in ("drums", "bass", "voice", "melody")})
+    score = _score(moves={p: [[1, -60]] for p in ("voice", "music", "beat")})
     score["shots"] = [{"song": "03", "part": "voice", "from": 1, "beats": 0.5, "at": [2, 4.5]}]
     out = _render(score, songs)
     loud = np.abs(out).max(1) > 0.05
@@ -243,7 +243,7 @@ def test_a_shape_that_does_not_exist_is_refused_in_words(play, words):
 
 def test_a_roll_repeats_its_slice_and_the_song_then_is_where_it_would_have_been():
     songs = {"02": _noise()}
-    only = {p: [[1, -60]] for p in ("drums", "bass", "voice")}
+    only = {"voice": [[1, -60]]}
     plain = _render(_score("02", moves=only), songs)
     out = _render(_score("02", moves=only, roll={"at": 3, "beats": 4, "slice": 1}), songs)
     beat, a, skip = BAR // 4, 2 * BAR, 400
@@ -293,7 +293,7 @@ def test_the_eq_crossover_can_be_moved():
 def test_a_loop_of_a_32nd_of_a_beat_and_a_shot_of_the_whole_song():
     songs = {"01": _tones()}
     assert not engine.sc.check(_score(loop=1 / 128), songs, RATE)[0]
-    score = _score(moves={p: [[1, -60]] for p in ("drums", "bass", "voice", "melody")})
+    score = _score(moves={p: [[1, -60]] for p in ("voice", "music", "beat")})
     score["shots"] = [{"song": "01", "part": "mix", "from": 2, "beats": 2, "at": [3]}]
     out = _render(score, songs)[2 * BAR + 500:2 * BAR + BAR // 2 - 500]
     assert min(_level(out, hz) for hz in (55, 1000, 5000)) > 0.05
@@ -353,7 +353,7 @@ def test_a_colour_effect_acts_only_where_it_is_written(kind):
 def test_width_closes_a_wide_sound_to_mono_and_autopan_moves_it_from_side_to_side():
     songs = {"02": _noise()}
     songs["02"].audio["mix"][:, 1] *= -1
-    for part in ("drums", "other"):
+    for part in ("drums", "other", "instrumental", "beat_bass"):
         songs["02"].audio[part] = songs["02"].audio[part] * np.array([1.0, -1.0], np.float32)
     part = slice(2 * BAR + 500, 3 * BAR - 500)
     wide = _render(_score("02"), songs)[part]
@@ -400,7 +400,8 @@ def test_the_sheet_shows_each_sections_own_key():
 def test_the_mix_starts_and_ends_at_silence_and_bar_1_stays_on_time():
     songs = {"01": _tones()}
     score = _score(bars=4, **{"from": 3}, moves=VOICE_ONLY)
-    songs["01"].audio["vocals"] = np.full_like(songs["01"].audio["vocals"], 0.4)      # a cut here is as hard as one can be
+    steady = songs["01"].audio["instrumental"] + 0.4                                    # the voice file: full minus instrumental
+    songs["01"].audio["mix"] = steady.astype(np.float32)                                # a cut here is as hard as one can be
     out = _render(score, songs)
     n = int(engine.EDGE_S * RATE)
     assert np.abs(out[0]).max() == 0 and np.abs(out[-1]).max() == 0
@@ -423,8 +424,8 @@ def test_a_bass_note_keeps_its_pitch_when_stretched_or_moved_in_key(hz, bpm, key
     songs = {"01": _tones(bars=10)}
     t = np.arange(len(songs["01"].audio["bass"])) / RATE
     note = sum(a * np.sin(2 * np.pi * hz * k * t) for k, a in ((1, 0.2), (2, 0.08), (3, 0.04)))      # with overtones, as a bass
-    songs["01"].audio["bass"] = np.repeat(note[:, None], 2, 1).astype(np.float32)
-    only = {p: [[1, -60]] for p in ("drums", "voice", "melody")}
+    songs["01"].audio["beat_bass"] = songs["01"].audio["instrumental"] = np.repeat(note[:, None], 2, 1).astype(np.float32)
+    only = {p: [[1, -60]] for p in ("voice", "music")}
     out = _render(_score(tempo=((1, bpm),), moves=only, key=key), songs)
     assert abs(_cents(out[RATE:-RATE], hz * 2 ** (key / 12))) < 5
 
@@ -480,7 +481,7 @@ def test_a_spinback_takes_the_speed_written():
 
 def test_a_spin_up_starts_from_standstill_and_lands_on_the_grid():
     songs = {"02": _noise()}
-    only = {p: [[1, -60]] for p in ("drums", "bass", "voice")}
+    only = {"voice": [[1, -60]]}
     plain = _render(_score("02", moves=only), songs)
     out = _render(_score("02", moves=only, spinup={"beats": 4}), songs)
     assert np.abs(out[:200]).max() < 0.01
