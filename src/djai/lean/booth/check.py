@@ -77,6 +77,7 @@ from .. import beat_layer, file_check, loudness
 from ..groove_types import Check
 from ..setplan import camelot_distance, estimate_key
 from . import kicks as deck_kicks
+from . import mode
 
 GRID_MS, GRID_BARS, GRID_HITS = 15.0, 8, 8          # hits needed before a window is judged
 FLAM_MS, FLAM_FAR_MS, FLAM_COUNT, FLAM_BARS = 10.0, 70.0, 3, 4
@@ -534,7 +535,8 @@ def _deck_key(deck: dict, bar: float) -> str | None:
 
 def check_key_distance(m: _Mix) -> Check:
     """By the songs' whole keys, as moved (``plan`` deck ``keys``). The reading of just these bars never changes the result; it
-    is named beside it where it is more than ``KEY_DOUBT`` steps off."""
+    is named beside it where it is more than ``KEY_DOUBT`` steps off. Where a deck's ``mode`` says its song is not in major or
+    minor, no steps are counted: the notes of the two songs, as moved (``key_move``), must fit to ``mode.RUBS``."""
     over = _needs(m, "key_distance", KEY_STEPS, "other")
     if isinstance(over, Check):
         return over
@@ -545,10 +547,19 @@ def check_key_distance(m: _Mix) -> Check:
     gap = int(m.bar_s / 4 / BLOCK_S)
     voices = list(_sounding(m, over, "vocals", VOICE_UNDER_DB))
     melodies = list(_sounding(m, over, "other", VOICE_UNDER_DB))
-    worst, where, said, note = 0, None, "", ""
+    worst, where, said, note, compared = 0, None, "", "", ""
     for (a, b, lo, hi), (first, v1, v2), (_, o1, o2) in zip(over, voices, melodies):
         up = (_bridged(v1, gap) & _bridged(v2, gap)) | (o1 & o2)
         if up.sum() <= need:
+            continue
+        if not all(mode.on_wheel(d.get("mode")) for d in (a, b)):
+            fit = mode.fit(*(d.get("mode") or {} for d in (a, b)), *(d.get("key_move", 0.0) for d in (a, b)))
+            if fit is None:
+                return m.unjudged("key_distance", mode.RUBS, "one of the songs has no sure key, and their notes cannot be compared")
+            if fit < mode.RUBS:
+                return m.check("key_distance", False, fit, mode.RUBS, "The two songs sing or play together and one of them is not in "
+                               f"major or minor: {mode.verdict(fit)}.", (first + int(np.flatnonzero(up)[0])) * size)
+            compared = f"One of the songs is not in major or minor: {mode.verdict(fit)}."
             continue
         codes = [_deck_key(d, lo) for d in (a, b)]
         if not all(codes):
@@ -565,7 +576,7 @@ def check_key_distance(m: _Mix) -> Check:
         if where is None or steps > worst:
             worst, where, said = steps, int(at[0]), f"the songs' keys {codes[0]} and {codes[1]}"
     why = (f"The two songs sing or play together {worst} steps apart on the Camelot wheel ({said}).{note}" if where is not None
-           else "No two voices or melodies are up together for over 2 beats.")
+           else compared or "No two voices or melodies are up together for over 2 beats.")
     return m.check("key_distance", worst <= KEY_STEPS, worst, KEY_STEPS, why, where)
 
 

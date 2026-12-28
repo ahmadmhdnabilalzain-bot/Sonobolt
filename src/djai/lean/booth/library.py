@@ -13,7 +13,7 @@ from pathlib import Path
 
 from ..setplan import KEY_SURE_MARGIN, camelot_distance
 from . import sections as section_file
-from . import heard, notes, pairs, sheet, shelf, song as deck_song
+from . import heard, mode, notes, pairs, sheet, shelf, song as deck_song
 
 TEMPO_NEAR = 0.06        # within 6 % counts as the same tempo, directly or at half or double time
 BUSY_DRUMS = 6           # a bar counts as "with drums" from this sheet step
@@ -26,8 +26,11 @@ def _json(path: Path) -> dict:
         return {}
 
 
-def key_of(record: dict, measured: dict) -> dict:
-    """The one reader of a song's key: ``song.json`` first, else ``sheet.json`` (folders made before the key was in both)."""
+def key_of(record: dict, measured: dict, its_mode: dict | None = None) -> dict:
+    """The one reader of a song's key: ``song.json`` first, else ``sheet.json`` (folders made before the key was in both).
+    A song that is not in major or minor has no Camelot code; its ``key`` says what it is instead."""
+    if said := mode.said(its_mode):
+        return {"key": said, "camelot": None, "key_weak": False}
     key = record.get("key") if (record.get("key") or {}).get("camelot") else measured.get("key")
     key = key or {}
     sure = (key.get("confidence") or 0) >= KEY_SURE_MARGIN
@@ -86,7 +89,7 @@ def rows(songs_dir: str | Path) -> list[dict]:
         out.append({
             "heard": {k: v for k, v in heard.heard(folder).items() if k in ("metre", "rhythm", "energy")},
             "notes": noted, "played": history.get(folder.name), "works_with": kept.get(folder.name) or [],
-            "no": record["no"], "title": noted.get("title") or (found.get("song") or {}).get("title"), "bpm": record["bpm"], **key_of(record, measured),
+            "no": record["no"], "title": noted.get("title") or (found.get("song") or {}).get("title"), "bpm": record["bpm"], **key_of(record, measured, song.mode),
             "bars": record["bars"], "seconds": round(len(song.audio["mix"]) / song.rate, 1), "lufs": _level(folder),
             "drums": None if not drums else round(100 * sum(v >= BUSY_DRUMS for v in drums) / len(drums)),
             "confidence": record.get("confidence"), "beat0": song.beat0 / song.rate, "warnings": warnings,
@@ -94,7 +97,7 @@ def rows(songs_dir: str | Path) -> list[dict]:
             "points": pairs.points(record, measured, found["sections"]), "over": voices.get(folder.name) or [],
             "not_rated": unrated.get(folder.name), "no_drum_part": bool(drums) and not any(drums),
             "sections": [{"label": s["label"], "number": s.get("number"), "start_bar": s["start_bar"], "end_bar": s["end_bar"],
-                          "certainty": s.get("certainty"), "camelot": s.get("camelot"), "unmatched": s.get("unmatched", False),
+                          "certainty": s.get("certainty"), "camelot": s.get("camelot") if mode.on_wheel(song.mode) else None, "unmatched": s.get("unmatched", False),
                           "lines": [{"text": x["text"], "at": x["start_s"], "from": x.get("from")} for x in s["lines"]]}
                          for s in found["sections"]]})
     return out
@@ -143,7 +146,7 @@ def text(listed: list[dict], now: tuple[dict, str | None, float] | None = None) 
     head = "ALL SONGS (number | BPM | key, ~ = weak estimate | length | bars | level of loud passages | bars with drums | grid"
     out = [head + (f" | goes with song {now[0]['no']}, which plays at the end of your mix)" if now else ")")]
     for r in listed:
-        key = f"{r['key'] or ''} {r['camelot']}{'~' if r['key_weak'] else ''}".strip() if r["camelot"] else "key not known"
+        key = f"{r['key'] or ''} {r['camelot']}{'~' if r['key_weak'] else ''}".strip() if r["camelot"] else r["key"] or "key not known"
         line = [r["no"] + (f" {r['title']}" if r["title"] else ""), f"{r['bpm']:g} BPM", key,
                 f"{int(r['seconds'] // 60)}:{int(r['seconds'] % 60):02d}", f"{r['bars']} bars", f"{r['lufs']:g} LUFS",
                 "drums not known" if r["drums"] is None else

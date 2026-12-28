@@ -24,6 +24,8 @@ Over the join: the key each deck sounds in (its bass, melody and voice as played
 and the loudness before, in and after. The booth's own checks run on the same bars.
 
 Which hits are kicks is ``kicks.read``'s: real for that song and audible in the mix. The pairs that decided are listed.
+A song that is not in major or minor (``mode``) gets no key and no steps: its tonic and notes are named and held against the other
+song's, and the repair tries a ``key`` move only where the measured notes fit better after it.
 
 Limits: a kick reading needs a kick of each deck within 120 ms of each other; a key is an estimate from a few bars; words are a speech
 model's, placed by the grid.
@@ -37,7 +39,7 @@ from pathlib import Path
 import numpy as np
 
 from ..setplan import camelot_distance, estimate_key
-from . import check, check_score, engine, kicks as kicktimes, score as booth_score, sections
+from . import check, check_score, engine, kicks as kicktimes, mode, score as booth_score, sections
 from .marks import grid_marks
 from .song import BEATS, LETTERS, PARTS
 
@@ -95,6 +97,9 @@ def _problems(r: dict, meant: list) -> list[dict]:
     if r["key_apart"] is not None and r["key_apart"] > KEY_STEPS and up > VOICE_BEATS:
         out.append(("key", r["key_apart"] / KEY_STEPS,
                     f"keys {r['key_apart']} steps apart with both decks' melodies or voices up on {up} beats"))
+    if r["fit"] is not None and r["fit"] < mode.RUBS and up > VOICE_BEATS:
+        out.append(("key", mode.RUBS / max(r["fit"], 0.1),
+                    f"{mode.verdict(r['fit'])}, with both decks' melodies or voices up on {up} beats"))
     g = r["kick_gap"]
     if g and (abs(g["drift"]) > kicktimes.DRIFT_MS or abs(g["median"]) > KICK_MS or g["over"] >= kicktimes.MIN_KICKS):
         drifting = abs(g["drift"]) > kicktimes.DRIFT_MS
@@ -186,7 +191,7 @@ def _ways(score: dict, result: dict, first: int, last: int):
         quiet = [[two["at"], -60], [end, -60], [end, 0]] if end < two["at"] + two["bars"] else [[two["at"], -60]]
         yield f"hold {name}'s voice out until bar {end:g}", with_({"moves": {**(two.get("moves") or {}), "voice": quiet}})
     if "key" in wrong:
-        for k in KEY_MOVES:
+        for k in KEY_MOVES if not result["keys_said"] else result["key_moves"]:
             yield f'play {name} with "key": {k}', with_({"key": k})
     if wrong & {"voices", "key"}:
         for k in ENTRY_SHIFTS:
@@ -392,7 +397,8 @@ def _findings(score: dict, songs: dict, decks: list[dict], audio: np.ndarray, fr
                        "to_bar": min(d["play"]["at"] + d["play"]["bars"], last) - shift,
                        "pattern": check_score.pattern(d["play"], songs[d["play"]["song"]]),
                        "snare_pattern": check_score.pattern(d["play"], songs[d["play"]["song"]], "snare"),
-                       "keys": [(bar - shift, code) for bar, code in check_score.deck_keys(d["play"], songs[d["play"]["song"]])]}
+                       "keys": [(bar - shift, code) for bar, code in check_score.deck_keys(d["play"], songs[d["play"]["song"]])],
+                       "mode": songs[d["play"]["song"]].mode, "key_move": float(d["play"].get("key") or 0)}
                       for d in decks]}
     heard = {f"{d['play']['id']}.{stem}": x[:len(mix)] for d in decks for stem, x in d["parts"].items()}
     found = [{"name": c.name, "passed": c.passed, "judged": c.judged, "advisory": c.advisory, "why": c.why,
@@ -406,6 +412,20 @@ def _key(deck: dict, a: int, b: int, rate: int) -> str | None:
     if _db(sum(stems.values())) < SOUNDS_DB or b - a < 2 * rate:
         return None
     return estimate_key(stems, rate).get("camelot")
+
+
+def _notes_apart(decks: list[dict], songs: dict) -> dict:
+    """``keys_said``: the decks whose song has no sure place on the wheel, in words, as moved. ``fit``: how well the notes of the first
+    two decks go together, when one of them is such a song. ``key_moves``: the ``key`` values of the second that better it."""
+    found = [(d["play"], songs[d["play"]["song"]].mode) for d in decks]
+    modes = {play["id"]: mode.named(m, float(play.get("key") or 0)) for play, m in found if not mode.on_wheel(m)}
+    out = {"keys_said": modes, "fit": None, "key_moves": []}
+    if len(found) >= 2 and modes.keys() & {play["id"] for play, _ in found[:2]}:
+        (one, first), (two, second) = found[:2]
+        moves = [float(p.get("key") or 0) for p in (one, two)]
+        out["fit"] = mode.fit(first, second, *moves)
+        out["key_moves"] = [k for k, _ in mode.key_moves(second, first, moves[1], moves[0], (0, *KEY_MOVES))]
+    return out
 
 
 def rehearse(score: dict, songs_dir: str | Path, from_bar: int, to_bar: int, *, cache: str | Path | None = None,
@@ -514,7 +534,10 @@ def rehearse(score: dict, songs_dir: str | Path, from_bar: int, to_bar: int, *, 
     join_bar = first + lo / BEATS
     keys = {d["play"]["id"]: ([code for bar, code in check_score.deck_keys(d["play"], songs[d["play"]["song"]])
                                if bar <= join_bar + 1e-9] or [None])[-1] for d in decks} if together else {}
-    known = [v for v in keys.values() if v]
+    notes = _notes_apart(decks, songs) if together else {"keys_said": {}, "fit": None, "key_moves": []}
+    if notes["keys_said"]:                              # a song off the wheel: no key for it and no steps, its notes are compared
+        short = {}
+    known = [v for v in keys.values() if v] if not notes["keys_said"] else []
     heard_keys = [v for v in short.values() if v]
     words = {d["play"]["id"]: _sung(d, _words(songs_dir / d["play"]["song"], songs[d["play"]["song"]], d["play"], first, last),
                                     tempo, zero)
@@ -530,7 +553,7 @@ def rehearse(score: dict, songs_dir: str | Path, from_bar: int, to_bar: int, *, 
     result = {"thrown": thrown, "bars": [first, last], "beats": beats, "kicks_join": join, "grid": grid, "keys": keys, "keys_short": short,
               "key_apart_short": camelot_distance(*heard_keys[:2]) if len(heard_keys) >= 2 else None,
               "marks": {d["play"]["id"]: m for d in decks if (m := grid_marks(songs_dir / d["play"]["song"]))},
-              "key_apart": camelot_distance(known[0], known[1]) if len(known) >= 2 else None, "energy": energy,
+              "key_apart": camelot_distance(known[0], known[1]) if len(known) >= 2 else None, **notes, "energy": energy,
               "words": words, "sections": {d["play"]["id"]: _sections(songs_dir / d["play"]["song"], d["play"], first, last)
                                            for d in decks},
               "findings": _findings(score, songs, around, done.audio, done.frames, rate, lo_bar, hi_bar,
@@ -576,8 +599,9 @@ def _text(r: dict, names: dict[str, str]) -> str:
     lines += [f"grid of {line}" for line in r["grid"]]
     lines += [f"{i}: {mark}" for i, mark in r["marks"].items()]
     if r["keys"]:
-        lines.append("keys of the songs as moved: " + ", ".join(f"{i} {k or 'not known'}" for i, k in r["keys"].items())
-                     + ("" if r["key_apart"] is None else f" | {r['key_apart']} step(s) apart on the Camelot wheel"))
+        lines.append("keys of the songs as moved: " + ", ".join(f"{i} {r['keys_said'].get(i) or k or 'not known'}" for i, k in r["keys"].items())
+                     + ("" if r["key_apart"] is None else f" | {r['key_apart']} step(s) apart on the Camelot wheel")
+                     + ("" if r["fit"] is None else f" | {mode.verdict(r['fit'])}"))
     lines += [f"sections of {i}: " + "; ".join(found) for i, found in r["sections"].items() if found]
     for i, sung in r["words"].items():
         if sung:

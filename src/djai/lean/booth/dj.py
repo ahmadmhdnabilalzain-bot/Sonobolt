@@ -28,7 +28,7 @@ from pathlib import Path
 
 from .. import knowledge, scratch
 from .marks import grid_marks
-from . import heard, library, rehearse, run as booth_run, score as booth_score, sections, sheet, song as deck_song, sounds, turntable, workshop
+from . import heard, library, mode, rehearse, run as booth_run, score as booth_score, sections, sheet, song as deck_song, sounds, turntable, workshop
 
 Ask = Callable[[str, str], str]
 ROUNDS = 6
@@ -54,12 +54,15 @@ class NoAnswer(RuntimeError):
 
 
 def whole_pool(competition: bool = False) -> str:
-    """Every entry and every worked example, as text. In a competition entry the note about customers' first mixes is left out."""
-    advice = knowledge.brief(list(knowledge.pool()))
+    """Every entry and every worked example, as text, what is expected of him first. In a competition entry the note about
+    customers' first mixes is left out."""
+    expected = [e for e in knowledge.pool() if e.topic == "expected"]
+    advice = knowledge.brief([e for e in knowledge.pool() if e.topic != "expected"])
     if competition:
         advice = COMPETITION + "\n\n" + advice.removeprefix(knowledge.FIRST_MIXES).lstrip()
     examples = "\n\n".join(knowledge.lessons(knowledge.all_examples(step)) for step in knowledge.STEPS)
-    return f"WHAT THE PROFESSION KNOWS\n\n{advice}\n\nWORKED EXAMPLES\n\n{examples}"
+    return "\n\n".join(("WHAT IS EXPECTED OF YOU, read this first", knowledge.brief(expected), "WHAT THE PROFESSION KNOWS", advice,
+                        "WORKED EXAMPLES", examples))
 
 
 def scratches() -> str:
@@ -101,7 +104,8 @@ def songs_text(songs_dir: str | Path) -> str:
         folder = songs_dir / no
         record, measured = json.loads((folder / "song.json").read_text(encoding="utf-8")), _measured(folder)
         sure = f"grid confidence {record.get('confidence')}" if record.get("confidence") else ""
-        out.append(sheet.text(measured, sections.listed(folder) or record.get("sections") or [], about=sure))
+        out.append(sheet.text(measured, sections.listed(folder) or record.get("sections") or [], about=sure,
+                              off_wheel=mode.said(deck_song.load(folder).mode)))
         out += [mark] if (mark := grid_marks(folder)) else []
         out += [words] if (words := sections.text(folder)) else []
         out.append(heard.text(folder))
