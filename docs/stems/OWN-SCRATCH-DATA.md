@@ -1,5 +1,8 @@
 # From-scratch splitter: usable training data (read 27-28 December 2026)
 
+> **Not yet updated for the owner's rules of 28 December 2026:** no computer-made music (StemGMD, WaivOps, rendered sets are
+> out), and E-GMD waits for his decision. `sources.json` already leaves out E-GMD and WaivOps.
+
 Allowed: CC0, CC BY (3.0/4.0), our own recordings. Refused: NC, ND, SA, research-only, scraped or unknown.
 "Z" = licence read from the Zenodo API record `https://zenodo.org/api/records/<id>`. No audio was downloaded for this
 table and no bundled LICENSE file inside an audio archive was opened, so re-read it in each download before training.

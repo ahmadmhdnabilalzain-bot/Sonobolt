@@ -8,6 +8,7 @@
 #   bash tools/stemtrain/pod_entry.sh parts           # eval-parts: the fine-tuned parts against the cascade, same songs
 #   bash tools/stemtrain/pod_entry.sh batch           # stems-batch: any songs, any recipe, one zip of 4 FLACs per song (JOB_VERSION, JOB_SONGS)
 #   bash tools/stemtrain/pod_entry.sh groove          # groove-batch: stems and 8-bar groove intros (jobs/groove_batch.py; JOB_SONGS)
+#   bash tools/stemtrain/pod_entry.sh splitbench      # splitter-bench: the splitter service on 4 of the owner's songs
 #   bash tools/stemtrain/pod_entry.sh listen          # listen-render: 3 songs x 4 stems as FLAC for the owner's ears (JOB_VERSION)
 #
 # Contract (runner.py BOOT): the working directory holds the shipped paths; IN_DIR (inputs from a private draft release,
@@ -401,6 +402,14 @@ groove() {   # groove-batch: stems (GPU) and groove intros (CPU) for the owner's
     --songs "${JOB_SONGS:-all}" --deadline "$(( DEADLINE - 120 ))" --usd-per-hr "$USD_PER_HR" ${REHEARSE:+--rehearse}
 }
 
+splitbench() {   # splitter-bench: the splitter service's own code on the owner's 4 test songs (numbers; parts to a private draft release)
+  need install install || return 1
+  need weights weights mega || return 1
+  need equal $PY tools/stemtrain/jobs/splitter_bench.py --equal "$OUT/equal.json"
+  # parts are zipped per song on the work disk, then moved out: the runner sends *.zip to the private draft release only
+  need bench $PY tools/stemtrain/jobs/splitter_bench.py "$IN" "$OUT/splitter" --usd-per-hr "$USD_PER_HR" ${REHEARSE:+--seconds 8}
+}
+
 log "mode $MODE head $HEAD, $(left) s to the deadline, rehearse=${REHEARSE:-0}"
 case $MODE in
   smoke) smoke ;;
@@ -411,6 +420,7 @@ case $MODE in
   listen) listen ;;
   batch) batch ;;
   groove) groove ;;
+  splitbench) splitbench ;;
   *) echo "unknown mode $MODE"; exit 2 ;;
 esac
 rc=$?
