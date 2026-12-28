@@ -88,7 +88,7 @@ Play = Callable[[dict, Path, int, int, Path], Played]
 
 def play_bars(score: dict, songs_dir: Path, first: int, to: int, cache: Path) -> Played:
     """The booth's rehearsal of these bars, and their sound."""
-    got = rehearse.rehearse(score, songs_dir, first, to, cache=cache)
+    got = rehearse.rehearse(score, songs_dir, first, to, cache=cache, repair=True)    # what failed comes back with a way out
     if got.get("refused"):
         return Played(False, got["text"])
     songs = booth_run.load_songs(score, songs_dir)

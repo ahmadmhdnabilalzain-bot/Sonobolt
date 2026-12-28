@@ -25,7 +25,7 @@ from scipy.signal import resample_poly
 from .. import audio_io
 from ..groove_types import Check
 from .marks import grid_marks
-from . import chains, censor, check_score, crossfader, engine, placing, soundshot, tuning, wordtimes, glance, heard, library, mode, score as booth_score, sections, sheet, shelf, song as deck_song, sounds
+from . import censor, chains, check_score, closelook, crossfader, engine, placing, soundshot, tuning, wordtimes, glance, heard, library, mode, score as booth_score, sections, sheet, shelf, song as deck_song, sounds
 
 REFUSED, NEEDS_ATTENTION = 1, 2
 MP3_TRIES = 4           # an MP3 overshoots its source's peaks: turn the whole file down by the excess and encode again
@@ -177,7 +177,7 @@ def run(score: dict, songs_dir: str | Path, out: str | Path) -> int:
     if refused:
         receipt["refused"] = {"reason": "; ".join(refused), "rule": "score", "nearest": None}
     else:
-        score = tuning.apply(score, songs)                                    # every song at the mix's one tuning
+        score = tuning.apply(booth_score.own_tempo(score), songs)             # every song at the mix's one tuning
         said = [*censor.said(score, songs), *said, *tuning.lines(score, songs), *placing.warnings(score, songs)]
         rendered = engine.render(score, songs, cache=out / "cache")
         mp3 = write_audio(rendered.audio, next(iter(songs.values())).rate, out)
@@ -186,6 +186,9 @@ def run(score: dict, songs_dir: str | Path, out: str | Path) -> int:
                        version=hashlib.sha1(rendered.audio.tobytes()).hexdigest()[:12])
         checks = check_score.check_score(score, songs, rendered, cache=out / "cache", words=word_times(songs_dir, songs))
         receipt["measured"] = [asdict(c) for c in (*checks, mp3)]
+        for seen_scratch in rendered.receipts:                  # each scratch on its own, close up
+            if not seen_scratch.get("refused"):
+                seen_scratch["measured"] += closelook.look(score, songs, seen_scratch["scratch"] - 1, cache=out / "cache")
         status = NEEDS_ATTENTION if any(_faults(r) for r in (receipt, *rendered.receipts)) else 0
         receipt["glance"] = glance.look(score, songs, rendered, cache=out / "cache")
         shelf.note_played(songs_dir, score, out)

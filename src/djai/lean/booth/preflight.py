@@ -60,6 +60,7 @@ def _key_at(play: dict, song, bar: float) -> str | None:
 
 def changes(score: dict, songs_dir: str | Path, first: float = 1, to: float = float("inf")) -> list[dict]:
     """The facts of every change of song that begins in mix bars [first, to)."""
+    score = booth_score.own_tempo(score)
     songs_dir, loaded, out = Path(songs_dir), {}, []
     plays = sorted((p for p in score.get("plays", []) if isinstance(p, dict) and {"id", "song", "at", "bars", "from"} <= p.keys()),
                    key=lambda p: p["at"])

@@ -139,7 +139,7 @@ def test_he_is_told_every_scratch_by_name_and_what_the_workshop_makes():
     text = dj.system()
     from djai.lean import scratch
 
-    assert len(scratch.TECHNIQUES) == 15 and len(scratch.PHRASES) == 6
+    assert len(scratch.TECHNIQUES) == 16 and len(scratch.PHRASES) == 6
     assert all(f"{name} (" in text for name in (*scratch.TECHNIQUES, *scratch.PHRASES))
     assert all(word in text for word in ('"make"', "maqsum", "horn", '"grid"'))
 
@@ -165,3 +165,32 @@ def test_what_he_asks_the_workshop_for_is_made_and_listed_and_no_song_is_written
     assert "SONG drm" in seen[1] and "SONG snd" in seen[1] and "SONG 01g" in seen[1]
     assert "NOT MADE" in seen[2] and not (tmp_path / "out" / "snd").exists() and not (tmp_path / "songs" / ".." / "out" / "mix.npy").exists()
     assert (songs / "01" / "song.json").read_bytes() == before
+
+
+def test_a_failed_check_comes_back_to_him_with_a_repair(decks, tmp_path, monkeypatch):  # noqa: F811
+    asked = []
+
+    def rehearse_stub(score, songs_dir, first, to, *, cache=None, repair=False):
+        asked.append((first, to, repair))
+        return {"text": "rehearsed", "repair": {"changes": ['nudge b: nudge_ms -30'], "left": [], "tried": 3} if repair else None}
+
+    monkeypatch.setattr(dj.rehearse, "rehearse", rehearse_stub)
+    failed = {"name": "flam", "judged": True, "passed": False, "advisory": False, "bar": 5, "why": "apart"}
+    receipt = {"measured": [failed, {**failed, "name": "click", "bar": 6}, {**failed, "advisory": True, "bar": 8},
+                            {**failed, "judged": False, "bar": 7}]}
+    text = dj.repairs(SCORE, decks, receipt, tmp_path)
+    assert asked == [(4, 8, True)] and "bars 4 to 7 (tried 3 ways): nudge b: nudge_ms -30" in text     # near ones once
+    assert dj.repairs(SCORE, decks, {"measured": []}, tmp_path) == ""
+    assert "rehearsed" in dj.tried([{"from": 1, "to": 3, "ways": {"a": SCORE}}], decks, tmp_path) and asked[-1] == (1, 3, True)
+    seen, answers = [], [_said(), _said()]
+
+    def play(score, songs_dir, out):
+        (out / "receipt.json").write_text(json.dumps(receipt))
+        return 2
+
+    def ask(before, question):
+        seen.append(question)
+        return answers.pop(0)
+
+    dj.make("a mix", decks, tmp_path / "out", ask, play=play, rounds=2)
+    assert "REPAIRS THE BOOTH FOUND" in seen[1] and "nudge_ms -30" in seen[1]

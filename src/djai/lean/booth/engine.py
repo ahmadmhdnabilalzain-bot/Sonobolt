@@ -23,7 +23,7 @@ from ..daw.render import RenderResult, render as daw_render
 from ..daw.timeline import TempoMap
 from .. import scratch as S
 from ..scratch import read_groove
-from . import chains, censor, crossfader, fx_registry, score as sc, tuning
+from . import censor, chains, crossfader, fx_registry, score as sc, soundshot, tuning
 from .colour import Colour
 from .song import BEATS, CONTROLS, COVERS, DeckSong
 
@@ -424,6 +424,21 @@ def _attack(x: np.ndarray, rate: int) -> int:
     return first            # onto it: the hand starts slowly, so any lead left in the record would be heard as late
 
 
+def _tone(arr: Arrangement, k: int, t: dict, reference: float, tempo: TempoMap, zero: int) -> None:
+    """A held note: a soft tone with two quiet overtones that rises and falls over ``fade_beats``, at the mix's tuning."""
+    at, beats = float(t["at"]), float(t["beats"])
+    f0, f1 = sc.frame(tempo, at), sc.frame(tempo, at + beats / BEATS)
+    n = f1 - f0
+    hz = 440.0 * 2 ** ((soundshot.midi(t["note"]) - 69) / 12 + (reference + float(t.get("cents", 0))) / 1200)
+    s = np.arange(n) / tempo.rate
+    x = sum(g * np.sin(2 * np.pi * hz * h * s) for h, g in ((1, 1.0), (2, 0.25), (3, 0.125)))
+    fade = max(int(round(n * float(t.get("fade_beats", 1)) / beats)), 1)
+    edge = np.clip(np.minimum(np.arange(n), np.arange(n)[::-1]) / fade, 0, 1)
+    x = x * (0.5 - 0.5 * np.cos(np.pi * edge))
+    gain = 10 ** ((FX_REF_DB + float(t.get("level", 0))) / 20) / np.sqrt(sum(g * g for g in (1.0, 0.25, 0.125)) / 2)
+    arr.track(f"tone {k + 1}").add(AudioClip(np.repeat((x * gain)[:, None], 2, axis=1).astype(np.float32), f0 - zero))
+
+
 def _scratch(arr: Arrangement, k: int, s: dict, song: DeckSong, tempo: TempoMap, zero: int) -> dict:
     from . import turntable      # deferred: only a score with scratches needs it
 
@@ -568,6 +583,7 @@ def render(score: dict, songs: dict[str, DeckSong], first: float = 1, last: floa
         raise ValueError("; ".join(refused))
     if cache:
         cache.mkdir(parents=True, exist_ok=True)
+    score = sc.own_tempo(score)
     score = tuning.apply(score, songs)             # before anything is read off it: every song at the mix's one tuning
     tempo = sc.tempo_map(score, rate)
     last = float(score["bars"]) + 1 if last is None else float(last)
@@ -587,6 +603,9 @@ def render(score: dict, songs: dict[str, DeckSong], first: float = 1, last: floa
         for k, e in enumerate(score.get("effects", [])):
             if first <= e["at"] + e["beats"] / BEATS and e["at"] - e["beats"] / BEATS < last:
                 _effect(arr, k, e, tempo, zero)
+        for k, t in enumerate(score.get("tones", [])):
+            if t["at"] < last and t["at"] + t["beats"] / BEATS > first:
+                _tone(arr, k, t, tuning.reference(score, songs), tempo, zero)
         for k, s in enumerate(score.get("shots", [])):
             _shot(arr, k, s, songs[s["song"]], tempo, zero, end - zero)
         for k, s in enumerate(score.get("scratches", [])):
