@@ -13,6 +13,8 @@ from dataclasses import dataclass
 import numpy as np
 from scipy.signal import butter, find_peaks, sosfiltfilt
 
+from .one_tempo import attacks
+
 FRAME_HZ = 200
 BPM_SPAN = (60.0, 180.0)
 BPM_STEP = 0.1
@@ -102,6 +104,22 @@ def read(drums: np.ndarray, rate: int, bass: np.ndarray | None = None) -> Pulse:
 def score_at(drums: np.ndarray, rate: int, bpm: float, bass: np.ndarray | None = None) -> float:
     """The score of one tempo: near 0 when a finished file does not repeat at its own tempo."""
     return float(scores(onsets(drums, rate, bass), np.array([bpm]))[0])
+
+
+def kick_drift(drums: np.ndarray, rate: int, bpm: float, beat1_s: float) -> float:
+    """Milliseconds between the earliest and the latest place, by 8 bars, of the low hits against the plain grid a DJ
+    program lays from the tempo and bar 1. 0 where too little is played to say."""
+    mono = drums.mean(axis=1) if drums.ndim == 2 else drums
+    low = sosfiltfilt(butter(4, BANDS[0][1], "lowpass", fs=rate, output="sos"), mono).astype(np.float32)
+    times, strengths = attacks(np.stack([low, low], 1), rate)
+    if not len(times):
+        return 0.0
+    u = (times[strengths > np.median(strengths)] - beat1_s) * bpm / 60.0
+    at = np.round(u)
+    on = (np.abs(u - at) < 0.2) & (at >= 0)
+    block, late = (at[on] // 32).astype(int), (u - at)[on] * 60000.0 / bpm
+    medians = [float(np.median(late[block == b])) for b in np.unique(block) if (block == b).sum() >= 8]
+    return max(medians) - min(medians) if len(medians) > 1 else 0.0
 
 
 def same_tempo(a: float, b: float, within: float = 3 * AGREE) -> bool:
