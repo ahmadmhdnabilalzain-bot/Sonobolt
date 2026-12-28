@@ -73,6 +73,12 @@ class Edit:
     report: dict = field(default_factory=dict)
     plan: np.ndarray | None = field(default=None, repr=False)  # mono: the intro as finishing laid it (its repairs and
     # last bar in it) and the song after it, before any level, shelf, limiter or codec: what the file is compared with
+    line: int | None = None  # the frame of the untouched song that plays at ``entry``; from there both run on together
+
+    @property
+    def source_at_s(self) -> tuple[float, float] | None:
+        """``(seconds of the file, seconds of the untouched song)`` that play together from the entry on, if known."""
+        return None if self.line is None else (self.entry / self.rate, self.line / self.rate)
 
 
 @dataclass
