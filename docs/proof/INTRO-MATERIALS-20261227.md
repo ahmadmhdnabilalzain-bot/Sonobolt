@@ -12,4 +12,16 @@ Known before the run: 05 has no matched lyric line, so it can have no usable mat
 
 ## Result
 
-Not run yet.
+**Met on 4 of 5** (28 Dec; run at `637dbe79`, 8 intros listed per song, song bars counted from 1).
+
+| Song | Usable | Refused, and why |
+|---|---|---|
+| 05 | 0 of 8 | all: the lyric check cannot run (no matched lyric line) |
+| 16 | 8 of 8 | |
+| 19 | 7 of 8 | bars 65-68: `intro_gaps` |
+| 23 | 7 of 8 | bars 55-58: `intro_phrase` |
+| 30 | 5 of 8 | bars 18-21, 54-57, 74-77: `intro_phrase` |
+
+Limits. "Clearly different" is by song bars only. Nearly every listed loop is one 4-bar phrase played twice with the same
+parts in all eight bars, so they differ in material, not in how they build. "Usable" is no failed check: many have a
+check not judged (16: `switch_timing` on all eight), which is not a clean pass. Nobody has listened to any of them.
