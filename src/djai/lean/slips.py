@@ -1,11 +1,12 @@
 """Sections where the music sits half a beat or more beside the bar lines (DJAI-538).
 
-``bar_check`` reads each bar against the song's own pattern within the beat, so a whole section moved by half a beat or
-by whole beats can pass. Here every window of bars is read by the eighth of the bar against the rest of the song, by
-independent readings: the low hits, the high hits (claps, snare, hand drums), the changes of harmony, and a tracker's
-downbeats; a window is compared with what came before it, an opening window with both the opening and the song. A slip is named only where two agree on its size, one of them not the tracker, and none clearly
-reads the window in place. Two beats off looks the same as none to a pattern that repeats every two beats: then the size
-is left open and nothing is named.
+``bar_check`` reads each bar against the song's own pattern within the beat, so a whole section moved by half a beat or by
+whole beats can pass. Here the whole song is solved at once: every bar gets a shift of 0-7 eighths, scored by how well
+its low hits, its high hits (claps, snare, hand drums) and its changes of harmony fit the song's own patterns under that
+shift, plus a tracker's downbeat; every change of shift costs, less where nearly nothing is played. The patterns are
+learned again from the bars as shifted, so a move that lasts to the end is one change. Shifts are counted from the one
+most bars hold. A shifted stretch is named only where two readings each prefer it. Not wired into the check: see the
+trap results in ``docs/LEAN-PIPELINE.md``.
 """
 from __future__ import annotations
 
@@ -15,14 +16,13 @@ from scipy.signal import butter, sosfiltfilt
 from .bar_check import HIGH_HZ, LOW_HZ
 from .one_tempo import attacks, beat_harmony
 
-WINDOW, STEP = 8, 2          # bars read at once, and how far the window moves
 EIGHTHS = 8                  # places in a bar of four beats
-MATCH, GAIN = 0.55, 0.15     # a shifted reading must fit this well, and this much better than no shift
-CLOSE = 0.05                 # shifts this close to the best cannot be told apart from it
-TWO_BEATS = 4                # eighths
-QUIET, HEARD = 0.5, 6        # a window is read when this many of its bars hold this share of a usual bar's attacks
-BEFORE = 2 * WINDOW          # with this many bars before it, a window is compared with what came before, not with all
-TWO_BEAT_READERS = ("high", "harmony")
+FAMILIES = ("low", "high", "harmony")
+QUIET = 0.5                  # a bar holding less than this share of a usual bar's attacks says nothing
+CHANGE, QUIET_CHANGE = 1.0, 1 / 3     # the cost of a change of shift, in correlation units; this share of it in silence
+TRACKER_WEIGHT = 0.5
+ROUNDS = 4
+SUPPORTERS, MARGIN, HEARD_BARS = 2, 0.1, 2
 
 
 def places(times: np.ndarray, strengths: np.ndarray, beat0: float, beat: float, bars: int) -> np.ndarray:
@@ -38,49 +38,6 @@ def places(times: np.ndarray, strengths: np.ndarray, beat0: float, beat: float, 
 def _unit(x: np.ndarray) -> np.ndarray:
     x = x - x.mean()
     return x / (np.linalg.norm(x) + 1e-12)
-
-
-def pattern_reading(rows: np.ndarray, first: int, last: int) -> set[int] | None:
-    """The shifts, in eighths, under which bars ``first:last`` read like the rest of the song; None: cannot be told."""
-    energy = rows.sum(axis=1)
-    usual_bar = float(np.median(energy[energy > 0])) if np.any(energy > 0) else 0.0
-    if (energy[first:last] > QUIET * usual_bar).sum() < HEARD:
-        return None                                  # too little played to read: not known, not in place
-    inside = rows[first:last].mean(axis=0)
-    others = np.concatenate((rows[:first], rows[last:]))
-    if first >= BEFORE:
-        return _against(rows[:first], inside)
-    # an opening is often its own thing: a shift must show against the rest of the opening and against the whole song
-    near = _against(np.concatenate((rows[:first], rows[last : BEFORE + WINDOW])), inside)
-    far = _against(others, inside)
-    if near is None or far is None:
-        return None
-    return near & far or None
-
-
-def _against(rest: np.ndarray, inside: np.ndarray) -> set[int] | None:
-    """The shifts under which ``inside`` reads like ``rest``."""
-    rest = rest[rest.sum(axis=1) > 0]
-    if len(rest) < WINDOW or not np.any(inside):
-        return None
-    usual, seen = _unit(np.median(rest, axis=0)), _unit(inside)
-    score = np.array([float(np.roll(usual, k) @ seen) for k in range(EIGHTHS)])
-    best = float(score.max())
-    if best < MATCH:
-        return None
-    if score[0] >= best - GAIN:
-        return {0}
-    return {int(k) for k in np.flatnonzero(score >= best - CLOSE)}
-
-
-def tracker_reading(downbeats: np.ndarray, beat0: float, beat: float, first: int, last: int) -> set[int] | None:
-    """Where the tracker's downbeats of those bars fall, in eighths after the bar line."""
-    u = (np.asarray(downbeats, float) - beat0) / beat * 2
-    at = np.round(u[(u >= first * EIGHTHS - 1) & (u < last * EIGHTHS - 1)]).astype(int) % EIGHTHS
-    if len(at) < (last - first) // 2:
-        return None
-    seen = np.bincount(at, minlength=EIGHTHS)
-    return {int(np.argmax(seen))} if seen.max() >= 0.7 * len(at) else None
 
 
 def readers(parts: dict[str, np.ndarray], rate: int, beat0: float, beat: float, bars: int) -> dict[str, np.ndarray]:
@@ -101,45 +58,72 @@ def readers(parts: dict[str, np.ndarray], rate: int, beat0: float, beat: float, 
     return out
 
 
-def agreed_shift(readings: dict[str, set[int] | None]) -> int:
-    """Eighths the window is heard late, 0 when no shift is borne out."""
-    judged = {name: shifts for name, shifts in readings.items() if shifts}
-    if any(shifts == {0} for name, shifts in judged.items() if name != "tracker"):
-        in_place = sum(shifts == {0} for name, shifts in judged.items() if name != "tracker")
-    else:
-        in_place = 0
-    found = []
-    for k in range(1, EIGHTHS):
-        support = [name for name, shifts in judged.items() if k in shifts and 0 not in shifts]
-        if len(support) < 2 or all(name == "tracker" for name in support) or in_place >= len(support):
-            continue
-        if k == TWO_BEATS and not set(support) & set(TWO_BEAT_READERS):
-            continue
-        found.append((len(support), -len(judged[support[0]]), k))
-    if not found:
-        return 0
-    found.sort(reverse=True)
-    if len(found) > 1 and found[0][:2] == found[1][:2]:
-        return 0                                   # two sizes fit alike: not known which
-    return found[0][2]
+def _unit(x: np.ndarray) -> np.ndarray:
+    x = x - x.mean(axis=-1, keepdims=True)
+    return x / (np.linalg.norm(x, axis=-1, keepdims=True) + 1e-12)
 
 
-def slips(readers: dict[str, np.ndarray], downbeats: np.ndarray, beat0: float, beat: float,
+def _scores(rows: np.ndarray, heard: np.ndarray, state: np.ndarray) -> np.ndarray:
+    """``(bars, shifts)``: each bar's fit to the song's pattern under each shift; the pattern is the median of the heard
+    bars as ``state`` aligns them."""
+    out = np.zeros((len(rows), EIGHTHS))
+    if heard.sum() < 2 * EIGHTHS:
+        return out
+    aligned = np.stack([np.roll(r, -k) for r, k in zip(rows, state)])
+    usual = _unit(np.median(aligned[heard], axis=0))
+    out = _unit(rows) @ np.stack([np.roll(usual, k) for k in range(EIGHTHS)]).T
+    out[~heard] = 0.0
+    return out
+
+
+def _path(total: np.ndarray, cost: np.ndarray) -> np.ndarray:
+    """The shift of every bar with the highest sum of ``total`` less the ``cost`` of each change."""
+    best, back = total[0].copy(), np.zeros(total.shape, int)
+    for i in range(1, len(total)):
+        top = int(np.argmax(best))
+        stay = best >= best[top] - cost[i]
+        back[i] = np.where(stay, np.arange(EIGHTHS), top)
+        best = np.where(stay, best, best[top] - cost[i]) + total[i]
+    state = np.zeros(len(total), int)
+    state[-1] = int(np.argmax(best))
+    for i in range(len(total) - 1, 0, -1):
+        state[i - 1] = back[i, state[i]]
+    return state
+
+
+def slips(readings: dict[str, np.ndarray], downbeats: np.ndarray, beat0: float, beat: float,
           bars: int) -> list[tuple[int, int, int]]:
-    """``[(first bar, last bar, eighths late)]``, bars counted from 1. ``readers``: ``places`` of each reading."""
-    late = np.zeros(bars, int)
-    for first in range(0, max(bars - WINDOW, 0) + 1, STEP):
-        last = first + WINDOW
-        seen = {name: pattern_reading(rows, first, last) for name, rows in readers.items()}
-        seen["tracker"] = tracker_reading(downbeats, beat0, beat, first, last)
-        k = agreed_shift(seen)
-        if k:
-            late[first + STEP : last - STEP] = k
-    out: list[tuple[int, int, int]] = []
-    for i in np.flatnonzero(late):
-        if out and i == out[-1][1] and late[i] == out[-1][2]:
-            out[-1] = (out[-1][0], int(i) + 1, out[-1][2])
-        else:
-            out.append((int(i) + 1, int(i) + 1, int(late[i])))
-    # one window's middle is the least a slip is read from; an opening needs more, being its own thing
-    return [(a, b, k) for a, b, k in out if b - a + 1 >= WINDOW // 2 and (a > BEFORE or b - a + 1 >= WINDOW - STEP)]
+    """``[(first bar, last bar, eighths late)]``, bars counted from 1. ``readings``: ``readers`` of the song."""
+    heard = {}
+    for name in FAMILIES:
+        energy = readings[name].sum(axis=1)
+        usual = np.median(energy[energy > 0]) if (energy > 0).any() else 0.0
+        heard[name] = energy > QUIET * usual
+    track = np.zeros((bars, EIGHTHS))
+    for at in np.round((np.asarray(downbeats, float) - beat0) / beat * 2).astype(int):
+        if 0 <= at < bars * EIGHTHS:
+            track[at // EIGHTHS, at % EIGHTHS] = 1.0
+    silent = ~np.any([heard[n] for n in FAMILIES], axis=0)
+    cost = np.where(silent | np.r_[True, silent[:-1]], CHANGE * QUIET_CHANGE, CHANGE)
+    state, usual_shift = np.zeros(bars, int), 0
+    for _ in range(ROUNDS):
+        score = {n: _scores(readings[n], heard[n], state) for n in FAMILIES}
+        state = _path(sum(score.values()) + TRACKER_WEIGHT * track, cost)
+        usual_shift = int(np.bincount(state, minlength=EIGHTHS).argmax())
+        state = (state - usual_shift) % EIGHTHS
+    edges = [0, *(np.flatnonzero(np.diff(state)) + 1).tolist(), bars]
+    out = []
+    for a, b in zip(edges, edges[1:]):
+        k = int(state[a])
+        if not k:
+            continue
+        there, here = (k + usual_shift) % EIGHTHS, usual_shift
+        support = 0
+        for name in FAMILIES:
+            part = score[name][a:b][heard[name][a:b]]
+            support += len(part) >= HEARD_BARS and float((part[:, there] - part[:, here]).mean()) > MARGIN
+        downs = track[a:b]
+        support += downs.sum() >= (b - a) / 2 and downs[:, there].sum() > 0.7 * downs.sum()
+        if support >= SUPPORTERS:
+            out.append((a + 1, b, k))
+    return out
