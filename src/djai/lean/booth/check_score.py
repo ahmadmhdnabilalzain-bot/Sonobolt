@@ -130,7 +130,7 @@ def _singing(song) -> callable:
     return at
 
 
-def meant(score: dict) -> list[list[float]]:
+def cuts_on_purpose(score: dict) -> list[list[float]]:
     """``[from_bar, to_bar]`` where the score cuts on purpose."""
     spans = [[p[k]["at"], p[k]["at"] + p[k]["beats"] / 4] for p in score.get("plays", []) for k in ("brake", "spinback") if k in p]
     return spans + [[s["at"], s["at"] + 1] for s in score.get("scratches", [])]
@@ -211,7 +211,7 @@ def cut_words(score: dict, songs: dict, frames: list[int], length: int, channels
     """``([channel, mix frame] of every place that starts or stops a voice inside a word, mix frames of those that fall
     between the words of a line)``."""
     sung: dict = {}
-    spans = [(mix_frame(frames, a), mix_frame(frames, b)) for a, b in chops(score) + meant(score)]
+    spans = [(mix_frame(frames, a), mix_frame(frames, b)) for a, b in chops(score) + cuts_on_purpose(score)]
     cut, line = [], []
     for name, at, song_name, frame, _ in places(score, songs, frames, length, channels):
         if any(a - 0.05 * songs[song_name].rate <= at <= b + 0.05 * songs[song_name].rate for a, b in spans):
@@ -345,7 +345,8 @@ def check_score(score: dict, songs: dict, rendered, *, cache=None, words: dict |
     plan, channels = plan_of(score, songs, rendered)
     frames, length = plan["bars"], len(rendered.audio)
     plan["own"], hits = own_and_hits(score, songs, frames, length)
-    plan["own_voice"], plan["meant"] = voices(score, songs, frames, length, channels), meant(score)
+    plan["own_voice"] = voices(score, songs, frames, length, channels)
+    plan["cuts_on_purpose"] = cuts_on_purpose(score)
     plan["cut_words"], between = cut_words(score, songs, frames, length, channels, words)
     for deck, mine in zip(plan["decks"], hits):
         deck["hits"] = mine

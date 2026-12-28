@@ -7,7 +7,7 @@ the plan says where bars, decks and joins are meant to be, and the audio says wh
 "decks": [{"song", "from_bar", "to_bar", "channel"?, "pattern"?}], "joins": [{"from_bar", "to_bar"}], "stops"?: [[from_bar,
 to_bar]], "chops"?: [[from_bar, to_bar]] (gates and rolls: a deliberate stutter, no hole and no cut word),
 "own_voice"?: {channel: mono audio as long as the mix},
-"meant"?: [[from_bar, to_bar]] (where the score cuts on purpose: a brake, a spinback, a scratch), "cut_words"?: [[channel, frame]] (places where the score enters or leaves a song while it is
+"cuts_on_purpose"?: [[from_bar, to_bar]] (where the score cuts by design: a brake, a spinback, a scratch), "cut_words"?: [[channel, frame]] (places where the score enters or leaves a song while it is
 singing: a jump from voice to voice makes no silence to hear; channel "shot" for a piece in no channel, taken as given), "partial_channels"?: true, "own"?: mono audio as long as the mix}``. ``own``: the songs as they are, laid where the
 mix plays them, with none of the mix's moves. A deck's ``hits``: the frames of the mix where its song's own strong kicks
 belong. ``pattern``: how strong the song's own kick is in each sixteenth of its bar (16
@@ -46,7 +46,7 @@ failed check 0 of 18 / 0 of 22. On six real songs, a voice muted while singing w
   ``own_voice`` (the song's voice laid dry where the channel plays it) "should go on" is read from that: it still sounds in
   the 80 ms after. Without it, from the channel alone: its last 10 ms are within 8 dB of the loud level of the second before
   (a word that ends by itself has mostly fallen further; a cut of a word's quiet last part is not seen this way). Not inside
-  ``chops`` or ``meant``. Also every ``cut_words`` frame at which the deck's voice is sounding.
+  ``chops`` or ``cuts_on_purpose``. Also every ``cut_words`` frame at which the deck's voice is sounding.
 * A kick counts only if it is within 30 dB of the mix's loud level (a detector finds onsets in silence).
 * Silence after the last bar line is not part of the mix.
 
@@ -147,7 +147,7 @@ class _Mix:
         self.stops = [(float(a), float(b)) for a, b in plan.get("stops", []) if 0 < float(b) - float(a) <= STOP_BARS]
         self.chops = [(float(a), float(b)) for a, b in plan.get("chops", [])]
         self.cut_words = [(str(c), int(f)) for c, f in plan.get("cut_words", [])]
-        self.meant = [(float(a), float(b)) for a, b in plan.get("meant", [])]
+        self.cuts_on_purpose = [(float(a), float(b)) for a, b in plan.get("cuts_on_purpose", [])]
         self.own_voice = {str(k): np.asarray(v, np.float32) for k, v in (plan.get("own_voice") or {}).items()}
         if any(len(v) != len(mix) for v in self.own_voice.values()):
             raise ValueError("own_voice is not as long as the mix")
@@ -691,7 +691,7 @@ def check_word_cut(m: _Mix) -> Check:
         return m.unjudged("word_cut", WORD_DROP_DB, "the voice of every deck is needed and was not given")
     size = int(BLOCK_S * m.rate)
     audible = float(np.percentile(_db(_blocks(m.mono, size)), 95)) - VOICE_UNDER_DB
-    spans = [(m.frame(lo) - size, m.frame(hi) + size) for lo, hi in m.chops + m.meant]
+    spans = [(m.frame(lo) - size, m.frame(hi) + size) for lo, hi in m.chops + m.cuts_on_purpose]
     worst, where, found = 0.0, None, 0
     for name in sorted({d["channel"] for d in m.decks}):
         x = m.parts[name]["vocals"]
