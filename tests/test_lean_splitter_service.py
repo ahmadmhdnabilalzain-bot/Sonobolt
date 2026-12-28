@@ -44,7 +44,7 @@ def sep():
 def test_parts_add_up_to_the_song(sep):
     mix = noise(12)
     got = P.split_span(sep, mix)
-    assert set(got) == set(("beat_bass", "melody", "vocals")) and all(v.shape == mix.shape for v in got.values())
+    assert set(got) == {"beat_bass", "melody", "vocals"} and all(v.shape == mix.shape for v in got.values())
     assert np.abs(sum(got.values()) - mix).max() < 1e-6
 
 
@@ -61,7 +61,7 @@ def test_one_common_gain_and_no_clipping(sep, tmp_path):
     mix = noise(3, level=0.9)
     rec = P.split(sep, mix, tmp_path)
     assert rec["gain_db"] < 0 and rec["sum_error_db"] < -80
-    for k in ("beat_bass", "melody", "vocals"):
+    for k in ("instrumental", "beat_bass"):
         x, rate = sf.read(str(tmp_path / f"{k}.wav"), always_2d=True)
         assert rate == RATE and sf.info(str(tmp_path / f"{k}.wav")).subtype == "PCM_24"
         assert C.true_peak(x.astype(np.float32)) <= 10 ** (-1 / 20) + 1e-3
@@ -69,6 +69,19 @@ def test_one_common_gain_and_no_clipping(sep, tmp_path):
 
 def test_quiet_song_keeps_its_level(sep, tmp_path):
     assert P.split(sep, noise(3, level=0.05), tmp_path)["gain_db"] == 0
+
+
+def test_delivered_files_subtract_to_vocals_and_melody(sep, tmp_path):
+    for level in (0.05, 0.9):                                  # without and with the common gain
+        mix = noise(3, level=level)
+        rec = P.split(sep, mix, tmp_path)
+        g = 10 ** (rec["gain_db"] / 20)
+        got = P.split_span(sep, mix)
+        read = {k: sf.read(str(tmp_path / f"{k}.wav"), dtype="float32", always_2d=True)[0] for k in P.DELIVERED}
+        assert sorted(p.name for p in tmp_path.iterdir()) == ["beat_bass.wav", "instrumental.wav"]
+        assert (rec["gain_db"] < 0) is (level > 0.5)
+        assert np.abs(mix * g - read["instrumental"] - got["vocals"] * g).max() < 3e-7 + 1e-6 * (g < 1)
+        assert np.abs(read["instrumental"] - read["beat_bass"] - got["melody"] * g).max() < 1e-6
 
 
 def test_bench_reports_numbers_only(sep, tmp_path):

@@ -2,7 +2,8 @@
 
     POST   /jobs[?windows=12.5-37.5,60-85]   -> 202 {"id"}          (no windows: the whole song)
     GET    /jobs/{id}                        -> state, error, report
-    GET    /jobs/{id}/parts                  -> zip of 24-bit 44.1 kHz WAVs; deleted once sent
+    GET    /jobs/{id}/parts                  -> zip of instrumental.wav and beat_bass.wav (24-bit, 44.1 kHz), under
+                                                  whole/ or windowN/; deleted once sent
     DELETE /jobs/{id}
     GET    /health"""
 from __future__ import annotations

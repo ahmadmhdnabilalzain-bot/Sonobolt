@@ -54,6 +54,23 @@ def _piece(sep, mix: np.ndarray, a: int, b: int, measuring: bool) -> dict:
     return {k: np.array(v[a - lo:b - lo], np.float32) for k, v in got.items()}
 
 
+DELIVERED = ("instrumental", "beat_bass")
+
+
+def delivered(got: dict) -> dict:
+    """What the service returns (DJAI-626): ``instrumental`` = the song less the vocal head, and ``beat_bass``. With the
+    upload itself (never changed) that is three per song: song - instrumental = vocals, instrumental - beat_bass = melody."""
+    return {"instrumental": got["beat_bass"] + got["melody"], "beat_bass": got["beat_bass"]}
+
+
+def vocals_error_db(mix: np.ndarray, vocals: np.ndarray, instrumental: Path, gain_db: float) -> float:
+    """Energy of (song x gain - written instrumental - vocals x gain), in dB under the song: under -80 means taking the
+    instrumental from the song gives the vocals to within 24-bit rounding."""
+    g = 10 ** (gain_db / 20)
+    got = sf.read(str(instrumental), dtype="float32", always_2d=True)[0]
+    return float(10 * np.log10((np.sum((mix * g - got - vocals * g) ** 2) + 1e-20) / (np.sum((mix * g) ** 2) + 1e-20)))
+
+
 def four_files(got: dict) -> dict:
     """For players that keep drums and bass apart: ``drums`` = beat_bass less the bass head, ``bass`` = the bass head,
     melody and vocals as they are. The four add up to the song, and drums + bass = beat_bass. ``got`` needs the
@@ -77,30 +94,32 @@ def sum_error_db(mix: np.ndarray, out: Path, gain_db: float, parts: tuple, ext: 
 
 
 def split_job(sep, mix: np.ndarray, out: Path, windows: list | None = None) -> dict:
-    """The whole song (``whole/``) or each window (``window1/`` ...), all at ONE gain so their levels stay comparable."""
+    """``instrumental`` and ``beat_bass`` of the whole song (``whole/``) or of each window (``window1/`` ...), all at ONE
+    gain (the one in the report), so levels stay comparable and subtracting stays exact."""
     started = time.perf_counter()
     spans = [("whole", None)] if not windows else [(f"window{i}", w) for i, w in enumerate(windows, 1)]
     got = {name: split_span(sep, mix, w) for name, w in spans}
-    flat = {f"{name}/{k}": v for name, stems in got.items() for k, v in stems.items()}
+    flat = {f"{name}/{k}": v for name, parts in got.items() for k, v in delivered(parts).items()}
     levelled, gain_db, peak_db = C.common_gain(flat)
     write_parts(levelled, out)
     rows = []
     for name, w in spans:
-        length = len(got[name][sep.recipe.parts[0]])
-        span = mix if w is None else mix[round(w[0] * SAMPLE_RATE):][:length]
-        rows.append({"name": name, "audio_s": round(length / SAMPLE_RATE, 2),
-                     "sum_error_db": round(sum_error_db(span, out / name, gain_db, sep.recipe.parts), 1)})
-    return {"seconds": round(time.perf_counter() - started, 2), "gain_db": round(gain_db, 2),
+        vocals = got[name]["vocals"]
+        span = mix if w is None else mix[round(w[0] * SAMPLE_RATE):][:len(vocals)]
+        rows.append({"name": name, "audio_s": round(len(vocals) / SAMPLE_RATE, 2),
+                     "sum_error_db": round(vocals_error_db(span, vocals, out / name / "instrumental.wav", gain_db), 1)})
+    return {"seconds": round(time.perf_counter() - started, 2), "gain_db": round(gain_db, 6),
             "peak_dbtp_before_gain": round(peak_db, 2), "parts": rows}
 
 
 def split(sep, mix: np.ndarray, out: Path, window: tuple | None = None) -> dict:
     started = time.perf_counter()
-    stems, gain_db, peak_db = C.common_gain(split_span(sep, mix, window))
-    write_parts(stems, out)
+    got = split_span(sep, mix, window)
+    files, gain_db, peak_db = C.common_gain(delivered(got))
+    write_parts(files, out)
     seconds = time.perf_counter() - started
-    length = len(stems[sep.recipe.parts[0]])
-    span = mix if window is None else mix[round(window[0] * SAMPLE_RATE):][:length]
-    return {"audio_s": round(length / SAMPLE_RATE, 2), "seconds": round(seconds, 2),
-            "peak_dbtp_before_gain": round(peak_db, 2), "gain_db": round(gain_db, 2),
-            "sum_error_db": round(sum_error_db(span, out, gain_db, sep.recipe.parts), 1)}
+    vocals = got["vocals"]
+    span = mix if window is None else mix[round(window[0] * SAMPLE_RATE):][:len(vocals)]
+    return {"audio_s": round(len(vocals) / SAMPLE_RATE, 2), "seconds": round(seconds, 2),
+            "peak_dbtp_before_gain": round(peak_db, 2), "gain_db": round(gain_db, 6),
+            "sum_error_db": round(vocals_error_db(span, vocals, out / "instrumental.wav", gain_db), 1)}

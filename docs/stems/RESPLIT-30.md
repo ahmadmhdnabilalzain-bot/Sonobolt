@@ -11,9 +11,10 @@ quote file hashes that match this release. The prepared folders' `song.json` and
 a release, so their hashes were **not** checked.
 
 `runpod-run.yml`: job `resplit-mega`, version `mega53`, `max_usd` 1.50 (hard limit), `songs` empty for all. Rehearse first
-(CPU, one 8 s clip, no spend). Output: one `NN-song.zip` per song (drums, bass, melody, vocals, 24-bit FLAC, 44.1 kHz; the
-four add up to the song; one common gain if a file would pass -1 dBTP; `measuring/` holds the raw drums and bass heads
-for grid and kick readings only) plus `batch.json`.
+(CPU, one 8 s clip, no spend). Output: one `NN-song.zip` per song, 24-bit FLAC, 44.1 kHz, to the private draft release:
+`instrumental` and `beat_bass` (what the service delivers), and under `measuring/` `vocals`, `melody` and the raw
+`drums` and `bass` heads, for lyrics, kicks and key. One common gain for a song's files if one would pass -1 dBTP. Plus
+`batch.json` (numbers only).
 
 ## Cost and time with all heads on a 24 GB card (estimate, 28 December)
 

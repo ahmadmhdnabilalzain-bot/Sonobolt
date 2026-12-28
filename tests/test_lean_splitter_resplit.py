@@ -48,10 +48,12 @@ def test_three_parts_add_up_and_measuring_is_apart(tmp_path, capsys):
     assert rep["done"] == [1] and rep["failed"] == [{"order": 2, "error": "ValueError"}]
     assert rep["per_song"][0]["residual_db"] < -80
     z = zipfile.ZipFile(tmp_path / "out" / "01-song.zip")
-    assert sorted(z.namelist()) == ["bass.flac", "drums.flac", "measuring/bass.flac", "measuring/drums.flac", "melody.flac",
-                                    "vocals.flac"]
-    x = {n: sf.read(io.BytesIO(z.read(n + ".flac")), dtype="float32", always_2d=True)[0] for n in ("drums", "bass", "melody", "vocals")}
-    assert np.abs(x["drums"] + x["bass"] + x["melody"] + x["vocals"] - mix).max() < 1e-5
+    assert sorted(z.namelist()) == ["beat_bass.flac", "instrumental.flac", "measuring/bass.flac", "measuring/drums.flac",
+                                    "measuring/melody.flac", "measuring/vocals.flac"]
+    names = ("instrumental", "beat_bass", "measuring/vocals", "measuring/melody")
+    x = {n: sf.read(io.BytesIO(z.read(n + ".flac")), dtype="float32", always_2d=True)[0] for n in names}
+    assert np.abs(mix - x["instrumental"] - x["measuring/vocals"]).max() < 1e-6                 # song - instrumental = vocals
+    assert np.abs(x["instrumental"] - x["beat_bass"] - x["measuring/melody"]).max() < 1e-6
     assert "secret" not in (capsys.readouterr().out + (tmp_path / "out" / "batch.json").read_text()).lower()
     assert R.run(tmp_path, tmp_path / "out", [1], M.Separator(loader=loader))["skipped_existing"] == [1]
 

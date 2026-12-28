@@ -49,7 +49,7 @@ def kept_db(got, sound, other):
     return 20 * np.log10(abs(gain) + 1e-9)
 
 
-RECIPES = (C.subtracted, C.clean_hits, C.clean_hits_floor, C.high_passed)
+RECIPES = (C.subtracted, C.clean_hits_floor)
 
 
 @pytest.mark.parametrize("recipe", RECIPES)
@@ -66,17 +66,17 @@ def test_every_recipe_adds_up_and_blocks_equal_the_whole(recipe):
 def test_clean_hits_takes_more_of_a_quiet_snare_out_than_subtraction(head_level):
     mix = chord() + snare()
     h = heads(piano=chord(), drums=head_level * snare())
-    plain, cleaned = C.subtracted(mix, h, RATE), C.clean_hits(mix, h, RATE)
+    plain, cleaned = C.subtracted(mix, h, RATE), C.clean_hits_floor(mix, h, RATE)
     assert kept_db(cleaned["melody"], snare(), chord()) < kept_db(plain["melody"], snare(), chord()) - 6
     assert kept_db(cleaned["melody"], chord(), snare()) > -1.5
 
 
 def test_clean_hits_leaves_an_instrument_no_head_knows_and_a_right_drums_head_alone():
     oud = stereo(sum(0.1 * np.sin(2 * np.pi * f * T) for f in (196.0, 587.3, 1174.7)))
-    got = C.clean_hits(oud + snare(), heads(drums=snare()), RATE)
+    got = C.clean_hits_floor(oud + snare(), heads(drums=snare()), RATE)
     assert kept_db(got["melody"], oud, snare()) > -1
 
-@pytest.mark.parametrize("recipe", [C.clean_hits, C.clean_hits_floor])
+@pytest.mark.parametrize("recipe", [C.clean_hits_floor])
 def test_a_quiet_snare_is_lowered_and_the_held_chord_stays(recipe):
     mix = chord() + snare()
     h = heads(piano=chord(), drums=0.4 * snare())
@@ -85,12 +85,11 @@ def test_a_quiet_snare_is_lowered_and_the_held_chord_stays(recipe):
     assert kept_db(got["melody"], chord(), snare()) > -1.5
 
 
-def test_the_floor_never_lowers_a_hit_below_the_held_sound():
+def test_a_hit_is_never_lowered_below_the_held_sound():
     u = np.full((64, 40), 1.0, np.float32)
     u[:, 20] = 100.0                                          # one wide, short burst over a steady level
-    em, eb = np.zeros_like(u), np.ones_like(u)
-    a, b = C.hit_gain(u, em, eb, RATE), C.hit_gain(u, em, eb, RATE, floor_held=True)
-    assert a[30, 20] < 0.05 and b[30, 20] == pytest.approx(0.1, abs=0.02)         # held amplitude 1 of 10
+    got = C.hit_gain(u, np.zeros_like(u), np.ones_like(u), RATE)
+    assert got[30, 20] == pytest.approx(0.1, abs=0.02) and got[30, 5] == 1.0      # held amplitude 1 of 10
 
 
 def test_an_instrument_the_floor_recipe_does_not_know_stays():
@@ -106,12 +105,3 @@ def test_four_files_add_up_and_drums_plus_bass_is_beat_bass(recipe):
     four = P.four_files(got | {"measuring/bass": low})
     assert np.abs(sum(four.values()) - mix).max() < 1e-6 and np.abs(four["drums"] + four["bass"] - got["beat_bass"]).max() < 1e-6
     assert np.array_equal(four["bass"], low)
-
-
-def test_high_passed_sends_the_lows_to_the_beat_and_lowers_a_hit():
-    low, high = stereo(0.2 * np.sin(2 * np.pi * 60 * T)), stereo(0.2 * np.sin(2 * np.pi * 1000 * T))
-    got = C.high_passed(low + high, heads(piano=low + high))
-    assert kept_db(got["melody"], low, high) < -18 and kept_db(got["melody"], high, low) > -0.5
-    mix = chord() + snare()
-    h = heads(piano=chord(), drums=0.4 * snare(), hh=0.2 * snare())
-    assert kept_db(C.high_passed(mix, h)["melody"], snare(), chord()) < kept_db(C.subtracted(mix, h)["melody"], snare(), chord()) - 3

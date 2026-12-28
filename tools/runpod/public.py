@@ -9,7 +9,7 @@ import json
 import re
 from pathlib import PurePosixPath
 
-PARTS = ("drums", "bass", "vocals", "vocal", "melody", "percussion", "rhythm", "mix", "beat_bass")
+PARTS = ("drums", "bass", "vocals", "vocal", "melody", "percussion", "rhythm", "mix", "beat_bass", "instrumental")
 KEYS = frozenset((
     "step", "exit", "s", "mode", "required_failed", "degraded", "device", "recipe", "stage", "job", "version",
     "songs", "song", "order", "songs_asked", "done", "skipped_existing", "remaining", "failed", "error", "per_song", "n",

@@ -95,8 +95,8 @@ def test_whole_song_then_nothing_is_left(tmp_path):
         assert got["state"] == "done" and got["report"]["parts"][0]["sum_error_db"] < -80
         assert [p.name for p in files(cfg.work)] == ["parts.zip"]                 # the upload is already gone
         z = zipfile.ZipFile(io.BytesIO(client.get(f"/jobs/{jid}/parts", headers=AUTH).content))
-        assert sorted(z.namelist()) == [f"whole/{k}.wav" for k in ("beat_bass", "melody", "vocals")]
-        info = sf.info(io.BytesIO(z.read("whole/melody.wav")))
+        assert sorted(z.namelist()) == [f"whole/{k}.wav" for k in ("beat_bass", "instrumental")]
+        info = sf.info(io.BytesIO(z.read("whole/instrumental.wav")))
         assert (info.samplerate, info.subtype, info.frames) == (RATE, "PCM_24", 3 * RATE)
         assert client.get(f"/jobs/{jid}/parts", headers=AUTH).status_code == 404      # deleted after download
         assert files(cfg.work) == []

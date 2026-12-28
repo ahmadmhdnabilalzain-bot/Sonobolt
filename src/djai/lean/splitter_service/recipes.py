@@ -24,9 +24,7 @@ THREE = ("beat_bass", "melody", "vocals")
 MEASURE = ("drums", "bass")
 PLAIN = ("vocal", "drums", "percussion", "bass")
 RECIPES = {
-    "residual": Recipe("residual", THREE, PLAIN, C.subtracted, MEASURE),
-    "clean_hits": Recipe("clean_hits", THREE, C.HEADS, C.clean_hits, MEASURE),
     "clean_hits_floor": Recipe("clean_hits_floor", THREE, C.HEADS, C.clean_hits_floor, MEASURE),
-    "high_passed": Recipe("high_passed", THREE, C.HEADS, C.high_passed, MEASURE),
+    "residual": Recipe("residual", THREE, PLAIN, C.subtracted, MEASURE),              # for comparison only
 }
-DEFAULT = "residual"          # until the comparison on true parts and the owner's ears settle it
+DEFAULT = "clean_hits_floor"

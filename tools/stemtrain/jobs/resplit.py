@@ -1,6 +1,7 @@
-"""Job resplit-mega: the prepared songs into four files the booth plays (drums, bass, melody, vocals), 24-bit FLAC, one
-``NN-song.zip`` per song. The four add up to the song (``pipeline.four_files``; the splitter's default recipe, or
-``--recipe``). ``measuring/`` holds the raw drums and bass heads, for grid and kick readings only. ``batch.json`` holds numbers only; no title is ever read into an output.
+"""Job resplit-mega: the prepared songs through the splitter service's default recipe, 24-bit FLAC, one
+``NN-song.zip`` per song, to the private draft release only: ``instrumental`` and ``beat_bass`` (what the service
+delivers) and ``measuring/`` with ``vocals``, ``melody`` and the raw ``drums`` and ``bass`` heads, from which lyrics,
+kicks and key are read. One common gain for all files of a song. ``batch.json`` holds numbers only.
 
     python tools/stemtrain/jobs/resplit.py IN_DIR OUT_DIR --songs 1,2,4 [--deadline EPOCH] [--seconds 8]"""
 from __future__ import annotations
@@ -49,11 +50,11 @@ def run(in_dir: Path, out: Path, songs: list, sep, deadline: float | None = None
             if seconds:
                 mix = mix[len(mix) // 3:][:round(seconds * 44100)]
             got = P.split_span(sep, mix, measuring=True)
-            four = P.four_files(got)
-            # one gain for the four played files and the measuring ones alike
-            stems, gain_db, _ = C.common_gain(four | {k: v for k, v in got.items() if k.startswith("measuring/")})
+            files = P.delivered(got) | {f"measuring/{k}": got[k] for k in ("vocals", "melody")}
+            files |= {k: v for k, v in got.items() if k.startswith("measuring/")}
+            stems, gain_db, _ = C.common_gain(files)
             P.write_parts(stems, work, ext="flac")
-            error = P.sum_error_db(mix, work, gain_db, tuple(four), ext="flac")
+            error = P.vocals_error_db(mix, got["vocals"], work / "instrumental.flac", gain_db)
             with zipfile.ZipFile(out / "part.tmp", "w", zipfile.ZIP_STORED) as z:
                 for f in sorted(work.rglob("*.flac")):
                     z.write(f, f.relative_to(work).as_posix())
@@ -61,7 +62,7 @@ def run(in_dir: Path, out: Path, songs: list, sep, deadline: float | None = None
             wall = time.time() - started
             longest = max(longest, 1.5 * wall) if longest != 300.0 else 1.5 * wall
             rows.append({"order": order, "seconds": round(len(mix) / 44100, 1), "wall_s": round(wall, 1),
-                         "gain_db": round(gain_db, 2), "residual_db": round(error, 1), "peak_card_gb": peak_gb()})
+                         "gain_db": round(gain_db, 6), "residual_db": round(error, 1), "peak_card_gb": peak_gb()})
             print(json.dumps(rows[-1]), flush=True)
         except Exception as e:        # noqa: BLE001 -- the type only; one song must not lose the others
             failed.append({"order": order, "error": type(e).__name__})

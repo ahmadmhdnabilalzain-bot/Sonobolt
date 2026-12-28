@@ -1,17 +1,16 @@
 """From Mega53's overlapping heads to three parts that add up to the song, and the one level rule.
 
-Compared on songs with true parts (28 December 2026). On clean mixes the ``drums`` head is right (0.96 to 1.02 of the
-true drums) and plain subtraction is best or near it. On the owner's loud masters it came out 1.4 to 2.5 x too quiet, so
-subtraction leaves about half of each hit in the melody. All three recipes start from the same subtraction:
-``subtracted`` stops there; ``clean_hits`` and ``clean_hits_floor`` then take what still sounds like a hit out of the
-melody. A mask that never subtracted drums was rejected by the owner's ear (muffled melody) and removed."""
+The recipe (``clean_hits_floor``) is the owner's choice by ear: subtract the vocals, drums/percussion and bass, then
+lower in what is left the hits the beat heads hold, never below the held sound. On clean mixes the ``drums`` head is
+right; on loud masters it came out 1.4 to 2.5 x too quiet, which is why subtraction alone leaves hits in the melody.
+``subtracted`` stays for comparison. ``beat_bass`` is what remains: the song less the vocals and the melody."""
 from __future__ import annotations
 
 from collections.abc import Callable
 
 import numpy as np
 from scipy.ndimage import median_filter
-from scipy.signal import butter, istft, resample_poly, sosfiltfilt, stft
+from scipy.signal import istft, resample_poly, stft
 
 RATE = 44100
 CEILING_DBTP = -1.0
@@ -32,9 +31,7 @@ N_FFT, HOP = 2048, 512
 TIME_MEDIAN_S, FREQ_MEDIAN_HZ, MIN_BINS = 0.2, 500.0, 5     # harmonic / percussive split of what is left
 MELODY_CAP = 2.0                                             # a hit keeps at most sqrt(cap x em / u) in the melody
 CAP_PERC = 0.5                                               # "percussiveness" at the middle of the hit step
-HIT_SOFT = 0.3                                               # clean_hits: width of the step from "held" to "hit"
-BEAT_WEIGHT = 4.0
-HIGHPASS_HZ, HELD_MEDIAN_FRAMES, BEAT_FLOOR = 200.0, 35, 1e-3    # high_passed: the owner's formula under trial
+HIT_SOFT = 0.3                                               # hit_gain: width of the step from "held" to "hit"
 BLOCK_S = 30.0                                               # a long song is shared one block at a time
 _MARGIN = (20 + N_FFT // HOP + 4) * HOP                        # all a kept sample can see
 
@@ -94,54 +91,28 @@ def subtracted(mix: np.ndarray, heads: dict, rate: int = RATE, block_s: float = 
     return _parts(mix, heads[VOCAL_HEAD], melody)
 
 
-def hit_gain(u: np.ndarray, em: np.ndarray, eb: np.ndarray, rate: int = RATE, floor_held: bool = False) -> np.ndarray:
+def hit_gain(u: np.ndarray, em: np.ndarray, eb: np.ndarray, rate: int = RATE) -> np.ndarray:
     """(bins, frames) in 0..1 for what subtraction left (power ``u``): 1 except where it sounds like a hit (short and
-    wide) and the beat heads hold it. There the melody keeps at most sqrt(MELODY_CAP x em / u); with ``floor_held``
-    it is also never lowered below what is held in that bin (its median over time)."""
+    wide) and the beat heads hold it. There the melody keeps the larger of what the pitched heads hold,
+    sqrt(MELODY_CAP x em / u), and what is held in that bin (its median over time)."""
     a = np.sqrt(u)
     h = median_filter(a, size=(1, int(TIME_MEDIAN_S * rate / HOP) | 1), mode="nearest")
     p = median_filter(a, size=(max(MIN_BINS, int(FREQ_MEDIAN_HZ / (rate / N_FFT)) | 1), 1), mode="nearest")
     perc = p ** 2 / (p ** 2 + h ** 2 + 1e-20)
     hit = np.clip((perc - CAP_PERC + HIT_SOFT / 2) / HIT_SOFT, 0, 1) * np.sqrt(eb / (eb + em + 1e-20))
-    keep = np.minimum(1.0, np.sqrt(MELODY_CAP * em / (u + 1e-20)))
-    if floor_held:
-        keep = np.maximum(keep, np.minimum(1.0, h / (a + 1e-20)))
+    keep = np.maximum(np.minimum(1.0, np.sqrt(MELODY_CAP * em / (u + 1e-20))), np.minimum(1.0, h / (a + 1e-20)))
     return (1 - hit * (1 - keep)).astype(np.float32)
 
 
-def clean_hits(mix: np.ndarray, heads: dict, rate: int = RATE, block_s: float = BLOCK_S, floor_held: bool = False) -> dict:
-    """``subtracted``, then what is still a hit is moved out of the melody (``hit_gain``). Heads: ``HEADS``."""
+def clean_hits_floor(mix: np.ndarray, heads: dict, rate: int = RATE, block_s: float = BLOCK_S) -> dict:
+    """The recipe the owner chose (28 December 2026, DJAI-626): ``subtracted``, then what is still a hit is lowered in
+    the melody (``hit_gain``), never below the held sound. Heads: ``HEADS``."""
     def melody(a: int, b: int) -> np.ndarray:
         z = _spec(_left_over(mix, heads, a, b))
         u = (np.abs(z) ** 2).sum(0).astype(np.float32)
         em = _loudest(heads, PITCHED_HEADS, a, b, u.shape)
         eb = _loudest(heads, BEAT_HEADS + BASS_HEADS, a, b, u.shape)
-        return _wave(z * hit_gain(u, em, eb, rate, floor_held)[None], b - a)
-    return _parts(mix, heads[VOCAL_HEAD], _blockwise(len(mix), block_s, rate, melody))
-
-
-def clean_hits_floor(mix: np.ndarray, heads: dict, rate: int = RATE, block_s: float = BLOCK_S) -> dict:
-    """``clean_hits`` that lowers a hit only down to the held sound, never below it."""
-    return clean_hits(mix, heads, rate, block_s, floor_held=True)
-
-
-def high_passed(mix: np.ndarray, heads: dict, rate: int = RATE, block_s: float = BLOCK_S) -> dict:
-    """The formula the owner is trying by ear (28 December 2026), not final: the subtraction, high-passed at 200 Hz
-    (2nd order, forward and back), hits lowered where any beat head holds them, never below the held sound or the
-    pitched heads. So everything under about 200 Hz goes to beat_bass."""
-    sos = butter(2, HIGHPASS_HZ, "highpass", fs=rate, output="sos")
-
-    def melody(a: int, b: int) -> np.ndarray:
-        left = sosfiltfilt(sos, _left_over(mix, heads, a, b), axis=0).astype(np.float32)
-        z = _spec(left)
-        r = (np.abs(z) ** 2).sum(0).astype(np.float32)
-        em = _loudest(heads, PITCHED_HEADS, a, b, r.shape)
-        beat = BEAT_WEIGHT * _loudest(heads, BEAT_HEADS, a, b, r.shape)
-        share = np.where(beat <= BEAT_FLOOR * r, 0.0, beat / (beat + em + 1e-20))
-        amp = np.sqrt(r)
-        held = median_filter(amp, size=(1, HELD_MEDIAN_FRAMES), mode="nearest")
-        floor = np.minimum(1.0, np.maximum(held / (amp + 1e-20), np.sqrt(MELODY_CAP * em / (r + 1e-20))))
-        return _wave(z * (1 - share * (1 - floor)).astype(np.float32)[None], b - a)
+        return _wave(z * hit_gain(u, em, eb, rate)[None], b - a)
     return _parts(mix, heads[VOCAL_HEAD], _blockwise(len(mix), block_s, rate, melody))
 
 
