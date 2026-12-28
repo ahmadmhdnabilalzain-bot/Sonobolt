@@ -315,6 +315,16 @@ def _hits(mono: np.ndarray, grid: _Grid, rate: int) -> tuple[list[dict], list[di
 # ---------------------------------------------------------------- public
 
 
+def kick_times(drums: np.ndarray, rate: int) -> np.ndarray:
+    """Times of the kicks of a drum stem, dated at their sharpest attack (the list ``measure`` reports, without a
+    grid)."""
+    mono = _mono(drums, rate)
+    if len(mono) < rate:
+        return np.zeros(0)
+    anywhere = _Grid(waveform.split_bands(mono, rate), rate, 120.0, 0.0, len(mono) / rate)
+    return np.array([h["time_s"] for h in _hits(mono, anywhere, rate)[0]])
+
+
 def measure(
     path_or_audio,
     *,

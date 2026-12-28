@@ -40,6 +40,11 @@ TEMPO_MERGE_BPM = 0.5        # tempo_map: a beat whose local tempo is within thi
 DRUM_WINDOW_BARS = 8
 HIGH_PRECISION_TRACKER = "small0"
 SUSTAIN_BEATS = 9            # residual limits look at the running median of this many beats, not at single beats
+KICK_AGREE_S = 0.005         # round tempo: every 8-bar window's kick median this near the song's
+KICK_P90_SLACK_S = 0.0005    # round tempo: the kicks' p90 may not grow by more than this
+UNSURE_OFFSET_S, UNSURE_P90_S = 0.010, 0.020     # "not sure": a window's kicks this far off, or the song's this loose
+CARRY_BARS = 2               # an edge without drums longer than this takes the line of the part with drums
+CARRY_FIT_S = 0.010          # ... when the grid there lies this near one line (95th percentile)
 UNSURE_MS = 25.0             # held-out error of both the curve and the straight grid above this: the tempo is not sure
 EARN_GAIN = 0.85             # a curve stays only if its held-out error is below this share of the straight grid's
 EARN_BLOCK_BARS = 8          # blocks held out in turn
@@ -328,7 +333,90 @@ def _end_drift(grid: Grid, times: np.ndarray, reach_s: float = 0.08) -> float | 
     return float(np.median(last) - np.median(first))
 
 
-def round_tempo(grid: Grid, det: np.ndarray, *, onsets: np.ndarray | None = None) -> tuple[Grid, dict]:
+def kick_fit(grid: Grid, kicks: np.ndarray) -> dict | None:
+    """How the kicks sit on ``grid`` (kicks within 80 ms of a beat): ``offsets`` (s), their ``p90`` about their
+    median, the share within 10 ms of it, and ``windows`` as ``(first_s, last_s, median_s)`` per 8 bars with 4 or
+    more. None with fewer than ``MIN_BEATS`` kicks near the grid."""
+    t = np.sort(np.asarray(kicks, float))
+    beats = np.asarray(grid.beats, float)
+    if len(t) < MIN_BEATS or len(beats) < 2:
+        return None
+    j = np.clip(np.searchsorted(beats, t), 1, len(beats) - 1)
+    j = np.where(np.abs(t - beats[j - 1]) <= np.abs(t - beats[j]), j - 1, j)
+    d = t - beats[j]
+    near = np.abs(d) <= 0.08
+    d, j = d[near], j[near]
+    if len(d) < MIN_BEATS:
+        return None
+    block = j // (DRUM_WINDOW_BARS * grid.beats_per_bar)
+    windows = [(float(beats[j[block == b]].min()), float(beats[j[block == b]].max()), float(np.median(d[block == b])))
+               for b in np.unique(block) if (block == b).sum() >= 4]
+    centred = np.abs(d - np.median(d))
+    return {"offsets": d, "p90": float(np.percentile(centred, 90)), "within10": float((centred <= 0.010).mean()),
+            "median": float(np.median(d)), "windows": windows}
+
+
+def _kicks_agree(old: Grid, new: Grid, kicks: np.ndarray) -> bool:
+    """The strict test of a round tempo: kicks in 3 or more windows, every window near the song's own median on the
+    round grid, and the kicks no looser on it than on the grid it replaces."""
+    a, b = kick_fit(old, kicks), kick_fit(new, kicks)
+    if a is None or b is None or len(b["windows"]) < ROUND_MIN_WINDOWS:
+        return False
+    return (all(abs(w[2] - b["median"]) <= KICK_AGREE_S for w in b["windows"])
+            and b["within10"] >= a["within10"] and b["p90"] <= a["p90"] + KICK_P90_SLACK_S)
+
+
+def carry_back(grid: Grid, *, onsets: np.ndarray | None) -> tuple[Grid, dict]:
+    """Where a song starts or ends without drums, take the line of the part that has them.
+
+    The tracker alone places the beats of such an edge and reads a quiet intro early or late. Only when the edge is
+    longer than ``CARRY_BARS`` bars, the drums hold one tempo (3 or more windows within the static limit) and the
+    grid where they play lies within ``CARRY_FIT_S`` of one straight line; that line then replaces the whole grid."""
+    info: dict = {"applied": False}
+    if onsets is None or not len(onsets) or grid.downbeat_index is not None:
+        return grid, info
+    beats = np.asarray(grid.beats, float)
+    obs = assign_to_beats(beats, np.asarray(onsets, float), tol=0.12)
+    have = np.flatnonzero(np.isfinite(obs))
+    if len(have) < MIN_BEATS:
+        return grid, info
+    edge = max(int(have[0]), len(beats) - 1 - int(have[-1]))
+    if edge <= CARRY_BARS * grid.beats_per_bar:
+        return grid, info
+    line = _robust_line(obs, np.ones(len(beats), bool))
+    if line is None:
+        return grid, info
+    k = np.arange(len(beats), dtype=float)
+    gap = beats - (line[1] + line[0] * k)
+    off = gap - np.median(gap[have])
+    if np.percentile(np.abs(off[have]), 95) > CARRY_FIT_S or np.abs(off).max() <= CARRY_FIT_S:
+        return grid, info
+    new = _constant_grid(grid, 60.0 / line[0], float(line[1] + np.median(gap[have])))
+    windows = drum_offsets_by_window(new.beats, onsets, new.beats_per_bar)
+    if len(windows) < ROUND_MIN_WINDOWS or np.ptp(windows) > LIMITS["drum_offset_range_ms"]:
+        return grid, info
+    info.update(applied=True, edge_beats=edge, moved_ms=round(float(np.abs(off).max()) * 1000, 1))
+    return new, info
+
+
+def grid_unsure(grid: Grid, kicks: np.ndarray) -> list[str]:
+    """Sentences for the DJ where the grid may be more than ``UNSURE_OFFSET_S`` off, from the kicks on it."""
+    fit = kick_fit(grid, kicks)
+    if fit is None:
+        return ["not sure of the grid: too few kicks to check it; check it by ear"]
+    out = [f"not sure of the grid from {a:.0f} to {b:.0f} s: the kicks sit {m * 1000:+.0f} ms from it"
+           for a, b, m in fit["windows"] if abs(m) > UNSURE_OFFSET_S]
+    if fit["p90"] > UNSURE_P90_S:
+        out.append(f"not sure of the grid: the kicks scatter {fit['p90'] * 1000:.0f} ms about it (loose playing, "
+                   "swing or off-beat kicks)")
+    beats = np.asarray(grid.beats, float)
+    lead = float(np.min(kicks)) - float(beats[0])
+    if grid.method == "tempo_curve" and lead > (CARRY_BARS * grid.beats_per_bar) * 60.0 / grid.bpm:
+        out.append(f"not sure of the grid in the first {lead:.0f} s: no kicks there")
+    return out
+
+
+def round_tempo(grid: Grid, det: np.ndarray, *, onsets: np.ndarray | None = None, kicks: np.ndarray | None = None) -> tuple[Grid, dict]:
     """Take a round tempo (whole, then half BPM) when the detections cannot tell it from the fitted one.
 
     All of these must hold, else the grid is returned unchanged: nearly every detection sits on one constant line;
@@ -336,7 +424,8 @@ def round_tempo(grid: Grid, det: np.ndarray, *, onsets: np.ndarray | None = None
     ``ROUND_SEGMENTS`` pieces, or, for detections in whole tracker frames, ``ROUND_DRIFT_S`` of drift over the song,
     whichever is wider) and within
     ``ROUND_MAX_BPM`` of it; and at the round tempo neither the detections nor the drum hits drift past the static
-    limits. An excursion of the detections is overruled only where the drums play on the round grid around it. Last, the drum
+    limits. An excursion of the detections is overruled only where the drums play on the round grid around it. With ``kicks`` given (the product), ``_kicks_agree`` must hold too.
+    Last, the drum
     hits (else the detections) of the last quarter may not sit more than ``ROUND_END_S`` from those of the first
     against the round grid. A song whose tempo moves fails the first or last test. Limits: a production at, say, 127.98 BPM is
     indistinguishable from 128 and is rounded (at most ``ROUND_MAX_BPM``, 1 ms per 5 beats at 120 BPM)."""
@@ -390,6 +479,9 @@ def round_tempo(grid: Grid, det: np.ndarray, *, onsets: np.ndarray | None = None
             drift = _end_drift(new, d[~off_line])
         if drift is not None and abs(drift) > ROUND_END_S:
             info["end_drift_ms"] = round(drift * 1000, 1)
+            continue
+        if kicks is not None and not _kicks_agree(grid, new, kicks):
+            info["kicks_disagree"] = True
             continue
         info.update(applied=True, bpm=bpm, tolerance_bpm=round(tol * 3600 / period ** 2 / 60, 4))
         return new, info
@@ -519,7 +611,7 @@ def _choose_mode(grid0: Grid, raw_beats: np.ndarray, downbeats: np.ndarray, refi
 
 def decide(grid0: Grid, raw_beats: np.ndarray, downbeats: np.ndarray, refined: Grid, rinfo: dict, *,
            onsets: np.ndarray | None = None, alt_beats: np.ndarray | None = None, snap_offset_s: float = 0.0,
-           limits: dict | None = None, min_bar_s: float = 1.5) -> tuple[Grid, dict]:
+           limits: dict | None = None, min_bar_s: float = 1.5, kicks: np.ndarray | None = None) -> tuple[Grid, dict]:
     """Choose ``static`` or ``dynamic`` for one track and return (final grid, decision): ``_choose_mode``, then
     the constant shift of ``align_offset`` onto the drum onsets (``mode_evidence.alignment``). The shift is measured
     on the final grid, so it also replaces whatever ``snap_offset_s`` left over."""
@@ -532,11 +624,13 @@ def decide(grid0: Grid, raw_beats: np.ndarray, downbeats: np.ndarray, refined: G
         decision.update(mode="static", mode_reason=(
             f"a straight grid does as well as the curve on held-out beats ({earned['line_ms']} ms against "
             f"{earned['curve_ms']} ms)"))
-    grid, rounded = round_tempo(grid, np.asarray(raw_beats, float),
+    grid, rounded = round_tempo(grid, np.asarray(raw_beats, float), kicks=kicks,
                                 onsets=None if onsets is None else np.asarray(onsets, float))
     decision["mode_evidence"]["round_tempo"] = rounded
     if rounded["applied"] and decision["mode"] != "static":
         decision.update(mode="static", mode_reason=f"one round tempo, {rounded['bpm']:g} BPM, explains the detected beats")
+    grid, carried = carry_back(grid, onsets=None if onsets is None else np.asarray(onsets, float))
+    decision["mode_evidence"]["carry_back"] = carried
     align = align_offset(grid.beats, onsets)
     if align["applied"]:
         grid.beats = np.clip(grid.beats + align["offset_s"], 0, grid.duration)

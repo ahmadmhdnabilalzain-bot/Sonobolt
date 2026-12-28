@@ -51,3 +51,43 @@ def test_neither_grid_predicting_the_song_is_said_so():
     assert said.startswith("not sure of the tempo")
     assert BG.tempo_unsure({"mode_evidence": {"earn_curve": {"curve_ms": 16.5, "line_ms": 50.0, "judge": "drums"}}}) is None
     assert BG.tempo_unsure({"mode_evidence": {}}) is None
+
+
+def straight(beats, bpm=120.0):
+    return Grid(beats=beats, bar_beat_index=0, beats_per_bar=4, bpm=bpm, regular=True, drift_s=0.0,
+                duration=float(beats[-1]) + 0.5, method="constant_fit")
+
+
+def test_an_intro_without_drums_takes_the_line_of_the_drums():
+    true = 0.3 + 0.5 * np.arange(N)
+    grid = true.copy()
+    grid[:48] -= 0.03                                    # the tracker reads the drumless intro early
+    new, info = BG.carry_back(curve_grid(grid), onsets=heard(true)[48:])
+    assert info["applied"] and np.abs(new.beats[:48] - true[:48]).max() < 0.006
+
+
+def test_nothing_is_carried_over_a_song_that_drifts_or_has_drums_throughout():
+    true = 0.3 + np.cumsum(60.0 / np.linspace(117.0, 123.0, N))
+    assert not BG.carry_back(curve_grid(true), onsets=true[48:])[1]["applied"]
+    steady = 0.3 + 0.5 * np.arange(N)
+    assert not BG.carry_back(curve_grid(steady), onsets=steady)[1]["applied"]
+
+
+def test_a_round_tempo_needs_the_kicks_to_agree():
+    det = np.round((0.31 + 0.5 * np.arange(360)) / 0.02) * 0.02
+    kicks = 0.31 + 0.5 * np.arange(360)
+    grid = straight(0.3 + np.arange(360) * 60 / 120.012, 120.012)
+    assert BG.round_tempo(grid, det, onsets=kicks, kicks=kicks)[1]["applied"]
+    assert not BG.round_tempo(grid, det, onsets=kicks, kicks=kicks[:5])[1]["applied"]
+    late = kicks.copy()
+    late[200:] += 0.012                                  # the kicks move late half way: not one round grid
+    assert not BG.round_tempo(grid, det, onsets=kicks, kicks=late)[1]["applied"]
+
+
+def test_the_dj_is_told_where_the_kicks_leave_the_grid():
+    beats = 0.3 + 0.5 * np.arange(N)
+    kicks = beats.copy()
+    kicks[64:96] += 0.025
+    said = BG.grid_unsure(straight(beats), kicks)
+    assert len(said) == 1 and "+25 ms" in said[0]
+    assert BG.grid_unsure(straight(beats), beats) == []
