@@ -1,17 +1,11 @@
 {
- "bars": 18,
+ "bars": 10,
  "tempo": [[1, 128]],
- "plays": [
-  {"id": "a", "song": "46", "from": 30, "at": 1, "bars": 6.22, "moves": {"voice": [[1, -60], [3.29, -60], [3.29, 0]]}},
-  {"id": "b", "song": "46", "from": 20, "at": 7, "bars": 4, "moves": {"level": [[7, -3]]}},
-  {"id": "c", "song": "42", "from": 69, "at": 8, "bars": 5, "moves": {"music": [[8, -60], [9, -60], [9, 0], [11, 0], [11, -60]]}},
-  {"id": "d", "song": "09", "from": 119.9375, "at": 12.9375, "bars": 4.06, "moves": {"voice": [[14, 0], [14, -60]]}},
-  {"id": "e", "song": "46", "from": 4.4375, "at": 16.4375, "bars": 1.75}
- ],
+ "plays": [],
  "scratches": [
-  {"at": 1, "song": "46", "part": "voice", "cue_bar": 4.4, "cue": "onset", "spec": {"pattern": "chain", "beats": 8, "chain": [["baby", 2], ["forward", 1], ["chirp", 4], ["tear", 1], ["transformer", 2], ["release", 1]]}},
-  {"at": 7.25, "song": "46", "part": "voice", "cue_bar": 4.9, "cue": "onset", "spec": {"pattern": "chain", "beats": 3, "chain": [["chirp", 2], ["tear", 1], ["release", 1]]}},
-  {"at": 12.25, "song": "09", "part": "voice", "cue_bar": 119.9, "cue": "onset", "spec": {"pattern": "chain", "beats": 3, "chain": [["transformer", 1], ["baby", 2], ["release", 1]]}},
-  {"at": 15, "song": "46", "part": "voice", "cue_bar": 4.4, "cue": "onset", "spec": {"pattern": "chain", "beats": 8, "chain": [["chirp", 2], ["drag", 1], ["flare_1", 2], ["transformer", 1], ["scribble", 4], ["chirp", 2], ["release", 1]]}}
+  {"at": 1.5, "song": "46", "part": "voice", "cue_bar": 4.4628, "cue": "onset", "level": -0.5, "spec": {"pattern": "chain", "beats": 6, "chain": [["chirp", 2], ["baby", 4], ["flare_1", 2], ["release", 1]]}},
+  {"at": 4.25, "song": "46", "part": "voice", "cue_bar": 4.935, "cue": "onset", "level": -1, "spec": {"pattern": "chain", "beats": 3, "chain": [["chirp", 2], ["baby", 2], ["release", 1]]}},
+  {"at": 6.375, "song": "09", "part": "voice", "cue_bar": 119.9997, "cue": "onset", "level": 0, "spec": {"pattern": "chain", "beats": 2.5, "chain": [["chirp", 1], ["baby", 2], ["release", 1]]}},
+  {"at": 8.5, "song": "46", "part": "voice", "cue_bar": 4.4628, "cue": "onset", "level": -2.5, "spec": {"pattern": "chain", "beats": 6, "chain": [["forward", 1], ["baby", 2], ["orbit", 1], ["chirp", 3], ["release", 1]]}}
  ]
 }

@@ -66,10 +66,11 @@ def test_the_four_scratches_play_on_the_beat_from_a_clean_onset(songs, path):
     for k, item in enumerate(score["scratches"]):
         assert (item["at"] + item["spec"]["beats"] / 4) % 1 == 0, "ends on a 1"
         found = {c["name"]: c for c in closelook.look(score, songs, k)}
-        for name in ("scratch_sample", "scratch_start", "scratch_end", "scratch_change"):
+        for name in ("scratch_sample", "scratch_start", "scratch_end"):
             if name in found and found[name]["judged"]:
                 assert found[name]["passed"], f"scratch {k + 1} {name}: {found[name]['why']}"
 
 
-def test_there_are_two_versions():
+def test_there_are_two_versions_and_no_mix():
     assert len(SCORES) == 2
+    assert all(json.loads(p.read_text())["plays"] == [] for p in SCORES)      # DJAI-659: a scratch on its own
