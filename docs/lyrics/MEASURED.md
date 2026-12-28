@@ -2,6 +2,28 @@
 
 "Measured on the development set" only: nothing here has been heard by the owner, and the held half is untouched.
 
+## Held half, 28 Dec 2026, run once
+
+32 songs (8 each of English, French, German, Spanish; exam songs left out), never used to choose anything. Head of the
+method: 6c075b1a. Same HDemucs voice parts and models as below.
+
+| Recording | Lines found within 0.5 s | Lines placed wrongly | "sure": share of lines / right | "likely": share / right | "unsure": share / right |
+|---|---|---|---|---|---|
+| as published | 93.6 % | 2.7 % | 85 % / 100 % | 6 % / 98 % | 5 % / 57 % |
+| a fifth cut out | 93.3 % | 3.6 % | 85 % / 100 % | 6 % / 97 % | 6 % / 56 % |
+| a fifth sung twice | 92.6 % | 2.9 % | 85 % / 99.9 % | 6 % / 98 % | 5 % / 52 % |
+
+| Mark | Held | |
+|---|---|---|
+| Word start: median <= 0.10 s; >= 90 % within 0.3 s | 0.036 s; 94.8 % (97 % of 8916 words placed) | met |
+| Line start, as published: >= 95 % | 93.6 % | **not met** |
+| Line start, rearranged: >= 90 % found | 93.3 %, 92.6 % | met |
+| Lines wrongly reported: <= 5 % | 2.7 to 3.6 % | met |
+| "sure": >= 98 % right, >= 60 % of lines | 99.9 to 100 %; 85 % | met |
+| Another song's text: 0 accepted | 0; the right text accepted 32 of 32 | met |
+
+"Rearranged" cuts or repeats the models' output, not the audio: kinder than a real edit. Nothing here has been heard.
+
 ## Word and line times of known text, 28 Dec 2026: the tune half
 
 34 songs (English, French, German, Spanish), the exam's CC BY and BY-SA songs left out; same voice parts, models and
