@@ -99,7 +99,8 @@ function fillDeck(panel, data, i, s, d) {
   mark(panel.root, 'waiting', !d && !scratching);
   const time = scratching ? s.scratch.time : d ? d.time : next.time;
   const play = d && data.plays.find((p) => p.id === d.id);
-  const playing = d ? song.bpm * (play.time || 1) * (1 + d.tempo / 100) : song.bpm;
+  // a deck with sync off says its own tempo; any other says the mix's, as its song is heard
+  const playing = d ? play.bpm || song.bpm * (play.time || 1) * (1 + d.tempo / 100) : song.bpm;
   say(panel.bpm, playing.toFixed(1));
   const camelot = info.camelot ? shifted(info.camelot, Math.round((d || next)?.key || 0)) : null;
   say(panel.key, camelot ? `${camelot}${info.key_weak ? '~' : ''}` : info.key || 'key ?');
@@ -128,7 +129,7 @@ function fillDeck(panel, data, i, s, d) {
   lamp('roll', d?.roll, 'ROLL');
   lamp('gate', d?.gate, 'GATE');
   lamp('reverse', d?.reverse, 'REVERSE');
-  lamp('sync', d && !d.effect, 'ON THE MIX BEAT');
+  lamp('sync', d && !d.effect && !play.bpm, play?.bpm ? 'SYNC OFF' : 'ON THE MIX BEAT');
   lamp('keylock', d && !d.braking && !d.stopped, 'KEY LOCK');
   lamp('key', d?.key, d?.key ? `KEY ${d.key > 0 ? '+' : ''}${d.key}` : 'KEY 0');
   lamp('stop', d?.braking || d?.stopped, d?.braking ? d.braking.toUpperCase() : d?.stopped ? 'STOPPED' : 'BRAKE');

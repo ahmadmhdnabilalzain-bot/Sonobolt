@@ -13,7 +13,7 @@ it, or only a measured stand-in. "left out": hardware set-up, accounts, shops, b
 
 ## Counts
 
-260 functions: **better** 1, **equal** 219, **worse** 20, **missing** 8, **left out** 12.
+260 functions: **better** 1, **equal** 220, **worse** 20, **missing** 7, **left out** 12.
 
 Re-checked on 28 December 2026 against main and the branches `claude/screen-functions-20261228` and `claude/own-gaps-20261228`: every row that was "worse" or "missing".
 The counts are counted from the tables below. The count of 27 December said 258 functions with 198 equal; its tables held
@@ -21,13 +21,12 @@ The counts are counted from the tables below. The count of 27 December said 258 
 `crossfader`, `turntable`, `tools`, `chains`, `find`, `setbuild` and `up` abbreviate `tests/test_lean_booth_*.py` (`up` is `upgrade`). All on synthetic audio; nothing was
 listened to.
 
-## Still open: every missing and worse function (28)
+## Still open: every missing and worse function (27)
 
-### Engine: the booth session's (it has the scratch check first) (3)
+### Engine: the booth session's (it has the scratch check first) (2)
 
 | Function | Verdict | What is short |
 |---|---|---|
-| Each deck at its own tempo (sync off, free tempo) | missing | - |
 | Pitch bend / nudge (temporary push, CD-mode jog) | worse | written rides are an offer until heard |
 | Fade keeping the whole track | worse | the lead-in reaches one bar |
 
@@ -105,7 +104,7 @@ listened to.
 | Tempo ramp / gradual tempo reset | tempo reset (p150) | not shown in what was read | pitch_reset at a set speed; auto BPM transition (verbs, options) | two tempo points make the glide. ctl:test_the_hits_follow_the_mix_tempo_through_jumps_and_glides | equal |
 | Tempo range ±6/±10/±16 | [Tempo Range] (p150) | not shown in what was read | pitchRange, any % (verbs) | deck speed 0.84-1.16 by default. base:test_a_song_far_from_the_tempo_is_refused...; up:test_wide_lifts_the_key_and_tempo_limits_and_says_so | equal: these ranges are covered |
 | WIDE tempo range (to stop, to double speed) | WIDE; -100% stops (p150) | not shown in what was read | pitch_range accepts other values (verbs) | "wide": true gives 0.5-1.5 only; A/p: 180 BPM mix with 120 song refused | worse: below 0.5x and above 1.5x cannot be held |
-| Each deck at its own tempo (sync off, free tempo) | tempo is per deck (p115, p150) | not shown in what was read | per-deck pitch (Basic controls) | every play follows the one mix tempo; "time" only 0.5/1/2 (A/p: 1.5 refused). Only "shots" run at own speed, 16 beats at most | missing: no polytempo or deliberate drift |
+| Each deck at its own tempo (sync off, free tempo) | tempo is per deck (p115, p150) | not shown in what was read | per-deck pitch (Basic controls) | "bpm" on a play: that deck runs at its own tempo while the mix holds one; test_lean_booth_own_tempo.py: censor marks, the screen's play position, beat lines and bar numbers follow it, slower, faster, stepping up and stepping down | equal: one tempo a play (50-200), no glide inside a play |
 | Key lock / master tempo (voice, bass, melody) | [MT] (p115, p150) | Pitch 'n Time DJ (expansions) | key_lock / master_tempo (verbs) | automatic over 2%. ctl:test_the_other_parts_stay_with_the_drums_when_key_or_tempo_moves; up:test_a_bass_note_keeps_its_pitch_when_stretched_or_moved_in_key | equal: pitch held on test tones (quality not compared by ear) |
 | Key lock on drums | MT covers the whole track (p150) | whole track (expansions) | whole track (verbs) | beat and bass keep their pitch at another tempo and follow key, as voice and music do; test_lean_booth.py::test_the_beat_keeps_its_pitch_and_its_hits_at_another_tempo, three::test_beat_and_bass_keeps_its_pitch_at_another_tempo_and_follows_key | equal: under a 2% move the whole record's pitch follows the tempo (a third of a semitone at most); beat and bass are one file |
 | Key lock off (vinyl pitch follows tempo) | MT off (p150) | not shown in what was read | key_lock off (verbs) | at 2% or less automatic (ctl:test_under_two_percent...); above that "key": 12*log2(speed). A/p: 1000 Hz -> 1060 Hz at 1.06x | equal: written by hand, limit ±3 semitones (12 with wide) |

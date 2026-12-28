@@ -215,7 +215,7 @@ def data(score: dict, receipt: dict, songs: dict[str, DeckSong], rows: list[dict
     lines = score.get("crossfader") or []
     # what was really played (censor, crossfader, tuning) is in the receipt; a receipt without it shows the score as written
     played = (receipt.get("did") or {}).get("plays")
-    score = {**score, "plays": played, "crossfader": []} if played else crossfader.expand(score)
+    score = {**score, "plays": played, "crossfader": []} if played else booth_score.own_tempo(crossfader.expand(score))
     plays = score.get("plays", [])
     used = sorted(_used(score))
     listed = {r["no"]: r for r in rows}
