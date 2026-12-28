@@ -7,7 +7,7 @@ import pytest
 pytest.importorskip("librosa")
 pytest.importorskip("soundfile")
 
-from djai.lean.booth import dj, mode, notes, preflight, song as deck_song  # noqa: E402
+from djai.lean.booth import dj, notes, preflight, tuning  # noqa: E402
 from djai.lean.reason.words import language_of  # noqa: E402
 from test_lean_booth_run import decks  # noqa: E402, F401  (fixture)
 
@@ -17,22 +17,16 @@ SCORE = {"bars": 12, "tempo": [[1, 120], [9, 120], [9, 126]],
 
 
 def _fact(**k):
-    return {"into": "b", "out_of": "a", "at": 9, "songs": ["01", "02"], "tuning": 0.0, "key_now": 0.0, "keys": ["5A", "5B"], "wheel": 1, "notes": None,
+    return {"into": "b", "out_of": "a", "at": 9, "songs": ["01", "02"], "tuning": 0.0, "key_now": 0.0, "tune_off": [], "keys": ["5A", "5B"], "wheel": 1, "notes": None,
             "bpm": [120, 120], "mix_bpm": 120, "speed": [0, 0], "rhythm": ["not known"] * 2, "metre": ["4/4"] * 2,
             "language": [("English", "noted"), ("English", "noted")], **k}
-
-
-@pytest.mark.parametrize("one, two, moves, apart", [(0, 35, (0, 0), 35), (35, 0, (0, 0), -35), (0, 35, (0, -0.35), 0), (-45, 45, (0, 0), -10),
-                                                    (0, 35, (0, 2), 35), (0, 0, (0, 0.5), -50)])
-def test_tuning_apart_goes_round_the_semitone_and_counts_the_key_moves(one, two, moves, apart):
-    assert mode.tuning_apart({"tuning_cents": one}, {"tuning_cents": two}, *moves) == apart
-    assert mode.tuning_apart({}, {"tuning_cents": two}) is None
 
 
 def test_the_wheel_says_yes_and_the_tuning_says_no():
     wrong = preflight.problems([{"into": "b", **FINE}], [_fact(tuning=35.0)])
     assert len(wrong) == 1 and "35 cents above" in wrong[0] and "cannot see tuning" in wrong[0] and '"key": -0.35 on b' in wrong[0]
-    assert not preflight.problems([{"into": "b", **FINE}], [_fact(tuning=20.0)])
+    assert not preflight.problems([{"into": "b", **FINE}], [_fact(tuning=10.0)])
+    assert 'Take "tune_off" away' in preflight.problems([{"into": "b", **FINE}], [_fact(tuning=35.0, tune_off=["I like it"])])[0]
 
 
 @pytest.mark.parametrize("languages, said", [((("Spanish", "noted"), ("English", "noted")), "A translation is not the same word"),
@@ -50,14 +44,35 @@ def test_every_question_is_answered_and_the_bare_change_must_work(answers, said)
     assert said in preflight.problems(answers, [_fact()])[0]
 
 
-def test_the_facts_of_a_real_change(decks, monkeypatch):  # noqa: F811
-    monkeypatch.setattr(deck_song.DeckSong, "mode", property(lambda s: {"kind": mode.MAJOR_MINOR, "tuning_cents": 35 if s.no == "02" else 0}), raising=False)
-    [fact] = preflight.changes(SCORE, decks)
-    assert (fact["out_of"], fact["into"], fact["tuning"]) == ("a", "b", 35) and fact["speed"] == pytest.approx([0, 5])
-    assert not preflight.changes(SCORE, decks, 1, 9) and not preflight.changes({**SCORE, "plays": SCORE["plays"][:1]}, decks)
-    told = preflight.text([fact], preflight.problems([], [fact]))
-    assert "tuning +35 cents" in told and "STOP: a into b at bar 9" in told
-    assert "01 +0, 02 +35" in preflight.tunings(decks, ["01", "02"]) and "02 +35" in dj.songs_text(decks)
+@pytest.fixture
+def apart(decks, monkeypatch):  # noqa: F811
+    """Two songs of which the second is tuned 35 cents above the first."""
+    monkeypatch.setattr(tuning, "reading", lambda song: 35.0 if song.no == "02" else 0.0)
+    return decks
+
+
+def _second(**k):
+    return {**SCORE, "plays": [SCORE["plays"][0], {**SCORE["plays"][1], **k}]}
+
+
+def test_the_facts_of_a_real_change(apart):
+    [fact] = preflight.changes(SCORE, apart)
+    assert (fact["out_of"], fact["into"]) == ("a", "b") and fact["speed"] == pytest.approx([0, 5])
+    assert not preflight.changes(SCORE, apart, 1, 9) and not preflight.changes({**SCORE, "plays": SCORE["plays"][:1]}, apart)
+    assert "STOP: a into b at bar 9" in preflight.text([fact], preflight.problems([], [fact]))
+
+
+@pytest.mark.parametrize("play, stopped", [({}, False), ({"tune_off": "why not", "key": 1}, True), ({"key": -0.35}, True), ({"key": 2}, False)],
+                         ids=["the booth tunes it", "left out of tune", "corrected a second time by hand", "whole semitones"])
+def test_the_tuning_is_judged_as_the_booth_plays_it(apart, play, stopped):
+    facts = preflight.changes(_second(**play), apart)
+    assert any("out of tune" in w for w in preflight.problems([{"into": "b", **FINE}], facts)) is stopped
+
+
+def test_a_tuning_that_is_not_sure_stops_nothing_and_is_said(decks, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(tuning, "reading", lambda song: None)
+    facts = preflight.changes(SCORE, decks)
+    assert not preflight.problems([{"into": "b", **FINE}], facts) and "tuning not sure" in preflight.text(facts, [])
 
 
 def test_the_language_is_the_noted_one_or_read_from_enough_small_words(tmp_path):
