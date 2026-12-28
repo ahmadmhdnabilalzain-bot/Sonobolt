@@ -24,6 +24,10 @@
 What he can order: another passage, a longer loop, a cleaner voice-free passage, a straight shape, more beat, a clearer kick, more or less melody, a level step where a reading asks for
 it, a cut note ringing out over the join, a click closed, the whole count half a beat or one, two, three beats later (once, and only while a reading doubts the 1), the phrase line before or after
 as the way out, or the song's own opening (`song_repair.py`). Each has a test that it cures a fault made for it and changes nothing else. Bars off the grid are mended by the build itself.
+   He can also name bars (`"repair": "lay_bars", "bars": [[62, 66], [41, 41]]`, up to 8 runs, numbers of the file): `lay_bars.py` lays each run again from the untouched song, from its own bar line
+   to its own bar line at one speed. It is refused above 2 % of speed, where the lines cannot be found, or where the kicks are no better than before; nothing outside the run changes. The next sheet has a line
+   `laid_bars`: done or not and why, speed, wrong kicks before and after, and how far a hit inside the run lies from its beat. Shown on a made-up song through the real builder with damage made on purpose
+   (15 wrong kicks before, 0 after; healthy bars refused). Limits: up to 1.2 % the pitch moves with the speed; compared by low hits, not by ear; a count moved after the order can shift the told bar by one.
 
 Sheets of songs already built: `python -m djai.lean.song_check BUILD_FOLDER --out SHEETS_FOLDER` (numbers only; the list of names stays beside the folder and must not be sent).
 

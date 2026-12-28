@@ -370,6 +370,9 @@ class Engine:
     def offers(self, report, actions):
         return self._offers
 
+    def action(self, said, report):
+        return said["repair"]
+
 
 def _run(answers, sheet_of, **kw):
     eng, left, asked = Engine(), list(answers), []
@@ -538,6 +541,29 @@ def test_a_repair_is_built_with_the_beats_of_the_first_build(tmp_path, monkeypat
     assert [c[0] for c in calls] == ["build", "build-add_beat", "own_opening"]
     assert calls[1][1]["replay"] == {"beats": [[0.0], [0.0]], "actions": ["add_beat"], "history": []} and calls[2][1]["intro"] == engine.OWN
     assert all(kw["listen"] is False for _, kw in calls)
+
+
+# --------------------------------------------------------------------------- bars laid again from the untouched song
+def test_he_names_the_bars_he_wants_laid_again():
+    sheet, offers = _sheet(LINE), {**OFFERS, "lay_bars": "x"}
+    got = dj.checked(_said(repair="lay_bars", bars=[[41, 41], [20, 24]]), sheet, offers)
+    assert got.bars == ((41, 41), (20, 24)) and dj.checked(_said(bars=[[1, 2]]), sheet, offers).bars == ()
+    for bars in (None, [], [[5, 9]], [[50, 57]], [[24, 20]], [[20, 24], [24, 30]], [[20]], [["20", 24]]):
+        with pytest.raises(ValueError, match="bars"):
+            dj.checked(_said(repair="lay_bars", bars=bars), sheet, offers)
+
+
+def test_his_bars_are_the_files_and_the_build_counts_the_songs(tmp_path):
+    builder = engine.Builder(tmp_path / "a.wav", tmp_path, tmp_path)
+    action = builder.action({"repair": "lay_bars", "bars": [(62, 66), (41, 41)]}, {"entry_bar": 1})
+    assert action == "lay_bars_55-59_34-34" and engine.lay_bars.runs_of(action) == [(55, 59), (34, 34)] and engine.lay_bars.runs_of("level_up") is None
+    assert builder.action({"repair": "level_up"}, {}) == "level_up"
+    row = {"bars": [55, 59], "done": True, "why": "laid again", "speed_pct": 0.4, "before": 9, "after": 1, "drift_ms": 31.0}
+    [told] = sheets._laid({"entry_bar": 1, "one_tempo": {"laid_bars": [row]}})
+    assert told.state == sheets.UNSURE and "bars 62 to 66: done at +0.4 % speed, wrong kicks 9 before and 1 after" in told.says and "Shorter runs" in told.says
+    [told] = sheets._laid({"entry_bar": 1, "one_tempo": {"laid_bars": [{**row, "done": False, "why": "its kicks are no better"}]}})
+    assert sheets._laid({"entry_bar": 1, "one_tempo": {"laid_bars": [{**row, "done": False, "before": 0}]}})[0].state == sheets.OK      # nothing was wrong there
+    assert told.state == sheets.UNSURE and "NOT done, its kicks are no better" in told.says and sheets._laid({"entry_bar": 1}) == []
 
 
 # --------------------------------------------------------------------------- one command for the whole round

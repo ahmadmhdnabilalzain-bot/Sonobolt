@@ -2044,6 +2044,7 @@ def _build(
     if debug:
         debug_dir = out_dir / f"{song_path.stem}_debug"
         debug_dir.mkdir(exist_ok=True)
+    asked = list(replay["actions"]) if replay is not None else []
     with _stage(trace, "one_tempo") as line:
         if mend:
             track = None if beats is not None else _module("grid").estimate_beats
@@ -2054,13 +2055,17 @@ def _build(
             decision=f"{song.bpm:g} BPM, {song.bars} bars, confidence {song.report.get('confidence')}",
             reason="; ".join(song.report.get("reasons", [])) or None,
         )
-    asked = list(replay["actions"]) if replay is not None else []
     if asked:                                            # what the DJ orders of the song itself comes before its intro
-        fix = _module("song_repair")
-        for action in [a for a in asked if a in fix.COUNT]:
-            song = fix.move_count(song, fix.COUNT[action])
+        fix, bars = _module("song_repair"), _module("lay_bars")
+        for action in asked:                             # in his order: bars are named by the count he read them on
+            if action in fix.COUNT:
+                song = fix.move_count(song, fix.COUNT[action])
+            elif runs := bars.runs_of(action):
+                with _stage(trace, "lay_bars") as line:
+                    song = bars.lay(song, mix, stems, runs)
+                    line.update(decision=f"{sum(x['done'] for x in song.report['laid_bars'][-len(runs):])} of {len(runs)} runs laid again")
         song.report["leave_steps"] = sum(fix.EXIT.get(a, 0) for a in asked)
-        asked = [a for a in asked if a not in fix.COUNT and a not in fix.EXIT]
+        asked = [a for a in asked if a not in fix.COUNT and a not in fix.EXIT and bars.runs_of(a) is None]
     song.report.update(tag_hints(song_path, warnings))
     with _stage(trace, "song_drift") as line:
         drift = song_drift(song)

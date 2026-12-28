@@ -33,12 +33,14 @@ ROUNDS, CAP_USD = 3, 0.50
 OWN_OPENING = "own_opening"
 APPROVED, READY, OPEN, OWN, BROKEN = "approved", "usable", "open points", "own opening", "no usable sound"
 OF_THE_INTRO = frozenset({"intro", "leftover voice", "loop joins", "level", "bass"})      # headings an own opening can cure
+AGAIN = {"lay_bars"}                # may be asked for again with other bars
 NOT_CURED = frozenset({"beat_one"})                                                      # the song's own first bars are counted the same way
 
 
 class Engine(Protocol):
     def build(self, actions: list[str]) -> dict: ...
     def own_opening(self, actions: list[str]) -> dict: ...
+    def action(self, said: dict, report: dict) -> str: ...
     def offers(self, report: dict, actions: list[str]) -> dict[str, str]: ...
 
 
@@ -146,15 +148,16 @@ def check_song(song: str, engine: Engine, ask: dj.Ask | None, measure: Measure, 
             return close(READY, "DJ", *usable) if usable else own("DJ", said["repair_why"] or said["why"])
         if number == rounds:
             break
-        actions = [*best_actions, said["repair"]]
+        action = engine.action(said, best_report)
+        actions = [*best_actions, action]
         report = engine.build(actions)
         sheet = measure(report)
         if _broken(sheet) or _weight(sheet) > _weight(best):
-            refused.add(said["repair"])
+            refused.update({said["repair"]} - AGAIN)
             told.append(f"round {number}: you asked for {said['repair']}. The new file is worse ({len(sheet.faults())} faults: "
                         f"{', '.join(x.name for x in sheet.faults()) or 'no file'}), so the one before stays")
         else:
-            told.append(f"round {number}: you asked for {said['repair']}, it was done; this sheet is the new file's")
+            told.append(f"round {number}: you asked for {said['repair']}, " + (report.get("told") or "it was done") + "; this sheet is the new file's")
             best, best_report, best_actions = sheet, report, actions
     if usable:
         return close(READY, "DJ", *usable)

@@ -41,6 +41,22 @@ class Laid:
     drift_ms: float | None = None
 
 
+ORDER = "lay_bars"
+MOST_RUNS = 8
+
+
+def name(runs: list[tuple[int, int]]) -> str:
+    """The order as the build takes it: ``lay_bars_55-59_34-34``, song bars from 1."""
+    return "_".join([ORDER, *(f"{a}-{b}" for a, b in runs)])
+
+
+def runs_of(action: str) -> list[tuple[int, int]] | None:
+    """The runs of such an order, None for any other action."""
+    if not action.startswith(ORDER + "_"):
+        return None
+    return [tuple(int(x) for x in part.split("-")) for part in action[len(ORDER) + 1:].split("_")]
+
+
 def _mono(x: np.ndarray) -> np.ndarray:
     return np.asarray(x.mean(axis=1) if x.ndim == 2 else x, np.float32)
 

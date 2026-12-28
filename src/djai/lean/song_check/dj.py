@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 
-from .. import knowledge, written
+from .. import knowledge, lay_bars, written
 from ..structure import dj_doors
 from . import sheet as sheets
 
@@ -61,6 +61,7 @@ FORM = """Answer with one JSON object and nothing else:
  "why": "one or two plain sentences",
  "faults": [{{"line": "name of the line on the sheet", "bar": 9, "what": "plain words", "weight": "{weights}"}}],   # bar null when it is not one bar; [] if none
  "repair": "one name from the list, or none",
+ "bars": [[first, last]],               # only with lay_bars: the runs of bars of this file, both included, most needed first; else []
  "repair_why": "what it should mend, or why none can",
  "needs": [{{"kind": "one of: {needs}", "what": "what you lack, in plain words, without any title or word of the song", "blocks": true or false}}]}}
 "blocks" in needs: without it you cannot judge or repair this song. [] if you lack nothing."""
@@ -75,6 +76,7 @@ class Answer:
     repair: str | None
     repair_why: str
     needs: tuple[dict, ...]
+    bars: tuple[tuple[int, int], ...] = ()
 
 
 @cache
@@ -121,6 +123,17 @@ def _text(value, what: str, least: int = 1) -> str:
     return value.strip()[:1200]
 
 
+def _bars(told, sheet: sheets.Sheet) -> tuple[tuple[int, int], ...]:
+    first = sheets.INTRO_BARS + 1
+    runs = told if isinstance(told, list) else []
+    if not 1 <= len(runs) <= lay_bars.MOST_RUNS or any(not isinstance(r, list) or len(r) != 2 or any(type(b) is not int for b in r) or not first <= r[0] <= r[1] <= sheet.bars for r in runs):
+        raise ValueError(f'"bars" names 1 to {lay_bars.MOST_RUNS} runs as [first, last], from bar {first} (the intro is made anew by other repairs) to {sheet.bars}')
+    ordered = sorted(runs)
+    if any(a[1] >= b[0] for a, b in zip(ordered, ordered[1:])):
+        raise ValueError("the runs of bars overlap")
+    return tuple((r[0], r[1]) for r in runs)
+
+
 def checked(answer: dict, sheet: sheets.Sheet, offers) -> Answer:
     if answer.get("heard") is not False:
         raise ValueError('"heard" is false: you have not heard this file')
@@ -141,6 +154,7 @@ def checked(answer: dict, sheet: sheets.Sheet, offers) -> Answer:
     repair = answer.get("repair")
     if repair not in (*offers, "none"):
         raise ValueError(f"repair is one of: {', '.join((*offers, 'none'))}")
+    bars = _bars(answer.get("bars"), sheet) if repair == lay_bars.ORDER else ()
     ready, approved = answer["ready_to_mix"], answer.get("approved")
     if not isinstance(approved, bool):
         raise ValueError('"approved" is true or false')
@@ -151,7 +165,7 @@ def checked(answer: dict, sheet: sheets.Sheet, offers) -> Answer:
     if approved and (stands := against_approval(sheet)):
         raise ValueError("not to be approved: " + "; ".join(stands))
     return Answer(ready, approved, _text(answer.get("why"), "why"), tuple(faults), None if repair == "none" else repair,
-                  _text(answer.get("repair_why"), "repair_why") if repair != "none" or not approved else "", tuple(needs))
+                  _text(answer.get("repair_why"), "repair_why") if repair != "none" or not approved else "", tuple(needs), bars)
 
 
 # --------------------------------------------------------------------------- the ways to him

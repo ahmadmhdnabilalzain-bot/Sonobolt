@@ -33,6 +33,8 @@ DOES = {
     "ring_over": "let a held note that the loop's repeat cuts off die away over the repeat",
     "declick": "close a click in the intro",
     "even_bars": "bring the intro bars that are clearly louder or softer than the others to their level, bar by bar",
+    "lay_bars": "lay the bars you name again from the untouched song, each run at one speed between its two bar lines (needs \"bars\"; at most 2 % of speed; not done where the "
+                "kicks get no better, and the next sheet says so)",
     "leave_earlier": "hand over at the phrase line before, where no sung sound is under way",
     "leave_later": "hand over at the next phrase line where no sung sound is under way"}
 RING_BEATS, RING_DB = 1.5, -30.0       # a cut note rings on this long and falls by this much
