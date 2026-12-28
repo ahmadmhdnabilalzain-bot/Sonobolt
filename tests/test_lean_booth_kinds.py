@@ -109,7 +109,7 @@ QUIET, PEAK = {"energy": 0.2}, {"energy": 0.8}
 
 
 @pytest.mark.parametrize("one, two, gaps, ways", [
-    ({}, {}, [], ["blend", "10A"]), ({}, {"bpm": 110.0}, [], ["blend", "10A"]), ({}, {"bpm": 112.0}, ["tempo"], ["1A", "1B"]), ({}, {"bpm": 128.0}, ["tempo"], ["1A", "10B"]),
+    ({}, {}, [], ["blend", "10A"]), ({}, {"bpm": 110.0}, [], ["blend", "10A"]), ({"clean": True}, {"clean": False}, [], ["blend", "1B"]), ({}, {"bpm": 128.0}, ["tempo"], ["1A", "10B"]),
     ({}, {"bpm": 128.0, "clean": False}, ["tempo"], ["1A", "2A"]), ({}, {"bpm": 145.0}, ["tempo"], ["2A", "2B"]),
     ({}, {"strong": {("kick", 3), ("snare", 11)}}, ["rhythm"], ["3A", "3B"]), ({"phrases": []}, {"strong": {("kick", 3), ("snare", 11)}}, ["rhythm"], ["3B", "2A"]),
     ({}, {"camelot": "5A"}, ["notes"], ["4A", "4B"]), ({}, {"metre": "three"}, ["metre"], ["5A", "5B"]),

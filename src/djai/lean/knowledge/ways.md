@@ -3,12 +3,14 @@
 "There is no excuse for him not to give me the perfect mix." The two songs and their order are given, so "another song" is no answer. Each gap has a first
 way and a second one. When a way does not hold, take the other one or join two of them; do not give up and do not hand in what does not hold.
 
-**Status.** Nothing here has been played, rehearsed or accepted by ear. Every recipe is the DJ's own combination of pool entries (28 December 2026). The pool itself says that no scratch has been accepted yet. The one part with an acceptance behind it is marked in 8A.
+**Status.** Nothing here has been played, rehearsed or accepted by ear. Every recipe is the DJ's own combination of pool entries (28 December 2026). A customer's first mixes
+join by the regular transition where it can be played (DJAI-521); these recipes are for gaps it cannot cross. The pool itself says that no scratch has been accepted yet. The one part with an acceptance behind it is marked in 8A.
 
 ## How to read the recipes
 
 - **Bars.** 0 is the change: beat 1 of the first bar where the new song leads. -4 is four bars before it. Old = the song that leaves, new = the song that comes.
 - **Parts.** `voice`, `music`, `beat`. `beat` is drums and bass together. Taking `beat` down takes the music with it, so only the voice is left. Notes without drums come only from a shot or a scratch with part `music`.
+- **Tails.** Every echo, riser and swell ends by the bar line it leads into (DJAI-058); cut its tail there.
 - **Low swap.** Never one straight line from 0 to -60 on both sides: both would be near -30 half way, which is a hole. Write it over two bars: old `low` 0, -6, -14, then a jump to -60; new `low` -14, -6, 0.
 - **Count-in bar (my idea, used often).** `tempo` jumps to the new song's BPM one bar *before* the change, and the old play ends there. That bar holds only shots and scratches. A shot keeps its own speed; its echo with `echo_beats` 1 should fall on the new beat. The floor hears the new tempo before the new song. Declare the bar in `stops`.
 - **No loop rides a tempo change.** The owner refused that (`transitions.big-gap-effect`). Every loop here stays at one tempo or ends before the jump.
@@ -28,17 +30,17 @@ way and a second one. When a way does not hold, take the other one or join two o
 - **Ruins it:** a voice with drum spill, or a line that ends a bar early. You notice: hiss of old hats, or a wait before the 1.
 - **Missing:** nothing.
 
-### 1B. Meet half way (only up to about 13 percent: 92 into 104, not 100 into 128)
-- **When:** no line stands alone, both grids are sure, kicks and snares share their places. For 100 into 128 take 10B or 2A: at 114 each song would be pulled 11 to 14 percent.
-- **-24 to -8:** old whole; `tempo` walks 92 to 98 under its voice.
+### 1B. Meet half way (only up to 10 BPM apart: 92 into 100)
+- **When:** no line stands alone, both grids are sure, kicks and snares share their places. Over 10 BPM take 10B or 2A (DJAI-304).
+- **-24 to -8:** old whole; `tempo` walks 92 to 96 under its voice.
 - **-8:** new `beat` in clearly, new `music` at -12, new `low` at -60. Old holds voice, beat and low.
 - **-4 to -2:** low swap. Old `music` goes down to -12, its voice sings on.
 - **-1:** old last word into `echo`, dead before 0. `uplifter` lands on 0.
-- **0:** new voice and music full, old gone. **+4 to +20:** `tempo` walks 98 to 104.
-- **Floor, tempo:** both drums from -8, never a bar without beat. Old runs 6.5 percent fast, new 5.8 percent slow.
+- **0:** new voice and music full, old gone. **+4 to +20:** `tempo` walks 96 to 100.
+- **Floor, tempo:** both drums from -8, never a bar without beat. Old runs 4.3 percent fast, new 4 percent slow.
 - **Controls:** `tempo`, `moves` low, music, echo; `nudge_ms` or `ride` for the kicks; `effects` uplifter.
 - **Rests on:** `transitions.meet-in-the-middle`, `groove.usual-tempo-move`, `transitions.regular-first`, `sets.hide-the-tempo-journey`.
-- **Ruins it:** a voice that sounds rushed or dragged. You notice it on long vowels, before you notice it on drums. **Limit:** 12 BPM is past the owner's line of 10 for a blend (DJAI-304), so this needs his ear.
+- **Ruins it:** a voice that sounds rushed or dragged. You notice it on long vowels, before you notice it on drums.
 
 ## 2. Tempos very far apart (92 into 128; 128 into 174; 125 into 90)
 
@@ -101,7 +103,7 @@ way and a second one. When a way does not hold, take the other one or join two o
 - **+4:** untouched. **Floor, tempo:** both drums from -8, one tempo, no gap.
 - **Controls:** `moves` music, low, mid, voice; `effects` uplifter (noise, so no key).
 - **Rests on:** `harmony.dip-the-melody`, `harmony.bass-swap-does-not-cure`, `harmony.bass-note-against-chord`, `harmony.drums-have-no-key`.
-- **Ruins it:** the old bass note under the new trace of melody. You notice: it growls and stops when you mute one side. Then the trace goes to -60 as well, past the owner's "lowered, not removed".
+- **Ruins it:** the old bass note under the new trace of melody. You notice: it growls and stops when you mute one side. Then take another bar of it, or use 4B.
 - **Missing:** drums without bass. `beat` holds both.
 
 ### 4B. One bar of drums, then the lift
@@ -320,7 +322,7 @@ Both scores are sketches: the booth takes them as written (checked on made-up so
 
 | Gap | First way | Second way | What decides |
 |---|---|---|---|
-| 1. Tempo far, same groove | 1A voice crosses alone | 92 into 104: 1B meet half way. 100 into 128: 10B, or 2A without a scratch | A sung line that stands alone; then the size of the gap |
+| 1. Tempo far, same groove | 1A voice crosses alone | up to 10 BPM: 1B meet half way. Over 10 BPM: 10B, or 2A without a scratch | A sung line that stands alone; then the size of the gap |
 | 2. Tempo very far | 2A count-in bar | 2B chopped chord | Old song ends on a word or hit, or on a held chord |
 | 3. Rhythms do not belong | 3A voice stays, drummer changes | 3B end one dance, start the next | Tempos near and a line that fits |
 | 4. Keys rub | 4A drums on drums, one tune | 4B one bar of drums, then the lift | Melody rubs, or long sung notes and bass rub |
@@ -335,7 +337,7 @@ Both scores are sketches: the booth takes them as written (checked on made-up so
 ## Five questions, in this order
 
 1. **Can I trust both beats, and do they count the same?** Grid unsure: repair it, then ask again. Other metre: 5. Until this is a yes, nothing overlaps.
-2. **Can one tempo hold both?** Up to 10 BPM, straight or at half time: yes. 11 to about 13 percent: 1B with care. More: a jump, so 1A, 2 or 10B.
+2. **Can one tempo hold both?** Up to 10 BPM, straight or at half time: yes. More than 10 BPM: a jump, so 1A, 2 or 10B.
 3. **Can one body dance both rhythms?** Lay kicks and snares side by side. No: never both drums at once, so 3. If question 2 was a no as well: 9.
 4. **What can sound across the change without a fight?** A finished line, a held chord, a clear hit, or only drums. This picks the first or the second way. Notes rub: 4. No free bars: 6.
 5. **Where must the floor be after the 1?** Higher, level or lower: 8 sets the size of the landing. Only then ask whether a scratch adds something (10). If the change does not stand without it, go back to question 4.
@@ -344,7 +346,8 @@ Both scores are sketches: the booth takes them as written (checked on made-up so
 
 - **A loop as the carrier.** Two DJs loop the playing song and ride its tempo up or down until the next beat fits (blog.pioneerdj.com, how DJs think about tempo and
   genre). The owner refused this for our mixes (DJAI-304): here a loop stays at its own tempo.
-- **Slide, then jump.** One DJ slides over about eight bars and then jumps the rest (same page). Another lets a big reverb ring out and starts the new tempo under it: 5B, 1A.
+- **Slide, then jump.** One DJ slides the tempo over about eight bars, then jumps fast the other way (same page). Another uses mixer effects on
+  the last moments, so that the new song's beatless intro grows out of them: 5B, 1A.
 - **The echo in the new tempo.** Tap the new tempo first, then echo the old song's last beat and enter (digitaldjtips.com, echo out any BPM): 2A.
 - **No intro.** Loop 4 to 16 beats of drums from a part that does not sound abrupt, or snap over on a first beat (djtechtools.com, mixing songs that don't have a DJ intro): 6A, 6B.
 - **Not found:** a scratch DJ who explains how a loop with a scratch on top is built, and anything on Arabic or Latin rhythms into pop or house. 10A, 10B and 3 are ours alone.

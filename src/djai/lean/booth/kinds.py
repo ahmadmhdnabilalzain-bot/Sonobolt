@@ -47,8 +47,7 @@ MOVES = (0, 1, -1)      # semitones on the next song
 BLEND_BPM = 10.0        # DJAI-304
 BUILD = 4               # bars without voice from which an intro can be built (way 6A)
 SCRATCHED = ("word", "snare", "stab")
-MEET = 0.13             # two tempos this far apart may still meet half way (way 1B); beyond FAR even a voice alone does not lead over
-FAR = 0.30
+FAR = 0.30              # beyond this pull even a voice alone does not lead over
 ENERGY = 0.25           # of ``heard``'s estimate between 0 and 1: our own line
 
 
@@ -258,7 +257,7 @@ def across(a: dict, b: dict, right: frozenset[str] | set[str] = frozenset()) -> 
     elif lift >= ENERGY:
         ways = ["8D", "1A"] if tempo or rhythm else ["8C", "8D"]
     elif tempo:
-        ways = ["1A", "1B"] if pull <= MEET else ["2A", "2B"] if pull > FAR else ["1A", "10B"] if b["clean"] else ["1A", "2A"]
+        ways = ["2A", "2B"] if pull > FAR else ["1A", "10B"] if b["clean"] else ["1A", "2A"]
     elif rhythm:
         ways = ["3A", "3B"] if a["phrases"] else ["3B", "2A"]
     elif notes:
@@ -266,7 +265,7 @@ def across(a: dict, b: dict, right: frozenset[str] | set[str] = frozenset()) -> 
     elif door:
         ways = ["6A", "6B"] if bare else ["6B", "6A"]
     else:
-        ways = ["blend", "10A"] if b["clean"] else ["blend", "6B"]
+        ways = ["blend", "10A"] if b["clean"] else ["blend", "1B"]
     return {"first": check, "gaps": gaps, "ways": ways}
 
 
