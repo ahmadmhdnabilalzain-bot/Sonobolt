@@ -137,7 +137,8 @@ def checked(song: Song, track: Callable[[str], tuple] | None = None) -> list[dic
             path = str(Path(tmp) / "mix.wav")
             sf.write(path, song.mix, song.rate, subtype="FLOAT")
             try:
-                tracked = np.asarray(track(path)[0], float)
+                tracked, downs = (np.asarray(x, float) for x in track(path))
+                song.report["tracked_downbeats"] = downs.tolist()      # read again for beat one, then taken off
             except Exception as exc:      # no tracker is one witness fewer, not a reason for no song
                 logging.getLogger(__name__).warning("no tracker on the finished mix: %s: %s", type(exc).__name__, exc)
     return check_bars(song.stems, song.rate, song.bpm, song.beat0 / song.rate, song.bars, tracked)
@@ -199,7 +200,8 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
         song.report["confidence"] = "low"
     repeats = pulse.score_at(song.stems["drums"], song.rate, song.bpm, song.stems.get("bass"))
     song.report["pulse"] = {**heard, "finished_score": round(repeats, 2)}
-    one = beat_one.read(song.stems, song.rate, song.beat0 / song.rate, 60.0 / song.bpm, song.bars)
+    one = beat_one.read(song.stems, song.rate, song.beat0 / song.rate, 60.0 / song.bpm, song.bars,
+                        song.report.pop("tracked_downbeats", None))
     song.report["beat_one"] = {"shift_beats": one.shift, "margin": one.margin, "known": one.known,
                                "first_choices": one.first_choices}
     another = heard["score"] >= pulse.CLEAR and heard["steady"] and not pulse.same_tempo(song.bpm, heard["bpm"])
