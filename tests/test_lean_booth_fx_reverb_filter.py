@@ -119,3 +119,21 @@ def test_a_score_plays_every_kind_on_a_play_and_on_a_scratch(kind):
     bare = render(score)
     score["scratches"][0]["fx"] = [item]
     assert np.abs((render(score) - bare)[2 * BAR:3 * BAR]).max() > 0.002
+
+
+@pytest.mark.parametrize("drive,hz,q", [(0.0, 800, 2), (0.5, 800, 2), (1.0, 800, 2), (0.5, 3000, 8), (1.0, 300, 0.7)])
+def test_drive_keeps_the_loudness_within_a_decibel(drive, hz, q):
+    """A kick and bass pattern with noise on top, as loud and uneven as a song's deck."""
+    t = np.arange(4 * RATE) / RATE
+    beat = t % 0.5
+    x = 0.45 * np.sin(2 * np.pi * 55 * t) * np.exp(-6 * beat) + 0.15 * np.sin(2 * np.pi * 220 * t)
+    x = _stereo(x + 0.05 * np.random.default_rng(5).standard_normal(len(t)))
+    out = _run(fx_filter.Filter("drive", 0, len(x), drive=drive, hz=hz, q=q), x)
+    assert _db(out[:, 0], RATE, 4 * RATE - 1000) - _db(x[:, 0], RATE, 4 * RATE - 1000) == pytest.approx(0, abs=1.0)
+    assert np.abs(np.diff(out[RATE:, 0])).max() < 2.5 * max(np.abs(np.diff(x[RATE:, 0])).max(), np.abs(out).max() * 0.2)
+
+
+def test_drive_on_a_quiet_passage_does_not_lift_it():
+    tone = _stereo(0.03 * np.sin(2 * np.pi * 400 * np.arange(2 * RATE) / RATE))
+    out = _run(fx_filter.Filter("drive", 0, len(tone), drive=1.0), tone)
+    assert _db(out[:, 0], RATE, 2 * RATE - 1000) - _db(tone[:, 0], RATE, 2 * RATE - 1000) == pytest.approx(0, abs=1.0)

@@ -661,5 +661,7 @@ Includes track analysis.
 - [x] DJAI-594 Owner, 27 Dec: Spleeter on song 66, he compares with Aiode. Answered under DJAI-597: Aiode is better.
 - [ ] DJAI-595 Owner, 27 Dec: our own splitter (DJAI-329 to 332), on hold since 4 Dec; asked whether to resume.
 - [x] DJAI-596 Own splitter: training explained and offered in two steps; not started, his yes is missing.
-- [~] DJAI-597 Spleeter out by his ear; Mega53 alone split on song 66 for him to compare with Aiode.
+- [x] DJAI-597 Spleeter out by his ear; Mega53 alone split on song 66 for him to compare with Aiode.
 - [~] DJAI-598 Mega53 unchanged: permission yes, training audio open; lawyer's question before launch.
+- [~] DJAI-599 Aiode is the best by his ear; one splitter interface with Aiode behind it; plan (from US$10 a month) not bought, his decision.
+- [~] DJAI-600 MVSEP open again: terms allow paid use, break-in of October is the risk; he compares song 66 on their website.
