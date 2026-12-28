@@ -134,6 +134,15 @@ def test_a_tag_that_is_rounded_wrong_or_missing_is_a_fault(tmp_path, tag, name):
     assert _named(sheets._elsewhere({"beat1_s": 0.0}, _mp3(tmp_path, _played(), tag)))[name].state == sheets.FAULT
 
 
+def test_a_bar_that_moves_is_named_and_a_syncopated_drum_is_no_fault():
+    song = _played(bars=32)                                                      # its second kick lies between two beats in every bar
+    assert plain.read_grid(song, 120.0).off == () and plain.read_grid(song, 120.0).judged >= 30
+    late, bar, by = song.copy(), int(BAR * RATE), int(0.04 * RATE)
+    late[12 * bar + by:14 * bar + by] = song[12 * bar:14 * bar]
+    got = plain.read_grid(late, 120.0)
+    assert got.off == (13, 14) and got.worst_ms == pytest.approx(40, abs=5)
+
+
 @needs_ffmpeg
 def test_a_count_half_a_beat_off_is_seen_by_the_first_low_hit(tmp_path):
     first = _named(sheets._elsewhere({"beat1_s": 0.0}, _mp3(tmp_path, _played(start=0.25))))["first_beat"]
@@ -233,7 +242,7 @@ class Engine:
         self.built.append(tuple(actions))
         return {"key": tuple(actions), "output": {"path": "/".join(["f", *actions])}}
 
-    def own_opening(self):
+    def own_opening(self, actions):
         self.built.append(("own",))
         return {"key": ("own",), "output": {"path": "own"}}
 
@@ -323,8 +332,29 @@ def test_the_needs_of_all_songs_are_one_ranked_list_without_his_own_words(tmp_pa
 def test_only_what_the_builder_can_do_is_offered(tmp_path):
     builder = engine.Builder(tmp_path / "a.wav", tmp_path, tmp_path)
     low = {"name": "intro_bass", "judged": True, "passed": False, "advisory": False, "value": -3.4}
-    assert list(builder.offers({"can": ["add_beat", "fly"], "checks": [low]}, [])) == ["add_beat", "level_up", "own_opening"]
-    assert list(builder.offers({"can": [], "checks": [{**low, "judged": False}]}, [])) == ["own_opening"]
+    start = {"name": "beat_one", "judged": True, "passed": True, "advisory": False, "value": 2.0}
+    sure = {"one_tempo": {"beat_one": {"known": True, "shift_beats": 0}}}
+    assert list(builder.offers({**sure, "can": ["add_beat", "fly"], "checks": [low, start]}, [])) == ["add_beat", "level_up", "own_opening"]
+    assert list(builder.offers({**sure, "can": ["ring_over"], "checks": [{**low, "judged": False}, start]}, [])) == ["ring_over", "own_opening"]
+
+
+def test_the_count_can_be_moved_once_and_only_while_the_1_is_in_doubt(tmp_path):
+    builder = engine.Builder(tmp_path / "a.wav", tmp_path, tmp_path)
+    counts = ["count_half_later", "count_1_later", "count_2_later", "count_3_later"]
+    start = {"name": "beat_one", "judged": True, "passed": True, "advisory": False, "value": 2.0}
+    for one in (None, {"known": False, "shift_beats": 0}, {"known": True, "shift_beats": 2}):
+        report = {"one_tempo": {"beat_one": one}, "checks": [start]}
+        assert list(builder.offers(report, []))[:-1] == counts and list(builder.offers(report, ["count_2_later"])) == ["own_opening"]
+
+
+def test_another_way_out_is_offered_only_where_there_is_one(tmp_path, monkeypatch):
+    voice = np.zeros((40 * 2 * RATE, 2), np.float32)
+    voice[16 * RATE:49 * RATE] = 0.1                                        # sung from bar 9 into bar 25
+    deck = type("Deck", (), {"vocals": voice, "bpm": 120.0, "bar_frames": list(range(41)), "exit_bar": 28})()
+    monkeypatch.setattr(engine.groove_deck, "load", lambda folder: deck)
+    assert engine._exits({"deck": "x"}) == ["leave_later"]
+    deck.exit_bar = 40
+    assert engine._exits({"deck": "x"}) == ["leave_earlier"] and engine._exits({}) == []
 
 
 def test_a_repair_is_built_with_the_beats_of_the_first_build(tmp_path, monkeypatch):
@@ -339,6 +369,8 @@ def test_a_repair_is_built_with_the_beats_of_the_first_build(tmp_path, monkeypat
     assert builder.build([])["can"] == ["add_beat"]
     builder.build(["add_beat"])
     builder.own_opening()
+    builder.own_opening(["add_beat", "count_2_later"])
+    assert calls.pop()[1]["replay"]["actions"] == ["count_2_later"]          # what was mended of the song itself stays
     assert [c[0] for c in calls] == ["build", "build-add_beat", "own_opening"]
     assert calls[1][1]["replay"] == {"beats": [[0.0], [0.0]], "actions": ["add_beat"], "history": []} and calls[2][1]["intro"] == engine.OWN
     assert all(kw["listen"] is False for _, kw in calls)

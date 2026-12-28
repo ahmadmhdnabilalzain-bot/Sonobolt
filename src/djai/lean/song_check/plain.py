@@ -1,14 +1,15 @@
 """The delivered file as another DJ program opens it: its own tempo tag, a first beat, one straight grid; and its kicks against the source (DJAI-662).
 
-Nothing of our tempo map, beat 1 or stems is used for the grid. ``grid_lines`` reads the tempo tag as text, takes the first strong low hit as the first beat
-and lays a line on every beat to the end. The tempo the hits really keep is found on its own (``kept_tempo``) and compared with the tag. The file is decoded twice:
+Nothing of our tempo map, beat 1 or stems is used for the grid. ``read_grid`` reads the tempo tag as text, takes the first strong low hit as the first beat
+and lays a line on every beat to the end; every bar's pattern is read against the song's own on those lines. The tempo the hits really keep is found on its own (``kept_tempo``) and compared with the tag. The file is decoded twice:
 with the encoder's start delay cut off (what a program does that reads the header) and with it left in.
 
-``kick_lines`` follows the song part of the file through the untouched source, bar by bar, by its sound above the low end, and compares every low
+``compare_kicks`` follows the song part of the file through the untouched source, bar by bar, by its sound above the low end, and compares every low
 drum hit of the source with the same place of the file: there, weaker, gone, or with a second hit beside it.
 
 Limits: which hit a given program takes for its first beat, and how it treats the header, is not known here and no program was run. A low hit is a kick, a bass note
-or a hand drum: the file does not say which. Hits between the beats are counted, not judged, by the grid lines. A second hit closer than ``CLOSE_S`` melts into the
+or a hand drum: the file does not say which. A bar whose pattern changes, or that has too few hits, is not judged by the grid; a song that lags as a whole
+is seen by its first beat only. A second hit closer than ``CLOSE_S`` melts into the
 first. The kicks of the intro are not compared, because the source has no such intro. A bar with no match in the source is
 "not measured". A tempo more than ``SPAN`` away from the tag is not searched for.
 """
@@ -20,10 +21,10 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
-from scipy.ndimage import maximum_filter1d
+from scipy.ndimage import gaussian_filter1d, maximum_filter1d
 from scipy.signal import butter, sosfiltfilt, stft
 
-from .. import audio_io
+from .. import audio_io, bar_check
 from ..groove_types import BEATS
 
 RATE = audio_io.SAMPLE_RATE
@@ -31,10 +32,11 @@ LOW_HZ = (35.0, 150.0)
 CLICK_HZ = (1500.0, 6000.0)        # where the stroke of a drum is
 SPAN = 0.015                       # the tempo is searched this share around the tag
 SWAY = 0.04                        # share by which the source's bar may be longer or shorter than the one before it
-ON_LINE = 1 / 8                    # beats: a hit this near a line is meant for it
+ON_LINE = 1 / 8                    # beats: an early hit this near a line is meant for it
 OFF_S, DRIFT_S = 0.025, 0.010      # one hit off its line (as ``bar_check``); start to end of the song (the DJ's judgement, not a measurement)
 STRONG = 0.5                       # of a usual strong hit: weaker ones are ghosts
 MIN_HITS = 16
+BINS, SMOOTH_S = 1600, 0.012      # of one bar's drawing
 ENV_RATE = 1000                    # per second, about: 44 samples a step
 HOP_S = (RATE // ENV_RATE) / RATE
 CLOSE_S = 0.030
@@ -51,12 +53,11 @@ MIN_LIKE = 0.7                     # a bar must match the source this well to be
 class Reading:
     """One plain grid on one way of decoding the file."""
     first_s: float                 # the first beat, from the start of the audio
-    hits: int
-    on_line: int
-    worst_ms: float
-    worst_at_s: float
-    off: int                       # hits more than ``OFF_S`` from their line
-    usual_ms: float                # 95 of 100 hits are nearer
+    bars: int
+    judged: int                    # bars whose low hits and strokes can both be told from the song's own pattern
+    worst_ms: float                # of the bars where the two agree
+    worst_bar: int                 # from 1, counted from the first beat
+    off: tuple[int, ...]           # bars where both sit more than ``OFF_S`` away, the same way
     drift_ms: float                # start to end, by the tempo the hits keep
 
 
@@ -115,8 +116,34 @@ def kept_tempo(times: np.ndarray, power: np.ndarray, near: float) -> float:
     return float(fine[np.argmax(fit(fine))])
 
 
+def pattern_lags(times: np.ndarray, power: np.ndarray, first: float, beat: float, bars: int) -> list[float | None]:
+    """Per bar, the seconds its hits sit after the song's usual bar, looked for up to half a beat either way. The whole bar is compared, not the beat: a syncopated
+    beat looks like itself half a beat later, a bar does not. None: another pattern, too few hits, or two places that fit alike."""
+    place = (times - first + beat / 2) / (BEATS * beat)                    # the 1 is not at the edge
+    drawn = np.zeros((bars, BINS))
+    inside = (place >= 0) & (place < bars)
+    np.add.at(drawn, (place[inside].astype(int), (place[inside] % 1 * BINS).astype(int)), np.sqrt(power[inside]))
+    drawn = gaussian_filter1d(drawn, SMOOTH_S / (BEATS * beat) * BINS, axis=1, mode="wrap")
+    usual = np.median(drawn, axis=0) if (np.median(drawn, axis=0) > 0).any() else drawn.mean(axis=0)
+    reach = BINS // (2 * BEATS)
+    shifts = np.arange(-reach, reach + 1)
+    turned = np.stack([np.roll(usual, k) for k in shifts])
+    out: list[float | None] = []
+    for bar in range(bars):
+        if np.count_nonzero(place[inside].astype(int) == bar) < bar_check.MIN_ATTACKS // 2:
+            out.append(None)
+            continue
+        fits = turned @ drawn[bar] / (np.linalg.norm(usual) * np.linalg.norm(drawn[bar]) + 1e-12)
+        k = int(np.argmax(fits))
+        away = np.abs(shifts - shifts[k]) > reach // 3
+        sure = fits[k] >= bar_check.MIN_MATCH and fits[away].max(initial=0.0) <= bar_check.RIVAL * fits[k] and 0 < k < len(shifts) - 1
+        out.append(float(shifts[k] / BINS * BEATS * beat) if sure else None)
+    return out
+
+
 def read_grid(mono: np.ndarray, bpm: float) -> Reading | None:
-    """None when the file has too few low hits for a grid."""
+    """None when the file has too few low hits for a grid. A bar is read by its whole pattern against the song's own (``pattern_lags``), so a drum that is
+    played beside the beat all along is no fault, and a bar that moves is one only where the low hits and the strokes say so together."""
     times, power = low_hits(mono)
     if len(times) < MIN_HITS:
         return None
@@ -126,13 +153,14 @@ def read_grid(mono: np.ndarray, bpm: float) -> Reading | None:
     away = (early - first) / beat
     away = (away - np.round(away)) * beat
     first += float(np.median(away[np.abs(away) < ON_LINE * beat]))         # one early or late hit does not place the whole grid
-    away = (times - first) / beat
-    away = (away - np.round(away)) * beat
-    on = np.abs(away) < ON_LINE * beat
-    gaps, at = np.abs(away[on]), times[on]
+    bars = int((len(mono) / RATE - first) / (BEATS * beat))
+    strokes = rises(level(mono, CLICK_HZ, 0.01), GHOST)
+    low, high = (pattern_lags(t, p, first, beat, bars) for t, p in (rises(level(mono), GHOST), strokes))
+    both = {k + 1: (a + b) / 2 for k, (a, b) in enumerate(zip(low, high, strict=True)) if a is not None and b is not None and abs(a - b) <= bar_check.AGREE_S}
+    judged = sum(a is not None and b is not None for a, b in zip(low, high, strict=True))
+    worst = max(both, key=lambda k: abs(both[k]), default=0)
     drift = (float(times[-1]) - first) * (bpm / kept_tempo(times, power, bpm) - 1)
-    return Reading(first, len(times), int(on.sum()), 1000 * float(gaps.max()), float(at[np.argmax(gaps)]), int((gaps > OFF_S).sum()),
-                   1000 * float(np.percentile(gaps, 95)), 1000 * drift)
+    return Reading(first, bars, judged, 1000 * abs(both.get(worst, 0.0)), worst, tuple(k for k, v in both.items() if abs(v) > OFF_S), 1000 * drift)
 
 
 # --------------------------------------------------------------------------- the kicks against the source

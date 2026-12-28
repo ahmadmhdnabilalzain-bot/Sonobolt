@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from .. import decide, groove_build, intro_state
+from .. import audio_io, decide, groove_build, groove_deck, intro_state, song_repair
 
 LEVEL_LINES = ("intro_level", "intro_bass")
 OWN = {"tier": "o", "segments": [[0, 8, "lead"]], "entry_bar": 8, "melody": True, "chosen": True, "beat": "none"}
@@ -30,7 +30,7 @@ def with_origin(report: dict, work: Path, source: Path | None = None, stems: Pat
     beats = beats or meta.get("beats")
     drums = next((p for p in (stems / f"drums{x}" for x in (".wav", ".flac", ".mp3")) if p.is_file()), None)
     origin = {"source": str(source), "drums": str(drums) if drums else None, "first_beat_s": float(beats[0][0]) if beats and len(beats[0]) else 0.0}
-    return {**report, "can": meta.get("can") or [], "beats": beats, "origin": origin if source.is_file() else None}
+    return {**report, "can": [*(meta.get("can") or []), *(meta.get("repairs") or [])], "beats": beats, "origin": origin if source.is_file() else None}
 
 
 class Builder:
@@ -59,14 +59,38 @@ class Builder:
             return self._run(name)
         return self._run(name, replay={"beats": self.beats, "actions": list(actions), "history": []})
 
-    def own_opening(self) -> dict:
-        return self._run("own_opening", intro=OWN)
+    def own_opening(self, actions: list[str] = ()) -> dict:
+        """``actions``: the repairs so far. What was mended of the song itself, its count and its way out, stays."""
+        kept = [a for a in actions if a in song_repair.COUNT or a in song_repair.EXIT]
+        if not kept:
+            return self._run("own_opening", intro=OWN)
+        return self._run("-".join(["own_opening", *kept]), intro=OWN, replay={"beats": self.beats, "actions": kept, "history": []})
 
     def offers(self, report: dict, actions: list[str]) -> dict[str, str]:
-        can = [a for a in report.get("can") or [] if a in decide.DOES]
+        says = {**decide.DOES, **song_repair.DOES, "level_up": decide.DOES["level_up"] + "; the limiter holds its peaks under the ceiling"}
+        can = [*(a for a in report.get("can") or [] if a in says), *_counts(report, actions), *_exits(report)]
         failed = {c["name"]: c for c in report.get("checks", []) if c["judged"] and not c["passed"] and not c["advisory"]}
         for line in LEVEL_LINES:                                  # a level step only where a reading asks for it
             if line in failed and failed[line]["value"]:
                 can.append("level_up" if failed[line]["value"] < 0 else "level_down")
                 break
-        return {**{a: decide.DOES[a] for a in dict.fromkeys(can)}, "own_opening": OWN_SAYS}
+        return {**{a: says[a] for a in dict.fromkeys(can)}, "own_opening": OWN_SAYS}
+
+
+def _counts(report: dict, actions: list[str]) -> list[str]:
+    """The count can be moved while any reading doubts where the 1 is, and once only: a second move would be a guess on a guess."""
+    if any(a in song_repair.COUNT for a in actions):
+        return []
+    start = next((c for c in report.get("checks", []) if c["name"] == "beat_one"), None)
+    one = (report.get("one_tempo") or {}).get("beat_one")
+    sure = start is not None and start["judged"] and start["passed"] and one is not None and one["known"] and not one["shift_beats"]
+    return [] if sure else list(song_repair.COUNT)
+
+
+def _exits(report: dict) -> list[str]:
+    """Another way out, where the voice leaves one open."""
+    deck = groove_deck.load(report["deck"]) if report.get("deck") else None
+    if deck is None or deck.exit_bar is None:
+        return []
+    ways = song_repair.ways_out(deck.vocals, audio_io.SAMPLE_RATE, 240.0 / deck.bpm, 0.0, groove_deck.INTRO_BARS, len(deck.bar_frames) - 1)
+    return [a for a, step in song_repair.EXIT.items() if song_repair.leave(ways, int(deck.exit_bar), step) is not None]

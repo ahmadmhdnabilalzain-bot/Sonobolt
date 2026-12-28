@@ -1,6 +1,6 @@
 """One song: check it, have it repaired, check it again, until the DJ calls it ready (DJAI-658, 660).
 
-``check_song`` builds nothing itself: ``engine.build(actions)`` makes the file with these repairs in turn and gives its report, ``engine.own_opening()``
+``check_song`` builds nothing itself: ``engine.build(actions)`` makes the file with these repairs in turn and gives its report, ``engine.own_opening(actions)``
 the song at one tempo with its own first bars in place of an intro, ``engine.offers(report)`` what can still be done.
 
 * A repair that makes more lines fail than before is not kept: he is told, and the better file stays.
@@ -37,7 +37,7 @@ NOT_CURED = frozenset({"beat_one"})                                             
 
 class Engine(Protocol):
     def build(self, actions: list[str]) -> dict: ...
-    def own_opening(self) -> dict: ...
+    def own_opening(self, actions: list[str]) -> dict: ...
     def offers(self, report: dict, actions: list[str]) -> dict[str, str]: ...
 
 
@@ -77,7 +77,7 @@ def check_song(song: str, engine: Engine, ask: dj.Ask | None, measure: Measure, 
         return record
 
     def own(by: str, why: str) -> dict:
-        kept = engine.own_opening()
+        kept = engine.own_opening(best_actions)
         seen = measure(kept)
         record["rounds"].append({"actions": ["own_opening"], "sheet": _note(seen), "answer": None})
         if _broken(seen):

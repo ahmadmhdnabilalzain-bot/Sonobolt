@@ -19,14 +19,13 @@ from pathlib import Path
 
 import numpy as np
 
-from .. import audio_io, bar_check, bar_mend, groove_deck
+from .. import audio_io, bar_check, bar_mend, groove_deck, song_repair
 from ..groove_types import BEATS
 from . import plain
 
 OK, FAULT, UNSURE, MISSING = "ok", "fault", "unsure", "not measured"
 INTRO_BARS = 8
 PHRASE = 4
-FEW_OFF = 0.02                     # share of the hits on the beats: this few off their line may be the player's
 ON_FILE, BY_BUILD = "on the finished MP3", "by the build, not on the finished file"
 # The build's checks: (heading, what it says in plain words)
 CHECKS = {"one_tempo": ("tempo", "one tempo through the file"), "song_drift": ("quantizing", "the song's own drums keep their place"),
@@ -138,20 +137,24 @@ def _elsewhere(report: dict, path: str) -> list[Line]:
     if not 20 < told < 400:
         return [Line(head, "tempo_tag", FAULT, f"the file has no usable tempo tag ({tag or 'none'})", how)]
     cut, whole = (plain.read_grid(plain.decode(path, trimmed=t), told) for t in (True, False))
-    if cut is None or whole is None or min(cut.on_line, whole.on_line) < plain.MIN_HITS:
-        return [Line(head, "plain_grid", MISSING, "too few low hits on the beats to lay a grid by them", how)]
+    if cut is None or whole is None:
+        return [Line(head, "plain_grid", MISSING, "too few low hits to lay a grid by them", how)]
     lines = []
     drift = max(cut.drift_ms, whole.drift_ms, key=abs)
     soft, hard = 1000 * plain.DRIFT_S, 2000 * plain.DRIFT_S
     lines.append(Line(head, "tempo_tag", OK if abs(drift) <= soft else UNSURE if abs(drift) <= hard else FAULT,
                       f"the tag says {tag} BPM; by it the hits drift {drift:+.0f} ms from start to end", how, round(drift, 1), hard))
     worst = max((cut, whole), key=lambda x: x.worst_ms)
-    off, few = max(cut.off, whole.off), min(cut.on_line, whole.on_line)
-    lines.append(Line(head, "plain_grid", OK if not off else UNSURE if off <= FEW_OFF * few else FAULT,
-                      f"counted from the first strong low hit, not from our beat 1: {few} low hits stand on the beats, {off} of them more than {1000 * plain.OFF_S:.0f} ms off; the worst by {worst.worst_ms:.0f} ms at "
-                      f"{int(worst.worst_at_s // 60)}:{worst.worst_at_s % 60:04.1f}; {cut.hits - cut.on_line} more hits lie between the beats and are not judged here; "
-                      f"with the encoder's start delay left in, everything comes {1000 * (whole.first_s - cut.first_s):.0f} ms later and the grid with it (our own mixer cuts it off every file)",
-                      how, round(worst.worst_ms, 1), 1000 * plain.OFF_S))
+    off = tuple(sorted({*cut.off, *whole.off}))
+    late = (f"with the encoder's start delay left in, everything comes {1000 * (whole.first_s - cut.first_s):.0f} ms later and the grid with it: no fault, and our own "
+            "mixer cuts it off every file")
+    if not cut.judged:
+        lines.append(Line(head, "plain_grid", MISSING, "no bar has enough clear hits to be read against a plain grid; " + late, how))
+    else:
+        lines.append(Line(head, "plain_grid", FAULT if off else OK, "counted from the first strong low hit, not from our beat 1: "
+                          f"{cut.judged} of {cut.bars} bars could be read, {len(off)} of them sit more than {1000 * plain.OFF_S:.0f} ms from the song's own pattern"
+                          + (f": {bar_mend.bar_names(list(off))}" if off else "") + f"; the worst by {worst.worst_ms:.0f} ms (bar {worst.worst_bar}); " + late,
+                          how, round(worst.worst_ms, 1), 1000 * plain.OFF_S, off))
     away = (cut.first_s - float(report["beat1_s"])) * told / 60.0
     lines.append(Line(head, "first_beat", OK if abs(away) < plain.ON_LINE else UNSURE,
                       f"the first strong low hit is at {cut.first_s:.3f} s, " + ("on our beat 1. That a hit is there does not prove it is the 1" if abs(away) < plain.ON_LINE else
@@ -212,9 +215,15 @@ def _points(report: dict, deck) -> list[Line]:
     leave = deck.info.get("exit") or {}
     out, sung = int(deck.exit_bar), "no chorus" not in str(leave.get("policy") or "")
     on_phrase = (out - INTRO_BARS) % PHRASE == 0                    # counted from where the song comes in
+    bar_s = 60.0 * BEATS / deck.bpm
+    over, ago = song_repair.voice_at(song_repair.sung(deck.vocals, audio_io.SAMPLE_RATE), out * bar_s)
+    voice = ("a sung sound runs over that line" if over else "nothing is sung before it" if ago is None else
+             f"the last sung sound before it ends {ago:.1f} s ({ago / bar_s * BEATS:.1f} beats) earlier, held notes included")
+    heard = "the song's voice stem at the level of the finished file"
     return [Line("mix points", "mix_in", OK, f"another song can leave over bars 1 to {INTRO_BARS}; this one comes in at bar {INTRO_BARS + 1}", BY_BUILD),
-            Line("mix points", "mix_out", OK if on_phrase and sung else UNSURE,
-                 f"it hands over after bar {out}, {'on' if on_phrase else 'NOT on'} a phrase of {PHRASE} bars: {leave.get('policy') or 'no reason given'}", BY_BUILD, out)]
+            Line("mix points", "mix_out", OK if on_phrase and not over else FAULT if over else UNSURE,
+                 f"it hands over after bar {out}, {'on' if on_phrase else 'NOT on'} a phrase of {PHRASE} bars; {voice}", heard, out),
+            Line("mix points", "mix_out_part", OK if sung else UNSURE, f"which part of the song has ended there: {leave.get('policy') or 'no reason given'}", BY_BUILD)]
 
 
 def _key(deck) -> Line:
@@ -232,7 +241,7 @@ def _one_of_the_song(report: dict) -> Line:
     how = f"{BY_BUILD}: harmony, bass, kick against clap, sung lines and a tracker, over the whole song; half a beat off is not among its answers"
     if not read:
         return Line("every bar", "song_beat_one", MISSING, "which beat of the bar is the 1 was not read", how)
-    backers = ", ".join(f"{k.replace('_', ' ')} says beat {int(v) + 1}" for k, v in (read.get("first_choices") or {}).items()) or "nothing gave a reading"
+    backers = ", ".join(f"{k.replace('_', ' ')} says beat {int(v) + 1}" for k, v in (read.get("first_choices") or {}).items()) or "the build did not note which readings said so"
     if not read["known"]:
         state, says = UNSURE, "which beat of the bar is the 1 is not known"
     elif read["shift_beats"]:

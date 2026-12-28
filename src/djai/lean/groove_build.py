@@ -1512,7 +1512,23 @@ class Rebuilder:
             return lambda: clearer, shape, level, *kept
         if action in ("level_up", "level_down"):
             return (same, shape, level + (LEVEL_STEP_DB if action == "level_up" else -LEVEL_STEP_DB), *kept)
+        if action == "longer_loop":
+            make = self._window(_module("song_repair").longer_loops(ranked, groove))
+            return None if make is None else (make, shape, level)
+        if action in ("ring_over", "declick"):
+            fix = _module("song_repair")
+            mended = fix.ring_over(self.song, groove) if action == "ring_over" else fix.declick(groove, self.song.rate)
+            return None if mended is None else (lambda: mended, shape, level, *kept)
         return None
+
+    def repairs(self, current: dict) -> list[str]:
+        """Which of ``song_repair``'s ways to change the intro lead somewhere on ``current``. Asking uses no window up."""
+        used, found = set(self.windows), []
+        for action in ("longer_loop", "ring_over", "declick"):
+            if self.plan(action, current) is not None:
+                found.append(action)
+            self.windows = set(used)
+        return found
 
     def melody_step(self, current: dict, step: float) -> dict | None:
         """The thinning one ``step`` from the version at hand, or None at either end."""
@@ -2019,6 +2035,13 @@ def _build(
             decision=f"{song.bpm:g} BPM, {song.bars} bars, confidence {song.report.get('confidence')}",
             reason="; ".join(song.report.get("reasons", [])) or None,
         )
+    asked = list(replay["actions"]) if replay is not None else []
+    if asked:                                            # what the DJ orders of the song itself comes before its intro
+        fix = _module("song_repair")
+        for action in [a for a in asked if a in fix.COUNT]:
+            song = fix.move_count(song, fix.COUNT[action])
+        song.report["leave_steps"] = sum(fix.EXIT.get(a, 0) for a in asked)
+        asked = [a for a in asked if a not in fix.COUNT and a not in fix.EXIT]
     song.report.update(tag_hints(song_path, warnings))
     with _stage(trace, "song_drift") as line:
         drift = song_drift(song)
@@ -2059,8 +2082,8 @@ def _build(
     if intro is not None:
         rep["intro_choice"] = intro
     best, tried, loop = best_edit(song, trace, n_bars=n_bars, seed=seed, debug=debug_dir, intro=intro)
-    if replay is not None and replay["actions"]:
-        best, tried = _asked_versions(best, tried, loop, replay["actions"], song, trace, seed, debug_dir)
+    if asked:
+        best, tried = _asked_versions(best, tried, loop, asked, song, trace, seed, debug_dir)
     slim = [{k: t[k] for k in ("label", "score", "checks", "groove")} for t in tried]     # without their whole-song audio
     state = {"song": song, "best": best, "tried": slim, "loop": loop, "drift": drift, "seed": seed, "debug_dir": debug_dir,
              "number": number, "suffix": suffix, "rep": rep, "meta": None}
@@ -2207,7 +2230,7 @@ def _deliver(state: dict, rep: dict, song: Song, best: dict, tried: list, song_p
     approve.apply_trap(rep, out_dir, False)
     if (meta := state["meta"]) is not None:
         can = [a for a in rebuild.can(attempt) if a not in _module("decide").LEVEL]
-        meta.update(can=can, unmet=unmet, issues=issues)
+        meta.update(can=can, repairs=rebuild.repairs(attempt), unmet=unmet, issues=issues)
         try:
             _module("intro_listen").keep(work, meta, song, attempt, out)
         except Exception as exc:  # noqa: BLE001 - the file is built; only hearing it later needs a new build

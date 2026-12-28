@@ -10,7 +10,7 @@
    and out, and key come from the build, and the sheet says so. Each line has a value, a limit, how it was measured, and one of `ok`, `fault`, `unsure`,
    `not measured`. Only `ok` is a pass.
    **As another DJ program opens it** (`plain.py`, DJAI-662), lines read from the MP3 without our tempo map: the tempo tag against the tempo the low hits keep,
-   as drift from start to end; one straight grid from the first strong low hit, with the worst hit, decoded with and without the encoder's start delay
+   as drift from start to end; one straight grid from the first strong low hit, with every bar's pattern read against the song's own on it, decoded with and without the encoder's start delay
    (25 ms later, and the grid with it); that first hit against our beat 1; and, against the untouched song, every low drum
    hit after the intro (missing, weaker, doubled) and how much of the song each bar takes (a bar unlike its neighbours was skipped, repeated or squeezed).
 2. **The DJ** (`dj.py`) gets the sheet, the 155 pool entries on intros, analysis and finishing, and the repairs the builder can do on this song now. He answers in
@@ -21,8 +21,11 @@
    is written down as an open point, for the mix to avoid. Only a file without usable sound is left out. If the DJ does not answer, the measurements decide.
 4. **Needs** (`needs.py`): all his needs as one ranked list, counts only, no titles and no words.
 
-What he can order today: another passage, a cleaner voice-free passage, a straight shape, more beat, a clearer kick, more or less melody, a level
-step where a reading asks for it, or the song's own opening. Bars off the grid are mended by the build itself; there is no second way.
+What he can order: another passage, a longer loop, a cleaner voice-free passage, a straight shape, more beat, a clearer kick, more or less melody, a level step where a reading asks for
+it, a cut note ringing out over the join, a click closed, the whole count half a beat or one, two, three beats later (once, and only while a reading doubts the 1), the phrase line before or after
+as the way out, or the song's own opening (`song_repair.py`). Each has a test that it cures a fault made for it and changes nothing else. Bars off the grid are mended by the build itself.
+
+Sheets of songs already built: `python -m djai.lean.song_check BUILD_FOLDER --out SHEETS_FOLDER` (numbers only; the list of names stays beside the folder and must not be sent).
 
 ## The app today (read on main 422f9abc)
 
@@ -67,12 +70,13 @@ Built here with the real builder; beat 1 is known exactly, because the songs wer
 - **He was right about one:** the finished file of w07 is half a beat off (matched to its source by its sound: source beat 63.499 where 64 belongs). `bar_check` called
   all its bars right, because a count half a beat off is as steady. On s05 it was `beat_one` that was wrong, and on s02 it could not tell. The first strong low hit placed
   beat 1 rightly on all four. Four songs are no proof of that rule: a pickup or a bass note before the 1 will mislead it.
-- **Another program's grid:** worst hit 6 to 12 ms, drift 0 to 4 ms over the song, on all four. A tag wrong by 0.3 BPM showed as 270 to 480 ms of drift.
+- **Another program's grid:** every one of the 224 bars could be read, the worst 4 ms off, drift 0 to 4 ms over the song, on all four; two bars moved by 40 ms were named, and only those. A tag wrong by 0.3 BPM showed as 270 to 480 ms of drift.
 - **Kicks:** 768 compared, none reported missing, weaker or doubled. Then 52 kicks were spoiled on purpose in each of six ways: missing (26 dB down) 52 found, 7 dB weaker
   52, a second hit after 20 ms 43, after 35 ms 47, after 50 ms 52, after 80 ms 47. No bar was named that had not been spoiled.
-- **A fifth file, one of them made to sway** (its tempo pulled 4.4 % either way, more than most players do), built by the same engine: not clean. The plain grid found 22 of 223
-  hits more than 25 ms off, the worst 61 ms; the source comparison named bars 16 and 52 as taking more or less of the song than their neighbours, 3 weaker kicks and 2 with a second
-  hit. The build had flagged bar 54 and its own tempo grid. Not checked by ear, nor hit by hit.
+- **A fifth song made to sway** (its tempo pulled 4.4 % either way, more than most players do), built by the same engine: not clean. The build flagged bar 54 and its own
+  tempo grid; the source comparison named bars 16 and 52 as taking more or less of the song than their neighbours. No bar is more than 20 ms from the song's own pattern on a plain grid.
+- **Five real songs** (28 December, read by another session, numbers only) showed that the first form of the plain grid was wrong: it judged each hit by its distance from a beat and
+  charged hand drums played beside the beat, 20 to 70 % of the hits. It now compares whole bars. An earlier note of "22 hits up to 61 ms off" on the swaying song came from that form and is withdrawn.
 - **His second round, on sheets worded after his remarks:** still none "ready". One (c09) is held by the way out alone, two by beat 1 and the way out, and w07 he now takes for
   wrongly counted, which it is. No repair fitted, so all four end as "open points" and keep their intros. His most frequent blocking needs: a sure place to leave the song (4 of 4), a
   sure beat 1 (3 of 4). The songs were built without the section map, which is where a way out comes from; with it that need may shrink. Not tried.
