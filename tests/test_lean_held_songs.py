@@ -11,6 +11,8 @@ from djai.lean import groove_deck as gd
 from djai.lean.analyze import NO_VOCAL_ENTRY
 from djai.lean.grid import Grid
 from djai.lean.mix import plan
+from djai.lean.mix.deck import FADE
+from djai.lean.web.planning import track_spans
 from test_lean_groove_deck import CHORUSES, _edit, _song
 
 HOLD = {"status": "needs_words", "reason": "the words could not be read", "deliver": "hold",
@@ -44,6 +46,8 @@ def world(tmp_path, monkeypatch):
     """``verdicts[stem]``: what the build says (or raises). ``built``: the builds that ran."""
     song, verdicts, built, recs = _song(sections=CHORUSES), {}, [], {}
     monkeypatch.setattr(own_opening, "SAMPLE_RATE", RATE)
+    monkeypatch.setattr(own_opening, "estimate_beats", lambda path: (np.zeros(0), np.zeros(0)))     # no beat model here
+    monkeypatch.setattr(own_opening, "onset_beats", lambda mix, rate: np.zeros(0))
     real_load = cli.load
     monkeypatch.setattr(cli, "load", lambda path, rate=RATE: real_load(path, RATE))
     real_deck = own_opening.deck
@@ -271,3 +275,107 @@ def test_a_set_keeps_every_song_and_one_without_analysis_closes_it(world, monkey
     assert seen["profiles"] == ["b", "c"] and seen["mixed"] == ["b", "c", "a"]
     assert seen["start"] is None and seen["end"] == "b"
     assert [h["song"] for h in seen["held"]] == ["a", "b"]
+
+
+# ---------------------------------------------------------------- the same rule outside the groove mix (web: djedit)
+
+def test_no_plain_song_is_heard_past_two_minutes(world):
+    rec = _rec(world.tmp, "long", sings=12, bars=120)                      # four minutes, its chorus ends late
+    rec["chorus"]["occurrences"] = [{"end_bar": 60}, {"end_bar": 100}]
+    d = own_opening.deck(world.tmp / "long.wav", rec, "why")
+    heard = (d.bar_frames[d.exit_bar + 8] - d.bar_frames[0]) / RATE
+    assert heard <= 120 and (d.exit_bar - 8) % 4 == 0 and d.info["exit"]["policy"].startswith("cut to")
+    last = own_opening.deck(world.tmp / "long.wav", rec, "why", last=True)
+    assert len(last.mix) / RATE <= 120 and (last.bar_frames[-1] == len(last.mix)) and np.abs(last.mix[-20:]).max() < 0.01
+    assert ((len(last.bar_frames) - 1) - 8) % 4 == 0                       # it ends on a phrase
+
+
+@pytest.mark.parametrize("reading", ["model", "double", "onsets", "none"])
+def test_the_beat_is_read_from_the_mix_before_a_tempo_is_assumed(world, monkeypatch, reading):
+    _rec(world.tmp, "s")
+    beats = 0.5 * np.arange(192)
+    if reading == "model":
+        monkeypatch.setattr(own_opening, "estimate_beats", lambda path: (beats, beats[::4]))
+    if reading == "double":                                                # too few beats until counted in double time
+        monkeypatch.setattr(own_opening, "estimate_beats", lambda path: (np.arange(10) * 1.0, np.zeros(0)))
+    if reading == "onsets":
+        monkeypatch.setattr(own_opening, "estimate_beats", lambda path: (_ for _ in ()).throw(RuntimeError("no model")))
+        monkeypatch.setattr(own_opening, "onset_beats", lambda mix, rate: beats)
+    d = own_opening.deck(world.tmp / "s.wav", {"first_vocal_bar": 12}, "why")
+    assert d.info["no_grid"] == (reading == "none") and d.info["no_blend"]          # no parts in this record either
+    assert (own_opening.NO_GRID in d.info["own_opening"]) == (reading == "none")
+
+
+def _djedit(world, *names, **kw):
+    out = world.tmp / "out"
+    a = world.args(*names, out=out, overlap=8, ceiling=None, **kw)
+    a.style = "djedit"
+    return cli.render_songs(a), out
+
+
+def test_a_djedit_mix_plays_every_plain_song_and_fades_where_it_cannot_blend(world):
+    world.args("a", "b")
+    world.recs["b"] = IndexError("no grid")                                # no analysis: an assumed grid, never under a beat
+    rep, out = _djedit(world, "a", "b", plain={"a": "no chorus found", "b": "analysis failed (IndexError)"})
+    assert [t["name"] for t in rep["tracks"]] == ["a", "b"] and (out / "mix.mp3").is_file()
+    assert [h["song"] for h in rep["held_songs"]] == ["a", "b"] and world.built == []
+    assert [(c["technique"], c["overlap_bars"]) for c in rep["tempo_cuts"]] == [("fade", 0)]      # nothing overlaps
+
+
+def test_a_djedit_song_whose_edit_cannot_be_built_still_plays(world, monkeypatch):
+    monkeypatch.setattr(cli, "_edit_deck", lambda *a, **kw: (_ for _ in ()).throw(ValueError("needs a chorus")))
+    rep, _ = _djedit(world, "a", "b")
+    assert [t["name"] for t in rep["tracks"]] == ["a", "b"]
+    assert [h["reason"] for h in rep["held_songs"]] == ["its edit could not be built (ValueError)"] * 2
+
+
+@pytest.mark.parametrize("everywhere, faded", [(False, [True, False]), (True, [True, True])])
+def test_only_joins_that_touch_a_song_without_a_beat_are_faded(everywhere, faded):
+    decks = [SimpleNamespace(info={"no_blend": n}) for n in (True, False, False)]
+    shapes = cli._faded(None, decks, everywhere=everywhere)
+    assert [s is FADE for s in shapes] == faded and FADE.no_overlap
+
+
+def _heard_s(d, to):
+    return (to - round(d.info["silent_s"] * RATE)) / RATE
+
+
+@pytest.mark.parametrize("last", [False, True])
+def test_silence_in_front_does_not_count_against_the_two_minutes(world, last):
+    rec = _rec(world.tmp, "long", sings=0, bars=120)          # its voice starts at once: eight silent bars in front
+    rec["chorus"]["occurrences"] = [{"end_bar": 100}]
+    d = own_opening.deck(world.tmp / "long.wav", rec, "why", last=last)
+    assert d.info["silent_bars"] == 8 and d.info["silent_s"] == 16.0
+    end = d.bar_frames[-1] if last else d.bar_frames[d.exit_bar + 8]
+    assert 112 < _heard_s(d, end) <= 120                      # the two minutes are all the song's
+
+
+@pytest.mark.parametrize("words, end_s", [([], 126.0), ([(123.0, 127.0)], 118.0),
+                                          ([(113.0, 118.5), (119.0, 127.0)], 110.0),      # one line: a short breath
+                                          ([(0.0, 400.0)], 126.0)],                       # nowhere to cut: the latest
+                         ids=["no-words", "mid-line", "one-line-across-two", "sung-throughout"])
+def test_the_last_song_is_not_cut_inside_a_sung_line(world, words, end_s):
+    rec = _rec(world.tmp, "long", sings=11, bars=120)         # deck bar 0 is song bar 3 (6 s), phrases every 8 s
+    work = world.tmp / "work" / "long"
+    work.mkdir(parents=True)
+    (work / "asr.json").write_text(json.dumps({"words": [{"word": "x", "start": a, "end": b} for a, b in words]}))
+    d = own_opening.deck(world.tmp / "long.wav", rec, "why", last=True, work=work)
+    assert 6.0 + d.bar_frames[-1] / RATE == end_s
+
+
+@pytest.mark.parametrize("last", [False, True])
+def test_a_song_at_40_bpm_stays_inside_two_minutes(world, last):
+    _rec(world.tmp, "slow", bars=240)                         # eight minutes of audio
+    grid = Grid(beats=1.5 * np.arange(320), bar_beat_index=0, beats_per_bar=4, bpm=40.0, regular=True, drift_s=0.0,
+                duration=480.0).to_json()
+    rec = {"first_vocal_bar": 8, "grid": grid, "chorus": {"occurrences": [{"end_bar": 60}]}}
+    d = own_opening.deck(world.tmp / "slow.wav", rec, "why", last=last)
+    assert d.bpm == 40.0 and not d.info["no_grid"]
+    end = d.bar_frames[-1] if last else d.bar_frames[d.exit_bar + 8]
+    assert _heard_s(d, end) <= 120 and (len(d.bar_frames) - 1 if last else d.exit_bar) == (20 if last else 12)
+
+
+def test_the_track_limit_does_not_count_silence():
+    rows = [{"id": "a", "title": "a", "start_s": 0.0, "end_s": 100.0},
+            {"id": "b", "title": "b", "start_s": 90.0, "end_s": 222.0, "silent_s": 12.0}]
+    assert [t["span_s"] for t in track_spans(rows)] == [100.0, 120.0]
