@@ -54,3 +54,15 @@ def test_three_parts_add_up_and_measuring_is_apart(tmp_path, capsys):
     assert np.abs(x["drums"] + x["bass"] + x["melody"] + x["vocals"] - mix).max() < 1e-5
     assert "secret" not in (capsys.readouterr().out + (tmp_path / "out" / "batch.json").read_text()).lower()
     assert R.run(tmp_path, tmp_path / "out", [1], M.Separator(loader=loader))["skipped_existing"] == [1]
+
+
+def test_the_job_stops_by_itself_when_the_first_song_does_not_fit(tmp_path):
+    def too_big(name, settings, heads):
+        def run(chunks):
+            raise MemoryError()
+        return run
+    sf.write(str(tmp_path / "01.wav"), np.zeros((44100, 2), np.float32), 44100, subtype="FLOAT")
+    sha = hashlib.sha256((tmp_path / "01.wav").read_bytes()).hexdigest()
+    (tmp_path / R.INDEX).write_text(json.dumps({"files": [{"order": 1, "sha256": sha, "asset": {"name": "01.wav"}}]}))
+    rep = R.run(tmp_path, tmp_path / "out", [1, 2, 4], M.Separator(loader=too_big))
+    assert rep["stopped"] and rep["remaining"] == [2, 4] and len(rep["failed"]) == 1

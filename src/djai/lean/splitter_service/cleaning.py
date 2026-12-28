@@ -11,7 +11,7 @@ from collections.abc import Callable
 
 import numpy as np
 from scipy.ndimage import median_filter
-from scipy.signal import istft, resample_poly, stft
+from scipy.signal import butter, istft, resample_poly, sosfiltfilt, stft
 
 RATE = 44100
 CEILING_DBTP = -1.0
@@ -34,6 +34,8 @@ MELODY_CAP = 2.0                                             # a hit keeps at mo
 CAP_PERC = 0.5                                               # "percussiveness" at the middle of the hit step
 HIT_SOFT = 0.3                                               # clean_hits: width of the step from "held" to "hit"
 GATE_K = (1.1, 1.4)                                          # gated: cleaning off below, full above
+BEAT_WEIGHT = 4.0
+HIGHPASS_HZ, HELD_MEDIAN_FRAMES, BEAT_FLOOR = 200.0, 35, 1e-3    # high_passed: the owner's formula under trial
 BLOCK_S = 30.0                                               # a long song is shared one block at a time
 _MARGIN = (20 + N_FFT // HOP + 4) * HOP                        # all a kept sample can see
 
@@ -144,6 +146,26 @@ def clean_hits_gated(mix: np.ndarray, heads: dict, rate: int = RATE, block_s: fl
     cleaned = clean_hits_floor(mix, heads, rate, block_s)
     melody = (1 - weight) * plain["melody"] + weight * cleaned["melody"]
     return _parts(mix, heads[VOCAL_HEAD], melody.astype(np.float32))
+
+
+def high_passed(mix: np.ndarray, heads: dict, rate: int = RATE, block_s: float = BLOCK_S) -> dict:
+    """The formula the owner is trying by ear (28 December 2026), not final: the subtraction, high-passed at 200 Hz
+    (2nd order, forward and back), hits lowered where any beat head holds them, never below the held sound or the
+    pitched heads. So everything under about 200 Hz goes to beat_bass."""
+    sos = butter(2, HIGHPASS_HZ, "highpass", fs=rate, output="sos")
+
+    def melody(a: int, b: int) -> np.ndarray:
+        left = sosfiltfilt(sos, _left_over(mix, heads, a, b), axis=0).astype(np.float32)
+        z = _spec(left)
+        r = (np.abs(z) ** 2).sum(0).astype(np.float32)
+        em = _loudest(heads, PITCHED_HEADS, a, b, r.shape)
+        beat = BEAT_WEIGHT * _loudest(heads, BEAT_HEADS, a, b, r.shape)
+        share = np.where(beat <= BEAT_FLOOR * r, 0.0, beat / (beat + em + 1e-20))
+        amp = np.sqrt(r)
+        held = median_filter(amp, size=(1, HELD_MEDIAN_FRAMES), mode="nearest")
+        floor = np.minimum(1.0, np.maximum(held / (amp + 1e-20), np.sqrt(MELODY_CAP * em / (r + 1e-20))))
+        return _wave(z * (1 - share * (1 - floor)).astype(np.float32)[None], b - a)
+    return _parts(mix, heads[VOCAL_HEAD], _blockwise(len(mix), block_s, rate, melody))
 
 
 def true_peak(x: np.ndarray, step: int = 1 << 20) -> float:

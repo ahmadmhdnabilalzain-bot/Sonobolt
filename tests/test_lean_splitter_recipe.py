@@ -49,7 +49,7 @@ def kept_db(got, sound, other):
     return 20 * np.log10(abs(gain) + 1e-9)
 
 
-RECIPES = (C.subtracted, C.clean_hits, C.clean_hits_floor, C.clean_hits_gated)
+RECIPES = (C.subtracted, C.clean_hits, C.clean_hits_floor, C.clean_hits_gated, C.high_passed)
 
 
 @pytest.mark.parametrize("recipe", RECIPES)
@@ -121,3 +121,12 @@ def test_the_gate_leaves_subtraction_alone_when_the_head_is_right_and_cleans_whe
     right, quiet = heads(piano=chord(), drums=snare()), heads(piano=chord(), drums=0.4 * snare())
     assert np.array_equal(C.clean_hits_gated(mix, right)["melody"], C.subtracted(mix, right)["melody"])
     assert np.abs(C.clean_hits_gated(mix, quiet)["melody"] - C.clean_hits_floor(mix, quiet)["melody"]).max() < 1e-6
+
+
+def test_high_passed_sends_the_lows_to_the_beat_and_lowers_a_hit():
+    low, high = stereo(0.2 * np.sin(2 * np.pi * 60 * T)), stereo(0.2 * np.sin(2 * np.pi * 1000 * T))
+    got = C.high_passed(low + high, heads(piano=low + high))
+    assert kept_db(got["melody"], low, high) < -18 and kept_db(got["melody"], high, low) > -0.5
+    mix = chord() + snare()
+    h = heads(piano=chord(), drums=0.4 * snare(), hh=0.2 * snare())
+    assert kept_db(C.high_passed(mix, h)["melody"], snare(), chord()) < kept_db(C.subtracted(mix, h)["melody"], snare(), chord()) - 3

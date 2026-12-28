@@ -17,14 +17,23 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from djai.lean.audio_io import load  # noqa: E402
 from djai.lean.splitter_service import cleaning as C, model as M, pipeline as P  # noqa: E402
-from splitter_bench import song_file  # noqa: E402
+from splitter_bench import peak_gb, song_file  # noqa: E402
 
 INDEX = "intro-inputs.json"
 
 
+def out_of_memory(e: BaseException) -> bool:
+    """A card or machine that is too small: torch's own error, Python's, or stems_local's "one chunk does not fit"."""
+    while e is not None:
+        if isinstance(e, MemoryError) or type(e).__name__ == "OutOfMemoryError" or "does not fit" in str(e):
+            return True
+        e = e.__cause__ or e.__context__
+    return False
+
+
 def run(in_dir: Path, out: Path, songs: list, sep, deadline: float | None = None, seconds: float | None = None) -> dict:
     out.mkdir(parents=True, exist_ok=True)
-    rows, failed, remaining, skipped, longest = [], [], [], [], 300.0
+    rows, failed, remaining, skipped, longest, stopped = [], [], [], [], 300.0, None
     for order in songs:
         target = out / f"{order:02d}-song.zip"
         if target.exists():
@@ -34,6 +43,7 @@ def run(in_dir: Path, out: Path, songs: list, sep, deadline: float | None = None
             remaining.append(order)
             continue
         work, started = out / f"_{order:02d}", time.time()
+        peak_gb(reset=True)
         try:
             mix = load(song_file(in_dir, INDEX, order))
             if seconds:
@@ -51,15 +61,20 @@ def run(in_dir: Path, out: Path, songs: list, sep, deadline: float | None = None
             wall = time.time() - started
             longest = max(longest, 1.5 * wall) if longest != 300.0 else 1.5 * wall
             rows.append({"order": order, "seconds": round(len(mix) / 44100, 1), "wall_s": round(wall, 1),
-                         "gain_db": round(gain_db, 2), "residual_db": round(error, 1)})
+                         "gain_db": round(gain_db, 2), "residual_db": round(error, 1), "peak_card_gb": peak_gb()})
             print(json.dumps(rows[-1]), flush=True)
         except Exception as e:        # noqa: BLE001 -- the type only; one song must not lose the others
             failed.append({"order": order, "error": type(e).__name__})
+            if not rows and out_of_memory(e):      # it does not fit this card or machine: no later song would either
+                stopped = "the first song did not fit the memory"
+                remaining.extend(songs[songs.index(order) + 1:])
+                break
         finally:
             shutil.rmtree(work, ignore_errors=True)
             (out / "part.tmp").unlink(missing_ok=True)
     rep = {"recipe": sep.recipe.name, "songs_asked": songs, "done": [r["order"] for r in rows], "skipped_existing": skipped,
-           "remaining": remaining, "failed": failed, "per_song": rows}
+           "remaining": remaining, "failed": failed, "per_song": rows, "stopped": stopped,
+           "heads_recipe": len(sep.names)}
     (out / "batch.json").write_text(json.dumps(rep, indent=1), encoding="utf-8")
     return rep
 
