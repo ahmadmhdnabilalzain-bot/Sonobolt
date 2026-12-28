@@ -212,7 +212,7 @@ def test_a_loud_drop_after_the_window_does_not_hide_the_quiet_kicks_inside_it(tm
     for no, late in (("01", 0.0), ("02", 20.0)):
         _folder(tmp_path / no, no, late_ms=late)
     drums = np.load(tmp_path / "02" / "drums.npy")
-    drums[:4 * BAR] *= 0.01                                        # 40 dB quieter until the drop after the window
+    drums[:4 * BAR] *= 0.1          # 20 dB quieter until the drop after the window (at 40 dB it is leakage, not a kick)
     np.save(tmp_path / "02" / "drums.npy", drums)
     r = rehearse.rehearse(_score(), tmp_path, 5, 9)
     assert "median +20 ms" in r["kicks_join"], r["kicks_join"]
@@ -464,3 +464,54 @@ def test_two_decks_taking_turns_inside_a_beat_are_not_two_basses_at_once(songs):
     r = rehearse.rehearse(score, songs, 5, 7)
     assert not any(row["two_basses"] for row in r["beats"]), r["text"]
     assert all(row["two_basses"] for row in rehearse.rehearse(_score(), songs, 5, 7)["beats"])
+
+
+def _ticks(path, late_ms, level, bars=range(16), add=False):
+    """Kicks of ``level`` on every beat of those bars in a song folder's drums, instead of its own or with them."""
+    drums = np.load(path / "drums.npy").astype(np.float64)
+    hit = np.arange(int(0.2 * RATE)) / RATE
+    wave = (np.sin(2 * np.pi * 55 * hit) * np.exp(-hit / 0.05))[:, None]
+    for bar in bars:
+        i = bar * BAR
+        if not add:
+            drums[i:i + BAR] = 0.0
+        for beat in range(4):
+            j = i + beat * BEAT + int(late_ms * RATE / 1000)
+            drums[j:j + len(hit)] += level * wave
+    np.save(path / "drums.npy", drums.astype(np.float32))
+
+
+def test_leakage_in_a_drum_part_with_no_kick_is_no_kick(tmp_path):
+    for no in ("01", "02"):
+        _folder(tmp_path / no, no)
+    _ticks(tmp_path / "02", 30.0, 0.6 * 10 ** (-40 / 20), bars=range(8))     # 40 dB under its own kicks: not nothing, leak
+    r = rehearse.rehearse(_score(), tmp_path, 5, 9)
+    assert not r["decided"] and r["kick_gap"] is None, r["text"]
+    flam = next(f for f in r["findings"] if f["name"] == "flam")
+    assert not flam["judged"], flam
+    r = rehearse.rehearse(_score(), tmp_path, 11, 13)                         # where the song has its kicks they still count
+    assert all(x["kicks_apart_ms"] is None for x in r["beats"])               # (only song 02 plays here)
+
+
+def test_a_quiet_kick_that_is_one_still_counts_and_the_pairs_are_named(tmp_path):
+    for no in ("01", "02"):
+        _folder(tmp_path / no, no)
+    _ticks(tmp_path / "02", 30.0, 0.6 * 10 ** (-18 / 20), bars=range(8))     # a soft passage of a song with loud kicks
+    r = rehearse.rehearse(_score(), tmp_path, 5, 9)
+    assert r["kick_gap"]["median"] == pytest.approx(30, abs=4), r["text"]
+    assert len(r["decided"]) >= 12 and "(a " in r["decided"][0] and "b -17 dB)" in " ".join(r["decided"]), r["decided"]
+    assert "pairs that decided" in r["text"]
+    flam = next(f for f in r["findings"] if f["name"] == "flam")
+    assert flam["judged"] and not flam["passed"] and "+30 ms (a " in flam["why"] and "b -1" in flam["why"], flam
+
+
+def test_a_join_tried_again_does_not_read_the_songs_drum_patterns_again(songs, tmp_path, monkeypatch):
+    from djai.lean.booth import check_score
+
+    check_score._PATTERNS.clear()
+    read, real = [], check_score._read_pattern
+    monkeypatch.setattr(check_score, "_read_pattern", lambda *a: read.append(a[1:]) or real(*a))
+    one = rehearse.rehearse(_score(), songs, 5, 9, cache=tmp_path)
+    assert len(read) == 4                                                   # kick and snare of two decks
+    two = rehearse.rehearse(_score(), songs, 5, 9, cache=tmp_path)
+    assert len(read) == 4 and two["text"] == one["text"]
