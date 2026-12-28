@@ -151,3 +151,18 @@ def test_a_scratch_cued_just_ahead_of_its_sound_is_moved_onto_it_and_says_so():
     assert start["passed"] and any("moved 15 ms later" in d for d in early["differs"]), early
     assert not any("moved" in d for d in scratched(2)["differs"])
     assert not any("moved" in d for d in scratched(2 - 0.3 / 2)["differs"])             # a rest before the word is his
+
+
+def test_a_scratch_of_twenty_seconds_is_one_piece_and_reaches_the_record_it_asks_for():
+    song = _song()
+    moves = [{"at": 1, "beats": 30, "from_ms": 0, "to_ms": 9000, "shape": "hand"},          # far past 4 s of record
+             {"at": 31, "beats": 10, "from_ms": 9000, "to_ms": 8000, "shape": "hand"}]
+    score = {"bars": 12, "tempo": [[1, 120]], "plays": [], "scratches": [
+        {"at": 1, "song": "01", "part": "voice", "cue_bar": 1, "spec": {"beats": 40, "moves": moves, "fader": [[1, 41]]}}]}
+    refused, said = sc.check(score, {"01": song}, RATE)
+    assert not refused and not any("long" in x for x in said), (refused, said)
+    done = engine.render(score, {"01": song}, limit=False)
+    receipt = done.receipts[0]
+    assert receipt["refused"] is None and not any("long" in str(d) for d in receipt["differs"]), receipt
+    late = done.audio[int(17 * RATE):int(19 * RATE)]                                       # 20 s scratch: still sounding
+    assert np.abs(late).max() > 0.01 and _level(done.audio[2 * RATE:14 * RATE, 0], 300.0) > 0
