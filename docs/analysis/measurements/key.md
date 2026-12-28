@@ -146,3 +146,25 @@ Same method (`estimate_key` on the current code), GuitarSet and Freesound loops 
   more chroma summaries (five-fold on the tuning half: no gain; held-out within 1.5 points).
 - Still weak: the loops, where Essentia is far ahead on the held-out half but level on the tuning half. Nothing
   measured on the tuning half points to a fix. No full commercial songs with key labels were measured.
+
+## The 52 test songs: our key against other finders (28 December 2026)
+
+**Agreement, not accuracy**: nobody has labelled these songs. Ours = `setplan.estimate_key` on the stored bass and melody
+stems; Essentia 2.1b6 `KeyExtractor` (default and `edma` profiles) and Mixxx 2.4 (`qm-keydetector`) on the full mix.
+Measuring sticks only; nothing of theirs is in the engine. "Arabic" = 23 songs whose vocals Whisper hears as Arabic.
+
+| | all (52) | Arabic (23) | other (29) |
+|---|---|---|---|
+| ours = Essentia / Essentia `edma` / Mixxx | 34 / 34 / 28 | 14 / 15 / 11 | 20 / 19 / 17 |
+| `edma` and Mixxx agree; ours agrees with them | 30; 23 | 12; 9 | 18; 14 |
+| our margin high (0.6 up): differ where the two agree | 1 of 7 | 1 of 4 | 0 of 3 |
+| medium (0.2 to 0.6) | 1 of 13 | 0 of 3 | 1 of 10 |
+| low (under 0.2) | 5 of 10 | 2 of 5 | 3 of 5 |
+| we say the mode is not major or minor for sure | 16, 23, 33 | 33 | 16, 23 |
+
+- Sure and contradicted by both: song 34.
+- A low margin is where we disagree: the DJ should treat a low-margin key as "not sure".
+- The weights were learned from GuitarSet (CC BY 4.0), the Freesound Loop Dataset (CC0 and CC BY sounds) and AAM
+  (CC BY 4.0). None is pop, dance, hip-hop or Arabic. **No labelled real set of those kinds with a licence we may use is
+  known, so that the 90.5 % holds there is not shown.** OpenKeyScan was not run (its repository is outside this
+  session's access).
