@@ -73,6 +73,9 @@ near 129: the booth moves a song by 16 % at most.
    spin-back.
 6. **Songs that fit.** The mix stays at one tempo. Sixteen of our songs must stand within 16 % of one tempo, or change by half or double.
 
+The lengths in this table are read from spectrograms. The program reads the zig-zags at 1:34 and 3:27 as 1.5 and 1.4 seconds, not 3.6 and 3.7, and
+finds no scratch at 1:01 and 4:06: the lengths are unsure until the recording is measured again.
+
 Two of the four clear scratches there are longer than the owner's limit of 1.5 to 2 seconds. For the showcase the coordinator reads his bar
 so that a scratch may be as long as the ones there, up to 3.7 seconds, where it is earned. In customers' mixes the 2 seconds stand.
 

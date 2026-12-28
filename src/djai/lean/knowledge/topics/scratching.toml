@@ -219,7 +219,7 @@ because = "Measured routine passages last about 0.4 to 2.7 s (median 1.2 s, docs
 listen_for = "The next section's downbeat should sound expected. Count bars: the ending must not spill past it."
 basis = "judgement"
 source = "docs/SCRATCH-KNOWLEDGE.md"
-limit = "At a join only the last 1.5 to 2 seconds are wanted, ending just before the 1 (DJAI-287)."
+limit = "At a join in a customer's mix only the last 1.5 to 2 seconds are wanted, ending just before the 1 (DJAI-287); the showcase as in scratching.short-build-into-the-one."
 own = "The plans for 1, 2 and 4 bars."
 
 [[entry]]
@@ -296,13 +296,13 @@ stages = ["mix", "scratch"]
 symptoms = ["abrupt_change", "voice_sudden", "key_clash", "bass_clash", "switch_timing"]
 when = "A join needs a lead-in: tempo or mood changes, or the incoming hook should be announced."
 unless = "The outgoing song is mid-line or the join already works as a plain blend."
-do = "Keep it short and near the change, over drums, with a short sound such as a hook of the incoming song; leave a little space before the new downbeat or voice. How short: a guide says one or two beats; four scratches measured in a professional hip hop mix last 2 to 6 beats, 1.3 to 3.7 seconds."
+do = "Keep it short and near the change, over drums, with a short sound such as a hook of the incoming song; leave a little space before the new downbeat or voice. How short: a guide says one or two beats; four scratches measured in a professional hip hop mix last 2 to 6 beats, 1.3 to 3.7 seconds (a program reads the long ones at about 1.5 s: unsure)."
 because = "A short figure points at what comes next."
 listen_for = "The new song should arrive as the answer. If attention stays on the scratch, shorten it."
 basis = "vendor"
 source = "https://dj.studio/blog/dj-scratching-for-beginners and docs/research/scratching/reference/ANALYSIS.md"
-limit = "Never more than the last 1.5 to 2 seconds, with a sound of the coming song (DJAI-287, DJAI-294), in every customer mix. Two of the four measured scratches are longer: only the showcase may go that far, up to 3.7 seconds, where it is earned (DJAI-556, DJAI-557)."
-own = "The reason. The measured lengths are read from spectrograms of one mix; nobody listened (see expected.reference-scratch-place)."
+limit = "Never more than the last 1.5 to 2 seconds, with a sound of the coming song (DJAI-287, DJAI-294), in every customer mix. Two of the four measured scratches are longer: only the showcase may go that far, up to 3.7 seconds, where it is earned: our reading of his bar (DJAI-634), not a sentence of his."
+own = "The reason, and the showcase allowance. The measured lengths are read from spectrograms of one mix; nobody listened (see expected.reference-scratch-place)."
 
 [[entry]]
 id = "scratching.fader-curve"
@@ -340,7 +340,7 @@ listen_for = "Would you believe a hand did it? Does it stop before you want it t
 basis = "owner"
 source = "DJAI-286, DJAI-287, DJAI-253 and DJAI-555"
 cases = ["Better, but refused as too long: a passage of several bars."]
-own = "The exception for a solo. The one for the showcase follows from the reference mix the owner set as the bar on 28 December 2026."
+own = "The exception for a solo, and the showcase allowance: our reading of the reference mix, not a sentence of his."
 
 [[entry]]
 id = "scratching.sound-from-the-next-song"
