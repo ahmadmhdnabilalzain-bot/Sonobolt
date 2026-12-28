@@ -1,10 +1,11 @@
 """Repairs of a built song that the DJ can order after his check of the finished file (DJAI-660).
 
-Four kinds, each a plain function on the engine's own shapes, none of which decides anything:
+Five kinds, each a plain function on the engine's own shapes, none of which decides anything:
 
 * the count: ``move_count`` puts beat 1 half a beat or one, two, three beats later. Not a sample of the song changes; only where bars are counted from.
 * the loop: ``longer_loops`` picks, among the passages the loop stage ranked, those repeated less often than the present one.
 * the join: ``ring_over`` lets a held note die away over the start of the repeat that cut it off; ``declick`` closes a lone spike.
+* the level of single bars: ``even_bars``.
 * the way out: ``ways_out`` lists the phrase lines on which no sung sound is under way.
 
 ``DOES`` is what he is offered; ``can`` says which of it leads somewhere on this song. ``groove_build`` builds what is asked (``replay``).
@@ -24,16 +25,19 @@ from .groove_types import BEATS, Groove, Song
 COUNT = {"count_half_later": 0.5, "count_1_later": 1.0, "count_2_later": 2.0, "count_3_later": 3.0}
 EXIT = {"leave_earlier": -1, "leave_later": 1}
 DOES = {
-    "count_half_later": "count the song from half a beat later: file start, every bar line and the entry move, the music is not touched",
-    "count_1_later": "count the song from one beat later: file start, every bar line and the entry move, the music is not touched",
-    "count_2_later": "count the song from two beats later: file start, every bar line and the entry move, the music is not touched",
-    "count_3_later": "count the song from three beats later (one beat earlier): file start, every bar line and the entry move, the music is not touched",
+    "count_half_later": "count the song from half a beat later: every bar line and the entry move, and the 8 bars of intro are made anew in front of the new entry; the song itself is not touched",
+    "count_1_later": "count the song from one beat later: every bar line and the entry move, and the 8 bars of intro are made anew in front of the new entry; the song itself is not touched",
+    "count_2_later": "count the song from two beats later: every bar line and the entry move, and the 8 bars of intro are made anew in front of the new entry; the song itself is not touched",
+    "count_3_later": "count the song from three beats later (one beat earlier): every bar line and the entry move, and the 8 bars of intro are made anew in front of the new entry; the song itself is not touched",
     "longer_loop": "build the intro from a passage that is repeated less often (a longer loop)",
     "ring_over": "let a held note that the loop's repeat cuts off die away over the repeat",
     "declick": "close a click in the intro",
+    "even_bars": "bring the intro bars that are clearly louder or softer than the others to their level, bar by bar",
     "leave_earlier": "hand over at the phrase line before, where no sung sound is under way",
     "leave_later": "hand over at the next phrase line where no sung sound is under way"}
 RING_BEATS, RING_DB = 1.5, -30.0       # a cut note rings on this long and falls by this much
+EVEN_FROM_DB, EVEN_MOST_DB = 1.0, 6.0  # a bar this far from the usual one is turned, by this much at most
+EVEN_RAMP_S = 0.03                     # before the bar line, so that a hit on the 1 has its new level
 PATCH_S = 0.0015                       # either side of a click
 VOICE_UNDER_DB = 25.0                  # under the usual level of the singing: silence, or the separator's spill
 LINE_CLEAR_S = 0.06                    # a word that ends this shortly before a bar line, or later, runs over it
@@ -148,6 +152,27 @@ def declick(groove: Groove, rate: int) -> Groove | None:
         return None
     rest = groove.layers.get("other", np.zeros_like(audio)) + (audio - groove.audio)
     return replace(groove, audio=audio, layers={**groove.layers, "other": rest}, report={**groove.report, "declicked_s": places})
+
+
+def even_bars(groove: Groove, rate: int, bar: float) -> Groove | None:
+    """``groove`` with every bar that stands out by ``EVEN_FROM_DB`` or more turned to the level of the usual bar; None when none does. The last bar is left as it is: its
+    lead into the song is made on purpose."""
+    edges = [int(round(k * bar)) for k in range(groove.n_bars + 1)]
+    power = [float(np.mean(np.square(groove.audio[a:b], dtype=np.float64))) for a, b in zip(edges, edges[1:])]
+    level = 10 * np.log10(np.array(power) + 1e-12)
+    away = level - np.median(level[:-1])
+    turn = np.where((np.abs(away) >= EVEN_FROM_DB) & (level > -60), np.clip(-away, -EVEN_MOST_DB, EVEN_MOST_DB), 0.0)
+    turn[-1] = 0.0
+    if not turn.any():
+        return None
+    ramp = int(EVEN_RAMP_S * rate)
+    points, values = [0], [turn[0]]
+    for k in range(1, groove.n_bars):
+        points += [edges[k] - ramp, edges[k]]
+        values += [turn[k - 1], turn[k]]
+    gain = (10 ** (np.interp(np.arange(len(groove.audio)), points, values) / 20)).astype(np.float32)[:, None]
+    return replace(groove, audio=groove.audio * gain, layers={k: v * gain for k, v in groove.layers.items()},
+                   report={**groove.report, "evened_db": [round(float(x), 1) for x in turn]})
 
 
 # --------------------------------------------------------------------------- the way out

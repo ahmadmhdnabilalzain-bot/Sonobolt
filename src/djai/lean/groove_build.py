@@ -1515,16 +1515,17 @@ class Rebuilder:
         if action == "longer_loop":
             make = self._window(_module("song_repair").longer_loops(ranked, groove))
             return None if make is None else (make, shape, level)
-        if action in ("ring_over", "declick"):
+        if action in ("ring_over", "declick", "even_bars"):
             fix = _module("song_repair")
-            mended = fix.ring_over(self.song, groove) if action == "ring_over" else fix.declick(groove, self.song.rate)
+            mended = (fix.ring_over(self.song, groove) if action == "ring_over" else fix.declick(groove, self.song.rate) if action == "declick"
+                      else fix.even_bars(groove, self.song.rate, self.song.bar))
             return None if mended is None else (lambda: mended, shape, level, *kept)
         return None
 
     def repairs(self, current: dict) -> list[str]:
         """Which of ``song_repair``'s ways to change the intro lead somewhere on ``current``. Asking uses no window up."""
         used, found = set(self.windows), []
-        for action in ("longer_loop", "ring_over", "declick"):
+        for action in ("longer_loop", "ring_over", "declick", "even_bars"):
             if self.plan(action, current) is not None:
                 found.append(action)
             self.windows = set(used)

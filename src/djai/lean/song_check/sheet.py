@@ -30,6 +30,7 @@ INTRO_BARS = 8
 PART = {"verses": "verse", "choruses": "chorus"}
 PHRASE = 4
 COUNTED, RIVAL_COUNT = (68, 140), 0.8      # BPM a song is usually counted at; a rival count repeats nearly as well
+MIN_LINES, ON_BEAT = 8, 0.2         # sung lines needed to say anything of the beat; beats either way that count as on it
 MOST_BARS = 2 / 3                   # confirmed bars from which "steady" is said of the song
 ON_FILE, BY_BUILD = "on the finished MP3", "by the build, not on the finished file"
 # The build's checks: (heading, what it says in plain words)
@@ -80,7 +81,7 @@ class Sheet:
 
 Track = Callable[[str], tuple]
 # What a line that passes still cannot see: he asked for it, so that three passes are not one mistake counted three times
-BLIND = {"one_tempo": "one bar that is off, for it reads many together, and a count half a beat off", "bars_on": "a song shifted as a whole", "grid_offset": "which hit is the 1", "beat_one": "a strong off-beat looks like a shifted beat",
+BLIND = {"lines_on_beat": "a singer who starts late or early on purpose", "one_tempo": "one bar that is off, for it reads many together, and a count half a beat off", "bars_on": "a song shifted as a whole", "grid_offset": "which hit is the 1", "beat_one": "a strong off-beat looks like a shifted beat",
          "song_beat_one": "half a beat", "first_beat": "whether that hit is the 1", "switch_on_bar": "a 1 that is wrong in intro and song alike", "intro_vocal": "it was read on the separated voice, before the finish",
          "clicks": "a click under a drum hit", "kicks": "the intro, and the tone of a kick", "intro_crop": "it only suspects: an even fade looks the same", "mix_out": "an instrument in the middle of its line",
          "loudness": "how it sounds", "count": "which count the singer and the dancers feel", "tempo_tag": "a bar in the middle that is off", "plain_grid": "a song that lags as a whole", "source_bars": "a skip in a bar that repeats the one before"}
@@ -246,8 +247,16 @@ def _sung(report: dict, walk: tuple, exit_s: float | None) -> list[Line]:
                 lines.append(Line(head, f"sung_{name}_{part['number']}", OK if part["certainty"] == "sure" else UNSURE,
                                   f"{PART[name]} {part['number']} is sung from bar {first:.1f} to bar {last:.1f}, {part['certainty']}", how))
     placed = [(a, z, row["certainty"]) for row in found["lines"] if (a := bar(row["start_s"])) is not None and (z := bar(row["end_s"] - 0.02)) is not None]
-    lines.append(Line(head, "sung_lines", OK if placed else MISSING, f"{len(placed)} of {len(found['lines'])} sung lines are in the song part, bar where each starts and ends: "
+    away = len(found["lines"]) - len(placed)
+    lines.append(Line(head, "sung_lines", OK if placed else MISSING, f"{len(placed)} of {len(found['lines'])} sung lines are in the song part"
+                      + (f" ({away} lie before the entry, or in bars with no match)" if away else "") + ", bar where each starts and ends: "
                       + ", ".join(f"{a:.1f} to {z:.1f}{'' if sure == 'sure' else ' (' + sure + ')'}" for a, z, sure in placed), how, len(placed), None))
+    if len(placed) >= MIN_LINES:
+        beats = [(a - 1) * BEATS for a, *_ in placed]
+        on = sum(abs(b - round(b)) <= ON_BEAT for b in beats) / len(beats)
+        half = sum(abs(b - np.floor(b) - 0.5) <= ON_BEAT for b in beats) / len(beats)
+        lines.append(Line("every bar", "lines_on_beat", OK if on >= MOST_BARS and on > 2 * half else UNSURE, f"{100 * on:.0f} % of the sung lines start on one of our beats, {100 * half:.0f} % half a "
+                          "beat beside one", how, round(on, 2), round(MOST_BARS, 2)))
     if exit_s is not None:
         at = (exit_s - beat1) / bar_s + 1
         over = [(a, z) for a, z, _ in placed if a < at - 0.05 and z > at + 0.02]
@@ -339,11 +348,14 @@ def _one_run(line: Line, segments: list) -> Line:
     """A cut note is looked for where a loop repeats. An intro played in one run has no such place, whatever the sound at its fifth bar is like."""
     if line.name != "intro_crop" or line.state != UNSURE or len(song_repair.runs(segments or [])) != 1:
         return line
-    return replace(line, state=OK, says="the intro is eight bars of the song in one run: nothing repeats, so no note can be cut at a repeat", bars=())
+    return replace(line, state=OK, says="the intro is eight bars of the song in one run: nothing repeats, so no note can be cut at a repeat", value=None, limit=None, bars=())
 
 
 def _in_file_bars(line: Line, entry_bar: int) -> Line:
     """The build tells the first lyric line by the bars and seconds of the song; here by the bars of the file, as every other line."""
+    if line.name == "instrumental_start" and line.value is not None and line.state == OK:
+        return replace(line, says=f"where the singing starts: {line.value:g} bars into the file" + (f", a pickup of {(INTRO_BARS - line.value) * BEATS:.1f} beats before the entry"
+                                                                                                    if line.value < INTRO_BARS else ""))
     if line.name != "lyric_before_entry" or line.value is None:
         return line
     at, limit = line.value + INTRO_BARS - entry_bar + 1, INTRO_BARS + 1
@@ -367,6 +379,9 @@ def _weighed(lines: list[Line]) -> list[Line]:
     settled = all(by[n].state == OK for n in ("first_beat", "song_beat_one") if n in by) and not (one and by["beat_one"].state == FAULT)
     if "mix_in" in by and one and not settled:
         by["mix_in"] = replace(by["mix_in"], state=UNSURE, says=by["mix_in"].says + "; beat 1 is not proven, so neither is this")
+        for name in ("mix_out", "mix_out_part"):
+            if name in by and by[name].state == OK:
+                by[name] = replace(by[name], state=UNSURE, says=by[name].says + "; beat 1 is not proven, so neither is the bar")
     return [by[x.name] for x in lines]
 
 

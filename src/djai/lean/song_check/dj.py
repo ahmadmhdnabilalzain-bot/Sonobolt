@@ -91,6 +91,8 @@ def against_approval(sheet: sheets.Sheet) -> list[str]:
     for name in ("song_beat_one", "first_beat"):
         if name not in by or by[name].state in (sheets.UNSURE, sheets.MISSING):
             found.append(f"beat 1 is not settled ({name})")
+    if not any(n in by and by[n].state == sheets.OK for n in ("beat_one", "lines_on_beat")):
+        found.append("a count half a beat off is not ruled out (beat_one, lines_on_beat)")
     if not any(n in by and by[n].state == sheets.OK for n in ("switch_timing", "grid_switch")):
         found.append("the timing of the entry was not read (switch_timing, grid_switch)")
     return found

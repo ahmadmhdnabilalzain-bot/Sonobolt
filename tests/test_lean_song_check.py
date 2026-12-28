@@ -255,6 +255,14 @@ def test_the_tempo_tag_is_exact(bpm, text):
     assert groove_export.tempo_text(bpm) == text
 
 
+@pytest.mark.parametrize("late, state", [(0.0, sheets.OK), (0.25, sheets.UNSURE)])
+def test_the_sung_lines_say_whether_the_count_is_half_a_beat_off(monkeypatch, late, state):
+    walk = tuple((16.0 + 2.0 * k, 10.0 + 2.0 * k, 2.0, 1.0) for k in range(12))
+    rows = [{"start_s": 10.0 + late + 2.0 * k, "end_s": 11.5 + 2.0 * k, "certainty": "sure", "text": "x"} for k in range(10)]
+    monkeypatch.setattr(sheets.sung, "lines_and_bars", lambda folder: {"lines": rows, "verses": [], "choruses": []})
+    assert _named(sheets._sung({"origin": {"structure": "x"}, "beat1_s": 0.0, "bar_s": 2.0}, walk, None))["lines_on_beat"].state == state
+
+
 def test_sung_lines_are_told_in_bars_of_the_file_without_a_word(monkeypatch):
     walk = tuple((16.0 + 2.0 * k, 10.0 + 2.5 * k, 2.5, 1.0) for k in range(8))      # the source is slower: 2.5 s a bar
     rows = [{"start_s": 10.0, "end_s": 14.0, "certainty": "sure", "text": "secret words"}, {"start_s": 15.0, "end_s": 21.25, "certainty": "likely", "text": "secret too"},
@@ -362,13 +370,13 @@ def test_a_repair_that_makes_it_worse_is_not_kept_nor_offered_again():
     assert got["file"] == "f" and "worse" in asked[1] and "- level_up" not in asked[1]
 
 
-SETTLED = [sheets.Line("every bar", n, sheets.OK, "", "x") for n in ("song_beat_one", "first_beat", "grid_switch")]
+SETTLED = [sheets.Line("every bar", n, sheets.OK, "", "x") for n in ("song_beat_one", "first_beat", "grid_switch", "beat_one")]
 
 
 def test_approved_is_more_than_usable():
     clean, yes = _sheet(*SETTLED), _said(ready_to_mix=True, approved=True, faults=[], repair="none", repair_why="")
     assert dj.against_approval(clean) == [] and dj.checked(yes, clean, OFFERS).approved
-    for lines, why in (([*SETTLED, LINE], "intro_bass is a fault"), (SETTLED[1:], "beat 1 is not settled"), (SETTLED[:2], "timing of the entry")):
+    for lines, why in (([*SETTLED, LINE], "intro_bass is a fault"), (SETTLED[1:], "beat 1 is not settled"), (SETTLED[:2] + SETTLED[3:], "timing of the entry"), (SETTLED[:3], "half a beat off is not ruled out")):
         with pytest.raises(ValueError, match=why):
             dj.checked(yes, _sheet(*lines), OFFERS)
     assert "nothing on the sheet" in dj.question(clean, OFFERS) and "intro_bass is a fault" in dj.question(_sheet(*SETTLED, LINE), OFFERS)
@@ -448,6 +456,8 @@ def test_only_what_the_builder_can_do_is_offered(tmp_path):
     assert list(builder.offers({**sure, "can": ["add_beat", "fly"], "checks": [low, start]}, [])) == ["add_beat", "level_up", "own_opening"]
     assert list(builder.offers({**sure, "can": ["ring_over"], "checks": [{**low, "judged": False}, start]}, [])) == ["ring_over", "own_opening"]
     click = {"name": "clicks", "judged": True, "passed": False, "advisory": False, "value": 40.0}
+    uneven = {**click, "name": "intro_steady", "value": 3.2}
+    assert "even_bars" in builder.offers({**sure, "can": ["even_bars"], "checks": [start, uneven]}, []) and "even_bars" not in builder.offers({**sure, "can": ["even_bars"], "checks": [start]}, [])
     assert "declick" not in builder.offers({**sure, "can": ["declick"], "checks": [start]}, []) and "declick" in builder.offers({**sure, "can": ["declick"], "checks": [start, click]}, [])
 
 

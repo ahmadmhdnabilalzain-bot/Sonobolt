@@ -103,6 +103,21 @@ def test_a_click_is_closed_and_the_rest_is_untouched():
     assert changed.min() >= at - 100 and changed.max() <= at + 100
 
 
+def test_a_bar_that_is_too_soft_is_brought_to_the_others_and_only_that_one():
+    song = _song(pad=[(0, 40, 440)])
+    groove = _groove(song, [(0, 8, "mix")])
+    assert fix.even_bars(groove, RATE, song.bar) is None
+    soft = {k: v.copy() for k, v in groove.layers.items()}
+    for x in soft.values():
+        x[:BAR] *= 10 ** (-3.2 / 20)
+        x[7 * BAR:] *= 1.5                                                # the last bar may stand out: it leads in
+    bad = Groove(**{**groove.__dict__, "layers": soft, "audio": sum(soft.values())})
+    done = fix.even_bars(bad, RATE, song.bar)
+    assert done.report["evened_db"][0] == pytest.approx(3.2, abs=0.15) and not any(done.report["evened_db"][1:])
+    assert np.allclose(done.audio[:BAR - RATE // 20], groove.audio[:BAR - RATE // 20], atol=0.01) and np.array_equal(done.audio[BAR:], bad.audio[BAR:])
+    assert np.allclose(sum(done.layers.values()), done.audio, atol=1e-5)
+
+
 # --------------------------------------------------------------------------- the way out
 def test_a_way_out_is_a_phrase_line_nobody_sings_over():
     rate, bar = 8000, 2.0
