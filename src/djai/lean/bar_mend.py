@@ -25,6 +25,7 @@ ROUNDS = 3
 TRACKER_NEAR_MS = 60.0                   # a tracker this close to the patterns' distance confirms a far move
 REPEATS_AT_LEAST = 0.8                   # ``pulse`` score of a finished file at its own tempo: lower, the grid is wrong
 USUAL_BPM = (70.0, 180.0)                # a pulse outside this is counted double or half
+LOST_BARS = 2                            # more bars off than this beyond the followed map: the line is not where the song is
 DRIFT_MS, DRIFT_GAIN_MS = 10.0, 3.0      # the kicks against a plain grid: more is said; a map must gain this to win on it
 PROVEN_SHARE = 0.95                      # of a song's bars confirmed, with none off or disputed, to call its grid proven
 BRIDGE_BARS, BRIDGE_BEATS = 2, 0.1      # unjudged bars between two off bars this close in distance are moved with them
@@ -195,11 +196,7 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
     if not heard["used"] and heard["steady"] and heard["score"] >= pulse.CLEAR and tracked:
         bpm = min((heard["bpm"] * f for f in (0.5, 1.0, 2.0)), key=lambda t: abs(t / tracked - 1))
         line = made(*pulse.grid(stems["drums"], rate, bpm, stems.get("bass")), True)
-        # the pattern readings cannot see a slow drift, a plain grid can: the line wins where it holds the kicks
-        # clearly closer and leaves no more bars off
-        drift = {name: _drift(built) for name, built in (("followed", song), ("line", line))}
-        steadier = drift["line"] + DRIFT_GAIN_MS < drift["followed"] and _standing(line)[0] <= _standing(song)[0]
-        if steadier or (_standing(line) < _standing(song) and drift["line"] <= drift["followed"] + DRIFT_GAIN_MS):
+        if _plainer(line, song):
             song, heard["map"] = line, "line"
     if _drift(song) > DRIFT_MS:     # a wandering player: from the straight line, which no other step bends
         if line is None and tracked:
@@ -236,6 +233,20 @@ def _standing(song: Song) -> tuple[int, int]:
     """Lower is better: bars off, then bars not confirmed."""
     found = song.report["bar_check"]
     return len(found["off"]), len(found["disputed"]) + len(found["not_judged"])
+
+
+def _plainer(line: Song, followed: Song) -> bool:
+    """Whether a steady song is better on the straight line. A DJ program lays a plain grid, and the pattern readings
+    cannot see a slow drift: the smaller kick drift decides first, then the bars off, then the bars not confirmed. A line
+    that loses the place (``LOST_BARS`` more bars off) never wins."""
+    off, unsure = _standing(line)
+    base_off, base_unsure = _standing(followed)
+    if off > base_off + LOST_BARS:
+        return False
+    drift, base = _drift(line), _drift(followed)
+    if abs(drift - base) > DRIFT_GAIN_MS:
+        return drift < base
+    return (off, unsure) < (base_off, base_unsure)
 
 
 def quantised(song: Song, build: Callable[[tuple[Nudge, ...]], Song], check: Callable[[Song], list[dict]],
