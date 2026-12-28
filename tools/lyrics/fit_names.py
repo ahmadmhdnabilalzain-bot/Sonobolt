@@ -19,15 +19,16 @@ from djai.lean.structure import naming
 PENALTY = 4.0
 
 
-def rows(song: dict) -> tuple[np.ndarray, list, list]:
+def rows(song: dict, returns: bool = False) -> tuple[np.ndarray, list, list]:
     parts = [naming.Heard(tuple(k), a, b, lv, v) for k, a, b, lv, v in song["parts"]]
-    return naming.features(parts), song["labels"], song["weight"]
+    x = naming.features(parts)
+    return np.hstack([x, naming.spread(parts)]) if returns else x, song["labels"], song["weight"]
 
 
-def fit(songs: list[dict]) -> dict:
+def fit(songs: list[dict], returns: bool = False) -> dict:
     x, y, w = [], [], []
     for song in songs:
-        feats, labellings, seconds = rows(song)
+        feats, labellings, seconds = rows(song, returns)
         for names in labellings:
             for row, name, s in zip(feats, names, seconds):
                 if name in naming.KINDS:
@@ -42,13 +43,14 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("data", type=Path)
     ap.add_argument("--write", action="store_true", help="fit on every song and write the weights")
+    ap.add_argument("--returns", action="store_true", help="the weights behind DJAI_LYRICS_NAMES=return")
     a = ap.parse_args(argv)
     data = json.loads(a.data.read_text(encoding="utf-8"))
     right = total = sure_n = sure_wrong = 0.0
     for held in data:
-        weights = fit([v for k, v in data.items() if k != held])
+        weights = fit([v for k, v in data.items() if k != held], a.returns)
         parts = [naming.Heard(tuple(k), s, e, lv, v) for k, s, e, lv, v in data[held]["parts"]]
-        for i, row in enumerate(naming.chances(parts, weights)):
+        for i, row in enumerate(naming.chances(parts, weights, returns=a.returns)):
             name, chance, seconds = naming.KINDS[int(row.argmax())], float(row.max()), data[held]["weight"][i]
             for labels in data[held]["labels"]:
                 if labels[i]:
@@ -60,7 +62,8 @@ def main(argv: list[str] | None = None) -> int:
     print(f"songs {len(data)}: names right (share of time, left out) {right / total:.3f}; "
           f"parts at chance >= {naming.SURE}: {int(sure_n)}, wrong {sure_wrong / max(sure_n, 1):.3f}")
     if a.write:
-        naming.WEIGHTS_FILE.write_text(json.dumps(fit(list(data.values()))), encoding="utf-8")
+        out = naming.RETURN_WEIGHTS_FILE if a.returns else naming.WEIGHTS_FILE
+        out.write_text(json.dumps(fit(list(data.values()), a.returns)), encoding="utf-8")
     return 0
 
 

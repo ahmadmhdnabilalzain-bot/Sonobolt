@@ -24,7 +24,7 @@ from .. import SAMPLE_RATE
 from . import dj_names
 from .acoustic import LANGUAGE_MODELS, RATE, fetch_all, fetch_language
 from .borders import finder, from_music
-from .folder import VERSION, analyse, bar_levels, language_of_text, models, text_of
+from .folder import VERSION, analyse, bar_levels, language_of_text, models, release, text_of
 from .parts import Grid
 
 SPEECH_MODEL = "large-v3-turbo"
@@ -50,15 +50,13 @@ def shape(record: dict) -> dict:
 
 
 def _speech():
-    """(language of a voice, its words): faster-whisper, loaded when first needed."""
-    loaded: list = []
-
+    """(language of a voice, its words): faster-whisper, loaded when needed and freed after (memory)."""
     def language(voice: np.ndarray) -> str:
         from ..lyrics import detect_language, load_model
 
-        if not loaded:
-            loaded.append(load_model(SPEECH_MODEL))
-        return detect_language(loaded[0], voice)
+        found = detect_language(load_model(SPEECH_MODEL), voice)
+        release()
+        return found
 
     def words(voice: np.ndarray) -> list[dict]:
         import tempfile
@@ -80,6 +78,7 @@ def split_parts(mix: np.ndarray, separator=None) -> dict[str, np.ndarray]:
     from ..splitter_service import model, pipeline      # deferred: loads torch
 
     parts = pipeline.four_files(pipeline.split_span(separator or model.Separator(), mix, measuring=True))
+    release()                                    # the splitter is the largest model: gone before the next one
     return {"drums": parts["drums"], "bass": parts["bass"], "other": parts["melody"], "vocals": parts["vocals"]}
 
 
