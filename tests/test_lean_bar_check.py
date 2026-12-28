@@ -109,6 +109,19 @@ def test_a_remake_with_fewer_bars_off_but_further_off_is_refused():
     assert bar_mend._better([verdict(1), verdict(2, 40.0), verdict(3)], before)
 
 
+@pytest.mark.parametrize("states, word", [
+    (["ok"] * 20, "proven"),
+    (["ok"] * 19 + ["not judged"], "proven"),
+    (["ok"] * 18 + ["not judged"] * 2, "not proven"),
+    (["ok"] * 39 + ["disputed"], "not proven"),
+    (["ok"] * 39 + ["off"], "off"),
+    (["not judged"] * 8, "not proven"),
+])
+def test_a_song_is_proven_only_with_nearly_every_bar_confirmed(states, word):
+    seen = [{"bar": i + 1, "state": state, "off_ms": 0.0} for i, state in enumerate(states)]
+    assert bar_mend.summary(seen, 0)["verdict"] == word
+
+
 def test_bar_names_join_neighbours():
     assert bar_mend.bar_names([9, 3, 4, 5]) == "bars 3-5, 9"
 

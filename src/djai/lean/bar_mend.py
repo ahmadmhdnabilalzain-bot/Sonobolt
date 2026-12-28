@@ -17,10 +17,12 @@ import numpy as np
 import soundfile as sf
 
 from .bar_check import BEATS, FAR_S, check_bars
+from .map_guard import keep_where_played
 from .one_tempo import Song, remake
 
 ROUNDS = 3
 TRACKER_NEAR_MS = 60.0                   # a tracker this close to the patterns' distance confirms a far move
+PROVEN_SHARE = 0.95                      # of a song's bars confirmed, with none off or disputed, to call its grid proven
 BRIDGE_BARS, BRIDGE_BEATS = 2, 0.1      # unjudged bars between two off bars this close in distance are moved with them
 
 Nudge = tuple[np.ndarray, np.ndarray]
@@ -90,9 +92,18 @@ def _better(new: list[dict], old: list[dict]) -> bool:
     return _count(new, "off") < _count(old, "off") and far(new) < far(old) and _count(new, "ok") >= _count(old, "ok")
 
 
+def song_verdict(verdicts: list[dict]) -> str:
+    """``off``, ``proven`` or ``not proven``: no bar off says nothing while bars stay unjudged."""
+    if _count(verdicts, "off"):
+        return "off"
+    sure = verdicts and not _count(verdicts, "disputed") and _count(verdicts, "ok") >= PROVEN_SHARE * len(verdicts)
+    return "proven" if sure else "not proven"
+
+
 def summary(verdicts: list[dict], rounds: int) -> dict:
     """What the report keeps: the bars off with their distance, and those no verdict could be given for."""
     return {
+        "verdict": song_verdict(verdicts),
         "bars": len(verdicts),
         "off": [{"bar": v["bar"], "off_ms": v["off_ms"]} for v in verdicts if v["state"] == "off"],
         "disputed": [v["bar"] for v in verdicts if v["state"] == "disputed"],
@@ -154,6 +165,7 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
                   extra: dict[str, np.ndarray] | None = None, track: Callable[[str], tuple] | None = None) -> Song:
     """``one_tempo.remake`` with the per-bar check and repair; ``track`` as in ``checked``."""
     def build(nudges: tuple[Nudge, ...]) -> Song:
-        return remake(mix, stems, beats_s, downbeats_s, rate, extra=extra, nudges=nudges, clock=True)
+        return remake(mix, stems, beats_s, downbeats_s, rate, extra=extra, nudges=nudges, clock=True,
+                      guard=keep_where_played)
 
     return mend(build, lambda song: checked(song, track))
