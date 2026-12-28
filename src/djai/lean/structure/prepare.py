@@ -24,7 +24,9 @@ import numpy as np
 from .. import lyrics_ref
 from . import find
 from .acoustic import RATE
-from .folder import Hear, Text, analyse, bar_levels, language_of_text, load_folder, lookup, models, write
+from .borders import finder, from_music
+from .folder import (Hear, Text, analyse, bar_levels, folder_borders, language_of_text, load_folder, lookup, models,
+                     write)
 from .parts import BarGrid
 
 log = logging.getLogger("djai.lean.structure.prepare")
@@ -106,12 +108,13 @@ def read_song(folder: str | Path, recording: str | Path, words: list[dict] | Non
         record = None
         listen = hear or _listen()
         transcribe = (lambda _: list(words)) if words else None
+        music = folder_borders(folder)
         if texts:
-            record = analyse(voice, grid, levels, texts, listen, transcribe)
+            record = analyse(voice, grid, levels, texts, listen, transcribe, borders=music)
         if (record is None or record["song"] is None) and heard_text:       # no title led to it: the words pick
             again = ask(title, artist, duration, heard_text)
             if again and again != texts:
-                record = analyse(voice, grid, levels, again, listen, transcribe)
+                record = analyse(voice, grid, levels, again, listen, transcribe, borders=music)
         if record is None or record["song"] is None:
             return ["lyrics reader: no published text matched this recording; sections are from the heard words"]
         _camelot(folder, record)
@@ -183,13 +186,18 @@ def read_track(track_dir: str | Path, accept: Callable[[dict], object], *, hear:
         transcribe = (lambda _: list(words)) if words else None
         title, artist, duration = meta.get("title", ""), meta.get("artist", ""), len(voice) / RATE
         record, listen = None, hear or _listen()
+        music = None
+        source = meta.get("path")
+        if from_music() and source and len(stems) == 4:
+            audio = {n: librosa.load(str(p), sr=RATE, mono=True)[0] for n, p in stems.items()}
+            music = finder(librosa.load(source, sr=RATE, mono=True)[0], RATE, audio, bars)
         texts = ask(title, artist, duration, "")
         if texts:
-            record = analyse(voice, grid, levels, texts, listen, transcribe)
+            record = analyse(voice, grid, levels, texts, listen, transcribe, borders=music)
         if (record is None or record["song"] is None) and words:
             again = ask(title, artist, duration, " ".join(str(w.get("word", "")) for w in words))
             if again and again != texts:
-                record = analyse(voice, grid, levels, again, listen, transcribe)
+                record = analyse(voice, grid, levels, again, listen, transcribe, borders=music)
         if record is None or record["song"] is None:
             return ["lyrics reader: no published text matched this recording"]
         new = edit_record(record, bars)

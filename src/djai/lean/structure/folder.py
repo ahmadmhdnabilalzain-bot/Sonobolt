@@ -29,7 +29,8 @@ from .. import lyrics_agent, lyrics_ref
 from ..lyrics_agent import Finding
 from . import find
 from .acoustic import RATE, silence_gate
-from .parts import Grid, Line, Part, certainty, phrase_phase, rename, sections
+from .borders import Borders, finder, from_music
+from .parts import Grid, Line, Part, certainty, on_borders, phrase_phase, rename, sections
 from .place import SungLine, Witness, place
 from .tokens import tokenize
 
@@ -186,7 +187,8 @@ def _section(part: Part, number: int, grid: Grid, rows: Sequence[dict]) -> dict:
 
 
 def analyse(voice: np.ndarray, grid: Grid, bar_levels_db: Sequence[Sequence[float]], texts: Sequence[Text],
-            hear: Hear, transcribe: Transcribe | None = None, finding: Finding | None = None) -> dict:
+            hear: Hear, transcribe: Transcribe | None = None, finding: Finding | None = None,
+            borders: Borders | None = None) -> dict:
     """The record of one recording. ``voice``: the voice part, mono float32 at ``RATE``. ``finding``: what the browsing
     agent reported; its part names are used where the sung words open the same way."""
     warnings: list[str] = []
@@ -222,6 +224,13 @@ def analyse(voice: np.ndarray, grid: Grid, bar_levels_db: Sequence[Sequence[floa
     if clear < PHASE_CLEAR:
         warnings.append("phrase bars not clear in this recording: sections start where the singing does")
     parts = sections(lines, grid, phase if clear >= PHASE_CLEAR else None)
+    if borders and lines:
+        try:
+            marked = borders([{"start": w["start_s"], "end": w["end_s"], "word": w["w"]} for r in rows for w in r["words"]])
+            parts = on_borders(lines, grid, marked, phase if clear >= PHASE_CLEAR else None)
+        except Exception as exc:          # the words' own borders stand
+            log.warning("music borders failed (%s)", type(exc).__name__)
+            warnings.append("borders from the music not read: they fall where the words do")
     if finding:
         parts = rename(parts, lines, [(kind, " ".join(tokenize(opening))) for kind, opening in finding.parts])
         if song:
@@ -245,6 +254,17 @@ def bar_levels(audio: np.ndarray, scale: float, rate: int, grid: Grid) -> list[f
         piece = np.asarray(audio[max(0, int(grid.at(bar) * rate)):max(0, int(grid.at(bar + 1) * rate))], np.float64)
         out.append(float(10 * np.log10(np.mean((piece * scale) ** 2) + 1e-12)) if len(piece) else -120.0)
     return out
+
+
+def folder_borders(folder: Path, rate: int = 44100) -> Borders | None:
+    """The music's borders for a song folder; None when switched off or a part is missing."""
+    names = ("mix", "vocals", "drums", "bass", "other")
+    if not from_music() or not all((folder / f"{n}.npy").is_file() for n in names):
+        return None
+    _, grid, _ = load_folder(folder, rate)
+    scale = float(json.loads((folder / "song.json").read_text(encoding="utf-8")).get("scale", 1.0))
+    audio = {n: np.asarray(np.load(folder / f"{n}.npy", mmap_mode="r"), np.float32).mean(axis=1) * scale for n in names}
+    return finder(audio.pop("mix"), rate, audio, [max(0.0, grid.at(k)) for k in range(grid.bars + 1)])
 
 
 def load_folder(folder: Path, rate: int = 44100) -> tuple[np.ndarray, Grid, list[list[float]]]:
@@ -355,17 +375,18 @@ def main(argv: list[str] | None = None) -> int:
             texts = _ask(title, artist, duration, folder.name)
         finding = lyrics_agent.browse(lyrics_agent.Clues(title, artist, duration), lyrics_agent.configured())
         words = None if a.no_transcribe else words_of
-        record = analyse(voice, grid, levels, texts, hear, words, finding)
+        music = folder_borders(folder)
+        record = analyse(voice, grid, levels, texts, hear, words, finding, music)
         if record["song"] is None and not a.lyrics and finding and finding.title and (
                 finding.title.casefold(), finding.artist.casefold()) != (title.casefold(), artist.casefold()):
             again = _ask(finding.title, finding.artist, duration, folder.name)    # the gate judges this one too
             if again:
-                record = analyse(voice, grid, levels, again, hear, words, finding)
+                record = analyse(voice, grid, levels, again, hear, words, finding, music)
         if record["song"] is None and not a.lyrics and words:
             heard = words(voice)                       # no title led to it: the words heard pick among the hits
             again = _ask(title, artist, duration, folder.name, " ".join(str(w["word"]) for w in heard))
             if again:
-                record = analyse(voice, grid, levels, again, hear, lambda _: heard, finding)
+                record = analyse(voice, grid, levels, again, hear, lambda _: heard, finding, music)
         write(folder, record)
         print(f"{folder.name}: {record['certainty']}, " + " ".join(
             f"{s['label']} {s['start_bar']}-{s['end_bar']}" for s in record["sections"]))
