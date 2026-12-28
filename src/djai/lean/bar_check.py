@@ -50,11 +50,16 @@ def witnesses(parts: dict[str, np.ndarray], rate: int) -> dict[str, tuple[np.nda
     return out
 
 
-def _lag(template: np.ndarray, h: np.ndarray) -> tuple[float, float, float]:
-    """``(lag in beats, match 0..1, next best / best)`` of a bar's fold against the song's."""
+def _turned(template: np.ndarray) -> list[np.ndarray]:
+    """The song's fold moved round by every number of bins, once for all bars."""
+    return [np.roll(template, k) for k in range(BINS)]
+
+
+def _lag(turned: list[np.ndarray], h: np.ndarray) -> tuple[float, float, float]:
+    """``(lag in beats, match 0..1, next best / best)`` of a bar's fold against the song's (``_turned``)."""
     h = h - h.mean()
     h = h / (np.linalg.norm(h) + 1e-12)
-    score = np.array([float(np.dot(np.roll(template, k), h)) for k in range(BINS)])
+    score = np.array([float(np.dot(one, h)) for one in turned])
     best = int(np.argmax(score))
     away = np.abs((np.arange(BINS) - best + BINS // 2) % BINS - BINS // 2) > BINS // 10
     rival = float(score[away].max() / max(score[best], 1e-9))
@@ -69,6 +74,7 @@ def bar_lags(times: np.ndarray, strengths: np.ndarray, beat0: float, beat: float
     template = _fold(u, strengths, BINS)
     template = template - template.mean()
     template /= np.linalg.norm(template) + 1e-12
+    turned = _turned(template)
     loud = 0.2 * float(np.median(strengths))
     out: list[float | None] = []
     for bar in range(bars):
@@ -76,7 +82,7 @@ def bar_lags(times: np.ndarray, strengths: np.ndarray, beat0: float, beat: float
         if sel.sum() < MIN_ATTACKS:
             out.append(None)
             continue
-        lag, match, rival = _lag(template, _fold(u[sel], strengths[sel], BINS))
+        lag, match, rival = _lag(turned, _fold(u[sel], strengths[sel], BINS))
         out.append(float(lag * beat) if match >= MIN_MATCH and rival <= RIVAL else None)
     return out
 

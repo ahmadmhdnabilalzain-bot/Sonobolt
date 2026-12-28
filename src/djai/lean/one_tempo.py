@@ -26,7 +26,9 @@ a passage without drums is interpolated, not measured; which beat is "1" is a vo
 from __future__ import annotations
 
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 
+import os
 import shutil
 import subprocess
 import tempfile
@@ -43,6 +45,7 @@ from scipy.sparse.linalg import spsolve
 from . import SAMPLE_RATE, file_check, grid_view
 from .grid import comb_fit, dominant_period, phase_segments
 from .groove_types import BEATS, STEMS, Song
+from .heard_once import heard_once
 
 BPM_RANGE = (
     70,
@@ -146,6 +149,11 @@ SECTION_PEAKS = 10  # the biggest changes of level or harmony, taken as section 
 PAD_MAX_S = 0.1  # a first downbeat this little before the file gets silence in front
 
 
+# windows and frames worked on at a time: few enough to stay in the processor's cache; the numbers are the same for any
+FLUX_ROWS, READ_FRAMES = 256, 1 << 14
+STRETCH_AT_ONCE = 4  # stems given to Rubber Band side by side
+
+
 # ------------------------------------------------------------------ attacks
 def onset_envelope(x: np.ndarray, rate: int) -> tuple[np.ndarray, np.ndarray]:
     """Log-spectral flux every ~1 ms. Returns (envelope, time of every value in seconds)."""
@@ -158,8 +166,8 @@ def onset_envelope(x: np.ndarray, rate: int) -> tuple[np.ndarray, np.ndarray]:
     flux = np.zeros(n)
     prev = None
     view = np.lib.stride_tricks.sliding_window_view(mono, ATTACK_WIN)[::ATTACK_HOP]
-    for a in range(0, n, 4096):
-        mag = np.log1p(20 * np.abs(np.fft.rfft(view[a : a + 4096] * win, axis=1)))
+    for a in range(0, n, FLUX_ROWS):
+        mag = np.log1p(20 * np.abs(np.fft.rfft(view[a : a + FLUX_ROWS] * win, axis=1)))
         d = np.diff(np.concatenate((mag[:1] if prev is None else prev, mag)), axis=0)
         flux[a : a + len(mag)] = np.maximum(d, 0).sum(axis=1)
         prev = mag[-1:]
@@ -168,6 +176,7 @@ def onset_envelope(x: np.ndarray, rate: int) -> tuple[np.ndarray, np.ndarray]:
     return flux, times
 
 
+@heard_once
 def attacks(x: np.ndarray, rate: int) -> tuple[np.ndarray, np.ndarray]:
     """(times, strengths) of the attacks in ``x``; times are sub-frame (parabola through the envelope peak)."""
     env, times = onset_envelope(x, rate)
@@ -466,6 +475,7 @@ def _rises(mono: np.ndarray, rate: int) -> list[np.ndarray]:
     return out
 
 
+@heard_once
 def drum_hits(drums: np.ndarray, rate: int) -> np.ndarray:
     """Times of the clear drum hits: the 3 ms rise in dB summed over low, mid and high (so one sustained voice
     cannot win), the strongest 2 % of the file. Finer than ``attacks`` for timing single hits."""
@@ -1165,8 +1175,8 @@ def read_at(x: np.ndarray, pos: np.ndarray, rate: int) -> np.ndarray:
         )
     )
     out = np.zeros((len(pos), x.shape[1]), np.float32)
-    for a in range(0, len(pos), 1 << 19):
-        p = pos[a : a + (1 << 19)] * OVERSAMPLE + 2
+    for a in range(0, len(pos), READ_FRAMES):
+        p = pos[a : a + READ_FRAMES] * OVERSAMPLE + 2
         i = np.clip(np.floor(p).astype(np.int64), 1, len(up) - 3)
         f = (p - i).astype(np.float32)[:, None]
         inside = ((p >= 2) & (p < len(up) - 4))[:, None]
@@ -1214,6 +1224,15 @@ def keyframe_stretch(x: np.ndarray, frames: list[tuple[int, int]], rate: int, n_
     return out
 
 
+def stretch_each(cuts: dict[str, np.ndarray], frames: list[tuple[int, int]], rate: int, n_out: int) -> dict[str, np.ndarray]:
+    """``keyframe_stretch`` of every cut. Each is a run of its own and knows nothing of the others, so as many go at once as
+    this process may use cores (``STRETCH_AT_ONCE`` at most, for the memory); the samples are the same as one after another."""
+    cores = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count() or 1
+    with ThreadPoolExecutor(max(1, min(cores, STRETCH_AT_ONCE, len(cuts)))) as pool:
+        made = pool.map(lambda x: keyframe_stretch(x, frames, rate, n_out), cuts.values())
+        return dict(zip(cuts, made))
+
+
 def render(
     arrays: dict[str, np.ndarray],
     out_t: np.ndarray,
@@ -1243,22 +1262,25 @@ def render(
         info["method"] = "rubberband_timemap"
         # separate runs do not keep each other's phase: the mix is rebuilt from the stretched stems, so both agree
         parts = {name: x for name, x in arrays.items() if name != "mix" and name not in apart}
-        done = {
-            name: (keyframe_stretch(x, keys, rate, n_out) if np.any(x) else np.zeros((n_out, 2), np.float32))
-            for name, x in parts.items()
-        }
+        cuts = {name: x for name, x in parts.items() if np.any(x)}
+        if apart:
+            cuts |= {f"layer of {name}": arrays[name] if inside is None else arrays[name] - arrays[inside]
+                     for name, inside in zip(("mix", *apart), (*apart, None))}
+        elif stem_residual_db(arrays["mix"], parts) > RESIDUAL_MIN_DB:
+            cuts["left"] = arrays["mix"] - sum(parts.values())
+        made = stretch_each(cuts, keys, rate, n_out)
+        done = {name: made[name] if name in made else np.zeros((n_out, 2), np.float32) for name in parts}
         if apart:
             # what each cut holds more than the one inside it (voice, music, beat) is stretched once and the cuts are built
             # up again from that: subtracting one from another still gives the voice or the music alone
             built = None
-            for name, inside in reversed(list(zip(("mix", *apart), (*apart, None)))):
-                layer = keyframe_stretch(arrays[name] if inside is None else arrays[name] - arrays[inside], keys, rate, n_out)
+            for name in reversed(("mix", *apart)):
+                layer = made[f"layer of {name}"]
                 done[name] = built = layer if built is None else built + layer
             return done, info
         done["mix"] = sum(done.values())
-        if stem_residual_db(arrays["mix"], parts) > RESIDUAL_MIN_DB:
-            left = arrays["mix"] - sum(parts.values())
-            done["mix"] = done["mix"] + keyframe_stretch(left, keys, rate, n_out)
+        if "left" in made:
+            done["mix"] = done["mix"] + made["left"]
         return done, info
     pos = np.interp(np.arange(n_out) / rate, out_t, src_t) * rate
     info["method"] = "varispeed" if peak <= VARISPEED_MAX else "varispeed_no_rubberband"
