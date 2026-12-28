@@ -31,6 +31,8 @@ voice (86 of 96 stretched and pitch-shifted), no uncut file flagged; from the ch
   A play ``meant`` as a ``late_entry`` (its landing named) is read against its own late landing, so any other slip still counts.
   Bars ``meant`` as a juggle are not read for it (the drums are out of their place there on purpose); no other check is
   excused by that word.
+  ``meant`` "beat_away" (up to ``AWAY_BARS`` bars) takes its bars, and the slam back at their end, out of ``hole`` and
+  ``level_jump``; ``meant`` "level_jump" takes the steps into its bars out of ``level_jump``.
 * ``stops``      a declared stop of at most 2 bars is excused from ``hole`` and ``level_jump``; a longer one is not.
 * ``two_basses``  two decks' bass lines (30 to 150 Hz, within 15 dB of the mix's loud low end; a rest of up to one beat is
   inside a line, so two that take turns count as two) together at most one bar within any 4 bars.
@@ -80,6 +82,7 @@ from .. import beat_layer, file_check, loudness
 from ..groove_types import Check
 from ..setplan import camelot_distance, estimate_key
 from . import kicks as deck_kicks
+from . import tuning
 from . import mode
 
 GRID_MS, GRID_BARS, GRID_HITS = 15.0, 8, 8          # hits needed before a window is judged
@@ -93,13 +96,14 @@ HOLE_DB, HOLE_BEATS = 25.0, 0.5
 KEY_STEPS, KEY_BEATS = 2, 2.0
 KEY_DOUBT = 2               # a short reading this many steps further from the songs' keys than it may be: listen to it
 DRUMS_UP = 1e-3             # RMS: drums louder than this somewhere are sounding
-MEANT_BY = {"two_voices": "voices", "key_clash": "key", "key_distance": "key", "flam": "kicks", "two_basses": "basses"}
+MEANT_BY = {"tuning": "tuning", "two_voices": "voices", "key_clash": "key", "key_distance": "key", "flam": "kicks", "two_basses": "basses"}
 CUT_MS, PEAK_DBTP = 30.0, -1.0
 WORD_BEFORE_S, WORD_GAP_S, WORD_AFTER_S, WORD_DROP_DB = 0.03, 0.01, 0.15, 25.0
 WORD_END_DB, WORD_UNDER_DB, WORD_HOP_S = -8.0, 20.0, 0.005
 OWN_STEP_S, OWN_ON_DB, OWN_GONE_DB = 0.01, 30.0, 20.0    # the song sounds within 30 dB of its loud level; gone: 20 dB down
 OWN_HELD, OWN_REF, OWN_FALL = 4, 20, 3                  # in steps: gone for, the level compared with, how fast it went
 STOP_BARS, PHASE_FIT, PHASE_HITS = 2.0, 0.8, 8
+AWAY_BARS = 4.0       # a beat taken away on purpose and slammed back
 STRONG, MATCH_MS, OWN_DIP_DB = 0.5, 60.0, 20.0     # a strong kick; how far one is looked for; a song's own dip
 LIKE = 0.5              # a drum part is found in the mix when it is there at least at this gain
 BLOCK_S = 0.05
@@ -154,6 +158,9 @@ class _Mix:
         self.joins = list(plan.get("joins", []))
         self.stops = [(float(a), float(b)) for a, b in plan.get("stops", []) if 0 < float(b) - float(a) <= STOP_BARS]
         self.chops = [(float(a), float(b)) for a, b in plan.get("chops", [])]
+        said = [(x, float(x.get("from", 0)), float(x.get("to", 0))) for x in plan.get("meant", [])]
+        self.away = [(a, b, x.get("why")) for x, a, b in said if x.get("what") == "beat_away" and 0 < b - a <= AWAY_BARS]
+        self.slams = [(a, b, x.get("why")) for x, a, b in said if x.get("what") == "level_jump" and b > a]
         self.cut_words = [(str(c), int(f)) for c, f in plan.get("cut_words", [])]
         self.cuts_on_purpose = [(float(a), float(b)) for a, b in plan.get("cuts_on_purpose", [])]
         self.own_voice = {str(k): np.asarray(v, np.float32) for k, v in (plan.get("own_voice") or {}).items()}
@@ -605,6 +612,39 @@ def check_key_distance(m: _Mix) -> Check:
     return m.check("key_distance", worst <= KEY_STEPS, worst, KEY_STEPS, why, where)
 
 
+def check_tuning(m: _Mix) -> Check:
+    """Two songs with pitch in them, together or following within ``tuning.NEAR_BARS``, stand no more than ``tuning.APART``
+    cents apart as they sound (plan deck ``cents``: song, ``key`` and record speed). No key name shows this. A tuning that
+    is not sure is said, not passed."""
+    if not any("cents" in d for d in m.decks):
+        return m.check("tuning", True, None, None, "The plan says nothing about tuning.")
+    size = int(BLOCK_S * m.rate)
+
+    def pitched(deck: dict, lo: float, hi: float) -> bool:
+        found = [m.part(deck, p) for p in ("vocals", "other", "bass")]
+        a, b = m.frame(max(lo, 1)), m.frame(hi)
+        return any(x is not None and b > a and np.any(np.sqrt(_blocks(x[a:b], size)) >= DRUMS_UP) for x in found)
+
+    worst, where, said, unsure = 0.0, None, "", None
+    for one, two in combinations(m.decks, 2):
+        window = tuning.pitched_window(one, two)
+        if window is None or not (pitched(one, *window) and pitched(two, *window)):
+            continue
+        a, b = one.get("cents"), two.get("cents")
+        if a is None or b is None:
+            unsure = (one if a is None else two).get("song")
+            continue
+        apart = abs(tuning.wrap(b - a))
+        if apart > worst:
+            worst, where = apart, m.frame(max(one["from_bar"], two["from_bar"]))
+            said = f"song {one.get('song')} sounds at {a:+.0f} and song {two.get('song')} at {b:+.0f} cents"
+    if worst > tuning.APART:
+        return m.check("tuning", False, worst, tuning.APART, f"Two songs are {worst:.0f} cents apart as played: {said}.", where)
+    if unsure is not None:
+        return m.unjudged("tuning", tuning.APART, f"the tuning of song {unsure} is not sure, so it cannot be compared")
+    return m.check("tuning", True, worst, tuning.APART, "No two songs within reach of each other are out of tune with one another.")
+
+
 def _bar_levels(m: _Mix, x: np.ndarray | None = None) -> np.ndarray:
     x = m.mono if x is None else x
     heavy = loudness.k_weight(x.astype(np.float32), m.rate)
@@ -623,13 +663,20 @@ def check_level_jump(m: _Mix) -> Check:
         theirs = np.diff(_bar_levels(m, m.own))
         steps = np.minimum(steps, np.abs(np.diff(levels) - theirs))
     excused = [_stopped(m, int(m.lines[i]), int(m.lines[i + 2])) for i in range(len(steps))]
+    meant = []                                       # a step into bar i + 2 that the plan says is wanted, its end included
+    for i in range(len(steps)):
+        bar = i + 2
+        why = next((why for a, b, why in m.away + m.slams if a - 1e-6 <= bar <= b + 1e-6), None)
+        if why is not None and not excused[i]:
+            excused[i] = True
+            meant.append(why)
     if all(excused):
         return m.unjudged("level_jump", JUMP_DB, "every step between bars touches a declared stop, gate or roll")
     steps[np.array(excused)] = 0.0
     k = int(np.argmax(steps))
     return m.check("level_jump", steps[k] <= JUMP_DB, steps[k], JUMP_DB,
                    f"The level jumps {steps[k]:.1f} dB from bar {m.said(k + 1)} to bar {m.said(k + 2)}"
-                   + (" more than the songs do themselves." if m.own is not None else "."), int(m.lines[k + 1]))
+                   + (" more than the songs do themselves." if m.own is not None else ".") + _meant_note(meant), int(m.lines[k + 1]))
 
 
 def check_song_level(m: _Mix) -> Check:
@@ -657,6 +704,10 @@ def check_song_level(m: _Mix) -> Check:
                    f"One song is {worst:.1f} dB louder than the next.", where)
 
 
+def _meant_note(whys: list) -> str:
+    return f" Not counted, as meant: {'; '.join(dict.fromkeys(str(w) for w in whys))}." if whys else ""
+
+
 def check_hole(m: _Mix) -> Check:
     size = int(0.02 * m.rate)
     span = max(int(2 * m.bar_s / 0.02), 1)
@@ -674,9 +725,16 @@ def check_hole(m: _Mix) -> Check:
     low[:m.lines[0] // size] = False
     for lo, hi in m.stops + m.chops:
         low[m.frame(lo) // size:m.frame(hi) // size + 1] = False
+    meant = []
+    for lo, hi, why in m.away:
+        part = low[m.frame(lo) // size:m.frame(hi) // size + 1]
+        if part.any():
+            meant.append(why)
+        part[:] = False
     length, start = _longest(low)
     seconds = length * 0.02
-    return m.check("hole", seconds <= limit, seconds, round(limit, 2), f"The sound drops away for {seconds:.2f} s.",
+    return m.check("hole", seconds <= limit, seconds, round(limit, 2),
+                   f"The sound drops away for {seconds:.2f} s." + _meant_note(meant),
                    start * size if length else None)
 
 
@@ -836,7 +894,7 @@ def check_word_cut(m: _Mix) -> Check:
                    f"A voice is cut in {found} places." if found else "No voice is cut.", where)
 
 
-CHECKS = (check_grid, check_bar_phase, check_flam, check_two_basses, check_two_voices, check_key_clash, check_key_distance,
+CHECKS = (check_tuning, check_grid, check_bar_phase, check_flam, check_two_basses, check_two_voices, check_key_clash, check_key_distance,
           check_level_jump, check_song_level, check_hole, check_click, check_true_peak, check_word_cut)
 
 

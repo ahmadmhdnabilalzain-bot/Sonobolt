@@ -20,7 +20,7 @@ import numpy as np
 
 from .. import beat_layer
 from ..groove_types import Check
-from . import check, engine, kicks, mode
+from . import check, engine, kicks, mode, tuning
 from .sheet import shifted
 from .song import PARTS
 
@@ -265,7 +265,8 @@ def deck_keys(play: dict, song) -> list[tuple[float, str | None]]:
     out, known = [], mode.on_wheel(song.mode)               # a song that is not in major or minor has no key to give
     for bar in bars:
         code = song.key_at(bar) if known else None
-        out.append((float(play["at"]) + (bar - start) * time, shifted(code, int(play.get("key") or 0)) if code else None))
+        moved = float(play.get("key") or 0) - float(play.get("_cents", 0)) / 100    # tuning moves no key name
+        out.append((float(play["at"]) + (bar - start) * time, shifted(code, int(round(moved, 3))) if code else None))
     return out
 
 
@@ -282,7 +283,7 @@ def plan_of(score: dict, songs: dict, rendered) -> tuple[dict, dict[str, list[di
             ends.append(end)
         ends[free] = end
         channels.setdefault(str(free + 1), []).append(play)
-        decks.append({"id": play.get("id"), "song": play["song"], "from_bar": play["at"], "kick_db": songs[play["song"]].kick_db_in(play), "to_bar": end, "channel": str(free + 1),
+        decks.append({"id": play.get("id"), "cents": tuning.cents(score, play, songs[play["song"]]), "song": play["song"], "from_bar": play["at"], "kick_db": songs[play["song"]].kick_db_in(play), "to_bar": end, "channel": str(free + 1),
                       "pattern": pattern(play, songs[play["song"]]),
                       "snare_pattern": pattern(play, songs[play["song"]], "snare"), "keys": deck_keys(play, songs[play["song"]]),
                       "mode": songs[play["song"]].mode, "key_move": float(play.get("key") or 0)})

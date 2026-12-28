@@ -28,7 +28,7 @@ from pathlib import Path
 
 from .. import knowledge, scratch
 from .marks import grid_marks
-from . import heard, library, mode, preflight, rehearse, run as booth_run, score as booth_score, sections, sheet, song as deck_song, sounds, turntable, workshop
+from . import heard, library, mode, preflight, rehearse, run as booth_run, score as booth_score, sections, sheet, song as deck_song, sounds, soundshot, turntable, workshop
 
 Ask = Callable[[str, str], str]
 ROUNDS = 6
@@ -79,7 +79,7 @@ def system(competition: bool = False) -> str:
     """What he has before him at every turn, whatever the songs."""
     return "\n\n".join((knowledge.mentality(), whole_pool(competition), "THE BOOTH\n\n" + booth_score.manual(),
                         "THE TURNTABLE (the \"spec\" of a scratch)\n\n" + turntable.__doc__.strip(), scratches(),
-                        workshop.manual(), preflight.MANUAL, ANSWER))
+                        workshop.manual(), preflight.MANUAL, *filter(None, [soundshot.manual()]), ANSWER))
 
 
 def _measured(folder: Path) -> dict:
