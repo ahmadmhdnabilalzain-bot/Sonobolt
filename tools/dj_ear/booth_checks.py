@@ -79,7 +79,7 @@ def one(a, b, key: int, folder: Path, cache: Path) -> dict:
     for i in range(booth_mix.BARS):
         span = slice(frames[i], frames[i + 1])
         written = measures.beats_of(total["mix"][span])
-        row = {"written": written}
+        row = {"shows": measures.order_shows(written)}
         for fault in ("clean", "scramble"):
             row[fault] = measures.beat_margin(measures.likeness(measures.beats_of(files[fault][span]), written))
         bars.append(row)
@@ -105,7 +105,7 @@ def report(mixes: list[dict], voice_at: float, order_at: float) -> dict:
                         "found": count([b["voice_robot"] < voice_at for b in sung]),
                         "clean_flagged": count([b["voice_clean"] < voice_at for b in sung])}
     bars = [b for m in mixes for b in m["bars"]]
-    shown = [b for b in bars if measures.order_shows(b["written"])]
+    shown = [b for b in bars if b["shows"]]
     out["beat_order"] = {"judged": f"{len(shown)}/{len(bars)}",
                          "found": count([b["scramble"] > order_at for b in shown]),
                          "clean_flagged": count([b["clean"] > order_at for b in shown])}
@@ -121,8 +121,12 @@ def main(argv: list[str] | None = None) -> None:
     for group, numbers in (("development", DEVELOPMENT), ("held_out", HELD_OUT)):
         mixes[group] = []
         for k, (first, second) in enumerate(ring(numbers)):
-            songs = [deck_song.load(a.songs / no) for no in (first, second)]
-            mixes[group].append(one(*songs, 1 if k % 2 == 0 else -1, a.out / f"{group}-{k + 1}", a.out / "cache"))
+            done = a.out / f"{group}-{k + 1}.json"                     # a stopped run goes on from here
+            if not done.is_file():
+                songs = [deck_song.load(a.songs / no) for no in (first, second)]
+                row = one(*songs, 1 if k % 2 == 0 else -1, a.out / f"{group}-{k + 1}", a.out / "cache")
+                done.write_text(json.dumps(row, default=float), encoding="utf-8")
+            mixes[group].append(json.loads(done.read_text(encoding="utf-8")))
             print(f"{group} mix {k + 1}", file=sys.stderr, flush=True)
     dev = mixes["development"]
     voiced = [b for m in dev for b in m["blocks"] if b["voice_clean"] is not None]
@@ -131,9 +135,6 @@ def main(argv: list[str] | None = None) -> None:
                                   [b["scramble"] for m in dev for b in m["bars"]])
     result = {"thresholds": {"voice": round(voice_at, 3), "beat_order": round(order_at, 3), "tone_db": TONE_DB},
               **{group: report(rows, voice_at, order_at) for group, rows in mixes.items()}}
-    rows = [{g: [{"blocks": m["blocks"], "bars": [{k: v for k, v in b.items() if k != "written"} for b in m["bars"]]}
-                 for m in ms] for g, ms in mixes.items()}]
-    (a.out / "values.json").write_text(json.dumps(rows[0]), encoding="utf-8")
     (a.out / "report.json").write_text(json.dumps(result, indent=1), encoding="utf-8")
     print(json.dumps(result, indent=1))
 

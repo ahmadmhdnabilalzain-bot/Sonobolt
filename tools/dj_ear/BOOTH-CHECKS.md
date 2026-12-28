@@ -5,7 +5,7 @@ The listener-only faults, measured on mixes the booth really renders, against th
 ## Set
 - 13 free songs, prepared by `booth.deck`. Development: songs 1-6 (6 mixes, a ring). Held out: songs 7-13 (7 mixes).
   Thresholds are fixed on development only; the held-out mixes are measured once.
-- A mix: 32 bars, two songs, a tempo ramp, a key move on the incoming song, a blend with a bass swap and a high-pass
+- A mix: 32 bars, two songs, a tempo ramp (half or double time where the tempos are far apart), a key move on the incoming song, a blend with a bass swap and a high-pass
   out, and meant tone moves outside the blend (a low-pass sweep, a +4 dB mid). Unit: 4 bars; for beat order, one bar.
 - Faults are put into the finished mix: +6 dB in the muddy or harsh band (as in the listening set), the voice rebuilt
   with no pitch, every bar's beats played in the order 3-1-4-2.

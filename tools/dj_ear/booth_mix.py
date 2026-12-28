@@ -38,10 +38,14 @@ def score_of(a, b, key: int) -> dict:
          "moves": {"low": [[17, -60], [17, 0]], "level": [[13, -12], [17, 0]],
                    "mid": [[25, 0], [25, 4], [29, 4], [29, 0]]}},
     ]
-    if not 0.84 <= a.bpm / b.bpm <= 1.16:
+    time = min((0.5, 1, 2), key=lambda m: abs(np.log(b.bpm * m / a.bpm)))     # half or double time, as a DJ would
+    end = b.bpm * time
+    if time != 1:
+        plays[1]["time"] = time
+    if not 0.86 <= a.bpm / end <= 1.14:
         for play in plays:
             play["wide"] = True
-    return {"bars": BARS, "tempo": [[1, a.bpm], [13, a.bpm], [21, b.bpm], [BARS, b.bpm]], "plays": plays}
+    return {"bars": BARS, "tempo": [[1, a.bpm], [13, a.bpm], [21, end], [BARS, end]], "plays": plays}
 
 
 def _value(play: dict, control: str, bar: float, default: float) -> float:
@@ -76,8 +80,9 @@ def reference_bar(score: dict, songs: dict, frames: list[int], bar: int, part: s
     out = []
     for play in sounding(score, bar):
         song = songs[play["song"]]
-        first = play["from"] + bar - play["at"]
-        a, b = int(round(song.at(first))), int(round(song.at(first + 1)))
+        span = 1 / play.get("time", 1)                       # song bars in one mix bar
+        first = play["from"] + (bar - play["at"]) * span
+        a, b = int(round(song.at(first))), int(round(song.at(first + span)))
         pad = int((b - a) * PADDING)
         ratio = (b - a) / length
         y = moved(song.read(part, a - pad, b + pad), ratio, play.get("key", 0))
