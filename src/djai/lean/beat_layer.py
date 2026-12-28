@@ -1266,8 +1266,9 @@ def _stem_hits(drums: np.ndarray, rate: int, floor_db: float) -> np.ndarray:
     return np.array([t for t in every if _db(drums[t : t + int(0.05 * rate)]) > floor_db], int)
 
 
-def _borrow(song: Song, run: list[int], donors: list[int]) -> np.ndarray:
-    """The donors' drum stem laid under ``run``; joins crossfade just before each bar line, so no downbeat is touched
+def _borrow(song: Song, run: list[int], donors: list[int], shift: int = 0) -> np.ndarray:
+    """The donors' drum stem laid under ``run``, ``shift`` frames later than on their own lines (read from further back
+    in the song, so a moved bar leaves no silence); joins crossfade just before each bar line, so no downbeat is touched
     and the last bar ends on the line."""
     stem = song.stems["drums"]
     start, n = song.at(run[0]), int(JOIN_S * song.rate)
@@ -1275,7 +1276,7 @@ def _borrow(song: Song, run: list[int], donors: list[int]) -> np.ndarray:
     up = np.linspace(0, 1, n, dtype=np.float32)[:, None]
     for b, d in zip(run, donors):
         length = song.at(b + 1) - song.at(b)
-        a = song.at(d) - n
+        a = song.at(d) - n - shift
         seg = np.zeros((length + n, 2), np.float32)
         part = stem[max(a, 0) : a + length + n]
         seg[max(-a, 0) : max(-a, 0) + len(part)] = part
@@ -1420,12 +1421,9 @@ def underlay(song: Song, bars: list[int], *, phase_bar: int | None = None, libra
                 fill = _fill_bar(states, hits, level, donor, entry)
                 if fill is not None:
                     donors[-1], info["fill_from_bar"] = fill, fill
-            layer = _borrow(song, run, donors)
+            shift = 0 if entry is None else _timing_shift(song, donor["bar"], entry)  # later entry drums: ours later
+            layer = _borrow(song, run, donors, shift)
             if entry is not None:
-                shift = _timing_shift(song, donor["bar"], entry)
-                if shift:  # later entry drums: move ours later
-                    pad = np.zeros((abs(shift), 2), np.float32)
-                    layer = np.concatenate([pad, layer[:-shift]] if shift > 0 else [layer[-shift:], pad])
                 info["shift_ms"] = round(shift / rate * 1000, 1)
             info |= {"source": "own", "donor_bar": donor["bar"], "donor_steady": donor["steady"]}
         else:
