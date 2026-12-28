@@ -46,6 +46,34 @@ one, softmax, 60.0 %): more features of the neighbours and of a part's shape, 57
 16 songs, a few points are noise. The 80 % mark for borders within a bar lies above how often the two labellings
 agree. "Sure" is now rare: about 1 part in 20.
 
+## Parts named by the DJ agent, 28 Dec 2026 (trial, not in the engine)
+
+The DJ agent's pinned model, closed book, got one sheet a song (borders found with the song left out, bars, the first
+words of each line, stanzas, which parts repeat in words and music, level, drums, voice) and a brief of rules in
+words. The brief was tried on 4 songs, not changed, and the other 12 were scored once. 16 calls. Classifier: the same
+borders, the song left out. Share of the time named right, against labellings A / B.
+
+| Songs | DJ agent | Classifier |
+|---|---|---|
+| the 12 scored once | 71 / 63 % | 63 / 61 % |
+| of these, 7 not Arabic | 77 / 75 % | 62 / 64 % |
+| of these, 5 Arabic | 61 / 43 % | 65 / 57 % |
+| the 4 the brief was tried on | 66 / 72 % | 53 / 57 % |
+
+| Kind, 12 songs (A / B) | DJ agent | Classifier |
+|---|---|---|
+| pre-chorus | 51 / 25 % | 0 / 0 % |
+| bridge | 100 / 100 % | 11 / 11 % |
+| chorus | 67 / 56 % | 79 / 76 % |
+| verse | 98 / 67 % | 84 / 58 % |
+| intro | 88 / 99 % | 70 / 78 % |
+| outro | 51 / 51 % | 83 / 83 % |
+| instrumental | 58 / 49 % | 64 / 57 % |
+
+His "sure" parts were wrong 18 % of the time (30 of 164, both labellings), "likely" 44 %, "unsure" 63 %. His reasons
+quoted words 55 times, none of them absent from the sheet. Limits: 12 songs, and that the model knows some of them
+from its training cannot be ruled out.
+
 ## Arabic lines on 7 development songs, 28 Dec 2026
 
 Our splitter's voice part, Omnilingual CTC places, jonatasgrosman wav2vec2 Arabic confirms (both Apache-2.0), text from
