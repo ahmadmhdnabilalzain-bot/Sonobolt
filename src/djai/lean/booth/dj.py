@@ -123,7 +123,7 @@ def tried(wishes: list, songs_dir: Path, cache: Path) -> str:
             a, b, ways = int(wish["from"]), int(wish["to"]), dict(wish["ways"])
             if not 1 <= b - a <= REHEARSED_BARS:
                 raise ValueError(f"a rehearsal is 1 to {REHEARSED_BARS} bars long")
-            got = (rehearse.rehearse(next(iter(ways.values())), songs_dir, a, b, cache=cache) if len(ways) == 1
+            got = (rehearse.rehearse(next(iter(ways.values())), songs_dir, a, b, cache=cache, repair=True) if len(ways) == 1
                    else rehearse.compare(ways, songs_dir, a, b, cache=cache))
             out.append(f"REHEARSAL {k} ({', '.join(map(str, ways))})\n{got['text']}")
         except (KeyError, TypeError, ValueError, AttributeError, StopIteration, IndexError) as exc:
@@ -131,6 +131,26 @@ def tried(wishes: list, songs_dir: Path, cache: Path) -> str:
     if len(wishes) > JOINS_AT_ONCE:
         out.append(f"Only the first {JOINS_AT_ONCE} were played.")
     return "\n\n".join(out)
+
+
+REPAIRED_AT_ONCE, AROUND = 2, (1, 3)          # failed places of one mix that are tried other ways, and the bars around each
+
+
+def repairs(score: dict, songs_dir: Path, receipt: dict, cache: Path) -> str:
+    """For the checks that failed at a bar of the whole mix: what the booth found by trying those bars other ways."""
+    failed = sorted({c["bar"] for c in receipt.get("measured", [])
+                     if c.get("bar") and c["judged"] and not c["passed"] and not c["advisory"]})
+    out, done = [], 0
+    for bar in failed:
+        first, to = max(int(bar) - AROUND[0], 1), min(int(bar) + AROUND[1], int(score["bars"]) + 1)
+        if first < done or to <= first or len(out) >= REPAIRED_AT_ONCE:
+            continue
+        done = to
+        fix = rehearse.rehearse(score, songs_dir, first, to, cache=cache, repair=True).get("repair")
+        if fix and fix["changes"]:
+            out.append(f"- bars {first} to {to - 1} (tried {fix['tried']} ways): " + "; ".join(fix["changes"])
+                       + (". Still wrong after it: " + "; ".join(fix["left"]) if fix["left"] else ". Nothing is wrong there then."))
+    return "\n".join(["REPAIRS THE BOOTH FOUND (measured, not heard; yours to take or leave):", *out]) if out else ""
 
 
 def read(answer: str) -> dict:
@@ -209,7 +229,10 @@ def make(task: str, songs_dir: str | Path, out: str | Path, ask: Ask, *, competi
         wrong = preflight.problems(turn["preflight"], facts)
         done = turn["status"] == 0 and turn["content"] and not turn["unknown"] and not wrong
         keep()
-        found = booth_run.findings(json.loads((out / "receipt.json").read_text(encoding="utf-8")))
+        receipt = json.loads((out / "receipt.json").read_text(encoding="utf-8"))
+        found = booth_run.findings(receipt)
+        if turn["status"] and (fixes := repairs(turn["score"], songs_dir, receipt, out / "cache")):
+            found = f"{found}\n\n{fixes}"
         base = question = _next(task, songs, turn, "\n\n".join(x for x in (found, preflight.text(facts, wrong)) if x))
         notes = []
     return {"done": done, "turns": turns}

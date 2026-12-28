@@ -48,6 +48,7 @@ BASS_WITHIN_DB = 12.0       # two basses, or two voices: both sound and are this
 ALTERNATIVES = (2, 4)
 RIDE_PAIRS, RIDE_FIT_MS, RIDE_AGREE = 6, 8.0, 0.7    # ride only where 6 pairs and 7 in 10 lie this near one line
 PAIRS_SAID = 32
+BASS_UNDER_NOTE = 48                                   # a tone under C3 is a bass
 RIDE_BACK_MS_PER_S = 2.5                               # back to the plan after the join this gently
 DRUMS_OFF_DB = -60.0        # drums quieter than this on a beat are off: a kick there is compared with nothing
 VOICE_BEATS, KEY_STEPS, KICK_MS = 2, 2, 10.0       # over these the verdict names it
@@ -355,6 +356,7 @@ def _thrown(score: dict, songs: dict, first: int, last: int, tempo, zero: int, c
 
     items = [("scratch", k, s, [float(s["at"])], float(s["spec"]["beats"])) for k, s in enumerate(score.get("scratches", []))]
     items += [("shot", k, s, [float(at) for at in s["at"]], float(s["beats"])) for k, s in enumerate(score.get("shots", []))]
+    items += [("tone", k, t, [float(t["at"])], float(t["beats"])) for k, t in enumerate(score.get("tones", []))]
     out = []
     for kind, k, item, places, beats in items:
         hits = [i for i, at in enumerate(places) if at < last and at + beats / BEATS > first]
@@ -367,13 +369,15 @@ def _thrown(score: dict, songs: dict, first: int, last: int, tempo, zero: int, c
                 one["key"] = [item["key"][i] for i in hits]
         begin = max(int(min(first, *(places[i] for i in hits))), 1)
         solo = {**score, "plays": [], "effects": [], "master": {}, "meant": [], "stops": [], "scratches": [], "shots": [],
-                ("scratches" if kind == "scratch" else "shots"): [one]}
+                "tones": [], {"scratch": "scratches", "shot": "shots", "tone": "tones"}[kind]: [one]}
         done = engine.render(solo, songs, begin, last, cache=cache, limit=False)
         skip = zero - booth_score.frame(tempo, begin)
         receipt = done.receipts[0] if done.receipts else {}
         if kind == "scratch" and receipt and not receipt.get("refused"):
             receipt = {**receipt, "measured": [*receipt.get("measured", []), *closelook.look(score, songs, k, cache=cache)]}
-        out.append({"name": f"{kind} {k + 1}", "at": places[hits[0]], "song": item["song"], "part": item["part"],
+        low = kind == "tone" and booth_score.TONE_NOTES[0] <= soundshot.midi(item["note"]) < BASS_UNDER_NOTE
+        out.append({"name": f"{kind} {k + 1}", "at": places[hits[0]], "song": item.get("song", item.get("note")),
+                    "part": item.get("part", "beat" if low else "music"),
                     "audio": done.audio.mean(axis=1)[skip:], "faults": _faults(receipt), "differs": receipt.get("differs", [])})
     return out
 
