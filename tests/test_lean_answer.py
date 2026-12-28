@@ -1,8 +1,10 @@
 """The examiner's form, on made-up records; no model is run (DJAI-569)."""
+import json
 import re
 from pathlib import Path
 
 import numpy as np
+import soundfile as sf
 
 from djai.lean.structure import answer, folder
 
@@ -36,8 +38,8 @@ def test_the_one_splitter_is_ours():
     assert [p.name for p in root.rglob("*.py") if re.search("hdemucs", p.read_text(encoding="utf-8"), re.I)] == []
 
 
-def test_the_four_parts_come_from_our_splitters_own_code():
-    """The model is replaced, the splitting and its recipe are the real ones."""
+def _stand():
+    """A separator with stand-in heads under the real recipe."""
     from djai.lean.splitter_service.recipes import DEFAULT, RECIPES
 
     class Stand:
@@ -47,7 +49,32 @@ def test_the_four_parts_come_from_our_splitters_own_code():
             names = {*self.recipe.heads, *self.recipe.measure}
             return {name: np.asarray(mix, np.float32) * 0.1 for name in names}
 
+    return Stand
+
+
+def test_the_four_parts_come_from_our_splitters_own_code():
+    """The model is replaced, the splitting and its recipe are the real ones."""
+    Stand = _stand()
     mix = np.random.default_rng(0).normal(0, 0.1, (44100 * 3, 2)).astype(np.float32)
     got = answer.split_parts(mix, Stand())
     assert set(got) == {"drums", "bass", "other", "vocals"} and all(v.shape == mix.shape for v in got.values())
     np.testing.assert_allclose(sum(got.values()), mix, atol=1e-5)
+
+
+def test_the_command_splits_a_song_that_has_no_prepared_parts(tmp_path, monkeypatch):
+    """No ``--voice``: the command splits the song itself (the examiner's KeyError 'drums'). The models are replaced;
+    reading, splitting, borders and the written answer are the real ones."""
+    from djai.lean import grid
+    from djai.lean.splitter_service import model
+
+    audio, ref, out = tmp_path / "song.wav", tmp_path / "ref.json", tmp_path / "answer.json"
+    sf.write(audio, np.random.default_rng(0).normal(0, 0.1, (44100 * 20, 2)).astype(np.float32), 44100)
+    ref.write_text(json.dumps({"plainLyrics": "purple kettles hum\nseven paper boats"}), encoding="utf-8")
+    monkeypatch.setattr(model, "Separator", _stand())
+    monkeypatch.setattr(grid, "estimate_beats", lambda path: (None, np.arange(0.0, 20.0, 2.0)))
+    monkeypatch.setattr(answer, "_speech", lambda: (lambda voice: "en", lambda voice: []))
+    monkeypatch.setattr(answer, "models", lambda language, weights: lambda voice, text: [])
+
+    assert answer.main(["--audio", str(audio), "--reference", str(ref), "--out", str(out)]) == 0
+    got = json.loads(out.read_text(encoding="utf-8"))
+    assert got["match"] is False and got["words"] == [] and got["sections"]
