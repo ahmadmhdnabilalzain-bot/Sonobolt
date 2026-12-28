@@ -170,3 +170,11 @@ What "closed" does and does not mean:
 ## Later change: `harmony.fine-tuning`, commit 8ad1ebb3
 
 Only the `do` of this entry changed in the pool's topic files: PASS as written. `booth/score.py` takes a fractional `key` up to 3 semitones, `booth/engine.py` applies it to the pitched parts and not the drums, and `booth/mode.py` measures `tuning_cents`; the sign in the example (30 cents too low, `key` 0.3) is right. `tests/test_lean_knowledge.py`: 46 passed. Not checked: the writer's rendered figure (0.49 semitones for 0.5), and nothing was listened to. The entry stays our own reasoning (`own`: all of it).
+
+## The `expected` topic and two scratching entries, commit 1558d633 (DJAI-633, 634)
+
+One reader, checked against the ledger and the reference files. PASS: `expected.no-shouts-no-stock-voices`, `expected.reference-pace`, `expected.a-level-not-a-template`. CHANGE: the other six new entries, `scratching.into-the-transition`, `scratching.short-build-into-the-one`, and `scratching.phrase-lengths` (unchanged, but it lacks the showcase allowance). `expected` stays open until then.
+
+- The two readings of the reference mix disagree. Spectrograms (`blakey_cases.json`) give the four clear scratches 1.9, 3.6, 3.7 and 1.3 s; the program (`blakey_transitions.json`) reads 1.5 and 1.4 s for the two long ones and finds no scratch at the other two. The 3.7 s showcase allowance rests on the first reading alone.
+- Only two of the four sweep 0.8 to 1.8 octaves; where one reads a tone near 92 Hz (hardly pitched) the stated 190 to 440 Hz does not hold.
+- No ledger row read here says the showcase may scratch longer than 2 s. DJAI-633 and DJAI-634 and the quote "i am expecting a perfect mix that will amaze me" are not in the ledger on that commit.
