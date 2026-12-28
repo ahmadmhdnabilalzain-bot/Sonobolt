@@ -36,15 +36,22 @@ export function currentLine(song, seconds) {
   return found;
 }
 
-const COLUMNS = [['no', 'Song'], ['title', 'Title'], ['bpm', 'BPM'], ['camelot', 'Key'], ['seconds', 'Length'], ['bars', 'Bars'],
-  ['lufs', 'LUFS'], ['drums', 'Drums %'], ['confidence', 'Grid'], ['deck', 'On deck']];
+const COLUMNS = [['no', 'No'], ['title', 'Title'], ['artist', 'Artist'], ['bpm', 'BPM'], ['camelot', 'Key'], ['wave', 'Overview'],
+  ['energy', 'Energy'], ['seconds', 'Time'], ['goes', 'Goes with']];
+const SORTED_AS = { wave: 'seconds', goes: 'fit' };
 
 const cell = (row, column) => {
-  if (column === 'camelot') return row.camelot ? `${row.key ?? ''} ${row.camelot}${row.key_weak ? '~' : ''}`.trim() : 'not known';
+  if (column === 'camelot') return row.camelot ? `${row.camelot}${row.key_weak ? '~' : ''}` : row.key || '?';
   if (column === 'seconds') return `${Math.floor(row.seconds / 60)}:${String(Math.round(row.seconds % 60)).padStart(2, '0')}`;
-  if (column === 'deck') return row.deck ?? '';
-  return row[column] ?? 'not known';
+  if (column === 'bpm') return row.bpm == null ? '?' : `${row.bpm}`;
+  return row[column] ?? '–';
 };
+
+// Every word typed has to be somewhere in the number, title, artist or key.
+export function matches(row, query) {
+  const hay = [row.no, row.title, row.artist, row.camelot, row.key].filter(Boolean).join(' ').toLowerCase();
+  return query.toLowerCase().split(/\s+/).filter(Boolean).every((w) => hay.includes(w));
+}
 
 const element = (tag, textContent, attributes = {}) => {
   const node = document.createElement(tag);
@@ -53,34 +60,34 @@ const element = (tag, textContent, attributes = {}) => {
   return node;
 };
 
-export function songList(data, table, panel) {
-  let order = 'no', down = false, chosen = null, shown = '';
+export function songList(data, table, panel, search, waveOf) {
+  let order = 'no', down = false, shown = '';
+  const colours = table.appendChild(element('colgroup'));
+  for (const [column] of COLUMNS) colours.appendChild(element('col', null, { class: column }));
   const head = table.createTHead().insertRow();
   for (const [column, label] of COLUMNS) {
     const button = element('button', label, { type: 'button' });
-    button.addEventListener('click', () => { down = order === column && !down; order = column; shown = ''; });
-    head.appendChild(element('th')).appendChild(button);
+    button.addEventListener('click', () => { const by = SORTED_AS[column] ?? column; down = order === by && !down; order = by; shown = ''; });
+    head.appendChild(element('th', null, ['artist', 'wave', 'energy', 'goes'].includes(column) ? { class: 'wide' } : {})).appendChild(button);
   }
   const body = table.createTBody();
+  search.addEventListener('input', () => { shown = ''; });
 
   function words(song, seconds) {
-    panel.replaceChildren(element('h2', `Song ${song.no}${song.title ? ` · ${song.title}` : ''}`, { dir: 'auto' }));
+    panel.replaceChildren(element('h2', `${song.title || `Song ${song.no}`}${song.artist ? ` · ${song.artist}` : ''}`, { dir: 'auto' }));
     for (const note of song.warnings) panel.appendChild(element('p', note, { class: 'warn', dir: 'auto' }));
+    if (song.sections.some((s) => s.lines.some((x) => x.from !== 'reference'))) panel.appendChild(element('p', 'Words as a transcription heard them; they may be wrong.', { class: 'mute' }));
     if (!song.sections.length) panel.appendChild(element('p', 'Sections: not known. Words: not known.'));
     const line = seconds == null ? null : currentLine(song, seconds);
     const bar = seconds == null ? null : barOf(song, seconds) - 1;
     for (const s of song.sections) {
       const here = bar != null && bar >= s.start_bar && bar < s.end_bar;
-      const title = `${s.label}${s.number ? ` ${s.number}` : ''} · bars ${s.start_bar + 1}-${s.end_bar}${s.certainty ? ` · ${s.certainty}` : ''}${s.camelot ? ` · ${s.camelot}` : ''}`;
+      const title = `${s.label}${s.number ? ` ${s.number}` : ''} · bars ${s.start_bar + 1}-${s.end_bar}${s.certainty ? ` · ${s.certainty}` : ''}`;
       panel.appendChild(element('h3', title, here ? { class: 'now' } : {}));
       if (!s.lines.length) panel.appendChild(element('p', s.unmatched ? 'sung, words not matched' : 'words: not known', { class: 'mute' }));
       for (const x of s.lines) {
-        panel.appendChild(element('p', x.from === 'reference' ? x.text : `${x.text}  (heard)`, { dir: 'auto', class: x === line ? 'line now' : 'line' }));
+        panel.appendChild(element('p', x.text, { dir: 'auto', class: ['line', x.from !== 'reference' && 'heard', x === line && 'now'].filter(Boolean).join(' ') }));
       }
-    }
-    if (song.marks.length) {
-      panel.appendChild(element('h3', 'Cue points and scratch sounds'));
-      for (const m of song.marks) panel.appendChild(element('p', `bar ${m.bar} · ${m.name}`, { dir: 'auto', class: 'mute' }));
     }
     // only the panel scrolls: scrollIntoView would pull the whole page down from the decks
     const lit = panel.querySelector('p.now');
@@ -96,29 +103,39 @@ export function songList(data, table, panel) {
     const lead = playing[0];
     const leadRow = lead && data.library.find((r) => r.no === lead.song);
     const leadKey = leadRow?.camelot && shifted(leadRow.camelot, data.plays.find((p) => p.id === lead.id).key || 0);
-    const rows = data.library.map((r) => ({ ...r, deck: playing.filter((d) => d.song === r.no).map((d) => d.deck).join(' ') || null }));
-    const key = `${order}|${down}|${lead?.song}|${rows.map((r) => r.deck).join(',')}|${chosen}`;
+    const key = `${order}|${down}|${search.value}|${lead?.song}|${playing.map((d) => d.song).join(',')}|${table.clientWidth}`;
     if (key !== shown) {
-      body.replaceChildren(...sorted(rows, order, down).map((row) => {
-        const tr = element('tr', null, { tabindex: '0', class: row.no === chosen ? 'chosen' : '' });
-        for (const [column] of COLUMNS) tr.appendChild(element('td', cell(row, column), column === 'title' ? { dir: 'auto' } : {}));
-        if (lead && row.no !== lead.song) {
-          const marks = [keyGoes(leadKey, row.camelot) && 'key', tempoGoes(state.bpm, row.bpm) && 'tempo'].filter(Boolean);
-          if (marks.length) tr.firstChild.appendChild(element('small', ` goes: ${marks.join(' + ')}`));
+      const rows = data.library.filter((r) => matches(r, search.value)).map((r) => {
+        const goes = lead && r.no !== lead.song ? [keyGoes(leadKey, r.camelot) && 'key', tempoGoes(state.bpm, r.bpm) && 'tempo'].filter(Boolean) : [];
+        const deck = playing.filter((d) => d.song === r.no).map((d) => d.deck).join(' ');
+        return { ...r, deck, goes: deck ? `on deck ${deck}` : goes.join(' + '), fit: deck ? 3 : goes.length };
+      });
+      const waves = [];
+      body.replaceChildren(...sorted(rows, order, order === 'fit' ? !down : down).map((row) => {
+        const tr = element('tr', null, { class: [row.deck && 'on', row.fit === 2 && 'fits'].filter(Boolean).join(' ') });
+        for (const [column] of COLUMNS) {
+          const td = tr.appendChild(element('td', column === 'wave' || column === 'goes' ? null : cell(row, column), column === 'title' || column === 'artist' ? { dir: 'auto' } : {}));
+          if (['artist', 'wave', 'energy', 'goes'].includes(column)) td.className = 'wide';
+          if (column === 'camelot' && row.camelot) td.style.color = `hsl(${(parseInt(row.camelot, 10) - 1) * 30} 60% 72%)`;
+          if (column === 'goes') td.appendChild(element('small', row.goes));
+          if (column === 'wave') waves.push([row, td.appendChild(element('canvas'))]);
         }
-        const open = () => { chosen = chosen === row.no ? null : row.no; shown = ''; };
-        tr.addEventListener('click', open);
-        tr.addEventListener('keydown', (e) => { if (e.key === 'Enter') open(); });
         return tr;
       }));
+      for (const [row, canvas] of waves) {
+        const w = canvas.clientWidth, picture = w ? waveOf(row, w, 18) : null;
+        if (!picture) continue;
+        canvas.width = picture.width; canvas.height = picture.height;
+        canvas.getContext('2d').drawImage(picture, 0, 0);
+      }
       shown = key;
     }
-    // the chosen song, else the one that leads now; the current line is lit only for a song on a deck
-    const song = data.library.find((r) => r.no === (chosen ?? lead?.song));
+    // the words of the song that leads now
+    const song = leadRow;
     if (!song) return;
     const on = playing.find((d) => d.song === song.no);
     const seconds = on ? on.time : null;
-    const mark = `${song.no}|${seconds == null ? '' : currentLine(song, seconds)?.at}|${seconds == null ? '' : Math.floor(barOf(song, seconds))}`;
-    if (panel.dataset.mark !== mark) { words(song, seconds); panel.dataset.mark = mark; }
+    const where = `${song.no}|${seconds == null ? '' : currentLine(song, seconds)?.at}|${seconds == null ? '' : Math.floor(barOf(song, seconds))}`;
+    if (panel.dataset.mark !== where) { words(song, seconds); panel.dataset.mark = where; }
   };
 }

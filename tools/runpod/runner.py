@@ -41,6 +41,9 @@ HERE = Path(__file__).resolve().parent
 _spec = importlib.util.spec_from_file_location("gpu_test_driver", HERE.parent / "qa/gpu_test/driver.py")
 D = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(D)
+_pspec = importlib.util.spec_from_file_location("runpod_public", HERE / "public.py")
+PUB = importlib.util.module_from_spec(_pspec)
+_pspec.loader.exec_module(PUB)
 
 POD_PREFIX = "sonobolt-run-"          # cleanup touches only pods whose name starts with this
 HARD_MAX_PER_RUN = 6.00               # the owner's per-run cap; budget.json cannot raise it
@@ -53,7 +56,8 @@ DISK_USD_PER_GB_MONTH = 0.10          # RunPod container disk while running (ste
 TEXT_EXT = {".json", ".jsonl", ".txt", ".log", ".csv", ".tsv", ".md", ".yaml", ".yml"}
 TEXT_MAX_BYTES, ARTIFACT_MAX_BYTES = 5 << 20, 50 << 20
 ASSET_MAX_BYTES = 2 << 30             # GitHub's per-asset limit
-OUT = Path("runpod-out")
+OUT = Path("runpod-out")                  # PUBLIC: printed and uploaded as the workflow artifact (public.py)
+PRIVATE = Path("runpod-private")          # the full text outputs, for the private draft release only
 NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,40}")
 RELEASE = re.compile(r"djai-private-[a-z0-9-]{1,80}")
 VERSION = re.compile(r"[a-z0-9][a-z0-9-]{0,19}")
@@ -348,6 +352,7 @@ class Api:
     pods = staticmethod(lambda: D.list_pods())
     create = staticmethod(lambda body: create_pod(body))
     create_check = staticmethod(lambda: graphql_create_check())
+    idle_costs = staticmethod(lambda: idle_costs())
     terminate = staticmethod(lambda pid: D.terminate(pid))
     gone = staticmethod(lambda pid: D.pod_gone(pid))
     address = staticmethod(lambda pid, limit_s: D.ssh_address(pid, limit_s))
@@ -436,7 +441,7 @@ def download_release_assets(tag: str, patterns: list[str], dest: Path, run=None)
         with open(dest / a["name"], "wb") as f:
             r = run(["gh", "api", "-H", "Accept: application/octet-stream", f"repos/{REPO}/releases/assets/{a['id']}"], stdout=f)
         if r.returncode != 0:
-            raise Refused(f"could not download {a['name']} from the release {tag}")
+            raise Refused(f"could not download {PUB.name(a['name'])} from the release {tag}")
         got.append(a["name"])
     return got
 
@@ -547,7 +552,44 @@ def fetch_out(box, dest: Path) -> bool:
         return False
 
 
-def drive(box, workdir: Path, limit_s: float, gone=lambda: False) -> tuple[str, int | None, Path]:
+class Early:
+    """A job with ``upload_early``: each finished song's zip goes to its private draft release while the pod is still
+    working, so a stop loses no finished song. An uploaded file is deleted on the pod. Messages carry numbers only."""
+
+    def __init__(self, job: dict, workdir: Path, run=None):
+        self.job, self.run, self.tag = job, run or subprocess.run, listen_tag(job)
+        self.folder, self.sent = workdir / "early", {}          # rel -> size
+        self.ready = False
+
+    def poll(self, box, listing=None, pull=None) -> None:
+        if not (self.job.get("upload_early") and self.tag):
+            return
+        listing = listing or (lambda: ssh_out(box, "cd /root/in/out && ls batch/*.zip 2>/dev/null").split())
+        pull = pull or (lambda rel, dest: subprocess.run(
+            ["scp", *box.o, "-P", box.port, f"{box.target}:/root/in/out/{rel}", str(dest)],
+            capture_output=True, timeout=FETCH_S).returncode == 0)
+        for rel in listing():
+            if rel in self.sent or not re.fullmatch(r"batch/[0-9]{2,3}-song\.zip", rel):
+                continue
+            try:
+                self.ready = self.ready or release_is_draft(self.tag, create=True)
+                if not self.ready:
+                    return
+                self.folder.mkdir(parents=True, exist_ok=True)
+                dest = self.folder / rel.replace("/", "__")
+                if not pull(rel, dest):
+                    continue
+                r = self.run(["gh", "release", "upload", self.tag, str(dest), "--clobber", "-R", REPO], capture_output=True)
+                if r.returncode == 0:                          # else it stays on the pod for the copy at the end
+                    self.sent[rel] = dest.stat().st_size
+                    box.ssh(f"rm -f /root/in/out/{rel}")
+                    print(f"uploaded song {PUB.name(rel.split('/')[1])} ({len(self.sent)} so far)", flush=True)
+                dest.unlink(missing_ok=True)
+            except (OSError, subprocess.SubprocessError) as e:
+                print(f"early upload failed for one song ({type(e).__name__})", flush=True)
+
+
+def drive(box, workdir: Path, limit_s: float, gone=lambda: False, early: Early | None = None) -> tuple[str, int | None, Path]:
     """Push the work, wait for the entry, bring OUT_DIR back. Returns (why it ended, entry exit code, local out)."""
     start, got = time.time(), workdir / "pod-out"
     while not box.ssh("test -d /root/in/out"):
@@ -563,6 +605,8 @@ def drive(box, workdir: Path, limit_s: float, gone=lambda: False) -> tuple[str, 
     why, last = None, 0.0
     while why is None:
         time.sleep(30)
+        if early:
+            early.poll(box)
         if box.ssh("test -f /root/in/done"):
             why = "done"
         elif time.time() - start > limit_s:
@@ -572,7 +616,9 @@ def drive(box, workdir: Path, limit_s: float, gone=lambda: False) -> tuple[str, 
         elif time.time() - last > 300:
             last = time.time()
             tail = ssh_out(box, "tail -n 3 /root/in/out/entry.log").strip()
-            print(f"{round(time.time() - start)} s:", tail[-400:] or "(no log yet)", flush=True)
+            print(f"{round(time.time() - start)} s:", PUB.log(tail)[-400:] or "(no log yet)", flush=True)
+    if early:
+        early.poll(box)
     fetched = fetch_out(box, got)
     box.ssh("touch /root/in/fetched")
     print("===== outputs digest\n" + digest(got) + "===== end of digest", flush=True)
@@ -617,9 +663,11 @@ def digest(src: Path) -> str:
             continue
         if f == log:
             text = "\n".join(text.splitlines()[-40:])
-        block = f"----- {f.relative_to(src).as_posix()}\n{text.rstrip()}\n"
+        rel = PUB.name(f.relative_to(src).as_posix())
+        text = PUB.text(f.name, text)
+        block = f"----- {rel}\n{text.rstrip()}\n"
         if used + len(block) > DIGEST_MAX_BYTES:
-            parts.append(f"----- {f.relative_to(src).as_posix()}: not printed (digest limit)\n")
+            parts.append(f"----- {rel}: not printed (digest limit)\n")
             continue
         parts.append(block)
         used += len(block)
@@ -639,12 +687,15 @@ def release_is_draft(tag: str, create: bool) -> bool:
 
 def deliver(sorted_out: dict, job: dict, run_id: str, dest: Path, upload: bool) -> dict:
     """Text files into the artifact folder; weights to the draft release when `upload`; a record of everything."""
-    rec = {"text": [], "weights": [], "listen": [], "dropped": [[rel, size] for _, rel, size in sorted_out["dropped"]]}
+    rec = {"text": [], "weights": [], "listen": [], "dropped": [[PUB.name(rel), size] for _, rel, size in sorted_out["dropped"]]}
     dest.mkdir(parents=True, exist_ok=True)
     for f, rel, size in sorted_out["text"]:
-        (dest / rel).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(f, dest / rel)
-        rec["text"].append([rel, size])
+        shown = PUB.name(rel)
+        (dest / shown).parent.mkdir(parents=True, exist_ok=True)
+        (dest / shown).write_text(PUB.text(f.name, f.read_text(encoding="utf-8", errors="replace")), encoding="utf-8")
+        (PRIVATE / dest.name / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(f, PRIVATE / dest.name / rel)
+        rec["text"].append([shown, size])
     tag = job.get("weights_release")
     ok_release = bool(upload and tag and sorted_out["weights"]) and release_is_draft(tag, create=True)
     for f, rel, size in sorted_out["weights"]:
@@ -657,7 +708,7 @@ def deliver(sorted_out: dict, job: dict, run_id: str, dest: Path, upload: bool) 
             f.rename(staged)
             r = subprocess.run(["gh", "release", "upload", tag, str(staged), "--clobber", "-R", REPO], capture_output=True)
             state = f"in draft release {tag}" if r.returncode == 0 else f"upload failed (exit {r.returncode})"
-        rec["weights"].append([rel, size, asset, state])
+        rec["weights"].append([PUB.name(rel), size, PUB.name(rel), state])
     ltag = listen_tag(job)
     ok_listen = bool(upload and ltag and sorted_out["listen"]) and release_is_draft(ltag, create=True)
     for f, rel, size in sorted_out["listen"]:
@@ -668,7 +719,7 @@ def deliver(sorted_out: dict, job: dict, run_id: str, dest: Path, upload: bool) 
             f.rename(staged)
             r = subprocess.run(["gh", "release", "upload", ltag, str(staged), "--clobber", "-R", REPO], capture_output=True)
             state = f"in draft release {ltag}" if r.returncode == 0 else f"upload failed (exit {r.returncode})"
-        rec["listen"].append([rel, size, asset, state])
+        rec["listen"].append([PUB.name(rel), size, PUB.name(rel), state])
     return rec
 
 
@@ -716,6 +767,29 @@ def check() -> int:
     return 0
 
 
+# What an account can be billed for with no pod running. One query per question, so a field RunPod does not serve costs
+# only its own line. Field names are RunPod's GraphQL schema as we know it, not yet seen answering. No names are asked for.
+IDLE_QUERIES = {
+    "spend_per_hr": "query { myself { currentSpendPerHr } }",
+    "network_volumes": "query { myself { networkVolumes { size dataCenterId } } }",
+    "pods": "query { myself { pods { desiredStatus costPerHr volumeInGb containerDiskInGb } } }",
+    "serverless": "query { myself { endpoints { workersMin workersMax } } }",
+}
+
+
+def idle_costs(gql=None) -> dict:
+    """Read-only: the answer to each of IDLE_QUERIES, or why there is none. Public log: numbers only."""
+    gql = gql or D.gql
+    got = {}
+    for name, query in IDLE_QUERIES.items():
+        try:
+            me = gql(query)["myself"]
+            got[name] = next(iter(me.values()))
+        except (OSError, RuntimeError, KeyError, TypeError, StopIteration) as e:
+            got[name] = f"not readable ({type(e).__name__}: {str(e)[:200]})"
+    return got
+
+
 def dryrun(api=Api) -> int:
     budget = load("budget.json")
     job = job_from_env(lambda p: True)          # read-only also reports a job whose entry is not merged yet
@@ -751,6 +825,11 @@ def dryrun(api=Api) -> int:
         print("inputs: present in", job["inputs"]["release"])
     ours = [p for p in api.pods() if str(p.get("name", "")).startswith(POD_PREFIX)]
     print("pods named", POD_PREFIX + "*:", len(ours))
+    idle = getattr(api, "idle_costs", None)
+    if idle:
+        rep["idle_costs"] = idle()
+        for name, value in rep["idle_costs"].items():
+            print(f"idle cost check, {name}: {json.dumps(value)}")
     check = getattr(api, "create_check", None)
     if check:          # the GraphQL create is a fallback for when rest.runpod.io does not resolve: say whether it could work
         try:
@@ -856,7 +935,9 @@ def run_pod(api, job, g, life, disk, keys, workdir) -> dict | None:
                 why = "no public SSH address within the boot limit"
             else:
                 left = life - (time.time() - created_at) - 4 * 60
-                why, code, got = drive(D.Box(k, *addr), workdir, left, lambda: api.gone(pid))
+                early = Early(job, workdir)
+                why, code, got = drive(D.Box(k, *addr), workdir, left, lambda: api.gone(pid), early)
+                rec["uploaded_early"] = [PUB.name(r) for r in early.sent]
                 rec["outputs"] = deliver(sort_outputs(got, job), job, os.environ.get("GITHUB_RUN_ID", "local"),
                                          OUT / job["name"], upload=True)
     except Exception as e:          # noqa: BLE001 - recorded; the pod is still terminated below
@@ -911,7 +992,12 @@ def mirror(run=subprocess.run) -> int:
     if not NAME.fullmatch(os.environ.get("JOB", "job")):
         name = f"runpod-job-{os.environ.get('GITHUB_RUN_ID', 'local')}"
     z = Path(tempfile.mkdtemp()) / name
-    archive = shutil.make_archive(str(z), "zip", OUT)
+    source = OUT
+    if PRIVATE.exists():                                     # the records of OUT, and the full texts over the public ones
+        source = Path(tempfile.mkdtemp()) / "out"
+        shutil.copytree(OUT, source)
+        shutil.copytree(PRIVATE, source, dirs_exist_ok=True)
+    archive = shutil.make_archive(str(z), "zip", source)
     if not release_is_draft(OUT_RELEASE, create=True):
         print(f"mirror: {OUT_RELEASE} is not a draft release and could not be made one; not copied")
         return 0

@@ -34,7 +34,7 @@ def _kicks(at_ms=0.0, every=BEAT):
     return x
 
 
-def _run(a: dict, b: dict, meant=(), keys=("8A", "8A")):
+def _run(a: dict, b: dict, meant=(), keys=("8A", "8A"), modes=(None, None), moves=(0.0, 0.0)):
     silent = np.zeros(N, np.float32)
     parts = {f"{n}.{p}": np.asarray(d.get(p, silent), np.float32) for n, d in (("a", a), ("b", b))
              for p in ("drums", "bass", "vocals", "other")}
@@ -42,6 +42,8 @@ def _run(a: dict, b: dict, meant=(), keys=("8A", "8A")):
     plan = {"bars": [k * BAR for k in range(9)], "bpm": [120] * 8, "joins": [{"from_bar": 1, "to_bar": 9}],
             "decks": [{"song": "01", "channel": "a", "from_bar": 1, "to_bar": 9, "keys": [(1, keys[0])]},
                       {"song": "02", "channel": "b", "from_bar": 1, "to_bar": 9, "keys": [(1, keys[1])]}], "meant": list(meant)}
+    for deck, its, move in zip(plan["decks"], modes, moves):
+        deck |= {"mode": its, "key_move": move}
     return {c.name: c for c in check.check_mix(mix, RATE, plan, parts)}
 
 
@@ -78,6 +80,24 @@ def test_keys_far_apart_under_both_melodies_fail_and_close_or_alone_pass():
     noted = _run({"other": _chord(0)}, {"other": _chord(6)})["key_distance"]                   # the songs say 0, the bars far
     assert noted.judged and noted.passed and "short readings are often wrong" in noted.why
     assert _run({"other": _chord(0)}, {"drums": _kicks()})["key_distance"].passed
+
+
+def _bayati(tonic: int) -> dict:
+    circle = [0.0] * 120
+    for c in (0, 150, 300, 500, 700, 800, 1000):
+        circle[(tonic + c) % 1200 // 10] = 1000 / 7
+    return {"kind": "quarter-tone mode", "circle": circle}
+
+
+def test_a_song_that_is_not_in_major_or_minor_is_judged_by_its_notes_and_never_by_steps():
+    both = {"a": {"other": _chord(0)}, "b": {"other": _chord(6)}, "keys": (None, "2A")}
+    same = _run(**both, modes=(_bayati(200), _bayati(200)))["key_distance"]
+    assert same.judged and same.passed and "go together" in same.why and "steps" not in same.why
+    apart = _run(**both, modes=(_bayati(200), _bayati(300)))["key_distance"]
+    assert apart.judged and not apart.passed and "clash" in apart.why and "steps" not in apart.why
+    assert _run(**both, modes=(_bayati(200), _bayati(300)), moves=(0.0, -1.0))["key_distance"].passed
+    loose = _run(**both, modes=(_bayati(200), {"kind": "not sure", "why": "too loose"}))["key_distance"]
+    assert not loose.judged and "no sure key" in loose.why
 
 
 def test_a_meant_clash_is_a_note_and_not_a_fault():

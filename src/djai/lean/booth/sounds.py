@@ -42,7 +42,7 @@ QUOTA = {"word": 5, "kick": 2, "snare": 2, "stab": 2, "held": 1, "note": 2, "bar
 STRETCHES = ("held", "bare voice", "drum break")      # read over their length: what comes before them does not matter
 BARE_DB, BARE_S, BARE_GAP_S = -12.0, 1.5, 0.3
 BREAK_DB = -15.0
-VERSION = 2                                            # of sounds.json: an older one is measured again
+VERSION = 3                                            # of sounds.json: an older one is measured again
 PITCH_CLEAR = 0.6
 
 
@@ -186,7 +186,7 @@ def _drum_sounds(song: DeckSong, part: _Part, rest: np.ndarray) -> list[dict]:
         kind = "kick" if bottom > 0.6 else "snare" if middle > 0.1 and bottom < 0.4 else None      # a hat lies higher
         found = kind and _describe(song, part, rest, k, _length(part.env, k, min(after, k + 600)))
         if found:
-            out.append({"kind": kind, "part": "drums", **found})
+            out.append({"kind": kind, "part": "beat", **found})
     return out
 
 
@@ -196,7 +196,7 @@ def _stabs(song: DeckSong, part: _Part, rest: np.ndarray) -> list[dict]:
         frames = _length(part.env, k, after)
         found = 80 <= frames <= longest and _describe(song, part, rest, k, frames)
         if found:
-            out.append({"kind": "stab", "part": "melody", **found})
+            out.append({"kind": "stab", "part": "music", **found})
     return out
 
 
@@ -272,7 +272,7 @@ def _drum_breaks(song: DeckSong, part: _Part, rest: np.ndarray) -> list[dict]:
         if on and first is None:
             first = k
         elif not on and first is not None:
-            out.append({"kind": "drum break", "part": "drums", "bar": float(first + 1), "beats": float((k - first) * BEATS),
+            out.append({"kind": "drum break", "part": "beat", "bar": float(first + 1), "beats": float((k - first) * BEATS),
                         "before_db": -60, "note": None,
                         "others_db": round(float(power[first:k, 1].mean() - power[first:k, 0].mean()))})
             first = None
@@ -328,8 +328,8 @@ def find(folder: str | Path) -> dict:
 
     found = (_word_sounds(song, parts["vocals"], rest("vocals"), heard_words(folder))
              + _drum_sounds(song, parts["drums"], rest("drums")) + _stabs(song, parts["other"], rest("other"))
-             + _held(song, parts["vocals"], rest("vocals"), "voice") + _held(song, parts["other"], rest("other"), "melody")
-             + _notes(song, parts["bass"], rest("bass"), "bass") + _notes(song, parts["other"], rest("other"), "melody")
+             + _held(song, parts["vocals"], rest("vocals"), "voice") + _held(song, parts["other"], rest("other"), "music")
+             + _notes(song, parts["bass"], rest("bass"), "beat") + _notes(song, parts["other"], rest("other"), "music")
              + _bare_voice(song, parts["vocals"], rest("vocals")) + _drum_breaks(song, parts["drums"], rest("drums")))
     sheet_file = folder / "sheet.json"
     sheet = json.loads(sheet_file.read_text(encoding="utf-8")) if sheet_file.is_file() else None

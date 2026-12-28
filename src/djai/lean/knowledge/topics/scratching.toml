@@ -219,7 +219,7 @@ because = "Measured routine passages last about 0.4 to 2.7 s (median 1.2 s, docs
 listen_for = "The next section's downbeat should sound expected. Count bars: the ending must not spill past it."
 basis = "judgement"
 source = "docs/SCRATCH-KNOWLEDGE.md"
-limit = "At a join only the last 1.5 to 2 seconds are wanted, ending just before the 1 (DJAI-287)."
+
 own = "The plans for 1, 2 and 4 bars."
 
 [[entry]]
@@ -296,13 +296,13 @@ stages = ["mix", "scratch"]
 symptoms = ["abrupt_change", "voice_sudden", "key_clash", "bass_clash", "switch_timing"]
 when = "A join needs a lead-in: tempo or mood changes, or the incoming hook should be announced."
 unless = "The outgoing song is mid-line or the join already works as a plain blend."
-do = "Keep it to one or two beats near the change, over drums, with a short sound such as a hook of the incoming song; leave a little space before the new downbeat or voice."
+do = "Put it near the change, over drums, with a short sound such as a hook of the incoming song; leave a little space before the new downbeat or voice. Its length follows from the moment: a guide says one or two beats, a professional hip hop mix goes from a fraction of a second to several seconds."
 because = "A short figure points at what comes next."
 listen_for = "The new song should arrive as the answer. If attention stays on the scratch, shorten it."
 basis = "vendor"
-source = "https://dj.studio/blog/dj-scratching-for-beginners"
-limit = "One or two beats, and never more than the last 1.5 to 2 seconds, with a sound of the coming song (DJAI-287, DJAI-294)."
-own = "The reason."
+source = "https://dj.studio/blog/dj-scratching-for-beginners, docs/research/scratching/reference/ANALYSIS.md and DJAI-639"
+limit = "No limit on its length, for customers or for judges (the owner, 28 December 2026). What counts is how it sounds."
+own = "The reason. The lengths of that mix are uncertain (see expected.reference-scratch-place)."
 
 [[entry]]
 id = "scratching.fader-curve"
@@ -323,7 +323,7 @@ symptoms = ["effect_unmotivated"]
 when = "A scratch or a juggle is possible at a join."
 unless = "It has not been shown yet that his turntable plays what he writes, measured on the finished file by someone who did not build it: then no scratch."
 do = "Decide it like every other technique: use it where it serves this song and this change, leave it where the join is better without. No quota, and nobody asks the owner to approve a sound."
-because = "The owner: scratching is not off; if he can do it, why not. Earlier versions were refused for being too loud, too long or off key, so those are the points to check."
+because = "The owner: scratching is not off; if he can do it, why not. Earlier versions were refused for being too loud, disturbing or off key, so those are the points to check."
 listen_for = "Play the join with and without it. If nothing is lost without it, leave it out."
 basis = "owner"
 source = "DJAI-555, DJAI-549, DJAI-536 and DJAI-155"
@@ -333,14 +333,14 @@ id = "scratching.short-build-into-the-one"
 stages = ["scratch", "mix"]
 symptoms = ["too_long", "sounds_artificial", "dull"]
 when = "A scratch leads into the next song."
-unless = "A solo is asked for."
-do = "Only the last 1.5 to 2 seconds before the new song's 1, from a plain rhythm to faster strokes, on the incoming song's beat, each stroke a little different in speed, length and depth. Then the echo and out, a hair before the 1."
-because = "The owner: longer is disturbing, and a DJ never moves back and forth at one speed."
+unless = "The scratch is not a lead-in: a solo, a touch between two lines, or an opening."
+do = "Build it: from a plain rhythm to faster strokes, on the incoming song's beat, each stroke a little different in speed, length and depth. Make it as long as it stays interesting: two seconds or twenty. Then the echo and out, a hair before the 1."
+because = "The owner: a DJ never moves back and forth at one speed. And on length: 'I have no limits for scratching. 2 seconds or 20. What matters is how they sound'."
 listen_for = "Would you believe a hand did it? Does it stop before you want it to?"
 basis = "owner"
-source = "DJAI-286, DJAI-287, DJAI-253 and DJAI-555"
-cases = ["Better, but refused as too long: a passage of several bars."]
-own = "The exception for a solo."
+source = "DJAI-286, DJAI-287, DJAI-253, DJAI-555 and DJAI-639"
+cases = ["History: a passage of several bars was better than those before, but refused as too long and disturbing. It was how it sounded; no length is forbidden since 28 December 2026."]
+own = "That a longer scratch must keep changing to stay interesting, and when it is not a lead-in."
 
 [[entry]]
 id = "scratching.sound-from-the-next-song"
@@ -348,13 +348,13 @@ stages = ["scratch"]
 symptoms = ["key_clash", "stray_sound", "sounds_artificial"]
 when = "Choosing what is scratched at a join."
 unless = "No clean hit or word is found: then no scratch."
-do = "Take a clean hit or word of the song that is coming: a kick, a snare, a sung word or vowel, whichever isolates best. A pitched hit must fit that song's key. No stock vocal samples."
+do = "Take a clean hit or word of the song that is coming: a kick, a snare, a sung word or vowel, whichever isolates best; a clean word of the song still playing may be scratched too. A pitched hit must fit that song's key. No stock vocal samples."
 because = "It tells people what is coming. Which of these to take is left to us, as long as it sounds good."
 listen_for = "Can you guess the next song from it? Is there any noise, click or wrong note in it?"
 basis = "owner"
 source = "DJAI-294, DJAI-282, DJAI-287 and DJAI-257"
 cases = ["Rejected: a kick that sounded off key or badly separated.", "Rejected: a synthetic vowel full of white noise."]
-own = "No clean sound, then no scratch. An earlier version made a clean kick of its own instead."
+own = "That the running song's word may be used (as the professional mix does), and no clean sound, then no scratch. An earlier version made a clean kick of its own instead."
 
 [[entry]]
 id = "scratching.rides-on-the-blend"

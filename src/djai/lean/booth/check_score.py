@@ -15,14 +15,15 @@ A play at half or double time, reversed, or looped under a bar gets no drum patt
 """
 from __future__ import annotations
 
+import os
 import numpy as np
 
 from .. import beat_layer
 from ..groove_types import Check
-from . import check, engine, kicks
+from . import check, engine, kicks, mode
 from .sheet import shifted
+from .song import PARTS
 
-PARTS = {"drums": "drums", "bass": "bass", "voice": "vocals", "melody": "other"}      # the score's name, the checker's
 HEAD_BARS = 8           # of every play, for the drum pattern
 NO_DRUMS_DB = 20.0      # a drum stem this far under the song holds no kicks of its own: what is detected there is leak
 SUNG_UNDER_DB, SUNG_S = 15.0, 0.06      # singing through a place: within this of the voice's loud level on both sides of it
@@ -37,12 +38,30 @@ def check_rate(rendered) -> int:
     return int(getattr(rendered.result, "rate", 44100))
 
 
+_PATTERNS: dict = {}
+PATTERNS_KEPT = 512
+
+
 def pattern(play: dict, song, role: str = "kick") -> list[float] | None:
     """How often the song's own kick (or snare) falls in each sixteenth of its bar, over the bars the play takes."""
     loop = float(play.get("loop") or 0)
     if float(play.get("time", 1)) != 1 or play.get("reverse") or 0 < loop < 1:
         return None
     a, b = int(song.at(play["from"])), int(song.at(play["from"] + min(loop or play["bars"], HEAD_BARS * 2)))
+    path = getattr(song.audio["drums"], "filename", None)      # a part read from a file is the same until the file changes
+    if path is None:
+        return _read_pattern(song, a, b, role)
+    stat = os.stat(path)
+    key = (str(path), stat.st_mtime_ns, stat.st_size, a, b, role, song.beat0, song.bpm, song.scale)
+    if key not in _PATTERNS:
+        if len(_PATTERNS) >= PATTERNS_KEPT:
+            _PATTERNS.clear()
+        _PATTERNS[key] = _read_pattern(song, a, b, role)
+    return _PATTERNS[key]
+
+
+def _read_pattern(song, a: int, b: int, role: str) -> list[float] | None:
+    """``pattern`` of frames [a, b) of the song: the slow part, so a rehearsal after the first does not do it again."""
     pad = song.rate // 2
     drums = song.read("drums", a - pad, b + pad).mean(axis=1)
     found = check._kicks(drums, song.rate) if role == "kick" else beat_layer._Drums(drums, song.rate).onsets(role)[0]
@@ -109,7 +128,7 @@ def own_and_hits(score: dict, songs: dict, frames: list[int], length: int) -> tu
         song = songs[shot["song"]]
         a = int(round(song.at(shot["from"])))
         n = int(round(shot["beats"] * 60.0 * song.rate / song.bpm))
-        piece = song.read(PARTS.get(shot["part"], "mix"), a, a + n).mean(axis=1)
+        piece = song.read(shot["part"], a, a + n).mean(axis=1)
         piece = piece * np.float32(10 ** ((song.trim_db + float(shot.get("level", 0))) / 20))
         for at in shot["at"]:
             t = mix_frame(frames, at)
@@ -243,9 +262,9 @@ def deck_keys(play: dict, song) -> list[tuple[float, str | None]]:
     """``(mix bar, key as the deck sounds it)``: the song's own key, or its known changes, moved by the play's ``key``."""
     time, start, end = float(play.get("time", 1)), float(play["from"]), float(play["from"]) + float(play.get("loop") or play["bars"])
     bars = [start, *(b for b, _ in song.key_changes if start < b < end)]
-    out = []
+    out, known = [], mode.on_wheel(song.mode)               # a song that is not in major or minor has no key to give
     for bar in bars:
-        code = song.key_at(bar)
+        code = song.key_at(bar) if known else None
         out.append((float(play["at"]) + (bar - start) * time, shifted(code, int(play.get("key") or 0)) if code else None))
     return out
 
@@ -263,9 +282,10 @@ def plan_of(score: dict, songs: dict, rendered) -> tuple[dict, dict[str, list[di
             ends.append(end)
         ends[free] = end
         channels.setdefault(str(free + 1), []).append(play)
-        decks.append({"song": play["song"], "from_bar": play["at"], "to_bar": end, "channel": str(free + 1),
+        decks.append({"id": play.get("id"), "song": play["song"], "from_bar": play["at"], "kick_db": songs[play["song"]].kick_db_in(play), "to_bar": end, "channel": str(free + 1),
                       "pattern": pattern(play, songs[play["song"]]),
-                      "snare_pattern": pattern(play, songs[play["song"]], "snare"), "keys": deck_keys(play, songs[play["song"]])})
+                      "snare_pattern": pattern(play, songs[play["song"]], "snare"), "keys": deck_keys(play, songs[play["song"]]),
+                      "mode": songs[play["song"]].mode, "key_move": float(play.get("key") or 0)})
     joins = []
     for one, two in zip(decks, decks[1:]):
         if two["from_bar"] < one["to_bar"]:
@@ -294,14 +314,6 @@ def windows(play: dict, others: list[dict], total: float) -> list[tuple[int, int
     return [(a, b) for a, b in out]
 
 
-def alone(score: dict, play: dict, part: str) -> dict:
-    """The score with, of ``play``, only ``part``. The other plays stay in it, because a play may duck under one of them: render
-    it with ``only={play["id"]}``."""
-    muted = {n: [[play["at"], -60]] for n in PARTS if n != part}
-    mine = {**play, "moves": {**(play.get("moves") or {}), **muted}}
-    return {**score, "plays": [mine if q["id"] == play["id"] else q for q in score["plays"]], "effects": [], "scratches": [], "shots": [], "master": {}}
-
-
 def channels_of(score: dict, songs: dict, rendered, channels: dict, *, cache=None) -> dict[str, np.ndarray]:
     plays, total = score.get("plays", []), float(score["bars"])
     heard = {f"{name}.{key}": np.zeros(len(rendered.audio), np.float32) for name in channels for key in PARTS.values()}
@@ -312,19 +324,20 @@ def channels_of(score: dict, songs: dict, rendered, channels: dict, *, cache=Non
             for part, key in PARTS.items():
                 for first, last in whole if part in ("drums", "voice") else read:     # grid and cut words read all of it
                     at = rendered.frames[first - 1]
-                    audio = engine.render(alone(score, play, part), songs, first, last, only={play["id"]}, limit=False,
-                                          cache=cache).audio
+                    audio = engine.render(score, songs, first, last, only={play["id"]}, limit=False, cache=cache,
+                                          measure=key).audio
                     piece = np.asarray(audio, np.float32).mean(axis=1)[: len(rendered.audio) - at]
                     heard[f"{name}.{key}"][at:at + len(piece)] = piece
     return heard
 
 
-def kick_offsets(plan: dict, heard: dict, rate: int) -> list:
+def kick_offsets(plan: dict, heard: dict, rate: int, mix: np.ndarray | None = None) -> list:
     """The two decks' kicks over every overlap, with what to do (a note, never a fault)."""
     bars = plan["bars"]
     frame = lambda bar: int(np.interp(bar - 1, np.arange(len(bars)), bars))       # noqa: E731
     out = []
     decks = plan["decks"]
+    heard_over = None if mix is None else kicks.low_loud(np.asarray(mix).mean(axis=1) if np.ndim(mix) == 2 else mix, rate)
     for i, one in enumerate(decks):
         for two in decks[i + 1:]:
             lo, hi = max(one["from_bar"], two["from_bar"]), min(one["to_bar"], two["to_bar"])
@@ -332,7 +345,7 @@ def kick_offsets(plan: dict, heard: dict, rate: int) -> list:
                 continue
             found = []
             for d in (one, two):
-                k = kicks.times(heard[f"{d['channel']}.drums"], rate)
+                k = kicks.times(heard[f"{d['channel']}.drums"], rate, kicks.least(d.get("kick_db"), heard_over))
                 found.append(k[(k >= frame(lo)) & (k < frame(hi))])
             paired = kicks.pairs(*found, rate)[0]
             line = kicks.summary([v for _, v in paired], ("the first deck", "the second"), float(two.get("nudge_ms", 0)))
@@ -354,7 +367,7 @@ def check_score(score: dict, songs: dict, rendered, *, cache=None, words: dict |
         deck["nudge_ms"] = play.get("nudge_ms", 0)
     heard = channels_of(score, songs, rendered, channels, cache=cache)
     out = [*check.check_mix(rendered.audio, check_rate(rendered), plan, heard),
-           *kick_offsets(plan, heard, check_rate(rendered))]
+           *kick_offsets(plan, heard, check_rate(rendered), rendered.audio)]
     if words:
         first = between[0] if between else None
         out.append(Check("line_cut", not between, len(between), 0.0, f"A voice is cut between the words of a line in "

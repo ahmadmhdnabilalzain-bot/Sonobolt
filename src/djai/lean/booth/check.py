@@ -19,6 +19,8 @@ The limits (27 December 2026); first choices, none judged by a listener. Those o
 kick floor were changed after the planted-fault exam of 120 files (DJAI-537): set on its odd-numbered files, then read
 on the even ones. Odd / even: cut words found 10 of 11 / 2 of 5, doubled basses 6 of 6 / 10 of 10, clean files with any
 failed check 0 of 18 / 0 of 22. On six real songs, a voice muted while singing was found 26 of 36 times.
+Cuts of any length and place (60 to 500 ms off a phrase, seeds held back, 28 December): found 90 of 96 with the song's own
+voice (86 of 96 stretched and pitch-shifted), no uncut file flagged; from the channel alone 33 and 12 of 96.
 
 * ``grid``      the song's own strong kicks where they belong, found in the drum parts, which the mix must hold in place
   (else strong hits against the nearest sixteenth): at most 15 ms off over any 8 bars. A song whose drums sit 20 dB under
@@ -26,6 +28,9 @@ failed check 0 of 18 / 0 of 22. On six real songs, a voice muted while singing w
 * ``flam``      two decks' kicks 10 to 70 ms apart: fewer than 3 such pairs in any 4 bars.
 * ``bar_phase``  each deck's kicks fall in the sixteenths of the MIX bar where the song's own drums have them in its bar
   (the best cyclic shift is none, or no shift fits within 80 % as well). This sees a whole-sixteenth slip that ``grid`` does not.
+  A play ``meant`` as a ``late_entry`` (its landing named) is read against its own late landing, so any other slip still counts.
+  Bars ``meant`` as a juggle are not read for it (the drums are out of their place there on purpose); no other check is
+  excused by that word.
 * ``stops``      a declared stop of at most 2 bars is excused from ``hole`` and ``level_jump``; a longer one is not.
 * ``two_basses``  two decks' bass lines (30 to 150 Hz, within 15 dB of the mix's loud low end; a rest of up to one beat is
   inside a line, so two that take turns count as two) together at most one bar within any 4 bars.
@@ -42,9 +47,9 @@ failed check 0 of 18 / 0 of 22. On six real songs, a voice muted while singing w
 * ``hole``      nowhere 25 dB under the two bars around for longer than half a beat.
 * ``click``     no lone spike within 30 ms of a deck's start or end, a join or its end (``file_check``'s spike score).
 * ``true_peak``   at most -1 dBTP.
-* ``word_cut``    no deck's voice stops dead anywhere (25 dB down for the 150 ms after) while it should go on. With
-  ``own_voice`` (the song's voice laid dry where the channel plays it) "should go on" is read from that: it still sounds in
-  the 80 ms after. Without it, from the channel alone: its last 10 ms are within 8 dB of the loud level of the second before
+* ``word_cut``    no deck's voice is taken away while it sounds. With ``own_voice`` (the song's voice laid dry where the
+  channel plays it) the two are compared every 10 ms: the channel drops 20 dB against the song within 30 ms and stays
+  there for 40 ms of the song's voice. Without it, from the channel alone: no dead stop (25 dB down for the 150 ms after); its last 10 ms are within 8 dB of the loud level of the second before
   (a word that ends by itself has mostly fallen further; a cut of a word's quiet last part is not seen this way). Not inside
   ``chops`` or ``cuts_on_purpose``. Also every ``cut_words`` frame at which the deck's voice is sounding.
 * A kick counts only if it is within 30 dB of the mix's loud level (a detector finds onsets in silence).
@@ -75,6 +80,7 @@ from .. import beat_layer, file_check, loudness
 from ..groove_types import Check
 from ..setplan import camelot_distance, estimate_key
 from . import kicks as deck_kicks
+from . import mode
 
 GRID_MS, GRID_BARS, GRID_HITS = 15.0, 8, 8          # hits needed before a window is judged
 FLAM_MS, FLAM_FAR_MS, FLAM_COUNT, FLAM_BARS = 10.0, 70.0, 3, 4
@@ -91,7 +97,8 @@ MEANT_BY = {"two_voices": "voices", "key_clash": "key", "key_distance": "key", "
 CUT_MS, PEAK_DBTP = 30.0, -1.0
 WORD_BEFORE_S, WORD_GAP_S, WORD_AFTER_S, WORD_DROP_DB = 0.03, 0.01, 0.15, 25.0
 WORD_END_DB, WORD_UNDER_DB, WORD_HOP_S = -8.0, 20.0, 0.005
-OWN_FROM_S, OWN_TO_S, OWN_ON_DB = 0.02, 0.08, 20.0      # the song's voice goes on: within this of its level before
+OWN_STEP_S, OWN_ON_DB, OWN_GONE_DB = 0.01, 30.0, 20.0    # the song sounds within 30 dB of its loud level; gone: 20 dB down
+OWN_HELD, OWN_REF, OWN_FALL = 4, 20, 3                  # in steps: gone for, the level compared with, how fast it went
 STOP_BARS, PHASE_FIT, PHASE_HITS = 2.0, 0.8, 8
 STRONG, MATCH_MS, OWN_DIP_DB = 0.5, 60.0, 20.0     # a strong kick; how far one is looked for; a song's own dip
 LIKE = 0.5              # a drum part is found in the mix when it is there at least at this gain
@@ -142,6 +149,7 @@ class _Mix:
             lines.append(len(mix))
         self.lines = np.array(lines)
         self.bar_s = float(np.median(np.diff(self.lines))) / rate
+        self.first_bar = int(plan.get("first_bar", 1))       # of the whole mix, when the plan is a few bars of it
         self.decks = [{**d, "channel": str(d.get("channel", i + 1))} for i, d in enumerate(plan.get("decks", []))]
         self.joins = list(plan.get("joins", []))
         self.stops = [(float(a), float(b)) for a, b in plan.get("stops", []) if 0 < float(b) - float(a) <= STOP_BARS]
@@ -179,6 +187,10 @@ class _Mix:
         """The least RMS a kick may have: ``KICK_UNDER_DB`` under the mix's loud level."""
         loud = self.once(("loud",), lambda: float(np.percentile(_db(_blocks(self.mono, int(BLOCK_S * self.rate))), 95)))
         return 10.0 ** ((loud - KICK_UNDER_DB) / 20.0)
+
+    def said(self, bar: float) -> str:
+        """A bar of the plan by its number in the whole mix, for words."""
+        return f"{bar + self.first_bar - 1:g}"
 
     def bar_of(self, frame: int) -> int:
         return int(np.searchsorted(self.lines, frame, side="right"))
@@ -292,20 +304,48 @@ def _snare_slip(m: _Mix, deck: dict, drums: np.ndarray, lo: int, hi: int) -> int
     return shift if shift <= 8 else shift - 16
 
 
+def _late(m: _Mix, deck: dict) -> tuple[int, str] | None:
+    """``(sixteenths after the bar line, why)`` of a deck whose late landing the plan says is meant."""
+    start = float(deck.get("landed", deck["from_bar"] + m.first_bar - 1))          # a plan of a few bars says where
+    for item in m.meant:
+        if item.get("what") == "late_entry" and item["from"] + m.first_bar - 1 <= start < item["to"] + m.first_bar - 1:
+            return int(round((start % 1) * 16)) % 16, str(item.get("why"))
+    return None
+
+
 def check_bar_phase(m: _Mix) -> Check:
-    worst, where, judged, unread = 0, None, 0, []
+    worst, where, judged, unread, excused = 0, None, 0, [], ""
+    juggles = [(m.frame(x.get("from", 1)), m.frame(x.get("to", len(m.lines))), x) for x in m.meant if x.get("what") == "juggle"]
     for deck in m.decks:
         drums = m.part(deck, "drums")
         own = np.asarray(deck.get("pattern") or np.zeros(16), float)
         if drums is None or own.sum() <= 0:
             continue
         lo, hi = m.frame(deck["from_bar"]), m.frame(min(deck["to_bar"], deck["from_bar"] + GRID_BARS))
+        inside = [(a, b, x) for a, b, x in juggles if a < m.frame(deck["to_bar"]) and b > lo]
+        if inside:                  # read the deck on the bars that are not a juggle, however late they come
+            hi = m.frame(deck["to_bar"])
+            drums = drums.copy()
+            for a, b, x in inside:
+                drums[max(a - m.rate // 50, 0):b] = 0
+                excused = f" Not read on the bars meant as a juggle: {x.get('why')}"
+            if not np.any(np.sqrt(_blocks(drums[lo:hi], int(BLOCK_S * m.rate))) >= DRUMS_UP):
+                continue
         hits = _kicks(drums, m.rate, max(lo - m.rate // 50, 0), hi - m.rate // 50, floor=m.kick_floor())
+        for a, b, _ in inside:      # where the cut starts and ends is no kick
+            hits = hits[(hits < a - m.rate // 20) | (hits >= b + m.rate // 20)]
         if len(hits) < PHASE_HITS:
             if np.any(np.sqrt(_blocks(drums[lo:hi], int(BLOCK_S * m.rate))) >= DRUMS_UP):
-                unread.append((deck, len(hits), _snare_slip(m, deck, drums, lo, hi)))
+                slip, late = _snare_slip(m, deck, drums, lo, hi), _late(m, deck)
+                if slip is not None and late:
+                    slip = (slip - late[0] + 8) % 16 - 8
+                unread.append((deck, len(hits), slip))
             continue
         place = np.interp(hits, m.lines, np.arange(len(m.lines)))
+        late = _late(m, deck)
+        if late:
+            excused += f" Meant to land late: {late[1]}"
+            own = np.roll(own, late[0])                       # read against where it lands, not against the bar line
         found = np.bincount(np.round(place * 16).astype(int) % 16, minlength=16).astype(float)
         fit = np.array([float(np.dot(np.roll(own, k), found)) for k in range(16)])
         judged += 1
@@ -314,6 +354,8 @@ def check_bar_phase(m: _Mix) -> Check:
             shift = shift if shift <= 8 else shift - 16
             if abs(shift) > abs(worst):
                 worst, where = shift, lo
+    if not judged and excused and not unread:
+        return replace(m.unjudged("bar_phase", 0.0, excused.strip()), advisory=True)
     if not judged:
         return m.unjudged("bar_phase", 0.0, "no deck has its song's drum pattern and drums to compare")
     slips = [(deck, slip) for deck, _, slip in unread if slip]
@@ -324,11 +366,11 @@ def check_bar_phase(m: _Mix) -> Check:
     if unread and not worst:
         deck, kicks_found, slip = unread[0]
         snare = "; its snare agrees to within half a bar, which cannot tell the two halves apart" if slip == 0 else ""
-        return m.unjudged("bar_phase", 0.0, f"song {deck.get('song')}'s drums sound from bar {deck['from_bar']:g} with only "
+        return m.unjudged("bar_phase", 0.0, f"song {deck.get('song')}'s drums sound from bar {m.said(deck['from_bar'])} with only "
                                             f"{kicks_found} kicks, under {PHASE_HITS}{snare}")
     return m.check("bar_phase", worst == 0, worst, 0.0,
-                   f"A song's drums sit {worst:+d} sixteenths from their place in the bar." if worst else
-                   "Every deck's drums sit where its own song has them in the bar.", where)
+                   (f"A song's drums sit {worst:+d} sixteenths from their place in the bar." if worst else
+                    "Every deck's drums sit where its own song has them in the bar.") + excused, where)
 
 
 def _stopped(m: _Mix, a: int, b: int) -> bool:
@@ -346,40 +388,60 @@ def _needs(m: _Mix, name: str, limit, part: str):
     return over
 
 
-def _deck_kicks(m: _Mix, drums: np.ndarray, a: int, b: int) -> np.ndarray:
-    """Kicks of one drum part in [a, b), read from half a second before, against its own level up to ``b``."""
+def _deck_kicks(m: _Mix, deck: dict, a: int, b: int) -> tuple[np.ndarray, np.ndarray]:
+    """``(frames, dB against the song's strong kicks)`` of one deck's kicks in [a, b), read from half a second before: the
+    one reader's (``kicks``)."""
     ahead = min(int(0.5 * m.rate), a)
-    found = deck_kicks.times(drums[a - ahead:b], m.rate) + a - ahead
-    return found[found >= a - m.rate // 100]
+    strong = deck.get("kick_db")
+    need = deck_kicks.least(strong, m.once(("low",), lambda: deck_kicks.low_loud(m.mono, m.rate)))
+    found, db = deck_kicks.read(m.part(deck, "drums")[a - ahead:b], m.rate, need)
+    found = found + a - ahead
+    inside = found >= a - m.rate // 100
+    return found[inside], db[inside] - (0.0 if strong is None else strong)
 
 
 def check_flam(m: _Mix) -> Check:
     over = _needs(m, "flam", FLAM_COUNT, "drums")
     if isinstance(over, Check):
         return over
-    worst, where = 0, None
+    worst, where, named = 0, None, []
     unread, size = None, int(BLOCK_S * m.rate)
     for a, b, lo, hi in over:
         span = (m.frame(lo), m.frame(hi))
         # both drum parts must be up somewhere, else there is nothing to flam and that is measured
         if not all(np.any(np.sqrt(_blocks(m.part(d, "drums")[span[0]:span[1]], size)) >= DRUMS_UP) for d in (a, b)):
             continue
-        one, two = (m.once(("kicks", d["channel"], span), lambda d=d: _deck_kicks(m, m.part(d, "drums"), *span))
-                    for d in (a, b))
+        (one, strong_one), (two, strong_two) = (m.once(("kicks", d["channel"], span), lambda d=d: _deck_kicks(m, d, *span))
+                                                for d in (a, b))
         paired = deck_kicks.pairs(one, two, m.rate)[0]          # the rehearsal's reading of the same bars
         if len(paired) < FLAM_COUNT:
             unread = (lo, hi)
             continue
         bad = np.array([k for k, gap in paired if FLAM_MS < abs(gap) <= FLAM_FAR_MS], int)
+        gaps = dict(paired)
         for k in bad:
-            count = int(np.sum((bad >= k) & (bad < k + FLAM_BARS * m.bar_s * m.rate)))
-            if count > worst:
-                worst, where = count, int(k)
+            those = bad[(bad >= k) & (bad < k + FLAM_BARS * m.bar_s * m.rate)]
+            if len(those) > worst:
+                worst, where = len(those), int(k)
+                named = [_pair(m, int(x), gaps[int(x)], a, strong_one[np.searchsorted(one, x)], b,
+                               strong_two[np.argmin(np.abs(two - x - gaps[int(x)] * m.rate / 1000))]) for x in those[:8]]
     if unread and worst < FLAM_COUNT:
-        return m.unjudged("flam", FLAM_COUNT, f"both decks' drums sound in bars {unread[0]:g} to {unread[1]:g} and fewer than "
+        return m.unjudged("flam", FLAM_COUNT, f"both decks' drums sound in bars {m.said(unread[0])} to {m.said(unread[1])} and fewer than "
                                               f"{FLAM_COUNT} pairs of their kicks could be compared")
     return m.check("flam", worst < FLAM_COUNT, worst, FLAM_COUNT,
-                   f"{worst} pairs of kicks land {FLAM_MS:g} to {FLAM_FAR_MS:g} ms apart within {FLAM_BARS} bars.", where)
+                   f"{worst} pairs of kicks land {FLAM_MS:g} to {FLAM_FAR_MS:g} ms apart within {FLAM_BARS} bars."
+                   + (" They are (bar.beat, the second deck later by, each kick against its song's strong ones): "
+                      + "; ".join(named) + "." if named else ""),
+                   None if where is None else where + int(0.05 * m.rate))       # a kick a hair ahead of a bar line is that bar's
+
+
+def _pair(m: _Mix, at: int, gap: float, one: dict, its: float, two: dict, others: float) -> str:
+    """"19.1 +28 ms (a -2 dB, b -6 dB)"."""
+    bar = m.bar_of(at + int(0.05 * m.rate))
+    a, b = m.lines[bar - 1], m.lines[min(bar, len(m.lines) - 1)]
+    beat = 1 + int(4 * max(at + int(0.05 * m.rate) - a, 0) / max(b - a, 1))
+    who = [d.get("id") or f"song {d.get('song')}" for d in (one, two)]
+    return f"{m.said(bar)}.{min(beat, 4)} {gap:+.0f} ms ({who[0]} {its:+.0f} dB, {who[1]} {others:+.0f} dB)"
 
 
 def _levels(m: _Mix, x: np.ndarray, band=None) -> np.ndarray:
@@ -480,7 +542,7 @@ def check_key_clash(m: _Mix) -> Check:
         if not read and min(both) >= 1e-4:
             unread = (lo, hi)
     if unread and bad < CLASH_BARS:
-        return m.unjudged("key_clash", CLASH_BARS, f"both melodies sound in bars {unread[0]:g} to {unread[1]:g} and no bar of "
+        return m.unjudged("key_clash", CLASH_BARS, f"both melodies sound in bars {m.said(unread[0])} to {m.said(unread[1])} and no bar of "
                                                    "them could be compared")
     return m.check("key_clash", bad < CLASH_BARS, bad, CLASH_BARS, f"The melodies rub a semitone apart in {bad} bars.", where)
 
@@ -493,7 +555,8 @@ def _deck_key(deck: dict, bar: float) -> str | None:
 
 def check_key_distance(m: _Mix) -> Check:
     """By the songs' whole keys, as moved (``plan`` deck ``keys``). The reading of just these bars never changes the result; it
-    is named beside it where it is more than ``KEY_DOUBT`` steps off."""
+    is named beside it where it is more than ``KEY_DOUBT`` steps off. Where a deck's ``mode`` says its song is not in major or
+    minor, no steps are counted: the notes of the two songs, as moved (``key_move``), must fit to ``mode.RUBS``."""
     over = _needs(m, "key_distance", KEY_STEPS, "other")
     if isinstance(over, Check):
         return over
@@ -504,10 +567,22 @@ def check_key_distance(m: _Mix) -> Check:
     gap = int(m.bar_s / 4 / BLOCK_S)
     voices = list(_sounding(m, over, "vocals", VOICE_UNDER_DB))
     melodies = list(_sounding(m, over, "other", VOICE_UNDER_DB))
-    worst, where, said, note = 0, None, "", ""
-    for (a, b, lo, hi), (first, v1, v2), (_, o1, o2) in zip(over, voices, melodies):
-        up = (_bridged(v1, gap) & _bridged(v2, gap)) | (o1 & o2)
+    basses = list(_sounding(m, over, "bass", BASS_UNDER_DB, BASS_HZ))     # beat and bass holds it when the music is down
+    worst, where, said, note, compared = 0, None, "", "", ""
+    for (a, b, lo, hi), (first, v1, v2), (_, o1, o2), (_, b1, b2) in zip(over, voices, melodies, basses):
+        one, two = _bridged(v1, gap) | o1, _bridged(v2, gap) | o2
+        lows = (_bridged(b1, gap) & (two | _bridged(b2, gap))) | (_bridged(b2, gap) & one)     # a bass has a key too
+        up = (_bridged(v1, gap) & _bridged(v2, gap)) | (o1 & o2) | lows
         if up.sum() <= need:
+            continue
+        if not all(mode.on_wheel(d.get("mode")) for d in (a, b)):
+            fit = mode.fit(*(d.get("mode") or {} for d in (a, b)), *(d.get("key_move", 0.0) for d in (a, b)))
+            if fit is None:
+                return m.unjudged("key_distance", mode.RUBS, "one of the songs has no sure key, and their notes cannot be compared")
+            if fit < mode.RUBS:
+                return m.check("key_distance", False, fit, mode.RUBS, "The two songs sing or play together and one of them is not in "
+                               f"major or minor: {mode.verdict(fit)}.", (first + int(np.flatnonzero(up)[0])) * size)
+            compared = f"One of the songs is not in major or minor: {mode.verdict(fit)}."
             continue
         codes = [_deck_key(d, lo) for d in (a, b)]
         if not all(codes):
@@ -524,7 +599,9 @@ def check_key_distance(m: _Mix) -> Check:
         if where is None or steps > worst:
             worst, where, said = steps, int(at[0]), f"the songs' keys {codes[0]} and {codes[1]}"
     why = (f"The two songs sing or play together {worst} steps apart on the Camelot wheel ({said}).{note}" if where is not None
-           else "No two voices or melodies are up together for over 2 beats.")
+           else compared or "No two voices, melodies or basses are up together for over 2 beats.")
+    if where is not None and worst > KEY_STEPS:
+        why += " The bass counts too: take one bass out with the low EQ or a low cut (hp), take a music or a voice down, or move a key."
     return m.check("key_distance", worst <= KEY_STEPS, worst, KEY_STEPS, why, where)
 
 
@@ -551,7 +628,7 @@ def check_level_jump(m: _Mix) -> Check:
     steps[np.array(excused)] = 0.0
     k = int(np.argmax(steps))
     return m.check("level_jump", steps[k] <= JUMP_DB, steps[k], JUMP_DB,
-                   f"The level jumps {steps[k]:.1f} dB from bar {k + 1} to bar {k + 2}"
+                   f"The level jumps {steps[k]:.1f} dB from bar {m.said(k + 1)} to bar {m.said(k + 2)}"
                    + (" more than the songs do themselves." if m.own is not None else "."), int(m.lines[k + 1]))
 
 
@@ -628,7 +705,24 @@ def check_click(m: _Mix) -> Check:
     if not read:
         return m.unjudged("click", file_check.CLICK_LIMIT, "no cut has enough sound around it to be read")
     return m.check("click", worst <= file_check.CLICK_LIMIT, worst, file_check.CLICK_LIMIT,
-                   "A click at a cut." if worst > file_check.CLICK_LIMIT else "No click at a cut.", where)
+                   f"A click at a cut{_whose(m, where)}." if worst > file_check.CLICK_LIMIT else "No click at a cut.", where)
+
+
+def _whose(m: _Mix, at: int) -> str:
+    """", of play a1 (song 02)" for the deck whose own parts step the hardest at ``at``; says so when none of them does."""
+    reach, lo = int(CUT_MS / 1000 * m.rate), max(at - m.rate, 0)
+    found = []
+    for name, parts in m.parts.items():
+        x = sum(parts.values())[lo:at + m.rate].astype(np.float64)
+        piece = file_check.spike_scores(x, m.rate)[max(at - reach - lo, 0):at + reach - lo] if len(x) > 2 * reach else []
+        if len(piece):
+            found.append((float(np.max(piece)), name))
+    worst, name = max(found, default=(0.0, None))
+    if worst <= file_check.CLICK_LIMIT:
+        return ", in no deck by itself: a shot, a scratch, an effect or the sum of them" if found else ""
+    on = [d for d in m.decks if d["channel"] == name]
+    deck = min(on, key=lambda d: max(m.frame(d["from_bar"]) - at, at - m.frame(d["to_bar"]), 0))
+    return f", of play {deck.get('id', name)} (song {deck.get('song')})"
 
 
 def check_true_peak(m: _Mix) -> Check:
@@ -666,13 +760,28 @@ def _ends(x: np.ndarray, rate: int, at: np.ndarray, was: np.ndarray, drop: np.nd
     return out
 
 
-def _goes_on(own: np.ndarray, rate: int, edge: int) -> bool:
-    """Does the song's own voice still sound just after ``edge``?"""
-    a, b, c = edge - int(WORD_BEFORE_S * rate), edge + int(OWN_FROM_S * rate), edge + int(OWN_TO_S * rate)
-    if a < 0 or c > len(own):
-        return False
-    was, then = (_db(np.mean(np.square(x, dtype=np.float64))) for x in (own[a:edge], own[b:c]))
-    return bool(then > max(was - OWN_ON_DB, -60.0))
+def _taken(x: np.ndarray, own: np.ndarray, rate: int, audible: float) -> list[tuple[int, float]]:
+    """``(frame, dB missing)`` wherever the channel's voice falls away from the song's own within a few steps and stays
+    away while the song goes on: the deck's gain is read from the fifth of a second before, so a level move is no cut and
+    a fade is too slow to be one."""
+    step = int(OWN_STEP_S * rate)
+    heard, song = (_db(_blocks(v, step)) for v in (x, own))
+    on = song > _loud_voice(own, rate) - OWN_ON_DB
+    over = heard - song
+    out, i = [], OWN_REF
+    while i < min(len(over), len(on)):
+        before = np.flatnonzero(on[i - OWN_REF:i]) + i - OWN_REF
+        if on[i] and len(before) >= OWN_HELD:
+            gain = float(np.median(over[before]))
+            after = i + np.flatnonzero(on[i:i + 3 * OWN_HELD])[:OWN_HELD]
+            there = before[over[before] > gain - 6.0]
+            if (len(after) == OWN_HELD and np.all(over[after] < gain - OWN_GONE_DB) and len(there)
+                    and i - there[-1] <= OWN_FALL and gain > -40.0 and np.median(heard[before]) > audible - 10.0):
+                out.append((i * step, float(gain - np.median(over[after]))))
+                while i < len(over) and (not on[i] or over[i] < gain - OWN_GONE_DB):
+                    i += 1
+        i += 1
+    return out
 
 
 def _loud_voice(x: np.ndarray, rate: int) -> float:
@@ -698,12 +807,14 @@ def check_word_cut(m: _Mix) -> Check:
         at, was, drop = _drops(x, m.rate)
         least = max(_loud_voice(x, m.rate) - WORD_UNDER_DB, audible)
         places, depths, own = [], [], m.own_voice.get(name)
-        for edge, level in _ends(x, m.rate, at, was, drop, least):
-            cut = level >= WORD_END_DB if own is None else _goes_on(own, m.rate, edge)
-            if not cut or any(lo <= edge < hi for lo, hi in spans):
-                continue
-            places.append(edge)
-            depths.append(level - WORD_END_DB)
+        if own is None:
+            found_here = [(e, level - WORD_END_DB) for e, level in _ends(x, m.rate, at, was, drop, least) if level >= WORD_END_DB]
+        else:
+            found_here = _taken(x, own, m.rate, audible)
+        for edge, depth in found_here:
+            if not any(lo <= edge < hi for lo, hi in spans):
+                places.append(edge)
+                depths.append(depth)
         places, depths = np.array(places, int), np.array(depths)
         for cut, f in m.cut_words:
             lead = int(WORD_BEFORE_S * m.rate)

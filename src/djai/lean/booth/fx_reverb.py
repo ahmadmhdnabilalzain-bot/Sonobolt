@@ -4,6 +4,10 @@
 ``high_hz`` what of it is kept (the knob of a colour reverb: move them). The rooms are made of noise that fades, the same
 every time.
 
+``predelay`` is the milliseconds before the room answers. ``size`` (1: as ``decay`` says) scales the room and may move:
+what goes in at a moment goes into a room of the size written there and keeps it while it rings (a moving size is heard as
+a blend of the rooms of sizes ``SIZES``).
+
 Limits: textbook rooms, measured on test sounds for doing what is written; how they sound is not judged. ``shimmer``
 shifts with a two-tap delay line, which wavers on long low notes.
 """
@@ -17,7 +21,9 @@ from .fx_registry import Fx, Param, register
 
 KINDS = ("hall", "plate", "spring", "inverse", "gated", "shimmer", "drop")
 PARAMS = {"decay": Param(0.2, 8.0, 2.0, movable=False), "level": Param(-30.0, 6.0, -8.0),
-          "low_hz": Param(20.0, 2000.0, 200.0, hz=True), "high_hz": Param(1000.0, 18000.0, 8000.0, hz=True)}
+          "low_hz": Param(20.0, 2000.0, 200.0, hz=True), "high_hz": Param(1000.0, 18000.0, 8000.0, hz=True),
+          "predelay": Param(0.0, 500.0, 0.0, movable=False), "size": Param(0.25, 2.0, 1.0)}
+SIZES = (0.25, 0.5, 1.0, 2.0)
 WORDS = {"hall": "space behind a voice or a break, and a tail to leave a song on",
          "plate": "a bright short sheen on a snare or a word",
          "spring": "a boinging dub splash on a stab",
@@ -28,12 +34,13 @@ WORDS = {"hall": "space behind a voice or a break, and a tail to leave a song on
 GRAIN_S = 0.05
 
 
-def impulse(kind: str, decay: float, rate: int) -> np.ndarray:
+def impulse(kind: str, decay: float, rate: int, size: float = 1.0) -> np.ndarray:
     """``(frames, 2)``, the room, energy 1 a side."""
     rng = np.random.default_rng(1)
-    n = int((0.35 if kind == "gated" else decay) * rate)
+    decay = decay * size
+    n = int((0.35 * size if kind == "gated" else decay) * rate)
     t = np.arange(n) / rate
-    fall = 10 ** (-3 * t / (decay if kind != "gated" else 4.0))
+    fall = 10 ** (-3 * t / (decay if kind != "gated" else 4.0 * size))
     x = rng.standard_normal((n, 2)) * fall[:, None]
     if kind == "plate":
         x = sosfilt(butter(2, 600, "high", fs=rate, output="sos"), x, axis=0)
@@ -59,8 +66,17 @@ class Reverb(Span):
         self.kind = kind
 
     def reset(self):
-        self.room = impulse(self.kind, self.most("decay"), self.rate)
-        self.past = np.zeros((len(self.room), 2))       # what went in
+        decay, lane = self.most("decay"), self.set["size"]
+        if lane.is_static:
+            self.sizes = (self.at("size", self.start),)
+        else:            # only the rooms the written sizes lie between
+            written = [v for _, v, _ in lane.points]
+            low = max(s for s in SIZES if s <= min(written))
+            high = min(s for s in SIZES if s >= max(written))
+            self.sizes = tuple(s for s in SIZES if low <= s <= high)
+        self.rooms = [impulse(self.kind, decay, self.rate, s) for s in self.sizes]
+        self.pasts = [np.zeros((len(room), 2)) for room in self.rooms]       # what went into each
+        self.pre = np.zeros((int(round(self.at("predelay", self.start) * self.rate / 1000)), 2))
         self.dry_past = np.zeros((int(2 * GRAIN_S * self.rate) + BLOCK, 2))
         self.zi = None
         self.ringing = False
@@ -89,12 +105,20 @@ class Reverb(Span):
         u = np.clip((t - self.start) / (self.stop - self.start), 0, 1)
         if self.kind == "drop":
             into = into * (0.25 + 0.75 * u)[:, None]
-        full = np.concatenate((self.past, into))
-        self.past = full[-len(self.past):].copy()
+        if len(self.pre):
+            waiting = np.concatenate((self.pre, into))
+            into, self.pre = waiting[:len(into)], waiting[len(into):].copy()
         wet = np.zeros_like(x)
-        if np.abs(full).max() > 1e-7:          # nothing in the room and nothing coming: no sum to do
-            tail = full[len(full) - len(into) - len(self.room) + 1:]
-            wet = np.stack([oaconvolve(tail[:, c], self.room[:, c], "valid") for c in (0, 1)], axis=1)
+        for k, room in enumerate(self.rooms):
+            send = into
+            if len(self.rooms) > 1:          # between two sizes: part into each
+                share = np.interp(np.log2(self.over("size", t)), np.log2(self.sizes), np.eye(len(self.sizes))[k])
+                send = into * share[:, None]
+            full = np.concatenate((self.pasts[k], send))
+            self.pasts[k] = full[-len(room):].copy()
+            if np.abs(full).max() > 1e-7:          # nothing in the room and nothing coming: no sum to do
+                tail = full[len(full) - len(send) - len(room) + 1:]
+                wet += np.stack([oaconvolve(tail[:, c], room[:, c], "valid") for c in (0, 1)], axis=1)
         at, designed = 0, None
         if self.zi is None:
             self.zi = np.zeros((2, 2, 2))
@@ -111,7 +135,8 @@ class Reverb(Span):
                                  butter(2, band[1], "low", fs=self.rate, output="sos")])
             wet[at:stop], self.zi = sosfilt(sos, wet[at:stop], axis=0, zi=self.zi)
             at = stop
-        self.ringing = bool(np.abs(wet).max() > 1e-6 or np.abs(into).max() > 1e-6)
+        self.ringing = bool(np.abs(wet).max() > 1e-6 or np.abs(into).max() > 1e-6
+                            or np.abs(self.pre).max(initial=0) > 1e-6)
         dry = x
         if self.kind == "drop":          # the dry sound leaves over the last quarter and stays away until the end
             gone = np.clip((u - 0.75) * 4, 0, 1)
@@ -125,14 +150,17 @@ class Reverb(Span):
 
 def _make(kind: str):
     def make(fx: Fx) -> Reverb:
-        return Reverb(kind, fx.start, fx.stop, decay=fx.value("decay"),
-                      **{name: fx.lane(name) for name in ("level", "low_hz", "high_hz")})
+        return Reverb(kind, fx.start, fx.stop, decay=fx.value("decay"), predelay=fx.value("predelay"),
+                      **{name: fx.lane(name) for name in ("level", "low_hz", "high_hz", "size")})
 
     return make
 
 
 def _tail(item: dict) -> float:
-    return float(item.get("decay", PARAMS["decay"].default)) * 3.0      # beats, at up to 180 BPM
+    size = item.get("size", 1.0)
+    size = max(float(p[1]) for p in size) if isinstance(size, list) else float(size)
+    seconds = float(item.get("decay", PARAMS["decay"].default)) * size + float(item.get("predelay", 0.0)) / 1000
+    return seconds * 3.0      # beats, at up to 180 BPM
 
 
 for _kind in KINDS:

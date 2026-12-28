@@ -14,6 +14,7 @@ sf = pytest.importorskip("soundfile")
 
 from djai.lean import cli  # noqa: E402
 from djai.lean.booth import deck, run, song as deck_song  # noqa: E402
+from booth_three import three  # noqa: E402
 
 RATE = 44100
 BEAT = 0.5
@@ -38,6 +39,8 @@ def _record(folder, seed=0):
     for name, x in stems.items():
         sf.write(folder / f"{name}.wav", np.stack((x, x), 1), RATE, subtype="FLOAT")
     mix = sum(stems.values())
+    for name, x in three(stems).items():
+        sf.write(folder / f"{name}.wav", np.stack((x, x), 1), RATE, subtype="FLOAT")
     sf.write(folder / "song.wav", np.stack((mix, mix), 1), RATE, subtype="FLOAT")
     return folder / "song.wav", folder
 
@@ -94,7 +97,7 @@ def test_the_command_writes_the_mix_the_receipt_and_the_next_question_and_its_st
     assert status == (run.NEEDS_ATTENTION if bad else 0)
     for c in bad:
         assert c["name"] in question
-    assert "SONG 01" in question and "bar | D B M V" in question
+    assert "SONG 01" in question and "bar | D B V M" in question
     assert "SCRATCH SOUNDS OF SONG 01" in question and "CUE POINTS" in question
 
 
@@ -123,3 +126,17 @@ def test_a_scratch_reports_in_the_question(decks, tmp_path):
     status, receipt, question = _booth(decks, tmp_path, score)
     assert receipt["scratches"][0]["refused"] is None and "SCRATCH 1 at mix bar 7" in question
     assert "record lead" in question and "SONG 02" in question
+
+
+def test_after_a_run_the_whole_set_is_seen_at_a_glance(decks, tmp_path):
+    score = {"bars": 12, "tempo": [[1, 120]], "plays": [
+        {"id": "a", "song": "01", "from": 1, "at": 1, "bars": 8},
+        {"id": "b", "song": "02", "from": 1, "at": 5, "bars": 8, "moves": {"level": [[5, -60], [7, -60], [7, 0]]}}]}
+    assert run.run(score, decks, tmp_path) in (0, 2)
+    seen = json.loads((tmp_path / "receipt.json").read_text())["glance"]
+    assert [(s["bars"], sorted(s["songs"])) for s in seen["stretches"]] == [
+        ([1, 6], ["01"]), ([7, 8], ["01", "02"]), ([9, 12], ["02"])]
+    assert seen["heard"] == {"01": 8, "02": 6} and seen["minutes"] == 0.4
+    text = (tmp_path / "next_question.txt").read_text()
+    assert "YOUR SET AT A GLANCE" in text and "0:24 long, 12 bars" in text and "2 of 2 played" in text
+    assert "7-8 | 0:12-0:16 | " in text

@@ -253,15 +253,46 @@ def _rms_db(x: np.ndarray) -> float:
     return float(10.0 * np.log10(np.mean(np.square(x, dtype=np.float64)) + 1e-12)) if len(x) else -120.0
 
 
-def lyric_check(song: Song, groove: Groove, edit: Edit) -> Check | None:
-    """DJAI-489: no matched lyric line is sung before the entry (where it is cut, or its voice removed). None without a
-    matched line."""
+def _source_bars(groove: Groove) -> list[int]:
+    """The song bars the intro is made of, from 0; none where it is a made beat."""
+    segments = (groove.report or {}).get("segments")
+    if segments:
+        return sorted({(groove.entry_bar - int(k) if source == "lead" else int(w)) + i
+                       for w, k, source in segments for i in range(int(k))})
+    if groove.window_bar is None:
+        return []
+    return list(range(groove.window_bar, groove.window_bar + groove.window_bars))
+
+
+def _unmatched_lyrics(song: Song, groove: Groove, reach: float) -> Check:
+    """``lyric_before_entry`` with no matched line: not judged where the song is sung before the entry (the pickup kept
+    there aside) or in the intro's own bars, not applicable (reported only, holds nothing) where it is not."""
+    def result(why: str, applies: bool = True) -> Check:
+        return Check("lyric_before_entry", False, None, groove.entry_bar, why, judged=False, advisory=not applies)
+
+    kept = (groove.report.get("entry") or {}).get("pickup_beats") or 0.0
+    spans = [(-(10 ** 6), groove.entry_bar * BEATS - int(np.ceil(max(reach, kept))))]
+    spans += [(b * BEATS, (b + 1) * BEATS) for b in _source_bars(groove)]
+    try:
+        sung_between = _module("groove_loop").sung_between
+        sung = any([sung_between(song, a, b) for a, b in spans])
+    except Exception as exc:  # noqa: BLE001 - unread is not the same as silent
+        return result(f"Not judged: the song's voice could not be read ({type(exc).__name__}: {exc}).")
+    if sung:
+        return result("Not judged: there is singing in the intro's bars or before the entry, and no lyric line was matched "
+                      "to say whether one is cut.")
+    return result("Not applicable, no singing in the intro's bars or before the entry.", applies=False)
+
+
+def lyric_check(song: Song, groove: Groove, edit: Edit) -> Check:
+    """DJAI-489: no matched lyric line is sung before the entry (where it is cut, or its voice removed). Without a
+    matched line it says why it was not judged; it is never left out."""
     line = song.report.get("first_real")
+    reach = getattr(_module("groove_loop"), "PICKUP_MAX_BEATS", 2.0)
     if not line:
-        return None
+        return _unmatched_lyrics(song, groove, reach)
     lead = (groove.entry_bar - line["at"]) * BEATS
     kept = (groove.report.get("entry") or {}).get("pickup_beats") or 0.0
-    reach = getattr(_module("groove_loop"), "PICKUP_MAX_BEATS", 2.0)
     passed = bool(lead <= max(reach, kept) + LINE_TOL_BEATS)
     clock = f"{int(line['s'] // 60)}:{int(line['s'] % 60):02d}"
     where = f"bar {int(line['at'])} ({clock})"
@@ -495,7 +526,7 @@ def soften(checks: list, groove: Groove) -> list:
     if not groove.report.get("continuous"):
         return checks
     return [replace(c, passed=True, judged=True, why=f"Warning: {c.why}")
-            if c.name == "intro_phrase" and not (c.judged and c.passed) else c for c in checks]
+            if c.name == "intro_phrase" and c.judged and not c.passed else c for c in checks]
 
 
 def _window_key(window) -> tuple:
@@ -766,7 +797,11 @@ def vocal_check(song: Song, groove: Groove) -> Check:
     against ``VOCAL_LIMIT_DB``. The chosen pickup is added later by finishing and is not part of the groove. It cannot
     see a voice the separator left out of the vocal stem."""
     worst, bar_no = -60.0, 1
-    for i, value in enumerate(_vocal_residues(song, groove)):
+    residues = _vocal_residues(song, groove)
+    if not residues:
+        why = "Nothing to measure: the intro plays none of the song's bars."
+        return Check("intro_vocal", False, None, VOCAL_LIMIT_DB, why, judged=False, advisory=True)
+    for i, value in enumerate(residues):
         if value > worst:
             worst, bar_no = value, i + 1
     passed = bool(worst <= VOCAL_LIMIT_DB)
@@ -837,11 +872,58 @@ def built_facts(song: Song, best: dict) -> dict:
     """What the finished intro of one choice measures: per intro bar and part its level, and every check by name."""
     checks = [c for c in best["checks"] if not c.advisory]
     levels, explained = part_levels(song, best["laid"], best["edit"])
-    return {"levels_db": levels, "fit_db": explained,
-            "failed": [c.name for c in checks if c.judged and not c.passed],
-            "not_judged": [c.name for c in checks if not c.judged],
+    return {"levels_db": levels, "fit_db": explained, **not_clean(usability(best)),
             "passed": [c.name for c in checks if c.judged and c.passed], "warnings": [c.why for c in checks
                                                                                     if c.why.startswith("Warning:")]}
+
+
+NO_LYRIC_CHECK = "lyric_before_entry: lyric check did not run: no matched lyric line"
+
+
+def usability(best: dict) -> dict:
+    """What one build's checks allow to be said of it. "usable" needs no failed check and a lyric check that ran or does
+    not apply: a check that did not run is named, never read as passed."""
+    checks = [c for c in best["checks"] if not c.advisory]
+    failed = [c for c in checks if c.judged and not c.passed]
+    not_judged = [c.name for c in checks if not c.judged]
+    reasons = [f"{c.name}: {c.why}" for c in failed]
+    lyric = next((c for c in best["checks"] if c.name == "lyric_before_entry"), None)
+    unheard = lyric is None or not (lyric.judged or lyric.advisory)
+    if unheard:
+        not_judged += [] if "lyric_before_entry" in not_judged else ["lyric_before_entry"]
+        reasons.append(NO_LYRIC_CHECK)
+    return {"usable": not failed and not unheard, "failed": [c.name for c in failed], "not_judged": not_judged,
+            "reasons": reasons}
+
+
+def not_clean(facts: dict) -> dict:
+    """``facts`` with a plain sentence added where nothing failed but something was not judged: nobody may read it as
+    clean."""
+    if facts["not_judged"] and not facts["failed"]:
+        facts["reasons"].append("not clean: nothing failed, but these checks were not judged: "
+                                + ", ".join(facts["not_judged"]))
+    return facts
+
+
+def entry_facts(song: Song, bar: int, built: dict | None, *, n_bars: int = N_BARS, seed: int = 0,
+                engine_bar: int | None = None) -> dict:
+    """Whether the song may be entered on ``bar`` (from 1): the engine's intro is built in front of it (or ``built``,
+    what that build measured) and takes every check of any build. A check not judged is named, never counted as passed.
+    On a sung song no bar after ``engine_bar`` is usable, whatever the checks say: the engine enters on the first sung
+    phrase, and ``lyric_before_entry`` only runs where lyrics were matched."""
+    if built is None:
+        try:
+            best, _, _ = best_edit(song, [], n_bars=n_bars, seed=seed, intro={"entry_bar": bar - 1})
+        except Exception as exc:  # noqa: BLE001 - a bar that cannot be built is a bar that fails, with the reason
+            return {"usable": False, "failed": ["not_built"], "not_judged": [], "reasons": [f"could not be built: {exc}"]}
+    else:
+        best = built
+    out = usability(best)
+    if engine_bar is not None and bar > engine_bar and best["sung"][1] is not None:
+        out["usable"] = False
+        out["failed"].append("singing_started")
+        out["reasons"].append(f"singing_started: the song is already singing from bar {engine_bar}, the engine's entry")
+    return not_clean(out)
 
 
 def build_choice(song_path, stems_dir, out_dir, listing: list[dict], candidate_id: int, *, beat: str = "auto",
@@ -853,7 +935,9 @@ def build_choice(song_path, stems_dir, out_dir, listing: list[dict], candidate_i
     if entry is None:
         raise ValueError(f"no intro {candidate_id} in the listing")
     choice = entry["choice"]
-    if choice is None and (beat != "auto" or melody is not None or entry_bar is not None):
+    if choice is None and entry_bar is not None and beat == "auto" and melody is None:
+        return build_song(song_path, stems_dir, out_dir, intro={"entry_bar": int(entry_bar) - 1}, **kwargs)
+    if choice is None and (beat != "auto" or melody is not None):
         choice = {"tier": entry["tier"], "segments": entry["segments"], "melody": entry["melody"] == "kept",
                   "chosen": True}
     if choice is not None:
@@ -869,13 +953,14 @@ def first_groove(
     song: Song, n_bars: int, trace: list, seed: int, intro: dict | None = None
 ) -> tuple[Groove, Groove | None]:
     """``(groove, loop)``: the intro to try first and the song's own loop it came from (None when there is none).
-    ``intro``: the ``choice`` of an entry of ``groove_loop.list_intros``, with an optional ``"beat"``: "auto" (as the
+    ``intro``: ``{"entry_bar": n}`` alone asks for the engine's own intro in front of another entry bar. Else it is the
+    ``choice`` of an entry of ``groove_loop.list_intros``, with an optional ``"beat"``: "auto" (as the
     engine lays one, the default), "added" (a beat laid under the song's drums) or "none". A choice that cannot be built
     is an error, never silently another intro."""
     loop = None
-    if intro is not None:
+    given = {"entry_bar": intro["entry_bar"]} if intro and "entry_bar" in intro else {}
+    if intro is not None and "segments" in intro:
         with _stage(trace, "groove_loop") as line:
-            given = {"entry_bar": intro["entry_bar"]} if "entry_bar" in intro else {}
             loop = _module("groove_loop").build(song, n_bars=n_bars, window=intro, **_verse(song), **_scene(song),
                                                 **given)
             line.update(decision=f"the chosen intro: {intro['segments']}", reason=loop.report.get("why"))
@@ -890,7 +975,7 @@ def first_groove(
         return _with_beat(song, clean, trace, seed, swap=False), loop
     try:
         with _stage(trace, "groove_loop") as line:
-            loop = _module("groove_loop").build(song, n_bars=n_bars, **_verse(song), **_scene(song))
+            loop = _module("groove_loop").build(song, n_bars=n_bars, **_verse(song), **_scene(song), **given)
             start = song.report.get("opening_from")
             if start is not None:                         # no retry may go back into the scene
                 loop.report["candidates"] = [
@@ -1046,6 +1131,17 @@ def instrumental_start(sung: tuple[bool, float | None], edit: Edit, entry_bar: i
                  int(bars // 1) + 1)
 
 
+def unjudged(checks: list) -> list:
+    """The checks that did not run and should have: no pass. Advisory ones (and "not applicable") are not among them."""
+    return [c for c in checks if not c.judged and not c.advisory]
+
+
+def order(attempt: dict) -> tuple:
+    """Smaller is better: ``score``'s worst and number of failed checks, then how many were not judged, then how far."""
+    worst, count, excess = attempt["score"]
+    return worst, count, len(unjudged(attempt.get("checks") or [])), excess
+
+
 def score(checks: list) -> tuple:
     """Smaller is better: the worst failed check, then how many failed, then how far past their limits (relative)."""
     failed = failures(checks)
@@ -1127,11 +1223,12 @@ def _finished(label: str, laid: Groove, amount: float, shape: str, song: Song, s
         checks = [*soften(checks, groove), vocal]
         checks += grid_checks(edit.audio, edit)[1]
         checks.append(instrumental_start(sung, edit, groove.entry_bar))
-        checks += [c for c in [lyric_check(song, groove, edit)] if c is not None]
-        failed = failures(checks)
+        checks.append(lyric_check(song, groove, edit))
+        failed, open_ = failures(checks), unjudged(checks)
         line.update(
-            decision="pass" if not failed else f"{len(failed)} failed",
-            reason="; ".join(c.why for c in failed) or None,
+            decision=("pass" if not failed and not open_ else
+                      f"{len(failed)} failed" + (f", {len(open_)} not judged" if open_ else "")),
+            reason="; ".join(c.why for c in [*failed, *open_]) or None,
         )
     return {"laid": laid, "edit": edit, "checks": checks, "score": score(checks), "thinned": bool(room["cuts_db"]),
             "room": {**room, "amount": amount, **({"bands": bands} if bands else {})}}
@@ -1158,7 +1255,7 @@ def _attempt(label: str, make, shape: str, song: Song, trace: list, seed: int, d
     if melody is None and out["thinned"] and ROOM_COSTS & {c.name for c in failures(out["checks"])}:
         for amount in LESS_ROOM:                             # a quiet intro cannot spare as much of its melody
             less = finished(amount)
-            if less["score"] < out["score"]:
+            if order(less) < order(out):
                 out = less
             if not failures(out["checks"]):
                 break
@@ -1218,7 +1315,7 @@ def best_edit(
                 if t["decision"] in ("failed", "skipped") and t["reason"]
             )
         )
-    return min(tried, key=lambda t: t["score"]), tried, loop          # ties: the earlier rung
+    return min(tried, key=order), tried, loop                        # ties: the earlier rung
 
 
 def summarise(attempt: dict) -> dict:
@@ -1561,7 +1658,7 @@ def rank(heard: dict) -> tuple:
     """Smaller is better: measured severity and count first, then the ear's verdict."""
     worst, count, excess = heard["attempt"]["score"]
     ear = heard["ear"]
-    return (worst, count, EAR_RANK.get(ear.get("status"), 2), len(faults(ear)), excess)
+    return (worst, count, len(unjudged(heard.get("final") or [])), EAR_RANK.get(ear.get("status"), 2), len(faults(ear)), excess)
 
 
 def listen_and_fix(best: dict, rebuild: Rebuilder, song_path: Path, work: Path, rep: dict, *, number: int | None,
@@ -1786,7 +1883,15 @@ def _build(
             with _stage(trace, f"intro:{entry['id']}") as line:
                 built, _, _ = best_edit(song, [], n_bars=n_bars, seed=seed, intro=entry["choice"])
                 entry["built"] = built_facts(song, built)
+                if entry["choice"] is None:
+                    default = built
                 line.update(decision=f"built, {len(entry['built']['failed'])} failed", reason=None)
+        engine, *others = rep["intros"][0]["entries"]
+        engine.update(entry_facts(song, engine["bar"], default))
+        for other in others:                              # every phrase bar, each through the same checks
+            with _stage(trace, f"entry:{other['bar']}") as line:
+                other.update(entry_facts(song, other["bar"], None, n_bars=n_bars, seed=seed, engine_bar=engine["bar"]))
+                line.update(decision="usable" if other["usable"] else f"failed {other['failed']}", reason=None)
         rep.update(status="listed", reason=None)
         return
     if intro is not None:
@@ -1856,7 +1961,7 @@ def _build(
                 for c in final if not c.judged and not c.advisory and c.name not in only_warn]
     unmet = [*failed, *unjudged]                          # the file checks' own verdict
     failed += unjudged
-    warnings += [f"note: {c.why}" for c in final if c.advisory and not c.passed]
+    warnings += [f"note: {c.why}" for c in final if (c.advisory and not c.passed) or (c.name in only_warn and not c.judged)]
     if any(c.name in ("grid_drift", "song_drift") for c in failures(final)):
         failed.append("a rebuild does not cure drift: the tempo map is made by one_tempo")
     if song.report.get("confidence") == "low":

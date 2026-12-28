@@ -3,7 +3,8 @@ import json
 
 import numpy as np
 
-from djai.lean.booth import library, pairs
+from djai.lean.booth import library, notes, pairs
+from booth_three import three  # noqa: E402
 
 RATE = 44100
 BAR = 2 * RATE
@@ -23,6 +24,7 @@ def _song(root, tmp_path, no, voice_note, chord, bars=24):
     parts = {"vocals": voice, "bass": _chord([chord[0] - 12], bars * 2), "other": _chord(chord, bars * 2),
              "drums": np.tile(np.r_[0.3 * np.hanning(2000), np.zeros(RATE // 2 - 2000)], bars * 4)[:n]}
     parts["mix"] = sum(parts.values())
+    parts |= three(parts)
     for name, x in parts.items():
         np.save(folder / f"{name}.npy", (np.repeat(x[:, None], 2, 1) * 20000).astype(np.int16))
     (folder / "song.json").write_text(json.dumps({"no": no, "bpm": 120.0, "beat0": 0, "bars": bars, "scale": 1 / 20000,
@@ -47,7 +49,7 @@ def test_each_voice_gets_its_best_places_over_the_other_songs_and_they_are_kept(
     _song(None, tmp_path, "03", 75, [61, 65, 68])
     found = pairs.over(tmp_path)["01"]
     assert sorted(m["over"] for m in found) == ["02", "03"]                  # one place for each other song, not its own
-    assert [m["score"] for m in found] == sorted((m["score"] for m in found), reverse=True)
+    assert found == sorted(found, key=pairs.by_change) and found[0]["over"] == "02"       # no key move before one
     assert all(m["bar"] == 9 and m["on"] in (1, 9, 17) and abs(m["key"]) <= 2 and m["tempo"] == 0 for m in found)
     third = next(m for m in found if m["over"] == "03")
     assert third["key"] != 0 and third["clash"] == 0                          # a Db chord under a sung C: the voice moves
@@ -61,6 +63,14 @@ def test_the_song_list_the_dj_reads_says_both(tmp_path):
     said = library.text(library.rows(tmp_path))
     assert "come in at bar 1 | go out from bar 17" in said
     assert "VOICE OVER ANOTHER SONG'S MUSIC" in said and "over 02 from bar" in said
+    pair = next(x for x in said.splitlines() if "over 02 from bar" in x)
+    for part in ("key will not fight", "tempo of 02 +0.0 %", "key +0 on 01", "notes clashing 0%", "01 (-10 dB, sung 100%) voice"):
+        assert part in pair
+    assert "score" not in said and "language" not in pair
+    for no in ("01", "02"):
+        notes.set_fields(tmp_path / no, language="ar", energy=7)
+    said = library.text(library.rows(tmp_path))
+    assert "same language (ar)" in said and "02 (energy 7, " in said
 
 
 NOTE = {"C": 0, "C#": 1, "D": 2, "E": 4, "F": 5, "F#": 6, "G": 7, "A": 9, "B": 11}
@@ -96,6 +106,7 @@ def _tune(tmp_path, no, root, minor=False, sings=False, bars=24):
     drums = np.tile(np.r_[0.3 * np.hanning(2000), np.zeros(RATE // 2 - 2000)], bars * 4)[:n]
     parts = {"vocals": voice, "bass": bass, "other": other, "drums": drums}
     parts["mix"] = sum(parts.values())
+    parts |= three(parts)
     for name, x in parts.items():
         np.save(folder / f"{name}.npy", (np.repeat(x[:, None], 2, 1) * 20000).astype(np.int16))
     (folder / "song.json").write_text(json.dumps({"no": no, "bpm": 120.0, "beat0": 0, "bars": bars, "scale": 1 / 20000,

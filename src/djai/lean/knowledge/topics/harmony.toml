@@ -200,14 +200,14 @@ source = "docs/PRODUCER-KNOWLEDGE.md"
 id = "harmony.fine-tuning"
 stages = ["mix", "analysis", "set"]
 symptoms = ["key_clash", "harsh", "wrong_neighbour"]
-when = "Two songs carry the same key label but still sound sour together, common with old recordings or sped-up uploads."
+when = "Any two songs with notes are to sound together or right after each other, above all when the key wheel calls them a match: the wheel does not see tuning. Common with old recordings and sped-up uploads."
 unless = "The difference is too small to hear against drums, or only one side holds pitched notes."
-do = "Measure each song's tuning offset from concert pitch before judging the keys. The engine cannot retune a song: from about 25 cents apart (our own line, not heard) put songs tuned alike side by side, or the odd one first or last."
-because = "A part of a semitone between songs sounds mistuned even when the key matches."
+do = "Measure each song's tuning offset from concert pitch before judging the keys. From about 25 cents apart (our own line, not heard) move one deck by the difference: in the booth \"key\" takes parts of a semitone, so 30 cents too low is \"key\": 0.3. The mix engine cannot retune a song: there, put songs tuned alike side by side."
+because = "A part of a semitone between songs sounds mistuned even when the key matches. Songs do stand apart: one paper reports that in an earlier study of 60 pop and 12 classical pieces three were about half a semitone off. Key lock keeps the pitch while the tempo moves, so it keeps the wrong tuning too."
 listen_for = "Slow beating or a chorus-like waver on held notes."
 basis = "judgement"
-source = "https://www.mdpi.com/2076-3417/6/5/123"
-own = "All of it. The second reader could not open the study page."
+source = "https://archives.ismir.net/ismir2006/paper/000115.pdf, https://www.digitaldjtips.com/keylocking-dj-beginners/ and https://www.mdpi.com/2076-3417/6/5/123"
+own = "The advice, the line of 25 cents, that the wheel does not see tuning, that a part of a semitone sounds mistuned even with a matching key, that key lock keeps a wrong tuning, and the listening test. No page we could open says how many cents are heard in a DJ mix. The second reader could not open the third page."
 
 [[entry]]
 id = "harmony.maqam-no-wheel"

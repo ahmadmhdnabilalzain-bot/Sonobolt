@@ -226,3 +226,50 @@ def test_sound_and_cue_marks_are_placed_in_the_song_and_dropped_on_another_grid(
     assert [(m["name"], m["at"], m["length"], m["cue"]) for m in marks] == [("نجمة", 1.0, 0.25, False), ("drop", 4.0, 0.0, True)]
     (folder / "sounds.json").write_text(json.dumps({**kept, "grid": [121.0, 0, 4]}))
     assert library.rows(tmp_path)[0]["marks"] == []
+
+
+def test_the_screens_list_measures_nothing_and_agrees_with_the_library(tmp_path, monkeypatch):
+    folder = _old_folder(tmp_path, "01", key_in_song={"key": "A minor", "camelot": "8A", "confidence": 0.6})
+    (folder / "notes.json").write_text(json.dumps({"title": "Made Up", "artist": "Nobody"}))
+    full = library.rows(tmp_path)[0]                        # measures and keeps, as before a set
+    for name in ("measure", "heard"):
+        monkeypatch.setattr(export.heard, name, lambda *a, **k: pytest.fail("measured"))
+    row = export._rows(tmp_path)[0]
+    for key in ("no", "title", "bpm", "key", "camelot", "key_weak", "seconds", "marks", "sections", "warnings"):
+        assert row[key] == full[key], key
+    assert row["artist"] == "Nobody" and row["energy"]
+    assert len(row["wave"]) == export.ROW_PEAKS and max(row["wave"]) == 255
+    fresh = _old_folder(tmp_path, "02")                     # never measured: not known, and still not measured
+    assert [r["energy"] for r in export._rows(tmp_path)][1] is None and not (fresh / "heard.json").exists()
+
+
+def test_peaks_are_the_same_read_as_whole_numbers():
+    x = (np.random.default_rng(1).integers(-32768, 32767, (RATE + 137, 2))).astype(np.int16)
+    song = DeckSong("p", 120.0, 0, 1, {"mix": x}, scale=1 / 32767)
+    assert export.peaks(song, "mix") == export._peaks(x.astype(np.float32) / 32767, RATE // export.PEAKS_PER_S)
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_effects_the_loaded_deck_the_crossfader_and_the_three_files(tmp_path):
+    score = {"bars": 16, "tempo": [[1, 120]], "crossfader": {"a": "one", "b": "two", "points": [[1, 0], [5, 1]]}, "plays": [
+        {"id": "one", "song": "a", "from": 1, "at": 1, "bars": 8, "colour": [{"kind": "flanger", "at": 2, "beats": 8, "amount": 0.7}],
+         "fx": [{"kind": "colour.phaser", "at": 6, "beats": 4}], "moves": {"voice": [[3, 0], [3, -60]]}},
+        {"id": "two", "song": "b", "from": 1, "at": 3, "bars": 8}]}
+    data = tmp_path / "d.json"
+    data.write_text(json.dumps(export.data(score, {"version": "v"}, SONGS)))
+    state = (export.WEB / "state.js").as_uri()
+    panels = (export.WEB / "panels.js").as_uri()
+    words = (export.WEB / "list.js").as_uri()
+    script = (f"import {{stateAt, loaded}} from {json.dumps(state)}; import {{threeFiles}} from {json.dumps(panels)};"
+              f"import {{matches}} from {json.dumps(words)}; import {{readFileSync}} from 'node:fs';"
+              f"const d = JSON.parse(readFileSync({json.dumps(str(data))}));"
+              "const a = stateAt(d, 0.5), b = stateAt(d, 4.5), c = stateAt(d, 8.5);"
+              "const row = {no:'07', title:'Glass Road', artist:'Nobody', camelot:'8A', key:null};"
+              "console.log(JSON.stringify([a.decks[0].fx, b.decks[0].fx, loaded(d, 1, a.bar), [a.written.side, c.written.side],"
+              "[b.decks[0].parts, a.decks[0].parts].map(threeFiles), matches(row, 'glass nob'), matches(row, 'glass 9a')]));")
+    before, during, waiting, sides, files, yes, no = json.loads(subprocess.run(
+        ["node", "--input-type=module", "-e", script], capture_output=True, check=True, text=True).stdout)
+    assert [(f["name"], f["on"], f["amount"], f["beats"]) for f in before] == [("flanger", False, 0.7, 8), ("phaser", False, None, 4)]
+    assert [(f["name"], f["on"]) for f in during] == [("flanger", True), ("phaser", False)]
+    assert waiting["song"] == "b" and waiting["beats"] == 7
+    assert sides[0] == 0 and sides[1] == 1 and files == ["instrumental", "full"] and yes and not no

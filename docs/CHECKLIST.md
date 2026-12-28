@@ -681,4 +681,34 @@ Includes track analysis.
 - [~] DJAI-614 Splitter service proceeds with the one model file its own author put under MIT; the notice goes in with it.
 - [~] DJAI-615 Mega53 service: 24 GB card for the test, only the windows the DJ needs, four parts that add up to the song.
 - [~] DJAI-616 Paid splitter test approved (up to US$2): Arabic, Latin, Bollywood, Afrobeat, pop.
-- [~] DJAI-617 Splitter test without Bollywood: four songs.
+- [x] DJAI-617 Splitter test without Bollywood: four songs split 28 Dec, parts sent to him; his judgement is open.
+- [ ] DJAI-618 Focus on real work: report finished results he can hear or use.
+- [~] DJAI-619 Drum hits leaking into the melody part: cure before the 30 songs are split again.
+- [~] DJAI-620 Three parts: beat and bass, melody, vocals; no overlap.
+- [~] DJAI-621 Melody part clear and bright, without the drums; beat and bass, and vocals, accepted on the clips.
+- [~] DJAI-622 Melody recipe B is the standard; whole songs still to be split and heard.
+- [~] DJAI-623 Melody formula: no vocals, 200 Hz cut, no kick, snare or percussion; bass and hi-hats out too, to be confirmed by ear.
+- [~] DJAI-624 The DJ's own answer on the three stems.
+- [x] DJAI-625 Ask the DJ: one stem (instrumental) in place of four?
+- [~] DJAI-626 Three files per song: full song, instrumental, beat and bass. Splitter, engine, DJ manual, then the 30 songs.
+- [~] DJAI-627 Split the 30 songs in full (approved, at most US$1.50), then two full songs to the owner.
+- [~] DJAI-628 Our splitter is the only one: default everywhere; htdemucs, the old cascade, MVSEP and Aiode out of the product code.
+- [~] DJAI-629 Unused keys gone: AudioShake, Aiode, MVSEP (owner removes them).
+- [~] DJAI-630 Booth screen and the functions behind it (pads, loops, effects, faders, tempo) at the level of Serato, VirtualDJ and rekordbox, own design.
+- [~] DJAI-631 The DJ decides what he wants and what is missing; the booth is built by his list.
+- [~] DJAI-632 Sound library for the DJ, free for commercial use, by the list he gives.
+- [~] DJAI-633 The DJ knows the level expected of him, from the professional mix the owner shared.
+- [ ] DJAI-634 The DJ can do everything in the 16-songs-in-5-minutes mix; proof: a showcase with 16 of our songs, judged by the owner.
+- [~] DJAI-635 The DJ hears that mix and says what he needs to do all of it (waits for the recording).
+- [ ] DJAI-636 The competition mix: about ten minutes, at least 15 songs, "a perfect mix that will amaze me".
+- [ ] DJAI-637 The DJ listens to the 16-songs mix himself, says yes or no to "on that level", and names what to build, upgrade or practise.
+- [ ] DJAI-638 The DJ checks the breakdown the owner sent, claim by claim, by ear.
+- [ ] DJAI-639 No length limit on scratches anywhere (pool, checks, DJ text); how they sound is what counts, with the 16-songs mix as the example.
+- [ ] DJAI-640 A 30-second sample of 3 songs by the DJ alone, in the style of the 16-songs mix.
+- [ ] DJAI-641 The DJ's ears stay on: he hears the songs and every try of his own mixes.
+- [ ] DJAI-642 The two songs of our splitter are accepted by ear; the DJ's crate is rebuilt from the 30 new splits.
+- [ ] DJAI-643 First sample rejected. The next one is compared by the DJ side by side with the 16-songs mix and is sent only once signed.
+- [ ] DJAI-644 Songs are tuned to each other before they sound together; the DJ sees the tuning and a check refuses a mismatch; the failed change is redone.
+- [ ] DJAI-645 Word play only within one language: in the knowledge, the word finder and the checks.
+- [ ] DJAI-646 The DJ plans an hour with about 10 normal blends, 5 scratched beat matched changes, 3 vocal loops over the next intro and 2 word plays, as a guide; each kind is proven on real songs in that order.
+- [ ] DJAI-647 No mixing tests; upgrades finished and merged green; full handover written; then wait for the owner.

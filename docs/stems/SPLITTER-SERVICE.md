@@ -1,7 +1,30 @@
 # The splitter service
 
-Four parts (drums, bass, vocals, melody) that add up to the song, from Mega53 alone. Code:
-`src/djai/lean/splitter_service/`; image: `deploy/splitter/Dockerfile`. Not yet run on a graphics card.
+Code: `src/djai/lean/splitter_service/`; image: `deploy/splitter/Dockerfile`. Not yet run on a graphics card with this
+recipe.
+
+Per song, from Mega53 alone (the owner's choice, DJAI-626): **the song** (the upload, never changed), **instrumental**
+(the song less the vocal head) and **beat_bass** (the song less the vocals and the melody). The service returns
+`instrumental.wav` and `beat_bass.wav`, so song - instrumental = vocals and instrumental - beat_bass = melody. When the
+report's `gain_db` is below 0, apply that gain to the song first. Melody, drums and bass are not delivered.
+
+Recipe: `clean_hits_floor` (`recipes.py`): the melody is the song less vocals, drums/percussion and bass, with the hits
+the beat heads hold lowered, never below the held sound. `residual` (no lowering) is kept for comparison. Audio over two
+minutes is split in pieces that cross-fade and still add up. It reads 51 heads (host memory about 85 MB per head for 4
+minutes of one piece).
+
+## Limits
+
+- **Short, sharp melody notes can be lost** (known, open). Where the melody is itself what sounds at the drum "hits"
+  (plucked strings: oud, qanun, guitar), the recipe can take some of it. One of seven comparison songs
+  lost (melody SDR 7.3 to 5.9 and 6.5 dB); one of the same seven gained a lot (11.5 to 14.5).
+- **Tried and rejected, 28 December 2026:** (1) keeping sounds whose narrow partials ring on after the hit: helped only
+  very short notes that no head knows (made-up sound, -1.3 to -0.4 dB) and let 2-4 dB more snare and darbuka through;
+  "a pitched head rises with it" did about nothing. (2) Cleaning only when the drums head measures too quiet (its
+  least-squares gain k against the song less vocals and bass): the losing song had k 2.21 and was cleaned anyway, the
+  gaining song had k 1.00 and was not. A high k means "drums head too quiet" or "melody moves with the drums", and it
+  cannot tell which.
+- When the drums head itself holds melody notes, plain subtraction already loses them.
 
 ## Start
 
@@ -15,13 +38,20 @@ Put TLS in front of the service. The image holds the weights: do not publish it.
 | Request | What |
 |---|---|
 | `POST /jobs` (body = the audio file) | whole song; `?windows=0-25,60-85` for parts of it, in seconds. Answers `{"id"}` |
+| `POST /jobs?stems=1` | also `measuring/` vocals, melody, raw drums and bass: for our own engine, not for customers |
 | `GET /jobs/{id}` | `receiving`, `queued`, `running`, `done` or `failed`, and the report |
 | `GET /jobs/{id}/parts` | zip of 24-bit 44.1 kHz WAV files |
 | `DELETE /jobs/{id}` | forget the job and its files |
 | `GET /health` | `loading`, `ready` or `broken` |
 
-Accepted: wav, mp3, flac, ogg, m4a, aac, aiff. If a part would pass -1 dBTP, all parts are lowered by one gain, given
+Accepted: wav, mp3, flac, ogg, m4a, aac, aiff. If a file would pass -1 dBTP, both are lowered by one gain, given
 in the report.
+
+## From our own code
+
+`djai.lean.splitter_service.client.split_song(source, out)` writes `instrumental`, `beat_bass`, `drums`, `bass`, `other`
+and `vocals` WAVs. With `DJAI_SPLITTER_URL` (https) and `DJAI_SPLITTER_KEY` set it uses the server, otherwise it splits
+in process with the weights in `DJAI_STEM_WEIGHTS`.
 
 ## Environment
 
@@ -43,7 +73,8 @@ in the report.
 ## What is deleted when
 
 - The upload: when its job ends, done or failed; at once if it is refused, too slow or cut off.
-- The parts: after they have been sent once completely, or 15 minutes after the job ended.
+- The parts: after they have been sent once completely (byte ranges are refused; a cut-off download keeps them), or
+  15 minutes after the job ended. A `DELETE` while the upload is arriving or the job runs answers 409.
 - Everything: when the service stops or starts.
 - Logs carry job ids, times and error types. No file names reach the server, and no titles are logged.
 

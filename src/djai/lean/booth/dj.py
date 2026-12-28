@@ -26,9 +26,9 @@ import tempfile
 from collections.abc import Callable
 from pathlib import Path
 
-from .. import knowledge
+from .. import knowledge, scratch
 from .marks import grid_marks
-from . import library, rehearse, run as booth_run, score as booth_score, sections, sheet, song as deck_song, sounds, turntable
+from . import heard, library, mode, preflight, rehearse, run as booth_run, score as booth_score, sections, sheet, song as deck_song, sounds, turntable, workshop
 
 Ask = Callable[[str, str], str]
 ROUNDS = 6
@@ -42,6 +42,7 @@ ANSWER = """Answer with one JSON object and nothing else. To rehearse before you
 Trying the next song against the one that plays is how a DJ works: use it for order and for joins. To hand in the mix:
 {"score": {...},                      # the whole score, as the booth's manual says
  "decisions": [{"what": "...", "because": "...", "entries": ["topic.name"]}],   # the choices that make this mix; [] in "entries" where the pool has nothing
+ "preflight": [{"into": "b", ...}],   # one for every play that brings another song in, see THE PRE-FLIGHT
  "needs": ["..."],                    # what you miss in the booth or in the facts you were given; [] if nothing
  "content": false}                    # true only when you would hand this mix in as it is"""
 
@@ -54,18 +55,31 @@ class NoAnswer(RuntimeError):
 
 
 def whole_pool(competition: bool = False) -> str:
-    """Every entry and every worked example, as text. In a competition entry the note about customers' first mixes is left out."""
-    advice = knowledge.brief(list(knowledge.pool()))
+    """Every entry and every worked example, as text, what is expected of him first. In a competition entry the note about
+    customers' first mixes is left out."""
+    expected = [e for e in knowledge.pool() if e.topic == "expected"]
+    advice = knowledge.brief([e for e in knowledge.pool() if e.topic != "expected"])
     if competition:
         advice = COMPETITION + "\n\n" + advice.removeprefix(knowledge.FIRST_MIXES).lstrip()
     examples = "\n\n".join(knowledge.lessons(knowledge.all_examples(step)) for step in knowledge.STEPS)
-    return f"WHAT THE PROFESSION KNOWS\n\n{advice}\n\nWORKED EXAMPLES\n\n{examples}"
+    return "\n\n".join(("WHAT IS EXPECTED OF YOU, read this first", knowledge.brief(expected), "WHAT THE PROFESSION KNOWS", advice,
+                        "WORKED EXAMPLES", examples))
+
+
+def scratches() -> str:
+    """Every scratch the turntable plays by name, with its length: the names are in his hands, so he is told them."""
+    length = lambda parts: sum(scratch.TECHNIQUES[p.technique].steps * p.scale * p.repeats for p in parts) / 4  # noqa: E731
+    return ("SCRATCHES BY NAME, written as \"spec\": {\"pattern\": name, \"beats\": n}\n"
+            "techniques (beats of one cycle; on its own, or to fill all but the last beat, which is then released): "
+            + ", ".join(f"{n} ({t.steps / 4:g})" for n, t in scratch.TECHNIQUES.items())
+            + "\nphrases (beats, fixed): " + ", ".join(f"{n} ({length(p):g})" for n, p in scratch.PHRASES.items()))
 
 
 def system(competition: bool = False) -> str:
     """What he has before him at every turn, whatever the songs."""
     return "\n\n".join((knowledge.mentality(), whole_pool(competition), "THE BOOTH\n\n" + booth_score.manual(),
-                        "THE TURNTABLE (the \"spec\" of a scratch)\n\n" + turntable.__doc__.strip(), ANSWER))
+                        "THE TURNTABLE (the \"spec\" of a scratch)\n\n" + turntable.__doc__.strip(), scratches(),
+                        workshop.manual(), preflight.MANUAL, ANSWER))
 
 
 def _measured(folder: Path) -> dict:
@@ -86,14 +100,16 @@ def songs_text(songs_dir: str | Path) -> str:
     listed = library.rows(songs_dir)
     if not listed:
         raise ValueError(f"no song folder in {songs_dir}")
-    out = [library.text(listed)]
+    out = [library.text(listed), preflight.tunings(songs_dir, [r["no"] for r in listed])]
     for no in (r["no"] for r in listed):
         folder = songs_dir / no
         record, measured = json.loads((folder / "song.json").read_text(encoding="utf-8")), _measured(folder)
         sure = f"grid confidence {record.get('confidence')}" if record.get("confidence") else ""
-        out.append(sheet.text(measured, sections.listed(folder) or record.get("sections") or [], about=sure))
+        out.append(sheet.text(measured, sections.listed(folder) or record.get("sections") or [], about=sure,
+                              off_wheel=mode.said(deck_song.load(folder).mode)))
         out += [mark] if (mark := grid_marks(folder)) else []
         out += [words] if (words := sections.text(folder)) else []
+        out.append(heard.text(folder))
         out.append(sounds.text(folder))
     return "\n\n".join(out)
 
@@ -126,12 +142,14 @@ def read(answer: str) -> dict:
         raise NoAnswer(f"the answer is not JSON: {exc}") from exc
     if isinstance(said, dict) and isinstance(said.get("rehearse"), list) and said["rehearse"]:
         return {"rehearse": said["rehearse"]}
+    if isinstance(said, dict) and isinstance(said.get("make"), list) and said["make"]:
+        return {"make": said["make"]}
     if not isinstance(said, dict) or not isinstance(said.get("score"), dict):
         raise NoAnswer("the answer holds no score")
     decisions = [d for d in said.get("decisions") or [] if isinstance(d, dict)]
     named = [i for d in decisions for i in d.get("entries") or []]
     return {"score": said["score"], "decisions": decisions, "needs": [str(x) for x in said.get("needs") or []],
-            "content": said.get("content") is True, "unknown": knowledge.entries(named, limit=len(named))[1]}
+            "content": said.get("content") is True, "preflight": said.get("preflight"), "unknown": knowledge.entries(named, limit=len(named))[1]}
 
 
 def _next(task: str, songs: str, turn: dict, found: str) -> str:
@@ -157,13 +175,23 @@ def make(task: str, songs_dir: str | Path, out: str | Path, ask: Ask, *, competi
     while left["mix"] and not done:
         try:
             turn = read(ask(before, question))
-            if "rehearse" in turn and not left["rehearse"]:
+            if ("rehearse" in turn or "make" in turn) and not left["rehearse"]:
                 raise NoAnswer("no rehearsal is left: hand in the mix")
         except NoAnswer as exc:                 # said back to him like any other fault; it costs him the turn
             left["mix"] -= 1
             turns.append({"score": None, "status": None, "no_answer": str(exc)})
             keep()
             question = question.split(NOT_READ)[0] + f"{NOT_READ}{exc}. Answer again, in the form asked for."
+            continue
+        if "make" in turn:
+            left["rehearse"] -= 1
+            turn["found"] = workshop.make(turn["make"], songs_dir)
+            turns.append(turn)
+            keep()
+            listed = songs_text(songs_dir)                       # with what was made
+            base, songs = base.replace(songs, listed), listed
+            notes.append("YOU ASKED FOR\n" + json.dumps(turn["make"], ensure_ascii=False) + "\n\n" + turn["found"])
+            question = "\n\n".join((base, *notes, f"You may rehearse {left['rehearse']} more times, or hand in the mix."))
             continue
         if "rehearse" in turn:
             left["rehearse"] -= 1
@@ -176,9 +204,12 @@ def make(task: str, songs_dir: str | Path, out: str | Path, ask: Ask, *, competi
         left["mix"] -= 1
         turn["status"] = play(turn["score"], songs_dir, out)
         turns.append(turn)
-        done = turn["status"] == 0 and turn["content"] and not turn["unknown"]
+        facts = preflight.changes(turn["score"], songs_dir)
+        wrong = preflight.problems(turn["preflight"], facts)
+        done = turn["status"] == 0 and turn["content"] and not turn["unknown"] and not wrong
         keep()
-        base = question = _next(task, songs, turn, booth_run.findings(json.loads((out / "receipt.json").read_text(encoding="utf-8"))))
+        found = booth_run.findings(json.loads((out / "receipt.json").read_text(encoding="utf-8")))
+        base = question = _next(task, songs, turn, "\n\n".join(x for x in (found, preflight.text(facts, wrong)) if x))
         notes = []
     return {"done": done, "turns": turns}
 
