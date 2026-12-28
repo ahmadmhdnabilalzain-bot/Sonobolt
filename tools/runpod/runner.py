@@ -63,7 +63,7 @@ REPO = D.REPO
 # sees what passed), at most DIGEST_MAX_BYTES in all; and the release that holds a zip of each run's text outputs.
 DIGEST_FILES = ("status.json", "steps.jsonl", "fetch_summary.json", "gate0_summary.json", "gate0_skipped.json",
                 "clips_skipped.json", "preflight.json", "resume_check.json", "train_summary.json", "pilot_summary.json", "gpu.txt",
-                "scoreboard_heldout.md", "scoreboard.md", "scoreboard_parts.md", "tune.md", "batch.json")
+                "splitter_bench.json", "equal.json", "scoreboard_heldout.md", "scoreboard.md", "scoreboard_parts.md", "tune.md", "batch.json")
 DIGEST_MAX_BYTES = 60_000
 OUT_RELEASE = "djai-private-runpod-out"
 
@@ -242,6 +242,9 @@ def validate_job(name: str, jobs: dict, exists=lambda path: True) -> dict:
         raise Refused(f"job {name}: inputs needs a djai-private-... release and patterns")
     if inp is not None and inp.get("member") is not None and not MEMBER.fullmatch(str(inp["member"])):
         raise Refused(f"job {name}: inputs.member must be one file name, like vocals.flac")
+    for more in job.get("extra_inputs") or []:          # further private draft releases, same folder on the pod
+        if not RELEASE.fullmatch(str(more.get("release", ""))) or not more.get("patterns"):
+            raise Refused(f"job {name}: each of extra_inputs needs a djai-private-... release and patterns")
     vers = job.get("versions")
     if vers is not None and not (isinstance(vers, list) and vers and all(isinstance(v, str) and VERSION.fullmatch(v) for v in vers)):
         raise Refused(f"job {name}: versions must be a list of [a-z0-9-] names")
@@ -516,6 +519,8 @@ def prepare(job: dict, workdir: Path) -> tuple[str, str]:
                          inputs)
     elif job.get("inputs"):
         download_release_assets(job["inputs"]["release"], job["inputs"]["patterns"], inputs)
+    for more in job.get("extra_inputs") or []:
+        download_release_assets(more["release"], more["patterns"], inputs)
     extra = (job.get("version_inputs") or {}).get(job.get("version"))
     if extra:
         download_release_assets(job["weights_release"], extra, inputs)

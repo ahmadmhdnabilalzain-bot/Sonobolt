@@ -173,9 +173,10 @@ def split_on_oom(fn: Model, chunks: np.ndarray, oom=(), clear=lambda: None) -> n
     return np.concatenate([split_on_oom(fn, chunks[:half], oom, clear), split_on_oom(fn, chunks[half:], oom, clear)])
 
 
-def load_model(name: str, settings: dict) -> Model:
-    """The pinned BS-Roformer as a batch function on the chosen device, holding only the heads this module uses."""
-    spec, root = MODELS[name], _weights_dir(settings)
+def load_model(name: str, settings: dict, heads: tuple | None = None) -> Model:
+    """The pinned BS-Roformer as a batch function on the chosen device, holding only the heads this module uses
+    (``heads``: these instead, by the config's names; the shared trunk is loaded and run once)."""
+    spec, root = {**MODELS[name], **({"heads": tuple(heads)} if heads else {})}, _weights_dir(settings)
     ckpt, cfg = (fetch(*spec[k], root / file_name(name, spec[k][0])) for k in ("ckpt", "yaml"))
     try:
         import torch     # deferred: torch is optional and heavy, only loading a model needs it
