@@ -18,6 +18,7 @@ Limits: a repair is one whole new build. The DJ has not heard any of it.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 from collections.abc import Callable
@@ -44,6 +45,22 @@ class Engine(Protocol):
 Measure = Callable[[dict], sheets.Sheet]
 
 
+def _digest(path: str | None) -> str | None:
+    """sha256 (hex) of the very file the verdict is about."""
+    if not path or not Path(path).is_file():
+        return None
+    with open(path, "rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def verdict(outcome: str, by: str, file: str | None, sheet: sheets.Sheet) -> dict:
+    """For whoever hands the file on: ``decision`` (the outcome), ``counts``: True only for his own "approved" of this file, ``mp3_sha256``, and ``beat_one``: "settled" or
+    "not settled" by the evidence of the sheet."""
+    digest = _digest(file)
+    return {"decision": outcome, "by": by, "counts": outcome == APPROVED and by == "DJ" and digest is not None, "mp3_sha256": digest,
+            "beat_one": "not settled" if dj.beat_one_open(sheet) else "settled"}
+
+
 def _weight(sheet: sheets.Sheet) -> tuple[int, int]:
     return len(sheet.faults()), len(sheet.open())
 
@@ -62,7 +79,7 @@ def _note(sheet: sheets.Sheet) -> dict:
 
 def check_song(song: str, engine: Engine, ask: dj.Ask | None, measure: Measure, *, rounds: int = ROUNDS, cap_usd: float = CAP_USD,
                spent: Callable[[], float] = lambda: 0.0) -> dict:
-    """The record of one song: ``{song, outcome, by, why, file, rounds: [{actions, sheet, answer}], usd}``."""
+    """The record of one song: ``{song, outcome, by, why, file, rounds: [{actions, sheet, answer}], usd, verdict}``."""
     actions: list[str] = []
     report = engine.build(actions)
     best = measure(report)
@@ -71,10 +88,11 @@ def check_song(song: str, engine: Engine, ask: dj.Ask | None, measure: Measure, 
     refused: set[str] = set()                               # repairs that made it worse: not offered again
     record: dict = {"song": song, "outcome": None, "by": None, "why": "", "file": None, "open": [], "rounds": [], "usd": 0.0}
     started = spent()
-    usable: tuple[str, dict] | None = None                  # the last file he called usable, and why
+    usable: tuple[str, dict, sheets.Sheet] | None = None                  # the last file he called usable, and why
 
-    def close(outcome: str, by: str, why: str, of: dict) -> dict:
-        record.update(outcome=outcome, by=by, why=why, file=(of.get("output") or {}).get("path"), usd=round(spent() - started, 4))
+    def close(outcome: str, by: str, why: str, of: dict, seen: sheets.Sheet) -> dict:
+        file = (of.get("output") or {}).get("path")
+        record.update(outcome=outcome, by=by, why=why, file=file, usd=round(spent() - started, 4), verdict=verdict(outcome, by, file, seen))
         return record
 
     def own(by: str, why: str) -> dict:
@@ -82,20 +100,20 @@ def check_song(song: str, engine: Engine, ask: dj.Ask | None, measure: Measure, 
         seen = measure(kept)
         record["rounds"].append({"actions": ["own_opening"], "sheet": _note(seen), "answer": None})
         if _broken(seen):
-            return close(BROKEN, "measurement", "the song has no sound that can be used: " + "; ".join(x.says for x in seen.lines if x.name in ("audio", "file")), kept)
-        return close(OWN, by, why, kept)
+            return close(BROKEN, "measurement", "the song has no sound that can be used: " + "; ".join(x.says for x in seen.lines if x.name in ("audio", "file")), kept, seen)
+        return close(OWN, by, why, kept, seen)
 
     def alone(why: str) -> dict:
         """The way without the DJ: the measurements decide, and the record says so."""
         if usable:
-            return close(READY, "DJ", f"{usable[0]} ({why})", usable[1])
+            return close(READY, "DJ", f"{usable[0]} ({why})", *usable[1:])
         faults = [x.name for x in best.faults()]
         if _in_the_intro(best, faults):
             return own("measurement", why)
         if faults:
             record["open"] = faults
-            return close(OPEN, "measurement", why, best_report)
-        return close(READY, "measurement", f"{why}; nothing measured is over its limit", best_report)
+            return close(OPEN, "measurement", why, best_report, best)
+        return close(READY, "measurement", f"{why}; nothing measured is over its limit", best_report, best)
 
     if _broken(best):
         return own("measurement", "no file with an intro could be made")
@@ -115,17 +133,17 @@ def check_song(song: str, engine: Engine, ask: dj.Ask | None, measure: Measure, 
             return alone("the DJ gave no usable answer")
         entry["answer"] = said
         if said["approved"]:
-            return close(APPROVED, "DJ", said["why"], best_report)
+            return close(APPROVED, "DJ", said["why"], best_report, best)
         if said["ready"]:                                  # the mix has its file; a repair may still bring it to "approved"
-            usable = (said["why"], best_report)
+            usable = (said["why"], best_report, best)
         if said["ready"] and said["repair"] in (None, OWN_OPENING):
-            return close(READY, "DJ", said["why"], best_report)
+            return close(READY, "DJ", said["why"], best_report, best)
         blocking = [f["line"] for f in said["faults"] if f["weight"] == "blocks"]
         if said["repair"] is None and blocking and not usable and not _in_the_intro(best, blocking):
             record["open"] = blocking
-            return close(OPEN, "DJ", said["why"], best_report)
+            return close(OPEN, "DJ", said["why"], best_report, best)
         if said["repair"] in (None, OWN_OPENING):
-            return close(READY, "DJ", usable[0], usable[1]) if usable else own("DJ", said["repair_why"] or said["why"])
+            return close(READY, "DJ", *usable) if usable else own("DJ", said["repair_why"] or said["why"])
         if number == rounds:
             break
         actions = [*best_actions, said["repair"]]
@@ -139,7 +157,7 @@ def check_song(song: str, engine: Engine, ask: dj.Ask | None, measure: Measure, 
             told.append(f"round {number}: you asked for {said['repair']}, it was done; this sheet is the new file's")
             best, best_report, best_actions = sheet, report, actions
     if usable:
-        return close(READY, "DJ", usable[0], usable[1])
+        return close(READY, "DJ", *usable)
     return own("DJ", f"not ready after {rounds} rounds")
 
 

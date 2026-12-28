@@ -132,6 +132,13 @@ def test_two_voices_cannot_be_waved_through(tmp_path, monkeypatch):
     assert public["status"] == "done" and eng.asked[-1] == (["03"], False) and job["review"]["settled"]["rounds"][0]["by"] == "rule"
 
 
+def test_a_note_of_the_checker_that_blocks_nothing_is_no_reason(tmp_path, monkeypatch):
+    noted = {**GOOD, "findings": [{"critic": "transition", "code": "study", "time_s": 5.0, "severity": 0.5}]}
+    clash = lambda plain: [] if "03" in plain else [{"from": "02", "to": "03", "before_s": 9.0, "after_s": 9.0, "remedy": "none"}]  # noqa: E731
+    _, job, _ = _send(tmp_path, eng := Engine(lambda *a: noted, clash=clash), monkeypatch)
+    assert eng.asked == [([], False), (["03"], False)] and job["review"]["settled"]["open"] == []
+
+
 def test_a_check_that_does_not_run_is_run_again_and_holds_nothing(tmp_path, monkeypatch):
     def broken(*a):
         raise RuntimeError("no model")
@@ -147,29 +154,71 @@ def test_no_time_left_sends_what_there_is(tmp_path, monkeypatch):
 
 
 # --------------------------------------------------------------------------- a clean order
-class Clean(Engine):
-    def __init__(self, *a, missing=(), **kw):
-        super().__init__(*a, **kw)
-        self.missing = missing
+KINDS = {"01": "as it is", "02": "in places without its voice", "03": "without its voice"}
 
-    def instrumental(self, song, track_dir, target):
+
+class Clean(Engine):
+    def __init__(self, *a, missing=(), no_parts=(), **kw):
+        super().__init__(*a, **kw)
+        self.missing, self.no_parts, self.tries = missing, no_parts, []
+
+    def separate(self, source, track_dir, duration_s, *, log, progress):
+        sid = Path(track_dir).name
+        self.tries.append(sid)
+        if sid in self.no_parts and self.tries.count(sid) <= 2:           # a step is tried twice, then the song is given up at first
+            raise RuntimeError("the splitter fell over")
+        return super().separate(source, track_dir, duration_s, log=log, progress=progress)
+
+    def clean_song(self, song, track_dir, target):
         if Path(track_dir).name in self.missing:
             raise ValueError("a separated part of this song is missing")
         Path(target).write_bytes(Path(song).read_bytes())
+        return KINDS[Path(track_dir).name]
 
 
-def test_a_clean_order_that_is_not_proven_clean_plays_without_singing_and_says_so(tmp_path, monkeypatch):
+def test_a_clean_order_that_is_not_proven_clean_is_made_from_the_parts_and_says_so(tmp_path, monkeypatch):
     public, job, _ = _send(tmp_path, eng := Clean(lambda *a: GOOD), monkeypatch, version="clean")
-    assert public["status"] == "done" and job["result"]["clean_status"] == "instrumental" and eng.asked[-1] == (["01", "02", "03"], True)
-    assert all(p.parent.name == "instrumental" for p in eng.paths[-1]) and "without their singing" in job["result"]["note"]
+    assert public["status"] == "done" and job["result"]["clean_status"] == "from_parts" and eng.asked[-1] == (["01", "02", "03"], True)
+    assert all(p.parent.name == "clean" for p in eng.paths[-1]) and [s["clean"] for s in job["songs"]] == list(KINDS.values())
+    assert "1 song(s) play some lines without the singing" in job["result"]["note"] and "1 song(s) play without their singing" in job["result"]["note"]
 
 
-def test_a_song_whose_singing_cannot_be_taken_out_is_not_in_a_clean_mix(tmp_path, monkeypatch):
+def test_a_song_without_parts_is_separated_once_more_for_a_clean_mix(tmp_path, monkeypatch):
+    public, job, _ = _send(tmp_path, eng := Clean(lambda *a: GOOD, no_parts=("02",)), monkeypatch, version="clean")
+    assert public["status"] == "done" and eng.tries.count("02") == 3 and sorted(p.stem for p in eng.paths[-1]) == ["01", "02", "03"]
+
+
+def test_a_song_whose_words_cannot_be_taken_out_is_not_in_a_clean_mix(tmp_path, monkeypatch):
     public, job, _ = _send(tmp_path, eng := Clean(lambda *a: GOOD, missing=("02",)), monkeypatch, version="clean")
     assert public["status"] == "done" and [p.stem for p in eng.paths[-1]] == ["01", "03"]
+
+
+def test_no_song_of_a_clean_mix_keeps_an_edit_whatever_else_is_wrong_with_the_mix(tmp_path, monkeypatch):
+    """A first real render sent one song as its own edit, cut from the full voice, because another reason named only two songs."""
+    clash = lambda plain: [] if "03" in plain else [{"from": "02", "to": "03", "before_s": 9.0, "after_s": 9.0, "remedy": "none"}]  # noqa: E731
+    public, job, _ = _send(tmp_path, eng := Clean(lambda *a: BAD, clash=clash), monkeypatch, version="clean")
+    assert public["status"] == "done" and all(asked == (["01", "02", "03"], True) for asked in eng.asked[1:]) and len(eng.asked) > 1
 
 
 @pytest.mark.parametrize("engine", [lambda: Clean(lambda *a: GOOD, missing=("01", "02")), lambda: Engine(lambda *a: GOOD)])
 def test_the_explicit_songs_are_never_sent_for_a_clean_order(tmp_path, monkeypatch, engine):
     public, job, _ = _send(tmp_path, engine(), monkeypatch, version="clean")
     assert public["status"] == "failed" and "clean version" in public["error"] and "Nothing is owed" in public["error"]
+
+
+@pytest.mark.parametrize("on", [True, False])
+def test_songs_that_cannot_be_separated_are_still_mixed_whole(tmp_path, monkeypatch, on):
+    eng = Clean(lambda *a: GOOD, no_parts=("01", "02", "03"))
+    eng.tries = _Never()
+    public, job, _ = _send(tmp_path, eng, monkeypatch, settle=on)
+    if on:
+        assert public["status"] == "done" and eng.asked == [(["01", "02", "03"], True)]
+    else:
+        assert public["status"] == "failed"
+
+
+class _Never(list):
+    """Every try of the splitter counts as an early one: it never gets better."""
+
+    def count(self, value):
+        return 0

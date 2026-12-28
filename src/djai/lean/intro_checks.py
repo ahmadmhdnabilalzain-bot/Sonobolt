@@ -130,7 +130,7 @@ def _second_hit(mono, rate, beat, beat0, intro_bars, last_beat) -> list[dict]:
     if len(song) < MIN_SONG_BARS * BEATS or not mine:
         return []
     low = sosfiltfilt(butter(4, 150.0, "lowpass", fs=rate, output="sos"), mono)
-    loud = np.sqrt(uniform_filter1d(np.square(low, dtype=np.float64), int(0.02 * rate)))
+    loud = np.sqrt(np.maximum(uniform_filter1d(np.square(low, dtype=np.float64), int(0.02 * rate)), 0.0))
     ms = rate / 1000.0
     lags = np.arange(-40, 141)
 

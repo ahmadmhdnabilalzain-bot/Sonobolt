@@ -56,7 +56,28 @@ def test_on_a_steady_song_the_smaller_drift_decides_first(monkeypatch, line, fol
     class Built:
         def __init__(self, off, unsure, drift):
             self.drift = drift
-            self.report = {"bar_check": {"off": [0] * off, "disputed": [0] * unsure, "not_judged": []}}
+            self.report = {"max_speed_change_pct": 1.0, "bar_check": {"off": [0] * off, "disputed": [0] * unsure, "not_judged": []}}
 
     monkeypatch.setattr(bar_mend, "_drift", lambda built: built.drift)
     assert bar_mend._plainer(Built(*line), Built(*followed)) is wins
+
+
+def test_a_bar_that_runs_far_beside_the_usual_beat_is_named():
+    source = np.arange(64) * 0.5
+    source[21:] += 0.1                  # one beat 20 % long, in bar 6
+    assert bar_mend.fast_bars(source.tolist()) == [6]
+    assert bar_mend.fast_bars((np.arange(64) * 0.5).tolist()) == []
+
+
+def test_a_grid_starts_its_bars_on_the_beat_the_tracker_calls_one():
+    beats = np.arange(0.2, 60.0, 0.5)
+    drums = np.zeros((60 * RATE, 2), np.float32)
+    for t in beats[::4]:                       # the low hits alone would say: the first grid beat
+        at = int(t * RATE)
+        drums[at : at + 400] = np.sin(2 * np.pi * 60 * np.arange(400) / RATE)[:, None]
+    assert pulse.named_one(beats, beats[2::4] + 0.03) == 2
+    _, downs = pulse.grid(drums, RATE, 120.0, downbeats_s=beats[2::4])
+    assert round((downs[0] - beats[0]) / 0.5) % 4 == 2
+    assert pulse.named_one(beats, beats[2::4][:3]) is None             # too few to say
+    assert pulse.named_one(beats, beats[2::4] + 0.25) is None          # half a beat off every grid beat
+    assert pulse.named_one(beats, None) is None

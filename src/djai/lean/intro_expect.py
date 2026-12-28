@@ -1,7 +1,7 @@
 """The finished intro compared with what it was made from (DJAI-655, 657).
 
-``expected`` is the plan's own audio, taken at build time: the intro's source material as laid out (before the last-bar
-treatment, level and limiter), then ``AFTER_BARS`` bars of the song from the entry. ``findings`` aligns the finished file
+``expected`` is the plan's own audio, taken at build time (``Edit.plan``): the intro as finishing laid it, with the bars it
+turned, the holes it filled and the last bar it put in, before level, shelf and limiter; then the song from the entry. ``findings`` aligns the finished file
 with it, fits the gain, and names what the edit changed: a beat missing or added, a level other than the planned one,
 tones the source does not have, a low hit the source does not have or has elsewhere. ``lost`` judges level, bass and top
 end against the source instead of against the fuller song.
@@ -16,12 +16,11 @@ from __future__ import annotations
 
 import numpy as np
 from scipy.ndimage import maximum_filter, maximum_filter1d, median_filter, uniform_filter1d
-from scipy.signal import butter, fftconvolve, sosfiltfilt, stft
+from scipy.signal import butter, fftconvolve, find_peaks, sosfiltfilt, stft
 
 from . import ear_audit
 from .groove_types import BEATS
 
-AFTER_BARS = 4
 # A removed or added beat moves the song by a whole beat; half a beat separates that from a few ms of decoder offset,
 # and the shifted fit must be clearly better, not another turn of a repeating bar that fits as well.
 SHIFT_BEATS, SHIFT_BETTER = 0.5, 0.1
@@ -35,6 +34,10 @@ SLACK, FOREIGN_SHARE = 1.5, 0.05
 # A low rise the source does not explain, a quarter as sharp as a usual hit and 20 ms or more from the source's own,
 # is a second or a moved hit.
 HIT_SHARE, HIT_APART_S = 0.25, 0.020
+LOW_OVER = 10 ** (6.0 / 20)     # finishing's widest low shelf (``groove_finish.SHELF_RANGE_DB``)
+# A build's plan lies in its own file bar for bar, at its place: on one real song measured bar by bar the fit was
+# 0.999 at 0 ms, and four more pass this; the first one's plan from another build of it stayed under 0.61, up to 88 ms away.
+SAME_FIT = 0.9
 MISMATCH = 0.25             # over this much tonal energy unexplained in the usual bar: not the file's own plan
 
 
@@ -62,6 +65,19 @@ def _shift(got: np.ndarray, want: np.ndarray, start: int, reach: int) -> tuple[i
     return lo + best - start, float(fits[best]), float(fits[max(still - 40, 0):still + 40].max())
 
 
+def same_file(got: np.ndarray, want: np.ndarray, rate: int, bpm: float, intro_bars: int) -> bool:
+    """Is ``want`` the plan of this untouched file: most of its bars, and the song after them, lie in ``got`` at their place.
+    Most, not all: a limiter may bend one loud bar."""
+    bar = BEATS * 60.0 * rate / bpm
+    fits = []
+    for k in range(intro_bars + 1):
+        a, b = int(round(k * bar)), min(int(round((k + 1) * bar)), len(want))
+        if b - a < bar / 2:
+            return False
+        fits.append(_shift(got, want[a:b], a, 50)[2] >= SAME_FIT)       # at its own place: a held tone fits anywhere
+    return sum(fits) >= 0.75 * len(fits) and fits[-1]
+
+
 def _foreign(got: np.ndarray, want: np.ndarray, rate: int) -> tuple[float, float]:
     """``(share, gain)``: the part of ``got``'s tonal energy (130 to 2000 Hz) that the fitted ``want`` does not explain."""
     size = 8192
@@ -79,32 +95,64 @@ def _foreign(got: np.ndarray, want: np.ndarray, rate: int) -> tuple[float, float
 
 def _rise(x: np.ndarray, rate: int) -> np.ndarray:
     low = sosfiltfilt(butter(4, 150.0, "lowpass", fs=rate, output="sos"), x)
-    loud = np.sqrt(uniform_filter1d(np.square(low, dtype=np.float64), int(0.02 * rate)))
+    loud = np.sqrt(np.maximum(uniform_filter1d(np.square(low, dtype=np.float64), int(0.02 * rate)), 0.0))
     step = int(0.005 * rate)
     return np.maximum(loud - np.concatenate([loud[:step], loud[:-step]]), 0.0)
 
 
 def _hits(got: np.ndarray, want: np.ndarray, rate: int, beat: float, beats: int, gains: list[float]) -> list[dict]:
+    """Low hits the plan does not have, one finding for each place beside the plan's hits (``ms``). A hit is the plan's own
+    when the plan has one within ``HIT_APART_S`` of it, strongest or not: a kick with a bass note right behind it is two
+    rises, and a shelf or a limiter that favours one of them moves nothing. The low band has its own gain in each bar (a
+    shelf turns it apart from the tones), read at the plan's own hits."""
     a, b = _rise(got, rate), _rise(want, rate)
     before, after, slack = int(0.03 * rate), int(0.13 * rate), int(0.01 * rate)
+    apart = int(HIT_APART_S * rate)
     spans = [(max(0, int(round(k * beat)) - before), int(round(k * beat)) + after) for k in range(beats)]
-    usual = np.median([b[lo:hi].max(initial=0.0) * gains[k // BEATS] for k, (lo, hi) in enumerate(spans)])
+    strong = [float(b[lo:hi].max(initial=0.0)) for lo, hi in spans]
+    level = float(np.median(strong))
+    if level <= 0:
+        return []
+    low = []
+    for bar in range(0, beats, BEATS):
+        ratios = []
+        for k in range(bar, min(bar + BEATS, beats)):
+            lo, hi = spans[k]
+            if strong[k] > HIT_SHARE * level and hi + slack < len(a):
+                at = lo + int(b[lo:hi].argmax())
+                ratios.append(float(a[max(at - slack, 0):at + slack].max()) / strong[k])
+        tones = gains[bar // BEATS]
+        # never under the tones' gain (a hit that moved away reads as none there), nor more than a shelf over it
+        low.append(float(np.clip(np.median(ratios), tones, tones * LOW_OVER)) if ratios else tones)
+    usual = float(np.median([x * low[k // BEATS] for k, x in enumerate(strong)]))
     found = []
     for k, (lo, hi) in enumerate(spans):
-        theirs, ours = b[lo:hi] * gains[k // BEATS], a[lo:hi]
+        ours = a[lo:hi]
         if len(ours) < after or usual <= 0:
             continue
-        over = np.maximum(ours - 1.3 * maximum_filter1d(theirs, 2 * slack + 1), 0.0)
+        gain = low[k // BEATS]
+        wide = max(lo - apart, 0)
+        theirs = b[wide:hi + apart] * gain
+        over = np.maximum(ours - 1.3 * maximum_filter1d(theirs, 2 * slack + 1)[lo - wide:lo - wide + len(ours)], 0.0)
         at = int(over.argmax())
-        own = int(theirs.argmax()) if theirs.max() > HIT_SHARE * usual else before
-        if over[at] > HIT_SHARE * usual and abs(at - own) >= HIT_APART_S * rate:
+        if over[at] <= HIT_SHARE * usual:
+            continue
+        peaks = find_peaks(theirs, height=HIT_SHARE * usual)[0] + wide - lo
+        # at another strength in its own place it is the plan's hit; a place counted from the beat where the plan has none
+        own = int(peaks[np.abs(peaks - at).argmin()]) if len(peaks) else before
+        if abs(at - own) >= apart:
             found.append((k, (at - own) * 1000.0 / rate))
-    if not found:
-        return []
-    k, ms = found[0]
-    return [{"check": "source_hit", "bar": k // BEATS + 1,
-             "what": f"{len(found)} beat(s) carry a low hit {ms:+.0f} ms from the source's own, first at bar "
-                     f"{k // BEATS + 1} beat {k % BEATS + 1}"}]
+    out, left = [], found
+    while left:
+        ms = float(np.median([m for _, m in left]))
+        near = [f for f in left if abs(f[1] - ms) < 1000 * HIT_APART_S] or left[:1]
+        left = [f for f in left if f not in near]
+        k = near[0][0]
+        out.append({"check": "source_hit", "bar": k // BEATS + 1, "ms": round(near[0][1] if len(near) == 1 else ms, 1),
+                    "at_s": k * beat / rate,
+                    "what": f"{len(near)} beat(s) carry a low hit {ms:+.0f} ms from the source's own, first at bar "
+                            f"{k // BEATS + 1} beat {k % BEATS + 1}"})
+    return out
 
 
 def findings(got: np.ndarray, want: np.ndarray, rate: int, bpm: float, intro_bars: int,
