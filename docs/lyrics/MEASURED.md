@@ -46,6 +46,21 @@ one, softmax, 60.0 %): more features of the neighbours and of a part's shape, 57
 16 songs, a few points are noise. The 80 % mark for borders within a bar lies above how often the two labellings
 agree. "Sure" is now rare: about 1 part in 20.
 
+## Line ends with the held word, 28 Dec 2026
+
+`structure/sung.py`. The aligner ends a line at its last letter; the end is then followed on the voice part while it
+stays within 15 dB of its loud level (dips under 40 ms ignored), up to the next line, at most 6 s. The 15 dB and the
+dip were chosen on the tune half; JamendoLyrics, exam songs left out, HDemucs voice parts (not our splitter's).
+
+| Line ends, against the annotated word end | median error | within 0.3 s | within 0.5 s | more than 0.5 s early / late |
+|---|---|---|---|---|
+| tune, 34 songs, 1220 lines: aligner's end | 0.17 s | 70 % | 83 % | 15 / 2 % |
+| tune: followed on the voice | 0.08 s | 89 % | 94 % | 3 / 3 % |
+| held, 32 songs, 1320 lines: aligner's end | 0.16 s | 74 % | 88 % | 10 / 2 % |
+| held: followed on the voice | 0.07 s | 88 % | 93 % | 3 / 3 % |
+
+Lines are those placed within 0.5 s of the true start.
+
 ## The DJ's naming as a step of the reader, 28 Dec 2026
 
 `DJAI_LYRICS_DJ_NAMES=on` (off by default) with `DJAI_DJ_MODEL`. Non-Arabic songs take his names, Arabic songs keep the
