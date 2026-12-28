@@ -2,7 +2,7 @@
 
 The Camelot wheel knows major and minor keys only. Many Arabic songs stand in modes with a note half-way between two
 semitones (rast, bayati, saba, sikah, huzam) or in one like hijaz: a wheel key for them is wrong, and so is every count of
-steps from it. ``of`` reads the pitches of a song's parts and says which case it is; ``compare`` holds the notes of two songs
+steps from it. ``of`` reads the pitches of a song's parts and says which case it is; ``fit`` holds the notes of two songs
 against each other, with the decks' ``key`` moves; ``key_moves`` offers only a move after which the notes fit better.
 
 Method. Every 46 ms the peaks of the spectrum (186 ms, 150 to 2200 Hz) are read; overtones of a lower peak are dropped; a pitch
@@ -19,9 +19,11 @@ melody make one circle of 1200 cents. Then:
 Limits. The numbers were set on made-up songs and checked on open recordings (``docs/analysis/measurements/mode.md``): no song of
 the owner's was used. Pitches too loose to stand on any scale (a crowd, a shout, a slack singer alone) give "not sure", not a mode.
 The name of the maqam is not given: songs a fourth or a step apart share the same notes, and only the tonic tells them apart.
-A song that turns to another mode is read as a whole. Nothing here was judged by ear.
+Quarter tones that only a slack singer sings, over instruments that leave them out, are missed about one time in three: the song
+then gets its wheel key as before. A song that turns to another mode is read as a whole. Nothing here was judged by ear.
 
-``kept(folder)`` measures a song folder once. ``python -m djai.lean.booth.mode SONG_FOLDER ...`` prints one line a song, by number, without its title.
+``kept(folder)`` measures a song folder once.
+``python -m djai.lean.booth.mode SONG_FOLDER ...`` prints one line a song, by number, without its title.
 """
 from __future__ import annotations
 
@@ -63,8 +65,9 @@ HIJAZ_GAP = 0.35            # the two notes inside hijaz's wide step, against th
 BASS_WEIGHT, ENDS_WEIGHT = 1.0, 1.0
 TONIC_CLEAR = 1.25
 IN_USE = 0.05               # a note that holds this much of a song's pitch belongs to it
+MIN_NOTES = 4               # fewer different notes are a chant or a held tone, not a quarter-tone scale
 NOTE_SHARE = 0.03           # a note of the song's list holds this much
-GOES, RUBS = 0.75, 0.60     # ``fit`` of made-up major and minor songs: one wheel step 0.84, two 0.75, three 0.65, four 0.48
+GOES, RUBS = 0.75, 0.60     # ``fit`` of made-up major and minor songs: one wheel step 0.83, two 0.75, three 0.59, four 0.49
 GAIN = 0.10                 # a ``key`` move must better the fit by this much to be offered
 MOVES = (-1, 1, -2, 2, -3, 3)
 
@@ -240,6 +243,8 @@ def _judge(tunes: list[tuple[np.ndarray, np.ndarray, np.ndarray]], bass: np.ndar
     elif stand := _hijaz(near, melody, bass, ends):
         kind, scale, place = HIJAZ, HIJAZ_SCALE, stand[0]
     out |= {"kind": kind, "notes": _in_use(near, tuning)}
+    if kind != MAJOR_MINOR and len(out["notes"]) < MIN_NOTES:
+        return {**out, "kind": UNSURE, "why": "too few different notes"}
     if kind != MAJOR_MINOR:
         out["tonic"], out["tonic_sure"] = _tonic(scale, place, melody, bass, ends)
     return out

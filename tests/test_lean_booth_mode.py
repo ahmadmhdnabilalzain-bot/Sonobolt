@@ -61,6 +61,12 @@ def test_a_loose_voice_does_not_hide_a_clear_melody():
     assert mode.on_wheel(mode.of({**parts, "vocals": talk}, mode_songs.RATE))
 
 
+def test_one_held_tone_between_two_semitones_is_no_mode():
+    t = np.arange(30 * mode_songs.RATE) / mode_songs.RATE
+    m = mode.of({"other": 0.2 * np.sin(2 * np.pi * 452.9 * t) + 0.2 * np.sin(2 * np.pi * 659.3 * t)}, mode_songs.RATE)
+    assert m["kind"] != mode.QUARTER, m
+
+
 def test_two_channels_and_another_rate_read_the_same():
     from scipy.signal import resample_poly
 
@@ -104,6 +110,16 @@ def test_a_key_move_is_offered_only_when_the_notes_fit_better_after_it():
                                          (250, "D half-sharp"), (550, "F half-sharp"), (50, "C half-sharp"), (1190, "C")])
 def test_note_names(cents, name):
     assert mode.note(cents) == name
+
+
+def test_a_folder_is_measured_once_and_again_after_a_new_version(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(mode, "load", lambda folder: folder)
+    monkeypatch.setattr(mode, "read", lambda song: calls.append(song) or {"kind": mode.MAJOR_MINOR})
+    assert mode.kept(tmp_path) == mode.kept(tmp_path) == {"kind": mode.MAJOR_MINOR} and len(calls) == 1
+    monkeypatch.setattr(mode, "VERSION", mode.VERSION + 1)
+    mode.kept(tmp_path)
+    assert len(calls) == 2 and [p.name for p in tmp_path.iterdir()] == [mode.NAME]
 
 
 def test_words_name_the_tonic_as_the_deck_plays_it():
