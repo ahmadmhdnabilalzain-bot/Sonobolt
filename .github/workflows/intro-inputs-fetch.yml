@@ -4,7 +4,7 @@ name: Intro inputs fetch
 # djai-private-intro-test-inputs, which the RunPod job `stems-batch` reads (DJAI-386: only the owner's songs). Cloud sessions
 # cannot create releases and the owner is never asked for a GitHub step, so this runs on a GitHub-hosted runner with the
 # workflow's own token. Link kinds: Google Drive file or folder, Dropbox, OneDrive file or zip, a direct zip/audio link.
-# Audio only is kept (also from zips). The log shows counts, names and durations. Nothing goes to Git or to a workflow artifact.
+# Audio only is kept (also from zips). The log shows counts, numbers and durations, never a file name. Nothing goes to Git or to a workflow artifact.
 # tools/stemtrain/intro_fetch.py has the rules; the file naming and the index are tools/stemtrain/intro_inputs.py.
 on:
   workflow_dispatch:

@@ -156,6 +156,7 @@ def test_fetch_and_upload_reuses_the_intro_inputs_numbering_and_index(tmp_path, 
     assert sorted(n for n, _ in gh.uploaded[:-1]) == sorted(e["asset"]["name"] for e in idx["files"])
     assert any(c[1:3] == ["release", "create"] and "--draft" in c for c in gh.calls)
     assert "http" not in out          # the link itself is not echoed
+    assert not any(name in out for name in ("alpha", "Mid", "Zeta"))          # nor any file name: the log is public
 
 
 def test_a_link_with_no_audio_fails_and_uploads_nothing(tmp_path):

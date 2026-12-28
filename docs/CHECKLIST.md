@@ -715,3 +715,4 @@ Includes track analysis.
 - [ ] DJAI-648 No lawyer: the coordinator prepares the legal protection of the website (terms, privacy, copyright, take-down, proof of consent) when the website is built.
 - [~] DJAI-649 No song left out: the seven unconfirmed grids mended by a general repair, all 30 checked bar by bar.
 - [~] DJAI-650 Lyrics: section names and borders, Arabic, and the customers' path.
+- [~] DJAI-651 An intro for each of the 99 songs of set L1.
