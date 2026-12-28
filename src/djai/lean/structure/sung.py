@@ -2,8 +2,10 @@
 
 ``lines_and_bars(folder)`` reads a song folder's ``structure.json`` and voice. The aligner ends a line at its last
 letter, so a held word is followed on the voice part: while the voice stays within ``UNDER_DB`` of its loud level, up
-to the next line. On 32 word-timed songs not used to choose that (voice parts by another splitter than ours) line ends
-within 0.3 s of the true end went from 74 % to 88 % (within 0.5 s: 88 to 93 %). Bars count from 0, ``end_bar``
+to the next line. ``UNDER_DB`` and ``GAP_FRAMES`` were chosen on the owner's 16 songs with our splitter's voice parts
+and no labels: the ends that sit on the sharpest fall in the voice. Research data only scored the result (DJAI-240): on
+66 word-timed songs (voice parts by another splitter), line ends within 0.3 s of the true end went from 70 and 74 % to
+87 and 88 %. Bars count from 0, ``end_bar``
 exclusive; how sure each part is, is in docs/lyrics/MEASURED.md. The answer holds lyric text.
 """
 from __future__ import annotations
@@ -16,8 +18,8 @@ import numpy as np
 from .folder import FILE
 
 FRAME_S = 0.02
-UNDER_DB = 15.0              # under the voice's 95th percentile
-GAP_FRAMES = 2               # a dip this short does not end the word
+UNDER_DB = 12.0              # under the voice's 95th percentile
+GAP_FRAMES = 1               # a dip this short does not end the word
 HELD_S = 6.0                 # never follow a word further
 
 

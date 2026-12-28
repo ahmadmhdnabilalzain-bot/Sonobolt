@@ -49,15 +49,22 @@ agree. "Sure" is now rare: about 1 part in 20.
 ## Line ends with the held word, 28 Dec 2026
 
 `structure/sung.py`. The aligner ends a line at its last letter; the end is then followed on the voice part while it
-stays within 15 dB of its loud level (dips under 40 ms ignored), up to the next line, at most 6 s. The 15 dB and the
-dip were chosen on the tune half; JamendoLyrics, exam songs left out, HDemucs voice parts (not our splitter's).
+stays within 12 dB of its loud level (a 20 ms dip ignored), up to the next line, at most 6 s.
+
+**How the 12 dB and the 20 ms were chosen:** on the owner's 16 songs, our splitter's voice parts, from the voice signal
+alone (there are no word-end labels there). Rule, fixed before looking: the largest mean fall in level across the line
+ends (200 ms before against 200 ms after; 649 lines that are not "unsure"). Fall at the aligner's end 4.1 dB, at the
+chosen setting 8.8 dB (tried: 6 to 30 dB under, dips of 0 to 160 ms; 9 to 15 dB lie within 0.5 dB of the best).
+
+**Score only** (DJAI-240), JamendoLyrics with the exam songs left out, voice parts by another splitter; neither half
+chose a setting (an earlier choice of 15 dB and 40 ms on the tune half was withdrawn for that reason):
 
 | Line ends, against the annotated word end | median error | within 0.3 s | within 0.5 s | more than 0.5 s early / late |
 |---|---|---|---|---|
-| tune, 34 songs, 1220 lines: aligner's end | 0.17 s | 70 % | 83 % | 15 / 2 % |
-| tune: followed on the voice | 0.08 s | 89 % | 94 % | 3 / 3 % |
-| held, 32 songs, 1320 lines: aligner's end | 0.16 s | 74 % | 88 % | 10 / 2 % |
-| held: followed on the voice | 0.07 s | 88 % | 93 % | 3 / 3 % |
+| 34 songs, 1220 lines: aligner's end | 0.17 s | 70 % | 83 % | 15 / 2 % |
+| same: followed on the voice | 0.08 s | 87 % | 93 % | 4 / 3 % |
+| 32 songs, 1320 lines: aligner's end | 0.16 s | 74 % | 88 % | 10 / 2 % |
+| same: followed on the voice | 0.07 s | 88 % | 93 % | 4 / 3 % |
 
 Lines are those placed within 0.5 s of the true start.
 
