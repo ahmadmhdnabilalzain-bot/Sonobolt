@@ -4,6 +4,22 @@
 
 "Measured on the development set" only: nothing here has been heard by the owner, and the held half is untouched.
 
+## Moved parts, 28 Dec 2026 (voice by HDemucs, removed since)
+
+After the coordinator's Arabic run showed order changes to be the weak point. 34 tune songs; "swap": two fifths of the
+lines exchanged; "halves": second half first; both made by moving the models' rows. A second look now searches every
+stretch no confirmed line covers.
+
+| Recording | Lines found, before -> after | Placed wrongly, before -> after | "sure" right, after |
+|---|---|---|---|
+| as published | 89.9 -> 89.9 % | 3.3 -> 3.3 % | 99.8 % |
+| a fifth cut out | 89.7 -> 90.1 % | 4.2 -> 3.4 % | 99.8 % |
+| a fifth sung twice | 87.4 -> 88.2 % | 4.5 -> 3.6 % | 99.9 % |
+| two fifths swapped | 76.9 -> 85.3 % | 7.5 -> 4.1 % | 99.3 % |
+| halves swapped | 50.9 -> 78.3 % | 20.3 -> 7.8 % | 97.4 % |
+
+Halves swapped is still short of every mark. The held half was not used to make this change.
+
 ## Held half, 28 Dec 2026, run once
 
 32 songs (8 each of English, French, German, Spanish; exam songs left out), never used to choose anything. Head of the

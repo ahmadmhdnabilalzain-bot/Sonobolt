@@ -3,7 +3,8 @@
     python tools/lyrics/align_bench.py SET_DIR VOICE_DIR --w2v DIR --cache DIR [--side tune|held] [--arrange cut]
 
 ``SET_DIR``: the downloaded dataset; ``VOICE_DIR``: ``<song>.flac`` voice parts; ``--w2v``: folders
-``w2v-<language>``. ``--arrange`` cuts a fifth of the lines out, or sings it twice, by cutting the models' rows: the
+``w2v-<language>``. ``--arrange`` cuts a fifth of the lines out, sings it twice, swaps two fifths or the two halves, by moving the
+models' rows: the
 words sung are then known exactly, but the seam is kinder than a real edit's.
 """
 from __future__ import annotations
@@ -19,7 +20,7 @@ import numpy as np
 from djai.lean.structure.acoustic import (FRAME_S, Emissions, Omnilingual, Wav2Vec2, silence_gate, spell)
 from djai.lean.structure.place import Witness, place
 
-ARRANGEMENTS = ("same", "cut", "repeat")
+ARRANGEMENTS = ("same", "cut", "repeat", "swap", "halves")
 EXAM_LICENCES = ("BY", "BY-SA")     # those songs belong to the examiner's sealed set: never used here
 
 
@@ -57,8 +58,14 @@ def arrange(kind: str, rows: int, times: np.ndarray, seed: int) -> tuple[np.ndar
     lines = len(times)
     part = max(2, lines // 5)
     a = int(np.random.default_rng(seed).integers(1, lines - 2 * part))
-    at = [int(max(0, (times[k, 0] - 0.15) / FRAME_S)) for k in (a, a + part)]
-    spans = {"same": [(0, rows)], "cut": [(0, at[0]), (at[1], rows)], "repeat": [(0, at[1]), (at[0], rows)]}[kind]
+    def row(k: int) -> int:
+        return int(max(0, (times[k, 0] - 0.15) / FRAME_S))
+
+    at = [row(a), row(a + part), row(a + 2 * part)]
+    half = row(lines // 2)
+    spans = {"same": [(0, rows)], "cut": [(0, at[0]), (at[1], rows)], "repeat": [(0, at[1]), (at[0], rows)],
+             "swap": [(0, at[0]), (at[1], at[2]), (at[0], at[1]), (at[2], rows)],
+             "halves": [(half, rows), (0, half)]}[kind]
     keep, sung, done = [], [], 0
     for x, y in spans:
         keep.append(np.arange(x, y))

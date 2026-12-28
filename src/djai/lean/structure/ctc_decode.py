@@ -5,7 +5,8 @@ filler state. With ``jump_penalty`` None the lines are sung once each, in order 
 jump costs ``jump_penalty``, and every character of a line passed over (at the start, in a jump forward, at the end)
 costs ``skip_cost``: singing that is only faint costs less than that and stays placed, a part that was cut costs more
 and is left out. The blank is marked down by ``blank_bias``: on sung voice these models put it above the character they
-half hear, and then a line sung a second time would never be worth taking.
+half hear, and then a line sung a second time would never be worth taking. ``open_ends``: the audio is a stretch out
+of a recording, so the lines before the first and after the last one heard in it cost nothing.
 
 States of a line with tokens ``c1..cn``: ``c1 b1 c2 b2 .. cn bn`` (``b``: blank), then a filler after it. A line is
 entered from the line before it (or that line's filler) at no cost, and from any other line's end at a jump's cost.
@@ -49,7 +50,8 @@ _FROM_PREV, _FROM_JUMP = 3, 4
 
 
 def decode(logp: np.ndarray, lines: Sequence[Sequence[int]], *, blank: int = 0, jump_penalty: float | None = None,
-           skip_cost: float = SKIP_COST, filler_margin: float = 2.0, blank_bias: float = BLANK_BIAS) -> list[Placed]:
+           skip_cost: float = SKIP_COST, filler_margin: float = 2.0, blank_bias: float = BLANK_BIAS,
+           open_ends: bool = False) -> list[Placed]:
     """``logp``: ``(frames, symbols)`` log probabilities. ``lines``: token ids of every line, none empty. Returns the
     sung passes in time order; [] when the text cannot fit the audio."""
     frames, n_lines = len(logp), len(lines)
@@ -82,6 +84,7 @@ def decode(logp: np.ndarray, lines: Sequence[Sequence[int]], *, blank: int = 0, 
     jump_from = np.zeros((frames, n_lines), np.int32)         # the line a jump into each line leaves; -1: the start
     end_from = np.zeros((frames, n_lines), np.int32)          # state that ends each line at the frame before
     before = np.concatenate(([0.0], np.cumsum([len(x) for x in lines])))     # characters ahead of every line
+    end_skip = 0.0 if open_ends else skip_cost
     lines_at = np.arange(n_lines)
 
     for t in range(frames):
@@ -103,7 +106,7 @@ def decode(logp: np.ndarray, lines: Sequence[Sequence[int]], *, blank: int = 0, 
         prev[0] = opening
         jump = np.full(n_lines, -np.inf)
         if free:
-            jump, jump_from[t] = _jumps(end, before, skip_cost, opening)
+            jump, jump_from[t] = _jumps(end, before, skip_cost, opening, end_skip)
             jump -= jump_penalty
             jump[0] += jump_penalty if jump_from[t, 0] < 0 else 0.0      # starting at the first line is no jump
         enter = np.maximum(prev, jump)
@@ -123,10 +126,10 @@ def decode(logp: np.ndarray, lines: Sequence[Sequence[int]], *, blank: int = 0, 
 
     final = np.stack((filler, state[last], state[last + 1]))
     if free:
-        final = final - skip_cost * (before[-1] - before[1:])        # the lines after the last one sung
+        final = final - end_skip * (before[-1] - before[1:])         # the lines after the last one sung
     else:
         final = final[:, -1:]
-    if not np.isfinite(final.max()):
+    if not np.isfinite(final.max()) or (open_ends and opening >= final.max()):     # a stretch may hold no line at all
         return []
     where, k = np.unravel_index(int(final.argmax()), final.shape)
     k = int(k) if free else n_lines - 1
@@ -134,11 +137,12 @@ def decode(logp: np.ndarray, lines: Sequence[Sequence[int]], *, blank: int = 0, 
     return _walk(logp, best_symbol, lines, first, symbol, back, f_back, jump_from, end_from, at, k)
 
 
-def _jumps(end: np.ndarray, before: np.ndarray, skip_cost: float, opening: float) -> tuple[np.ndarray, np.ndarray]:
+def _jumps(end: np.ndarray, before: np.ndarray, skip_cost: float, opening: float,
+           head_cost: float) -> tuple[np.ndarray, np.ndarray]:
     """For every line, the best score of jumping into it (before the jump's own cost) and the line left (-1: the start).
     Forward over lines pays for their characters; back to an earlier line, or the same one, pays nothing more."""
     n = len(end)
-    value = opening - skip_cost * before[:-1]
+    value = opening - head_cost * before[:-1]
     source = np.full(n, -1, np.int32)
     # forward: from a line a < j - 1, end[a] - skip_cost * (before[j] - before[a + 1])
     lifted = end + skip_cost * before[1:]

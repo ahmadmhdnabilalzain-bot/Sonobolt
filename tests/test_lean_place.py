@@ -2,7 +2,9 @@
 import numpy as np
 
 from djai.lean.structure.acoustic import RATE, Emissions, silence_gate
-from djai.lean.structure.place import Witness, certainty, place
+from djai.lean.structure import place as module
+from djai.lean.structure.ctc_decode import JUMP_COST, decode
+from djai.lean.structure.place import Witness, _spelled, certainty, place
 
 VOCABULARY = {c: i for i, c in enumerate(" abcdefgh", start=1)}
 COLUMN = {c: i for i, c in enumerate(" abcdefgh", start=1)}
@@ -48,3 +50,24 @@ def test_the_gate_marks_characters_down_in_silence_only():
     got = silence_gate(em, wave).logp
     assert (got[:50, 1:] == -10).all() and (got[50:] == 0).all() and (got[:, 0] == 0).all()
     assert (em.logp == 0).all()
+
+
+def test_what_a_second_look_finds_counts_only_when_confirmed(monkeypatch):
+    lines = ["abc de", "fgh ab", "cab fed", "bad cafe"]
+    heard = witness(".abc de.fgh ab......cab fed.bad cafe.")
+    partly = witness(".abc de.fgh ab." + "." * 8)
+
+    def first_look_sees_nothing(logp, ids, **kw):     # so that everything comes from searching the stretches again
+        return decode(logp, ids, **kw) if kw.get("open_ends") else []
+
+    monkeypatch.setattr(module, "decode", first_look_sees_nothing)
+    got = place(lines, [heard, heard])
+    assert [x.line for x in got] == [0, 1, 2, 3] and all(x.certainty == "sure" for x in got)
+    assert [x.line for x in place(lines, [heard, partly])] == [0, 1]
+    assert place(lines, [heard]) == []                       # one witness gets no second look
+
+
+def test_a_stretch_with_nothing_of_the_text_in_it_gets_no_line():
+    silent = witness("......" * 3)
+    ids = [s.ids for s in _spelled(["abc de", "fgh ab"], silent)]
+    assert decode(silent.emissions.logp, ids, jump_penalty=JUMP_COST, open_ends=True) == []
