@@ -6,22 +6,45 @@
 
 ## Sections on 16 development songs, 28 Dec 2026
 
-The owner's songs, labelled by two people (private). Splitter: ours. Text from LRCLIB; all 16 matched. My own measures,
-not the exam's: names = share of time with the labeller's name; a border is "found" when one of ours lies within a bar
-(or a beat) of the labeller's; "sure wrong" = sure parts whose commonest true name differs.
+The owner's songs, two labellings (A, B; private). Splitter: ours. Text from LRCLIB; all 16 matched. My own measures,
+not the exam's: names = share of time with the labelled name; a border is "found" when one of ours lies within a bar
+(or a beat) of a labelled one; "sure wrong" = sure parts whose commonest true name differs.
 
-| | A against B (two people) | borders from the words (before) | borders from the music |
+**Where the classifier learns from.** The name classifier and the border finder are fitted only on these 16 songs of
+the owner and their two labellings, made for this project. No research data set is used for either (DJAI-240).
+
+Every figure in the last columns leaves the scored song out of both fits (border finder and name classifier):
+
+| | A against B | borders from the words (before) | left out, against A | left out, against B |
+|---|---|---|---|---|
+| names, share of time | 80 % | 45 to 48 % | 60 % | 60 % |
+| borders found within a bar | 72 to 76 % | 62 to 63 % | 78 % | 76 % |
+| within a beat | 67 to 71 % | 50 to 55 % | 72 % | 65 % |
+| our borders that are right (bar) | | 44 to 45 % | 59 % | 55 % |
+| "sure" parts wrong | | 52 to 55 % | 0 of 9 | 0 of 9 |
+| 7 Arabic songs: names / found within a bar | | | 62 % / 82 % | 60 % / 82 % |
+| 9 others: names / found within a bar | | | 59 % / 74 % | 60 % / 71 % |
+
+Names by kind, against A (share of the time, share named right, mostly taken as):
+
+| Kind | Time | Right | Mostly taken as |
 |---|---|---|---|
-| borders found within a bar | 72 to 76 % | 62 to 63 % | 83 to 86 % |
-| within a beat | 67 to 71 % | 50 to 55 % | 67 to 79 % |
-| our borders that are right (bar) | | 44 to 45 % | 53 to 59 % |
-| names, share of time | 80 % | 45 to 48 % | 64 % with the new naming (each song left out) |
-| "sure" parts wrong | | 52 to 55 % | 7 % (28 parts; chance >= 0.9) |
+| chorus | 33 % | 79 % | verse 14 %, outro 4 % |
+| verse | 22 % | 67 % | chorus 29 % |
+| intro | 14 % | 76 % | verse 16 %, chorus 6 % |
+| outro | 8 % | 68 % | verse 16 %, chorus 10 % |
+| instrumental | 7 % | 42 % | chorus 39 % |
+| pre-chorus | 5 % | 0 % | chorus 71 %, verse 29 % |
+| bridge | 3 % | 7 % | verse 87 % |
+| post-chorus, breakdown, drop, build | 8 % | 0 % | chorus or verse |
 
-**Read with care.** The music finder's boundary weights were fitted on these same 16 songs, so the border figures are
-in-sample and flattering; on 14 other songs the finder's boundaries were 0.67 (hit rate, 0.5 s). The naming figures
-leave each song out, but the features and the threshold were chosen looking at these songs. An unseen set decides.
-The 80 % mark for borders within a bar lies above how often the two labellers agree.
+Other classifiers tried on the same parts, each song left out (share of time right, both labellings; the shipped
+one, softmax, 60.0 %): more features of the neighbours and of a part's shape, 57 to 60 %; a learned order of parts,
+53 to 61 %; random or extra trees, 60 to 63 %. All within what 16 songs can tell apart, so none was adopted.
+
+**Read with care.** The features and the threshold were chosen looking at these songs; an unseen set decides. With
+16 songs, a few points are noise. The 80 % mark for borders within a bar lies above how often the two labellings
+agree. "Sure" is now rare: about 1 part in 20.
 
 ## Moved parts, 28 Dec 2026 (voice by HDemucs, removed since)
 
