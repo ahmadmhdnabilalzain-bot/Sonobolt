@@ -136,11 +136,14 @@ song is where it would have been without the roll. ``gate``: for ``beats`` (up t
 ``open`` (0.1 to 0.9) of every ``every`` beats (0.125 to 2) and is shut for the rest. Both lie inside the play; a reversed
 play takes no roll.
 
-``meant``: what a rehearsal would call wrong and he wants all the same: ``what`` is voices, key, kicks, basses or juggle,
+``meant``: what a rehearsal would call wrong and he wants all the same: ``what`` is voices, key, kicks, basses, juggle or
+late_entry,
 ``why`` says why, ``from`` and ``to`` the mix bars (the whole mix when left out). It is then named as meant, not as wrong.
 ``juggle``: two copies of a break (or a play cut against itself) sit off their place in the bar on purpose; ``from`` and
 ``to`` are needed, only the check of the drums' place in the bar is left out, and only there; declare kicks or basses too
 if those are meant.
+``late_entry``: a song that lands after the 1 on purpose (after a spin-back, say: "at": 5.5); ``from`` and ``to`` hold the mix
+bar it lands in. Its drums are then read against its own landing, so any other slip still counts.
 
 ``crossfader``: one line between two plays, ``a`` and ``b`` their ids, as a hand on the mixer. ``points``: [[mix bar, side],
 ...], side 0 = only ``a``, 1 = only ``b``. ``curve`` "cut" (when left out): a point holds until the next, anything between is
@@ -212,7 +215,7 @@ MAX_COLOURS, COLOUR_BEATS, EVERY_BEATS = 8, 64.0, (0.25, 32.0)
 CHOPS = {"roll": {"at", "beats", "slice"}, "gate": {"at", "beats", "every", "open"}}
 CHOP_LIMITS = {"slice": (0.125, 2.0), "every": (0.125, 2.0), "open": (0.1, 0.9)}
 CHOP_BEATS = {"roll": 16.0, "gate": 64.0}
-MEANT = ("voices", "key", "kicks", "basses", "juggle")
+MEANT = ("voices", "key", "kicks", "basses", "juggle", "late_entry")
 SAMPLE_PARTS = SAMPLES                # what a scratch or a shot takes: a control, the instrumental or the whole song
 TOP = {"bars", "tempo", "plays", "scratches", "effects", "shots", "master", "meant", "stops", "crossfader"}
 MAX_NUDGE_MS = 100.0
@@ -380,8 +383,8 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
         bad += [f"scratch {k + 1}: {m}" for m in fx_registry.check(s.get("fx", []), 1, bars + 1)]
     for m in score.get("meant", []):
         if (not isinstance(m, dict) or set(m) - {"what", "from", "to", "why"} or m.get("what") not in MEANT
-                or not str(m.get("why", "")).strip() or (m["what"] == "juggle" and not {"from", "to"} <= set(m))):
-            bad.append(f"meant: {{\"what\": {' or '.join(MEANT)}, \"why\"}}, and may take from and to (juggle needs both)")
+                or not str(m.get("why", "")).strip() or (m["what"] in ("juggle", "late_entry") and not {"from", "to"} <= set(m))):
+            bad.append(f"meant: {{\"what\": {' or '.join(MEANT)}, \"why\"}}, and may take from and to (juggle needs both, and so does late_entry)")
     for stop in score.get("stops", []):
         try:
             a, b = (float(v) for v in stop)
