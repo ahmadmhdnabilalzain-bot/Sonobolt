@@ -117,3 +117,26 @@ a0d742f2ef6f52f9aef705b0c20637696391059c7d2ca28489b7548fe7a61dc5  exam/truth.jso
 ```
 
 Code: `tools/lyrics_exam/`. Audio, lyrics, the song list and the answers stay outside Git.
+
+## Measured, 28 December 2026 (not a verdict)
+
+Songs neither code was tuned on: 7 of the 13 free songs (the other 6 were in the new code's tuning half).
+
+**Present code, all 70 files of the 7 songs (56 judged by the pass mark): not passed.** Labels right 67 % (80), borders
+within a bar 55 % (80) and a beat 46 % (60), claimed borders real 58 % (70), words within 100 / 200 ms 34 % / 56 %
+(50 / 75), "sure" but wrong: words 37 %, sections 40 % (5). Met: median word start 0.115 s, no wrong lyrics accepted
+(7 tried), none right refused.
+
+**The originals only (7 files; the pass mark leaves originals out, so this decides nothing):**
+
+| measure | new code `37a700ca` | present code | mark |
+|---|---|---|---|
+| words within 100 / 200 ms | 92 % / 97 % | 38 % / 64 % | 50 / 75 |
+| median word start error | 0.029 s | 0.109 s | 0.15 |
+| section labels right | 74 % | 67 % | 80 |
+| borders within a bar / a beat | 53 % / 33 % | 53 % / 44 % | 80 / 60 |
+| claimed borders real | 62 % | 55 % | 70 |
+| "sure" but wrong, words / sections | 1.3 % / 21 % | 29 % / 41 % | 5 |
+
+Next: the 70 files on the new code (about 15 minutes a file on four cores, so about 17 hours), and the private Arabic
+part.
