@@ -132,6 +132,13 @@ def test_two_voices_cannot_be_waved_through(tmp_path, monkeypatch):
     assert public["status"] == "done" and eng.asked[-1] == (["03"], False) and job["review"]["settled"]["rounds"][0]["by"] == "rule"
 
 
+def test_a_note_of_the_checker_that_blocks_nothing_is_no_reason(tmp_path, monkeypatch):
+    noted = {**GOOD, "findings": [{"critic": "transition", "code": "study", "time_s": 5.0, "severity": 0.5}]}
+    clash = lambda plain: [] if "03" in plain else [{"from": "02", "to": "03", "before_s": 9.0, "after_s": 9.0, "remedy": "none"}]  # noqa: E731
+    _, job, _ = _send(tmp_path, eng := Engine(lambda *a: noted, clash=clash), monkeypatch)
+    assert eng.asked == [([], False), (["03"], False)] and job["review"]["settled"]["open"] == []
+
+
 def test_a_check_that_does_not_run_is_run_again_and_holds_nothing(tmp_path, monkeypatch):
     def broken(*a):
         raise RuntimeError("no model")

@@ -77,7 +77,7 @@ def reasons(result: dict, review: dict, version: str | None) -> list[Reason]:
         out.append(Reason("two_voices", pair[1:] or pair, f"two voices over each other for {float(r.get('after_s') or 0):.1f} seconds where it comes in"))
     if version == "clean" and result.get("clean_status") not in ("ok", "from_parts"):
         out.append(Reason("not_clean", (), "a clean version was ordered and is not proven clean"))
-    if review.get("status") == "checked":
+    if review.get("status") == "checked" and (review.get("verdict") == "reject" or review.get("blocking")):      # else its notes hold nothing
         for f in review.get("top_findings") or []:
             if review.get("verdict") != "reject" and float(f.get("severity") or 0.0) < SEVERE:
                 continue
