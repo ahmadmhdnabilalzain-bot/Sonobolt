@@ -12,7 +12,7 @@ from .. import scratch as scratch_engine
 from ..booth import crossfader
 from ..booth import heard
 from ..booth import library as song_list
-from ..booth import sections as section_file
+from ..booth import notes, sections as section_file, shelf
 from ..booth import score as booth_score
 from ..booth import song as deck_song
 from ..booth import turntable
@@ -31,8 +31,14 @@ def _used(score: dict) -> set[str]:
 
 
 def peaks(song: DeckSong, part: str) -> list[int]:
-    """Largest sample of every 10 ms of one part, 0 to 255 (255 = full scale)."""
-    return _peaks(np.asarray(song.audio[part], np.float32) * song.scale, song.rate // PEAKS_PER_S)
+    """Largest sample of every 10 ms of one part, 0 to 255 (255 = full scale). Read in the file's own numbers: a copy as
+    floats of every part of every song was most of the time an export took."""
+    x, hop = song.audio[part], song.rate // PEAKS_PER_S
+    whole = len(x) - len(x) % hop
+    blocks = x[:whole].reshape(whole // hop, -1)
+    top = np.maximum(blocks.max(axis=1).astype(np.float32), -blocks.min(axis=1).astype(np.float32)) * song.scale
+    tail = [] if whole == len(x) else _peaks(np.asarray(x[whole:], np.float32) * song.scale, hop)
+    return np.rint(np.clip(top, 0, 1) * 255).astype(int).tolist() + tail
 
 
 def _peaks(audio: np.ndarray, hop: int) -> list[int]:
@@ -124,15 +130,39 @@ def _energy(noted, measured: dict | None) -> str | None:
     return f"{measured['energy']:.2f}{'~' if (measured.get('confidence') or 0) < heard.WEAK else ''}"
 
 
+def _kept(path: Path) -> dict:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
 def _rows(songs_dir: Path) -> list[dict]:
-    """The song list with the artist and the energy where a folder says them."""
-    out = []
-    for row in song_list.rows(songs_dir):
-        noted, heard_ = row.get("notes") or {}, row.get("heard") or {}
-        found = section_file.read(songs_dir / row["no"]) or {}
-        out.append({**row, "artist": noted.get("artist") or (found.get("song") or {}).get("artist"),
-                    "energy": _energy(noted.get("energy"), heard_.get("energy")),
-                    "key": row["key"] and row["key"].split(":")[0].split(";")[0]})    # a mode's long reason is not a key
+    """The song list the screen draws, from what the folders already hold. Nothing is measured here: ``library.rows``
+    measures metre, rhythm, energy, tune and mode of every song it has not seen, which is what the DJ needs and took the
+    export a quarter of a minute a song. What a folder has not measured yet is shown as not known."""
+    broken, out = shelf.broken(songs_dir), []
+    for folder in sorted(p for p in songs_dir.iterdir() if (p / "song.json").is_file() and p.name not in broken):
+        record, measured = _kept(folder / "song.json"), _kept(folder / "sheet.json")
+        found = section_file.read(folder) or {"sections": [{**s, "lines": []} for s in record.get("sections") or []]}
+        try:
+            noted = notes.read(folder)
+        except ValueError:
+            noted = {}
+        key = song_list.key_of(record, measured, _kept(folder / "mode.json").get("mode"))
+        about = found.get("song") or {}
+        out.append({
+            "no": record["no"], "title": noted.get("title") or about.get("title"),
+            "artist": noted.get("artist") or about.get("artist"), "bpm": record["bpm"], **key,
+            "key": key["key"] and key["key"].split(":")[0].split(";")[0],      # a mode's long reason is not a key
+            "seconds": round(len(np.load(folder / "mix.npy", mmap_mode="r")) / SAMPLE_RATE, 1),
+            "energy": _energy(noted.get("energy"), _kept(folder / "heard.json").get("energy")),
+            "warnings": list(found.get("warnings") or []),
+            "marks": song_list.marks_of(folder, record, SAMPLE_RATE),
+            "sections": [{"label": s["label"], "number": s.get("number"), "start_bar": s["start_bar"], "end_bar": s["end_bar"],
+                          "certainty": s.get("certainty"), "unmatched": s.get("unmatched", False),
+                          "lines": [{"text": x["text"], "at": x["start_s"], "from": x.get("from")} for x in s["lines"]]}
+                         for s in found["sections"]]})
     return out
 
 
