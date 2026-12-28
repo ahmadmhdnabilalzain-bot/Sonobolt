@@ -33,7 +33,6 @@ TIME_MEDIAN_S, FREQ_MEDIAN_HZ, MIN_BINS = 0.2, 500.0, 5     # harmonic / percuss
 MELODY_CAP = 2.0                                             # a hit keeps at most sqrt(cap x em / u) in the melody
 CAP_PERC = 0.5                                               # "percussiveness" at the middle of the hit step
 HIT_SOFT = 0.3                                               # clean_hits: width of the step from "held" to "hit"
-GATE_K = (1.1, 1.4)                                          # gated: cleaning off below, full above
 BEAT_WEIGHT = 4.0
 HIGHPASS_HZ, HELD_MEDIAN_FRAMES, BEAT_FLOOR = 200.0, 35, 1e-3    # high_passed: the owner's formula under trial
 BLOCK_S = 30.0                                               # a long song is shared one block at a time
@@ -124,28 +123,6 @@ def clean_hits(mix: np.ndarray, heads: dict, rate: int = RATE, block_s: float = 
 def clean_hits_floor(mix: np.ndarray, heads: dict, rate: int = RATE, block_s: float = BLOCK_S) -> dict:
     """``clean_hits`` that lowers a hit only down to the held sound, never below it."""
     return clean_hits(mix, heads, rate, block_s, floor_held=True)
-
-
-def drums_shortfall(mix: np.ndarray, heads: dict, block_s: float = BLOCK_S, rate: int = RATE) -> float:
-    """How many times too quiet the drums are, with no true parts needed: the least-squares gain of the drums head (or
-    percussion, the louder per bin) against the song less vocals and bass. About 1 when the head is right."""
-    drums = _blockwise(len(mix), block_s, rate, lambda a, b: _louder(heads["drums"][a:b], heads["percussion"][a:b]))
-    rest = mix - heads[VOCAL_HEAD] - heads["bass"]
-    power = float(np.vdot(drums, drums))
-    return float(np.vdot(drums, rest)) / power if power > 0 else 1.0
-
-
-def clean_hits_gated(mix: np.ndarray, heads: dict, rate: int = RATE, block_s: float = BLOCK_S) -> dict:
-    """``subtracted`` when the drums head is about right (so short melody notes are not touched); ``clean_hits_floor``
-    when it is clearly too quiet; a blend in between."""
-    low, high = GATE_K
-    weight = float(np.clip((drums_shortfall(mix, heads, block_s, rate) - low) / (high - low), 0, 1))
-    plain = subtracted(mix, heads, rate, block_s)
-    if weight == 0:
-        return plain
-    cleaned = clean_hits_floor(mix, heads, rate, block_s)
-    melody = (1 - weight) * plain["melody"] + weight * cleaned["melody"]
-    return _parts(mix, heads[VOCAL_HEAD], melody.astype(np.float32))
 
 
 def high_passed(mix: np.ndarray, heads: dict, rate: int = RATE, block_s: float = BLOCK_S) -> dict:

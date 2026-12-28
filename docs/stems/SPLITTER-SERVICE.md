@@ -3,10 +3,22 @@
 Three parts that add up to the song and never overlap, from Mega53 alone: **beat_bass** (kick, snare, hats,
 percussion, bass), **melody** and **vocals**. Three recipes in `recipes.py`, all starting from the same subtraction: **`residual`** (default), `clean_hits` (then
 takes what is still a hit out of the melody) and `clean_hits_floor` (the same, never below the held sound). The default
-waits for the owner's choice. `clean_hits_gated` cleans only when the drums head
-is clearly too quiet (measured per song), so short melody notes are otherwise left alone. Players that keep drums and bass apart get four files that add up: `drums` = beat_bass
+waits for the owner's choice. Players that keep drums and bass apart get four files that add up: `drums` = beat_bass
 less the bass head, `bass`, `melody`, `vocals`. Audio over two minutes is split in pieces that cross-fade and still add up.
 The two hit recipes read 51 heads (host memory about 85 MB per head for 4 minutes of one piece).
+
+## Limits
+
+- **Short, sharp melody notes can be lost** (known, open). Where the melody is itself what sounds at the drum "hits"
+  (plucked strings: oud, qanun, guitar), the recipes that clean hits can take some of it. One of seven comparison songs
+  lost (melody SDR 7.3 to 5.9 and 6.5 dB); one of the same seven gained a lot (11.5 to 14.5).
+- **Tried and rejected, 28 December 2026:** (1) keeping sounds whose narrow partials ring on after the hit: helped only
+  very short notes that no head knows (made-up sound, -1.3 to -0.4 dB) and let 2-4 dB more snare and darbuka through;
+  "a pitched head rises with it" did about nothing. (2) Cleaning only when the drums head measures too quiet (its
+  least-squares gain k against the song less vocals and bass): the losing song had k 2.21 and was cleaned anyway, the
+  gaining song had k 1.00 and was not. A high k means "drums head too quiet" or "melody moves with the drums", and it
+  cannot tell which.
+- When the drums head itself holds melody notes, plain subtraction already loses them.
 
 ## Start
 
