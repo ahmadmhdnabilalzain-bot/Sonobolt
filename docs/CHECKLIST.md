@@ -723,3 +723,4 @@ Includes track analysis.
 - [~] DJAI-656 The DJ has a worked-out way across every gap between two given songs; no pair ends in "refused".
 - [x] DJAI-657 The DJ hears the first folder's intros through Qwen: at most US$8, trap test first, stop if he fails it. Failed on 28 December: 3 of 8 planted faults named, 4 of 4 clean clips faulted, US$0.11 spent; no more paid listening without a new yes.
 - [ ] DJAI-658 No song is rejected unless its quality is horrible: a held intro no longer drops the song from a mix.
+- [ ] DJAI-659 Intros first: finished, approved by the DJ, then checked by the owner; no mixing before that.
