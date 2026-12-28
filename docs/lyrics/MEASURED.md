@@ -2,7 +2,20 @@
 
 "Measured on the development set" only: nothing here has been heard by the owner, and the held half is untouched.
 
-## Word and line times of known text, 27 Dec 2026
+## Word and line times of known text, 28 Dec 2026: the whole tune half
+
+40 songs (10 each of English, French, German, Spanish), same voice parts, models and settings as below.
+
+| Recording | Lines found within 0.5 s | Lines placed wrongly | "sure": share of lines / right | "likely": share / right | "unsure": share / right |
+|---|---|---|---|---|---|
+| as published | 89.7 % | 2.8 % | 83 % / 99.8 % | 5 % / 95 % | 5 % / 48 % |
+| a fifth cut out | 89.4 % | 2.9 % | 82 % / 99.7 % | 5 % / 95 % | 6 % / 49 % |
+| a fifth sung twice | 87.8 % | 3.1 % | 81 % / 99.8 % | 4 % / 94 % | 6 % / 47 % |
+
+Against the pass mark, on tune: "sure" met; lines wrongly reported (<= 5 %) met; lines found **not** met
+(89.7 % against 95 % as published; 87.8 to 89.4 % against 90 % rearranged). The marks are judged on held.
+
+## The first 14 songs, 27 Dec 2026
 
 JamendoLyrics, tune half, the first 14 songs with a voice part (10 English, 4 French). Voice part: HDemucs
 (torchaudio's weights, ONNX), not the product's separator. Tool: `tools/lyrics/align_bench.py`.
@@ -31,3 +44,15 @@ wrongly reported (<= 5 %) are **not** met. Two songs of the 14 account for much 
 
 Arabic (either script), Hindi, Turkish: no word-timed singing to measure on. German and Spanish: songs not yet run.
 The product's own separator. A real edit (a cut in the audio), another speed or key.
+
+## Wrong-song gate, 14 songs
+
+Each song against every other same-language song's text: the right text had 40 to 94 % of its lines "sure" (7 % on
+the one song neither model reads), the best wrong one at most 15 % and 4 lines. Gate: >= 4 sure lines and >= 25 %.
+Chosen on tune; 13 of 14 right texts pass, no wrong one.
+
+## Sections
+
+One whole run on one French development song (stand-in drum and bass parts): section starts within about a bar of
+the text's stanza starts, all 23 "sure" lines right, 14 of 40 lines missing, part names doubtful. There is no
+annotated truth for part names here; the proof set has to judge them.
