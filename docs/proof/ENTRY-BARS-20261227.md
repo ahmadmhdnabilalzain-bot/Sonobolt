@@ -16,7 +16,10 @@ Run: `build_song(..., intro_list=4)` per song; `rep["intros"][0]["entries"]` hol
 
 ## Result
 
-**Not met** (27 Dec). Songs 05, 16 and 19 each have one usable bar, the engine's, so 4 of 5 is out of reach. On 16 and
-19 every later phrase bar fails `lyric_before_entry` and every earlier one `instrumental_start`. 05 first showed 5 of
-7, wrongly: it has no matched lyric line, so the lyric check never ran; a stricter rule now refuses bars after the
-engine's entry on a sung song. Reading: the entry belongs at the first sung line and no check is relaxed.
+**Not met** (28 Dec). Usable bars: 05 none (its lyric check cannot run), 16, 19, 23, 30 one each, the engine's. On
+those four every later phrase bar fails `lyric_before_entry` and every earlier one `instrumental_start`. 05 first
+showed 5 of 7, wrongly: it has no matched lyric line, so the check never ran; such a song is now never "usable". The
+entry belongs at the first sung line and no check is relaxed.
+
+Part 2 **met**: the default builds of 19 21 23 25 27 29 31 32 17 at `3f4c8ba3` are identical to `cc822bea` in decoded
+audio, checks, status and deliver. The later commits change only the listing.
