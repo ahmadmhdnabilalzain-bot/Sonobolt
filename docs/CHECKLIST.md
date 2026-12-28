@@ -712,3 +712,6 @@ Includes track analysis.
 - [~] DJAI-645 Word play only within one language: in the knowledge, the word finder and the checks. In the knowledge and the pre-flight; word finder open; language of each song to note.
 - [~] DJAI-646 The DJ plans an hour with about 10 normal blends, 5 scratched beat matched changes, 3 vocal loops over the next intro and 2 word plays, as a guide; each kind is proven on real songs in that order. In the knowledge, in this order; none proven on real songs yet.
 - [~] DJAI-647 No mixing tests; upgrades finished and merged green; full handover written; then wait for the owner. Handover: docs/handover/2026-12-28.md.
+- [ ] DJAI-648 No lawyer: the coordinator prepares the legal protection of the website (terms, privacy, copyright, take-down, proof of consent) when the website is built.
+- [~] DJAI-649 No song left out: the seven unconfirmed grids mended by a general repair, all 30 checked bar by bar.
+- [~] DJAI-650 Lyrics: section names and borders, Arabic, and the customers' path.
