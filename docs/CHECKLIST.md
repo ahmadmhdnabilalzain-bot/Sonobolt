@@ -673,3 +673,4 @@ Includes track analysis.
 - [x] DJAI-606 Internet searched for a splitter solution; no recordings are bought for training.
 - [~] DJAI-607 Two-hour push on the own splitter: data, tests, code.
 - [ ] DJAI-608 Delete the training audio once the splitter is finished; keep the list with licences and credits.
+- [ ] DJAI-609 No email to Aiode. Splitter service on our own server from his brief: only the needed windows, clean-up, headroom, no third party; which model goes inside waits for his choice.
