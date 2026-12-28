@@ -93,7 +93,8 @@ def test_an_entry_is_usable_only_when_no_judged_check_fails(monkeypatch):
                         lambda song, trace, **kw: seen.append(kw["intro"]) or ({"checks": checks, "sung": (True, None)}, [], None))
     got = groove_build.entry_facts(None, 7, None)
     assert seen == [{"entry_bar": 6}]
-    assert got == {"usable": True, "failed": [], "not_judged": ["switch_timing"], "reasons": []}
+    assert got == {"usable": True, "failed": [], "not_judged": ["switch_timing"],
+                   "reasons": ["not clean: nothing failed, but these checks were not judged: switch_timing"]}
     checks.append(check("intro_phrase", False))
     assert groove_build.entry_facts(None, 7, None)["reasons"] == ["intro_phrase: intro_phrase why"]
     assert not groove_build.entry_facts(None, 7, {"checks": checks[-1:], "sung": (True, None)})["usable"]

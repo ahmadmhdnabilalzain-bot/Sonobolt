@@ -872,7 +872,7 @@ def built_facts(song: Song, best: dict) -> dict:
     """What the finished intro of one choice measures: per intro bar and part its level, and every check by name."""
     checks = [c for c in best["checks"] if not c.advisory]
     levels, explained = part_levels(song, best["laid"], best["edit"])
-    return {"levels_db": levels, "fit_db": explained, **usability(best),
+    return {"levels_db": levels, "fit_db": explained, **not_clean(usability(best)),
             "passed": [c.name for c in checks if c.judged and c.passed], "warnings": [c.why for c in checks
                                                                                     if c.why.startswith("Warning:")]}
 
@@ -896,6 +896,15 @@ def usability(best: dict) -> dict:
             "reasons": reasons}
 
 
+def not_clean(facts: dict) -> dict:
+    """``facts`` with a plain sentence added where nothing failed but something was not judged: nobody may read it as
+    clean."""
+    if facts["not_judged"] and not facts["failed"]:
+        facts["reasons"].append("not clean: nothing failed, but these checks were not judged: "
+                                + ", ".join(facts["not_judged"]))
+    return facts
+
+
 def entry_facts(song: Song, bar: int, built: dict | None, *, n_bars: int = N_BARS, seed: int = 0,
                 engine_bar: int | None = None) -> dict:
     """Whether the song may be entered on ``bar`` (from 1): the engine's intro is built in front of it (or ``built``,
@@ -914,7 +923,7 @@ def entry_facts(song: Song, bar: int, built: dict | None, *, n_bars: int = N_BAR
         out["usable"] = False
         out["failed"].append("singing_started")
         out["reasons"].append(f"singing_started: the song is already singing from bar {engine_bar}, the engine's entry")
-    return out
+    return not_clean(out)
 
 
 def build_choice(song_path, stems_dir, out_dir, listing: list[dict], candidate_id: int, *, beat: str = "auto",

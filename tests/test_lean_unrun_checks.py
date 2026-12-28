@@ -110,3 +110,10 @@ def test_a_song_without_singing_may_be_usable_one_with_unchecked_singing_not():
     assert groove_build.usability({"checks": [check("a"), applies], "sung": (True, 6.0)})["usable"]
     got = groove_build.usability({"checks": [check("a"), held], "sung": (True, 6.0)})
     assert not got["usable"] and got["reasons"] == [groove_build.NO_LYRIC_CHECK]
+
+
+def test_nothing_failed_but_not_judged_is_said_in_plain_words():
+    said = groove_build.not_clean({"failed": [], "not_judged": ["beat_one"], "reasons": []})["reasons"]
+    assert said == ["not clean: nothing failed, but these checks were not judged: beat_one"]
+    for facts in ({"failed": ["clicks"], "not_judged": ["beat_one"]}, {"failed": [], "not_judged": []}):
+        assert groove_build.not_clean({**facts, "reasons": []})["reasons"] == []
