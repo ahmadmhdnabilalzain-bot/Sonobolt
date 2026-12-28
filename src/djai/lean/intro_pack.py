@@ -3,14 +3,16 @@
     python -m djai.lean.cli intros pack BUILDS --approvals DIR --names LIST --out FILE.zip [--originals DIR] [--need 99]
 
 BUILDS: the build folders (every ``*_qa.json`` or ``NN-qa.json`` in them, with its MP3 beside it). DIR: the DJ's records,
-JSON files whose ``verdict`` holds ``decision``, ``counts`` and ``mp3_sha256``: a song goes in only when a record says
-"approved", counted, for exactly the bytes of its MP3, and none says otherwise about them. LIST: the originals' names, as
+JSON files (``song_check``'s ``NN_checked.json``) whose ``verdict`` holds ``decision``, ``counts``, ``mp3_sha256`` and
+``beat_one``: a song goes in only when a record says "approved", counted, for exactly the bytes of its MP3, and none says
+otherwise about them. The records hold titles: they are read, never packed. LIST: the originals' names, as
 ``intro-inputs.json`` (``files``: ``order``, ``filename``, ``sha256``) or one name a line. Two names of one file (the same
 ``sha256``) both go in, under each name. ORIGINALS: the original files, to compare title and artist with; without it the
 tags the build copied from them (in its report) are compared.
 
-Every file is checked again before it goes in: it decodes to the end, beat 1 is at its start (``file_check``), its BPM
-tag is the grid's tempo, title and artist are the original's, and no name is used twice. A file's name in the zip is the
+Every file is checked again before it goes in: it decodes to the end, beat 1 is at its start (``file_check``; where that
+cannot be judged, the song goes in only when the record says beat one is "settled" by the evidence of the whole song, as a
+rightly empty 1 is), its BPM tag is the grid's tempo, title and artist are the original's, and no name is used twice. A file's name in the zip is the
 original's (``.mp3``).
 
 The names are private: only song numbers and counts are printed, never a name or a path.
@@ -33,7 +35,8 @@ from pathlib import Path, PurePosixPath
 
 from .filehash import sha256_file
 
-APPROVED = "approved"
+APPROVED, SETTLED = "approved", "settled"
+OTHERS = ("usable", "open points", "own opening", "no usable sound", "rejected", "undecided")     # said of a file, not "yes"
 
 
 @dataclass(frozen=True)
@@ -94,26 +97,28 @@ def read_builds(root: Path) -> list[Build]:
     return found
 
 
-def read_records(root: Path) -> dict[str, list[tuple[str, bool]]]:
-    """``{sha256 of an MP3: [(decision, counts), ...]}`` of every record that names the file it was said about."""
-    out: dict[str, list[tuple[str, bool]]] = {}
+def read_records(root: Path) -> dict[str, list[tuple[str, bool, bool]]]:
+    """``{sha256 of an MP3: [(decision, counts, beat one settled), ...]}`` of every record that names its file."""
+    out: dict[str, list[tuple[str, bool, bool]]] = {}
     for path in sorted(root.rglob("*.json")):
         try:
             said = json.loads(path.read_text(encoding="utf-8"))["verdict"]
-            out.setdefault(str(said["mp3_sha256"]).lower(), []).append((str(said["decision"]), said.get("counts") is True))
+            if said["mp3_sha256"]:
+                out.setdefault(str(said["mp3_sha256"]).lower(), []).append(
+                    (str(said["decision"]), said.get("counts") is True, said.get("beat_one") == SETTLED))
         except (OSError, ValueError, KeyError, TypeError):
             continue
     return out
 
 
-def approval(digest: str, records: dict[str, list[tuple[str, bool]]]) -> str | None:
+def approval(digest: str, records: dict[str, list[tuple[str, bool, bool]]]) -> str | None:
     """None when the file is approved; else why it is not."""
     said = records.get(digest, [])
     if not said:
         return "no record of this exact file"
-    if other := sorted({d for d, _ in said if d != APPROVED}):
-        return f"a record says {' and '.join(other) if set(other) <= {'rejected', 'undecided'} else 'something else'}"
-    if not all(counts for _, counts in said):
+    if other := sorted({d for d, _, _ in said if d != APPROVED}):
+        return f"a record says {' and '.join(other) if set(other) <= set(OTHERS) else 'something else'}"
+    if not all(counts for _, counts, _ in said):
         return "approved, but the approval does not count"
     return None
 
@@ -126,12 +131,14 @@ def decodes(mp3: Path) -> bool:
     return run.returncode == 0 and not run.stderr.strip()
 
 
-def starts_on_one(mp3: Path, bpm: float) -> str | None:
+def starts_on_one(mp3: Path, bpm: float, settled: bool = False) -> str | None:
+    """``settled``: the record says the evidence of the whole song puts the 1 there: that stands where this one reading
+    of the start cannot tell, never where it finds the start wrong."""
     from . import audio_io, file_check      # deferred: numpy and scipy, only needed when a file is judged
 
     found = file_check.check_start(audio_io.load(mp3, file_check.ASR).mean(axis=1), bpm)
     if not found.judged:
-        return "beat 1 at the start could not be judged"
+        return None if settled else "beat 1 at the start could not be judged"
     return None if found.passed else "beat 1 is not at the start"
 
 
@@ -146,7 +153,7 @@ def tags_of(mp3: Path) -> dict:
     return {"title": found.get("title"), "artist": found.get("artist"), "bpm": raw.get("tbpm") or raw.get("bpm")}
 
 
-def check_file(build: Build, original: dict | None) -> str | None:
+def check_file(build: Build, original: dict | None, settled: bool = False) -> str | None:
     """None when the file may go in; else why not. ``original``: title and artist of the original, None to take them from
     the build's report."""
     if not decodes(build.mp3):
@@ -166,11 +173,11 @@ def check_file(build: Build, original: dict | None) -> str | None:
     for key in ("title", "artist"):
         if (kept.get(key) or None) != (tags[key] or None):
             return f"the {key} tag is not the original's"
-    return starts_on_one(build.mp3, float(bpm))
+    return starts_on_one(build.mp3, float(bpm), settled)
 
 
 # ------------------------------------------------------------------ choosing and packing
-def choose(entries: list[Entry], builds: list[Build], records: dict, check: Callable[[Entry, Build], str | None],
+def choose(entries: list[Entry], builds: list[Build], records: dict, check: Callable[[Entry, Build, bool], str | None],
            digest: Callable[[Path], str] = sha256_file) -> tuple[list[tuple[Entry, Build]], list[tuple[int, str]], list[int]]:
     """``(what goes in, held back with why, missing)``. Pure but for ``check`` and ``digest``."""
     by_name: dict[str, list[Build]] = {}
@@ -196,12 +203,12 @@ def choose(entries: list[Entry], builds: list[Build], records: dict, check: Call
         if len(fine) > 1:
             held.append((e.number, f"{len(fine)} different files are approved"))
             continue
-        ((_, build),) = fine.items()
+        ((approved, build),) = fine.items()
         name = _same(packed_name(e.name))
         if name in taken:
             held.append((e.number, "its file name is already used"))
             continue
-        if why := check(e, build):
+        if why := check(e, build, all(settled for _, _, settled in records[approved])):
             held.append((e.number, why))
             continue
         taken.add(name)
@@ -228,7 +235,7 @@ def pack(builds: Path, approvals: Path, names: Path, out: Path, originals: Path 
 
     entries = read_names(names)
 
-    def check(entry: Entry, build: Build) -> str | None:
+    def check(entry: Entry, build: Build, settled: bool) -> str | None:
         try:
             original = None
             if originals is not None:
@@ -236,7 +243,7 @@ def pack(builds: Path, approvals: Path, names: Path, out: Path, originals: Path 
                 if not source.is_file():
                     return "the original is not in the originals folder"
                 original = read_tags(source)
-            return check_file(build, original)
+            return check_file(build, original, settled)
         except Exception as exc:  # noqa: BLE001 -- the type only: a message may hold a name
             return f"the check failed ({type(exc).__name__})"
 

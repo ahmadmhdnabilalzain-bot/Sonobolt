@@ -50,10 +50,10 @@ def _build(root, no, name, x=None, grid=BPM, **tags):
     return mp3
 
 
-def _approve(records, mp3, decision="approved", counts=True, key="a"):
+def _approve(records, mp3, decision="approved", counts=True, key="a", beat_one="settled"):
     records.mkdir(exist_ok=True)
     (records / f"{mp3.stem} {key}.json").write_text(json.dumps(
-        {"verdict": {"decision": decision, "counts": counts, "mp3_sha256": sha256_file(mp3)}}))
+        {"verdict": {"decision": decision, "counts": counts, "mp3_sha256": sha256_file(mp3), "beat_one": beat_one}}))
 
 
 def _names(path, *rows):
@@ -143,3 +143,16 @@ def test_below_the_number_needed_there_is_no_zip_and_no_name_is_printed(tmp_path
     with pytest.raises(SystemExit) as stop:
         cli.main(args)
     assert stop.value.code == 2 and str(tmp_path) not in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("beat_one, judged, passed, goes_in", [
+    ("settled", False, False, True), ("not settled", False, False, False), (None, False, False, False),
+    ("settled", True, False, False), ("not settled", True, True, True)])
+def test_a_start_that_cannot_be_judged_goes_by_the_records_beat_one(tmp_path, monkeypatch, beat_one, judged, passed, goes_in):
+    from djai.lean import file_check
+
+    builds, records = tmp_path / "builds", tmp_path / "records"
+    _approve(records, _build(builds, 1, "Alpha.mp3"), beat_one=beat_one)
+    monkeypatch.setattr(file_check, "check_start", lambda mono, bpm: file_check.Check("beat_one", passed, 0.0, 20.0, "", judged=judged))
+    got = intro_pack.pack(builds, records, _names(tmp_path / "n.json", ("Alpha.mp3", None)), tmp_path / "z.zip")
+    assert bool(got.packed) is goes_in, got.held
