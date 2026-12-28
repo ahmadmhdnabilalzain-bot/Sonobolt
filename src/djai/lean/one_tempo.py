@@ -673,7 +673,9 @@ def jump_edits(mix: np.ndarray, rate: int, target: float, start: float, beat: fl
 
     def heard(x: np.ndarray) -> tuple[float, float] | None:
         r = file_check.timing(resample_poly(x.astype(np.float64).mean(axis=1), 1, rate // file_check.ASR), target)
-        return (float(r["t"][r["step"]]), float(r["jump"])) if r["jump"] else None
+        if not r.get("jump"):  # none heard, or too little steady beat to judge (a short file)
+            return None
+        return float(r["t"][r["step"]]), float(r["jump"])
 
     edits: list[tuple[int, float]] = []
     x, at = mix, np.sort(np.asarray(downs, float))

@@ -74,3 +74,10 @@ def test_the_remake_mends_the_jump_whatever_the_drum_part_holds(bleed):
     made = one_tempo.remake(mix, given, times, times[::4], R)
     assert heard(made.mix).passed, made.report["reasons"]
     assert not any("jumps" in r for r in made.report["reasons"])
+
+
+def test_a_file_too_short_to_judge_is_left_alone():
+    """``file_check.timing`` gives no jump figure at all here; that once stopped the whole remake."""
+    t = np.arange(20 * R) / R
+    mix = np.stack([np.zeros_like(t), np.zeros_like(t)], 1).astype(np.float32)
+    assert one_tempo.jump_edits(mix, R, BPM, 0.0, BEAT, np.arange(0, 40, 4.0)) == []
