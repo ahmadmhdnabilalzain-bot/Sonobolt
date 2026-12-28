@@ -346,7 +346,7 @@ def test_a_dead_button_is_refused_by_the_score_check(songs):
     assert "NOT PLAYED" in text and "'drums', 'xfade'" in text
     assert "no pattern 'moonwalk'" in scratched(pattern="moonwalk") and "chirp" in scratched(pattern="moonwalk")
     moves = [{"at": 1, "beats": 1, "from_ms": 0, "to_ms": 200}]
-    assert "fader 1 must be [open, close]" in scratched(moves=moves, fader=[[1, 2, 3]])
+    assert "fader 1 must be [open, close]" in scratched(moves=moves, fader=[[1, 2, 1, 1]])
     assert "NOT PLAYED" not in scratched(pattern="chirp") and "NOT PLAYED" not in scratched(moves=moves, fader=[[1, 2]])
 
 
