@@ -714,7 +714,7 @@ Includes track analysis.
 - [~] DJAI-647 No mixing tests; upgrades finished and merged green; full handover written; then wait for the owner. Handover: docs/handover/2026-12-28.md.
 - [ ] DJAI-648 No lawyer: the coordinator prepares the legal protection of the website (terms, privacy, copyright, take-down, proof of consent) when the website is built.
 - [~] DJAI-649 No song left out: the seven unconfirmed grids mended by a general repair, all 30 checked bar by bar.
-- [~] DJAI-650 Lyrics: section names and borders, Arabic, and the customers' path.
+- [~] DJAI-650 Lyrics: section names and borders, Arabic, and the customers' path. 28 Dec: 8 Arabic songs, words 98.0 %, names 61.4 %, borders within a bar 56.7 %; names and borders open.
 - [~] DJAI-651 An intro for each of the 99 songs of set L1.
 - [~] DJAI-652 The 99 songs split for at most US$5 in all.
 - [ ] DJAI-653 An intro for each of the 95 songs of the second folder (set L2); splitting waits for his yes to the cost.

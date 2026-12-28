@@ -60,6 +60,31 @@ class Grid:
 
 
 @dataclass(frozen=True)
+class BarGrid:
+    """A recording whose bars are not all one length: ``edges`` are the bar lines in seconds."""
+
+    edges: tuple[float, ...]
+
+    @property
+    def bars(self) -> int:
+        return max(len(self.edges) - 1, 0)
+
+    @property
+    def bar_s(self) -> float:
+        return float(np.median(np.diff(self.edges)))
+
+    def bar(self, seconds: float) -> float:
+        k = int(np.clip(np.searchsorted(self.edges, seconds, side="right") - 1, 0, max(self.bars - 1, 0)))
+        return k + (seconds - self.edges[k]) / (self.edges[k + 1] - self.edges[k])
+
+    def at(self, bar: int) -> float:
+        if 0 <= bar <= self.bars:
+            return float(self.edges[bar])
+        end = self.bars if bar > self.bars else 0
+        return float(self.edges[end] + (bar - end) * self.bar_s)
+
+
+@dataclass(frozen=True)
 class Part:
     label: str
     start_bar: int
@@ -210,4 +235,45 @@ def rename(parts: Sequence[Part], lines: Sequence[Line], order: Sequence[tuple[s
                 used = next((i for i in found if i > used), found[-1])
                 part = replace(part, label=order[used][0], why=("named by the published order",))
         out.append(part)
+    return out
+
+
+def on_borders(lines: Sequence[Line], grid: Grid, borders: Sequence[int], phase: int | None = None) -> list[Part]:
+    """Parts whose borders are where the music changes, named by the words sung in them. ``borders``: bar numbers the
+    music finder chose. A change of name the music did not mark (no border within a bar of it) gets one of its own,
+    never "sure"."""
+    worded = sections(lines, grid, phase)
+    name_of = {i: p.label for p in worded for i in p.lines}
+    marked = sorted({0, grid.bars, *(b for b in borders if 0 < b < grid.bars)})
+    added: set[int] = set()
+    before = None
+    for part in worded:
+        if part.lines:
+            if part.label != before and all(abs(part.start_bar - e) > 1 for e in marked):
+                added.add(part.start_bar)
+            before = part.label
+    edges = sorted({*marked, *added})
+    home: dict[int, list[int]] = {}
+    for i, line in enumerate(lines):
+        bar = start_bar(line.start_s, grid, None)                # a pickup belongs to the part it leads into
+        home.setdefault(max(k for k, e in enumerate(edges[:-1]) if e <= bar), []).append(i)
+    out: list[Part] = []
+    for k, (a, b) in enumerate(zip(edges, edges[1:])):
+        sung = home.get(k, [])
+        if sung:
+            names_here = [name_of[i] for i in sung]
+            label = max(dict.fromkeys(names_here), key=names_here.count)
+            grade = certainty([lines[i].certainty for i in sung])
+            why = "border where the music changes, name from the words"
+            if a in added:
+                grade, why = "likely" if grade == "sure" else grade, "border from the words alone"
+        else:
+            later = any(j > k for j in home)
+            label = "intro" if not out or not any(p.lines for p in out) else "instrumental" if later else "outro"
+            grade, why = "likely", "no singing here"
+        part = Part(label, a, b, tuple(sung), lines[sung[0]].start_s if sung else None, grade, (why,))
+        if out and out[-1].label == label and not sung and not out[-1].lines:
+            out[-1] = replace(out[-1], end_bar=b)
+        else:
+            out.append(part)
     return out

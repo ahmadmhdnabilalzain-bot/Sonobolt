@@ -9,8 +9,8 @@
      "sections": [{"label": "intro|verse|chorus|break|outro|other", "start_s", "end_s", "sure": bool}],
      "words": [{"start_s", "text", "sure": bool}]}
 
-Runs on the CPU with nothing sent anywhere. The voice is our splitter's vocal head (Mega53, DJAI-628), or ``--voice``,
-a voice part already separated from the same recording. ``A.json`` holds lyric text.
+Runs on the CPU with nothing sent anywhere, unless the DJ's naming is switched on (``dj_names``). The parts come from our splitter (Mega53, DJAI-628); with ``--voice``, a
+voice part already separated from the same recording, only it and the mix are heard and the borders rest on less. ``A.json`` holds lyric text.
 """
 from __future__ import annotations
 
@@ -21,7 +21,9 @@ from pathlib import Path
 import numpy as np
 
 from .. import SAMPLE_RATE
+from . import dj_names
 from .acoustic import LANGUAGE_MODELS, RATE, fetch_all, fetch_language
+from .borders import finder, from_music
 from .folder import VERSION, analyse, bar_levels, language_of_text, models, text_of
 from .parts import Grid
 
@@ -73,12 +75,12 @@ def _speech():
     return language, words
 
 
-def split_voice(mix: np.ndarray) -> np.ndarray:
-    """``mix``: ``(frames, 2)`` at ``SAMPLE_RATE``. The vocal head of our splitter, about five times real time on four
-    CPU cores."""
-    from ..splitter_service import model      # deferred: loads torch
+def split_parts(mix: np.ndarray, separator=None) -> dict[str, np.ndarray]:
+    """``mix``: ``(frames, 2)`` at ``SAMPLE_RATE``. Drums, bass, the melody and the voice, by our splitter."""
+    from ..splitter_service import model, pipeline      # deferred: loads torch
 
-    return model.Separator(names=("vocal",)).heads(mix)["vocal"]
+    parts = pipeline.four_files(pipeline.split_span(separator or model.Separator(), mix, measuring=True))
+    return {"drums": parts["drums"], "bass": parts["bass"], "other": parts["melody"], "vocals": parts["vocals"]}
 
 
 def answer(audio_path: Path, reference: dict, *, weights: Path | None = None, voice_path: Path | None = None) -> dict:
@@ -89,16 +91,20 @@ def answer(audio_path: Path, reference: dict, *, weights: Path | None = None, vo
 
     mix = load(audio_path, SAMPLE_RATE)
     mono = mix.mean(axis=1)
-    vocals = (load(voice_path, SAMPLE_RATE) if voice_path else split_voice(mix)).mean(axis=1)
-    vocals = np.pad(vocals, (0, max(0, len(mono) - len(vocals))))[:len(mono)]
+    parts = {"vocals": load(voice_path, SAMPLE_RATE)} if voice_path else split_parts(mix)
+    parts = {name: np.pad(x.mean(axis=1), (0, max(0, len(mono) - len(x))))[:len(mono)] for name, x in parts.items()}
+    vocals = parts["vocals"]
     voice = librosa.resample(vocals, orig_sr=SAMPLE_RATE, target_sr=RATE).astype(np.float32)
     grid = grid_of(estimate_beats(str(audio_path))[1], len(mono) / SAMPLE_RATE)
+    music = finder(mono, SAMPLE_RATE, parts, [max(0.0, grid.at(k)) for k in range(grid.bars + 1)]) \
+        if from_music() else None
     levels = [bar_levels(mono - vocals, 1.0, SAMPLE_RATE, grid)]
     text = text_of(reference, "given")
     known = language_of_text("\n".join(text.lines)) if text else None
     heard_language, transcribe = _speech()
     hear = models((lambda v: known) if known else heard_language, weights)
-    return shape(analyse(voice, grid, levels, [text] if text else [], hear, transcribe))
+    namer = dj_names.from_env(parts, SAMPLE_RATE) if music else None
+    return shape(analyse(voice, grid, levels, [text] if text else [], hear, transcribe, borders=music, namer=namer))
 
 
 def fetch_weights(weights: Path | None = None) -> None:
@@ -108,7 +114,7 @@ def fetch_weights(weights: Path | None = None) -> None:
     from ..splitter_service import model
 
     fetch_all(weights)
-    model.Separator(names=("vocal",))        # loading it downloads the splitter's pinned weights
+    model.Separator()                        # loading it downloads the splitter's pinned weights
     for language in LANGUAGE_MODELS:
         fetch_language(language, weights)
     load_model(SPEECH_MODEL)
