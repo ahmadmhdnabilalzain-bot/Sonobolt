@@ -202,3 +202,7 @@ PASS: `transitions.kind-scratched-change`, `expected.word-link-needs-carrying`. 
 ## 1b291312: the changed words pass
 
 Diff a798c31..1b291312 read; all requested corrections are in; 47 knowledge tests pass. `transitions.kind-scratched-change`, `kind-vocal-loop` and `kind-word-play` now keep a customer's first mixes on the regular transition; whether DJAI-646 replaces DJAI-521 there is with the coordinator. Small point: `kind-normal-blend` names DJAI-521 and DJAI-055 in `do` but not in `source`.
+
+## 3aed67c: `harmony.fine-tuning` passes
+
+`do` and `own` agree with `booth/tuning.py`, which `run.py`, `rehearse.py`, `preflight.py` and `engine.py` apply: plays, shots and scratches move to A = 440 or to the `tune_to` song, and a tuning that is not sure is left alone. `tests/test_lean_booth_tuning.py` with `tests/test_lean_knowledge.py`: 57 passed. Small point: a play can refuse the move with `tune_off`, and a song within 5 cents is left as it is; the entry says neither. Nothing was judged by ear.
