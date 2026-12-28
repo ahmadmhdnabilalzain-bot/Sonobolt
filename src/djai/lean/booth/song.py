@@ -10,6 +10,7 @@ import numpy as np
 
 from ..loudness import short_term_lufs
 from ..setplan import estimate_key
+from .kicks import low_loud
 
 PARTS = {"drums": "drums", "bass": "bass", "voice": "vocals", "melody": "other"}      # his word: the engine's stem
 BEATS = 4
@@ -58,6 +59,15 @@ class DeckSong:
         if hi > lo:
             out[lo - a:hi - a] = np.asarray(x[lo:hi], np.float32) * self.scale
         return out
+
+    @cached_property
+    def kick_db(self) -> float:
+        """The level of the song's strong kicks, over its whole drum part, before any gain (``kicks.low_loud``)."""
+        return low_loud(self.read("drums", 0, len(self.audio["drums"])).mean(axis=1), self.rate)
+
+    def kick_db_in(self, play: dict) -> float:
+        """The same as ``play`` puts the song into the mix, before its moves."""
+        return self.kick_db + self.trim_db + float(play.get("trim_db", 0))
 
     @cached_property
     def trim_db(self) -> float:

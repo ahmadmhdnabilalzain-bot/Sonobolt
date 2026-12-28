@@ -263,7 +263,7 @@ def plan_of(score: dict, songs: dict, rendered) -> tuple[dict, dict[str, list[di
             ends.append(end)
         ends[free] = end
         channels.setdefault(str(free + 1), []).append(play)
-        decks.append({"id": play.get("id"), "song": play["song"], "from_bar": play["at"], "to_bar": end, "channel": str(free + 1),
+        decks.append({"id": play.get("id"), "song": play["song"], "from_bar": play["at"], "kick_db": songs[play["song"]].kick_db_in(play), "to_bar": end, "channel": str(free + 1),
                       "pattern": pattern(play, songs[play["song"]]),
                       "snare_pattern": pattern(play, songs[play["song"]], "snare"), "keys": deck_keys(play, songs[play["song"]])})
     joins = []
@@ -319,12 +319,13 @@ def channels_of(score: dict, songs: dict, rendered, channels: dict, *, cache=Non
     return heard
 
 
-def kick_offsets(plan: dict, heard: dict, rate: int) -> list:
+def kick_offsets(plan: dict, heard: dict, rate: int, mix: np.ndarray | None = None) -> list:
     """The two decks' kicks over every overlap, with what to do (a note, never a fault)."""
     bars = plan["bars"]
     frame = lambda bar: int(np.interp(bar - 1, np.arange(len(bars)), bars))       # noqa: E731
     out = []
     decks = plan["decks"]
+    heard_over = None if mix is None else kicks.low_loud(np.asarray(mix).mean(axis=1) if np.ndim(mix) == 2 else mix, rate)
     for i, one in enumerate(decks):
         for two in decks[i + 1:]:
             lo, hi = max(one["from_bar"], two["from_bar"]), min(one["to_bar"], two["to_bar"])
@@ -332,7 +333,7 @@ def kick_offsets(plan: dict, heard: dict, rate: int) -> list:
                 continue
             found = []
             for d in (one, two):
-                k = kicks.times(heard[f"{d['channel']}.drums"], rate)
+                k = kicks.times(heard[f"{d['channel']}.drums"], rate, kicks.least(d.get("kick_db"), heard_over))
                 found.append(k[(k >= frame(lo)) & (k < frame(hi))])
             paired = kicks.pairs(*found, rate)[0]
             line = kicks.summary([v for _, v in paired], ("the first deck", "the second"), float(two.get("nudge_ms", 0)))
@@ -354,7 +355,7 @@ def check_score(score: dict, songs: dict, rendered, *, cache=None, words: dict |
         deck["nudge_ms"] = play.get("nudge_ms", 0)
     heard = channels_of(score, songs, rendered, channels, cache=cache)
     out = [*check.check_mix(rendered.audio, check_rate(rendered), plan, heard),
-           *kick_offsets(plan, heard, check_rate(rendered))]
+           *kick_offsets(plan, heard, check_rate(rendered), rendered.audio)]
     if words:
         first = between[0] if between else None
         out.append(Check("line_cut", not between, len(between), 0.0, f"A voice is cut between the words of a line in "

@@ -367,40 +367,60 @@ def _needs(m: _Mix, name: str, limit, part: str):
     return over
 
 
-def _deck_kicks(m: _Mix, drums: np.ndarray, a: int, b: int) -> np.ndarray:
-    """Kicks of one drum part in [a, b), read from half a second before, against its own level up to ``b``."""
+def _deck_kicks(m: _Mix, deck: dict, a: int, b: int) -> tuple[np.ndarray, np.ndarray]:
+    """``(frames, dB against the song's strong kicks)`` of one deck's kicks in [a, b), read from half a second before: the
+    one reader's (``kicks``)."""
     ahead = min(int(0.5 * m.rate), a)
-    found = deck_kicks.times(drums[a - ahead:b], m.rate) + a - ahead
-    return found[found >= a - m.rate // 100]
+    strong = deck.get("kick_db")
+    need = deck_kicks.least(strong, m.once(("low",), lambda: deck_kicks.low_loud(m.mono, m.rate)))
+    found, db = deck_kicks.read(m.part(deck, "drums")[a - ahead:b], m.rate, need)
+    found = found + a - ahead
+    inside = found >= a - m.rate // 100
+    return found[inside], db[inside] - (0.0 if strong is None else strong)
 
 
 def check_flam(m: _Mix) -> Check:
     over = _needs(m, "flam", FLAM_COUNT, "drums")
     if isinstance(over, Check):
         return over
-    worst, where = 0, None
+    worst, where, named = 0, None, []
     unread, size = None, int(BLOCK_S * m.rate)
     for a, b, lo, hi in over:
         span = (m.frame(lo), m.frame(hi))
         # both drum parts must be up somewhere, else there is nothing to flam and that is measured
         if not all(np.any(np.sqrt(_blocks(m.part(d, "drums")[span[0]:span[1]], size)) >= DRUMS_UP) for d in (a, b)):
             continue
-        one, two = (m.once(("kicks", d["channel"], span), lambda d=d: _deck_kicks(m, m.part(d, "drums"), *span))
-                    for d in (a, b))
+        (one, strong_one), (two, strong_two) = (m.once(("kicks", d["channel"], span), lambda d=d: _deck_kicks(m, d, *span))
+                                                for d in (a, b))
         paired = deck_kicks.pairs(one, two, m.rate)[0]          # the rehearsal's reading of the same bars
         if len(paired) < FLAM_COUNT:
             unread = (lo, hi)
             continue
         bad = np.array([k for k, gap in paired if FLAM_MS < abs(gap) <= FLAM_FAR_MS], int)
+        gaps = dict(paired)
         for k in bad:
-            count = int(np.sum((bad >= k) & (bad < k + FLAM_BARS * m.bar_s * m.rate)))
-            if count > worst:
-                worst, where = count, int(k)
+            those = bad[(bad >= k) & (bad < k + FLAM_BARS * m.bar_s * m.rate)]
+            if len(those) > worst:
+                worst, where = len(those), int(k)
+                named = [_pair(m, int(x), gaps[int(x)], a, strong_one[np.searchsorted(one, x)], b,
+                               strong_two[np.argmin(np.abs(two - x - gaps[int(x)] * m.rate / 1000))]) for x in those[:8]]
     if unread and worst < FLAM_COUNT:
         return m.unjudged("flam", FLAM_COUNT, f"both decks' drums sound in bars {m.said(unread[0])} to {m.said(unread[1])} and fewer than "
                                               f"{FLAM_COUNT} pairs of their kicks could be compared")
     return m.check("flam", worst < FLAM_COUNT, worst, FLAM_COUNT,
-                   f"{worst} pairs of kicks land {FLAM_MS:g} to {FLAM_FAR_MS:g} ms apart within {FLAM_BARS} bars.", where)
+                   f"{worst} pairs of kicks land {FLAM_MS:g} to {FLAM_FAR_MS:g} ms apart within {FLAM_BARS} bars."
+                   + (" They are (bar.beat, the second deck later by, each kick against its song's strong ones): "
+                      + "; ".join(named) + "." if named else ""),
+                   None if where is None else where + int(0.05 * m.rate))       # a kick a hair ahead of a bar line is that bar's
+
+
+def _pair(m: _Mix, at: int, gap: float, one: dict, its: float, two: dict, others: float) -> str:
+    """"19.1 +28 ms (a -2 dB, b -6 dB)"."""
+    bar = m.bar_of(at + int(0.05 * m.rate))
+    a, b = m.lines[bar - 1], m.lines[min(bar, len(m.lines) - 1)]
+    beat = 1 + int(4 * max(at + int(0.05 * m.rate) - a, 0) / max(b - a, 1))
+    who = [d.get("id") or f"song {d.get('song')}" for d in (one, two)]
+    return f"{m.said(bar)}.{min(beat, 4)} {gap:+.0f} ms ({who[0]} {its:+.0f} dB, {who[1]} {others:+.0f} dB)"
 
 
 def _levels(m: _Mix, x: np.ndarray, band=None) -> np.ndarray:
