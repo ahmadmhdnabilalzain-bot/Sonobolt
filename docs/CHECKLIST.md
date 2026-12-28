@@ -700,3 +700,10 @@ Includes track analysis.
 - [~] DJAI-633 The DJ knows the level expected of him, from the professional mix the owner shared.
 - [ ] DJAI-634 The DJ can do everything in the 16-songs-in-5-minutes mix; proof: a showcase with 16 of our songs, judged by the owner.
 - [~] DJAI-635 The DJ hears that mix and says what he needs to do all of it (waits for the recording).
+- [ ] DJAI-636 The competition mix: about ten minutes, at least 15 songs, "a perfect mix that will amaze me".
+- [ ] DJAI-637 The DJ listens to the 16-songs mix himself, says yes or no to "on that level", and names what to build, upgrade or practise.
+- [ ] DJAI-638 The DJ checks the breakdown the owner sent, claim by claim, by ear.
+- [ ] DJAI-639 No length limit on scratches anywhere (pool, checks, DJ text); how they sound is what counts, with the 16-songs mix as the example.
+- [ ] DJAI-640 A 30-second sample of 3 songs by the DJ alone, in the style of the 16-songs mix.
+- [ ] DJAI-641 The DJ's ears stay on: he hears the songs and every try of his own mixes.
+- [ ] DJAI-642 The two songs of our splitter are accepted by ear; the DJ's crate is rebuilt from the 30 new splits.

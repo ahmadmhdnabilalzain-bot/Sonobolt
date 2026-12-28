@@ -342,12 +342,11 @@ def test_a_dead_button_is_refused_by_the_score_check(songs):
     def scratched(**spec):
         return said(scratches=[{"at": 6, "song": "01", "part": "voice", "cue_bar": 2, "spec": {"beats": 4, **spec}}])
 
-    text = said(crossfader=0, drums=[])
-    assert "NOT PLAYED" in text and "'crossfader', 'drums'" in text
+    text = said(xfade=0, drums=[])
+    assert "NOT PLAYED" in text and "'drums', 'xfade'" in text
     assert "no pattern 'moonwalk'" in scratched(pattern="moonwalk") and "chirp" in scratched(pattern="moonwalk")
     moves = [{"at": 1, "beats": 1, "from_ms": 0, "to_ms": 200}]
-    assert "NOT PLAYED: scratch at 6: fader 1 must be [open, close]" in scratched(moves=moves, fader=[[1, 2, 0.5, 3]])
-    assert "NOT PLAYED: scratch at 6: fader 1: a level is over 0" in scratched(moves=moves, fader=[[1, 2, 3]])
+    assert "fader 1 must be [open, close]" in scratched(moves=moves, fader=[[1, 2, 1, 1]])
     assert "NOT PLAYED" not in scratched(pattern="chirp") and "NOT PLAYED" not in scratched(moves=moves, fader=[[1, 2]])
 
 
@@ -516,3 +515,18 @@ def test_a_join_tried_again_does_not_read_the_songs_drum_patterns_again(songs, t
     assert len(read) == 4                                                   # kick and snare of two decks
     two = rehearse.rehearse(_score(), songs, 5, 9, cache=tmp_path)
     assert len(read) == 4 and two["text"] == one["text"]
+
+
+def test_a_crossfader_line_is_checked_rehearsed_and_told_of(songs):
+    from djai.lean.booth import score as booth_score
+
+    line = {"a": "a", "b": "b", "points": [[5, 0], [6, 1]]}
+    r = rehearse.rehearse({**_score(), "crossfader": [line]}, songs, 5, 9)
+    rows = {(x["bar"], x["beat"]): x for x in r["beats"]}
+    assert rows[5, 2]["levels"]["b"]["drums"] < -45 < rows[5, 2]["levels"]["a"]["drums"], r["text"]
+    assert rows[7, 2]["levels"]["a"]["drums"] < -45 < rows[7, 2]["levels"]["b"]["drums"] and not rows[7, 2]["two_basses"]
+    thrown = {"at": 6, "song": "01", "part": "voice", "cue_bar": 2, "spec": {"beats": 4, "pattern": "chirp"}}
+    assert "refused" not in rehearse.rehearse({**_score(), "crossfader": line, "scratches": [thrown]}, songs, 5, 9)
+    text = rehearse.rehearse({**_score(), "crossfader": [{**line, "b": "c"}]}, songs, 5, 9)["text"]
+    assert "NOT PLAYED" in text and "two different plays" in text
+    assert '"crossfader"' in booth_score.manual()

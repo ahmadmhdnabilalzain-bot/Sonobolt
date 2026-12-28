@@ -23,10 +23,9 @@ out, a key move, a nudge) and the best is named.
 Over the join: the key each deck sounds in (its bass, melody and voice as played, so a key move counts), the words that meet,
 and the loudness before, in and after. The booth's own checks run on the same bars.
 
+Which hits are kicks is ``kicks.read``'s: real for that song and audible in the mix. The pairs that decided are listed.
 A song that is not in major or minor (``mode``) gets no key and no steps: its tonic and notes are named and held against the other
 song's, and the repair tries a ``key`` move only where the measured notes fit better after it.
-
-Which hits are kicks is ``kicks.read``'s: real for that song and audible in the mix. The pairs that decided are listed.
 
 Limits: a kick reading needs a kick of each deck within 120 ms of each other; a key is an estimate from a few bars; words are a speech
 model's, placed by the grid.
@@ -40,7 +39,7 @@ from pathlib import Path
 import numpy as np
 
 from ..setplan import camelot_distance, estimate_key
-from . import check, check_score, engine, kicks as kicktimes, mode, score as booth_score, sections
+from . import check, check_score, crossfader, engine, kicks as kicktimes, mode, score as booth_score, sections
 from .marks import grid_marks
 from .song import BEATS, LETTERS, PARTS
 
@@ -442,6 +441,7 @@ def rehearse(score: dict, songs_dir: str | Path, from_bar: int, to_bar: int, *, 
         refused = [f"rehearse whole bars inside the mix: from bar 1, up to {score['bars'] + 1:g} (not included)"]
     if refused:
         return {"refused": refused, "text": "NOT PLAYED: " + "; ".join(refused)}
+    score = crossfader.expand(score)                 # before anything reads it: a crossfader line is the plays' levels
     first, last = int(from_bar), int(to_bar)
     rate = next(iter(songs.values())).rate
     lo_bar, hi_bar = max(first - 1, 1), min(last + 1, int(score["bars"]) + 1)          # a bar around, to judge the inside
