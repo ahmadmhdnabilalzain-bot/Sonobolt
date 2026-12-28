@@ -198,11 +198,8 @@ def named(parts: list[Part], lines: Sequence[Line], music: Music) -> list[Part]:
 
 def capped(part: Part, rows: Sequence[dict]) -> Part:
     """A section is not "sure" where naming it is not: prechorus and bridge rest on thin rules, and on Arabic singing
-    the names are often wrong, "sure" or not (27 and 28 Dec 2026). Arabic is a matter of the whole song (``rows``, every
-    line of it): a part without words there, an intro or a break, is named no better. A part's own Arabic lines count
-    too."""
-    arabic = any(language_of_text(" ".join(rows[i]["text"] for i in which)) == "ar"
-                 for which in (range(len(rows)), part.lines))
+    the names were right for a third of the sections in the first test, "sure" or not (27 Dec 2026)."""
+    arabic = language_of_text(" ".join(rows[i]["text"] for i in part.lines)) == "ar"
     if part.certainty == "sure" and (arabic or part.label in ("prechorus", "bridge")):
         why = "names on Arabic singing are not proven" if arabic else f"a {part.label} is named by a thin rule"
         return replace(part, certainty="likely", why=(*part.why, why))

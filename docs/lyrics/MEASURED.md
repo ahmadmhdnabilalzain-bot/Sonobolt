@@ -52,11 +52,8 @@ agree. "Sure" is now rare: about 1 part in 20.
 borders is 91 %, so naming loses 29 points and borders 9. Largest single cause: couplets are sung again, so "the words
 come back" no longer marks the chorus (every line of a verse part is sung again elsewhere in 45 % of them; other songs
 11 %). Tried, song left out, none better for Arabic (54 to 61 %): how the words return, one winning chorus block, the
-stereo width of the voice. The first of these takes verse and chorus on the other 9 songs from 80 to 88 % right (all
-names, all songs, 60 to 61.5 %): not in the engine yet.
-
-**"Sure" on Arabic:** the cap was per part, so a wordless intro, break or outro of an Arabic song could still be "sure"
-(3 such parts on the 7 songs). It now follows the song's language: an Arabic song shows no "sure" section.
+stereo width of the voice. **"Sure" on Arabic:** the 3 "sure" parts on these songs (all wordless intros) are right, so
+the cap stays per part; a whole-song cap was built and taken out again.
 
 ## Line ends with the held word, 28 Dec 2026
 
