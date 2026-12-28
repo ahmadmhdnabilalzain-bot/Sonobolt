@@ -43,6 +43,7 @@
      "master": {"compressor": {"threshold_db": -16, "ratio": 2, "attack_ms": 30, "release_ms": 200, "makeup_db": 2},
                 "moves": {"hp": [[15, 20], [17, 800, "slow"]]}},    # optional: the whole mix
      "meant": [{"what": "voices", "from": 17, "to": 19, "why": "call and answer"}],    # optional: clashes he wants
+     "tones": [{"note": "A2", "at": 29, "beats": 26, "level": -12, "fade_beats": 2}],   # optional: held notes, any length
      "tune_to": "02",                             # optional: the song every other is tuned to; A = 440 Hz when left out
      "crossfader": [{"a": "a1", "b": "a2", "points": [[5, 0], [5.125, 1]], "curve": "cut"}],   # optional, see below
      "stops": [[16.75, 17]]}                    # optional: where he means the music to stop or fall, at most 2 bars each
@@ -160,6 +161,16 @@ together or within 2 bars, fail the check "tuning"; where a tuning cannot be rea
 both in full; "blend": the side moves in a straight line, at equal power. The two plays take no ``level`` moves of their own,
 and a play is on one line only.
 
+Each scratch is also checked on its own: it is a named "pattern" (not hand-written moves), its first sound and its cut are on
+the grid, "cue_bar" sits on the sound's start, the song it is from is in tune with the song under it, the music under it does
+not jump or drop, the scratch is neither buried nor far over it ("level"), and a new song that comes in has its drums. A
+stroke that starts with the record at rest (baby, drag, tear, flare_1, orbit, crab, twiddle) first sounds 16 to 39 ms after
+its "at": write "at" that much earlier; the check names the number.
+
+``tones``: a held note of your own, as long as you write it: "note" ("A2", "F#3"), "at" the mix bar it starts, "beats",
+"cents" to bend it, "level", "fade_beats" how softly it comes and goes (1 when left out). It stands at the mix's tuning. The
+booth does not judge whether it fits the songs' keys: that is yours.
+
 ``effects`` are the booth's own transition sounds, ``kind`` one of: uplifter (noise sweeping up), whoosh (noise passing by),
 reverse_swell (a cymbal or chord played backwards), tonal_riser (a note climbing), combo (a noise sweep and a climbing note
 together, the fullest riser; it is no impact), sucker (near silence, then a fast suck upwards), roll (hits coming ever
@@ -227,10 +238,11 @@ CHOP_LIMITS = {"slice": (0.125, 2.0), "every": (0.125, 2.0), "open": (0.1, 0.9)}
 CHOP_BEATS = {"roll": 16.0, "gate": 64.0}
 MEANT = ("voices", "key", "kicks", "basses", "juggle", "late_entry", "tuning", "beat_away", "level_jump")
 SAMPLE_PARTS = SAMPLES                # what a scratch or a shot takes: a control, the instrumental or the whole song
-TOP = {"bars", "tempo", "plays", "scratches", "effects", "shots", "master", "meant", "stops", "crossfader", "tune_to", "_tuned"}
+TOP = {"bars", "tempo", "plays", "scratches", "effects", "shots", "master", "meant", "stops", "crossfader", "tune_to", "_tuned", "tones"}
 NEEDS_BARS, AWAY_BARS = ("juggle", "late_entry", "beat_away", "level_jump"), 4.0
 MAX_NUDGE_MS = 100.0
 RIDE_MS_PER_S, RIDE_MAX_MS = 5.0, 100.0        # 0.5 % off the planned tempo at most (set before the first run)
+TONE_KEYS, TONE_NOTES = {"note", "cents", "at", "beats", "level", "fade_beats", "why"}, (24, 96)
 DUCK_KEYS, DUCK_OF = {"under", "of", "depth_db", "release_ms", "part"}, ("kick", "voice")
 SHOT_KEYS = {"song", "part", "from", "beats", "at", "level", "why", "key", "time", "hp", "lp", "echo", "echo_beats",
              "echo_feedback", "fade_in_ms", "fade_out_ms", "fx", "stretcher"}
@@ -395,6 +407,8 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
                 say.append(f"shot {k + 1}: it runs at {song.bpm:g} BPM, {100 * off:.1f} % off the mix, so it drifts off the beat")
         except (KeyError, TypeError, ValueError):
             pass                     # refused above
+    for k, t in enumerate(score.get("tones", [])):
+        bad += [f"tone {k + 1}: {m}" for m in _tone(t, bars)]
     for k, s in enumerate(score.get("scratches", [])):
         bad += [f"scratch {k + 1}: {m}" for m in fx_registry.check(s.get("fx", []), 1, bars + 1)]
     for m in score.get("meant", []):
@@ -434,6 +448,26 @@ def _spec(scratch: dict, pts: list, rate: int) -> str | None:
     except (TypeError, ValueError):
         return "spec: beats and at must be numbers"
     return None
+
+
+def _tone(t: dict, bars: float) -> list[str]:
+    from .soundshot import midi      # deferred: it reads songs
+
+    said = ['a tone is {"note": "A2", "at": mix bar, "beats": how long, and may take "cents", "level", "fade_beats"}']
+    if not isinstance(t, dict) or set(t) - TONE_KEYS or not {"note", "at", "beats"} <= set(t):
+        return said
+    try:
+        note, at, beats = midi(t["note"]), float(t["at"]), float(t["beats"])
+        soft, cents, level = float(t.get("fade_beats", 1)), float(t.get("cents", 0)), float(t.get("level", 0))
+    except (TypeError, ValueError, IndexError):
+        return said
+    if not TONE_NOTES[0] <= note <= TONE_NOTES[1]:
+        return ["a tone lies between C1 and C7"]
+    if not (1 <= at and 0 < beats and at + beats / BEATS <= bars + 1 + 1e-6):
+        return ["at and beats lie inside the mix"]
+    if not 0 < soft <= beats / 2 or abs(cents) > 100 or not -60 <= level <= MAX_DB:
+        return [f"fade_beats is up to half its length, cents -100 to 100, level -60 to {MAX_DB:g}"]
+    return []
 
 
 def _ride(play: dict, at: float, n: float, tempo) -> list[str]:
