@@ -791,7 +791,7 @@ def _run(argv) -> None:
                 found = intro_measured.run(args.songs, args.out, args.stems)
             except intro_trap.Refused as exc:
                 ap.error(str(exc))
-            print(intro_measured.table(found))
+            log.info("%s", intro_measured.table(found))
             if not found["passed"]:
                 raise SystemExit(NEEDS_ATTENTION)
             return
@@ -805,7 +805,7 @@ def _run(argv) -> None:
                 found = intro_trap.run(*args.songs, args.out, **CAPS)
             except intro_trap.Refused as exc:
                 ap.error(str(exc))
-            print(intro_trap.table(found))
+            log.info("%s", intro_trap.table(found))
             if not found["passed"]:
                 raise SystemExit(NEEDS_ATTENTION)
             return
@@ -834,7 +834,7 @@ def _run(argv) -> None:
         for s in args.songs:
             try:
                 if args.action == "plan":
-                    print(intro_anchor.format_plan(intro_anchor.plan_song(
+                    log.info("%s", intro_anchor.format_plan(intro_anchor.plan_song(
                         s, args.stems / s.stem, family=args.family, margin=args.margin, full_intro=args.full_intro)))
                 elif args.engine == "groove":
                     from . import groove_build             # deferred: the groove stages pull scipy and soxr
@@ -848,21 +848,21 @@ def _run(argv) -> None:
                                                         listen=False, **({"mend": False} if args.no_mend else {}),
                                                         **({"rebuild": True} if args.rebuild else {}))
                     held += built.get("deliver") == "hold"
-                    print(groove_build.format_build(built))
+                    log.info("%s", groove_build.format_build(built))
                 else:
-                    print(intro_render.format_build(intro_render.build_song(
+                    log.info("%s", intro_render.format_build(intro_render.build_song(
                         s, args.stems / s.stem, args.out, level=args.energy, family=args.family, margin=args.margin,
                         bass_layer={"auto": None, "on": True, "off": False}[args.bass], analysis=args.analysis,
                         tease=args.tease)))
             except written.Stop as e:    # the other songs go on, so that all their questions can be answered at once
                 stopped = max(stopped, e.status)
-                print(f"{intro_label.label(s)}: {e}")
+                log.info("%s: %s", intro_label.label(s), e)
             except Exception as e:       # one song never stops the batch
                 if args.engine == "groove":                # the number only: no title, artist or file name
                     why = intro_label.scrub(str(e), (s.name, s.stem, *s.stem.split(" - ")))
-                    print(f"{intro_label.label(s)}: FAILED {type(e).__name__}: {why}")
+                    log.info("%s: FAILED %s: %s", intro_label.label(s), type(e).__name__, why)
                 else:
-                    print(f"{s.name}: FAILED {type(e).__name__}: {e}")
+                    log.info("%s: FAILED %s: %s", s.name, type(e).__name__, e)
         if stopped:
             raise SystemExit(stopped)
         if args.action != "plan" and args.engine == "groove" and held:
