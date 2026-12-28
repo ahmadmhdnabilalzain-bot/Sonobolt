@@ -646,8 +646,6 @@ def test_bass_a_little_short_in_the_finished_file_is_restored_by_a_light_shelf(m
     base = gf._repaired(_thin_bass(0.6), song, "auto", 0)
     plain = gf.publish(base)
     assert not gf.level_checks(plain.audio, RATE, BPM, 8)[1].passed
-    near = gf.keep_bass(base, plain, song)        # under 4 dB out the song's own bass is not shelved
-    assert near.report.get("intro_bass_repair", {}).get("shelf_db", 0.0) == 0.0
     monkeypatch.setattr(gf, "OWN_SHELF_FROM_DB", 3.0)
     e = gf.keep_bass(base, plain, song)
     fixed = e.report["intro_bass_repair"]
@@ -721,3 +719,49 @@ def test_a_word_that_starts_just_before_the_entry_is_taken_from_its_start():
 def test_a_voice_that_starts_on_the_line_or_sings_through_it_moves_nothing(before, under):
     song, line = _sung_from(before, under)
     assert gf.voice_attack(song, line) == line
+
+
+def test_a_bass_three_to_four_db_under_is_lifted_when_the_peak_ceiling_has_room():
+    song = _song(drum=0.2)
+    base = gf._repaired(_thin_bass(0.6), song, "auto", 0)
+    plain = gf.publish(base)
+    was = gf.level_checks(plain.audio, RATE, BPM, 8)[1]
+    assert not was.passed and -gf.OWN_SHELF_FROM_DB <= was.value < -gf.BASS_WINDOW_DB
+    e = gf.keep_bass(base, plain, song)
+    fixed = e.report["intro_bass_repair"]
+    assert fixed["shelf_db"] > 0 and gf.level_checks(e.audio, RATE, BPM, 8)[1].passed
+    assert e.report["peak"]["true_peak_dbtp"] <= gf.CEILING_DBTP
+
+
+@pytest.mark.parametrize("nudge, room_db, added", [(0.0, 3.0, 1.0), (0.0, 0.5, 0.45), (-1.0, 3.0, None)])
+def test_an_intro_still_quiet_after_publishing_is_raised_once_within_the_peak_room(monkeypatch, nudge, room_db, added):
+    monkeypatch.setattr(gf, "LIFT_SQUASH_DB", room_db)  # this song's peaks are at the ceiling: the room is this much
+    song = _song(drum=0.2)
+    base = gf._repaired(_groove(continuous=True), song, "auto", 0)
+    quiet = base.audio.copy()
+    quiet[: base.entry] *= 10 ** (-5.0 / 20)
+    base = gf.replace(base, audio=quiet)
+    plain = gf.publish(base, nudge)
+    was = gf.level_checks(plain.audio, RATE, BPM, 8)[0]
+    assert not was.passed and was.value < 0
+    _, out = gf.raise_quiet(base, plain, song, nudge)
+    if added is None:  # a listener who asked for quieter is not overruled
+        assert out is plain
+        return
+    assert added <= out.report["intro_level_repair"]["added_db"] <= room_db + 0.05
+    now = gf.level_checks(out.audio, RATE, BPM, 8)[0]
+    assert now.value > was.value + 0.3 and (now.passed or room_db < 1.0)
+    assert out.report["peak"]["true_peak_dbtp"] <= gf.CEILING_DBTP
+
+
+def test_a_loop_of_a_recording_that_starts_late_has_no_hole_on_each_repeat():
+    groove = _groove(continuous=False, segments=[(0, 2, "open")] * 3 + [(0, 2, "lead")])
+    cut, two = int(0.2 * RATE), 2 * BAR
+    for x in (groove.audio, *groove.layers.values()):
+        for k in range(4):
+            x[k * two : k * two + cut] = 0.0
+    out, begun = gf.first_beat(groove, _song())
+    assert begun
+    for k in range(4):  # bars 1, 3, 5 and 7
+        assert np.abs(out.audio[k * two : k * two + cut]).max() > 0.05
+    assert np.allclose(sum(out.layers.values()), out.audio, atol=1e-5)

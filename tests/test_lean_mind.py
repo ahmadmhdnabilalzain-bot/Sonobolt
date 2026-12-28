@@ -5,7 +5,7 @@ import logging
 
 import pytest
 
-from djai.lean import dj_mind, ear_audit, groove_build, mind, song_budget
+from djai.lean import dj_mind, ear_audit, mind
 
 USAGE = {"attempts": 1, "prompt_tokens": 1000, "total_tokens": 3000}
 
@@ -39,18 +39,8 @@ def test_a_question_in_words_keeps_its_model_and_limits_and_logs_its_cost(sent, 
     assert "1000 tokens in, 3000 in all, 0.0330 USD" in caplog.text
 
 
-def test_a_question_in_words_counts_against_the_songs_budget(sent):
-    budget = song_budget.SongBudget(limit=1)
-    mind.think("q", dict, budget=budget)
-    with pytest.raises(ear_audit.EarUnavailable):
-        mind.think("q", dict, budget=budget)
-    assert budget.requests == 1 and len(sent) == 1 and budget.roles == {"dj": 1}
-
-
-def test_both_old_doors_send_words_to_the_mind_and_audio_to_the_ears(sent, words):
+def test_the_join_door_sends_words_to_the_mind_and_audio_to_the_ears(sent, words):
     dj_mind.hear_gemini(None, "a join, in words", dict)
     dj_mind.hear_gemini(b"wav", "a join, heard", dict)
-    groove_build._ask_ear(None, "an intro, in words", dict, tries=1)
-    groove_build._ask_ear(b"wav", "an intro, heard", dict)
-    assert words == ["a join, in words", "an intro, in words"]
-    assert [c["wav"] for c in sent] == [None, b"wav", None, b"wav"]
+    assert words == ["a join, in words"]
+    assert [c["wav"] for c in sent] == [None, b"wav"]

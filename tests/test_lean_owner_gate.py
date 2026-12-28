@@ -13,6 +13,7 @@ pytest.importorskip("librosa")
 sf = pytest.importorskip("soundfile")
 
 from test_lean_dj_mind import _groove_pair  # noqa: E402
+import intro_fakes  # noqa: E402
 from test_lean_groove_build import _run, song, stubs  # noqa: E402,F401  (fixtures: a song and fake build stages)
 
 from djai.lean import cli, dj_mind, ear_audit, owner_gate, reviewer  # noqa: E402
@@ -64,25 +65,24 @@ def client(monkeypatch):
 
 
 @pytest.mark.parametrize("kw", [{}, {"decide": True}, {"review": True}, {"decide": True, "review": True}])
-def test_a_build_without_the_flags_sends_no_audio(client, real_ear, song, tmp_path, kw):
-    rep = _run(song, tmp_path, **CLOSED, **kw)
+def test_a_build_without_the_flags_sends_no_audio(client, listener, real_ear, song, tmp_path, kw):
+    rep = _run(song, tmp_path, **CLOSED, **intro_fakes.CAPS, **kw)
     assert rep["status"] != "refused", rep["reason"]
-    assert client.with_audio == 0
+    assert client.with_audio == 0 and listener.calls == []
     assert rep["heard"] == "not_heard" and owner_gate.WAITING in rep["reason"]
     assert rep["listening_total"]["verify_calls"] == 0
 
 
-def test_the_hear_rebuilds_flag_alone_opens_nothing(client, real_ear, song, tmp_path):
-    _run(song, tmp_path, owner_heard=False, hear_rebuilds=True, decide=True, review=True)
-    assert client.with_audio == 0
+def test_the_hear_rebuilds_flag_alone_opens_nothing(client, listener, real_ear, song, tmp_path):
+    _run(song, tmp_path, owner_heard=False, hear_rebuilds=True, decide=True, review=True, **intro_fakes.CAPS)
+    assert client.with_audio == 0 and listener.calls == []
 
 
-def test_with_the_owners_word_only_the_build_he_heard_goes_out(client, real_ear, song, tmp_path):
-    _run(song, tmp_path, owner_heard=True, hear_rebuilds=False, decide=True, review=True)
-    heard = client.with_audio
-    assert heard >= 1
-    for body in client.bodies:                  # never two recordings of versions side by side
-        assert sum(part["type"] == "input_audio" for part in body["messages"][0]["content"]) <= 1
+def test_with_the_owners_word_only_the_build_he_heard_goes_out(client, listener, real_ear, song, tmp_path):
+    _run(song, tmp_path, owner_heard=True, hear_rebuilds=False, decide=True, review=True, **intro_fakes.CAPS)
+    assert listener.calls and client.bodies == []
+    for _, prompt in listener.calls:            # never two recordings of versions side by side
+        assert "Only one file can be attached" not in prompt
 
 
 def test_the_join_step_without_the_flags_sends_words_only_and_says_so(client):
@@ -101,7 +101,12 @@ def test_the_join_step_compares_by_ear_only_with_both(client):
     assert client.with_audio >= 2
 
 
-@pytest.mark.parametrize("extra", [[], ["--decide"]])
+@pytest.fixture
+def listener(monkeypatch):
+    return intro_fakes.install(monkeypatch)
+
+
+@pytest.mark.parametrize("extra", [[], ["--owner-heard"]])
 def test_the_commands_hand_the_switches_on_closed_by_default(client, monkeypatch, tmp_path, extra):
     from djai.lean import groove_build
 
@@ -112,9 +117,10 @@ def test_the_commands_hand_the_switches_on_closed_by_default(client, monkeypatch
     monkeypatch.setattr(groove_build, "format_build", lambda rep: "")
     args = ["intros", "build", "a.mp3", "--engine", "groove", "--stems", str(tmp_path), "--out", str(tmp_path), *extra]
     cli.main(args)
-    assert not {"owner_heard", "hear_rebuilds"} & set(built[0])
-    with pytest.raises(SystemExit):
-        cli.main([*args[:-len(extra) or None], "--review"])
+    assert built[0]["listen"] is False and not {"owner_heard", "hear_rebuilds", "decide"} & set(built[0])
+    for flag in ("--review", "--decide"):       # building asks no model
+        with pytest.raises(SystemExit):
+            cli.main([*args, flag])
     assert client.bodies == []
 
 

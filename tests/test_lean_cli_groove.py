@@ -30,7 +30,7 @@ def test_two_songs_with_the_same_tags_get_two_files(tmp_path, monkeypatch, capsy
     monkeypatch.setattr(groove_export, "read_tags", lambda p: dict(tags))
     names = []
 
-    def build(song, stems, out, *, number=None):
+    def build(song, stems, out, *, number=None, **kw):
         names.append(groove_export.file_name(tags, song.stem, number=number))
         return {"song": song.name, "status": "refused", "reason": "stub"}
     monkeypatch.setattr(groove_build, "build_song", build)

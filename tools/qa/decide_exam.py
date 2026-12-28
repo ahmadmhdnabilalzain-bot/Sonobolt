@@ -33,12 +33,15 @@ def main(argv=None) -> None:
     ap.add_argument("out", type=Path)
     ap.add_argument("--number", type=int)
     ap.add_argument("--no-knowledge", action="store_true")
+    for cap in ("--song-cap-usd", "--run-cap-usd"):          # without both, no audio is sent
+        ap.add_argument(cap, type=float, default=0.0)
     owner_gate.add_flags(ap)
     args = ap.parse_args(argv)
     if args.no_knowledge:
         withhold_knowledge(knowledge)
     rep = groove_build.build_song(args.song, args.stems, args.out, number=args.number, listen=False, decide=True,
-                                  owner_heard=args.owner_heard, hear_rebuilds=args.hear_rebuilds)
+                                  owner_heard=args.owner_heard, hear_rebuilds=args.hear_rebuilds,
+                                  song_cap_usd=args.song_cap_usd, run_cap_usd=args.run_cap_usd)
     made = rep.get("decision", {})
     print(json.dumps({"status": rep["status"], "deliver": rep.get("deliver"), "outcome": made.get("outcome"),
                       "knowledge": made.get("knowledge"), "plan": made.get("plan"), "ranking": made.get("ranking")}))
