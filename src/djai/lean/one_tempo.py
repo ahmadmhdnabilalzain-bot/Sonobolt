@@ -99,6 +99,7 @@ HALF_DRUMS = 0.02  # ... and the drums (hats look nearly the same either way) mu
 HALF_WINDOWS = 8  # 16-beat windows in a row, 4 beats apart
 JUMP_PART = (0.35, 0.65)  # a jump of this share of a beat is a half-beat one
 JUMP_REACH, JUMP_TRIES, JUMPS_MOST = 40, 3, 1  # beats searched each side of it; bar lines tried; jumps repaired
+TWO_WIN, TWO_STEP, TWO_LIMIT, TWO_NEED = 32, 16, 0.02, 4  # two_part_edits: window, step, both scores over, in a row
 JUMP_DOWNS = 4            # tracked downbeats that must agree on each side
 SLIDE_MAX = 0.03  # beats of lag taken up per beat at most: a faster change would be heard as a lurch
 JUMP_MAX = 0.35  # beats: a sudden offset up to here is followed; nearer half a beat it could be the other hats
@@ -595,6 +596,63 @@ def slide(u: np.ndarray, strength: np.ndarray, n_beats: int, kick: tuple | None 
     if len(off) < 3 or not (off[:-2] & off[1:-1] & off[2:]).any():
         return none
     return np.interp(np.arange(n_beats), centres[seen], lag)  # across a break the change is spread over it
+
+
+def two_part_edits(done: dict[str, np.ndarray], rate: int, start: float, beat: float, downs: np.ndarray) -> list:
+    """A second rule beside ``half_beat_edits``, which asks one part to be very sure: here TWO parts must each lean half
+    a beat over only a little, but for ``TWO_NEED`` windows in a row. The parts are the beat and bass file and the rest
+    of the instrumental where the three-file cuts are there, else the drums and bass + other. Template: the first three
+    quarters of the song, so it sees a jump only when most of the song lies before it (on synthetic songs it missed one
+    early, and one with 64 beats after it). Its edit is kept only if the file check then hears no jump it did not hear
+    before. Limits were set on the owner's 30 songs; no false alarm on 88 open and synthetic songs."""
+    if "beat_bass" in done and "instrumental" in done:
+        parts = (done["beat_bass"], done["instrumental"] - done["beat_bass"])
+    else:
+        parts = (done["drums"], done["bass"] + done["other"])
+    scores = []
+    for x in parts:
+        times, strength = attacks(x, rate)
+        u = (times - start) / beat
+        if len(u) < 64:
+            return []
+        first = u < 0.75 * u[-1]
+        template = _fold(u[first], strength[first])
+        template = template - template.mean()
+        template /= np.linalg.norm(template) + 1e-12
+        lean = []
+        for a in range(0, int(u[-1]) - TWO_WIN // 2, TWO_STEP):
+            sel = (u >= a) & (u < a + TWO_WIN)
+            h = _fold(u[sel], strength[sel])
+            h = h - h.mean()
+            h /= np.linalg.norm(h) + 1e-12
+            gain = float(np.roll(template, len(template) // 2) @ h - template @ h)
+            lean.append(gain if sel.sum() >= TWO_WIN // 2 else 0.0)
+        scores.append(np.asarray(lean))
+    n = min(len(s) for s in scores)
+    on = (scores[0][:n] > TWO_LIMIT) & (scores[1][:n] > TWO_LIMIT)
+    i = next((i for i in range(n - TWO_NEED + 1) if on[i : i + TWO_NEED].all()), None)
+    if i is None:
+        return []
+    j = i
+    while j < n and on[j]:
+        j += 1
+    at = i * TWO_STEP
+    downs = np.asarray(downs, float)
+    before, after = downs[downs < at], downs[downs >= at]
+    delta = -0.5
+    if len(before) and len(after):
+        phase = float(np.angle(np.exp(2j * np.pi * before / BEATS).sum()) / (2 * np.pi) * BEATS)
+        delta = min((0.5, -0.5), key=lambda d: np.abs((after + d - phase + BEATS / 2) % BEATS - BEATS / 2).mean())
+    edits = [(at, delta)]
+    if j < n - 1:  # the song comes back
+        edits.append((j * TWO_STEP + TWO_WIN // 2, -delta))
+
+    def jumps(x: np.ndarray) -> int:
+        r = file_check.timing(resample_poly(x.astype(np.float64).mean(axis=1), 1, rate // file_check.ASR), 60 / beat)
+        return int(bool(r.get("jump")))
+
+    made = apply_edits(done["mix"], edits, start * rate, beat * rate, rate)
+    return edits if jumps(made) <= jumps(done["mix"]) else []
 
 
 def half_beat_edits(done: dict[str, np.ndarray], rate: int, start: float, beat: float, downs: np.ndarray) -> list:
@@ -1746,6 +1804,8 @@ def remake(
     done, render_info = render(arrays, out_t, beat_t, rate, straight and not drift_info["applied"], tuple(extra or ()))
     src_down = np.interp(downbeats, beat_t, out_t) if len(downbeats) else np.zeros(0)
     halves = half_beat_edits(done, rate, float(out_t[0]), out_beat, (src_down - out_t[0]) / out_beat)
+    if not halves:
+        halves = two_part_edits(done, rate, float(out_t[0]), out_beat, (src_down - out_t[0]) / out_beat)
     if halves:
         done = {n: apply_edits(x, halves, out_t[0] * rate, out_beat * rate, rate) for n, x in done.items()}
     # second evidence, from the mix alone: what the separated parts did not show must not stay in the file

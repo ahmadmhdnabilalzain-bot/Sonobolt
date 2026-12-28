@@ -81,3 +81,19 @@ def test_a_file_too_short_to_judge_is_left_alone():
     t = np.arange(20 * R) / R
     mix = np.stack([np.zeros_like(t), np.zeros_like(t)], 1).astype(np.float32)
     assert one_tempo.jump_edits(mix, R, BPM, 0.0, BEAT, np.arange(0, 40, 4.0)) == []
+
+
+@pytest.mark.parametrize("bleed", [0.0, 0.6])
+def test_two_parts_leaning_together_find_the_jump(bleed):
+    times, parts = song(extra=True)
+    given = {"mix": sum(parts.values()), "drums": parts["drums"] * (1 - 0.6 * bleed) + bleed * parts["bass"],
+             "bass": parts["bass"] * (1 - bleed), "other": parts["other"] * (1 - bleed)}
+    edits = one_tempo.two_part_edits(given, R, 0.5, BEAT, downbeats(times))
+    assert edits and abs(edits[0][0] - BREAK) <= 16 and abs(edits[0][1]) == 0.5
+    assert heard(one_tempo.apply_edits(given["mix"], edits, 0.5 * R, BEAT * R, R)).passed
+
+
+def test_two_parts_leave_a_steady_song_alone():
+    times, parts = song(extra=False)
+    given = dict(parts, mix=sum(parts.values()))
+    assert one_tempo.two_part_edits(given, R, 0.5, BEAT, downbeats(times)) == []
