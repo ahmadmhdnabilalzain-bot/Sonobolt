@@ -98,7 +98,7 @@ def make(songs_dir: str | Path, no: str, bpm: float, style: str | dict, *, bars:
         raise ValueError(f"style is one of {', '.join(STYLES)}, or a pattern")
     name = style if isinstance(style, str) else "written pattern"
     audio = levelled(render(pattern, bpm, bars, swing), DRUMS_DB, DRUMS_PEAK_DB)
-    return write_folder(songs_dir, no, bpm, "drums", audio, f"drum machine {no}: {name}", [(0, bars, name)])
+    return write_folder(songs_dir, no, bpm, "beat", audio, f"drum machine {no}: {name}", [(0, bars, name)])
 
 
 def main(argv=None) -> None:

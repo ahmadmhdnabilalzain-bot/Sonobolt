@@ -5,6 +5,7 @@ import pytest
 
 from djai.lean.booth import engine, score as sc
 from djai.lean.booth.song import DeckSong
+from booth_three import three  # noqa: E402
 
 RATE = 44100
 
@@ -22,6 +23,7 @@ def _song(no="01", bpm=120.0, bars=16, tone=440.0):
              "other": 0.1 * np.sin(2 * np.pi * tone * t)}
     audio = {k: np.stack((v, v), 1).astype(np.float32) for k, v in parts.items()}
     audio["mix"] = sum(audio.values())
+    audio |= three(audio)
     return DeckSong(no, bpm, 0, bars, audio)
 
 
@@ -74,7 +76,7 @@ def test_a_song_at_another_tempo_lands_on_the_beats_of_the_mix(songs):
 
 def test_some_bars_sound_as_in_the_whole_mix(songs, tmp_path):
     s = _score(moves={"level": [[2, 0], [6, -12]], "hp": [[4, 20], [7, 900]]})
-    s["plays"].append({"id": "b", "song": "02", "from": 3, "at": 4, "bars": 4, "moves": {"drums": [[4, -60], [6, 0]]}})
+    s["plays"].append({"id": "b", "song": "02", "from": 3, "at": 4, "bars": 4, "moves": {"beat": [[4, -60], [6, 0]]}})
     whole = engine.render(s, songs, limit=False, cache=tmp_path)
     part = engine.render(s, songs, 5, 7, limit=False, cache=tmp_path)
     a = whole.frames[4]
@@ -141,44 +143,49 @@ def test_a_scratch_sits_on_its_bar_and_brings_its_receipt(songs):
     assert x[4 * RATE:int(4.5 * RATE)].max() > 0.02 and x[int(4.6 * RATE):6 * RATE].max() < 1e-3 and x[:4 * RATE - 100].max() < 1e-3
 
 
-def test_the_drums_keep_every_hit_in_place_at_another_tempo(songs):
-    """Played back at its own speed, a sped-up drum part is the same drum part (a record's way, no stretching)."""
-    from djai.lean import stretch
-
-    song = songs["01"]
+def test_the_beat_keeps_its_pitch_and_its_hits_at_another_tempo(songs):
+    """Beat and bass holds the bass, so a tempo move does not move its pitch, as a record's speed would (DJ's need 2)."""
     s = {"bars": 8, "tempo": [[1, 134]], "plays": [{"id": "a", "song": "01", "from": 3, "at": 1, "bars": 8,
-         "moves": {p: [[1, -120]] for p in ("bass", "voice", "melody")}}]}
-    back = stretch.varispeed(engine.render(s, songs, limit=False).audio, 120 / 134, RATE)
-    a = int(song.at(3))
-    want = song.read("drums", a, a + len(back)) * 10 ** (song.trim_db / 20)
-    n = len(back) - 2000
-    assert np.abs(back[2000:n] - want[2000:n]).max() < 0.02 * np.abs(want).max()
+         "moves": {p: [[1, -120]] for p in ("voice", "music")}}]}
+    out = engine.render(s, songs, limit=False).audio.mean(1)
+    middle = out[2 * RATE:12 * RATE]
+    spectrum = np.abs(np.fft.rfft(middle * np.hanning(len(middle))))
+    peak = np.argmax(spectrum) * RATE / len(middle)
+    assert peak == pytest.approx(80, abs=1.0), peak                  # the bass of the file, not 80 x 134/120 = 89 Hz
+    loud = np.abs(out)
+    for k in range(4, 24):
+        i = int(k * 60 / 134 * RATE)
+        first = i - 400 + int(np.argmax(loud[i - 400:i + 900] > 0.6 * loud[i - 400:i + 900].max()))
+        assert abs(first - i) < 0.015 * RATE, (k, (first - i) / RATE)
 
 
 @pytest.mark.parametrize("bpm, key", [(120, 3), (120, -3), (132, 0), (108, 0), (130, 2)])
 def test_the_other_parts_stay_with_the_drums_when_key_or_tempo_moves(bpm, key):
-    """The same kicks on the drums and on the bass: what Rubber Band shifts has to be taken out again."""
+    """The same kicks in the voice file and in the beat file, stretched by their own settings: what Rubber Band shifts has to be
+    taken out again."""
     song = _song()
-    song.audio["bass"] = song.audio["drums"].copy()
-    alone = {p: [[1, -60]] for p in ("drums", "bass", "voice", "melody")}
+    song.audio["instrumental"] = song.audio["beat_bass"] = song.audio["drums"]
+    song.audio["mix"] = 2 * song.audio["drums"]                            # the voice is then the same kicks
     out = {}
-    for part in ("drums", "bass"):
+    for part in ("beat", "voice"):
         s = {"bars": 8, "tempo": [[1, bpm]], "plays": [{"id": "a", "song": "01", "from": 2, "at": 1, "bars": 8, "key": key,
-             "moves": {k: v for k, v in alone.items() if k != part}}]}
+             "moves": {k: [[1, -60]] for k in ("voice", "music", "beat") if k != part}}]}
+        if part == "voice":
+            s["plays"][0]["moves"] = {"music": [[1, -60]], "beat.hp": [[1, 20]]}          # voice with a beat you cannot hear
         x = np.convolve(np.abs(engine.render(s, {"01": song}, limit=False).audio.mean(1)), np.hanning(400), "same")
         out[part] = x
     beat, late = 60 / bpm * RATE, []
     for k in range(2, 28):
         i = int(k * beat)
-        a, b = (out[p][i - 900:i + 4000] for p in ("drums", "bass"))
+        a, b = (out[p][i - 900:i + 4000] for p in ("beat", "voice"))
         late.append(np.argmax(np.correlate(np.pad(b, 500), a, "valid")) - 500)
     assert abs(np.median(late)) < 0.0015 * RATE
 
 
 def test_off_is_silence_and_a_fade_to_it_stays_as_written(songs):
-    s = _score(moves={p: [[1, -60]] for p in ("bass", "voice", "melody")} | {"drums": [[1, 0], [3, 0], [5, -60]]})
+    s = _score(moves={p: [[1, -60]] for p in ("voice", "music")} | {"beat": [[1, 0], [3, 0], [5, -60]]})
     out = engine.render(s, songs, limit=False).audio
-    whole = engine.render(_score(moves={p: [[1, -60]] for p in ("bass", "voice", "melody")}), songs, limit=False).audio
+    whole = engine.render(_score(moves={p: [[1, -60]] for p in ("voice", "music")}), songs, limit=False).audio
     bar = 2 * RATE
     assert np.abs(out[4 * bar + 4000:6 * bar]).max() < 2e-6
     a, b = (np.sqrt((x[3 * bar:3 * bar + 2000] ** 2).mean()) for x in (out, whole))

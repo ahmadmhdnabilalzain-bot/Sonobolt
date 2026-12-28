@@ -24,7 +24,7 @@ FIELDS = {
     "spinup": {"spinup": {"beats": 4}},
     "reverse": {"reverse": True},
     "polarity": {"polarity": -1},
-    "parts": {"moves": {"voice.echo": [[1, -6]], "drums": [[1, -3]]}},
+    "parts": {"moves": {"voice.echo": [[1, -6]], "beat": [[1, -3]]}},
 }
 CLASH = {frozenset(p) for p in (("brake", "spinback"), ("early_brake", "spinback"), ("early_brake", "brake"),
                                 ("roll", "late_roll"), ("roll", "reverse"), ("late_roll", "reverse"))}
@@ -65,7 +65,7 @@ def test_a_brake_inside_the_spin_up_is_refused_in_words(songs):
 
 
 def _shot_score(**shot):
-    score = _score(moves={p: [[1, -60]] for p in ("drums", "bass", "voice", "melody")})
+    score = _score(moves={p: [[1, -60]] for p in ("voice", "music", "beat")})
     score["shots"] = [{"song": "01", "part": "voice", "from": 2, "beats": 1, "at": [3], **shot}]
     return score
 
@@ -99,7 +99,7 @@ def test_a_shot_fitted_to_the_mix_lasts_its_beats_there_and_takes_filter_echo_an
     assert len(out) == 8 * bar or abs(len(out) - 8 * bar) <= 8
 
 
-@pytest.mark.parametrize("shot, words", [({"part": "drums", "key": 2}, "drums keep their pitch"),
+@pytest.mark.parametrize("shot, words", [({"part": "drums"}, "no drums control"),
                                          ({"key": [1, 2]}, "one for each place"), ({"time": "half"}, "time is"),
                                          ({"lp": 30}, "lp from"), ({"echo_beats": 9}, "echo_beats is from")])
 def test_a_shot_setting_that_cannot_be_played_is_refused_in_words(songs, shot, words):
@@ -138,10 +138,12 @@ def test_the_findings_give_the_kick_error_at_both_ends_of_an_overlap():
 def test_a_play_ducks_under_anothers_kick_or_voice_and_comes_back(songs, of):
     score = _score(bars=8)
     score["plays"].append({"id": "b", "song": "01", "from": 1, "at": 3, "bars": 2,
-                           "moves": {p: [[3, -60]] for p in ("bass", "melody", "drums" if of == "voice" else "voice")}})
-    plain = _render_shot(score, songs)
+                           "moves": {p: [[3, -60]] for p in ("music", "beat" if of == "voice" else "voice")}})
+    first = {score["plays"][0]["id"]}                                    # the ducked play alone
+    plain = engine.render(score, songs, only=first, limit=False).audio
     score["plays"][0].update(duck={"under": "b", "of": of, "depth_db": 12, "release_ms": 100}, loop=4, fade_out_ms=500)
-    out = _render_shot(score, songs)
+    assert not engine.sc.check(score, songs, RATE)[0]
+    out = engine.render(score, songs, only=first, limit=False).audio
     on_beat = slice(2 * BAR + 100, 2 * BAR + 2300)                                     # only the first play has a bass
     assert _level(out[on_beat], 55) < 0.4 * _level(plain[on_beat], 55)
     after = slice(6 * BAR, 6 * BAR + BAR // 2)
@@ -161,7 +163,7 @@ def test_a_duck_that_cannot_be_played_is_refused_in_words(songs, duck, words):
 @pytest.mark.parametrize("kind", ["shot", "scratch"])
 def test_the_music_makes_room_for_a_shot_or_a_scratch(songs, kind):
     thrown = {"shot": {"shots": [{"song": "01", "part": "voice", "from": 1, "beats": 4, "at": [3]}]},
-              "scratch": {"scratches": [{"at": 3, "song": "01", "part": "melody", "cue_bar": 2,
+              "scratch": {"scratches": [{"at": 3, "song": "01", "part": "music", "cue_bar": 2,
                                          "spec": {"beats": 4, "pattern": "chirp"}}]}}[kind]
     score = _score(bars=8)
     score.update(thrown)

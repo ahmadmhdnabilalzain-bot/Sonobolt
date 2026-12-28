@@ -300,7 +300,7 @@ do = "Put it near the change, over drums, with a short sound such as a hook of t
 because = "A short figure points at what comes next."
 listen_for = "The new song should arrive as the answer. If attention stays on the scratch, shorten it."
 basis = "vendor"
-source = "https://dj.studio/blog/dj-scratching-for-beginners and docs/research/scratching/reference/ANALYSIS.md"
+source = "https://dj.studio/blog/dj-scratching-for-beginners, docs/research/scratching/reference/ANALYSIS.md and DJAI-639"
 limit = "No limit on its length, for customers or for judges (the owner, 28 December 2026). What counts is how it sounds."
 own = "The reason. The lengths of that mix are uncertain (see expected.reference-scratch-place)."
 
@@ -338,7 +338,7 @@ do = "Build it: from a plain rhythm to faster strokes, on the incoming song's be
 because = "The owner: a DJ never moves back and forth at one speed. And on length: 'I have no limits for scratching. 2 seconds or 20. What matters is how they sound'."
 listen_for = "Would you believe a hand did it? Does it stop before you want it to?"
 basis = "owner"
-source = "DJAI-286, DJAI-287, DJAI-253 and DJAI-555"
+source = "DJAI-286, DJAI-287, DJAI-253, DJAI-555 and DJAI-639"
 cases = ["History: a passage of several bars was better than those before, but refused as too long and disturbing. It was how it sounded; no length is forbidden since 28 December 2026."]
 own = "That a longer scratch must keep changing to stay interesting, and when it is not a lead-in."
 

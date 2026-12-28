@@ -194,7 +194,7 @@ def put(box: str | Path, songs_dir: str | Path, no: str, names: list[str], *, bp
     """A bank folder of these sounds, the first on bar 1, the next on the next free bar line."""
     from . import bank      # deferred: the bank pulls the engine's deck code
 
-    return bank.bank(songs_dir, no, [(n, load(box, n)[0]) for n in names], bpm=bpm, part="drums")
+    return bank.bank(songs_dir, no, [(n, load(box, n)[0]) for n in names], bpm=bpm, part="beat")
 
 
 def main(argv=None) -> None:

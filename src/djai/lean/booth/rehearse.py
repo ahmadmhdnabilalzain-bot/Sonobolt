@@ -48,6 +48,7 @@ BASS_WITHIN_DB = 12.0       # two basses, or two voices: both sound and are this
 ALTERNATIVES = (2, 4)
 RIDE_PAIRS, RIDE_FIT_MS, RIDE_AGREE = 6, 8.0, 0.7    # ride only where 6 pairs and 7 in 10 lie this near one line
 PAIRS_SAID = 32
+KICK_UNSURE_MS = 25                                    # measured by the grid session on 12 real songs, 28 December 2026
 RIDE_BACK_MS_PER_S = 2.5                               # back to the plan after the join this gently
 DRUMS_OFF_DB = -60.0        # drums quieter than this on a beat are off: a kick there is compared with nothing
 VOICE_BEATS, KEY_STEPS, KICK_MS = 2, 2, 10.0       # over these the verdict names it
@@ -93,7 +94,8 @@ def _problems(r: dict, meant: list) -> list[dict]:
     voices = sum(row["two_voices"] for row in r["beats"])
     if voices > VOICE_BEATS:
         out.append(("voices", voices / VOICE_BEATS, f"two voices sing over each other on {voices} beats"))
-    up = sum(len([1 for v in row["levels"].values() if max(v["melody"], v["voice"]) > SOUNDS_DB]) >= 2 for row in r["beats"])
+    up = sum(len([1 for v in row["levels"].values() if max(v["melody"], v["voice"], v["bass"]) > SOUNDS_DB]) >= 2
+             for row in r["beats"])          # a bass has a key too: it counts while the music is down
     if r["key_apart"] is not None and r["key_apart"] > KEY_STEPS and up > VOICE_BEATS:
         out.append(("key", r["key_apart"] / KEY_STEPS,
                     f"keys {r['key_apart']} steps apart with both decks' melodies or voices up on {up} beats"))
@@ -340,9 +342,9 @@ def _decks(score: dict, songs: dict, first: int, last: int, cache: Path | None) 
         if not (play["at"] < last and play["at"] + play["bars"] > first):
             continue
         parts = {}
-        for word, stem in PARTS.items():
-            parts[stem] = engine.render(check_score.alone(score, play, word), songs, first, last, only={play["id"]},
-                                        limit=False, cache=cache).audio.mean(axis=1)
+        for stem in PARTS.values():
+            parts[stem] = engine.render(score, songs, first, last, only={play["id"]}, limit=False, cache=cache,
+                                        measure=stem).audio.mean(axis=1)
         out.append({"play": play, "parts": parts})
     return out
 
@@ -485,12 +487,13 @@ def rehearse(score: dict, songs_dir: str | Path, from_bar: int, to_bar: int, *, 
         in_it = {t["name"]: (round(_db(t["audio"][a:b])), t["part"]) for t in thrown if _db(t["audio"][a:b]) > SOUNDS_DB}
         clash = {}
         for part in ("bass", "voice"):                    # a scratch or a shot of that part counts as a deck's does
+            holds = {"voice": ("voice",), "bass": ("beat", "instrumental")}[part]      # the sample parts that hold it
             levels = sorted([v[part] for v in loud.values() if v[part] > SOUNDS_DB]
-                            + [db for db, its in in_it.values() if its == part], reverse=True)
+                            + [db for db, its in in_it.values() if its in holds], reverse=True)
             clash[part] = len(levels) >= 2 and levels[0] - levels[1] <= BASS_WITHIN_DB
         if clash["bass"]:          # decks that take turns inside the beat are not two basses at once: read it in sixteenths
             lines = [booth_score.frame(tempo, bar + j / 16) - zero for j in range(5)]
-            sources = [decks[i]["parts"][PARTS["bass"]] for i in on] + [t["audio"] for t in thrown if t["part"] == "bass"]
+            sources = [decks[i]["parts"][PARTS["bass"]] for i in on] + [t["audio"] for t in thrown if t["part"] in ("beat", "instrumental")]
             at_once = 0
             for a16, b16 in zip(lines, lines[1:]):
                 levels = sorted((db for x in sources if (db := _db(x[a16:b16])) > SOUNDS_DB), reverse=True)
@@ -589,6 +592,9 @@ def _text(r: dict, names: dict[str, str]) -> str:
         lines.append(f"{row['bar']}.{row['beat']} | {apart} | " + " | ".join(cells) + " | " + ", ".join(meets))
     if r["kicks_join"]:
         lines.append(r["kicks_join"])
+        if r.get("kick_gap"):
+            lines.append(f"note: kick gaps under about {KICK_UNSURE_MS} ms are uncertain for now: the kick reader is off by up "
+                         "to that on some separated drums, so do not nudge or ride for less")
     if r["decided"]:
         more = len(r["decided"]) - PAIRS_SAID
         lines.append("pairs that decided (bar.beat, ms later, each kick against its song's strong kicks): "
