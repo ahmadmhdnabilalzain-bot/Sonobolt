@@ -168,7 +168,7 @@ def decoded_checks(mp3: Path, edit: Edit, song_audio: np.ndarray | None = None) 
     )  # deferred: a sibling stage, and only needed when a file exists
 
     return file_check.check(
-        str(mp3), bpm=edit.bpm, intro_bars=edit.intro_bars, rate=edit.rate, source=song_audio,
+        str(mp3), bpm=edit.bpm, intro_bars=edit.intro_bars, rate=edit.rate, source=song_audio, source_at_s=edit.source_at_s,
         loudness_capped=edit.report.get("loudness", {}).get("capped", False),
     )
 
