@@ -724,6 +724,7 @@ or call unresolved candidates ready for rendering.
 | DJAI-652 | (28 Dec 2026) "yea", asked "Can I spend up to US$5 on RunPod, once, to split these 99 songs?" | Up to US$5 on RunPod, once, for splitting the 99 songs of DJAI-651 with our own splitter, in runs of at most US$1.50. Not for listening by the DJ, which is measured on the first songs and asked separately. |
 | DJAI-653 | (28 Dec 2026) "this folder also for intros": his second Dropbox folder of 95 songs | An 8-bar intro for each of the 95 songs of the second folder (set "L2"), the same way as DJAI-651, after it. Songs that are the same recording in both folders share one split and one intro. The spending for splitting them is asked separately; DJAI-652 covers the first folder only. |
 | DJAI-654 | (28 Dec 2026) "Let me see the results from liwa 1 first", when asked for US$5 to split the second folder | No spending on the second folder until he has heard intros of the first one. |
+| DJAI-655 | (28 Dec 2026) "The dj has to approve them. Dont reply on me", about the intros of the first folder | The DJ hears and approves every intro himself; the owner is not asked to judge them (as DJAI-536). Lifts the listening stop of DJAI-647 for these intros only. The US$1 limit of DJAI-641 still holds: the cost is measured on the first songs, then the rest is asked. |
 
 ## Required update workflow
 
