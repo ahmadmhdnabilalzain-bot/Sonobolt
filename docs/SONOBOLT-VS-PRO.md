@@ -21,7 +21,7 @@ Delay, reverb and filter families are in (`booth/fx_*.py`, through the booth's o
 then the rest from the top. New effects go in new modules (one file a family); each needs a small hook in `booth/engine.py`
 and `booth/score.py`, which the booth session owns (also `rehearse`, shots, nudge, ducking): agree before touching them.
 
-Every row below has one fate: **build** or **still short** (11, ours), **other session** (20, linked, not done twice), or **leave out** (16, proposed; the owner decides). In the order a DJ meets them in a set, the most used first in each.
+Every row below has one fate: **build** or **still short** (12, ours), **other session** (21, linked, not done twice), or **leave out** (14, proposed; the owner decides). In the order a DJ meets them in a set, the most used first in each.
 
 ### 1. Before the set: getting songs ready (15)
 
@@ -37,7 +37,7 @@ Every row below has one fate: **build** or **still short** (11, ours), **other s
 | Correcting the grid | worse | medium | other session: grid session |
 | Import other DJ libraries, playlists, cues | missing | low | leave out: a customer's agent starts from audio files, not from another program's library |
 | Tap tempo for grid | missing | low | leave out: a BPM is typed or measured; nobody taps |
-| Keep a song's own tempo changes (not flattened) | worse | low | leave out: the booth mixes on one grid by design |
+| Keep a song's own tempo changes (not flattened) | worse | low | build: built as a stretch kept at its own timing (booth.owntime); a whole song with a tempo map is not done |
 | Analysis lock (protect a corrected grid) | missing | low | other session: grid session |
 | Preset censor regions stored on a track / auto censor | worse | low | still short: stored, not applied by itself; no auto censor |
 | Editing tags, artwork, batch edit | worse | low | leave out: artwork is for eyes; a batch is a shell loop over notes set |
@@ -63,7 +63,7 @@ Every row below has one fate: **build** or **still short** (11, ours), **other s
 | Try a transition privately before it goes out (sandbox / preview mix) | worse | high | other session: booth session: rehearse; hearing it needs the audio model the owner has not allowed |
 | Each deck at its own tempo (sync off, free tempo) | missing | medium | other session: booth session (engine) |
 | Key lock on drums | worse | medium | other session: booth session (engine) |
-| Pitch bend / nudge (temporary push, CD-mode jog) | worse | medium | leave out: a push to correct sync; our grids are sample exact and nudge_ms shifts a play |
+| Pitch bend / nudge (temporary push, CD-mode jog) | worse | medium | other session: the booth session's "ride" bends the pitch as written; an offer until the owner has heard it |
 | mixer: microphone input, mic EQ and feedback reducer | missing | medium | leave out: there is no microphone |
 | Automatic mix of a playlist, unattended | worse | medium | leave out: the agent is the automatic mix; a second rule-made mixer would be worse than it |
 | WIDE tempo range (to stop, to double speed) | worse | low | leave out: past the present limit the stretch sounds broken |
@@ -123,7 +123,7 @@ Every row below has one fate: **build** or **still short** (11, ours), **other s
 | Key lock / master tempo (voice, bass, melody) | [MT] (p115, p150) | Pitch 'n Time DJ (expansions) | key_lock / master_tempo (verbs) | automatic over 2%. ctl:test_the_other_parts_stay_with_the_drums_when_key_or_tempo_moves; up:test_a_bass_note_keeps_its_pitch_when_stretched_or_moved_in_key | equal: pitch held on test tones (quality not compared by ear) |
 | Key lock on drums | MT covers the whole track (p150) | whole track (expansions) | whole track (verbs) | drums always run as a record: pitch moves with tempo (engine.py note) | worse: 6% tempo moves drum pitch one semitone; no switch |
 | Key lock off (vinyl pitch follows tempo) | MT off (p150) | not shown in what was read | key_lock off (verbs) | at 2% or less automatic (ctl:test_under_two_percent...); above that "key": 12*log2(speed). A/p: 1000 Hz -> 1060 Hz at 1.06x | equal: written by hand, limit ±3 semitones (12 with wide) |
-| Pitch bend / nudge (temporary push, CD-mode jog) | pitch bend buttons, jog (p115, p126) | not shown in what was read | Pitch Bend +/-, CD mode, nudge (Basic controls; verbs) | "nudge_ms" up to 100 ms on a whole play; combined: test_nudge_moves_the_whole_play_by_its_milliseconds_with_a_loop_and_a_brake | worse: a fixed offset for the play, no momentary push |
+| Pitch bend / nudge (temporary push, CD-mode jog) | pitch bend buttons, jog (p115, p126) | not shown in what was read | Pitch Bend +/-, CD mode, nudge (Basic controls; verbs) | "nudge_ms" up to 100 ms on a whole play, and "ride": ms later or earlier at chosen bars (booth session) | worse: the ride is an offer until the owner has heard it |
 | Manual beat alignment offset | jog / pitch bend (p115) | not shown in what was read | nudge ms (verbs) | fractional "from" or "at" places a deck any amount early or late. A/p hotcue2 | equal: exact static offset |
 | Beat sync (tempo and phase) | BEAT SYNC (p116, p162) | Sync (pricing page) | SYNC, play_sync (Basic controls; verbs) | every play is locked. base:test_a_song_at_another_tempo_lands_on_the_beats_of_the_mix | equal: within 12 ms on every tested beat |
 | BPM sync without phase | BPM SYNC type (p234) | Simple and Smart Sync (pricing page) | match_bpm (verbs) | synced deck plus fractional offset in "from". base sync test; A/p hotcue2 | equal |
@@ -140,7 +140,7 @@ Every row below has one fate: **build** or **still short** (11, ours), **other s
 | Type a BPM / widen or narrow grid spacing | BPM entry, ±1/3 ms (p135) | BPM edit in library (release notes) | BPM value, drag 2nd beat (BPM editor) | deck.fix has no BPM field. deck.make(beats=...) takes own beats; setting a BPM that way not tested | worse: no one-step BPM correction |
 | Tap tempo for grid | [TAP] (p135) | not shown in what was read | Tap (BPM editor) | agent cannot tap; only deck.make(beats=...) | missing: needed only when the tracker is wrong; typed BPM covers it |
 | Flexible / multi-anchor grid editing (by hand) | Dynamic mode; re-set grid from a position (p135-136, p152) | Flexible Beatgrid, Warp Markers (5.2.0 notes) | Fluid mode, add/move/delete anchors, add/delete beat (BPM editor) | one_tempo warps automatically; no anchor can be placed by hand | missing: a wrong automatic warp cannot be repaired |
-| Keep a song's own tempo changes (not flattened) | dynamic grid follows them (p230) | Flexible Beatgrid (release notes) | Fluid grid (BPM editor) | song is flattened; the mix "tempo" list must be written to restore them | worse: original rubato/tempo changes are not kept |
+| Keep a song's own tempo changes (not flattened) | dynamic grid follows them (p230) | Flexible Beatgrid (release notes) | Fluid grid (BPM editor) | song is flattened, but a stretch can be cut from the recording as played (owntime) and comes back onto the grid at a bar line; T: owntime::test_the_players_timing_survives_the_booth | worse: a chosen stretch keeps its timing (made clicks, within 2 ms); not a whole song with a tempo map |
 | Metronome / hear the grid | p135-136 | not shown in what was read | Metronome (BPM editor) | "shots": a kick on chosen bars over the song. up:test_a_shot_from_a_song_is_hit_on_each_bar_it_is_written_on | equal: audible click; agent itself cannot hear it (check.py measures grid) |
 | Grid edit undo / redo | p135 | not shown in what was read | UNDO (BPM editor) | the opposite fix puts it back. up:test_a_wrong_grid_is_put_right... | equal |
 | Analysis lock (protect a corrected grid) | p153 | not shown in what was read | not shown in what was read | deck.make rewrites song.json; no lock | missing: re-adding a song drops the grid fix |

@@ -8,7 +8,7 @@
         "id": "a1", "song": "02",
         "from": 17, "at": 1, "bars": 16,          # song bar 17 starts on mix bar 1 and plays for 16 mix bars
         "loop": 4,                                # optional: repeat the first 4 mix bars of it (0.25 = one beat)
-        "key": -1,                                # optional: semitones, -3 to 3 (drums keep their pitch)
+        "key": -1,                                # optional: semitones, -3 to 3, fractions too: 0.5 is a quarter tone (drums keep their pitch)
         "time": 1,                                # optional: mix bars per song bar: 1, 2 (song in half time) or 0.5
         "reverse": false,
         "echo_beats": 0.75,                       # optional: spacing of its echo, 0.0625 to 4 beats
