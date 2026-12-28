@@ -1,7 +1,7 @@
 // Follows the audio element's clock: the state of the mix (state.js) to the waveforms, the decks, the mixer and the list.
 import { stateAt } from './state.js';
 import { songList } from './list.js';
-import { lanes, strip } from './waves.js';
+import { lanes, rowStrip } from './waves.js';
 import { decks, mixer } from './panels.js';
 
 const $ = (id) => document.getElementById(id);
@@ -16,7 +16,7 @@ await document.fonts.ready;
 const wave = $('lanes');
 const showDecks = decks(data, $('left'), $('right'));
 const showMixer = mixer(data, $('mixer'));
-const library = songList(data, $('songs'), $('words'), $('search'), (no, w, h) => (data.songs[no] ? strip(data, no, w, h, false) : null));
+const library = songList(data, $('songs'), $('words'), $('search'), rowStrip);
 
 function draw() {
   const t = audio.currentTime, s = stateAt(data, t);

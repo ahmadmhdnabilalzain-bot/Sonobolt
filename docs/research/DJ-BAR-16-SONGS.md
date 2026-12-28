@@ -12,7 +12,7 @@ times hold to about a second, and where ears and measurement disagree neither is
 |---|---|
 | Changes of song, with the opening (18) | **14 yes** (tried, or put together from tried parts), **0 no**, **4 still unknown** or doubtful (0:42, 1:48, 2:27, 3:00) |
 | Scratch moments inside the songs (20 short passages) | time and length are measured; as heard, most are small touches between rap lines. The kind of stroke is **unknown** |
-| Kinds of move that are described (11) | **8 yes, 2 yes with a false alarm of our checks, 1 only partly** |
+| Kinds of move that are described (11) | **9 yes, 1 yes with a false alarm of our checks, 1 only partly** |
 
 "Can play" is not "can do". The DJ himself has written one of the eleven so far: the plain cut. His only scratches were of another kind
 and wrong. The trials below were written by us to see what the booth can do, on made-up songs.
@@ -77,7 +77,7 @@ four beats before it. The timing was written to match, so it shows that the boot
 | Plain cut on the 1 | several | | pass | yes, he has written it |
 | Short touch inside a song | 0.25 to 1 s | 1.2 s | pass | yes |
 | Long passage inside a song | about 4 s | 4.2 s | pass, with the voice out | yes |
-| Beat away under a voice, then back at once | 2, 5 and 6 s | 3, 8 and 10 beats at 99 BPM; low end 38 to 46 dB down, back within 3 dB in the first quarter second | plays right, but the bar checks fail it: a hole of 0.32 s (short and long) or a level jump of 7 dB (middle). A score cannot yet say that these are meant | now yes (new entry) |
+| Beat away under a voice, then back at once | 2, 5 and 6 s | 3, 8 and 10 beats at 99 BPM; low end 38 to 46 dB down, back within 3 dB in the first quarter second | plays right, but the bar checks fail it: a hole of 0.32 s (short and long) or a level jump of 7 dB (middle). Those trials did not declare the bars. Declared in `stops` (2 bars at most each), the DJ's own two passed every check | now yes (new entry) |
 | Scratch across the 1 | up to +1 beat | +0.5 beat | pass | no: the pool says to stop before the 1 |
 
 Also tried: five songs of 19 seconds each at one tempo (passes), and a jump from 99 to 129 BPM at a cut. The jump needs a new song that is itself
@@ -90,7 +90,7 @@ near 129: the booth moves a song by 16 % at most.
 3. **The exact start of a sound.** With the word list alone our first strokes came 7 to 18 ms late and failed; moved by the measured attack, they
    passed. This is his own third wish (a close look at a few bars).
 4. **Saying that a late landing is meant.** `meant` has no word for it, so the check of the bar refuses it.
-   The same is true of the beat taken away: the checks call it a hole or a level jump.
+   The beat taken away can be declared: `stops` over its bars, 2 bars at most each. Longer than that (the mix's 6 seconds) is not covered.
 5. **Three entries for the pool,** once the recording confirms them: a scratch as an opening, a scratch across the 1, a landing after a
    spin-back.
 
