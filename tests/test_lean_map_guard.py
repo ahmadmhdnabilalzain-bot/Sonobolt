@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
+from scipy.signal import butter, sosfiltfilt
 
 from djai.lean import map_guard
 from test_lean_one_tempo import RATE, song
@@ -35,10 +36,30 @@ def as_a_straight_line_would():
 @pytest.mark.parametrize("step, bars", [(as_a_slide_would, range(10, 14)), (as_a_straight_line_would, range(2, 10))])
 def test_the_followed_map_is_kept_where_a_step_leaves_what_is_played(step, bars):
     kept_map, kept = guard(BEATS, step())
-    assert kept and kept[0] == 4 * bars[0]
+    assert kept and 4 * bars[0] - 3 <= kept[0] <= 4 * bars[0]          # read from every beat, not only bar lines
     for bar in bars:
         assert np.abs(kept_map[4 * bar : 4 * bar + 4] - BEATS[4 * bar : 4 * bar + 4]).max() < 0.005
     assert np.all(np.diff(kept_map) > 0)
+
+
+def test_a_stretch_that_starts_between_bar_lines_is_kept_from_where_it_starts():
+    moved = BEATS.copy()
+    moved[41:55] += 0.25 * BEAT
+    kept_map, kept = guard(BEATS, moved)
+    assert kept and kept[0] <= 41
+    assert np.abs(kept_map[41:55] - BEATS[41:55]).max() < 0.005
+
+
+def test_a_section_the_tracker_sits_beside_is_moved_onto_the_hits():
+    moved = BEATS.copy()
+    moved[40:72] += 0.035          # eight bars laid 35 ms late: too little for the followed map to be kept instead
+    _, stems = song(DRUMS)
+    low = sosfiltfilt(butter(4, 800, "low", fs=RATE, output="sos"), stems["drums"], axis=0).astype(np.float32)
+    both = {**stems, "bass": low}          # a second witness hears the same hits, without the hats
+    out = map_guard.centre_sections(both, RATE, moved, BEAT)
+    assert np.abs(out[44:68] - BEATS[44:68]).max() < 0.010
+    assert np.abs(out[:32] - BEATS[:32]).max() < 0.005
+    assert np.abs(map_guard.centre_sections(both, RATE, BEATS, BEAT) - BEATS).max() < 0.001
 
 
 def test_a_step_that_puts_bars_right_is_left_alone():
