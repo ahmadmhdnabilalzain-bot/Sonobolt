@@ -6,7 +6,8 @@
     python -m djai.lean.booth.soundbox put BOX SONGS_DIR NAME SOUND ...   # a bank folder of them, through ``bank``
 
 The licence and where it was read: docs/SOUND-SOURCES-20261228.md. Nobody has listened to any of them: "soft",
-"medium" and "hard" are the maker's own strength layers.
+"medium" and "hard" are the maker's own strength layers; "dum" and "tek" were told apart by measure (where the weight
+lies), the maker numbers them.
 """
 from __future__ import annotations
 
@@ -33,6 +34,8 @@ BOX: tuple[tuple[str, str, str], ...] = (      # name, file in VCSL, what it is
     ("snare_soft", _SNARE + "Snare2_HitSN_v3_rr1_Mid.wav", "A soft snare drum hit."),
     ("snare_medium", _SNARE + "Snare2_HitSN_v6_rr1_Mid.wav", "A medium snare drum hit."),
     ("snare_hard", _SNARE + "Snare2_HitSN_v9_rr1_Mid.wav", "A firm snare drum hit."),
+    ("rim", _SKIN + "Snare Drum, Modern 2/Snare3M_Xstick_v2_rr1_Mid.wav",
+     "A cross-stick click on the snare's rim (one strength only)."),
     ("hat_closed_soft", _HAT + "HiHat_HitC_v1_rr1_Mid.wav", "A soft closed hi-hat."),
     ("hat_closed_medium", _HAT + "HiHat_HitC_v2_rr1_Mid.wav", "A medium closed hi-hat."),
     ("hat_closed_hard", _HAT + "HiHat_HitC_v4_rr1_Mid.wav", "A firm closed hi-hat."),
@@ -48,6 +51,10 @@ BOX: tuple[tuple[str, str, str], ...] = (      # name, file in VCSL, what it is
     ("conga_hard", _SKIN + "Conga/Conga_HitN_v3_rr1_Sum.wav", "A firm conga stroke."),
     ("bongo_soft", _SKIN + "Bongos/BongoH_Hit1_v1_rr1_Mid.wav", "A soft stroke on the high bongo."),
     ("bongo_hard", _SKIN + "Bongos/BongoH_Hit1_v3_rr1_Mid.wav", "A firm stroke on the high bongo."),
+    ("dum_soft", _SKIN + "Darbuka/Darbuka_1_hit_vl1_rr1.wav", "A soft low darbuka stroke (dum)."),
+    ("dum_hard", _SKIN + "Darbuka/Darbuka_1_hit_vl2_rr1.wav", "A firm low darbuka stroke (dum)."),
+    ("tek_soft", _SKIN + "Darbuka/Darbuka_2_hit_vl1_rr1.wav", "A soft high darbuka stroke (tek)."),
+    ("tek_hard", _SKIN + "Darbuka/Darbuka_2_hit_vl2_rr1.wav", "A firm high darbuka stroke (tek)."),
 )
 SOURCE = "vcsl"           # the one source: its maker states CC0 on its own page (docs/SOUND-SOURCES-20261228.md)
 
