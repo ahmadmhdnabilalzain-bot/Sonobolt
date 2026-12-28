@@ -164,8 +164,9 @@ and a play is on one line only.
 Each scratch is also checked on its own: it is a named "pattern" (not hand-written moves), its first sound and its cut are on
 the grid, "cue_bar" sits on the sound's start, the song it is from is in tune with the song under it, the music under it does
 not jump or drop, the scratch is neither buried nor far over it ("level"), and a new song that comes in has its drums. A
-stroke that starts with the record at rest (baby, drag, tear, flare_1, orbit, crab, twiddle) first sounds 16 to 39 ms after
-its "at": write "at" that much earlier; the check names the number.
+pattern is heard on the beat you write: the booth runs the record ahead of the fader where a stroke starts from rest
+("raw": true in its spec leaves it as a hand starting on the beat would, 15 to 40 ms late). "spin_back" plays what lies
+before its cue.
 
 ``tones``: a held note of your own, as long as you write it: "note" ("A2", "F#3"), "at" the mix bar it starts, "beats",
 "cents" to bend it, "level", "fade_beats" how softly it comes and goes (1 when left out). It stands at the mix's tuning. The

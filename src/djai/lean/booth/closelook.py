@@ -12,9 +12,8 @@ of a beat or two. Read from the audio where it can be.
   buried nor far over that music. ``meant`` beat_away or level_jump excuse it.
 * ``scratch_change``   where another song comes in at its end, that song's drums are there on the first beat.
 
-Measured on 21 pattern names (28 December 2026, a made-up word): those that start with the record at rest (baby, drag,
-tear, flare_1, orbit, crab, twiddle and the phrases on them) first sound 16 to 39 ms after their beat, which the turntable's
-own checks do not show; ``scratch_start`` says so and names the "at" that puts them on it. spin_back reads unsteadily.
+The turntable runs a pattern's record ahead of its fader so that each stroke is heard on its beat (``"raw": true`` leaves it
+late, and ``scratch_start`` then says so and names the "at" that would mend it).
 
 Limits: the grid is the mix's (songs are remade onto it), moved by the playing deck's nudge; a ride is not followed. The
 thresholds are choices tried on made-up sounds with planted faults; none was set on real records and nobody has listened.
@@ -66,6 +65,11 @@ def _under(score: dict, at: float) -> dict | None:
 
 def _sample(item: dict, song, rate: int, bar: int) -> dict:
     cue = int(round(song.at(float(item["cue_bar"]))))
+    if item["spec"].get("pattern") == "spin_back":       # thrown backwards: it plays what lies BEFORE the cue
+        before = song.read(item["part"], cue - int(0.1 * rate), cue).mean(axis=1)
+        return _check("scratch_sample", _db(before) > SOUNDS_DB,
+                      "The throw plays back what lies before the cue." if _db(before) > SOUNDS_DB else
+                      "A spin back plays what lies before the cue, and that is silent: cue where the sound has just been.", bar)
     cue += engine._attack(song.read(item["part"], cue, cue + int(0.15 * rate)), rate)
     after = song.read(item["part"], cue, cue + int(0.15 * rate)).mean(axis=1)
     peak = float(np.abs(after).max(initial=0.0))

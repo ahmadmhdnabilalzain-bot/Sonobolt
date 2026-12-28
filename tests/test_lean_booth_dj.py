@@ -139,7 +139,7 @@ def test_he_is_told_every_scratch_by_name_and_what_the_workshop_makes():
     text = dj.system()
     from djai.lean import scratch
 
-    assert len(scratch.TECHNIQUES) == 15 and len(scratch.PHRASES) == 6
+    assert len(scratch.TECHNIQUES) == 16 and len(scratch.PHRASES) == 6
     assert all(f"{name} (" in text for name in (*scratch.TECHNIQUES, *scratch.PHRASES))
     assert all(word in text for word in ('"make"', "maqsum", "horn", '"grid"'))
 
