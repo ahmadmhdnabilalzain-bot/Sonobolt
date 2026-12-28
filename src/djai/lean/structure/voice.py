@@ -1,8 +1,10 @@
 """The voice part of a recording, for when no stems exist yet (DJAI-569).
 
-HDemucs (torchaudio's ``HDEMUCS_HIGH_MUSDB_PLUS`` weights, MIT code, trained on MUSDB-HQ and more) as one ONNX graph,
-pinned by commit and SHA-256. It runs at about four times real time on a CPU. The product's own separator is better
-and much slower; where a song folder already holds its vocals, those are used and this module is not.
+**For testing only, never for a customer's song.** HDemucs (torchaudio's ``HDEMUCS_HIGH_MUSDB_PLUS``) as one ONNX
+graph, pinned by commit and SHA-256. The code is MIT; the weights are not: their author states they are "provided only
+for scientific purposes" (``third_party/hdemucs-musdb/NOTICE.md``), whatever the ONNX repository's card says. The
+examiner's command (``answer``) uses it because it is fast, about four times real time on a CPU. The engine's path
+(``folder``) reads the vocals its own separator wrote and never comes here.
 """
 from __future__ import annotations
 

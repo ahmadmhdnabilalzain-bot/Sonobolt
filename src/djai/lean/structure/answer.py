@@ -9,7 +9,8 @@
      "sections": [{"label": "intro|verse|chorus|break|outro|other", "start_s", "end_s", "sure": bool}],
      "words": [{"start_s", "text", "sure": bool}]}
 
-Runs on the CPU with nothing sent anywhere. It separates the voice itself. ``A.json`` holds lyric text.
+Runs on the CPU with nothing sent anywhere. It separates the voice itself, with weights that are for testing only
+(``voice``): this command measures, it is not a way to prepare a customer's song. ``A.json`` holds lyric text.
 """
 from __future__ import annotations
 

@@ -23,7 +23,7 @@ were chosen on 14 songs of which 4 were exam songs. No held-half figure was ever
 ## The first 14 songs, 27 Dec 2026
 
 JamendoLyrics, tune half, the first 14 songs with a voice part (10 English, 4 French). Voice part: HDemucs
-(torchaudio's weights, ONNX), not the product's separator. Tool: `tools/lyrics/align_bench.py`.
+(torchaudio's weights, ONNX, scientific use only), not the product's separator. Tool: `tools/lyrics/align_bench.py`.
 Models: Omnilingual CTC 300M int8 (places the lines) and the language's wav2vec2-large-xlsr-53
 (`jonatasgrosman`, Apache-2.0; confirms). Cut and repeat are made by cutting the models' output, not the audio.
 
@@ -60,3 +60,10 @@ Chosen on tune; 13 of 14 right texts pass, no wrong one.
 
 Not measured. The one end-to-end check used an exam song and is withdrawn. There is no annotated truth for part
 names in this set; the proof set has to judge them.
+
+## Why lines are missed (34 tune songs, 1355 lines, 135 missed)
+
+Where they went: 66 placed somewhere else, 50 not placed, 19 placed 0.5 to 1.5 s off. A visible cause, first one that
+applies: held or drawn-out singing 18, two lines sung at once 12, very short line 11, voice part nearly silent 4,
+fast rap 3; **87 show no reason from the text or the level: the two models do not hear them**. Three songs hold 45 %
+of all misses. Miss rates by tag: held 24 %, two at once 29 %, short 35 %, against 10 % overall.
