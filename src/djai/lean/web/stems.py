@@ -14,7 +14,7 @@ import os
 from pathlib import Path
 from typing import Callable
 
-from .. import ModelError
+from .. import splitter
 from . import mvsep
 
 Log = Callable[[str], None]
@@ -46,24 +46,16 @@ def _mvsep(source: Path, track_dir: Path, duration_s: float, *, log: Log, progre
 def local(source: Path, track_dir: Path, duration_s: float, *, log: Log, progress: Progress) -> dict:
     """The default: stems_local. The weights' licence risk is the owner's (third_party/bs-roformer/NOTICE.md).
     ``DJAI_STEMS_BACKEND=htdemucs`` goes back to Demucs."""
-    from djai.lean import stems_local      # deferred: the web layer must not load the audio stack at import
-    import soundfile as sf      # deferred: same reason
-    folder = track_dir / "stems" / "htdemucs" / "local"
-    if not all((folder / f"{k}.wav").exists() for k in ("drums", "bass", "other", "vocals")):
-        log("Local stem separation")
-        r = stems_local.separate(source, folder, log=log, progress=progress)
-        try:
-            melody, rate = sf.read(str(r["melody"]), dtype="float32", always_2d=True)
-            bass = sf.read(str(r["bass"]), dtype="float32", always_2d=True)[0]
-            tmp, other = folder / ".other.tmp.wav", melody - bass     # the check above trusts any other.wav it finds
-            sf.write(str(tmp), other, rate, subtype="FLOAT")
-            if sf.info(str(tmp)).frames != len(other):
-                raise OSError("other.wav came out short")
-            os.replace(tmp, folder / "other.wav")
-        except Exception as exc:       # the song was read long ago: not its fault
-            raise ModelError(f"could not write other.wav ({type(exc).__name__}: {exc})") from exc
+    splitter.local(source, track_dir / "stems", log=log, progress=progress)
     progress(1.0)
     return {"stems": "local", "mvsep_dir": None}
+
+
+def aiode(source: Path, track_dir: Path, duration_s: float, *, log: Log, progress: Progress) -> dict:
+    """Aiode's paid separator (``stems_aiode``): a customer's song goes only once the legal texts name it."""
+    splitter.aiode(source, track_dir / "stems", log=log, progress=progress, customer=True)
+    progress(1.0)
+    return {"stems": "aiode", "mvsep_dir": None}
 
 
 def seconds_needed(audio_s: float, falling_back: bool = False) -> float | None:
@@ -76,12 +68,15 @@ def seconds_needed(audio_s: float, falling_back: bool = False) -> float | None:
     return None
 
 
-BACKENDS = {"htdemucs": htdemucs, "mvsep": _mvsep, "local": local}
+BACKENDS = {"htdemucs": htdemucs, "mvsep": _mvsep, "local": local, "aiode": aiode}
 
 
 def backend():
     """The configured function; an unknown name raises, so a bad setting stops the server at start."""
-    name = os.environ.get("DJAI_STEMS_BACKEND", "").strip().lower() or ("mvsep" if mvsep.api_key() else "local")
+    name = splitter.chosen("mvsep" if mvsep.api_key() else "local")
     if name not in BACKENDS:
         raise ValueError(f"DJAI_STEMS_BACKEND={name!r} is not one of {sorted(BACKENDS)}")
+    if name == "aiode" and not splitter.aiode_in_legal_texts():
+        raise ValueError(f"DJAI_STEMS_BACKEND=aiode needs {splitter.AIODE_LEGAL_ENV}=1: customers' songs are not sent "
+                         "there until the legal texts name the service")
     return BACKENDS[name]

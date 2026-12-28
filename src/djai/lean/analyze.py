@@ -2,14 +2,12 @@
 from __future__ import annotations
 
 import json
-import subprocess
-import sys
 from pathlib import Path
 
 import numpy as np
 from scipy.signal import correlate
 
-from . import SAMPLE_RATE, structure, upgrade
+from . import SAMPLE_RATE, splitter, structure, upgrade
 from .analysis import source_quality, spectrum, tempo_level
 from .analysis.preflight import preflight
 from .audio_io import load, save_wav, write_json
@@ -78,8 +76,7 @@ def separate(path: Path, work: Path) -> dict[str, Path]:
     out = work / "stems"
     found = {s: next(iter(out.glob(f"htdemucs/*/{s}.wav")), None) for s in STEMS}
     if not all(found.values()):
-        subprocess.run([sys.executable, "-m", "demucs", "-n", "htdemucs", "-j", "2",
-                        "-o", str(out), str(path)], check=True)
+        splitter.split(splitter.command_line_name(), path, out)
         found = {s: next(iter(out.glob(f"htdemucs/*/{s}.wav"))) for s in STEMS}
     return found
 
@@ -171,6 +168,8 @@ def stem_model_name(paths: dict[str, Path]) -> str:
     """What made the stems ``separate`` found: ``web.stems.local`` leaves them in the HTDemucs layout."""
     if Path(paths["drums"]).parent.name == "local":
         return "local: SYH Mel-Band vocals, BS-Roformer 4-stem drums on the mix minus them, Mega53 bass"
+    if Path(paths["drums"]).parent.name == "aiode":
+        return "Aiode Stem Separator (vocals, drums, bass, residual)"
     return "htdemucs"
 
 
