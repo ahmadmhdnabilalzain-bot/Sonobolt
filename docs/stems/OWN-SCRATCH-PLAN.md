@@ -88,3 +88,4 @@ half), no effects. Mean SDR on **those same clips** (memorising, not quality on 
 | mix given as every stem | -1.8 | -5.7 | -2.9 | -5.0 |
 | 100 | 6.6 | 9.2 | 7.6 | 9.4 |
 | 250 | 15.2 | 19.1 | 17.1 | 19.3 |
+| 300 (23.6 min) | 16.8 | 20.9 | 18.1 | 20.9 |
