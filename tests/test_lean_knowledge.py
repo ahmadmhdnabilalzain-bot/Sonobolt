@@ -274,7 +274,7 @@ def test_what_the_first_mixes_allow_is_said_once_and_only_beside_craft_about_joi
     assert not any(e.limit.startswith("Only where the regular transition cannot be played") for e in kn.pool())
 
 
-def test_what_is_expected_is_read_first_and_the_stricter_limit_wins():
+def test_what_is_expected_is_read_first_and_no_scratch_has_a_length_limit():
     from djai.lean.booth import dj
 
     for competition in (True, False):
@@ -282,6 +282,7 @@ def test_what_is_expected_is_read_first_and_the_stricter_limit_wins():
         assert text.startswith("WHAT IS EXPECTED OF YOU") and text.index("[expected.") < text.index("WHAT THE PROFESSION KNOWS")
         assert all(text.count(f"[{e.id}] (") == 1 for e in kn.pool())
     known = {e.id: e for e in kn.pool()}
-    assert "1.5 to 2 seconds" in known["expected.reference-scratch-place"].unless
-    assert "that is no permission" in known["scratching.into-the-transition"].limit
+    pool = " ".join(" ".join((e.unless, e.do, e.limit)) for e in kn.pool() if e.topic in ("expected", "scratching"))
+    assert not re.search(r"1\.5 to 2 seconds|up to 3\.7", pool)                       # no limit on a scratch's length (28 December 2026)
+    assert "2 seconds or 20" in known["scratching.short-build-into-the-one"].because
     assert all("listened" in e.own or "by ear" in e.own for e in kn.pool() if e.topic == "expected" and e.basis == "measured")
