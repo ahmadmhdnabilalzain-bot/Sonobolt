@@ -374,7 +374,9 @@ def _thrown(score: dict, songs: dict, first: int, last: int, tempo, zero: int, c
         skip = zero - booth_score.frame(tempo, begin)
         receipt = done.receipts[0] if done.receipts else {}
         if kind == "scratch" and receipt and not receipt.get("refused"):
-            receipt = {**receipt, "measured": [*receipt.get("measured", []), *closelook.look(score, songs, k, cache=cache)]}
+            close = closelook.look(score, songs, k, cache=cache)
+            receipt = {**receipt, "measured": [*receipt.get("measured", []), *close], "differs": [
+                *receipt.get("differs", []), *(c["why"] for c in close if c["name"] == "scratch_pattern" and c["advisory"])]}
         low = kind == "tone" and booth_score.TONE_NOTES[0] <= soundshot.midi(item["note"]) < BASS_UNDER_NOTE
         out.append({"name": f"{kind} {k + 1}", "at": places[hits[0]], "song": item.get("song", item.get("note")),
                     "part": item.get("part", "beat" if low else "music"),
@@ -453,7 +455,7 @@ def rehearse(score: dict, songs_dir: str | Path, from_bar: int, to_bar: int, *, 
     if refused:
         return {"refused": refused, "text": "NOT PLAYED: " + "; ".join(refused)}
     score = crossfader.expand(score)                 # before anything reads it: a crossfader line is the plays' levels
-    written, score = score, tuning.apply(score, songs)                           # as played: every song at one tuning
+    written, score = score, tuning.apply(booth_score.own_tempo(score), songs)                           # as played: every song at one tuning
     first, last = int(from_bar), int(to_bar)
     rate = next(iter(songs.values())).rate
     lo_bar, hi_bar = max(first - 1, 1), min(last + 1, int(score["bars"]) + 1)          # a bar around, to judge the inside

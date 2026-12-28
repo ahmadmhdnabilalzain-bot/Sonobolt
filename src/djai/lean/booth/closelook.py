@@ -3,7 +3,8 @@ of a beat or two. Read from the audio where it can be.
 
 ``look(score, songs, k)`` judges scratch ``k`` (counted from 0) of a score as it is played:
 
-* ``scratch_pattern``  it is one of the documented patterns (``"pattern"`` in its spec), not hand-written record moves.
+* ``scratch_pattern``  says which documented strokes a hand-written scratch is made of and which match none. It fails nothing:
+  strokes that differ, at any length, are what is wanted, and a scratch is judged by its sound (DJAI-286, 287, 639).
 * ``scratch_start``    its first sound is on the grid of the playing song: a sixteenth or a triplet, within ``GRID_MS``.
 * ``scratch_end``      where the fader cuts it off, that is on the grid too. A sound that dies away by itself is not judged.
 * ``scratch_sample``   the cue sits on the sound's start: not inside a sound that is running, and not on silence.
@@ -12,9 +13,8 @@ of a beat or two. Read from the audio where it can be.
   buried nor far over that music. ``meant`` beat_away or level_jump excuse it.
 * ``scratch_change``   where another song comes in at its end, that song's drums are there on the first beat.
 
-Measured on 21 pattern names (28 December 2026, a made-up word): those that start with the record at rest (baby, drag,
-tear, flare_1, orbit, crab, twiddle and the phrases on them) first sound 16 to 39 ms after their beat, which the turntable's
-own checks do not show; ``scratch_start`` says so and names the "at" that puts them on it. spin_back reads unsteadily.
+The turntable runs a pattern's record ahead of its fader so that each stroke is heard on its beat (``"raw": true`` leaves it
+late, and ``scratch_start`` then says so and names the "at" that would mend it).
 
 Limits: the grid is the mix's (songs are remade onto it), moved by the playing deck's nudge; a ride is not followed. The
 thresholds are choices tried on made-up sounds with planted faults; none was set on real records and nobody has listened.
@@ -66,6 +66,11 @@ def _under(score: dict, at: float) -> dict | None:
 
 def _sample(item: dict, song, rate: int, bar: int) -> dict:
     cue = int(round(song.at(float(item["cue_bar"]))))
+    if item["spec"].get("pattern") == "spin_back":       # thrown backwards: it plays what lies BEFORE the cue
+        before = song.read(item["part"], cue - int(0.1 * rate), cue).mean(axis=1)
+        return _check("scratch_sample", _db(before) > SOUNDS_DB,
+                      "The throw plays back what lies before the cue." if _db(before) > SOUNDS_DB else
+                      "A spin back plays what lies before the cue, and that is silent: cue where the sound has just been.", bar)
     cue += engine._attack(song.read(item["part"], cue, cue + int(0.15 * rate)), rate)
     after = song.read(item["part"], cue, cue + int(0.15 * rate)).mean(axis=1)
     peak = float(np.abs(after).max(initial=0.0))
@@ -93,12 +98,48 @@ def _tune(score: dict, songs: dict, item: dict, under: dict | None, bar: int) ->
 
 
 def _ends_on_a_fader(spec: dict) -> bool:
-    """False for a pattern whose strokes start and end with the record at rest: it has no cut to be on the grid."""
+    """False where the record comes to rest by itself: such an end is no cut to be on the grid. Hand-written: the fader must
+    shut while a move still runs; a pattern: its last stroke is one that runs on under the fader."""
     name = spec.get("pattern")
     if name is None:
-        return True
+        close = max((float(pair[1]) for pair in spec.get("fader") or []), default=None)
+        return close is not None and any(float(m["at"]) + 0.02 < close < float(m["at"]) + float(m["beats"]) - 0.03
+                                         for m in spec.get("moves") or [])
     parts = S.PHRASES.get(name)
     return S.TECHNIQUES[parts[-1].technique if parts else name].lead
+
+
+STEPS_NEAR, SPEED_NEAR = 0.3, 0.4    # a hand stroke is "like" a documented one within this share of its length and speed
+
+
+def _known_strokes() -> list[tuple[str, float, float]]:
+    """``(technique, sixteenths, speed against nominal, + forward)`` of every documented stroke."""
+    out = []
+    for name, t in S.TECHNIQUES.items():
+        here = 0.0
+        for s in t.strokes:
+            speed = -here / s.steps if s.speed is None else s.speed
+            here += speed * s.steps
+            out.append((name, float(s.steps), float(speed)))
+    return out
+
+
+def _strokes(spec: dict, bpm: float) -> str:
+    """"move 1 like a baby's forward; ...; like none: 3" for hand-written moves."""
+    known, like, none = _known_strokes(), [], []
+    for i, m in enumerate(spec.get("moves") or [], 1):
+        steps = float(m["beats"]) * 4
+        speed = (float(m["to_ms"]) - float(m["from_ms"])) / 1000 / (float(m["beats"]) * 60.0 / bpm)
+        near = [(abs(steps / k - 1) + abs(abs(speed) / abs(v) - 1), name) for name, k, v in known
+                if v and speed * v > 0 and abs(steps / k - 1) <= STEPS_NEAR and abs(abs(speed) / abs(v) - 1) <= SPEED_NEAR]
+        if near:
+            like.append(f"{i} {'forward' if speed > 0 else 'back'} like {min(near)[1]}")
+        elif not speed:
+            like.append(f"{i} a stop, as in tear")
+        else:
+            none.append(str(i))
+    return ("Hand-written strokes: " + (", ".join(like) if like else "none known")
+            + (f"; like no documented stroke: {', '.join(none)}" if none else "") + ".")
 
 
 def look(score: dict, songs: dict, k: int, *, cache: Path | None = None) -> list[dict]:
@@ -112,9 +153,10 @@ def look(score: dict, songs: dict, k: int, *, cache: Path | None = None) -> list
     end = at + beats / BEATS
     first, last = max(int(at) - 1, 1), min(int(np.ceil(end)) + 2, int(score["bars"]) + 1)
     zero = sc.frame(tempo, first)
-    out = [_check("scratch_pattern", "pattern" in item["spec"],
-                  f"The pattern {item['spec'].get('pattern')}." if "pattern" in item["spec"] else
-                  'Record moves written by hand: use a documented pattern ("pattern": its name).', bar),
+    named = "pattern" in item["spec"]
+    bpm = 60.0 * tempo.rate / max(sc.frame(tempo, at + 1 / BEATS) - sc.frame(tempo, at), 1)
+    out = [_check("scratch_pattern", True, f"The pattern {item['spec']['pattern']}." if named else _strokes(item["spec"], bpm),
+                  bar, advisory=not named),
            _sample(item, songs[item["song"]], rate, bar), _tune(score, songs, item, _under(score, at), bar)]
 
     solo = {**score, "plays": [], "effects": [], "shots": [], "master": {}, "meant": [], "stops": [], "scratches": [item]}

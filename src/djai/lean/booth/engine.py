@@ -580,6 +580,7 @@ def render(score: dict, songs: dict[str, DeckSong], first: float = 1, last: floa
         raise ValueError("; ".join(refused))
     if cache:
         cache.mkdir(parents=True, exist_ok=True)
+    score = sc.own_tempo(score)
     score = tuning.apply(score, songs)             # before anything is read off it: every song at the mix's one tuning
     tempo = sc.tempo_map(score, rate)
     last = float(score["bars"]) + 1 if last is None else float(last)

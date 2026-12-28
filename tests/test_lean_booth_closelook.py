@@ -66,7 +66,6 @@ def _moves(end_beat: float) -> dict:
 
 # name of the fault, the score with it planted, what must catch it
 PLANTED = [
-    ("hand-written moves, no pattern", _score(spec=_moves(3)), "scratch_pattern"),
     ("starts 60 ms late", _score(at=5.03), "scratch_start"),
     ("cut off between the lines", _score(spec=_moves(1.8)), "scratch_end"),
     ("cue inside the word", _score(cue_bar=3.1), "scratch_sample"),
@@ -82,8 +81,8 @@ PLANTED = [
 ]
 for planted, db in (("the scratch 14 dB up", 14), ("the scratch buried 30 dB down", -30)):
     next(p for p in PLANTED if p[0] == planted)[1]["scratches"][0]["level"] = db
-CLEAN = [_score(), _score(spec={"beats": 4, "pattern": "chirp_out"}), _score(spec={"beats": 2, "pattern": "baby"}, at=4.992),
-         _score(spec={"beats": 2, "pattern": "baby"}, at=5.492), _score(spec={"beats": 1, "pattern": "stab"}, at=6.75),
+CLEAN = [_score(), _score(spec={"beats": 4, "pattern": "chirp_out"}), _score(spec={"beats": 2, "pattern": "baby"}, at=5.0),
+         _score(spec={"beats": 2, "pattern": "baby"}, at=5.5), _score(spec={"beats": 1, "pattern": "stab"}, at=6.75),
          _score(spec={"beats": 4, "pattern": "transform_out"}, at=7), _score(cue_bar=4.0, at=3),
          _score(deck={"song": "03"}),                                              # 35 cents, retuned by the booth
          _score(deck={"bars": 4.5}, more=[{"id": "b", "song": "02", "from": 1, "at": 5.5, "bars": 6}])]
@@ -95,11 +94,40 @@ def test_each_planted_fault_is_caught(name, score, caught):
     assert caught in failed, (name, _found(score))
 
 
-def test_a_stroke_that_starts_at_rest_is_late_and_the_fix_it_names_works():
-    late = _found(_score(spec={"beats": 2, "pattern": "baby"}))["scratch_start"]
-    assert not late["passed"] and 12 < late["value"] < 20 and 'write "at": 4.99' in late["why"], late
+def test_a_stroke_left_late_is_flagged_and_the_fix_it_names_works():
+    late = _found(_score(spec={"beats": 2, "pattern": "baby", "raw": True}))["scratch_start"]
+    assert not late["passed"] and 12 < late["value"] < 22 and 'write "at": 4.99' in late["why"], late
     at = float(late["why"].split('"at": ')[1].rstrip("."))
-    assert _found(_score(spec={"beats": 2, "pattern": "baby"}, at=at))["scratch_start"]["passed"]
+    assert _found(_score(spec={"beats": 2, "pattern": "baby", "raw": True}, at=at))["scratch_start"]["passed"]
+    assert _found(_score(spec={"beats": 2, "pattern": "baby"}))["scratch_start"]["passed"]        # not raw: on the beat
+
+
+def test_a_spin_back_is_read_from_what_lies_before_its_cue():
+    assert _found(_score(spec={"beats": 2, "pattern": "spin_back"}, cue_bar=3.3))["scratch_sample"]["passed"]
+    silent = _found(_score(spec={"beats": 2, "pattern": "spin_back"}, cue_bar=3.0))["scratch_sample"]
+    assert not silent["passed"] and "before the cue" in silent["why"]
+
+
+def test_a_hand_written_scratch_of_varied_known_strokes_passes_and_is_told_what_it_is_made_of():
+    moves = [{"at": 1, "beats": 0.5, "from_ms": 0, "to_ms": 240, "shape": "hand"},
+             {"at": 1.5, "beats": 0.45, "from_ms": 240, "to_ms": 30, "shape": "hand"},
+             {"at": 2, "beats": 0.55, "from_ms": 30, "to_ms": 300, "shape": "hand"},
+             {"at": 2.6, "beats": 0.4, "from_ms": 300, "to_ms": 330, "shape": "motor"}]                 # no documented stroke
+    score = _score(spec={"beats": 2, "moves": moves, "fader": [[1, 3]]})
+    found = _found(score)
+    said = found["scratch_pattern"]
+    assert said["advisory"] and "1 forward like" in said["why"] and "like no documented stroke: 4" in said["why"], said
+    assert _failed(score) == set(), found
+
+
+@pytest.mark.parametrize("name, score, caught", [
+    ("hand-written, cut 31 ms after the line", _score(spec=_moves(2 + 0.031 / 0.5)), "scratch_end"),
+    ("hand-written, cut 28 ms before it", _score(spec=_moves(2 - 0.028 / 0.5)), "scratch_end"),
+    ("hand-written, cue inside the word", _score(spec=_moves(3), cue_bar=3.1), "scratch_sample"),
+    ("hand-written, first sound 12 ms late", _score(spec=_moves(3), at=5.006), "scratch_start"),
+])
+def test_a_hand_written_scratch_still_fails_on_its_real_faults(name, score, caught):
+    assert caught in _failed(score) and "scratch_pattern" not in _failed(score), (name, _found(score))
 
 
 def test_clean_scratches_raise_no_alarm():
