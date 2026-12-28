@@ -36,7 +36,6 @@ def test_two_songs_that_fit_allow_all_four_kinds():
 @pytest.mark.parametrize("other, why, still", [
     ({"bpm": 111.0}, "tempos too far apart", ("word_change",)),
     ({"metre": "6/8 or triplets"}, "another metre", ("word_change",)),
-    ({"strong": {("kick", 3), ("kick", 6), ("snare", 11)}}, "rhythms do not belong together", ("vocal_loop", "word_change")),
     ({"camelot": "5A"}, "keys rub", ("vocal_loop", "word_change")), ({"points": {"in": [], "out": [49]}}, "no bars to open with", ("word_change",))])
 def test_a_blend_is_refused_for_each_thing_that_forbids_it(other, why, still):
     found = kinds.pair(_song(), _song("02", **other))
@@ -158,3 +157,10 @@ def test_the_notes_of_a_song_are_read_once(decks, monkeypatch, tmp_path):  # noq
     first = kinds._notes_of(tmp_path / "01", song)
     monkeypatch.setattr(kinds.pairs, "notes", lambda song: pytest.fail("read again"))
     assert all(np.array_equal(first[k], v) for k, v in kinds._notes_of(tmp_path / "01", song).items())
+
+
+def test_a_rhythm_reading_alone_refuses_nothing_but_the_way_across_minds_it():
+    other = _song("02", strong={("kick", 3), ("kick", 6), ("snare", 11)})
+    found = kinds.pair(_song(), other)["blend"]
+    assert not found["no"] and found["doubt"] == [kinds.RHYTHM]
+    assert kinds.across(_song(), other)["gaps"] == ["rhythm"]

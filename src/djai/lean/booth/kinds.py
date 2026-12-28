@@ -10,10 +10,10 @@ wrong is left out of everything (``--leave-out``): it is repaired first. A grid 
 
 For every ordered pair, one song into the next, each kind comes out possible, possible with a doubt, or refused, with the reasons:
 
-* ``blend``: tempos at most ``BLEND_BPM`` apart (DJAI-304; half and double count, the two meet half way), the same metre, kicks and snares that
-  share their strong places, notes that go together within a ``key`` move of one semitone, and an opening of the next song: eight bars with
+* ``blend``: tempos at most ``BLEND_BPM`` apart (DJAI-304; half and double count, the two meet half way), the same metre, notes that go together within a ``key`` move of one semitone, and an opening of the next song: eight bars with
   drums and hardly any voice in its first half, or four such bars anywhere, from which an intro is built (a doubt until it is). The old
   song may sing: the regular transition runs the intro under its chorus (DJAI-521);
+  Kicks and snares that do not share their strong places are a doubt only: that reading errs on real drums, and no pair was judged by ear;
 * ``scratched_change``: a blend, and a clean word, snare or stab in the next song;
 * ``vocal_loop``: grid, tempo and metre as for a blend; a line of the leaving voice that fills one or two bars and has air on both sides; an
   intro to run it over; its held notes clash on no more than ``pairs.CLASH_MOST``;
@@ -46,6 +46,7 @@ AIR_S = 0.12            # silence a phrase needs before and after it to be loope
 MOVES = (0, 1, -1)      # semitones on the next song
 BLEND_BPM = 10.0        # DJAI-304
 BUILD = 4               # bars without voice from which an intro can be built (way 6A)
+RHYTHM = "rhythms may not belong together"
 SCRATCHED = ("word", "snare", "stab")
 FAR = 0.30              # beyond this pull even a voice alone does not lead over
 ENERGY = 0.25           # of ``heard``'s estimate between 0 and 1: our own line
@@ -200,7 +201,7 @@ def pair(a: dict, b: dict, right: frozenset[str] | set[str] = frozenset()) -> di
     blend = out["blend"]
     if a["strong"] and b["strong"] and _tempo(a, b)[0] == 1:
         if len(a["strong"] & b["strong"]) < SHARED * min(len(a["strong"]), len(b["strong"])):
-            blend["no"].append("rhythms do not belong together")
+            blend["doubt"].append(RHYTHM)
     else:
         blend["doubt"].append("rhythms not compared")
     blend["no"] += [rub] if rub else []
@@ -242,7 +243,7 @@ def across(a: dict, b: dict, right: frozenset[str] | set[str] = frozenset()) -> 
     pull = abs(_tempo(a, b)[1])
     reasons = {r for k in ("blend", "vocal_loop") for r in found[k]["no"]}
     tempo, metre = "tempos too far apart" in reasons, "another metre" in reasons
-    rhythm, notes = "rhythms do not belong together" in reasons, bool(reasons & {"keys rub", "notes rub"})
+    rhythm, notes = RHYTHM in found["blend"]["doubt"], bool(reasons & {"keys rub", "notes rub"})
     door = bool(reasons & {"no phrase to go out of", "no bars to open with"})
     lift = (b["energy"] - a["energy"]) if a["energy"] is not None and b["energy"] is not None else 0.0
     gaps = [name for name, on in (("tempo", tempo), ("metre", metre), ("rhythm", rhythm), ("notes", notes), ("no way in or out", door),
