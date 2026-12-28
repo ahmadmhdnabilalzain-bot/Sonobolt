@@ -1,28 +1,28 @@
 """The censor, applied by itself (SONOBOLT-VS-PRO: auto censor): the marks stored on a song (``notes``: bar, beats, word),
 and every heard word of a song that stands in ``SONGS/censor-words.txt`` (one word a line; the owner's, never in Git).
 
-``apply(score, songs_dir)`` gives the score with the ``voice`` control taken out wherever a play passes a marked place,
-every pass of a loop and a roll that repeats it included, and says what it did. It runs before the score is checked and
-rendered, like ``crossfader.expand``, so the checks judge what is heard.
+The voice is taken out of the song's audio as it is read to be played (``guard``, called by ``engine.render``), so no way of
+playing it hears the word: a play, a reversed play, a loop, a roll, a shot, a scratch, a rehearsal. What was measured on
+the song when its folder was made is not changed. A folder cut from a censored recording would carry no marks, so
+``owntime`` and ``bank`` refuse such a recording (``refuse_source``).
 
 Limits: nothing judges a word; only a marked place or a listed word is censored, and a word the song's words do not hold
-(or hold misheard) is missed. The mute is as good as the word's time and the
-separation of the voice: what of the word sits in the instrumental stays. A reversed play, a shot and a scratch are not
-muted (they are chosen by hand); a shot or a scratch that takes a marked place with its voice is said. Times are written
-on the grid the mark was made on: a grid put right afterwards moves the marks with the bars, not with the music.
+(or hold misheard) is missed. The mute is as good as the word's time and the separation of the voice: what of the word sits
+in the instrumental stays. Marks are on the grid they were made on: a grid put right afterwards moves them with the bars, not
+with the music. A copy of the recording that was cut or encoded anew is not known to ``refuse_source``.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import unicodedata
+from dataclasses import replace
 from pathlib import Path
 
 from . import notes, sounds
-from .song import BEATS
+from .song import BEATS, DeckSong
 
-VOICED = ("voice", "mix")           # what a shot or a scratch can take that carries the word
 MARGIN = 0.02                       # bars: the mute starts this early and ends this late (about 50 ms at 100 BPM)
-OFF = -60.0
 WORDS = "censor-words.txt"
 
 
@@ -31,9 +31,9 @@ def _plain(word: str) -> str:
     return "".join(c for c in unicodedata.normalize("NFKD", str(word).casefold()) if c.isalnum())
 
 
-def _listed(songs_dir: Path, folder: Path) -> list[tuple[float, float, str]]:
+def _listed(folder: Path) -> list[tuple[float, float, str]]:
     """The heard words of a song that the word list names, as song bars."""
-    path = songs_dir / WORDS
+    path = folder.parent / WORDS
     if not path.is_file():
         return []
     wanted = {_plain(line) for line in path.read_text(encoding="utf-8").splitlines()} - {""}
@@ -46,103 +46,53 @@ def _listed(songs_dir: Path, folder: Path) -> list[tuple[float, float, str]]:
             for w in sounds.heard_words(folder) if _plain(w["word"]) in wanted]
 
 
-def _marks(songs_dir: Path, song: str) -> list[tuple[float, float, str]]:
-    """``(first song bar, bar after it, word)`` of every censor mark and listed word of a song."""
-    try:
-        found = notes.read(songs_dir / song).get("censor") or []
-        marked = [(float(m["bar"]), float(m["bar"]) + float(m["beats"]) / BEATS, str(m["name"])) for m in found]
-        return marked + _listed(songs_dir, songs_dir / song)
-    except (OSError, ValueError, KeyError, TypeError):
-        return []
+def marks(folder: Path) -> list[tuple[float, float, str]]:
+    """``(first song bar, bar after it, word)`` of every censor mark and listed word of a song folder. A list that cannot
+    be read is an error: a song must not be played as if nothing were marked."""
+    marked = notes.read(folder).get("censor") or []
+    return sorted([(float(m["bar"]), float(m["bar"]) + float(m["beats"]) / BEATS, str(m["name"])) for m in marked]
+                  + _listed(folder))
 
 
-def _spans(play: dict, first: float, last: float) -> list[tuple[float, float]]:
-    """The mix bars in which a play sounds the song bars ``[first, last)``."""
-    time, start, at, bars = float(play.get("time") or 1), float(play["from"]), float(play["at"]), float(play["bars"])
-    loop = float(play.get("loop") or 0) or bars
-    out = []
-    k = 0
-    while k * loop < bars - 1e-9:
-        length = min(loop, bars - k * loop)
-        a, b = max(first, start), min(last, start + length / time)
-        if b > a + 1e-9:
-            out.append((at + k * loop + (a - start) * time, at + k * loop + (b - start) * time))
-        k += 1
-    roll = play.get("roll")
-    if roll:                                        # the slice taken at roll.at comes again and again
-        slice_bars = float(roll["slice"]) / BEATS
-        here = (float(roll["at"]) - at) % loop
-        source = start + here / time
-        if source < last - 1e-9 and source + slice_bars / time > first + 1e-9:
-            out.append((float(roll["at"]), float(roll["at"]) + float(roll["beats"]) / BEATS))
+def guard(songs: dict[str, DeckSong]) -> dict[str, DeckSong]:
+    """The songs as they may be played: the voice out wherever a word is marked or listed. Guarding twice changes nothing."""
+    out = {}
+    for no, song in songs.items():
+        found = [] if song.folder is None or song.muted else marks(song.folder)
+        if found:
+            spans = tuple((int(song.at(a - MARGIN)), int(song.at(b + MARGIN)) + 1) for a, b, _ in found)
+            trim = song.trim_db                          # the song keeps the loudness it was measured at
+            song = replace(song, muted=spans, fixed_trim=trim)
+        out[no] = song
     return out
 
 
-def _at(points: list, bar: float) -> float:
-    """A control's value at a mix bar: straight between points, "hold" stays, held before the first and after the last."""
-    before = [p for p in points if p[0] <= bar + 1e-9]
-    after = [p for p in points if p[0] > bar + 1e-9]
-    if not before:
-        return float(points[0][1])
-    a = before[-1]
-    if not after or (len(a) > 2 and a[2] == "hold"):
-        return float(a[1])
-    b = after[0]
-    return a[1] + (b[1] - a[1]) * (bar - a[0]) / (b[0] - a[0])
+def said(score: dict, songs: dict[str, DeckSong]) -> list[str]:
+    """What the score plays of marked places, in words. The muting itself does not depend on this."""
+    out = []
+    taken = [("play", p.get("id"), p.get("song"), p.get("from"), float(p.get("bars", 0)) / float(p.get("time") or 1))
+             for p in score.get("plays") or []]
+    taken += [("shot", k, x.get("song"), x.get("from"), float(x.get("beats", 0)) / BEATS)
+              for k, x in enumerate(score.get("shots") or [], 1)]
+    taken += [("scratch", k, x.get("song"), x.get("cue_bar"), float((x.get("spec") or {}).get("beats", 0)) / BEATS)
+              for k, x in enumerate(score.get("scratches") or [], 1)]
+    for kind, name, no, start, length in taken:
+        song = songs.get(no)
+        if song is None or song.folder is None or start is None:
+            continue
+        for a, b, word in marks(song.folder):
+            if float(start) < b and float(start) + length > a:
+                out.append(f"censor: \"{word}\" of song {no} (bar {a:.2f}) is muted where {kind} {name} takes it")
+    return out
 
 
-def _muted(points: list, spans: list[tuple[float, float]]) -> list:
-    """``points`` with the control off in every span (rising, apart)."""
-    points = points or [[1, 0]]
-    for a, b in spans:
-        before, after = _at(points, a), _at(points, b)
-        points = ([p for p in points if p[0] < a - 1e-9] + [[a, before], [a, OFF, "hold"], [b, OFF], [b, after]]
-                  + [p for p in points if p[0] > b + 1e-9])
-    return points
-
-
-def _joined(spans: list[tuple[float, float]]) -> list[tuple[float, float]]:
-    out: list[list[float]] = []
-    for a, b in sorted(spans):
-        if out and a <= out[-1][1] + 1e-9:
-            out[-1][1] = max(out[-1][1], b)
-        else:
-            out.append([a, b])
-    return [(a, b) for a, b in out]
-
-
-def apply(score: dict, songs_dir: str | Path) -> tuple[dict, list[str]]:
-    """``(score, said)``; the same score and nothing said when no played place is marked. A score too broken to read is
-    given back as it is: the score check says what is wrong with it."""
-    songs_dir, said, plays = Path(songs_dir), [], []
-    try:
-        for play in score.get("plays") or []:
-            found = []
-            for first, last, word in _marks(songs_dir, str(play["song"])):
-                spans = _spans(play, first, last)
-                if not spans:
-                    continue
-                if play.get("reverse"):
-                    said.append(f"censor: play {play.get('id')} runs backwards over a marked place of song {play['song']}: not muted")
-                    continue
-                found += [(max(a - MARGIN, float(play["at"])), min(b + MARGIN, float(play["at"]) + float(play["bars"])))
-                          for a, b in spans]
-                said.append(f"censor: \"{word}\" of song {play['song']} is muted in play {play.get('id')} at mix bar "
-                            + ", ".join(f"{a:.2f}" for a, _ in spans))
-            if found:
-                moves = dict(play.get("moves") or {})
-                moves["voice"] = _muted(moves.get("voice") or [], _joined(found))
-                play = {**play, "moves": moves}
-            plays.append(play)
-        for kind, key in (("shot", "shots"), ("scratch", "scratches")):
-            for k, item in enumerate(score.get(key) or [], 1):
-                if item.get("part") not in VOICED:
-                    continue
-                start = float(item["from"] if kind == "shot" else item["cue_bar"])
-                length = float(item["beats"] if kind == "shot" else item["spec"].get("beats", 1)) / BEATS
-                for first, last, word in _marks(songs_dir, str(item.get("song"))):
-                    if start < last and start + length > first:
-                        said.append(f"censor: {kind} {k} takes \"{word}\" of song {item['song']} with its voice: NOT muted")
-    except (KeyError, TypeError, ValueError, AttributeError):
-        return score, []
-    return ({**score, "plays": plays} if said else score), said
+def refuse_source(songs_dir: str | Path, recording: str | Path) -> None:
+    """``ValueError`` when ``recording`` is that of a song with censored places: a new folder cut from it would play them."""
+    digest = None
+    for source in Path(songs_dir).glob("*/source.json"):
+        if not marks(source.parent):
+            continue
+        digest = digest or hashlib.sha256(Path(recording).read_bytes()).hexdigest()
+        if json.loads(source.read_text(encoding="utf-8")).get("sha256") == digest:
+            raise ValueError(f"this is the recording of song {source.parent.name}, which has censored places: a folder cut "
+                             "from it would play them")

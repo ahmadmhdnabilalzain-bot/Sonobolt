@@ -33,6 +33,22 @@ export function lane(points, bar, fallback, hz = false) {
   return hz ? before[1] * (after[1] / before[1]) ** u : before[1] + (after[1] - before[1]) * u;
 }
 
+const GONE_STEP = 64;          // "gone" holds the song bars a play has passed, this many times a mix bar
+
+// Song bars passed x mix bars into a play, and how many a mix bar there: by its "time", or along its own tempo where that
+// rises or falls (the engine's own figures, in "gone"; past them it goes on at the last rate).
+export function passed(play, x) {
+  const { gone } = play;
+  if (!gone) return { bars: x / (play.time || 1), rate: 1 / (play.time || 1) };
+  const step = play.bars / (gone.length - 1);
+  const i = Math.max(0, Math.min(gone.length - 2, Math.floor(x / step)));
+  const rate = (gone[i + 1] - gone[i]) / step;
+  return { bars: gone[i] + (x - i * step) * rate, rate };
+}
+
+// How many mix bars later than written the record is (a ride, a bend or a nudge, "late" [[mix bar, bars], ...]).
+const lateness = (play, bar) => lane(play.late, bar, 0);
+
 // Where in its song (seconds) the passes of a play are at a mix bar: loops, reverse and roll.
 function passTime(play, song, bar) {
   const { roll } = play;
@@ -52,14 +68,15 @@ function passTime(play, song, bar) {
     x -= passStart;
   }
   if (play.reverse) x = length - x;
-  const songBar = play.from + x / (play.time || 1);
+  const songBar = play.from + passed(play, x).bars;
   return song.beat0 + (songBar - 1) * BEATS * 60 / song.bpm;
 }
 
 const STOPPERS = { brake: 1, spinback: -4 };      // the record's speed as the hand takes it; both slow to 0 evenly
 
 // The place of the record, and whether a spin-up, brake or spinback is running or has stopped it.
-export function deckTime(play, song, bar) {
+export function deckTime(play, song, written) {
+  const bar = written - lateness(play, written);
   const up = play.spinup && play.spinup.beats / BEATS;
   if (up && bar < play.at + up) {          // from standstill: half as far behind at the start, on time when up to speed
     const u = Math.max(0, (bar - play.at) / up);
@@ -182,8 +199,11 @@ function facts(data, play, bar, bpm, deck) {
   const { time } = deck;
   const effect = deck.braking || (deck.stopped && 'stopped') || (deck.roll && 'roll') || (deck.gate && 'gate') || null;
   const song = data.songs[play.song];
+  // how fast the record runs now: its tempo, times what a bend or a ride takes from it or adds to it
+  const own = passed(play, bar - lateness(play, bar) - play.at).rate;
+  const push = 1 - (lateness(play, bar + 1e-3) - lateness(play, bar - 1e-3)) / 2e-3;
   const each = play.time || 1;
-  const tempo = (bpm / (song.bpm * each) - 1) * 100;
+  const tempo = (bpm * own * push / song.bpm - 1) * 100;
   let phase = null;
   if (each === 1 && !play.reverse && !effect) {
     const off = (time - song.beat0) * song.bpm / 60 - (bar - 1) * BEATS - (play.from - play.at) * BEATS;
@@ -202,7 +222,8 @@ function facts(data, play, bar, bpm, deck) {
   for (const c of play.colour || []) if (c.at > bar) changes.push([c.at, c.kind]);
   changes.push([play.at + play.bars, 'end']);
   changes.sort((x, y) => x[0] - y[0]);
-  return { tempo, phase, effect, next: { beats: Math.ceil((changes[0][0] - bar) * BEATS - 1e-6), what: changes[0][1] } };
+  // "own": the tempo of a deck with sync off, there; "bent": the hand is on the platter now
+  return { tempo, phase, effect, own: play.bpm ? bpm * own : null, bent: Math.abs(push - 1) > 1e-4, next: { beats: Math.ceil((changes[0][0] - bar) * BEATS - 1e-6), what: changes[0][1] } };
 }
 
 export function stateAt(data, t) {

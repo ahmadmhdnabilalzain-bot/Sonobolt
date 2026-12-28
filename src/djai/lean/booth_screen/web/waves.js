@@ -105,10 +105,20 @@ function lanePlay(data, play, t, g, x0, y, w, h) {
   }
 }
 
+const LABEL_H = 16;          // the strip of a scratch's lane that holds its words: nothing is drawn under them
+
+// What a scratch's lane says about it, the most first: the first that fits the lane's width is drawn.
+export function scratchWords(scratch) {
+  const hand = `${scratch.stroke} · fader ${scratch.open ? 'open' : 'shut'}`;
+  return [`SCRATCH · ${scratch.name} · ${scratch.part} · ${hand}`, `${scratch.name} · ${hand}`, `${scratch.name} · ${scratch.stroke}`,
+    scratch.stroke];
+}
+
 // The close view of a scratch in its deck's lane: the sound under the needle, the record's path and the fader.
-function scratchLane(data, s, t, g, x, y, w, h) {
+function scratchLane(data, s, t, g, x, top, w, full) {
+  const y = top + LABEL_H, h = full - LABEL_H;
   const d = s.scratch.data, to = d.zoom.from + d.zoom.peaks.length / data.zoomHz;
-  g.fillStyle = INK; g.fillRect(x, y, w, h);
+  g.fillStyle = INK; g.fillRect(x, top, w, full);
   const half = w * 0.42, mid = y + h / 2;
   g.fillStyle = PART[s.scratch.part] ?? PAPER;
   for (let i = 0; i < half; i += 2) {
@@ -126,7 +136,10 @@ function scratchLane(data, s, t, g, x, y, w, h) {
     if (d.fader[k]) { g.fillStyle = COPPER; g.fillRect(left + i, y + h - 5, 1, 4); }
   }
   g.fillStyle = PAPER; g.fillRect(left + (Math.floor((t - d.start) * data.curveHz) / n) * wide, y, 1, h);
-  label(g, `SCRATCH · ${s.scratch.name} · ${s.scratch.part} · ${s.scratch.stroke} · fader ${s.scratch.open ? 'open' : 'shut'}`, left, y + 12, PAPER, 11, 600);
+  const words = scratchWords(s.scratch);
+  g.font = `600 11px ${SANS}`;                                  // as it is drawn, so that it is measured as it is drawn
+  const said = words.find((text) => g.measureText(text).width <= w - 12) ?? words[words.length - 1];
+  label(g, said, x + 6, top + 12, PAPER, 11, 600);
 }
 
 // One lane for every deck that sounds now (and no other), one playhead through all of them.

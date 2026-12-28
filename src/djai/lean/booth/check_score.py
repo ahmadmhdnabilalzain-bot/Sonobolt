@@ -20,7 +20,7 @@ import numpy as np
 
 from .. import beat_layer
 from ..groove_types import Check
-from . import check, engine, kicks, mode, tuning
+from . import check, engine, kicks, mode, score as booth_score, tuning
 from .sheet import shifted
 from .song import PARTS
 
@@ -85,7 +85,7 @@ def laid(play: dict, song, frames: list[int], length: int) -> tuple[int, np.ndar
         place = np.mod(place, loop)
     if play.get("reverse"):
         place = (loop or bars) - place
-    bar = float(play["from"]) + place / float(play.get("time", 1))
+    bar = float(play["from"]) + booth_score.used(play, place)
     where = np.rint(song.beat0 + (bar - 1) * (song.at(2) - song.at(1))).astype(int)
     lo += int(round(float(play.get("nudge_ms", 0)) / 1000 * song.rate))          # the hand on the platter
     where = where[max(-lo, 0):]
