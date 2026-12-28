@@ -39,7 +39,7 @@ from pathlib import Path
 import numpy as np
 
 from ..setplan import camelot_distance, estimate_key
-from . import check, check_score, crossfader, engine, placing, soundshot, tuning, kicks as kicktimes, mode, score as booth_score, sections
+from . import check, check_score, closelook, crossfader, engine, placing, soundshot, tuning, kicks as kicktimes, mode, score as booth_score, sections
 from .marks import grid_marks
 from .song import BEATS, LETTERS, PARTS
 
@@ -371,6 +371,8 @@ def _thrown(score: dict, songs: dict, first: int, last: int, tempo, zero: int, c
         done = engine.render(solo, songs, begin, last, cache=cache, limit=False)
         skip = zero - booth_score.frame(tempo, begin)
         receipt = done.receipts[0] if done.receipts else {}
+        if kind == "scratch" and receipt and not receipt.get("refused"):
+            receipt = {**receipt, "measured": [*receipt.get("measured", []), *closelook.look(score, songs, k, cache=cache)]}
         out.append({"name": f"{kind} {k + 1}", "at": places[hits[0]], "song": item["song"], "part": item["part"],
                     "audio": done.audio.mean(axis=1)[skip:], "faults": _faults(receipt), "differs": receipt.get("differs", [])})
     return out

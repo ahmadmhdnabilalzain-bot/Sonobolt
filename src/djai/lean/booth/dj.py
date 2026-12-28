@@ -28,7 +28,7 @@ from pathlib import Path
 
 from .. import knowledge, scratch
 from .marks import grid_marks
-from . import heard, library, mode, preflight, rehearse, run as booth_run, score as booth_score, sections, sheet, song as deck_song, sounds, soundshot, turntable, workshop
+from . import heard, library, mode, preflight, rehearse, run as booth_run, score as booth_score, sections, sheet, song as deck_song, sounds, soundshot, turntable, wordfinder, workshop
 
 Ask = Callable[[str, str], str]
 ROUNDS = 6
@@ -111,6 +111,7 @@ def songs_text(songs_dir: str | Path) -> str:
         out += [words] if (words := sections.text(folder)) else []
         out.append(heard.text(folder))
         out.append(sounds.text(folder))
+    out += [shared] if (shared := wordfinder.text(songs_dir)) else []
     return "\n\n".join(out)
 
 
