@@ -1,11 +1,11 @@
 # The splitter service
 
 Three parts that add up to the song and never overlap, from Mega53 alone: **beat_bass** (kick, snare, hats,
-percussion, bass), **melody** and **vocals**. Three recipes in `recipes.py`: **`residual`** (default; melody = the song less vocals, drums/percussion and bass),
-`clean_hits` (the same, then what is still a hit is taken out of the melody) and `mask3` (drums never subtracted; it
-took real melody away). The default is not settled: on loud masters `residual` leaves drum hits in the melody, which
-the owner heard. Audio over two minutes is split in two-minute pieces that cross-fade and still add up. `clean_hits` and
-`mask3` read 51 heads (host memory about 85 MB per head for 4 minutes of one piece).
+percussion, bass), **melody** and **vocals**. Three recipes in `recipes.py`, all starting from the same subtraction: **`residual`** (default), `clean_hits` (then
+takes what is still a hit out of the melody) and `clean_hits_floor` (the same, never below the held sound). The default
+waits for the owner's choice. Players that keep drums and bass apart get four files that add up: `drums` = beat_bass
+less the bass head, `bass`, `melody`, `vocals`. Audio over two minutes is split in pieces that cross-fade and still add up.
+The two hit recipes read 51 heads (host memory about 85 MB per head for 4 minutes of one piece).
 
 ## Start
 

@@ -1,6 +1,6 @@
-"""Job resplit-mega: the prepared songs into the splitter service's parts (its default recipe), 24-bit FLAC, one
-``NN-song.zip`` per song: the parts, which add up to the song, and ``measuring/`` (heads for grid and kick readings
-only: they are not parts). ``batch.json`` holds numbers only; no title is ever read into an output.
+"""Job resplit-mega: the prepared songs into four files the booth plays (drums, bass, melody, vocals), 24-bit FLAC, one
+``NN-song.zip`` per song. The four add up to the song (``pipeline.four_files``; the splitter's default recipe, or
+``--recipe``). ``measuring/`` holds the raw drums and bass heads, for grid and kick readings only. ``batch.json`` holds numbers only; no title is ever read into an output.
 
     python tools/stemtrain/jobs/resplit.py IN_DIR OUT_DIR --songs 1,2,4 [--deadline EPOCH] [--seconds 8]"""
 from __future__ import annotations
@@ -38,9 +38,12 @@ def run(in_dir: Path, out: Path, songs: list, sep, deadline: float | None = None
             mix = load(song_file(in_dir, INDEX, order))
             if seconds:
                 mix = mix[len(mix) // 3:][:round(seconds * 44100)]
-            stems, gain_db, _ = C.common_gain(P.split_span(sep, mix, measuring=True))
+            got = P.split_span(sep, mix, measuring=True)
+            four = P.four_files(got)
+            # one gain for the four played files and the measuring ones alike
+            stems, gain_db, _ = C.common_gain(four | {k: v for k, v in got.items() if k.startswith("measuring/")})
             P.write_parts(stems, work, ext="flac")
-            error = P.sum_error_db(mix, work, gain_db, sep.recipe.parts, ext="flac")
+            error = P.sum_error_db(mix, work, gain_db, tuple(four), ext="flac")
             with zipfile.ZipFile(out / "part.tmp", "w", zipfile.ZIP_STORED) as z:
                 for f in sorted(work.rglob("*.flac")):
                     z.write(f, f.relative_to(work).as_posix())
@@ -68,8 +71,9 @@ def main(argv=None) -> int:
     ap.add_argument("--songs", required=True)
     ap.add_argument("--deadline", type=float)
     ap.add_argument("--seconds", type=float)
+    ap.add_argument("--recipe", default=M.DEFAULT)
     a = ap.parse_args(argv)
-    rep = run(a.in_dir, a.out_dir, [int(x) for x in a.songs.split(",")], M.Separator(), a.deadline, a.seconds)
+    rep = run(a.in_dir, a.out_dir, [int(x) for x in a.songs.split(",")], M.Separator(recipe=a.recipe), a.deadline, a.seconds)
     return 1 if rep["failed"] else 0
 
 

@@ -54,6 +54,14 @@ def _piece(sep, mix: np.ndarray, a: int, b: int, measuring: bool) -> dict:
     return {k: np.array(v[a - lo:b - lo], np.float32) for k, v in got.items()}
 
 
+def four_files(got: dict) -> dict:
+    """For players that keep drums and bass apart: ``drums`` = beat_bass less the bass head, ``bass`` = the bass head,
+    melody and vocals as they are. The four add up to the song, and drums + bass = beat_bass. ``got`` needs the
+    measuring heads; the raw drums head stays under ``measuring/`` and is never one of the four."""
+    bass = got["measuring/bass"]
+    return {"drums": got["beat_bass"] - bass, "bass": bass, "melody": got["melody"], "vocals": got["vocals"]}
+
+
 def write_parts(stems: dict, out: Path, subtype: str = "PCM_24", ext: str = "wav") -> None:
     for k, v in stems.items():
         (out / k).parent.mkdir(parents=True, exist_ok=True)
