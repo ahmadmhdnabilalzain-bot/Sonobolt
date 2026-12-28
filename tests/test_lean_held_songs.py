@@ -12,6 +12,7 @@ from djai.lean.analyze import NO_VOCAL_ENTRY
 from djai.lean.grid import Grid
 from djai.lean.mix import plan
 from djai.lean.mix.deck import FADE
+from djai.lean.web.planning import track_spans
 from test_lean_groove_deck import CHORUSES, _edit, _song
 
 HOLD = {"status": "needs_words", "reason": "the words could not be read", "deliver": "hold",
@@ -333,3 +334,48 @@ def test_only_joins_that_touch_a_song_without_a_beat_are_faded(everywhere, faded
     decks = [SimpleNamespace(info={"no_blend": n}) for n in (True, False, False)]
     shapes = cli._faded(None, decks, everywhere=everywhere)
     assert [s is FADE for s in shapes] == faded and FADE.no_overlap
+
+
+def _heard_s(d, to):
+    return (to - round(d.info["silent_s"] * RATE)) / RATE
+
+
+@pytest.mark.parametrize("last", [False, True])
+def test_silence_in_front_does_not_count_against_the_two_minutes(world, last):
+    rec = _rec(world.tmp, "long", sings=0, bars=120)          # its voice starts at once: eight silent bars in front
+    rec["chorus"]["occurrences"] = [{"end_bar": 100}]
+    d = own_opening.deck(world.tmp / "long.wav", rec, "why", last=last)
+    assert d.info["silent_bars"] == 8 and d.info["silent_s"] == 16.0
+    end = d.bar_frames[-1] if last else d.bar_frames[d.exit_bar + 8]
+    assert 112 < _heard_s(d, end) <= 120                      # the two minutes are all the song's
+
+
+@pytest.mark.parametrize("words, end_s", [([], 126.0), ([(123.0, 127.0)], 118.0),
+                                          ([(113.0, 118.5), (119.0, 127.0)], 110.0),      # one line: a short breath
+                                          ([(0.0, 400.0)], 126.0)],                       # nowhere to cut: the latest
+                         ids=["no-words", "mid-line", "one-line-across-two", "sung-throughout"])
+def test_the_last_song_is_not_cut_inside_a_sung_line(world, words, end_s):
+    rec = _rec(world.tmp, "long", sings=11, bars=120)         # deck bar 0 is song bar 3 (6 s), phrases every 8 s
+    work = world.tmp / "work" / "long"
+    work.mkdir(parents=True)
+    (work / "asr.json").write_text(json.dumps({"words": [{"word": "x", "start": a, "end": b} for a, b in words]}))
+    d = own_opening.deck(world.tmp / "long.wav", rec, "why", last=True, work=work)
+    assert 6.0 + d.bar_frames[-1] / RATE == end_s
+
+
+@pytest.mark.parametrize("last", [False, True])
+def test_a_song_at_40_bpm_stays_inside_two_minutes(world, last):
+    _rec(world.tmp, "slow", bars=240)                         # eight minutes of audio
+    grid = Grid(beats=1.5 * np.arange(320), bar_beat_index=0, beats_per_bar=4, bpm=40.0, regular=True, drift_s=0.0,
+                duration=480.0).to_json()
+    rec = {"first_vocal_bar": 8, "grid": grid, "chorus": {"occurrences": [{"end_bar": 60}]}}
+    d = own_opening.deck(world.tmp / "slow.wav", rec, "why", last=last)
+    assert d.bpm == 40.0 and not d.info["no_grid"]
+    end = d.bar_frames[-1] if last else d.bar_frames[d.exit_bar + 8]
+    assert _heard_s(d, end) <= 120 and (len(d.bar_frames) - 1 if last else d.exit_bar) == (20 if last else 12)
+
+
+def test_the_track_limit_does_not_count_silence():
+    rows = [{"id": "a", "title": "a", "start_s": 0.0, "end_s": 100.0},
+            {"id": "b", "title": "b", "start_s": 90.0, "end_s": 222.0, "silent_s": 12.0}]
+    assert [t["span_s"] for t in track_spans(rows)] == [100.0, 120.0]

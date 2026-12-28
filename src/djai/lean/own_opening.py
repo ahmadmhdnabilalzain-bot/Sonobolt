@@ -18,7 +18,7 @@ import numpy as np
 
 from . import SAMPLE_RATE, standard_level
 from .analyze import NO_VOCAL_ENTRY, grid_of, load_stems
-from .djedit import MAX_PLAY_S
+from .djedit import MAX_PLAY_S, load_words
 from .audio_io import load
 from .grid import Grid, build_grid, estimate_beats
 from .limiter import true_peak_db
@@ -29,6 +29,7 @@ ASSUMED_BPM = 120.0             # only when no beat grid could be measured: said
 BEATS = 4
 EXIT_BARS = 32                  # a song with no chorus known hands over this many bars after its line
 PHRASE_BARS = 4
+LINE_GAP_S = 1.0                # sung words closer together than this are one line
 HANDOVER_BARS = 8               # the song stays audible up to this many bars past its hand-over (the next one's intro)
 PEAK_DBTP = -1.0
 NO_GRID = f"no beat grid could be measured, so a {ASSUMED_BPM:g} BPM grid is assumed and the song is not beat-matched"
@@ -95,13 +96,41 @@ def _line_bar(rec: dict | None, bars: int) -> int:
     return int(np.clip(sung, 0, bars - 1))
 
 
-def _last_fit(lines: list[int], cue: int, rate: int) -> int:
-    """The last bar, whole phrases after the line, whose hand-over still ends inside ``MAX_PLAY_S``."""
+def _last_fit(lines: list[int], cue: int, heard: int, rate: int) -> int:
+    """The last bar, whole phrases after the line, whose hand-over still ends inside ``MAX_PLAY_S``, counted from
+    ``heard``: the first frame of the song itself (the silence an own opening may have in front is not heard)."""
     top = cue + PHRASE_BARS
     for k in range(cue + PHRASE_BARS, len(lines), PHRASE_BARS):
-        if (lines[min(k + HANDOVER_BARS, len(lines) - 1)] - lines[0]) / rate <= MAX_PLAY_S:
+        if (lines[min(k + HANDOVER_BARS, len(lines) - 1)] - heard) / rate <= MAX_PLAY_S:
             top = k
     return top
+
+
+def _sung_lines(work: Path | None, rec: dict | None) -> list[tuple[float, float]]:
+    """``(start, end)`` in song seconds of every sung line, where the words are known."""
+    try:
+        words = load_words(work, rec) if work is not None else []
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        words = []
+    out: list[list[float]] = []
+    for w in words:
+        if out and w["start"] - out[-1][1] < LINE_GAP_S:
+            out[-1][1] = max(out[-1][1], w["end"])
+        else:
+            out.append([w["start"], w["end"]])
+    return [(a, b) for a, b in out]
+
+
+def _last_end(lines: list[int], cue: int, heard: int, rate: int, sung: list[tuple[float, float]], shift: int) -> int:
+    """The bar the last song of a mix is cut on: the latest phrase end inside ``MAX_PLAY_S`` that no sung line runs
+    across. When every one is inside a line, the latest phrase end."""
+    ends = [k for k in range(cue + PHRASE_BARS, len(lines), PHRASE_BARS) if (lines[k] - heard) / rate <= MAX_PLAY_S]
+    ends = ends or [min(cue + PHRASE_BARS, len(lines) - 1)]
+    for k in reversed(ends):
+        at = (lines[k] - shift) / rate
+        if not any(a < at < b for a, b in sung):
+            return k
+    return ends[-1]
 
 
 def _stems(rec: dict | None, frames: int) -> dict:
@@ -125,8 +154,10 @@ def _gain(x: np.ndarray, rate: int) -> float:
     return float(10 ** (gain_db / 20))
 
 
-def deck(path: Path, rec: dict | None, reason: str, *, last: bool = False, rate: int = SAMPLE_RATE) -> Deck:
-    """The deck of ``path`` entering with its own opening. ``rec``: its analysis, or None when there is none."""
+def deck(path: Path, rec: dict | None, reason: str, *, last: bool = False, rate: int = SAMPLE_RATE,
+         work: Path | None = None) -> Deck:
+    """The deck of ``path`` entering with its own opening. ``rec``: its analysis, or None when there is none;
+    ``work``: its work folder, for the words where they are known."""
     mix = load(path, rate)
     grid = _record_grid(rec) or measured_grid(path, mix, rate)
     starts, bpm, beats, measured = _lines(grid, len(mix) / rate)
@@ -155,7 +186,8 @@ def deck(path: Path, rec: dict | None, reason: str, *, last: bool = False, rate:
         tail = np.zeros((lines[-1] + bar - len(pcm), 2), np.float32)
         pcm, vocals = np.concatenate((pcm, tail)), np.concatenate((vocals, tail))
     info = {"style": "groove", "own_opening": reason if measured else f"{reason}; {NO_GRID}", "cue_bar": line,
-            "pickup_frames": 0, "silent_bars": pad, "song_gain_db": round(float(20 * np.log10(gain)), 2),
+            "pickup_frames": 0, "silent_bars": pad,
+            "silent_s": round(lead / rate, 2), "song_gain_db": round(float(20 * np.log10(gain)), 2),
             "no_grid": not measured, "no_blend": not measured or stems["missing"]}
     made = Deck(name=path.stem, mix=pcm, vocals=vocals, bar_frames=lines, bpm=bpm, beats_per_bar=beats, info=info)
     bass, drums = lay(stems["bass"]), lay(stems["drums"])
@@ -163,11 +195,8 @@ def deck(path: Path, rec: dict | None, reason: str, *, last: bool = False, rate:
         made.entry_bass = {"start": lines[cue], "bass": bass[lines[cue]:lines[cue + ENTRY_BASS_BARS]]}
     if last:
         made.bar_frames = [*lines, len(made.mix)] if lines[-1] < len(made.mix) else lines
-        if (len(made.mix) - lines[0]) / rate > MAX_PLAY_S:        # ends on a phrase, its last bar faded out
-            end = cue + PHRASE_BARS
-            for k in range(end, len(lines), PHRASE_BARS):
-                if (lines[k] - lines[0]) / rate <= MAX_PLAY_S:
-                    end = k
+        if (len(made.mix) - lead) / rate > MAX_PLAY_S:            # ends on a phrase, its last bar faded out
+            end = _last_end(lines, cue, lead, rate, _sung_lines(work, rec), shift)
             stop = lines[end]
             fade = np.linspace(1.0, 0.0, stop - lines[end - 1], dtype=np.float32)[:, None]
             for attr in ("mix", "vocals"):
@@ -180,7 +209,7 @@ def deck(path: Path, rec: dict | None, reason: str, *, last: bool = False, rate:
     occurrences = ((rec or {}).get("chorus") or {}).get("occurrences") or []
     chorus = occurrences[min(1, len(occurrences) - 1)]["end_bar"] if occurrences else None
     end = chorus if chorus is not None and chorus > line + 4 else line + EXIT_BARS
-    out = min(max(cue + (end - line), cue + 1), _last_fit(lines, cue, rate), len(lines) - 1)
+    out = min(max(cue + (end - line), cue + 1), _last_fit(lines, cue, lead, rate), len(lines) - 1)
     made.exit_bar = out
     x, y = lines[max(cue, out - EXIT_STEM_BARS)], lines[min(out + 1, len(lines) - 1)]
     made.exit_stems = {"start": x, "drums": drums[x:y], "bass": bass[x:y]}

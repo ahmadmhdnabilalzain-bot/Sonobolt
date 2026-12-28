@@ -202,11 +202,11 @@ def _groove_song(path: Path, work: Path, *, last: bool, allow_held: bool, rate: 
         if why := _decodes(path):
             raise Undecodable(why) from exc
         why = f"the song could not be analysed ({type(exc).__name__})"
-        deck = own_opening.deck(path, None, why, last=last, rate=rate)
+        deck = own_opening.deck(path, None, why, last=last, rate=rate, work=work)
         deck.info["held"] = why
         return deck, {"source": {"path": str(path)}}
     if own_reason:
-        deck = own_opening.deck(path, rec, own_reason, last=last, rate=rate)
+        deck = own_opening.deck(path, rec, own_reason, last=last, rate=rate, work=work)
         deck.info["held"] = own_reason
         return deck, rec
     try:
@@ -222,7 +222,7 @@ def _groove_song(path: Path, work: Path, *, last: bool, allow_held: bool, rate: 
         return (groove_deck.as_last(deck) if last else deck), rec
     if missing := _decodes(path):
         raise Undecodable(missing)
-    deck = own_opening.deck(path, rec, why, last=last, rate=rate)
+    deck = own_opening.deck(path, rec, why, last=last, rate=rate, work=work)
     deck.info["held"] = why
     return deck, rec
 
@@ -309,7 +309,7 @@ def _saved_record(work: Path) -> dict | None:
 
 
 def _plain_deck(path: Path, work: Path, why: str, *, last: bool, rate: int, rec: dict | None) -> tuple[Deck, dict]:
-    deck = own_opening.deck(path, rec, why, last=last, rate=rate)
+    deck = own_opening.deck(path, rec, why, last=last, rate=rate, work=work)
     deck.info.update(held=why, quality={})
     return deck, rec or {"source": {"path": str(path)}}
 
