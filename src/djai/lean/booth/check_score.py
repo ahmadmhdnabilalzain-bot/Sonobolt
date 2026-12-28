@@ -296,10 +296,10 @@ def windows(play: dict, others: list[dict], total: float) -> list[tuple[int, int
 
 def alone(score: dict, play: dict, part: str) -> dict:
     """The score with, of ``play``, only ``part``. The other plays stay in it, because a play may duck under one of them: render
-    it with ``only={play["id"]}``."""
+    it with ``only={play["id"]}``, which also leaves the scratches and shots silent (a play may duck under one)."""
     muted = {n: [[play["at"], -60]] for n in PARTS if n != part}
     mine = {**play, "moves": {**(play.get("moves") or {}), **muted}}
-    return {**score, "plays": [mine if q["id"] == play["id"] else q for q in score["plays"]], "effects": [], "scratches": [], "shots": [], "master": {}}
+    return {**score, "plays": [mine if q["id"] == play["id"] else q for q in score["plays"]], "effects": [], "master": {}}
 
 
 def channels_of(score: dict, songs: dict, rendered, channels: dict, *, cache=None) -> dict[str, np.ndarray]:

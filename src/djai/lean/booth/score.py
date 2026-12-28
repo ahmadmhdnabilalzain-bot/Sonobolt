@@ -94,7 +94,9 @@ faster or slower to get there (its pitch with it), at most 0.5 % off the plan (5
 0 after the join. A reversed play takes none.
 
 ``duck``: the play, or one part of it (``"part"``), goes down by ``depth_db`` (1 to 30) whenever ``under`` (another play's
-id) kicks (``"of": "kick"``) or sings (``"of": "voice"``), and comes back over ``release_ms`` (20 to 2000).
+id) kicks (``"of": "kick"``) or sings (``"of": "voice"``), and comes back over ``release_ms`` (20 to 2000). ``under`` may
+also name a scratch or a shot, counted as written from 1 ("scratch 1", "shot 2"), with no ``of``: the music then makes room
+for as long as that sounds.
 
 ``fx``: a chain of up to 8 effects from the EFFECTS list, each ``{"kind", "at", "beats", settings}``, in the order written,
 after the colour effects. It goes on a play (``"part"``: that part alone), a shot, a scratch or ``master``; a setting marked
@@ -274,7 +276,7 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
                     bad.append(f"{name}: {field} is from {low:g} to {high:g}")
             if not -MAX_NUDGE_MS <= float(p.get("nudge_ms", 0)) <= MAX_NUDGE_MS:
                 bad.append(f"{name}: nudge_ms is from {-MAX_NUDGE_MS:g} to {MAX_NUDGE_MS:g}")
-            bad += [f"{name}: {m}" for m in (*_duck(p, score.get("plays", [])), *_stretcher(p), *_ride(p, at, n, tempo))]
+            bad += [f"{name}: {m}" for m in (*_duck(p, score), *_stretcher(p), *_ride(p, at, n, tempo))]
             if not -TRIM_DB <= float(p.get("trim_db", 0)) <= TRIM_DB:
                 bad.append(f"{name}: trim_db is from {-TRIM_DB:g} to {TRIM_DB:g}")
             if "eq_hz" in p and not (len(p["eq_hz"]) == 2
@@ -396,15 +398,30 @@ def _stretcher(item: dict) -> list[str]:
     return [SIGNALSMITH_MISSING] if choice == "signalsmith" and not has_signalsmith() else []
 
 
-def _duck(play: dict, plays: list) -> list[str]:
+def thrown(score: dict, name) -> tuple[str, dict] | None:
+    """``("scratches" or "shots", it)`` for the name "scratch 2" or "shot 1", counted as written from 1; else None."""
+    kind, _, number = str(name).partition(" ")
+    listed = {"scratch": "scratches", "shot": "shots"}.get(kind)
+    if not listed or not number.isdigit() or not 1 <= int(number) <= len(score.get(listed, [])):
+        return None
+    return listed, score[listed][int(number) - 1]
+
+
+def _duck(play: dict, score: dict) -> list[str]:
     if "duck" not in play:
         return []
     d = play["duck"]
-    if not isinstance(d, dict) or set(d) - DUCK_KEYS or not {"under", "of", "depth_db"} <= set(d):
-        return ['duck is {"under": play id, "of": "kick" or "voice", "depth_db", and may take "release_ms" and "part"}']
-    if d["under"] == play.get("id") or d["under"] not in {q.get("id") for q in plays if isinstance(q, dict)}:
-        return ["duck: under is the id of another play"]
-    if d["of"] not in DUCK_OF:
+    said = ('duck is {"under": play id, "of": "kick" or "voice", "depth_db"} or {"under": "scratch 1" or "shot 1", "depth_db"}, '
+            'and may take "release_ms" and "part"')
+    if not isinstance(d, dict) or set(d) - DUCK_KEYS or not {"under", "depth_db"} <= set(d):
+        return [said]
+    others = {q.get("id") for q in score.get("plays", []) if isinstance(q, dict)} - {play.get("id")}
+    if d["under"] not in others:
+        if not thrown(score, d["under"]):
+            return ["duck: under is the id of another play, or a scratch or a shot of this score, as \"shot 1\""]
+        if d.get("of", "sound") != "sound":
+            return ["duck: under a scratch or a shot, leave \"of\" out: it goes down while that sounds"]
+    elif d.get("of") not in DUCK_OF:
         return [f"duck: of is one of {', '.join(DUCK_OF)}"]
     if not 1 <= float(d["depth_db"]) <= 30:
         return ["duck: depth_db is from 1 to 30"]
