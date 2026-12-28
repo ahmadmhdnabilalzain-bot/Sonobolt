@@ -410,6 +410,13 @@ splitbench() {   # splitter-bench: the splitter service's own code on the owner'
   need bench $PY tools/stemtrain/jobs/splitter_bench.py "$IN" "$OUT/splitter" --usd-per-hr "$USD_PER_HR" ${REHEARSE:+--seconds 8}
 }
 
+resplit() {   # resplit-mega: the 30 playlist songs again, Mega53 alone, same zip layout as stems-batch (JOB_SONGS)
+  need install install || return 1
+  need weights weights mega || return 1
+  need batch $PY tools/stemtrain/listen_render.py "$IN" "$W/resplit-flac" --batch --index playlist24-inputs.json --recipe mega \
+    --songs "${JOB_SONGS:-all}" --zip-dir "$OUT/batch" --deadline "$(( DEADLINE - 120 ))" --usd-per-hr "$USD_PER_HR" ${REHEARSE:+--seconds 8}
+}
+
 log "mode $MODE head $HEAD, $(left) s to the deadline, rehearse=${REHEARSE:-0}"
 case $MODE in
   smoke) smoke ;;
@@ -421,6 +428,7 @@ case $MODE in
   batch) batch ;;
   groove) groove ;;
   splitbench) splitbench ;;
+  resplit) resplit ;;
   *) echo "unknown mode $MODE"; exit 2 ;;
 esac
 rc=$?

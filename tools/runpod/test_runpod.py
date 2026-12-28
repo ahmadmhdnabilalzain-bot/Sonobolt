@@ -41,7 +41,7 @@ STEMS_ORDER = ["stems-finetune-smoke", "listen-render", "eval-scoreboard", "eval
 
 
 OWN3 = {"own3-baseline", "own3-surgery", "own3-train", "own3-eval"}          # tools/runpod/own3; tests at the end of this file
-NOT_STEMS = {"alm-ear-test", "runpod-smoke", "stems-batch", "groove-batch", "words-batch", "splitter-bench"} | OWN3          # jobs outside tools/stemtrain (alm-ear-test DJAI-310; its own test below)
+NOT_STEMS = {"alm-ear-test", "runpod-smoke", "stems-batch", "groove-batch", "words-batch", "splitter-bench", "resplit-mega"} | OWN3          # jobs outside tools/stemtrain (alm-ear-test DJAI-310; its own test below)
 
 
 def test_every_committed_job_is_valid_and_costed_within_the_cap():
@@ -1410,3 +1410,17 @@ def test_splitter_bench_job_takes_two_releases_and_keeps_audio_private():
     assert [x["release"] for x in j["extra_inputs"]] == ["djai-private-playlist24-inputs-20261015"]
     with pytest.raises(R.Refused, match="extra_inputs"):
         R.validate_job("x", {"jobs": {"x": {**j, "extra_inputs": [{"release": "public", "patterns": ["*"]}]}}})
+
+
+def test_idle_costs_are_read_one_by_one_and_never_change_anything():
+    asked = []
+
+    def gql(query):
+        asked.append(query)
+        if "networkVolumes" in query:
+            raise RuntimeError("Cannot query field")
+        return {"myself": {"currentSpendPerHr": 0.02}}
+    got = R.idle_costs(gql)
+    assert got["spend_per_hr"] == 0.02 and got["network_volumes"].startswith("not readable")
+    assert len(asked) == len(R.IDLE_QUERIES) and all(q.startswith("query {") and "mutation" not in q for q in asked)
+    assert not any(word in q for q in asked for word in (" name", " email", " id "))

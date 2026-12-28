@@ -348,6 +348,7 @@ class Api:
     pods = staticmethod(lambda: D.list_pods())
     create = staticmethod(lambda body: create_pod(body))
     create_check = staticmethod(lambda: graphql_create_check())
+    idle_costs = staticmethod(lambda: idle_costs())
     terminate = staticmethod(lambda pid: D.terminate(pid))
     gone = staticmethod(lambda pid: D.pod_gone(pid))
     address = staticmethod(lambda pid, limit_s: D.ssh_address(pid, limit_s))
@@ -716,6 +717,29 @@ def check() -> int:
     return 0
 
 
+# What an account can be billed for with no pod running. One query per question, so a field RunPod does not serve costs
+# only its own line. Field names are RunPod's GraphQL schema as we know it, not yet seen answering. No names are asked for.
+IDLE_QUERIES = {
+    "spend_per_hr": "query { myself { currentSpendPerHr } }",
+    "network_volumes": "query { myself { networkVolumes { size dataCenterId } } }",
+    "pods": "query { myself { pods { desiredStatus costPerHr volumeInGb containerDiskInGb } } }",
+    "serverless": "query { myself { endpoints { workersMin workersMax } } }",
+}
+
+
+def idle_costs(gql=None) -> dict:
+    """Read-only: the answer to each of IDLE_QUERIES, or why there is none. Public log: numbers only."""
+    gql = gql or D.gql
+    got = {}
+    for name, query in IDLE_QUERIES.items():
+        try:
+            me = gql(query)["myself"]
+            got[name] = next(iter(me.values()))
+        except (OSError, RuntimeError, KeyError, TypeError, StopIteration) as e:
+            got[name] = f"not readable ({type(e).__name__}: {str(e)[:200]})"
+    return got
+
+
 def dryrun(api=Api) -> int:
     budget = load("budget.json")
     job = job_from_env(lambda p: True)          # read-only also reports a job whose entry is not merged yet
@@ -751,6 +775,11 @@ def dryrun(api=Api) -> int:
         print("inputs: present in", job["inputs"]["release"])
     ours = [p for p in api.pods() if str(p.get("name", "")).startswith(POD_PREFIX)]
     print("pods named", POD_PREFIX + "*:", len(ours))
+    idle = getattr(api, "idle_costs", None)
+    if idle:
+        rep["idle_costs"] = idle()
+        for name, value in rep["idle_costs"].items():
+            print(f"idle cost check, {name}: {json.dumps(value)}")
     check = getattr(api, "create_check", None)
     if check:          # the GraphQL create is a fallback for when rest.runpod.io does not resolve: say whether it could work
         try:

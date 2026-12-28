@@ -974,6 +974,51 @@
    "est_usd_low": 0.15,
    "est_usd_high": 0.6,
    "dispatch_max_usd": 2.0
+  },
+  "resplit-mega": {
+   "_note": "DJAI-603, prepared and NOT to be run before the owner accepts the Mega53 parts by ear and says yes. The 30 songs of djai-private-playlist24-inputs-20261015 split again with the splitter service's own code (Mega53 alone), 24-bit FLAC, one zip per song (NN-slug.zip: drums, vocals, bass, melody) plus batch.json, to the private draft release djai-private-stems-resplit-<version>-<UTC date>. Cost: docs/stems/RESPLIT-30.md, to be filled with the seconds splitter-bench measured. Workflow input `songs` for a part (empty = all).",
+   "entry": "tools/stemtrain/jobs/resplit-mega.sh",
+   "ship": [
+    "constraints-lean.txt",
+    "src/djai/__init__.py",
+    "src/djai/lean",
+    "tools/stemtrain",
+    "tools/qa/stembench",
+    "tools/qa/stems_heldout.py"
+   ],
+   "image": "runpod/pytorch:1.6.0-cu1281-torch2130-ubuntu2204",
+   "gpus": [
+    "NVIDIA RTX A5000",
+    "NVIDIA GeForce RTX 3090",
+    "NVIDIA GeForce RTX 4090",
+    "NVIDIA L4"
+   ],
+   "min_vram_gb": 24,
+   "max_price_per_hr": 0.8,
+   "disk_gb": 60,
+   "max_hours": 2.0,
+   "inputs": {
+    "release": "djai-private-playlist24-inputs-20261015",
+    "patterns": [
+     "playlist24-inputs.json",
+     "*.mp3"
+    ]
+   },
+   "inputs_required": true,
+   "takes_songs": true,
+   "versions": [
+    "mega53"
+   ],
+   "listen_release_prefix": "djai-private-stems-resplit",
+   "listen_globs": [
+    "*.zip",
+    "batch.json"
+   ],
+   "weights_release": null,
+   "run_order": 0,
+   "est_usd_low": 0.1,
+   "est_usd_high": 0.6,
+   "dispatch_max_usd": 1.5
   }
  }
 }

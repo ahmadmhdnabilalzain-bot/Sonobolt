@@ -218,9 +218,29 @@ def render(in_dir: Path, out_dir: Path, version: str, parts: list, seconds: floa
     return rows
 
 
+def mega_separate():
+    """``render``'s ``separate`` for recipe ``mega``: the splitter service's own code (Mega53 alone), model loaded once.
+    ``melody`` is the song less drums and vocals, as stems_local writes it (render takes the bass back out)."""
+    from djai.lean import SAMPLE_RATE
+    from djai.lean.audio_io import load
+    from djai.lean.splitter_service import model, pipeline
+    sep = model.Separator()
+
+    def separate(src, out, settings):
+        mix = load(src, SAMPLE_RATE)
+        got = pipeline.split_span(sep, mix)
+        got["melody"] = got["melody"] + got["bass"]
+        out.mkdir(parents=True, exist_ok=True)
+        paths = {k: out / f"{k}.wav" for k in ("drums", "vocals", "bass", "melody")}
+        for k, p in paths.items():
+            sf.write(str(p), got[k], SAMPLE_RATE, subtype="FLOAT")
+        return paths | {"rate": SAMPLE_RATE, "seconds": len(mix) / SAMPLE_RATE}
+    return separate
+
+
 def main_batch(a) -> int:
     from djai.lean import stems_local as L
-    if a.recipe not in L.RECIPES or a.recipe == "sonobolt":
+    if a.recipe != "mega" and (a.recipe not in L.RECIPES or a.recipe == "sonobolt"):
         raise SystemExit(f"recipe {a.recipe!r} is not a stems_local recipe with fixed weights: {', '.join(sorted(L.RECIPES))}")
     if a.zip_dir is None:
         raise SystemExit("--batch needs --zip-dir")
@@ -228,10 +248,11 @@ def main_batch(a) -> int:
     wanted = batch_songs(a.in_dir, a.songs, a.index)
     batch = {"skipped": [], "remaining": [], "next_song_s": 300.0}          # 5 minutes until the first song has been timed
     failed, rows = [], []
+    separate = mega_separate() if a.recipe == "mega" else None
     for w in wanted:                       # one song at a time: a failing song is recorded and the rest still run
         try:
             rows += render(a.in_dir, a.out_dir, "baseline", [], a.seconds, wanted=(w,), recipe=a.recipe, zip_dir=a.zip_dir,
-                           deadline=a.deadline, batch=batch, index=a.index)
+                           deadline=a.deadline, batch=batch, index=a.index, separate=separate)
         except Exception as e:             # noqa: BLE001 -- recorded in batch.json; the exit code says so
             failed.append({"order": w[0], "error": f"{type(e).__name__}: {str(e)[:200]}"})
             print(f"song {w[0]} failed: {e}", flush=True)
