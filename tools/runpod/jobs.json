@@ -283,7 +283,9 @@
     "NVIDIA RTX A5000",
     "NVIDIA GeForce RTX 3090",
     "NVIDIA GeForce RTX 4090",
-    "NVIDIA L4"
+    "NVIDIA L4",
+    "NVIDIA A40",
+    "NVIDIA RTX A6000"
    ],
    "min_vram_gb": 24,
    "max_price_per_hr": 0.8,
