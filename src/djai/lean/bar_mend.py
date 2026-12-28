@@ -170,12 +170,12 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
                   extra: dict[str, np.ndarray] | None = None, track: Callable[[str], tuple] | None = None) -> Song:
     """``one_tempo.remake`` with the per-bar check and repair; ``track`` as in ``checked``. Where the raw drums and
     bass hold one clear pulse and the tracker counted another, the pulse sets the tempo. The finished file must repeat at
-    its own tempo (``report["pulse"]``)."""
+    its own tempo (``report["pulse"]``). A pulse grid is built as one straight line: no step bends it."""
     beats_s, downbeats_s, heard = steadied(stems, rate, beats_s, downbeats_s)
 
     def build(nudges: tuple[Nudge, ...]) -> Song:
         return remake(mix, stems, beats_s, downbeats_s, rate, extra=extra, nudges=nudges, clock=True,
-                      guard=keep_where_played)
+                      guard=None if heard["used"] else keep_where_played, one_line=heard["used"])
 
     song = mend(build, lambda built: checked(built, track))
     repeats = pulse.score_at(song.stems["drums"], song.rate, song.bpm, song.stems.get("bass"))
