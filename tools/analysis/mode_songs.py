@@ -147,7 +147,7 @@ def _files(paths: list[str]) -> None:
     for path in paths:
         x, _ = librosa.load(path, sr=RATE, mono=True, duration=420)
         m = mode.of({"mix": x}, RATE)
-        print(Path(path).stem, "|", mode.MAJOR_MINOR if mode.on_wheel(m) else mode.named(m), "|",
+        print(Path(path).stem, "|", m["kind"] if mode.on_wheel(m) else mode.named(m), "|",
               " ".join(f"{k} {m[k]}" for k in ("clear", "share", "stands", "pitches") if k in m))
 
 

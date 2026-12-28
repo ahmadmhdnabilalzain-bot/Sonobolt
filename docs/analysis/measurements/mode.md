@@ -70,6 +70,10 @@ hard songs
   its mode, so this is no proof.
 - Two weddings recorded in the open in Al Ain are too loose to judge ("not sure"): many voices far from the microphone.
 - The four wrong quarter-tone calls among 489 others: two guitar accompaniments, a hip-hop sample and an amateur choir.
+- "Not sure" counts 15 recordings with too few held notes to read anything (8 guitar, 3 Arabic, 4 other). In the booth such a song
+  keeps the key it was given: nothing speaks against it.
+- Where a quarter-tone call rests on little (clear under 0.70 or share under 0.05), the text says "probably". All four wrong calls
+  lie there, and so do five of the nine calls on Arabic and Turkish recordings (huzam among them).
 - "Not sure" is common for singing without a band (34 of 101 are too loose for any scale) and rare with one.
 
 **What this does not show.** Only three real recordings name their mode, and there is no finished Arabic pop song among them: none

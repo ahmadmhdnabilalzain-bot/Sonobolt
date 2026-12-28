@@ -389,7 +389,8 @@ def _findings(score: dict, songs: dict, decks: list[dict], audio: np.ndarray, fr
                        "to_bar": min(d["play"]["at"] + d["play"]["bars"], last) - shift,
                        "pattern": check_score.pattern(d["play"], songs[d["play"]["song"]]),
                        "snare_pattern": check_score.pattern(d["play"], songs[d["play"]["song"]], "snare"),
-                       "keys": [(bar - shift, code) for bar, code in check_score.deck_keys(d["play"], songs[d["play"]["song"]])]}
+                       "keys": [(bar - shift, code) for bar, code in check_score.deck_keys(d["play"], songs[d["play"]["song"]])],
+                       "mode": songs[d["play"]["song"]].mode, "key_move": float(d["play"].get("key") or 0)}
                       for d in decks]}
     heard = {f"{d['play']['id']}.{stem}": x[:len(mix)] for d in decks for stem, x in d["parts"].items()}
     found = [{"name": c.name, "passed": c.passed, "judged": c.judged, "advisory": c.advisory, "why": c.why,

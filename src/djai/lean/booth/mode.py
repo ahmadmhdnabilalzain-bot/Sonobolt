@@ -41,6 +41,7 @@ from .song import DeckSong, load
 NAME, VERSION = "mode.json", 1                # raise the version when the numbers change: old files are measured again
 NOTES = ("C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
 MAJOR_MINOR, QUARTER, HIJAZ, UNSURE = "major or minor", "quarter-tone mode", "hijaz", "not sure"
+UNREAD = "too little to read"                 # nothing speaks against the key such a song was given
 RATE, WINDOW, HOP = 22050, 4096, 1024
 LOW_HZ, BASS_LOW_HZ, HIGH_HZ = 150.0, 40.0, 2200.0      # under 150 Hz the body of a guitar and a drum's tone read as notes
 PEAK_SHARE, QUIET_SHARE = 0.06, 0.03                    # of the frame's loudest peak; of the part's loud frames
@@ -206,26 +207,27 @@ def of(parts: Mapping[str, np.ndarray], rate: int) -> dict:
     """The mode of a song from its parts ``vocals``, ``other`` and ``bass`` (or ``mix`` alone), JSON-able.
 
     ``kind``: ``major or minor`` (the wheel applies; which key it is, ``estimate_key`` says), ``quarter-tone mode``, ``hijaz``, or
-    ``not sure`` with ``why``. ``tonic``, ``notes`` (those in use): cents above C at A = 440 Hz. ``clear`` and ``share``: how alone
+    ``not sure`` with ``why``, or ``too little to read``. ``tonic``, ``notes`` (those in use): cents above C at A = 440 Hz.
+    ``clear`` and ``share``: how alone
     the half-way notes stand and how much of the pitch they hold. ``stands``: share of the pitch the scale catches. A voice too
     loose to stand on a scale (rap, shouts) is left out when the melody alone does."""
     tunes = {k: t for k in ("vocals", "other", "mix") if k in parts and len((t := pitches(parts[k], rate))[0])}
     bass = _circle(*pitches(parts["bass"], rate, BASS_LOW_HZ)[1:]) if "bass" in parts else np.zeros(BINS)
     found = _judge(list(tunes.values()), bass)
-    if found["kind"] != UNSURE or len(tunes) < 2:
+    if found["kind"] not in (UNSURE, UNREAD) or len(tunes) < 2:
         return found
     alone = {k: _judge([t], bass) for k, t in tunes.items()}
     if "circle" in found:                 # doubt on a few half-way notes: one part that holds them clearly settles it
         clear = next((m for m in alone.values() if m["kind"] == QUARTER), None)
         numbers = {k: v for k, v in found.items() if k != "why"}
         return numbers | {k: clear[k] for k in ("kind", "tonic", "tonic_sure", "notes")} if clear else found
-    return {**alone["other"], "without_voice": True} if alone["other"]["kind"] != UNSURE else found
+    return {**alone["other"], "without_voice": True} if alone["other"]["kind"] not in (UNSURE, UNREAD) else found
 
 
 def _judge(tunes: list[tuple[np.ndarray, np.ndarray, np.ndarray]], bass: np.ndarray) -> dict:
     count = sum(len(f) for f, _, _ in tunes)
     if count < MIN_PITCHES:
-        return {"kind": UNSURE, "why": "too few held notes", "pitches": count}
+        return {"kind": UNREAD, "pitches": count}
     melody = _circle(np.concatenate([c for _, c, _ in tunes]), np.concatenate([w / w.sum() for _, _, w in tunes]))
     ends = np.sum([_phrase_ends(*t) for t in tunes], axis=0) / len(tunes)
     near = _near(melody)
@@ -280,7 +282,8 @@ def fit(one: Mapping, two: Mapping, move_one: float = 0.0, move_two: float = 0.0
     if not one.get("circle") or not two.get("circle"):
         return None
     sides = []
-    circles = [np.interp(np.arange(BINS) * BIN - 100 * move, np.arange(BINS // 2) * 2 * BIN + BIN / 2, np.asarray(m["circle"], float), period=1200)
+    places, stored = np.arange(BINS) * BIN, np.arange(BINS // 2) * 2 * BIN + BIN / 2
+    circles = [np.interp(places - 100 * move, stored, np.asarray(m["circle"], float), period=1200)
                for m, move in ((one, move_one), (two, move_two))]
     a, b = (c / c.sum() for c in circles)
     for mine, other in ((a, b), (b, a)):
@@ -309,8 +312,9 @@ def key_moves(moved: Mapping, other: Mapping, now: float = 0.0, other_move: floa
 
 # ------------------------------------------------------------------------------------------------- one song in words
 def on_wheel(m: Mapping | None) -> bool:
-    """False when the song has no place on the Camelot wheel, or none that is sure. A song never read counts as on it."""
-    return not m or m["kind"] == MAJOR_MINOR
+    """False when the song has no place on the Camelot wheel, or none that is sure. A song never read, or with too few held notes to
+    read, counts as on it: its key is as sure as it was."""
+    return not m or m["kind"] in (MAJOR_MINOR, UNREAD)
 
 
 def note(cents: float) -> str:
@@ -347,7 +351,8 @@ def matches(modes: Mapping[str, Mapping]) -> list[str]:
             if value is None or (on_wheel(one) and on_wheel(two)):
                 continue
             better = key_moves(two, one) if value < GOES else []
-            lines.append(f"{a} with {b}: {verdict(value)}" + (f'; better with "key": {better[0][0]:g} on {b} ({better[0][1]:.2f})' if better else ""))
+            helps = f'; better with "key": {better[0][0]:g} on {b} ({better[0][1]:.2f})' if better else ""
+            lines.append(f"{a} with {b}: {verdict(value)}{helps}")
     return lines
 
 
@@ -361,18 +366,20 @@ def read(song: DeckSong) -> dict:
 
 
 def kept(folder: str | Path) -> dict:
-    """The mode of a song folder, measured once and kept in its ``mode.json``."""
+    """The mode of a song folder, measured once and kept in its ``mode.json``; again when a part changes."""
     path = Path(folder) / NAME
+    parts = [(Path(folder) / f"{k}.npy").stat() for k in ("vocals", "other", "bass")]
+    stamp = [VERSION, *([p.st_mtime_ns, p.st_size] for p in parts)]
     try:
         found = json.loads(path.read_text(encoding="utf-8"))
-        if found["version"] == VERSION:
+        if found["of"] == stamp:
             return found["mode"]
     except (OSError, ValueError, KeyError, TypeError):
         pass
     found = read(load(folder))
     part = path.with_suffix(f".{os.getpid()}.part")          # two rehearsals may measure the same song at once
     try:
-        part.write_text(json.dumps({"version": VERSION, "mode": found}), encoding="utf-8")
+        part.write_text(json.dumps({"of": stamp, "mode": found}), encoding="utf-8")
         part.replace(path)
     except OSError:                                          # a folder that cannot be written is measured again next time
         pass
@@ -383,7 +390,7 @@ def main(argv: list[str] | None = None) -> int:
     for k, folder in enumerate(sys.argv[1:] if argv is None else argv, 1):
         m = kept(folder)
         numbers = " ".join(f"{name} {m[name]}" for name in ("clear", "share", "stands", "tuning_cents", "pitches") if name in m)
-        print(f"song {k}: {MAJOR_MINOR if on_wheel(m) else named(m)} | {numbers}")
+        print(f"song {k}: {m['kind'] if on_wheel(m) else named(m)} | {numbers}")
     return 0
 
 

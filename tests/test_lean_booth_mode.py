@@ -51,7 +51,8 @@ def test_shouts_noise_and_silence_get_no_mode():
     glide = np.cumsum(220 * 2 ** (np.cumsum(rng.normal(0, 0.0004, n)) % 2))          # a voice that never stays on a note
     for x in (np.zeros(n), rng.normal(0, 0.1, n), 0.2 * np.sin(2 * np.pi * glide / mode_songs.RATE)):
         m = mode.of({"other": x}, mode_songs.RATE)
-        assert m["kind"] == mode.UNSURE and "no sure key" in mode.named(m), m
+        assert m["kind"] in (mode.UNSURE, mode.UNREAD), m
+    assert mode.on_wheel(mode.of({"other": np.zeros(n)}, mode_songs.RATE))            # nothing read: the key it has stays
 
 
 def test_a_loose_voice_does_not_hide_a_clear_melody():
@@ -103,12 +104,12 @@ def test_a_key_move_is_offered_only_when_the_notes_fit_better_after_it():
     major, c = _read("major", 31, 0.0)
     for move, after in mode.key_moves(two, major):
         assert after >= mode.fit(two, major) + mode.GAIN and after >= mode.RUBS
-    assert mode.key_moves({"kind": mode.UNSURE, "why": "too few held notes"}, one) == []
+    assert mode.key_moves({"kind": mode.UNREAD}, one) == []
 
 
 def test_every_pair_with_a_song_off_the_wheel_gets_a_line_and_a_move_only_where_it_helps():
     (one, a), (two, b), (plain, _), (other, _) = (_read(*x, 0.0) for x in (("bayati", 31), ("bayati", 32), ("minor", 31), ("minor", 32)))
-    lines = mode.matches({"01": one, "02": two, "03": plain, "04": other, "05": {"kind": mode.UNSURE, "why": "too few held notes"}})
+    lines = mode.matches({"01": one, "02": two, "03": plain, "04": other, "05": {"kind": mode.UNREAD}})
     assert [x.split(":")[0] for x in lines] == ["01 with 02", "01 with 03", "01 with 04", "02 with 03", "02 with 04"]
     for (x, y), line in zip(((one, two), (one, plain), (one, other), (two, plain), (two, other)), lines):
         assert ("better with" in line) == (mode.fit(x, y) < mode.GOES and bool(mode.key_moves(y, x)))
@@ -120,14 +121,19 @@ def test_note_names(cents, name):
     assert mode.note(cents) == name
 
 
-def test_a_folder_is_measured_once_and_again_after_a_new_version(tmp_path, monkeypatch):
+def test_a_folder_is_measured_once_and_again_after_a_new_version_or_new_stems(tmp_path, monkeypatch):
     calls = []
+    for part in ("vocals", "other", "bass"):
+        (tmp_path / f"{part}.npy").write_bytes(b"1")
     monkeypatch.setattr(mode, "load", lambda folder: folder)
     monkeypatch.setattr(mode, "read", lambda song: calls.append(song) or {"kind": mode.MAJOR_MINOR})
     assert mode.kept(tmp_path) == mode.kept(tmp_path) == {"kind": mode.MAJOR_MINOR} and len(calls) == 1
     monkeypatch.setattr(mode, "VERSION", mode.VERSION + 1)
     mode.kept(tmp_path)
-    assert len(calls) == 2 and [p.name for p in tmp_path.iterdir()] == [mode.NAME]
+    assert len(calls) == 2
+    (tmp_path / "other.npy").write_bytes(b"22")
+    mode.kept(tmp_path)
+    assert len(calls) == 3 and len(list(tmp_path.iterdir())) == 4
 
 
 def test_words_name_the_tonic_as_the_deck_plays_it():
