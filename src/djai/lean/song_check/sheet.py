@@ -23,7 +23,7 @@ from .. import audio_io, bar_check, bar_mend, groove_deck, intro_source, pulse, 
 from ..groove_types import BEATS
 from ..setplan import KEY_SURE_MARGIN
 from ..structure import sung
-from . import plain
+from . import pattern, plain
 
 OK, FAULT, UNSURE, MISSING = "ok", "fault", "unsure", "not measured"
 INTRO_BARS = 8
@@ -102,18 +102,20 @@ def _checked(c: dict) -> Line:
     return Line(heading, c["name"], state, f"{plain}: {empty}{c['why']}", BY_BUILD if c["name"] in ON_STEMS else ON_FILE, c["value"], c["limit"], bars)
 
 
+def _no_voice(audio: np.ndarray, deck) -> np.ndarray:
+    if deck is None:
+        return audio
+    voice, n = np.zeros_like(audio), min(len(audio), len(deck.vocals))
+    voice[:n] = np.asarray(deck.vocals[:n], np.float32)
+    return audio - voice
+
+
 def _bars(audio: np.ndarray, rate: int, deck, bpm: float, beat1_s: float, track: Track | None, path: str) -> tuple[list[Line], int]:
     """Every bar of the finished file against its own grid."""
     beat = 60.0 / bpm
     count = int((len(audio) / rate - beat1_s) / (BEATS * beat))
     how = f"{ON_FILE}: the low and the high hits of the file" + (" without its voice" if deck is not None else "")
-    if deck is None:
-        inst = audio
-    else:
-        voice = np.zeros_like(audio)
-        n = min(len(audio), len(deck.vocals))
-        voice[:n] = np.asarray(deck.vocals[:n], np.float32)
-        inst = audio - voice
+    inst = _no_voice(audio, deck)
     tracked = None
     if track is not None:
         try:
@@ -181,14 +183,25 @@ def _elsewhere(report: dict, path: str) -> list[Line]:
     return lines
 
 
-def _count(path: str, bpm: float) -> Line:
-    """Could the song be counted at half or twice the tempo? How well the file repeats at each, and which of them a dancer would count."""
-    how = "on the finished MP3: how well its hits repeat after 1, 2, 4 and 8 beats at each tempo, 5 is perfect; the usual range is a choice, not a measurement"
+def _drums(found: pattern.Pattern | None) -> str:
+    if found is None:
+        return "Where kick and clap come round could not be read"
+
+    def places(beats: tuple[float, ...]) -> str:
+        return ", ".join(f"{b:g}" for b in beats) or "none"
+    return (f"Kick and clap come round after {found.repeats} of our beats ({found.repeats / BEATS:g} bars); the kick falls on beat {places(found.kicks)} of our bar, "
+            f"the clap band on {places(found.claps)}")
+
+
+def _count(path: str, bpm: float, drums: pattern.Pattern | None = None) -> Line:
+    """The tempo we count, half and double of it, how well the file repeats at each, where its drums come round, and what 8 bars last. He decides which count is right."""
+    how = "on the finished MP3: how well its hits repeat after 1, 2, 4 and 8 beats at each tempo, 5 is perfect; the usual range is a choice, not a measurement; the drums by their hits from bar 9 on, over the whole song"
     x, usual = plain.decode(path, trimmed=True), COUNTED[0] <= bpm <= COUNTED[1]
     here = pulse.score_at(x, plain.RATE, bpm)
     others = [(b, pulse.score_at(x, plain.RATE, b)) for b in (bpm / 2, 2 * bpm)]
     rivals = [b for b, score in others if COUNTED[0] <= b <= COUNTED[1] and score >= RIVAL_COUNT * here]
     says = f"counted at {bpm:g} it repeats {here:.1f} of 5; " + ", ".join(f"at {b:g} {score:.1f}" for b, score in others)
+    says += ". " + _drums(drums) + "; " + ", ".join(f"{INTRO_BARS} bars last {INTRO_BARS * 60.0 * BEATS / b:.1f} s at {b:g}" for b in (bpm, bpm / 2, 2 * bpm))
     if rivals and not usual:
         return Line("tempo", "count", UNSURE, f"{says}. {bpm:g} is outside what is usually counted ({COUNTED[0]} to {COUNTED[1]}), {rivals[0]:g} is inside: an intro of 8 bars may be 4 or 16 of "
                     "the song's own", how, round(here, 2), pulse.CLEAR)
@@ -450,7 +463,7 @@ def of_build(report: dict, *, song: str | None = None, track: Track | None = Non
                  report["intro_bars"], INTRO_BARS)
     source, walk = _against_source(report, str(path))
     leaves = float(report["beat1_s"]) + int(deck.exit_bar) * 60.0 * BEATS / bpm if deck is not None and deck.exit_bar is not None else None
-    lines = [*_elsewhere(report, str(path)), *source, _count(str(path), bpm), *bars, _one_of_the_song(report), intro, *_made_from(report), *_laid(report), *(_in_file_bars(_one_run(_checked(c), (report.get("groove") or {}).get("segments")), int(report["entry_bar"])) for c in report.get("checks", [])), *_words(report, count), *_points(report, deck), _key(deck)]
+    lines = [*_elsewhere(report, str(path)), *source, _count(str(path), bpm, pattern.read(_no_voice(audio, deck), rate, float(report["beat1_s"]) + INTRO_BARS * 240.0 / bpm, bpm)), *bars, _one_of_the_song(report), intro, *_made_from(report), *_laid(report), *(_in_file_bars(_one_run(_checked(c), (report.get("groove") or {}).get("segments")), int(report["entry_bar"])) for c in report.get("checks", [])), *_words(report, count), *_points(report, deck), _key(deck)]
     if deck is not None and (heard := _voice_starts(deck)) is not None:
         lines.append(heard)
     known = {x.name: x for x in _sung(report, walk, leaves)}              # the song's own words know more of the way out than the build

@@ -80,14 +80,14 @@ class Builder:
 
     def own_opening(self, actions: list[str] = ()) -> dict:
         """``actions``: the repairs so far. What was mended of the song itself, its count and its way out, stays."""
-        kept = [a for a in actions if a in song_repair.COUNT or a in song_repair.EXIT or lay_bars.runs_of(a)]
+        kept = [a for a in actions if a in song_repair.COUNT or a in song_repair.TEMPO or a in song_repair.EXIT or lay_bars.runs_of(a)]
         if not kept:
             return self._run("own_opening", intro=OWN)
         return self._run("-".join(["own_opening", *kept]), intro=OWN, replay={"beats": self.beats, "actions": kept, "history": []})
 
     def offers(self, report: dict, actions: list[str]) -> dict[str, str]:
         says = {**decide.DOES, **song_repair.DOES, "level_up": decide.DOES["level_up"] + "; the limiter holds its peaks under the ceiling"}
-        can = [*(a for a in report.get("can") or [] if a in says), *_counts(report, actions), *_exits(report)]
+        can = [*(a for a in report.get("can") or [] if a in says), *_counts(report, actions), *_tempos(report, actions), *_exits(report)]
         failed = {c["name"]: c for c in report.get("checks", []) if c["judged"] and not c["passed"] and not c["advisory"]}
         for check, action in (("clicks", "declick"), ("intro_steady", "even_bars")):      # a spike or a swell of the song's own is no fault to mend
             if check not in failed and action in can:
@@ -109,6 +109,13 @@ def _counts(report: dict, actions: list[str]) -> list[str]:
     one = (report.get("one_tempo") or {}).get("beat_one")
     sure = start is not None and start["judged"] and start["passed"] and one is not None and one["known"] and not one["shift_beats"]
     return [] if sure else list(song_repair.COUNT)
+
+
+def _tempos(report: dict, actions: list[str]) -> list[str]:
+    """Half or double, once: whether to is his to say, no rule of ours."""
+    if any(a in song_repair.TEMPO for a in actions) or not report.get("bpm"):
+        return []
+    return [a for a, factor in song_repair.TEMPO.items() if song_repair.TEMPO_FROM <= float(report["bpm"]) * factor <= song_repair.TEMPO_TO]
 
 
 def _exits(report: dict) -> list[str]:

@@ -2060,12 +2060,14 @@ def _build(
         for action in asked:                             # in his order: bars are named by the count he read them on
             if action in fix.COUNT:
                 song = fix.move_count(song, fix.COUNT[action])
+            elif action in fix.TEMPO:
+                song = fix.recount(song, fix.TEMPO[action])
             elif runs := bars.runs_of(action):
                 with _stage(trace, "lay_bars") as line:
                     song = bars.lay(song, mix, stems, runs)
                     line.update(decision=f"{sum(x['done'] for x in song.report['laid_bars'][-len(runs):])} of {len(runs)} runs laid again")
         song.report["leave_steps"] = sum(fix.EXIT.get(a, 0) for a in asked)
-        asked = [a for a in asked if a not in fix.COUNT and a not in fix.EXIT and bars.runs_of(a) is None]
+        asked = [a for a in asked if a not in fix.COUNT and a not in fix.TEMPO and a not in fix.EXIT and bars.runs_of(a) is None]
     song.report.update(tag_hints(song_path, warnings))
     with _stage(trace, "song_drift") as line:
         drift = song_drift(song)

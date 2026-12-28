@@ -1,8 +1,9 @@
 """Repairs of a built song that the DJ can order after his check of the finished file (DJAI-660).
 
-Five kinds, each a plain function on the engine's own shapes, none of which decides anything:
+Six kinds, each a plain function on the engine's own shapes, none of which decides anything:
 
 * the count: ``move_count`` puts beat 1 half a beat or one, two, three beats later. Not a sample of the song changes; only where bars are counted from.
+* the tempo counted: ``recount`` counts the same sound at half or at twice the tempo, so that eight bars last twice or half as long.
 * the loop: ``longer_loops`` picks, among the passages the loop stage ranked, those repeated less often than the present one.
 * the join: ``ring_over`` lets a held note die away over the start of the repeat that cut it off; ``declick`` closes a lone spike.
 * the level of single bars: ``even_bars``.
@@ -23,12 +24,17 @@ from . import file_check, groove_loop
 from .groove_types import BEATS, Groove, Song
 
 COUNT = {"count_half_later": 0.5, "count_1_later": 1.0, "count_2_later": 2.0, "count_3_later": 3.0}
+TEMPO = {"count_at_half": 0.5, "count_at_double": 2.0}
+TEMPO_FROM, TEMPO_TO = 50.0, 200.0      # BPM a recount may end at: chosen wide, he decides which count is right
+HEADS_CLEAR = 1.15                      # new bars that begin on one kind of old bar line change this much more than on the other
 EXIT = {"leave_earlier": -1, "leave_later": 1}
 DOES = {
     "count_half_later": "count the song from half a beat later: every bar line and the entry move, and the 8 bars of intro are made anew in front of the new entry; the song itself is not touched",
     "count_1_later": "count the song from one beat later: every bar line and the entry move, and the 8 bars of intro are made anew in front of the new entry; the song itself is not touched",
     "count_2_later": "count the song from two beats later: every bar line and the entry move, and the 8 bars of intro are made anew in front of the new entry; the song itself is not touched",
     "count_3_later": "count the song from three beats later (one beat earlier): every bar line and the entry move, and the 8 bars of intro are made anew in front of the new entry; the song itself is not touched",
+    "count_at_half": "count the song at half the tempo: two of our bars become one, the 8 bars of intro last twice as many seconds and are made anew; the song's sound is not touched",
+    "count_at_double": "count the song at twice the tempo: one of our bars becomes two, the 8 bars of intro last half as many seconds and are made anew; the song's sound is not touched",
     "longer_loop": "build the intro from a passage that is repeated less often (a longer loop)",
     "ring_over": "let a held note that the loop's repeat cuts off die away over the repeat",
     "declick": "close a click in the intro",
@@ -61,6 +67,50 @@ def move_count(song: Song, beats: float) -> Song:
         report["beat_one"] = {**one, "shift_beats": int((one["shift_beats"] - beats) % BEATS) if whole else one["shift_beats"], "known": bool(one["known"] and whole),
                               "first_choices": {k: int((v - beats) % BEATS) for k, v in one.get("first_choices", {}).items()} if whole else {}}
     return replace(song, beat0=beat0, bars=bars, report=report)
+
+
+def _heads(song: Song) -> tuple[int, float]:
+    """Which of our bar lines, the even (0) or the odd (1), begin the longer bars, and how clearly: the sound changes more over them (chords, sections)."""
+    mono, notes = song.instrumental.mean(axis=1).astype(np.float64), []
+    for k in range(song.bars):
+        x = mono[song.at(k):song.at(k + 1)]
+        power = np.abs(np.fft.rfft(x * np.hanning(len(x)))) ** 2 if len(x) else np.zeros(1)
+        hz = np.fft.rfftfreq(max(len(x), 1), 1 / song.rate)
+        keep = (hz >= 55) & (hz <= 1760)
+        place = np.round(12 * np.log2(hz[keep] / 55)).astype(int)
+        notes.append(np.sqrt(np.bincount(place, power[keep], 61)[:61]))
+    turns = np.array([float(np.linalg.norm(b - a) / (np.linalg.norm(a) + np.linalg.norm(b) + 1e-9)) for a, b in zip(notes, notes[1:])])
+    even, odd = (float(turns[k::2].mean()) if len(turns[k::2]) else 0.0 for k in (1, 0))
+    return int(odd > even), max(even, odd) / max(min(even, odd), 1e-9)
+
+
+def recount(song: Song, factor: float) -> Song:
+    """``song`` counted at ``factor`` (half or double) times its tempo. Not a sample changes. At half, one bar line in two stays: the kind over which the
+    song changes more; where neither does clearly, the first stays and beat 1 is no longer called known."""
+    if factor not in (0.5, 2.0):
+        raise ValueError("a song is counted anew at half or at double")
+    report = {**song.report, "recounted": {"from_bpm": song.bpm, "from_bars": song.bars}}
+    if "native_bpm" in report:
+        report["native_bpm"] = report["native_bpm"] * factor
+    beat0, sure = song.beat0, True
+    if factor == 0.5:
+        side, lead = _heads(song)
+        sure = lead >= HEADS_CLEAR
+        beat0 = song.at(side if sure else 0)
+        report["recounted"].update(began_on="odd" if sure and side else "even", lead=round(lead, 2), sure=sure)
+    new = replace(song, bpm=song.bpm * factor, report=report)
+    while beat0 - new.bar >= 0:
+        beat0 = int(round(beat0 - new.bar))
+    if one := report.get("beat_one"):
+        moved = one["shift_beats"] * factor
+        whole = float(moved).is_integer()
+        report["beat_one"] = {**one, "shift_beats": int(moved) % BEATS, "known": bool(one["known"] and sure and whole),
+                              "first_choices": {k: int(v * factor) % BEATS for k, v in one.get("first_choices", {}).items() if float(v * factor).is_integer()}}
+    if laid := report.get("laid_bars"):                      # the runs are told by the new count
+        def told(line: int) -> float:
+            return (song.at(line) - beat0) / new.bar
+        report["laid_bars"] = [{**x, "bars": [int(round(told(x["bars"][0] - 1) - 0.25)) + 1, max(1, int(np.ceil(told(x["bars"][1]) - 0.01)))]} for x in laid]
+    return replace(new, beat0=beat0, bars=int((len(song.mix) - beat0) / new.bar))
 
 
 # --------------------------------------------------------------------------- the loop
