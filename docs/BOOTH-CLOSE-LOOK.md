@@ -7,7 +7,6 @@
 
 | Fault planted | Caught by |
 |---|---|
-| record moves written by hand, no pattern | `scratch_pattern` |
 | starts 60 ms late | `scratch_start` |
 | fader cuts it between the grid lines | `scratch_end` |
 | cue inside a word | `scratch_sample` |
@@ -19,8 +18,20 @@
 | the scratch 30 dB down | `scratch_level` |
 | the new song comes without its drums | `scratch_change` |
 
-11 planted, 11 caught. Clean controls: 9 scratches, 0 false alarms. The thresholds were chosen on these sounds, so these
+10 planted, 10 caught; four more planted on hand-written scratches (cut +31 and -28 ms, cue inside the word, 12 ms late), all caught. Clean controls: 9 scratches, 0 false alarms. The thresholds were chosen on these sounds, so these
 counts show the checks do what they are meant to; they are **not** a false-alarm rate on real songs.
+
+## `scratch_pattern` is advisory
+
+It fails nothing (the owner wants strokes that differ, any length, judged by sound: DJAI-286, 287, 639). For hand-written
+moves it says which documented strokes they are made of (length within 30 %, speed within 40 %) and which match none.
+
+## On the real rejected sample (run by the coordinator, not by this session)
+
+Controls renamed, bass moves dropped. All 4 scratches failed: all four hand-written (advisory since); 1: cue inside a
+running sound, cut +31 ms off the grid; 2: cut -28 ms; 3: cut -17 ms, the incoming song without drums on its first beat;
+4: cue inside a running sound, first sound +12 ms, the incoming song without drums. Tuning, level and holes passed on all.
+No clean real scratch has been tried, so **false alarms on real songs are unknown**.
 
 ## Named scratches are heard on their beat (`tests/test_lean_booth_heard_starts.py`)
 

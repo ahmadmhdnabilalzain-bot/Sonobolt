@@ -374,7 +374,9 @@ def _thrown(score: dict, songs: dict, first: int, last: int, tempo, zero: int, c
         skip = zero - booth_score.frame(tempo, begin)
         receipt = done.receipts[0] if done.receipts else {}
         if kind == "scratch" and receipt and not receipt.get("refused"):
-            receipt = {**receipt, "measured": [*receipt.get("measured", []), *closelook.look(score, songs, k, cache=cache)]}
+            close = closelook.look(score, songs, k, cache=cache)
+            receipt = {**receipt, "measured": [*receipt.get("measured", []), *close], "differs": [
+                *receipt.get("differs", []), *(c["why"] for c in close if c["name"] == "scratch_pattern" and c["advisory"])]}
         low = kind == "tone" and booth_score.TONE_NOTES[0] <= soundshot.midi(item["note"]) < BASS_UNDER_NOTE
         out.append({"name": f"{kind} {k + 1}", "at": places[hits[0]], "song": item.get("song", item.get("note")),
                     "part": item.get("part", "beat" if low else "music"),

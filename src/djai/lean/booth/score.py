@@ -162,7 +162,8 @@ together or within 2 bars, fail the check "tuning"; where a tuning cannot be rea
 both in full; "blend": the side moves in a straight line, at equal power. The two plays take no ``level`` moves of their own,
 and a play is on one line only.
 
-Each scratch is also checked on its own: it is a named "pattern" (not hand-written moves), its first sound and its cut are on
+Each scratch is also checked on its own, hand-written or a named "pattern" (a hand-written one is told which known strokes it
+is made of; that fails nothing): its first sound and its cut are on
 the grid, "cue_bar" sits on the sound's start, the song it is from is in tune with the song under it, the music under it does
 not jump or drop, the scratch is neither buried nor far over it ("level"), and a new song that comes in has its drums. A
 pattern is heard on the beat you write: the booth runs the record ahead of the fader where a stroke starts from rest

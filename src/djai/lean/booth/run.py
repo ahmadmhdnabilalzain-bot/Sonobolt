@@ -180,7 +180,9 @@ def run(score: dict, songs_dir: str | Path, out: str | Path) -> int:
         receipt["measured"] = [asdict(c) for c in (*checks, mp3)]
         for seen_scratch in rendered.receipts:                  # each scratch on its own, close up
             if not seen_scratch.get("refused"):
-                seen_scratch["measured"] += closelook.look(score, songs, seen_scratch["scratch"] - 1, cache=out / "cache")
+                close = closelook.look(score, songs, seen_scratch["scratch"] - 1, cache=out / "cache")
+                seen_scratch["measured"] += close
+                seen_scratch["differs"] += [c["why"] for c in close if c["name"] == "scratch_pattern" and c["advisory"]]
         status = NEEDS_ATTENTION if any(_faults(r) for r in (receipt, *rendered.receipts)) else 0
         receipt["glance"] = glance.look(score, songs, rendered, cache=out / "cache")
         shelf.note_played(songs_dir, score, out)
