@@ -48,6 +48,7 @@ def main() -> None:
     for name in ("exam", "out"):
         parser.add_argument(f"--{name}", type=Path, required=True)
     parser.add_argument("--songs", type=int)
+    parser.add_argument("--only", type=Path, help="a JSON list of file ids")
     args = parser.parse_args()
     from beat_this.inference import File2Beats
 
@@ -57,6 +58,9 @@ def main() -> None:
         truth = json.loads((args.exam / "truth.json").read_text())
         keep = sorted({r["song"] for r in truth})[:args.songs]
         ids = {r["id"] for r in truth if r["song"] in keep}
+        rows = [r for r in rows if r["id"] in ids]
+    if args.only:
+        ids = set(json.loads(args.only.read_text()))
         rows = [r for r in rows if r["id"] in ids]
     args.out.mkdir(parents=True, exist_ok=True)
     assert shutil.which("ffmpeg")
