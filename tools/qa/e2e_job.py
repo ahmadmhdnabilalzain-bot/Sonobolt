@@ -69,7 +69,7 @@ class Server:
         raise SystemExit("server did not become healthy")
 
     def kill(self) -> None:
-        """Hard kill of the server and its children (demucs), like a crash or `docker kill`."""
+        """Hard kill of the server and its children, like a crash or `docker kill`."""
         if self.proc is None or self.proc.poll() is not None:
             return
         if os.name == "nt":

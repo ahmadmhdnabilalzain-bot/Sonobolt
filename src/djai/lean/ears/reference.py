@@ -43,6 +43,7 @@ from pathlib import Path
 import numpy as np
 
 from ..audio_io import load
+from ..splitter import FOLDER
 from .common import Finding, db, k_filters, k_weight, ramp
 
 PROFILE_PATH = Path(__file__).with_name("reference_profile.json")
@@ -236,7 +237,7 @@ def load_sections(track_dir: str | Path) -> list[dict]:
 def _vocal_stem(track_dir: Path, rate: int) -> np.ndarray | None:
     q = Path(track_dir) / "stems"
     for p in (q / "mvsep" / "vocals.wav", q / "aligned" / "vocals.wav",
-              q / "htdemucs" / Path(track_dir).name / "vocals.wav"):
+              *sorted(q.glob(f"{FOLDER}/*/vocals.wav"))):
         if p.exists():
             return load(p, rate).mean(axis=1)
     return None

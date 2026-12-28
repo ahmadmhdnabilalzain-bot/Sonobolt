@@ -237,7 +237,7 @@ def test_the_web_job_leaves_out_a_song_the_record_calls_too_short(tmp_path, chor
             return fn(*args)
 
     class Engine:
-        def analyze(self, source, track_dir, mvsep_dir):
+        def analyze(self, source, track_dir):
             return {"chorus": chorus, "grid": {"bpm": 120.0}}
 
         def upgrade(self, source, track_dir):

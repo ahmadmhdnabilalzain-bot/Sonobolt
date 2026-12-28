@@ -1,10 +1,10 @@
 """Job groove-batch (tools/runpod/jobs.json, DJAI-518): stems and 8-bar groove intros for many songs in one pod run.
 
-usage: PYTHONPATH=src python tools/stemtrain/jobs/groove_batch.py IN_DIR OUT_DIR WORK_DIR [--songs all|6,7] [--recipe cascade]
+usage: PYTHONPATH=src python tools/stemtrain/jobs/groove_batch.py IN_DIR OUT_DIR WORK_DIR [--songs all|6,7]
            [--deadline EPOCH] [--usd-per-hr X] [--rehearse]
        ... groove_batch.py --models OUT_JSON          # fetch the beat and lyric models and check the pod's tools
 
-Stems are separated one song at a time in this process (the GPU, models loaded once: ``stems_local.RECIPES[--recipe]``);
+Stems are separated one song at a time in this process (the GPU, our splitter, loaded once: ``listen_render.mega_separate``);
 each finished song's ``groove_build.build_song`` then runs in a child process (CPU: beat tracking and Whisper) while the
 next song separates. Builds in parallel: ``builds_in_parallel`` (RAM and CPU of the pod's cgroup).
 
@@ -28,7 +28,6 @@ from __future__ import annotations
 
 import argparse
 import contextlib
-import functools
 import json
 import os
 import shutil
@@ -139,18 +138,6 @@ def say(order: int, text: str) -> None:
 
 
 # ------------------------------------------------------------------ stems
-def cached_loader():
-    """``stems_local.load_model`` that keeps each model: three loads for the run, not three a song."""
-    from djai.lean import stems_local as L
-    models: dict = {}
-
-    def load(name, settings):
-        if name not in models:
-            models[name] = L.load_model(name, settings)
-        return models[name]
-    return load
-
-
 def unzip_stems(archive: Path, dest: Path) -> None:
     """The four FLACs of a stems zip into ``dest``. Members are written by their expected names only (no zip-slip)."""
     with zipfile.ZipFile(archive) as z:
@@ -164,7 +151,7 @@ def unzip_stems(archive: Path, dest: Path) -> None:
                 shutil.copyfileobj(src, f)
 
 
-def make_stems(in_dir: Path, out: Path, work: Path, order: int, recipe: str, deadline: float | None, state: dict,
+def make_stems(in_dir: Path, out: Path, work: Path, order: int, deadline: float | None, state: dict,
                separate, index: str, seconds: float | None) -> tuple[Path | None, str]:
     """(folder with the song's four stems, where they came from), separating only when no zip of them exists.
     (None, "deadline") when there is no time left to separate."""
@@ -178,8 +165,8 @@ def make_stems(in_dir: Path, out: Path, work: Path, order: int, recipe: str, dea
     zips = work / f"{order:02d}" / "zip"          # listen_render names the zip after the title: private work dir only
     batch = {"skipped": [], "remaining": [], "next_song_s": state["next_song_s"]}
     with open(work / f"{order:02d}" / "stems.log", "w", encoding="utf-8") as log, contextlib.redirect_stdout(log):
-        LR.render(in_dir, work / f"{order:02d}" / "flac", "baseline", [], seconds, separate=separate,
-                  wanted=((order, "batch", ""),), recipe=recipe, zip_dir=zips, deadline=deadline, batch=batch, index=index)
+        LR.render(in_dir, work / f"{order:02d}" / "flac", seconds, separate, ((order, "batch", ""),), zips, batch,
+                  deadline, index, titles=True)
     state["next_song_s"] = batch["next_song_s"]
     if batch["remaining"]:
         return None, "deadline"
@@ -263,7 +250,7 @@ def finish_build(order: int, song: Path, stems: Path, out: Path, work: Path, bat
 
 
 # ------------------------------------------------------------------ the run
-def run(in_dir: Path, out: Path, work: Path, songs: str = "all", recipe: str = "cascade", deadline: float | None = None,
+def run(in_dir: Path, out: Path, work: Path, songs: str = "all", deadline: float | None = None,
         usd_per_hr: float = 0.82, index: str = INDEX, separate=None, child=run_child, seconds: float | None = None,
         stems_from: Path | None = None, ram_gb: float | None = None, cpus: int | None = None) -> int:
     """``stems_from``: build from this stems folder instead of the separated one (rehearsal only)."""
@@ -271,16 +258,14 @@ def run(in_dir: Path, out: Path, work: Path, songs: str = "all", recipe: str = "
     orders = [w[0] for w in LR.batch_songs(in_dir, songs, index)]
     ram, cpus = ram_gb or ram_limit_gb(), cpus or cpu_limit()
     workers = builds_in_parallel(ram, cpus)
-    batch = Batch(out, orders, usd_per_hr, recipe=recipe, ram_limit_gb=round(ram, 1), cpus=cpus,
+    batch = Batch(out, orders, usd_per_hr, recipe="mega", ram_limit_gb=round(ram, 1), cpus=cpus,
                   builds_in_parallel=workers)
     print(f"{len(orders)} songs; RAM limit {ram:.1f} GB, {cpus} CPUs: {workers} build(s) in parallel", flush=True)
     threads = str(max(2, cpus // workers))
     src = str(HERE.parents[2] / "src")
     env = {**os.environ, "OMP_NUM_THREADS": threads, "MKL_NUM_THREADS": threads, "OPENBLAS_NUM_THREADS": threads,
            "PYTHONPATH": os.pathsep.join(filter(None, (src, os.environ.get("PYTHONPATH"))))}
-    if separate is None:
-        from djai.lean import stems_local as L
-        separate = functools.partial(L.separate, model_loader=cached_loader())
+    separate = separate or LR.mega_separate()
     state = {"next_song_s": FIRST_STEMS_S}
     with ThreadPoolExecutor(max_workers=workers) as pool:
         for order in orders:
@@ -298,7 +283,7 @@ def run(in_dir: Path, out: Path, work: Path, songs: str = "all", recipe: str = "
                 if not song.exists():
                     song.symlink_to(found["path"].resolve())
                 stage, t0 = "stems", time.time()
-                stems, source = make_stems(in_dir, out, work, order, recipe, deadline, state, separate, index, seconds)
+                stems, source = make_stems(in_dir, out, work, order, deadline, state, separate, index, seconds)
                 if stems is None:
                     say(order, "not started: no time left")
                     continue
@@ -365,7 +350,6 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("paths", nargs="*", type=Path, help="IN_DIR OUT_DIR WORK_DIR")
     ap.add_argument("--songs", default="all")
-    ap.add_argument("--recipe", default="cascade")
     ap.add_argument("--deadline", type=float, default=None)
     ap.add_argument("--usd-per-hr", type=float, default=0.82)
     ap.add_argument("--rehearse", action="store_true")
@@ -379,13 +363,11 @@ def main(argv=None) -> int:
     if len(a.paths) != 3:
         ap.error("give IN_DIR OUT_DIR WORK_DIR")
     in_dir, out, work = a.paths
-    if a.recipe != "cascade":
-        ap.error("groove-batch builds from the production recipe only: cascade")
     extra = {}
     if a.rehearse:
         in_dir, exact = rehearsal_song(work)
         a.songs, extra = "all", {"seconds": REHEARSE_STEMS_S, "stems_from": exact}
-    return run(in_dir, out, work, a.songs, a.recipe, a.deadline, a.usd_per_hr, **extra)
+    return run(in_dir, out, work, a.songs, a.deadline, a.usd_per_hr, **extra)
 
 
 if __name__ == "__main__":

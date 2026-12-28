@@ -26,42 +26,28 @@ def test_committed_budget_and_jobs():
     b = R.load("budget.json")
     assert b["total_cap_usd"] == 24 and b["per_run_cap_usd"] == 6 and b["balance_floor_usd"] == 0.0     # max(0, 13.59 - 24), DJAI-246
     jobs = R.load("jobs.json")
-    j = R.validate_job("stems-finetune-smoke", jobs)          # shape only; the entry lands with PR #255
-    assert j["entry"] == "tools/stemtrain/pod_entry.sh" and j["weights_release"].startswith("djai-private-")
-    assert "PR #255" in j["_note"]
+    j = R.validate_job("resplit-mega", jobs)
+    assert j["entry"] == "tools/stemtrain/jobs/resplit-mega.sh" and j["inputs"]["release"].startswith("djai-private-")
 
 
 def test_example_job_refuses_while_its_entry_is_missing():
-    with pytest.raises(R.Refused, match="not at this ref: tools/stemtrain/pod_entry.sh"):
-        R.validate_job("stems-finetune-smoke", R.load("jobs.json"), lambda p: p != "tools/stemtrain/pod_entry.sh")
+    with pytest.raises(R.Refused, match="not at this ref: tools/stemtrain/jobs/resplit-mega.sh"):
+        R.validate_job("resplit-mega", R.load("jobs.json"), lambda p: p != "tools/stemtrain/jobs/resplit-mega.sh")
 
 
-STEMS_ORDER = ["stems-finetune-smoke", "listen-render", "eval-scoreboard", "eval-competitors", "train-drums", "train-drums-cont", "eval-parts",
-               "train-bass", "train-bass-cont", "eval-parts", "listen-render"]    # listen-render: baseline, then best    # docs/stems/LAUNCH-ORDER.md
-
-
-OWN3 = {"own3-baseline", "own3-surgery", "own3-train", "own3-eval"}          # tools/runpod/own3; tests at the end of this file
-NOT_STEMS = {"alm-ear-test", "runpod-smoke", "stems-batch", "groove-batch", "words-batch", "splitter-bench", "resplit-mega"} | OWN3          # jobs outside tools/stemtrain (alm-ear-test DJAI-310; its own test below)
+COMMITTED = {"alm-ear-test", "runpod-smoke", "stems-batch", "groove-batch", "words-batch", "splitter-bench", "resplit-mega"}
+# a job with audio to a private draft release, per version: made up, to pin what the runner does with such a job
+LISTEN = {**JOB, "name": "listen", "versions": ["baseline", "best"], "version_inputs": {"best": ["*_best.ckpt"]},
+          "listen_release_prefix": "djai-private-stems-listen", "listen_globs": ["*.flac", "*.md", "residual.json"]}
 
 
 def test_every_committed_job_is_valid_and_costed_within_the_cap():
     jobs, b = R.load("jobs.json"), R.load("budget.json")
+    assert set(jobs["jobs"]) == COMMITTED
     for name in jobs["jobs"]:
         j = R.validate_job(name, jobs)
         assert j["max_price_per_hr"] <= 0.80 and j["max_hours"] <= 5.5
         assert j["dispatch_max_usd"] <= b["per_run_cap_usd"] <= 6
-        if name in NOT_STEMS:
-            continue
-        assert j["entry"].startswith("tools/stemtrain/") and j["weights_release"] == "djai-private-stemtrain-weights-20261110"
-        if name.endswith("-cont"):
-            assert j["inputs"]["release"] == j["weights_release"] and j["inputs"]["patterns"]
-    assert {"stems-finetune-smoke", "eval-scoreboard", "eval-competitors", "train-drums", "train-drums-cont", "eval-parts", "train-bass",
-            "train-bass-cont", "train-vocals", "listen-render"} | NOT_STEMS == set(jobs["jobs"])
-    # the order, from first to last, costs at most the owner's total (expected high end; eval-parts and listen-render run twice)
-    high = sum(jobs["jobs"][n]["est_usd_high"] for n in STEMS_ORDER)
-    assert high == pytest.approx(20.56) and high <= b["total_cap_usd"]
-    orders = [jobs["jobs"][n]["run_order"] for n in dict.fromkeys(STEMS_ORDER)]    # eval-parts: first use
-    assert orders == sorted(orders)
 
 
 def test_alm_ear_test_job_is_bounded_and_returns_text_only():
@@ -76,21 +62,15 @@ def test_alm_ear_test_job_is_bounded_and_returns_text_only():
     assert worst <= 3.00                     # even at the dearest allowed card for the whole pod life
 
 
-def test_listen_render_job_is_valid_and_versioned():
-    jobs = R.load("jobs.json")
-    j = R.validate_job("listen-render", jobs)
-    assert j["entry"] == "tools/stemtrain/jobs/listen-render.sh" and j["dispatch_max_usd"] <= 1.00
-    assert j["inputs"]["release"] == "djai-private-playlist24-inputs-20261015"
-    assert sorted(j["inputs"]["patterns"]) == ["06-*.mp3", "07-*.mp3", "30-*.mp3", "playlist24-inputs.json"]   # three songs only
-    assert j["versions"] == ["baseline", "best"] and j["version_inputs"] == {"best": ["train-*_best.ckpt"]}
-    assert j["listen_release_prefix"] == "djai-private-stems-listen" and "*.flac" in j["listen_globs"]
-    assert not any(fnmatch_any(g, ["*.ckpt", "*.pt"]) for g in j["listen_globs"])
+def test_a_versioned_job_needs_one_of_its_versions():
+    jobs = {"jobs": {"listen": LISTEN}}
+    j = R.validate_job("listen", jobs)
     assert R.with_version(j, "best")["version"] == "best"
     for bad in ("", "other", "baseline; x"):
         with pytest.raises(R.Refused, match="needs version"):
             R.with_version(j, bad)
     with pytest.raises(R.Refused, match="takes no version"):
-        R.with_version(R.validate_job("train-drums", jobs), "best")
+        R.with_version(R.validate_job("runpod-smoke", R.load("jobs.json")), "best")
 
 
 def fnmatch_any(g, pats):
@@ -99,10 +79,9 @@ def fnmatch_any(g, pats):
 
 
 def test_listen_tag_and_routing_and_upload(tmp_path, monkeypatch):
-    jobs = R.load("jobs.json")
-    j = R.with_version(R.validate_job("listen-render", jobs), "baseline")
+    j = R.with_version(R.validate_job("listen", {"jobs": {"listen": LISTEN}}), "baseline")
     assert R.listen_tag(j, "20261111") == "djai-private-stems-listen-baseline-20261111"
-    assert R.listen_tag(R.validate_job("train-drums", jobs)) is None
+    assert R.listen_tag(R.validate_job("smoke", JOBS)) is None
     src = tmp_path / "out"
     (src / "listen/06-x").mkdir(parents=True)
     for f in ("listen/06-x/vocals.flac", "listen/LISTENING-SHEET.md", "listen/residual.json", "entry.log", "w/ep.ckpt", "x.wav"):
@@ -124,11 +103,10 @@ def test_listen_tag_and_routing_and_upload(tmp_path, monkeypatch):
 
 
 def test_bad_listen_fields_refused():
-    base = R.load("jobs.json")["jobs"]["listen-render"]
     for change in ({"listen_release_prefix": "public-listen"}, {"listen_globs": []}, {"versions": ["A b"]},
                    {"version_inputs": {"other": ["*"]}}):
         with pytest.raises(R.Refused):
-            R.validate_job("listen-render", {"jobs": {"listen-render": {**base, **change}}})
+            R.validate_job("listen", {"jobs": {"listen": {**LISTEN, **change}}})
 
 
 def test_floor_zero_is_accepted_and_the_balance_bounds_the_room():
@@ -159,7 +137,7 @@ def test_good_job_passes():
 
 
 # ------------------------------------------------------------------ cap math
-def test_disk_rate_matches_stemlab():
+def test_disk_rate_rounds_up_to_the_cent():
     assert R.disk_usd_per_hr(40) == 0.01 and R.disk_usd_per_hr(120) == 0.02 and R.disk_usd_per_hr(80) == 0.02
 
 
@@ -450,21 +428,21 @@ def test_digest_prints_the_summaries_and_the_log_tail_within_its_limit(tmp_path,
 
 def test_mirror_zips_text_outputs_into_the_draft_release_and_refuses_audio(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("JOB", "eval-scoreboard")
+    monkeypatch.setenv("JOB", "stems-batch")
     monkeypatch.setenv("GITHUB_RUN_ID", "77")
     calls = []
     monkeypatch.setattr(R, "release_is_draft", lambda tag, create: calls.append(("draft", tag, create)) or True)
     run = lambda args, **k: calls.append(args) or type("P", (), {"returncode": 0})()       # noqa: E731
     assert R.mirror(run) == 0 and calls == []                    # nothing there yet: nothing copied
-    (R.OUT / "eval-scoreboard").mkdir(parents=True)
-    (R.OUT / "eval-scoreboard" / "scoreboard.md").write_text("| a |")
+    (R.OUT / "stems-batch").mkdir(parents=True)
+    (R.OUT / "stems-batch" / "scoreboard.md").write_text("| a |")
     assert R.mirror(run) == 0
     assert calls[0] == ("draft", "djai-private-runpod-out", True)
     up = calls[1]
-    assert up[:4] == ["gh", "release", "upload", "djai-private-runpod-out"] and up[4].endswith("runpod-eval-scoreboard-77.zip")
+    assert up[:4] == ["gh", "release", "upload", "djai-private-runpod-out"] and up[4].endswith("runpod-stems-batch-77.zip")
     import zipfile
-    assert [n for n in zipfile.ZipFile(up[4]).namelist() if not n.endswith("/")] == ["eval-scoreboard/scoreboard.md"]
-    (R.OUT / "eval-scoreboard" / "vocals.flac").write_bytes(b"fLaC")
+    assert [n for n in zipfile.ZipFile(up[4]).namelist() if not n.endswith("/")] == ["stems-batch/scoreboard.md"]
+    (R.OUT / "stems-batch" / "vocals.flac").write_bytes(b"fLaC")
     calls.clear()
     assert R.mirror(run) == 0 and calls == []                    # audio never leaves through the mirror
 
@@ -580,113 +558,6 @@ def test_sweep_lists_our_pods_with_status_and_deadline(capsys):
     assert R.sweep(api, now) == 0
     out = capsys.readouterr().out
     assert "pods seen: 1" in out and "p1" in out and "RUNNING" in out and "deadline in 600 s" in out and "p2" not in out.split("pods seen")[1].split("running within")[0]
-
-
-# ------------------------------------------------------------------ own3-* jobs (docs/stems/OWN-3STEM-MODEL.md)
-def test_own3_jobs_are_valid_bounded_and_text_or_weights_only():
-    jobs, b = R.load("jobs.json"), R.load("budget.json")
-    assert OWN3 <= set(jobs["jobs"])
-    for name in OWN3:
-        j = R.validate_job(name, jobs)
-        assert j["entry"].startswith("tools/runpod/own3/") and "tools/runpod/own3" in j["ship"]
-        assert j["max_price_per_hr"] <= 0.80 and j["max_hours"] <= 5.5 and 0 < j["dispatch_max_usd"] <= b["per_run_cap_usd"]
-        assert 0 < j["est_usd_low"] <= j["est_usd_high"] <= j["dispatch_max_usd"] + 1e-9 or name == "own3-train"
-        assert j["weights_release"] == "djai-private-own3-weights-20261203" and R.RELEASE.fullmatch(j["weights_release"])
-        assert j["weights_globs"] == ["*.ckpt", "*.pt", "*.pth", "*.safetensors"]          # weights to the draft release, never audio
-        assert "own3_eval.py" in " ".join(j["ship"]) or name == "own3-surgery"
-
-
-def test_own3_baseline_costs_one_to_two_dollars_and_takes_no_version():
-    j = R.validate_job("own3-baseline", R.load("jobs.json"))
-    assert (j["est_usd_low"], j["est_usd_high"]) == (1.0, 2.0) and j["dispatch_max_usd"] >= 2.0
-    assert j["inputs"] is None and "versions" not in j
-    with pytest.raises(R.Refused, match="takes no version"):
-        R.with_version(j, "f1")
-
-
-def test_own3_train_stage_is_the_version_and_inputs_chain_through_the_weights_release():
-    jobs = R.load("jobs.json")
-    j = R.validate_job("own3-train", jobs)
-    assert j["versions"] == ["f1", "f2", "d1", "f1-cont", "f2-cont", "d1-cont"]
-    for v in j["versions"]:
-        assert R.with_version(j, v)["version"] == v
-    for bad in ["", "f3", "F1", "f1cont"]:
-        with pytest.raises(R.Refused, match="needs version"):
-            R.with_version(j, bad)
-    vi = j["version_inputs"]
-    assert set(vi) == set(j["versions"])
-    init = "own3-surgery-*-own3_init.pt"
-    assert vi["f1"] == [init]
-    assert set(vi["f2"]) == {"own3-train-*-own3_f1_best.pt", init}          # F2/D1 also need the surgery output (--base)
-    assert {"own3-train-*-own3_f2_best.pt", init, "own3-data-*.tar"} == set(vi["d1"])
-    for st in ("f1", "f2", "d1"):                                           # a resume restores the whole --out of the last dispatch
-        assert set(vi[f"{st}-cont"]) == set(vi[st]) | {f"own3-train-*-own3_{st}_{x}" for x in ("best.pt", "last.pt", "resume-state.pt", "resume-adam.pt")}
-        assert not any("resume" in x for x in vi[st])                       # a fresh start asks for none (the download would fail)
-    assert j["inputs"] == {"release": "djai-private-runpod-out", "patterns": ["runpod-own3-baseline-*.zip"]}     # R0's numbers
-    assert R.fnmatch.fnmatch("own3-train-123-own3_f1_best.pt", vi["f2"][0] if "f1_best" in vi["f2"][0] else vi["f2"][1])
-    assert R.fnmatch.fnmatch("own3-surgery-9-own3_init.pt", init)
-    assert R.fnmatch.fnmatch("own3-train-77-own3_f2_resume-adam.pt", "own3-train-*-own3_f2_resume-adam.pt")
-
-
-def test_own3_eval_versions_name_the_checkpoint_and_need_r0():
-    j = R.validate_job("own3-eval", R.load("jobs.json"))
-    assert j["versions"] == ["init", "f1", "f2", "d1"] and j["inputs"]["patterns"] == ["runpod-own3-baseline-*.zip"]
-    assert set(j["version_inputs"]) == set(j["versions"])
-
-
-def test_own3_surgery_ships_the_whole_lean_tree_so_the_t1a_module_arrives_with_it():
-    j = R.validate_job("own3-surgery", R.load("jobs.json"))
-    assert "src/djai/lean" in j["ship"] and j["inputs"] is None and j["dispatch_max_usd"] <= 1.0
-
-
-def test_own3_scripts_name_every_input_the_jobs_promise():
-    sh = Path(__file__).parent.joinpath("own3", "pod.sh").read_text()
-    for needle in ["own3_eval.py reach", "licence_safe_fetch.py fetch", "OWN3_MIN_TRACKS", "finish 4", "tools.stemtrain.own3.train",
-                   "--stage", "--init", "--base", "--data", "--max-usd", "--usd-per-hour", "--max-seconds", "resume-state.pt", "resume-adam.pt", "djai.lean.stems_sonobolt surgery", "--heads drums,bass,vocal", "stems_sonobolt.py is not in this tree", "own3_r0.json",
-                   "runpod-own3-baseline-", "held-out track is in the training data"]:
-        assert needle in sh, needle
-    for mode in ["baseline", "surgery", "train", "eval"]:
-        assert f"pod.sh {mode}" in Path(__file__).parent.joinpath("own3", f"{mode}.sh").read_text()
-
-
-@pytest.mark.parametrize("name,version", [("own3-baseline", ""), ("own3-surgery", ""), ("own3-train", "f1"), ("own3-eval", "f2")])
-def test_own3_read_only_runs_end_to_end_without_creating_a_pod(name, version, monkeypatch, tmp_path):
-    """read-only = dryrun: balance, prices, the plan, the budget, pods listing. No pod, no key use beyond reads."""
-    monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("JOB", name)
-    monkeypatch.setenv("JOB_VERSION", version)
-    api = FakeApi(balance=13.5, rows=ROWS)
-    assert R.dryrun(api) == 0
-    assert api.created == [] and api.terminated == []
-    rep = json.loads(Path("runpod-out/readonly.json").read_text())
-    assert rep["job"] == name and rep["plan"] and rep["balance"] == 13.5
-
-
-def test_own3_pod_is_named_with_its_deadline_and_gets_the_stage_but_no_secret(paid_env, tmp_path):
-    job = {**json.loads(Path(R.HERE / "jobs.json").read_text())["jobs"]["own3-train"], "name": "own3-train", "version": "f1"}
-    api = FakeApi()
-    api.address = lambda pid, s: None
-    t = R.time.time()
-    R.run_pod(api, job, ROWS[1], 3000, 0.02, ("k", "ssh-ed25519 PUB"), tmp_path)
-    body = api.created[0]
-    assert body["name"].startswith("sonobolt-run-own3-train-") and R.deadline_of(body["name"]) == int(body["env"]["POD_EXPIRES_AT"])
-    assert abs(R.deadline_of(body["name"]) - (t + 3000)) < 5 and R.is_ours(body)
-    assert body["env"]["JOB_VERSION"] == "f1" and body["env"]["JOB_ENTRY"] == "tools/runpod/own3/train.sh"
-    assert set(body["env"]) == {"PUBLIC_KEY", "POD_EXPIRES_AT", "JOB_ENTRY", "FETCH_S", "JOB_VERSION"}
-    assert api.terminated == ["pod1"]
-
-
-def test_own3_paid_life_is_cut_to_max_usd(paid_env, monkeypatch):
-    job = {**json.loads(Path(R.HERE / "jobs.json").read_text())["jobs"]["own3-baseline"], "gpus": JOB["gpus"]}
-    paid_env["jobs.json"] = {"jobs": {"own3-baseline": job}}
-    monkeypatch.setenv("JOB", "own3-baseline")
-    monkeypatch.setenv("MAX_USD", "0.80")
-    seen = {}
-    R.run(FakeApi(), lambda api, j, g, life, disk, keys, wd: seen.update(life=life) or {"ended": "done", "exit_code": 0})
-    assert seen["life"] <= (0.80 / (0.27 + 0.01)) * 3600 - 300 + 1           # (price + disk) x life <= max_usd, less the safety margin
-    monkeypatch.setenv("MAX_USD", "6.50")
-    with pytest.raises(R.Refused, match="at most"):
-        R.run(FakeApi(), lambda *a: pytest.fail("no pod"))
 
 
 # ------------------------------------------------------------------ pod creation through GraphQL when rest.runpod.io does not resolve
@@ -853,7 +724,7 @@ def test_graphql_answer_without_a_pod_id_is_an_unclear_outcome(paid_env, tmp_pat
 
 def test_cleanup_and_sweep_find_a_graphql_created_pod_by_name(paid_env):
     now = int(R.time.time())
-    api = FakeApi(pods=[{"id": "gqlpod", "name": f"sonobolt-run-own3-baseline-{now - 7200}", "desiredStatus": "RUNNING"}])
+    api = FakeApi(pods=[{"id": "gqlpod", "name": f"sonobolt-run-stems-batch-{now - 7200}", "desiredStatus": "RUNNING"}])
     assert R.sweep(api, now) == 0
     assert api.terminated == ["gqlpod"]          # the sweep lists pods through D.list_pods, which falls back to GraphQL; pod names are the same
 
@@ -930,24 +801,24 @@ def test_runpod_smoke_is_tiny_bounded_and_text_only():
     j = R.validate_job("runpod-smoke", jobs, lambda p: (Path(R.HERE).parent.parent / p).exists())
     assert j["entry"] == "tools/runpod/smoke/smoke.sh" and j["ship"] == ["tools/runpod/smoke"]
     assert j["max_hours"] <= 0.5 and j["dispatch_max_usd"] <= 0.30 and j["est_usd_high"] <= 0.20 and j["max_price_per_hr"] <= 0.40
-    assert j["inputs"] is None and j["weights_release"] is None and "own3" not in json.dumps(j)
+    assert j["inputs"] is None and j["weights_release"] is None
     # a card at the job's price ceiling still gets at least the minimum pod life inside the US$0.30 dispatch
     life = R.pod_life_s(0.40, 20 * R.DISK_USD_PER_GB_MONTH / 730, 0.30, j["max_hours"], 3600)
     assert life >= R.MIN_POD_S          # else the runner refuses with "no card gets 30 minutes of pod life"
     assert j["dispatch_max_usd"] <= b["per_run_cap_usd"]
 
 
-# ------------------------------------------------------------------ stems-batch: any songs of the playlist release, any recipe, one zip per song
+# ------------------------------------------------------------------ stems-batch: any of the owner's songs, one zip per song
 def test_stems_batch_job_is_bounded_audio_goes_to_a_private_draft_release_never_git():
     jobs, b = R.load("jobs.json"), R.load("budget.json")
     j = R.validate_job("stems-batch", jobs)
     assert j["entry"] == "tools/stemtrain/jobs/stems-batch.sh" and "tools/stemtrain" in j["ship"] and j["takes_songs"] is True
-    assert j["versions"] == ["cascade", "launch"] and j["max_price_per_hr"] <= 0.80 and j["dispatch_max_usd"] <= b["per_run_cap_usd"]
+    assert j["versions"] == ["mega53"] and j["max_price_per_hr"] <= 0.80 and j["dispatch_max_usd"] <= b["per_run_cap_usd"]
     # DJAI-386: only the owner's own songs, from a dedicated private release; no existing song release
     assert j["inputs"]["release"] == "djai-private-intro-test-inputs" and "intro-inputs.json" in j["inputs"]["patterns"] and j["inputs_required"] is True
     assert "playlist24" not in json.dumps(j) and {"*.mp3", "*.wav", "*.flac", "*.m4a", "*.aac", "*.aiff"} <= set(j["inputs"]["patterns"])
     assert j["listen_release_prefix"] == "djai-private-stems-batch" and j["listen_globs"] == ["*.zip", "batch.json"]
-    assert R.listen_tag(R.with_version(j, "cascade"), "20261204") == "djai-private-stems-batch-cascade-20261204"
+    assert R.listen_tag(R.with_version(j, "mega53"), "20261204") == "djai-private-stems-batch-mega53-20261204"
     assert j["est_usd_low"] == pytest.approx(24 * 0.04) and j["est_usd_high"] == pytest.approx(24 * 0.06)          # per song US$0.04-0.06 x 24
     with pytest.raises(R.Refused, match="needs version"):
         R.with_version(j, "")
@@ -957,23 +828,23 @@ def test_stems_batch_job_is_bounded_audio_goes_to_a_private_draft_release_never_
 
 def test_songs_input_is_only_for_jobs_that_take_it_and_must_be_order_numbers():
     jobs = R.load("jobs.json")
-    j = R.with_version(R.validate_job("stems-batch", jobs), "launch")
+    j = R.with_version(R.validate_job("stems-batch", jobs), "mega53")
     assert R.with_songs(j, "") is j and R.with_songs(j, " 6, 7,30 ")["songs"] == "6,7,30"
     for bad in ("6;rm -rf /", "a,b", "6,,7", "1000", "-1", "6 7", ",6"):
         with pytest.raises(R.Refused, match="order numbers"):
             R.with_songs(j, bad)
-    other = R.validate_job("listen-render", jobs)
+    other = R.validate_job("runpod-smoke", jobs)
     assert R.with_songs(other, "") is other
     with pytest.raises(R.Refused, match="takes no songs"):
         R.with_songs(other, "6")
 
 
-def test_stems_batch_script_calls_batch_mode_with_the_recipe_and_songs_and_keeps_audio_out_of_git_and_the_artifact():
+def test_stems_batch_script_calls_batch_mode_with_the_splitter_and_songs_and_keeps_audio_out_of_git_and_the_artifact():
     root = Path(R.HERE).parent.parent
     assert "pod_entry.sh batch" in (root / "tools/stemtrain/jobs/stems-batch.sh").read_text()
     pod = (root / "tools/stemtrain/pod_entry.sh").read_text()
     batch = pod.split("batch() {", 1)[1].split("\n}\n", 1)[0]
-    for needle in ('--batch --index intro-inputs.json --recipe "$rec"', '--songs "${JOB_SONGS:-all}"', '--zip-dir "$OUT/batch"', '"$W/batch-flac"', "--deadline"):
+    for needle in ('--batch --index intro-inputs.json --recipe mega', '--songs "${JOB_SONGS:-all}"', '--zip-dir "$OUT/batch"', '"$W/batch-flac"', "--deadline"):
         assert needle in batch, needle
     assert "batch) batch ;;" in pod
     wf = (root / ".github/workflows/runpod-run.yml").read_text()
@@ -1051,7 +922,7 @@ def test_a_host_that_did_not_resolve_is_tried_once_next_time_and_forgiven_when_i
 
 # ------------------------------------------------------------------ stems-batch reads only the owner's songs; an empty or missing release is refused with no pod
 def stems_batch():
-    return R.with_version(R.validate_job("stems-batch", R.load("jobs.json")), "cascade")
+    return R.with_version(R.validate_job("stems-batch", R.load("jobs.json")), "mega53")
 
 
 def test_inputs_problem_missing_empty_incomplete_and_ready():
@@ -1064,7 +935,7 @@ def test_inputs_problem_missing_empty_incomplete_and_ready():
     asked = []
     R.inputs_problem(j, lambda tag: asked.append(tag) or ["intro-inputs.json", "01-a.flac"])
     assert asked == ["djai-private-intro-test-inputs"]
-    assert R.inputs_problem(R.validate_job("listen-render", R.load("jobs.json")), lambda tag: None) is None          # other jobs: untouched
+    assert R.inputs_problem(R.validate_job("runpod-smoke", R.load("jobs.json")), lambda tag: None) is None          # other jobs: untouched
 
 
 def test_prepare_refuses_before_any_pod_when_the_input_release_is_empty(tmp_path, monkeypatch):
@@ -1079,7 +950,7 @@ def test_prepare_refuses_before_any_pod_when_the_input_release_is_empty(tmp_path
 def test_dryrun_reports_an_empty_input_release_and_creates_nothing(paid_env, monkeypatch, capsys):
     paid_env["jobs.json"]["jobs"]["stems-batch"] = json.loads((Path(R.HERE) / "jobs.json").read_text())["jobs"]["stems-batch"]
     monkeypatch.setenv("JOB", "stems-batch")
-    monkeypatch.setenv("JOB_VERSION", "cascade")
+    monkeypatch.setenv("JOB_VERSION", "mega53")
     monkeypatch.setattr(R, "release_assets", lambda tag, **k: [])
     api = FakeApi()
     assert R.dryrun(api) == 0 and api.created == []
@@ -1290,13 +1161,13 @@ def test_groove_batch_job_is_bounded_and_returns_only_number_named_files_to_a_pr
     jobs, b = R.load("jobs.json"), R.load("budget.json")
     j = R.validate_job("groove-batch", jobs)
     assert j["entry"] == "tools/stemtrain/jobs/groove-batch.sh" and {"src/djai/lean", "tools/stemtrain"} <= set(j["ship"])
-    assert j["versions"] == ["cascade"] and j["takes_songs"] is True and j["inputs_required"] is True
+    assert j["versions"] == ["mega53"] and j["takes_songs"] is True and j["inputs_required"] is True
     assert j["max_price_per_hr"] <= 0.80 and j["dispatch_max_usd"] <= b["per_run_cap_usd"]
     assert (j["max_price_per_hr"] + R.disk_usd_per_hr(j["disk_gb"])) * j["max_hours"] <= j["dispatch_max_usd"]
     assert j["image"].endswith("ubuntu2404")          # Rubber Band 3 (one_tempo calls `rubberband -3`)
     assert j["inputs"]["release"] == "djai-private-intro-test-inputs" and {"intro-inputs.json", "*.mp3", "*.zip"} <= set(j["inputs"]["patterns"])
     assert j["listen_release_prefix"] == "djai-private-groove-batch" and not j.get("weights_release")
-    assert R.listen_tag(R.with_version(j, "cascade"), "20261227") == "djai-private-groove-batch-cascade-20261227"
+    assert R.listen_tag(R.with_version(j, "mega53"), "20261227") == "djai-private-groove-batch-mega53-20261227"
     # every delivered name goes to the private release, never the public artifact (the MP3 and report name the song)
     for name in ("07-stems.zip", "07-intro.mp3", "07-qa.json", "07-build.log", "batch.json"):
         assert any(fnmatch_any(name, [g]) for g in j["listen_globs"]), name

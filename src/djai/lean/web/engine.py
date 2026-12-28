@@ -17,8 +17,6 @@ MIX_STYLES = ("djedit", "groove")
 class LeanEngine:
     """Thin adapter over ``djai.lean`` (heavy imports happen lazily, in the worker)."""
 
-    before_local = None     # the job's check, for when MVSEP refuses a song
-
     def __init__(self, revise_rounds: int = 0, mix_style: str = "djedit"):
         """``mix_style``: "djedit", or "groove" (each song remade to one exact tempo with its own 8-bar intro)."""
         if mix_style not in MIX_STYLES:
@@ -52,12 +50,10 @@ class LeanEngine:
 
     def separate(self, source: Path, track_dir: Path, duration_s: float, *,
                  log: Callable[[str], None], progress: Callable[[float], None]) -> dict:
-        fn = stems.backend()
-        extra = {"before_local": self.before_local} if fn is stems._mvsep and self.before_local else {}
-        return fn(source, track_dir, duration_s, log=log, progress=progress, **extra)
+        return stems.separate(source, track_dir, duration_s, log=log, progress=progress)
 
-    def stems_seconds(self, audio_s: float, falling_back: bool = False) -> float | None:
-        return stems.seconds_needed(audio_s, falling_back)
+    def stems_seconds(self, audio_s: float) -> float | None:
+        return stems.seconds_needed(audio_s)
 
     def verify_mix(self, mix: Path, duration_s: float | None) -> None:
         """Raises ``ValueError`` unless ffprobe reads the delivery file at the length the render reports. The
@@ -66,9 +62,9 @@ class LeanEngine:
         if duration_s is not None and abs(got - float(duration_s)) > max(2.0, 0.01 * float(duration_s)):
             raise ValueError(f"the mix plays {got:.1f} s, not the {float(duration_s):.1f} s rendered")
 
-    def analyze(self, source: Path, track_dir: Path, mvsep_dir: Path | None) -> dict:
+    def analyze(self, source: Path, track_dir: Path) -> dict:
         from djai.lean.analyze import analyze      # deferred: the web layer must not load the audio stack at import
-        return analyze(source, track_dir, mvsep_dir=mvsep_dir)
+        return analyze(source, track_dir)
 
     def upgrade(self, source: Path, track_dir: Path) -> dict:
         """``upgrade tracks/NN --promote`` (DJAI-062: tempo curve, voted beat 1): v2 becomes
@@ -124,10 +120,9 @@ class LeanEngine:
         ``revise_rounds`` self-review rounds. ``revise_render`` keeps a round only if it scores
         higher, so a worse round is never the output; the report on disk is the delivered round's."""
         from djai.lean import cli      # deferred: the web layer must not load the audio stack at import
-        cli.MVSEP_ROOT = None        # analyses exist already; build_deck only reads them
         # ``version`` ("clean" | "explicit", the customer's choice) is accepted and not used yet: the clean edit is built separately
         args = argparse.Namespace(songs=songs, work=work, out=out, overlap=8, style=self.mix_style, ceiling=None,
-                                  mvsep_root=None, revise=self.revise_rounds)
+                                  revise=self.revise_rounds)
         if not self.revise_rounds:
             return cli.render_songs(args)
         from djai.lean.revise_loop import revise_render      # deferred: same reason

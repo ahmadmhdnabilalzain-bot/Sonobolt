@@ -147,7 +147,7 @@ def test_a_set_is_ordered_without_the_held_song(world, monkeypatch):
     monkeypatch.setattr(cli.setplan, "plan_order", plan_order)
     monkeypatch.setattr(cli, "render_songs", lambda args: seen.update(mixed=[s.stem for s in args.songs], held=args.held))
     monkeypatch.setattr("djai.lean.reason.explain.after_render", lambda *a: None)
-    cli.run_set(world.args("a", "b", "c", out=world.tmp / "out", mvsep_root=None, shape="peak", start=None, end="b",
+    cli.run_set(world.args("a", "b", "c", out=world.tmp / "out", shape="peak", start=None, end="b",
                            minutes=None))
     assert seen["profiles"] == seen["mixed"] == ["a", "c"] and seen["end"] is None
     assert [h["song"] for h in seen["held"]] == ["b"]

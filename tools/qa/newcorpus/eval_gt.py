@@ -25,7 +25,7 @@ def gt(stem):
     return words, gl
 
 def asr_words(tdir):
-    for n in ("asr.json", "asr_htdemucs.json", "asr_mvsep.json"):
+    for n in ("asr.json", "asr_mvsep.json"):
         if (tdir / n).exists():
             ws = json.loads((tdir / n).read_text())["words"]
             out = []
