@@ -100,7 +100,7 @@ def songs_text(songs_dir: str | Path) -> str:
     listed = library.rows(songs_dir)
     if not listed:
         raise ValueError(f"no song folder in {songs_dir}")
-    out = [library.text(listed), preflight.tunings(songs_dir, [r["no"] for r in listed])]
+    out = [library.text(listed)]
     for no in (r["no"] for r in listed):
         folder = songs_dir / no
         record, measured = json.loads((folder / "song.json").read_text(encoding="utf-8")), _measured(folder)
