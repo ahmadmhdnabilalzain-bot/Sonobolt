@@ -25,33 +25,29 @@ class Build(Held):
         super().reset()
         quiet = min(self.fx.value("drop"), self.beats / 2)
         self.drop_at = self.fx.frame(self.beats - quiet)
-        self.zi = [np.zeros((1, 2, 2)) for _ in range(3)]
+        self.thin_zi = np.zeros((2, 2, 2))      # the same high-pass twice, in one pass
+        self.riser_zi = np.zeros((1, 2, 2))
 
     def render(self, x, t):
-        y = np.empty_like(x)
+        thin, riser = np.empty_like(x), np.empty_like(x)
         at = 0
-        while at < len(t):
+        while at < len(t):                      # the filters move block by block
             stop = min(len(t), at + GRID - int(t[at]) % GRID)
-            now = t[at:stop]
-            first = int(now[0]) // GRID * GRID
+            first = int(t[at]) // GRID * GRID
             u = min(max((first - self.start) / max(self.drop_at - self.start, 1), 0.0), 1.0)
-            thin = x[at:stop]
-            sos = rbj("hp", LOW_HZ * (self.fx.value("to_hz") / LOW_HZ) ** u, 0.707, 0.0, self.rate)[None]
-            for k in (0, 1):
-                thin, self.zi[k] = sosfilt(sos, thin, axis=0, zi=self.zi[k])
+            sos = rbj("hp", LOW_HZ * (self.fx.value("to_hz") / LOW_HZ) ** u, 0.707, 0.0, self.rate)
+            thin[at:stop], self.thin_zi = sosfilt(np.array((sos, sos)), x[at:stop], axis=0, zi=self.thin_zi)
             seed = first - self.start // GRID * GRID
-            raw = np.random.default_rng(seed).standard_normal((GRID, 2))[now - first]
+            raw = np.random.default_rng(seed).standard_normal((GRID, 2))[int(t[at]) - first:int(t[stop - 1]) + 1 - first]
             hz = RISER_HZ[0] * (RISER_HZ[1] / RISER_HZ[0]) ** u
-            raw, self.zi[2] = sosfilt(rbj("bp", hz, 1.0, 0.0, self.rate)[None], raw, axis=0, zi=self.zi[2])
-            grow = np.clip((now - self.start) / max(self.drop_at - self.start, 1), 0, 1) ** 2
-            edge = EDGE_S * self.rate
-            riser = raw * (grow * np.clip((self.drop_at - now) / edge, 0, 1) * self.span(now)
-                           * 10 ** (self.over("level", now) / 20))[:, None]
-            # nothing from the drop until the span ends; the deck is back on that beat
-            open_ = np.clip(np.maximum((self.drop_at - now) / edge, (now - self.stop) / edge + 1), 0, 1)[:, None]
-            y[at:stop] = self.blend(x[at:stop], thin, now) * open_ + riser
+            riser[at:stop], self.riser_zi = sosfilt(rbj("bp", hz, 1.0, 0.0, self.rate)[None], raw, axis=0, zi=self.riser_zi)
             at = stop
-        return y
+        grow = np.clip((t - self.start) / max(self.drop_at - self.start, 1), 0, 1) ** 2
+        edge = EDGE_S * self.rate
+        riser *= (grow * np.clip((self.drop_at - t) / edge, 0, 1) * self.span(t) * 10 ** (self.over("level", t) / 20))[:, None]
+        # nothing from the drop until the span ends; the deck is back on that beat
+        open_ = np.clip(np.maximum((self.drop_at - t) / edge, (t - self.stop) / edge + 1), 0, 1)[:, None]
+        return self.blend(x, thin, t) * open_ + riser
 
 
 class Merge(Build):

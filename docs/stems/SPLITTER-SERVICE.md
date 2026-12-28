@@ -43,7 +43,8 @@ in the report.
 ## What is deleted when
 
 - The upload: when its job ends, done or failed; at once if it is refused, too slow or cut off.
-- The parts: after they have been sent once completely, or 15 minutes after the job ended.
+- The parts: after they have been sent once completely (byte ranges are refused; a cut-off download keeps them), or
+  15 minutes after the job ended. A `DELETE` while the upload is arriving or the job runs answers 409.
 - Everything: when the service stops or starts.
 - Logs carry job ids, times and error types. No file names reach the server, and no titles are logged.
 

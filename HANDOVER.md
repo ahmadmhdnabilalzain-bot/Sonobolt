@@ -167,6 +167,11 @@ Full detail, sizes and commands: `docs/SETUP.md`, sections 5 to 7. Draft release
 
 ## Latest results
 
+**28 Dec 2026, 02:05 UTC, our own splitter (DJAI-609 to 617).** Implemented on main (PR #493): Mega53 as a service on our own server, `src/djai/lean/splitter_service/`, `docs/stems/SPLITTER-SERVICE.md`.
+- **Measured on four full songs** (RunPod run 52204205625, one 24 GB card): 61 to 85 s a song, 32 to 34 s for two 25 s windows, 5.04 GB of card memory, 1.4 to 1.9 US cents a song and under 1 cent for the windows (split time only; start-up about 90 s a batch is extra). The parts add up to the song at -115 dB or better. The whole run was estimated at US$0.20.
+- **Listening accepted:** not yet. The parts are with the owner; the re-split of the 30 prepared songs waits for his yes.
+- **The DJ's own wish list** (`docs/research/DJ-WISH-LIST.md`): 27 points from three planned sets, 16 of them needed; none of the three sets could be signed. Confirmation (2) of DJAI-562 stays open until he can sign them.
+
 **27 Dec 2026, 22:26 UTC, the DJ, his booth and the gate before paid listening (DJAI-554 to 585).** The owner's three confirmations (DJAI-562): (1) knowledge: met, on main and green; (2) tools and engine: open, the list is `docs/SONOBOLT-VS-PRO.md` on `claude/platform-mixxx-20261227` (260 functions: 1 better, 144 equal, 54 worse, 49 missing, 12 left out); (3) our own program with Mixxx removed: open. No mix is written before (2).
 - **Implemented on main (PRs #481 to #485):** the booth (`src/djai/lean/booth/`), the DJ loop with the whole knowledge pool (`python -m djai.lean.cli dj`), rehearsal of joins before writing, shots with key and echo, ducking, nudge.
 - **Key, measured on 63 songs:** our finder 90.5 % exact, Essentia 79.4 %. The 61.9 % below is the engine before the upgrade.

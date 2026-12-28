@@ -8,6 +8,8 @@ one tempo and repeated at a slower one leaves a short gap before the next beat.
 """
 from __future__ import annotations
 
+from functools import cached_property
+
 import numpy as np
 
 from .fx_base import Span
@@ -37,6 +39,7 @@ class Held(Span):
         self.base = self.start - int(PRE_S * self.rate)
         self.mem = np.zeros((self.end - self.base, 2))
         self.ringing = False
+        self.loudest = 0.0                      # of all that ``mem`` holds
 
     def marks(self, every: float) -> np.ndarray:
         """The frame of every ``every`` beats of the span, and of its end."""
@@ -44,8 +47,12 @@ class Held(Span):
 
     def beat_of(self, t: np.ndarray) -> np.ndarray:
         """Beats since the start, at the tempo the mix has there."""
-        beats = np.array([*np.arange(0, self.beats - 1e-9, 1.0), self.beats])
-        return np.interp(t, self.marks(1.0), beats)
+        return np.interp(t, *self._beat_map)
+
+    @cached_property
+    def _beat_map(self) -> tuple[np.ndarray, np.ndarray]:
+        """The frame of every beat, and the beats: the tempo does not change once the effect is made."""
+        return self.marks(1.0), np.array([*np.arange(0, self.beats - 1e-9, 1.0), self.beats])
 
     def read(self, at: np.ndarray) -> np.ndarray:
         """What was heard at the frames ``at`` (between two frames: a straight line)."""
@@ -61,11 +68,13 @@ class Held(Span):
         out = np.array(x, np.float64)
         low, high = max(a, self.base), min(a + len(x), self.end)
         if high > low:
-            self.mem[low - self.base:high - self.base] = out[low - a:high - a]
+            heard = out[low - a:high - a]
+            self.mem[low - self.base:high - self.base] = heard
+            self.loudest = max(self.loudest, float(heard.max()), -float(heard.min()))
         low = max(a, self.start)
         if high > low:
             out[low - a:high - a] = self.render(out[low - a:high - a].copy(), np.arange(low, high))
-            self.ringing = high < self.end and (self.makes or bool(np.abs(self.mem).max() > 1e-6))
+            self.ringing = high < self.end and (self.makes or self.loudest > 1e-6)
         elif a >= self.end:
             self.ringing = False
         return out
