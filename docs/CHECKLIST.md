@@ -720,3 +720,4 @@ Includes track analysis.
 - [ ] DJAI-653 An intro for each of the 95 songs of the second folder (set L2); splitting waits for his yes to the cost.
 - [ ] DJAI-654 He hears intros of the first folder before anything is spent on the second.
 - [~] DJAI-655 The DJ hears and approves every intro of the first folder; the owner is not asked to judge.
+- [~] DJAI-656 The DJ has a worked-out way across every gap between two given songs; no pair ends in "refused".
