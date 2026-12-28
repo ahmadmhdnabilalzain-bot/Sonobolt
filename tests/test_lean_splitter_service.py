@@ -27,7 +27,7 @@ def fake_loader(name, settings, heads):
     share = {"drums": 0.3, "percussion": 0.2, "bass": 0.25, "vocal": 0.15}
 
     def run(chunks):
-        return np.stack([share[h] * chunks for h in heads], 1).astype(np.float32)
+        return np.stack([share.get(h, 0.1) * chunks for h in heads], 1).astype(np.float32)
     run.batch, run.device = 2, "cpu"
     return run
 
@@ -51,15 +51,15 @@ def test_louder_bin_never_adds_the_two_heads():
 def test_parts_add_up_to_the_song(sep):
     mix = noise(12)
     got = P.split_span(sep, mix)
-    assert set(got) == set(C.PARTS) and all(v.shape == mix.shape for v in got.values())
+    assert set(got) == set(("beat_bass", "melody", "vocals")) and all(v.shape == mix.shape for v in got.values())
     assert np.abs(sum(got.values()) - mix).max() < 1e-6
 
 
 def test_window_is_sample_exact(sep):
     mix = noise(40)
     got = P.split_span(sep, mix, (12.5, 20.25))
-    assert len(got["bass"]) == round(7.75 * RATE)
-    assert np.allclose(got["bass"], 0.25 * mix[round(12.5 * RATE):round(20.25 * RATE)], atol=1e-6)
+    assert len(got["beat_bass"]) == round(7.75 * RATE)
+    assert np.allclose(got["vocals"], 0.15 * mix[round(12.5 * RATE):round(20.25 * RATE)], atol=1e-6)
     with pytest.raises(ModelError):
         P.split_span(sep, mix, (41, 45))
 
@@ -68,7 +68,7 @@ def test_one_common_gain_and_no_clipping(sep, tmp_path):
     mix = noise(3, level=0.9)
     rec = P.split(sep, mix, tmp_path)
     assert rec["gain_db"] < 0 and rec["sum_error_db"] < -80
-    for k in C.PARTS:
+    for k in ("beat_bass", "melody", "vocals"):
         x, rate = sf.read(str(tmp_path / f"{k}.wav"), always_2d=True)
         assert rate == RATE and sf.info(str(tmp_path / f"{k}.wav")).subtype == "PCM_24"
         assert C.true_peak(x.astype(np.float32)) <= 10 ** (-1 / 20) + 1e-3
@@ -95,3 +95,9 @@ def test_bench_refuses_a_changed_file(sep, tmp_path):
     (tmp_path / "a.wav").write_bytes(b"x")
     (tmp_path / "i.json").write_text(json.dumps({"files": [{"order": 1, "sha256": "0" * 64, "asset": {"name": "a.wav"}}]}))
     assert B.bench(tmp_path, tmp_path / "o", None, 0.82, songs=(("intro", "i.json", 1),), sep=sep) == 1
+
+
+def test_the_four_part_recipe_is_still_there():
+    mix = noise(3)
+    got = P.split_span(M.Separator(loader=fake_loader, recipe="four"), mix)
+    assert set(got) == {"drums", "bass", "vocals", "melody"} and np.abs(sum(got.values()) - mix).max() < 1e-6

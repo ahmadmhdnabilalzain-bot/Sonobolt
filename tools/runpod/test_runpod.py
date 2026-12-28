@@ -1433,7 +1433,7 @@ def test_resplit_job_names_the_same_30_songs_in_both_places_and_rehearses_one():
     assert len(songs) == 30 and j["inputs"]["release"] == "djai-private-intro-test-inputs"
     assert j["inputs"]["patterns"] == ["intro-inputs.json"] + [f"{n:02d}-*" for n in songs]
     body = pod.split("resplit() {", 1)[1].split("\n}\n", 1)[0]
-    assert "--index intro-inputs.json" in body and "songs=${songs%%,*}" in body
+    assert "jobs/resplit.py" in body and "songs=${songs%%,*}" in body
 
 
 TITLE = "Zebra Lantern"                     # a made-up song title: it must reach neither the log nor the artifact

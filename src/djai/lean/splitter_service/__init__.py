@@ -1,4 +1,4 @@
-"""The self-hosted stem splitter: Mega53 alone, four parts (drums, bass, vocals, melody) that add up to the song.
+"""The self-hosted stem splitter: Mega53 alone, three parts (beat and bass, melody, vocals) that add up to the song.
 
 ``model`` loads and runs the network; ``cleaning`` turns its heads into the parts; ``pipeline`` does whole songs and
 windows and writes the files. The web and queue layers are separate modules on top. Weights: the author's own words say

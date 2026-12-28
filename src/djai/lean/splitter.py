@@ -79,7 +79,7 @@ def mega(source: Path, stems: Path, *, log: Callable = _quiet, progress: Callabl
     mix = load(source)                        # a bad file fails here; past it, a failure is ours
     try:
         log("Mega53 stem separation")
-        got = pipeline.split_span(model.Separator(), mix)
+        got = pipeline.split_span(model.Separator(recipe="four"), mix)
         folder.mkdir(parents=True, exist_ok=True)
         for k, part in {"drums": "drums", "bass": "bass", "other": "melody", "vocals": "vocals"}.items():
             save_wav(folder / f".{k}.tmp.wav", got[part])

@@ -1,4 +1,4 @@
-"""From the model's overlapping heads to four parts that add up to the song, and the one level rule.
+"""Signal tools the recipes use, the four-part recipe's body, and the one level rule.
 
 The drums rule (written before any test of it on our songs): Mega53 has a ``drums`` and a ``percussion`` head, which
 overlap, so they are never added. In every time-frequency bin the drums part takes whichever of the two is louder
@@ -12,7 +12,6 @@ from scipy.signal import resample_poly
 
 from .. import stems_local as L
 
-PARTS = ("drums", "bass", "vocals", "melody")
 CEILING_DBTP = -1.0
 
 
@@ -23,7 +22,7 @@ def louder_bin(a: np.ndarray, b: np.ndarray) -> np.ndarray:
     return L._istft(z, len(a))
 
 
-def parts(mix: np.ndarray, heads: dict, rate: int, tonal: dict | None = L.SETTINGS["tonal"],
+def four_parts(mix: np.ndarray, heads: dict, rate: int, tonal: dict | None = L.SETTINGS["tonal"],
           deecho: dict | None = L.SETTINGS["deecho"]) -> dict:
     drums = louder_bin(heads["drums"], heads["percussion"])
     bass, vocals = heads["bass"], heads["vocal"]

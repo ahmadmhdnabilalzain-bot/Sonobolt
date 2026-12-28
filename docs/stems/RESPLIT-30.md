@@ -11,8 +11,9 @@ quote file hashes that match this release. The prepared folders' `song.json` and
 a release, so their hashes were **not** checked.
 
 `runpod-run.yml`: job `resplit-mega`, version `mega53`, `max_usd` 1.50 (hard limit), `songs` empty for all. Rehearse first
-(CPU, one 8 s clip, no spend). Output: one zip per song (drums, vocals, bass, melody, 24-bit FLAC, 44.1 kHz; the four add up to
-the song; if a sample would pass 0.98 all four are lowered by one gain, as in the cascade's sets) plus `batch.json`.
+(CPU, one 8 s clip, no spend). Output: one `NN-song.zip` per song (beat_bass, melody, vocals, 24-bit FLAC, 44.1 kHz; the
+three add up to the song; one common gain if a part would pass -1 dBTP; `measuring/` holds the drums and bass heads for
+grid and kick readings only) plus `batch.json`.
 
 ## Cost, to be filled
 
@@ -27,3 +28,6 @@ the song; if a sample would pass 0.98 all four are lowered by one gain, as in th
 
 Examples at p = 0.28: r = 0.1 gives US$0.10; r = 0.5 gives US$0.31; r = 1.0 gives US$0.58. A run that reaches its limit
 keeps the finished songs; dispatch again with `songs` = `batch.json` `remaining` + `failed`.
+
+The `r` of the bench so far was measured with four heads; the three-part recipe reads about fifty, so take `r` from a
+run of this recipe.

@@ -416,8 +416,7 @@ resplit() {   # resplit-mega: the 30 prepared songs again (intro-inputs.json ord
   need weights weights mega || return 1
   local songs="${JOB_SONGS:-$RESPLIT_SONGS}"
   [ -n "${REHEARSE:-}" ] && songs=${songs%%,*}            # rehearsal: the first song only, 8 s
-  need batch $PY tools/stemtrain/listen_render.py "$IN" "$W/resplit-flac" --batch --index intro-inputs.json --recipe mega \
-    --songs "$songs" --zip-dir "$OUT/batch" --deadline "$(( DEADLINE - 120 ))" --usd-per-hr "$USD_PER_HR" ${REHEARSE:+--seconds 8}
+  need batch $PY tools/stemtrain/jobs/resplit.py "$IN" "$OUT/batch" --songs "$songs" --deadline "$(( DEADLINE - 120 ))" ${REHEARSE:+--seconds 8}
 }
 
 log "mode $MODE head $HEAD, $(left) s to the deadline, rehearse=${REHEARSE:-0}"

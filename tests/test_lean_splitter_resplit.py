@@ -1,9 +1,10 @@
-"""The re-split job's recipe ``mega`` through listen_render's own batch path, with a fake network."""
+"""The re-split job with a fake network: three parts that add up, measuring heads apart, numbers only."""
 from __future__ import annotations
 
 import hashlib
 import importlib.util
 import json
+import sys
 import zipfile
 from pathlib import Path
 
@@ -11,27 +12,39 @@ import numpy as np
 import soundfile as sf
 
 from djai.lean.splitter_service import model as M
+from djai.lean.splitter_service import recipes as RC
 
-ROOT = Path(__file__).parents[1]
-_spec = importlib.util.spec_from_file_location("listen_render_resplit", ROOT / "tools/stemtrain/listen_render.py")
+JOBS = Path(__file__).parents[1] / "tools/stemtrain/jobs"
+sys.path.insert(0, str(JOBS))
+_spec = importlib.util.spec_from_file_location("resplit_job", JOBS / "resplit.py")
 R = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(R)
 
 
-def test_mega_batch_writes_four_parts_that_add_up(tmp_path, monkeypatch, capsys):
-    def loader(name, settings, heads):
-        return lambda c: np.stack([0.2 * c for _ in heads], 1).astype(np.float32)
-    real = M.Separator
-    monkeypatch.setattr(M, "Separator", lambda: real(loader=loader))
+def loader(name, settings, heads):
+    return lambda c: np.stack([(0.3 if h in RC.BEAT else 0.1) * c for h in heads], 1).astype(np.float32)
+
+
+def test_every_head_a_recipe_names_is_one_mega53_has():
+    have = set("""accordion acoustic-guitar back-vocal banjo bass bassoon bells bowed_strings brass cello clarinet congas
+        digital-piano dobro double-bass drums electric-guitar flute french-horn glockenspiel guitar harmonica harp
+        harpsichord hh keys kick lead-vocal mandolin marimba oboe organ percussion piano saxophone sitar snare strings
+        synth tambourine timpani toms triangle trombone trumpet tuba ukulele viola violin vocal wind wind-chimes woodwind""".split())
+    for r in RC.RECIPES.values():
+        assert set(r.heads) <= have and set(r.measure) <= set(r.heads) and len(set(r.heads)) == len(r.heads)
+    assert not set(RC.BEAT) & set(RC.PITCHED)
+
+
+def test_three_parts_add_up_and_measuring_is_apart(tmp_path, capsys):
     mix = (0.1 * np.random.default_rng(0).standard_normal((3 * 44100, 2))).astype(np.float32)
     sf.write(str(tmp_path / "01.wav"), mix, 44100, subtype="FLOAT")
     sha = hashlib.sha256((tmp_path / "01.wav").read_bytes()).hexdigest()
-    (tmp_path / "i.json").write_text(json.dumps({"files": [{"order": 1, "filename": "Secret Title.wav", "sha256": sha, "asset": {"name": "01.wav"}}]}))
-    assert R.main([str(tmp_path), str(tmp_path / "flac"), "--batch", "--index", "i.json", "--recipe", "mega",
-                   "--zip-dir", str(tmp_path / "out")]) == 0
-    rep = json.loads((tmp_path / "out" / "batch.json").read_text())
-    assert rep["done"] == [1] and rep["per_song"][0]["residual_db"] < -80
-    names = zipfile.ZipFile(next((tmp_path / "out").glob("*.zip"))).namelist()
-    assert sorted(n.split("/")[1] for n in names) == ["bass.flac", "drums.flac", "melody.flac", "vocals.flac"]
-    said = capsys.readouterr().out + (tmp_path / "out" / "batch.json").read_text() + " ".join(names)
-    assert "secret" not in said.lower()                  # numbers only: the runner prints these into a public log
+    (tmp_path / R.INDEX).write_text(json.dumps({"files": [{"order": 1, "filename": "Secret Title.wav", "sha256": sha,
+                                                           "asset": {"name": "01.wav"}}]}))
+    rep = R.run(tmp_path, tmp_path / "out", [1, 2], M.Separator(loader=loader))
+    assert rep["done"] == [1] and rep["failed"] == [{"order": 2, "error": "ValueError"}]
+    assert rep["per_song"][0]["residual_db"] < -80
+    z = zipfile.ZipFile(tmp_path / "out" / "01-song.zip")
+    assert sorted(z.namelist()) == ["beat_bass.flac", "measuring/bass.flac", "measuring/drums.flac", "melody.flac", "vocals.flac"]
+    assert "secret" not in (capsys.readouterr().out + (tmp_path / "out" / "batch.json").read_text()).lower()
+    assert R.run(tmp_path, tmp_path / "out", [1], M.Separator(loader=loader))["skipped_existing"] == [1]

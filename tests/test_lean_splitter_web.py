@@ -95,8 +95,8 @@ def test_whole_song_then_nothing_is_left(tmp_path):
         assert got["state"] == "done" and got["report"]["parts"][0]["sum_error_db"] < -80
         assert [p.name for p in files(cfg.work)] == ["parts.zip"]                 # the upload is already gone
         z = zipfile.ZipFile(io.BytesIO(client.get(f"/jobs/{jid}/parts", headers=AUTH).content))
-        assert sorted(z.namelist()) == [f"whole/{k}.wav" for k in ("bass", "drums", "melody", "vocals")]
-        info = sf.info(io.BytesIO(z.read("whole/bass.wav")))
+        assert sorted(z.namelist()) == [f"whole/{k}.wav" for k in ("beat_bass", "melody", "vocals")]
+        info = sf.info(io.BytesIO(z.read("whole/melody.wav")))
         assert (info.samplerate, info.subtype, info.frames) == (RATE, "PCM_24", 3 * RATE)
         assert client.get(f"/jobs/{jid}/parts", headers=AUTH).status_code == 404      # deleted after download
         assert files(cfg.work) == []
@@ -109,8 +109,8 @@ def test_windows_are_sample_exact_with_one_gain(tmp_path):
         got = wait(client, jid)
         assert got["report"]["gain_db"] < 0 and all(p["sum_error_db"] < -80 for p in got["report"]["parts"])
         z = zipfile.ZipFile(io.BytesIO(client.get(f"/jobs/{jid}/parts", headers=AUTH).content))
-        assert sf.info(io.BytesIO(z.read("window1/drums.wav"))).frames == round(1.5 * RATE)
-        assert sf.info(io.BytesIO(z.read("window2/drums.wav"))).frames == round(2.5 * RATE)
+        assert sf.info(io.BytesIO(z.read("window1/beat_bass.wav"))).frames == round(1.5 * RATE)
+        assert sf.info(io.BytesIO(z.read("window2/beat_bass.wav"))).frames == round(2.5 * RATE)
 
 
 @pytest.mark.parametrize("body", [b"not audio at all", b"#EXTM3U\n#EXTINF:1,\nfile:///etc/passwd\n",

@@ -9,13 +9,13 @@ import json
 import re
 from pathlib import PurePosixPath
 
-PARTS = ("drums", "bass", "vocals", "vocal", "melody", "percussion", "rhythm", "mix")
+PARTS = ("drums", "bass", "vocals", "vocal", "melody", "percussion", "rhythm", "mix", "beat_bass")
 KEYS = frozenset((
     "step", "exit", "s", "mode", "required_failed", "degraded", "device", "recipe", "stage", "job", "version",
     "songs", "song", "order", "songs_asked", "done", "skipped_existing", "remaining", "failed", "error", "per_song", "n",
     "song_s", "audio_s", "seconds", "wall_s", "windows_seconds", "whole", "windows_25s", "parts", "pass",
     "gain_db", "residual_db", "sum_error_db", "peak_dbtp_before_gain", "difference_db", "heads_full", "heads_trimmed",
-    "peak_card_gb", "cost_usd_whole", "cost_usd_windows", "usd_per_hr_upper_bound", "usd_per_hour",
+    "peak_card_gb", "card_gb_full", "card_gb_recipe", "seconds_full", "seconds_recipe", "heads_recipe", "cost_usd_whole", "cost_usd_windows", "usd_per_hr_upper_bound", "usd_per_hour",
     "est_usd_upper_bound", "est_usd_per_song_upper_bound", "spent_usd_estimate", "elapsed_s", "steps", "steps_this_run",
     "first_loss", "last_loss", "mean_first5", "mean_last5", "loss", "trainable_params", "seed", "dispatches",
     "validations", "stopped", "finished", "best_epoch", "epoch", "files", "bytes", "count",
