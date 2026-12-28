@@ -74,11 +74,11 @@ def _speech():
     return language, words
 
 
-def split_parts(mix: np.ndarray) -> dict[str, np.ndarray]:
+def split_parts(mix: np.ndarray, separator=None) -> dict[str, np.ndarray]:
     """``mix``: ``(frames, 2)`` at ``SAMPLE_RATE``. Drums, bass, the melody and the voice, by our splitter."""
     from ..splitter_service import model, pipeline      # deferred: loads torch
 
-    parts = pipeline.split_span(model.Separator(), mix)
+    parts = pipeline.four_files(pipeline.split_span(separator or model.Separator(), mix, measuring=True))
     return {"drums": parts["drums"], "bass": parts["bass"], "other": parts["melody"], "vocals": parts["vocals"]}
 
 

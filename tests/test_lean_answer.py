@@ -34,3 +34,20 @@ def test_the_one_splitter_is_ours():
     """Architecture (DJAI-628): no HDemucs anywhere in the engine."""
     root = Path(answer.__file__).parents[1]
     assert [p.name for p in root.rglob("*.py") if re.search("hdemucs", p.read_text(encoding="utf-8"), re.I)] == []
+
+
+def test_the_four_parts_come_from_our_splitters_own_code():
+    """The model is replaced, the splitting and its recipe are the real ones."""
+    from djai.lean.splitter_service.recipes import DEFAULT, RECIPES
+
+    class Stand:
+        recipe = RECIPES[DEFAULT]
+
+        def heads(self, mix, tick=lambda f: None):
+            names = {*self.recipe.heads, *self.recipe.measure}
+            return {name: np.asarray(mix, np.float32) * 0.1 for name in names}
+
+    mix = np.random.default_rng(0).normal(0, 0.1, (44100 * 3, 2)).astype(np.float32)
+    got = answer.split_parts(mix, Stand())
+    assert set(got) == {"drums", "bass", "other", "vocals"} and all(v.shape == mix.shape for v in got.values())
+    np.testing.assert_allclose(sum(got.values()), mix, atol=1e-5)
