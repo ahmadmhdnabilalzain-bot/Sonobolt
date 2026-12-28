@@ -1,17 +1,22 @@
-"""The DJ builds a competition mix one passage at a time and signs it only beside the reference (DJAI-643).
+"""The DJ builds a mix one passage at a time, beside the reference, until it is ready for the owner (DJAI-643, 646, 647).
 
 ``work(task, songs_dir, out, ask, reference)``: he hands in the mix so far and names the passage he works on (``opening``,
-``word_change``, ``change``, ``beat_drop`` or ``ending``, and its mix bars). Only those bars are played. In this order, and the next only
+``blend``, ``word_change`` ... ``beside.KINDS``, and its mix bars). Only those bars are played. In this order, and the next only
 when the one before it is in order:
 
 0. for a passage that brings another song in, the pre-flight in writing (``preflight``): a change that is wrong there is not played;
 1. the booth's checks on these bars (``rehearse``);
 2. he says himself that he is content;
-3. his passage beside the reference's (``beside``): his ears must not find his the worse one.
+3. a scratched change is played once more without its scratches, and the checks must pass there too;
+4. his passage beside the reference's, where the reference has one of that kind (``beside``). That ear can only reject.
 
 Then the passage holds, and he goes on to the next. What holds may not change any more: earlier passages are played again and compared.
-A passage that does not hold after ``tries`` ends the work, unsigned. With the last passage the whole mix is played and checked once.
-Only a signed mix is written, to ``out/signed``; an unsigned one leaves ``joins.json`` and no audio, so there is nothing to send.
+A passage that does not hold after ``tries`` ends the work, not ready. With the last passage the whole mix is played and checked once.
+Only a mix that is ready for the owner is written, to ``out/ready_for_the_owner``; any other leaves ``joins.json`` and no audio.
+
+"Holds" and "ready" never mean "as good as the reference": no check and no ear here can say that. Only the owner accepts.
+
+``lesson``: one kind of change as the whole task, in the order in which he learns them (``LESSONS``, DJAI-646).
 
 Limits: ``beside`` and ``rehearse`` state theirs. That every passage holds does not say that the whole is good.
 """
@@ -25,7 +30,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .. import reviewer
+from .. import knowledge, reviewer
 from . import beside, crossfader, dj, engine, preflight, rehearse, run as booth_run, workshop
 
 TRIES = 8               # of one passage
@@ -36,13 +41,15 @@ WAY = """HOW YOU WORK ON THIS MIX: ONE PASSAGE AT A TIME
 
 Build the mix from its first bar. Hand in the mix as far as it goes and name the ONE passage you are working on. Only its bars are played. \
 It holds when the checks pass, you are content, and your ears, given your passage and the reference's of the same kind without knowing \
-which is whose, do not call yours the worse. Then go on to the next passage. Do not change bars that hold. Do not go on from a passage \
+which is whose, do not call yours the worse. Those ears are poor and can only reject; when they do not, that is no praise. A scratched \
+change must pass the checks without its scratches too. Then go on to the next passage. Do not change bars that hold. Do not go on from a passage \
 that does not hold: find what is wrong with it, change that, and try it again.
 
 A change must be carried by beat, level and energy. A word that links two songs does not do that by itself: take the words away in your \
 mind, and if the change is then a hard jump, it is a hard jump with the words too.
 
-You sign the mix by finishing it this way. If you cannot reach the reference, say so: an unsigned mix is not sent, and that is an honest result.
+You never sign a mix as equal to the reference: when all of it holds it is ready for the owner, and he alone decides. If you would not \
+play it to him, say so with "content": false: that is an honest result.
 
 Answer with one JSON object and nothing else. To try something first, as often as you are told:
 {"rehearse": [{"from": 9, "to": 17, "ways": {"plain": {...}, "echo out": {...}}}]}
@@ -53,6 +60,10 @@ To hand in a passage:
  "preflight": [{"into": "b", ...}],   # one for every play that brings another song in within this passage, see THE PRE-FLIGHT
  "needs": ["..."],
  "content": false}                    # true when you would let your passage be heard beside the reference; false to see the checks only"""
+# The kinds of change in the order he learns them, each with the entry of the pool that says when it fits, when not and what to listen for
+LESSONS = {"blend": "transitions.kind-normal-blend", "scratched_change": "transitions.kind-scratched-change",
+           "vocal_loop": "transitions.kind-vocal-loop", "word_change": "transitions.kind-word-play"}
+READY = "ready_for_the_owner"
 
 
 @dataclass
@@ -111,8 +122,8 @@ def changed(before: np.ndarray, now: np.ndarray) -> bool:
 class _Work:
     """One mix in the making: what holds, and what is said to him next."""
 
-    def __init__(self, songs_dir: Path, out: Path, reference: tuple[dict, int], listen: reviewer.Ask, play: Play, whole, ears: int):
-        self.songs_dir, self.out, self.listen, self.play, self.whole, self.ears = songs_dir, out, listen, play, whole, ears
+    def __init__(self, songs_dir: Path, out: Path, reference: tuple[dict, int], listen: reviewer.Ask, play: Play, whole, ears: int, lesson: str | None):
+        self.songs_dir, self.out, self.listen, self.play, self.whole, self.ears, self.lesson = songs_dir, out, listen, play, whole, ears, lesson
         self.reference, self.rate = reference
         self.held: list[tuple[Passage, np.ndarray]] = []
         self.until: list[int] = []                  # the bar up to which each one holds: the next may begin inside it
@@ -120,8 +131,8 @@ class _Work:
     def _problem(self, turn: dict) -> str | None:
         """Why this passage may not be tried here."""
         score, p = turn["score"], turn["passage"]
-        if p.kind not in self.reference:
-            return f"there is no reference passage of the kind {p.kind}: use one of {', '.join(self.reference)}"
+        if self.lesson and p.kind != self.lesson:
+            return f"this lesson is about one kind of change only: {self.lesson}"
         end = self.held[-1][0].to if self.held else 1
         soonest = self.held[-1][0].first + 1 if self.held else 1
         if p.to <= end or not soonest <= p.first <= end:
@@ -149,10 +160,16 @@ class _Work:
             return False, "DOES NOT HOLD: the pool has no entry named " + ", ".join(turn["unknown"])
         if not turn["content"]:
             return False, got.text + "\n\nThe checks pass. You did not say that you are content, so it was not put beside the reference."
-        if got.rate != self.rate:
+        if p.kind == "scratched_change":
+            bare = self.play({**score, "scratches": []}, self.songs_dir, p.first, p.to, self.out / "cache")
+            if not score.get("scratches") or not bare.fine:
+                why = "there is no scratch in it" if not score.get("scratches") else "without its scratches the change does not pass:\n" + bare.text
+                return False, f"{got.text}\n\nDOES NOT HOLD: {why}"
+        known = self.reference.get(p.kind, [])
+        if known and got.rate != self.rate:
             return False, f"NOT COMPARED: the reference runs at {self.rate} samples a second and your mix at {got.rate}"
         heard = []
-        for passage in self.reference[p.kind]:
+        for passage in known:
             if self.ears <= 0:
                 return False, "\n\n".join((got.text, *heard, "NOT COMPARED: no comparison is left. It does not hold."))
             self.ears -= 1
@@ -161,47 +178,54 @@ class _Work:
             except (reviewer.NotHeard, ValueError) as exc:
                 return False, "\n\n".join((got.text, *heard, f"NOT COMPARED: {exc}. It does not hold."))
             heard.append(result["text"])
-            if not beside.holds(result):
+            if beside.rejected(result):
                 return False, "\n\n".join((got.text, *heard, "DOES NOT HOLD."))
+        if not known:
+            heard.append(f"NOT COMPARED: the reference has no passage of the kind {p.kind}")
         if p.last and (left := self.finish(score)):
             return False, "\n\n".join((got.text, *heard, "This passage holds, the whole mix does not pass:", left))
         if self.held:
             self.until[-1] = min(self.until[-1], p.first)
         self.held.append((p, got.audio))
         self.until.append(p.to)
-        return True, "\n\n".join((got.text, *heard, "IT HOLDS."))
+        return True, "\n\n".join((got.text, *heard, "IT HOLDS, for the owner to hear. That is not a yes from him."))
 
     def finish(self, score: dict) -> str | None:
-        """The whole mix, played and checked; kept as signed when it passes, else what is wrong with it."""
+        """The whole mix, played and checked; kept for the owner when it passes, else what is wrong with it."""
         trial = self.out / "trial"
         status = self.whole(score, self.songs_dir, trial)
         found = booth_run.findings(json.loads((trial / "receipt.json").read_text(encoding="utf-8")))
         if status == 0:
-            shutil.rmtree(self.out / "signed", ignore_errors=True)
-            trial.rename(self.out / "signed")
+            shutil.rmtree(self.out / READY, ignore_errors=True)
+            trial.rename(self.out / READY)
             return None
         shutil.rmtree(trial)
         return found
 
 
 def work(task: str, songs_dir: str | Path, out: str | Path, ask: dj.Ask, reference: tuple[dict, int], *,
-         listen: reviewer.Ask = reviewer.ask_model, tries: int = TRIES, comparisons: int = COMPARISONS, play: Play = play_bars,
+         listen: reviewer.Ask = reviewer.ask_model, tries: int = TRIES, comparisons: int = COMPARISONS, play: Play = play_bars, lesson: str | None = None,
          whole: Callable[[dict, Path, Path], int] = booth_run.run) -> dict:
-    """``{signed, held, turns}``. ``reference``: what ``beside.load`` gives. ``signed`` only when every passage held and the whole passed."""
+    """``{ready, held, turns}``. ``reference``: what ``beside.load`` gives. ``ready``: every passage held and the whole passed the checks, so
+    that the owner may hear it; it is never an acceptance. ``lesson``: one of ``LESSONS``."""
+    if lesson is not None and lesson not in LESSONS:
+        raise ValueError(f"no lesson called {lesson!r}: {', '.join(LESSONS)}")
     songs_dir, out = Path(songs_dir), Path(out)
     out.mkdir(parents=True, exist_ok=True)
-    shutil.rmtree(out / "signed", ignore_errors=True)                       # an older one is not this one
+    shutil.rmtree(out / READY, ignore_errors=True)                       # an older one is not this one
     before = dj.system(True).removesuffix(dj.ANSWER) + WAY
-    songs, state = dj.songs_text(songs_dir), _Work(songs_dir, out, reference, listen, play, whole, comparisons)
-    turns, notes, score, signed = [], [], None, False
+    if lesson:
+        task = f"{task}\n\nTHIS LESSON: every passage is a {lesson}.\n" + knowledge.brief(knowledge.entries([LESSONS[lesson]])[0])
+    songs, state = dj.songs_text(songs_dir), _Work(songs_dir, out, reference, listen, play, whole, comparisons, lesson)
+    turns, notes, score, ready = [], [], None, False
     left, rehearsals = tries, dj.REHEARSALS
 
     def keep() -> dict:
-        made = {"signed": signed, "held": [asdict(p) for p, _ in state.held], "turns": turns}
+        made = {"ready": ready, "held": [asdict(p) for p, _ in state.held], "turns": turns}
         (out / "joins.json").write_text(json.dumps(made, indent=1, ensure_ascii=False), encoding="utf-8")
         return made
 
-    while left and not signed and len(state.held) < PASSAGES:
+    while left and not ready and len(state.held) < PASSAGES:
         holds = ("WHAT HOLDS: " + "; ".join(f"{p.kind} bars {p.first} to {p.to}" for p, _ in state.held)
                  + "\nTHE MIX SO FAR\n" + json.dumps(score, ensure_ascii=False)) if state.held else "Nothing holds yet: start with bar 1."
         question = "\n\n".join((f"YOUR TASK\n{task}", songs, holds, *notes,
@@ -231,7 +255,7 @@ def work(task: str, songs_dir: str | Path, out: str | Path, ask: dj.Ask, referen
         turns.append({**turn, "passage": asdict(turn["passage"]), "held": held, "found": found})
         if held:
             score, notes, left, rehearsals = turn["score"], [], tries, dj.REHEARSALS
-            signed = turn["passage"].last
+            ready = turn["passage"].last
         else:
             left -= 1
             notes.append("YOU HANDED IN\n" + json.dumps({"passage": asdict(turn["passage"]), "score": turn["score"]}, ensure_ascii=False)
