@@ -744,6 +744,9 @@ def _run(argv) -> None:
     ip.add_argument("--measured", action="store_true",
                     help="trap: the same made faults, and half-strength ones, through the measured checks only; asks and "
                          "sends nothing, needs no caps, takes two songs or more")
+    ip.add_argument("--explain", action="store_true",
+                    help="trap --measured: for each alarm on an untouched file also its reading there, the song's own reading "
+                         "at the same spot, and what the build did to that bar")
     ip.add_argument("--dj-approves", action="store_true",
                     help="listen, groove: the DJ agent decides in place of the owner (DJAI-655): its written answer "
                          "builds the next version from the stems, 3 versions at most; a decided song keeps nothing but "
@@ -855,6 +858,8 @@ def _run(argv) -> None:
             ap.error("--by-sheet asks no listener: --review does not go with it")
         if dj_approves and DECIDE:
             ap.error("--decide is not used with --dj-approves: another version is built only on the DJ's written word")
+        if args.explain and not args.measured:
+            ap.error("--explain is for intros trap --measured")
         if args.measured and args.action != "trap":
             ap.error("--measured is for intros trap")
         if args.action == "trap" and args.measured:
@@ -866,6 +871,8 @@ def _run(argv) -> None:
             except intro_trap.Refused as exc:
                 ap.error(str(exc))
             log.info("%s", intro_measured.table(found))
+            if args.explain:
+                log.info("%s", intro_measured.explain(found))
             if not found["passed"]:
                 raise SystemExit(NEEDS_ATTENTION)
             return
