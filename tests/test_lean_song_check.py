@@ -219,6 +219,9 @@ def test_lines_that_contradict_each_other_are_unsure_and_not_a_fault():
     assert both["beat_one"].state == sheets.FAULT and both["mix_in"].state == sheets.UNSURE
     known = [sheets.Line("every bar", n, sheets.OK, "", "x") for n in ("song_beat_one", "lines_on_beat")]
     assert _named(sheets._weighed([sheets.replace(one, state=sheets.MISSING), off, way_in, *known]))["mix_in"].state == sheets.OK
+    sung = sheets.Line("every bar", "lines_on_beat", sheets.FAULT, "half a beat beside", "x")
+    assert _named(sheets._weighed([sheets.replace(one, state=sheets.OK), sung]))["lines_on_beat"].state == sheets.UNSURE
+    assert _named(sheets._weighed([sheets.replace(one, state=sheets.MISSING), sung]))["lines_on_beat"].state == sheets.FAULT
     level = sheets.Line("level", "intro_level", sheets.OK, "", "x", -2.5, -8.0)
     assert _named(sheets._weighed([LINE, level]))["intro_bass"].state == sheets.UNSURE
     assert _named(sheets._weighed([LINE, sheets.replace(level, value=0.0)]))["intro_bass"].state == sheets.FAULT
@@ -258,12 +261,23 @@ def test_the_tempo_tag_is_exact(bpm, text):
     assert groove_export.tempo_text(bpm) == text
 
 
-@pytest.mark.parametrize("late, state", [(0.0, sheets.OK), (0.25, sheets.UNSURE)])
+@pytest.mark.parametrize("late, state", [(0.0, sheets.OK), (0.25, sheets.FAULT)])
 def test_the_sung_lines_say_whether_the_count_is_half_a_beat_off(monkeypatch, late, state):
     walk = tuple((16.0 + 2.0 * k, 10.0 + 2.0 * k, 2.0, 1.0) for k in range(12))
     rows = [{"start_s": 10.0 + late + 2.0 * k, "end_s": 11.5 + 2.0 * k, "certainty": "sure", "text": "x"} for k in range(10)]
     monkeypatch.setattr(sheets.sung, "lines_and_bars", lambda folder: {"lines": rows, "verses": [], "choruses": []})
     assert _named(sheets._sung({"origin": {"structure": "x"}, "beat1_s": 0.0, "bar_s": 2.0}, walk, None))["lines_on_beat"].state == state
+
+
+@pytest.mark.parametrize("off, state", [(0.0, sheets.OK), (0.25, sheets.UNSURE), (0.5, sheets.FAULT)])
+def test_a_voice_without_words_says_it_too(off, state):
+    voice = np.zeros((48 * RATE, 2), np.float32)                                    # 120 BPM: a beat is half a second
+    for k in range(10):
+        a = int((8 + 8 * k + off) * RATE / 2)
+        voice[a:a + int(1.4 * RATE)] = 0.1
+    got = sheets._voice_starts(type("Deck", (), {"vocals": voice, "bpm": 120.0})())
+    assert got.state == state and got.name == "lines_on_beat"
+    assert sheets._voice_starts(type("Deck", (), {"vocals": voice[:20 * RATE], "bpm": 120.0})()) is None
 
 
 def test_sung_lines_are_told_in_bars_of_the_file_without_a_word(monkeypatch):

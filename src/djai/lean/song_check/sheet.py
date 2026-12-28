@@ -30,7 +30,7 @@ INTRO_BARS = 8
 PART = {"verses": "verse", "choruses": "chorus"}
 PHRASE = 4
 COUNTED, RIVAL_COUNT = (68, 140), 0.8      # BPM a song is usually counted at; a rival count repeats nearly as well
-MIN_LINES, ON_BEAT = 8, 0.2         # sung lines needed to say anything of the beat; beats either way that count as on it
+MIN_LINES, ON_BEAT, REST_BEATS = 8, 0.2, 1.0         # sung lines needed to say anything of the beat; beats either way that count as on it
 MOST_BARS = 2 / 3                   # confirmed bars from which "steady" is said of the song
 ON_FILE, BY_BUILD = "on the finished MP3", "by the build, not on the finished file"
 # The build's checks: (heading, what it says in plain words)
@@ -228,6 +228,24 @@ def _against_source(report: dict, path: str) -> tuple[list[Line], tuple]:
     return lines, found.walk
 
 
+def _on_beats(starts: list[float], what: str, how: str) -> Line:
+    """Do these places (in beats of the file) lie on our beats, or half a beat beside them? The one reading of singing that sees a count half a beat off."""
+    on, half = (sum(abs((b - at + 0.5) % 1.0 - 0.5) <= ON_BEAT for b in starts) / len(starts) for at in (0.0, 0.5))
+    state = OK if on >= MOST_BARS and on > 2 * half else FAULT if half >= MOST_BARS and half > 2 * on else UNSURE
+    return Line("every bar", "lines_on_beat", state, f"{100 * on:.0f} % {what} start on one of our beats, {100 * half:.0f} % half a beat beside one", how, round(on, 2), round(MOST_BARS, 2))
+
+
+def _voice_starts(deck) -> Line | None:
+    """The same from the voice stem alone, for a song without placed words: where singing begins after a rest."""
+    beat = 6000.0 / deck.bpm                                            # in the 10 ms steps of ``sung``
+    voice = song_repair.sung(deck.vocals, audio_io.SAMPLE_RATE)
+    rest = int(REST_BEATS * beat)
+    starts = [int(k) + 1 for k in np.flatnonzero(voice[1:] & ~voice[:-1]) if k > rest and not voice[k + 1 - rest:k + 1].any()]
+    if len(starts) < MIN_LINES:
+        return None
+    return _on_beats([k / beat for k in starts], f"of the {len(starts)} places where singing begins after a rest", "the song's voice stem at the level of the finished file; no words were needed")
+
+
 def _sung(report: dict, walk: tuple, exit_s: float | None) -> list[Line]:
     """The song's sung lines and parts (``structure.sung``, by the seconds of the untouched song), told in bars of the finished file."""
     folder = (report.get("origin") or {}).get("structure")
@@ -253,11 +271,7 @@ def _sung(report: dict, walk: tuple, exit_s: float | None) -> list[Line]:
                       + (f" ({away} lie before the entry, or in bars with no match)" if away else "") + ", bar where each starts and ends: "
                       + ", ".join(f"{a:.1f} to {z:.1f}{'' if sure == 'sure' else ' (' + sure + ')'}" for a, z, sure in placed), how, len(placed), None))
     if len(placed) >= MIN_LINES:
-        beats = [(a - 1) * BEATS for a, *_ in placed]
-        on = sum(abs(b - round(b)) <= ON_BEAT for b in beats) / len(beats)
-        half = sum(abs(b - np.floor(b) - 0.5) <= ON_BEAT for b in beats) / len(beats)
-        lines.append(Line("every bar", "lines_on_beat", OK if on >= MOST_BARS and on > 2 * half else UNSURE, f"{100 * on:.0f} % of the sung lines start on one of our beats, {100 * half:.0f} % half a "
-                          "beat beside one", how, round(on, 2), round(MOST_BARS, 2)))
+        lines.append(_on_beats([(a - 1) * BEATS for a, *_ in placed], "of the sung lines", how))
     if exit_s is not None:
         at = (exit_s - beat1) / bar_s + 1
         over = [(a, z) for a, z, _ in placed if a < at - 0.05 and z > at + 0.02]
@@ -374,6 +388,9 @@ def _weighed(lines: list[Line]) -> list[Line]:
     level, bass = by.get("intro_level"), by.get("intro_bass")
     if one and first and one.state == FAULT and first.state == OK:
         by["beat_one"] = replace(one, state=UNSURE, says=f"{one.says} But the first strong low hit stands on our beat 1: half a beat off, or a strong off-beat")
+    lines_on = by.get("lines_on_beat")
+    if lines_on and lines_on.state == FAULT and one and one.state == OK:                 # the drums say the count is right: he may sing beside the beat on purpose
+        by["lines_on_beat"] = replace(lines_on, state=UNSURE, says=lines_on.says + ". But the drums start on our beat: a singer beside the beat on purpose, or a wrong count")
     if level and bass and bass.state == FAULT and None not in (level.value, bass.value, bass.limit) and abs(bass.value - level.value) <= abs(bass.limit):
         by["intro_bass"] = replace(bass, state=UNSURE, says=f"{bass.says} The whole intro is quieter too ({level.value:+.1f} dB against the fullest "
                                    "8 bars), so its bass is not clearly thin beside the rest of it")
@@ -404,6 +421,8 @@ def of_build(report: dict, *, song: str | None = None, track: Track | None = Non
     source, walk = _against_source(report, str(path))
     leaves = float(report["beat1_s"]) + int(deck.exit_bar) * 60.0 * BEATS / bpm if deck is not None and deck.exit_bar is not None else None
     lines = [*_elsewhere(report, str(path)), *source, _count(str(path), bpm), *bars, _one_of_the_song(report), intro, *(_in_file_bars(_one_run(_checked(c), (report.get("groove") or {}).get("segments")), int(report["entry_bar"])) for c in report.get("checks", [])), *_words(report, count), *_points(report, deck), _key(deck)]
+    if deck is not None and (heard := _voice_starts(deck)) is not None:
+        lines.append(heard)
     known = {x.name: x for x in _sung(report, walk, leaves)}              # the song's own words know more of the way out than the build
     lines = [*(x for x in lines if x.name not in known and not (known and x.name == "sections" and x.state == MISSING)), *known.values()]
     if report.get("exact") is False:
