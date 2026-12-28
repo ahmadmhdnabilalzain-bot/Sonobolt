@@ -2,7 +2,7 @@
 
 Three parts that add up to the song and never overlap, from Mega53 alone: **beat_bass** (kick, snare, hats,
 percussion, bass), **melody** and **vocals**. The recipe that makes them is one entry of `recipes.py`; the current one,
-`softsplit`, is provisional until recipes have been compared by ear. Code:
+`residual` (melody = the song less the rest), is provisional: drum hits can be heard in its melody (the owner, song 48). Code:
 `src/djai/lean/splitter_service/`; image: `deploy/splitter/Dockerfile`. Not yet run on a graphics card.
 
 ## Start

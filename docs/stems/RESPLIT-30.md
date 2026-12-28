@@ -29,5 +29,4 @@ grid and kick readings only) plus `batch.json`.
 Examples at p = 0.28: r = 0.1 gives US$0.10; r = 0.5 gives US$0.31; r = 1.0 gives US$0.58. A run that reaches its limit
 keeps the finished songs; dispatch again with `songs` = `batch.json` `remaining` + `failed`.
 
-The `r` of the bench so far was measured with four heads; the three-part recipe reads about fifty, so take `r` from a
-run of this recipe.
+The `r` of the bench so far was measured with four heads. A recipe that reads more heads needs its own `r`.

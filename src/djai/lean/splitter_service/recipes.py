@@ -50,6 +50,12 @@ def soft_split(mix: np.ndarray, heads: dict, rate: int) -> dict:
     return {"beat_bass": beat_bass, "melody": mix - beat_bass - vocals, "vocals": vocals}
 
 
+def residual_three(mix: np.ndarray, heads: dict, rate: int) -> dict:
+    """The four-part recipe folded into three: beat and bass together, melody what is left after it and the vocals."""
+    four = C.four_parts(mix, heads, rate)
+    return {"beat_bass": four["drums"] + four["bass"], "melody": four["melody"], "vocals": four["vocals"]}
+
+
 def four_parts(mix: np.ndarray, heads: dict, rate: int) -> dict:
     """The earlier drums, bass, vocals, melody (the engine's command line still reads four)."""
     return C.four_parts(mix, heads, rate)
@@ -57,7 +63,8 @@ def four_parts(mix: np.ndarray, heads: dict, rate: int) -> dict:
 
 THREE = ("beat_bass", "melody", "vocals")
 RECIPES = {
+    "residual": Recipe("residual", THREE, ("drums", "percussion", "bass", "vocal"), residual_three, measure=("drums", "bass")),
     "softsplit": Recipe("softsplit", THREE, ("vocal", *BEAT, *PITCHED), soft_split, measure=("drums", "bass")),
     "four": Recipe("four", ("drums", "bass", "vocals", "melody"), ("drums", "percussion", "bass", "vocal"), four_parts),
 }
-DEFAULT = "softsplit"
+DEFAULT = "residual"          # until the compared recipes name a winner: on one real excerpt it scored above softsplit
