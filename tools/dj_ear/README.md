@@ -77,3 +77,8 @@ numbers). **Passes**, judged on that reading: `word_cut` catches at least 7 of t
 words, and at most 1 of the 40 clean files has any check failed. The reading as before and with the exact own voice are
 reported beside it. The kick-timing check of a clean file now reads the drums alone (it took other sounds in the full mix
 for the kick), with the limit back to 5 ms.
+
+**Third seed, checker `fbd17ae0` (28 December 2026): passed.** Caught by `word_cut`, clear / subtle, and clean files with
+any check failed: own voice as a booth holds it 8 of 8 / 15 of 16, 0 of 40 (the judged reading); exact own voice the
+same; without own voice 8 of 8 / 9 of 16, 3 of 40. All 40 clean files passed verification. Limits: planted cuts in
+synthetic arrangements on read speech, one seed; no sung voice, and no listener has judged it.
