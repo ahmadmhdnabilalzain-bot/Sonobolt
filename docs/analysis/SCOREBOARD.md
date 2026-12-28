@@ -334,3 +334,10 @@ Engine at branch commit `cecf111` (fingerprint `e6b670aab6893710`), **before** t
 | phrase boundary F 0.5 s | 45.9 % | 67.7 % (44) | 66.6 % |
 
 The independent comparison programs were not re-run.
+
+### With the grid rules (`b750cc6`, 28 December)
+
+No real-audio set (AAM, Candombe, Groove, GuitarSet, JamendoLyrics) has a song worse than in the run above. Tempo within
+0.05 BPM 53.6 -> 58.0 %, beat F 20 ms 81.2 -> 82.1 %, grid offset 1.8 -> 1.5 ms, drift 6.4 -> 4.1 ms; synthetic drift
+3.8 -> 0.0 ms. Three synthetic songs are worse: `beatless_intro_02` phrase boundary F 0.75 -> 0.67 and label 30 -> 25 %
+(so synthetic boundary F 66.8 -> 66.7, held-out label 17.7 -> 17.4), `control_01` and `voice_03` offset +0.3 and +0.7 ms.
