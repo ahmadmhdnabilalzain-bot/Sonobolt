@@ -36,3 +36,15 @@ the text is the slow part. Section labels: prechorus and bridge come out as `oth
 Title and artist from the tags, else from the file name. `structure/find.py` asks LRCLIB for the title alone, the
 artist alone and the common Arabic spellings; if nothing passes the gate, the hits are ranked again by the words
 heard. A title filed only in another script than the tags use, by an artist filed likewise, is still not found.
+
+## In song preparation (booth/deck.py)
+
+`deck.make(..., sections=True)`, which `booth.intake` uses, ends with `structure/prepare.py`: the reader runs on the
+folder's `vocals.npy` (the splitter's measuring vocals after the remake, so times are on the song's own grid) with the
+transcription already made. When a published text passes the gate it replaces `structure.json` and `words.json`; else
+the earlier ones stay and `song.json` gets one warning, as it does for a missing model or a refused network. A
+`words.json` written as `{"approved": true, "words": [...]}` (or `"corrected"`) is never overwritten.
+`DJAI_LYRICS_STRUCTURE=off` switches it off.
+
+Cost, measured once (28 Dec 2026, one 147 s song, four CPU cores, weights already there): 88 s more, 4.7 GB peak
+memory for the step's process (0.5 GB before it). The customer path of the web app does not call it yet.
