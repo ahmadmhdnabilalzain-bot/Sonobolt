@@ -7,6 +7,7 @@
     GET    /health"""
 from __future__ import annotations
 
+import asyncio
 import hmac
 import math
 from contextlib import asynccontextmanager
@@ -64,26 +65,39 @@ def create_app(cfg: Config, jobs: Jobs) -> FastAPI:
         if declared.isdigit() and int(declared) > cfg.max_bytes:
             return error(413, too_big)
         try:
-            job = jobs.reserve(parse_windows(windows, cfg.max_windows))
+            job = jobs.receive(parse_windows(windows, cfg.max_windows))
         except ValueError as e:
             return error(422, str(e))
         except Full as e:
             return error(503, str(e))
-        accepted, size = False, 0
-        try:
+
+        async def receive() -> int:
+            size = 0
             with open(job.upload, "wb") as f:
                 async for block in request.stream():
                     size += len(block)
                     if size > cfg.max_bytes:
-                        return error(413, too_big)
+                        break
                     f.write(block)
+            return size
+        accepted = False
+        try:
+            try:
+                size = await asyncio.wait_for(receive(), cfg.upload_seconds)
+            except asyncio.TimeoutError:
+                return error(408, f"the upload was not complete within {cfg.upload_seconds:.0f} s")
+            if size > cfg.max_bytes:
+                return error(413, too_big)
             if not size:
                 return error(422, "the request body is empty")
-            jobs.submit(job)
+            try:
+                jobs.submit(job)
+            except Full as e:
+                return error(503, str(e))
             accepted = True
             return {"id": job.id}
         finally:
-            if not accepted:                       # refused, or the client went away
+            if not accepted:                       # refused, too slow, or the client went away
                 jobs.drop(job.id)
 
     @app.get("/jobs/{jid}")

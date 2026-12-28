@@ -1,6 +1,7 @@
 """The splitter service over HTTP with a fake network and tiny real audio files. Needs ffmpeg; no torch, no weights."""
 from __future__ import annotations
 
+import asyncio
 import io
 import re
 import shutil
@@ -14,12 +15,13 @@ import pytest
 import soundfile as sf
 
 pytest.importorskip("fastapi")
+import httpx  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 from djai.lean import ModelError  # noqa: E402
 from djai.lean.splitter_service import model as M  # noqa: E402
 from djai.lean.splitter_service.config import Config  # noqa: E402
-from djai.lean.splitter_service.jobs import Jobs  # noqa: E402
+from djai.lean.splitter_service.jobs import Full, Jobs  # noqa: E402
 from djai.lean.splitter_service.web import create_app  # noqa: E402
 
 pytestmark = pytest.mark.skipif(not (shutil.which("ffmpeg") and shutil.which("ffprobe")), reason="needs ffmpeg")
@@ -194,3 +196,36 @@ def test_dockerfile_is_pinned_and_holds_no_secret():
     assert re.search(r"^FROM python:\d+\.\d+\.\d+-slim-\w+@sha256:[0-9a-f]{64}$", text, re.M)
     assert re.search(r"torch==\d", text) and "constraints-lean.txt" in text and "USER splitter" in text
     assert not re.search(r"^ENV .*SPLITTER_KEY", text, re.M) and "L.fetch(" in text       # weights by hash
+
+
+def test_a_slow_upload_times_out_and_leaves_nothing(tmp_path):
+    cfg, _, client = service(tmp_path, upload_seconds=0.2)
+
+    async def slow():
+        yield b"x" * 10
+        await asyncio.sleep(5)
+        yield b"x"
+    with client:
+        async def go():
+            transport = httpx.ASGITransport(app=client.app)
+            async with httpx.AsyncClient(transport=transport, base_url="http://s") as c:
+                return await c.post("/jobs", content=slow(), headers=AUTH)
+        got = asyncio.run(go())
+        assert got.status_code == 408 and files(cfg.work) == []
+
+
+def test_an_unfinished_upload_holds_no_queue_place(tmp_path):
+    gate = threading.Event()
+
+    def make():
+        gate.wait(20)
+        return M.Separator(loader=fake_loader)
+    cfg, jobs, client = service(tmp_path, make=make, max_waiting=1, max_uploads=2)
+    with client:
+        hanging = jobs.receive(None)
+        assert post(client, wav(1)).status_code == 202            # the only queue place was still free
+        with pytest.raises(Full):
+            jobs.submit(hanging)                                   # complete too late: refused
+        assert post(client, wav(1)).status_code == 503
+        jobs.drop(hanging.id)
+        gate.set()

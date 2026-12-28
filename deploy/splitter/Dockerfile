@@ -20,9 +20,11 @@ RUN grep -vE '^(torch|torchaudio)==' constraints-lean.txt > /tmp/c.txt && pip in
 COPY src /app/src
 COPY third_party/bs-roformer /app/third_party/bs-roformer
 ENV PYTHONPATH=/app/src DJAI_STEM_WEIGHTS=/opt/weights SPLITTER_WORK=/tmp/splitter PORT=8000
-RUN python -c "from djai.lean import stems_local as L; s = L.MODELS['mega']; \
-[L.fetch(*s[k], L._weights_dir(L.SETTINGS) / L.file_name('mega', s[k][0])) for k in ('ckpt', 'yaml')]" \
- && useradd --system --uid 10001 splitter
+# FETCH_WEIGHTS=0 builds without the weights (CI does); such an image downloads them, hash-checked, at first start.
+ARG FETCH_WEIGHTS=1
+RUN mkdir -p /opt/weights && if [ "$FETCH_WEIGHTS" = 1 ]; then python -c "from djai.lean import stems_local as L; s = L.MODELS['mega']; \
+[L.fetch(*s[k], L._weights_dir(L.SETTINGS) / L.file_name('mega', s[k][0])) for k in ('ckpt', 'yaml')]"; fi \
+ && useradd --system --uid 10001 splitter && chown -R splitter /opt/weights
 USER splitter
 EXPOSE 8000
 HEALTHCHECK --interval=30s --start-period=120s CMD python -c "import os, urllib.request as u; \

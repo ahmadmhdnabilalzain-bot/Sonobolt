@@ -18,6 +18,9 @@ from .config import Config
 log = logging.getLogger("splitter")
 
 
+BUSY = "the splitter is busy; try again in a few minutes"
+
+
 class Full(Exception):
     """No room for another job."""
 
@@ -66,22 +69,35 @@ class Jobs:
         shutil.rmtree(self.cfg.work, ignore_errors=True)
 
     # ---- the web layer's calls
-    def reserve(self, windows: list | None) -> Job:
-        """A place in the queue, taken before the upload is received."""
+    def _refusal(self) -> str | None:
+        """Why no further job can be queued now; call with the lock held."""
+        if self.broken:
+            return "the model did not load; the service cannot take jobs"
+        waiting = sum(j.state in ("queued", "running") for j in self.jobs.values())
+        kept = sum(j.state == "done" for j in self.jobs.values())
+        if waiting >= self.cfg.max_waiting or kept >= self.cfg.max_kept:
+            return BUSY
+        return None
+
+    def receive(self, windows: list | None) -> Job:
+        """A folder for an upload. No queue place yet; how many bodies arrive at once is bounded on its own."""
         with self.lock:
-            if self.broken:
-                raise Full("the model did not load; the service cannot take jobs")
-            waiting = sum(j.state in ("receiving", "queued", "running") for j in self.jobs.values())
-            kept = sum(j.state == "done" for j in self.jobs.values())
-            if waiting >= self.cfg.max_waiting or kept >= self.cfg.max_kept:
-                raise Full("the splitter is busy; try again in a few minutes")
+            receiving = sum(j.state == "receiving" for j in self.jobs.values())
+            why = self._refusal() or (BUSY if receiving >= self.cfg.max_uploads else None)
+            if why:
+                raise Full(why)
             jid = uuid.uuid4().hex
             job = self.jobs[jid] = Job(jid, self.cfg.work / jid, windows)
         job.folder.mkdir(mode=0o700)
         return job
 
     def submit(self, job: Job) -> None:
-        job.state = "queued"
+        """The upload is complete: take a queue place, or refuse (the caller drops the job)."""
+        with self.lock:
+            why = self._refusal()
+            if why:
+                raise Full(why)
+            job.state = "queued"
         self.queue.put(job.id)
 
     def get(self, jid: str) -> Job | None:

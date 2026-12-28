@@ -18,6 +18,8 @@ class Config:
     max_seconds: float = 900.0
     max_windows: int = 20
     max_waiting: int = 4          # jobs queued or running
+    max_uploads: int = 4          # bodies being received at once (they hold no queue place yet)
+    upload_seconds: float = 300.0 # a body not complete by then is refused
     max_kept: int = 8             # finished jobs whose parts are still on disk
     keep_seconds: float = 900.0   # parts not collected are deleted after this
 
@@ -30,6 +32,7 @@ class Config:
         if env.get("SPLITTER_WORK"):
             got["work"] = Path(env["SPLITTER_WORK"])
         for name, kind in (("max_bytes", int), ("max_seconds", float), ("max_windows", int), ("max_waiting", int),
+                           ("max_uploads", int), ("upload_seconds", float),
                            ("max_kept", int), ("keep_seconds", float)):
             if env.get("SPLITTER_" + name.upper()):
                 got[name] = kind(env["SPLITTER_" + name.upper()])
