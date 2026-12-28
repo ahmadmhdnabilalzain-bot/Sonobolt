@@ -86,7 +86,8 @@ def test_an_entry_bar_alone_builds_the_engines_intro_in_front_of_it(built):
 def test_an_entry_is_usable_only_when_no_judged_check_fails(monkeypatch):
     check = lambda name, passed, judged=True, advisory=False: SimpleNamespace(
         name=name, passed=passed, judged=judged, advisory=advisory, why=f"{name} why")
-    checks = [check("clicks", True), check("switch_timing", False, judged=False), check("loudness", False, advisory=True)]
+    checks = [check("clicks", True), check("switch_timing", False, judged=False), check("loudness", False, advisory=True),
+              check("lyric_before_entry", False, judged=False, advisory=True)]       # nothing sung: does not apply
     seen = []
     monkeypatch.setattr(groove_build, "best_edit",
                         lambda song, trace, **kw: seen.append(kw["intro"]) or ({"checks": checks, "sung": (True, None)}, [], None))
@@ -106,7 +107,7 @@ def test_an_entry_is_usable_only_when_no_judged_check_fails(monkeypatch):
     sung["sung"] = (True, None)                                            # an instrumental: any phrase bar may do
     assert groove_build.entry_facts(None, 11, None, engine_bar=7)["usable"]
 
-    for unheard in ((True, 6.0), (False, None)):                           # sung, or nobody knows
+    for unheard in ((True, 6.0), (False, None)):                           # no lyric check among them
         got = groove_build.usability({"checks": checks[:1], "sung": unheard})
         assert not got["usable"] and got["not_judged"] == ["lyric_before_entry"]
         assert got["reasons"] == [groove_build.NO_LYRIC_CHECK] and got["failed"] == []

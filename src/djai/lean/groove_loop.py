@@ -394,6 +394,17 @@ def _sung_beats(song: Song) -> tuple[int, np.ndarray]:
     return first, on
 
 
+def sung_between(song: Song, a: int, b: int) -> bool:
+    """Whether some bar has voice on two beats or more among the beats ``[a, b)``, counted from beat0 (negative: before
+    it)."""
+    first, on = _sung_beats(match_stems(song)[0])
+    heard = np.zeros(len(on), bool)
+    heard[max(a - first, 0) : max(b - first, 0)] = True
+    heard &= on
+    bars = (np.flatnonzero(heard) + first) // BEATS
+    return bool(len(bars) and np.unique(bars, return_counts=True)[1].max() >= 2)
+
+
 def _sustained_beat(on: np.ndarray) -> int | None:
     """The first voiced beat that starts two bars with voice on most beats. A call just ahead of the line (a voiced beat
     or two, then two silent ones) is stepped over."""
