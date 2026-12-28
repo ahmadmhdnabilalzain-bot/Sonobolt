@@ -11,7 +11,7 @@ cannot create releases and the owner is never asked for a GitHub step. The link 
 WeTransfer links need a browser session and are refused with a clear message.
 Only audio is kept (mp3, wav, flac, m4a, aac, ogg, aiff/aif), also from inside zips (an unsafe path in a zip is skipped). Everything else
 is ignored. The files are numbered and uploaded by ``intro_inputs.upload`` (one asset ``NN-<sha12>.<ext>`` per song, ``intro-inputs.json``
-last); nothing here names or numbers files itself. The log shows counts, names and durations only. Audio never goes in Git: the
+last); nothing here names or numbers files itself. The log is public: it shows counts, numbers and durations, never a file name. Audio never goes in Git: the
 download and the staging folder live outside the repository (a runner temp folder).
 """
 from __future__ import annotations
@@ -253,10 +253,10 @@ def duration_s(path: Path, runner=subprocess.run) -> float | None:
 def report(files: list[Path], ignored: list) -> None:
     print(f"audio files kept: {len(files)}; other files ignored: {len(ignored)}")
     total = 0.0
-    for p in sorted(files, key=lambda x: x.name.lower()):
+    for i, p in enumerate(sorted(files, key=lambda x: x.name.lower()), 1):
         d = duration_s(p)
         total += d or 0
-        print(f"  {p.name}  {'%d:%02d' % divmod(int(d), 60) if d else 'duration unknown'}")
+        print(f"  file {i}  {'%d:%02d' % divmod(int(d), 60) if d else 'duration unknown'}")
     print(f"total duration: {int(total // 60)} min {int(total % 60)} s")
 
 

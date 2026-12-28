@@ -1,5 +1,6 @@
 """tools/runpod/runner.py: cap math, the floor rule, the allow-list and the refusal paths. RunPod is a fake; nothing
 reaches the network or starts a pod. Run: python -m pytest tools/runpod/test_runpod.py"""
+import fnmatch
 import io
 import json
 import sys
@@ -1297,12 +1298,13 @@ def test_idle_costs_are_read_one_by_one_and_never_change_anything():
     assert not any(word in q for q in asked for word in (" name", " email", " id "))
 
 
-def test_resplit_job_names_the_same_30_songs_in_both_places_and_rehearses_one():
+def test_resplit_job_has_30_default_songs_takes_any_song_of_the_release_and_rehearses_one():
     j = R.validate_job("resplit-mega", R.load("jobs.json"))
     pod = (Path(R.HERE).parent.parent / "tools/stemtrain/pod_entry.sh").read_text()
     songs = [int(n) for n in pod.split("RESPLIT_SONGS=", 1)[1].split("\n", 1)[0].split(",")]
     assert len(songs) == 30 and j["inputs"]["release"] == "djai-private-intro-test-inputs"
-    assert sorted(j["inputs"]["patterns"][1:]) == sorted(f"{n:02d}-*" for n in songs) and songs[:2] == [48, 36]
+    assert songs[:2] == [48, 36] and all(any(fnmatch.fnmatch(f"{n:02d}-0123456789ab.mp3", p) for p in j["inputs"]["patterns"])
+                                        for n in [*songs, 53, 151])
     assert j["upload_early"] is True and j["dispatch_max_usd"] == 1.5
     body = pod.split("resplit() {", 1)[1].split("\n}\n", 1)[0]
     assert "jobs/resplit.py" in body and "songs=${songs%%,*}" in body

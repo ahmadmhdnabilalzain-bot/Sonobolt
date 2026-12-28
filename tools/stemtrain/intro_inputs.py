@@ -113,7 +113,7 @@ def upload(folder: Path, release: str = RELEASE, repo: str | None = None, dry_ru
     index, new = build_index(have, files)
     print(f"{len(files)} audio file(s) in {folder}; {len(new)} new, {len(files) - len(new)} already in the index; release {release}")
     for e in new:
-        print(f"  song {e['order']}: {e['filename']} -> {e['asset']['name']} ({e['bytes']} bytes)")
+        print(f"  song {e['order']} -> {e['asset']['name']} ({e['bytes']} bytes)")          # no file name: the log is public
     if dry_run:
         print("dry run: nothing uploaded")
         return index
