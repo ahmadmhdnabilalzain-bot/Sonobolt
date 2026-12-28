@@ -9,7 +9,7 @@ import pytest
 
 pytest.importorskip("scipy")
 
-from djai.lean.booth import engine  # noqa: E402
+from djai.lean.booth import check_score, engine  # noqa: E402
 from test_lean_booth_controls import BAR, RATE, _kick, _level, _score, _tones  # noqa: E402
 
 FIELDS = {
@@ -156,3 +156,23 @@ def test_a_duck_that_cannot_be_played_is_refused_in_words(songs, duck, words):
     score["plays"][0]["duck"] = duck
     refused, _ = engine.sc.check(score, songs, RATE)
     assert refused and words in refused[0]
+
+
+@pytest.mark.parametrize("kind", ["shot", "scratch"])
+def test_the_music_makes_room_for_a_shot_or_a_scratch(songs, kind):
+    thrown = {"shot": {"shots": [{"song": "01", "part": "voice", "from": 1, "beats": 4, "at": [3]}]},
+              "scratch": {"scratches": [{"at": 3, "song": "01", "part": "melody", "cue_bar": 2,
+                                         "spec": {"beats": 4, "pattern": "chirp"}}]}}[kind]
+    score = _score(bars=8)
+    score.update(thrown)
+    plain = engine.render(score, songs, only={score["plays"][0]["id"]}, limit=False).audio
+    score["plays"][0]["duck"] = {"under": f"{kind} 1", "depth_db": 12, "release_ms": 100}
+    out = engine.render(score, songs, only={score["plays"][0]["id"]}, limit=False).audio
+    before, during, after = (slice(k * BAR, k * BAR + BAR // 2) for k in (1, 2, 5))
+    assert _level(out[before], 55) == pytest.approx(_level(plain[before], 55), rel=0.02)
+    assert _level(out[during], 55) < 0.5 * _level(plain[during], 55)
+    assert _level(out[after], 55) > 0.9 * _level(plain[after], 55)
+    check_score.check_score(score, songs, engine.render(score, songs))          # and the finished mix can be checked
+    score["plays"][0]["duck"]["under"] = f"{kind} 2"
+    refused, _ = engine.sc.check(score, songs, RATE)
+    assert "a scratch or a shot of this score" in refused[0]

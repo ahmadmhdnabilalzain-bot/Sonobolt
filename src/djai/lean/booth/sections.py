@@ -234,6 +234,18 @@ def _place(record: dict, t: float) -> str:
     return f"{int(beats // BEATS) + 1}.{int(beats % BEATS) + 1}"
 
 
+def _at(record: dict, t: float) -> str:
+    """bar.beat.sixteenth, all from 1."""
+    steps = max(0, int(round(_bar_of(record, t) * BEATS * 4)))
+    return f"{steps // (BEATS * 4) + 1}.{steps % (BEATS * 4) // 4 + 1}.{steps % 4 + 1}"
+
+
+def _words_at(record: dict, line: dict) -> str:
+    """The time of each word of a line, on the line below it."""
+    said = " ".join(f"{_at(record, w['start_s'])} {w.get('w', w.get('word', '')).strip()}" for w in line.get("words") or [])
+    return f"\n      words at bar.beat.sixteenth: {said}" if said else ""
+
+
 def text(folder: str | Path) -> str:
     """What the DJ reads: every section with its bars, how sure it is, its first word and its lines. "" without a file."""
     data = read(folder)
@@ -258,8 +270,43 @@ def text(folder: str | Path) -> str:
             head += "; gap " + ", ".join(f"bars {a + 1}-{b}" for a, b in s["gaps"])
         out.append(head)
         out += [f"    {_place(record, line['start_s'])} | {'' if line.get('from') == 'reference' else 'heard: '}"
-                f"{line['text']}{' (?)' if line.get('certainty') == 'unsure' else ''}" for line in s["lines"]]
+                f"{line['text']}{' (?)' if line.get('certainty') == 'unsure' else ''}{_words_at(record, line)}" for line in s["lines"]]
     return "\n".join(out)
+
+
+def by_hand(folder: str | Path, spec: str) -> list[dict]:
+    """Set the sections by hand: ``"intro:1,verse:9,chorus:25"``, bars from 1, each running to the next one. They replace
+    those of ``song.json``; the words of ``structure.json`` move into the section their line starts in."""
+    folder = Path(folder)
+    record = json.loads((folder / "song.json").read_text(encoding="utf-8"))
+    marks = []
+    for item in spec.split(","):
+        label, _, bar = item.strip().partition(":")
+        if label not in LABELS or not bar.isdigit():
+            raise ValueError(f"{item!r}: write label:bar, the labels are {', '.join(LABELS)}")
+        marks.append((int(bar) - 1, label))
+    starts = [b for b, _ in marks]
+    if not starts or starts[0] < 0 or starts != sorted(set(starts)) or starts[-1] >= record["bars"]:
+        raise ValueError(f"bars rise from 1 to {record['bars']}")
+    ends = [*starts[1:], record["bars"]]
+    made = [{"label": label, "start_bar": a, "end_bar": z, "level": None} for (a, label), z in zip(marks, ends)]
+    record["sections"] = made
+    (folder / "song.json").write_text(json.dumps(record), encoding="utf-8")
+    if (folder / NAME).is_file():
+        data = json.loads((folder / NAME).read_text(encoding="utf-8"))
+        lines = sorted((x for s in data.get("sections") or [] for x in s.get("lines") or []), key=lambda x: x["start_s"])
+        half, count, out = 0.5 * BEATS * 60.0 / record["bpm"], {}, []
+        for k, s in enumerate(made):
+            count[s["label"]] = count.get(s["label"], 0) + 1
+            a, z = _bar_s(record, s["start_bar"]), _bar_s(record, s["end_bar"])
+            low = -1.0 if k == 0 else a - half
+            high = float("inf") if k == len(made) - 1 else z - half
+            out.append({"label": s["label"], "number": count[s["label"]], "start_bar": s["start_bar"], "end_bar": s["end_bar"],
+                        "start_s": round(a, 3), "end_s": round(z, 3), "first_word_s": None, "certainty": "sure",
+                        "why": ["set by hand"], "lines": [x for x in lines if low <= x["start_s"] < high]})
+        data["sections"] = out
+        (folder / NAME).write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    return made
 
 
 def main(argv=None) -> None:
@@ -270,8 +317,12 @@ def main(argv=None) -> None:
     ap.add_argument("folder")
     ap.add_argument("--title", default="")
     ap.add_argument("--artist", default="")
+    ap.add_argument("--set", metavar="intro:1,verse:9", help="set the sections by hand")
     a = ap.parse_args(argv)
     try:
+        if a.set:
+            logging.getLogger(__name__).warning("%d sections set", len(by_hand(a.folder, a.set)))
+            return
         path = build(a.folder, title=a.title, artist=a.artist)
     except ValueError as exc:
         ap.error(str(exc))

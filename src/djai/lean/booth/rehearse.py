@@ -15,7 +15,9 @@ deck plays them: its EQ, filters and faders included, the mix's limiter not), an
 The last line is the verdict: what is wrong, worst first (two voices over 2 beats, keys over 2 steps apart with both decks'
 melodies or voices up, kicks over 10 ms apart or drifting, then any failed check). It says "passed" only when nothing
 stands. A clash that is wanted is declared in the score (``meant``) and is then named as meant. Kicks are compared only while
-both decks' drums sound. With ``repair`` the same bars are tried other ways (the later song from another bar, its voice held
+both decks' drums sound. A scratch or a shot in the bars is rendered by
+itself, shown beat by beat, counted as a voice or a bass when it is one (not when it takes the whole song), and named when
+the turntable refuses it, it does not measure up, or it is not heard. With ``repair`` the same bars are tried other ways (the later song from another bar, its voice held
 out, a key move, a nudge) and the best is named.
 
 Over the join: the key each deck sounds in (its bass, melody and voice as played, so a key move counts), the words that meet,
@@ -35,7 +37,7 @@ import numpy as np
 from ..setplan import camelot_distance, estimate_key
 from . import check, check_score, engine, kicks as kicktimes, score as booth_score, sections
 from .marks import grid_marks
-from .song import BEATS, PARTS
+from .song import BEATS, LETTERS, PARTS
 
 SOUNDS_DB = -45.0           # a part quieter than this on a beat is not sounding
 BASS_WITHIN_DB = 12.0       # two basses, or two voices: both sound and are this close
@@ -77,6 +79,11 @@ def _gap(found: list[np.ndarray], ids: list[str], rate: int, a: int, b: int) -> 
 def _problems(r: dict, meant: list) -> list[dict]:
     """``{what, weight, say, meant}`` of everything wrong with the bars, worst first. ``weight``: times over its limit."""
     out = []
+    for t in r["thrown"]:
+        if t["faults"]:
+            out.append((t["name"], 1.0, f"{t['name']}: " + "; ".join(t["faults"])))
+        elif t["level"] is None:
+            out.append((t["name"], 1.0, f"{t['name']} is not heard in these bars"))
     voices = sum(row["two_voices"] for row in r["beats"])
     if voices > VOICE_BEATS:
         out.append(("voices", voices / VOICE_BEATS, f"two voices sing over each other on {voices} beats"))
@@ -114,8 +121,15 @@ def _cost(result: dict) -> float:
 def ride_for(score: dict, play: dict, pairs: list) -> list | None:
     """The ``ride`` that would hold ``play``'s kicks on the other deck's, from the rehearsal's ``kick_pairs``; None unless
     enough of them lie along one line that a hand can follow."""
-    if len(pairs) < RIDE_PAIRS or "ride" in play or play.get("reverse"):
-        return None
+    return _ride_from(score, play, pairs)[0]
+
+
+def _ride_from(score: dict, play: dict, pairs: list) -> tuple[list | None, str]:
+    """``(points, "")``, or ``(None, why not)`` with the numbers that decided."""
+    if "ride" in play or play.get("reverse"):
+        return None, "the play already has a ride" if "ride" in play else "a reversed play takes no ride"
+    if len(pairs) < RIDE_PAIRS:
+        return None, f"{len(pairs)} kick pairs, a ride needs {RIDE_PAIRS}"
     rate = 44100
     tempo = booth_score.tempo_map(score, rate)
     bars = np.array([b for b, _ in pairs])
@@ -123,13 +137,17 @@ def ride_for(score: dict, play: dict, pairs: list) -> list | None:
     seconds = np.array([booth_score.frame(tempo, b) for b in bars]) / rate
     slopes = [(ms[j] - ms[i]) / (seconds[j] - seconds[i]) for i in range(len(ms)) for j in range(i + 1, len(ms))
               if seconds[j] - seconds[i] > 0.5]
-    if not slopes:
-        return None
+    if not slopes or bars[-1] <= bars[0]:
+        return None, f"the {len(pairs)} pairs lie too close together in time to give a line"
     slope = float(np.median(slopes))
     fitted = slope * seconds + float(np.median(ms - slope * seconds))
     near = int(np.sum(np.abs(ms - fitted) <= RIDE_FIT_MS))
-    if near < max(RIDE_PAIRS, RIDE_AGREE * len(ms)) or abs(slope) > booth_score.RIDE_MS_PER_S:
-        return None
+    line = (f"{len(pairs)} pairs, {near} of them ({100 * near / len(ms):.0f} %) within {RIDE_FIT_MS:g} ms of one line running "
+            f"{slope:+.1f} ms a second")
+    if near < max(RIDE_PAIRS, RIDE_AGREE * len(ms)):
+        return None, f"{line}: a ride needs {RIDE_PAIRS} pairs and {100 * RIDE_AGREE:.0f} % on the line"
+    if abs(slope) > booth_score.RIDE_MS_PER_S:
+        return None, f"{line}: a hand may run at most {booth_score.RIDE_MS_PER_S:g} ms a second (0.5 %)"
     one, two = (-float(np.clip(v, -booth_score.RIDE_MAX_MS, booth_score.RIDE_MAX_MS)) for v in (fitted[0], fitted[-1]))
     points = [[float(bars[0]), round(one, 1)], [float(bars[-1]), round(two, 1)]]
     end = float(play["at"]) + float(play["bars"])
@@ -138,7 +156,7 @@ def ride_for(score: dict, play: dict, pairs: list) -> list | None:
     home = min(float(bars[-1]) + back, end)
     if home > bars[-1] + 1e-3:
         points.append([home, round(two * (1 - (home - float(bars[-1])) / back), 1)])
-    return points if bars[-1] > bars[0] else None
+    return points, ""
 
 
 def _no_worse(before: dict | None, after: dict | None) -> bool:
@@ -179,16 +197,38 @@ def _ways(score: dict, result: dict, first: int, last: int):
             yield f"nudge {name}: nudge_ms {nudge:+d}", with_({"nudge_ms": nudge})
 
 
+def _why_no_ride(score: dict, best: dict, first: int, last: int, ridden: dict | None) -> str:
+    """For kicks still wrong after the repair and no ride in it: why, with the numbers."""
+    plays = sorted((p for p in score["plays"] if p["at"] < last and p["at"] + p["bars"] > first), key=lambda p: p["at"])
+    if len(plays) < 2 or not any(p["what"] == "kicks" and not p["meant"] for p in best["problems"]):
+        return ""
+    gap, pairs = best["kick_gap"], best["kick_pairs"]
+    if not gap:
+        return f"only {len(pairs)} kick pairs, too few to read a gap"
+    if abs(gap["drift"]) <= kicktimes.DRIFT_MS:
+        return (f"the gap does not drift ({gap['drift']:+.0f} ms, a ride is for over {kicktimes.DRIFT_MS:g}): "
+                "a nudge is the cure for a steady gap")
+    points, why = _ride_from(score, plays[1], pairs)
+    if points is None:
+        return why
+    if not ridden:
+        return f"the ride {points} could not be played or its kicks could not be read"
+    return (f"the ride {points} was tried and not kept: with it median {ridden['median']:+.0f}, worst {ridden['worst']:+.0f}, "
+            f"drift {ridden['drift']:+.0f} ms, against {gap['median']:+.0f}, {gap['worst']:+.0f}, {gap['drift']:+.0f} without")
+
+
 def _repair(score: dict, songs_dir: Path, first: int, last: int, result: dict, cache: Path | None) -> dict:
     """The best that was found: one change at a time, the best kept, then one more on top of it."""
-    best, how, tried = result, [], 0
+    best, how, tried, ridden = result, [], 0, None
     for _ in range(3):
         found = None
         for what, other in _ways(score, best, first, last):
             r = rehearse(other, songs_dir, first, last, cache=cache)
             tried += 1
-            if what.startswith("ride ") and not _no_worse(best["kick_gap"], r.get("kick_gap")):
-                continue
+            if what.startswith("ride "):
+                ridden = r.get("kick_gap") or {}
+                if not _no_worse(best["kick_gap"], ridden):
+                    continue
             if "refused" not in r and _cost(r) < _cost(found[2] if found else best) - 0.05:
                 found = (what, other, r)
         if not found:
@@ -199,6 +239,7 @@ def _repair(score: dict, songs_dir: Path, first: int, last: int, result: dict, c
             break
     left = [p["say"] for p in best["problems"] if not p["meant"]]
     return {"changes": how, "left": left, "tried": tried, "score": score, "kicks_before": result["kick_gap"],
+            "no_ride": _why_no_ride(score, best, first, last, ridden) if not any(c.startswith("ride ") for c in how) else "",
             "kicks_after": best["kick_gap"]}
 
 
@@ -236,8 +277,9 @@ def _grid_line(deck: dict, song, confidence, kicks: np.ndarray, sixteenths: np.n
     return f"{name}: kicks {1000 * here / rate:+.0f} ms from the mix's sixteenths; the song by itself {by_itself}"
 
 
-def _words(folder: Path, song, play: dict, first: int, last: int) -> list[tuple[float, str]]:
-    """``(mix bar, word)`` of the words a play sings in mix bars [first, last). A reversed play sings none."""
+def _words(folder: Path, song, play: dict, first: int, last: int) -> list[tuple[float, float, str]]:
+    """``(mix bar, mix bar it ends, word)`` of the words of a play's song in mix bars [first, last), switched on or not. A
+    reversed play sings none."""
     from .sounds import heard_words
 
     if play.get("reverse"):
@@ -248,8 +290,19 @@ def _words(folder: Path, song, play: dict, first: int, last: int) -> list[tuple[
         for w in heard_words(folder):
             bar = at + ((w["start"] - song.beat0 / song.rate) / bar_s + 1 - begin) * time
             if at - 1e-6 <= bar < at + n and first <= bar < last:
-                out.append((bar, w["word"].strip(" .,!?\"'")))
+                out.append((bar, bar + (w["end"] - w["start"]) / bar_s * time, w["word"].strip(" .,!?\"'")))
     return sorted(out)
+
+
+def _sung(deck: dict, words: list, tempo, zero: int) -> list[tuple[float, str]]:
+    """The words that are really heard: those over which the deck's voice, as played, is not switched off."""
+    voice, out = deck["parts"][PARTS["voice"]], []
+    for bar, end, word in words:
+        a, b = (booth_score.frame(tempo, x) - zero for x in (bar, end))
+        piece = voice[max(a, 0):b]
+        if len(piece) and _db(piece) > SOUNDS_DB:
+            out.append((bar, word))
+    return out
 
 
 def _sections(folder: Path, play: dict, first: int, last: int) -> list[str]:
@@ -281,6 +334,34 @@ def _decks(score: dict, songs: dict, first: int, last: int, cache: Path | None) 
     return out
 
 
+def _thrown(score: dict, songs: dict, first: int, last: int, tempo, zero: int, cache: Path | None) -> list[dict]:
+    """Every scratch and shot that sounds in mix bars [first, last), each rendered by itself (its own effects, no plays, no
+    master): ``{name, at, song, part, audio, faults, differs}``; ``audio`` is mono over the window."""
+    from .run import _faults
+
+    items = [("scratch", k, s, [float(s["at"])], float(s["spec"]["beats"])) for k, s in enumerate(score.get("scratches", []))]
+    items += [("shot", k, s, [float(at) for at in s["at"]], float(s["beats"])) for k, s in enumerate(score.get("shots", []))]
+    out = []
+    for kind, k, item, places, beats in items:
+        hits = [i for i, at in enumerate(places) if at < last and at + beats / BEATS > first]
+        if not hits:
+            continue
+        one = dict(item)
+        if kind == "shot":
+            one["at"] = [places[i] for i in hits]
+            if isinstance(item.get("key"), list):
+                one["key"] = [item["key"][i] for i in hits]
+        begin = max(int(min(first, *(places[i] for i in hits))), 1)
+        solo = {**score, "plays": [], "effects": [], "master": {}, "meant": [], "stops": [], "scratches": [], "shots": [],
+                ("scratches" if kind == "scratch" else "shots"): [one]}
+        done = engine.render(solo, songs, begin, last, cache=cache, limit=False)
+        skip = zero - booth_score.frame(tempo, begin)
+        receipt = done.receipts[0] if done.receipts else {}
+        out.append({"name": f"{kind} {k + 1}", "at": places[hits[0]], "song": item["song"], "part": item["part"],
+                    "audio": done.audio.mean(axis=1)[skip:], "faults": _faults(receipt), "differs": receipt.get("differs", [])})
+    return out
+
+
 def _findings(score: dict, songs: dict, decks: list[dict], audio: np.ndarray, frames: list[int], rate: int,
               first: int, last: int, inside_from: int, inside_to: int) -> list[dict]:
     """The booth's checks on bars [first, last); what they find outside [inside_from, inside_to) is left out. The cut of
@@ -294,6 +375,8 @@ def _findings(score: dict, songs: dict, decks: list[dict], audio: np.ndarray, fr
         mix[-len(ramp):] *= ramp[::-1]
     plan = {"bars": frames, "bpm": [60.0 * rate * BEATS / max(b - a, 1) for a, b in zip(frames, frames[1:])],
             "partial_channels": True, "joins": [],
+            "meant": [{**x, "from": max(x["from"] - shift, 1), "to": x["to"] - shift} for x in score.get("meant", [])
+                      if x["what"] == "juggle" and x["to"] > first and x["from"] < last],
             "stops": [[max(a - shift, 1), b - shift] for a, b in score.get("stops", []) if b > first and a < last],
             "decks": [{"song": d["play"]["song"], "channel": d["play"]["id"],
                        "from_bar": max(d["play"]["at"], first) - shift,
@@ -344,6 +427,7 @@ def rehearse(score: dict, songs_dir: str | Path, from_bar: int, to_bar: int, *, 
     # after must not count, a drop there would raise the level a kick is measured against
     ahead = min(int(0.5 * rate), start)
     kicks = [kicktimes.times(d["parts"]["drums"][start - ahead:stop], rate) - ahead for d in inside]
+    thrown = _thrown(score, songs, first, last, tempo, zero, cache)
     beats = []
     for k in range((last - first) * BEATS):
         bar = first + k / BEATS
@@ -364,11 +448,14 @@ def rehearse(score: dict, songs_dir: str | Path, from_bar: int, to_bar: int, *, 
                 for hits, other, name, against in ((alone_one, two, *names), (alone_two, one, names[1], names[0])):
                     own += [kicktimes.own_words(int(x), other, (b - a) / 4, name, against)
                             for x in hits if a - early <= x < b - early]
+        in_it = {t["name"]: (round(_db(t["audio"][a:b])), t["part"]) for t in thrown if _db(t["audio"][a:b]) > SOUNDS_DB}
         clash = {}
-        for part in ("bass", "voice"):
-            levels = sorted((v[part] for v in loud.values() if v[part] > SOUNDS_DB), reverse=True)
+        for part in ("bass", "voice"):                    # a scratch or a shot of that part counts as a deck's does
+            levels = sorted([v[part] for v in loud.values() if v[part] > SOUNDS_DB]
+                            + [db for db, its in in_it.values() if its == part], reverse=True)
             clash[part] = len(levels) >= 2 and levels[0] - levels[1] <= BASS_WITHIN_DB
         beats.append({"bar": int(bar), "beat": k % BEATS + 1, "kicks_apart_ms": apart, "own_hits": own, "levels": loud,
+                      "thrown": {name: db for name, (db, _) in in_it.items()},
                       "two_basses": clash["bass"], "two_voices": clash["voice"]})
 
     together = [i for i, row in enumerate(beats) if len(row["levels"]) >= 2]
@@ -402,9 +489,18 @@ def rehearse(score: dict, songs_dir: str | Path, from_bar: int, to_bar: int, *, 
                                if bar <= join_bar + 1e-9] or [None])[-1] for d in decks} if together else {}
     known = [v for v in keys.values() if v]
     heard_keys = [v for v in short.values() if v]
-    words = {d["play"]["id"]: _words(songs_dir / d["play"]["song"], songs[d["play"]["song"]], d["play"], first, last)
+    words = {d["play"]["id"]: _sung(d, _words(songs_dir / d["play"]["song"], songs[d["play"]["song"]], d["play"], first, last),
+                                    tempo, zero)
              for d in decks}
-    result = {"bars": [first, last], "beats": beats, "kicks_join": join, "grid": grid, "keys": keys, "keys_short": short,
+    music = sum((x for d in decks for x in d["parts"].values()), np.zeros(stop - start, np.float32))
+    for t in thrown:
+        sounding = [k for k, row in enumerate(beats) if t["name"] in row["thrown"]]
+        t["level"] = max((beats[k]["thrown"][t["name"]] for k in sounding), default=None)
+        spans = [music[booth_score.frame(tempo, first + k / BEATS) - zero:booth_score.frame(tempo, first + (k + 1) / BEATS) - zero]
+                 for k in sounding]
+        t["music"] = round(_db(np.concatenate(spans))) if spans else None
+        del t["audio"]
+    result = {"thrown": thrown, "bars": [first, last], "beats": beats, "kicks_join": join, "grid": grid, "keys": keys, "keys_short": short,
               "key_apart_short": camelot_distance(*heard_keys[:2]) if len(heard_keys) >= 2 else None,
               "marks": {d["play"]["id"]: m for d in decks if (m := grid_marks(songs_dir / d["play"]["song"]))},
               "key_apart": camelot_distance(known[0], known[1]) if len(known) >= 2 else None, "energy": energy,
@@ -427,12 +523,15 @@ def _text(r: dict, names: dict[str, str]) -> str:
     ids = list(names)
     lines = [f"REHEARSAL of mix bars {r['bars'][0]} to {r['bars'][1] - 1} (measurements, not hearing)",
              "decks: " + ", ".join(f"{i} = song {names[i]}" for i in ids),
-             "bar.beat | kicks apart ms | " + " | ".join(f"{i} D B M V dB" for i in ids) + " | meets"]
+             "bar.beat | kicks apart ms | " + " | ".join(f"{i} {LETTERS} dB" for i in ids)
+             + (" | thrown in dB" if r["thrown"] else "") + " | meets"]
     for row in r["beats"]:
         cells = []
         for i in ids:
             v = row["levels"].get(i)
             cells.append("-" if v is None else " ".join(str(v[p]) if v[p] > SOUNDS_DB else "." for p in PARTS))
+        if r["thrown"]:
+            cells.append(", ".join(f"{name} {db}" for name, db in row["thrown"].items()) or "-")
         meets = [name for name, on in (("TWO BASSES", row["two_basses"]), ("TWO VOICES", row["two_voices"])) if on]
         meets += row["own_hits"]
         apart = "-" if row["kicks_apart_ms"] is None else f"{row['kicks_apart_ms']:+g}"
@@ -452,12 +551,19 @@ def _text(r: dict, names: dict[str, str]) -> str:
     for i, sung in r["words"].items():
         if sung:
             lines.append(f"words of {i}: " + " ".join(f"{w}({b:.2f})" for b, w in sung))
+    for t in r["thrown"]:
+        heard = ("not heard" if t["level"] is None else
+                 f"loudest beat {t['level']} dB, the decks under it {'silent' if t['music'] <= SOUNDS_DB else str(t['music']) + ' dB'}")
+        lines.append(f"{t['name']} at mix bar {t['at']:g} (song {t['song']} {t['part']}): {heard}")
+        lines += [f"{t['name']}: {x}" for x in t["faults"]] + [f"{t['name']} played differently: {x}" for x in t["differs"]]
     lines.append("loudness dB: " + ", ".join(f"{k} {'-' if v is None else v}" for k, v in r["energy"].items()))
     lines += [f"{'NOT JUDGED' if not f['judged'] else 'FAILED'} {f['name']}" + (f", bar {f['bar']}" if f["bar"] else "")
               + f": {f['why']}" for f in _failed(r)]
     if fix := r["repair"]:
         lines.append(f"BEST REPAIR found in {fix['tried']} tries: " + ("; ".join(fix["changes"]) or "none of them helped")
                      + (". Still wrong after it: " + "; ".join(fix["left"]) if fix["changes"] and fix["left"] else ""))
+    if fix and fix["no_ride"]:
+        lines.append(f"no ride: {fix['no_ride']}")
     if fix and fix["changes"]:
         said = [f"{n}: " + (f"median {g['median']:+.0f}, worst {g['worst']:+.0f}, drift {g['drift']:+.0f} ms" if g else "not read")
                 for n, g in (("before", fix["kicks_before"]), ("after", fix["kicks_after"]))]

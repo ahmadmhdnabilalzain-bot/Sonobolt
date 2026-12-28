@@ -1,5 +1,6 @@
-"""The modulation family on one deck: chorus, ring and barber (a phaser that only rises, or only falls). ``every`` is in
-beats of the mix.
+"""The modulation family on one deck: chorus, ring, barber (a phaser that only rises, or only falls) and flanger.
+``every`` is in beats of the mix. The flanger's sweep goes on in steps of ``step`` beats (0: smoothly) and stands still
+while ``freeze`` is 0.5 or more.
 
 Limits: textbook forms, measured on test sounds for doing what is written; how they sound is not judged.
 """
@@ -13,6 +14,7 @@ from .fx_registry import Param, register
 from .fx_slice import GRID, Held
 
 NOTCH_LOW_HZ, NOTCHES, NOTCH_DB = 100.0, 7, 30.0
+FLANGE_LOW_S, FLANGE_HIGH_S, GLIDE_S = 0.0002, 0.005, 0.005
 
 
 class Chorus(Held):
@@ -65,6 +67,33 @@ class Barber(Held):
         return self.blend(x, y, t)
 
 
+class Flanger(Held):
+    """The sound with itself a moment later. The whole path of the delay is worked out at the start."""
+    name = "fx_flanger"
+
+    def reset(self):
+        super().reset()
+        n = self.stop - self.start
+        frozen = self.set["freeze"].values(self.start, self.stop) >= 0.5
+        at = np.where(frozen, 0, np.arange(n))
+        at = np.maximum.accumulate(at)          # the last frame that was not frozen
+        beat = self.beat_of(self.start + at)
+        step = self.fx.value("step")
+        if step > 0:
+            beat = np.floor(beat / step + 1e-3) * step
+        path = FLANGE_LOW_S + (FLANGE_HIGH_S - FLANGE_LOW_S) * 0.5 * (1 - np.cos(2 * np.pi * beat / self.fx.value("every")))
+        glide = max(int(GLIDE_S * self.rate), 1)          # a step is a short glide, not a jump
+        total = np.cumsum(np.concatenate((np.full(glide, path[0]), path)))
+        self.path = (total[glide:] - total[:-glide]) / glide * self.rate
+
+    def render(self, x, t):
+        half = 0.5 * self.over("amount", t)[:, None]
+        return self.blend(x, x * (1 - half) + self.read(t - self.path[t - self.start]) * half, t)
+
+
+register("mod.flanger", Flanger, {"every": Param(1.0, 32.0, 8.0, movable=False), "step": Param(0.0, 4.0, 0.0, movable=False),
+                                  "freeze": Param(0, 1, 0), "amount": Param(0.0, 1.0, 1.0)},
+         words="a jet sweep that can jump on the beat (step) or be held where it is (move freeze to 1)")
 register("mod.chorus", Chorus, {"every": Param(1.0, 32.0, 8.0, movable=False), "amount": Param(0.0, 1.0, 1.0)},
          words="widen and soften a voice or a pad in a breakdown")
 register("mod.ring", Ring, {"hz": Param(20.0, 4000.0, 300.0, hz=True), "amount": Param(0.0, 1.0, 1.0)},

@@ -1,4 +1,5 @@
-"""The slice family on one deck: gate, stutter, roll and chop. Also ``Held``, what the other one-file families here share:
+"""The slice family on one deck: gate, stutter, roll, chop and retro (each grain ``repeats`` times over, so the deck goes on
+at that fraction of its speed with its pitch kept, and is on time again after the span). Also ``Held``, what the other one-file families here share:
 an effect that keeps what it has heard by absolute frame, so that what it makes of frame ``t`` depends on ``t`` and the
 sound up to ``t`` alone: any chunking of a render gives the same. Steps lie on the beats of the mix (``fx.frame``).
 
@@ -6,6 +7,8 @@ Limits: textbook forms, measured on test sounds for doing what is written; how t
 one tempo and repeated at a slower one leaves a short gap before the next beat.
 """
 from __future__ import annotations
+
+from functools import cached_property
 
 import numpy as np
 
@@ -36,6 +39,7 @@ class Held(Span):
         self.base = self.start - int(PRE_S * self.rate)
         self.mem = np.zeros((self.end - self.base, 2))
         self.ringing = False
+        self.loudest = 0.0                      # of all that ``mem`` holds
 
     def marks(self, every: float) -> np.ndarray:
         """The frame of every ``every`` beats of the span, and of its end."""
@@ -43,8 +47,12 @@ class Held(Span):
 
     def beat_of(self, t: np.ndarray) -> np.ndarray:
         """Beats since the start, at the tempo the mix has there."""
-        beats = np.array([*np.arange(0, self.beats - 1e-9, 1.0), self.beats])
-        return np.interp(t, self.marks(1.0), beats)
+        return np.interp(t, *self._beat_map)
+
+    @cached_property
+    def _beat_map(self) -> tuple[np.ndarray, np.ndarray]:
+        """The frame of every beat, and the beats: the tempo does not change once the effect is made."""
+        return self.marks(1.0), np.array([*np.arange(0, self.beats - 1e-9, 1.0), self.beats])
 
     def read(self, at: np.ndarray) -> np.ndarray:
         """What was heard at the frames ``at`` (between two frames: a straight line)."""
@@ -60,11 +68,13 @@ class Held(Span):
         out = np.array(x, np.float64)
         low, high = max(a, self.base), min(a + len(x), self.end)
         if high > low:
-            self.mem[low - self.base:high - self.base] = out[low - a:high - a]
+            heard = out[low - a:high - a]
+            self.mem[low - self.base:high - self.base] = heard
+            self.loudest = max(self.loudest, float(heard.max()), -float(heard.min()))
         low = max(a, self.start)
         if high > low:
             out[low - a:high - a] = self.render(out[low - a:high - a].copy(), np.arange(low, high))
-            self.ringing = high < self.end and (self.makes or bool(np.abs(self.mem).max() > 1e-6))
+            self.ringing = high < self.end and (self.makes or self.loudest > 1e-6)
         elif a >= self.end:
             self.ringing = False
         return out
@@ -148,7 +158,8 @@ class Repeat(Held):
         k = np.clip(np.searchsorted(self.cuts, t, "right") - 1, 0, len(self.source) - 1)
         pos = t - self.cuts[k]
         length = np.minimum(self.length[k], np.diff(self.cuts)[k])
-        wet = self.read(self.source[k] + pos) * window(pos, length, SLICE_EDGE_S * self.rate)[:, None]
+        edge = np.minimum(SLICE_EDGE_S * self.rate, length / 4)        # the shortest slices keep a flat middle
+        wet = self.read(self.source[k] + pos) * window(pos, length, edge)[:, None]
         return self.blend(x, wet, t)
 
 
@@ -167,6 +178,19 @@ class Roll(Repeat):
         self.length = np.full(len(self.cuts) - 1, max(self.fx.frame(size) - self.start, 8))
 
 
+class Retro(Repeat):
+    """Grain ``k`` of the output is grain ``k // repeats`` of the deck."""
+    name = "fx_retro"
+
+    def reset(self):
+        Held.reset(self)
+        self.cuts = self.marks(self.fx.value("grain"))
+        n = len(self.cuts) - 1
+        of = np.arange(n) // int(round(self.fx.value("repeats")))
+        self.source = self.cuts[of]
+        self.length = np.maximum(np.diff(self.cuts)[of], 8)
+
+
 STEP = Param(0.0625, 4.0, 0.5, movable=False)
 register("slice.gate", Gate, {"every": STEP, "open": Param(0.05, 1.0, 0.5, movable=False),
                               "soft": Param(1.0, 50.0, 5.0, movable=False)},
@@ -174,7 +198,10 @@ register("slice.gate", Gate, {"every": STEP, "open": Param(0.05, 1.0, 0.5, movab
 register("slice.stutter", Repeat, {"every": Param(0.25, 8.0, 1.0, movable=False), "size": Param(0.0625, 2.0, 0.5, movable=False),
                                    "to_size": Param(0.03125, 2.0, 0.125, movable=False)},
          words="a build on a phrase end: each step repeats its own first bit, shorter and shorter")
-register("slice.roll", Roll, {"size": Param(0.03125, 4.0, 0.5, movable=False)},
+register("slice.retro", Retro, {"grain": Param(0.015625, 0.5, 0.125, movable=False),
+                                "repeats": Param(2, 4, 2, movable=False)},
+         words="an old sampler's time stretch: the phrase drags at half speed, grainy, same pitch, then is back on time")
+register("slice.roll", Roll, {"size": Param(1 / 128, 4.0, 0.5, movable=False)},
          words="hold one beat or less over and over, then let the song go on")
 register("slice.chop", Chop, {"pattern": Param(1, len(PATTERNS), 1, movable=False),
                               "every": Param(0.0625, 1.0, 0.25, movable=False)},
