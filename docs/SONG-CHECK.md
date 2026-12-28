@@ -67,7 +67,9 @@ Order of remedies for every fault: repair the song, another version of the chang
    the order fails and its money is released at once: the only end without a mix.
 
 The order's record (`job["review"]["settled"]`): every round with its reasons, who decided and why, what was played plainly, the outcome, which render went out, what stayed open, and the
-cost. No title and no word. Tested with a stand-in engine, checker and DJ, never with a real render; the clean version was tested on made-up sound and words only. The list of marked words is
+cost. No title and no word. Tested with a stand-in engine, checker and DJ, and twice through the real web job, renderer and checker with three made-up songs (their parts and words given): an order with a forced
+"two voices" was mended and sent, and a clean order was made from the parts. That render showed one song keeping its edit, cut from the full voice; now every song of a clean mix plays from
+its clean parts, for the mixer's voice guard too. In the mixed MP3 the best match with each song's voice is 0.26 to 0.30, against 0.96 where the voice is there. No real recording has been through it. The list of marked words is
 English and provisional.
 
 **What has to change with it:** the texts that promise "a member of our team" (`web/quality.py`, the site, the terms); `review` as a job state (kept only to read old
@@ -101,6 +103,8 @@ Built here with the real builder; beat 1 is known exactly, because the songs wer
 - **With complete sheets** (deck, key with its margin, sung lines, beat 1 by the engine) a DJ who did not know the truth approved c09, which is clean; called s02 usable but not approved,
   because nothing ruled out half a beat then; and ordered "two beats later" on w07. The real builder rebuilt it, its new sheet had no fault, and he approved it: the first whole round of check, repair,
   check on a built file. No other repair has been ordered on a built file yet.
+- **Half a beat without words:** where singing begins after a rest lies on our beats in five right builds (100 %) and half a beat beside them in the build that was half a beat off (100 %). Real singers
+  are not so exact; where the drums start on our beat this line only casts a doubt.
 - **The count moved on order:** built again with the engine of the same evening, w07 lost its half beat but started two beats late, and the engine's own reading said so without acting. "Count
   from two beats later", ordered through the real builder, put it exactly on the 1 (source beat 64.0 where 64 belongs), and the lines on beat 1 passed. The other new repairs are tested on made faults only.
 
