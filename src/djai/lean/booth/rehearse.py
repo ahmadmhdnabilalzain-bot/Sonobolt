@@ -375,6 +375,8 @@ def _findings(score: dict, songs: dict, decks: list[dict], audio: np.ndarray, fr
         mix[-len(ramp):] *= ramp[::-1]
     plan = {"bars": frames, "bpm": [60.0 * rate * BEATS / max(b - a, 1) for a, b in zip(frames, frames[1:])],
             "partial_channels": True, "joins": [],
+            "meant": [{**x, "from": max(x["from"] - shift, 1), "to": x["to"] - shift} for x in score.get("meant", [])
+                      if x["what"] == "juggle" and x["to"] > first and x["from"] < last],
             "stops": [[max(a - shift, 1), b - shift] for a, b in score.get("stops", []) if b > first and a < last],
             "decks": [{"song": d["play"]["song"], "channel": d["play"]["id"],
                        "from_bar": max(d["play"]["at"], first) - shift,

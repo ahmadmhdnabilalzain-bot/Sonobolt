@@ -365,3 +365,18 @@ def test_scratches_and_shots_are_in_the_beat_table_and_judged(songs):
     r = rehearse.rehearse(score, songs, 7, 9)
     last = r["text"].splitlines()[-1]
     assert "scratch 1: refused" in last and last.startswith("VERDICT, do not sign")
+
+
+def test_a_juggle_is_excused_on_its_own_bars_and_from_nothing_else(songs):
+    def failed(*meant):
+        score = {**_score(**{"from": 1.125}, moves={"bass": [[5, -60]]}), "meant": list(meant)}
+        score["plays"][0]["bars"] = 4                                  # b alone, an eighth off its place
+        r = rehearse.rehearse(score, songs, 5, 13)
+        assert "refused" not in r, r["text"]
+        return {f["name"] for f in r["findings"] if f["judged"] and not f["passed"] and not f["advisory"]}
+
+    assert "bar_phase" in failed()
+    assert "bar_phase" not in failed({"what": "juggle", "from": 5, "to": 13, "why": "an eighth late on purpose"})
+    assert "bar_phase" in failed({"what": "juggle", "from": 5, "to": 7, "why": "two bars of it"})
+    r = rehearse.rehearse({**_score(), "meant": [{"what": "juggle", "why": "x"}]}, songs, 5, 9)
+    assert "juggle needs both" in r["text"]

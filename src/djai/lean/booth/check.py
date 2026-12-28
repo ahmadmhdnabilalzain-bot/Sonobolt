@@ -26,6 +26,8 @@ failed check 0 of 18 / 0 of 22. On six real songs, a voice muted while singing w
 * ``flam``      two decks' kicks 10 to 70 ms apart: fewer than 3 such pairs in any 4 bars.
 * ``bar_phase``  each deck's kicks fall in the sixteenths of the MIX bar where the song's own drums have them in its bar
   (the best cyclic shift is none, or no shift fits within 80 % as well). This sees a whole-sixteenth slip that ``grid`` does not.
+  Bars ``meant`` as a juggle are not read for it (the drums are out of their place there on purpose); no other check is
+  excused by that word.
 * ``stops``      a declared stop of at most 2 bars is excused from ``hole`` and ``level_jump``; a longer one is not.
 * ``two_basses``  two decks' bass lines (30 to 150 Hz, within 15 dB of the mix's loud low end; a rest of up to one beat is
   inside a line, so two that take turns count as two) together at most one bar within any 4 bars.
@@ -293,14 +295,26 @@ def _snare_slip(m: _Mix, deck: dict, drums: np.ndarray, lo: int, hi: int) -> int
 
 
 def check_bar_phase(m: _Mix) -> Check:
-    worst, where, judged, unread = 0, None, 0, []
+    worst, where, judged, unread, excused = 0, None, 0, [], ""
+    juggles = [(m.frame(x.get("from", 1)), m.frame(x.get("to", len(m.lines))), x) for x in m.meant if x.get("what") == "juggle"]
     for deck in m.decks:
         drums = m.part(deck, "drums")
         own = np.asarray(deck.get("pattern") or np.zeros(16), float)
         if drums is None or own.sum() <= 0:
             continue
         lo, hi = m.frame(deck["from_bar"]), m.frame(min(deck["to_bar"], deck["from_bar"] + GRID_BARS))
+        inside = [(a, b, x) for a, b, x in juggles if a < m.frame(deck["to_bar"]) and b > lo]
+        if inside:                  # read the deck on the bars that are not a juggle, however late they come
+            hi = m.frame(deck["to_bar"])
+            drums = drums.copy()
+            for a, b, x in inside:
+                drums[max(a - m.rate // 50, 0):b] = 0
+                excused = f" Not read on the bars meant as a juggle: {x.get('why')}"
+            if not np.any(np.sqrt(_blocks(drums[lo:hi], int(BLOCK_S * m.rate))) >= DRUMS_UP):
+                continue
         hits = _kicks(drums, m.rate, max(lo - m.rate // 50, 0), hi - m.rate // 50, floor=m.kick_floor())
+        for a, b, _ in inside:      # where the cut starts and ends is no kick
+            hits = hits[(hits < a - m.rate // 20) | (hits >= b + m.rate // 20)]
         if len(hits) < PHASE_HITS:
             if np.any(np.sqrt(_blocks(drums[lo:hi], int(BLOCK_S * m.rate))) >= DRUMS_UP):
                 unread.append((deck, len(hits), _snare_slip(m, deck, drums, lo, hi)))
@@ -314,6 +328,8 @@ def check_bar_phase(m: _Mix) -> Check:
             shift = shift if shift <= 8 else shift - 16
             if abs(shift) > abs(worst):
                 worst, where = shift, lo
+    if not judged and excused and not unread:
+        return replace(m.unjudged("bar_phase", 0.0, excused.strip()), advisory=True)
     if not judged:
         return m.unjudged("bar_phase", 0.0, "no deck has its song's drum pattern and drums to compare")
     slips = [(deck, slip) for deck, _, slip in unread if slip]
@@ -327,8 +343,8 @@ def check_bar_phase(m: _Mix) -> Check:
         return m.unjudged("bar_phase", 0.0, f"song {deck.get('song')}'s drums sound from bar {deck['from_bar']:g} with only "
                                             f"{kicks_found} kicks, under {PHASE_HITS}{snare}")
     return m.check("bar_phase", worst == 0, worst, 0.0,
-                   f"A song's drums sit {worst:+d} sixteenths from their place in the bar." if worst else
-                   "Every deck's drums sit where its own song has them in the bar.", where)
+                   (f"A song's drums sit {worst:+d} sixteenths from their place in the bar." if worst else
+                    "Every deck's drums sit where its own song has them in the bar.") + excused, where)
 
 
 def _stopped(m: _Mix, a: int, b: int) -> bool:
