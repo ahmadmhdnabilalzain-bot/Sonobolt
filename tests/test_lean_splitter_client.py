@@ -97,3 +97,14 @@ def test_in_process_reports_progress_and_keeps_the_time_limit(song, tmp_path, mo
     with pytest.raises(ModelError, match="limit"):
         C.split_song(song[0], tmp_path / "late")
     assert not list((tmp_path / "late").glob("*.wav"))
+
+
+@pytest.mark.parametrize("error", [TimeoutError("timed out"), ModuleNotFoundError("No module named 'torch'"),
+                                   ModelError("mega.ckpt: SHA-256 is not the pinned value; file removed")])
+def test_weights_that_cannot_be_loaded_are_said_plainly(song, tmp_path, monkeypatch, error):
+    def broken(*a, **k):
+        raise error
+    monkeypatch.setattr(M, "Separator", broken)
+    with pytest.raises(ModelError, match="weights are missing or cannot be loaded") as got:
+        C.split_song(song[0], tmp_path / "out")
+    assert str(error) in str(got.value)

@@ -70,7 +70,11 @@ def _local(mix: np.ndarray, progress) -> dict:
         if time.monotonic() - started > limit:
             raise ModelError(f"the split passed its limit of {limit:.0f} s for {audio_s:.0f} s of audio")
         progress(0.9 * f)
-    got = pipeline.split_span(model.Separator(), mix, measuring=True, tick=tick)
+    try:
+        sep = model.Separator()
+    except Exception as exc:     # nothing of the song is involved yet: the message may say what failed
+        raise ModelError(f"the stem splitter's weights are missing or cannot be loaded: {type(exc).__name__}: {exc}") from exc
+    got = pipeline.split_span(sep, mix, measuring=True, tick=tick)
     return got | {"bass_head": got["measuring/bass"]}
 
 
