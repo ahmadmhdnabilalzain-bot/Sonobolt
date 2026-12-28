@@ -204,6 +204,24 @@ def _rows(songs_dir: Path) -> list[dict]:
     return out
 
 
+def _moved(play: dict, tempo) -> dict:
+    """What the screen needs to follow a record that does not run evenly: "gone" (the song bars passed, along a tempo that
+    rises or falls) and "late" ([[mix bar, bars later]] of a ride, a bend or a nudge)."""
+    out = {}
+    if "_curve" in play:
+        n = float(play["bars"])
+        out["gone"] = np.round(booth_score.used(play, np.linspace(0.0, n, int(np.ceil(n * 64)) + 1)), 6).tolist()
+    points = booth_score.bend_points(play, tempo) if "bend" in play else play.get("ride")
+    nudge = float(play.get("nudge_ms") or 0)
+    if points or nudge:
+        def bar_ms(bar: float) -> float:
+            return 1000 * BEATS * (booth_score.frame(tempo, bar + 1 / BEATS) - booth_score.frame(tempo, bar)) / tempo.rate
+
+        out["late"] = [[float(b), round((float(ms) + nudge) / bar_ms(float(b)), 7)]
+                       for b, ms in points or [[play["at"], 0.0]]]
+    return out
+
+
 def data(score: dict, receipt: dict, songs: dict[str, DeckSong], rows: list[dict] = (), mix: np.ndarray | None = None,
          rate: int = 44100) -> dict:
     if receipt.get("refused"):
@@ -226,7 +244,8 @@ def data(score: dict, receipt: dict, songs: dict[str, DeckSong], rows: list[dict
         "songs": {no: {"bpm": songs[no].bpm, "beat0": songs[no].beat0 / rate, "bars": songs[no].bars,
                        "peaks": {word: peaks(songs[no], word) for word in CONTROLS},
                        "info": _info(listed.get(no) or {})} for no in used},
-        "plays": [{**{k: v for k, v in p.items() if k != "why"}, "deck": d} for p, d in zip(plays, deck)],
+        "plays": [{**{k: v for k, v in p.items() if k not in ("why", "_curve")}, **_moved(p, tempo), "deck": d}
+                  for p, d in zip(plays, deck)],
         "decks": max([4, *[d + 1 for d in deck]]),
         "scratches": _scratches(score, receipt, songs, tempo),
         "shots": _shots(score, songs, tempo),
