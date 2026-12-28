@@ -351,3 +351,16 @@ def test_a_score_plays_every_kind_on_a_play_and_on_a_scratch(kind):
     bare = render(score)
     score["scratches"][0]["fx"] = [item]
     assert np.abs((render(score) - bare)[2 * BAR:3 * BAR]).max() > 0.002
+
+
+@pytest.mark.parametrize("kind", ["slice.roll", "slice.gate", "pitch.brake"])
+def test_on_the_whole_mix_it_acts_on_its_beats_only(kind):
+    songs = {"01": _tones(), "03": _burst()}
+
+    def render(**more):
+        return engine.render({**_score(), **more}, songs, limit=False).audio
+
+    plain = render()
+    out = render(master={"fx": [{"kind": kind, "at": 3, "beats": 4}]})
+    assert np.abs((out - plain)[2 * BAR:3 * BAR]).max() > 0.002
+    assert np.abs((out - plain)[:2 * BAR - 2000]).max() < 1e-6 and np.abs((out - plain)[3 * BAR + 2000:]).max() < 1e-6
