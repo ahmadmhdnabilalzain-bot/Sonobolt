@@ -166,3 +166,7 @@ What "closed" does and does not mean:
 - 35 entries are marked in `own` as starting with "All": no source read supports their advice.
 - Some pages were read by the writer and refused to the second reader (mdpi.com, sites.ualberta.ca, djmag.com); the entries resting on them say so in `own` or rest on a second page.
 - Verdicts are readers' judgement of texts. Nothing here was measured or heard.
+
+## Later change: `harmony.fine-tuning`, commit 8ad1ebb3
+
+Only the `do` of this entry changed in the pool's topic files: PASS as written. `booth/score.py` takes a fractional `key` up to 3 semitones, `booth/engine.py` applies it to the pitched parts and not the drums, and `booth/mode.py` measures `tuning_cents`; the sign in the example (30 cents too low, `key` 0.3) is right. `tests/test_lean_knowledge.py`: 46 passed. Not checked: the writer's rendered figure (0.49 semitones for 0.5), and nothing was listened to. The entry stays our own reasoning (`own`: all of it).
