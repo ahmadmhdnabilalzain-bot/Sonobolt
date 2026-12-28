@@ -176,7 +176,7 @@ function describe(error = '') {
   const hold = $('[data-est-hold]', app);
   hold.textContent = q ? T.estHold(q.quote.total) : '';
   hold.hidden = !q;
-  $('[data-est-note]', app).textContent = q ? T.estNote(C.len(e.low_minutes), C.len(e.high_minutes)) : '';
+  $('[data-est-note]', app).textContent = q ? `${T.plays(e.songs)} ${T.estNote(C.len(e.low_minutes), C.len(e.high_minutes))}` : '';
   $('[data-stick-s]', app).textContent = q ? T.stick(C.len(e.minutes), e.price.total) : '';
   $('[data-continue]', app).disabled = !S.version || !!error || S.pend > 0 || !(q || (wait && (n >= S.cfg.min_files || zip)));
 }
@@ -210,6 +210,7 @@ function confirmView(notice = '') {
 <div><dt>${T.sVersion}</dt><dd>${S.version === 'clean' ? T.versionClean : T.versionExplicit}</dd></div>
 <div><dt>${T.sMove}</dt><dd dir="auto">${esc(T.moves.find(([v]) => v === S.move)[1])}</dd></div>
 </dl>
+${q ? `<p class="small">${T.plays(e.songs)}</p>` : ''}
 <p class="small" data-tempo role="status" style="visibility:hidden">${T.tempoOurs}</p>
 <div><p class="small">${T.sTotal}</p><p class="total" dir="ltr">${q ? esc(q.total) : T.waitVal}</p></div>
 <div style="display:grid;gap:8px"><p class="small">${q ? esc(T.pay(q.total)) : T.payWait}</p><p class="small stmt">${stmt(S.cfg.statement.delivery)}</p></div>

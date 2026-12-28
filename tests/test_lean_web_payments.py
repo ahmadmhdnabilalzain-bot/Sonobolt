@@ -141,8 +141,10 @@ def payment(app, job_id):
 
 
 class Exploding(FakeEngine):
-    def analyze(self, *a, **k):
-        raise ValueError("cannot analyse")
+    """No mix at all can be rendered (a song alone no longer fails a job, DJAI-658)."""
+
+    def render(self, *a, **k):
+        raise ValueError("cannot make this mix")
 
 
 # ------------------------------------------------------------------ the order waits for payment
