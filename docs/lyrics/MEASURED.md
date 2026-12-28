@@ -46,6 +46,14 @@ one, softmax, 60.0 %): more features of the neighbours and of a part's shape, 57
 16 songs, a few points are noise. The 80 % mark for borders within a bar lies above how often the two labellings
 agree. "Sure" is now rare: about 1 part in 20.
 
+## Arabic lines on 7 development songs, 28 Dec 2026
+
+Our splitter's voice part, Omnilingual CTC places, jonatasgrosman wav2vec2 Arabic confirms (both Apache-2.0), text from
+LRCLIB. There is no timed Arabic truth here, so this is only how often the two models agree, not how often a line is
+right: 55 % of 363 lines "sure", 13 % "likely", 32 % "unsure" (the 9 other songs: 64 % "sure"). One song has 26 of 42
+lines unsure. Removing vowel marks, or writing the alef forms as one, before placing does not change the shares
+(sure 54 to 55 %). Dialects are not labelled on these songs.
+
 ## Moved parts, 28 Dec 2026 (voice by HDemucs, removed since)
 
 After the coordinator's Arabic run showed order changes to be the weak point. 34 tune songs; "swap": two fifths of the
