@@ -1,0 +1,215 @@
+# The booth's effects the pool said nothing about. Format: djai/lean/knowledge/__init__.py
+
+[[entry]]
+id = "units.slice-retro"
+stages = ["effects", "mix"]
+symptoms = ["dull", "sounds_artificial", "cut_phrase"]
+when = "A phrase or break should drag like an old sampler's stretch for a moment, mostly over drums or a shouted word."
+unless = "A sung line the listener is following, or a record whose style has nothing of the sampler about it."
+do = "fx \"slice.retro\" on the last bar of a phrase (two at most), repeats 2; let the span end on the next one. Leave the first hit of the new phrase and any key word clean."
+because = "Early samplers stretched breaks in a grainy way that became a sound of its own, heard here as deliberate texture."
+listen_for = "Words turn unreadable, the groove stumbles, or the deck does not land back on the one."
+basis = "vendor"
+source = "https://www.musicradar.com/tuition/tech/how-to-create-authentic-timestretched-jungle-breaks-with-akaizer-611255"
+own = "The source describes the sampler's stretch sound, not this effect's placement: the phrase end, the length, what to leave clean and the unless are ours."
+
+[[entry]]
+id = "units.mod-chorus"
+stages = ["effects", "mix"]
+symptoms = ["too_empty", "dull", "muddy"]
+when = "A background pad, chord loop or reverb wash in a breakdown should sound wider and softer."
+unless = "A lead voice that must stay in front, drums, or the bass."
+do = "fx \"mod.chorus\" on the part that is backdrop, for the 4 or 8 bars of the breakdown, amount low; gone on the one where the drums return."
+because = "Chorus adds width and richness but pushes a sound back in the mix, so it suits what should sit behind."
+listen_for = "The singer moves away or wobbles, or the sound thins when summed to mono on a phone."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/where-use-processors-why-part-4"
+own = "The bar counts, the amount and ending on the one. Keeping it off the bass is ours."
+
+[[entry]]
+id = "units.mod-ring"
+stages = ["effects", "mix"]
+symptoms = ["sounds_artificial", "key_clash", "harsh", "dull"]
+when = "A drum fill, a single hit or one shouted word should turn metallic and robotic as a surprise."
+unless = "Sung melody, chords or bass: the result is mostly out of tune with them."
+do = "fx \"mod.ring\" for one bar or less at a phrase end, amount below full so the dry sound stays readable; off on the one."
+because = "Ring modulation makes sum and difference tones that are usually atonal; some dry signal makes it easier to use."
+listen_for = "A wrong note against the song, piercing highs, or a word nobody can make out."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/expanding-your-effects-horizons-part-1"
+own = "The length and place. Setting hz near the tonic or fifth when the sound has pitch."
+
+[[entry]]
+id = "units.delay-tape"
+stages = ["effects", "mix"]
+symptoms = ["dull", "abrupt_change", "stray_sound", "key_clash", "muddy"]
+when = "A last hit or word goes into a break and its repeats should bend up or down on the way."
+unless = "The next section is busy, or a sung or tonal tail would slide against the new song's harmony."
+do = "fx \"delay.tape\" fed by the last beat of a finished phrase, gliding time to to_time over one bar or less; keep feedback moderate and low_hz high. It must not sit over the next first word or kick."
+because = "Changing the delay time while repeats run bends their pitch, a classic dub move; unchecked feedback climbs into distortion."
+listen_for = "Repeats that pile up and get louder, a sour slide, or a tail blurring the one."
+basis = "practice"
+source = "https://www.musicradar.com/news/10-time-tips and https://www.soundonsound.com/techniques/dub-mixing"
+own = "The one-bar length, the filter setting and what it must not cover."
+limit = "Only a high-passed echo tail may cross the one (DJAI-378)."
+
+[[entry]]
+id = "units.reverb-plate"
+stages = ["effects", "mix"]
+symptoms = ["too_empty", "voice_sudden", "muddy", "abrupt_change"]
+when = "A snare or a single word needs a bright, short sheen or a lift at a phrase end."
+unless = "A real-sounding room is wanted, the song is already washed, or the sound is bass."
+do = "fx \"reverb.plate\" on that hit or word only, short decay, low_hz raised; do not leave it on whole bars of voice or drums."
+because = "A plate is smooth and bright and reads as polish on vocals and snares more than as a real place."
+listen_for = "Consonants smear, the snare loses its edge, or the tail fills the gap before the next line."
+basis = "practice"
+source = "https://www.musicradar.com/news/gear-expo-how-to-choose-the-right-type-of-reverb-for-your-mix and https://www.attackmagazine.com/technique/tutorials/the-ultimate-reverb-guide/"
+own = "Using it on a single hit or word at a phrase end, and the unless."
+limit = "Only a high-passed echo tail may cross the one (DJAI-378): end the room before it or keep its low_hz high."
+
+[[entry]]
+id = "units.reverb-spring"
+stages = ["effects", "mix"]
+symptoms = ["dull", "sounds_artificial", "muddy"]
+when = "A stab, rim or snare hit should splash in the dub or reggae manner."
+unless = "The style has nothing twangy or dubby in it, or the sound is long and full."
+do = "fx \"reverb.spring\" on one short hit, usually in the last bar of a phrase or an open beat; one splash, then dry. Not over a sung line."
+because = "A spring is strongly coloured and metallic, linked with dub and reggae, and suits short sharp sounds; used everywhere it takes over."
+listen_for = "A clang that sounds like a fault, or splashes that run into each other."
+basis = "practice"
+source = "https://www.musicradar.com/news/gear-expo-how-to-choose-the-right-type-of-reverb-for-your-mix and https://www.attackmagazine.com/technique/tutorials/the-ultimate-reverb-guide/"
+own = "The place in the phrase, one splash at a time and leaving the voice alone."
+limit = "Only a high-passed echo tail may cross the one (DJAI-378): end the room before it or keep its low_hz high."
+
+[[entry]]
+id = "units.reverb-shimmer"
+stages = ["effects", "mix"]
+symptoms = ["too_empty", "key_clash", "muddy", "dull"]
+when = "A quiet breakdown with a pad or a held note wants a halo that seems to rise."
+unless = "Drums are running, chords change quickly, or the voice must be understood."
+do = "fx \"reverb.shimmer\" on the pad or one held note over 4 or 8 bars of breakdown, level low; let it die before the drums return."
+because = "It feeds a pitch-shifted copy into the reverb and makes rising sheets of sound, which suits pads and ambient material and easily dominates."
+listen_for = "A wash that hides the melody, a wavering low note, or old harmony hanging into new chords."
+basis = "vendor"
+source = "https://www.attackmagazine.com/technique/tutorials/the-ultimate-reverb-guide/"
+own = "The bar counts, level, ending before the drums and the unless."
+limit = "Only a high-passed echo tail may cross the one (DJAI-378): end the room before it or keep its low_hz high."
+
+[[entry]]
+id = "units.sucker"
+stages = ["effects", "intro", "mix"]
+symptoms = ["abrupt_change", "dull", "voice_sudden", "intro_end", "effect_unmotivated"]
+when = "A short pull into a drop or a new section is wanted where a long riser would be too much."
+unless = "A sung pickup or a fill already leads in, or the last suck would leave a hole the song does not call for."
+do = "effects kind \"sucker\" with \"at\" on the landing one, about the last half bar, high-passed; it must not cover the last word or the first hit."
+because = "A reversed swell whose loudest point sits just before the drop pulls the ear into the arrival; cutting its lows keeps the drop's weight."
+listen_for = "A gap of silence that sounds like a dropout, or a swell still sounding on the one."
+basis = "practice"
+source = "https://www.musicradar.com/how-to/build-up-break-down"
+own = "The source speaks of a reversed crash: taking it over to this sound, the half bar and the unless are ours."
+limit = "Its near silence must not be a bare digital hole (DJAI-405); it ends on the one like any build (DJAI-058)."
+
+[[entry]]
+id = "units.bitcrusher"
+stages = ["effects", "intro", "mix"]
+symptoms = ["dull", "harsh", "sounds_artificial", "effect_too_loud"]
+when = "A break or the run into a change should turn crushed and old-machine."
+unless = "The source is already bright or distorted, or the voice must stay clear."
+do = "colour \"bitcrusher\" (or fx \"colour.bitcrusher\") for 1 to 4 bars at the end of a section, bringing amount or mix up gradually, off on the one. Keep it off the bass-and-kick moment of a drop."
+because = "Fewer bits and a lower sample rate add stepped grit and aliasing; pushed far they turn harsh and inharmonic."
+listen_for = "Fizz that hurts on a phone, words lost, or the level jumping against the dry song."
+basis = "practice"
+source = "https://www.attackmagazine.com/technique/tutorials/creative-distortion/"
+own = "The bar counts, the gradual rise, ending on the one and the unless."
+
+[[entry]]
+id = "units.distortion"
+stages = ["effects", "intro", "mix"]
+symptoms = ["dull", "harsh", "muddy", "effect_too_loud"]
+when = "A loop or drum part should gain grit and push in the bars before a drop."
+unless = "The record is already driven or dense, or a lead voice would be torn."
+do = "colour \"distortion\" (or fx \"colour.distortion\") over the last 2 to 4 bars of a build, amount rising, part where only one layer needs it; off on the one so the drop lands clean."
+because = "Driving a sound adds harmonics, and the richer the source the denser the result; some of the dry signal keeps its shape."
+listen_for = "A louder, smaller, fizzy sound, smeared kick and bass, or no difference when the drop returns to clean."
+basis = "practice"
+source = "https://www.attackmagazine.com/technique/tutorials/creative-distortion/ and https://www.musicradar.com/how-to/10-smart-ways-to-use-distortion-when-youre-mixing"
+own = "Its use as a build into a drop, the bar counts and watching the level of this booth's version."
+
+[[entry]]
+id = "units.filter-formant"
+stages = ["effects", "intro", "mix"]
+symptoms = ["dull", "sounds_artificial", "too_empty"]
+when = "A loop with plenty of harmonics should seem to talk, moving from ah to oo."
+unless = "The sound is pure or thin (a sub, a soft pad), or a real voice is singing."
+do = "fx \"filter.formant\" moving vowel over 2 to 4 bars of a break or build, amount part way; back to dry on the one."
+because = "Vowel bands only pick out harmonics that are there, so a rich source speaks and a poor one just goes quiet."
+listen_for = "No vowel is heard, the loop loses body, or it fights the singer."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/formant-synthesis"
+own = "The source is about synthesis: its use on a playing loop, the bar counts and the voice exception are ours."
+
+[[entry]]
+id = "units.filter-drive"
+stages = ["effects", "intro", "mix"]
+symptoms = ["dull", "harsh", "energy_drop", "muddy"]
+when = "Going into a break, a part should close down and get dirty at once."
+unless = "The beat must keep its full weight, or the sound is already distorted."
+do = "fx \"filter.drive\" with hz falling over the last 2 or 4 bars before the break, q moderate; end on the one. Leave it audible by giving it room, and do not put it over the lead words."
+because = "A driven filter adds saturation while it narrows the sound, so the part stays present as its highs leave."
+listen_for = "A whistling peak, a level jump, or the drums suddenly small."
+basis = "vendor"
+source = "https://www.attackmagazine.com/technique/tutorials/filter-fills/"
+own = "The source raises filter drive inside a fill: the move into a break, bar counts and moderate q are ours."
+
+[[entry]]
+id = "units.dist-hard"
+stages = ["effects", "intro", "mix"]
+symptoms = ["dull", "harsh", "effect_too_loud", "muddy"]
+when = "The last bars of a build need a crunch on the drums or a loop."
+unless = "The record is already clipped or loud and dense."
+do = "fx \"dist.hard\" over the last 1 to 2 bars before a drop, drive rising, band 2 or 3 to spare the lows; off on the one."
+because = "Clipping squares off the peaks and adds many harmonics, which reads as strain before a release."
+listen_for = "Splatter on the snare, a torn voice, or a drop that does not sound bigger."
+basis = "practice"
+source = "https://www.attackmagazine.com/technique/tutorials/creative-distortion/"
+own = "Its place at the end of a build, the bar counts and the band choice."
+
+[[entry]]
+id = "units.dist-fuzz"
+stages = ["effects", "intro", "mix"]
+symptoms = ["dull", "muddy", "bass_clash", "harsh"]
+when = "A bass line or a sparse break can take a thick torn tone for a few bars."
+unless = "Full mixes, chords or a voice, or a drop that depends on a clean sub."
+do = "fx \"dist.fuzz\" on that part for 2 to 4 bars, band 2 to leave the low end clean; off before the part has to carry the drop."
+because = "Fuzz is the extreme end of distortion: it flattens the wave into a dense buzz, which needs space around it."
+listen_for = "The bass loses its bottom, the note can no longer be hummed, or chords turn to noise."
+basis = "practice"
+source = "https://www.attackmagazine.com/technique/tutorials/creative-distortion/"
+own = "The bar counts, keeping the lows clean, and the unless."
+
+[[entry]]
+id = "units.dist-lofi"
+stages = ["effects", "intro", "mix"]
+symptoms = ["sounds_artificial", "dull", "stray_sound", "too_empty"]
+when = "An intro or breakdown should sound like a worn record or a small radio, so that the full sound opens up after it."
+unless = "It would run over a whole song or vocal part, or the source is already rough."
+do = "fx \"dist.lofi\" for one passage of 4 or 8 bars, ending on the one where the clean sound returns; hiss off or very low, little wow on sung notes."
+because = "A narrowed, degraded passage works briefly as contrast and sounds odd when it goes on."
+listen_for = "Constant noise, a voice gone out of tune, or a listener thinking the file is bad."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/vocal-fx"
+own = "The source speaks of band-limiting a vocal: using it for intros and breakdowns, the bar counts, hiss and wow are ours."
+limit = "No constant noise (DJAI-257)."
+
+[[entry]]
+id = "units.pitch-halftime"
+stages = ["effects", "intro", "mix"]
+symptoms = ["dull", "energy_drop", "phrase_out_of_step", "abrupt_change"]
+when = "A heavy half-speed break or switch-up is wanted before the drop or for a few bars of it."
+unless = "Dancers need the pulse, or a sung line would drop an octave and lose its words."
+do = "fx \"pitch.halftime\" for 1, 2 or 4 whole bars from a one, \"every\" matching the phrase; full speed again exactly on the next one."
+because = "Half speed lowers the pitch and stretches the hits, a familiar hip-hop and trap colour and a surprise in fast music."
+listen_for = "The count is lost, the return is late, or the slowed voice is mud."
+basis = "vendor"
+source = "https://www.soundonsound.com/reviews/cableguys-timeshaper and https://www.attackmagazine.com/technique/beat-dissected/halftime-drops-in-the-style-of-nikki-nair/"
+own = "The bar counts, the return on the one and the unless."
