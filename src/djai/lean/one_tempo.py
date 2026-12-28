@@ -1897,7 +1897,10 @@ def remake(
     for at_s, beats_late in nudges:  # beat j plays what the file before played ``beats_late`` beats after it
         j = np.arange(len(out_t))
         moved_j = j + np.interp(beat_t, at_s, beats_late, left=0.0, right=0.0)
-        beat_t = np.maximum.accumulate(np.interp(moved_j, j, beat_t) + j * 1e-9)
+        first, last = beat_t[1] - beat_t[0], beat_t[-1] - beat_t[-2]     # past either end the map runs on, not flat
+        wide_j = np.concatenate([[j[0] - 8], j, [j[-1] + 8]])
+        wide_t = np.concatenate([[beat_t[0] - 8 * first], beat_t, [beat_t[-1] + 8 * last]])
+        beat_t = np.maximum.accumulate(np.interp(moved_j, wide_j, wide_t) + j * 1e-9)
         straight = False
     arrays = {"mix": mix, **{name: stems[name] for name in STEMS}, **(extra or {})}
     before = stem_residual_db(mix, {n: stems[n] for n in STEMS})

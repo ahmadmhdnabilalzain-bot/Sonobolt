@@ -175,3 +175,12 @@ def test_a_song_is_remade_a_bounded_number_of_times(monkeypatch):
                                                                               first_choices={}))
     song = bar_mend.remake_mended(None, {"drums": None}, [], [], 100)
     assert len(made) == 2 and song.report["builds"] == {"made": 2, "bound_hit": True}
+
+
+def test_a_drift_of_the_patterns_is_read_over_stretches_of_bars():
+    bars = [{"lags_ms": {"high": -10.0 if i < 32 else 8.0, "notes": 1.0, "tracker": 90.0}} for i in range(64)]
+    assert bar_check.pattern_drift(bars) == 18.0
+    assert bar_check.pattern_drift([{"lags_ms": {"high": 0.0}}] * 8) is None
+    one = [{"lags_ms": {"high": 0.0} if i % 16 else {}} for i in range(64)]
+    one[3] = {"lags_ms": {"high": 300.0}}                                # one odd bar is not a drift
+    assert bar_check.pattern_drift(one) == 0.0

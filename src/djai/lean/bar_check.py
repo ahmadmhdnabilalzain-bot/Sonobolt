@@ -28,6 +28,7 @@ LOW_HZ, HIGH_HZ = 180.0, (1200.0, 6000.0)
 MIN_ATTACKS = 4
 MIN_MATCH, RIVAL = 0.6, 0.92      # a bar's pattern must match the song's this well, and its best place beat the next by this
 BINS = 200
+DRIFT_BARS, DRIFT_JUDGED = 16, 4     # a drift is read over stretches this long, holding this many judged bars
 
 
 def _mono(x: np.ndarray) -> np.ndarray:
@@ -103,6 +104,19 @@ def check_bars(parts: dict[str, np.ndarray], rate: int, bpm: float, beat0: float
     if tracked is not None:
         lags["tracker"] = tracked_lags(tracked, beat0, beat, bars)
     return [{"bar": i + 1, **verdict({n: v[i] for n, v in lags.items() if v[i] is not None})} for i in range(bars)]
+
+
+def pattern_drift(verdicts: list[dict]) -> float | None:
+    """Milliseconds a song's own patterns wander against the grid: per witness the medians of ``DRIFT_BARS`` bars, latest
+    less earliest, the worst witness. The tracker is left out. None where fewer than two stretches can be judged."""
+    worst = None
+    for name in ("low", "high", "notes"):
+        lags = [v["lags_ms"].get(name) for v in verdicts]
+        stretches = [[x for x in lags[i : i + DRIFT_BARS] if x is not None] for i in range(0, len(lags), DRIFT_BARS)]
+        medians = [float(np.median(s)) for s in stretches if len(s) >= DRIFT_JUDGED]
+        if len(medians) > 1:
+            worst = max(worst or 0.0, max(medians) - min(medians))
+    return worst
 
 
 def verdict(seen: dict[str, float]) -> dict:

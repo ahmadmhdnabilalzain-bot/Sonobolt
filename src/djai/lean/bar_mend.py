@@ -16,8 +16,8 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from .bar_check import BEATS, FAR_S, check_bars
-from . import beat_one, pulse, quantise
+from .bar_check import BEATS, FAR_S, check_bars, pattern_drift
+from . import beat_one, pulse, quantise, smooth_map
 from .map_guard import keep_where_played
 from .one_tempo import Song, remake
 
@@ -145,7 +145,9 @@ def checked(song: Song, track: Callable[[str], tuple] | None = None) -> list[dic
                 song.report["tracked_downbeats"] = downs.tolist()      # read again for beat one, then taken off
             except Exception as exc:      # no tracker is one witness fewer, not a reason for no song
                 logging.getLogger(__name__).warning("no tracker on the finished mix: %s: %s", type(exc).__name__, exc)
-    return check_bars(song.stems, song.rate, song.bpm, song.beat0 / song.rate, song.bars, tracked)
+    verdicts = check_bars(song.stems, song.rate, song.bpm, song.beat0 / song.rate, song.bars, tracked)
+    song.report["pattern_drift_ms"] = pattern_drift(verdicts)
+    return verdicts
 
 
 def mend(build: Callable[[tuple[Nudge, ...]], Song], check: Callable[[Song], list[dict]], rounds: int = ROUNDS,
@@ -198,7 +200,7 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
         return built
 
     song, heard["map"] = made(steady_beats, steady_downs, heard["used"]), "line" if heard["used"] else "followed"
-    line = None
+    line = song if heard["used"] else None
     tracked = heard["tracked_bpm"]
     if not heard["used"] and heard["steady"] and heard["score"] >= pulse.CLEAR and tracked:
         bpm = min((heard["bpm"] * f for f in (0.5, 1.0, 2.0)), key=lambda t: abs(t / tracked - 1))
@@ -215,6 +217,11 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
             if held.report["quantised"]["rounds"] and _drift(held) < _drift(song) \
                     and len(held.report["bar_check"]["off"]) <= len(song.report["bar_check"]["off"]):
                 song, heard["map"] = held, "quantised"
+    if _drift(song) > DRIFT_MS and line is not None and builds < MAX_BUILDS:
+        bent = smoothed(line, builders[id(line)], lambda built: checked(built, track))
+        if bent is not None and _gains(bent, song) and _speed(bent) <= MAX_SPEED_PCT \
+                and len(bent.report["bar_check"]["off"]) <= len(song.report["bar_check"]["off"]):
+            song, heard["map"] = bent, "smooth"
     song.report["builds"] = {"made": builds, "bound_hit": builds >= MAX_BUILDS}
     jumps = fast_bars(song.report.pop("source_s", []))
     if _speed(song) > MAX_SPEED_PCT:
@@ -290,6 +297,33 @@ def quantised(song: Song, build: Callable[[tuple[Nudge, ...]], Song], check: Cal
         largest = max(largest, float(np.max(np.abs(np.diff(move)), initial=0.0)))
     song.report["quantised"] = {"rounds": kept, "largest_stretch_pct": round(100 * largest, 2)}
     return song
+
+
+def smoothed(line: Song, build: Callable[[tuple[Nudge, ...]], Song], check: Callable[[Song], list[dict]]) -> Song | None:
+    """The straight line bent along the slow course of its own hits (``smooth_map``), with the line's bar starts, so beat
+    one is the same played beat; None where the hits keep the line."""
+    source = np.asarray(line.report.get("source_s", []), float)
+    if not len(source):
+        return None
+    curve = pulse.onsets(line.stems["drums"], line.rate, line.stems.get("bass"))
+    late = smooth_map.course(curve, pulse.FRAME_HZ, line.beat0 / line.rate, line.bpm, len(source))
+    if not np.any(np.abs(late) > 0.005):
+        return None
+    order = np.argsort(source, kind="stable")
+    at, late = source[order], late[order]
+    held = (np.concatenate([[-1e9], at, [1e9]]), np.concatenate([late[:1], late, late[-1:]]))    # no step at the ends
+    song = build((held,))
+    song.report["bar_check"] = summary(check(song), 0)
+    return song
+
+
+def _gains(bent: Song, song: Song) -> bool:
+    """Whether the bent map holds the song's patterns closer to the grid. Read from the patterns, as a busy low drum
+    misleads the kick reading (seen on real songs); the kicks decide only where the patterns cannot be read."""
+    new, old = bent.report.get("pattern_drift_ms"), song.report.get("pattern_drift_ms")
+    if new is None or old is None:
+        return _drift(bent) < _drift(song) - DRIFT_GAIN_MS
+    return new < old - DRIFT_GAIN_MS
 
 
 def _speed(song) -> float:

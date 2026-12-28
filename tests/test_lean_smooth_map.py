@@ -1,0 +1,35 @@
+"""The smooth map: the player's slow course, read from the hits of the straight-line build (DJAI-538, 662)."""
+from __future__ import annotations
+
+import numpy as np
+
+from djai.lean import smooth_map
+
+HZ, BPM, BEATS = 200.0, 120.0, 400
+
+
+def hits(late_beats):
+    """An onset curve with a hit on every beat, ``late_beats`` off the grid, and a weaker one between."""
+    k = np.arange(BEATS)
+    curve = np.zeros(int((BEATS + 4) * 0.5 * HZ))
+    for place, strength in ((k + late_beats(k), 1.0), (k + 0.5 + late_beats(k), 0.4)):
+        at = np.round((1.0 + 0.5 * place) * HZ).astype(int)
+        for d, w in ((-1, 0.5), (0, 1.0), (1, 0.5)):
+            curve[at + d] += strength * w
+    return curve
+
+
+def test_a_slow_drift_is_read():
+    drift = lambda k: 0.15 * np.sin(2 * np.pi * k / 300)                      # 75 ms each way
+    late = smooth_map.course(hits(drift), HZ, 1.0, BPM, BEATS)
+    want = drift(np.arange(BEATS))
+    off = late - (want - np.median(want))
+    assert np.abs(off - np.median(off))[32:-32].max() * 500 < 10
+    assert np.abs(np.diff(late)).max() <= smooth_map.MAX_STRETCH + 1e-9
+
+
+def test_a_steady_song_is_left_on_the_line_and_a_short_bend_is_not_followed():
+    assert np.abs(smooth_map.course(hits(lambda k: 0.0 * k), HZ, 1.0, BPM, BEATS)).max() * 500 < 4
+    bend = smooth_map.course(hits(lambda k: np.where((k >= 200) & (k < 203), 0.2, 0.0)), HZ, 1.0, BPM, BEATS)
+    assert np.abs(bend).max() * 500 < 10
+    assert not smooth_map.course(np.zeros(1000), HZ, 1.0, BPM, 40).any()
