@@ -60,12 +60,12 @@ python -m pytest -q tests/test_lean_grid.py tests/test_lean_fx.py -p no:cachepro
 | `DJ` | lean root for the helper scripts | PC path in `env.sh`; set it yourself elsewhere |
 | `PYTHONPATH` | where `djai` is imported from | `<clone>/src` (written to `local.env` by `setup.sh`) |
 | `PYTHONUTF8=1` | UTF-8 text on Windows | set by `env.sh` |
-| `HF_HOME` | Hugging Face cache (HTDemucs, audiobox-aesthetics, faster-whisper) | `$DJ/hf-cache` |
+| `HF_HOME` | Hugging Face cache (audiobox-aesthetics, faster-whisper) | `$DJ/hf-cache` |
 | `OMP_NUM_THREADS`, `MKL_NUM_THREADS` | CPU threads | 8 in `env.sh` (the owner's CPU); lower on a small machine |
 | `NUMBA_CACHE_DIR` | numba cache | per-shell folder under `$DJ/numba-cache` |
 | `DJAI_WORK` | work folder used by `djai.lean.music.validate` | `.` unless set; `$DJ/work` in `env.sh` |
 | `DJAI_SOUND_LIB` | sound library root (`fills.py`) | `$DJ/work/sounds/lib` in `env.sh` |
-| `DJAI_STEM_WEIGHTS` | folder with the four stem-model files | `~/.cache/djai/stem_weights` |
+| `DJAI_STEM_WEIGHTS` | folder with the splitter's two weight files | `~/.cache/djai/stem_weights` |
 | `DJAI_STEM_DEVICE` | `cuda` or `cpu` | GPU if torch sees one |
 | `DJAI_STEM_CPU_RATE` | CPU minutes per audio minute used for time limits | module constant |
 | `DJAI_PANNS_DIR`, `DJAI_EARS_PYLIB`, `AUDIOBOX_CKPT` | optional model and asset locations for genre and the learned ears | unset |
@@ -86,7 +86,6 @@ python -m pytest -q tests/test_lean_grid.py tests/test_lean_fx.py -p no:cachepro
 | `DJAI_BEHIND_CLOUDFLARE`, `DJAI_GEOIP_DB`, `DJAI_SERVICE_AREA` | country check for the service area (`web/geo.py`) | area `AE` |
 | `DJAI_ALLOWED_COUNTRIES` | who may open the app at all (see "UAE-only access" below) | unset: everyone |
 | `DJAI_ANALYTICS` | echoed to the site through `/api/config` | off |
-| `DJAI_STEMS_BACKEND`, `MVSEP_ENABLED`, `MVSEP_API_KEY`, `MVSEP_ORIGIN`, `MVSEP_MAX_USD_PER_SONG` | stem backend choice; the paid MVSEP route is off unless enabled | `local` unless an MVSEP key is set |
 
 The variable names above come from `grep os.environ src/`. Never put values for the secret ones in a file in the repository.
 
@@ -112,18 +111,17 @@ and tests. A production start without it logs one warning and serves everyone.
 PYTHONPATH=src python -m djai.lean.stems_local --fetch
 ```
 
-Downloads the pinned checkpoints and configs (BS-Roformer 4-stem and Mega53 from `github.com/ZFTurbo/Music-Source-Separation-Training` releases, SYH Mel-Band Big v1 from a pinned Hugging Face commit) into `DJAI_STEM_WEIGHTS` (default `~/.cache/djai/stem_weights`), checking each file's SHA-256 and deleting any that does not match. About 3.4 GB (the module's own figure, not re-measured). `python -m djai.lean.stems_local MIX OUT` then separates one file. Needs the torch step of the install. CPU time is set at 30 minutes per audio minute for the default cascade (1.5 times the launch recipe's 20 measured end to end on the owner's CPU; the cascade itself is not yet timed end to end); GPU figures are in `docs/GPU-TEST.md`. The licence position of these weights is the owner's decision: `third_party/bs-roformer/NOTICE.md`.
+Downloads our splitter's pinned checkpoint and config (Mega53, from the `github.com/ZFTurbo/Music-Source-Separation-Training` releases) into `DJAI_STEM_WEIGHTS` (default `~/.cache/djai/stem_weights`), checking each file's SHA-256 and deleting any that does not match. About 1.4 GB. There is no other splitter: without these files a separation fails and says so. Needs the torch step of the install. The CPU time check is set at 30 minutes per audio minute, a figure estimated for the recipe this splitter replaced; Mega53 alone is not timed on a CPU. The licence position of these weights is the owner's decision: `third_party/bs-roformer/NOTICE.md`.
 
-Other models are fetched by the libraries that use them on first use into `HF_HOME` (the owner's `hf-cache` holds HTDemucs, audiobox-aesthetics and faster-whisper large-v3-turbo).
+Other models are fetched by the libraries that use them on first use into `HF_HOME` (the owner's `hf-cache` holds audiobox-aesthetics and faster-whisper large-v3-turbo, among others).
 
 ## 6. Test songs (private draft releases)
 
-The owner's test songs and his MVSEP reference stems are not in Git. They are assets of three **draft** (private) releases of `ahmadmhdnabilalzain-bot/Sonobolt`. You need `gh auth login` as an account with access to the repository; that login is the account owner's action, not something a script does for you. Draft releases are visible to `gh release list` and `gh release view` for such an account; if a tag does not resolve, list them through the API: `gh api repos/ahmadmhdnabilalzain-bot/Sonobolt/releases --jq '.[] | select(.draft) | .tag_name'`.
+The owner's test songs are not in Git. They are assets of **draft** (private) releases of `ahmadmhdnabilalzain-bot/Sonobolt`. You need `gh auth login` as an account with access to the repository; that login is the account owner's action, not something a script does for you. Draft releases are visible to `gh release list` and `gh release view` for such an account; if a tag does not resolve, list them through the API: `gh api repos/ahmadmhdnabilalzain-bot/Sonobolt/releases --jq '.[] | select(.draft) | .tag_name'`.
 
 | Tag | Assets (listed 5 Nov 2026) | Total |
 |---|---|---|
 | `djai-private-playlist24-inputs-20261015` | 30 MP3s named `NN-<64 hex>.mp3` for NN 01 to 30 (3.2 to 9.4 MB each), `playlist24-inputs.json` (13,539 bytes), `forced-vocal-alignment-input-05-v2.json` (1,679 bytes) | 32 assets, 153,323,496 bytes |
-| `djai-private-mvsep-stems-20261104` | `NN-stems.tar` for NN 01 to 24 and 29 (32 to 79 MB each); each tar holds `NN/{drums,bass,guitar,piano,other,vocals}.mp3` | 25 assets, 1,440,030,720 bytes |
 | `djai-claude-handover-20261016` | `djai-source-recovery.zip` (37,926,369 bytes), `djai-handover-cleanup-audit.zip` (2,066,212), `djai-handover-final-verification.json` (280,302), `djai-handover-final-content-review.json` (4,690), and 32 `actions-<run id>-<hash>.zip` CI artifact bundles (0.2 MB to 1.8 GB) | 36 assets, 4,793,356,654 bytes |
 
 Fetch (do this only when you need them; the totals above are real):
@@ -133,12 +131,10 @@ R=ahmadmhdnabilalzain-bot/Sonobolt; W=<LEAN_ROOT>/work
 gh release download djai-private-playlist24-inputs-20261015 -R $R -p '*.mp3' -p '*.json' -D $W/inputs
 # the scripts expect inputs/NN.mp3: drop the hash from the names
 cd $W/inputs && for f in [0-9][0-9]-*.mp3; do mv "$f" "${f%%-*}.mp3"; done
-gh release download djai-private-mvsep-stems-20261104 -R $R -p '*-stems.tar' -D $W/stems-tar
-mkdir -p $W/mvsep && for t in $W/stems-tar/*-stems.tar; do tar -xf "$t" -C $W/mvsep; done     # gives mvsep/NN/*.mp3
 gh release download djai-claude-handover-20261016 -R $R -p 'djai-source-recovery.zip' -D <somewhere outside the clone>
 ```
 
-The handover release is a recovery archive of the October 2026 session (source snapshot, audits and CI artifacts), not needed to run the engine; pull only the small files you need. The release asset names, counts and sizes above were read with `gh release view <tag> -R ... --json assets`; nothing was downloaded to produce this page. The extraction layout was confirmed by listing a tar on the owner's PC (`tar tf work/stems-tar/01-stems.tar`). The `NN.mp3` renaming and the `mvsep/NN` layout are what `analyze_song.sh` and `render_set.sh` assume (`--mvsep-root mvsep`); the PC has 40 inputs (01 to 40), of which 31 to 40 are in none of these releases.
+The handover release is a recovery archive of the October 2026 session (source snapshot, audits and CI artifacts), not needed to run the engine; pull only the small files you need. The release asset names, counts and sizes above were read with `gh release view <tag> -R ... --json assets`; nothing was downloaded to produce this page. The `NN.mp3` renaming is what `analyze_song.sh` and `render_set.sh` assume; the PC has 40 inputs (01 to 40), of which 31 to 40 are in none of these releases. The release `djai-private-mvsep-stems-20261104` (stems of another splitter) is no longer read by anything here.
 
 ### The owner's own songs for the intro tests (DJAI-386, DJAI-387)
 
@@ -156,7 +152,7 @@ Five edge cases, read by address by `python -m djai.lean.intro_bench --inputs <f
 | 4 live funk with drift | `26-b242b8f98e34edebca73e1b524a468a44b33f95235e25585ae7002f447deb385.mp3` | `27-e050dc7fc9c1764ebe6fd57f6f5b969917bc4d6f5675497ce8a58acc84282e12.mp3` |
 | 5 already has a 16-bar DJ intro | none (synthetic-only) | |
 
-Then analyse and render with the helper scripts: `tools/local/analyze_song.sh 06 mvsep`, `tools/local/render_set.sh myset <worktree folder under $DJ containing src/> 1 06 19 22`.
+Then analyse and render with the helper scripts: `tools/local/analyze_song.sh 06`, `tools/local/render_set.sh myset <worktree folder under $DJ containing src/> 06 19 22`.
 
 ## 7. What exists only on the owner's PC
 
@@ -165,13 +161,13 @@ Under `C:\Users\Opera\Projects\DJAI-lean\` (sizes from `du -sh`, 5 Nov 2026). No
 | Path | Size | What | In a release? | How to regenerate |
 |---|---|---|---|---|
 | `work/inputs/` | 198 MB | 40 songs `NN.mp3` | 01 to 30 yes (playlist24 release); 31 to 40 no | section 6; 31 to 40 are not recoverable from the repo (`tools/local/fetch_cc.py` downloads openly licensed songs from the `jamendolyrics/jamendolyrics` dataset, but whether it produced 31 to 40 was not verified) |
-| `work/mvsep/`, `work/stems-tar/` | 1.4 GB (tars) | MVSEP reference stems, extracted and as tars | yes (mvsep release, 01 to 24 and 29) | section 6; MVSEP is paid and not allowed for customer songs |
-| `work/tracks/` | 16 GB | per-song analysis (`analysis*.json`, beats, structure, ASR, waveform, stems) for 40 songs | no | `tools/local/analyze_song.sh NN [mvsep]` per song (CPU, minutes to tens of minutes each; ASR needs faster-whisper in `hf-cache`). `work/structure_reference.json` and `work/energy_reference.json`, which some steps import, are also PC-only generated data |
+| `work/mvsep/`, `work/stems-tar/` | 1.4 GB (tars) | reference stems of another splitter, from before ours | yes (release `djai-private-mvsep-stems-20261104`, 01 to 24 and 29) | no code here reads or makes them now |
+| `work/tracks/` | 16 GB | per-song analysis (`analysis*.json`, beats, structure, ASR, waveform, stems) for 40 songs | no | `tools/local/analyze_song.sh NN` per song (CPU, minutes to tens of minutes each; ASR needs faster-whisper in `hf-cache`). `work/structure_reference.json` and `work/energy_reference.json`, which some steps import, are also PC-only generated data |
 | `work/out/` | 14 GB | 162 folders of rendered mixes, critiques, reports, scratch | no | `tools/local/render_set.sh`; mixes depend on the code version, so old ones are not exactly reproducible. `tools/local/clean_sonobolt.py` lists scratch that is safe to delete |
 | `work/sounds/lib/` | 519 MB | built sound library (22 category folders) | no | `python -m djai.lean.sounds fetch RAW`, `synth RAW`, `build RAW LIB`, with `RAW` = `work/sounds/raw` (709 MB: `vcsl`, `djai-synth` on the PC); procedure and licences in `docs/SOUND-LIBRARY.md`; set `DJAI_SOUND_LIB` to `LIB` |
 | `work/fonts/` | 9.2 MB | 18 font families as static TTFs plus `GOOGLE_FONTS_COMMIT.txt` | no | fetch those family folders from the `google/fonts` repository at the commit named in that file (`bbda7253...`); I did not verify what consumes them (the website and brand work) |
-| `hf-cache/` | 3.6 GB | Hugging Face cache: `adefossez/HTDemucs`, `facebook/audiobox-aesthetics`, `mobiuslabsgmbh/faster-whisper-large-v3-turbo` | no | re-downloaded automatically on first use with `HF_HOME` pointing at an empty folder (needs internet) |
-| `stemlab/weights/` | 3.9 GB | stem experiment weights: `mega53` 1.6 GB, `bsr4` 503 MB, `kj_melband` 871 MB, `hugescnet` 627 MB, `scnetxl` 205 MB, `bsconformer` 143 MB | no | `mega53` and `bsr4` are exactly what `stems_local --fetch` downloads (section 5; checksums in `docs/stems-lab/BUILD-REPORT.md`); the other four were research candidates, are not used by the product and are not reproducible from this repo |
+| `hf-cache/` | 3.6 GB | Hugging Face cache: `facebook/audiobox-aesthetics`, `mobiuslabsgmbh/faster-whisper-large-v3-turbo` | no | re-downloaded automatically on first use with `HF_HOME` pointing at an empty folder (needs internet) |
+| `stemlab/weights/` | 3.9 GB | stem experiment weights, one of them Mega53 | no | `stems_local --fetch` downloads Mega53 (section 5); the others are not used and are not reproducible from this repo |
 | `bin/` | small | `ffmpeg.exe`, `ffprobe.exe` (gyan.dev essentials 9.0.1, includes rubberband) | no | section 1 |
 | `.venv/` | | Python 3.11.15 environment | no | `tools/local/setup.sh` |
 
@@ -181,7 +177,7 @@ Website images (10 Nov 2026, `docs/brand/SITE-10.md`): the five site photographs
 
 ## 8. Not covered here
 
-GPU or RunPod work (`tools/qa/gpu_test`, `docs/GPU-TEST.md`), Docker and deployment (`deploy/`), the website, and payments or mail settings. Their set-up needs accounts and secrets that belong to the owner.
+GPU or RunPod work (`tools/runpod`, `docs/GPU-TEST.md`), Docker and deployment (`deploy/`), the website, and payments or mail settings. Their set-up needs accounts and secrets that belong to the owner.
 
 ## 9. Troubleshooting
 
@@ -213,7 +209,7 @@ Run on **5 Nov 2026** by Claude (agent), on the owner's PC: Windows 11 Pro 10.0.
 - **The literal `git clone` from GitHub.** Not possible before this page is merged.
 - **The by-hand pip block in section 2**; `setup.sh` runs the same two commands, plus a `pip install --upgrade pip` first.
 - **The full test suite** (the long `pytest` line in CI), `tests/test_lean_golden.py` and the web tests: only the four files above were run. The golden test is sensitive to library versions; the constraints file is meant to keep it steady.
-- **Model download** (`stems_local --fetch`, 1.9 GB), and any actual stem separation, analysis or render with real songs.
+- **Model download** (`stems_local --fetch`), and any actual stem separation, analysis or render with real songs.
 - **Release downloads.** Nothing was downloaded; the `gh release download` commands, the renaming loop and the tar extraction are written from the asset names and one `tar tf` listing on the PC, not executed.
 - **GPU, RunPod, Docker, the web app, mail**, and anything that only runs in CI.
 - **The PC-only regeneration commands** in section 7 (`sounds fetch/build`, fonts, `analyze_song.sh`, `render_set.sh`): the commands are from the code and docs, not re-run.

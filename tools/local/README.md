@@ -12,7 +12,7 @@ Differences from the PC originals: the PC path became an overridable default (`D
 |---|---|
 | `.venv/` | Python 3.11 virtual environment (`Scripts/python.exe` on Windows, `bin/python` on Linux) |
 | `bin/` | `ffmpeg.exe` and `ffprobe.exe` (a build that includes the `rubberband` filter), put on `PATH` by `env.sh` |
-| `work/` | `inputs/NN.mp3`, `tracks/NN/` (analysis), `mvsep/NN/` (stems), `out/` (rendered mixes), `logs/`, `sounds/lib`, `fonts` |
+| `work/` | `inputs/NN.mp3`, `tracks/NN/` (analysis), `mvsep/NN/` (stems of songs prepared earlier), `out/` (rendered mixes), `logs/`, `sounds/lib`, `fonts` |
 | `hf-cache/` | Hugging Face cache (`HF_HOME`) |
 | `engine/`, `integ/`, other folders | git worktrees of the repo; `engine/src` is the default `PYTHONPATH` |
 | `numba-cache/` | numba cache, one sub-folder per shell |
@@ -27,8 +27,8 @@ Source it (`. tools/local/env.sh`); the other shell scripts do. Exports `DJ`, `P
 - PC-specific: the default `DJ`, the thread count 8 (the owner's CPU; lower it on a smaller machine), the `engine` worktree.
 - Adapt: `export DJ=/your/folder` before sourcing; override `PY`, `PYTHONPATH`, `OMP_NUM_THREADS` the same way. On Linux the venv python is found at `$DJ/.venv/bin/python` automatically.
 
-### `analyze_song.sh NN [mvsep-root]`
-Analyses `work/inputs/NN.mp3` into `work/tracks/NN`: `djai.lean.cli analyze --v2`, then `djai.lean.upgrade --promote`, then `djai.lean.structure`, then prints the set-plan song profile. Writes `work/logs/NN.log` and appends a line to `work/logs/done.txt`. With a second argument that is a folder containing `NN/` it passes `--mvsep-root` so existing stems are imported instead of separated.
+### `analyze_song.sh NN`
+Analyses `work/inputs/NN.mp3` into `work/tracks/NN`: `djai.lean.cli analyze --v2`, then `djai.lean.upgrade --promote`, then `djai.lean.structure`, then prints the set-plan song profile. Writes `work/logs/NN.log` and appends a line to `work/logs/done.txt`.
 - Assumes: `$DJ/work/inputs/NN.mp3`, `$DJ/work/tracks`, `$DJ/work/logs`, the `engine` worktree on `PYTHONPATH`.
 - Adapt: set `DJ`/`DJAI_WORK` and put your songs in `$DJ/work/inputs/`.
 
@@ -37,9 +37,9 @@ Re-runs analysis for one song using the `integ` worktree's code (`PYTHONPATH=$DJ
 - Assumes: an `integ` worktree under `$DJ`, `work/structure_reference.json`.
 - Adapt: change the `PYTHONPATH` line to your code folder. `work/structure_reference.json` is generated data that exists only on the PC (see `docs/SETUP.md`).
 
-### `render_set.sh OUTNAME SRC_WORKTREE MVSEP(0|1) ids...`
-Renders a set from `work/inputs/<id>.mp3` with `djai.lean.cli set ... --shape build` into `work/out/OUTNAME`, using the code in `$DJ/SRC_WORKTREE/src`. `MVSEP=1` adds `--mvsep-root mvsep` (stems from `work/mvsep`). Prints the first lines of `critique.md`, or runs `djai.lean.ears` when the render has no fresh critique. Log: `work/logs/render_OUTNAME.log`.
-- Assumes: a worktree folder under `$DJ` named by the second argument; `work/tracks` already analysed; `work/mvsep` when the third argument is 1.
+### `render_set.sh OUTNAME SRC_WORKTREE ids...`
+Renders a set from `work/inputs/<id>.mp3` with `djai.lean.cli set ... --shape build` into `work/out/OUTNAME`, using the code in `$DJ/SRC_WORKTREE/src`. Prints the first lines of `critique.md`, or runs `djai.lean.ears` when the render has no fresh critique. Log: `work/logs/render_OUTNAME.log`.
+- Assumes: a worktree folder under `$DJ` named by the second argument; `work/tracks` already analysed.
 - Adapt: pass any folder name that contains a `src/`.
 
 ### `yml_union.py`

@@ -3,7 +3,7 @@
 
 ``upgrade_analysis(work_dir)`` reads what ``analyze`` already cached in a track
 work dir (``analysis.json``, ``beats.json``, ``asr_mvsep.json``/``asr.json``,
-``stems/mvsep/*.wav`` or HTDemucs stems) and writes
+the stems under ``stems/``) and writes
 
 * ``analysis_v2.json`` -- the v1 schema (``source``, ``stems``, ``grid``,
   ``grid_drum_snap``, ``lyrics``, ``bars``, ``chorus``, ``lyric_coverage``,

@@ -40,7 +40,7 @@ jobs:
           docker run --rm --entrypoint python splitter:ci -c
           "import torch, librosa, einops, rotary_embedding_torch, yaml, fastapi, uvicorn;
           import djai.lean.splitter_service.web, djai.lean.splitter_service.__main__,
-          djai.lean.bs_roformer.bs_roformer, djai.lean.bs_roformer.mel_band_roformer; print(torch.__version__)"
+          djai.lean.bs_roformer.bs_roformer; print(torch.__version__)"
       - name: No start without a key
         run: |
           set +e

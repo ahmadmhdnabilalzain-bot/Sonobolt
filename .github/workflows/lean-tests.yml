@@ -21,7 +21,7 @@ env:
   # on push to main, nightly and by hand; it is not required, but it fails red. Tiers: docs/SETUP.md, "Test tiers".
   # A missing package must fail here, not skip (tests/conftest hook in the root conftest.py).
   DJAI_REQUIRE_DEPS: '1'
-  TEST_FILES: tests tools/stemlab/test_stemlab.py tools/stemlab/test_own3_eval.py tools/stemlab/test_gates_eval.py tools/runpod/test_runpod.py
+  TEST_FILES: tests tools/runpod/test_runpod.py
 
 jobs:
   # The fast tier in three parts side by side (one job outgrew its 25 minutes, 27 Dec 2026). The root conftest.py deals every

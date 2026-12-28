@@ -61,7 +61,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Engine libraries import (CPU torch, no demucs)
+      - name: Engine libraries import (CPU torch)
         run: >
           docker run --rm --entrypoint python djai-web:ci -c
           "import torch, torchaudio, beat_this, faster_whisper, librosa, soundfile, soxr, scipy, numpy, matplotlib, pyloudnorm, einops, rotary_embedding_torch, yaml, requests, python_stretch;

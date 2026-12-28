@@ -2,7 +2,7 @@
 
     PYTHONPATH=<src with djai.lean.booth>:. python -m tools.dj_ear.kinds_check --set DIR --songs DIR_OF_MP3 --out R.json
 
-The booth check gets each file as a one-deck mix with its bar lines, a join where there is one and htdemucs channels; a
+The booth check gets each file as a one-deck mix with its bar lines, a join where there is one and channels from our splitter; a
 fault counts as found when a check fails on the faulty file and not on its unfaulted twin. Also measured: each tone band
 against (a) the same stretch of the song alone and (b) the whole song.
 """
@@ -11,7 +11,6 @@ from __future__ import annotations
 import argparse
 import json
 import subprocess
-import sys
 import tempfile
 from pathlib import Path
 
@@ -19,6 +18,7 @@ import numpy as np
 import soundfile as sf
 
 from djai.lean.booth import check
+from djai.lean.splitter_service.client import split_song
 
 from . import kinds
 from .kinds import RATE
@@ -28,10 +28,8 @@ SAME_STRETCH_DB = 1.0        # fixed before looking: a band this far over the so
 
 def channels(path: Path) -> dict[str, np.ndarray]:
     with tempfile.TemporaryDirectory() as folder:
-        subprocess.run([sys.executable, "-m", "demucs", "-n", "htdemucs", "--float32", "-o", folder, str(path)],
-                       check=True, capture_output=True)
-        base = Path(folder) / "htdemucs" / path.stem
-        return {f"1.{n}": sf.read(base / f"{n}.wav", dtype="float32")[0] for n in ("vocals", "bass", "drums", "other")}
+        parts = split_song(path, Path(folder))
+        return {f"1.{n}": sf.read(parts[n], dtype="float32")[0] for n in ("vocals", "bass", "drums", "other")}
 
 
 def fails(path: Path, row: dict) -> list[str]:

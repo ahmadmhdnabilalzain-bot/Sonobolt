@@ -3,7 +3,7 @@
     PYTHONPATH=<its checkout>/src:. python -m tools.lyrics_exam.structure_adapter --exam DIR --out ANSWERS --work DIR
         [--only IDS.json]
 
-For each file: htdemucs parts into a song folder on the exam's own audio (not remade to one tempo, so every time stays
+For each file: parts from our splitter into a song folder on the exam's own audio (not remade to one tempo, so every time stays
 on that audio), tempo and first bar from ``beat_this``, then the same functions its command runs, with the file's
 reference text and models loaded once. Nothing is looked up. Files already answered are skipped.
 
@@ -20,7 +20,6 @@ import argparse
 import json
 import shutil
 import subprocess
-import sys
 import tempfile
 import time
 from pathlib import Path
@@ -70,10 +69,11 @@ def folder_of(audio: Path, beats, work: Path) -> tuple[Path, float]:
         wav = Path(tmp) / "x.wav"
         subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", str(audio), "-ar", str(RATE), "-ac", "2", str(wav)],
                        check=True)
-        subprocess.run([sys.executable, "-m", "demucs", "-n", "htdemucs", "--float32", "-o", tmp, str(wav)],
-                       check=True, capture_output=True)
+        from djai.lean.splitter_service.client import split_song
+
+        parts = split_song(wav, Path(tmp) / "parts")
         for name in ("drums", "bass", "vocals", "other"):
-            x = sf.read(str(Path(tmp) / "htdemucs" / "x" / f"{name}.wav"), dtype="float32")[0]
+            x = sf.read(str(parts[name]), dtype="float32")[0]
             np.save(work / f"{name}.npy", np.round(np.clip(x, -1.5, 1.5) / (1.5 / 32767)).astype(np.int16))
     (work / "song.json").write_text(json.dumps({"bpm": bpm, "beat0": int(round(first * RATE)), "bars": bars,
                                                 "scale": 1.5 / 32767}), encoding="utf-8")

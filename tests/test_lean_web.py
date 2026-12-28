@@ -16,7 +16,6 @@ pytest.importorskip("fastapi")
 pytest.importorskip("httpx")
 from fastapi.testclient import TestClient  # noqa: E402
 
-from djai.lean.web import mvsep  # noqa: E402
 from djai.lean.web.app import READS_PER_HOUR, create_app  # noqa: E402
 from djai.lean.web.jobs import Settings  # noqa: E402
 from djai.lean.web.planning import build_tracklist, plan_set  # noqa: E402
@@ -70,9 +69,9 @@ class FakeEngine:
         self.separated.append(Path(track_dir).name)
         log("fake separation")
         progress(0.5)
-        return {"stems": "htdemucs", "mvsep_dir": None}
+        return {"stems": "mega"}
 
-    def analyze(self, source, track_dir, mvsep_dir):
+    def analyze(self, source, track_dir):
         p = Path(track_dir) / "analysis.json"
         data = Path(source).read_bytes()
         n = _field(data, "CH", int)
@@ -540,104 +539,3 @@ def test_a_429_on_the_preview_does_not_block_the_order(tmp_path):
         assert [client.post("/api/quote", json=quote).status_code for _ in range(READS_PER_HOUR + 1)][-1] == 429
         r = post(client, THREE)                  # no quote_total sent: the server prices the order itself
         assert r.status_code == 201 and r.json()["quote"]["minutes"]
-
-
-# ---------------------------------------------------------------- MVSEP client (fake HTTP)
-
-def test_mvsep_cost_guard():
-    assert mvsep.cost_plan(239)["credits"] == 3
-    assert mvsep.cost_plan(419)["usd"] <= 0.10
-    with pytest.raises(mvsep.MvsepRefused, match="cost"):
-        mvsep.cost_plan(430)                          # 7 credits > $0.10
-    with pytest.raises(mvsep.MvsepRefused, match="10 minutes"):
-        mvsep.cost_plan(601, max_usd=1.0)
-
-
-class _Resp:
-    def __init__(self, status=200, body=None, content=b""):
-        self.status_code, self._body, self._content = status, body, content
-
-    def json(self):
-        return self._body
-
-    def iter_content(self, n):
-        yield self._content
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *a):
-        return False
-
-
-class FakeSession:
-    def __init__(self, polls=("waiting", "processing", "done")):
-        self.polls, self.calls, self.posts = list(polls), [], 0
-
-    def request(self, method, url, **kw):
-        self.calls.append((method, url))
-        if url.endswith("/api/app/user"):
-            return _Resp(body={"success": True, "data": {"premium_minutes": 100}})
-        if url.endswith("/api/separation/create"):
-            self.posts += 1
-            return _Resp(body={"success": True, "data": {"hash": "abc123.mp3"}})
-        if url.endswith("/api/separation/get"):
-            st = self.polls.pop(0) if self.polls else "done"
-            body = {"success": True, "status": st}
-            if st == "done":
-                body["data"] = {"files": [{"type": r.capitalize(), "url": f"https://de2.mvsep.com/storage/p/x_{r}.mp3"}
-                                          for r in (*mvsep.ROLES, "instrum")]}
-            return _Resp(body=body)
-        raise AssertionError(url)
-
-    def get(self, url, **kw):
-        self.calls.append(("GET", url))
-        return _Resp(content=b"ID3stem-" + url.rsplit("_", 1)[-1].encode())
-
-
-def test_mvsep_fetch_stems_and_never_leaks_key(tmp_path):
-    src = tmp_path / "source.mp3"
-    src.write_bytes(song())
-    logs = []
-    sess = FakeSession()
-    key = "SECRET-KEY-123"
-    c = mvsep.MvsepClient(key, session=sess, sleep=lambda s: None)
-    dest = c.fetch_stems(src, tmp_path / "mvsep", 200, log=logs.append)
-    assert sorted(p.name for p in dest.glob("*.mp3")) == sorted(f"{r}.mp3" for r in mvsep.ROLES)
-    assert not (dest / "instrum.mp3").exists()                 # import_mvsep sums every mp3
-    assert sess.posts == 1
-    assert key not in " ".join(logs) and key not in repr(c)
-    assert key not in (dest / "mvsep_job.json").read_text()
-    # cached: no new requests
-    n = len(sess.calls)
-    c.fetch_stems(src, dest, 200)
-    assert len(sess.calls) == n
-
-
-def test_mvsep_resumes_saved_job_without_paying_twice(tmp_path):
-    src = tmp_path / "source.mp3"
-    src.write_bytes(song())
-    dest = tmp_path / "mvsep"
-    dest.mkdir()
-    (dest / "mvsep_job.json").write_text(json.dumps({"status": "created", "hash": "abc123.mp3"}))
-    sess = FakeSession(polls=("processing", "done"))
-    mvsep.MvsepClient("k", session=sess, sleep=lambda s: None).fetch_stems(src, dest, 200)
-    assert sess.posts == 0 and mvsep.stems_present(dest)
-
-
-def test_mvsep_refuses_long_song_before_upload(tmp_path):
-    src = tmp_path / "source.mp3"
-    src.write_bytes(song())
-    sess = FakeSession()
-    with pytest.raises(mvsep.MvsepRefused):
-        mvsep.MvsepClient("k", session=sess, sleep=lambda s: None).fetch_stems(src, tmp_path / "m", 500)
-    assert sess.posts == 0
-
-
-def test_mvsep_transport_error_hides_key(tmp_path):
-    class Boom:
-        def request(self, *a, **kw):
-            raise RuntimeError("https://x/?api_token=SECRET-KEY-123")
-    with pytest.raises(mvsep.MvsepRefused) as e:
-        mvsep.MvsepClient("SECRET-KEY-123", session=Boom()).balance()
-    assert "SECRET" not in str(e.value) and e.value.__cause__ is None

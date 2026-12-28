@@ -9990,3 +9990,15 @@ Remotion project in `marketing/launch-reel/` (sources, cut sheet and licences in
 - **Text:** a masked word reveal replaces the typing.
 - **Checked:** typecheck clean; 29 stills reviewed, including mid-reveal and mid-exit frames, plus one wrap fix (the place lines now sit at 92 px, one line each); the white flashes start at 8.633 s and 41.333 s, against grid beats at 8.606 s and 41.309 s (within one frame).
 - **Not checked:** listening, and Instagram playback.
+
+## 28 December 2026: one splitter
+
+Owner: "we have our splitter now and we wont use anything else"; "Clean up the code from all other splitters".
+`cdbf8e9b` is the last commit with the old splitters' code (HTDemucs, the BS-Roformer and Mel-Band cascade, the
+Sonobolt 3-stem model and its training tools, the stem lab, MVSEP, Aiode). Restore a file with
+`git checkout cdbf8e9b -- <path>`.
+
+Implemented: `analyze.separate` and the web job call `splitter.mega` only; missing or unloadable weights raise
+`ModelError`; `tests/test_lean_one_splitter.py` keeps others out of `src/`, `deploy/` and `tools/`. Stem folders
+`stems/htdemucs/<any>/` and records prepared from MVSEP stems are still read. Not measured on songs; nothing heard.
+

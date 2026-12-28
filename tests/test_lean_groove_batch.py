@@ -34,7 +34,7 @@ class Separator:
     def __init__(self):
         self.calls = 0
 
-    def __call__(self, src, out, settings):
+    def __call__(self, src, out):
         self.calls += 1
         Path(out).mkdir(parents=True, exist_ok=True)
         rng = np.random.default_rng(self.calls)

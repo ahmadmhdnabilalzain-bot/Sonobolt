@@ -29,7 +29,7 @@ The engine (`src/djai/lean/`) reads each song (beats, key, structure, words, ste
 |---|---|---|---|
 | Mix engine (`mix/`, `chooser`, `rules`, `predict`, `setplan`) | Engine plan integrated into one path: song object, rulebook, set reasoning, dry-run prediction, harmony and word links, one render per mix (`docs/PROGRESS.md`, "Engine plan integrated"). | Lean suite 1,874 tests passed at b204ebe (locally); CI `test` required on every merge. Scenario tests prove decisions, not sound. | Sound. The 9-join render `integrated2_new10` scored 4.2, verdict revise (worst joins 33 to 38 and 35 to 33, still rubbing). The second chooser round is unmerged (section 6). |
 | Critic and ears | Built; holds a mix for review on any blocking finding. | 10-song set once scored 9.4 with 0 blocking (older engine). | The owner called a 9.4-pass join horrible: the score is not quality. Chorus finding right on 19 of 28 unseen-song runs. Hook found on 15 of 20. |
-| Stems | Local pretrained stems are the default (`stems_local`, merged in #198, DJAI-182, 185). MVSEP is paid, off by default, never for customer songs (DJAI-110). | RunPod: RTX A5000 0.37 min per audio minute, US$0.10 per audio hour (`docs/GPU-TEST.md`). Earlier best local candidate 7.4, 8.9, 7.4 out of 10 on 3 songs (judge `stemcheck`). | "9 out of 10" has not been reached. Better per-stem model set: research running (section 6). Weights' licence risk accepted by the owner, notices kept in `third_party/`. |
+| Stems | Our own splitter only: Mega53 (`splitter.py`, `splitter_service/`), for the command line and the web app. The other separators' code is gone (28 Dec 2026; last commit with it `cdbf8e9b`). | 28 Dec 2026, four full songs on one 24 GB card: see "Latest results". | Listening not accepted yet. CPU time of Mega53 alone not measured. Weights' licence risk accepted by the owner, notice kept in `third_party/bs-roformer`. |
 | Own stem separator (`stems_own/`, #196) | Reference code, never default (`DJAI_STEMS_BACKEND=own`). No weights, no training, no spend. | 72 tests on synthetic signals and a CPU proof. | Superseded in direction by DJAI-185. |
 | Web app / jobs (`web/`) | Job path built: upload, analysis, render, critic hold, 24 h link, deletion at ready, resume after kill. | `tools/qa/e2e_job.py`: 49 of 49 checks on the real engine, 3 songs, CPU, Windows (21.5 min). | Docker image never built. Linux, GPU, real Cloudflare CORS, a live server: untested. No accounts, no email sending, no Stripe. |
 | Website (`site-v3/`) | Index page, four concept prototypes (Desk, Lock, Driver, Range) and working pages on sample data. Combined build not started. | Built with `node build.mjs`; live URL checked with curl. | 60 fps on an iPhone, how the prototypes look on a phone. |
@@ -113,7 +113,7 @@ Recover a file with `git show <tag>:<path>`.
 | GitHub Actions secrets | `AUDIOSHAKE_PILOT_API_KEY`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, `MVSEP_API_KEY`, `MVSEP_ELHARAKA_INPUTS_JSON`, `MVSEP_ELHARAKA_OUTRO_INPUTS_JSON`, `ROEX_PILOT_API_KEY`, `ROEX_PILOT_RECIPIENT_PUBLIC_PEM`, `RUNPOD_API_KEY` | He means to delete five old secrets (DJAI-151; the ledger does not say which) |
 | Cloudflare | Pages project `sonobolt-preview` (account id and token in the two secrets above). Workflow `.github/workflows/site-preview.yml`: deploys `site-v3/` on every push to main touching it, and by hand. No custom domain. `noindex, nofollow` header, robots.txt disallow all. | Preview live. Moving the domains to Cloudflare was in progress (DJAI-168) and is not confirmed |
 | Tasjeel (tasjeel.ae) | Registrar for `sonobolt.com` and `sonobolt.ae`. Owner logs in. | `.com` registrant verification pending; domains did not resolve; both auto-renew on (DJAI-168) |
-| RunPod | `RUNPOD_API_KEY` secret. Tested 5 Nov (DJAI-169): US$0.16 spent, balance US$14.84, no pods left. Workflow `gpu-test.yml` is manual and its paid step needs an explicit input. | Results in `docs/GPU-TEST.md`. Not used in production |
+| RunPod | `RUNPOD_API_KEY` secret. Tested 5 Nov (DJAI-169): US$0.16 spent, balance US$14.84, no pods left. Workflow `runpod-run.yml` is manual and its paid step needs an explicit input. | Results in `docs/GPU-TEST.md`. Not used in production |
 | Stripe | Owner has an account for quotesdone.com; none connected here (DJAI-173) | Deferred |
 | Email | `info@` and `support@sonobolt.com` named in legal drafts (DJAI-158) | No sending built |
 
@@ -124,9 +124,9 @@ Full detail, sizes and commands: `docs/SETUP.md`, sections 5 to 7. Draft release
 | Asset | Address | Contents |
 |---|---|---|
 | Test songs 01 to 30 | Draft release `djai-private-playlist24-inputs-20261015`, assets `NN-<hash>.mp3` and `playlist24-inputs.json` | 32 assets, about 153 MB |
-| MVSEP reference stems | Draft release `djai-private-mvsep-stems-20261104`, assets `NN-stems.tar` for 01 to 24 and 29 | 25 assets, about 1.44 GB |
+| Reference stems of another splitter | Draft release `djai-private-mvsep-stems-20261104`; no code reads it now | 25 assets, about 1.44 GB |
 | Old handover and recovery bundle | Draft release `djai-claude-handover-20261016` (`djai-source-recovery.zip`, audit files, run summaries) | 36 assets |
-| Stem model weights | Downloaded by `python -m djai.lean.stems_local --fetch` (about 1.9 GB) | `mega53`, `bsr4`; see `third_party/` for notices |
+| Stem splitter weights | Downloaded by `python -m djai.lean.stems_local --fetch` (about 1.4 GB) | Mega53; see `third_party/` for the notice |
 | Test songs 31 to 40 | **Only on the owner's PC**: `C:\Users\Opera\Projects\DJAI-lean\work\inputs\` | In no release. Openly licensed songs can be re-fetched with `tools/local/fetch_cc.py` |
 | Per-song analysis | PC only: `DJAI-lean\work\tracks` (16 GB) | Regenerate with `tools/local/analyze_song.sh NN` |
 | Rendered mixes and reports | PC only: `DJAI-lean\work\out` (14 GB), including the owner's render `integrated2_new10` | `tools/local/render_set.sh`; old mixes are not exactly reproducible |
@@ -167,10 +167,12 @@ Full detail, sizes and commands: `docs/SETUP.md`, sections 5 to 7. Draft release
 
 ## Latest results
 
+**28 Dec 2026, one splitter.** Implemented: the command line and the web app run our splitter alone; every other separator's code, tools and switches are removed (restore: `git checkout cdbf8e9b -- <path>`). Unit tests only; no song has been split through the changed path.
+
 **28 Dec 2026, 03:10 UTC, three files per song (DJAI-626 to 632).** Implemented: the splitter gives the DJ the full song, the instrumental (song less voice) and beat and bass; the parts under `measuring/` are for readings only, never mixed.
 - **Listening accepted (owner, 28 Dec):** the vocals, beat and bass, and the melody recipe B, on short clips; not yet a full song, nor this instrumental and beat file as delivered.
 - **Approved, not run yet:** the 30 prepared songs in full, once, up to US$1.50 (DJAI-627). Free rehearsal of the splitter's branch passed (run 52213244454, 8 s of one song). He gets songs 48 and 36 before the DJ uses any.
-- **Decided:** our splitter is the only one (DJAI-628); the others are being taken out on `claude/one-splitter-20261228`. The DJ says himself what the booth lacks (DJAI-631).
+- **Decided:** our splitter is the only one (DJAI-628); the others are removed on `claude/one-splitter-20261228`, not merged. The DJ says himself what the booth lacks (DJAI-631).
 - **Lyrics, measured on 32 held-back songs** (EN, FR, DE, ES): 93.6 % of lines found (mark 95, not met); "sure" lines right 99.9 to 100 %; on `claude/lyrics-agent-20261227`, not merged.
 - **Booth:** quarter-tone songs told apart (2 of 30, "probably"), crossfader and hand curves for scratches, the set at a glance. The DJ has not signed his three sets.
 
@@ -182,7 +184,7 @@ Full detail, sizes and commands: `docs/SETUP.md`, sections 5 to 7. Draft release
 **27 Dec 2026, 22:26 UTC, the DJ, his booth and the gate before paid listening (DJAI-554 to 585).** The owner's three confirmations (DJAI-562): (1) knowledge: met, on main and green; (2) tools and engine: open, the list is `docs/SONOBOLT-VS-PRO.md` on `claude/platform-mixxx-20261227` (260 functions: 1 better, 144 equal, 54 worse, 49 missing, 12 left out); (3) our own program with Mixxx removed: open. No mix is written before (2).
 - **Implemented on main (PRs #481 to #485):** the booth (`src/djai/lean/booth/`), the DJ loop with the whole knowledge pool (`python -m djai.lean.cli dj`), rehearsal of joins before writing, shots with key and echo, ducking, nudge.
 - **Key, measured on 63 songs:** our finder 90.5 % exact, Essentia 79.4 %. The 61.9 % below is the engine before the upgrade.
-- **Stem separation:** the present models' licences don't allow a paid product; a hosted service is being tried (`docs/stems/AIODE-TRIAL.md`).
+- **Stem separation:** the present models' licences don't allow a paid product; a hosted service is being tried (`docs/stems/AIODE-TRIAL.md`). Since replaced by our own splitter (above); no hosted service is used.
 
 **22 Dec 2026, 23:08 UTC, mixes from the command line (DJAI-501, 496, 499).** Implemented: `mix --style groove` builds the new intro files and joins them with the regular transition; `--varied-joins` lets the chooser pick; a loop roll and a word loop exist as further transitions; `set --style groove` orders and mixes. Measured: run end to end on two songs; six songs with varied transitions, every hand-over on the exact frame, no overlapping voices; a mix stays at -14 LUFS without a compressor. Six sample transitions sent to the owner, none heard yet. The app still uses the older intros.
 
