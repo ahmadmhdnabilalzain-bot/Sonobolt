@@ -29,7 +29,7 @@ Limits:
 - Mixxx gives no downbeats or phrases. Its grid is one constant tempo, which suits synthetic files.
 - Mixxx is not rekordbox, Serato or VirtualDJ. Nothing here measures those programs.
 
-## Full grid path, and the round-tempo rule (27 December 2026)
+## Full grid path and the grid rules (27-28 December 2026)
 
 `tools/analysis/grid_full.py`: `analyze` with HTDemucs stems, then `upgrade_analysis` (second tracker, drum snap, mode
 decision, drum alignment), as the product runs it; speech recognition skipped. Same 32 `synth_hard` songs.
