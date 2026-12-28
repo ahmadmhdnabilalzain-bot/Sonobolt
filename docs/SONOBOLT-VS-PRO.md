@@ -21,69 +21,89 @@ Delay, reverb and filter families are in (`booth/fx_*.py`, through the booth's o
 then the rest from the top. New effects go in new modules (one file a family); each needs a small hook in `booth/engine.py`
 and `booth/score.py`, which the booth session owns (also `rehearse`, shots, nudge, ducking): agree before touching them.
 
-Every row below has one fate: **build** or **still short** (16, ours), **other session** (20, linked, not done twice), or **leave out** (16, proposed; the owner decides).
+Every row below has one fate: **build** or **still short** (16, ours), **other session** (20, linked, not done twice), or **leave out** (16, proposed; the owner decides). In the order a DJ meets them in a set, the most used first in each.
 
-### 1. Effects, family by family (14)
-
-| Function | Verdict | Use | What happens to it |
-|---|---|---|---|
-| delay: multi tap, ramp and beat delay | worse | low | build: tap list and beat delay |
-| reverb: reverb (size, damping) | worse | high | build: pre-delay and size over time |
-| modifier: chaining (units, slots, order) | worse | medium | leave out: an fx list on a play already runs in the written order; send before or after is a desk habit |
-| modifier: effects on the mic | missing | low | leave out: there is no microphone: the DJ here is an agent that renders a mix |
-| modifier: external VST effects | missing | low | leave out: needs a plugin host and other makers' plugins; our effects are our own |
-| pitch/time: half time / stretch / retro stretch | worse | medium | build: grain stretch |
-| macro: MERGE FX / build-up + drop sample | worse | high | build: chosen drop sample from a song |
-| macro: Mix FX tied to the crossfader | worse | medium | build: a transition by name |
-| macro: Tunnel, Zap, Grain Sweep, Bass Machine, Dark, Flight etc. | missing | low | build: named effect chains |
-| slicing: loop roll / slip loop / beat loop roll | worse | high | build: slices down to 1/128 beat |
-| slicing: FlippinDouble, Overloop | missing | low | leave out: no page read says what they do; we do not guess a behaviour |
-| modulation: flanger/phaser hold and pulse, barber pole, Shepard | worse | low | build: frozen and stepped sweep |
-| distortion: distortion / drive | worse | medium | build: band choice |
-| distortion: lo-fi (vinyl, cassette wow/flutter/hiss) and tape/warm saturation | worse | low | build: flutter and tape curve |
-
-### 2. Everything else, high use first (38)
+### 1. Before the set: getting songs ready (15)
 
 | Function | Verdict | Use | What happens to it |
 |---|---|---|---|
 | stems: separation into parts | worse | high | other session: splitter work (drum split needs a model that was trained for it) |
-| mixer: cue mix / headphone pre-listen | worse | high | other session: booth session: rehearse already renders the bars before they go out |
 | Flexible / multi-anchor grid editing (by hand) | missing | high | other session: grid session |
-| Try a transition privately before it goes out (sandbox / preview mix) | worse | high | other session: booth session: rehearse; hearing it needs the audio model the owner has not allowed |
 | Phrase analysis (sections of a song) | worse | high | other session: phrase session |
 | BPM and beat-grid analysis | worse | high | other session: grid session |
 | Key analysis and display | worse | high | other session: grid and key session |
-| Waveform analysis / looking at the waveform | worse | high | still short: the table is there, the DJ cannot yet ask for it in his answer |
-| Track suggestion / related tracks, ranked, own criteria | worse | high | other session: song character and suggestion session |
-| Preview a song before choosing (pre-listen) | missing | high | other session: waits for the owner: it sends audio to an outside model |
 | Import files and folders, batch analysis | worse | high | still short: the parts have to be separated beforehand |
-| Crossfader curve / half-open fader while scratching | missing | medium | other session: booth session (turntable.py) |
-| Scratch reaching far along the record | worse | medium | other session: booth session (turntable.py) |
-| Each deck at its own tempo (sync off, free tempo) | missing | medium | other session: booth session (engine) |
-| Key lock on drums | worse | medium | other session: booth session (engine) |
-| Pitch bend / nudge (temporary push, CD-mode jog) | worse | medium | leave out: a push to correct sync; our grids are sample exact and nudge_ms shifts a play |
 | Type a BPM / widen or narrow grid spacing | worse | medium | other session: grid session |
-| mixer: microphone input, mic EQ and feedback reducer | missing | medium | leave out: there is no microphone |
-| Automatic mix of a playlist, unattended | worse | medium | leave out: the agent is the automatic mix; a second rule-made mixer would be worse than it |
 | Correcting the grid | worse | medium | other session: grid session |
-| Suggestions by sound, mood, era, label (Radar) | missing | medium | other session: song character and suggestion session |
-| Set builder: plan a set from crates with energy, BPM and key rules (openDJ name) | worse | medium | other session: song character and suggestion session |
-| Lyrics editing, censoring, word search / word play | worse | medium | other session: lyrics session |
-| Tracklist / history export (txt, csv, m3u8, xml) | worse | medium | leave out: xml is for moving into another DJ program; txt, csv, m3u8 and cue are done |
-| sampler: slot gain, sampler master volume, cue | worse | low | leave out: every shot takes its own level; one bus fader adds nothing to a written score |
-| sampler: OSC sampler (oscillator / siren sounds) | missing | low | build: siren and tone shots |
-| sampler: metronome | missing | low | leave out: a click is for a human's timing; ours is exact |
 | Import other DJ libraries, playlists, cues | missing | low | leave out: a customer's agent starts from audio files, not from another program's library |
-| WIDE tempo range (to stop, to double speed) | worse | low | leave out: past the present limit the stretch sounds broken |
 | Tap tempo for grid | missing | low | leave out: a BPM is typed or measured; nobody taps |
 | Keep a song's own tempo changes (not flattened) | worse | low | leave out: the booth mixes on one grid by design |
 | Analysis lock (protect a corrected grid) | missing | low | other session: grid session |
 | Preset censor regions stored on a track / auto censor | worse | low | still short: stored, not applied by itself; no auto censor |
-| Smallest and largest loop size | worse | low | build: smaller loops |
-| Fade keeping the whole track | worse | low | other session: booth session (score.py) |
-| What other DJs play next | missing | low | leave out: needs a set-list source the owner would have to allow |
 | Editing tags, artwork, batch edit | worse | low | leave out: artwork is for eyes; a batch is a shell loop over notes set |
 | Duplicate files | worse | low | still short: identical files only |
+
+### 2. Choosing the next song (7)
+
+| Function | Verdict | Use | What happens to it |
+|---|---|---|---|
+| Waveform analysis / looking at the waveform | worse | high | still short: the table is there, the DJ cannot yet ask for it in his answer |
+| Track suggestion / related tracks, ranked, own criteria | worse | high | other session: song character and suggestion session |
+| Preview a song before choosing (pre-listen) | missing | high | other session: waits for the owner: it sends audio to an outside model |
+| Suggestions by sound, mood, era, label (Radar) | missing | medium | other session: song character and suggestion session |
+| Set builder: plan a set from crates with energy, BPM and key rules (openDJ name) | worse | medium | other session: song character and suggestion session |
+| Lyrics editing, censoring, word search / word play | worse | medium | other session: lyrics session |
+| What other DJs play next | missing | low | leave out: needs a set-list source the owner would have to allow |
+
+### 3. Bringing it in: tempo, key, mixer (10)
+
+| Function | Verdict | Use | What happens to it |
+|---|---|---|---|
+| mixer: cue mix / headphone pre-listen | worse | high | other session: booth session: rehearse already renders the bars before they go out |
+| Try a transition privately before it goes out (sandbox / preview mix) | worse | high | other session: booth session: rehearse; hearing it needs the audio model the owner has not allowed |
+| Each deck at its own tempo (sync off, free tempo) | missing | medium | other session: booth session (engine) |
+| Key lock on drums | worse | medium | other session: booth session (engine) |
+| Pitch bend / nudge (temporary push, CD-mode jog) | worse | medium | leave out: a push to correct sync; our grids are sample exact and nudge_ms shifts a play |
+| mixer: microphone input, mic EQ and feedback reducer | missing | medium | leave out: there is no microphone |
+| Automatic mix of a playlist, unattended | worse | medium | leave out: the agent is the automatic mix; a second rule-made mixer would be worse than it |
+| WIDE tempo range (to stop, to double speed) | worse | low | leave out: past the present limit the stretch sounds broken |
+| Smallest and largest loop size | worse | low | build: smaller loops |
+| Fade keeping the whole track | worse | low | other session: booth session (score.py) |
+
+### 4. Playing with it: effects (14)
+
+| Function | Verdict | Use | What happens to it |
+|---|---|---|---|
+| reverb: reverb (size, damping) | worse | high | build: pre-delay and size over time |
+| macro: MERGE FX / build-up + drop sample | worse | high | build: chosen drop sample from a song |
+| slicing: loop roll / slip loop / beat loop roll | worse | high | build: slices down to 1/128 beat |
+| modifier: chaining (units, slots, order) | worse | medium | leave out: an fx list on a play already runs in the written order; send before or after is a desk habit |
+| pitch/time: half time / stretch / retro stretch | worse | medium | build: grain stretch |
+| macro: Mix FX tied to the crossfader | worse | medium | build: a transition by name |
+| distortion: distortion / drive | worse | medium | build: band choice |
+| delay: multi tap, ramp and beat delay | worse | low | build: tap list and beat delay |
+| modifier: effects on the mic | missing | low | leave out: there is no microphone: the DJ here is an agent that renders a mix |
+| modifier: external VST effects | missing | low | leave out: needs a plugin host and other makers' plugins; our effects are our own |
+| macro: Tunnel, Zap, Grain Sweep, Bass Machine, Dark, Flight etc. | missing | low | build: named effect chains |
+| slicing: FlippinDouble, Overloop | missing | low | leave out: no page read says what they do; we do not guess a behaviour |
+| modulation: flanger/phaser hold and pulse, barber pole, Shepard | worse | low | build: frozen and stepped sweep |
+| distortion: lo-fi (vinyl, cassette wow/flutter/hiss) and tape/warm saturation | worse | low | build: flutter and tape curve |
+
+### 5. Scratching, cues and sampler (5)
+
+| Function | Verdict | Use | What happens to it |
+|---|---|---|---|
+| Crossfader curve / half-open fader while scratching | missing | medium | other session: booth session (turntable.py) |
+| Scratch reaching far along the record | worse | medium | other session: booth session (turntable.py) |
+| sampler: slot gain, sampler master volume, cue | worse | low | leave out: every shot takes its own level; one bus fader adds nothing to a written score |
+| sampler: OSC sampler (oscillator / siren sounds) | missing | low | build: siren and tone shots |
+| sampler: metronome | missing | low | leave out: a click is for a human's timing; ours is exact |
+
+### 6. After the set (1)
+
+| Function | Verdict | Use | What happens to it |
+|---|---|---|---|
+| Tracklist / history export (txt, csv, m3u8, xml) | worse | medium | leave out: xml is for moving into another DJ program; txt, csv, m3u8 and cue are done |
 
 ## Decks, tempo, key, scratch, loops, cues, pads
 
