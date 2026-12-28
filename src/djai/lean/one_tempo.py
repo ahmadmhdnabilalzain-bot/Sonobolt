@@ -97,6 +97,9 @@ SLIDE_STEP = 0.08  # beats the lag may move between windows 4 beats apart: 2 % o
 HALF_TONAL = 0.08  # correlation gained half a beat over, in bass + other, before a passage counts as shifted
 HALF_DRUMS = 0.02  # ... and the drums (hats look nearly the same either way) must not say the opposite by more
 HALF_WINDOWS = 8  # 16-beat windows in a row, 4 beats apart
+JUMP_PART = (0.35, 0.65)  # a jump of this share of a beat is a half-beat one
+JUMP_REACH, JUMP_TRIES, JUMPS_MOST = 40, 3, 1  # beats searched each side of it; bar lines tried; jumps repaired
+JUMP_DOWNS = 4            # tracked downbeats that must agree on each side
 SLIDE_MAX = 0.03  # beats of lag taken up per beat at most: a faster change would be heard as a lurch
 JUMP_MAX = 0.35  # beats: a sudden offset up to here is followed; nearer half a beat it could be the other hats
 JUMP_GAIN = 0.1  # correlation a jump must win by, two windows running
@@ -656,6 +659,60 @@ def half_beat_edits(done: dict[str, np.ndarray], rate: int, start: float, beat: 
             edits.append((seam(returns_at * LAG_STEP), -delta))
             j = returns_at
         i = j
+    return edits
+
+
+def jump_edits(mix: np.ndarray, rate: int, target: float, start: float, beat: float, downs: np.ndarray) -> list:
+    """A half-beat jump still heard in the finished MIX, as beat edits of -0.5 or +0.5 (the same form as
+    ``half_beat_edits``). That function needs the separated drums not to object and the music parts to say so, and
+    separators differ in both; this takes nothing from the separated parts: the file check's jump test says there is
+    one, and the tracker's downbeats (tracked on the recording) say where it starts and which way to take it out. An
+    edit is returned only if the file check finds no jump of any size once it is made. ``start``: time of grid beat 0;
+    ``beat``: seconds; ``downs``: tracked downbeats in beats. Limits: jumps of about half a beat only, at most
+    ``JUMPS_MOST``; the cut is on a bar line, so the half bar around the real break may sound odd."""
+
+    def heard(x: np.ndarray) -> tuple[float, float] | None:
+        r = file_check.timing(resample_poly(x.astype(np.float64).mean(axis=1), 1, rate // file_check.ASR), target)
+        return (float(r["t"][r["step"]]), float(r["jump"])) if r["jump"] else None
+
+    edits: list[tuple[int, float]] = []
+    x, at = mix, np.sort(np.asarray(downs, float))
+    found = heard(x) if len(at) >= 2 * JUMP_DOWNS else None
+    while found is not None and len(edits) < JUMPS_MOST:
+        if not JUMP_PART[0] <= abs(found[1]) / 1000 / beat <= JUMP_PART[1]:
+            break
+        near = (found[0] - start) / beat
+        before = at[at < near - JUMP_REACH]
+        if len(before) < JUMP_DOWNS:
+            break
+        # where the bars lie before the break, as they stand: that part may itself sit half a beat off the grid
+        phase = float(np.angle(np.exp(2j * np.pi * before / BEATS).sum()) / (2 * np.pi) * BEATS)
+
+        def on_the_one(d: np.ndarray) -> np.ndarray:
+            return np.abs((d - phase + BEATS / 2) % BEATS - BEATS / 2) < 0.25
+
+        fits = []
+        for delta in (0.5, -0.5):
+            for c in range(int(near) - JUMP_REACH, int(near) + JUMP_REACH + 1):
+                if c % BEATS != int(np.floor(phase + 0.25)) % BEATS:
+                    continue
+                after = at[(at >= c - 0.75) & (at < c + 4 * JUMP_REACH)]
+                won = int(on_the_one(after + delta).sum())
+                if won >= JUMP_DOWNS and won > 0.5 * len(after):
+                    score = int(on_the_one(at[at < c - 0.75]).sum()) + int(on_the_one(at[at >= c - 0.75] + delta).sum())
+                    fits.append((-score, c, delta))
+        made = None
+        for _, c, delta in sorted(fits)[:JUMP_TRIES]:
+            trial = apply_edits(x, [(c, delta)], start * rate, beat * rate, rate)
+            if heard(trial) is None:
+                made = (c, delta, trial)
+                break
+        if made is None:
+            break
+        edits.append((made[0], made[1]))
+        x = made[2]
+        at = np.where(at >= made[0] - 0.75, at + made[1], at)
+        found = None
     return edits
 
 
@@ -1689,6 +1746,14 @@ def remake(
     halves = half_beat_edits(done, rate, float(out_t[0]), out_beat, (src_down - out_t[0]) / out_beat)
     if halves:
         done = {n: apply_edits(x, halves, out_t[0] * rate, out_beat * rate, rate) for n, x in done.items()}
+    # second evidence, from the mix alone: what the separated parts did not show must not stay in the file
+    seen_downs = (src_down - out_t[0]) / out_beat
+    for at, delta in halves:  # the tracked downbeats as they lie after the edits already made
+        seen_downs = np.where(seen_downs >= at, seen_downs + delta, seen_downs)
+    later = jump_edits(done["mix"], rate, target, float(out_t[0]), out_beat, seen_downs)
+    for edit in later:  # each was found on the file with the ones before it made: applied one at a time
+        done = {n: apply_edits(x, [edit], out_t[0] * rate, out_beat * rate, rate) for n, x in done.items()}
+    halves = halves + later
     # closed loop: what is still off in the audio itself (Rubber Band places key frames only roughly) is read out of it
     late, again = drift_correction(drum_hits(done["drums"], rate), out_t)
     if again["applied"]:
