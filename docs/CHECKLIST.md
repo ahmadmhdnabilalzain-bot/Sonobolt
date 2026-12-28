@@ -700,3 +700,4 @@ Includes track analysis.
 - [~] DJAI-633 The DJ knows the level expected of him, from the professional mix the owner shared.
 - [ ] DJAI-634 The DJ can do everything in the 16-songs-in-5-minutes mix; proof: a showcase with 16 of our songs, judged by the owner.
 - [~] DJAI-635 The DJ hears that mix and says what he needs to do all of it (waits for the recording).
+- [ ] DJAI-636 The competition mix: about ten minutes, at least 15 songs, "a perfect mix that will amaze me".
