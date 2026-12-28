@@ -20,17 +20,19 @@ from djai.lean.structure.acoustic import (FRAME_S, Emissions, Omnilingual, Wav2V
 from djai.lean.structure.place import Witness, place
 
 ARRANGEMENTS = ("same", "cut", "repeat")
+EXAM_LICENCES = ("BY", "BY-SA")     # those songs belong to the examiner's sealed set: never used here
 
 
 def songs(root: Path, side: str) -> list[dict]:
-    """The songs of one side of the split: within each language, by SHA-1 of the file name, even places tune."""
+    """The songs of one side of the split: within each language, by SHA-1 of the file name, even places tune. The
+    exam's songs are left out after splitting, so no other song changes side."""
     rows = list(csv.DictReader(open(root / "JamendoLyrics.csv", encoding="utf-8")))
     out = []
     for language in sorted({r["Language"] for r in rows}):
         group = sorted((r for r in rows if r["Language"] == language),
                        key=lambda r: hashlib.sha1(r["Filepath"].encode()).hexdigest())
         out += group[0 if side == "tune" else 1::2]
-    return out
+    return [r for r in out if r["LicenseType"].replace("CC", "").strip() not in EXAM_LICENCES]
 
 
 def truth(root: Path, stem: str) -> tuple[list[str], np.ndarray]:
