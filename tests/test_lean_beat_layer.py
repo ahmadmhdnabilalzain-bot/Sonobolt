@@ -484,3 +484,18 @@ def test_nothing_is_laid_where_the_song_stops_and_the_beat_comes_back(library):
     soft[a(8) : a(12)] *= 0.4
     under = _made(dataclasses.replace(song, mix=np.where(np.arange(len(soft))[:, None] < a(16), soft, song.mix).astype(np.float32)), library)
     assert np.abs(under["audio"][a(9) : a(11)]).max() > 0.01
+
+
+def test_where_a_made_kick_is_left_out_the_songs_own_drum_stroke_stays(library):
+    song = _quiet_song(stroke_s=0.025, stroke_gain=0.4)
+    beat = int(round(song.bar / 4))
+    drums = np.zeros_like(song.mix)
+    for k in range(32):                                       # the song's own soft tick on every beat
+        a = song.beat0 + k * beat
+        drums[a : a + 200] = 0.01
+    song = dataclasses.replace(song, mix=song.mix + drums, stems={**song.stems, "drums": drums})
+    laid = _made(song, library)
+    assert laid["report"]["runs"][0]["source"] == "made" and laid["report"]["runs"][0]["kicks_left_out"] >= 8
+    back = laid["audio"] - laid["plain"]                      # what differs: our kicks gone, the song's ticks given back
+    tick = back[song.beat0 + 9 * beat + 20 : song.beat0 + 9 * beat + 180]      # a beat after a left-out kick has died
+    assert np.allclose(tick, 0.01, atol=0.002)

@@ -1398,7 +1398,7 @@ def _low_stroke(low: np.ndarray, at: int, rate: int) -> tuple[int, float] | None
 
 
 def _one_stroke(kick: np.ndarray, song_low: np.ndarray, hits: list[int], lead: int, rate: int) -> tuple[np.ndarray, list, list]:
-    """``(kick, moved, dropped)``: the made kick layer with one low stroke a beat. Where the song has its own within
+    """``(kick, moved, left_out)``, ``left_out`` as the (from, to) frames of each kick taken away: the made kick layer with one low stroke a beat. Where the song has its own within
     ``DOUBLE_S``: ours moves onto it (at most ``ONE_S``, and only while ours is clearly the stronger), else it is left out.
     Every other sample stays. ``hits``: the frames of our attacks; ``lead``: a hit starts this many frames before."""
     out, moved, dropped = kick.copy(), [], []
@@ -1425,7 +1425,7 @@ def _one_stroke(kick: np.ndarray, song_low: np.ndarray, hits: list[int], lead: i
             out[x : x + n] += piece[:n]
             moved.append((at, off))
         else:
-            dropped.append(at)
+            dropped.append((a, b))
     return out, moved, dropped
 
 
@@ -1559,7 +1559,7 @@ def underlay(song: Song, bars: list[int], *, phase_bar: int | None = None, libra
         if donor:
             out[start - lead : end] += layer - own
         else:
-            heard = layer
+            heard, taken = layer, own
             if kicks[0] is not None and kicks[1]:
                 ours = np.zeros((end - start + n, 2), np.float32)
                 ours[n : n + len(part)] = kicks[0][: len(part)]
@@ -1569,7 +1569,18 @@ def underlay(song: Song, bars: list[int], *, phase_bar: int | None = None, libra
                 heard = layer + (new - ours * np.float32(gain))
                 info["kicks_moved"] = len(moved)
                 info["kicks_left_out"] = len(left)
-            piece = heard - own
+                if left:                              # no kick of ours there: the song's own drums are not taken out either
+                    back = np.ones(span, np.float32)
+                    ramp = max(int(0.004 * rate), 1)
+                    for a, b in left:
+                        a, b = max(a, 0), min(b, span)
+                        k = min(ramp, (b - a) // 2)
+                        back[a + k : b - k] = 0
+                        if k:
+                            back[a : a + k] = np.minimum(back[a : a + k], np.linspace(1, 0, k, dtype=np.float32))
+                            back[b - k : b] = np.minimum(back[b - k : b], np.linspace(0, 1, k, dtype=np.float32))
+                    taken = own * back[:, None]
+            piece = heard - taken
             stops = _stops(song, start, end)
             ramp = max(int(0.002 * rate), 1)
             for a, b in stops:
