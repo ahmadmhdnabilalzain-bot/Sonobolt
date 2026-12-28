@@ -155,7 +155,8 @@ def untexted(words: Sequence[dict], sung: Sequence[SungLine]) -> tuple[list[Line
 
 
 def _section(part: Part, number: int, grid: Grid, rows: Sequence[dict]) -> dict:
-    return {"label": part.label, "index": number, "start_bar": part.start_bar, "end_bar": part.end_bar,
+    label = "chorus" if part.label == "postchorus" else part.label          # booth.sections has no postchorus
+    return {"label": label, "number": number, "start_bar": part.start_bar, "end_bar": part.end_bar,
             "start_s": round(grid.at(part.start_bar), 2), "end_s": round(grid.at(part.end_bar), 2),
             "first_word_s": None if part.first_word_s is None else round(part.first_word_s, 2),
             "certainty": part.certainty, "level": {"sure": "high", "likely": "medium", "unsure": "low"}[part.certainty],

@@ -53,7 +53,7 @@ def test_blank_lines_make_stanzas_and_their_absence_is_said():
 
 def test_a_song_comes_out_with_sections_bars_and_lines():
     got = folder.analyse(voice(), GRID, LEVELS, [text()], hear(SUNG))
-    assert [(s["label"], s["index"], s["start_bar"], s["end_bar"]) for s in got["sections"]] == [
+    assert [(s["label"], s["number"], s["start_bar"], s["end_bar"]) for s in got["sections"]] == [
         ("intro", 1, 0, 4), ("verse", 1, 4, 8), ("chorus", 1, 8, 12), ("verse", 2, 12, 16), ("chorus", 2, 16, 18),
         ("outro", 1, 18, 24)]
     first = got["sections"][1]
@@ -61,6 +61,16 @@ def test_a_song_comes_out_with_sections_bars_and_lines():
     assert [w["w"] for w in first["lines"][0]["words"]] == ["abc", "def"]
     assert got["song"]["title"] == "Made Up" and got["certainty"] == "sure"
     json.dumps(got)
+
+
+def test_the_booth_reads_what_is_written(tmp_path):
+    from djai.lean.booth import sections as booth
+
+    (tmp_path / "song.json").write_text(json.dumps({"no": "01", "bpm": 120.0, "beat0": 0, "bars": 24}))
+    folder.write(tmp_path, folder.analyse(voice(), GRID, LEVELS, [text()], hear(SUNG)))
+    assert [(s["label"], s["start_bar"]) for s in booth.read(tmp_path)["sections"]][:3] == [
+        ("intro", 0), ("verse", 4), ("chorus", 8)]
+    assert "chorus 1" in booth.text(tmp_path) and "abc def" in booth.text(tmp_path)
 
 
 def test_the_words_of_another_song_are_refused():
