@@ -10,7 +10,8 @@ work dir (``analysis.json``, ``beats.json``, ``asr_mvsep.json``/``asr.json``,
   ``first_vocal_bar``, ``vocal_entry``, ``limits``) recomputed on the v2 grid,
   plus ``grid_v2`` (method, tempo curve, bar confidence, phase vote, local
   phase), ``bar_offset_vs_v1`` / ``bar_map_v1_to_v2``, ``phrases``,
-  ``hot_cues``, ``key``, ``waveform`` (path) and ``qa`` (self-check flags);
+  ``hot_cues``, ``key``, ``waveform`` (path), ``grid_marks`` (``not_sure`` sentences, ``live_tempo``) and ``qa``
+  (self-check flags);
 * ``waveform_v2.json`` -- ``waveform.to_json`` with beats, bars, phrases, cues.
 
 ``upgrade_analysis`` never touches ``analysis.json``; ``promote_v2`` (or
@@ -605,6 +606,10 @@ def upgrade_analysis(work_dir: str | Path, *, mix_path: str | Path | None = None
         "hot_cues": cues,
         "key": key,
         "waveform": {"path": wf_rel, "format": "djai-waveform-3band v1"} if wf_rel else None,
+        # for a screen: where not to trust the grid (empty: nothing found), and whether the tempo moves
+        "grid_marks": {"not_sure": [f["detail"] for f in qa["flags"]
+                                    if f["code"] in ("grid_not_sure", "tempo_not_sure")],
+                       "live_tempo": g.method == "tempo_curve"},
         "qa": qa,
         "limits": v1.get("limits", []) + [
             "Beat 1 is a weighted vote (Beat This downbeats, kick, bass, harmony, vocal lines, phrase "

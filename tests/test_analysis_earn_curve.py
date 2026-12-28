@@ -91,3 +91,13 @@ def test_the_dj_is_told_where_the_kicks_leave_the_grid():
     said = BG.grid_unsure(straight(beats), kicks)
     assert len(said) == 1 and "+25 ms" in said[0]
     assert BG.grid_unsure(straight(beats), beats) == []
+
+
+def test_a_curve_stays_when_the_hits_would_sit_worse_on_the_line():
+    true = 0.3 + 0.5 * np.arange(N)
+    wobble = 0.015 * np.sin(np.arange(N) / 9)
+    hits = heard(true + wobble)                     # the drums really move with the curve
+    grid = curve_grid(true + wobble)
+    new, info = BG.earn_curve(grid, heard(true), onsets=heard(true), kicks=hits)
+    assert info["hits_sit_worse"] and new is grid
+    assert BG.earn_curve(grid, heard(true), onsets=heard(true), kicks=heard(true))[1]["applied"]

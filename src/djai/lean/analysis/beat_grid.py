@@ -260,13 +260,16 @@ def _robust_line(obs: np.ndarray, use: np.ndarray) -> tuple[float, float] | None
     return float(slope), float(icpt + centre)
 
 
-def earn_curve(grid: Grid, det: np.ndarray, *, onsets: np.ndarray | None = None) -> tuple[Grid, dict]:
+def earn_curve(grid: Grid, det: np.ndarray, *, onsets: np.ndarray | None = None,
+               kicks: np.ndarray | None = None) -> tuple[Grid, dict]:
     """A tempo curve has to beat one straight grid on beats of the same song that neither was fitted to.
 
     Blocks of ``EARN_BLOCK_BARS`` bars are held out in turn: a smoothed curve and a straight line are fitted on the
     others and scored on them (mean absolute error about the training offset, capped at 50 ms), against the drum hits
     near each beat (the detections when drums cover under ``EARN_MIN_COVER`` of the beats). The grid is returned
-    unchanged unless the straight line is at least as good as ``curve / EARN_GAIN``; then it becomes that line."""
+    unchanged unless the straight line is at least as good as ``curve / EARN_GAIN``; then it becomes that line.
+    With ``kicks`` given (the product) the line is taken only if neither the kicks nor the drum hits sit worse on it
+    (``_no_hit_crosses``, after the drum alignment the line would get)."""
     info: dict = {"applied": False}
     if grid.method != "tempo_curve" or grid.downbeat_index is not None:
         return grid, info
@@ -300,8 +303,18 @@ def earn_curve(grid: Grid, det: np.ndarray, *, onsets: np.ndarray | None = None)
     period, t0 = whole
     if judge == "drums":
         t0 += ONSET_BIAS_S
+    line_grid = _constant_grid(grid, 60.0 / period, t0)
+    if kicks is not None:
+        shown = []                                   # both grids as they would ship: after the drum alignment
+        for g in (grid, line_grid):
+            shift = align_offset(g.beats, onsets)
+            shown.append(replace(g, beats=g.beats + shift["offset_s"]) if shift["applied"] else g)
+        sets = [kicks] + ([] if onsets is None else [onsets])
+        if not all(_no_hit_crosses(shown[0], shown[1], h) for h in sets):
+            info["hits_sit_worse"] = True
+            return grid, info
     info["applied"] = True
-    return _constant_grid(grid, 60.0 / period, t0), info
+    return line_grid, info
 
 
 def tempo_unsure(decision: dict) -> str | None:
@@ -363,7 +376,18 @@ def _kicks_agree(old: Grid, new: Grid, kicks: np.ndarray) -> bool:
     if a is None or b is None or len(b["windows"]) < ROUND_MIN_WINDOWS:
         return False
     return (all(abs(w[2] - b["median"]) <= KICK_AGREE_S for w in b["windows"])
-            and b["within10"] >= a["within10"] and b["p90"] <= a["p90"] + KICK_P90_SLACK_S)
+            and _no_hit_crosses(old, new, kicks))
+
+
+def _no_hit_crosses(old: Grid, new: Grid, hits: np.ndarray) -> bool:
+    """True when ``hits`` sit no worse on ``new`` than on ``old``: the median offset does not go from under
+    ``UNSURE_OFFSET_S`` to over it, the p90 does not grow by more than ``KICK_P90_SLACK_S`` and the share within
+    10 ms does not fall. With too few hits to judge either grid, False."""
+    a, b = kick_fit(old, hits), kick_fit(new, hits)
+    if a is None or b is None:
+        return False
+    return (not (abs(a["median"]) <= UNSURE_OFFSET_S < abs(b["median"]))
+            and b["p90"] <= a["p90"] + KICK_P90_SLACK_S and b["within10"] >= a["within10"])
 
 
 def carry_back(grid: Grid, *, onsets: np.ndarray | None) -> tuple[Grid, dict]:
@@ -617,7 +641,7 @@ def decide(grid0: Grid, raw_beats: np.ndarray, downbeats: np.ndarray, refined: G
     on the final grid, so it also replaces whatever ``snap_offset_s`` left over."""
     grid, decision = _choose_mode(grid0, raw_beats, downbeats, refined, rinfo, onsets=onsets, alt_beats=alt_beats,
                                   snap_offset_s=snap_offset_s, limits=limits, min_bar_s=min_bar_s)
-    grid, earned = earn_curve(grid, np.asarray(raw_beats, float),
+    grid, earned = earn_curve(grid, np.asarray(raw_beats, float), kicks=kicks,
                               onsets=None if onsets is None else np.asarray(onsets, float))
     decision["mode_evidence"]["earn_curve"] = earned
     if earned["applied"]:
