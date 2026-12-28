@@ -5,18 +5,26 @@
 <title>Sonobolt booth</title>
 <link rel="stylesheet" href="screen.css">
 <header>
-  <b>SONOBOLT</b><span class="sub">booth</span>
-  <span id="clock" class="mono"></span>
+  <span class="brand"><b>SONOBOLT</b> <span class="sub">booth</span></span>
+  <span class="now mono"><span id="clock"></span> <span id="bpm"></span></span>
   <input id="seek" type="range" min="0" max="1" step="0.001" value="0" aria-label="Position in the mix">
   <button id="play" type="button">Play</button>
 </header>
 <main>
-  <canvas id="screen" aria-label="Decks, waveforms and mixer of the playing mix"></canvas>
-  <section id="library">
-    <div class="scroll"><table id="songs" aria-label="Songs"></table></div>
+  <section id="waves" aria-label="Waveforms of the playing decks on the mix's time line"><canvas id="lanes"></canvas></section>
+  <section id="decks">
+    <div id="left" class="side"></div>
+    <div id="mixer" aria-label="Mixer"></div>
+    <div id="right" class="side"></div>
+  </section>
+  <section id="bottom">
+    <div id="list">
+      <input id="search" type="search" placeholder="Search number, title, artist, key" aria-label="Search the songs">
+      <div class="scroll"><table id="songs" aria-label="Songs"></table></div>
+    </div>
     <div id="words" class="scroll" aria-label="Sections and words of the song"></div>
   </section>
 </main>
-<audio id="mix"></audio>
+<audio id="mix" preload="auto"></audio>
 <script type="module" src="screen.js"></script>
 </html>

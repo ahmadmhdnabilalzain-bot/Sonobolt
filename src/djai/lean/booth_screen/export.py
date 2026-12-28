@@ -9,7 +9,10 @@ import numpy as np
 
 from .. import SAMPLE_RATE, audio_io
 from .. import scratch as scratch_engine
+from ..booth import crossfader
+from ..booth import heard
 from ..booth import library as song_list
+from ..booth import sections as section_file
 from ..booth import score as booth_score
 from ..booth import song as deck_song
 from ..booth import turntable
@@ -104,6 +107,35 @@ def _shots(score: dict, songs: dict[str, DeckSong], tempo) -> list[dict]:
     return out
 
 
+def _info(row: dict) -> dict:
+    """What a deck's head shows of a song; what the folder does not hold stays None."""
+    cues = [{"name": m["name"], "at": m["at"]} for m in row.get("marks") or [] if m["cue"]]
+    return {**{k: row.get(k) for k in ("title", "artist", "key", "camelot", "key_weak", "seconds", "energy")},
+            "sections": [{k: s.get(k) for k in ("label", "number", "start_bar", "end_bar")} for s in row.get("sections") or []],
+            "cues": cues}
+
+
+def _energy(noted, measured: dict | None) -> str | None:
+    """The energy as it was noted, else the estimate from 0 to 1 (``~`` when weak), else not known."""
+    if noted:
+        return str(noted)
+    if not measured or measured.get("energy") is None:
+        return None
+    return f"{measured['energy']:.2f}{'~' if (measured.get('confidence') or 0) < heard.WEAK else ''}"
+
+
+def _rows(songs_dir: Path) -> list[dict]:
+    """The song list with the artist and the energy where a folder says them."""
+    out = []
+    for row in song_list.rows(songs_dir):
+        noted, heard_ = row.get("notes") or {}, row.get("heard") or {}
+        found = section_file.read(songs_dir / row["no"]) or {}
+        out.append({**row, "artist": noted.get("artist") or (found.get("song") or {}).get("artist"),
+                    "energy": _energy(noted.get("energy"), heard_.get("energy")),
+                    "key": row["key"] and row["key"].split(":")[0].split(";")[0]})    # a mode's long reason is not a key
+    return out
+
+
 def data(score: dict, receipt: dict, songs: dict[str, DeckSong], rows: list[dict] = (), mix: np.ndarray | None = None,
          rate: int = 44100) -> dict:
     if receipt.get("refused"):
@@ -112,18 +144,24 @@ def data(score: dict, receipt: dict, songs: dict[str, DeckSong], rows: list[dict
     tempo = booth_score.tempo_map(score, rate)
     bars = float(score["bars"])
     beats = np.arange(int(np.ceil(bars)) * BEATS + 1)
+    lines = score.get("crossfader") or []
+    score = crossfader.expand(score)                 # the plays' levels are what the engine plays
     plays = score.get("plays", [])
     used = sorted(_used(score))
+    listed = {r["no"]: r for r in rows}
     deck = decks(plays)
     return {
         "bars": bars,
         "beats": np.round(np.asarray(tempo.beat_to_seconds(beats), float), 5).tolist(),
         "songs": {no: {"bpm": songs[no].bpm, "beat0": songs[no].beat0 / rate, "bars": songs[no].bars,
-                       "peaks": {word: peaks(songs[no], stem) for word, stem in PARTS.items()}} for no in used},
+                       "peaks": {word: peaks(songs[no], stem) for word, stem in PARTS.items()},
+                       "info": _info(listed.get(no) or {})} for no in used},
         "plays": [{**{k: v for k, v in p.items() if k != "why"}, "deck": d} for p, d in zip(plays, deck)],
         "decks": max([4, *[d + 1 for d in deck]]),
         "scratches": _scratches(score, receipt, songs, tempo),
         "shots": _shots(score, songs, tempo),
+        "effects": [{k: e[k] for k in ("at", "beats", "kind")} for e in score.get("effects", [])],
+        "crossfader": lines if isinstance(lines, list) else [lines],
         "master": score.get("master") or {},
         "library": list(rows),
         "level": [] if mix is None else _peaks(mix if mix.ndim == 2 else mix[:, None], rate // LEVEL_HZ),
@@ -139,7 +177,8 @@ def write(score_file: str | Path, songs_dir: str | Path, run_dir: str | Path, fo
     score = json.loads(Path(score_file).read_text(encoding="utf-8"))
     receipt = json.loads((run_dir / "receipt.json").read_text(encoding="utf-8"))
     songs = {no: deck_song.load(songs_dir / no) for no in sorted(_used(score))}
-    screen = data(score, receipt, songs, song_list.rows(songs_dir), audio_io.load(run_dir / "mix.wav"), SAMPLE_RATE)
+    screen = data(score, receipt, songs, _rows(songs_dir), audio_io.load(run_dir / "mix.wav"), SAMPLE_RATE)
+    screen["audio"] = "mix.mp3" if (run_dir / "mix.mp3").is_file() else "mix.wav"      # a tenth of the size for a phone
     out = run_dir / "screen"
     out.mkdir(parents=True, exist_ok=True)
     for f in WEB.iterdir():
@@ -148,6 +187,6 @@ def write(score_file: str | Path, songs_dir: str | Path, run_dir: str | Path, fo
         source = (fonts or Path(__file__).parents[4] / "site-v3" / "assets" / "fonts") / name
         if source.is_file():
             shutil.copyfile(source, out / name)
-    shutil.copyfile(run_dir / "mix.wav", out / "mix.wav")
+    shutil.copyfile(run_dir / screen["audio"], out / screen["audio"])
     (out / "data.json").write_text(json.dumps(screen, separators=(",", ":")), encoding="utf-8")
     return out

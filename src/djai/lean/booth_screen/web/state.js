@@ -124,8 +124,44 @@ function channel(data, play, bar) {
     loop: play.loop || 0, key: play.key || 0, reverse: !!play.reverse,
     roll: running(play.roll, bar), gate: running(play.gate, bar),
     colour: (play.colour || []).filter((c) => running(c, bar)).map((c) => (c.part ? `${c.kind} on ${c.part}` : c.kind)),
-    compressor: !!play.compressor,
+    compressor: !!play.compressor, trim: play.trim_db || 0, fx: effects(play, bar),
   };
+}
+
+// The effects of a deck as the score writes them: those running now, then the next ones to come. An amount or a length
+// the score does not write is null, never a default made up here.
+export function effects(play, bar) {
+  const items = [...(play.colour || []), ...(play.fx || [])];
+  const made = (item, on) => {
+    const amount = Array.isArray(item.amount) ? lane(item.amount, bar, null) : item.amount;
+    const name = String(item.kind).split('.').pop().replaceAll('_', ' ');
+    return { name: item.part ? `${name} · ${item.part}` : name, amount: amount ?? null, beats: item.beats ?? null, on, at: item.at };
+  };
+  const out = items.filter((c) => running(c, bar)).map((c) => made(c, true));
+  for (const [send, name] of [['echo', 'echo'], ['reverb', 'reverb']]) {
+    const v = lane(play.moves?.[send], bar, OFF);
+    if (v > OFF) out.push({ name, amount: Math.min(1, (v - OFF) / -OFF), beats: send === 'echo' ? play.echo_beats ?? null : null, on: true, at: bar });
+  }
+  return [...out, ...items.filter((c) => c.at > bar + 1e-9).sort((a, b) => a.at - b.at).map((c) => made(c, false))];
+}
+
+// What a deck with nothing playing has on it next: the play that starts on it soonest.
+export function loaded(data, deck, bar) {
+  const next = data.plays.filter((p) => p.deck === deck && p.at > bar + 1e-9).sort((a, b) => a.at - b.at)[0];
+  return next ? { id: next.id, song: next.song, beats: Math.ceil((next.at - bar) * BEATS - 1e-6), time: songTime(next, data.songs[next.song], next.at), key: next.key || 0 } : null;
+}
+
+// The written crossfader at a mix bar (0 = only its first deck side, 1 = only the other), or null when none runs.
+export function crossfader(data, bar) {
+  for (const line of data.crossfader || []) {
+    const a = data.plays.find((p) => p.id === line.a), b = data.plays.find((p) => p.id === line.b);
+    const on = (p) => p && bar >= p.at - 1e-9 && bar < p.at + p.bars - 1e-9;
+    if (!on(a) && !on(b)) continue;
+    const points = line.curve === 'blend' ? line.points : line.points.map(([x, v]) => [x, v, 'hold']);
+    const side = lane(points, bar, 0);
+    return { side: a && a.deck % 2 ? 1 - side : side, decks: [a?.deck, b?.deck] };
+  }
+  return null;
 }
 
 // The record under a scratch, from the turntable's own curve: its place (seconds of the song), speed and the fader.
@@ -200,5 +236,6 @@ export function stateAt(data, t) {
     : control === 'echo' || control === 'reverb' ? v > OFF : Math.abs(v) >= 0.5));
   const masterColour = (data.master?.colour || []).filter((c) => running(c, bar)).map((c) => c.kind);
   const shots = data.shots.filter((h) => t >= h.start && t < h.end);
-  return { master, masterColour, shots, bar, beat: 1 + Math.floor(((bar - 1) * BEATS) % BEATS + 1e-6), bpm, decks, scratch, balance };
+  const risers = (data.effects || []).filter((e) => bar >= e.at - e.beats / BEATS && bar < e.at + e.beats / BEATS).map((e) => e.kind);
+  return { master, masterColour, shots, risers, written: crossfader(data, bar), bar, beat: 1 + Math.floor(((bar - 1) * BEATS) % BEATS + 1e-6), bpm, decks, scratch, balance };
 }
