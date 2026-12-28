@@ -23,7 +23,7 @@ from ..daw.render import RenderResult, render as daw_render
 from ..daw.timeline import TempoMap
 from .. import scratch as S
 from ..scratch import read_groove
-from . import cues, crossfader, fx_registry, score as sc, soundshot, tuning
+from . import censor, chains, cues, crossfader, fx_registry, score as sc, soundshot, tuning
 from .colour import Colour
 from .song import BEATS, CONTROLS, COVERS, DeckSong
 
@@ -167,7 +167,8 @@ def _cut(song: DeckSong, part: str, play: dict, at: float, n: float, begin: floa
     key = float(play.get("key") or 0)
     control = COVERS.get(part, part)                       # a measuring stem goes as the control it is heard under goes
     lock = None if part == "mix" else _lock(control, 2 ** (key / 12), play.get("stretcher", "standard"))
-    name = hashlib.sha1(repr((song.no, part, a.tolist(), lens.tolist(), key, rev, stretch.VARISPEED_MAX, lock, 7)).encode()).hexdigest()
+    name = hashlib.sha1((repr((song.no, part, a.tolist(), lens.tolist(), key, rev, stretch.VARISPEED_MAX, lock, 7))
+                         + (repr(song.muted) if song.muted else "")).encode()).hexdigest()
 
     def make() -> np.ndarray:
         path = cache / f"{name}.npy" if cache else None
@@ -576,6 +577,8 @@ def render(score: dict, songs: dict[str, DeckSong], first: float = 1, last: floa
     """Mix bars ``first`` up to ``last`` (not included; None: the end). ``only``: ids of the plays to sound, for measuring. ``measure``:
     a measuring stem ("drums", "bass", "vocals", "other") played by those plays instead of the three files."""
     rate = next(iter(songs.values())).rate
+    songs = censor.guard(songs)                    # no way of playing a song sounds a censored word
+    score = chains.expand(score, next((s.folder.parent for s in songs.values() if s.folder), None))
     score = crossfader.expand(score)
     refused, _ = sc.check(score, songs, rate)
     if refused:

@@ -5,13 +5,14 @@
 when the one before it is in order:
 
 0. for a passage that brings another song in, the pre-flight in writing (``preflight``): a change that is wrong there is not played;
-1. the booth's checks on these bars (``rehearse``);
+1. the booth's checks on these bars (``rehearse``), and whether the change is carried or goes thin (``carry``);
 2. he says himself that he is content;
 3. a scratched change is played once more without its scratches, and the checks must pass there too;
 4. his passage beside the reference's, where the reference has one of that kind (``beside``). That ear can only reject.
 
 Then the passage holds, and he goes on to the next. What holds may not change any more: earlier passages are played again and compared.
-A passage that does not hold after ``tries`` ends the work, not ready. With the last passage the whole mix is played and checked once.
+The songs may be given, so a passage that does not hold after ``tries`` is not the end (DJAI-656): he drops that way and takes another across the
+same gap, ``TRIED_WAYS`` in all. Only then the work stops, not ready. With the last passage the whole mix is played and checked once.
 Only a mix that is ready for the owner is written, to ``out/ready_for_the_owner``; any other leaves ``joins.json`` and no audio.
 
 "Holds" and "ready" never mean "as good as the reference": no check and no ear here can say that. Only the owner accepts.
@@ -31,9 +32,10 @@ from pathlib import Path
 import numpy as np
 
 from .. import knowledge, reviewer
-from . import beside, crossfader, dj, engine, preflight, rehearse, run as booth_run, workshop
+from . import beside, carry, crossfader, dj, engine, kinds, placing, preflight, rehearse, run as booth_run, workshop
 
-TRIES = 8               # of one passage
+TRIES = 8               # of one way through a passage
+TRIED_WAYS = 3          # ways through one passage before the work stops
 PASSAGES = 40           # in one mix
 COMPARISONS = 40        # with the reference, in all, two requests each
 SAME_DB = -40.0         # a held passage has not changed when the difference lies this far under it
@@ -43,7 +45,8 @@ Build the mix from its first bar. Hand in the mix as far as it goes and name the
 It holds when the checks pass, you are content, and your ears, given your passage and the reference's of the same kind without knowing \
 which is whose, do not call yours the worse. Those ears are poor and can only reject; when they do not, that is no praise. A scratched \
 change must pass the checks without its scratches too. Then go on to the next passage. Do not change bars that hold. Do not go on from a passage \
-that does not hold: find what is wrong with it, change that, and try it again.
+that does not hold: find what is wrong with it, change that, and try it again. When the songs and their order are given, "they do not fit" is no \
+answer: THE WAYS ACROSS give two for every gap.
 
 A change must be carried by beat, level and energy. A word that links two songs does not do that by itself: take the words away in your \
 mind, and if the change is then a hard jump, it is a hard jump with the words too.
@@ -126,6 +129,7 @@ class _Work:
         self.songs_dir, self.out, self.listen, self.play, self.whole, self.ears, self.lesson = songs_dir, out, listen, play, whole, ears, lesson
         self.reference, self.rate = reference
         self.held: list[tuple[Passage, np.ndarray]] = []
+        self.known: dict[str, dict] = {}            # what ``kinds`` reads of a song, once
         self.until: list[int] = []                  # the bar up to which each one holds: the next may begin inside it
 
     def _problem(self, turn: dict) -> str | None:
@@ -139,7 +143,10 @@ class _Work:
             return (f"what holds ends at bar {end}: the next passage starts there, or at bar {soonest} at the earliest, and ends after it, "
                     "so that no bar is left out")
         facts = preflight.changes(score, self.songs_dir, p.first, p.to)
-        if wrong := preflight.problems(turn["preflight"], facts, word_link=p.kind == "word_change"):
+        wrong = preflight.problems(turn["preflight"], facts, word_link=p.kind == "word_change")
+        if p.kind == "word_change":                            # the word is the point of it: off its own beat it is a mistake
+            wrong += placing.warnings(score, booth_run.load_songs(score, self.songs_dir))
+        if wrong:
             return preflight.text(facts, wrong)
         for (q, sound), until in zip(self.held, self.until):
             stop = min(until, p.first)
@@ -147,6 +154,20 @@ class _Work:
             if changed(sound[:len(now.audio)], now.audio):
                 return f"bars {q.first} to {stop} hold already and sound different now: leave them as they were"
         return None
+
+    def across(self, turn: dict) -> str:
+        """The ways over the gaps of the songs that meet in this passage."""
+        out, p = [], turn["passage"]
+        for f in preflight.changes(turn["score"], self.songs_dir, p.first, p.to):
+            try:
+                for no in f["songs"]:
+                    self.known[no] = self.known.get(no) or kinds.facts(self.songs_dir / no)
+                got = kinds.across(*(self.known[no] for no in f["songs"]))
+            except (OSError, ValueError, KeyError):
+                continue
+            out.append(f"{f['out_of']} into {f['into']}: " + (f"check the grid of song {', '.join(got['first'])} first; " if got["first"] else "")
+                       + f"gaps: {', '.join(got['gaps']) or 'none measured'}; ways across: {', then '.join(got['ways'])}")
+        return "\n".join(out)
 
     def attempt(self, turn: dict) -> tuple[bool, str]:
         """``(holds, what he is told)``."""
@@ -156,6 +177,9 @@ class _Work:
         got = self.play(score, self.songs_dir, p.first, p.to, self.out / "cache")
         if not got.fine:
             return False, got.text + "\n\nDOES NOT HOLD: the checks come first; your ears were not asked."
+        came = [f["at"] for f in preflight.changes(score, self.songs_dir, p.first, p.to)]
+        if left := carry.problems(score, got.audio, got.rate, p.first, p.to, came):
+            return False, "\n\n".join((got.text, *left, "DOES NOT HOLD: the change is not carried."))
         if turn["unknown"]:
             return False, "DOES NOT HOLD: the pool has no entry named " + ", ".join(turn["unknown"])
         if not turn["content"]:
@@ -204,7 +228,7 @@ class _Work:
 
 
 def work(task: str, songs_dir: str | Path, out: str | Path, ask: dj.Ask, reference: tuple[dict, int], *,
-         listen: reviewer.Ask = reviewer.ask_model, tries: int = TRIES, comparisons: int = COMPARISONS, play: Play = play_bars, lesson: str | None = None,
+         listen: reviewer.Ask = reviewer.ask_model, tries: int = TRIES, ways: int = TRIED_WAYS, comparisons: int = COMPARISONS, play: Play = play_bars, lesson: str | None = None,
          whole: Callable[[dict, Path, Path], int] = booth_run.run) -> dict:
     """``{ready, held, turns}``. ``reference``: what ``beside.load`` gives. ``ready``: every passage held and the whole passed the checks, so
     that the owner may hear it; it is never an acceptance. ``lesson``: one of ``LESSONS``."""
@@ -218,7 +242,7 @@ def work(task: str, songs_dir: str | Path, out: str | Path, ask: dj.Ask, referen
         task = f"{task}\n\nTHIS LESSON: every passage is a {lesson}.\n" + knowledge.brief(knowledge.entries([LESSONS[lesson]])[0])
     songs, state = dj.songs_text(songs_dir), _Work(songs_dir, out, reference, listen, play, whole, comparisons, lesson)
     turns, notes, score, ready = [], [], None, False
-    left, rehearsals = tries, dj.REHEARSALS
+    left, rehearsals, more = tries, dj.REHEARSALS, ways - 1
 
     def keep() -> dict:
         made = {"ready": ready, "held": [asdict(p) for p, _ in state.held], "turns": turns}
@@ -254,11 +278,15 @@ def work(task: str, songs_dir: str | Path, out: str | Path, ask: dj.Ask, referen
         held, found = state.attempt(turn)
         turns.append({**turn, "passage": asdict(turn["passage"]), "held": held, "found": found})
         if held:
-            score, notes, left, rehearsals = turn["score"], [], tries, dj.REHEARSALS
+            score, notes, left, rehearsals, more = turn["score"], [], tries, dj.REHEARSALS, ways - 1
             ready = turn["passage"].last
         else:
             left -= 1
             notes.append("YOU HANDED IN\n" + json.dumps({"passage": asdict(turn["passage"]), "score": turn["score"]}, ensure_ascii=False)
                          + "\n\n" + found)
+            if not left and more:                              # the way was wrong, not the songs
+                left, more = tries, more - 1
+                notes = [notes[-1], f"THIS WAY DID NOT HOLD IN {tries} TRIES. The songs are given: drop this way and cross the gap by another one.",
+                         state.across(turn)]
         keep()
     return keep()

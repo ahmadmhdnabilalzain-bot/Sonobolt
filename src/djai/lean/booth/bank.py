@@ -19,7 +19,7 @@ import numpy as np
 from scipy.signal import butter, sosfilt
 
 from .. import SAMPLE_RATE, audio_io
-from . import sheet, song as deck_song
+from . import censor, sheet, song as deck_song
 from .deck import SCALE, _int16
 from .song import BEATS, PARTS
 
@@ -145,6 +145,8 @@ def main(argv=None) -> None:
     ap.add_argument("--part", choices=BANK_PARTS, default="voice")
     a = ap.parse_args(argv)
     try:
+        for path in [] if a.made else a.files:
+            censor.refuse_source(a.songs, path)
         sounds = made_sounds() if a.made else from_files(a.files)
         folder = bank(a.songs, a.name, sounds, bpm=a.bpm, part=a.part)
     except ValueError as exc:

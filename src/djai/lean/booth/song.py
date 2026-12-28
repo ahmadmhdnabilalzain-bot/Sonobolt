@@ -22,6 +22,7 @@ PARTS = {"drums": "drums", "bass": "bass", "voice": "vocals", "melody": "other"}
 COVERS = {"drums": "beat", "bass": "beat", "vocals": "voice", "other": "music"}      # which control each stem goes with
 BEATS = 4
 LETTERS = " ".join(word[0].upper() for word in PARTS)      # column heads, in the order the numbers come in: never typed out
+MUTE_RAMP_S = 0.01      # a censored place comes and goes over this long, so it does not click
 LEVEL_LUFS = -13.0      # the full passages of every song are brought to this, so his 0 dB means the same on every deck
 
 
@@ -40,6 +41,7 @@ class DeckSong:
     record_key: str | None = None       # the whole song's key as the folder states it (Camelot)
     key_changes: tuple = ()             # ((song bar, Camelot), ...) for a song known to change key
     folder: Path | None = None          # where it was loaded from: what is measured once is kept there
+    muted: tuple = ()                   # ((first frame, frame after), ...) where the voice is censored (``censor.guard``)
 
     @cached_property
     def key(self) -> str | None:
@@ -83,7 +85,21 @@ class DeckSong:
         lo, hi = max(a, 0), min(b, len(x))
         if hi > lo:
             out[lo - a:hi - a] = np.asarray(x[lo:hi], np.float32) * self.scale
-        return out
+        return self._censored(out, part, a, b) if part in ("mix", "vocals") and self.muted else out
+
+    def _censored(self, out: np.ndarray, part: str, a: int, b: int) -> np.ndarray:
+        """The voice out of the censored places: the mix becomes its instrumental there (voice = mix - instrumental, so
+        it is nothing), and silence where a folder has no instrumental."""
+        ramp = max(int(MUTE_RAMP_S * self.rate), 1)
+        near = [(x, y) for x, y in self.muted if x - ramp < b and y + ramp > a]
+        if not near:
+            return out
+        i = np.arange(a, b)
+        gone = np.zeros(b - a, np.float32)
+        for x, y in near:
+            gone = np.maximum(gone, np.clip(1 - np.maximum(np.maximum(x - i, i - y), 0) / ramp, 0, 1))
+        bed = self.read("instrumental", a, b) if part == "mix" and "instrumental" in self.audio else 0.0
+        return (out * (1 - gone[:, None]) + bed * gone[:, None]).astype(np.float32)
 
     @cached_property
     def kick_db(self) -> float:

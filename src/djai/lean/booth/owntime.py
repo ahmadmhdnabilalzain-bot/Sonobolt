@@ -17,7 +17,7 @@ from pathlib import Path
 import numpy as np
 
 from .. import SAMPLE_RATE
-from . import sheet, song as deck_song
+from . import censor, sheet, song as deck_song
 from .deck import SCALE, read_files
 from .song import BEATS
 
@@ -31,6 +31,7 @@ def own_timing(recording: str | Path, stems_dir: str | Path, from_s: float, to_s
         raise ValueError(f"{no} is taken: a stretch gets a folder of its own")
     if not (0 <= from_s < to_s and to_s - from_s <= MAX_S and 40 <= bpm <= 220):
         raise ValueError(f"a stretch is up to {MAX_S:g} s of the recording, at 40 to 220 BPM")
+    censor.refuse_source(songs_dir, recording)
     mix, stems, three = read_files(recording, stems_dir, [], [])
     a, b = int(from_s * SAMPLE_RATE), int(to_s * SAMPLE_RATE)
     if b > len(mix):
