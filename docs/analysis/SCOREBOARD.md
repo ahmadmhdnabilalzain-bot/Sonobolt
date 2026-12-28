@@ -319,3 +319,31 @@ are not comparable with the baseline table above, only with each other. 60 Guita
 No recording lost tempo or beats. One guitar recording improved (131 BPM, read as 65.5 before), none got worse in
 tempo. The downbeat figure falls on 6/8 for the reason given above. On the hard set all 30 songs with one labelled
 tempo are now within 0.05 BPM; the guitar recordings that miss it by 0.05 to 0.25 BPM last 30 seconds.
+
+## Re-run of all 88 songs, 27 December 2026 (DJAI-538)
+
+Engine at branch commit `cecf111` (fingerprint `e6b670aab6893710`), **before** the round-tempo change of the same day.
+
+| metric | 22 Dec baseline | this run | held-out, this run |
+|---|---|---|---|
+| beat 1 correct | 87.5 % | 87.5 % (80) | 82.9 % |
+| key exact | 61.9 % | 87.3 % (63) | 93.8 % |
+| phrase label accuracy (time) | 15.8 % | 17.6 % (32) | 17.7 % |
+| tempo within 0.05 BPM | 52.2 % | 53.6 % (69) | 52.9 % |
+| beat F 20 ms | 74.5 % | 81.2 % (82) | 80.5 % |
+| phrase boundary F 0.5 s | 45.9 % | 67.7 % (44) | 66.6 % |
+
+The independent comparison programs were not re-run.
+
+### With the grid rules (`b750cc6`, 28 December)
+
+No real-audio set (AAM, Candombe, Groove, GuitarSet, JamendoLyrics) has a song worse than in the run above. Tempo within
+0.05 BPM 53.6 -> 58.0 %, beat F 20 ms 81.2 -> 82.1 %, grid offset 1.8 -> 1.5 ms, drift 6.4 -> 4.1 ms; synthetic drift
+3.8 -> 0.0 ms. Three synthetic songs are worse: `beatless_intro_02` phrase boundary F 0.75 -> 0.67 and label 30 -> 25 %
+(so synthetic boundary F 66.8 -> 66.7, held-out label 17.7 -> 17.4), `control_01` and `voice_03` offset +0.3 and +0.7 ms.
+
+### Same section finder both sides (28 December)
+
+All 88 again: main `fd2b28c` against the merged branch head `d0b0501`. Same result: no real-audio song worse; worse only
+`beatless_intro_02` (phrase boundary F 0.75 -> 0.67, label 30 -> 25 %), `control_01` and `voice_03` (offset +0.3, +0.7 ms).
+Tempo within 0.05 BPM 53.6 -> 58.0 %, beat F 20 ms 81.2 -> 82.1 %, grid offset 1.8 -> 1.5 ms, drift 6.4 -> 4.1 ms.

@@ -10,7 +10,8 @@ the stems under ``stems/``) and writes
   ``first_vocal_bar``, ``vocal_entry``, ``limits``) recomputed on the v2 grid,
   plus ``grid_v2`` (method, tempo curve, bar confidence, phase vote, local
   phase), ``bar_offset_vs_v1`` / ``bar_map_v1_to_v2``, ``phrases``,
-  ``hot_cues``, ``key``, ``waveform`` (path) and ``qa`` (self-check flags);
+  ``hot_cues``, ``key``, ``waveform`` (path), ``grid_marks`` (``not_sure`` sentences, ``live_tempo``) and ``qa``
+  (self-check flags);
 * ``waveform_v2.json`` -- ``waveform.to_json`` with beats, bars, phrases, cues.
 
 ``upgrade_analysis`` never touches ``analysis.json``; ``promote_v2`` (or
@@ -41,6 +42,7 @@ import numpy as np
 
 from . import SAMPLE_RATE
 from . import downbeat as D
+from . import grid_view
 from . import waveform as W
 from .analysis import beat_grid as BG
 from .analysis import attack as AT
@@ -418,6 +420,7 @@ def upgrade_analysis(work_dir: str | Path, *, mix_path: str | Path | None = None
     # --- grid
     on_t, on_s = drum_onsets(stems["drums"], rate)
     strong = on_t[on_s >= np.percentile(on_s, 50)] if len(on_s) else on_t
+    kicks, other_hits = grid_view.hit_times(stems["drums"], rate)
     level = v1.get("tempo_level")          # absent in a record from before the level was chosen
     min_bar_s = level["min_bar_s"] if level else 1.5
     g0 = build_grid(b0, d0, duration, min_bar_s=min_bar_s)
@@ -427,7 +430,8 @@ def upgrade_analysis(work_dir: str | Path, *, mix_path: str | Path | None = None
     # static or dynamic, by the stability table (spec 3.3); a locked static grid is re-checked, a failure
     # turns the track dynamic (curve grid, drum snap applied again)
     snap_s = snap["offset_ms"] / 1000 if snap.get("applied") else 0.0
-    g, mode = BG.decide(g0, b0, d0, g, rinfo, onsets=strong, alt_beats=alt_b, snap_offset_s=snap_s,
+    g, mode = BG.decide(g0, b0, d0, g, rinfo, onsets=strong, kicks=kicks, other_hits=other_hits,
+                         alt_beats=alt_b, snap_offset_s=snap_s,
                         min_bar_s=min_bar_s)
     mode["stability"]["drum_offsets_8bar_ms"] = [round(x, 2) for x in
                                                  BG.drum_offsets_by_window(g.beats, strong, g.beats_per_bar)]
@@ -533,6 +537,13 @@ def upgrade_analysis(work_dir: str | Path, *, mix_path: str | Path | None = None
                    chorus_v2_s=chorus_s(chorus["occurrences"], g.bars), lyric_first_words=first_words,
                    v1_phase=_v1_phase_on(v1_grid, g))
     qa["phase_changed_vs_v1"] = offset.get("beats") not in (0, None)
+    unsure = BG.tempo_unsure(mode)
+    if unsure:
+        qa["flags"].append({"code": "tempo_not_sure", "severity": "warn", "detail": unsure})
+        qa["status"] = "warn"
+    for sentence in BG.grid_unsure(g, kicks):
+        qa["flags"].append({"code": "grid_not_sure", "severity": "warn", "detail": sentence})
+        qa["status"] = "warn"
     for sh in shifts:
         t0 = float(g.beats[min(sh["start_beat"], len(g.beats) - 1)])
         t1 = float(g.beats[min(sh["end_beat"], len(g.beats) - 1)])
@@ -596,6 +607,9 @@ def upgrade_analysis(work_dir: str | Path, *, mix_path: str | Path | None = None
         "hot_cues": cues,
         "key": key,
         "waveform": {"path": wf_rel, "format": "djai-waveform-3band v1"} if wf_rel else None,
+        # for the DJ's screen: only what changes what he does (qa keeps every doubt), and whether the tempo moves
+        "grid_marks": {"not_sure": ([unsure] if unsure else []) + BG.dj_marks(g, kicks),
+                       "live_tempo": g.method == "tempo_curve"},
         "qa": qa,
         "limits": v1.get("limits", []) + [
             "Beat 1 is a weighted vote (Beat This downbeats, kick, bass, harmony, vocal lines, phrase "
