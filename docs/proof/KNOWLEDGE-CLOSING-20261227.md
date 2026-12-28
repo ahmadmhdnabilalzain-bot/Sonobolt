@@ -228,3 +228,5 @@ All six corrections are in and 1B's new figures are right (92 into 100 at 96: +4
 ## f8cbb2f: `ways.md` passes
 
 Text and example scores now agree (word on beat 3, beat 4 free). The sentence under the sketches allows hand-written strokes again; 84 tests pass. One point stays open outside the writer's file: the first quote in `expected.always-a-way` is, by the writer's account, the owner's message to it, and is not yet in the DJAI-656 row, so it cannot be checked in the repository.
+
+Correction to the f8cbb2f note above: `ways.md` does **not** pass yet. It says to vary the strokes by hand, but on that commit `booth/closelook.py` still has the check `scratch_pattern`, not advisory, which fails a scratch written by hand (`rehearse.py` and `run.py` apply it). Either the check becomes advisory or goes, or the sentence names patterns only.
