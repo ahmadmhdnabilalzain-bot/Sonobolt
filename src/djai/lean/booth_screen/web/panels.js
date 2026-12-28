@@ -18,13 +18,22 @@ const db = (v) => (v <= OFF ? 'off' : `${v > 0.5 ? '+' : ''}${(Math.round(v) || 
 export const clockOf = (s) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
 export const keyColour = (camelot) => (camelot ? `hsl(${(parseInt(camelot, 10) - 1) * 30} 55% ${camelot.endsWith('A') ? 66 : 76}%)` : '');
 
-// Which of the three files of a song is what sounds: all four parts, everything but the voice, or drums and bass.
+// Which of the three files of a song is what sounds: the full song, the instrumental, or beat and bass.
 export function threeFiles(parts) {
   const on = (p) => parts[p] > -20;
-  if (!on('drums') || !on('bass')) return null;
-  if (on('voice') && on('melody')) return 'full';
-  if (!on('voice') && on('melody')) return 'instrumental';
-  return !on('voice') && !on('melody') ? 'beat' : null;
+  if (!on('beat')) return null;                        // the voice alone is none of the three
+  if (on('voice') && on('music')) return 'full';
+  if (!on('voice') && on('music')) return 'instrumental';
+  return !on('voice') && !on('music') ? 'beat' : null;
+}
+
+// What the folder's grid check says of the song, in a few words.
+export function gridSays(info) {
+  const check = info.barCheck;
+  if (!check) return { text: 'GRID not checked', ok: false };
+  const parts = [check.off.length && `${check.off.length} off`, check.disputed.length && `${check.disputed.length} disputed`,
+    check.notJudged.length && `${check.notJudged.length} not judged`].filter(Boolean);
+  return { text: parts.length ? `GRID ${parts.join(', ')} of ${check.bars}` : `GRID ${check.bars} bars confirmed`, ok: !check.off.length };
 }
 
 function deckPanel(i, parent) {
@@ -42,7 +51,7 @@ function deckPanel(i, parent) {
   const gone = el('span', null, times), place = el('span', 'cut', times), left = el('span', null, times);
   const pads = el('div', 'pads', root);
   const lampRow = el('div', 'lamps', root);
-  const lamps = Object.fromEntries(['loop', 'roll', 'gate', 'reverse', 'sync', 'keylock', 'key', 'stop', 'comp'].map((n) => [n, el('span', 'lamp', lampRow)]));
+  const lamps = Object.fromEntries(['loop', 'roll', 'gate', 'reverse', 'sync', 'keylock', 'key', 'stop', 'comp', 'grid'].map((n) => [n, el('span', 'lamp', lampRow)]));
   const fx = el('div', 'fx', root);
   const units = [0, 1, 2].map(() => {
     const unit = el('div', 'unit', fx), line = el('div', null, unit);
@@ -98,7 +107,7 @@ function fillDeck(panel, data, i, s, d) {
   say(panel.tempo, d ? `${d.tempo >= 0 ? '+' : ''}${d.tempo.toFixed(1)} %` : 'loaded');
   say(panel.phase, d?.phase != null ? `${d.phase >= 0 ? '+' : ''}${d.phase.toFixed(0)} ms` : d?.effect || '');
   overview(panel.over, data, no, time);
-  const length = info.seconds || song.peaks.drums.length / data.peaksPerSecond;
+  const length = info.seconds || song.peaks.beat.length / data.peaksPerSecond;
   say(panel.gone, clockOf(time)); say(panel.left, `-${clockOf(length - time)}`);
   const bar = (time - song.beat0) * song.bpm / 240;
   const sections = info.sections || [];
@@ -124,6 +133,8 @@ function fillDeck(panel, data, i, s, d) {
   lamp('key', d?.key, d?.key ? `KEY ${d.key > 0 ? '+' : ''}${d.key}` : 'KEY 0');
   lamp('stop', d?.braking || d?.stopped, d?.braking ? d.braking.toUpperCase() : d?.stopped ? 'STOPPED' : 'BRAKE');
   lamp('comp', d?.compressor, 'COMP');
+  const grid = gridSays(info);
+  lamp('grid', grid.ok, info.locked ? `${grid.text} · locked` : grid.text);
   panel.units.forEach((u, k) => {
     const item = d?.fx[k];
     mark(u.unit, 'on', !!item?.on);
