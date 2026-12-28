@@ -16,6 +16,9 @@ double time are not.
 Limits: the notes are estimates from the parts, and a rapped or spoken voice has too few held ones to be rated. The mix
 points are a rule (phrase starts with drums and hardly any voice). The rating is a hand-set number from 0 to 1, not a
 probability, and nobody's ears have checked it.
+
+Measured on 25 real songs' separated parts: ``docs/BOOTH-PAIRS.md``. In short: the rating throws out wrong keys and only
+weakly tells partners apart, so it is a gate, never shown, and the list is ordered by the smallest change to the songs.
 """
 from __future__ import annotations
 
@@ -34,7 +37,7 @@ VOICE_SHARE = 0.25          # of its beats: more is too much voice for a mix poi
 POINTS = 3
 BEST = 3                    # pairs listed for a voice
 WORTH = 0.55                # a score under this is not listed
-VERSION = 3
+VERSION = 4
 CLASH_MOST = 0.2            # of the voice's held time
 HELD_LEAST = 8              # held eighths in a phrase, under which the voice is not rated
 KEY_MOVES = (-2, -1, 0, 1, 2)
@@ -159,8 +162,14 @@ def _worth(chord: np.ndarray, bass: np.ndarray) -> tuple[np.ndarray, np.ndarray]
     return np.repeat(good, 2, 0), np.repeat(bad, 2, 0).astype(float)
 
 
+def by_change(m: dict) -> tuple:
+    """The order pairs are listed in: those that clash last, then the smallest change to the songs."""
+    return m["clash"] > CLASH_MOST, abs(m["key"]), abs(m["tempo"]), m["clash"]
+
+
 def _rate(voice: list[tuple[int, np.ndarray]], music: dict[str, list], bpm: float, key_moves) -> list[dict]:
-    """The best place and key move of the voice's phrases over each other song. ``voice``: ``(bar, held (64, 12))``;
+    """For each other song the place of the voice's phrases that asks the smallest key move and still passes, the better
+    rated one among equals; where none passes, the best rated. ``voice``: ``(bar, held (64, 12))``;
     ``music``: number -> ``(bpm, [(bar, counts (64, 12), clashes (64, 12))])``."""
     out = []
     moved = np.stack([np.roll(h, k, 1).ravel() for _, h in voice for k in key_moves])
@@ -173,16 +182,23 @@ def _rate(voice: list[tuple[int, np.ndarray]], music: dict[str, list], bpm: floa
         wrong = moved @ np.stack([b.ravel() for _, _, b in places]).T / total[:, None]
         cost = KEY_COST * np.tile(np.abs(key_moves), len(voice))[:, None] + TEMPO_COST * abs(change) / mashup.TEMPO_TOL
         score = np.clip(fit - cost, 0, 1) * (1 - wrong)
-        rank = score - 2 * (wrong > CLASH_MOST)
+        passes = (wrong <= CLASH_MOST) & (score >= WORTH)
+        rank = np.where(passes, 10 - np.tile(np.abs(key_moves), len(voice))[:, None] + 0.5 * score, score - 2 * (wrong > CLASH_MOST))
         v, p = np.unravel_index(np.argmax(rank), rank.shape)
         out.append({"over": no, "bar": voice[v // len(key_moves)][0], "on": places[p][0], "bars": PHRASE,
                     "key": int(key_moves[v % len(key_moves)]), "tempo": round(100 * change, 1),
                     "clash": round(float(wrong[v, p]), 2), "score": round(float(score[v, p]), 2)})
-    return sorted(out, key=lambda m: (m["clash"] > CLASH_MOST, -m["score"], m["clash"]))
+    return sorted(out, key=by_change)
 
 
-def _read(folder: Path) -> tuple[float, list, list, str | None]:
-    """``(bpm, voice phrases, music phrases, why the voice is not rated)`` of one song."""
+def _facts(sheet: dict, bar: int) -> dict:
+    """What a DJ weighs himself about the phrase from ``bar``: how loud it is and on how many beats it is sung."""
+    loud, sung = (sheet.get("loud_db") or [])[bar - 1:bar - 1 + PHRASE], "".join((sheet.get("sung") or [])[bar - 1:bar - 1 + PHRASE])
+    return {"loud_db": round(float(np.mean(loud)), 1) if loud else None, "sung": round(sung.count("x") / len(sung), 2) if sung else None}
+
+
+def _read(folder: Path) -> tuple[float, list, list, str | None, dict]:
+    """``(bpm, voice phrases, music phrases, why the voice is not rated, the sheet)`` of one song."""
     song = load(folder)
     record = json.loads((folder / "song.json").read_text(encoding="utf-8"))
     sheet = json.loads((folder / "sheet.json").read_text(encoding="utf-8"))
@@ -202,7 +218,7 @@ def _read(folder: Path) -> tuple[float, list, list, str | None]:
     if not voice:
         why = ("no line of the voice starts on a phrase start" if not line_starts(sheet, starts) else
                "the voice holds too few notes to judge the key (rapped or spoken)")
-    return song.bpm, voice, music, why
+    return song.bpm, voice, music, why, sheet
 
 
 def _work(songs_dir: Path, key_moves: tuple, every: bool) -> dict:
@@ -223,11 +239,13 @@ def _work(songs_dir: Path, key_moves: tuple, every: bool) -> dict:
         except (OSError, ValueError, KeyError):       # a half made song has no pairs
             continue
     over_, why = {}, {}
-    for no, (bpm, voice, _, reason) in read.items():
+    for no, (bpm, voice, _, reason, sheet) in read.items():
         music = {n: (r[0], r[2]) for n, r in read.items() if n != no}
         ranked = _rate(voice, music, bpm, key_moves) if voice else []
         if not every:
             ranked = [m for m in ranked if m["clash"] <= CLASH_MOST and m["score"] >= WORTH][:BEST]
+        for m in ranked:
+            m["voice"], m["music"] = _facts(sheet, m["bar"]), _facts(read[m["over"]][4], m["on"])
         over_[no] = ranked
         if not ranked:
             why[no] = reason or f"no other song within {mashup.TEMPO_TOL:.0%} of its tempo takes it without a clash"
@@ -240,9 +258,10 @@ def _work(songs_dir: Path, key_moves: tuple, every: bool) -> dict:
 
 
 def over(songs_dir: str | Path, *, key_moves: tuple = KEY_MOVES, every: bool = False) -> dict[str, list[dict]]:
-    """For each song: where its voice sits best over another song, best first:
+    """For each song: where its voice passes over another song, the smallest change to the songs first:
     ``{"over": number, "bar": bar of the voice, "on": bar of the other, "bars", "key": semitones for the voice,
-    "tempo": % the other's tempo changes to meet it, "clash": share of held notes, "score"}``. Bars from 1.
+    "tempo": % the other's tempo changes to meet it, "clash": share of held notes, "voice"/"music": the phrase's
+    ``loud_db`` and ``sung`` share, "score": only the gate of the list, not a ranking}``. Bars from 1.
     ``every``: all pairs within the tempo limit, those that clash too much after the others."""
     return _work(Path(songs_dir), key_moves, every)["over"]
 

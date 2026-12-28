@@ -12,6 +12,10 @@ tape   the delay time glides from ``time`` to ``to_time`` over the span, so the 
 reverse  every slice of ``time`` comes back backwards, right after it
 pitch  every repeat ``semitones`` further up (or down) than the one before
 rising every repeat thinner and louder, the feedback and a high-pass climbing to the end of the span (a build)
+taps   up to four echoes at written places: ``pattern`` 1 to 6 (``TAPS``), or 0 and ``tap1`` to ``tap4`` in beats
+       (0: none); each later one ``fall`` dB softer; ``feedback`` sends the last one round again
+beat   a plain echo whose ``time`` may move: it is taken to the nearest note length (``NOTES``) and a change is a short
+       cross-fade from the old place to the new, so no pitch bends and nothing clicks
 ====== ============================================================================================================
 
 Limits: textbook forms, measured on test sounds for doing what is written; how they sound is not judged. The pitch of
@@ -31,14 +35,23 @@ PARAMS = {
     "time": Param(0.0625, 4.0, 0.75), "feedback": Param(0.0, 0.95, 0.55), "level": Param(-30.0, 6.0, -4.0),
     "low_hz": Param(40.0, 2000.0, 300.0, hz=True), "high_hz": Param(500.0, 16000.0, 3000.0, hz=True),
     "drive": Param(0.0, 1.0, 0.4), "to_time": Param(0.0625, 4.0, 1.5), "semitones": Param(-12.0, 12.0, 3.0)}
-OWN = {"dub": ("low_hz", "high_hz", "drive"), "tape": ("to_time", "drive"), "reverse": (), "pitch": ("semitones",),
+MORE = ("taps", "beat")     # kinds with settings of their own shape
+TAPS = ((0.25, 0.5, 0.75, 1.0), (0.75, 1.5), (0.5, 0.75, 1.25, 2.0), (1 / 3, 2 / 3, 1.0, 4 / 3),
+        (0.375, 0.75, 1.125, 1.5), (1.0, 2.0, 3.0, 4.0))
+NOTES = np.array([0.0625, 0.125, 0.1875, 0.25, 1 / 3, 0.375, 0.5, 2 / 3, 0.75, 1.0, 1.5, 2.0, 3.0, 4.0])
+SWAP_S = 0.02               # the cross-fade of ``beat`` from one time to the next
+PARAMS |= {"pattern": Param(0, len(TAPS), 1, movable=False), "fall": Param(0.0, 18.0, 3.0, movable=False),
+           **{f"tap{k}": Param(0.0, 4.0, 0.0, movable=False) for k in (1, 2, 3, 4)}}
+OWN = {"taps": ("pattern", "tap1", "tap2", "tap3", "tap4", "fall"), "beat": (), "dub": ("low_hz", "high_hz", "drive"), "tape": ("to_time", "drive"), "reverse": (), "pitch": ("semitones",),
        "rising": ("low_hz",)}
 WORDS = {
     "dub": "leave a word or a stab behind as the song goes on, darker each time",
     "tape": "bend a tail up or down while it rings, into a break (time glides to to_time)",
     "reverse": "suck a phrase back before a drop or a change",
     "pitch": "make one hit climb or fall like a melody at the end of a phrase",
-    "rising": "a build on the last bars before a drop or a new song"}
+    "rising": "a build on the last bars before a drop or a new song",
+    "taps": "a written rhythm of echoes on a word or a hit (pattern 1 to 6, or 0 and tap1 to tap4 in beats)",
+    "beat": "an echo on the beat whose time you switch while it runs (move time with hold), without bends or clicks"}
 BLOCK = 128
 EDGE_S = 0.005
 GRAIN_S = 0.04              # the pitch shifter's window
@@ -46,7 +59,15 @@ RISE_HZ = 2500.0            # where the high-pass of ``rising`` ends
 
 
 def params(kind: str) -> dict:
-    return {name: PARAMS[name] for name in ("time", "feedback", "level", *OWN[kind])}
+    common = ("feedback", "level") if kind == "taps" else ("time", "feedback", "level")
+    return {name: PARAMS[name] for name in (*common, *OWN[kind])}
+
+
+def taps(pattern: float, written) -> list[float]:
+    """The beats of the echoes, earliest first."""
+    n = int(round(pattern))
+    got = TAPS[n - 1] if n else sorted(max(float(b), 0.0625) for b in written if b > 0)
+    return list(got) or [1.0]
 
 
 def tail_beats(item: dict) -> float:
@@ -59,6 +80,9 @@ def tail_beats(item: dict) -> float:
 
     fb = 0.95 if kind == "rising" else most("feedback")
     repeats = 1.0 if fb <= 0.01 else float(np.log(0.01) / np.log(fb)) + 1
+    if kind == "taps":
+        longest = max(taps(item.get("pattern", 1), [item.get(f"tap{k}", 0) for k in (1, 2, 3, 4)]))
+        return longest * min(repeats, 64.0)
     return max(most("time"), most("to_time") if kind == "tape" else 0.0) * min(repeats, 64.0)
 
 
@@ -74,8 +98,8 @@ class Delay(Device):
     name = "fx_delay"
 
     def __init__(self, kind: str, start: int, stop: int, **given):
-        if kind not in KINDS:
-            raise ValueError(f"delay is one of {', '.join(KINDS)}")
+        if kind not in KINDS + MORE:
+            raise ValueError(f"delay is one of {', '.join(KINDS + MORE)}")
         self.kind, self.start, self.stop = kind, int(start), int(stop)
         if self.stop <= self.start:
             raise ValueError("an effect ends after it starts")
@@ -87,7 +111,12 @@ class Delay(Device):
             raise ValueError(f"{kind} takes {', '.join(params(kind))}, not {', '.join(sorted(given))}")
 
     def reset(self):
-        beats = max(self._most("time"), self._most("to_time") if "to_time" in self.set else 0.0)
+        if self.kind == "taps":
+            self.taps = taps(self._most("pattern"), [self._most(f"tap{k}") for k in (1, 2, 3, 4)])
+            beats = max(self.taps)
+        else:
+            beats = max(self._most("time"), self._most("to_time") if "to_time" in self.set else 0.0)
+        self.now, self.before, self.swapped = None, None, 0      # the times of ``beat``
         longest = beats * float(np.max(self.tempo.beat_frames_at(np.arange(self.start, self.stop + 1, self.rate)))) * 1.1
         longest *= 2 if self.kind == "reverse" else 1          # it reads the slice before, from that slice's end
         self.size = 1 << int(np.ceil(np.log2(longest + 4 * BLOCK + 2 * GRAIN_S * self.rate)))
@@ -157,6 +186,9 @@ class Delay(Device):
             if np.abs(self.ring[t & mask]).max() > 1e-5:
                 self.loud = int(t[-1])
             return wet
+        if self.kind in MORE:
+            wet, again = self._taps(t, first) if self.kind == "taps" else self._beat(t, first)
+            return self._keep(t, heard + fb * again, wet)
         d0, d1 = self._delay(first), self._delay(first + BLOCK)
         delay = d0 + (d1 - d0) * (t - first) / BLOCK
         wet = self._read(self.ring, t - np.maximum(delay, BLOCK + 1))
@@ -179,10 +211,38 @@ class Delay(Device):
             low = low * (RISE_HZ / low) ** u if low < RISE_HZ else low
             wet = again = self._filtered(wet, low, None)
             fb = fb + (0.95 - fb) * u
-        self.ring[t & mask] = _bounded(heard + fb * again)
+        return self._keep(t, heard + fb * again, wet)
+
+    def _keep(self, t: np.ndarray, into: np.ndarray, wet: np.ndarray) -> np.ndarray:
+        mask = self.size - 1
+        self.ring[t & mask] = _bounded(into)
         if np.abs(self.ring[t & mask]).max() > 1e-5:
             self.loud = int(t[-1])
         return wet
+
+    def _back(self, beats: float, t: np.ndarray, first: int) -> np.ndarray:
+        """What was held ``beats`` ago, the length of a beat going evenly over the grid block."""
+        d0, d1 = (beats * float(self.tempo.beat_frames_at(f)) for f in (first, first + BLOCK))
+        return self._read(self.ring, t - np.maximum(d0 + (d1 - d0) * (t - first) / BLOCK, BLOCK + 1))
+
+    def _taps(self, t: np.ndarray, first: int):
+        fall = self._at("fall", first)
+        echoes = [self._back(b, t, first) for b in self.taps]
+        return sum(e * 10 ** (-fall * k / 20) for k, e in enumerate(echoes)), echoes[-1]
+
+    def _beat(self, t: np.ndarray, first: int):
+        swap = max(int(SWAP_S * self.rate), 1)
+        want = float(NOTES[np.argmin(np.abs(np.log(NOTES / self._at("time", first))))])
+        if self.now is None:
+            self.now = self.before = want
+            self.swapped = first - swap
+        elif want != self.now and first >= self.swapped + swap:
+            self.before, self.now, self.swapped = self.now, want, first
+        wet = self._back(self.now, t, first)
+        u = np.clip((t - self.swapped) / swap, 0, 1)[:, None]
+        if u[0, 0] < 1:
+            wet = wet * u + self._back(self.before, t, first) * (1 - u)
+        return wet, wet
 
     def process(self, x, a):
         out = np.array(x, np.float64)
@@ -207,5 +267,5 @@ def _make(kind: str):
     return make
 
 
-for _kind in KINDS:
+for _kind in KINDS + MORE:
     register(f"delay.{_kind}", _make(_kind), params(_kind), words=WORDS[_kind], tail_beats=tail_beats)

@@ -13,7 +13,7 @@ from pathlib import Path
 
 from ..setplan import KEY_SURE_MARGIN, camelot_distance
 from . import sections as section_file
-from . import pairs, sheet, song as deck_song
+from . import heard, mode, notes, pairs, sheet, shelf, song as deck_song
 
 TEMPO_NEAR = 0.06        # within 6 % counts as the same tempo, directly or at half or double time
 BUSY_DRUMS = 6           # a bar counts as "with drums" from this sheet step
@@ -26,8 +26,11 @@ def _json(path: Path) -> dict:
         return {}
 
 
-def key_of(record: dict, measured: dict) -> dict:
-    """The one reader of a song's key: ``song.json`` first, else ``sheet.json`` (folders made before the key was in both)."""
+def key_of(record: dict, measured: dict, its_mode: dict | None = None) -> dict:
+    """The one reader of a song's key: ``song.json`` first, else ``sheet.json`` (folders made before the key was in both).
+    A song that is not in major or minor has no Camelot code; its ``key`` says what it is instead."""
+    if said := mode.said(its_mode):
+        return {"key": said, "camelot": None, "key_weak": False}
     key = record.get("key") if (record.get("key") or {}).get("camelot") else measured.get("key")
     key = key or {}
     sure = (key.get("confidence") or 0) >= KEY_SURE_MARGIN
@@ -68,24 +71,33 @@ def marks_of(folder: Path, record: dict, rate: int) -> list[dict]:
 
 
 def rows(songs_dir: str | Path) -> list[dict]:
+    """One row a playable song; a broken folder is left out (``shelf.broken`` names it and why)."""
     out = []
     voices, unrated = pairs.over(songs_dir), pairs.not_rated(songs_dir)
-    for folder in sorted(p for p in Path(songs_dir).iterdir() if (p / "song.json").is_file()):
+    bad, history, kept = shelf.broken(songs_dir), shelf.played(songs_dir), shelf.partners(songs_dir)
+    for folder in sorted(p for p in Path(songs_dir).iterdir() if (p / "song.json").is_file() and p.name not in bad):
         record, measured = _json(folder / "song.json"), _json(folder / "sheet.json")
         song = deck_song.load(folder)                       # the arrays are only mapped, not read
         drums = (measured.get("steps") or {}).get("drums")
         found = section_file.read(folder) or {"sections": [{**s, "certainty": None, "lines": []}
                                                            for s in record.get("sections") or []], "warnings": []}
+        warnings = list(found.get("warnings") or [])
+        try:
+            noted = notes.read(folder)
+        except ValueError:
+            noted, warnings = {}, [*warnings, f"{notes.NAME} cannot be read"]
         out.append({
-            "no": record["no"], "title": (found.get("song") or {}).get("title"), "bpm": record["bpm"], **key_of(record, measured),
+            "heard": {k: v for k, v in heard.heard(folder).items() if k in ("metre", "rhythm", "energy")},
+            "notes": noted, "played": history.get(folder.name), "works_with": kept.get(folder.name) or [],
+            "no": record["no"], "title": noted.get("title") or (found.get("song") or {}).get("title"), "bpm": record["bpm"], **key_of(record, measured, song.mode),
             "bars": record["bars"], "seconds": round(len(song.audio["mix"]) / song.rate, 1), "lufs": _level(folder),
             "drums": None if not drums else round(100 * sum(v >= BUSY_DRUMS for v in drums) / len(drums)),
-            "confidence": record.get("confidence"), "beat0": song.beat0 / song.rate, "warnings": found.get("warnings") or [],
+            "confidence": record.get("confidence"), "beat0": song.beat0 / song.rate, "warnings": warnings,
             "marks": marks_of(folder, record, song.rate),
             "points": pairs.points(record, measured, found["sections"]), "over": voices.get(folder.name) or [],
             "not_rated": unrated.get(folder.name), "no_drum_part": bool(drums) and not any(drums),
             "sections": [{"label": s["label"], "number": s.get("number"), "start_bar": s["start_bar"], "end_bar": s["end_bar"],
-                          "certainty": s.get("certainty"), "camelot": s.get("camelot"), "unmatched": s.get("unmatched", False),
+                          "certainty": s.get("certainty"), "camelot": s.get("camelot") if mode.on_wheel(song.mode) else None, "unmatched": s.get("unmatched", False),
                           "lines": [{"text": x["text"], "at": x["start_s"], "from": x.get("from")} for x in s["lines"]]}
                          for s in found["sections"]]})
     return out
@@ -110,15 +122,31 @@ def playing(score: dict, listed: list[dict]) -> tuple[dict, str | None, float] |
     row = next((r for r in listed if r["no"] == last["song"]), None)
     if row is None:
         return None
-    camelot = sheet.shifted(row["camelot"], int(last.get("key") or 0)) if row["camelot"] else None
+    move = float(last.get("key") or 0)          # a move that ends between two keys is no key to compare with
+    camelot = sheet.shifted(row["camelot"], round(move)) if row["camelot"] and abs(move - round(move)) <= 0.25 else None
     return row, camelot, float(score["tempo"][-1][1])
+
+
+def _phrase(row: dict | None, facts: dict) -> str:
+    """``"07 (energy 8, -9 dB, sung 75 %)"``: the song's energy mark where one is noted, the phrase's level and voice."""
+    said = [f"energy {row['notes']['energy']}"] if row and (row.get("notes") or {}).get("energy") else []
+    said += [f"{facts['loud_db']:g} dB"] if facts.get("loud_db") is not None else []
+    said += [f"sung {facts['sung']:.0%}"] if facts.get("sung") is not None else []
+    return f"{row['no'] if row else '?'} ({', '.join(said) or 'not measured'})"
+
+
+def _language(a: dict, b: dict | None) -> str:
+    one, two = ((r or {}).get("notes", {}).get("language") for r in (a, b))
+    if not one or not two:
+        return ""
+    return f" | same language ({one})" if one == two else f" | languages differ ({one}, {two})"
 
 
 def text(listed: list[dict], now: tuple[dict, str | None, float] | None = None) -> str:
     head = "ALL SONGS (number | BPM | key, ~ = weak estimate | length | bars | level of loud passages | bars with drums | grid"
     out = [head + (f" | goes with song {now[0]['no']}, which plays at the end of your mix)" if now else ")")]
     for r in listed:
-        key = f"{r['key'] or ''} {r['camelot']}{'~' if r['key_weak'] else ''}".strip() if r["camelot"] else "key not known"
+        key = f"{r['key'] or ''} {r['camelot']}{'~' if r['key_weak'] else ''}".strip() if r["camelot"] else r["key"] or "key not known"
         line = [r["no"] + (f" {r['title']}" if r["title"] else ""), f"{r['bpm']:g} BPM", key,
                 f"{int(r['seconds'] // 60)}:{int(r['seconds'] % 60):02d}", f"{r['bars']} bars", f"{r['lufs']:g} LUFS",
                 "drums not known" if r["drums"] is None else
@@ -130,16 +158,28 @@ def text(listed: list[dict], now: tuple[dict, str | None, float] | None = None) 
             found = r["points"][side]
             missing = "no point to come in" if side == "in" else "no point to go out"
             line.append(f"{head_} {', '.join(map(str, found))}" if found else f"{missing}: {r['points']['why'][side]}")
+        noted, seen = r.get("notes") or {}, r.get("played")
+        line += heard.facts(noted, r.get("heard") or {})
+        line += [f"rating {noted['rating']}"] if "rating" in noted else []
+        line += [f"labels {', '.join(noted['labels'])}"] if noted.get("labels") else []
+        line += [f"note: {noted['comment']}"] if noted.get("comment") else []
+        line += [f"in {seen['mixes']} mixes, last {seen['last']}"] if seen else []
+        line += [f"has worked with {', '.join(r['works_with'])}"] if r.get("works_with") else []
         out.append("  " + " | ".join(line))
+        out += [f"      his {said}" for said in notes.saved_text(noted)]
     if any(r["over"] for r in listed):
-        out += ["", "VOICE OVER ANOTHER SONG'S MUSIC, best first (0 to 1 from the held notes of the voice against the other's "
-                "chords, not a promise; rehearse before you use one). \"A from bar 17 over B from bar 9\": play A's voice alone "
-                "from its bar 17 with B's drums, bass and melody from its bar 9, put \"key\" on A and set the mix to A's tempo:"]
+        out += ["", "VOICE OVER ANOTHER SONG'S MUSIC. \"Key will not fight\" is all the check says: the voice's held notes do not "
+                "clash with the other's chords. It does not say the pair is good; weigh the facts and rehearse. Smallest change "
+                "to the songs first; every voice phrase starts a line on a phrase. \"A from bar 17 over B from bar 9\": play A's "
+                "voice alone from its bar 17 with B's drums, bass and melody from its bar 9, put \"key\" on A and set the mix "
+                "to A's tempo:"]
+        by_no = {r["no"]: r for r in listed}
         for r in listed:
             for m in r["over"]:
-                out.append(f"  {r['no']} from bar {m['bar']} over {m['over']} from bar {m['on']}, {m['bars']} bars, "
-                           f"key {m['key']:+d} on {r['no']}, tempo of {m['over']} {m['tempo']:+.1f} %, "
-                           f"notes clashing {m['clash']:.0%}, score {m['score']:.2f}")
+                out.append(f"  {r['no']} from bar {m['bar']} over {m['over']} from bar {m['on']}, {m['bars']} bars: key will not "
+                           f"fight | tempo of {m['over']} {m['tempo']:+.1f} % | key {m['key']:+d} on {r['no']} | notes clashing "
+                           f"{m['clash']:.0%} | {_phrase(r, m['voice'])} voice, {_phrase(by_no.get(m['over']), m['music'])} under it"
+                           + _language(r, by_no.get(m["over"])))
     unrated = [f"  {r['no']}: {r['not_rated']}" for r in listed if r["not_rated"]]
     if unrated:
         out += ["", "NO VOICE PAIR:", *unrated]
@@ -152,7 +192,9 @@ def main(argv=None) -> None:
 
     ap = argparse.ArgumentParser(prog="djai.lean.booth.library")
     ap.add_argument("songs")
-    sys.stdout.write(text(rows(ap.parse_args(argv).songs)) + "\n")
+    songs = ap.parse_args(argv).songs
+    bad = "".join(f"BROKEN, not listed: {k}: {v}\n" for k, v in shelf.broken(songs).items())
+    sys.stdout.write(text(rows(songs)) + "\n" + bad)
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-"""Mega53 (BS-Roformer, 53 heads): one shared trunk, and only the four mask heads the parts need.
+"""Mega53 (BS-Roformer, 53 heads): one shared trunk, and only the mask heads the recipe reads (any number of them).
 
 Weights are fetched by pinned URL and SHA-256 (``stems_local``), never committed. torch is imported only on load."""
 from __future__ import annotations
@@ -6,18 +6,19 @@ from __future__ import annotations
 import numpy as np
 
 from .. import stems_local as L
+from .recipes import DEFAULT, RECIPES
 
 NAME = "mega"
-HEADS = ("drums", "percussion", "bass", "vocal")      # the config's names
 OVERLAP = 2.0                                         # the config's num_overlap
 
 
 class Separator:
     """Loaded once; ``heads(mix)`` -> {head name: (n, 2) float32} for a (n, 2) float32 song or window at 44.1 kHz."""
 
-    def __init__(self, settings: dict | None = None, names: tuple = HEADS, loader=None):
+    def __init__(self, settings: dict | None = None, names: tuple | None = None, loader=None, recipe: str = DEFAULT):
         self.cfg = {**L.SETTINGS, **(settings or {})}
-        self.names = tuple(names)
+        self.recipe = RECIPES[recipe]
+        self.names = tuple(names or self.recipe.heads)
         self.model = (loader or L.load_model)(NAME, self.cfg, heads=self.names)
         self.device = getattr(self.model, "device", "test")
 

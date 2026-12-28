@@ -22,7 +22,7 @@ from ..daw.devices import Compressor, Device, Gain
 from ..daw.render import RenderResult, render as daw_render
 from ..daw.timeline import TempoMap
 from ..scratch import read_groove
-from . import fx_registry, score as sc
+from . import crossfader, fx_registry, score as sc
 from .colour import Colour
 from .song import BEATS, PARTS, DeckSong
 
@@ -475,18 +475,27 @@ class Ducking(Device):
 def _duck_gain(score: dict, songs: dict, play: dict, first: float, last: float, rate: int, cache: Path | None) -> np.ndarray:
     """The gain of ``play`` under the kick or voice of the play it ducks for, over the rendered bars."""
     spec = play["duck"]
-    other = next(q for q in score["plays"] if q["id"] == spec["under"])
-    other = {k: v for k, v in other.items() if k != "duck"}
-    word = "drums" if spec["of"] == "kick" else "voice"
-    muted = {n: [[other["at"], -60]] for n in PARTS if n != word}
-    alone = {**score, "plays": [{**other, "moves": {**(other.get("moves") or {}), **muted}}], "effects": [], "scratches": [],
-             "shots": [], "master": {}}
-    key = render(alone, songs, first, last, cache=cache, only={other["id"]}, limit=False).audio.mean(axis=1)
+    other = next((q for q in score["plays"] if q["id"] == spec["under"]), None)
+    if other:
+        other = {k: v for k, v in other.items() if k != "duck"}
+        word = "drums" if spec["of"] == "kick" else "voice"
+        muted = {n: [[other["at"], -60]] for n in PARTS if n != word}
+        alone = {**score, "plays": [{**other, "moves": {**(other.get("moves") or {}), **muted}}], "effects": [],
+                 "scratches": [], "shots": [], "master": {}}
+        key = render(alone, songs, first, last, cache=cache, only={other["id"]}, limit=False).audio.mean(axis=1)
+    else:                                             # a scratch or a shot, played by itself
+        listed, item = sc.thrown(score, spec["under"])
+        solo = {**score, "plays": [], "effects": [], "scratches": [], "shots": [], "master": {}, listed: [item]}
+        places = item["at"] if listed == "shots" else [item["at"]]
+        begin = max(int(min(first, *(float(at) for at in places))), 1)    # it may start before the bars asked for
+        done = render(solo, songs, begin, last, cache=cache, limit=False)
+        tempo = sc.tempo_map(score, rate)
+        key = done.audio.mean(axis=1)[sc.frame(tempo, first) - sc.frame(tempo, begin):]
     hop = int(0.002 * rate)
     level = np.sqrt(np.add.reduceat(np.square(key, dtype=np.float64), np.arange(0, len(key), hop)) / hop)
     if np.abs(key).max(initial=0.0) < 1e-3:              # nothing to duck under
         return np.ones(len(key), np.float32)
-    if spec["of"] == "kick":
+    if spec.get("of") == "kick":
         from .check import _kicks
 
         hit = np.zeros(len(level), bool)
@@ -507,6 +516,7 @@ def render(score: dict, songs: dict[str, DeckSong], first: float = 1, last: floa
            only: set[str] | None = None, limit: bool = True) -> Rendered:
     """Mix bars ``first`` up to ``last`` (not included; None: the end). ``only``: ids of the plays to sound, for measuring."""
     rate = next(iter(songs.values())).rate
+    score = crossfader.expand(score)
     refused, _ = sc.check(score, songs, rate)
     if refused:
         raise ValueError("; ".join(refused))

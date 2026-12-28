@@ -8,7 +8,7 @@
         "id": "a1", "song": "02",
         "from": 17, "at": 1, "bars": 16,          # song bar 17 starts on mix bar 1 and plays for 16 mix bars
         "loop": 4,                                # optional: repeat the first 4 mix bars of it (0.25 = one beat)
-        "key": -1,                                # optional: semitones, -3 to 3 (drums keep their pitch)
+        "key": -1,                                # optional: semitones, -3 to 3, fractions too: 0.5 is a quarter tone (drums keep their pitch)
         "time": 1,                                # optional: mix bars per song bar: 1, 2 (song in half time) or 0.5
         "reverse": false,
         "echo_beats": 0.75,                       # optional: spacing of its echo, 0.0625 to 4 beats
@@ -94,7 +94,9 @@ faster or slower to get there (its pitch with it), at most 0.5 % off the plan (5
 0 after the join. A reversed play takes none.
 
 ``duck``: the play, or one part of it (``"part"``), goes down by ``depth_db`` (1 to 30) whenever ``under`` (another play's
-id) kicks (``"of": "kick"``) or sings (``"of": "voice"``), and comes back over ``release_ms`` (20 to 2000).
+id) kicks (``"of": "kick"``) or sings (``"of": "voice"``), and comes back over ``release_ms`` (20 to 2000). ``under`` may
+also name a scratch or a shot, counted as written from 1 ("scratch 1", "shot 2"), with no ``of``: the music then makes room
+for as long as that sounds.
 
 ``fx``: a chain of up to 8 effects from the EFFECTS list, each ``{"kind", "at", "beats", settings}``, in the order written,
 after the colour effects. It goes on a play (``"part"``: that part alone), a shot, a scratch or ``master``; a setting marked
@@ -119,8 +121,11 @@ song is where it would have been without the roll. ``gate``: for ``beats`` (up t
 ``open`` (0.1 to 0.9) of every ``every`` beats (0.125 to 2) and is shut for the rest. Both lie inside the play; a reversed
 play takes no roll.
 
-``meant``: what a rehearsal would call wrong and he wants all the same: ``what`` is voices, key, kicks or basses, ``why``
-says why, ``from`` and ``to`` the mix bars (the whole mix when left out). It is then named as meant, not as wrong.
+``meant``: what a rehearsal would call wrong and he wants all the same: ``what`` is voices, key, kicks, basses or juggle,
+``why`` says why, ``from`` and ``to`` the mix bars (the whole mix when left out). It is then named as meant, not as wrong.
+``juggle``: two copies of a break (or a play cut against itself) sit off their place in the bar on purpose; ``from`` and
+``to`` are needed, only the check of the drums' place in the bar is left out, and only there; declare kicks or basses too
+if those are meant.
 
 ``shots``: a piece cut out of a song (``from`` a song bar, ``beats`` long, 0.125 to 16) and hit on each mix bar in ``at``,
 over whatever plays: a kick, a stab, a word, a whole phrase. It runs at the song's own speed and pitch, needs no play of that
@@ -164,8 +169,9 @@ MAX_COLOURS, COLOUR_BEATS, EVERY_BEATS = 8, 64.0, (0.25, 32.0)
 CHOPS = {"roll": {"at", "beats", "slice"}, "gate": {"at", "beats", "every", "open"}}
 CHOP_LIMITS = {"slice": (0.125, 2.0), "every": (0.125, 2.0), "open": (0.1, 0.9)}
 CHOP_BEATS = {"roll": 16.0, "gate": 64.0}
-MEANT = ("voices", "key", "kicks", "basses")
+MEANT = ("voices", "key", "kicks", "basses", "juggle")
 SAMPLE_PARTS = (*PARTS, "mix")        # a scratch or a shot may also take the whole song
+TOP = {"bars", "tempo", "plays", "scratches", "effects", "shots", "master", "meant", "stops"}
 MAX_NUDGE_MS = 100.0
 RIDE_MS_PER_S, RIDE_MAX_MS = 5.0, 100.0        # 0.5 % off the planned tempo at most (set before the first run)
 DUCK_KEYS, DUCK_OF = {"under", "of", "depth_db", "release_ms", "part"}, ("kick", "voice")
@@ -230,6 +236,8 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
     except (KeyError, TypeError, ValueError, AssertionError):
         return ["the score needs bars, and tempo as [[bar, BPM], ...] in order, 50 to 200 BPM"], []
     tempo, seen = tempo_map(score, rate), set()
+    if extra := set(score) - TOP:
+        bad.append(f"unknown {sorted(extra)} in the score; its fields are {', '.join(sorted(TOP))}")
     for k, p in enumerate(score.get("plays", [])):
         name = f"play {p.get('id', k + 1)}"
         try:
@@ -268,7 +276,7 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
                     bad.append(f"{name}: {field} is from {low:g} to {high:g}")
             if not -MAX_NUDGE_MS <= float(p.get("nudge_ms", 0)) <= MAX_NUDGE_MS:
                 bad.append(f"{name}: nudge_ms is from {-MAX_NUDGE_MS:g} to {MAX_NUDGE_MS:g}")
-            bad += [f"{name}: {m}" for m in (*_duck(p, score.get("plays", [])), *_stretcher(p), *_ride(p, at, n, tempo))]
+            bad += [f"{name}: {m}" for m in (*_duck(p, score), *_stretcher(p), *_ride(p, at, n, tempo))]
             if not -TRIM_DB <= float(p.get("trim_db", 0)) <= TRIM_DB:
                 bad.append(f"{name}: trim_db is from {-TRIM_DB:g} to {TRIM_DB:g}")
             if "eq_hz" in p and not (len(p["eq_hz"]) == 2
@@ -308,6 +316,8 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
     for s in score.get("scratches", []):
         if s.get("song") not in songs or s.get("part") not in SAMPLE_PARTS or not {"at", "cue_bar", "spec"} <= set(s):
             bad.append(f"scratch at {s.get('at')}: needs at, song, part ({', '.join(SAMPLE_PARTS)}), cue_bar and spec")
+        elif why := _spec(s, pts, rate):
+            bad.append(f"scratch at {s['at']}: {why}")
     bad += [f"master: {m}" for m in _master(score.get("master", {}), bars)]
     for k, s in enumerate(score.get("shots", [])):
         bad += [f"shot {k + 1}: {m}" for m in _shot(s, songs, bars)]
@@ -325,8 +335,8 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
         bad += [f"scratch {k + 1}: {m}" for m in fx_registry.check(s.get("fx", []), 1, bars + 1)]
     for m in score.get("meant", []):
         if (not isinstance(m, dict) or set(m) - {"what", "from", "to", "why"} or m.get("what") not in MEANT
-                or not str(m.get("why", "")).strip()):
-            bad.append(f"meant: {{\"what\": {' or '.join(MEANT)}, \"why\"}}, and may take from and to")
+                or not str(m.get("why", "")).strip() or (m["what"] == "juggle" and not {"from", "to"} <= set(m))):
+            bad.append(f"meant: {{\"what\": {' or '.join(MEANT)}, \"why\"}}, and may take from and to (juggle needs both)")
     for stop in score.get("stops", []):
         try:
             a, b = (float(v) for v in stop)
@@ -336,6 +346,29 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
         if not ok:
             bad.append(f"stop {stop}: [from bar, to bar] inside the mix, at most {MAX_STOP:g} bars")
     return bad, say
+
+
+def _spec(scratch: dict, pts: list, rate: int) -> str | None:
+    """Why the turntable would not play this spec, read without the audio; None when it would try."""
+    from . import turntable      # deferred: only a score with scratches needs it
+
+    spec = scratch["spec"]
+    try:
+        if not isinstance(spec, dict):
+            return "spec must be an object"
+        bpm = _line([(float(b), float(v)) for b, v in pts], float(scratch["at"]))
+        beats = float(spec.get("beats"))
+        if not 0 < beats <= turntable.MAX_BEATS:
+            return f"beats must be over 0 and at most {turntable.MAX_BEATS}"
+        if "pattern" in spec:
+            turntable._pattern(spec, bpm, rate, [])
+        else:
+            turntable._read(spec, 60.0 / bpm)
+    except turntable.Refused as exc:
+        return str(exc)
+    except (TypeError, ValueError):
+        return "spec: beats and at must be numbers"
+    return None
 
 
 def _ride(play: dict, at: float, n: float, tempo) -> list[str]:
@@ -365,15 +398,30 @@ def _stretcher(item: dict) -> list[str]:
     return [SIGNALSMITH_MISSING] if choice == "signalsmith" and not has_signalsmith() else []
 
 
-def _duck(play: dict, plays: list) -> list[str]:
+def thrown(score: dict, name) -> tuple[str, dict] | None:
+    """``("scratches" or "shots", it)`` for the name "scratch 2" or "shot 1", counted as written from 1; else None."""
+    kind, _, number = str(name).partition(" ")
+    listed = {"scratch": "scratches", "shot": "shots"}.get(kind)
+    if not listed or not number.isdigit() or not 1 <= int(number) <= len(score.get(listed, [])):
+        return None
+    return listed, score[listed][int(number) - 1]
+
+
+def _duck(play: dict, score: dict) -> list[str]:
     if "duck" not in play:
         return []
     d = play["duck"]
-    if not isinstance(d, dict) or set(d) - DUCK_KEYS or not {"under", "of", "depth_db"} <= set(d):
-        return ['duck is {"under": play id, "of": "kick" or "voice", "depth_db", and may take "release_ms" and "part"}']
-    if d["under"] == play.get("id") or d["under"] not in {q.get("id") for q in plays if isinstance(q, dict)}:
-        return ["duck: under is the id of another play"]
-    if d["of"] not in DUCK_OF:
+    said = ('duck is {"under": play id, "of": "kick" or "voice", "depth_db"} or {"under": "scratch 1" or "shot 1", "depth_db"}, '
+            'and may take "release_ms" and "part"')
+    if not isinstance(d, dict) or set(d) - DUCK_KEYS or not {"under", "depth_db"} <= set(d):
+        return [said]
+    others = {q.get("id") for q in score.get("plays", []) if isinstance(q, dict)} - {play.get("id")}
+    if d["under"] not in others:
+        if not thrown(score, d["under"]):
+            return ["duck: under is the id of another play, or a scratch or a shot of this score, as \"shot 1\""]
+        if d.get("of", "sound") != "sound":
+            return ["duck: under a scratch or a shot, leave \"of\" out: it goes down while that sounds"]
+    elif d.get("of") not in DUCK_OF:
         return [f"duck: of is one of {', '.join(DUCK_OF)}"]
     if not 1 <= float(d["depth_db"]) <= 30:
         return ["duck: depth_db is from 1 to 30"]
