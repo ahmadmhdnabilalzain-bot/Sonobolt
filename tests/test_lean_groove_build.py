@@ -20,6 +20,9 @@ BPM = 120.0
 class Stubs:
     """The stage modules. ``failing(label)`` says which checks fail; ``ears`` are the verdicts in order."""
 
+    def sung_between(self, song, a, b):
+        return False                      # nothing sung before the entry: the lyric check does not apply
+
     def __init__(self):
         self.failing = lambda shape, window: []
         self.ears = [{"status": "heard_ok", "findings": []}]
@@ -170,7 +173,7 @@ def stubs(monkeypatch):
     s = Stubs()
     names = {
         "one_tempo": ("remake",),
-        "groove_loop": ("build", "render_loop", "choose_entry", "render_like", "beat_under"),
+        "groove_loop": ("build", "render_loop", "choose_entry", "render_like", "beat_under", "sung_between"),
         "beat_layer": ("needs", "reinforce", "make_beat"),
         "groove_finish": ("finish",),
         "file_check": ("check",),
@@ -502,7 +505,7 @@ def test_grid_errors_do_not_fail_the_song(stubs, song, tmp_path):
 
     sys.modules["djai.lean.grid_view"].picture = boom
     rep = _run(song, tmp_path)
-    assert rep["status"] == "ok" and rep["grid_picture"] is None and "no grid picture" in rep["warnings"][-1]
+    assert rep["status"] == "ok" and rep["grid_picture"] is None and any("no grid picture" in w for w in rep["warnings"])
     sys.modules["djai.lean.grid_view"].measure = boom
     rep = _run(song, tmp_path)
     assert rep["status"] == "ok_with_issues" and "grid measurement failed" in rep["reason"]

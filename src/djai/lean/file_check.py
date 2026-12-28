@@ -1566,7 +1566,8 @@ def summary(checks: list[Check]) -> dict:
             "warnings": [c.why for c in checks if c.why.startswith("Warning:")],
             "not_judged": [c.name for c in unjudged],
             "why": [c.why for c in failed + unjudged],
-            "notes": [c.why for c in checks if c.advisory and not (c.judged and c.passed)],
+            "notes": [c.why for c in checks if (c.advisory and not (c.judged and c.passed))
+                      or (not c.judged and c.name in WARNING_ONLY)],
             "checks": {c.name: {"passed": bool(c.passed), "judged": bool(c.judged),
                                 "value": None if c.value is None else round(float(c.value), 3),
                                 "limit": None if c.limit is None else float(c.limit),
