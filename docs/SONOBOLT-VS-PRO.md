@@ -21,7 +21,7 @@ Delay, reverb and filter families are in (`booth/fx_*.py`, through the booth's o
 then the rest from the top. New effects go in new modules (one file a family); each needs a small hook in `booth/engine.py`
 and `booth/score.py`, which the booth session owns (also `rehearse`, shots, nudge, ducking): agree before touching them.
 
-Every row below has one fate: **build** or **still short** (13, ours), **other session** (20, linked, not done twice), or **leave out** (14, proposed; the owner decides). In the order a DJ meets them in a set, the most used first in each.
+Every row below has one fate: **build** or **still short** (12, ours), **other session** (21, linked, not done twice), or **leave out** (14, proposed; the owner decides). In the order a DJ meets them in a set, the most used first in each.
 
 ### 1. Before the set: getting songs ready (15)
 
@@ -63,7 +63,7 @@ Every row below has one fate: **build** or **still short** (13, ours), **other s
 | Try a transition privately before it goes out (sandbox / preview mix) | worse | high | other session: booth session: rehearse; hearing it needs the audio model the owner has not allowed |
 | Each deck at its own tempo (sync off, free tempo) | missing | medium | other session: booth session (engine) |
 | Key lock on drums | worse | medium | other session: booth session (engine) |
-| Pitch bend / nudge (temporary push, CD-mode jog) | worse | medium | still short: the booth session's "ride" bends the pitch as written; an offer until the owner has heard it |
+| Pitch bend / nudge (temporary push, CD-mode jog) | worse | medium | other session: the booth session's "ride" bends the pitch as written; an offer until the owner has heard it |
 | mixer: microphone input, mic EQ and feedback reducer | missing | medium | leave out: there is no microphone |
 | Automatic mix of a playlist, unattended | worse | medium | leave out: the agent is the automatic mix; a second rule-made mixer would be worse than it |
 | WIDE tempo range (to stop, to double speed) | worse | low | leave out: past the present limit the stretch sounds broken |
