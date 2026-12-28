@@ -437,12 +437,12 @@ def test_digest_prints_the_summaries_and_the_log_tail_within_its_limit(tmp_path,
     (src / "listen").mkdir(parents=True)
     (src / "steps.jsonl").write_text('{"step": "gate0", "exit": 1, "s": 3}\n')
     (src / "status.json").write_text('{"mode": "smoke", "exit": 1, "required_failed": "gate0", "degraded": "fetch_eval"}')
-    (src / "entry.log").write_text("\n".join(f"line {i}" for i in range(100)))
+    (src / "entry.log").write_text("\n".join(f"[{i} s] step s{i}" for i in range(100)))
     (src / "vocals.flac").write_bytes(b"fLaC")
     (src / "other.json").write_text("{}")
     d = R.digest(src)
     assert d.index("----- status.json") < d.index("----- steps.jsonl") < d.index("----- entry.log")
-    assert "required_failed" in d and "line 99" in d and "line 59" not in d and "vocals" not in d and "other.json" not in d
+    assert "required_failed" in d and "step s99" in d and "step s59" not in d and "vocals" not in d and "other.json" not in d
     monkeypatch.setattr(R, "DIGEST_MAX_BYTES", 120)
     assert "not printed (digest limit)" in R.digest(src)
     assert R.digest(tmp_path / "none") == "(no outputs)\n"
@@ -1434,3 +1434,39 @@ def test_resplit_job_names_the_same_30_songs_in_both_places_and_rehearses_one():
     assert j["inputs"]["patterns"] == ["intro-inputs.json"] + [f"{n:02d}-*" for n in songs]
     body = pod.split("resplit() {", 1)[1].split("\n}\n", 1)[0]
     assert "--index intro-inputs.json" in body and "songs=${songs%%,*}" in body
+
+
+TITLE = "Zebra Lantern"                     # a made-up song title: it must reach neither the log nor the artifact
+
+
+def test_a_title_in_any_place_stays_private(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    src = tmp_path / "pod"
+    rows = {"order": 7, "title": TITLE, "artist": TITLE, "file": f"{TITLE}.mp3", "source": TITLE, "dir": f"07-{TITLE}",
+            "song": TITLE, "mode": TITLE, "device": TITLE, "error": f"ValueError: {TITLE}", TITLE: 3.2, "seconds": 9.5,
+            "note": TITLE, "failed": [f"{TITLE}.wav: sha256 differs", {"order": 8, "error": TITLE}], "done": [TITLE, 7]}
+    files = {"batch.json": json.dumps({"per_song": [rows], TITLE: rows}), "status.json": json.dumps(rows),
+             "steps.jsonl": json.dumps(rows) + "\n", "entry.log": f"[1 s] step batch\n{TITLE} failed\n[2 s] step {TITLE}\n",
+             "batch.log": f"07-{TITLE}: zip exists\n", f"{TITLE}.json": "{}", f"07-{TITLE}/notes.txt": TITLE,
+             "gate0_summary.json": f"not json {TITLE}", "exit_code": TITLE, f"x/{TITLE}.csv": TITLE,
+             f"batch/07-{TITLE}.zip": "z", f"{TITLE}.flac": "a", f"w/{TITLE}.ckpt": "w"}
+    for rel, body in files.items():
+        (src / rel).parent.mkdir(parents=True, exist_ok=True)
+        (src / rel).write_text(body)
+    job = {**JOB, "name": "smoke", "listen_globs": ["*.zip"], "weights_globs": ["*.ckpt"]}
+    print(R.digest(src))
+    rec = R.deliver(R.sort_outputs(src, job), job, "1", R.OUT / "smoke", upload=False)
+    print(json.dumps(rec))
+    shown = capsys.readouterr().out + "".join(
+        str(p.relative_to(R.OUT)) + (p.read_text() if p.is_file() else "") for p in R.OUT.rglob("*"))
+    for piece in (TITLE, "Zebra", "Lantern"):
+        assert piece.lower() not in shown.lower(), piece
+    assert '"order": 7' in shown and '"seconds": 9.5' in shown and "ValueError" in shown and "07.zip" in shown
+    assert TITLE in (R.PRIVATE / "smoke" / "batch.json").read_text()          # the private copy is complete
+
+
+def test_the_splitter_bench_report_survives_the_public_rule():
+    report = {"device": "cuda", "usd_per_hr_upper_bound": 0.8, "failed": [], "songs": [
+        {"song": "intro-36", "song_s": 200.0, "whole": {"seconds": 9.0, "sum_error_db": -120.0}, "peak_card_gb": 6.1,
+         "windows_25s": [{"seconds": 2.0, "gain_db": 0.0}], "windows_seconds": 4.0, "cost_usd_whole": 0.002}]}
+    assert R.PUB.data(report) == report

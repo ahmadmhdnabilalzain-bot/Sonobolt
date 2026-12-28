@@ -41,6 +41,9 @@ HERE = Path(__file__).resolve().parent
 _spec = importlib.util.spec_from_file_location("gpu_test_driver", HERE.parent / "qa/gpu_test/driver.py")
 D = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(D)
+_pspec = importlib.util.spec_from_file_location("runpod_public", HERE / "public.py")
+PUB = importlib.util.module_from_spec(_pspec)
+_pspec.loader.exec_module(PUB)
 
 POD_PREFIX = "sonobolt-run-"          # cleanup touches only pods whose name starts with this
 HARD_MAX_PER_RUN = 6.00               # the owner's per-run cap; budget.json cannot raise it
@@ -53,7 +56,8 @@ DISK_USD_PER_GB_MONTH = 0.10          # RunPod container disk while running (ste
 TEXT_EXT = {".json", ".jsonl", ".txt", ".log", ".csv", ".tsv", ".md", ".yaml", ".yml"}
 TEXT_MAX_BYTES, ARTIFACT_MAX_BYTES = 5 << 20, 50 << 20
 ASSET_MAX_BYTES = 2 << 30             # GitHub's per-asset limit
-OUT = Path("runpod-out")
+OUT = Path("runpod-out")                  # PUBLIC: printed and uploaded as the workflow artifact (public.py)
+PRIVATE = Path("runpod-private")          # the full text outputs, for the private draft release only
 NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,40}")
 RELEASE = re.compile(r"djai-private-[a-z0-9-]{1,80}")
 VERSION = re.compile(r"[a-z0-9][a-z0-9-]{0,19}")
@@ -437,7 +441,7 @@ def download_release_assets(tag: str, patterns: list[str], dest: Path, run=None)
         with open(dest / a["name"], "wb") as f:
             r = run(["gh", "api", "-H", "Accept: application/octet-stream", f"repos/{REPO}/releases/assets/{a['id']}"], stdout=f)
         if r.returncode != 0:
-            raise Refused(f"could not download {a['name']} from the release {tag}")
+            raise Refused(f"could not download {PUB.name(a['name'])} from the release {tag}")
         got.append(a["name"])
     return got
 
@@ -573,7 +577,7 @@ def drive(box, workdir: Path, limit_s: float, gone=lambda: False) -> tuple[str, 
         elif time.time() - last > 300:
             last = time.time()
             tail = ssh_out(box, "tail -n 3 /root/in/out/entry.log").strip()
-            print(f"{round(time.time() - start)} s:", tail[-400:] or "(no log yet)", flush=True)
+            print(f"{round(time.time() - start)} s:", PUB.log(tail)[-400:] or "(no log yet)", flush=True)
     fetched = fetch_out(box, got)
     box.ssh("touch /root/in/fetched")
     print("===== outputs digest\n" + digest(got) + "===== end of digest", flush=True)
@@ -618,9 +622,11 @@ def digest(src: Path) -> str:
             continue
         if f == log:
             text = "\n".join(text.splitlines()[-40:])
-        block = f"----- {f.relative_to(src).as_posix()}\n{text.rstrip()}\n"
+        rel = PUB.name(f.relative_to(src).as_posix())
+        text = PUB.text(f.name, text)
+        block = f"----- {rel}\n{text.rstrip()}\n"
         if used + len(block) > DIGEST_MAX_BYTES:
-            parts.append(f"----- {f.relative_to(src).as_posix()}: not printed (digest limit)\n")
+            parts.append(f"----- {rel}: not printed (digest limit)\n")
             continue
         parts.append(block)
         used += len(block)
@@ -640,12 +646,15 @@ def release_is_draft(tag: str, create: bool) -> bool:
 
 def deliver(sorted_out: dict, job: dict, run_id: str, dest: Path, upload: bool) -> dict:
     """Text files into the artifact folder; weights to the draft release when `upload`; a record of everything."""
-    rec = {"text": [], "weights": [], "listen": [], "dropped": [[rel, size] for _, rel, size in sorted_out["dropped"]]}
+    rec = {"text": [], "weights": [], "listen": [], "dropped": [[PUB.name(rel), size] for _, rel, size in sorted_out["dropped"]]}
     dest.mkdir(parents=True, exist_ok=True)
     for f, rel, size in sorted_out["text"]:
-        (dest / rel).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(f, dest / rel)
-        rec["text"].append([rel, size])
+        shown = PUB.name(rel)
+        (dest / shown).parent.mkdir(parents=True, exist_ok=True)
+        (dest / shown).write_text(PUB.text(f.name, f.read_text(encoding="utf-8", errors="replace")), encoding="utf-8")
+        (PRIVATE / dest.name / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(f, PRIVATE / dest.name / rel)
+        rec["text"].append([shown, size])
     tag = job.get("weights_release")
     ok_release = bool(upload and tag and sorted_out["weights"]) and release_is_draft(tag, create=True)
     for f, rel, size in sorted_out["weights"]:
@@ -658,7 +667,7 @@ def deliver(sorted_out: dict, job: dict, run_id: str, dest: Path, upload: bool) 
             f.rename(staged)
             r = subprocess.run(["gh", "release", "upload", tag, str(staged), "--clobber", "-R", REPO], capture_output=True)
             state = f"in draft release {tag}" if r.returncode == 0 else f"upload failed (exit {r.returncode})"
-        rec["weights"].append([rel, size, asset, state])
+        rec["weights"].append([PUB.name(rel), size, PUB.name(rel), state])
     ltag = listen_tag(job)
     ok_listen = bool(upload and ltag and sorted_out["listen"]) and release_is_draft(ltag, create=True)
     for f, rel, size in sorted_out["listen"]:
@@ -669,7 +678,7 @@ def deliver(sorted_out: dict, job: dict, run_id: str, dest: Path, upload: bool) 
             f.rename(staged)
             r = subprocess.run(["gh", "release", "upload", ltag, str(staged), "--clobber", "-R", REPO], capture_output=True)
             state = f"in draft release {ltag}" if r.returncode == 0 else f"upload failed (exit {r.returncode})"
-        rec["listen"].append([rel, size, asset, state])
+        rec["listen"].append([PUB.name(rel), size, PUB.name(rel), state])
     return rec
 
 
@@ -940,7 +949,12 @@ def mirror(run=subprocess.run) -> int:
     if not NAME.fullmatch(os.environ.get("JOB", "job")):
         name = f"runpod-job-{os.environ.get('GITHUB_RUN_ID', 'local')}"
     z = Path(tempfile.mkdtemp()) / name
-    archive = shutil.make_archive(str(z), "zip", OUT)
+    source = OUT
+    if PRIVATE.exists():                                     # the records of OUT, and the full texts over the public ones
+        source = Path(tempfile.mkdtemp()) / "out"
+        shutil.copytree(OUT, source)
+        shutil.copytree(PRIVATE, source, dirs_exist_ok=True)
+    archive = shutil.make_archive(str(z), "zip", source)
     if not release_is_draft(OUT_RELEASE, create=True):
         print(f"mirror: {OUT_RELEASE} is not a draft release and could not be made one; not copied")
         return 0
