@@ -16,25 +16,31 @@ from ..booth import notes, sections as section_file, shelf
 from ..booth import score as booth_score
 from ..booth import song as deck_song
 from ..booth import turntable
-from ..booth.song import BEATS, PARTS, DeckSong
+from ..booth.song import BEATS, CONTROLS, DeckSong
 
 PEAKS_PER_S = 100
 CURVE_HZ = 200              # the record's place and the fader during a scratch
 ZOOM_HZ = 1000              # the close view of the scratched sound
 LEVEL_HZ = 20               # the finished mix's peaks, for the master meter
 ROW_PEAKS = 160             # the small overview of every song of the list
+READ_S = 20                 # a control is made from two files, this many seconds at a time
 WEB = Path(__file__).with_name("web")
 FONTS = ("host-grotesk.woff2", "martian-mono.woff2", "OFL-HostGrotesk.txt", "OFL-MartianMono.txt")
 
 
 def _used(score: dict) -> set[str]:
-    return {x["song"] for key in ("plays", "scratches", "shots") for x in score.get(key, [])}
+    return {x["song"] for key in ("plays", "scratches", "shots") for x in score.get(key, []) if "song" in x}
 
 
 def peaks(song: DeckSong, part: str) -> list[int]:
-    """Largest sample of every 10 ms of one part, 0 to 255 (255 = full scale). Read in the file's own numbers: a copy as
-    floats of every part of every song was most of the time an export took."""
-    x, hop = song.audio[part], song.rate // PEAKS_PER_S
+    """Largest sample of every 10 ms of one file or control, 0 to 255 (255 = full scale). A file is read in its own
+    numbers (a copy as floats of every part of every song was most of the time an export took); a control (voice, music,
+    beat) is made from two files, a stretch at a time."""
+    hop = song.rate // PEAKS_PER_S
+    if part in CONTROLS:
+        frames, step = len(song.audio["mix"]), READ_S * PEAKS_PER_S * hop
+        return [v for a in range(0, frames, step) for v in _peaks(song.read(part, a, min(a + step, frames)), hop)]
+    x = song.audio[part]
     whole = len(x) - len(x) % hop
     blocks = x[:whole].reshape(whole // hop, -1)
     top = np.maximum(blocks.max(axis=1).astype(np.float32), -blocks.min(axis=1).astype(np.float32)) * song.scale
@@ -102,13 +108,12 @@ def _scratches(score: dict, receipt: dict, songs: dict[str, DeckSong], tempo) ->
         position, gain = c.position[c.pre::step], c.gain[c.pre::step]
         cue = song.at(float(asked["cue_bar"])) / song.rate
         low, high = min(0.0, float(position.min())) - 0.1, float(position.max()) + 0.25
-        stem = "mix" if asked["part"] == "mix" else PARTS[asked["part"]]
         a, b = int((cue + low) * song.rate), int((cue + high) * song.rate)
         common = {"start": start, "end": start + beats * beat, "song": asked["song"], "part": asked["part"], "cue": cue,
                   "name": did.get("pattern") or "written moves",
                   "record": np.rint(position * 1000).astype(int).tolist(),       # ms of source from the cue
                   "fader": (gain > 0.5 * min((o[2] for o in did.get("fader", []) if len(o) > 2), default=1.0)).astype(int).tolist(),   # open, part open too
-                  "zoom": {"from": low, "peaks": _peaks(song.read(stem, a, b), song.rate // ZOOM_HZ)}}
+                  "zoom": {"from": low, "peaks": _peaks(song.read(asked["part"], a, b), song.rate // ZOOM_HZ)}}
         out.append(common)
     return out
 
@@ -116,6 +121,11 @@ def _scratches(score: dict, receipt: dict, songs: dict[str, DeckSong], tempo) ->
 def _shots(score: dict, songs: dict[str, DeckSong], tempo) -> list[dict]:
     out = []
     for h in score.get("shots", []):
+        if "song" not in h:             # a ready sound called by name (``soundshot``): its name, where it is heard
+            for at in h.get("at", []):
+                start = booth_score.frame(tempo, float(at)) / tempo.rate
+                out.append({"start": start, "end": start + 0.5, "song": str(h.get("sound")), "part": "sound"})
+            continue
         length = float(h["beats"]) * 60.0 / songs[h["song"]].bpm
         for at in h["at"]:
             start = booth_score.frame(tempo, float(at)) / tempo.rate
@@ -126,7 +136,7 @@ def _shots(score: dict, songs: dict[str, DeckSong], tempo) -> list[dict]:
 def _info(row: dict) -> dict:
     """What a deck's head shows of a song; what the folder does not hold stays None."""
     cues = [{"name": m["name"], "at": m["at"]} for m in row.get("marks") or [] if m["cue"]]
-    return {**{k: row.get(k) for k in ("title", "artist", "key", "camelot", "key_weak", "seconds", "energy")},
+    return {**{k: row.get(k) for k in ("title", "artist", "key", "camelot", "key_weak", "seconds", "energy", "locked", "barCheck")},
             "sections": [{k: s.get(k) for k in ("label", "number", "start_bar", "end_bar")} for s in row.get("sections") or []],
             "cues": cues}
 
@@ -146,6 +156,14 @@ def _short_key(said: str | None) -> str | None:
         return said
     short = said.removeprefix("probably ").removeprefix("a ").split(":")[0].split(";")[0].split(",")[0]
     return "quarter-tone" if short.startswith("quarter-tone") else short
+
+
+def _bar_check(found: dict | None) -> dict | None:
+    """The grid check of the song as its folder holds it (bars counted from 1); None when it was never checked."""
+    if not isinstance(found, dict) or "bars" not in found:
+        return None
+    return {"off": [b["bar"] for b in found.get("off") or []], "disputed": list(found.get("disputed") or []),
+            "notJudged": list(found.get("not_judged") or []), "bars": found["bars"]}
 
 
 def _kept(path: Path) -> dict:
@@ -176,7 +194,8 @@ def _rows(songs_dir: Path) -> list[dict]:
             "seconds": round(len(np.load(folder / "mix.npy", mmap_mode="r")) / SAMPLE_RATE, 1),
             "energy": _energy(noted.get("energy"), _kept(folder / "heard.json").get("energy")),
             "warnings": list(found.get("warnings") or []), "bars": record["bars"], "beat0": record["beat0"] / SAMPLE_RATE,
-            "wave": _row_wave(folder),
+            "wave": _row_wave(folder), "locked": bool(record.get("locked")),
+            "barCheck": _bar_check(record.get("bar_check")),
             "marks": song_list.marks_of(folder, record, SAMPLE_RATE),
             "sections": [{"label": s["label"], "number": s.get("number"), "start_bar": s["start_bar"], "end_bar": s["end_bar"],
                           "certainty": s.get("certainty"), "unmatched": s.get("unmatched", False),
@@ -194,7 +213,9 @@ def data(score: dict, receipt: dict, songs: dict[str, DeckSong], rows: list[dict
     bars = float(score["bars"])
     beats = np.arange(int(np.ceil(bars)) * BEATS + 1)
     lines = score.get("crossfader") or []
-    score = crossfader.expand(score)                 # the plays' levels are what the engine plays
+    # what was really played (censor, crossfader, tuning) is in the receipt; a receipt without it shows the score as written
+    played = (receipt.get("did") or {}).get("plays")
+    score = {**score, "plays": played, "crossfader": []} if played else crossfader.expand(score)
     plays = score.get("plays", [])
     used = sorted(_used(score))
     listed = {r["no"]: r for r in rows}
@@ -203,7 +224,7 @@ def data(score: dict, receipt: dict, songs: dict[str, DeckSong], rows: list[dict
         "bars": bars,
         "beats": np.round(np.asarray(tempo.beat_to_seconds(beats), float), 5).tolist(),
         "songs": {no: {"bpm": songs[no].bpm, "beat0": songs[no].beat0 / rate, "bars": songs[no].bars,
-                       "peaks": {word: peaks(songs[no], stem) for word, stem in PARTS.items()},
+                       "peaks": {word: peaks(songs[no], word) for word in CONTROLS},
                        "info": _info(listed.get(no) or {})} for no in used},
         "plays": [{**{k: v for k, v in p.items() if k != "why"}, "deck": d} for p, d in zip(plays, deck)],
         "decks": max([4, *[d + 1 for d in deck]]),

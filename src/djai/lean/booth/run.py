@@ -25,7 +25,7 @@ from scipy.signal import resample_poly
 from .. import audio_io
 from ..groove_types import Check
 from .marks import grid_marks
-from . import check_score, closelook, crossfader, engine, placing, soundshot, tuning, wordtimes, glance, heard, library, mode, score as booth_score, sections, sheet, shelf, song as deck_song, sounds
+from . import censor, check_score, closelook, crossfader, engine, placing, soundshot, tuning, wordtimes, glance, heard, library, mode, score as booth_score, sections, sheet, shelf, song as deck_song, sounds
 
 REFUSED, NEEDS_ATTENTION = 1, 2
 MP3_TRIES = 4           # an MP3 overshoots its source's peaks: turn the whole file down by the excess and encode again
@@ -163,6 +163,7 @@ def run(score: dict, songs_dir: str | Path, out: str | Path) -> int:
             refused = [str(exc)]
     if not refused:
         score = crossfader.expand(score)              # before the checks, so that they read what is played
+        score, censored = censor.apply(score, songs_dir)     # the marked places of the songs, muted by themselves
         refused, said = booth_score.check(score, songs, next(iter(songs.values())).rate) if songs else (
             ["no song of this score has a folder"], [])
     status = REFUSED
@@ -170,7 +171,7 @@ def run(score: dict, songs_dir: str | Path, out: str | Path) -> int:
         receipt["refused"] = {"reason": "; ".join(refused), "rule": "score", "nearest": None}
     else:
         score = tuning.apply(booth_score.own_tempo(score), songs)             # every song at the mix's one tuning
-        said = [*said, *tuning.lines(score, songs), *placing.warnings(score, songs)]
+        said = [*censored, *said, *tuning.lines(score, songs), *placing.warnings(score, songs)]
         rendered = engine.render(score, songs, cache=out / "cache")
         mp3 = write_audio(rendered.audio, next(iter(songs.values())).rate, out)
         (out / "mix.cue").write_text(cue_sheet(score, next(iter(songs.values())).rate), encoding="utf-8")

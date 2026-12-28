@@ -1,5 +1,6 @@
 // What every deck and control is doing at one moment of the mix. Pure: no DOM.
-export const PARTS = ['drums', 'bass', 'voice', 'melody'];
+// the controls of the three files a song is played from (DJAI-626)
+export const PARTS = ['beat', 'voice', 'music'];
 export const OFF = -60;
 const BEATS = 4;
 
@@ -114,6 +115,7 @@ function channel(data, play, bar) {
     const v = lane(points, bar, hz ? null : OFF, hz);
     if (hz ? (name === 'hp' ? v > 21 : v < 19999) : v > OFF) (partFx[part] ||= []).push(name);
   }
+  if (parts.beat <= OFF) parts.music = OFF;              // the engine's rule: there is no music without its beat
   const deck = deckTime(play, data.songs[play.song], bar);
   const silent = deck.stopped || gateShut(play.gate, bar);
   return {
