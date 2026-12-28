@@ -39,7 +39,8 @@
         "compressor": {"threshold_db": -16},      # optional: of this deck alone, fields as the master's
         "moves": {"beat": [[1, -60], [5, 0]], "level": [[13, 0], [17, -60]]}}],
      "scratches": [{"at": 15, "song": "02", "part": "voice",      # part: see PARTS OF A SONG below
-                    "cue_bar": 21.5, "level": 0, "spec": {...}}],   # see turntable
+                    "cue_bar": 21.5, "level": 0, "spec": {...}}],   # see turntable; "cue": "onset" takes the
+                                                     # first clean onset at or after cue_bar instead of that very place
      "effects": [{"at": 17, "kind": "uplifter", "beats": 8, "level": -6}],
      "shots": [{"song": "02", "part": "beat", "from": 9.25, "beats": 1, "at": [8.75, 16.75], "level": 0}],
      "master": {"compressor": {"threshold_db": -16, "ratio": 2, "attack_ms": 30, "release_ms": 200, "makeup_db": 2},
@@ -162,6 +163,9 @@ together or within 2 bars, fail the check "tuning"; where a tuning cannot be rea
 ...], side 0 = only ``a``, 1 = only ``b``. ``curve`` "cut" (when left out): a point holds until the next, anything between is
 both in full; "blend": the side moves in a straight line, at equal power. The two plays take no ``level`` moves of their own,
 and a play is on one line only.
+
+A scratch's spec may be your own row of documented strokes: {"pattern": "chain", "chain": [["chirp", 2], ["tear", 1],
+["release", 1]], "beats": 3} ([stroke, repeats, scale 2/3 for triplets]); the lengths must add to "beats".
 
 Each scratch is also checked on its own, hand-written or a named "pattern" (a hand-written one is told which known strokes it
 is made of; that fails nothing): its first sound and its cut are on

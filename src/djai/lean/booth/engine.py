@@ -23,7 +23,7 @@ from ..daw.render import RenderResult, render as daw_render
 from ..daw.timeline import TempoMap
 from .. import scratch as S
 from ..scratch import read_groove
-from . import crossfader, fx_registry, score as sc, soundshot, tuning
+from . import cues, crossfader, fx_registry, score as sc, soundshot, tuning
 from .colour import Colour
 from .song import BEATS, CONTROLS, COVERS, DeckSong
 
@@ -582,7 +582,7 @@ def render(score: dict, songs: dict[str, DeckSong], first: float = 1, last: floa
         raise ValueError("; ".join(refused))
     if cache:
         cache.mkdir(parents=True, exist_ok=True)
-    score = sc.own_tempo(score)
+    score = cues.apply(sc.own_tempo(score), songs)[0]
     score = tuning.apply(score, songs)             # before anything is read off it: every song at the mix's one tuning
     tempo = sc.tempo_map(score, rate)
     last = float(score["bars"]) + 1 if last is None else float(last)

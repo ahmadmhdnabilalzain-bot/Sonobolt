@@ -8,6 +8,7 @@ was really done (DJAI-550, 555, 556). Sound comes from ``scratch.render_curves``
      "fader": [[1.0, 1.125], [2, 2.5, .5]],   # open and close, in beats; a third number holds it part open (0 to 1)
      "human": 0.0, "seed": 0, "lead_ms": 50}
   or {"pattern": "chirp", "beats": 4, "cue_s": 0.5}
+  or {"pattern": "chain", "chain": [["chirp", 2], ["tear", 1], ["release", 1]], "beats": 3, "cue_s": 0.5}
 
 Beats are counted from 1: beat 1.0 is the start of the phrase, 5.0 the end of a four-beat one. ``shape``: hand (a reach),
 motor (released to the platter and caught), release (released and not caught), stop (held still).
@@ -245,7 +246,11 @@ def _pattern(spec: dict, bpm: float, rate: int, differs: list[str]) -> tuple[S.C
     if not isinstance(name, str):
         raise Refused("pattern must be a name", "format")
     try:
-        if name in S.PHRASES:
+        if name == "chain":                  # the writer's own row of documented strokes, each with its repeats
+            parts = tuple(S.Part(str(p[0]), int(p[1]), float(p[2]) if len(p) > 2 else 1.0) for p in spec.get("chain") or [])
+            if not parts or any(p.technique not in S.TECHNIQUES or p.repeats < 1 or p.scale <= 0 for p in parts):
+                raise Refused('a chain is "chain": [[stroke, repeats], ...] of ' + ", ".join(S.TECHNIQUES), "format")
+        elif name in S.PHRASES:
             parts = S.PHRASES[name]
         elif name in S.TECHNIQUES:
             parts = (S.Part(name),) if beats * 4 == S.TECHNIQUES[name].steps else S.phrase(name, int(beats))
