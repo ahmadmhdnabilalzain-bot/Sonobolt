@@ -706,3 +706,4 @@ Includes track analysis.
 - [ ] DJAI-639 No length limit on scratches anywhere (pool, checks, DJ text); how they sound is what counts, with the 16-songs mix as the example.
 - [ ] DJAI-640 A 30-second sample of 3 songs by the DJ alone, in the style of the 16-songs mix.
 - [ ] DJAI-641 The DJ's ears stay on: he hears the songs and every try of his own mixes.
+- [ ] DJAI-642 The two songs of our splitter are accepted by ear; the DJ's crate is rebuilt from the 30 new splits.
