@@ -129,11 +129,14 @@ def main(argv: list[str] | None = None) -> int:
                 continue
             calls += 1
             said = door(brief, question(batch))
-            (out / f"reply-{batch[0][0]:03d}.txt").write_text(said, encoding="utf-8")
+            (out / f"reply-{batch[0][0]:03d}-{args.batch}.txt").write_text(said, encoding="utf-8")
             got = answers(said)
             given.update({t.id: got[str(n)] for n, t in batch if str(n) in got})
             saved.write_text(json.dumps(given, indent=1), encoding="utf-8")
-            (out / f"spent-{batch[0][0]:03d}.json").write_text(json.dumps(door.spent), encoding="utf-8")
+            (out / f"spent-{batch[0][0]:03d}-{args.batch}.json").write_text(json.dumps(door.spent[-1:]), encoding="utf-8")
+            if missing := [t.id for n, t in batch if str(n) not in got]:      # cut or out of form: no more calls
+                log.warning("stopped: %d of %d tasks came back without an answer: %s", len(missing), len(batch), missing)
+                break
     rows = marked(tasks, given, songs())
     (out / "marks.json").write_text(json.dumps(rows, indent=1, default=str), encoding="utf-8")
     log.info("%s", summary(rows))

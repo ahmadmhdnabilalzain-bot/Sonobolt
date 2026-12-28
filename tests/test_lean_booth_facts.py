@@ -70,9 +70,9 @@ def test_the_beats_told_for_a_scratch_are_the_beats_the_turntable_plays(name):
 def test_every_scratch_is_told_with_its_figure():
     text = facts.scratches()
     for name in S.TECHNIQUES:
-        assert f"- {name}: {facts.scratch_figure(name)}" in text
+        assert f"- {name} ({S.TECHNIQUES[name].steps / 4:g}): {facts.scratch_figure(name)}" in text
     for name in S.PHRASES:
-        assert f"- {name}: " in text
+        assert f"- {name} (" in text
 
 
 def test_an_effect_on_a_play_lies_inside_it(made):

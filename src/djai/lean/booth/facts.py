@@ -69,6 +69,8 @@ def effect_settings(effects: dict) -> str:
     said: dict[tuple[str, str], list[str]] = {}
     for kind, e in sorted(effects.items()):
         for name in e.params:
+            if not (SETTINGS.keys() & {name, f"{kind}.{name}", f"{kind.split('.')[0]}.{name}"}):
+                continue                  # an effect with no meaning yet is still listed by name; the facts' test fails it
             said.setdefault((name, meaning(kind, name)), []).append(kind)
     named = [name for name, _ in said]
     rows = [(name if named.count(name) == 1 else f"{name} ({', '.join(kinds)})", what)
@@ -174,9 +176,10 @@ def scratches() -> str:
     rows = []
     for name in S.TECHNIQUES:
         beats = ", ".join(f"{b:g}" for b in pattern_beats(name)[:5])
-        rows.append((name, f'{scratch_figure(name)}. "beats": {beats}'))
-    phrases = [(name, f"{_parts(p)}; {sum(S.TECHNIQUES[q.technique].steps * q.scale * q.repeats for q in p) / 4:g} beats, "
-                      "fixed") for name, p in S.PHRASES.items()]
+        own = f"{S.TECHNIQUES[name].steps / 4:g}"
+        rows.append((f"{name} ({own})", f'{scratch_figure(name)}. "beats": {beats}'))
+    length = lambda parts: sum(S.TECHNIQUES[p.technique].steps * p.scale * p.repeats for p in parts) / 4  # noqa: E731
+    phrases = [(f"{name} ({length(p):g})", f"{_parts(p)}; fixed length") for name, p in S.PHRASES.items()]
     return ('SCRATCHES BY NAME, written as "spec": {"pattern": name, "beats": n}\n'
             "With \"beats\" equal to its own cycle a technique plays once. With more, it fills all but the last beat and the "
             "last beat is a release: \"beats\": 4 is 3 beats of the technique, then release. \"beats\": 1 on a longer or "
@@ -185,8 +188,8 @@ def scratches() -> str:
             f"{turntable.HUMAN_LENGTH:.0%} further or shorter; left out it is 0, but {turntable.CHAIN_HUMAN:g} for a chain.\n"
             "\"lead_ms\" (hand-written moves): a push that begins as the fader opens starts that much early, so its "
             "attack is heard on time, and its written places move with it; 0 plays them as written.\n"
-            "Techniques (beats counted inside one cycle; 1x is the record's own speed):\n" + _rows(rows)
-            + "\nPhrases:\n" + _rows(phrases)
+            "Techniques (in brackets the beats of one cycle, counted inside it below; 1x is the record's own speed):\n" + _rows(rows)
+            + "\nPhrases (in brackets their beats):\n" + _rows(phrases)
             + "\nThe same figure under other names in the pool: \"transform\" is transformer, a one-click flare is flare_1, "
             "a forward let go to run is release.")
 
