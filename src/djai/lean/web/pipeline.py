@@ -170,7 +170,7 @@ class JobRun:
                 try:
                     real = float(self.step("decode", decoded, upload, song=s["id"]))
                 except ValueError as exc:
-                    self.refuse(s, f"could not decode the audio ({type(exc).__name__})")
+                    self.refuse(s, f"could not decode the audio ({exc})")
                     continue
                 except Exception as exc:          # noqa: BLE001 - ours, not the song's
                     raise JobError(UNREAD.format(type(exc).__name__)) from exc

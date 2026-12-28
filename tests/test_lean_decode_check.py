@@ -14,9 +14,10 @@ def no_pause(monkeypatch):
     monkeypatch.setattr(dc, "PAUSE_S", 0.0)
 
 
-def _decoder(monkeypatch, *answers):
+def _decoder(monkeypatch, *answers, machine=False):
     """FFmpeg answers in turn (the last one repeats): ``(exit code, stderr[, stdout])`` or an exception."""
-    calls = []
+    calls = []                               # the tries on the file
+    monkeypatch.setattr(dc, "_machine_works", lambda: machine)
 
     def run(cmd, **kw):
         a = answers[min(len(calls), len(answers) - 1)]
@@ -38,16 +39,32 @@ def test_bad_data_every_time_is_a_bad_file(monkeypatch):
 
 
 OURS = {"killed": (-9, ""), "signalled": (255, BAD[1]), "out-of-memory": (1, "Cannot allocate memory " + BAD[1]),
-        "unknown-message": (1, "something else went wrong"), "time-out": subprocess.TimeoutExpired("ffmpeg", 1),
         "no-memory": MemoryError(), "cannot-start": OSError(12, "Cannot allocate memory")}
+UNCLEAR = {"end-of-file": (1, "a.mp3: End of file"), "codec-parameters": (1, "Could not find codec parameters"),
+           "unknown-codec": (1, "Decoder (codec none) not found"), "time-out": subprocess.TimeoutExpired("ffmpeg", 1)}
 
 
 @pytest.mark.parametrize("answer", OURS.values(), ids=OURS)
-def test_a_failure_of_ours_never_counts_against_the_file(monkeypatch, answer):
-    calls = _decoder(monkeypatch, answer)
+def test_a_kill_or_a_full_machine_is_ours_even_when_the_good_clip_works(monkeypatch, answer):
+    calls = _decoder(monkeypatch, answer, machine=True)
     with pytest.raises(dc.DecodeFault):
         cli._decodes(Path("a.mp3"))
     assert len(calls) == dc.ATTEMPTS
+
+
+@pytest.mark.parametrize("answer", UNCLEAR.values(), ids=UNCLEAR)
+def test_an_unclear_failure_is_the_files_when_the_machine_decodes_a_good_clip(monkeypatch, answer):
+    calls = _decoder(monkeypatch, answer, machine=True)
+    with pytest.raises(dc.BadAudio, match="does not finish|cannot read"):
+        dc.audio_seconds("a.mp3")
+    assert len(calls) == dc.ATTEMPTS
+
+
+@pytest.mark.parametrize("answer", UNCLEAR.values(), ids=UNCLEAR)
+def test_an_unclear_failure_is_ours_when_the_good_clip_fails_too(monkeypatch, answer):
+    _decoder(monkeypatch, answer, machine=False)
+    with pytest.raises(dc.DecodeFault, match="good clip"):
+        dc.audio_seconds("a.mp3")
 
 
 def test_one_failure_of_ours_among_bad_verdicts_is_still_not_a_bad_file(monkeypatch):
@@ -71,6 +88,30 @@ def test_the_real_decoder_calls_junk_bad(tmp_path):
     bad.write_bytes(b"not audio at all")
     with pytest.raises(dc.BadAudio):
         dc.audio_seconds(bad)
+
+
+def test_the_good_clip_on_this_machine():
+    assert dc._machine_works()
+
+
+def test_everything_failing_is_ours(monkeypatch):
+    monkeypatch.setattr(dc.subprocess, "run", lambda cmd, **kw: subprocess.CompletedProcess(cmd, 1, "", "no idea"))
+    assert not dc._machine_works()
+    with pytest.raises(dc.DecodeFault):
+        dc.audio_seconds("a.mp3")
+
+
+@pytest.mark.parametrize("name", ["empty.wav", "empty.m4a", "empty.flac", "cut.m4a"])
+def test_real_empty_and_truncated_files_are_the_files_fault(tmp_path, name):
+    path = tmp_path / name
+    if name == "cut.m4a":
+        whole = tmp_path / "whole.m4a"
+        subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=duration=2", "-c:a", "aac", str(whole)],
+                       check=True)
+        path.write_bytes(whole.read_bytes()[:2000])
+    else:
+        path.write_bytes(b"")
+    assert "cannot be decoded" in cli._decodes(path)
 
 
 def test_the_mix_stops_rather_than_leave_the_song_out(tmp_path, monkeypatch):
