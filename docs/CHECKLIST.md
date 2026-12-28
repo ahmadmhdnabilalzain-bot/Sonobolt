@@ -725,3 +725,5 @@ Includes track analysis.
 - [ ] DJAI-658 No song is rejected unless its quality is horrible: a held intro no longer drops the song from a mix.
 - [ ] DJAI-659 Intros first: finished, approved by the DJ, then checked by the owner; no mixing before that.
 - [ ] DJAI-660 The DJ checks every whole finished song, names faults and needs, the engine repairs, he checks again; inside the customer product, with nobody approving. On main today the customer path has no DJ agent, and a rejected mix waits for a person.
+- [ ] DJAI-661 Customer page: upload, terms, status with songs analysed so far, notification and email when the mix is ready; all else by the DJ and the engine.
+- [ ] DJAI-662 One zip with all 99 finished LIWA 1 songs, approved by the DJ, grid and kick right in rekordbox and other programs.
