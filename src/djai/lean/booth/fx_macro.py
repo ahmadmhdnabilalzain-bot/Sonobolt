@@ -1,0 +1,89 @@
+"""Macros on one deck: build (high-pass and riser up, then one beat of nothing) and merge (the build, then an impact on the
+beat where the span ends, which rings for ``tail`` beats).
+
+Limits: textbook filters and made noise, measured for doing what is written; how they sound is not judged.
+"""
+from __future__ import annotations
+
+import numpy as np
+from scipy.signal import butter, sosfilt
+
+from ..daw.devices import rbj
+from .fx_base import EDGE_S
+from .fx_registry import Fx, Param, register
+from .fx_slice import GRID, Held
+
+LOW_HZ = 30.0
+RISER_HZ = (300.0, 9000.0)
+
+
+class Build(Held):
+    name = "fx_build"
+    makes = True
+
+    def reset(self):
+        super().reset()
+        quiet = min(self.fx.value("drop"), self.beats / 2)
+        self.drop_at = self.fx.frame(self.beats - quiet)
+        self.zi = [np.zeros((1, 2, 2)) for _ in range(3)]
+
+    def render(self, x, t):
+        y = np.empty_like(x)
+        at = 0
+        while at < len(t):
+            stop = min(len(t), at + GRID - int(t[at]) % GRID)
+            now = t[at:stop]
+            first = int(now[0]) // GRID * GRID
+            u = min(max((first - self.start) / max(self.drop_at - self.start, 1), 0.0), 1.0)
+            thin = x[at:stop]
+            sos = rbj("hp", LOW_HZ * (self.fx.value("to_hz") / LOW_HZ) ** u, 0.707, 0.0, self.rate)[None]
+            for k in (0, 1):
+                thin, self.zi[k] = sosfilt(sos, thin, axis=0, zi=self.zi[k])
+            seed = first - self.start // GRID * GRID
+            raw = np.random.default_rng(seed).standard_normal((GRID, 2))[now - first]
+            hz = RISER_HZ[0] * (RISER_HZ[1] / RISER_HZ[0]) ** u
+            raw, self.zi[2] = sosfilt(rbj("bp", hz, 1.0, 0.0, self.rate)[None], raw, axis=0, zi=self.zi[2])
+            grow = np.clip((now - self.start) / max(self.drop_at - self.start, 1), 0, 1) ** 2
+            edge = EDGE_S * self.rate
+            riser = raw * (grow * np.clip((self.drop_at - now) / edge, 0, 1) * self.span(now)
+                           * 10 ** (self.over("level", now) / 20))[:, None]
+            # nothing from the drop until the span ends; the deck is back on that beat
+            open_ = np.clip(np.maximum((self.drop_at - now) / edge, (now - self.stop) / edge + 1), 0, 1)[:, None]
+            y[at:stop] = self.blend(x[at:stop], thin, now) * open_ + riser
+            at = stop
+        return y
+
+
+class Merge(Build):
+    name = "fx_merge"
+
+    def __init__(self, fx: Fx):
+        super().__init__(fx, after=fx.value("tail"))
+
+    def reset(self):
+        super().reset()
+        n = self.end - self.stop
+        hit = np.random.default_rng(7).standard_normal((n, 2))
+        hit = sosfilt(butter(2, 5000, fs=self.rate, output="sos"), hit, axis=0)
+        hit /= np.sqrt(np.mean(hit[:max(int(0.05 * self.rate), 1)] ** 2))
+        k = np.arange(n)
+        env = 10 ** (-3 * k / max(n, 1)) * np.clip(k / (0.001 * self.rate), 0, 1) * np.clip((n - k) / (EDGE_S * self.rate), 0, 1)
+        self.hit = np.clip(hit * env[:, None] * 10 ** (self.fx.value("impact") / 20), -0.9, 0.9)
+
+    def render(self, x, t):
+        cut = int(np.searchsorted(t, self.stop))
+        y = x.copy()
+        if cut:
+            y[:cut] = super().render(x[:cut], t[:cut])
+        y[cut:] += self.hit[t[cut:] - self.stop]
+        return y
+
+
+BUILD = {"to_hz": Param(500.0, 12000.0, 4000.0, movable=False, hz=True), "level": Param(-40.0, -6.0, -16.0),
+         "drop": Param(0.0, 4.0, 1.0, movable=False)}
+register("macro.build", Build, BUILD,
+         words="the whole build in one: the bass leaves, a riser grows, one beat of nothing, then the drop")
+register("macro.merge", Merge, {**BUILD, "impact": Param(-30.0, -6.0, -12.0, movable=False),
+                                "tail": Param(0.5, 8.0, 4.0, movable=False)},
+         words="a build that lands on an impact: cover the change from one song to the next",
+         tail_beats=lambda item: float(item.get("tail", 4.0)))

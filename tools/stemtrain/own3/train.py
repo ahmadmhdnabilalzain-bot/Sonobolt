@@ -89,6 +89,11 @@ def set_trainable(model: torch.nn.Module, unfreeze_layers: int) -> tuple[list, l
     """Heads (every ``mask_estimators.<i>``: drums, bass, vocals) always train; the last ``unfreeze_layers`` trunk layers and the final norm train when > 0.
     Returns (head params, trunk params). Everything else is frozen."""
     depth = len(getattr(model, "layers", []))
+    if unfreeze_layers < 0:                       # from scratch (tools/stemtrain/scratch): every weight trains
+        for p in model.parameters():
+            p.requires_grad_(True)
+        return ([p for n, p in model.named_parameters() if "mask_estimators" in n],
+                [p for n, p in model.named_parameters() if "mask_estimators" not in n])
     keep_layers = tuple(f"layers.{i}." for i in range(max(0, depth - unfreeze_layers), depth)) if unfreeze_layers else ()
     heads, trunk = [], []
     for name, p in model.named_parameters():
@@ -276,6 +281,9 @@ def run(cfg: dict, model: torch.nn.Module, data_root: Path, out: Path, *, max_us
             outp = model(mix)
         loss, parts = LO.total_loss(outp, mix, ref, w, mask, rhythm_weight=cfg.get("rhythm_weight", 1.0), sum_weight=cfg.get("sum_weight", 0.1))
         loss.backward()
+        if warm := cfg.get("warmup_steps"):
+            for g, key in zip(opt.param_groups, ("lr_head", "lr_trunk")):
+                g["lr"] = cfg[key] * min(1.0, (pos["step"] + 1) / warm)
         torch.nn.utils.clip_grad_norm_([p for g in groups for p in g["params"]], cfg["grad_clip"])
         opt.step(); opt.zero_grad(set_to_none=True)
         ema.update_parameters(model)

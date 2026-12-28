@@ -19,6 +19,7 @@
         "reverb_size": 0.7,                       # optional: 0 (small room) to 1 (hall)
         "wide": false,                            # optional: true lifts the key and tempo limits (see below)
         "stretcher": "standard",                  # optional: "signalsmith" stretches voice and melody another way
+        "ride": [[17, 0], [25, -26], [30, 0]],    # optional: the hand on the pitch, ms later (+) at each mix bar, see below
         "nudge_ms": 0,                            # optional: the whole play later (+) or earlier (-), up to 100 ms
         "duck": {"under": "a1", "of": "kick", "depth_db": 9, "release_ms": 250},          # optional, see below
         "trim_db": 0,                             # optional: -12 to 12 dB on top of the automatic level of the song
@@ -41,6 +42,7 @@
      "shots": [{"song": "02", "part": "drums", "from": 9.25, "beats": 1, "at": [8.75, 16.75], "level": 0}],
      "master": {"compressor": {"threshold_db": -16, "ratio": 2, "attack_ms": 30, "release_ms": 200, "makeup_db": 2},
                 "moves": {"hp": [[15, 20], [17, 800, "slow"]]}},    # optional: the whole mix
+     "meant": [{"what": "voices", "from": 17, "to": 19, "why": "call and answer"}],    # optional: clashes he wants
      "stops": [[16.75, 17]]}                    # optional: where he means the music to stop or fall, at most 2 bars each
 
 WHAT EACH IS FOR, at the decks:
@@ -86,6 +88,11 @@ width; nobody has judged it by ear yet, so it is a choice and not the way. The b
 ``nudge_ms`` slides a play against the grid, as a hand on the platter does, to sit its kicks on another play's; the findings
 give the kick-to-kick error at the start and the end of every overlap.
 
+``ride``: ``[[mix bar, ms], ...]``, as a DJ rides the pitch to hold drifting kicks together: the play sounds that many
+milliseconds later at each point, in a straight line between points, held before the first and after the last. The record runs
+faster or slower to get there (its pitch with it), at most 0.5 % off the plan (5 ms a second) and 100 ms away. Bring it back to
+0 after the join. A reversed play takes none.
+
 ``duck``: the play, or one part of it (``"part"``), goes down by ``depth_db`` (1 to 30) whenever ``under`` (another play's
 id) kicks (``"of": "kick"``) or sings (``"of": "voice"``), and comes back over ``release_ms`` (20 to 2000).
 
@@ -111,6 +118,9 @@ and reverb as a play does, written at any mix bar (echo and reverb: how loud the
 song is where it would have been without the roll. ``gate``: for ``beats`` (up to 64) from ``at``, the deck sounds for
 ``open`` (0.1 to 0.9) of every ``every`` beats (0.125 to 2) and is shut for the rest. Both lie inside the play; a reversed
 play takes no roll.
+
+``meant``: what a rehearsal would call wrong and he wants all the same: ``what`` is voices, key, kicks or basses, ``why``
+says why, ``from`` and ``to`` the mix bars (the whole mix when left out). It is then named as meant, not as wrong.
 
 ``shots``: a piece cut out of a song (``from`` a song bar, ``beats`` long, 0.125 to 16) and hit on each mix bar in ``at``,
 over whatever plays: a kick, a stab, a word, a whole phrase. It runs at the song's own speed and pitch, needs no play of that
@@ -154,8 +164,10 @@ MAX_COLOURS, COLOUR_BEATS, EVERY_BEATS = 8, 64.0, (0.25, 32.0)
 CHOPS = {"roll": {"at", "beats", "slice"}, "gate": {"at", "beats", "every", "open"}}
 CHOP_LIMITS = {"slice": (0.125, 2.0), "every": (0.125, 2.0), "open": (0.1, 0.9)}
 CHOP_BEATS = {"roll": 16.0, "gate": 64.0}
+MEANT = ("voices", "key", "kicks", "basses")
 SAMPLE_PARTS = (*PARTS, "mix")        # a scratch or a shot may also take the whole song
 MAX_NUDGE_MS = 100.0
+RIDE_MS_PER_S, RIDE_MAX_MS = 5.0, 100.0        # 0.5 % off the planned tempo at most (set before the first run)
 DUCK_KEYS, DUCK_OF = {"under", "of", "depth_db", "release_ms", "part"}, ("kick", "voice")
 SHOT_KEYS = {"song", "part", "from", "beats", "at", "level", "why", "key", "time", "hp", "lp", "echo", "echo_beats",
              "echo_feedback", "fade_in_ms", "fade_out_ms", "fx", "stretcher"}
@@ -165,7 +177,7 @@ CURVES = ("linear", "scurve", "slow", "fast", "hold")
 FADE_SHAPES = ("linear", "equal_power", "scurve", "exp")
 FADE_MS = (1.0, 30000.0)
 KINDS = ("uplifter", "whoosh", "reverse_swell", "tonal_riser", "combo", "sucker", "roll", "downlifter")
-KEYS = {"id", "song", "from", "at", "bars", "loop", "key", "time", "reverse", "echo_beats", "moves", "why", "stretcher", "fx", "nudge_ms", "duck", "wide", "echo_pingpong", "polarity", "trim_db", "eq_hz", "fade_in_ms", "fade_out_ms", "fade_shape",
+KEYS = {"id", "song", "from", "at", "bars", "loop", "key", "time", "reverse", "echo_beats", "moves", "why", "ride", "stretcher", "fx", "nudge_ms", "duck", "wide", "echo_pingpong", "polarity", "trim_db", "eq_hz", "fade_in_ms", "fade_out_ms", "fade_shape",
         *FX_FIELDS, *STOPPERS, *CHOPS, "colour", "spinup", "compressor"}
 
 
@@ -256,7 +268,7 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
                     bad.append(f"{name}: {field} is from {low:g} to {high:g}")
             if not -MAX_NUDGE_MS <= float(p.get("nudge_ms", 0)) <= MAX_NUDGE_MS:
                 bad.append(f"{name}: nudge_ms is from {-MAX_NUDGE_MS:g} to {MAX_NUDGE_MS:g}")
-            bad += [f"{name}: {m}" for m in (*_duck(p, score.get("plays", [])), *_stretcher(p))]
+            bad += [f"{name}: {m}" for m in (*_duck(p, score.get("plays", [])), *_stretcher(p), *_ride(p, at, n, tempo))]
             if not -TRIM_DB <= float(p.get("trim_db", 0)) <= TRIM_DB:
                 bad.append(f"{name}: trim_db is from {-TRIM_DB:g} to {TRIM_DB:g}")
             if "eq_hz" in p and not (len(p["eq_hz"]) == 2
@@ -311,6 +323,10 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
             pass                     # refused above
     for k, s in enumerate(score.get("scratches", [])):
         bad += [f"scratch {k + 1}: {m}" for m in fx_registry.check(s.get("fx", []), 1, bars + 1)]
+    for m in score.get("meant", []):
+        if (not isinstance(m, dict) or set(m) - {"what", "from", "to", "why"} or m.get("what") not in MEANT
+                or not str(m.get("why", "")).strip()):
+            bad.append(f"meant: {{\"what\": {' or '.join(MEANT)}, \"why\"}}, and may take from and to")
     for stop in score.get("stops", []):
         try:
             a, b = (float(v) for v in stop)
@@ -320,6 +336,26 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
         if not ok:
             bad.append(f"stop {stop}: [from bar, to bar] inside the mix, at most {MAX_STOP:g} bars")
     return bad, say
+
+
+def _ride(play: dict, at: float, n: float, tempo) -> list[str]:
+    if "ride" not in play:
+        return []
+    points = play["ride"]
+    if (not isinstance(points, list) or not points or any(len(pt) != 2 for pt in points)
+            or any(a[0] >= b[0] for a, b in zip(points, points[1:]))):
+        return ["ride is [[mix bar, ms], ...], each bar after the one before"]
+    if any(not at - 1e-6 <= float(bar) <= at + n + 1e-6 for bar, _ in points):
+        return [f"ride: a point lies outside this play (mix bars {at:g} to {at + n:g})"]
+    if any(abs(float(ms)) > RIDE_MAX_MS for _, ms in points):
+        return [f"ride: at most {RIDE_MAX_MS:g} ms from the plan"]
+    for (a, x), (b, y) in zip(points, points[1:]):
+        seconds = (frame(tempo, b) - frame(tempo, a)) / tempo.rate
+        if abs(float(y) - float(x)) > RIDE_MS_PER_S * seconds + 1e-6:
+            return [f"ride: from bar {a:g} to {b:g} it would run more than 0.5 % off the plan"]
+    if play.get("reverse"):
+        return ["a reversed play takes no ride"]
+    return []
 
 
 def _stretcher(item: dict) -> list[str]:

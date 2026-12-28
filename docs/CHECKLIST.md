@@ -665,3 +665,20 @@ Includes track analysis.
 - [~] DJAI-598 Mega53 unchanged: permission yes, training audio open; lawyer's question before launch.
 - [~] DJAI-599 Aiode is the best by his ear; one splitter interface with Aiode behind it; plan (from US$10 a month) not bought, his decision.
 - [~] DJAI-600 MVSEP open again: terms allow paid use, break-in of October is the risk; he compares song 66 on their website.
+- [~] DJAI-601 MVSEP best by his ear, terms allow paid use; written answer on app use still to get. Mega53: run 20 s pieces, choose drums or percussion head per song.
+- [ ] DJAI-602 No lawyer has cleared a splitter. Proposed: Aiode for customers, Mega53 for tests only, written answer from Aiode, one lawyer meeting before launch (question sheet from us). Waits for his yes.
+- [~] DJAI-603 One splitter for everything, no switching; re-split the 30 prepared songs with it.
+- [~] DJAI-604 Own splitter from clean data, two-hour attempt in parallel; paid run needs his yes.
+- [~] DJAI-605 Own splitter: real recordings only, tested on the songs he sends, by his ear.
+- [x] DJAI-606 Internet searched for a splitter solution; no recordings are bought for training.
+- [~] DJAI-607 Two-hour push on the own splitter: data, tests, code.
+- [ ] DJAI-608 Delete the training audio once the splitter is finished; keep the list with licences and credits.
+- [ ] DJAI-609 No email to Aiode. Splitter service on our own server from his brief: only the needed windows, clean-up, headroom, no third party; which model goes inside waits for his choice.
+- [~] DJAI-610 Splitter service on our own server: free part being built; paid speed test waits for his yes.
+- [ ] DJAI-611 Test the splitter service on an Arabic, a Bollywood and a Latin song; card runs only while splitting.
+- [~] DJAI-612 Safest splitter within US$10: service test up to 2, own from-zero model up to 8, in steps.
+- [ ] DJAI-613 No guarantee possible: paid splitter runs wait for his yes with that said.
+- [~] DJAI-614 Splitter service proceeds with the one model file its own author put under MIT; the notice goes in with it.
+- [~] DJAI-615 Mega53 service: 24 GB card for the test, only the windows the DJ needs, four parts that add up to the song.
+- [~] DJAI-616 Paid splitter test approved (up to US$2): Arabic, Latin, Bollywood, Afrobeat, pop.
+- [~] DJAI-617 Splitter test without Bollywood: four songs.
