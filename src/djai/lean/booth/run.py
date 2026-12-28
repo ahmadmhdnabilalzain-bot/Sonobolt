@@ -114,13 +114,14 @@ def findings(receipt: dict) -> str:
     for s in receipt.get("scratches", []):
         head = f"SCRATCH {s['scratch']} at mix bar {s['at']:g}"
         lines += ["", head] + [f"- {x}" for x in _faults(s)] + [f"- played differently: {d}" for d in s.get("differs", [])]
+    if seen := receipt.get("glance"):
+        lines += ["", seen["text"]]
     return "\n".join(lines)
 
 
 def hand_over(score: dict, songs_dir: Path, receipt: dict) -> str:
     """The text of the DJ's next question: what was found, then the sheets of the songs he used."""
-    seen = receipt.get("glance")
-    lines = [findings(receipt), *(("", seen["text"]) if seen else ()), "", "THE SONGS"]
+    lines = [findings(receipt), "", "THE SONGS"]
     keys = {}
     for no in sorted(load_songs(score, songs_dir)):
         try:
