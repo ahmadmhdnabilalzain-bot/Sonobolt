@@ -79,11 +79,7 @@ def _problems(r: dict, meant: list) -> list[dict]:
     if voices > VOICE_BEATS:
         out.append(("voices", voices / VOICE_BEATS, f"two voices sing over each other on {voices} beats"))
     up = sum(len([1 for v in row["levels"].values() if max(v["melody"], v["voice"]) > SOUNDS_DB]) >= 2 for row in r["beats"])
-    apart, short = r["key_apart"], r.get("key_apart_short")
-    if apart is not None and short is not None and up > VOICE_BEATS and abs(short - apart) > check.KEY_DOUBT:
-        out.append(("key", 1.0, f"keys not judged, listen to them: the songs' keys are {apart} steps apart and these bars read "
-                                f"{short}"))
-    elif apart is not None and apart > KEY_STEPS and up > VOICE_BEATS:
+    if r["key_apart"] is not None and r["key_apart"] > KEY_STEPS and up > VOICE_BEATS:
         out.append(("key", r["key_apart"] / KEY_STEPS,
                     f"keys {r['key_apart']} steps apart with both decks' melodies or voices up on {up} beats"))
     g = r["kick_gap"]
@@ -393,11 +389,14 @@ def _text(r: dict, names: dict[str, str]) -> str:
         lines.append(f"{row['bar']}.{row['beat']} | {apart} | " + " | ".join(cells) + " | " + ", ".join(meets))
     if r["kicks_join"]:
         lines.append(r["kicks_join"])
+    apart, short = r["key_apart"], r.get("key_apart_short")
+    if apart is not None and short is not None and abs(short - apart) > check.KEY_DOUBT:
+        lines.append("note: these bars alone read " + " and ".join(str(v) for v in r["keys_short"].values() if v)
+                     + "; short readings are often wrong")
     lines += [f"grid of {line}" for line in r["grid"]]
     lines += [f"{i}: {mark}" for i, mark in r["marks"].items()]
     if r["keys"]:
-        lines.append("keys of the songs as moved: " + ", ".join(
-            f"{i} {k or 'not known'} (these bars alone read {r['keys_short'].get(i) or 'nothing'})" for i, k in r["keys"].items())
+        lines.append("keys of the songs as moved: " + ", ".join(f"{i} {k or 'not known'}" for i, k in r["keys"].items())
                      + ("" if r["key_apart"] is None else f" | {r['key_apart']} step(s) apart on the Camelot wheel"))
     lines += [f"sections of {i}: " + "; ".join(found) for i, found in r["sections"].items() if found]
     for i, sung in r["words"].items():

@@ -32,8 +32,8 @@ failed check 0 of 18 / 0 of 22. On six real songs, a voice muted while singing w
   two singers trading words count, and a line answered by a line does not) together at most 1.0 s on end.
 * ``key_distance``  where both decks' voices or both melodies are up for over 2 beats, the songs' whole keys, as moved (a
   deck's ``keys``: ``[(mix bar, Camelot)]``), at most 2 steps apart on the Camelot wheel. A reading of just those bars is
-  named beside it; only when it disagrees by more than 2 steps is the result "not judged, listen to it" (on 221 pieces of 30
-  real songs a short reading matched the song's key about half the time, whatever confidence it gave itself).
+  never changes the result: where it is over 2 steps off it is named as a note (on 221 pieces of 30 real songs that was about
+  8 % of them, whatever confidence the reading gave itself).
 * ``key_clash``   in an overlap, bars where the two melodies sit a semitone apart (that share over 0.7 of semitone plus
   unison): fewer than 2.
 * ``level_jump``  neighbouring bars (K-weighted) at most 6 dB apart.
@@ -466,8 +466,8 @@ def _deck_key(deck: dict, bar: float) -> str | None:
 
 
 def check_key_distance(m: _Mix) -> Check:
-    """By the songs' whole keys, as moved (``plan`` deck ``keys``). The reading of just these bars is named beside it, and
-    only when it disagrees by more than ``KEY_DOUBT`` steps is the result "not judged, listen to it"."""
+    """By the songs' whole keys, as moved (``plan`` deck ``keys``). The reading of just these bars never changes the result; it
+    is named beside it where it is more than ``KEY_DOUBT`` steps off."""
     over = _needs(m, "key_distance", KEY_STEPS, "other")
     if isinstance(over, Check):
         return over
@@ -478,7 +478,7 @@ def check_key_distance(m: _Mix) -> Check:
     gap = int(m.bar_s / 4 / BLOCK_S)
     voices = list(_sounding(m, over, "vocals", VOICE_UNDER_DB))
     melodies = list(_sounding(m, over, "other", VOICE_UNDER_DB))
-    worst, where, said, doubt = 0, None, "", ""
+    worst, where, said, note = 0, None, "", ""
     for (a, b, lo, hi), (first, v1, v2), (_, o1, o2) in zip(over, voices, melodies):
         up = (_bridged(v1, gap) & _bridged(v2, gap)) | (o1 & o2)
         if up.sum() <= need:
@@ -493,18 +493,13 @@ def check_key_distance(m: _Mix) -> Check:
         for deck in (a, b):
             stems = {p: np.repeat(m.part(deck, p)[at][:, None], 2, axis=1) for p in ("bass", "other", "vocals")}
             short.append(estimate_key(stems, m.rate).get("camelot") if len(at) >= 2 * m.rate else None)
-        line = f"the songs' keys {codes[0]} and {codes[1]}"
-        if all(short):
-            line += f", these bars alone read {short[0]} and {short[1]}"
-            if abs(camelot_distance(*short) - steps) > KEY_DOUBT:
-                doubt = f"in bars {lo:g} to {hi:g}, {line}: listen to it"
+        if all(short) and abs(camelot_distance(*short) - steps) > KEY_DOUBT:
+            note = f" These bars alone read {short[0]} and {short[1]}; short readings are often wrong."
         if where is None or steps > worst:
-            worst, where, said = steps, int(at[0]), line
-    if doubt:
-        return m.unjudged("key_distance", KEY_STEPS, doubt)
-    return m.check("key_distance", worst <= KEY_STEPS, worst, KEY_STEPS,
-                   f"The two songs sing or play together {worst} steps apart on the Camelot wheel ({said})." if where is not None
-                   else "No two voices or melodies are up together for over 2 beats.", where)
+            worst, where, said = steps, int(at[0]), f"the songs' keys {codes[0]} and {codes[1]}"
+    why = (f"The two songs sing or play together {worst} steps apart on the Camelot wheel ({said}).{note}" if where is not None
+           else "No two voices or melodies are up together for over 2 beats.")
+    return m.check("key_distance", worst <= KEY_STEPS, worst, KEY_STEPS, why, where)
 
 
 def _bar_levels(m: _Mix, x: np.ndarray | None = None) -> np.ndarray:

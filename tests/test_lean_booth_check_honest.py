@@ -73,10 +73,10 @@ def _chord(up):
 
 def test_keys_far_apart_under_both_melodies_fail_and_close_or_alone_pass():
     far = _run({"other": _chord(0)}, {"other": _chord(6)}, keys=("8A", "2A"))["key_distance"]
-    assert far.judged and not far.passed and far.value == 6 and "these bars alone read" in far.why
+    assert far.judged and not far.passed and far.value == 6 and "8A and 2A" in far.why
     assert _run({"other": _chord(0)}, {"other": _chord(0)})["key_distance"].passed
-    doubt = _run({"other": _chord(0)}, {"other": _chord(6)})["key_distance"]                   # the songs say 0, the bars far
-    assert not doubt.judged and "listen to it" in doubt.why
+    noted = _run({"other": _chord(0)}, {"other": _chord(6)})["key_distance"]                   # the songs say 0, the bars far
+    assert noted.judged and noted.passed and "short readings are often wrong" in noted.why
     assert _run({"other": _chord(0)}, {"drums": _kicks()})["key_distance"].passed
 
 
