@@ -1,0 +1,228 @@
+"""The DJ checks a whole finished song, has it repaired and checks again; no person takes part (DJAI-658, 660).
+
+The builder and the DJ are stand-ins, and the finished file is a made-up click track: this shows what is asked, what counts and how it ends.
+"""
+from __future__ import annotations
+
+import json
+
+import numpy as np
+import pytest
+
+pytest.importorskip("librosa")
+sf = pytest.importorskip("soundfile")
+
+from djai.lean import SAMPLE_RATE, written  # noqa: E402
+from djai.lean.song_check import dj, engine, loop, needs, sheet as sheets  # noqa: E402
+
+LINE = sheets.Line("bass", "intro_bass", sheets.FAULT, "the bass is thin", "on the finished MP3", -3.4, -3.0)
+FINE = sheets.Line("tempo", "one_tempo", sheets.OK, "one tempo", "on the finished MP3", 0.2, 15.0)
+HOLE = sheets.Line("key", "key", sheets.MISSING, "the key was not read", "by the build")
+OFFERS = {"level_up": "raise the intro", "own_opening": "keep its own first bars"}
+
+
+def _sheet(*lines, bars=56):
+    return sheets.Sheet("07", "/x/A title.mp3", 100.0, bars, tuple(lines))
+
+
+def _said(**k):
+    return {"heard": False, "ready_to_mix": False, "why": "the bass is thin", "faults": [{"line": "intro_bass", "bar": None, "what": "thin", "weight": "blocks"}],
+            "repair": "level_up", "repair_why": "more bass", "needs": [], **k}
+
+
+READY = _said(ready_to_mix=True, why="nothing is against it", faults=[], repair="none", repair_why="")
+
+
+# --------------------------------------------------------------------------- the sheet
+def _file(tmp_path, late=()):
+    """Sixteen bars at 120 BPM: a low thump on every beat, a click on every eighth, louder on the beat; the bars in ``late`` come 60 ms late."""
+    rate, beat = SAMPLE_RATE, SAMPLE_RATE // 2
+    x = np.zeros(16 * 4 * beat + rate)
+    t = np.arange(int(0.08 * rate)) / rate
+    kick, hat = np.sin(2 * np.pi * 60 * t) * np.exp(-t * 40), np.sin(2 * np.pi * 3000 * t) * np.exp(-t * 200) * 0.5
+    for bar in range(16):
+        for e in range(8):
+            at = int(bar * 4 * beat + e * beat / 2 + (0.06 * rate if bar + 1 in late else 0))
+            x[at:at + len(hat)] += hat * (1.0 if e % 2 == 0 else 0.2)
+            if e % 2 == 0:
+                x[at:at + len(kick)] += kick
+    path = tmp_path / "Somebody - A title.wav"
+    sf.write(path, np.stack([x, x], 1) * 0.5, rate)
+    return {"number": "07", "output": {"path": str(path)}, "bpm": 120.0, "beat1_s": 0.0, "intro_bars": 8, "entry_bar": 8, "one_tempo": {}, "deck": None,
+            "checks": [{"name": "one_tempo", "passed": True, "judged": True, "advisory": False, "value": 0.1, "limit": 15.0, "why": "One tempo.", "bar": None},
+                       {"name": "intro_phrase", "passed": False, "judged": False, "advisory": False, "value": None, "limit": None, "why": "Not judged.", "bar": None},
+                       {"name": "intro_crop", "passed": True, "judged": True, "advisory": False, "value": 0.9, "limit": 0.8, "why": "Warning: a note is cut.", "bar": 5}]}
+
+
+def test_every_bar_is_read_on_the_finished_file(tmp_path):
+    good = sheets.of_build(_file(tmp_path))
+    assert good.bars == 16 and not [x for x in good.faults() if x.heading == "every bar"]
+    bad = sheets.of_build(_file(tmp_path, late=(5, 6)))
+    [off] = [x for x in bad.lines if x.name == "bars_off"]
+    assert off.state == sheets.FAULT and off.bars == (5, 6) and 45 <= off.value <= 75
+
+
+def test_what_was_not_read_is_never_a_pass_and_no_title_is_shown(tmp_path):
+    sheet = sheets.of_build(_file(tmp_path))
+    state = {x.name: x.state for x in sheet.lines}
+    assert state["intro_phrase"] == state["sections"] == state["mix_points"] == state["key"] == state["loudness"] == sheets.MISSING
+    assert state["intro_crop"] == sheets.UNSURE and state["one_tempo"] == sheets.OK
+    assert {x.heading for x in sheet.lines} == set(sheets.HEADINGS)
+    assert "title" not in sheets.as_text(sheet) and "title" not in repr(sheet)
+
+
+def test_a_tracker_that_fails_is_said(tmp_path):
+    def track(path):
+        raise RuntimeError("no weights")
+    assert "could not read it (RuntimeError)" in sheets.as_text(sheets.of_build(_file(tmp_path), track=track))
+
+
+def test_no_file_is_no_pass():
+    sheet = sheets.of_build({"number": "07", "reason": "no_stems", "bpm": None})
+    assert [x.name for x in sheet.open()] == ["file"] and loop._broken(sheet)
+
+
+# --------------------------------------------------------------------------- his answer
+def test_an_answer_in_the_form_is_taken():
+    got = dj.checked(_said(needs=[{"kind": "ears", "what": "hear bar 9", "blocks": True}]), _sheet(LINE), OFFERS)
+    assert got.repair == "level_up" and not got.ready and got.needs[0]["kind"] == "ears"
+    assert dj.checked(READY, _sheet(FINE), OFFERS).ready
+
+
+@pytest.mark.parametrize("change, why", [({"heard": True}, "have not heard"), ({"heard": None}, "have not heard"), ({"ready_to_mix": "yes"}, "true or false"),
+                                         ({"repair": "make it better"}, "repair is one of"), ({"faults": [{"line": "made_up", "weight": "blocks", "what": "x"}]}, "a line of the sheet"),
+                                         ({"faults": [{"line": "intro_bass", "bar": 99, "weight": "blocks", "what": "x"}]}, "from 1 to 56"), ({"faults": None}, "a line of the sheet"),
+                                         ({"needs": [{"kind": "money", "what": "x", "blocks": True}]}, "every need"), ({"ready_to_mix": True}, "no fault that blocks"), ({"why": ""}, "why is missing")])
+def test_an_answer_out_of_form_is_refused(change, why):
+    with pytest.raises(ValueError, match=why):
+        dj.checked(_said(**change), _sheet(LINE), OFFERS)
+
+
+def test_he_is_told_that_he_has_not_heard_it_and_what_can_be_done():
+    asked = dj.question(_sheet(LINE, HOLE), OFFERS, ["round 1: done"])
+    assert "[fault] intro_bass" in asked and "[not measured] key" in asked and "- level_up: raise the intro" in asked and "round 1: done" in asked
+    assert "You have NOT heard the file" in dj.brief() and "title" not in asked.split("KINDS OF NEEDS")[0]
+
+
+def test_the_model_is_asked_once_more_with_the_reason():
+    said, asked = [json.dumps(_said(heard=True)), "Here: " + json.dumps(_said())], []
+
+    def door(brief, question):
+        asked.append(question)
+        return said.pop(0)
+    check = lambda a: dj.checked(a, _sheet(LINE), OFFERS)  # noqa: E731
+    assert dj.by_model(door)("07", "brief", "question", check).repair == "level_up"
+    assert "NOT TAKEN" in asked[1] and "have not heard" in asked[1]
+    with pytest.raises(RuntimeError, match="no usable answer"):
+        dj.by_model(lambda *_: "no")("07", "brief", "question", check)
+
+
+# --------------------------------------------------------------------------- repair and check again
+class Engine:
+    def __init__(self, offers=OFFERS):
+        self.built, self._offers = [], offers
+
+    def build(self, actions):
+        self.built.append(tuple(actions))
+        return {"key": tuple(actions), "output": {"path": "/".join(["f", *actions])}}
+
+    def own_opening(self):
+        self.built.append(("own",))
+        return {"key": ("own",), "output": {"path": "own"}}
+
+    def offers(self, report, actions):
+        return self._offers
+
+
+def _run(answers, sheet_of, **kw):
+    eng, left, asked = Engine(), list(answers), []
+
+    def ask(label, brief, question, check):
+        asked.append(question)
+        a = left.pop(0)
+        if isinstance(a, BaseException):
+            raise a
+        return check(a)
+    got = loop.check_song("07", eng, kw.pop("ask", ask), lambda r: sheet_of.get(r["key"], _sheet(FINE)), **kw)
+    return got, eng, asked
+
+
+def test_a_repaired_song_is_checked_again_and_then_ready():
+    got, eng, asked = _run([_said(), READY], {(): _sheet(LINE)})
+    assert (got["outcome"], got["by"], got["file"]) == (loop.READY, "DJ", "f/level_up") and eng.built == [(), ("level_up",)]
+    assert "it was done" in asked[1] and [bool(r["answer"]) for r in got["rounds"]] == [True, True]
+
+
+def test_a_repair_that_makes_it_worse_is_not_kept_nor_offered_again():
+    got, eng, asked = _run([_said(), READY], {(): _sheet(LINE), ("level_up",): _sheet(LINE, sheets.Line("level", "true_peak", sheets.FAULT, "x", "y"))})
+    assert got["file"] == "f" and "worse" in asked[1] and "- level_up" not in asked[1]
+
+
+def test_what_cannot_be_made_right_keeps_its_own_opening_and_is_never_left_out():
+    for answers in ([_said(repair="none", repair_why="nothing helps")], [_said(repair="own_opening")], [_said()] * 3):
+        got, eng, _ = _run(answers, {(): _sheet(LINE), ("level_up",): _sheet(LINE), ("level_up", "level_up"): _sheet(LINE)})
+        assert got["outcome"] == loop.OWN and got["file"] == "own" and eng.built[-1] == ("own",)
+
+
+def test_only_a_file_without_usable_sound_is_left_out():
+    broken = _sheet(sheets.Line("the song", "audio", sheets.FAULT, "The file is silent.", "on the finished MP3"))
+    assert _run([], {(): broken, ("own",): broken})[0]["outcome"] == loop.BROKEN
+    assert _run([], {(): broken})[0]["outcome"] == loop.OWN
+
+
+@pytest.mark.parametrize("sheet, outcome", [(_sheet(LINE), loop.OWN), (_sheet(FINE, HOLE), loop.READY)])
+def test_no_order_waits_for_an_answer_that_does_not_come(sheet, outcome):
+    got, _, _ = _run([RuntimeError("out of reach")], {(): sheet})
+    assert (got["outcome"], got["by"]) == (outcome, "measurement") and "no usable answer" in got["why"] and got["rounds"][0]["no_answer"] == "RuntimeError"
+    assert _run([], {(): sheet}, ask=None)[0]["by"] == "measurement"
+
+
+def test_the_cost_cap_stops_the_questions():
+    paid = iter([0.0, 0.0, 0.6, 0.6, 0.6])
+    got, _, asked = _run([_said(), READY], {(): _sheet(LINE), ("level_up",): _sheet(LINE)}, spent=lambda: next(paid), cap_usd=0.5)
+    assert len(asked) == 1 and got["outcome"] == loop.OWN and "cost cap" in got["why"] and got["usd"] == 0.6
+
+
+def test_a_run_by_hand_stops_at_the_question_and_goes_on_with_the_answer(tmp_path):
+    ask, seen = dj.by_files(tmp_path), {(): _sheet(FINE)}
+    with pytest.raises(written.Waiting):
+        _run([], seen, ask=ask)
+    [asked] = tmp_path.glob("*.question.txt")
+    (tmp_path / asked.name.replace(".question.txt", ".answer.json")).write_text(json.dumps(READY))
+    assert _run([], seen, ask=ask)[0]["outcome"] == loop.READY and (tmp_path / "brief.txt").is_file()
+
+
+# --------------------------------------------------------------------------- what he lacked
+def test_the_needs_of_all_songs_are_one_ranked_list_without_his_own_words(tmp_path):
+    ears, key = ({"kind": k, "what": "secret title", "blocks": b} for k, b in (("ears", False), ("key", True)))
+    for no, wants, repair in (("01", [ears], "own_opening"), ("02", [ears], "none"), ("03", [ears, key], "own_opening")):
+        got, _, _ = _run([_said(needs=wants, repair=repair)], {(): _sheet(LINE)})
+        loop.write({**got, "song": no}, tmp_path)
+    found = needs.collect(tmp_path)
+    assert [n["need"] for n in found] == ["key", "ears", "repair"] and found[1]["songs"] == 3 and found[2]["for_the_lines"] == {"intro_bass": 1}
+    assert "secret" not in json.dumps(found) + needs.text(found) and needs.text([]) == "He lacked nothing."
+
+
+# --------------------------------------------------------------------------- the real builder's repairs
+def test_only_what_the_builder_can_do_is_offered(tmp_path):
+    builder = engine.Builder(tmp_path / "a.wav", tmp_path, tmp_path)
+    low = {"name": "intro_bass", "judged": True, "passed": False, "advisory": False, "value": -3.4}
+    assert list(builder.offers({"can": ["add_beat", "fly"], "checks": [low]}, [])) == ["add_beat", "level_up", "own_opening"]
+    assert list(builder.offers({"can": [], "checks": [{**low, "judged": False}]}, [])) == ["own_opening"]
+
+
+def test_a_repair_is_built_with_the_beats_of_the_first_build(tmp_path, monkeypatch):
+    calls = []
+
+    def build_song(source, stems, out, **kw):
+        calls.append((out.name, kw))
+        return {"status": "ok", "checks": []}
+    monkeypatch.setattr(engine.groove_build, "build_song", build_song)
+    monkeypatch.setattr(engine.intro_state, "load", lambda work: {"beats": [[0.0], [0.0]], "can": ["add_beat"]})
+    builder = engine.Builder(tmp_path / "a.wav", tmp_path, tmp_path / "out")
+    assert builder.build([])["can"] == ["add_beat"]
+    builder.build(["add_beat"])
+    builder.own_opening()
+    assert [c[0] for c in calls] == ["build", "build-add_beat", "own_opening"]
+    assert calls[1][1]["replay"] == {"beats": [[0.0], [0.0]], "actions": ["add_beat"], "history": []} and calls[2][1]["intro"] == engine.OWN
+    assert all(kw["listen"] is False for _, kw in calls)

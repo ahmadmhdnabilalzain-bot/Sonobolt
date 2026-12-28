@@ -1,0 +1,126 @@
+"""One song: check it, have it repaired, check it again, until the DJ calls it ready (DJAI-658, 660).
+
+``check_song`` builds nothing itself: ``engine.build(actions)`` makes the file with these repairs in turn and gives its report, ``engine.own_opening()``
+the song at one tempo with its own first bars in place of an intro, ``engine.offers(report)`` what can still be done.
+
+* A repair that makes more lines fail than before is not kept: he is told, and the better file stays.
+* At most ``ROUNDS`` questions, and none once ``cap_usd`` is reached. Then, or when nothing is left that helps, the song keeps its own opening.
+* ``outcome``: ``ready`` (he said so of this file), ``own opening`` (it goes into the mix without a made intro) or ``no usable sound``. The last is for a
+  file that cannot be read or is silent or broken: the one reason to leave a song out.
+* When the DJ cannot be reached or gives no usable answer, the song goes the same way, by the measurements alone, and the record says that he did
+  not judge it. No order waits for anybody.
+
+``written.Waiting`` passes through: a run by hand stops at the question and is started again with the answer.
+
+Limits: a repair is one whole new build. The DJ has not heard any of it.
+"""
+from __future__ import annotations
+
+import json
+import logging
+from collections.abc import Callable
+from dataclasses import asdict
+from pathlib import Path
+from typing import Protocol
+
+from . import dj, sheet as sheets
+
+log = logging.getLogger("djai.lean.song_check")
+ROUNDS, CAP_USD = 3, 0.50
+OWN_OPENING = "own_opening"
+READY, OWN, BROKEN = "ready", "own opening", "no usable sound"
+
+
+class Engine(Protocol):
+    def build(self, actions: list[str]) -> dict: ...
+    def own_opening(self) -> dict: ...
+    def offers(self, report: dict, actions: list[str]) -> dict[str, str]: ...
+
+
+Measure = Callable[[dict], sheets.Sheet]
+
+
+def _weight(sheet: sheets.Sheet) -> tuple[int, int]:
+    return len(sheet.faults()), len(sheet.open())
+
+
+def _broken(sheet: sheets.Sheet) -> bool:
+    return any(x.name in ("audio", "file") and x.state != sheets.OK for x in sheet.lines)
+
+
+def _note(sheet: sheets.Sheet) -> dict:
+    return {"faults": [x.name for x in sheet.faults()], "open": [x.name for x in sheet.open()], "lines": [asdict(x) for x in sheet.lines]}
+
+
+def check_song(song: str, engine: Engine, ask: dj.Ask | None, measure: Measure, *, rounds: int = ROUNDS, cap_usd: float = CAP_USD,
+               spent: Callable[[], float] = lambda: 0.0) -> dict:
+    """The record of one song: ``{song, outcome, by, why, file, rounds: [{actions, sheet, answer}], usd}``."""
+    actions: list[str] = []
+    report = engine.build(actions)
+    best = measure(report)
+    best_report, best_actions = report, []
+    told: list[str] = []
+    refused: set[str] = set()                               # repairs that made it worse: not offered again
+    record: dict = {"song": song, "outcome": None, "by": None, "why": "", "file": None, "rounds": [], "usd": 0.0}
+    started = spent()
+
+    def close(outcome: str, by: str, why: str, of: dict) -> dict:
+        record.update(outcome=outcome, by=by, why=why, file=(of.get("output") or {}).get("path"), usd=round(spent() - started, 4))
+        return record
+
+    def own(by: str, why: str) -> dict:
+        kept = engine.own_opening()
+        seen = measure(kept)
+        record["rounds"].append({"actions": ["own_opening"], "sheet": _note(seen), "answer": None})
+        if _broken(seen):
+            return close(BROKEN, "measurement", "the song has no sound that can be used: " + "; ".join(x.says for x in seen.lines if x.name in ("audio", "file")), kept)
+        return close(OWN, by, why, kept)
+
+    def alone(why: str) -> dict:
+        """The way without the DJ: the measurements decide, and the record says so."""
+        if best.faults():
+            return own("measurement", why)
+        return close(READY, "measurement", f"{why}; nothing measured is over its limit", best_report)
+
+    if _broken(best):
+        return own("measurement", "no file with an intro could be made")
+    for number in range(1, rounds + 1):
+        offers = {k: v for k, v in engine.offers(best_report, best_actions).items() if k not in refused}
+        entry: dict = {"actions": list(best_actions), "sheet": _note(best), "answer": None}
+        record["rounds"].append(entry)
+        if ask is None:
+            return alone("the DJ was not asked")
+        if spent() - started >= cap_usd:
+            return alone(f"the cost cap of ${cap_usd:g} for one song is reached")
+        try:
+            said = ask(song, dj.brief(), dj.question(best, offers, told), lambda a: asdict(dj.checked(a, best, offers)))
+        except Exception as exc:  # noqa: BLE001 - no answer must not stop an order; ``written.Stop`` is no Exception and passes
+            log.warning("song %s: the DJ gave no answer (%s)", song, type(exc).__name__)
+            entry["no_answer"] = type(exc).__name__
+            return alone("the DJ gave no usable answer")
+        entry["answer"] = said
+        if said["ready"]:
+            return close(READY, "DJ", said["why"], best_report)
+        if said["repair"] in (None, OWN_OPENING):
+            return own("DJ", said["repair_why"] or said["why"])
+        if number == rounds:
+            break
+        actions = [*best_actions, said["repair"]]
+        report = engine.build(actions)
+        sheet = measure(report)
+        if _broken(sheet) or _weight(sheet) > _weight(best):
+            refused.add(said["repair"])
+            told.append(f"round {number}: you asked for {said['repair']}. The new file is worse ({len(sheet.faults())} faults: "
+                        f"{', '.join(x.name for x in sheet.faults()) or 'no file'}), so the one before stays")
+        else:
+            told.append(f"round {number}: you asked for {said['repair']}, it was done; this sheet is the new file's")
+            best, best_report, best_actions = sheet, report, actions
+    return own("DJ", f"not ready after {rounds} rounds")
+
+
+def write(record: dict, folder: str | Path) -> Path:
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / f"{record['song']}_checked.json"
+    path.write_text(json.dumps(record, indent=1, ensure_ascii=False, default=float), encoding="utf-8")
+    return path
