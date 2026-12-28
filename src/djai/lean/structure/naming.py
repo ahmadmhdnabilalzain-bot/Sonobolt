@@ -9,7 +9,10 @@ claim with a chance, not a fact: only a part at ``SURE`` or above with confirmed
 """
 from __future__ import annotations
 
+import difflib
+import functools
 import json
+import os
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -21,6 +24,9 @@ KINDS = ("intro", "verse", "pre_chorus", "chorus", "post_chorus", "bridge", "bui
 SURE, LIKELY = 0.9, 0.5
 REPEATED, QUIET_DB = 0.5, 4.0
 WEIGHTS_FILE = Path(__file__).with_name("naming_weights.json")
+SWITCH = "DJAI_LYRICS_NAMES"                    # "return": also weigh how the words come back (off until judged)
+RETURN_WEIGHTS_FILE = Path(__file__).with_name("naming_weights_return.json")
+NEAR = 0.75                                     # lines this alike are the same line sung again
 
 
 @dataclass(frozen=True)
@@ -101,6 +107,28 @@ def rules(parts: Sequence[Heard]) -> list[str]:
     return out
 
 
+@functools.lru_cache(maxsize=65536)
+def _near(a: str, b: str) -> bool:
+    return a == b or difflib.SequenceMatcher(None, a, b).ratio() >= NEAR
+
+
+def spread(parts: Sequence[Heard]) -> np.ndarray:
+    """How each part's words come back: a chorus returns again and again after other words, across the song; a verse
+    sung twice returns once, or close by. ``(parts, 5)``; zeros for a part without words."""
+    sung = [j for j, p in enumerate(parts) if p.keys]
+    end = max((p.end_bar for p in parts), default=1) or 1
+    out = np.zeros((len(parts), 5))
+    for i, part in enumerate(parts):
+        if not part.keys:
+            continue
+        again = [np.mean([any(_near(k, m) for m in parts[j].keys) for k in part.keys]) >= 0.5 for j in sung]
+        times = sum(x and (n == 0 or not again[n - 1]) for n, x in enumerate(again))     # met again after other words
+        where = [j for j, x in zip(sung, again) if x]
+        span = (parts[where[-1]].end_bar - parts[where[0]].start_bar) / end if where else 0.0
+        out[i] = [min(times, 4) / 4, span, times <= 1, times >= 3, min(sum(again), 6) / 6]
+    return out
+
+
 def features(parts: Sequence[Heard]) -> np.ndarray:
     """``(parts, numbers)``."""
     n = len(parts)
@@ -121,10 +149,17 @@ def features(parts: Sequence[Heard]) -> np.ndarray:
     return np.array(rows, float)
 
 
-def chances(parts: Sequence[Heard], weights: dict | None = None) -> np.ndarray:
-    """``(parts, KINDS)``: how likely each name is."""
-    weights = weights or json.loads(WEIGHTS_FILE.read_text(encoding="utf-8"))
-    z = features(parts) @ np.asarray(weights["weights"]).T + np.asarray(weights["bias"])
+def by_return() -> bool:
+    return os.environ.get(SWITCH, "").strip().lower() == "return"
+
+
+def chances(parts: Sequence[Heard], weights: dict | None = None, *, returns: bool = False) -> np.ndarray:
+    """``(parts, KINDS)``: how likely each name is. ``returns``: weigh ``spread`` too, with its own weights."""
+    weights = weights or json.loads((RETURN_WEIGHTS_FILE if returns else WEIGHTS_FILE).read_text(encoding="utf-8"))
+    x = features(parts)
+    if returns:
+        x = np.hstack([x, spread(parts)])
+    z = x @ np.asarray(weights["weights"]).T + np.asarray(weights["bias"])
     z = z - z.max(axis=1, keepdims=True)
     p = np.exp(z)
     return p / p.sum(axis=1, keepdims=True)

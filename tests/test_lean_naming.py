@@ -36,7 +36,30 @@ def test_sure_needs_a_high_chance_and_confirmed_words(monkeypatch):
     parts = [Part("verse", 0, 8, (), None, "likely"), Part("verse", 8, 16, (0,), 16.0, "likely")]
     row = np.full((2, len(naming.KINDS)), 0.0)
     row[:, naming.KINDS.index("drop")] = 0.95
-    monkeypatch.setattr(naming, "chances", lambda heard, weights=None: row)
+    monkeypatch.setattr(naming, "chances", lambda heard, weights=None, returns=False: row)
     got = folder.named(parts, lines, music)
     assert [p.label for p in got] == ["other", "other"] and [p.certainty for p in got] == ["sure", "likely"]
     assert folder.named(parts, lines, Music((8,))) == parts
+
+
+def test_words_that_keep_coming_back_across_the_song_differ_from_a_verse_sung_twice():
+    def part(a, *keys):
+        return naming.Heard(keys, a, a + 8, -10.0, 0.5)
+
+    song = [part(0, "purple kettles hum"), part(8, "purple kettles hum"), part(16, "seven paper boats"),
+            part(24, "a lamp for the road"), part(32, "seven paper boats"), part(40, "seven paper boats!"),
+            part(48)]
+    got = naming.spread(song)
+    assert got.shape == (7, 5) and not got[6].any()
+    assert got[0].tolist() == [0.25, 16 / 56, 1.0, 0.0, 2 / 6]           # sung twice in a row, once
+    assert got[2][0] == 0.5 and got[2][1] > got[0][1]                    # met again after other words, near spelling too
+
+
+def test_the_return_signal_is_off_unless_asked_for(monkeypatch):
+    monkeypatch.delenv(naming.SWITCH, raising=False)
+    assert not naming.by_return()
+    monkeypatch.setenv(naming.SWITCH, "return")
+    assert naming.by_return()
+    parts = [naming.Heard(("purple kettles hum",), 0, 8, -10.0, 0.5), naming.Heard((), 8, 16, -20.0, 0.0)]
+    for returns in (False, True):
+        np.testing.assert_allclose(naming.chances(parts, returns=returns).sum(axis=1), 1.0)

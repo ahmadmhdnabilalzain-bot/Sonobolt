@@ -55,6 +55,14 @@ come back" no longer marks the chorus (every line of a verse part is sung again 
 stereo width of the voice. **"Sure" on Arabic:** the 3 "sure" parts on these songs (all wordless intros) are right, so
 the cap stays per part; a whole-song cap was built and taken out again.
 
+## Names by how the words come back (switch, off), 28 Dec 2026
+
+`DJAI_LYRICS_NAMES=return`: the classifier also weighs how often a part's words are met again after other words and how
+much of the song those returns span. Not used on Arabic singing. Own weights (`naming_weights_return.json`), fitted like
+the others. Share of time named right, song left out: with borders also left out 60.0 -> 61.5 % (the 9 non-Arabic songs
+59.5 -> 63.7 %, verse and chorus there 80 -> 88 %); with borders from a finder that had seen the song, 64.2 -> 63.4 %.
+The signal was chosen looking at these 16 songs, and the two border sets disagree on the total: the unseen set decides.
+
 ## Line ends with the held word, 28 Dec 2026
 
 `structure/sung.py`. The aligner ends a line at its last letter; the end is then followed on the voice part while it

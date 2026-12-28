@@ -186,7 +186,9 @@ def named(parts: list[Part], lines: Sequence[Line], music: Music) -> list[Part]:
     if not parts or not music.level_db:
         return parts
     out = []
-    for part, row in zip(parts, naming.chances(heard_parts(parts, lines, music))):
+    # how the words come back helps outside Arabic only (on Arabic singing it named a little worse)
+    returns = naming.by_return() and language_of_text(" ".join(line.key for line in lines)) != "ar"
+    for part, row in zip(parts, naming.chances(heard_parts(parts, lines, music), returns=returns)):
         chance = float(row.max())
         label = naming.KINDS[int(row.argmax())]
         sure = chance >= naming.SURE and (not part.lines or part.certainty == "sure")
