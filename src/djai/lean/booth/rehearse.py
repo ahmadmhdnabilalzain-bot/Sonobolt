@@ -39,7 +39,7 @@ from pathlib import Path
 import numpy as np
 
 from ..setplan import camelot_distance, estimate_key
-from . import check, check_score, engine, kicks as kicktimes, mode, score as booth_score, sections
+from . import check, check_score, crossfader, engine, kicks as kicktimes, mode, score as booth_score, sections
 from .marks import grid_marks
 from .song import BEATS, LETTERS, PARTS
 
@@ -441,6 +441,7 @@ def rehearse(score: dict, songs_dir: str | Path, from_bar: int, to_bar: int, *, 
         refused = [f"rehearse whole bars inside the mix: from bar 1, up to {score['bars'] + 1:g} (not included)"]
     if refused:
         return {"refused": refused, "text": "NOT PLAYED: " + "; ".join(refused)}
+    score = crossfader.expand(score)                 # before anything reads it: a crossfader line is the plays' levels
     first, last = int(from_bar), int(to_bar)
     rate = next(iter(songs.values())).rate
     lo_bar, hi_bar = max(first - 1, 1), min(last + 1, int(score["bars"]) + 1)          # a bar around, to judge the inside
