@@ -8,7 +8,7 @@
         "id": "a1", "song": "02",
         "from": 17, "at": 1, "bars": 16,          # song bar 17 starts on mix bar 1 and plays for 16 mix bars
         "loop": 4,                                # optional: repeat the first 4 mix bars of it (0.25 = one beat)
-        "key": -1,                                # optional: semitones, -3 to 3, fractions too: 0.5 is a quarter tone (drums keep their pitch)
+        "key": -1,                                # optional: semitones, -3 to 3, fractions too: 0.5 is a quarter tone
         "time": 1,                                # optional: mix bars per song bar: 1, 2 (song in half time) or 0.5
         "reverse": false,
         "echo_beats": 0.75,                       # optional: spacing of its echo, 0.0625 to 4 beats
@@ -18,7 +18,7 @@
         "resonance": 0.8,                         # optional: of its hp and lp, 0.5 (flat) to 8 (whistles at the cutoff)
         "reverb_size": 0.7,                       # optional: 0 (small room) to 1 (hall)
         "wide": false,                            # optional: true lifts the key and tempo limits (see below)
-        "stretcher": "standard",                  # optional: "signalsmith" stretches voice and melody another way
+        "stretcher": "standard",                  # optional: "signalsmith" stretches voice and music another way
         "ride": [[17, 0], [25, -26], [30, 0]],    # optional: the hand on the pitch, ms later (+) at each mix bar, see below
         "nudge_ms": 0,                            # optional: the whole play later (+) or earlier (-), up to 100 ms
         "duck": {"under": "a1", "of": "kick", "depth_db": 9, "release_ms": 250},          # optional, see below
@@ -35,16 +35,30 @@
         "spinback": {"at": 15, "beats": 2},       # or: thrown backwards, slowing to a stop; "speed": 1 to 8, 4 if left out
         "spinup": {"beats": 2},                   # optional: the platter starts from standstill and is in time after it
         "compressor": {"threshold_db": -16},      # optional: of this deck alone, fields as the master's
-        "moves": {"drums": [[1, -60], [5, 0]], "level": [[13, 0], [17, -60]]}}],
-     "scratches": [{"at": 15, "song": "02", "part": "voice",      # part: one of the four, or "mix" for the whole song
+        "moves": {"beat": [[1, -60], [5, 0]], "level": [[13, 0], [17, -60]]}}],
+     "scratches": [{"at": 15, "song": "02", "part": "voice",      # part: see PARTS OF A SONG below
                     "cue_bar": 21.5, "level": 0, "spec": {...}}],   # see turntable
      "effects": [{"at": 17, "kind": "uplifter", "beats": 8, "level": -6}],
-     "shots": [{"song": "02", "part": "drums", "from": 9.25, "beats": 1, "at": [8.75, 16.75], "level": 0}],
+     "shots": [{"song": "02", "part": "beat", "from": 9.25, "beats": 1, "at": [8.75, 16.75], "level": 0}],
      "master": {"compressor": {"threshold_db": -16, "ratio": 2, "attack_ms": 30, "release_ms": 200, "makeup_db": 2},
                 "moves": {"hp": [[15, 20], [17, 800, "slow"]]}},    # optional: the whole mix
      "meant": [{"what": "voices", "from": 17, "to": 19, "why": "call and answer"}],    # optional: clashes he wants
      "crossfader": [{"a": "a1", "b": "a2", "points": [[5, 0], [5.125, 1]], "curve": "cut"}],   # optional, see below
      "stops": [[16.75, 17]]}                    # optional: where he means the music to stop or fall, at most 2 bars each
+
+PARTS OF A SONG: every song is three files, the full song, the instrumental, and beat and bass (kick, bass, percussion,
+snare, hats together). Your controls are made of them:
+
+* ``voice``  the singing (the full song without the instrumental).
+* ``music``  the pitched instruments over the beat. Down, the beat and bass file plays alone; between, a crossfade of the two.
+* ``beat``   beat and bass. Down, the music goes with it (there is no music without its beat): the voice is then alone.
+
+All three at 0 is the song as it is. There is no drums, bass or melody control: take the bass out with the low EQ or a low
+cut (hp), and the low end of the kick goes with it. "music down" leaves beat and bass, and the bass still has a key: check it
+against the other song; where they clash, take the bass out; what the bass has above the cut stays. A scratch or a shot takes
+``part`` voice, music, beat, instrumental (music with beat and bass) or mix (the whole song). Beat and bass keeps its pitch
+when the tempo moves and follows ``key``, like voice and music. The sheet, the sounds and the rehearsal still show drums, bass,
+voice and melody, each as measured: they are readings, not controls (beat covers drums and bass, music the melody).
 
 WHAT EACH IS FOR, at the decks:
 
@@ -52,7 +66,7 @@ WHAT EACH IS FOR, at the decks:
   gate: chop a held chord or voice into a rhythm.
 - key, wide: bring two tunes into the same key, or push one far off for effect. time 2 / 0.5: play a song at half or double.
 - low, mid, high, hp, lp (moves): swap the bass over, thin a song out before it leaves, open it up into a drop. voice.hp,
-  drums.reverb and the like: the same on one part, so that only the voice echoes away.
+  beat.reverb and the like: the same on one part, so that only the voice echoes away.
 - echo_feedback, echo_pingpong, reverb_size, reverb_damping, resonance: how long and how wide a tail is, how sharp a filter.
 - brake, spinback: end a song at once and on purpose. spinup: start one from a standstill.
 - fade_in_ms, fade_out_ms, fade_shape: how soft a cut is. polarity: only when two copies of a sound cancel or double.
@@ -67,10 +81,10 @@ WHAT EACH IS FOR, at the decks:
 ``moves``: control -> [[mix bar, value], ...]. Straight line between points, held before the first and after the last; two
 points on one bar are a jump. A point may say how the way to the next one goes, ``[bar, value, shape]``: "linear" (also when
 left out), "scurve" (eases out and in), "slow" (most of the change late), "fast" (most of it early), "hold" (stays, then
-jumps). Controls: drums, bass, voice, melody, level, low, mid, high in dB (0 = as the song is, -60 =
+jumps). Controls: voice, music, beat, level, low, mid, high in dB (0 = as the song is, -60 =
 off, at most +6, the low, mid and high of the channel +12); hp and lp in Hz (hp cuts what is below, lp what is above); echo and reverb = how much is sent, in dB.
 
-One part alone takes hp, lp, echo and reverb too, written ``part.control``: ``"voice.hp"``, ``"drums.reverb"``. A part's
+One part alone takes hp, lp, echo and reverb too, written ``part.control``: ``"voice.hp"``, ``"beat.reverb"``. A part's
 echo or reverb is fed by the part itself, after its own level move and before the channel's EQ, filters and level: lowering
 ``level`` does not stop it, lowering the part does.
 
@@ -82,7 +96,7 @@ is meant.
 A play's ``key`` moves at most 3 semitones and its song plays 0.84 to 1.16 times its speed, because further off it sounds
 worked on. With ``"wide": true`` on the play that is 12 semitones and 0.5 to 1.5 times, and he is told.
 
-``stretcher``: what keeps the pitch of the voice and the melody when a play (or a shot) is stretched or moved in key.
+``stretcher``: what keeps the pitch of the voice and the music when a play (or a shot) is stretched or moved in key.
 "standard" (when left out) is Rubber Band. "signalsmith" kept a real voice's sound much closer in measurements, and keeps its
 width; nobody has judged it by ear yet, so it is a choice and not the way. The bass is stretched the same way under both.
 
@@ -106,8 +120,8 @@ after the colour effects. It goes on a play (``"part"``: that part alone), a sho
 ``colour``: up to 8 of flanger, phaser, autopan, bitcrusher, distortion, width, one after the other in the order written, on
 the deck after its EQ and filters. Each acts from mix bar ``at`` for ``beats`` (up to 64) inside the play. ``amount`` 0 to 1
 (width: 0 mono, 0.5 as it is, 1 twice as wide); ``every``: beats of one sweep of flanger, phaser and autopan, 0.25 to 32,
-4 when left out. ``mix``: [[mix bar, 0 to 1], ...] brings the effect in and out over time. ``part``: drums, bass, voice or
-melody, to put it on that part alone.
+4 when left out. ``mix``: [[mix bar, 0 to 1], ...] brings the effect in and out over time. ``part``: voice, music or
+beat, to put it on that part alone.
 
 ``spinup`` (0.5 to 8 beats) starts the play's record from standstill, reaching full speed and its written place together.
 
@@ -136,7 +150,7 @@ and a play is on one line only.
 ``shots``: a piece cut out of a song (``from`` a song bar, ``beats`` long, 0.125 to 16) and hit on each mix bar in ``at``,
 over whatever plays: a kick, a stab, a word, a whole phrase. It runs at the song's own speed and pitch, needs no play of that
 song, and goes past every channel control. It may have its own: ``key`` semitones (-12 to 12), one number or a list with one
-for each place in ``at``, so a tune can be played from one note (not on drums); ``time``: "mix" stretches it to the mix's tempo
+for each place in ``at``, so a tune can be played from one note; ``time``: "mix" stretches it to the mix's tempo
 so a phrase fits its bars; ``hp``, ``lp`` (Hz, held); ``echo`` (send in dB) with ``echo_beats`` and ``echo_feedback``;
 ``fade_in_ms``, ``fade_out_ms`` of each hit. Do not take an MC's shout (the owner's rule, DJAI-155): the booth cannot hear
 what a piece says, so that choice is yours.
@@ -151,10 +165,15 @@ from ..stretch import (R3_MISSING, SIGNALSMITH_MISSING, STRETCHERS, VARISPEED_MA
 from . import crossfader
 from .colour import KINDS as COLOURS, SWEPT
 from . import fx_registry
-from .song import BEATS, PARTS, DeckSong
+from .song import BEATS, CONTROLS, SAMPLES, DeckSong
 
 OFF = -60.0
-DB = (*PARTS, "level", "low", "mid", "high", "echo", "reverb")
+DB = (*CONTROLS, "level", "low", "mid", "high", "echo", "reverb")
+# The songs are played from three files (DJAI-626): what there is no control for any more, and what does its work
+GONE = {"drums": 'there is no drums control: beat and bass are one file; "beat" takes it out, and the low EQ ("low") or a '
+                 'low cut ("hp") takes the weight of the kick away',
+        "bass": 'there is no bass control: swap the bass with the low EQ ("low": [[bar, -60]]) or a low cut ("hp")',
+        "melody": 'there is no melody control: it is "music" now ("music": [[bar, -60]] leaves beat and bass)'}
 HZ = {"hp": (20.0, 8000.0), "lp": (120.0, 20000.0)}
 PART_FX = ("hp", "lp", "echo", "reverb")        # what one part takes on its own, as "voice.hp"
 MAX_DB, MAX_KEY = 6.0, 3
@@ -177,7 +196,7 @@ CHOPS = {"roll": {"at", "beats", "slice"}, "gate": {"at", "beats", "every", "ope
 CHOP_LIMITS = {"slice": (0.125, 2.0), "every": (0.125, 2.0), "open": (0.1, 0.9)}
 CHOP_BEATS = {"roll": 16.0, "gate": 64.0}
 MEANT = ("voices", "key", "kicks", "basses", "juggle")
-SAMPLE_PARTS = (*PARTS, "mix")        # a scratch or a shot may also take the whole song
+SAMPLE_PARTS = SAMPLES                # what a scratch or a shot takes: a control, the instrumental or the whole song
 TOP = {"bars", "tempo", "plays", "scratches", "effects", "shots", "master", "meant", "stops", "crossfader"}
 MAX_NUDGE_MS = 100.0
 RIDE_MS_PER_S, RIDE_MAX_MS = 5.0, 100.0        # 0.5 % off the planned tempo at most (set before the first run)
@@ -300,7 +319,7 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
                 bad.append(f"{name}: fade_shape is one of {', '.join(FADE_SHAPES)}")
             bad += [f"{name}: {m}" for m in (*_stopper(p, at, n), *_chops(p, at, n), *_colours(p.get("colour", []), at, n),
                                              *_compressor(p.get("compressor", {})), *_spinup(p, n),
-                                             *fx_registry.check(p.get("fx", []), at, at + n, parts=tuple(PARTS)))]
+                                             *fx_registry.check(p.get("fx", []), at, at + n, parts=CONTROLS))]
             if not isinstance(p.get("echo_pingpong", False), bool):
                 bad.append(f"{name}: echo_pingpong is true or false")
             lo, hi = stretch_of(p, song, tempo)
@@ -323,14 +342,15 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
             bad.append(f"effect at {e.get('at')}: kind is one of {', '.join(KINDS)}; beats 1 to 64; at inside the mix")
     for s in score.get("scratches", []):
         if s.get("song") not in songs or s.get("part") not in SAMPLE_PARTS or not {"at", "cue_bar", "spec"} <= set(s):
-            bad.append(f"scratch at {s.get('at')}: needs at, song, part ({', '.join(SAMPLE_PARTS)}), cue_bar and spec")
+            bad.append(f"scratch at {s.get('at')}: {GONE[s['part']]}" if s.get("part") in GONE else
+                       f"scratch at {s.get('at')}: needs at, song, part ({', '.join(SAMPLE_PARTS)}), cue_bar and spec")
         elif why := _spec(s, pts, rate):
             bad.append(f"scratch at {s['at']}: {why}")
     bad += [f"master: {m}" for m in _master(score.get("master", {}), bars)]
     for k, s in enumerate(score.get("shots", [])):
         bad += [f"shot {k + 1}: {m}" for m in _shot(s, songs, bars)]
         bad += [f"shot {k + 1}: {m}" for m in fx_registry.check(s.get("fx", []) if isinstance(s, dict) else [], 1, bars + 1)]
-        if isinstance(s, dict) and s.get("part") == "bass" and (s.get("key") or s.get("time") == "mix") and not has_r3_cli():
+        if isinstance(s, dict) and s.get("part") in ("beat", "instrumental") and (s.get("key") or s.get("time") == "mix") and not has_r3_cli():
             bad.append(f"shot {k + 1}: {R3_MISSING}")
         try:
             song = songs[s["song"]]
@@ -435,8 +455,8 @@ def _duck(play: dict, score: dict) -> list[str]:
         return ["duck: depth_db is from 1 to 30"]
     if not 20 <= float(d.get("release_ms", 250)) <= 2000:
         return ["duck: release_ms is from 20 to 2000"]
-    if "part" in d and d["part"] not in PARTS:
-        return [f"duck: part is one of {', '.join(PARTS)}"]
+    if "part" in d and d["part"] not in CONTROLS:
+        return [f"duck: {GONE.get(d['part'], 'part is one of ' + ', '.join(CONTROLS))}"]
     return []
 
 
@@ -448,7 +468,7 @@ def _shot(s: dict, songs: dict, bars: float) -> list[str]:
         if song is None:
             return [f"no song {s['song']}"]
         if s["part"] not in SAMPLE_PARTS:
-            return [f"part is one of {', '.join(SAMPLE_PARTS)}"]
+            return [GONE.get(s["part"], f"part is one of {', '.join(SAMPLE_PARTS)}")]
         start, beats, hits = float(s["from"]), float(s["beats"]), [float(a) for a in s["at"]]
         if not SHOT_BEATS[0] <= beats <= SHOT_BEATS[1]:
             return [f"beats from {SHOT_BEATS[0]:g} to {SHOT_BEATS[1]:g}"]
@@ -462,8 +482,6 @@ def _shot(s: dict, songs: dict, bars: float) -> list[str]:
         keys = keys if isinstance(keys, list) else [keys] * len(hits)
         if len(keys) != len(hits) or any(abs(float(k)) > SHOT_MAX_KEY for k in keys):
             return [f"key is {-SHOT_MAX_KEY} to {SHOT_MAX_KEY}, one number or one for each place in at"]
-        if any(keys) and s["part"] == "drums":
-            return ["drums keep their pitch: no key on a drum shot"]
         if said := _stretcher(s):
             return said
         if s.get("time", "song") not in ("song", "mix"):
@@ -549,8 +567,8 @@ def _colours(items: list, at: float, n: float, parts: bool = True) -> list[str]:
         if set(item) - keys or not {"at", "beats", "amount"} <= set(item):
             out.append(f"colour {item['kind']} takes {', '.join(sorted(keys))}")
             continue
-        if "part" in item and item["part"] not in PARTS:
-            out.append(f"colour {item['kind']}: part is one of {', '.join(PARTS)}")
+        if "part" in item and item["part"] not in CONTROLS:
+            out.append(f"colour {item['kind']}: {GONE.get(item['part'], 'part is one of ' + ', '.join(CONTROLS))}")
         if "mix" in item:
             points = item["mix"]
             if not points or any(len(pt) != 2 or not 0 <= float(pt[1]) <= 1 for pt in points) or any(
@@ -614,8 +632,11 @@ def _moves(moves: dict, at: float, n: float) -> list[str]:
     out = []
     for control, pts in moves.items():
         part, name = split_control(control)
-        if part and (part not in PARTS or name not in PART_FX):
-            out.append(f"no control '{control}'; one part ({', '.join(PARTS)}) takes {', '.join(PART_FX)}, as voice.hp")
+        if (part or name) in GONE:
+            out.append(f"no control '{control}': {GONE[part or name]}")
+            continue
+        if part and (part not in CONTROLS or name not in PART_FX):
+            out.append(f"no control '{control}'; one part ({', '.join(CONTROLS)}) takes {', '.join(PART_FX)}, as voice.hp")
             continue
         if name not in DB and name not in HZ:
             out.append(f"no control '{control}'; there are {', '.join((*DB, *HZ))}")

@@ -10,9 +10,9 @@ from test_lean_booth import _song  # noqa: E402
 from djai.lean.booth import check_score, engine  # noqa: E402
 
 A = {"id": "a", "song": "01", "from": 1, "at": 1, "bars": 8,
-     "moves": {"bass": [[7, 0], [7, -60]], "voice": [[4, 0], [5, -60]]}}              # the voice fades; a jump would cut it
+     "moves": {"low": [[7, 0], [7, -60]], "voice": [[4, 0], [5, -60]]}}              # the voice fades; a jump would cut it
 B = {"id": "b", "song": "02", "from": 1, "at": 5, "bars": 8,
-     "moves": {"bass": [[5, -60], [7, -60], [7, 0]], "voice": [[5, -60], [8, -60], [9, 0]]}}
+     "moves": {"low": [[5, -60], [7, -60], [7, 0]], "voice": [[5, -60], [8, -60], [9, 0]]}}
 
 
 @pytest.fixture(scope="module")
@@ -40,7 +40,7 @@ def test_the_clean_score_passes_every_check(songs, cache):
 
 @pytest.mark.parametrize("a, b, name", [
     (None, {"moves": {"voice": [[5, -60], [9, -60], [9, 0]]}}, "two_basses"),
-    ({"moves": {"bass": [[7, 0], [7, -60]]}}, {"moves": {"bass": [[5, -60], [7, -60], [7, 0]]}}, "two_voices"),
+    ({"moves": {"low": [[7, 0], [7, -60]]}}, {"moves": {"low": [[5, -60], [7, -60], [7, 0]]}}, "two_voices"),
     (None, {"from": 1.0625}, "bar_phase")])
 def test_a_fault_written_into_the_score_is_caught(songs, cache, a, b, name):
     got = _run(songs, cache, a, b)[2][name]
@@ -81,7 +81,7 @@ def test_a_fault_put_into_the_rendered_audio_is_caught(songs, cache, spoil, name
     ({"moves": {**A["moves"], "level": [[3, 0], [3, -12], [4, -12], [4, 0]]}}, None, {}, "level_jump"),
     (None, {"moves": {**B["moves"], "level": [[5, -9]]}}, {}, "song_level"),
     ({"moves": {**A["moves"], "level": [[3, 0], [3, -60], [3.5, -60], [3.5, 0]]}}, None, {}, "hole"),
-    ({"moves": {"bass": [[7, 0], [7, -60]]}}, None, {}, "word_cut"),
+    ({"moves": {"low": [[7, 0], [7, -60]]}}, None, {}, "word_cut"),
     (None, None, {"tempo": [[1, 122]], "shift": 0.03}, "grid")])
 def test_one_fault_a_check_written_into_the_score(songs, cache, a, b, score, name):
     shift = score.pop("shift", None)
@@ -128,7 +128,7 @@ def test_a_gate_a_brake_and_a_shot_are_not_faults_of_the_mix(songs, cache):
     one = {"id": "a", "song": "01", "from": 1, "at": 1, "bars": 8, "gate": {"at": 3, "beats": 8, "every": 1, "open": 0.25},
            "brake": {"at": 8, "beats": 4}}
     score = {"bars": 10, "tempo": [[1, 120]], "plays": [one], "stops": [[8.5, 9]],
-             "shots": [{"song": "01", "part": "drums", "from": 1, "beats": 8, "at": [9]}]}
+             "shots": [{"song": "01", "part": "beat", "from": 1, "beats": 8, "at": [9]}]}
     rendered = engine.render(score, songs, cache=cache)
     plan, _ = check_score.plan_of(score, songs, rendered)
     own, hits = check_score.own_and_hits(score, songs, plan["bars"], len(rendered.audio))

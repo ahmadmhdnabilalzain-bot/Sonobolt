@@ -462,7 +462,7 @@ def good():
 
 
 def rule(**k):
-    args = dict(bpm=120.0, shape="rise", a_sings=False, b_sings=False, vocals_cuttable=False, seconds_since_last=None,
+    args = dict(shape="rise", a_sings=False, b_sings=False, vocals_cuttable=False, seconds_since_last=None,
                 joins_since_last=None, last_technique=None, sample_a=good(), sample_b=good())
     return S.scratch_decision(**{**args, **k})
 
@@ -503,5 +503,11 @@ def test_rule_never_repeats_a_technique_and_gives_hits_the_short_ones():
     assert rule(sample_a=h, sample_b=h)["technique"] in ("stab", "chirp", "forward")
 
 
-def test_rule_shortens_the_phrase_at_a_slow_tempo():
-    assert rule(bpm=80.0)["beats"] == 2         # a bar would run past the measured 2.7 s
+@pytest.mark.parametrize("phrase,beats", [(2, 2), (16, 16), (33, 33), (500, S.PHRASE_MAX_BEATS)])
+def test_rule_takes_its_length_from_the_phrase_and_only_memory_ends_it(phrase, beats):
+    assert rule(phrase_beats=phrase)["beats"] == beats        # DJAI-639: no scratch is cut for its length
+
+
+def test_rule_and_turntable_share_one_guard_for_memory():
+    from djai.lean.booth import turntable
+    assert S.PHRASE_MAX_BEATS == turntable.MAX_BEATS

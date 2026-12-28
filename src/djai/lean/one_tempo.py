@@ -1027,8 +1027,10 @@ def render(
     src_t: np.ndarray,
     rate: int,
     straight: bool,
+    apart: tuple[str, ...] = (),
 ) -> tuple[dict[str, np.ndarray], dict]:
-    """Every array through the same map: source time ``src_t`` plays at output time ``out_t`` (both from 0 s)."""
+    """Every array through the same map: source time ``src_t`` plays at output time ``out_t`` (both from 0 s). ``apart``:
+    arrays that are no part of the mix's sum (other cuts of the same song, DJAI-626)."""
     n_src = len(next(iter(arrays.values())))
     n_out = int(round(float(np.interp(n_src / rate, src_t, out_t)) * rate))
     speed = np.diff(src_t) / np.diff(out_t)
@@ -1047,7 +1049,7 @@ def render(
         ]
         info["method"] = "rubberband_timemap"
         # separate runs do not keep each other's phase: the mix is rebuilt from the stretched stems, so both agree
-        parts = {name: x for name, x in arrays.items() if name != "mix"}
+        parts = {name: x for name, x in arrays.items() if name != "mix" and name not in apart}
         done = {
             name: (keyframe_stretch(x, keys, rate, n_out) if np.any(x) else np.zeros((n_out, 2), np.float32))
             for name, x in parts.items()
@@ -1056,6 +1058,7 @@ def render(
         if stem_residual_db(arrays["mix"], parts) > RESIDUAL_MIN_DB:
             left = arrays["mix"] - sum(parts.values())
             done["mix"] = done["mix"] + keyframe_stretch(left, keys, rate, n_out)
+        done |= {name: keyframe_stretch(arrays[name], keys, rate, n_out) for name in apart}
         return done, info
     pos = np.interp(np.arange(n_out) / rate, out_t, src_t) * rate
     info["method"] = "varispeed" if peak <= VARISPEED_MAX else "varispeed_no_rubberband"
@@ -1576,8 +1579,12 @@ def remake(
     rate: int = SAMPLE_RATE,
     *,
     bpm: float | None = None,
+    extra: dict[str, np.ndarray] | None = None,
 ) -> Song:
-    """The whole song at one exact tempo (``bpm`` forces it; else the nearest whole number to the song's own).
+    """``extra``: more cuts of the same song (instrumental, beat and bass), moved in time exactly as it is and returned in
+    ``stems`` too; nothing is measured on them.
+
+    The whole song at one exact tempo (``bpm`` forces it; else the nearest whole number to the song's own).
     Never raises for musical reasons: a doubtful result has ``report["confidence"] == "low"`` and a reason.
     """
     reasons: list[str] = []
@@ -1668,9 +1675,9 @@ def remake(
     late, drift_info = drift_correction(hits, out_t)
     if drift_info["applied"]:  # beat j plays what was heard ``late`` seconds after it
         beat_t = np.maximum.accumulate(np.interp(out_t + late, out_t, beat_t) + np.arange(len(out_t)) * 1e-9)
-    arrays = {"mix": mix, **{name: stems[name] for name in STEMS}}
+    arrays = {"mix": mix, **{name: stems[name] for name in STEMS}, **(extra or {})}
     before = stem_residual_db(mix, {n: stems[n] for n in STEMS})
-    done, render_info = render(arrays, out_t, beat_t, rate, straight and not drift_info["applied"])
+    done, render_info = render(arrays, out_t, beat_t, rate, straight and not drift_info["applied"], tuple(extra or ()))
     src_down = np.interp(downbeats, beat_t, out_t) if len(downbeats) else np.zeros(0)
     halves = half_beat_edits(done, rate, float(out_t[0]), out_beat, (src_down - out_t[0]) / out_beat)
     if halves:
@@ -1796,7 +1803,7 @@ def remake(
     }
     return Song(
         mix=done["mix"],
-        stems={n: done[n] for n in STEMS},
+        stems={n: done[n] for n in (*STEMS, *(extra or ()))},
         bpm=target,
         beat0=beat0,
         bars=bars,

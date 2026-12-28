@@ -27,7 +27,7 @@ def record(score: dict, mix: str | Path, first: float, bars: float, songs_dir: s
         raise ValueError(f"a recording is up to {bank.MAX_SOUND_S:g} seconds")
     piece = x[a:b] if x.ndim == 2 else x[a:b, None].repeat(2, 1)
     bpm = bars * 4 * 60.0 / ((b - a) / audio_io.SAMPLE_RATE)
-    return bank.bank(songs_dir, no, [(no, piece)], bpm=bpm, part="melody")
+    return bank.bank(songs_dir, no, [(no, piece)], bpm=bpm, part="instrumental")
 
 
 def main(argv=None) -> None:

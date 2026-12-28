@@ -65,7 +65,9 @@ HIT_CLEAR_S = 0.03      # a word onset this far from a drum hit isn't hiding one
 LIFT_S, EDGE_S = 0.002, 0.005    # the cut-out's own edges: the groove around it is blank, so they mustn't click
 # --- rule, Knowledge 6
 PASSAGES_PER_MIN = 0.28 # long play (docs/TRANSITION-STUDY.md 6)
-PASSAGE_MAX_S = 2.7     # p90 of the measured passages
+BAR_BEATS = 4           # the phrase when a caller knows none: one bar
+PHRASE_MAX_BEATS = 64   # a guard for memory, as the booth's turntable has it, not a rule of taste: no scratch is refused for its length
+                        # (DJAI-639). A note, not a limit: measured passages last 1.2 s in the middle, 0.4 to 2.7 s p10 to p90
 
 
 @dataclass(frozen=True)
@@ -511,15 +513,17 @@ def choose_sample(stem: np.ndarray, kind: str, stem_numbers: dict | None, rate: 
 WORD_ORDER = ("chirp", "flare_1", "transformer", "orbit", "baby", "tear", "drag", "crab", "twiddle")    # a first guess, by ear later
 HIT_ORDER = ("stab", "chirp", "forward")
 SOURCES = ("Knowledge 6: DJ.Studio on where a scratch goes and on overuse (single source); DJAI-058 on ending on the one; "
-           "docs/TRANSITION-STUDY.md 6 for the rate and length")
+           "docs/TRANSITION-STUDY.md 6 for the rate; DJAI-639 on length")
 
 
-def scratch_decision(bpm: float, shape: str, a_sings: bool, b_sings: bool, vocals_cuttable: bool, seconds_since_last: float | None,
-                     joins_since_last: int | None, last_technique: str | None, sample_a: Choice | None, sample_b: Choice | None) -> dict:
+def scratch_decision(shape: str, a_sings: bool, b_sings: bool, vocals_cuttable: bool, seconds_since_last: float | None,
+                     joins_since_last: int | None, last_technique: str | None, sample_a: Choice | None, sample_b: Choice | None,
+                     phrase_beats: int = BAR_BEATS) -> dict:
     """Does a scratch belong on this join, and how. Plain data; ``reason/rules.py`` owns the rulebook.
 
     ``shape``: the join's energy, as ``transition_fx`` reads it: rise, level, drop or cut. ``a_sings``/``b_sings``: over the phrase.
     ``vocals_cuttable``: clean stems let the vocal come out for the phrase. ``sample_a``/``sample_b``: ``choose_sample`` per song.
+    ``phrase_beats``: how long the phrase to fill is; the scratch is as long, whatever that is.
     What sits under it, what is cut and the low cut are proposals: no source gives them for a scratch (Knowledge 6)."""
     def no(why: str) -> dict:
         return {"use": False, "because": why, "source": SOURCES, "strength": "practitioner"}
@@ -536,8 +540,7 @@ def scratch_decision(bpm: float, shape: str, a_sings: bool, b_sings: bool, vocal
         return no("neither song's stem gives a clean sample: refused, not faked with a foreign one")
     order = HIT_ORDER if chosen.sample.kind == "hit" else WORD_ORDER
     technique = next(t for t in order if t != last_technique)
-    beats = 4 if 4 * 60.0 / bpm <= PASSAGE_MAX_S else 2
-    return {"use": True, "technique": technique, "beats": beats, "sample_from": source, "sample": chosen.reason,
+    return {"use": True, "technique": technique, "beats": min(phrase_beats, PHRASE_MAX_BEATS), "sample_from": source, "sample": chosen.reason,
             "ends": "on the one of the join (DJAI-058): the last frame is just before it",
             "because": ("nobody sings here" if not (a_sings or b_sings) else "the vocal comes out for the phrase")
                        + ", so a scratch has the room to point at what's coming: "

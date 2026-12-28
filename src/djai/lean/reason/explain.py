@@ -152,7 +152,7 @@ def scratch_report(report: dict, tracks: str | Path) -> list[dict]:
         at = float(h.get("handover_s") or 0.0)
         entry = float(f.get("entry_db") or 0.0)
         step = "cut" if r["chosen"] not in ("short_blend", "long_blend") else "rise" if entry > 1 else "drop" if entry < -1 else "level"
-        proposal = scratch_decision(float(report["tracks"][k + 1]["bpm"]), step, f.get("hold") == "vocal" or not f.get("exit_line_clean", True),
+        proposal = scratch_decision(step, f.get("hold") == "vocal" or not f.get("exit_line_clean", True),
                                     bool(f.get("b_has_line")), all(c is not None and c.clean for c in clean),
                                     None if last_at is None else at - last_at, None if last_join is None else k - last_join, last_tech,
                                     _sample_of(a, cache), _sample_of(b, cache))

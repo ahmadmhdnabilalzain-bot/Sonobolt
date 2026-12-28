@@ -14,6 +14,7 @@ sf = pytest.importorskip("soundfile")
 
 from djai.lean import cli  # noqa: E402
 from djai.lean.booth import deck, run, song as deck_song  # noqa: E402
+from booth_three import three  # noqa: E402
 
 RATE = 44100
 BEAT = 0.5
@@ -38,6 +39,8 @@ def _record(folder, seed=0):
     for name, x in stems.items():
         sf.write(folder / f"{name}.wav", np.stack((x, x), 1), RATE, subtype="FLOAT")
     mix = sum(stems.values())
+    for name, x in three(stems).items():
+        sf.write(folder / f"{name}.wav", np.stack((x, x), 1), RATE, subtype="FLOAT")
     sf.write(folder / "song.wav", np.stack((mix, mix), 1), RATE, subtype="FLOAT")
     return folder / "song.wav", folder
 

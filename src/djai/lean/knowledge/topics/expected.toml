@@ -9,10 +9,10 @@ symptoms = ["dull", "set_flat"]
 when = "You make the showcase or competition mix."
 unless = "A customer's playlist: there the same level is asked (DJAI-539, DJAI-540), but the songs are his and a calm mix can be the right one."
 do = "Hand in a mix of about ten minutes with at least 15 songs that are clearly heard, each known by its hook, voice or groove. Choose songs, order, passages, joins, effects and scratches yourself. Work for selection, technique, creativity and flow, as an entry to an international competition is judged."
-because = "The owner: 'if cant mix like winners of top dj international tournaments then he is not qualified enough'; 'show me his skills. i will be a judge only to confirm that he is actually equal to top world djs'; 'think of it like he is submitting his competition mix'."
+because = "The owner: 'if cant mix like winners of top dj international tournaments then he is not qualified enough'; 'show me his skills. i will be a judge only to confirm that he is actually equal to top world djs'; 'think of it like he is submitting his competition mix'; 'i am expecting a perfect mix that will amaze me'."
 listen_for = "Would someone who judges DJs for a living remember one moment of it tomorrow? Can every one of the 15 songs be named?"
 basis = "owner"
-source = "DJAI-556, DJAI-557, DJAI-540, DJAI-537, DJAI-539 and DJAI-634"
+source = "DJAI-556, DJAI-557, DJAI-540, DJAI-537, DJAI-539, DJAI-634 and DJAI-636"
 own = "The two questions to ask at the end, and what differs for a customer beyond the songs being his."
 
 [[entry]]
@@ -38,7 +38,7 @@ do = "Hold yours against each case below. Not louder than the music and not lost
 because = "No scratch has been accepted yet. The rounds followed our own rules instead of real scratching, and measured well while they sounded wrong."
 listen_for = "Which of the cases would he say of this one?"
 basis = "owner"
-source = "DJAI-257, DJAI-263, DJAI-281, DJAI-282, DJAI-283, DJAI-284, DJAI-286, DJAI-287, DJAI-289 and DJAI-294"
+source = "DJAI-257, DJAI-263, DJAI-281, DJAI-282, DJAI-283, DJAI-284, DJAI-286, DJAI-287, DJAI-289, DJAI-294 and DJAI-639"
 cases = [
     "Round 1, refused: louder than the beat, 'so much white noise', popping, 'as if someone is training to do scratch... my first day on the DJ deck', 'like someone just picked a sound effect of a scratch and threw it over a track'.",
     "Round 2, refused: less noise, but 'way too loud in compared to the beat' and 'not adding anything useful to the track'.",
@@ -84,7 +84,7 @@ do = "Know the figures of its four clear scratches. Length: 1.3, 1.9, 3.6 and 3.
 because = "The scratch fills the end of the old song's last phrase and stops just before the new song speaks, so the change is heard as one movement."
 listen_for = "Does the old song still carry the scratch? Is there a hair of space before the 1? Does the new song arrive at full weight?"
 basis = "measured"
-source = "docs/research/scratching/reference/ANALYSIS.md, docs/research/scratching/reference/blakey_cases.json, docs/research/scratching/reference/blakey_transitions.json and docs/research/DJ-BAR-16-SONGS.md"
+source = "docs/research/scratching/reference/ANALYSIS.md, docs/research/scratching/reference/blakey_cases.json, docs/research/scratching/reference/blakey_transitions.json, docs/research/DJ-BAR-16-SONGS.md and DJAI-639"
 own = "The reason and the questions. Read from measurements and spectrograms of one mix; the passage near the start was heard by a listening model, which mistakes some sounds; no person listened. Four cases are few."
 
 [[entry]]

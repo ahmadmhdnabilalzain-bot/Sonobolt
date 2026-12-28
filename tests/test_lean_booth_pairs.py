@@ -4,6 +4,7 @@ import json
 import numpy as np
 
 from djai.lean.booth import library, notes, pairs
+from booth_three import three  # noqa: E402
 
 RATE = 44100
 BAR = 2 * RATE
@@ -23,6 +24,7 @@ def _song(root, tmp_path, no, voice_note, chord, bars=24):
     parts = {"vocals": voice, "bass": _chord([chord[0] - 12], bars * 2), "other": _chord(chord, bars * 2),
              "drums": np.tile(np.r_[0.3 * np.hanning(2000), np.zeros(RATE // 2 - 2000)], bars * 4)[:n]}
     parts["mix"] = sum(parts.values())
+    parts |= three(parts)
     for name, x in parts.items():
         np.save(folder / f"{name}.npy", (np.repeat(x[:, None], 2, 1) * 20000).astype(np.int16))
     (folder / "song.json").write_text(json.dumps({"no": no, "bpm": 120.0, "beat0": 0, "bars": bars, "scale": 1 / 20000,
@@ -104,6 +106,7 @@ def _tune(tmp_path, no, root, minor=False, sings=False, bars=24):
     drums = np.tile(np.r_[0.3 * np.hanning(2000), np.zeros(RATE // 2 - 2000)], bars * 4)[:n]
     parts = {"vocals": voice, "bass": bass, "other": other, "drums": drums}
     parts["mix"] = sum(parts.values())
+    parts |= three(parts)
     for name, x in parts.items():
         np.save(folder / f"{name}.npy", (np.repeat(x[:, None], 2, 1) * 20000).astype(np.int16))
     (folder / "song.json").write_text(json.dumps({"no": no, "bpm": 120.0, "beat0": 0, "bars": bars, "scale": 1 / 20000,
