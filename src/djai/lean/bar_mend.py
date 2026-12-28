@@ -25,6 +25,8 @@ ROUNDS = 3
 TRACKER_NEAR_MS = 60.0                   # a tracker this close to the patterns' distance confirms a far move
 REPEATS_AT_LEAST = 0.8                   # ``pulse`` score of a finished file at its own tempo: lower, the grid is wrong
 USUAL_BPM = (70.0, 180.0)                # a pulse outside this is counted double or half
+MAX_SPEED_PCT = 12.0                     # a local speed change above this damages hits (made-up kicks: whole up to
+#                                          12 %, lost from 18 %): the song fails, and a steady one takes the line
 LOST_BARS = 2                            # more bars off than this beyond the followed map: the line is not where the song is
 DRIFT_MS, DRIFT_GAIN_MS = 10.0, 3.0      # the kicks against a plain grid: more is said; a map must gain this to win on it
 PROVEN_SHARE = 0.95                      # of a song's bars confirmed, with none off or disputed, to call its grid proven
@@ -207,7 +209,12 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
             if held.report["quantised"]["rounds"] and _drift(held) < _drift(song) \
                     and len(held.report["bar_check"]["off"]) <= len(song.report["bar_check"]["off"]):
                 song, heard["map"] = held, "quantised"
-    song.report.pop("source_s", None)
+    jumps = fast_bars(song.report.pop("source_s", []))
+    if _speed(song) > MAX_SPEED_PCT:
+        where = f" in {bar_names(jumps)}" if jumps else ""
+        song.report["reasons"].append(f"the speed changes by {_speed(song):.0f} %{where}: hits can be lost there")
+        song.report["confidence"] = "low"
+        song.report["bar_check"]["verdict"] = "off"
     kicks = quantise.read(song.stems["drums"], song.rate, song.bpm, song.beat0 / song.rate)
     heard["kick_p95_ms"], heard["kick_missed_bars"] = kicks.p95_ms, list(kicks.missed_bars)
     heard["kick_drift_ms"] = round(_drift(song), 1)
@@ -243,6 +250,8 @@ def _plainer(line: Song, followed: Song) -> bool:
     base_off, base_unsure = _standing(followed)
     if off > base_off + LOST_BARS:
         return False
+    if _speed(followed) > MAX_SPEED_PCT >= _speed(line):
+        return True
     drift, base = _drift(line), _drift(followed)
     if abs(drift - base) > DRIFT_GAIN_MS:
         return drift < base
@@ -274,6 +283,19 @@ def quantised(song: Song, build: Callable[[tuple[Nudge, ...]], Song], check: Cal
         largest = max(largest, float(np.max(np.abs(np.diff(move)), initial=0.0)))
     song.report["quantised"] = {"rounds": kept, "largest_stretch_pct": round(100 * largest, 2)}
     return song
+
+
+def _speed(song) -> float:
+    return float(song.report.get("max_speed_change_pct", 0.0))
+
+
+def fast_bars(source_s: list[float]) -> list[int]:
+    """Bars holding a beat that runs more than ``MAX_SPEED_PCT`` beside the song's usual beat."""
+    spans = np.diff(np.asarray(source_s, float))
+    if not len(spans):
+        return []
+    off = np.abs(spans / np.median(spans) - 1.0) > MAX_SPEED_PCT / 100
+    return sorted({int(i) // BEATS + 1 for i in np.flatnonzero(off)})
 
 
 def _drift(song: Song) -> float:
