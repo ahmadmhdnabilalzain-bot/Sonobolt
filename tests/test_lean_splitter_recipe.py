@@ -49,7 +49,7 @@ def kept_db(got, sound, other):
     return 20 * np.log10(abs(gain) + 1e-9)
 
 
-RECIPES = (C.subtracted, C.clean_hits, C.clean_hits_floor)
+RECIPES = (C.subtracted, C.clean_hits, C.clean_hits_floor, C.clean_hits_gated)
 
 
 @pytest.mark.parametrize("recipe", RECIPES)
@@ -106,3 +106,18 @@ def test_four_files_add_up_and_drums_plus_bass_is_beat_bass(recipe):
     four = P.four_files(got | {"measuring/bass": low})
     assert np.abs(sum(four.values()) - mix).max() < 1e-6 and np.abs(four["drums"] + four["bass"] - got["beat_bass"]).max() < 1e-6
     assert np.array_equal(four["bass"], low)
+
+
+def test_the_gate_reads_how_quiet_the_drums_head_is():
+    mix = chord() + snare()
+    right, quiet = heads(piano=chord(), drums=snare()), heads(piano=chord(), drums=0.5 * snare())
+    assert C.drums_shortfall(mix, right) == pytest.approx(1.0, abs=0.05)
+    assert C.drums_shortfall(mix, quiet) == pytest.approx(2.0, abs=0.1)
+    assert C.drums_shortfall(mix, heads()) == 1.0
+
+
+def test_the_gate_leaves_subtraction_alone_when_the_head_is_right_and_cleans_when_it_is_not():
+    mix = chord() + snare()
+    right, quiet = heads(piano=chord(), drums=snare()), heads(piano=chord(), drums=0.4 * snare())
+    assert np.array_equal(C.clean_hits_gated(mix, right)["melody"], C.subtracted(mix, right)["melody"])
+    assert np.abs(C.clean_hits_gated(mix, quiet)["melody"] - C.clean_hits_floor(mix, quiet)["melody"]).max() < 1e-6

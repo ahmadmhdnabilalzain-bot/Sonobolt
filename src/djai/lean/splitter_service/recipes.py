@@ -27,5 +27,6 @@ RECIPES = {
     "residual": Recipe("residual", THREE, PLAIN, C.subtracted, MEASURE),
     "clean_hits": Recipe("clean_hits", THREE, C.HEADS, C.clean_hits, MEASURE),
     "clean_hits_floor": Recipe("clean_hits_floor", THREE, C.HEADS, C.clean_hits_floor, MEASURE),
+    "clean_hits_gated": Recipe("clean_hits_gated", THREE, C.HEADS, C.clean_hits_gated, MEASURE),
 }
 DEFAULT = "residual"          # until the comparison on true parts and the owner's ears settle it

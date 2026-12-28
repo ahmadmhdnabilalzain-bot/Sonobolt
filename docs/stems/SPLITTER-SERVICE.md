@@ -3,7 +3,8 @@
 Three parts that add up to the song and never overlap, from Mega53 alone: **beat_bass** (kick, snare, hats,
 percussion, bass), **melody** and **vocals**. Three recipes in `recipes.py`, all starting from the same subtraction: **`residual`** (default), `clean_hits` (then
 takes what is still a hit out of the melody) and `clean_hits_floor` (the same, never below the held sound). The default
-waits for the owner's choice. Players that keep drums and bass apart get four files that add up: `drums` = beat_bass
+waits for the owner's choice. `clean_hits_gated` cleans only when the drums head
+is clearly too quiet (measured per song), so short melody notes are otherwise left alone. Players that keep drums and bass apart get four files that add up: `drums` = beat_bass
 less the bass head, `bass`, `melody`, `vocals`. Audio over two minutes is split in pieces that cross-fade and still add up.
 The two hit recipes read 51 heads (host memory about 85 MB per head for 4 minutes of one piece).
 
