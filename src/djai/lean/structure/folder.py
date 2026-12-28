@@ -25,6 +25,7 @@ import numpy as np
 
 from .. import lyrics_agent, lyrics_ref
 from ..lyrics_agent import Finding
+from . import find
 from .acoustic import RATE, silence_gate
 from .parts import Grid, Line, Part, certainty, phrase_phase, rename, sections
 from .place import SungLine, Witness, place
@@ -76,18 +77,14 @@ def text_of(record: dict, source: str) -> Text | None:
                 record.get("albumName") or "")
 
 
-def lookup(title: str, artist: str, duration_s: float) -> list[Text]:
-    """Published texts for this title and artist, best first. The length only ranks them: a remix is longer or shorter
-    than the song whose words it sings, and the recording decides afterwards."""
-    if not title.strip() or not lyrics_ref.lookup_allowed():
+def lookup(title: str, artist: str, duration_s: float, heard: str = "") -> list[Text]:
+    """Published texts that could be this recording's, best first (``find``). The length only ranks them: a remix is
+    longer or shorter than the song whose words it sings, and the recording decides afterwards."""
+    if not (title.strip() or artist.strip()):
         return []
-    found = lyrics_ref.search_lrclib(title, artist, duration_s, timeout=lyrics_ref.request_timeout())
-    want = lyrics_ref.clean_title(title)
-    scored = sorted(((lyrics_ref.score_candidate(c, None, want, artist), c) for c in found),
-                    key=lambda x: (-x[0], abs(float(x[1].get("duration") or 0) - duration_s)))
     out: list[Text] = []
-    for score, record in scored:
-        text = text_of(record, "lrclib.net") if score > -1e8 else None
+    for record in find.rank(find.search(title, artist), title, artist, duration_s, heard):
+        text = text_of(record, "lrclib.net")
         if text and all(text.lines != t.lines for t in out):
             out.append(text)
     return out[:TRY_TEXTS]
@@ -270,9 +267,9 @@ def write(folder: Path, record: dict) -> Path:
     return path
 
 
-def _ask(title: str, artist: str, duration_s: float, name: str) -> list[Text]:
+def _ask(title: str, artist: str, duration_s: float, name: str, heard: str = "") -> list[Text]:
     try:
-        return lookup(title, artist, duration_s)
+        return lookup(title, artist, duration_s, heard)
     except Exception as exc:       # offline: go on with what is heard
         print(f"{name}: lookup failed ({type(exc).__name__})")
         return []
@@ -321,6 +318,9 @@ def main(argv: list[str] | None = None) -> int:
         voice, grid, levels = load_folder(folder)
         duration = len(voice) / RATE
         title, artist = a.title or tags.get("title", ""), a.artist or tags.get("artist", "")
+        if not title and a.recording:
+            title, named = find.from_file_name(a.recording)
+            artist = artist or named
         if a.lyrics:
             body = a.lyrics.read_text(encoding="utf-8")
             record = {"syncedLyrics": body} if lyrics_ref.parse_lrc(body) else {"plainLyrics": body}
@@ -335,6 +335,11 @@ def main(argv: list[str] | None = None) -> int:
             again = _ask(finding.title, finding.artist, duration, folder.name)    # the gate judges this one too
             if again:
                 record = analyse(voice, grid, levels, again, hear, words, finding)
+        if record["song"] is None and not a.lyrics and words:
+            heard = words(voice)                       # no title led to it: the words heard pick among the hits
+            again = _ask(title, artist, duration, folder.name, " ".join(str(w["word"]) for w in heard))
+            if again:
+                record = analyse(voice, grid, levels, again, hear, lambda _: heard, finding)
         write(folder, record)
         print(f"{folder.name}: {record['certainty']}, " + " ".join(
             f"{s['label']} {s['start_bar']}-{s['end_bar']}" for s in record["sections"]))
