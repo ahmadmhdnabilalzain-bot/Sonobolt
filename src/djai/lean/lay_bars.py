@@ -1,0 +1,150 @@
+"""Named bars of a remade song laid again from the untouched recording, each run at one speed (DJAI-660, the repair the DJ asked for most).
+
+``lay`` takes a run of bars whose timing the tempo map spoilt. The recording is cut from where our bar line before the run lies in it to where the line after it lies,
+played at one speed so that it fills exactly our bars (nothing is bent inside), and crossfaded over ``FADE_S`` just inside the two lines. Not a sample outside the run changes.
+
+A run is refused, with the reason, when
+
+* one of its two lines cannot be found in the recording (the bars beside it do not match);
+* it would need more than ``MOST_SPEED`` of speed;
+* its kicks are no better than before, counted as the DJ's sheet counts them: missing, weaker, thinner, doubled (``song_check.plain``).
+
+``Laid.drift_ms`` says how far the low hits inside the run lie from our beats at worst: a player who breathes over a long run is not on the grid inside it, and shorter runs help.
+
+Limits: up to ``one_tempo.VARISPEED_MAX`` the speed also moves the pitch (1.2 % is 21 cents), above it Rubber Band keeps the pitch where it is installed. The kicks are compared by
+their low end and stroke, not by ear. 4/4.
+"""
+from __future__ import annotations
+
+import shutil
+from dataclasses import asdict, dataclass, replace
+
+import numpy as np
+
+from .groove_types import BEATS, Song
+from .one_tempo import VARISPEED_MAX, keyframe_stretch, one_ratio
+from .song_check import plain
+
+MOST_SPEED = 0.02
+FADE_S = 0.005
+EDGE_S, EDGE_REACH_S, EDGE_LIKE = 0.12, 0.03, 0.5        # sound beside a line that is looked for in the recording
+
+
+@dataclass(frozen=True)
+class Laid:
+    bars: tuple[int, int]                 # song bars from 1, both included
+    done: bool
+    why: str
+    speed_pct: float | None = None        # the recording is played this much faster
+    before: int | None = None             # kicks that were wrong in the run
+    after: int | None = None
+    drift_ms: float | None = None
+
+
+def _mono(x: np.ndarray) -> np.ndarray:
+    return np.asarray(x.mean(axis=1) if x.ndim == 2 else x, np.float32)
+
+
+def _edge(ours: np.ndarray, theirs: np.ndarray, line: int, about: int, rate: int, after: bool) -> int | None:
+    """The frame of the recording that plays at our frame ``line``, read from the sound just outside the run, sample for sample; None when it is not found."""
+    size, reach = int(EDGE_S * rate), int(EDGE_REACH_S * rate)
+    a, b = (line, about) if after else (line - size, about - size)
+    piece, lo = ours[max(a, 0):a + size], b - reach
+    if len(piece) < size or a < 0 or lo < 0 or lo + size + 2 * reach > len(theirs) or np.sqrt(np.mean(piece ** 2)) < 1e-4:
+        return None
+    field = theirs[lo:lo + size + 2 * reach].astype(np.float64)
+    match = np.correlate(field, piece.astype(np.float64), "valid")
+    power = np.convolve(field ** 2, np.ones(size), "valid")
+    fits = match / np.sqrt(np.maximum(power, 1e-12) * float(piece.astype(np.float64) @ piece))
+    k = int(np.argmax(fits))
+    return None if fits[k] < EDGE_LIKE else lo + k + (0 if after else size)
+
+
+def _at_one_speed(x: np.ndarray, start: int, end: int, frames: int, rate: int) -> np.ndarray:
+    """``x`` from ``start`` to ``end`` in exactly ``frames``, with a little more read on both sides so that no filter edge is heard."""
+    speed, pad = (end - start) / frames, min(int(0.05 * rate), start, len(x) - end)
+    piece = x[start - pad:end + pad]
+    out, lead = int(round(len(piece) / speed)), int(round(pad / speed))
+    if abs(speed - 1) > VARISPEED_MAX and shutil.which("rubberband"):
+        made = keyframe_stretch(piece, [(pad, lead), (len(piece) - pad, lead + frames)], rate, out) if np.any(piece) else np.zeros((out, 2), np.float32)
+    else:
+        made = one_ratio(piece, speed, rate, out)
+    return made[lead:lead + frames]
+
+
+def _put(ours: np.ndarray, new: np.ndarray, at: int, fade: int) -> np.ndarray:
+    out, ramp = ours.copy(), np.linspace(0, 1, fade, dtype=np.float32)[:, None]
+    new = new.copy()
+    new[:fade] = ours[at:at + fade] * (1 - ramp) + new[:fade] * ramp
+    new[-fade:] = new[-fade:] * (1 - ramp) + ours[at + len(new) - fade:at + len(new)] * ramp
+    out[at:at + len(new)] = new
+    return out
+
+
+def _wrong(found: plain.Kicks, first: int, last: int) -> int:
+    return sum(first <= bar <= last for bars in (found.gone, found.weak, found.thin, found.extra) for bar in bars)
+
+
+def _drift_ms(song: Song, first: int, last: int) -> float | None:
+    """The worst place of a low hit on the beats inside the run, against where the song's low hits lie on its beats."""
+    times, _ = plain.low_hits(_mono(song.stems["drums"]) if "drums" in song.stems else _mono(song.mix))
+    beats = (times - song.beat0 / song.rate) * song.bpm / 60.0
+    away = beats - np.round(beats)
+    on = np.abs(away) < plain.ON_LINE
+    inside = on & (beats >= first * BEATS - 0.1) & (beats < (last + 1) * BEATS - 0.1)
+    if not inside.any() or not (on & ~inside).any():
+        return None
+    return round(float(np.abs(away[inside] - np.median(away[on & ~inside])).max()) * 60000.0 / song.bpm, 1)
+
+
+def lay(song: Song, mix: np.ndarray, stems: dict[str, np.ndarray], runs: list[tuple[int, int]]) -> Song:
+    """``song`` with ``runs`` (song bars from 1, both included) laid again from the recording ``mix`` and its ``stems``. ``report["laid_bars"]`` holds a ``Laid`` for each."""
+    rate, source = song.rate, _mono(mix)
+    drums = _mono(stems["drums"]) if "drums" in stems else None
+    native = float(song.report.get("native_bpm") or song.bpm)
+    their_bar, bar_s = 60.0 * BEATS / native, song.bar / rate
+
+    def kicks(of: Song) -> plain.Kicks:
+        return plain.compare_kicks(_mono(of.mix), source, drums, entry_s=of.beat0 / rate, bar_s=bar_s, their_bar_s=their_bar,
+                                   about_s=of.beat0 / rate * song.bpm / native, intro_bars=0)
+    told, now = [], kicks(song)
+    for first, last in runs:
+        def no(why: str, **more) -> None:
+            told.append(Laid((first, last), False, why, **more))
+        if not 1 <= first <= last <= song.bars:
+            no(f"the song has bars 1 to {song.bars}")
+            continue
+        a, b = song.at(first - 1), song.at(last)
+        walk = {k + 1: row for k, row in enumerate(now.walk)}
+        before, after = walk.get(first - 1) or walk.get(first), walk.get(last + 1)
+        if before is None or (first > 1 and before[3] < plain.MIN_LIKE) or (after is not None and after[3] < plain.MIN_LIKE):
+            no("the bars beside it do not match the recording, so its lines cannot be found there")
+            continue
+        ours = _mono(song.mix)
+        about = before[1] + before[2] if first > 1 else before[1]
+        start = _edge(ours, source, a, int(round(about * rate)), rate, after=False)
+        start = int(round(about * rate)) if start is None else start
+        guess = after[1] if after is not None else walk[last][1] + walk[last][2]
+        end = _edge(ours, source, b, int(round(guess * rate)), rate, after=True)
+        end = int(round(guess * rate)) if end is None else end
+        if not 0 <= start < end <= len(source) or b > len(song.mix):
+            no("the recording does not reach that far")
+            continue
+        speed = (end - start) / (b - a) - 1
+        if abs(speed) > MOST_SPEED:
+            no(f"it would need {100 * speed:+.1f} % of speed, {100 * MOST_SPEED:.0f} % is the most", speed_pct=round(100 * speed, 2))
+            continue
+        fade = int(FADE_S * rate)
+
+        def again(ours_x: np.ndarray, theirs_x: np.ndarray) -> np.ndarray:
+            return _put(ours_x, _at_one_speed(theirs_x, start, end, b - a, rate), a, fade)
+        tried = replace(song, mix=again(song.mix, mix), stems={k: again(v, stems[k]) if k in stems else v for k, v in song.stems.items()})
+        found = kicks(tried)
+        was, left = _wrong(now, first, last), _wrong(found, first, last)
+        facts = {"speed_pct": round(100 * speed, 2), "before": was, "after": left, "drift_ms": _drift_ms(tried, first - 1, last - 1)}
+        if left >= was:
+            no(f"its kicks are no better: {was} wrong before, {left} after", **facts)
+            continue
+        told.append(Laid((first, last), True, "laid again from the recording at one speed", **facts))
+        song, now = tried, found
+    return replace(song, report={**song.report, "laid_bars": [*(song.report.get("laid_bars") or []), *map(asdict, told)]})
