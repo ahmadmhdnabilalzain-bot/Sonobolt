@@ -38,6 +38,7 @@ Put TLS in front of the service. The image holds the weights: do not publish it.
 | Request | What |
 |---|---|
 | `POST /jobs` (body = the audio file) | whole song; `?windows=0-25,60-85` for parts of it, in seconds. Answers `{"id"}` |
+| `POST /jobs?stems=1` | also `measuring/` vocals, melody, raw drums and bass: for our own engine, not for customers |
 | `GET /jobs/{id}` | `receiving`, `queued`, `running`, `done` or `failed`, and the report |
 | `GET /jobs/{id}/parts` | zip of 24-bit 44.1 kHz WAV files |
 | `DELETE /jobs/{id}` | forget the job and its files |
@@ -45,6 +46,12 @@ Put TLS in front of the service. The image holds the weights: do not publish it.
 
 Accepted: wav, mp3, flac, ogg, m4a, aac, aiff. If a file would pass -1 dBTP, both are lowered by one gain, given
 in the report.
+
+## From our own code
+
+`djai.lean.splitter_service.client.split_song(source, out)` writes `instrumental`, `beat_bass`, `drums`, `bass`, `other`
+and `vocals` WAVs. With `DJAI_SPLITTER_URL` (https) and `DJAI_SPLITTER_KEY` set it uses the server, otherwise it splits
+in process with the weights in `DJAI_STEM_WEIGHTS`.
 
 ## Environment
 

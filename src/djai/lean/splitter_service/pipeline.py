@@ -93,13 +93,19 @@ def sum_error_db(mix: np.ndarray, out: Path, gain_db: float, parts: tuple, ext: 
     return float(10 * np.log10((np.sum((want - got) ** 2) + 1e-20) / (np.sum(want ** 2) + 1e-20)))
 
 
-def split_job(sep, mix: np.ndarray, out: Path, windows: list | None = None) -> dict:
+def measuring_files(got: dict) -> dict:
+    """What our own engine reads besides the delivered files: vocals, melody and the raw drums and bass heads."""
+    return {f"measuring/{k}": got[k] for k in ("vocals", "melody")} | {k: v for k, v in got.items() if k.startswith("measuring/")}
+
+
+def split_job(sep, mix: np.ndarray, out: Path, windows: list | None = None, stems: bool = False) -> dict:
     """``instrumental`` and ``beat_bass`` of the whole song (``whole/``) or of each window (``window1/`` ...), all at ONE
     gain (the one in the report), so levels stay comparable and subtracting stays exact."""
     started = time.perf_counter()
     spans = [("whole", None)] if not windows else [(f"window{i}", w) for i, w in enumerate(windows, 1)]
-    got = {name: split_span(sep, mix, w) for name, w in spans}
-    flat = {f"{name}/{k}": v for name, parts in got.items() for k, v in delivered(parts).items()}
+    got = {name: split_span(sep, mix, w, measuring=stems) for name, w in spans}
+    flat = {f"{name}/{k}": v for name, parts in got.items()
+            for k, v in (delivered(parts) | (measuring_files(parts) if stems else {})).items()}
     levelled, gain_db, peak_db = C.common_gain(flat)
     write_parts(levelled, out)
     rows = []

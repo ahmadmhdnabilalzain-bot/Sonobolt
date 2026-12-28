@@ -410,7 +410,7 @@ splitbench() {   # splitter-bench: the splitter service's own code on the owner'
   need bench $PY tools/stemtrain/jobs/splitter_bench.py "$IN" "$OUT/splitter" --usd-per-hr "$USD_PER_HR" ${REHEARSE:+--seconds 8}
 }
 
-RESPLIT_SONGS=1,2,4,5,6,9,11,13,16,18,20,21,22,24,26,29,30,33,34,36,40,41,42,44,46,47,48,49,50,51
+RESPLIT_SONGS=48,36,1,2,4,5,6,9,11,13,16,18,20,21,22,24,26,29,30,33,34,40,41,42,44,46,47,49,50,51
 resplit() {   # resplit-mega: the 30 prepared songs again (intro-inputs.json order numbers), Mega53 alone, same zip layout as stems-batch (JOB_SONGS)
   need install install || return 1
   need weights weights mega || return 1
