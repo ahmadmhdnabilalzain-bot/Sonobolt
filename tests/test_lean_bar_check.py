@@ -110,14 +110,14 @@ def test_a_remake_with_fewer_bars_off_but_further_off_is_refused():
 
 
 @pytest.mark.parametrize("states, word", [
-    (["ok"] * 20, "proven"),
-    (["ok"] * 19 + ["not judged"], "proven"),
+    (["ok"] * 20, "steady, beat one not proven"),
+    (["ok"] * 19 + ["not judged"], "steady, beat one not proven"),
     (["ok"] * 18 + ["not judged"] * 2, "not proven"),
     (["ok"] * 39 + ["disputed"], "not proven"),
     (["ok"] * 39 + ["off"], "off"),
     (["not judged"] * 8, "not proven"),
 ])
-def test_a_song_is_proven_only_with_nearly_every_bar_confirmed(states, word):
+def test_a_song_is_called_steady_only_with_nearly_every_bar_confirmed_and_never_proven(states, word):
     seen = [{"bar": i + 1, "state": state, "off_ms": 0.0} for i, state in enumerate(states)]
     assert bar_mend.summary(seen, 0)["verdict"] == word
 

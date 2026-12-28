@@ -131,6 +131,18 @@ def verdict(label: str, found: list[dict], unmet: list[str], written: dict | Non
     return {"decision": decision, "by": by, "why": why, "evidence": evidence, "version": label}
 
 
+def verdict_unheard(label: str, found: list[str], unmet: list[str], written: dict) -> dict:
+    """The DJ agent's decision from the measured sheet: ``found`` and ``unmet`` as they were shown to it."""
+    decision = REJECTED if unmet or written["stands"] else APPROVED
+    if written["change"] != "none":
+        decision = UNDECIDED
+    why = written["why"] if written["change"] == "none" else f"asked for {written['change']}, which could not be built"
+    return {"decision": decision, "by": "DJ" if decision != UNDECIDED else None, "heard": False, "version": label,
+            "why": "NOT HEARD by any listener or person: " + ("; ".join(unmet) if unmet else why),
+            "evidence": ["NOT HEARD: decided from measurements", *found, *(f"file check: {u}" for u in unmet),
+                         f"the DJ's written answer: {written['why']}"]}
+
+
 def _mark() -> str:
     """What a trap-set pass holds for: the listener and the DJ's question."""
     return hashlib.sha256(f"{qwen.MODEL}\0{decide.QUESTION}".encode()).hexdigest()[:12]
@@ -153,6 +165,13 @@ def apply_trap(rep: dict, out_dir: str | Path, governs: bool) -> None:
     """Say on ``rep["verdict"]`` whether an approval counts. ``governs`` (the DJ decides): ``deliver`` follows the
     verdict, holding anything but a counted approval."""
     found = rep["verdict"]
+    if found.get("heard") is False:                          # decided from measurements: no listener to have passed
+        found.update(trap_set=trap_status(out_dir), counts=True,
+                     note="nobody has heard this file: decided from measurements")
+        rep["decided_by"] = "agent"
+        rep["deliver"], rep["deliver_reason"] = (("ok_with_note", found["note"]) if found["decision"] == APPROVED
+                                                 else ("hold", f"{found['decision']}: {found['why']}"))
+        return
     status = found["trap_set"] = trap_status(out_dir)
     found["counts"] = found["decision"] != APPROVED or status == "passed"
     found["note"] = "" if found["counts"] else (f"the listener has not passed the trap set ({status}): this approval "

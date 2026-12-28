@@ -9,7 +9,7 @@ import pytest
 pytest.importorskip("librosa")
 pytest.importorskip("soundfile")
 
-from djai.lean import audio_io, cli, intro_ear, intro_measured, intro_trap, listen_api  # noqa: E402
+from djai.lean import audio_io, cli, intro_ear, intro_expect, intro_measured, intro_state, intro_trap, listen_api  # noqa: E402
 from djai.lean.groove_types import STEMS  # noqa: E402
 
 RATE, BPM = 44100, 120
@@ -54,6 +54,14 @@ def built(tmp_path_factory):
         audio = (stems["drums"] + stems["bass"] + stems["other"] + stems["vocals"])[:BAR * 24]
         audio = np.concatenate([np.zeros((441, 2), np.float32), audio])
         audio_io.save_wav(out / f"{name} intro.wav", audio, RATE)
+        work = out / f"{name}_work"                              # what a build keeps: its source, not the faults
+        song_of = audio[441:]
+        source = intro_expect.expected(song_of[:8 * BAR], song_of[8 * BAR:12 * BAR])
+        intro_state.put(work, "expected", source, RATE)
+        intro_state.put(work, "vocals", stems["vocals"][:9 * BAR].mean(axis=1), RATE)
+        intro_state.put(work, "voice", stems["vocals"][8 * BAR:10 * BAR].mean(axis=1), RATE)
+        intro_state.put(work, "melody", stems["other"][:4 * BAR].mean(axis=1), RATE)
+        intro_state.note(work, {"tonic": seed, "expected_gain_db": 0.0})
         (out / f"{name}_qa.json").write_text(json.dumps(
             {"bpm": BPM, "intro_bars": 8, "beat1_s": 441 / RATE, "entry_s": (441 + 8 * BAR) / RATE,
              "output": {"name": f"{name} intro.wav"}}))
@@ -64,7 +72,7 @@ def built(tmp_path_factory):
 @pytest.fixture(scope="module")
 def table(built):
     songs, out, stems = built
-    return intro_measured.run(songs, out, stems)
+    return intro_measured.run(songs, out)
 
 
 def test_every_clip_of_both_songs_is_judged_and_nothing_is_asked(table, built):
@@ -73,9 +81,11 @@ def test_every_clip_of_both_songs_is_judged_and_nothing_is_asked(table, built):
     assert not (built[1] / "spend.json").exists() and not (built[1] / "questions").exists()
     assert json.loads((built[1] / "trap" / "measured.json").read_text())["rows"]
     got = {(r["was"], r["passed"]) for r in table["rows"]}
-    for name in (*intro_trap.UNTOUCHED, "voice_left_in", "level_jump", "late_beat", "voice_12db_under", "level_jump_3db"):
+    for name in (*intro_trap.UNTOUCHED, *intro_trap.FAULTS, "level_jump_3db"):
         assert (name, True) in got and (name, False) not in got, (name, table["rows"])
     printed = intro_measured.table(table)
+    assert not table["passed"] and "at least 5 approved intros" in printed      # two songs are not the mark
+    assert "full strength named 10 of 10" in printed, printed
     assert "full strength named" in printed and "Name" not in printed and "Other" not in printed
 
 

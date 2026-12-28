@@ -1898,7 +1898,7 @@ def _write_report(rep: dict, out_dir: Path, song_path: Path, verdict: bool, star
 def hear_song(song_path: str | Path, out_dir: str | Path, *, decide: bool = False, review: bool | dict = False,
               owner_heard: bool = False, hear_rebuilds: bool = False, song_cap_usd: float = 0.0,
               run_cap_usd: float = 0.0, deck: bool = False, dj_approves: bool = False,
-              stems_dir: str | Path | None = None) -> dict:
+              stems_dir: str | Path | None = None, by_sheet: bool = False) -> dict:
     """Hear a song ``build_song`` built earlier in ``out_dir``. The switches are those of ``build_song``; the report
     replaces the build's. Raises ``written.Waiting`` or ``written.Refused`` for a question in words; run it again once
     answered (what was heard is kept and not paid for twice).
@@ -1909,7 +1909,8 @@ def hear_song(song_path: str | Path, out_dir: str | Path, *, decide: bool = Fals
 
     A decided song is not heard again; only whether its approval counts is brought up to date. A build that kept nothing
     is heard from its MP3 and ``_qa.json`` (``intro_listen.adopt``); ``stems_dir``: its stems, to build another version
-    from (also where kept stems have moved). What is missing is said in the report returned, never raised."""
+    from (also where kept stems have moved). What is missing is said in the report returned, never raised.
+    ``by_sheet`` (with ``dj_approves``): nobody listens, the DJ agent decides from measurements and nothing is sent."""
     song_path, out_dir = Path(song_path), Path(out_dir)
     if (kept := _decided_report(song_path, out_dir)) is not None:
         if "verdict" in kept:
@@ -1935,7 +1936,7 @@ def hear_song(song_path: str | Path, out_dir: str | Path, *, decide: bool = Fals
                           replay={"beats": meta["beats"], "actions": actions, "history": history}, rebuild=True, **how)
 
     caps = {"song_cap_usd": song_cap_usd, "run_cap_usd": run_cap_usd}
-    if not dj_approves:
+    if not (dj_approves or by_sheet):
         if not usable:
             return _not_heard(song_path, "its stems are needed to hear it this way (--stems, or --dj-approves)")
         return again(meta, meta["actions"], meta["history"], listen=True, decide=decide, review=review, deck=deck,
@@ -1955,7 +1956,7 @@ def hear_song(song_path: str | Path, out_dir: str | Path, *, decide: bool = Fals
         return made
 
     rep = json.loads((out_dir / f"{song_path.stem}_qa.json").read_text(encoding="utf-8"))
-    return _module("intro_listen").listen(song_path, out_dir, rep, next_version, review=bool(review), caps=caps)
+    return heard.listen(song_path, out_dir, rep, next_version, review=bool(review), caps=caps, by_sheet=by_sheet)
 
 
 def _not_heard(song_path: Path, reason: str) -> dict:
@@ -2298,7 +2299,9 @@ def format_build(rep: dict) -> str:
     warn = f"  WARNING {'; '.join(rep['warnings'])}" if rep.get("warnings") else ""
     if found := rep.get("verdict"):
         by = f" by {found['by']}" if found["by"] else ""
-        warn = f"  VERDICT {found['decision']}{by}{'' if found.get('counts', True) else ' (does not count: trap set)'}{warn}"
+        note = " (NOT HEARD)" if found.get("heard") is False else ""
+        note += "" if found.get("counts", True) else " (does not count: trap set)"
+        warn = f"  VERDICT {found['decision']}{by}{note}{warn}"
     if rep["status"] == "refused":
         return words.scrub(f"{who}: REFUSED {rep['reason']}{warn}", hide)
     if rep.get("decided_by") == "agent":                 # DJAI-536: never worded as accepted by the owner

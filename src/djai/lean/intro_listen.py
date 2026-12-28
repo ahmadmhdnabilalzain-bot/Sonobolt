@@ -19,8 +19,8 @@ from pathlib import Path
 
 import numpy as np
 
-from . import (SAMPLE_RATE, audio_io, decide, file_check, groove_build, intro_approve, intro_ear, intro_label, intro_state,
-               intro_trap, reviewer)
+from . import (SAMPLE_RATE, audio_io, decide, file_check, groove_build, intro_approve, intro_ear, intro_expect, intro_label, intro_state,
+               intro_sheet, intro_trap, reviewer)
 from .groove_types import BEATS, Edit, Song
 from .song_budget import SongBudget
 
@@ -32,9 +32,16 @@ def keep(work: Path, meta: dict, song: Song, attempt: dict, out: dict) -> None:
     clip = edit.audio[:edit.entry + int(round(decide.SONG_BARS * bar))].mean(axis=1)
     vocals = groove_build.vocal_track(song, attempt["groove"], edit, out["trim_db"])[:edit.entry + int(round(bar))]
     voice, melody, tonic = intro_trap.materials(song, attempt["groove"], edit)
-    for name, mono in (("clip", clip), ("vocals", vocals.mean(axis=1)), ("voice", voice), ("melody", melody)):
+    groove = attempt["groove"]
+    sounding = groove_build.lay_beat(song, groove, [])[1]           # the beat laid under the verse, as in the file
+    after = sounding.mix[song.at(groove.entry_bar):song.at(groove.entry_bar + intro_expect.AFTER_BARS)]
+    source = intro_expect.expected(attempt["laid"].audio, after)
+    for name, mono in (("clip", clip), ("vocals", vocals.mean(axis=1)), ("voice", voice), ("melody", melody),
+                       ("expected", source)):
         intro_state.put(work, name, mono, edit.rate)
+    level = edit.report.get("level", {})
     meta.update(label=attempt["label"], mp3=out["name"], tonic=tonic,
+                expected_gain_db=level.get("intro_gain_db", 0.0) + edit.report.get("level_nudge_db", 0.0),
                 edit={"bpm": edit.bpm, "beat0": edit.beat0, "entry": edit.entry, "intro_bars": edit.intro_bars,
                       "rate": edit.rate})
     intro_state.note(work, meta)
@@ -130,17 +137,50 @@ def _finished_file(work: Path, out_dir: Path, meta: dict, version: dict, covered
                                     groove_build.COVERED if covered else None)
 
 
+def _sheet(work: Path, out_dir: Path, meta: dict, label: str, rep: dict) -> tuple[dict, list[str], dict]:
+    """One version decided by sheet: ``(the DJ's answer, what was measured as lines, the finished-file record)``."""
+    from . import intro_measured                        # deferred: it pulls the file checks
+
+    shape, vocals = meta["edit"], intro_state.audio(work, "vocals")
+    edit = Edit(audio_io.load(out_dir / meta["mp3"], shape["rate"]), shape["bpm"], shape["beat0"], shape["entry"],
+                shape["intro_bars"], shape["rate"])
+    source = intro_measured.kept_source(work)
+    found = intro_measured.measured(edit.audio, edit, None if vocals is None else vocals[0], source)
+    count = len(meta["actions"]) + 1
+    actions = meta["can"] if count < intro_approve.MAX_VERSIONS else []
+    blind = [] if vocals is not None else ["A voice left in could not be measured here."]
+    if source is None:
+        blind.append("What the intro was made from is not kept: level and tone are read against the song alone.")
+    answer = intro_ear.current().words(
+        intro_sheet.question(label, count, intro_approve.MAX_VERSIONS, rep, found, meta["unmet"], actions, blind),
+        intro_approve.checker(actions))
+    lines = [f"measured: {intro_sheet.line(f)}" for f in found]
+    return answer, lines + blind, {"status": "not_heard", "reason": "not heard: decided from measurements",
+                                   "findings": found}
+
+
 def listen(song_path: Path, out_dir: Path, rep: dict, rebuild: Callable[[dict, str, list], dict | None], *,
-           review: bool, caps: dict) -> dict:
+           review: bool, caps: dict, by_sheet: bool = False) -> dict:
     """The report of the decided (or undecided) song. ``rebuild(meta, action, history)`` builds the next version from the
-    stems and returns its report, or None. Raises ``written.Waiting`` or ``written.Refused``."""
+    stems and returns its report, or None. ``by_sheet``: no listener is asked; the DJ agent decides each version from the
+    measured sheet (``intro_sheet``) and the verdict says nobody heard it. Raises ``written.Waiting`` or
+    ``written.Refused``."""
     work = out_dir / f"{song_path.stem}_work"
     meta = intro_state.load(work)
     label = intro_label.label(song_path, meta["request"]["number"])
     budget = SongBudget()
-    with intro_ear.opened(intro_ear.Door(out_dir, meta["song"], label, **caps)):
+    with intro_ear.opened(intro_ear.Door(out_dir, meta["song"], label, **({} if by_sheet else caps))):
         while True:
             count = len(meta["actions"]) + 1
+            if by_sheet:
+                written, measured, ear = _sheet(work, out_dir, meta, label, rep)
+                if written["change"] == "none":
+                    break
+                new = rebuild(meta, written["change"], [*meta["history"], {"version": meta["label"], **written}])
+                if new is None:
+                    break
+                rep, meta = new, intro_state.load(work)
+                continue
             version = {"label": meta["label"], "edit": kept_edit(work, meta)}
             rep["asked_blind"] = []
             problems = _ask_blind(rep["asked_blind"], version, review, budget)
@@ -164,8 +204,11 @@ def listen(song_path: Path, out_dir: Path, rep: dict, rebuild: Callable[[dict, s
             rep, meta = new, intro_state.load(work)
     intro_state.tidy(work)
 
-    failed = [*meta["issues"], *named]
-    if intro_approve.heard(found):
+    failed = [*meta["issues"], *([] if by_sheet else named)]
+    if by_sheet:
+        rep["heard"] = "not_heard"
+        failed.append("nobody has heard this file: decided from measurements")
+    elif intro_approve.heard(found):
         rep["heard"] = "heard_faults" if named else "heard_ok"
     else:
         rep["heard"] = "not_heard"
@@ -177,7 +220,8 @@ def listen(song_path: Path, out_dir: Path, rep: dict, rebuild: Callable[[dict, s
     if rep["status"] != "needs_words":
         rep["status"] = "ok_with_issues" if failed else "ok"
     rep["reason"] = "; ".join(failed) or None
-    rep["verdict"] = intro_approve.verdict(meta["label"], found, meta["unmet"], written)
+    rep["verdict"] = (intro_approve.verdict_unheard(meta["label"], measured, meta["unmet"], written) if by_sheet
+                      else intro_approve.verdict(meta["label"], found, meta["unmet"], written))
     intro_approve.apply_trap(rep, out_dir, True)
     (out_dir / f"{song_path.stem}_qa.json").write_text(
         json.dumps(rep, indent=1, ensure_ascii=False, default=_plain), encoding="utf-8")

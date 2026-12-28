@@ -99,10 +99,10 @@ def test_a_built_and_heard_song_of_four_minutes_keeps_only_a_few_mb(real_ear, st
     rep = groove_build.build_song(path, stems, out, beats=(np.arange(480) * 0.5, np.arange(120) * 2.0), n_bars=8,
                                   listen=False)
     assert rep["status"] != "refused", rep["reason"]
-    assert _size(_work(tmp_path)) < 6_000_000
+    assert _size(_work(tmp_path)) < 8_000_000
     with pytest.raises(written.Waiting):
         _listen((path, stems), out)
-    assert _size(_work(tmp_path)) < 6_000_000
+    assert _size(_work(tmp_path)) < 8_000_000
     assert not list(_work(tmp_path).rglob("*.wav")) and not list(_work(tmp_path).rglob("*.pkl"))
     _answer(out, stands=False, change="none", why="wanted")
     _listen((path, stems), out)
@@ -340,3 +340,64 @@ def test_the_command_goes_on_to_the_next_song_when_one_lacks_something(real_ear,
                   str(out), "--dj-approves", "--song-cap-usd", "1", "--run-cap-usd", "8"])
     printed = capsys.readouterr().out
     assert "08: REFUSED" in printed and "09: " in printed and "VERDICT approved" in printed
+
+
+# --------------------------------------------------------------------------- approval from the measured sheet
+def _sheet(song, out):
+    return groove_build.hear_song(song[0], out, by_sheet=True, **CAPS)
+
+
+@pytest.mark.parametrize("stands, decision, deliver", [(False, "approved", "ok_with_note"), (True, "rejected", "hold")])
+def test_the_dj_decides_from_a_measured_sheet_and_the_verdict_says_not_heard(real_ear, song, tmp_path, monkeypatch,
+                                                                             stands, decision, deliver):
+    listener = _listener(monkeypatch)
+    out = tmp_path / "out"
+    _built(song, tmp_path)
+    with pytest.raises(written.Waiting):
+        _sheet(song, out)
+    question = _answer(out, stands=stands, change="none", why="from the sheet")
+    assert "You have NOT heard this file" in question and "How it was built" in question
+    assert "What producers and DJs know" in question and "tune" not in question
+    rep = _sheet(song, out)
+    found = rep["verdict"]
+    assert (found["decision"], found["by"], found["heard"], rep["heard"]) == (decision, "DJ", False, "not_heard")
+    assert found["why"].startswith("NOT HEARD") and rep["deliver"] == deliver and listener.calls == []
+    assert not (out / "spend.json").exists() and "(NOT HEARD)" in groove_build.format_build(rep)
+    again = _sheet(song, out)
+    assert again["verdict"]["heard"] is False and again["deliver"] == deliver
+
+
+def test_by_sheet_can_ask_for_another_version(real_ear, song, tmp_path, monkeypatch):
+    listener = _listener(monkeypatch)
+    out = tmp_path / "out"
+    _built(song, tmp_path)
+    with pytest.raises(written.Waiting):
+        _sheet(song, out)
+    _answer(out, stands=True, change="try_next_window", why="another passage")
+    with pytest.raises(written.Waiting):
+        _sheet(song, out)
+    assert "version 2 of at most 3" in written.pending(out)[0].read_text()
+    _answer(out, stands=False, change="none", why="this one")
+    rep = _sheet(song, out)
+    assert rep["verdict"]["decision"] == "approved" and len(rep["dj_decisions"]) == 2 and listener.calls == []
+
+
+def test_a_failed_file_check_is_not_approved_from_the_sheet():
+    found = intro_approve.verdict_unheard("x", [], ["the true peak is over"], {"stands": False, "change": "none",
+                                                                              "why": "fine"})
+    assert found["decision"] == "rejected" and found["heard"] is False
+
+
+def test_the_measured_trap_builds_a_song_again_to_learn_what_it_was_made_from(real_ear, song, tmp_path, monkeypatch):
+    from djai.lean import intro_measured, intro_trap
+
+    listener = _listener(monkeypatch)
+    out = _as_another_tree_built_it(song, tmp_path)
+    delivered = next(out.glob("*.mp3")).read_bytes()
+    stems = tmp_path / "roots"
+    shutil.copytree(song[1], stems / "09 - tune")
+    with pytest.raises(intro_trap.Refused, match="--stems"):
+        intro_measured._load(song[0], out, None)
+    made = intro_measured._load(song[0], out, stems)
+    assert made["source"][0].size and made["voice"] is not None and listener.calls == []
+    assert next(out.glob("*.mp3")).read_bytes() == delivered and not _work(tmp_path).exists()      # nothing of it touched

@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np
 
 from .grid import played_bpm
-from . import SAMPLE_RATE, djedit, ears, groove_deck, intro_label, levels, mastering, owner_gate, revise_loop, setplan, standard_level, upgrade, written
+from . import ModelError, SAMPLE_RATE, djedit, ears, groove_deck, intro_label, levels, mastering, own_opening, owner_gate, revise_loop, setplan, standard_level, upgrade, written
 from .analyze import align_stems, analyze, grid_of, load_stems  # noqa: F401 (align_stems: public here too)
 from .audio_io import encode_mp3, load, save_wav, true_peak_dbtp, write_json
 from .intro import prepare_track, source_bar_to_prepared
@@ -133,7 +133,11 @@ def _ears() -> dict:
 
 
 class HeldSong(ValueError):
-    """The build holds the song and wrote no deck: there is nothing to put in a mix."""
+    """The build holds the song and wrote no deck: the song goes in with its own opening."""
+
+
+class Undecodable(ValueError):
+    """The file gives no audio: the one reason a song is left out of a mix (DJAI-658)."""
 
 
 def _held_reason(build: dict) -> str | None:
@@ -177,48 +181,100 @@ def _groove_deck(path: Path, work: Path, rec: dict) -> Deck:
     return deck
 
 
+def _decodes(path: Path) -> str | None:
+    """Why the file gives no audio, or None."""
+    try:
+        return None if len(load(path)) else "it holds no audio"
+    except Exception as exc:          # noqa: BLE001 -- whatever the decoder raises, the file is what fails
+        return f"it cannot be decoded ({type(exc).__name__})"
+
+
+def _groove_song(path: Path, work: Path, *, last: bool, allow_held: bool, rate: int,
+                 own_reason: str | None) -> tuple[Deck, dict]:
+    """``(deck, analysis)`` of one song of a groove mix. Its made intro when the build gives one it does not hold (or
+    ``--allow-held``); else the song with its own opening, the reason in ``deck.info["held"]``. ``Undecodable`` only for
+    a file without audio. A separator that fails (``ModelError``) or a full machine is not the song's fault: raised.
+    ``own_reason``: the screen already found the song has no made intro to use, so no build is tried again."""
+    try:
+        rec = analyze(path, work)
+    except (ModelError, MemoryError):
+        raise
+    except Exception as exc:          # noqa: BLE001 -- no analysis: the song still plays
+        if why := _decodes(path):
+            raise Undecodable(why) from exc
+        why = f"the song could not be analysed ({type(exc).__name__})"
+        deck = own_opening.deck(path, None, why, last=last, rate=rate)
+        deck.info["held"] = why
+        return deck, {"source": {"path": str(path)}}
+    if own_reason:
+        deck = own_opening.deck(path, rec, own_reason, last=last, rate=rate)
+        deck.info["held"] = own_reason
+        return deck, rec
+    try:
+        deck = _groove_deck(path, work, rec)
+        why, made = deck.info.get("held"), True
+    except (ModelError, MemoryError):
+        raise
+    except HeldSong as exc:
+        why, made = str(exc), False
+    except Exception as exc:          # noqa: BLE001 -- no deck, whatever the cause: the song still plays
+        why, made = f"no made intro could be built ({type(exc).__name__}: {exc})", False
+    if made and (not why or allow_held):
+        return (groove_deck.as_last(deck) if last else deck), rec
+    if missing := _decodes(path):
+        raise Undecodable(missing)
+    deck = own_opening.deck(path, rec, why, last=last, rate=rate)
+    deck.info["held"] = why
+    return deck, rec
+
+
 def _screen_held(args) -> tuple[list[Path], list[dict]]:
-    """``(songs of the mix, held)``: a groove song its build holds is left out, unless ``--allow-held``. ``held`` names
-    each with the build's reason. Raises when fewer than two songs are left."""
+    """``(songs of the mix, held)``. No song is left out of a groove mix because its made intro is held or cannot be
+    built (DJAI-658): it goes in with its own opening, and ``held`` says so with the build's reason. Only a file without
+    audio is left out; nothing measures a "horrible" quality yet, so nothing is left out for it."""
     if args.style != "groove":
         return args.songs, []
     songs, held = [], []
     for s in args.songs:
         try:
-            why, deck = build_deck(s, args.work / s.stem, last=False, style="groove")[0].info.get("held"), True
-        except HeldSong as exc:
-            why, deck = str(exc), False
-        put_in = deck and (not why or getattr(args, "allow_held", False))
-        if put_in:
-            songs.append(s)
-        if why:
-            held.append({"song": s.stem, "reason": why, "in_the_mix": put_in})
+            deck = build_deck(s, args.work / s.stem, last=False, style="groove",
+                              allow_held=getattr(args, "allow_held", False))[0]
+        except Undecodable as exc:
+            held.append({"song": s.stem, "reason": str(exc), "in_the_mix": False})
+            continue
+        songs.append(s)
+        if why := deck.info.get("held"):
+            held.append({"song": s.stem, "reason": why, "in_the_mix": True,
+                         "intro": "own opening" if deck.info.get("own_opening") else "made"})
     if len(songs) < 2 and any(not h["in_the_mix"] for h in held):
-        raise ValueError("no mix: fewer than two songs are left. " + " ".join(_held_line(h) for h in held))
+        raise ValueError("no mix: fewer than two files can be decoded. " + " ".join(_held_line(h) for h in held))
     return songs, held
 
 
 def _held_line(h: dict) -> str:
-    if h["in_the_mix"]:
-        return f"{h['song']}: its build holds it, put in anyway (--allow-held): {h['reason']}"
-    return f"{h['song']}: left out of the mix, its build holds it: {h['reason']}"
+    if not h["in_the_mix"]:
+        return f"{h['song']}: left out of the mix, the file gives no audio: {h['reason']}"
+    if h.get("intro") == "made":
+        return f"{h['song']}: its build holds it, put in with its made intro (--allow-held): {h['reason']}"
+    return f"{h['song']}: in the mix with its own opening, no made intro: {h['reason']}"
 
 
 def build_deck(path: Path, work: Path, *, last: bool, rate: int = SAMPLE_RATE,
                save_prepared: Path | None = None, outro: bool = True,
-               style: str = "chorus", overrides: dict | None = None) -> tuple[Deck, dict]:
+               style: str = "chorus", overrides: dict | None = None,
+               allow_held: bool = False, own_reason: str | None = None) -> tuple[Deck, dict]:
     """``overrides``: per-deck engine parameters from the revise loop
     (``BUILD_KEYS`` shape the edit/intro, ``MIX_KEYS`` are read by
     ``render_songs``/``mix.render`` from ``deck.info['overrides']``)."""
     # default stays "chorus" for library callers; the CLI and the web mix use "djedit"
     ov = dict(overrides or {})
-    rec = analyze(path, work)
     if style == "groove":
-        deck = _groove_deck(path, work, rec)
+        deck, rec = _groove_song(path, work, last=last, allow_held=allow_held, rate=rate, own_reason=own_reason)
         deck.info.update(quality={}, overrides=ov)  # quality: measures of the older loop; its checks are in the build report. The mixer's own; an edit's build parameters mean nothing here
         if save_prepared is not None:
             save_wav(save_prepared, deck.mix, rate)
-        return (groove_deck.as_last(deck) if last else deck), rec
+        return deck, rec
+    rec = analyze(path, work)
     grid = grid_of(rec)
     mix = load(path)
     stems = load_stems({k: Path(v) for k, v in rec["stems"]["paths"].items()}, len(mix))
@@ -473,28 +529,45 @@ def run_set(args) -> dict:
     """Client flow: analyse every song, plan the order, pick songs for the target
     duration, render with the standard transition and report."""
     args.out.mkdir(parents=True, exist_ok=True)
-    songs, held = _screen_held(args)                 # before the order is planned: a held song takes no place in it
+    songs, held = _screen_held(args)                 # before the order is planned: only a file without audio takes no place in it
     args = argparse.Namespace(**{**vars(args), "songs": songs})
     for end in ("start", "end"):
         if getattr(args, end, None) in {h["song"] for h in held if not h["in_the_mix"]}:
-            log.warning("--%s names a held song: the set is ordered without it", end)
+            log.warning("--%s names a file that gives no audio: the set is ordered without it", end)
             setattr(args, end, None)
-    recs, profiles = {}, []
+    recs, profiles, unordered = {}, [], []
     for s in args.songs:
-        recs[s.stem] = analyze(s, args.work / s.stem)
+        try:
+            recs[s.stem] = analyze(s, args.work / s.stem)
+        except (ModelError, MemoryError):
+            raise
+        except Exception as exc:      # noqa: BLE001 -- a groove set plays it anyway; other styles cannot
+            if args.style != "groove":
+                raise
+            log.warning("%s: no analysis (%s): it closes the set", s.stem, type(exc).__name__)
+            unordered.append(s.stem)
+            continue
         try:
             from .music import ensure_analysis      # deferred: music pulls librosa, only the chooser's facts need it
             ensure_analysis(args.work / s.stem)
         except (OSError, ValueError, KeyError, IndexError, TypeError) as exc:     # the chooser lists it as a missing fact
             log.warning("no music analysis for %s: %s", s.stem, type(exc).__name__)
-        prof = setplan.song_profile(s.stem, args.work.parent if args.work.name == "tracks" else args.work)
-        profiles.append(prof)
+        try:
+            profiles.append(setplan.song_profile(s.stem, args.work.parent if args.work.name == "tracks" else args.work))
+        except (OSError, ValueError, KeyError, IndexError, TypeError) as exc:
+            if args.style != "groove":
+                raise
+            log.warning("%s: no profile (%s): it closes the set", s.stem, type(exc).__name__)
+            unordered.append(s.stem)
     kw = {}
     if getattr(args, "cooldown", None) is not None:
         kw["cooldown"] = args.cooldown
     if getattr(args, "max_running_drop", None) is not None:
         kw["max_running_drop"] = args.max_running_drop
-    plan_res = setplan.plan_order(profiles, energy_shape=args.shape, start=args.start, end=args.end, **kw)
+    start, end = (None if x in unordered else x for x in (args.start, args.end))
+    args = argparse.Namespace(**{**vars(args), "start": start, "end": end})
+    plan_res = (setplan.plan_order(profiles, energy_shape=args.shape, start=args.start, end=args.end, **kw)
+                if profiles else {"order": []})
     order = [p["id"] if isinstance(p, dict) else p for p in plan_res["order"]]
     account = None
     if getattr(args, "dj_order", False):
@@ -506,6 +579,7 @@ def run_set(args) -> dict:
             return _replan(args, subset, account, kw)
         plan_res, order = setplan.shorten(profiles, played, plan_res, minutes=args.minutes, end=args.end,
                                           replan=replan)
+    order = [*order, *unordered]
     by_stem = {s.stem: s for s in args.songs}
     songs = [by_stem[sid] for sid in order]
     write_json(args.out / "set_plan.json", {"order": order, "plan": plan_res,
@@ -676,6 +750,9 @@ def _run(argv) -> None:
                          "its report and MP3")
     ip.add_argument("--accept-overrun", action="store_true",
                     help="listen, trap: a reply cost more than was reserved and stopped the run; you checked, go on")
+    ip.add_argument("--by-sheet", action="store_true",
+                    help="listen, groove: nobody listens (DJAI-657): the DJ agent approves in writing from a measured "
+                         "sheet, the verdict says NOT HEARD, nothing is sent; implies --dj-approves")
     ip.add_argument("--rebuild", action="store_true", help="build, groove: build a song again although it was decided")
     ip.add_argument("--no-mend", action="store_true",
                     help="build, groove: do not check every bar of the remade song against what is played and repair the "
@@ -738,8 +815,8 @@ def _run(argv) -> None:
                              "required (structure), or derived from analysis.json (analysis)")
     for sp in (m, st):
         sp.add_argument("--allow-held", action="store_true",
-                        help="groove mixes only: put a song in although its build holds it (deliver \"hold\"); the "
-                             "report says so")
+                        help="groove mixes only: a song its build holds (deliver \"hold\") keeps its made intro "
+                             "instead of entering with its own opening; the report says so")
         sp.add_argument("--keep-scratch", action="store_true",
                         help="keep decks/, deck_signals/ and the *.npy signals. Without them a later `ears` run "
                              "hears less than the critic that ran at the end of the render")
@@ -760,7 +837,8 @@ def _run(argv) -> None:
     if HEAR_REBUILDS and not args.owner_heard:
         ap.error("--hear-rebuilds needs --owner-heard (DJAI-476)")
     DECIDE, REVIEW = getattr(args, "decide", False), getattr(args, "review", False)
-    dj_approves = getattr(args, "dj_approves", False)
+    by_sheet = getattr(args, "by_sheet", False)
+    dj_approves = getattr(args, "dj_approves", False) or by_sheet
     if REVIEW and not (args.owner_heard or dj_approves):
         ap.error("--review sends new renders to a listening model: add --owner-heard once the owner has heard this build (DJAI-476)")
     if (DECIDE or REVIEW) and (args.engine if args.cmd == "intros" else args.style) != "groove":
@@ -773,6 +851,8 @@ def _run(argv) -> None:
             song_budget.allow_again(args.out / intro_ear.LEDGER)
         if dj_approves and args.action != "listen":
             ap.error("--dj-approves is for intros listen (DJAI-655)")
+        if by_sheet and REVIEW:
+            ap.error("--by-sheet asks no listener: --review does not go with it")
         if dj_approves and DECIDE:
             ap.error("--decide is not used with --dj-approves: another version is built only on the DJ's written word")
         if args.measured and args.action != "trap":
@@ -785,7 +865,7 @@ def _run(argv) -> None:
                 found = intro_measured.run(args.songs, args.out, args.stems)
             except intro_trap.Refused as exc:
                 ap.error(str(exc))
-            print(intro_measured.table(found))
+            log.info("%s", intro_measured.table(found))
             if not found["passed"]:
                 raise SystemExit(NEEDS_ATTENTION)
             return
@@ -799,7 +879,7 @@ def _run(argv) -> None:
                 found = intro_trap.run(*args.songs, args.out, **CAPS)
             except intro_trap.Refused as exc:
                 ap.error(str(exc))
-            print(intro_trap.table(found))
+            log.info("%s", intro_trap.table(found))
             if not found["passed"]:
                 raise SystemExit(NEEDS_ATTENTION)
             return
@@ -828,34 +908,35 @@ def _run(argv) -> None:
         for s in args.songs:
             try:
                 if args.action == "plan":
-                    print(intro_anchor.format_plan(intro_anchor.plan_song(
+                    log.info("%s", intro_anchor.format_plan(intro_anchor.plan_song(
                         s, args.stems / s.stem, family=args.family, margin=args.margin, full_intro=args.full_intro)))
                 elif args.engine == "groove":
                     from . import groove_build             # deferred: the groove stages pull scipy and soxr
                     if args.action == "listen":
                         built = groove_build.hear_song(s, args.out, **_ears(),
                                                        **({"dj_approves": True} if dj_approves else {}),
+                                                       **({"by_sheet": True} if by_sheet else {}),
                                                        **({"stems_dir": args.stems / s.stem} if args.stems else {}))
                     else:                                  # building asks no model: ``intros listen`` does that
                         built = groove_build.build_song(s, args.stems / s.stem, args.out, number=_free_number(s, names),
                                                         listen=False, **({"mend": False} if args.no_mend else {}),
                                                         **({"rebuild": True} if args.rebuild else {}))
                     held += built.get("deliver") == "hold"
-                    print(groove_build.format_build(built))
+                    log.info("%s", groove_build.format_build(built))
                 else:
-                    print(intro_render.format_build(intro_render.build_song(
+                    log.info("%s", intro_render.format_build(intro_render.build_song(
                         s, args.stems / s.stem, args.out, level=args.energy, family=args.family, margin=args.margin,
                         bass_layer={"auto": None, "on": True, "off": False}[args.bass], analysis=args.analysis,
                         tease=args.tease)))
             except written.Stop as e:    # the other songs go on, so that all their questions can be answered at once
                 stopped = max(stopped, e.status)
-                print(f"{intro_label.label(s)}: {e}")
+                log.info("%s: %s", intro_label.label(s), e)
             except Exception as e:       # one song never stops the batch
                 if args.engine == "groove":                # the number only: no title, artist or file name
                     why = intro_label.scrub(str(e), (s.name, s.stem, *s.stem.split(" - ")))
-                    print(f"{intro_label.label(s)}: FAILED {type(e).__name__}: {why}")
+                    log.info("%s: FAILED %s: %s", intro_label.label(s), type(e).__name__, why)
                 else:
-                    print(f"{s.name}: FAILED {type(e).__name__}: {e}")
+                    log.info("%s: FAILED %s: %s", s.name, type(e).__name__, e)
         if stopped:
             raise SystemExit(stopped)
         if args.action != "plan" and args.engine == "groove" and held:
@@ -1120,7 +1201,10 @@ def render_songs(args, overrides: dict | None = None, cache: dict | None = None)
         kw = {"overrides": bov} if bov else {}      # mix-only overrides never reach build_deck
         bkey = (s.stem, last, args.style, json.dumps(bov, sort_keys=True))
         def _build():
-            return build_deck(s, args.work / s.stem, last=last, save_prepared=None, style=args.style, **kw)
+            held_ok = {"allow_held": True} if getattr(args, "allow_held", False) else {}
+            held_ok.update({"own_reason": h["reason"] for h in held
+                            if h["song"] == s.stem and h.get("intro") == "own opening"})
+            return build_deck(s, args.work / s.stem, last=last, save_prepared=None, style=args.style, **kw, **held_ok)
         if cache is not None and "_dir" in cache:
             d, r = _disk_cached_deck(cache, bkey, _build)
         else:

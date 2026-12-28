@@ -169,8 +169,8 @@ put it over 100 ms away (a bar played off the beat on purpose): then it is dispu
 than 100 ms only when the tracker reads about the same.
 The song is then remade from the source
 with its time map moved by that much there, and the remake is kept only if fewer bars are off, by less in all, and no fewer are
-confirmed (at most 3 rounds). `report["bar_check"]` gives the song's verdict (`proven`: at least 95 % of its bars confirmed, none off or disputed;
-`off`; else `not proven`) and lists the bars still off, disputed and not judged; a bar off lowers
+confirmed (at most 3 rounds). `report["bar_check"]` gives the song's verdict (`steady, beat one not proven`: at least 95 % of its bars confirmed,
+none off or disputed; `off`; else `not proven`. There is no `proven` until beat one has its own proof) and lists the bars still off, disputed and not judged; a bar off lowers
 the grid confidence.
 
 On in `booth/deck.py` and in every new groove intro build (`intros build --engine groove --no-mend` turns it off).
