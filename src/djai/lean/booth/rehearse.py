@@ -33,7 +33,7 @@ from pathlib import Path
 import numpy as np
 
 from ..setplan import camelot_distance, estimate_key
-from . import check, check_score, engine, kicks as kicktimes, score as booth_score
+from . import check, check_score, engine, kicks as kicktimes, score as booth_score, sections
 from .song import BEATS, PARTS
 
 SOUNDS_DB = -45.0           # a part quieter than this on a beat is not sounding
@@ -206,6 +206,21 @@ def _words(folder: Path, song, play: dict, first: int, last: int) -> list[tuple[
     return sorted(out)
 
 
+def _sections(folder: Path, play: dict, first: int, last: int) -> list[str]:
+    """The song's sections a play passes in mix bars [first, last), each with how sure it is; none without the file."""
+    data = sections.read(folder)
+    if data is None or play.get("reverse"):
+        return []
+    time, out = float(play.get("time", 1)), {}
+    for at, n, begin in engine._pieces(play):
+        for s in data["sections"]:
+            a, b = max(s["start_bar"] + 1, begin), min(s["end_bar"] + 1, begin + n / time)
+            lo, hi = max(at + (a - begin) * time, first), min(at + (b - begin) * time, last)
+            if hi - lo > 1e-6:
+                out.setdefault(round(lo, 2), f"{sections.named(s)} from mix bar {lo:g}")
+    return [out[k] for k in sorted(out)]
+
+
 def _decks(score: dict, songs: dict, first: int, last: int, cache: Path | None) -> list[dict]:
     """Every play that sounds in the window, its four parts rendered alone."""
     out = []
@@ -334,7 +349,9 @@ def rehearse(score: dict, songs_dir: str | Path, from_bar: int, to_bar: int, *, 
              for d in decks}
     result = {"bars": [first, last], "beats": beats, "kicks_join": join, "grid": grid, "keys": keys,
               "key_apart": camelot_distance(known[0], known[1]) if len(known) >= 2 else None, "energy": energy,
-              "words": words, "findings": _findings(score, songs, around, done.audio, done.frames, rate, lo_bar, hi_bar,
+              "words": words, "sections": {d["play"]["id"]: _sections(songs_dir / d["play"]["song"], d["play"], first, last)
+                                           for d in decks},
+              "findings": _findings(score, songs, around, done.audio, done.frames, rate, lo_bar, hi_bar,
                                                     first, last),
               "heard": None, "kick_gap": gap}
     result["problems"] = _problems(result, score.get("meant", []))
@@ -367,6 +384,7 @@ def _text(r: dict, names: dict[str, str]) -> str:
     if r["keys"]:
         lines.append("keys as they sound in the join: " + ", ".join(f"{i} {k or 'not known'}" for i, k in r["keys"].items())
                      + ("" if r["key_apart"] is None else f" | {r['key_apart']} step(s) apart on the Camelot wheel"))
+    lines += [f"sections of {i}: " + "; ".join(found) for i, found in r["sections"].items() if found]
     for i, sung in r["words"].items():
         if sung:
             lines.append(f"words of {i}: " + " ".join(f"{w}({b:.2f})" for b, w in sung))

@@ -12,6 +12,7 @@ from __future__ import annotations
 import numpy as np
 
 from ..setplan import camelot_distance, estimate_key, parse_camelot
+from .sections import named
 from .song import BEATS, PARTS, DeckSong
 
 NOTES = ("C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
@@ -87,7 +88,7 @@ def text(m: dict, sections: list[dict] = (), first: int = 1, last: int | None = 
     key = m["key"]
     rows = [f"SONG {m['no']}{' | ' + about if about else ''} | {m['bpm']:g} BPM | key {key.get('key', key.get('name', '?'))} "
             f"{key.get('camelot', '')} | {m['bars']} bars",
-            "sections: " + (", ".join(f"{s['label']} {s['start_bar'] + 1}-{s['end_bar']}" + (f" ({s['camelot']})" if s.get("camelot") else "")
+            "sections: " + (", ".join(f"{named(s)} {s['start_bar'] + 1}-{s['end_bar']}" + (f" ({s['camelot']})" if s.get("camelot") else "")
                                   for s in sections) or "not known"),
             "bar | D B M V | voice | chord | dB"]
     for k in range(first - 1, min(last or m["bars"], m["bars"])):

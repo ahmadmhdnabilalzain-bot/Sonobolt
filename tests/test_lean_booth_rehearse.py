@@ -221,3 +221,20 @@ def test_kicks_that_cannot_be_read_under_two_drum_parts_are_said_in_the_verdict(
     np.save(tmp_path / "02" / "drums.npy", np.stack((drone, drone), 1))
     r = rehearse.rehearse(_score(), tmp_path, 5, 9)
     assert "kicks not judged" in r["text"].splitlines()[-1], r["text"].splitlines()[-1]
+
+
+def test_the_songs_sections_are_read_with_how_sure_each_is_and_unsure_never_reads_as_fact(tmp_path):
+    for no in ("01", "02"):
+        _folder(tmp_path / no, no)
+    plain = rehearse.rehearse(_score(), tmp_path, 5, 9)
+    assert "sections of" not in plain["text"]                             # no file: as before
+    made = [{"label": "verse", "number": 1, "start_bar": 0, "end_bar": 2, "start_s": 0.0, "end_s": 4.0, "certainty": "likely"},
+            {"label": "chorus", "number": 1, "start_bar": 2, "end_bar": 8, "start_s": 4.0, "end_s": 16.0, "certainty": "unsure"}]
+    (tmp_path / "02" / "structure.json").write_text(json.dumps({"version": 2, "sections": made, "warnings": []}))
+    r = rehearse.rehearse(_score(), tmp_path, 5, 9)
+    assert "sections of b: verse (likely) from mix bar 5; chorus? (unsure) from mix bar 7" in r["text"]
+    from djai.lean.booth import sections
+
+    assert sections.listed(tmp_path / "02")[1]["certainty"] == "unsure"
+    assert sections.named(sections.listed(tmp_path / "02")[1]) == "chorus? (unsure)"
+    assert "chorus 1: bars 3-8, unsure" in sections.text(tmp_path / "02")
