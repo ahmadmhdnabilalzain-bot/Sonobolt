@@ -309,7 +309,7 @@ No way across: the grid is repaired first. A change that is built on a wrong bea
  "stops": [[32,33]]}
 ```
 
-Both scores are sketches: the booth takes them as written (checked on made-up songs of 100, 102 to 104 and 128 BPM), and neither has been played. The booth refuses record moves written by hand (`scratch_pattern`): use the names. The change is mix bar 33. Song numbers, song bars and `cue_bar` are placeholders. In 10A the new song has an 8-bar intro; in both its first line starts at song bar 9 and the word lasts about 0.7 to 0.9 s. Cue the scratch where the word really starts.
+Both scores are sketches: the booth takes them as written (checked on made-up songs of 100, 102 to 104 and 128 BPM), and neither has been played. The strokes are named patterns here only to keep the sketch short: vary them by hand. The change is mix bar 33. Song numbers, song bars and `cue_bar` are placeholders. In 10A the new song has an 8-bar intro; in both its first line starts at song bar 9 and the word lasts about 0.7 to 0.9 s. Cue the scratch where the word really starts.
 
 **Missing for the scratch:**
 - A scratch has no written low cut. Take a word or snare without low end.
