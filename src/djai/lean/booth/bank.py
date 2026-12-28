@@ -23,6 +23,7 @@ from . import sheet, song as deck_song
 from .deck import SCALE, _int16
 from .song import BEATS, PARTS
 
+BANK_PARTS = ("voice", "instrumental", "beat")       # which of a song's files a bank of sounds is
 MAX_SOUND_S = 30.0
 HIT_DB, HIT_PEAK_DB = -18.0, -3.0      # a sound of a bank at level 0: under a song's loud passages (-13 LUFS), over its drums
 
@@ -31,8 +32,8 @@ def write_folder(songs_dir: str | Path, no: str, bpm: float, part: str, audio: n
                  names: list[tuple[int, int, str]]) -> Path:
     """``songs_dir / no``: ``audio`` (whole bars) as ``part`` and as the mix, the other parts silent. ``names``:
     ``(first bar from 0, bar after, what is there)``."""
-    if part not in PARTS:
-        raise ValueError(f"part is one of {', '.join(PARTS)}")
+    if part not in BANK_PARTS:
+        raise ValueError(f"part is one of {', '.join(BANK_PARTS)}")
     folder = Path(songs_dir) / no
     if (folder / "song.json").is_file() and not (folder / "made.json").is_file():
         raise ValueError(f"{no} is a song's folder: choose another name")
@@ -40,8 +41,10 @@ def write_folder(songs_dir: str | Path, no: str, bpm: float, part: str, audio: n
     bar = BEATS * 60.0 / bpm * SAMPLE_RATE
     bars = int(round(len(audio) / bar))
     data, _ = _int16(audio)
-    for stem in ("mix", *PARTS.values()):
-        np.save(folder / f"{stem}.npy", data if stem in ("mix", PARTS[part]) else np.zeros_like(data))
+    stem = {"voice": "vocals", "instrumental": "other", "beat": "drums"}[part]          # where it is read from
+    held = {"mix", stem} | {"voice": set(), "instrumental": {"instrumental"}, "beat": {"instrumental", "beat_bass"}}[part]
+    for name in ("mix", "instrumental", "beat_bass", *PARTS.values()):
+        np.save(folder / f"{name}.npy", data if name in held else np.zeros_like(data))
     record = {"no": no, "bpm": float(bpm), "beat0": 0, "bars": bars, "scale": SCALE, "key": {}, "sections": [],
               "confidence": None, "warnings": [], "clipped_samples": 0,
               "trim_db": 0.0}                # levelled here (``levelled``), not by the booth's automatic gain for songs
@@ -139,7 +142,7 @@ def main(argv=None) -> None:
     ap.add_argument("files", nargs="*")
     ap.add_argument("--made", action="store_true", help="our own sounds instead of files")
     ap.add_argument("--bpm", type=float, default=120.0)
-    ap.add_argument("--part", choices=tuple(PARTS), default="voice")
+    ap.add_argument("--part", choices=BANK_PARTS, default="voice")
     a = ap.parse_args(argv)
     try:
         sounds = made_sounds() if a.made else from_files(a.files)

@@ -12,7 +12,6 @@ import shutil
 from pathlib import Path
 
 from . import bank, deck, drummachine
-from .song import PARTS
 
 AT_ONCE = 4
 NAME = re.compile(r"[A-Za-z0-9_-]{1,24}")
@@ -29,7 +28,8 @@ def manual() -> str:
   styles: {", ".join(drummachine.STYLES)}. Or write your own as "style": {{"dum": "x.......x.......", ...}}, 16 steps a bar,
   "x" a hit, "X" a hard one, "." none, of {", ".join(drummachine.KIT)}. Give it the tempo of your mix there.
 - sounds of our own, one a bar (a sample bank): {{"sounds": "NAME", "bpm": 120, "part": "voice"}}
-  in it: {", ".join(n for n, _ in bank.made_sounds())}. Cue bar 1 is the first, bar 2 the next, and so on.
+  in it: {", ".join(n for n, _ in bank.made_sounds())}. Cue bar 1 is the first, bar 2 the next, and so on. "part" is
+  {", ".join(bank.BANK_PARTS)}: what you then take it as. Drums of the drum machine are its "beat".
 - a song whose grid sits wrong, put right on a copy: {{"grid": "12", "as": "NAME", "shift_beats": 1, "shift_ms": -20,
   "tempo": "half" or "double"}}  # give only what is needed; + moves bar 1 later
 A NAME is new, up to 24 letters, digits, - or _. None of this has been judged by ear."""
@@ -54,8 +54,8 @@ def _one(wish: dict, songs: Path) -> str:
         return f"made {name}: {bars} bars of drums at {float(wish['bpm']):g} BPM"
     if kind == "sounds":
         part = wish.get("part", "voice")
-        if part not in PARTS or not 50 <= float(wish.get("bpm", 120)) <= 200:
-            raise ValueError(f"part is one of {', '.join(PARTS)}, bpm 50 to 200")
+        if part not in bank.BANK_PARTS or not 50 <= float(wish.get("bpm", 120)) <= 200:
+            raise ValueError(f"part is one of {', '.join(bank.BANK_PARTS)}, bpm 50 to 200")
         sounds = bank.made_sounds()
         bank.bank(songs, name, sounds, bpm=float(wish.get("bpm", 120)), part=part)
         return f"made {name}: a bank of {', '.join(n for n, _ in sounds)}, as {part}"

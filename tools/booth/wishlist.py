@@ -50,7 +50,9 @@ def made_up_song(folder: Path, out: Path, no: str, bpm: float, root: int, bars: 
              "vocals": 0.15 * np.sin(2 * np.pi * hz(12) * t) * sung,
              "other": 0.05 * sum(np.sin(2 * np.pi * hz(s) * t) for s in (12, 15, 19))}
     folder.mkdir(parents=True, exist_ok=True)
-    for name, x in {**stems, "song": sum(stems.values())}.items():
+    low = stems["drums"] + stems["bass"]
+    played = {"instrumental": low + stems["other"], "beat_bass": low}         # what the booth plays (DJAI-626)
+    for name, x in {**stems, **played, "song": sum(stems.values())}.items():
         sf.write(folder / f"{name}.wav", np.stack((x, x), 1).astype(np.float32), RATE, subtype="FLOAT")
     beats = np.arange(0, n / RATE - 0.05, beat)
     deck.make(folder / "song.wav", folder, out, no, beats=(beats, beats[::4]), sections=False)
