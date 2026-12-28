@@ -192,7 +192,7 @@ def test_bad_input_is_not_retried(tmp_path):
     assert eng.calls == 3                           # 1 + the two good songs: the bad one once
 
 
-def test_step_that_keeps_failing_refuses_the_song_and_the_message_hides_the_engine_text(tmp_path):
+def test_a_step_that_keeps_failing_keeps_the_songs_and_hides_the_engine_text(tmp_path):
     class Broken(FakeEngine):
         def analyze(self, source, track_dir):
             raise RuntimeError(f"C:/secret/path {SECRET_WORDS}")
@@ -200,7 +200,8 @@ def test_step_that_keeps_failing_refuses_the_song_and_the_message_hides_the_engi
     client, _ = make(tmp_path, Broken())
     with client:
         j = wait_for(client, post(client, THREE[:2]).json()["id"], done)
-    assert j["status"] == "failed"
+    assert j["status"] == "done", j.get("error")                     # DJAI-658: two songs that fail do not end it
+    assert [p["reason"] for p in j["result"]["played_plain"]] == ["analysis failed (RuntimeError)"] * 2
     text = job_file(tmp_path, j["id"]).read_text(encoding="utf-8")
     assert SECRET_WORDS not in text and "secret/path" not in text
 

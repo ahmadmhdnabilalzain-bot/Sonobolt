@@ -337,11 +337,11 @@ def test_songs_refused_in_pipeline_are_reported(tmp_path):
         assert j["status"] == "done", j["error"]
         res = j["result"]
         reasons = {s["title"]: s["reason"] for s in res["skipped"]}
-        assert set(reasons) == {"Too Long", "No Chorus", "Corrupt"}
+        assert set(reasons) == {"Too Long", "Corrupt"}              # DJAI-658: over the stated limit, or not audio
         assert "longer than 10 minutes" in reasons["Too Long"]
-        assert "no chorus" in reasons["No Chorus"]
         assert "could not read the audio" in reasons["Corrupt"]
-        assert {t["title"] for t in res["tracklist"]} == {"Alpha - Song", "Beta Track", "Gamma", "Too Fast"}
+        assert {t["title"] for t in res["tracklist"]} == {"Alpha - Song", "Beta Track", "Gamma", "Too Fast", "No Chorus"}
+        assert [(p["title"], p["reason"]) for p in res["played_plain"]] == [("No Chorus", "no chorus found")]
         # the real planner placed it with one tempo cut; the render's cut reaches the client in words
         plan = json.loads((tmp_path / "data" / "jobs" / jid / "out" / "set_plan.json").read_text())["plan"]
         assert plan["unplaced"] == [] and len(plan["tempo_cuts"]) == 1
@@ -539,3 +539,52 @@ def test_a_429_on_the_preview_does_not_block_the_order(tmp_path):
         assert [client.post("/api/quote", json=quote).status_code for _ in range(READS_PER_HOUR + 1)][-1] == 429
         r = post(client, THREE)                  # no quote_total sent: the server prices the order itself
         assert r.status_code == 201 and r.json()["quote"]["minutes"]
+
+
+class Balky(FakeEngine):
+    """A renderer that cannot play song 02's edit; told to play it plainly, it can (or never, with ``always``)."""
+
+    def __init__(self, always=False, **kw):
+        super().__init__(**kw)
+        self.always, self.asked = always, []
+
+    def render(self, songs, work, out, version=None, plain=None, fade_all=False):
+        self.asked.append((sorted(plain or {}), fade_all))
+        if self.always or "02" not in (plain or {}):
+            raise ValueError("02: only 3 bars between entry and exit")
+        return super().render(songs, work, out)
+
+
+def test_a_song_the_renderer_refuses_plays_plainly_instead_of_being_dropped(tmp_path):
+    eng = Balky()
+    client, _ = make_client(tmp_path, eng)
+    with client:
+        j = wait_for(client, post(client, THREE).json()["id"], lambda j: j["status"] in ("done", "failed"))
+    assert j["status"] == "done", j["error"]
+    assert len(j["result"]["tracklist"]) == 3 and j["result"]["skipped"] == []
+    assert eng.asked == [([], False), (["02"], False)] and [p["id"] for p in j["result"]["played_plain"]] == ["02"]
+
+
+def test_a_renderer_that_refuses_everything_fails_after_the_all_plain_try(tmp_path):
+    eng = Balky(always=True)
+    client, _ = make_client(tmp_path, eng)
+    with client:
+        j = wait_for(client, post(client, THREE).json()["id"], lambda j: j["status"] in ("done", "failed"))
+    assert j["status"] == "failed" and "Rendering failed" in j["error"]
+    assert eng.asked[-1] == (["01", "02", "03"], True) and len(eng.asked) <= 4
+
+
+def test_one_song_whose_parts_cannot_be_separated_stays_in_the_mix(tmp_path):
+    class OneBad(FakeEngine):
+        def separate(self, source, track_dir, duration_s, **kw):
+            if Path(track_dir).name == "02":
+                raise RuntimeError("bad file")
+            return super().separate(source, track_dir, duration_s, **kw)
+
+    eng = OneBad()
+    client, _ = make_client(tmp_path, eng)
+    with client:
+        j = wait_for(client, post(client, THREE).json()["id"], lambda j: j["status"] in ("done", "failed"))
+    assert j["status"] == "done", j["error"]
+    assert len(j["result"]["tracklist"]) == 3 and "02" not in eng.analyzed
+    assert [p["id"] for p in j["result"]["played_plain"]] == ["02"]

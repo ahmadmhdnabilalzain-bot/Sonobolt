@@ -4,7 +4,12 @@ because its intro is held or cannot be built).
 The deck keeps the mixer's layout, ``INTRO_BARS`` bars before the song's line. The line is the bar where the voice
 first sings (bar ``INTRO_BARS`` of a song nobody sings in), so verse 1 is never skipped; the bars before it are the
 song's own opening, on its own bar grid, at its own tempo. A song whose voice starts sooner has silence in front
-(``silent_bars``) while the song before it plays out; the first song of a mix starts past that silence."""
+(``silent_bars``) while the song before it plays out; the first song of a mix starts past that silence. The same deck
+is how a song plays in any mix when its own build fails. It is heard for at most ``djedit.MAX_PLAY_S`` (DJAI-075) and
+hands over at the end of a phrase.
+
+Without a measured grid in the song's record the beat is read from the mix (``measured_grid``). When nothing reads it,
+the deck carries ``no_blend``: the mixer never plays it under another song's beat (``cli``: a plain fade)."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -13,7 +18,9 @@ import numpy as np
 
 from . import SAMPLE_RATE, standard_level
 from .analyze import NO_VOCAL_ENTRY, grid_of, load_stems
+from .djedit import MAX_PLAY_S
 from .audio_io import load
+from .grid import Grid, build_grid, estimate_beats
 from .limiter import true_peak_db
 from .loudness import _lufs
 from .mix.deck import ENTRY_BASS_BARS, EXIT_STEM_BARS, INTRO_BARS, Deck
@@ -21,24 +28,62 @@ from .mix.deck import ENTRY_BASS_BARS, EXIT_STEM_BARS, INTRO_BARS, Deck
 ASSUMED_BPM = 120.0             # only when no beat grid could be measured: said in the reason
 BEATS = 4
 EXIT_BARS = 32                  # a song with no chorus known hands over this many bars after its line
+PHRASE_BARS = 4
+HANDOVER_BARS = 8               # the song stays audible up to this many bars past its hand-over (the next one's intro)
 PEAK_DBTP = -1.0
 NO_GRID = f"no beat grid could be measured, so a {ASSUMED_BPM:g} BPM grid is assumed and the song is not beat-matched"
 
 
-def _lines(rec: dict | None, duration_s: float) -> tuple[np.ndarray, float, int, bool]:
+def _doubled(t: np.ndarray) -> np.ndarray:
+    """``t`` with a beat half way between each pair: a sparse reading counted in double time."""
+    return np.sort(np.concatenate((t, (t[1:] + t[:-1]) / 2))) if len(t) > 1 else t
+
+
+def onset_beats(mix: np.ndarray, rate: int) -> np.ndarray:
+    """Beat times from the mix's onsets alone (librosa's tracker): needs no drums and no model."""
+    import librosa      # deferred: librosa is heavy, only a song with no grid needs it
+
+    y = librosa.resample(mix.mean(axis=1), orig_sr=rate, target_sr=22050)
+    return np.asarray(librosa.beat.beat_track(y=y, sr=22050, units="time")[1], float)
+
+
+def measured_grid(path: Path, mix: np.ndarray, rate: int) -> Grid | None:
+    """A grid read from the mix for a song with none in its record: the beat model's beats, the same counted in double
+    time, then the onset tracker's (each also doubled). None when no reading gives a grid."""
+    duration = len(mix) / rate
+    for read in (lambda: estimate_beats(str(path)), lambda: (onset_beats(mix, rate), np.zeros(0))):
+        try:
+            beats, downbeats = (np.asarray(x, float) for x in read())
+        except MemoryError:
+            raise
+        except Exception:       # noqa: BLE001 -- a reader that fails is a reading we do not have
+            continue
+        for t in (beats, _doubled(beats)):
+            try:
+                return build_grid(t, downbeats, duration)
+            except (ValueError, IndexError, ZeroDivisionError):
+                continue
+    return None
+
+
+def _lines(grid: Grid | None, duration_s: float) -> tuple[np.ndarray, float, int, bool]:
     """``(bar starts in seconds, bpm, beats per bar, measured)``."""
-    try:
-        grid = grid_of(rec)
+    if grid is not None:
         bars, period = np.asarray(grid.bars, float), float(grid.bar_period)
         bars = bars[(bars >= 0) & (bars < duration_s)]
         if len(bars) >= 2 and period > 0:
             while bars[-1] + period < duration_s:
                 bars = np.append(bars, bars[-1] + period)
             return bars, float(grid.bpm), int(grid.beats_per_bar), True
-    except (KeyError, TypeError, ValueError, IndexError, AttributeError):
-        pass
     period = BEATS * 60.0 / ASSUMED_BPM
     return np.arange(0.0, max(duration_s, period), period), ASSUMED_BPM, BEATS, False
+
+
+def _record_grid(rec: dict | None) -> Grid | None:
+    try:
+        return grid_of(rec)
+    except (KeyError, TypeError, ValueError, IndexError, AttributeError):
+        return None
 
 
 def _line_bar(rec: dict | None, bars: int) -> int:
@@ -50,6 +95,15 @@ def _line_bar(rec: dict | None, bars: int) -> int:
     return int(np.clip(sung, 0, bars - 1))
 
 
+def _last_fit(lines: list[int], cue: int, rate: int) -> int:
+    """The last bar, whole phrases after the line, whose hand-over still ends inside ``MAX_PLAY_S``."""
+    top = cue + PHRASE_BARS
+    for k in range(cue + PHRASE_BARS, len(lines), PHRASE_BARS):
+        if (lines[min(k + HANDOVER_BARS, len(lines) - 1)] - lines[0]) / rate <= MAX_PLAY_S:
+            top = k
+    return top
+
+
 def _stems(rec: dict | None, frames: int) -> dict:
     """The song's separated parts; silence for one that is not there (the analysis failed before or after them)."""
     try:
@@ -58,7 +112,8 @@ def _stems(rec: dict | None, frames: int) -> dict:
         raise
     except Exception:          # noqa: BLE001 -- a missing or damaged part costs the part, never the song
         found = {}
-    return {k: found.get(k, np.zeros((frames, 2), np.float32)) for k in ("drums", "bass", "vocals")}
+    return {k: found.get(k, np.zeros((frames, 2), np.float32)) for k in ("drums", "bass", "vocals")} | {
+        "missing": not all(k in found for k in ("drums", "bass", "vocals"))}
 
 
 def _gain(x: np.ndarray, rate: int) -> float:
@@ -73,7 +128,8 @@ def _gain(x: np.ndarray, rate: int) -> float:
 def deck(path: Path, rec: dict | None, reason: str, *, last: bool = False, rate: int = SAMPLE_RATE) -> Deck:
     """The deck of ``path`` entering with its own opening. ``rec``: its analysis, or None when there is none."""
     mix = load(path, rate)
-    starts, bpm, beats, measured = _lines(rec, len(mix) / rate)
+    grid = _record_grid(rec) or measured_grid(path, mix, rate)
+    starts, bpm, beats, measured = _lines(grid, len(mix) / rate)
     frames = [int(round(t * rate)) for t in starts]
     line = _line_bar(rec, len(frames))
     first = max(0, line - INTRO_BARS)                # the song bar the deck starts on
@@ -99,24 +155,37 @@ def deck(path: Path, rec: dict | None, reason: str, *, last: bool = False, rate:
         tail = np.zeros((lines[-1] + bar - len(pcm), 2), np.float32)
         pcm, vocals = np.concatenate((pcm, tail)), np.concatenate((vocals, tail))
     info = {"style": "groove", "own_opening": reason if measured else f"{reason}; {NO_GRID}", "cue_bar": line,
-            "pickup_frames": 0, "silent_bars": pad, "song_gain_db": round(float(20 * np.log10(gain)), 2)}
+            "pickup_frames": 0, "silent_bars": pad, "song_gain_db": round(float(20 * np.log10(gain)), 2),
+            "no_grid": not measured, "no_blend": not measured or stems["missing"]}
     made = Deck(name=path.stem, mix=pcm, vocals=vocals, bar_frames=lines, bpm=bpm, beats_per_bar=beats, info=info)
     bass, drums = lay(stems["bass"]), lay(stems["drums"])
     if cue + ENTRY_BASS_BARS < len(lines):
         made.entry_bass = {"start": lines[cue], "bass": bass[lines[cue]:lines[cue + ENTRY_BASS_BARS]]}
     if last:
-        if lines[-1] < len(made.mix):
-            made.bar_frames = [*lines, len(made.mix)]
+        made.bar_frames = [*lines, len(made.mix)] if lines[-1] < len(made.mix) else lines
+        if (len(made.mix) - lines[0]) / rate > MAX_PLAY_S:        # ends on a phrase, its last bar faded out
+            end = cue + PHRASE_BARS
+            for k in range(end, len(lines), PHRASE_BARS):
+                if (lines[k] - lines[0]) / rate <= MAX_PLAY_S:
+                    end = k
+            stop = lines[end]
+            fade = np.linspace(1.0, 0.0, stop - lines[end - 1], dtype=np.float32)[:, None]
+            for attr in ("mix", "vocals"):
+                x = np.array(getattr(made, attr)[:stop], np.float32)
+                x[lines[end - 1]:] *= fade
+                setattr(made, attr, x)
+            made.bar_frames = lines[:end + 1]
         made.info["played_s"] = round(len(made.mix) / rate, 2)
         return made
     occurrences = ((rec or {}).get("chorus") or {}).get("occurrences") or []
     chorus = occurrences[min(1, len(occurrences) - 1)]["end_bar"] if occurrences else None
     end = chorus if chorus is not None and chorus > line + 4 else line + EXIT_BARS
-    out = min(max(cue + (end - line), cue + 1), len(lines) - 1)
+    out = min(max(cue + (end - line), cue + 1), _last_fit(lines, cue, rate), len(lines) - 1)
     made.exit_bar = out
     x, y = lines[max(cue, out - EXIT_STEM_BARS)], lines[min(out + 1, len(lines) - 1)]
     made.exit_stems = {"start": x, "drums": drums[x:y], "bass": bass[x:y]}
-    made.info["exit"] = {"source_bar": line + out - cue, "prepared_bar": out, "style": "groove",
-                         "policy": "end of a chorus" if end == chorus else "no chorus known: a fixed number of bars"}
+    policy = ("cut to the longest a song plays" if out < cue + (end - line) else
+              "end of a chorus" if end == chorus else "no chorus known: a fixed number of bars")
+    made.info["exit"] = {"source_bar": line + out - cue, "prepared_bar": out, "style": "groove", "policy": policy}
     made.info["played_s"] = round((lines[out] - lines[0]) / rate, 2)
     return made

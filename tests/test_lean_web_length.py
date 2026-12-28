@@ -190,7 +190,7 @@ def test_a_song_the_pipeline_would_refuse_is_not_priced(tmp_path):
     with client:
         files = ten(4) + [("long.mp3", song(dur=1200, tag="long")), ("tiny.mp3", song(dur=20, tag="tiny"))]
         r = order(client, files=files)
-        assert r.status_code == 201 and r.json()["estimate"]["songs"] == 4
+        assert r.status_code == 201 and r.json()["estimate"]["songs"] == 5       # short is not a reason (DJAI-658)
 
 
 def test_the_price_shown_must_still_be_the_price(tmp_path):
@@ -266,23 +266,33 @@ class LyingHeader(FakeEngine):
         return 600.0 if "liar" in Path(path).name or b"liar" in Path(path).read_bytes() else self.probe(path)
 
 
-def test_a_song_whose_audio_is_longer_than_its_header_is_refused_before_any_work(tmp_path):
+def test_a_header_that_under_reports_does_not_cost_the_song_its_place(tmp_path):
+    client, _ = make(tmp_path, LyingHeader())                      # ten minutes: inside the stated limit of fifteen
+    with client:
+        r = order(client, files=ten(3, dur=150) + [("liar.mp3", song(100, dur=150, tag="liar"))])
+        j = wait_for(client, r.json()["id"], lambda j: j["status"] in ("done", "failed"))
+        assert j["status"] == "done", j["error"]
+        liar = next(s for s in j["songs"] if s["title"] == "liar")
+        assert liar["duration_s"] == 600 and liar["status"] != "refused"
+
+
+def test_a_decoded_length_over_the_limit_is_refused_before_any_work(tmp_path):
     eng = LyingHeader()
-    client, _ = make(tmp_path, eng)
+    client, _ = make(tmp_path, eng, max_song_minutes=8)
     with client:
         files = ten(3, dur=150) + [("liar.mp3", song(100, dur=150, tag="liar"))]
         r = order(client, files=files)
         j = wait_for(client, r.json()["id"], lambda j: j["status"] in ("done", "failed"))
         assert j["status"] == "done", j["error"]
         (skipped,) = j["result"]["skipped"]
-        assert skipped["title"] == "liar" and "longer than its file says" in skipped["reason"]
+        assert skipped["title"] == "liar" and "longer than 8 minutes" in skipped["reason"]
         assert "liar" not in {t["title"] for t in j["result"]["tracklist"]}
         liar_id = next(s["id"] for s in j["songs"] if s["title"] == "liar")
         assert liar_id not in eng.separated          # refused before the expensive work
 
 
 def test_an_order_of_only_lying_songs_fails_and_voids_the_invoice(tmp_path):
-    client, app = make(tmp_path, LyingHeader())
+    client, app = make(tmp_path, LyingHeader(), max_song_minutes=8)
     with client:
         r = order(client, files=[(f"liar{i}.mp3", song(100 + i, dur=150, tag=f"liar{i}")) for i in range(3)])
         j = wait_for(client, r.json()["id"], lambda j: j["status"] in ("done", "failed"))
@@ -291,7 +301,7 @@ def test_an_order_of_only_lying_songs_fails_and_voids_the_invoice(tmp_path):
 
 
 def test_the_card_hold_is_released_when_every_song_is_refused(tmp_path):
-    client, app, gw = shop(tmp_path, LyingHeader())
+    client, app, gw = shop(tmp_path, LyingHeader(), max_song_minutes=8)
     with client:
         body = pay_order(client, files=[(f"liar{i}.mp3", song(100 + i, dur=150, tag=f"liar{i}")) for i in range(3)])
         jid = body["id"]

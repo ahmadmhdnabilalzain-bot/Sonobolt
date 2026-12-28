@@ -115,15 +115,17 @@ class LeanEngine:
         from djai.lean.cli import edit_span_s      # deferred: the web layer must not load the audio stack at import
         return edit_span_s(record, work_dir) if work_dir is not None else None
 
-    def render(self, songs: list[Path], work: Path, out: Path, version: str | None = None) -> dict:
+    def render(self, songs: list[Path], work: Path, out: Path, version: str | None = None,
+               plain: dict[str, str] | None = None, fade_all: bool = False) -> dict:
         """The mix: every song in the engine's ``mix_style``, in its own order to chorus 2 (DJAI-482), with
         ``revise_rounds`` self-review rounds. ``revise_render`` keeps a round only if it scores
-        higher, so a worse round is never the output; the report on disk is the delivered round's."""
+        higher, so a worse round is never the output; the report on disk is the delivered round's. ``plain``: {song
+        stem: why} of the songs that play with their own opening; ``fade_all``: a plain fade on every join."""
         from djai.lean import cli      # deferred: the web layer must not load the audio stack at import
         # ``version`` ("clean" | "explicit", the customer's choice) is accepted and not used yet: the clean edit is built separately
         args = argparse.Namespace(songs=songs, work=work, out=out, overlap=8, style=self.mix_style, ceiling=None,
-                                  revise=self.revise_rounds)
-        if not self.revise_rounds:
+                                  revise=0 if plain else self.revise_rounds, plain=plain or {}, fade_all=fade_all)
+        if not args.revise:
             return cli.render_songs(args)
         from djai.lean.revise_loop import revise_render      # deferred: same reason
         revise_render(args)
