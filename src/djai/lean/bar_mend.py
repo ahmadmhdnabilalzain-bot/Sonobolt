@@ -17,11 +17,14 @@ import numpy as np
 import soundfile as sf
 
 from .bar_check import BEATS, FAR_S, check_bars
+from . import pulse
 from .map_guard import keep_where_played
 from .one_tempo import Song, remake
 
 ROUNDS = 3
 TRACKER_NEAR_MS = 60.0                   # a tracker this close to the patterns' distance confirms a far move
+REPEATS_AT_LEAST = 0.8                   # ``pulse`` score of a finished file at its own tempo: lower, the grid is wrong
+USUAL_BPM = (70.0, 180.0)                # a pulse outside this is counted double or half
 PROVEN_SHARE = 0.95                      # of a song's bars confirmed, with none off or disputed, to call its grid proven
 BRIDGE_BARS, BRIDGE_BEATS = 2, 0.1      # unjudged bars between two off bars this close in distance are moved with them
 
@@ -165,9 +168,37 @@ def mend(build: Callable[[tuple[Nudge, ...]], Song], check: Callable[[Song], lis
 
 def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbeats_s, rate: int, *,
                   extra: dict[str, np.ndarray] | None = None, track: Callable[[str], tuple] | None = None) -> Song:
-    """``one_tempo.remake`` with the per-bar check and repair; ``track`` as in ``checked``."""
+    """``one_tempo.remake`` with the per-bar check and repair; ``track`` as in ``checked``. Where the raw drums and
+    bass hold one clear pulse and the tracker counted another, the pulse sets the tempo. The finished file must repeat at
+    its own tempo (``report["pulse"]``)."""
+    beats_s, downbeats_s, heard = steadied(stems, rate, beats_s, downbeats_s)
+
     def build(nudges: tuple[Nudge, ...]) -> Song:
         return remake(mix, stems, beats_s, downbeats_s, rate, extra=extra, nudges=nudges, clock=True,
                       guard=keep_where_played)
 
-    return mend(build, lambda song: checked(song, track))
+    song = mend(build, lambda built: checked(built, track))
+    repeats = pulse.score_at(song.stems["drums"], song.rate, song.bpm, song.stems.get("bass"))
+    song.report["pulse"] = {**heard, "finished_score": round(repeats, 2)}
+    another = heard["score"] >= pulse.CLEAR and heard["steady"] and not pulse.same_tempo(song.bpm, heard["bpm"])
+    if repeats < REPEATS_AT_LEAST or another:
+        song.report["reasons"].append(f"the finished file does not repeat at its own tempo (score {repeats:.2f}, raw "
+                                      f"pulse {heard['bpm']:g} BPM): the grid is wrong")
+        song.report["confidence"] = "low"
+        song.report["bar_check"]["verdict"] = "off"
+    return song
+
+
+def steadied(stems: dict[str, np.ndarray], rate: int, beats_s, downbeats_s) -> tuple[np.ndarray, np.ndarray, dict]:
+    """The beats to build on: the tracker's, or a steady grid at the raw pulse where that is clear and the tracker
+    counts something else."""
+    beats, downs = np.asarray(beats_s, float), np.asarray(downbeats_s, float)
+    found = pulse.read(stems["drums"], rate, stems.get("bass"))
+    tracked = 60.0 / float(np.median(np.diff(beats))) if len(beats) > 8 else 0.0
+    told = {"bpm": found.bpm, "score": round(found.score, 2), "steady": found.steady, "tracked_bpm": round(tracked, 1),
+            "used": False}
+    if not found.clear or (tracked and pulse.same_tempo(tracked, found.bpm)):
+        return beats, downs, told
+    bpm = found.bpm * (2.0 if found.bpm < USUAL_BPM[0] else 0.5 if found.bpm > USUAL_BPM[1] else 1.0)
+    beats, downs = pulse.grid(stems["drums"], rate, bpm, stems.get("bass"))
+    return beats, downs, {**told, "used": True}
