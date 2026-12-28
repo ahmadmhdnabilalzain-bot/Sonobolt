@@ -1,5 +1,17 @@
 # From-scratch splitter: first paid run (plan, 28 December 2026). Nothing is spent until the owner says yes
 
+## How to pick this up again (parked 28 December 2026; no paid run approved for training)
+
+1. Code is ready and tested on CPU: `tools/stemtrain/scratch/` (parked at 1d5f86b). Never run on a graphics card.
+2. Data: [OWN-SCRATCH-DATA.md](OWN-SCRATCH-DATA.md). The run plan below predates the owner's rules (no E-GMD without his yes, no programmed loops).
+3. First build what is missing: fetchers for FMA/Jamendo instrumentals (licence per track, voice check) and the second-list sets; a delete step that keeps the manifest; the pod job in `tools/runpod/jobs.json`.
+4. Smallest proof, at most US$2: vocals against music only, singers kept apart between tuning and test; write the pass mark first.
+5. Expected on today's data (a helper's judgement, not measured): vocals 4-6, drums 4-6, bass 2-5, melody 2-4 dB. Real songs under real singing may raise vocals; untested.
+6. What would change the picture: **separate tracks of whole songs from Arabic singers and producers, with written permission that names model training.**
+7. How much (estimate from the public benchmark, about 100 songs): at least 100 songs, about 6-7 hours, with drums and hand percussion, bass, vocals and the rest each on its own track.
+8. Better: 300-500 songs, about 20-35 hours, from many singers, plus 20 hours of clean Arabic singing alone. No figure promises equality with Aiode or MVSEP.
+9. Until then the product uses the ready model on our own server (`src/djai/lean/splitter_service/`).
+
 Code: `tools/stemtrain/scratch/`. Data: [OWN-SCRATCH-DATA.md](OWN-SCRATCH-DATA.md). Random start, no pretrained weights,
 no teacher, nothing from Aiode or MVSEP.
 
