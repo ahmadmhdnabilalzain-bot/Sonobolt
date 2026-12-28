@@ -48,6 +48,7 @@ PEAK_SHARE, QUIET_SHARE = 0.06, 0.03                    # of the frame's loudest
 STEADY_CENTS, SWING_CENTS, DRIFT_CENTS = 12.0, 45.0, 25.0
 OVERTONE_CENTS = 30.0
 GAP_S = 0.3                                             # silence that ends a phrase
+MOST_AT_ONCE = 5                                        # pitches at a time: 345 recordings held 4.5 at most; more is noise or clicks
 MIN_PITCHES = 200                                       # steady pitches: fewer tell nothing (about 9 s of notes)
 BIN, BINS = 5, 240                                      # cents
 SPREAD = 20.0                                           # cents a note may stand beside its place
@@ -208,10 +209,10 @@ def of(parts: Mapping[str, np.ndarray], rate: int) -> dict:
 
     ``kind``: ``major or minor`` (the wheel applies; which key it is, ``estimate_key`` says), ``quarter-tone mode``, ``hijaz``, or
     ``not sure`` with ``why``, or ``too little to read``. ``tonic``, ``notes`` (those in use): cents above C at A = 440 Hz.
-    ``clear`` and ``share``: how alone
-    the half-way notes stand and how much of the pitch they hold. ``stands``: share of the pitch the scale catches. A voice too
-    loose to stand on a scale (rap, shouts) is left out when the melody alone does."""
-    tunes = {k: t for k in ("vocals", "other", "mix") if k in parts and len((t := pitches(parts[k], rate))[0])}
+    ``clear`` and ``share``: how alone the half-way notes stand and how much of the pitch they hold. ``stands``: share of the
+    pitch the scale catches. A voice too loose to stand on a scale (rap, shouts) is left out when the melody alone does."""
+    tunes = {k: pitches(parts[k], rate) for k in ("vocals", "other", "mix") if k in parts}
+    tunes = {k: t for k, t in tunes.items() if 0 < len(t[0]) <= MOST_AT_ONCE * len(np.unique(t[0]))}
     bass = _circle(*pitches(parts["bass"], rate, BASS_LOW_HZ)[1:]) if "bass" in parts else np.zeros(BINS)
     found = _judge(list(tunes.values()), bass)
     if found["kind"] not in (UNSURE, UNREAD) or len(tunes) < 2:

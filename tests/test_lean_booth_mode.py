@@ -68,6 +68,13 @@ def test_one_held_tone_between_two_semitones_is_no_mode():
     assert m["kind"] != mode.QUARTER, m
 
 
+def test_a_train_of_clicks_holds_no_notes():
+    clicks = np.zeros(20 * mode_songs.RATE)
+    clicks[::2205] = 0.4
+    m = mode.of({k: clicks for k in ("vocals", "other", "bass")}, mode_songs.RATE)
+    assert m["kind"] == mode.UNREAD, m
+
+
 def test_two_channels_and_another_rate_read_the_same():
     from scipy.signal import resample_poly
 
