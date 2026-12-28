@@ -102,6 +102,13 @@ def test_a_far_jump_only_the_patterns_see_is_named_but_not_moved():
     assert np.allclose(bar_mend.bar_shifts(seen, 0.5) * 500, [0, 0, 0, 40])
 
 
+def test_a_remake_with_fewer_bars_off_but_further_off_is_refused():
+    before = [verdict(1, -50.0), verdict(2, 100.0), verdict(3)]
+    further = [verdict(1), verdict(2, 220.0), verdict(3)]
+    assert not bar_mend._better(further, before)
+    assert bar_mend._better([verdict(1), verdict(2, 40.0), verdict(3)], before)
+
+
 def test_bar_names_join_neighbours():
     assert bar_mend.bar_names([9, 3, 4, 5]) == "bars 3-5, 9"
 

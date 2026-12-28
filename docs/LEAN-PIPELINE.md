@@ -168,7 +168,7 @@ finished mix. A bar is off when two of these agree it sits more than 25 ms away,
 put it over 100 ms away (a bar played off the beat on purpose): then it is disputed. The repair moves a bar by more
 than 100 ms only when the tracker reads about the same.
 The song is then remade from the source
-with its time map moved by that much there, and the remake is kept only if fewer bars are off and no fewer are
+with its time map moved by that much there, and the remake is kept only if fewer bars are off, by less in all, and no fewer are
 confirmed (at most 3 rounds). `report["bar_check"]` lists the bars still off, disputed and not judged; a bar off lowers
 the grid confidence.
 

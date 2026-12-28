@@ -2,7 +2,7 @@
 
 The file is checked; each bar two witnesses agree is off gives its own distance, the song is remade from the source with
 its time map moved by that much there, and the new file is checked again. A remake is kept only when it has fewer bars
-off and no fewer bars proven right, so where the evidence does not hold, the simpler first build stays. What is still off
+off, less distance off in all and no fewer bars proven right, so where the evidence does not hold, the simpler first build stays. What is still off
 lowers the confidence and is named; the bars no verdict could be given for are listed beside it
 (``report["bar_check"]``).
 """
@@ -82,6 +82,14 @@ def _count(verdicts: list[dict], state: str) -> int:
     return sum(v["state"] == state for v in verdicts)
 
 
+def _better(new: list[dict], old: list[dict]) -> bool:
+    """Fewer bars off, less distance off in all, and no fewer bars proven right."""
+    def far(verdicts: list[dict]) -> float:
+        return sum(abs(v["off_ms"]) for v in verdicts if v["state"] == "off")
+
+    return _count(new, "off") < _count(old, "off") and far(new) < far(old) and _count(new, "ok") >= _count(old, "ok")
+
+
 def summary(verdicts: list[dict], rounds: int) -> dict:
     """What the report keeps: the bars off with their distance, and those no verdict could be given for."""
     return {
@@ -128,7 +136,7 @@ def mend(build: Callable[[tuple[Nudge, ...]], Song], check: Callable[[Song], lis
         tried = (*nudges, nudge(verdicts, song.report["source_s"], 60.0 / song.bpm))
         new = build(tried)
         seen = check(new)
-        if _count(seen, "off") >= _count(verdicts, "off") or _count(seen, "ok") < _count(verdicts, "ok"):
+        if not _better(seen, verdicts):
             break
         song, verdicts, nudges, done = new, seen, tried, done + 1
     report = song.report
