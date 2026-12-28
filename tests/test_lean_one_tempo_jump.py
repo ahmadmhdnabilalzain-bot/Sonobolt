@@ -1,7 +1,7 @@
 """``one_tempo.jump_edits``: a half-beat jump the separated parts do not show is found in the mix and taken out."""
 import numpy as np
 import pytest
-from scipy.signal import resample_poly
+from scipy.signal import butter, resample_poly, sosfiltfilt
 
 from djai.lean import file_check, one_tempo
 
@@ -81,3 +81,70 @@ def test_a_file_too_short_to_judge_is_left_alone():
     t = np.arange(20 * R) / R
     mix = np.stack([np.zeros_like(t), np.zeros_like(t)], 1).astype(np.float32)
     assert one_tempo.jump_edits(mix, R, BPM, 0.0, BEAT, np.arange(0, 40, 4.0)) == []
+
+
+@pytest.mark.parametrize("bleed", [0.0, 0.6])
+def test_two_parts_leaning_together_find_the_jump(bleed):
+    times, parts = song(extra=True)
+    given = {"mix": sum(parts.values()), "drums": parts["drums"] * (1 - 0.6 * bleed) + bleed * parts["bass"],
+             "bass": parts["bass"] * (1 - bleed), "other": parts["other"] * (1 - bleed)}
+    edits = one_tempo.two_part_edits(given, R, 0.5, BEAT, downbeats(times))
+    assert edits and abs(edits[0][0] - BREAK) <= 16 and abs(edits[0][1]) == 0.5
+    assert heard(one_tempo.apply_edits(given["mix"], edits, 0.5 * R, BEAT * R, R)).passed
+
+
+def test_two_parts_leave_a_steady_song_alone():
+    times, parts = song(extra=False)
+    given = dict(parts, mix=sum(parts.values()))
+    assert one_tempo.two_part_edits(given, R, 0.5, BEAT, downbeats(times)) == []
+
+
+def song_with_break():
+    """The jump happens in a one-bar break: nothing sounds in the four beats before ``BREAK``."""
+    times, parts = song(extra=True)
+    a, b = int((0.5 + (BREAK - 4) * BEAT - 0.02) * R), int((0.5 + (BREAK + 0.5) * BEAT - 0.02) * R)
+    for x in parts.values():
+        x[a:b] = 0
+    return times, parts
+
+
+def beats_off(mix, first, last):
+    """Kick onsets of beats ``first``..``last`` against the grid from beat 0, in beats."""
+    low = sosfiltfilt(butter(4, 150, "low", fs=R, output="sos"), mix.mean(axis=1))
+    worst = 0.0
+    for k in range(first, last):
+        a = int((0.5 + k * BEAT - 0.3 * BEAT) * R)
+        w = np.abs(low[a : a + int(BEAT * R)])
+        if w.max() > 0.2:
+            at = (a + int(np.argmax(w > 0.3 * w.max()))) / R
+            worst = max(worst, abs((at - 0.5) / BEAT - k))
+    return worst
+
+
+@pytest.mark.parametrize("rule", ["two_part_edits", "jump_edits"])
+def test_the_cut_goes_into_the_break(rule):
+    times, parts = song_with_break()
+    mix = sum(parts.values())
+    done = dict(parts, mix=mix)
+    if rule == "jump_edits":
+        edits = one_tempo.jump_edits(mix, R, BPM, 0.5, BEAT, downbeats(times))
+    else:
+        edits = one_tempo.two_part_edits(done, R, 0.5, BEAT, downbeats(times))
+    assert len(edits) == 1
+    at, delta = edits[0]
+    assert BREAK - 4 <= at - 0.5 and at <= BREAK + 0.5, edits          # the half beat touched is silent
+    mended = one_tempo.apply_edits(mix, edits, 0.5 * R, BEAT * R, R)
+    assert beats_off(mended, 8, BREAK - 4) < 0.1
+    after = beats_off(mended, BREAK + 4 + int(delta > 0), N - 4)
+    assert min(after, abs(after - 1)) < 0.1
+
+
+@pytest.mark.parametrize("rule", ["two_part_edits", "jump_edits"])
+def test_without_a_break_the_cut_is_within_a_bar_of_the_jump(rule):
+    times, parts = song(extra=True)
+    mix = sum(parts.values())
+    if rule == "jump_edits":
+        edits = one_tempo.jump_edits(mix, R, BPM, 0.5, BEAT, downbeats(times))
+    else:
+        edits = one_tempo.two_part_edits(dict(parts, mix=mix), R, 0.5, BEAT, downbeats(times))
+    assert len(edits) == 1 and abs(edits[0][0] - BREAK) <= 4, edits
