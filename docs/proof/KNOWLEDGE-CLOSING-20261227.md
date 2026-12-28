@@ -190,3 +190,7 @@ All requested changes are in (diff a34acb0d..a8e838d7 read; `tests/test_lean_kno
 ## ba618acb
 
 DJAI-639 and DJAI-636 are now in the ledger on main and on the writer's branch; their quotes match the entries, so the open point above is closed. New entry `expected.word-link-needs-carrying`: PASS as judgement, all of it our own (47 knowledge tests pass). Small point, listed: its source, `docs/research/DJ-BAR-16-SONGS.md`, names a word link in that mix but holds nothing on the hard jump heard in our sample, which is recorded in no file read here; cite DJAI-643 or a record of the sample once one exists.
+
+## f004cb82 (one reader; cited pages opened except mdpi.com; 47 knowledge tests pass)
+
+PASS: `transitions.preflight`, `transitions.wordplay`, `expected.word-link-needs-carrying`. CHANGE: `transitions.rhythms-that-do-not-belong` (its main ban and one of its named ways are on no cited page and not in `own`), `harmony.fine-tuning` (the 72-piece figure is the cited paper's report of an earlier study; two statements are not in `own`). Small point on `transitions.preflight`: `own` mentions a tutor's page that `source` does not name.
