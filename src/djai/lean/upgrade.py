@@ -607,9 +607,8 @@ def upgrade_analysis(work_dir: str | Path, *, mix_path: str | Path | None = None
         "hot_cues": cues,
         "key": key,
         "waveform": {"path": wf_rel, "format": "djai-waveform-3band v1"} if wf_rel else None,
-        # for a screen: where not to trust the grid (empty: nothing found), and whether the tempo moves
-        "grid_marks": {"not_sure": [f["detail"] for f in qa["flags"]
-                                    if f["code"] in ("grid_not_sure", "tempo_not_sure")],
+        # for the DJ's screen: only what changes what he does (qa keeps every doubt), and whether the tempo moves
+        "grid_marks": {"not_sure": ([unsure] if unsure else []) + BG.dj_marks(g, kicks),
                        "live_tempo": g.method == "tempo_curve"},
         "qa": qa,
         "limits": v1.get("limits", []) + [

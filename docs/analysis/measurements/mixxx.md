@@ -91,7 +91,10 @@ p90 53.7 / 51.9, within 10 ms 57.6 / 56.6 %.
   `grid_not_sure` or `tempo_not_sure` mark (`grid_marks` in the analysis record). Why: 09 and 48 loose or off-beat
   kicks; 24, 45, 50, 52 the kicks leave the grid in stretches (live or shifting playing); 51 hardly any drums. These
   causes are read from the figures, not heard.
-- Marked "not sure": 24 songs, many for one short stretch. Whether that is too many for a DJ is not tested.
+- The record notes a doubt on 24 songs. The DJ's mark (`grid_marks.not_sure`) is narrower (8 bars over 20 ms, or 16 bars over 10 ms the
+  same way, or tempo not sure): 05, 12, 22, 24, 37, 45, 50, 51, 52.
+- Song 20's other hits (p90 41.6 -> 53.7): 2 of about 175 left the 10 ms window; the p90 sits on the edge of a tail of
+  off-beat hits that both grids have. Read as playing, not grid.
 - Song 05 would gain from a straight grid (p90 16.8 -> 9.9 in an earlier run); the loose-playing limit refuses it.
 
 Bar 1 on 16 and 46: both "certain" by the vote; the lyrics' first words point one beat away on 16 and half a bar away

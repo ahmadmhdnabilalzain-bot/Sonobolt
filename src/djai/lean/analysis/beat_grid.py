@@ -44,6 +44,7 @@ KICK_AGREE_S = 0.005         # round tempo: every 8-bar window's kick median thi
 HIT_P90_SLACK_S = 0.002      # a replaced grid may not loosen a set of hits' p90 by more than this (noise below it)
 HIT_SHARE_SLACK = 0.02       # ... nor lose more than this share of them within 10 ms
 UNSURE_OFFSET_S, UNSURE_P90_S = 0.010, 0.020     # "not sure": a window's kicks this far off, or the song's this loose
+FLAM_S = 0.020               # kicks this far off the grid are heard as two hits when another deck is on its beat
 CARRY_BARS = 2               # an edge without drums longer than this takes the line of the part with drums
 CARRY_FIT_S = 0.010          # ... when the grid there lies this near one line (95th percentile)
 UNSURE_MS = 25.0             # held-out error of both the curve and the straight grid above this: the tempo is not sure
@@ -467,6 +468,33 @@ def grid_unsure(grid: Grid, kicks: np.ndarray) -> list[str]:
     if grid.method == "tempo_curve" and lead > (CARRY_BARS * grid.beats_per_bar) * 60.0 / grid.bpm:
         out.append(f"not sure of the grid in the first {lead:.0f} s: no kicks there")
     return out
+
+
+def dj_marks(grid: Grid, kicks: np.ndarray) -> list[str]:
+    """Where the DJ should not loop or beat-match by the grid (a narrower list than ``grid_unsure``, which is for the
+    record): 8 bars whose kicks sit over ``FLAM_S`` from it, or two windows in a row over ``UNSURE_OFFSET_S`` the same
+    way (16 bars, the length of a blend). Scattered kicks and too few kicks do not change what he does, so they stay
+    in the record."""
+    fit = kick_fit(grid, kicks)
+    if fit is None:
+        return []
+    w = fit["windows"]
+    bad = [abs(m) > FLAM_S for _, _, m in w]
+    for i in range(len(w) - 1):
+        a, b = w[i][2], w[i + 1][2]
+        if min(abs(a), abs(b)) > UNSURE_OFFSET_S and a * b > 0:
+            bad[i] = bad[i + 1] = True
+    spans: list[list[float]] = []
+    for i, (first, last, m) in enumerate(w):
+        if not bad[i]:
+            continue
+        if spans and i > 0 and bad[i - 1]:
+            spans[-1][1] = last
+            spans[-1][2] = max(spans[-1][2], m, key=abs)
+        else:
+            spans.append([first, last, m])
+    return [f"do not loop or beat-match by the grid from {a:.0f} to {b:.0f} s: the kicks sit {m * 1000:+.0f} ms from it"
+            for a, b, m in spans]
 
 
 def round_tempo(grid: Grid, det: np.ndarray, *, onsets: np.ndarray | None = None, kicks: np.ndarray | None = None,

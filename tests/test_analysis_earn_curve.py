@@ -117,3 +117,17 @@ def test_a_straight_grid_adds_no_beat_past_the_old_end():
     grid.duration = true[-1] + 3.0                                       # a silent tail
     new, _ = BG.earn_curve(grid, heard(true), onsets=heard(true))
     assert new.beats[-1] <= true[-1] + 0.25 and len(new.tempo_bpm) == len(new.beats)
+
+
+def test_the_dj_is_marked_only_where_it_changes_what_he_does():
+    beats = 0.3 + 0.5 * np.arange(N)
+    grid = straight(beats)
+    one_window = beats.copy()
+    one_window[64:96] += 0.015                              # 8 bars 15 ms off: recorded, not shown
+    assert BG.dj_marks(grid, one_window) == [] and len(BG.grid_unsure(grid, one_window)) == 1
+    blend_long = beats.copy()
+    blend_long[64:128] += 0.015
+    assert len(BG.dj_marks(grid, blend_long)) == 1
+    flam = beats.copy()
+    flam[64:96] -= 0.03
+    assert "-30 ms" in BG.dj_marks(grid, flam)[0]
