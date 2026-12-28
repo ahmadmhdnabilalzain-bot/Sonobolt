@@ -6,6 +6,7 @@ a comment, and saved cues and loops with names. The song's audio is never touche
     python -m djai.lean.booth.notes SONG_FOLDER set rating=4 energy=7 labels=wedding,arabic comment="..."
     python -m djai.lean.booth.notes SONG_FOLDER cue 17 "drop" --comment "after the fill"
     python -m djai.lean.booth.notes SONG_FOLDER loop 33 4 "horns"
+    python -m djai.lean.booth.notes SONG_FOLDER censor 12.5 1 "word"       # bar 12, third beat, one beat
     python -m djai.lean.booth.notes SONG_FOLDER forget "horns"
 
 Bars are counted from 1, as in the song sheet. Tags read from a file do not replace what was set by hand.
@@ -88,9 +89,16 @@ def add_loop(folder: str | Path, bar: float, bars: float, name: str) -> dict:
     return _place(folder, "loops", {"bar": bar, "bars": bars, "name": name})
 
 
+def add_censor(folder: str | Path, bar: float, beats: float, word: str) -> dict:
+    """A place in the song to silence or play backwards, kept with the song. The DJ writes it into his score."""
+    if beats <= 0:
+        raise ValueError("a censored place has a length")
+    return _place(folder, "censor", {"bar": bar, "beats": beats, "name": word})
+
+
 def forget(folder: str | Path, name: str) -> dict:
     data = read(folder)
-    for kind in ("cues", "loops"):
+    for kind in ("cues", "loops", "censor"):
         if kind in data:
             data[kind] = [m for m in data[kind] if m["name"] != name]
     return _write(Path(folder), data)
@@ -99,7 +107,8 @@ def forget(folder: str | Path, name: str) -> dict:
 def saved_text(data: dict) -> list[str]:
     """His own cues and loops, one line each."""
     return [f"cue bar {c['bar']:g} \"{c['name']}\"" + (f": {c['comment']}" if c.get("comment") else "") for c in data.get("cues", [])] + \
-           [f"loop bar {m['bar']:g}, {m['bars']:g} bars \"{m['name']}\"" for m in data.get("loops", [])]
+           [f"loop bar {m['bar']:g}, {m['bars']:g} bars \"{m['name']}\"" for m in data.get("loops", [])] + \
+           [f"censor at bar {m['bar']:g}, {m['beats']:g} beats: \"{m['name']}\"" for m in data.get("censor", [])]
 
 
 def main(argv=None) -> None:
@@ -120,6 +129,10 @@ def main(argv=None) -> None:
     loop.add_argument("bar", type=float)
     loop.add_argument("bars", type=float)
     loop.add_argument("name")
+    censor = sub.add_parser("censor")
+    censor.add_argument("bar", type=float)
+    censor.add_argument("beats", type=float)
+    censor.add_argument("word")
     sub.add_parser("forget").add_argument("name")
     a = ap.parse_args(argv)
     if a.do == "show":
@@ -132,6 +145,8 @@ def main(argv=None) -> None:
         data = add_cue(a.folder, a.bar, a.name, a.comment)
     elif a.do == "loop":
         data = add_loop(a.folder, a.bar, a.bars, a.name)
+    elif a.do == "censor":
+        data = add_censor(a.folder, a.bar, a.beats, a.word)
     else:
         data = forget(a.folder, a.name)
     sys.stdout.write(json.dumps(data, ensure_ascii=False, indent=1) + "\n")

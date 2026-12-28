@@ -4,6 +4,10 @@ of a mix.
     python -m djai.lean.booth.shelf SONGS find --text nile --bpm 90-100 --camelot 8A --genre pop --min-rating 4 --crate set1
     python -m djai.lean.booth.shelf SONGS crate set1 add 03 07      # or: remove 07
     python -m djai.lean.booth.shelf SONGS broken
+    python -m djai.lean.booth.shelf SONGS keep 03 07 --note "out of the chorus"     # two songs that worked
+    python -m djai.lean.booth.shelf SONGS find --bpm 90-100 --save slow              # then: find --rule slow
+    python -m djai.lean.booth.shelf SONGS backup notes.zip                           # all but the audio
+    python -m djai.lean.booth.shelf SONGS split SCORE mix.mp3 OUT                    # one tagged file a track
     python -m djai.lean.booth.shelf SONGS tracklist SCORE --format txt|csv|m3u8|cue
 
 ``crates.json`` and ``history.json`` lie beside the song folders. A crate is a named list of song numbers.
@@ -13,14 +17,19 @@ from __future__ import annotations
 import csv
 import io
 import json
+import zipfile
 from datetime import date
 from pathlib import Path
 
+import numpy as np
+import soundfile
+
+from .. import audio_io, groove_export
 from ..setplan import camelot_distance
 from . import score as booth_score
 
 PARTS = ("mix", "drums", "bass", "vocals", "other")
-CRATES, HISTORY = "crates.json", "history.json"
+CRATES, HISTORY, KEPT, RULES = "crates.json", "history.json", "kept.json", "rules.json"
 RATE = 44100
 
 
@@ -70,6 +79,68 @@ def crate(songs_dir: str | Path, name: str, add: tuple = (), remove: tuple = ())
     return kept
 
 
+def keep(songs_dir: str | Path, a: str, b: str, note: str = "") -> None:
+    """Remember that two songs worked together; the same two again replace the note."""
+    crate_of = [no for no in (a, b) if not (Path(songs_dir) / no / "song.json").is_file()]
+    if crate_of or a == b:
+        raise ValueError(f"two songs that have folders are needed, not {a} and {b}")
+    path = Path(songs_dir) / KEPT
+    kept = [k for k in _json(path, []) if {k["a"], k["b"]} != {a, b}]
+    path.write_text(json.dumps([*kept, {"a": a, "b": b, "note": note}], ensure_ascii=False), encoding="utf-8")
+
+
+def partners(songs_dir: str | Path) -> dict[str, list[str]]:
+    """Song -> what has worked with it, as ``"07"`` or ``"07 (note)"``."""
+    out: dict[str, list[str]] = {}
+    for k in _json(Path(songs_dir) / KEPT, []):
+        for one, other in ((k["a"], k["b"]), (k["b"], k["a"])):
+            out.setdefault(one, []).append(other + (f" ({k['note']})" if k.get("note") else ""))
+    return out
+
+
+def rule(songs_dir: str | Path, name: str, filters: dict | None = None) -> dict:
+    """A saved search (a smart list): kept when ``filters`` is given, read when not."""
+    path = Path(songs_dir) / RULES
+    every = _json(path, {})
+    if filters is None:
+        if name not in every:
+            raise ValueError(f"no saved rule {name!r}: {', '.join(every) or 'none yet'}")
+        return every[name]
+    every[name] = {k: v for k, v in filters.items() if v is not None}
+    path.write_text(json.dumps(every, ensure_ascii=False), encoding="utf-8")
+    return every[name]
+
+
+def backup(songs_dir: str | Path, into: str | Path) -> int:
+    """Everything written about the songs (the JSON files, no audio) into a zip. Restoring is unzipping it over them."""
+    songs_dir = Path(songs_dir)
+    files = sorted([*songs_dir.glob("*.json"), *songs_dir.glob("*/*.json")])
+    with zipfile.ZipFile(into, "w", zipfile.ZIP_DEFLATED) as z:
+        for path in files:
+            z.write(path, path.relative_to(songs_dir))
+    return len(files)
+
+
+def split(score: dict, listed: list[dict], mix: str | Path, into: str | Path) -> list[Path]:
+    """A rendered mix cut where each track comes in, one tagged file a track."""
+    into = Path(into)
+    into.mkdir(parents=True, exist_ok=True)
+    x = audio_io.load(mix)
+    tracks = _tracks(score, listed)
+    out = []
+    for k, (at, _, title, artist) in enumerate(tracks, 1):
+        end = tracks[k][0] if k < len(tracks) else len(x) / audio_io.SAMPLE_RATE
+        start = 0 if k == 1 else int(at * audio_io.SAMPLE_RATE)
+        path = into / f"{k:02d} - {groove_export.safe_part(f'{artist} - {title}' if artist else title)}.flac"
+        with soundfile.SoundFile(path, "w", audio_io.SAMPLE_RATE, 1 if x.ndim == 1 else x.shape[1]) as f:
+            f.title, f.tracknumber = title, str(k)
+            if artist:
+                f.artist = artist
+            f.write(x[start:int(end * audio_io.SAMPLE_RATE)])
+        out.append(path)
+    return out
+
+
 def note_played(songs_dir: str | Path, score: dict, mix: str | Path, on: str | None = None) -> None:
     """Remember the songs of a rendered mix. The same output folder again replaces its entry: it is the same mix."""
     path = Path(songs_dir) / HISTORY
@@ -113,8 +184,8 @@ def find(listed: list[dict], *, text: str | None = None, bpm: tuple[float, float
     return sorted(out, key=keys[sort])
 
 
-def tracklist(score: dict, listed: list[dict], form: str = "txt") -> str:
-    """The songs of a score in the order they come in, each once a time it comes back after another, with the time."""
+def _tracks(score: dict, listed: list[dict]) -> list[tuple[float, str, str, str]]:
+    """``(seconds, number, title, artist)`` in the order the songs come in, again each time one returns after another."""
     tempo = booth_score.tempo_map(score, RATE)
     rows = {r["no"]: r for r in listed}
     tracks = []
@@ -124,6 +195,12 @@ def tracklist(score: dict, listed: list[dict], form: str = "txt") -> str:
         row = rows.get(play["song"]) or {}
         tracks.append((booth_score.frame(tempo, play["at"]) / RATE, play["song"], row.get("title") or f"song {play['song']}",
                        (row.get("notes") or {}).get("artist", "")))
+    return tracks
+
+
+def tracklist(score: dict, listed: list[dict], form: str = "txt") -> str:
+    """The songs of a score with their times. ``cue`` also notes every shot and scratch, as remarks."""
+    tracks = _tracks(score, listed)
     if form == "cue":
         out = ['TITLE "mix"', 'FILE "mix.wav" WAVE']
         for k, (at, _, title, artist) in enumerate(tracks, 1):
@@ -131,6 +208,12 @@ def tracklist(score: dict, listed: list[dict], form: str = "txt") -> str:
             out += [f"  TRACK {k:02d} AUDIO", f'    TITLE "{title.replace(chr(34), chr(39))}"']
             out += [f'    PERFORMER "{artist.replace(chr(34), chr(39))}"'] if artist else []
             out += [f"    INDEX 01 {n // 4500:02d}:{n // 75 % 60:02d}:{n % 75:02d}"]
+        tempo = booth_score.tempo_map(score, RATE)
+        hits = [(at, "SHOT", s) for s in score.get("shots", []) for at in np.atleast_1d(s["at"])]
+        hits += [(s["at"], "SCRATCH", s) for s in score.get("scratches", [])]
+        for at, kind, s in sorted(hits, key=lambda h: h[0]):
+            t = booth_score.frame(tempo, float(at)) / RATE
+            out.append(f"REM {kind} {int(t // 60)}:{int(t % 60):02d} song {s.get('song', '?')}" + (f" {s['part']}" if s.get("part") else ""))
         return "\n".join(out) + "\n"
     clock = [f"{int(at // 60)}:{int(at % 60):02d}" for at, *_ in tracks]
     if form == "csv":
@@ -140,6 +223,7 @@ def tracklist(score: dict, listed: list[dict], form: str = "txt") -> str:
         writer.writerows([c, no, title, artist] for c, (_, no, title, artist) in zip(clock, tracks))
         return sheet.getvalue()
     if form == "m3u8":
+        rows = {r["no"]: r for r in listed}
         return "#EXTM3U\n" + "".join(f"#EXTINF:{round(rows.get(no, {}).get('seconds', -1))},{artist + ' - ' if artist else ''}{title}\n"
                                      f"{no}/mix.npy\n" for _, no, title, artist in tracks)
     if form != "txt":
@@ -160,6 +244,17 @@ def main(argv=None) -> None:
     for name in ("--text", "--bpm", "--camelot", "--genre", "--crate"):
         f.add_argument(name)
     f.add_argument("--min-rating", type=int)
+    f.add_argument("--save", metavar="NAME", help="keep these filters as a rule")
+    f.add_argument("--rule", metavar="NAME", help="use a saved rule")
+    k = sub.add_parser("keep")
+    k.add_argument("a")
+    k.add_argument("b")
+    k.add_argument("--note", default="")
+    sub.add_parser("backup").add_argument("into")
+    s = sub.add_parser("split")
+    s.add_argument("score")
+    s.add_argument("mix")
+    s.add_argument("into")
     f.add_argument("--sort", default="no", choices=("no", "bpm", "key", "title", "rating", "energy"))
     c = sub.add_parser("crate")
     c.add_argument("name")
@@ -171,15 +266,28 @@ def main(argv=None) -> None:
     t.add_argument("--format", default="txt", choices=("txt", "csv", "m3u8", "cue"))
     a = ap.parse_args(argv)
     if a.do == "find":
-        among = None if a.crate is None else crates(a.songs).get(a.crate, [])
-        bpm = None if a.bpm is None else tuple(float(x) for x in a.bpm.split("-"))
-        found = find(library.rows(a.songs), text=a.text, bpm=bpm, camelot=a.camelot, genre=a.genre,
-                     min_rating=a.min_rating, among=among, sort=a.sort)
+        asked = rule(a.songs, a.rule) if a.rule else {}
+        asked |= {k: v for k in ("text", "bpm", "camelot", "genre", "min_rating", "crate") if (v := getattr(a, k)) is not None}
+        if a.save:
+            rule(a.songs, a.save, asked)
+        name = asked.pop("crate", None)
+        among = None if name is None else crates(a.songs).get(name, [])
+        if "bpm" in asked:
+            asked["bpm"] = tuple(float(x) for x in asked["bpm"].split("-"))
+        found = find(library.rows(a.songs), among=among, sort=a.sort, **asked)
         said = library.text(found) if found else "no song passes"
     elif a.do == "crate":
         kept = crates(a.songs).get(a.name, []) if a.change == "show" else \
             crate(a.songs, a.name, **{a.change: tuple(a.numbers)})
         said = f"{a.name}: {', '.join(kept) or 'empty'}"
+    elif a.do == "keep":
+        keep(a.songs, a.a, a.b, a.note)
+        said = f"kept: {a.a} with {a.b}"
+    elif a.do == "backup":
+        said = f"{backup(a.songs, a.into)} files in {a.into}"
+    elif a.do == "split":
+        score = json.loads(Path(a.score).read_text(encoding="utf-8"))
+        said = "\n".join(str(p) for p in split(score, library.rows(a.songs), a.mix, a.into))
     elif a.do == "broken":
         said = "\n".join(f"{k}: {v}" for k, v in broken(a.songs).items()) or "no broken folder"
     else:

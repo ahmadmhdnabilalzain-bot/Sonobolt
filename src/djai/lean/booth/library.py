@@ -71,7 +71,7 @@ def rows(songs_dir: str | Path) -> list[dict]:
     """One row a playable song; a broken folder is left out (``shelf.broken`` names it and why)."""
     out = []
     voices, unrated = pairs.over(songs_dir), pairs.not_rated(songs_dir)
-    bad, history = shelf.broken(songs_dir), shelf.played(songs_dir)
+    bad, history, kept = shelf.broken(songs_dir), shelf.played(songs_dir), shelf.partners(songs_dir)
     for folder in sorted(p for p in Path(songs_dir).iterdir() if (p / "song.json").is_file() and p.name not in bad):
         record, measured = _json(folder / "song.json"), _json(folder / "sheet.json")
         song = deck_song.load(folder)                       # the arrays are only mapped, not read
@@ -84,7 +84,7 @@ def rows(songs_dir: str | Path) -> list[dict]:
         except ValueError:
             noted, warnings = {}, [*warnings, f"{notes.NAME} cannot be read"]
         out.append({
-            "notes": noted, "played": history.get(folder.name),
+            "notes": noted, "played": history.get(folder.name), "works_with": kept.get(folder.name) or [],
             "no": record["no"], "title": noted.get("title") or (found.get("song") or {}).get("title"), "bpm": record["bpm"], **key_of(record, measured),
             "bars": record["bars"], "seconds": round(len(song.audio["mix"]) / song.rate, 1), "lufs": _level(folder),
             "drums": None if not drums else round(100 * sum(v >= BUSY_DRUMS for v in drums) / len(drums)),
@@ -143,6 +143,7 @@ def text(listed: list[dict], now: tuple[dict, str | None, float] | None = None) 
         line += [f"labels {', '.join(noted['labels'])}"] if noted.get("labels") else []
         line += [f"note: {noted['comment']}"] if noted.get("comment") else []
         line += [f"in {seen['mixes']} mixes, last {seen['last']}"] if seen else []
+        line += [f"has worked with {', '.join(r['works_with'])}"] if r.get("works_with") else []
         out.append("  " + " | ".join(line))
         out += [f"      his {said}" for said in notes.saved_text(noted)]
     if any(r["over"] for r in listed):
