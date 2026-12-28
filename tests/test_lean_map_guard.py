@@ -62,6 +62,14 @@ def test_a_section_the_tracker_sits_beside_is_moved_onto_the_hits():
     assert np.abs(map_guard.centre_sections(both, RATE, BEATS, BEAT) - BEATS).max() < 0.001
 
 
+def test_a_half_beat_is_left_to_the_edit_step_that_comes_after_the_map():
+    moved = BEATS.copy()
+    moved[60:] += 0.5 * BEAT          # an extra half beat after a break: it reads off until the edit cuts it out
+    kept_map, kept = guard(BEATS, moved)
+    assert np.abs(kept_map[62:] - moved[62:]).max() < 0.005
+    assert all(at < 60 for at in kept)
+
+
 def test_a_step_that_puts_bars_right_is_left_alone():
     wrong = as_a_slide_would()
     kept_map, kept = guard(wrong, BEATS)

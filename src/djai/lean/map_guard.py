@@ -17,6 +17,7 @@ EASE_BEATS = 2          # beats either side over which the kept map is eased bac
 BRIDGE_BEATS = 2 * BEATS  # kept stretches this close are one, where the followed map is not off between them
 BRIDGE_BEATS = 2 * BEATS  # kept stretches this close are one, where the followed map is not off between them
 BETTER = 0.5              # a first map off by less than this share of the later map's distance is the better of the two
+HALF_BEATS = 0.35         # maps this far apart differ by a half beat or more: the edit steps after the map decide it
 SAME_BEATS = 0.05       # the two maps lie this close beside a kept stretch: the difference is carried into it
 
 
@@ -78,7 +79,8 @@ def _centred(parts: dict[str, np.ndarray], rate: int, beat_t: np.ndarray, beat_s
 
 
 def keep_where_played(parts: dict[str, np.ndarray], rate: int, tracked: np.ndarray, followed: np.ndarray,
-                      moved: np.ndarray, beat_s: float) -> tuple[np.ndarray, list[int]]:
+                      moved: np.ndarray, beat_s: float,
+                      half_beats: float = HALF_BEATS) -> tuple[np.ndarray, list[int]]:
     """``(the map to render, the beats at which a kept stretch starts)``. ``followed``: source time of every output beat
     after tracker and drums were followed; ``moved``: the same after the later steps; ``beat_s``: the output's beat."""
     heard = witnesses(parts, rate)
@@ -88,7 +90,9 @@ def keep_where_played(parts: dict[str, np.ndarray], rate: int, tracked: np.ndarr
         after = _states(heard, tracked, moved, phase, beat_s)
         for bar, (was, is_) in enumerate(zip(before, after)):
             span = slice(phase + BEATS * bar, phase + BEATS * (bar + 1))
-            if is_["state"] == "off" and (was["state"] == "ok" or
+            if abs(float(np.median(moved[span] - followed[span]))) >= half_beats * beat_s:
+                righted[span] = True                  # not this step's to judge: left as it is
+            elif is_["state"] == "off" and (was["state"] == "ok" or
                                           was["state"] == "off" and abs(was["off_ms"]) < BETTER * abs(is_["off_ms"])):
                 kept[span] = True
             elif was["state"] == "off":
