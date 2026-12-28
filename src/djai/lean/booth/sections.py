@@ -217,8 +217,16 @@ def read(folder: str | Path) -> dict | None:
 def listed(folder: str | Path) -> list[dict]:
     """The sections as ``sheet.text`` takes them."""
     data = read(folder)
-    return [{k: s[k] for k in ("label", "start_bar", "end_bar", "camelot") if k in s}
+    return [{k: s[k] for k in ("label", "start_bar", "end_bar", "camelot", "certainty") if k in s}
             for s in (data or {}).get("sections", [])]
+
+
+def named(section: dict) -> str:
+    """A section's name with how sure it is: a name that is not sure never reads as a fact."""
+    sure = section.get("certainty")
+    if sure is None:
+        return section["label"]
+    return f"{section['label']}? (unsure)" if sure == "unsure" else f"{section['label']} ({sure})"
 
 
 def _place(record: dict, t: float) -> str:
