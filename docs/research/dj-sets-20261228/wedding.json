@@ -1,0 +1,21 @@
+{
+ "bars": 63,
+ "tempo": [[1, 104], [5, 104], [9, 108], [21, 108], [21, 110], [29, 110], [29, 112], [43, 112], [47, 118], [51, 118], [55, 128]],
+ "plays": [
+  {"id": "gulf1", "song": "05", "from": 25, "at": 1, "bars": 8, "moves": {"lp": [[8, 20000], [9, 2500]], "echo": [[8, -60], [8.75, -8]], "voice": [[8.75, 0], [9, -60]]}, "echo_beats": 0.5},
+  {"id": "gulf2", "song": "06", "from": 17, "at": 5, "bars": 16, "moves": {"voice": [[5, -60], [9, -60], [9, 0]], "music": [[5, -60], [9, -60], [9, 0]], "level": [[5, 6], [9, 6], [9, 0]], "low": [[5, -60], [9, -60], [9, 0]], "echo": [[19, -60], [20.5, -6]]}, "echo_beats": 0.5},
+  {"id": "sixeight", "song": "13", "from": 25, "at": 21, "bars": 8, "moves": {"echo": [[27, -60], [28.5, -4]]}, "echo_beats": 1},
+  {"id": "dabke1", "song": "07", "from": 21, "at": 35, "bars": 12, "moves": {"voice": [[46.75, 0], [47, -60]], "low": [[45, 0], [45, -60]], "lp": [[46, 20000], [47, 3000]]}},
+  {"id": "dabke2", "song": "08", "from": 21, "at": 43, "bars": 12, "moves": {"level": [[43, 5], [45, 5], [45, 0]], "voice": [[43, -60], [47, -60], [47, 0]], "music": [[43, -60], [47, -60], [47, 0]], "low": [[43, -60], [45, -60], [45, 0], [53, 0], [53, -60]]}},
+  {"id": "dabke3", "song": "14", "from": 21, "at": 51, "bars": 12.25, "moves": {"voice": [[51, -60], [55, -60], [55, 0], [62.9, 0], [63, -60]], "level": [[51, 5], [53, 5], [53, 0]], "music": [[51, -60], [55, -60], [55, 0]], "low": [[51, -60], [53, -60], [53, 0]], "reverb": [[62.5, -60], [63, -3]]}, "reverb_size": 0.8}
+ ],
+ "shots": [
+  {"song": "02", "part": "voice", "from": 1.05, "beats": 15.8, "at": [29.0], "level": 2, "echo": -14, "echo_beats": 1, "why": "the mawwal, free, at its own speed"},
+  {"song": "07", "part": "music", "from": 24.9988, "beats": 0.46, "at": [29, 30.5, 32, 33.5], "key": -12, "level": 6, "fade_out_ms": 60, "fx": [{"kind": "reverb.hall", "at": 29, "beats": 24, "decay": 8, "level": 6, "size": 1.5}], "why": "the drone: one note on the singer's own tonic, B, no drum in it"}
+ ],
+ "effects": [
+  {"at": 21, "kind": "uplifter", "beats": 4, "level": -8},
+  {"at": 55, "kind": "uplifter", "beats": 8, "level": -8}
+ ],
+ "stops": [[29, 30], [33.5, 35], [63.25, 64]]
+}

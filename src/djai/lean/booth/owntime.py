@@ -16,9 +16,9 @@ from pathlib import Path
 
 import numpy as np
 
-from .. import SAMPLE_RATE, groove_build
+from .. import SAMPLE_RATE
 from . import sheet, song as deck_song
-from .deck import SCALE
+from .deck import SCALE, read_files
 from .song import BEATS
 
 MAX_S = 180.0
@@ -31,10 +31,7 @@ def own_timing(recording: str | Path, stems_dir: str | Path, from_s: float, to_s
         raise ValueError(f"{no} is taken: a stretch gets a folder of its own")
     if not (0 <= from_s < to_s and to_s - from_s <= MAX_S and 40 <= bpm <= 220):
         raise ValueError(f"a stretch is up to {MAX_S:g} s of the recording, at 40 to 220 BPM")
-    files = groove_build.find_stems(Path(stems_dir))
-    if files is None:
-        raise ValueError("drums, bass, vocals and other (or melody) stems are needed")
-    mix, stems = groove_build.load_audio(Path(recording), files)
+    mix, stems, three = read_files(recording, stems_dir, [], [])
     a, b = int(from_s * SAMPLE_RATE), int(to_s * SAMPLE_RATE)
     if b > len(mix):
         raise ValueError(f"the recording is {len(mix) / SAMPLE_RATE:.1f} s long")
@@ -43,7 +40,7 @@ def own_timing(recording: str | Path, stems_dir: str | Path, from_s: float, to_s
     edge = int(0.005 * SAMPLE_RATE)
     ramp = np.clip(np.minimum(np.arange(b - a), np.arange(b - a)[::-1]) / edge, 0, 1)[:, None]
     folder.mkdir(parents=True)
-    for name, x in (("mix", mix), *stems.items()):
+    for name, x in (("mix", mix), *stems.items(), *three.items()):
         piece = np.zeros((int(round(bars * bar)), 2))
         piece[:b - a] = (x[a:b] if x.ndim == 2 else x[a:b, None]) * ramp
         np.save(folder / f"{name}.npy", np.round(np.clip(piece / SCALE, -32767, 32767)).astype(np.int16))

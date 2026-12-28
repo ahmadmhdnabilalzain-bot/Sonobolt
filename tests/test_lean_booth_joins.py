@@ -1,6 +1,6 @@
-"""One passage at a time, beside the reference, before he may sign (DJAI-643).
+"""One passage at a time, beside the reference, before a mix is ready for the owner (DJAI-643, 646, 647).
 
-Model, ears and most sounds are stand-ins: this shows what is asked, what counts and when a mix is signed, not that an ear hears well.
+Model, ears and most sounds are stand-ins: this shows what is asked, what counts and when a mix is ready, not that an ear hears well.
 """
 from __future__ import annotations
 
@@ -37,15 +37,15 @@ def _ear(*worse):
     return ask, said
 
 
-@pytest.mark.parametrize("answers, worse, holds", [(("mine", "mine"), "yours", False), (("theirs", "theirs"), "reference", True),
-                                                   ((0, 0), "same", True), ((1, 1), "not sure", False), ((2, 2), "not sure", False),
+@pytest.mark.parametrize("answers, worse, rejected", [(("mine", "mine"), "yours", True), (("theirs", "theirs"), "reference", False),
+                                                   ((0, 0), "same", False), ((1, 1), "not sure", False), ((2, 2), "not sure", False),
                                                    ((0, "theirs"), "not sure", False)])
-def test_only_what_is_said_in_both_orders_counts(answers, worse, holds):
+def test_only_a_rejection_in_both_orders_counts(answers, worse, rejected):
     ask, said = _ear(*answers)
     got = beside.compare("opening", MINE, THEIRS, RATE, ask)
-    assert (got["worse"], beside.holds(got), got["requests"]) == (worse, holds, 2)
+    assert (got["worse"], beside.rejected(got), got["requests"]) == (worse, rejected, 2)
     assert [at for at, _ in said] == [1, 2]
-    assert beside.WORSE[worse] in got["text"]
+    assert beside.WORSE[worse] in got["text"] and (beside.NO_YES in got["text"]) is not rejected
 
 
 def test_the_ear_is_not_told_which_is_whose_and_the_dj_is():
@@ -115,19 +115,19 @@ def booth(tmp_path, monkeypatch):
     return work
 
 
-def test_signed_when_every_passage_held_and_only_then_the_whole_is_played(booth, tmp_path):
+def test_ready_when_every_passage_held_and_only_then_the_whole_is_played(booth, tmp_path):
     made, asked, said, whole = booth([_hand_in("opening", 1, 5), _hand_in("change", 4, 9), _hand_in("ending", 9, 13, last=True)])
-    assert made["signed"] and [p["kind"] for p in made["held"]] == ["opening", "change", "ending"]
-    assert len(said) == 6 and len(whole) == 1 and (tmp_path / "out" / "signed" / "receipt.json").is_file()
+    assert made["ready"] and [p["kind"] for p in made["held"]] == ["opening", "change", "ending"]
+    assert len(said) == 6 and len(whole) == 1 and (tmp_path / "out" / joins.READY / "receipt.json").is_file()
     assert "opening bars 1 to 5; change bars 4 to 9" in asked[2][1]
     assert joins.WAY in asked[0][0] and dj.ANSWER not in asked[0][0]
 
 
 def test_he_stays_on_a_passage_that_is_the_worse_one_and_is_told_why(booth, tmp_path):
     made, asked, said, whole = booth([_hand_in("opening", 1, 5)] * 3, ears=["mine"] * 6)
-    assert not made["signed"] and not made["held"] and not whole and len(said) == 6
+    assert not made["ready"] and not made["held"] and not whole and len(said) == 6
     assert "YOURS IS WORSE" in asked[1][1] and "yours stumbles" in asked[1][1] and "Nothing holds yet" in asked[1][1]
-    assert not (tmp_path / "out" / "signed").exists() and not list((tmp_path / "out").glob("**/*.wav"))
+    assert not (tmp_path / "out" / joins.READY).exists() and not list((tmp_path / "out").glob("**/*.wav"))
 
 
 @pytest.mark.parametrize("answer, kw", [(_hand_in("opening", 1, 5), {"fine": lambda *_: False}), (_hand_in("opening", 1, 5, content=False), {}),
@@ -141,12 +141,12 @@ def test_his_ears_are_not_spent_before_the_rest_is_in_order(booth, answer, kw):
 def test_what_holds_may_not_change(booth):
     first, second = _hand_in("opening", 1, 5), _hand_in("change", 5, 9, last=True, name="v2")
     made, asked, _, _ = booth([first] + [second] * 3, sound=lambda s: MINE if s["name"] == "v1" else 0.5 * MINE)
-    assert not made["signed"] and len(made["held"]) == 1 and "bars 1 to 5 hold already and sound different now" in asked[2][1]
+    assert not made["ready"] and len(made["held"]) == 1 and "bars 1 to 5 hold already and sound different now" in asked[2][1]
 
 
-def test_a_mix_whose_whole_fails_is_not_signed(booth, tmp_path):
+def test_a_mix_whose_whole_fails_is_not_ready(booth, tmp_path):
     made, *_ = booth([_hand_in("opening", 1, 5, last=True)] * 3, status=2)
-    assert not made["signed"] and not made["held"] and not (tmp_path / "out" / "signed").exists() and not (tmp_path / "out" / "trial").exists()
+    assert not made["ready"] and not made["held"] and not (tmp_path / "out" / joins.READY).exists() and not (tmp_path / "out" / "trial").exists()
 
 
 def test_when_no_comparison_is_left_nothing_more_holds(booth):
@@ -173,3 +173,38 @@ def test_a_change_that_is_wrong_on_paper_is_not_played(booth, monkeypatch):
                                  fine=lambda s, a, b: played.append((a, b)) or True)
     assert len(made["held"]) == 1 and len(said) == 2 and set(played) == {(1, 5)}
     assert "NOT TRIED" in asked[2][1] and "35 cents above" in asked[2][1]
+
+
+def test_an_ear_that_cannot_tell_stops_nothing_and_accepts_nothing(booth):
+    made, asked, _, _ = booth([_hand_in("opening", 1, 5), _hand_in("ending", 5, 9, last=True)], ears=[1, 1, 0, 0])
+    assert made["ready"] and "signed" not in made
+    assert all("not a yes from him" in t["found"] and beside.NO_YES in t["found"] for t in made["turns"])
+
+
+def test_a_scratched_change_must_pass_without_its_scratches(booth):
+    def hand(scratches):
+        said = json.loads(_hand_in("scratched_change", 1, 5, last=True))
+        said["score"]["scratches"] = scratches
+        return json.dumps(said)
+    made, asked, said, _ = booth([hand([{"at": 3}]), hand([]), hand([])], fine=lambda s, a, b: bool(s["scratches"]) or s["scratches"] == [])
+    assert made["ready"]
+    made, asked, said, _ = booth([hand([{"at": 3}])] * 3, fine=lambda s, a, b: bool(s["scratches"]))
+    assert not made["ready"] and not said and "without its scratches the change does not pass" in asked[1][1]
+    made, asked, said, _ = booth([hand([])] * 3)
+    assert not made["ready"] and "there is no scratch in it" in asked[1][1]
+
+
+def test_a_lesson_is_one_kind_of_change_with_its_entry_of_the_pool(booth):
+    assert not knowledge.entries(list(joins.LESSONS.values()))[1] and set(joins.LESSONS) <= set(beside.KINDS)
+    made, asked, _, _ = booth([_hand_in("word_change", 1, 5), _hand_in("blend", 1, 5, last=True)], lesson="blend")
+    assert made["ready"] and "one kind of change only: blend" in asked[1][1]
+    assert "[transitions.kind-normal-blend]" in asked[0][1]
+    with pytest.raises(ValueError, match="no lesson"):
+        booth([], lesson="medley")
+
+
+def test_a_kind_the_reference_does_not_have_is_not_compared_and_says_so(booth, monkeypatch):
+    full = joins.work
+    monkeypatch.setattr(joins, "work", lambda task, songs, out, ask, reference, **kw: full(task, songs, out, ask, ({}, RATE), **kw))
+    made, _, said, _ = booth([_hand_in("blend", 1, 5, last=True)])
+    assert made["ready"] and not said and "NOT COMPARED" in made["turns"][0]["found"]

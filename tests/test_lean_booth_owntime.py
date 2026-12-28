@@ -16,7 +16,7 @@ def _recording(tmp_path):
     for t in CLICKS:
         x[int(t * RATE):int(t * RATE) + 1000] = burst
     (tmp_path / "stems").mkdir()
-    for name, part in (("drums", x), ("bass", 0 * x), ("vocals", 0 * x), ("other", 0 * x)):
+    for name, part in (("drums", x), ("bass", 0 * x), ("vocals", 0 * x), ("other", 0 * x), ("instrumental", x), ("beat_bass", x)):
         sf.write(tmp_path / "stems" / f"{name}.wav", part, RATE)
     sf.write(tmp_path / "rec.wav", x, RATE)
     return tmp_path / "rec.wav", tmp_path / "stems"
