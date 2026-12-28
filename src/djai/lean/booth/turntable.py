@@ -5,7 +5,7 @@ was really done (DJAI-550, 555, 556). Sound comes from ``scratch.render_curves``
 
     {"beats": 4, "cue_s": 0.5,            # length of the phrase; the word's or hit's onset in ``audio``
      "moves": [{"at": 1.0, "beats": 0.25, "from_ms": 0, "to_ms": 100, "shape": "hand"}],   # record, ms from the onset
-     "fader": [[1.0, 1.125]],             # open and close, in beats
+     "fader": [[1.0, 1.125], [2, 2.5, .5]],   # open and close, in beats; a third number holds it part open (0 to 1)
      "human": 0.0, "seed": 0, "lead_ms": 50}
   or {"pattern": "chirp", "beats": 4, "cue_s": 0.5}
 
@@ -39,6 +39,8 @@ FAST = 3.0                # a speed worth a word to him
 MIN_RATE = 40000          # the cartridge's band needs it
 START_LIMIT_MS, FADER_LIMIT_MS, POSITION_LIMIT_MS, STEP_LIMIT = 5.0, 2.0, 2.0, 1.1
 HUMAN_MS, HUMAN_LENGTH = 15.0, 0.08      # the most a move's end and travel vary at ``human`` 1
+SAME_S = 1e-6                            # two times this close are one: a lead moves a start by sums that round
+CLOSE_WITH_S = 0.006                     # a close written this near after a move's end belongs to that move
 
 
 class Refused(ValueError):
@@ -53,7 +55,7 @@ def _number(value, name: str) -> float:
     return float(value)
 
 
-def _read(spec: dict, step: float) -> tuple[float, list[dict], list[tuple[float, float]]]:
+def _read(spec: dict, step: float) -> tuple[float, list[dict], list[tuple[float, float, float]]]:
     """``(beats, moves in seconds and source seconds, fader openings in seconds)``, checked."""
     beats = _number(spec.get("beats"), "beats")
     end = beats * step
@@ -83,12 +85,15 @@ def _read(spec: dict, step: float) -> tuple[float, list[dict], list[tuple[float,
         raise Refused("no moves", "format")
     fader = []
     for i, pair in enumerate(openings):
-        if not isinstance(pair, (list, tuple)) or len(pair) != 2:
-            raise Refused(f"fader {i + 1} must be [open, close]", "format")
-        a, b = ((_number(x, f"fader {i + 1}") - 1.0) * step for x in pair)
+        if not isinstance(pair, (list, tuple)) or len(pair) not in (2, 3):
+            raise Refused(f"fader {i + 1} must be [open, close] or [open, close, level]", "format")
+        a, b = ((_number(x, f"fader {i + 1}") - 1.0) * step for x in pair[:2])
+        level = _number(pair[2], f"fader {i + 1} level") if len(pair) == 3 else 1.0
+        if not 0 < level <= 1:
+            raise Refused(f"fader {i + 1}: a level is over 0 and at most 1", "format")
         if not -1e-9 <= a < b <= end + 1e-9:
             raise Refused(f"fader {i + 1} must open before it closes, inside beats 1 to {beats + 1:g}", "format")
-        fader.append((a, b))
+        fader.append((a, b, level))
     if not fader:
         raise Refused("the fader never opens: nothing would be heard", "format")
     return beats, moves, sorted(fader)
@@ -111,25 +116,36 @@ def _ms(seconds: float) -> str:
 
 
 def _humanise(moves: list[dict], fader: list, human: float, seed: int, differs: list[str]):
-    """Move ends and far points vary, closes too; starts and openings (the accents) stay on the grid."""
+    """Move ends and far points vary and the fader follows the hand; starts and openings (the accents) stay on the grid.
+
+    A close written where a move ends shuts when the varied move really ends: otherwise the record's way back would be
+    heard. A turning point stays as written where the fader is left open over a rest after it, for the same reason."""
     if human <= 0:
         return moves, fader
     rng = np.random.default_rng(seed)
     most_ms = most_len = 0.0
-    out = []
+    out, ends = [], []                                       # ends: (as written, as played)
     for k, m in enumerate(moves):
         shorter = min(rng.uniform(0, HUMAN_MS) * human / 1000, 0.25 * m["T"])
         scale = 1.0 + rng.uniform(-HUMAN_LENGTH, HUMAN_LENGTH) * human
-        b = m["b"]
+        b, end = m["b"], m["t"] + m["T"]
         turns = k + 1 < len(moves) and (moves[k + 1]["b"] - b) * (b - m["a"]) < 0     # only a turning point varies
+        if turns and moves[k + 1]["t"] - end > 0.004:
+            turns = not any(o < moves[k + 1]["t"] and c > end + CLOSE_WITH_S for o, c, _ in fader)
         if turns:
             b = m["a"] + (b - m["a"]) * scale
             most_len = max(most_len, abs(scale - 1))
         most_ms = max(most_ms, shorter)
         out.append({**m, "T": m["T"] - shorter, "b": b})
-    closes = [(a, max(a + 0.004, b - rng.uniform(0, 5.0) * human / 1000)) for a, b in fader]
+        ends.append((end, m["t"] + (m["T"] - shorter)))
+    closes, early = [], 0.0
+    for a, b, level in fader:
+        hand = min((played for written, played in ends if a < played < b <= written + CLOSE_WITH_S), default=b)
+        close = max(a + 0.004, hand - rng.uniform(0, 5.0) * human / 1000)
+        early = max(early, b - close)
+        closes.append((a, close, level))
     differs.append(f"variation (seed {seed}): move ends up to {_ms(most_ms)} early, turning points up to {most_len:.0%} off, "
-                   "closes up to 5 ms early; starts and openings as written")
+                   f"closes follow the hand, up to {_ms(early)} early; starts and openings as written")
     return out, closes
 
 
@@ -138,7 +154,7 @@ def _leads(moves: list[dict], fader: list, lead_s: float, differs: list[str]) ->
     early instead, as a hand does, so the onset passes the needle on his time."""
     out: list[dict] = []
     for m in moves:
-        note = any(abs(a - m["t"]) < 0.002 for a, _ in fader)
+        note = any(abs(a - m["t"]) < 0.002 for a, *_ in fader)
         if not (lead_s > 0 and note and abs(m["a"]) < 0.001 and m["b"] > m["a"] and m["shape"] != "stop"):
             out.append(m)
             continue
@@ -180,7 +196,7 @@ def _join(moves: list[dict], fader: list, differs: list[str]) -> list[dict]:
         gap = t - at
         if abs(a - here) > 0.0005:
             if gap > 0.004:
-                if any(o < t and c > at for o, c in fader):
+                if any(o < t - SAME_S and c > at + SAME_S for o, c, _ in fader):   # a close on the move's own end is shut
                     raise Refused(f"move {m['n']} starts at {a * 1000:.0f} ms but the record is at {here * 1000:.0f} ms and the "
                                   "fader is open in between: the way there would be heard", "no_unwritten_sound")
                 out.append({"n": 0, "t": at, "T": gap, "a": here, "b": a, "shape": "hand", "written_b": a,
@@ -213,7 +229,12 @@ def _curves(moves: list[dict], fader: list, end_s: float, rate: int) -> S.Curves
     position = np.concatenate(([0.0], np.cumsum(v)[:-1])) / rate + moves[0]["a"]
     direction = S._direction(v)
     turns = np.flatnonzero(direction[:-1] * direction[1:] < 0) + 1
-    gain, notes = S._fader([(a, b, False) for a, b in fader], (turns - pre) / rate, end_s, pre, n, rate)
+    gain, notes = np.zeros(n), []
+    for level in sorted({x for _, _, x in fader}):           # one fader: where openings overlap, the higher one counts
+        g, opened = S._fader([(a, b, False) for a, b, x in fader if x == level], (turns - pre) / rate, end_s, pre, n, rate)
+        gain = np.maximum(gain, level * g)
+        notes += opened.tolist()
+    notes = np.array(sorted(notes))
     return S.Curves(v, position, gain, pre, turns, notes, rate)
 
 
@@ -245,12 +266,17 @@ def _measure(y: np.ndarray, c: S.Curves, fader: list, moves: list[dict], rate: i
     mono = np.abs(y).max(axis=1)
     g = c.gain[c.pre:]
     checks = []
-    edges = np.flatnonzero(np.diff((g > 0.5).astype(int))) + 1
-    if g[0] > 0.5:
-        edges = np.r_[0, edges]
-    for k, (a, b) in enumerate(fader):
+
+    def crossings(half: float) -> np.ndarray:
+        found = np.flatnonzero(np.diff((g > half).astype(int))) + 1
+        return np.r_[0, found] if g[0] > half else found
+
+    levels = sorted({x for _, _, x in fader}) or [1.0]      # a pattern has no written fader: it opens fully
+    every = np.unique(np.concatenate([crossings(x / 2) for x in levels]))
+    for k, (a, b, level) in enumerate(fader):
+        edges = crossings(level / 2)
         for what, asked in (("open", a), ("close", b)):
-            merged = any(abs(asked - other) < 0.005 for j, pair in enumerate(fader) if j != k for other in pair)
+            merged = any(abs(asked - other) < 0.005 for j, pair in enumerate(fader) if j != k for other in pair[:2])
             got = edges[np.argmin(np.abs(edges - asked * rate))] / rate if len(edges) else None
             off = None if got is None else (got - asked) * 1000
             judged = off is not None and not (merged and abs(off) > FADER_LIMIT_MS)
@@ -268,11 +294,11 @@ def _measure(y: np.ndarray, c: S.Curves, fader: list, moves: list[dict], rate: i
                             START_LIMIT_MS, f"note {k + 1} sounds {off:.1f} ms after beat time" if fresh else
                             f"note {k + 1}: sound runs through the opening or the record is silent there", judged=fresh, at_s=a))
     step = np.abs(np.diff(y, axis=0)).max(axis=1) if len(y) > 1 else np.zeros(0)
-    marks = [*edges.tolist(), *(c.turns - c.pre).tolist()]
+    marks = [*every.tolist(), *(c.turns - c.pre).tolist()]
     near = np.zeros(len(step), bool)
     for m in marks:
         near[max(0, m - int(0.003 * rate)):m + int(0.003 * rate)] = True
-    inside = step[~near & (g[1:] > 0.99)]
+    inside = step[~near & (g[1:] > 0.99 * levels[-1])]
     at_edges = step[near]
     judged = bool(len(inside) and len(at_edges) and inside.max() > 0)
     ratio = float(at_edges.max() / inside.max()) if judged else None
@@ -337,14 +363,14 @@ def perform(spec: dict, audio: np.ndarray, rate: int, bpm: float) -> tuple[np.nd
                    "moves": [{"at": round(m["t"] / step + 1, 4), "beats": round(m["T"] / step, 4),
                               "from_ms": round(m["a"] * 1000, 2), "to_ms": round(m["b"] * 1000, 2), "shape": m["shape"],
                               "added": m["n"] == 0} for m in moves],
-                   "fader": [[round(a / step + 1, 4), round(b / step + 1, 4)] for a, b in fader]}
+                   "fader": [[round(a / step + 1, 4), round(b / step + 1, 4), *([] if x == 1 else [x])] for a, b, x in fader]}
         out = S.render_curves(c, replace(sample, audio=audio)).astype(np.float32)
         out = out[:frames] if len(out) >= frames else np.pad(out, ((0, frames - len(out)), (0, 0)))
     except Refused as exc:
         receipt["refused"] = {"reason": str(exc), "rule": exc.rule, "nearest": exc.nearest}
         return np.zeros((frames, 2), np.float32), receipt
-    # openings are measured against what was asked: the written times, not the varied closes
-    asked_fader = [] if "pattern" in spec else _read(spec, step)[2]
+    # openings are measured against the written times; a varied close against the hand it follows (said in ``differs``)
+    asked_fader = [] if "pattern" in spec else [(a, played, x) for (a, _, x), (_, played, _) in zip(_read(spec, step)[2], fader)]
     receipt.update(did=did, measured=[asdict(x) for x in _measure(out, c, asked_fader, moves, rate)],
                    version=hashlib.sha1(out.tobytes()).hexdigest()[:12])
     return out, receipt

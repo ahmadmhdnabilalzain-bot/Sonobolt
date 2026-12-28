@@ -121,3 +121,75 @@ def test_a_note_he_wrote_late_is_reported_late_not_repaired():
 def test_a_malformed_request_is_refused_never_a_crash_or_a_hang(change):
     out, r = T.perform({**CHIRPS, **change}, _word(), RATE, BPM)
     assert r["refused"]["rule"] == "format" and r["refused"]["reason"] and not out.any()
+
+
+# ---------------------------------------------------------------- the hand that varies (wish list 6)
+
+def _written(name, clean):
+    """A technique or phrase written out as a DJ writes it: a move for each stroke that is heard, over a bar (a phrase as
+    long as it is), the way back over an unheard stroke left to the turntable. ``clean``: forward strokes only, the fader
+    open over exactly each."""
+    parts = S.PHRASES.get(name) or (S.Part(name, max(1, int(16 // S.TECHNIQUES[name].steps))),)
+    step = BEAT / 4
+    moves, fader, at, here = [], [], 0.0, 0.0
+    for p in parts:
+        t = S.TECHNIQUES[p.technique]
+        for r in range(p.repeats):
+            start = at + r * t.steps * p.scale
+            moved, home = start, here
+            opened = [(start + a * p.scale, start + b * p.scale) for a, b in t.open]
+            for s in t.strokes:
+                length = s.steps * p.scale
+                to = home if s.speed is None else here + S._travel(S.Stroke(s.steps, s.speed, s.shape), length * step)
+                if any(a < moved + length - 1e-9 and b > moved + 1e-9 for a, b in opened):
+                    shape = "stop" if s.speed == 0 else "hand" if s.shape == "fall" else s.shape
+                    moves.append(_move(moved / 4 + 1, length / 4, round(here * 1000, 3), round(to * 1000, 3), shape))
+                here, moved = to, moved + length
+            fader += [[a / 4 + 1, b / 4 + 1] for a, b in opened]
+        at += t.steps * p.scale * p.repeats
+    if clean:
+        moves = [m for m in moves if m["to_ms"] > m["from_ms"]]
+        fader = [[m["at"], m["at"] + m["beats"]] for m in moves]
+    return {"beats": at / 4, "cue_s": 0.5, "moves": moves, "fader": fader}
+
+
+EVERY = [(n, clean) for n in (*S.TECHNIQUES, *S.PHRASES) for clean in (False, True) if _written(n, clean)["moves"]]
+
+
+@pytest.mark.parametrize("name, clean", EVERY)
+def test_no_technique_or_phrase_is_refused_because_the_hand_varies(name, clean):
+    spec, audio = _written(name, clean), _word()
+    for human, seed in ((0.0, 0), (0.2, 1), (0.4, 2), (1.0, 3)):
+        _, r = T.perform({**spec, "human": human, "seed": seed}, audio, RATE, BPM)
+        assert r["refused"] is None, (human, r["refused"]["reason"])
+
+
+def test_the_variation_is_in_the_record_and_the_fader_follows_it():
+    spec = _written("chirp", True)
+    plain, r0 = _do(spec)
+    varied, r1 = _do(spec, human=0.4, seed=5)
+    moved = [abs(a["beats"] - b["beats"]) * BEAT * 1000 for a, b in zip(r0["did"]["moves"], r1["did"]["moves"])
+             if not b["added"]]
+    assert max(moved) > 3 and not np.array_equal(plain, varied)                  # ms the record really differs by
+    early = [(w[1] - p[1]) * BEAT * 1000 for w, p in zip(spec["fader"], r1["did"]["fader"])]
+    assert max(early) > 3 and all(x > -0.01 for x in early)
+    assert all(c["passed"] for n, c in _checks(r1).items() if n.startswith("fader") and c["judged"])
+
+
+# ---------------------------------------------------------------- the fader part open (wish list 18)
+
+def test_an_opening_with_a_level_is_that_much_quieter_and_still_checked():
+    move = [_move(1.0, 1, 0, 600, "motor")]
+    full, _ = _do({"beats": 2, "cue_s": .5, "moves": move, "fader": [[1.0, 2.0]]})
+    half, r = _do({"beats": 2, "cue_s": .5, "moves": move, "fader": [[1.0, 2.0, 0.5]]})
+    assert np.allclose(half, 0.5 * full, atol=1e-4) and r["did"]["fader"] == [[1.0, 2.0, 0.5]]
+    assert all(c["passed"] for n, c in _checks(r).items() if n.startswith("fader") and c["judged"])
+    stepped, r = _do({"beats": 2, "cue_s": .5, "moves": move, "fader": [[1.0, 1.5], [1.5, 2.0, 0.25]]})
+    at = int(1.75 * BEAT * RATE) - int(BEAT * RATE)
+    assert r["refused"] is None and np.abs(stepped[at:at + 200]).max() < 0.3 * np.abs(full[at:at + 200]).max()
+
+
+@pytest.mark.parametrize("level", [0, -0.5, 1.5, "half", True])
+def test_a_level_outside_nought_to_one_is_refused(level):
+    _, r = _do({"beats": 2, "cue_s": .5, "moves": [_move(1, 1, 0, 300)], "fader": [[1.0, 2.0, level]]})
+    assert r["refused"]["rule"] == "format"

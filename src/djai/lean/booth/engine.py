@@ -22,7 +22,7 @@ from ..daw.devices import Compressor, Device, Gain
 from ..daw.render import RenderResult, render as daw_render
 from ..daw.timeline import TempoMap
 from ..scratch import read_groove
-from . import fx_registry, score as sc
+from . import crossfader, fx_registry, score as sc
 from .colour import Colour
 from .song import BEATS, PARTS, DeckSong
 
@@ -516,6 +516,7 @@ def render(score: dict, songs: dict[str, DeckSong], first: float = 1, last: floa
            only: set[str] | None = None, limit: bool = True) -> Rendered:
     """Mix bars ``first`` up to ``last`` (not included; None: the end). ``only``: ids of the plays to sound, for measuring."""
     rate = next(iter(songs.values())).rate
+    score = crossfader.expand(score)
     refused, _ = sc.check(score, songs, rate)
     if refused:
         raise ValueError("; ".join(refused))
