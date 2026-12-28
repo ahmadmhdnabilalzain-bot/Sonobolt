@@ -31,7 +31,7 @@ Sheets of songs already built: `python -m djai.lean.song_check BUILD_FOLDER --ou
 
 - The app renders `djedit`. `DJAI_MIX_STYLE=groove` would switch it; it is off for customers. So the songs this check is for are not in the product yet.
 - Nothing under `web/` asks any mind. The written DJ has three doors: the booth's through `claude -p`, the intros' through question files, and `dj_mind` and
-  `set_mind` through the listening model's own account. An API door to the DJ's model exists on the lyrics branch only (c391b58c).
+  `set_mind` through the listening model's own account. This check uses the one door of `structure/dj_doors.py` (`DJAI_DJ_VIA`, `DJAI_DJ_MODEL`); it is off until a model is named.
 - `check_quality` is code only. It is not the only hold: `check_and_finish` has three more.
 - A held mix does not wait for ever: after at most 24 hours it is declined by itself, the order fails and the money held on the card is released. Its songs
   are deleted the moment it is held, so nothing can be repaired after that. **Every repair must run before the hold.**
@@ -47,17 +47,26 @@ Order of remedies for every fault: repair the song, another version of the chang
 | Two voices over each other too long | The guard's own remedies first, then a cut on the 1 at that join: one voice by construction |
 | A track plays over two minutes | An earlier hand-over at the last phrase line before the limit; the owner's "no section skipped" stays, the song only leaves sooner |
 | A clean version was ordered and is not confirmed | Mute the marked words by the voice stem and check again. Not confirmed after that: the last remedy, for the explicit file is never sent |
-| A song is refused: no chorus, analysis or key failed, over two minutes | It stays in: hand-over after a fixed number of phrases, key "not known" (no blend by key, a cut or an echo out), own opening |
-| A song is refused: no steady beat found | Own opening and a change without beat matching |
+| A song without chorus, analysis, key or steady beat | Done on main (DJAI-658): it plays plainly (`play_plain`). Still open: the critic may hold the mix for it, see below |
 | A song is refused: unreadable, silent, damaged, false length | Stays refused: that is sound quality. The customer is told which song and why |
-| The renderer refuses a song and drops it | Render it with its own opening and a cut instead of dropping it |
+| The renderer refuses a song | Done on main: up to four tries, that song plainly, the last try all plain |
 | A groove song its build holds is left out (`_screen_held`) | This loop; after it nothing is held |
 | Fewer than two songs left, no mix file, too old | As today: the order fails and the money is released |
 
+**The four holds in one step.** `check_and_finish` sets `held` in four places, one after the other, and the songs go when it is set. In their place stands one function between the render
+and the hold, `settle(result, review)`, which can use what main has now: `play_plain` for one song, `fade_all` for every join, and a new render.
+
+1. Collect every reason first: the critic's, the 2 minutes, the two voices, the clean version. Each names its song or its join, or it counts for the whole mix.
+2. Mend the cause, all reasons in one render: an earlier way out (`leave_earlier`), a cut on the 1 at that join, the song played plainly, the marked words muted.
+3. Check again. Better, or as good with fewer reasons: keep it. Worse: keep the one before. Three renders at most, within the job's age limit and the cost cap.
+4. The last render is all plain fades with no overlap: two voices and most join faults cannot happen in it. A song that plays plainly has no analysis; a critic that fails for that reason alone is
+   "not checked", never a hold.
+5. After that nothing is held. Only a clean order that is not proven clean, and a mix without sound, end in released money: at once, not after 24 hours.
+
 **What has to change with it:** the texts that promise "a member of our team" (`web/quality.py`, the site, the terms); `review` as a job state (kept only to read old
 jobs); the songs are deleted after the last remedy, not at the first hold; an hourly count of orders that end in the last remedy, with an alarm.
-**Order of work:** 1. the groove files in the app behind the switch; 2. this loop before `render`; 3. the plainer-change loop after the critic; 4. the
-refusals; 5. the texts; 6. the holds go last, when the ends above are counted on real orders.
+**Order of work:** 1. the groove files in the app behind the switch; 2. this loop before `render`; 3. `settle` after the critic; 4. the texts; 5. the holds go last, when the ends above
+are counted on real orders.
 
 **Risks said plainly:** the critic has never been shown to agree with the owner's ear, so a loop that pleases it is not a loop that pleases customers. More rounds
 mean more time on the machine: one song took 90 to 300 seconds to build here, next to other work. Without any person, a fault that no check knows goes out.
@@ -81,6 +90,9 @@ Built here with the real builder; beat 1 is known exactly, because the songs wer
   wrongly counted, which it is. No repair fitted, so all four end as "open points" and keep their intros. His most frequent blocking needs: a sure place to leave the song (4 of 4), a
   sure beat 1 (3 of 4). The songs were built without the section map, which is where a way out comes from; with it that need may shrink. Not tried.
 - **The repair loop has not yet repaired a real file:** he ordered no repair on these four. Repairs, worse results, the round limit and the cost cap are tested on stand-ins only.
+
+- **The count moved on order:** built again with the engine of the same evening, w07 lost its half beat but started two beats late, and the engine's own reading said so without acting. "Count
+  from two beats later", ordered through the real builder, put it exactly on the 1 (source beat 64.0 where 64 belongs), and the lines on beat 1 passed. The other new repairs are tested on made faults only.
 
 ## What no measurement here can show
 
