@@ -677,3 +677,4 @@ Includes track analysis.
 - [~] DJAI-610 Splitter service on our own server: free part being built; paid speed test waits for his yes.
 - [ ] DJAI-611 Test the splitter service on an Arabic, a Bollywood and a Latin song; card runs only while splitting.
 - [~] DJAI-612 Safest splitter within US$10: service test up to 2, own from-zero model up to 8, in steps.
+- [ ] DJAI-613 No guarantee possible: paid splitter runs wait for his yes with that said.
