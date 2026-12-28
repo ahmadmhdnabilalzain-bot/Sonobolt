@@ -69,6 +69,22 @@ The signal was chosen looking at these 16 songs, and the two border sets disagre
 warns; 56 of 64 runs with the starts moved by 1 to 1.5 s do). Score only (DJAI-240), JamendoLyrics, lines known to be
 right: false warnings 0 of 66 songs; with the starts moved by 1.2 s either way, warned 119 of 132.
 
+## How long one reading takes, 28 Dec 2026 (worst case)
+
+A song of 4 min 44 s, CPU only. The splitter is timed on 30 s of it and scaled, so whole-song splitting figures on two
+cores are estimates (its 10 s of extra context per 120 s piece would add up to about 15 %).
+
+| Step | 4 cores | 2 cores |
+|---|---|---|
+| Splitting inside the answer command (no `--voice`) | 30 min, measured (6 to 7 x the song) | about 57 to 65 min (12 x the song) |
+| The reader on the split song, one published text | 4 min | 6 min 20 s, measured: transcription 4 min 30 s, both alignment models 1.5 min, matching 5 s |
+| Each further published text tried (up to 3, and once more when the heard words find others) | | about 1.5 min each |
+
+So on two cores a song that must be split first takes about an hour or more: a 40-minute wait is too short. In the
+product the song arrives split and with its transcription, which leaves about 2 minutes on two cores. The splitter's
+four-head recipe saves 16 % of its time and takes its peak from 7.5 to 2.1 GB (the 10 GB of a whole song), but its
+drums and melody differ from the shipped recipe's (6 to 10 dB under the part), so it is not swapped in.
+
 ## Memory of the reader, 28 Dec 2026
 
 Peak resident memory on an already split song, CPU: **6.5 GB before, 4.0 GB now** (songs of 284 and about 200 s: 6.46
