@@ -44,6 +44,13 @@ def read_window(path: str, frames: int, rng: np.random.Generator, tries: int = 4
     return best
 
 
+def read_full(path: str) -> np.ndarray:
+    """A whole file as stereo float32 at 44.1 kHz."""
+    x, rate = sf.read(path, dtype="float32", always_2d=True)
+    x = x[:, :2] if x.shape[1] >= 2 else np.repeat(x, 2, axis=1)
+    return soxr.resample(x, rate, RATE).astype(np.float32) if rate != RATE else x
+
+
 class MixData(Dataset):
     def __init__(self, rows: list[dict], chunk: int, length: int, seed: int, start: int = 0, effects: bool = True,
                  gain_db: float = 6.0):

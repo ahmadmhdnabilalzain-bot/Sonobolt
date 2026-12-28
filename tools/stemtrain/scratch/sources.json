@@ -1,0 +1,28 @@
+{
+ "note": "The 'Use' table of docs/stems/OWN-SCRATCH-DATA.md. Zenodo licences are read again from the API record at run time. StemGMD is left out (not needed for run 1).",
+ "sources": [
+  {"id": "vocalset", "kind": "zenodo", "record": 1442513, "files": ["VocalSet1-2.zip"], "layout": "vocalset", "author": "VocalSet authors (Wilkins et al.)", "gb": 6.0},
+  {"id": "larynx", "kind": "zenodo", "record": 20287765, "files": ["lm-ssd_v1.zip"], "layout": "larynx", "author": "Schwaer, Krause, Fast, Rosenzweig, Scherbaum, Mueller", "gb": 6.0},
+  {"id": "kurdish", "kind": "zenodo", "record": 21628262, "files": ["voices_of_the_mountains_dataset_v1_0_1.zip"], "layout": "kurdish", "author": "Voices of the Mountains authors", "gb": 0.6},
+  {"id": "emvd", "kind": "zenodo", "record": 17813678, "files": ["audio.tar.xz"], "layout": "emvd", "author": "Extreme Metal Vocals Dataset authors", "gb": 1.0},
+  {"id": "vocadito", "kind": "zenodo", "record": 5578807, "files": ["vocadito.zip"], "layout": "vocadito", "author": "Bittner et al.", "gb": 0.06},
+  {"id": "lem", "kind": "hf", "repo": "wik-wav/lem-singing-corpus", "files": ["utau/train-00000-of-00001.parquet", "utau/validation-00000-of-00001.parquet"], "author": "wik_wav", "gb": 3.0},
+  {"id": "urmp", "kind": "zenodo", "record": 5034983, "files": ["Dataset.tar.gz"], "layout": "urmp", "author": "Li, Liu, Dinesh, Duan, Sharma", "gb": 12.1},
+  {"id": "guitarset", "kind": "zenodo", "record": 3371780, "files": ["audio_mono-mic.zip"], "layout": "guitarset", "author": "Xi, Bittner, Pauwels, Ye, Bello", "gb": 0.66},
+  {"id": "egmd", "kind": "egmd", "url": "https://storage.googleapis.com/magentadata/datasets/e-gmd/v1.0.0/e-gmd-v1.0.0.zip", "author": "Callender, Hawthorne, Engel (Google Magenta)", "gb": 96.4},
+  {"id": "waivops-hh-trp", "kind": "zenodo", "record": 15734094, "files": ["hh_trp_wav.tar.gz"], "layout": "waivops", "author": "WaivOps", "gb": 22.3},
+  {"id": "waivops-jaz-drm", "kind": "zenodo", "record": 15658848, "files": ["jaz_drm_wav.tar.gz"], "layout": "waivops", "author": "WaivOps", "gb": 2.5},
+  {"id": "waivops-edm-tr8", "kind": "zenodo", "record": 13257814, "files": "*", "layout": "waivops", "author": "WaivOps", "gb": 4.4},
+  {"id": "waivops-edm-tr9", "kind": "zenodo", "record": 10278066, "files": "*", "layout": "waivops", "author": "WaivOps", "gb": 4.8},
+  {"id": "waivops-edm-tech", "kind": "zenodo", "record": 17584890, "files": "*", "layout": "waivops", "author": "WaivOps", "gb": 12.1},
+  {"id": "waivops-edm-hse", "kind": "zenodo", "record": 13769544, "files": "*", "layout": "waivops", "author": "WaivOps", "gb": 7.6},
+  {"id": "waivops-pop-rok", "kind": "zenodo", "record": 14038284, "files": "*", "layout": "waivops", "author": "WaivOps", "gb": 12.6},
+  {"id": "waivops-lofi", "kind": "zenodo", "record": 15493892, "files": "*", "layout": "waivops", "author": "WaivOps", "gb": 12.9},
+  {"id": "waivops-hh-lfbb", "kind": "zenodo", "record": 7523435, "files": "*", "layout": "waivops", "author": "WaivOps", "gb": 15.1},
+  {"id": "waivops-rtro-drm", "kind": "zenodo", "record": 8327650, "files": "*", "layout": "waivops", "author": "WaivOps", "gb": 3.7},
+  {"id": "waivops-wrld-smb", "kind": "zenodo", "record": 13921290, "files": "*", "layout": "waivops", "author": "WaivOps", "gb": 3.1},
+  {"id": "vcsl", "kind": "vcsl", "url": "https://github.com/sgossner/VCSL", "author": "Versilian Studios (VCSL)", "gb": 0.3},
+  {"id": "fsl", "kind": "fsl", "record": 3967852, "files": ["FSL10K.zip", "annotations.zip"], "author": "Freesound Loop Dataset contributors", "gb": 8.8},
+  {"id": "licence-safe", "kind": "licence-safe", "url": "tools/qa/stembench/licence_safe_index.json", "author": "per track", "gb": 5.0}
+ ]
+}

@@ -11,23 +11,46 @@ import argparse
 import json
 from pathlib import Path
 
+import numpy as np
 import torch
 import yaml
 
 from . import manifest as M
-from .mixer import MixData
+from .mixer import MixData, read_full
 from tools.stemtrain.own3 import train as T
 from . import model as MD
 
+STEMS = ("drums", "bass", "vocals", "melody")
 CONFIG = Path(__file__).resolve().parent / "config.yaml"
 
 
-def val_clips(rows: list[dict], n: int = 12, chunk: int = 264600, seed: int = 991) -> list[dict]:
+def val_clips(rows: list[dict], n: int = 12, chunk: int = 264600, seed: int = 991, seconds: int = 30) -> list[dict]:
+    """Real songs first: a val group with parts in two or more targets is mixed as it was recorded (aligned window of
+    ``seconds``). Without such a song, ``n`` fixed random mixes of the val parts (a weaker signal)."""
+    songs: dict[tuple, list] = {}
+    for r in rows:
+        songs.setdefault((r["source"], r["group"]), []).append(r)
+    real = []
+    for (source, group), parts in sorted(songs.items()):
+        if len({M.TARGET_OF[r["category"]] for r in parts}) < 2:
+            continue
+        loaded = [(M.TARGET_OF[r["category"]], read_full(r["file"])) for r in parts]
+        total, width = max(len(x) for _, x in loaded), seconds * T.RATE
+        st = np.zeros((4, total, 2), np.float32)
+        for t, x in loaded:
+            st[t, :len(x)] += x
+        # the window in which the most targets play, then the loudest
+        a = max(range(0, max(1, total - width + 1), 5 * T.RATE),
+                key=lambda a: (sum(float(np.abs(s[a:a + width]).max()) > 1e-3 for s in st), float(np.square(st[:, a:a + width]).sum())))
+        st = st[:, a:a + width]
+        real.append({"id": f"{source}/{group}", "mix": st.sum(0)} | {k: st[j] for j, k in enumerate(STEMS)})
+    if real:
+        return real
     data = MixData(rows, chunk, n, seed, effects=False)
     out = []
     for i in range(n):
         mix, st, _, _ = data[i]
-        out.append({"id": f"valmix-{i}", "mix": mix.T.numpy()} | {k: st[j].T.numpy() for j, k in enumerate(("drums", "bass", "vocals", "melody"))})
+        out.append({"id": f"valmix-{i}", "mix": mix.T.numpy()} | {k: st[j].T.numpy() for j, k in enumerate(STEMS)})
     return out
 
 

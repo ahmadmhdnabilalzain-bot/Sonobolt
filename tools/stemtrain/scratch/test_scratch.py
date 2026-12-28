@@ -102,3 +102,11 @@ def test_budget_stops_at_once(tmp_path):
              "--chunk-s", "0.2", "--workers", "0"])
     s = json.loads((tmp_path / "r" / "summary.json").read_text())
     assert s["step"] == 0 and "budget" in s["stopped"]
+
+
+def test_val_uses_a_real_aligned_song_when_there_is_one(tmp_path):
+    rows = [row(f"{c}.wav", c, group="song", split="val") for c in ("drums", "percussion", "vocals")]
+    clips = ST.val_clips(M.load(write(tmp_path, rows), "val"), seconds=1)
+    assert len(clips) == 1 and clips[0]["id"] == "s/song"
+    c = clips[0]
+    assert np.allclose(c["mix"], c["drums"] + c["vocals"], atol=1e-6) and np.abs(c["bass"]).sum() == 0

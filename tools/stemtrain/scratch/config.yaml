@@ -9,7 +9,7 @@ ema: 0.999
 grad_clip: 5.0
 batch: 4
 chunk_s: 6.0
-steps: 200000              # the ceiling is --max-usd / --max-seconds
+steps: 500000              # the ceiling is --max-usd / --max-seconds
 val_every: 2000
 save_every: 500
 patience: 10
