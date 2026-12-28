@@ -420,9 +420,22 @@ def release_assets(tag: str, run=None, strict: bool = False) -> list[str] | None
     return [str(a["name"]) for a in rel.get("assets") or [] if a.get("state", "uploaded") == "uploaded"]
 
 
-def download_release_assets(tag: str, patterns: list[str], dest: Path, run=None) -> list[str]:
+NUMBERED = "intro-inputs.json"           # a store with this index names every song ``NN-<sha12>.<ext>`` (NN = its order)
+
+
+def song_patterns(patterns: list[str], songs: str | None) -> list[list[str]]:
+    """What a run needs of a numbered store: its other files, then one list of patterns a song. Everything else stays
+    there: on 28 December the whole store (1.6 GB, 244 songs) no longer reached a pod within the time of the copy."""
+    if not songs or NUMBERED not in patterns:
+        return [patterns]
+    kinds = [p for p in patterns if p.startswith("*.")]
+    return [[p for p in patterns if p not in kinds]] + [
+        [f"{n:02d}-{k}" for k in kinds] for n in sorted({int(n) for n in songs.split(",")})]
+
+
+def download_release_assets(tag: str, patterns: list[str], dest: Path, run=None, songs: str | None = None) -> list[str]:
     """Download the assets of release `tag` (a draft too) whose names match one of `patterns`, by asset id. Raises Refused when the release
-    cannot be listed, does not exist, or nothing matches."""
+    cannot be listed, does not exist, or nothing matches. ``songs``: of a numbered store only these; each must be there."""
     run = run or subprocess.run
     try:
         rel = find_release(tag, run, strict=True)
@@ -431,8 +444,12 @@ def download_release_assets(tag: str, patterns: list[str], dest: Path, run=None)
     if rel is None:
         raise Refused(f"the release {tag} does not exist")
     dest.mkdir(parents=True, exist_ok=True)
-    wanted = [a for a in rel.get("assets") or [] if a.get("state", "uploaded") == "uploaded"
-              and any(fnmatch.fnmatch(str(a["name"]), pat) for pat in patterns)]
+    there = [a for a in rel.get("assets") or [] if a.get("state", "uploaded") == "uploaded"]
+    parts = [[a for a in there if any(fnmatch.fnmatch(str(a["name"]), pat) for pat in part)]
+             for part in song_patterns(patterns, songs)]
+    if any(not part for part in parts[1:]):
+        raise Refused(f"the release {tag} lacks {sum(not p for p in parts[1:])} of the {len(parts) - 1} songs asked for")
+    wanted = [a for part in parts for a in part]
     if not wanted:                          # as `gh release download --pattern`: it is an error only when nothing at all matches
         raise Refused(f"the release {tag} has no asset matching {', '.join(patterns)}")
     got: list[str] = []
@@ -522,7 +539,7 @@ def prepare(job: dict, workdir: Path) -> tuple[str, str]:
         download_members(job["inputs"]["release"], job["inputs"]["patterns"], job["inputs"]["member"], job.get("songs"),
                          inputs)
     elif job.get("inputs"):
-        download_release_assets(job["inputs"]["release"], job["inputs"]["patterns"], inputs)
+        download_release_assets(job["inputs"]["release"], job["inputs"]["patterns"], inputs, songs=job.get("songs"))
     for more in job.get("extra_inputs") or []:
         download_release_assets(more["release"], more["patterns"], inputs)
     extra = (job.get("version_inputs") or {}).get(job.get("version"))
