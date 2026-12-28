@@ -2,7 +2,7 @@
 
 ``lines_and_bars(folder)`` reads a song folder's ``structure.json`` and voice. The aligner ends a line at its last
 letter, so a held word is followed on the voice part: while the voice stays within ``UNDER_DB`` of its loud level, up
-to the next line. On 32 word-timed songs not used to choose that (HDemucs voice parts, not our splitter's) line ends
+to the next line. On 32 word-timed songs not used to choose that (voice parts by another splitter than ours) line ends
 within 0.3 s of the true end went from 74 % to 88 % (within 0.5 s: 88 to 93 %). Bars count from 0, ``end_bar``
 exclusive; how sure each part is, is in docs/lyrics/MEASURED.md. The answer holds lyric text.
 """
