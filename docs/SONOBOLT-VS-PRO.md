@@ -13,7 +13,7 @@ it, or only a measured stand-in. "left out": hardware set-up, accounts, shops, b
 
 ## Counts
 
-258 functions: **better** 1, **equal** 193, **worse** 36, **missing** 16, **left out** 12.
+258 functions: **better** 1, **equal** 198, **worse** 31, **missing** 16, **left out** 12.
 
 ## Work list: every missing and worse function
 
@@ -21,7 +21,7 @@ Delay, reverb and filter families are in (`booth/fx_*.py`, through the booth's o
 then the rest from the top. New effects go in new modules (one file a family); each needs a small hook in `booth/engine.py`
 and `booth/score.py`, which the booth session owns (also `rehearse`, shots, nudge, ducking): agree before touching them.
 
-Every row below has one fate: **build** or **still short** (16, ours), **other session** (20, linked, not done twice), or **leave out** (16, proposed; the owner decides). In the order a DJ meets them in a set, the most used first in each.
+Every row below has one fate: **build** or **still short** (11, ours), **other session** (20, linked, not done twice), or **leave out** (16, proposed; the owner decides). In the order a DJ meets them in a set, the most used first in each.
 
 ### 1. Before the set: getting songs ready (15)
 
@@ -70,24 +70,19 @@ Every row below has one fate: **build** or **still short** (16, ours), **other s
 | Smallest and largest loop size | worse | low | build: smaller loops |
 | Fade keeping the whole track | worse | low | other session: booth session (score.py) |
 
-### 4. Playing with it: effects (14)
+### 4. Playing with it: effects (9)
 
 | Function | Verdict | Use | What happens to it |
 |---|---|---|---|
-| reverb: reverb (size, damping) | worse | high | build: pre-delay and size over time |
 | macro: MERGE FX / build-up + drop sample | worse | high | build: chosen drop sample from a song |
-| slicing: loop roll / slip loop / beat loop roll | worse | high | build: slices down to 1/128 beat |
+| slicing: loop roll / slip loop / beat loop roll | worse | high | still short: smallest 1/128 beat; rekordbox reaches 1/512 |
 | modifier: chaining (units, slots, order) | worse | medium | leave out: an fx list on a play already runs in the written order; send before or after is a desk habit |
-| pitch/time: half time / stretch / retro stretch | worse | medium | build: grain stretch |
 | macro: Mix FX tied to the crossfader | worse | medium | build: a transition by name |
-| distortion: distortion / drive | worse | medium | build: band choice |
-| delay: multi tap, ramp and beat delay | worse | low | build: tap list and beat delay |
 | modifier: effects on the mic | missing | low | leave out: there is no microphone: the DJ here is an agent that renders a mix |
 | modifier: external VST effects | missing | low | leave out: needs a plugin host and other makers' plugins; our effects are our own |
 | macro: Tunnel, Zap, Grain Sweep, Bass Machine, Dark, Flight etc. | missing | low | build: named effect chains |
 | slicing: FlippinDouble, Overloop | missing | low | leave out: no page read says what they do; we do not guess a behaviour |
-| modulation: flanger/phaser hold and pulse, barber pole, Shepard | worse | low | build: frozen and stepped sweep |
-| distortion: lo-fi (vinyl, cassette wow/flutter/hiss) and tape/warm saturation | worse | low | build: flutter and tape curve |
+| modulation: flanger/phaser hold and pulse, barber pole, Shepard | worse | low | still short: no phaser hold, no flanger feedback |
 
 ### 5. Scratching, cues and sampler (5)
 
@@ -228,9 +223,9 @@ Every row below has one fate: **build** or **still short** (16, ours), **other s
 | delay: dub echo (filtered, saturated repeats) | SOUND COLOR FX DUB ECHO, one knob both ways (p180-181) | Dub Echo channel FX (DJ-808 hardware page) | not shown in what was read | fx: "delay.dub"; fx_delay tests, incl. test_a_score_plays_it_on_a_play_and_it_rings_on_after_its_beats | equal: each repeat darker and driven, measured |
 | delay: tape delay (pitch slides with the time, warm) | not shown in what was read | Tape Delay (Hex FX plugin); 'dubbed out tape echos' (expansions page) | not shown in what was read | fx: "delay.tape"; fx_delay tests, incl. test_a_score_plays_it_on_a_play_and_it_rings_on_after_its_beats | equal: pitch bends as the time glides, measured |
 | delay: reverse delay / reverse grain | not shown in what was read | Reverse Delay (Hex FX plugin) | not shown in what was read | fx: "delay.reverse"; fx_delay tests, incl. test_a_score_plays_it_on_a_play_and_it_rings_on_after_its_beats | equal: the slice comes back backwards, measured |
-| delay: multi tap, ramp and beat delay | not shown in what was read | not shown in what was read | not shown in what was read | every setting moves, "time" too; several "fx" delays in a chain; fx_delay tests, incl. test_a_score_plays_it_on_a_play_and_it_rings_on_after_its_beats | worse: no tap pattern of its own |
+| delay: multi tap, ramp and beat delay | not shown in what was read | not shown in what was read | not shown in what was read | fx delay.taps (patterns or 4 written taps) and delay.beat (time moved, snapped to note lengths); T: fx_last, measured on test signals | equal: does what is written; unheard |
 | delay: pitch echo / rising echo | not shown in what was read | not shown in what was read | not shown in what was read | fx: "delay.pitch" and "delay.rising"; fx_delay tests, incl. test_a_score_plays_it_on_a_play_and_it_rings_on_after_its_beats | equal: repeats climb by semitones; a build echo, measured |
-| reverb: reverb (size, damping) | Beat FX REVERB, a parameter in % instead of beats (p137, p177) | reverb inside 'Epic Reverb Drop' (SP, expansions) | Reverb: colour FX, Mix FX (V:audio), default effect (V8 guide p18) | fx: "reverb.hall"/"plate" with decay, low_hz, high_hz; fx_reverb_filter tests, incl. test_a_score_plays_every_kind_on_a_play_and_on_a_scratch | worse: decay is one value per effect, no pre-delay |
+| reverb: reverb (size, damping) | Beat FX REVERB, a parameter in % instead of beats (p137, p177) | reverb inside 'Epic Reverb Drop' (SP, expansions) | Reverb: colour FX, Mix FX (V:audio), default effect (V8 guide p18) | fx reverb.* with predelay 0-500 ms and size that can move; T: fx_last, measured on test signals | equal: a moving size blends fixed rooms; unheard |
 | reverb: SPACE colour (knob sets reverb and its tone) | SOUND COLOR FX SPACE (p180) | not read | Reverb on the colour knob (V:audio) | fx: "reverb.hall" with moving level, low_hz, high_hz; fx_reverb_filter tests, incl. test_a_score_plays_every_kind_on_a_play_and_on_a_scratch | equal: amount and tone ride together by moves |
 | reverb: reverb drop / release reverb | not shown in what was read | Epic Reverb Drop (SP, expansions) | not shown in what was read | fx: "reverb.drop": room grows, dry leaves, tail rings; fx_reverb_filter tests, incl. test_a_score_plays_every_kind_on_a_play_and_on_a_scratch | equal: measured |
 | reverb: plate, spring, inverse, pitch (shimmer), gated | not shown in what was read | Inverse, Pitch, Spring, Plate reverbs (Hex FX plugin) | not shown in what was read | fx: "reverb.plate|spring|inverse|shimmer|gated"; fx_reverb_filter tests, incl. test_a_score_plays_every_kind_on_a_play_and_on_a_scratch | equal: each measured for what it does |
@@ -242,12 +237,12 @@ Every row below has one fate: **build** or **still short** (16, ours), **other s
 | filter: noise (white noise swept by the knob) | SOUND COLOR FX NOISE (p181) | Noise channel FX (DJ-808 page); 'noise synths' (expansions) | Noise: colour FX and Mix FX (V:audio) | fx: "filter.noise" with moving level and hz; fx_reverb_filter tests, incl. test_a_score_plays_every_kind_on_a_play_and_on_a_scratch | equal: level follows the written dB |
 | modulation: flanger / jet | SOUND COLOR FX JET (p180-181); Beat FX Flanger (DDJ-REV7 diagram) | Jet channel FX (DJ-808 page); flangers (Hex FX plugin) | Flanger: colour FX, Starter dial, default effect (V:audio, V:effects, V8 guide p18) | colour flanger: at, beats, amount, every 0.25-32 beats, mix; T: upgrade::test_a_colour_effect_acts_only_where_it_is_written; P: test_flanger_notches_sweep_on_the_beat | equal: delay sweeps 0.5-5 ms once per written period |
 | modulation: phaser | not shown in what was read | swirling phasers (Hex FX plugin) | Phaser default effect (V8 guide p18) | colour phaser (amount, every); T: upgrade::test_a_colour_effect_acts_only_where_it_is_written[phaser] | equal: acts where written; sweep uses the same beat clock proven on autopan and flanger |
-| modulation: flanger/phaser hold and pulse, barber pole, Shepard | not shown in what was read | Infinity Flanger (Hex FX plugin) | not shown in what was read | fx mod.barber: a sweep that keeps rising or falling; T: fx_more::test_barber_sweeps_one_way | worse: barber pole only; no frozen or pulsed flanger |
+| modulation: flanger/phaser hold and pulse, barber pole, Shepard | not shown in what was read | Infinity Flanger (Hex FX plugin) | not shown in what was read | fx mod.flanger (step, freeze) and mod.barber; T: fx_last, measured on test signals | worse: no phaser hold, no flanger feedback |
 | modulation: auto pan | not shown in what was read | auto-panning (Hex FX plugin) | not shown in what was read | colour autopan; T: upgrade::test_width_closes_a_wide_sound_to_mono_and_autopan_moves_it_from_side_to_side; name: Backspn README (Pan) | equal: side to side on the beat |
 | modulation: tremolo / pumping (ducking shape) | not shown in what was read | pumping, vintage tremolo (Hex FX plugin) | not shown in what was read | level (or part) moves per beat with shapes; P: test_tremolo_pumping_by_level | equal: -18 dB dip and full level on every beat |
 | modulation: chorus | not shown in what was read | rich choruses (Hex FX plugin) | not shown in what was read | fx mod.chorus; T: fx_more::test_chorus_moves_around_a_steady_tone | equal: does what is written; unheard |
 | modulation: ring modulator | not shown in what was read | not shown in what was read | not shown in what was read | fx mod.ring (hz, amount); T: fx_more::test_ring_moves_a_tone_to_the_sum_and_the_difference | equal: does what is written; unheard |
-| slicing: loop roll / slip loop / beat loop roll | PAD FX SLIP LOOP 1/4, 1/2 (p128); BEAT LOOP 1/64-512 (Pad Editor guide p13) | Slip Roll is a Beat FX on one controller (downloads release note); sizes not read | Loop Roll pads, loop Roll mode, loops 1/32-128 (V:pads, V:loops); Loop Roll colour and Mix FX (V:audio) | fx slice.roll: size 1/32 to 4 beats, several on a play or the mix; T: fx_more::test_roll_holds_one_slice_to_the_end | worse: smallest 1/32 beat; rekordbox reaches 1/512 |
+| slicing: loop roll / slip loop / beat loop roll | PAD FX SLIP LOOP 1/4, 1/2 (p128); BEAT LOOP 1/64-512 (Pad Editor guide p13) | Slip Roll is a Beat FX on one controller (downloads release note); sizes not read | Loop Roll pads, loop Roll mode, loops 1/32-128 (V:pads, V:loops); Loop Roll colour and Mix FX (V:audio) | fx slice.roll: size 1/128 to 4 beats, several on a play or the mix; T: fx_last, measured on test signals | worse: smallest 1/128 beat; rekordbox reaches 1/512 |
 | slicing: roll build (1, 1/2, 1/4 beat) | beats changed while held (p183) | not read | Loop Roll colour knob shortens the roll (V:audio, knob mapping not shown) | consecutive looped plays with loop 0.25, 0.125, 0.0625 bars; P: test_loop_roll_build | equal: each size repeats exactly |
 | slicing: slicer (8 slices, any order) | SLICER mode, 8 sections, roll length 1/64-1/8 of range (p197-198) | Slicer pad mode (public FAQ on SP); details not read | SLICER pads, 8 steps; Slicer effect (V:pads, V8 guide p18) | one short play per slice taken from any place in the song; P: test_slicer_reorders_eight_slices | equal: slices land in the written order; wordy to write |
 | slicing: gater / trans / cut / beat chopper | ACTIVE CENSOR TRANS 1/8, 1/4 (p204) | Shredder named (SP, expansions), behaviour not read | Cut: colour FX and Starter dial (V:audio, V:effects) | fx slice.gate (every, open, soft edges) and slice.chop (8 patterns), several on a play; T: fx_more::test_gate_opens_on_the_beat..., test_chop_plays_its_written_pattern | equal: on the beat with shaped edges; unheard |
@@ -260,11 +255,11 @@ Every row below has one fate: **build** or **still short** (16, ours), **other s
 | pitch/time: spin up / brake start | not shown in what was read | not shown in what was read | BrakeStart/soft start not in pages read | spinup {beats}; T: upgrade::test_a_spin_up_starts_from_standstill_and_lands_on_the_grid | equal: starts from standstill and lands on the grid |
 | pitch/time: Roll Out | not shown in what was read | 'legendary Rollout' (Hex FX page) | not shown in what was read | fx pitch.rollout: repeats further apart and quieter; our own reading of the name; T: fx_more::test_rollout_repeats_with_growing_gaps... | equal for a roll out effect; their recipe was not read |
 | pitch/time: PITCH effect, swept while playing | Beat FX PITCH in % (p137); SOUND COLOR FX PITCH (p180) | not read | Pitch colour FX (V:audio); Keycue pads, semitones per hit (V:pads) | fx pitch.sweep: -12 to 12 semitones, moved as a lane; T: fx_more::test_sweep_follows_a_lane | equal: glides as written; about 20 ms late and wavers on long low notes |
-| pitch/time: half time / stretch / retro stretch | not shown in what was read | Half Time, Retro Stretch (Hex FX plugin) | not shown in what was read | fx pitch.halftime on a chosen span (octave down); time 2 on a whole deck; T: fx_more::test_halftime_is_an_octave_down... | worse: half time on any span; no grain (retro) stretch |
+| pitch/time: half time / stretch / retro stretch | not shown in what was read | Half Time, Retro Stretch (Hex FX plugin) | not shown in what was read | fx pitch.halftime; slice.retro (grains repeated, back on time); T: fx_last, measured on test signals | equal: both on a chosen span; unheard |
 | pitch/time: turntable effect (scratch patterns on pads) | not shown in what was read | not read | scratch pads and DNA scratches (V:pads) | scratches [{at, song, part, cue_bar, spec or pattern}]; T: turntable::test_the_existing_patterns_play_through_the_same_door, controls::test_a_scratch_in_the_mix_keeps_its_note_on_the_beat | equal: named patterns and hand-written moves play on the beat |
 | distortion: crush / bit crusher | SOUND COLOR FX CRUSH (p180) | Bitcrush (SP, expansions); bit rate, sampling, jitter controls (Hex FX plugin) | not shown in what was read | colour bitcrusher (amount, mix, part); T: upgrade::test_a_colour_effect_acts_only_where_it_is_written[bitcrusher]; P: test_bitcrusher_crushes | equal: 16-frame hold and 4-bit levels measured at amount 1; one knob only |
-| distortion: distortion / drive | not shown in what was read | Asymmetric, Nasty, Smooth Drive with band control (Hex FX plugin) | Distortion colour FX and default effect (V:audio, V8 guide p18) | fx dist.hard and dist.fuzz, level kept within 1 dB; filter.drive; T: fx_more::test_hard_clips_flat_and_fuzz_adds_even_harmonics | worse: three types, no band choice |
-| distortion: lo-fi (vinyl, cassette wow/flutter/hiss) and tape/warm saturation | not shown in what was read | Lo-Fi, Tape and Warm Saturation (Hex FX plugin) | not shown in what was read | fx dist.lofi (rate, bits, wow, hiss); T: fx_more::test_lofi_holds_samples_has_hiss_and_wows | worse: wow and hiss, no flutter or tape curve |
+| distortion: distortion / drive | not shown in what was read | Asymmetric, Nasty, Smooth Drive with band control (Hex FX plugin) | Distortion colour FX and default effect (V:audio, V8 guide p18) | fx dist.hard and dist.fuzz with band all, low, mid or high; filter.drive; T: fx_last, measured on test signals | equal: type and band chosen; unheard |
+| distortion: lo-fi (vinyl, cassette wow/flutter/hiss) and tape/warm saturation | not shown in what was read | Lo-Fi, Tape and Warm Saturation (Hex FX plugin) | not shown in what was read | fx dist.lofi (rate, bits, wow, flutter, hiss, tape); T: fx_last, measured on test signals | equal: all named parts; unheard |
 | distortion: width (stereo) | not shown in what was read | stereo depth shapers (Hex FX plugin) | not shown in what was read | colour width 0..1; T: upgrade::test_width_closes_a_wide_sound_to_mono_and_autopan_moves_it_from_side_to_side | equal: closes to mono as written |
 | distortion: compressor (effect) | not shown in what was read | Clean and Hex Compressor (Hex FX plugin) | not shown in what was read | play compressor and master compressor; T: upgrade::test_one_deck_takes_a_compressor_and_the_whole_mix_an_echo_a_reverb_and_colour | equal: levels held down; no parallel/character type |
 | macro: MERGE FX / build-up + drop sample | MERGE FX 1-4: build FX, build sample/oscillator (repeat, repeat up), release FX, drop sample, one knob (p185-187) | not read | not shown in what was read | fx macro.build and macro.merge: high-pass and riser up, a silent beat, impact and tail; T: fx_more::test_build_thins_the_deck..., test_merge_lands_an_impact... | worse: one item does build and drop; no chosen drop sample or repeat-up sample |
