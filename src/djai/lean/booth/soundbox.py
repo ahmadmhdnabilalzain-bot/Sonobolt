@@ -1,12 +1,12 @@
-"""The DJ's small box of single drum hits (DJAI-632): for a soft beat under a song without drums. Two strengths of each,
-every file named, pinned and hashed; no library, and no audio in Git.
+"""The DJ's small box of single drum hits (DJAI-632): for a soft beat under a song without drums. One named list
+(``BOX``), every file pinned and hashed; no library, and no audio in Git.
 
     python -m djai.lean.booth.soundbox fetch BOX                     # downloads, checks the hashes, measures
     python -m djai.lean.booth.soundbox list BOX                      # what stands beside each sound
     python -m djai.lean.booth.soundbox put BOX SONGS_DIR NAME SOUND ...   # a bank folder of them, through ``bank``
 
-The licences and where they were read: docs/SOUND-SOURCES-20261228.md. Nobody has listened to any of them: "soft" and
-"hard" are the makers' own strength layers, "dum" and "tek" were told apart by measure (where the weight lies).
+The licence and where it was read: docs/SOUND-SOURCES-20261228.md. Nobody has listened to any of them: "soft",
+"medium" and "hard" are the maker's own strength layers.
 """
 from __future__ import annotations
 
@@ -24,38 +24,37 @@ from ..loudness import k_weight
 
 NAME = "box.json"
 RATE = 44100
-_STRUCK = "Idiophones/Struck Idiophones/"
-_DARBUKA = "Membranophones/Struck Membranophones/Darbuka/"
-_SWIRLY = "Samples/"
-SOUNDS: tuple[tuple[str, str, str, str], ...] = (      # name, source, file in it, what it is
-    ("kick_soft", "karoryfer-swirly-drums", _SWIRLY + "marching_kick/marching_kick_vl8_rr1_beater.wav",
-     "A softly played kick drum with the beater's click."),
-    ("kick_hard", "karoryfer-swirly-drums", _SWIRLY + "marching_kick/marching_kick_vl22_rr1_beater.wav",
-     "A firmly played kick drum with the beater's click."),
-    ("snare_soft", "karoryfer-swirly-drums", _SWIRLY + "snare_main/snare_hit_vl5_rr1_top.wav", "A soft snare drum hit."),
-    ("snare_hard", "karoryfer-swirly-drums", _SWIRLY + "snare_main/snare_hit_vl12_rr1_top.wav", "A firm snare drum hit."),
-    ("rim_soft", "karoryfer-gogodze-phu-vol-ii", "Samples/oh_mic/ss_vl2_rr1.wav", "A soft side-stick click on the snare's rim."),
-    ("rim_hard", "karoryfer-gogodze-phu-vol-ii", "Samples/oh_mic/ss_vl4_rr1.wav", "A firm side-stick click on the snare's rim."),
-    ("hat_closed_soft", "karoryfer-swirly-drums", _SWIRLY + "hat_closed/hh_closed_vl5_rr1.wav", "A soft closed hi-hat."),
-    ("hat_closed_hard", "karoryfer-swirly-drums", _SWIRLY + "hat_closed/hh_closed_vl12_rr1.wav", "A firm closed hi-hat."),
-    ("hat_open_soft", "karoryfer-swirly-drums", _SWIRLY + "hat_open/hh_open_vl6_rr1.wav", "A soft open hi-hat."),
-    ("hat_open_hard", "karoryfer-swirly-drums", _SWIRLY + "hat_open/hh_open_vl14_rr1.wav", "A firm open hi-hat."),
-    ("clap_soft", "vcsl", _STRUCK + "Claps/SoloClap_vl1.wav", "One person's soft hand clap."),
-    ("clap_hard", "vcsl", _STRUCK + "Claps/SoloClap_vl3.wav", "One person's firm hand clap."),
-    ("shaker_short", "vcsl", _STRUCK + "Shaker - Legacy/shake1.wav", "One short shake of a shaker."),
-    ("shaker_bright", "vcsl", _STRUCK + "Shaker - Legacy/shake2.wav", "One short, brighter shake of a shaker."),
-    ("tambourine_soft", "vcsl", _STRUCK + "Tambourine 1/Tamb1_Hit_v1_rr1_Mid.wav", "A soft tambourine hit."),
-    ("tambourine_hard", "vcsl", _STRUCK + "Tambourine 1/Tamb1_Hit_v2_rr1_Mid.wav", "A firm tambourine hit."),
-    ("dum_soft", "vcsl", _DARBUKA + "Darbuka_1_hit_vl1_rr1.wav", "A soft low darbuka stroke (dum)."),
-    ("dum_hard", "vcsl", _DARBUKA + "Darbuka_1_hit_vl2_rr1.wav", "A firm low darbuka stroke (dum)."),
-    ("tek_soft", "vcsl", _DARBUKA + "Darbuka_2_hit_vl1_rr1.wav", "A soft high darbuka stroke (tek)."),
-    ("tek_hard", "vcsl", _DARBUKA + "Darbuka_2_hit_vl2_rr1.wav", "A firm high darbuka stroke (tek)."),
+_IDIO, _SKIN = "Idiophones/Struck Idiophones/", "Membranophones/Struck Membranophones/"
+_HAT, _KICK, _SNARE = _IDIO + "Hi-Hat Cymbal/", _SKIN + "Bass Drum 1/", _SKIN + "Snare Drum, Modern 1/"
+BOX: tuple[tuple[str, str, str], ...] = (      # name, file in VCSL, what it is
+    ("kick_soft", _KICK + "BDrumNew_hit_v2_rr1_Sum.wav", "A softly struck bass drum (orchestral, not a drum-kit kick)."),
+    ("kick_medium", _KICK + "BDrumNew_hit_v5_rr1_Sum.wav", "A bass drum struck at medium strength (orchestral)."),
+    ("kick_hard", _KICK + "BDrumNew_hit_v7_rr1_Sum.wav", "A firmly struck bass drum (orchestral)."),
+    ("snare_soft", _SNARE + "Snare2_HitSN_v3_rr1_Mid.wav", "A soft snare drum hit."),
+    ("snare_medium", _SNARE + "Snare2_HitSN_v6_rr1_Mid.wav", "A medium snare drum hit."),
+    ("snare_hard", _SNARE + "Snare2_HitSN_v9_rr1_Mid.wav", "A firm snare drum hit."),
+    ("hat_closed_soft", _HAT + "HiHat_HitC_v1_rr1_Mid.wav", "A soft closed hi-hat."),
+    ("hat_closed_medium", _HAT + "HiHat_HitC_v2_rr1_Mid.wav", "A medium closed hi-hat."),
+    ("hat_closed_hard", _HAT + "HiHat_HitC_v4_rr1_Mid.wav", "A firm closed hi-hat."),
+    ("hat_open", _HAT + "HiHat_HitO_rr1_Mid.wav", "An open hi-hat (one strength only)."),
+    ("hat_loose", _HAT + "HiHat_HitLoose_rr1_Mid.wav", "A half-open hi-hat (one strength only)."),
+    ("clap_soft", _IDIO + "Claps/SoloClap_vl1.wav", "One person's soft hand clap."),
+    ("clap_hard", _IDIO + "Claps/SoloClap_vl3.wav", "One person's firm hand clap."),
+    ("shaker_a", _IDIO + "Shaker - Legacy/shake1.wav", "One short shake of a shaker."),
+    ("shaker_b", _IDIO + "Shaker - Legacy/shake2.wav", "One short, brighter shake of a shaker."),
+    ("tambourine_soft", _IDIO + "Tambourine 1/Tamb1_Hit_v1_rr1_Mid.wav", "A soft tambourine hit."),
+    ("tambourine_hard", _IDIO + "Tambourine 1/Tamb1_Hit_v2_rr1_Mid.wav", "A firm tambourine hit."),
+    ("conga_soft", _SKIN + "Conga/Conga_HitN_v1_rr1_Sum.wav", "A soft conga stroke."),
+    ("conga_hard", _SKIN + "Conga/Conga_HitN_v3_rr1_Sum.wav", "A firm conga stroke."),
+    ("bongo_soft", _SKIN + "Bongos/BongoH_Hit1_v1_rr1_Mid.wav", "A soft stroke on the high bongo."),
+    ("bongo_hard", _SKIN + "Bongos/BongoH_Hit1_v3_rr1_Mid.wav", "A firm stroke on the high bongo."),
 )
+SOURCE = "vcsl"           # the one source: its maker states CC0 on its own page (docs/SOUND-SOURCES-20261228.md)
 
 
-def url_of(source: str, path: str) -> str:
+def url_of(path: str) -> str:
     """The file at the source's pinned commit (``sounds.SOURCES``)."""
-    s = library.SOURCES[source]
+    s = library.SOURCES[SOURCE]
     owner_repo = s["repo"].removeprefix("https://github.com/").removesuffix(".git")
     return f"https://raw.githubusercontent.com/{owner_repo}/{s['commit']}/{urllib.parse.quote(path)}"
 
@@ -122,8 +121,8 @@ def fetch(box: str | Path, *, download=_download) -> dict:
     box.mkdir(parents=True, exist_ok=True)
     pinned = json.loads(Path(__file__).with_name("soundbox_files.json").read_text(encoding="utf-8"))
     out = {}
-    for name, source, path, what in SOUNDS:
-        data = download(url_of(source, path))
+    for name, path, what in BOX:
+        data = download(url_of(path))
         if hashlib.sha256(data).hexdigest() != pinned[name]:
             raise ValueError(f"{name}: the downloaded file is not the one that was recorded")
         raw = box / f"{name}.download"
@@ -133,15 +132,15 @@ def fetch(box: str | Path, *, download=_download) -> dict:
         x = x[:, None] if x.ndim == 1 else x
         x = library.normalize_peak(library.trim_silence(x, RATE))
         sf.write(box / f"{name}.wav", x.astype(np.float32), RATE, subtype="PCM_24")
-        out[name] = {"what": what, "source": source, "licence": library.SOURCES[source]["license"], **facts(x, RATE)}
+        out[name] = {"what": what, "source": SOURCE, "licence": library.SOURCES[SOURCE]["license"], **facts(x, RATE)}
     _agreed_notes(out)
     (box / NAME).write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
     return out
 
 
 def _agreed_notes(every: dict) -> None:
-    """A note stands only where both strengths of the instrument read the same one (within half a semitone); else it was
-    a guess and says "no pitch"."""
+    """A note stands only where every strength of the instrument (two or more) reads the same one, within half a
+    semitone; else it was a guess and says "no pitch"."""
     pairs: dict[str, list[dict]] = {}
     for name, f in every.items():
         pairs.setdefault(name.rsplit("_", 1)[0], []).append(f)
@@ -155,7 +154,7 @@ def _agreed_notes(every: dict) -> None:
 
     for found in pairs.values():
         read_ = [midi(f["note"]) for f in found]
-        if len(found) != 2 or None in read_ or abs(read_[0] - read_[1]) > 0.5:
+        if len(found) < 2 or None in read_ or max(read_) - min(read_) > 0.5:
             for f in found:
                 f["note"] = "no pitch"
 

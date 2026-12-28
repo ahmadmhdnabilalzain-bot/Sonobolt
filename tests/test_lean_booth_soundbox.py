@@ -28,11 +28,11 @@ def wav(x):
 
 def test_every_sound_is_pinned_free_and_from_a_checked_source():
     pinned = json.loads(Path(soundbox.__file__).with_name("soundbox_files.json").read_text())
-    names = [s[0] for s in soundbox.SOUNDS]
-    assert len(set(names)) == len(names) == 20 and set(pinned) == set(names)
-    for name, source, path, what in soundbox.SOUNDS:
-        assert library.SOURCES[source]["license"] == "CC0-1.0" and source != "sonic-pi"
-        assert library.SOURCES[source]["commit"] in soundbox.url_of(source, path) and what.endswith(".")
+    names = [s[0] for s in soundbox.BOX]
+    assert len(set(names)) == len(names) == 21 and set(pinned) == set(names)
+    assert soundbox.SOURCE == "vcsl" and library.SOURCES["vcsl"]["license"] == "CC0-1.0"
+    for name, path, what in soundbox.BOX:
+        assert library.SOURCES["vcsl"]["commit"] in soundbox.url_of(path) and what.endswith(".")
 
 
 def test_the_measures_of_a_hit():
@@ -55,20 +55,19 @@ def test_a_note_stands_only_where_both_strengths_read_it():
 
 
 def test_a_fetched_box_lists_its_sounds_and_reaches_a_deck(tmp_path, monkeypatch):
-    data = {soundbox.url_of(source, path): wav(hit(60 + 40 * k, lead_s=0.01))
-            for k, (_, source, path, _) in enumerate(soundbox.SOUNDS)}
-    pins = {name: hashlib.sha256(data[soundbox.url_of(source, path)]).hexdigest() for name, source, path, _ in soundbox.SOUNDS}
+    data = {soundbox.url_of(path): wav(hit(60 + 40 * k, lead_s=0.01)) for k, (_, path, _) in enumerate(soundbox.BOX)}
+    pins = {name: hashlib.sha256(data[soundbox.url_of(path)]).hexdigest() for name, path, _ in soundbox.BOX}
     real = Path.read_text
     monkeypatch.setattr(Path, "read_text", lambda self, *a, **k: json.dumps(pins) if self.name == "soundbox_files.json"
                         else real(self, *a, **k))
     every = soundbox.fetch(tmp_path / "box", download=data.__getitem__)
-    assert len(every) == 20 and len(soundbox.text(every).splitlines()) == 21
+    assert len(every) == 21 and len(soundbox.text(every).splitlines()) == 22
     audio, facts = soundbox.load(tmp_path / "box", "kick_soft")
     assert audio.shape[1] == 2 and facts["licence"] == "CC0-1.0" and facts["attack_ms"] <= 3     # the lead is trimmed
-    folder = soundbox.put(tmp_path / "box", tmp_path / "songs", "box1", ["kick_soft", "tek_hard"])
+    folder = soundbox.put(tmp_path / "box", tmp_path / "songs", "box1", ["kick_soft", "bongo_hard"])
     assert deck_song.load(folder).bars == 2
     with pytest.raises(ValueError, match="cowbell"):
         soundbox.load(tmp_path / "box", "cowbell")
-    data[soundbox.url_of(*soundbox.SOUNDS[0][1:3])] += b"x"
+    data[soundbox.url_of(soundbox.BOX[0][1])] += b"x"
     with pytest.raises(ValueError, match="not the one that was recorded"):
         soundbox.fetch(tmp_path / "again", download=data.__getitem__)
