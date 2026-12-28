@@ -13,7 +13,7 @@ from pathlib import Path
 
 from ..setplan import KEY_SURE_MARGIN, camelot_distance
 from . import sections as section_file
-from . import pairs, sheet, song as deck_song
+from . import notes, pairs, sheet, shelf, song as deck_song
 
 TEMPO_NEAR = 0.06        # within 6 % counts as the same tempo, directly or at half or double time
 BUSY_DRUMS = 6           # a bar counts as "with drums" from this sheet step
@@ -68,19 +68,27 @@ def marks_of(folder: Path, record: dict, rate: int) -> list[dict]:
 
 
 def rows(songs_dir: str | Path) -> list[dict]:
+    """One row a playable song; a broken folder is left out (``shelf.broken`` names it and why)."""
     out = []
     voices, unrated = pairs.over(songs_dir), pairs.not_rated(songs_dir)
-    for folder in sorted(p for p in Path(songs_dir).iterdir() if (p / "song.json").is_file()):
+    bad, history = shelf.broken(songs_dir), shelf.played(songs_dir)
+    for folder in sorted(p for p in Path(songs_dir).iterdir() if (p / "song.json").is_file() and p.name not in bad):
         record, measured = _json(folder / "song.json"), _json(folder / "sheet.json")
         song = deck_song.load(folder)                       # the arrays are only mapped, not read
         drums = (measured.get("steps") or {}).get("drums")
         found = section_file.read(folder) or {"sections": [{**s, "certainty": None, "lines": []}
                                                            for s in record.get("sections") or []], "warnings": []}
+        warnings = list(found.get("warnings") or [])
+        try:
+            noted = notes.read(folder)
+        except ValueError:
+            noted, warnings = {}, [*warnings, f"{notes.NAME} cannot be read"]
         out.append({
-            "no": record["no"], "title": (found.get("song") or {}).get("title"), "bpm": record["bpm"], **key_of(record, measured),
+            "notes": noted, "played": history.get(folder.name),
+            "no": record["no"], "title": noted.get("title") or (found.get("song") or {}).get("title"), "bpm": record["bpm"], **key_of(record, measured),
             "bars": record["bars"], "seconds": round(len(song.audio["mix"]) / song.rate, 1), "lufs": _level(folder),
             "drums": None if not drums else round(100 * sum(v >= BUSY_DRUMS for v in drums) / len(drums)),
-            "confidence": record.get("confidence"), "beat0": song.beat0 / song.rate, "warnings": found.get("warnings") or [],
+            "confidence": record.get("confidence"), "beat0": song.beat0 / song.rate, "warnings": warnings,
             "marks": marks_of(folder, record, song.rate),
             "points": pairs.points(record, measured, found["sections"]), "over": voices.get(folder.name) or [],
             "not_rated": unrated.get(folder.name), "no_drum_part": bool(drums) and not any(drums),
@@ -130,7 +138,13 @@ def text(listed: list[dict], now: tuple[dict, str | None, float] | None = None) 
             found = r["points"][side]
             missing = "no point to come in" if side == "in" else "no point to go out"
             line.append(f"{head_} {', '.join(map(str, found))}" if found else f"{missing}: {r['points']['why'][side]}")
+        noted, seen = r.get("notes") or {}, r.get("played")
+        line += [f"{k} {noted[k]}" for k in ("artist", "genre", "year", "energy", "rating") if k in noted]
+        line += [f"labels {', '.join(noted['labels'])}"] if noted.get("labels") else []
+        line += [f"note: {noted['comment']}"] if noted.get("comment") else []
+        line += [f"in {seen['mixes']} mixes, last {seen['last']}"] if seen else []
         out.append("  " + " | ".join(line))
+        out += [f"      his {said}" for said in notes.saved_text(noted)]
     if any(r["over"] for r in listed):
         out += ["", "VOICE OVER ANOTHER SONG'S MUSIC, best first (0 to 1 from the held notes of the voice against the other's "
                 "chords, not a promise; rehearse before you use one). \"A from bar 17 over B from bar 9\": play A's voice alone "
@@ -152,7 +166,9 @@ def main(argv=None) -> None:
 
     ap = argparse.ArgumentParser(prog="djai.lean.booth.library")
     ap.add_argument("songs")
-    sys.stdout.write(text(rows(ap.parse_args(argv).songs)) + "\n")
+    songs = ap.parse_args(argv).songs
+    bad = "".join(f"BROKEN, not listed: {k}: {v}\n" for k, v in shelf.broken(songs).items())
+    sys.stdout.write(text(rows(songs)) + "\n" + bad)
 
 
 if __name__ == "__main__":

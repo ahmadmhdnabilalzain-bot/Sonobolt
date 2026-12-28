@@ -13,7 +13,7 @@ it, or only a measured stand-in. "left out": hardware set-up, accounts, shops, b
 
 ## Counts
 
-258 functions: **better** 1, **equal** 172, **worse** 38, **missing** 35, **left out** 12.
+258 functions: **better** 1, **equal** 185, **worse** 37, **missing** 23, **left out** 12.
 
 ## Work list: every missing and worse function
 
@@ -40,7 +40,7 @@ and `booth/score.py`, which the booth session owns (also `rehearse`, shots, nudg
 | distortion: distortion / drive | worse | medium | still short: three types, no band choice |
 | distortion: lo-fi (vinyl, cassette wow/flutter/hiss) and tape/warm saturation | worse | low | still short: wow and hiss, no flutter or tape curve |
 
-### 2. Everything else, high use first (59)
+### 2. Everything else, high use first (46)
 
 | Function | Verdict | Use | What to build |
 |---|---|---|---|
@@ -53,40 +53,28 @@ and `booth/score.py`, which the booth session owns (also `rehearse`, shots, nudg
 | Key analysis and display | worse | high | Key accuracy measurement; manual key override in song.json (S) |
 | Waveform analysis / looking at the waveform | worse | high | booth/zoom.py: beat/16th table of any bar range, asked for in his answer (M) |
 | Track suggestion / related tracks, ranked, own criteria | worse | high | booth/suggest.py: ranked next songs (key, tempo, energy, genre, sung-ness) printed per song in songs_text (M) |
-| Song identity and tags: read title, artist, genre | missing | high | booth/tags.py: keep title, artist, genre, year in song.json, show in rows (S) |
 | Preview a song before choosing (pre-listen) | missing | high | booth/listen.py as above: audio model describes a chosen stretch (M) |
 | Import files and folders, batch analysis | worse | high | booth/intake.py: folder in, separate, deck.make each, report (M) |
 | Crossfader curve / half-open fader while scratching | missing | medium | S: fader points with gain in turntable.py |
 | Scratch reaching far along the record | worse | medium | S: size the window from the moves |
-| Hot cue: store, name, colour, delete | missing | medium | S: marks.py (as above) |
 | sampler: loop recorder (record the mix, overdub) | missing | medium | resample.py: render bars, use as a source with layers (M) |
-| His own saved cues with comments, kept with the song | missing | medium | booth/notes.py: song folder notes.json {bar, name, comment} read into sounds.text, written from his answer (S) |
-| Cue sheet of the mix | worse | medium | cue_sheet with title/artist from tags (S) |
+| Cue sheet of the mix | worse | medium | still short: scratches and shots are not in it |
 | Each deck at its own tempo (sync off, free tempo) | missing | medium | M: play "speed" free of the mix tempo, new lean/booth/freedeck.py |
 | Key lock on drums | worse | medium | M: play "lock_drums": true, Rubber Band crisp on drums; listen for hit damage |
 | Pitch bend / nudge (temporary push, CD-mode jog) | worse | medium | S/M: play "bend": [[mix bar, %]] added to the source map in engine._cut |
 | Type a BPM / widen or narrow grid spacing | worse | medium | S: fix(bpm=...) in a new lean/booth/grid.py (re-run remake) |
-| Saved loop: store and name on the track | missing | medium | S: lean/booth/marks.py, named cues and loops per song |
 | mixer: microphone input, mic EQ and feedback reducer | missing | medium | sampler.py: external audio file as a source with level/EQ (M) |
 | Automatic mix of a playlist, unattended | worse | medium | New booth/automix.py: ordered list + style in, score out by rules, then run (M) |
 | Correcting the grid | worse | medium | deck.fix --bpm; let dj answer carry a 'fix' request (S) |
 | Suggestions by sound, mood, era, label (Radar) | missing | medium | Embedding similarity over song folders (M) |
 | Linked / matching tracks (remember pairs that work) | missing | medium | booth/notes.py pairs.json written from accepted mixes, read by suggest (S) |
-| Playlists and folders | missing | medium | booth/crates.py: crates.json of numbers; library.rows(crate) (S) |
-| Smart lists / intelligent playlists | missing | medium | crates.py rule filter over library rows (S) |
-| Text search of the library | worse | medium | Tags into library rows (below) and a search command (S) |
-| Filters by BPM, key, rating, colour, genre, date | worse | medium | Add genre/year/rating to rows; filter command (S) |
-| Comments, ratings, colours, My Tags, energy marks | missing | medium | booth/notes.py per song: rating, tags, comment, energy 1-10, shown in rows (S) |
-| Play history and played marks | missing | medium | booth/history.py appending each finished score's songs; 'last used' in rows (S) |
-| Missing or broken files | worse | medium | library.rows skips and names broken folders (S) |
+| Smart lists / intelligent playlists | worse | medium | still short: a rule is typed each time, not saved |
 | Set builder: plan a set from crates with energy, BPM and key rules (openDJ name) | worse | medium | booth/plan.py: order + energy curve proposal (M; lean/setplan.py has parts, not reachable as a set tool) |
 | Lyrics editing, censoring, word search / word play | worse | medium | booth/words.py: find word/rhyme across songs with exact times, fix a word (S) |
-| Tracklist / history export (txt, csv, m3u8, xml) | missing | medium | booth/tracklist.py from score + tags (S) |
-| Memory cue: store and comment; convert to hot cues | missing | low | S: marks.py |
+| Tracklist / history export (txt, csv, m3u8, xml) | worse | medium | still short: no xml |
 | sampler: slot gain, sampler master volume, cue | worse | low | sampler.py: sampler bus (S) |
 | sampler: OSC sampler (oscillator / siren sounds) | missing | low | sampler.py: oscillator source (S) |
 | sampler: metronome | missing | low | drummachine.py: click pattern (S) |
-| Scratch list / tag list / prepare queue | missing | low | One more list in crates.py (S) |
 | Import other DJ libraries, playlists, cues | missing | low | M3U and rekordbox xml reader into crates (M) |
 | WIDE tempo range (to stop, to double speed) | worse | low | S/M: widen WIDE_STRETCH in score.py after a stretch test |
 | Tap tempo for grid | missing | low | S: covered by the BPM field above |
@@ -97,8 +85,7 @@ and `booth/score.py`, which the booth session owns (also `rehearse`, shots, nudg
 | Fade keeping the whole track | worse | low | a negative song bar (score.py, S) |
 | Editing phrases by hand | missing | low | booth/sections.py fix command like deck.fix (S) |
 | What other DJs play next | missing | low | Public set-list data, if the owner allows a source (L) |
-| Sorting and columns | worse | low | sort argument in library.text (S) |
-| Editing tags, artwork, batch edit | missing | low | tags.py set command (S) |
+| Editing tags, artwork, batch edit | worse | low | still short: no artwork, no batch edit |
 | Duplicate files | missing | low | Audio fingerprint/tag check at import (S) |
 | Library backup and restore | missing | low | Zip of metadata files (S) |
 | Prep stages and library health (openDJ names) | missing | low | intake.py readiness report (S) |
@@ -192,16 +179,16 @@ and `booth/score.py`, which the booth session owns (also `rehearse`, shots, nudg
 | Loop exit / reloop | EXIT/RELOOP (p96, p158) | not shown in what was read | reloop_exit (verbs) | end the looped play; a later play with the same from/loop. A/p (loops then other material) | equal |
 | Loop roll (slip loop) | slicer/PAD roll; slip auto loop (p161) | Slip Roll Beat FX named (release notes) | Loop Roll pads and mode (Pads; Loops) | "roll": {"at","beats","slice"}. up:test_a_roll_repeats_its_slice_and_the_song_then_is_where_it_would_have_been | equal: slice 1/8-2 beats, up to 16; shorter via loop plus resume (A/p) |
 | Saved loop: call | memory loop, hot loop (p158-160) | saved loops (pricing page) | Saved Loops (Pads; POI editor) | "from" + "loop" with the noted numbers. A/p loop renders | equal |
-| Saved loop: store and name on the track | 10 memory loops (p97, p158) | saved loops, Pro (pricing page) | POI editor | no store in the song folder; only the score holds it | missing |
+| Saved loop: store and name on the track | 10 memory loops (p97, p158) | saved loops, Pro (pricing page) | POI editor | notes loop BAR BARS NAME; the DJ reads it in the song list; T: shelf::test_marks_cues_and_loops_are_kept_and_shown | equal: stored and named |
 | Active loop (engages when playback reaches it) | p159 | not shown in what was read | auto-trigger saved loop (POI editor) | split the play at that bar and loop the second. A/p | equal: per score, not stored |
 | Export loop / capture loop or slice to sampler | WAV export (p97); CAPTURE (p200-202) | not shown in what was read | loop record (Loops) | "shots" cut any piece of any song. up:test_a_shot_from_a_song_is_hit_on_each_bar_it_is_written_on | equal: capture and replay; no separate WAV file needed |
 | Cue loop (hot cue that loops, hold or toggle) | HOT CUE LOOP (p127, p160) | Cue Loops, 4 Lite / 8 Pro (pricing page) | CueLoop pads (Pads) | play "from" the cue with "loop". A/p loop renders | equal |
 | Hot cue: jump and play | HOT CUE (p127, p160) | cue points (pricing page) | Hot Cues pads (Pads) | play "from" the place. A/p hotcue1/2 (err 0) | equal: unlimited places |
-| Hot cue: store, name, colour, delete | 16 per track (p160) | 8, named and coloured (pricing page) | unlimited, colour (Pads; POI editor) | the song text lists measured cues; the agent cannot save its own | missing: favourite spots are not remembered |
+| Hot cue: store, name, colour, delete | 16 per track (p160) | 8, named and coloured (pricing page) | unlimited, colour (Pads; POI editor) | notes cue / forget; the DJ reads them in the song list; T: shelf::test_marks_cues_and_loops_are_kept_and_shown | equal: no colour, which is for eyes |
 | Gate hot cue (plays while held) | GATE playback (p99, p234) | not shown in what was read | hotcueMode stutter (Pads) | short play of the held length. A/p stutter | equal |
 | Hot cue bank across tracks | p100-101 | not shown in what was read | not shown in what was read | a score draws from any song at any place. A/p | equal |
 | Memory cue: call | 10 memory cues (p155-156) | not shown in what was read | not shown in what was read | play "from" the place. A/p | equal |
-| Memory cue: store and comment; convert to hot cues | p134, p156, p161 | not shown in what was read | remix points (Pads) | no store | missing |
+| Memory cue: store and comment; convert to hot cues | p134, p156, p161 | not shown in what was read | remix points (Pads) | notes cue with a comment; one kind of cue; T: shelf::test_marks_cues_and_loops_are_kept_and_shown | equal: stored with a comment |
 | Automatic cue points by phrase (intelligent cue / remix points) | p41-42 | not shown in what was read | Remix Points, automix points (Pads; POI editor) | section and cue list in the song text. sounds:test_cue_points_say_where_sections... | equal: places given; not compared for accuracy |
 | Action points (run a command at a song position) | not shown in what was read | not shown in what was read | Actions (POI editor) | moves, scratches, effects written at the bar. ctl:test_every_effect_is_there_and_ends_or_starts_on_its_beat | equal: by mix bar |
 | Beat jump forward/back (1/8 to 128 beats and fine) | FINE 5 ms to 128 (p163-164) | Beat Jump (pricing page) | beatjump (Pads; verbs) | next play with "from" moved by the jump. A/p beatjump (err 0) | equal: any size |
@@ -343,26 +330,26 @@ and `booth/score.py`, which the booth session owns (also `rehearse`, shots, nudg
 | Key analysis and display | Key analysis, can write to ID3 (14, 231) | Key Analysis | Key analysed, shown musical or Camelot, key from tag option (analyze, optionslist) | key + Camelot per song and per section, '~' when weak; screen::test_the_song_list_reads_every_folder_old_ones_too_and_says_not_known; upgrade::test_the_sheet_shows_each_sections_own_key | worse: accuracy unmeasured (docs/BOOTH-VS-MIXXX.md); no tag write or manual key |
 | Waveform analysis / looking at the waveform | BLUE/RGB/3Band waveforms, preview waveform, cue marks (14, 88-89) | Dynamic Waveforms | Rhythm wave with beat grid, zoom, lyrics (rhythmwave) | No waveform: per-bar levels of 4 parts, voice per beat, 12 measured sounds with attack times; sounds::test_each_sound_is_found_on_its_attack_to_a_hundredth_of_a_beat_or_so | worse: bar resolution, no closer look at a chosen spot on demand |
 | Automatic cue points | Intelligent Cue Creation, auto/manual, learns personal trend, comments on cues (41-44) | not read | Up to 8 automix points at analysis (poieditor) | CUE POINTS: section starts, drops, breaks, bar before the voice; sounds::test_cue_points_say_where_sections_drops_and_the_voice_are | equal: fixed rules, does not learn his habits |
-| His own saved cues with comments, kept with the song | Memory/hot cues with comments, cue lists (44, 95, 99-102) | Cue points (Pro has more) | Points of interest editor (poieditor) | Nothing stored per song from the DJ; bar numbers live only in one score | missing |
+| His own saved cues with comments, kept with the song | Memory/hot cues with comments, cue lists (44, 95, 99-102) | Cue points (Pro has more) | Points of interest editor (poieditor) | notes.json beside the song: cues, loops, comment; T: shelf::test_marks_cues_and_loops_are_kept_and_shown | equal: kept and read by the DJ; written by command, not from his answer |
 | Key match / key sync | KEY SYNC, KEY RESET, semitone shift (164-165) | Key sync not shown in what was read (Smart Sync is listed) | autoKey up to 1 semitone, keyMatching, match_key, key -12..12 (deckbasics, optionslist, verbs) | 'key' per play -3..3 (12 with wide); 'play B with key -1' advice; controls::test_key_moves_the_pitch_and_not_the_drums; upgrade::test_the_sheet_says_which_key_move_makes_two_songs_go_together; own run Cwork/trans.py | equal: he writes the shift; it rests on estimated keys |
 | Tempo match, half and double time | BEAT SYNC x1, x2, x1/2 (163) | Smart Sync | SYNC, Match, Auto Sync, smartPlay (deckbasics, optionslist) | tempo points and 'time' 1/2/0.5; booth::test_a_song_at_another_tempo_lands_on_the_beats_of_the_mix; controls::test_a_song_in_half_or_double_time_lands_on_the_mix_beats | equal |
 | Track suggestion / related tracks, ranked, own criteria | Related Tracks: BPM, key, genre, rating, My Tag, rank (32-34) | Suggestions: not shown in what was read | Compatible songs filter; similar and recommended lists (smartfolders, remixes) | 'goes: key / tempo' yes-or-no against the last play; screen::test_the_song_list_reads_every_folder_old_ones_too_and_says_not_known | worse: two criteria, no rank, genre, energy, mood or tags; absent from the first question |
 | Suggestions by sound, mood, era, label (Radar) | Collection Radar, Era, Mood, Association, with vocal yes/no (35-38) | not read | Similar songs; AI Prompt natural-language search (remixes, aiprompt) | The model judges from titles/words only when present; no similarity measure | missing |
 | What other DJs play next | Streaming Radar (similarity, not other DJs) (35) | not read | GeniusDJ and Live Feedback (geniusdj, livefeedback) | The knowledge pool holds craft advice, not co-play data | missing: needs an outside data source |
 | Linked / matching tracks (remember pairs that work) | Register 2 loaded tracks as Matching (32) | not read | Linked tracks; history counts of neighbours (remixes) | Nothing kept between mixes | missing |
-| Playlists and folders | Playlists, folders, palette of 4 (39, 53-56) | Crates, Prepare panel | List folders, favorite folders, shortcuts (smartfolders, toolbar) | One songs folder; no lists. The only selection is which folders exist or what the task text says | missing |
-| Smart lists / intelligent playlists | Intelligent Playlists with =, >, contains, range, last N days (56-58) | Smart Crates | Filter folders with scripts, any/all (smartfolders, filtersyntax) | None | missing |
-| Scratch list / tag list / prepare queue | Tag List up to 100 (112-113) | Prepare panel | Sidelist, save as list (sidelist) | None | missing |
-| Text search of the library | Search by column; Alphabet search (28-29) | Crate Search | Search artist, title, path, any order (search) | All songs are in every question (dj::test_every_song_is_before_him_not_only_those_he_used); no artist, and title only after a separate sections run | worse: nothing to search by; whole library in each prompt does not scale |
-| Filters by BPM, key, rating, colour, genre, date | Track filter and category/collection filter (27, 29, 31) | not read | Quick filters, instant filters, colour rules (search) | He reads BPM, key, length, level, drums % per row and picks; no rating, colour, genre or date exists | worse |
-| Sorting and columns | Sort by any column (29) | not read | Columns, sort, grid view (filelist, toolbar) | Rows in folder order; sorting only on the human screen (screen::test_sorting_matching_and_the_line_being_sung) | worse: the DJ cannot re-order his list |
-| Song identity and tags: read title, artist, genre | ID3/RIFF/Vorbis tags shown (13) | not read | Tag Editor reads and saves ID3 (tageditor) | deck.make writes no title or artist (deck.py note); tags are read only as hints for sections; library shows numbers | missing: he chooses songs without knowing what they are |
-| Editing tags, artwork, batch edit | Info tab, artwork, reload tag (25-26) | not read | Tag Editor, batch, rename from tags, Discogs fill (tageditor) | None | missing |
-| Comments, ratings, colours, My Tags, energy marks | My Tag with AND/OR, comments, rating, colour (30-31, 72) | not read | Comment, 5 stars, colour, User 1/2 hashtags (tageditor, fileinfo) | None | missing |
-| Play history and played marks | Histories by year/month (102) | History panel | History by date, play count, last played, load into Automix (history) | dj.json/receipt per output folder; no history across mixes, no 'already used' | missing |
+| Playlists and folders | Playlists, folders, palette of 4 (39, 53-56) | Crates, Prepare panel | List folders, favorite folders, shortcuts (smartfolders, toolbar) | shelf crate NAME add/remove; find --crate; T: shelf::test_search_filters_and_crates | equal: named lists; no folders of lists |
+| Smart lists / intelligent playlists | Intelligent Playlists with =, >, contains, range, last N days (56-58) | Smart Crates | Filter folders with scripts, any/all (smartfolders, filtersyntax) | shelf find with rules (bpm, key, genre, rating, text); T: shelf::test_search_filters_and_crates | worse: a rule is typed each time, not saved |
+| Scratch list / tag list / prepare queue | Tag List up to 100 (112-113) | Prepare panel | Sidelist, save as list (sidelist) | a crate; T: shelf::test_search_filters_and_crates | equal: a named list |
+| Text search of the library | Search by column; Alphabet search (28-29) | Crate Search | Search artist, title, path, any order (search) | shelf find --text: title, artist, album, genre, labels, notes, saved names, lyric lines; T: shelf::test_search_filters_and_crates | equal: all those fields |
+| Filters by BPM, key, rating, colour, genre, date | Track filter and category/collection filter (27, 29, 31) | not read | Quick filters, instant filters, colour rules (search) | shelf find --bpm --camelot --genre --min-rating --crate; T: shelf::test_search_filters_and_crates | equal: no colour or date filter |
+| Sorting and columns | Sort by any column (29) | not read | Columns, sort, grid view (filelist, toolbar) | shelf find --sort no, bpm, key, title, rating, energy; T: shelf::test_search_filters_and_crates | equal: order chosen by command |
+| Song identity and tags: read title, artist, genre | ID3/RIFF/Vorbis tags shown (13) | not read | Tag Editor reads and saves ID3 (tageditor) | deck.make keeps title, artist, album, genre, year from the file (notes tags); shown in the song list; T: shelf::test_tags_come_from_the_recording... | equal: tags the file has; untagged files stay unnamed |
+| Editing tags, artwork, batch edit | Info tab, artwork, reload tag (25-26) | not read | Tag Editor, batch, rename from tags, Discogs fill (tageditor) | notes set key=value, one song at a time; T: shelf::test_marks_cues_and_loops_are_kept_and_shown | worse: no artwork, no batch edit |
+| Comments, ratings, colours, My Tags, energy marks | My Tag with AND/OR, comments, rating, colour (30-31, 72) | not read | Comment, 5 stars, colour, User 1/2 hashtags (tageditor, fileinfo) | notes set rating, energy, labels, comment; shown in the song list; T: shelf::test_marks_cues_and_loops_are_kept_and_shown | equal: no colours |
+| Play history and played marks | Histories by year/month (102) | History panel | History by date, play count, last played, load into Automix (history) | every rendered mix is noted (history.json); 'in N mixes, last DATE' in the song list; T: shelf::test_history_counts_a_mix_once_and_the_track_list_has_times | equal: per rendered mix |
 | Preview a song before choosing (pre-listen) | Preview from waveform or artwork (87-88) | not shown in what was read | Prelisten player with cues and stems (fileinfo) | He reads the sheet, words and sound list; he hears nothing | missing |
 | Duplicate files | Duplicated File Manager, merge (246) | not read | Duplicates filter; Remove duplicates (smartfolders, automix) | None | missing |
-| Missing or broken files | Missing file manager, auto/manual relocate (23-24, 246) | not read | 'Missing' mark on the file (filelist) | A score naming an absent song is refused; a folder lacking mix.npy crashes library.rows (own run Cwork/trans.py: FileNotFoundError) | worse: one broken folder stops the whole list |
+| Missing or broken files | Missing file manager, auto/manual relocate (23-24, 246) | not read | 'Missing' mark on the file (filelist) | broken folders are left out and named (shelf broken); T: shelf::test_a_broken_folder_is_named... | equal: named, the rest listed; no relocate |
 | Import files and folders, batch analysis | Import track/folder, auto analysis (13-15) | Streaming and crates; file import: not read | Batch add and batch analyze (search, analyze) | deck.make CLI, one recording with 4 ready stems per call; run::test_a_song_folder_loads_with_its_grid_parts_key_and_sheet; run::test_missing_stems_are_refused_in_words | worse: no folder import, stems must be made first |
 | Import other DJ libraries, playlists, cues | iTunes, Apple Music, rekordbox xml, M3U/PLS (15-20, 40, 45) | not read | Shows iTunes, Serato, Traktor, rekordbox lists (playlists) | None | missing |
 | Library backup and restore | Backup/restore library (22, 246) | not read | Database backup/restore (toolbar) | Song folders are plain files; no command | missing |
@@ -372,8 +359,8 @@ and `booth/score.py`, which the booth session owns (also `rehearse`, shots, nudg
 | Lyrics shown with timing | Lyrics not shown in what was read | Lyrics: not shown in what was read | Lyrics overlay on the wave, from the internet (rhythmwave, lyricseditor) | Lines heard by a speech model with bar.beat, marked unsure; sections::test_the_djs_next_question_carries_the_sections_and_words | equal: transcription only, may be wrong |
 | Lyrics editing, censoring, word search / word play | not shown in what was read | not read | Lyrics editor, re-analyze, censor words on all tracks, lyric-assisted cues (lyricseditor, rhythmwave) | He reads lines and a few single words with times; no search, no edit; a word can be muted only where its time is listed | worse |
 | Record the mix | WAV, auto start/stop, level, record input (119, 173-175) | Set recording | MP3/OGG/FLAC/WAV, 24-bit option (record, optionslist) | 24-bit WAV, FLAC, 320 MP3 with checked true peak; upgrade::test_the_run_writes_a_24_bit_wav_and_a_320_mp3_whose_peak_stays_under_the_ceiling | better: all three at once with a proven peak ceiling; no live input |
-| Cue sheet of the mix | Cue sheet not shown in what was read | Cue sheet: not shown in what was read | recordWriteCueFile: times and titles (optionslist) | mix.cue, one track per play; upgrade::test_the_run_writes_a_cue_sheet_by_song_number_and_a_flac | worse: titles are 'song NN', no performer; scratches and shots not listed |
-| Tracklist / history export (txt, csv, m3u8, xml) | Playlist to txt/m3u8, collection xml (40, 246) | History export: not read | Lists to txt, csv, html, M3U; export history entries (export, history) | Only mix.cue and the score JSON | missing |
+| Cue sheet of the mix | Cue sheet not shown in what was read | Cue sheet: not shown in what was read | recordWriteCueFile: times and titles (optionslist) | shelf tracklist SCORE --format cue: title and performer from tags; T: shelf::test_history_counts_a_mix_once_and_the_track_list_has_times | worse: scratches and shots are not in it |
+| Tracklist / history export (txt, csv, m3u8, xml) | Playlist to txt/m3u8, collection xml (40, 246) | History export: not read | Lists to txt, csv, html, M3U; export history entries (export, history) | shelf tracklist SCORE --format txt, csv, m3u8, cue; T: shelf::test_history_counts_a_mix_once_and_the_track_list_has_times | worse: no xml |
 | Split recording per track, tag the recording | Split on silence, tags on file (119-120) | not read | recordAutoSplit on crossfader; open in Tag Editor (optionslist, record) | One file, no tags | missing |
 | Video, karaoke | Video files (254) | Serato Video | Video mixer, karaoke view, video recording | None | left out: video unrelated to the music |
 | Streaming, shops, cloud and shared libraries, uploads | Streaming, Inflyte, Promo Locker, collaborative playlists, cloud sync, upload (17-18, 46-49, 59, 174) | Apple Music, Beatport, SoundCloud, Spotify, Tidal | Online catalogs, cloud drive | None | left out: accounts and shops |
