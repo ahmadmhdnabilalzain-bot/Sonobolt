@@ -723,6 +723,7 @@ or call unresolved candidates ready for rendering.
 | DJAI-651 | (28 Dec 2026) "i need intros for all these:" with a folder of his computer that is also in his Dropbox; then "not 48", "99 songs inside" | An 8-bar intro for every one of the 99 songs (the set is called L1 here; numbers are his). They come in through the private release `djai-private-intro-test-inputs`. Splitting them is a new paid run (measured US$0.04 a song) and waits for his yes. The grid repair of DJAI-649 goes in before the intros are built. Not a mix, so DJAI-647 stands. |
 | DJAI-652 | (28 Dec 2026) "yea", asked "Can I spend up to US$5 on RunPod, once, to split these 99 songs?" | Up to US$5 on RunPod, once, for splitting the 99 songs of DJAI-651 with our own splitter, in runs of at most US$1.50. Not for listening by the DJ, which is measured on the first songs and asked separately. |
 | DJAI-653 | (28 Dec 2026) "this folder also for intros": his second Dropbox folder of 95 songs | An 8-bar intro for each of the 95 songs of the second folder (set "L2"), the same way as DJAI-651, after it. Songs that are the same recording in both folders share one split and one intro. The spending for splitting them is asked separately; DJAI-652 covers the first folder only. |
+| DJAI-654 | (28 Dec 2026) "Let me see the results from liwa 1 first", when asked for US$5 to split the second folder | No spending on the second folder until he has heard intros of the first one. |
 
 ## Required update workflow
 
