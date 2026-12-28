@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from .. import beat_layer
 from ..groove_types import Check
 from . import check, engine, kicks
 from .sheet import shifted
@@ -36,15 +37,16 @@ def check_rate(rendered) -> int:
     return int(getattr(rendered.result, "rate", 44100))
 
 
-def pattern(play: dict, song) -> list[float] | None:
-    """How often the song's own kick falls in each sixteenth of its bar, over the bars the play takes."""
+def pattern(play: dict, song, role: str = "kick") -> list[float] | None:
+    """How often the song's own kick (or snare) falls in each sixteenth of its bar, over the bars the play takes."""
     loop = float(play.get("loop") or 0)
     if float(play.get("time", 1)) != 1 or play.get("reverse") or 0 < loop < 1:
         return None
     a, b = int(song.at(play["from"])), int(song.at(play["from"] + min(loop or play["bars"], HEAD_BARS * 2)))
     pad = song.rate // 2
     drums = song.read("drums", a - pad, b + pad).mean(axis=1)
-    hits = check._kicks(drums, song.rate) + a - pad
+    found = check._kicks(drums, song.rate) if role == "kick" else beat_layer._Drums(drums, song.rate).onsets(role)[0]
+    hits = found + a - pad
     hits = hits[(hits >= a - song.rate // 50) & (hits < b - song.rate // 50)]
     if not len(hits):
         return None
@@ -262,7 +264,8 @@ def plan_of(score: dict, songs: dict, rendered) -> tuple[dict, dict[str, list[di
         ends[free] = end
         channels.setdefault(str(free + 1), []).append(play)
         decks.append({"song": play["song"], "from_bar": play["at"], "to_bar": end, "channel": str(free + 1),
-                      "pattern": pattern(play, songs[play["song"]]), "keys": deck_keys(play, songs[play["song"]])})
+                      "pattern": pattern(play, songs[play["song"]]),
+                      "snare_pattern": pattern(play, songs[play["song"]], "snare"), "keys": deck_keys(play, songs[play["song"]])})
     joins = []
     for one, two in zip(decks, decks[1:]):
         if two["from_bar"] < one["to_bar"]:

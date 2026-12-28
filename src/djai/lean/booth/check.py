@@ -277,6 +277,21 @@ def check_grid(m: _Mix) -> Check:
                    f"Drum hits sit {worst:.0f} ms off {what} (worst {GRID_BARS} bars).", where)
 
 
+def _snare_slip(m: _Mix, deck: dict, drums: np.ndarray, lo: int, hi: int) -> int | None:
+    """Sixteenths the snare sits from where the song's own has it (0: in place, to within half a bar; None: no reading)."""
+    own = np.asarray(deck.get("snare_pattern") or np.zeros(16), float)
+    hits = beat_layer._Drums(_floored(drums[lo:hi].astype(np.float32)), m.rate).onsets("snare")[0] + lo
+    if own.sum() < PHASE_HITS or len(hits) < PHASE_HITS:
+        return None
+    place = np.interp(hits, m.lines, np.arange(len(m.lines)))
+    found = np.bincount(np.round(place * 16).astype(int) % 16, minlength=16).astype(float)
+    fit = np.array([float(np.dot(np.roll(own, k), found)) for k in range(16)])
+    if fit[0] >= PHASE_FIT * fit.max():
+        return 0
+    shift = int(np.argmax(fit))
+    return shift if shift <= 8 else shift - 16
+
+
 def check_bar_phase(m: _Mix) -> Check:
     worst, where, judged, unread = 0, None, 0, []
     for deck in m.decks:
@@ -288,7 +303,7 @@ def check_bar_phase(m: _Mix) -> Check:
         hits = _kicks(drums, m.rate, max(lo - m.rate // 50, 0), hi - m.rate // 50, floor=m.kick_floor())
         if len(hits) < PHASE_HITS:
             if np.any(np.sqrt(_blocks(drums[lo:hi], int(BLOCK_S * m.rate))) >= DRUMS_UP):
-                unread.append(deck)
+                unread.append((deck, len(hits), _snare_slip(m, deck, drums, lo, hi)))
             continue
         place = np.interp(hits, m.lines, np.arange(len(m.lines)))
         found = np.bincount(np.round(place * 16).astype(int) % 16, minlength=16).astype(float)
@@ -301,9 +316,16 @@ def check_bar_phase(m: _Mix) -> Check:
                 worst, where = shift, lo
     if not judged:
         return m.unjudged("bar_phase", 0.0, "no deck has its song's drum pattern and drums to compare")
+    slips = [(deck, slip) for deck, _, slip in unread if slip]
+    if slips and not worst:
+        deck, slip = slips[0]
+        return m.check("bar_phase", False, slip, 0.0, f"Song {deck.get('song')}'s snare sits {slip:+d} sixteenths from its place "
+                                                      "in the bar (too few kicks to read).", m.frame(deck["from_bar"]))
     if unread and not worst:
-        return m.unjudged("bar_phase", 0.0, f"a deck's drums sound at bar {unread[0]['from_bar']:g} with under {PHASE_HITS} kicks "
-                                            "to compare")
+        deck, kicks_found, slip = unread[0]
+        snare = "; its snare agrees to within half a bar, which cannot tell the two halves apart" if slip == 0 else ""
+        return m.unjudged("bar_phase", 0.0, f"song {deck.get('song')}'s drums sound from bar {deck['from_bar']:g} with only "
+                                            f"{kicks_found} kicks, under {PHASE_HITS}{snare}")
     return m.check("bar_phase", worst == 0, worst, 0.0,
                    f"A song's drums sit {worst:+d} sixteenths from their place in the bar." if worst else
                    "Every deck's drums sit where its own song has them in the bar.", where)

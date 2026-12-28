@@ -17,6 +17,9 @@ BEAT = RATE // 2
 BAR = 4 * BEAT
 
 
+_WHEEL = {0: "8A", 6: "2A"}
+
+
 def _folder(root, no, late_ms=0.0, bars=16, up=0, sung=None):
     """Kick on every beat (``late_ms`` late), a bass, a voice and a chord; words.json with one word a bar."""
     root.mkdir(parents=True)
@@ -33,7 +36,8 @@ def _folder(root, no, late_ms=0.0, bars=16, up=0, sung=None):
     parts["mix"] = sum(parts.values())
     for name, x in parts.items():
         np.save(root / f"{name}.npy", np.stack((x, x), 1).astype(np.float32))
-    (root / "song.json").write_text(json.dumps({"no": no, "bpm": 120.0, "beat0": 0, "bars": bars}))
+    (root / "song.json").write_text(json.dumps({"no": no, "bpm": 120.0, "beat0": 0, "bars": bars,       # a folder has its key
+                                                "key": {"camelot": _WHEEL[up % 12]}}))
     (root / "words.json").write_text(json.dumps([{"start": 2.0 * k + 0.5, "end": 2.0 * k + 0.9, "word": f"w{k}", "p": 1}
                                                  for k in range(bars)]))
 
@@ -80,9 +84,9 @@ def test_what_the_score_takes_out_is_gone_from_the_reading(songs):
 
 def test_two_to_four_ways_of_a_join_are_one_table_and_one_join_is_quick(songs, tmp_path):
     ways = {"both": _score(), "bass out": _score(moves={"bass": [[5, -60]]})}
-    rehearse.rehearse(ways["both"], songs, 4, 10, cache=tmp_path)
+    rehearse.rehearse(ways["both"], songs, 5, 9, cache=tmp_path)          # the join itself: its four bars
     started = _cpu()
-    rehearse.rehearse(ways["both"], songs, 4, 10, cache=tmp_path)
+    rehearse.rehearse(ways["both"], songs, 5, 9, cache=tmp_path)
     assert _cpu() - started < 10                  # processor time, its stretch programs included: a busy machine only waits
     out = rehearse.compare(ways, songs, 5, 9, cache=tmp_path)
     table = out["text"].splitlines()
@@ -247,3 +251,44 @@ def test_the_analysis_grids_doubts_stand_beside_the_song_when_the_folder_holds_t
                                                                                  "live_tempo": True}}))
     text = rehearse.rehearse(_score(), tmp_path, 5, 9)["text"]
     assert "b: analysis grid: not sure: beat 1 may be beat 3.; played at a live tempo" in text and "a: analysis grid" not in text
+
+
+def _drifting(root, total_ms):
+    """Song 02's kicks fall behind steadily, from 0 to ``total_ms`` late over the join (mix bars 5 to 9 are its 1 to 5)."""
+    for no in ("01", "02"):
+        _folder(root / no, no)
+    n = 16 * BAR + RATE
+    hit = np.arange(int(0.2 * RATE)) / RATE
+    drums = np.zeros(n)
+    for k in range(16 * 4):
+        i = k * BEAT + int(total_ms * min(k / 15, 1.0) * RATE / 1000)
+        drums[i:i + len(hit)] += (0.6 * np.sin(2 * np.pi * 55 * hit) * np.exp(-hit / 0.05))[: max(n - i, 0)]
+    np.save(root / "02" / "drums.npy", np.stack((drums, drums), 1).astype(np.float32))
+
+
+def test_the_repair_rides_the_pitch_to_hold_drifting_kicks_and_says_before_and_after(tmp_path):
+    _drifting(tmp_path, 32.0)
+    quiet = _score(moves={"bass": [[5, -60]], "voice": [[5, -60]]})
+    r = rehearse.rehearse(quiet, tmp_path, 5, 9, repair=True, cache=tmp_path / "cache")
+    fix = r["repair"]
+    assert any(c.startswith("ride b's pitch") for c in fix["changes"]), fix["changes"]
+    assert abs(fix["kicks_before"]["drift"]) > 15 and abs(fix["kicks_after"]["drift"]) < 6
+    assert abs(fix["kicks_after"]["worst"]) < 10
+    assert "kicks before: median" in r["text"] and "after: median" in r["text"]
+    ride = next(p for p in fix["score"]["plays"] if p["id"] == "b")["ride"]
+    assert ride[-1][1] == pytest.approx(0, abs=0.1) or ride[-1][0] == 13                 # home after the join, or as far as it can
+
+
+def test_no_ride_is_offered_where_the_pairs_do_not_agree_or_would_need_too_much(tmp_path):
+    jumpy = [(5 + k / 4, 30.0 if k % 2 else -30.0) for k in range(12)]
+    steep = [(5 + k / 4, 12.0 * k) for k in range(8)]
+    few = [(5 + k / 4, 2.0 * k) for k in range(5)]
+    play = _score()["plays"][1]
+    assert all(rehearse.ride_for(_score(), play, pairs) is None for pairs in (jumpy, steep, few))
+    assert rehearse.ride_for(_score(), play, [(5 + k / 2, 3.0 * k) for k in range(8)]) is not None
+
+
+@pytest.mark.parametrize("ride, words", [([[5, 0], [6, 40]], "more than 0.5 %"), ([[5, 0], [4, 1]], "after the one before"),
+                                         ([[1, 0]], "outside this play"), ([[5, 500]], "at most 100")])
+def test_a_ride_a_hand_could_not_make_is_refused_in_words(songs, ride, words):
+    assert words in rehearse.rehearse(_score(ride=ride), songs, 5, 9)["text"]
