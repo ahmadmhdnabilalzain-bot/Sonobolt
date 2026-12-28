@@ -679,3 +679,4 @@ Includes track analysis.
 - [~] DJAI-612 Safest splitter within US$10: service test up to 2, own from-zero model up to 8, in steps.
 - [ ] DJAI-613 No guarantee possible: paid splitter runs wait for his yes with that said.
 - [~] DJAI-614 Splitter service proceeds with the one model file its own author put under MIT; the notice goes in with it.
+- [~] DJAI-615 Mega53 service: 24 GB card for the test, only the windows the DJ needs, four parts that add up to the song.
