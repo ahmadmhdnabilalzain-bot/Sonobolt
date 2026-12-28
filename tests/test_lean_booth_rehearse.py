@@ -11,6 +11,7 @@ import pytest
 pytest.importorskip("scipy")
 
 from djai.lean.booth import rehearse  # noqa: E402
+from djai.lean.booth.song import load as deck_song_load  # noqa: E402
 
 RATE = 44100
 BEAT = RATE // 2
@@ -305,3 +306,45 @@ def test_the_repair_says_why_it_offers_no_ride(tmp_path):
     r = rehearse.rehearse(_score(moves={"drums": [[5, 0]]}, ride=[[5, 0], [6, 0]]), tmp_path, 5, 9, repair=True,
                           cache=tmp_path / "cache")
     assert "no ride: the play already has a ride" in r["text"]
+
+
+def test_the_column_heads_say_drums_bass_voice_melody_in_the_order_the_numbers_come(tmp_path):
+    for no in ("01", "02"):
+        _folder(tmp_path / no, no)
+    silent = np.zeros((16 * BAR + RATE, 2), np.float32)
+    for part in ("drums", "bass", "other"):                                # song 01: the voice alone
+        np.save(tmp_path / "01" / f"{part}.npy", silent)
+    r = rehearse.rehearse(_score(), tmp_path, 3, 5)
+    head = next(line for line in r["text"].splitlines() if line.startswith("bar.beat"))
+    row = next(line for line in r["text"].splitlines() if line.startswith("3.1 |"))
+    letters = head.split("|")[2].split()[1:5]
+    values = row.split("|")[2].split()
+    assert letters == ["D", "B", "V", "M"] and [x != "." for x in values] == [False, False, True, False]
+    from djai.lean.booth import sheet
+
+    measured = sheet.measure(deck_song_load(tmp_path / "01"))
+    lines = sheet.text(measured).splitlines()
+    assert lines[2].startswith("bar | D B V M |") and lines[3].split("|")[1].split()[2] != "0"
+    assert [lines[3].split("|")[1].split()[k] for k in (0, 1, 3)] == ["0", "0", "0"]
+
+
+def test_a_voice_that_is_switched_off_says_no_words(songs):
+    r = rehearse.rehearse(_score(moves={"voice": [[7, 0], [7, -60]]}), songs, 5, 9)
+    assert [w for _, w in r["words"]["b"]] == ["w0", "w1"] and len(r["words"]["a"]) == 4
+    r = rehearse.rehearse(_score(moves={"voice": [[5, -60]]}), songs, 5, 9)
+    assert r["words"]["b"] == [] and "words of b" not in r["text"]
+
+
+def test_a_dead_button_is_refused_by_the_score_check(songs):
+    def said(**more):
+        return rehearse.rehearse({**_score(), **more}, songs, 5, 9)["text"]
+
+    def scratched(**spec):
+        return said(scratches=[{"at": 6, "song": "01", "part": "voice", "cue_bar": 2, "spec": {"beats": 4, **spec}}])
+
+    text = said(crossfader=0, drums=[])
+    assert "NOT PLAYED" in text and "'crossfader', 'drums'" in text
+    assert "no pattern 'moonwalk'" in scratched(pattern="moonwalk") and "chirp" in scratched(pattern="moonwalk")
+    moves = [{"at": 1, "beats": 1, "from_ms": 0, "to_ms": 200}]
+    assert "fader 1 must be [open, close]" in scratched(moves=moves, fader=[[1, 2, 3]])
+    assert "NOT PLAYED" not in scratched(pattern="chirp") and "NOT PLAYED" not in scratched(moves=moves, fader=[[1, 2]])

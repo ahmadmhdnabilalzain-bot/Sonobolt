@@ -24,8 +24,8 @@ from scipy.signal import resample_poly
 
 from .. import audio_io
 from ..groove_types import Check
-from . import check_score, engine, score as booth_score, library, sections, sheet, shelf, song as deck_song, sounds
 from .marks import grid_marks
+from . import check_score, engine, score as booth_score, library, sections, sheet, shelf, song as deck_song, sounds
 
 REFUSED, NEEDS_ATTENTION = 1, 2
 MP3_TRIES = 4           # an MP3 overshoots its source's peaks: turn the whole file down by the excess and encode again

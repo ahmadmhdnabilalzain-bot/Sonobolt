@@ -35,7 +35,7 @@ import numpy as np
 from ..setplan import camelot_distance, estimate_key
 from . import check, check_score, engine, kicks as kicktimes, score as booth_score, sections
 from .marks import grid_marks
-from .song import BEATS, PARTS
+from .song import BEATS, LETTERS, PARTS
 
 SOUNDS_DB = -45.0           # a part quieter than this on a beat is not sounding
 BASS_WITHIN_DB = 12.0       # two basses, or two voices: both sound and are this close
@@ -270,8 +270,9 @@ def _grid_line(deck: dict, song, confidence, kicks: np.ndarray, sixteenths: np.n
     return f"{name}: kicks {1000 * here / rate:+.0f} ms from the mix's sixteenths; the song by itself {by_itself}"
 
 
-def _words(folder: Path, song, play: dict, first: int, last: int) -> list[tuple[float, str]]:
-    """``(mix bar, word)`` of the words a play sings in mix bars [first, last). A reversed play sings none."""
+def _words(folder: Path, song, play: dict, first: int, last: int) -> list[tuple[float, float, str]]:
+    """``(mix bar, mix bar it ends, word)`` of the words of a play's song in mix bars [first, last), switched on or not. A
+    reversed play sings none."""
     from .sounds import heard_words
 
     if play.get("reverse"):
@@ -282,8 +283,19 @@ def _words(folder: Path, song, play: dict, first: int, last: int) -> list[tuple[
         for w in heard_words(folder):
             bar = at + ((w["start"] - song.beat0 / song.rate) / bar_s + 1 - begin) * time
             if at - 1e-6 <= bar < at + n and first <= bar < last:
-                out.append((bar, w["word"].strip(" .,!?\"'")))
+                out.append((bar, bar + (w["end"] - w["start"]) / bar_s * time, w["word"].strip(" .,!?\"'")))
     return sorted(out)
+
+
+def _sung(deck: dict, words: list, tempo, zero: int) -> list[tuple[float, str]]:
+    """The words that are really heard: those over which the deck's voice, as played, is not switched off."""
+    voice, out = deck["parts"][PARTS["voice"]], []
+    for bar, end, word in words:
+        a, b = (booth_score.frame(tempo, x) - zero for x in (bar, end))
+        piece = voice[max(a, 0):b]
+        if len(piece) and _db(piece) > SOUNDS_DB:
+            out.append((bar, word))
+    return out
 
 
 def _sections(folder: Path, play: dict, first: int, last: int) -> list[str]:
@@ -436,7 +448,8 @@ def rehearse(score: dict, songs_dir: str | Path, from_bar: int, to_bar: int, *, 
                                if bar <= join_bar + 1e-9] or [None])[-1] for d in decks} if together else {}
     known = [v for v in keys.values() if v]
     heard_keys = [v for v in short.values() if v]
-    words = {d["play"]["id"]: _words(songs_dir / d["play"]["song"], songs[d["play"]["song"]], d["play"], first, last)
+    words = {d["play"]["id"]: _sung(d, _words(songs_dir / d["play"]["song"], songs[d["play"]["song"]], d["play"], first, last),
+                                    tempo, zero)
              for d in decks}
     result = {"bars": [first, last], "beats": beats, "kicks_join": join, "grid": grid, "keys": keys, "keys_short": short,
               "key_apart_short": camelot_distance(*heard_keys[:2]) if len(heard_keys) >= 2 else None,
@@ -461,7 +474,7 @@ def _text(r: dict, names: dict[str, str]) -> str:
     ids = list(names)
     lines = [f"REHEARSAL of mix bars {r['bars'][0]} to {r['bars'][1] - 1} (measurements, not hearing)",
              "decks: " + ", ".join(f"{i} = song {names[i]}" for i in ids),
-             "bar.beat | kicks apart ms | " + " | ".join(f"{i} D B M V dB" for i in ids) + " | meets"]
+             "bar.beat | kicks apart ms | " + " | ".join(f"{i} {LETTERS} dB" for i in ids) + " | meets"]
     for row in r["beats"]:
         cells = []
         for i in ids:

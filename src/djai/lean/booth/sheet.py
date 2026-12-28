@@ -1,6 +1,6 @@
 """The song sheet the DJ reads before he touches a deck: what plays in every bar, measured on the parts.
 
-One row per bar: ``bar | drums bass melody voice, 0 to 9 | beats with voice | chord | loudness``. 9 is the loudest that part
+One row per bar: ``bar | drums bass voice melody, 0 to 9 | beats with voice | chord | loudness``. 9 is the loudest that part
 ever is in this song, each step down is 3 dB, 0 is silent. ``xx.x`` = voice on beats 1, 2 and 4. The chord is the best of 24
 major and minor triads on bass and melody, so it is an estimate; ``~`` marks a weak one.
 
@@ -13,7 +13,7 @@ import numpy as np
 
 from ..setplan import camelot_distance, estimate_key, parse_camelot
 from .sections import named
-from .song import BEATS, PARTS, DeckSong
+from .song import BEATS, LETTERS, PARTS, DeckSong
 
 NOTES = ("C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
 VOICE_UNDER_DB = 24.0       # a beat has voice when the part is at most this far under its loud beats
@@ -90,7 +90,7 @@ def text(m: dict, sections: list[dict] = (), first: int = 1, last: int | None = 
             f"{key.get('camelot', '')} | {m['bars']} bars",
             "sections: " + (", ".join(f"{named(s)} {s['start_bar'] + 1}-{s['end_bar']}" + (f" ({s['camelot']})" if s.get("camelot") else "")
                                   for s in sections) or "not known"),
-            "bar | D B M V | voice | chord | dB"]
+            f"bar | {LETTERS} | voice | chord | dB"]
     for k in range(first - 1, min(last or m["bars"], m["bars"])):
         rows.append(f"{k + 1} | {' '.join(str(m['steps'][p][k]) for p in PARTS)} | {m['sung'][k]} | {m['chords'][k]} | {m['loud_db'][k]:g}")
     return "\n".join(rows)
