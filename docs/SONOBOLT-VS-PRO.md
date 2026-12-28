@@ -13,92 +13,86 @@ it, or only a measured stand-in. "left out": hardware set-up, accounts, shops, b
 
 ## Counts
 
-258 functions: **better** 1, **equal** 198, **worse** 31, **missing** 16, **left out** 12.
+260 functions: **better** 1, **equal** 211, **worse** 27, **missing** 9, **left out** 12.
 
-## Work list: every missing and worse function
+Re-checked on 28 December 2026 against main and the branch `claude/screen-functions-20261228`: every row that was "worse" or "missing".
+The counts are counted from the tables below. The count of 27 December said 258 functions with 198 equal; its tables held
+260 with 200. Changed rows name their test: `grid_hand`, `censor`, `suggest`, `long_scratch`, `bank`, `combined`,
+`crossfader`, `turntable`, `tools` and `up` abbreviate `tests/test_lean_booth_*.py` (`up` is `upgrade`). All on synthetic audio; nothing was
+listened to.
 
-Delay, reverb and filter families are in (`booth/fx_*.py`, through the booth's one `"fx"` insert point). Ordered by musical use for a competition mix and scratching. **Build order** (the coordinator's): effects by family first,
-then the rest from the top. New effects go in new modules (one file a family); each needs a small hook in `booth/engine.py`
-and `booth/score.py`, which the booth session owns (also `rehearse`, shots, nudge, ducking): agree before touching them.
+## Still open: every missing and worse function (36)
 
-Every row below has one fate: **build** or **still short** (12, ours), **other session** (21, linked, not done twice), or **leave out** (14, proposed; the owner decides). In the order a DJ meets them in a set, the most used first in each.
+### Engine: the booth session's (it has the scratch check first) (3)
 
-### 1. Before the set: getting songs ready (15)
+| Function | Verdict | What is short |
+|---|---|---|
+| Each deck at its own tempo (sync off, free tempo) | missing | - |
+| Pitch bend / nudge (temporary push, CD-mode jog) | worse | written rides are an offer until heard |
+| Fade keeping the whole track | worse | the lead-in reaches one bar |
 
-| Function | Verdict | Use | What happens to it |
-|---|---|---|---|
-| stems: separation into parts | worse | high | other session: splitter work (drum split needs a model that was trained for it) |
-| Flexible / multi-anchor grid editing (by hand) | missing | high | other session: grid session |
-| Phrase analysis (sections of a song) | worse | high | other session: phrase session |
-| BPM and beat-grid analysis | worse | high | other session: grid session |
-| Key analysis and display | worse | high | other session: grid and key session |
-| Import files and folders, batch analysis | worse | high | still short: the parts have to be separated beforehand |
-| Type a BPM / widen or narrow grid spacing | worse | medium | other session: grid session |
-| Correcting the grid | worse | medium | other session: grid session |
-| Import other DJ libraries, playlists, cues | missing | low | leave out: a customer's agent starts from audio files, not from another program's library |
-| Tap tempo for grid | missing | low | leave out: a BPM is typed or measured; nobody taps |
-| Keep a song's own tempo changes (not flattened) | worse | low | build: built as a stretch kept at its own timing (booth.owntime); a whole song with a tempo map is not done |
-| Analysis lock (protect a corrected grid) | missing | low | other session: grid session |
-| Preset censor regions stored on a track / auto censor | worse | low | still short: stored, not applied by itself; no auto censor |
-| Editing tags, artwork, batch edit | worse | low | leave out: artwork is for eyes; a batch is a shell loop over notes set |
-| Duplicate files | worse | low | still short: identical files only |
+### Grid session: accuracy on real songs (2)
 
-### 2. Choosing the next song (7)
+| Function | Verdict | What is short |
+|---|---|---|
+| BPM and beat-grid analysis | worse | - |
+| Key analysis and display | worse | no hand-set key either |
 
-| Function | Verdict | Use | What happens to it |
-|---|---|---|---|
-| Waveform analysis / looking at the waveform | worse | high | still short: the table is there, the DJ cannot yet ask for it in his answer |
-| Track suggestion / related tracks, ranked, own criteria | worse | high | other session: song character and suggestion session |
-| Preview a song before choosing (pre-listen) | missing | high | other session: waits for the owner: it sends audio to an outside model |
-| Suggestions by sound, mood, era, label (Radar) | missing | medium | other session: song character and suggestion session |
-| Set builder: plan a set from crates with energy, BPM and key rules (openDJ name) | worse | medium | other session: song character and suggestion session |
-| Lyrics editing, censoring, word search / word play | worse | medium | other session: lyrics session |
-| What other DJs play next | missing | low | leave out: needs a set-list source the owner would have to allow |
+### Phrase session (1)
 
-### 3. Bringing it in: tempo, key, mixer (10)
+| Function | Verdict | What is short |
+|---|---|---|
+| Phrase analysis (sections of a song) | worse | - |
 
-| Function | Verdict | Use | What happens to it |
-|---|---|---|---|
-| mixer: cue mix / headphone pre-listen | worse | high | other session: booth session: rehearse already renders the bars before they go out |
-| Try a transition privately before it goes out (sandbox / preview mix) | worse | high | other session: booth session: rehearse; hearing it needs the audio model the owner has not allowed |
-| Each deck at its own tempo (sync off, free tempo) | missing | medium | other session: booth session (engine) |
-| Key lock on drums | worse | medium | other session: booth session (engine) |
-| Pitch bend / nudge (temporary push, CD-mode jog) | worse | medium | other session: the booth session's "ride" bends the pitch as written; an offer until the owner has heard it |
-| mixer: microphone input, mic EQ and feedback reducer | missing | medium | leave out: there is no microphone |
-| Automatic mix of a playlist, unattended | worse | medium | leave out: the agent is the automatic mix; a second rule-made mixer would be worse than it |
-| WIDE tempo range (to stop, to double speed) | worse | low | leave out: past the present limit the stretch sounds broken |
-| Smallest and largest loop size | worse | low | build: smaller loops |
-| Fade keeping the whole track | worse | low | other session: booth session (score.py) |
+### Splitter: needs a trained model or new intake (2)
 
-### 4. Playing with it: effects (9)
+| Function | Verdict | What is short |
+|---|---|---|
+| stems: separation into parts | worse | the booth plays three files; no kick or hi-hat control |
+| Import files and folders, batch analysis | worse | parts are separated beforehand |
 
-| Function | Verdict | Use | What happens to it |
-|---|---|---|---|
-| macro: MERGE FX / build-up + drop sample | worse | high | build: chosen drop sample from a song |
-| slicing: loop roll / slip loop / beat loop roll | worse | high | still short: smallest 1/128 beat; rekordbox reaches 1/512 |
-| modifier: chaining (units, slots, order) | worse | medium | leave out: an fx list on a play already runs in the written order; send before or after is a desk habit |
-| macro: Mix FX tied to the crossfader | worse | medium | build: a transition by name |
-| modifier: effects on the mic | missing | low | leave out: there is no microphone: the DJ here is an agent that renders a mix |
-| modifier: external VST effects | missing | low | leave out: needs a plugin host and other makers' plugins; our effects are our own |
-| macro: Tunnel, Zap, Grain Sweep, Bass Machine, Dark, Flight etc. | missing | low | build: named effect chains |
-| slicing: FlippinDouble, Overloop | missing | low | leave out: no page read says what they do; we do not guess a behaviour |
-| modulation: flanger/phaser hold and pulse, barber pole, Shepard | worse | low | still short: no phaser hold, no flanger feedback |
+### Owner: sends audio to an outside model, which is not allowed now (3)
 
-### 5. Scratching, cues and sampler (5)
+| Function | Verdict | What is short |
+|---|---|---|
+| mixer: cue mix / headphone pre-listen | worse | rehearse gives numbers |
+| Try a transition privately before it goes out (sandbox / preview mix) | worse | rehearse gives numbers |
+| Preview a song before choosing (pre-listen) | missing | - |
 
-| Function | Verdict | Use | What happens to it |
-|---|---|---|---|
-| Crossfader curve / half-open fader while scratching | missing | medium | other session: booth session (turntable.py) |
-| Scratch reaching far along the record | worse | medium | other session: booth session (turntable.py) |
-| sampler: slot gain, sampler master volume, cue | worse | low | leave out: every shot takes its own level; one bus fader adds nothing to a written score |
-| sampler: OSC sampler (oscillator / siren sounds) | missing | low | build: siren and tone shots |
-| sampler: metronome | missing | low | leave out: a click is for a human's timing; ours is exact |
+### Ours, not built (12)
 
-### 6. After the set (1)
+| Function | Verdict | What is short |
+|---|---|---|
+| Keep a song's own tempo changes (not flattened) | worse | a stretch keeps its timing, not a whole song |
+| Smallest and largest loop size | worse | shortest 1/32 beat, not 1/64 |
+| modulation: flanger/phaser hold and pulse, barber pole, Shepard | worse | no phaser hold, no flanger feedback |
+| slicing: loop roll / slip loop / beat loop roll | worse | shortest 1/128 beat, not 1/512 |
+| macro: MERGE FX / build-up + drop sample | worse | no chosen drop sample or repeat-up sample |
+| macro: Mix FX tied to the crossfader | worse | no one move that ties an effect to the crossfader |
+| macro: Tunnel, Zap, Grain Sweep, Bass Machine, Dark, Flight etc. | missing | no saved multi-effect presets |
+| Track suggestion / related tracks, ranked, own criteria | worse | criteria are fixed |
+| Suggestions by sound, mood, era, label (Radar) | worse | no mood or sound likeness without listening |
+| Duplicate files | worse | identical files only |
+| Set builder: plan a set from crates with energy, BPM and key rules (openDJ name) | worse | not proven on a real set |
+| Lyrics editing, censoring, word search / word play | worse | no word search or edit |
 
-| Function | Verdict | Use | What happens to it |
-|---|---|---|---|
-| Tracklist / history export (txt, csv, m3u8, xml) | worse | medium | leave out: xml is for moving into another DJ program; txt, csv, m3u8 and cue are done |
+### Proposed to leave out (13)
+
+| Function | Verdict | What is short |
+|---|---|---|
+| WIDE tempo range (to stop, to double speed) | worse | the stretch breaks past the limit |
+| Tap tempo for grid | missing | a BPM is typed now |
+| slicing: FlippinDouble, Overloop | missing | behaviour not described anywhere read |
+| modifier: chaining (units, slots, order) | worse | send before or after the fader is a desk habit |
+| modifier: effects on the mic | missing | no live microphone |
+| modifier: external VST effects | missing | other makers' plugins |
+| mixer: microphone input, mic EQ and feedback reducer | worse | no live microphone |
+| sampler: slot gain, sampler master volume, cue | worse | each shot has its level |
+| Automatic mix of a playlist, unattended | worse | the agent is the automatic mix |
+| What other DJs play next | missing | needs co-play data from outside |
+| Editing tags, artwork, batch edit | worse | artwork is for eyes |
+| Import other DJ libraries, playlists, cues | missing | starts from audio files |
+| Tracklist / history export (txt, csv, m3u8, xml) | worse | xml is for another DJ program |
 
 ## Decks, tempo, key, scratch, loops, cues, pads
 
@@ -121,7 +115,7 @@ Every row below has one fate: **build** or **still short** (12, ours), **other s
 | WIDE tempo range (to stop, to double speed) | WIDE; -100% stops (p150) | not shown in what was read | pitch_range accepts other values (verbs) | "wide": true gives 0.5-1.5 only; A/p: 180 BPM mix with 120 song refused | worse: below 0.5x and above 1.5x cannot be held |
 | Each deck at its own tempo (sync off, free tempo) | tempo is per deck (p115, p150) | not shown in what was read | per-deck pitch (Basic controls) | every play follows the one mix tempo; "time" only 0.5/1/2 (A/p: 1.5 refused). Only "shots" run at own speed, 16 beats at most | missing: no polytempo or deliberate drift |
 | Key lock / master tempo (voice, bass, melody) | [MT] (p115, p150) | Pitch 'n Time DJ (expansions) | key_lock / master_tempo (verbs) | automatic over 2%. ctl:test_the_other_parts_stay_with_the_drums_when_key_or_tempo_moves; up:test_a_bass_note_keeps_its_pitch_when_stretched_or_moved_in_key | equal: pitch held on test tones (quality not compared by ear) |
-| Key lock on drums | MT covers the whole track (p150) | whole track (expansions) | whole track (verbs) | drums always run as a record: pitch moves with tempo (engine.py note) | worse: 6% tempo moves drum pitch one semitone; no switch |
+| Key lock on drums | MT covers the whole track (p150) | whole track (expansions) | whole track (verbs) | beat and bass keep their pitch at another tempo and follow key, as voice and music do; test_lean_booth.py::test_the_beat_keeps_its_pitch_and_its_hits_at_another_tempo, three::test_beat_and_bass_keeps_its_pitch_at_another_tempo_and_follows_key | equal: under a 2% move the whole record's pitch follows the tempo (a third of a semitone at most); beat and bass are one file |
 | Key lock off (vinyl pitch follows tempo) | MT off (p150) | not shown in what was read | key_lock off (verbs) | at 2% or less automatic (ctl:test_under_two_percent...); above that "key": 12*log2(speed). A/p: 1000 Hz -> 1060 Hz at 1.06x | equal: written by hand, limit ±3 semitones (12 with wide) |
 | Pitch bend / nudge (temporary push, CD-mode jog) | pitch bend buttons, jog (p115, p126) | not shown in what was read | Pitch Bend +/-, CD mode, nudge (Basic controls; verbs) | "nudge_ms" up to 100 ms on a whole play, and "ride": ms later or earlier at chosen bars (booth session) | worse: the ride is an offer until the owner has heard it |
 | Manual beat alignment offset | jog / pitch bend (p115) | not shown in what was read | nudge ms (verbs) | fractional "from" or "at" places a deck any amount early or late. A/p hotcue2 | equal: exact static offset |
@@ -137,13 +131,13 @@ Every row below has one fate: **build** or **still short** (12, ours), **other s
 | Move grid by milliseconds | 1/3 ms steps (p135) | not shown in what was read | drag anchor (BPM editor) | deck fix --shift-ms. up:test_bar_1_moves_by_milliseconds_too | equal: any amount |
 | Set downbeat / move bar 1 by beats | set 1.1 Bars (p135, p152) | not shown in what was read | Downbeat buttons (BPM editor) | deck fix --shift-beats. up:test_a_wrong_grid_is_put_right_in_one_step... | equal |
 | Halve / double grid BPM | p135 | not shown in what was read | /2 x2 (BPM editor) | deck fix --tempo half/double. same up test | equal |
-| Type a BPM / widen or narrow grid spacing | BPM entry, ±1/3 ms (p135) | BPM edit in library (release notes) | BPM value, drag 2nd beat (BPM editor) | deck.fix has no BPM field. deck.make(beats=...) takes own beats; setting a BPM that way not tested | worse: no one-step BPM correction |
+| Type a BPM / widen or narrow grid spacing | BPM entry, ±1/3 ms (p135) | BPM edit in library (release notes) | BPM value, drag 2nd beat (BPM editor) | deck fix FOLDER --bpm N (also the DJ's "make": {"grid": ..., "bpm": N}); the audio is untouched; grid_hand::test_a_typed_bpm_sets_the_grid_and_leaves_the_audio | equal: any BPM typed, one step |
 | Tap tempo for grid | [TAP] (p135) | not shown in what was read | Tap (BPM editor) | agent cannot tap; only deck.make(beats=...) | missing: needed only when the tracker is wrong; typed BPM covers it |
-| Flexible / multi-anchor grid editing (by hand) | Dynamic mode; re-set grid from a position (p135-136, p152) | Flexible Beatgrid, Warp Markers (5.2.0 notes) | Fluid mode, add/move/delete anchors, add/delete beat (BPM editor) | one_tempo warps automatically; no anchor can be placed by hand | missing: a wrong automatic warp cannot be repaired |
+| Flexible / multi-anchor grid editing (by hand) | Dynamic mode; re-set grid from a position (p135-136, p152) | Flexible Beatgrid, Warp Markers (5.2.0 notes) | Fluid mode, add/move/delete anchors, add/delete beat (BPM editor) | deck fix --anchor BAR IS_AT, up to 32 pins: the music between them is stretched onto the one tempo, the recording as made is kept, --no-anchors takes it back; grid_hand::test_pins_stretch_the_music_onto_one_tempo_and_can_be_taken_back, ::test_a_pin_that_cannot_be_right_is_refused_and_nothing_is_touched | equal: a wrong warp is repaired by hand; measured on clicks, unheard |
 | Keep a song's own tempo changes (not flattened) | dynamic grid follows them (p230) | Flexible Beatgrid (release notes) | Fluid grid (BPM editor) | song is flattened, but a stretch can be cut from the recording as played (owntime) and comes back onto the grid at a bar line; T: owntime::test_the_players_timing_survives_the_booth | worse: a chosen stretch keeps its timing (made clicks, within 2 ms); not a whole song with a tempo map |
 | Metronome / hear the grid | p135-136 | not shown in what was read | Metronome (BPM editor) | "shots": a kick on chosen bars over the song. up:test_a_shot_from_a_song_is_hit_on_each_bar_it_is_written_on | equal: audible click; agent itself cannot hear it (check.py measures grid) |
 | Grid edit undo / redo | p135 | not shown in what was read | UNDO (BPM editor) | the opposite fix puts it back. up:test_a_wrong_grid_is_put_right... | equal |
-| Analysis lock (protect a corrected grid) | p153 | not shown in what was read | not shown in what was read | deck.make rewrites song.json; no lock | missing: re-adding a song drops the grid fix |
+| Analysis lock (protect a corrected grid) | p153 | not shown in what was read | not shown in what was read | deck fix --lock / --unlock: a locked song is not changed or made again; grid_hand::test_a_locked_grid_is_not_changed_or_made_again | equal |
 | Quantize (snap cues, loops, jumps to beat) | [Q], 1/16 to 1 beat (p154, p238) | Quantize (pricing page) | quantize loop / cue, globalQuantize (Loops; options) | the score holds exact beat places. base:test_a_part_goes_off...; A/p | equal: always exact; off-grid also writable |
 | Key shift in semitones, -12 to +12 | semitone up/down, KEY SHIFT (p164-165) | Pitch 'n Time DJ (expansions) | key -12..+12 (verbs) | "key": n with "wide": true beyond 3. ctl:test_key_moves_the_pitch_and_not_the_drums; up:test_wide...; A/r +7, -5 | equal: drums stay put; large moves not judged by ear |
 | Fractional (fine) key shift | not shown in what was read | not shown in what was read | key_smooth (verbs) | "key": 1.0087 accepted. A/p vinyl-pitch render (1060 Hz) | equal |
@@ -160,8 +154,8 @@ Every row below has one fate: **build** or **still short** (12, ours), **other s
 | Scratch one stem while the rest plays | STEMS (p207) | not shown in what was read | stems_split, unlink (verbs) | scratch "part": voice/drums/bass/melody; deck part level off. ctl:test_a_scratch_in_the_mix_keeps_its_note_on_the_beat; A/p | equal |
 | Sample scratch / Scratch bank (scratch a sample from another source) | SAMPLE SCRATCH (p206) | Sampler, 32 slots (pricing page) | Scratchbank pads and editor (Pads; Scratch bank editor) | booth.bank: any file or our made sounds as a folder, one sound a bar, scratched by cue_bar; bank: test_the_made_sounds_can_be_scratched_and_hit | equal: scratched and hit, measured |
 | Effects on the scratched deck only (echo, filter, reverb) | FX assigned per deck (p137) | FX (Pro page) | per-deck effects (Advanced controls) | "fx" on a scratch; fx_reverb_filter tests, incl. test_a_score_plays_every_kind_on_a_play_and_on_a_scratch | equal: any effect on the scratch alone, measured |
-| Crossfader curve / half-open fader while scratching | CROSSFADER Curve (p235) | not shown in what was read | crossfader_curve (verbs) | fader is open or shut with a fixed 2 ms ramp | missing: no soft curve or volume swell inside a scratch |
-| Scratch reaching far along the record | whole track (p161) | not shown in what was read | whole track (jog) | engine._scratch loads 1 s before and 4 s after "cue_bar" only (code) | worse: longer pulls or runs meet silence |
+| Crossfader curve / half-open fader while scratching | CROSSFADER Curve (p235) | not shown in what was read | crossfader_curve (verbs) | turntable fader [open, close, level]; crossfader line with curve cut or blend; turntable::test_an_opening_with_a_level_is_that_much_quieter_and_still_checked, crossfader::test_a_blend_holds_the_power | equal: the level of each opening is written |
+| Scratch reaching far along the record | whole track (p161) | not shown in what was read | whole track (jog) | as much record as the hand can reach in the scratch's time (DJAI-639); long_scratch::test_a_pull_twelve_seconds_along_the_record_still_sounds | equal |
 | Crossfader hamster / reverse | not shown in what was read | not shown in what was read | crossfader_hamster (verbs) | n/a | left out: hand/hardware orientation |
 | DVS: timecode vinyl/CD control | DVS (p125, p242) | Serato DVS (expansions) | Timecode (audio setup) | records and hands are replaced by written "moves" (row Free jog) | left out: hardware set-up; the musical result is the Free jog row |
 | DVS modes: absolute / relative / smart, needle drop | DVS guide, not read | not shown in what was read | Timecode modes | jump = any "from" (A/p) | left out: turntable set-up |
@@ -176,7 +170,7 @@ Every row below has one fate: **build** or **still short** (12, ours), **other s
 | Reverse playback | REVERSE (p161, p165) | not shown in what was read | reverse (verbs) | "reverse": true. ctl:test_reverse_plays_the_same_frames_backwards; up reversed-pass test | equal |
 | Censor / slip reverse (dump) | slip reverse (p161); REV ROLL censor (p204) | censor via Serato Flip (expansions) | dump (verbs) | three plays: normal, reversed slice, resume. A/p: reversed corr 1.000, resume err 0 | equal |
 | Censor with trans / echo / brake | ACTIVE CENSOR effects (p204) | not shown in what was read | lyricsCensorAudio (options) | "gate", "echo" move or "brake" on the section, then resume. up:test_a_gate_opens_and_shuts_as_written; ctl:test_the_echo_comes_back_on_its_beats_and_dies_away; up brake test | equal: each effect written at the word |
-| Preset censor regions stored on a track / auto censor | ACTIVE CENSOR sections (p203-205) | not shown in what was read | word-list auto censor from lyrics (options) | notes censor BAR BEATS WORD, read by the DJ who writes it into his score; T: tools::test_censor_marks_and_sections_by_hand | worse: stored, not applied by itself; no auto censor |
+| Preset censor regions stored on a track / auto censor | ACTIVE CENSOR sections (p203-205) | not shown in what was read | word-list auto censor from lyrics (options) | notes censor BAR BEATS WORD, and the heard words named in SONGS/censor-words.txt, muted by themselves in every play that passes them; censor::test_a_marked_word_is_muted_where_it_is_played_and_only_there, ::test_loops_rolls_and_half_time_are_followed, ::test_a_word_on_the_owners_list_is_found_in_the_heard_words_and_muted, ::test_the_run_censors_and_says_so | equal: as good as the heard word times and the voice separation; reversed plays, shots and scratches are not muted (said) |
 | Auto beat loop (set length in beats) | p97, p157 | Cue Loops; loops (pricing page) | auto loop (Loops) | "loop": bars. base:test_a_loop_repeats_the_same_beats_without_a_click; ctl:test_a_loop_repeats_its_bars_down_to_a_sixteenth | equal |
 | Manual loop in/out (any length, off-beat) | p157-158 | not shown in what was read | Loop IN/OUT (Loops) | "from" = in, "loop" = length. A/p manual loop 3/16 bar, 4th pass (err 0) | equal |
 | Smallest and largest loop size | 1/64 to 512 beats (p97) | not shown in what was read | 1/32 to 128 beats pads (Pads) | 1/32 beat to the play length. up:test_a_loop_of_a_32nd_of_a_beat...; A/p 1/64 beat refused | worse: rekordbox goes to 1/64 |
@@ -292,7 +286,7 @@ Every row below has one fate: **build** or **still short** (12, ours), **other s
 | mixer: master level | MASTER volume (p141, p168) | not read | MASTER dial (V:master) | master moves level; T: upgrade::test_the_master_moves_and_compressor_act_on_the_whole_mix | equal: -6 dB measured |
 | mixer: master limiter | limiter on clipping (p235) | not read | limiter always on (V:master) | always on, true peak held at -1 dB; T: controls::test_the_master_keeps_the_true_peak_under_minus_one | equal: true peak measured |
 | mixer: booth output | [Booth Output] channel (p230) | not read | booth output, boothMicrophone (V:verbs, V:options) | n/a | left out: hardware set-up |
-| mixer: microphone input, mic EQ and feedback reducer | mic on/off, EQ, FX, FEEDBACK REDUCER (p169-171) | vocal processing is on the DJ-808 hardware | MIC VOL, mic EQ, record mic (V:master, V:verbs) | no way to bring in a voice or any outside recording (feedback reducer itself is hardware) | missing: no outside voice or drop can enter the mix |
+| mixer: microphone input, mic EQ and feedback reducer | mic on/off, EQ, FX, FEEDBACK REDUCER (p169-171) | vocal processing is on the DJ-808 hardware | MIC VOL, mic EQ, record mic (V:master, V:verbs) | booth.bank takes any recorded file (a voice, a drop) as a sound to hit or scratch; no live microphone; bank::test_a_drum_folder_plays_in_time_under_a_mix | worse: recorded voice only, no live input |
 | mixer: talkover (duck the music under a voice) | TALKOVER Normal or Advanced (mids only) (p170) | Ducking is on the DJ-808 hardware | mic_talkover level + fade time (V:verbs) | "duck" under a kick or a voice; combined: test_a_play_ducks_under_anothers_kick_or_voice_and_comes_back | equal: ducks by itself under voice or kick |
 | sampler: one-shot from a song (capture) | Oneshot mode, CAPTURE from a deck (p188-191, p200) | Sampler panel (SP) | record from deck to pad, Drop mode (V:sampler, V:sampleeditor) | shots [{song, part, from, beats 0.125-16, at[], level}]; T: upgrade::test_a_shot_from_a_song_is_hit_on_each_bar_it_is_written_on, ::test_a_loop_of_a_32nd_of_a_beat_and_a_shot_of_the_whole_song | equal: any piece of any stem hit on the written bar |
 | sampler: own sample files, banks, factory sounds | 4 banks of 16 slots, sample packs (p188, p139) | Sampler slots (4 in Lite, more in Pro) (Lite page, SP) | unlimited banks of 64; AUDIO FX, DROPS banks (V:sampler) | booth.bank: `SONGS NAME files...` or `--made` (ahh, stab, horn, siren, noise); bank: test_every_sound_of_a_bank_starts_on_its_bar_and_is_named | equal for the function: own files and banks; the five made sounds are unheard |
@@ -302,11 +296,11 @@ Every row below has one fate: **build** or **still short** (12, ours), **other s
 | sampler: quantize | [Q] on sampler deck, loop slots (p189) | Quantize (Lite vs Pro FAQ); on sampler not read | quantized triggers/sync modes (V:sampleeditor) | at is an exact mix bar; T: upgrade::test_a_shot_from_a_song_is_hit_on_each_bar_it_is_written_on | equal: within 15 ms of the written place |
 | sampler: slot gain, sampler master volume, cue | slot gain, GAIN, sampler fader and CUE (p190-191) | not read | per-sample gain, SAMPLER VOLUME (V:sampleeditor, V:audio) | level per shot entry; no sampler bus or fader; P: test_sequencer_and_one_shot_gate_and_slot_gain | worse: no one control over all shots |
 | sampler: load a sample to a deck / scratch sample | SP.SCRATCH (Pad Editor guide p10) | not read | Scratchbank (V:pads, V:scratchbankeditor) | booth.bank: a bank is a deck source for plays, shots and scratches; bank: test_the_made_sounds_can_be_scratched_and_hit | equal: measured |
-| sampler: OSC sampler (oscillator / siren sounds) | OSC sampler, 4 slots (p139, p188) | not read | not shown in what was read | preset risers only; no playable tone or siren | missing |
+| sampler: OSC sampler (oscillator / siren sounds) | OSC sampler, 4 slots (p139, p188) | not read | not shown in what was read | booth.bank --made: siren, horn and other made tones as shots, pitched by "key"; bank::test_the_made_sounds_can_be_scratched_and_hit, combined::test_a_shot_plays_a_tune_from_one_note | equal: the sounds are unheard |
 | sampler: loop recorder (record the mix, overdub) | REC is file recording; loop capture to sampler (p199-200) | not read | loop REC to sampler, record Master to a sample (V:loops, V:master) | record SCORE mix FIRST BARS: bars of a rendered mix become a sound; T: tools::test_bars_of_a_mix_are_kept_as_a_sound | equal: layering is two shots on a bar |
 | sampler: sequencer (record, save, mute/erase per slot) | overdub, up to 8 sequences, mute, erase, load to deck (p193-196) | 16-step sequencer is on the DJ-808 hardware | not shown in what was read | the at lists of several shots are the pattern (64 hits per entry, any number of entries); edit the JSON to mute/erase; P: test_sequencer_and_one_shot_gate_and_slot_gain | equal: two interleaved slots play as written; no saved-pattern reuse |
 | sampler: drum machine under a mix (kits, step patterns, duck) | not as such; sequencer + drum slots (p193, p211) | Roland TR-S drum machine is hardware (DJ-808 page) | not shown in what was read | booth.drummachine: eight styles or a written 16-step pattern, with swing; played under a mix, ducked with "duck"; bank: test_the_drums_fall_on_their_steps..., test_a_drum_folder_plays_in_time_under_a_mix | equal for the function only: written, not live; synthesised kit, its sound unheard |
-| sampler: metronome | metronome, 3 volumes (p140, p195) | not read | not shown in what was read | none in the score (a guide click for monitoring) | missing |
+| sampler: metronome | metronome, 3 volumes (p140, p195) | not read | not shown in what was read | shots or the drum machine's click on any bar (row Metronome / hear the grid); up::test_a_shot_from_a_song_is_hit_on_each_bar_it_is_written_on | equal: a click in the render |
 | macro: automatic hot cues on drops and breaks | INTELLIGENT CUE CREATION, up to 16 hot cues (p41-42) | not read | automatic Remix Points (V:pads) | sounds.py gives the DJ cue points: sections, drops, breaks, last bar before the voice; T: sounds::test_cue_points_say_where_sections_drops_and_the_voice_are | equal: cue points offered on synthetic songs; accuracy on real songs not judged |
 
 ## Automix, analysis, library, preparation, export
@@ -335,15 +329,15 @@ Every row below has one fate: **build** or **still short** (12, ours), **other s
 | Editing phrases by hand | PHRASE EDIT: cut, retype, move, clear (135-136) | not read | Set local downbeat to 1:16 (bpmeditor) | sections FOLDER --set intro:1,verse:9; T: tools::test_censor_marks_and_sections_by_hand | equal: set by hand, words move with them |
 | Vocal detection | Vocal analysis; vocal parts on waveforms (14, 68, 228) | Vocal marks: not read | not shown in what was read (vocal waveform not on stems2) | sheet column 'voice' per beat plus 'sung'; booth::test_the_sheet_says_where_the_voice_and_the_drums_are | equal: proven on synthetic voice; real-song accuracy against the three not compared |
 | BPM and beat-grid analysis | Normal/Dynamic/Auto, BPM range (14, 230) | Lucid Beatgrids analysis | BPM on analysis, rigid or fluid grid (analyze, bpmeditor) | deck.make tracks and remakes the song to one whole tempo; grid confidence shown. Own run Cwork/bpm.py: synthetic 120 BPM read as 120, confidence 'low' | worse: no accuracy comparison on real songs; no range or dynamic choice |
-| Correcting the grid | Shift, TAP, BPM entry, x2 /2, undo, analysis lock (90-92, 135) | not read | Anchors, tap, BPM entry, x2 /2, metronome, undo (bpmeditor) | CLI 'deck fix' shift beats/ms, half, double; upgrade::test_a_wrong_grid_is_put_right_in_one_step_and_the_opposite_step_puts_it_back; upgrade::test_bar_1_moves_by_milliseconds_too | worse: no arbitrary BPM, no anchors, and the DJ model cannot call it from a score |
+| Correcting the grid | Shift, TAP, BPM entry, x2 /2, undo, analysis lock (90-92, 135) | not read | Anchors, tap, BPM entry, x2 /2, metronome, undo (bpmeditor) | shift beats/ms, half, double, typed BPM, pins, lock; the DJ asks in his answer; upgrade::test_a_wrong_grid_is_put_right_in_one_step_and_the_opposite_step_puts_it_back, grid_hand::test_the_dj_asks_for_a_grid_put_right_and_for_the_waveform | equal: no tapping (row Tap tempo) |
 | Key analysis and display | Key analysis, can write to ID3 (14, 231) | Key Analysis | Key analysed, shown musical or Camelot, key from tag option (analyze, optionslist) | key + Camelot per song and per section, '~' when weak; screen::test_the_song_list_reads_every_folder_old_ones_too_and_says_not_known; upgrade::test_the_sheet_shows_each_sections_own_key | worse: accuracy unmeasured (docs/BOOTH-VS-MIXXX.md); no tag write or manual key |
-| Waveform analysis / looking at the waveform | BLUE/RGB/3Band waveforms, preview waveform, cue marks (14, 88-89) | Dynamic Waveforms | Rhythm wave with beat grid, zoom, lyrics (rhythmwave) | zoom FOLDER FIRST LAST: every part in sixteenths; T: tools::test_zoom_shows_sixteenths | worse: the table is there, the DJ cannot yet ask for it in his answer |
+| Waveform analysis / looking at the waveform | BLUE/RGB/3Band waveforms, preview waveform, cue marks (14, 88-89) | Dynamic Waveforms | Rhythm wave with beat grid, zoom, lyrics (rhythmwave) | the DJ asks {"look": song, "from": bar, "to": bar} in his answer: every part in sixteenths; grid_hand::test_the_dj_asks_for_a_grid_put_right_and_for_the_waveform, tools::test_zoom_shows_sixteenths | equal: as numbers, up to 32 bars at a time |
 | Automatic cue points | Intelligent Cue Creation, auto/manual, learns personal trend, comments on cues (41-44) | not read | Up to 8 automix points at analysis (poieditor) | CUE POINTS: section starts, drops, breaks, bar before the voice; sounds::test_cue_points_say_where_sections_drops_and_the_voice_are | equal: fixed rules, does not learn his habits |
 | His own saved cues with comments, kept with the song | Memory/hot cues with comments, cue lists (44, 95, 99-102) | Cue points (Pro has more) | Points of interest editor (poieditor) | notes.json beside the song: cues, loops, comment; T: shelf::test_marks_cues_and_loops_are_kept_and_shown | equal: kept and read by the DJ; written by command, not from his answer |
 | Key match / key sync | KEY SYNC, KEY RESET, semitone shift (164-165) | Key sync not shown in what was read (Smart Sync is listed) | autoKey up to 1 semitone, keyMatching, match_key, key -12..12 (deckbasics, optionslist, verbs) | 'key' per play -3..3 (12 with wide); 'play B with key -1' advice; controls::test_key_moves_the_pitch_and_not_the_drums; upgrade::test_the_sheet_says_which_key_move_makes_two_songs_go_together; own run Cwork/trans.py | equal: he writes the shift; it rests on estimated keys |
 | Tempo match, half and double time | BEAT SYNC x1, x2, x1/2 (163) | Smart Sync | SYNC, Match, Auto Sync, smartPlay (deckbasics, optionslist) | tempo points and 'time' 1/2/0.5; booth::test_a_song_at_another_tempo_lands_on_the_beats_of_the_mix; controls::test_a_song_in_half_or_double_time_lands_on_the_mix_beats | equal |
-| Track suggestion / related tracks, ranked, own criteria | Related Tracks: BPM, key, genre, rating, My Tag, rank (32-34) | Suggestions: not shown in what was read | Compatible songs filter; similar and recommended lists (smartfolders, remixes) | 'goes: key / tempo' yes-or-no against the last play; screen::test_the_song_list_reads_every_folder_old_ones_too_and_says_not_known | worse: two criteria, no rank, genre, energy, mood or tags; absent from the first question |
-| Suggestions by sound, mood, era, label (Radar) | Collection Radar, Era, Mood, Association, with vocal yes/no (35-38) | not read | Similar songs; AI Prompt natural-language search (remixes, aiprompt) | The model judges from titles/words only when present; no similarity measure | missing |
+| Track suggestion / related tracks, ranked, own criteria | Related Tracks: BPM, key, genre, rating, My Tag, rank (32-34) | Suggestions: not shown in what was read | Compatible songs filter; similar and recommended lists (smartfolders, remixes) | the song list names up to 5 songs that could come next, ranked, with reasons (tempo, key, energy, rhythm, language, style, era, labels, singer, rating, worked before); suggest::test_the_songs_are_ranked_by_what_is_known_of_both, ::test_the_list_the_dj_reads_names_them | worse: ranked, but the criteria and their weights cannot be set; only facts already noted or measured count |
+| Suggestions by sound, mood, era, label (Radar) | Collection Radar, Era, Mood, Association, with vocal yes/no (35-38) | not read | Similar songs; AI Prompt natural-language search (remixes, aiprompt) | era and labels count in the ranking (suggest::test_the_songs_are_ranked_by_what_is_known_of_both); no mood, no likeness of sound | worse: era and label only |
 | What other DJs play next | Streaming Radar (similarity, not other DJs) (35) | not read | GeniusDJ and Live Feedback (geniusdj, livefeedback) | The knowledge pool holds craft advice, not co-play data | missing: needs an outside data source |
 | Linked / matching tracks (remember pairs that work) | Register 2 loaded tracks as Matching (32) | not read | Linked tracks; history counts of neighbours (remixes) | shelf keep A B --note; 'has worked with' in the song list; T: tools::test_kept_pairs_saved_rules_and_backup | equal: kept and read by the DJ |
 | Playlists and folders | Playlists, folders, palette of 4 (39, 53-56) | Crates, Prepare panel | List folders, favorite folders, shortcuts (smartfolders, toolbar) | shelf crate NAME add/remove; find --crate; T: shelf::test_search_filters_and_crates | equal: named lists; no folders of lists |
@@ -366,7 +360,7 @@ Every row below has one fate: **build** or **still short** (12, ours), **other s
 | Set builder: plan a set from crates with energy, BPM and key rules (openDJ name) | not shown in what was read | not read | AI Prompt finds track ideas (aiprompt) | The model orders songs from rows and task text; no rule input, no energy value, no real mix yet | worse: unproven |
 | Track edit: cut, repeat, censor a section | Active Censor, live (203-205) | not read | Track Cleaner: censor, remove, stretch, instrumental loop, saved edit (trackcleaner) | Split plays, loop, reverse, voice -60; controls::test_reverse_plays_the_same_frames_backwards; booth::test_a_loop_repeats_the_same_beats_without_a_click; booth::test_a_part_goes_off_and_comes_back_on_its_beat | equal inside a mix: no saved edited file |
 | Lyrics shown with timing | Lyrics not shown in what was read | Lyrics: not shown in what was read | Lyrics overlay on the wave, from the internet (rhythmwave, lyricseditor) | Lines heard by a speech model with bar.beat, marked unsure; sections::test_the_djs_next_question_carries_the_sections_and_words | equal: transcription only, may be wrong |
-| Lyrics editing, censoring, word search / word play | not shown in what was read | not read | Lyrics editor, re-analyze, censor words on all tracks, lyric-assisted cues (lyricseditor, rhythmwave) | He reads lines and a few single words with times; no search, no edit; a word can be muted only where its time is listed | worse |
+| Lyrics editing, censoring, word search / word play | not shown in what was read | not read | Lyrics editor, re-analyze, censor words on all tracks, lyric-assisted cues (lyricseditor, rhythmwave) | heard lines and words with times; the listed words are muted everywhere (row auto censor); no search, no edit | worse |
 | Record the mix | WAV, auto start/stop, level, record input (119, 173-175) | Set recording | MP3/OGG/FLAC/WAV, 24-bit option (record, optionslist) | 24-bit WAV, FLAC, 320 MP3 with checked true peak; upgrade::test_the_run_writes_a_24_bit_wav_and_a_320_mp3_whose_peak_stays_under_the_ceiling | better: all three at once with a proven peak ceiling; no live input |
 | Cue sheet of the mix | Cue sheet not shown in what was read | Cue sheet: not shown in what was read | recordWriteCueFile: times and titles (optionslist) | shelf tracklist --format cue: tracks with title and performer; shots and scratches as remarks; T: tools::test_split_and_cue_remarks | equal: all that sounds is noted |
 | Tracklist / history export (txt, csv, m3u8, xml) | Playlist to txt/m3u8, collection xml (40, 246) | History export: not read | Lists to txt, csv, html, M3U; export history entries (export, history) | shelf tracklist SCORE --format txt, csv, m3u8, cue; T: shelf::test_history_counts_a_mix_once_and_the_track_list_has_times | worse: no xml |
