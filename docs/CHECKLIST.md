@@ -693,3 +693,4 @@ Includes track analysis.
 - [~] DJAI-626 Three files per song: full song, instrumental, beat and bass. Splitter, engine, DJ manual, then the 30 songs.
 - [~] DJAI-627 Split the 30 songs in full (approved, at most US$1.50), then two full songs to the owner.
 - [~] DJAI-628 Our splitter is the only one: default everywhere; htdemucs, the old cascade, MVSEP and Aiode out of the product code.
+- [~] DJAI-629 Unused keys gone: AudioShake, Aiode, MVSEP (owner removes them).
