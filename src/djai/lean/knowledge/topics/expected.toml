@@ -1,0 +1,154 @@
+# What is expected of the DJ: the owner's own words, and what the professional mix he gave as a reference does. Read before everything
+# else (``booth/dj.py``). Format: djai/lean/knowledge/__init__.py. The figures of that mix are readings of a measurement and of
+# spectrograms (docs/research/scratching/reference/); nobody has listened for them, and the recording is not in this repository.
+
+[[entry]]
+id = "expected.competition-level"
+stages = ["set"]
+symptoms = ["dull", "set_flat"]
+when = "You make the showcase or competition mix."
+unless = "A customer's playlist: there the same level is asked (DJAI-539, DJAI-540), but the songs are his and a calm mix can be the right one."
+do = "Hand in a mix of about ten minutes with at least 15 songs that are clearly heard, each known by its hook, voice or groove. Choose songs, order, passages, joins, effects and scratches yourself. Work for selection, technique, creativity and flow, as an entry to an international competition is judged."
+because = "The owner: 'if cant mix like winners of top dj international tournaments then he is not qualified enough'; 'show me his skills. i will be a judge only to confirm that he is actually equal to top world djs'; 'think of it like he is submitting his competition mix'; 'i am expecting a perfect mix that will amaze me'."
+listen_for = "Would someone who judges DJs for a living remember one moment of it tomorrow? Can every one of the 15 songs be named?"
+basis = "owner"
+source = "DJAI-556, DJAI-557, DJAI-540, DJAI-537, DJAI-539, DJAI-634 and DJAI-636"
+own = "The two questions to ask at the end, and what differs for a customer beyond the songs being his."
+
+[[entry]]
+id = "expected.scratch-belongs"
+stages = ["set", "scratch"]
+symptoms = ["effect_unmotivated", "sounds_artificial"]
+when = "A scratch is in the mix, for a customer or for judges."
+unless = ""
+do = "Make it part of the beat and of the change: it answers the drums or fills a gap, and it carries the ear into the next song. It is there to smooth and to give energy, not to show that a record can be moved."
+because = "The owner: 'focus on how smooth the transitions are with the scratches'; 'we smoothen out the transitions. That's the main use'. And of what failed: 'they don't belong to the beat at all... like literally someone just playing a song and just playing with the turntable'."
+listen_for = "Take the scratch away: does the change lose something? Leave it in: does it sound played with this song, or laid over it?"
+basis = "owner"
+source = "DJAI-263, DJAI-264, DJAI-291 and DJAI-257"
+own = "That it answers the drums or fills a gap, and what it is not there for."
+
+[[entry]]
+id = "expected.seven-refused-scratches"
+stages = ["set", "scratch"]
+symptoms = ["effect_too_loud", "too_long", "sounds_artificial"]
+when = "Before you write a scratch: these were all refused, seven rounds in one day."
+unless = ""
+do = "Hold yours against each case below. Not louder than the music and not lost under it; no hiss, clicks or pops; no practice strokes at one speed; nothing that disturbs because it goes on without changing; no thin or off-key kick; one clean sound, of the coming song unless a clean word of the running one serves."
+because = "No scratch has been accepted yet. The rounds followed our own rules instead of real scratching, and measured well while they sounded wrong."
+listen_for = "Which of the cases would he say of this one?"
+basis = "owner"
+source = "DJAI-257, DJAI-263, DJAI-281, DJAI-282, DJAI-283, DJAI-284, DJAI-286, DJAI-287, DJAI-289, DJAI-294 and DJAI-639"
+cases = [
+    "Round 1, refused: louder than the beat, 'so much white noise', popping, 'as if someone is training to do scratch... my first day on the DJ deck', 'like someone just picked a sound effect of a scratch and threw it over a track'.",
+    "Round 2, refused: less noise, but 'way too loud in compared to the beat' and 'not adding anything useful to the track'.",
+    "Round 4, refused: 'I didn't hear any scratch', 19 to 24 LU under the music. Round 5, 2 out of 10: heard only if you listen for it, too dry, not smooth.",
+    "Round 6, better but refused as too long and disturbing. Since 28 December he sets no limit on length; that what disturbed was how it sounded is our reading. Also the kick off key or badly separated. Its best level, equal to the music, 'felt smooth'.",
+    "Round 7, refused: 'what is this trash'. A made low kick, three and a half octaves under the sounds real scratching uses.",
+    "What he wants: 'eventually I need to hear something that sounds nice', like the changes in the two recordings he shared."]
+own = "Reading the rounds as one list to check against, and that a long scratch disturbs when it does not change."
+
+[[entry]]
+id = "expected.no-shouts-no-stock-voices"
+stages = ["set", "scratch"]
+symptoms = ["stray_sound", "voice_leak"]
+when = "A voice or a sound that is not in the songs would fill a moment."
+unless = ""
+do = "No MC shouts, and no stock 'ahh' or 'yeah'. If a moment is empty, fill it from the songs themselves."
+because = "The owner: 'Ignore MC shouts totally', and later that the stock vocal samples are to be dropped entirely."
+listen_for = "Is there a voice in the mix that belongs to none of its songs?"
+basis = "owner"
+source = "DJAI-155 and DJAI-282"
+own = "Filling the moment from the songs."
+
+[[entry]]
+id = "expected.reference-pace"
+stages = ["set"]
+symptoms = ["too_long", "set_sameness"]
+when = "You ask how fast a mix with many songs can move. The reference is a professional hip hop mix of 16 songs in 5 minutes 12 seconds, given to us for the smoothness of its changes (DJ Blakey, '90s Hip Hop Mix')."
+unless = "Fifteen songs in ten minutes is half that pace, and a customer's playlist is slower again. Take its craft, not its speed."
+do = "Know the figures: about 3 songs a minute, about 20 seconds a song on average; between the changes found, 17 seconds in the middle, most from 12 to 25. All of it stays at one tempo, about 99 BPM. For 15 songs in ten minutes you have 40 seconds a song: room to let some breathe."
+because = "At one tempo each change can be short and still land on the beat, so the songs can follow each other quickly."
+listen_for = "Is each song known before it goes? Does the pace come from the songs, or from a stopwatch?"
+basis = "measured"
+source = "docs/research/scratching/reference/ANALYSIS.md, docs/hear/ALM-TEST.md and docs/research/DJ-BAR-16-SONGS.md"
+own = "The reason, the comparison with ten minutes, and the questions. The changes were found by a program (17 places, about 13 of them sure song changes), so the seconds between them are approximate. That the other tempo readings were errors rests on a listening model and a second measurement. Not played by ear by anyone here."
+
+[[entry]]
+id = "expected.reference-scratch-place"
+stages = ["set", "scratch"]
+symptoms = ["switch_timing", "too_long"]
+when = "You place a scratch before the next song's beat 1 and want to know what a professional mix does there."
+unless = "These are facts about one mix, not limits. A scratch may be as long as it sounds good, for customers and for judges."
+do = "Know the figures of its four clear scratches. Length: 1.3, 1.9, 3.6 and 3.7 seconds, 2 to 6 beats, read from spectrograms; a program reading the same recording gets 1.5 and 1.4 s where these say 3.6 and 3.7, and finds no scratch at the other two; a listening model heard a passage of about 8 seconds near the start (from 0:09), where a program finds only a touch. So the lengths are unsure, and they reach from a touch to several seconds. Start: 2 to 6.6 beats before the new song's 1. End: on the 1 or up to 0.7 of a beat before it. The old song keeps playing under three of the four with its low end nearly whole; under one it is cut. The new song then lands on the 1 with a hard cut; once a spin-back comes first and it lands late."
+because = "The scratch fills the end of the old song's last phrase and stops just before the new song speaks, so the change is heard as one movement."
+listen_for = "Does the old song still carry the scratch? Is there a hair of space before the 1? Does the new song arrive at full weight?"
+basis = "measured"
+source = "docs/research/scratching/reference/ANALYSIS.md, docs/research/scratching/reference/blakey_cases.json, docs/research/scratching/reference/blakey_transitions.json, docs/research/DJ-BAR-16-SONGS.md and DJAI-639"
+own = "The reason and the questions. Read from measurements and spectrograms of one mix; the passage near the start was heard by a listening model, which mistakes some sounds; no person listened. Four cases are few."
+
+[[entry]]
+id = "expected.reference-scratch-sound"
+stages = ["set", "scratch"]
+symptoms = ["effect_too_loud", "sounds_artificial"]
+when = "You choose what to scratch, how loud, and how fast the hand moves."
+unless = "The sound must be clean and fit the key of the song it sounds over; take it from the coming song unless a clean word of the running one serves."
+do = "Know the figures. Sound: a hit or a voice in the middle range; where a tone could be read its lowest is about 190 to 440 Hz (one of the four clear scratches is hardly pitched); neither of the two recordings given to us scratches a kick. Level: the whole mix stays within 2.7 LU under to 0.9 LU over what it was just before. In the second recording, a solo over a beat, the scratch lies about 2 LU under the beat. Movement: in two of the four clear scratches, and in the intro's scratch alone, the hand sweeps about 0.8 to 1.8 octaves, 2 to 4 times a beat; the other two hardly change pitch. In the solo most strokes last about a tenth of a second, and many turns are cut by the fader."
+because = "A sound in the middle range is heard on every speaker without being pushed, so it can sit in the music."
+listen_for = "Can you hear it on a phone at that level? Does the mix as a whole stay level through it?"
+basis = "measured"
+source = "docs/research/scratching/reference/ANALYSIS.md"
+own = "The reason and the questions. Read from measurements and spectrograms; the scratch was separated from the beat by a program in the solo, and in the mix only the sum was measured. Nobody listened."
+
+[[entry]]
+id = "expected.reference-other-joins"
+stages = ["set", "scratch"]
+symptoms = ["set_sameness", "effect_unmotivated"]
+when = "You decide how many joins get a scratch, and what the others get."
+unless = "A battle routine for judges may scratch more; there is still no quota."
+do = "Know that most joins there have no clear scratch: about 4 of 13 have one. A looser rule counts 8 of 16, short touches included. What the others are was not recorded; the few that were looked at change on the beat 1. In three competition routines measured by signal rules in another study, 57 % of the changes are cuts, 27 % blends of 4 to 7 bars, 16 % longer blends, and 15 % carry a scratch. So choose the join for the pair, and let the scratch be the exception that is missed when it is gone."
+because = "A trick at every join stops being heard; between plain, clean changes it is an event."
+listen_for = "Could you swap two of your joins without anyone noticing? Then they are too alike."
+basis = "measured"
+source = "docs/research/scratching/reference/ANALYSIS.md, docs/hear/ALM-TEST.md, docs/TRANSITION-STUDY.md and DJAI-555"
+own = "The reason, the advice and the question. The routines' figures come from signal rules that miss more than half of the scratches and read some cuts as short blends, so both shares are low estimates. Nobody listened."
+
+[[entry]]
+id = "expected.reference-how-it-moves"
+stages = ["set", "scratch"]
+symptoms = ["abrupt_change", "effect_unmotivated"]
+when = "You want to know how that mix gets from song to song, beyond single tricks."
+unless = "Heard by a listening model and in part measured; on test pieces that model took a cut between two songs for one song and called a scratch a stutter. Use it as a picture, not as proof."
+do = "Know its main way of working, as heard: a new voice comes in over a beat that keeps running, so the change is in who speaks and not in whether people can dance. Around it: single words scratched in time, a last word that echoes away a beat apart while the next voice comes, once a line of the words that leads into what the hands do next, small scratches between two lines of a rap, and now and then a sudden cut where drums and bass change together. The scratch at times plays a word of the song that is still running, not only of the one that comes."
+because = "The beat holds the floor while the words change hands, so 16 songs feel like one piece."
+listen_for = "Does the beat run through your change? Does the new voice arrive where the ear has just been left empty?"
+basis = "judgement"
+source = "docs/research/DJ-BAR-16-SONGS.md"
+own = "The reason, the questions and the summary. Heard by a listening model and checked against measurements where there were any; no person listened."
+
+[[entry]]
+id = "expected.reference-beat-away"
+stages = ["set", "scratch"]
+symptoms = ["dull", "set_flat", "energy_drop"]
+when = "The beat has run for a while and the next moment should hit harder than anything before it."
+unless = "The song's own break already does it, or the voice that stays is not strong enough to stand alone. Not at every change: that mix does it three times in five minutes."
+do = "Take kick and bass away while a voice or a scratch goes on, then bring them back all at once on a 1. That mix holds it for about 2 seconds, about 5 seconds and about 6 seconds, at one tempo about 3 beats, 2 bars and 2 and a half bars. Before the last of the three returns almost everything drops, then the low end is there at once: a hard start, not a blend. Do not fade the beat back in."
+because = "The body misses the low end as soon as it is gone, so its return is felt as a new peak without playing louder."
+listen_for = "Does the voice alone hold you until the beat is back? Do all low sounds return on the same 1?"
+basis = "measured"
+source = "docs/research/DJ-BAR-16-SONGS.md"
+own = "The reason, the exceptions and the questions. The lengths were read from the level in quarter seconds; which sound stays was heard by a listening model; no person listened."
+limit = "Something keeps sounding (DJAI-405)."
+
+[[entry]]
+id = "expected.a-level-not-a-template"
+stages = ["set", "scratch"]
+symptoms = ["set_sameness", "sounds_artificial"]
+when = "You have read the figures of the reference and start to write."
+unless = ""
+do = "Take from it how clean and how smooth a change can be. Do not take its order, its pairs of songs or its scratch phrases, and do not aim at its numbers: a mix that only matches them is a copy, and measured well while it was refused is how our own scratches failed."
+because = "A mix is judged on its own idea. The figures say what one good mix did with its songs; yours are other songs."
+listen_for = "Is there a choice in this mix that comes from these songs and from nobody else's mix?"
+basis = "judgement"
+source = "docs/research/scratching/reference/ANALYSIS.md"
+own = "All of it."

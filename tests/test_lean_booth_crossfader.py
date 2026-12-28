@@ -14,7 +14,7 @@ def _tone(no, hz):
     t = np.arange(int(12 * BAR * RATE)) / RATE
     x = np.stack([0.2 * np.sin(2 * np.pi * hz * t)] * 2, 1).astype(np.float32)
     silent = np.zeros_like(x)
-    return DeckSong(no, 120.0, 0, 12, {"mix": x, "drums": silent, "bass": silent, "vocals": silent, "other": x},
+    return DeckSong(no, 120.0, 0, 12, {"mix": x, "drums": silent, "bass": silent, "vocals": silent, "other": x, "instrumental": x, "beat_bass": silent},
                     fixed_trim=0.0)
 
 

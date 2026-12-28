@@ -12,6 +12,7 @@ pytest.importorskip("scipy")
 
 from djai.lean.booth import rehearse  # noqa: E402
 from djai.lean.booth.song import load as deck_song_load  # noqa: E402
+from booth_three import three  # noqa: E402
 
 RATE = 44100
 BEAT = RATE // 2
@@ -35,6 +36,7 @@ def _folder(root, no, late_ms=0.0, bars=16, up=0, sung=None):
                                                                                          np.isin((t // 2).astype(int), sung)),
              "other": 0.05 * sum(np.sin(2 * np.pi * hz * 2 ** (up / 12) * t) for hz in (220, 262, 330))}
     parts["mix"] = sum(parts.values())
+    parts |= three(parts)
     for name, x in parts.items():
         np.save(root / f"{name}.npy", np.stack((x, x), 1).astype(np.float32))
     (root / "song.json").write_text(json.dumps({"no": no, "bpm": 120.0, "beat0": 0, "bars": bars,       # a folder has its key
@@ -78,13 +80,13 @@ def test_it_reads_the_join_beat_by_beat(songs, tmp_path):
 
 
 def test_what_the_score_takes_out_is_gone_from_the_reading(songs):
-    r = rehearse.rehearse(_score(moves={"bass": [[5, -60]], "voice": [[5, -60]]}), songs, 5, 9)
+    r = rehearse.rehearse(_score(moves={"low": [[5, -60]], "voice": [[5, -60]]}), songs, 5, 9)
     assert not any(x["two_basses"] or x["two_voices"] for x in r["beats"])
     assert all(x["levels"]["b"]["bass"] < -45 for x in r["beats"])
 
 
 def test_two_to_four_ways_of_a_join_are_one_table_and_one_join_is_quick(songs, tmp_path):
-    ways = {"both": _score(), "bass out": _score(moves={"bass": [[5, -60]]})}
+    ways = {"both": _score(), "bass out": _score(moves={"low": [[5, -60]]})}
     rehearse.rehearse(ways["both"], songs, 5, 9, cache=tmp_path)          # the join itself: its four bars
     started = _cpu()
     rehearse.rehearse(ways["both"], songs, 5, 9, cache=tmp_path)
@@ -110,7 +112,7 @@ def test_a_play_that_ducks_under_another_can_be_rehearsed_and_checked(songs, tmp
 
     score = {"bars": 6, "tempo": [[1, 120]], "plays": [
         {"id": "a", "song": "01", "from": 1, "at": 1, "bars": 6},
-        {"id": "b", "song": "02", "from": 1, "at": 1, "bars": 6, "moves": {"drums": [[1, -60]]},
+        {"id": "b", "song": "02", "from": 1, "at": 1, "bars": 6, "moves": {"beat": [[1, -60]]},
          "duck": {"under": "a", "of": "kick", "depth_db": 9}}]}
     assert "refused" not in rehearse.rehearse(score, songs, 2, 4)
     assert run.run(score, songs, tmp_path / "out") in (0, 2)      # played and checked, whatever the checks say
@@ -134,7 +136,7 @@ def test_quiet_kicks_off_the_beat_are_still_compared_and_the_join_is_summed_up(t
 
 
 def test_a_deck_without_kicks_is_named(songs, tmp_path):
-    r = rehearse.rehearse(_score(moves={"drums": [[5, -60]]}), songs, 5, 9)
+    r = rehearse.rehearse(_score(moves={"beat": [[5, -60]]}), songs, 5, 9)
     assert r["kicks_join"] == "kicks in the join: not enough kicks in b"
 
 
@@ -178,7 +180,7 @@ def test_the_last_line_names_what_is_wrong_worst_first_and_never_says_passed_the
 
 
 def test_a_meant_clash_is_named_as_meant(songs):
-    score = {**_score(moves={"bass": [[5, -60]]}), "meant": [{"what": "voices", "why": "call and answer"}]}
+    score = {**_score(moves={"low": [[5, -60]]}), "meant": [{"what": "voices", "why": "call and answer"}]}
     r = rehearse.rehearse(score, songs, 5, 9)
     voices = next(p for p in r["problems"] if p["what"] == "voices")
     assert voices["meant"] == "call and answer" and "(meant: call and answer)" in r["text"].splitlines()[-1]
@@ -198,7 +200,7 @@ def test_a_silent_deck_is_compared_with_no_more(tmp_path):
 def test_the_best_repair_holds_the_voice_out_and_nudges_the_kicks(tmp_path):
     for no, more in (("01", {}), ("02", {"late_ms": 30.0})):
         _folder(tmp_path / no, no, **more)
-    score = _score(moves={"bass": [[5, -60]]})
+    score = _score(moves={"low": [[5, -60]]})
     r = rehearse.rehearse(score, tmp_path, 5, 9, repair=True, cache=tmp_path / "cache")
     fix = r["repair"]
     assert any("voice out" in c for c in fix["changes"]) and any("nudge_ms -30" in c for c in fix["changes"]), fix
@@ -212,7 +214,7 @@ def test_a_loud_drop_after_the_window_does_not_hide_the_quiet_kicks_inside_it(tm
     for no, late in (("01", 0.0), ("02", 20.0)):
         _folder(tmp_path / no, no, late_ms=late)
     drums = np.load(tmp_path / "02" / "drums.npy")
-    drums[:4 * BAR] *= 0.01                                        # 40 dB quieter until the drop after the window
+    drums[:4 * BAR] *= 0.1          # 20 dB quieter until the drop after the window (at 40 dB it is leakage, not a kick)
     np.save(tmp_path / "02" / "drums.npy", drums)
     r = rehearse.rehearse(_score(), tmp_path, 5, 9)
     assert "median +20 ms" in r["kicks_join"], r["kicks_join"]
@@ -269,7 +271,7 @@ def _drifting(root, total_ms):
 
 def test_the_repair_rides_the_pitch_to_hold_drifting_kicks_and_says_before_and_after(tmp_path):
     _drifting(tmp_path, 32.0)
-    quiet = _score(moves={"bass": [[5, -60]], "voice": [[5, -60]]})
+    quiet = _score(moves={"low": [[5, -60]], "voice": [[5, -60]]})
     r = rehearse.rehearse(quiet, tmp_path, 5, 9, repair=True, cache=tmp_path / "cache")
     fix = r["repair"]
     assert any(c.startswith("ride b's pitch") for c in fix["changes"]), fix["changes"]
@@ -303,7 +305,7 @@ def test_the_repair_says_why_it_offers_no_ride(tmp_path):
     assert "12 pairs" in why[0] and "%) within 8 ms" in why[0] and "70 % on the line" in why[0]
     assert "at most 5 ms a second" in why[1] and why[2] == "4 kick pairs, a ride needs 6"
     _drifting(tmp_path, 32.0)
-    r = rehearse.rehearse(_score(moves={"drums": [[5, 0]]}, ride=[[5, 0], [6, 0]]), tmp_path, 5, 9, repair=True,
+    r = rehearse.rehearse(_score(moves={"beat": [[5, 0]]}, ride=[[5, 0], [6, 0]]), tmp_path, 5, 9, repair=True,
                           cache=tmp_path / "cache")
     assert "no ride: the play already has a ride" in r["text"]
 
@@ -312,7 +314,7 @@ def test_the_column_heads_say_drums_bass_voice_melody_in_the_order_the_numbers_c
     for no in ("01", "02"):
         _folder(tmp_path / no, no)
     silent = np.zeros((16 * BAR + RATE, 2), np.float32)
-    for part in ("drums", "bass", "other"):                                # song 01: the voice alone
+    for part in ("drums", "bass", "other", "instrumental", "beat_bass"):    # song 01: the voice alone
         np.save(tmp_path / "01" / f"{part}.npy", silent)
     r = rehearse.rehearse(_score(), tmp_path, 3, 5)
     head = next(line for line in r["text"].splitlines() if line.startswith("bar.beat"))
@@ -342,12 +344,11 @@ def test_a_dead_button_is_refused_by_the_score_check(songs):
     def scratched(**spec):
         return said(scratches=[{"at": 6, "song": "01", "part": "voice", "cue_bar": 2, "spec": {"beats": 4, **spec}}])
 
-    text = said(crossfader=0, drums=[])
-    assert "NOT PLAYED" in text and "'crossfader', 'drums'" in text
+    text = said(xfade=0, drums=[])
+    assert "NOT PLAYED" in text and "'drums', 'xfade'" in text
     assert "no pattern 'moonwalk'" in scratched(pattern="moonwalk") and "chirp" in scratched(pattern="moonwalk")
     moves = [{"at": 1, "beats": 1, "from_ms": 0, "to_ms": 200}]
-    assert "NOT PLAYED: scratch at 6: fader 1 must be [open, close]" in scratched(moves=moves, fader=[[1, 2, 0.5, 3]])
-    assert "NOT PLAYED: scratch at 6: fader 1: a level is over 0" in scratched(moves=moves, fader=[[1, 2, 3]])
+    assert "fader 1 must be [open, close]" in scratched(moves=moves, fader=[[1, 2, 1, 1]])
     assert "NOT PLAYED" not in scratched(pattern="chirp") and "NOT PLAYED" not in scratched(moves=moves, fader=[[1, 2]])
 
 
@@ -414,7 +415,7 @@ def test_no_key_move_is_offered_where_none_makes_the_notes_fit_better(songs, mon
 
 def test_a_juggle_is_excused_on_its_own_bars_and_from_nothing_else(songs):
     def failed(*meant):
-        score = {**_score(**{"from": 1.125}, moves={"bass": [[5, -60]]}), "meant": list(meant)}
+        score = {**_score(**{"from": 1.125}, moves={"low": [[5, -60]]}), "meant": list(meant)}
         score["plays"][0]["bars"] = 4                                  # b alone, an eighth off its place
         r = rehearse.rehearse(score, songs, 5, 13)
         assert "refused" not in r, r["text"]
@@ -428,7 +429,7 @@ def test_a_juggle_is_excused_on_its_own_bars_and_from_nothing_else(songs):
 
 
 def test_what_few_bars_cannot_judge_does_not_say_do_not_sign(songs):
-    r = rehearse.rehearse(_score(moves={"bass": [[5, -60]], "voice": [[5, -60]]}), songs, 5, 6)
+    r = rehearse.rehearse(_score(moves={"low": [[5, -60]], "voice": [[5, -60]]}), songs, 5, 6)
     open_ = [p for p in r["problems"] if not p["judged"]]
     last = r["text"].splitlines()[-1]
     assert open_ and all("could not be judged" in p["say"] or "not judged" in p["say"] for p in open_)
@@ -451,8 +452,11 @@ def test_a_click_is_named_with_the_play_that_makes_it(tmp_path):
     loud = np.load(tmp_path / "02" / "other.npy")
     loud[:] = 0.3 * np.cos(2 * np.pi * 50 * np.arange(len(loud)) / RATE)[:, None]       # cut at its crest: a step
     loud[:RATE] = 0.3
-    np.save(tmp_path / "02" / "other.npy", loud.astype(np.float32))
-    r = rehearse.rehearse(_score(fade_in_ms=1, moves={"drums": [[5, -60]], "bass": [[5, -60]], "voice": [[5, -60]]}),
+    for name in ("other", "instrumental"):                                # the music of song 02, and no beat under it
+        np.save(tmp_path / "02" / f"{name}.npy", loud.astype(np.float32))
+    for name in ("drums", "bass", "beat_bass"):
+        np.save(tmp_path / "02" / f"{name}.npy", np.zeros_like(loud, np.float32))
+    r = rehearse.rehearse(_score(fade_in_ms=1, moves={"voice": [[5, -60]]}),
                           tmp_path, 4, 7)
     click = next(f for f in r["findings"] if f["name"] == "click")
     assert not click["passed"] and "of play b (song 02)" in click["why"], click
@@ -460,8 +464,79 @@ def test_a_click_is_named_with_the_play_that_makes_it(tmp_path):
 
 def test_two_decks_taking_turns_inside_a_beat_are_not_two_basses_at_once(songs):
     turns = lambda first: [[5 + k / 16, 0 if (k + first) % 2 else -60, "hold"] for k in range(64)]    # noqa: E731
-    score = _score(moves={"bass": turns(0)})
-    score["plays"][0]["moves"] = {"bass": turns(1)}
+    score = _score(moves={"beat": turns(0)})
+    score["plays"][0]["moves"] = {"beat": turns(1)}
     r = rehearse.rehearse(score, songs, 5, 7)
     assert not any(row["two_basses"] for row in r["beats"]), r["text"]
     assert all(row["two_basses"] for row in rehearse.rehearse(_score(), songs, 5, 7)["beats"])
+
+
+def _ticks(path, late_ms, level, bars=range(16), add=False):
+    """Kicks of ``level`` on every beat of those bars in a song folder's drums, instead of its own or with them."""
+    drums = np.load(path / "drums.npy").astype(np.float64)
+    hit = np.arange(int(0.2 * RATE)) / RATE
+    wave = (np.sin(2 * np.pi * 55 * hit) * np.exp(-hit / 0.05))[:, None]
+    for bar in bars:
+        i = bar * BAR
+        if not add:
+            drums[i:i + BAR] = 0.0
+        for beat in range(4):
+            j = i + beat * BEAT + int(late_ms * RATE / 1000)
+            drums[j:j + len(hit)] += level * wave
+    np.save(path / "drums.npy", drums.astype(np.float32))
+
+
+def test_leakage_in_a_drum_part_with_no_kick_is_no_kick(tmp_path):
+    for no in ("01", "02"):
+        _folder(tmp_path / no, no)
+    _ticks(tmp_path / "02", 30.0, 0.6 * 10 ** (-40 / 20), bars=range(8))     # 40 dB under its own kicks: not nothing, leak
+    r = rehearse.rehearse(_score(), tmp_path, 5, 9)
+    assert not r["decided"] and r["kick_gap"] is None, r["text"]
+    flam = next(f for f in r["findings"] if f["name"] == "flam")
+    assert not flam["judged"], flam
+    r = rehearse.rehearse(_score(), tmp_path, 11, 13)                         # where the song has its kicks they still count
+    assert all(x["kicks_apart_ms"] is None for x in r["beats"])               # (only song 02 plays here)
+
+
+def test_a_quiet_kick_that_is_one_still_counts_and_the_pairs_are_named(tmp_path):
+    for no in ("01", "02"):
+        _folder(tmp_path / no, no)
+    _ticks(tmp_path / "02", 30.0, 0.6 * 10 ** (-18 / 20), bars=range(8))     # a soft passage of a song with loud kicks
+    r = rehearse.rehearse(_score(), tmp_path, 5, 9)
+    assert r["kick_gap"]["median"] == pytest.approx(30, abs=4), r["text"]
+    assert len(r["decided"]) >= 12 and "(a " in r["decided"][0] and "b -17 dB)" in " ".join(r["decided"]), r["decided"]
+    assert "pairs that decided" in r["text"]
+    flam = next(f for f in r["findings"] if f["name"] == "flam")
+    assert flam["judged"] and not flam["passed"] and "+30 ms (a " in flam["why"] and "b -1" in flam["why"], flam
+
+
+def test_a_join_tried_again_does_not_read_the_songs_drum_patterns_again(songs, tmp_path, monkeypatch):
+    from djai.lean.booth import check_score
+
+    check_score._PATTERNS.clear()
+    read, real = [], check_score._read_pattern
+    monkeypatch.setattr(check_score, "_read_pattern", lambda *a: read.append(a[1:]) or real(*a))
+    one = rehearse.rehearse(_score(), songs, 5, 9, cache=tmp_path)
+    assert len(read) == 4                                                   # kick and snare of two decks
+    two = rehearse.rehearse(_score(), songs, 5, 9, cache=tmp_path)
+    assert len(read) == 4 and two["text"] == one["text"]
+
+
+def test_a_crossfader_line_is_checked_rehearsed_and_told_of(songs):
+    from djai.lean.booth import score as booth_score
+
+    line = {"a": "a", "b": "b", "points": [[5, 0], [6, 1]]}
+    r = rehearse.rehearse({**_score(), "crossfader": [line]}, songs, 5, 9)
+    rows = {(x["bar"], x["beat"]): x for x in r["beats"]}
+    assert rows[5, 2]["levels"]["b"]["drums"] < -45 < rows[5, 2]["levels"]["a"]["drums"], r["text"]
+    assert rows[7, 2]["levels"]["a"]["drums"] < -45 < rows[7, 2]["levels"]["b"]["drums"] and not rows[7, 2]["two_basses"]
+    thrown = {"at": 6, "song": "01", "part": "voice", "cue_bar": 2, "spec": {"beats": 4, "pattern": "chirp"}}
+    assert "refused" not in rehearse.rehearse({**_score(), "crossfader": line, "scratches": [thrown]}, songs, 5, 9)
+    text = rehearse.rehearse({**_score(), "crossfader": [{**line, "b": "c"}]}, songs, 5, 9)["text"]
+    assert "NOT PLAYED" in text and "two different plays" in text
+    assert '"crossfader"' in booth_score.manual()
+
+
+def test_the_dj_is_told_that_small_kick_gaps_are_uncertain_for_now(songs):
+    text = rehearse.rehearse(_score(), songs, 5, 9)["text"]
+    assert "kick gaps under about 25 ms are uncertain for now" in text

@@ -54,12 +54,15 @@ class NoAnswer(RuntimeError):
 
 
 def whole_pool(competition: bool = False) -> str:
-    """Every entry and every worked example, as text. In a competition entry the note about customers' first mixes is left out."""
-    advice = knowledge.brief(list(knowledge.pool()))
+    """Every entry and every worked example, as text, what is expected of him first. In a competition entry the note about
+    customers' first mixes is left out."""
+    expected = [e for e in knowledge.pool() if e.topic == "expected"]
+    advice = knowledge.brief([e for e in knowledge.pool() if e.topic != "expected"])
     if competition:
         advice = COMPETITION + "\n\n" + advice.removeprefix(knowledge.FIRST_MIXES).lstrip()
     examples = "\n\n".join(knowledge.lessons(knowledge.all_examples(step)) for step in knowledge.STEPS)
-    return f"WHAT THE PROFESSION KNOWS\n\n{advice}\n\nWORKED EXAMPLES\n\n{examples}"
+    return "\n\n".join(("WHAT IS EXPECTED OF YOU, read this first", knowledge.brief(expected), "WHAT THE PROFESSION KNOWS", advice,
+                        "WORKED EXAMPLES", examples))
 
 
 def scratches() -> str:

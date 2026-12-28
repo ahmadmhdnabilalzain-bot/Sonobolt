@@ -10,8 +10,16 @@ import numpy as np
 
 from ..loudness import short_term_lufs
 from ..setplan import estimate_key
+from .kicks import low_loud
 
-PARTS = {"drums": "drums", "bass": "bass", "voice": "vocals", "melody": "other"}      # his word: the engine's stem
+# A song is PLAYED from three files (DJAI-626): the full song (mix), the instrumental and the beat and bass. The DJ's controls are
+# made of them here and nowhere else: voice = full - instrumental, music = instrumental - beat and bass, beat = beat and bass.
+CONTROLS = ("voice", "music", "beat")
+FILES = ("instrumental", "beat_bass")       # beside mix.npy
+SAMPLES = (*CONTROLS, "instrumental", "mix")        # what a scratch or a shot may take
+# The separate parts are READ only (checks, sheet, rehearsal), never played: the checker's word for each, and its stem.
+PARTS = {"drums": "drums", "bass": "bass", "voice": "vocals", "melody": "other"}
+COVERS = {"drums": "beat", "bass": "beat", "vocals": "voice", "other": "music"}      # which control each stem goes with
 BEATS = 4
 LETTERS = " ".join(word[0].upper() for word in PARTS)      # column heads, in the order the numbers come in: never typed out
 LEVEL_LUFS = -13.0      # the full passages of every song are brought to this, so his 0 dB means the same on every deck
@@ -59,13 +67,32 @@ class DeckSong:
         return self.beat0 + (bar - 1) * BEATS * 60.0 * self.rate / self.bpm
 
     def read(self, part: str, a: int, b: int) -> np.ndarray:
-        """Frames [a, b) as float32; silence outside the song."""
+        """Frames [a, b) as float32; silence outside the song. ``part``: a file or a measuring stem as it is kept, or a
+        control (``CONTROLS``), made from the three files."""
+        if part == "voice":
+            return self.read("mix", a, b) - self.read("instrumental", a, b)
+        if part == "music":
+            return self.read("instrumental", a, b) - self.read("beat_bass", a, b)
+        if part == "beat":
+            return self.read("beat_bass", a, b)
+        if part not in self.audio and part in FILES:
+            raise ValueError(f"song {self.no} has no instrumental and beat and bass files: make its folder again from the "
+                             "three files (booth.deck)")
         x = self.audio[part]
         out = np.zeros((b - a, 2), np.float32)
         lo, hi = max(a, 0), min(b, len(x))
         if hi > lo:
             out[lo - a:hi - a] = np.asarray(x[lo:hi], np.float32) * self.scale
         return out
+
+    @cached_property
+    def kick_db(self) -> float:
+        """The level of the song's strong kicks, over its whole drum part, before any gain (``kicks.low_loud``)."""
+        return low_loud(self.read("drums", 0, len(self.audio["drums"])).mean(axis=1), self.rate)
+
+    def kick_db_in(self, play: dict) -> float:
+        """The same as ``play`` puts the song into the mix, before its moves."""
+        return self.kick_db + self.trim_db + float(play.get("trim_db", 0))
 
     @cached_property
     def trim_db(self) -> float:
@@ -79,11 +106,13 @@ class DeckSong:
 
 
 def load(folder: str | Path) -> DeckSong:
-    """``song.json`` {no, bpm, beat0, bars, scale} and mix, drums, bass, vocals, other as .npy. Also read when there:
+    """``song.json`` {no, bpm, beat0, bars, scale}; to play, mix, instrumental and beat_bass as .npy; to read, drums, bass,
+    vocals and other. Also read when there:
     ``key`` {camelot} of the whole song, ``key_changes`` [{from_bar (from 1), camelot}] written for a song that changes key."""
     folder = Path(folder)
     d = json.loads((folder / "song.json").read_text())
     audio = {k: np.load(folder / f"{k}.npy", mmap_mode="r") for k in ("mix", *PARTS.values())}
+    audio |= {k: np.load(folder / f"{k}.npy", mmap_mode="r") for k in FILES if (folder / f"{k}.npy").is_file()}
     return DeckSong(d["no"], float(d["bpm"]), int(d["beat0"]), int(d["bars"]), audio, scale=float(d.get("scale", 1.0)),
                     fixed_trim=None if d.get("trim_db") is None else float(d["trim_db"]),
                     record_key=(d.get("key") or {}).get("camelot"),

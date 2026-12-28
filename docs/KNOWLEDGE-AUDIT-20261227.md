@@ -218,7 +218,7 @@ Order of authority: his latest word, then measured, standard, practice, judgemen
 | 15 | `transitions.big-gap-breath` left room for a carried loop | DJAI-304: no loop and no tempo ride across a gap | Ruled out in the entry; new `transitions.big-gap-effect` |
 | 16 | `harmony.shift-limit`: "stop at two semitones" | The mixer allows one (`rules.SHIFT_MAX_SEMITONES`), and measured sets moved one | One |
 | 17 | `harmony.fine-tuning`: "correct the difference in cents" | The engine cannot retune | Place songs tuned alike together |
-| 18 | `scratching.phrase-lengths`: up to 4 bars | DJAI-287: only the last 1.5 to 2 s | His, when leading into a song |
+| 18 | `scratching.phrase-lengths`: up to 4 bars | DJAI-287: only the last 1.5 to 2 s | His then; since 28 December 2026 no limit on length: "2 seconds or 20" |
 | 19 | `scratching.sample-choice`: "an 'ah'" as a good sample | DJAI-282: no "ahh" or "yeah" samples; DJAI-294: the source is ours to choose | The songs' own voice or hits, no stock samples |
 | 20 | `scratching.level`: "no source gives a level" | DJAI-263 (too loud), 281 (inaudible), 287 (best at equal loudness) | About as loud as the music; basis `owner` |
 | 21 | `levels.width-must-survive-mono`: check every widening in mono | DJAI-252: "no one use mono" for the scratch | Not for a widened scratch. The bass check in mono stays |

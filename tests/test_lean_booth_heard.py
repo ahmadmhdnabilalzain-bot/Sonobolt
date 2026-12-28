@@ -5,6 +5,7 @@ import numpy as np
 
 from djai.lean.booth import heard, library, notes, sections
 from djai.lean.booth import song as deck_song
+from booth_three import three  # noqa: E402
 
 RATE = 44100
 BEAT = RATE // 2
@@ -42,6 +43,7 @@ def _folder(tmp_path, kicks=(0, 8), snares=(2, 6, 12), bars=8, voice=(), drums=N
         at += len(t)
     parts = {"drums": drums, "vocals": sung, "bass": np.zeros(n), "other": np.zeros(n)}
     parts["mix"] = sum(parts.values())
+    parts |= three(parts)
     for part, x in parts.items():
         np.save(folder / f"{part}.npy", (np.repeat(x[:, None], 2, 1) * 20000).astype(np.int16))
     (folder / "song.json").write_text(json.dumps({"no": name, "bpm": 120.0, "beat0": 0, "bars": bars, "scale": 1 / 20000,
