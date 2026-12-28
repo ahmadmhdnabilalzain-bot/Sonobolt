@@ -14,6 +14,7 @@ import soundfile as sf
 from djai.lean import ModelError
 from djai.lean import splitter
 from djai.lean import stems_local as L
+from djai.lean.splitter_service import cleaning
 
 RATE = 44100
 
@@ -219,11 +220,13 @@ def test_inference_limit_follows_the_stated_rule(monkeypatch):
 
 # --------------------------------------------------------------------------- a real, tiny model
 BANDS = (2,) * 24 + (4,) * 12 + (12,) * 8 + (24,) * 8 + (48,) * 8 + (128, 129)    # as the pinned 4-stem config
-TINY = dict(dim=16, depth=1, stereo=True, num_stems=4, time_transformer_depth=1, freq_transformer_depth=1,
+TINY = dict(dim=16, depth=1, stereo=True, num_stems=53, time_transformer_depth=1, freq_transformer_depth=1,
             linear_transformer_depth=0, freqs_per_bands=BANDS, dim_head=8, heads=2, attn_dropout=0.0, ff_dropout=0.0,
             flash_attn=True, dim_freqs_in=1025, stft_n_fft=2048, stft_hop_length=441, stft_win_length=2048,
             mask_estimator_depth=2)
-INSTRUMENTS = ["bass", "drums", "vocal", "percussion"]
+INSTRUMENTS = sorted({*cleaning.HEADS, *cleaning.VOICE_HEADS})      # the 53 parts of the real model, by the names we ask for
+
+
 def _publish(path):
     """A file as a release asset: (file URL, its SHA-256)."""
     return path.as_uri(), hashlib.sha256(path.read_bytes()).hexdigest()
