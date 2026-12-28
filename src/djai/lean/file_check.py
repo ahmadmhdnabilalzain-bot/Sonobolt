@@ -1281,13 +1281,13 @@ def _first_sound(mono: np.ndarray) -> int:
     return int(loud[0]) if len(loud) else 0
 
 
-def bar_chroma(mono: np.ndarray, bpm: float, bars: int) -> np.ndarray:
-    """Pitch classes of the spectral peaks per half bar, counted from the first sound: ``(bars, 2, 24)``; the first 12
+def bar_chroma(mono: np.ndarray, bpm: float, bars: int, first: int | None = None) -> np.ndarray:
+    """Pitch classes of the spectral peaks per half bar, counted from ``first`` (else the first sound): ``(bars, 2, 24)``; the first 12
     from 55 to 1200 Hz, the last 12 the bass notes from 35 to 250 Hz."""
     rate, nfft = ASR // 2, 32768
     x = resample_poly(mono, 1, 2)
     top = int(1500 * nfft / rate)
-    first, bar = _first_sound(mono) // 2, 240.0 / bpm * rate
+    first, bar = (_first_sound(mono) if first is None else first) // 2, 240.0 / bpm * rate
     bars = min(bars, int((len(x) - first) / bar + 0.02))
     out = np.zeros((max(bars, 0), 2, 24))
     for i in range(len(out)):

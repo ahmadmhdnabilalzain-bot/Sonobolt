@@ -61,7 +61,8 @@ def built(tmp_path_factory):
         intro_state.put(work, "vocals", stems["vocals"][:9 * BAR].mean(axis=1), RATE)
         intro_state.put(work, "voice", stems["vocals"][8 * BAR:10 * BAR].mean(axis=1), RATE)
         intro_state.put(work, "melody", stems["other"][:4 * BAR].mean(axis=1), RATE)
-        intro_state.note(work, {"tonic": seed, "expected_gain_db": 0.0})
+        intro_state.note(work, {"tonic": seed, "expected_gain_db": 0.0,
+                                "edit": {"bpm": float(BPM), "intro_bars": 8}})
         (out / f"{name}_qa.json").write_text(json.dumps(
             {"bpm": BPM, "intro_bars": 8, "beat1_s": 441 / RATE, "entry_s": (441 + 8 * BAR) / RATE,
              "output": {"name": f"{name} intro.wav"}}))

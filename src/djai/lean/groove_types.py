@@ -14,6 +14,7 @@ from . import SAMPLE_RATE
 
 BEATS = 4  # beats per bar: the engine makes 4/4 files only
 STEMS = ("drums", "bass", "vocals", "other")
+PLAN_AFTER_BARS = 4  # song kept behind the intro in ``Edit.plan``: one phrase to read its level and place from
 
 
 @dataclass
@@ -70,6 +71,8 @@ class Edit:
     intro_bars: int
     rate: int = SAMPLE_RATE
     report: dict = field(default_factory=dict)
+    plan: np.ndarray | None = field(default=None, repr=False)  # mono: the intro as finishing laid it (its repairs and
+    # last bar in it) and the song after it, before any level, shelf, limiter or codec: what the file is compared with
 
 
 @dataclass

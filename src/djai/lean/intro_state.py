@@ -17,7 +17,7 @@ import soundfile as sf
 
 NOTE = "kept.json"
 DECIDED = "decided.json"
-AUDIO = ("clip", "vocals", "voice", "melody", "expected")
+AUDIO = ("clip", "vocals", "voice", "melody", "expected", "song")
 WORK_SCRATCH = ("*.wav", "*.png", "*.npy", "built.pkl*")      # what a build or a listen leaves that nothing reads again
 
 
