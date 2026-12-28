@@ -37,19 +37,20 @@ def _song(root, tmp_path, no, voice_note, chord, bars=24):
 def test_mix_points_are_phrase_starts_with_drums_and_no_voice():
     record = {"bars": 32}
     sheet = {"steps": {"drums": [0] * 8 + [7] * 24}, "sung": ["...."] * 16 + ["xxxx"] * 8 + ["...."] * 8}
-    assert pairs.points(record, sheet) == {"in": [9], "out": [25]}
-    assert pairs.points(record, {}) == {"in": [], "out": []}
+    assert pairs.points(record, sheet) == {"in": [9], "out": [25], "why": {}}
+    assert pairs.points(record, {})["why"]["in"] == "the song sheet was not measured"
 
 
 def test_each_voice_gets_its_best_places_over_the_other_songs_and_they_are_kept(tmp_path):
-    """What is listed and how; which pair is the better one is the scorer's (tests/test_lean_mashup.py), not judged here."""
     _song(None, tmp_path, "01", 72, [60, 64, 67])
     _song(None, tmp_path, "02", 74, [60, 64, 67])
     _song(None, tmp_path, "03", 75, [61, 65, 68])
     found = pairs.over(tmp_path)["01"]
     assert sorted(m["over"] for m in found) == ["02", "03"]                  # one place for each other song, not its own
     assert [m["score"] for m in found] == sorted((m["score"] for m in found), reverse=True)
-    assert all(9 - 4 <= m["bar"] <= 16 and m["bars"] == 8 and abs(m["key"]) <= 2 for m in found)      # where it sings
+    assert all(m["bar"] == 9 and m["on"] in (1, 9, 17) and abs(m["key"]) <= 2 and m["tempo"] == 0 for m in found)
+    third = next(m for m in found if m["over"] == "03")
+    assert third["key"] != 0 and third["clash"] == 0                          # a Db chord under a sung C: the voice moves
     kept = json.loads((tmp_path / "pairs.json").read_text())
     assert pairs.over(tmp_path) == kept["over"]
 
@@ -58,7 +59,7 @@ def test_the_song_list_the_dj_reads_says_both(tmp_path):
     _song(None, tmp_path, "01", 72, [60, 64, 67])
     _song(None, tmp_path, "02", 74, [60, 64, 67])
     said = library.text(library.rows(tmp_path))
-    assert "come in at bar 1; go out from bar 17" in said
+    assert "come in at bar 1 | go out from bar 17" in said
     assert "VOICE OVER ANOTHER SONG'S MUSIC" in said and "over 02 from bar" in said
 
 
@@ -89,7 +90,7 @@ def _tune(tmp_path, no, root, minor=False, sings=False, bars=24):
         a = b * BAR
         bass[a:a + BAR] = 0.25 * _midi_tone(low + 12 if low < 40 else low, bar_s)[:BAR]
         other[a:a + BAR] = 0.08 * sum(_midi_tone(48 + 12 + root + step + i, bar_s, (1.0, 0.2)) for i in (0, th, 7))[:BAR]
-        if sings and b >= 4:
+        if sings and b >= 8:
             for k, midi in enumerate(melody[b % 4]):
                 voice[a + k * BAR // 4:a + (k + 1) * BAR // 4] = 0.2 * _midi_tone(midi, bar_s / 4)[:BAR // 4]
     drums = np.tile(np.r_[0.3 * np.hanning(2000), np.zeros(RATE // 2 - 2000)], bars * 4)[:n]
@@ -99,6 +100,8 @@ def _tune(tmp_path, no, root, minor=False, sings=False, bars=24):
         np.save(folder / f"{name}.npy", (np.repeat(x[:, None], 2, 1) * 20000).astype(np.int16))
     (folder / "song.json").write_text(json.dumps({"no": no, "bpm": 120.0, "beat0": 0, "bars": bars, "scale": 1 / 20000,
                                                   "sections": []}))
+    sung = ["xxxx" if sings and b >= 8 else "...." for b in range(bars)]
+    (folder / "sheet.json").write_text(json.dumps({"steps": {"drums": [7] * bars}, "sung": sung}))
 
 
 def test_a_semitone_and_a_tritone_rank_last_behind_same_relative_and_fifth(tmp_path):
@@ -109,10 +112,43 @@ def test_a_semitone_and_a_tritone_rank_last_behind_same_relative_and_fifth(tmp_p
     found = pairs.over(tmp_path, key_moves=(0,), every=True)["voice"]
     order = [m["over"] for m in found]
     assert set(order[-2:]) == {"semitone", "tritone"} and len(order) == 5
+    score = {m["over"]: m["score"] for m in found}
+    assert score["same"] > 0.95 and max(score["semitone"], score["tritone"]) < 0.2          # the scale is used
     clash = {m["over"]: m["clash"] for m in found}
     assert clash["same"] < 0.05 and min(clash["semitone"], clash["tritone"]) > pairs.CLASH_MOST
-    assert max(clash["same"], clash["relative"], clash["fifth"]) <= pairs.CLASH_MOST
+    assert max(clash["same"], clash["relative"]) <= pairs.CLASH_MOST      # the fifth differs chord by chord: between the two
     listed = [m["over"] for m in pairs.over(tmp_path, key_moves=(0,))["voice"]]
     assert "semitone" not in listed and "tritone" not in listed
     moved = {m["over"]: m for m in pairs.over(tmp_path, every=True)["voice"]}        # with key moves allowed
     assert moved["semitone"]["clash"] <= pairs.CLASH_MOST and moved["semitone"]["key"] != 0 and moved["same"]["key"] == 0
+
+
+def test_both_sides_start_on_a_phrase_and_the_voice_on_the_first_bar_of_a_line():
+    assert pairs.phrase_starts(32) == [1, 9, 17, 25]
+    sections = [{"start_bar": 0, "end_bar": 4}, {"start_bar": 4, "end_bar": 28}]          # an intro of 4: bar 5 leads
+    assert pairs.phrase_starts(28, sections) == [1, 5, 13, 21]
+    sheet = {"sung": ["...."] * 4 + ["xxxx"] * 20 + ["...x"] + ["xxxx"] * 8}
+    assert pairs.line_starts(sheet, [1, 5, 13, 26]) == [5, 26]                   # 13 is in the middle of the singing
+
+
+def test_a_tempo_change_is_said_and_one_too_big_is_not_offered(tmp_path):
+    for no, bpm in (("01", 120.0), ("02", 124.0), ("03", 140.0)):
+        folder = _song(None, tmp_path, no, 72, [60, 64, 67])
+        record = json.loads((folder / "song.json").read_text())
+        (folder / "song.json").write_text(json.dumps({**record, "bpm": bpm, }))
+    found = pairs.over(tmp_path, every=True)
+    assert [(m["over"], m["tempo"]) for m in found["01"]] == [("02", -3.2)] and found["03"] == []
+    assert "no other song within 6%" in pairs.not_rated(tmp_path)["03"]
+
+
+def test_an_empty_mix_point_or_drum_part_says_why(tmp_path):
+    folder = _song(None, tmp_path, "01", 72, [60, 64, 67])
+    sheet = json.loads((folder / "sheet.json").read_text())
+    sheet["steps"]["drums"] = [0] * 24
+    (folder / "sheet.json").write_text(json.dumps(sheet))
+    said = library.text(library.rows(tmp_path))
+    assert "no point to come in: no drums in the phrases without voice of the first half" in said
+    assert "drum part silent (no drums, or the stem is missing)" in said
+    assert "NO VOICE PAIR:" in said
+    assert pairs.points({"bars": 24}, {"steps": {"drums": [7] * 24}, "sung": ["xxxx"] * 24})["why"]["out"] \
+        == "the voice is in every phrase of the second half"
