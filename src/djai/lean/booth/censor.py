@@ -1,31 +1,57 @@
-"""The censor marks stored on a song (``notes``: bar, beats, word), applied by themselves (SONOBOLT-VS-PRO: auto censor).
+"""The censor, applied by itself (SONOBOLT-VS-PRO: auto censor): the marks stored on a song (``notes``: bar, beats, word),
+and every heard word of a song that stands in ``SONGS/censor-words.txt`` (one word a line; the owner's, never in Git).
 
 ``apply(score, songs_dir)`` gives the score with the ``voice`` control taken out wherever a play passes a marked place,
 every pass of a loop and a roll that repeats it included, and says what it did. It runs before the score is checked and
 rendered, like ``crossfader.expand``, so the checks judge what is heard.
 
-Limits: only marked places are censored; nothing finds a bad word here. The mute is as good as the word's time and the
+Limits: nothing judges a word; only a marked place or a listed word is censored, and a word the song's words do not hold
+(or hold misheard) is missed. The mute is as good as the word's time and the
 separation of the voice: what of the word sits in the instrumental stays. A reversed play, a shot and a scratch are not
 muted (they are chosen by hand); a shot or a scratch that takes a marked place with its voice is said. Times are written
 on the grid the mark was made on: a grid put right afterwards moves the marks with the bars, not with the music.
 """
 from __future__ import annotations
 
+import json
+import unicodedata
 from pathlib import Path
 
-from . import notes
+from . import notes, sounds
 from .song import BEATS
 
 VOICED = ("voice", "mix")           # what a shot or a scratch can take that carries the word
 MARGIN = 0.02                       # bars: the mute starts this early and ends this late (about 50 ms at 100 BPM)
 OFF = -60.0
+WORDS = "censor-words.txt"
+
+
+def _plain(word: str) -> str:
+    """A word as it is compared: no case, marks, vowel signs or punctuation."""
+    return "".join(c for c in unicodedata.normalize("NFKD", str(word).casefold()) if c.isalnum())
+
+
+def _listed(songs_dir: Path, folder: Path) -> list[tuple[float, float, str]]:
+    """The heard words of a song that the word list names, as song bars."""
+    path = songs_dir / WORDS
+    if not path.is_file():
+        return []
+    wanted = {_plain(line) for line in path.read_text(encoding="utf-8").splitlines()} - {""}
+    record = json.loads((folder / "song.json").read_text(encoding="utf-8"))
+
+    def bar(t: float) -> float:
+        return 1 + (t - record["beat0"] / 44100) * record["bpm"] / 60.0 / BEATS
+
+    return [(bar(float(w["start"])), bar(float(w["end"])), str(w["word"]).strip())
+            for w in sounds.heard_words(folder) if _plain(w["word"]) in wanted]
 
 
 def _marks(songs_dir: Path, song: str) -> list[tuple[float, float, str]]:
-    """``(first song bar, bar after it, word)`` of every censor mark of a song."""
+    """``(first song bar, bar after it, word)`` of every censor mark and listed word of a song."""
     try:
         found = notes.read(songs_dir / song).get("censor") or []
-        return [(float(m["bar"]), float(m["bar"]) + float(m["beats"]) / BEATS, str(m["name"])) for m in found]
+        marked = [(float(m["bar"]), float(m["bar"]) + float(m["beats"]) / BEATS, str(m["name"])) for m in found]
+        return marked + _listed(songs_dir, songs_dir / song)
     except (OSError, ValueError, KeyError, TypeError):
         return []
 

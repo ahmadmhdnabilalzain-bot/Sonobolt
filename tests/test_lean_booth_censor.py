@@ -88,3 +88,14 @@ def test_the_run_censors_and_says_so(tmp_path):
     receipt = json.loads((tmp_path / "out" / "receipt.json").read_text())
     assert receipt["refused"] is None and receipt["differs"][0].startswith("censor:")
     assert [p[0] for p in receipt["did"]["plays"][0]["moves"]["voice"]][1] == pytest.approx(3.48)
+
+
+def test_a_word_on_the_owners_list_is_found_in_the_heard_words_and_muted(tmp_path):
+    folder = _folder(tmp_path)                                      # 120 BPM: a bar is 2 s
+    (folder / "words.json").write_text(json.dumps([{"start": 5.0, "end": 5.5, "word": " Bádword,", "p": 0.9},
+                                                   {"start": 9.0, "end": 9.5, "word": "fine", "p": 0.9}]))
+    assert censor.apply(_score(), tmp_path)[1] == []                # no list: nothing is judged
+    (tmp_path / censor.WORDS).write_text("badword\n\n", encoding="utf-8")
+    audio, said, _ = _played(tmp_path)
+    assert _voice(audio, 3.5, 0.9) < 0.002 and _voice(audio, 5.5) > 0.1
+    assert said == ['censor: "Bádword," of song 01 is muted in play a at mix bar 3.50']
