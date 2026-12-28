@@ -63,6 +63,21 @@ the others. Share of time named right, song left out: with borders also left out
 59.5 -> 63.7 %, verse and chorus there 80 -> 88 %); with borders from a finder that had seen the song, 64.2 -> 63.4 %.
 The signal was chosen looking at these 16 songs, and the two border sets disagree on the total: the unseen set decides.
 
+## Wrong-song gate, chosen again on the owner's songs, 28 Dec 2026
+
+Our splitter's voice parts; each of the 16 songs against its own published text and the other 15 (240 wrong pairs, both
+models as the reader runs them). No labels needed.
+
+| Lines confirmed by both models ("sure") | own text, lowest | wrong text, highest |
+|---|---|---|
+| share of the text's lines | 28 % | 11 % |
+| number of lines | 11 | 6 |
+
+The gate was 4 lines and 25 % (chosen on a research set): own 16 of 16, wrong 0 of 240. Now **4 lines and 20 %**, the
+middle of the gap in share; the line floor is kept for short texts, on which there is no data. At 30 % one right song
+is refused, at 40 % three. Not tried: another version of the same song's words, a cover's changed words, very short
+songs.
+
 ## Line ends with the held word, 28 Dec 2026
 
 `structure/sung.py`. The aligner ends a line at its last letter; the end is then followed on the voice part while it
@@ -243,7 +258,7 @@ The product's own separator. A real edit (a cut in the audio), another speed or 
 ## Wrong-song gate, 14 songs
 
 Each song against every other same-language song's text: the right text had 40 to 94 % of its lines "sure" (7 % on
-the one song neither model reads), the best wrong one at most 15 % and 4 lines. Gate: >= 4 sure lines and >= 25 %.
+the one song neither model reads), the best wrong one at most 15 % and 4 lines. Gate then: >= 4 sure lines and >= 25 % (now 20 %, see above).
 Chosen on tune; 13 of 14 right texts pass, no wrong one.
 
 ## Sections

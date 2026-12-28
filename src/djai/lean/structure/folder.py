@@ -38,7 +38,7 @@ log = logging.getLogger("djai.lean.structure.folder")     # not __name__: under 
 
 VERSION = 2
 FILE = "structure.json"
-GATE_SHARE, GATE_LINES = 0.25, 4       # measured: docs/lyrics/MEASURED.md
+GATE_SHARE, GATE_LINES = 0.20, 4       # chosen on the owner's 16 songs, our splitter (docs/lyrics/MEASURED.md)
 SONG_SURE_SHARE = 0.5
 TRY_TEXTS = 3                          # this many published texts are tried before giving up
 UNTEXTED_WORDS = 4                 # fewer words than this outside the text are ad-libs or mishearings
