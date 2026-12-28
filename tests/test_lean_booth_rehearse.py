@@ -459,3 +459,15 @@ def test_a_quiet_kick_that_is_one_still_counts_and_the_pairs_are_named(tmp_path)
     assert "pairs that decided" in r["text"]
     flam = next(f for f in r["findings"] if f["name"] == "flam")
     assert flam["judged"] and not flam["passed"] and "+30 ms (a " in flam["why"] and "b -1" in flam["why"], flam
+
+
+def test_a_join_tried_again_does_not_read_the_songs_drum_patterns_again(songs, tmp_path, monkeypatch):
+    from djai.lean.booth import check_score
+
+    check_score._PATTERNS.clear()
+    read, real = [], check_score._read_pattern
+    monkeypatch.setattr(check_score, "_read_pattern", lambda *a: read.append(a[1:]) or real(*a))
+    one = rehearse.rehearse(_score(), songs, 5, 9, cache=tmp_path)
+    assert len(read) == 4                                                   # kick and snare of two decks
+    two = rehearse.rehearse(_score(), songs, 5, 9, cache=tmp_path)
+    assert len(read) == 4 and two["text"] == one["text"]

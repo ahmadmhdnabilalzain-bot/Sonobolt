@@ -15,6 +15,7 @@ A play at half or double time, reversed, or looped under a bar gets no drum patt
 """
 from __future__ import annotations
 
+import os
 import numpy as np
 
 from .. import beat_layer
@@ -37,12 +38,30 @@ def check_rate(rendered) -> int:
     return int(getattr(rendered.result, "rate", 44100))
 
 
+_PATTERNS: dict = {}
+PATTERNS_KEPT = 512
+
+
 def pattern(play: dict, song, role: str = "kick") -> list[float] | None:
     """How often the song's own kick (or snare) falls in each sixteenth of its bar, over the bars the play takes."""
     loop = float(play.get("loop") or 0)
     if float(play.get("time", 1)) != 1 or play.get("reverse") or 0 < loop < 1:
         return None
     a, b = int(song.at(play["from"])), int(song.at(play["from"] + min(loop or play["bars"], HEAD_BARS * 2)))
+    path = getattr(song.audio["drums"], "filename", None)      # a part read from a file is the same until the file changes
+    if path is None:
+        return _read_pattern(song, a, b, role)
+    stat = os.stat(path)
+    key = (str(path), stat.st_mtime_ns, stat.st_size, a, b, role, song.beat0, song.bpm, song.scale)
+    if key not in _PATTERNS:
+        if len(_PATTERNS) >= PATTERNS_KEPT:
+            _PATTERNS.clear()
+        _PATTERNS[key] = _read_pattern(song, a, b, role)
+    return _PATTERNS[key]
+
+
+def _read_pattern(song, a: int, b: int, role: str) -> list[float] | None:
+    """``pattern`` of frames [a, b) of the song: the slow part, so a rehearsal after the first does not do it again."""
     pad = song.rate // 2
     drums = song.read("drums", a - pad, b + pad).mean(axis=1)
     found = check._kicks(drums, song.rate) if role == "kick" else beat_layer._Drums(drums, song.rate).onsets(role)[0]
