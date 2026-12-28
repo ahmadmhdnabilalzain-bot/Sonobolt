@@ -365,3 +365,46 @@ def test_scratches_and_shots_are_in_the_beat_table_and_judged(songs):
     r = rehearse.rehearse(score, songs, 7, 9)
     last = r["text"].splitlines()[-1]
     assert "scratch 1: refused" in last and last.startswith("VERDICT, do not sign")
+
+
+def _bayati(tonic: int) -> dict:
+    """A mode record as ``mode.of`` gives it: seven notes of bayati, the same share each."""
+    notes = [(tonic + c) % 1200 for c in (0, 150, 300, 500, 700, 800, 1000)]
+    circle = [0.0] * 120
+    for c in notes:
+        circle[c // 10] = 1000 / 7
+    return {"kind": "quarter-tone mode", "tonic": tonic, "tonic_sure": True, "tuning_cents": 0, "notes": sorted(notes), "circle": circle}
+
+
+def _with_modes(monkeypatch, one: dict, two: dict):
+    monkeypatch.setattr(rehearse.mode, "kept", lambda folder: {"01": one, "02": two}[folder.name])
+
+
+def test_a_song_off_the_wheel_gets_no_key_and_no_steps_and_its_notes_are_compared(songs, monkeypatch):
+    _with_modes(monkeypatch, _bayati(200), _bayati(200))
+    r = rehearse.rehearse(_score(), songs, 5, 9)
+    assert r["key_apart"] is None and r["key_apart_short"] is None and not any(r["keys"].values())
+    line = next(x for x in r["text"].splitlines() if x.startswith("keys of the songs"))
+    assert line.count("quarter-tone mode, tonic D, wheel does not apply") == 2 and "their notes go together (fit 1.00)" in line
+    assert "step" not in line and "8A" not in r["text"] and "key" not in {p["what"] for p in r["problems"]}
+
+
+def test_notes_that_clash_are_a_fault_and_the_repair_offers_only_the_move_that_betters_them(songs, monkeypatch):
+    _with_modes(monkeypatch, _bayati(200), _bayati(300))                      # Eb over D
+    score = _score()
+    r = rehearse.rehearse(score, songs, 5, 9)
+    assert "their notes clash" in next(p["say"] for p in r["problems"] if p["what"] == "key")
+    offered = [w for w, _ in rehearse._ways(score, r, 5, 9) if '"key"' in w]
+    assert offered[0] == 'play b with "key": -1', offered
+    assert "tonic D," in rehearse.rehearse(_score(key=-1), songs, 5, 9)["keys_said"]["b"]
+
+
+def test_no_key_move_is_offered_where_none_makes_the_notes_fit_better(songs, monkeypatch):
+    fifty_out = _bayati(200)
+    fifty_out["circle"] = fifty_out["circle"][-5:] + fifty_out["circle"][:-5]                  # a quarter tone up: no semitone move helps
+    whole = {**_bayati(200), "kind": "major or minor", "circle": [1000 / 12 if k % 10 == 0 else 0.0 for k in range(120)]}
+    _with_modes(monkeypatch, whole, fifty_out)
+    score = _score()
+    r = rehearse.rehearse(score, songs, 5, 9)
+    assert "key" in {p["what"] for p in r["problems"]}, r["text"]
+    assert not [w for w, _ in rehearse._ways(score, r, 5, 9) if '"key"' in w]
