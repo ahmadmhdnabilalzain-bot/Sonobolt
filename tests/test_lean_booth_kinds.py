@@ -1,0 +1,100 @@
+"""Which kinds of change two songs allow, on facts written by hand and on made-up songs (DJAI-646). No ear is claimed."""
+from __future__ import annotations
+
+import json
+
+import numpy as np
+import pytest
+
+pytest.importorskip("librosa")
+sf = pytest.importorskip("soundfile")
+
+from djai.lean.booth import kinds, mode, placing, tuning  # noqa: E402
+from djai.lean.reason.words import content_word  # noqa: E402
+from test_lean_booth_run import decks  # noqa: E402, F401  (fixture)
+
+BACKBEAT = {("kick", 0), ("kick", 8), ("snare", 4), ("snare", 12)}
+ON = {"voice": np.full(64 * 8, 0), "chord": np.tile(np.eye(12, dtype=bool)[0], (256, 1)), "bass": np.zeros(256, int)}
+
+
+def _song(no="01", **k):
+    return {"no": no, "grid": "high", "bpm": 100.0, "metre": "4/4", "strong": BACKBEAT, "mode": {"kind": mode.MAJOR_MINOR}, "camelot": "8A",
+            "key_weak": False, "tuning": 0.0, "points": {"in": [1], "out": [49]}, "phrases": [(9.0, 1)], "notes": ON, "clean": True,
+            "language": "English", "ends": {"night": 12.5}, "starts": {"night": 17.0}, **k}
+
+
+def test_two_songs_that_fit_allow_all_four_kinds():
+    found = kinds.pair(_song(), _song("02"))
+    assert all(not k["no"] and not k["doubt"] for k in found.values())
+    assert found["blend"]["into"] == [1] and found["vocal_loop"]["place"] == [9.0, 1, 1] and found["word_change"]["places"] == [[12.5, 17.0]]
+
+
+@pytest.mark.parametrize("other, why, still", [
+    ({"grid": "low"}, "grid not sure", ("word_change",)), ({"bpm": 110.0}, "tempos too far apart", ("word_change",)),
+    ({"metre": "6/8 or triplets"}, "another metre", ("word_change",)),
+    ({"strong": {("kick", 3), ("kick", 6), ("snare", 11)}}, "rhythms do not belong together", ("vocal_loop", "word_change")),
+    ({"camelot": "5A"}, "keys rub", ("vocal_loop", "word_change")), ({"points": {"in": [], "out": [49]}}, "no phrase to come in on", ("word_change",))])
+def test_a_blend_is_refused_for_each_thing_that_forbids_it(other, why, still):
+    found = kinds.pair(_song(), _song("02", **other))
+    assert why in found["blend"]["no"] and why in found["scratched_change"]["no"]
+    assert {k for k, v in found.items() if not v["no"]} == set(still)
+    assert "only as a clean cut, which nothing here judges" in found["word_change"]["doubt"]
+
+
+def test_half_time_counts_and_a_semitone_may_bring_the_keys_together():
+    half = kinds.pair(_song(), _song("02", bpm=51.0))["blend"]
+    assert not half["no"] and "rhythms not compared" in half["doubt"]
+    assert kinds.pair(_song(), _song("02", camelot="1A"))["blend"]["key"] == 1
+
+
+@pytest.mark.parametrize("other, kind, why", [
+    ({"clean": False}, "scratched_change", "no clean sound to scratch"), ({"language": "Spanish"}, "word_change", "two languages"),
+    ({"language": None}, "word_change", "a language is not known"), ({"starts": {"day": 3.0}}, "word_change", "no word ends a line here and starts one there"),
+    ({"notes": {**ON, "chord": np.tile(np.eye(12, dtype=bool)[1], (256, 1)), "bass": np.ones(256, int)}}, "vocal_loop", "every phrase clashes with the intro")])
+def test_each_other_kind_has_its_own_refusal(other, kind, why):
+    found = kinds.pair(_song(), _song("02", **other))
+    assert why in found[kind]["no"] and not found["blend"]["no"]
+
+
+def test_what_is_not_known_is_a_doubt_and_no_yes():
+    found = kinds.pair(_song(tuning=None, metre=None, strong=set()), _song("02", key_weak=True))
+    assert not found["blend"]["no"] and set(found["blend"]["doubt"]) == {"metre not known", "tuning not sure", "rhythms not compared", "a key is a weak estimate"}
+    spoken = kinds.pair(_song(notes={**ON, "voice": np.full(512, -1)}), _song("02"))["vocal_loop"]
+    assert not spoken["no"] and "cannot be judged" in spoken["doubt"][0]
+
+
+def test_a_looped_phrase_has_air_around_it_and_fills_one_or_two_bars():
+    class Song:
+        bpm, beat0, rate = 120.0, 0, 100
+    lines = [{"start_s": a, "end_s": b} for a, b in ((0.0, 1.5), (1.55, 3.0), (4.0, 5.5), (6.0, 9.0), (10.0, 18.0))]
+    assert kinds._phrases(lines, Song) == [(3.0, 1), (4.0, 2)]
+
+
+def test_small_words_link_nothing():
+    assert content_word("Night,") == "night" and content_word("the") is None and content_word("esta", "Spanish") is None and content_word("oh") is None
+
+
+def test_the_crate_is_read_without_titles_or_words(decks, tmp_path, capsys):  # noqa: F811
+    assert kinds.main([str(decks), "--json", str(tmp_path / "out.json")]) == 0
+    found = json.loads((tmp_path / "out.json").read_text())
+    assert set(found["pairs"]) == {"01>02", "02>01"} and set(found["pairs"]["01>02"]) == set(kinds.KINDS)
+    assert "2 songs, 2 ordered pairs" in capsys.readouterr().out
+    none = kinds.crate(decks, {"02"})["pairs"]["01>02"]
+    assert all("grid not sure" in none[k]["no"] for k in ("blend", "scratched_change", "vocal_loop"))
+
+
+def test_a_score_is_read_against_every_rule_and_no_word_is_shown(decks, tmp_path, monkeypatch, capsys):  # noqa: F811
+    monkeypatch.setattr(tuning, "reading", lambda song: 35.0 if song.no == "02" else 0.0)
+    monkeypatch.setattr(placing, "_words", lambda song: [(1.25, "secret"), (3.0, "secret")])
+    score = {"bars": 8, "tempo": [[1, 120]], "plays": [{"id": "a", "song": "01", "from": 1, "at": 1, "bars": 4},
+             {"id": "b", "song": "02", "from": 1.25, "at": 5, "bars": 4, "tune_off": "x", "moves": {"drums": [[5, -60]]}}]}
+    sf.write(tmp_path / "mix.wav", np.zeros((8 * 2 * 8000, 2)), 8000)
+    (tmp_path / "score.json").write_text(json.dumps(score))
+    assert kinds.main([str(decks), "--score", str(tmp_path / "score.json"), "--mix", str(tmp_path / "mix.wav")]) == 0
+    said = capsys.readouterr().out
+    assert "- score: " in said and "no drums control" in said and "- pre-flight: " in said and "out of tune" in said
+    assert "- words on their beat: " in said and "first word at song bar 1.25 (beat 2), lands at mix bar 5.00 (beat 1)" in said and "secret" not in said
+
+
+def test_a_hair_before_the_bar_line_is_beat_one_not_beat_five():
+    assert [placing._beat(b) for b in (24.9999, 25.0, 25.25, 25.9)] == ["beat 1", "beat 1", "beat 2", "beat 4.6"]

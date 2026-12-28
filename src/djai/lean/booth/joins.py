@@ -5,7 +5,7 @@
 when the one before it is in order:
 
 0. for a passage that brings another song in, the pre-flight in writing (``preflight``): a change that is wrong there is not played;
-1. the booth's checks on these bars (``rehearse``);
+1. the booth's checks on these bars (``rehearse``), and whether the change is carried or goes thin (``carry``);
 2. he says himself that he is content;
 3. a scratched change is played once more without its scratches, and the checks must pass there too;
 4. his passage beside the reference's, where the reference has one of that kind (``beside``). That ear can only reject.
@@ -31,7 +31,7 @@ from pathlib import Path
 import numpy as np
 
 from .. import knowledge, reviewer
-from . import beside, crossfader, dj, engine, preflight, rehearse, run as booth_run, workshop
+from . import beside, carry, crossfader, dj, engine, placing, preflight, rehearse, run as booth_run, workshop
 
 TRIES = 8               # of one passage
 PASSAGES = 40           # in one mix
@@ -139,7 +139,10 @@ class _Work:
             return (f"what holds ends at bar {end}: the next passage starts there, or at bar {soonest} at the earliest, and ends after it, "
                     "so that no bar is left out")
         facts = preflight.changes(score, self.songs_dir, p.first, p.to)
-        if wrong := preflight.problems(turn["preflight"], facts, word_link=p.kind == "word_change"):
+        wrong = preflight.problems(turn["preflight"], facts, word_link=p.kind == "word_change")
+        if p.kind == "word_change":                            # the word is the point of it: off its own beat it is a mistake
+            wrong += placing.warnings(score, booth_run.load_songs(score, self.songs_dir))
+        if wrong:
             return preflight.text(facts, wrong)
         for (q, sound), until in zip(self.held, self.until):
             stop = min(until, p.first)
@@ -156,6 +159,9 @@ class _Work:
         got = self.play(score, self.songs_dir, p.first, p.to, self.out / "cache")
         if not got.fine:
             return False, got.text + "\n\nDOES NOT HOLD: the checks come first; your ears were not asked."
+        came = [f["at"] for f in preflight.changes(score, self.songs_dir, p.first, p.to)]
+        if left := carry.problems(score, got.audio, got.rate, p.first, p.to, came):
+            return False, "\n\n".join((got.text, *left, "DOES NOT HOLD: the change is not carried."))
         if turn["unknown"]:
             return False, "DOES NOT HOLD: the pool has no entry named " + ", ".join(turn["unknown"])
         if not turn["content"]:
