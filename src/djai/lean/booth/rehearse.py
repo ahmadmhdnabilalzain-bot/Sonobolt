@@ -390,12 +390,12 @@ def _findings(score: dict, songs: dict, decks: list[dict], audio: np.ndarray, fr
         mix[-len(ramp):] *= ramp[::-1]
     plan = {"bars": frames, "bpm": [60.0 * rate * BEATS / max(b - a, 1) for a, b in zip(frames, frames[1:])],
             "partial_channels": True, "joins": [], "first_bar": first,
-            "meant": [{**x, "from": max(x["from"] - shift, 1), "to": x["to"] - shift} for x in score.get("meant", [])
-                      if x["what"] == "juggle" and x["to"] > first and x["from"] < last],
+            "meant": [{**x, "from": x["from"] - shift, "to": x["to"] - shift} for x in score.get("meant", [])
+                      if x["what"] in ("juggle", "late_entry") and x["to"] > first and x["from"] < last],
             "stops": [[max(a - shift, 1), b - shift] for a, b in score.get("stops", []) if b > first and a < last],
             "decks": [{"id": d["play"]["id"], "kick_db": songs[d["play"]["song"]].kick_db_in(d["play"]),
                        "song": d["play"]["song"], "channel": d["play"]["id"],
-                       "from_bar": max(d["play"]["at"], first) - shift,
+                       "from_bar": max(d["play"]["at"], first) - shift, "landed": d["play"]["at"],
                        "to_bar": min(d["play"]["at"] + d["play"]["bars"], last) - shift,
                        "pattern": check_score.pattern(d["play"], songs[d["play"]["song"]]),
                        "snare_pattern": check_score.pattern(d["play"], songs[d["play"]["song"]], "snare"),
