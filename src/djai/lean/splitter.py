@@ -69,7 +69,9 @@ def local(source: Path, stems: Path, *, log: Callable = _quiet, progress: Callab
 
 
 def mega(source: Path, stems: Path, *, log: Callable = _quiet, progress: Callable = _quiet) -> None:
-    """Our own server's splitter (``splitter_service``): Mega53 alone; ``other`` is the song less the three."""
+    """Our own server's splitter (``splitter_service``, Mega53 alone). ``vocals`` and ``other`` (the melody) are its
+    parts. The engine reads drums and bass apart, so those two are the model's measuring heads: they are for reading
+    the grid and the kick, and the four files do NOT add up to the song."""
     folder = stems / "htdemucs" / "mega"
     if all((folder / f"{k}.wav").exists() for k in STEMS):
         return
@@ -79,9 +81,9 @@ def mega(source: Path, stems: Path, *, log: Callable = _quiet, progress: Callabl
     mix = load(source)                        # a bad file fails here; past it, a failure is ours
     try:
         log("Mega53 stem separation")
-        got = pipeline.split_span(model.Separator(recipe="four"), mix)
+        got = pipeline.split_span(model.Separator(), mix, measuring=True)
         folder.mkdir(parents=True, exist_ok=True)
-        for k, part in {"drums": "drums", "bass": "bass", "other": "melody", "vocals": "vocals"}.items():
+        for k, part in {"drums": "measuring/drums", "bass": "measuring/bass", "other": "melody", "vocals": "vocals"}.items():
             save_wav(folder / f".{k}.tmp.wav", got[part])
             os.replace(folder / f".{k}.tmp.wav", folder / f"{k}.wav")
     except ModelError:

@@ -23,11 +23,11 @@ _spec.loader.exec_module(B)
 
 
 def fake_loader(name, settings, heads):
-    """Each head a fixed share of its input, in the order asked for."""
-    share = {"drums": 0.3, "percussion": 0.2, "bass": 0.25, "vocal": 0.15}
+    """Every head a share of its input, in the order asked for."""
+    share = {"vocal": 0.15, "drums": 0.3, "piano": 0.4, "bass": 0.25}
 
     def run(chunks):
-        return np.stack([share.get(h, 0.1) * chunks for h in heads], 1).astype(np.float32)
+        return np.stack([share.get(h, 0.0) * chunks for h in heads], 1).astype(np.float32)
     run.batch, run.device = 2, "cpu"
     return run
 
@@ -39,13 +39,6 @@ def noise(seconds, level=0.1, seed=0):
 @pytest.fixture
 def sep():
     return M.Separator(loader=fake_loader)
-
-
-def test_louder_bin_never_adds_the_two_heads():
-    x = noise(1)
-    assert np.allclose(C.louder_bin(x, x), x, atol=1e-5)                        # both hear it: counted once
-    assert np.allclose(C.louder_bin(0 * x, x), x, atol=1e-5)                    # only percussion hears it: kept
-    assert np.allclose(C.louder_bin(x, 0 * x), x, atol=1e-5)
 
 
 def test_parts_add_up_to_the_song(sep):
@@ -97,7 +90,10 @@ def test_bench_refuses_a_changed_file(sep, tmp_path):
     assert B.bench(tmp_path, tmp_path / "o", None, 0.82, songs=(("intro", "i.json", 1),), sep=sep) == 1
 
 
-def test_the_four_part_recipe_is_still_there():
-    mix = noise(3)
-    got = P.split_span(M.Separator(loader=fake_loader, recipe="four"), mix)
-    assert set(got) == {"drums", "bass", "vocals", "melody"} and np.abs(sum(got.values()) - mix).max() < 1e-6
+def test_long_audio_is_split_in_pieces_that_still_add_up(sep, monkeypatch):
+    monkeypatch.setattr(P, "SEGMENT_S", 3.0)
+    mix = noise(10.2)
+    got = P.split_span(sep, mix, measuring=True)
+    assert all(v.shape == mix.shape for v in got.values())
+    assert np.abs(got["beat_bass"] + got["melody"] + got["vocals"] - mix).max() < 1e-5
+    assert np.abs(got["vocals"] - 0.15 * mix).max() < 1e-6 and np.abs(got["measuring/drums"] - 0.3 * mix).max() < 1e-6

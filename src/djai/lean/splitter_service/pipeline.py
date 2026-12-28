@@ -11,6 +11,8 @@ from .. import SAMPLE_RATE, ModelError
 from . import cleaning as C
 
 CONTEXT_S = 10.0          # extra audio split on each side of a window and cut off again (the model's chunk is 10 s)
+SEGMENT_S = 120.0         # longer audio is split in pieces: all heads of a whole long song would not fit in memory
+FADE_S = 1.0              # neighbouring pieces cross-fade; weights add to 1, so the parts still add up to the song
 
 
 def split_span(sep, mix: np.ndarray, window: tuple | None = None, measuring: bool = False) -> dict:
@@ -20,14 +22,36 @@ def split_span(sep, mix: np.ndarray, window: tuple | None = None, measuring: boo
     a, b = (0, n) if window is None else (round(window[0] * SAMPLE_RATE), min(n, round(window[1] * SAMPLE_RATE)))
     if not 0 <= a < b:
         raise ModelError("window is outside the song")
+    step, fade = round(SEGMENT_S * SAMPLE_RATE), round(FADE_S * SAMPLE_RATE)
+    if b - a <= step + fade:
+        return _piece(sep, mix, a, b, measuring)
+    got: dict = {}
+    for start in range(a, b, step):
+        lo, hi = max(a, start - (fade if start > a else 0)), min(b, start + step)
+        if b - hi < fade:                                  # the last piece takes a short tail with it
+            hi = b
+        piece = _piece(sep, mix, lo, hi, measuring)
+        ramp = np.linspace(0, 1, start - lo, dtype=np.float32)[:, None]
+        for k, v in piece.items():
+            out = got.setdefault(k, np.zeros((b - a, 2), np.float32))
+            at = lo - a
+            out[at:at + len(ramp)] *= 1 - ramp
+            v[:len(ramp)] *= ramp
+            out[at:at + len(v)] += v
+        if hi == b:
+            break
+    return got
+
+
+def _piece(sep, mix: np.ndarray, a: int, b: int, measuring: bool) -> dict:
     pad = round(CONTEXT_S * SAMPLE_RATE)
-    lo, hi = max(0, a - pad), min(n, b + pad)
+    lo, hi = max(0, a - pad), min(len(mix), b + pad)
     x = mix[lo:hi]
     heads = sep.heads(x)
     got = sep.recipe.split(x, heads, SAMPLE_RATE)
     if measuring:
         got |= {f"measuring/{h}": heads[h] for h in sep.recipe.measure}
-    return {k: v[a - lo:b - lo] for k, v in got.items()}
+    return {k: np.array(v[a - lo:b - lo], np.float32) for k, v in got.items()}
 
 
 def write_parts(stems: dict, out: Path, subtype: str = "PCM_24", ext: str = "wav") -> None:

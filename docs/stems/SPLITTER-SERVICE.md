@@ -1,9 +1,11 @@
 # The splitter service
 
 Three parts that add up to the song and never overlap, from Mega53 alone: **beat_bass** (kick, snare, hats,
-percussion, bass), **melody** and **vocals**. The recipe that makes them is one entry of `recipes.py`; the current one,
-`residual` (melody = the song less the rest), is provisional: drum hits can be heard in its melody (the owner, song 48). Code:
-`src/djai/lean/splitter_service/`; image: `deploy/splitter/Dockerfile`. Not yet run on a graphics card.
+percussion, bass), **melody** and **vocals**. The recipe (`mask3`, `cleaning.three_parts`): vocals are the model's vocal head; the rest is shared bin by bin between
+beat-and-bass and melody by a mask. The drums head is never subtracted: it is far too quiet, and doing so left half of
+every hit in the melody. Chosen by the coordinator on the worst 10 s of four songs; the owner is judging by ear. Known
+weak spot: on one song (36) some held notes move to the beat. Audio over two minutes is split in two-minute pieces that
+cross-fade. It reads 51 heads: host memory is about 85 MB per head for 4 minutes of one piece.
 
 ## Start
 
