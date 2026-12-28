@@ -9,8 +9,9 @@ When the DJ is not there, crashes, answers out of form or his cost cap is spent,
 Three things the DJ cannot wave through: a song heard for over two minutes, two voices over each other, and a clean version that is not proven clean. What only the critic says he can:
 its ear has never been shown to agree with the owner's.
 
-A clean version without proof plays every song without its singing (``instrumental``): no word is there to be wrong. A song that has no separated parts cannot be played so and is
-left out of a clean mix; with fewer than two songs left the order fails, and its money is released at once. This is the only way an order ends here without a mix.
+A clean version without proof is made from the songs' parts (``djai.lean.clean_song``): known words sing, a line with a marked or doubtful word plays without the voice, and a
+song whose words are not known plays without it throughout. A song without parts is separated once more; without them it is left out of a clean mix. With fewer than two songs left the
+order fails, and its money is released at once. This is the only way an order ends here without a mix.
 
 ``job["review"]["settled"]`` is the record: every round with its reasons, who decided (DJ or rule), what was played plainly, and what is still open in the mix that went out.
 
@@ -74,7 +75,7 @@ def reasons(result: dict, review: dict, version: str | None) -> list[Reason]:
     for r in (result.get("vocal_clash") or {}).get("failed") or []:
         pair = tuple(x for x in (r.get("from"), r.get("to")) if x in ids)
         out.append(Reason("two_voices", pair[1:] or pair, f"two voices over each other for {float(r.get('after_s') or 0):.1f} seconds where it comes in"))
-    if version == "clean" and result.get("clean_status") not in ("ok", "instrumental"):
+    if version == "clean" and result.get("clean_status") not in ("ok", "from_parts"):
         out.append(Reason("not_clean", (), "a clean version was ordered and is not proven clean"))
     if review.get("status") == "checked":
         for f in review.get("top_findings") or []:
@@ -131,7 +132,7 @@ def checker(result: dict, found: list[Reason], plain: set[str]) -> Callable[[dic
 
 def decide(result: dict, found: list[Reason], plain: set[str], round_no: int, ask: Ask | None, spent: Callable[[], float], cap_usd: float) -> Order:
     if all(r.code == "not_clean" for r in found):                             # nobody has to think about that one
-        return Order("rule", "not proven clean: every song plays without its singing", all_plain=True)
+        return Order("rule", "not proven clean: every song is made clean from its parts and plays plainly", all_plain=True)
     if ask is None or round_no >= ROUNDS or spent() >= cap_usd:
         return by_rule(found, plain, round_no)
     try:
@@ -160,7 +161,7 @@ class _Kept:
         self.folder = run.jd / "work" / "settle" / str(number)
         self.plain = {s["id"]: s.get("plain") for s in run.songs}
         self.status = {s["id"]: (s["status"], s.get("error")) for s in run.songs}
-        self.order, self.fade_all, self.instrumental = list(run.order), run.fade_all, run.instrumental
+        self.order, self.fade_all, self.clean_files = list(run.order), run.fade_all, run.clean_files
 
     def aside(self) -> None:
         shutil.rmtree(self.folder, ignore_errors=True)
@@ -178,7 +179,7 @@ class _Kept:
         for s in self.run.songs:
             s["status"], s["error"] = self.status[s["id"]]
             s.pop("plain", None) if self.plain[s["id"]] is None else s.update(plain=self.plain[s["id"]])
-        self.run.order, self.run.fade_all, self.run.instrumental = self.order, self.fade_all, self.instrumental
+        self.run.order, self.run.fade_all, self.run.clean_files = self.order, self.fade_all, self.clean_files
 
 
 def settle(run: JobRun, result: dict, review: dict, *, ask: Ask | None = None, spent: Callable[[], float] = lambda: 0.0,
@@ -222,7 +223,7 @@ def settle(run: JobRun, result: dict, review: dict, *, ask: Ask | None = None, s
                     run.play_plain(s, "the check of the finished mix")
             run.fade_all = run.fade_all or order.all_plain
             if unclean:
-                run.without_singing()
+                run.make_clean()
             fresh = run.describe(run.render())
             judged = run.judged(fresh)
         except Exception as exc:          # noqa: BLE001 - the mix that is there still stands; the type only

@@ -147,24 +147,41 @@ def test_no_time_left_sends_what_there_is(tmp_path, monkeypatch):
 
 
 # --------------------------------------------------------------------------- a clean order
-class Clean(Engine):
-    def __init__(self, *a, missing=(), **kw):
-        super().__init__(*a, **kw)
-        self.missing = missing
+KINDS = {"01": "as it is", "02": "in places without its voice", "03": "without its voice"}
 
-    def instrumental(self, song, track_dir, target):
+
+class Clean(Engine):
+    def __init__(self, *a, missing=(), no_parts=(), **kw):
+        super().__init__(*a, **kw)
+        self.missing, self.no_parts, self.tries = missing, no_parts, []
+
+    def separate(self, source, track_dir, duration_s, *, log, progress):
+        sid = Path(track_dir).name
+        self.tries.append(sid)
+        if sid in self.no_parts and self.tries.count(sid) <= 2:           # a step is tried twice, then the song is given up at first
+            raise RuntimeError("the splitter fell over")
+        return super().separate(source, track_dir, duration_s, log=log, progress=progress)
+
+    def clean_song(self, song, track_dir, target):
         if Path(track_dir).name in self.missing:
             raise ValueError("a separated part of this song is missing")
         Path(target).write_bytes(Path(song).read_bytes())
+        return KINDS[Path(track_dir).name]
 
 
-def test_a_clean_order_that_is_not_proven_clean_plays_without_singing_and_says_so(tmp_path, monkeypatch):
+def test_a_clean_order_that_is_not_proven_clean_is_made_from_the_parts_and_says_so(tmp_path, monkeypatch):
     public, job, _ = _send(tmp_path, eng := Clean(lambda *a: GOOD), monkeypatch, version="clean")
-    assert public["status"] == "done" and job["result"]["clean_status"] == "instrumental" and eng.asked[-1] == (["01", "02", "03"], True)
-    assert all(p.parent.name == "instrumental" for p in eng.paths[-1]) and "without their singing" in job["result"]["note"]
+    assert public["status"] == "done" and job["result"]["clean_status"] == "from_parts" and eng.asked[-1] == (["01", "02", "03"], True)
+    assert all(p.parent.name == "clean" for p in eng.paths[-1]) and [s["clean"] for s in job["songs"]] == list(KINDS.values())
+    assert "1 song(s) play some lines without the singing" in job["result"]["note"] and "1 song(s) play without their singing" in job["result"]["note"]
 
 
-def test_a_song_whose_singing_cannot_be_taken_out_is_not_in_a_clean_mix(tmp_path, monkeypatch):
+def test_a_song_without_parts_is_separated_once_more_for_a_clean_mix(tmp_path, monkeypatch):
+    public, job, _ = _send(tmp_path, eng := Clean(lambda *a: GOOD, no_parts=("02",)), monkeypatch, version="clean")
+    assert public["status"] == "done" and eng.tries.count("02") == 3 and sorted(p.stem for p in eng.paths[-1]) == ["01", "02", "03"]
+
+
+def test_a_song_whose_words_cannot_be_taken_out_is_not_in_a_clean_mix(tmp_path, monkeypatch):
     public, job, _ = _send(tmp_path, eng := Clean(lambda *a: GOOD, missing=("02",)), monkeypatch, version="clean")
     assert public["status"] == "done" and [p.stem for p in eng.paths[-1]] == ["01", "03"]
 
@@ -173,3 +190,21 @@ def test_a_song_whose_singing_cannot_be_taken_out_is_not_in_a_clean_mix(tmp_path
 def test_the_explicit_songs_are_never_sent_for_a_clean_order(tmp_path, monkeypatch, engine):
     public, job, _ = _send(tmp_path, engine(), monkeypatch, version="clean")
     assert public["status"] == "failed" and "clean version" in public["error"] and "Nothing is owed" in public["error"]
+
+
+@pytest.mark.parametrize("on", [True, False])
+def test_songs_that_cannot_be_separated_are_still_mixed_whole(tmp_path, monkeypatch, on):
+    eng = Clean(lambda *a: GOOD, no_parts=("01", "02", "03"))
+    eng.tries = _Never()
+    public, job, _ = _send(tmp_path, eng, monkeypatch, settle=on)
+    if on:
+        assert public["status"] == "done" and eng.asked == [(["01", "02", "03"], True)]
+    else:
+        assert public["status"] == "failed"
+
+
+class _Never(list):
+    """Every try of the splitter counts as an early one: it never gets better."""
+
+    def count(self, value):
+        return 0
