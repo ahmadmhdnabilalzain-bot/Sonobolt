@@ -13,7 +13,7 @@ from pathlib import Path
 
 from ..setplan import KEY_SURE_MARGIN, camelot_distance
 from . import sections as section_file
-from . import mode, notes, pairs, sheet, shelf, song as deck_song
+from . import heard, mode, notes, pairs, sheet, shelf, song as deck_song
 
 TEMPO_NEAR = 0.06        # within 6 % counts as the same tempo, directly or at half or double time
 BUSY_DRUMS = 6           # a bar counts as "with drums" from this sheet step
@@ -87,6 +87,7 @@ def rows(songs_dir: str | Path) -> list[dict]:
         except ValueError:
             noted, warnings = {}, [*warnings, f"{notes.NAME} cannot be read"]
         out.append({
+            "heard": {k: v for k, v in heard.heard(folder).items() if k in ("metre", "rhythm", "energy")},
             "notes": noted, "played": history.get(folder.name), "works_with": kept.get(folder.name) or [],
             "no": record["no"], "title": noted.get("title") or (found.get("song") or {}).get("title"), "bpm": record["bpm"], **key_of(record, measured, song.mode),
             "bars": record["bars"], "seconds": round(len(song.audio["mix"]) / song.rate, 1), "lufs": _level(folder),
@@ -121,7 +122,8 @@ def playing(score: dict, listed: list[dict]) -> tuple[dict, str | None, float] |
     row = next((r for r in listed if r["no"] == last["song"]), None)
     if row is None:
         return None
-    camelot = sheet.shifted(row["camelot"], int(last.get("key") or 0)) if row["camelot"] else None
+    move = float(last.get("key") or 0)          # a move that ends between two keys is no key to compare with
+    camelot = sheet.shifted(row["camelot"], round(move)) if row["camelot"] and abs(move - round(move)) <= 0.25 else None
     return row, camelot, float(score["tempo"][-1][1])
 
 
@@ -157,7 +159,8 @@ def text(listed: list[dict], now: tuple[dict, str | None, float] | None = None) 
             missing = "no point to come in" if side == "in" else "no point to go out"
             line.append(f"{head_} {', '.join(map(str, found))}" if found else f"{missing}: {r['points']['why'][side]}")
         noted, seen = r.get("notes") or {}, r.get("played")
-        line += [f"{k} {noted[k]}" for k in ("artist", "genre", "year", "energy", "rating") if k in noted]
+        line += heard.facts(noted, r.get("heard") or {})
+        line += [f"rating {noted['rating']}"] if "rating" in noted else []
         line += [f"labels {', '.join(noted['labels'])}"] if noted.get("labels") else []
         line += [f"note: {noted['comment']}"] if noted.get("comment") else []
         line += [f"in {seen['mixes']} mixes, last {seen['last']}"] if seen else []

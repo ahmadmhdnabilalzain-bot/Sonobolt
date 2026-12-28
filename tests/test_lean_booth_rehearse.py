@@ -424,3 +424,43 @@ def test_a_juggle_is_excused_on_its_own_bars_and_from_nothing_else(songs):
     assert "bar_phase" in failed({"what": "juggle", "from": 5, "to": 7, "why": "two bars of it"})
     r = rehearse.rehearse({**_score(), "meant": [{"what": "juggle", "why": "x"}]}, songs, 5, 9)
     assert "juggle needs both" in r["text"]
+
+
+def test_what_few_bars_cannot_judge_does_not_say_do_not_sign(songs):
+    r = rehearse.rehearse(_score(moves={"bass": [[5, -60]], "voice": [[5, -60]]}), songs, 5, 6)
+    open_ = [p for p in r["problems"] if not p["judged"]]
+    last = r["text"].splitlines()[-1]
+    assert open_ and all("could not be judged" in p["say"] or "not judged" in p["say"] for p in open_)
+    assert not [p for p in r["problems"] if p["judged"] and p["what"] != "kicks"], r["problems"]
+    only = rehearse._verdict(open_)
+    assert "do not sign" not in only and "not a pass" in only and "passed" not in only and last
+
+
+def test_every_bar_in_words_is_a_bar_of_the_whole_mix(songs):
+    score = _score(moves={"level": [[9, 0], [9, -20]]})
+    score["plays"][0]["moves"] = {"level": [[9, 0], [9, -20]]}
+    r = rehearse.rehearse(score, songs, 7, 11)
+    jump = next(f for f in r["findings"] if f["name"] == "level_jump")
+    assert not jump["passed"] and "from bar 8 to bar 9" in jump["why"] and jump["bar"] == 9, jump
+
+
+def test_a_click_is_named_with_the_play_that_makes_it(tmp_path):
+    for no in ("01", "02"):
+        _folder(tmp_path / no, no)
+    loud = np.load(tmp_path / "02" / "other.npy")
+    loud[:] = 0.3 * np.cos(2 * np.pi * 50 * np.arange(len(loud)) / RATE)[:, None]       # cut at its crest: a step
+    loud[:RATE] = 0.3
+    np.save(tmp_path / "02" / "other.npy", loud.astype(np.float32))
+    r = rehearse.rehearse(_score(fade_in_ms=1, moves={"drums": [[5, -60]], "bass": [[5, -60]], "voice": [[5, -60]]}),
+                          tmp_path, 4, 7)
+    click = next(f for f in r["findings"] if f["name"] == "click")
+    assert not click["passed"] and "of play b (song 02)" in click["why"], click
+
+
+def test_two_decks_taking_turns_inside_a_beat_are_not_two_basses_at_once(songs):
+    turns = lambda first: [[5 + k / 16, 0 if (k + first) % 2 else -60, "hold"] for k in range(64)]    # noqa: E731
+    score = _score(moves={"bass": turns(0)})
+    score["plays"][0]["moves"] = {"bass": turns(1)}
+    r = rehearse.rehearse(score, songs, 5, 7)
+    assert not any(row["two_basses"] for row in r["beats"]), r["text"]
+    assert all(row["two_basses"] for row in rehearse.rehearse(_score(), songs, 5, 7)["beats"])
