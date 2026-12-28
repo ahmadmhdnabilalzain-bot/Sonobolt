@@ -99,6 +99,9 @@ HALF_DRUMS = 0.02  # ... and the drums (hats look nearly the same either way) mu
 HALF_WINDOWS = 8  # 16-beat windows in a row, 4 beats apart
 JUMP_PART = (0.35, 0.65)  # a jump of this share of a beat is a half-beat one
 JUMP_REACH, JUMP_TRIES, JUMPS_MOST = 40, 3, 1  # beats searched each side of it; bar lines tried; jumps repaired
+TWO_WIN, TWO_STEP, TWO_LIMIT, TWO_NEED = 32, 16, 0.02, 4  # two_part_edits: window, step, both scores over, in a row
+PLACE_GAP = 1.0           # beats: a silence this long near the change holds the cut
+PLACE_NEAR = 8            # beats each side of the change point looked at for it (two bars)
 JUMP_DOWNS = 4            # tracked downbeats that must agree on each side
 SLIDE_MAX = 0.03  # beats of lag taken up per beat at most: a faster change would be heard as a lurch
 JUMP_MAX = 0.35  # beats: a sudden offset up to here is followed; nearer half a beat it could be the other hats
@@ -597,6 +600,131 @@ def slide(u: np.ndarray, strength: np.ndarray, n_beats: int, kick: tuple | None 
     return np.interp(np.arange(n_beats), centres[seen], lag)  # across a break the change is spread over it
 
 
+def place_jump(parts: tuple, rate: int, start: float, beat: float, near: float, reach: int,
+               downs: np.ndarray | None = None) -> float:
+    """Where the cut for a half-beat jump found near ``near`` (beat) goes, in beats: the half beat ``[at - 0.5, at]`` is
+    what ``apply_edits`` takes out or plays again.
+
+    The change point is where the tracked downbeats stop being whole beats apart, when they show it (two on each side
+    agreeing, half a beat between the sides). Else: beat by beat, each part's attacks against its own template of the bars well before (in place
+    against half a beat over), and the beat that best splits the two, both parts together. Then the longest silence of
+    both parts within ``PLACE_NEAR`` beats of it: if it is at least ``PLACE_GAP`` beats the cut goes in its middle, so
+    nothing that sounds is squeezed; else on the bar line at the change point. Limits: a fill that already leans half a
+    beat over moves the change point; a silence that is not the break (a stop just before it) would be taken."""
+    lo, hi = max(int(near) - reach, 0), int(near) + reach
+    value = np.zeros(hi - lo)
+    every = []
+    for x in parts:
+        times, strength = attacks(x, rate)
+        u = (times - start) / beat
+        if not len(u):
+            continue
+        every.append(u[strength >= 0.25 * np.median(strength)])
+        ref = (u >= near - reach - 64) & (u < near - reach)
+        if ref.sum() < 32:
+            ref = u < max(near - 16, 32)
+        template = _fold(u[ref], strength[ref])
+        template = template - template.mean()
+        template /= np.linalg.norm(template) + 1e-12
+        over = np.roll(template, len(template) // 2) - template  # positive: that phase says half a beat over
+        at_phase = over[np.floor((u % 1.0) * len(over)).astype(int) % len(over)]
+        for b in range(lo, hi):
+            sel = (u >= b - 0.25) & (u < b + 0.75)
+            if sel.any():
+                value[b - lo] += float((at_phase[sel] * strength[sel]).sum() / strength[sel].sum())
+    cum = np.concatenate(([0.0], np.cumsum(value)))
+    split = lo + int(np.argmax(cum[-1] - 2 * cum))  # most "in place" before it and "half over" after it
+    tracked = _downbeat_break(downs, lo, hi, near)
+    if tracked is not None:
+        split = tracked
+    heard = np.sort(np.concatenate(every)) if every else np.zeros(0)
+    heard = heard[(heard >= split - PLACE_NEAR - 4) & (heard <= split + PLACE_NEAR + 4)]
+    if len(heard) > 1:
+        silences = np.diff(heard)
+        mids = (heard[1:] + heard[:-1]) / 2
+        silences = np.where(np.abs(mids - split) <= PLACE_NEAR, silences, 0.0)
+        i = int(np.argmax(silences))
+        if silences[i] >= PLACE_GAP:
+            return float(mids[i] + 0.25)
+    return float(BEATS * round(split / BEATS)) if tracked is None else float(round(split))
+
+
+def _downbeat_break(downs: np.ndarray | None, lo: float, hi: float, near: float) -> float | None:
+    """The middle of the step, nearest ``near`` inside [lo, hi], where the downbeats before and after lie half a beat
+    apart (two on each side, each pair agreeing). None where the tracker shows no such place."""
+    if downs is None:
+        return None
+    d = np.sort(np.asarray(downs, float))
+
+    def apart(a: float, b: float) -> float:  # how far b is from whole beats after a, 0 to 0.5
+        return abs((b - a + 0.5) % 1.0 - 0.5)
+
+    found = [
+        (d[i] + d[i + 1]) / 2
+        for i in range(1, len(d) - 2)
+        if apart(d[i], d[i + 1]) > 0.3 and apart(d[i - 1], d[i]) < 0.2 and apart(d[i + 1], d[i + 2]) < 0.2
+        and lo <= (d[i] + d[i + 1]) / 2 <= hi
+    ]
+    return float(min(found, key=lambda c: abs(c - near))) if found else None
+
+
+def two_part_edits(done: dict[str, np.ndarray], rate: int, start: float, beat: float, downs: np.ndarray) -> list:
+    """A second rule beside ``half_beat_edits``, which asks one part to be very sure: here TWO parts must each lean half
+    a beat over only a little, but for ``TWO_NEED`` windows in a row. The parts are the beat and bass file and the rest
+    of the instrumental where the three-file cuts are there, else the drums and bass + other. Template: the first three
+    quarters of the song, so it sees a jump only when most of the song lies before it (on synthetic songs it missed one
+    early, and one with 64 beats after it). Its edit is kept only if the file check then hears no jump it did not hear
+    before. Limits were set on the owner's 30 songs; no false alarm on 88 open and synthetic songs."""
+    if "beat_bass" in done and "instrumental" in done:
+        parts = (done["beat_bass"], done["instrumental"] - done["beat_bass"])
+    else:
+        parts = (done["drums"], done["bass"] + done["other"])
+    scores = []
+    for x in parts:
+        times, strength = attacks(x, rate)
+        u = (times - start) / beat
+        if len(u) < 64:
+            return []
+        first = u < 0.75 * u[-1]
+        template = _fold(u[first], strength[first])
+        template = template - template.mean()
+        template /= np.linalg.norm(template) + 1e-12
+        lean = []
+        for a in range(0, int(u[-1]) - TWO_WIN // 2, TWO_STEP):
+            sel = (u >= a) & (u < a + TWO_WIN)
+            h = _fold(u[sel], strength[sel])
+            h = h - h.mean()
+            h /= np.linalg.norm(h) + 1e-12
+            gain = float(np.roll(template, len(template) // 2) @ h - template @ h)
+            lean.append(gain if sel.sum() >= TWO_WIN // 2 else 0.0)
+        scores.append(np.asarray(lean))
+    n = min(len(s) for s in scores)
+    on = (scores[0][:n] > TWO_LIMIT) & (scores[1][:n] > TWO_LIMIT)
+    i = next((i for i in range(n - TWO_NEED + 1) if on[i : i + TWO_NEED].all()), None)
+    if i is None:
+        return []
+    j = i
+    while j < n and on[j]:
+        j += 1
+    at = i * TWO_STEP
+    downs = np.asarray(downs, float)
+    before, after = downs[downs < at], downs[downs >= at]
+    delta = -0.5
+    if len(before) and len(after):
+        phase = float(np.angle(np.exp(2j * np.pi * before / BEATS).sum()) / (2 * np.pi) * BEATS)
+        delta = min((0.5, -0.5), key=lambda d: np.abs((after + d - phase + BEATS / 2) % BEATS - BEATS / 2).mean())
+    edits = [(place_jump(parts, rate, start, beat, at + TWO_WIN // 2, TWO_WIN, downs), delta)]
+    if j < n - 1:  # the song comes back
+        edits.append((place_jump(parts, rate, start, beat, j * TWO_STEP + TWO_WIN // 2, TWO_WIN, downs), -delta))
+
+    def jumps(x: np.ndarray) -> int:
+        r = file_check.timing(resample_poly(x.astype(np.float64).mean(axis=1), 1, rate // file_check.ASR), 60 / beat)
+        return int(bool(r.get("jump")))
+
+    made = apply_edits(done["mix"], edits, start * rate, beat * rate, rate)
+    return edits if jumps(made) <= jumps(done["mix"]) else []
+
+
 def half_beat_edits(done: dict[str, np.ndarray], rate: int, start: float, beat: float, downs: np.ndarray) -> list:
     """Passages that sit half a beat off the rest of the song (an odd-length break), as beat edits of -0.5 or +0.5.
     Hats alone look the same half a beat over, so bass + other must clearly say so and the drums not object, for
@@ -704,7 +832,11 @@ def jump_edits(mix: np.ndarray, rate: int, target: float, start: float, beat: fl
                     score = int(on_the_one(at[at < c - 0.75]).sum()) + int(on_the_one(at[at >= c - 0.75] + delta).sum())
                     fits.append((-score, c, delta))
         made = None
-        for _, c, delta in sorted(fits)[:JUMP_TRIES]:
+        best = sorted(fits)[:JUMP_TRIES]
+        if best:  # the downbeats give the side and the neighbourhood; the attacks give the place
+            placed = place_jump((x,), rate, start, beat, best[0][1], JUMP_REACH, at)
+            best = [(0, placed, best[0][2]), *best]
+        for _, c, delta in best:
             trial = apply_edits(x, [(c, delta)], start * rate, beat * rate, rate)
             if heard(trial) is None:
                 made = (c, delta, trial)
@@ -1746,6 +1878,8 @@ def remake(
     done, render_info = render(arrays, out_t, beat_t, rate, straight and not drift_info["applied"], tuple(extra or ()))
     src_down = np.interp(downbeats, beat_t, out_t) if len(downbeats) else np.zeros(0)
     halves = half_beat_edits(done, rate, float(out_t[0]), out_beat, (src_down - out_t[0]) / out_beat)
+    if not halves:
+        halves = two_part_edits(done, rate, float(out_t[0]), out_beat, (src_down - out_t[0]) / out_beat)
     if halves:
         done = {n: apply_edits(x, halves, out_t[0] * rate, out_beat * rate, rate) for n, x in done.items()}
     # second evidence, from the mix alone: what the separated parts did not show must not stay in the file

@@ -706,7 +706,7 @@ Includes track analysis.
 - [x] DJAI-639 No length limit on scratches anywhere (pool, checks, DJ text); how they sound is what counts, with the 16-songs mix as the example. Done 28 Dec: PR #496 and the booth.
 - [~] DJAI-640 A 30-second sample of 3 songs by the DJ alone, in the style of the 16-songs mix. First sample rejected (DJAI-643); stays open, no tests now (DJAI-647).
 - [~] DJAI-641 The DJ's ears stay on: he hears the songs and every try of his own mixes. Built; off since DJAI-647.
-- [x] DJAI-642 The two songs of our splitter are accepted by ear; the DJ's crate is rebuilt from the 30 new splits. Done 28 Dec: 30 songs rebuilt, 22 with a confirmed grid, 8 held back.
+- [x] DJAI-642 The two songs of our splitter are accepted by ear; the DJ's crate is rebuilt from the 30 new splits. Done 28 Dec: 30 songs rebuilt, 23 with a confirmed grid, 7 held back.
 - [~] DJAI-643 First sample rejected. The next one is compared by the DJ side by side with the 16-songs mix and is sent only once signed. Comparison tool on main; the listener may reject, never approve. Next sample waits for DJAI-647.
 - [~] DJAI-644 Songs are tuned to each other before they sound together; the DJ sees the tuning and a check refuses a mismatch; the failed change is redone. Built 28 Dec: one tuning for the whole mix, check and pre-flight. The change is not redone: no tests now.
 - [~] DJAI-645 Word play only within one language: in the knowledge, the word finder and the checks. In the knowledge and the pre-flight; word finder open; language of each song to note.
