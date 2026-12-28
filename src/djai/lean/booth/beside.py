@@ -12,8 +12,9 @@ are shown, never made a limit: a mix that only matches numbers is what failed be
     python -m djai.lean.booth.beside KIND MIX FROM_S TO_S REFERENCE_FOLDER      (sends audio to the listening model: two paid requests
                                                                                  for each reference passage of the kind)
 
-Limits: this ear is weak evidence. On 7 pairs the owner had judged it was right in both orders on 3 (docs/research/AI-EAR.md), and on
-test pieces it took a cut for one song. So "holds" means that this ear did not prefer the reference, not that the owner will.
+THE EAR CAN ONLY REJECT. On a sample the owner had refused it was right on one passage of three: the change he called off in all aspects
+came out as "cannot tell", and the opening as better than the reference (28 December 2026, docs/research/AI-EAR.md). So "yours is worse"
+in both orders sends a passage back, and nothing it says is ever a yes: that is the owner's.
 """
 from __future__ import annotations
 
@@ -29,9 +30,13 @@ Ask = reviewer.Ask
 KINDS = {"opening": "the opening of a DJ mix: a scratch, then the beat comes in",
          "word_change": "a change from one song to the next that hangs on a word",
          "change": "a change from one song to the next",
+         "blend": "a change from one song to the next by blending them",
+         "scratched_change": "a change from one song to the next with a scratch",
+         "vocal_loop": "a change where a looped voice of one song runs over the start of the next",
          "beat_drop": "a place where the beat is taken away and comes back",
          "ending": "the end of a DJ mix"}
-WORSE = {"yours": "YOURS IS WORSE", "reference": "THE REFERENCE IS WORSE", "same": "THE SAME QUALITY", "not sure": "YOUR EARS CANNOT TELL"}
+WORSE = {"yours": "YOURS IS WORSE", "reference": "THE REFERENCE IS WORSE", "same": "NO DIFFERENCE HEARD", "not sure": "YOUR EARS CANNOT TELL"}
+NO_YES = "This ear can only reject. That it did not is no sign of quality: it has let through what the owner refused."
 STEP_S = 0.5            # the course is read in steps this long
 LOW_HZ = 150.0
 QUESTION = """You are a demanding club DJ. One clip holds two recordings with {gap:g} s of silence between them. Each is {what}. They are \
@@ -121,15 +126,17 @@ def compare(kind: str, mine: np.ndarray, reference: np.ndarray, rate: int, ask: 
     return {**out, "text": text(kind, out) + "\n" + figures(a, b, rate)}
 
 
-def holds(result: dict) -> bool:
-    """Whether his passage stands beside the reference: the ear found it no worse, in both orders. "Not sure" does not hold."""
-    return result["worse"] in ("same", "reference")
+def rejected(result: dict) -> bool:
+    """Whether the ear found his the worse one in both orders. The only answer of it that counts."""
+    return result["worse"] == "yours"
 
 
 def text(kind: str, result: dict) -> str:
     lines = [f"BESIDE THE REFERENCE ({kind}; asked in both orders, without saying which is whose): {WORSE[result['worse']]}"]
     if result["worse"] == "not sure":
-        lines.append(f"one order: {result['said'][0]} worse; the other order: {result['said'][1]} worse. That is no judgement; it does not hold yet")
+        lines.append(f"one order: {result['said'][0]} worse; the other order: {result['said'][1]} worse. That is no judgement")
+    if not rejected(result):
+        lines.append(NO_YES)
     lines += [f"- why, at {w['at_s']} s: {w['what']}" for w in result["why"]]
     lines += [f"heard in {whose} ({k}): {h[whose]}" for whose in ("yours", "reference") for k, h in enumerate(result["heard"], 1)]
     return "\n".join(lines)
@@ -185,7 +192,7 @@ def main(argv: list[str] | None = None) -> int:
     mine = np.asarray(audio_io.to_mono(audio), np.float32)[int(a.from_s * rate):int(a.to_s * rate)]
     results = [compare(a.kind, mine, passage, rate) for passage in known[a.kind]]
     print("\n\n".join(r["text"] for r in results))
-    return 0 if all(map(holds, results)) else 2
+    return 2 if any(map(rejected, results)) else 0
 
 
 if __name__ == "__main__":
