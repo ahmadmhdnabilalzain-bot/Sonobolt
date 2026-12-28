@@ -63,6 +63,12 @@ the others. Share of time named right, song left out: with borders also left out
 59.5 -> 63.7 %, verse and chorus there 80 -> 88 %); with borders from a finder that had seen the song, 64.2 -> 63.4 %.
 The signal was chosen looking at these 16 songs, and the two border sets disagree on the total: the unseen set decides.
 
+## Warning: line times off against the voice, 28 Dec 2026
+
+`structure/offset.py`; a warning, never a shift. Limits chosen on the owner's 16 songs with our splitter's voice (none
+warns; 56 of 64 runs with the starts moved by 1 to 1.5 s do). Score only (DJAI-240), JamendoLyrics, lines known to be
+right: false warnings 0 of 66 songs; with the starts moved by 1.2 s either way, warned 119 of 132.
+
 ## Memory of the reader, 28 Dec 2026
 
 Peak resident memory on an already split song, CPU: **6.5 GB before, 4.0 GB now** (songs of 284 and about 200 s: 6.46

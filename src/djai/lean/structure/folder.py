@@ -29,7 +29,7 @@ import numpy as np
 
 from .. import lyrics_agent, lyrics_ref
 from ..lyrics_agent import Finding
-from . import dj_names, find, naming
+from . import dj_names, find, naming, offset
 from .acoustic import RATE, silence_gate
 from .borders import Borders, Music, finder, from_music
 from .parts import Grid, Line, Part, certainty, on_borders, phrase_phase, rename, sections
@@ -241,6 +241,9 @@ def analyse(voice: np.ndarray, grid: Grid, bar_levels_db: Sequence[Sequence[floa
                  "words": _words(s, text.lines[s.line])} for s in sung]
         lines = [Line(" ".join(tokenize(r["text"])), s.start_s, s.end_s, s.certainty, text.stanzas[s.line])
                  for r, s in zip(rows, sung)]
+        moved = offset.moved_by(voice, RATE, [r["start_s"] for r in rows if r["certainty"] != "unsure"])
+        if moved is not None:
+            warnings.append(f"the line times seem to be off by {moved:+.1f} s against the voice: check them")
         if transcribe:
             more, more_rows = untexted(words_once(voice), sung)
             merged = sorted(zip([*lines, *more], [*rows, *more_rows]), key=lambda x: x[0].start_s)
