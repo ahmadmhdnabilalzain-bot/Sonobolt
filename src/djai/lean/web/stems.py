@@ -10,7 +10,6 @@ MVSEP stays off for customers (DJAI-110, 114, Terms 9.5): naming it does nothing
 """
 from __future__ import annotations
 
-import os
 from pathlib import Path
 from typing import Callable
 
