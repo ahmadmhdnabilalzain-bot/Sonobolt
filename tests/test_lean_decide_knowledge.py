@@ -10,7 +10,9 @@ import pytest
 pytest.importorskip("librosa")
 pytest.importorskip("soundfile")
 
-from djai.lean import cli, decide, ear_audit, groove_build, knowledge  # noqa: E402
+import intro_fakes  # noqa: E402
+
+from djai.lean import cli, decide, ear_audit, groove_build, intro_ear, knowledge, listen_api  # noqa: E402
 
 
 @dataclass(frozen=True)
@@ -168,71 +170,65 @@ def test_every_action_offered_is_one_the_engine_plans():
                                          "clear_kick", "thin_melody_more", "thin_melody_less", "level_up", "level_down"]
 
 
-class _Reply:
-    def __init__(self, code, content=None):
-        self.status_code, self.headers, self.content = code, {}, content
-
-    def json(self):
-        return {"choices": [{"message": {"content": json.dumps(self.content)}}],
-                "usage": {"prompt_tokens": 10, "total_tokens": 20}}
-
-
-def _edit():
+def _edit(level=0.0):
     import types
 
     import numpy as np
-    return types.SimpleNamespace(audio=np.zeros((8000 * 30, 2), np.float32), rate=8000, beat0=0, bpm=120.0, intro_bars=8)
+    audio = np.full((8000 * 40, 2), level / 100, np.float32)
+    return types.SimpleNamespace(audio=audio, rate=8000, beat0=0, entry=8000 * 16, bpm=120.0, intro_bars=8)
 
 
-def test_the_requests_are_words_alone_or_two_clips_and_the_switch_holds(monkeypatch):
-    sent, waits = [], []
-
-    def post(url, json=None, **kw):
-        sent.append(json["messages"][0]["content"])
-        waits.append(kw["timeout"])
-        return _Reply(200, {"ranking": []} if len(sent) == 1 else {"recording_1": "a", "recording_2": "b", "better": "same"})
-
-    monkeypatch.setenv(ear_audit.SWITCH_ENV, "1")
-    monkeypatch.setenv(ear_audit.KEY_ENV, "not-a-key")
-    monkeypatch.setattr(ear_audit.requests, "post", post)
-    assert groove_build.rank_actions("words")[1]["calls"] == 1
-    assert groove_build.compare_edits({"edit": _edit()}, {"edit": _edit()}).better == "same"
-    assert [[part["type"] for part in content] for content in sent] == [["text"], ["text", "input_audio", "input_audio"]]
-    assert waits == [groove_build.WORDS_TIMEOUT_S, ear_audit.TIMEOUT_S]           # words over many entries are slow
-    monkeypatch.setenv(ear_audit.SWITCH_ENV, "0")
-    with pytest.raises(decide.NotHeard, match="switched off"):
-        groove_build.rank_actions("words")
-    assert len(sent) == 2
+def test_words_go_to_the_dj_and_two_clips_go_in_one_file_and_the_switch_holds(monkeypatch, tmp_path):
+    asked = []
+    listener = intro_fakes.install(monkeypatch, words=lambda q: asked.append(q) or {"ranking": []})
+    with intro_ear.opened(intro_ear.Door(tmp_path, "k", "01", **intro_fakes.CAPS)):
+        assert groove_build.rank_actions('JSON only: {"ranking": []}')[1]["calls"] == 0
+        assert groove_build.compare_edits({"edit": _edit()}, {"edit": _edit()}).better == "same"
+        assert len(asked) == 1 and len(listener.calls) == 1
+        seconds, prompt = listener.calls[0]
+        assert seconds == pytest.approx(2 * 32 + intro_ear.GAP_S, rel=0.01)
+        assert "one file" in prompt and "1.5 s of silence" in prompt
+        monkeypatch.setenv(ear_audit.SWITCH_ENV, "0")
+        with pytest.raises(decide.NotHeard, match="switched off"):
+            groove_build.hear_edit({"edit": _edit()})
+    assert len(listener.calls) == 1
 
 
 @pytest.mark.parametrize("retried", [False, True])
-def test_no_more_requests_than_the_cap_even_when_the_first_listen_is_retried(monkeypatch, retried):
-    posts, failed = [], []
+def test_no_more_requests_than_the_cap_even_when_the_first_listen_is_retried(monkeypatch, tmp_path, retried):
+    failed = []
     heard = {"bars": ["1"], "problems": [{"bar": 1, "what": "cut", "severity": 5, "kind": "cut_phrase"}], "play_it": False}
 
-    def post(url, json=None, **kw):
-        posts.append(1)
-        parts = json["messages"][0]["content"]
-        if retried and len(parts) == 2 and not failed:            # the first listen fails once
+    def reply(prompt):
+        if "Two recordings follow" in prompt:
+            return {"recording_1": "a", "recording_2": "b", "better": "same"}
+        if retried and not failed:                             # the first listen fails once
             failed.append(1)
-            return _Reply(500)
-        if len(parts) == 2:
-            return _Reply(200, heard)
-        if len(parts) == 1:
-            if '{"ids"' in parts[0]["text"]:
-                return _Reply(200, {"ids": ["intros.keep-the-music"]})
-            return _Reply(200, {"listen_for": ["a beat?"]} if '"listen_for"' in parts[0]["text"] else _ranking("add_beat"))
-        return _Reply(200, {"recording_1": "a", "recording_2": "b", "better": "same"})
+            raise listen_api.ListenerFailed("HTTP 500", 1)
+        return heard
 
-    monkeypatch.setenv(ear_audit.SWITCH_ENV, "1")
-    monkeypatch.setenv(ear_audit.KEY_ENV, "not-a-key")
-    monkeypatch.setattr(ear_audit.requests, "post", post)
-    monkeypatch.setattr(ear_audit.time, "sleep", lambda s: None)
+    def words(question):
+        if '{"ids"' in question:
+            return {"ids": ["intros.keep-the-music"]}
+        if '"listen_for"' in question:
+            return {"needs": "a beat", "listen_for": ["a beat?"], "risks": [], "entries": []}
+        return _ranking("add_beat")
+
+    listener = intro_fakes.install(monkeypatch, intro_fakes.Listener(reply), words=words)
+    asked = []
     first = {**_version("a"), "edit": _edit()}
-    _, record = decide.decide(first, groove_build.hear_edit, lambda a, v: {**first, "label": a},
-                              offered=lambda v: CAN, rank=groove_build.rank_actions, compare=groove_build.compare_edits)
-    assert record["outcome"] == "undecided" and len(posts) <= decide.MAX_REFUSED == 9 and decide.MAX_REQUESTS == 7
-    assert sum("sides" in s for s in record["steps"]) == 2
+    with intro_ear.opened(intro_ear.Door(tmp_path, "k", "01", **intro_fakes.CAPS)):
+        def rank(question):
+            asked.append(question)
+            return groove_build.rank_actions(question)
+
+        def make(action, version):
+            return {**first, "label": action, "edit": _edit(len(asked) + len(listener.calls))}
+
+        _, record = decide.decide(first, groove_build.hear_edit, make, offered=lambda v: CAN, rank=rank,
+                                  compare=groove_build.compare_edits)
+    assert record["outcome"] == "undecided" and len(listener.calls) + len(asked) <= decide.MAX_REFUSED == 9
+    assert decide.MAX_REQUESTS == 7 and sum("sides" in s for s in record["steps"]) == 2
 
 
 @pytest.mark.parametrize("status, reason, unmet, deliver", [
@@ -251,15 +247,17 @@ def test_a_refused_build_is_held_and_says_nothing_of_it_without_the_flag(tmp_pat
     assert "deliver" not in groove_build.build_song(song, tmp_path, tmp_path / "out")
 
 
-@pytest.mark.parametrize("extra, passed", [([], {}), (["--decide"], {"decide": True}), (["--owner-heard"], {"owner_heard": True}),
-                                           (["--decide", "--owner-heard"], {"decide": True, "owner_heard": True})])
-def test_intros_passes_the_switch_on_only_when_asked(tmp_path, monkeypatch, extra, passed):
+@pytest.mark.parametrize("extra, passed", [
+    ([], {}), (["--decide"], {"decide": True}), (["--owner-heard"], {"owner_heard": True}),
+    (["--decide", "--owner-heard", "--song-cap-usd", "1", "--run-cap-usd", "9"],
+     {"decide": True, "owner_heard": True, "song_cap_usd": 1.0, "run_cap_usd": 9.0})])
+def test_intros_listen_passes_the_switches_and_caps_on_only_when_asked(tmp_path, monkeypatch, extra, passed):
     seen = []
     monkeypatch.setattr(cli, "DECIDE", False)
-    monkeypatch.setattr(groove_build, "build_song",
-                        lambda s, stems, out, number=None, **kw: seen.append(kw) or {"song": s.name, "status": "refused",
-                                                                                     "reason": "stub"})
-    cli.main(["intros", "build", "one.mp3", "--stems", str(tmp_path), "--out", str(tmp_path), "--engine", "groove", *extra])
+    monkeypatch.setattr(groove_build, "build_song", lambda *a, **kw: pytest.fail("built again"))
+    monkeypatch.setattr(groove_build, "hear_song",
+                        lambda s, out, **kw: seen.append(kw) or {"song": s.name, "status": "refused", "reason": "stub"})
+    cli.main(["intros", "listen", "one.mp3", "--out", str(tmp_path), "--engine", "groove", *extra])
     assert seen == [passed]
 
 
@@ -367,29 +365,21 @@ def test_a_level_step_is_judged_by_the_checks_and_never_by_ear(after, taken):
     assert record["outcome"] == ("replaced" if taken else "kept")
 
 
-def test_the_two_clips_are_sent_equally_loud(monkeypatch):
-    import base64
-    import io
-
+def test_the_two_clips_are_sent_equally_loud(monkeypatch, tmp_path):
     import numpy as np
-    import soundfile as sf
 
-    sent = []
-
-    def post(url, json=None, **kw):
-        sent.extend(part["input_audio"]["data"] for part in json["messages"][0]["content"][1:])
-        return _Reply(200, {"recording_1": "a", "recording_2": "b", "better": "same"})
+    listener = intro_fakes.install(monkeypatch)
 
     def edit(level):
         made = _edit()
         made.audio = np.tile((level * np.sin(np.arange(len(made.audio)) * 0.7)).astype(np.float32)[:, None], 2)
         return {"edit": made}
 
-    monkeypatch.setenv(ear_audit.SWITCH_ENV, "1")
-    monkeypatch.setenv(ear_audit.KEY_ENV, "not-a-key")
-    monkeypatch.setattr(ear_audit.requests, "post", post)
-    groove_build.compare_edits(edit(0.1), edit(0.4))
-    levels = [float(np.sqrt(np.mean(sf.read(io.BytesIO(base64.b64decode(c)))[0] ** 2))) for c in sent]
+    with intro_ear.opened(intro_ear.Door(tmp_path, "k", "01", **intro_fakes.CAPS)):
+        groove_build.compare_edits(edit(0.1), edit(0.4))
+    mono, rate = listener.audio[0]
+    n = (len(mono) - int(intro_ear.GAP_S * rate)) // 2
+    levels = [float(np.sqrt(np.mean(c[rate:-rate] ** 2))) for c in (mono[:n], mono[-n:])]
     assert levels[0] == pytest.approx(levels[1], rel=0.02) and levels[0] == pytest.approx(0.1 / 2 ** 0.5, rel=0.02)
 
 
@@ -399,15 +389,15 @@ def test_the_pool_is_read_and_planned_from_before_the_first_listen_even_of_an_ac
             "entries": [known, "intro.made-up"]}
     _, record, asked = _run(plan=plan, plays=True)
     assert record["outcome"] == "kept" and record["knowledge"]["opened"] == [known] and record["knowledge"]["offered"] > 100
-    assert asked["points"] == [["is there a pulse?", "x" * 200]] and record["plan"]["entries"] == [known]
+    assert asked["points"] == [None] and record["plan"]["listen_for"] == ["is there a pulse?", "x" * 200]     # never heard
+    assert record["plan"]["entries"] == [known]
     assert len(asked["surveys"]) == len(asked["plans"]) == 1 and not asked["questions"]
     assert "Heard" not in asked["surveys"][0]
 
 
-def test_the_listening_points_are_questions_and_would_play_stays_an_equal_answer():
-    plain, pointed = decide.question(100, 8), decide.question(100, 8, ["is there a pulse?"])
-    assert pointed.startswith(plain) and "- is there a pulse?" in pointed and "not a fault" in pointed
-    assert '"play_it": true is as good an answer' in pointed
+def test_the_first_question_takes_no_listening_point():
+    with pytest.raises(TypeError):
+        decide.question(100, 8, ["is there a pulse?"])
 
 
 @pytest.mark.parametrize("sides, plays, chosen", [(("2", "1"), True, "b"), (("same", "1"), True, "a"),

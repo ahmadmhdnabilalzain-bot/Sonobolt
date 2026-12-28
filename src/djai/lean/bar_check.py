@@ -1,0 +1,127 @@
+"""Does every bar of a finished one-tempo file stand on what is played? (DJAI-538)
+
+Witnesses, none of them taken from the build's own maps or decisions: the low hits and the high hits of the beat parts,
+the notes of the bass and music parts (for bars without drums), and, when given, beats a tracker found on the finished
+file. Each attack witness is compared bar by bar with the SAME SONG'S own pattern within the beat, so swing, off-beat
+hats or a late snare are not read as a fault; a bar's lag is how far its pattern sits from the song's. The tracker is read
+against the grid lines.
+
+A bar is ``off`` when two witnesses that can judge it agree (within ``AGREE_S``) that it sits more than ``OFF_S`` away,
+``ok`` when one or more can judge it, one of them or an agreeing pair putting it in place, and no two agree it is off, ``disputed`` when two agree it is off while two others
+agree it is not, or when no two agree and all point away (one
+witness alone never marks a bar off, and never passes it either), or when the tracker reads it in place while the
+patterns put it more than ``FAR_S`` away (a whole bar played off the beat on purpose moves every pattern with it), and ``not judged`` when none can. Limits: 4/4; a whole song shifted by one amount is not seen by
+the pattern witnesses (the tracker sees it); a bar whose pattern changes for musical reasons can read as moved to one
+witness, which is why one alone never marks a bar off. The thresholds are choices, not fitted numbers.
+"""
+from __future__ import annotations
+
+import numpy as np
+from scipy.signal import butter, sosfiltfilt
+
+from .one_tempo import _fold, attacks
+
+BEATS = 4
+OFF_S, AGREE_S = 0.025, 0.020
+FAR_S = 0.1                        # further off than a tracker is ever wrong by: a syncopated bar looks like this
+LOW_HZ, HIGH_HZ = 180.0, (1200.0, 6000.0)
+MIN_ATTACKS = 4
+MIN_MATCH, RIVAL = 0.6, 0.92      # a bar's pattern must match the song's this well, and its best place beat the next by this
+BINS = 200
+
+
+def _mono(x: np.ndarray) -> np.ndarray:
+    return np.asarray(x.mean(axis=1) if x.ndim == 2 else x, np.float32)
+
+
+def witnesses(parts: dict[str, np.ndarray], rate: int) -> dict[str, tuple[np.ndarray, np.ndarray]]:
+    """``{name: (attack times s, strengths)}`` from the beat part (``beat_bass``, else drums) and the pitched parts."""
+    beat = _mono(parts["beat_bass"] if "beat_bass" in parts else parts["drums"])
+    low = sosfiltfilt(butter(4, LOW_HZ, "low", fs=rate, output="sos"), beat).astype(np.float32)
+    high = sosfiltfilt(butter(4, HIGH_HZ, "bandpass", fs=rate, output="sos"), beat).astype(np.float32)
+    if "instrumental" in parts and "beat_bass" in parts:
+        music = _mono(parts["instrumental"]) - beat
+    else:
+        music = sum(_mono(parts[n]) for n in ("bass", "other") if n in parts)
+    out = {}
+    for name, x in (("low", low), ("high", high), ("notes", music)):
+        out[name] = attacks(np.stack([x, x], 1), rate)
+    return out
+
+
+def _lag(template: np.ndarray, h: np.ndarray) -> tuple[float, float, float]:
+    """``(lag in beats, match 0..1, next best / best)`` of a bar's fold against the song's."""
+    h = h - h.mean()
+    h = h / (np.linalg.norm(h) + 1e-12)
+    score = np.array([float(np.dot(np.roll(template, k), h)) for k in range(BINS)])
+    best = int(np.argmax(score))
+    away = np.abs((np.arange(BINS) - best + BINS // 2) % BINS - BINS // 2) > BINS // 10
+    rival = float(score[away].max() / max(score[best], 1e-9))
+    return ((best + BINS // 2) % BINS - BINS // 2) / BINS, float(score[best]), rival
+
+
+def bar_lags(times: np.ndarray, strengths: np.ndarray, beat0: float, beat: float, bars: int) -> list[float | None]:
+    """Per bar, seconds the bar's pattern sits after the song's own; None where it cannot be judged."""
+    u = (np.asarray(times) - beat0) / beat
+    if len(u) < 4 * MIN_ATTACKS:
+        return [None] * bars
+    template = _fold(u, strengths, BINS)
+    template = template - template.mean()
+    template /= np.linalg.norm(template) + 1e-12
+    loud = 0.2 * float(np.median(strengths))
+    out: list[float | None] = []
+    for bar in range(bars):
+        sel = (u >= BEATS * bar - 0.25) & (u < BEATS * bar + BEATS - 0.25) & (strengths >= loud)
+        if sel.sum() < MIN_ATTACKS:
+            out.append(None)
+            continue
+        lag, match, rival = _lag(template, _fold(u[sel], strengths[sel], BINS))
+        out.append(float(lag * beat) if match >= MIN_MATCH and rival <= RIVAL else None)
+    return out
+
+
+def tracked_lags(tracked: np.ndarray, beat0: float, beat: float, bars: int) -> list[float | None]:
+    """Per bar, the median distance of a tracker's beats (found on the finished file) from the grid lines."""
+    u = (np.asarray(tracked, float) - beat0) / beat
+    out: list[float | None] = []
+    for bar in range(bars):
+        d = u[(u >= BEATS * bar - 0.5) & (u < BEATS * bar + BEATS - 0.5)]
+        if len(d) < 3:
+            out.append(None)
+            continue
+        off = (d - np.round(d) + 0.5) % 1.0 - 0.5
+        centre = float(np.angle(np.exp(2j * np.pi * off).sum()) / (2 * np.pi))
+        out.append(centre * beat if np.abs((off - centre + 0.5) % 1.0 - 0.5).mean() < 0.1 else None)
+    return out
+
+
+def check_bars(parts: dict[str, np.ndarray], rate: int, bpm: float, beat0: float, bars: int,
+               tracked: np.ndarray | None = None) -> list[dict]:
+    """One entry per bar (bar 1 first): ``{"bar", "state": ok | off | disputed | not judged, "off_ms", "lags_ms"}``."""
+    beat = 60.0 / bpm
+    lags = {name: bar_lags(t, s, beat0, beat, bars) for name, (t, s) in witnesses(parts, rate).items()}
+    if tracked is not None:
+        lags["tracker"] = tracked_lags(tracked, beat0, beat, bars)
+    return [{"bar": i + 1, **verdict({n: v[i] for n, v in lags.items() if v[i] is not None})} for i in range(bars)]
+
+
+def verdict(seen: dict[str, float]) -> dict:
+    """``{"state", "off_ms", "lags_ms"}`` of one bar from the seconds each witness that can judge it reads."""
+    values = list(seen.values())
+    pairs = [(a, b) for k, a in enumerate(values) for b in values[k + 1 :]]
+    agreed = [(a + b) / 2 for a, b in pairs if abs(a - b) <= AGREE_S]
+    bad = [m for m in agreed if abs(m) > OFF_S]
+    good = any(abs(m) <= OFF_S for m in agreed)
+    denied = "tracker" in seen and abs(seen["tracker"]) <= OFF_S and all(abs(m) > FAR_S for m in bad)
+    if not values:
+        state = "not judged"
+    elif bad and (good or denied):
+        state = "disputed"
+    elif bad:
+        state = "off"
+    elif not agreed and min(abs(v) for v in values) > OFF_S:
+        state = "disputed"
+    else:
+        state = "ok"
+    return {"state": state, "off_ms": round(1000 * max(bad, key=abs), 1) if state == "off" else 0.0,
+            "lags_ms": {n: round(1000 * v, 1) for n, v in seen.items()}}

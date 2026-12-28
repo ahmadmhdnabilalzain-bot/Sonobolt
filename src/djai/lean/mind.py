@@ -1,8 +1,7 @@
-"""The mind: every question asked in words alone (which entries fit, how to rank, what to plan) goes through ``think``
-(DJAI-541). Questions with audio go to the ears, ``ear_audit.ask_gemini``, as before.
+"""The mind of the set and join steps: their questions in words alone go through ``think`` (DJAI-541). The intro builder
+does not use it: its questions go to files (``intro_ear``, ``written``).
 
-The split changes no behaviour: the words still go to the same model, under the same sending switch, tries, timeouts and
-song budget. Each request's tokens and cost are logged.
+The words go to the same model as the audio, under the same sending switch, tries and timeouts. Each request's tokens and cost are logged.
 
 Limits: no second provider yet, so no model is pinned here and the reported model of an answer is not checked. The cost is
 the token count at the list price kept in ``ear_audit.PRICES``, not an invoice; an unpriced model logs no cost.
@@ -18,17 +17,12 @@ from . import ear_audit
 log = logging.getLogger(__name__)
 
 
-def think(prompt: str, read: Callable[[dict], dict], *, budget=None, role: str = "dj", reserve: int = 0,
-          **limits) -> tuple[dict, dict]:
+def think(prompt: str, read: Callable[[dict], dict], **limits) -> tuple[dict, dict]:
     """``(answer, usage)`` of one question in words, ``answer`` as ``read`` parses it. ``limits``: ``tries``, ``wait_s``,
-    ``timeout_s``. ``budget``: the song's ``SongBudget``; ``role`` and ``reserve`` count only with it. Raises
-    ``ear_audit.EarUnavailable``."""
+    ``timeout_s``. Raises ``ear_audit.EarUnavailable``."""
     model = ear_audit.MODEL
     try:
-        if budget is None:
-            answer, usage = ear_audit.ask_gemini(model, None, prompt, read=read, **limits)
-        else:
-            answer, usage = budget.ask(role, model, None, prompt, read, reserve=reserve, **limits)
+        answer, usage = ear_audit.ask_gemini(model, None, prompt, read=read, **limits)
     except ear_audit.EarUnavailable as exc:
         _record(model, exc.usage, f"no answer: {exc}")
         raise

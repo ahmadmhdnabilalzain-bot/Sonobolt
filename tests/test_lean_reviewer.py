@@ -121,8 +121,9 @@ def test_no_word_of_the_djs_reasons_reaches_him_and_they_are_recorded_after_his_
 
 
 def test_the_brief_carries_what_to_listen_for_and_no_advice_on_what_to_do():
-    prompt = reviewer.prompt_for(_case(), ["intro_vocal"])
-    entries = reviewer.brief_entries(_case(), ["intro_vocal"])
+    join = _case(stage="mix")
+    prompt = reviewer.prompt_for(join, ["intro_vocal"])
+    entries = reviewer.brief_entries(join, ["intro_vocal"])
     assert entries and len(entries) <= reviewer.ENTRY_LIMIT
     assert all(e.listen_for in prompt for e in entries)
     assert not any(e.do in prompt for e in knowledge.pool())
@@ -162,8 +163,8 @@ def test_the_two_clips_of_a_pair_are_sent_at_one_loudness():
     assert loudness._lufs(audio[:n], rate) == pytest.approx(loudness._lufs(audio[-n:], rate), abs=0.3)
 
 
-def test_each_recording_is_cut_to_40_seconds():
-    wav = reviewer._wav(_case(_tone(220, seconds=55.0)), 1)
+def test_each_recording_is_cut_to_60_seconds():
+    wav = reviewer._wav(_case(_tone(220, seconds=75.0)), 1)
     audio, rate = sf.read(io.BytesIO(wav))
     assert len(audio) / rate == pytest.approx(reviewer.MAX_CLIP_S, abs=0.01)
 
@@ -363,8 +364,9 @@ def test_the_model_is_a_setting(monkeypatch):
 
 # --------------------------------------------------------------------------- the build
 def _attempt(label: str, freq: float, score=(0, 0, 0.0), checks=()):
-    mono = _tone(freq, seconds=20.0)
-    edit = SimpleNamespace(audio=np.stack([mono, mono], axis=1), bpm=120.0, beat0=0, intro_bars=4, rate=RATE, report={})
+    mono = _tone(freq, seconds=24.0)
+    edit = SimpleNamespace(audio=np.stack([mono, mono], axis=1), bpm=120.0, beat0=0, entry=8 * RATE, intro_bars=4,
+                           rate=RATE, report={})
     return {"label": label, "edit": edit, "score": score, "checks": list(checks)}
 
 
@@ -399,16 +401,16 @@ def test_the_build_calls_the_reviewer_only_when_asked(monkeypatch, tmp_path, on)
     seen = {}
     monkeypatch.setattr(groove_build, "_build", lambda *a: seen.update(args=a))
     rep = groove_build.build_song(tmp_path / "s.wav", tmp_path, tmp_path, **({"review": True} if on else {}))
-    assert seen["args"][-1] is on and ("deliver" in rep) is on
+    assert seen["args"][-3] is on and ("deliver" in rep) is on
 
 
 def test_the_review_flag_is_off_by_default_and_for_groove_builds_only(monkeypatch, tmp_path, capsys):
     built = []
     monkeypatch.setattr(cli, "REVIEW", False)            # ``main`` sets the module's switches: put them back afterwards
     monkeypatch.setattr(cli, "DECIDE", False)
-    monkeypatch.setattr(groove_build, "build_song", lambda *a, **kw: built.append(kw) or {})
+    monkeypatch.setattr(groove_build, "hear_song", lambda *a, **kw: built.append(kw) or {})
     monkeypatch.setattr(groove_build, "format_build", lambda rep: "")
-    args = ["intros", "build", "a.mp3", "--engine", "groove", "--stems", str(tmp_path), "--out", str(tmp_path)]
+    args = ["intros", "listen", "a.mp3", "--engine", "groove", "--out", str(tmp_path)]
     monkeypatch.setattr(cli, "OWNER_HEARD", False)
     monkeypatch.setattr(cli, "HEAR_REBUILDS", False)
     cli.main(args)
@@ -651,9 +653,9 @@ def test_the_hear_rebuilds_flag_reaches_the_build_only_when_given(monkeypatch, t
     built = []
     for name in ("REVIEW", "DECIDE", "HEAR_REBUILDS", "OWNER_HEARD"):
         monkeypatch.setattr(cli, name, False)
-    monkeypatch.setattr(groove_build, "build_song", lambda *a, **kw: built.append(kw) or {})
+    monkeypatch.setattr(groove_build, "hear_song", lambda *a, **kw: built.append(kw) or {})
     monkeypatch.setattr(groove_build, "format_build", lambda rep: "")
-    args = ["intros", "build", "a.mp3", "--engine", "groove", "--stems", str(tmp_path), "--out", str(tmp_path), "--review"]
+    args = ["intros", "listen", "a.mp3", "--engine", "groove", "--out", str(tmp_path), "--review"]
     cli.main([*args, "--owner-heard", *flags])
     assert built[0].get("hear_rebuilds") is expected
     with pytest.raises(SystemExit):

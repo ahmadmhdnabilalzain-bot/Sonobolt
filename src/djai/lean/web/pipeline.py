@@ -21,7 +21,7 @@ import re
 from pathlib import Path
 
 from .. import ModelError
-from . import pricing, shape
+from . import pricing, settle, shape
 from .planning import VOCAL_CLASH_BOUND_S, MAX_TRACK_S, PLAN_TOL_S, build_tracklist, plan_set, tempo_cut_notes, track_spans, tracks_over_limit
 from .quality import review_from_critique, quality_summary
 from .util import atomic_write_json, event, link_or_copy
@@ -90,6 +90,7 @@ class JobRun:
         self.played: dict[str, float] = {}           # minutes each song occupies in the mix
         self.order: list[str] = []
         self.fade_all = False                        # the last render try: a plain fade on every join
+        self.instrumental = False                    # a clean order nothing else could prove clean: no singing at all
 
     # ---------------------------------------------------------------- small helpers
     def log(self, msg: str) -> None:
@@ -106,6 +107,31 @@ class JobRun:
 
     def source(self, s: dict) -> Path:
         return self.songs_dir / f"{s['id']}{s['ext']}"
+
+    def heard(self, s: dict) -> Path:
+        """The file the render plays: the song, or the song without its singing."""
+        return self.jd / "work" / "instrumental" / f"{s['id']}.wav" if self.instrumental else self.source(s)
+
+    def job_seconds_left(self, share: float) -> float:
+        return share * self.settings.max_job_age_hours * 3600 - (self.mgr.clock() - self.job["created_at"])
+
+    def without_singing(self) -> None:
+        """Every song of the mix as its parts without the voice, for a clean order (``settle``). A song that has no parts is left out: its words cannot be proven gone."""
+        make = getattr(self.eng, "instrumental", None)
+        if not callable(make):
+            raise JobError("this engine cannot take the singing out")
+        kept = []
+        (self.jd / "work" / "instrumental").mkdir(parents=True, exist_ok=True)
+        self.instrumental = True
+        for sid in self.order:
+            s = self.by_id[sid]
+            try:
+                self.step("instrumental", make, self.source(s), self.tracks / sid, self.heard(s), song=sid)
+                kept.append(sid)
+            except Exception as exc:          # noqa: BLE001 - the type only
+                self.refuse(s, f"its singing could not be taken out for the clean version ({type(exc).__name__})")
+        self.need(kept, "for a clean version")
+        self.order = kept
 
     def refuse(self, s: dict, why: str) -> None:
         s["status"], s["error"] = "refused", why
@@ -412,7 +438,7 @@ class JobRun:
         self.stage("rendering", state="running", progress=0.02, detail="preparing intros")
         report = None
         for attempt in range(RENDER_ATTEMPTS):
-            paths = [self.source(self.by_id[sid]) for sid in self.order]
+            paths = [self.heard(self.by_id[sid]) for sid in self.order]
             try:
                 with self.mark_scope():
                     report = self.step("render", functools.partial(self.eng.render, **self.render_kwargs()),
@@ -471,7 +497,7 @@ class JobRun:
         clash = [r for r in report.get("vocal_clash") or []]
         result["vocal_clash"] = {"bound_s": VOCAL_CLASH_BOUND_S, "transitions": clash,
                                  "failed": [r for r in clash if float(r.get("after_s") or 0.0) > VOCAL_CLASH_BOUND_S]}
-        result["clean_status"] = (report.get("clean") or {}).get("status")          # the clean renderer's contract: "ok" or "failed" (analysis/clean_edit.py, PR #372); None when nothing clean was made
+        result["clean_status"] = "instrumental" if self.instrumental else (report.get("clean") or {}).get("status")          # the clean renderer's contract: "ok" or "failed" (analysis/clean_edit.py, PR #372); None when nothing clean was made
         result.update(download_url=f"/api/jobs/{job['id']}/mix.mp3",
                       minutes_requested=minutes, order=order, preset=job.get("preset", "dj"),
                       version=job.get("version"),
@@ -493,6 +519,8 @@ class JobRun:
             for t in report.get("transitions") or []]
         notes = tempo_cut_notes(report, self.by_id)
         notes += left_out_notes(self.songs)
+        if self.instrumental:
+            notes.append("This is a clean version: the songs play without their singing, because their words could not be checked one by one.")
         result["transition_notes"] = notes
         # The Ready page's landscape: the mix's coarse band levels, made once here so no web request decodes audio.
         # A picture only: a mix it cannot be read from still goes out (the page then shows its calm landscape).
@@ -511,6 +539,19 @@ class JobRun:
     def check_and_finish(self, result: dict) -> None:
         """The check reads the render's scratch, which goes with the songs."""
         self.stage("rendering", progress=0.92, detail="checking the mix")
+        review = self.judged(result)
+        if review["held"] and self.settings.settle:
+            ask, spent = settle.dj_door()
+            result, review = settle.settle(self, result, review, ask=ask, spent=spent)
+        with self.mgr._lock:
+            self.job["result"] = result
+            self.job["review"] = review
+            self.job["quality"] = quality_summary(review, self.settings)
+        self.stage("rendering", state="done", progress=1.0, detail=result["duration"])
+        self.log(f"mix ready: {result['duration']}, {len(self.order)} songs")
+
+    def judged(self, result: dict) -> dict:
+        """The check's review of this render, ``held`` when something stands against sending it."""
         review = self.check_quality()
         over = (result.get("track_limit") or {}).get("over")
         if over:          # the 2-minute rule is the owner's: a mix that breaks it is never sent without a person's look
@@ -522,18 +563,13 @@ class JobRun:
             review.update(held=True, hold_reason=f"two vocals overlap for more than {VOCAL_CLASH_BOUND_S:g} seconds in a transition",
                           blocking=int(review.get("blocking") or 0) + len(failed))
             self.log(f"{len(failed)} transition(s) keep two vocals over each other: holding the mix")
-        if self.job.get("version") == "clean" and result.get("clean_status") != "ok":
+        if self.job.get("version") == "clean" and result.get("clean_status") not in ("ok", "instrumental"):
             # owner's rule: a clean order is never shipped explicit. Until the clean renderer (PR-9) reports clean status ok,
             # a clean order is held like a failed track and never delivered.
             review.update(held=True, hold_reason="a clean version was ordered and the render is not confirmed clean",
                           blocking=int(review.get("blocking") or 0) + 1)
             self.log("clean version ordered but the render is not confirmed clean: holding the mix")
-        with self.mgr._lock:
-            self.job["result"] = result
-            self.job["review"] = review
-            self.job["quality"] = quality_summary(review, self.settings)
-        self.stage("rendering", state="done", progress=1.0, detail=result["duration"])
-        self.log(f"mix ready: {result['duration']}, {len(self.order)} songs")
+        return review
 
     def check_quality(self) -> dict:
         """Run the engine's ears on the render; decide whether the mix is held."""

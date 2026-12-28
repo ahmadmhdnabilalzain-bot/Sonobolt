@@ -143,6 +143,19 @@ class LeanEngine:
         revise_render(args)
         return json.loads((Path(out) / "mix_report.json").read_text())
 
+    def instrumental(self, song: Path, track_dir: Path, target: Path) -> None:
+        """``song`` as its separated parts without the voice. ``ValueError`` when a part is missing: the full mix is never written in its place."""
+        import numpy as np      # deferred: the web layer must not load the audio stack at import
+
+        from djai.lean import SAMPLE_RATE, audio_io
+        from djai.lean.analyze import load_stems
+        paths = json.loads((track_dir / "analysis.json").read_text())["stems"]["paths"]
+        frames = len(audio_io.load(song))
+        parts = load_stems({k: Path(v) for k, v in paths.items()}, frames)
+        if not {"drums", "bass"} <= parts.keys() or not {"other", "melody"} & parts.keys():
+            raise ValueError("a separated part of this song is missing")
+        audio_io.save_wav(target, sum(np.asarray(x, np.float32) for k, x in parts.items() if k != "vocals"), SAMPLE_RATE)
+
     def critique(self, out: Path, work_dirs: list[Path]) -> dict:
         """The engine's ears (``djai.lean.ears.critique``) on the rendered mix; writes
         ``out/critique.json`` + ``critique.md``."""

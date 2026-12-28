@@ -26,6 +26,7 @@ from scipy.signal import butter, resample_poly, sosfilt, stft
 
 from . import beat_layer, file_check, stem_clean
 from .groove_types import BEATS, STEMS, Groove, Song
+from .seam import early_hit
 
 GROOVE_STEMS = ("drums", "bass", "other")
 BAND_EDGES_HZ = (150.0, 2000.0)  # low / mid / high: kick and bass, body, hats and air
@@ -141,6 +142,7 @@ MIN_FADE_MS = 2.0  # less audio than this before the window: no crossfade, a dec
 DECLICK_JOIN_MS = 1.0
 NEAR_SILENT = 0.01  # power ratio (-20 dB) under which the audio before the window counts as silence
 WRAP_FADE_MS = 8.0  # crossfade at each wrap
+SEAM_MARGIN_MS = 2.0  # ... or this long before a hit that starts earlier still (``seam.early_hit``)
 WRAP_LEAD_MS = (
     3.0  # ... ending this long before the bar line, so the downbeat attack is untouched
 )
@@ -745,12 +747,18 @@ def _assemble(parts: list, song: Song) -> np.ndarray:
     for x, start, bars in parts:
         a, b = int(round(done * song.bar)), min(int(round((done + bars) * song.bar)), total)
         done += bars
-        lead = min(int(round(WRAP_LEAD_MS * 1e-3 * song.rate)), start)
+        lead = int(round(WRAP_LEAD_MS * 1e-3 * song.rate))
+        early = 0
+        if previous is not None:  # the cut goes before a hit that either side plays ahead of its line
+            early = max(early_hit(song.stems["drums"], song.rate, at) for at in (start, previous[1]))
+            lead = max(lead, early + int(round(SEAM_MARGIN_MS * 1e-3 * song.rate))) if early else lead
+        lead = min(lead, start)
         fade = min(int(round(WRAP_FADE_MS * 1e-3 * song.rate)), start - lead)     # only audio that exists
         if fade < int(round(MIN_FADE_MS * 1e-3 * song.rate)):
             fade = lead = 0                                  # nothing precedes: only the step is smoothed
         elif np.mean(x[start - lead - fade : start - lead] ** 2) < NEAR_SILENT * np.mean(x[start : start + fade] ** 2):
-            fade = lead = 0                                  # silence precedes: fading into that would cut a hole
+            fade = int(round(MIN_FADE_MS * 1e-3 * song.rate)) if early else 0   # silence precedes: fading into that
+            lead = lead if early else 0                                          # would cut a hole; an early hit stays
         piece = x[start : start + b - a]
         out[a : a + len(piece)] = piece
         continues = previous is not None and previous[0] is x and abs(previous[1] - start) <= 1

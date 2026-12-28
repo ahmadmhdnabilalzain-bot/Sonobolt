@@ -67,9 +67,9 @@ def test_sung_between_wants_two_voiced_beats_in_one_bar(monkeypatch):
 
 def test_an_unjudged_phrase_on_a_continuous_intro_stays_unjudged():
     groove = SimpleNamespace(report={"continuous": True})
-    left = groove_build.soften([check("intro_phrase", False, judged=False)], groove)[0]
+    left = groove_build.soften([check("intro_phrase", False, judged=False)], None, groove)[0]
     assert not left.judged and not left.passed
-    failed = groove_build.soften([check("intro_phrase", False)], groove)[0]        # judged and failed: warns, as before
+    failed = groove_build.soften([check("intro_phrase", False)], None, groove)[0]        # judged and failed: warns, as before
     assert failed.passed and failed.why.startswith("Warning:")
 
 
