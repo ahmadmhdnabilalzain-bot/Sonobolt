@@ -695,3 +695,4 @@ Includes track analysis.
 - [~] DJAI-628 Our splitter is the only one: default everywhere; htdemucs, the old cascade, MVSEP and Aiode out of the product code.
 - [~] DJAI-629 Unused keys gone: AudioShake, Aiode, MVSEP (owner removes them).
 - [~] DJAI-630 Booth screen and the functions behind it (pads, loops, effects, faders, tempo) at the level of Serato, VirtualDJ and rekordbox, own design.
+- [~] DJAI-631 The DJ decides what he wants and what is missing; the booth is built by his list.
