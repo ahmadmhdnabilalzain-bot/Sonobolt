@@ -24,6 +24,7 @@ from .deck import SCALE, _int16
 from .song import BEATS, PARTS
 
 MAX_SOUND_S = 30.0
+HIT_DB, HIT_PEAK_DB = -18.0, -3.0      # a sound of a bank at level 0: under a song's loud passages (-13 LUFS), over its drums
 
 
 def write_folder(songs_dir: str | Path, no: str, bpm: float, part: str, audio: np.ndarray, title: str,
@@ -42,7 +43,8 @@ def write_folder(songs_dir: str | Path, no: str, bpm: float, part: str, audio: n
     for stem in ("mix", *PARTS.values()):
         np.save(folder / f"{stem}.npy", data if stem in ("mix", PARTS[part]) else np.zeros_like(data))
     record = {"no": no, "bpm": float(bpm), "beat0": 0, "bars": bars, "scale": SCALE, "key": {}, "sections": [],
-              "confidence": None, "warnings": [], "clipped_samples": 0}
+              "confidence": None, "warnings": [], "clipped_samples": 0,
+              "trim_db": 0.0}                # levelled here (``levelled``), not by the booth's automatic gain for songs
     (folder / "song.json").write_text(json.dumps(record), encoding="utf-8")
     (folder / "made.json").write_text(json.dumps({"by": "booth"}), encoding="utf-8")
     at = lambda k: round(k * BEATS * 60.0 / bpm, 3)
@@ -55,6 +57,16 @@ def write_folder(songs_dir: str | Path, no: str, bpm: float, part: str, audio: n
          "warnings": []}, ensure_ascii=False), encoding="utf-8")
     (folder / "sheet.json").write_text(json.dumps(sheet.measure(deck_song.load(folder))), encoding="utf-8")
     return folder
+
+
+def levelled(x: np.ndarray, rms_db: float, peak_db: float) -> np.ndarray:
+    """``x`` with the RMS of its sounding part at ``rms_db``, and no peak over ``peak_db``."""
+    mono = np.abs(x).max(axis=1)
+    loud = x[mono > 0.02 * mono.max()] if mono.max() > 0 else x
+    rms, peak = float(np.sqrt(np.mean(loud ** 2))), float(mono.max())
+    if rms <= 0:
+        return x
+    return x * min(10 ** (rms_db / 20) / rms, 10 ** (peak_db / 20) / peak)
 
 
 def _on_bars(sounds: list[tuple[str, np.ndarray]], bpm: float) -> tuple[np.ndarray, list[tuple[int, int, str]]]:
@@ -113,7 +125,7 @@ def bank(songs_dir: str | Path, no: str, sounds: list[tuple[str, np.ndarray]], *
          part: str = "voice") -> Path:
     if not sounds:
         raise ValueError("a bank needs at least one sound")
-    audio, names = _on_bars(sounds, bpm)
+    audio, names = _on_bars([(name, levelled(x, HIT_DB, HIT_PEAK_DB)) for name, x in sounds], bpm)
     return write_folder(songs_dir, no, bpm, part, audio, f"sample bank {no}: " + ", ".join(n for _, _, n in names), names)
 
 

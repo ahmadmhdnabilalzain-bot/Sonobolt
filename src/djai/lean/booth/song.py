@@ -26,6 +26,7 @@ class DeckSong:
     audio: dict[str, np.ndarray]
     rate: int = 44100
     scale: float = 1.0
+    fixed_trim: float | None = None     # a folder that is not a song (drum machine, sample bank) says its own gain
 
     def at(self, bar: float) -> float:
         """Frame of a place in the song, bars counted from 1. Not rounded."""
@@ -43,6 +44,8 @@ class DeckSong:
     @cached_property
     def trim_db(self) -> float:
         """Gain to ``LEVEL_LUFS``, read on the song's loud passages (80th percentile of 3 s windows), not on its quiet intro."""
+        if self.fixed_trim is not None:      # drums alone must not be lifted to the loudness of a whole song
+            return self.fixed_trim
         x = short_term_lufs(self.read("mix", 0, len(self.audio["mix"])), self.rate)
         x = np.asarray(x[1] if isinstance(x, tuple) else x, float)
         x = x[np.isfinite(x)]
@@ -54,4 +57,5 @@ def load(folder: str | Path) -> DeckSong:
     folder = Path(folder)
     d = json.loads((folder / "song.json").read_text())
     audio = {k: np.load(folder / f"{k}.npy", mmap_mode="r") for k in ("mix", *PARTS.values())}
-    return DeckSong(d["no"], float(d["bpm"]), int(d["beat0"]), int(d["bars"]), audio, scale=float(d.get("scale", 1.0)))
+    return DeckSong(d["no"], float(d["bpm"]), int(d["beat0"]), int(d["bars"]), audio, scale=float(d.get("scale", 1.0)),
+                    fixed_trim=None if d.get("trim_db") is None else float(d["trim_db"]))

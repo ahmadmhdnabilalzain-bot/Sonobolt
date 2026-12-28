@@ -6,7 +6,7 @@ Limits: textbook filters and a noise layer, measured for doing what is written; 
 from __future__ import annotations
 
 import numpy as np
-from scipy.signal import sosfilt
+from scipy.signal import butter, sosfilt
 
 from .fx_base import BLOCK, Span
 from .fx_registry import Fx, Param, register
@@ -22,6 +22,8 @@ WORDS = {"sweep": "a band that walks up or down through a loop (move hz)", "notc
          "formant": "make the sound talk from ah to oo (move vowel)", "drive": "a dirty resonant low-pass into a break",
          "noise": "a wind of noise under a build, its pitch moved by hz"}
 VOWELS = ((800.0, 1150.0), (350.0, 800.0))          # the two strongest bands of "ah" and of "oo"
+LEVEL_S = 0.4               # ``drive`` keeps the deck's loudness, followed over about this long
+MAKEUP_MAX, MAKEUP_MIN = 4.0, 1 / 30          # +12 dB; down as far as the drive lifts a quiet deck (+29 dB)
 
 
 def _biquad(kind: str, hz: float, q: float, rate: int, gain_db: float = 0.0) -> np.ndarray:
@@ -50,6 +52,34 @@ class Filter(Span):
 
     def reset(self):
         self.zi = [np.zeros((1, 2, 2)) for _ in range(2)]
+        self.power, self.sum, self.blocks = np.zeros(2), np.zeros(2), 0         # of what went into the drive and came out
+        self.makeup = self.last = None
+
+    def _level(self, x: np.ndarray, y: np.ndarray, t: np.ndarray, q: float, hz: float) -> np.ndarray:
+        """``y`` at the loudness of ``x``: dirt and resonance change the colour, not how loud the deck is. The gain is
+        worked out on whole blocks of the fixed grid, so any chunking of a render gives the same."""
+        if self.makeup is None:          # until the deck itself has been heard: what the drive does to a soft noise
+            noise = sosfilt(butter(1, 600, fs=self.rate, output="sos"), np.random.default_rng(2).standard_normal((8192, 2)), axis=0)
+            noise *= 0.2 / noise.std()
+            out = sosfilt(_biquad("low", hz, q, self.rate), self._shape(noise), axis=0)
+            self.makeup = self.last = float(np.clip(noise.std() / max(out.std(), 1e-9), MAKEUP_MIN, MAKEUP_MAX))
+        place = t % BLOCK
+        gain = self.last + (self.makeup - self.last) * (place + 1) / BLOCK             # no step
+        self.sum += (np.sum(x ** 2), np.sum(y ** 2))
+        if place[-1] == BLOCK - 1:
+            if self.sum[0] > 1e-6:
+                self.blocks += 1
+                keep = min(np.exp(-BLOCK / (LEVEL_S * self.rate)), 1 - 1 / self.blocks)         # a plain mean at first
+                self.power = keep * self.power + (1 - keep) * self.sum
+            self.sum = np.zeros(2)
+            self.last = self.makeup
+            if self.power[1] > 1e-10:
+                self.makeup = float(np.clip(np.sqrt(self.power[0] / self.power[1]), MAKEUP_MIN, MAKEUP_MAX))
+        return y * gain[:, None]
+
+    def _shape(self, x: np.ndarray) -> np.ndarray:
+        push = 1 + 12 * self.drive_now
+        return np.tanh(push * x) / np.tanh(push * 0.5) * 0.5
 
     def _through(self, k: int, sos: np.ndarray, x: np.ndarray) -> np.ndarray:
         y, self.zi[k] = sosfilt(sos, x, axis=0, zi=self.zi[k])
@@ -70,9 +100,9 @@ class Filter(Span):
             return x * (1 - wet) + y * wet
         hz, q = self.at("hz", first), self.at("q", first)
         if self.kind == "drive":
-            push = 1 + 12 * self.at("drive", first)
-            y = self._through(0, _biquad("low", hz, q, rate), np.tanh(push * x) / np.tanh(push * 0.5) * 0.5)
-            return x * (1 - inside) + y * inside
+            self.drive_now = self.at("drive", first)
+            y = self._through(0, _biquad("low", hz, q, rate), self._shape(x))
+            return x * (1 - inside) + self._level(x, y, t, q, hz) * inside
         if self.kind == "peak":
             y = self._through(0, _biquad("peak", hz, q, rate, self.at("gain", first)), x)
             return x * (1 - inside) + y * inside
