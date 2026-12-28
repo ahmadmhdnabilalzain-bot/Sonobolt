@@ -9,7 +9,7 @@ A run is refused, with the reason, when
 * it would need more than ``MOST_SPEED`` of speed;
 * its kicks are no better than before, counted as the DJ's sheet counts them: missing, weaker, thinner, doubled (``song_check.plain``).
 
-``Laid.drift_ms`` says how far the low hits inside the run lie from our beats at worst: a player who breathes over a long run is not on the grid inside it, and shorter runs help.
+``Laid.drift_ms`` says how far the worst bar inside the run lies from our beats, by the middle one of its low hits: a player who breathes over a long run is not on the grid inside it, and shorter runs help.
 
 Limits: up to ``one_tempo.VARISPEED_MAX`` the speed also moves the pitch (1.2 % is 21 cents), above it Rubber Band keeps the pitch where it is installed. The kicks are compared by
 their low end and stroke, not by ear. 4/4.
@@ -102,15 +102,18 @@ def _wrong(found: plain.Kicks, first: int, last: int) -> int:
 
 
 def _drift_ms(song: Song, first: int, last: int) -> float | None:
-    """The worst place of a low hit on the beats inside the run, against where the song's low hits lie on its beats."""
+    """How far the bar of the run that lies worst is from our beats: the middle one of its low hits near a beat, against where the song's low hits lie on its beats.
+    One stray hit is not a drift."""
     times, _ = plain.low_hits(_mono(song.stems["drums"]) if "drums" in song.stems else _mono(song.mix))
     beats = (times - song.beat0 / song.rate) * song.bpm / 60.0
     away = beats - np.round(beats)
-    on = np.abs(away) < plain.ON_LINE
-    inside = on & (beats >= first * BEATS - 0.1) & (beats < (last + 1) * BEATS - 0.1)
-    if not inside.any() or not (on & ~inside).any():
+    on, bar = np.abs(away) < plain.ON_LINE, np.floor((beats + 0.5) / BEATS)
+    inside = on & (bar >= first) & (bar <= last)
+    if not (on & ~inside).any():
         return None
-    return round(float(np.abs(away[inside] - np.median(away[on & ~inside])).max()) * 60000.0 / song.bpm, 1)
+    usual = float(np.median(away[on & ~inside]))
+    bars = [abs(float(np.median(away[inside & (bar == k)])) - usual) for k in range(first, last + 1) if (inside & (bar == k)).sum() >= 2]
+    return round(max(bars) * 60000.0 / song.bpm, 1) if bars else None
 
 
 def lay(song: Song, mix: np.ndarray, stems: dict[str, np.ndarray], runs: list[tuple[int, int]]) -> Song:

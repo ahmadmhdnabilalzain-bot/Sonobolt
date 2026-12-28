@@ -1,6 +1,6 @@
 """The builder behind the loop: ``groove_build`` with the repairs it can really do (DJAI-660).
 
-A repair is an action of ``groove_build.Rebuilder`` (``decide.DOES``), built again from the stems with the beats of the first build, so that
+A repair is an action of ``groove_build.Rebuilder`` (``decide.DOES``), built again from the first build's song at its tempo (``remade``), so that
 nothing but the repair changes. ``own_opening`` asks the loop stage for the song's own first eight bars, run into bar 9 without a join: the song
 from its first bar, at its one tempo.
 
@@ -13,7 +13,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from .. import audio_io, decide, groove_build, groove_deck, intro_state, lay_bars, song_repair
+from .. import audio_io, decide, groove_build, groove_deck, intro_state, lay_bars, remade, song_repair
 
 NAME_LONG = 120
 LEVEL_LINES = ("intro_level", "intro_bass")
@@ -44,6 +44,11 @@ class Builder:
         self.source, self.stems, self.out, self.sections = Path(source), Path(stems), Path(out), sections
         self.structure = structure
         self.beats = None                                         # of the first build, so that a repair keeps the grid
+        self.remade = self.out / "remade"                         # the first build's song at its tempo: repairs start from its samples
+
+    def close(self) -> None:
+        """The round is over: the kept song goes (hundreds of MB). A round that waits for an answer keeps it."""
+        remade.drop(self.remade)
 
     def _run(self, name: str, **more) -> dict:
         if len(name) > NAME_LONG:                                 # a folder's name has its limit
@@ -52,7 +57,7 @@ class Builder:
         done = folder / f"{self.source.stem}_qa.json"
         if done.is_file():                                        # a run that stopped at a question goes on here
             return self._kept(folder, json.loads(done.read_text(encoding="utf-8")))
-        report = groove_build.build_song(self.source, self.stems, folder, listen=False, sections=self.sections, deck=True, **more)
+        report = groove_build.build_song(self.source, self.stems, folder, listen=False, sections=self.sections, deck=True, remade=self.remade, **more)
         return self._kept(folder, report)
 
     def _kept(self, folder: Path, report: dict) -> dict:

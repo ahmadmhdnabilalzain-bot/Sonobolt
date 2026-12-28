@@ -41,6 +41,7 @@ def run(song: Path, stems: Path, out: Path, number: str, ask: dj.Ask | None, spe
     builder = engine.Builder(song, stems, folder, sections=sections, structure=structure)
     record = loop.check_song(number, builder, ask, measure, rounds=rounds, cap_usd=cap_usd, spent=spent)
     loop.write(record, folder)
+    builder.close()
     return record
 
 
@@ -49,6 +50,7 @@ def lay(song: Path, stems: Path, out: Path, number: str, bars: list[tuple[int, i
     builder = engine.Builder(song, stems, Path(out) / number, sections=sections)
     first = builder.build([])
     second = builder.build([builder.action({"repair": lay_bars.ORDER, "bars": bars}, first)])
+    builder.close()
     names = ("kicks", "source_bars", "lines_on_beat", "laid_bars")
     return "\n".join(f"{when} {line.name} [{line.state}] {line.says}" for when, report in (("before", first), ("after", second))
                      for line in sheet.of_build(report, song=number).lines if line.name in names)

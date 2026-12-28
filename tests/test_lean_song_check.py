@@ -540,7 +540,7 @@ def test_a_repair_is_built_with_the_beats_of_the_first_build(tmp_path, monkeypat
     assert calls.pop()[1]["replay"]["actions"] == ["count_2_later"]          # what was mended of the song itself stays
     assert [c[0] for c in calls] == ["build", "build-add_beat", "own_opening"]
     assert calls[1][1]["replay"] == {"beats": [[0.0], [0.0]], "actions": ["add_beat"], "history": []} and calls[2][1]["intro"] == engine.OWN
-    assert all(kw["listen"] is False for _, kw in calls)
+    assert all(kw["listen"] is False and kw["remade"] == tmp_path / "out" / "remade" for _, kw in calls)
 
 
 # --------------------------------------------------------------------------- bars laid again from the untouched song
@@ -591,15 +591,19 @@ def test_the_whole_round_is_one_command_and_goes_on_where_it_waited(tmp_path, mo
     class Built(Engine):
         def __init__(self, source, parts, out, **kw):
             super().__init__()
+
+        def close(self):
+            closed.append(1)
+    closed = []
     monkeypatch.setattr(whole.engine, "Builder", Built)
     monkeypatch.setattr(whole.sheet, "of_build", lambda report, **k: _sheet(*SETTLED, *([] if report["key"] else [LINE])))
     call = [str(song), "--stems", str(stems), "--out", str(tmp_path / "out"), "--number", "97", "--by-files"]
     answers = [_said(), _said(ready_to_mix=True, approved=True, faults=[], repair="none", repair_why="")]
     for answer in answers:
-        assert whole.main(call) == 2
+        assert whole.main(call) == 2 and not closed                                  # the kept song waits with him
         [asked] = [p for p in (tmp_path / "out" / "97" / "questions").glob("*.question.txt") if not (p.parent / p.name.replace(".question.txt", ".answer.json")).exists()]
         (asked.parent / asked.name.replace(".question.txt", ".answer.json")).write_text(json.dumps(answer))
-    assert whole.main(call) == 0
+    assert whole.main(call) == 0 and closed
     record = json.loads((tmp_path / "out" / "97" / "97_checked.json").read_text())
     assert record["outcome"] == "approved" and [r["actions"] for r in record["rounds"]] == [[], ["level_up"]] and (tmp_path / "out" / "97" / "sheet-2.txt").is_file()
     said = capsys.readouterr().out

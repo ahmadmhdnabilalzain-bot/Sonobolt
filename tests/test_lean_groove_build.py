@@ -1117,3 +1117,20 @@ def test_a_new_build_is_checked_bar_by_bar_unless_switched_off(stubs, song, tmp_
     assert stubs.mended == 1
     _run(song, tmp_path, mend=False)
     assert stubs.mended == 1 and stubs.beats is not None
+
+
+def test_a_repair_starts_from_the_samples_of_the_build_before(stubs, song, tmp_path):
+    """On two real songs a second remake gave other bars; so the song at its tempo is made once and read again (DJAI-660)."""
+    from djai.lean import remade
+    kept = tmp_path / "remade"
+    first = _run(song, tmp_path, remade=kept)
+    assert stubs.mended == 1 and (kept / remade.NOTE).is_file()
+    mix = remade.load(kept).mix
+    again = _run(song, tmp_path, remade=kept, replay={"beats": [[0.0], [0.0]], "actions": [], "history": []})
+    assert stubs.mended == 1 and np.array_equal(remade.load(kept).mix, mix) and again["one_tempo"]["confidence"] == first["one_tempo"]["confidence"]
+    assert not any("again for this repair" in w for w in again["warnings"])
+    remade.drop(kept)
+    lost = _run(song, tmp_path, remade=kept, replay={"beats": [[0.0], [0.0]], "actions": [], "history": []})
+    assert stubs.mended == 2 and any("again for this repair" in w for w in lost["warnings"])
+    (kept / remade.NOTE).unlink()                                          # broken off while it was written
+    assert remade.load(kept) is None

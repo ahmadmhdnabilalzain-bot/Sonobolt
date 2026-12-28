@@ -218,7 +218,7 @@ def _laid(report: dict) -> list[Line]:
     shift = INTRO_BARS - int(report["entry_bar"])
     told = "; ".join(f"bars {x['bars'][0] + shift} to {x['bars'][1] + shift}: " + (f"done at {x['speed_pct']:+.1f} % speed, wrong kicks {x['before']} before and {x['after']} after"
                                                                                    if x["done"] else f"NOT done, {x['why']}")
-                     + (f", inside the run a hit lies up to {x['drift_ms']:.0f} ms from its beat" if x["done"] and x["drift_ms"] is not None else "") for x in rows)
+                     + (f", inside the run the worst bar lies {x['drift_ms']:.0f} ms from its beats" if x["done"] and x["drift_ms"] is not None else "") for x in rows)
     loose = [x["drift_ms"] for x in rows if x["done"] and x["drift_ms"] is not None and x["drift_ms"] > 1000 * plain.OFF_S]
     return [Line("the song", "laid_bars", UNSURE if loose or any(not x["done"] and x["before"] != 0 for x in rows) else OK, told + (". Shorter runs hold a wandering player closer" if loose else ""),
                  f"{BY_BUILD}: kicks counted as on this sheet, against the untouched song", max(loose, default=None), 1000 * plain.OFF_S if loose else None)]

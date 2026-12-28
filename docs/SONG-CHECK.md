@@ -26,8 +26,9 @@ it, a cut note ringing out over the join, a click closed, the whole count half a
 as the way out, or the song's own opening (`song_repair.py`). Each has a test that it cures a fault made for it and changes nothing else. Bars off the grid are mended by the build itself.
    He can also name bars (`"repair": "lay_bars", "bars": [[62, 66], [41, 41]]`, up to 8 runs, numbers of the file): `lay_bars.py` lays each run again from the untouched song, from its own bar line
    to its own bar line at one speed. It is refused above 2 % of speed, where the lines cannot be found, or where the kicks are no better than before; nothing outside the run changes. The next sheet has a line
-   `laid_bars`: done or not and why, speed, wrong kicks before and after, and how far a hit inside the run lies from its beat. Shown on a made-up song through the real builder with damage made on purpose
+   `laid_bars`: done or not and why, speed, wrong kicks before and after, and how far the worst bar inside the run lies from its beats. Shown on a made-up song through the real builder with damage made on purpose
    (15 wrong kicks before, 0 after; healthy bars refused). Limits: up to 1.2 % the pitch moves with the speed; compared by low hits, not by ear; a count moved after the order can shift the told bar by one.
+   Every repair starts from the samples of the first build's song at its tempo (`remade.py`), so that bars outside it stay as they were; the kept song goes when the round is over.
    And the tempo counted: `count_at_half` and `count_at_double` count the same sound at half or twice the tempo and make the 8 bars of intro anew (once a song, 50 to 200 BPM; no rule of ours says which is right).
    The sheet's line `count` gives him the tempo used, both others, after how many of our beats kick and clap come round, where they fall in our bar (`pattern.py`), and what 8 bars last in seconds at each.
    At half, the bar lines over which the song's chords and sections change more are kept; where that is not clear, beat 1 is no longer called known. Tried through the real builder on one made-up song.

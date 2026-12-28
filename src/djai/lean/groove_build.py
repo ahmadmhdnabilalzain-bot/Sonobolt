@@ -1825,6 +1825,7 @@ def build_song(
     keep: bool = True,
     rebuild: bool = False,
     replay: dict | None = None,
+    remade: str | Path | None = None,
 ) -> dict:
     """``song_path`` + stems -> ``NN - Artist - Title.mp3`` and ``<stem>_qa.json`` in ``out_dir``. ``beats``:
     ``(beats_s, downbeats_s)`` to skip the tracker. ``debug``: each stage's audio as WAV in ``<stem>_debug/``.
@@ -1849,6 +1850,8 @@ def build_song(
     A song the DJ agent has decided (DJAI-655, ``hear_song``) is not built again: its report is returned as it is,
     unless ``rebuild``. ``replay``: build again what was kept (``intro_state``): ``{"beats", "actions", "history"}``,
     the tracked beats and the versions the DJ asked for, in turn.
+    ``remade``: a folder (``remade.py``) the song at its tempo is kept in: read when it is there, else made and saved, so that a repair
+    starts from the same samples as the build it repairs.
     ``mend``: check every bar of the remade song against what is played and put the ones off back (``bar_mend``,
     DJAI-538). On for every new build; False builds as before. An approved intro's file is kept, never built again."""
     song_path, out_dir = Path(song_path), Path(out_dir)
@@ -1890,6 +1893,7 @@ def build_song(
             **({"replay": replay} if replay is not None else {}),
             **({"intro": intro, "intro_list": intro_list} if intro is not None or intro_list else {}),
             **({} if mend else {"mend": False}),
+            **({} if remade is None else {"remade": Path(remade)}),
         )
     except (
         Exception
@@ -2021,6 +2025,7 @@ def _build(
     intro_list: int = 0,
     mend: bool = True,
     replay: dict | None = None,
+    remade: Path | None = None,
 ) -> None:
     trace, warnings = rep["trace"], rep["warnings"]
     files = find_stems(stems_dir)
@@ -2046,13 +2051,19 @@ def _build(
         debug_dir.mkdir(exist_ok=True)
     asked = list(replay["actions"]) if replay is not None else []
     with _stage(trace, "one_tempo") as line:
-        if mend:
+        song = _module("remade").load(remade) if remade is not None else None
+        kept = song is not None
+        if not kept and mend:
             track = None if beats is not None else _module("grid").estimate_beats
             song = _module("bar_mend").remake_mended(mix, stems, times, downs, SAMPLE_RATE, track=track)
-        else:
+        elif not kept:
             song = _module("one_tempo").remake(mix, stems, times, downs, SAMPLE_RATE)
+        if remade is not None and not kept:
+            _module("remade").save(remade, song)
+            if replay is not None:
+                warnings.append("the song was put on its tempo again for this repair: bars outside the repair may differ from the build before")
         line.update(
-            decision=f"{song.bpm:g} BPM, {song.bars} bars, confidence {song.report.get('confidence')}",
+            decision=f"{song.bpm:g} BPM, {song.bars} bars, confidence {song.report.get('confidence')}" + (", kept from the build before" if kept else ""),
             reason="; ".join(song.report.get("reasons", [])) or None,
         )
     if asked:                                            # what the DJ orders of the song itself comes before its intro
