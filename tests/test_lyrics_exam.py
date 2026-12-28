@@ -96,3 +96,20 @@ def test_a_whole_record_early_is_reported_apart():
     got = score.total([row], {"F001": early})["all"]
     assert got["words_in_300ms"] == 0.0 and got["offset_removed"]["in_300ms"] == 1.0
     assert got["median_file_offset_s"] == pytest.approx(0.6)
+
+
+def test_structure_adapter_converts_to_the_exam_form():
+    from tools.lyrics_exam.structure_adapter import convert, grid_of
+
+    line = {"certainty": "likely", "words": [{"w": "a", "start_s": 4.5}]}
+    got = convert({"song": {}, "sections": [
+        {"label": "instrumental", "start_s": 2.0, "end_s": 4.0, "certainty": "sure", "lines": []},
+        {"label": "bridge", "start_s": 4.0, "end_s": 8.0, "certainty": "likely", "lines": [line]}]})
+    assert [s["label"] for s in got["sections"]] == ["intro", "break", "other"]
+    assert [s["sure"] for s in got["sections"]] == [False, True, False]
+    assert got["match"] and got["words"] == [{"start_s": 4.5, "text": "a", "sure": False}]
+    beats = 0.5 + np.arange(64) * 0.5
+    bpm, first, bars, stray = grid_of(beats, beats[::4], 33.0)
+    assert round(bpm) == 120 and first == pytest.approx(0.5) and bars == 16 and stray < 1e-6
+    gappy = np.delete(beats, [9, 10, 11])
+    assert round(grid_of(gappy, beats[::4], 33.0)[0]) == 120 and grid_of(gappy, beats[::4], 33.0)[3] < 1e-6
