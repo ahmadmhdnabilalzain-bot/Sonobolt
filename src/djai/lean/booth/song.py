@@ -13,6 +13,7 @@ from ..setplan import estimate_key
 
 PARTS = {"drums": "drums", "bass": "bass", "voice": "vocals", "melody": "other"}      # his word: the engine's stem
 BEATS = 4
+LETTERS = " ".join(word[0].upper() for word in PARTS)      # column heads, in the order the numbers come in: never typed out
 LEVEL_LUFS = -13.0      # the full passages of every song are brought to this, so his 0 dB means the same on every deck
 
 

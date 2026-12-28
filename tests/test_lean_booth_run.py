@@ -94,7 +94,7 @@ def test_the_command_writes_the_mix_the_receipt_and_the_next_question_and_its_st
     assert status == (run.NEEDS_ATTENTION if bad else 0)
     for c in bad:
         assert c["name"] in question
-    assert "SONG 01" in question and "bar | D B M V" in question
+    assert "SONG 01" in question and "bar | D B V M" in question
     assert "SCRATCH SOUNDS OF SONG 01" in question and "CUE POINTS" in question
 
 

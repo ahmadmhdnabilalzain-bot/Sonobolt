@@ -681,4 +681,9 @@ Includes track analysis.
 - [~] DJAI-614 Splitter service proceeds with the one model file its own author put under MIT; the notice goes in with it.
 - [~] DJAI-615 Mega53 service: 24 GB card for the test, only the windows the DJ needs, four parts that add up to the song.
 - [~] DJAI-616 Paid splitter test approved (up to US$2): Arabic, Latin, Bollywood, Afrobeat, pop.
-- [~] DJAI-617 Splitter test without Bollywood: four songs.
+- [x] DJAI-617 Splitter test without Bollywood: four songs split 28 Dec, parts sent to him; his judgement is open.
+- [ ] DJAI-618 Focus on real work: report finished results he can hear or use.
+- [~] DJAI-619 Drum hits leaking into the melody part: cure before the 30 songs are split again.
+- [~] DJAI-620 Three parts: beat and bass, melody, vocals; no overlap.
+- [~] DJAI-621 Melody part clear and bright, without the drums; beat and bass, and vocals, accepted on the clips.
+- [~] DJAI-622 Melody recipe B is the standard; whole songs still to be split and heard.

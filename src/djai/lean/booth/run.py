@@ -25,7 +25,7 @@ from scipy.signal import resample_poly
 from .. import audio_io
 from ..groove_types import Check
 from .marks import grid_marks
-from . import check_score, engine, score as booth_score, library, sections, sheet, song as deck_song, sounds
+from . import heard, check_score, engine, score as booth_score, library, sections, sheet, shelf, song as deck_song, sounds
 
 REFUSED, NEEDS_ATTENTION = 1, 2
 MP3_TRIES = 4           # an MP3 overshoots its source's peaks: turn the whole file down by the excess and encode again
@@ -134,6 +134,7 @@ def hand_over(score: dict, songs_dir: Path, receipt: dict) -> str:
         lines += [mark] if (mark := grid_marks(songs_dir / no)) else []
         if words := sections.text(songs_dir / no):
             lines += ["", words]
+        lines += ["", heard.text(songs_dir / no)]
         lines += ["", sounds.text(songs_dir / no)]
     if matches := sheet.key_matches(keys):
         lines += ["", "KEYS THAT GO TOGETHER (from estimated keys)", *matches]
@@ -162,6 +163,7 @@ def run(score: dict, songs_dir: str | Path, out: str | Path) -> int:
         checks = check_score.check_score(score, songs, rendered, cache=out / "cache", words=word_times(songs_dir, songs))
         receipt["measured"] = [asdict(c) for c in (*checks, mp3)]
         status = NEEDS_ATTENTION if any(_faults(r) for r in (receipt, *rendered.receipts)) else 0
+        shelf.note_played(songs_dir, score, out)
     (out / "receipt.json").write_text(json.dumps(receipt, indent=1, default=float), encoding="utf-8")
     (out / "next_question.txt").write_text(hand_over(score, songs_dir, receipt), encoding="utf-8")
     return status
