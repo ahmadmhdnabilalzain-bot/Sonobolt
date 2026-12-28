@@ -16,13 +16,15 @@ clipped and counted.
 from __future__ import annotations
 
 import json
+import logging
+import subprocess
 from pathlib import Path
 
 import numpy as np
 
 from .. import SAMPLE_RATE, groove_build
 from ..setplan import estimate_key
-from . import sections as section_file, sheet, song as deck_song
+from . import notes, sections as section_file, sheet, song as deck_song
 
 SCALE = 1.5 / 32767          # int16 with 3.5 dB of room over full scale: separated stems can exceed it
 MIN_KEY_S = 10.0             # a section shorter than this gets no key of its own: too little to estimate from
@@ -74,6 +76,10 @@ def make(recording: str | Path, stems_dir: str | Path, out: str | Path, no: str,
     (folder / "song.json").write_text(json.dumps(record), encoding="utf-8")
     measured = sheet.measure(deck_song.load(folder))
     (folder / "sheet.json").write_text(json.dumps(measured), encoding="utf-8")
+    try:
+        notes.tags_from(folder, recording)               # title, artist, genre as the file gives them
+    except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+        logging.getLogger(__name__).warning("tags not read: %s", exc)
     (folder / section_file.NAME).unlink(missing_ok=True)                           # of the audio that was here before
     if getattr(song, "words", None):                                               # the transcription of this audio
         (folder / "words.json").write_text(json.dumps(song.words, default=float), encoding="utf-8")
