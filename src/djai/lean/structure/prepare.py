@@ -142,7 +142,8 @@ def edit_record(record: dict, bars: list[float]) -> dict:
     choruses = [x for x in sections if x["label"] == "chorus"]
     verse = next((x for x in sections if x["label"] == "verse"), None)
     return {"version": 1, "method": "lyrics_aligned", "source": "published text timed on this recording",
-            "sections": sections, "verse1": verse, "choruses": choruses, "warnings": list(record["warnings"])}
+            "sections": sections, "verse1": verse, "choruses": choruses, "warnings": list(record["warnings"]),
+            **({"dj": record["dj"]} if "dj" in record else {})}
 
 
 def _stems(track_dir: Path, analysis: dict) -> dict[str, Path]:

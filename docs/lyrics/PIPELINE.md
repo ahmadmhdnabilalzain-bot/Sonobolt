@@ -63,6 +63,12 @@ can plan an edit from the result. Weights live in `DJAI_ALIGN_WEIGHTS` (`/data/m
 ## The DJ names the parts (off)
 
 `structure/dj_names.py`, switched on with `DJAI_LYRICS_DJ_NAMES=on` and `DJAI_DJ_MODEL`: one closed-book call a song
-(`booth.dj.closed_book`, needs the `claude` command line client and its sign-in). **Switched on, the first words of every
+(`structure/dj_doors.py`): `DJAI_DJ_VIA=client`, the default, uses the signed-in `claude` command; `api` uses the key in
+`ANTHROPIC_API_KEY` (no key, no call). Each song's record keeps what its call cost under `dj`. **Switched on, the first words of every
 sung line leave the machine**, to that model. No answer, or one out of form: the classifier's names. Figures and price:
 `MEASURED.md`.
+
+Songs already read are renamed without hearing them again (writes `structure-dj.json` beside `structure.json`, Arabic
+songs too, with the brief's extra Arabic rules):
+
+    DJAI_LYRICS_DJ_NAMES=on DJAI_DJ_MODEL=... python -m djai.lean.structure.dj_again SONG_FOLDER...

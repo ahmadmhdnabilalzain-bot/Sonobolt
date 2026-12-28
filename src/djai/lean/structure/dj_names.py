@@ -1,8 +1,8 @@
 """The DJ agent names a song's parts, from one sheet and a brief of rules in words (DJAI-569).
 
 Off unless ``DJAI_LYRICS_DJ_NAMES=on`` and ``DJAI_DJ_MODEL`` names his pinned model (DJAI-542). Switched on, the
-sheet, with the first words of every sung line, goes to that model through ``booth.dj.closed_book`` (no tool, no file,
-no web): one call a song. Borders stay the reader's. Songs sung in Arabic keep the classifier's names, and so does
+sheet, with the first words of every sung line, goes to that model through ``dj_doors`` (command line client or API;
+no tool, no file, no web): one call a song. Borders stay the reader's. Songs sung in Arabic keep the classifier's names, and so does
 every song when he does not answer or answers out of form. His "sure" counts only where the classifier gives the same
 name; how often each is right: docs/lyrics/MEASURED.md.
 
@@ -19,6 +19,7 @@ from pathlib import Path
 
 import numpy as np
 
+from . import dj_doors
 from .naming import KINDS, Heard
 from .parts import BEATS, Grid, Line, Part
 
@@ -43,6 +44,14 @@ Rules:
   peak of a dance track; breakdown is a quiet stretch with drums and bass mostly out.
 Answer with JSON only: {"parts":[{"no":1,"name":"...","certainty":"sure|likely|unsure","reason":"a few words"}],
 "borders_wrong":[{"after_part":1,"bar":12,"reason":"..."}]}. One entry for every part, in order. A reason may quote words that are in the sheet (in double quotes), never words from anywhere else."""
+# Added for songs sung in Arabic (28 Dec 2026). Written from his errors on 5 songs, so those cannot prove them.
+ARABIC = """
+More rules for this song:
+- A song may open with its refrain, right after the intro, quiet and without drums: what returns later with the same
+  words is the chorus wherever it stands, also first.
+- A block that returns with the same words and tune is the chorus. Call it pre_chorus or post_chorus only when another,
+  different repeated block comes right after or before it each time.
+- Singing that runs on to the end after the last full chorus, falling in level or over changed music, is the outro."""
 
 Ask = Callable[[str, str], str]
 
@@ -143,11 +152,21 @@ class Namer:
     def __init__(self, sound: Sound, ask: Ask):
         self.sound, self.ask = sound, ask
 
+    @property
+    def cost(self) -> dict | None:
+        """What the calls so far cost, summed; None when the way in does not say."""
+        spent = getattr(self.ask, "spent", None)
+        if not spent:
+            return None
+        total = {k: sum(x[k] for x in spent) for k in ("tokens_in", "tokens_out", "usd")}
+        return {"calls": len(spent), **total, "usd": round(total["usd"], 4)}
+
     def __call__(self, spoken: Sequence[Part], classed: list[Part], lines: Sequence[Line], grid: Grid,
-                 heard: Sequence[Heard]) -> tuple[list[Part], bool]:
+                 heard: Sequence[Heard], *, arabic: bool = False) -> tuple[list[Part], bool]:
         """``(parts, he named them)``; the classifier's stand on any failure."""
         try:
-            said = parse(self.ask(BRIEF, sheet(classed, heard, lines, grid, self.sound)), len(classed))
+            said = parse(self.ask(BRIEF + ARABIC if arabic else BRIEF,
+                                  sheet(classed, heard, lines, grid, self.sound)), len(classed))
         except Exception as exc:  # noqa: BLE001 - a song is prepared with or without him
             log.warning("the DJ did not name the parts (%s)", type(exc).__name__)      # no message: it could quote words
             return classed, False
@@ -168,9 +187,9 @@ def from_env(stems: Mapping[str, np.ndarray], rate: int, ask: Ask | None = None)
         if not model:
             log.warning("%s is on and %s is not set: the classifier names the parts", SWITCH, MODEL)
             return None
-        from ..booth.dj import closed_book      # deferred: the booth imports this package
-
-        ask = closed_book(model)
+        ask = dj_doors.door(model)
+        if ask is None:
+            return None
     return Namer(Sound(stems["drums"], stems["bass"] + stems["other"], rate), ask)
 
 

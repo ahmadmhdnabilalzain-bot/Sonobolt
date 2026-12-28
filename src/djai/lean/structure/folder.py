@@ -233,7 +233,8 @@ def analyse(voice: np.ndarray, grid: Grid, bar_levels_db: Sequence[Sequence[floa
         warnings.append(f"{refused} published text(s) refused: not the words of this recording")
     if text:
         rows = [{"text": text.lines[s.line], "start_s": round(s.start_s, 2), "end_s": round(s.end_s, 2),
-                 "certainty": s.certainty, "from": "reference", "words": _words(s, text.lines[s.line])} for s in sung]
+                 "certainty": s.certainty, "from": "reference", "stanza": text.stanzas[s.line],
+                 "words": _words(s, text.lines[s.line])} for s in sung]
         lines = [Line(" ".join(tokenize(r["text"])), s.start_s, s.end_s, s.certainty, text.stanzas[s.line])
                  for r, s in zip(rows, sung)]
         if transcribe:
@@ -276,8 +277,11 @@ def analyse(voice: np.ndarray, grid: Grid, bar_levels_db: Sequence[Sequence[floa
         part = capped(part, rows)
         count[part.label] = count.get(part.label, 0) + 1
         out.append(_section(part, count[part.label], grid, rows))
-    return {"version": VERSION, "audio_s": round(len(voice) / RATE, 2), "song": song,
+    record = {"version": VERSION, "audio_s": round(len(voice) / RATE, 2), "song": song,
             "certainty": certainty([r["certainty"] for r in rows if r["from"] == "reference" or not text]), "sections": out, "warnings": warnings}
+    if namer and namer.cost:
+        record["dj"] = namer.cost                                   # what naming this song cost
+    return record
 
 
 # ---------------------------------------------------------------- files and models
