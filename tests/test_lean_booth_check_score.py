@@ -17,7 +17,10 @@ B = {"id": "b", "song": "02", "from": 1, "at": 5, "bars": 8,
 
 @pytest.fixture(scope="module")
 def songs():
-    return {"01": _song(bars=16), "02": _song("02", 126.0, bars=16, tone=440.0)}
+    made = {"01": _song(bars=16), "02": _song("02", 126.0, bars=16, tone=440.0)}
+    for song in made.values():                 # one test tone each cannot tell a tuning: both are said to stand at A = 440
+        song.__dict__["mode"] = {"kind": "major or minor", "tuning_cents": 0, "stands": 1.0, "notes": [0, 400, 700]}
+    return made
 
 
 def _run(songs, cache, a=None, b=None, **score):

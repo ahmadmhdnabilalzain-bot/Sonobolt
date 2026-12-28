@@ -240,8 +240,14 @@ def _at(record: dict, t: float) -> str:
     return f"{steps // (BEATS * 4) + 1}.{steps % (BEATS * 4) // 4 + 1}.{steps % 4 + 1}"
 
 
-def _words_at(record: dict, line: dict) -> str:
-    """The time of each word of a line, on the line below it."""
+def _words_at(record: dict, line: dict, heard: list[dict] | None = None) -> str:
+    """The time of each word of a line, on the line below it. Where the word's edges were measured on the voice
+    (``wordtimes``), they are given as song bars to the thousandth, to cue and cut on."""
+    exact = [w for w in heard or [] if w.get("measured") and line["start_s"] - 0.2 <= w["start"] < line["end_s"] + 0.2]
+    if exact:
+        said = " ".join(f"{str(w.get('word', w.get('w', ''))).strip()} {1 + _bar_of(record, w['start']):.3f}-"
+                        f"{1 + _bar_of(record, w['end']):.3f}" for w in exact)
+        return f"\n      words, measured (from-to in song bars): {said}"
     said = " ".join(f"{_at(record, w['start_s'])} {w.get('w', w.get('word', '')).strip()}" for w in line.get("words") or [])
     return f"\n      words at bar.beat.sixteenth: {said}" if said else ""
 
@@ -252,6 +258,9 @@ def text(folder: str | Path) -> str:
     if data is None:
         return ""
     record = json.loads((Path(folder) / "song.json").read_text(encoding="utf-8"))
+    from .wordtimes import measured      # deferred: it reads this module
+
+    heard = measured(folder)
     title = (data.get("song") or {}).get("title")
     out = [f"SONG {record['no']}{' | ' + title if title else ''} | SECTIONS AND WORDS (bar.beat from 1). Words marked heard "
            "are a transcription and may be wrong: do not cut on a word from the text alone, look at the voice column."]
@@ -270,7 +279,7 @@ def text(folder: str | Path) -> str:
             head += "; gap " + ", ".join(f"bars {a + 1}-{b}" for a, b in s["gaps"])
         out.append(head)
         out += [f"    {_place(record, line['start_s'])} | {'' if line.get('from') == 'reference' else 'heard: '}"
-                f"{line['text']}{' (?)' if line.get('certainty') == 'unsure' else ''}{_words_at(record, line)}" for line in s["lines"]]
+                f"{line['text']}{' (?)' if line.get('certainty') == 'unsure' else ''}{_words_at(record, line, heard)}" for line in s["lines"]]
     return "\n".join(out)
 
 

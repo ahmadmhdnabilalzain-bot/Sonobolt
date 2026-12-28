@@ -12,7 +12,7 @@ import json
 from pathlib import Path
 
 from ..setplan import KEY_SURE_MARGIN, camelot_distance
-from . import sections as section_file
+from . import sections as section_file, tuning
 from . import heard, mode, notes, pairs, sheet, shelf, song as deck_song
 
 TEMPO_NEAR = 0.06        # within 6 % counts as the same tempo, directly or at half or double time
@@ -89,7 +89,7 @@ def rows(songs_dir: str | Path) -> list[dict]:
         out.append({
             "heard": {k: v for k, v in heard.heard(folder).items() if k in ("metre", "rhythm", "energy")},
             "notes": noted, "played": history.get(folder.name), "works_with": kept.get(folder.name) or [],
-            "no": record["no"], "title": noted.get("title") or (found.get("song") or {}).get("title"), "bpm": record["bpm"], **key_of(record, measured, song.mode),
+            "no": record["no"], "title": noted.get("title") or (found.get("song") or {}).get("title"), "bpm": record["bpm"], **key_of(record, measured, song.mode), "tuning": tuning.reading(song),
             "bars": record["bars"], "seconds": round(len(song.audio["mix"]) / song.rate, 1), "lufs": _level(folder),
             "drums": None if not drums else round(100 * sum(v >= BUSY_DRUMS for v in drums) / len(drums)),
             "confidence": record.get("confidence"), "beat0": song.beat0 / song.rate, "warnings": warnings,
@@ -122,7 +122,7 @@ def playing(score: dict, listed: list[dict]) -> tuple[dict, str | None, float] |
     row = next((r for r in listed if r["no"] == last["song"]), None)
     if row is None:
         return None
-    move = float(last.get("key") or 0)          # a move that ends between two keys is no key to compare with
+    move = float(last.get("key") or 0) - float(last.get("_cents", 0)) / 100  # a move between two keys is no key to compare
     camelot = sheet.shifted(row["camelot"], round(move)) if row["camelot"] and abs(move - round(move)) <= 0.25 else None
     return row, camelot, float(score["tempo"][-1][1])
 
@@ -159,6 +159,7 @@ def text(listed: list[dict], now: tuple[dict, str | None, float] | None = None) 
             missing = "no point to come in" if side == "in" else "no point to go out"
             line.append(f"{head_} {', '.join(map(str, found))}" if found else f"{missing}: {r['points']['why'][side]}")
         noted, seen = r.get("notes") or {}, r.get("played")
+        line.append(tuning.shown(r.get("tuning")))
         line += heard.facts(noted, r.get("heard") or {})
         line += [f"rating {noted['rating']}"] if "rating" in noted else []
         line += [f"labels {', '.join(noted['labels'])}"] if noted.get("labels") else []
