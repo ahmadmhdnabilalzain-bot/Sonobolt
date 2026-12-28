@@ -16,6 +16,10 @@ double time are not.
 Limits: the notes are estimates from the parts, and a rapped or spoken voice has too few held ones to be rated. The mix
 points are a rule (phrase starts with drums and hardly any voice). The rating is a hand-set number from 0 to 1, not a
 probability, and nobody's ears have checked it.
+
+Measured on 25 real songs' separated parts (246 phrases, each song's voice over its own music): the voice as written
+scores above the same voice moved a semitone in 98 % of comparisons (medians 0.60 and 0.08), yet 28 % of the as-written
+phrases pass ``CLASH_MOST``. So the number throws out wrong keys; small differences between listed pairs mean nothing.
 """
 from __future__ import annotations
 
