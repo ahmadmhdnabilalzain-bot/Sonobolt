@@ -59,3 +59,10 @@ memory for the step's process (0.5 GB before it).
 `web/engine.py structure` runs the old reader first, then `structure/prepare.read_track` on the splitter's vocals and
 the analysis's bar lines. `structure.json` is replaced only when a published text passes the gate and the mix planner
 can plan an edit from the result. Weights live in `DJAI_ALIGN_WEIGHTS` (`/data/models/align` in the image).
+
+## The DJ names the parts (off)
+
+`structure/dj_names.py`, switched on with `DJAI_LYRICS_DJ_NAMES=on` and `DJAI_DJ_MODEL`: one closed-book call a song
+(`booth.dj.closed_book`, needs the `claude` command line client and its sign-in). **Switched on, the first words of every
+sung line leave the machine**, to that model. No answer, or one out of form: the classifier's names. Figures and price:
+`MEASURED.md`.

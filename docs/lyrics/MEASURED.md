@@ -46,7 +46,40 @@ one, softmax, 60.0 %): more features of the neighbours and of a part's shape, 57
 16 songs, a few points are noise. The 80 % mark for borders within a bar lies above how often the two labellings
 agree. "Sure" is now rare: about 1 part in 20.
 
-## Parts named by the DJ agent, 28 Dec 2026 (trial, not in the engine)
+## The DJ's naming as a step of the reader, 28 Dec 2026
+
+`DJAI_LYRICS_DJ_NAMES=on` (off by default) with `DJAI_DJ_MODEL`. Non-Arabic songs take his names, Arabic songs keep the
+classifier's, borders stay the reader's. His "sure" is shown as "likely" unless the classifier gives the same name.
+Run on the 16 development songs with his answers from the trial (the step writes the same sheet; 8 of 9 to the letter,
+one differs by a point in two likeness figures), each song left out of the borders and the classifier; labellings A / B.
+The 16 hold the 4 the brief was tried on: only unseen songs can judge this.
+
+| 16 songs | names, share of time | the 9 non-Arabic | parts shown "sure" that were wrong |
+|---|---|---|---|
+| switch off | 60 / 60 % | 59 / 60 % | 0 of 18 (parts x labellings) |
+| switch on | 71 / 67 % | 77 / 72 % | 6 of 74 |
+
+The pair "his sure and the classifier's same name", before the step's other limits on "sure": wrong 12 of 122
+part-labellings on non-Arabic songs, 19 of 90 on Arabic ones. The mark for wrong "sure" is 5 %.
+
+**Cost of a song** (one call, measured with the command the step runs). A new sheet of 9.7 thousand characters: 6.2
+thousand tokens in, 1.7 thousand out, $0.079 as the command line client bills it (it writes the input to a one-hour
+cache) and $0.058 at plain list price ($4 a million in, $20 out). The mean sheet is 6.5 thousand characters: about
+$0.05 to $0.07. The longest of the 16 is 11.6 thousand. 7 to 15 seconds.
+
+**His wrong names on the 5 Arabic songs** (22 parts wrong against both labellings): the refrain that opens the song,
+quiet and without drums, called a verse (10); a repeated block called pre-chorus or post-chorus where it is the chorus
+(3); a sung ending labelled outro called verse, chorus or post-chorus (4); called chorus where the labellings say
+pre-chorus or verse and differ from each other (3); a part with a wrong border or a build (2). The kind is the form of
+the songs, not the language. Words proposed for the brief, **not tried**:
+
+- "A song may open with its refrain, right after the intro, quiet and without drums: what returns later with the same
+  words is the chorus wherever it stands, also first."
+- "A block that returns with the same words and tune is the chorus. Call it pre_chorus or post_chorus only when another,
+  different repeated block comes right after or before it each time."
+- "Singing that runs on to the end after the last full chorus, falling in level or over changed music, is the outro."
+
+## Parts named by the DJ agent, 28 Dec 2026 (the trial)
 
 The DJ agent's pinned model, closed book, got one sheet a song (borders found with the song left out, bars, the first
 words of each line, stanzas, which parts repeat in words and music, level, drums, voice) and a brief of rules in

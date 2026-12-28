@@ -9,7 +9,7 @@
      "sections": [{"label": "intro|verse|chorus|break|outro|other", "start_s", "end_s", "sure": bool}],
      "words": [{"start_s", "text", "sure": bool}]}
 
-Runs on the CPU with nothing sent anywhere. The parts come from our splitter (Mega53, DJAI-628); with ``--voice``, a
+Runs on the CPU with nothing sent anywhere, unless the DJ's naming is switched on (``dj_names``). The parts come from our splitter (Mega53, DJAI-628); with ``--voice``, a
 voice part already separated from the same recording, only it and the mix are heard and the borders rest on less. ``A.json`` holds lyric text.
 """
 from __future__ import annotations
@@ -21,6 +21,7 @@ from pathlib import Path
 import numpy as np
 
 from .. import SAMPLE_RATE
+from . import dj_names
 from .acoustic import LANGUAGE_MODELS, RATE, fetch_all, fetch_language
 from .borders import finder, from_music
 from .folder import VERSION, analyse, bar_levels, language_of_text, models, text_of
@@ -102,7 +103,8 @@ def answer(audio_path: Path, reference: dict, *, weights: Path | None = None, vo
     known = language_of_text("\n".join(text.lines)) if text else None
     heard_language, transcribe = _speech()
     hear = models((lambda v: known) if known else heard_language, weights)
-    return shape(analyse(voice, grid, levels, [text] if text else [], hear, transcribe, borders=music))
+    namer = dj_names.from_env(parts, SAMPLE_RATE) if music else None
+    return shape(analyse(voice, grid, levels, [text] if text else [], hear, transcribe, borders=music, namer=namer))
 
 
 def fetch_weights(weights: Path | None = None) -> None:
