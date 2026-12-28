@@ -26,7 +26,7 @@ python -m djai.lean.cli set SONGS... --work WORK/tracks --mvsep-root STEMS --out
 ```
 
 `--mvsep-root DIR` uses MVSEP BS-RoFormer SW stems from `DIR/<song stem>/`
-(drums, bass, guitar, piano, other, vocals); without it the CLI uses stems already cached in the work folder, else runs HTDemucs locally (`analyze.separate`). The web app separates with BS-RoFormer (`stems_local.py`) or MVSEP (`DJAI_STEMS_BACKEND`) and writes the result into that cache.
+(drums, bass, guitar, piano, other, vocals); without it the CLI uses stems already cached in the work folder, else runs the splitter named by `DJAI_STEMS_BACKEND` (`lean/splitter.py`; unset: HTDemucs, locally). `aiode` there is Aiode's paid service, off unless named (`lean/stems_aiode.py`; no request has been sent to it yet). The web app separates with BS-RoFormer (`stems_local.py`) or MVSEP (`DJAI_STEMS_BACKEND`) and writes the result into that cache.
 
 Modules: `grid`, `analyze`, `lyrics`, `sections`, `intro`, `stretch`, `mix`,
 `fx` (40 synthesized transition effects, copyright-free), `setplan` (Camelot
