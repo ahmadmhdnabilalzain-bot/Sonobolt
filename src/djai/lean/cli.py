@@ -676,6 +676,9 @@ def _run(argv) -> None:
                          "its report and MP3")
     ip.add_argument("--accept-overrun", action="store_true",
                     help="listen, trap: a reply cost more than was reserved and stopped the run; you checked, go on")
+    ip.add_argument("--by-sheet", action="store_true",
+                    help="listen, groove: nobody listens (DJAI-657): the DJ agent approves in writing from a measured "
+                         "sheet, the verdict says NOT HEARD, nothing is sent; implies --dj-approves")
     ip.add_argument("--rebuild", action="store_true", help="build, groove: build a song again although it was decided")
     ip.add_argument("--no-mend", action="store_true",
                     help="build, groove: do not check every bar of the remade song against what is played and repair the "
@@ -760,7 +763,8 @@ def _run(argv) -> None:
     if HEAR_REBUILDS and not args.owner_heard:
         ap.error("--hear-rebuilds needs --owner-heard (DJAI-476)")
     DECIDE, REVIEW = getattr(args, "decide", False), getattr(args, "review", False)
-    dj_approves = getattr(args, "dj_approves", False)
+    by_sheet = getattr(args, "by_sheet", False)
+    dj_approves = getattr(args, "dj_approves", False) or by_sheet
     if REVIEW and not (args.owner_heard or dj_approves):
         ap.error("--review sends new renders to a listening model: add --owner-heard once the owner has heard this build (DJAI-476)")
     if (DECIDE or REVIEW) and (args.engine if args.cmd == "intros" else args.style) != "groove":
@@ -773,6 +777,8 @@ def _run(argv) -> None:
             song_budget.allow_again(args.out / intro_ear.LEDGER)
         if dj_approves and args.action != "listen":
             ap.error("--dj-approves is for intros listen (DJAI-655)")
+        if by_sheet and REVIEW:
+            ap.error("--by-sheet asks no listener: --review does not go with it")
         if dj_approves and DECIDE:
             ap.error("--decide is not used with --dj-approves: another version is built only on the DJ's written word")
         if args.measured and args.action != "trap":
@@ -835,6 +841,7 @@ def _run(argv) -> None:
                     if args.action == "listen":
                         built = groove_build.hear_song(s, args.out, **_ears(),
                                                        **({"dj_approves": True} if dj_approves else {}),
+                                                       **({"by_sheet": True} if by_sheet else {}),
                                                        **({"stems_dir": args.stems / s.stem} if args.stems else {}))
                     else:                                  # building asks no model: ``intros listen`` does that
                         built = groove_build.build_song(s, args.stems / s.stem, args.out, number=_free_number(s, names),
