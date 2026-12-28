@@ -42,7 +42,8 @@ def track_spans(tracklist: list[dict]) -> list[dict]:
     for row in tracklist:
         if row.get("start_s") is None or row.get("end_s") is None:
             continue
-        out.append({"id": row["id"], "title": row.get("title"), "span_s": round(float(row["end_s"]) - float(row["start_s"]), 2)})
+        span = float(row["end_s"]) - float(row["start_s"]) - float(row.get("silent_s") or 0.0)     # silence is not the song
+        out.append({"id": row["id"], "title": row.get("title"), "span_s": round(span, 2)})
     return out
 
 
@@ -109,6 +110,8 @@ def build_tracklist(report: dict, order: list[str], songs: dict[str, dict],
                      "solo_from_s": solo_from, "end_s": end, "end": fmt_time(end),
                      "bpm": round(float(bpm), 1) if bpm is not None else None,
                      "key": prof.get("camelot"), "energy": prof.get("energy")})
+        if i and (silent := tracks_info.get(sid, {}).get("silent_s")):     # the first song of a mix starts past it
+            rows[-1]["silent_s"] = silent
         if ex and i + 1 < len(names):
             a = float(ex.get("overlap_start_s", enter.get(names[i + 1], end)))
             transitions.append({"from": sid, "to": names[i + 1],

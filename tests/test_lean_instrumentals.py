@@ -181,10 +181,10 @@ def test_a_corrupt_file_still_fails(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("error,reason", [
     (ValueError("Track too short for chorus search"), "too short to find a place to mix out of it"),
-    (ValueError("Too few beats for a bar grid"), "no steady beat found, so it cannot be mixed"),
+    (ValueError("Too few beats for a bar grid"), "no steady beat found by the analysis"),
     (KeyError("/secret/path"), "analysis failed (KeyError)")])
-def test_the_web_job_says_why_a_song_was_left_out(tmp_path, error, reason):
-    from djai.lean.web.pipeline import JobError, JobRun
+def test_the_web_job_keeps_a_song_its_analysis_fails_and_says_why(tmp_path, error, reason):
+    from djai.lean.web.pipeline import JobRun
 
     class Manager:
         engine = settings = None
@@ -208,16 +208,15 @@ def test_the_web_job_says_why_a_song_was_left_out(tmp_path, error, reason):
     manager = Manager()
     manager.engine, manager.settings = Engine(), type("S", (), {"min_files": 2})()
     run = JobRun(manager, {"id": "j", "songs": [song], "request": {}})
-    with pytest.raises(JobError):
-        run.analyse()
-    assert song["error"] == reason
+    run.analyse()                                                     # DJAI-658: it plays plainly
+    assert song["status"] == "analysed" and song["plain"] == reason and "error" not in song
 
 
-@pytest.mark.parametrize("chorus,left_out", [
+@pytest.mark.parametrize("chorus,plain", [
     ({"occurrences": [], "reason": "Track too short for chorus search: 20 bars, at least 23 needed"}, True),
     ({"occurrences": [{"start_bar": 8, "end_bar": 16}]}, False)])
-def test_the_web_job_leaves_out_a_song_the_record_calls_too_short(tmp_path, chorus, left_out):
-    from djai.lean.web.pipeline import JobError, JobRun
+def test_the_web_job_plays_a_song_the_record_calls_too_short_plainly(tmp_path, chorus, plain):
+    from djai.lean.web.pipeline import JobRun
 
     refined = []
 
@@ -247,11 +246,9 @@ def test_the_web_job_leaves_out_a_song_the_record_calls_too_short(tmp_path, chor
     manager = Manager()
     manager.engine, manager.settings = Engine(), type("S", (), {"min_files": 1})()
     run = JobRun(manager, {"id": "j", "songs": [song], "request": {}})
-    if left_out:
-        with pytest.raises(JobError):
-            run.analyse()
-        assert song["status"] == "refused" and song["error"] == "too short to find a place to mix out of it"
-        assert not refined and "analysed" not in song
+    run.analyse()
+    assert song["status"] == "analysed" and song["analysed"]
+    if plain:
+        assert song["plain"] == "too short to find a place to mix out of it" and not refined
     else:
-        run.analyse()
-        assert song["status"] == "analysed" and refined
+        assert "plain" not in song and refined
