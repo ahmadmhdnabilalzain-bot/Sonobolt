@@ -238,7 +238,7 @@ def make(task: str, songs_dir: str | Path, out: str | Path, ask: Ask, *, competi
     return {"done": done, "turns": turns}
 
 
-def closed_book(model: str) -> Ask:
+def closed_book(model: str, used: Callable[[dict], None] | None = None) -> Ask:
     """The model through the command line client, in an empty folder, with no tool, setting or saved session."""
     def ask(before: str, question: str) -> str:
         with tempfile.TemporaryDirectory() as room, tempfile.NamedTemporaryFile("w", suffix=".txt", encoding="utf-8") as brief:
@@ -252,6 +252,8 @@ def closed_book(model: str) -> Ask:
             said = json.loads(got.stdout)
         except ValueError as exc:
             raise NoAnswer(f"no answer: {got.stderr[-300:]}") from exc
+        if used:
+            used(said)                      # paid for even when it does not count
         if said.get("is_error") or set(said.get("modelUsage") or {}) != {model}:
             raise NoAnswer(f"not answered by {model} alone: {sorted(said.get('modelUsage') or {})}")
         return said["result"]

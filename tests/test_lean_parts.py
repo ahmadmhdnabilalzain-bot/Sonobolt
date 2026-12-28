@@ -1,5 +1,5 @@
 """Sections and bars from made-up sung lines (DJAI-569)."""
-from djai.lean.structure.parts import Grid, Line, phrase_phase, sections, start_bar
+from djai.lean.structure.parts import Grid, Line, on_borders, phrase_phase, sections, start_bar
 
 GRID = Grid(first_s=0.0, bpm=120.0, bars=64)          # a bar is 2 s
 
@@ -59,3 +59,20 @@ def test_grades_add_up_and_no_lines_is_said():
     assert [p.certainty for p in sections(lines, GRID) if p.lines] == ["unsure", "likely"]
     assert sections([], GRID)[0].certainty == "unsure"
     assert sections(lines, Grid(0, 120, 0)) == []
+
+
+def test_borders_come_from_the_music_and_names_from_the_words():
+    lines = block("abcd", 8, 0) + block("xyzw", 13, 1) + block("efgh", 24, 2) + block("xyzw", 28, 1)
+    # the music changes at bar 8, 12 (one bar before the chorus is sung), 24, 28 and 40
+    got = on_borders(lines, GRID, [8, 12, 24, 28, 40])
+    assert [(p.label, p.start_bar, p.end_bar) for p in got] == [
+        ("intro", 0, 8), ("verse", 8, 12), ("chorus", 12, 24), ("verse", 24, 28), ("chorus", 28, 40),
+        ("outro", 40, 64)]
+    assert got[2].certainty == "sure" and got[2].first_word_s == 26.05
+
+
+def test_a_change_of_name_the_music_missed_is_marked_and_not_sure():
+    lines = block("abcd", 0, 0) + block("xyzw", 8, 1) + block("efgh", 16, 2) + block("xyzw", 20, 1)
+    got = on_borders(lines, GRID, [16])
+    assert [(p.label, p.start_bar) for p in got if p.lines] == [("verse", 0), ("chorus", 8), ("verse", 16), ("chorus", 20)]
+    assert got[1].certainty == "likely" and got[1].why == ("border from the words alone",)
