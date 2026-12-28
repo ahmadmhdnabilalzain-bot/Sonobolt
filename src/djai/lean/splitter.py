@@ -68,6 +68,28 @@ def local(source: Path, stems: Path, *, log: Callable = _quiet, progress: Callab
         raise ModelError(f"could not write other.wav ({type(exc).__name__}: {exc})") from exc
 
 
+def mega(source: Path, stems: Path, *, log: Callable = _quiet, progress: Callable = _quiet) -> None:
+    """Our own server's splitter (``splitter_service``): Mega53 alone; ``other`` is the song less the three."""
+    folder = stems / "htdemucs" / "mega"
+    if all((folder / f"{k}.wav").exists() for k in STEMS):
+        return
+    from .audio_io import load, save_wav      # deferred, as above
+    from .splitter_service import model, pipeline
+
+    mix = load(source)                        # a bad file fails here; past it, a failure is ours
+    try:
+        log("Mega53 stem separation")
+        got = pipeline.split_span(model.Separator(), mix)
+        folder.mkdir(parents=True, exist_ok=True)
+        for k, part in {"drums": "drums", "bass": "bass", "other": "melody", "vocals": "vocals"}.items():
+            save_wav(folder / f".{k}.tmp.wav", got[part])
+            os.replace(folder / f".{k}.tmp.wav", folder / f"{k}.wav")
+    except ModelError:
+        raise
+    except Exception as exc:
+        raise ModelError(f"separation failed after the song was read ({type(exc).__name__}: {exc})") from exc
+
+
 def aiode(source: Path, stems: Path, *, log: Callable = _quiet, progress: Callable = _quiet,
           customer: bool | None = None) -> None:
     """A paid service (``stems_aiode``); off unless it is named."""
@@ -75,7 +97,7 @@ def aiode(source: Path, stems: Path, *, log: Callable = _quiet, progress: Callab
     stems_aiode.separate(source, stems / "htdemucs" / "aiode", log=log, progress=progress, customer=customer)
 
 
-SPLITTERS = {"htdemucs": htdemucs, "local": local, "aiode": aiode}
+SPLITTERS = {"htdemucs": htdemucs, "local": local, "mega": mega, "aiode": aiode}
 
 
 def split(name: str, source: Path, stems: Path, *, log: Callable = _quiet, progress: Callable = _quiet) -> None:
