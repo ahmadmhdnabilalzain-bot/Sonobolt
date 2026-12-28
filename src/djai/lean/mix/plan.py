@@ -87,8 +87,9 @@ def _span(i: int, d: Deck, overlap: int, cut_intro: int | None = None) -> tuple[
     """Prepared bars [first, end) a deck renders. Incoming decks start so that
     the overlap is always the *last* ``overlap`` intro bars (cue = native bar 8;
     a half-time intro has 16 fast bars, so the overlap is its last 4 native bars).
-    ``cut_intro``: it enters with nothing overlapping, this many native intro bars before its line."""
-    first = 0 if i == 0 else cue_bar(d) - overlap if cut_intro is None else vbar(d, INTRO_BARS - cut_intro)
+    ``cut_intro``: it enters with nothing overlapping, this many native intro bars before its line. The first deck of a
+    mix starts past the silent bars an own opening may have in front (``own_opening``)."""
+    first = d.info.get("silent_bars", 0) if i == 0 else cue_bar(d) - overlap if cut_intro is None else vbar(d, INTRO_BARS - cut_intro)
     end = d.exit_bar if d.exit_bar is not None else len(d.bar_frames) - 1
     return first, end
 
