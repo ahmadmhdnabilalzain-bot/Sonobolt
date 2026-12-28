@@ -492,7 +492,7 @@ TASKS = [
               "and fades after the song has gone. A smooth wash, not separate repeats, and nothing on it before bar 16.",
          solution=_ringout(reverb_size=0.95, reverb_damping=0.1, moves={"reverb": [[16, -60], [16, 3], [17, 3]]}),
          wrong=_ringout(echo_beats=2, echo_feedback=0.6, moves={"echo": [[16, -60], [16, -3], [17, -3]]}),
-         used=lambda s: _moved(s, "reverb") or _fx(s, "reverb"), check=_hall),
+         used=lambda s: _moved(s, "reverb", "voice.reverb") or _fx(s, "reverb"), check=_hall),      # the voice's own send counts
     Task(id="muffled-singer", control="moves.part.control", start=_solo(),
          text="From the 1 of bar 9 to the 1 of bar 13 make only the singer sound muffled, cut off above roughly 1300 Hz. "
               "The hats and the instruments stay as bright as they were.",

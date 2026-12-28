@@ -235,7 +235,7 @@ def _p(name: str, beats: float) -> dict:
 
 # --------------------------------------------------------------------------- the scratches by name
 LATE_RUN = [(2.94, 4.0, "f", .97)]      # after long strokes the last pull ends a little early and the word runs from there
-THEN_GO = " Then on beat 3 let the word go at normal speed, untouched, and cut it dead on the 1."
+THEN_GO = " Then on beat 3 let the word go at normal speed, untouched, and cut it dead on beat 4 of that bar."
 THEN_GO_4 = " Then on beat 4 let the word go at normal speed, untouched, and cut it dead on the 1."
 NAMED = [
     _scratch_task("scratch.baby",

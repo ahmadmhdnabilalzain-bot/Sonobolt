@@ -29,7 +29,7 @@ TASKS = [
          solution=base(plays=[{"id": "a", "song": "01", "from": 1, "at": 1, "bars": 16, "echo_beats": 0.75,
                                "echo_feedback": 0.65, "moves": {"echo": [[16, -60], [16, -3], [17, -3]]}}]),
          wrong=base(plays=[{"id": "a", "song": "01", "from": 1, "at": 1, "bars": 16}]),
-         used=lambda s: "echo" in play(s, "a").get("moves", {}) or any(
+         used=lambda s: bool({"echo", "voice.echo"} & set(play(s, "a").get("moves", {}))) or any(      # the voice's own send counts
              f.get("kind", "").startswith("delay.") for f in play(s, "a").get("fx", [])),
          check=lambda h: [
              ("repeats after the song has stopped", h.amp(1000, 17, 17.75) > -40, f"{h.amp(1000, 17, 17.75):.0f} dB"),
