@@ -167,7 +167,8 @@ def render(in_dir: Path, out_dir: Path, version: str, parts: list, seconds: floa
     out_dir.mkdir(parents=True, exist_ok=True)
     for s in pick(in_dir, wanted, index):
         src = s["path"]
-        d = out_dir / f"{s['order']:02d}-{slug(s['title'])}"
+        # recipe mega (resplit-mega): the run log and file lists are public, so a song is its number only, never its title
+        d = out_dir / f"{s['order']:02d}-{'song' if recipe == 'mega' else slug(s['title'])}"
         if zip_dir is not None:
             z = zip_dir / f"{d.name}.zip"
             if z.exists():                                  # finished in an earlier pass: resume
@@ -214,7 +215,7 @@ def render(in_dir: Path, out_dir: Path, version: str, parts: list, seconds: floa
             wall = time.time() - t0
             rows[-1]["wall_s"] = round(wall, 1)
             batch["next_song_s"] = max(batch["next_song_s"], 1.5 * wall)      # a later song may be longer than this one
-        print(rows[-1], flush=True)
+        print({k: v for k, v in rows[-1].items() if recipe != "mega" or k not in ("title", "hint")}, flush=True)
     return rows
 
 
@@ -259,7 +260,7 @@ def main_batch(a) -> int:
     wall = time.time() - t0
     rep = {"recipe": a.recipe, "songs_asked": [w[0] for w in wanted], "done": [r["order"] for r in rows], "skipped_existing": batch["skipped"],
            "remaining": batch["remaining"], "failed": failed,
-           "per_song": [{k: r.get(k) for k in ("order", "title", "seconds", "wall_s", "residual_db", "gain_db")} for r in rows],
+           "per_song": [{k: r.get(k) for k in ("order", *([] if a.recipe == "mega" else ["title"]), "seconds", "wall_s", "residual_db", "gain_db")} for r in rows],
            "wall_s": round(wall, 1), "audio_s": round(sum(r["seconds"] for r in rows), 1),
            "est_usd_upper_bound": round(wall / 3600 * a.usd_per_hr, 4),
            "est_usd_per_song_upper_bound": round(wall / 3600 * a.usd_per_hr / max(1, len(rows)), 4),
