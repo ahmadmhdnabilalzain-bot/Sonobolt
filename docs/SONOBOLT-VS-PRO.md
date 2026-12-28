@@ -13,23 +13,15 @@ it, or only a measured stand-in. "left out": hardware set-up, accounts, shops, b
 
 ## Counts
 
-260 functions: **better** 1, **equal** 211, **worse** 27, **missing** 9, **left out** 12.
+260 functions: **better** 1, **equal** 214, **worse** 25, **missing** 8, **left out** 12.
 
 Re-checked on 28 December 2026 against main and the branch `claude/screen-functions-20261228`: every row that was "worse" or "missing".
 The counts are counted from the tables below. The count of 27 December said 258 functions with 198 equal; its tables held
 260 with 200. Changed rows name their test: `grid_hand`, `censor`, `suggest`, `long_scratch`, `bank`, `combined`,
-`crossfader`, `turntable`, `tools` and `up` abbreviate `tests/test_lean_booth_*.py` (`up` is `upgrade`). All on synthetic audio; nothing was
+`crossfader`, `turntable`, `tools`, `own_tempo` and `up` abbreviate `tests/test_lean_booth_*.py` (`up` is `upgrade`). All on synthetic audio; nothing was
 listened to.
 
-## Still open: every missing and worse function (36)
-
-### Engine: the booth session's (it has the scratch check first) (3)
-
-| Function | Verdict | What is short |
-|---|---|---|
-| Each deck at its own tempo (sync off, free tempo) | missing | - |
-| Pitch bend / nudge (temporary push, CD-mode jog) | worse | written rides are an offer until heard |
-| Fade keeping the whole track | worse | the lead-in reaches one bar |
+## Still open: every missing and worse function (33)
 
 ### Grid session: accuracy on real songs (2)
 
@@ -113,11 +105,11 @@ listened to.
 | Tempo ramp / gradual tempo reset | tempo reset (p150) | not shown in what was read | pitch_reset at a set speed; auto BPM transition (verbs, options) | two tempo points make the glide. ctl:test_the_hits_follow_the_mix_tempo_through_jumps_and_glides | equal |
 | Tempo range ±6/±10/±16 | [Tempo Range] (p150) | not shown in what was read | pitchRange, any % (verbs) | deck speed 0.84-1.16 by default. base:test_a_song_far_from_the_tempo_is_refused...; up:test_wide_lifts_the_key_and_tempo_limits_and_says_so | equal: these ranges are covered |
 | WIDE tempo range (to stop, to double speed) | WIDE; -100% stops (p150) | not shown in what was read | pitch_range accepts other values (verbs) | "wide": true gives 0.5-1.5 only; A/p: 180 BPM mix with 120 song refused | worse: below 0.5x and above 1.5x cannot be held |
-| Each deck at its own tempo (sync off, free tempo) | tempo is per deck (p115, p150) | not shown in what was read | per-deck pitch (Basic controls) | every play follows the one mix tempo; "time" only 0.5/1/2 (A/p: 1.5 refused). Only "shots" run at own speed, 16 beats at most | missing: no polytempo or deliberate drift |
+| Each deck at its own tempo (sync off, free tempo) | tempo is per deck (p115, p150) | not shown in what was read | per-deck pitch (Basic controls) | "bpm" on a play, a number or [[bar, BPM]] points; tests/test_lean_booth_own_tempo.py | equal: a deck runs at its own tempo and rises or falls over bars, on synthetic audio; unheard |
 | Key lock / master tempo (voice, bass, melody) | [MT] (p115, p150) | Pitch 'n Time DJ (expansions) | key_lock / master_tempo (verbs) | automatic over 2%. ctl:test_the_other_parts_stay_with_the_drums_when_key_or_tempo_moves; up:test_a_bass_note_keeps_its_pitch_when_stretched_or_moved_in_key | equal: pitch held on test tones (quality not compared by ear) |
 | Key lock on drums | MT covers the whole track (p150) | whole track (expansions) | whole track (verbs) | beat and bass keep their pitch at another tempo and follow key, as voice and music do; test_lean_booth.py::test_the_beat_keeps_its_pitch_and_its_hits_at_another_tempo, three::test_beat_and_bass_keeps_its_pitch_at_another_tempo_and_follows_key | equal: under a 2% move the whole record's pitch follows the tempo (a third of a semitone at most); beat and bass are one file |
 | Key lock off (vinyl pitch follows tempo) | MT off (p150) | not shown in what was read | key_lock off (verbs) | at 2% or less automatic (ctl:test_under_two_percent...); above that "key": 12*log2(speed). A/p: 1000 Hz -> 1060 Hz at 1.06x | equal: written by hand, limit ±3 semitones (12 with wide) |
-| Pitch bend / nudge (temporary push, CD-mode jog) | pitch bend buttons, jog (p115, p126) | not shown in what was read | Pitch Bend +/-, CD mode, nudge (Basic controls; verbs) | "nudge_ms" up to 100 ms on a whole play, and "ride": ms later or earlier at chosen bars (booth session) | worse: the ride is an offer until the owner has heard it |
+| Pitch bend / nudge (temporary push, CD-mode jog) | pitch bend buttons, jog (p115, p126) | not shown in what was read | Pitch Bend +/-, CD mode, nudge (Basic controls; verbs) | "bend" on a play (up to 16 %), and "nudge_ms", "ride"; own_tempo tests | equal: a timed push with its pitch, on synthetic audio; unheard |
 | Manual beat alignment offset | jog / pitch bend (p115) | not shown in what was read | nudge ms (verbs) | fractional "from" or "at" places a deck any amount early or late. A/p hotcue2 | equal: exact static offset |
 | Beat sync (tempo and phase) | BEAT SYNC (p116, p162) | Sync (pricing page) | SYNC, play_sync (Basic controls; verbs) | every play is locked. base:test_a_song_at_another_tempo_lands_on_the_beats_of_the_mix | equal: within 12 ms on every tested beat |
 | BPM sync without phase | BPM SYNC type (p234) | Simple and Smart Sync (pricing page) | match_bpm (verbs) | synced deck plus fractional offset in "from". base sync test; A/p hotcue2 | equal |
@@ -313,7 +305,7 @@ listened to.
 | Automix repeat, repeat one song, shuffle | Repeat and Random playback (166) | not read | Repeat, Repeat song, Shuffle, Shuffle once (automix) | Plays are written in any order and a song may be used again or looped; own run Cwork/trans.py; booth::test_a_loop_repeats_the_same_beats_without_a_click | equal: the order is whatever the score says |
 | Crossfade transition of set length (beat-matched) | Automix transition type not shown in what was read | not read | Fade types with Automix Length; autoMixBeatMatchOnFade (automix, optionslist) | Overlapping plays with level moves of any length; own run Cwork/trans.py (A only at bar 8, both at 11, B only at 14, 126 BPM song on 120); booth::test_a_song_at_another_tempo_lands_on_the_beats_of_the_mix | equal: note a two-point dB fade dips to -30 dB each at its middle; an equal-power fade needs extra points (also run: proven) |
 | Fade with intro/outro or silence removed | not shown in what was read | not read | Fade (remove intro/outro) and Fade (remove silence) (automix, poieditor) | 'from' and 'bars' skip them; the sheet shows silent bars as 0; own run Cwork/trans.py (2 silent bars at each end read as 0 and were left out) | equal: to the bar (fractions allowed); silence inside a bar is not listed |
-| Fade keeping the whole track | not shown in what was read | not read | Fade (remove nothing) (automix) | from 1, bars = song length, level ramps; own run Cwork/trans.py (same fade arithmetic); booth::test_a_song_left_alone_is_its_own_mix | worse: the grid's lead-in reaches back one bar only |
+| Fade keeping the whole track | not shown in what was read | not read | Fade (remove nothing) (automix) | "from" before bar 1 and past the last bar as far as the file goes, level ramps; own_tempo tests | equal: to the ends of the file |
 | Fade out, cut in | not shown in what was read | not read | Fade out, Cut in (automix) | Level ramp down on A, B starts at 0 dB on the next bar; own run Cwork/trans.py (bar 12 silent, bar 13 B at full) | equal |
 | Back to back (gapless) | not shown in what was read | not read | None (back-to-back) (automix) | Second play starts where the first ends, tempo jump on that bar; own run Cwork/trans.py (length exact to the frame, 120 then 126 BPM) | equal |
 | Cut on the beat / mix now / skip to next | not shown in what was read (Automix stop only, 166) | not read | Mix now, Play next, mix_next, automixSkipLength (automix, verbs) | 'at' of the next play on any mix bar; own run Cwork/trans.py (cut exact at bar 9) | equal: the written-mix form of 'now' is moving 'at' |
