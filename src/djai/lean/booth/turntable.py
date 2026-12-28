@@ -28,6 +28,7 @@ import hashlib
 from dataclasses import asdict, replace
 
 import numpy as np
+from scipy.ndimage import maximum_filter1d
 
 from .. import scratch as S
 from ..groove_types import Check
@@ -344,25 +345,79 @@ def turn_delay_s(out: np.ndarray, c, rate: int) -> float:
     return float(np.median(late)) if late else 0.0
 
 
-def _on_the_beat(did: dict, bpm: float, sample, c, out: np.ndarray, differs: list[str]):
-    """A stroke that starts with the record at rest is heard late. The record runs ahead of the fader by the delay measured
-    on this sound after its turns, and its first stroke starts earlier still until it is heard on the beat."""
-    parts, frames = tuple(S.Part(**p) for p in did["parts"]), len(out)
-    due = float(c.notes[0]) if len(c.notes) else 0.0             # where the fader first opens: what is due there
+BODY_SHARES, INTO_SHARE, BODY_LOOK_S, MOST_KNOT_S, GOOD_S = (0.15, 0.3, 0.5), 0.5, 1.0, 0.06, 0.005
 
-    def made(ahead: float, first: float):
+
+def body_s(audio: np.ndarray, cue: int, rate: int, share: float) -> tuple[float, float]:
+    """``(into, reach)`` of the sound at ``cue``, seconds of record: where it first reaches half its peak, and where it last
+    holds ``share`` of it (the peak of the next ``BODY_LOOK_S``, read in 5 ms)."""
+    x = np.abs(audio[cue:cue + int(BODY_LOOK_S * rate)]).max(axis=1)
+    hop = int(0.005 * rate)
+    env = np.array([x[i:i + hop].max() for i in range(0, max(len(x) - hop, 1), hop)])
+    peak = float(env.max(initial=0.0))
+    if peak <= 1e-6:
+        return 0.0, BODY_LOOK_S
+    first = int(np.argmax(x > INTO_SHARE * peak))
+    return first / rate, (np.flatnonzero(env > share * peak)[-1] + 1) * hop / rate
+
+
+def late_at(out: np.ndarray, rate: int, due: list[float]) -> list[float | None]:
+    """For each due place (seconds into ``out``): seconds from it to the first sound after the silence there; 0 when the sound
+    runs through it, None when nothing sounds (a click on silence)."""
+    x = np.abs(out).max(axis=1)
+    loud = HEARD_SHARE * float(x.max(initial=0.0))
+    hold = maximum_filter1d(x, size=max(int(0.003 * rate), 1), origin=max(int(0.003 * rate), 1) // 2 - 1)
+    found: list[float | None] = []
+    for t in due:
+        i = int(t * rate)
+        a, b = max(i - int(0.035 * rate), 0), min(i + int(0.07 * rate), len(x))
+        quiet = np.flatnonzero(hold[a:b] <= loud) + a
+        if i <= 0:
+            found.append(float(np.argmax(x > loud)) / rate)
+            continue
+        if not len(quiet):
+            found.append(0.0)
+            continue
+        near = quiet[np.argmin(np.abs(quiet - i))]
+        after = np.flatnonzero(hold[near:b] > loud)
+        found.append((near + after[0]) / rate - t if len(after) else None)
+    return found
+
+
+def due_places(c) -> tuple[list[float], list[float]]:
+    """Where notes are due: the fader openings, and the turns the fader leaves open (seconds from the first grid point)."""
+    turns = [t for t in ((c.turns - c.pre) / c.rate).tolist() if t > 0 and c.gain[min(c.pre + int(t * c.rate), len(c.gain) - 1)] > 0.99]
+    return c.notes.tolist(), turns
+
+
+def _heard_on_time(parts, bpm: float, sample, c, out: np.ndarray, share: float):
+    """One try with the hand kept to where the sound still holds ``share`` of its peak:
+    ``((worst, sum) of lateness, (curves, audio), ahead, first, knots, scale)``."""
+    frames = len(out)
+    due = float(c.notes[0]) if len(c.notes) else 0.0             # where the fader first opens: what is due there
+    notes, turns = due_places(c)
+    into, reach = body_s(sample.audio, sample.attack, sample.rate, share)
+    open_at = c.position[c.gain > 0.5]                           # where the record is while it is heard
+    low, far = (float(open_at.min()), float(open_at.max())) if len(open_at) else (0.0, 0.0)
+    scale, fit = 1.0, (1.0, 0.0)                                 # a release runs on by itself
+    if len(c.turns) and far > low:                               # the hand works back and forth: keep it under the sound
+        scale = min(1.0, max(reach - into, S.BODY_MIN_S) / (far - low))      # no less room than a sample must have
+        fit = (scale, max(into - scale * low, 0.0))
+
+    def made(ahead: float, first: float, knots=()):
         try:
-            again = S.curves(parts, bpm, sample.rate, ahead_s=ahead, first_s=first)
+            again = S.curves(parts, bpm, sample.rate, ahead_s=ahead, first_s=first, knots=knots, fit=fit)
         except ValueError:                                       # the hand would be too fast for the needle
             return None
         y = S.render_curves(again, sample).astype(np.float32)
         return again, (y[:frames] if len(y) >= frames else np.pad(y, ((0, frames - len(y)), (0, 0))))
 
-    ahead = turn_delay_s(out, c, sample.rate)
+    fitted = made(0.0, 0.0) if fit != (1.0, 0.0) else (c, out)
+    ahead = turn_delay_s(fitted[1], fitted[0], sample.rate)
     ahead = ahead if ahead > ON_BEAT_S else 0.0
-    best = made(ahead, 0.0) if ahead else (c, out)
+    best = made(ahead, 0.0) if ahead else fitted
     if best is None:
-        ahead, best = 0.0, (c, out)
+        ahead, best = 0.0, fitted
     first, late = 0.0, heard_after_s(best[1], sample.rate) - due
     step = late
     for _ in range(8):
@@ -374,10 +429,52 @@ def _on_the_beat(did: dict, bpm: float, sample, c, out: np.ndarray, differs: lis
             first, late, best, step = min(first + step, MOST_AHEAD_S), now, tried, max(now, step / 2)
         else:
             step /= 2
-    if ahead or first:
-        differs.append(f'the record runs {_ms(ahead)} ahead of the fader and its first stroke starts {_ms(first)} earlier, so '
-                       'that it is heard on the beat ("raw": true to leave it late)')
-    did["ahead_ms"], did["first_ms"] = round(ahead * 1000, 1), round(first * 1000, 1)
+
+    def worst(y) -> tuple[float, float]:
+        off = [MOST_KNOT_S if v is None else abs(v) for v in late_at(y, sample.rate, notes + turns)]
+        return (max(off, default=0.0), float(np.sum(off)))
+
+    every = [0.0, *(t for t in ((c.turns - c.pre) / c.rate).tolist() if t > 0)]   # silent turns too: a click after one is slow
+    knot = dict.fromkeys(every, 0.0)
+    score, trial, kept = worst(best[1]), best, dict(knot)
+    for round_ in range(8):
+        if score[0] <= ON_BEAT_S:
+            break
+        move: dict[float, float] = {}
+        for k, (t, v) in enumerate(zip(notes + turns, late_at(trial[1], sample.rate, notes + turns))):
+            v = 0.02 if v is None else v
+            before = [x for x in every if (x < t if k < len(notes) else x <= t)] or [0.0]     # the turn this place comes from
+            if abs(v) > ON_BEAT_S and abs(v) > abs(move.get(before[-1], 0.0)):
+                move[before[-1]] = v
+        for t, v in move.items():
+            knot[t] = float(np.clip(knot[t] + v * (1.0 if round_ < 4 else 0.5), -MOST_KNOT_S, MOST_KNOT_S))
+        trial = made(ahead, first, tuple(knot.items()))
+        if trial is None:
+            break
+        if worst(trial[1]) < score:
+            score, best, kept = worst(trial[1]), trial, dict(knot)
+    return score, best, ahead, first, kept, scale
+
+
+def _on_the_beat(did: dict, bpm: float, sample, c, out: np.ndarray, differs: list[str]):
+    """A stroke that starts with the record at rest is heard late, and a hand that goes past the end of a short sound plays
+    nothing. The hand is kept inside the sound; the record runs ahead of the fader by the delay measured on this sound, its
+    first stroke earlier still, and each turn by its own. Where a place is still late, a shorter reach is tried."""
+    parts = tuple(S.Part(**p) for p in did["parts"])
+    found = None
+    for share in BODY_SHARES:
+        tried = _heard_on_time(parts, bpm, sample, c, out, share)
+        if found is None or tried[0] < found[0]:
+            found = tried
+        if found[0][0] <= GOOD_S:
+            break
+    _, best, ahead, first, knot, scale = found
+    if scale < 1.0:
+        differs.append(f"the sound is short: the hand goes {scale:.2f} of the pattern's way along it, so it sounds lower")
+    if ahead or first or any(knot.values()):
+        differs.append(f'the record runs {_ms(ahead)} ahead of the fader, its first stroke starts {_ms(first)} earlier and its '
+                       'turns are moved each by their own delay, so that it is heard on the beat ("raw": true to leave it late)')
+    did["ahead_ms"], did["first_ms"], did["reach"] = round(ahead * 1000, 1), round(first * 1000, 1), round(scale, 3)
     return best
 
 

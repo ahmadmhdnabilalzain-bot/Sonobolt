@@ -217,11 +217,14 @@ class Curves:
     rate: int
 
 
-def curves(parts: tuple[Part, ...], bpm: float, rate: int = SR, ahead_s: float = 0.0, first_s: float = 0.0) -> Curves:
+def curves(parts: tuple[Part, ...], bpm: float, rate: int = SR, ahead_s: float = 0.0, first_s: float = 0.0,
+           knots: tuple[tuple[float, float], ...] = (), fit: tuple[float, float] = (1.0, 0.0)) -> Curves:
     """Lay the parts on the grid. Strokes of one part may overlap the next part's lead: the speeds add, as gestures blend.
     So that a soft start is HEARD on the grid: ``ahead_s``, every stroke of the record runs this much ahead of the fader (a stroke
     from rest is heard this long after it turns); ``first_s``, the very first stroke starts this much earlier still, to be moving
-    when it reaches the cue."""
+    when it reaches the cue. ``knots``: (seconds from the first grid point, seconds the record runs ahead there), between them
+    in a line, so that one turn can be early and the next not. ``fit``: (scale, shift in source seconds) of the record's place,
+    to keep the hand inside a short sound; the times stay."""
     # ponytail: every cycle repeats exactly. Real hands drift (1 DJ: 25 % of pairs return to the same spot) but no source gives a
     # jitter figure on the grid, so none is invented. Add a seeded one if the owner hears it as dead (Knowledge 10).
     step = 60.0 / bpm / 4
@@ -289,6 +292,15 @@ def curves(parts: tuple[Part, ...], bpm: float, rate: int = SR, ahead_s: float =
                                                                 # a hair inside it, or a slow hand reads its attack late
     else:
         p -= p[pre]                                             # the needle sits on the cue when the first note is due
+    if knots:
+        t_all = (np.arange(n) - pre) / rate
+        kt, ka = zip(*sorted(knots))
+        p = np.interp(t_all + np.interp(t_all, kt, ka), t_all, p)
+        v = np.append(np.diff(p) * rate, 0.0)
+        if np.abs(v).max() > MAX_SPEED:
+            raise ValueError(f"needs {np.abs(v).max():.1f}x, over the {MAX_SPEED}x a needle holds")
+    if fit != (1.0, 0.0):
+        p, v = fit[1] + fit[0] * p, fit[0] * v
     d = _direction(v)
     turns = np.flatnonzero(d[:-1] * d[1:] < 0) + 1
     gain, notes = _fader(opened, (turns - pre) / rate, end_s, pre, n, rate)
