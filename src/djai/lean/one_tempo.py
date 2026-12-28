@@ -1783,11 +1783,13 @@ def remake(
     nudges: tuple[tuple[np.ndarray, np.ndarray], ...] = (),
     clock: bool = False,
     guard: Callable | None = None,
+    one_line: bool = False,
 ) -> Song:
     """``extra``: more cuts of the same song (instrumental, beat and bass), moved in time exactly as it is and returned in
     ``stems`` too; nothing is measured on them. ``nudges``: ``(source times s, beats late)`` corrections of the time
     map, applied in turn (``bar_mend``). ``guard``: ``map_guard.keep_where_played``, which keeps the followed map where
-    a later step would lay bars beside what is played. ``clock``: report ``source_s``, the source time of every beat of every bar.
+    a later step would lay bars beside what is played. ``one_line``: ``beats_s`` is a steady grid (``pulse``): the map is
+    the straight line through it and no step bends it. ``clock``: report ``source_s``, the source time of every beat of every bar.
 
     The whole song at one exact tempo (``bpm`` forces it; else the nearest whole number to the song's own).
     Never raises for musical reasons: a doubtful result has ``report["confidence"] == "low"`` and a reason.
@@ -1836,6 +1838,8 @@ def remake(
         reasons.append("the drum pattern could be followed in less than a third of the song")
 
     slope, icpt, departure = straight_line(ks, beat_t, weight)
+    if one_line:
+        (slope, icpt), departure = np.polyfit(k, t, 1), 0.0
     straight = departure <= STRAIGHT_S
     steady = None if straight else steady_tempo(ks, beat_t, weight, times, strength)
     if steady:
@@ -1871,6 +1875,8 @@ def remake(
     # a last part at its own tempo is a tempo, not a lurch: it may be taken up as fast as it runs
     ramp = abs(tail_info["value"]) if tail_info and tail_info["kind"] == "ramp" else 0.0
     step = max(SLIDE_MAX, ramp) * out_beat
+    if one_line:
+        behind, tail_info = np.zeros_like(behind), None
     jumps = np.nonzero(np.abs(np.diff(behind)) > step)[0]
     jump_at = float(out_t[jumps[0]]) if len(jumps) else None
     behind = limit_slope(behind, step)
@@ -1879,6 +1885,8 @@ def remake(
         straight = False
     hits = np.interp(drum_hits(stems["drums"], rate), beat_t, out_t)
     late, drift_info = drift_correction(hits, out_t)
+    if one_line:
+        drift_info = {**drift_info, "applied": False}
     if drift_info["applied"]:  # beat j plays what was heard ``late`` seconds after it
         beat_t = np.maximum.accumulate(np.interp(out_t + late, out_t, beat_t) + np.arange(len(out_t)) * 1e-9)
     kept: list[int] = []
@@ -1913,7 +1921,7 @@ def remake(
     halves = halves + later
     # closed loop: what is still off in the audio itself (Rubber Band places key frames only roughly) is read out of it
     late, again = drift_correction(drum_hits(done["drums"], rate), out_t)
-    if again["applied"]:
+    if again["applied"] and not one_line:
         now = np.arange(len(done["mix"])) / rate
         pos = np.interp(now, out_t, out_t + late) * rate
         done = {n: read_at(x, pos, rate) for n, x in done.items()}
@@ -1971,7 +1979,10 @@ def remake(
     if beat0 < 0:  # the first downbeat lies before the file: silence in front keeps the grid where the drums are
         done = {n: np.concatenate((np.zeros((-beat0, 2), np.float32), x)) for n, x in done.items()}
         beat0 = 0
-    done, polish_info = polish(done, rate, target, beat0)
+    if one_line:      # nothing may bend a steady grid: the drum readings are reported, not followed
+        polish_info = polish(done, rate, target, beat0)[1] | {"applied": False}
+    else:
+        done, polish_info = polish(done, rate, target, beat0)
     bars = max(0, int((len(done["mix"]) - beat0 + 0.05 * rate) // (BEATS * out_beat * rate)))
     check = measure_grid(done["drums"], rate, target, beat0, bars)
     if check["measured"] == 0:
