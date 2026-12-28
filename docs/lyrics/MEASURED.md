@@ -46,6 +46,18 @@ one, softmax, 60.0 %): more features of the neighbours and of a part's shape, 57
 16 songs, a few points are noise. The 80 % mark for borders within a bar lies above how often the two labellings
 agree. "Sure" is now rare: about 1 part in 20.
 
+## Why Arabic sections are named wrong, 28 Dec 2026
+
+7 Arabic development songs, song left out: names right 61 % of the time; the best any naming could do on the same
+borders is 91 %, so naming loses 29 points and borders 9. Largest single cause: couplets are sung again, so "the words
+come back" no longer marks the chorus (every line of a verse part is sung again elsewhere in 45 % of them; other songs
+11 %). Tried, song left out, none better for Arabic (54 to 61 %): how the words return, one winning chorus block, the
+stereo width of the voice. The first of these takes verse and chorus on the other 9 songs from 80 to 88 % right (all
+names, all songs, 60 to 61.5 %): not in the engine yet.
+
+**"Sure" on Arabic:** the cap was per part, so a wordless intro, break or outro of an Arabic song could still be "sure"
+(3 such parts on the 7 songs). It now follows the song's language: an Arabic song shows no "sure" section.
+
 ## Line ends with the held word, 28 Dec 2026
 
 `structure/sung.py`. The aligner ends a line at its last letter; the end is then followed on the voice part while it

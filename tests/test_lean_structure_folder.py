@@ -155,5 +155,10 @@ def test_thin_names_and_arabic_are_never_called_sure():
 
     assert folder.capped(part("chorus", 0), rows).certainty == "likely"
     assert folder.capped(part("chorus", 1), rows).certainty == "sure"
+    arabic_song = [{"text": "قمر فوق البحر"}, {"text": "نور على الماء"}, {"text": "ok"}]
+    wordless = folder.Part("intro", 0, 4, (), None, "sure", ("x",))
+    assert folder.capped(wordless, arabic_song).certainty == "likely"      # no words of its own, but an Arabic song
+    assert folder.capped(part("chorus", 2), arabic_song).certainty == "likely"
+    assert folder.capped(wordless, [{"text": "made up words"}]).certainty == "sure"
     assert folder.capped(part("bridge", 1), rows).certainty == "likely"
     assert folder.capped(part("prechorus", 1), rows).why[-1].startswith("a prechorus")
