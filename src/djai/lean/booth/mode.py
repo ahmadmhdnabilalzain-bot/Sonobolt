@@ -327,6 +327,15 @@ def note(cents: float) -> str:
     return f"{above} half-flat" if len(above) == 1 else f"{below} half-sharp"
 
 
+def tuning_apart(one: Mapping | None, two: Mapping | None, move_one: float = 0.0, move_two: float = 0.0) -> float | None:
+    """How many cents the second song's semitones stand above the first's (-50 to 50), after the decks' ``key`` moves: the wheel cannot
+    see it. ``None`` when a tuning was not read. Both are readings of the whole song, to about 5 cents at best."""
+    if not one or not two or "tuning_cents" not in one or "tuning_cents" not in two:
+        return None
+    apart = two["tuning_cents"] + 100 * move_two - one["tuning_cents"] - 100 * move_one
+    return round((apart + 50) % 100 - 50, 1)
+
+
 def named(m: Mapping, move: float = 0.0) -> str:
     """What stands where a key would stand, for a song that is not on the wheel, after the deck's ``key`` move."""
     if m["kind"] == UNSURE:

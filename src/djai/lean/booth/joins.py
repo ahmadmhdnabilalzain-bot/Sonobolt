@@ -4,6 +4,7 @@
 ``word_change``, ``change``, ``beat_drop`` or ``ending``, and its mix bars). Only those bars are played. In this order, and the next only
 when the one before it is in order:
 
+0. for a passage that brings another song in, the pre-flight in writing (``preflight``): a change that is wrong there is not played;
 1. the booth's checks on these bars (``rehearse``);
 2. he says himself that he is content;
 3. his passage beside the reference's (``beside``): his ears must not find his the worse one.
@@ -25,7 +26,7 @@ from pathlib import Path
 import numpy as np
 
 from .. import reviewer
-from . import beside, crossfader, dj, engine, rehearse, run as booth_run, workshop
+from . import beside, crossfader, dj, engine, preflight, rehearse, run as booth_run, workshop
 
 TRIES = 8               # of one passage
 PASSAGES = 40           # in one mix
@@ -49,6 +50,7 @@ To hand in a passage:
 {"score": {...},                      # the mix so far, from bar 1 to the end of this passage
  "passage": {"kind": "opening", "from": 1, "to": 6, "last": false},   # kinds: """ + ", ".join(beside.KINDS) + """; "to" not included; "last": the mix ends here
  "decisions": [{"what": "...", "because": "...", "entries": ["topic.name"]}],
+ "preflight": [{"into": "b", ...}],   # one for every play that brings another song in within this passage, see THE PRE-FLIGHT
  "needs": ["..."],
  "content": false}                    # true when you would let your passage be heard beside the reference; false to see the checks only"""
 
@@ -115,8 +117,9 @@ class _Work:
         self.held: list[tuple[Passage, np.ndarray]] = []
         self.until: list[int] = []                  # the bar up to which each one holds: the next may begin inside it
 
-    def _problem(self, score: dict, p: Passage) -> str | None:
+    def _problem(self, turn: dict) -> str | None:
         """Why this passage may not be tried here."""
+        score, p = turn["score"], turn["passage"]
         if p.kind not in self.reference:
             return f"there is no reference passage of the kind {p.kind}: use one of {', '.join(self.reference)}"
         end = self.held[-1][0].to if self.held else 1
@@ -124,6 +127,9 @@ class _Work:
         if p.to <= end or not soonest <= p.first <= end:
             return (f"what holds ends at bar {end}: the next passage starts there, or at bar {soonest} at the earliest, and ends after it, "
                     "so that no bar is left out")
+        facts = preflight.changes(score, self.songs_dir, p.first, p.to)
+        if wrong := preflight.problems(turn["preflight"], facts, word_link=p.kind == "word_change"):
+            return preflight.text(facts, wrong)
         for (q, sound), until in zip(self.held, self.until):
             stop = min(until, p.first)
             now = self.play(score, self.songs_dir, q.first, stop, self.out / "cache")
@@ -134,7 +140,7 @@ class _Work:
     def attempt(self, turn: dict) -> tuple[bool, str]:
         """``(holds, what he is told)``."""
         score, p = turn["score"], turn["passage"]
-        if why := self._problem(score, p):
+        if why := self._problem(turn):
             return False, "NOT TRIED: " + why
         got = self.play(score, self.songs_dir, p.first, p.to, self.out / "cache")
         if not got.fine:

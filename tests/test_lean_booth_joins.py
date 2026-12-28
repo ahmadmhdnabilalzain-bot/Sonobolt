@@ -161,3 +161,15 @@ def test_the_real_booth_plays_a_passage_and_the_same_bars_stay_the_same(decks, t
     one, two, three = (joins.play_bars(s, decks, 1, 5, tmp_path / "cache") for s in (short, longer, louder))
     assert one.rate and len(one.audio) and "VERDICT" in one.text
     assert not joins.changed(one.audio, two.audio) and joins.changed(one.audio, three.audio)
+
+
+def test_a_change_that_is_wrong_on_paper_is_not_played(booth, monkeypatch):
+    fact = {"into": "b", "out_of": "a", "at": 5, "songs": ["01", "02"], "tuning": 35.0, "key_now": 0.0, "keys": ["5A", "5B"], "wheel": 1, "notes": None,
+            "bpm": [120, 120], "mix_bpm": 120, "speed": [0, 0], "rhythm": ["not known"] * 2, "metre": ["4/4"] * 2,
+            "language": [("English", "noted")] * 2}
+    monkeypatch.setattr(joins.preflight, "changes", lambda score, songs, first=1, to=99: [fact] if first <= 5 < to else [])
+    played = []
+    made, asked, said, _ = booth([_hand_in("opening", 1, 5)] + [_hand_in("change", 5, 9)] * 3,
+                                 fine=lambda s, a, b: played.append((a, b)) or True)
+    assert len(made["held"]) == 1 and len(said) == 2 and set(played) == {(1, 5)}
+    assert "NOT TRIED" in asked[2][1] and "35 cents above" in asked[2][1]

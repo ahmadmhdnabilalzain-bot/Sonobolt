@@ -144,14 +144,14 @@ limit = "Something keeps sounding (DJAI-405)."
 id = "expected.word-link-needs-carrying"
 stages = ["set", "scratch"]
 symptoms = ["abrupt_change", "energy_drop", "effect_unmotivated"]
-when = "Two songs share a word or a line, and you want to change on it."
+when = "Two songs share a word or a line in the same language, and you want to change on it."
 unless = "A sudden cut is what you want there, and the song that comes is strong enough to stand on its first beat."
 do = "Build the change first and put the word on top. Keep a beat running through it or land the new one on the 1 at full weight, let the level run on without a step, and let the energy hold or rise. Then take the words away in your mind: if a hard jump is left, it is a hard jump with the words too."
 because = "The word is noticed by those who listen to the text; the beat, the level and the energy are felt by everybody."
 listen_for = "Does the change work for someone who does not know the language?"
 basis = "judgement"
-source = "docs/research/DJ-BAR-16-SONGS.md"
-own = "All of it. In our first short sample a change that hung on a word was heard as a hard jump in every version, by a listening model."
+source = "docs/research/DJ-BAR-16-SONGS.md, DJAI-643, DJAI-644 and DJAI-645"
+own = "All of it. In our first short sample a change that hung on a word was heard as a hard jump in every version, by a listening model, and the owner refused it."
 
 [[entry]]
 id = "expected.a-level-not-a-template"
