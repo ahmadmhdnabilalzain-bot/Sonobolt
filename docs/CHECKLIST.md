@@ -675,3 +675,4 @@ Includes track analysis.
 - [ ] DJAI-608 Delete the training audio once the splitter is finished; keep the list with licences and credits.
 - [ ] DJAI-609 No email to Aiode. Splitter service on our own server from his brief: only the needed windows, clean-up, headroom, no third party; which model goes inside waits for his choice.
 - [~] DJAI-610 Splitter service on our own server: free part being built; paid speed test waits for his yes.
+- [ ] DJAI-611 Test the splitter service on an Arabic, a Bollywood and a Latin song; card runs only while splitting.
