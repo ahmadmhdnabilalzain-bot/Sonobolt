@@ -226,6 +226,12 @@ def _constant_grid(grid: Grid, bpm: float, t0: float) -> Grid:
                    bar_confidence=None, downbeat_index=None, anchors=None)
 
 
+def _ending_as(new: Grid, old: Grid) -> Grid:
+    """``new`` without beats past the last beat of the grid it replaces (a straight line adds one in a silent tail)."""
+    keep = new.beats <= old.beats[-1] + 30.0 / new.bpm
+    return replace(new, beats=new.beats[keep], tempo_bpm=new.tempo_bpm[:int(keep.sum())])
+
+
 def _drums_hold(grid: Grid, onsets: np.ndarray, times: np.ndarray) -> bool:
     """True when around every one of ``times`` (two bars each side) the drum hits sit where they sit in the whole
     song against ``grid``: at least ``ROUND_MIN_HITS`` of them, median within ``ROUND_LOCAL_S``."""
@@ -269,7 +275,8 @@ def earn_curve(grid: Grid, det: np.ndarray, *, onsets: np.ndarray | None = None,
     others and scored on them (mean absolute error about the training offset, capped at 50 ms), against the drum hits
     near each beat (the detections when drums cover under ``EARN_MIN_COVER`` of the beats). The grid is returned
     unchanged unless the straight line is at least as good as ``curve / EARN_GAIN``; then it becomes that line.
-    With ``hits`` given (the product) the line is taken only if no hit sits worse on it (``_hits_hold``)."""
+    Loose playing (the hits' inter-quartile range about the line above ``ALIGN_MAX_IQR_S``) keeps the curve. With
+    ``hits`` given (the product) the line is taken only if no hit sits worse on it (``_hits_hold``)."""
     info: dict = {"applied": False}
     if grid.method != "tempo_curve" or grid.downbeat_index is not None:
         return grid, info
@@ -304,6 +311,12 @@ def earn_curve(grid: Grid, det: np.ndarray, *, onsets: np.ndarray | None = None,
     if judge == "drums":
         t0 += ONSET_BIAS_S
     line_grid = _constant_grid(grid, 60.0 / period, t0)
+    spread = obs - (whole[1] + whole[0] * k)
+    spread = spread[np.isfinite(spread)]
+    info["line_iqr_ms"] = round(float(np.subtract(*np.percentile(spread, [75, 25]))) * 1000, 2)
+    if info["line_iqr_ms"] > ALIGN_MAX_IQR_S * 1000:      # loose, human playing keeps the tracker's grid
+        return grid, info
+    line_grid = _ending_as(line_grid, grid)
     if hits and not _hits_hold(grid, line_grid, onsets, hits):
         info["hits_sit_worse"] = True
         return grid, info
@@ -428,6 +441,7 @@ def carry_back(grid: Grid, *, onsets: np.ndarray | None, hits: tuple = ()) -> tu
     if np.percentile(np.abs(off[have]), 95) > CARRY_FIT_S or np.abs(off).max() <= CARRY_FIT_S:
         return grid, info
     new = _constant_grid(grid, 60.0 / line[0], float(line[1] + np.median(gap[have])))
+    new = _ending_as(new, grid)
     windows = drum_offsets_by_window(new.beats, onsets, new.beats_per_bar)
     if len(windows) < ROUND_MIN_WINDOWS or np.ptp(windows) > LIMITS["drum_offset_range_ms"]:
         return grid, info
@@ -520,6 +534,7 @@ def round_tempo(grid: Grid, det: np.ndarray, *, onsets: np.ndarray | None = None
         if drift is not None and abs(drift) > ROUND_END_S:
             info["end_drift_ms"] = round(drift * 1000, 1)
             continue
+        new = _ending_as(new, grid)
         if (kicks is not None and not _kicks_agree(grid, new, kicks)) or (hits and not _hits_hold(grid, new, onsets, hits)):
             info["kicks_disagree"] = True
             continue

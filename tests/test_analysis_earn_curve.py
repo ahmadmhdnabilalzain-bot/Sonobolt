@@ -101,3 +101,19 @@ def test_a_curve_stays_when_the_hits_would_sit_worse_on_the_line():
     new, info = BG.earn_curve(grid, heard(true), onsets=heard(true), hits=(hits,))
     assert info["hits_sit_worse"] and new is grid
     assert BG.earn_curve(grid, heard(true), onsets=heard(true), hits=(heard(true),))[1]["applied"]
+
+
+def test_loose_playing_keeps_its_curve():
+    true = 0.3 + 0.5 * np.arange(N)
+    loose = true + np.random.default_rng(5).normal(0, 0.02, N)          # a drummer, not a sequencer
+    grid = curve_grid(true + 0.015 * np.sin(np.arange(N) / 9))
+    new, info = BG.earn_curve(grid, loose, onsets=loose)
+    assert not info["applied"] and new is grid and info["line_iqr_ms"] > 15
+
+
+def test_a_straight_grid_adds_no_beat_past_the_old_end():
+    true = 0.3 + 0.5 * np.arange(N)
+    grid = curve_grid(true)
+    grid.duration = true[-1] + 3.0                                       # a silent tail
+    new, _ = BG.earn_curve(grid, heard(true), onsets=heard(true))
+    assert new.beats[-1] <= true[-1] + 0.25 and len(new.tempo_bpm) == len(new.beats)
