@@ -31,6 +31,13 @@ def test_a_tracker_counting_something_else_is_replaced_by_the_pulse():
     assert np.median(hit) < 0.02 and len(downs) >= len(beats) // 4
 
 
+def test_a_tracker_under_two_percent_off_does_not_count_as_agreeing():
+    assert not pulse.same_tempo(159.0, 80.9) and pulse.same_tempo(161.5, 80.9) and pulse.same_tempo(80.9, 80.9)
+    _, stems = made(82.0)
+    near = 1.0 + np.arange(176) * 60.0 / (82.0 * 2 * 0.983)
+    assert bar_mend.steadied(stems, RATE, near, near[::4])[2]["used"]
+
+
 def test_a_tracker_that_agrees_is_left_alone():
     at, stems = made(100.0)
     beats, _, told = bar_mend.steadied(stems, RATE, at, at[::4])
