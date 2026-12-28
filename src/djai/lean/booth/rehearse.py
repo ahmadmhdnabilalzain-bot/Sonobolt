@@ -39,7 +39,7 @@ from pathlib import Path
 import numpy as np
 
 from ..setplan import camelot_distance, estimate_key
-from . import check, check_score, crossfader, engine, placing, soundshot, tuning, kicks as kicktimes, mode, score as booth_score, sections
+from . import check, check_score, closelook, crossfader, engine, placing, soundshot, tuning, kicks as kicktimes, mode, score as booth_score, sections
 from .marks import grid_marks
 from .song import BEATS, LETTERS, PARTS
 
@@ -48,6 +48,7 @@ BASS_WITHIN_DB = 12.0       # two basses, or two voices: both sound and are this
 ALTERNATIVES = (2, 4)
 RIDE_PAIRS, RIDE_FIT_MS, RIDE_AGREE = 6, 8.0, 0.7    # ride only where 6 pairs and 7 in 10 lie this near one line
 PAIRS_SAID = 32
+BASS_UNDER_NOTE = 48                                   # a tone under C3 is a bass
 RIDE_BACK_MS_PER_S = 2.5                               # back to the plan after the join this gently
 DRUMS_OFF_DB = -60.0        # drums quieter than this on a beat are off: a kick there is compared with nothing
 VOICE_BEATS, KEY_STEPS, KICK_MS = 2, 2, 10.0       # over these the verdict names it
@@ -355,6 +356,7 @@ def _thrown(score: dict, songs: dict, first: int, last: int, tempo, zero: int, c
 
     items = [("scratch", k, s, [float(s["at"])], float(s["spec"]["beats"])) for k, s in enumerate(score.get("scratches", []))]
     items += [("shot", k, s, [float(at) for at in s["at"]], float(s["beats"])) for k, s in enumerate(score.get("shots", []))]
+    items += [("tone", k, t, [float(t["at"])], float(t["beats"])) for k, t in enumerate(score.get("tones", []))]
     out = []
     for kind, k, item, places, beats in items:
         hits = [i for i, at in enumerate(places) if at < last and at + beats / BEATS > first]
@@ -367,11 +369,17 @@ def _thrown(score: dict, songs: dict, first: int, last: int, tempo, zero: int, c
                 one["key"] = [item["key"][i] for i in hits]
         begin = max(int(min(first, *(places[i] for i in hits))), 1)
         solo = {**score, "plays": [], "effects": [], "master": {}, "meant": [], "stops": [], "scratches": [], "shots": [],
-                ("scratches" if kind == "scratch" else "shots"): [one]}
+                "tones": [], {"scratch": "scratches", "shot": "shots", "tone": "tones"}[kind]: [one]}
         done = engine.render(solo, songs, begin, last, cache=cache, limit=False)
         skip = zero - booth_score.frame(tempo, begin)
         receipt = done.receipts[0] if done.receipts else {}
-        out.append({"name": f"{kind} {k + 1}", "at": places[hits[0]], "song": item["song"], "part": item["part"],
+        if kind == "scratch" and receipt and not receipt.get("refused"):
+            close = closelook.look(score, songs, k, cache=cache)
+            receipt = {**receipt, "measured": [*receipt.get("measured", []), *close], "differs": [
+                *receipt.get("differs", []), *(c["why"] for c in close if c["name"] == "scratch_pattern" and c["advisory"])]}
+        low = kind == "tone" and booth_score.TONE_NOTES[0] <= soundshot.midi(item["note"]) < BASS_UNDER_NOTE
+        out.append({"name": f"{kind} {k + 1}", "at": places[hits[0]], "song": item.get("song", item.get("note")),
+                    "part": item.get("part", "beat" if low else "music"),
                     "audio": done.audio.mean(axis=1)[skip:], "faults": _faults(receipt), "differs": receipt.get("differs", [])})
     return out
 
@@ -447,7 +455,7 @@ def rehearse(score: dict, songs_dir: str | Path, from_bar: int, to_bar: int, *, 
     if refused:
         return {"refused": refused, "text": "NOT PLAYED: " + "; ".join(refused)}
     score = crossfader.expand(score)                 # before anything reads it: a crossfader line is the plays' levels
-    written, score = score, tuning.apply(score, songs)                           # as played: every song at one tuning
+    written, score = score, tuning.apply(booth_score.own_tempo(score), songs)                           # as played: every song at one tuning
     first, last = int(from_bar), int(to_bar)
     rate = next(iter(songs.values())).rate
     lo_bar, hi_bar = max(first - 1, 1), min(last + 1, int(score["bars"]) + 1)          # a bar around, to judge the inside

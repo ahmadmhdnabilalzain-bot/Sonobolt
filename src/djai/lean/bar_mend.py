@@ -2,7 +2,7 @@
 
 The file is checked; each bar two witnesses agree is off gives its own distance, the song is remade from the source with
 its time map moved by that much there, and the new file is checked again. A remake is kept only when it has fewer bars
-off and no fewer bars proven right, so where the evidence does not hold, the simpler first build stays. What is still off
+off, less distance off in all and no fewer bars proven right, so where the evidence does not hold, the simpler first build stays. What is still off
 lowers the confidence and is named; the bars no verdict could be given for are listed beside it
 (``report["bar_check"]``).
 """
@@ -16,21 +16,33 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from .bar_check import BEATS, check_bars
+from .bar_check import BEATS, FAR_S, check_bars
+from .map_guard import keep_where_played
 from .one_tempo import Song, remake
 
 ROUNDS = 3
+TRACKER_NEAR_MS = 60.0                   # a tracker this close to the patterns' distance confirms a far move
+PROVEN_SHARE = 0.95                      # of a song's bars confirmed, with none off or disputed, to call its grid proven
 BRIDGE_BARS, BRIDGE_BEATS = 2, 0.1      # unjudged bars between two off bars this close in distance are moved with them
 
 Nudge = tuple[np.ndarray, np.ndarray]
 
 
+def _to_move(v: dict) -> bool:
+    """A bar that is off, and by so little or so well confirmed that the map may be moved there: a far jump only the
+    patterns see may be a bar played off the beat on purpose, so the simpler grid stays (and the bar is still named)."""
+    if v["state"] != "off":
+        return False
+    tracker = v.get("lags_ms", {}).get("tracker")
+    return abs(v["off_ms"]) <= 1000 * FAR_S or (tracker is not None and abs(tracker - v["off_ms"]) <= TRACKER_NEAR_MS)
+
+
 def bar_shifts(verdicts: list[dict], beat_s: float) -> np.ndarray:
-    """Beats each bar sits late (0 where it is not off). A distance is only known to a whole beat: it is read as the
+    """Beats each bar sits late (0 where it is not moved). A distance is only known to a whole beat: it is read as the
     one nearest the neighbouring bar, starting from a bar that is right, so a slow drift past half a beat is followed."""
     n = len(verdicts)
     late = np.zeros(n)
-    off = [v["state"] == "off" for v in verdicts]
+    off = [_to_move(v) for v in verdicts]
     start = 0
     while start < n:
         if not off[start]:
@@ -72,9 +84,26 @@ def _count(verdicts: list[dict], state: str) -> int:
     return sum(v["state"] == state for v in verdicts)
 
 
+def _better(new: list[dict], old: list[dict]) -> bool:
+    """Fewer bars off, less distance off in all, and no fewer bars proven right."""
+    def far(verdicts: list[dict]) -> float:
+        return sum(abs(v["off_ms"]) for v in verdicts if v["state"] == "off")
+
+    return _count(new, "off") < _count(old, "off") and far(new) < far(old) and _count(new, "ok") >= _count(old, "ok")
+
+
+def song_verdict(verdicts: list[dict]) -> str:
+    """``off``, ``proven`` or ``not proven``: no bar off says nothing while bars stay unjudged."""
+    if _count(verdicts, "off"):
+        return "off"
+    sure = verdicts and not _count(verdicts, "disputed") and _count(verdicts, "ok") >= PROVEN_SHARE * len(verdicts)
+    return "proven" if sure else "not proven"
+
+
 def summary(verdicts: list[dict], rounds: int) -> dict:
     """What the report keeps: the bars off with their distance, and those no verdict could be given for."""
     return {
+        "verdict": song_verdict(verdicts),
         "bars": len(verdicts),
         "off": [{"bar": v["bar"], "off_ms": v["off_ms"]} for v in verdicts if v["state"] == "off"],
         "disputed": [v["bar"] for v in verdicts if v["state"] == "disputed"],
@@ -114,11 +143,11 @@ def mend(build: Callable[[tuple[Nudge, ...]], Song], check: Callable[[Song], lis
     song = build(nudges)
     verdicts = check(song)
     done = 0
-    while done < rounds and _count(verdicts, "off"):
+    while done < rounds and any(_to_move(v) for v in verdicts):
         tried = (*nudges, nudge(verdicts, song.report["source_s"], 60.0 / song.bpm))
         new = build(tried)
         seen = check(new)
-        if _count(seen, "off") >= _count(verdicts, "off") or _count(seen, "ok") < _count(verdicts, "ok"):
+        if not _better(seen, verdicts):
             break
         song, verdicts, nudges, done = new, seen, tried, done + 1
     report = song.report
@@ -136,6 +165,7 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
                   extra: dict[str, np.ndarray] | None = None, track: Callable[[str], tuple] | None = None) -> Song:
     """``one_tempo.remake`` with the per-bar check and repair; ``track`` as in ``checked``."""
     def build(nudges: tuple[Nudge, ...]) -> Song:
-        return remake(mix, stems, beats_s, downbeats_s, rate, extra=extra, nudges=nudges, clock=True)
+        return remake(mix, stems, beats_s, downbeats_s, rate, extra=extra, nudges=nudges, clock=True,
+                      guard=keep_where_played)
 
     return mend(build, lambda song: checked(song, track))

@@ -9,7 +9,8 @@ against the grid lines.
 A bar is ``off`` when two witnesses that can judge it agree (within ``AGREE_S``) that it sits more than ``OFF_S`` away,
 ``ok`` when one or more can judge it, one of them or an agreeing pair putting it in place, and no two agree it is off, ``disputed`` when two agree it is off while two others
 agree it is not, or when no two agree and all point away (one
-witness alone never marks a bar off, and never passes it either), and ``not judged`` when none can. Limits: 4/4; a whole song shifted by one amount is not seen by
+witness alone never marks a bar off, and never passes it either), or when the tracker reads it in place while the
+patterns put it more than ``FAR_S`` away (a whole bar played off the beat on purpose moves every pattern with it), and ``not judged`` when none can. Limits: 4/4; a whole song shifted by one amount is not seen by
 the pattern witnesses (the tracker sees it); a bar whose pattern changes for musical reasons can read as moved to one
 witness, which is why one alone never marks a bar off. The thresholds are choices, not fitted numbers.
 """
@@ -22,6 +23,7 @@ from .one_tempo import _fold, attacks
 
 BEATS = 4
 OFF_S, AGREE_S = 0.025, 0.020
+FAR_S = 0.1                        # further off than a tracker is ever wrong by: a syncopated bar looks like this
 LOW_HZ, HIGH_HZ = 180.0, (1200.0, 6000.0)
 MIN_ATTACKS = 4
 MIN_MATCH, RIVAL = 0.6, 0.92      # a bar's pattern must match the song's this well, and its best place beat the next by this
@@ -100,24 +102,26 @@ def check_bars(parts: dict[str, np.ndarray], rate: int, bpm: float, beat0: float
     lags = {name: bar_lags(t, s, beat0, beat, bars) for name, (t, s) in witnesses(parts, rate).items()}
     if tracked is not None:
         lags["tracker"] = tracked_lags(tracked, beat0, beat, bars)
-    out = []
-    for i in range(bars):
-        seen = {n: v[i] for n, v in lags.items() if v[i] is not None}
-        values = list(seen.values())
-        pairs = [(a, b) for k, a in enumerate(values) for b in values[k + 1 :]]
-        agreed = [(a + b) / 2 for a, b in pairs if abs(a - b) <= AGREE_S]
-        bad = [m for m in agreed if abs(m) > OFF_S]
-        good = any(abs(m) <= OFF_S for m in agreed)
-        if not values:
-            state = "not judged"
-        elif bad and good:
-            state = "disputed"
-        elif bad:
-            state = "off"
-        elif not agreed and min(abs(v) for v in values) > OFF_S:
-            state = "disputed"
-        else:
-            state = "ok"
-        out.append({"bar": i + 1, "state": state, "off_ms": round(1000 * max(bad, key=abs), 1) if state == "off" else 0.0,
-                    "lags_ms": {n: round(1000 * v, 1) for n, v in seen.items()}})
-    return out
+    return [{"bar": i + 1, **verdict({n: v[i] for n, v in lags.items() if v[i] is not None})} for i in range(bars)]
+
+
+def verdict(seen: dict[str, float]) -> dict:
+    """``{"state", "off_ms", "lags_ms"}`` of one bar from the seconds each witness that can judge it reads."""
+    values = list(seen.values())
+    pairs = [(a, b) for k, a in enumerate(values) for b in values[k + 1 :]]
+    agreed = [(a + b) / 2 for a, b in pairs if abs(a - b) <= AGREE_S]
+    bad = [m for m in agreed if abs(m) > OFF_S]
+    good = any(abs(m) <= OFF_S for m in agreed)
+    denied = "tracker" in seen and abs(seen["tracker"]) <= OFF_S and all(abs(m) > FAR_S for m in bad)
+    if not values:
+        state = "not judged"
+    elif bad and (good or denied):
+        state = "disputed"
+    elif bad:
+        state = "off"
+    elif not agreed and min(abs(v) for v in values) > OFF_S:
+        state = "disputed"
+    else:
+        state = "ok"
+    return {"state": state, "off_ms": round(1000 * max(bad, key=abs), 1) if state == "off" else 0.0,
+            "lags_ms": {n: round(1000 * v, 1) for n, v in seen.items()}}

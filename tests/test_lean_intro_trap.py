@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import random
+from dataclasses import replace
 
 import numpy as np
 import pytest
@@ -81,7 +82,7 @@ def test_a_request_without_a_confirmed_cost_is_listed_as_booked_at_worst(tmp_pat
 
 # --------------------------------------------------------------------------- the trap set
 def _state(seed: int) -> dict:
-    """A built intro as ``intro_state`` keeps it: 8 bars of intro, then the song."""
+    """A built intro of a synthetic song: 8 bars of intro, then the song."""
     rng = np.random.default_rng(seed)
     t = np.arange(BAR * 24) / RATE
     stems = {"drums": rng.standard_normal(len(t)) * 0.05 * (np.mod(t, 0.5) < 0.05),
@@ -95,18 +96,35 @@ def _state(seed: int) -> dict:
     return {"song": song, "best": {"edit": edit, "groove": groove}}
 
 
+def _materials(state: dict) -> dict:
+    """What ``variants`` takes, from a state."""
+    edit = state["best"]["edit"]
+    voice, melody, tonic = intro_trap.materials(state["song"], state["best"]["groove"], edit)
+    mono = replace(edit, audio=edit.audio.mean(axis=1, keepdims=True))
+    return {"edit": mono, "voice": voice, "melody": melody, "tonic": tonic, "bpm": edit.bpm}
+
+
+def _keep(work, state: dict) -> None:
+    mine = _materials(state)
+    edit = mine["edit"]
+    for name, mono in (("clip", edit.audio[:, 0]), ("voice", mine["voice"]), ("melody", mine["melody"])):
+        intro_state.put(work, name, mono, edit.rate)
+    intro_state.note(work, {"tonic": mine["tonic"], "edit": {"bpm": edit.bpm, "beat0": edit.beat0, "entry": edit.entry,
+                                                            "intro_bars": edit.intro_bars, "rate": edit.rate}})
+
+
 @pytest.fixture
 def built(tmp_path):
     songs = [tmp_path / "01 - A - Name.mp3", tmp_path / "02 - B - Other.mp3"]
     for n, song in enumerate(songs):
-        intro_state.save(tmp_path / f"{song.stem}_work", _state(n + 1))
+        _keep(tmp_path / f"{song.stem}_work", _state(n + 1))
     return songs, tmp_path
 
 
 def test_every_made_fault_changes_the_audio_where_it_says():
-    state, other = _state(1), _state(2)["song"]
-    made = intro_trap.variants(state, other)
-    clean = state["best"]["edit"].audio
+    mine = _materials(_state(1))
+    made = intro_trap.variants(mine, _materials(_state(2)))
+    clean = mine["edit"].audio
     assert set(made) == {*intro_trap.UNTOUCHED, *intro_trap.FAULTS} and len(made) == 7
     for name in intro_trap.UNTOUCHED:
         assert np.array_equal(made[name].audio, clean)

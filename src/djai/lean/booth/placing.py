@@ -18,7 +18,7 @@ def _off(song_bar: float, mix_bar: float) -> float:
 
 
 def _beat(bar: float) -> str:
-    return f"beat {1 + bar % 1.0 * BEATS:.2f}".rstrip("0").rstrip(".")
+    return f"beat {1 + round(bar % 1.0 * BEATS, 2) % BEATS:.2f}".rstrip("0").rstrip(".")          # a hair before beat 1 is beat 1
 
 
 def _words(song) -> list[tuple[float, str]]:

@@ -22,7 +22,7 @@ from pathlib import Path
 import numpy as np
 
 from . import decide, ear_audit, groove_build, intro_approve, intro_ear, intro_state
-from .groove_types import BEATS, Edit, Song
+from .groove_types import BEATS, Edit, Groove, Song
 
 LATE_S = 0.060
 JUMP_DB = 6.0
@@ -101,17 +101,36 @@ def _lay(audio: np.ndarray, at: int, piece: np.ndarray, rate: int) -> np.ndarray
     return np.clip(out, -1.0, 1.0)
 
 
-def voice_left_in(edit: Edit, song: Song, stem_gain: float) -> Edit:
+def materials(song: Song, groove: Groove, edit: Edit) -> tuple:
+    """What the set needs of a song, taken at build time: ``(voice, melody, tonic)``. ``voice``: the loudest
+    ``len(VOICE_BARS)`` bars of the vocal stem at the intro's gain; ``melody``: the loudest 4 bars of the melody stem;
+    each mono, or None where the stem is silent."""
     level = edit.report.get("level", {})
     db = level.get("file_gain_db", 0.0) + level.get("intro_gain_db", 0.0) + edit.report.get("level_nudge_db", 0.0)
-    voice = _loudest(song.stems["vocals"], song, len(VOICE_BARS)) * np.float32(stem_gain * 10 ** (db / 20))
+    gain = float(groove.report.get("stem_gain", 1.0))
+
+    def loudest(stem: str, bars: int, scale: float) -> np.ndarray | None:
+        try:
+            return _loudest(song.stems[stem], song, bars).mean(axis=1) * np.float32(scale)
+        except Refused:
+            return None
+
+    try:
+        tonic = _tonic(song)
+    except Exception:  # noqa: BLE001 - the set then refuses this song; the build does not
+        tonic = None
+    return (loudest("vocals", len(VOICE_BARS), gain * 10 ** (db / 20)),
+            loudest("other", MELODY_BARS[1] - MELODY_BARS[0] + 1, gain), tonic)
+
+
+def voice_left_in(edit: Edit, voice: np.ndarray) -> Edit:
     at = _bar_frame(edit, VOICE_BARS[0])
     piece = voice[:_bar_frame(edit, VOICE_BARS[-1] + 1) - at]
-    return replace(edit, audio=_lay(edit.audio, at, piece, edit.rate))
+    return replace(edit, audio=_lay(edit.audio, at, piece[:, None], edit.rate))
 
 
-def late_beat(edit: Edit) -> Edit:
-    """A kick on every beat of the intro, ``LATE_S`` behind it."""
+def late_beat(edit: Edit, late_s: float = LATE_S) -> Edit:
+    """A kick on every beat of the intro, ``late_s`` behind it."""
     rate = edit.rate
     t = np.arange(int(0.15 * rate)) / rate
     loud = min(0.6, float(np.percentile(np.abs(edit.audio[edit.beat0:edit.entry]), 99)))
@@ -119,17 +138,17 @@ def late_beat(edit: Edit) -> Edit:
     kick = np.repeat(kick[:, None], edit.audio.shape[1], axis=1)
     out = edit.audio.copy()
     for k in range(edit.intro_bars * BEATS):
-        at = edit.beat0 + int(round((k * 60.0 / edit.bpm + LATE_S) * rate))
+        at = edit.beat0 + int(round((k * 60.0 / edit.bpm + late_s) * rate))
         n = min(len(kick), edit.entry - at)
         if n > 0:
             out[at:at + n] += kick[:n]
     return replace(edit, audio=np.clip(out, -1.0, 1.0))
 
 
-def level_jump(edit: Edit) -> Edit:
-    """The intro turned down, so the level jumps by ``JUMP_DB`` at the entry and nothing clips."""
+def level_jump(edit: Edit, jump_db: float = JUMP_DB) -> Edit:
+    """The intro turned down, so the level jumps by ``jump_db`` at the entry and nothing clips."""
     out = edit.audio.copy()
-    out[:edit.entry] *= np.float32(10 ** (-JUMP_DB / 20))
+    out[:edit.entry] *= np.float32(10 ** (-jump_db / 20))
     return replace(edit, audio=out)
 
 
@@ -153,31 +172,30 @@ def _tonic(song: Song) -> int:
     return PITCHES.index(found["tonic"])
 
 
-def second_melody(edit: Edit, song: Song, other: Song) -> Edit:
+def second_melody(edit: Edit, tonic: int, melody: np.ndarray, bpm: float, other_tonic: int,
+                  under_db: float = MELODY_UNDER_DB) -> Edit:
     """The other song's melody at this tempo, a tritone from this song's tonic, under ``MELODY_BARS``."""
     import librosa
 
     if edit.intro_bars < MELODY_BARS[1]:
         raise Refused(f"the intro has under {MELODY_BARS[1]} bars")
     at, end = _bar_frame(edit, MELODY_BARS[0]), _bar_frame(edit, MELODY_BARS[1] + 1)
-    bars = int(np.ceil((end - at) / edit.rate * other.bpm / (BEATS * 60.0)))
-    piece = _loudest(other.stems["other"], other, bars)
-    shift = (_tonic(song) + 6 - _tonic(other) + 6) % 12 - 6
-    made = librosa.effects.time_stretch(piece.T.astype(np.float32), rate=edit.bpm / other.bpm)
-    made = librosa.effects.pitch_shift(made, sr=other.rate, n_steps=shift).T
-    if other.rate != edit.rate:
-        made = librosa.resample(made.T, orig_sr=other.rate, target_sr=edit.rate).T
-    made = made[:end - at]
-    level = _rms(edit.audio[at:end]) * 10 ** (-MELODY_UNDER_DB / 20)
-    return replace(edit, audio=_lay(edit.audio, at, made * np.float32(level / max(_rms(made), 1e-9)), edit.rate))
+    shift = (tonic + 6 - other_tonic + 6) % 12 - 6
+    made = librosa.effects.time_stretch(np.asarray(melody, np.float32), rate=edit.bpm / bpm)
+    made = librosa.effects.pitch_shift(made, sr=edit.rate, n_steps=shift)
+    made = np.resize(made, end - at)                     # a shorter phrase goes round again
+    level = _rms(edit.audio[at:end]) * 10 ** (-under_db / 20)
+    return replace(edit, audio=_lay(edit.audio, at, made[:, None] * np.float32(level / max(_rms(made), 1e-9)), edit.rate))
 
 
-def variants(state: dict, other: Song) -> dict[str, Edit]:
-    edit, song = state["best"]["edit"], state["song"]
-    gain = state["best"]["groove"].report.get("stem_gain", 1.0)
-    return {**{name: edit for name in UNTOUCHED}, "voice_left_in": voice_left_in(edit, song, gain),
+def variants(mine: dict, other: dict) -> dict[str, Edit]:
+    """``mine``, ``other``: ``{"edit", "voice", "melody", "tonic", "bpm"}`` of the two songs."""
+    edit = mine["edit"]
+    if mine["voice"] is None or other["melody"] is None or None in (mine["tonic"], other["tonic"]):
+        raise Refused("a stem or a key the set needs could not be read: take another song")
+    return {**{name: edit for name in UNTOUCHED}, "voice_left_in": voice_left_in(edit, mine["voice"]),
             "late_beat": late_beat(edit), "level_jump": level_jump(edit), "beat_cut": beat_cut(edit),
-            "second_melody": second_melody(edit, song, other)}
+            "second_melody": second_melody(edit, mine["tonic"], other["melody"], other["bpm"], other["tonic"])}
 
 
 def score(name: str, heard: decide.Opinion | None, intro_bars: int) -> str:
@@ -192,10 +210,17 @@ def score(name: str, heard: decide.Opinion | None, intro_bars: int) -> str:
 
 
 def _load(out_dir: Path, song_path: Path) -> dict:
+    from .intro_listen import kept_edit          # deferred: it imports this module
+
+    work = out_dir / f"{song_path.stem}_work"
     try:
-        return intro_state.load(out_dir / f"{song_path.stem}_work")
-    except FileNotFoundError:
+        meta = intro_state.load(work)
+        edit = kept_edit(work, meta)
+    except (FileNotFoundError, KeyError):
         raise Refused("both songs must be built in this folder, and not yet decided") from None
+    voice, melody = (intro_state.audio(work, name) for name in ("voice", "melody"))
+    return {"edit": edit, "voice": None if voice is None else voice[0], "melody": None if melody is None else melody[0],
+            "tonic": meta["tonic"], "bpm": edit.bpm}
 
 
 def run(first: str | Path, second: str | Path, out_dir: str | Path, song_cap_usd: float = 0.0,
@@ -207,12 +232,12 @@ def run(first: str | Path, second: str | Path, out_dir: str | Path, song_cap_usd
     if Path(first).stem == Path(second).stem:
         raise Refused("two different songs are needed")
     out_dir = Path(out_dir)
-    states = [_load(out_dir, Path(first)), _load(out_dir, Path(second))]
-    made = {(n + 1, name): edit for n, state in enumerate(states)
-            for name, edit in variants(state, states[1 - n]["song"]).items()}
+    songs = [_load(out_dir, Path(first)), _load(out_dir, Path(second))]
+    made = {(n + 1, name): edit for n, mine in enumerate(songs)
+            for name, edit in variants(mine, songs[1 - n]).items()}
     folder = out_dir / "trap"
     folder.mkdir(parents=True, exist_ok=True)
-    fixed, kept = mark([s["best"]["edit"].intro_bars for s in states]), folder / "mark.json"
+    fixed, kept = mark([s["edit"].intro_bars for s in songs]), folder / "mark.json"
     if kept.exists() and json.loads(kept.read_text(encoding="utf-8")) != fixed:
         raise Refused(f"this folder was tried under another pass mark ({kept}): it is not moved after answers were seen")
     kept.write_text(json.dumps(fixed, indent=1), encoding="utf-8")          # before anything is asked

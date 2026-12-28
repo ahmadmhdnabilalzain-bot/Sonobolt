@@ -40,7 +40,7 @@ from dataclasses import dataclass, field
 
 from . import knowledge
 
-SONG_BARS = 4          # bars of the song heard after the intro
+SONG_BARS = 8          # bars of the song heard after the intro: one whole phrase, so a clip does not end inside one
 MAX_VERSIONS = 2       # further versions built and heard: each costs about a minute and a paid request
 BOTHERS = 3            # a problem under this severity (1 to 5) starts no rebuild
 MAX_ENTRIES = 12       # pool entries the model may name, and that ``look_up`` may add

@@ -174,8 +174,8 @@ def _edit(level=0.0):
     import types
 
     import numpy as np
-    audio = np.full((8000 * 30, 2), level / 100, np.float32)
-    return types.SimpleNamespace(audio=audio, rate=8000, beat0=0, bpm=120.0, intro_bars=8)
+    audio = np.full((8000 * 40, 2), level / 100, np.float32)
+    return types.SimpleNamespace(audio=audio, rate=8000, beat0=0, entry=8000 * 16, bpm=120.0, intro_bars=8)
 
 
 def test_words_go_to_the_dj_and_two_clips_go_in_one_file_and_the_switch_holds(monkeypatch, tmp_path):
@@ -186,7 +186,7 @@ def test_words_go_to_the_dj_and_two_clips_go_in_one_file_and_the_switch_holds(mo
         assert groove_build.compare_edits({"edit": _edit()}, {"edit": _edit()}).better == "same"
         assert len(asked) == 1 and len(listener.calls) == 1
         seconds, prompt = listener.calls[0]
-        assert seconds == pytest.approx(2 * 24 + intro_ear.GAP_S, rel=0.01)
+        assert seconds == pytest.approx(2 * 32 + intro_ear.GAP_S, rel=0.01)
         assert "one file" in prompt and "1.5 s of silence" in prompt
         monkeypatch.setenv(ear_audit.SWITCH_ENV, "0")
         with pytest.raises(decide.NotHeard, match="switched off"):

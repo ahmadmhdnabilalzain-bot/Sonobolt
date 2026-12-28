@@ -43,10 +43,15 @@ class Stubs:
         self.cleaned = []
         self.residue = lambda level: -40.0
         self.confidence = {"confidence": "ok", "reasons": []}
+        self.mended = 0
 
     def remake(self, mix, stems, beats, downbeats, rate):
         self.beats = beats
         return Song(mix, stems, BPM, 0, 4, rate, self.confidence)
+
+    def remake_mended(self, mix, stems, beats, downbeats, rate, *, track=None):
+        self.mended += 1          # as the real one: it remakes with ``one_tempo.remake``
+        return sys.modules["djai.lean.one_tempo"].remake(mix, stems, beats, downbeats, rate)
 
     def _audio(self, song, n_bars, level):
         return np.full((int(round(n_bars * song.bar)), 2), level, np.float32)
@@ -174,6 +179,7 @@ def stubs(monkeypatch):
     s = Stubs()
     names = {
         "one_tempo": ("remake",),
+        "bar_mend": ("remake_mended",),
         "groove_loop": ("build", "render_loop", "choose_entry", "render_like", "beat_under", "sung_between"),
         "beat_layer": ("needs", "reinforce", "make_beat"),
         "groove_finish": ("finish",),
@@ -323,15 +329,16 @@ def test_the_deciding_step_swaps_a_version_a_dj_would_refuse(stubs, song, tmp_pa
     assert not {"decision", "deliver", "deliver_reason"} & set(plain)  # off unless asked
 
 
-def test_the_ear_is_sent_the_intro_and_four_bars_and_a_refused_call_is_not_an_opinion(monkeypatch, tmp_path):
+def test_the_ear_is_sent_the_intro_and_a_whole_phrase_and_a_refused_call_is_not_an_opinion(monkeypatch, tmp_path):
     from djai.lean import decide, intro_ear, listen_api
     listener = intro_fakes.install(monkeypatch, intro_fakes.Listener(
         lambda prompt: {"play_it": True, "problems": [], "bars": ["1"]}))
-    edit = types.SimpleNamespace(audio=np.zeros((RATE * 40, 2), np.float32), rate=RATE, beat0=RATE // 10, bpm=120.0, intro_bars=8)
+    edit = types.SimpleNamespace(audio=np.zeros((RATE * 40, 2), np.float32), rate=RATE, beat0=RATE // 10,
+                                 entry=RATE // 10 + RATE * 16, bpm=120.0, intro_bars=8)
     with intro_ear.opened(intro_ear.Door(tmp_path, "k", "01", **intro_fakes.CAPS)):
         said = groove_build.hear_edit({"edit": edit})
         assert said.plays and said.usage["calls"] == 1 and said.usage["cost_usd"] > 0
-        assert listener.calls[0][0] == pytest.approx(24, rel=0.01)                  # 12 bars of 2 s
+        assert listener.calls[0][0] == pytest.approx(32, rel=0.01)                  # 16 bars of 2 s
 
         def refuse(*a):
             raise listen_api.ListenerOff("no credit")
@@ -1102,3 +1109,10 @@ def test_a_build_can_leave_a_deck_for_the_mixer(stubs, song, tmp_path):
     short = _run(song, tmp_path, deck=True)
     assert short["deck"] is None and short["output"]["path"] and any("intro of 8 bars" in w for w in short["warnings"])
     assert "deck" not in _run(song, tmp_path)
+
+
+def test_a_new_build_is_checked_bar_by_bar_unless_switched_off(stubs, song, tmp_path):
+    _run(song, tmp_path)
+    assert stubs.mended == 1
+    _run(song, tmp_path, mend=False)
+    assert stubs.mended == 1 and stubs.beats is not None

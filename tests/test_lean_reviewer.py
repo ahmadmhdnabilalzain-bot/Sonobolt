@@ -163,8 +163,8 @@ def test_the_two_clips_of_a_pair_are_sent_at_one_loudness():
     assert loudness._lufs(audio[:n], rate) == pytest.approx(loudness._lufs(audio[-n:], rate), abs=0.3)
 
 
-def test_each_recording_is_cut_to_40_seconds():
-    wav = reviewer._wav(_case(_tone(220, seconds=55.0)), 1)
+def test_each_recording_is_cut_to_60_seconds():
+    wav = reviewer._wav(_case(_tone(220, seconds=75.0)), 1)
     audio, rate = sf.read(io.BytesIO(wav))
     assert len(audio) / rate == pytest.approx(reviewer.MAX_CLIP_S, abs=0.01)
 
@@ -364,8 +364,9 @@ def test_the_model_is_a_setting(monkeypatch):
 
 # --------------------------------------------------------------------------- the build
 def _attempt(label: str, freq: float, score=(0, 0, 0.0), checks=()):
-    mono = _tone(freq, seconds=20.0)
-    edit = SimpleNamespace(audio=np.stack([mono, mono], axis=1), bpm=120.0, beat0=0, intro_bars=4, rate=RATE, report={})
+    mono = _tone(freq, seconds=24.0)
+    edit = SimpleNamespace(audio=np.stack([mono, mono], axis=1), bpm=120.0, beat0=0, entry=8 * RATE, intro_bars=4,
+                           rate=RATE, report={})
     return {"label": label, "edit": edit, "score": score, "checks": list(checks)}
 
 

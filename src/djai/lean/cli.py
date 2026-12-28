@@ -667,16 +667,19 @@ def _run(argv) -> None:
     ip.add_argument("--engine", choices=("v2", "groove"), default="v2",
                     help="build: groove writes a tagged MP3 and <stem>_qa.json (docs/products/INTROS-V3.md; the other "
                          "build options belong to v2)")
+    ip.add_argument("--measured", action="store_true",
+                    help="trap: the same made faults, and half-strength ones, through the measured checks only; asks and "
+                         "sends nothing, needs no caps, takes two songs or more")
     ip.add_argument("--dj-approves", action="store_true",
-                    help="listen, groove: the DJ agent decides in place of the owner (DJAI-655): new versions may be sent "
-                         "and its written answer builds the next one, 3 versions at most; a decided song's kept build is "
-                         "deleted")
+                    help="listen, groove: the DJ agent decides in place of the owner (DJAI-655): its written answer "
+                         "builds the next version from the stems, 3 versions at most; a decided song keeps nothing but "
+                         "its report and MP3")
     ip.add_argument("--accept-overrun", action="store_true",
                     help="listen, trap: a reply cost more than was reserved and stopped the run; you checked, go on")
     ip.add_argument("--rebuild", action="store_true", help="build, groove: build a song again although it was decided")
-    ip.add_argument("--mend", action="store_true",
-                    help="build, groove: check every bar of the remade song against what is played and repair the ones off "
-                         "(bar_mend, DJAI-538; an intro built with it can differ from one built without)")
+    ip.add_argument("--no-mend", action="store_true",
+                    help="build, groove: do not check every bar of the remade song against what is played and repair the "
+                         "ones off (bar_mend, DJAI-538; on by default)")
     bt = sub.add_parser("booth", help="play a booth score to mix.wav, check it, write the receipt and the next question")
     bt.add_argument("score", type=Path, help="the score, JSON (booth/score.py)")
     bt.add_argument("--songs", type=Path, required=True, help="folder with one song folder per number (booth.deck)")
@@ -770,6 +773,22 @@ def _run(argv) -> None:
             song_budget.allow_again(args.out / intro_ear.LEDGER)
         if dj_approves and args.action != "listen":
             ap.error("--dj-approves is for intros listen (DJAI-655)")
+        if dj_approves and DECIDE:
+            ap.error("--decide is not used with --dj-approves: another version is built only on the DJ's written word")
+        if args.measured and args.action != "trap":
+            ap.error("--measured is for intros trap")
+        if args.action == "trap" and args.measured:
+            if args.engine != "groove" or args.out is None:
+                ap.error("intros trap --measured needs --engine groove and the --out folder of the build")
+            from . import intro_measured, intro_trap  # deferred: as groove_build
+            try:
+                found = intro_measured.run(args.songs, args.out, args.stems)
+            except intro_trap.Refused as exc:
+                ap.error(str(exc))
+            print(intro_measured.table(found))
+            if not found["passed"]:
+                raise SystemExit(NEEDS_ATTENTION)
+            return
         if args.action == "trap":
             if args.engine != "groove" or args.out is None or len(args.songs) != 2:
                 ap.error("intros trap needs --engine groove, the --out folder of the build and two built songs")
@@ -801,8 +820,8 @@ def _run(argv) -> None:
                 ap.error("--engine groove is for intros build and listen; intros plan shows the v2 anchor")
             if unused:
                 ap.error(f"--engine groove has no {', '.join(unused)} (v2 options)")
-        elif args.mend:
-            ap.error("--mend is for --engine groove")
+        elif args.no_mend:
+            ap.error("--no-mend is for --engine groove")
         names: set[str] = set()                        # groove files of this batch
         held = 0                                       # groove songs their build holds
         stopped = 0                                    # the exit status of songs waiting for the DJ's answers
@@ -815,10 +834,11 @@ def _run(argv) -> None:
                     from . import groove_build             # deferred: the groove stages pull scipy and soxr
                     if args.action == "listen":
                         built = groove_build.hear_song(s, args.out, **_ears(),
-                                                       **({"dj_approves": True} if dj_approves else {}))
+                                                       **({"dj_approves": True} if dj_approves else {}),
+                                                       **({"stems_dir": args.stems / s.stem} if args.stems else {}))
                     else:                                  # building asks no model: ``intros listen`` does that
                         built = groove_build.build_song(s, args.stems / s.stem, args.out, number=_free_number(s, names),
-                                                        listen=False, **({"mend": True} if args.mend else {}),
+                                                        listen=False, **({"mend": False} if args.no_mend else {}),
                                                         **({"rebuild": True} if args.rebuild else {}))
                     held += built.get("deliver") == "hold"
                     print(groove_build.format_build(built))

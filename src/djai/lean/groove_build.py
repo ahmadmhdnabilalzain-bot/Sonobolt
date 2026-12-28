@@ -1336,10 +1336,18 @@ def summarise(attempt: dict) -> dict:
             "failed": [c.name for c in failures(attempt["checks"])]}
 
 
+def _kept_voice_frames(song: Song, groove: Groove, edit: Edit) -> int:
+    """How much before the entry is verse 1's own pick-up, which is sung there and stays (DJAI-481, 489)."""
+    beats = min(float(groove.report.get("pickup_beats") or 0.0), getattr(_module("groove_finish"), "PICKUP_MAX_BEATS", 2.0))
+    pad = getattr(_module("groove_loop"), "PICKUP_PAD_BEATS", 0.0)
+    laid = int(round((beats + pad) * edit.rate * 60.0 / edit.bpm)) if beats > 0 else 0
+    return min(max(laid, _pickup_frames(song, groove)), edit.entry - edit.beat0)
+
+
 def vocal_track(song: Song, groove: Groove, edit: Edit, trim_db: float) -> np.ndarray:
     """The song's vocal stem laid out as the finished file is, frame for frame and at the file's gains: the reference
-    with which code measures how much of it the file really holds (``ear_audit``). A made beat has none. The pickup finishing laid over the last beats is chosen, so it is left out. ``trim_db``: the
-    export's gain."""
+    with which code measures how much of it the file really holds (``ear_audit``). A made beat has none. Verse 1's own
+    pick-up before the entry is left out of the reference: it is meant to be there. ``trim_db``: the export's gain."""
     level = edit.report.get("level", {})
     rest_db = level.get("file_gain_db", 0.0) + trim_db
     intro_db = rest_db + level.get("intro_gain_db", 0.0) + edit.report.get("level_nudge_db", 0.0)
@@ -1349,9 +1357,6 @@ def vocal_track(song: Song, groove: Groove, edit: Edit, trim_db: float) -> np.nd
     out[edit.entry:edit.entry + len(after)] = after * np.float32(gain * 10 ** (rest_db / 20))
     if groove.window_bar is not None and groove.report.get("segments"):
         loop = _module("groove_loop").render_like(song.stems["vocals"], song, groove)
-        pickup = int(round(edit.report.get("added", {}).get("pickup_beats", 0.0) * 60.0 / edit.bpm * edit.rate))
-        if pickup:
-            loop[-pickup:] = 0.0
         if "rest" not in groove.layers:                 # built without the voice: no voice to cut at the switch
             loop[-int(VOCAL_CUT_S * edit.rate):] = 0.0
         loop = loop * np.float32(gain * 10 ** (intro_db / 20))
@@ -1368,6 +1373,14 @@ def vocal_track(song: Song, groove: Groove, edit: Edit, trim_db: float) -> np.nd
         if meet and lead >= meet and groove.source == "mix":
             bend = (0.5 - 0.5 * np.cos(np.linspace(0.0, np.pi, meet, dtype=np.float32)))[:, None]
             out[lead - meet:lead] += (out[lead] - out[lead - 1]) * bend
+    # where finishing laid the song's own last beats over the loop, the song's voice of those beats is the reference
+    over = int(round(edit.report.get("added", {}).get("lead_beats", 0) * 60.0 / edit.bpm * edit.rate))
+    over = min(over, edit.entry - edit.beat0, song.at(groove.entry_bar))
+    if over > 0:
+        before_entry = song.stems["vocals"][song.at(groove.entry_bar) - over:song.at(groove.entry_bar)]
+        out[edit.entry - over:edit.entry] = before_entry * np.float32(gain * 10 ** (intro_db / 20))
+    if (pickup := _kept_voice_frames(song, groove, edit)) > 0:
+        out[edit.entry - pickup:edit.entry] = 0.0
     return out
 
 
@@ -1540,7 +1553,7 @@ class Rebuilder:
 def _ear_span(edit) -> tuple[float, float, float]:
     """Where an edit's intro starts, where its song starts, and where what the ear is sent ends, in seconds."""
     start, bar = edit.beat0 / edit.rate, BEATS * 60.0 / edit.bpm
-    switch = start + edit.intro_bars * bar
+    switch = edit.entry / edit.rate                     # where the song is, also when a beat is missing before it
     return start, switch, switch + _module("decide").SONG_BARS * bar
 
 
@@ -1690,11 +1703,10 @@ def rank(heard: dict) -> tuple:
 
 def listen_and_fix(best: dict, rebuild: Rebuilder, song_path: Path, work: Path, rep: dict, *, number: int | None,
                    suffix: bool, listen: bool, built: Edit | None = None, owner_heard: bool = False,
-                   hear_rebuilds: bool = False, covered: str = "", auto_rebuild: bool = True) -> tuple[dict, list]:
+                   hear_rebuilds: bool = False, covered: str = "") -> tuple[dict, list]:
     """Export and hear ``best``, rebuild on confirmed faults, and return ``(the attempt to deliver, all heard)``. ``built``:
     the edit the build first made (``best``'s when not given), which the owner may have heard; anything else is new audio,
-    and without ``hear_rebuilds`` nothing is rebuilt (``owner_gate``), nor without ``auto_rebuild`` (the DJ decides what
-    is built next)."""
+    and without ``hear_rebuilds`` nothing is rebuilt (``owner_gate``)."""
     built = best["edit"] if built is None else built
     heard: list[dict] = []
     attempt, action = best, None
@@ -1724,7 +1736,7 @@ def listen_and_fix(best: dict, rebuild: Rebuilder, song_path: Path, work: Path, 
         # what is delivered is judged on the MP3, not on the array before it
         attempt = {**attempt, "score": score(final)}
         heard.append({"attempt": attempt, "action": action, "out": out, "final": final, "ear": ear, "grid": measured})
-        if ear["status"] != "heard_faults" or round_no > MAX_RELISTENS or not (hear_rebuilds and auto_rebuild):
+        if ear["status"] != "heard_faults" or round_no > MAX_RELISTENS or not hear_rebuilds:
             break
         step = rebuild.next(ear, attempt, round_no)
         if step is None:
@@ -1772,12 +1784,12 @@ def build_song(
     hear_rebuilds: bool = False,
     intro: dict | None = None,
     intro_list: int = 0,
-    mend: bool = False,
+    mend: bool = True,
     song_cap_usd: float = 0.0,
     run_cap_usd: float = 0.0,
     keep: bool = True,
-    dj_approves: bool = False,
     rebuild: bool = False,
+    replay: dict | None = None,
 ) -> dict:
     """``song_path`` + stems -> ``NN - Artist - Title.mp3`` and ``<stem>_qa.json`` in ``out_dir``. ``beats``:
     ``(beats_s, downbeats_s)`` to skip the tracker. ``debug``: each stage's audio as WAV in ``<stem>_debug/``.
@@ -1799,10 +1811,11 @@ def build_song(
     words stops the build with ``written.Waiting`` until the DJ has answered it. With ``listen``, ``decide`` and ``review``
     off no model is asked anything; the song can be heard later (``hear_song``) from what ``keep`` saved in ``<stem>_work``
     (the song at its tempo with its stems: hundreds of MB; off where nobody will hear it from this folder).
-    ``dj_approves`` (DJAI-655): the DJ agent decides in place of the owner (``hear_song``). A song it has decided is
-    not built again: its report is returned as it is, unless ``rebuild``.
+    A song the DJ agent has decided (DJAI-655, ``hear_song``) is not built again: its report is returned as it is,
+    unless ``rebuild``. ``replay``: build again what was kept (``intro_state``): ``{"beats", "actions", "history"}``,
+    the tracked beats and the versions the DJ asked for, in turn.
     ``mend``: check every bar of the remade song against what is played and put the ones off back (``bar_mend``,
-    DJAI-538; off: builds as before, so an intro already approved stays as it was)."""
+    DJAI-538). On for every new build; False builds as before. An approved intro's file is kept, never built again."""
     song_path, out_dir = Path(song_path), Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     trace: list[dict] = []
@@ -1819,7 +1832,8 @@ def build_song(
         kept["warnings"].append("already decided: not built again (ask for a rebuild to build it anew)")
         return kept
     try:
-        _module("intro_state").drop(out_dir / f"{song_path.stem}_work")
+        if replay is None:
+            _module("intro_state").drop(out_dir / f"{song_path.stem}_work")
         _build(
             song_path,
             Path(stems_dir),
@@ -1838,15 +1852,15 @@ def build_song(
             review,
             {"song_cap_usd": song_cap_usd, "run_cap_usd": run_cap_usd},
             keep,
-            **({"dj_approves": True} if dj_approves else {}),
+            **({"replay": replay} if replay is not None else {}),
             **({"intro": intro, "intro_list": intro_list} if intro is not None or intro_list else {}),
-            **({"mend": True} if mend else {}),
+            **({} if mend else {"mend": False}),
         )
     except (
         Exception
     ) as exc:  # never a crash, never a silent drop: a refusal that says where it failed
         _refuse(rep, exc)
-    return _closed_report(rep, out_dir, song_path, decide or review or dj_approves, started, dj_approves)
+    return _write_report(rep, out_dir, song_path, decide or review, started)
 
 
 def _decided_report(song_path: Path, out_dir: Path) -> dict | None:
@@ -1866,16 +1880,6 @@ def _decided_report(song_path: Path, out_dir: Path) -> dict | None:
                 "deliver_reason": "no report"}
 
 
-def _closed_report(rep: dict, out_dir: Path, song_path: Path, verdict: bool, started: float, dj_approves: bool) -> dict:
-    """The report written, then the kept build of a song the DJ has decided deleted."""
-    rep = _write_report(rep, out_dir, song_path, verdict, started)
-    approve = _module("intro_approve")
-    decision = (rep.get("verdict") or {}).get("decision")
-    if dj_approves and decision in (approve.APPROVED, approve.REJECTED):
-        _module("intro_state").close(out_dir / f"{song_path.stem}_work", _module("intro_ear").song_key(song_path), decision)
-    return rep
-
-
 def _refuse(rep: dict, exc: Exception) -> None:
     failed = next((t["stage"] for t in reversed(rep["trace"]) if t["decision"] == "failed"), "build")
     rep.update(status="refused", reason=f"error in {failed}: {type(exc).__name__}: {exc}")
@@ -1893,35 +1897,70 @@ def _write_report(rep: dict, out_dir: Path, song_path: Path, verdict: bool, star
 
 def hear_song(song_path: str | Path, out_dir: str | Path, *, decide: bool = False, review: bool | dict = False,
               owner_heard: bool = False, hear_rebuilds: bool = False, song_cap_usd: float = 0.0,
-              run_cap_usd: float = 0.0, deck: bool = False, dj_approves: bool = False) -> dict:
-    """Hear a song ``build_song`` built earlier in ``out_dir``, without building it again. The switches are those of
-    ``build_song``; the report replaces the build's. Raises ``written.Waiting`` or ``written.Refused`` for a question in
-    words; run it again once answered (what was heard is kept and not paid for twice).
-    ``dj_approves`` (DJAI-655, these intros only): the owner does not hear them, so versions made now may be sent and the
-    DJ agent's written decision builds the next one, ``intro_approve.MAX_VERSIONS`` in all. A decided song is not
-    heard again; only whether its approval counts is brought up to date."""
+              run_cap_usd: float = 0.0, deck: bool = False, dj_approves: bool = False,
+              stems_dir: str | Path | None = None) -> dict:
+    """Hear a song ``build_song`` built earlier in ``out_dir``. The switches are those of ``build_song``; the report
+    replaces the build's. Raises ``written.Waiting`` or ``written.Refused`` for a question in words; run it again once
+    answered (what was heard is kept and not paid for twice).
+
+    ``dj_approves`` (DJAI-655, these intros only): the owner does not hear them; the DJ agent decides from what was kept
+    of the build (``intro_listen``), and the stems are read only to build a version it asks for. Without it the owner's
+    gate stands as ever and the song is first built again from its stems, the same way (one build's time each run).
+
+    A decided song is not heard again; only whether its approval counts is brought up to date. A build that kept nothing
+    is heard from its MP3 and ``_qa.json`` (``intro_listen.adopt``); ``stems_dir``: its stems, to build another version
+    from (also where kept stems have moved). What is missing is said in the report returned, never raised."""
     song_path, out_dir = Path(song_path), Path(out_dir)
-    started = time.perf_counter()
     if (kept := _decided_report(song_path, out_dir)) is not None:
         if "verdict" in kept:
             _module("intro_approve").apply_trap(kept, out_dir, True)
             (out_dir / f"{song_path.stem}_qa.json").write_text(
                 json.dumps(kept, indent=1, ensure_ascii=False, default=_plain), encoding="utf-8")
         return kept
-    if dj_approves:
-        owner_heard = hear_rebuilds = True
+    stems_dir = None if stems_dir is None else Path(stems_dir)
+    state, heard = _module("intro_state"), _module("intro_listen")
+    work = out_dir / f"{song_path.stem}_work"
     try:
-        state = _module("intro_state").load(out_dir / f"{song_path.stem}_work")
-    except FileNotFoundError:
-        return {"song": song_path.name, "status": "refused", "reason": "not built: build the song first",
-                "warnings": [], "trace": [], "deliver": "hold", "deliver_reason": "not built"}
-    rep = state["rep"]
-    try:
-        _hear(state, song_path, out_dir, True, decide, deck, {"owner_heard": owner_heard, "hear_rebuilds": hear_rebuilds},
-              review, {"song_cap_usd": song_cap_usd, "run_cap_usd": run_cap_usd}, dj_approves)
-    except Exception as exc:  # noqa: BLE001 - as ``build_song``
-        _refuse(rep, exc)
-    return _closed_report(rep, out_dir, song_path, bool(decide or review or dj_approves), started, dj_approves)
+        if not (work / state.NOTE).exists():
+            heard.adopt(song_path, out_dir, stems_dir)
+        meta = state.load(work)
+    except heard.Missing as exc:
+        return _not_heard(song_path, str(exc))
+    if stems_dir is not None and find_stems(stems_dir) is not None:
+        meta["stems"] = str(stems_dir.resolve())
+    usable = meta["stems"] is not None and find_stems(Path(meta["stems"])) is not None
+
+    def again(meta: dict, actions: list, history: list, **how) -> dict:
+        return build_song(meta["source"], meta["stems"], out_dir, **meta["request"],
+                          replay={"beats": meta["beats"], "actions": actions, "history": history}, rebuild=True, **how)
+
+    caps = {"song_cap_usd": song_cap_usd, "run_cap_usd": run_cap_usd}
+    if not dj_approves:
+        if not usable:
+            return _not_heard(song_path, "its stems are needed to hear it this way (--stems, or --dj-approves)")
+        return again(meta, meta["actions"], meta["history"], listen=True, decide=decide, review=review, deck=deck,
+                     owner_heard=owner_heard, hear_rebuilds=hear_rebuilds, **caps)
+
+    def next_version(meta: dict, action: str, history: list) -> dict | None:
+        report = out_dir / f"{song_path.stem}_qa.json"
+        before = report.read_text(encoding="utf-8")
+        if meta["stems"] is None or find_stems(Path(meta["stems"])) is None:
+            return None
+        if stems_dir is not None and find_stems(stems_dir) is not None:
+            meta = {**meta, "stems": str(stems_dir.resolve())}
+        made = again(meta, [*meta["actions"], action], history, listen=False)
+        if made["status"] == "refused":
+            report.write_text(before, encoding="utf-8")          # the version there was stays the song's
+            return None
+        return made
+
+    rep = json.loads((out_dir / f"{song_path.stem}_qa.json").read_text(encoding="utf-8"))
+    return _module("intro_listen").listen(song_path, out_dir, rep, next_version, review=bool(review), caps=caps)
+
+
+def _not_heard(song_path: Path, reason: str) -> dict:
+    return {"song": song_path.name, "status": "refused", "reason": reason, "warnings": [], "trace": [],
+            "deliver": "hold", "deliver_reason": reason}
 
 
 def _build(
@@ -1944,8 +1983,8 @@ def _build(
     keep: bool,
     intro: dict | None = None,
     intro_list: int = 0,
-    mend: bool = False,
-    dj_approves: bool = False,
+    mend: bool = True,
+    replay: dict | None = None,
 ) -> None:
     trace, warnings = rep["trace"], rep["warnings"]
     files = find_stems(stems_dir)
@@ -1964,7 +2003,7 @@ def _build(
         mix, stems = load_audio(song_path, files)
         line.update(decision=f"{len(mix) / SAMPLE_RATE:.1f} s")
     stems = level_stems(mix, stems, trace, warnings)
-    times, downs = _track(song_path, beats, trace, warnings)
+    times, downs = _track(song_path, beats if replay is None else replay["beats"], trace, warnings)
     debug_dir = None
     if debug:
         debug_dir = out_dir / f"{song_path.stem}_debug"
@@ -2019,31 +2058,48 @@ def _build(
     if intro is not None:
         rep["intro_choice"] = intro
     best, tried, loop = best_edit(song, trace, n_bars=n_bars, seed=seed, debug=debug_dir, intro=intro)
+    if replay is not None and replay["actions"]:
+        best, tried = _asked_versions(best, tried, loop, replay["actions"], song, trace, seed, debug_dir)
     slim = [{k: t[k] for k in ("label", "score", "checks", "groove")} for t in tried]     # without their whole-song audio
     state = {"song": song, "best": best, "tried": slim, "loop": loop, "drift": drift, "seed": seed, "debug_dir": debug_dir,
-             "number": number, "suffix": suffix, "rep": rep}
-    try:
-        if keep:
-            _module("intro_state").save(work, state)
-    except Exception as exc:  # noqa: BLE001 - the file is still built; only hearing it later needs a rebuild
-        warnings.append(f"not kept for a later listen: {type(exc).__name__}: {exc}")
-    if dj_approves:
-        gate = {"owner_heard": True, "hear_rebuilds": True}
-    _hear(state, song_path, out_dir, listen, decide, deck, gate, review, caps, dj_approves)
+             "number": number, "suffix": suffix, "rep": rep, "meta": None}
+    if keep:                                             # enough to build it again; the audio is added when it is out
+        state["meta"] = {
+            "song": _module("intro_ear").song_key(song_path), "source": str(song_path.resolve()),
+            "stems": str(stems_dir.resolve()), "beats": [times.tolist(), downs.tolist()],
+            "request": {"n_bars": n_bars, "number": number, "suffix": suffix, "intro": intro, "mend": mend,
+                        "sections": sections},
+            "actions": list(replay["actions"]) if replay else [], "history": list(replay["history"]) if replay else []}
+        if replay is None:
+            _module("intro_state").note(work, state["meta"])
+    _hear(state, song_path, out_dir, listen, decide, deck, gate, review, caps)
+
+
+def _asked_versions(best: dict, tried: list, loop, actions: list, song: Song, trace: list, seed: int,
+                    debug_dir: Path | None) -> tuple[dict, list]:
+    """The versions the DJ asked for, built in turn: ``(the last one, all attempts)``."""
+    rebuild = Rebuilder(song, loop, tried, trace, seed, debug_dir)
+    for number, action in enumerate(actions, 2):
+        planned = rebuild.plan(action, best)
+        best_next = None if planned is None else rebuild.build(f"dj{number}_{action}", planned, best)
+        if best_next is None:
+            raise RuntimeError(f"the version the DJ asked for ({action}) could not be built")
+        best, tried = best_next, [*tried, best_next]
+    return best, tried
 
 
 def _hear(state: dict, song_path: Path, out_dir: Path, listen: bool, decide: bool, deck: bool, gate: dict,
-          review: bool | dict, caps: dict, dj_approves: bool = False) -> None:
+          review: bool | dict, caps: dict) -> None:
     """From the built attempts to the delivered file and its report: everything that may ask a model."""
     rep, song, best, tried = state["rep"], state["song"], state["best"], state["tried"]
     door = _module("intro_ear")
     with door.opened(door.Door(out_dir, door.song_key(song_path), _module("intro_label").label(song_path, state["number"]),
                                **caps)):
-        _deliver(state, rep, song, best, tried, song_path, out_dir, listen, decide, deck, gate, review, dj_approves)
+        _deliver(state, rep, song, best, tried, song_path, out_dir, listen, decide, deck, gate, review)
 
 
 def _deliver(state: dict, rep: dict, song: Song, best: dict, tried: list, song_path: Path, out_dir: Path, listen: bool,
-             decide: bool, deck: bool, gate: dict, review: bool | dict, dj_approves: bool = False) -> None:
+             decide: bool, deck: bool, gate: dict, review: bool | dict) -> None:
     trace, warnings = rep["trace"], rep["warnings"]
     drift, number, suffix, debug = state["drift"], state["number"], state["suffix"], state["debug_dir"] is not None
     work = out_dir / f"{song_path.stem}_work"
@@ -2056,16 +2112,9 @@ def _deliver(state: dict, rep: dict, song: Song, best: dict, tried: list, song_p
         best = _module("reviewer").review_intro(best, rebuild, rep, **gate, **(review if isinstance(review, dict) else {}))
     approve = _module("intro_approve")
 
-    def export_and_hear(version: dict, built: Edit) -> tuple[dict, list]:
-        covered = COVERED if approve.both_roles(approve.heard_of(rep, version["label"])) else ""   # verify adds nothing
-        return listen_and_fix(version, rebuild, song_path, work, rep, number=number, suffix=suffix, listen=listen,
-                              built=built, covered=covered, auto_rebuild=not dj_approves, **gate)
-
-    chosen, heard = export_and_hear(best, built)
-    written = None                                       # the DJ agent's answer on the version delivered
-    if dj_approves:
-        chosen, heard, written = _dj_versions(rep, rebuild, chosen, heard, drift, song_path, number, review,
-                                              export_and_hear)
+    covered = COVERED if approve.both_roles(approve.heard_of(rep, best["label"])) else ""      # verify adds nothing
+    chosen, heard = listen_and_fix(best, rebuild, song_path, work, rep, number=number, suffix=suffix, listen=listen,
+                                   built=built, covered=covered, **gate)
     if decide or review:
         rep["listening_budget"] = rebuild.budget.account()
     attempt, out, ear = chosen["attempt"], chosen["out"], chosen["ear"]
@@ -2127,6 +2176,7 @@ def _deliver(state: dict, rep: dict, song: Song, best: dict, tried: list, song_p
     failed += guesses(attempt["groove"], trace)
     if not out["peak_ok"]:
         failed.append(unmet[-1])
+    issues = list(failed)                                        # what is wrong apart from what is heard
     found = approve.heard_of(rep, attempt["label"], ear)         # by every listener that had this version
     named = approve.blockers(found)
     if ear["status"] == "heard_faults":
@@ -2149,10 +2199,20 @@ def _deliver(state: dict, rep: dict, song: Song, best: dict, tried: list, song_p
     missing = song.report.get("words_missing")
     if missing:                                          # the file is written, but it is not a normal build
         rep.update(status="needs_words", reason="; ".join([missing, *failed]), deliver="hold", deliver_reason=missing)
-    if review and not dj_approves:
+    if review:
         rep["deliver"], rep["deliver_reason"] = _module("reviewer").delivery(rep, rep["deliver"], rep["deliver_reason"])
-    rep["verdict"] = approve.verdict(attempt["label"], found, [*unmet, *([missing] if missing else [])], written)
-    approve.apply_trap(rep, out_dir, dj_approves)
+    unmet = [*unmet, *([missing] if missing else [])]
+    rep["verdict"] = approve.verdict(attempt["label"], found, unmet, None)
+    approve.apply_trap(rep, out_dir, False)
+    if (meta := state["meta"]) is not None:
+        can = [a for a in rebuild.can(attempt) if a not in _module("decide").LEVEL]
+        meta.update(can=can, unmet=unmet, issues=issues)
+        try:
+            _module("intro_listen").keep(work, meta, song, attempt, out)
+        except Exception as exc:  # noqa: BLE001 - the file is built; only hearing it later needs a new build
+            warnings.append(f"not kept for a later listen: {type(exc).__name__}: {exc}")
+    if not debug:
+        _module("intro_state").tidy(work)
 
 
 def unmet_checks(final: list, out: dict) -> list[str]:
@@ -2164,63 +2224,6 @@ def unmet_checks(final: list, out: dict) -> list[str]:
     if not out["peak_ok"]:
         unmet.append(f"the true peak is {out['true_peak_dbtp']} dBTP, over the limit of -1 dBTP")
     return unmet
-
-
-def _ask_blind(rep: dict, rebuild: Rebuilder, version: dict, review: bool | dict) -> None:
-    """A version the DJ asked for, heard blind by the DJ's listener and, with ``review``, the reviewer."""
-    approve, judge = _module("intro_approve"), _module("decide")
-    records = rep.setdefault("asked_blind", [])
-
-    def keep(who: str, faults: list, plays: bool | None) -> None:
-        records.append({"version": version["label"], "who": who, "plays": plays,
-                        "faults": [{k: getattr(f, k) for k in ("bar", "what", "severity")} for f in faults]})
-
-    with _stage(rep["trace"], f"ask_blind:{version['label']}") as line, spending(rebuild.budget):
-        problems = []
-        try:
-            opinion = hear_edit(version)
-            keep(approve.DJ, opinion.problems, opinion.plays)
-        except judge.NotHeard as exc:
-            problems.append(f"DJ listener: {exc}")
-        if review:
-            reviewer = _module("reviewer")
-            try:
-                seen = reviewer.first_verdict(reviewer.intro_case(version), reviewer._metered(None, rebuild.budget))
-                keep(approve.REVIEWER, seen.faults, None)
-            except reviewer.NotHeard as exc:
-                problems.append(f"reviewer: {exc}")
-        line.update(decision=f"{sum(r['version'] == version['label'] for r in records)} heard",
-                    reason="; ".join(problems) or None)
-
-
-def _dj_versions(rep: dict, rebuild: Rebuilder, chosen: dict, heard: list, drift: Check, song_path: Path,
-                 number: int | None, review: bool | dict, export_and_hear) -> tuple[dict, list, dict | None]:
-    """While something stands against the version at hand, the DJ agent answers in writing; an asked change is built,
-    heard and exported: ``(the version to deliver, all heard, the answer on it)``. Raises ``written.Waiting``."""
-    approve, judge = _module("intro_approve"), _module("decide")
-    door = _module("intro_ear").current()
-    label = _module("intro_label").label(song_path, number)
-    decisions = rep.setdefault("dj_decisions", [])
-    for count in range(1, approve.MAX_VERSIONS + 1):
-        attempt = chosen["attempt"]
-        found = approve.heard_of(rep, attempt["label"], chosen["ear"])
-        unmet = unmet_checks([*chosen["final"], drift], chosen["out"])
-        named = [*approve.blockers(found), *(f"file check, cannot be approved away: {u}" for u in unmet)]
-        if not named or not approve.heard(found):
-            break
-        actions = ([a for a in rebuild.can(attempt) if a not in judge.LEVEL] if count < approve.MAX_VERSIONS else [])
-        answer = door.words(approve.question(label, count, named, actions), approve.checker(actions))
-        decisions.append({"version": attempt["label"], **answer})
-        if answer["change"] == "none":
-            return chosen, heard, answer
-        planned = rebuild.plan(answer["change"], attempt)
-        new = None if planned is None else rebuild.build(f"dj{count + 1}_{answer['change']}", planned, attempt)
-        if new is None:
-            return chosen, heard, answer
-        _ask_blind(rep, rebuild, new, review)
-        chosen, more = export_and_hear(new, new["edit"])
-        heard = [*heard, *more]
-    return chosen, heard, None
 
 
 def _save_deck(song: Song, attempt: dict, trim_db: float, folder: Path, trace: list, warnings: list) -> str | None:

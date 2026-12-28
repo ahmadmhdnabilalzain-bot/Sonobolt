@@ -53,14 +53,13 @@ def _answer(out):
         asked.with_name(asked.name.replace(".question.txt", ".answer.json")).write_text(json.dumps(answer))
 
 
-def test_build_then_listen_asks_the_dj_in_files_and_never_google_nor_builds_twice(no_google, real_ear, song, tmp_path,
+def test_build_then_listen_asks_the_dj_in_files_never_google_and_buys_no_answer_twice(no_google, real_ear, song, tmp_path,
                                                                                    monkeypatch):
     listener, out = _listener(monkeypatch), tmp_path / "out"
     built = _run(song, tmp_path, listen=False, **intro_fakes.CAPS)
     assert built["status"] != "refused" and listener.calls == [] and written.pending(out) == []
 
-    for name in ("best_edit", "_track"):
-        monkeypatch.setattr(groove_build, name, lambda *a, **k: pytest.fail("built again"))
+    monkeypatch.setattr(groove_build._module("grid"), "estimate_beats", lambda *a: pytest.fail("tracked again"))
 
     def hear():
         return groove_build.hear_song(song[0], out, decide=True, review=True, **OPEN, **intro_fakes.CAPS)

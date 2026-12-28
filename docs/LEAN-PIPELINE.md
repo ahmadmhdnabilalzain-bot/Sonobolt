@@ -164,11 +164,16 @@ the MP3 encode).
 
 After the one-tempo remake every bar is compared with what is played: the low hits and the high hits of the beat part
 and the notes of the other parts, each against the same song's own pattern within the beat, and a beat tracker run on the
-finished mix. A bar is off when two of these agree it sits more than 25 ms away. The song is then remade from the source
-with its time map moved by that much there, and the remake is kept only if fewer bars are off and no fewer are
-confirmed (at most 3 rounds). `report["bar_check"]` lists the bars still off, disputed and not judged; a bar off lowers
+finished mix. A bar is off when two of these agree it sits more than 25 ms away, unless the tracker reads it in place and the others
+put it over 100 ms away (a bar played off the beat on purpose): then it is disputed. The repair moves a bar by more
+than 100 ms only when the tracker reads about the same.
+The song is then remade from the source
+with its time map moved by that much there, and the remake is kept only if fewer bars are off, by less in all, and no fewer are
+confirmed (at most 3 rounds). `report["bar_check"]` gives the song's verdict (`proven`: at least 95 % of its bars confirmed, none off or disputed;
+`off`; else `not proven`) and lists the bars still off, disputed and not judged; a bar off lowers
 the grid confidence.
 
-On in `booth/deck.py`; for intros only with `intros build --engine groove --mend`, so an approved intro stays as it was.
+On in `booth/deck.py` and in every new groove intro build (`intros build --engine groove --no-mend` turns it off).
+An approved intro's file is kept, not built again: a new build of the same song may differ.
 Limits: 4/4; thresholds are choices, not fitted; a whole song shifted by one amount is seen by the tracker only; a part
 in free time or without attacks is not judged. Not listening-accepted.
