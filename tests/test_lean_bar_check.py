@@ -1,0 +1,117 @@
+"""``lean/bar_check.py`` and ``lean/bar_mend.py`` on made-up drums: bars moved on purpose are found, named and put back."""
+
+from __future__ import annotations
+
+import shutil
+
+import numpy as np
+import pytest
+import soundfile as sf
+from scipy.signal import butter, sosfiltfilt
+
+from djai.lean import bar_check, bar_mend
+from djai.lean import one_tempo as ot
+from test_lean_one_tempo import RATE, song, tracked
+
+BEAT = 0.5
+MOVED = range(9, 13)
+
+
+def made(late_s=0.0, bars=32, **kw):
+    """Drums at 120 BPM with bar 1 at 1 s; bars in ``MOVED`` played ``late_s`` late."""
+    beats = 1.0 + np.arange(4 * bars) * BEAT
+    for bar in MOVED:
+        beats[4 * (bar - 1) : 4 * bar] += late_s
+    mix, stems = song(beats, **kw)
+    return beats, mix, stems
+
+
+def heard_beats(path):
+    """A stand-in for the tracker: where each loud hit of the finished file starts (kick and snare, not the hat)."""
+    x, rate = sf.read(path)
+    low = sosfiltfilt(butter(4, 800, "low", fs=rate, output="sos"), x[:, 0])
+    loud = np.flatnonzero(np.abs(low) > 0.1)
+    starts = loud[np.diff(loud, prepend=-rate) > 0.15 * rate]
+    return starts / rate, np.zeros(0)
+
+
+def checked(built):
+    return bar_mend.checked(built, heard_beats)
+
+
+def check(stems, bars=32, **kw):
+    return bar_check.check_bars(stems, RATE, 120.0, 1.0, bars, **kw)
+
+
+def off(verdicts):
+    return {v["bar"]: v["off_ms"] for v in verdicts if v["state"] == "off"}
+
+
+@pytest.mark.parametrize("swing", [0.0, 0.08])
+def test_a_song_on_its_grid_has_no_bar_off(swing):
+    beats, _, stems = made(swing=swing)
+    assert off(check(stems, tracked=beats)) == {}
+
+
+@pytest.mark.parametrize("late_ms", [60, -90])
+def test_moved_bars_are_named_with_their_distance(late_ms):
+    beats, _, stems = made(late_ms / 1000)
+    found = off(check(stems, tracked=beats))
+    assert set(found) == set(MOVED)
+    assert all(abs(v - late_ms) < 12 for v in found.values())
+
+
+def test_one_witness_alone_neither_marks_a_bar_off_nor_passes_it():
+    _, _, stems = made(0.06)
+    states = {v["bar"]: v["state"] for v in check(stems)}
+    assert {states[b] for b in MOVED} == {"disputed"} and states[8] == "ok"
+
+
+def test_silence_is_not_judged_rather_than_passed():
+    zero = np.zeros((40 * RATE, 2), np.float32)
+    states = {v["state"] for v in check({"drums": zero, "bass": zero, "other": zero}, bars=16)}
+    assert states == {"not judged"}
+
+
+def verdict(bar, off_ms=None, state=None):
+    return {"bar": bar, "state": state or ("off" if off_ms is not None else "ok"), "off_ms": off_ms or 0.0}
+
+
+def test_a_drift_past_half_a_beat_is_followed_from_the_right_side():
+    lags = [-200.0, -240.0, 200.0, 100.0, 40.0]      # an intro, read from the right bar 6 leftwards
+    late = bar_mend.bar_shifts([verdict(i + 1, v) for i, v in enumerate(lags)] + [verdict(6)], 0.69)
+    assert np.allclose(late[:5] * 690, [490, 450, 200, 100, 40], atol=1)
+    assert late[5] == 0
+
+
+def test_unjudged_bars_between_two_equal_shifts_move_with_them():
+    seen = [verdict(1), verdict(2, 50.0), verdict(3, state="not judged"), verdict(4, 50.0), verdict(5)]
+    assert np.allclose(bar_mend.bar_shifts(seen, 0.5) * 500, [0, 50, 50, 50, 0])
+
+
+def test_bar_names_join_neighbours():
+    assert bar_mend.bar_names([9, 3, 4, 5]) == "bars 3-5, 9"
+
+
+@pytest.mark.skipif(shutil.which("rubberband") is None, reason="needs rubberband")
+def test_a_build_that_leaves_the_drums_is_put_back_and_one_that_cannot_be_is_said():
+    beats, mix, stems = made(bars=40)
+
+    def build(nudges):      # a step after the time map that plays bars 9-12 60 ms late, whatever the map
+        built = ot.remake(mix, stems, tracked(beats), tracked(beats)[::4], RATE, nudges=nudges, clock=True)
+        now = np.arange(len(built.mix)) / RATE
+        first = built.beat0 / RATE + 32 * BEAT
+        late = np.interp(now, (first - 0.06, first, first + 16 * BEAT - 0.06, first + 16 * BEAT), (0, 0.06, 0.06, 0))
+        for name, x in built.stems.items():
+            built.stems[name] = ot.read_at(x, (now - late) * RATE, RATE)
+        built.mix = ot.read_at(built.mix, (now - late) * RATE, RATE)
+        return built
+
+    assert set(off(checked(build(())))) == set(MOVED)
+    fixed = bar_mend.mend(build, checked)
+    assert fixed.report["bar_check"]["off"] == [] and fixed.report["bar_check"]["mended_rounds"] >= 1
+    assert "source_s" not in fixed.report
+
+    kept = bar_mend.mend(build, checked, rounds=0)
+    assert kept.report["confidence"] == "low"
+    assert any(r.startswith("per-bar check: off the grid in bars 9-12") for r in kept.report["reasons"])

@@ -159,3 +159,16 @@ the MP3 encode).
 ## The deciding step (`decide.py`, DJAI-512)
 
 `build_song(..., decide=True)`, on the command line `--decide` (`intros build --engine groove`, `mix`/`set --style groove`), off by default. The knowledge is read first, for every song (DJAI-526): the model gets the measured facts and the whole intro pool, one line an entry, names what matters, gets the full text and writes a short plan; the first listen (intro and four bars of the song) carries the plan's points as questions. Where a made kick under a song without drums is measured as too weak in attack (1.5 to 5 kHz) or low end (40 to 110 Hz), intro and verse apart, the version with `clear_kick` is compared next, whatever the verdict. A refused intro is then ranked from the opened entries and `look_up` (unknown actions and ids are dropped; no usable answer leaves the fixed table). A new version must fail no more file checks and replaces the first only when preferred in both orders, both clips at one loudness. At most 7 requests, 9 for a refused intro. Other versions are sent only with `--hear-rebuilds`. A level step is never the ear's choice: a failed `intro_level` or `intro_bass` picks it before the first listen. The QA report holds the record (`decision`: `knowledge`, `plan`, `steps`, `ranking`) and `deliver`: `ok`, `ok_with_note`, or `hold`. Audio is sent only with `--owner-heard` (`owner_heard=True`, DJAI-476): without it the pool is read and planned from measured facts and the record says "not heard: waiting for the owner". `tools/qa/decide_exam.py` runs it for an exam. Implemented and unit tested; `clear_kick`'s limits are not calibrated by a listener; not accepted by ear.
+
+## The per-bar grid check and repair (`bar_check.py`, `bar_mend.py`, DJAI-538)
+
+After the one-tempo remake every bar is compared with what is played: the low hits and the high hits of the beat part
+and the notes of the other parts, each against the same song's own pattern within the beat, and a beat tracker run on the
+finished mix. A bar is off when two of these agree it sits more than 25 ms away. The song is then remade from the source
+with its time map moved by that much there, and the remake is kept only if fewer bars are off and no fewer are
+confirmed (at most 3 rounds). `report["bar_check"]` lists the bars still off, disputed and not judged; a bar off lowers
+the grid confidence.
+
+On in `booth/deck.py`; for intros only with `intros build --engine groove --mend`, so an approved intro stays as it was.
+Limits: 4/4; thresholds are choices, not fitted; a whole song shifted by one amount is seen by the tracker only; a part
+in free time or without attacks is not judged. Not listening-accepted.

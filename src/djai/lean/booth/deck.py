@@ -67,15 +67,23 @@ def read_files(recording: str | Path, stems_dir: str | Path, trace: list, warnin
 
 
 def make(recording: str | Path, stems_dir: str | Path, out: str | Path, no: str, *, beats=None,
-         sections: bool = True) -> Path:
+         sections: bool = True,
+         mend: bool = True) -> Path:
     """``out / no``. ``beats``: ``(beats_s, downbeats_s)`` to skip the tracker; ``sections``: hear the words for them."""
+    from .. import bar_mend
     from ..one_tempo import remake
 
     recording, folder = Path(recording), Path(out) / no
     trace, warnings = [], []
     mix, stems, three = read_files(recording, stems_dir, trace, warnings)
     times, downs = groove_build._track(recording, beats, trace, warnings)          # the builder's own tracking step
-    song = remake(mix, stems, times, downs, SAMPLE_RATE, extra=three)
+    if mend:      # beats given: no tracker model here, the check reads the parts alone
+        track = None
+        if beats is None:
+            from ..grid import estimate_beats as track
+        song = bar_mend.remake_mended(mix, stems, times, downs, SAMPLE_RATE, extra=three, track=track)
+    else:
+        song = remake(mix, stems, times, downs, SAMPLE_RATE, extra=three)
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "song.json").unlink(missing_ok=True)                                 # written last: no half folder
     if sections:
@@ -99,6 +107,8 @@ def make(recording: str | Path, stems_dir: str | Path, out: str | Path, no: str,
               "key": {k: found.get(k) for k in ("key", "camelot", "confidence")}, "sections": parts,
               "confidence": song.report.get("confidence"), "warnings": warnings + list(song.report.get("reasons") or []),
               "clipped_samples": clipped}
+    if mend:
+        record["bar_check"] = song.report["bar_check"]
     (folder / "song.json").write_text(json.dumps(record), encoding="utf-8")
     measured = sheet.measure(deck_song.load(folder))
     (folder / "sheet.json").write_text(json.dumps(measured), encoding="utf-8")
