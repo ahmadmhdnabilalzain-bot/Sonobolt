@@ -11,6 +11,7 @@ import pytest
 pytest.importorskip("scipy")
 
 from djai.lean.booth import rehearse  # noqa: E402
+from djai.lean.booth.song import load as deck_song_load  # noqa: E402
 
 RATE = 44100
 BEAT = RATE // 2
@@ -305,3 +306,23 @@ def test_the_repair_says_why_it_offers_no_ride(tmp_path):
     r = rehearse.rehearse(_score(moves={"drums": [[5, 0]]}, ride=[[5, 0], [6, 0]]), tmp_path, 5, 9, repair=True,
                           cache=tmp_path / "cache")
     assert "no ride: the play already has a ride" in r["text"]
+
+
+def test_the_column_heads_say_drums_bass_voice_melody_in_the_order_the_numbers_come(tmp_path):
+    for no in ("01", "02"):
+        _folder(tmp_path / no, no)
+    silent = np.zeros((16 * BAR + RATE, 2), np.float32)
+    for part in ("drums", "bass", "other"):                                # song 01: the voice alone
+        np.save(tmp_path / "01" / f"{part}.npy", silent)
+    r = rehearse.rehearse(_score(), tmp_path, 3, 5)
+    head = next(line for line in r["text"].splitlines() if line.startswith("bar.beat"))
+    row = next(line for line in r["text"].splitlines() if line.startswith("3.1 |"))
+    letters = head.split("|")[2].split()[1:5]
+    values = row.split("|")[2].split()
+    assert letters == ["D", "B", "V", "M"] and [x != "." for x in values] == [False, False, True, False]
+    from djai.lean.booth import sheet
+
+    measured = sheet.measure(deck_song_load(tmp_path / "01"))
+    lines = sheet.text(measured).splitlines()
+    assert lines[2].startswith("bar | D B V M |") and lines[3].split("|")[1].split()[2] != "0"
+    assert [lines[3].split("|")[1].split()[k] for k in (0, 1, 3)] == ["0", "0", "0"]

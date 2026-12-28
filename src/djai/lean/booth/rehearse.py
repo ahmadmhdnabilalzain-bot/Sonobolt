@@ -35,7 +35,7 @@ import numpy as np
 from ..setplan import camelot_distance, estimate_key
 from . import check, check_score, engine, kicks as kicktimes, score as booth_score, sections
 from .marks import grid_marks
-from .song import BEATS, PARTS
+from .song import BEATS, LETTERS, PARTS
 
 SOUNDS_DB = -45.0           # a part quieter than this on a beat is not sounding
 BASS_WITHIN_DB = 12.0       # two basses, or two voices: both sound and are this close
@@ -461,7 +461,7 @@ def _text(r: dict, names: dict[str, str]) -> str:
     ids = list(names)
     lines = [f"REHEARSAL of mix bars {r['bars'][0]} to {r['bars'][1] - 1} (measurements, not hearing)",
              "decks: " + ", ".join(f"{i} = song {names[i]}" for i in ids),
-             "bar.beat | kicks apart ms | " + " | ".join(f"{i} D B M V dB" for i in ids) + " | meets"]
+             "bar.beat | kicks apart ms | " + " | ".join(f"{i} {LETTERS} dB" for i in ids) + " | meets"]
     for row in r["beats"]:
         cells = []
         for i in ids:
