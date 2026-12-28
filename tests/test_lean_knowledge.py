@@ -282,6 +282,7 @@ def test_what_is_expected_is_read_first_and_the_stricter_limit_wins():
         assert text.startswith("WHAT IS EXPECTED OF YOU") and text.index("[expected.") < text.index("WHAT THE PROFESSION KNOWS")
         assert all(text.count(f"[{e.id}] (") == 1 for e in kn.pool())
     known = {e.id: e for e in kn.pool()}
-    assert "1.5 to 2 seconds" in known["expected.reference-scratch-place"].unless
-    assert "that is no permission" in known["scratching.into-the-transition"].limit
+    for name, field in (("expected.reference-scratch-place", "unless"), ("scratching.into-the-transition", "limit")):
+        text = getattr(known[name], field)
+        assert "1.5 to 2 seconds" in text and "Only the showcase" in text.replace("only the", "Only the") and "3.7" in text
     assert all("listened" in e.own or "by ear" in e.own for e in kn.pool() if e.topic == "expected" and e.basis == "measured")

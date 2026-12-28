@@ -301,7 +301,7 @@ because = "A short figure points at what comes next."
 listen_for = "The new song should arrive as the answer. If attention stays on the scratch, shorten it."
 basis = "vendor"
 source = "https://dj.studio/blog/dj-scratching-for-beginners and docs/research/scratching/reference/ANALYSIS.md"
-limit = "Never more than the last 1.5 to 2 seconds, with a sound of the coming song (DJAI-287, DJAI-294), in every mix until the owner changes it. Two of the four measured scratches are longer; that is no permission."
+limit = "Never more than the last 1.5 to 2 seconds, with a sound of the coming song (DJAI-287, DJAI-294), in every customer mix. Two of the four measured scratches are longer: only the showcase may go that far, up to 3.7 seconds, where it is earned (DJAI-556, DJAI-557)."
 own = "The reason. The measured lengths are read from spectrograms of one mix; nobody listened (see expected.reference-scratch-place)."
 
 [[entry]]
@@ -333,14 +333,14 @@ id = "scratching.short-build-into-the-one"
 stages = ["scratch", "mix"]
 symptoms = ["too_long", "sounds_artificial", "dull"]
 when = "A scratch leads into the next song."
-unless = "A solo is asked for."
+unless = "A solo is asked for, or the showcase: there up to 3.7 seconds where the moment earns it."
 do = "Only the last 1.5 to 2 seconds before the new song's 1, from a plain rhythm to faster strokes, on the incoming song's beat, each stroke a little different in speed, length and depth. Then the echo and out, a hair before the 1."
 because = "The owner: longer is disturbing, and a DJ never moves back and forth at one speed."
 listen_for = "Would you believe a hand did it? Does it stop before you want it to?"
 basis = "owner"
 source = "DJAI-286, DJAI-287, DJAI-253 and DJAI-555"
 cases = ["Better, but refused as too long: a passage of several bars."]
-own = "The exception for a solo."
+own = "The exception for a solo. The one for the showcase follows from the reference mix the owner set as the bar on 28 December 2026."
 
 [[entry]]
 id = "scratching.sound-from-the-next-song"
