@@ -13,7 +13,8 @@ WINDOW_BEATS = 8           # a reading this long is short enough for the hits in
 STEP_BEATS = 2
 SMOOTH_WINDOWS = 9         # the median and then the mean of this many readings: shorter bends are not the player's drift
 FOLLOW_BEATS = 0.08        # the course moves no further than this from one window to the next
-MAX_STRETCH = 0.02         # of a beat: the most the map changes from one beat to the next
+MAX_STRETCH = 0.02         # of a beat: the most a map's correction changes from one beat to the next
+SLOW_STRETCH = 0.01        # the smooth map's own limit: no beat runs more than 1 % fast or slow
 
 
 def limited(move: np.ndarray, step: float = MAX_STRETCH) -> np.ndarray:
@@ -57,4 +58,4 @@ def course(onsets: np.ndarray, frame_hz: float, beat1_s: float, bpm: float, beat
     padded = np.pad(steadied, half, mode="reflect", reflect_type="odd")
     late_at = np.convolve(padded, np.ones(SMOOTH_WINDOWS) / SMOOTH_WINDOWS, mode="valid")
     late_at = late_at - float(np.median(late_at))
-    return limited(np.interp(np.arange(beats), centres, late_at))
+    return limited(np.interp(np.arange(beats), centres, late_at), SLOW_STRETCH)

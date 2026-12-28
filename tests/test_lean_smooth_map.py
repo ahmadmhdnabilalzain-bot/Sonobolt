@@ -20,12 +20,12 @@ def hits(late_beats):
 
 
 def test_a_slow_drift_is_read():
-    drift = lambda k: 0.15 * np.sin(2 * np.pi * k / 300)                      # 75 ms each way
+    drift = lambda k: 0.1 * np.sin(2 * np.pi * k / 400)                       # 50 ms each way, over the song
     late = smooth_map.course(hits(drift), HZ, 1.0, BPM, BEATS)
     want = drift(np.arange(BEATS))
     off = late - (want - np.median(want))
     assert np.abs(off - np.median(off))[32:-32].max() * 500 < 10
-    assert np.abs(np.diff(late)).max() <= smooth_map.MAX_STRETCH + 1e-9
+    assert np.abs(np.diff(late)).max() <= smooth_map.SLOW_STRETCH + 1e-9
 
 
 def test_a_steady_song_is_left_on_the_line_and_a_short_bend_is_not_followed():

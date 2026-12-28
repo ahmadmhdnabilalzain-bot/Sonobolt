@@ -22,6 +22,7 @@ from .map_guard import keep_where_played
 from .one_tempo import Song, remake
 
 ROUNDS = 3
+BENT_PCT = 1.0               # a map changing speed by more than this bends within bars: a smooth one is tried
 MAX_BUILDS = 8               # remakes of one song in all, every map and repair round counted: minutes each
 TRACKER_NEAR_MS = 60.0                   # a tracker this close to the patterns' distance confirms a far move
 REPEATS_AT_LEAST = 0.8                   # ``pulse`` score of a finished file at its own tempo: lower, the grid is wrong
@@ -217,10 +218,11 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
             if held.report["quantised"]["rounds"] and _drift(held) < _drift(song) \
                     and len(held.report["bar_check"]["off"]) <= len(song.report["bar_check"]["off"]):
                 song, heard["map"] = held, "quantised"
-    if _drift(song) > DRIFT_MS and line is not None and builds < MAX_BUILDS:
+    if line is not None and builds < MAX_BUILDS and (_drift(song) > DRIFT_MS or _speed(song) > BENT_PCT):
         bent = smoothed(line, builders[id(line)], lambda built: checked(built, track))
         if bent is not None and _gains(bent, song) and _speed(bent) <= MAX_SPEED_PCT \
-                and len(bent.report["bar_check"]["off"]) <= len(song.report["bar_check"]["off"]):
+                and len(bent.report["bar_check"]["off"]) <= len(song.report["bar_check"]["off"]) \
+                + (LOST_BARS if _speed(song) > BENT_PCT else 0):      # a bent map loses hits: a named bar costs less
             song, heard["map"] = bent, "smooth"
     song.report["builds"] = {"made": builds, "bound_hit": builds >= MAX_BUILDS}
     jumps = fast_bars(song.report.pop("source_s", []))
@@ -323,6 +325,8 @@ def _gains(bent: Song, song: Song) -> bool:
     new, old = bent.report.get("pattern_drift_ms"), song.report.get("pattern_drift_ms")
     if new is None or old is None:
         return _drift(bent) < _drift(song) - DRIFT_GAIN_MS
+    if _speed(song) > BENT_PCT >= _speed(bent):       # bending bar by bar is the last resort: it doubles hits
+        return new <= max(old, DRIFT_MS)
     return new < old - DRIFT_GAIN_MS
 
 
