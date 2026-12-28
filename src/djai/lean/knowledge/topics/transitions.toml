@@ -214,17 +214,45 @@ limit = "Carried by an echo or an impact with a riser on the last bar; no tempo 
 own = "That free time resets the ear, and the exceptions (half or double time is DJAI-073)."
 
 [[entry]]
+id = "transitions.preflight"
+stages = ["mix", "set"]
+symptoms = ["key_clash", "abrupt_change", "energy_drop", "off_beat", "wrong_neighbour", "effect_unmotivated"]
+when = "Every change of song, before any effect, scratch or word is thought of."
+unless = ""
+do = "Answer in writing. Tuning: how many cents apart? Key: do the notes go together? Tempo: how far is each song pulled? Groove: do the two rhythms belong together, and whose drums carry the change? Energy: does it hold or rise? Low end: who has it at every moment? Phrase: do both sides stand on one? Words: does each sit on its own beat? Last: would this change work with no scratch and no word link at all? If that is a no, take another song or another place."
+because = "The owner on a change of ours: 'off in all aspects. Not even a beginner dj would mix it this way'. The key wheel called it a match. The songs were 30 to 40 cents apart, a word came one beat too early, and the new song entered without its drums over a thin bed and then jumped up."
+listen_for = "Play it bare, without the trick. Would you leave it in?"
+basis = "owner"
+source = "DJAI-644"
+own = "The list of questions and their order. No professional's written checklist was found; a tutor's page names phrase, tempo and bass."
+
+[[entry]]
+id = "transitions.rhythms-that-do-not-belong"
+stages = ["mix", "set", "genre"]
+symptoms = ["off_beat", "abrupt_change", "wrong_neighbour", "energy_drop"]
+when = "The next song has another rhythm, such as a Latin dance beat into pop or house, or the tempo is far off."
+unless = "Both patterns share their strong hits when you lay their kicks and snares side by side: then they can blend."
+do = "Do not lay the two drum patterns over each other. Give the change to one of them at every moment. Ways that tutors and working DJs name: let the beat go completely and start again on a voice; cut into a part of the next song that has no beat yet; let a voice alone be the bridge, if it is in tune; echo the old song out in the new tempo; go through a song whose rhythm stands between. The new song enters with its own drums and full weight, not thin over the rest of the old one."
+because = "Two dance rhythms at once are two steps at once, and nobody can dance both."
+listen_for = "Can you keep one step through the change, or is there one clean moment where the step changes?"
+basis = "vendor"
+source = "https://www.digitaldjtips.com/7-insider-tips-making-exciting-tempo-changes-djing/, https://www.digitaldjtips.com/how-to-dj-with-acapellas/, https://www.digitaldjtips.com/echo-out-any-bpm/ and https://serato.com/forum/discussion/487621"
+own = "The reason, the exception, that the new song enters with its own drums, the song between, and the question. The pages are a tutor's; the forum is by DJs whose names prove nothing, and they speak of ballroom Latin styles into each other. We found no known Latin DJ and no study on whose drums carry such a change."
+limit = "A customer's first mixes join by the regular transition where it can be played (DJAI-521)."
+
+[[entry]]
 id = "transitions.wordplay"
 stages = ["mix", "set"]
 symptoms = ["cut_phrase", "abrupt_change", "phrase_out_of_step", "dull"]
 when = "A word or line end of one song matches or answers the start of the next. In two routine-style sets this was a deliberate move on roughly one join in ten to one in eight; a long-play club set showed almost none."
-unless = "The word is buried, the link needs a chopped word or a mid-line cut, or the listeners do not follow the language. A rhyme is weaker than the same word."
-do = "Hand the shared word straight over, within about a quarter second, on the beat, as a one-off highlight."
+unless = "The word is buried, the link needs a chopped word or a mid-line cut, or the listeners do not follow the language. A rhyme is weaker than the same word, and a translation is not a link at all."
+do = "Hand the same word in the same language straight over, within about a quarter second, on the beat it has in its own song, as a one-off highlight on a change that works without it."
 because = "The link is only funny or clever if it is heard as one sentence. That share is our reading of noisy transcripts of competition sets."
 listen_for = "A gap or overlap that makes the two words sound like an accident."
 basis = "judgement"
-source = "docs/TRANSITION-STUDY.md (section 6)"
-limit = "A shared word may guide the order; the join stays the regular one (DJAI-521)."
+source = "docs/TRANSITION-STUDY.md (section 6), DJAI-644, DJAI-645 and https://serato.com/forum/discussion/232782"
+own = "The quarter second as a rule, and the listening test. The forum users, whose names prove nothing, agree on one thing: do not force it, the music comes before the word."
+limit = "A shared word may guide the order; the join stays the regular one (DJAI-521). One language only: a translation is not a word link (DJAI-645)."
 
 [[entry]]
 id = "transitions.set-arc"

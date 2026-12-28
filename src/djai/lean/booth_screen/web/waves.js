@@ -139,15 +139,15 @@ export function lanes(canvas, data, s, t) {
 const strips = new Map();
 
 // The whole song: its sections as a coloured band over its waveform, cue points lettered. Drawn once per song and size.
-export function strip(data, no, w, h, letters = true) {
-  const key = `${no}|${w}|${h}|${letters}`;
+function strip(data, no, w, h) {
+  const key = `${no}|${w}|${h}`;
   if (strips.has(key)) return strips.get(key);
   const song = data.songs[no], info = song.info || {};
   const canvas = document.createElement('canvas'), ratio = window.devicePixelRatio || 1;
   canvas.width = Math.round(w * ratio); canvas.height = Math.round(h * ratio);
   const g = canvas.getContext('2d'); g.setTransform(ratio, 0, 0, ratio, 0, 0);
   const length = info.seconds || song.peaks.drums.length / data.peaksPerSecond;
-  const top = letters ? 12 : 0, body = h - top - 3, mid = top + body / 2;
+  const top = 12, body = h - top - 3, mid = top + body / 2;
   for (let px = 0; px < w; px += 1) {
     const a = Math.floor((px / w) * length * data.peaksPerSecond), b = Math.floor(((px + 1) / w) * length * data.peaksPerSecond);
     let peak = 0;
@@ -161,7 +161,7 @@ export function strip(data, no, w, h, letters = true) {
     g.fillRect(px, mid - amp, 1, 2 * amp);
     g.fillRect(px, h - 3, 1, 3);
   }
-  if (letters) {
+  {
     // the sections' letters, the same as on the pads; one that would sit on the last is left to its colour
     let free = 0;
     (info.sections || []).forEach((c, k) => {
@@ -175,6 +175,22 @@ export function strip(data, no, w, h, letters = true) {
     for (const c of info.cues || []) g.fillRect((c.at / length) * w, h - 7, 1, 4);
   }
   strips.set(key, canvas);
+  return canvas;
+}
+
+// The small overview of a row of the list: any song of the folder, in the mix or not.
+export function rowStrip(row, w, h) {
+  const canvas = document.createElement('canvas'), ratio = window.devicePixelRatio || 1;
+  canvas.width = Math.round(w * ratio); canvas.height = Math.round(h * ratio);
+  const g = canvas.getContext('2d'); g.setTransform(ratio, 0, 0, ratio, 0, 0);
+  const n = row.wave?.length;
+  for (let px = 0; n && px < w; px++) {
+    const bar = ((px / w) * row.seconds - row.beat0) * row.bpm / 240;
+    const section = row.sections.find((c) => bar >= c.start_bar && bar < c.end_bar);
+    g.fillStyle = section ? SECTION[section.label] ?? MUTE : '#5c5c62';
+    const amp = (row.wave[Math.floor((px / w) * n)] / 255) * (h / 2);
+    g.fillRect(px, h / 2 - amp, 1, Math.max(1, 2 * amp));
+  }
   return canvas;
 }
 

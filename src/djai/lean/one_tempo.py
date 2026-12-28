@@ -1030,7 +1030,7 @@ def render(
     apart: tuple[str, ...] = (),
 ) -> tuple[dict[str, np.ndarray], dict]:
     """Every array through the same map: source time ``src_t`` plays at output time ``out_t`` (both from 0 s). ``apart``:
-    arrays that are no part of the mix's sum (other cuts of the same song, DJAI-626)."""
+    other cuts of the same song, each inside the one before it and all inside the mix (instrumental, beat and bass: DJAI-626)."""
     n_src = len(next(iter(arrays.values())))
     n_out = int(round(float(np.interp(n_src / rate, src_t, out_t)) * rate))
     speed = np.diff(src_t) / np.diff(out_t)
@@ -1054,11 +1054,18 @@ def render(
             name: (keyframe_stretch(x, keys, rate, n_out) if np.any(x) else np.zeros((n_out, 2), np.float32))
             for name, x in parts.items()
         }
+        if apart:
+            # what each cut holds more than the one inside it (voice, music, beat) is stretched once and the cuts are built
+            # up again from that: subtracting one from another still gives the voice or the music alone
+            built = None
+            for name, inside in reversed(list(zip(("mix", *apart), (*apart, None)))):
+                layer = keyframe_stretch(arrays[name] if inside is None else arrays[name] - arrays[inside], keys, rate, n_out)
+                done[name] = built = layer if built is None else built + layer
+            return done, info
         done["mix"] = sum(done.values())
         if stem_residual_db(arrays["mix"], parts) > RESIDUAL_MIN_DB:
             left = arrays["mix"] - sum(parts.values())
             done["mix"] = done["mix"] + keyframe_stretch(left, keys, rate, n_out)
-        done |= {name: keyframe_stretch(arrays[name], keys, rate, n_out) for name in apart}
         return done, info
     pos = np.interp(np.arange(n_out) / rate, out_t, src_t) * rate
     info["method"] = "varispeed" if peak <= VARISPEED_MAX else "varispeed_no_rubberband"
