@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -30,6 +31,8 @@ from .acoustic import RATE, silence_gate
 from .parts import Grid, Line, Part, certainty, phrase_phase, rename, sections
 from .place import SungLine, Witness, place
 from .tokens import tokenize
+
+log = logging.getLogger("djai.lean.structure.folder")     # not __name__: under python -m that is __main__
 
 VERSION = 2
 FILE = "structure.json"
@@ -248,7 +251,7 @@ def models(language_of: Callable[[np.ndarray], str], w2v_root: Path | None = Non
         try:
             folder = fetch_language(language, w2v_root)
         except Exception as exc:       # no network or a wrong hash: one witness, so nothing will be called sure
-            print(f"second model not available ({type(exc).__name__})")
+            log.warning("second model not available (%s)", type(exc).__name__)
             folder = None
         if folder:
             found.append(own.setdefault(language, Wav2Vec2(folder)))
@@ -271,7 +274,7 @@ def _ask(title: str, artist: str, duration_s: float, name: str, heard: str = "")
     try:
         return lookup(title, artist, duration_s, heard)
     except Exception as exc:       # offline: go on with what is heard
-        print(f"{name}: lookup failed ({type(exc).__name__})")
+        log.warning("%s: lookup failed (%s)", name, type(exc).__name__)
         return []
 
 
