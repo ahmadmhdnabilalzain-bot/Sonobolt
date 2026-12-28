@@ -31,8 +31,10 @@ failed check 0 of 18 / 0 of 22. On six real songs, a voice muted while singing w
   inside a line, so two that take turns count as two) together at most one bar within any 4 bars.
 * ``two_voices``  two decks' voices (within 18 dB of the mix's loud level; a rest of up to one beat is inside a line, so
   two singers trading words count, and a line answered by a line does not) together at most 1.0 s on end.
-* ``key_distance``  where both decks' voices or both melodies are up for over 2 beats, their keys (estimated from each deck's
-  parts in those places) at most 2 steps apart on the Camelot wheel.
+* ``key_distance``  where both decks' voices or both melodies are up for over 2 beats, the songs' whole keys, as moved (a
+  deck's ``keys``: ``[(mix bar, Camelot)]``), at most 2 steps apart on the Camelot wheel. A reading of just those bars is
+  never changes the result: where it is over 2 steps off it is named as a note (on 221 pieces of 30 real songs that was about
+  8 % of them, whatever confidence the reading gave itself).
 * ``key_clash``   in an overlap, bars where the two melodies sit a semitone apart (that share over 0.7 of semitone plus
   unison): fewer than 2.
 * ``level_jump``  neighbouring bars (K-weighted) at most 6 dB apart.
@@ -72,6 +74,7 @@ from scipy.signal import butter, correlate, sosfiltfilt, stft
 from .. import beat_layer, file_check, loudness
 from ..groove_types import Check
 from ..setplan import camelot_distance, estimate_key
+from . import kicks as deck_kicks
 
 GRID_MS, GRID_BARS, GRID_HITS = 15.0, 8, 8          # hits needed before a window is judged
 FLAM_MS, FLAM_FAR_MS, FLAM_COUNT, FLAM_BARS = 10.0, 70.0, 3, 4
@@ -82,6 +85,8 @@ CHORD_HZ, SEMITONE_SHARE, CLASH_BARS = (100.0, 2000.0), 0.7, 2
 JUMP_DB, SONG_DB, SONG_BARS = 6.0, 3.0, 8
 HOLE_DB, HOLE_BEATS = 25.0, 0.5
 KEY_STEPS, KEY_BEATS = 2, 2.0
+KEY_DOUBT = 2               # a short reading this many steps further from the songs' keys than it may be: listen to it
+DRUMS_UP = 1e-3             # RMS: drums louder than this somewhere are sounding
 MEANT_BY = {"two_voices": "voices", "key_clash": "key", "key_distance": "key", "flam": "kicks", "two_basses": "basses"}
 CUT_MS, PEAK_DBTP = 30.0, -1.0
 WORD_BEFORE_S, WORD_GAP_S, WORD_AFTER_S, WORD_DROP_DB = 0.03, 0.01, 0.15, 25.0
@@ -273,7 +278,7 @@ def check_grid(m: _Mix) -> Check:
 
 
 def check_bar_phase(m: _Mix) -> Check:
-    worst, where, judged = 0, None, 0
+    worst, where, judged, unread = 0, None, 0, []
     for deck in m.decks:
         drums = m.part(deck, "drums")
         own = np.asarray(deck.get("pattern") or np.zeros(16), float)
@@ -282,6 +287,8 @@ def check_bar_phase(m: _Mix) -> Check:
         lo, hi = m.frame(deck["from_bar"]), m.frame(min(deck["to_bar"], deck["from_bar"] + GRID_BARS))
         hits = _kicks(drums, m.rate, max(lo - m.rate // 50, 0), hi - m.rate // 50, floor=m.kick_floor())
         if len(hits) < PHASE_HITS:
+            if np.any(np.sqrt(_blocks(drums[lo:hi], int(BLOCK_S * m.rate))) >= DRUMS_UP):
+                unread.append(deck)
             continue
         place = np.interp(hits, m.lines, np.arange(len(m.lines)))
         found = np.bincount(np.round(place * 16).astype(int) % 16, minlength=16).astype(float)
@@ -294,6 +301,9 @@ def check_bar_phase(m: _Mix) -> Check:
                 worst, where = shift, lo
     if not judged:
         return m.unjudged("bar_phase", 0.0, "no deck has its song's drum pattern and drums to compare")
+    if unread and not worst:
+        return m.unjudged("bar_phase", 0.0, f"a deck's drums sound at bar {unread[0]['from_bar']:g} with under {PHASE_HITS} kicks "
+                                            "to compare")
     return m.check("bar_phase", worst == 0, worst, 0.0,
                    f"A song's drums sit {worst:+d} sixteenths from their place in the bar." if worst else
                    "Every deck's drums sit where its own song has them in the bar.", where)
@@ -314,6 +324,13 @@ def _needs(m: _Mix, name: str, limit, part: str):
     return over
 
 
+def _deck_kicks(m: _Mix, drums: np.ndarray, a: int, b: int) -> np.ndarray:
+    """Kicks of one drum part in [a, b), read from half a second before, against its own level up to ``b``."""
+    ahead = min(int(0.5 * m.rate), a)
+    found = deck_kicks.times(drums[a - ahead:b], m.rate) + a - ahead
+    return found[found >= a - m.rate // 100]
+
+
 def check_flam(m: _Mix) -> Check:
     over = _needs(m, "flam", FLAM_COUNT, "drums")
     if isinstance(over, Check):
@@ -322,17 +339,16 @@ def check_flam(m: _Mix) -> Check:
     unread, size = None, int(BLOCK_S * m.rate)
     for a, b, lo, hi in over:
         span = (m.frame(lo), m.frame(hi))
-        one, two = (m.once(("kicks", d["channel"], span), lambda d=d: _kicks(m.part(d, "drums"), m.rate, *span, floor=m.kick_floor()))
-                    for d in (a, b))
-        apart = np.array([np.min(np.abs(two - k)) for k in one]) / m.rate * 1000 if len(one) and len(two) else np.zeros(0)
-        if np.sum(apart <= FLAM_FAR_MS) < FLAM_COUNT:
-            # nothing to compare: fine only when a deck's drums are measured to be silent through the overlap
-            up = [np.any(np.sqrt(_blocks(m.part(d, "drums")[span[0]:span[1]], size)) >= m.kick_floor()) for d in (a, b)]
-            if all(up):
-                unread = (lo, hi)
-        if not len(apart):
+        # both drum parts must be up somewhere, else there is nothing to flam and that is measured
+        if not all(np.any(np.sqrt(_blocks(m.part(d, "drums")[span[0]:span[1]], size)) >= DRUMS_UP) for d in (a, b)):
             continue
-        bad = one[(apart > FLAM_MS) & (apart <= FLAM_FAR_MS)]
+        one, two = (m.once(("kicks", d["channel"], span), lambda d=d: _deck_kicks(m, m.part(d, "drums"), *span))
+                    for d in (a, b))
+        paired = deck_kicks.pairs(one, two, m.rate)[0]          # the rehearsal's reading of the same bars
+        if len(paired) < FLAM_COUNT:
+            unread = (lo, hi)
+            continue
+        bad = np.array([k for k, gap in paired if FLAM_MS < abs(gap) <= FLAM_FAR_MS], int)
         for k in bad:
             count = int(np.sum((bad >= k) & (bad < k + FLAM_BARS * m.bar_s * m.rate)))
             if count > worst:
@@ -447,7 +463,15 @@ def check_key_clash(m: _Mix) -> Check:
     return m.check("key_clash", bad < CLASH_BARS, bad, CLASH_BARS, f"The melodies rub a semitone apart in {bad} bars.", where)
 
 
+def _deck_key(deck: dict, bar: float) -> str | None:
+    """The key the plan gives a deck at a mix bar."""
+    keys = [code for start, code in deck.get("keys") or [] if start <= bar + 1e-9]
+    return keys[-1] if keys else None
+
+
 def check_key_distance(m: _Mix) -> Check:
+    """By the songs' whole keys, as moved (``plan`` deck ``keys``). The reading of just these bars never changes the result; it
+    is named beside it where it is more than ``KEY_DOUBT`` steps off."""
     over = _needs(m, "key_distance", KEY_STEPS, "other")
     if isinstance(over, Check):
         return over
@@ -458,28 +482,28 @@ def check_key_distance(m: _Mix) -> Check:
     gap = int(m.bar_s / 4 / BLOCK_S)
     voices = list(_sounding(m, over, "vocals", VOICE_UNDER_DB))
     melodies = list(_sounding(m, over, "other", VOICE_UNDER_DB))
-    worst, where, unread = 0, None, None
+    worst, where, said, note = 0, None, "", ""
     for (a, b, lo, hi), (first, v1, v2), (_, o1, o2) in zip(over, voices, melodies):
         up = (_bridged(v1, gap) & _bridged(v2, gap)) | (o1 & o2)
         if up.sum() <= need:
             continue
+        codes = [_deck_key(d, lo) for d in (a, b)]
+        if not all(codes):
+            return m.unjudged("key_distance", KEY_STEPS, "the plan gives no key for both songs")
+        steps = camelot_distance(*codes)
         at = np.concatenate([np.arange((first + k) * size, (first + k + 1) * size) for k in np.flatnonzero(up)])
         at = at[at < len(m.mono)]
-        keys = []
+        short = []
         for deck in (a, b):
             stems = {p: np.repeat(m.part(deck, p)[at][:, None], 2, axis=1) for p in ("bass", "other", "vocals")}
-            keys.append(estimate_key(stems, m.rate).get("camelot") if len(at) >= 2 * m.rate else None)
-        if not all(keys):
-            unread = (lo, hi)
-            continue
-        steps = camelot_distance(*keys)
+            short.append(estimate_key(stems, m.rate).get("camelot") if len(at) >= 2 * m.rate else None)
+        if all(short) and abs(camelot_distance(*short) - steps) > KEY_DOUBT:
+            note = f" These bars alone read {short[0]} and {short[1]}; short readings are often wrong."
         if where is None or steps > worst:
-            worst, where = steps, int(at[0])
-    if unread and worst <= KEY_STEPS:
-        return m.unjudged("key_distance", KEY_STEPS, f"the keys in bars {unread[0]:g} to {unread[1]:g} could not be read")
-    return m.check("key_distance", worst <= KEY_STEPS, worst, KEY_STEPS,
-                   f"The two songs sing or play together {worst} steps apart on the Camelot wheel." if where is not None
-                   else "No two voices or melodies are up together for over 2 beats.", where)
+            worst, where, said = steps, int(at[0]), f"the songs' keys {codes[0]} and {codes[1]}"
+    why = (f"The two songs sing or play together {worst} steps apart on the Camelot wheel ({said}).{note}" if where is not None
+           else "No two voices or melodies are up together for over 2 beats.")
+    return m.check("key_distance", worst <= KEY_STEPS, worst, KEY_STEPS, why, where)
 
 
 def _bar_levels(m: _Mix, x: np.ndarray | None = None) -> np.ndarray:
@@ -499,9 +523,10 @@ def check_level_jump(m: _Mix) -> Check:
     if m.own is not None:
         theirs = np.diff(_bar_levels(m, m.own))
         steps = np.minimum(steps, np.abs(np.diff(levels) - theirs))
-    for i in range(len(steps)):
-        if _stopped(m, int(m.lines[i]), int(m.lines[i + 2])):
-            steps[i] = 0.0
+    excused = [_stopped(m, int(m.lines[i]), int(m.lines[i + 2])) for i in range(len(steps))]
+    if all(excused):
+        return m.unjudged("level_jump", JUMP_DB, "every step between bars touches a declared stop, gate or roll")
+    steps[np.array(excused)] = 0.0
     k = int(np.argmax(steps))
     return m.check("level_jump", steps[k] <= JUMP_DB, steps[k], JUMP_DB,
                    f"The level jumps {steps[k]:.1f} dB from bar {k + 1} to bar {k + 2}"
@@ -639,7 +664,7 @@ def check_word_cut(m: _Mix) -> Check:
     """Every place where a deck's voice stops dead, whatever did it (an exit, a mute, a loop, a stop, a jump), and every
     ``cut_words`` place at which it is sounding."""
     if not m.decks:
-        return m.check("word_cut", True, 0.0, WORD_DROP_DB, "The plan has no deck.")
+        return m.unjudged("word_cut", WORD_DROP_DB, "the plan has no deck to read a voice from")
     if any(m.part(d, "vocals") is None for d in m.decks):
         return m.unjudged("word_cut", WORD_DROP_DB, "the voice of every deck is needed and was not given")
     size = int(BLOCK_S * m.rate)

@@ -238,3 +238,12 @@ def test_the_songs_sections_are_read_with_how_sure_each_is_and_unsure_never_read
     assert sections.listed(tmp_path / "02")[1]["certainty"] == "unsure"
     assert sections.named(sections.listed(tmp_path / "02")[1]) == "chorus? (unsure)"
     assert "chorus 1: bars 3-8, unsure" in sections.text(tmp_path / "02")
+
+
+def test_the_analysis_grids_doubts_stand_beside_the_song_when_the_folder_holds_them(tmp_path):
+    for no in ("01", "02"):
+        _folder(tmp_path / no, no)
+    (tmp_path / "02" / "analysis_v2.json").write_text(json.dumps({"grid_marks": {"not_sure": ["beat 1 may be beat 3."],
+                                                                                 "live_tempo": True}}))
+    text = rehearse.rehearse(_score(), tmp_path, 5, 9)["text"]
+    assert "b: analysis grid: not sure: beat 1 may be beat 3.; played at a live tempo" in text and "a: analysis grid" not in text
