@@ -119,3 +119,15 @@ def test_a_sound_bank_is_one_of_the_files(tmp_path):
     assert json.loads((tmp_path / "beat" / "song.json").read_text())["no"] == "beat"
     with pytest.raises(ValueError, match="voice, instrumental, beat"):
         bank.bank(tmp_path, "x", [("a", np.zeros((10, 2)))], part="drums")
+
+
+def test_the_manuals_echo_out_rings_on_after_the_play_ends():
+    from djai.lean.booth import score as booth_score
+
+    play = {"id": "a", "song": "01", "from": 1, "at": 1, "bars": 2, "echo_beats": 1, "echo_feedback": 0.6,
+            "moves": {"echo": [[2.75, -60], [2.75, -4], [3, -4]]}}
+    out = engine.render({"bars": 4, "tempo": [[1, 120]], "plays": [play]}, {"01": _song()}, limit=False).audio
+    after = [float(np.abs(out[int(k * BAR):int(k * BAR) + BAR // 4]).max()) for k in (2.25, 2.75)]
+    assert after[0] > 0.02 and 0 < after[1] < after[0]                            # it rings, and dies away
+    manual = booth_score.manual()
+    assert "echo out" in manual and "downlifter" in manual and "starts there" in manual and "C#3" in manual

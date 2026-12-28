@@ -147,6 +147,23 @@ if those are meant.
 both in full; "blend": the side moves in a straight line, at equal power. The two plays take no ``level`` moves of their own,
 and a play is on one line only.
 
+``effects`` are the booth's own transition sounds, ``kind`` one of: uplifter (noise sweeping up), whoosh (noise passing by),
+reverse_swell (a cymbal or chord played backwards), tonal_riser (a note climbing), combo (a noise sweep and a climbing note
+together, the fullest riser; it is no impact), sucker (near silence, then a fast suck upwards), roll (hits coming ever
+faster), downlifter (a sweep falling). ``at`` is where it LANDS, the sound leading up to it over ``beats``; a downlifter
+alone starts there and falls after it. There is no impact sound on its own: "macro.merge" in ``fx`` ends its own build on a
+decaying noise hit (low-passed at 5 kHz), which with a short build, level -40 and drop 0 is close to one.
+
+An echo out: raise the send on the last beat and let the play end; the echo rings on after it. For a play ending at mix bar
+17: "echo_beats": 0.75, "echo_feedback": 0.6, "moves": {"echo": [[16.75, -60], [16.75, -4], [17, -4]]}.
+
+The made bank sounds: ahh (a voice-like vowel falling from about C#3, 0.6 s), stab (an A minor chord, 0.3 s), horn (D#4 with
+A#4, 0.8 s), siren (a tone swinging between 300 and 900 Hz twice a second, 1.5 s), noise (0.5 s).
+
+A shot at its "own speed" runs at the one tempo its song's folder was put on, not with the singer's original timing. A
+stretch with the players' own drifting timing (a mawwal, a free intro) has to be made from the recording before the session
+(booth.owntime); say so in "needs".
+
 ``shots``: a piece cut out of a song (``from`` a song bar, ``beats`` long, 0.125 to 16) and hit on each mix bar in ``at``,
 over whatever plays: a kick, a stab, a word, a whole phrase. It runs at the song's own speed and pitch, needs no play of that
 song, and goes past every channel control. It may have its own: ``key`` semitones (-12 to 12), one number or a list with one
