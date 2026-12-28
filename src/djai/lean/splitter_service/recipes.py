@@ -21,5 +21,11 @@ class Recipe:
 
 
 THREE = ("beat_bass", "melody", "vocals")
-RECIPES = {"mask3": Recipe("mask3", THREE, C.HEADS, C.three_parts, measure=("drums", "bass"))}
-DEFAULT = "mask3"
+MEASURE = ("drums", "bass")
+PLAIN = ("vocal", "drums", "percussion", "bass")
+RECIPES = {
+    "residual": Recipe("residual", THREE, PLAIN, C.subtracted, MEASURE),
+    "clean_hits": Recipe("clean_hits", THREE, C.HEADS, C.clean_hits, MEASURE),
+    "mask3": Recipe("mask3", THREE, C.HEADS, C.masked, MEASURE),
+}
+DEFAULT = "residual"          # until the comparison on true parts and the owner's ears settle it

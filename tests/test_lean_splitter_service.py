@@ -97,3 +97,20 @@ def test_long_audio_is_split_in_pieces_that_still_add_up(sep, monkeypatch):
     assert all(v.shape == mix.shape for v in got.values())
     assert np.abs(got["beat_bass"] + got["melody"] + got["vocals"] - mix).max() < 1e-5
     assert np.abs(got["vocals"] - 0.15 * mix).max() < 1e-6 and np.abs(got["measuring/drums"] - 0.3 * mix).max() < 1e-6
+
+
+@pytest.mark.parametrize("seconds", [3.0, 3.5, 4.0, 6.0, 7.01, 9.99])
+def test_piece_edges_lose_nothing(sep, monkeypatch, seconds):
+    monkeypatch.setattr(P, "SEGMENT_S", 3.0)
+    mix = noise(seconds)
+    got = P.split_span(sep, mix)
+    assert all(len(v) == len(mix) for v in got.values())
+    assert np.abs(got["beat_bass"] + got["melody"] + got["vocals"] - mix).max() < 1e-5
+    assert np.abs(got["vocals"] - 0.15 * mix).max() < 1e-6                  # no dip or bump where pieces meet
+
+
+def test_a_window_inside_a_long_song_is_still_sample_exact(sep, monkeypatch):
+    monkeypatch.setattr(P, "SEGMENT_S", 3.0)
+    mix = noise(20)
+    got = P.split_span(sep, mix, (2.25, 13.5))
+    assert np.abs(got["vocals"] - 0.15 * mix[round(2.25 * RATE):round(13.5 * RATE)]).max() < 1e-6

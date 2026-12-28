@@ -1,10 +1,13 @@
 """From Mega53's overlapping heads to three parts that add up to the song, and the one level rule.
 
-Why a mask and not a subtraction: Mega53's ``drums`` head is far too quiet (least squares against the song, 28 December
-2026: 1.4 x too low on one song, 2 to 2.5 x between 160 and 3000 Hz), while its ``vocal`` head is right. "Melody = the
-song less drums and vocals" therefore leaves about half of every hit in the melody. So drums are never subtracted:
-what is left after the vocals is shared, bin by bin, between beat-and-bass and melody by ``melody_share``."""
+Three ways, compared on songs with true parts (28 December 2026). On clean mixes the ``drums`` head is right (0.96 to
+1.02 of the true drums) and plain subtraction is best or near it. On the owner's loud masters it came out 1.4 to 2.5 x
+too quiet, so subtraction leaves about half of each hit in the melody. ``subtracted`` is the plain way;
+``clean_hits`` subtracts and then takes what still sounds like a hit out of the melody; ``masked`` never subtracts
+drums (it cut the leak most but took real melody away too, so it is an option only)."""
 from __future__ import annotations
+
+from collections.abc import Callable
 
 import numpy as np
 from scipy.ndimage import median_filter
@@ -31,6 +34,7 @@ BEAT_WEIGHT = 4.0                                            # beat heads count 
 MELODY_CAP = 2.0                                             # hits and lows: melody at most sqrt(cap x em / R)
 CAP_PERC, CAP_BELOW_HZ = 0.5, 120.0
 TOP_RAMP_HZ = (3000.0, 5000.0)                               # above, melody only as far as a pitched head holds it
+HIT_SOFT = 0.3                                               # clean_hits: width of the step from "held" to "hit"
 HELD_FRAMES, PEAK_BINS, HELD_WEIGHT, HELD_FROM_HZ = 41, 13, 2.0, 150.0      # held narrow tones stay in the melody
 BLOCK_S = 30.0                                               # a long song is shared one block at a time
 _MARGIN = (HELD_FRAMES // 2 + N_FFT // HOP + 4) * HOP         # all a kept sample can see
@@ -84,22 +88,71 @@ def melody_share(r: np.ndarray, em: np.ndarray, eb: np.ndarray, rate: int = RATE
     return np.clip(np.maximum(g, tone), 0, 1).astype(np.float32)
 
 
-def three_parts(mix: np.ndarray, heads: dict, rate: int = RATE, block_s: float = BLOCK_S) -> dict:
-    """``beat_bass``, ``melody``, ``vocals``: (n, 2) each, adding up to ``mix``. ``heads`` holds ``HEADS``.
-    Blocks start on the STFT grid and overlap by all a kept sample can see, so they equal the whole song at once."""
-    vocals = heads[VOCAL_HEAD]
-    rest = mix - vocals
-    melody = np.empty_like(rest, dtype=np.float32)
+def _blockwise(n: int, block_s: float, rate: int, part: Callable) -> np.ndarray:
+    """(n, 2) built a block at a time: ``part(a, b)`` gives samples a..b. Blocks start on the STFT grid and overlap by
+    all a kept sample can see, so the result equals the whole song done at once."""
+    out = np.empty((n, 2), np.float32)
     step = max(1, int(block_s * rate) // HOP) * HOP
-    for i in range(0, len(mix), step):
-        a, b = max(0, i - _MARGIN), min(len(mix), i + step + _MARGIN)
+    for i in range(0, n, step):
+        a, b = max(0, i - _MARGIN), min(n, i + step + _MARGIN)
+        out[i:i + step] = part(a, b)[i - a:i - a + step]
+    return out
+
+
+def _louder(x: np.ndarray, y: np.ndarray) -> np.ndarray:
+    """Per bin the one of two overlapping heads with more power, never their sum."""
+    zx, zy = _spec(x), _spec(y)
+    return _wave(np.where((np.abs(zx) ** 2).sum(0) >= (np.abs(zy) ** 2).sum(0), zx, zy), len(x))
+
+
+def _parts(mix: np.ndarray, vocals: np.ndarray, melody: np.ndarray) -> dict:
+    return {"beat_bass": mix - vocals - melody, "melody": melody, "vocals": vocals}
+
+
+def _left_over(mix: np.ndarray, heads: dict, a: int, b: int) -> np.ndarray:
+    """The song less the vocals, the drums (or percussion, whichever is louder per bin) and the bass."""
+    return mix[a:b] - heads[VOCAL_HEAD][a:b] - _louder(heads["drums"][a:b], heads["percussion"][a:b]) - heads["bass"][a:b]
+
+
+def subtracted(mix: np.ndarray, heads: dict, rate: int = RATE, block_s: float = BLOCK_S) -> dict:
+    """Melody = the song less vocals, drums/percussion and bass."""
+    melody = _blockwise(len(mix), block_s, rate, lambda a, b: _left_over(mix, heads, a, b))
+    return _parts(mix, heads[VOCAL_HEAD], melody)
+
+
+def hit_gain(u: np.ndarray, em: np.ndarray, eb: np.ndarray, rate: int = RATE) -> np.ndarray:
+    """(bins, frames) in 0..1 for what subtraction left (power ``u``): 1 except where it sounds like a hit (short and
+    wide) and the beat heads hold it; there the melody keeps at most sqrt(MELODY_CAP x em / u)."""
+    a = np.sqrt(u)
+    h = median_filter(a, size=(1, int(TIME_MEDIAN_S * rate / HOP) | 1), mode="nearest")
+    p = median_filter(a, size=(max(MIN_BINS, int(FREQ_MEDIAN_HZ / (rate / N_FFT)) | 1), 1), mode="nearest")
+    perc = p ** 2 / (p ** 2 + h ** 2 + 1e-20)
+    hit = np.clip((perc - CAP_PERC + HIT_SOFT / 2) / HIT_SOFT, 0, 1) * np.sqrt(eb / (eb + em + 1e-20))
+    return (1 - hit * (1 - np.sqrt(np.minimum(1.0, MELODY_CAP * em / (u + 1e-20))))).astype(np.float32)
+
+
+def clean_hits(mix: np.ndarray, heads: dict, rate: int = RATE, block_s: float = BLOCK_S) -> dict:
+    """``subtracted``, then what is still a hit is moved out of the melody. Heads: ``HEADS``."""
+    def melody(a: int, b: int) -> np.ndarray:
+        z = _spec(_left_over(mix, heads, a, b))
+        u = (np.abs(z) ** 2).sum(0).astype(np.float32)
+        em = _loudest(heads, PITCHED_HEADS, a, b, u.shape)
+        eb = _loudest(heads, BEAT_HEADS + BASS_HEADS, a, b, u.shape)
+        return _wave(z * hit_gain(u, em, eb, rate)[None], b - a)
+    return _parts(mix, heads[VOCAL_HEAD], _blockwise(len(mix), block_s, rate, melody))
+
+
+def masked(mix: np.ndarray, heads: dict, rate: int = RATE, block_s: float = BLOCK_S) -> dict:
+    """What is left after the vocals is shared, bin by bin, by ``melody_share``; drums are never subtracted."""
+    rest = mix - heads[VOCAL_HEAD]
+
+    def melody(a: int, b: int) -> np.ndarray:
         z = _spec(rest[a:b])
         r = (np.abs(z) ** 2).sum(0).astype(np.float32)
         em = _loudest(heads, PITCHED_HEADS, a, b, r.shape)
         eb = _loudest(heads, BEAT_HEADS + BASS_HEADS, a, b, r.shape)
-        kept = _wave(z * melody_share(r, em, eb, rate)[None], b - a)
-        melody[i:i + step] = kept[i - a:i - a + step]
-    return {"beat_bass": rest - melody, "melody": melody, "vocals": vocals}
+        return _wave(z * melody_share(r, em, eb, rate)[None], b - a)
+    return _parts(mix, heads[VOCAL_HEAD], _blockwise(len(mix), block_s, rate, melody))
 
 
 def true_peak(x: np.ndarray, step: int = 1 << 20) -> float:

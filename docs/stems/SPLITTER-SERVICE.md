@@ -1,11 +1,11 @@
 # The splitter service
 
 Three parts that add up to the song and never overlap, from Mega53 alone: **beat_bass** (kick, snare, hats,
-percussion, bass), **melody** and **vocals**. The recipe (`mask3`, `cleaning.three_parts`): vocals are the model's vocal head; the rest is shared bin by bin between
-beat-and-bass and melody by a mask. The drums head is never subtracted: it is far too quiet, and doing so left half of
-every hit in the melody. Chosen by the coordinator on the worst 10 s of four songs; the owner is judging by ear. Known
-weak spot: on one song (36) some held notes move to the beat. Audio over two minutes is split in two-minute pieces that
-cross-fade. It reads 51 heads: host memory is about 85 MB per head for 4 minutes of one piece.
+percussion, bass), **melody** and **vocals**. Three recipes in `recipes.py`: **`residual`** (default; melody = the song less vocals, drums/percussion and bass),
+`clean_hits` (the same, then what is still a hit is taken out of the melody) and `mask3` (drums never subtracted; it
+took real melody away). The default is not settled: on loud masters `residual` leaves drum hits in the melody, which
+the owner heard. Audio over two minutes is split in two-minute pieces that cross-fade and still add up. `clean_hits` and
+`mask3` read 51 heads (host memory about 85 MB per head for 4 minutes of one piece).
 
 ## Start
 
