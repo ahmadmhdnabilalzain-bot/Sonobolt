@@ -721,3 +721,4 @@ Includes track analysis.
 - [ ] DJAI-654 He hears intros of the first folder before anything is spent on the second.
 - [~] DJAI-655 The DJ hears and approves every intro of the first folder; the owner is not asked to judge.
 - [~] DJAI-656 The DJ has a worked-out way across every gap between two given songs; no pair ends in "refused".
+- [~] DJAI-657 The DJ hears the first folder's intros through Qwen: at most US$8, trap test first, stop if he fails it.
