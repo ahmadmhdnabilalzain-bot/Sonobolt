@@ -689,3 +689,4 @@ Includes track analysis.
 - [~] DJAI-622 Melody recipe B is the standard; whole songs still to be split and heard.
 - [~] DJAI-623 Melody formula: no vocals, 200 Hz cut, no kick, snare or percussion; bass and hi-hats out too, to be confirmed by ear.
 - [~] DJAI-624 The DJ's own answer on the three stems.
+- [~] DJAI-625 Ask the DJ: one stem (instrumental) in place of four?

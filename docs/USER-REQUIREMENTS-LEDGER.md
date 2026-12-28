@@ -694,6 +694,7 @@ or call unresolved candidates ready for rendering.
 | DJAI-622 | (28 Dec 2026) "B is better" | Melody recipe B (clean_hits_floor: subtract, then lower each drum hit only to the held sound) is the standard, chosen by ear on 10-second clips. Not yet heard on a whole song. No spending approved with this. |
 | DJAI-623 | (28 Dec 2026) "I guess this is the melody stem formula now" (after: vocals removed, 200 Hz low cut, kick filter, snare and percussion removal) | Melody = song minus vocals, 200 Hz low cut, kick, snare and percussion lowered. Takes the place of recipe B (DJAI-622) once he confirms by ear the version with bass and hi-hats also out, as DJAI-620 asks; the clip he judged still held both. Open: whether the 200 Hz cut is in the part or on the mixer (12 to 45 % of the true melody lies below it on most test songs). |
 | DJAI-624 | (28 Dec 2026) "What does our dj say on the stems?" | The DJ is asked on facts and measures; he has not heard them (no listening call before DJAI-562). |
+| DJAI-625 | (28 Dec 2026) "Ask him if he would be able to work with one stem only instead of 4 where its the beat only without vocals" | The DJ is asked whether one file per song, the instrumental (song minus vocals), is enough. A question, not yet a decision: nothing in the engine changes. |
 
 ## Required update workflow
 
