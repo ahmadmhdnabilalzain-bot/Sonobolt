@@ -343,8 +343,9 @@ def test_the_mix_command_plays_groove_decks_with_the_regular_transition(tmp_path
 
     record["source"]["sha256"] = "another recording"
     monkeypatch.setattr(groove_build, "build_song", lambda *a, **kw: {"status": "refused", "reason": "no beat"})
-    with pytest.raises(ValueError, match="no beat"):
-        cli.build_deck(tmp_path / "a.mp3", tmp_path / "work", last=False, style="groove")
+    audio_io.save_wav(tmp_path / "a.wav", np.full((44100 * 40, 2), 0.1, np.float32), 44100)
+    deck, _ = cli.build_deck(tmp_path / "a.wav", tmp_path / "work", last=False, style="groove")
+    assert "no beat" in deck.info["held"] and "no beat" in deck.info["own_opening"]     # DJAI-658: it still plays
 
 
 def test_a_deck_tells_the_chooser_what_its_build_knows():
