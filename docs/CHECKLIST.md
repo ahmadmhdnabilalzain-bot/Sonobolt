@@ -676,3 +676,4 @@ Includes track analysis.
 - [ ] DJAI-609 No email to Aiode. Splitter service on our own server from his brief: only the needed windows, clean-up, headroom, no third party; which model goes inside waits for his choice.
 - [~] DJAI-610 Splitter service on our own server: free part being built; paid speed test waits for his yes.
 - [ ] DJAI-611 Test the splitter service on an Arabic, a Bollywood and a Latin song; card runs only while splitting.
+- [~] DJAI-612 Safest splitter within US$10: service test up to 2, own from-zero model up to 8, in steps.
