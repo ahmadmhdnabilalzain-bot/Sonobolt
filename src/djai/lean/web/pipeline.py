@@ -33,6 +33,8 @@ RENDER_ATTEMPTS = 4             # a song the renderer refuses plays plainly on t
 ANALYSIS_REASONS = {            # analysis verdicts about the song itself (fixed texts, no paths or lyrics), said plainly
     "Track too short for chorus search": "too short to find a place to mix out of it",
     "Too few beats for a bar grid": "no steady beat found by the analysis"}
+UNREAD = ("The server could not read the songs just now ({}), no fault of theirs. Nothing is owed. "
+          "Please try again later.")
 
 
 def stems_overrun_hours(eng, audio_s: float, budget_s: float) -> float | None:
@@ -158,16 +160,20 @@ class JobRun:
                 continue
             try:
                 duration = float(self.step("probe", self.eng.probe, upload, song=s["id"]))
-            except Exception as exc:          # the type only, unless it is the engine's plain verdict
-                self.refuse(s, f"could not read the audio ({exc if isinstance(exc, ValueError) else type(exc).__name__})")
+            except ValueError as exc:          # the engine's plain verdict on the file
+                self.refuse(s, f"could not read the audio ({exc})")
                 continue
+            except Exception as exc:          # ours, not the song's: it is not refused for it
+                raise JobError(UNREAD.format(type(exc).__name__)) from exc
             decoded = getattr(self.eng, "decoded_seconds", None)
             if callable(decoded):          # a header can under-report: what the decoder really yields is what costs and plays
                 try:
                     real = float(self.step("decode", decoded, upload, song=s["id"]))
-                except Exception as exc:          # noqa: BLE001 - the type only
+                except ValueError as exc:
                     self.refuse(s, f"could not decode the audio ({type(exc).__name__})")
                     continue
+                except Exception as exc:          # noqa: BLE001 - ours, not the song's
+                    raise JobError(UNREAD.format(type(exc).__name__)) from exc
                 if real > duration * DECODE_TOLERANCE + DECODE_SLACK_S:   # what plays counts; the price stays capped by the hold
                     event("length_mismatch", job=self.job["id"], song=s["id"], header_s=round(duration), decoded_s=round(real))
                 duration = max(duration, real)
