@@ -118,7 +118,7 @@ def question(sheet: sheets.Sheet, offers: dict[str, str], before: list[str] = ()
 def _text(value, what: str, least: int = 1) -> str:
     if not isinstance(value, str) or len(value.strip()) < least:
         raise ValueError(f"{what} is missing")
-    return value.strip()[:400]
+    return value.strip()[:1200]
 
 
 def checked(answer: dict, sheet: sheets.Sheet, offers) -> Answer:
