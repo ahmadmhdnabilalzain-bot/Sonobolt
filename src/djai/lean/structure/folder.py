@@ -16,6 +16,8 @@ heard are used (when a transcriber is given) and nothing is called sure.
 from __future__ import annotations
 
 import argparse
+import ctypes
+import gc
 import json
 import logging
 import re
@@ -322,29 +324,38 @@ def load_folder(folder: Path, rate: int = 44100) -> tuple[np.ndarray, Grid, list
 
 
 def models(language_of: Callable[[np.ndarray], str], w2v_root: Path | None = None) -> Hear:
-    """The product's witnesses: the all-language model, and the language's own (downloaded on first use)."""
+    """The product's witnesses: the all-language model, and the language's own (downloaded on first use). Each is
+    loaded, heard and freed before the next: held together with the transcriber they took 6.5 GB of a 15 GB server."""
     from .acoustic import Omnilingual, Wav2Vec2, fetch_language, spell
 
-    omni = Omnilingual()
-    own: dict[str, Wav2Vec2] = {}
+    def listen(load: Callable, voice: np.ndarray, text: str) -> Witness:
+        model = load()
+        emissions = model.emissions(voice, set(spell(text, model.vocabulary)) | {" "})
+        return Witness(silence_gate(emissions, voice), model.vocabulary)
 
     def hear(voice: np.ndarray, text: str) -> list[Witness]:
-        found = [omni]
         language = language_of(voice)
         try:
             folder = fetch_language(language, w2v_root)
         except Exception as exc:       # no network or a wrong hash: one witness, so nothing will be called sure
             log.warning("second model not available (%s)", type(exc).__name__)
             folder = None
-        if folder:
-            found.append(own.setdefault(language, Wav2Vec2(folder)))
-        out = []
-        for model in found:
-            emissions = model.emissions(voice, set(spell(text, model.vocabulary)) | {" "})
-            out.append(Witness(silence_gate(emissions, voice), model.vocabulary))
-        return out
+        found = []
+        for load in [Omnilingual] + ([lambda: Wav2Vec2(folder)] if folder else []):
+            found.append(listen(load, voice, text))
+            release()
+        return found
 
     return hear
+
+
+def release() -> None:
+    """Freed memory back to the system (glibc keeps it otherwise, and the next model is loaded on top)."""
+    gc.collect()
+    try:
+        ctypes.CDLL("libc.so.6").malloc_trim(0)
+    except (OSError, AttributeError):          # another C library: nothing to do
+        pass
 
 
 def write(folder: Path, record: dict) -> Path:
