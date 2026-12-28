@@ -29,7 +29,7 @@ FONTS = ("host-grotesk.woff2", "martian-mono.woff2", "OFL-HostGrotesk.txt", "OFL
 
 
 def _used(score: dict) -> set[str]:
-    return {x["song"] for key in ("plays", "scratches", "shots") for x in score.get(key, [])}
+    return {x["song"] for key in ("plays", "scratches", "shots") for x in score.get(key, []) if "song" in x}
 
 
 def peaks(song: DeckSong, part: str) -> list[int]:
@@ -121,6 +121,11 @@ def _scratches(score: dict, receipt: dict, songs: dict[str, DeckSong], tempo) ->
 def _shots(score: dict, songs: dict[str, DeckSong], tempo) -> list[dict]:
     out = []
     for h in score.get("shots", []):
+        if "song" not in h:             # a ready sound called by name (``soundshot``): its name, where it is heard
+            for at in h.get("at", []):
+                start = booth_score.frame(tempo, float(at)) / tempo.rate
+                out.append({"start": start, "end": start + 0.5, "song": str(h.get("sound")), "part": "sound"})
+            continue
         length = float(h["beats"]) * 60.0 / songs[h["song"]].bpm
         for at in h["at"]:
             start = booth_score.frame(tempo, float(at)) / tempo.rate
@@ -208,7 +213,9 @@ def data(score: dict, receipt: dict, songs: dict[str, DeckSong], rows: list[dict
     bars = float(score["bars"])
     beats = np.arange(int(np.ceil(bars)) * BEATS + 1)
     lines = score.get("crossfader") or []
-    score = crossfader.expand(score)                 # the plays' levels are what the engine plays
+    # what was really played (censor, crossfader, tuning) is in the receipt; a receipt without it shows the score as written
+    played = (receipt.get("did") or {}).get("plays")
+    score = {**score, "plays": played, "crossfader": []} if played else crossfader.expand(score)
     plays = score.get("plays", [])
     used = sorted(_used(score))
     listed = {r["no"]: r for r in rows}
