@@ -1424,3 +1424,13 @@ def test_idle_costs_are_read_one_by_one_and_never_change_anything():
     assert got["spend_per_hr"] == 0.02 and got["network_volumes"].startswith("not readable")
     assert len(asked) == len(R.IDLE_QUERIES) and all(q.startswith("query {") and "mutation" not in q for q in asked)
     assert not any(word in q for q in asked for word in (" name", " email", " id "))
+
+
+def test_resplit_job_names_the_same_30_songs_in_both_places_and_rehearses_one():
+    j = R.validate_job("resplit-mega", R.load("jobs.json"))
+    pod = (Path(R.HERE).parent.parent / "tools/stemtrain/pod_entry.sh").read_text()
+    songs = [int(n) for n in pod.split("RESPLIT_SONGS=", 1)[1].split("\n", 1)[0].split(",")]
+    assert len(songs) == 30 and j["inputs"]["release"] == "djai-private-intro-test-inputs"
+    assert j["inputs"]["patterns"] == ["intro-inputs.json"] + [f"{n:02d}-*" for n in songs]
+    body = pod.split("resplit() {", 1)[1].split("\n}\n", 1)[0]
+    assert "--index intro-inputs.json" in body and "songs=${songs%%,*}" in body

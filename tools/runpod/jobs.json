@@ -976,7 +976,7 @@
    "dispatch_max_usd": 2.0
   },
   "resplit-mega": {
-   "_note": "DJAI-603, prepared and NOT to be run before the owner accepts the Mega53 parts by ear and says yes. The 30 songs of djai-private-playlist24-inputs-20261015 split again with the splitter service's own code (Mega53 alone), 24-bit FLAC, one zip per song (NN-slug.zip: drums, vocals, bass, melody) plus batch.json, to the private draft release djai-private-stems-resplit-<version>-<UTC date>. Cost: docs/stems/RESPLIT-30.md, to be filled with the seconds splitter-bench measured. Workflow input `songs` for a part (empty = all).",
+   "_note": "DJAI-603, prepared and NOT to be run before the owner accepts the Mega53 parts by ear and says yes. The 30 prepared songs (order numbers of djai-private-intro-test-inputs, listed in pod_entry.sh resplit()) split again with the splitter service's own code (Mega53 alone), 24-bit FLAC, one zip per song (NN-slug.zip: drums, vocals, bass, melody) plus batch.json, to the private draft release djai-private-stems-resplit-<version>-<UTC date>. Cost: docs/stems/RESPLIT-30.md, to be filled with the seconds splitter-bench measured. Workflow input `songs` for a part (empty = the 30).",
    "entry": "tools/stemtrain/jobs/resplit-mega.sh",
    "ship": [
     "constraints-lean.txt",
@@ -998,10 +998,39 @@
    "disk_gb": 60,
    "max_hours": 2.0,
    "inputs": {
-    "release": "djai-private-playlist24-inputs-20261015",
+    "release": "djai-private-intro-test-inputs",
     "patterns": [
-     "playlist24-inputs.json",
-     "*.mp3"
+     "intro-inputs.json",
+     "01-*",
+     "02-*",
+     "04-*",
+     "05-*",
+     "06-*",
+     "09-*",
+     "11-*",
+     "13-*",
+     "16-*",
+     "18-*",
+     "20-*",
+     "21-*",
+     "22-*",
+     "24-*",
+     "26-*",
+     "29-*",
+     "30-*",
+     "33-*",
+     "34-*",
+     "36-*",
+     "40-*",
+     "41-*",
+     "42-*",
+     "44-*",
+     "46-*",
+     "47-*",
+     "48-*",
+     "49-*",
+     "50-*",
+     "51-*"
     ]
    },
    "inputs_required": true,
