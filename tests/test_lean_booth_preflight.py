@@ -108,3 +108,8 @@ def test_a_linked_pickup_with_no_one_to_land_on_is_heard_as_too_early(word, afte
     assert any("comes too early" in w for w in preflight.problems([{"into": "b", **FINE}], [fact], word_link=True)) is stopped
     assert not preflight.problems([{"into": "b", **FINE}], [fact])
     assert f"comes {after:g} bars after it" in preflight.text([fact], [])
+
+
+def test_a_deck_at_its_own_tempo_is_not_said_to_be_pulled(apart):
+    [fact] = preflight.changes(_second(bpm=120), apart)
+    assert fact["speed"] == pytest.approx([0, 0])

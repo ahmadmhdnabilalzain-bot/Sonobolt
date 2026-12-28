@@ -100,6 +100,7 @@ def changes(score: dict, songs_dir: str | Path, first: float = 1, to: float = fl
     """The facts of every change of song that begins in mix bars [first, to)."""
     score = booth_score.own_tempo(score)
     songs_dir, loaded, out = Path(songs_dir), {}, []
+    score = booth_score.own_tempo(score) if score.get("tempo") else score        # a deck with its sync off, as it is played
     plays = sorted((p for p in score.get("plays", []) if isinstance(p, dict) and {"id", "song", "at", "bars", "from"} <= p.keys()),
                    key=lambda p: p["at"])
 
