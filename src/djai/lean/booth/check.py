@@ -19,6 +19,8 @@ The limits (27 December 2026); first choices, none judged by a listener. Those o
 kick floor were changed after the planted-fault exam of 120 files (DJAI-537): set on its odd-numbered files, then read
 on the even ones. Odd / even: cut words found 10 of 11 / 2 of 5, doubled basses 6 of 6 / 10 of 10, clean files with any
 failed check 0 of 18 / 0 of 22. On six real songs, a voice muted while singing was found 26 of 36 times.
+Cuts of any length and place (60 to 500 ms off a phrase, seeds held back, 28 December): found 90 of 96 with the song's own
+voice (86 of 96 stretched and pitch-shifted), no uncut file flagged; from the channel alone 33 and 12 of 96.
 
 * ``grid``      the song's own strong kicks where they belong, found in the drum parts, which the mix must hold in place
   (else strong hits against the nearest sixteenth): at most 15 ms off over any 8 bars. A song whose drums sit 20 dB under
@@ -42,9 +44,9 @@ failed check 0 of 18 / 0 of 22. On six real songs, a voice muted while singing w
 * ``hole``      nowhere 25 dB under the two bars around for longer than half a beat.
 * ``click``     no lone spike within 30 ms of a deck's start or end, a join or its end (``file_check``'s spike score).
 * ``true_peak``   at most -1 dBTP.
-* ``word_cut``    no deck's voice stops dead anywhere (25 dB down for the 150 ms after) while it should go on. With
-  ``own_voice`` (the song's voice laid dry where the channel plays it) "should go on" is read from that: it still sounds in
-  the 80 ms after. Without it, from the channel alone: its last 10 ms are within 8 dB of the loud level of the second before
+* ``word_cut``    no deck's voice is taken away while it sounds. With ``own_voice`` (the song's voice laid dry where the
+  channel plays it) the two are compared every 10 ms: the channel drops 20 dB against the song within 30 ms and stays
+  there for 40 ms of the song's voice. Without it, from the channel alone: no dead stop (25 dB down for the 150 ms after); its last 10 ms are within 8 dB of the loud level of the second before
   (a word that ends by itself has mostly fallen further; a cut of a word's quiet last part is not seen this way). Not inside
   ``chops`` or ``cuts_on_purpose``. Also every ``cut_words`` frame at which the deck's voice is sounding.
 * A kick counts only if it is within 30 dB of the mix's loud level (a detector finds onsets in silence).
@@ -91,7 +93,8 @@ MEANT_BY = {"two_voices": "voices", "key_clash": "key", "key_distance": "key", "
 CUT_MS, PEAK_DBTP = 30.0, -1.0
 WORD_BEFORE_S, WORD_GAP_S, WORD_AFTER_S, WORD_DROP_DB = 0.03, 0.01, 0.15, 25.0
 WORD_END_DB, WORD_UNDER_DB, WORD_HOP_S = -8.0, 20.0, 0.005
-OWN_FROM_S, OWN_TO_S, OWN_ON_DB = 0.02, 0.08, 20.0      # the song's voice goes on: within this of its level before
+OWN_STEP_S, OWN_ON_DB, OWN_GONE_DB = 0.01, 30.0, 20.0    # the song sounds within 30 dB of its loud level; gone: 20 dB down
+OWN_HELD, OWN_REF, OWN_FALL = 4, 20, 3                  # in steps: gone for, the level compared with, how fast it went
 STOP_BARS, PHASE_FIT, PHASE_HITS = 2.0, 0.8, 8
 STRONG, MATCH_MS, OWN_DIP_DB = 0.5, 60.0, 20.0     # a strong kick; how far one is looked for; a song's own dip
 LIKE = 0.5              # a drum part is found in the mix when it is there at least at this gain
@@ -666,13 +669,28 @@ def _ends(x: np.ndarray, rate: int, at: np.ndarray, was: np.ndarray, drop: np.nd
     return out
 
 
-def _goes_on(own: np.ndarray, rate: int, edge: int) -> bool:
-    """Does the song's own voice still sound just after ``edge``?"""
-    a, b, c = edge - int(WORD_BEFORE_S * rate), edge + int(OWN_FROM_S * rate), edge + int(OWN_TO_S * rate)
-    if a < 0 or c > len(own):
-        return False
-    was, then = (_db(np.mean(np.square(x, dtype=np.float64))) for x in (own[a:edge], own[b:c]))
-    return bool(then > max(was - OWN_ON_DB, -60.0))
+def _taken(x: np.ndarray, own: np.ndarray, rate: int, audible: float) -> list[tuple[int, float]]:
+    """``(frame, dB missing)`` wherever the channel's voice falls away from the song's own within a few steps and stays
+    away while the song goes on: the deck's gain is read from the fifth of a second before, so a level move is no cut and
+    a fade is too slow to be one."""
+    step = int(OWN_STEP_S * rate)
+    heard, song = (_db(_blocks(v, step)) for v in (x, own))
+    on = song > _loud_voice(own, rate) - OWN_ON_DB
+    over = heard - song
+    out, i = [], OWN_REF
+    while i < min(len(over), len(on)):
+        before = np.flatnonzero(on[i - OWN_REF:i]) + i - OWN_REF
+        if on[i] and len(before) >= OWN_HELD:
+            gain = float(np.median(over[before]))
+            after = i + np.flatnonzero(on[i:i + 3 * OWN_HELD])[:OWN_HELD]
+            there = before[over[before] > gain - 6.0]
+            if (len(after) == OWN_HELD and np.all(over[after] < gain - OWN_GONE_DB) and len(there)
+                    and i - there[-1] <= OWN_FALL and gain > -40.0 and np.median(heard[before]) > audible - 10.0):
+                out.append((i * step, float(gain - np.median(over[after]))))
+                while i < len(over) and (not on[i] or over[i] < gain - OWN_GONE_DB):
+                    i += 1
+        i += 1
+    return out
 
 
 def _loud_voice(x: np.ndarray, rate: int) -> float:
@@ -698,12 +716,14 @@ def check_word_cut(m: _Mix) -> Check:
         at, was, drop = _drops(x, m.rate)
         least = max(_loud_voice(x, m.rate) - WORD_UNDER_DB, audible)
         places, depths, own = [], [], m.own_voice.get(name)
-        for edge, level in _ends(x, m.rate, at, was, drop, least):
-            cut = level >= WORD_END_DB if own is None else _goes_on(own, m.rate, edge)
-            if not cut or any(lo <= edge < hi for lo, hi in spans):
-                continue
-            places.append(edge)
-            depths.append(level - WORD_END_DB)
+        if own is None:
+            found_here = [(e, level - WORD_END_DB) for e, level in _ends(x, m.rate, at, was, drop, least) if level >= WORD_END_DB]
+        else:
+            found_here = _taken(x, own, m.rate, audible)
+        for edge, depth in found_here:
+            if not any(lo <= edge < hi for lo, hi in spans):
+                places.append(edge)
+                depths.append(depth)
         places, depths = np.array(places, int), np.array(depths)
         for cut, f in m.cut_words:
             lead = int(WORD_BEFORE_S * m.rate)

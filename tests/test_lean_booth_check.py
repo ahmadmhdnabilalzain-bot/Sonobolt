@@ -212,3 +212,15 @@ def test_the_last_tenth_of_a_second_of_a_note_is_cut_only_against_the_songs_own_
     assert _one("word_cut", mix, {**plan, "own_voice": own}, channels).passed is False
     channels["1.vocals"] = own["1"]
     assert _one("word_cut", mix, {**plan, "own_voice": own}, channels).passed
+
+
+@pytest.mark.parametrize("gain_db, fade_s, passed", [(-12, 0.005, True), (-60, 0.005, False), (-60, 1.5, True)])
+def test_against_the_songs_voice_a_level_move_and_a_slow_fade_are_not_cuts(gain_db, fade_s, passed):
+    mix, plan, channels = _mix()
+    own = {"1": channels["1.vocals"].copy(), "2": channels["2.vocals"]}
+    at, n = int(4.3 * BAR), int(fade_s * RATE)
+    gain = np.ones(N, np.float32)
+    gain[at:at + n] = 10 ** (np.linspace(0, gain_db, n) / 20)
+    gain[at + n:at + n + BAR] = 10 ** (gain_db / 20)
+    channels["1.vocals"] = channels["1.vocals"] * gain
+    assert _one("word_cut", mix, {**plan, "own_voice": own}, channels).passed is passed
