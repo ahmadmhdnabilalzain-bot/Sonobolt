@@ -417,7 +417,7 @@ def test_vocal_track_lines_up_with_the_finished_file():
     want = edit.audio * 10 ** (-2.0 / 20)
     for a, b in ((0, 441), (RATE, edit.entry - RATE), (edit.entry, len(edit.audio))):
         assert np.allclose(track[a:b], want[a:b], atol=2e-3), (a, b)
-    groove.layers = {}                                                            # a stems or made-beat intro
+    groove.layers, groove.window_bar = {}, None                                   # a made beat has no voice
     assert not groove_build.vocal_track(song, groove, edit, 0.0)[:edit.entry].any()
 
 

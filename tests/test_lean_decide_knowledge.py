@@ -389,15 +389,15 @@ def test_the_pool_is_read_and_planned_from_before_the_first_listen_even_of_an_ac
             "entries": [known, "intro.made-up"]}
     _, record, asked = _run(plan=plan, plays=True)
     assert record["outcome"] == "kept" and record["knowledge"]["opened"] == [known] and record["knowledge"]["offered"] > 100
-    assert asked["points"] == [["is there a pulse?", "x" * 200]] and record["plan"]["entries"] == [known]
+    assert asked["points"] == [None] and record["plan"]["listen_for"] == ["is there a pulse?", "x" * 200]     # never heard
+    assert record["plan"]["entries"] == [known]
     assert len(asked["surveys"]) == len(asked["plans"]) == 1 and not asked["questions"]
     assert "Heard" not in asked["surveys"][0]
 
 
-def test_the_listening_points_are_questions_and_would_play_stays_an_equal_answer():
-    plain, pointed = decide.question(100, 8), decide.question(100, 8, ["is there a pulse?"])
-    assert pointed.startswith(plain) and "- is there a pulse?" in pointed and "not a fault" in pointed
-    assert '"play_it": true is as good an answer' in pointed
+def test_the_first_question_takes_no_listening_point():
+    with pytest.raises(TypeError):
+        decide.question(100, 8, ["is there a pulse?"])
 
 
 @pytest.mark.parametrize("sides, plays, chosen", [(("2", "1"), True, "b"), (("same", "1"), True, "a"),

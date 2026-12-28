@@ -642,8 +642,9 @@ def _run(argv) -> None:
                     help="transition/edit style (see `mix --style`)")
     ip = sub.add_parser("intros", help="intros v2 (docs/products/INTROS-V2.md); `intros plan` prints where each song "
                                        "enters, no audio written; `intros build` writes the edit WAV and its QA report; "
-                                       "`intros listen --engine groove` hears a built one without building it again")
-    ip.add_argument("action", choices=("plan", "build", "listen"))
+                                       "`intros listen --engine groove` hears a built one without building it again; "
+                                       "`intros trap SONG_1 SONG_2 --engine groove` tries the listener on made faults")
+    ip.add_argument("action", choices=("plan", "build", "listen", "trap"))
     ip.add_argument("songs", nargs="+", type=Path)
     ip.add_argument("--stems", type=Path, default=None,
                     help="DIR/<song stem>/ holds drums.* and vocals.* (build also bass.* and other.*)")
@@ -666,6 +667,13 @@ def _run(argv) -> None:
     ip.add_argument("--engine", choices=("v2", "groove"), default="v2",
                     help="build: groove writes a tagged MP3 and <stem>_qa.json (docs/products/INTROS-V3.md; the other "
                          "build options belong to v2)")
+    ip.add_argument("--dj-approves", action="store_true",
+                    help="listen, groove: the DJ agent decides in place of the owner (DJAI-655): new versions may be sent "
+                         "and its written answer builds the next one, 3 versions at most; a decided song's kept build is "
+                         "deleted")
+    ip.add_argument("--accept-overrun", action="store_true",
+                    help="listen, trap: a reply cost more than was reserved and stopped the run; you checked, go on")
+    ip.add_argument("--rebuild", action="store_true", help="build, groove: build a song again although it was decided")
     ip.add_argument("--mend", action="store_true",
                     help="build, groove: check every bar of the remade song against what is played and repair the ones off "
                          "(bar_mend, DJAI-538; an intro built with it can differ from one built without)")
@@ -749,13 +757,33 @@ def _run(argv) -> None:
     if HEAR_REBUILDS and not args.owner_heard:
         ap.error("--hear-rebuilds needs --owner-heard (DJAI-476)")
     DECIDE, REVIEW = getattr(args, "decide", False), getattr(args, "review", False)
-    if REVIEW and not args.owner_heard:
+    dj_approves = getattr(args, "dj_approves", False)
+    if REVIEW and not (args.owner_heard or dj_approves):
         ap.error("--review sends new renders to a listening model: add --owner-heard once the owner has heard this build (DJAI-476)")
     if (DECIDE or REVIEW) and (args.engine if args.cmd == "intros" else args.style) != "groove":
         ap.error("--decide and --review are for the groove engine (intros --engine groove, mix/set --style groove)")
     SECTIONS = getattr(args, "sections", "auto")
     if args.cmd == "intros":
         from . import intro_anchor, intro_render       # deferred: pull the analysis modules
+        if args.accept_overrun and args.out is not None:
+            from . import intro_ear, song_budget       # deferred: as groove_build
+            song_budget.allow_again(args.out / intro_ear.LEDGER)
+        if dj_approves and args.action != "listen":
+            ap.error("--dj-approves is for intros listen (DJAI-655)")
+        if args.action == "trap":
+            if args.engine != "groove" or args.out is None or len(args.songs) != 2:
+                ap.error("intros trap needs --engine groove, the --out folder of the build and two built songs")
+            if len(CAPS) < 2:
+                ap.error("intros trap sends nothing without --song-cap-usd and --run-cap-usd")
+            from . import intro_trap                  # deferred: as groove_build
+            try:
+                found = intro_trap.run(*args.songs, args.out, **CAPS)
+            except intro_trap.Refused as exc:
+                ap.error(str(exc))
+            print(intro_trap.table(found))
+            if not found["passed"]:
+                raise SystemExit(NEEDS_ATTENTION)
+            return
         if args.action != "listen" and args.stems is None:
             ap.error("intros plan and build need --stems")
         if args.action == "listen" and (args.engine != "groove" or args.out is None):
@@ -786,10 +814,12 @@ def _run(argv) -> None:
                 elif args.engine == "groove":
                     from . import groove_build             # deferred: the groove stages pull scipy and soxr
                     if args.action == "listen":
-                        built = groove_build.hear_song(s, args.out, **_ears())
+                        built = groove_build.hear_song(s, args.out, **_ears(),
+                                                       **({"dj_approves": True} if dj_approves else {}))
                     else:                                  # building asks no model: ``intros listen`` does that
                         built = groove_build.build_song(s, args.stems / s.stem, args.out, number=_free_number(s, names),
-                                                        listen=False, **({"mend": True} if args.mend else {}))
+                                                        listen=False, **({"mend": True} if args.mend else {}),
+                                                        **({"rebuild": True} if args.rebuild else {}))
                     held += built.get("deliver") == "hold"
                     print(groove_build.format_build(built))
                 else:

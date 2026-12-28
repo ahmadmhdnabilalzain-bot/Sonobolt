@@ -67,11 +67,13 @@ class Door:
         return written.ask(self.out / written.FOLDER, self.label, question, check)
 
     def ask(self, model: str, wav: bytes | list[bytes], prompt: str, tries: int = ear_audit.MAX_CALLS,
-            read: Callable[[dict], dict] = ear_audit._answer) -> tuple[dict, dict]:
+            read: Callable[[dict], dict] = ear_audit._answer, tag: str = "") -> tuple[dict, dict]:
         """One question about one or more WAV clips, in the shape ``ear_audit.listen`` calls: ``(answer, usage)``.
-        ``model`` is the caller's label; the listener's model is what answers. Raises ``ear_audit.EarUnavailable``."""
+        ``model`` is the caller's label; the listener's model is what answers. ``tag`` is never sent: the same audio and
+        question under another tag is asked (and paid) again. Raises ``ear_audit.EarUnavailable``."""
         wavs = [wav] if isinstance(wav, bytes) else list(wav)
-        digest = hashlib.sha256(b"\0".join([MODEL.encode(), prompt.encode(), *wavs])).hexdigest()
+        parts = [MODEL.encode(), prompt.encode(), *wavs, *([tag.encode()] if tag else [])]
+        digest = hashlib.sha256(b"\0".join(parts)).hexdigest()
         kept = self.out / "heard" / f"{digest}.json"
         if kept.exists():
             saved = json.loads(kept.read_text(encoding="utf-8"))

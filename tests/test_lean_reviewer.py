@@ -121,8 +121,9 @@ def test_no_word_of_the_djs_reasons_reaches_him_and_they_are_recorded_after_his_
 
 
 def test_the_brief_carries_what_to_listen_for_and_no_advice_on_what_to_do():
-    prompt = reviewer.prompt_for(_case(), ["intro_vocal"])
-    entries = reviewer.brief_entries(_case(), ["intro_vocal"])
+    join = _case(stage="mix")
+    prompt = reviewer.prompt_for(join, ["intro_vocal"])
+    entries = reviewer.brief_entries(join, ["intro_vocal"])
     assert entries and len(entries) <= reviewer.ENTRY_LIMIT
     assert all(e.listen_for in prompt for e in entries)
     assert not any(e.do in prompt for e in knowledge.pool())

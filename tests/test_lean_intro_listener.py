@@ -188,7 +188,7 @@ def test_the_second_try_is_refused_when_it_does_not_fit(monkeypatch, tmp_path):
 
 def test_the_worst_of_a_song_is_bounded_by_the_code_limits(tmp_path):
     worst = intro_ear.worst_request_usd()
-    assert worst == pytest.approx(((180 * 25 + 20_000) * qwen.PRICE_IN + 1500 * qwen.PRICE_OUT) / 1e6)
+    assert worst == pytest.approx(((180 * 25 + 20_000) * qwen.PRICE_IN + qwen.WORST_OUTPUT_TOKENS * qwen.PRICE_OUT) / 1e6)
     ledger = _ledger(tmp_path / "s.json", song_cap=100, run_cap=100)
     for _ in range(song_budget.SONG_REQUESTS):
         ledger.reserve(worst)

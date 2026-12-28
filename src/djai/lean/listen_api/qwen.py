@@ -30,6 +30,10 @@ MAX_BASE64 = 10 * 1024 * 1024
 # The highest figures found, USD per million tokens (audio in, text out). Others found were far lower (0.15 and 0.47).
 PRICE_IN, PRICE_OUT = 3.81, 1.87
 TOKENS_PER_SECOND, MAX_OUTPUT_TOKENS = 25, 1500          # 25 is the older models' rate; 7 is quoted for newer ones
+# ``max_tokens`` does NOT bound what is billed: live replies were about 5,000 output tokens, nearly all reasoning, under a
+# max_tokens of 1,500. So the worst cost ASSUMES at most this many output tokens (not a documented limit of the service).
+# A reply that costs more than was reserved stops the run (``song_budget.Ledger``).
+WORST_OUTPUT_TOKENS = 16_000
 TIMEOUT_S = 180
 
 
@@ -50,7 +54,7 @@ class Qwen:
 
     def worst_cost_usd(self, seconds: float, prompt: str) -> float:
         tokens_in = seconds * TOKENS_PER_SECOND + len(prompt.encode())    # a text token holds at least one byte
-        return (tokens_in * PRICE_IN + MAX_OUTPUT_TOKENS * PRICE_OUT) / 1e6
+        return (tokens_in * PRICE_IN + WORST_OUTPUT_TOKENS * PRICE_OUT) / 1e6
 
     def hear(self, mono, rate: int, prompt: str) -> Heard:
         allowed(self.name)                               # also here: no caller reaches the wire around the switch

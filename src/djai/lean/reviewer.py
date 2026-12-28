@@ -82,19 +82,16 @@ follow{pair}. {facts}
 Do not judge loudness or level: it is measured elsewhere{matched}.
 
 Describe first: for each bar say in a few words what plays (drums, bass, melody, chords, voice). Then name the faults you \
-hear, or none: many are fine, do not invent one. For each fault give the bar{which}, what it is, "severity" 1 (nobody would \
-notice) to 5 (I would not play it), "symptom" (one of the names below) and "entries" (ids of the entries below it rests on, \
-or none). {preference}
+hear, or none{lean}. For each fault give the bar{which}, what it is, "severity" 1 (nobody would \
+notice) to 5 (I would not play it){ask_entries}. {preference}
 
 Symptoms:
-{symptoms}
-
-What to listen for, from producers, DJs and this DJ's employer (each entry has an id and says how it is known):
-
-{knowledge}
+{symptoms}{knowledge}
 
 JSON only: {{"bars":["1: ...", ...],"faults":[{{{recording}"bar":n,"what":"...","severity":n,"symptom":"...",\
 "entries":["..."]}}],"better":{better}}}"""
+LISTEN_FOR = ("\n\nWhat to listen for, from producers, DJs and this DJ's employer (each entry has an id and says how it is "
+              "known):\n\n")
 
 
 class NotHeard(RuntimeError):
@@ -211,18 +208,28 @@ def brief_entries(case: Case, symptoms=(), with_cases: bool = True) -> list:
 
 
 def prompt_for(case: Case, symptoms=(), with_cases: bool = True) -> str:
-    pair = case.against is not None
-    facts = "; ".join(f"{k}: {v}" for k, v in case.facts.items())
+    """An intro is heard blind (DJAI-655): the bar length to place a fault by, and no measured fact, listening point or
+    expected answer. A join of a mix gets the facts and the pool's brief."""
+    pair, blind = case.against is not None, case.stage == "intro"
+    if blind:
+        bar = case.facts.get("bar length")
+        facts = f"Bar 1 starts at 0 s; each bar is {bar}." if bar else ""
+    else:
+        found = "; ".join(f"{k}: {v}" for k, v in case.facts.items())
+        facts = f"Measured: {found}." if found else ""
     return QUESTION.format(
         what=("Two recordings" if pair else "A recording") + (" of an intro into a song," if case.stage == "intro"
                                                               else " of a transition between songs,"),
         bars=case.bars, pair=f" in one clip with {GAP_S:g} s of silence between them" if pair else "",
-        facts=f"Measured: {facts}." if facts else "", matched=", and the two are matched" if pair else "",
+        facts=facts, lean="" if blind else ": many are fine, do not invent one",
+        ask_entries=', "symptom" (one of the names below)' if blind else
+        ', "symptom" (one of the names below) and "entries" (ids of the entries below it rests on, or none)',
+        matched=", and the two are matched" if pair else "",
         which=' and "recording" (1 or 2)' if pair else "",
         preference="Then say which of the two you would rather play: 1, 2, or 0 when neither is better." + PAID if pair
         else '"better" is 0.',
         symptoms="\n".join(f"- {s}: {knowledge.SYMPTOMS[s]}" for s in CLIP_SYMPTOMS),
-        knowledge=knowledge.review_brief(brief_entries(case, symptoms, with_cases)),
+        knowledge="" if blind else LISTEN_FOR + knowledge.review_brief(brief_entries(case, symptoms, with_cases)),
         recording='"recording":n,' if pair else "", better="0, 1 or 2" if pair else "0")
 
 

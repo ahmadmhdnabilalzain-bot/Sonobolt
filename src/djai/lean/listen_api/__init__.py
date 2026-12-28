@@ -56,8 +56,8 @@ class Money(Protocol):
     def reserve(self, worst_usd: float) -> float:
         """Charge the worst before a request. Raises ``ListenerOff``."""
 
-    def settle(self, reserved: float, usd: float, sent: bool = True) -> None:
-        """Replace the reservation by what was spent."""
+    def settle(self, reserved: float, usd: float, sent: bool = True, confirmed: bool = True) -> None:
+        """Replace the reservation by what was spent; ``confirmed`` False: no cost was named, ``usd`` is the worst."""
 
 
 class Budget:
@@ -72,7 +72,7 @@ class Budget:
         self.spent_usd += worst_usd
         return worst_usd
 
-    def settle(self, reserved: float, usd: float, sent: bool = True) -> None:
+    def settle(self, reserved: float, usd: float, sent: bool = True, confirmed: bool = True) -> None:
         self.spent_usd += usd - reserved
 
 
@@ -109,7 +109,7 @@ def listen(listener: Listener, mono, rate: int, prompt: str, budget: Money, *, t
             sent, spent, reason = sent + 1, spent + worst, str(exc)
             continue
         cost = worst if heard.cost_usd is None else heard.cost_usd
-        budget.settle(held, cost)
+        budget.settle(held, cost, confirmed=heard.cost_usd is not None)
         sent, spent = sent + 1, spent + cost
         try:
             if accept is not None:

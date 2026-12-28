@@ -5,7 +5,9 @@ tokens and cost the answers report, a failed one's too. ``Ledger`` is the money 
 the whole run, kept in a file so that every process and every later step of the run sees what was spent. Before each
 paid request its worst cost is reserved under a lock and refused if it does not fit; the reply's cost replaces the
 reservation, and a request that failed or whose reply names no usage stays charged at the worst, as does one whose
-process died. Without both caps nothing is sent.
+process died or was stopped by its caller. Those stay listed under the song's ``unconfirmed_usd`` (booked at the worst,
+no cost confirmed). A reply that cost more than its reservation is listed under ``over_worst`` and stops every further
+request of the run (``stopped``) until ``allow_again`` (``--accept-overrun``). Without both caps nothing is sent.
 
 Limits: the money is token counts at the prices kept in code, not an invoice. "The run" is the folder that holds the
 ledger. ``SONG_REQUESTS`` counts per song in that file, across runs.
@@ -55,6 +57,10 @@ class Ledger:
         if not (self.song_cap > 0 and self.run_cap > 0):
             raise listen_api.ListenerOff("no spending cap was given (--song-cap-usd and --run-cap-usd): nothing is sent")
         with self._open() as (data, entry):
+            if data.get("stopped"):
+                raise listen_api.ListenerOff(
+                    "the run is stopped: a reply cost more than was reserved for it (over_worst in the spending record); "
+                    "check the bill, then --accept-overrun")
             for name, spent, cap in (("song", entry["usd"], self.song_cap), ("run", data["run_usd"], self.run_cap)):
                 if not spent + worst_usd <= cap:
                     raise listen_api.ListenerOff(
@@ -65,14 +71,29 @@ class Ledger:
             entry["usd"] += worst_usd
             entry["requests"] += 1
             data["run_usd"] += worst_usd
+            entry.setdefault("unconfirmed_usd", []).append(worst_usd)     # until a cost is confirmed
         return worst_usd
 
-    def settle(self, reserved: float, usd: float, sent: bool = True) -> None:
-        """Replace a reservation by what the request cost; ``sent`` False: it never left."""
+    def settle(self, reserved: float, usd: float, sent: bool = True, confirmed: bool = True) -> None:
+        """Replace a reservation by what the request cost; ``sent`` False: it never left. ``confirmed`` False: ``usd`` is
+        the worst, not a cost the service named."""
         with self._open() as (data, entry):
+            if confirmed and reserved in entry.get("unconfirmed_usd", []):
+                entry["unconfirmed_usd"].remove(reserved)
+            if usd > reserved + 1e-9:
+                data.setdefault("over_worst", []).append({"song": self.song, "reserved_usd": reserved, "cost_usd": usd})
+                data["stopped"] = True
             entry["usd"] += usd - reserved
             data["run_usd"] += usd - reserved
             entry["requests"] -= 0 if sent else 1
+
+
+def allow_again(path: str | Path) -> None:
+    """Somebody has looked at the overrun: requests may go out again. The record of it stays."""
+    if Path(path).exists():
+        with Ledger(path, "")._open() as (data, _entry):
+            data.pop("stopped", None)
+            data["songs"].pop("", None)
 
 
 @dataclass
