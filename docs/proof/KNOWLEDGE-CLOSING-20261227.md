@@ -198,3 +198,7 @@ PASS: `transitions.preflight`, `transitions.wordplay`, `expected.word-link-needs
 ## a798c31 (one reader; 47 knowledge tests pass)
 
 PASS: `transitions.kind-scratched-change`, `expected.word-link-needs-carrying`. CHANGE: `expected.shape-of-an-hour` ("accepted by ear" is in no row and runs against DJAI-536 and DJAI-555), `transitions.kind-normal-blend` (bass handed over on a phrase line, against the slow 8-bar exchange of DJAI-521), `transitions.kind-vocal-loop` (shortening to a quarter cuts the words the entry says must stay whole), `transitions.kind-word-play` (one unmarked rule). Still to settle: `transitions.wordplay` keeps the join on the regular transition (DJAI-521) while `kind-word-play` allows a clean cut, and no new kind says how it stands to DJAI-521 in a customer's first mixes.
+
+## 1b291312: the changed words pass
+
+Diff a798c31..1b291312 read; all requested corrections are in; 47 knowledge tests pass. `transitions.kind-scratched-change`, `kind-vocal-loop` and `kind-word-play` now keep a customer's first mixes on the regular transition; whether DJAI-646 replaces DJAI-521 there is with the coordinator. Small point: `kind-normal-blend` names DJAI-521 and DJAI-055 in `do` but not in `source`.
