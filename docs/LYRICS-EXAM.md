@@ -140,3 +140,10 @@ within a bar 55 % (80) and a beat 46 % (60), claimed borders real 58 % (70), wor
 
 Next: the 70 files on the new code (about 15 minutes a file on four cores, so about 17 hours), and the private Arabic
 part.
+
+## Fresh held-out sections set (28 December 2026)
+
+30 English songs drawn with a private seed from the hand-annotated SongFormBench-HarmonixSet
+(`tools/lyrics_exam/public_sections.py`); 303 borders. Section names and borders only, marks as in the table above. The
+annotations are the benchmark's, not ours. **No Arabic part:** no section-annotated Arabic set with audio was found, and
+labels derived from lyric stanzas would test the method against itself; it needs a person's labels.

@@ -113,3 +113,14 @@ def test_structure_adapter_converts_to_the_exam_form():
     assert round(bpm) == 120 and first == pytest.approx(0.5) and bars == 16 and stray < 1e-6
     gappy = np.delete(beats, [9, 10, 11])
     assert round(grid_of(gappy, beats[::4], 33.0)[0]) == 120 and grid_of(gappy, beats[::4], 33.0)[3] < 1e-6
+
+
+def test_public_sections_keep_borders_and_map_names():
+    from tools.lyrics_exam.public_sections import pick, sections_of
+
+    marks = [{"start": s, "label": n} for s, n in
+             ((0.0, "intro"), (4.0, "inst"), (8.0, "pre-chorus"), (12.0, "chorus"), (16.0, "chorus"), (20.0, "end"))]
+    assert sections_of(marks, 20.0) == [[0.0, 4.0, "intro"], [4.0, 8.0, "break"], [8.0, 12.0, "other"],
+                                        [12.0, 16.0, "chorus"], [16.0, 20.0, "chorus"]]
+    rows = [{"id": str(i), "subset": "HarmonixSet" if i < 8 else "CN"} for i in range(10)]
+    assert pick(rows, 1, 3) == pick(list(reversed(rows)), 1, 3) and all(r["subset"] == "HarmonixSet" for r in pick(rows, 1, 8))
