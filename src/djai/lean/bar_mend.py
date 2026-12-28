@@ -197,13 +197,13 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
     tracked = heard["tracked_bpm"]
     if not heard["used"] and heard["steady"] and heard["score"] >= pulse.CLEAR and tracked:
         bpm = min((heard["bpm"] * f for f in (0.5, 1.0, 2.0)), key=lambda t: abs(t / tracked - 1))
-        line = made(*pulse.grid(stems["drums"], rate, bpm, stems.get("bass")), True)
+        line = made(*pulse.grid(stems["drums"], rate, bpm, stems.get("bass"), downbeats_s=downbeats_s), True)
         if _plainer(line, song):
             song, heard["map"] = line, "line"
     if _drift(song) > DRIFT_MS:     # a wandering player: from the straight line, which no other step bends
         if line is None and tracked:
             bpm = min((heard["bpm"] * f for f in (0.5, 1.0, 2.0)), key=lambda t: abs(t / tracked - 1))
-            line = made(*pulse.grid(stems["drums"], rate, bpm, stems.get("bass")), True)
+            line = made(*pulse.grid(stems["drums"], rate, bpm, stems.get("bass"), downbeats_s=downbeats_s), True)
         if line is not None:
             held = quantised(line, builders[id(line)], lambda built: checked(built, track))
             if held.report["quantised"]["rounds"] and _drift(held) < _drift(song) \
@@ -313,5 +313,5 @@ def steadied(stems: dict[str, np.ndarray], rate: int, beats_s, downbeats_s) -> t
     if not found.clear or (tracked and pulse.same_tempo(tracked, found.bpm)):
         return beats, downs, told
     bpm = found.bpm * (2.0 if found.bpm < USUAL_BPM[0] else 0.5 if found.bpm > USUAL_BPM[1] else 1.0)
-    beats, downs = pulse.grid(stems["drums"], rate, bpm, stems.get("bass"))
+    beats, downs = pulse.grid(stems["drums"], rate, bpm, stems.get("bass"), downbeats_s=downs)
     return beats, downs, {**told, "used": True}

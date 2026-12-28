@@ -38,6 +38,9 @@ class Pulse:
         return self.steady and self.score >= CLEAR
 
 
+NAMED_AT_LEAST = 4           # tracked downbeats on grid beats before they may place beat one
+
+
 def onsets(drums: np.ndarray, rate: int, bass: np.ndarray | None = None) -> np.ndarray:
     """Rise of log energy at ``FRAME_HZ``, summed over the drum bands and the bass."""
     edges = (np.arange(int(len(drums) * FRAME_HZ / rate) + 1) * rate / FRAME_HZ).astype(int)      # no rounded hop
@@ -128,9 +131,10 @@ def same_tempo(a: float, b: float, within: float = AGREE) -> bool:
 
 
 def grid(drums: np.ndarray, rate: int, bpm: float, bass: np.ndarray | None = None,
-         low_hz: float = BANDS[0][1]) -> tuple[np.ndarray, np.ndarray]:
+         low_hz: float = BANDS[0][1], downbeats_s: np.ndarray | None = None) -> tuple[np.ndarray, np.ndarray]:
     """``(beats s, downbeats s)`` of a steady pulse at ``bpm``: the place in the beat where the onsets fall, and as
-    beat one the beat of four holding the most low onsets (a later step may still move beat one)."""
+    beat one the beat of four a tracker's ``downbeats_s`` name (``named_one``), so that both maps of a song start their
+    bars on the same played beat; where they name none, the beat holding the most low onsets."""
     curve = onsets(drums, rate, bass)
     at = np.arange(len(curve))
     wide = np.convolve(curve, _SPREAD, mode="same")
@@ -146,5 +150,23 @@ def grid(drums: np.ndarray, rate: int, bpm: float, bass: np.ndarray | None = Non
     mono = drums.mean(axis=1) if drums.ndim == 2 else drums
     low = onsets(sosfiltfilt(butter(4, low_hz, "lowpass", fs=rate, output="sos"), mono), rate)
     held = np.interp(beats * FRAME_HZ, np.arange(len(low)), low)
-    first = max(range(4), key=lambda k: float(held[k::4].sum()))
+    first = named_one(beats, downbeats_s)
+    if first is None:
+        first = max(range(4), key=lambda k: float(held[k::4].sum()))
     return beats, beats[first::4]
+
+
+def named_one(beats: np.ndarray, downbeats_s: np.ndarray | None) -> int | None:
+    """The beat of four of a grid on which most tracked downbeats lie, or None where they do not say: fewer than
+    ``NAMED_AT_LEAST`` of them within a quarter beat of a grid beat, or no beat of four holding half of those."""
+    downs = np.asarray([] if downbeats_s is None else downbeats_s, float)
+    if len(beats) < 2 or not len(downs):
+        return None
+    period = float(beats[1] - beats[0])
+    place = (downs - beats[0]) / period
+    at = np.round(place)
+    on = at[(np.abs(place - at) < 0.25) & (at >= 0) & (at < len(beats))].astype(int) % 4
+    if len(on) < NAMED_AT_LEAST:
+        return None
+    votes = np.bincount(on, minlength=4)
+    return int(votes.argmax()) if 2 * votes.max() > len(on) else None
