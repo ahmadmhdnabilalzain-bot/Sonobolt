@@ -224,3 +224,7 @@ Nothing here was played or heard.
 ## dec6c55: `ways.md` passes; two points left
 
 All six corrections are in and 1B's new figures are right (92 into 100 at 96: +4.3 % and -4 %); knowledge, kinds and ways tests: 84 passed. Left: (1) `expected.always-a-way` now cites DJAI-656, but its first quote ("I'm expecting him to be a senior DJ ...") is not in that row or elsewhere in the ledger; the other two quotes are. (2) Small point: in 10A and 10B the `release` scratch at bar position 32.5 is one beat long as read from `scratch.py`, so beat 4 stays empty, while the text has the word running into the second half of beat 4. Nothing was played or heard.
+
+## f8cbb2f: `ways.md` passes
+
+Text and example scores now agree (word on beat 3, beat 4 free). The sentence under the sketches allows hand-written strokes again; 84 tests pass. One point stays open outside the writer's file: the first quote in `expected.always-a-way` is, by the writer's account, the owner's message to it, and is not yet in the DJAI-656 row, so it cannot be checked in the repository.
