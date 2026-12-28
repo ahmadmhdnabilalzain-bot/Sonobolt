@@ -222,6 +222,8 @@ def test_lines_that_contradict_each_other_are_unsure_and_not_a_fault():
     sung = sheets.Line("every bar", "lines_on_beat", sheets.FAULT, "half a beat beside", "x")
     assert _named(sheets._weighed([sheets.replace(one, state=sheets.OK), sung]))["lines_on_beat"].state == sheets.UNSURE
     assert _named(sheets._weighed([sheets.replace(one, state=sheets.MISSING), sung]))["lines_on_beat"].state == sheets.FAULT
+    two = _named(sheets._weighed([one, at, sung]))                          # the first low hit alone does not outweigh drums and singing together
+    assert two["beat_one"].state == two["lines_on_beat"].state == sheets.FAULT and "two readings" in two["beat_one"].says
     level = sheets.Line("level", "intro_level", sheets.OK, "", "x", -2.5, -8.0)
     assert _named(sheets._weighed([LINE, level]))["intro_bass"].state == sheets.UNSURE
     assert _named(sheets._weighed([LINE, sheets.replace(level, value=0.0)]))["intro_bass"].state == sheets.FAULT

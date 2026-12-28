@@ -386,11 +386,14 @@ def _weighed(lines: list[Line]) -> list[Line]:
     by = {x.name: x for x in lines}
     one, first = by.get("beat_one"), by.get("first_beat")
     level, bass = by.get("intro_level"), by.get("intro_bass")
-    if one and first and one.state == FAULT and first.state == OK:
-        by["beat_one"] = replace(one, state=UNSURE, says=f"{one.says} But the first strong low hit stands on our beat 1: half a beat off, or a strong off-beat")
     lines_on = by.get("lines_on_beat")
-    if lines_on and lines_on.state == FAULT and one and one.state == OK:                 # the drums say the count is right: he may sing beside the beat on purpose
+    beside = lines_on is not None and lines_on.state == FAULT                           # the singing, too, lies half a beat beside our count
+    if beside and one and one.state == OK:                                              # the drums say the count is right: he may sing beside the beat on purpose
         by["lines_on_beat"] = replace(lines_on, state=UNSURE, says=lines_on.says + ". But the drums start on our beat: a singer beside the beat on purpose, or a wrong count")
+    if beside and one and one.state == FAULT:
+        by["beat_one"] = replace(one, says=f"{one.says} The singing lies beside our beats as well: two readings that do not know of each other")
+    elif one and first and one.state == FAULT and first.state == OK:
+        by["beat_one"] = replace(one, state=UNSURE, says=f"{one.says} But the first strong low hit stands on our beat 1: half a beat off, or a strong off-beat")
     if level and bass and bass.state == FAULT and None not in (level.value, bass.value, bass.limit) and abs(bass.value - level.value) <= abs(bass.limit):
         by["intro_bass"] = replace(bass, state=UNSURE, says=f"{bass.says} The whole intro is quieter too ({level.value:+.1f} dB against the fullest "
                                    "8 bars), so its bass is not clearly thin beside the rest of it")
