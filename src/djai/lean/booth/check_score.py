@@ -174,7 +174,8 @@ def plan_of(score: dict, songs: dict, rendered) -> tuple[dict, dict[str, list[di
     frames = list(rendered.frames)
     bpm = [60.0 * check_rate(rendered) * 4 / max(b - a, 1) for a, b in zip(frames, frames[1:])]
     return {"bars": frames, "bpm": bpm, "decks": decks, "joins": joins, "stops": list(score.get("stops", [])),
-            "chops": chops(score), "partial_channels": True}, channels
+            "chops": chops(score), "partial_channels": True,
+            "meant": list(score.get("meant", []))}, channels
 
 
 def windows(play: dict, others: list[dict], total: float) -> list[tuple[int, int]]:

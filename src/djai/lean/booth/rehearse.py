@@ -87,7 +87,7 @@ def _problems(r: dict, meant: list) -> list[dict]:
         out.append(("kicks", max(abs(g["median"]), abs(g["drift"]), abs(g["worst"])) / KICK_MS,
                     f"{g['deck']}'s kicks " + (f"drift {g['drift']:+.0f} ms" if drifting else f"sit {g['median']:+.0f} ms")
                     + f" against {g['against']}'s (worst {g['worst']:+.0f})"))
-    named = {"two_voices": "voices", "key_clash": "key", "flam": "kicks", "two_basses": "basses"}
+    named = check.MEANT_BY
     for f in _failed(r):
         what = named.get(f["name"], f["name"])
         if what not in {w for w, *_ in out}:
@@ -236,7 +236,8 @@ def _findings(score: dict, songs: dict, decks: list[dict], audio: np.ndarray, fr
                        "pattern": check_score.pattern(d["play"], songs[d["play"]["song"]])} for d in decks]}
     heard = {f"{d['play']['id']}.{stem}": x[:len(mix)] for d in decks for stem, x in d["parts"].items()}
     found = [{"name": c.name, "passed": c.passed, "judged": c.judged, "advisory": c.advisory, "why": c.why,
-              "bar": None if c.bar is None else c.bar + shift} for c in check.check_mix(mix, rate, plan, heard)]
+              "bar": None if c.bar is None else c.bar + shift}
+             for c in check.check_mix(mix, rate, plan, heard) if c.name != "song_level"]       # needs the songs' own bars
     return [f for f in found if f["bar"] is None or inside_from <= f["bar"] < inside_to]
 
 
