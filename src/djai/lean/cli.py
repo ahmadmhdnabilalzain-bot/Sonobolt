@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np
 
 from .grid import played_bpm
-from . import SAMPLE_RATE, djedit, ears, groove_deck, levels, mastering, owner_gate, revise_loop, setplan, standard_level, upgrade
+from . import SAMPLE_RATE, djedit, ears, groove_deck, intro_label, levels, mastering, owner_gate, revise_loop, setplan, standard_level, upgrade, written
 from .analyze import align_stems, analyze, grid_of, load_stems  # noqa: F401 (align_stems: public here too)
 from .audio_io import encode_mp3, load, save_wav, true_peak_dbtp, write_json
 from .intro import prepare_track, source_bar_to_prepared
@@ -121,13 +121,14 @@ MIX_KEYS = ("trim_db", "nudge_ms", "ride_db", "bass_min_db", "riser_db", "key_ru
 DECIDE = False   # --decide: groove builds let the ear choose between versions (decide.py)
 REVIEW = False   # --review: groove builds have their intro heard by a second role (reviewer.py)
 OWNER_HEARD = False   # --owner-heard: the owner has heard this build, so its audio may be sent (DJAI-476)
+CAPS: dict = {}   # --song-cap-usd, --run-cap-usd: the money stop of groove builds; without both nothing is sent
 HEAR_REBUILDS = False   # --hear-rebuilds: newly made versions may be sent too (owner_gate, DJAI-476)
 
 
 def _ears() -> dict:
     """The switches of ``groove_build.build_song`` that send audio out."""
     switches = {"decide": DECIDE, "owner_heard": OWNER_HEARD, "hear_rebuilds": HEAR_REBUILDS}
-    return {**{name: True for name, on in switches.items() if on},
+    return {**{name: True for name, on in switches.items() if on}, **CAPS,
             **({"review": True} if REVIEW else {})}
 
 
@@ -581,6 +582,14 @@ def _write_record(track_dir: Path) -> Path:
 
 
 def main(argv=None) -> None:
+    try:
+        _run(argv)
+    except written.Stop as stop:       # a groove build inside a mix asks the DJ something
+        log.error("%s", stop)
+        raise SystemExit(stop.status) from None
+
+
+def _run(argv) -> None:
     ap = argparse.ArgumentParser(prog="djai.lean")
     sub = ap.add_subparsers(dest="cmd", required=True)
     a = sub.add_parser("analyze")
@@ -632,10 +641,11 @@ def main(argv=None) -> None:
     st.add_argument("--style", choices=STYLES, default="djedit",
                     help="transition/edit style (see `mix --style`)")
     ip = sub.add_parser("intros", help="intros v2 (docs/products/INTROS-V2.md); `intros plan` prints where each song "
-                                       "enters, no audio written; `intros build` writes the edit WAV and its QA report")
-    ip.add_argument("action", choices=("plan", "build"))
+                                       "enters, no audio written; `intros build` writes the edit WAV and its QA report; "
+                                       "`intros listen --engine groove` hears a built one without building it again")
+    ip.add_argument("action", choices=("plan", "build", "listen"))
     ip.add_argument("songs", nargs="+", type=Path)
-    ip.add_argument("--stems", type=Path, required=True,
+    ip.add_argument("--stems", type=Path, default=None,
                     help="DIR/<song stem>/ holds drums.* and vocals.* (build also bass.* and other.*)")
     ip.add_argument("--out", type=Path, default=None, help="build: directory for <stem>_edit.wav, _qa.json, _qa.png")
     ip.add_argument("--energy", choices=("clean", "club", "hype"), default="club",
@@ -707,6 +717,10 @@ def main(argv=None) -> None:
                         help="groove builds only: a second role hears each intro and may ask for another version "
                              "(reviewer.py; with `mix --dj` the joins too; sends audio, costs requests; not measured)")
         owner_gate.add_flags(sp)
+        sp.add_argument("--song-cap-usd", type=float, default=0.0,
+                        help="groove builds only: the most one song may cost in listening; without both caps nothing is sent")
+        sp.add_argument("--run-cap-usd", type=float, default=0.0,
+                        help="groove builds only: the most the whole run (the --out folder) may cost in listening")
     for sp in (pr, m, st):
         sp.add_argument("--sections", choices=("auto", "structure", "analysis"), default="auto",
                         help="djedit section data: WORK/<song>/structure.json when present (auto), "
@@ -729,7 +743,8 @@ def main(argv=None) -> None:
             ap.error("--all-techniques needs --dj")
         if args.allow and not args.all_techniques:
             ap.error("--allow needs --dj --all-techniques")
-    global SECTIONS, DECIDE, REVIEW, HEAR_REBUILDS, OWNER_HEARD
+    global SECTIONS, DECIDE, REVIEW, HEAR_REBUILDS, OWNER_HEARD, CAPS
+    CAPS = {name: value for name in ("song_cap_usd", "run_cap_usd") if (value := getattr(args, name, 0.0))}
     OWNER_HEARD, HEAR_REBUILDS = getattr(args, "owner_heard", False), getattr(args, "hear_rebuilds", False)
     if HEAR_REBUILDS and not args.owner_heard:
         ap.error("--hear-rebuilds needs --owner-heard (DJAI-476)")
@@ -741,6 +756,12 @@ def main(argv=None) -> None:
     SECTIONS = getattr(args, "sections", "auto")
     if args.cmd == "intros":
         from . import intro_anchor, intro_render       # deferred: pull the analysis modules
+        if args.action != "listen" and args.stems is None:
+            ap.error("intros plan and build need --stems")
+        if args.action == "listen" and (args.engine != "groove" or args.out is None):
+            ap.error("intros listen needs --engine groove and the --out folder of the build")
+        if args.action == "build" and args.engine == "groove" and (DECIDE or REVIEW):
+            ap.error("intros build asks no model: --decide and --review belong to intros listen")
         if args.action == "build" and (args.out is None or args.full_intro):
             ap.error("intros build needs --out and has no --full-intro (the full-intro file is not rendered yet)")
         if args.engine == "groove":
@@ -748,14 +769,15 @@ def main(argv=None) -> None:
                 ("--energy", args.energy != "club"), ("--analysis", args.analysis is not None),
                 ("--bass", args.bass != "auto"), ("--tease", args.tease != "tease"),
                 ("--family", args.family is not None), ("--margin", args.margin is not None)) if given]
-            if args.action != "build":
-                ap.error("--engine groove is for intros build; intros plan shows the v2 anchor")
+            if args.action == "plan":
+                ap.error("--engine groove is for intros build and listen; intros plan shows the v2 anchor")
             if unused:
                 ap.error(f"--engine groove has no {', '.join(unused)} (v2 options)")
         elif args.mend:
             ap.error("--mend is for --engine groove")
         names: set[str] = set()                        # groove files of this batch
         held = 0                                       # groove songs their build holds
+        stopped = 0                                    # the exit status of songs waiting for the DJ's answers
         for s in args.songs:
             try:
                 if args.action == "plan":
@@ -763,8 +785,11 @@ def main(argv=None) -> None:
                         s, args.stems / s.stem, family=args.family, margin=args.margin, full_intro=args.full_intro)))
                 elif args.engine == "groove":
                     from . import groove_build             # deferred: the groove stages pull scipy and soxr
-                    built = groove_build.build_song(s, args.stems / s.stem, args.out, number=_free_number(s, names),
-                                                    **({"mend": True} if args.mend else {}), **_ears())
+                    if args.action == "listen":
+                        built = groove_build.hear_song(s, args.out, **_ears())
+                    else:                                  # building asks no model: ``intros listen`` does that
+                        built = groove_build.build_song(s, args.stems / s.stem, args.out, number=_free_number(s, names),
+                                                        listen=False, **({"mend": True} if args.mend else {}))
                     held += built.get("deliver") == "hold"
                     print(groove_build.format_build(built))
                 else:
@@ -772,9 +797,18 @@ def main(argv=None) -> None:
                         s, args.stems / s.stem, args.out, level=args.energy, family=args.family, margin=args.margin,
                         bass_layer={"auto": None, "on": True, "off": False}[args.bass], analysis=args.analysis,
                         tease=args.tease)))
+            except written.Stop as e:    # the other songs go on, so that all their questions can be answered at once
+                stopped = max(stopped, e.status)
+                print(f"{intro_label.label(s)}: {e}")
             except Exception as e:       # one song never stops the batch
-                print(f"{s.name}: FAILED {type(e).__name__}: {e}")
-        if args.action == "build" and args.engine == "groove" and held:
+                if args.engine == "groove":                # the number only: no title, artist or file name
+                    why = intro_label.scrub(str(e), (s.name, s.stem, *s.stem.split(" - ")))
+                    print(f"{intro_label.label(s)}: FAILED {type(e).__name__}: {why}")
+                else:
+                    print(f"{s.name}: FAILED {type(e).__name__}: {e}")
+        if stopped:
+            raise SystemExit(stopped)
+        if args.action != "plan" and args.engine == "groove" and held:
             log.error("%d song(s) held: see HELD above and the _qa.json", held)
             raise SystemExit(NEEDS_ATTENTION)
         return
@@ -882,8 +916,8 @@ def remove_scratch(args, before: dict[Path, int]) -> None:
         log.warning("scratch kept: the critic did not finish (%s)", ", ".join(sorted(rep["errors"])))
         return
     gc.collect()                      # Windows cannot delete a file that is still memory-mapped
-    for f, written in _scratch_files(out).items():
-        if before.get(f) != written:
+    for f, stamp in _scratch_files(out).items():
+        if before.get(f) != stamp:
             try:
                 f.unlink()
             except OSError as exc:

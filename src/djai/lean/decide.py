@@ -257,6 +257,30 @@ def plan_question(case: str, found) -> str:
     return PLAN_QUESTION.format(case=case, knowledge=knowledge.brief(found), points=MAX_POINTS)
 
 
+def check_words(question: str, answer: dict) -> dict:
+    """``answer`` when it has the form ``question`` ends by asking for, else ``ValueError``. Nothing is guessed: what an
+    answer names beyond the engine's actions and the pool's ids is dropped later, as before."""
+    def texts(value) -> bool:
+        return isinstance(value, list) and all(isinstance(i, str) for i in value)
+
+    if 'JSON only: {"ids"' in question:
+        ok, form = texts(answer.get("ids")), '"ids": a list of texts'
+    elif 'JSON only: {"needs"' in question:
+        ok = isinstance(answer.get("needs"), str) and all(texts(answer.get(k)) for k in ("listen_for", "risks", "entries"))
+        form = '"needs": a text; "listen_for", "risks", "entries": lists of texts'
+    elif 'JSON only: {"ranking"' in question:
+        items = answer.get("ranking")
+        ok = isinstance(items, list) and all(isinstance(i, dict) and isinstance(i.get("action"), str)
+                                             and isinstance(i.get("reason"), str) and texts(i.get("entries"))
+                                             for i in items)
+        form = '"ranking": a list of {"action": text, "reason": text, "entries": list of texts}'
+    else:
+        ok, form = False, "a question of a known kind"
+    if not ok:
+        raise ValueError(f"not the form asked for ({form})")
+    return answer
+
+
 def read_plan(answer, known) -> dict:
     """The model's plan, checked and cut to size; an entry id it was not given is dropped."""
     answer = answer if isinstance(answer, dict) else {}

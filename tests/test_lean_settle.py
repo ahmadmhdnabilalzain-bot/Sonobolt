@@ -11,6 +11,7 @@ import pytest
 pytest.importorskip("librosa")
 pytest.importorskip("soundfile")
 
+import intro_fakes  # noqa: E402
 from test_lean_groove_build import _run, song, stubs  # noqa: E402,F401
 from test_lean_owner_gate import real_ear  # noqa: E402,F401
 from test_lean_reviewer import BARS, RATE, _fault, _heard, _tone  # noqa: E402
@@ -139,17 +140,19 @@ def test_a_settled_hold_reaches_the_delivery_and_a_report_does_not():
     assert reviewer.delivery({"review": {"end": "hold", "why": "w"}}, "ok", None)[0] == "ok_with_note"
 
 
-def test_the_budget_counts_requests_tokens_and_money_and_stops(monkeypatch):
-    monkeypatch.setattr(ear_audit, "ask_gemini", lambda *a, **k: ({}, {"attempts": 1, "prompt_tokens": 1000, "total_tokens": 3000}))
+def test_the_budget_counts_requests_tokens_and_money_and_stops():
+    def send(tries):
+        return {}, {"attempts": 1, "prompt_tokens": 1000, "total_tokens": 3000, "cost_usd": 0.01}
+
     budget = song_budget.SongBudget(limit=3)
     for _ in range(2):
-        budget.ask("dj", ear_audit.MODEL, None, "q", dict, reserve=1)
+        budget.ask("dj", "m", send, reserve=1)
     with pytest.raises(ear_audit.EarUnavailable, match="budget"):
-        budget.ask("dj", ear_audit.MODEL, None, "q", dict, reserve=1)
-    budget.ask("reviewer", ear_audit.MODEL, None, "q", dict)
+        budget.ask("dj", "m", send, reserve=1)
+    budget.ask("reviewer", "m", send)
     account = budget.account()
     assert (account["requests"], account["by_role"], account["tokens"]) == (3, {"dj": 2, "reviewer": 1}, 9000)
-    assert account["cost_usd"] == pytest.approx(3 * (1000 * 3.0 + 2000 * 15.0) / 1e6) and account["refused"] == ["dj"]
+    assert account["cost_usd"] == pytest.approx(0.03) and account["refused"] == ["dj"]
 
 
 def test_a_spent_budget_holds_the_song():
@@ -158,38 +161,18 @@ def test_a_spent_budget_holds_the_song():
 
 
 # --------------------------------------------------------------------------- the whole build, with a fake client
-class _Client:
-    def __init__(self):
-        self.bodies = []
-
-    def __call__(self, url, json=None, **kw):
-        self.bodies.append(json)
-        text = json["messages"][0]["content"][0]["text"]
-        if "Two recordings follow" in text:
-            answer = {"recording_1": "a", "recording_2": "b", "better": "same"}
-        else:
-            answer = {"ids": [], "bars": ["1: drums"], "faults": [], "better": 0, "paid": {"1": "yes", "2": "yes"},
-                      "play_it": False, "problems": [{"bar": 1, "what": "dull", "severity": 5}], "findings": [], "heard": "x"}
-        body = {"choices": [{"message": {"content": __import__("json").dumps(answer)}}],
-                "usage": {"prompt_tokens": 100, "total_tokens": 500}}
-        return type("Reply", (), {"status_code": 200, "json": lambda self: body, "headers": {}})()
-
-
 @pytest.fixture
 def client(monkeypatch):
-    fake = _Client()
-    monkeypatch.setenv(ear_audit.SWITCH_ENV, "1")
-    monkeypatch.setenv(ear_audit.KEY_ENV, "not-a-key")
-    monkeypatch.setattr(ear_audit.requests, "post", fake)
-    return fake
+    return intro_fakes.install(monkeypatch)
 
 
 def test_dj_and_reviewer_share_twelve_requests_and_the_verify_step_adds_none(client, real_ear, song, tmp_path):
-    rep = _run(song, tmp_path, decide=True, review=True, owner_heard=True, hear_rebuilds=True)
+    rep = _run(song, tmp_path, decide=True, review=True, owner_heard=True, hear_rebuilds=True, **intro_fakes.CAPS)
     account = rep["listening_budget"]
-    assert 0 < account["requests"] == len(client.bodies) <= song_budget.LIMIT
+    assert 0 < len(client.calls) <= account["requests"] <= song_budget.LIMIT     # the same question is not sent twice
     assert account["by_role"]["dj"] <= song_budget.LIMIT - song_budget.REVIEWER_RESERVE
-    assert account["tokens"] == 500 * len(client.bodies) and account["cost_usd"] > 0
+    assert account["tokens"] == 500 * account["requests"]
+    assert account["cost_usd"] == pytest.approx(len(client.calls) * intro_fakes.USD)
     assert rep["listening_total"]["verify_calls"] == 0 and rep["decided_by"] == "agent"
     assert "nobody has heard" not in (rep["reason"] or "") or not rep["review"]["heard"]
     line = groove_build.format_build(rep)
@@ -198,8 +181,8 @@ def test_dj_and_reviewer_share_twelve_requests_and_the_verify_step_adds_none(cli
 
 
 def test_a_customer_or_report_build_is_not_settled(client, real_ear, song, tmp_path):
-    rep = _run(song, tmp_path, decide=True, review=True, owner_heard=False, hear_rebuilds=False)
-    assert client.bodies == [] or all(len(b["messages"][0]["content"]) == 1 for b in client.bodies)
+    rep = _run(song, tmp_path, decide=True, review=True, owner_heard=False, hear_rebuilds=False, **intro_fakes.CAPS)
+    assert client.calls == []
     assert "decided_by" not in rep and not rep["review"].get("blocks")
 
 

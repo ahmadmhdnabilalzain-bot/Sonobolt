@@ -21,7 +21,6 @@ import requests
 import soundfile as sf
 import soxr
 
-from .. import ear_audit
 from . import Heard, ListenerFailed, ListenerOff, allowed
 
 MODEL = "qwen3.8-omni-flash"
@@ -50,7 +49,7 @@ class Qwen:
     name = "qwen"
 
     def worst_cost_usd(self, seconds: float, prompt: str) -> float:
-        tokens_in = seconds * TOKENS_PER_SECOND + len(prompt) / 3
+        tokens_in = seconds * TOKENS_PER_SECOND + len(prompt.encode())    # a text token holds at least one byte
         return (tokens_in * PRICE_IN + MAX_OUTPUT_TOKENS * PRICE_OUT) / 1e6
 
     def hear(self, mono, rate: int, prompt: str) -> Heard:
@@ -66,20 +65,17 @@ class Qwen:
         body = {"model": MODEL, "messages": [{"role": "user", "content": [audio, {"type": "text", "text": prompt}]}],
                 "modalities": ["text"], "max_tokens": MAX_OUTPUT_TOKENS, "stream": True,
                 "stream_options": {"include_usage": True}}
-        reason = "no answer"
-        for attempt in range(1, ear_audit.MAX_CALLS + 1):
-            try:
-                text, model, usage = self._once(url, key, body)
-            except requests.RequestException as exc:
-                reason = f"connection failed ({type(exc).__name__})"
-                continue
-            except (ValueError, KeyError, IndexError, TypeError, AttributeError):
-                reason = "the answer could not be read"
-                continue
+        try:
+            text, model, usage = self._once(url, key, body)
+        except requests.RequestException as exc:                # never the request or the key in the message
+            raise ListenerFailed(f"connection failed ({type(exc).__name__})", 1) from None
+        except (ValueError, KeyError, IndexError, TypeError, AttributeError):
+            raise ListenerFailed("the answer could not be read", 1) from None
+        try:
             tokens_in, tokens_out = int(usage["prompt_tokens"]), int(usage["completion_tokens"])
-            return Heard(text, model, attempt, tokens_in, tokens_out,
-                         (tokens_in * PRICE_IN + tokens_out * PRICE_OUT) / 1e6)
-        raise ListenerFailed(reason, ear_audit.MAX_CALLS)   # never the request or the key in the message
+        except (KeyError, TypeError, ValueError):
+            return Heard(text, model, 1, 0, 0, None)
+        return Heard(text, model, 1, tokens_in, tokens_out, (tokens_in * PRICE_IN + tokens_out * PRICE_OUT) / 1e6)
 
     @staticmethod
     def _once(url: str, key: str, body: dict) -> tuple[str, str, dict]:
@@ -103,6 +99,6 @@ class Qwen:
                     usage = event.get("usage") or usage
                     for choice in event.get("choices") or []:
                         text.append(choice.get("delta", {}).get("content") or "")
-        if not done or not usage or model != MODEL or not "".join(text).strip():
-            raise ValueError("cut off, without usage, or from another model")
+        if not done or model != MODEL or not "".join(text).strip():
+            raise ValueError("cut off, empty, or from another model")
         return "".join(text), model, usage

@@ -399,16 +399,16 @@ def test_the_build_calls_the_reviewer_only_when_asked(monkeypatch, tmp_path, on)
     seen = {}
     monkeypatch.setattr(groove_build, "_build", lambda *a: seen.update(args=a))
     rep = groove_build.build_song(tmp_path / "s.wav", tmp_path, tmp_path, **({"review": True} if on else {}))
-    assert seen["args"][-1] is on and ("deliver" in rep) is on
+    assert seen["args"][-3] is on and ("deliver" in rep) is on
 
 
 def test_the_review_flag_is_off_by_default_and_for_groove_builds_only(monkeypatch, tmp_path, capsys):
     built = []
     monkeypatch.setattr(cli, "REVIEW", False)            # ``main`` sets the module's switches: put them back afterwards
     monkeypatch.setattr(cli, "DECIDE", False)
-    monkeypatch.setattr(groove_build, "build_song", lambda *a, **kw: built.append(kw) or {})
+    monkeypatch.setattr(groove_build, "hear_song", lambda *a, **kw: built.append(kw) or {})
     monkeypatch.setattr(groove_build, "format_build", lambda rep: "")
-    args = ["intros", "build", "a.mp3", "--engine", "groove", "--stems", str(tmp_path), "--out", str(tmp_path)]
+    args = ["intros", "listen", "a.mp3", "--engine", "groove", "--out", str(tmp_path)]
     monkeypatch.setattr(cli, "OWNER_HEARD", False)
     monkeypatch.setattr(cli, "HEAR_REBUILDS", False)
     cli.main(args)
@@ -651,9 +651,9 @@ def test_the_hear_rebuilds_flag_reaches_the_build_only_when_given(monkeypatch, t
     built = []
     for name in ("REVIEW", "DECIDE", "HEAR_REBUILDS", "OWNER_HEARD"):
         monkeypatch.setattr(cli, name, False)
-    monkeypatch.setattr(groove_build, "build_song", lambda *a, **kw: built.append(kw) or {})
+    monkeypatch.setattr(groove_build, "hear_song", lambda *a, **kw: built.append(kw) or {})
     monkeypatch.setattr(groove_build, "format_build", lambda rep: "")
-    args = ["intros", "build", "a.mp3", "--engine", "groove", "--stems", str(tmp_path), "--out", str(tmp_path), "--review"]
+    args = ["intros", "listen", "a.mp3", "--engine", "groove", "--out", str(tmp_path), "--review"]
     cli.main([*args, "--owner-heard", *flags])
     assert built[0].get("hear_rebuilds") is expected
     with pytest.raises(SystemExit):
