@@ -1,5 +1,7 @@
 # Lyrics and sections: what has been measured (DJAI-569)
 
+**Every figure below that is not marked otherwise: voice by HDemucs, removed since (DJAI-628).**
+
 "Measured on the development set" only: nothing here has been heard by the owner, and the held half is untouched.
 
 ## Held half, 28 Dec 2026, run once

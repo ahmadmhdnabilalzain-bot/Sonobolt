@@ -9,6 +9,3 @@ the publishers' pages on 27 and 28 Dec 2026; the terms of the training data were
 - `skylord/wav2vec2-large-xlsr-hindi`: model card says `apache-2.0`.
 - `mpoyraz/wav2vec2-xls-r-300m-cv7-turkish` by mpoyraz: model card says `cc-by-4.0`. Credit: "Turkish speech model
   wav2vec2-xls-r-300m-cv7-turkish by mpoyraz, CC BY 4.0, used unchanged."
-
-The voice separator of the test command `structure.answer` is not one of these: see `../hdemucs-musdb/NOTICE.md`
-(scientific use only).

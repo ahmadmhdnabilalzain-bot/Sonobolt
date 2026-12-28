@@ -1,7 +1,7 @@
 """One recording and one published text in, sections and timed words out: the command an examiner runs (DJAI-569).
 
-    python -m djai.lean.structure.answer --measurement --audio F.wav --reference REF.json --out A.json
-    python -m djai.lean.structure.answer --measurement --fetch                # every pinned weight, before going offline
+    python -m djai.lean.structure.answer --audio F.wav --reference REF.json --out A.json [--voice V.wav]
+    python -m djai.lean.structure.answer --fetch                # every pinned weight, before going offline
 
 ``REF.json``: a ``lyrics_ref`` record (``syncedLyrics`` or ``plainLyrics``). ``A.json``::
 
@@ -9,29 +9,24 @@
      "sections": [{"label": "intro|verse|chorus|break|outro|other", "start_s", "end_s", "sure": bool}],
      "words": [{"start_s", "text", "sure": bool}]}
 
-Runs on the CPU with nothing sent anywhere. It separates the voice itself, with weights that are for testing only
-(``voice``): this command measures, it is not a way to prepare a customer's song. It therefore refuses to run unless
-told it is a measurement, by ``--measurement`` or ``DJAI_MEASUREMENT=1``. ``A.json`` holds lyric text.
+Runs on the CPU with nothing sent anywhere. The voice is our splitter's vocal head (Mega53, DJAI-628), or ``--voice``,
+a voice part already separated from the same recording. ``A.json`` holds lyric text.
 """
 from __future__ import annotations
 
 import argparse
 import json
-import os
 import re
 from pathlib import Path
 
 import numpy as np
 
+from .. import SAMPLE_RATE
 from .acoustic import LANGUAGE_MODELS, RATE, fetch_all, fetch_language
 from .folder import VERSION, analyse, bar_levels, models, text_of
 from .parts import Grid
-from .voice import SEPARATION_RATE, fetch_model, separate_voice
 
 SPEECH_MODEL = "large-v3-turbo"
-REFUSAL = ("refused: this command separates the voice with HDemucs weights whose author allows scientific use only "
-           "(third_party/hdemucs-musdb/NOTICE.md). Nothing that ships may use them; for a customer's song use "
-           "djai.lean.structure.folder. To measure, say so: --measurement or DJAI_MEASUREMENT=1.")
 _LABELS = {"intro": "intro", "verse": "verse", "chorus": "chorus", "postchorus": "chorus", "instrumental": "break",
            "outro": "outro"}                  # prechorus, bridge and the rest: "other"
 _SCRIPTS = {"ar": re.compile(r"[\u0600-\u06ff]"), "hi": re.compile(r"[\u0900-\u097f]")}
@@ -91,23 +86,27 @@ def _speech():
     return language, words
 
 
-def require_measurement(told: bool = False) -> None:
-    if not (told or os.environ.get("DJAI_MEASUREMENT") == "1"):
-        raise PermissionError(REFUSAL)
+def split_voice(mix: np.ndarray) -> np.ndarray:
+    """``mix``: ``(frames, 2)`` at ``SAMPLE_RATE``. The vocal head of our splitter, about five times real time on four
+    CPU cores."""
+    from ..splitter_service import model      # deferred: loads torch
+
+    return model.Separator(names=("vocal",)).heads(mix)["vocal"]
 
 
-def answer(audio_path: Path, reference: dict, *, weights: Path | None = None, measurement: bool = False) -> dict:
-    require_measurement(measurement)
+def answer(audio_path: Path, reference: dict, *, weights: Path | None = None, voice_path: Path | None = None) -> dict:
     import librosa      # deferred: slow to import
 
+    from ..audio_io import load
     from ..grid import estimate_beats
 
-    mix = np.atleast_2d(librosa.load(str(audio_path), sr=SEPARATION_RATE, mono=False)[0])
-    mono = mix.mean(axis=0)
-    vocals = separate_voice(mix, weights)
-    voice = librosa.resample(vocals, orig_sr=SEPARATION_RATE, target_sr=RATE).astype(np.float32)
-    grid = grid_of(estimate_beats(str(audio_path))[1], len(mono) / SEPARATION_RATE)
-    levels = [bar_levels(mono - vocals, 1.0, SEPARATION_RATE, grid)]
+    mix = load(audio_path, SAMPLE_RATE)
+    mono = mix.mean(axis=1)
+    vocals = (load(voice_path, SAMPLE_RATE) if voice_path else split_voice(mix)).mean(axis=1)
+    vocals = np.pad(vocals, (0, max(0, len(mono) - len(vocals))))[:len(mono)]
+    voice = librosa.resample(vocals, orig_sr=SAMPLE_RATE, target_sr=RATE).astype(np.float32)
+    grid = grid_of(estimate_beats(str(audio_path))[1], len(mono) / SAMPLE_RATE)
+    levels = [bar_levels(mono - vocals, 1.0, SAMPLE_RATE, grid)]
     text = text_of(reference, "given")
     known = language_of_text("\n".join(text.lines)) if text else None
     heard_language, transcribe = _speech()
@@ -119,9 +118,10 @@ def fetch_weights(weights: Path | None = None) -> None:
     from beat_this.inference import File2Beats
 
     from ..lyrics import load_model
+    from ..splitter_service import model
 
     fetch_all(weights)
-    fetch_model(weights)
+    model.Separator(names=("vocal",))        # loading it downloads the splitter's pinned weights
     for language in LANGUAGE_MODELS:
         fetch_language(language, weights)
     load_model(SPEECH_MODEL)
@@ -135,18 +135,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", type=Path)
     ap.add_argument("--weights", type=Path, help="where the pinned weights are kept")
     ap.add_argument("--fetch", action="store_true", help="download every weight and stop")
-    ap.add_argument("--measurement", action="store_true", help="this run measures; no customer's song")
+    ap.add_argument("--voice", type=Path, help="the recording's voice part, instead of separating it here")
     a = ap.parse_args(argv)
-    try:
-        require_measurement(a.measurement)
-    except PermissionError as exc:
-        ap.error(str(exc))
     if a.fetch:
         fetch_weights(a.weights)
         return 0
     if not (a.audio and a.reference and a.out):
         ap.error("--audio, --reference and --out are needed")
-    result = answer(a.audio, json.loads(a.reference.read_text(encoding="utf-8")), weights=a.weights, measurement=True)
+    result = answer(a.audio, json.loads(a.reference.read_text(encoding="utf-8")), weights=a.weights, voice_path=a.voice)
     a.out.write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
     print(f"match {result['match']}, {len(result['sections'])} sections, {len(result['words'])} words, "
           f"structure {VERSION}")
