@@ -23,7 +23,7 @@ from ..daw.render import RenderResult, render as daw_render
 from ..daw.timeline import TempoMap
 from .. import scratch as S
 from ..scratch import read_groove
-from . import crossfader, fx_registry, score as sc, tuning
+from . import censor, chains, crossfader, fx_registry, score as sc, soundshot, tuning
 from .colour import Colour
 from .song import BEATS, CONTROLS, COVERS, DeckSong
 
@@ -146,11 +146,12 @@ def _lock(control: str, pitch: float, stretcher: str) -> stretch.KeyLock:
 def _cut(song: DeckSong, part: str, play: dict, at: float, n: float, begin: float, tempo: TempoMap,
          cache: Path | None) -> tuple[int, int, callable]:
     """(mix frame, frames, maker) of one pass, starting ``EDGE_S`` early."""
-    time, rate = float(play.get("time", 1)), tempo.rate
+    rate = tempo.rate
     # cut where the tempo may change: at every mix beat, merged when the speed is the same
     marks = [at + k / BEATS for k in range(int(np.ceil(n * BEATS - 1e-6)))] + [at + n]
     out = np.array([sc.frame(tempo, b) for b in marks])
-    src = np.array([song.at(begin + (b - at) / time) for b in marks])
+    off = at - float(play["at"])
+    src = np.array([song.at(begin + float(sc.used(play, off + b - at) - sc.used(play, off))) for b in marks])
     speed = np.diff(src) / np.diff(out)
     keep = [0] + [k for k in range(1, len(speed)) if abs(speed[k] - speed[k - 1]) > 2e-4] + [len(speed)]
     out, src = out[keep], src[keep]
@@ -166,7 +167,8 @@ def _cut(song: DeckSong, part: str, play: dict, at: float, n: float, begin: floa
     key = float(play.get("key") or 0)
     control = COVERS.get(part, part)                       # a measuring stem goes as the control it is heard under goes
     lock = None if part == "mix" else _lock(control, 2 ** (key / 12), play.get("stretcher", "standard"))
-    name = hashlib.sha1(repr((song.no, part, a.tolist(), lens.tolist(), key, rev, stretch.VARISPEED_MAX, lock, 7)).encode()).hexdigest()
+    name = hashlib.sha1((repr((song.no, part, a.tolist(), lens.tolist(), key, rev, stretch.VARISPEED_MAX, lock, 7))
+                         + (repr(song.muted) if song.muted else "")).encode()).hexdigest()
 
     def make() -> np.ndarray:
         path = cache / f"{name}.npy" if cache else None
@@ -286,7 +288,7 @@ def _ridden(passes: list, points: list, tempo: TempoMap, edge: int) -> tuple[int
     """``(mix frame, frames, maker)`` of the play with the hand on the pitch: what it would play, read a little later or
     earlier as ``points`` ``[[mix bar, ms later]]`` say."""
     start, end = min(t0 for t0, _, _ in passes), max(t0 + frames for t0, frames, _ in passes)
-    pad = int((sc.RIDE_MAX_MS / 1000 + 0.02) * tempo.rate)
+    pad = int((max(sc.RIDE_MAX_MS, *(abs(float(ms)) for _, ms in points)) / 1000 + 0.02) * tempo.rate)
     marks = [sc.frame(tempo, bar) for bar, _ in points]
     late = [float(ms) / 1000 * tempo.rate for _, ms in points]
 
@@ -378,8 +380,9 @@ def _play(arr: Arrangement, play: dict, song: DeckSong, tempo: TempoMap, zero: i
             begin = sc.frame(tempo, play["at"])
             clips = [_from(clip, up - edge.frames) for clip in clips]
             clips.insert(0, _spun_up(passes, begin, up, edge.frames))
-        if "ride" in play and any(frames > 0 for _, frames, _ in clips):
-            clips = [_ridden([c for c in clips if c[1] > 0], play["ride"], tempo, edge.frames)]
+        along = sc.bend_points(play, tempo) if "bend" in play else play.get("ride")
+        if along and any(frames > 0 for _, frames, _ in clips):
+            clips = [_ridden([c for c in clips if c[1] > 0], along, tempo, edge.frames)]
         nudge = int(round(float(play.get("nudge_ms", 0)) / 1000 * tempo.rate))
         heard = [(t0, frames) for t0, frames, _ in clips if frames > 0]
         span = (min(t0 for t0, _ in heard), max(t0 + frames for t0, frames in heard)) if heard else (0, 0)
@@ -421,6 +424,21 @@ def _attack(x: np.ndarray, rate: int) -> int:
     if not 0.004 * rate < first <= CUE_REACH_S * rate:
         return 0
     return first            # onto it: the hand starts slowly, so any lead left in the record would be heard as late
+
+
+def _tone(arr: Arrangement, k: int, t: dict, reference: float, tempo: TempoMap, zero: int) -> None:
+    """A held note: a soft tone with two quiet overtones that rises and falls over ``fade_beats``, at the mix's tuning."""
+    at, beats = float(t["at"]), float(t["beats"])
+    f0, f1 = sc.frame(tempo, at), sc.frame(tempo, at + beats / BEATS)
+    n = f1 - f0
+    hz = 440.0 * 2 ** ((soundshot.midi(t["note"]) - 69) / 12 + (reference + float(t.get("cents", 0))) / 1200)
+    s = np.arange(n) / tempo.rate
+    x = sum(g * np.sin(2 * np.pi * hz * h * s) for h, g in ((1, 1.0), (2, 0.25), (3, 0.125)))
+    fade = max(int(round(n * float(t.get("fade_beats", 1)) / beats)), 1)
+    edge = np.clip(np.minimum(np.arange(n), np.arange(n)[::-1]) / fade, 0, 1)
+    x = x * (0.5 - 0.5 * np.cos(np.pi * edge))
+    gain = 10 ** ((FX_REF_DB + float(t.get("level", 0))) / 20) / np.sqrt(sum(g * g for g in (1.0, 0.25, 0.125)) / 2)
+    arr.track(f"tone {k + 1}").add(AudioClip(np.repeat((x * gain)[:, None], 2, axis=1).astype(np.float32), f0 - zero))
 
 
 def _scratch(arr: Arrangement, k: int, s: dict, song: DeckSong, tempo: TempoMap, zero: int) -> dict:
@@ -559,12 +577,15 @@ def render(score: dict, songs: dict[str, DeckSong], first: float = 1, last: floa
     """Mix bars ``first`` up to ``last`` (not included; None: the end). ``only``: ids of the plays to sound, for measuring. ``measure``:
     a measuring stem ("drums", "bass", "vocals", "other") played by those plays instead of the three files."""
     rate = next(iter(songs.values())).rate
+    songs = censor.guard(songs)                    # no way of playing a song sounds a censored word
+    score = chains.expand(score, next((s.folder.parent for s in songs.values() if s.folder), None))
     score = crossfader.expand(score)
     refused, _ = sc.check(score, songs, rate)
     if refused:
         raise ValueError("; ".join(refused))
     if cache:
         cache.mkdir(parents=True, exist_ok=True)
+    score = sc.own_tempo(score)
     score = tuning.apply(score, songs)             # before anything is read off it: every song at the mix's one tuning
     tempo = sc.tempo_map(score, rate)
     last = float(score["bars"]) + 1 if last is None else float(last)
@@ -584,6 +605,9 @@ def render(score: dict, songs: dict[str, DeckSong], first: float = 1, last: floa
         for k, e in enumerate(score.get("effects", [])):
             if first <= e["at"] + e["beats"] / BEATS and e["at"] - e["beats"] / BEATS < last:
                 _effect(arr, k, e, tempo, zero)
+        for k, t in enumerate(score.get("tones", [])):
+            if t["at"] < last and t["at"] + t["beats"] / BEATS > first:
+                _tone(arr, k, t, tuning.reference(score, songs), tempo, zero)
         for k, s in enumerate(score.get("shots", [])):
             _shot(arr, k, s, songs[s["song"]], tempo, zero, end - zero)
         for k, s in enumerate(score.get("scratches", [])):

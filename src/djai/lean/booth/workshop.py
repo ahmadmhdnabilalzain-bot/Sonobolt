@@ -1,5 +1,5 @@
 """What the DJ may have made for him before he writes his mix: drums from the drum machine, our own made sounds as a
-sample bank, and a copy of a song with its grid put right. Each becomes a song folder of its own in the songs folder, so a
+sample bank, a copy of a song with its grid put right, and a close look at the waveform of a few bars. Each becomes a song folder of its own in the songs folder, so a
 score takes it like any song. A song that is already there is never written over: the grid is moved on a copy.
 
 Limits: the drums and sounds are plain synthesis that nobody has listened to; a moved grid is his guess until it is checked.
@@ -11,12 +11,16 @@ import re
 import shutil
 from pathlib import Path
 
-from . import bank, deck, drummachine
+from . import setbuild, likeness, lyricsearch, chains, bank, deck, drummachine, zoom
 
 AT_ONCE = 4
+LOOK_BARS = 32          # one close look: more is a page nobody reads
 NAME = re.compile(r"[A-Za-z0-9_-]{1,24}")
 FIELDS = {"drums": {"drums", "bpm", "style", "bars", "swing"}, "sounds": {"sounds", "bpm", "part"},
-          "grid": {"grid", "as", "shift_beats", "shift_ms", "tempo"}}
+          "grid": {"grid", "as", "shift_beats", "shift_ms", "tempo", "bpm", "anchors"},
+          "look": {"look", "from", "to"}, "chain": {"chain", "fx"},
+          "find": {"find"}, "like": {"like"}, "mood": {"mood"},
+          "plan": {"plan", "tempo_step", "key_steps", "energy", "label", "count", "first"}}
 
 
 def manual() -> str:
@@ -31,7 +35,17 @@ def manual() -> str:
   in it: {", ".join(n for n, _ in bank.made_sounds())}. Cue bar 1 is the first, bar 2 the next, and so on. "part" is
   {", ".join(bank.BANK_PARTS)}: what you then take it as. Drums of the drum machine are its "beat".
 - a song whose grid sits wrong, put right on a copy: {{"grid": "12", "as": "NAME", "shift_beats": 1, "shift_ms": -20,
-  "tempo": "half" or "double"}}  # give only what is needed; + moves bar 1 later
+  "tempo": "half" or "double", or "bpm": 100.5}}  # give only what is needed; + moves bar 1 later
+  A grid right in one place and wrong in another is pinned at several: {{"grid": "12", "as": "NAME",
+  "anchors": [[9, 9.0], [41, 41.25]]}} = what the grid now calls bar 41.25 is the start of bar 41. The audio is stretched
+  between the pins; give anchors alone.
+- the waveform of a few bars, to look at (nothing is made): {{"look": "12", "from": 17, "to": 24}}  # every part in
+  sixteenths, at most {LOOK_BARS} bars
+-- an order for the set under your rules, every broken rule said: {{"plan": "set", "tempo_step": 6, "key_steps": 1,
+  "energy": "rise" (or "peak", "flat", "any"), "label": "wedding", "count": 8, "first": "12"}}  # give what you care about
+-- where a word or a phrase is sung: {{"find": "word"}}. Songs that sound like one: {{"like": "12"}}. Songs of a mood:
+  {{"mood": "sad"}}  # each says how it was judged
+-- a chain of effects kept by name, for any score: {{"chain": "NAME", "fx": [{{"kind": "delay.dub"}}, {{"kind": "reverb.hall"}}]}}
 A NAME is new, up to 24 letters, digits, - or _. None of this has been judged by ear."""
 
 
@@ -41,6 +55,26 @@ def _one(wish: dict, songs: Path) -> str:
         raise ValueError(f"ask for one of {', '.join(FIELDS)}")
     if extra := set(wish) - FIELDS[kind]:
         raise ValueError(f"unknown {sorted(extra)}; {kind} takes {', '.join(sorted(FIELDS[kind]))}")
+    if kind == "chain":
+        chains.save(songs, str(wish["chain"]), wish["fx"])
+        return f'saved the chain {wish["chain"]}: write {{"chain": "{wish["chain"]}", "at": .., "beats": ..}} in any fx list'
+    if kind == "plan":
+        rules = {k: wish[k] for k in ("tempo_step", "key_steps", "energy", "label", "count", "first") if wish.get(k) is not None}
+        return setbuild.plan_songs(songs, **rules)["text"]
+    if kind == "find":
+        return lyricsearch.text(songs, str(wish["find"]))
+    if kind == "like":
+        return likeness.like(songs, str(wish["like"]))
+    if kind == "mood":
+        return likeness.mood(songs, str(wish["mood"]))
+    if kind == "look":
+        source = str(wish["look"])
+        if not NAME.fullmatch(source) or not (songs / source / "song.json").is_file():
+            raise ValueError(f"no song {source}")
+        first, last = int(wish["from"]), int(wish.get("to", wish["from"]))
+        if not 0 <= last - first < LOOK_BARS:
+            raise ValueError(f"from and to are bars of the song, at most {LOOK_BARS} of them")
+        return zoom.text(songs / source, first, last)
     name = str(wish.get("as" if kind == "grid" else kind, ""))
     if not NAME.fullmatch(name):
         raise ValueError("a NAME is up to 24 letters, digits, - or _")
@@ -65,8 +99,11 @@ def _one(wish: dict, songs: Path) -> str:
     shutil.copytree(songs / source, songs / name)
     try:
         record = json.loads((songs / name / "song.json").read_text(encoding="utf-8"))
+        record.pop("locked", None)                        # the lock keeps the original; this is his copy
         (songs / name / "song.json").write_text(json.dumps({**record, "no": name}), encoding="utf-8")
-        record = deck.fix(songs / name, int(wish.get("shift_beats", 0)), wish.get("tempo"), float(wish.get("shift_ms", 0)))
+        typed = None if wish.get("bpm") is None else float(wish["bpm"])
+        record = deck.fix(songs / name, int(wish.get("shift_beats", 0)), wish.get("tempo"), float(wish.get("shift_ms", 0)),
+                          bpm=typed, anchors=wish.get("anchors"))
     except Exception:
         shutil.rmtree(songs / name)
         raise

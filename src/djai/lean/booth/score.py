@@ -10,6 +10,8 @@
         "loop": 4,                                # optional: repeat the first 4 mix bars of it (0.25 = one beat)
         "key": -1,                                # optional: semitones, -3 to 3, fractions too: 0.5 is a quarter tone
         "time": 1,                                # optional: mix bars per song bar: 1, 2 (song in half time) or 0.5
+        "bpm": 96,                                # optional: this deck at its own tempo (sync off), see below
+        "bend": [{"at": 9, "beats": 1, "percent": 4}],   # optional: a push or a drag on the platter, pitch and all
         "reverse": false,
         "echo_beats": 0.75,                       # optional: spacing of its echo, 0.0625 to 4 beats
         "echo_feedback": 0.55,                    # optional: 0 (one repeat) to 0.9 (long tail)
@@ -43,6 +45,7 @@
      "master": {"compressor": {"threshold_db": -16, "ratio": 2, "attack_ms": 30, "release_ms": 200, "makeup_db": 2},
                 "moves": {"hp": [[15, 20], [17, 800, "slow"]]}},    # optional: the whole mix
      "meant": [{"what": "voices", "from": 17, "to": 19, "why": "call and answer"}],    # optional: clashes he wants
+     "tones": [{"note": "A2", "at": 29, "beats": 26, "level": -12, "fade_beats": 2}],   # optional: held notes, any length
      "tune_to": "02",                             # optional: the song every other is tuned to; A = 440 Hz when left out
      "crossfader": [{"a": "a1", "b": "a2", "points": [[5, 0], [5.125, 1]], "curve": "cut"}],   # optional, see below
      "stops": [[16.75, 17]]}                    # optional: where he means the music to stop or fall, at most 2 bars each
@@ -160,6 +163,28 @@ together or within 2 bars, fail the check "tuning"; where a tuning cannot be rea
 both in full; "blend": the side moves in a straight line, at equal power. The two plays take no ``level`` moves of their own,
 and a play is on one line only.
 
+Each scratch is also checked on its own, hand-written or a named "pattern" (a hand-written one is told which known strokes it
+is made of; that fails nothing): its first sound and its cut are on
+the grid, "cue_bar" sits on the sound's start, the song it is from is in tune with the song under it, the music under it does
+not jump or drop, the scratch is neither buried nor far over it ("level"), and a new song that comes in has its drums. A
+pattern is heard on the beat you write: the booth runs the record ahead of the fader where a stroke starts from rest
+("raw": true in its spec leaves it as a hand starting on the beat would, 15 to 40 ms late). "spin_back" plays what lies
+before its cue.
+
+``bend``: for "beats" from "at" the record runs "percent" (up to 16) faster, or slower with a minus, its pitch with it, and
+stays that far on afterwards, as when a hand pushes the platter.
+
+"from" may go back before bar 1 and the play may run past the last bar, as far as the song's file goes: a whole track can fade
+in and out with nothing cut off.
+
+``bpm``, also [[mix bar, BPM], ...] to rise or fall along it: the play runs at that tempo whatever the mix's is, as a deck with sync off; the mix's tempo must not move while it
+lasts. Its bars then are not the mix's bars: it sounds for "bars" mix bars and uses bars x bpm / mix bpm of the song. Its
+kicks drift against a deck on the grid: keep its beat down there, or declare it in "meant".
+
+``tones``: a held note of your own, as long as you write it: "note" ("A2", "F#3"), "at" the mix bar it starts, "beats",
+"cents" to bend it, "level", "fade_beats" how softly it comes and goes (1 when left out). It stands at the mix's tuning. The
+booth does not judge whether it fits the songs' keys: that is yours.
+
 ``effects`` are the booth's own transition sounds, ``kind`` one of: uplifter (noise sweeping up), whoosh (noise passing by),
 reverse_swell (a cymbal or chord played backwards), tonal_riser (a note climbing), combo (a noise sweep and a climbing note
 together, the fullest riser; it is no impact), sucker (near silence, then a fast suck upwards), roll (hits coming ever
@@ -194,6 +219,7 @@ from ..stretch import (R3_MISSING, SIGNALSMITH_MISSING, STRETCHERS, VARISPEED_MA
                        has_signalsmith)
 from . import crossfader
 from .colour import KINDS as COLOURS, SWEPT
+from . import chains
 from . import fx_registry
 from .song import BEATS, CONTROLS, SAMPLES, DeckSong
 
@@ -209,7 +235,7 @@ PART_FX = ("hp", "lp", "echo", "reverb")        # what one part takes on its own
 MAX_DB, MAX_KEY = 6.0, 3
 EQ_MAX_DB, TRIM_DB = 12.0, 12.0
 EQ_HZ = ((60.0, 600.0), (800.0, 8000.0))      # where the low/mid and the mid/high crossover may lie
-MIN_LOOP = 1 / 128                            # bars: a 32nd of a beat
+MIN_LOOP = 1 / 256                            # bars: a 64th of a beat
 FX_FIELDS = {"echo_beats": (0.0625, 4.0), "echo_feedback": (0.0, 0.9), "resonance": (0.5, 8.0), "reverb_size": (0.0, 1.0), "reverb_damping": (0.0, 1.0)}
 WIDE_KEY, WIDE_STRETCH = 12, 0.5             # with "wide": true on the play
 STRETCH_SAY, STRETCH_MAX = 0.08, 0.16       # over the first he is told, over the second it is refused (a choice, not a source)
@@ -227,10 +253,12 @@ CHOP_LIMITS = {"slice": (0.125, 2.0), "every": (0.125, 2.0), "open": (0.1, 0.9)}
 CHOP_BEATS = {"roll": 16.0, "gate": 64.0}
 MEANT = ("voices", "key", "kicks", "basses", "juggle", "late_entry", "tuning", "beat_away", "level_jump")
 SAMPLE_PARTS = SAMPLES                # what a scratch or a shot takes: a control, the instrumental or the whole song
-TOP = {"bars", "tempo", "plays", "scratches", "effects", "shots", "master", "meant", "stops", "crossfader", "tune_to", "_tuned"}
+TOP = {"bars", "tempo", "plays", "scratches", "effects", "shots", "master", "meant", "stops", "crossfader", "tune_to", "_tuned", "tones"}
 NEEDS_BARS, AWAY_BARS = ("juggle", "late_entry", "beat_away", "level_jump"), 4.0
 MAX_NUDGE_MS = 100.0
 RIDE_MS_PER_S, RIDE_MAX_MS = 5.0, 100.0        # 0.5 % off the planned tempo at most (set before the first run)
+BEND_PERCENT, BEND_MOST_MS = 16.0, 1500.0
+TONE_KEYS, TONE_NOTES = {"note", "cents", "at", "beats", "level", "fade_beats", "why"}, (24, 96)
 DUCK_KEYS, DUCK_OF = {"under", "of", "depth_db", "release_ms", "part"}, ("kick", "voice")
 SHOT_KEYS = {"song", "part", "from", "beats", "at", "level", "why", "key", "time", "hp", "lp", "echo", "echo_beats",
              "echo_feedback", "fade_in_ms", "fade_out_ms", "fx", "stretcher"}
@@ -241,7 +269,7 @@ FADE_SHAPES = ("linear", "equal_power", "scurve", "exp")
 FADE_MS = (1.0, 30000.0)
 KINDS = ("uplifter", "whoosh", "reverse_swell", "tonal_riser", "combo", "sucker", "roll", "downlifter")
 KEYS = {"id", "song", "from", "at", "bars", "loop", "key", "time", "reverse", "echo_beats", "moves", "why", "ride", "stretcher", "fx", "nudge_ms", "duck", "wide", "echo_pingpong", "polarity", "trim_db", "eq_hz", "fade_in_ms", "fade_out_ms", "fade_shape",
-        *FX_FIELDS, *STOPPERS, *CHOPS, "colour", "spinup", "compressor", "tune_off", "_cents"}
+        *FX_FIELDS, *STOPPERS, *CHOPS, "colour", "spinup", "compressor", "tune_off", "_cents", "bpm", "_free", "_curve", "bend"}
 
 
 def tempo_map(score: dict, rate: int) -> TempoMap:
@@ -273,7 +301,8 @@ def stretch_of(play: dict, song: DeckSong, tempo: TempoMap) -> tuple[float, floa
     """Smallest and largest speed of the song in this play against its own tempo (1.03 = 3 % faster)."""
     beats = np.arange(max(1, int(np.ceil(play["bars"] * BEATS)))) + (play["at"] - 1) * BEATS
     length = np.diff(np.asarray(tempo.beat_to_seconds(np.append(beats, beats[-1] + 1)), float))
-    speed = 60.0 / length / song.bpm / float(play.get("time", 1))
+    into = np.arange(len(length) + 1) / BEATS
+    speed = 60.0 / length / song.bpm * np.diff(used(play, into)) * BEATS
     return float(speed.min()), float(speed.max())
 
 
@@ -281,6 +310,57 @@ def split_control(control: str) -> tuple[str, str]:
     """``"voice.hp"`` -> ``("voice", "hp")``; a control of the whole channel has no part."""
     part, dot, name = control.partition(".")
     return (part, name) if dot else ("", part)
+
+
+def used(play: dict, places):
+    """Song bars the play has gone through ``places`` mix bars after its start (a number or an array): by its "time", or along
+    its own tempo where that rises or falls."""
+    if "_curve" not in play:
+        return places / float(play.get("time", 1))
+    n, at = float(play["bars"]), float(play["at"])
+    x = np.linspace(0.0, n, int(np.ceil(n * 64)) + 1)
+    f = np.interp(at + x, *zip(*play["_curve"]))                       # song bars a mix bar
+    gone = np.concatenate(([0.0], np.cumsum((f[1:] + f[:-1]) / 2 * np.diff(x))))
+    return np.interp(places, x, gone) + np.maximum(np.asarray(places, float) - n, 0.0) * f[-1]
+
+
+def _own(play: dict, pts: list) -> tuple[dict | None, str]:
+    """``(play with its tempo written as "time", "")`` for a play with its own "bpm" (a number, or [[mix bar, BPM], ...] that
+    it rises and falls along), or ``(None, why not)``."""
+    if "time" in play and not play.get("_free"):
+        return None, 'give "bpm" (the deck\'s own tempo) or "time", not both'
+    line = [(float(b), float(v)) for b, v in pts]
+    at, n = float(play["at"]), float(play["bars"])
+    end = at + n
+    ramp = isinstance(play["bpm"], list)
+    own = [(float(b), float(v)) for b, v in play["bpm"]] if ramp else [(at, float(play["bpm"]))]
+    if not own or any(not 50 <= v <= 200 for _, v in own):
+        return None, "bpm is from 50 to 200"
+    if ramp and (any(a[0] >= b[0] for a, b in zip(own, own[1:])) or not at - 1e-6 <= own[0][0] <= own[-1][0] <= end + 1e-6):
+        return None, "bpm points are [[mix bar, BPM], ...], rising bars inside the play"
+    if ramp and any(k in play for k in ("loop", "roll", "reverse")):
+        return None, "a play whose tempo rises or falls takes no loop, roll or reverse"
+    mix = [_line(line, at), *(v for b, v in line if at < b < end), _line(line, end - 1e-6)]
+    if max(mix) - min(mix) > 1e-3:
+        return None, "a play with its own bpm needs the mix at one tempo while it lasts"
+    if not ramp:
+        return {**play, "time": mix[0] / own[0][1], "_free": True}, ""
+    curve = {**play, "_curve": [[b, v / mix[0]] for b, v in own], "_free": True}
+    return {**curve, "time": n / float(used(curve, n))}, ""                 # its mean, for what only places words
+
+
+def own_tempo(score: dict) -> dict:
+    """``score`` with every play that runs at its own tempo (sync off) written as the mix bars each of its song bars takes;
+    the same score when none does. A play that cannot be is left as it is, for ``check`` to refuse."""
+    if not any(isinstance(p, dict) and "bpm" in p and not p.get("_free") for p in score.get("plays", [])):
+        return score
+    plays = []
+    for p in score["plays"]:
+        try:
+            plays.append((_own(p, score["tempo"])[0] or p) if "bpm" in p else p)
+        except (KeyError, TypeError, ValueError):
+            plays.append(p)
+    return {**score, "plays": plays}
 
 
 def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[list[str], list[str]]:
@@ -310,19 +390,28 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
             if song is None:
                 bad.append(f"{name}: no song {p['song']}")
                 continue
+            if "bpm" in p:
+                p, why = _own(p, pts)
+                if p is None:
+                    bad.append(f"{name}: {why}")
+                    continue
             at, n, start, time = float(p["at"]), float(p["bars"]), float(p["from"]), float(p.get("time", 1))
             loop = float(p.get("loop") or 0)
             if n <= 0 or at < 1 or at + n > bars + 1 + 1e-6:
                 bad.append(f"{name}: bars {at:g} to {at + n:g} do not fit in a mix of {bars:g} bars")
                 continue
-            if time not in (0.5, 1, 2):
+            if time not in (0.5, 1, 2) and not p.get("_free"):
                 bad.append(f"{name}: time is 0.5, 1 or 2")
                 continue
             if loop and (loop < MIN_LOOP or loop > n):
-                bad.append(f"{name}: a loop is {MIN_LOOP:g} bars (a 32nd of a beat) or longer and not longer than the play")
-            end = start + (loop or n) / time
-            if start < 0 or end > song.bars + 1 + 1e-6:
-                bad.append(f"{name}: song {p['song']} has bars 1 to {song.bars}; this asks for {start:g} to {end:g}")
+                bad.append(f"{name}: a loop is {MIN_LOOP:g} bars (a 64th of a beat) or longer and not longer than the play")
+            end = start + float(used(p, loop or n))
+            bar_frames = BEATS * 60.0 * song.rate / song.bpm                # the whole file: its lead-in and its tail too
+            lo_bar = min(0.0, 1 - song.beat0 / bar_frames)
+            hi_bar = max(song.bars + 1, 1 + (len(song.audio["mix"]) - song.beat0) / bar_frames)
+            if start < lo_bar - 1e-3 or end > hi_bar + 1e-3:
+                bad.append(f"{name}: song {p['song']} has bars 1 to {song.bars}, and its file runs from bar {lo_bar:.2f} to "
+                           f"{hi_bar:.2f}; this asks for {start:g} to {end:g}")
             wide = p.get("wide", False)
             if not isinstance(wide, bool):
                 bad.append(f"{name}: wide is true or false")
@@ -339,7 +428,7 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
                     bad.append(f"{name}: {field} is from {low:g} to {high:g}")
             if not -MAX_NUDGE_MS <= float(p.get("nudge_ms", 0)) <= MAX_NUDGE_MS:
                 bad.append(f"{name}: nudge_ms is from {-MAX_NUDGE_MS:g} to {MAX_NUDGE_MS:g}")
-            bad += [f"{name}: {m}" for m in (*_duck(p, score), *_stretcher(p), *_ride(p, at, n, tempo))]
+            bad += [f"{name}: {m}" for m in (*_duck(p, score), *_stretcher(p), *_ride(p, at, n, tempo), *_bend(p, at, n, tempo))]
             if not -TRIM_DB <= float(p.get("trim_db", 0)) <= TRIM_DB:
                 bad.append(f"{name}: trim_db is from {-TRIM_DB:g} to {TRIM_DB:g}")
             if "eq_hz" in p and not (len(p["eq_hz"]) == 2
@@ -395,6 +484,8 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
                 say.append(f"shot {k + 1}: it runs at {song.bpm:g} BPM, {100 * off:.1f} % off the mix, so it drifts off the beat")
         except (KeyError, TypeError, ValueError):
             pass                     # refused above
+    for k, t in enumerate(score.get("tones", [])):
+        bad += [f"tone {k + 1}: {m}" for m in _tone(t, bars)]
     for k, s in enumerate(score.get("scratches", [])):
         bad += [f"scratch {k + 1}: {m}" for m in fx_registry.check(s.get("fx", []), 1, bars + 1)]
     for m in score.get("meant", []):
@@ -434,6 +525,59 @@ def _spec(scratch: dict, pts: list, rate: int) -> str | None:
     except (TypeError, ValueError):
         return "spec: beats and at must be numbers"
     return None
+
+
+def bend_points(play: dict, tempo) -> list:
+    """The bends of a play as ``[[mix bar, ms later]]``: the record runs "percent" faster while each lasts and stays as far on."""
+    points, late = [[float(play["at"]), 0.0]], 0.0
+    for b in sorted(play["bend"], key=lambda b: b["at"]):
+        a, z = float(b["at"]), float(b["at"]) + float(b["beats"]) / BEATS
+        points.append([a, late])
+        late -= float(b["percent"]) / 100 * (frame(tempo, z) - frame(tempo, a)) / tempo.rate * 1000
+        points.append([z, late])
+    return points
+
+
+def _bend(play: dict, at: float, n: float, tempo) -> list[str]:
+    if "bend" not in play:
+        return []
+    said = ['bend is [{"at": mix bar, "beats": how long, "percent": faster (+) or slower (-)}, ...], one after the other']
+    if "ride" in play or play.get("reverse"):
+        return ["a play takes a bend or a ride, and a reversed play neither"]
+    try:
+        bends = sorted(play["bend"], key=lambda b: b["at"])
+        if not bends or any(set(b) != {"at", "beats", "percent"} for b in bends):
+            return said
+        spans = [(float(b["at"]), float(b["at"]) + float(b["beats"]) / BEATS, float(b["percent"]), float(b["beats"])) for b in bends]
+    except (KeyError, TypeError, ValueError):
+        return said
+    if any(not 0 < beats <= 16 or not 0 < abs(p) <= BEND_PERCENT for _, _, p, beats in spans):
+        return [f"bend: beats up to 16, percent up to {BEND_PERCENT:g} either way"]
+    if any(a < at - 1e-6 or z > at + n + 1e-6 for a, z, _, _ in spans) or any(x[1] > y[0] + 1e-6 for x, y in zip(spans, spans[1:])):
+        return ["bend: inside the play, one after the other"]
+    if max(abs(ms) for _, ms in bend_points(play, tempo)) > BEND_MOST_MS:
+        return [f"bend: the record ends more than {BEND_MOST_MS:g} ms from its place"]
+    return []
+
+
+def _tone(t: dict, bars: float) -> list[str]:
+    from .soundshot import midi      # deferred: it reads songs
+
+    said = ['a tone is {"note": "A2", "at": mix bar, "beats": how long, and may take "cents", "level", "fade_beats"}']
+    if not isinstance(t, dict) or set(t) - TONE_KEYS or not {"note", "at", "beats"} <= set(t):
+        return said
+    try:
+        note, at, beats = midi(t["note"]), float(t["at"]), float(t["beats"])
+        soft, cents, level = float(t.get("fade_beats", 1)), float(t.get("cents", 0)), float(t.get("level", 0))
+    except (TypeError, ValueError, IndexError):
+        return said
+    if not TONE_NOTES[0] <= note <= TONE_NOTES[1]:
+        return ["a tone lies between C1 and C7"]
+    if not (1 <= at and 0 < beats and at + beats / BEATS <= bars + 1 + 1e-6):
+        return ["at and beats lie inside the mix"]
+    if not 0 < soft <= beats / 2 or abs(cents) > 100 or not -60 <= level <= MAX_DB:
+        return [f"fade_beats is up to half its length, cents -100 to 100, level -60 to {MAX_DB:g}"]
+    return []
 
 
 def _ride(play: dict, at: float, n: float, tempo) -> list[str]:
@@ -693,4 +837,4 @@ def _moves(moves: dict, at: float, n: float) -> list[str]:
 
 def manual() -> str:
     """The booth as the DJ reads it: the score format above and the effects there are."""
-    return "\n\n".join(t for t in (__doc__.strip(), fx_registry.manual()) if t)
+    return "\n\n".join(t for t in (__doc__.strip(), fx_registry.manual(), chains.manual()) if t)

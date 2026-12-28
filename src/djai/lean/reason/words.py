@@ -66,6 +66,13 @@ LANGUAGE_LEAST = 8          # different small words of one language, under which
                             # Latin letters, so a few of them, however often, tell nothing
 
 
+def content_word(word: str, language: str | None = None) -> str | None:
+    """The folded word when it says something by itself, else ``None``: small words and sung syllables link nothing."""
+    tok = fold(_bare(word)).strip(".,!?\"'")
+    small = _STOPS.get((language or "").strip().title(), frozenset())
+    return tok if len(tok) >= 3 and tok not in _BASE_STOP and tok not in small else None
+
+
 def language_of(words: list[str]) -> str | None:
     """English, Spanish, French or Arabic, by script and small words; ``None`` where that is not clear. A reading of the whole text: a
     song that changes language, or one of a language not listed here, comes out as its larger part or as nothing."""

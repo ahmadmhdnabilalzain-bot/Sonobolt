@@ -17,6 +17,8 @@ from . import heard, mode, notes, pairs, sheet, shelf, song as deck_song
 
 TEMPO_NEAR = 0.06        # within 6 % counts as the same tempo, directly or at half or double time
 BUSY_DRUMS = 6           # a bar counts as "with drums" from this sheet step
+SUGGESTED = 5            # songs named as what could come next
+ERA_YEARS = 7            # released this close together counts as one era
 
 
 def _json(path: Path) -> dict:
@@ -113,6 +115,68 @@ def goes(row: dict, camelot: str | None, bpm: float) -> list[str]:
     return marks
 
 
+def _energy(row: dict) -> tuple[str, float] | None:
+    """``("noted", 1-10)`` or ``("measured", 0-1)``; two kinds are never compared."""
+    if (row.get("notes") or {}).get("energy"):
+        return "noted", float(row["notes"]["energy"])
+    measured = (row.get("heard") or {}).get("energy")
+    return ("measured", float(measured["energy"])) if measured and measured.get("energy") is not None else None
+
+
+def _year(row: dict) -> int | None:
+    found = str((row.get("notes") or {}).get("year") or "")[:4]
+    return int(found) if found.isdigit() else None
+
+
+def _facts_for(now: dict, row: dict, camelot: str | None, bpm: float) -> tuple[float, list[str]]:
+    """``(points, reasons)`` of ``row`` after ``now``. Only what is known of both counts; the points are a choice, not a
+    measurement, and rank what there is to say."""
+    points, why = 0.0, []
+
+    def add(worth: float, reason: str) -> None:
+        nonlocal points
+        points += worth
+        why.append(reason)
+
+    for mark, worth in (("tempo", 3.0), ("key", 2.0)):
+        if mark in goes(row, camelot, bpm):
+            add(worth, f"{mark} goes")
+    a, b = _energy(now), _energy(row)
+    if a and b and a[0] == b[0]:
+        step = (b[1] - a[1]) / (10.0 if a[0] == "noted" else 1.0)
+        if -0.05 <= step <= 0.2:
+            add(1.5, "energy holds or lifts a little")
+        elif step < -0.2:
+            add(-1.0, "energy drops")
+    rhythms = [(r.get("heard") or {}).get("rhythm") for r in (now, row)]
+    if all(rhythms) and rhythms[0][0] == rhythms[1][0]:
+        add(1.0, f"same rhythm ({rhythms[0][0]})")
+    mine, his = now.get("notes") or {}, row.get("notes") or {}
+    if mine.get("language") and mine.get("language") == his.get("language"):
+        add(0.5, f"same language ({his['language']})")
+    if mine.get("genre") and mine.get("genre") == his.get("genre"):
+        add(0.5, f"same style ({his['genre']})")
+    years = _year(now), _year(row)
+    if all(years) and abs(years[0] - years[1]) <= ERA_YEARS:
+        add(0.5, f"same era ({years[1]})")
+    if shared := sorted(set(mine.get("labels") or []) & set(his.get("labels") or [])):
+        add(0.5 * len(shared), f"labels {', '.join(shared)}")
+    if mine.get("artist") and str(mine.get("artist")).casefold() == str(his.get("artist")).casefold():
+        add(-2.0, "same singer again")
+    if row["no"] in (now.get("works_with") or []):
+        add(2.0, "has worked with it")
+    if his.get("rating"):
+        add(his["rating"] / 10.0, f"rated {his['rating']}")
+    return points, why
+
+
+def suggestions(listed: list[dict], now: tuple[dict, str | None, float]) -> list[tuple[str, list[str]]]:
+    """``[(song number, reasons)]``, the best first: the songs with the most to say for coming after the one playing."""
+    row_now, camelot, bpm = now
+    scored = [(*_facts_for(row_now, r, camelot, bpm), r["no"]) for r in listed if r["no"] != row_now["no"]]
+    return [(no, why) for points, why, no in sorted(scored, key=lambda x: (-x[0], x[2]))[:SUGGESTED] if points > 0]
+
+
 def playing(score: dict, listed: list[dict]) -> tuple[dict, str | None, float] | None:
     """What plays where the score ends: the row of its song, its key as it sounds there, and the mix's tempo."""
     plays = score.get("plays") or []
@@ -168,6 +232,10 @@ def text(listed: list[dict], now: tuple[dict, str | None, float] | None = None) 
         line += [f"has worked with {', '.join(r['works_with'])}"] if r.get("works_with") else []
         out.append("  " + " | ".join(line))
         out += [f"      his {said}" for said in notes.saved_text(noted)]
+    if now and (ranked := suggestions(listed, now)):
+        out += ["", f"COULD COME AFTER SONG {now[0]['no']}, ranked by what is known of both (a choice, not a rule; nothing "
+                    "here was heard):"]
+        out += [f"  {no}: {'; '.join(why)}" for no, why in ranked]
     if any(r["over"] for r in listed):
         out += ["", "VOICE OVER ANOTHER SONG'S MUSIC. \"Key will not fight\" is all the check says: the voice's held notes do not "
                 "clash with the other's chords. It does not say the pair is good; weigh the facts and rehearse. Smallest change "

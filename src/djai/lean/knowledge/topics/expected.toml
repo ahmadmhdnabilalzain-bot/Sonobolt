@@ -29,6 +29,19 @@ source = "DJAI-646 and DJAI-643"
 own = "Each on real songs one change at a time, the exception for a showcase and the question. The 16-songs mix stays the bar for hands and landings, not for this mixture."
 
 [[entry]]
+id = "expected.always-a-way"
+stages = ["set", "scratch"]
+symptoms = ["tempo_gap", "wrong_neighbour", "abrupt_change"]
+when = "Two songs that stand side by side do not fit: tempo, rhythm, key, metre, no intro, or energy."
+unless = "The beat grid of one of them is wrong: that is repaired first and never bridged over."
+do = "Come up with the transition. Name the gap, take one of the ways across it, and when it does not hold take the other or join two: a small part of your own in between, a loop with a scratch on top that leads into a smooth change, a voice that crosses alone, a bar that counts in the new tempo. What fails the checks is not a way."
+because = "The owner: 'I'm expecting him to be a senior DJ, so he should come up with solutions'; 'he will do a loop and then do some scratch on the top of it and do the smooth transition'; 'there is no excuse for him not to give me the perfect mix'."
+listen_for = "Does the listener notice a gap, or only a good moment?"
+basis = "owner"
+source = "DJAI-656 and DJAI-304"
+own = "Which ways there are and which comes first; no one of them has been heard yet."
+
+[[entry]]
 id = "expected.scratch-belongs"
 stages = ["set", "scratch"]
 symptoms = ["effect_unmotivated", "sounds_artificial"]

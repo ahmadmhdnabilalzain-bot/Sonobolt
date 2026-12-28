@@ -3,7 +3,8 @@ import { PARTS, barAt, deckTime, gain, lane } from './state.js';
 
 export const PAPER = '#F4F4F2', MUTE = '#9A9A98', INK = '#0B0B0C', COPPER = '#E0915A';
 export const DECK = ['#E0915A', '#6E9BF0', '#E6C36B', '#8FD3C1', '#D58FD3', '#9CCB6E'];
-export const PART = { drums: '#F4F4F2', bass: '#E0915A', voice: '#6E9BF0', melody: '#8FD3C1' };
+export const PART = { beat: '#F4F4F2', voice: '#6E9BF0', music: '#8FD3C1' };
+const CHECKED = { off: '#E0605A', disputed: '#E6C36B', notJudged: '#77777A', ok: '#8FD3C1', unchecked: '#B8B8B6' };
 export const SECTION = { intro: '#6E9BF0', verse: '#8FD3C1', prechorus: '#E6C36B', chorus: '#E0915A', bridge: '#D58FD3', instrumental: '#9A9A98', outro: '#7F8FB8', other: '#77777A' };
 export const LETTERS = 'ABCDEFGHIJKLMNOP';
 const SANS = '"Host Grotesk",system-ui,sans-serif';
@@ -31,6 +32,26 @@ function timeOf(beats, bar) {
   return beats[i] + (b - i) * (beats[i + 1] - beats[i]);
 }
 
+// What the grid check says of a bar of the song (counted from 1).
+export function barState(check, bar) {
+  if (!check || bar < 1 || bar > check.bars) return 'unchecked';
+  return ['off', 'disputed', 'notJudged'].find((k) => check[k].includes(bar)) ?? 'ok';
+}
+
+// A line for every beat of the song where the record passes it, taller on the downbeat, with the song's bar number in the
+// colour of what the check says of that bar.
+function gridMark(g, check, song, from, to, x, y, h) {
+  const beatOf = (t) => Math.floor((t - song.beat0) * song.bpm / 60 + 1e-6);
+  const a = beatOf(Math.min(from, to)), b = beatOf(Math.max(from, to));
+  if (a === b || b < 0) return;
+  const down = b % 4 === 0, colour = CHECKED[barState(check, Math.floor(b / 4) + 1)];
+  const tall = down ? h * 0.3 : 6;
+  g.fillStyle = down ? colour : '#8a8a90';
+  g.fillRect(x, y, down ? 2 : 1, tall);
+  g.fillRect(x, y + h - tall, down ? 2 : 1, tall);
+  if (down) label(g, `${b / 4 + 1}`, x + 4, y + 9, colour, 10, 600);
+}
+
 function lanePlay(data, play, t, g, x0, y, w, h) {
   const song = data.songs[play.song], info = song.info || {};
   const perPx = WINDOW_S / w, mid = y + h / 2, from = t - WINDOW_S / 2;
@@ -46,8 +67,8 @@ function lanePlay(data, play, t, g, x0, y, w, h) {
     const at = deckTime(play, song, bar);
     if (at.stopped) continue;
     const n = Math.floor(at.time * data.peaksPerSecond), level = gain(lane(moves.level, bar, 0));
-    // back to front, so bass and drums stay visible under the rest
-    for (const part of ['melody', 'voice', 'bass', 'drums']) {
+    // back to front, so the beat stays visible under the rest
+    for (const part of ['music', 'voice', 'beat']) {
       const loud = gain(lane(moves[part], bar, 0)) * level;
       const peak = song.peaks[part][n] || 0;
       const a = Math.min(1, (peak / 255) * loud) * (h / 2 - 2);
@@ -59,6 +80,7 @@ function lanePlay(data, play, t, g, x0, y, w, h) {
     g.globalAlpha = 1;
     // where the record passes a section its letter and name, as on the pads; a cue point is a tick
     if (last != null && Math.abs(at.time - last) < 1) {
+      gridMark(g, info.barCheck, song, last, at.time, x0 + px, y, h);
       (info.sections || []).forEach((c, k) => {
         const edge = song.beat0 + c.start_bar * 240 / song.bpm;
         if (edge > last && edge <= at.time) {
@@ -67,7 +89,7 @@ function lanePlay(data, play, t, g, x0, y, w, h) {
         }
       });
       for (const c of info.cues || []) {
-        if (c.at > last && c.at <= at.time) { g.fillStyle = PAPER; g.fillRect(x0 + px - 1, y, 3, 8); }
+        if (c.at > last && c.at <= at.time) { g.fillStyle = PAPER; g.fillRect(x0 + px - 1, y + h - 8, 3, 8); }
       }
     }
     last = at.time;
@@ -83,10 +105,20 @@ function lanePlay(data, play, t, g, x0, y, w, h) {
   }
 }
 
+const LABEL_H = 16;          // the strip of a scratch's lane that holds its words: nothing is drawn under them
+
+// What a scratch's lane says about it, the most first: the first that fits the lane's width is drawn.
+export function scratchWords(scratch) {
+  const hand = `${scratch.stroke} · fader ${scratch.open ? 'open' : 'shut'}`;
+  return [`SCRATCH · ${scratch.name} · ${scratch.part} · ${hand}`, `${scratch.name} · ${hand}`, `${scratch.name} · ${scratch.stroke}`,
+    scratch.stroke];
+}
+
 // The close view of a scratch in its deck's lane: the sound under the needle, the record's path and the fader.
-function scratchLane(data, s, t, g, x, y, w, h) {
+function scratchLane(data, s, t, g, x, top, w, full) {
+  const y = top + LABEL_H, h = full - LABEL_H;
   const d = s.scratch.data, to = d.zoom.from + d.zoom.peaks.length / data.zoomHz;
-  g.fillStyle = INK; g.fillRect(x, y, w, h);
+  g.fillStyle = INK; g.fillRect(x, top, w, full);
   const half = w * 0.42, mid = y + h / 2;
   g.fillStyle = PART[s.scratch.part] ?? PAPER;
   for (let i = 0; i < half; i += 2) {
@@ -104,7 +136,10 @@ function scratchLane(data, s, t, g, x, y, w, h) {
     if (d.fader[k]) { g.fillStyle = COPPER; g.fillRect(left + i, y + h - 5, 1, 4); }
   }
   g.fillStyle = PAPER; g.fillRect(left + (Math.floor((t - d.start) * data.curveHz) / n) * wide, y, 1, h);
-  label(g, `SCRATCH · ${s.scratch.name} · ${s.scratch.part} · ${s.scratch.stroke} · fader ${s.scratch.open ? 'open' : 'shut'}`, left, y + 12, PAPER, 11, 600);
+  const words = scratchWords(s.scratch);
+  g.font = `600 11px ${SANS}`;                                  // as it is drawn, so that it is measured as it is drawn
+  const said = words.find((text) => g.measureText(text).width <= w - 12) ?? words[words.length - 1];
+  label(g, said, x + 6, top + 12, PAPER, 11, 600);
 }
 
 // One lane for every deck that sounds now (and no other), one playhead through all of them.
@@ -117,9 +152,8 @@ export function lanes(canvas, data, s, t) {
   for (let k = first; k < data.beats.length; k++) {
     const px = (data.beats[k] - from) / perPx;
     if (px > w) break;
-    g.fillStyle = k % 4 ? '#202024' : '#4a4a50';
+    g.fillStyle = k % 4 ? '#202024' : '#3a3a40';          // the mix's own beats, faint, through all lanes
     g.fillRect(px, 0, 1, h);
-    if (k % 4 === 0) label(g, `${k / 4 + 1}`, px + 3, 10, MUTE, 10);
   }
   on.forEach((i, row) => {
     const y = row * each;
@@ -146,7 +180,7 @@ function strip(data, no, w, h) {
   const canvas = document.createElement('canvas'), ratio = window.devicePixelRatio || 1;
   canvas.width = Math.round(w * ratio); canvas.height = Math.round(h * ratio);
   const g = canvas.getContext('2d'); g.setTransform(ratio, 0, 0, ratio, 0, 0);
-  const length = info.seconds || song.peaks.drums.length / data.peaksPerSecond;
+  const length = info.seconds || song.peaks.beat.length / data.peaksPerSecond;
   const top = 12, body = h - top - 3, mid = top + body / 2;
   for (let px = 0; px < w; px += 1) {
     const a = Math.floor((px / w) * length * data.peaksPerSecond), b = Math.floor(((px + 1) / w) * length * data.peaksPerSecond);
@@ -198,7 +232,7 @@ export function rowStrip(row, w, h) {
 export function overview(canvas, data, no, time) {
   const [g, w, h] = fit(canvas);
   if (!w) return;
-  const song = data.songs[no], length = song.info?.seconds || song.peaks.drums.length / data.peaksPerSecond;
+  const song = data.songs[no], length = song.info?.seconds || song.peaks.beat.length / data.peaksPerSecond;
   g.drawImage(strip(data, no, w, h), 0, 0, w, h);
   const x = Math.max(0, Math.min(w, (time / length) * w));
   g.fillStyle = 'rgba(11,11,12,0.55)'; g.fillRect(0, 12, x, h - 15);
