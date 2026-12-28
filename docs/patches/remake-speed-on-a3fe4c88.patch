@@ -1,0 +1,395 @@
+diff --git a/src/djai/lean/bar_check.py b/src/djai/lean/bar_check.py
+index ded2166e..b154951a 100644
+--- a/src/djai/lean/bar_check.py
++++ b/src/djai/lean/bar_check.py
+@@ -49,11 +49,16 @@ def witnesses(parts: dict[str, np.ndarray], rate: int) -> dict[str, tuple[np.nda
+     return out
+ 
+ 
+-def _lag(template: np.ndarray, h: np.ndarray) -> tuple[float, float, float]:
+-    """``(lag in beats, match 0..1, next best / best)`` of a bar's fold against the song's."""
++def _turned(template: np.ndarray) -> list[np.ndarray]:
++    """The song's fold moved round by every number of bins, once for all bars."""
++    return [np.roll(template, k) for k in range(BINS)]
++
++
++def _lag(turned: list[np.ndarray], h: np.ndarray) -> tuple[float, float, float]:
++    """``(lag in beats, match 0..1, next best / best)`` of a bar's fold against the song's (``_turned``)."""
+     h = h - h.mean()
+     h = h / (np.linalg.norm(h) + 1e-12)
+-    score = np.array([float(np.dot(np.roll(template, k), h)) for k in range(BINS)])
++    score = np.array([float(np.dot(one, h)) for one in turned])
+     best = int(np.argmax(score))
+     away = np.abs((np.arange(BINS) - best + BINS // 2) % BINS - BINS // 2) > BINS // 10
+     rival = float(score[away].max() / max(score[best], 1e-9))
+@@ -68,6 +73,7 @@ def bar_lags(times: np.ndarray, strengths: np.ndarray, beat0: float, beat: float
+     template = _fold(u, strengths, BINS)
+     template = template - template.mean()
+     template /= np.linalg.norm(template) + 1e-12
++    turned = _turned(template)
+     loud = 0.2 * float(np.median(strengths))
+     out: list[float | None] = []
+     for bar in range(bars):
+@@ -75,7 +81,7 @@ def bar_lags(times: np.ndarray, strengths: np.ndarray, beat0: float, beat: float
+         if sel.sum() < MIN_ATTACKS:
+             out.append(None)
+             continue
+-        lag, match, rival = _lag(template, _fold(u[sel], strengths[sel], BINS))
++        lag, match, rival = _lag(turned, _fold(u[sel], strengths[sel], BINS))
+         out.append(float(lag * beat) if match >= MIN_MATCH and rival <= RIVAL else None)
+     return out
+ 
+diff --git a/src/djai/lean/heard_once.py b/src/djai/lean/heard_once.py
+new file mode 100644
+index 00000000..91ec3543
+--- /dev/null
++++ b/src/djai/lean/heard_once.py
+@@ -0,0 +1,44 @@
++"""A measurement of audio made once for each piece of audio (DJAI-538).
++
++One song is remade several times (``bar_mend``), and each remake measures the same source stems again. ``heard_once`` keeps
++the result of a slow reading by the CONTENT of its audio (a digest of every sample) and its other arguments, so the same
++samples give the very same numbers and anything changed is measured anew. Only small results are meant for it: arrays of
++times and strengths, not audio.
++"""
++from __future__ import annotations
++
++import functools
++import hashlib
++import threading
++from collections import OrderedDict
++
++import numpy as np
++
++KEPT = 48                   # readings; a remake asks for about 20
++
++
++def heard_once(read):
++    """``read(audio, *more)`` with its last ``KEPT`` answers kept. The caller gets copies: it may change them."""
++    kept: OrderedDict = OrderedDict()
++    lock = threading.Lock()
++
++    def copied(found):
++        return type(found)(np.array(x) for x in found) if isinstance(found, (tuple, list)) else np.array(found)
++
++    @functools.wraps(read)
++    def ask(x: np.ndarray, *more):
++        whole = np.ascontiguousarray(x)
++        key = (hashlib.sha256(whole.data.cast("B") if whole.size else b"").digest(),
++               whole.shape, whole.dtype.str, more)
++        with lock:
++            if key in kept:
++                kept.move_to_end(key)
++                return copied(kept[key])
++        found = read(x, *more)
++        with lock:
++            kept[key] = copied(found)
++            while len(kept) > KEPT:
++                kept.popitem(last=False)
++        return found
++
++    return ask
+diff --git a/src/djai/lean/map_guard.py b/src/djai/lean/map_guard.py
+index 250c13bb..4452527a 100644
+--- a/src/djai/lean/map_guard.py
++++ b/src/djai/lean/map_guard.py
+@@ -51,9 +51,11 @@ def _beat_lags(heard: dict, beat_t: np.ndarray, beat_s: float) -> np.ndarray:
+     return np.where(count > 0, total / np.maximum(count, 1), np.nan)
+ 
+ 
+-def centre_sections(parts: dict[str, np.ndarray], rate: int, beat_t: np.ndarray, beat_s: float) -> np.ndarray:
+-    """The map with each section that sits one way beside what is played moved onto it, by the section's median."""
+-    lag = _beat_lags(witnesses(parts, rate), beat_t, beat_s)
++def centre_sections(parts: dict[str, np.ndarray], rate: int, beat_t: np.ndarray, beat_s: float,
++                    heard: dict | None = None) -> np.ndarray:
++    """The map with each section that sits one way beside what is played moved onto it, by the section's median.
++    ``heard``: ``witnesses(parts, rate)`` where the caller has it."""
++    lag = _beat_lags(witnesses(parts, rate) if heard is None else heard, beat_t, beat_s)
+     side = np.where(np.abs(np.nan_to_num(lag)) >= SECTION_S[0], np.sign(np.nan_to_num(lag)), 0)
+     late = np.zeros(len(beat_t))
+     edges = np.flatnonzero(np.diff(np.r_[0, side, 0]) != 0)
+@@ -71,9 +73,9 @@ def centre_sections(parts: dict[str, np.ndarray], rate: int, beat_t: np.ndarray,
+ 
+ 
+ def _centred(parts: dict[str, np.ndarray], rate: int, beat_t: np.ndarray, beat_s: float,
+-             starts: list[int]) -> tuple[np.ndarray, list[int]]:
++             starts: list[int], heard: dict) -> tuple[np.ndarray, list[int]]:
+     """``centre_sections`` on what the kept stretches left, with the beat where it first moved added to ``starts``."""
+-    out = centre_sections(parts, rate, beat_t, beat_s)
++    out = centre_sections(parts, rate, beat_t, beat_s, heard)
+     changed = np.flatnonzero(np.abs(out - beat_t) > 0.001)
+     return out, sorted({*starts, int(changed[0])}) if len(changed) else starts
+ 
+@@ -100,7 +102,7 @@ def keep_where_played(parts: dict[str, np.ndarray], rate: int, tracked: np.ndarr
+                 righted[span] |= is_["state"] == "ok"          # here the later step is the one that is right
+     kept &= ~righted
+     if not kept.any():
+-        return _centred(parts, rate, moved, beat_s, [])
++        return _centred(parts, rate, moved, beat_s, [], heard)
+     marked = np.flatnonzero(kept)
+     for a, b in zip(marked, marked[1:]):
+         if 1 < b - a <= BRIDGE_BEATS + 1 and not (wrong_before | righted)[a + 1 : b].any():
+@@ -120,4 +122,5 @@ def keep_where_played(parts: dict[str, np.ndarray], rate: int, tracked: np.ndarr
+                 if 0 <= i < len(weight):
+                     weight[i] = max(weight[i], w)
+     out = weight * base + (1 - weight) * moved
+-    return _centred(parts, rate, np.maximum.accumulate(out + np.arange(len(out)) * 1e-9), beat_s, [int(a) for a in edges[::2]])
++    return _centred(parts, rate, np.maximum.accumulate(out + np.arange(len(out)) * 1e-9), beat_s, [int(a) for a in edges[::2]],
++                    heard)
+diff --git a/src/djai/lean/one_tempo.py b/src/djai/lean/one_tempo.py
+index 4dec62a7..afec7c3f 100644
+--- a/src/djai/lean/one_tempo.py
++++ b/src/djai/lean/one_tempo.py
+@@ -26,7 +26,9 @@ a passage without drums is interpolated, not measured; which beat is "1" is a vo
+ from __future__ import annotations
+ 
+ from collections.abc import Callable
++from concurrent.futures import ThreadPoolExecutor
+ 
++import os
+ import shutil
+ import subprocess
+ import tempfile
+@@ -43,6 +45,7 @@ from scipy.sparse.linalg import spsolve
+ from . import SAMPLE_RATE, file_check, grid_view
+ from .grid import comb_fit, dominant_period, phase_segments
+ from .groove_types import BEATS, STEMS, Song
++from .heard_once import heard_once
+ 
+ BPM_RANGE = (
+     70,
+@@ -146,6 +149,11 @@ SECTION_PEAKS = 10  # the biggest changes of level or harmony, taken as section
+ PAD_MAX_S = 0.1  # a first downbeat this little before the file gets silence in front
+ 
+ 
++# windows and frames worked on at a time: few enough to stay in the processor's cache; the numbers are the same for any
++FLUX_ROWS, READ_FRAMES = 256, 1 << 14
++STRETCH_AT_ONCE = 4  # stems given to Rubber Band side by side
++
++
+ # ------------------------------------------------------------------ attacks
+ def onset_envelope(x: np.ndarray, rate: int) -> tuple[np.ndarray, np.ndarray]:
+     """Log-spectral flux every ~1 ms. Returns (envelope, time of every value in seconds)."""
+@@ -158,8 +166,8 @@ def onset_envelope(x: np.ndarray, rate: int) -> tuple[np.ndarray, np.ndarray]:
+     flux = np.zeros(n)
+     prev = None
+     view = np.lib.stride_tricks.sliding_window_view(mono, ATTACK_WIN)[::ATTACK_HOP]
+-    for a in range(0, n, 4096):
+-        mag = np.log1p(20 * np.abs(np.fft.rfft(view[a : a + 4096] * win, axis=1)))
++    for a in range(0, n, FLUX_ROWS):
++        mag = np.log1p(20 * np.abs(np.fft.rfft(view[a : a + FLUX_ROWS] * win, axis=1)))
+         d = np.diff(np.concatenate((mag[:1] if prev is None else prev, mag)), axis=0)
+         flux[a : a + len(mag)] = np.maximum(d, 0).sum(axis=1)
+         prev = mag[-1:]
+@@ -168,6 +176,7 @@ def onset_envelope(x: np.ndarray, rate: int) -> tuple[np.ndarray, np.ndarray]:
+     return flux, times
+ 
+ 
++@heard_once
+ def attacks(x: np.ndarray, rate: int) -> tuple[np.ndarray, np.ndarray]:
+     """(times, strengths) of the attacks in ``x``; times are sub-frame (parabola through the envelope peak)."""
+     env, times = onset_envelope(x, rate)
+@@ -466,6 +475,7 @@ def _rises(mono: np.ndarray, rate: int) -> list[np.ndarray]:
+     return out
+ 
+ 
++@heard_once
+ def drum_hits(drums: np.ndarray, rate: int) -> np.ndarray:
+     """Times of the clear drum hits: the 3 ms rise in dB summed over low, mid and high (so one sustained voice
+     cannot win), the strongest 2 % of the file. Finer than ``attacks`` for timing single hits."""
+@@ -1165,8 +1175,8 @@ def read_at(x: np.ndarray, pos: np.ndarray, rate: int) -> np.ndarray:
+         )
+     )
+     out = np.zeros((len(pos), x.shape[1]), np.float32)
+-    for a in range(0, len(pos), 1 << 19):
+-        p = pos[a : a + (1 << 19)] * OVERSAMPLE + 2
++    for a in range(0, len(pos), READ_FRAMES):
++        p = pos[a : a + READ_FRAMES] * OVERSAMPLE + 2
+         i = np.clip(np.floor(p).astype(np.int64), 1, len(up) - 3)
+         f = (p - i).astype(np.float32)[:, None]
+         inside = ((p >= 2) & (p < len(up) - 4))[:, None]
+@@ -1214,6 +1224,15 @@ def keyframe_stretch(x: np.ndarray, frames: list[tuple[int, int]], rate: int, n_
+     return out
+ 
+ 
++def stretch_each(cuts: dict[str, np.ndarray], frames: list[tuple[int, int]], rate: int, n_out: int) -> dict[str, np.ndarray]:
++    """``keyframe_stretch`` of every cut. Each is a run of its own and knows nothing of the others, so as many go at once as
++    this process may use cores (``STRETCH_AT_ONCE`` at most, for the memory); the samples are the same as one after another."""
++    cores = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count() or 1
++    with ThreadPoolExecutor(max(1, min(cores, STRETCH_AT_ONCE, len(cuts)))) as pool:
++        made = pool.map(lambda x: keyframe_stretch(x, frames, rate, n_out), cuts.values())
++        return dict(zip(cuts, made))
++
++
+ def render(
+     arrays: dict[str, np.ndarray],
+     out_t: np.ndarray,
+@@ -1243,22 +1262,25 @@ def render(
+         info["method"] = "rubberband_timemap"
+         # separate runs do not keep each other's phase: the mix is rebuilt from the stretched stems, so both agree
+         parts = {name: x for name, x in arrays.items() if name != "mix" and name not in apart}
+-        done = {
+-            name: (keyframe_stretch(x, keys, rate, n_out) if np.any(x) else np.zeros((n_out, 2), np.float32))
+-            for name, x in parts.items()
+-        }
++        cuts = {name: x for name, x in parts.items() if np.any(x)}
++        if apart:
++            cuts |= {f"layer of {name}": arrays[name] if inside is None else arrays[name] - arrays[inside]
++                     for name, inside in zip(("mix", *apart), (*apart, None))}
++        elif stem_residual_db(arrays["mix"], parts) > RESIDUAL_MIN_DB:
++            cuts["left"] = arrays["mix"] - sum(parts.values())
++        made = stretch_each(cuts, keys, rate, n_out)
++        done = {name: made[name] if name in made else np.zeros((n_out, 2), np.float32) for name in parts}
+         if apart:
+             # what each cut holds more than the one inside it (voice, music, beat) is stretched once and the cuts are built
+             # up again from that: subtracting one from another still gives the voice or the music alone
+             built = None
+-            for name, inside in reversed(list(zip(("mix", *apart), (*apart, None)))):
+-                layer = keyframe_stretch(arrays[name] if inside is None else arrays[name] - arrays[inside], keys, rate, n_out)
++            for name in reversed(("mix", *apart)):
++                layer = made[f"layer of {name}"]
+                 done[name] = built = layer if built is None else built + layer
+             return done, info
+         done["mix"] = sum(done.values())
+-        if stem_residual_db(arrays["mix"], parts) > RESIDUAL_MIN_DB:
+-            left = arrays["mix"] - sum(parts.values())
+-            done["mix"] = done["mix"] + keyframe_stretch(left, keys, rate, n_out)
++        if "left" in made:
++            done["mix"] = done["mix"] + made["left"]
+         return done, info
+     pos = np.interp(np.arange(n_out) / rate, out_t, src_t) * rate
+     info["method"] = "varispeed" if peak <= VARISPEED_MAX else "varispeed_no_rubberband"
+diff --git a/tests/test_lean_remake_speed.py b/tests/test_lean_remake_speed.py
+new file mode 100644
+index 00000000..5cfabccb
+--- /dev/null
++++ b/tests/test_lean_remake_speed.py
+@@ -0,0 +1,128 @@
++"""The faster readings of a remake give the same numbers, bit for bit (DJAI-538). Synthetic audio."""
++from __future__ import annotations
++
++import shutil
++
++import numpy as np
++import pytest
++
++pytest.importorskip("soxr")
++
++from djai.lean import bar_check, map_guard, one_tempo  # noqa: E402
++from djai.lean.heard_once import KEPT, heard_once  # noqa: E402
++
++RATE = 44100
++
++
++def _drums(seconds: float = 20.0, seed: int = 1) -> np.ndarray:
++    rng = np.random.default_rng(seed)
++    out = rng.standard_normal((int(seconds * RATE), 2)).astype(np.float32) * 0.003
++    n = int(0.15 * RATE)
++    t = np.arange(n) / RATE
++    for k in range(int(seconds * 2) - 1):
++        at = int(k * 0.5 * RATE) + int(rng.integers(0, 200))
++        hit = (np.sin(2 * np.pi * 55 * t) if k % 2 else rng.standard_normal(n)) * np.exp(-t * 30) * 0.5
++        out[at:at + n] += hit[:, None].astype(np.float32)
++    return out
++
++
++def _same(a, b) -> bool:
++    return all(np.array_equal(x, y) and x.dtype == y.dtype for x, y in zip(a, b, strict=True))
++
++
++@pytest.mark.parametrize("rows", [1, 77, 4096])
++def test_the_attack_curve_is_the_same_for_any_number_of_windows_at_a_time(rows, monkeypatch):
++    x = _drums()
++    now = one_tempo.onset_envelope(x, RATE)
++    monkeypatch.setattr(one_tempo, "FLUX_ROWS", rows)
++    assert _same(now, one_tempo.onset_envelope(x, RATE))
++
++
++@pytest.mark.parametrize("frames", [1000, 1 << 19])
++def test_reading_at_positions_is_the_same_for_any_number_of_frames_at_a_time(frames, monkeypatch):
++    x = _drums(5)
++    pos = np.sort(np.random.default_rng(2).uniform(-50, len(x) + 50, len(x)))
++    now = one_tempo.read_at(x, pos, RATE)
++    monkeypatch.setattr(one_tempo, "READ_FRAMES", frames)
++    assert np.array_equal(now, one_tempo.read_at(x, pos, RATE))
++
++
++def test_a_bars_lag_is_the_same_as_with_the_fold_turned_anew_for_every_bar():
++    rng = np.random.default_rng(3)
++    template = rng.standard_normal(bar_check.BINS)
++    template /= np.linalg.norm(template)
++    for _ in range(50):
++        h = rng.random(bar_check.BINS)
++        centred = h - h.mean()
++        centred = centred / (np.linalg.norm(centred) + 1e-12)
++        score = np.array([float(np.dot(np.roll(template, k), centred)) for k in range(bar_check.BINS)])
++        lag, match, rival = bar_check._lag(bar_check._turned(template), h)
++        best = int(np.argmax(score))
++        half = bar_check.BINS // 2
++        away = np.abs((np.arange(bar_check.BINS) - best + half) % bar_check.BINS - half) > bar_check.BINS // 10
++        assert (lag, match) == (((best + half) % bar_check.BINS - half) / bar_check.BINS, float(score[best]))
++        assert rival == float(score[away].max() / max(score[best], 1e-9))
++
++
++def test_a_reading_is_made_once_for_the_same_samples_and_anew_for_others():
++    asked = []
++
++    @heard_once
++    def loud(x, rate):
++        asked.append(rate)
++        return np.abs(x).sum(axis=0), np.array([rate])
++
++    x = _drums(1)
++    first = loud(x, 1)
++    first[0][:] = -1.0                                           # the caller's copy: what is kept stays right
++    assert _same(loud(x.copy(), 1), loud(x, 1)) and loud(x, 1)[0][0] > 0 and asked == [1]
++    loud(x, 2)
++    changed = x.copy()
++    changed[-1, 1] = np.nextafter(changed[-1, 1], np.float32(1))        # one sample, by the least there is
++    loud(changed, 1)
++    loud(x[:, 0], 1)                                             # one channel of it is other audio
++    assert asked == [1, 2, 1, 1]
++    for k in range(KEPT):
++        loud(np.full(4, k, np.float32), 1)
++    loud(x, 1)
++    assert len(asked) == 4 + KEPT + 1                            # the oldest was let go
++
++
++def test_the_kept_attacks_and_hits_are_the_measured_ones():
++    x = _drums()
++    for read in (one_tempo.attacks, one_tempo.drum_hits):
++        found = read(x, RATE), read(x, RATE), read.__wrapped__(x, RATE)
++        found = [f if isinstance(f, tuple) else (f,) for f in found]
++        assert len(found[0][0]) and _same(found[0], found[1]) and _same(found[0], found[2])
++
++
++def test_the_guard_moves_a_map_the_same_with_the_witnesses_handed_on():
++    parts = {"drums": _drums(40), "bass": _drums(40, 5) * 0.3, "other": _drums(40, 6) * 0.2}
++    beat_t = np.arange(76) * 0.5 + np.where(np.arange(76) > 30, 0.03, 0.0)
++    heard = bar_check.witnesses(parts, RATE)
++    assert np.array_equal(map_guard.centre_sections(parts, RATE, beat_t, 0.5),
++                          map_guard.centre_sections(parts, RATE, beat_t, 0.5, heard))
++
++
++@pytest.mark.skipif(shutil.which("rubberband") is None, reason="needs the rubberband command")
++@pytest.mark.parametrize("apart", [(), ("instrumental", "beat_bass")])
++def test_stems_stretched_side_by_side_are_the_same_as_one_after_another(apart, monkeypatch):
++    seconds = 6
++    drums, bass, other = _drums(seconds), _drums(seconds, 5) * 0.3, _drums(seconds, 6) * 0.2
++    arrays = {"mix": drums + bass + other + _drums(seconds, 7) * 0.1, "drums": drums, "bass": bass,
++              "vocals": np.zeros_like(drums), "other": other}
++    if apart:
++        arrays |= {"instrumental": drums + bass + other, "beat_bass": drums + bass}
++    src = np.arange(0.0, seconds + 0.5, 0.5)
++    out = src + 0.03 * np.sin(src)                                 # a map that needs the pitch kept
++    monkeypatch.setattr(one_tempo, "VARISPEED_MAX", 0.0)
++    now, info = one_tempo.render(arrays, out, src, RATE, False, apart)
++    assert info["method"] == "rubberband_timemap" and set(now) == set(arrays) and not now["vocals"].any()
++    monkeypatch.setattr(one_tempo, "STRETCH_AT_ONCE", 1)
++    then, _ = one_tempo.render(arrays, out, src, RATE, False, apart)
++    assert all(np.array_equal(now[name], then[name]) for name in arrays)
++    # and as each stem alone, straight from the command
++    n = len(now["drums"])
++    keys = [(int(round(a * RATE)), int(round(b * RATE))) for b, a in zip(out, src)
++            if 0 < a * RATE < len(drums) - 1 and 0 < b * RATE < n - 1]
++    assert np.array_equal(now["bass"], one_tempo.keyframe_stretch(bass, keys, RATE, n))
