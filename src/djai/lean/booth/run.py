@@ -169,7 +169,7 @@ def run(score: dict, songs_dir: str | Path, out: str | Path) -> int:
     if refused:
         receipt["refused"] = {"reason": "; ".join(refused), "rule": "score", "nearest": None}
     else:
-        score = tuning.apply(score, songs)                                    # every song at the mix's one tuning
+        score = tuning.apply(booth_score.own_tempo(score), songs)             # every song at the mix's one tuning
         said = [*said, *tuning.lines(score, songs), *placing.warnings(score, songs)]
         rendered = engine.render(score, songs, cache=out / "cache")
         mp3 = write_audio(rendered.audio, next(iter(songs.values())).rate, out)

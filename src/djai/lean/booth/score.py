@@ -10,6 +10,7 @@
         "loop": 4,                                # optional: repeat the first 4 mix bars of it (0.25 = one beat)
         "key": -1,                                # optional: semitones, -3 to 3, fractions too: 0.5 is a quarter tone
         "time": 1,                                # optional: mix bars per song bar: 1, 2 (song in half time) or 0.5
+        "bpm": 96,                                # optional: this deck at its own tempo (sync off), see below
         "reverse": false,
         "echo_beats": 0.75,                       # optional: spacing of its echo, 0.0625 to 4 beats
         "echo_feedback": 0.55,                    # optional: 0 (one repeat) to 0.9 (long tail)
@@ -168,6 +169,10 @@ pattern is heard on the beat you write: the booth runs the record ahead of the f
 ("raw": true in its spec leaves it as a hand starting on the beat would, 15 to 40 ms late). "spin_back" plays what lies
 before its cue.
 
+``bpm``: the play runs at that tempo whatever the mix's is, as a deck with sync off; the mix's tempo must not move while it
+lasts. Its bars then are not the mix's bars: it sounds for "bars" mix bars and uses bars x bpm / mix bpm of the song. Its
+kicks drift against a deck on the grid: keep its beat down there, or declare it in "meant".
+
 ``tones``: a held note of your own, as long as you write it: "note" ("A2", "F#3"), "at" the mix bar it starts, "beats",
 "cents" to bend it, "level", "fade_beats" how softly it comes and goes (1 when left out). It stands at the mix's tuning. The
 booth does not judge whether it fits the songs' keys: that is yours.
@@ -254,7 +259,7 @@ FADE_SHAPES = ("linear", "equal_power", "scurve", "exp")
 FADE_MS = (1.0, 30000.0)
 KINDS = ("uplifter", "whoosh", "reverse_swell", "tonal_riser", "combo", "sucker", "roll", "downlifter")
 KEYS = {"id", "song", "from", "at", "bars", "loop", "key", "time", "reverse", "echo_beats", "moves", "why", "ride", "stretcher", "fx", "nudge_ms", "duck", "wide", "echo_pingpong", "polarity", "trim_db", "eq_hz", "fade_in_ms", "fade_out_ms", "fade_shape",
-        *FX_FIELDS, *STOPPERS, *CHOPS, "colour", "spinup", "compressor", "tune_off", "_cents"}
+        *FX_FIELDS, *STOPPERS, *CHOPS, "colour", "spinup", "compressor", "tune_off", "_cents", "bpm", "_free"}
 
 
 def tempo_map(score: dict, rate: int) -> TempoMap:
@@ -296,6 +301,34 @@ def split_control(control: str) -> tuple[str, str]:
     return (part, name) if dot else ("", part)
 
 
+def _own(play: dict, pts: list) -> tuple[dict | None, str]:
+    """``(play with its tempo written as "time", "")`` for a play with its own "bpm", or ``(None, why not)``."""
+    if "time" in play and not play.get("_free"):
+        return None, 'give "bpm" (the deck\'s own tempo) or "time", not both'
+    line = [(float(b), float(v)) for b, v in pts]
+    bpm, at, end = float(play["bpm"]), float(play["at"]), float(play["at"]) + float(play["bars"])
+    if not 50 <= bpm <= 200:
+        return None, "bpm is from 50 to 200"
+    mix = [_line(line, at), *(v for b, v in line if at < b < end), _line(line, end - 1e-6)]
+    if max(mix) - min(mix) > 1e-3:
+        return None, "a play with its own bpm needs the mix at one tempo while it lasts"
+    return {**play, "time": mix[0] / bpm, "_free": True}, ""
+
+
+def own_tempo(score: dict) -> dict:
+    """``score`` with every play that runs at its own tempo (sync off) written as the mix bars each of its song bars takes;
+    the same score when none does. A play that cannot be is left as it is, for ``check`` to refuse."""
+    if not any(isinstance(p, dict) and "bpm" in p and not p.get("_free") for p in score.get("plays", [])):
+        return score
+    plays = []
+    for p in score["plays"]:
+        try:
+            plays.append((_own(p, score["tempo"])[0] or p) if "bpm" in p else p)
+        except (KeyError, TypeError, ValueError):
+            plays.append(p)
+    return {**score, "plays": plays}
+
+
 def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[list[str], list[str]]:
     """``(refused, said)``: what cannot be played, and what plays but he should know."""
     bad, say = [], []
@@ -323,12 +356,17 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
             if song is None:
                 bad.append(f"{name}: no song {p['song']}")
                 continue
+            if "bpm" in p:
+                p, why = _own(p, pts)
+                if p is None:
+                    bad.append(f"{name}: {why}")
+                    continue
             at, n, start, time = float(p["at"]), float(p["bars"]), float(p["from"]), float(p.get("time", 1))
             loop = float(p.get("loop") or 0)
             if n <= 0 or at < 1 or at + n > bars + 1 + 1e-6:
                 bad.append(f"{name}: bars {at:g} to {at + n:g} do not fit in a mix of {bars:g} bars")
                 continue
-            if time not in (0.5, 1, 2):
+            if time not in (0.5, 1, 2) and not p.get("_free"):
                 bad.append(f"{name}: time is 0.5, 1 or 2")
                 continue
             if loop and (loop < MIN_LOOP or loop > n):

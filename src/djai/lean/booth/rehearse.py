@@ -453,7 +453,7 @@ def rehearse(score: dict, songs_dir: str | Path, from_bar: int, to_bar: int, *, 
     if refused:
         return {"refused": refused, "text": "NOT PLAYED: " + "; ".join(refused)}
     score = crossfader.expand(score)                 # before anything reads it: a crossfader line is the plays' levels
-    written, score = score, tuning.apply(score, songs)                           # as played: every song at one tuning
+    written, score = score, tuning.apply(booth_score.own_tempo(score), songs)                           # as played: every song at one tuning
     first, last = int(from_bar), int(to_bar)
     rate = next(iter(songs.values())).rate
     lo_bar, hi_bar = max(first - 1, 1), min(last + 1, int(score["bars"]) + 1)          # a bar around, to judge the inside

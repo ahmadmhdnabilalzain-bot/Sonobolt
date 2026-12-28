@@ -22,27 +22,25 @@
 11 planted, 11 caught. Clean controls: 9 scratches, 0 false alarms. The thresholds were chosen on these sounds, so these
 counts show the checks do what they are meant to; they are **not** a false-alarm rate on real songs.
 
-## Scratch patterns the booth does not play accurately
+## Named scratches are heard on their beat (`tests/test_lean_booth_heard_starts.py`)
 
-Every name plays without a fault by the turntable's own checks. Read on the audio (a made-up word), first sound after the
-beat at 105 / 120 / 128 BPM:
+Strokes that start with the record at rest were heard 15 to 40 ms late. The turntable now runs the record ahead of the
+fader by the delay measured on the sound it is playing (`"raw": true` in a spec leaves it). From each place a note is due (a
+fader opening, or a turn with the fader open) to the first sound after the silence there, made-up word, 95 / 120 / 128 BPM:
 
-| Pattern | ms late |
-|---|---|
-| chirp, stab, forward, backward, release, chirp_out, two_beat_tease, slow_down | 0.6 to 2.2 |
-| transformer, transform_out | 4.8 to 6.4 |
-| baby, baby_out, combo | 16 to 18 |
-| flare_1, twiddle, orbit_triplets | 25 to 30 |
-| tear | 26 to 30 |
-| drag | 31 to 35 |
-| orbit, crab | 34 to 39 |
-| spin_back | reads unsteadily (-2, 4, 37) |
+| Pattern | first note, ms | median, ms | worst, ms |
+|---|---|---|---|
+| forward, release, slow_down, spin_back | 0 to 0.5 | 0 to 0.5 | 0.5 |
+| backward, chirp, chirp_out, two_beat_tease, stab, transformer, transform_out, scribble | up to 1.6 | 0.2 to 1.3 | 1.7 to 3.0 |
+| tear | 3.4 | 1.5 | 3.4 |
+| baby, baby_out, flare_1 | up to 1.5 | 0.8 to 1.1 | 6.5 |
+| drag, orbit, crab | up to 1.5 | 0.7 to 3.4 | 8.3 |
+| combo | 0.6 | 0.7 | 11.7 |
+| twiddle, orbit_triplets | 1.4 | 0.9 | 48 to 60 (90th percentile 6) |
 
-The late ones start with the record at rest, so the first milliseconds are too low and soft to hear. `scratch_start` flags
-them and names the "at" that puts them on the grid; the engine was not changed.
-
-Not playable by name: **scribble** (`scratching.drag-scribble` describes it). It can only be written as hand moves, which
-`scratch_pattern` flags.
+The two large worst values are one click just before the record is back at the cue: with a sound that starts at its cue,
+there is nothing under that click. `scribble` is new (16 turns a second at 120 BPM). Unproven: real words (their attacks
+differ; the delay is measured on each sound, but only the first fader opening and the turns are used) and the ear.
 
 ## The other four
 
