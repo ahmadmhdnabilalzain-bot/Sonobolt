@@ -254,7 +254,7 @@ No way across: the grid is repaired first. A change that is built on a wrong bea
 - **-1:** loop is one beat, thinner and quieter. Second phrase: faster, then the word at its own speed. Fader shut on the second half of beat 4.
 - **0:** new voice, music, drums, low end. Loop, scratch and echo gone. **+4 to +12:** `tempo` walks to 103.
 - **Floor:** old drums and low to -4, both to -2, then the new ones. Never a bar without beat.
-- **Controls:** three plays with `loop` 1, 0.5 and 0.25; `moves` low, voice, music, hp, level; `scratches` with chirp_out, two_beat_tease and one written release; `duck`.
+- **Controls:** three plays with `loop` 1, 0.5 and 0.25; `moves` low, voice, music, hp, level; `scratches` with chirp_out, two_beat_tease and release; `duck`.
 - **Rests on:** `transitions.kind-scratched-change`, `scratching.short-build-into-the-one`, `scratching.forward-drop`, `scratching.level`, `transitions.loop-to-make-room`.
 - **Ruins it:** a scratch that does not change, or lies over the drums. You notice: you wait for it to end. Muted, the change must stand.
 
@@ -274,8 +274,7 @@ No way across: the grid is repaired first. A change that is built on a wrong bea
  "scratches": [
   {"at":31,"song":"02","part":"voice","cue_bar":9,"level":0,"spec":{"pattern":"chirp_out","beats":4}},
   {"at":32,"song":"02","part":"voice","cue_bar":9,"level":0,"spec":{"pattern":"two_beat_tease","beats":2}},
-  {"at":32.5,"song":"02","part":"voice","cue_bar":9,"level":0,"spec":{"beats":2,"cue_s":0.5,
-   "moves":[{"at":1,"beats":1.5,"from_ms":0,"to_ms":887,"shape":"motor"}],"fader":[[1,2.5]]}}]}
+  {"at":32.5,"song":"02","part":"voice","cue_bar":9,"level":0,"spec":{"pattern":"release","beats":1}}]}
 ```
 
 ### 10B. 100 into 128
@@ -305,13 +304,12 @@ No way across: the grid is repaired first. A change that is built on a wrong bea
  "scratches": [
   {"at":30,"song":"02","part":"voice","cue_bar":9,"level":0,"spec":{"pattern":"chirp_out","beats":4}},
   {"at":32,"song":"02","part":"voice","cue_bar":9,"level":0,"spec":{"pattern":"two_beat_tease","beats":2}},
-  {"at":32.5,"song":"02","part":"voice","cue_bar":9,"level":0,"spec":{"beats":2,"cue_s":0.5,
-   "moves":[{"at":1,"beats":1.5,"from_ms":0,"to_ms":703,"shape":"motor"}],"fader":[[1,2.5]]}}],
+  {"at":32.5,"song":"02","part":"voice","cue_bar":9,"level":0,"spec":{"pattern":"release","beats":1}}],
  "effects": [{"at":33,"kind":"uplifter","beats":4,"level":-8}],
  "stops": [[32,33]]}
 ```
 
-Both scores are sketches: the booth takes them as written (checked on made-up songs of 100, 102 to 104 and 128 BPM), and neither has been played. The change is mix bar 33. Song numbers, song bars, `cue_bar` and `cue_s` are placeholders. In 10A the new song has an 8-bar intro; in both its first line starts at song bar 9 and the word lasts about 0.7 to 0.9 s. Cue the scratch where the word really starts.
+Both scores are sketches: the booth takes them as written (checked on made-up songs of 100, 102 to 104 and 128 BPM), and neither has been played. The booth refuses record moves written by hand (`scratch_pattern`): use the names. The change is mix bar 33. Song numbers, song bars and `cue_bar` are placeholders. In 10A the new song has an 8-bar intro; in both its first line starts at song bar 9 and the word lasts about 0.7 to 0.9 s. Cue the scratch where the word really starts.
 
 **Missing for the scratch:**
 - A scratch has no written low cut. Take a word or snare without low end.
