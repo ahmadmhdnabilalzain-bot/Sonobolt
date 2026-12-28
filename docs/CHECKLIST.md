@@ -721,5 +721,9 @@ Includes track analysis.
 - [ ] DJAI-654 He hears intros of the first folder before anything is spent on the second.
 - [~] DJAI-655 The DJ hears and approves every intro of the first folder; the owner is not asked to judge.
 - [~] DJAI-656 The DJ has a worked-out way across every gap between two given songs; no pair ends in "refused".
-- [~] DJAI-657 The DJ hears the first folder's intros through Qwen: at most US$8, trap test first, stop if he fails it.
-- [ ] DJAI-658 No song is rejected unless its quality is horrible: a held intro no longer drops the song from a mix.
+- [x] DJAI-657 The DJ hears the first folder's intros through Qwen: at most US$8, trap test first, stop if he fails it. Failed on 28 December: 3 of 8 planted faults named, 4 of 4 clean clips faulted, US$0.11 spent; no more paid listening without a new yes.
+- [ ] DJAI-658 No song is rejected unless its quality is horrible: a held intro no longer drops the song from a mix; customer songs are refused only when they cannot be decoded, hold no audio or pass a limit told before paying (28 Dec, synthetic tests).
+- [ ] DJAI-659 Intros first: finished, approved by the DJ, then checked by the owner; no mixing before that.
+- [ ] DJAI-660 The DJ checks every whole finished song, names faults and needs, the engine repairs, he checks again; inside the customer product, with nobody approving. On main today the customer path has no DJ agent, and a rejected mix waits for a person.
+- [ ] DJAI-661 Customer page: upload, terms, status with songs analysed so far, notification and email when the mix is ready; all else by the DJ and the engine.
+- [ ] DJAI-662 One zip with all 99 finished LIWA 1 songs, approved by the DJ, grid and kick right in rekordbox and other programs.

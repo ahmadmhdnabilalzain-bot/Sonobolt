@@ -147,6 +147,7 @@ def test_customer_signs_up_orders_sees_the_mix_and_downloads_it(server):
         expect(page.locator("[data-est-line]")).to_have_text("Your mix: about 4 min · AED 6.60")          # 46 s + 2 songs, at AED 99 an hour
         expect(page.locator("[data-est-hold]")).to_have_text("We hold exactly AED 6.60 on your card, charge only the exact length delivered, and release the rest.")          # the hold is the price shown
         expect(page.locator("[data-est-note]")).to_contain_text("most mixes land between")
+        expect(page.locator("[data-est-note]")).to_contain_text("plays about 2 songs")          # how many the length plays, before paying
         expect(page.locator("[data-more]")).to_have_text("Add more songs")
         page.set_input_files("[data-file]", wavs[2])          # adding a song changes the estimate and the hold
         expect(page.locator(".row")).to_have_count(3)

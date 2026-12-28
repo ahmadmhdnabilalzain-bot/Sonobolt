@@ -137,15 +137,15 @@ class UnfittableEngine(FakeEngine):
         return 200.0 if Path(work_dir).name == "02" else 100.0
 
 
-def test_a_song_that_cannot_be_shortened_to_two_minutes_is_left_out_before_the_render(tmp_path):
+def test_a_song_whose_edit_cannot_be_two_minutes_plays_plainly(tmp_path):
     client, _ = make(tmp_path, UnfittableEngine())
     with client:
         r = order(client, files=THREE + [("Delta.mp3", song(124, energy=0.7, tag="d"))])
         j = wait_for(client, r.json()["id"], lambda j: j["status"] in ("done", "failed"))
         assert j["status"] == "done", j.get("error")
-        skipped = {s["title"]: s["reason"] for s in j["result"]["skipped"]}
-        assert len(skipped) == 1 and "2 minutes" in next(iter(skipped.values()))
-        assert len(j["result"]["tracklist"]) == 3
+        assert j["result"]["skipped"] == [] and len(j["result"]["tracklist"]) == 4
+        (plain,) = j["result"]["played_plain"]
+        assert plain["id"] == "02" and "2 minutes" in plain["reason"]
 
 
 # ---------------------------------------------------------------- the length follows from the songs; the price is a rate
