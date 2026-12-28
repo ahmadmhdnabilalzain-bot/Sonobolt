@@ -181,7 +181,7 @@ def make_stems(in_dir: Path, out: Path, work: Path, order: int, deadline: float 
 def build_one(song: Path, stems: Path, out_dir: Path) -> int:
     """The child process: the production build. No ear (the pod holds no key)."""
     from djai.lean import groove_build
-    print(groove_build.format_build(groove_build.build_song(song, stems, out_dir, listen=False)))
+    print(groove_build.format_build(groove_build.build_song(song, stems, out_dir, listen=False, keep=False)))
     return 0
 
 

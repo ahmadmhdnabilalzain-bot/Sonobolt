@@ -6,7 +6,7 @@ The knowledge is read before anything is judged (DJAI-526), for every song:
 1. the model gets the song's measured facts and the whole pool for intros, one line an entry (``knowledge.catalogue``), and
    names the entries that matter for this song.
 2. their full text comes back and it writes a short plan: what the intro needs, what to listen for, which risks, with ids.
-3. ``decide`` hears the version the code prefers, with the plan's listening points as questions and not as faults.
+3. ``decide`` hears the version the code prefers, blind: nothing of the plan is in the question.
 4. where a made kick is measured as masked, the version with ``clear_kick`` is put beside the first one, whatever the verdict.
 5. refused, the model ranks the actions the engine can do now from the opened entries and those ``look_up`` finds for what
    was heard; an unknown action or entry id is dropped, no usable answer leaves the fixed table ``ACTIONS``. The engine makes
@@ -40,7 +40,7 @@ from dataclasses import dataclass, field
 
 from . import knowledge
 
-SONG_BARS = 4          # bars of the song heard after the intro
+SONG_BARS = 8          # bars of the song heard after the intro: one whole phrase, so a clip does not end inside one
 MAX_VERSIONS = 2       # further versions built and heard: each costs about a minute and a paid request
 BOTHERS = 3            # a problem under this severity (1 to 5) starts no rebuild
 MAX_ENTRIES = 12       # pool entries the model may name, and that ``look_up`` may add
@@ -70,10 +70,8 @@ LEVEL_CHECKS = ("intro_level", "intro_bass")                   # their value is 
 KICK = "clear_kick"                                           # also compared after the plan, when offered
 PASSAGES = ("try_next_window", "retime", "clean_vocal")      # another window each time: they can be asked again
 QUESTION = """You are a demanding club DJ. This is an {intro}-bar intro at {bpm:g} BPM (each bar {bar:.2f} s, bar 1 starts at \
-0 s) followed by the first {song} bars of the song. The intro is meant to be mixed into: steady beat, same musical phrase \
-length as the song, no surprises. For each bar 1 to {bars} say in a few words what plays (drums, bass, melody, chords, voice) \
-and whether it follows naturally from the bar before. Then name the moments that would bother you, or none. Many intros are \
-fine: do not invent a problem. "severity" is 1 (nobody would notice) to 5 (I would not play it). "kind" is the closest of: \
+0 s) followed by the first {song} bars of the song. For each bar 1 to {bars} say in a few words what plays (drums, bass, melody, chords, voice) \
+and whether it follows naturally from the bar before. Then name the faults you hear, or none. "severity" is 1 (nobody would notice) to 5 (I would not play it). "kind" is the closest of: \
 {kinds}. JSON only: {{"bars":["1: ...", ...],"problems":[{{"bar":n,"what":"...","severity":n,"kind":"..."}}],\
 "play_it":true or false}}"""
 SURVEY_QUESTION = """You are a demanding club DJ about to judge an intro of a song. First read the list of everything \
@@ -96,11 +94,6 @@ The entries you named:
 Write your plan, short: what this song's intro needs, what you will listen for (at most {points} points, each a question the \
 ear can answer), and the risks. Name the ids it rests on. Many intros are fine: a point is something to check, not a fault \
 to find. JSON only: {{"needs":"...","listen_for":["..."],"risks":["..."],"entries":["..."]}}"""
-POINTS = """
-
-Before answering, also check these points and say in "bars" what you hear of each. A point is a question, not a fault: an \
-intro may pass all of them, and "play_it": true is as good an answer as false.
-{points}"""
 RANK_QUESTION = """You are a demanding club DJ. You refused an intro of a song. Choose what the engine should do to it next.
 
 {case}
@@ -152,10 +145,10 @@ class NotHeard(RuntimeError):
     """The ear gave no usable answer; the message says why."""
 
 
-def question(bpm: float, intro_bars: int, points=()) -> str:
-    asked = QUESTION.format(intro=intro_bars, bpm=bpm, bar=240.0 / bpm, song=SONG_BARS, bars=intro_bars + SONG_BARS,
-                            kinds=", ".join(f"{k} ({knowledge.SYMPTOMS[k]})" for k in KINDS))
-    return asked + (POINTS.format(points="\n".join(f"- {p}" for p in points)) if points else "")
+def question(bpm: float, intro_bars: int) -> str:
+    """The first listen is blind: no plan, listening point, measured hint or expected answer goes with it."""
+    return QUESTION.format(intro=intro_bars, bpm=bpm, bar=240.0 / bpm, song=SONG_BARS, bars=intro_bars + SONG_BARS,
+                           kinds=", ".join(f"{k} ({knowledge.SYMPTOMS[k]})" for k in KINDS))
 
 
 def compare_question(bpm: float, intro_bars: int) -> str:
@@ -257,6 +250,30 @@ def plan_question(case: str, found) -> str:
     return PLAN_QUESTION.format(case=case, knowledge=knowledge.brief(found), points=MAX_POINTS)
 
 
+def check_words(question: str, answer: dict) -> dict:
+    """``answer`` when it has the form ``question`` ends by asking for, else ``ValueError``. Nothing is guessed: what an
+    answer names beyond the engine's actions and the pool's ids is dropped later, as before."""
+    def texts(value) -> bool:
+        return isinstance(value, list) and all(isinstance(i, str) for i in value)
+
+    if 'JSON only: {"ids"' in question:
+        ok, form = texts(answer.get("ids")), '"ids": a list of texts'
+    elif 'JSON only: {"needs"' in question:
+        ok = isinstance(answer.get("needs"), str) and all(texts(answer.get(k)) for k in ("listen_for", "risks", "entries"))
+        form = '"needs": a text; "listen_for", "risks", "entries": lists of texts'
+    elif 'JSON only: {"ranking"' in question:
+        items = answer.get("ranking")
+        ok = isinstance(items, list) and all(isinstance(i, dict) and isinstance(i.get("action"), str)
+                                             and isinstance(i.get("reason"), str) and texts(i.get("entries"))
+                                             for i in items)
+        form = '"ranking": a list of {"action": text, "reason": text, "entries": list of texts}'
+    else:
+        ok, form = False, "a question of a known kind"
+    if not ok:
+        raise ValueError(f"not the form asked for ({form})")
+    return answer
+
+
 def read_plan(answer, known) -> dict:
     """The model's plan, checked and cut to size; an entry id it was not given is dropped."""
     answer = answer if isinstance(answer, dict) else {}
@@ -319,8 +336,8 @@ def decide(first: dict, hear: Callable[[dict], Opinion], make: Callable[[str, di
 
     opened: dict[str, object] = {}                     # the entries read for this song
 
-    def read_first(version: dict) -> list[str]:
-        """Read the pool for this song and plan; the listening points of the plan."""
+    def read_first(version: dict) -> None:
+        """Read the pool for this song and plan. The plan is for the ranking and the record, never for the listener."""
         read = record["knowledge"] = {"offered": len(knowledge.catalogue("intro").splitlines()), "named": [], "opened": [],
                                       "invented": [], "usage": {}}
         case = describe_case(None, failed_checks(version), facts)
@@ -335,14 +352,13 @@ def decide(first: dict, hear: Callable[[dict], Opinion], make: Callable[[str, di
         read["opened"] = list(opened)
         if not named:
             record["plan"] = {"why": "no entry to plan from"}
-            return []
+            return
         try:
             answer, usage = ask(plan_question(case, named))
         except NotHeard as exc:
             record["plan"] = {"why": f"no plan: {exc}"}
-            return []
+            return
         record["plan"] = {**read_plan(answer, set(opened)), "usage": usage}
-        return record["plan"]["listen_for"]
 
     def ranking(heard: Opinion, can: list[str]) -> list[str]:
         """The actions the model ranked from the pool, or none; why it is one or the other goes to ``record``."""
@@ -400,9 +416,10 @@ def decide(first: dict, hear: Callable[[dict], Opinion], make: Callable[[str, di
     def keep(outcome: str, reason: str) -> tuple[dict, dict]:
         return end(first, "replaced" if levelled and outcome != "replaced" else outcome, levelled + reason)
 
-    points = read_first(first) if rank is not None else []
+    if rank is not None:
+        read_first(first)
     try:
-        heard = listen({**first, "listen_for": points} if points else first)
+        heard = listen(first)
     except NotHeard as exc:
         return keep("not_heard", f"kept the code's preference: {exc}")
     spent += int(heard.usage.get("calls") or 1)
