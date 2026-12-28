@@ -11,7 +11,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from . import deck, notes, shelf
+from . import deck, duplicates, notes, shelf
 
 AUDIO = (".mp3", ".wav", ".flac", ".m4a", ".ogg")
 SOURCE = "source.json"
@@ -56,6 +56,9 @@ def intake(inbox: str | Path, songs_dir: str | Path, *, sections: bool = True, m
             made = make(recordings[0], folder / "stems", songs_dir, folder.name, sections=sections)
             (Path(made) / SOURCE).write_text(json.dumps({"sha256": digest}), encoding="utf-8")
             said.append(f"{folder.name}: made")
+            for a, b, score in duplicates.pairs(songs_dir, only=folder.name):
+                other = b if a == folder.name else a
+                said.append(f"{folder.name}: the same recording as song {other} ({score:g}), though not the same file")
         except Exception as exc:  # noqa: BLE001 - whatever one song does wrong, the others are still wanted
             said.append(f"{folder.name}: FAILED {type(exc).__name__}: {exc}")
     return said
