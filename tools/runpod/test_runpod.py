@@ -1431,9 +1431,10 @@ def test_resplit_job_names_the_same_30_songs_in_both_places_and_rehearses_one():
     pod = (Path(R.HERE).parent.parent / "tools/stemtrain/pod_entry.sh").read_text()
     songs = [int(n) for n in pod.split("RESPLIT_SONGS=", 1)[1].split("\n", 1)[0].split(",")]
     assert len(songs) == 30 and j["inputs"]["release"] == "djai-private-intro-test-inputs"
-    assert j["inputs"]["patterns"] == ["intro-inputs.json"] + [f"{n:02d}-*" for n in songs]
+    assert sorted(j["inputs"]["patterns"][1:]) == sorted(f"{n:02d}-*" for n in songs) and songs[:2] == [48, 36]
+    assert j["upload_early"] is True and j["dispatch_max_usd"] == 1.5
     body = pod.split("resplit() {", 1)[1].split("\n}\n", 1)[0]
-    assert "--index intro-inputs.json" in body and "songs=${songs%%,*}" in body
+    assert "jobs/resplit.py" in body and "songs=${songs%%,*}" in body
 
 
 TITLE = "Zebra Lantern"                     # a made-up song title: it must reach neither the log nor the artifact
@@ -1470,3 +1471,22 @@ def test_the_splitter_bench_report_survives_the_public_rule():
         {"song": "intro-36", "song_s": 200.0, "whole": {"seconds": 9.0, "sum_error_db": -120.0}, "peak_card_gb": 6.1,
          "windows_25s": [{"seconds": 2.0, "gain_db": 0.0}], "windows_seconds": 4.0, "cost_usd_whole": 0.002}]}
     assert R.PUB.data(report) == report
+
+
+def test_each_finished_song_is_uploaded_at_once_and_only_once(tmp_path, monkeypatch, capsys):
+    job = R.with_version(R.validate_job("resplit-mega", R.load("jobs.json")), "mega53")
+    monkeypatch.setattr(R, "release_is_draft", lambda tag, create: True)
+    uploads, removed = [], []
+
+    def run(args, **k):
+        uploads.append(Path(args[4]).name)
+        return type("P", (), {"returncode": 0 if "36" not in args[4] else 1})()
+    box = type("B", (), {"ssh": lambda self, cmd: removed.append(cmd) or True})()
+    early = R.Early(job, tmp_path, run=run)
+    listing = lambda: ["batch/48-song.zip", "batch/36-song.zip", "batch/Secret Title.zip", "batch/part.tmp"]
+    pull = lambda rel, dest: dest.write_bytes(b"zip") > 0
+    early.poll(box, listing, pull)
+    early.poll(box, listing, pull)
+    assert uploads == ["batch__48-song.zip", "batch__36-song.zip", "batch__36-song.zip"]      # the failed one again
+    assert list(early.sent) == ["batch/48-song.zip"] and removed == ["rm -f /root/in/out/batch/48-song.zip"]
+    assert "Secret" not in capsys.readouterr().out

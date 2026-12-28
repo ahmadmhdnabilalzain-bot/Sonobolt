@@ -167,8 +167,7 @@ def render(in_dir: Path, out_dir: Path, version: str, parts: list, seconds: floa
     out_dir.mkdir(parents=True, exist_ok=True)
     for s in pick(in_dir, wanted, index):
         src = s["path"]
-        # recipe mega (resplit-mega): the run log and file lists are public, so a song is its number only, never its title
-        d = out_dir / f"{s['order']:02d}-{'song' if recipe == 'mega' else slug(s['title'])}"
+        d = out_dir / f"{s['order']:02d}-{slug(s['title'])}"
         if zip_dir is not None:
             z = zip_dir / f"{d.name}.zip"
             if z.exists():                                  # finished in an earlier pass: resume
@@ -215,33 +214,13 @@ def render(in_dir: Path, out_dir: Path, version: str, parts: list, seconds: floa
             wall = time.time() - t0
             rows[-1]["wall_s"] = round(wall, 1)
             batch["next_song_s"] = max(batch["next_song_s"], 1.5 * wall)      # a later song may be longer than this one
-        print({k: v for k, v in rows[-1].items() if recipe != "mega" or k not in ("title", "hint")}, flush=True)
+        print(rows[-1], flush=True)
     return rows
-
-
-def mega_separate():
-    """``render``'s ``separate`` for recipe ``mega``: the splitter service's own code (Mega53 alone), model loaded once.
-    ``melody`` is the song less drums and vocals, as stems_local writes it (render takes the bass back out)."""
-    from djai.lean import SAMPLE_RATE
-    from djai.lean.audio_io import load
-    from djai.lean.splitter_service import model, pipeline
-    sep = model.Separator()
-
-    def separate(src, out, settings):
-        mix = load(src, SAMPLE_RATE)
-        got = pipeline.split_span(sep, mix)
-        got["melody"] = got["melody"] + got["bass"]
-        out.mkdir(parents=True, exist_ok=True)
-        paths = {k: out / f"{k}.wav" for k in ("drums", "vocals", "bass", "melody")}
-        for k, p in paths.items():
-            sf.write(str(p), got[k], SAMPLE_RATE, subtype="FLOAT")
-        return paths | {"rate": SAMPLE_RATE, "seconds": len(mix) / SAMPLE_RATE}
-    return separate
 
 
 def main_batch(a) -> int:
     from djai.lean import stems_local as L
-    if a.recipe != "mega" and (a.recipe not in L.RECIPES or a.recipe == "sonobolt"):
+    if a.recipe not in L.RECIPES or a.recipe == "sonobolt":
         raise SystemExit(f"recipe {a.recipe!r} is not a stems_local recipe with fixed weights: {', '.join(sorted(L.RECIPES))}")
     if a.zip_dir is None:
         raise SystemExit("--batch needs --zip-dir")
@@ -249,18 +228,17 @@ def main_batch(a) -> int:
     wanted = batch_songs(a.in_dir, a.songs, a.index)
     batch = {"skipped": [], "remaining": [], "next_song_s": 300.0}          # 5 minutes until the first song has been timed
     failed, rows = [], []
-    separate = mega_separate() if a.recipe == "mega" else None
     for w in wanted:                       # one song at a time: a failing song is recorded and the rest still run
         try:
             rows += render(a.in_dir, a.out_dir, "baseline", [], a.seconds, wanted=(w,), recipe=a.recipe, zip_dir=a.zip_dir,
-                           deadline=a.deadline, batch=batch, index=a.index, separate=separate)
+                           deadline=a.deadline, batch=batch, index=a.index)
         except Exception as e:             # noqa: BLE001 -- recorded in batch.json; the exit code says so
             failed.append({"order": w[0], "error": f"{type(e).__name__}: {str(e)[:200]}"})
             print(f"song {w[0]} failed: {e}", flush=True)
     wall = time.time() - t0
     rep = {"recipe": a.recipe, "songs_asked": [w[0] for w in wanted], "done": [r["order"] for r in rows], "skipped_existing": batch["skipped"],
            "remaining": batch["remaining"], "failed": failed,
-           "per_song": [{k: r.get(k) for k in ("order", *([] if a.recipe == "mega" else ["title"]), "seconds", "wall_s", "residual_db", "gain_db")} for r in rows],
+           "per_song": [{k: r.get(k) for k in ("order", "title", "seconds", "wall_s", "residual_db", "gain_db")} for r in rows],
            "wall_s": round(wall, 1), "audio_s": round(sum(r["seconds"] for r in rows), 1),
            "est_usd_upper_bound": round(wall / 3600 * a.usd_per_hr, 4),
            "est_usd_per_song_upper_bound": round(wall / 3600 * a.usd_per_hr / max(1, len(rows)), 4),

@@ -976,7 +976,7 @@
    "dispatch_max_usd": 2.0
   },
   "resplit-mega": {
-   "_note": "DJAI-603, prepared and NOT to be run before the owner accepts the Mega53 parts by ear and says yes. The 30 prepared songs (order numbers of djai-private-intro-test-inputs, listed in pod_entry.sh resplit()) split again with the splitter service's own code (Mega53 alone), 24-bit FLAC, one zip per song (NN-slug.zip: drums, vocals, bass, melody) plus batch.json, to the private draft release djai-private-stems-resplit-<version>-<UTC date>. Cost: docs/stems/RESPLIT-30.md, to be filled with the seconds splitter-bench measured. Workflow input `songs` for a part (empty = the 30).",
+   "_note": "DJAI-603, approved once by the owner on 28 December 2026, up to US$1.50 (DJAI-627). The 30 prepared songs (order numbers of djai-private-intro-test-inputs, listed in pod_entry.sh resplit()) split again with the splitter service's own code (Mega53 alone), 24-bit FLAC, one zip per song (NN-song.zip: instrumental and beat_bass, the rest under measuring/) plus batch.json, to the private draft release djai-private-stems-resplit-<version>-<UTC date>. Cost: docs/stems/RESPLIT-30.md, to be filled with the seconds splitter-bench measured. Workflow input `songs` for a part (empty = the 30).",
    "entry": "tools/stemtrain/jobs/resplit-mega.sh",
    "ship": [
     "constraints-lean.txt",
@@ -1039,6 +1039,7 @@
     "mega53"
    ],
    "listen_release_prefix": "djai-private-stems-resplit",
+   "upload_early": true,
    "listen_globs": [
     "*.zip",
     "batch.json"
