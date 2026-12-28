@@ -61,7 +61,7 @@ const element = (tag, textContent, attributes = {}) => {
 };
 
 export function songList(data, table, panel, search, waveOf) {
-  let order = 'no', down = false, chosen = null, shown = '';
+  let order = 'no', down = false, shown = '';
   const colours = table.appendChild(element('colgroup'));
   for (const [column] of COLUMNS) colours.appendChild(element('col', null, { class: column }));
   const head = table.createTHead().insertRow();
@@ -102,7 +102,7 @@ export function songList(data, table, panel, search, waveOf) {
     const lead = playing[0];
     const leadRow = lead && data.library.find((r) => r.no === lead.song);
     const leadKey = leadRow?.camelot && shifted(leadRow.camelot, data.plays.find((p) => p.id === lead.id).key || 0);
-    const key = `${order}|${down}|${search.value}|${lead?.song}|${playing.map((d) => d.song).join(',')}|${chosen}|${table.clientWidth}`;
+    const key = `${order}|${down}|${search.value}|${lead?.song}|${playing.map((d) => d.song).join(',')}|${table.clientWidth}`;
     if (key !== shown) {
       const rows = data.library.filter((r) => matches(r, search.value)).map((r) => {
         const goes = lead && r.no !== lead.song ? [keyGoes(leadKey, r.camelot) && 'key', tempoGoes(state.bpm, r.bpm) && 'tempo'].filter(Boolean) : [];
@@ -111,7 +111,7 @@ export function songList(data, table, panel, search, waveOf) {
       });
       const waves = [];
       body.replaceChildren(...sorted(rows, order, order === 'fit' ? !down : down).map((row) => {
-        const tr = element('tr', null, { tabindex: '0', class: [row.no === chosen && 'chosen', row.deck && 'on', row.fit === 2 && 'fits'].filter(Boolean).join(' ') });
+        const tr = element('tr', null, { class: [row.deck && 'on', row.fit === 2 && 'fits'].filter(Boolean).join(' ') });
         for (const [column] of COLUMNS) {
           const td = tr.appendChild(element('td', column === 'wave' || column === 'goes' ? null : cell(row, column), column === 'title' || column === 'artist' ? { dir: 'auto' } : {}));
           if (['artist', 'wave', 'energy', 'goes'].includes(column)) td.className = 'wide';
@@ -119,9 +119,6 @@ export function songList(data, table, panel, search, waveOf) {
           if (column === 'goes') td.appendChild(element('small', row.goes));
           if (column === 'wave') waves.push([row.no, td.appendChild(element('canvas'))]);
         }
-        const open = () => { chosen = chosen === row.no ? null : row.no; shown = ''; };
-        tr.addEventListener('click', open);
-        tr.addEventListener('keydown', (e) => { if (e.key === 'Enter') open(); });
         return tr;
       }));
       // only songs the mix uses have their waveform in the screen's data; the others show none
@@ -133,8 +130,8 @@ export function songList(data, table, panel, search, waveOf) {
       }
       shown = key;
     }
-    // the chosen song, else the one that leads now; the current line is lit only for a song on a deck
-    const song = data.library.find((r) => r.no === (chosen ?? lead?.song));
+    // the words of the song that leads now
+    const song = leadRow;
     if (!song) return;
     const on = playing.find((d) => d.song === song.no);
     const seconds = on ? on.time : null;

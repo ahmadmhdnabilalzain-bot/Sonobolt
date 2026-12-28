@@ -11,7 +11,7 @@ header{display:flex;align-items:center;gap:16px;height:44px;padding:0 12px;borde
 .now{color:var(--soft);white-space:nowrap}
 #seek{flex:1;min-width:40px;accent-color:var(--copper)}
 #play{background:var(--paper);color:var(--ink);border:0;border-radius:999px;padding:6px 22px;font:600 14px inherit;cursor:pointer}
-button:focus-visible,input:focus-visible,tr:focus-visible{outline:2px solid var(--cobalt);outline-offset:1px}
+button:focus-visible,input:focus-visible{outline:2px solid var(--cobalt);outline-offset:1px}
 
 /* one screen on a desk: waves, decks, list */
 main{display:grid;grid-template-rows:200px 424px minmax(0,1fr);gap:8px;padding:8px;height:calc(100vh - 44px);min-height:900px}
@@ -96,8 +96,6 @@ table{width:100%;border-collapse:collapse;table-layout:fixed}
 th{position:sticky;top:0;background:var(--raise);text-align:left;z-index:1}
 th button{background:none;border:0;color:var(--mute);font:600 11px inherit;padding:5px 6px;cursor:pointer;text-transform:uppercase;letter-spacing:.06em;max-width:100%;overflow:hidden}
 td{padding:2px 6px;border-top:1px solid var(--line);height:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-tbody tr{cursor:pointer}
-tr.chosen td{background:#232328}
 tr.fits td:first-child{box-shadow:inset 3px 0 var(--teal)}
 tr.on td{background:#1f1a16}
 td small{color:var(--teal);font-size:11px}
