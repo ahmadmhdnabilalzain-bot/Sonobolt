@@ -292,3 +292,16 @@ def test_no_ride_is_offered_where_the_pairs_do_not_agree_or_would_need_too_much(
                                          ([[1, 0]], "outside this play"), ([[5, 500]], "at most 100")])
 def test_a_ride_a_hand_could_not_make_is_refused_in_words(songs, ride, words):
     assert words in rehearse.rehearse(_score(ride=ride), songs, 5, 9)["text"]
+
+
+def test_the_repair_says_why_it_offers_no_ride(tmp_path):
+    jumpy = [(5 + k / 4, 30.0 if k % 2 else -30.0) for k in range(12)]
+    steep = [(5 + k / 4, 12.0 * k) for k in range(8)]
+    play = _score()["plays"][1]
+    why = [rehearse._ride_from(_score(), play, pairs)[1] for pairs in (jumpy, steep, jumpy[:4])]
+    assert "12 pairs" in why[0] and "%) within 8 ms" in why[0] and "70 % on the line" in why[0]
+    assert "at most 5 ms a second" in why[1] and why[2] == "4 kick pairs, a ride needs 6"
+    _drifting(tmp_path, 32.0)
+    r = rehearse.rehearse(_score(moves={"drums": [[5, 0]]}, ride=[[5, 0], [6, 0]]), tmp_path, 5, 9, repair=True,
+                          cache=tmp_path / "cache")
+    assert "no ride: the play already has a ride" in r["text"]

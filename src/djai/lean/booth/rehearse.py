@@ -114,8 +114,15 @@ def _cost(result: dict) -> float:
 def ride_for(score: dict, play: dict, pairs: list) -> list | None:
     """The ``ride`` that would hold ``play``'s kicks on the other deck's, from the rehearsal's ``kick_pairs``; None unless
     enough of them lie along one line that a hand can follow."""
-    if len(pairs) < RIDE_PAIRS or "ride" in play or play.get("reverse"):
-        return None
+    return _ride_from(score, play, pairs)[0]
+
+
+def _ride_from(score: dict, play: dict, pairs: list) -> tuple[list | None, str]:
+    """``(points, "")``, or ``(None, why not)`` with the numbers that decided."""
+    if "ride" in play or play.get("reverse"):
+        return None, "the play already has a ride" if "ride" in play else "a reversed play takes no ride"
+    if len(pairs) < RIDE_PAIRS:
+        return None, f"{len(pairs)} kick pairs, a ride needs {RIDE_PAIRS}"
     rate = 44100
     tempo = booth_score.tempo_map(score, rate)
     bars = np.array([b for b, _ in pairs])
@@ -123,13 +130,17 @@ def ride_for(score: dict, play: dict, pairs: list) -> list | None:
     seconds = np.array([booth_score.frame(tempo, b) for b in bars]) / rate
     slopes = [(ms[j] - ms[i]) / (seconds[j] - seconds[i]) for i in range(len(ms)) for j in range(i + 1, len(ms))
               if seconds[j] - seconds[i] > 0.5]
-    if not slopes:
-        return None
+    if not slopes or bars[-1] <= bars[0]:
+        return None, f"the {len(pairs)} pairs lie too close together in time to give a line"
     slope = float(np.median(slopes))
     fitted = slope * seconds + float(np.median(ms - slope * seconds))
     near = int(np.sum(np.abs(ms - fitted) <= RIDE_FIT_MS))
-    if near < max(RIDE_PAIRS, RIDE_AGREE * len(ms)) or abs(slope) > booth_score.RIDE_MS_PER_S:
-        return None
+    line = (f"{len(pairs)} pairs, {near} of them ({100 * near / len(ms):.0f} %) within {RIDE_FIT_MS:g} ms of one line running "
+            f"{slope:+.1f} ms a second")
+    if near < max(RIDE_PAIRS, RIDE_AGREE * len(ms)):
+        return None, f"{line}: a ride needs {RIDE_PAIRS} pairs and {100 * RIDE_AGREE:.0f} % on the line"
+    if abs(slope) > booth_score.RIDE_MS_PER_S:
+        return None, f"{line}: a hand may run at most {booth_score.RIDE_MS_PER_S:g} ms a second (0.5 %)"
     one, two = (-float(np.clip(v, -booth_score.RIDE_MAX_MS, booth_score.RIDE_MAX_MS)) for v in (fitted[0], fitted[-1]))
     points = [[float(bars[0]), round(one, 1)], [float(bars[-1]), round(two, 1)]]
     end = float(play["at"]) + float(play["bars"])
@@ -138,7 +149,7 @@ def ride_for(score: dict, play: dict, pairs: list) -> list | None:
     home = min(float(bars[-1]) + back, end)
     if home > bars[-1] + 1e-3:
         points.append([home, round(two * (1 - (home - float(bars[-1])) / back), 1)])
-    return points if bars[-1] > bars[0] else None
+    return points, ""
 
 
 def _no_worse(before: dict | None, after: dict | None) -> bool:
@@ -179,16 +190,38 @@ def _ways(score: dict, result: dict, first: int, last: int):
             yield f"nudge {name}: nudge_ms {nudge:+d}", with_({"nudge_ms": nudge})
 
 
+def _why_no_ride(score: dict, best: dict, first: int, last: int, ridden: dict | None) -> str:
+    """For kicks still wrong after the repair and no ride in it: why, with the numbers."""
+    plays = sorted((p for p in score["plays"] if p["at"] < last and p["at"] + p["bars"] > first), key=lambda p: p["at"])
+    if len(plays) < 2 or not any(p["what"] == "kicks" and not p["meant"] for p in best["problems"]):
+        return ""
+    gap, pairs = best["kick_gap"], best["kick_pairs"]
+    if not gap:
+        return f"only {len(pairs)} kick pairs, too few to read a gap"
+    if abs(gap["drift"]) <= kicktimes.DRIFT_MS:
+        return (f"the gap does not drift ({gap['drift']:+.0f} ms, a ride is for over {kicktimes.DRIFT_MS:g}): "
+                "a nudge is the cure for a steady gap")
+    points, why = _ride_from(score, plays[1], pairs)
+    if points is None:
+        return why
+    if not ridden:
+        return f"the ride {points} could not be played or its kicks could not be read"
+    return (f"the ride {points} was tried and not kept: with it median {ridden['median']:+.0f}, worst {ridden['worst']:+.0f}, "
+            f"drift {ridden['drift']:+.0f} ms, against {gap['median']:+.0f}, {gap['worst']:+.0f}, {gap['drift']:+.0f} without")
+
+
 def _repair(score: dict, songs_dir: Path, first: int, last: int, result: dict, cache: Path | None) -> dict:
     """The best that was found: one change at a time, the best kept, then one more on top of it."""
-    best, how, tried = result, [], 0
+    best, how, tried, ridden = result, [], 0, None
     for _ in range(3):
         found = None
         for what, other in _ways(score, best, first, last):
             r = rehearse(other, songs_dir, first, last, cache=cache)
             tried += 1
-            if what.startswith("ride ") and not _no_worse(best["kick_gap"], r.get("kick_gap")):
-                continue
+            if what.startswith("ride "):
+                ridden = r.get("kick_gap") or {}
+                if not _no_worse(best["kick_gap"], ridden):
+                    continue
             if "refused" not in r and _cost(r) < _cost(found[2] if found else best) - 0.05:
                 found = (what, other, r)
         if not found:
@@ -199,6 +232,7 @@ def _repair(score: dict, songs_dir: Path, first: int, last: int, result: dict, c
             break
     left = [p["say"] for p in best["problems"] if not p["meant"]]
     return {"changes": how, "left": left, "tried": tried, "score": score, "kicks_before": result["kick_gap"],
+            "no_ride": _why_no_ride(score, best, first, last, ridden) if not any(c.startswith("ride ") for c in how) else "",
             "kicks_after": best["kick_gap"]}
 
 
@@ -458,6 +492,8 @@ def _text(r: dict, names: dict[str, str]) -> str:
     if fix := r["repair"]:
         lines.append(f"BEST REPAIR found in {fix['tried']} tries: " + ("; ".join(fix["changes"]) or "none of them helped")
                      + (". Still wrong after it: " + "; ".join(fix["left"]) if fix["changes"] and fix["left"] else ""))
+    if fix and fix["no_ride"]:
+        lines.append(f"no ride: {fix['no_ride']}")
     if fix and fix["changes"]:
         said = [f"{n}: " + (f"median {g['median']:+.0f}, worst {g['worst']:+.0f}, drift {g['drift']:+.0f} ms" if g else "not read")
                 for n, g in (("before", fix["kicks_before"]), ("after", fix["kicks_after"]))]
