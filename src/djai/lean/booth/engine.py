@@ -269,6 +269,23 @@ def _line_of(passes: list, a: int, b: int, edge: int) -> np.ndarray:
     return line
 
 
+def _ridden(passes: list, points: list, tempo: TempoMap, edge: int) -> tuple[int, int, callable]:
+    """``(mix frame, frames, maker)`` of the play with the hand on the pitch: what it would play, read a little later or
+    earlier as ``points`` ``[[mix bar, ms later]]`` say."""
+    start, end = min(t0 for t0, _, _ in passes), max(t0 + frames for t0, frames, _ in passes)
+    pad = int((sc.RIDE_MAX_MS / 1000 + 0.02) * tempo.rate)
+    marks = [sc.frame(tempo, bar) for bar, _ in points]
+    late = [float(ms) / 1000 * tempo.rate for _, ms in points]
+
+    def make() -> np.ndarray:
+        line = _line_of(passes, start - 2 * pad, end + 2 * pad, edge)
+        t = np.arange(start - pad, end + pad, dtype=np.float64)
+        off = np.interp(t, marks, late)
+        return read_groove(line, t - off - (start - 2 * pad), 1 - np.gradient(off)).astype(np.float32)
+
+    return start - pad, end - start + 2 * pad, make
+
+
 def _sends(arr: Arrangement, channel, play: dict, lane: dict, prefix: str) -> None:
     """Echo and reverb sends of a channel (``prefix`` "") or of one part ("voice.")."""
     if f"{prefix}echo" in lane:
@@ -338,6 +355,8 @@ def _play(arr: Arrangement, play: dict, song: DeckSong, tempo: TempoMap, zero: i
             begin = sc.frame(tempo, play["at"])
             clips = [_from(clip, up - edge.frames) for clip in clips]
             clips.insert(0, _spun_up(passes, begin, up, edge.frames))
+        if "ride" in play and any(frames > 0 for _, frames, _ in clips):
+            clips = [_ridden([c for c in clips if c[1] > 0], play["ride"], tempo, edge.frames)]
         nudge = int(round(float(play.get("nudge_ms", 0)) / 1000 * tempo.rate))
         heard = [(t0, frames) for t0, frames, _ in clips if frames > 0]
         span = (min(t0 for t0, _ in heard), max(t0 + frames for t0, frames in heard)) if heard else (0, 0)

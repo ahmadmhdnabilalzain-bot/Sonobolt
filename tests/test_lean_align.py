@@ -59,7 +59,7 @@ def _offline(monkeypatch):
         raise AssertionError("cached work was redone")
     for name in ("transcribe", "estimate_beats"):
         monkeypatch.setattr(A, name, nope)
-    monkeypatch.setattr(A.subprocess, "run", nope)
+    monkeypatch.setattr(A.splitter, "split", nope)
 
 
 def _stale(rec, stems_dir="htdemucs/song"):
