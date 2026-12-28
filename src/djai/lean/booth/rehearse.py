@@ -39,7 +39,7 @@ from pathlib import Path
 import numpy as np
 
 from ..setplan import camelot_distance, estimate_key
-from . import censor, check, check_score, crossfader, engine, placing, soundshot, tuning, kicks as kicktimes, mode, score as booth_score, sections
+from . import chains, censor, check, check_score, crossfader, engine, placing, soundshot, tuning, kicks as kicktimes, mode, score as booth_score, sections
 from .marks import grid_marks
 from .song import BEATS, LETTERS, PARTS
 
@@ -435,6 +435,10 @@ def rehearse(score: dict, songs_dir: str | Path, from_bar: int, to_bar: int, *, 
     from .run import load_songs
 
     songs_dir, cache = Path(songs_dir), Path(cache) if cache else None
+    try:
+        score = chains.expand(score, songs_dir)
+    except (KeyError, TypeError, ValueError, IndexError) as exc:
+        return {"refused": [str(exc)], "text": f"NOT PLAYED: {exc}"}
     songs = load_songs(score, songs_dir)
     try:
         score, songs = soundshot.expand(score, songs)

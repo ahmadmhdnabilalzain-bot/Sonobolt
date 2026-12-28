@@ -194,6 +194,7 @@ from ..stretch import (R3_MISSING, SIGNALSMITH_MISSING, STRETCHERS, VARISPEED_MA
                        has_signalsmith)
 from . import crossfader
 from .colour import KINDS as COLOURS, SWEPT
+from . import chains
 from . import fx_registry
 from .song import BEATS, CONTROLS, SAMPLES, DeckSong
 
@@ -209,7 +210,7 @@ PART_FX = ("hp", "lp", "echo", "reverb")        # what one part takes on its own
 MAX_DB, MAX_KEY = 6.0, 3
 EQ_MAX_DB, TRIM_DB = 12.0, 12.0
 EQ_HZ = ((60.0, 600.0), (800.0, 8000.0))      # where the low/mid and the mid/high crossover may lie
-MIN_LOOP = 1 / 128                            # bars: a 32nd of a beat
+MIN_LOOP = 1 / 256                            # bars: a 64th of a beat
 FX_FIELDS = {"echo_beats": (0.0625, 4.0), "echo_feedback": (0.0, 0.9), "resonance": (0.5, 8.0), "reverb_size": (0.0, 1.0), "reverb_damping": (0.0, 1.0)}
 WIDE_KEY, WIDE_STRETCH = 12, 0.5             # with "wide": true on the play
 STRETCH_SAY, STRETCH_MAX = 0.08, 0.16       # over the first he is told, over the second it is refused (a choice, not a source)
@@ -319,7 +320,7 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
                 bad.append(f"{name}: time is 0.5, 1 or 2")
                 continue
             if loop and (loop < MIN_LOOP or loop > n):
-                bad.append(f"{name}: a loop is {MIN_LOOP:g} bars (a 32nd of a beat) or longer and not longer than the play")
+                bad.append(f"{name}: a loop is {MIN_LOOP:g} bars (a 64th of a beat) or longer and not longer than the play")
             end = start + (loop or n) / time
             if start < 0 or end > song.bars + 1 + 1e-6:
                 bad.append(f"{name}: song {p['song']} has bars 1 to {song.bars}; this asks for {start:g} to {end:g}")
@@ -693,4 +694,4 @@ def _moves(moves: dict, at: float, n: float) -> list[str]:
 
 def manual() -> str:
     """The booth as the DJ reads it: the score format above and the effects there are."""
-    return "\n\n".join(t for t in (__doc__.strip(), fx_registry.manual()) if t)
+    return "\n\n".join(t for t in (__doc__.strip(), fx_registry.manual(), chains.manual()) if t)

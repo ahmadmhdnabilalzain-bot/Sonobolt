@@ -25,7 +25,7 @@ from scipy.signal import resample_poly
 from .. import audio_io
 from ..groove_types import Check
 from .marks import grid_marks
-from . import censor, check_score, crossfader, engine, placing, soundshot, tuning, wordtimes, glance, heard, library, mode, score as booth_score, sections, sheet, shelf, song as deck_song, sounds
+from . import chains, censor, check_score, crossfader, engine, placing, soundshot, tuning, wordtimes, glance, heard, library, mode, score as booth_score, sections, sheet, shelf, song as deck_song, sounds
 
 REFUSED, NEEDS_ATTENTION = 1, 2
 MP3_TRIES = 4           # an MP3 overshoots its source's peaks: turn the whole file down by the excess and encode again
@@ -67,6 +67,10 @@ def cue_sheet(score: dict, rate: int) -> str:
 
 
 def load_songs(score: dict, songs_dir: Path) -> dict:
+    try:
+        score = chains.expand(score, songs_dir)         # a drop or a rise may take a song nothing else does
+    except (KeyError, TypeError, ValueError, IndexError):
+        pass                                            # said by whoever checks the score
     wanted = {p.get("song") for p in score.get("plays", [])} | {s.get("song") for s in (*score.get("scratches", []), *score.get("shots", []))}
     return {no: deck_song.load(songs_dir / no) for no in sorted(x for x in wanted if isinstance(x, str))
             if (songs_dir / no / "song.json").is_file()}
@@ -154,8 +158,12 @@ def run(score: dict, songs_dir: str | Path, out: str | Path) -> int:
     out.mkdir(parents=True, exist_ok=True)
     receipt = {"asked": score, "did": None, "differs": [], "refused": None, "measured": [], "scratches": [], "version": None,
                "previous": _previous(out)}
+    try:
+        score, refused = chains.expand(score, songs_dir), []     # before the songs are read: a drop may take another one
+    except (KeyError, TypeError, ValueError, IndexError) as exc:
+        refused = [f"effects: {exc}"]
     songs = load_songs(score, songs_dir)
-    refused, said = crossfader.problems(score), []
+    refused, said = refused or crossfader.problems(score), []
     if not refused:
         try:
             score, songs = soundshot.expand(score, songs)       # a sound called by name is a shot like any other

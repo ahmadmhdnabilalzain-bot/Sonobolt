@@ -9,7 +9,7 @@ import numpy as np
 
 from .. import SAMPLE_RATE, audio_io
 from .. import scratch as scratch_engine
-from ..booth import crossfader
+from ..booth import chains, crossfader
 from ..booth import heard
 from ..booth import library as song_list
 from ..booth import notes, sections as section_file, shelf
@@ -246,6 +246,7 @@ def write(score_file: str | Path, songs_dir: str | Path, run_dir: str | Path, fo
     run_dir, songs_dir = Path(run_dir), Path(songs_dir)
     score = json.loads(Path(score_file).read_text(encoding="utf-8"))
     receipt = json.loads((run_dir / "receipt.json").read_text(encoding="utf-8"))
+    score = chains.expand(score, songs_dir)         # chains, drops and rises as the booth played them
     songs = {no: deck_song.load(songs_dir / no) for no in sorted(_used(score))}
     screen = data(score, receipt, songs, _rows(songs_dir), audio_io.load(run_dir / "mix.wav"), SAMPLE_RATE)
     screen["audio"] = "mix.mp3" if (run_dir / "mix.mp3").is_file() else "mix.wav"      # a tenth of the size for a phone

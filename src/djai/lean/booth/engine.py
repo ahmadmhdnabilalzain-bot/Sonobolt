@@ -23,7 +23,7 @@ from ..daw.render import RenderResult, render as daw_render
 from ..daw.timeline import TempoMap
 from .. import scratch as S
 from ..scratch import read_groove
-from . import censor, crossfader, fx_registry, score as sc, tuning
+from . import chains, censor, crossfader, fx_registry, score as sc, tuning
 from .colour import Colour
 from .song import BEATS, CONTROLS, COVERS, DeckSong
 
@@ -561,6 +561,7 @@ def render(score: dict, songs: dict[str, DeckSong], first: float = 1, last: floa
     a measuring stem ("drums", "bass", "vocals", "other") played by those plays instead of the three files."""
     rate = next(iter(songs.values())).rate
     songs = censor.guard(songs)                    # no way of playing a song sounds a censored word
+    score = chains.expand(score, next((s.folder.parent for s in songs.values() if s.folder), None))
     score = crossfader.expand(score)
     refused, _ = sc.check(score, songs, rate)
     if refused:
