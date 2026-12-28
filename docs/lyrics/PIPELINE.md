@@ -19,3 +19,19 @@ Each section: label, index, start_bar, end_bar, start_s, end_s, first_word_s, ce
 unsure), level, why, lines (text, times, words, certainty, from). Lyric text stays in the song folder.
 
 First use downloads pinned weights: 350 MB, plus 1.2 GB for each language met.
+
+## The examiner's command
+
+    python -m djai.lean.structure.answer --fetch                        # once, online: every pinned weight
+    python -m djai.lean.structure.answer --audio F.wav --reference REF.json --out A.json
+
+Offline, CPU. Separates the voice itself (HDemucs), tracks the beats, takes the second model by the text's script
+(Arabic, Devanagari) or the language heard. Needs the engine's dependencies plus `transformers`, `onnxruntime`,
+`faster-whisper` and `beat_this`. Expect several minutes a song on four cores: the transcription of words outside
+the text is the slow part. Section labels: prechorus and bridge come out as `other`, instrumentals as `break`.
+
+## Finding the text (DJAI-571)
+
+Title and artist from the tags, else from the file name. `structure/find.py` asks LRCLIB for the title alone, the
+artist alone and the common Arabic spellings; if nothing passes the gate, the hits are ranked again by the words
+heard. A title filed only in another script than the tags use, by an artist filed likewise, is still not found.
