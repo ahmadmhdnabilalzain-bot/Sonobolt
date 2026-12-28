@@ -122,6 +122,21 @@ def playing(score: dict, listed: list[dict]) -> tuple[dict, str | None, float] |
     return row, camelot, float(score["tempo"][-1][1])
 
 
+def _phrase(row: dict | None, facts: dict) -> str:
+    """``"07 (energy 8, -9 dB, sung 75 %)"``: the song's energy mark where one is noted, the phrase's level and voice."""
+    said = [f"energy {row['notes']['energy']}"] if row and (row.get("notes") or {}).get("energy") else []
+    said += [f"{facts['loud_db']:g} dB"] if facts.get("loud_db") is not None else []
+    said += [f"sung {facts['sung']:.0%}"] if facts.get("sung") is not None else []
+    return f"{row['no'] if row else '?'} ({', '.join(said) or 'not measured'})"
+
+
+def _language(a: dict, b: dict | None) -> str:
+    one, two = ((r or {}).get("notes", {}).get("language") for r in (a, b))
+    if not one or not two:
+        return ""
+    return f" | same language ({one})" if one == two else f" | languages differ ({one}, {two})"
+
+
 def text(listed: list[dict], now: tuple[dict, str | None, float] | None = None) -> str:
     head = "ALL SONGS (number | BPM | key, ~ = weak estimate | length | bars | level of loud passages | bars with drums | grid"
     out = [head + (f" | goes with song {now[0]['no']}, which plays at the end of your mix)" if now else ")")]
@@ -147,14 +162,18 @@ def text(listed: list[dict], now: tuple[dict, str | None, float] | None = None) 
         out.append("  " + " | ".join(line))
         out += [f"      his {said}" for said in notes.saved_text(noted)]
     if any(r["over"] for r in listed):
-        out += ["", "VOICE OVER ANOTHER SONG'S MUSIC, best first (0 to 1 from the held notes of the voice against the other's "
-                "chords, not a promise; rehearse before you use one). \"A from bar 17 over B from bar 9\": play A's voice alone "
-                "from its bar 17 with B's drums, bass and melody from its bar 9, put \"key\" on A and set the mix to A's tempo:"]
+        out += ["", "VOICE OVER ANOTHER SONG'S MUSIC. \"Key will not fight\" is all the check says: the voice's held notes do not "
+                "clash with the other's chords. It does not say the pair is good; weigh the facts and rehearse. Smallest change "
+                "to the songs first; every voice phrase starts a line on a phrase. \"A from bar 17 over B from bar 9\": play A's "
+                "voice alone from its bar 17 with B's drums, bass and melody from its bar 9, put \"key\" on A and set the mix "
+                "to A's tempo:"]
+        by_no = {r["no"]: r for r in listed}
         for r in listed:
             for m in r["over"]:
-                out.append(f"  {r['no']} from bar {m['bar']} over {m['over']} from bar {m['on']}, {m['bars']} bars, "
-                           f"key {m['key']:+d} on {r['no']}, tempo of {m['over']} {m['tempo']:+.1f} %, "
-                           f"notes clashing {m['clash']:.0%}, score {m['score']:.2f}")
+                out.append(f"  {r['no']} from bar {m['bar']} over {m['over']} from bar {m['on']}, {m['bars']} bars: key will not "
+                           f"fight | tempo of {m['over']} {m['tempo']:+.1f} % | key {m['key']:+d} on {r['no']} | notes clashing "
+                           f"{m['clash']:.0%} | {_phrase(r, m['voice'])} voice, {_phrase(by_no.get(m['over']), m['music'])} under it"
+                           + _language(r, by_no.get(m["over"])))
     unrated = [f"  {r['no']}: {r['not_rated']}" for r in listed if r["not_rated"]]
     if unrated:
         out += ["", "NO VOICE PAIR:", *unrated]

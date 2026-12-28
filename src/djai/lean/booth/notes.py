@@ -2,7 +2,7 @@
 a comment, and saved cues and loops with names. The song's audio is never touched.
 
     python -m djai.lean.booth.notes SONG_FOLDER show
-    python -m djai.lean.booth.notes SONG_FOLDER tags RECORDING          # title, artist, album, genre, year of the file
+    python -m djai.lean.booth.notes SONG_FOLDER tags RECORDING          # title, artist, genre ... of the file
     python -m djai.lean.booth.notes SONG_FOLDER set rating=4 energy=7 labels=wedding,arabic comment="..."
     python -m djai.lean.booth.notes SONG_FOLDER cue 17 "drop" --comment "after the fill"
     python -m djai.lean.booth.notes SONG_FOLDER loop 33 4 "horns"
@@ -19,7 +19,7 @@ from pathlib import Path
 from .. import groove_export
 
 NAME = "notes.json"
-TEXT = ("title", "artist", "album", "genre", "year", "comment")
+TEXT = ("title", "artist", "album", "genre", "year", "language", "comment")
 MARKS = {"rating": (0, 5), "energy": (1, 10)}
 
 
