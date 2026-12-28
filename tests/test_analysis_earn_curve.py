@@ -98,6 +98,6 @@ def test_a_curve_stays_when_the_hits_would_sit_worse_on_the_line():
     wobble = 0.015 * np.sin(np.arange(N) / 9)
     hits = heard(true + wobble)                     # the drums really move with the curve
     grid = curve_grid(true + wobble)
-    new, info = BG.earn_curve(grid, heard(true), onsets=heard(true), kicks=hits)
+    new, info = BG.earn_curve(grid, heard(true), onsets=heard(true), hits=(hits,))
     assert info["hits_sit_worse"] and new is grid
-    assert BG.earn_curve(grid, heard(true), onsets=heard(true), kicks=heard(true))[1]["applied"]
+    assert BG.earn_curve(grid, heard(true), onsets=heard(true), hits=(heard(true),))[1]["applied"]

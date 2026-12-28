@@ -41,7 +41,8 @@ DRUM_WINDOW_BARS = 8
 HIGH_PRECISION_TRACKER = "small0"
 SUSTAIN_BEATS = 9            # residual limits look at the running median of this many beats, not at single beats
 KICK_AGREE_S = 0.005         # round tempo: every 8-bar window's kick median this near the song's
-KICK_P90_SLACK_S = 0.0005    # round tempo: the kicks' p90 may not grow by more than this
+HIT_P90_SLACK_S = 0.002      # a replaced grid may not loosen a set of hits' p90 by more than this (noise below it)
+HIT_SHARE_SLACK = 0.02       # ... nor lose more than this share of them within 10 ms
 UNSURE_OFFSET_S, UNSURE_P90_S = 0.010, 0.020     # "not sure": a window's kicks this far off, or the song's this loose
 CARRY_BARS = 2               # an edge without drums longer than this takes the line of the part with drums
 CARRY_FIT_S = 0.010          # ... when the grid there lies this near one line (95th percentile)
@@ -261,15 +262,14 @@ def _robust_line(obs: np.ndarray, use: np.ndarray) -> tuple[float, float] | None
 
 
 def earn_curve(grid: Grid, det: np.ndarray, *, onsets: np.ndarray | None = None,
-               kicks: np.ndarray | None = None) -> tuple[Grid, dict]:
+               hits: tuple = ()) -> tuple[Grid, dict]:
     """A tempo curve has to beat one straight grid on beats of the same song that neither was fitted to.
 
     Blocks of ``EARN_BLOCK_BARS`` bars are held out in turn: a smoothed curve and a straight line are fitted on the
     others and scored on them (mean absolute error about the training offset, capped at 50 ms), against the drum hits
     near each beat (the detections when drums cover under ``EARN_MIN_COVER`` of the beats). The grid is returned
     unchanged unless the straight line is at least as good as ``curve / EARN_GAIN``; then it becomes that line.
-    With ``kicks`` given (the product) the line is taken only if neither the kicks nor the drum hits sit worse on it
-    (``_no_hit_crosses``, after the drum alignment the line would get)."""
+    With ``hits`` given (the product) the line is taken only if no hit sits worse on it (``_hits_hold``)."""
     info: dict = {"applied": False}
     if grid.method != "tempo_curve" or grid.downbeat_index is not None:
         return grid, info
@@ -304,15 +304,9 @@ def earn_curve(grid: Grid, det: np.ndarray, *, onsets: np.ndarray | None = None,
     if judge == "drums":
         t0 += ONSET_BIAS_S
     line_grid = _constant_grid(grid, 60.0 / period, t0)
-    if kicks is not None:
-        shown = []                                   # both grids as they would ship: after the drum alignment
-        for g in (grid, line_grid):
-            shift = align_offset(g.beats, onsets)
-            shown.append(replace(g, beats=g.beats + shift["offset_s"]) if shift["applied"] else g)
-        sets = [kicks] + ([] if onsets is None else [onsets])
-        if not all(_no_hit_crosses(shown[0], shown[1], h) for h in sets):
-            info["hits_sit_worse"] = True
-            return grid, info
+    if hits and not _hits_hold(grid, line_grid, onsets, hits):
+        info["hits_sit_worse"] = True
+        return grid, info
     info["applied"] = True
     return line_grid, info
 
@@ -366,7 +360,8 @@ def kick_fit(grid: Grid, kicks: np.ndarray) -> dict | None:
                for b in np.unique(block) if (block == b).sum() >= 4]
     centred = np.abs(d - np.median(d))
     return {"offsets": d, "p90": float(np.percentile(centred, 90)), "within10": float((centred <= 0.010).mean()),
-            "median": float(np.median(d)), "windows": windows}
+            "median": float(np.median(d)), "windows": windows,
+            "abs_p90": float(np.percentile(np.abs(d), 90)), "abs_within10": float((np.abs(d) <= 0.010).mean())}
 
 
 def _kicks_agree(old: Grid, new: Grid, kicks: np.ndarray) -> bool:
@@ -379,18 +374,35 @@ def _kicks_agree(old: Grid, new: Grid, kicks: np.ndarray) -> bool:
             and _no_hit_crosses(old, new, kicks))
 
 
+def _as_shipped(grid: Grid, onsets: np.ndarray | None) -> Grid:
+    """``grid`` after the drum alignment ``decide`` gives the final grid."""
+    shift = align_offset(grid.beats, onsets)
+    return replace(grid, beats=grid.beats + shift["offset_s"]) if shift["applied"] else grid
+
+
+def _hits_hold(old: Grid, new: Grid, onsets: np.ndarray | None, hits: tuple) -> bool:
+    """The gate of every rule that replaces a grid: no set of ``hits`` (kicks, other hits) nor the drum onsets sits
+    worse on ``new`` than on ``old``, both as they would ship. A set too small to judge either grid is passed over."""
+    old, new = _as_shipped(old, onsets), _as_shipped(new, onsets)
+    sets = [h for h in (*hits, onsets) if h is not None and kick_fit(old, h) is not None]
+    return all(_no_hit_crosses(old, new, h) for h in sets)
+
+
 def _no_hit_crosses(old: Grid, new: Grid, hits: np.ndarray) -> bool:
-    """True when ``hits`` sit no worse on ``new`` than on ``old``: the median offset does not go from under
-    ``UNSURE_OFFSET_S`` to over it, the p90 does not grow by more than ``KICK_P90_SLACK_S`` and the share within
-    10 ms does not fall. With too few hits to judge either grid, False."""
+    """True when ``hits`` sit no worse on ``new`` than on ``old``: neither their median offset nor their p90 distance
+    goes from under ``UNSURE_OFFSET_S`` to over it, a p90 that was under ``UNSURE_P90_S`` does not grow by more than
+    ``HIT_P90_SLACK_S`` (a wider one is off-beat hits, not the grid) and the
+    share within 10 ms does not fall by more than ``HIT_SHARE_SLACK``. With too few hits to judge either grid, False."""
     a, b = kick_fit(old, hits), kick_fit(new, hits)
     if a is None or b is None:
         return False
     return (not (abs(a["median"]) <= UNSURE_OFFSET_S < abs(b["median"]))
-            and b["p90"] <= a["p90"] + KICK_P90_SLACK_S and b["within10"] >= a["within10"])
+            and not (a["abs_p90"] <= UNSURE_OFFSET_S < b["abs_p90"])
+            and (a["abs_p90"] > UNSURE_P90_S or b["abs_p90"] <= a["abs_p90"] + HIT_P90_SLACK_S)
+            and b["abs_within10"] >= a["abs_within10"] - HIT_SHARE_SLACK)
 
 
-def carry_back(grid: Grid, *, onsets: np.ndarray | None) -> tuple[Grid, dict]:
+def carry_back(grid: Grid, *, onsets: np.ndarray | None, hits: tuple = ()) -> tuple[Grid, dict]:
     """Where a song starts or ends without drums, take the line of the part that has them.
 
     The tracker alone places the beats of such an edge and reads a quiet intro early or late. Only when the edge is
@@ -419,6 +431,9 @@ def carry_back(grid: Grid, *, onsets: np.ndarray | None) -> tuple[Grid, dict]:
     windows = drum_offsets_by_window(new.beats, onsets, new.beats_per_bar)
     if len(windows) < ROUND_MIN_WINDOWS or np.ptp(windows) > LIMITS["drum_offset_range_ms"]:
         return grid, info
+    if hits and not _hits_hold(grid, new, onsets, hits):
+        info["hits_sit_worse"] = True
+        return grid, info
     info.update(applied=True, edge_beats=edge, moved_ms=round(float(np.abs(off).max()) * 1000, 1))
     return new, info
 
@@ -440,7 +455,8 @@ def grid_unsure(grid: Grid, kicks: np.ndarray) -> list[str]:
     return out
 
 
-def round_tempo(grid: Grid, det: np.ndarray, *, onsets: np.ndarray | None = None, kicks: np.ndarray | None = None) -> tuple[Grid, dict]:
+def round_tempo(grid: Grid, det: np.ndarray, *, onsets: np.ndarray | None = None, kicks: np.ndarray | None = None,
+                hits: tuple = ()) -> tuple[Grid, dict]:
     """Take a round tempo (whole, then half BPM) when the detections cannot tell it from the fitted one.
 
     All of these must hold, else the grid is returned unchanged: nearly every detection sits on one constant line;
@@ -504,7 +520,7 @@ def round_tempo(grid: Grid, det: np.ndarray, *, onsets: np.ndarray | None = None
         if drift is not None and abs(drift) > ROUND_END_S:
             info["end_drift_ms"] = round(drift * 1000, 1)
             continue
-        if kicks is not None and not _kicks_agree(grid, new, kicks):
+        if (kicks is not None and not _kicks_agree(grid, new, kicks)) or (hits and not _hits_hold(grid, new, onsets, hits)):
             info["kicks_disagree"] = True
             continue
         info.update(applied=True, bpm=bpm, tolerance_bpm=round(tol * 3600 / period ** 2 / 60, 4))
@@ -635,25 +651,27 @@ def _choose_mode(grid0: Grid, raw_beats: np.ndarray, downbeats: np.ndarray, refi
 
 def decide(grid0: Grid, raw_beats: np.ndarray, downbeats: np.ndarray, refined: Grid, rinfo: dict, *,
            onsets: np.ndarray | None = None, alt_beats: np.ndarray | None = None, snap_offset_s: float = 0.0,
-           limits: dict | None = None, min_bar_s: float = 1.5, kicks: np.ndarray | None = None) -> tuple[Grid, dict]:
+           limits: dict | None = None, min_bar_s: float = 1.5, kicks: np.ndarray | None = None,
+           other_hits: np.ndarray | None = None) -> tuple[Grid, dict]:
     """Choose ``static`` or ``dynamic`` for one track and return (final grid, decision): ``_choose_mode``, then
     the constant shift of ``align_offset`` onto the drum onsets (``mode_evidence.alignment``). The shift is measured
     on the final grid, so it also replaces whatever ``snap_offset_s`` left over."""
     grid, decision = _choose_mode(grid0, raw_beats, downbeats, refined, rinfo, onsets=onsets, alt_beats=alt_beats,
                                   snap_offset_s=snap_offset_s, limits=limits, min_bar_s=min_bar_s)
-    grid, earned = earn_curve(grid, np.asarray(raw_beats, float), kicks=kicks,
+    hits = tuple(h for h in (kicks, other_hits) if h is not None)
+    grid, earned = earn_curve(grid, np.asarray(raw_beats, float), hits=hits,
                               onsets=None if onsets is None else np.asarray(onsets, float))
     decision["mode_evidence"]["earn_curve"] = earned
     if earned["applied"]:
         decision.update(mode="static", mode_reason=(
             f"a straight grid does as well as the curve on held-out beats ({earned['line_ms']} ms against "
             f"{earned['curve_ms']} ms)"))
-    grid, rounded = round_tempo(grid, np.asarray(raw_beats, float), kicks=kicks,
+    grid, rounded = round_tempo(grid, np.asarray(raw_beats, float), kicks=kicks, hits=hits,
                                 onsets=None if onsets is None else np.asarray(onsets, float))
     decision["mode_evidence"]["round_tempo"] = rounded
     if rounded["applied"] and decision["mode"] != "static":
         decision.update(mode="static", mode_reason=f"one round tempo, {rounded['bpm']:g} BPM, explains the detected beats")
-    grid, carried = carry_back(grid, onsets=None if onsets is None else np.asarray(onsets, float))
+    grid, carried = carry_back(grid, onsets=None if onsets is None else np.asarray(onsets, float), hits=hits)
     decision["mode_evidence"]["carry_back"] = carried
     align = align_offset(grid.beats, onsets)
     if align["applied"]:
