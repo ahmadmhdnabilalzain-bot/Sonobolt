@@ -43,6 +43,7 @@
      "master": {"compressor": {"threshold_db": -16, "ratio": 2, "attack_ms": 30, "release_ms": 200, "makeup_db": 2},
                 "moves": {"hp": [[15, 20], [17, 800, "slow"]]}},    # optional: the whole mix
      "meant": [{"what": "voices", "from": 17, "to": 19, "why": "call and answer"}],    # optional: clashes he wants
+     "crossfader": [{"a": "a1", "b": "a2", "points": [[5, 0], [5.125, 1]], "curve": "cut"}],   # optional, see below
      "stops": [[16.75, 17]]}                    # optional: where he means the music to stop or fall, at most 2 bars each
 
 WHAT EACH IS FOR, at the decks:
@@ -127,6 +128,11 @@ play takes no roll.
 ``to`` are needed, only the check of the drums' place in the bar is left out, and only there; declare kicks or basses too
 if those are meant.
 
+``crossfader``: one line between two plays, ``a`` and ``b`` their ids, as a hand on the mixer. ``points``: [[mix bar, side],
+...], side 0 = only ``a``, 1 = only ``b``. ``curve`` "cut" (when left out): a point holds until the next, anything between is
+both in full; "blend": the side moves in a straight line, at equal power. The two plays take no ``level`` moves of their own,
+and a play is on one line only.
+
 ``shots``: a piece cut out of a song (``from`` a song bar, ``beats`` long, 0.125 to 16) and hit on each mix bar in ``at``,
 over whatever plays: a kick, a stab, a word, a whole phrase. It runs at the song's own speed and pitch, needs no play of that
 song, and goes past every channel control. It may have its own: ``key`` semitones (-12 to 12), one number or a list with one
@@ -142,6 +148,7 @@ import numpy as np
 from ..daw.timeline import TempoMap
 from ..stretch import (R3_MISSING, SIGNALSMITH_MISSING, STRETCHERS, VARISPEED_MAX, has_r3_cli,
                        has_signalsmith)
+from . import crossfader
 from .colour import KINDS as COLOURS, SWEPT
 from . import fx_registry
 from .song import BEATS, PARTS, DeckSong
@@ -171,7 +178,7 @@ CHOP_LIMITS = {"slice": (0.125, 2.0), "every": (0.125, 2.0), "open": (0.1, 0.9)}
 CHOP_BEATS = {"roll": 16.0, "gate": 64.0}
 MEANT = ("voices", "key", "kicks", "basses", "juggle")
 SAMPLE_PARTS = (*PARTS, "mix")        # a scratch or a shot may also take the whole song
-TOP = {"bars", "tempo", "plays", "scratches", "effects", "shots", "master", "meant", "stops"}
+TOP = {"bars", "tempo", "plays", "scratches", "effects", "shots", "master", "meant", "stops", "crossfader"}
 MAX_NUDGE_MS = 100.0
 RIDE_MS_PER_S, RIDE_MAX_MS = 5.0, 100.0        # 0.5 % off the planned tempo at most (set before the first run)
 DUCK_KEYS, DUCK_OF = {"under", "of", "depth_db", "release_ms", "part"}, ("kick", "voice")
@@ -236,6 +243,7 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
     except (KeyError, TypeError, ValueError, AssertionError):
         return ["the score needs bars, and tempo as [[bar, BPM], ...] in order, 50 to 200 BPM"], []
     tempo, seen = tempo_map(score, rate), set()
+    bad += crossfader.problems(score)
     if extra := set(score) - TOP:
         bad.append(f"unknown {sorted(extra)} in the score; its fields are {', '.join(sorted(TOP))}")
     for k, p in enumerate(score.get("plays", [])):
