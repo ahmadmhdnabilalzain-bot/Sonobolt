@@ -675,3 +675,10 @@ Includes track analysis.
 - [ ] DJAI-608 Delete the training audio once the splitter is finished; keep the list with licences and credits.
 - [ ] DJAI-609 No email to Aiode. Splitter service on our own server from his brief: only the needed windows, clean-up, headroom, no third party; which model goes inside waits for his choice.
 - [~] DJAI-610 Splitter service on our own server: free part being built; paid speed test waits for his yes.
+- [ ] DJAI-611 Test the splitter service on an Arabic, a Bollywood and a Latin song; card runs only while splitting.
+- [~] DJAI-612 Safest splitter within US$10: service test up to 2, own from-zero model up to 8, in steps.
+- [ ] DJAI-613 No guarantee possible: paid splitter runs wait for his yes with that said.
+- [~] DJAI-614 Splitter service proceeds with the one model file its own author put under MIT; the notice goes in with it.
+- [~] DJAI-615 Mega53 service: 24 GB card for the test, only the windows the DJ needs, four parts that add up to the song.
+- [~] DJAI-616 Paid splitter test approved (up to US$2): Arabic, Latin, Bollywood, Afrobeat, pop.
+- [~] DJAI-617 Splitter test without Bollywood: four songs.
