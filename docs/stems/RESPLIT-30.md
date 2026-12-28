@@ -16,6 +16,10 @@ a release, so their hashes were **not** checked.
 `drums` and `bass` heads, for lyrics, kicks and key. One common gain for a song's files if one would pass -1 dBTP. Plus
 `batch.json` (numbers only).
 
+Songs 48 and 36 go first. Each song's zip is uploaded as soon as it is finished, so a stop loses no finished song. All
+51 heads are read: recipe B takes the loudest of every pitched head per bin, so none can be left out without changing
+the output.
+
 ## Cost and time with all heads on a 24 GB card (estimate, 28 December)
 
 | What | Figure | Basis |

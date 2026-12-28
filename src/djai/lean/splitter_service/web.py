@@ -1,6 +1,7 @@
 """HTTP. The audio is the request body itself (no form, so no file name ever arrives). Every request needs the key.
 
     POST   /jobs[?windows=12.5-37.5,60-85]   -> 202 {"id"}          (no windows: the whole song)
+    POST   /jobs?stems=1                     -> also measuring/{vocals,melody,drums,bass}.wav (our engine only)
     GET    /jobs/{id}                        -> state, error, report
     GET    /jobs/{id}/parts                  -> zip of instrumental.wav and beat_bass.wav (24-bit, 44.1 kHz), under
                                                   whole/ or windowN/; deleted once sent
@@ -101,13 +102,13 @@ def create_app(cfg: Config, jobs: Jobs) -> FastAPI:
         return {"state": "broken" if jobs.broken else "ready" if jobs.ready.is_set() else "loading"}
 
     @app.post("/jobs", status_code=202)
-    async def create(request: Request, windows: str | None = None):
+    async def create(request: Request, windows: str | None = None, stems: bool = False):
         too_big = f"the upload is over the limit of {cfg.max_bytes // 2 ** 20} MB"
         declared = request.headers.get("content-length", "")
         if declared.isdigit() and int(declared) > cfg.max_bytes:
             return error(413, too_big)
         try:
-            job = jobs.receive(parse_windows(windows, cfg.max_windows))
+            job = jobs.receive(parse_windows(windows, cfg.max_windows), stems)
         except ValueError as e:
             return error(422, str(e))
         except Full as e:

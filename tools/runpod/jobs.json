@@ -1039,6 +1039,7 @@
     "mega53"
    ],
    "listen_release_prefix": "djai-private-stems-resplit",
+   "upload_early": true,
    "listen_globs": [
     "*.zip",
     "batch.json"

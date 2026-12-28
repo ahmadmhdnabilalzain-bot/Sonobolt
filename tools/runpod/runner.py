@@ -552,7 +552,44 @@ def fetch_out(box, dest: Path) -> bool:
         return False
 
 
-def drive(box, workdir: Path, limit_s: float, gone=lambda: False) -> tuple[str, int | None, Path]:
+class Early:
+    """A job with ``upload_early``: each finished song's zip goes to its private draft release while the pod is still
+    working, so a stop loses no finished song. An uploaded file is deleted on the pod. Messages carry numbers only."""
+
+    def __init__(self, job: dict, workdir: Path, run=None):
+        self.job, self.run, self.tag = job, run or subprocess.run, listen_tag(job)
+        self.folder, self.sent = workdir / "early", {}          # rel -> size
+        self.ready = False
+
+    def poll(self, box, listing=None, pull=None) -> None:
+        if not (self.job.get("upload_early") and self.tag):
+            return
+        listing = listing or (lambda: ssh_out(box, "cd /root/in/out && ls batch/*.zip 2>/dev/null").split())
+        pull = pull or (lambda rel, dest: subprocess.run(
+            ["scp", *box.o, "-P", box.port, f"{box.target}:/root/in/out/{rel}", str(dest)],
+            capture_output=True, timeout=FETCH_S).returncode == 0)
+        for rel in listing():
+            if rel in self.sent or not re.fullmatch(r"batch/[0-9]{2,3}-song\.zip", rel):
+                continue
+            try:
+                self.ready = self.ready or release_is_draft(self.tag, create=True)
+                if not self.ready:
+                    return
+                self.folder.mkdir(parents=True, exist_ok=True)
+                dest = self.folder / rel.replace("/", "__")
+                if not pull(rel, dest):
+                    continue
+                r = self.run(["gh", "release", "upload", self.tag, str(dest), "--clobber", "-R", REPO], capture_output=True)
+                if r.returncode == 0:                          # else it stays on the pod for the copy at the end
+                    self.sent[rel] = dest.stat().st_size
+                    box.ssh(f"rm -f /root/in/out/{rel}")
+                    print(f"uploaded song {PUB.name(rel.split('/')[1])} ({len(self.sent)} so far)", flush=True)
+                dest.unlink(missing_ok=True)
+            except (OSError, subprocess.SubprocessError) as e:
+                print(f"early upload failed for one song ({type(e).__name__})", flush=True)
+
+
+def drive(box, workdir: Path, limit_s: float, gone=lambda: False, early: Early | None = None) -> tuple[str, int | None, Path]:
     """Push the work, wait for the entry, bring OUT_DIR back. Returns (why it ended, entry exit code, local out)."""
     start, got = time.time(), workdir / "pod-out"
     while not box.ssh("test -d /root/in/out"):
@@ -568,6 +605,8 @@ def drive(box, workdir: Path, limit_s: float, gone=lambda: False) -> tuple[str, 
     why, last = None, 0.0
     while why is None:
         time.sleep(30)
+        if early:
+            early.poll(box)
         if box.ssh("test -f /root/in/done"):
             why = "done"
         elif time.time() - start > limit_s:
@@ -578,6 +617,8 @@ def drive(box, workdir: Path, limit_s: float, gone=lambda: False) -> tuple[str, 
             last = time.time()
             tail = ssh_out(box, "tail -n 3 /root/in/out/entry.log").strip()
             print(f"{round(time.time() - start)} s:", PUB.log(tail)[-400:] or "(no log yet)", flush=True)
+    if early:
+        early.poll(box)
     fetched = fetch_out(box, got)
     box.ssh("touch /root/in/fetched")
     print("===== outputs digest\n" + digest(got) + "===== end of digest", flush=True)
@@ -894,7 +935,9 @@ def run_pod(api, job, g, life, disk, keys, workdir) -> dict | None:
                 why = "no public SSH address within the boot limit"
             else:
                 left = life - (time.time() - created_at) - 4 * 60
-                why, code, got = drive(D.Box(k, *addr), workdir, left, lambda: api.gone(pid))
+                early = Early(job, workdir)
+                why, code, got = drive(D.Box(k, *addr), workdir, left, lambda: api.gone(pid), early)
+                rec["uploaded_early"] = [PUB.name(r) for r in early.sent]
                 rec["outputs"] = deliver(sort_outputs(got, job), job, os.environ.get("GITHUB_RUN_ID", "local"),
                                          OUT / job["name"], upload=True)
     except Exception as e:          # noqa: BLE001 - recorded; the pod is still terminated below
