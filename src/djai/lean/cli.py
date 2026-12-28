@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np
 
 from .grid import played_bpm
-from . import ModelError, SAMPLE_RATE, djedit, ears, groove_deck, intro_label, levels, mastering, own_opening, owner_gate, revise_loop, setplan, standard_level, upgrade, written
+from . import ModelError, SAMPLE_RATE, decode_check, djedit, ears, groove_deck, intro_label, levels, mastering, own_opening, owner_gate, revise_loop, setplan, standard_level, upgrade, written
 from .analyze import align_stems, analyze, grid_of, load_stems  # noqa: F401 (align_stems: public here too)
 from .audio_io import encode_mp3, load, save_wav, true_peak_dbtp, write_json
 from .intro import prepare_track, source_bar_to_prepared
@@ -182,11 +182,12 @@ def _groove_deck(path: Path, work: Path, rec: dict) -> Deck:
 
 
 def _decodes(path: Path) -> str | None:
-    """Why the file gives no audio, or None."""
+    """Why the file gives no audio, or None. FFmpeg judges it, over several tries (``decode_check``): a failure of
+    ours raises ``DecodeFault`` and stops the run, it never counts against the song."""
     try:
-        return None if len(load(path)) else "it holds no audio"
-    except Exception as exc:          # noqa: BLE001 -- whatever the decoder raises, the file is what fails
-        return f"it cannot be decoded ({type(exc).__name__})"
+        return None if decode_check.audio_seconds(path) > 0 else "it holds no audio"
+    except decode_check.BadAudio as exc:
+        return f"it cannot be decoded ({exc})"
 
 
 def _groove_song(path: Path, work: Path, *, last: bool, allow_held: bool, rate: int,

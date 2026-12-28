@@ -81,3 +81,32 @@ def test_a_named_scratch_is_heard_on_its_beat(name):
 
 def test_raw_leaves_a_stroke_from_rest_late():
     assert _errors("orbit", 120, raw=True)[0] > 25 and abs(_errors("orbit", 120)[0]) <= 5
+
+
+def _voice(attack_s: float, seconds: float = 0.6, decay_s: float | None = None) -> np.ndarray:
+    u = np.arange(int(seconds * RATE)) / RATE
+    word = sum(np.sin(2 * np.pi * 220 * h * u) / h for h in (1, 2, 3, 4, 5)) * np.clip(u / attack_s, 0, 1) * np.clip(u[::-1] / 0.02, 0, 1)
+    if decay_s:
+        word *= np.exp(-u / decay_s)
+    x = np.zeros(8 * RATE)
+    x[CUE:CUE + len(word)] = 0.6 * word / np.abs(word).max()
+    return np.stack((x, x), 1)
+
+
+SOUNDS = {"sharp": _voice(0.005), "slow": _voice(0.07), "hit": _voice(0.001, 0.4, 0.12)}
+
+
+@pytest.mark.parametrize("sound", SOUNDS)
+@pytest.mark.parametrize("name", ["baby", "backward", "transformer", "flare_1", "chirp"])
+def test_the_beat_is_kept_on_sounds_of_different_attack(name, sound):
+    out, receipt = T.perform({"pattern": name, "beats": _beats(name), "cue_s": CUE / RATE}, SOUNDS[sound], RATE, 120)
+    assert receipt["refused"] is None, receipt["refused"]
+    notes, turns = T.due_places(S.curves(tuple(S.Part(**p) for p in receipt["did"]["parts"]), 120, RATE))
+    late = T.late_at(out, RATE, notes + turns)
+    assert None not in late, "a click fell on silence"
+    assert max(abs(v) for v in late) <= 0.005, f"worst {max(abs(v) for v in late) * 1000:.1f} ms"
+
+
+def test_a_short_sound_keeps_the_hand_inside_it():
+    _, receipt = T.perform({"pattern": "baby", "beats": 4, "cue_s": CUE / RATE}, _voice(0.001, 0.15, 0.05), RATE, 95)
+    assert receipt["did"]["reach"] < 1 and any("short" in d for d in receipt["differs"])

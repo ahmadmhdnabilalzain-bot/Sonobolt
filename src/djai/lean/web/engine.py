@@ -4,10 +4,10 @@ from __future__ import annotations
 import argparse
 import json
 import logging
-import subprocess
 from pathlib import Path
 from typing import Callable
 
+from .. import decode_check
 from . import stems
 from .util import AUDIO_FORMATS
 
@@ -29,8 +29,11 @@ class LeanEngine:
         self.revise_rounds = max(0, int(revise_rounds)) if mix_style == "djedit" else 0
 
     def probe(self, path: Path) -> float:
-        out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration,format_name",
-                              "-of", "json", str(path)], capture_output=True, text=True, timeout=60)
+        try:
+            out = decode_check.run(["ffprobe", "-v", "error", "-show_entries", "format=duration,format_name",
+                                    "-of", "json", str(path)], timeout=60)
+        except decode_check.BadAudio:
+            raise ValueError("not a readable audio file") from None
         try:
             fmt = json.loads(out.stdout)["format"]
             # ffmpeg trusts the content, not the name: a playlist behind an ID3 header must go no further
@@ -41,15 +44,12 @@ class LeanEngine:
             raise ValueError("not a readable audio file") from None
 
     def decoded_seconds(self, path: Path) -> float:
-        """The length the decoder really yields (a container header can say less): decoded to nothing, which runs far
-        faster than real time. A file that takes more than two minutes to decode is not a song."""
-        out = subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-i", str(path), "-vn", "-f", "null",
-                              "-progress", "pipe:1", "-nostats", "-"], capture_output=True, text=True, timeout=120)
-        times = [int(line.split("=")[1]) for line in out.stdout.splitlines()
-                 if line.startswith("out_time_us=") and line.split("=")[1].lstrip("-").isdigit()]
-        if out.returncode or not times:
+        """The length the decoder really yields (a container header can say less). ``ValueError`` only when FFmpeg
+        says the data is bad or there is no audio; a failure of ours is ``decode_check.DecodeFault``."""
+        seconds = decode_check.audio_seconds(path)
+        if not seconds > 0:
             raise ValueError("not a decodable audio file")
-        return max(times) / 1e6
+        return seconds
 
     def separate(self, source: Path, track_dir: Path, duration_s: float, *,
                  log: Callable[[str], None], progress: Callable[[float], None]) -> dict:
