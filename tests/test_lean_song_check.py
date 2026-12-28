@@ -147,7 +147,7 @@ def test_a_bar_that_moves_is_named_and_a_syncopated_drum_is_no_fault():
 @needs_ffmpeg
 def test_a_count_half_a_beat_off_is_seen_by_the_first_low_hit(tmp_path):
     first = _named(sheets._elsewhere({"beat1_s": 0.0}, _mp3(tmp_path, _played(start=0.25))))["first_beat"]
-    assert first.state == sheets.UNSURE and first.value == pytest.approx(0.5, abs=0.05)
+    assert first.state == sheets.UNSURE and first.value == pytest.approx(250, abs=15) and "+0.49 beats" in first.says
 
 
 @pytest.mark.parametrize("stretch", [1.0, 1.04])
@@ -163,6 +163,38 @@ def test_every_kick_is_compared_with_the_untouched_song(stretch):
 def test_a_beat_that_was_skipped_is_named():
     walk = [(2.0 * k, 2.0 * k + (0.5 if k > 6 else 0.0), 2.0, 1.0) for k in range(12)]
     assert plain.odd_bars(walk) == [6] and plain.odd_bars([(a, 1.03 * b if k > 6 else b, n, like) for k, (a, b, n, like) in enumerate(walk[:6])]) == []
+
+
+def test_a_kick_whose_stroke_is_there_is_not_called_missing():
+    source = _played(bars=24)
+    hat = np.random.default_rng(2).standard_normal(int(0.02 * RATE)).astype(np.float32) * 0.2
+    for bar in range(24):
+        at = int(bar * BAR * RATE)
+        source[at:at + len(hat)] += hat
+    thin = source.copy()
+    at = int(10 * BAR * RATE)
+    low = plain.sosfiltfilt(plain.butter(4, 400, "low", fs=RATE, output="sos"), source[at - 4000:at + 9000])
+    thin[at - 4000:at + 9000] -= 0.6 * low.astype(np.float32)                    # the body goes, the stroke stays
+    got = plain.compare_kicks(thin, source, None, entry_s=0.0, bar_s=BAR, their_bar_s=BAR, about_s=0.0, intro_bars=8)
+    assert got.thin == (19,) and not (got.gone or got.weak or got.extra) and got.like > 0.95
+
+
+def test_sections_and_the_first_line_are_told_in_bars_of_the_file():
+    part = {"level": "high", "index": 0, "confidence": 0.9}
+    report = {"entry_bar": 9, "one_tempo": {"song_map": {"sections": [{**part, "label": "intro", "start_bar": 0, "end_bar": 8}, {**part, "label": "verse", "start_bar": 8, "end_bar": 16},
+                                                                      {**part, "label": "outro", "start_bar": 40, "end_bar": 60}]}}}
+    got = _named(sheets._words(report, 50))
+    assert "intro_0" not in got and "from bar 9 to 15, its first words a pickup in bar 8" in got["verse_0"].says and "from bar 40 to 50" in got["outro_0"].says
+    line = sheets.Line("intro", "lyric_before_entry", sheets.OK, "in the song's own seconds", "x", 8.5, 9.0)
+    told = sheets._in_file_bars(line, 9)
+    assert told.value == 8.5 and "bar 8.5 of the file, 2.0 beats before the entry, as a pickup" in told.says and sheets._in_file_bars(line, 17).value == 0.5
+
+
+@pytest.mark.parametrize("margin, state", [(None, sheets.UNSURE), (0.05, sheets.UNSURE), (0.4, sheets.OK)])
+def test_a_key_says_how_sure_it_is_and_what_else_it_could_be(margin, state):
+    deck = type("Deck", (), {"info": {"camelot": "8A", "tuning_cents": 3.0, "key_margin": margin, "key_second": "8B"}})()
+    got = sheets._key(deck)
+    assert got.state == state and (margin is None or "next best is 8B" in got.says)
 
 
 def test_kicks_without_the_untouched_song_are_not_measured(tmp_path):
@@ -225,6 +257,8 @@ def test_sung_lines_are_told_in_bars_of_the_file_without_a_word(monkeypatch):
     got = _named(sheets._sung(report, walk, 24.0))                                   # bar 13 of the file, inside the second line
     assert "from bar 9.0 to bar 13.0" in got["sung_verses_1"].says and "9.0 to 10.6, 11.0 to 13.5 (likely)" in got["sung_lines"].says and got["sung_lines"].value == 2
     assert got["mix_out_line"].state == sheets.FAULT and _named(sheets._sung(report, walk, 28.0))["mix_out_line"].state == sheets.OK
+    assert got["mix_out_part"].state == sheets.OK and "end of verse 1" in got["mix_out_part"].says    # the verse has just ended
+    assert _named(sheets._sung(report, walk, 20.0))["mix_out_part"].state == sheets.FAULT             # bar 11, in the middle of it
     assert "secret" not in "".join(x.says + x.how for x in got.values()) and sheets._sung({"origin": {}}, walk, None) == []
 
 

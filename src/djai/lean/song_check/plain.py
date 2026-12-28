@@ -9,7 +9,7 @@ drum hit of the source with the same place of the file: there, weaker, gone, or 
 
 Limits: which hit a given program takes for its first beat, and how it treats the header, is not known here and no program was run. A low hit is a kick, a bass note
 or a hand drum: the file does not say which. A bar whose pattern changes, or that has too few hits, is not judged by the grid; a song that lags as a whole
-is seen by its first beat only. A second hit closer than ``CLOSE_S`` melts into the
+is seen by its first beat only. A kick that is gone under a hat that stays reads as a thin one. A second hit closer than ``CLOSE_S`` melts into the
 first. The kicks of the intro are not compared, because the source has no such intro. A bar with no match in the source is
 "not measured". A tempo more than ``SPAN`` away from the tag is not searched for.
 """
@@ -33,6 +33,7 @@ CLICK_HZ = (1500.0, 6000.0)        # where the stroke of a drum is
 SPAN = 0.015                       # the tempo is searched this share around the tag
 SWAY = 0.04                        # share by which the source's bar may be longer or shorter than the one before it
 ON_LINE = 1 / 8                    # beats: an early hit this near a line is meant for it
+FIRST_S = 0.05                     # the first line this near our beat 1 is on it: a soft kick takes about as long to be there
 OFF_S, DRIFT_S = 0.025, 0.010      # one hit off its line (as ``bar_check``); start to end of the song (the DJ's judgement, not a measurement)
 STRONG = 0.5                       # of a usual strong hit: weaker ones are ghosts
 MIN_HITS = 16
@@ -230,10 +231,13 @@ class Kicks:
     compared: int
     gone: tuple[int, ...]                 # bars of the finished file, from 1, one entry a kick
     weak: tuple[int, ...]
+    thin: tuple[int, ...]                 # the stroke is there, its low end is weaker
     extra: tuple[int, ...]                # a low hit the source does not have there
     blind: tuple[int, ...]                # bars with no match in the source
     odd: tuple[int, ...]                  # bars that take clearly more or less of the source than their neighbours: something was skipped, repeated or squeezed
     pace: tuple[float, float] | None      # the slowest and the fastest bar: seconds of the source in it, against the usual bar (1.0)
+    weakest_db: float = 0.0               # of the weaker ones
+    like: float = 0.0                     # how like the source the compared bars are, the middle one, 1 is the same
     walk: tuple[Bar, ...] = ()            # where every bar of the file lies in the source
 
 
@@ -268,9 +272,11 @@ def compare_kicks(file: np.ndarray, source: np.ndarray, drums: np.ndarray | None
     click_gain = float(np.median([g / max(w, 1e-9) for g, w in strokes])) if rows else 1.0
     extra += [number for (number, _, want, place, hit), (_, stroke) in zip(rows, strokes, strict=True)
               if _tail(ours, theirs, place, hit, gain) > SECOND * want and _tail(click_ours, click_theirs, place, hit, click_gain) > SECOND * stroke]
-    return Kicks(len(rows), tuple(n for n, db in lost if db <= GONE_DB), tuple(n for n, db in lost if GONE_DB < db <= WEAK_DB),
-                 tuple(sorted(extra)), tuple(blind),
-                 tuple(intro_bars + 1 + k for k in odd_bars(walk)), pace(walk), tuple(walk))
+    whole = [20 * np.log10(max(got, 1e-9) / max(want * click_gain, 1e-9)) > WEAK_DB for got, want in strokes]
+    return Kicks(len(rows), tuple(n for (n, db), stroke in zip(lost, whole, strict=True) if db <= GONE_DB and not stroke),
+                 tuple(n for (n, db), stroke in zip(lost, whole, strict=True) if GONE_DB < db <= WEAK_DB and not stroke),
+                 tuple(n for (n, db), stroke in zip(lost, whole, strict=True) if db <= WEAK_DB and stroke), tuple(sorted(extra)), tuple(blind),
+                 tuple(intro_bars + 1 + k for k in odd_bars(walk)), pace(walk), float(min((db for _, db in lost if GONE_DB < db <= WEAK_DB), default=0.0)), float(np.median([like for *_, like in walk])), tuple(walk))
 
 
 def in_file(walk: tuple[Bar, ...], source_s: float) -> float | None:

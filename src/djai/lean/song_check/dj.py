@@ -46,7 +46,11 @@ would close it. Do not guess what a missing line would have said.
 - A line can be wrong. When two lines contradict each other, say which one you believe and why, and name it as a need.
 - Order at most one repair, from the list you are given, and only when it can mend what you name. If none can, say so and name the repair you lack.
 - No song is left out. A song whose intro cannot be made right keeps its own opening, and the mix goes on with it.
-- "ready_to_mix" is true when you would put this file into a paid mix as it is, going by what was measured."""
+- "ready_to_mix" is true when you would put this file into a paid mix as it is, going by what was measured. Refusing everything is as useless as passing everything: \
+a working DJ plays records without a proof for every bar. A fault blocks when a reading says that something is wrong and a listener would hear it: kicks beside each \
+other's place, a 1 in the wrong place, a cut word, a hole. A line that is only [not measured] or [unsure] blocks when other lines point the same way, not by itself: \
+say what it leaves open, put it under "needs", and let the song pass when all that was measured speaks for it.
+- When you pass a song with something left open, name it in "why", so that the mix can take a change there that does not lean on it."""
 FORM = """Answer with one JSON object and nothing else:
 {{"heard": false,                      # always false: you read, you did not hear
  "ready_to_mix": true or false,

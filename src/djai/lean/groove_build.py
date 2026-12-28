@@ -2266,6 +2266,7 @@ def _save_deck(song: Song, attempt: dict, trim_db: float, folder: Path, trace: l
                                        entry_bar=attempt["groove"].entry_bar, camelot=key.get("camelot"),
                                        tuning_cents=key.get("tuning_cents"), laid=attempt["laid"],
                                        pickup_beats=attempt["laid"].report.get("pickup_beats") or 0.0)
+            made.info.update(key_margin=key.get("confidence"), key_second=(key.get("runner_up") or {}).get("camelot"))
             line.update(decision=f"hands over at song bar {made.info['exit']['source_bar']}", reason=made.info["exit"]["policy"])
             return str(groove_deck.save(made, folder))
         except Exception as exc:  # not "failed": that word names the stage a refusal is blamed on
