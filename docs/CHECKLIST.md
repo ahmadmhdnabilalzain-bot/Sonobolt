@@ -702,3 +702,5 @@ Includes track analysis.
 - [~] DJAI-635 The DJ hears that mix and says what he needs to do all of it (waits for the recording).
 - [ ] DJAI-636 The competition mix: about ten minutes, at least 15 songs, "a perfect mix that will amaze me".
 - [ ] DJAI-637 The DJ listens to the 16-songs mix himself, says yes or no to "on that level", and names what to build, upgrade or practise.
+- [ ] DJAI-638 The DJ checks the breakdown the owner sent, claim by claim, by ear.
+- [ ] DJAI-639 No length limit on scratches anywhere (pool, checks, DJ text); how they sound is what counts, with the 16-songs mix as the example.
