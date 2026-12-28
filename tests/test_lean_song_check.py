@@ -530,3 +530,31 @@ def test_a_repair_is_built_with_the_beats_of_the_first_build(tmp_path, monkeypat
     assert [c[0] for c in calls] == ["build", "build-add_beat", "own_opening"]
     assert calls[1][1]["replay"] == {"beats": [[0.0], [0.0]], "actions": ["add_beat"], "history": []} and calls[2][1]["intro"] == engine.OWN
     assert all(kw["listen"] is False for _, kw in calls)
+
+
+# --------------------------------------------------------------------------- one command for the whole round
+def test_the_whole_round_is_one_command_and_goes_on_where_it_waited(tmp_path, monkeypatch, capsys):
+    from djai.lean.song_check import round as whole
+    song, stems = tmp_path / "Somebody - A title.wav", tmp_path / "stems"
+    song.write_bytes(b"x")
+    stems.mkdir()
+
+    class Built(Engine):
+        def __init__(self, source, parts, out, **kw):
+            super().__init__()
+    monkeypatch.setattr(whole.engine, "Builder", Built)
+    monkeypatch.setattr(whole.sheet, "of_build", lambda report, **k: _sheet(*SETTLED, *([] if report["key"] else [LINE])))
+    call = [str(song), "--stems", str(stems), "--out", str(tmp_path / "out"), "--number", "97", "--by-files"]
+    answers = [_said(), _said(ready_to_mix=True, approved=True, faults=[], repair="none", repair_why="")]
+    for answer in answers:
+        assert whole.main(call) == 2
+        [asked] = [p for p in (tmp_path / "out" / "97" / "questions").glob("*.question.txt") if not (p.parent / p.name.replace(".question.txt", ".answer.json")).exists()]
+        (asked.parent / asked.name.replace(".question.txt", ".answer.json")).write_text(json.dumps(answer))
+    assert whole.main(call) == 0
+    record = json.loads((tmp_path / "out" / "97" / "97_checked.json").read_text())
+    assert record["outcome"] == "approved" and [r["actions"] for r in record["rounds"]] == [[], ["level_up"]] and (tmp_path / "out" / "97" / "sheet-2.txt").is_file()
+    said = capsys.readouterr().out
+    assert "song 97: approved by DJ" in said and "title" not in said
+    monkeypatch.delenv(dj.MODEL, raising=False)
+    with pytest.raises(SystemExit):
+        whole.main(call[:-1])                                                 # nobody to ask: said at once, before anything is built
