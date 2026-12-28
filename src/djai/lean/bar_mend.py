@@ -17,7 +17,7 @@ import numpy as np
 import soundfile as sf
 
 from .bar_check import BEATS, FAR_S, check_bars
-from . import beat_one, pulse
+from . import beat_one, pulse, quantise
 from .map_guard import keep_where_played
 from .one_tempo import Song, remake
 
@@ -144,7 +144,8 @@ def checked(song: Song, track: Callable[[str], tuple] | None = None) -> list[dic
     return check_bars(song.stems, song.rate, song.bpm, song.beat0 / song.rate, song.bars, tracked)
 
 
-def mend(build: Callable[[tuple[Nudge, ...]], Song], check: Callable[[Song], list[dict]], rounds: int = ROUNDS) -> Song:
+def mend(build: Callable[[tuple[Nudge, ...]], Song], check: Callable[[Song], list[dict]], rounds: int = ROUNDS,
+         keep_source: bool = False) -> Song:
     """``build(nudges)`` remakes the song with ``clock=True``; ``check(song)`` gives ``bar_check``'s verdicts."""
     nudges: tuple[Nudge, ...] = ()
     song = build(nudges)
@@ -158,7 +159,8 @@ def mend(build: Callable[[tuple[Nudge, ...]], Song], check: Callable[[Song], lis
             break
         song, verdicts, nudges, done = new, seen, tried, done + 1
     report = song.report
-    report.pop("source_s", None)
+    if not keep_source:                       # ``quantised`` reads it too
+        report.pop("source_s", None)
     found = report["bar_check"] = summary(verdicts, done)
     if found["off"]:
         worst = max(abs(v["off_ms"]) for v in found["off"])
@@ -176,14 +178,19 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
     its own tempo (``report["pulse"]``). A pulse grid is built as one straight line: no step bends it."""
     steady_beats, steady_downs, heard = steadied(stems, rate, beats_s, downbeats_s)
 
+    builders: dict[int, Callable] = {}
+
     def made(beats: np.ndarray, downs: np.ndarray, line: bool) -> Song:
         def build(nudges: tuple[Nudge, ...]) -> Song:
             return remake(mix, stems, beats, downs, rate, extra=extra, nudges=nudges, clock=True,
                           guard=None if line else keep_where_played, one_line=line)
 
-        return mend(build, lambda built: checked(built, track))
+        built = mend(build, lambda song_: checked(song_, track), keep_source=True)
+        builders[id(built)] = build
+        return built
 
     song, heard["map"] = made(steady_beats, steady_downs, heard["used"]), "line" if heard["used"] else "followed"
+    line = None
     tracked = heard["tracked_bpm"]
     if not heard["used"] and heard["steady"] and heard["score"] >= pulse.CLEAR and tracked:
         bpm = min((heard["bpm"] * f for f in (0.5, 1.0, 2.0)), key=lambda t: abs(t / tracked - 1))
@@ -194,6 +201,18 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
         steadier = drift["line"] + DRIFT_GAIN_MS < drift["followed"] and _standing(line)[0] <= _standing(song)[0]
         if steadier or (_standing(line) < _standing(song) and drift["line"] <= drift["followed"] + DRIFT_GAIN_MS):
             song, heard["map"] = line, "line"
+    if _drift(song) > DRIFT_MS:     # a wandering player: from the straight line, which no other step bends
+        if line is None and tracked:
+            bpm = min((heard["bpm"] * f for f in (0.5, 1.0, 2.0)), key=lambda t: abs(t / tracked - 1))
+            line = made(*pulse.grid(stems["drums"], rate, bpm, stems.get("bass")), True)
+        if line is not None:
+            held = quantised(line, builders[id(line)], lambda built: checked(built, track))
+            if held.report["quantised"]["rounds"] and _drift(held) < _drift(song) \
+                    and len(held.report["bar_check"]["off"]) <= len(song.report["bar_check"]["off"]):
+                song, heard["map"] = held, "quantised"
+    song.report.pop("source_s", None)
+    kicks = quantise.read(song.stems["drums"], song.rate, song.bpm, song.beat0 / song.rate)
+    heard["kick_p95_ms"], heard["kick_missed_bars"] = kicks.p95_ms, list(kicks.missed_bars)
     heard["kick_drift_ms"] = round(_drift(song), 1)
     if heard["steady"] and heard["kick_drift_ms"] > DRIFT_MS:
         song.report["reasons"].append(f"the kicks move {heard['kick_drift_ms']:g} ms against a plain grid")
@@ -217,6 +236,33 @@ def _standing(song: Song) -> tuple[int, int]:
     """Lower is better: bars off, then bars not confirmed."""
     found = song.report["bar_check"]
     return len(found["off"]), len(found["disputed"]) + len(found["not_judged"])
+
+
+def quantised(song: Song, build: Callable[[tuple[Nudge, ...]], Song], check: Callable[[Song], list[dict]],
+              rounds: int = ROUNDS) -> Song:
+    """The song with its kicks' slow wander taken out of the map (``quantise``), a round kept only when the wander
+    shrinks, the single hits come no further off and no more bars are off. ``report["quantised"]`` says the rounds kept and the largest stretch of a beat."""
+    nudges: tuple[Nudge, ...] = ()
+    base_off, kept, largest = len(song.report["bar_check"]["off"]), 0, 0.0
+    now = quantise.read(song.stems["drums"], song.rate, song.bpm, song.beat0 / song.rate)
+    for _ in range(rounds):
+        move = quantise.wander(now.late_ms, song.bpm)
+        source = np.asarray(song.report["source_s"][: len(move)], float)
+        if not len(source) or not np.any(np.abs(move) > 0.005):
+            break
+        move = move[: len(source)]
+        order = np.argsort(source, kind="stable")
+        tried = (*nudges, (source[order], move[order]))
+        new = build(tried)
+        new.report["bar_check"] = summary(verdicts := check(new), 0)
+        seen = quantise.read(new.stems["drums"], new.rate, new.bpm, new.beat0 / new.rate)
+        # closer by the slow wander, the single hits no further off
+        if _drift(new) >= _drift(song) - 1.0 or seen.p95_ms > now.p95_ms + 2.0 or _count(verdicts, "off") > base_off:
+            break
+        song, now, nudges, kept = new, seen, tried, kept + 1
+        largest = max(largest, float(np.max(np.abs(np.diff(move)), initial=0.0)))
+    song.report["quantised"] = {"rounds": kept, "largest_stretch_pct": round(100 * largest, 2)}
+    return song
 
 
 def _drift(song: Song) -> float:
