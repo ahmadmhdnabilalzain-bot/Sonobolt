@@ -1053,6 +1053,27 @@ def test_download_release_assets_takes_a_draft_by_asset_id_and_writes_the_files(
         R.download_release_assets("djai-private-other", ["*"], tmp_path / "y", gh)
 
 
+def test_a_run_takes_only_its_own_songs_out_of_a_numbered_store(tmp_path):
+    """28 December: two runs sent the whole store (244 songs) to the pod for 24 songs and ran out of copy time."""
+    names = ["intro-inputs.json", "05-aa.mp3", "53-bb.mp3", "105-cc.wav", "153-dd.mp3", "15-ee.mp3"]
+    listing = [{"tag_name": "store", "draft": True, "id": 1,
+                "assets": [{"id": i, "name": n, "state": "uploaded"} for i, n in enumerate(names)]}]
+
+    def gh(cmd, stdout=None, **k):
+        if stdout is not None:
+            stdout.write(b"x")
+        return subprocess.CompletedProcess(cmd, 0, stdout=json.dumps(listing if "page=1" in " ".join(cmd) else []), stderr="")
+
+    pats = ["intro-inputs.json", "*.mp3", "*.wav"]
+    got = R.download_release_assets("store", pats, tmp_path / "a", gh, songs="105,5")
+    assert sorted(got) == ["05-aa.mp3", "105-cc.wav", "intro-inputs.json"]
+    assert sorted(p.name for p in (tmp_path / "a").iterdir()) == sorted(got)
+    assert len(R.download_release_assets("store", pats, tmp_path / "b", gh)) == len(names)          # no songs named: all, as before
+    assert R.song_patterns(["*.mp3"], "5") == [["*.mp3"]]                                      # a store without the index: untouched
+    with pytest.raises(R.Refused, match="lacks 1 of the 2 songs"):
+        R.download_release_assets("store", pats, tmp_path / "c", gh, songs="5,77")
+
+
 def test_prepare_downloads_the_inputs_of_a_draft_release(tmp_path, monkeypatch):
     gh = FakeRel([INTRO_DRAFT])
     real_run = R.subprocess.run
