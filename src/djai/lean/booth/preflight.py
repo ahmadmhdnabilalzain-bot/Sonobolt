@@ -1,7 +1,8 @@
 """Before a song change is played: eight plain questions, answered in writing, beside what was measured (DJAI-644, 645).
 
 ``changes(score, songs_dir)`` finds every play that brings another song in and gives, as the booth plays them (it brings every song to one tuning first, ``tuning``): tuning apart in cents, keys,
-tempo of both and what the mix asks of them, rhythm and metre, language. ``problems`` says what stands in the way:
+tempo of both and what the mix asks of them, rhythm and metre, language, and whether both sides stand on a phrase of their song's sections
+(shown, not a stop: a section's border is a reading too). ``problems`` says what stands in the way:
 
 * a question that was not answered;
 * songs that still stand more than ``tuning.APART`` cents apart as played, by a ``tune_off`` or a part of a semitone on ``key``;
@@ -19,7 +20,7 @@ from pathlib import Path
 
 from ..reason.words import language_of
 from ..setplan import camelot_distance
-from . import check_score, heard, mode, notes, score as booth_score, sections, song as deck_song, tuning
+from . import check_score, heard, mode, notes, pairs, score as booth_score, sections, song as deck_song, tuning
 
 QUESTIONS = {"tuning": "are the two in tune as the booth plays them, and is each reading sure?",
              "key": "do their notes go together where both sound?",
@@ -51,6 +52,20 @@ def _came_from(plays: list[dict], into: dict) -> dict | None:
     """The play of another song that ``into`` takes over from: of those that sound at its start or ended there, the latest to begin."""
     before = [p for p in plays if p is not into and p["song"] != into["song"] and p["at"] < into["at"] <= p["at"] + p["bars"] + 1e-6]
     return max(before, key=lambda p: p["at"], default=None)
+
+
+def _phrase(folder: Path, song, play: dict, at: float) -> str:
+    """Where mix bar ``at`` finds this play in its song, against the starts of its phrases (``pairs.phrase_starts``)."""
+    bar = float(play["from"]) + (at - float(play["at"])) / float(play.get("time", 1))
+    if play.get("loop") or play.get("reverse"):
+        return "looped or reversed"
+    found = (sections.read(folder) or {}).get("sections") or json.loads((folder / "song.json").read_text(encoding="utf-8")).get("sections") or []
+    starts = pairs.phrase_starts(song.bars, found)
+    lines = {*starts, *(b + pairs.PHRASE for b in starts)}                         # where a phrase ends is a line too
+    if not lines:
+        return "phrases not known"
+    off = min((bar - b for b in lines), key=abs)
+    return f"bar {bar:g}, on a phrase line" if abs(off) < 0.05 else f"bar {bar:g}, {abs(off):g} bars {'after' if off > 0 else 'before'} the nearest phrase line"
 
 
 def _key_at(play: dict, song, bar: float) -> str | None:
@@ -90,6 +105,7 @@ def changes(score: dict, songs_dir: str | Path, first: float = 1, to: float = fl
                     "bpm": [one.bpm, two.bpm], "mix_bpm": bpm,
                     "speed": [100 * (v / (s.bpm * float(p.get("time", 1))) - 1) for v, s, p in ((left, one, gone), (bpm, two, into))],
                     "rhythm": [(f.get("rhythm") or ["not known"])[0] for f in found], "metre": [f.get("metre") or "not known" for f in found],
+                    "phrase": [_phrase(songs_dir / p["song"], s, p, into["at"]) for p, s in ((gone, one), (into, two))],
                     "language": [language(songs_dir / p["song"]) for p in (gone, into)]})
     return out
 
@@ -133,7 +149,7 @@ def text(facts: list[dict], wrong: list[str]) -> str:
         keys = f"keys {f['keys'][0]} and {f['keys'][1]}, {f['wheel']} on the wheel" if f["wheel"] is not None else f"notes: {f['notes']}"
         lines.append(f"- {f['out_of']} into {f['into']} at bar {f['at']:g} (song {f['songs'][0]} to {f['songs'][1]}): tuning {apart}; {keys}; own tempos "
                      f"{f['bpm'][0]:g} and {f['bpm'][1]:g}, the mix at {f['mix_bpm']:g} (moved {f['speed'][0]:+.0f} % and {f['speed'][1]:+.0f} %); rhythm "
-                     f"{f['rhythm'][0]} / {f['rhythm'][1]}; metre {f['metre'][0]} / {f['metre'][1]}; language "
+                     f"{f['rhythm'][0]} / {f['rhythm'][1]}; metre {f['metre'][0]} / {f['metre'][1]}; phrase: old song {f['phrase'][0]}, new song {f['phrase'][1]}; language "
                      + " / ".join(f"{name or 'not known'}" + (f" ({how})" if name else "") for name, how in f["language"]))
     lines += [f"STOP: {w}" for w in wrong] or ["Nothing here stands in the way."]
     return "\n".join(lines)

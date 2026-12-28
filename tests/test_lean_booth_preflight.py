@@ -7,7 +7,7 @@ import pytest
 pytest.importorskip("librosa")
 pytest.importorskip("soundfile")
 
-from djai.lean.booth import dj, notes, preflight, tuning  # noqa: E402
+from djai.lean.booth import dj, notes, preflight, song as deck_song, tuning  # noqa: E402
 from djai.lean.reason.words import language_of  # noqa: E402
 from test_lean_booth_run import decks  # noqa: E402, F401  (fixture)
 
@@ -18,7 +18,7 @@ SCORE = {"bars": 12, "tempo": [[1, 120], [9, 120], [9, 126]],
 
 def _fact(**k):
     return {"into": "b", "out_of": "a", "at": 9, "songs": ["01", "02"], "tuning": 0.0, "key_now": 0.0, "tune_off": [], "keys": ["5A", "5B"], "wheel": 1, "notes": None,
-            "bpm": [120, 120], "mix_bpm": 120, "speed": [0, 0], "rhythm": ["not known"] * 2, "metre": ["4/4"] * 2,
+            "bpm": [120, 120], "mix_bpm": 120, "speed": [0, 0], "rhythm": ["not known"] * 2, "metre": ["4/4"] * 2, "phrase": ["phrases not known"] * 2,
             "language": [("English", "noted"), ("English", "noted")], **k}
 
 
@@ -87,3 +87,10 @@ def test_the_language_is_the_noted_one_or_read_from_enough_small_words(tmp_path)
 def test_he_is_told_the_questions_before_he_writes():
     text = dj.system(True)
     assert "THE PRE-FLIGHT, for EVERY change of song" in text and all(f'"{q}"' in text for q in preflight.QUESTIONS)
+
+
+@pytest.mark.parametrize("start, said", [(9, "bar 9, on a phrase line"), (10, "bar 10, 1 bars after the nearest phrase line"), (8.5, "bar 8.5, 0.5 bars before")])
+def test_he_is_told_whether_each_side_stands_on_a_phrase(decks, start, said):  # noqa: F811
+    song, folder = deck_song.load(decks / "01"), decks / "01"
+    assert said in preflight._phrase(folder, song, {"from": start, "at": 5, "bars": 4}, 5)
+    assert preflight._phrase(folder, song, {"from": 1, "at": 1, "bars": 8}, 9) == "bar 9, on a phrase line"
