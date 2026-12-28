@@ -63,6 +63,8 @@ for t in sorted((P / "tracks").glob("[0-9][0-9]")):
         grids["no_rule"] = json.loads(plain.read_text())["grid"]["beats"]
     if (t / "oldrule_v2.json").exists():
         grids["old_rule"] = json.loads((t / "oldrule_v2.json").read_text())["grid"]["beats"]
+    if (t / "guard_v2.json").exists():                 # the grid before curves had to earn their place
+        grids["previous"] = json.loads((t / "guard_v2.json").read_text())["grid"]["beats"]
     record = json.loads((t / "analysis_v2.json").read_text())
     vote = record["grid_v2"]["phase_vote"]
     out[n] = {"bpm": {"ours": round(ours["bpm"], 3), "mixxx": round(m["bpm"], 3)},

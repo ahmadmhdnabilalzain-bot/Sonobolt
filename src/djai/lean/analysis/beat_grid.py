@@ -22,7 +22,8 @@ from dataclasses import replace
 
 import numpy as np
 
-from ..grid import FRAME_S, Grid, quantised_fit, refine_grid
+from ..grid import (FRAME_S, Grid, assign_to_beats, quantised_fit, refine_grid, smooth_beats,
+                    tempo_change_points)
 from . import gridaudit
 from . import xcheck_beatroot
 from .schema import status_block
@@ -39,6 +40,10 @@ TEMPO_MERGE_BPM = 0.5        # tempo_map: a beat whose local tempo is within thi
 DRUM_WINDOW_BARS = 8
 HIGH_PRECISION_TRACKER = "small0"
 SUSTAIN_BEATS = 9            # residual limits look at the running median of this many beats, not at single beats
+UNSURE_MS = 25.0             # held-out error of both the curve and the straight grid above this: the tempo is not sure
+EARN_GAIN = 0.85             # a curve stays only if its held-out error is below this share of the straight grid's
+EARN_BLOCK_BARS = 8          # blocks held out in turn
+EARN_MIN_COVER = 0.3         # share of beats with a drum hit for the drums to be the judge (else the detections)
 ROUND_STEPS = (1.0, 0.5)     # round tempos tried, whole BPM first (productions are mostly made at these)
 ROUND_MAX_BPM = 0.05         # never move the fitted tempo further than this
 ROUND_DRIFT_S = FRAME_S      # tracker output in whole frames: a drift of one frame over the song cannot be seen
@@ -231,6 +236,77 @@ def _drums_hold(grid: Grid, onsets: np.ndarray, times: np.ndarray) -> bool:
         if len(here) < ROUND_MIN_HITS or abs(float(np.median(here) - np.median(diff))) > ROUND_LOCAL_S:
             return False
     return True
+
+
+def _robust_line(obs: np.ndarray, use: np.ndarray) -> tuple[float, float] | None:
+    """``(period, t0)`` of ``obs[k] ~ t0 + k * period`` over ``use``, refitted on the beats within 30 ms of it."""
+    k = np.arange(len(obs), dtype=float)
+    m = use & np.isfinite(obs)
+    if m.sum() < MIN_BEATS:
+        return None
+    for _ in range(4):
+        slope, icpt = np.polyfit(k[m], obs[m], 1)
+        r = obs - (icpt + slope * k)
+        centre = float(np.median(r[m]))
+        near = use & np.isfinite(obs) & (np.abs(np.nan_to_num(r - centre, nan=np.inf)) < 0.03)
+        if near.sum() < MIN_BEATS:
+            break
+        m = near
+    return float(slope), float(icpt + centre)
+
+
+def earn_curve(grid: Grid, det: np.ndarray, *, onsets: np.ndarray | None = None) -> tuple[Grid, dict]:
+    """A tempo curve has to beat one straight grid on beats of the same song that neither was fitted to.
+
+    Blocks of ``EARN_BLOCK_BARS`` bars are held out in turn: a smoothed curve and a straight line are fitted on the
+    others and scored on them (mean absolute error about the training offset, capped at 50 ms), against the drum hits
+    near each beat (the detections when drums cover under ``EARN_MIN_COVER`` of the beats). The grid is returned
+    unchanged unless the straight line is at least as good as ``curve / EARN_GAIN``; then it becomes that line."""
+    info: dict = {"applied": False}
+    if grid.method != "tempo_curve" or grid.downbeat_index is not None:
+        return grid, info
+    beats = np.asarray(grid.beats, float)
+    obs, judge = None, "drums"
+    if onsets is not None and len(onsets):
+        obs = assign_to_beats(beats, np.asarray(onsets, float), tol=0.12)
+    if obs is None or np.isfinite(obs).sum() < EARN_MIN_COVER * len(beats):
+        obs, judge = assign_to_beats(beats, np.asarray(det, float)), "detections"
+    k = np.arange(len(beats), dtype=float)
+    fold = (np.arange(len(beats)) // (EARN_BLOCK_BARS * grid.beats_per_bar)) % 2
+    errors: dict[str, list] = {"curve": [], "line": []}
+    for held in (0, 1):
+        train, test = fold != held, (fold == held) & np.isfinite(obs)
+        line = _robust_line(obs, train)
+        if line is None or test.sum() < MIN_BEATS:
+            continue
+        fit_on = np.where(train, obs, np.nan)
+        curve = smooth_beats(fit_on, change_points=tempo_change_points(fit_on))[0]
+        seen = train & np.isfinite(obs)
+        for name, pred in (("curve", curve), ("line", line[1] + line[0] * k)):
+            offset = np.median(obs[seen] - pred[seen])
+            errors[name].extend(np.minimum(np.abs(obs[test] - pred[test] - offset), 0.05))
+    if not errors["line"]:
+        return grid, info
+    curve_ms, line_ms = (1000 * float(np.mean(errors[n])) for n in ("curve", "line"))
+    info.update(judge=judge, curve_ms=round(curve_ms, 2), line_ms=round(line_ms, 2))
+    whole = _robust_line(obs, np.ones(len(beats), bool))
+    if curve_ms < EARN_GAIN * line_ms or whole is None or whole[0] <= 0:
+        return grid, info
+    period, t0 = whole
+    if judge == "drums":
+        t0 += ONSET_BIAS_S
+    info["applied"] = True
+    return _constant_grid(grid, 60.0 / period, t0), info
+
+
+def tempo_unsure(decision: dict) -> str | None:
+    """A sentence for the DJ when neither a curve nor a straight grid can predict this song's own held-out beats
+    (``earn_curve``'s errors, both above ``UNSURE_MS``), else None. Only curve grids are judged."""
+    e = (decision.get("mode_evidence") or {}).get("earn_curve") or {}
+    if "line_ms" not in e or min(e["curve_ms"], e["line_ms"]) <= UNSURE_MS:
+        return None
+    return (f"not sure of the tempo: beats held back from the fit are missed by {min(e['curve_ms'], e['line_ms']):.0f} "
+            f"ms on average ({e['judge']}); set the grid by ear")
 
 
 def _end_drift(grid: Grid, times: np.ndarray, reach_s: float = 0.08) -> float | None:
@@ -449,6 +525,13 @@ def decide(grid0: Grid, raw_beats: np.ndarray, downbeats: np.ndarray, refined: G
     on the final grid, so it also replaces whatever ``snap_offset_s`` left over."""
     grid, decision = _choose_mode(grid0, raw_beats, downbeats, refined, rinfo, onsets=onsets, alt_beats=alt_beats,
                                   snap_offset_s=snap_offset_s, limits=limits, min_bar_s=min_bar_s)
+    grid, earned = earn_curve(grid, np.asarray(raw_beats, float),
+                              onsets=None if onsets is None else np.asarray(onsets, float))
+    decision["mode_evidence"]["earn_curve"] = earned
+    if earned["applied"]:
+        decision.update(mode="static", mode_reason=(
+            f"a straight grid does as well as the curve on held-out beats ({earned['line_ms']} ms against "
+            f"{earned['curve_ms']} ms)"))
     grid, rounded = round_tempo(grid, np.asarray(raw_beats, float),
                                 onsets=None if onsets is None else np.asarray(onsets, float))
     decision["mode_evidence"]["round_tempo"] = rounded

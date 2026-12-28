@@ -533,6 +533,10 @@ def upgrade_analysis(work_dir: str | Path, *, mix_path: str | Path | None = None
                    chorus_v2_s=chorus_s(chorus["occurrences"], g.bars), lyric_first_words=first_words,
                    v1_phase=_v1_phase_on(v1_grid, g))
     qa["phase_changed_vs_v1"] = offset.get("beats") not in (0, None)
+    unsure = BG.tempo_unsure(mode)
+    if unsure:
+        qa["flags"].append({"code": "tempo_not_sure", "severity": "warn", "detail": unsure})
+        qa["status"] = "warn"
     for sh in shifts:
         t0 = float(g.beats[min(sh["start_beat"], len(g.beats) - 1)])
         t1 = float(g.beats[min(sh["end_beat"], len(g.beats) - 1)])
