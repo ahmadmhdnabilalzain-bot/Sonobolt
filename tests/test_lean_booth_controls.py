@@ -18,11 +18,12 @@ from scipy.signal import resample_poly  # noqa: E402
 
 from djai.lean.booth import engine, score as sc  # noqa: E402
 from djai.lean.booth.song import DeckSong  # noqa: E402
+from booth_three import three  # noqa: E402
 
 RATE = 44100
 BAR = 2 * RATE                       # at 120 BPM
 MS = RATE / 1000
-TONES = {"bass": ("bass", 55.0), "voice": ("vocals", 1000.0), "melody": ("other", 5000.0)}
+TONES = {"beat": ("bass", 55.0), "voice": ("vocals", 1000.0), "music": ("other", 5000.0)}
 
 
 def _stereo(x):
@@ -32,6 +33,7 @@ def _stereo(x):
 def _make(no, bpm, parts, bars):
     audio = {k: _stereo(v) for k, v in parts.items()}
     audio["mix"] = sum(audio.values())
+    audio |= {k: v for k, v in three(audio).items()}
     return DeckSong(no, bpm, 0, bars, audio)
 
 
@@ -142,9 +144,10 @@ def check_part_moves(songs, part):
     on, off = _level(out[BAR // 2:2 * BAR - 500], hz), _level(out[2 * BAR + 500:4 * BAR - 500], hz)
     assert abs(_db(on, _level(ref[BAR // 2:2 * BAR - 500], hz))) <= 0.5
     assert _db(off, on) <= -40, _db(off, on)
-    others = {p: [[1, -60]] for p in ("drums", "bass", "voice", "melody") if p != part}
-    alone = _render(_score(moves={**others, part: moves}), songs)[:, 0]
-    full = _render(_score(moves={**others, part: [[1, 0]]}), songs)[:, 0]
+    others = {"voice": [[1, -60]]} if part != "voice" else {"beat": [[1, -60]]}
+    off = _render(_score(moves={**others, part: [[1, -60]]}), songs)[:, 0]        # taken off what is left: the part alone
+    alone = _render(_score(moves={**others, part: moves}), songs)[:, 0] - off
+    full = _render(_score(moves={**others, part: [[1, 0]]}), songs)[:, 0] - off
     for bar, falling in ((3, True), (5, False)):          # where its gain crosses half way, against the beat
         line = (bar - 1) * BAR
         a, b = line - int(40 * MS), line + int(40 * MS)
@@ -153,20 +156,22 @@ def check_part_moves(songs, part):
         k = loud[np.flatnonzero(gain < 0.5 if falling else gain > 0.5)[0]]
         late = (a + k - line) / MS
         assert -12 <= late <= 9, (part, bar, late)        # read on the tone's crests: half a 55 Hz period either way
-        if part != "bass":
+        if part != "beat":
             assert -7 <= late <= 3, (part, bar, late)
-    for other, (_, f) in TONES.items():                   # the other parts do not move
-        if other != part:
+    for other, (_, f) in TONES.items():                   # the other parts do not move; the music goes with its beat
+        if part == "beat" and other == "music":
+            assert _db(_level(out[2 * BAR + 500:4 * BAR - 500], f), _level(ref[2 * BAR + 500:4 * BAR - 500], f)) <= -40
+        elif other != part:
             assert abs(_db(_level(out[2 * BAR + 500:4 * BAR - 500], f), _level(ref[2 * BAR + 500:4 * BAR - 500], f))) <= 0.5
 
 
-@pytest.mark.parametrize("part", ["bass", "voice", "melody"])
+@pytest.mark.parametrize("part", ["beat", "voice", "music"])
 def test_a_part_goes_off_and_on_on_its_beat_and_the_others_stay(songs, part):
     check_part_moves(songs, part)
 
 
 def test_the_drums_go_off_and_on_on_their_beat(songs):
-    out = _render(_score(moves={"drums": [[1, 0], [3, 0], [3, -60], [5, -60], [5, 0]]}), songs)
+    out = _render(_score(moves={"beat": [[1, 0], [3, 0], [3, -60], [5, -60], [5, 0]]}), songs)
     hits = [(b - 1) * 2 + k * 0.5 for b in range(2, 8) for k in range(4)]
     heard = np.array([_level(out[int(t * RATE):int((t + 0.015) * RATE)], 3000) for t in hits])
     full = heard[:4].mean()
@@ -196,19 +201,19 @@ def check_kill(songs, band, killed):
         assert change <= -30 if part == killed else abs(change) <= 0.5, (band, part, change)
 
 
-@pytest.mark.parametrize("band, killed", [("low", "bass"), ("mid", "voice"), ("high", "melody")])
+@pytest.mark.parametrize("band, killed", [("low", "beat"), ("mid", "voice"), ("high", "music")])
 def test_a_band_of_the_eq_kills_its_own_band_only(songs, band, killed):
     check_kill(songs, band, killed)
 
 
 def test_the_eq_does_not_move_the_beat(songs):
     out = _render(_score(moves={"low": [[1, -60]]}), songs)
-    assert np.nanmax(np.abs(_onsets(out - _render(_score(moves={"low": [[1, -60]], "drums": [[1, -60]]}), songs),
+    assert np.nanmax(np.abs(_onsets(out - _render(_score(moves={"low": [[1, -60]], "beat": [[1, -60]]}), songs),
                                     [k * 0.5 for k in range(1, 16)]))) <= 5
 
 
-@pytest.mark.parametrize("control, hz, gone, kept", [("hp", 3000.0, ("bass", "voice"), ("melody",)),
-                                                     ("lp", 2500.0, ("melody",), ("bass", "voice"))])
+@pytest.mark.parametrize("control, hz, gone, kept", [("hp", 3000.0, ("beat", "voice"), ("music",)),
+                                                     ("lp", 2500.0, ("music",), ("beat", "voice"))])
 def test_a_filter_cuts_its_side_and_leaves_the_other(songs, control, hz, gone, kept):
     out = _render(_score(moves={control: [[3, 20 if control == "hp" else 20000], [3, hz]]}), songs)
     for part, (_, f) in TONES.items():
@@ -267,7 +272,8 @@ def check_key(songs, key):
     f = np.fft.rfftfreq(len(seg), 1 / RATE)
     near = (f > 700) & (f < 1400)
     assert f[near][spectrum[near].argmax()] == pytest.approx(1000 * 2 ** (key / 12), rel=0.005)
-    drums = out - _render(_score(key=key, moves={"drums": [[1, -60]]}), songs)
+    beat = _render(_score(key=key, moves={"music": [[1, -60]], "low": [[1, -60]]}), songs)
+    drums = beat - _render(_score(key=key, moves={"beat": [[1, -60]], "low": [[1, -60]]}), songs)
     assert np.nanmax(np.abs(_onsets(drums, [k * 0.5 for k in range(1, 30)]))) <= 5
 
 
@@ -279,7 +285,8 @@ def test_key_moves_the_pitch_and_not_the_drums(songs, key):
 @pytest.mark.parametrize("song, mix_bpm, time", [("62", 120, 2), ("170", 85, 0.5)])
 def test_a_song_in_half_or_double_time_lands_on_the_mix_beats(songs, song, mix_bpm, time):
     bpm = songs[song].bpm
-    score = _score(song, bars=4, tempo=((1, mix_bpm),), time=time, moves={p: [[1, -60]] for p in ("bass", "voice", "melody")})
+    score = _score(song, bars=4, tempo=((1, mix_bpm),), time=time,
+                   moves={p: [[1, -60]] for p in ("voice", "music", "low")})
     step = 60 / bpm * (bpm * time / mix_bpm)              # one song beat in mix seconds
     seen = _onsets(_render(score, songs), [k * step for k in range(1, int(0.9 * 4 * 4 * 60 / mix_bpm / step))])
     assert np.isfinite(seen).all() and np.abs(seen).max() <= 5, seen
@@ -288,7 +295,7 @@ def test_a_song_in_half_or_double_time_lands_on_the_mix_beats(songs, song, mix_b
 # --------------------------------------------------------------------------- tempo
 def check_tempo(songs, points):
     """Read on a kick: a few-millisecond burst has its start softened by the stretch and reads early by up to 10 ms."""
-    score = _score("kick", bars=8, tempo=points, moves={p: [[1, -60]] for p in ("bass", "voice", "melody")})
+    score = _score("kick", bars=8, tempo=points, moves={p: [[1, -60]] for p in ("voice", "music")})
     beats = sc.tempo_map(score, RATE).beat_to_seconds(np.arange(1, 31))
     seen = _onsets(_render(score, songs), np.asarray(beats, float))
     assert np.isfinite(seen).all() and np.abs(seen).max() <= 5, np.round(seen, 1)
@@ -347,7 +354,7 @@ def test_every_effect_is_there_and_ends_or_starts_on_its_beat(songs, kind):
 
 def test_a_scratch_in_the_mix_keeps_its_note_on_the_beat(songs):
     score = {"bars": 4, "tempo": [[1, 120]], "plays": [], "scratches": [
-        {"at": 2, "song": "02", "part": "melody", "cue_bar": 2, "level": 0,
+        {"at": 2, "song": "02", "part": "music", "cue_bar": 2, "level": 0,
          "spec": {"beats": 2, "moves": [{"at": 1, "beats": 1, "from_ms": 0, "to_ms": 300, "shape": "hand"}], "fader": [[1, 2]]}}]}
     done = engine.render(score, songs, limit=False)
     x = np.abs(done.audio).max(1)
@@ -409,7 +416,7 @@ def test_an_eq_wired_to_the_wrong_band_is_caught(songs, monkeypatch):
     real = engine.DJEQ3
     monkeypatch.setattr(engine, "DJEQ3", lambda low, mid, high: real(mid, low, high))
     with pytest.raises(AssertionError):
-        check_kill(songs, "low", "bass")
+        check_kill(songs, "low", "beat")
 
 
 def test_a_loop_that_drifts_is_caught(songs, monkeypatch):

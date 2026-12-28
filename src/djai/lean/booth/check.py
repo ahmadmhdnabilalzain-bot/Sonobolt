@@ -550,9 +550,12 @@ def check_key_distance(m: _Mix) -> Check:
     gap = int(m.bar_s / 4 / BLOCK_S)
     voices = list(_sounding(m, over, "vocals", VOICE_UNDER_DB))
     melodies = list(_sounding(m, over, "other", VOICE_UNDER_DB))
+    basses = list(_sounding(m, over, "bass", BASS_UNDER_DB, BASS_HZ))     # beat and bass holds it when the music is down
     worst, where, said, note, compared = 0, None, "", "", ""
-    for (a, b, lo, hi), (first, v1, v2), (_, o1, o2) in zip(over, voices, melodies):
-        up = (_bridged(v1, gap) & _bridged(v2, gap)) | (o1 & o2)
+    for (a, b, lo, hi), (first, v1, v2), (_, o1, o2), (_, b1, b2) in zip(over, voices, melodies, basses):
+        one, two = _bridged(v1, gap) | o1, _bridged(v2, gap) | o2
+        lows = (_bridged(b1, gap) & (two | _bridged(b2, gap))) | (_bridged(b2, gap) & one)     # a bass has a key too
+        up = (_bridged(v1, gap) & _bridged(v2, gap)) | (o1 & o2) | lows
         if up.sum() <= need:
             continue
         if not all(mode.on_wheel(d.get("mode")) for d in (a, b)):
@@ -579,7 +582,9 @@ def check_key_distance(m: _Mix) -> Check:
         if where is None or steps > worst:
             worst, where, said = steps, int(at[0]), f"the songs' keys {codes[0]} and {codes[1]}"
     why = (f"The two songs sing or play together {worst} steps apart on the Camelot wheel ({said}).{note}" if where is not None
-           else compared or "No two voices or melodies are up together for over 2 beats.")
+           else compared or "No two voices, melodies or basses are up together for over 2 beats.")
+    if where is not None and worst > KEY_STEPS:
+        why += " The bass counts too: take one bass out with the low EQ or a low cut (hp), take a music or a voice down, or move a key."
     return m.check("key_distance", worst <= KEY_STEPS, worst, KEY_STEPS, why, where)
 
 
