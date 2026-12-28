@@ -5,14 +5,19 @@ each deck's parts where two decks sound together, around every exit, and the fir
 sound together share a deck channel, as on a real mixer, so a long mix needs few channels. ``score["stops"]``
 (``[[from_bar, to_bar]]``, mix bars) is handed on, and so are the gates and rolls (``chops``). Scratches, shots and
 effects are in the mix that is measured, not in the channels; shots also count among the songs' own sound.
-``cut_words``: the places where the score enters or leaves a song in the middle of singing (a play, a loop's pass, a
-jump, a shot), read from the song's own voice. A scratch is not read: cutting a word is what a scratch does.
+``cut_words``: the places where the score starts or stops a voice in the middle of a word (a play, a loop's pass, a jump,
+a fade of the voice or the deck within half a beat, a shot). With the song's ``words`` (``{song: {"words": [(start_s, end_s)],
+"lines": [...]}}``) a place is inside a word by the word times; with or without them, it is also a cut where the song's
+own voice is singing straight through it (a transcription's times are coarse). A cut between the words of a line, where
+the voice rests, is reported apart (``line_cut``, advisory). Meant, and so no fault: inside a gate or a roll, a brake, a
+spinback, or the bar a scratch starts on. Word times are a transcription's and may be wrong.
 A play at half or double time, reversed, or looped under a bar gets no drum pattern, so ``bar_phase`` does not judge it.
 """
 from __future__ import annotations
 
 import numpy as np
 
+from ..groove_types import Check
 from . import check, engine, kicks
 
 PARTS = {"drums": "drums", "bass": "bass", "voice": "vocals", "melody": "other"}      # the score's name, the checker's
@@ -20,6 +25,10 @@ HEAD_BARS = 8           # of every play, for the drum pattern
 NO_DRUMS_DB = 20.0      # a drum stem this far under the song holds no kicks of its own: what is detected there is leak
 SUNG_UNDER_DB, SUNG_S = 15.0, 0.06      # singing through a place: within this of the voice's loud level on both sides of it
 JUMP_S = 0.05           # a step in the song's frames this far from the last one is a jump, not the tempo
+ON_DB, OFF_DB = -6.0, -20.0     # the deck's voice gain: heard above the first, gone below the second
+FAST_BEATS = 0.5                # a way from one to the other within this is a cut; a longer one is a fade
+EDGE_S = 0.04                   # this far inside a word's ends: word times are not exact
+STEP_S = 0.005
 
 
 def check_rate(rendered) -> int:
@@ -55,7 +64,11 @@ def laid(play: dict, song, frames: list[int], length: int) -> tuple[int, np.ndar
     if play.get("reverse"):
         place = (loop or bars) - place
     bar = float(play["from"]) + place / float(play.get("time", 1))
-    return lo, np.rint(song.beat0 + (bar - 1) * (song.at(2) - song.at(1))).astype(int)
+    where = np.rint(song.beat0 + (bar - 1) * (song.at(2) - song.at(1))).astype(int)
+    lo += int(round(float(play.get("nudge_ms", 0)) / 1000 * song.rate))          # the hand on the platter
+    where = where[max(-lo, 0):]
+    lo = max(lo, 0)
+    return lo, where[: max(length - lo, 0)]
 
 
 def mix_frame(frames: list[int], bar: float) -> int:
@@ -67,18 +80,17 @@ def chops(score: dict) -> list[list[float]]:
     return [[p[k]["at"], p[k]["at"] + p[k]["beats"] / 4] for p in score.get("plays", []) for k in ("gate", "roll") if k in p]
 
 
-def own_and_hits(score: dict, songs: dict, frames: list[int], length: int) -> tuple[np.ndarray, list[list[int]], np.ndarray]:
-    """The songs as they are, laid where the score plays them (its shots too); for every play where its song's strong kicks
-    belong; and their voices alone, laid the same way."""
-    own, voice, every = np.zeros(length, np.float32), np.zeros(length, np.float32), []
+def own_and_hits(score: dict, songs: dict, frames: list[int], length: int) -> tuple[np.ndarray, list[list[int]]]:
+    """The songs as they are, laid where the score plays them (its shots too), and for every play where its song's strong
+    kicks belong."""
+    own, every = np.zeros(length, np.float32), []
     for play in sorted(score.get("plays", []), key=lambda p: p["at"]):
         song = songs[play["song"]]
         lo, where = laid(play, song, frames, length)
         first, last = int(where.min()), int(where.max()) + 1
-        mix, drums, sung = (song.read(part, first, last).mean(axis=1) for part in ("mix", "drums", "vocals"))
+        mix, drums = (song.read(part, first, last).mean(axis=1) for part in ("mix", "drums"))
         gain = np.float32(10 ** ((song.trim_db + float(play.get("trim_db", 0))) / 20))
         own[lo:lo + len(where)] += mix[where - first] * gain
-        voice[lo:lo + len(where)] += sung[where - first] * gain
         own_drums = np.sqrt(np.mean(drums ** 2)) > np.sqrt(np.mean(mix ** 2)) * 10 ** (-NO_DRUMS_DB / 20)
         kicks = check._kicks(drums, song.rate, strong=check.STRONG) + first if own_drums else np.zeros(0, int)
         hits = []
@@ -99,7 +111,7 @@ def own_and_hits(score: dict, songs: dict, frames: list[int], length: int) -> tu
         for at in shot["at"]:
             t = mix_frame(frames, at)
             own[t:t + len(piece)] += piece[: max(length - t, 0)]
-    return own, every, voice
+    return own, every
 
 
 def _singing(song) -> callable:
@@ -115,9 +127,45 @@ def _singing(song) -> callable:
     return at
 
 
-def cut_words(score: dict, songs: dict, frames: list[int], length: int, channels: dict[str, list[dict]]) -> list[list]:
-    """``[channel, mix frame]`` of every place where the score enters or leaves a song in the middle of singing."""
-    sung: dict = {}
+def meant(score: dict) -> list[list[float]]:
+    """``[from_bar, to_bar]`` where the score cuts on purpose."""
+    spans = [[p[k]["at"], p[k]["at"] + p[k]["beats"] / 4] for p in score.get("plays", []) for k in ("brake", "spinback") if k in p]
+    return spans + [[s["at"], s["at"] + 1] for s in score.get("scratches", [])]
+
+
+def _line(points: list, bars: np.ndarray) -> np.ndarray:
+    """A move's value at every one of ``bars``: straight between points (their curves are read as straight), except "hold"."""
+    out = np.interp(bars, [p[0] for p in points], [p[1] for p in points])
+    for a, b in zip(points, points[1:]):
+        if len(a) > 2 and a[2] == "hold":
+            out[(bars >= a[0]) & (bars < b[0])] = a[1]
+    return out
+
+
+def _switches(play: dict, master: dict, frames: list[int], rate: int) -> list[tuple[int, int]]:
+    """``(mix frame, +1 heard / -1 gone)`` wherever the moves turn the deck's voice on or off within ``FAST_BEATS``."""
+    moves, over = play.get("moves") or {}, (master.get("moves") or {}).get("level")
+    lines = [moves[k] for k in ("voice", "level") if k in moves] + ([over] if over else [])
+    if not lines:
+        return []
+    lo, hi = (mix_frame(frames, v) for v in (play["at"], play["at"] + play["bars"]))
+    at = np.arange(lo, hi, int(STEP_S * rate))
+    bars = np.interp(at, frames, np.arange(1, len(frames) + 1))
+    gain = sum(_line(points, bars) for points in lines)
+    out, state, last = [], bool(gain[0] > OFF_DB) if len(gain) else False, 0
+    for i, g in enumerate(gain):
+        if (g >= ON_DB and state) or (g <= OFF_DB and not state):
+            last = i
+        elif (g <= OFF_DB and state) or (g >= ON_DB and not state):
+            if (bars[i] - bars[last]) * 4 <= FAST_BEATS:
+                out.append((int(at[(i + last + 1) // 2]), -1 if state else 1))
+            state, last = not state, i
+    return out
+
+
+def places(score: dict, songs: dict, frames: list[int], length: int, channels: dict[str, list[dict]]) -> list[tuple]:
+    """``(channel, mix frame, song, song frame, +1 in / -1 out)`` of every place where the score starts or stops a voice:
+    where a play or a pass of it begins and ends, and where its moves switch the voice. Channel "shot" for a shot."""
     ends: list[tuple[str, str, int, int, int]] = []          # song, channel, mix frame, song frame, +1 in / -1 out
     for name, mine in channels.items():
         for play in mine:
@@ -130,25 +178,61 @@ def cut_words(score: dict, songs: dict, frames: list[int], length: int, channels
             step = np.diff(where)
             jumps = (np.flatnonzero(np.abs(step - np.median(step)) > JUMP_S * song.rate) + 1).tolist()
             for a, b in zip([0, *jumps], [*jumps, len(where)]):
-                ends.append((play["song"], name, lo + a, int(where[a]), 1))
-                ends.append((play["song"], name, lo + b, int(where[b - 1]) + 1, -1))
-    out = []
-    for song_name, name, at, frame, way in ends:
-        near = 0.02 * songs[song_name].rate
-        if any(s == song_name and w == -way and abs(m - at) <= near and abs(f - frame) <= near for s, _, m, f, w in ends):
-            continue                                                  # the same record runs on: nothing is cut
-        if sung.setdefault(song_name, _singing(songs[song_name]))(frame):
-            out.append([name, int(at)])
+                ends.append((name, lo + a, play["song"], int(where[a]), 1))
+                ends.append((name, lo + b, play["song"], int(where[b - 1]) + 1, -1))
+    near = lambda name: 0.02 * songs[name].rate
+    ends = [e for e in ends if not any(o[2] == e[2] and o[4] == -e[4] and abs(o[1] - e[1]) <= near(e[2])
+                                       and abs(o[3] - e[3]) <= near(e[2]) for o in ends)]    # one record running on
+    for name, mine in channels.items():
+        for play in mine:
+            if play.get("reverse"):
+                continue
+            lo, where = laid(play, songs[play["song"]], frames, length)
+            ends += [(name, t, play["song"], int(where[t - lo]), way)
+                     for t, way in _switches(play, score.get("master") or {}, frames, songs[play["song"]].rate)
+                     if 0 <= t - lo < len(where)]
     for shot in score.get("shots", []):
         song = songs[shot["song"]]
         if shot["part"] not in ("voice", "mix"):
             continue
-        at = sung.setdefault(shot["song"], _singing(song))
         a = int(round(song.at(shot["from"])))
         n = int(round(shot["beats"] * 60.0 * song.rate / song.bpm))
         for bar in shot["at"]:
             t = mix_frame(frames, bar)
-            out += [["shot", t + d] for d in (0, n) if at(a + d)]
+            ends += [("shot", t, shot["song"], a, 1), ("shot", t + n, shot["song"], a + n, -1)]
+    return ends
+
+
+def cut_words(score: dict, songs: dict, frames: list[int], length: int, channels: dict[str, list[dict]],
+              words: dict | None = None) -> tuple[list[list], list[int]]:
+    """``([channel, mix frame] of every place that starts or stops a voice inside a word, mix frames of those that fall
+    between the words of a line)``."""
+    sung: dict = {}
+    spans = [(mix_frame(frames, a), mix_frame(frames, b)) for a, b in chops(score) + meant(score)]
+    cut, line = [], []
+    for name, at, song_name, frame, _ in places(score, songs, frames, length, channels):
+        if any(a - 0.05 * songs[song_name].rate <= at <= b + 0.05 * songs[song_name].rate for a, b in spans):
+            continue
+        known, t = (words or {}).get(song_name) or {}, frame / songs[song_name].rate
+        inside = lambda spans: any(a + EDGE_S < t < b - EDGE_S for a, b in spans)
+        if inside(known.get("words", [])) or sung.setdefault(song_name, _singing(songs[song_name]))(frame):
+            cut.append([name, int(at)])
+        elif inside(known.get("lines", [])):
+            line.append(int(at))
+    return cut, line
+
+
+def voices(score: dict, songs: dict, frames: list[int], length: int, channels: dict[str, list[dict]]) -> dict:
+    """Each channel's songs' own voices, dry, laid where the score plays them: what should be heard there but for moves."""
+    out = {}
+    for name, mine in channels.items():
+        line = out[name] = np.zeros(length, np.float32)
+        for play in mine:
+            song = songs[play["song"]]
+            lo, where = laid(play, song, frames, length)
+            first, last = int(where.min()), int(where.max()) + 1
+            x = song.read("vocals", first, last).mean(axis=1)
+            line[lo:lo + len(where)] += x[where - first] * np.float32(10 ** ((song.trim_db + float(play.get("trim_db", 0))) / 20))
     return out
 
 
@@ -241,14 +325,23 @@ def kick_offsets(plan: dict, heard: dict, rate: int) -> list:
     return out
 
 
-def check_score(score: dict, songs: dict, rendered, *, cache=None) -> list:
+def check_score(score: dict, songs: dict, rendered, *, cache=None, words: dict | None = None) -> list:
     plan, channels = plan_of(score, songs, rendered)
-    plan["own"], hits, plan["own_voice"] = own_and_hits(score, songs, plan["bars"], len(rendered.audio))
-    plan["cut_words"] = cut_words(score, songs, plan["bars"], len(rendered.audio), channels)
+    frames, length = plan["bars"], len(rendered.audio)
+    plan["own"], hits = own_and_hits(score, songs, frames, length)
+    plan["own_voice"], plan["meant"] = voices(score, songs, frames, length, channels), meant(score)
+    plan["cut_words"], between = cut_words(score, songs, frames, length, channels, words)
     for deck, mine in zip(plan["decks"], hits):
         deck["hits"] = mine
     for deck, play in zip(plan["decks"], sorted(score.get("plays", []), key=lambda p: p["at"])):
         deck["nudge_ms"] = play.get("nudge_ms", 0)
     heard = channels_of(score, songs, rendered, channels, cache=cache)
-    return [*check.check_mix(rendered.audio, check_rate(rendered), plan, heard),
-            *kick_offsets(plan, heard, check_rate(rendered))]
+    out = [*check.check_mix(rendered.audio, check_rate(rendered), plan, heard),
+           *kick_offsets(plan, heard, check_rate(rendered))]
+    if words:
+        first = between[0] if between else None
+        out.append(Check("line_cut", not between, len(between), 0.0, f"A voice is cut between the words of a line in "
+                         f"{len(between)} places." if between else "No line is cut.",
+                         None if first is None else round(first / check_rate(rendered), 2),
+                         None if first is None else int(np.searchsorted(frames, first, side="right")), advisory=True))
+    return out
