@@ -1,4 +1,4 @@
-"""The present code as a taker (words are those heard; "sure" is a word probability of 0.8 or a section level "high"): htdemucs vocals, ``beat_this`` downbeats, faster-whisper words, ``song_map``.
+"""The present code as a taker (words are those heard; "sure" is a word probability of 0.8 or a section level "high"): vocals from our splitter, ``beat_this`` downbeats, faster-whisper words, ``song_map``.
 
     PYTHONPATH=src python -m tools.lyrics_exam.baseline --exam DIR --out ANSWERS [--songs-truth truth.json --songs N]
 
@@ -10,8 +10,6 @@ from __future__ import annotations
 import argparse
 import json
 import shutil
-import subprocess
-import sys
 import tempfile
 import time
 from pathlib import Path
@@ -20,13 +18,12 @@ import numpy as np
 
 from djai.lean import song_map
 from djai.lean.lyrics import transcribe
+from djai.lean.splitter_service.client import split_song
 
 
 def answer(audio: Path, reference: dict, beats) -> dict:
     with tempfile.TemporaryDirectory() as folder:
-        subprocess.run([sys.executable, "-m", "demucs", "-n", "htdemucs", "--two-stems", "vocals", "-o", folder,
-                        str(audio)], check=True, capture_output=True)
-        vocals = next(Path(folder).glob("htdemucs/*/vocals.wav"))
+        vocals = split_song(audio, Path(folder))["vocals"]
         words = transcribe(str(vocals))["words"]
         downbeats = np.asarray(beats(str(audio))[1], float)
         got = song_map.song_map(audio, vocals, downbeats, words=words, lyrics=reference,

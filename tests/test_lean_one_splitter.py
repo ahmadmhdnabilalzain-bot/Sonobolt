@@ -38,6 +38,7 @@ ALLOWED = [
     ("tools/local/clean_sonobolt.py", "weights/spleeter"),
     ("tools/local/clean_sonobolt.py", "weights/scnetxl"),
     ("tools/local/README.md", "stemlab"),
+    ("tools/dj_ear/KINDS.md", "htdemucs"),          # the record of a measurement made before the splitter changed
 ]
 
 

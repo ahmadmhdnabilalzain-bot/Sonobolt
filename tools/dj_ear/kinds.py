@@ -1,6 +1,6 @@
 """Faults only a listener judges (``KINDS.md``), planted in real freely licensed songs.
 
-    build: PYTHONPATH=src python -m tools.dj_ear.kinds build --songs DIR_OF_MP3 --seed N --out DIR   (demucs, beat_this)
+    build: PYTHONPATH=src python -m tools.dj_ear.kinds build --songs DIR_OF_MP3 --seed N --out DIR   (our splitter, beat_this)
     ask:   DJAI_LISTENER=qwen PYTHONPATH=src python -m tools.dj_ear.kinds ask --set DIR --cap-usd 1 --out A.json
 
 ``build`` writes outside Git: the files, ``truth.json`` and each fault's measured size. ``ask`` sends nothing unless the
@@ -13,7 +13,6 @@ import json
 import random
 import re
 import subprocess
-import sys
 import tempfile
 from pathlib import Path
 
@@ -84,14 +83,14 @@ def band_db(x: np.ndarray, band: tuple[float, float]) -> float:
 
 
 def separate(x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """``(voice, the rest)`` by htdemucs."""
+    """``(voice, the rest)`` by our splitter."""
+    from djai.lean.splitter_service.client import split_song
+
     with tempfile.TemporaryDirectory() as folder:
         source = Path(folder) / "x.wav"
         sf.write(source, x, RATE, subtype="FLOAT")
-        subprocess.run([sys.executable, "-m", "demucs", "-n", "htdemucs", "--two-stems", "vocals", "--float32", "-o",
-                        folder, str(source)], check=True, capture_output=True)
-        base = Path(folder) / "htdemucs" / "x"
-        return tuple(sf.read(base / f"{n}.wav")[0][:len(x)] for n in ("vocals", "no_vocals"))
+        parts = split_song(source, Path(folder) / "parts")
+        return tuple(sf.read(parts[n])[0][:len(x)] for n in ("vocals", "instrumental"))
 
 
 def excerpts(songs: list[tuple[np.ndarray, np.ndarray]], count: int, rng: random.Random) -> list[tuple[int, int, int]]:
