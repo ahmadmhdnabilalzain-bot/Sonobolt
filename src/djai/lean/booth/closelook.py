@@ -27,7 +27,7 @@ from pathlib import Path
 import numpy as np
 
 from .. import scratch as S
-from . import engine, score as sc, tuning
+from . import cues, engine, score as sc, tuning
 from .song import BEATS
 
 GRID_MS, END_MS = 10.0, 15.0        # how far off the grid a start and a cut may be
@@ -101,6 +101,8 @@ def _ends_on_a_fader(spec: dict) -> bool:
     """False where the record comes to rest by itself: such an end is no cut to be on the grid. Hand-written: the fader must
     shut while a move still runs; a pattern: its last stroke is one that runs on under the fader."""
     name = spec.get("pattern")
+    if name == "chain":
+        return S.TECHNIQUES[spec["chain"][-1][0]].lead
     if name is None:
         close = max((float(pair[1]) for pair in spec.get("fader") or []), default=None)
         return close is not None and any(float(m["at"]) + 0.02 < close < float(m["at"]) + float(m["beats"]) - 0.03
@@ -144,7 +146,7 @@ def _strokes(spec: dict, bpm: float) -> str:
 
 def look(score: dict, songs: dict, k: int, *, cache: Path | None = None) -> list[dict]:
     """The checks of scratch ``k``. ``score`` is the score as played (crossfader, sounds and tuning already written in)."""
-    score = tuning.apply(score, songs)
+    score = tuning.apply(cues.apply(score, songs)[0], songs)
     item = score["scratches"][k]
     at, beats = float(item["at"]), float(item["spec"]["beats"])
     rate = next(iter(songs.values())).rate
@@ -155,7 +157,8 @@ def look(score: dict, songs: dict, k: int, *, cache: Path | None = None) -> list
     zero = sc.frame(tempo, first)
     named = "pattern" in item["spec"]
     bpm = 60.0 * tempo.rate / max(sc.frame(tempo, at + 1 / BEATS) - sc.frame(tempo, at), 1)
-    out = [_check("scratch_pattern", True, f"The pattern {item['spec']['pattern']}." if named else _strokes(item["spec"], bpm),
+    out = [_check("scratch_pattern", True, (f"The pattern {item['spec']['pattern']}" + (": " + ", ".join(f"{p[0]} x{p[1]}" for p in item["spec"]["chain"])
+                                                                       if item["spec"]["pattern"] == "chain" else "") + ".") if named else _strokes(item["spec"], bpm),
                   bar, advisory=not named),
            _sample(item, songs[item["song"]], rate, bar), _tune(score, songs, item, _under(score, at), bar)]
 
