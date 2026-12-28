@@ -4,13 +4,13 @@ from pathlib import Path
 
 import numpy as np
 
-from djai.lean.structure import answer
+from djai.lean.structure import answer, folder
 
 
 def test_the_script_of_a_text_names_its_language():
-    assert answer.language_of_text("قمر فوق البحر") == "ar"
-    assert answer.language_of_text("नदी के पार") == "hi"
-    assert answer.language_of_text("a made up line, قمر") is None and answer.language_of_text("123") is None
+    assert folder.language_of_text("قمر فوق البحر") == "ar"
+    assert folder.language_of_text("नदी के पार") == "hi"
+    assert folder.language_of_text("a made up line, قمر") is None and folder.language_of_text("123") is None
 
 
 def test_bars_are_carried_back_to_the_start():

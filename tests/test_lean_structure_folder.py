@@ -145,3 +145,15 @@ def test_words_the_text_does_not_hold_are_kept_as_heard_lines():
     heard = [ln for s in got["sections"] for ln in s["lines"] if ln["from"] == "heard"]
     assert [ln["certainty"] for ln in heard] == ["unsure"] and heard[0]["start_s"] == 40.0
     assert got["certainty"] == "sure"
+
+
+def test_thin_names_and_arabic_are_never_called_sure():
+    rows = [{"text": "قمر فوق البحر"}, {"text": "made up words"}]
+
+    def part(label, i):
+        return folder.Part(label, 0, 4, (i,), 0.0, "sure", ("x",))
+
+    assert folder.capped(part("chorus", 0), rows).certainty == "likely"
+    assert folder.capped(part("chorus", 1), rows).certainty == "sure"
+    assert folder.capped(part("bridge", 1), rows).certainty == "likely"
+    assert folder.capped(part("prechorus", 1), rows).why[-1].startswith("a prechorus")

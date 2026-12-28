@@ -18,8 +18,9 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import re
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import numpy as np
@@ -43,6 +44,8 @@ UNTEXTED_WORDS = 4                 # fewer words than this outside the text are 
 NEAR_LINE_S = 0.5
 PHASE_CLEAR = 0.08                     # less change than this at one bar of the phrase: the phase is not used
 
+_SCRIPTS = {"ar": re.compile(r"[\u0600-\u06ff]"), "hi": re.compile(r"[\u0900-\u097f]")}
+
 Hear = Callable[[np.ndarray, str], list[Witness]]       # (voice at RATE, all the text) -> witnesses
 Transcribe = Callable[[np.ndarray], list[dict]]         # voice at RATE -> words {start, end, word, p}
 
@@ -57,6 +60,15 @@ class Text:
     title: str = ""
     artist: str = ""
     album: str = ""
+
+
+def language_of_text(text: str) -> str | None:
+    """The language a text's script already tells: more than half its letters are Arabic or Devanagari."""
+    letters = [c for c in text if c.isalpha()]
+    for code, script in _SCRIPTS.items():
+        if letters and sum(bool(script.match(c)) for c in letters) * 2 > len(letters):
+            return code
+    return None
 
 
 def text_of(record: dict, source: str) -> Text | None:
@@ -154,6 +166,16 @@ def untexted(words: Sequence[dict], sung: Sequence[SungLine]) -> tuple[list[Line
     return [lines[i] for i in keep], [rows[i] for i in keep]
 
 
+def capped(part: Part, rows: Sequence[dict]) -> Part:
+    """A section is not "sure" where naming it is not: prechorus and bridge rest on thin rules, and on Arabic singing
+    the names were right for a third of the sections in the first test, "sure" or not (27 Dec 2026)."""
+    arabic = language_of_text(" ".join(rows[i]["text"] for i in part.lines)) == "ar"
+    if part.certainty == "sure" and (arabic or part.label in ("prechorus", "bridge")):
+        why = "names on Arabic singing are not proven" if arabic else f"a {part.label} is named by a thin rule"
+        return replace(part, certainty="likely", why=(*part.why, why))
+    return part
+
+
 def _section(part: Part, number: int, grid: Grid, rows: Sequence[dict]) -> dict:
     label = "chorus" if part.label == "postchorus" else part.label          # booth.sections has no postchorus
     return {"label": label, "number": number, "start_bar": part.start_bar, "end_bar": part.end_bar,
@@ -208,6 +230,7 @@ def analyse(voice: np.ndarray, grid: Grid, bar_levels_db: Sequence[Sequence[floa
     count: dict[str, int] = {}
     out = []
     for part in parts:
+        part = capped(part, rows)
         count[part.label] = count.get(part.label, 0) + 1
         out.append(_section(part, count[part.label], grid, rows))
     return {"version": VERSION, "audio_s": round(len(voice) / RATE, 2), "song": song,

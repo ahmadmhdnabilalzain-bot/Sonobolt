@@ -16,31 +16,18 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
 from pathlib import Path
 
 import numpy as np
 
 from .. import SAMPLE_RATE
 from .acoustic import LANGUAGE_MODELS, RATE, fetch_all, fetch_language
-from .folder import VERSION, analyse, bar_levels, models, text_of
+from .folder import VERSION, analyse, bar_levels, language_of_text, models, text_of
 from .parts import Grid
 
 SPEECH_MODEL = "large-v3-turbo"
 _LABELS = {"intro": "intro", "verse": "verse", "chorus": "chorus", "postchorus": "chorus", "instrumental": "break",
            "outro": "outro"}                  # prechorus, bridge and the rest: "other"
-_SCRIPTS = {"ar": re.compile(r"[\u0600-\u06ff]"), "hi": re.compile(r"[\u0900-\u097f]")}
-
-
-def language_of_text(text: str) -> str | None:
-    """The language a text's script already tells: more than half its letters are Arabic or Devanagari."""
-    letters = [c for c in text if c.isalpha()]
-    for code, script in _SCRIPTS.items():
-        if letters and sum(bool(script.match(c)) for c in letters) * 2 > len(letters):
-            return code
-    return None
-
-
 def grid_of(downbeats: np.ndarray, seconds: float) -> Grid:
     """One tempo and bar 0 from the tracker's downbeats, carried back to the start of the file."""
     if len(downbeats) < 2:
