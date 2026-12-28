@@ -63,6 +63,13 @@ the others. Share of time named right, song left out: with borders also left out
 59.5 -> 63.7 %, verse and chorus there 80 -> 88 %); with borders from a finder that had seen the song, 64.2 -> 63.4 %.
 The signal was chosen looking at these 16 songs, and the two border sets disagree on the total: the unseen set decides.
 
+## Memory of the reader, 28 Dec 2026
+
+Peak resident memory on an already split song, CPU: **6.5 GB before, 4.0 GB now** (songs of 284 and about 200 s: 6.46
+and 6.71 GB to 4.03 and 4.07 GB); same time, identical records. Each alignment model is now freed, and the memory given
+back, before the next is loaded. Splitting a song first (the examiner's command without `--voice`) peaks at 10 GB in the
+splitter, which is not changed here.
+
 ## Wrong-song gate, chosen again on the owner's songs, 28 Dec 2026
 
 Our splitter's voice parts; each of the 16 songs against its own published text and the other 15 (240 wrong pairs, both
