@@ -93,11 +93,13 @@ def _better(new: list[dict], old: list[dict]) -> bool:
 
 
 def song_verdict(verdicts: list[dict]) -> str:
-    """``off``, ``proven`` or ``not proven``: no bar off says nothing while bars stay unjudged."""
+    """``off``; ``steady, beat one not proven`` when nearly every bar is confirmed with none off or disputed; else
+    ``not proven``. Never ``proven``: the check reads each bar against the song's own pattern, so a whole song half a
+    beat or some beats beside its bar lines passes it (DJAI-538, shown on a made-up song)."""
     if _count(verdicts, "off"):
         return "off"
-    sure = verdicts and not _count(verdicts, "disputed") and _count(verdicts, "ok") >= PROVEN_SHARE * len(verdicts)
-    return "proven" if sure else "not proven"
+    steady = verdicts and not _count(verdicts, "disputed") and _count(verdicts, "ok") >= PROVEN_SHARE * len(verdicts)
+    return "steady, beat one not proven" if steady else "not proven"
 
 
 def summary(verdicts: list[dict], rounds: int) -> dict:
