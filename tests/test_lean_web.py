@@ -575,9 +575,12 @@ def test_a_renderer_that_refuses_everything_fails_after_the_all_plain_try(tmp_pa
 
 
 def test_one_song_whose_parts_cannot_be_separated_stays_in_the_mix(tmp_path):
+    tried = []
+
     class OneBad(FakeEngine):
         def separate(self, source, track_dir, duration_s, **kw):
             if Path(track_dir).name == "02":
+                tried.append(1)
                 raise RuntimeError("bad file")
             return super().separate(source, track_dir, duration_s, **kw)
 
@@ -587,4 +590,5 @@ def test_one_song_whose_parts_cannot_be_separated_stays_in_the_mix(tmp_path):
         j = wait_for(client, post(client, THREE).json()["id"], lambda j: j["status"] in ("done", "failed"))
     assert j["status"] == "done", j["error"]
     assert len(j["result"]["tracklist"]) == 3 and "02" not in eng.analyzed
+    assert len(tried) == 2                                  # once more on its own before it plays plainly
     assert [p["id"] for p in j["result"]["played_plain"]] == ["02"]

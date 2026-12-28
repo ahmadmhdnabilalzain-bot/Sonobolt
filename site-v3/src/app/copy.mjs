@@ -107,6 +107,7 @@ export const create = {
     more: 'Add more songs', estLine: (len, total) => `Your mix: about ${len} · ${total}`,
     estHold: (hold) => `We hold exactly ${hold} on your card, charge only the exact length delivered, and release the rest.`,
     guide: (n) => `An hour of mix needs at least ${n} songs. Every song plays for 2 minutes at most, and songs overlap where they hand over, so a few more are often needed.`,
+    plays: (n) => `A mix of this length plays about ${enSongs(n)}. If they run longer than we estimate, a few may not fit.`,
     estNote: (a, b) => `An estimate from your songs: most mixes land between ${a} and ${b}. It changes when you add or remove songs.`,
     estWait: 'The estimate appears after upload. We can’t count the songs inside a .zip, or a file this browser can’t read, until they arrive. You still pay only for the exact length we deliver.',
     tooLong: (x, y) => `These songs make a mix of about ${x}; the longest we make is ${y}. Please remove some songs.`,
@@ -154,6 +155,7 @@ export const create = {
     more: 'أضف أغاني أخرى', estLine: (len, total) => `مكسك: نحو ${len} · ${iso(total)}`,
     estHold: (hold) => `نحجز ${iso(hold)} بالضبط على بطاقتك، ونحاسبك فقط على المدة الدقيقة التي نسلّمها، ونفرج عن الباقي.`,
     guide: (n) => `تحتاج ساعة من المكس إلى ${n} أغنية على الأقل. وتُعزف كل أغنية دقيقتين على الأكثر، وتتداخل الأغاني عند الانتقال، لذا تلزم غالباً أغانٍ أكثر قليلاً.`,  // We reserve up to hold on your card, and charge you only for the exact length we deliver.
+    plays: (n) => `يعزف مكس بهذه المدة نحو ${arSongs(n)}. وإذا طالت مقاطعها عمّا قدّرناه فقد لا يتسع لبعضها.`,  // A mix of this length plays about n songs. If they run longer than we estimate, a few may not fit.
     estNote: (a, b) => `تقدير من أغانيك: تقع معظم المكسات بين ${a} و${b}. ويتغير عندما تضيف أغاني أو تزيلها.`,  // An estimate from your songs: most mixes fall between a and b. It changes when you add or remove songs.
     estWait: 'يظهر التقدير بعد الرفع. لا يمكننا عدّ الأغاني داخل ملف .zip، أو ملف لا يستطيع هذا المتصفح قراءته، قبل وصولها. وتدفع مع ذلك مقابل المدة الدقيقة التي نسلّمها فقط.',  // The estimate appears after upload. We cannot count the songs inside a .zip, or a file this browser cannot read, before they arrive. You still pay only for the exact length we deliver.
     tooLong: (x, y) => `تصنع هذه الأغاني مكساً مدته نحو ${x}، وأطول مكس نصنعه ${y}. يُرجى حذف بعض الأغاني.`,  // These songs make a mix of about x; the longest mix we make is y. Please remove some songs.
