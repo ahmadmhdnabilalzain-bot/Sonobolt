@@ -1919,6 +1919,8 @@ def remake(
     for edit in later:  # each was found on the file with the ones before it made: applied one at a time
         done = {n: apply_edits(x, [edit], out_t[0] * rate, out_beat * rate, rate) for n, x in done.items()}
     halves = halves + later
+    for at, delta in later:  # the downbeats as they lie after every edit: the bar count below is read from them
+        seen_downs = np.where(seen_downs >= at, seen_downs + delta, seen_downs)
     # closed loop: what is still off in the audio itself (Rubber Band places key frames only roughly) is read out of it
     late, again = drift_correction(drum_hits(done["drums"], rate), out_t)
     if again["applied"] and not one_line:
@@ -1936,7 +1938,7 @@ def remake(
         done = {n: np.concatenate((np.zeros((pad, 2), np.float32), x)) for n, x in done.items()}
         grid_t = grid_t + pad / rate
     first = float(grid_t[0] * rate)
-    src_down = np.interp(downbeats, beat_t, out_t) + pad / rate if len(downbeats) else np.zeros(0)
+    src_down = out_t[0] + seen_downs * out_beat + pad / rate if len(downbeats) else np.zeros(0)
     downs = np.round((src_down - grid_t[0]) / out_beat).astype(int)
     downs = np.unique(downs[(downs >= 0) & (downs < len(grid_t))])
     feat = beat_features(done["drums"], rate, grid_t)
