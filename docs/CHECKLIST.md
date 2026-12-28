@@ -716,3 +716,4 @@ Includes track analysis.
 - [~] DJAI-649 No song left out: the seven unconfirmed grids mended by a general repair, all 30 checked bar by bar.
 - [~] DJAI-650 Lyrics: section names and borders, Arabic, and the customers' path.
 - [~] DJAI-651 An intro for each of the 99 songs of set L1.
+- [~] DJAI-652 The 99 songs split for at most US$5 in all.

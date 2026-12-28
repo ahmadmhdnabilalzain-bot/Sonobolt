@@ -721,6 +721,7 @@ or call unresolved candidates ready for rendering.
 | DJAI-649 | (28 Dec 2026) "how could tracks be left out? I said we have 0 tolerance for such things so fix it" | No song is left out because the engine could not read it. 05, 09, 16, 20, 24, 50 and 51 are mended by a general repair, and all 30 are checked bar by bar against what is played, not by comparing two builds (both had 33 wrong). Status: in work. |
 | DJAI-650 | (28 Dec 2026) "the lyrics matter need to be fixed" | Section names and borders to the exam's marks, Arabic to the marks, the reader connected to the customers' songs. Status: in work. |
 | DJAI-651 | (28 Dec 2026) "i need intros for all these:" with a folder of his computer that is also in his Dropbox; then "not 48", "99 songs inside" | An 8-bar intro for every one of the 99 songs (the set is called L1 here; numbers are his). They come in through the private release `djai-private-intro-test-inputs`. Splitting them is a new paid run (measured US$0.04 a song) and waits for his yes. The grid repair of DJAI-649 goes in before the intros are built. Not a mix, so DJAI-647 stands. |
+| DJAI-652 | (28 Dec 2026) "yea", asked "Can I spend up to US$5 on RunPod, once, to split these 99 songs?" | Up to US$5 on RunPod, once, for splitting the 99 songs of DJAI-651 with our own splitter, in runs of at most US$1.50. Not for listening by the DJ, which is measured on the first songs and asked separately. |
 
 ## Required update workflow
 
