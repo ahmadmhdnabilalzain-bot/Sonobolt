@@ -38,8 +38,8 @@ do = "Come up with the transition. Name the gap, take one of the ways across it,
 because = "The owner: 'I'm expecting him to be a senior DJ, so he should come up with solutions'; 'he will do a loop and then do some scratch on the top of it and do the smooth transition'; 'there is no excuse for him not to give me the perfect mix'."
 listen_for = "Does the listener notice a gap, or only a good moment?"
 basis = "owner"
-source = "DJAI-304"
-own = "The quoted words are the owner's of 28 December 2026 (row DJAI-656, on its way into the ledger). Ours: which ways there are and which comes first; no one of them has been heard yet."
+source = "DJAI-656 and DJAI-304"
+own = "Which ways there are and which comes first; no one of them has been heard yet."
 
 [[entry]]
 id = "expected.scratch-belongs"

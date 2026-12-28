@@ -7,6 +7,7 @@ tempo of both and what the mix asks of them, rhythm and metre, language, and whe
 * a question that was not answered;
 * songs that still stand more than ``tuning.APART`` cents apart as played, by a ``tune_off`` or a part of a semitone on ``key``;
 * a change that would not work without its scratch or its shared word;
+* a linked word that is a pickup (off the 1) while its own beat stays away longer than a bar: it is heard as too early;
 * a word link between two languages, or between songs whose language nobody knows: a translation is not a word link.
 
 Limits: ``tuning`` states its own; a song whose tuning is not sure is said so and stops nothing. Rhythm names are
@@ -18,10 +19,13 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import numpy as np
+
 from ..reason.words import language_of
 from ..setplan import camelot_distance
-from . import check_score, heard, mode, notes, pairs, score as booth_score, sections, song as deck_song, tuning
+from . import check_score, heard, mode, notes, pairs, placing, score as booth_score, sections, song as deck_song, tuning
 
+BEAT_OFF_DB = -30.0     # a beat turned down this far is not heard as one
 QUESTIONS = {"tuning": "are the two in tune as the booth plays them, and is each reading sure?",
              "key": "do their notes go together where both sound?",
              "tempo": "how far is each song from its own tempo, and does the pulse carry on?",
@@ -68,6 +72,25 @@ def _phrase(folder: Path, song, play: dict, at: float) -> str:
     return f"bar {bar:g}, on a phrase line" if abs(off) < 0.05 else f"bar {bar:g}, {abs(off):g} bars {'after' if off > 0 else 'before'} the nearest phrase line"
 
 
+def _beat_after(play: dict) -> float:
+    """Bars from the play's start until its own beat is heard: 0 when it comes in with it, its whole length when it never does."""
+    points = [p for name in ("beat", "drums") for p in (play.get("moves") or {}).get(name, [])]         # "drums": a score of four parts
+    if not points:
+        return 0.0
+    at = np.arange(float(play["at"]), float(play["at"]) + float(play["bars"]), 0.125)
+    heard_ = np.flatnonzero(check_score._line(points, at) > BEAT_OFF_DB)
+    return float(at[heard_[0]] - at[0]) if len(heard_) else float(play["bars"])
+
+
+def _first_word(song, play: dict) -> float | None:
+    """The beat, 1 to 5, on which the play's first word lands in the mix's bar."""
+    if play.get("reverse"):
+        return None
+    start, time = float(play["from"]), float(play.get("time", 1))
+    inside = [bar for bar, _ in placing._words(song) if start - 0.02 <= bar < start + float(play.get("loop") or play["bars"]) / time]
+    return 1 + (float(play["at"]) + (inside[0] - start) * time) % 1.0 * 4 if inside else None
+
+
 def _key_at(play: dict, song, bar: float) -> str | None:
     known = [code for at, code in check_score.deck_keys(play, song) if at <= bar + 1e-9]
     return known[-1] if known else None
@@ -105,6 +128,7 @@ def changes(score: dict, songs_dir: str | Path, first: float = 1, to: float = fl
                     "bpm": [one.bpm, two.bpm], "mix_bpm": bpm,
                     "speed": [100 * (v / (s.bpm * float(p.get("time", 1))) - 1) for v, s, p in ((left, one, gone), (bpm, two, into))],
                     "rhythm": [(f.get("rhythm") or ["not known"])[0] for f in found], "metre": [f.get("metre") or "not known" for f in found],
+                    "beat_after": _beat_after(into), "first_word": _first_word(two, into),
                     "phrase": [_phrase(songs_dir / p["song"], s, p, into["at"]) for p, s in ((gone, one), (into, two))],
                     "language": [language(songs_dir / p["song"]) for p in (gone, into)]})
     return out
@@ -130,6 +154,10 @@ def problems(answers, facts: list[dict], *, word_link: bool = False) -> list[str
             wheel = " The wheel calls it a match; it cannot see tuning." if f["wheel"] is not None and f["wheel"] <= 1 else ""
             out.append(f"{name}: song {f['songs'][1]} stands {abs(f['tuning']):g} cents {'above' if f['tuning'] > 0 else 'below'} song "
                        f"{f['songs'][0]}: out of tune with it.{wheel} {_retuned(f)}")
+        pickup = f["first_word"] is not None and 0.25 < f["first_word"] - 1 < 3.75
+        if word_link and pickup and f["beat_after"] > 1.0:
+            out.append(f"{name}: the word enters on beat {f['first_word']:.2f} and its own beat comes only {f['beat_after']:g} bars later: a pickup with no 1 to land "
+                       "on is heard as a word that comes too early. Bring its beat in on the next 1, or start on a word that sits on a 1")
         if word_link:
             (one, _), (two, _) = f["language"]
             if not one or not two:
@@ -149,7 +177,8 @@ def text(facts: list[dict], wrong: list[str]) -> str:
         keys = f"keys {f['keys'][0]} and {f['keys'][1]}, {f['wheel']} on the wheel" if f["wheel"] is not None else f"notes: {f['notes']}"
         lines.append(f"- {f['out_of']} into {f['into']} at bar {f['at']:g} (song {f['songs'][0]} to {f['songs'][1]}): tuning {apart}; {keys}; own tempos "
                      f"{f['bpm'][0]:g} and {f['bpm'][1]:g}, the mix at {f['mix_bpm']:g} (moved {f['speed'][0]:+.0f} % and {f['speed'][1]:+.0f} %); rhythm "
-                     f"{f['rhythm'][0]} / {f['rhythm'][1]}; metre {f['metre'][0]} / {f['metre'][1]}; phrase: old song {f['phrase'][0]}, new song {f['phrase'][1]}; language "
+                     f"{f['rhythm'][0]} / {f['rhythm'][1]}; metre {f['metre'][0]} / {f['metre'][1]}; phrase: old song {f['phrase'][0]}, new song {f['phrase'][1]}; its own beat "
+                     + ("comes with it" if f["beat_after"] <= 0 else f"comes {f['beat_after']:g} bars after it") + "; language "
                      + " / ".join(f"{name or 'not known'}" + (f" ({how})" if name else "") for name, how in f["language"]))
     lines += [f"STOP: {w}" for w in wrong] or ["Nothing here stands in the way."]
     return "\n".join(lines)

@@ -4,6 +4,7 @@ from __future__ import annotations
 import itertools
 import json
 import re
+import shutil
 
 import numpy as np
 import pytest
@@ -12,7 +13,7 @@ pytest.importorskip("librosa")
 sf = pytest.importorskip("soundfile")
 
 from djai.lean import knowledge  # noqa: E402
-from djai.lean.booth import kinds, mode, placing, tuning  # noqa: E402
+from djai.lean.booth import kinds, mode, placing, song as deck_song, tuning  # noqa: E402
 from djai.lean.reason.words import content_word  # noqa: E402
 from test_lean_booth_run import decks  # noqa: E402, F401  (fixture)
 
@@ -22,7 +23,7 @@ ON = {"voice": np.full(64 * 8, 0), "chord": np.tile(np.eye(12, dtype=bool)[0], (
 
 def _song(no="01", **k):
     return {"no": no, "grid": "high", "bpm": 100.0, "metre": "4/4", "strong": BACKBEAT, "mode": {"kind": mode.MAJOR_MINOR}, "camelot": "8A",
-            "key_weak": False, "tuning": 0.0, "points": {"in": [1], "out": [49]}, "phrases": [(9.0, 1)], "notes": ON, "clean": True, "energy": 0.5,
+            "key_weak": False, "tuning": 0.0, "points": {"in": [1], "out": [49]}, "phrases": [(9.0, 1)], "notes": ON, "clean": True, "build": False, "energy": 0.5,
             "language": "English", "ends": {"night": 12.5}, "starts": {"night": 17.0}, **k}
 
 
@@ -33,10 +34,10 @@ def test_two_songs_that_fit_allow_all_four_kinds():
 
 
 @pytest.mark.parametrize("other, why, still", [
-    ({"grid": "low"}, "grid not sure", ("word_change",)), ({"bpm": 110.0}, "tempos too far apart", ("word_change",)),
+    ({"bpm": 111.0}, "tempos too far apart", ("word_change",)),
     ({"metre": "6/8 or triplets"}, "another metre", ("word_change",)),
     ({"strong": {("kick", 3), ("kick", 6), ("snare", 11)}}, "rhythms do not belong together", ("vocal_loop", "word_change")),
-    ({"camelot": "5A"}, "keys rub", ("vocal_loop", "word_change")), ({"points": {"in": [], "out": [49]}}, "no phrase to come in on", ("word_change",))])
+    ({"camelot": "5A"}, "keys rub", ("vocal_loop", "word_change")), ({"points": {"in": [], "out": [49]}}, "no bars to open with", ("word_change",))])
 def test_a_blend_is_refused_for_each_thing_that_forbids_it(other, why, still):
     found = kinds.pair(_song(), _song("02", **other))
     assert why in found["blend"]["no"] and why in found["scratched_change"]["no"]
@@ -82,8 +83,8 @@ def test_the_crate_is_read_without_titles_or_words(decks, tmp_path, capsys):  # 
     found = json.loads((tmp_path / "out.json").read_text())
     assert set(found["pairs"]) == {"01>02", "02>01"} and set(found["pairs"]["01>02"]) == {*kinds.KINDS, "across"}
     assert "2 songs, 2 ordered pairs" in capsys.readouterr().out
-    none = kinds.crate(decks, {"02"})["pairs"]["01>02"]
-    assert all("grid not sure" in none[k]["no"] for k in ("blend", "scratched_change", "vocal_loop"))
+    left = kinds.crate(decks, {"02"})
+    assert left["songs"] == ["01"] and left["left_out"] == {"02": "grid to repair"} and not left["pairs"]
 
 
 def test_a_score_is_read_against_every_rule_and_no_word_is_shown(decks, tmp_path, monkeypatch, capsys):  # noqa: F811
@@ -108,7 +109,7 @@ QUIET, PEAK = {"energy": 0.2}, {"energy": 0.8}
 
 
 @pytest.mark.parametrize("one, two, gaps, ways", [
-    ({}, {}, [], ["blend", "10A"]), ({}, {"bpm": 110.0}, ["tempo"], ["1A", "1B"]), ({}, {"bpm": 128.0}, ["tempo"], ["1A", "10B"]),
+    ({}, {}, [], ["blend", "10A"]), ({}, {"bpm": 110.0}, [], ["blend", "10A"]), ({}, {"bpm": 112.0}, ["tempo"], ["1A", "1B"]), ({}, {"bpm": 128.0}, ["tempo"], ["1A", "10B"]),
     ({}, {"bpm": 128.0, "clean": False}, ["tempo"], ["1A", "2A"]), ({}, {"bpm": 145.0}, ["tempo"], ["2A", "2B"]),
     ({}, {"strong": {("kick", 3), ("snare", 11)}}, ["rhythm"], ["3A", "3B"]), ({"phrases": []}, {"strong": {("kick", 3), ("snare", 11)}}, ["rhythm"], ["3B", "2A"]),
     ({}, {"camelot": "5A"}, ["notes"], ["4A", "4B"]), ({}, {"metre": "three"}, ["metre"], ["5A", "5B"]),
@@ -123,7 +124,7 @@ def test_no_pair_is_left_without_a_way_and_every_way_is_written_down():
     recipes = set(re.findall(r"^### (\w+)\.", knowledge.ways(), re.M)) | {"blend"}
     seen = set()
     for bpm, camelot, metre, strong, points, energy, phrases, clean in itertools.product(
-            (100.0, 110.0, 128.0, 145.0), ("8A", "5A"), ("4/4", "three", None), (BACKBEAT, {("kick", 3)}, set()),
+            (100.0, 112.0, 128.0, 145.0), ("8A", "5A"), ("4/4", "three", None), (BACKBEAT, {("kick", 3)}, set()),
             ({"in": [1], "out": [49]}, {"in": [], "out": []}), (None, 0.1, 0.9), ([], [(9.0, 1)]), (True, False)):
         got = kinds.across(_song(phrases=phrases), _song("02", bpm=bpm, camelot=camelot, metre=metre, strong=strong, points=points, energy=energy, clean=clean))
         assert len(set(got["ways"])) == 2
@@ -132,10 +133,28 @@ def test_no_pair_is_left_without_a_way_and_every_way_is_written_down():
 
 
 def test_a_wrong_grid_is_repaired_first_and_not_bridged_over():
-    assert kinds.across(_song(), _song("02", grid="low"))["first"] == ["02"] and kinds.across(_song(), _song("02"), {"01"})["first"] == ["01"]
+    unsure = _song("02", grid="low")
+    assert kinds.across(_song(), unsure)["first"] == ["02"] and not kinds.across(_song(), unsure, {"02"})["first"]
+    assert kinds.pair(_song(), unsure)["blend"] == {**kinds.pair(_song(), unsure, {"02"})["blend"], "doubt": ["grid calls itself unsure"]}
     assert "the grid is repaired first" in knowledge.ways()
 
 
 def test_the_recipes_name_only_entries_that_exist():
     named = sorted(set(re.findall(r"`([a-z]+\.[a-z0-9]+(?:-[a-z0-9]+)+)`", knowledge.ways())))
     assert len(named) > 40 and not set(knowledge.entries(named, len(named))[1]) - {x.id for step in knowledge.STEPS for x in knowledge.all_examples(step)}
+
+
+def test_a_song_without_an_intro_can_still_be_blended_when_it_has_clean_bars_somewhere():
+    sheet = {"steps": {"drums": [6] * 32}, "sung": ["xxxx"] * 20 + ["...."] * 4 + ["xxxx"] * 8}
+    assert kinds._openings(sheet, {"in": []}) == ([21], True) and kinds._openings(sheet, {"in": [1]}) == ([1], False)
+    assert kinds._openings({}, {"in": []}) == ([], False)
+    found = kinds.pair(_song(), _song("02", points={"in": [21], "out": [49]}, build=True))["blend"]
+    assert not found["no"] and found["doubt"] == ["an intro has to be built"]
+
+
+def test_the_notes_of_a_song_are_read_once(decks, monkeypatch, tmp_path):  # noqa: F811
+    shutil.copytree(decks / "01", tmp_path / "01")
+    song = deck_song.load(tmp_path / "01")
+    first = kinds._notes_of(tmp_path / "01", song)
+    monkeypatch.setattr(kinds.pairs, "notes", lambda song: pytest.fail("read again"))
+    assert all(np.array_equal(first[k], v) for k, v in kinds._notes_of(tmp_path / "01", song).items())

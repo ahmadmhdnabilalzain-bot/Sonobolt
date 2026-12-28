@@ -165,7 +165,7 @@ class _Work:
                 got = kinds.across(*(self.known[no] for no in f["songs"]))
             except (OSError, ValueError, KeyError):
                 continue
-            out.append(f"{f['out_of']} into {f['into']}: " + (f"repair the grid of song {', '.join(got['first'])} first; " if got["first"] else "")
+            out.append(f"{f['out_of']} into {f['into']}: " + (f"check the grid of song {', '.join(got['first'])} first; " if got["first"] else "")
                        + f"gaps: {', '.join(got['gaps']) or 'none measured'}; ways across: {', then '.join(got['ways'])}")
         return "\n".join(out)
 

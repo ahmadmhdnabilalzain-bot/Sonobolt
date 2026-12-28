@@ -18,7 +18,7 @@ SCORE = {"bars": 12, "tempo": [[1, 120], [9, 120], [9, 126]],
 
 def _fact(**k):
     return {"into": "b", "out_of": "a", "at": 9, "songs": ["01", "02"], "tuning": 0.0, "key_now": 0.0, "tune_off": [], "keys": ["5A", "5B"], "wheel": 1, "notes": None,
-            "bpm": [120, 120], "mix_bpm": 120, "speed": [0, 0], "rhythm": ["not known"] * 2, "metre": ["4/4"] * 2, "phrase": ["phrases not known"] * 2,
+            "bpm": [120, 120], "mix_bpm": 120, "speed": [0, 0], "rhythm": ["not known"] * 2, "metre": ["4/4"] * 2, "phrase": ["phrases not known"] * 2, "beat_after": 0.0, "first_word": None,
             "language": [("English", "noted"), ("English", "noted")], **k}
 
 
@@ -94,3 +94,17 @@ def test_he_is_told_whether_each_side_stands_on_a_phrase(decks, start, said):  #
     song, folder = deck_song.load(decks / "01"), decks / "01"
     assert said in preflight._phrase(folder, song, {"from": start, "at": 5, "bars": 4}, 5)
     assert preflight._phrase(folder, song, {"from": 1, "at": 1, "bars": 8}, 9) == "bar 9, on a phrase line"
+
+
+@pytest.mark.parametrize("moves, after", [({}, 0), ({"beat": [[5, -60], [7, -60], [7, 0]]}, 2), ({"drums": [[5, -60], [7.25, -60], [7.25, 0]]}, 2.25),
+                                          ({"beat": [[5, -60]]}, 4), ({"beat": [[5, 0], [8, -60]]}, 0)])
+def test_how_long_a_songs_own_beat_stays_away(moves, after):
+    assert preflight._beat_after({"at": 5, "bars": 4, "moves": moves}) == pytest.approx(after, abs=0.13)
+
+
+@pytest.mark.parametrize("word, after, stopped", [(4.31, 2.25, True), (4.31, 0.5, False), (1.04, 2.25, False), (4.9, 2.25, False), (None, 2.25, False)])
+def test_a_linked_pickup_with_no_one_to_land_on_is_heard_as_too_early(word, after, stopped):
+    fact = _fact(first_word=word, beat_after=after)
+    assert any("comes too early" in w for w in preflight.problems([{"into": "b", **FINE}], [fact], word_link=True)) is stopped
+    assert not preflight.problems([{"into": "b", **FINE}], [fact])
+    assert f"comes {after:g} bars after it" in preflight.text([fact], [])
