@@ -194,3 +194,7 @@ DJAI-639 and DJAI-636 are now in the ledger on main and on the writer's branch; 
 ## f004cb82 (one reader; cited pages opened except mdpi.com; 47 knowledge tests pass)
 
 PASS: `transitions.preflight`, `transitions.wordplay`, `expected.word-link-needs-carrying`. CHANGE: `transitions.rhythms-that-do-not-belong` (its main ban and one of its named ways are on no cited page and not in `own`), `harmony.fine-tuning` (the 72-piece figure is the cited paper's report of an earlier study; two statements are not in `own`). Small point on `transitions.preflight`: `own` mentions a tutor's page that `source` does not name.
+
+## a798c31 (one reader; 47 knowledge tests pass)
+
+PASS: `transitions.kind-scratched-change`, `expected.word-link-needs-carrying`. CHANGE: `expected.shape-of-an-hour` ("accepted by ear" is in no row and runs against DJAI-536 and DJAI-555), `transitions.kind-normal-blend` (bass handed over on a phrase line, against the slow 8-bar exchange of DJAI-521), `transitions.kind-vocal-loop` (shortening to a quarter cuts the words the entry says must stay whole), `transitions.kind-word-play` (one unmarked rule). Still to settle: `transitions.wordplay` keeps the join on the regular transition (DJAI-521) while `kind-word-play` allows a clean cut, and no new kind says how it stands to DJAI-521 in a customer's first mixes.
