@@ -166,6 +166,7 @@ CHOP_LIMITS = {"slice": (0.125, 2.0), "every": (0.125, 2.0), "open": (0.1, 0.9)}
 CHOP_BEATS = {"roll": 16.0, "gate": 64.0}
 MEANT = ("voices", "key", "kicks", "basses")
 SAMPLE_PARTS = (*PARTS, "mix")        # a scratch or a shot may also take the whole song
+TOP = {"bars", "tempo", "plays", "scratches", "effects", "shots", "master", "meant", "stops"}
 MAX_NUDGE_MS = 100.0
 RIDE_MS_PER_S, RIDE_MAX_MS = 5.0, 100.0        # 0.5 % off the planned tempo at most (set before the first run)
 DUCK_KEYS, DUCK_OF = {"under", "of", "depth_db", "release_ms", "part"}, ("kick", "voice")
@@ -230,6 +231,8 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
     except (KeyError, TypeError, ValueError, AssertionError):
         return ["the score needs bars, and tempo as [[bar, BPM], ...] in order, 50 to 200 BPM"], []
     tempo, seen = tempo_map(score, rate), set()
+    if extra := set(score) - TOP:
+        bad.append(f"unknown {sorted(extra)} in the score; its fields are {', '.join(sorted(TOP))}")
     for k, p in enumerate(score.get("plays", [])):
         name = f"play {p.get('id', k + 1)}"
         try:
@@ -308,6 +311,8 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
     for s in score.get("scratches", []):
         if s.get("song") not in songs or s.get("part") not in SAMPLE_PARTS or not {"at", "cue_bar", "spec"} <= set(s):
             bad.append(f"scratch at {s.get('at')}: needs at, song, part ({', '.join(SAMPLE_PARTS)}), cue_bar and spec")
+        elif why := _spec(s, pts, rate):
+            bad.append(f"scratch at {s['at']}: {why}")
     bad += [f"master: {m}" for m in _master(score.get("master", {}), bars)]
     for k, s in enumerate(score.get("shots", [])):
         bad += [f"shot {k + 1}: {m}" for m in _shot(s, songs, bars)]
@@ -336,6 +341,29 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
         if not ok:
             bad.append(f"stop {stop}: [from bar, to bar] inside the mix, at most {MAX_STOP:g} bars")
     return bad, say
+
+
+def _spec(scratch: dict, pts: list, rate: int) -> str | None:
+    """Why the turntable would not play this spec, read without the audio; None when it would try."""
+    from . import turntable      # deferred: only a score with scratches needs it
+
+    spec = scratch["spec"]
+    try:
+        if not isinstance(spec, dict):
+            return "spec must be an object"
+        bpm = _line([(float(b), float(v)) for b, v in pts], float(scratch["at"]))
+        beats = float(spec.get("beats"))
+        if not 0 < beats <= turntable.MAX_BEATS:
+            return f"beats must be over 0 and at most {turntable.MAX_BEATS}"
+        if "pattern" in spec:
+            turntable._pattern(spec, bpm, rate, [])
+        else:
+            turntable._read(spec, 60.0 / bpm)
+    except turntable.Refused as exc:
+        return str(exc)
+    except (TypeError, ValueError):
+        return "spec: beats and at must be numbers"
+    return None
 
 
 def _ride(play: dict, at: float, n: float, tempo) -> list[str]:

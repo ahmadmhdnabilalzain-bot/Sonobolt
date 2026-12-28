@@ -326,3 +326,25 @@ def test_the_column_heads_say_drums_bass_voice_melody_in_the_order_the_numbers_c
     lines = sheet.text(measured).splitlines()
     assert lines[2].startswith("bar | D B V M |") and lines[3].split("|")[1].split()[2] != "0"
     assert [lines[3].split("|")[1].split()[k] for k in (0, 1, 3)] == ["0", "0", "0"]
+
+
+def test_a_voice_that_is_switched_off_says_no_words(songs):
+    r = rehearse.rehearse(_score(moves={"voice": [[7, 0], [7, -60]]}), songs, 5, 9)
+    assert [w for _, w in r["words"]["b"]] == ["w0", "w1"] and len(r["words"]["a"]) == 4
+    r = rehearse.rehearse(_score(moves={"voice": [[5, -60]]}), songs, 5, 9)
+    assert r["words"]["b"] == [] and "words of b" not in r["text"]
+
+
+def test_a_dead_button_is_refused_by_the_score_check(songs):
+    def said(**more):
+        return rehearse.rehearse({**_score(), **more}, songs, 5, 9)["text"]
+
+    def scratched(**spec):
+        return said(scratches=[{"at": 6, "song": "01", "part": "voice", "cue_bar": 2, "spec": {"beats": 4, **spec}}])
+
+    text = said(crossfader=0, drums=[])
+    assert "NOT PLAYED" in text and "'crossfader', 'drums'" in text
+    assert "no pattern 'moonwalk'" in scratched(pattern="moonwalk") and "chirp" in scratched(pattern="moonwalk")
+    moves = [{"at": 1, "beats": 1, "from_ms": 0, "to_ms": 200}]
+    assert "fader 1 must be [open, close]" in scratched(moves=moves, fader=[[1, 2, 3]])
+    assert "NOT PLAYED" not in scratched(pattern="chirp") and "NOT PLAYED" not in scratched(moves=moves, fader=[[1, 2]])
