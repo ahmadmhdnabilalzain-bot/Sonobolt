@@ -175,7 +175,8 @@ def _elsewhere(report: dict, path: str) -> list[Line]:
     if cut.first_s < 0:
         begins += ", before the sound starts: the file may begin inside a hit"
     lines.append(Line(head, "first_beat", OK if on else UNSURE, begins + (", so on it. That a hit is there does not prove it is the 1" if on else
-                      f" ({away * told / 60.0:+.2f} beats): either the count of this file is wrong, or another program may count from a hit that is not the 1"),
+                      f" ({away * told / 60.0:+.2f} beats). Another program may set its first beat there. A song may leave its 1 empty on purpose; where other readings doubt our count too, "
+                      "this one stands with them"),
                       how, round(1000 * away, 1), 1000 * plain.FIRST_S))
     return lines
 
@@ -376,7 +377,8 @@ def _weighed(lines: list[Line]) -> list[Line]:
     if level and bass and bass.state == FAULT and None not in (level.value, bass.value, bass.limit) and abs(bass.value - level.value) <= abs(bass.limit):
         by["intro_bass"] = replace(bass, state=UNSURE, says=f"{bass.says} The whole intro is quieter too ({level.value:+.1f} dB against the fullest "
                                    "8 bars), so its bass is not clearly thin beside the rest of it")
-    settled = all(by[n].state == OK for n in ("first_beat", "song_beat_one") if n in by) and not (one and by["beat_one"].state == FAULT)
+    ok = {n for n in ("song_beat_one", "beat_one", "lines_on_beat") if n in by and by[n].state == OK}
+    settled = "song_beat_one" in ok and len(ok) > 1 and by["beat_one"].state != FAULT
     if "mix_in" in by and one and not settled:
         by["mix_in"] = replace(by["mix_in"], state=UNSURE, says=by["mix_in"].says + "; beat 1 is not proven, so neither is this")
         for name in ("mix_out", "mix_out_part"):

@@ -88,9 +88,8 @@ def against_approval(sheet: sheets.Sheet) -> list[str]:
     """What the sheet itself puts in the way of "approved", whatever he thinks of it: a failed check, a beat 1 or an entry that is not settled."""
     by = {x.name: x for x in sheet.lines}
     found = [f"{x.name} is a fault" for x in sheet.lines if x.state == sheets.FAULT]
-    for name in ("song_beat_one", "first_beat"):
-        if name not in by or by[name].state in (sheets.UNSURE, sheets.MISSING):
-            found.append(f"beat 1 is not settled ({name})")
+    if "song_beat_one" not in by or by["song_beat_one"].state in (sheets.UNSURE, sheets.MISSING):
+        found.append("beat 1 is not settled (song_beat_one)")
     if not any(n in by and by[n].state == sheets.OK for n in ("beat_one", "lines_on_beat")):
         found.append("a count half a beat off is not ruled out (beat_one, lines_on_beat)")
     if not any(n in by and by[n].state == sheets.OK for n in ("switch_timing", "grid_switch")):

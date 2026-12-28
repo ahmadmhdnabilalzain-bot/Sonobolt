@@ -216,6 +216,8 @@ def test_lines_that_contradict_each_other_are_unsure_and_not_a_fault():
     assert _named(sheets._weighed([one, at]))["beat_one"].state == sheets.UNSURE
     both = _named(sheets._weighed([one, off, way_in]))
     assert both["beat_one"].state == sheets.FAULT and both["mix_in"].state == sheets.UNSURE
+    known = [sheets.Line("every bar", n, sheets.OK, "", "x") for n in ("song_beat_one", "lines_on_beat")]
+    assert _named(sheets._weighed([sheets.replace(one, state=sheets.MISSING), off, way_in, *known]))["mix_in"].state == sheets.OK
     level = sheets.Line("level", "intro_level", sheets.OK, "", "x", -2.5, -8.0)
     assert _named(sheets._weighed([LINE, level]))["intro_bass"].state == sheets.UNSURE
     assert _named(sheets._weighed([LINE, sheets.replace(level, value=0.0)]))["intro_bass"].state == sheets.FAULT
@@ -370,13 +372,14 @@ def test_a_repair_that_makes_it_worse_is_not_kept_nor_offered_again():
     assert got["file"] == "f" and "worse" in asked[1] and "- level_up" not in asked[1]
 
 
-SETTLED = [sheets.Line("every bar", n, sheets.OK, "", "x") for n in ("song_beat_one", "first_beat", "grid_switch", "beat_one")]
+SETTLED = [sheets.Line("every bar", n, sheets.OK, "", "x") for n in ("song_beat_one", "grid_switch", "beat_one")]
 
 
 def test_approved_is_more_than_usable():
-    clean, yes = _sheet(*SETTLED), _said(ready_to_mix=True, approved=True, faults=[], repair="none", repair_why="")
+    late = sheets.Line(sheets.PLAIN, "first_beat", sheets.UNSURE, "a sung pickup", "x")
+    clean, yes = _sheet(*SETTLED, late), _said(ready_to_mix=True, approved=True, faults=[], repair="none", repair_why="")
     assert dj.against_approval(clean) == [] and dj.checked(yes, clean, OFFERS).approved
-    for lines, why in (([*SETTLED, LINE], "intro_bass is a fault"), (SETTLED[1:], "beat 1 is not settled"), (SETTLED[:2] + SETTLED[3:], "timing of the entry"), (SETTLED[:3], "half a beat off is not ruled out")):
+    for lines, why in (([*SETTLED, LINE], "intro_bass is a fault"), (SETTLED[1:], "beat 1 is not settled"), (SETTLED[::2], "timing of the entry"), (SETTLED[:2], "half a beat off is not ruled out")):
         with pytest.raises(ValueError, match=why):
             dj.checked(yes, _sheet(*lines), OFFERS)
     assert "nothing on the sheet" in dj.question(clean, OFFERS) and "intro_bass is a fault" in dj.question(_sheet(*SETTLED, LINE), OFFERS)
