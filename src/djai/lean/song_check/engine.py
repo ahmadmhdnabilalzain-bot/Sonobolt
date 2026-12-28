@@ -40,7 +40,10 @@ class Builder:
         except (OSError, ValueError):
             meta = {}
         self.beats = self.beats or meta.get("beats")
-        return {**report, "can": meta.get("can") or []}
+        drums = self.stems / "drums.wav"
+        origin = {"source": str(self.source), "drums": str(drums) if drums.is_file() else None,
+                  "first_beat_s": float(self.beats[0][0]) if self.beats and self.beats[0] else 0.0}
+        return {**report, "can": meta.get("can") or [], "origin": origin}
 
     def build(self, actions: list[str]) -> dict:
         name = "-".join(["build", *actions])

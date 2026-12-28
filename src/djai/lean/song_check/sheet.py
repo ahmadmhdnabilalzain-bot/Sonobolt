@@ -14,21 +14,23 @@ each is. No line is a listening verdict.
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 
 import numpy as np
 
 from .. import audio_io, bar_check, bar_mend, groove_deck
 from ..groove_types import BEATS
+from . import plain
 
 OK, FAULT, UNSURE, MISSING = "ok", "fault", "unsure", "not measured"
 INTRO_BARS = 8
 PHRASE = 4
+FEW_OFF = 0.02                     # share of the hits on the beats: this few off their line may be the player's
 ON_FILE, BY_BUILD = "on the finished MP3", "by the build, not on the finished file"
 # The build's checks: (heading, what it says in plain words)
 CHECKS = {"one_tempo": ("tempo", "one tempo through the file"), "song_drift": ("quantizing", "the song's own drums keep their place"),
-          "grid_drift": ("quantizing", "the hits keep their place through the file"), "grid_offset": ("quantizing", "the hits sit on the grid lines"),
+          "grid_drift": ("quantizing", "the hits keep their place through the file"), "grid_offset": ("quantizing", "the hits sit on the grid lines (which hit is the 1 is not proven by this)"),
           "grid_switch": ("intro", "no step in timing where the song comes in"), "beat_one": ("intro", "the file starts on a beat 1"),
           "switch_on_bar": ("intro", "the song comes in on a 1"), "switch_timing": ("intro", "the hits keep their place over the entry"),
           "intro_end": ("intro", "the intro does not end louder than the song begins"), "intro_steady": ("intro", "the intro's bars are even"),
@@ -39,7 +41,8 @@ CHECKS = {"one_tempo": ("tempo", "one tempo through the file"), "song_drift": ("
           "loudness": ("level", "loudness of the file"), "intro_level": ("level", "the intro against the song"), "true_peak": ("level", "the loudest peak"),
           "intro_bass": ("bass", "the intro's bass against the song's"), "mono_bass": ("bass", "the bass in mono"),
           "audio": ("the song", "the file can be read")}
-HEADINGS = ("tempo", "every bar", "quantizing", "intro", "leftover voice", "loop joins", "level", "bass", "words and sections",
+PLAIN = "as another program would probably read it"
+HEADINGS = (PLAIN, "tempo", "every bar", "quantizing", "intro", "leftover voice", "loop joins", "level", "bass", "words and sections",
             "mix points", "key", "the song")
 
 
@@ -80,10 +83,11 @@ def _checked(c: dict) -> Line:
     state = MISSING if not c["judged"] else OK if c["passed"] else FAULT
     if c["name"] == "loudness" and state == FAULT and c["advisory"]:
         state = UNSURE                                        # a published wish, not a fault of the song
-    if state == OK and c["why"].startswith("Warning:"):
-        state = UNSURE                                        # the check lets it through and asks for an ear
+    if state == OK and c["why"].startswith(("Warning:", "Nothing says")):
+        state = UNSURE                                        # let through with a doubt, or for want of evidence: no proof
     bars = (int(c["bar"]),) if c.get("bar") and state != OK else ()
-    return Line(heading, c["name"], state, f"{plain}: {c['why']}", BY_BUILD if c["name"] in ON_STEMS else ON_FILE, c["value"], c["limit"], bars)
+    empty = "nothing was found against it, which is no proof. " if c["why"].startswith("Nothing says") else ""
+    return Line(heading, c["name"], state, f"{plain}: {empty}{c['why']}", BY_BUILD if c["name"] in ON_STEMS else ON_FILE, c["value"], c["limit"], bars)
 
 
 def _bars(audio: np.ndarray, rate: int, deck, bpm: float, beat1_s: float, track: Track | None, path: str) -> tuple[list[Line], int]:
@@ -112,7 +116,8 @@ def _bars(audio: np.ndarray, rate: int, deck, bpm: float, beat1_s: float, track:
     lines = [Line("every bar", "bars_off", FAULT, f"{len(by['off'])} of {count} bars are off the grid, the worst by {worst:.0f} ms: {bar_mend.bar_names(by['off'])}",
                   how, worst, limit, tuple(by["off"]))] if by["off"] else []
     if by["ok"]:
-        lines.append(Line("every bar", "bars_on", OK, f"{len(by['ok'])} of {count} bars are confirmed on the grid (within {limit:.0f} ms)", how, len(by["ok"]), None))
+        lines.append(Line("every bar", "bars_on", OK, f"{len(by['ok'])} of {count} bars are steady on the grid (within {limit:.0f} ms). "
+                          "This does not prove beat 1: a count half a beat off is as steady", how, len(by["ok"]), None))
     if by["disputed"]:
         lines.append(Line("every bar", "bars_disputed", UNSURE, f"the readings contradict each other in {len(by['disputed'])} bars: {bar_mend.bar_names(by['disputed'])}",
                           how, len(by["disputed"]), None, tuple(by["disputed"])))
@@ -120,6 +125,63 @@ def _bars(audio: np.ndarray, rate: int, deck, bpm: float, beat1_s: float, track:
         lines.append(Line("every bar", "bars_not_judged", MISSING, f"{len(by['not judged'])} bars have too few hits to be judged: "
                           f"{bar_mend.bar_names(by['not judged'])}", how, len(by["not judged"]), None, tuple(by["not judged"])))
     return lines, count
+
+
+def _elsewhere(report: dict, path: str) -> list[Line]:
+    """The file by its own tag alone, one straight grid, as another DJ program draws it (``plain``)."""
+    head, how = PLAIN, "on the finished MP3 alone: its tempo tag, its first strong low hit, and one straight grid; no program was run"
+    tag = plain.tempo_tag(path)
+    try:
+        told = float(tag or "")
+    except ValueError:
+        told = 0.0
+    if not 20 < told < 400:
+        return [Line(head, "tempo_tag", FAULT, f"the file has no usable tempo tag ({tag or 'none'})", how)]
+    cut, whole = (plain.read_grid(plain.decode(path, trimmed=t), told) for t in (True, False))
+    if cut is None or whole is None or min(cut.on_line, whole.on_line) < plain.MIN_HITS:
+        return [Line(head, "plain_grid", MISSING, "too few low hits on the beats to lay a grid by them", how)]
+    lines = []
+    drift = max(cut.drift_ms, whole.drift_ms, key=abs)
+    soft, hard = 1000 * plain.DRIFT_S, 2000 * plain.DRIFT_S
+    lines.append(Line(head, "tempo_tag", OK if abs(drift) <= soft else UNSURE if abs(drift) <= hard else FAULT,
+                      f"the tag says {tag} BPM; by it the hits drift {drift:+.0f} ms from start to end", how, round(drift, 1), hard))
+    worst = max((cut, whole), key=lambda x: x.worst_ms)
+    off, few = max(cut.off, whole.off), min(cut.on_line, whole.on_line)
+    lines.append(Line(head, "plain_grid", OK if not off else UNSURE if off <= FEW_OFF * few else FAULT,
+                      f"counted from the first strong low hit, not from our beat 1: {few} low hits stand on the beats, {off} of them more than {1000 * plain.OFF_S:.0f} ms off; the worst by {worst.worst_ms:.0f} ms at "
+                      f"{int(worst.worst_at_s // 60)}:{worst.worst_at_s % 60:04.1f}; {cut.hits - cut.on_line} more hits lie between the beats and are not judged here; "
+                      f"with the encoder's start delay left in, everything comes {1000 * (whole.first_s - cut.first_s):.0f} ms later and the grid with it (our own mixer cuts it off every file)",
+                      how, round(worst.worst_ms, 1), 1000 * plain.OFF_S))
+    away = (cut.first_s - float(report["beat1_s"])) * told / 60.0
+    lines.append(Line(head, "first_beat", OK if abs(away) < plain.ON_LINE else UNSURE,
+                      f"the first strong low hit is at {cut.first_s:.3f} s, " + ("on our beat 1. That a hit is there does not prove it is the 1" if abs(away) < plain.ON_LINE else
+                      f"{away:+.2f} beats from our beat 1: either the count of this file is wrong, or another program may count from a hit that is not the 1"),
+                      how, round(away, 2), plain.ON_LINE))
+    return lines
+
+
+def _against_source(report: dict, path: str) -> list[Line]:
+    """Every low drum hit of the source against the same place of the file, and how much of the source each bar takes."""
+    head, origin = "the song", report.get("origin")
+    if not origin or not (report.get("one_tempo") or {}).get("native_bpm"):
+        return [Line(head, "kicks", MISSING, "the kicks were not compared: the untouched song was not at hand", "not read")]
+    how = f"the low end of the finished MP3 against the untouched song, from bar {INTRO_BARS + 1} on, at every low drum hit" + (" of its drums" if origin["drums"] else "")
+    their_bar = 60.0 * BEATS / float(report["one_tempo"]["native_bpm"])
+    mono = [audio_io.load(p).mean(axis=1) if p else None for p in (origin["source"], origin["drums"])]
+    found = plain.compare_kicks(plain.decode(path, trimmed=True), *mono, entry_s=float(report["entry_s"]), bar_s=float(report["bar_s"]), their_bar_s=their_bar,
+                                about_s=origin["first_beat_s"] + int(report["entry_bar"]) * their_bar, intro_bars=INTRO_BARS)
+    bad = tuple(sorted({*found.gone, *found.weak, *found.extra}))
+    blind = f"; {len(found.blind)} bars found no match in the song and were not compared: {bar_mend.bar_names(list(found.blind))}" if found.blind else ""
+    if not found.compared:
+        return [Line(head, "kicks", MISSING, "no low drum hit could be compared" + blind, how, None, None, found.blind)]
+    says = f"from bar {INTRO_BARS + 1} on, the intro not compared: of {found.compared} low drum hits of the song {len(found.gone)} are missing, {len(found.weak)} are weaker and {len(found.extra)} have a second hit the song lacks"
+    state = FAULT if bad else UNSURE if found.blind else OK
+    lines = [Line(head, "kicks", state, says + (f": {bar_mend.bar_names(list(bad))}" if bad else "") + blind, how, len(found.gone) + len(found.weak) + len(found.extra), 0,
+                  bad or found.blind)]
+    even = f"every bar takes as much of the untouched song as the bars around it (within {100 * plain.ODD:.0f} %)"
+    lines.append(Line(head, "source_bars", UNSURE if found.odd else OK, "something may be skipped, repeated or squeezed: a bar takes clearly more or less of the untouched song "
+                      f"than the bars around it: {bar_mend.bar_names(list(found.odd))}" if found.odd else even, how.split(", at every")[0], len(found.odd), 0, found.odd))
+    return lines
 
 
 def _words(report: dict) -> list[Line]:
@@ -164,6 +226,21 @@ def _key(deck) -> Line:
                 + ". An estimate from the middle of the song; the build does not say how sure it is", BY_BUILD, cents, None)
 
 
+def _weighed(lines: list[Line]) -> list[Line]:
+    """Lines that only mean something together (what the DJ asked for, 28 December): beat 1 by two readings, the bass beside the level of its intro."""
+    by = {x.name: x for x in lines}
+    one, first = by.get("beat_one"), by.get("first_beat")
+    level, bass = by.get("intro_level"), by.get("intro_bass")
+    if one and first and one.state == FAULT and first.state == OK:
+        by["beat_one"] = replace(one, state=UNSURE, says=f"{one.says} But the first strong low hit stands on our beat 1: half a beat off, or a strong off-beat")
+    if level and bass and bass.state == FAULT and None not in (level.value, bass.value, bass.limit) and abs(bass.value - level.value) <= abs(bass.limit):
+        by["intro_bass"] = replace(bass, state=UNSURE, says=f"{bass.says} The whole intro is quieter too ({level.value:+.1f} dB against the fullest "
+                                   "8 bars), so its bass is not clearly thin beside the rest of it")
+    if "mix_in" in by and any(by[n].state != OK for n in ("beat_one", "first_beat") if n in by):
+        by["mix_in"] = replace(by["mix_in"], state=UNSURE, says=by["mix_in"].says + "; beat 1 is not proven, so neither is this")
+    return [by[x.name] for x in lines]
+
+
 def of_build(report: dict, *, song: str | None = None, track: Track | None = None) -> Sheet:
     """The sheet of the file ``report["output"]`` names. ``track``: a beat tracker on a file (``grid.estimate_beats``)."""
     number = str(song or report.get("number") or "?")
@@ -178,11 +255,12 @@ def of_build(report: dict, *, song: str | None = None, track: Track | None = Non
     bars, count = _bars(audio, rate, deck, bpm, float(report["beat1_s"]), track, str(path))
     intro = Line("intro", "intro_bars", OK if report["intro_bars"] == INTRO_BARS else FAULT, f"the intro is {report['intro_bars']} bars long", BY_BUILD,
                  report["intro_bars"], INTRO_BARS)
-    lines = [*bars, intro, *(_checked(c) for c in report.get("checks", [])), *_words(report), *_points(report, deck), _key(deck)]
+    lines = [*_elsewhere(report, str(path)), *_against_source(report, str(path)), *bars, intro, *(_checked(c) for c in report.get("checks", [])), *_words(report), *_points(report, deck), _key(deck)]
     if report.get("exact") is False:
         lines.append(Line("tempo", "exact_tempo", UNSURE, "the build could not confirm that the whole-number tempo is exact", BY_BUILD))
     missing = CHECKS.keys() - {c["name"] for c in report.get("checks", [])} - {"audio"}
     lines += [Line(CHECKS[name][0], name, MISSING, f"{CHECKS[name][1]}: the build did not check it", "not read") for name in sorted(missing)]
+    lines = _weighed(lines)
     lines.sort(key=lambda x: HEADINGS.index(x.heading))
     return Sheet(number, str(path), bpm, count, tuple(lines))
 

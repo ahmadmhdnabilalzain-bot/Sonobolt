@@ -5,7 +5,9 @@ the song at one tempo with its own first bars in place of an intro, ``engine.off
 
 * A repair that makes more lines fail than before is not kept: he is told, and the better file stays.
 * At most ``ROUNDS`` questions, and none once ``cap_usd`` is reached. Then, or when nothing is left that helps, the song keeps its own opening.
-* ``outcome``: ``ready`` (he said so of this file), ``own opening`` (it goes into the mix without a made intro) or ``no usable sound``. The last is for a
+* What blocks the song but does not lie in its made intro (the way out, the key, where beat 1 is) is not cured by dropping the intro: the file stays, ``outcome``
+  is ``open points`` and ``open`` names the lines, so that the mix can take a change that does not lean on them.
+* ``outcome``: ``ready`` (he said so of this file), ``open points``, ``own opening`` (it goes into the mix without a made intro) or ``no usable sound``. The last is for a
   file that cannot be read or is silent or broken: the one reason to leave a song out.
 * When the DJ cannot be reached or gives no usable answer, the song goes the same way, by the measurements alone, and the record says that he did
   not judge it. No order waits for anybody.
@@ -28,7 +30,9 @@ from . import dj, sheet as sheets
 log = logging.getLogger("djai.lean.song_check")
 ROUNDS, CAP_USD = 3, 0.50
 OWN_OPENING = "own_opening"
-READY, OWN, BROKEN = "ready", "own opening", "no usable sound"
+READY, OPEN, OWN, BROKEN = "ready", "open points", "own opening", "no usable sound"
+OF_THE_INTRO = frozenset({"intro", "leftover voice", "loop joins", "level", "bass"})      # headings an own opening can cure
+NOT_CURED = frozenset({"beat_one"})                                                      # the song's own first bars are counted the same way
 
 
 class Engine(Protocol):
@@ -48,6 +52,10 @@ def _broken(sheet: sheets.Sheet) -> bool:
     return any(x.name in ("audio", "file") and x.state != sheets.OK for x in sheet.lines)
 
 
+def _in_the_intro(sheet: sheets.Sheet, names: list[str]) -> bool:
+    return any(x.name in names and x.heading in OF_THE_INTRO and x.name not in NOT_CURED for x in sheet.lines)
+
+
 def _note(sheet: sheets.Sheet) -> dict:
     return {"faults": [x.name for x in sheet.faults()], "open": [x.name for x in sheet.open()], "lines": [asdict(x) for x in sheet.lines]}
 
@@ -61,7 +69,7 @@ def check_song(song: str, engine: Engine, ask: dj.Ask | None, measure: Measure, 
     best_report, best_actions = report, []
     told: list[str] = []
     refused: set[str] = set()                               # repairs that made it worse: not offered again
-    record: dict = {"song": song, "outcome": None, "by": None, "why": "", "file": None, "rounds": [], "usd": 0.0}
+    record: dict = {"song": song, "outcome": None, "by": None, "why": "", "file": None, "open": [], "rounds": [], "usd": 0.0}
     started = spent()
 
     def close(outcome: str, by: str, why: str, of: dict) -> dict:
@@ -78,8 +86,12 @@ def check_song(song: str, engine: Engine, ask: dj.Ask | None, measure: Measure, 
 
     def alone(why: str) -> dict:
         """The way without the DJ: the measurements decide, and the record says so."""
-        if best.faults():
+        faults = [x.name for x in best.faults()]
+        if _in_the_intro(best, faults):
             return own("measurement", why)
+        if faults:
+            record["open"] = faults
+            return close(OPEN, "measurement", why, best_report)
         return close(READY, "measurement", f"{why}; nothing measured is over its limit", best_report)
 
     if _broken(best):
@@ -101,6 +113,10 @@ def check_song(song: str, engine: Engine, ask: dj.Ask | None, measure: Measure, 
         entry["answer"] = said
         if said["ready"]:
             return close(READY, "DJ", said["why"], best_report)
+        blocking = [f["line"] for f in said["faults"] if f["weight"] == "blocks"]
+        if said["repair"] is None and blocking and not _in_the_intro(best, blocking):
+            record["open"] = blocking
+            return close(OPEN, "DJ", said["why"], best_report)
         if said["repair"] in (None, OWN_OPENING):
             return own("DJ", said["repair_why"] or said["why"])
         if number == rounds:

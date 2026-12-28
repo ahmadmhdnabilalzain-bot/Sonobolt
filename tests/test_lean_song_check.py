@@ -5,6 +5,8 @@ The builder and the DJ are stand-ins, and the finished file is a made-up click t
 from __future__ import annotations
 
 import json
+import shutil
+import subprocess
 
 import numpy as np
 import pytest
@@ -13,7 +15,7 @@ pytest.importorskip("librosa")
 sf = pytest.importorskip("soundfile")
 
 from djai.lean import SAMPLE_RATE, written  # noqa: E402
-from djai.lean.song_check import dj, engine, loop, needs, sheet as sheets  # noqa: E402
+from djai.lean.song_check import dj, engine, loop, needs, plain, sheet as sheets  # noqa: E402
 
 LINE = sheets.Line("bass", "intro_bass", sheets.FAULT, "the bass is thin", "on the finished MP3", -3.4, -3.0)
 FINE = sheets.Line("tempo", "one_tempo", sheets.OK, "one tempo", "on the finished MP3", 0.2, 15.0)
@@ -80,6 +82,93 @@ def test_a_tracker_that_fails_is_said(tmp_path):
 def test_no_file_is_no_pass():
     sheet = sheets.of_build({"number": "07", "reason": "no_stems", "bpm": None})
     assert [x.name for x in sheet.open()] == ["file"] and loop._broken(sheet)
+
+
+# --------------------------------------------------------------------------- the file in another program
+needs_ffmpeg = pytest.mark.skipif(not (shutil.which("ffmpeg") and shutil.which("ffprobe")), reason="needs ffmpeg")
+RATE, BAR = SAMPLE_RATE, 2.0                                     # 120 BPM
+
+
+def _played(bars=32, skip=(), soft=(), twice=(), start=0.0, stretch=1.0):
+    """Kicks on 1, 2+ and 4 of every bar, with another bass note each bar; ``skip`` ...: (bar, kick) from 0. ``stretch``: slower by this."""
+    x = np.zeros(int((start + bars * BAR * stretch + 1) * RATE))
+    t = np.arange(int(0.12 * RATE)) / RATE
+    kick = np.sin(2 * np.pi * 60 * t) * np.exp(-t * 35)
+
+    def lay(at_s, size):
+        at = int(at_s * RATE)
+        x[at:at + len(kick)] += kick * size
+    for bar in range(bars):
+        for k, place in enumerate((0.0, 1.5, 3.0)[:2 + (bar % 3 > 0)]):
+            at = start + (bar + place / 4) * BAR * stretch
+            if (bar, k) not in skip:
+                lay(at, 0.35 if (bar, k) in soft else 1.0)
+            if (bar, k) in twice:
+                lay(at + 0.05, 1.0)
+    return (x * 0.4).astype(np.float32)
+
+
+def _mp3(tmp_path, mono, tag="120"):
+    wav, out = tmp_path / "a.wav", tmp_path / "a.mp3"
+    sf.write(wav, np.stack([mono, mono], 1), RATE)
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(wav), "-b:a", "320k", *(["-metadata", f"TBPM={tag}"] if tag else []), str(out)], check=True)
+    return str(out)
+
+
+def _named(lines):
+    return {x.name: x for x in lines}
+
+
+@needs_ffmpeg
+def test_a_plain_grid_from_the_files_own_tag_holds_from_start_to_end(tmp_path):
+    path = _mp3(tmp_path, _played())
+    got = _named(sheets._elsewhere({"beat1_s": 0.0}, path))
+    assert {x.state for x in got.values()} == {sheets.OK} and abs(got["tempo_tag"].value) < 5 and got["plain_grid"].value < 10
+    late = plain.read_grid(plain.decode(path, trimmed=False), 120.0).first_s - plain.read_grid(plain.decode(path, trimmed=True), 120.0).first_s
+    assert late == pytest.approx(1105 / 44100, abs=0.002) and "25 ms later" in got["plain_grid"].says       # LAME's own delay
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("tag, name", [("121", "tempo_tag"), ("120.1", "tempo_tag"), (None, "tempo_tag"), ("fast", "tempo_tag")])
+def test_a_tag_that_is_rounded_wrong_or_missing_is_a_fault(tmp_path, tag, name):
+    assert _named(sheets._elsewhere({"beat1_s": 0.0}, _mp3(tmp_path, _played(), tag)))[name].state == sheets.FAULT
+
+
+@needs_ffmpeg
+def test_a_count_half_a_beat_off_is_seen_by_the_first_low_hit(tmp_path):
+    first = _named(sheets._elsewhere({"beat1_s": 0.0}, _mp3(tmp_path, _played(start=0.25))))["first_beat"]
+    assert first.state == sheets.UNSURE and first.value == pytest.approx(0.5, abs=0.05)
+
+
+@pytest.mark.parametrize("stretch", [1.0, 1.04])
+def test_every_kick_is_compared_with_the_untouched_song(stretch):
+    source = _played(bars=24, stretch=stretch)
+    how = {"entry_s": 0.0, "bar_s": BAR, "their_bar_s": BAR * stretch, "about_s": 0.0, "intro_bars": 8}
+    clean = plain.compare_kicks(_played(bars=24), source, None, **how)
+    assert clean.compared > 55 and not (clean.gone or clean.weak or clean.extra or clean.blind)
+    bad = plain.compare_kicks(_played(bars=24, skip={(5, 1)}, soft={(10, 0)}, twice={(13, 0)}), source, None, **how)
+    assert 14 in bad.gone + bad.blind and 19 in bad.weak and 22 in bad.extra and set(bad.gone + bad.weak + bad.extra + bad.blind) == {14, 19, 22}
+
+
+def test_a_beat_that_was_skipped_is_named():
+    walk = [(2.0 * k, 2.0 * k + (0.5 if k > 6 else 0.0), 2.0, 1.0) for k in range(12)]
+    assert plain.odd_bars(walk) == [6] and plain.odd_bars([(a, 1.03 * b if k > 6 else b, n, like) for k, (a, b, n, like) in enumerate(walk[:6])]) == []
+
+
+def test_kicks_without_the_untouched_song_are_not_measured(tmp_path):
+    assert _named(sheets.of_build(_file(tmp_path)).lines)["kicks"].state == sheets.MISSING
+
+
+def test_lines_that_contradict_each_other_are_unsure_and_not_a_fault():
+    one = sheets.Line("intro", "beat_one", sheets.FAULT, "300 ms into each beat.", "x", 300.0, 20.0)
+    at, off = (sheets.Line(sheets.PLAIN, "first_beat", s, "", "x") for s in (sheets.OK, sheets.UNSURE))
+    way_in = sheets.Line("mix points", "mix_in", sheets.OK, "bar 9", "x")
+    assert _named(sheets._weighed([one, at]))["beat_one"].state == sheets.UNSURE
+    both = _named(sheets._weighed([one, off, way_in]))
+    assert both["beat_one"].state == sheets.FAULT and both["mix_in"].state == sheets.UNSURE
+    level = sheets.Line("level", "intro_level", sheets.OK, "", "x", -2.5, -8.0)
+    assert _named(sheets._weighed([LINE, level]))["intro_bass"].state == sheets.UNSURE
+    assert _named(sheets._weighed([LINE, sheets.replace(level, value=0.0)]))["intro_bass"].state == sheets.FAULT
 
 
 # --------------------------------------------------------------------------- his answer
@@ -162,6 +251,15 @@ def test_what_cannot_be_made_right_keeps_its_own_opening_and_is_never_left_out()
     for answers in ([_said(repair="none", repair_why="nothing helps")], [_said(repair="own_opening")], [_said()] * 3):
         got, eng, _ = _run(answers, {(): _sheet(LINE), ("level_up",): _sheet(LINE), ("level_up", "level_up"): _sheet(LINE)})
         assert got["outcome"] == loop.OWN and got["file"] == "own" and eng.built[-1] == ("own",)
+
+
+def test_a_fault_outside_the_intro_does_not_cost_the_song_its_intro():
+    way_out = sheets.Line("mix points", "mix_out", sheets.UNSURE, "a counted bar", "x")
+    said = _said(repair="none", repair_why="nothing", faults=[{"line": "mix_out", "bar": None, "what": "x", "weight": "blocks"}])
+    got, eng, _ = _run([said], {(): _sheet(way_out)})
+    assert (got["outcome"], got["file"], got["open"]) == (loop.OPEN, "f", ["mix_out"]) and eng.built == [()]
+    got, _, _ = _run([], {(): _sheet(sheets.replace(way_out, state=sheets.FAULT))}, ask=None)
+    assert (got["outcome"], got["by"]) == (loop.OPEN, "measurement")
 
 
 def test_only_a_file_without_usable_sound_is_left_out():
