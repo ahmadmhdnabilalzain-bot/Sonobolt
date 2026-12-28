@@ -348,3 +348,20 @@ def test_a_dead_button_is_refused_by_the_score_check(songs):
     moves = [{"at": 1, "beats": 1, "from_ms": 0, "to_ms": 200}]
     assert "fader 1 must be [open, close]" in scratched(moves=moves, fader=[[1, 2, 3]])
     assert "NOT PLAYED" not in scratched(pattern="chirp") and "NOT PLAYED" not in scratched(moves=moves, fader=[[1, 2]])
+
+
+def test_scratches_and_shots_are_in_the_beat_table_and_judged(songs):
+    score = {**_score(moves={"voice": [[5, -60]]}),
+             "shots": [{"song": "02", "part": "voice", "from": 2, "beats": 4, "at": [2, 6]}],
+             "scratches": [{"at": 7, "song": "01", "part": "voice", "cue_bar": 2, "spec": {"beats": 4, "pattern": "chirp"}}]}
+    r = rehearse.rehearse(score, songs, 5, 9)
+    rows = {(x["bar"], x["beat"]): x for x in r["beats"]}
+    assert "shot 1" in rows[6, 2]["thrown"] and not rows[5, 1]["thrown"] and "scratch 1" in rows[7, 2]["thrown"]
+    assert rows[6, 2]["two_voices"]                          # a sung shot over a singing deck
+    assert "thrown in dB" in r["text"] and "shot 1 at mix bar 6 (song 02 voice): loudest beat" in r["text"]
+    assert "scratch 1 at mix bar 7" in r["text"]
+    score["scratches"][0]["spec"] = {"beats": 4, "fader": [[1, 2]],
+                                   "moves": [{"at": 1, "beats": 1, "from_ms": 0, "to_ms": 200}, {"at": 2, "beats": 1, "from_ms": 600, "to_ms": 0}]}
+    r = rehearse.rehearse(score, songs, 7, 9)
+    last = r["text"].splitlines()[-1]
+    assert "scratch 1: refused" in last and last.startswith("VERDICT, do not sign")
