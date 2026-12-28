@@ -19,7 +19,9 @@ RUN grep -vE '^(torch|torchaudio)==' constraints-lean.txt > /tmp/c.txt && pip in
     numpy scipy soundfile soxr librosa pyyaml einops rotary-embedding-torch packaging fastapi uvicorn
 COPY src /app/src
 COPY third_party/bs-roformer /app/third_party/bs-roformer
-ENV PYTHONPATH=/app/src DJAI_STEM_WEIGHTS=/opt/weights SPLITTER_WORK=/tmp/splitter PORT=8000
+# librosa's compiled functions need a cache folder that the service's own user may write; without one its import fails.
+ENV PYTHONPATH=/app/src DJAI_STEM_WEIGHTS=/opt/weights SPLITTER_WORK=/tmp/splitter PORT=8000 \
+    NUMBA_CACHE_DIR=/tmp/numba-splitter
 # FETCH_WEIGHTS=0 builds without the weights (CI does); such an image downloads them, hash-checked, at first start.
 ARG FETCH_WEIGHTS=1
 RUN mkdir -p /opt/weights && if [ "$FETCH_WEIGHTS" = 1 ]; then python -c "from djai.lean import stems_local as L; s = L.MODELS['mega']; \
