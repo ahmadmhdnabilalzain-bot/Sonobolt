@@ -178,3 +178,7 @@ One reader, checked against the ledger and the reference files. PASS: `expected.
 - The two readings of the reference mix disagree. Spectrograms (`blakey_cases.json`) give the four clear scratches 1.9, 3.6, 3.7 and 1.3 s; the program (`blakey_transitions.json`) reads 1.5 and 1.4 s for the two long ones and finds no scratch at the other two. The 3.7 s showcase allowance rests on the first reading alone.
 - Only two of the four sweep 0.8 to 1.8 octaves; where one reads a tone near 92 Hz (hardly pitched) the stated 190 to 440 Hz does not hold.
 - No ledger row read here says the showcase may scratch longer than 2 s. DJAI-633 and DJAI-634 and the quote "i am expecting a perfect mix that will amaze me" are not in the ledger on that commit.
+
+## New and changed words at a34acb0d (one reader; 47 knowledge tests pass)
+
+PASS: `expected.competition-level`, `scratch-belongs`, `reference-other-joins`, `scratching.phrase-lengths`, `off-until-approved`, `into-the-transition`, `short-build-into-the-one` (the last two once the length instruction has a ledger row). CHANGE: `expected.reference-pace`, `seven-refused-scratches`, `reference-scratch-place`, `reference-how-it-moves`, `reference-beat-away`, `reference-scratch-sound`, `scratching.sound-from-the-next-song`, and two unchanged entries the new one contradicts (`groove.no-hole-in-the-bottom`, `groove.build-then-bass-returns`). DJAI-636 to DJAI-639 are not in the ledger on that commit (it ends at DJAI-635), so the removal of the scratch length limit and the owner's quote for it cannot be checked there.
