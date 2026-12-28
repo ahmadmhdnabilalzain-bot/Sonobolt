@@ -122,8 +122,8 @@ def kick_drift(drums: np.ndarray, rate: int, bpm: float, beat1_s: float) -> floa
     return max(medians) - min(medians) if len(medians) > 1 else 0.0
 
 
-def same_tempo(a: float, b: float, within: float = 3 * AGREE) -> bool:
-    """Whether two tempos count one pulse: equal, double or half."""
+def same_tempo(a: float, b: float, within: float = AGREE) -> bool:
+    """Whether two tempos count one pulse: equal, double or half. A grid 1 % off is a beat out in under a minute."""
     return any(abs(a * f / b - 1.0) <= within for f in (0.5, 1.0, 2.0))
 
 
