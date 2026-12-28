@@ -320,6 +320,67 @@ def _measure(y: np.ndarray, c: S.Curves, fader: list, moves: list[dict], rate: i
     return checks
 
 
+HEARD_SHARE, ON_BEAT_S, MOST_AHEAD_S = 0.1, 0.0015, 0.09       # heard: a tenth of the phrase's peak
+
+
+def heard_after_s(out: np.ndarray, rate: int) -> float:
+    """Seconds into ``out`` at which it is first heard."""
+    x = np.abs(out).max(axis=1)
+    peak = float(x.max(initial=0.0))
+    return float(np.argmax(x > HEARD_SHARE * peak)) / rate if peak > 1e-6 else 0.0
+
+
+def turn_delay_s(out: np.ndarray, c, rate: int) -> float:
+    """How long after a turn the record is heard again (median over the turns the fader leaves open): 0 when none."""
+    x = np.abs(out).max(axis=1)
+    peak = float(x.max(initial=0.0))
+    late = []
+    for turn in c.turns - c.pre:
+        if not 0 <= turn < len(x) or peak <= 1e-6 or c.gain[c.pre + turn] < 0.99 or x[turn] > HEARD_SHARE * peak:
+            continue
+        after = np.flatnonzero(x[turn:turn + int(0.08 * rate)] > HEARD_SHARE * peak)
+        if len(after):
+            late.append(after[0] / rate)
+    return float(np.median(late)) if late else 0.0
+
+
+def _on_the_beat(did: dict, bpm: float, sample, c, out: np.ndarray, differs: list[str]):
+    """A stroke that starts with the record at rest is heard late. The record runs ahead of the fader by the delay measured
+    on this sound after its turns, and its first stroke starts earlier still until it is heard on the beat."""
+    parts, frames = tuple(S.Part(**p) for p in did["parts"]), len(out)
+    due = float(c.notes[0]) if len(c.notes) else 0.0             # where the fader first opens: what is due there
+
+    def made(ahead: float, first: float):
+        try:
+            again = S.curves(parts, bpm, sample.rate, ahead_s=ahead, first_s=first)
+        except ValueError:                                       # the hand would be too fast for the needle
+            return None
+        y = S.render_curves(again, sample).astype(np.float32)
+        return again, (y[:frames] if len(y) >= frames else np.pad(y, ((0, frames - len(y)), (0, 0))))
+
+    ahead = turn_delay_s(out, c, sample.rate)
+    ahead = ahead if ahead > ON_BEAT_S else 0.0
+    best = made(ahead, 0.0) if ahead else (c, out)
+    if best is None:
+        ahead, best = 0.0, (c, out)
+    first, late = 0.0, heard_after_s(best[1], sample.rate) - due
+    step = late
+    for _ in range(8):
+        if late <= ON_BEAT_S or step < 0.001:
+            break
+        tried = made(ahead, min(first + step, MOST_AHEAD_S))
+        now = heard_after_s(tried[1], sample.rate) - due if tried else late
+        if now < late:
+            first, late, best, step = min(first + step, MOST_AHEAD_S), now, tried, max(now, step / 2)
+        else:
+            step /= 2
+    if ahead or first:
+        differs.append(f'the record runs {_ms(ahead)} ahead of the fader and its first stroke starts {_ms(first)} earlier, so '
+                       'that it is heard on the beat ("raw": true to leave it late)')
+    did["ahead_ms"], did["first_ms"] = round(ahead * 1000, 1), round(first * 1000, 1)
+    return best
+
+
 def perform(spec: dict, audio: np.ndarray, rate: int, bpm: float) -> tuple[np.ndarray, dict]:
     """``(out, receipt)``: ``out`` is exactly ``beats`` long (silence when refused). The receipt: ``asked``, ``did``,
     ``differs``, ``refused``, ``measured``, ``version``, ``previous``."""
@@ -367,6 +428,8 @@ def perform(spec: dict, audio: np.ndarray, rate: int, bpm: float) -> tuple[np.nd
                    "fader": [[round(a / step + 1, 4), round(b / step + 1, 4), *([] if x == 1 else [x])] for a, b, x in fader]}
         out = S.render_curves(c, replace(sample, audio=audio)).astype(np.float32)
         out = out[:frames] if len(out) >= frames else np.pad(out, ((0, frames - len(out)), (0, 0)))
+        if "pattern" in spec and not spec.get("raw"):
+            c, out = _on_the_beat(did, bpm, replace(sample, audio=audio), c, out, differs)
     except Refused as exc:
         receipt["refused"] = {"reason": str(exc), "rule": exc.rule, "nearest": exc.nearest}
         return np.zeros((frames, 2), np.float32), receipt
