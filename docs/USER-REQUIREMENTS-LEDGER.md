@@ -696,6 +696,7 @@ or call unresolved candidates ready for rendering.
 | DJAI-624 | (28 Dec 2026) "What does our dj say on the stems?" | The DJ is asked on facts and measures; he has not heard them (no listening call before DJAI-562). |
 | DJAI-625 | (28 Dec 2026) "Ask him if he would be able to work with one stem only instead of 4 where its the beat only without vocals" | The DJ is asked whether one file per song, the instrumental (song minus vocals), is enough. A question, not yet a decision: nothing in the engine changes. |
 | DJAI-626 | (28 Dec 2026) "Alright fine 3 per song" | The DJ gets three files per song: the full song, the instrumental (song minus vocals), beat and bass only (kick, bass, percussion, snare, hats). No melody file and no separate drums or bass to play; the voice alone is full song minus instrumental. Replaces the three parts of DJAI-620 as what is played; DJAI-622 and 623 (melody recipes) stay only as the way the beat part is made. Separate drums and bass stay behind the scenes for measuring. The DJ (DJAI-625) said "fine with limits" to two files and misses most the melody out while the drums run, which the third file gives back. No spending approved with this. |
+| DJAI-627 | (28 Dec 2026) "Fine approved" | Up to US$1.50 on RunPod, once, to split the 30 prepared songs in full into the three files of DJAI-626. Told to him with it: only after a free rehearsal passes, and he hears song 48 and one Arabic song in full before the DJ uses any of them. |
 
 ## Required update workflow
 

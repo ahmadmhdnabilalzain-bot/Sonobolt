@@ -691,3 +691,4 @@ Includes track analysis.
 - [~] DJAI-624 The DJ's own answer on the three stems.
 - [x] DJAI-625 Ask the DJ: one stem (instrumental) in place of four?
 - [~] DJAI-626 Three files per song: full song, instrumental, beat and bass. Splitter, engine, DJ manual, then the 30 songs.
+- [~] DJAI-627 Split the 30 songs in full (approved, at most US$1.50), then two full songs to the owner.
