@@ -74,6 +74,11 @@ class Sheet:
 
 
 Track = Callable[[str], tuple]
+# What a line that passes still cannot see: he asked for it, so that three passes are not one mistake counted three times
+BLIND = {"one_tempo": "a count half a beat off", "bars_on": "a song shifted as a whole", "grid_offset": "which hit is the 1", "beat_one": "a strong off-beat looks like a shifted beat",
+         "song_beat_one": "half a beat", "first_beat": "whether that hit is the 1", "switch_on_bar": "a 1 that is wrong in intro and song alike", "intro_vocal": "it was read on the separated voice, before the finish",
+         "clicks": "a click under a drum hit", "kicks": "the intro, and the tone of a kick", "intro_crop": "it only suspects: an even fade looks the same", "mix_out": "an instrument in the middle of its line",
+         "loudness": "how it sounds", "plain_grid": "a song that lags as a whole", "source_bars": "a skip in a bar that repeats the one before"}
 ON_STEMS = {"song_drift", "intro_vocal", "lyric_before_entry", "instrumental_start"}      # read on the separated parts while building
 
 
@@ -181,9 +186,10 @@ def _against_source(report: dict, path: str) -> list[Line]:
     state = FAULT if bad else UNSURE if found.blind else OK
     lines = [Line(head, "kicks", state, says + (f": {bar_mend.bar_names(list(bad))}" if bad else "") + blind, how, len(found.gone) + len(found.weak) + len(found.extra), 0,
                   bad or found.blind)]
+    pace = (f"; the song's bars were {100 * found.pace[0]:.1f} to {100 * found.pace[1]:.1f} % as long as its usual bar before they were put on one tempo" if found.pace else "")
     even = f"every bar takes as much of the untouched song as the bars around it (within {100 * plain.ODD:.0f} %)"
     lines.append(Line(head, "source_bars", UNSURE if found.odd else OK, "something may be skipped, repeated or squeezed: a bar takes clearly more or less of the untouched song "
-                      f"than the bars around it: {bar_mend.bar_names(list(found.odd))}" if found.odd else even, how.split(", at every")[0], len(found.odd), 0, found.odd))
+                      f"than the bars around it: {bar_mend.bar_names(list(found.odd))}{pace}" if found.odd else even + pace, how.split(", at every")[0], len(found.odd), 0, found.odd))
     return lines
 
 
@@ -251,6 +257,13 @@ def _one_of_the_song(report: dict) -> Line:
     return Line("every bar", "song_beat_one", state, f"{says} ({backers}; lead {read['margin']:g})", how, read["shift_beats"], 0)
 
 
+def _one_run(line: Line, segments: list) -> Line:
+    """A cut note is looked for where a loop repeats. An intro played in one run has no such place, whatever the sound at its fifth bar is like."""
+    if line.name != "intro_crop" or line.state != UNSURE or len(song_repair.runs(segments or [])) != 1:
+        return line
+    return replace(line, state=OK, says="the intro is eight bars of the song in one run: nothing repeats, so no note can be cut at a repeat", bars=())
+
+
 def _weighed(lines: list[Line]) -> list[Line]:
     """Lines that only mean something together (what the DJ asked for, 28 December): beat 1 by two readings, the bass beside the level of its intro."""
     by = {x.name: x for x in lines}
@@ -280,7 +293,7 @@ def of_build(report: dict, *, song: str | None = None, track: Track | None = Non
     bars, count = _bars(audio, rate, deck, bpm, float(report["beat1_s"]), track, str(path))
     intro = Line("intro", "intro_bars", OK if report["intro_bars"] == INTRO_BARS else FAULT, f"the intro is {report['intro_bars']} bars long", BY_BUILD,
                  report["intro_bars"], INTRO_BARS)
-    lines = [*_elsewhere(report, str(path)), *_against_source(report, str(path)), *bars, _one_of_the_song(report), intro, *(_checked(c) for c in report.get("checks", [])), *_words(report), *_points(report, deck), _key(deck)]
+    lines = [*_elsewhere(report, str(path)), *_against_source(report, str(path)), *bars, _one_of_the_song(report), intro, *(_one_run(_checked(c), (report.get("groove") or {}).get("segments")) for c in report.get("checks", [])), *_words(report), *_points(report, deck), _key(deck)]
     if report.get("exact") is False:
         lines.append(Line("tempo", "exact_tempo", UNSURE, "the build could not confirm that the whole-number tempo is exact", BY_BUILD))
     missing = CHECKS.keys() - {c["name"] for c in report.get("checks", [])} - {"audio"}
@@ -299,7 +312,7 @@ def as_text(sheet: Sheet) -> str:
         if rows := [x for x in sheet.lines if x.heading == heading]:
             out.append(heading.upper())
             out += [f"  [{x.state}] {x.name}: {x.says}" + (f" (value {x.value:g}" + (f", limit {x.limit:g}" if x.limit is not None else "") + ")" if x.value is not None else "")
-                    + f" | {x.how}" for x in rows]
+                    + f" | {x.how}" + (f" | cannot see: {BLIND[x.name]}" if x.name in BLIND and x.state in (OK, UNSURE) else "") for x in rows]
     return "\n".join(out)
 
 

@@ -14,7 +14,7 @@ import pytest
 pytest.importorskip("librosa")
 sf = pytest.importorskip("soundfile")
 
-from djai.lean import SAMPLE_RATE, written  # noqa: E402
+from djai.lean import SAMPLE_RATE, groove_export, written  # noqa: E402
 from djai.lean.song_check import __main__ as command, dj, engine, loop, needs, plain, sheet as sheets  # noqa: E402
 
 LINE = sheets.Line("bass", "intro_bass", sheets.FAULT, "the bass is thin", "on the finished MP3", -3.4, -3.0)
@@ -199,6 +199,22 @@ def test_the_command_writes_numbers_and_no_title(tmp_path, capsys):
     assert "title" not in "".join(texts) + capsys.readouterr().out and (tmp_path / "sheets-numbers.json").is_file()
 
 
+def test_no_note_is_cut_at_a_repeat_that_does_not_exist():
+    warned = sheets.Line("loop joins", "intro_crop", sheets.UNSURE, "Warning: a note is cut.", "x", 0.9, 0.8, (5,))
+    assert sheets._one_run(warned, [[0, 8, "lead"]]).state == sheets.OK
+    assert sheets._one_run(warned, [[0, 4, "mix"], [0, 4, "mix"]]) is warned and sheets._one_run(warned, None) is warned
+
+
+def test_a_line_that_passes_says_what_it_cannot_see(tmp_path):
+    text = sheets.as_text(sheets.of_build(_file(tmp_path)))
+    assert "cannot see: a song shifted as a whole" in text
+
+
+@pytest.mark.parametrize("bpm, text", [(100.0, "100"), (99.99999, "100"), (100.5, "100.5"), (92.125, "92.125"), (120.0, "120")])
+def test_the_tempo_tag_is_exact(bpm, text):
+    assert groove_export.tempo_text(bpm) == text
+
+
 # --------------------------------------------------------------------------- his answer
 def test_an_answer_in_the_form_is_taken():
     got = dj.checked(_said(needs=[{"kind": "ears", "what": "hear bar 9", "blocks": True}]), _sheet(LINE), OFFERS)
@@ -337,6 +353,8 @@ def test_only_what_the_builder_can_do_is_offered(tmp_path):
     sure = {"one_tempo": {"beat_one": {"known": True, "shift_beats": 0}}}
     assert list(builder.offers({**sure, "can": ["add_beat", "fly"], "checks": [low, start]}, [])) == ["add_beat", "level_up", "own_opening"]
     assert list(builder.offers({**sure, "can": ["ring_over"], "checks": [{**low, "judged": False}, start]}, [])) == ["ring_over", "own_opening"]
+    click = {"name": "clicks", "judged": True, "passed": False, "advisory": False, "value": 40.0}
+    assert "declick" not in builder.offers({**sure, "can": ["declick"], "checks": [start]}, []) and "declick" in builder.offers({**sure, "can": ["declick"], "checks": [start, click]}, [])
 
 
 def test_the_count_can_be_moved_once_and_only_while_the_1_is_in_doubt(tmp_path):

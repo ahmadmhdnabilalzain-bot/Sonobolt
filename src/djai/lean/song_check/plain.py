@@ -233,6 +233,7 @@ class Kicks:
     extra: tuple[int, ...]                # a low hit the source does not have there
     blind: tuple[int, ...]                # bars with no match in the source
     odd: tuple[int, ...]                  # bars that take clearly more or less of the source than their neighbours: something was skipped, repeated or squeezed
+    pace: tuple[float, float] | None      # the slowest and the fastest bar: seconds of the source in it, against the usual bar (1.0)
 
 
 def compare_kicks(file: np.ndarray, source: np.ndarray, drums: np.ndarray | None, *, entry_s: float, bar_s: float, their_bar_s: float, about_s: float,
@@ -268,7 +269,12 @@ def compare_kicks(file: np.ndarray, source: np.ndarray, drums: np.ndarray | None
               if _tail(ours, theirs, place, hit, gain) > SECOND * want and _tail(click_ours, click_theirs, place, hit, click_gain) > SECOND * stroke]
     return Kicks(len(rows), tuple(n for n, db in lost if db <= GONE_DB), tuple(n for n, db in lost if GONE_DB < db <= WEAK_DB),
                  tuple(sorted(extra)), tuple(blind),
-                 tuple(intro_bars + 1 + k for k in odd_bars(walk)))
+                 tuple(intro_bars + 1 + k for k in odd_bars(walk)), pace(walk))
+
+
+def pace(walk: list[Bar]) -> tuple[float, float] | None:
+    takes = [long for *_, long, like in walk if like >= MIN_LIKE]
+    return (float(min(takes) / np.median(takes)), float(max(takes) / np.median(takes))) if takes else None
 
 
 def odd_bars(walk: list[Bar]) -> list[int]:
