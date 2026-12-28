@@ -206,3 +206,17 @@ Diff a798c31..1b291312 read; all requested corrections are in; 47 knowledge test
 ## 3aed67c: `harmony.fine-tuning` passes
 
 `do` and `own` agree with `booth/tuning.py`, which `run.py`, `rehearse.py`, `preflight.py` and `engine.py` apply: plays, shots and scratches move to A = 440 or to the `tune_to` song, and a tuning that is not sure is left alone. `tests/test_lean_booth_tuning.py` with `tests/test_lean_knowledge.py`: 57 passed. Small point: a play can refuse the move with `tune_off`, and a song within 5 cents is left as it is; the entry says neither. Nothing was judged by ear.
+
+## 1a78accd: `ways.md`, `expected.always-a-way`, `transitions.preflight` (one reader)
+
+All 81 entry and example ids named under "Rests on" exist; 47 knowledge tests pass; the three pages of the last section were opened. `transitions.preflight` passes. `ways.md` does not pass yet:
+
+- 1B blends up to about 13 percent (92 into 104 is 12 BPM), over the 10 BPM line of DJAI-053 and DJAI-304; it waits for the owner's ear, which DJAI-536 ended.
+- 4A advises muting the melody trace "past the owner's lowered, not removed" (DJAI-505).
+- No sentence keeps a customer's first mixes on the regular transition (DJAI-521).
+- Echo tails are not told to end by the bar line in 2A, 6A and 6B (DJAI-058).
+- Last section: the cited Pioneer page says mixer effects, not a big reverb; its sliding DJ jumps the other way, not "the rest".
+- 2B (chopped old chord over two bars in the new tempo) is the nearest to the bridges refused in DJAI-304; no tempo ride, so not counted as a breach.
+- `expected.always-a-way` quotes the owner but its source, DJAI-304, does not hold the quotes; DJAI-656 is not in a branch yet.
+
+Nothing here was played or heard.
