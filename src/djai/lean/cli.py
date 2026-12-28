@@ -12,6 +12,7 @@ import hashlib
 import json
 import logging
 import os
+import sys
 from dataclasses import replace
 from pathlib import Path
 
@@ -700,6 +701,11 @@ def _write_record(track_dir: Path) -> Path:
 
 
 def main(argv=None) -> None:
+    argv = sys.argv[1:] if argv is None else list(argv)
+    if argv[:2] == ["intros", "pack"]:          # its own arguments: it takes finished files, not songs and stems
+        from . import intro_pack                # deferred: only this command needs it
+
+        raise SystemExit(intro_pack.main(argv[2:]))
     ap = argparse.ArgumentParser(prog="djai.lean")
     sub = ap.add_subparsers(dest="cmd", required=True)
     a = sub.add_parser("analyze")
@@ -751,7 +757,8 @@ def main(argv=None) -> None:
     st.add_argument("--style", choices=STYLES, default="djedit",
                     help="transition/edit style (see `mix --style`)")
     ip = sub.add_parser("intros", help="intros v2 (docs/products/INTROS-V2.md); `intros plan` prints where each song "
-                                       "enters, no audio written; `intros build` writes the edit WAV and its QA report")
+                                       "enters, no audio written; `intros build` writes the edit WAV and its QA report; "
+                                       "`intros pack` zips the approved files (intro_pack.py)")
     ip.add_argument("action", choices=("plan", "build"))
     ip.add_argument("songs", nargs="+", type=Path)
     ip.add_argument("--stems", type=Path, required=True,
