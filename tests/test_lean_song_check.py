@@ -138,6 +138,7 @@ def test_a_bar_that_moves_is_named_and_a_syncopated_drum_is_no_fault():
     song = _played(bars=32)                                                      # its second kick lies between two beats in every bar
     assert plain.read_grid(song, 120.0).off == () and plain.read_grid(song, 120.0).judged >= 30
     late, bar, by = song.copy(), int(BAR * RATE), int(0.04 * RATE)
+    late[12 * bar:12 * bar + by] = 0.0
     late[12 * bar + by:14 * bar + by] = song[12 * bar:14 * bar]
     got = plain.read_grid(late, 120.0)
     assert got.off == (13, 14) and got.worst_ms == pytest.approx(40, abs=5)
