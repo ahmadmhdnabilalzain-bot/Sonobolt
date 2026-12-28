@@ -40,6 +40,23 @@ def sum_error_db(mix: np.ndarray, out: Path, gain_db: float) -> float:
     return float(10 * np.log10((np.sum((want - got) ** 2) + 1e-20) / (np.sum(want ** 2) + 1e-20)))
 
 
+def split_job(sep, mix: np.ndarray, out: Path, windows: list | None = None) -> dict:
+    """The whole song (``whole/``) or each window (``window1/`` ...), all at ONE gain so their levels stay comparable."""
+    started = time.perf_counter()
+    spans = [("whole", None)] if not windows else [(f"window{i}", w) for i, w in enumerate(windows, 1)]
+    got = {name: split_span(sep, mix, w) for name, w in spans}
+    flat = {f"{name}/{k}": v for name, stems in got.items() for k, v in stems.items()}
+    levelled, gain_db, peak_db = C.common_gain(flat)
+    rows = []
+    for name, w in spans:
+        write_parts({k: levelled[f"{name}/{k}"] for k in C.PARTS}, out / name)
+        span = mix if w is None else mix[round(w[0] * SAMPLE_RATE):][:len(got[name]["drums"])]
+        rows.append({"name": name, "audio_s": round(len(got[name]["drums"]) / SAMPLE_RATE, 2),
+                     "sum_error_db": round(sum_error_db(span, out / name, gain_db), 1)})
+    return {"seconds": round(time.perf_counter() - started, 2), "gain_db": round(gain_db, 2),
+            "peak_dbtp_before_gain": round(peak_db, 2), "parts": rows}
+
+
 def split(sep, mix: np.ndarray, out: Path, window: tuple | None = None) -> dict:
     started = time.perf_counter()
     stems, gain_db, peak_db = C.common_gain(split_span(sep, mix, window))
