@@ -19,6 +19,20 @@ OWN = {"tier": "o", "segments": [[0, 8, "lead"]], "entry_bar": 8, "melody": True
 OWN_SAYS = "give up on a made intro: the song keeps its own first bars, unchanged"
 
 
+def with_origin(report: dict, work: Path, source: Path | None = None, stems: Path | None = None, beats: list | None = None) -> dict:
+    """``report`` with ``can`` (the repairs its build left open), ``beats`` and ``origin``: the untouched song and its drums. ``source`` and ``stems`` default to
+    what the build noted in ``work``; ``origin`` is None when the song is not there."""
+    try:
+        meta = intro_state.load(work)
+    except (OSError, ValueError):
+        meta = {}
+    source, stems = Path(source or meta.get("source") or ""), Path(stems or meta.get("stems") or "")
+    beats = beats or meta.get("beats")
+    drums = next((p for p in (stems / f"drums{x}" for x in (".wav", ".flac", ".mp3")) if p.is_file()), None)
+    origin = {"source": str(source), "drums": str(drums) if drums else None, "first_beat_s": float(beats[0][0]) if beats and len(beats[0]) else 0.0}
+    return {**report, "can": meta.get("can") or [], "beats": beats, "origin": origin if source.is_file() else None}
+
+
 class Builder:
     """One song and its stems. Every build goes to its own folder under ``out``. No audio leaves the machine."""
 
@@ -35,15 +49,9 @@ class Builder:
         return self._kept(folder, report)
 
     def _kept(self, folder: Path, report: dict) -> dict:
-        try:
-            meta = intro_state.load(folder / f"{self.source.stem}_work")
-        except (OSError, ValueError):
-            meta = {}
-        self.beats = self.beats or meta.get("beats")
-        drums = self.stems / "drums.wav"
-        origin = {"source": str(self.source), "drums": str(drums) if drums.is_file() else None,
-                  "first_beat_s": float(self.beats[0][0]) if self.beats and self.beats[0] else 0.0}
-        return {**report, "can": meta.get("can") or [], "origin": origin}
+        report = with_origin(report, folder / f"{self.source.stem}_work", self.source, self.stems, self.beats)
+        self.beats = self.beats or report.pop("beats")
+        return report
 
     def build(self, actions: list[str]) -> dict:
         name = "-".join(["build", *actions])

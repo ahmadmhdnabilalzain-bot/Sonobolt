@@ -226,6 +226,22 @@ def _key(deck) -> Line:
                 + ". An estimate from the middle of the song; the build does not say how sure it is", BY_BUILD, cents, None)
 
 
+def _one_of_the_song(report: dict) -> Line:
+    """Beat 1 by all of the song's evidence together, as the grid stage read it (``beat_one``)."""
+    read = (report.get("one_tempo") or {}).get("beat_one")
+    how = f"{BY_BUILD}: harmony, bass, kick against clap, sung lines and a tracker, over the whole song; half a beat off is not among its answers"
+    if not read:
+        return Line("every bar", "song_beat_one", MISSING, "which beat of the bar is the 1 was not read", how)
+    backers = ", ".join(f"{k.replace('_', ' ')} says beat {int(v) + 1}" for k, v in (read.get("first_choices") or {}).items()) or "nothing gave a reading"
+    if not read["known"]:
+        state, says = UNSURE, "which beat of the bar is the 1 is not known"
+    elif read["shift_beats"]:
+        state, says = FAULT, f"the 1 is heard {read['shift_beats']} beats after our bar line"
+    else:
+        state, says = OK, "the 1 is heard on our bar line"
+    return Line("every bar", "song_beat_one", state, f"{says} ({backers}; lead {read['margin']:g})", how, read["shift_beats"], 0)
+
+
 def _weighed(lines: list[Line]) -> list[Line]:
     """Lines that only mean something together (what the DJ asked for, 28 December): beat 1 by two readings, the bass beside the level of its intro."""
     by = {x.name: x for x in lines}
@@ -236,7 +252,7 @@ def _weighed(lines: list[Line]) -> list[Line]:
     if level and bass and bass.state == FAULT and None not in (level.value, bass.value, bass.limit) and abs(bass.value - level.value) <= abs(bass.limit):
         by["intro_bass"] = replace(bass, state=UNSURE, says=f"{bass.says} The whole intro is quieter too ({level.value:+.1f} dB against the fullest "
                                    "8 bars), so its bass is not clearly thin beside the rest of it")
-    if "mix_in" in by and any(by[n].state != OK for n in ("beat_one", "first_beat") if n in by):
+    if "mix_in" in by and any(by[n].state != OK for n in ("beat_one", "first_beat", "song_beat_one") if n in by):
         by["mix_in"] = replace(by["mix_in"], state=UNSURE, says=by["mix_in"].says + "; beat 1 is not proven, so neither is this")
     return [by[x.name] for x in lines]
 
@@ -255,7 +271,7 @@ def of_build(report: dict, *, song: str | None = None, track: Track | None = Non
     bars, count = _bars(audio, rate, deck, bpm, float(report["beat1_s"]), track, str(path))
     intro = Line("intro", "intro_bars", OK if report["intro_bars"] == INTRO_BARS else FAULT, f"the intro is {report['intro_bars']} bars long", BY_BUILD,
                  report["intro_bars"], INTRO_BARS)
-    lines = [*_elsewhere(report, str(path)), *_against_source(report, str(path)), *bars, intro, *(_checked(c) for c in report.get("checks", [])), *_words(report), *_points(report, deck), _key(deck)]
+    lines = [*_elsewhere(report, str(path)), *_against_source(report, str(path)), *bars, _one_of_the_song(report), intro, *(_checked(c) for c in report.get("checks", [])), *_words(report), *_points(report, deck), _key(deck)]
     if report.get("exact") is False:
         lines.append(Line("tempo", "exact_tempo", UNSURE, "the build could not confirm that the whole-number tempo is exact", BY_BUILD))
     missing = CHECKS.keys() - {c["name"] for c in report.get("checks", [])} - {"audio"}

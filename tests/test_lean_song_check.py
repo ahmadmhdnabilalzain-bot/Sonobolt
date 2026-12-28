@@ -15,7 +15,7 @@ pytest.importorskip("librosa")
 sf = pytest.importorskip("soundfile")
 
 from djai.lean import SAMPLE_RATE, written  # noqa: E402
-from djai.lean.song_check import dj, engine, loop, needs, plain, sheet as sheets  # noqa: E402
+from djai.lean.song_check import __main__ as command, dj, engine, loop, needs, plain, sheet as sheets  # noqa: E402
 
 LINE = sheets.Line("bass", "intro_bass", sheets.FAULT, "the bass is thin", "on the finished MP3", -3.4, -3.0)
 FINE = sheets.Line("tempo", "one_tempo", sheets.OK, "one tempo", "on the finished MP3", 0.2, 15.0)
@@ -169,6 +169,24 @@ def test_lines_that_contradict_each_other_are_unsure_and_not_a_fault():
     level = sheets.Line("level", "intro_level", sheets.OK, "", "x", -2.5, -8.0)
     assert _named(sheets._weighed([LINE, level]))["intro_bass"].state == sheets.UNSURE
     assert _named(sheets._weighed([LINE, sheets.replace(level, value=0.0)]))["intro_bass"].state == sheets.FAULT
+
+
+@pytest.mark.parametrize("read, state", [(None, sheets.MISSING), ({"known": False, "shift_beats": 2, "margin": 0.01}, sheets.UNSURE),
+                                         ({"known": True, "shift_beats": 0, "margin": 0.3, "first_choices": {"bass": 0}}, sheets.OK), ({"known": True, "shift_beats": 1, "margin": 0.3}, sheets.FAULT)])
+def test_the_grid_stages_verdict_on_the_1_is_taken_with_its_not_known(read, state):
+    assert sheets._one_of_the_song({"one_tempo": {"beat_one": read}}).state == state
+
+
+def test_the_command_writes_numbers_and_no_title(tmp_path, capsys):
+    report = _file(tmp_path)
+    build = tmp_path / "build"
+    build.mkdir()
+    (build / "Somebody - A title_qa.json").write_text(json.dumps(report))
+    (build / "Zz another title_qa.json").write_text("{broken")
+    assert command.main([str(build), "--out", str(tmp_path / "sheets"), "--no-tracker"]) == 1
+    texts = [p.read_text() for p in sorted((tmp_path / "sheets").iterdir())]
+    assert [t.split(",")[0].split(":")[0] for t in texts] == ["SONG 01", "SONG 02"] and "no sheet, JSONDecodeError" in texts[1]
+    assert "title" not in "".join(texts) + capsys.readouterr().out and (tmp_path / "sheets-numbers.json").is_file()
 
 
 # --------------------------------------------------------------------------- his answer
