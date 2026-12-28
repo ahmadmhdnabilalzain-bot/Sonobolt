@@ -31,6 +31,7 @@ GATE_S = 0.003              # a gate opens and shuts in this long, ending on its
 JUMP_S = 0.005              # a jump of a control takes this long and ends on its beat
 CEILING_DBTP = -1.0
 FX_REF_DB = -16.0           # an effect at 0 dB: its loudest 400 ms has this RMS, a little under a song's full passage
+CUE_REACH_S = 0.04           # a scratch cue this far ahead of its sound is moved onto it
 DUCK_VOICE_DB = -40.0        # the other play's voice is singing when it is over this
 ECHO_FEEDBACK, RESONANCE, REVERB_SIZE, REVERB_DAMPING = 0.55, 0.8, 0.7, 0.4        # when the play does not say
 SILENT_DB = -120.0          # what a control at "off" is held at
@@ -406,6 +407,19 @@ def _effect(arr: Arrangement, k: int, e: dict, tempo: TempoMap, zero: int) -> No
     arr.track(f"effect {k + 1}").add(AudioClip(x * gain, f0 - zero))
 
 
+def _attack(x: np.ndarray, rate: int) -> int:
+    """Frames from a cue to where its sound starts, when the cue sits just ahead of it (a word list's time is 7 to 18 ms
+    early or late): a sound that comes within ``CUE_REACH_S`` out of near silence. 0 when the cue needs no move."""
+    mono = np.abs(x).max(axis=1)
+    peak = float(mono.max(initial=0.0))
+    if peak <= 1e-4:
+        return 0
+    first = int(np.argmax(mono > 0.1 * peak))
+    if not 0.004 * rate < first <= CUE_REACH_S * rate:
+        return 0
+    return first            # onto it: the hand starts slowly, so any lead left in the record would be heard as late
+
+
 def _scratch(arr: Arrangement, k: int, s: dict, song: DeckSong, tempo: TempoMap, zero: int) -> dict:
     from . import turntable      # deferred: only a score with scratches needs it
 
@@ -414,8 +428,12 @@ def _scratch(arr: Arrangement, k: int, s: dict, song: DeckSong, tempo: TempoMap,
     bpm = 60.0 * tempo.rate * BEATS / (sc.frame(tempo, at + 1) - f0)
     pre, post = int(1.0 * song.rate), int(4.0 * song.rate)
     cue = int(round(song.at(float(s["cue_bar"]))))
+    late = _attack(song.read(s["part"], cue, cue + int(0.15 * song.rate)), song.rate)
+    cue += late
     audio = song.read(s["part"], cue - pre, cue + post)
     y, receipt = turntable.perform({**spec, "cue_s": pre / song.rate}, audio, song.rate, bpm)
+    if late:
+        receipt["differs"].append(f"cue_bar moved {1000 * late / song.rate:.0f} ms later, to where the sound starts")
     arr.track(f"scratch {k + 1}", inserts=_chain(s.get("fx", []), tempo, zero)).add(AudioClip(y * 10 ** ((song.trim_db + float(s.get("level", 0))) / 20), f0 - zero))
     return {"scratch": k + 1, "at": at, **receipt}
 

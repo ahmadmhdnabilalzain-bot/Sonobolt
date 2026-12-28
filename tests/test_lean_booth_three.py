@@ -131,3 +131,23 @@ def test_the_manuals_echo_out_rings_on_after_the_play_ends():
     assert after[0] > 0.02 and 0 < after[1] < after[0]                            # it rings, and dies away
     manual = booth_score.manual()
     assert "echo out" in manual and "downlifter" in manual and "starts there" in manual and "C#3" in manual
+
+
+def test_a_scratch_cued_just_ahead_of_its_sound_is_moved_onto_it_and_says_so():
+    song = _song()
+    voice = np.zeros_like(song.audio["mix"])
+    n = int(0.6 * RATE)
+    voice[BAR:BAR + n] = (0.3 * np.sin(2 * np.pi * 400 * np.arange(n) / RATE))[:, None]      # starts exactly on song bar 2
+    song.audio["mix"] = song.audio["instrumental"] + voice
+
+    def scratched(cue_bar):
+        spec = {"beats": 2, "moves": [{"at": 1, "beats": 1, "from_ms": 0, "to_ms": 300, "shape": "hand"}], "fader": [[1, 2]]}
+        done = engine.render({"bars": 4, "tempo": [[1, 120]], "plays": [], "scratches": [
+            {"at": 2, "song": "01", "part": "voice", "cue_bar": cue_bar, "spec": spec}]}, {"01": song}, limit=False)
+        return done.receipts[0]
+
+    early = scratched(2 - 0.015 / 2)
+    start = next(c for c in early["measured"] if c["name"] == "note_start_1")
+    assert start["passed"] and any("moved 15 ms later" in d for d in early["differs"]), early
+    assert not any("moved" in d for d in scratched(2)["differs"])
+    assert not any("moved" in d for d in scratched(2 - 0.3 / 2)["differs"])             # a rest before the word is his
