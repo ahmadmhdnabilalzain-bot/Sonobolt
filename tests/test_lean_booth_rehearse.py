@@ -201,3 +201,23 @@ def test_the_best_repair_holds_the_voice_out_and_nudges_the_kicks(tmp_path):
     after = rehearse.rehearse(fix["score"], tmp_path, 5, 9)
     assert not {p["what"] for p in after["problems"]} & {"voices", "kicks"}
     assert "BEST REPAIR found" in r["text"] and r["text"].splitlines()[-1].startswith("VERDICT")
+
+
+def test_a_loud_drop_after_the_window_does_not_hide_the_quiet_kicks_inside_it(tmp_path):
+    for no, late in (("01", 0.0), ("02", 20.0)):
+        _folder(tmp_path / no, no, late_ms=late)
+    drums = np.load(tmp_path / "02" / "drums.npy")
+    drums[:4 * BAR] *= 0.01                                        # 40 dB quieter until the drop after the window
+    np.save(tmp_path / "02" / "drums.npy", drums)
+    r = rehearse.rehearse(_score(), tmp_path, 5, 9)
+    assert "median +20 ms" in r["kicks_join"], r["kicks_join"]
+
+
+def test_kicks_that_cannot_be_read_under_two_drum_parts_are_said_in_the_verdict(tmp_path):
+    for no in ("01", "02"):
+        _folder(tmp_path / no, no)
+    t = np.arange(16 * BAR + RATE) / RATE
+    drone = (0.05 * np.sin(2 * np.pi * 4000 * t)).astype(np.float32)            # drums up, and no kick in them
+    np.save(tmp_path / "02" / "drums.npy", np.stack((drone, drone), 1))
+    r = rehearse.rehearse(_score(), tmp_path, 5, 9)
+    assert "kicks not judged" in r["text"].splitlines()[-1], r["text"].splitlines()[-1]

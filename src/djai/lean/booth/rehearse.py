@@ -87,6 +87,10 @@ def _problems(r: dict, meant: list) -> list[dict]:
         out.append(("kicks", max(abs(g["median"]), abs(g["drift"]), abs(g["worst"])) / KICK_MS,
                     f"{g['deck']}'s kicks " + (f"drift {g['drift']:+.0f} ms" if drifting else f"sit {g['median']:+.0f} ms")
                     + f" against {g['against']}'s (worst {g['worst']:+.0f})"))
+    both_drums = sum(sum(v["drums"] > DRUMS_OFF_DB for v in row["levels"].values()) >= 2 for row in r["beats"])
+    if g is None and both_drums >= kicktimes.MIN_KICKS:
+        out.append(("kicks", 1.0, f"kicks not judged: both decks' drums sound on {both_drums} beats and too few of their kicks "
+                                  "could be compared"))
     named = check.MEANT_BY
     for f in _failed(r):
         what = named.get(f["name"], f["name"])
@@ -272,8 +276,10 @@ def rehearse(score: dict, songs_dir: str | Path, from_bar: int, to_bar: int, *, 
     inside = [d for d in around if d["play"]["at"] < last and d["play"]["at"] + d["play"]["bars"] > first]
     decks = [{"play": d["play"], "parts": {k: v[start:stop] for k, v in d["parts"].items()}} for d in inside]
 
-    # read with the bar around: a kick on the window's first frame has no rise of its own inside the window
-    kicks = [kicktimes.times(d["parts"]["drums"], rate) - start for d in inside]
+    # read from a little before the window (a kick on its first frame has no rise of its own inside it) to its end: what comes
+    # after must not count, a drop there would raise the level a kick is measured against
+    ahead = min(int(0.5 * rate), start)
+    kicks = [kicktimes.times(d["parts"]["drums"][start - ahead:stop], rate) - ahead for d in inside]
     beats = []
     for k in range((last - first) * BEATS):
         bar = first + k / BEATS
