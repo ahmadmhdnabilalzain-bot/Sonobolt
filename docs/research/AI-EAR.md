@@ -153,6 +153,21 @@ it only if the verdicts do not get worse.
 Until something passes: let the model point at places for code or a person to check; do not let it pass or veto a file
 alone.
 
+## The ear beside a reference: it can only reject (28 December 2026)
+
+The coordinator put a 30-second sample of ours, which the owner had refused by ear, beside passages of the professional reference mix, with
+`booth/beside.py`: both orders, equal loudness, not told which was whose. Reported by the coordinator; the answers are not in this repository.
+
+| Passage | What the ear said | Right? |
+|---|---|---|
+| beat taken away and back | ours worse, in both orders | yes |
+| change on a word, the one the owner called "off in all aspects" | cannot tell | no |
+| opening | the reference worse | no |
+| the fourth | stopped, not finished | |
+
+One of three. The ears missed the worst fault of the sample. So in `booth/joins.py` only "ours is worse" in both orders counts, and it sends a
+passage back; no answer of the ear accepts anything. A finished mix is "ready for the owner", never "as good as the reference".
+
 ## What nobody has measured (as far as this search found; it was not exhaustive)
 
 * Agreement of an audio model with people on **edits** of existing songs: intros, joins, loops, phrase position.

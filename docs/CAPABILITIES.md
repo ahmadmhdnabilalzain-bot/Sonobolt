@@ -1,5 +1,7 @@
 # DJAI capability map and completion evidence
 
+> **28 Dec 2026:** stems now come from our own splitter alone (`src/djai/lean/splitter.py`). HDemucs and HTDemucs passages below are records of earlier work; that code is gone.
+
 This is the full capability scope for the local music-understanding engine and autonomous DJ product. [PLAN.md](../PLAN.md), revision 4, retains B00–B16 as domains and orders integrated releases R0–R7 around complete customer requests. [PRODUCT-ACCEPTANCE.md](PRODUCT-ACCEPTANCE.md) maps every customer requirement to observable acceptance. This document defines the questions each capability must answer and the evidence required before claiming it works.
 
 **Current status, reviewed 9 October 2026:** B00 is implemented; B01–B16 remain partial. Existing branches include contracts/evaluation, bounded processing, provisional rhythm/sound/text/pitch/harmony/section evidence, broad stems, instrument profiles/similarities, source-bound word/note/cut/loop observations, dedicated complete-recording voice scores, passage comparison, explicit rendering and exact duration allocation. Optional local turbo transcription is installed. `create-mix` connects files and duration to an automatic regular-pulse technical schedule and durable job; full expert-quality product acceptance remains unfinished. Independent chorus comparisons are poor/mixed and do not support reliable second-chorus instructions. No partial domain has passed its full musical capability gate. See [PROGRESS.md](PROGRESS.md) for the evolving execution record.

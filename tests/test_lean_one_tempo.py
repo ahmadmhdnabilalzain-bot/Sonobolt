@@ -104,6 +104,29 @@ def test_drifting_tempo_is_flattened_and_swing_is_kept():
 
 
 @pytest.mark.skipif(shutil.which("rubberband") is None, reason="rubberband command line not installed")
+def test_the_files_to_play_still_fit_together_after_a_stretch():
+    """Full song minus instrumental must stay the voice alone when the song's tempo is evened out (DJAI-626)."""
+    secs = 12
+    t = np.arange(secs * RATE) / RATE
+    two = lambda x: np.stack((x, x), axis=1).astype(np.float32)
+    voice = two(0.2 * np.sin(2 * np.pi * 440 * t + 3 * np.sin(2 * np.pi * 5 * t)))
+    voice[6 * RATE :] = 0  # silent from here: whatever sounds there is a misfit
+    music = two(0.2 * np.sin(2 * np.pi * 330 * t) + 0.2 * np.sin(2 * np.pi * 495 * t))
+    beat = drums(np.arange(0, secs - 1, 0.5))[: len(t)]
+    beat = np.pad(beat, ((0, len(t) - len(beat)), (0, 0)))
+    arrays = {"mix": voice + music + beat, "drums": beat, "vocals": voice, "other": music, "bass": np.zeros_like(beat),
+              "instrumental": music + beat, "beat_bass": beat}
+    out_t = np.arange(0, secs + 1, 1.0)
+    src_t = out_t + 0.03 * np.sin(out_t)  # up to 3 % of tempo change: too much for a plain resampling
+    done, info = ot.render(arrays, out_t, src_t, RATE, False, ("instrumental", "beat_bass"))
+    assert info["method"] == "rubberband_timemap"
+    level = lambda x: 20 * np.log10(np.sqrt(np.mean(np.square(x))) + 1e-9)
+    left = (done["mix"] - done["instrumental"])
+    assert level(left[7 * RATE : 11 * RATE]) < level(done["mix"][7 * RATE : 11 * RATE]) - 40
+    assert abs(level(left[RATE : 5 * RATE]) - level(voice[RATE : 5 * RATE])) < 1
+
+
+@pytest.mark.skipif(shutil.which("rubberband") is None, reason="rubberband command line not installed")
 def test_large_drift_keeps_pitch_and_mix_equals_stems():
     bpm = np.linspace(97, 103, 96)
     beats = 0.4 + np.concatenate(([0.0], np.cumsum(60 / bpm)[:-1]))

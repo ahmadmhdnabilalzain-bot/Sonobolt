@@ -537,6 +537,17 @@ def test_a_crossfader_line_is_checked_rehearsed_and_told_of(songs):
     assert '"crossfader"' in booth_score.manual()
 
 
-def test_the_dj_is_told_that_small_kick_gaps_are_uncertain_for_now(songs):
-    text = rehearse.rehearse(_score(), songs, 5, 9)["text"]
-    assert "kick gaps under about 25 ms are uncertain for now" in text
+def test_a_song_that_lands_late_on_purpose_is_read_against_its_landing(songs):
+    def failed(meant, **second):
+        score = {**_score(**second), "meant": meant}
+        score["plays"][0]["bars"] = 4                                   # b alone from its late landing on
+        score["plays"][1].update(at=5.625, bars=7)
+        r = rehearse.rehearse(score, songs, 5, 9)
+        assert "refused" not in r, r["text"]
+        return {f["name"] for f in r["findings"] if f["judged"] and not f["passed"] and not f["advisory"]}
+
+    late = [{"what": "late_entry", "from": 5, "to": 6, "why": "after the spin-back"}]
+    assert "bar_phase" in failed([]) and "bar_phase" not in failed(late)
+    assert "bar_phase" in failed(late, **{"from": 1.125})                 # an eighth off where it lands is still a slip
+    r = rehearse.rehearse({**_score(), "meant": [{"what": "late_entry", "why": "x"}]}, songs, 5, 9)
+    assert "needs both" in r["text"]

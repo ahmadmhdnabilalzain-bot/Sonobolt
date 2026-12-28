@@ -48,7 +48,6 @@ BASS_WITHIN_DB = 12.0       # two basses, or two voices: both sound and are this
 ALTERNATIVES = (2, 4)
 RIDE_PAIRS, RIDE_FIT_MS, RIDE_AGREE = 6, 8.0, 0.7    # ride only where 6 pairs and 7 in 10 lie this near one line
 PAIRS_SAID = 32
-KICK_UNSURE_MS = 25                                    # measured by the grid session on 12 real songs, 28 December 2026
 RIDE_BACK_MS_PER_S = 2.5                               # back to the plan after the join this gently
 DRUMS_OFF_DB = -60.0        # drums quieter than this on a beat are off: a kick there is compared with nothing
 VOICE_BEATS, KEY_STEPS, KICK_MS = 2, 2, 10.0       # over these the verdict names it
@@ -390,12 +389,12 @@ def _findings(score: dict, songs: dict, decks: list[dict], audio: np.ndarray, fr
         mix[-len(ramp):] *= ramp[::-1]
     plan = {"bars": frames, "bpm": [60.0 * rate * BEATS / max(b - a, 1) for a, b in zip(frames, frames[1:])],
             "partial_channels": True, "joins": [], "first_bar": first,
-            "meant": [{**x, "from": max(x["from"] - shift, 1), "to": x["to"] - shift} for x in score.get("meant", [])
-                      if x["what"] == "juggle" and x["to"] > first and x["from"] < last],
+            "meant": [{**x, "from": x["from"] - shift, "to": x["to"] - shift} for x in score.get("meant", [])
+                      if x["what"] in ("juggle", "late_entry") and x["to"] > first and x["from"] < last],
             "stops": [[max(a - shift, 1), b - shift] for a, b in score.get("stops", []) if b > first and a < last],
             "decks": [{"id": d["play"]["id"], "kick_db": songs[d["play"]["song"]].kick_db_in(d["play"]),
                        "song": d["play"]["song"], "channel": d["play"]["id"],
-                       "from_bar": max(d["play"]["at"], first) - shift,
+                       "from_bar": max(d["play"]["at"], first) - shift, "landed": d["play"]["at"],
                        "to_bar": min(d["play"]["at"] + d["play"]["bars"], last) - shift,
                        "pattern": check_score.pattern(d["play"], songs[d["play"]["song"]]),
                        "snare_pattern": check_score.pattern(d["play"], songs[d["play"]["song"]], "snare"),
@@ -592,9 +591,6 @@ def _text(r: dict, names: dict[str, str]) -> str:
         lines.append(f"{row['bar']}.{row['beat']} | {apart} | " + " | ".join(cells) + " | " + ", ".join(meets))
     if r["kicks_join"]:
         lines.append(r["kicks_join"])
-        if r.get("kick_gap"):
-            lines.append(f"note: kick gaps under about {KICK_UNSURE_MS} ms are uncertain for now: the kick reader is off by up "
-                         "to that on some separated drums, so do not nudge or ride for less")
     if r["decided"]:
         more = len(r["decided"]) - PAIRS_SAID
         lines.append("pairs that decided (bar.beat, ms later, each kick against its song's strong kicks): "

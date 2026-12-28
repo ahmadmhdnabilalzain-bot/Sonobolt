@@ -9,7 +9,6 @@ Layout under ``DATA_DIR`` (env ``DJAI_DATA``, default ``./djai-data``)::
         uploads/<safe name>    the client's original files, unchanged
         songs/<NN>.<ext>       hard link (or copy) of the upload     (filesystem-safe ids)
         work/tracks/<NN>/      analysis work dir of one song         (layout setplan expects)
-            mvsep/<role>.mp3   provider stems (only with MVSEP_ENABLED=1)
             stems/ beats.json asr*.json analysis*.json profile.json  (engine files)
             structure.json lyrics_ref.json     (sections; LRCLIB lyrics when found)
         work/critic/           critic reports (they quote lyrics, so they go with the audio)
@@ -70,7 +69,7 @@ import uuid
 from pathlib import Path
 from typing import Callable
 
-from . import deletion_log, mail, pricing, retention, self_audit, stems
+from . import deletion_log, mail, pricing, retention, self_audit
 from .deletion_log import LOG_FILE, DeletionLog
 from .deletion_log import iso as deletion_iso
 from .engine import LeanEngine
@@ -276,7 +275,6 @@ class JobManager:
             handler.setFormatter(logging.Formatter("%(message)s"))
             LOG.addHandler(handler)
             LOG.setLevel(logging.INFO)
-        stems.backend()
         deletion_log.ACTIVE = self.deletions          # this app's log is the one engine code and other modules write to
         self._check_runtime()          # first: it reads the environment as the operator left it, before we set TMPDIR
         self._own_tempdir()

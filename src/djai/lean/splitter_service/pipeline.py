@@ -15,22 +15,25 @@ SEGMENT_S = 120.0         # longer audio is split in pieces: all heads of a whol
 FADE_S = 1.0              # neighbouring pieces cross-fade; weights add to 1, so the parts still add up to the song
 
 
-def split_span(sep, mix: np.ndarray, window: tuple | None = None, measuring: bool = False) -> dict:
+def split_span(sep, mix: np.ndarray, window: tuple | None = None, measuring: bool = False,
+               tick=lambda f: None) -> dict:
     """The recipe's parts of ``mix`` (n, 2), or of ``window`` = (start_s, end_s) of it, sample-exact. With
-    ``measuring``, the recipe's measuring heads too, under ``measuring/<head>``."""
+    ``measuring``, the recipe's measuring heads too, under ``measuring/<head>``. ``tick(fraction)`` after each batch of
+    the model and after each piece is cleaned; what it raises ends the split."""
     n = len(mix)
     a, b = (0, n) if window is None else (round(window[0] * SAMPLE_RATE), min(n, round(window[1] * SAMPLE_RATE)))
     if not 0 <= a < b:
         raise ModelError("window is outside the song")
     step, fade = round(SEGMENT_S * SAMPLE_RATE), round(FADE_S * SAMPLE_RATE)
     if b - a <= step + fade:
-        return _piece(sep, mix, a, b, measuring)
+        return _piece(sep, mix, a, b, measuring, tick)
     got: dict = {}
     for start in range(a, b, step):
         lo, hi = max(a, start - (fade if start > a else 0)), min(b, start + step)
         if b - hi < fade:                                  # the last piece takes a short tail with it
             hi = b
-        piece = _piece(sep, mix, lo, hi, measuring)
+        piece = _piece(sep, mix, lo, hi, measuring,
+                       lambda f, lo=lo, hi=hi: tick((lo - a + f * (hi - lo)) / (b - a)))
         ramp = np.linspace(0, 1, start - lo, dtype=np.float32)[:, None]
         for k, v in piece.items():
             out = got.setdefault(k, np.zeros((b - a, 2), np.float32))
@@ -43,12 +46,13 @@ def split_span(sep, mix: np.ndarray, window: tuple | None = None, measuring: boo
     return got
 
 
-def _piece(sep, mix: np.ndarray, a: int, b: int, measuring: bool) -> dict:
+def _piece(sep, mix: np.ndarray, a: int, b: int, measuring: bool, tick) -> dict:
     pad = round(CONTEXT_S * SAMPLE_RATE)
     lo, hi = max(0, a - pad), min(len(mix), b + pad)
     x = mix[lo:hi]
-    heads = sep.heads(x)
+    heads = sep.heads(x, lambda f: tick(0.9 * f))             # the last tenth of a piece is the cleaning
     got = sep.recipe.split(x, heads, SAMPLE_RATE)
+    tick(1.0)
     if measuring:
         got |= {f"measuring/{h}": heads[h] for h in sep.recipe.measure}
     return {k: np.array(v[a - lo:b - lo], np.float32) for k, v in got.items()}

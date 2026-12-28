@@ -22,6 +22,7 @@ PEAKS_PER_S = 100
 CURVE_HZ = 200              # the record's place and the fader during a scratch
 ZOOM_HZ = 1000              # the close view of the scratched sound
 LEVEL_HZ = 20               # the finished mix's peaks, for the master meter
+ROW_PEAKS = 160             # the small overview of every song of the list
 WEB = Path(__file__).with_name("web")
 FONTS = ("host-grotesk.woff2", "martian-mono.woff2", "OFL-HostGrotesk.txt", "OFL-MartianMono.txt")
 
@@ -45,6 +46,15 @@ def _peaks(audio: np.ndarray, hop: int) -> list[int]:
     x = np.abs(audio).max(axis=1)
     x = np.pad(x, (0, -len(x) % hop)).reshape(-1, hop).max(axis=1)
     return np.rint(np.clip(x, 0, 1) * 255).astype(int).tolist()
+
+
+def _row_wave(folder: Path) -> list[int]:
+    """``ROW_PEAKS`` peaks of a song's mix, 0 to 255 of its loudest: enough to see its shape in a row of the list."""
+    x = np.load(folder / "mix.npy", mmap_mode="r")
+    hop = max(1, len(x) // ROW_PEAKS)
+    blocks = x[: len(x) // hop * hop].reshape(len(x) // hop, -1)[:ROW_PEAKS]
+    top = np.maximum(blocks.max(axis=1).astype(np.float64), -blocks.min(axis=1).astype(np.float64))
+    return np.rint(top / max(top.max(initial=0.0), 1e-9) * 255).astype(int).tolist()
 
 
 def decks(plays: list[dict]) -> list[int]:
@@ -165,7 +175,8 @@ def _rows(songs_dir: Path) -> list[dict]:
             "key": _short_key(key["key"]),
             "seconds": round(len(np.load(folder / "mix.npy", mmap_mode="r")) / SAMPLE_RATE, 1),
             "energy": _energy(noted.get("energy"), _kept(folder / "heard.json").get("energy")),
-            "warnings": list(found.get("warnings") or []),
+            "warnings": list(found.get("warnings") or []), "bars": record["bars"], "beat0": record["beat0"] / SAMPLE_RATE,
+            "wave": _row_wave(folder),
             "marks": song_list.marks_of(folder, record, SAMPLE_RATE),
             "sections": [{"label": s["label"], "number": s.get("number"), "start_bar": s["start_bar"], "end_bar": s["end_bar"],
                           "certainty": s.get("certainty"), "unmatched": s.get("unmatched", False),

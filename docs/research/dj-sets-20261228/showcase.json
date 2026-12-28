@@ -1,0 +1,28 @@
+{
+ "bars": 51,
+ "tempo": [[1, 92], [14, 92], [18, 100], [42, 100], [42, 126]],
+ "plays": [
+  {"id": "anthem", "song": "02", "from": 25, "at": 2, "bars": 8, "moves": {"voice": [[9.5, 0], [9.6, -60]]}, "duck": {"under": "scratch 2", "depth_db": 3, "release_ms": 200}},
+  {"id": "cutA", "song": "01", "from": 33, "at": 10, "bars": 4, "moves": {"voice": [[10, -60]], "music": [[10, -60]]}, "trim_db": 2},
+  {"id": "bed", "song": "01", "from": 1, "at": 14, "bars": 4, "moves": {"music": [[14, -60]]}, "trim_db": 2},
+  {"id": "theme", "song": "05", "from": 33, "at": 18, "bars": 8},
+  {"id": "answer", "song": "03", "from": 25, "at": 26, "bars": 8, "echo_beats": 0.5, "moves": {"beat": [[26, -60], [28, -60], [28, 0]], "voice": [[26, 6], [27.9, 6], [28, 0]], "voice.echo": [[26.7, -60], [26.75, -6], [27, -6], [27.05, -60]]}},
+  {"id": "three", "song": "04", "from": 25, "at": 34, "bars": 8, "moves": {"hp": [[38, 20], [41.5, 400, "slow"]], "voice": [[37.9, 0], [38, -60]]}, "roll": {"at": 39.5, "beats": 8, "slice": 0.5}, "spinback": {"at": 41.5, "beats": 2}},
+  {"id": "close", "song": "15", "from": 25, "at": 42, "bars": 8}
+ ],
+ "scratches": [
+  {"at": 1, "song": "02", "part": "voice", "cue_bar": 25.7499, "level": 0, "spec": {"lead_ms": 80, "beats": 4, "human": 0.3, "seed": 3, "moves": [{"at": 1, "beats": 0.5, "from_ms": 0, "to_ms": 420, "shape": "hand"}, {"at": 1.5, "beats": 0.5, "from_ms": 420, "to_ms": 0, "shape": "hand"}, {"at": 2, "beats": 0.25, "from_ms": 0, "to_ms": 150, "shape": "hand"}, {"at": 2.25, "beats": 0.25, "from_ms": 150, "to_ms": 0, "shape": "hand"}, {"at": 2.5, "beats": 0.25, "from_ms": 0, "to_ms": 130, "shape": "hand"}, {"at": 2.75, "beats": 0.25, "from_ms": 130, "to_ms": 0, "shape": "hand"}, {"at": 3, "beats": 0.5, "from_ms": 0, "to_ms": 410, "shape": "hand"}, {"at": 3.5, "beats": 0.4, "from_ms": 410, "to_ms": 0, "shape": "hand"}, {"at": 4, "beats": 0.9, "from_ms": 0, "to_ms": 587, "shape": "motor"}], "fader": [[1, 1.45], [1.55, 1.95], [2, 2.2], [2.27, 2.45], [2.5, 2.7], [2.77, 2.95], [3, 3.45], [3.55, 3.8], [4, 4.88]]}},
+  {"at": 7.375, "song": "02", "part": "voice", "cue_bar": 27.7501, "level": 0, "spec": {"lead_ms": 80, "beats": 2.5, "human": 0.3, "seed": 5, "moves": [{"at": 1, "beats": 0.5, "from_ms": 0, "to_ms": 280, "shape": "hand"}, {"at": 1.5, "beats": 0.25, "from_ms": 280, "to_ms": 90, "shape": "hand"}, {"at": 1.75, "beats": 0.25, "from_ms": 90, "to_ms": 0, "shape": "hand"}, {"at": 2, "beats": 0.25, "from_ms": 0, "to_ms": 120, "shape": "hand"}, {"at": 2.25, "beats": 0.25, "from_ms": 120, "to_ms": 0, "shape": "hand"}, {"at": 2.5, "beats": 0.75, "from_ms": 0, "to_ms": 480, "shape": "motor"}], "fader": [[1, 1.45], [1.55, 1.72], [2, 2.2], [2.27, 2.45], [2.5, 3.2]]}},
+  {"at": 9.625, "song": "01", "part": "voice", "cue_bar": 25.2501, "level": 0, "spec": {"lead_ms": 80, "beats": 4, "human": 0.3, "seed": 7, "moves": [{"at": 1, "beats": 0.5, "from_ms": 0, "to_ms": 280, "shape": "hand"}, {"at": 1.5, "beats": 0.5, "from_ms": 280, "to_ms": 0, "shape": "hand"}, {"at": 2, "beats": 0.25, "from_ms": 0, "to_ms": 150, "shape": "hand"}, {"at": 2.25, "beats": 0.25, "from_ms": 150, "to_ms": 0, "shape": "hand"}, {"at": 2.5, "beats": 0.5, "from_ms": 0, "to_ms": 310, "shape": "hand"}, {"at": 3, "beats": 0.5, "from_ms": 310, "to_ms": 0, "shape": "hand"}, {"at": 3.5, "beats": 0.75, "from_ms": 0, "to_ms": 480, "shape": "motor"}], "fader": [[1, 1.45], [1.55, 1.95], [2, 2.2], [2.27, 2.45], [2.5, 2.95], [3.05, 3.4], [3.5, 4.2]]}},
+  {"at": 27.25, "song": "03", "part": "voice", "cue_bar": 27.2503, "level": -5, "spec": {"lead_ms": 80, "beats": 3, "human": 0.3, "seed": 9, "moves": [{"at": 1, "beats": 0.5, "from_ms": 0, "to_ms": 290, "shape": "hand"}, {"at": 1.5, "beats": 0.5, "from_ms": 290, "to_ms": 0, "shape": "hand"}, {"at": 2, "beats": 0.25, "from_ms": 0, "to_ms": 130, "shape": "hand"}, {"at": 2.25, "beats": 0.25, "from_ms": 130, "to_ms": 0, "shape": "hand"}, {"at": 2.5, "beats": 0.25, "from_ms": 0, "to_ms": 130, "shape": "hand"}, {"at": 2.75, "beats": 0.25, "from_ms": 130, "to_ms": 0, "shape": "hand"}, {"at": 3, "beats": 0.75, "from_ms": 0, "to_ms": 420, "shape": "motor"}], "fader": [[1, 1.45], [1.55, 1.95], [2, 2.2], [2.27, 2.45], [2.5, 2.7], [2.77, 2.95], [3, 3.7]]}},
+  {"at": 33.5, "song": "04", "part": "voice", "cue_bar": 25.0004, "level": 0, "spec": {"lead_ms": 80, "beats": 2, "human": 0.3, "seed": 11, "moves": [{"at": 1, "beats": 0.25, "from_ms": 0, "to_ms": 140, "shape": "hand"}, {"at": 1.25, "beats": 0.25, "from_ms": 140, "to_ms": 0, "shape": "hand"}, {"at": 1.5, "beats": 0.25, "from_ms": 0, "to_ms": 170, "shape": "hand"}, {"at": 1.75, "beats": 0.25, "from_ms": 170, "to_ms": 0, "shape": "hand"}, {"at": 2, "beats": 0.25, "from_ms": 0, "to_ms": 130, "shape": "hand"}, {"at": 2.25, "beats": 0.25, "from_ms": 130, "to_ms": 0, "shape": "hand"}, {"at": 2.5, "beats": 0.4, "from_ms": 0, "to_ms": 240, "shape": "motor"}], "fader": [[1, 1.2], [1.27, 1.45], [1.5, 1.7], [2, 2.2], [2.27, 2.45], [2.5, 2.88]]}}
+ ],
+ "shots": [
+  {"song": "05", "part": "music", "from": 24.9992, "beats": 0.45, "at": [14, 14.25, 14.5, 14.75, 15, 16, 16.25, 16.5, 16.75, 17], "key": [0, 3, 2, 0, 7, 2, 0, 7, 3, 2], "level": 6, "echo": -18},
+  {"song": "15", "part": "voice", "from": 25, "beats": 5.6, "at": [50], "level": 0, "echo": -8, "echo_beats": 0.5, "echo_feedback": 0.6, "why": "back to the beat, and the beat does not come back"}
+ ],
+ "effects": [
+  {"at": 42, "kind": "combo", "beats": 8, "level": -6}
+ ],
+ "stops": [[26, 28], [41.5, 42], [50, 52]]
+}

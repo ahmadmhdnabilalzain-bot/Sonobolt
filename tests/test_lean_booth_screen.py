@@ -238,6 +238,7 @@ def test_the_screens_list_measures_nothing_and_agrees_with_the_library(tmp_path,
     for key in ("no", "title", "bpm", "key", "camelot", "key_weak", "seconds", "marks", "sections", "warnings"):
         assert row[key] == full[key], key
     assert row["artist"] == "Nobody" and row["energy"]
+    assert len(row["wave"]) == export.ROW_PEAKS and max(row["wave"]) == 255
     fresh = _old_folder(tmp_path, "02")                     # never measured: not known, and still not measured
     assert [r["energy"] for r in export._rows(tmp_path)][1] is None and not (fresh / "heard.json").exists()
 

@@ -16,6 +16,19 @@ source = "DJAI-556, DJAI-557, DJAI-540, DJAI-537, DJAI-539, DJAI-634 and DJAI-63
 own = "The two questions to ask at the end, and what differs for a customer beyond the songs being his."
 
 [[entry]]
+id = "expected.shape-of-an-hour"
+stages = ["set"]
+symptoms = ["set_sameness", "effect_unmotivated", "set_flat"]
+when = "You plan which kind of change goes where in a mix of about an hour, 20 to 30 songs."
+unless = "The songs do not carry a kind: then it is left out. The numbers are the owner's estimate, not a quota. A short showcase may be denser."
+do = "Let the normal blend be the ground: about 10 of about 20 changes, beat matched, the bass handed over, with an echo out. About 5 with a scratch while both songs are beat matched. About 3 where a looped phrase of the voice runs over the next song's intro. About 2 word plays. Learn them in that order, each on real songs one change at a time, and go on only when the one before it holds."
+because = "The owner: '10 normal transitions with base and echoes', '5 scratches transitions with beat matching of the 2 songs', '3 looping vocals with the next song intro', '2 word play. Numbers are not exact i am just estimating'."
+listen_for = "Between two tricks, is there a stretch where the songs simply play and people simply dance?"
+basis = "owner"
+source = "DJAI-646 and DJAI-643"
+own = "Each on real songs one change at a time, the exception for a showcase and the question. The 16-songs mix stays the bar for hands and landings, not for this mixture."
+
+[[entry]]
 id = "expected.scratch-belongs"
 stages = ["set", "scratch"]
 symptoms = ["effect_unmotivated", "sounds_artificial"]
@@ -139,6 +152,19 @@ basis = "measured"
 source = "docs/research/DJ-BAR-16-SONGS.md"
 own = "The reason, the exceptions and the questions. The lengths were read from the level in quarter seconds; which sound stays was heard by a listening model; no person listened."
 limit = "Something keeps sounding (DJAI-405)."
+
+[[entry]]
+id = "expected.word-link-needs-carrying"
+stages = ["set", "scratch"]
+symptoms = ["abrupt_change", "energy_drop", "effect_unmotivated"]
+when = "Two songs share a word or a line in the same language, and you want to change on it."
+unless = "A sudden cut is what you want there, and the song that comes is strong enough to stand on its first beat."
+do = "Build the change first and put the word on top. Keep a beat running through it or land the new one on the 1 at full weight, let the level run on without a step, and let the energy hold or rise. Then take the words away in your mind: if a hard jump is left, it is a hard jump with the words too."
+because = "The word is noticed by those who listen to the text; the beat, the level and the energy are felt by everybody."
+listen_for = "Does the change work for someone who does not know the language?"
+basis = "judgement"
+source = "docs/research/DJ-BAR-16-SONGS.md, DJAI-643, DJAI-644 and DJAI-645"
+own = "All of it. In our first short sample a change that hung on a word was heard as a hard jump in every version, by a listening model, and the owner refused it. No file records those trials; the named document only shows that the reference mix has a word link."
 
 [[entry]]
 id = "expected.a-level-not-a-template"

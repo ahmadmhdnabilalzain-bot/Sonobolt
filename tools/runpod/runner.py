@@ -52,7 +52,7 @@ SAFETY_S = 5 * 60                     # off the money-derived life: billing gran
 BOOT_LIMIT_S = 15 * 60
 JOB_LIMIT_S = 340 * 60                # the paid step's timeout in the workflow
 FETCH_S = 10 * 60                     # time kept at the end of a pod's life to copy its outputs back
-DISK_USD_PER_GB_MONTH = 0.10          # RunPod container disk while running (stemlab: 120 GB ~ US$0.02/h)
+DISK_USD_PER_GB_MONTH = 0.10          # RunPod container disk while running (120 GB ~ US$0.02/h)
 TEXT_EXT = {".json", ".jsonl", ".txt", ".log", ".csv", ".tsv", ".md", ".yaml", ".yml"}
 TEXT_MAX_BYTES, ARTIFACT_MAX_BYTES = 5 << 20, 50 << 20
 ASSET_MAX_BYTES = 2 << 30             # GitHub's per-asset limit
@@ -272,7 +272,7 @@ def git_has(path: str) -> bool:
 
 # ------------------------------------------------------------------ money
 def disk_usd_per_hr(disk_gb: float) -> float:
-    """Rounded up to the cent: 40 GB -> 0.01, 120 GB -> 0.02 (stemlab's figures)."""
+    """Rounded up to the cent: 40 GB -> 0.01, 120 GB -> 0.02 (RunPod's figures)."""
     return math.ceil(disk_gb * DISK_USD_PER_GB_MONTH / 720 * 100) / 100
 
 
@@ -360,8 +360,7 @@ class Api:
 
 # The pod's start command: gpu_test's (self-deletion at POD_EXPIRES_AT, key-only SSH) up to the point where it waits
 # for its work; then the job's entry, killed FETCH_S before the pod's end, its exit code, a wait for the runner to fetch, self-deletion.
-_HEAD = D.BOOT.split("until [ -f /root/in/go ]")[0]
-BOOT = _HEAD + r'''mkdir -p /root/in/out /root/in/work /root/in/inputs
+BOOT = D.BOOT + r'''mkdir -p /root/in/out /root/in/work /root/in/inputs
 until [ -f /root/in/go ]; do sleep 2; done
 cd /root/in/work && tar xzf /root/in/code.tgz
 ENTRY_S=$(( POD_EXPIRES_AT - FETCH_S - $(date +%s) )); [ "$ENTRY_S" -gt 60 ] || ENTRY_S=60

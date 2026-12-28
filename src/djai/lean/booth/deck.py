@@ -45,24 +45,31 @@ def _level(mix: np.ndarray, whole: np.ndarray) -> float:
     return float(np.clip(np.dot(mix.mean(axis=1, dtype=np.float64), total) / power, 0.25, 4.0)) if power > 0 else 1.0
 
 
-def make(recording: str | Path, stems_dir: str | Path, out: str | Path, no: str, *, beats=None,
-         sections: bool = True) -> Path:
-    """``out / no``. ``beats``: ``(beats_s, downbeats_s)`` to skip the tracker; ``sections``: hear the words for them."""
-    from ..one_tempo import remake
-
-    recording, folder, parts = Path(recording), Path(out) / no, Path(stems_dir)
+def read_files(recording: str | Path, stems_dir: str | Path, trace: list, warnings: list) -> tuple:
+    """``(mix, measuring stems, the files to play)`` at the recording's level. ``stems_dir``: the splitter's folder, with
+    ``instrumental`` and ``beat_bass`` files and the measuring stems beside them or under ``measuring/``."""
+    parts = Path(stems_dir)
     files = groove_build.find_stems(parts / "measuring" if (parts / "measuring").is_dir() else parts)
     if files is None:
         raise ValueError("drums, bass, vocals and other (or melody) stems are needed, to read")
     played = {name: next((p for p in sorted(parts.glob(f"{name}.*")) if p.suffix.lower() in PLAYED_AS), None) for name in FILES}
     if missing := [name for name, path in played.items() if path is None]:
         raise ValueError(f"the files to play are needed beside the recording: {', '.join(missing)}")
-    trace, warnings = [], []
-    mix, stems = groove_build.load_audio(recording, files)
-    _, three = groove_build.load_audio(recording, played)
+    mix, stems = groove_build.load_audio(Path(recording), files)
+    _, three = groove_build.load_audio(Path(recording), played)
     stems = groove_build.level_stems(mix, stems, trace, warnings)
     gain = _level(mix, three["instrumental"] + stems["vocals"])          # the splitter writes its files a little lower
-    three = {name: x * np.float32(gain) for name, x in three.items()}
+    return mix, stems, {name: x * np.float32(gain) for name, x in three.items()}
+
+
+def make(recording: str | Path, stems_dir: str | Path, out: str | Path, no: str, *, beats=None,
+         sections: bool = True) -> Path:
+    """``out / no``. ``beats``: ``(beats_s, downbeats_s)`` to skip the tracker; ``sections``: hear the words for them."""
+    from ..one_tempo import remake
+
+    recording, folder = Path(recording), Path(out) / no
+    trace, warnings = [], []
+    mix, stems, three = read_files(recording, stems_dir, trace, warnings)
     times, downs = groove_build._track(recording, beats, trace, warnings)          # the builder's own tracking step
     song = remake(mix, stems, times, downs, SAMPLE_RATE, extra=three)
     folder.mkdir(parents=True, exist_ok=True)

@@ -541,7 +541,7 @@ def test_cli_set_passes_shape_options_and_revise(tmp_path, monkeypatch):
     from djai.lean import cli, setplan
     import djai.lean.revise_loop as rl
     seen = {}
-    monkeypatch.setattr(cli, "analyze", lambda s, w, mvsep_dir=None: {"grid": {"bars": [0, 2]}})
+    monkeypatch.setattr(cli, "analyze", lambda s, w: {"grid": {"bars": [0, 2]}})
     monkeypatch.setattr(setplan, "song_profile", lambda sid, root: {"id": sid})
 
     def plan_order(profiles, **kw):

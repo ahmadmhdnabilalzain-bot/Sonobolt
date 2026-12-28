@@ -136,16 +136,36 @@ song is where it would have been without the roll. ``gate``: for ``beats`` (up t
 ``open`` (0.1 to 0.9) of every ``every`` beats (0.125 to 2) and is shut for the rest. Both lie inside the play; a reversed
 play takes no roll.
 
-``meant``: what a rehearsal would call wrong and he wants all the same: ``what`` is voices, key, kicks, basses or juggle,
+``meant``: what a rehearsal would call wrong and he wants all the same: ``what`` is voices, key, kicks, basses, juggle or
+late_entry,
 ``why`` says why, ``from`` and ``to`` the mix bars (the whole mix when left out). It is then named as meant, not as wrong.
 ``juggle``: two copies of a break (or a play cut against itself) sit off their place in the bar on purpose; ``from`` and
 ``to`` are needed, only the check of the drums' place in the bar is left out, and only there; declare kicks or basses too
 if those are meant.
+``late_entry``: a song that lands after the 1 on purpose (after a spin-back, say: "at": 5.5); ``from`` and ``to`` hold the mix
+bar it lands in. Its drums are then read against its own landing, so any other slip still counts.
 
 ``crossfader``: one line between two plays, ``a`` and ``b`` their ids, as a hand on the mixer. ``points``: [[mix bar, side],
 ...], side 0 = only ``a``, 1 = only ``b``. ``curve`` "cut" (when left out): a point holds until the next, anything between is
 both in full; "blend": the side moves in a straight line, at equal power. The two plays take no ``level`` moves of their own,
 and a play is on one line only.
+
+``effects`` are the booth's own transition sounds, ``kind`` one of: uplifter (noise sweeping up), whoosh (noise passing by),
+reverse_swell (a cymbal or chord played backwards), tonal_riser (a note climbing), combo (a noise sweep and a climbing note
+together, the fullest riser; it is no impact), sucker (near silence, then a fast suck upwards), roll (hits coming ever
+faster), downlifter (a sweep falling). ``at`` is where it LANDS, the sound leading up to it over ``beats``; a downlifter
+alone starts there and falls after it. There is no impact sound on its own: "macro.merge" in ``fx`` ends its own build on a
+decaying noise hit (low-passed at 5 kHz), which with a short build, level -40 and drop 0 is close to one.
+
+An echo out: raise the send on the last beat and let the play end; the echo rings on after it. For a play ending at mix bar
+17: "echo_beats": 0.75, "echo_feedback": 0.6, "moves": {"echo": [[16.75, -60], [16.75, -4], [17, -4]]}.
+
+The made bank sounds: ahh (a voice-like vowel falling from about C#3, 0.6 s), stab (an A minor chord, 0.3 s), horn (D#4 with
+A#4, 0.8 s), siren (a tone swinging between 300 and 900 Hz twice a second, 1.5 s), noise (0.5 s).
+
+A shot at its "own speed" runs at the one tempo its song's folder was put on, not with the singer's original timing. A
+stretch with the players' own drifting timing (a mawwal, a free intro) has to be made from the recording before the session
+(booth.owntime); say so in "needs".
 
 ``shots``: a piece cut out of a song (``from`` a song bar, ``beats`` long, 0.125 to 16) and hit on each mix bar in ``at``,
 over whatever plays: a kick, a stab, a word, a whole phrase. It runs at the song's own speed and pitch, needs no play of that
@@ -195,7 +215,7 @@ MAX_COLOURS, COLOUR_BEATS, EVERY_BEATS = 8, 64.0, (0.25, 32.0)
 CHOPS = {"roll": {"at", "beats", "slice"}, "gate": {"at", "beats", "every", "open"}}
 CHOP_LIMITS = {"slice": (0.125, 2.0), "every": (0.125, 2.0), "open": (0.1, 0.9)}
 CHOP_BEATS = {"roll": 16.0, "gate": 64.0}
-MEANT = ("voices", "key", "kicks", "basses", "juggle")
+MEANT = ("voices", "key", "kicks", "basses", "juggle", "late_entry")
 SAMPLE_PARTS = SAMPLES                # what a scratch or a shot takes: a control, the instrumental or the whole song
 TOP = {"bars", "tempo", "plays", "scratches", "effects", "shots", "master", "meant", "stops", "crossfader"}
 MAX_NUDGE_MS = 100.0
@@ -363,8 +383,8 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
         bad += [f"scratch {k + 1}: {m}" for m in fx_registry.check(s.get("fx", []), 1, bars + 1)]
     for m in score.get("meant", []):
         if (not isinstance(m, dict) or set(m) - {"what", "from", "to", "why"} or m.get("what") not in MEANT
-                or not str(m.get("why", "")).strip() or (m["what"] == "juggle" and not {"from", "to"} <= set(m))):
-            bad.append(f"meant: {{\"what\": {' or '.join(MEANT)}, \"why\"}}, and may take from and to (juggle needs both)")
+                or not str(m.get("why", "")).strip() or (m["what"] in ("juggle", "late_entry") and not {"from", "to"} <= set(m))):
+            bad.append(f"meant: {{\"what\": {' or '.join(MEANT)}, \"why\"}}, and may take from and to (juggle needs both, and so does late_entry)")
     for stop in score.get("stops", []):
         try:
             a, b = (float(v) for v in stop)
