@@ -19,7 +19,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .. import audio_io, bar_check, bar_mend, groove_deck, pulse, song_repair
+from .. import audio_io, bar_check, bar_mend, groove_deck, intro_source, pulse, song_repair
 from ..groove_types import BEATS
 from ..setplan import KEY_SURE_MARGIN
 from ..structure import sung
@@ -195,6 +195,19 @@ def _count(path: str, bpm: float) -> Line:
     if here < pulse.CLEAR:
         return Line("tempo", "count", UNSURE, says + ": no tempo of these is clear", how, round(here, 2), pulse.CLEAR)
     return Line("tempo", "count", OK, says, how, round(here, 2), pulse.CLEAR)
+
+
+def _made_from(report: dict) -> list[Line]:
+    """Which bar of the untouched song plays in each bar of the intro (``intro_source``)."""
+    try:
+        rows = intro_source.intro_bars({"intro_bars": report["intro_from"]}) if report.get("intro_from") else []
+    except (KeyError, TypeError, ValueError):
+        rows = []
+    how = f"{BY_BUILD}: found by laying each intro bar over the song; both count from 1"
+    if not rows:
+        return [Line("intro", "intro_from", MISSING, "which song bars the intro is made from is not known", how)]
+    told = ", ".join(f"{bar} from {f'song bar {source}' if source else 'a made beat only'}" for bar, source, _ in rows)
+    return [Line("intro", "intro_from", OK, f"intro bar {told}; the song itself goes on with its bar {int(report['entry_bar']) + 1}", how)]
 
 
 def _against_source(report: dict, path: str) -> tuple[list[Line], tuple]:
@@ -423,7 +436,7 @@ def of_build(report: dict, *, song: str | None = None, track: Track | None = Non
                  report["intro_bars"], INTRO_BARS)
     source, walk = _against_source(report, str(path))
     leaves = float(report["beat1_s"]) + int(deck.exit_bar) * 60.0 * BEATS / bpm if deck is not None and deck.exit_bar is not None else None
-    lines = [*_elsewhere(report, str(path)), *source, _count(str(path), bpm), *bars, _one_of_the_song(report), intro, *(_in_file_bars(_one_run(_checked(c), (report.get("groove") or {}).get("segments")), int(report["entry_bar"])) for c in report.get("checks", [])), *_words(report, count), *_points(report, deck), _key(deck)]
+    lines = [*_elsewhere(report, str(path)), *source, _count(str(path), bpm), *bars, _one_of_the_song(report), intro, *_made_from(report), *(_in_file_bars(_one_run(_checked(c), (report.get("groove") or {}).get("segments")), int(report["entry_bar"])) for c in report.get("checks", [])), *_words(report, count), *_points(report, deck), _key(deck)]
     if deck is not None and (heard := _voice_starts(deck)) is not None:
         lines.append(heard)
     known = {x.name: x for x in _sung(report, walk, leaves)}              # the song's own words know more of the way out than the build

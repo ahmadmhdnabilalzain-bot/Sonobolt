@@ -32,7 +32,7 @@ def with_origin(report: dict, work: Path, source: Path | None = None, stems: Pat
     drums = next((p for p in (stems / f"drums{x}" for x in (".wav", ".flac", ".mp3")) if p.is_file()), None)
     origin = {"source": str(source), "drums": str(drums) if drums else None, "first_beat_s": float(beats[0][0]) if beats and len(beats[0]) else 0.0,
               "structure": str(structure) if structure else None}
-    return {**report, "can": [*(meta.get("can") or []), *(meta.get("repairs") or [])], "beats": beats, "origin": origin if source.is_file() else None}
+    return {**report, "can": [*(meta.get("can") or []), *(meta.get("repairs") or [])], "beats": beats, "intro_from": meta.get("intro_bars"), "origin": origin if source.is_file() else None}
 
 
 class Builder:

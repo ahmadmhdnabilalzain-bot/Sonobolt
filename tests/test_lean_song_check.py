@@ -247,6 +247,12 @@ def test_the_command_writes_numbers_and_no_title(tmp_path, capsys):
     assert "title" not in "".join(texts) + capsys.readouterr().out and (tmp_path / "sheets-numbers.json").is_file()
 
 
+def test_the_sheet_says_which_song_bar_plays_in_each_intro_bar():
+    [told] = sheets._made_from({"entry_bar": 16, "intro_from": [[4, ["drums"]], [None, ["beat"]]]})
+    assert told.state == sheets.OK and "1 from song bar 5, 2 from a made beat only" in told.says and "goes on with its bar 17" in told.says
+    assert sheets._made_from({"entry_bar": 16})[0].state == sheets.MISSING
+
+
 def test_no_note_is_cut_at_a_repeat_that_does_not_exist():
     warned = sheets.Line("loop joins", "intro_crop", sheets.UNSURE, "Warning: a note is cut.", "x", 0.9, 0.8, (5,))
     assert sheets._one_run(warned, [[0, 8, "lead"]]).state == sheets.OK
