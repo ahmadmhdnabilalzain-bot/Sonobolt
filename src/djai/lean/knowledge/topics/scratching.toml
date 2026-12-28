@@ -348,13 +348,13 @@ stages = ["scratch"]
 symptoms = ["key_clash", "stray_sound", "sounds_artificial"]
 when = "Choosing what is scratched at a join."
 unless = "No clean hit or word is found: then no scratch."
-do = "Take a clean hit or word of the song that is coming: a kick, a snare, a sung word or vowel, whichever isolates best. A pitched hit must fit that song's key. No stock vocal samples."
+do = "Take a clean hit or word of the song that is coming: a kick, a snare, a sung word or vowel, whichever isolates best; a clean word of the song still playing may be scratched too. A pitched hit must fit that song's key. No stock vocal samples."
 because = "It tells people what is coming. Which of these to take is left to us, as long as it sounds good."
 listen_for = "Can you guess the next song from it? Is there any noise, click or wrong note in it?"
 basis = "owner"
 source = "DJAI-294, DJAI-282, DJAI-287 and DJAI-257"
 cases = ["Rejected: a kick that sounded off key or badly separated.", "Rejected: a synthetic vowel full of white noise."]
-own = "No clean sound, then no scratch. An earlier version made a clean kick of its own instead. In the professional mix the owner gave us, a word of the song still playing is scratched as well (see expected.reference-how-it-moves): with a clean word that is open to you too."
+own = "That the running song's word may be used (as the professional mix does), and no clean sound, then no scratch. An earlier version made a clean kick of its own instead."
 
 [[entry]]
 id = "scratching.rides-on-the-blend"

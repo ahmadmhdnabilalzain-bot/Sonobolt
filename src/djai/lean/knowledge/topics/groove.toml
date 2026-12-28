@@ -267,7 +267,7 @@ because = "In 24 listeners the drop gave a stronger skin response than the break
 listen_for = "The return must be bigger than what preceded the build, or the build promises what never comes."
 basis = "measured"
 source = "https://eprints.whiterose.ac.uk/145911/1/Solberg%26Dibben2019.pdf"
-limit = "Something keeps sounding (DJAI-405). One bar at most."
+limit = "Something keeps sounding (DJAI-405). One bar at most in a join; the longer beat-away is expected.reference-beat-away."
 own = "Using it in a mix, the exception for quiet songs and the listening test. The limit of one bar is our own."
 
 [[entry]]
@@ -394,7 +394,7 @@ id = "groove.no-hole-in-the-bottom"
 stages = ["mix"]
 symptoms = ["energy_drop", "too_empty", "bass_clash"]
 when = "The bass is taken out, exchanged or thinned at a join."
-unless = "A bass cut of one bar at the end of a phrase, made on purpose, just before a strong first beat."
+unless = "A bass cut of one bar at the end of a phrase, made on purpose, just before a strong first beat, or the beat taken away for longer on purpose under a voice (expected.reference-beat-away)."
 do = "Keep one bass at all times: as one goes down the other comes up. Do not leave several bars without low end, and do not thin the bass of the music to make room for an effect."
 because = "A join in which nobody holds the bottom sounds like a loss of power. At a concert people moved about 12 percent more while very low bass speakers were on."
 listen_for = "Low band over the overlap: a slope from one song to the other, not a valley."

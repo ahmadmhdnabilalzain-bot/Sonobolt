@@ -34,7 +34,7 @@ stages = ["set", "scratch"]
 symptoms = ["effect_too_loud", "too_long", "sounds_artificial"]
 when = "Before you write a scratch: these were all refused, seven rounds in one day."
 unless = ""
-do = "Hold yours against each case below. Not louder than the music and not lost under it; no hiss, clicks or pops; no practice strokes at one speed; nothing that disturbs because it goes on without changing; no thin or off-key kick; one clean sound of a song in the mix."
+do = "Hold yours against each case below. Not louder than the music and not lost under it; no hiss, clicks or pops; no practice strokes at one speed; nothing that disturbs because it goes on without changing; no thin or off-key kick; one clean sound, of the coming song unless a clean word of the running one serves."
 because = "No scratch has been accepted yet. The rounds followed our own rules instead of real scratching, and measured well while they sounded wrong."
 listen_for = "Which of the cases would he say of this one?"
 basis = "owner"
@@ -43,7 +43,7 @@ cases = [
     "Round 1, refused: louder than the beat, 'so much white noise', popping, 'as if someone is training to do scratch... my first day on the DJ deck', 'like someone just picked a sound effect of a scratch and threw it over a track'.",
     "Round 2, refused: less noise, but 'way too loud in compared to the beat' and 'not adding anything useful to the track'.",
     "Round 4, refused: 'I didn't hear any scratch', 19 to 24 LU under the music. Round 5, 2 out of 10: heard only if you listen for it, too dry, not smooth.",
-    "Round 6, better but refused as too long and disturbing. It was how it sounded: he has set no limit on length since 28 December 2026. Also the kick off key or badly separated. Its best level, equal to the music, 'felt smooth'.",
+    "Round 6, better but refused as too long and disturbing. Since 28 December he sets no limit on length; that what disturbed was how it sounded is our reading. Also the kick off key or badly separated. Its best level, equal to the music, 'felt smooth'.",
     "Round 7, refused: 'what is this trash'. A made low kick, three and a half octaves under the sounds real scratching uses.",
     "What he wants: 'eventually I need to hear something that sounds nice', like the changes in the two recordings he shared."]
 own = "Reading the rounds as one list to check against, and that a long scratch disturbs when it does not change."
@@ -71,8 +71,8 @@ do = "Know the figures: about 3 songs a minute, about 20 seconds a song on avera
 because = "At one tempo each change can be short and still land on the beat, so the songs can follow each other quickly."
 listen_for = "Is each song known before it goes? Does the pace come from the songs, or from a stopwatch?"
 basis = "measured"
-source = "docs/research/scratching/reference/ANALYSIS.md and docs/hear/ALM-TEST.md"
-own = "The reason, the comparison with ten minutes, and the questions. The changes were found by a program (17 places, about 13 of them sure song changes), so the seconds between them are approximate. Not played by ear by anyone here."
+source = "docs/research/scratching/reference/ANALYSIS.md, docs/hear/ALM-TEST.md and docs/research/DJ-BAR-16-SONGS.md"
+own = "The reason, the comparison with ten minutes, and the questions. The changes were found by a program (17 places, about 13 of them sure song changes), so the seconds between them are approximate. That the other tempo readings were errors rests on a listening model and a second measurement. Not played by ear by anyone here."
 
 [[entry]]
 id = "expected.reference-scratch-place"
@@ -80,7 +80,7 @@ stages = ["set", "scratch"]
 symptoms = ["switch_timing", "too_long"]
 when = "You place a scratch before the next song's beat 1 and want to know what a professional mix does there."
 unless = "These are facts about one mix, not limits. A scratch may be as long as it sounds good, for customers and for judges."
-do = "Know the figures of its four clear scratches. Length: 1.3, 1.9, 3.6 and 3.7 seconds, 2 to 6 beats, read from spectrograms; a program reading the same recording gets 1.5 and 1.4 s where these say 3.6 and 3.7, and finds no scratch at the other two; by ear a passage of about 8 seconds was heard near the start (from 0:09), where a program finds only a touch. So the lengths are unsure, and they reach from a touch to several seconds. Start: 2 to 6.6 beats before the new song's 1. End: on the 1 or up to 0.7 of a beat before it. The old song keeps playing under three of the four with its low end nearly whole; under one it is cut. The new song then lands on the 1 with a hard cut; once a spin-back comes first and it lands late."
+do = "Know the figures of its four clear scratches. Length: 1.3, 1.9, 3.6 and 3.7 seconds, 2 to 6 beats, read from spectrograms; a program reading the same recording gets 1.5 and 1.4 s where these say 3.6 and 3.7, and finds no scratch at the other two; a listening model heard a passage of about 8 seconds near the start (from 0:09), where a program finds only a touch. So the lengths are unsure, and they reach from a touch to several seconds. Start: 2 to 6.6 beats before the new song's 1. End: on the 1 or up to 0.7 of a beat before it. The old song keeps playing under three of the four with its low end nearly whole; under one it is cut. The new song then lands on the 1 with a hard cut; once a spin-back comes first and it lands late."
 because = "The scratch fills the end of the old song's last phrase and stops just before the new song speaks, so the change is heard as one movement."
 listen_for = "Does the old song still carry the scratch? Is there a hair of space before the 1? Does the new song arrive at full weight?"
 basis = "measured"
@@ -92,7 +92,7 @@ id = "expected.reference-scratch-sound"
 stages = ["set", "scratch"]
 symptoms = ["effect_too_loud", "sounds_artificial"]
 when = "You choose what to scratch, how loud, and how fast the hand moves."
-unless = "The sound must still come from the coming song and fit its key, whatever the reference took."
+unless = "The sound must be clean and fit the key of the song it sounds over; take it from the coming song unless a clean word of the running one serves."
 do = "Know the figures. Sound: a hit or a voice in the middle range; where a tone could be read its lowest is about 190 to 440 Hz (one of the four clear scratches is hardly pitched); neither of the two recordings given to us scratches a kick. Level: the whole mix stays within 2.7 LU under to 0.9 LU over what it was just before. In the second recording, a solo over a beat, the scratch lies about 2 LU under the beat. Movement: in two of the four clear scratches, and in the intro's scratch alone, the hand sweeps about 0.8 to 1.8 octaves, 2 to 4 times a beat; the other two hardly change pitch. In the solo most strokes last about a tenth of a second, and many turns are cut by the fader."
 because = "A sound in the middle range is heard on every speaker without being pushed, so it can sit in the music."
 listen_for = "Can you hear it on a phone at that level? Does the mix as a whole stay level through it?"
@@ -118,11 +118,11 @@ id = "expected.reference-how-it-moves"
 stages = ["set", "scratch"]
 symptoms = ["abrupt_change", "effect_unmotivated"]
 when = "You want to know how that mix gets from song to song, beyond single tricks."
-unless = "Heard by a listening model and in part measured; it took one cut between two songs for one song and called one scratch a stutter. Use it as a picture, not as proof."
-do = "Know its main way of working, as heard: a new voice comes in over a beat that keeps running, so the change is in who speaks and not in whether people can dance. Around it: single words scratched in time, a last word that echoes away a beat apart while the next voice comes, a word of the text that names what the hands do next, small scratches between two lines of a rap, and now and then a sudden cut where drums and bass change together. The scratch often plays a word of the song that is still running, not only of the one that comes."
+unless = "Heard by a listening model and in part measured; on test pieces that model took a cut between two songs for one song and called a scratch a stutter. Use it as a picture, not as proof."
+do = "Know its main way of working, as heard: a new voice comes in over a beat that keeps running, so the change is in who speaks and not in whether people can dance. Around it: single words scratched in time, a last word that echoes away a beat apart while the next voice comes, once a line of the words that leads into what the hands do next, small scratches between two lines of a rap, and now and then a sudden cut where drums and bass change together. The scratch at times plays a word of the song that is still running, not only of the one that comes."
 because = "The beat holds the floor while the words change hands, so 16 songs feel like one piece."
 listen_for = "Does the beat run through your change? Does the new voice arrive where the ear has just been left empty?"
-basis = "measured"
+basis = "judgement"
 source = "docs/research/DJ-BAR-16-SONGS.md"
 own = "The reason, the questions and the summary. Heard by a listening model and checked against measurements where there were any; no person listened."
 
@@ -132,12 +132,13 @@ stages = ["set", "scratch"]
 symptoms = ["dull", "set_flat", "energy_drop"]
 when = "The beat has run for a while and the next moment should hit harder than anything before it."
 unless = "The song's own break already does it, or the voice that stays is not strong enough to stand alone. Not at every change: that mix does it three times in five minutes."
-do = "Take kick and bass away while a voice goes on, then bring them back all at once on a 1. That mix holds it for about 2 seconds, about 5 seconds and about 6 seconds, at one tempo about 3 beats, 2 bars and 2 and a half bars. Before the last of the three returns there is a moment of near silence, and then the low end is there at once: a hard start after a gap, not a blend. Do not fade the beat back in."
+do = "Take kick and bass away while a voice or a scratch goes on, then bring them back all at once on a 1. That mix holds it for about 2 seconds, about 5 seconds and about 6 seconds, at one tempo about 3 beats, 2 bars and 2 and a half bars. Before the last of the three returns almost everything drops, then the low end is there at once: a hard start, not a blend. Do not fade the beat back in."
 because = "The body misses the low end as soon as it is gone, so its return is felt as a new peak without playing louder."
 listen_for = "Does the voice alone hold you until the beat is back? Do all low sounds return on the same 1?"
 basis = "measured"
 source = "docs/research/DJ-BAR-16-SONGS.md"
 own = "The reason, the exceptions and the questions. The lengths were read from the level in quarter seconds; which sound stays was heard by a listening model; no person listened."
+limit = "Something keeps sounding (DJAI-405)."
 
 [[entry]]
 id = "expected.a-level-not-a-template"
