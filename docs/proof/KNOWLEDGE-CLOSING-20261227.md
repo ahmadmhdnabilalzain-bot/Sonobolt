@@ -186,3 +186,7 @@ PASS: `expected.competition-level`, `scratch-belongs`, `reference-other-joins`, 
 ## a8e838d7: the changed words pass
 
 All requested changes are in (diff a34acb0d..a8e838d7 read; `tests/test_lean_knowledge.py` 47 passed). Still open, outside the writer's files: DJAI-639 (no length limit on a scratch) has no ledger row, so `scratching.into-the-transition`, `scratching.short-build-into-the-one` and `expected.reference-scratch-place` rest on an instruction that cannot be checked in the repository.
+
+## ba618acb
+
+DJAI-639 and DJAI-636 are now in the ledger on main and on the writer's branch; their quotes match the entries, so the open point above is closed. New entry `expected.word-link-needs-carrying`: PASS as judgement, all of it our own (47 knowledge tests pass). Small point, listed: its source, `docs/research/DJ-BAR-16-SONGS.md`, names a word link in that mix but holds nothing on the hard jump heard in our sample, which is recorded in no file read here; cite DJAI-643 or a record of the sample once one exists.
