@@ -922,6 +922,58 @@
    ],
    "takes_songs": true,
    "inputs_required": true
+  },
+  "splitter-bench": {
+   "_note": "Splitter service test (the owner approved up to US$2; the coordinator starts it). The service's own code (src/djai/lean/splitter_service, Mega53 only) on a 24 GB card: songs 36, 46, 48 of djai-private-intro-test-inputs and 21 of djai-private-playlist24-inputs-20261015. First step: the trimmed four heads equal the full 53-head run on 10 s (under -80 dB). Per song: seconds whole, seconds for two 25 s windows, peak card memory, peak level, gain, sum error, cost (splitter_bench.json, numbers and order numbers only). Parts (24-bit WAV, one zip per song) to the private draft release djai-private-splitter-bench-mega53-<UTC date>. Rehearsal: first song, 8 s, CPU. Estimate US$0.15-0.60, not measured.",
+   "entry": "tools/stemtrain/jobs/splitter-bench.sh",
+   "ship": [
+    "constraints-lean.txt",
+    "src/djai/__init__.py",
+    "src/djai/lean",
+    "tools/stemtrain"
+   ],
+   "image": "runpod/pytorch:1.6.0-cu1281-torch2130-ubuntu2204",
+   "gpus": [
+    "NVIDIA RTX A5000",
+    "NVIDIA GeForce RTX 3090",
+    "NVIDIA GeForce RTX 4090",
+    "NVIDIA L4"
+   ],
+   "min_vram_gb": 24,
+   "max_price_per_hr": 0.8,
+   "disk_gb": 50,
+   "max_hours": 1.0,
+   "inputs": {
+    "release": "djai-private-intro-test-inputs",
+    "patterns": [
+     "intro-inputs.json",
+     "36-*",
+     "46-*",
+     "48-*"
+    ]
+   },
+   "extra_inputs": [
+    {
+     "release": "djai-private-playlist24-inputs-20261015",
+     "patterns": [
+      "playlist24-inputs.json",
+      "21-*"
+     ]
+    }
+   ],
+   "inputs_required": true,
+   "versions": [
+    "mega53"
+   ],
+   "listen_release_prefix": "djai-private-splitter-bench",
+   "listen_globs": [
+    "*.zip"
+   ],
+   "weights_release": null,
+   "run_order": 0,
+   "est_usd_low": 0.15,
+   "est_usd_high": 0.6,
+   "dispatch_max_usd": 2.0
   }
  }
 }
