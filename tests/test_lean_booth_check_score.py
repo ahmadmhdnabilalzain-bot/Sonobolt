@@ -9,7 +9,8 @@ from test_lean_booth import _song  # noqa: E402
 
 from djai.lean.booth import check_score, engine  # noqa: E402
 
-A = {"id": "a", "song": "01", "from": 1, "at": 1, "bars": 8, "moves": {"bass": [[7, 0], [7, -60]], "voice": [[5, 0], [5, -60]]}}
+A = {"id": "a", "song": "01", "from": 1, "at": 1, "bars": 8,
+     "moves": {"bass": [[7, 0], [7, -60]], "voice": [[4, 0], [5, -60]]}}              # the voice fades; a jump would cut it
 B = {"id": "b", "song": "02", "from": 1, "at": 5, "bars": 8,
      "moves": {"bass": [[5, -60], [7, -60], [7, 0]], "voice": [[5, -60], [9, -60], [9, 0]]}}
 
@@ -51,3 +52,86 @@ def test_a_play_that_never_sounds_with_another_shares_its_channel(songs, cache):
     third = {"id": "c", "song": "01", "from": 1, "at": 14, "bars": 4}
     plan, _ = check_score.plan_of({**score, "plays": [*score["plays"], third]}, songs, rendered)
     assert plan["decks"][2]["channel"] == "1"
+
+
+def _spoiled(songs, cache, spoil):
+    made = {"bars": 12, "tempo": [[1, 122]], "plays": [A, B]}
+    rendered = engine.render(made, songs, cache=cache)
+    spoil(rendered.audio, rendered.frames)
+    return {c.name: c for c in check_score.check_score(made, songs, rendered, cache=cache)}
+
+
+def _click(x, frames):
+    x[frames[8] + 30] = 0.9
+
+
+def _peak(x, frames):
+    x[frames[2] + 100:frames[2] + 104] = 1.0
+
+
+@pytest.mark.parametrize("spoil, name", [(_click, "click"), (_peak, "true_peak")])
+def test_a_fault_put_into_the_rendered_audio_is_caught(songs, cache, spoil, name):
+    got = _spoiled(songs, cache, spoil)[name]
+    assert got.judged and not got.passed
+
+
+@pytest.mark.parametrize("a, b, score, name", [
+    (None, {"from": 1.03125}, {}, "flam"),
+    (None, {"key": 1}, {}, "key_clash"),
+    ({"moves": {**A["moves"], "level": [[3, 0], [3, -12], [4, -12], [4, 0]]}}, None, {}, "level_jump"),
+    (None, {"moves": {**B["moves"], "level": [[5, -9]]}}, {}, "song_level"),
+    ({"moves": {**A["moves"], "level": [[3, 0], [3, -60], [3.5, -60], [3.5, 0]]}}, None, {}, "hole"),
+    ({"moves": {"bass": [[7, 0], [7, -60]]}}, None, {}, "word_cut"),
+    (None, None, {"tempo": [[1, 122]], "shift": 0.03}, "grid")])
+def test_one_fault_a_check_written_into_the_score(songs, cache, a, b, score, name):
+    shift = score.pop("shift", None)
+    if shift is None:
+        got = _run(songs, cache, a, b, **score)[2][name]
+    else:                                        # the engine is told one place and the plan another: hits are misplaced
+        made = {"bars": 12, "tempo": [[1, 122]], "plays": [A, B]}
+        rendered = engine.render(made, songs, cache=cache)
+        rendered.result.audio[:] = __import__("numpy").roll(rendered.result.audio, int(shift * 44100), axis=0)
+        got = {c.name: c for c in check_score.check_score(made, songs, rendered, cache=cache)}[name]
+    assert got.judged and not got.passed, got.why
+
+
+def test_a_songs_own_break_is_not_the_mixs_fault(cache):
+    quiet = _song(bars=16)
+    for part in quiet.audio:                                              # the song itself falls away for a bar
+        a, b = int(quiet.at(3)), int(quiet.at(4))
+        quiet.audio[part][a:b] *= 0.02
+    score = {"bars": 8, "tempo": [[1, 120]], "plays": [{"id": "a", "song": "01", "from": 1, "at": 1, "bars": 8}]}
+    songs = {"01": quiet}
+    rendered = engine.render(score, songs, cache=cache)
+    found = {c.name: c for c in check_score.check_score(score, songs, rendered, cache=cache)}
+    assert found["level_jump"].passed and found["hole"].passed and found["grid"].passed, [found[n].why for n in ("level_jump", "hole", "grid")]
+
+
+def test_a_play_that_enters_in_the_middle_of_singing_is_a_cut_word(songs, cache):
+    late = {"id": "a", "song": "01", "from": 3, "at": 3, "bars": 4}
+    for moves, cut in (({}, True), ({"voice": [[3, -60]]}, False)):
+        score = {"bars": 8, "tempo": [[1, 120]], "plays": [{**late, "moves": moves}]}
+        rendered = engine.render(score, songs, cache=cache)
+        got = {c.name: c for c in check_score.check_score(score, songs, rendered, cache=cache)}["word_cut"]
+        assert got.judged and got.passed is not cut, got.why
+
+
+def test_two_plays_that_carry_one_record_on_cut_nothing(songs, cache):
+    score = {"bars": 8, "tempo": [[1, 120]], "plays": [{"id": "a", "song": "01", "from": 1, "at": 1, "bars": 4},
+                                                       {"id": "b", "song": "01", "from": 5, "at": 5, "bars": 4}]}
+    frames = [int(k * 2 * 44100) for k in range(9)]
+    assert check_score.cut_words(score, songs, frames, frames[-1], {"1": score["plays"]})[1:-1] == []
+
+
+def test_a_gate_a_brake_and_a_shot_are_not_faults_of_the_mix(songs, cache):
+    one = {"id": "a", "song": "01", "from": 1, "at": 1, "bars": 8, "gate": {"at": 3, "beats": 8, "every": 1, "open": 0.25},
+           "brake": {"at": 8, "beats": 4}}
+    score = {"bars": 10, "tempo": [[1, 120]], "plays": [one], "stops": [[8.5, 9]],
+             "shots": [{"song": "01", "part": "drums", "from": 1, "beats": 8, "at": [9]}]}
+    rendered = engine.render(score, songs, cache=cache)
+    plan, _ = check_score.plan_of(score, songs, rendered)
+    own, hits, voice = check_score.own_and_hits(score, songs, plan["bars"], len(rendered.audio))
+    assert plan["chops"] == [[3, 5.0]] and own[plan["bars"][8]:plan["bars"][9]].any()
+    assert not [h for h in hits[0] if plan["bars"][2] <= h < plan["bars"][4] or h >= plan["bars"][7]]
+    found = {c.name: c for c in check_score.check_score(score, songs, rendered, cache=cache)}
+    assert found["hole"].passed, found["hole"].why

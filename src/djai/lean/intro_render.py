@@ -275,7 +275,9 @@ def _render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan:
     for edge in ("start_s", "end_s"):
         t = intro_loop.attack_near(to_mono(ref), rate, getattr(win, edge))
         setattr(win, edge, getattr(win, edge) if t is None else t)
-    st = intro_loop.stretch_any(src, rate, win, target, varispeed_below=vs_max if not tease_on else intro_loop.VARISPEED_BELOW)
+    st = intro_loop.stretch_any(drums if snap else src, rate, win, target,
+                                varispeed_below=vs_max if not tease_on else intro_loop.VARISPEED_BELOW,
+                                bass=intro_loop.BASS_BLEND * bass if snap else None)
     out["stretch"] = {k: st[k] for k in ("tempo", "stretched", "engine")}
     if st["status"] != "ok":
         out["reason"] = st["reason"]
@@ -290,7 +292,8 @@ def _render_edit(mix: np.ndarray, stems: dict[str, np.ndarray], rate: int, plan:
     body = mix[g:int(round(grid[min(bg + intro_loop.BODY_BARS, len(grid) - 1)] * rate))]
     bass_unit = None                                       # the bass stem looped like the drums, unit scale, no bar gains
     if tease_on:
-        bst = intro_loop.stretch_any(bass, rate, win, target, varispeed_below=intro_loop.VARISPEED_BELOW)     # the same ratio as the drums
+        bst = intro_loop.stretch_any(bass, rate, win, target, varispeed_below=intro_loop.VARISPEED_BELOW,     # the drums' ratio
+                                     part="bass")
         if bst["status"] != "ok":
             out["reason"] = bst["reason"]
             return out

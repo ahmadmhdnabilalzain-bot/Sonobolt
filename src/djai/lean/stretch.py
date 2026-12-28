@@ -7,6 +7,10 @@ untouched; pitch moves by 1200*log2(ratio) cents (7–30 cents here). Larger
 changes use Rubber Band (via FFmpeg's ``rubberband`` filter) to preserve pitch;
 on dense masters that phase vocoder can raise peaks by a few dB.
 
+A whole mix stretched with its pitch kept (``warp`` and ``rubberband`` without a part's settings: the older mix engine,
+its key clash and pitch moves, the grid lock of generated mixes) bends notes under about 110 Hz by up to a semitone and more.
+Mixes are made in the booth now, which stretches each part by ``part_lock``; those older callers are left as they are.
+
 Each output bar has an exact frame length. Runs of bars that keep their native
 length are copied sample-for-sample; other runs are stretched as one chunk
 with context padding, trimmed to the exact length and joined to neighbours
@@ -15,8 +19,10 @@ with short raised-cosine crossfades. Pitch is preserved by Rubber Band.
 from __future__ import annotations
 
 import functools
+import importlib.util
 import subprocess
-from dataclasses import dataclass
+import tempfile
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -46,16 +52,104 @@ def has_finer_engine() -> bool:
     return "engine" in help_ and "finer" in help_
 
 
+R3_MISSING = ("stretching the bass needs the Rubber Band 3 command line tool (its finer engine), which is not installed "
+              "here (Debian and Ubuntu: rubberband-cli); no other setting holds a bass note's pitch")
+
+
+@functools.lru_cache(maxsize=1)
+def has_r3_cli() -> bool:
+    """True when the ``rubberband`` command line tool, version 3 or later, is here."""
+    try:
+        done = subprocess.run(["rubberband", "-V"], capture_output=True, text=True)
+    except OSError:
+        return False
+    first = (done.stdout + done.stderr).strip().split(".")[0]
+    return first.isdigit() and int(first) >= 3
+
+
+def rubberband_r3(pcm: np.ndarray, tempo: float, rate: int, pitch: float = 1.0) -> np.ndarray:
+    """``rubberband`` with its R3 engine and full window, tempo and pitch in one pass; output length ≈ len/tempo.
+
+    R3 loses the pitch of a quiet input (a real bass at a peak of 0.003 came out 100 cents off, like a record), so it is
+    fed at a peak near 1 and turned back down: one gain for the whole call."""
+    import soundfile as sf      # deferred: only this path reads and writes files
+
+    if not has_r3_cli():
+        raise RuntimeError(R3_MISSING)
+    pcm = np.asarray(pcm, np.float32)
+    peak = float(np.abs(pcm).max(initial=0.0))
+    gain = 0.9 / peak if peak > 0 else 1.0
+    with tempfile.TemporaryDirectory() as folder:
+        source, out = f"{folder}/in.wav", f"{folder}/out.wav"
+        sf.write(source, pcm * np.float32(gain), rate, subtype="FLOAT")
+        subprocess.run(["rubberband", "-3", "-q", "--ignore-clipping", "-t", f"{1 / tempo:.9f}", "-f", f"{pitch:.9f}",
+                        source, out], capture_output=True, check=True)
+        return sf.read(out, dtype="float32", always_2d=True)[0] / np.float32(gain)
+
+
 @dataclass(frozen=True)
 class KeyLock:
     """How Rubber Band plays one kind of part, for ``warp``. ``late_s``: this setting plays every hit late by
-    ``late_s * (1 - pitch / tempo)`` (measured on test tones, 27 December 2026); ``warp`` takes that out."""
+    ``late_s * (1 - pitch / tempo)``, with ``r3`` by ``late_s * (1 - pitch)`` (only a pitch move shifts it); measured on test
+    tones, 27 December 2026, and ``warp`` takes it out. ``r3``: the command line tool's finer engine, ``options`` unused."""
     options: str = "transients=mixed"
     late_s: float = 0.0
     pitch: float = 1.0          # frequency ratio, in the same pass as the tempo
+    r3: bool = False
+    signalsmith: bool = False   # Signalsmith Stretch (MIT) in place of Rubber Band; it takes its own delay out
 
     def late(self, tempo: float) -> float:
-        return self.late_s * (1 - self.pitch / tempo)
+        return self.late_s * (1 - self.pitch / (1.0 if self.r3 else tempo))
+
+
+# How each part of a song is stretched with its pitch kept; the drums are not (played at record speed, their pitch moves).
+# Voice and melody: the steadiest of four settings on 4 real songs, 27 December 2026. Bass: R3 with its full window, the
+# only setting that keeps a low note's pitch (the others were up to 200 cents off on test tones and 100 on real basses); its
+# note starts spread more on real basses. Its one limit on test tones: a pure sine under 45 Hz at 6 % faster is up to 54
+# cents off (a note with overtones, as a bass has, is within 6). ``late_s`` fitted on test tones, within about 1.5 ms
+PART_LOCKS = {"bass": KeyLock(late_s=0.008, r3=True),
+              "vocals": KeyLock("transients=crisp", 0.0328), "other": KeyLock("transients=crisp", 0.0328)}
+PART_NAMES = {"voice": "vocals", "melody": "other"}
+
+
+STRETCHERS = ("standard", "signalsmith")
+SIGNALSMITH_MISSING = 'the "signalsmith" stretcher needs the package python-stretch, which is not installed here'
+
+
+@functools.lru_cache(maxsize=1)
+def has_signalsmith() -> bool:
+    return importlib.util.find_spec("python_stretch") is not None
+
+
+def signalsmith(pcm: np.ndarray, tempo: float, rate: int, pitch: float = 1.0) -> np.ndarray:
+    """Signalsmith Stretch, its own preset, tempo and pitch in one pass; output length ≈ len/tempo. The same input gives
+    the same output."""
+    if not has_signalsmith():
+        raise RuntimeError(SIGNALSMITH_MISSING)
+    import python_stretch      # deferred: only this choice needs it
+
+    pcm = np.asarray(pcm, np.float32)
+    peak = float(np.abs(pcm).max(initial=0.0))
+    gain = np.float32(0.9 / peak if peak > 0 else 1.0)
+    engine = python_stretch.Signalsmith.Stretch()
+    engine.preset(2, rate)
+    engine.setTimeFactor(tempo)
+    engine.setTransposeFactor(pitch)
+    return np.asarray(engine.process(np.ascontiguousarray((pcm * gain).T)), np.float32).T / gain
+
+
+def part_lock(part: str, pitch: float = 1.0, stretcher: str = "standard") -> KeyLock | None:
+    """The settings for one part (drums, bass, vocals or voice, other or melody) at ``pitch``; None: the drums, by record
+    speed. For a whole mix there is none: it holds a bass and a kick at once, and no one setting is right for both.
+    ``stretcher`` "signalsmith" is a choice for voice and melody only (on real voices of 8 songs it changed their harmonics
+    by 0.06 to 0.28 dB against 0.70 to 0.81 for Rubber Band R2, measured 27 December 2026; nobody has listened yet);
+    the bass stays on R3."""
+    name = PART_NAMES.get(part, part)
+    if name == "drums":
+        return None
+    if stretcher == "signalsmith" and name != "bass":
+        return KeyLock(pitch=pitch, signalsmith=True)
+    return replace(PART_LOCKS[name], pitch=pitch)
 
 
 def rubberband(pcm: np.ndarray, tempo: float, rate: int, pitch: float = 1.0, *, finer: bool = False,
@@ -82,6 +176,10 @@ def _stretch_exact(src: np.ndarray, a: int, b: int, out_len: int, rate: int, kee
     shifted = keylock is not None and keylock.pitch != 1
     if resample or (abs(tempo - 1) <= VARISPEED_MAX and not keep_pitch and not shifted):
         y = varispeed(src[a0:b0], tempo, rate)
+    elif keylock is not None and keylock.signalsmith:
+        y = signalsmith(src[a0:b0], tempo, rate, keylock.pitch)
+    elif keylock is not None and keylock.r3:
+        y, late = rubberband_r3(src[a0:b0], tempo, rate, keylock.pitch), keylock.late(tempo) * rate
     elif keylock is not None:
         y, late = rubberband(src[a0:b0], tempo, rate, keylock.pitch, options=keylock.options), keylock.late(tempo) * rate
     else:

@@ -17,16 +17,21 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  # `test` (the required check) runs the fast tier: -m "not slow", under 10 minutes. `test-full` runs everything, slow tests included,
+  # `test` (the required check) stands for the fast tier: -m "not slow", split over the `shard` jobs, under 10 minutes. `test-full` runs everything, slow tests included,
   # on push to main, nightly and by hand; it is not required, but it fails red. Tiers: docs/SETUP.md, "Test tiers".
   # A missing package must fail here, not skip (tests/conftest hook in the root conftest.py).
   DJAI_REQUIRE_DEPS: '1'
   TEST_FILES: tests tools/stemlab/test_stemlab.py tools/stemlab/test_own3_eval.py tools/stemlab/test_gates_eval.py tools/runpod/test_runpod.py
 
 jobs:
-  # The required branch-protection check is named "test": keep this job id and name. Fast tier only; it must stay under 10 minutes.
-  test:
+  # The fast tier in three parts side by side (one job outgrew its 25 minutes, 27 Dec 2026). The root conftest.py deals every
+  # test to exactly one part. Grown past 10 minutes again: add a part to the list and raise the number after the slash.
+  shard:
     if: github.event_name == 'pull_request' || github.event_name == 'push'
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -50,10 +55,10 @@ jobs:
         run: |
           mkdir -p ~/apt-archives/partial
           sudo apt-get update -q
-          sudo apt-get install -y -q -o Dir::Cache::Archives="$HOME/apt-archives" ffmpeg
+          sudo apt-get install -y -q -o Dir::Cache::Archives="$HOME/apt-archives" ffmpeg rubberband-cli
           sudo chown -R "$USER" ~/apt-archives
       - name: Install dependencies
-        run: pip install -c constraints-lean.txt numpy scipy librosa soundfile soxr pyloudnorm matplotlib pytest pytest-xdist fastapi uvicorn python-multipart httpx ruff
+        run: pip install -c constraints-lean.txt numpy scipy librosa soundfile soxr python-stretch pyloudnorm matplotlib pytest pytest-xdist fastapi uvicorn python-multipart httpx ruff
       - name: Install the stem model's code (CPU, no weights)
         run: pip install -c constraints-lean.txt --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple torch einops rotary-embedding-torch pyyaml packaging
       - name: Lint lean code
@@ -61,11 +66,26 @@ jobs:
       - name: Run lean tests
         env:
           TMPDIR: ${{ runner.temp }}
+          DJAI_TEST_PART: ${{ matrix.part }}/3
         # Every file under tests/ runs, whatever its name; a new test file cannot be left out.
         run: python -m pytest -q -n auto -m "not slow" --durations=40 $TEST_FILES -p no:cacheprovider -o tmp_path_retention_policy=none --basetemp=${{ runner.temp }}/pytest
       - name: Disk left after tests
         if: always()
         run: df -h / /tmp ${{ runner.temp }}
+
+  # The required branch-protection check is named "test": keep this job id and name. Green only when every part is green.
+  test:
+    if: always() && (github.event_name == 'pull_request' || github.event_name == 'push')
+    needs: shard
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every part passed
+        env:
+          RESULT: ${{ needs.shard.result }}
+        run: |
+          echo "parts: $RESULT"
+          test "$RESULT" = success
 
   # Not required. Everything, slow tests included (real audio renders), plus the browser end-to-end. A failure is a red job.
   test-full:
@@ -94,10 +114,10 @@ jobs:
         run: |
           mkdir -p ~/apt-archives/partial
           sudo apt-get update -q
-          sudo apt-get install -y -q -o Dir::Cache::Archives="$HOME/apt-archives" ffmpeg
+          sudo apt-get install -y -q -o Dir::Cache::Archives="$HOME/apt-archives" ffmpeg rubberband-cli
           sudo chown -R "$USER" ~/apt-archives
       - name: Install dependencies
-        run: pip install -c constraints-lean.txt numpy scipy librosa soundfile soxr pyloudnorm matplotlib pytest pytest-xdist fastapi uvicorn python-multipart httpx ruff
+        run: pip install -c constraints-lean.txt numpy scipy librosa soundfile soxr python-stretch pyloudnorm matplotlib pytest pytest-xdist fastapi uvicorn python-multipart httpx ruff
       - name: Install the stem model's code (CPU, no weights)
         run: pip install -c constraints-lean.txt --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple torch einops rotary-embedding-torch pyyaml packaging
       - name: Lint lean code
@@ -130,7 +150,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: Install dependencies
-        run: pip install -c constraints-lean.txt numpy scipy librosa soundfile soxr pyloudnorm matplotlib pytest pytest-xdist fastapi uvicorn python-multipart httpx playwright
+        run: pip install -c constraints-lean.txt numpy scipy librosa soundfile soxr python-stretch pyloudnorm matplotlib pytest pytest-xdist fastapi uvicorn python-multipart httpx playwright
       - name: Site end to end (real Chromium, fake engine, mail dry-run file; no paid service)
         env:
           PYTHONPATH: src

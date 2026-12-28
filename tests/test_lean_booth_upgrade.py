@@ -12,6 +12,8 @@ import pytest
 pytest.importorskip("librosa")
 sf = pytest.importorskip("soundfile")
 
+from djai.lean import intro_loop, stretch  # noqa: E402
+
 from djai.lean.booth import deck, engine, run, sheet  # noqa: E402
 from test_lean_booth_controls import (BAR, MS, RATE, _burst, _db, _kick, _level, _noise,  # noqa: E402
                                       _render, _score, _tones)
@@ -330,7 +332,7 @@ def test_the_master_moves_and_compressor_act_on_the_whole_mix():
 
 
 @pytest.mark.parametrize("master, words", [({"compressor": {"ratio": 40}}, "compressor ratio is from"),
-                                           ({"moves": {"echo": [[1, 0]]}}, "moves are"), ({"gain": 1}, "takes compressor")])
+                                           ({"moves": {"drums": [[1, 0]]}}, "moves are"), ({"gain": 1}, "takes compressor")])
 def test_a_master_setting_that_does_not_exist_is_refused_in_words(master, words):
     refused, _ = engine.sc.check({**_score(), "master": master}, {"01": _tones()}, RATE)
     assert refused and words in refused[0]
@@ -404,3 +406,171 @@ def test_the_mix_starts_and_ends_at_silence_and_bar_1_stays_on_time():
     assert np.abs(out[0]).max() == 0 and np.abs(out[-1]).max() == 0
     assert np.abs(np.diff(out[:2 * n, 0])).max() < 0.01 and np.abs(np.diff(out[-2 * n:, 0])).max() < 0.01
     assert out[n, 0] == pytest.approx(out[BAR, 0], rel=0.01)                          # full level 4 ms in, not later
+
+
+def _cents(x, hz):
+    mono = x.mean(1)
+    n = 1 << 20
+    spectrum = np.abs(np.fft.rfft(mono * np.hanning(len(mono)), n))
+    k = int(np.argmax(spectrum))
+    a, b, c = np.log(spectrum[k - 1:k + 2] + 1e-20)
+    return 1200 * np.log2((k + 0.5 * (a - c) / (a - 2 * b + c)) * RATE / n / hz)
+
+
+@pytest.mark.parametrize("hz", [41.2, 55.0, 82.4, 110.0])
+@pytest.mark.parametrize("bpm, key", [(112.8, 0), (127.2, 0), (120, 2), (120, -2)])        # 6 % slower, faster, key up, down
+def test_a_bass_note_keeps_its_pitch_when_stretched_or_moved_in_key(hz, bpm, key):
+    songs = {"01": _tones(bars=10)}
+    t = np.arange(len(songs["01"].audio["bass"])) / RATE
+    note = sum(a * np.sin(2 * np.pi * hz * k * t) for k, a in ((1, 0.2), (2, 0.08), (3, 0.04)))      # with overtones, as a bass
+    songs["01"].audio["bass"] = np.repeat(note[:, None], 2, 1).astype(np.float32)
+    only = {p: [[1, -60]] for p in ("drums", "voice", "melody")}
+    out = _render(_score(tempo=((1, bpm),), moves=only, key=key), songs)
+    assert abs(_cents(out[RATE:-RATE], hz * 2 ** (key / 12))) < 5
+
+
+def test_without_rubber_band_3_a_bass_stretch_is_refused_in_words(monkeypatch):
+    monkeypatch.setattr(engine.sc, "has_r3_cli", lambda: False)
+    refused, _ = engine.sc.check(_score(key=2), {"01": _tones()}, RATE)
+    assert refused and "Rubber Band 3" in refused[0]
+    assert not engine.sc.check(_score(), {"01": _tones()}, RATE)[0]
+
+
+def test_a_long_fade_runs_on_through_the_loops_of_a_play():
+    songs = {"01": _tones()}
+    plain = _render(_score(bars=4, moves=VOICE_ONLY, loop=0.5), songs)
+    out = _render(_score(bars=4, moves=VOICE_ONLY, loop=0.5, fade_in_ms=4000, fade_out_ms=4000), songs)
+    for at, part in ((2.5, 0.625), (5.5, 0.625)):
+        here = slice(int(at * RATE) - 500, int(at * RATE) + 500)
+        assert _level(out[here], 1000) / _level(plain[here], 1000) == pytest.approx(part, abs=0.02)
+
+
+def test_a_brake_in_a_looped_play_takes_over_without_a_bump():
+    songs = {"01": _tones()}
+    plain = _render(_score(moves=VOICE_ONLY, loop=1), songs)
+    out = _render(_score(moves=VOICE_ONLY, loop=1, brake={"at": 5.5, "beats": 2}), songs)
+    halt = int(4.5 * BAR)
+    n = int(engine.EDGE_S * RATE)
+    assert np.abs(out[halt - n:halt] - plain[halt - n:halt]).max() < 0.02 * np.abs(plain).max()
+
+
+@pytest.mark.parametrize("beats", [0, 0.01, 16])
+def test_an_echo_spacing_out_of_range_is_refused_in_words(beats):
+    refused, _ = engine.sc.check(_score(echo_beats=beats), {"01": _tones()}, RATE)
+    assert refused and "echo_beats is from" in refused[0]
+
+
+def test_a_colour_sweep_stays_on_the_beat_while_the_tempo_moves():
+    songs = {"01": _tones(bars=12)}
+    score = _score(tempo=((1, 112), (9, 128)), colour=[{"kind": "autopan", "at": 1, "beats": 32, "amount": 1, "every": 4}])
+    out = _render(score, songs)
+    tempo = engine.sc.tempo_map(score, RATE)
+    for bar in range(1, 9):                                                  # one beat into each bar: all on the right
+        at = engine.sc.frame(tempo, bar + 0.25)
+        left, right = np.abs(out[at - 600:at + 600]).mean(0)
+        assert left < 0.05 * right, bar
+
+
+def test_a_spinback_takes_the_speed_written():
+    songs = {"01": _tones()}
+    out = _render(_score(moves=VOICE_ONLY, spinback={"at": 5, "beats": 4, "speed": 2}), songs)
+    middle = out[4 * BAR + BAR // 2 - 1000:4 * BAR + BAR // 2 + 1000]
+    assert abs(_pitch(middle) - 1000) < 80                          # half way down from twice the speed
+
+
+def test_a_spin_up_starts_from_standstill_and_lands_on_the_grid():
+    songs = {"02": _noise()}
+    only = {p: [[1, -60]] for p in ("drums", "bass", "voice")}
+    plain = _render(_score("02", moves=only), songs)
+    out = _render(_score("02", moves=only, spinup={"beats": 4}), songs)
+    assert np.abs(out[:200]).max() < 0.01
+    assert np.abs(out[BAR + 500:2 * BAR] - plain[BAR + 500:2 * BAR]).max() < 2e-3
+    tone = _render(_score(moves=VOICE_ONLY, spinup={"beats": 4}), {"01": _tones()})
+    assert abs(_pitch(tone[BAR // 2 - 1000:BAR // 2 + 1000]) - 500) < 60
+
+
+def test_a_colour_effect_comes_in_over_time_and_can_sit_on_one_part():
+    songs = {"01": _tones()}
+    plain = _render(_score(), songs)
+    item = {"kind": "distortion", "at": 1, "beats": 32, "amount": 1, "mix": [[1, 0], [9, 1]]}
+    out = _render(_score(colour=[item]), songs)
+    change = [np.abs(out[k * BAR:k * BAR + RATE] - plain[k * BAR:k * BAR + RATE]).mean() for k in (1, 6)]
+    assert change[1] > 3 * change[0]
+    own = _render(_score(colour=[{"kind": "bitcrusher", "at": 1, "beats": 32, "amount": 1, "part": "voice"}]), songs)
+    part = slice(2 * BAR, 3 * BAR)
+    assert abs(_db(_level(own[part], 55), _level(plain[part], 55))) < 0.3
+    assert np.abs(own[part] - plain[part]).max() > 0.02
+
+
+def test_one_deck_takes_a_compressor_and_the_whole_mix_an_echo_a_reverb_and_colour():
+    songs = {"01": _tones(), "03": _burst()}
+    plain = _render(_score(), songs)
+    held = _render(_score(compressor={"threshold_db": -30, "ratio": 8}), songs)
+    assert np.abs(held[2 * BAR:3 * BAR]).max() < 0.6 * np.abs(plain[2 * BAR:3 * BAR]).max()
+    echo = _render({**_score("03"), "master": {"moves": {"echo": [[1, 0]]}, "echo_beats": 1}}, songs)
+    assert np.abs(echo[int(0.5 * RATE):int(0.6 * RATE)]).max() > 0.2          # a beat on, the burst again
+    room = _render({**_score("03"), "master": {"moves": {"reverb": [[1, 0]]}}}, songs)
+    assert np.abs(room[RATE:2 * RATE]).max() > 1e-3
+    mono = _render({**_score(), "master": {"colour": [{"kind": "distortion", "at": 1, "beats": 32, "amount": 1}]}}, songs)
+    assert np.abs(mono[2 * BAR:3 * BAR] - plain[2 * BAR:3 * BAR]).max() > 0.05
+
+
+@pytest.mark.parametrize("play, words", [({"spinup": {"beats": 40}}, "spinup: beats"),
+                                         ({"spinback": {"at": 5, "beats": 2, "speed": 20}}, "speed from"),
+                                         ({"compressor": {"ratio": 90}}, "ratio is from"),
+                                         ({"colour": [{"kind": "width", "at": 1, "beats": 4, "amount": 1, "part": "mc"}]}, "part is"),
+                                         ({"colour": [{"kind": "width", "at": 1, "beats": 4, "amount": 1, "mix": [[1, 3]]}]}, "mix is")])
+def test_the_newest_settings_are_refused_in_words_when_wrong(play, words):
+    refused, _ = engine.sc.check(_score(**play), {"01": _tones()}, RATE)
+    assert refused and words in refused[0]
+
+
+def test_bar_1_moves_by_milliseconds_too(tmp_path):
+    folder = _folder(tmp_path / "01")
+    assert deck.fix(folder, shift_ms=20)["beat0"] == int(0.020 * RATE)
+    assert deck.fix(folder, shift_ms=-20)["beat0"] == 0
+
+
+@pytest.mark.parametrize("tempo", [0.94, 1.06])
+def test_a_quiet_bass_keeps_its_pitch_as_a_loud_one_does(tempo):
+    t = np.arange(8 * RATE) / RATE
+    quiet = np.repeat((0.0003 * np.sin(2 * np.pi * 82.4 * t))[:, None], 2, 1).astype(np.float32)
+    out = stretch.rubberband_r3(quiet, tempo, RATE)
+    assert abs(_cents(out[RATE:-RATE], 82.4)) < 5
+    assert np.abs(out[RATE:-RATE]).max() == pytest.approx(0.0003, rel=0.1)
+    assert not stretch.rubberband_r3(np.zeros_like(quiet), tempo, RATE).any()
+
+
+def _low(hz=55.0, seconds=14):
+    t = np.arange(seconds * RATE) / RATE
+    note = sum(a * np.sin(2 * np.pi * hz * k * t) for k, a in ((1, 0.2), (2, 0.08), (3, 0.04)))
+    return np.repeat(note[:, None], 2, 1).astype(np.float32)
+
+
+def test_each_part_is_played_one_way_everywhere():
+    assert stretch.part_lock("drums") is None and stretch.part_lock("bass").r3
+    assert stretch.part_lock("voice") == stretch.part_lock("vocals") and "crisp" in stretch.part_lock("melody", 1.1).options
+
+
+def test_an_intros_bass_layer_keeps_its_pitch():
+    bass = _low()
+    bass *= np.minimum(((np.arange(len(bass)) - RATE) % (2 * RATE)) / (0.005 * RATE), 1.0)[:, None].astype(np.float32)   # a new note a bar
+    looped = intro_loop.stretch_window(bass, RATE, 1.0, 9.0, 8.0 / 4 / 1.06, part="bass")         # 6 % faster
+    assert looped["status"] == "ok" and abs(_cents(looped["src"][RATE:-RATE], 55.0)) < 5
+    retimed = intro_loop.retime_window(bass, RATE, [0.5, 2.5, 4.5, 6.5, 8.5, 10.5, 12.5], 2.0 / 1.06, part="bass")
+    assert retimed["status"] == "ok" and abs(_cents(retimed["src"][3 * RATE:6 * RATE], 55.0)) < 8
+
+
+def test_an_intros_blend_of_drums_and_bass_keeps_the_bass_pitch():
+    bass = _low()
+    drums = np.zeros_like(bass)
+    hit = np.arange(int(0.05 * RATE)) / RATE
+    for k in range(13):
+        drums[k * RATE:k * RATE + len(hit)] += (0.5 * np.sin(2 * np.pi * 2000 * hit) * np.exp(-hit / 0.01))[:, None].astype(np.float32)
+    looped = intro_loop.stretch_window(drums, RATE, 1.0, 9.0, 8.0 / 4 / 1.06, bass=bass)
+    assert looped["status"] == "ok" and abs(_cents(looped["src"][RATE:-RATE], 55.0)) < 5
+    edges = [0.5, 2.5, 4.5, 6.5, 8.5, 10.5, 12.5]
+    retimed = intro_loop.retime_window(drums, RATE, edges, 2.0 / 1.06, bass=bass)
+    assert retimed["status"] == "ok" and abs(_cents(retimed["src"][3 * RATE:6 * RATE], 55.0)) < 8
+    same = intro_loop.stretch_window(drums, RATE, 1.0, 9.0, 2.0, bass=bass)
+    assert np.allclose(same["src"], drums + bass)                                  # nothing to stretch: the plain blend

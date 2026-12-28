@@ -633,3 +633,35 @@ Includes track analysis.
 - [ ] DJAI-566 Owner, 27 Dec: the screen gets what rekordbox, Serato and VirtualDJ show and a DJ needs, scratching first; the agent gets the same facts.
 - [x] DJAI-567 Owner, 27 Dec: better looks with Nano Banana: dropped by DJAI-568, nothing generated.
 - [ ] DJAI-568 Owner, 27 Dec: the booth screen is not for customers, so its looks are fine as they are; the facts for the DJ still come.
+- [ ] DJAI-569 Owner, 27 Dec: a lyrics agent, automatic for every song: browses for the breakdown, lays it on the uploaded recording, also for remixes; proven on known answers.
+- [ ] DJAI-570 Owner, 27 Dec: keep the lyrics lookup simple: song name, open the page, read the breakdown. Genius itself is closed to this workspace.
+- [ ] DJAI-571 Owner, 27 Dec: lyrics tested in Arabic, all dialects; the search works in both scripts.
+- [ ] DJAI-572 Owner, 27 Dec: lyrics as a permanent step of the engine for any uploaded song, not a fix for the present ones.
+- [ ] DJAI-573 Owner, 27 Dec: the agent has all knowledge for the whole mix, not only intros.
+- [ ] DJAI-574 Owner, 27 Dec: he works like a real DJ: tries the next song against the playing one before he commits, and hears it once the listener is allowed.
+- [ ] DJAI-575 Owner, 27 Dec: the standard to beat is rekordbox, Serato and VirtualDJ, not Mixxx; "better" only with their results on the same songs or a named published test.
+- [ ] DJAI-576 Owner, 27 Dec: every function of those three that is relevant to a DJ is in Sonobolt and usable by the agent; what is left out is listed with its reason.
+- [ ] DJAI-577 Owner, 27 Dec: feature list for Sonobolt answered; energy, mood, genre, vocal density, groove and likeness of songs reach the DJ's song list.
+- [ ] DJAI-578 Owner, 27 Dec: our own key finder, at least as good as Essentia, from published methods and without its code.
+- [ ] DJAI-579 Owner, 27 Dec: everything with a licence problem is replaced by our own version and deleted, once ours is at least as good in a test.
+- [ ] DJAI-580 Owner, 27 Dec: a paid stem separator is fine if our own takes long; offer with price per song first.
+- [ ] DJAI-581 Owner, 27 Dec: useful functions of the shared repositories are rebuilt as our own: sections, key, beats, effects, phrase transitions.
+- [ ] DJAI-582 Owner, 27 Dec: paying for stems is agreed; show service, checked price per song and handling of songs for the final yes.
+- [ ] DJAI-583 Owner, 27 Dec: he sends no more links; own research finds what is useful.
+- [ ] DJAI-584 Owner, 27 Dec: mixes are played, also offline, only inside the platform.
+- [ ] DJAI-585 Owner, 27 Dec: mixes do not leave, songs may go to the stem service; Terms and privacy text to be changed before launch.
+- [ ] DJAI-586 Owner, 27 Dec: AudioShake as the stem service; test with free credits, written permission and price first.
+- [ ] DJAI-587 Owner, 27 Dec: keep the stem step short; AudioShake test stopped at his word, an app needs its partner agreement, price unknown.
+- [ ] DJAI-588 Owner, 27 Dec: no AudioShake, an alternative; Music.AI proposed, waiting for his yes.
+- [ ] DJAI-589 Owner, 27 Dec: no more accounts for trying out; only options with proven terms.
+- [x] DJAI-590 Owner, 27 Dec: Aiode on his song 66: "fine but not great".
+- [ ] DJAI-591 Owner, 27 Dec: other options than Aiode; no comparison with our own splitter.
+- [x] DJAI-592 Owner, 27 Dec: Music.AI gave no access; GitHub options (none confirmed).
+- [ ] DJAI-593 Owner, 27 Dec: licence clear before any trial; old scores out. SAM Audio not cleared.
+- [x] DJAI-594 Owner, 27 Dec: Spleeter on song 66, he compares with Aiode. Answered under DJAI-597: Aiode is better.
+- [ ] DJAI-595 Owner, 27 Dec: our own splitter (DJAI-329 to 332), on hold since 4 Dec; asked whether to resume.
+- [x] DJAI-596 Own splitter: training explained and offered in two steps; not started, his yes is missing.
+- [x] DJAI-597 Spleeter out by his ear; Mega53 alone split on song 66 for him to compare with Aiode.
+- [~] DJAI-598 Mega53 unchanged: permission yes, training audio open; lawyer's question before launch.
+- [~] DJAI-599 Aiode is the best by his ear; one splitter interface with Aiode behind it; plan (from US$10 a month) not bought, his decision.
+- [~] DJAI-600 MVSEP open again: terms allow paid use, break-in of October is the risk; he compares song 66 on their website.

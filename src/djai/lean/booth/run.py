@@ -24,7 +24,7 @@ from scipy.signal import resample_poly
 
 from .. import audio_io
 from ..groove_types import Check
-from . import check_score, engine, score as booth_score, sheet, song as deck_song
+from . import check_score, engine, score as booth_score, library, sections, sheet, song as deck_song, sounds
 
 REFUSED, NEEDS_ATTENTION = 1, 2
 MP3_TRIES = 4           # an MP3 overshoots its source's peaks: turn the whole file down by the excess and encode again
@@ -87,16 +87,22 @@ def _faults(receipt: dict) -> list[str]:
             for c in receipt.get("measured", []) if not c["advisory"] and not (c["judged"] and c["passed"])]
 
 
-def hand_over(score: dict, songs_dir: Path, receipt: dict) -> str:
-    """The text of the DJ's next question: what was found, then the sheets of the songs he used."""
+def findings(receipt: dict) -> str:
+    """What the checks and the booth say about the last score, as text."""
     lines = ["WHAT THE CHECK FOUND IN YOUR MIX"]
     lines += [f"- {x}" for x in _faults(receipt)] or ["- every check was judged and passed"]
+    lines += [f"- kicks: {c['why']}" for c in receipt.get("measured", []) if c["name"] == "kick_offset"]
     for note in receipt.get("differs", []):
         lines.append(f"- you should know: {note}")
     for s in receipt.get("scratches", []):
         head = f"SCRATCH {s['scratch']} at mix bar {s['at']:g}"
         lines += ["", head] + [f"- {x}" for x in _faults(s)] + [f"- played differently: {d}" for d in s.get("differs", [])]
-    lines += ["", "THE SONGS"]
+    return "\n".join(lines)
+
+
+def hand_over(score: dict, songs_dir: Path, receipt: dict) -> str:
+    """The text of the DJ's next question: what was found, then the sheets of the songs he used."""
+    lines = [findings(receipt), "", "THE SONGS"]
     keys = {}
     for no in sorted(load_songs(score, songs_dir)):
         try:
@@ -107,9 +113,14 @@ def hand_over(score: dict, songs_dir: Path, receipt: dict) -> str:
             continue
         keys[no] = measured.get("key", {}).get("camelot")
         sure = f"grid confidence {record.get('confidence')}" if record.get("confidence") else ""
-        lines += ["", sheet.text(measured, record.get("sections") or [], about=sure)]
+        lines += ["", sheet.text(measured, sections.listed(songs_dir / no) or record.get("sections") or [], about=sure)]
+        if words := sections.text(songs_dir / no):
+            lines += ["", words]
+        lines += ["", sounds.text(songs_dir / no)]
     if matches := sheet.key_matches(keys):
         lines += ["", "KEYS THAT GO TOGETHER (from estimated keys)", *matches]
+    if listed := library.rows(songs_dir):                   # he picks the next song himself, so he reads them all
+        lines += ["", library.text(listed, library.playing(score, listed))]
     return "\n".join(lines) + "\n"
 
 
