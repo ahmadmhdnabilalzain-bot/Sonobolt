@@ -41,6 +41,7 @@
      "shots": [{"song": "02", "part": "drums", "from": 9.25, "beats": 1, "at": [8.75, 16.75], "level": 0}],
      "master": {"compressor": {"threshold_db": -16, "ratio": 2, "attack_ms": 30, "release_ms": 200, "makeup_db": 2},
                 "moves": {"hp": [[15, 20], [17, 800, "slow"]]}},    # optional: the whole mix
+     "meant": [{"what": "voices", "from": 17, "to": 19, "why": "call and answer"}],    # optional: clashes he wants
      "stops": [[16.75, 17]]}                    # optional: where he means the music to stop or fall, at most 2 bars each
 
 WHAT EACH IS FOR, at the decks:
@@ -112,6 +113,9 @@ song is where it would have been without the roll. ``gate``: for ``beats`` (up t
 ``open`` (0.1 to 0.9) of every ``every`` beats (0.125 to 2) and is shut for the rest. Both lie inside the play; a reversed
 play takes no roll.
 
+``meant``: what a rehearsal would call wrong and he wants all the same: ``what`` is voices, key, kicks or basses, ``why``
+says why, ``from`` and ``to`` the mix bars (the whole mix when left out). It is then named as meant, not as wrong.
+
 ``shots``: a piece cut out of a song (``from`` a song bar, ``beats`` long, 0.125 to 16) and hit on each mix bar in ``at``,
 over whatever plays: a kick, a stab, a word, a whole phrase. It runs at the song's own speed and pitch, needs no play of that
 song, and goes past every channel control. It may have its own: ``key`` semitones (-12 to 12), one number or a list with one
@@ -154,6 +158,7 @@ MAX_COLOURS, COLOUR_BEATS, EVERY_BEATS = 8, 64.0, (0.25, 32.0)
 CHOPS = {"roll": {"at", "beats", "slice"}, "gate": {"at", "beats", "every", "open"}}
 CHOP_LIMITS = {"slice": (0.125, 2.0), "every": (0.125, 2.0), "open": (0.1, 0.9)}
 CHOP_BEATS = {"roll": 16.0, "gate": 64.0}
+MEANT = ("voices", "key", "kicks", "basses")
 SAMPLE_PARTS = (*PARTS, "mix")        # a scratch or a shot may also take the whole song
 MAX_NUDGE_MS = 100.0
 DUCK_KEYS, DUCK_OF = {"under", "of", "depth_db", "release_ms", "part"}, ("kick", "voice")
@@ -311,6 +316,10 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
             pass                     # refused above
     for k, s in enumerate(score.get("scratches", [])):
         bad += [f"scratch {k + 1}: {m}" for m in fx_registry.check(s.get("fx", []), 1, bars + 1)]
+    for m in score.get("meant", []):
+        if (not isinstance(m, dict) or set(m) - {"what", "from", "to", "why"} or m.get("what") not in MEANT
+                or not str(m.get("why", "")).strip()):
+            bad.append(f"meant: {{\"what\": {' or '.join(MEANT)}, \"why\"}}, and may take from and to")
     for stop in score.get("stops", []):
         try:
             a, b = (float(v) for v in stop)
