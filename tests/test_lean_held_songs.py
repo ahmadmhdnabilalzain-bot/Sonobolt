@@ -200,6 +200,14 @@ def test_an_instrumental_and_a_song_without_a_grid(world):
     assert own_opening.NO_GRID in d.info["own_opening"] and d.exit_bar and d.bar_frames[8] - d.bar_frames[0] == 8 * BAR
 
 
+def test_missing_or_damaged_parts_do_not_cost_the_song(world):
+    rec = _rec(world.tmp, "s")
+    (world.tmp / "stems" / "s" / "drums.wav").unlink()
+    (world.tmp / "stems" / "s" / "bass.wav").write_bytes(b"not audio")
+    d = own_opening.deck(world.tmp / "s.wav", rec, "why")
+    assert d.info["own_opening"] == "why" and np.any(d.mix) and not np.any(d.exit_stems["drums"])
+
+
 def test_the_first_song_of_a_mix_starts_past_the_silence(world):
     _rec(world.tmp, "s", sings=2)
     _rec(world.tmp, "t")

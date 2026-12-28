@@ -54,7 +54,9 @@ def _stems(rec: dict | None, frames: int) -> dict:
     """The song's separated parts; silence for one that is not there (the analysis failed before or after them)."""
     try:
         found = load_stems({k: Path(v) for k, v in rec["stems"]["paths"].items()}, frames)
-    except (KeyError, TypeError, OSError, ValueError, AttributeError):
+    except MemoryError:
+        raise
+    except Exception:          # noqa: BLE001 -- a missing or damaged part costs the part, never the song
         found = {}
     return {k: found.get(k, np.zeros((frames, 2), np.float32)) for k in ("drums", "bass", "vocals")}
 
