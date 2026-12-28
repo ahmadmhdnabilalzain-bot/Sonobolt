@@ -690,6 +690,7 @@ or call unresolved candidates ready for rendering.
 | DJAI-618 | (28 Dec 2026) "Focus on the real work now instead of these stuff. You didnt give me good news so far" | Work on what he can hear or use. Report finished results, not each internal step or small finding. |
 | DJAI-619 | (28 Dec 2026) "They are fine but i feel some elements are leaking into other stuff. For example umbrella melody has some snares in it" | First listening to our own splitter: vocals fine, drums leak into the melody. Cure it before the 30 songs are split again. No spending was approved with this. |
 | DJAI-620 | (28 Dec 2026) "i think bass should be combined with kicks always. 3 stems needed: 1- kick and bass 2- melody 3- vocals. None should overlap. Vocals were fine to me. The rest could be better" | Three parts instead of four: beat and bass together, melody, vocals; nothing in two parts. Supersedes "four parts" in DJAI-615. "Kick, bass, precussion, snares and hi hat are one stem": confirmed by him the same night. "Melody should include: piano, guitar, pads,,,etc": every pitched instrument but the bass. |
+| DJAI-621 | (28 Dec 2026) "Now all stems are good except melody. Its so muddy and muffled" | Beat and bass, and vocals, accepted by his ear on the 10-second clips. The melody recipe "share everything" is rejected: it cut the top (6 to 14 kHz 14 dB down on song 48). The next one keeps the brightness and only lowers the drum hits. |
 
 ## Required update workflow
 

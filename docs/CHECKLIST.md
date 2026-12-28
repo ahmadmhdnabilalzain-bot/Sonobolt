@@ -685,3 +685,4 @@ Includes track analysis.
 - [ ] DJAI-618 Focus on real work: report finished results he can hear or use.
 - [~] DJAI-619 Drum hits leaking into the melody part: cure before the 30 songs are split again.
 - [~] DJAI-620 Three parts: beat and bass, melody, vocals; no overlap.
+- [~] DJAI-621 Melody part clear and bright, without the drums; beat and bass, and vocals, accepted on the clips.
