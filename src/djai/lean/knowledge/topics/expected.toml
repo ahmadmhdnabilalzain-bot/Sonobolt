@@ -67,7 +67,7 @@ stages = ["set"]
 symptoms = ["too_long", "set_sameness"]
 when = "You ask how fast a mix with many songs can move. The reference is a professional hip hop mix of 16 songs in 5 minutes 12 seconds, given to us for the smoothness of its changes (DJ Blakey, '90s Hip Hop Mix')."
 unless = "Fifteen songs in ten minutes is half that pace, and a customer's playlist is slower again. Take its craft, not its speed."
-do = "Know the figures: about 3 songs a minute, about 20 seconds a song on average; between the changes found, 17 seconds in the middle, most from 12 to 25. All of it reads as one tempo, about 99 BPM, but for one song of 15 seconds, where the readings disagree (129 as it comes in, 78 as it goes). For 15 songs in ten minutes you have 40 seconds a song: room to let some breathe."
+do = "Know the figures: about 3 songs a minute, about 20 seconds a song on average; between the changes found, 17 seconds in the middle, most from 12 to 25. All of it stays at one tempo, about 99 BPM. For 15 songs in ten minutes you have 40 seconds a song: room to let some breathe."
 because = "At one tempo each change can be short and still land on the beat, so the songs can follow each other quickly."
 listen_for = "Is each song known before it goes? Does the pace come from the songs, or from a stopwatch?"
 basis = "measured"
@@ -119,12 +119,25 @@ stages = ["set", "scratch"]
 symptoms = ["abrupt_change", "effect_unmotivated"]
 when = "You want to know how that mix gets from song to song, beyond single tricks."
 unless = "Heard by a listening model and in part measured; it took one cut between two songs for one song and called one scratch a stutter. Use it as a picture, not as proof."
-do = "Know its main way of working, as heard: a new voice comes in over a beat that keeps running, so the change is in who speaks and not in whether people can dance. Around it: single words scratched in time, a last word that echoes away a beat apart while the next voice comes, small scratches between two lines of a rap, and now and then a sudden cut where drums and bass change together. The scratch often plays a word of the song that is still running, not only of the one that comes."
+do = "Know its main way of working, as heard: a new voice comes in over a beat that keeps running, so the change is in who speaks and not in whether people can dance. Around it: single words scratched in time, a last word that echoes away a beat apart while the next voice comes, a word of the text that names what the hands do next, small scratches between two lines of a rap, and now and then a sudden cut where drums and bass change together. The scratch often plays a word of the song that is still running, not only of the one that comes."
 because = "The beat holds the floor while the words change hands, so 16 songs feel like one piece."
 listen_for = "Does the beat run through your change? Does the new voice arrive where the ear has just been left empty?"
 basis = "measured"
 source = "docs/research/DJ-BAR-16-SONGS.md"
 own = "The reason, the questions and the summary. Heard by a listening model and checked against measurements where there were any; no person listened."
+
+[[entry]]
+id = "expected.reference-beat-away"
+stages = ["set", "scratch"]
+symptoms = ["dull", "set_flat", "energy_drop"]
+when = "The beat has run for a while and the next moment should hit harder than anything before it."
+unless = "The song's own break already does it, or the voice that stays is not strong enough to stand alone. Not at every change: that mix does it three times in five minutes."
+do = "Take kick and bass away while a voice goes on, then bring them back all at once on a 1. That mix holds it for about 2 seconds, about 5 seconds and about 6 seconds, at one tempo about 3 beats, 2 bars and 2 and a half bars. Before the last of the three returns there is a moment of near silence, and then the low end is there at once: a hard start after a gap, not a blend. Do not fade the beat back in."
+because = "The body misses the low end as soon as it is gone, so its return is felt as a new peak without playing louder."
+listen_for = "Does the voice alone hold you until the beat is back? Do all low sounds return on the same 1?"
+basis = "measured"
+source = "docs/research/DJ-BAR-16-SONGS.md"
+own = "The reason, the exceptions and the questions. The lengths were read from the level in quarter seconds; which sound stays was heard by a listening model; no person listened."
 
 [[entry]]
 id = "expected.a-level-not-a-template"
