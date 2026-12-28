@@ -25,7 +25,7 @@ from scipy.signal import resample_poly
 from .. import audio_io
 from ..groove_types import Check
 from .marks import grid_marks
-from . import check_score, engine, glance, heard, library, mode, score as booth_score, sections, sheet, shelf, song as deck_song, sounds
+from . import check_score, crossfader, engine, glance, heard, library, mode, score as booth_score, sections, sheet, shelf, song as deck_song, sounds
 
 REFUSED, NEEDS_ATTENTION = 1, 2
 MP3_TRIES = 4           # an MP3 overshoots its source's peaks: turn the whole file down by the excess and encode again
@@ -155,8 +155,11 @@ def run(score: dict, songs_dir: str | Path, out: str | Path) -> int:
     receipt = {"asked": score, "did": None, "differs": [], "refused": None, "measured": [], "scratches": [], "version": None,
                "previous": _previous(out)}
     songs = load_songs(score, songs_dir)
-    refused, said = booth_score.check(score, songs, next(iter(songs.values())).rate) if songs else (
-        ["no song of this score has a folder"], [])
+    refused, said = crossfader.problems(score), []
+    if not refused:
+        score = crossfader.expand(score)              # before the checks, so that they read what is played
+        refused, said = booth_score.check(score, songs, next(iter(songs.values())).rate) if songs else (
+            ["no song of this score has a folder"], [])
     status = REFUSED
     if refused:
         receipt["refused"] = {"reason": "; ".join(refused), "rule": "score", "nearest": None}
