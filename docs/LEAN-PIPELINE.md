@@ -169,6 +169,7 @@ with its time map moved by that much there, and the remake is kept only if fewer
 confirmed (at most 3 rounds). `report["bar_check"]` lists the bars still off, disputed and not judged; a bar off lowers
 the grid confidence.
 
-On in `booth/deck.py`; for intros only with `intros build --engine groove --mend`, so an approved intro stays as it was.
+On in `booth/deck.py` and in every new groove intro build (`intros build --engine groove --no-mend` turns it off).
+An approved intro's file is kept, not built again: a new build of the same song may differ.
 Limits: 4/4; thresholds are choices, not fitted; a whole song shifted by one amount is seen by the tracker only; a part
 in free time or without attacks is not judged. Not listening-accepted.

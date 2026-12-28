@@ -16,21 +16,31 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from .bar_check import BEATS, check_bars
+from .bar_check import BEATS, FAR_S, check_bars
 from .one_tempo import Song, remake
 
 ROUNDS = 3
+TRACKER_NEAR_MS = 60.0                   # a tracker this close to the patterns' distance confirms a far move
 BRIDGE_BARS, BRIDGE_BEATS = 2, 0.1      # unjudged bars between two off bars this close in distance are moved with them
 
 Nudge = tuple[np.ndarray, np.ndarray]
 
 
+def _to_move(v: dict) -> bool:
+    """A bar that is off, and by so little or so well confirmed that the map may be moved there: a far jump only the
+    patterns see may be a bar played off the beat on purpose, so the simpler grid stays (and the bar is still named)."""
+    if v["state"] != "off":
+        return False
+    tracker = v.get("lags_ms", {}).get("tracker")
+    return abs(v["off_ms"]) <= 1000 * FAR_S or (tracker is not None and abs(tracker - v["off_ms"]) <= TRACKER_NEAR_MS)
+
+
 def bar_shifts(verdicts: list[dict], beat_s: float) -> np.ndarray:
-    """Beats each bar sits late (0 where it is not off). A distance is only known to a whole beat: it is read as the
+    """Beats each bar sits late (0 where it is not moved). A distance is only known to a whole beat: it is read as the
     one nearest the neighbouring bar, starting from a bar that is right, so a slow drift past half a beat is followed."""
     n = len(verdicts)
     late = np.zeros(n)
-    off = [v["state"] == "off" for v in verdicts]
+    off = [_to_move(v) for v in verdicts]
     start = 0
     while start < n:
         if not off[start]:
@@ -114,7 +124,7 @@ def mend(build: Callable[[tuple[Nudge, ...]], Song], check: Callable[[Song], lis
     song = build(nudges)
     verdicts = check(song)
     done = 0
-    while done < rounds and _count(verdicts, "off"):
+    while done < rounds and any(_to_move(v) for v in verdicts):
         tried = (*nudges, nudge(verdicts, song.report["source_s"], 60.0 / song.bpm))
         new = build(tried)
         seen = check(new)

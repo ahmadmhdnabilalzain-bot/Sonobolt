@@ -73,8 +73,9 @@ def test_silence_is_not_judged_rather_than_passed():
     assert states == {"not judged"}
 
 
-def verdict(bar, off_ms=None, state=None):
-    return {"bar": bar, "state": state or ("off" if off_ms is not None else "ok"), "off_ms": off_ms or 0.0}
+def verdict(bar, off_ms=None, state=None, tracker=True):
+    return {"bar": bar, "state": state or ("off" if off_ms is not None else "ok"), "off_ms": off_ms or 0.0,
+            "lags_ms": {"tracker": off_ms} if tracker and off_ms is not None else {}}
 
 
 def test_a_drift_past_half_a_beat_is_followed_from_the_right_side():
@@ -87,6 +88,18 @@ def test_a_drift_past_half_a_beat_is_followed_from_the_right_side():
 def test_unjudged_bars_between_two_equal_shifts_move_with_them():
     seen = [verdict(1), verdict(2, 50.0), verdict(3, state="not judged"), verdict(4, 50.0), verdict(5)]
     assert np.allclose(bar_mend.bar_shifts(seen, 0.5) * 500, [0, 50, 50, 50, 0])
+
+
+def test_a_far_jump_the_tracker_reads_in_place_is_disputed_not_off():
+    syncopated = {"high": 0.204, "notes": 0.204, "tracker": 0.002}
+    assert bar_check.verdict(syncopated)["state"] == "disputed"
+    assert bar_check.verdict({**syncopated, "tracker": 0.19})["state"] == "off"
+    assert bar_check.verdict({"high": 0.04, "notes": 0.04, "tracker": 0.002})["state"] == "off"  # small: tracker may miss it
+
+
+def test_a_far_jump_only_the_patterns_see_is_named_but_not_moved():
+    seen = [verdict(1), verdict(2, 200.0, tracker=False), verdict(3), verdict(4, 40.0, tracker=False)]
+    assert np.allclose(bar_mend.bar_shifts(seen, 0.5) * 500, [0, 0, 0, 40])
 
 
 def test_bar_names_join_neighbours():

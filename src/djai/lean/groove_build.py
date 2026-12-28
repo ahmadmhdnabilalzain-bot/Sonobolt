@@ -1744,7 +1744,7 @@ def build_song(
     hear_rebuilds: bool = False,
     intro: dict | None = None,
     intro_list: int = 0,
-    mend: bool = False,
+    mend: bool = True,
 ) -> dict:
     """``song_path`` + stems -> ``NN - Artist - Title.mp3`` and ``<stem>_qa.json`` in ``out_dir``. ``beats``:
     ``(beats_s, downbeats_s)`` to skip the tracker. ``debug``: each stage's audio as WAV in ``<stem>_debug/``.
@@ -1763,7 +1763,7 @@ def build_song(
     ``intro_list``: only list up to that many different intros (``rep["intros"]``, ``status`` "listed"; no audio is made).
     ``intro``: build the ``choice`` of one of them (``first_groove``); None builds as ever (DJAI-533).
     ``mend``: check every bar of the remade song against what is played and put the ones off back (``bar_mend``,
-    DJAI-538; off: builds as before, so an intro already approved stays as it was)."""
+    DJAI-538). On for every new build; False builds as before. An approved intro's file is kept, never built again."""
     song_path, out_dir = Path(song_path), Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     trace: list[dict] = []
@@ -1794,7 +1794,7 @@ def build_song(
             {"owner_heard": owner_heard, "hear_rebuilds": hear_rebuilds},
             review,
             **({"intro": intro, "intro_list": intro_list} if intro is not None or intro_list else {}),
-            **({"mend": True} if mend else {}),
+            **({} if mend else {"mend": False}),
         )
     except (
         Exception
@@ -1832,7 +1832,7 @@ def _build(
     review: bool | dict,
     intro: dict | None = None,
     intro_list: int = 0,
-    mend: bool = False,
+    mend: bool = True,
 ) -> None:
     trace, warnings = rep["trace"], rep["warnings"]
     files = find_stems(stems_dir)
