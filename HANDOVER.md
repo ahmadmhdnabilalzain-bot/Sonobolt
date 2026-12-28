@@ -167,6 +167,11 @@ Full detail, sizes and commands: `docs/SETUP.md`, sections 5 to 7. Draft release
 
 ## Latest results
 
+**28 Dec 2026, 17:00 UTC.** Implemented: no song is left out of a groove mix because its made intro is held or cannot be built (DJAI-658); it enters with its own opening (`own_opening.py`). Only a file without audio is left out. Synthetic tests only, not heard. The customer path (`web/pipeline.py`) still refuses songs for other reasons: in work.
+- **Intros of LIWA 1 (99 songs, DJAI-651, 662): none finished, none approved.** Splitting runs. The listener failed its trap test (DJAI-657), paid listening is closed. The engine's own checks named 4 of 10 made faults on two real songs, 2 of 4 clean clips wrongly flagged: not passed.
+- **Grid: every earlier "proven" is withdrawn.** The bar check hardly sees a long slip of half a beat, and does not see beat one moving by a beat. Approved song 33 has beat one a beat out from bar 70 to the end (measured twice, independently); its 8-bar intro is right. Repair and a second check with a trap are in work on `claude/engine-proof-20261227`; do not build from e1d51f91.
+- **Next, in the owner's order (DJAI-659, 660):** intros finished, the DJ checks each whole song, the owner checks the final ones, then mixing. Later no person checks anything.
+
 **28 Dec 2026, end of the night (PR #501 to #504).** Implemented: every song brought to one tuning, better beat grid, the new lyrics reader running by itself for DJ songs, [full handover](docs/handover/2026-12-28.md). Measured: 30 songs split and rebuilt, 23 with a confirmed grid. Listening accepted: nothing new; the first 30-second sample was rejected. No mixing tests until the owner says so (DJAI-647).
 
 **28 Dec 2026, one splitter.** Implemented: the command line and the web app run our splitter alone; every other separator's code, tools and switches are removed (restore: `git checkout cdbf8e9b -- <path>`). Unit tests only; no song has been split through the changed path.
