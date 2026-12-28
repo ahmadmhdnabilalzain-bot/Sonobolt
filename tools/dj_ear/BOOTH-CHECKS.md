@@ -33,3 +33,17 @@ The listener-only faults, measured on mixes the booth really renders, against th
 - Rule B cannot see mud or harshness the DJ writes into the score (an EQ move, two loud layers): that is "meant" to it.
 - Loops or bars whose four beats are alike cannot show their order; such bars are not judged (decided from the songs alone).
 - One renderer, one separator, 13 free songs; none of this says how any of it sounds.
+
+## Result, partial (28 December 2026): stopped on the owner's word after 4 of the 7 held-out mixes
+Thresholds from the 6 development mixes: own voice 0.468, beat order 0.148, tone 1.0 dB.
+
+| held out, 4 mixes | finds | flags clean | judged |
+|---|---|---|---|
+| muddy, rule B | 16/16 | 0/16 | 16 of 32 blocks |
+| harsh, rule B | 16/16 | 0/16 | 16 of 32 blocks |
+| own voice | 32/32 | 0/32 | 32 of 32 blocks |
+| beat order | 128/128 | 0/128 | 128 of 128 bars |
+
+Rule A (every block judged) finds all but flags clean blocks: muddy 4/32, harsh 1/32, all of them blocks where the
+score moves the tone. Every mark is met on these 4 mixes; 3 mixes are unmeasured, so this is **not yet a verdict**. The
+faults are the full-strength ones, put into the whole finished mix; weaker or shorter ones are not measured.
