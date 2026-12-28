@@ -717,3 +717,4 @@ Includes track analysis.
 - [~] DJAI-650 Lyrics: section names and borders, Arabic, and the customers' path.
 - [~] DJAI-651 An intro for each of the 99 songs of set L1.
 - [~] DJAI-652 The 99 songs split for at most US$5 in all.
+- [ ] DJAI-653 An intro for each of the 95 songs of the second folder (set L2); splitting waits for his yes to the cost.
