@@ -4,6 +4,7 @@ The builder and the DJ are stand-ins, and the finished file is a made-up click t
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import shutil
 import subprocess
@@ -383,6 +384,21 @@ def test_approved_is_more_than_usable():
         with pytest.raises(ValueError, match=why):
             dj.checked(yes, _sheet(*lines), OFFERS)
     assert "nothing on the sheet" in dj.question(clean, OFFERS) and "intro_bass is a fault" in dj.question(_sheet(*SETTLED, LINE), OFFERS)
+
+
+def test_the_record_names_the_very_file_he_approved(tmp_path):
+    mp3 = tmp_path / "x.mp3"
+    mp3.write_bytes(b"the file")
+    yes = _said(ready_to_mix=True, approved=True, faults=[], repair="none", repair_why="")
+    class One(Engine):
+        def build(self, actions):
+            return {"key": (), "output": {"path": str(mp3)}}
+    got = loop.check_song("07", One(), lambda label, brief, q, check: check(yes), lambda r: _sheet(*SETTLED))
+    assert got["verdict"] == {"decision": "approved", "by": "DJ", "counts": True, "mp3_sha256": hashlib.sha256(b"the file").hexdigest(), "beat_one": "settled"}
+    got = loop.check_song("07", One(), None, lambda r: _sheet(*SETTLED[1:]))
+    assert (got["verdict"]["decision"], got["verdict"]["counts"], got["verdict"]["beat_one"]) == ("usable", False, "not settled")
+    empty = [sheets.Line("intro", "beat_one", sheets.MISSING, "cannot be told", "x"), SETTLED[0], sheets.Line("every bar", "lines_on_beat", sheets.OK, "", "x")]
+    assert dj.beat_one_open(_sheet(*empty)) == []                            # a 1 left empty on purpose
 
 
 def test_a_usable_song_is_repaired_on_towards_approved_and_never_lost():
