@@ -707,3 +707,6 @@ Includes track analysis.
 - [ ] DJAI-640 A 30-second sample of 3 songs by the DJ alone, in the style of the 16-songs mix.
 - [ ] DJAI-641 The DJ's ears stay on: he hears the songs and every try of his own mixes.
 - [ ] DJAI-642 The two songs of our splitter are accepted by ear; the DJ's crate is rebuilt from the 30 new splits.
+- [ ] DJAI-643 First sample rejected. The next one is compared by the DJ side by side with the 16-songs mix and is sent only once signed.
+- [ ] DJAI-644 Songs are tuned to each other before they sound together; the DJ sees the tuning and a check refuses a mismatch; the failed change is redone.
+- [ ] DJAI-645 Word play only within one language: in the knowledge, the word finder and the checks.

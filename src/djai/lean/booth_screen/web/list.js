@@ -118,13 +118,12 @@ export function songList(data, table, panel, search, waveOf) {
           if (['artist', 'wave', 'energy', 'goes'].includes(column)) td.className = 'wide';
           if (column === 'camelot' && row.camelot) td.style.color = `hsl(${(parseInt(row.camelot, 10) - 1) * 30} 60% 72%)`;
           if (column === 'goes') td.appendChild(element('small', row.goes));
-          if (column === 'wave') waves.push([row.no, td.appendChild(element('canvas'))]);
+          if (column === 'wave') waves.push([row, td.appendChild(element('canvas'))]);
         }
         return tr;
       }));
-      // only songs the mix uses have their waveform in the screen's data; the others show none
-      for (const [no, canvas] of waves) {
-        const w = canvas.clientWidth, picture = w ? waveOf(no, w, 18) : null;
+      for (const [row, canvas] of waves) {
+        const w = canvas.clientWidth, picture = w ? waveOf(row, w, 18) : null;
         if (!picture) continue;
         canvas.width = picture.width; canvas.height = picture.height;
         canvas.getContext('2d').drawImage(picture, 0, 0);
