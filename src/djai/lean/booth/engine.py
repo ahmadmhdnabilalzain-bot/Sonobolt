@@ -23,7 +23,7 @@ from ..daw.render import RenderResult, render as daw_render
 from ..daw.timeline import TempoMap
 from .. import scratch as S
 from ..scratch import read_groove
-from . import crossfader, fx_registry, score as sc
+from . import crossfader, fx_registry, score as sc, tuning
 from .colour import Colour
 from .song import BEATS, CONTROLS, COVERS, DeckSong
 
@@ -138,6 +138,8 @@ def _lock(control: str, pitch: float, stretcher: str) -> stretch.KeyLock:
     if control == "mix":
         return stretch.KeyLock(pitch=pitch)
     part = {"voice": "vocals", "music": "other"}.get(control, "bass")   # what holds the bass takes the setting that keeps it
+    if pitch != 1 and stretcher != "signalsmith":
+        part = "bass"       # voice and music too: their own setting shifts a small move wrongly (-35 cents came out -59 or -21)
     return stretch.part_lock(part, pitch, stretcher)
 
 
@@ -434,6 +436,10 @@ def _scratch(arr: Arrangement, k: int, s: dict, song: DeckSong, tempo: TempoMap,
     late = _attack(song.read(s["part"], cue, cue + int(0.15 * song.rate)), song.rate)
     cue += late
     audio = song.read(s["part"], cue - pre, cue + post)
+    if s.get("_cents"):                                  # tuned with its song, before the hand takes it
+        n = len(audio)
+        audio = stretch.warp(audio, [0, n], [n], song.rate, keep_pitch=True, resample=False,
+                             keylock=_lock(s["part"], 2 ** (float(s["_cents"]) / 1200), "standard"))[:n]
     y, receipt = turntable.perform({**spec, "cue_s": pre / song.rate}, audio, song.rate, bpm)
     if late:
         receipt["differs"].append(f"cue_bar moved {1000 * late / song.rate:.0f} ms later, to where the sound starts")
@@ -559,6 +565,7 @@ def render(score: dict, songs: dict[str, DeckSong], first: float = 1, last: floa
         raise ValueError("; ".join(refused))
     if cache:
         cache.mkdir(parents=True, exist_ok=True)
+    score = tuning.apply(score, songs)             # before anything is read off it: every song at the mix's one tuning
     tempo = sc.tempo_map(score, rate)
     last = float(score["bars"]) + 1 if last is None else float(last)
     zero, end = sc.frame(tempo, first), sc.frame(tempo, last)

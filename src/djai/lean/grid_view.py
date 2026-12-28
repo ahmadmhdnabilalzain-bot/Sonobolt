@@ -315,6 +315,19 @@ def _hits(mono: np.ndarray, grid: _Grid, rate: int) -> tuple[list[dict], list[di
 # ---------------------------------------------------------------- public
 
 
+def hit_times(drums: np.ndarray, rate: int) -> tuple[np.ndarray, np.ndarray]:
+    """``(kicks, other hits)`` of a drum stem as times: the two lists ``measure`` reports, without a grid. "Other" is
+    every strong hit more than 40 ms from a kick (snare, clap, loud hats)."""
+    mono = _mono(drums, rate)
+    if len(mono) < rate:
+        return np.zeros(0), np.zeros(0)
+    anywhere = _Grid(waveform.split_bands(mono, rate), rate, 120.0, 0.0, len(mono) / rate)
+    kicks, hits = (np.array([h["time_s"] for h in part]) for part in _hits(mono, anywhere, rate))
+    if len(kicks) and len(hits):
+        hits = hits[[np.abs(kicks - t).min() > 0.04 for t in hits]]
+    return kicks, hits
+
+
 def measure(
     path_or_audio,
     *,

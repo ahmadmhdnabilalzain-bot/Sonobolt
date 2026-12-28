@@ -10,5 +10,6 @@ The repository retains required notices for imported or derived source:
 - Signalsmith Stretch and python-stretch: [MIT licenses](signalsmith-stretch/NOTICE.md), installed by pip, used by `src/djai/lean/stretch.py`.
 - DB-IP "IP to Country Lite" country table: [CC-BY-4.0 attribution](dbip/NOTICE.md), downloaded into the Docker image at build time (`tools/ops/geoip_dbip.py`, `deploy/Dockerfile`), read by `src/djai/lean/web/geo.py`; never stored in Git.
 - Licence-safe test music (CC0 and CC BY stems that calibrate and test the stem judge; the audio is not in the repository): [attributions, one line per work](licence-safe-music/NOTICE.md), generated from `tools/qa/stembench/licence_safe_index.json`. Rejected sets and why: `docs/stems/LICENCE-SAFE-SET.md`.
+- Lyric alignment weights: [notices and the Turkish model's CC-BY-4.0 credit](lyrics-align/NOTICE.md), used by `src/djai/lean/structure/`.
 
 These notices apply to their corresponding upstream source. They do not grant a common project license, rights to customer recordings or rights to downloaded datasets/model weights. Original asset/license records remain outside Git and must be reviewed before acquisition or redistribution.

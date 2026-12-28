@@ -39,7 +39,7 @@ from pathlib import Path
 import numpy as np
 
 from ..setplan import camelot_distance, estimate_key
-from . import check, check_score, crossfader, engine, kicks as kicktimes, mode, score as booth_score, sections
+from . import check, check_score, crossfader, engine, placing, soundshot, tuning, kicks as kicktimes, mode, score as booth_score, sections
 from .marks import grid_marks
 from .song import BEATS, LETTERS, PARTS
 
@@ -390,9 +390,9 @@ def _findings(score: dict, songs: dict, decks: list[dict], audio: np.ndarray, fr
     plan = {"bars": frames, "bpm": [60.0 * rate * BEATS / max(b - a, 1) for a, b in zip(frames, frames[1:])],
             "partial_channels": True, "joins": [], "first_bar": first,
             "meant": [{**x, "from": x["from"] - shift, "to": x["to"] - shift} for x in score.get("meant", [])
-                      if x["what"] in ("juggle", "late_entry") and x["to"] > first and x["from"] < last],
+                      if x["what"] in booth_score.NEEDS_BARS and x["to"] > first and x["from"] < last],
             "stops": [[max(a - shift, 1), b - shift] for a, b in score.get("stops", []) if b > first and a < last],
-            "decks": [{"id": d["play"]["id"], "kick_db": songs[d["play"]["song"]].kick_db_in(d["play"]),
+            "decks": [{"id": d["play"]["id"], "cents": tuning.cents(score, d["play"], songs[d["play"]["song"]]), "kick_db": songs[d["play"]["song"]].kick_db_in(d["play"]),
                        "song": d["play"]["song"], "channel": d["play"]["id"],
                        "from_bar": max(d["play"]["at"], first) - shift, "landed": d["play"]["at"],
                        "to_bar": min(d["play"]["at"] + d["play"]["bars"], last) - shift,
@@ -436,6 +436,10 @@ def rehearse(score: dict, songs_dir: str | Path, from_bar: int, to_bar: int, *, 
 
     songs_dir, cache = Path(songs_dir), Path(cache) if cache else None
     songs = load_songs(score, songs_dir)
+    try:
+        score, songs = soundshot.expand(score, songs)
+    except (KeyError, TypeError, ValueError) as exc:
+        return {"refused": [str(exc)], "text": f"NOT PLAYED: {exc}"}
     refused, _ = booth_score.check(score, songs) if songs else (["no song of this score has a folder"], [])
     if not refused and not (1 <= from_bar < to_bar <= score["bars"] + 1
                             and from_bar == int(from_bar) and to_bar == int(to_bar)):
@@ -443,6 +447,7 @@ def rehearse(score: dict, songs_dir: str | Path, from_bar: int, to_bar: int, *, 
     if refused:
         return {"refused": refused, "text": "NOT PLAYED: " + "; ".join(refused)}
     score = crossfader.expand(score)                 # before anything reads it: a crossfader line is the plays' levels
+    written, score = score, tuning.apply(score, songs)                           # as played: every song at one tuning
     first, last = int(from_bar), int(to_bar)
     rate = next(iter(songs.values())).rate
     lo_bar, hi_bar = max(first - 1, 1), min(last + 1, int(score["bars"]) + 1)          # a bar around, to judge the inside
@@ -563,7 +568,11 @@ def rehearse(score: dict, songs_dir: str | Path, from_bar: int, to_bar: int, *, 
                                                     first, last),
               "heard": None, "kick_gap": gap, "kick_pairs": paired_at, "decided": decided}
     result["problems"] = _problems(result, score.get("meant", []))
-    result["repair"] = _repair(score, songs_dir, first, last, result, cache) if repair and result["problems"] else None
+    result["repair"] = _repair(written, songs_dir, first, last, result, cache) if repair and result["problems"] else None
+    result["tuning"] = tuning.lines({**score, "plays": [d["play"] for d in decks]}, songs)
+    result["placing"] = placing.warnings({**score, "plays": [d["play"] for d in decks],
+                                          "shots": [s for s in score.get("shots", [])
+                                                    if any(first <= float(at) < last for at in s["at"])]}, songs)
     result["text"] = _text(result, {d["play"]["id"]: d["play"]["song"] for d in decks})
     return result
 
@@ -599,6 +608,8 @@ def _text(r: dict, names: dict[str, str]) -> str:
     if apart is not None and short is not None and abs(short - apart) > check.KEY_DOUBT:
         lines.append("note: these bars alone read " + " and ".join(str(v) for v in r["keys_short"].values() if v)
                      + "; short readings are often wrong")
+    lines += r["tuning"]
+    lines += [f"warning: {x}" for x in r["placing"]]
     lines += [f"grid of {line}" for line in r["grid"]]
     lines += [f"{i}: {mark}" for i, mark in r["marks"].items()]
     if r["keys"]:

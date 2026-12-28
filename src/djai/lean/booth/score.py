@@ -43,6 +43,7 @@
      "master": {"compressor": {"threshold_db": -16, "ratio": 2, "attack_ms": 30, "release_ms": 200, "makeup_db": 2},
                 "moves": {"hp": [[15, 20], [17, 800, "slow"]]}},    # optional: the whole mix
      "meant": [{"what": "voices", "from": 17, "to": 19, "why": "call and answer"}],    # optional: clashes he wants
+     "tune_to": "02",                             # optional: the song every other is tuned to; A = 440 Hz when left out
      "crossfader": [{"a": "a1", "b": "a2", "points": [[5, 0], [5.125, 1]], "curve": "cut"}],   # optional, see below
      "stops": [[16.75, 17]]}                    # optional: where he means the music to stop or fall, at most 2 bars each
 
@@ -136,14 +137,23 @@ song is where it would have been without the roll. ``gate``: for ``beats`` (up t
 ``open`` (0.1 to 0.9) of every ``every`` beats (0.125 to 2) and is shut for the rest. Both lie inside the play; a reversed
 play takes no roll.
 
-``meant``: what a rehearsal would call wrong and he wants all the same: ``what`` is voices, key, kicks, basses, juggle or
+``meant``: what a rehearsal would call wrong and he wants all the same: ``what`` is voices, key, kicks, basses, tuning, juggle or
 late_entry,
 ``why`` says why, ``from`` and ``to`` the mix bars (the whole mix when left out). It is then named as meant, not as wrong.
 ``juggle``: two copies of a break (or a play cut against itself) sit off their place in the bar on purpose; ``from`` and
 ``to`` are needed, only the check of the drums' place in the bar is left out, and only there; declare kicks or basses too
 if those are meant.
+``beat_away``: the beat is taken away on purpose (up to 4 bars, voices going on) and slammed back; its bars and the slam are
+left out of the checks of holes and level jumps. ``level_jump``: a step in loudness into those bars is wanted. Both need
+``from`` and ``to``; nothing else is excused by them, and each is named where it is used.
 ``late_entry``: a song that lands after the 1 on purpose (after a spin-back, say: "at": 5.5); ``from`` and ``to`` hold the mix
 bar it lands in. Its drums are then read against its own landing, so any other slip still counts.
+
+TUNING: songs stand at different tunings, some a third of a semitone apart, and no key name shows it. Every play, shot and
+scratch is moved by itself to the mix's one reference (A = 440 Hz, or the song "tune_to" names), voice, music and beat
+together; your "key" comes on top. A play may refuse with "tune_off": "why". Two pitched songs more than 10 cents apart,
+together or within 2 bars, fail the check "tuning"; where a tuning cannot be read it says so instead of passing ("meant":
+"tuning" when you want it all the same). The list of songs and the rehearsal show each song's tuning.
 
 ``crossfader``: one line between two plays, ``a`` and ``b`` their ids, as a hand on the mixer. ``points``: [[mix bar, side],
 ...], side 0 = only ``a``, 1 = only ``b``. ``curve`` "cut" (when left out): a point holds until the next, anything between is
@@ -215,9 +225,10 @@ MAX_COLOURS, COLOUR_BEATS, EVERY_BEATS = 8, 64.0, (0.25, 32.0)
 CHOPS = {"roll": {"at", "beats", "slice"}, "gate": {"at", "beats", "every", "open"}}
 CHOP_LIMITS = {"slice": (0.125, 2.0), "every": (0.125, 2.0), "open": (0.1, 0.9)}
 CHOP_BEATS = {"roll": 16.0, "gate": 64.0}
-MEANT = ("voices", "key", "kicks", "basses", "juggle", "late_entry")
+MEANT = ("voices", "key", "kicks", "basses", "juggle", "late_entry", "tuning", "beat_away", "level_jump")
 SAMPLE_PARTS = SAMPLES                # what a scratch or a shot takes: a control, the instrumental or the whole song
-TOP = {"bars", "tempo", "plays", "scratches", "effects", "shots", "master", "meant", "stops", "crossfader"}
+TOP = {"bars", "tempo", "plays", "scratches", "effects", "shots", "master", "meant", "stops", "crossfader", "tune_to", "_tuned"}
+NEEDS_BARS, AWAY_BARS = ("juggle", "late_entry", "beat_away", "level_jump"), 4.0
 MAX_NUDGE_MS = 100.0
 RIDE_MS_PER_S, RIDE_MAX_MS = 5.0, 100.0        # 0.5 % off the planned tempo at most (set before the first run)
 DUCK_KEYS, DUCK_OF = {"under", "of", "depth_db", "release_ms", "part"}, ("kick", "voice")
@@ -230,7 +241,7 @@ FADE_SHAPES = ("linear", "equal_power", "scurve", "exp")
 FADE_MS = (1.0, 30000.0)
 KINDS = ("uplifter", "whoosh", "reverse_swell", "tonal_riser", "combo", "sucker", "roll", "downlifter")
 KEYS = {"id", "song", "from", "at", "bars", "loop", "key", "time", "reverse", "echo_beats", "moves", "why", "ride", "stretcher", "fx", "nudge_ms", "duck", "wide", "echo_pingpong", "polarity", "trim_db", "eq_hz", "fade_in_ms", "fade_out_ms", "fade_shape",
-        *FX_FIELDS, *STOPPERS, *CHOPS, "colour", "spinup", "compressor"}
+        *FX_FIELDS, *STOPPERS, *CHOPS, "colour", "spinup", "compressor", "tune_off", "_cents"}
 
 
 def tempo_map(score: dict, rate: int) -> TempoMap:
@@ -283,6 +294,8 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
         return ["the score needs bars, and tempo as [[bar, BPM], ...] in order, 50 to 200 BPM"], []
     tempo, seen = tempo_map(score, rate), set()
     bad += crossfader.problems(score)
+    if "tune_to" in score and score["tune_to"] not in songs:
+        bad.append(f"tune_to is the number of a song of this score; {score['tune_to']!r} is not")
     if extra := set(score) - TOP:
         bad.append(f"unknown {sorted(extra)} in the score; its fields are {', '.join(sorted(TOP))}")
     for k, p in enumerate(score.get("plays", [])):
@@ -314,9 +327,12 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
             if not isinstance(wide, bool):
                 bad.append(f"{name}: wide is true or false")
             most_key, most = (WIDE_KEY, WIDE_STRETCH) if wide is True else (MAX_KEY, STRETCH_MAX)
-            if abs(float(p.get("key") or 0)) > most_key:
+            if "tune_off" in p and not str(p["tune_off"] or "").strip():
+                bad.append(f"{name}: tune_off says why the song is left at its own tuning")
+            moved = float(p.get("key") or 0) - float(p.get("_cents", 0)) / 100          # his move, without the tuning's
+            if abs(moved) > most_key + 1e-6:
                 bad.append(f"{name}: key moves at most {most_key} semitones" + ("" if wide else ' (12 with "wide": true)'))
-            elif abs(float(p.get("key") or 0)) > MAX_KEY:
+            elif abs(moved) > MAX_KEY + 1e-6:
                 say.append(f"{name}: a key move of {p['key']} semitones will sound worked on")
             for field, (low, high) in FX_FIELDS.items():
                 if field in p and not low <= float(p[field]) <= high:
@@ -383,8 +399,9 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
         bad += [f"scratch {k + 1}: {m}" for m in fx_registry.check(s.get("fx", []), 1, bars + 1)]
     for m in score.get("meant", []):
         if (not isinstance(m, dict) or set(m) - {"what", "from", "to", "why"} or m.get("what") not in MEANT
-                or not str(m.get("why", "")).strip() or (m["what"] in ("juggle", "late_entry") and not {"from", "to"} <= set(m))):
-            bad.append(f"meant: {{\"what\": {' or '.join(MEANT)}, \"why\"}}, and may take from and to (juggle needs both, and so does late_entry)")
+                or not str(m.get("why", "")).strip() or (m["what"] in NEEDS_BARS and not {"from", "to"} <= set(m))
+                or (m["what"] == "beat_away" and not 0 < float(m.get("to", 0)) - float(m.get("from", 0)) <= AWAY_BARS)):
+            bad.append(f"meant: {{\"what\": {' or '.join(MEANT)}, \"why\"}}, and may take from and to (juggle needs both, and so do late_entry, level_jump and beat_away, a beat_away being up to 4 bars)")
     for stop in score.get("stops", []):
         try:
             a, b = (float(v) for v in stop)
@@ -500,7 +517,7 @@ def _shot(s: dict, songs: dict, bars: float) -> list[str]:
             return [f"level from -60 to {MAX_DB:g}"]
         keys = s.get("key", 0)
         keys = keys if isinstance(keys, list) else [keys] * len(hits)
-        if len(keys) != len(hits) or any(abs(float(k)) > SHOT_MAX_KEY for k in keys):
+        if len(keys) != len(hits) or any(abs(float(k)) > SHOT_MAX_KEY + 0.5 for k in keys):    # tuning may add half
             return [f"key is {-SHOT_MAX_KEY} to {SHOT_MAX_KEY}, one number or one for each place in at"]
         if said := _stretcher(s):
             return said

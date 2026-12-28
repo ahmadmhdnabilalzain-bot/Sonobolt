@@ -123,6 +123,7 @@ The owner's test songs are not in Git. They are assets of **draft** (private) re
 |---|---|---|
 | `djai-private-playlist24-inputs-20261015` | 30 MP3s named `NN-<64 hex>.mp3` for NN 01 to 30 (3.2 to 9.4 MB each), `playlist24-inputs.json` (13,539 bytes), `forced-vocal-alignment-input-05-v2.json` (1,679 bytes) | 32 assets, 153,323,496 bytes |
 | `djai-claude-handover-20261016` | `djai-source-recovery.zip` (37,926,369 bytes), `djai-handover-cleanup-audit.zip` (2,066,212), `djai-handover-final-verification.json` (280,302), `djai-handover-final-content-review.json` (4,690), and 32 `actions-<run id>-<hash>.zip` CI artifact bundles (0.2 MB to 1.8 GB) | 36 assets, 4,793,356,654 bytes |
+| `djai-private-stems-resplit-mega53-20261228` | The 30 songs split by our own splitter, 28 Dec 2026 (run 52218897187): `batch__NN-song.zip` for each song (full song, `instrumental`, `beat_bass`, `measuring/`). The DJ's songs folder is made from it with `booth.deck.make` | 6.04 GB |
 
 Fetch (do this only when you need them; the totals above are real):
 

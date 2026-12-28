@@ -1,0 +1,79 @@
+{
+ "ar": {
+  "repository": "jonatasgrosman/wav2vec2-large-xlsr-53-arabic",
+  "commit": "af46c2d8531b8dcbb5e23b952f739b372c2e5d2d",
+  "licence": "apache-2.0",
+  "files": {
+   "config.json": "9283014cd08d1fbcb13f7965c4dda8ef54a988e40945ff2616e15afcd0f1fac7",
+   "preprocessor_config.json": "c403ce09975b90dff0dd8302c42d422e9de1f166cd7772df23490069893cb0cf",
+   "pytorch_model.bin": "a0b26f6d9d3edfde1784aef863c192a8cc1e438a23b45910ab648531ebe1857b",
+   "vocab.json": "96a92ff9bd106f825c878f502fe341f9f0488ace92d3c76dc40a6b30296efedd"
+  }
+ },
+ "de": {
+  "repository": "jonatasgrosman/wav2vec2-large-xlsr-53-german",
+  "commit": "4b8a02957378d0f2da2ef74091156b032c485a89",
+  "licence": "apache-2.0",
+  "files": {
+   "config.json": "42175a918795a7343c58dbcad995603912a0d85c729cc4d7b8eb089a7a569183",
+   "preprocessor_config.json": "ca5999a45e98bb76ea87a461ba28a23ad32a5bb9f733b8e0f6546ff38b6c612d",
+   "pytorch_model.bin": "bff6d75ab89d8ca9cd103df9beb9c10f547501cf5a34aeabea1c8d736c1b81cb",
+   "vocab.json": "31d0914432f4492a24ce83abfd767421844afe5cef20346a48c6c877dee28378"
+  }
+ },
+ "en": {
+  "repository": "jonatasgrosman/wav2vec2-large-xlsr-53-english",
+  "commit": "569a6236e92bd5f7652a0420bfe9bb94c5664080",
+  "licence": "apache-2.0",
+  "files": {
+   "config.json": "ffcc5c417fe11433447975d5053b2279fbeafd6bca03dd2753082e72ad2d36b7",
+   "preprocessor_config.json": "ca5999a45e98bb76ea87a461ba28a23ad32a5bb9f733b8e0f6546ff38b6c612d",
+   "pytorch_model.bin": "7b7688644eeefe1f5760bb4c4a61d085793a3740159fdbf19fd37c5d4f3729bf",
+   "vocab.json": "1ec5eeced764da0e4a4d2e95c1c3470c3235222db0182088beac3e7c67eda8ff"
+  }
+ },
+ "es": {
+  "repository": "jonatasgrosman/wav2vec2-large-xlsr-53-spanish",
+  "commit": "96d7e9b4e4a78af515a3c6d3cee7c0826045d276",
+  "licence": "apache-2.0",
+  "files": {
+   "config.json": "39ffe954848d5161270eef4378a17a538bffeefc310482f409ec099f7fceaa5b",
+   "preprocessor_config.json": "ca5999a45e98bb76ea87a461ba28a23ad32a5bb9f733b8e0f6546ff38b6c612d",
+   "pytorch_model.bin": "41c110e55d2eac8c79486ad87dbe8f9527ed034fe087a6adf03c891eeba914c1",
+   "vocab.json": "7aea8bcd8ba1c176f12cc96c1e8f45247548f4de3218106f7352e3d833cfafdc"
+  }
+ },
+ "fr": {
+  "repository": "jonatasgrosman/wav2vec2-large-xlsr-53-french",
+  "commit": "7c79e105a6525d38e1e69f640b974b4a679723cc",
+  "licence": "apache-2.0",
+  "files": {
+   "config.json": "ee87cfb5a4ad72d24b79eb26ab4b7c26ecc2adc1c0e0e6bc6c91e551d884ef43",
+   "preprocessor_config.json": "ca5999a45e98bb76ea87a461ba28a23ad32a5bb9f733b8e0f6546ff38b6c612d",
+   "pytorch_model.bin": "2fc4760bab7bf7d0d6c06e9b7f829a27a3e66eefee3733f53c88dbedf6607f2e",
+   "vocab.json": "e83a3c849e480757fabd9fe927b870581e926407bcc7e1b6dcc8bda1e78a8d78"
+  }
+ },
+ "hi": {
+  "repository": "skylord/wav2vec2-large-xlsr-hindi",
+  "commit": "c3bd6e40aadcdd3e7abf6a1ccfcef7b10447be75",
+  "licence": "apache-2.0",
+  "files": {
+   "config.json": "8651949bcb8f3b47be71da0926eb13d8100ad8f8f673814e0507236547fd9982",
+   "preprocessor_config.json": "c403ce09975b90dff0dd8302c42d422e9de1f166cd7772df23490069893cb0cf",
+   "pytorch_model.bin": "300b23b0bf3e5e89e92a75ecbf8cea3f5842b547487928881a5557fcbde17793",
+   "vocab.json": "692fb69d63a6ca1a8bc9ae4bf2923d6b370064e64e5d6534ad551bdd3c18bb25"
+  }
+ },
+ "tr": {
+  "repository": "mpoyraz/wav2vec2-xls-r-300m-cv7-turkish",
+  "commit": "708639f50559d7970f462e13ec64d3f059ca89f6",
+  "licence": "cc-by-4.0",
+  "files": {
+   "config.json": "8c8c02e416aaca6f258fd270eec4d646e8ad60a7a2bc6516f37cef9f21589df5",
+   "preprocessor_config.json": "94c00f2bccbdbf4891a1ed8be371e59debaedd03d64f5e8313cedfa4c60da22b",
+   "pytorch_model.bin": "008d69c82bf45c82ec5485e550abc86ddabefe75080f22e1ebfdc1699889d82e",
+   "vocab.json": "6641ad4761f75bbba7ca2591b1eaef57d1ab444762bf6a51f2ddbd70bfe3ee2f"
+  }
+ }
+}

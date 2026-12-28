@@ -66,6 +66,7 @@ RUN pip install \
       "beat-this==1.1.0" "faster-whisper==1.2.1" "ctranslate2==4.8.5" \
       "librosa==0.11.0" "numba==0.68.1" "soundfile==0.14.0" "soxr==1.1.0" "python-stretch==0.3.1" "scipy==1.17.1" "numpy==2.4.6" \
       "matplotlib==3.11.2" "pyloudnorm==0.2.0" "einops==0.8.2" "rotary-embedding-torch==0.9.1" "pyyaml==6.0.3" \
+      "transformers==5.27.1" \
       "requests==2.34.2" "fastapi==0.162.0" "uvicorn==0.54.0" "python-multipart==0.0.33"
 
 WORKDIR /app

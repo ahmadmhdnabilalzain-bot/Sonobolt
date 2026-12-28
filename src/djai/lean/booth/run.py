@@ -25,7 +25,7 @@ from scipy.signal import resample_poly
 from .. import audio_io
 from ..groove_types import Check
 from .marks import grid_marks
-from . import check_score, crossfader, engine, glance, heard, library, mode, score as booth_score, sections, sheet, shelf, song as deck_song, sounds
+from . import check_score, crossfader, engine, placing, soundshot, tuning, wordtimes, glance, heard, library, mode, score as booth_score, sections, sheet, shelf, song as deck_song, sounds
 
 REFUSED, NEEDS_ATTENTION = 1, 2
 MP3_TRIES = 4           # an MP3 overshoots its source's peaks: turn the whole file down by the excess and encode again
@@ -84,7 +84,7 @@ def word_times(songs_dir: Path, songs) -> dict:
     out = {}
     for no in songs:
         try:
-            words = sections.words_of(songs_dir / no)
+            words = wordtimes.measured(songs_dir / no)              # their edges as heard in the voice, to cut on
             read = sections.read(songs_dir / no) if words else None
         except (OSError, ValueError, KeyError):
             continue
@@ -157,6 +157,11 @@ def run(score: dict, songs_dir: str | Path, out: str | Path) -> int:
     songs = load_songs(score, songs_dir)
     refused, said = crossfader.problems(score), []
     if not refused:
+        try:
+            score, songs = soundshot.expand(score, songs)       # a sound called by name is a shot like any other
+        except (KeyError, TypeError, ValueError) as exc:
+            refused = [str(exc)]
+    if not refused:
         score = crossfader.expand(score)              # before the checks, so that they read what is played
         refused, said = booth_score.check(score, songs, next(iter(songs.values())).rate) if songs else (
             ["no song of this score has a folder"], [])
@@ -164,6 +169,8 @@ def run(score: dict, songs_dir: str | Path, out: str | Path) -> int:
     if refused:
         receipt["refused"] = {"reason": "; ".join(refused), "rule": "score", "nearest": None}
     else:
+        score = tuning.apply(score, songs)                                    # every song at the mix's one tuning
+        said = [*said, *tuning.lines(score, songs), *placing.warnings(score, songs)]
         rendered = engine.render(score, songs, cache=out / "cache")
         mp3 = write_audio(rendered.audio, next(iter(songs.values())).rate, out)
         (out / "mix.cue").write_text(cue_sheet(score, next(iter(songs.values())).rate), encoding="utf-8")
