@@ -25,7 +25,7 @@ from scipy.signal import resample_poly
 from .. import audio_io
 from ..groove_types import Check
 from .marks import grid_marks
-from . import heard, check_score, engine, score as booth_score, library, sections, sheet, shelf, song as deck_song, sounds
+from . import check_score, crossfader, engine, glance, heard, library, mode, score as booth_score, sections, sheet, shelf, song as deck_song, sounds
 
 REFUSED, NEEDS_ATTENTION = 1, 2
 MP3_TRIES = 4           # an MP3 overshoots its source's peaks: turn the whole file down by the excess and encode again
@@ -114,23 +114,27 @@ def findings(receipt: dict) -> str:
     for s in receipt.get("scratches", []):
         head = f"SCRATCH {s['scratch']} at mix bar {s['at']:g}"
         lines += ["", head] + [f"- {x}" for x in _faults(s)] + [f"- played differently: {d}" for d in s.get("differs", [])]
+    if seen := receipt.get("glance"):
+        lines += ["", seen["text"]]
     return "\n".join(lines)
 
 
 def hand_over(score: dict, songs_dir: Path, receipt: dict) -> str:
     """The text of the DJ's next question: what was found, then the sheets of the songs he used."""
     lines = [findings(receipt), "", "THE SONGS"]
-    keys = {}
-    for no in sorted(load_songs(score, songs_dir)):
+    keys, modes = {}, {}
+    for no, song in sorted(load_songs(score, songs_dir).items()):
         try:
             record = json.loads((songs_dir / no / "song.json").read_text(encoding="utf-8"))
             measured = json.loads((songs_dir / no / "sheet.json").read_text(encoding="utf-8"))
         except (OSError, ValueError):
             lines.append(f"SONG {no}: no sheet")
             continue
-        keys[no] = measured.get("key", {}).get("camelot")
+        modes[no] = song.mode
+        keys[no] = measured.get("key", {}).get("camelot") if mode.on_wheel(song.mode) else None
         sure = f"grid confidence {record.get('confidence')}" if record.get("confidence") else ""
-        lines += ["", sheet.text(measured, sections.listed(songs_dir / no) or record.get("sections") or [], about=sure)]
+        lines += ["", sheet.text(measured, sections.listed(songs_dir / no) or record.get("sections") or [], about=sure,
+                                 off_wheel=mode.said(song.mode))]
         lines += [mark] if (mark := grid_marks(songs_dir / no)) else []
         if words := sections.text(songs_dir / no):
             lines += ["", words]
@@ -138,6 +142,8 @@ def hand_over(score: dict, songs_dir: Path, receipt: dict) -> str:
         lines += ["", sounds.text(songs_dir / no)]
     if matches := sheet.key_matches(keys):
         lines += ["", "KEYS THAT GO TOGETHER (from estimated keys)", *matches]
+    if matches := mode.matches(modes):
+        lines += ["", "SONGS THAT ARE NOT IN MAJOR OR MINOR, BESIDE THE OTHERS (their notes compared)", *matches]
     if listed := library.rows(songs_dir):                   # he picks the next song himself, so he reads them all
         lines += ["", library.text(listed, library.playing(score, listed))]
     return "\n".join(lines) + "\n"
@@ -149,8 +155,11 @@ def run(score: dict, songs_dir: str | Path, out: str | Path) -> int:
     receipt = {"asked": score, "did": None, "differs": [], "refused": None, "measured": [], "scratches": [], "version": None,
                "previous": _previous(out)}
     songs = load_songs(score, songs_dir)
-    refused, said = booth_score.check(score, songs, next(iter(songs.values())).rate) if songs else (
-        ["no song of this score has a folder"], [])
+    refused, said = crossfader.problems(score), []
+    if not refused:
+        score = crossfader.expand(score)              # before the checks, so that they read what is played
+        refused, said = booth_score.check(score, songs, next(iter(songs.values())).rate) if songs else (
+            ["no song of this score has a folder"], [])
     status = REFUSED
     if refused:
         receipt["refused"] = {"reason": "; ".join(refused), "rule": "score", "nearest": None}
@@ -163,6 +172,7 @@ def run(score: dict, songs_dir: str | Path, out: str | Path) -> int:
         checks = check_score.check_score(score, songs, rendered, cache=out / "cache", words=word_times(songs_dir, songs))
         receipt["measured"] = [asdict(c) for c in (*checks, mp3)]
         status = NEEDS_ATTENTION if any(_faults(r) for r in (receipt, *rendered.receipts)) else 0
+        receipt["glance"] = glance.look(score, songs, rendered, cache=out / "cache")
         shelf.note_played(songs_dir, score, out)
     (out / "receipt.json").write_text(json.dumps(receipt, indent=1, default=float), encoding="utf-8")
     (out / "next_question.txt").write_text(hand_over(score, songs_dir, receipt), encoding="utf-8")

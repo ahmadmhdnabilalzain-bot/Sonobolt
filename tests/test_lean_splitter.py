@@ -12,19 +12,20 @@ import soundfile as sf
 from djai.lean import ModelError, analyze, splitter
 from djai.lean import stems_local as L
 from djai.lean.ears.stemcheck import lag_of
+from djai.lean.splitter_service import client
 from djai.lean.splitter_service import model as M
 from djai.lean.web import stems as web_stems
 from test_lean_stems_local import song      # tests/ is on sys.path (rootdir conftest)
 
 RATE = 44100
-GAINS = {"drums": 0.3, "percussion": 0.1, "bass": 0.2, "vocal": 0.4}
+GAINS = {"drums": 0.3, "percussion": 0.1, "bass": 0.2, "vocal": 0.4, "piano": 0.5}
 QUIET = dict(log=lambda m: None, progress=lambda f: None)
 
 
 def fake_loader(name, settings, heads):
     """Each head a fixed fraction of the input."""
     def run(chunks):
-        return np.stack([GAINS[h] * chunks for h in heads], 1).astype(np.float32)
+        return np.stack([GAINS.get(h, 0.0) * chunks for h in heads], 1).astype(np.float32)
     return run
 
 
@@ -32,6 +33,8 @@ def fake_loader(name, settings, heads):
 def fake(monkeypatch):
     """The real ``Separator``, ``pipeline`` and ``splitter`` around a fake network; returns the loads made."""
     loads, real = [], M.Separator
+    for name in (client.URL_ENV, client.KEY_ENV):
+        monkeypatch.delenv(name, raising=False)
     monkeypatch.setattr(M, "Separator", lambda: loads.append(1) or real(loader=fake_loader))
     return loads
 
@@ -102,7 +105,7 @@ def test_a_failure_after_the_song_is_read_is_ours_and_a_bad_file_stays_the_files
         return run
     real = M.Separator
     monkeypatch.setattr(M, "Separator", lambda: real(loader=broken))
-    with pytest.raises(ModelError, match="device lost"):
+    with pytest.raises(ModelError, match=r"split failed \(RuntimeError\)"):
         splitter.mega(mix_path, tmp_path / "s")
     bad = tmp_path / "bad.wav"
     bad.write_bytes(b"not audio")
@@ -128,20 +131,19 @@ def test_separation_past_its_limit_stops_with_a_plain_error(mix_path, tmp_path, 
 
 
 def test_a_torn_stem_is_never_trusted_by_the_retry(fake, mix_path, tmp_path, monkeypatch):
-    from djai.lean import audio_io
-    real = audio_io.save_wav
+    real = client.save_wav
 
     def dies_half_way(path, data, *a, **k):
         if Path(path).name == ".other.tmp.wav":
             real(path, data[:100])
             raise OSError("killed")
         real(path, data, *a, **k)
-    monkeypatch.setattr(audio_io, "save_wav", dies_half_way)
+    monkeypatch.setattr(client, "save_wav", dies_half_way)
     folder = tmp_path / "s/htdemucs/mega"
-    with pytest.raises(ModelError, match="killed"):
+    with pytest.raises(ModelError, match=r"split failed \(OSError\)"):
         splitter.mega(mix_path, tmp_path / "s")
     assert not (folder / "other.wav").exists()
-    monkeypatch.setattr(audio_io, "save_wav", real)
+    monkeypatch.setattr(client, "save_wav", real)
     splitter.mega(mix_path, tmp_path / "s")
     assert sf.info(str(folder / "other.wav")).frames == len(read(mix_path)) and not (folder / ".other.tmp.wav").exists()
 

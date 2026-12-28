@@ -169,6 +169,13 @@ Full detail, sizes and commands: `docs/SETUP.md`, sections 5 to 7. Draft release
 
 **28 Dec 2026, one splitter.** Implemented: the command line and the web app run our splitter alone; every other separator's code, tools and switches are removed (restore: `git checkout cdbf8e9b -- <path>`). Unit tests only; no song has been split through the changed path.
 
+**28 Dec 2026, 03:10 UTC, three files per song (DJAI-626 to 632).** Implemented: the splitter gives the DJ the full song, the instrumental (song less voice) and beat and bass; the parts under `measuring/` are for readings only, never mixed.
+- **Listening accepted (owner, 28 Dec):** the vocals, beat and bass, and the melody recipe B, on short clips; not yet a full song, nor this instrumental and beat file as delivered.
+- **Approved, not run yet:** the 30 prepared songs in full, once, up to US$1.50 (DJAI-627). Free rehearsal of the splitter's branch passed (run 52213244454, 8 s of one song). He gets songs 48 and 36 before the DJ uses any.
+- **Decided:** our splitter is the only one (DJAI-628); the others are removed on `claude/one-splitter-20261228`, not merged. The DJ says himself what the booth lacks (DJAI-631).
+- **Lyrics, measured on 32 held-back songs** (EN, FR, DE, ES): 93.6 % of lines found (mark 95, not met); "sure" lines right 99.9 to 100 %; on `claude/lyrics-agent-20261227`, not merged.
+- **Booth:** quarter-tone songs told apart (2 of 30, "probably"), crossfader and hand curves for scratches, the set at a glance. The DJ has not signed his three sets.
+
 **28 Dec 2026, 02:05 UTC, our own splitter (DJAI-609 to 617).** Implemented on main (PR #493): Mega53 as a service on our own server, `src/djai/lean/splitter_service/`, `docs/stems/SPLITTER-SERVICE.md`.
 - **Measured on four full songs** (RunPod run 52204205625, one 24 GB card): 61 to 85 s a song, 32 to 34 s for two 25 s windows, 5.04 GB of card memory, 1.4 to 1.9 US cents a song and under 1 cent for the windows (split time only; start-up about 90 s a batch is extra). The parts add up to the song at -115 dB or better. The whole run was estimated at US$0.20.
 - **Listening accepted:** not yet. The parts are with the owner; the re-split of the 30 prepared songs waits for his yes.

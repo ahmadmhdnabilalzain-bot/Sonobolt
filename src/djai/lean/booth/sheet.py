@@ -83,12 +83,13 @@ def key_matches(keys: dict[str, str | None]) -> list[str]:
     return lines
 
 
-def text(m: dict, sections: list[dict] = (), first: int = 1, last: int | None = None, about: str = "") -> str:
-    """The sheet as he reads it. ``sections``: ``{label, start_bar, end_bar}`` counted from 0, as ``song_map`` gives them."""
-    key = m["key"]
-    rows = [f"SONG {m['no']}{' | ' + about if about else ''} | {m['bpm']:g} BPM | key {key.get('key', key.get('name', '?'))} "
-            f"{key.get('camelot', '')} | {m['bars']} bars",
-            "sections: " + (", ".join(f"{named(s)} {s['start_bar'] + 1}-{s['end_bar']}" + (f" ({s['camelot']})" if s.get("camelot") else "")
+def text(m: dict, sections: list[dict] = (), first: int = 1, last: int | None = None, about: str = "",
+         off_wheel: str = "") -> str:
+    """The sheet as he reads it. ``sections``: ``{label, start_bar, end_bar}`` counted from 0, as ``song_map`` gives them.
+    ``off_wheel``: what stands for the key of a song that is not in major or minor (``mode.said``); then no section has one either."""
+    key = off_wheel or f"key {m['key'].get('key', m['key'].get('name', '?'))} {m['key'].get('camelot', '')}"
+    rows = [f"SONG {m['no']}{' | ' + about if about else ''} | {m['bpm']:g} BPM | {key} | {m['bars']} bars",
+            "sections: " + (", ".join(f"{named(s)} {s['start_bar'] + 1}-{s['end_bar']}" + (f" ({s['camelot']})" if s.get("camelot") and not off_wheel else "")
                                   for s in sections) or "not known"),
             f"bar | {LETTERS} | voice | chord | dB"]
     for k in range(first - 1, min(last or m["bars"], m["bars"])):
