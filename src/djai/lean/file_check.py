@@ -692,27 +692,19 @@ def check_switch(mono: np.ndarray, bpm: float, intro_bars: int) -> Check:
                  f"Nothing says the switch at bar {bar} ({_clock(at)}) is off the bar line.", at, bar)
 
 
-def check_switch_timing(mono: np.ndarray, bpm: float, intro_bars: int) -> Check:
-    """The hits after the switch sit where the intro's did: no step over ``SWITCH_LIMIT_MS`` at the switch.
+def switch_step(mono: np.ndarray, bpm: float, intro_bars: int) -> tuple[float | None, str]:
+    """``(ms, why not)``: how much later the hits come after the switch than before it (minus: earlier), against the grid.
 
     Per band, the level rises of the ``SWITCH_BARS`` bars before and after are folded to one beat of the grid and laid
     over each other. The low band decides when both sides have the same shape there; otherwise the other bands must
     agree. Limits: steps up to ``SWITCH_REACH_MS`` only; a part whose hits have another shape after the switch (no
     drums, another attack) is not judged; a step that both sides share against the grid is not a step."""
     beat = 60.0 / bpm * ASR
-    at = intro_bars * 240.0 / bpm
     switch, count = intro_bars * BEATS, SWITCH_BARS * BEATS
-
-    def result(passed, value, why, judged=True):
-        return Check("switch_timing", passed, value, SWITCH_LIMIT_MS, why, at, intro_bars + 1, judged)
-
-    def unknown(why):
-        return result(False, None, f"The timing at the switch is not judged: {why}.", judged=False)
-
     before = min(count, switch)
     after = min(count, int((len(mono) - switch * beat) / beat) - 1)
     if before < BEATS or after < BEATS:
-        return unknown("too little music on one side of it")
+        return None, "too little music on one side of it"
     cut = mono[: int((switch + after + 1) * beat) + ENV_WIN]
     size, reach = int(beat / FINE_HOP), int(SWITCH_REACH_MS / 1000 * ASR / FINE_HOP) + 1
     found = []
@@ -741,10 +733,22 @@ def check_switch_timing(mono: np.ndarray, bpm: float, intro_bars: int) -> Check:
         found.append((k - reach + frac) * FINE_HOP / ASR * 1000.0)
     usable = [v for v in found if v is not None]
     if not usable:
-        return unknown("the hits before and after it do not have the same shape")
+        return None, "the hits before and after it do not have the same shape"
     if found[0] is None and max(usable) - min(usable) > SWITCH_LIMIT_MS:
-        return unknown("without the low drum the other bands disagree")
-    step = found[0] if found[0] is not None else float(np.median(usable))
+        return None, "without the low drum the other bands disagree"
+    return float(found[0] if found[0] is not None else np.median(usable)), ""
+
+
+def check_switch_timing(mono: np.ndarray, bpm: float, intro_bars: int) -> Check:
+    """The hits after the switch sit where the intro's did: no step over ``SWITCH_LIMIT_MS`` (``switch_step``)."""
+    at = intro_bars * 240.0 / bpm
+
+    def result(passed, value, why, judged=True):
+        return Check("switch_timing", passed, value, SWITCH_LIMIT_MS, why, at, intro_bars + 1, judged)
+
+    step, why = switch_step(mono, bpm, intro_bars)
+    if step is None:
+        return result(False, None, f"The timing at the switch is not judged: {why}.", judged=False)
     late = "late" if step > 0 else "early"
     text = f"After the switch at bar {intro_bars + 1} ({_clock(at)}) the hits come {abs(step):.0f} ms {late}."
     if abs(step) <= SWITCH_LIMIT_MS:
