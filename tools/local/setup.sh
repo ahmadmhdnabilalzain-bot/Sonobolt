@@ -74,7 +74,7 @@ fi
 
 # --- 5. folders and the local environment file ---------------------------------------------------------------------
 say "Folders and environment"
-mkdir -p "$DJ/work/inputs" "$DJ/work/tracks" "$DJ/work/mvsep" "$DJ/work/out" "$DJ/work/logs" "$DJ/work/sounds" "$DJ/hf-cache" "$DJ/bin"
+mkdir -p "$DJ/work/inputs" "$DJ/work/tracks" "$DJ/work/out" "$DJ/work/logs" "$DJ/work/sounds" "$DJ/hf-cache" "$DJ/bin"
 # tools/local/env.sh reads this file; it points PYTHONPATH at this clone instead of the PC's "engine" worktree.
 printf 'export PYTHONPATH="%s/src"\n' "$repo" > "$DJ/local.env"
 echo "wrote $DJ/local.env (PYTHONPATH=$repo/src)"
@@ -85,7 +85,7 @@ cat <<EOF
 
 == Still manual (see docs/SETUP.md)
  1. Quick check:      cd "$repo" && PYTHONPATH=src "$venv_py" -m pytest -q tests/test_lean_grid.py tests/test_lean_fx.py
- 2. Stem models:      PYTHONPATH=src "$venv_py" -m djai.lean.stems_local --fetch      (about 1.9 GB, SHA-256 checked)
+ 2. Stem models:      PYTHONPATH=src "$venv_py" -m djai.lean.stems_local --fetch      (about 1.4 GB, SHA-256 checked)
  3. Test songs:       gh auth login, then gh release download from the private draft releases listed in docs/SETUP.md
  4. Sound library:    DJAI_SOUND_LIB=$DJ/work/sounds/lib (built by djai.lean.sounds, see docs/SOUND-LIBRARY.md)
  5. Fonts:            only the website build needs them (work/fonts on the owner's PC)

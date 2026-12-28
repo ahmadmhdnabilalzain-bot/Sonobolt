@@ -1,8 +1,11 @@
-"""tools/stemtrain/listen_render.py: the owner's listening set (DJAI-275). A fake separator and synthetic songs; no
+"""tools/stemtrain/listen_render.py: the owner's songs split into one zip of four FLACs each. A fake separator and synthetic songs; no
 weights, no network, no real audio."""
 import hashlib
+import io
 import json
 import sys
+import time
+import zipfile
 from pathlib import Path
 
 import numpy as np
@@ -16,19 +19,7 @@ import listen_render as LR  # noqa: E402
 RATE = 44100
 
 
-def make_inputs(tmp: Path):
-    files = []
-    for order, *_ in LR.SONGS:
-        name = f"{order:02d}-x.mp3"
-        data = f"song {order}".encode()
-        (tmp / name).write_bytes(data)
-        files.append({"order": order, "filename": f"{order}. Title {order}.mp3", "sha256": hashlib.sha256(data).hexdigest(),
-                      "asset": {"name": name}})
-    files.append({"order": 1, "filename": "1. Other.mp3", "sha256": "0", "asset": {"name": "01-y.mp3"}})
-    (tmp / "playlist24-inputs.json").write_text(json.dumps({"files": files}))
-
-
-def fake_separate(src, out, settings):
+def fake_separate(src, out):
     out.mkdir(parents=True, exist_ok=True)
     rng = np.random.default_rng(len(Path(src).read_bytes()))
     parts = {k: (rng.standard_normal((RATE, 2)) * 0.05).astype(np.float32) for k in ("drums", "vocals", "bass")}
@@ -38,46 +29,45 @@ def fake_separate(src, out, settings):
     for k, v in {**parts, "mix": mix}.items():
         paths[k] = out / f"{k}.wav"
         sf.write(str(paths[k]), v, RATE, subtype="FLOAT")
-    return {**paths, "rate": RATE, "seconds": 1.0, "settings": settings}
+    return {**paths, "rate": RATE, "seconds": 1.0}
 
 
-def test_three_fixed_varied_songs():
-    assert [o for o, *_ in LR.SONGS] == [6, 30, 7] and len({r for _, r, _ in LR.SONGS}) == 3
+def make_many(tmp: Path, orders=(1, 2, 3)):
+    files = []
+    for order in orders:
+        name = f"{order:02d}-z.mp3"
+        data = f"song {order}".encode()
+        (tmp / name).write_bytes(data)
+        files.append({"order": order, "filename": f"{order}. Song {order}.mp3", "sha256": hashlib.sha256(data).hexdigest(),
+                      "asset": {"name": name}})
+    (tmp / LR.INDEX).write_text(json.dumps({"files": files}))
+
+
+def ledger():
+    return {"skipped": [], "remaining": [], "next_song_s": 1.0}
+
+
+def render(tmp: Path, spec="all", separate=fake_separate, batch=None, **kw):
+    return LR.render(tmp, tmp / "o", None, separate, LR.batch_songs(tmp, spec), tmp / "z",
+                     ledger() if batch is None else batch, **kw)
+
+
+def flacs(tmp: Path, order=1) -> dict:
+    with zipfile.ZipFile(next((tmp / "z").glob(f"{order:02d}-*.zip"))) as zf:
+        return {Path(n).stem: sf.read(io.BytesIO(zf.read(n)))[0] for n in zf.namelist()}
 
 
 def test_pick_checks_the_hash_and_the_presence(tmp_path):
-    make_inputs(tmp_path)
-    got = LR.pick(tmp_path)
-    assert [g["order"] for g in got] == [6, 30, 7] and got[0]["title"] == "Title 6"
-    (tmp_path / "06-x.mp3").write_bytes(b"changed")
+    make_many(tmp_path)
+    wanted = LR.batch_songs(tmp_path, "1,2")
+    got = LR.pick(tmp_path, wanted)
+    assert [g["order"] for g in got] == [1, 2] and got[0]["title"] == "Song 1"
+    (tmp_path / "01-z.mp3").write_bytes(b"changed")
     with pytest.raises(SystemExit, match="sha256"):
-        LR.pick(tmp_path)
-    (tmp_path / "07-x.mp3").unlink()
+        LR.pick(tmp_path, wanted)
+    (tmp_path / "02-z.mp3").unlink()
     with pytest.raises(SystemExit):
-        LR.pick(tmp_path)
-
-
-def test_baseline_renders_four_flac_per_song_and_a_sheet(tmp_path):
-    make_inputs(tmp_path)
-    out = tmp_path / "o"
-    rows = LR.render(tmp_path, out, "baseline", [], separate=fake_separate)
-    assert len(rows) == 3
-    for r in rows:
-        for k in LR.STEMS:
-            info = sf.info(str(out / r["dir"] / f"{k}.flac"))
-            assert info.format == "FLAC" and info.subtype == "PCM_24" and info.frames == RATE
-        assert r["residual_db"] < -90          # the four stems rebuild the mix to FLAC rounding
-    text = LR.sheet("baseline", rows, "the production cascade")
-    assert "Score 1-5" in text and all(k.capitalize() in text for k in LR.STEMS) and "until you accept them by ear" in text
-    assert text.count("### ") == 3
-
-
-def test_best_needs_a_part_and_baseline_refuses_one(tmp_path):
-    make_inputs(tmp_path)
-    with pytest.raises(SystemExit, match="at least one --part"):
-        LR.render(tmp_path, tmp_path / "o", "best", [], separate=fake_separate)
-    with pytest.raises(SystemExit, match="production cascade"):
-        LR.render(tmp_path, tmp_path / "o", "baseline", [["drums", "c", "y", "bs"]], separate=fake_separate)
+        LR.pick(tmp_path, wanted)
 
 
 def test_residual_db_detects_a_missing_stem():
@@ -89,36 +79,22 @@ def test_residual_db_detects_a_missing_stem():
 
 
 def test_a_stem_above_full_scale_is_lowered_with_the_others_and_never_clips(tmp_path):
-    make_inputs(tmp_path)
+    make_many(tmp_path, (1,))
 
-    def loud(src, out, settings):
-        r = fake_separate(src, out, settings)
+    def loud(src, out):
+        r = fake_separate(src, out)
         d = sf.read(str(r["drums"]), dtype="float32")[0] * 40          # a drums stem far above full scale
         sf.write(str(r["drums"]), d, RATE, subtype="FLOAT")
         parts = {k: sf.read(str(r[k]), dtype="float32")[0] for k in ("vocals", "melody")}
         sf.write(str(r["mix"]), d + parts["vocals"] + parts["melody"], RATE, subtype="FLOAT")
         return r
-    rows = LR.render(tmp_path, tmp_path / "o", "baseline", [], separate=loud)
-    for r in rows:
-        assert r["gain_db"] < -10 and r["residual_db"] < -90           # no clipping: the stems still rebuild the mix
-        peaks = [float(np.abs(sf.read(str(tmp_path / "o" / r["dir"] / f"{k}.flac"))[0]).max()) for k in LR.STEMS]
-        assert max(peaks) == pytest.approx(LR.PEAK, abs=1e-4)
-    assert "lowered together" in LR.sheet("baseline", rows, "x")
+    (row,) = render(tmp_path, separate=loud)
+    assert row["gain_db"] < -10 and row["residual_db"] < -90           # no clipping: the stems still rebuild the mix
+    assert max(float(np.abs(v).max()) for v in flacs(tmp_path).values()) == pytest.approx(LR.PEAK, abs=1e-4)
     assert LR.headroom_gain({"a": np.array([0.5])}) == 1.0
 
 
-# ---------------------------------------------------------------- batch mode (job stems-batch): any songs, any recipe, one zip per song
-def make_many(tmp: Path, orders=(1, 2, 3)):
-    files = []
-    for order in orders:
-        name = f"{order:02d}-z.mp3"
-        data = f"song {order}".encode()
-        (tmp / name).write_bytes(data)
-        files.append({"order": order, "filename": f"{order}. Song {order}.mp3", "sha256": hashlib.sha256(data).hexdigest(),
-                      "asset": {"name": name}})
-    (tmp / "playlist24-inputs.json").write_text(json.dumps({"files": files}))
-
-
+# ---------------------------------------------------------------- the batch: any songs, one zip per song
 def test_batch_songs_all_or_listed_and_unknown_refused(tmp_path):
     make_many(tmp_path)
     assert [o for o, *_ in LR.batch_songs(tmp_path, "all")] == [1, 2, 3] == [o for o, *_ in LR.batch_songs(tmp_path, "")]
@@ -127,53 +103,56 @@ def test_batch_songs_all_or_listed_and_unknown_refused(tmp_path):
         LR.batch_songs(tmp_path, "1,9")
 
 
-def test_batch_writes_one_zip_per_song_frees_the_flacs_and_resumes(tmp_path):
-    import zipfile
+def test_batch_writes_one_zip_per_song_frees_the_flacs_and_resumes(tmp_path, capsys):
     make_many(tmp_path)
+    rows = render(tmp_path, "1,2")
+    assert [r["order"] for r in rows] == [1, 2] and all("wall_s" in r and r["residual_db"] < -90 for r in rows)
     out, zips = tmp_path / "o", tmp_path / "z"
-    batch = {"skipped": [], "remaining": [], "next_song_s": 1.0}
-    rows = LR.render(tmp_path, out, "baseline", [], separate=fake_separate, wanted=LR.batch_songs(tmp_path, "1,2"), zip_dir=zips, batch=batch)
-    assert [r["order"] for r in rows] == [1, 2] and all("wall_s" in r for r in rows)
-    assert sorted(p.name for p in zips.glob("*.zip")) == ["01-song-1.zip", "02-song-2.zip"] and not list(zips.glob("*.part"))
-    with zipfile.ZipFile(zips / "01-song-1.zip") as zf:
-        assert sorted(zf.namelist()) == [f"01-song-1/{k}.flac" for k in sorted(LR.STEMS)]
+    assert sorted(p.name for p in zips.glob("*.zip")) == ["01-song.zip", "02-song.zip"] and not list(zips.glob("*.part"))
+    with zipfile.ZipFile(zips / "01-song.zip") as zf:
+        assert sorted(zf.namelist()) == [f"01-song/{k}.flac" for k in sorted(LR.STEMS)]
+        info = sf.info(io.BytesIO(zf.read("01-song/bass.flac")))
+    assert info.format == "FLAC" and info.subtype == "PCM_24" and info.frames == RATE
     assert not list(out.rglob("*.flac"))          # the zip is the product; the pod's disk is freed
     # a rerun over songs 1-3 skips the two finished ones and renders only the third
-    batch = {"skipped": [], "remaining": [], "next_song_s": 1.0}
-    rows = LR.render(tmp_path, out, "baseline", [], separate=fake_separate, wanted=LR.batch_songs(tmp_path, "all"), zip_dir=zips, batch=batch)
+    batch = ledger()
+    rows = render(tmp_path, batch=batch)
     assert [r["order"] for r in rows] == [3] and batch["skipped"] == [1, 2]
 
 
+def test_titles_name_the_folders_only_when_asked(tmp_path):
+    make_many(tmp_path, (1,))
+    render(tmp_path, titles=True)
+    assert [p.name for p in (tmp_path / "z").glob("*.zip")] == ["01-song-1.zip"]
+
+
 def test_batch_stops_starting_songs_when_the_deadline_is_too_close(tmp_path):
-    import time
     make_many(tmp_path)
     batch = {"skipped": [], "remaining": [], "next_song_s": 600.0}
-    rows = LR.render(tmp_path, tmp_path / "o", "baseline", [], separate=fake_separate, wanted=LR.batch_songs(tmp_path, "all"),
-                     zip_dir=tmp_path / "z", deadline=time.time() + 60, batch=batch)
+    rows = render(tmp_path, batch=batch, deadline=time.time() + 60)
     assert rows == [] and batch["remaining"] == [1, 2, 3] and not list((tmp_path / "z").glob("*.zip"))
 
 
 def test_batch_main_writes_batch_json_with_timing_cost_and_exit_code(tmp_path, monkeypatch):
-    from djai.lean import stems_local as L
     make_many(tmp_path)
 
-    def sep(src, out, settings):
+    def sep(src, out):
         if b"song 2" in Path(src).read_bytes():
             raise RuntimeError("model blew up")
-        assert settings["recipe"] == "launch"
-        return fake_separate(src, out, settings)
-    monkeypatch.setattr(L, "separate", sep)
+        return fake_separate(src, out)
+    monkeypatch.setattr(LR, "mega_separate", lambda: sep)
     z = tmp_path / "z"
-    rc = LR.main([str(tmp_path), str(tmp_path / "o"), "--batch", "--recipe", "launch", "--songs", "all", "--zip-dir", str(z), "--usd-per-hr", "0.6"])
+    args = [str(tmp_path), str(tmp_path / "o"), "--batch", "--songs", "all", "--zip-dir", str(z), "--usd-per-hr", "0.6"]
+    rc = LR.main(args)
     rep = json.loads((z / "batch.json").read_text())
-    assert rc == 1 and rep["recipe"] == "launch" and rep["done"] == [1, 3] and [f["order"] for f in rep["failed"]] == [2]
+    assert rc == 1 and rep["recipe"] == "mega" and rep["done"] == [1, 3] and [f["order"] for f in rep["failed"]] == [2]
     assert "model blew up" in rep["failed"][0]["error"] and rep["remaining"] == []
     assert rep["wall_s"] >= 0 and rep["est_usd_upper_bound"] >= 0 and len(rep["per_song"]) == 2 and rep["audio_s"] == 2.0
-    assert sorted(p.name for p in z.glob("*.zip")) == ["01-song-1.zip", "03-song-3.zip"]
-    with pytest.raises(SystemExit, match="not a stems_local recipe"):
-        LR.main([str(tmp_path), str(tmp_path / "o"), "--batch", "--recipe", "nope", "--zip-dir", str(z)])
-    with pytest.raises(SystemExit, match="--zip-dir"):
-        LR.main([str(tmp_path), str(tmp_path / "o"), "--batch"])
+    assert sorted(p.name for p in z.glob("*.zip")) == ["01-song.zip", "03-song.zip"]
+    with pytest.raises(SystemExit):
+        LR.main([*args, "--recipe", "cascade"])                      # there is no other splitter to name
+    with pytest.raises(SystemExit):
+        LR.main([str(tmp_path), str(tmp_path / "o"), "--batch"])     # no --zip-dir
 
 
 def test_batch_reads_the_index_it_is_given_and_refuses_a_missing_or_empty_one(tmp_path):
@@ -193,6 +172,6 @@ def test_batch_reads_the_index_it_is_given_and_refuses_a_missing_or_empty_one(tm
     (tmp_path / "intro-inputs.json").write_text(json.dumps({"files": files}))
     got = LR.pick(tmp_path, LR.batch_songs(tmp_path, "2,1", "intro-inputs.json"), "intro-inputs.json")
     assert [(g["order"], g["title"]) for g in got] == [(2, "My Song 2"), (1, "My Song 1")]
-    rows = LR.render(tmp_path, tmp_path / "o", "baseline", [], separate=fake_separate, wanted=LR.batch_songs(tmp_path, "all", "intro-inputs.json"),
-                     zip_dir=tmp_path / "z", batch={"skipped": [], "remaining": [], "next_song_s": 1.0}, index="intro-inputs.json")
+    rows = LR.render(tmp_path, tmp_path / "o", None, fake_separate, LR.batch_songs(tmp_path, "all", "intro-inputs.json"), tmp_path / "z",
+                     ledger(), index="intro-inputs.json")
     assert [r["order"] for r in rows] == [1, 2]

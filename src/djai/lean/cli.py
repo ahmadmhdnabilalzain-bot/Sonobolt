@@ -31,7 +31,6 @@ from .mix.deck import REGULAR
 from .transition_fx import _cue_fill
 
 
-MVSEP_ROOT: Path | None = None   # set by --mvsep-root: DIR/<song stem>/{drums,bass,...}.mp3
 SECTIONS = "auto"                # set by --sections: structure.json (auto) / analysis-derived
 NEEDS_ATTENTION = 2               # exit status of a mix that was made with a join that is not what was asked
 STYLES = ("djedit", "chorus", "outro", "groove")   # groove: the one-tempo files of ``groove_build`` (in the app only with DJAI_MIX_STYLE=groove)
@@ -212,7 +211,7 @@ def build_deck(path: Path, work: Path, *, last: bool, rate: int = SAMPLE_RATE,
     ``render_songs``/``mix.render`` from ``deck.info['overrides']``)."""
     # default stays "chorus" for library callers; the CLI and the web mix use "djedit"
     ov = dict(overrides or {})
-    rec = analyze(path, work, mvsep_dir=(MVSEP_ROOT / path.stem) if MVSEP_ROOT else None)
+    rec = analyze(path, work)
     if style == "groove":
         deck = _groove_deck(path, work, rec)
         deck.info.update(quality={}, overrides=ov)  # quality: measures of the older loop; its checks are in the build report. The mixer's own; an edit's build parameters mean nothing here
@@ -481,8 +480,7 @@ def run_set(args) -> dict:
             setattr(args, end, None)
     recs, profiles = {}, []
     for s in args.songs:
-        recs[s.stem] = analyze(s, args.work / s.stem,
-                               mvsep_dir=(args.mvsep_root / s.stem) if args.mvsep_root else None)
+        recs[s.stem] = analyze(s, args.work / s.stem)
         try:
             from .music import ensure_analysis      # deferred: music pulls librosa, only the chooser's facts need it
             ensure_analysis(args.work / s.stem)
@@ -519,7 +517,7 @@ def run_set(args) -> dict:
         log.info("note: %s", note)
     margs = argparse.Namespace(songs=songs, work=args.work, out=args.out,
                                overlap=getattr(args, "overlap", 8), style=args.style,
-                               ceiling=getattr(args, "ceiling", None), mvsep_root=args.mvsep_root,
+                               ceiling=getattr(args, "ceiling", None),
                                revise=getattr(args, "revise", 0), held=held)
     if margs.revise:
         rep = revise_loop.revise_render(margs)
@@ -706,9 +704,6 @@ def main(argv=None) -> None:
                         help="groove builds only: a second role hears each intro and may ask for another version "
                              "(reviewer.py; with `mix --dj` the joins too; sends audio, costs requests; not measured)")
         owner_gate.add_flags(sp)
-    for sp in (a, pr, m, st):
-        sp.add_argument("--mvsep-root", type=Path, default=None,
-                        help="use provider stems from DIR/<song stem>/ instead of local HTDemucs")
     for sp in (pr, m, st):
         sp.add_argument("--sections", choices=("auto", "structure", "analysis"), default="auto",
                         help="djedit section data: WORK/<song>/structure.json when present (auto), "
@@ -731,7 +726,7 @@ def main(argv=None) -> None:
             ap.error("--all-techniques needs --dj")
         if args.allow and not args.all_techniques:
             ap.error("--allow needs --dj --all-techniques")
-    global MVSEP_ROOT, SECTIONS, DECIDE, REVIEW, HEAR_REBUILDS, OWNER_HEARD
+    global SECTIONS, DECIDE, REVIEW, HEAR_REBUILDS, OWNER_HEARD
     OWNER_HEARD, HEAR_REBUILDS = getattr(args, "owner_heard", False), getattr(args, "hear_rebuilds", False)
     if HEAR_REBUILDS and not args.owner_heard:
         ap.error("--hear-rebuilds needs --owner-heard (DJAI-476)")
@@ -740,7 +735,6 @@ def main(argv=None) -> None:
         ap.error("--review sends new renders to a listening model: add --owner-heard once the owner has heard this build (DJAI-476)")
     if (DECIDE or REVIEW) and (args.engine if args.cmd == "intros" else args.style) != "groove":
         ap.error("--decide and --review are for the groove engine (intros --engine groove, mix/set --style groove)")
-    MVSEP_ROOT = getattr(args, "mvsep_root", None)
     SECTIONS = getattr(args, "sections", "auto")
     if args.cmd == "intros":
         from . import intro_anchor, intro_render       # deferred: pull the analysis modules
@@ -806,8 +800,7 @@ def main(argv=None) -> None:
         return
     if args.cmd == "analyze":
         for s in args.songs:
-            r = analyze(s, args.work / s.stem,
-                        mvsep_dir=(args.mvsep_root / s.stem) if args.mvsep_root else None)
+            r = analyze(s, args.work / s.stem)
             log.info("%s %s", s.name, json.dumps(r["chorus"]["occurrences"]))
             if args.v2:
                 v2 = upgrade.upgrade_analysis(args.work / s.stem, mix_path=s, force=True)
@@ -1124,8 +1117,7 @@ def render_songs(args, overrides: dict | None = None, cache: dict | None = None)
         rep["held_songs"] = held
     manifest = rep.setdefault("manifest", {})
     manifest["songs"] = [{"name": d.name, **song_versions(r)} for d, r in zip(decks, recs)]
-    manifest.setdefault("settings", {}).update(style=args.style, sections=SECTIONS, overrides=overrides,
-                                               mvsep_stems=MVSEP_ROOT is not None)
+    manifest.setdefault("settings", {}).update(style=args.style, sections=SECTIONS, overrides=overrides)
     if chooser:
         manifest["transition_chooser"] = {k: v for k, v in chooser.items() if k != "dj_mind"}
         if "dj_mind" in chooser:

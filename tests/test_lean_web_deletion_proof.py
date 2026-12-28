@@ -642,28 +642,6 @@ def test_log_deletion_is_the_door_for_code_with_no_manager_and_knows_its_reasons
     assert second["job"] == "b" * 32 and {"account_deleted", "legal_hold_lifted"} <= deletion_log.REASONS
 
 
-def test_mvsep_discards_go_through_the_log(tmp_path, monkeypatch):
-    from djai.lean.web import mvsep
-    from test_lean_web import FakeSession
-    log = deletion_log.DeletionLog(tmp_path / "deletions.jsonl")
-    monkeypatch.setattr(deletion_log, "ACTIVE", log)
-    client = mvsep.MvsepClient("key", session=FakeSession(), sleep=lambda s: None)
-    source = tmp_path / "big.wav"
-    source.write_bytes(b"x")
-    monkeypatch.setattr(mvsep, "MAX_UPLOAD_BYTES", 0)
-    monkeypatch.setattr(mvsep.subprocess, "run", lambda cmd, check: Path(cmd[-1]).write_bytes(b"ID3"))
-    monkeypatch.setattr(client, "create", lambda audio: "abc123.mp3")
-    client.fetch_stems(source, tmp_path / "stems", 200)
-    (copy,) = log.read()
-    assert copy["kind"] == "temp" and copy["reason"] == "temp_discarded" and copy["bytes"] == 3 and copy["sha256"] is None
-    monkeypatch.setattr(mvsep, "MAX_STEM_BYTES", 2)          # a stem that turns out too large is discarded half written
-    with pytest.raises(mvsep.MvsepRefused):
-        client.download("https://de2.mvsep.com/storage/p/x_a.mp3", tmp_path / "a.mp3")
-    stem = log.read()[-1]
-    assert not (tmp_path / "a.mp3.part").exists() and stem["kind"] == "stem" and stem["reason"] == "temp_discarded"
-    assert deletion_log.verify(log.path)["ok"]
-
-
 # ---------------------------------------------------------------- upload spool files and the raw TMPDIR
 
 def test_upload_spool_files_live_under_the_data_volume_and_a_leftover_is_swept_and_logged(tmp_path):

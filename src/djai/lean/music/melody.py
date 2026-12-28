@@ -5,7 +5,7 @@ voiced frames, in MIDI numbers, NaN when unvoiced. Limits: follows one voice, so
 vocals read as whichever partial wins; separation bleed can read as singing; octave errors happen,
 so compare by pitch class. Rap and speech give an unstable contour, not a tune.
 
-Riff. Method: harmonic-summed CQT of the melody stem (MVSEP/Demucs "other", which holds every
+Riff. Method: harmonic-summed CQT of the melody stem (the "other" stem, which holds every
 pitched instrument but bass and vocals), sustained pitches removed so a moving line beats a pad, then
 a Viterbi path favouring small steps. ``find_riff`` then takes the bar-aligned chunk that covers the
 most bars by repeating. Limits: it is a guess at the line that stands out, polyphony has no single

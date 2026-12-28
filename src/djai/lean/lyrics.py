@@ -1,6 +1,6 @@
 """Word timestamps from the separated vocal stem (faster-whisper).
 
-Method: faster-whisper with word timestamps and VAD on the HTDemucs vocal
+Method: faster-whisper with word timestamps and VAD on the vocal
 stem. Output words are *estimates* from this edition's audio; they are used
 only as repetition evidence (which bars share the same words), not as truth.
 Limits: ASR quality varies by language/model size; dialect Arabic and dense

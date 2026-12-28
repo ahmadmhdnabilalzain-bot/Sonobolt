@@ -17,7 +17,7 @@ from pathlib import Path
 from .. import __version__
 
 PACKAGES = ("numpy", "scipy", "librosa", "numba", "llvmlite", "soundfile", "soxr", "pyloudnorm",
-            "demucs", "beat-this", "faster-whisper", "ctranslate2", "torch", "torchaudio")
+            "beat-this", "faster-whisper", "ctranslate2", "torch", "torchaudio")
 
 
 def _run(*cmd: str) -> str | None:

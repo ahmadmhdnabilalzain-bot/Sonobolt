@@ -203,7 +203,7 @@ def test_ip_deposit_holds_no_engine(tmp_path):
     dep = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(dep)
     assert all(not p.startswith("src/djai/lean/") or p.startswith("src/djai/lean/web/") for p in dep.FRONT + dep.WEB)
-    engine_web = {"pipeline.py", "planning.py", "engine.py", "stems.py", "quality.py", "mvsep.py", "jobs.py"}
+    engine_web = {"pipeline.py", "planning.py", "engine.py", "stems.py", "quality.py", "jobs.py"}
     assert not {Path(p).name for p in dep.WEB} & engine_web
     doc, facts = dep.build_html(ROOT, 2)
     assert facts["withheld_files"] > 0 and facts["deposited_files"] == len(dep.FRONT + dep.WEB)

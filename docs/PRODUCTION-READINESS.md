@@ -1,5 +1,7 @@
 # Production readiness audit against the owner's checklist
 
+> **28 Dec 2026:** the other separators were removed; only our splitter runs (`lean/splitter.py`). Rows below that name MVSEP, `web/mvsep.py`, `MVSEP_*` or `DJAI_STEMS_BACKEND` describe code that is gone (last commit with it: `cdbf8e9b`).
+
 Written 9 November 2026 against `main` at `25d8b54d` (PR #221 merged). Read-only audit: the only file changed is this one. Nothing is deployed yet, so "production" below means the planned shape: one VPS, Docker, Caddy, Cloudflare in front of the static site, JSON files on one volume, one worker.
 
 **In progress, not audited here:** accounts with email one-time code (`claude/accounts-signup-20261109`) and the deletion-proof log (`claude/deletion-proof-20261109`). Rows they will change are marked **†**. They are counted as MISSING or PARTIAL because `main` has none of it today.

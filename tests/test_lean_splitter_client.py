@@ -84,3 +84,27 @@ def test_on_the_server_at_the_songs_own_level(song, tmp_path, monkeypatch):
     finally:
         server.should_exit = True
         thread.join(timeout=10)
+
+
+def test_in_process_reports_progress_and_keeps_the_time_limit(song, tmp_path, monkeypatch):
+    from djai.lean import stems_local
+    from djai.lean.splitter_service import pipeline
+    monkeypatch.setattr(pipeline, "SEGMENT_S", 0.5)                      # several pieces: progress spans them all
+    seen = []
+    C.split_song(song[0], tmp_path / "ok", progress=seen.append)
+    assert seen == sorted(seen) and seen[-1] == 1.0 and len(seen) > 4 and max(seen[:-1]) <= 0.9 + 1e-9
+    monkeypatch.setattr(stems_local, "inference_limit_s", lambda audio_s, runs=1: -1.0)
+    with pytest.raises(ModelError, match="limit"):
+        C.split_song(song[0], tmp_path / "late")
+    assert not list((tmp_path / "late").glob("*.wav"))
+
+
+@pytest.mark.parametrize("error", [TimeoutError("timed out"), ModuleNotFoundError("No module named 'torch'"),
+                                   ModelError("mega.ckpt: SHA-256 is not the pinned value; file removed")])
+def test_weights_that_cannot_be_loaded_are_said_plainly(song, tmp_path, monkeypatch, error):
+    def broken(*a, **k):
+        raise error
+    monkeypatch.setattr(M, "Separator", broken)
+    with pytest.raises(ModelError, match="weights are missing or cannot be loaded") as got:
+        C.split_song(song[0], tmp_path / "out")
+    assert str(error) in str(got.value)

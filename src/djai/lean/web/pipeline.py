@@ -33,12 +33,12 @@ ANALYSIS_REASONS = {            # analysis verdicts about the song itself (fixed
     "Too few beats for a bar grid": "no steady beat found, so it cannot be mixed"}
 
 
-def stems_overrun_hours(eng, audio_s: float, budget_s: float, falling_back: bool = False) -> float | None:
+def stems_overrun_hours(eng, audio_s: float, budget_s: float) -> float | None:
     """The hours the stems of ``audio_s`` seconds of songs would take on this server when that is more than
     ``STEMS_SHARE_OF_AGE`` of ``budget_s``, else None: it fits, or the engine has no estimate (a GPU: nothing is
     measured there). Used by the order (before payment) and by the job."""
     estimate = getattr(eng, "stems_seconds", None)
-    need = None if not callable(estimate) else estimate(audio_s, True) if falling_back else estimate(audio_s)
+    need = estimate(audio_s) if callable(estimate) else None
     return need / 3600 if need is not None and need > STEMS_SHARE_OF_AGE * budget_s else None
 
 
@@ -110,13 +110,13 @@ class JobRun:
         if len(items) < self.settings.min_files:
             raise JobError(f"Fewer than {self.settings.min_files} usable songs {when}; a mix needs at least two.")
 
-    def refuse_if_too_slow(self, songs: list[dict], falling_back: bool = False) -> None:
+    def refuse_if_too_slow(self, songs: list[dict]) -> None:
         """A job that can't finish before the age limit stops now, not days from now. Orders that could not are
-        refused before payment (``stems_overrun_hours``, ``routes.orders``), so this is the net for a slower server
-        or a fallback."""
+        refused before payment (``stems_overrun_hours``, ``routes.orders``), so this is the net for a slower
+        server."""
         limit = self.settings.max_job_age_hours * 3600
         audio_s = sum(s["duration_s"] for s in songs if not s.get("stems"))
-        hours = stems_overrun_hours(self.eng, audio_s, limit - (self.mgr.clock() - self.job["created_at"]), falling_back)
+        hours = stems_overrun_hours(self.eng, audio_s, limit - (self.mgr.clock() - self.job["created_at"]))
         if hours is not None:
             event("job_too_slow", job=self.job["id"], need_hours=round(hours, 1))
             raise JobError(f"These songs would take about {hours:.0f} hours on this server, and a job may take at "
@@ -181,7 +181,6 @@ class JobRun:
     # ---------------------------------------------------------------- stems
     def separate_stems(self) -> None:
         self.stage("stems", state="running", progress=0.0)
-        self.eng.before_local = lambda: self.refuse_if_too_slow(self.ok(), falling_back=True)
         todo = self.ok()
         for i, s in enumerate(todo):
             base = i / len(todo)
@@ -193,7 +192,6 @@ class JobRun:
                     self.source(s), self.tracks / s["id"], s["duration_s"], log=self.log,
                     progress=lambda f: self.stage("stems", progress=b + f / len(todo))), song=s["id"])
                 s["stems"] = r["stems"]
-                s["_mvsep_dir"] = str(r["mvsep_dir"]) if r.get("mvsep_dir") else None
             except JobError:
                 raise
             except (ModelError, MemoryError) as exc:      # ours, on every song: the words are for admins (views.MACHINERY)
@@ -216,10 +214,7 @@ class JobRun:
                 continue
             self.stage("analysis", detail=f"song {i + 1} of {len(todo)}: {s['title']}")
             try:
-                mdir = s.get("_mvsep_dir")
-                rec = self.step("analysis", self.eng.analyze, self.source(s), cdir, Path(mdir) if mdir else None,
-                                song=s["id"])
-                s.pop("_mvsep_dir", None)
+                rec = self.step("analysis", self.eng.analyze, self.source(s), cdir, song=s["id"])
             except Exception as exc:          # the type only: job.json outlives the audio
                 self.refuse(s, ANALYSIS_REASONS.get(str(exc)) or f"analysis failed ({type(exc).__name__})")
                 continue

@@ -9,24 +9,26 @@ adapters for new work.
 ```sh
 python -m venv .venv && . .venv/bin/activate      # Python 3.11–3.12
 pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
-pip install demucs beat-this faster-whisper librosa soundfile soxr scipy numpy matplotlib
+pip install einops rotary-embedding-torch pyyaml packaging beat-this faster-whisper librosa soundfile soxr \
+            scipy numpy matplotlib
 # FFmpeg with librubberband must be on PATH
 
 # per-song DJ edits with an automatic QA table; default --style djedit:
 # 8-bar intro -> verse 1 .. chorus 2 (the song's own order) -> 8-bar outro
 # (--style chorus: 8-bar intro + song + outro after chorus 3; --sections auto|structure|analysis)
-python -m djai.lean.cli prepare SONGS... --work WORK/tracks --mvsep-root STEMS --out OUT
+python -m djai.lean.cli prepare SONGS... --work WORK/tracks --out OUT
 
 # fixed order mix
-python -m djai.lean.cli mix SONG1.mp3 SONG2.mp3 SONG3.mp3 --work WORK/tracks --mvsep-root STEMS --out OUT
+python -m djai.lean.cli mix SONG1.mp3 SONG2.mp3 SONG3.mp3 --work WORK/tracks --out OUT
 
 # client flow: plan order by BPM/key/energy, optional request, render
-python -m djai.lean.cli set SONGS... --work WORK/tracks --mvsep-root STEMS --out OUT \
+python -m djai.lean.cli set SONGS... --work WORK/tracks --out OUT \
     [--shape build|descend|peak_middle|as_given] [--start ID] [--end ID] [--minutes 60]
 ```
 
-`--mvsep-root DIR` uses MVSEP BS-RoFormer SW stems from `DIR/<song stem>/`
-(drums, bass, guitar, piano, other, vocals); without it the CLI uses stems already cached in the work folder, else runs the splitter named by `DJAI_STEMS_BACKEND` (`lean/splitter.py`; unset: HTDemucs, locally). `aiode` there is Aiode's paid service, off unless named (`lean/stems_aiode.py`; no request has been sent to it yet). The web app separates with BS-RoFormer (`stems_local.py`) or MVSEP (`DJAI_STEMS_BACKEND`) and writes the result into that cache.
+Stems come from our own splitter and no other (`lean/splitter.py`: Mega53, `lean/splitter_service/`), written to
+`<work>/<song>/stems/htdemucs/mega/` (the folder name is only a path: nothing of that name runs). Stems already in a
+work folder, from whatever prepared them, are read and not made again. Without the weights the command fails and says so.
 
 Modules: `grid`, `analyze`, `lyrics`, `sections`, `intro`, `stretch`, `mix`,
 `fx` (40 synthesized transition effects, copyright-free), `setplan` (Camelot
@@ -40,7 +42,7 @@ in `WORK_DIR/<song stem>/` (stems, beats, ASR, `analysis.json`).
 
 | Stage | Method | Requirement IDs |
 | --- | --- | --- |
-| Stems | CLI: HTDemucs (drums/bass/other/vocals), local CPU. Web app: BS-RoFormer (`stems_local.py`) or MVSEP (`web/stems.py`) | DJAI-027 |
+| Stems | Our splitter, Mega53 (`splitter.py`), command line and web app alike: drums, bass, vocals, and `other` as the song less the three | DJAI-027 |
 | Grid | Beat This! `final0`; beats numbered against one fitted tempo (missed/extra detections can't shift the bar count); regular grid when drift < 25 ms with ≤ 10 % off-grid detections and no long off-grid run, else cleaned raw beats; bar phase = modal downbeat vote, half-bar ties resolved by kick strength; snapped to drum transients | DJAI-006/011 |
 | Lyrics | faster-whisper `large-v3-turbo` on the vocal stem, no VAD (VAD drops sung passages); language voted over the five loudest 30 s windows | DJAI-018/043 |
 | Choruses | 8-bar windows scored by beat-synchronous chroma similarity + repeated-word overlap + loudness + vocal activity; adjacent windows merged; boundaries refined to bars whose words repeat, snapped to the 4-bar phrase grid from the first vocal bar, rounded to 8/16 bars while still sung | DJAI-047 |

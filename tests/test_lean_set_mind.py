@@ -344,14 +344,14 @@ def run(tmp_path, monkeypatch, **extra):
     """``cli.run_set`` with analysis, profiles and rendering replaced; returns ``(set_plan.json, the songs rendered)``."""
     work = tmp_path / "work" / "tracks"
     rendered = []
-    monkeypatch.setattr(cli, "analyze", lambda song, out, mvsep_dir=None: {"id": song.stem})
+    monkeypatch.setattr(cli, "analyze", lambda song, out: {"id": song.stem})
     monkeypatch.setattr(setplan, "song_profile", lambda nn, root: next(p for p in SONGS if p["id"] == nn))
     monkeypatch.setattr(cli, "played_minutes", lambda rec, **kw: 2.0)
     monkeypatch.setattr(cli, "render_songs", lambda args: rendered.extend(s.stem for s in args.songs) or {})
     from djai.lean.reason import explain
     monkeypatch.setattr(explain, "after_render", lambda *a: None)
     args = argparse.Namespace(songs=[tmp_path / f"{i}.mp3" for i in IDS], work=work, out=tmp_path / "out",
-                              mvsep_root=None, shape="build", start=None, end=None, minutes=None, style="djedit",
+                              shape="build", start=None, end=None, minutes=None, style="djedit",
                               revise=0, **extra)
     cli.run_set(args)
     return json.loads((tmp_path / "out" / "set_plan.json").read_text()), rendered
