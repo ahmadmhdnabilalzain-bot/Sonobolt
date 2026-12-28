@@ -25,6 +25,8 @@ a passage without drums is interpolated, not measured; which beat is "1" is a vo
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 import shutil
 import subprocess
 import tempfile
@@ -1778,9 +1780,14 @@ def remake(
     *,
     bpm: float | None = None,
     extra: dict[str, np.ndarray] | None = None,
+    nudges: tuple[tuple[np.ndarray, np.ndarray], ...] = (),
+    clock: bool = False,
+    guard: Callable | None = None,
 ) -> Song:
     """``extra``: more cuts of the same song (instrumental, beat and bass), moved in time exactly as it is and returned in
-    ``stems`` too; nothing is measured on them.
+    ``stems`` too; nothing is measured on them. ``nudges``: ``(source times s, beats late)`` corrections of the time
+    map, applied in turn (``bar_mend``). ``guard``: ``map_guard.keep_where_played``, which keeps the followed map where
+    a later step would lay bars beside what is played. ``clock``: report ``source_s``, the source time of every beat of every bar.
 
     The whole song at one exact tempo (``bpm`` forces it; else the nearest whole number to the song's own).
     Never raises for musical reasons: a doubtful result has ``report["confidence"] == "low"`` and a reason.
@@ -1823,6 +1830,7 @@ def remake(
                        f"and pulse at {dotted['bpm']:g} BPM, so the song was counted there")
     ks, beat_t, map_info = beat_map(k, t, times, strength, duration, period)
     weight = map_info.pop("weight")
+    followed = beat_t.copy()
     inside = (beat_t >= 0) & (beat_t <= duration)
     if (weight[inside] > 0).mean() < 0.3 / LAG_STEP:
         reasons.append("the drum pattern could be followed in less than a third of the song")
@@ -1873,9 +1881,22 @@ def remake(
     late, drift_info = drift_correction(hits, out_t)
     if drift_info["applied"]:  # beat j plays what was heard ``late`` seconds after it
         beat_t = np.maximum.accumulate(np.interp(out_t + late, out_t, beat_t) + np.arange(len(out_t)) * 1e-9)
+    kept: list[int] = []
+    if guard:
+        tracked = np.asarray(beats, float)
+        beat_t, kept = guard({**stems, **(extra or {})}, rate, tracked, followed, beat_t, out_beat)
+        straight = straight and not kept
+    for at_s, beats_late in nudges:  # beat j plays what the file before played ``beats_late`` beats after it
+        j = np.arange(len(out_t))
+        moved_j = j + np.interp(beat_t, at_s, beats_late, left=0.0, right=0.0)
+        beat_t = np.maximum.accumulate(np.interp(moved_j, j, beat_t) + j * 1e-9)
+        straight = False
     arrays = {"mix": mix, **{name: stems[name] for name in STEMS}, **(extra or {})}
     before = stem_residual_db(mix, {n: stems[n] for n in STEMS})
     done, render_info = render(arrays, out_t, beat_t, rate, straight and not drift_info["applied"], tuple(extra or ()))
+    if clock:  # the source time of every sample: the edits and moves below carry it with the audio
+        heard = np.interp(np.arange(len(done["mix"])) / rate, out_t, beat_t).astype(np.float32)
+        done["clock"] = np.column_stack((heard, heard))
     src_down = np.interp(downbeats, beat_t, out_t) if len(downbeats) else np.zeros(0)
     halves = half_beat_edits(done, rate, float(out_t[0]), out_beat, (src_down - out_t[0]) / out_beat)
     if not halves:
@@ -1999,6 +2020,7 @@ def remake(
         "grid_view_pass": polish_info,
         "exact": exact,
         "tail_change": tail_info,
+        "map_kept_from_beat": kept,
         "grid_moved_ms": round(1000 * offset, 1),
         "slide_followed_ms": round(1000 * float(np.abs(behind).max()), 1),
         "half_beat_edits": [{"at_s": round(float(out_t[0] + at * out_beat), 1), "beats": d} for at, d in halves],
@@ -2009,6 +2031,9 @@ def remake(
         "confidence": "low" if reasons else "ok",
         "reasons": reasons,
     }
+    if clock:
+        at = beat0 + np.arange(BEATS * bars) * (out_beat * rate)
+        report["source_s"] = done["clock"][np.clip(at.astype(int), 0, len(done["clock"]) - 1), 0].astype(float).tolist()
     return Song(
         mix=done["mix"],
         stems={n: done[n] for n in (*STEMS, *(extra or ()))},

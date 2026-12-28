@@ -656,6 +656,9 @@ def main(argv=None) -> None:
     ip.add_argument("--engine", choices=("v2", "groove"), default="v2",
                     help="build: groove writes a tagged MP3 and <stem>_qa.json (docs/products/INTROS-V3.md; the other "
                          "build options belong to v2)")
+    ip.add_argument("--no-mend", action="store_true",
+                    help="build, groove: do not check every bar of the remade song against what is played and repair the "
+                         "ones off (bar_mend, DJAI-538; on by default)")
     bt = sub.add_parser("booth", help="play a booth score to mix.wav, check it, write the receipt and the next question")
     bt.add_argument("score", type=Path, help="the score, JSON (booth/score.py)")
     bt.add_argument("--songs", type=Path, required=True, help="folder with one song folder per number (booth.deck)")
@@ -749,6 +752,8 @@ def main(argv=None) -> None:
                 ap.error("--engine groove is for intros build; intros plan shows the v2 anchor")
             if unused:
                 ap.error(f"--engine groove has no {', '.join(unused)} (v2 options)")
+        elif args.no_mend:
+            ap.error("--no-mend is for --engine groove")
         names: set[str] = set()                        # groove files of this batch
         held = 0                                       # groove songs their build holds
         for s in args.songs:
@@ -759,7 +764,7 @@ def main(argv=None) -> None:
                 elif args.engine == "groove":
                     from . import groove_build             # deferred: the groove stages pull scipy and soxr
                     built = groove_build.build_song(s, args.stems / s.stem, args.out, number=_free_number(s, names),
-                                                    **_ears())
+                                                    **({"mend": False} if args.no_mend else {}), **_ears())
                     held += built.get("deliver") == "hold"
                     print(groove_build.format_build(built))
                 else:
