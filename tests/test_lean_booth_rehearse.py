@@ -367,6 +367,50 @@ def test_scratches_and_shots_are_in_the_beat_table_and_judged(songs):
     assert "scratch 1: refused" in last and last.startswith("VERDICT, do not sign")
 
 
+def _bayati(tonic: int) -> dict:
+    """A mode record as ``mode.of`` gives it: seven notes of bayati, the same share each."""
+    notes = [(tonic + c) % 1200 for c in (0, 150, 300, 500, 700, 800, 1000)]
+    circle = [0.0] * 120
+    for c in notes:
+        circle[c // 10] = 1000 / 7
+    return {"kind": "quarter-tone mode", "tonic": tonic, "tonic_sure": True, "tuning_cents": 0, "notes": sorted(notes), "circle": circle,
+            "clear": 0.9, "share": 0.14}
+
+
+def _with_modes(monkeypatch, one: dict, two: dict):
+    monkeypatch.setattr(rehearse.mode, "kept", lambda folder: {"01": one, "02": two}[folder.name])
+
+
+def test_a_song_off_the_wheel_gets_no_key_and_no_steps_and_its_notes_are_compared(songs, monkeypatch):
+    _with_modes(monkeypatch, _bayati(200), _bayati(200))
+    r = rehearse.rehearse(_score(), songs, 5, 9)
+    assert r["key_apart"] is None and r["key_apart_short"] is None and not any(r["keys"].values())
+    line = next(x for x in r["text"].splitlines() if x.startswith("keys of the songs"))
+    assert line.count("quarter-tone mode, tonic D, wheel does not apply") == 2 and "their notes go together (fit 1.00)" in line
+    assert "step" not in line and "8A" not in r["text"] and "key" not in {p["what"] for p in r["problems"]}
+
+
+def test_notes_that_clash_are_a_fault_and_the_repair_offers_only_the_move_that_betters_them(songs, monkeypatch):
+    _with_modes(monkeypatch, _bayati(200), _bayati(300))                      # Eb over D
+    score = _score()
+    r = rehearse.rehearse(score, songs, 5, 9)
+    assert "their notes clash" in next(p["say"] for p in r["problems"] if p["what"] == "key")
+    offered = [w for w, _ in rehearse._ways(score, r, 5, 9) if '"key"' in w]
+    assert offered[0] == 'play b with "key": -1', offered
+    assert "tonic D," in rehearse.rehearse(_score(key=-1), songs, 5, 9)["keys_said"]["b"]
+
+
+def test_no_key_move_is_offered_where_none_makes_the_notes_fit_better(songs, monkeypatch):
+    fifty_out = _bayati(200)
+    fifty_out["circle"] = fifty_out["circle"][-5:] + fifty_out["circle"][:-5]                  # a quarter tone up: no semitone move helps
+    whole = {**_bayati(200), "kind": "major or minor", "circle": [1000 / 12 if k % 10 == 0 else 0.0 for k in range(120)]}
+    _with_modes(monkeypatch, whole, fifty_out)
+    score = _score()
+    r = rehearse.rehearse(score, songs, 5, 9)
+    assert "key" in {p["what"] for p in r["problems"]}, r["text"]
+    assert not [w for w, _ in rehearse._ways(score, r, 5, 9) if '"key"' in w]
+
+
 def test_a_juggle_is_excused_on_its_own_bars_and_from_nothing_else(songs):
     def failed(*meant):
         score = {**_score(**{"from": 1.125}, moves={"bass": [[5, -60]]}), "meant": list(meant)}
@@ -380,3 +424,43 @@ def test_a_juggle_is_excused_on_its_own_bars_and_from_nothing_else(songs):
     assert "bar_phase" in failed({"what": "juggle", "from": 5, "to": 7, "why": "two bars of it"})
     r = rehearse.rehearse({**_score(), "meant": [{"what": "juggle", "why": "x"}]}, songs, 5, 9)
     assert "juggle needs both" in r["text"]
+
+
+def test_what_few_bars_cannot_judge_does_not_say_do_not_sign(songs):
+    r = rehearse.rehearse(_score(moves={"bass": [[5, -60]], "voice": [[5, -60]]}), songs, 5, 6)
+    open_ = [p for p in r["problems"] if not p["judged"]]
+    last = r["text"].splitlines()[-1]
+    assert open_ and all("could not be judged" in p["say"] or "not judged" in p["say"] for p in open_)
+    assert not [p for p in r["problems"] if p["judged"] and p["what"] != "kicks"], r["problems"]
+    only = rehearse._verdict(open_)
+    assert "do not sign" not in only and "not a pass" in only and "passed" not in only and last
+
+
+def test_every_bar_in_words_is_a_bar_of_the_whole_mix(songs):
+    score = _score(moves={"level": [[9, 0], [9, -20]]})
+    score["plays"][0]["moves"] = {"level": [[9, 0], [9, -20]]}
+    r = rehearse.rehearse(score, songs, 7, 11)
+    jump = next(f for f in r["findings"] if f["name"] == "level_jump")
+    assert not jump["passed"] and "from bar 8 to bar 9" in jump["why"] and jump["bar"] == 9, jump
+
+
+def test_a_click_is_named_with_the_play_that_makes_it(tmp_path):
+    for no in ("01", "02"):
+        _folder(tmp_path / no, no)
+    loud = np.load(tmp_path / "02" / "other.npy")
+    loud[:] = 0.3 * np.cos(2 * np.pi * 50 * np.arange(len(loud)) / RATE)[:, None]       # cut at its crest: a step
+    loud[:RATE] = 0.3
+    np.save(tmp_path / "02" / "other.npy", loud.astype(np.float32))
+    r = rehearse.rehearse(_score(fade_in_ms=1, moves={"drums": [[5, -60]], "bass": [[5, -60]], "voice": [[5, -60]]}),
+                          tmp_path, 4, 7)
+    click = next(f for f in r["findings"] if f["name"] == "click")
+    assert not click["passed"] and "of play b (song 02)" in click["why"], click
+
+
+def test_two_decks_taking_turns_inside_a_beat_are_not_two_basses_at_once(songs):
+    turns = lambda first: [[5 + k / 16, 0 if (k + first) % 2 else -60, "hold"] for k in range(64)]    # noqa: E731
+    score = _score(moves={"bass": turns(0)})
+    score["plays"][0]["moves"] = {"bass": turns(1)}
+    r = rehearse.rehearse(score, songs, 5, 7)
+    assert not any(row["two_basses"] for row in r["beats"]), r["text"]
+    assert all(row["two_basses"] for row in rehearse.rehearse(_score(), songs, 5, 7)["beats"])
