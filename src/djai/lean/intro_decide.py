@@ -1,26 +1,28 @@
-"""Two file checks that the finished audio alone often cannot decide, read again with the song (DJAI-655, 657).
+"""File checks that the finished audio alone often cannot decide, read again with what the build knows (DJAI-655, 657).
 
-``switch_timing`` compares the hits before the switch with those after it, and says nothing when the two have another
-shape, as a drum loop and a verse mostly do. Here each side is compared with its OWN source: the bars the build took it
-from, whose place is known from the plan. A side that sits where its source sits has not moved.
+``switch_timing`` and ``grid_switch`` ask one question: do the drums keep their place over the switch. Both look for them
+in the full mix, and have no answer when a voice, a bass or a beat laid under one side hides them, or (``grid_switch``)
+when the rhythm keeps off the beat lines. The build knows its drums apart from the rest: their step is read on those
+(``laid_drums``), and what the finished file moved is added (``steps``).
 ``intro_phrase`` says nothing when the intro's bass fits the song after it at no shift, or at all of them. Here every intro
 bar of the file is first found in the song by its waveform; then its place in the phrase is known and not guessed from
 chords. It passes only by a reading that fails the same loop started in mid-phrase. Chords no bar of the song after the
 entry plays are a fault for the DJ to judge; nothing is changed for it, another loop or bass is his choice.
 
-What neither can decide stays "not judged". Limits: timing steps up to ``file_check.SWITCH_REACH_MS`` only; the choice of
-bars is not judged (a loop whose drummer plays ahead of the verse's keeps its place here); the phrase line of an opening is
-``groove_loop.phrase_phase``, a heuristic; tried on 8 real songs (the numbers beside the thresholds) and synthetic ones.
+What none can decide stays "not judged". Limits: timing steps up to ``file_check.SWITCH_REACH_MS`` only; whether a laid
+beat fits the music over it is not asked here, only whether it goes on in time; the phrase line of an opening is
+``groove_loop.phrase_phase``, a heuristic; tried on 11 real songs (the numbers beside the thresholds) and synthetic ones.
 """
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import replace
 
 import numpy as np
 from scipy.signal import resample_poly
 
-from . import file_check, intro_source
-from .groove_types import BEATS, Check, Edit, Groove, Song
+from . import file_check, grid_view, intro_source
+from .groove_types import BEATS, STEMS, Check, Edit, Groove, Song
 
 ASR = file_check.ASR
 # A side moves with its source as one waveform, so its attacks match it far better than two different bars match each
@@ -29,6 +31,9 @@ LIKE = file_check.SWITCH_CORR
 # Two bars that share under half of their bass notes are on other chords; bars of one song that repeat share nearly all.
 OTHER_CHORDS, REPEATS = 0.5, 0.8
 SONG_BARS = file_check.PHRASE_SONG_BARS
+DECIDED = ("switch_timing", "grid_switch", "intro_phrase")
+GRID_BARS = grid_view.WIN_BARS      # of the song after the entry, as ``grid_view`` reads them
+HEARD_MS = 12.0             # a step the checks must never let pass, whichever way a reading leans
 PHRASE = 4
 PLACE_RATE = 11025          # frames a second for finding a bar: its energy lies far below 5 kHz
 # A found bar explains a tenth of the file's energy there (0.3 squared: a loud beat may lie over it) and beats every bar at
@@ -66,50 +71,72 @@ def _lag(got: np.ndarray, want: np.ndarray, band: tuple[int, int]) -> float | No
     return float((k - reach + frac) * file_check.FINE_HOP / ASR * 1000.0)
 
 
-def switch_timing(was: Check, got: np.ndarray, own: intro_source.Taken, plan: np.ndarray, intro_bars: int,
-                  beat_bars: list[int]) -> Check:
-    """``was`` when it was judged, else the same check with each side against its own source. ``got``: the file from its
-    beat 1, mono; ``beat_bars``: the intro bars (from 0) with a beat laid under them. That beat has no place of its own in
-    the song: then only the plan is there to compare with, which can show that the file moved but not that it is right."""
-    if was.judged:
-        return was
+def _moved(got: np.ndarray, source: np.ndarray, rate: int, span: slice, low_only: bool) -> float | None:
+    """ms by which the file holds that stretch later than ``source`` has it. ``low_only``: only the low band may say so."""
+    x, y = _asr(got[span], rate), _asr(source[span], rate)
+    low, *rest = [_lag(x, y, band) for band in file_check.BANDS]
+    if low is not None:
+        return low
+    rest = [v for v in rest if v is not None]
+    whole = rest and max(rest) - min(rest) <= file_check.SWITCH_LIMIT_MS
+    return float(np.median(rest)) if whole and not low_only else None
+
+
+def laid_drums(song: Song, sounding: Song, laid: Groove, lead_beats: int = 0) -> np.ndarray:
+    """The drums the build put on both sides of the switch, mono, alone: the intro's own with the beat laid under them, then
+    the song's from the entry with the beat laid under the verse (``sounding``: that song)."""
+    under = [x for name, x in laid.layers.items() if name == "drums" or name not in (*STEMS, "rest")]
+    intro = np.array(sum(under), np.float32) if under else np.zeros_like(laid.audio)
+    line = song.at(laid.entry_bar)
+    own = min(int(round(lead_beats * song.bar / BEATS)), line, len(intro))
+    if own:                                                     # finishing laid the song's own last beats over the loop
+        intro[-own:] = song.stems["drums"][line - own:line]
+    after = sounding.stems["drums"][line:line + int(round((GRID_BARS + 1) * song.bar))]
+    return np.concatenate([intro, after]).mean(axis=1)
+
+
+def steps(got: np.ndarray, own: intro_source.Taken, plan: np.ndarray, drums: np.ndarray, intro_bars: int) -> dict:
+    """``{"switch_timing", "grid_switch"}``: ms the drums come later after the switch than before it, or None.
+
+    Two parts add up. Where the build PUT the drums: read on ``drums`` (``laid_drums``), where no voice, chord or bass
+    lies over them, by ``file_check.switch_step`` and ``grid_view``. And what the FILE did to that: each side of it
+    against the plan, and the bars of the song against the song's own."""
     beat, rate = own.beat, own.rate
     count = min(file_check.SWITCH_BARS, intro_bars)
     switch = int(round(intro_bars * BEATS * beat))
     before, after = switch - int(round(count * BEATS * beat)), switch + int(round(count * BEATS * beat))
     track = own.track()
     after = min(after, len(got), len(track), len(plan))
-    laid = any(k >= intro_bars - count for k in beat_bars)
-    sourced = all(s is not None for first, _, s in own.rows if first >= (intro_bars - count) * BEATS)
+    # each side against the plan, which holds the laid beat; its place in the plan is read on the drums themselves
+    intro = _moved(got, plan, rate, slice(before, switch), True)
+    song = _moved(got, plan, rate, slice(switch, after), True)
+    if intro is None:
+        intro = _moved(got, plan, rate, slice(before, switch), False)
+    if song is None:
+        song = _moved(got, plan, rate, slice(switch, after), False)
+    none = {"switch_timing": None, "grid_switch": None}
+    if intro is None or song is None or after - switch < BEATS * beat:
+        return none
+    put, _ = file_check.switch_step(_asr(drums, rate).astype(np.float64), own.bpm, intro_bars)
+    both = song - intro
+    if put is not None:                                         # the same hits on both sides: their step is exact
+        return {"switch_timing": put + both, "grid_switch": put + both}
+    view = grid_view.measure(drums, bpm=own.bpm, beat1_s=0.0, intro_bars=intro_bars, rate=rate)["switch_step_ms"]
+    # Other hits after the switch than before it: their mean distance from the beat lines differs by itself. Such a
+    # reading counts only where ``HEARD_MS`` more or less of it would be told: it fails, or it is near enough to none.
+    if view is None or HEARD_MS - grid_view.SWITCH_LIMIT_MS < abs(view + both) <= grid_view.SWITCH_LIMIT_MS:
+        return none
+    return {**none, "grid_switch": view + both}
 
-    def place(span: slice, source: np.ndarray) -> float | None:
-        x, y = _asr(got[span], rate), _asr(source[span], rate)
-        low, *rest = [_lag(x, y, band) for band in file_check.BANDS]
-        if low is not None:
-            return low
-        rest = [v for v in rest if v is not None]
-        whole = rest and max(rest) - min(rest) <= file_check.SWITCH_LIMIT_MS
-        return float(np.median(rest)) if whole and not laid else None       # a laid beat is in the low band: it must be read
 
-    song = place(slice(switch, after), track)
-    song = place(slice(switch, after), plan) if song is None else song      # a verse with a beat laid under it
-    intro = place(slice(before, switch), track) if sourced else None
-    by_plan = intro is None
-    intro = place(slice(before, switch), plan) if by_plan else intro
-    if intro is None or song is None:
-        return replace(was, why="The timing at the switch is not judged: the hits before and after it do not have the same "
-                                "shape, and one side does not match the bars it was made from.")
-    step = song - intro
-    if abs(step) > file_check.SWITCH_LIMIT_MS:
-        return replace(was, passed=False, judged=True, value=abs(step),
-                       why=f"After the switch at bar {intro_bars + 1} the hits come {abs(step):.0f} ms "
-                           f"{'late' if step > 0 else 'early'}: the intro lies {intro:+.0f} ms and the song {song:+.0f} ms "
-                           "from the bars they were made from.")
-    if by_plan:
-        return replace(was, why="The timing at the switch is not judged: a beat was laid under the intro, and nothing in the "
-                                "song says where it belongs (the file holds it where the build put it).")
-    return replace(was, passed=True, judged=True, value=abs(step),
-                   why=f"Both sides of the switch lie where the song's own bars lie (within {abs(step):.1f} ms).")
+def _of_step(was: Check, step: float | None, limit: float, bar: int) -> Check:
+    if was.judged or step is None:
+        return was
+    side = f"{abs(step):.0f} ms {'late' if step > 0 else 'early'}"
+    return replace(was, judged=True, passed=bool(abs(step) <= limit), value=abs(step), limit=limit,
+                   why=f"The drums keep their place over the switch (within {abs(step):.1f} ms, read on the drums the build "
+                       "laid on both sides)." if abs(step) <= limit else
+                   f"After the switch at bar {bar} the drums come {side}, read on the drums the build laid on both sides.")
 
 
 # --------------------------------------------------------------------------- the phrase
@@ -267,17 +294,25 @@ def intro_phrase(was: Check, got: np.ndarray, song: Song, entry: int, phase: int
     return was
 
 
-def decide(checks: list, audio: np.ndarray, edit: Edit, song: Song, groove: Groove, laid: Groove) -> list:
-    """``checks`` of a finished file (``audio``: that file, as ``edit`` describes it) with these two read again."""
-    if all(c.judged for c in checks if c.name in ("switch_timing", "intro_phrase")) or edit.plan is None:
+def decide(checks: list, audio: np.ndarray, edit: Edit, song: Song, groove: Groove, laid: Groove,
+           sounding: Callable[[], Song] | None = None) -> list:
+    """``checks`` of a finished file (``audio``: that file, as ``edit`` describes it) with ``DECIDED`` read again where they
+    are open. ``sounding``: the song with the beat laid under its verse (only asked for when needed)."""
+    open_ = {c.name for c in checks if not c.judged and c.name in DECIDED}
+    if not open_ or edit.plan is None:
         return checks
     got = audio.mean(axis=1)[edit.beat0:]
-    own = intro_source.taken(song, groove, (edit.report.get("added") or {}).get("lead_beats", 0), laid.audio)
-    beats = groove.report.get("needs_beat_bars") or []
-    under = [x for name, x in laid.layers.items() if name in ("beat", "kick")]
-    laid_beat = sum(under).mean(axis=1) if under else None
-    phase = (groove.report.get("entry") or {}).get("phrase_phase")
-    if "beat" in laid.layers or "kick" in laid.layers:
-        beats = beats or list(range(laid.n_bars))
-    return [switch_timing(c, got, own, edit.plan, edit.intro_bars, beats) if c.name == "switch_timing"
-            else intro_phrase(c, got, song, groove.entry_bar, phase, edit.intro_bars, laid_beat) if c.name == "intro_phrase" else c for c in checks]
+    bars, done = edit.intro_bars, {}
+    if open_ & {"switch_timing", "grid_switch"}:
+        lead = (edit.report.get("added") or {}).get("lead_beats", 0)
+        own = intro_source.taken(song, groove, lead, laid.audio)
+        drums = laid_drums(song, sounding() if sounding else song, laid, lead)
+        found = steps(got, own, edit.plan, drums, bars)
+        for name, limit in (("switch_timing", file_check.SWITCH_LIMIT_MS), ("grid_switch", grid_view.SWITCH_LIMIT_MS)):
+            done[name] = lambda c, name=name, limit=limit: _of_step(c, found[name], limit, bars + 1)
+    if "intro_phrase" in open_:
+        under = [x for name, x in laid.layers.items() if name in ("beat", "kick")]
+        beat = sum(under).mean(axis=1) if under else None
+        phase = (groove.report.get("entry") or {}).get("phrase_phase")
+        done["intro_phrase"] = lambda c: intro_phrase(c, got, song, groove.entry_bar, phase, bars, beat)
+    return [done[c.name](c) if c.name in done else c for c in checks]

@@ -209,46 +209,81 @@ def _undecided(name: str) -> file_check.Check:
     return file_check.Check(name, False, None, 5.0, "not judged", judged=False)
 
 
-def _bare_verse(stems) -> None:
-    """From the entry on the drums play another pattern: hits between the beats too, and no hats."""
-    drums = stems["drums"]
-    kick = drums[:BEAT // 2].copy()
-    drums[ENTRY * BAR:] = 0.0
-    for k in range(ENTRY * 4, len(drums) // BEAT - 1):
-        for part in (0.0, 0.25, 0.75):
-            at = int((k + part) * BEAT)
-            drums[at:at + len(kick)] += kick * (0.6 if part else 1.0)
-
-
-@pytest.mark.parametrize("ms, passed", [(0, True), (12, False), (-12, False)])
-def test_each_side_of_the_switch_is_held_against_its_own_bars(ms, passed):
-    song = _song(_bare_verse)
-    groove = _groove(song)
-    edit, source = _file(song, groove)
-    frames = ms * RATE // 1000
+def _steps(song: Song, groove: Groove, laid: Groove, sounding: Song | None = None, *, ms: float = 0.0) -> dict:
+    """Both checks' reading of a file whose song slipped by ``ms`` at the switch."""
+    sounding = sounding or song
+    made = replace(song, mix=sounding.mix)                                    # the file's song has its beat in it
+    edit, _ = _file(made, laid)
     audio = edit.audio.copy()
-    audio[edit.entry:] = np.roll(audio[edit.entry:], frames, axis=0)          # the song slipped at the switch
-    got = audio.mean(axis=1)[441:]
-    found = intro_decide.switch_timing(_undecided("switch_timing"), got, source.song, edit.plan, 8, [])
-    assert found.judged and found.passed is passed and abs(found.value - abs(ms)) < 1.5, found.why
-
-
-def test_a_beat_the_song_does_not_play_there_is_not_passed_on_the_plans_word():
-    song = _song(_bare_verse)
-    groove = _groove(song)
-    layer = np.zeros_like(groove.audio)
-    kick = groove.layers["drums"][:BEAT // 2]
-    for k in range(31):
-        layer[k * BEAT + BEAT // 2:k * BEAT + BEAT // 2 + len(kick)] += 1.5 * kick
-    laid = replace(groove, audio=groove.audio + layer, layers={**groove.layers, "beat": layer})
-    edit, source = _file(song, laid)
+    audio[edit.entry:] = np.roll(audio[edit.entry:], int(ms * RATE / 1000), axis=0)
     own = intro_source.taken(song, groove, 0, laid.audio)
-    got = edit.audio.mean(axis=1)[441:]
+    return intro_decide.steps(audio.mean(axis=1)[441:], own, edit.plan, intro_decide.laid_drums(song, sounding, laid), 8)
+
+
+def _offbeat(n: int, late_ms: float = 0.0) -> np.ndarray:
+    """A made beat that keeps off the beat lines, as many Gulf rhythms do: hits on sixteenths 3 and 6 of every two beats."""
+    kick = intro_songs.parts(STYLE, 1)["drums"][:BEAT // 3] * 1.5
+    out = np.zeros(n)
+    for k in range(n // (2 * BEAT)):
+        for sixteenth in (3, 6):
+            at = k * 2 * BEAT + sixteenth * BEAT // 4 + int(late_ms * RATE / 1000)
+            piece = kick[:max(n - at, 0)]
+            out[at:at + len(piece)] += piece
+    return np.repeat(out[:, None], 2, axis=1).astype(np.float32)
+
+
+def _with_beat(song: Song, late_ms: float = 0.0) -> tuple[Groove, Groove, Song]:
+    """``(groove, laid, sounding)``: no drums of the song's own, the same beat under the intro and under the verse."""
+    groove, layer = _groove(song), _offbeat(8 * BAR, late_ms)
+    laid = replace(groove, audio=groove.audio + layer, layers={**groove.layers, "beat": layer})
+    verse = np.zeros_like(song.mix)
+    verse[ENTRY * BAR:] = _offbeat(len(verse) - ENTRY * BAR)
+    return groove, laid, replace(song, mix=song.mix + verse, stems={**song.stems, "drums": song.stems["drums"] + verse})
+
+
+def _no_drums(stems) -> None:
+    stems["drums"][:] = 0.0
+
+
+@pytest.mark.parametrize("ms", [0, 12, -12])
+def test_a_laid_beat_off_the_beat_lines_is_timed_where_the_build_put_it(ms):
+    song = _song(_no_drums)
+    groove, laid, sounding = _with_beat(song)
+    found = _steps(song, groove, laid, sounding, ms=ms)                       # the file moved
+    assert all(abs(v - ms) < 1.0 for v in found.values()), found
+    groove, laid, sounding = _with_beat(song, late_ms=ms)
+    found = _steps(song, groove, laid, sounding)                              # the build put the intro's beat there
+    assert all(abs(v + ms) < 1.0 for v in found.values()), found
+
+
+def test_a_step_is_judged_by_each_checks_own_limit_and_a_judged_check_stays():
     was = _undecided("switch_timing")
-    assert not intro_decide.switch_timing(was, got, own, edit.plan, 8, list(range(8))).judged
-    slipped = np.concatenate([got[:8 * BAR], np.zeros(int(0.012 * RATE)), got[8 * BAR:]])
-    found = intro_decide.switch_timing(was, slipped, own, edit.plan, 8, list(range(8)))
-    assert found.judged and not found.passed
+    assert intro_decide._of_step(was, 2.0, 5.0, 9).passed and not intro_decide._of_step(was, -12.0, 5.0, 9).passed
+    assert intro_decide._of_step(was, None, 5.0, 9) is was
+    judged = replace(was, judged=True)
+    assert intro_decide._of_step(judged, 12.0, 5.0, 9) is judged
+
+
+@pytest.mark.parametrize("view, given", [(1.0, 1.0), (7.0, None), (-7.0, None), (15.0, 15.0)])
+def test_a_reading_that_would_hide_a_step_the_other_way_is_not_taken(monkeypatch, view, given):
+    song = _song()
+    groove = _groove(song)
+    monkeypatch.setattr(file_check, "switch_step", lambda *a: (None, "other hits"))
+    monkeypatch.setattr(intro_decide.grid_view, "measure", lambda *a, **k: {"switch_step_ms": view})
+    found = _steps(song, groove, groove)
+    assert found["switch_timing"] is None
+    assert found["grid_switch"] is None if given is None else abs(found["grid_switch"] - given) < 0.5
+
+
+def test_only_the_open_checks_are_read_again():
+    song = _song(_no_drums)
+    groove, laid, sounding = _with_beat(song)
+    edit, _ = _file(replace(song, mix=sounding.mix), laid)
+    asked = []
+    checks = [_undecided("switch_timing"), _undecided("grid_switch"), replace(_undecided("intro_phrase"), judged=True),
+              _undecided("intro_end")]
+    out = intro_decide.decide(checks, edit.audio, edit, song, groove, laid, lambda: asked.append(1) or sounding)
+    assert [c.judged and c.passed for c in out[:2]] == [True, True] and out[2:] == checks[2:] and asked == [1]
 
 
 def _phrase(song: Song, groove: Groove, bars: int = 8, phase: int | None = 0) -> file_check.Check:
