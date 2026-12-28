@@ -683,3 +683,5 @@ Includes track analysis.
 - [~] DJAI-616 Paid splitter test approved (up to US$2): Arabic, Latin, Bollywood, Afrobeat, pop.
 - [x] DJAI-617 Splitter test without Bollywood: four songs split 28 Dec, parts sent to him; his judgement is open.
 - [ ] DJAI-618 Focus on real work: report finished results he can hear or use.
+- [~] DJAI-619 Drum hits leaking into the melody part: cure before the 30 songs are split again.
+- [~] DJAI-620 Three parts: beat and bass, melody, vocals; no overlap.

@@ -688,6 +688,8 @@ or call unresolved candidates ready for rendering.
 | DJAI-616 | (28 Dec 2026) "one arabic, one latin, one bollywood, one afrobeat and one pop" and "yea approved" | Yes to the paid test of Mega53 on our own server, up to US$2, with no 100 % guarantee said to him before. Five songs, one of each kind; he judges the parts by ear. |
 | DJAI-617 | (28 Dec 2026) "ignore bollywood" | The splitter test runs on four songs: Arabic, Latin, Afrobeat, pop. |
 | DJAI-618 | (28 Dec 2026) "Focus on the real work now instead of these stuff. You didnt give me good news so far" | Work on what he can hear or use. Report finished results, not each internal step or small finding. |
+| DJAI-619 | (28 Dec 2026) "They are fine but i feel some elements are leaking into other stuff. For example umbrella melody has some snares in it" | First listening to our own splitter: vocals fine, drums leak into the melody. Cure it before the 30 songs are split again. No spending was approved with this. |
+| DJAI-620 | (28 Dec 2026) "i think bass should be combined with kicks always. 3 stems needed: 1- kick and bass 2- melody 3- vocals. None should overlap. Vocals were fine to me. The rest could be better" | Three parts instead of four: beat and bass together, melody, vocals; nothing in two parts. Supersedes "four parts" in DJAI-615. Snare, hats and percussion go with kick and bass (our reading, said to him). |
 
 ## Required update workflow
 
