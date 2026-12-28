@@ -1,21 +1,27 @@
 """Sections where the music sits half a beat or more beside the bar lines (DJAI-538).
 
 ``bar_check`` reads each bar against the song's own pattern within the beat, so a whole section moved by half a beat or
-by whole beats can pass. Here every window of bars is read by the eighth of the bar against the REST of the song, by
-independent readings: the low hits, the high hits (claps, snare, hand drums), both together, the changes of harmony, and
-a tracker's downbeats. A slip is named only where two agree on its size, one of them not the tracker, and none clearly
+by whole beats can pass. Here every window of bars is read by the eighth of the bar against the rest of the song, by
+independent readings: the low hits, the high hits (claps, snare, hand drums), the changes of harmony, and a tracker's
+downbeats; a window is compared with what came before it, an opening window with both the opening and the song. A slip is named only where two agree on its size, one of them not the tracker, and none clearly
 reads the window in place. Two beats off looks the same as none to a pattern that repeats every two beats: then the size
 is left open and nothing is named.
 """
 from __future__ import annotations
 
 import numpy as np
+from scipy.signal import butter, sosfiltfilt
+
+from .bar_check import HIGH_HZ, LOW_HZ
+from .one_tempo import attacks, beat_harmony
 
 WINDOW, STEP = 8, 2          # bars read at once, and how far the window moves
 EIGHTHS = 8                  # places in a bar of four beats
 MATCH, GAIN = 0.55, 0.15     # a shifted reading must fit this well, and this much better than no shift
 CLOSE = 0.05                 # shifts this close to the best cannot be told apart from it
 TWO_BEATS = 4                # eighths
+QUIET, HEARD = 0.5, 6        # a window is read when this many of its bars hold this share of a usual bar's attacks
+BEFORE = 2 * WINDOW          # with this many bars before it, a window is compared with what came before, not with all
 TWO_BEAT_READERS = ("high", "harmony")
 
 
@@ -36,8 +42,24 @@ def _unit(x: np.ndarray) -> np.ndarray:
 
 def pattern_reading(rows: np.ndarray, first: int, last: int) -> set[int] | None:
     """The shifts, in eighths, under which bars ``first:last`` read like the rest of the song; None: cannot be told."""
+    energy = rows.sum(axis=1)
+    usual_bar = float(np.median(energy[energy > 0])) if np.any(energy > 0) else 0.0
+    if (energy[first:last] > QUIET * usual_bar).sum() < HEARD:
+        return None                                  # too little played to read: not known, not in place
     inside = rows[first:last].mean(axis=0)
-    rest = np.concatenate((rows[:first], rows[last:]))
+    others = np.concatenate((rows[:first], rows[last:]))
+    if first >= BEFORE:
+        return _against(rows[:first], inside)
+    # an opening is often its own thing: a shift must show against the rest of the opening and against the whole song
+    near = _against(np.concatenate((rows[:first], rows[last : BEFORE + WINDOW])), inside)
+    far = _against(others, inside)
+    if near is None or far is None:
+        return None
+    return near & far or None
+
+
+def _against(rest: np.ndarray, inside: np.ndarray) -> set[int] | None:
+    """The shifts under which ``inside`` reads like ``rest``."""
     rest = rest[rest.sum(axis=1) > 0]
     if len(rest) < WINDOW or not np.any(inside):
         return None
@@ -59,6 +81,24 @@ def tracker_reading(downbeats: np.ndarray, beat0: float, beat: float, first: int
         return None
     seen = np.bincount(at, minlength=EIGHTHS)
     return {int(np.argmax(seen))} if seen.max() >= 0.7 * len(at) else None
+
+
+def readers(parts: dict[str, np.ndarray], rate: int, beat0: float, beat: float, bars: int) -> dict[str, np.ndarray]:
+    """``places`` of the low hits and the high hits of the beat part (``beat_bass``, else drums) and of the changes of
+    harmony in bass and other. ``parts``: stereo, at ``rate``; ``beat0`` and ``beat`` in seconds."""
+    hits = parts["beat_bass"] if "beat_bass" in parts else parts["drums"]
+    out = {}
+    for name, sos in (("low", butter(4, LOW_HZ, "low", fs=rate, output="sos")),
+                      ("high", butter(4, HIGH_HZ, "bandpass", fs=rate, output="sos"))):
+        times, strengths = attacks(sosfiltfilt(sos, hits, axis=0).astype(np.float32), rate)
+        out[name] = places(times, strengths, beat0, beat, bars)
+    eighth, silent = beat / 2, np.zeros_like(hits)
+    tonal = {n: parts.get(n, silent) for n in ("bass", "other", "drums")} | {"vocals": silent}
+    chroma = beat_harmony(tonal, rate, beat0 * rate, eighth * rate)[0]
+    unit = chroma / (np.linalg.norm(chroma, axis=1, keepdims=True) + 1e-9)
+    change = np.r_[0.0, 1.0 - np.sum(unit[1:] * unit[:-1], axis=1)]
+    out["harmony"] = places(beat0 + eighth * np.arange(len(change)), change, beat0, beat, bars)
+    return out
 
 
 def agreed_shift(readings: dict[str, set[int] | None]) -> int:
@@ -101,4 +141,5 @@ def slips(readers: dict[str, np.ndarray], downbeats: np.ndarray, beat0: float, b
             out[-1] = (out[-1][0], int(i) + 1, out[-1][2])
         else:
             out.append((int(i) + 1, int(i) + 1, int(late[i])))
-    return out
+    # one window's middle is the least a slip is read from; an opening needs more, being its own thing
+    return [(a, b, k) for a, b, k in out if b - a + 1 >= WINDOW // 2 and (a > BEFORE or b - a + 1 >= WINDOW - STEP)]
