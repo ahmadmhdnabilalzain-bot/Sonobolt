@@ -193,6 +193,13 @@ def test_a_song_whose_words_cannot_be_taken_out_is_not_in_a_clean_mix(tmp_path, 
     assert public["status"] == "done" and [p.stem for p in eng.paths[-1]] == ["01", "03"]
 
 
+def test_no_song_of_a_clean_mix_keeps_an_edit_whatever_else_is_wrong_with_the_mix(tmp_path, monkeypatch):
+    """A first real render sent one song as its own edit, cut from the full voice, because another reason named only two songs."""
+    clash = lambda plain: [] if "03" in plain else [{"from": "02", "to": "03", "before_s": 9.0, "after_s": 9.0, "remedy": "none"}]  # noqa: E731
+    public, job, _ = _send(tmp_path, eng := Clean(lambda *a: BAD, clash=clash), monkeypatch, version="clean")
+    assert public["status"] == "done" and all(asked == (["01", "02", "03"], True) for asked in eng.asked[1:]) and len(eng.asked) > 1
+
+
 @pytest.mark.parametrize("engine", [lambda: Clean(lambda *a: GOOD, missing=("01", "02")), lambda: Engine(lambda *a: GOOD)])
 def test_the_explicit_songs_are_never_sent_for_a_clean_order(tmp_path, monkeypatch, engine):
     public, job, _ = _send(tmp_path, engine(), monkeypatch, version="clean")

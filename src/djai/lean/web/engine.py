@@ -160,6 +160,12 @@ class LeanEngine:
         made = clean_song.plan(json.loads(known.read_text(encoding="utf-8")) if known.is_file() else None, parts["vocals"], SAMPLE_RATE,
                                heard=tuple(w["word"] for w in djedit.load_words(track_dir)))
         others = sum(np.asarray(x, np.float32) for k, x in parts.items() if k != "vocals")
+        # The voice part in the job's folder first: the mixer reads it too (it takes a clashing voice out of a song by subtracting it, which would put a word back in)
+        voice = parts["vocals"] * clean_song.gate(made, len(mix), SAMPLE_RATE)[:, None]
+        audio_io.save_wav(track_dir / "clean_vocals.wav", voice, SAMPLE_RATE)
+        record = json.loads((track_dir / "analysis.json").read_text())
+        record["stems"]["paths"]["vocals"] = str(track_dir / "clean_vocals.wav")
+        (track_dir / "analysis.json").write_text(json.dumps(record))
         audio_io.save_wav(target, clean_song.render(mix, others, made, SAMPLE_RATE), SAMPLE_RATE)
         return made.kind
 

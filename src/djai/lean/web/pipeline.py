@@ -146,11 +146,12 @@ class JobRun:
                 if not s.get("stems"):
                     self.separate_again(s)
                 s["clean"] = str(self.step("clean version", make, self.source(s), self.tracks / sid, self.heard(s), song=sid))
+                self.play_plain(s, "a clean version")        # an edit would be cut from the full recording
                 kept.append(sid)
             except Exception as exc:          # noqa: BLE001 - the type only
                 self.refuse(s, f"its words could not be checked or taken out for the clean version ({type(exc).__name__})")
         self.need(kept, "for a clean version")
-        self.order = kept
+        self.order, self.fade_all = kept, True
 
     def refuse(self, s: dict, why: str) -> None:
         s["status"], s["error"] = "refused", why

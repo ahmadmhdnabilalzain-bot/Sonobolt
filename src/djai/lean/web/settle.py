@@ -77,14 +77,15 @@ def reasons(result: dict, review: dict, version: str | None) -> list[Reason]:
         out.append(Reason("two_voices", pair[1:] or pair, f"two voices over each other for {float(r.get('after_s') or 0):.1f} seconds where it comes in"))
     if version == "clean" and result.get("clean_status") not in ("ok", "from_parts"):
         out.append(Reason("not_clean", (), "a clean version was ordered and is not proven clean"))
-    if review.get("status") == "checked" and (review.get("verdict") == "reject" or review.get("blocking")):      # else its notes hold nothing
+    own = int(review.get("blocking") or 0) - len(out)                          # the holds above are counted in it too
+    if review.get("status") == "checked" and (review.get("verdict") == "reject" or own > 0):                  # else its notes hold nothing
         for f in review.get("top_findings") or []:
             if review.get("verdict") != "reject" and float(f.get("severity") or 0.0) < SEVERE:
                 continue
             at = f.get("time_s")
             playing = [r["id"] for r in rows if at is not None and float(r["start_s"]) <= float(at) <= float(r.get("end_s") or 0)]
             out.append(Reason("checker", tuple(playing[-1:]), f"the checker's {f.get('critic')} listener: {f.get('code')} ({f.get('severity')})"))
-        if review.get("held") and not any(r.code == "checker" for r in out) and (review.get("verdict") == "reject" or review.get("blocking")):
+        if not any(r.code == "checker" for r in out):
             out.append(Reason("checker", (), f"the checker's verdict is {review.get('verdict')}, {review.get('score')} of 10"))
     return out
 
@@ -131,7 +132,7 @@ def checker(result: dict, found: list[Reason], plain: set[str]) -> Callable[[dic
 
 
 def decide(result: dict, found: list[Reason], plain: set[str], round_no: int, ask: Ask | None, spent: Callable[[], float], cap_usd: float) -> Order:
-    if all(r.code == "not_clean" for r in found):                             # nobody has to think about that one
+    if any(r.code == "not_clean" for r in found):                             # nobody has to think about that one, and nothing smaller is enough
         return Order("rule", "not proven clean: every song is made clean from its parts and plays plainly", all_plain=True)
     if ask is None or round_no >= ROUNDS or spent() >= cap_usd:
         return by_rule(found, plain, round_no)

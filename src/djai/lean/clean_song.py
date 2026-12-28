@@ -87,21 +87,27 @@ def plan(lines: list[dict] | None, vocals: np.ndarray, rate: int, heard: tuple[s
     return Plan(IN_PLACES, tuple(sings), len(marked), round(known, 3), "marked and doubtful lines play without the voice")
 
 
+def gate(made: Plan, frames: int, rate: int) -> np.ndarray:
+    """How much of the voice is heard, per frame: 0 or 1 with short fades that lie inside what is sung, so that a taken-out span is out from its first sample."""
+    if made.kind != IN_PLACES:
+        return np.full(frames, 1.0 if made.kind == AS_IT_IS else 0.0, np.float32)
+    fade = max(1, int(FADE_S * rate))
+    out = np.zeros(frames, np.float32)
+    for a, b in made.sings:
+        i, j = max(0, int(a * rate)), min(frames, int(b * rate))
+        if j - i <= 2 * fade:
+            continue
+        out[i:j] = 1.0
+        if i > 0:
+            out[i:i + fade] = np.linspace(0, 1, fade)
+        if j < frames:
+            out[j - fade:j] = np.linspace(1, 0, fade)
+    return out
+
+
 def render(mix: np.ndarray, others: np.ndarray, made: Plan, rate: int) -> np.ndarray:
     """``mix``: the recording; ``others``: its parts without the voice, the same length."""
     if made.kind == AS_IT_IS:
         return mix
-    if made.kind == NO_VOICE:
-        return others.astype(np.float32)
-    fade = max(1, int(FADE_S * rate))
-    gate = np.zeros(len(mix), np.float32)
-    for a, b in made.sings:                                              # the fades lie inside what is sung: a taken-out span is out from its first sample
-        i, j = max(0, int(a * rate)), min(len(mix), int(b * rate))
-        if j - i <= 2 * fade:
-            continue
-        gate[i:j] = 1.0
-        if i > 0:
-            gate[i:i + fade] = np.linspace(0, 1, fade)
-        if j < len(mix):
-            gate[j - fade:j] = np.linspace(1, 0, fade)
-    return (mix * gate[:, None] + others * (1 - gate[:, None])).astype(np.float32)
+    heard = gate(made, len(mix), rate)[:, None]
+    return (mix * heard + others * (1 - heard)).astype(np.float32)
