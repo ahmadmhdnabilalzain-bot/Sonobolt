@@ -28,11 +28,11 @@ def _sheet(*lines, bars=56):
 
 
 def _said(**k):
-    return {"heard": False, "ready_to_mix": False, "why": "the bass is thin", "faults": [{"line": "intro_bass", "bar": None, "what": "thin", "weight": "blocks"}],
+    return {"heard": False, "ready_to_mix": False, "approved": False, "why": "the bass is thin", "faults": [{"line": "intro_bass", "bar": None, "what": "thin", "weight": "blocks"}],
             "repair": "level_up", "repair_why": "more bass", "needs": [], **k}
 
 
-READY = _said(ready_to_mix=True, why="nothing is against it", faults=[], repair="none", repair_why="")
+READY = _said(ready_to_mix=True, why="nothing is against it", faults=[], repair="none", repair_why="nothing left to mend")
 
 
 # --------------------------------------------------------------------------- the sheet
@@ -142,6 +142,14 @@ def test_a_bar_that_moves_is_named_and_a_syncopated_drum_is_no_fault():
     late[12 * bar + by:14 * bar + by] = song[12 * bar:14 * bar]
     got = plain.read_grid(late, 120.0)
     assert got.off == (13, 14) and got.worst_ms == pytest.approx(40, abs=5)
+
+
+@needs_ffmpeg
+def test_a_song_that_may_be_counted_twice_as_fast_says_so(tmp_path):
+    path = _mp3(tmp_path, _played())                                             # it repeats at 60, 120 and 240 alike
+    assert sheets._count(path, 120.0).state == sheets.OK
+    fast = sheets._count(path, 240.0)
+    assert fast.state == sheets.UNSURE and "120 is inside" in fast.says
 
 
 @needs_ffmpeg
@@ -272,7 +280,7 @@ def test_an_answer_in_the_form_is_taken():
 @pytest.mark.parametrize("change, why", [({"heard": True}, "have not heard"), ({"heard": None}, "have not heard"), ({"ready_to_mix": "yes"}, "true or false"),
                                          ({"repair": "make it better"}, "repair is one of"), ({"faults": [{"line": "made_up", "weight": "blocks", "what": "x"}]}, "a line of the sheet"),
                                          ({"faults": [{"line": "intro_bass", "bar": 99, "weight": "blocks", "what": "x"}]}, "from 1 to 56"), ({"faults": None}, "a line of the sheet"),
-                                         ({"needs": [{"kind": "money", "what": "x", "blocks": True}]}, "every need"), ({"ready_to_mix": True}, "no fault that blocks"), ({"why": ""}, "why is missing")])
+                                         ({"needs": [{"kind": "money", "what": "x", "blocks": True}]}, "every need"), ({"ready_to_mix": True}, "no fault that blocks"), ({"approved": None}, "true or false"), ({"approved": True}, "ready and needs no repair"), ({"why": ""}, "why is missing")])
 def test_an_answer_out_of_form_is_refused(change, why):
     with pytest.raises(ValueError, match=why):
         dj.checked(_said(**change), _sheet(LINE), OFFERS)
@@ -352,6 +360,29 @@ def test_a_repaired_song_is_checked_again_and_then_ready():
 def test_a_repair_that_makes_it_worse_is_not_kept_nor_offered_again():
     got, eng, asked = _run([_said(), READY], {(): _sheet(LINE), ("level_up",): _sheet(LINE, sheets.Line("level", "true_peak", sheets.FAULT, "x", "y"))})
     assert got["file"] == "f" and "worse" in asked[1] and "- level_up" not in asked[1]
+
+
+SETTLED = [sheets.Line("every bar", n, sheets.OK, "", "x") for n in ("song_beat_one", "first_beat", "grid_switch")]
+
+
+def test_approved_is_more_than_usable():
+    clean, yes = _sheet(*SETTLED), _said(ready_to_mix=True, approved=True, faults=[], repair="none", repair_why="")
+    assert dj.against_approval(clean) == [] and dj.checked(yes, clean, OFFERS).approved
+    for lines, why in (([*SETTLED, LINE], "intro_bass is a fault"), (SETTLED[1:], "beat 1 is not settled"), (SETTLED[:2], "timing of the entry")):
+        with pytest.raises(ValueError, match=why):
+            dj.checked(yes, _sheet(*lines), OFFERS)
+    assert "nothing on the sheet" in dj.question(clean, OFFERS) and "intro_bass is a fault" in dj.question(_sheet(*SETTLED, LINE), OFFERS)
+
+
+def test_a_usable_song_is_repaired_on_towards_approved_and_never_lost():
+    usable = _said(ready_to_mix=True, faults=[{"line": "intro_bass", "bar": None, "what": "thin", "weight": "bothers"}])
+    yes = _said(ready_to_mix=True, approved=True, faults=[], repair="none", repair_why="")
+    got, eng, _ = _run([usable, yes], {(): _sheet(*SETTLED, LINE), ("level_up",): _sheet(*SETTLED)})
+    assert (got["outcome"], got["file"]) == (loop.APPROVED, "f/level_up")
+    got, eng, _ = _run([usable, RuntimeError("gone")], {(): _sheet(*SETTLED, LINE), ("level_up",): _sheet(*SETTLED, LINE)})
+    assert (got["outcome"], got["file"], got["by"]) == (loop.READY, "f", "DJ") and ("own",) not in eng.built
+    got, eng, _ = _run([usable] * 3, {k: _sheet(*SETTLED, LINE) for k in ((), ("level_up",), ("level_up", "level_up"))})
+    assert got["outcome"] == loop.READY and ("own",) not in eng.built
 
 
 def test_what_cannot_be_made_right_keeps_its_own_opening_and_is_never_left_out():

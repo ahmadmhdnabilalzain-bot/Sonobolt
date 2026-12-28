@@ -14,7 +14,7 @@
    (25 ms later, and the grid with it); that first hit against our beat 1; and, against the untouched song, every low drum
    hit after the intro (missing, weaker, doubled) and how much of the song each bar takes (a bar unlike its neighbours was skipped, repeated or squeezed).
 2. **The DJ** (`dj.py`) gets the sheet, the 155 pool entries on intros, analysis and finishing, and the repairs the builder can do on this song now. He answers in
-   one form: ready or not, each fault with its line and bar, one repair, what he lacks. An answer that claims to have heard the file, names a line that is
+   one form: usable or not (the mix may play it), approved or not (without a measured mistake, for the owner), each fault with its line and bar, one repair, what he lacks. An answer that claims to have heard the file, names a line that is
    not there or orders a repair that is not offered is refused.
 3. **The loop** (`loop.py`): repair, measure again, ask again. Three rounds at most and US$0.50 a song. A repair that makes it worse is not kept.
    An intro that cannot be made right gives way to the song's own opening. A fault that does not lie in the intro (the way out, beat 1) leaves the file as it is and
@@ -53,23 +53,29 @@ Order of remedies for every fault: repair the song, another version of the chang
 | A groove song its build holds is left out (`_screen_held`) | This loop; after it nothing is held |
 | Fewer than two songs left, no mix file, too old | As today: the order fails and the money is released |
 
-**The four holds in one step.** `check_and_finish` sets `held` in four places, one after the other, and the songs go when it is set. In their place stands one function between the render
-and the hold, `settle(result, review)`, which can use what main has now: `play_plain` for one song, `fade_all` for every join, and a new render.
+**Built, off by default: `web/settle.py`** (`DJAI_SETTLE=1` turns it on). One step between the render and the hold, for all four holds:
 
-1. Collect every reason first: the critic's, the 2 minutes, the two voices, the clean version. Each names its song or its join, or it counts for the whole mix.
-2. Mend the cause, all reasons in one render: an earlier way out (`leave_earlier`), a cut on the 1 at that join, the song played plainly, the marked words muted.
-3. Check again. Better, or as good with fewer reasons: keep it. Worse: keep the one before. Three renders at most, within the job's age limit and the cost cap.
-4. The last render is all plain fades with no overlap: two voices and most join faults cannot happen in it. A song that plays plainly has no analysis; a critic that fails for that reason alone is
-   "not checked", never a hold.
-5. After that nothing is held. Only a clean order that is not proven clean, and a mix without sound, end in released money: at once, not after 24 hours.
+1. It collects every reason with the song it belongs to: over two minutes, two voices, not proven clean, the checker's verdict.
+2. The DJ, by his one door, says which songs play plainly, or that the mix goes as it is. What must be mended (the first three) he cannot wave through. No DJ, a crash, an answer out of
+   form or a spent cost cap (`DJAI_SETTLE_CAP_USD`, 0.50): the rule answers, first the named songs, then all.
+3. New render, new check. The better mix is kept, the one before is put aside whole, so a worse or failed render costs nothing. Three renders at most; the last is all songs plain with plain fades.
+4. A check that does not run is run once more and then holds nothing: the order page says "not checked".
+5. A clean order that is not proven clean plays every song without its singing, from the separated parts, and the order says so. A song without parts is left out of that mix. When fewer than
+   two are left the order fails and its money is released at once: the only end without a mix.
+
+The order's record (`job["review"]["settled"]`): every round with its reasons, who decided and why, what was played plainly, the outcome, which render went out, what stayed open, and the
+cost. No title and no word. Tested with a stand-in engine, checker and DJ (18 tests), never with a real render. Because the clean renderer is not built, every clean order would
+today play without singing; the marked words of single lines come with that renderer.
 
 **What has to change with it:** the texts that promise "a member of our team" (`web/quality.py`, the site, the terms); `review` as a job state (kept only to read old
 jobs); the songs are deleted after the last remedy, not at the first hold; an hourly count of orders that end in the last remedy, with an alarm.
-**Order of work:** 1. the groove files in the app behind the switch; 2. this loop before `render`; 3. `settle` after the critic; 4. the texts; 5. the holds go last, when the ends above
+**Order of work:** 1. the groove files in the app behind the switch; 2. this loop before `render`; 3. `settle` after the critic (built, off); 4. the texts; 5. the holds go last, when the ends above
 are counted on real orders.
 
 **Risks said plainly:** the critic has never been shown to agree with the owner's ear, so a loop that pleases it is not a loop that pleases customers. More rounds
 mean more time on the machine: one song took 90 to 300 seconds to build here, next to other work. Without any person, a fault that no check knows goes out.
+
+"Approved" is not his alone: a failed check, a beat 1 that is not settled or an entry nobody could time rule it out in code.
 
 ## Tried on four made-up songs (28 December)
 

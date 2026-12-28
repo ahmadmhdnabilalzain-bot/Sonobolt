@@ -1,4 +1,4 @@
-"""One song: check it, have it repaired, check it again, until the DJ calls it ready (DJAI-658, 660).
+"""One song: check it, have it repaired, check it again, until the DJ approves it or nothing helps (DJAI-658, 660, 662).
 
 ``check_song`` builds nothing itself: ``engine.build(actions)`` makes the file with these repairs in turn and gives its report, ``engine.own_opening(actions)``
 the song at one tempo with its own first bars in place of an intro, ``engine.offers(report)`` what can still be done.
@@ -7,7 +7,7 @@ the song at one tempo with its own first bars in place of an intro, ``engine.off
 * At most ``ROUNDS`` questions, and none once ``cap_usd`` is reached. Then, or when nothing is left that helps, the song keeps its own opening.
 * What blocks the song but does not lie in its made intro (the way out, the key, where beat 1 is) is not cured by dropping the intro: the file stays, ``outcome``
   is ``open points`` and ``open`` names the lines, so that the mix can take a change that does not lean on them.
-* ``outcome``: ``ready`` (he said so of this file), ``open points``, ``own opening`` (it goes into the mix without a made intro) or ``no usable sound``. The last is for a
+* ``outcome``: ``approved`` (usable and without a measured mistake: for the owner), ``usable`` (the mix may play it), ``open points``, ``own opening`` (it goes into the mix without a made intro) or ``no usable sound``. The last is for a
   file that cannot be read or is silent or broken: the one reason to leave a song out.
 * When the DJ cannot be reached or gives no usable answer, the song goes the same way, by the measurements alone, and the record says that he did
   not judge it. No order waits for anybody.
@@ -30,7 +30,7 @@ from . import dj, sheet as sheets
 log = logging.getLogger("djai.lean.song_check")
 ROUNDS, CAP_USD = 3, 0.50
 OWN_OPENING = "own_opening"
-READY, OPEN, OWN, BROKEN = "ready", "open points", "own opening", "no usable sound"
+APPROVED, READY, OPEN, OWN, BROKEN = "approved", "usable", "open points", "own opening", "no usable sound"
 OF_THE_INTRO = frozenset({"intro", "leftover voice", "loop joins", "level", "bass"})      # headings an own opening can cure
 NOT_CURED = frozenset({"beat_one"})                                                      # the song's own first bars are counted the same way
 
@@ -71,6 +71,7 @@ def check_song(song: str, engine: Engine, ask: dj.Ask | None, measure: Measure, 
     refused: set[str] = set()                               # repairs that made it worse: not offered again
     record: dict = {"song": song, "outcome": None, "by": None, "why": "", "file": None, "open": [], "rounds": [], "usd": 0.0}
     started = spent()
+    usable: tuple[str, dict] | None = None                  # the last file he called usable, and why
 
     def close(outcome: str, by: str, why: str, of: dict) -> dict:
         record.update(outcome=outcome, by=by, why=why, file=(of.get("output") or {}).get("path"), usd=round(spent() - started, 4))
@@ -86,6 +87,8 @@ def check_song(song: str, engine: Engine, ask: dj.Ask | None, measure: Measure, 
 
     def alone(why: str) -> dict:
         """The way without the DJ: the measurements decide, and the record says so."""
+        if usable:
+            return close(READY, "DJ", f"{usable[0]} ({why})", usable[1])
         faults = [x.name for x in best.faults()]
         if _in_the_intro(best, faults):
             return own("measurement", why)
@@ -111,14 +114,18 @@ def check_song(song: str, engine: Engine, ask: dj.Ask | None, measure: Measure, 
             entry["no_answer"] = type(exc).__name__
             return alone("the DJ gave no usable answer")
         entry["answer"] = said
-        if said["ready"]:
+        if said["approved"]:
+            return close(APPROVED, "DJ", said["why"], best_report)
+        if said["ready"]:                                  # the mix has its file; a repair may still bring it to "approved"
+            usable = (said["why"], best_report)
+        if said["ready"] and said["repair"] in (None, OWN_OPENING):
             return close(READY, "DJ", said["why"], best_report)
         blocking = [f["line"] for f in said["faults"] if f["weight"] == "blocks"]
-        if said["repair"] is None and blocking and not _in_the_intro(best, blocking):
+        if said["repair"] is None and blocking and not usable and not _in_the_intro(best, blocking):
             record["open"] = blocking
             return close(OPEN, "DJ", said["why"], best_report)
         if said["repair"] in (None, OWN_OPENING):
-            return own("DJ", said["repair_why"] or said["why"])
+            return close(READY, "DJ", usable[0], usable[1]) if usable else own("DJ", said["repair_why"] or said["why"])
         if number == rounds:
             break
         actions = [*best_actions, said["repair"]]
@@ -131,6 +138,8 @@ def check_song(song: str, engine: Engine, ask: dj.Ask | None, measure: Measure, 
         else:
             told.append(f"round {number}: you asked for {said['repair']}, it was done; this sheet is the new file's")
             best, best_report, best_actions = sheet, report, actions
+    if usable:
+        return close(READY, "DJ", usable[0], usable[1])
     return own("DJ", f"not ready after {rounds} rounds")
 
 

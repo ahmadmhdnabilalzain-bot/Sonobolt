@@ -50,10 +50,14 @@ would close it. Do not guess what a missing line would have said.
 a working DJ plays records without a proof for every bar. A fault blocks when a reading says that something is wrong and a listener would hear it: kicks beside each \
 other's place, a 1 in the wrong place, a cut word, a hole. A line that is only [not measured] or [unsure] blocks when other lines point the same way, not by itself: \
 say what it leaves open, put it under "needs", and let the song pass when all that was measured speaks for it.
-- When you pass a song with something left open, name it in "why", so that the mix can take a change there that does not lean on it."""
+- When you pass a song with something left open, name it in "why", so that the mix can take a change there that does not lean on it.
+- There are two words. "ready_to_mix" means usable: the mix may play it. "approved" means perfect, without a single mistake, as far as it was measured: the file goes to \
+the owner as finished. Approve only what is usable, has no [fault] line, a settled beat 1 and a settled entry; the question lists what stands against it. A song may be usable \
+and not approved: then order the repair that brings it nearer, if there is one."""
 FORM = """Answer with one JSON object and nothing else:
 {{"heard": false,                      # always false: you read, you did not hear
- "ready_to_mix": true or false,
+ "ready_to_mix": true or false,         # usable
+ "approved": true or false,             # without a single measured mistake
  "why": "one or two plain sentences",
  "faults": [{{"line": "name of the line on the sheet", "bar": 9, "what": "plain words", "weight": "{weights}"}}],   # bar null when it is not one bar; [] if none
  "repair": "one name from the list, or none",
@@ -65,6 +69,7 @@ FORM = """Answer with one JSON object and nothing else:
 @dataclass(frozen=True)
 class Answer:
     ready: bool
+    approved: bool
     why: str
     faults: tuple[dict, ...]
     repair: str | None
@@ -79,10 +84,24 @@ def brief() -> str:
                         + knowledge.review_brief(entries)))
 
 
+def against_approval(sheet: sheets.Sheet) -> list[str]:
+    """What the sheet itself puts in the way of "approved", whatever he thinks of it: a failed check, a beat 1 or an entry that is not settled."""
+    by = {x.name: x for x in sheet.lines}
+    found = [f"{x.name} is a fault" for x in sheet.lines if x.state == sheets.FAULT]
+    for name in ("song_beat_one", "first_beat"):
+        if name not in by or by[name].state in (sheets.UNSURE, sheets.MISSING):
+            found.append(f"beat 1 is not settled ({name})")
+    if not any(n in by and by[n].state == sheets.OK for n in ("switch_timing", "grid_switch")):
+        found.append("the timing of the entry was not read (switch_timing, grid_switch)")
+    return found
+
+
 def question(sheet: sheets.Sheet, offers: dict[str, str], before: list[str] = ()) -> str:
     """``offers``: name -> what the repair does. ``before``: one line for each round before this one."""
     parts = [sheets.as_text(sheet), "WHAT THE ENGINE CAN DO ON THIS SONG NOW\n" + ("\n".join(f"- {k}: {v}" for k, v in offers.items())
                                                                                   or "- nothing more: no repair is left")]
+    stands = against_approval(sheet)
+    parts.append("AGAINST \"APPROVED\"\n" + ("\n".join(f"- {x}" for x in stands) or "- nothing on the sheet: it is your judgement"))
     if before:
         parts.append("WHAT WAS DONE BEFORE\n" + "\n".join(f"- {b}" for b in before))
     parts.append("KINDS OF NEEDS\n" + "\n".join(f"- {k}: {v}" for k, v in NEEDS.items()))
@@ -115,11 +134,17 @@ def checked(answer: dict, sheet: sheets.Sheet, offers) -> Answer:
     repair = answer.get("repair")
     if repair not in (*offers, "none"):
         raise ValueError(f"repair is one of: {', '.join((*offers, 'none'))}")
-    ready = answer["ready_to_mix"]
-    if ready and (repair != "none" or any(f["weight"] == "blocks" for f in faults)):
-        raise ValueError("a song that is ready has no fault that blocks and no repair")
-    return Answer(ready, _text(answer.get("why"), "why"), tuple(faults), None if repair == "none" else repair,
-                  _text(answer.get("repair_why"), "repair_why") if repair != "none" or not ready else "", tuple(needs))
+    ready, approved = answer["ready_to_mix"], answer.get("approved")
+    if not isinstance(approved, bool):
+        raise ValueError('"approved" is true or false')
+    if ready and any(f["weight"] == "blocks" for f in faults):
+        raise ValueError("a song that is ready has no fault that blocks")
+    if approved and (not ready or repair != "none"):
+        raise ValueError("an approved song is ready and needs no repair")
+    if approved and (stands := against_approval(sheet)):
+        raise ValueError("not to be approved: " + "; ".join(stands))
+    return Answer(ready, approved, _text(answer.get("why"), "why"), tuple(faults), None if repair == "none" else repair,
+                  _text(answer.get("repair_why"), "repair_why") if repair != "none" or not approved else "", tuple(needs))
 
 
 # --------------------------------------------------------------------------- the ways to him
