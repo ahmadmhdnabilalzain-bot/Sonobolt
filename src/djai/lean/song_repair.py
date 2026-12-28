@@ -207,3 +207,18 @@ def leave(ways: list[int], now: int, step: int) -> int | None:
     """The next way out after (``step`` 1) or before (-1) the bar ``now``."""
     other = [b for b in ways if (b > now if step > 0 else b < now)]
     return None if not other else min(other) if step > 0 else max(other)
+
+
+CLEAR_WITHIN = 16                      # bars either way
+
+
+def clear_line(vocals: np.ndarray, rate: int, bar_s: float, beat1_s: float, first_bar: int, bars: int, now: int) -> tuple[int, str | None]:
+    """``(the bar to hand over at, why it moved)``. ``now`` stays when nobody sings over it, and when no phrase line within ``CLEAR_WITHIN`` bars is free: the fault then stands
+    for the DJ. Else the nearest free phrase line, the later one of two as near: more of the song is heard."""
+    if not voice_at(sung(vocals, rate), beat1_s + now * bar_s)[0]:
+        return now, None
+    near = [b for b in ways_out(vocals, rate, bar_s, beat1_s, first_bar, bars) if b != now and abs(b - now) <= CLEAR_WITHIN]
+    if not near:
+        return now, None
+    best = min(near, key=lambda b: (abs(b - now), -b))
+    return best, f"a sung sound ran over bar {now}: moved to the nearest phrase line nobody sings over"
