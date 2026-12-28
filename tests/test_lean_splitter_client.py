@@ -84,3 +84,16 @@ def test_on_the_server_at_the_songs_own_level(song, tmp_path, monkeypatch):
     finally:
         server.should_exit = True
         thread.join(timeout=10)
+
+
+def test_in_process_reports_progress_and_keeps_the_time_limit(song, tmp_path, monkeypatch):
+    from djai.lean import stems_local
+    from djai.lean.splitter_service import pipeline
+    monkeypatch.setattr(pipeline, "SEGMENT_S", 0.5)                      # several pieces: progress spans them all
+    seen = []
+    C.split_song(song[0], tmp_path / "ok", progress=seen.append)
+    assert seen == sorted(seen) and seen[-1] == 1.0 and len(seen) > 4 and max(seen[:-1]) <= 0.9 + 1e-9
+    monkeypatch.setattr(stems_local, "inference_limit_s", lambda audio_s, runs=1: -1.0)
+    with pytest.raises(ModelError, match="limit"):
+        C.split_song(song[0], tmp_path / "late")
+    assert not list((tmp_path / "late").glob("*.wav"))

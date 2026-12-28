@@ -40,7 +40,7 @@ def split_song(source: Path, out: Path, *, log=lambda m: None, progress=lambda f
     mix = load(source)
     try:
         log("Stem separation on our splitter server" if url else "Stem separation")
-        got = _remote(url, source, len(mix), progress) if url else _local(mix)
+        got = _remote(url, source, len(mix), progress) if url else _local(mix, progress)
         out.mkdir(parents=True, exist_ok=True)
         files = {"instrumental": got["melody"] + got["beat_bass"], "beat_bass": got["beat_bass"],
                  "drums": got["beat_bass"] - got["bass_head"], "bass": got["bass_head"], "other": got["melody"],
@@ -57,10 +57,20 @@ def split_song(source: Path, out: Path, *, log=lambda m: None, progress=lambda f
     return paths
 
 
-def _local(mix: np.ndarray) -> dict:
+def _local(mix: np.ndarray, progress) -> dict:
+    """In this process, under the same hard limit as ``stems_local`` (``inference_limit_s``), checked between batches
+    and pieces; loading the model counts. Progress goes up to 0.9; writing the files is the rest."""
+    from .. import stems_local
     from . import model, pipeline      # deferred: torch and the weights
 
-    got = pipeline.split_span(model.Separator(), mix, measuring=True)
+    started, audio_s = time.monotonic(), len(mix) / SAMPLE_RATE
+    limit = stems_local.inference_limit_s(audio_s)
+
+    def tick(f: float) -> None:
+        if time.monotonic() - started > limit:
+            raise ModelError(f"the split passed its limit of {limit:.0f} s for {audio_s:.0f} s of audio")
+        progress(0.9 * f)
+    got = pipeline.split_span(model.Separator(), mix, measuring=True, tick=tick)
     return got | {"bass_head": got["measuring/bass"]}
 
 
