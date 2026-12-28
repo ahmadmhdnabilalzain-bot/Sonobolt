@@ -167,7 +167,7 @@ Full detail, sizes and commands: `docs/SETUP.md`, sections 5 to 7. Draft release
 
 ## Latest results
 
-**28 Dec 2026, end of the night (PR #501).** Implemented: every song brought to one tuning, better beat grid, new lyrics code, [full handover](docs/handover/2026-12-28.md). Measured: 30 songs split and rebuilt, 22 with a confirmed grid. Listening accepted: nothing new; the first 30-second sample was rejected. No mixing tests until the owner says so (DJAI-647).
+**28 Dec 2026, end of the night (PR #501 to #504).** Implemented: every song brought to one tuning, better beat grid, the new lyrics reader running by itself for DJ songs, [full handover](docs/handover/2026-12-28.md). Measured: 30 songs split and rebuilt, 23 with a confirmed grid. Listening accepted: nothing new; the first 30-second sample was rejected. No mixing tests until the owner says so (DJAI-647).
 
 **28 Dec 2026, one splitter.** Implemented: the command line and the web app run our splitter alone; every other separator's code, tools and switches are removed (restore: `git checkout cdbf8e9b -- <path>`). Unit tests only; no song has been split through the changed path.
 
