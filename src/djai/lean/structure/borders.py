@@ -10,14 +10,26 @@ from __future__ import annotations
 
 import os
 from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 
 import numpy as np
 
-from ..analysis import section_features, section_finder
+from ..analysis import section_features, section_finder, section_witnesses
 
 SWITCH = "DJAI_LYRICS_BORDERS"
 
-Borders = Callable[[list[dict]], list[int]]       # words {start, end, word} -> bar numbers
+
+
+@dataclass(frozen=True)
+class Music:
+    """What the music says: the bar numbers where parts begin, and for every bar its level and how much it is sung."""
+
+    borders: tuple[int, ...]
+    level_db: tuple[float, ...] = ()
+    voice: tuple[float, ...] = ()
+
+
+Borders = Callable[[list[dict]], Music]       # words {start, end, word} -> what the music says
 
 
 def from_music() -> bool:
@@ -32,9 +44,15 @@ def finder(mix: np.ndarray, rate: int, stems: Mapping[str, np.ndarray], edges: l
         x = np.asarray(x, np.float32)
         return x if rate == section_features.RATE else librosa.resample(x, orig_sr=rate, target_sr=section_features.RATE)
 
-    def borders(words: list[dict]) -> list[int]:
-        found = section_finder.find(at(mix), section_features.RATE, edges, words or None,
-                                    stems={k: at(v) for k, v in stems.items()})
-        return sorted({int(np.argmin(np.abs(np.asarray(edges) - part["start_s"]))) for part in found})
+    def borders(words: list[dict]) -> Music:
+        heard = {k: at(v) for k, v in stems.items()}
+        bars = section_features.closed_bars(edges, len(mix) / rate)
+        if len(bars) < 3:
+            return Music(())
+        feat = section_features.measure(at(mix), section_features.RATE, bars, stems=heard)
+        found = section_finder.label(feat, bars, words or None)
+        voice = section_witnesses.presence(feat).get("voice", np.zeros(len(bars) - 1))
+        return Music(tuple(sorted({int(np.argmin(np.abs(np.asarray(edges) - part["start_s"]))) for part in found})),
+                     tuple(float(x) for x in feat["mix_db"]), tuple(float(x) for x in voice))
 
     return borders

@@ -4,6 +4,25 @@
 
 "Measured on the development set" only: nothing here has been heard by the owner, and the held half is untouched.
 
+## Sections on 16 development songs, 28 Dec 2026
+
+The owner's songs, labelled by two people (private). Splitter: ours. Text from LRCLIB; all 16 matched. My own measures,
+not the exam's: names = share of time with the labeller's name; a border is "found" when one of ours lies within a bar
+(or a beat) of the labeller's; "sure wrong" = sure parts whose commonest true name differs.
+
+| | A against B (two people) | borders from the words (before) | borders from the music |
+|---|---|---|---|
+| borders found within a bar | 72 to 76 % | 62 to 63 % | 83 to 86 % |
+| within a beat | 67 to 71 % | 50 to 55 % | 67 to 79 % |
+| our borders that are right (bar) | | 44 to 45 % | 53 to 59 % |
+| names, share of time | 80 % | 45 to 48 % | 64 % with the new naming (each song left out) |
+| "sure" parts wrong | | 52 to 55 % | 7 % (28 parts; chance >= 0.9) |
+
+**Read with care.** The music finder's boundary weights were fitted on these same 16 songs, so the border figures are
+in-sample and flattering; on 14 other songs the finder's boundaries were 0.67 (hit rate, 0.5 s). The naming figures
+leave each song out, but the features and the threshold were chosen looking at these songs. An unseen set decides.
+The 80 % mark for borders within a bar lies above how often the two labellers agree.
+
 ## Moved parts, 28 Dec 2026 (voice by HDemucs, removed since)
 
 After the coordinator's Arabic run showed order changes to be the weak point. 34 tune songs; "swap": two fifths of the

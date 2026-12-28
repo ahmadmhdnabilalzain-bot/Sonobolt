@@ -27,9 +27,9 @@ import numpy as np
 
 from .. import lyrics_agent, lyrics_ref
 from ..lyrics_agent import Finding
-from . import find
+from . import find, naming
 from .acoustic import RATE, silence_gate
-from .borders import Borders, finder, from_music
+from .borders import Borders, Music, finder, from_music
 from .parts import Grid, Line, Part, certainty, on_borders, phrase_phase, rename, sections
 from .place import SungLine, Witness, place
 from .tokens import tokenize
@@ -46,6 +46,9 @@ NEAR_LINE_S = 0.5
 PHASE_CLEAR = 0.08                     # less change than this at one bar of the phrase: the phase is not used
 
 _SCRIPTS = {"ar": re.compile(r"[\u0600-\u06ff]"), "hi": re.compile(r"[\u0900-\u097f]")}
+
+_NAMES = {"pre_chorus": "prechorus", "post_chorus": "postchorus", "build": "other", "drop": "other",
+          "breakdown": "other"}                       # what ``booth.sections`` has no name for
 
 Hear = Callable[[np.ndarray, str], list[Witness]]       # (voice at RATE, all the text) -> witnesses
 Transcribe = Callable[[np.ndarray], list[dict]]         # voice at RATE -> words {start, end, word, p}
@@ -167,6 +170,32 @@ def untexted(words: Sequence[dict], sung: Sequence[SungLine]) -> tuple[list[Line
     return [lines[i] for i in keep], [rows[i] for i in keep]
 
 
+def heard_parts(parts: Sequence[Part], lines: Sequence[Line], music: Music) -> list[naming.Heard]:
+    """Each part as ``naming`` weighs it."""
+    out = []
+    for p in parts:
+        a, b = p.start_bar, max(p.end_bar, p.start_bar + 1)
+        level, voice = music.level_db[a:b] or (-60.0,), music.voice[a:b] or (0.0,)
+        out.append(naming.Heard(tuple(lines[i].key for i in p.lines), p.start_bar, p.end_bar,
+                                float(np.median(level)), float(np.mean(voice))))
+    return out
+
+
+def named(parts: list[Part], lines: Sequence[Line], music: Music) -> list[Part]:
+    """Names by the chance of each; "sure" only at ``naming.SURE`` with confirmed words, or with no words at all."""
+    if not parts or not music.level_db:
+        return parts
+    out = []
+    for part, row in zip(parts, naming.chances(heard_parts(parts, lines, music))):
+        chance = float(row.max())
+        label = naming.KINDS[int(row.argmax())]
+        sure = chance >= naming.SURE and (not part.lines or part.certainty == "sure")
+        grade = "sure" if sure else "likely" if chance >= naming.LIKELY else "unsure"
+        out.append(replace(part, label=_NAMES.get(label, label), certainty=grade,
+                           why=(*part.why, f"named with chance {chance:.2f}")))
+    return out
+
+
 def capped(part: Part, rows: Sequence[dict]) -> Part:
     """A section is not "sure" where naming it is not: prechorus and bridge rest on thin rules, and on Arabic singing
     the names were right for a third of the sections in the first test, "sure" or not (27 Dec 2026)."""
@@ -226,9 +255,10 @@ def analyse(voice: np.ndarray, grid: Grid, bar_levels_db: Sequence[Sequence[floa
     parts = sections(lines, grid, phase if clear >= PHASE_CLEAR else None)
     if borders and lines:
         try:
-            marked = borders([{"start": w["start_s"], "end": w["end_s"], "word": w["w"]} for r in rows for w in r["words"]])
-            parts = on_borders(lines, grid, marked, phase if clear >= PHASE_CLEAR else None)
-        except Exception as exc:          # the words' own borders stand
+            music = borders([{"start": w["start_s"], "end": w["end_s"], "word": w["w"]} for r in rows for w in r["words"]])
+            parts = on_borders(lines, grid, music.borders, phase if clear >= PHASE_CLEAR else None)
+            parts = named(parts, lines, music)
+        except Exception as exc:          # the words' own borders and names stand
             log.warning("music borders failed (%s)", type(exc).__name__)
             warnings.append("borders from the music not read: they fall where the words do")
     if finding:

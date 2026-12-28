@@ -12,6 +12,11 @@ writes `SONG_DIR/structure.json` from a booth song folder (`song.json`, `vocals`
 4. Words heard that no line accounts for stay as "heard" lines; no text at all: heard lines only.
 5. `structure/parts.py`: blocks from the text's stanzas, repeats and rests; names from what comes back;
    start bars on the four-bar phrase read from drums, bass and harmony.
+Borders and names (28 Dec 2026): borders come from the repository's music section finder (`structure/borders.py`,
+`DJAI_LYRICS_BORDERS=words` turns it off), a change of name it missed gets a border of its own, and every part is
+then named by `structure/naming.py` (how its lines return, level, singing, place). Both were fitted on 16 of the
+owner's songs.
+
 6. `lyrics_agent.py` (off; `DJAI_LYRICS_AGENT=dashscope`, never yet run against the service): the published order
    of parts and, when the tags lead nowhere, a title and artist to look up. The gate still decides.
 
