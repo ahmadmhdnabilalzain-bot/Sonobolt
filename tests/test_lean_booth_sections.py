@@ -71,7 +71,7 @@ def test_a_grid_put_right_moves_the_bars_without_a_new_file(tmp_path):
     sections.build(folder, result=_map(first_word=6.0), words=WORDS)
     record = json.loads((folder / "song.json").read_text())
     (folder / "song.json").write_text(json.dumps({**record, "beat0": 2 * RATE}))     # bar 1 one bar later
-    assert sections.listed(folder)[-1] == {"label": "chorus", "start_bar": 11, "end_bar": 15}
+    assert sections.listed(folder)[-1] == {"label": "chorus", "start_bar": 11, "end_bar": 15, "certainty": "unsure"}
 
 
 def test_no_words_no_file_and_no_text(tmp_path):
@@ -87,7 +87,7 @@ def test_the_djs_next_question_carries_the_sections_and_words(tmp_path):
     assert "sections: not known" in hand_over(score, tmp_path, {})
     sections.build(folder, result=_map(), words=WORDS)
     said = hand_over(score, tmp_path, {})
-    assert "sections: intro 1-4, verse 5-12, chorus 13-16" in said and "heard: blue lantern" in said
+    assert "sections: intro (sure) 1-4, verse (sure) 5-12, chorus? (unsure) 13-16" in said and "heard: blue lantern" in said
 
 
 def test_a_sung_section_without_lines_says_so_and_is_never_sure(tmp_path):

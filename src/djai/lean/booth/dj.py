@@ -27,6 +27,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from .. import knowledge
+from .marks import grid_marks
 from . import library, rehearse, run as booth_run, score as booth_score, sections, sheet, song as deck_song, sounds, turntable
 
 Ask = Callable[[str, str], str]
@@ -91,6 +92,7 @@ def songs_text(songs_dir: str | Path) -> str:
         record, measured = json.loads((folder / "song.json").read_text(encoding="utf-8")), _measured(folder)
         sure = f"grid confidence {record.get('confidence')}" if record.get("confidence") else ""
         out.append(sheet.text(measured, sections.listed(folder) or record.get("sections") or [], about=sure))
+        out += [mark] if (mark := grid_marks(folder)) else []
         out += [words] if (words := sections.text(folder)) else []
         out.append(sounds.text(folder))
     return "\n\n".join(out)

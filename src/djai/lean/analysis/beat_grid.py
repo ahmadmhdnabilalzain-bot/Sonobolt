@@ -66,8 +66,12 @@ def fit_line(det: np.ndarray, period0: float) -> tuple[float, float]:
         if on.sum() < 4:
             break
         sd = float(r[on].std())
-        on &= np.abs(r) < max(3 * sd, 0.01)
-        period, t0 = (float(v) for v in np.polyfit(k[on], det[on], 1))
+        keep = on & (np.abs(r) < max(3 * sd, 0.01))
+        if keep.sum() < 4:          # the line starts out of phase (a stray first beat): centre on the beats instead
+            keep = on & (np.abs(r - np.median(r[on])) < max(3 * sd, 0.01))
+        if keep.sum() < 4:
+            break
+        period, t0 = (float(v) for v in np.polyfit(k[keep], det[keep], 1))
     k = np.round((det - t0) / period)
     on = np.abs(det - (t0 + k * period)) < min(0.25 * period, 0.03)
     return quantised_fit(det[on], k[on], period, t0)
