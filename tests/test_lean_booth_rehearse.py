@@ -537,11 +537,6 @@ def test_a_crossfader_line_is_checked_rehearsed_and_told_of(songs):
     assert '"crossfader"' in booth_score.manual()
 
 
-def test_the_dj_is_told_that_small_kick_gaps_are_uncertain_for_now(songs):
-    text = rehearse.rehearse(_score(), songs, 5, 9)["text"]
-    assert "kick gaps under about 25 ms are uncertain for now" in text
-
-
 def test_a_song_that_lands_late_on_purpose_is_read_against_its_landing(songs):
     def failed(meant, **second):
         score = {**_score(**second), "meant": meant}

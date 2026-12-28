@@ -21,6 +21,7 @@ from ..daw.clips import fade_curve
 from ..daw.devices import Compressor, Device, Gain
 from ..daw.render import RenderResult, render as daw_render
 from ..daw.timeline import TempoMap
+from .. import scratch as S
 from ..scratch import read_groove
 from . import crossfader, fx_registry, score as sc
 from .colour import Colour
@@ -426,7 +427,9 @@ def _scratch(arr: Arrangement, k: int, s: dict, song: DeckSong, tempo: TempoMap,
     at, spec = float(s["at"]), dict(s["spec"])
     f0 = sc.frame(tempo, at)
     bpm = 60.0 * tempo.rate * BEATS / (sc.frame(tempo, at + 1) - f0)
-    pre, post = int(1.0 * song.rate), int(4.0 * song.rate)
+    # as much record around the cue as the hand could reach in the time the scratch lasts: no length limit (DJAI-639)
+    reach = float(spec.get("beats") or 0) * 60.0 / bpm * S.MAX_SPEED
+    pre, post = int((1.0 + reach) * song.rate), int((4.0 + reach) * song.rate)
     cue = int(round(song.at(float(s["cue_bar"]))))
     late = _attack(song.read(s["part"], cue, cue + int(0.15 * song.rate)), song.rate)
     cue += late
