@@ -31,6 +31,7 @@ class DeckSong:
     fixed_trim: float | None = None     # a folder that is not a song (drum machine, sample bank) says its own gain
     record_key: str | None = None       # the whole song's key as the folder states it (Camelot)
     key_changes: tuple = ()             # ((song bar, Camelot), ...) for a song known to change key
+    folder: Path | None = None          # where it was loaded from: what is measured once is kept there
 
     @cached_property
     def key(self) -> str | None:
@@ -40,6 +41,13 @@ class DeckSong:
             return self.record_key
         stems = {p: self.read(p, 0, len(self.audio[p])) for p in ("bass", "other")}
         return estimate_key(stems, self.rate).get("camelot")
+
+    @cached_property
+    def mode(self) -> dict:
+        """Whether the song is in major or minor at all (``mode.of``): if not, its ``key`` means nothing."""
+        from . import mode      # deferred: it reads songs itself
+
+        return mode.kept(self.folder) if self.folder else mode.read(self)
 
     def key_at(self, bar: float) -> str | None:
         """The key at a song bar: that of the last known change at or before it, else the whole song's."""
@@ -79,4 +87,4 @@ def load(folder: str | Path) -> DeckSong:
     return DeckSong(d["no"], float(d["bpm"]), int(d["beat0"]), int(d["bars"]), audio, scale=float(d.get("scale", 1.0)),
                     fixed_trim=None if d.get("trim_db") is None else float(d["trim_db"]),
                     record_key=(d.get("key") or {}).get("camelot"),
-                    key_changes=tuple(sorted((float(c["from_bar"]), str(c["camelot"])) for c in d.get("key_changes") or [])))
+                    key_changes=tuple(sorted((float(c["from_bar"]), str(c["camelot"])) for c in d.get("key_changes") or [])), folder=folder)

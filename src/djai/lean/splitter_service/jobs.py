@@ -30,6 +30,7 @@ class Job:
     id: str
     folder: Path
     windows: list | None = None
+    stems: bool = False               # also the measuring files (our own engine; never a customer)
     state: str = "receiving"          # receiving, queued, running, done, failed
     error: str | None = None
     report: dict = field(default_factory=dict)
@@ -79,7 +80,7 @@ class Jobs:
             return BUSY
         return None
 
-    def receive(self, windows: list | None) -> Job:
+    def receive(self, windows: list | None, stems: bool = False) -> Job:
         """A folder for an upload. No queue place yet; how many bodies arrive at once is bounded on its own."""
         with self.lock:
             receiving = sum(j.state == "receiving" for j in self.jobs.values())
@@ -87,7 +88,7 @@ class Jobs:
             if why:
                 raise Full(why)
             jid = uuid.uuid4().hex
-            job = self.jobs[jid] = Job(jid, self.cfg.work / jid, windows)
+            job = self.jobs[jid] = Job(jid, self.cfg.work / jid, windows, stems)
         job.folder.mkdir(mode=0o700)
         return job
 
@@ -151,7 +152,7 @@ class Jobs:
             length = len(mix) / media.SAMPLE_RATE
             if any(not 0 <= a < min(b, length) for a, b in job.windows or []):
                 raise media.BadAudio("a window lies outside the audio")
-            job.report = pipeline.split_job(sep, mix, out, job.windows)
+            job.report = pipeline.split_job(sep, mix, out, job.windows, job.stems)
             with zipfile.ZipFile(job.result, "w", zipfile.ZIP_STORED) as z:
                 for f in sorted(out.rglob("*.wav")):
                     z.write(f, f.relative_to(out).as_posix())

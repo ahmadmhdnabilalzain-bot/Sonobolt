@@ -12,6 +12,7 @@ import hashlib
 import json
 import shutil
 import sys
+import time
 import zipfile
 from pathlib import Path
 
@@ -60,7 +61,8 @@ def diff_db(a: np.ndarray, b: np.ndarray) -> float:
 
 
 def equal(out: Path) -> int:
-    """Trimmed (4 heads) against full (every head of the config), same 10 s clip."""
+    """The recipe's heads alone against the same heads with all of the config's read, same 10 s clip, with the time and
+    card memory of each (10 s is one batch of chunks, so a long song needs no more of the card)."""
     import yaml
     from djai.lean import stems_local as L
     rng = np.random.default_rng(0)
@@ -68,15 +70,24 @@ def equal(out: Path) -> int:
     clip = 0.2 * np.sin(2 * np.pi * 110 * t) + 0.1 * np.sin(2 * np.pi * 440 * t) + 0.3 * rng.standard_normal(len(t)) * (t % 0.5 < 0.03)
     clip = np.stack([clip, 0.8 * clip], 1).astype(np.float32)
     cfg_path = L._weights_dir(L.SETTINGS) / L.file_name("mega", L.MODELS["mega"]["yaml"][0])
-    trimmed = M.Separator().heads(clip)                       # fetches the pinned files on first use
-
     class Loader(yaml.SafeLoader):
         pass
     Loader.add_constructor("tag:yaml.org,2002:python/tuple", lambda ld, n: tuple(ld.construct_sequence(n)))
+
+    def run(sep):
+        peak_gb(reset=True)
+        t0 = time.perf_counter()
+        got = sep.heads(clip)
+        return got, round(time.perf_counter() - t0, 2), peak_gb()
+    sep = M.Separator()                                      # the default recipe's heads; fetches the pinned files
+    trimmed, seconds, card = run(sep)
     names = tuple(yaml.load(cfg_path.read_text(encoding="utf-8"), Loader=Loader)["training"]["instruments"])  # noqa: S506
-    full = M.Separator(names=names).heads(clip)
-    per = {k: round(diff_db(full[k], trimmed[k]), 1) for k in M.HEADS}
-    rec = {"heads_full": len(names), "heads_trimmed": len(M.HEADS), "difference_db": per, "pass": max(per.values()) < -80}
+    del sep
+    full, seconds_full, card_full = run(M.Separator(names=names))
+    per = {k: round(diff_db(full[k], v), 1) for k, v in trimmed.items() if np.any(full[k])}
+    worst = max(per.values()) if per else 0.0
+    rec = {"heads_full": len(names), "heads_recipe": len(trimmed), "difference_db": {"mix": worst}, "pass": worst < -80,
+           "seconds_recipe": seconds, "seconds_full": seconds_full, "card_gb_recipe": card, "card_gb_full": card_full}
     out.write_text(json.dumps(rec, indent=1))
     print(json.dumps(rec))
     return 0 if rec["pass"] else 1

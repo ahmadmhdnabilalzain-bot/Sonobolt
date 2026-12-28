@@ -62,7 +62,7 @@ def _curves(did: dict, asked: dict, bpm: float, beat: float, rate: int) -> scrat
         return turntable._pattern(asked["spec"], bpm, rate, [])[0]
     moves = [{"t": (m["at"] - 1) * beat, "T": m["beats"] * beat, "a": m["from_ms"] / 1000, "b": m["to_ms"] / 1000,
               "shape": m["shape"]} for m in did["moves"]]
-    fader = [((a - 1) * beat, (b - 1) * beat) for a, b in did["fader"]]
+    fader = [((a - 1) * beat, (b - 1) * beat, level[0] if level else 1.0) for a, b, *level in did["fader"]]
     return turntable._curves(moves, fader, did["beats"] * beat, rate)
 
 
@@ -88,7 +88,7 @@ def _scratches(score: dict, receipt: dict, songs: dict[str, DeckSong], tempo) ->
         common = {"start": start, "end": start + beats * beat, "song": asked["song"], "part": asked["part"], "cue": cue,
                   "name": did.get("pattern") or "written moves",
                   "record": np.rint(position * 1000).astype(int).tolist(),       # ms of source from the cue
-                  "fader": (gain > 0.5).astype(int).tolist(),
+                  "fader": (gain > 0.5 * min((o[2] for o in did.get("fader", []) if len(o) > 2), default=1.0)).astype(int).tolist(),   # open, part open too
                   "zoom": {"from": low, "peaks": _peaks(song.read(stem, a, b), song.rate // ZOOM_HZ)}}
         out.append(common)
     return out

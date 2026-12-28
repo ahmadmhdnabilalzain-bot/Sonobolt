@@ -133,3 +133,35 @@ def test_only_the_named_model_may_answer_and_it_gets_no_tool(monkeypatch):
     used = "another"
     with pytest.raises(dj.NoAnswer):
         dj.closed_book("the-one")("before", "question")
+
+
+def test_he_is_told_every_scratch_by_name_and_what_the_workshop_makes():
+    text = dj.system()
+    from djai.lean import scratch
+
+    assert len(scratch.TECHNIQUES) == 15 and len(scratch.PHRASES) == 6
+    assert all(f"{name} (" in text for name in (*scratch.TECHNIQUES, *scratch.PHRASES))
+    assert all(word in text for word in ('"make"', "maqsum", "horn", '"grid"'))
+
+
+def test_what_he_asks_the_workshop_for_is_made_and_listed_and_no_song_is_written_over(decks, tmp_path):  # noqa: F811
+    songs = tmp_path / "songs"
+    shutil.copytree(decks, songs)
+    before = (songs / "01" / "song.json").read_bytes()
+    wishes = [{"drums": "drm", "bpm": 112, "style": "maqsum", "bars": 4}, {"sounds": "snd"},
+              {"grid": "01", "as": "01g", "shift_beats": 1}, {"grid": "01", "as": "02"}]
+    seen, answers = [], [json.dumps({"make": wishes}), json.dumps({"make": [{"sounds": "../out"}]}), _said()]
+
+    def ask(before_, question):
+        seen.append(question)
+        return answers.pop(0)
+
+    def play(score, folder, out):
+        (out / "receipt.json").write_text("{}")
+        return 0
+
+    assert dj.make("a mix", songs, tmp_path / "out", ask, play=play)["done"]
+    assert "made drm" in seen[1] and "made snd" in seen[1] and "made 01g" in seen[1] and "02 is taken" in seen[1]
+    assert "SONG drm" in seen[1] and "SONG snd" in seen[1] and "SONG 01g" in seen[1]
+    assert "NOT MADE" in seen[2] and not (tmp_path / "out" / "snd").exists() and not (tmp_path / "songs" / ".." / "out" / "mix.npy").exists()
+    assert (songs / "01" / "song.json").read_bytes() == before

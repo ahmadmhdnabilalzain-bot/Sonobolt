@@ -3,6 +3,7 @@
 #   docker build -f deploy/splitter/Dockerfile -t sonobolt-splitter .          (from the repository root)
 #   docker run --rm --gpus all -e SPLITTER_KEY=<24+ random characters> -p 127.0.0.1:8000:8000 sonobolt-splitter
 #
+# Returns instrumental.wav and beat_bass.wav per song (docs/stems/SPLITTER-SERVICE.md); it reads 51 of the 53 heads.
 # The card's driver must support CUDA 12.6 or newer; a 24 GB card is what the paid test uses. Put TLS in front of it
 # (deploy/Caddyfile is the pattern). The weights (1.4 GB, pinned URL and SHA-256 in stems_local) are fetched while
 # building, so the image holds them; do not publish the image. Weights' licence: third_party/bs-roformer/NOTICE.md.

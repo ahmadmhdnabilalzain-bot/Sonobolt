@@ -69,7 +69,8 @@ def local(source: Path, stems: Path, *, log: Callable = _quiet, progress: Callab
 
 
 def mega(source: Path, stems: Path, *, log: Callable = _quiet, progress: Callable = _quiet) -> None:
-    """Our own server's splitter (``splitter_service``): Mega53 alone; ``other`` is the song less the three."""
+    """Our own server's splitter (``splitter_service``, Mega53 alone). The four files add up to the song: ``other`` is
+    the melody, ``bass`` the bass head, ``drums`` the rest of beat-and-bass (``pipeline.four_files``)."""
     folder = stems / "htdemucs" / "mega"
     if all((folder / f"{k}.wav").exists() for k in STEMS):
         return
@@ -79,7 +80,7 @@ def mega(source: Path, stems: Path, *, log: Callable = _quiet, progress: Callabl
     mix = load(source)                        # a bad file fails here; past it, a failure is ours
     try:
         log("Mega53 stem separation")
-        got = pipeline.split_span(model.Separator(), mix)
+        got = pipeline.four_files(pipeline.split_span(model.Separator(), mix, measuring=True))
         folder.mkdir(parents=True, exist_ok=True)
         for k, part in {"drums": "drums", "bass": "bass", "other": "melody", "vocals": "vocals"}.items():
             save_wav(folder / f".{k}.tmp.wav", got[part])
