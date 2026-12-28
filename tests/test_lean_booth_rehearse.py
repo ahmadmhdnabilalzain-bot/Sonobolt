@@ -373,7 +373,8 @@ def _bayati(tonic: int) -> dict:
     circle = [0.0] * 120
     for c in notes:
         circle[c // 10] = 1000 / 7
-    return {"kind": "quarter-tone mode", "tonic": tonic, "tonic_sure": True, "tuning_cents": 0, "notes": sorted(notes), "circle": circle}
+    return {"kind": "quarter-tone mode", "tonic": tonic, "tonic_sure": True, "tuning_cents": 0, "notes": sorted(notes), "circle": circle,
+            "clear": 0.9, "share": 0.14}
 
 
 def _with_modes(monkeypatch, one: dict, two: dict):

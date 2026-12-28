@@ -25,7 +25,7 @@ from scipy.signal import resample_poly
 from .. import audio_io
 from ..groove_types import Check
 from .marks import grid_marks
-from . import check_score, engine, glance, score as booth_score, library, sections, sheet, shelf, song as deck_song, sounds
+from . import check_score, engine, glance, score as booth_score, library, mode, sections, sheet, shelf, song as deck_song, sounds
 
 REFUSED, NEEDS_ATTENTION = 1, 2
 MP3_TRIES = 4           # an MP3 overshoots its source's peaks: turn the whole file down by the excess and encode again
@@ -122,23 +122,27 @@ def findings(receipt: dict) -> str:
 def hand_over(score: dict, songs_dir: Path, receipt: dict) -> str:
     """The text of the DJ's next question: what was found, then the sheets of the songs he used."""
     lines = [findings(receipt), "", "THE SONGS"]
-    keys = {}
-    for no in sorted(load_songs(score, songs_dir)):
+    keys, modes = {}, {}
+    for no, song in sorted(load_songs(score, songs_dir).items()):
         try:
             record = json.loads((songs_dir / no / "song.json").read_text(encoding="utf-8"))
             measured = json.loads((songs_dir / no / "sheet.json").read_text(encoding="utf-8"))
         except (OSError, ValueError):
             lines.append(f"SONG {no}: no sheet")
             continue
-        keys[no] = measured.get("key", {}).get("camelot")
+        modes[no] = song.mode
+        keys[no] = measured.get("key", {}).get("camelot") if mode.on_wheel(song.mode) else None
         sure = f"grid confidence {record.get('confidence')}" if record.get("confidence") else ""
-        lines += ["", sheet.text(measured, sections.listed(songs_dir / no) or record.get("sections") or [], about=sure)]
+        lines += ["", sheet.text(measured, sections.listed(songs_dir / no) or record.get("sections") or [], about=sure,
+                                 off_wheel=mode.said(song.mode))]
         lines += [mark] if (mark := grid_marks(songs_dir / no)) else []
         if words := sections.text(songs_dir / no):
             lines += ["", words]
         lines += ["", sounds.text(songs_dir / no)]
     if matches := sheet.key_matches(keys):
         lines += ["", "KEYS THAT GO TOGETHER (from estimated keys)", *matches]
+    if matches := mode.matches(modes):
+        lines += ["", "SONGS THAT ARE NOT IN MAJOR OR MINOR, BESIDE THE OTHERS (their notes compared)", *matches]
     if listed := library.rows(songs_dir):                   # he picks the next song himself, so he reads them all
         lines += ["", library.text(listed, library.playing(score, listed))]
     return "\n".join(lines) + "\n"

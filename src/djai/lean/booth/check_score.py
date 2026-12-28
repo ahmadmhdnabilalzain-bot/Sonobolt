@@ -19,7 +19,7 @@ import numpy as np
 
 from .. import beat_layer
 from ..groove_types import Check
-from . import check, engine, kicks
+from . import check, engine, kicks, mode
 from .sheet import shifted
 
 PARTS = {"drums": "drums", "bass": "bass", "voice": "vocals", "melody": "other"}      # the score's name, the checker's
@@ -243,9 +243,9 @@ def deck_keys(play: dict, song) -> list[tuple[float, str | None]]:
     """``(mix bar, key as the deck sounds it)``: the song's own key, or its known changes, moved by the play's ``key``."""
     time, start, end = float(play.get("time", 1)), float(play["from"]), float(play["from"]) + float(play.get("loop") or play["bars"])
     bars = [start, *(b for b, _ in song.key_changes if start < b < end)]
-    out = []
+    out, known = [], mode.on_wheel(song.mode)               # a song that is not in major or minor has no key to give
     for bar in bars:
-        code = song.key_at(bar)
+        code = song.key_at(bar) if known else None
         out.append((float(play["at"]) + (bar - start) * time, shifted(code, int(play.get("key") or 0)) if code else None))
     return out
 
@@ -265,7 +265,8 @@ def plan_of(score: dict, songs: dict, rendered) -> tuple[dict, dict[str, list[di
         channels.setdefault(str(free + 1), []).append(play)
         decks.append({"song": play["song"], "from_bar": play["at"], "to_bar": end, "channel": str(free + 1),
                       "pattern": pattern(play, songs[play["song"]]),
-                      "snare_pattern": pattern(play, songs[play["song"]], "snare"), "keys": deck_keys(play, songs[play["song"]])})
+                      "snare_pattern": pattern(play, songs[play["song"]], "snare"), "keys": deck_keys(play, songs[play["song"]]),
+                      "mode": songs[play["song"]].mode, "key_move": float(play.get("key") or 0)})
     joins = []
     for one, two in zip(decks, decks[1:]):
         if two["from_bar"] < one["to_bar"]:

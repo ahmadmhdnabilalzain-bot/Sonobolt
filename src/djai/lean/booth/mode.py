@@ -58,6 +58,7 @@ QUARTER_SCALES = {"rast": (0, 200, 350, 500, 700, 900, 1050), "rast, low seventh
 HIJAZ_SCALE = (0, 100, 400, 500, 700, 800, 1000)
 STANDS = 0.60               # a scale must catch this much of the pitch; evenly spread pitch gives 0.5
 QUARTER_CLEAR, QUARTER_SHARE = 0.50, 0.03
+SURE_CLEAR, SURE_SHARE = 0.70, 0.05         # under these "probably": the wrong calls on Western recordings lay here
 DOUBT_CLEAR, DOUBT_SHARE = 0.42, 0.02
 HALF_WAY_DEAR = 3.0
 HIJAZ_NOTE = 0.025          # the least its second and third hold
@@ -325,10 +326,29 @@ def named(m: Mapping, move: float = 0.0) -> str:
     """What stands where a key would stand, for a song that is not on the wheel, after the deck's ``key`` move."""
     if m["kind"] == UNSURE:
         return f"no sure key: {m['why']}; do not count wheel steps"
-    kind = QUARTER if m["kind"] == QUARTER else "neither major nor minor (like hijaz)"
+    kind = "neither major nor minor (like hijaz)" if m["kind"] == HIJAZ else (
+        QUARTER if m["clear"] >= SURE_CLEAR and m["share"] >= SURE_SHARE else f"probably a {QUARTER}")
     in_tune = 100 * move - m["tuning_cents"]
     return (f"{kind}, tonic {note(m['tonic'] + in_tune)}{'' if m['tonic_sure'] else ' (not sure)'}, wheel does not apply; "
             f"notes {' '.join(note(c + in_tune).replace(' half-', '-half-') for c in _from(m['notes'], m['tonic']))}")
+
+
+def said(m: Mapping | None) -> str:
+    """``named`` for a song that is not on the wheel, nothing for one that is."""
+    return "" if on_wheel(m) else named(m)
+
+
+def matches(modes: Mapping[str, Mapping]) -> list[str]:
+    """One line a pair of songs of which at least one is off the wheel: do their notes go together, and does a ``key`` move help."""
+    lines, songs = [], sorted(modes.items())
+    for i, (a, one) in enumerate(songs):
+        for b, two in songs[i + 1:]:
+            value = fit(one, two)
+            if value is None or (on_wheel(one) and on_wheel(two)):
+                continue
+            better = key_moves(two, one) if value < GOES else []
+            lines.append(f"{a} with {b}: {verdict(value)}" + (f'; better with "key": {better[0][0]:g} on {b} ({better[0][1]:.2f})' if better else ""))
+    return lines
 
 
 def _from(notes: Iterable[int], tonic: int) -> list[int]:
@@ -351,8 +371,11 @@ def kept(folder: str | Path) -> dict:
         pass
     found = read(load(folder))
     part = path.with_suffix(f".{os.getpid()}.part")          # two rehearsals may measure the same song at once
-    part.write_text(json.dumps({"version": VERSION, "mode": found}), encoding="utf-8")
-    part.replace(path)
+    try:
+        part.write_text(json.dumps({"version": VERSION, "mode": found}), encoding="utf-8")
+        part.replace(path)
+    except OSError:                                          # a folder that cannot be written is measured again next time
+        pass
     return found
 
 

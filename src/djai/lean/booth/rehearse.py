@@ -405,10 +405,10 @@ def _key(deck: dict, a: int, b: int, rate: int) -> str | None:
     return estimate_key(stems, rate).get("camelot")
 
 
-def _notes_apart(decks: list[dict], songs_dir: Path) -> dict:
+def _notes_apart(decks: list[dict], songs: dict) -> dict:
     """``keys_said``: the decks whose song has no sure place on the wheel, in words, as moved. ``fit``: how well the notes of the first
     two decks go together, when one of them is such a song. ``key_moves``: the ``key`` values of the second that better it."""
-    found = [(d["play"], mode.kept(songs_dir / d["play"]["song"])) for d in decks]
+    found = [(d["play"], songs[d["play"]["song"]].mode) for d in decks]
     modes = {play["id"]: mode.named(m, float(play.get("key") or 0)) for play, m in found if not mode.on_wheel(m)}
     out = {"keys_said": modes, "fit": None, "key_moves": []}
     if len(found) >= 2 and modes.keys() & {play["id"] for play, _ in found[:2]}:
@@ -507,9 +507,8 @@ def rehearse(score: dict, songs_dir: str | Path, from_bar: int, to_bar: int, *, 
     join_bar = first + lo / BEATS
     keys = {d["play"]["id"]: ([code for bar, code in check_score.deck_keys(d["play"], songs[d["play"]["song"]])
                                if bar <= join_bar + 1e-9] or [None])[-1] for d in decks} if together else {}
-    notes = _notes_apart(decks, songs_dir) if together else {"keys_said": {}, "fit": None, "key_moves": []}
+    notes = _notes_apart(decks, songs) if together else {"keys_said": {}, "fit": None, "key_moves": []}
     if notes["keys_said"]:                              # a song off the wheel: no key for it and no steps, its notes are compared
-        keys = {i: None if i in notes["keys_said"] else code for i, code in keys.items()}
         short = {}
     known = [v for v in keys.values() if v] if not notes["keys_said"] else []
     heard_keys = [v for v in short.values() if v]

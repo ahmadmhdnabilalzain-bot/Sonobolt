@@ -106,6 +106,14 @@ def test_a_key_move_is_offered_only_when_the_notes_fit_better_after_it():
     assert mode.key_moves({"kind": mode.UNSURE, "why": "too few held notes"}, one) == []
 
 
+def test_every_pair_with_a_song_off_the_wheel_gets_a_line_and_a_move_only_where_it_helps():
+    (one, a), (two, b), (plain, _), (other, _) = (_read(*x, 0.0) for x in (("bayati", 31), ("bayati", 32), ("minor", 31), ("minor", 32)))
+    lines = mode.matches({"01": one, "02": two, "03": plain, "04": other, "05": {"kind": mode.UNSURE, "why": "too few held notes"}})
+    assert [x.split(":")[0] for x in lines] == ["01 with 02", "01 with 03", "01 with 04", "02 with 03", "02 with 04"]
+    for (x, y), line in zip(((one, two), (one, plain), (one, other), (two, plain), (two, other)), lines):
+        assert ("better with" in line) == (mode.fit(x, y) < mode.GOES and bool(mode.key_moves(y, x)))
+
+
 @pytest.mark.parametrize("cents, name", [(0, "C"), (350, "E half-flat"), (1050, "B half-flat"), (150, "D half-flat"),
                                          (250, "D half-sharp"), (550, "F half-sharp"), (50, "C half-sharp"), (1190, "C")])
 def test_note_names(cents, name):
@@ -123,8 +131,9 @@ def test_a_folder_is_measured_once_and_again_after_a_new_version(tmp_path, monke
 
 
 def test_words_name_the_tonic_as_the_deck_plays_it():
-    m = {"kind": mode.QUARTER, "tonic": 210, "tonic_sure": True, "tuning_cents": 10, "notes": [10, 210, 360, 510]}
+    m = {"kind": mode.QUARTER, "tonic": 210, "tonic_sure": True, "tuning_cents": 10, "notes": [10, 210, 360, 510], "clear": 0.9, "share": 0.1}
     assert mode.named(m) == ("quarter-tone mode, tonic D, wheel does not apply; notes D E-half-flat F C")
     assert "tonic E," in mode.named(m, 2)
-    assert mode.on_wheel(None)
+    assert mode.named({**m, "share": 0.031}).startswith("probably a quarter-tone mode, tonic D")
+    assert mode.on_wheel(None) and mode.said(None) == "" and mode.said(m) == mode.named(m)
     assert "cannot be compared" in mode.verdict(None) and "clash" in mode.verdict(0.3) and "together" in mode.verdict(0.9)
