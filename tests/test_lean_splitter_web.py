@@ -22,7 +22,7 @@ from djai.lean import ModelError  # noqa: E402
 from djai.lean.splitter_service import model as M  # noqa: E402
 from djai.lean.splitter_service.config import Config  # noqa: E402
 from djai.lean.splitter_service.jobs import Full, Jobs  # noqa: E402
-from djai.lean.splitter_service.web import create_app  # noqa: E402
+from djai.lean.splitter_service.web import SendThenForget, create_app  # noqa: E402
 
 pytestmark = pytest.mark.skipif(not (shutil.which("ffmpeg") and shutil.which("ffprobe")), reason="needs ffmpeg")
 RATE = 44100
@@ -95,8 +95,8 @@ def test_whole_song_then_nothing_is_left(tmp_path):
         assert got["state"] == "done" and got["report"]["parts"][0]["sum_error_db"] < -80
         assert [p.name for p in files(cfg.work)] == ["parts.zip"]                 # the upload is already gone
         z = zipfile.ZipFile(io.BytesIO(client.get(f"/jobs/{jid}/parts", headers=AUTH).content))
-        assert sorted(z.namelist()) == [f"whole/{k}.wav" for k in ("bass", "drums", "melody", "vocals")]
-        info = sf.info(io.BytesIO(z.read("whole/bass.wav")))
+        assert sorted(z.namelist()) == [f"whole/{k}.wav" for k in ("beat_bass", "instrumental")]
+        info = sf.info(io.BytesIO(z.read("whole/instrumental.wav")))
         assert (info.samplerate, info.subtype, info.frames) == (RATE, "PCM_24", 3 * RATE)
         assert client.get(f"/jobs/{jid}/parts", headers=AUTH).status_code == 404      # deleted after download
         assert files(cfg.work) == []
@@ -109,8 +109,8 @@ def test_windows_are_sample_exact_with_one_gain(tmp_path):
         got = wait(client, jid)
         assert got["report"]["gain_db"] < 0 and all(p["sum_error_db"] < -80 for p in got["report"]["parts"])
         z = zipfile.ZipFile(io.BytesIO(client.get(f"/jobs/{jid}/parts", headers=AUTH).content))
-        assert sf.info(io.BytesIO(z.read("window1/drums.wav"))).frames == round(1.5 * RATE)
-        assert sf.info(io.BytesIO(z.read("window2/drums.wav"))).frames == round(2.5 * RATE)
+        assert sf.info(io.BytesIO(z.read("window1/beat_bass.wav"))).frames == round(1.5 * RATE)
+        assert sf.info(io.BytesIO(z.read("window2/beat_bass.wav"))).frames == round(2.5 * RATE)
 
 
 @pytest.mark.parametrize("body", [b"not audio at all", b"#EXTM3U\n#EXTINF:1,\nfile:///etc/passwd\n",
@@ -229,3 +229,46 @@ def test_an_unfinished_upload_holds_no_queue_place(tmp_path):
         assert post(client, wav(1)).status_code == 503
         jobs.drop(hanging.id)
         gate.set()
+
+
+def test_a_range_is_refused_and_the_parts_stay(tmp_path):
+    _, _, client = service(tmp_path)
+    with client:
+        jid = post(client, wav(1)).json()["id"]
+        wait(client, jid)
+        got = client.get(f"/jobs/{jid}/parts", headers=AUTH | {"Range": "bytes=0-10"})
+        assert got.status_code == 416
+        whole = client.get(f"/jobs/{jid}/parts", headers=AUTH)
+        assert whole.status_code == 200 and int(whole.headers["content-length"]) == len(whole.content)
+
+
+@pytest.mark.parametrize("cut_after, forgotten", [(1, False), (99, True)])
+def test_parts_are_forgotten_only_after_a_full_send(tmp_path, cut_after, forgotten):
+    path = tmp_path / "parts.zip"
+    path.write_bytes(b"z" * (3 * SendThenForget.CHUNK))
+    calls = []
+
+    async def go():
+        left = asyncio.Event()
+        sent = []
+
+        async def send(message):
+            sent.append(message)
+            if len(sent) > cut_after:
+                left.set()
+                await asyncio.sleep(0)
+
+        async def receive():
+            await left.wait()
+            return {"type": "http.disconnect"}
+        await SendThenForget(path, lambda: calls.append(1))({"type": "http"}, receive, send)
+    asyncio.run(go())
+    assert bool(calls) is forgotten
+
+
+def test_delete_during_an_upload_is_refused(tmp_path):
+    _, jobs, client = service(tmp_path)
+    with client:
+        job = jobs.receive(None)
+        assert client.delete(f"/jobs/{job.id}", headers=AUTH).status_code == 409
+        assert jobs.get(job.id) is not None

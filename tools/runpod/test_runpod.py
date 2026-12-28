@@ -41,7 +41,7 @@ STEMS_ORDER = ["stems-finetune-smoke", "listen-render", "eval-scoreboard", "eval
 
 
 OWN3 = {"own3-baseline", "own3-surgery", "own3-train", "own3-eval"}          # tools/runpod/own3; tests at the end of this file
-NOT_STEMS = {"alm-ear-test", "runpod-smoke", "stems-batch", "groove-batch", "words-batch", "splitter-bench"} | OWN3          # jobs outside tools/stemtrain (alm-ear-test DJAI-310; its own test below)
+NOT_STEMS = {"alm-ear-test", "runpod-smoke", "stems-batch", "groove-batch", "words-batch", "splitter-bench", "resplit-mega"} | OWN3          # jobs outside tools/stemtrain (alm-ear-test DJAI-310; its own test below)
 
 
 def test_every_committed_job_is_valid_and_costed_within_the_cap():
@@ -437,12 +437,12 @@ def test_digest_prints_the_summaries_and_the_log_tail_within_its_limit(tmp_path,
     (src / "listen").mkdir(parents=True)
     (src / "steps.jsonl").write_text('{"step": "gate0", "exit": 1, "s": 3}\n')
     (src / "status.json").write_text('{"mode": "smoke", "exit": 1, "required_failed": "gate0", "degraded": "fetch_eval"}')
-    (src / "entry.log").write_text("\n".join(f"line {i}" for i in range(100)))
+    (src / "entry.log").write_text("\n".join(f"[{i} s] step s{i}" for i in range(100)))
     (src / "vocals.flac").write_bytes(b"fLaC")
     (src / "other.json").write_text("{}")
     d = R.digest(src)
     assert d.index("----- status.json") < d.index("----- steps.jsonl") < d.index("----- entry.log")
-    assert "required_failed" in d and "line 99" in d and "line 59" not in d and "vocals" not in d and "other.json" not in d
+    assert "required_failed" in d and "step s99" in d and "step s59" not in d and "vocals" not in d and "other.json" not in d
     monkeypatch.setattr(R, "DIGEST_MAX_BYTES", 120)
     assert "not printed (digest limit)" in R.digest(src)
     assert R.digest(tmp_path / "none") == "(no outputs)\n"
@@ -1410,3 +1410,83 @@ def test_splitter_bench_job_takes_two_releases_and_keeps_audio_private():
     assert [x["release"] for x in j["extra_inputs"]] == ["djai-private-playlist24-inputs-20261015"]
     with pytest.raises(R.Refused, match="extra_inputs"):
         R.validate_job("x", {"jobs": {"x": {**j, "extra_inputs": [{"release": "public", "patterns": ["*"]}]}}})
+
+
+def test_idle_costs_are_read_one_by_one_and_never_change_anything():
+    asked = []
+
+    def gql(query):
+        asked.append(query)
+        if "networkVolumes" in query:
+            raise RuntimeError("Cannot query field")
+        return {"myself": {"currentSpendPerHr": 0.02}}
+    got = R.idle_costs(gql)
+    assert got["spend_per_hr"] == 0.02 and got["network_volumes"].startswith("not readable")
+    assert len(asked) == len(R.IDLE_QUERIES) and all(q.startswith("query {") and "mutation" not in q for q in asked)
+    assert not any(word in q for q in asked for word in (" name", " email", " id "))
+
+
+def test_resplit_job_names_the_same_30_songs_in_both_places_and_rehearses_one():
+    j = R.validate_job("resplit-mega", R.load("jobs.json"))
+    pod = (Path(R.HERE).parent.parent / "tools/stemtrain/pod_entry.sh").read_text()
+    songs = [int(n) for n in pod.split("RESPLIT_SONGS=", 1)[1].split("\n", 1)[0].split(",")]
+    assert len(songs) == 30 and j["inputs"]["release"] == "djai-private-intro-test-inputs"
+    assert sorted(j["inputs"]["patterns"][1:]) == sorted(f"{n:02d}-*" for n in songs) and songs[:2] == [48, 36]
+    assert j["upload_early"] is True and j["dispatch_max_usd"] == 1.5
+    body = pod.split("resplit() {", 1)[1].split("\n}\n", 1)[0]
+    assert "jobs/resplit.py" in body and "songs=${songs%%,*}" in body
+
+
+TITLE = "Zebra Lantern"                     # a made-up song title: it must reach neither the log nor the artifact
+
+
+def test_a_title_in_any_place_stays_private(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    src = tmp_path / "pod"
+    rows = {"order": 7, "title": TITLE, "artist": TITLE, "file": f"{TITLE}.mp3", "source": TITLE, "dir": f"07-{TITLE}",
+            "song": TITLE, "mode": TITLE, "device": TITLE, "error": f"ValueError: {TITLE}", TITLE: 3.2, "seconds": 9.5,
+            "note": TITLE, "failed": [f"{TITLE}.wav: sha256 differs", {"order": 8, "error": TITLE}], "done": [TITLE, 7]}
+    files = {"batch.json": json.dumps({"per_song": [rows], TITLE: rows}), "status.json": json.dumps(rows),
+             "steps.jsonl": json.dumps(rows) + "\n", "entry.log": f"[1 s] step batch\n{TITLE} failed\n[2 s] step {TITLE}\n",
+             "batch.log": f"07-{TITLE}: zip exists\n", f"{TITLE}.json": "{}", f"07-{TITLE}/notes.txt": TITLE,
+             "gate0_summary.json": f"not json {TITLE}", "exit_code": TITLE, f"x/{TITLE}.csv": TITLE,
+             f"batch/07-{TITLE}.zip": "z", f"{TITLE}.flac": "a", f"w/{TITLE}.ckpt": "w"}
+    for rel, body in files.items():
+        (src / rel).parent.mkdir(parents=True, exist_ok=True)
+        (src / rel).write_text(body)
+    job = {**JOB, "name": "smoke", "listen_globs": ["*.zip"], "weights_globs": ["*.ckpt"]}
+    print(R.digest(src))
+    rec = R.deliver(R.sort_outputs(src, job), job, "1", R.OUT / "smoke", upload=False)
+    print(json.dumps(rec))
+    shown = capsys.readouterr().out + "".join(
+        str(p.relative_to(R.OUT)) + (p.read_text() if p.is_file() else "") for p in R.OUT.rglob("*"))
+    for piece in (TITLE, "Zebra", "Lantern"):
+        assert piece.lower() not in shown.lower(), piece
+    assert '"order": 7' in shown and '"seconds": 9.5' in shown and "ValueError" in shown and "07.zip" in shown
+    assert TITLE in (R.PRIVATE / "smoke" / "batch.json").read_text()          # the private copy is complete
+
+
+def test_the_splitter_bench_report_survives_the_public_rule():
+    report = {"device": "cuda", "usd_per_hr_upper_bound": 0.8, "failed": [], "songs": [
+        {"song": "intro-36", "song_s": 200.0, "whole": {"seconds": 9.0, "sum_error_db": -120.0}, "peak_card_gb": 6.1,
+         "windows_25s": [{"seconds": 2.0, "gain_db": 0.0}], "windows_seconds": 4.0, "cost_usd_whole": 0.002}]}
+    assert R.PUB.data(report) == report
+
+
+def test_each_finished_song_is_uploaded_at_once_and_only_once(tmp_path, monkeypatch, capsys):
+    job = R.with_version(R.validate_job("resplit-mega", R.load("jobs.json")), "mega53")
+    monkeypatch.setattr(R, "release_is_draft", lambda tag, create: True)
+    uploads, removed = [], []
+
+    def run(args, **k):
+        uploads.append(Path(args[4]).name)
+        return type("P", (), {"returncode": 0 if "36" not in args[4] else 1})()
+    box = type("B", (), {"ssh": lambda self, cmd: removed.append(cmd) or True})()
+    early = R.Early(job, tmp_path, run=run)
+    listing = lambda: ["batch/48-song.zip", "batch/36-song.zip", "batch/Secret Title.zip", "batch/part.tmp"]
+    pull = lambda rel, dest: dest.write_bytes(b"zip") > 0
+    early.poll(box, listing, pull)
+    early.poll(box, listing, pull)
+    assert uploads == ["batch__48-song.zip", "batch__36-song.zip", "batch__36-song.zip"]      # the failed one again
+    assert list(early.sent) == ["batch/48-song.zip"] and removed == ["rm -f /root/in/out/batch/48-song.zip"]
+    assert "Secret" not in capsys.readouterr().out

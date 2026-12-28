@@ -37,3 +37,4 @@ djai-data/
 
 # runner output (tools/runpod/runner.py): refusal and run records, never committed
 runpod-out/
+runpod-private/
