@@ -57,21 +57,18 @@ function lanePlay(data, play, t, g, x0, y, w, h) {
       g.fillRect(x0 + px, mid - a, 1.6, 2 * a);
     }
     g.globalAlpha = 1;
-    // section names and cue letters where the record passes them
+    // where the record passes a section its letter and name, as on the pads; a cue point is a tick
     if (last != null && Math.abs(at.time - last) < 1) {
-      for (const s of info.sections || []) {
-        const edge = song.beat0 + s.start_bar * 240 / song.bpm;
+      (info.sections || []).forEach((c, k) => {
+        const edge = song.beat0 + c.start_bar * 240 / song.bpm;
         if (edge > last && edge <= at.time) {
-          g.fillStyle = SECTION[s.label] ?? MUTE; g.fillRect(x0 + px, y, 2, h);
-          label(g, `${s.label} ${s.number ?? ''}`, x0 + px + 5, y + h - 4, SECTION[s.label] ?? MUTE);
-        }
-      }
-      (info.cues || []).forEach((c, k) => {
-        if (c.at > last && c.at <= at.time) {
-          g.fillStyle = PAPER; g.fillRect(x0 + px - 1, y, 14, 14);
-          label(g, LETTERS[k] ?? '•', x0 + px + 2, y + 11, INK, 11, 600);
+          g.fillStyle = SECTION[c.label] ?? MUTE; g.fillRect(x0 + px, y, 2, h);
+          label(g, `${LETTERS[k] ?? '•'} ${c.label} ${c.number ?? ''}`, x0 + px + 5, y + h - 4, SECTION[c.label] ?? MUTE);
         }
       });
+      for (const c of info.cues || []) {
+        if (c.at > last && c.at <= at.time) { g.fillStyle = PAPER; g.fillRect(x0 + px - 1, y, 3, 8); }
+      }
     }
     last = at.time;
   }
@@ -132,10 +129,11 @@ export function lanes(canvas, data, s, t) {
     g.fillStyle = DECK[i]; g.fillRect(0, y + 2, 4, each - 4);
     g.fillStyle = INK; g.fillRect(8, y + each / 2 - 10, 20, 20);
     label(g, `${i + 1}`, 14, y + each / 2 + 5, DECK[i], 14, 600);
+    // the playhead, lane by lane: the close view of a scratch has its own
+    if (s.scratch?.deck !== i) { g.fillStyle = PAPER; g.fillRect(w / 2 - 1, y, 2, each); }
     g.restore();
     if (row) { g.fillStyle = INK; g.fillRect(0, y - 1, w, 2); }
   });
-  g.fillStyle = PAPER; g.fillRect(w / 2 - 1, 0, 2, h);
 }
 
 const strips = new Map();
@@ -164,11 +162,17 @@ export function strip(data, no, w, h, letters = true) {
     g.fillRect(px, h - 3, 1, 3);
   }
   if (letters) {
-    (info.cues || []).forEach((c, k) => {
-      const x = Math.min(w - 11, (c.at / length) * w);
+    // the sections' letters, the same as on the pads; one that would sit on the last is left to its colour
+    let free = 0;
+    (info.sections || []).forEach((c, k) => {
+      const x = Math.min(w - 11, ((song.beat0 + c.start_bar * 240 / song.bpm) / length) * w);
+      if (x < free) return;
       g.fillStyle = PAPER; g.fillRect(x, 0, 11, 11); g.fillRect(x, 0, 1, h);
       label(g, LETTERS[k] ?? '•', x + 2, 9, INK, 9, 600);
+      free = x + 14;
     });
+    g.fillStyle = PAPER;
+    for (const c of info.cues || []) g.fillRect((c.at / length) * w, h - 7, 1, 4);
   }
   strips.set(key, canvas);
   return canvas;

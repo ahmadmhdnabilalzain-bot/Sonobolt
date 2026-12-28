@@ -76,6 +76,7 @@ export function songList(data, table, panel, search, waveOf) {
   function words(song, seconds) {
     panel.replaceChildren(element('h2', `${song.title || `Song ${song.no}`}${song.artist ? ` · ${song.artist}` : ''}`, { dir: 'auto' }));
     for (const note of song.warnings) panel.appendChild(element('p', note, { class: 'warn', dir: 'auto' }));
+    if (song.sections.some((s) => s.lines.some((x) => x.from !== 'reference'))) panel.appendChild(element('p', 'Words as a transcription heard them; they may be wrong.', { class: 'mute' }));
     if (!song.sections.length) panel.appendChild(element('p', 'Sections: not known. Words: not known.'));
     const line = seconds == null ? null : currentLine(song, seconds);
     const bar = seconds == null ? null : barOf(song, seconds) - 1;
@@ -85,7 +86,7 @@ export function songList(data, table, panel, search, waveOf) {
       panel.appendChild(element('h3', title, here ? { class: 'now' } : {}));
       if (!s.lines.length) panel.appendChild(element('p', s.unmatched ? 'sung, words not matched' : 'words: not known', { class: 'mute' }));
       for (const x of s.lines) {
-        panel.appendChild(element('p', x.from === 'reference' ? x.text : `${x.text}  (heard)`, { dir: 'auto', class: x === line ? 'line now' : 'line' }));
+        panel.appendChild(element('p', x.text, { dir: 'auto', class: ['line', x.from !== 'reference' && 'heard', x === line && 'now'].filter(Boolean).join(' ') }));
       }
     }
     // only the panel scrolls: scrollIntoView would pull the whole page down from the decks

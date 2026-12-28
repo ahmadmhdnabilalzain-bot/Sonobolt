@@ -130,6 +130,14 @@ def _energy(noted, measured: dict | None) -> str | None:
     return f"{measured['energy']:.2f}{'~' if (measured.get('confidence') or 0) < heard.WEAK else ''}"
 
 
+def _short_key(said: str | None) -> str | None:
+    """A key or mode in a few words: ``probably a quarter-tone mode, tonic F# (not sure), ...`` is a sentence, not a key."""
+    if not said:
+        return said
+    short = said.removeprefix("probably ").removeprefix("a ").split(":")[0].split(";")[0].split(",")[0]
+    return "quarter-tone" if short.startswith("quarter-tone") else short
+
+
 def _kept(path: Path) -> dict:
     try:
         return json.loads(path.read_text(encoding="utf-8"))
@@ -154,7 +162,7 @@ def _rows(songs_dir: Path) -> list[dict]:
         out.append({
             "no": record["no"], "title": noted.get("title") or about.get("title"),
             "artist": noted.get("artist") or about.get("artist"), "bpm": record["bpm"], **key,
-            "key": key["key"] and key["key"].split(":")[0].split(";")[0],      # a mode's long reason is not a key
+            "key": _short_key(key["key"]),
             "seconds": round(len(np.load(folder / "mix.npy", mmap_mode="r")) / SAMPLE_RATE, 1),
             "energy": _energy(noted.get("energy"), _kept(folder / "heard.json").get("energy")),
             "warnings": list(found.get("warnings") or []),

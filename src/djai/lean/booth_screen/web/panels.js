@@ -14,7 +14,7 @@ const el = (tag, cls, parent, text) => {
 // written only when it changed: most of a panel stands still between two beats
 const say = (node, text) => { if (node.textContent !== text) node.textContent = text; };
 const mark = (node, name, on) => { if (node.classList.contains(name) !== on) node.classList.toggle(name, on); };
-const db = (v) => (v <= OFF ? 'off' : `${v > 0 ? '+' : ''}${v.toFixed(0)}`);
+const db = (v) => (v <= OFF ? 'off' : `${v > 0.5 ? '+' : ''}${(Math.round(v) || 0).toString()}`);
 export const clockOf = (s) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
 export const keyColour = (camelot) => (camelot ? `hsl(${(parseInt(camelot, 10) - 1) * 30} 55% ${camelot.endsWith('A') ? 66 : 76}%)` : '');
 
