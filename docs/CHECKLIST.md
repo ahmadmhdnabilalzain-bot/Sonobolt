@@ -681,3 +681,4 @@ Includes track analysis.
 - [~] DJAI-614 Splitter service proceeds with the one model file its own author put under MIT; the notice goes in with it.
 - [~] DJAI-615 Mega53 service: 24 GB card for the test, only the windows the DJ needs, four parts that add up to the song.
 - [~] DJAI-616 Paid splitter test approved (up to US$2): Arabic, Latin, Bollywood, Afrobeat, pop.
+- [~] DJAI-617 Splitter test without Bollywood: four songs.

@@ -686,6 +686,7 @@ or call unresolved candidates ready for rendering.
 | DJAI-614 | (28 Dec 2026) pasted reply of Gemini: MIT allows commercial use; python-audio-separator, ep_317 and Demucs are all "MIT-licensed"; "please proceed". | Right: MIT allows paid use, and it covers those programs and the Mega53 file, whose author said so. Not right: a program's licence does not cover a model file made by someone else; none is published for ep_317, and the keeper of Demucs calls its weights' licence unclear. The service is being built, with Mega53. |
 | DJAI-615 | (28 Dec 2026) pasted reply of Gemini: agrees that program and model file licences are separate and that Mega53 fits; advises a 24 GB card, only the needed windows, the 53 outputs summed into four parts, a test on three songs, then a "mixer.py". | Taken: 24 GB card for the test, windows, three songs. Not taken: summing the 53 outputs (they overlap, sounds would count twice); fixed first and last 25 s (the DJ picks the places); a new mixer.py (Sonobolt is the mixer). |
 | DJAI-616 | (28 Dec 2026) "one arabic, one latin, one bollywood, one afrobeat and one pop" and "yea approved" | Yes to the paid test of Mega53 on our own server, up to US$2, with no 100 % guarantee said to him before. Five songs, one of each kind; he judges the parts by ear. |
+| DJAI-617 | (28 Dec 2026) "ignore bollywood" | The splitter test runs on four songs: Arabic, Latin, Afrobeat, pop. |
 
 ## Required update workflow
 
