@@ -22,7 +22,7 @@ from djai.lean import ModelError  # noqa: E402
 from djai.lean.splitter_service import model as M  # noqa: E402
 from djai.lean.splitter_service.config import Config  # noqa: E402
 from djai.lean.splitter_service.jobs import Full, Jobs  # noqa: E402
-from djai.lean.splitter_service.web import create_app  # noqa: E402
+from djai.lean.splitter_service.web import SendThenForget, create_app  # noqa: E402
 
 pytestmark = pytest.mark.skipif(not (shutil.which("ffmpeg") and shutil.which("ffprobe")), reason="needs ffmpeg")
 RATE = 44100
@@ -229,3 +229,46 @@ def test_an_unfinished_upload_holds_no_queue_place(tmp_path):
         assert post(client, wav(1)).status_code == 503
         jobs.drop(hanging.id)
         gate.set()
+
+
+def test_a_range_is_refused_and_the_parts_stay(tmp_path):
+    _, _, client = service(tmp_path)
+    with client:
+        jid = post(client, wav(1)).json()["id"]
+        wait(client, jid)
+        got = client.get(f"/jobs/{jid}/parts", headers=AUTH | {"Range": "bytes=0-10"})
+        assert got.status_code == 416
+        whole = client.get(f"/jobs/{jid}/parts", headers=AUTH)
+        assert whole.status_code == 200 and int(whole.headers["content-length"]) == len(whole.content)
+
+
+@pytest.mark.parametrize("cut_after, forgotten", [(1, False), (99, True)])
+def test_parts_are_forgotten_only_after_a_full_send(tmp_path, cut_after, forgotten):
+    path = tmp_path / "parts.zip"
+    path.write_bytes(b"z" * (3 * SendThenForget.CHUNK))
+    calls = []
+
+    async def go():
+        left = asyncio.Event()
+        sent = []
+
+        async def send(message):
+            sent.append(message)
+            if len(sent) > cut_after:
+                left.set()
+                await asyncio.sleep(0)
+
+        async def receive():
+            await left.wait()
+            return {"type": "http.disconnect"}
+        await SendThenForget(path, lambda: calls.append(1))({"type": "http"}, receive, send)
+    asyncio.run(go())
+    assert bool(calls) is forgotten
+
+
+def test_delete_during_an_upload_is_refused(tmp_path):
+    _, jobs, client = service(tmp_path)
+    with client:
+        job = jobs.receive(None)
+        assert client.delete(f"/jobs/{job.id}", headers=AUTH).status_code == 409
+        assert jobs.get(job.id) is not None
