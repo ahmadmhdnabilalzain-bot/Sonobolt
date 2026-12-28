@@ -341,3 +341,9 @@ No real-audio set (AAM, Candombe, Groove, GuitarSet, JamendoLyrics) has a song w
 0.05 BPM 53.6 -> 58.0 %, beat F 20 ms 81.2 -> 82.1 %, grid offset 1.8 -> 1.5 ms, drift 6.4 -> 4.1 ms; synthetic drift
 3.8 -> 0.0 ms. Three synthetic songs are worse: `beatless_intro_02` phrase boundary F 0.75 -> 0.67 and label 30 -> 25 %
 (so synthetic boundary F 66.8 -> 66.7, held-out label 17.7 -> 17.4), `control_01` and `voice_03` offset +0.3 and +0.7 ms.
+
+### Same section finder both sides (28 December)
+
+All 88 again: main `fd2b28c` against the merged branch head `d0b0501`. Same result: no real-audio song worse; worse only
+`beatless_intro_02` (phrase boundary F 0.75 -> 0.67, label 30 -> 25 %), `control_01` and `voice_03` (offset +0.3, +0.7 ms).
+Tempo within 0.05 BPM 53.6 -> 58.0 %, beat F 20 ms 81.2 -> 82.1 %, grid offset 1.8 -> 1.5 ms, drift 6.4 -> 4.1 ms.
