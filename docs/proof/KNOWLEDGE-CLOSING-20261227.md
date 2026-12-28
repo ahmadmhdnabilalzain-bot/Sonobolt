@@ -182,3 +182,7 @@ One reader, checked against the ledger and the reference files. PASS: `expected.
 ## New and changed words at a34acb0d (one reader; 47 knowledge tests pass)
 
 PASS: `expected.competition-level`, `scratch-belongs`, `reference-other-joins`, `scratching.phrase-lengths`, `off-until-approved`, `into-the-transition`, `short-build-into-the-one` (the last two once the length instruction has a ledger row). CHANGE: `expected.reference-pace`, `seven-refused-scratches`, `reference-scratch-place`, `reference-how-it-moves`, `reference-beat-away`, `reference-scratch-sound`, `scratching.sound-from-the-next-song`, and two unchanged entries the new one contradicts (`groove.no-hole-in-the-bottom`, `groove.build-then-bass-returns`). DJAI-636 to DJAI-639 are not in the ledger on that commit (it ends at DJAI-635), so the removal of the scratch length limit and the owner's quote for it cannot be checked there.
+
+## a8e838d7: the changed words pass
+
+All requested changes are in (diff a34acb0d..a8e838d7 read; `tests/test_lean_knowledge.py` 47 passed). Still open, outside the writer's files: DJAI-639 (no length limit on a scratch) has no ledger row, so `scratching.into-the-transition`, `scratching.short-build-into-the-one` and `expected.reference-scratch-place` rest on an instruction that cannot be checked in the repository.
