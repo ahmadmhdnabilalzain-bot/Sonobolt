@@ -9,6 +9,7 @@ from pathlib import Path
 import numpy as np
 
 from ..loudness import short_term_lufs
+from ..setplan import estimate_key
 
 PARTS = {"drums": "drums", "bass": "bass", "voice": "vocals", "melody": "other"}      # his word: the engine's stem
 BEATS = 4
@@ -27,6 +28,22 @@ class DeckSong:
     rate: int = 44100
     scale: float = 1.0
     fixed_trim: float | None = None     # a folder that is not a song (drum machine, sample bank) says its own gain
+    record_key: str | None = None       # the whole song's key as the folder states it (Camelot)
+    key_changes: tuple = ()             # ((song bar, Camelot), ...) for a song known to change key
+
+    @cached_property
+    def key(self) -> str | None:
+        """The whole song's key: the folder's, else read on all of its bass and melody. A short passage reads wrong about
+        half the time, the whole song nine times in ten (measured on real songs, 28 December 2026)."""
+        if self.record_key:
+            return self.record_key
+        stems = {p: self.read(p, 0, len(self.audio[p])) for p in ("bass", "other")}
+        return estimate_key(stems, self.rate).get("camelot")
+
+    def key_at(self, bar: float) -> str | None:
+        """The key at a song bar: that of the last known change at or before it, else the whole song's."""
+        here = [code for start, code in self.key_changes if start <= bar + 1e-9]
+        return here[-1] if here else self.key
 
     def at(self, bar: float) -> float:
         """Frame of a place in the song, bars counted from 1. Not rounded."""
@@ -53,9 +70,12 @@ class DeckSong:
 
 
 def load(folder: str | Path) -> DeckSong:
-    """``song.json`` {no, bpm, beat0, bars, scale} and mix, drums, bass, vocals, other as .npy."""
+    """``song.json`` {no, bpm, beat0, bars, scale} and mix, drums, bass, vocals, other as .npy. Also read when there:
+    ``key`` {camelot} of the whole song, ``key_changes`` [{from_bar (from 1), camelot}] written for a song that changes key."""
     folder = Path(folder)
     d = json.loads((folder / "song.json").read_text())
     audio = {k: np.load(folder / f"{k}.npy", mmap_mode="r") for k in ("mix", *PARTS.values())}
     return DeckSong(d["no"], float(d["bpm"]), int(d["beat0"]), int(d["bars"]), audio, scale=float(d.get("scale", 1.0)),
-                    fixed_trim=None if d.get("trim_db") is None else float(d["trim_db"]))
+                    fixed_trim=None if d.get("trim_db") is None else float(d["trim_db"]),
+                    record_key=(d.get("key") or {}).get("camelot"),
+                    key_changes=tuple(sorted((float(c["from_bar"]), str(c["camelot"])) for c in d.get("key_changes") or [])))

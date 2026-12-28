@@ -34,6 +34,7 @@ import numpy as np
 
 from ..setplan import camelot_distance, estimate_key
 from . import check, check_score, engine, kicks as kicktimes, score as booth_score, sections
+from .marks import grid_marks
 from .song import BEATS, PARTS
 
 SOUNDS_DB = -45.0           # a part quieter than this on a beat is not sounding
@@ -78,7 +79,11 @@ def _problems(r: dict, meant: list) -> list[dict]:
     if voices > VOICE_BEATS:
         out.append(("voices", voices / VOICE_BEATS, f"two voices sing over each other on {voices} beats"))
     up = sum(len([1 for v in row["levels"].values() if max(v["melody"], v["voice"]) > SOUNDS_DB]) >= 2 for row in r["beats"])
-    if r["key_apart"] is not None and r["key_apart"] > KEY_STEPS and up > VOICE_BEATS:
+    apart, short = r["key_apart"], r.get("key_apart_short")
+    if apart is not None and short is not None and up > VOICE_BEATS and abs(short - apart) > check.KEY_DOUBT:
+        out.append(("key", 1.0, f"keys not judged, listen to them: the songs' keys are {apart} steps apart and these bars read "
+                                f"{short}"))
+    elif apart is not None and apart > KEY_STEPS and up > VOICE_BEATS:
         out.append(("key", r["key_apart"] / KEY_STEPS,
                     f"keys {r['key_apart']} steps apart with both decks' melodies or voices up on {up} beats"))
     g = r["kick_gap"]
@@ -252,7 +257,9 @@ def _findings(score: dict, songs: dict, decks: list[dict], audio: np.ndarray, fr
             "decks": [{"song": d["play"]["song"], "channel": d["play"]["id"],
                        "from_bar": max(d["play"]["at"], first) - shift,
                        "to_bar": min(d["play"]["at"] + d["play"]["bars"], last) - shift,
-                       "pattern": check_score.pattern(d["play"], songs[d["play"]["song"]])} for d in decks]}
+                       "pattern": check_score.pattern(d["play"], songs[d["play"]["song"]]),
+                       "keys": [(bar - shift, code) for bar, code in check_score.deck_keys(d["play"], songs[d["play"]["song"]])]}
+                      for d in decks]}
     heard = {f"{d['play']['id']}.{stem}": x[:len(mix)] for d in decks for stem, x in d["parts"].items()}
     found = [{"name": c.name, "passed": c.passed, "judged": c.judged, "advisory": c.advisory, "why": c.why,
               "bar": None if c.bar is None else c.bar + shift}
@@ -343,11 +350,17 @@ def rehearse(score: dict, songs_dir: str | Path, from_bar: int, to_bar: int, *, 
     for d, k in zip(decks, kicks):
         record = json.loads((songs_dir / d["play"]["song"] / "song.json").read_text(encoding="utf-8"))
         grid.append(_grid_line(d, songs[d["play"]["song"]], record.get("confidence"), k, sixteenths, first, last))
-    keys = {d["play"]["id"]: _key(d, at[1], at[2], rate) for d in decks} if together else {}
+    short = {d["play"]["id"]: _key(d, at[1], at[2], rate) for d in decks} if together else {}
+    join_bar = first + lo / BEATS
+    keys = {d["play"]["id"]: ([code for bar, code in check_score.deck_keys(d["play"], songs[d["play"]["song"]])
+                               if bar <= join_bar + 1e-9] or [None])[-1] for d in decks} if together else {}
     known = [v for v in keys.values() if v]
+    heard_keys = [v for v in short.values() if v]
     words = {d["play"]["id"]: _words(songs_dir / d["play"]["song"], songs[d["play"]["song"]], d["play"], first, last)
              for d in decks}
-    result = {"bars": [first, last], "beats": beats, "kicks_join": join, "grid": grid, "keys": keys,
+    result = {"bars": [first, last], "beats": beats, "kicks_join": join, "grid": grid, "keys": keys, "keys_short": short,
+              "key_apart_short": camelot_distance(*heard_keys[:2]) if len(heard_keys) >= 2 else None,
+              "marks": {d["play"]["id"]: m for d in decks if (m := grid_marks(songs_dir / d["play"]["song"]))},
               "key_apart": camelot_distance(known[0], known[1]) if len(known) >= 2 else None, "energy": energy,
               "words": words, "sections": {d["play"]["id"]: _sections(songs_dir / d["play"]["song"], d["play"], first, last)
                                            for d in decks},
@@ -381,8 +394,10 @@ def _text(r: dict, names: dict[str, str]) -> str:
     if r["kicks_join"]:
         lines.append(r["kicks_join"])
     lines += [f"grid of {line}" for line in r["grid"]]
+    lines += [f"{i}: {mark}" for i, mark in r["marks"].items()]
     if r["keys"]:
-        lines.append("keys as they sound in the join: " + ", ".join(f"{i} {k or 'not known'}" for i, k in r["keys"].items())
+        lines.append("keys of the songs as moved: " + ", ".join(
+            f"{i} {k or 'not known'} (these bars alone read {r['keys_short'].get(i) or 'nothing'})" for i, k in r["keys"].items())
                      + ("" if r["key_apart"] is None else f" | {r['key_apart']} step(s) apart on the Camelot wheel"))
     lines += [f"sections of {i}: " + "; ".join(found) for i, found in r["sections"].items() if found]
     for i, sung in r["words"].items():

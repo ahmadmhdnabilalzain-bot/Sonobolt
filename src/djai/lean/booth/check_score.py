@@ -14,6 +14,7 @@ from __future__ import annotations
 import numpy as np
 
 from . import check, engine, kicks
+from .sheet import shifted
 
 PARTS = {"drums": "drums", "bass": "bass", "voice": "vocals", "melody": "other"}      # the score's name, the checker's
 HEAD_BARS = 8           # of every play, for the drum pattern
@@ -152,6 +153,17 @@ def cut_words(score: dict, songs: dict, frames: list[int], length: int, channels
     return out
 
 
+def deck_keys(play: dict, song) -> list[tuple[float, str | None]]:
+    """``(mix bar, key as the deck sounds it)``: the song's own key, or its known changes, moved by the play's ``key``."""
+    time, start, end = float(play.get("time", 1)), float(play["from"]), float(play["from"]) + float(play.get("loop") or play["bars"])
+    bars = [start, *(b for b, _ in song.key_changes if start < b < end)]
+    out = []
+    for bar in bars:
+        code = song.key_at(bar)
+        out.append((float(play["at"]) + (bar - start) * time, shifted(code, int(play.get("key") or 0)) if code else None))
+    return out
+
+
 def plan_of(score: dict, songs: dict, rendered) -> tuple[dict, dict[str, list[dict]]]:
     """``(plan, plays of each channel)`` for a render of the whole mix."""
     ends: list[float] = []
@@ -166,7 +178,7 @@ def plan_of(score: dict, songs: dict, rendered) -> tuple[dict, dict[str, list[di
         ends[free] = end
         channels.setdefault(str(free + 1), []).append(play)
         decks.append({"song": play["song"], "from_bar": play["at"], "to_bar": end, "channel": str(free + 1),
-                      "pattern": pattern(play, songs[play["song"]])})
+                      "pattern": pattern(play, songs[play["song"]]), "keys": deck_keys(play, songs[play["song"]])})
     joins = []
     for one, two in zip(decks, decks[1:]):
         if two["from_bar"] < one["to_bar"]:

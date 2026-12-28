@@ -34,14 +34,14 @@ def _kicks(at_ms=0.0, every=BEAT):
     return x
 
 
-def _run(a: dict, b: dict, meant=()):
+def _run(a: dict, b: dict, meant=(), keys=("8A", "8A")):
     silent = np.zeros(N, np.float32)
     parts = {f"{n}.{p}": np.asarray(d.get(p, silent), np.float32) for n, d in (("a", a), ("b", b))
              for p in ("drums", "bass", "vocals", "other")}
     mix = sum(parts.values()) * 0.5
     plan = {"bars": [k * BAR for k in range(9)], "bpm": [120] * 8, "joins": [{"from_bar": 1, "to_bar": 9}],
-            "decks": [{"song": "01", "channel": "a", "from_bar": 1, "to_bar": 9},
-                      {"song": "02", "channel": "b", "from_bar": 1, "to_bar": 9}], "meant": list(meant)}
+            "decks": [{"song": "01", "channel": "a", "from_bar": 1, "to_bar": 9, "keys": [(1, keys[0])]},
+                      {"song": "02", "channel": "b", "from_bar": 1, "to_bar": 9, "keys": [(1, keys[1])]}], "meant": list(meant)}
     return {c.name: c for c in check.check_mix(mix, RATE, plan, parts)}
 
 
@@ -72,9 +72,11 @@ def _chord(up):
 
 
 def test_keys_far_apart_under_both_melodies_fail_and_close_or_alone_pass():
-    far = _run({"other": _chord(0)}, {"other": _chord(6)})["key_distance"]
-    assert far.judged and not far.passed and far.value > 2
+    far = _run({"other": _chord(0)}, {"other": _chord(6)}, keys=("8A", "2A"))["key_distance"]
+    assert far.judged and not far.passed and far.value == 6 and "these bars alone read" in far.why
     assert _run({"other": _chord(0)}, {"other": _chord(0)})["key_distance"].passed
+    doubt = _run({"other": _chord(0)}, {"other": _chord(6)})["key_distance"]                   # the songs say 0, the bars far
+    assert not doubt.judged and "listen to it" in doubt.why
     assert _run({"other": _chord(0)}, {"drums": _kicks()})["key_distance"].passed
 
 
@@ -82,3 +84,17 @@ def test_a_meant_clash_is_a_note_and_not_a_fault():
     found = _run({"vocals": _tone(440)}, {"vocals": _tone(660)}, meant=[{"what": "voices", "why": "a duet"}])
     c = found["two_voices"]
     assert c.advisory and not c.passed and "Meant: a duet" in c.why
+
+
+def test_flam_reads_kicks_as_the_rehearsal_does_quiet_and_off_the_beat():
+    quiet = _run({"drums": _kicks()}, {"drums": _kicks(at_ms=34) * 0.02})["flam"]
+    assert quiet.judged and not quiet.passed
+
+
+def test_a_deck_with_drums_and_too_few_kicks_and_a_plan_with_no_deck_are_not_judged():
+    drone = _tone(4000, level=0.2)
+    parts = {"drums": drone}
+    found = _run(parts, parts)
+    assert not found["bar_phase"].judged
+    none = {c.name: c for c in check.check_mix(drone, RATE, {"bars": [k * BAR for k in range(9)], "decks": []})}
+    assert not none["word_cut"].judged
