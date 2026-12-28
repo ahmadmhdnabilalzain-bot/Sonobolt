@@ -5,6 +5,9 @@ The folder holds ``song.json`` (no, bpm, beat0, bars, scale, key, sections with 
 int16 (value x ``scale``) and ``sheet.json``, the numbers of the song sheet. No title or artist is written. The recording is
 only read.
 
+With ``sections``, the lyric reader (``structure.prepare``) then times a published text on the folder's voice and,
+when one matches, replaces ``structure.json`` and ``words.json``; ``DJAI_LYRICS_STRUCTURE=off`` skips it.
+
 A wrong grid is put right in one step: ``fix(folder, shift_beats=1)`` moves bar 1 one beat later, ``shift_ms=-12`` sets
 a grid that sits late by 12 ms, ``tempo="half"`` or
 ``"double"`` recounts the beats. ``song.json`` and ``sheet.json`` are rewritten, the audio is not touched, and the opposite
@@ -24,6 +27,7 @@ import numpy as np
 
 from .. import SAMPLE_RATE, groove_build
 from ..setplan import estimate_key
+from ..structure import prepare as lyrics_reader
 from . import heard, notes, sections as section_file, sheet, song as deck_song
 from .song import FILES
 
@@ -103,11 +107,16 @@ def make(recording: str | Path, stems_dir: str | Path, out: str | Path, no: str,
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
         logging.getLogger(__name__).warning("tags not read: %s", exc)
     (folder / section_file.NAME).unlink(missing_ok=True)                           # of the audio that was here before
-    if getattr(song, "words", None):                                               # the transcription of this audio
+    if getattr(song, "words", None) and not lyrics_reader.approved(folder):        # the transcription of this audio
         (folder / "words.json").write_text(json.dumps(song.words, default=float), encoding="utf-8")
     heard.heard(folder)          # now, while the song is being made, not when the DJ is waiting for his list
     if section_file.words_of(folder):
         section_file.build(folder, result=song.report.get("song_map"))
+    if sections:                                      # published words timed on this audio, when a text matches it
+        said = lyrics_reader.read_song(folder, recording, getattr(song, "words", None))
+        if said:
+            record["warnings"] += said
+            (folder / "song.json").write_text(json.dumps(record), encoding="utf-8")
     return folder
 
 

@@ -140,3 +140,28 @@ def test_after_a_run_the_whole_set_is_seen_at_a_glance(decks, tmp_path):
     text = (tmp_path / "next_question.txt").read_text()
     assert "YOUR SET AT A GLANCE" in text and "0:24 long, 12 bars" in text and "2 of 2 played" in text
     assert "7-8 | 0:12-0:16 | " in text
+
+
+def test_preparing_a_song_runs_the_lyric_reader_and_keeps_approved_words(tmp_path, monkeypatch):
+    """With sections on, ``make`` hands the finished folder to the reader with the words it heard (DJAI-572)."""
+    from djai.lean import groove_build
+    from djai.lean.structure import prepare
+
+    heard = [{"start": 4.1, "end": 4.4, "word": "made", "p": 0.9}]
+    monkeypatch.setattr(groove_build, "section_map", lambda song, *a: setattr(song, "words", heard))
+    asked = []
+
+    def reader(folder, recording, words):
+        asked.append((folder.name, recording.name, words, (folder / "vocals.npy").is_file()))
+        return ["lyrics reader: a note"]
+
+    monkeypatch.setattr(prepare, "read_song", reader)
+    beats = np.arange(0, 39.9, BEAT)
+    recording, stems = _record(tmp_path / "rec", 3)
+    folder = deck.make(recording, stems, tmp_path / "songs", "07", beats=(beats, beats[::4]))
+    assert asked == [("07", "song.wav", heard, True)]
+    assert "lyrics reader: a note" in json.loads((folder / "song.json").read_text())["warnings"]
+    mine = {"approved": True, "words": [{"start": 4.0, "end": 4.2, "word": "mine", "p": 1}]}
+    (folder / "words.json").write_text(json.dumps(mine))
+    deck.make(recording, stems, tmp_path / "songs", "07", beats=(beats, beats[::4]))
+    assert json.loads((folder / "words.json").read_text()) == mine
