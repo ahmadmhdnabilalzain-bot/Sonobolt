@@ -358,7 +358,7 @@ def one(number: int, out: Path, commit: str, store, ask, spent: Callable[[], flo
 
 
 def told(r: Record) -> str:
-    return (f"{r.song:>3}  {r.outcome}{" by the owner" if r.by == OWNER else ""}  {(r.sha256 or '-')[:12]}  {r.minutes:g} min  ${r.usd:.2f}" + (f"  faults: {', '.join(r.faults)}" if r.faults else "")
+    return (f"{r.song:>3}  {r.outcome}{' by the owner' if r.by == OWNER else ''}  {(r.sha256 or '-')[:12]}  {r.minutes:g} min  ${r.usd:.2f}" + (f"  faults: {', '.join(r.faults)}" if r.faults else "")
             + (f"  repairs: {', '.join(r.repairs)}" if r.repairs else "") + (f"  {r.why}" if r.why else ""))
 
 
