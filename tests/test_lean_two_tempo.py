@@ -154,3 +154,12 @@ def test_after_an_ordered_phase_the_second_part_keeps_the_first_parts_tempo():
     change = two_tempo.Change(60 * 240 / 105, 105.0, 105.0, ordered=True)
     song = two_tempo.make(build, mix, {"drums": mix}, beats, beats[::4], RATE, change)
     assert asked == [None, 105.0] and song.report["new_phase"]["bpm"] == 105.0
+
+
+def test_a_trackers_change_that_the_hits_do_not_keep_is_dropped():
+    steady = hits((230, 122.5))
+    jumped = hits((180, 122.5), (50, 142.8))
+    claimed = two_tempo.Change(180.0, 122.5, 142.8)
+    assert two_tempo.confirmed(claimed, steady, 8000) is None
+    assert two_tempo.confirmed(claimed, jumped, 8000) == claimed
+    assert two_tempo.confirmed(None, steady, 8000) is None
