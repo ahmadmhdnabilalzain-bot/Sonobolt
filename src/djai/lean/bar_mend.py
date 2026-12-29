@@ -27,10 +27,11 @@ from .one_tempo import CHECK_TOL_MS, Song, measure_grid, remake
 ROUNDS = 3
 LOW_READABLE = 1 / 3         # fewer bars judged from the low drum than this share: its drift is not a number
 LEFT_BARS, LEFT_PCT = 8, 3.0   # this many bars this far from the tempo before them: the song has changed its tempo
-ORDER = ("line", "smooth", "eased", "mended", "quantised", "followed")
+ORDER = ("line", "line_other", "smooth", "eased", "mended", "quantised", "followed")
 START_BARS, MIN_TIMED_S = 16, 30.0    # a slip read this early is the start's own; shorter files are not timed
 SHIFT_MS, START_MS = 5.0, 8.0    # the seam's limits (switch_timing, grid_switch): a start further off is moved, counted
 DRUMS_OFF = "the drums are off the grid in "     # ``one_tempo``'s own words
+HALF_NEAR = 0.15             # a song this near half way between whole tempos is built at both
 BENT_PCT = 1.0               # a map changing speed by more than this bends within bars: a smooth one is tried
 MAX_BUILDS = 8               # remakes of one song in all, every map and repair round counted: minutes each
 TRACKER_NEAR_MS = 60.0                   # a tracker this close to the patterns' distance confirms a far move
@@ -203,11 +204,12 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
     builders: dict[int, Callable] = {}
     builds = 0
 
-    def made(beats: np.ndarray, downs: np.ndarray, line: bool) -> Song:
+    def made(beats: np.ndarray, downs: np.ndarray, line: bool, bpm: float | None = None) -> Song:
         def build(nudges: tuple[Nudge, ...]) -> Song:
             nonlocal builds
             builds += 1
-            return remake(mix, stems, beats, downs, rate, extra=extra, nudges=nudges, clock=True,
+            forced = {"bpm": bpm} if bpm else {}
+            return remake(mix, stems, beats, downs, rate, extra=extra, nudges=nudges, clock=True, **forced,
                           guard=None if line else keep_where_played, one_line=line)
 
         rounds = min(ROUNDS, max(MAX_BUILDS - builds - 1, 0))
@@ -229,6 +231,11 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
 
     if line is None and heard["steady"] and heard["score"] >= pulse.CLEAR and tracked:
         line = built["line"] = straight()
+    native = line.report.get("native_bpm") if line is not None else None
+    if native and abs(native % 1.0 - 0.5) <= HALF_NEAR and builds < MAX_BUILDS:     # half way between two tempos: both
+        other = float(np.floor(native) if line.bpm > native else np.ceil(native))
+        tempo = min((heard["bpm"] * f for f in (0.5, 1.0, 2.0)), key=lambda t: abs(t / tracked - 1))
+        built["line_other"] = made(*lined(stems, rate, tempo, beats_s, downbeats_s), True, other)
     name = _fewest(built, seen)
     if _drift(built[name]) > DRIFT_MS:     # a wandering player: from the straight line, which no other step bends
         if line is None and tracked:

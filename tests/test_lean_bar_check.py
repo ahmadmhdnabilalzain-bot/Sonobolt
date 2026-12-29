@@ -213,3 +213,31 @@ def test_the_last_ring_of_a_song_is_its_ending_not_a_bar():
     x[8 * rate :] *= 100                                                              # -20 dB: played
     assert bar_check.ending({"drums": x}, rate, 0.0, bar_s, 5) == []
     assert bar_check.ending({"drums": np.zeros(10 * rate)}, rate, 0.0, bar_s, 5) == []
+
+
+def test_a_song_half_way_between_two_whole_tempos_is_built_at_both(monkeypatch):
+    from types import SimpleNamespace
+    asked = []
+
+    def remake(*args, **kwargs):
+        asked.append(kwargs.get("bpm"))
+        return SimpleNamespace(bpm=kwargs.get("bpm") or 104.0, rate=100, beat0=0, bars=1, stems={"drums": np.zeros((100, 2))},
+                               report={"source_s": [0.0, 0.5], "reasons": [], "confidence": "high", "native_bpm": 104.5})
+
+    monkeypatch.setattr(bar_mend, "remake", remake)
+    monkeypatch.setattr(bar_mend, "lined", lambda *a: (np.zeros(2), np.zeros(1)))
+    monkeypatch.setattr(bar_mend, "checked", lambda song, track=None: [])
+    monkeypatch.setattr(bar_mend, "summary", lambda v, n: {"off": [], "disputed": [], "not_judged": [], "verdict": "ok"})
+    monkeypatch.setattr(bar_mend, "steadied", lambda *a: (np.zeros(2), np.zeros(1),
+                        {"used": True, "steady": True, "score": 2.0, "bpm": 104.5, "tracked_bpm": 104.5}))
+    monkeypatch.setattr(bar_mend.two_tempo, "heard", lambda *a: None)
+    monkeypatch.setattr(bar_mend, "_drift", lambda song: 0.0)
+    monkeypatch.setattr(bar_mend, "damage", lambda song, mix, drums: 0 if song.bpm == 105.0 else 3)   # the other is cleaner
+    monkeypatch.setattr(bar_mend, "eased_start", lambda *a: None)
+    monkeypatch.setattr(bar_mend.quantise, "read", lambda *a: SimpleNamespace(p95_ms=0.0, missed_bars=()))
+    monkeypatch.setattr(bar_mend.pulse, "score_at", lambda *a: 2.0)
+    monkeypatch.setattr(bar_mend.pulse, "same_tempo", lambda *a: True)
+    monkeypatch.setattr(bar_mend.half_beat, "read", lambda *a: SimpleNamespace(verdict="on", leans={}))
+    monkeypatch.setattr(bar_mend.beat_one, "read", lambda *a: SimpleNamespace(shift=0, margin=0.3, known=True, first_choices={}))
+    song = bar_mend.remake_mended(None, {"drums": None}, [], [], 100)
+    assert asked == [None, 105.0] and song.bpm == 105.0 and song.report["pulse"]["map"] == "line_other"
