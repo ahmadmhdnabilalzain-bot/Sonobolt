@@ -1199,6 +1199,16 @@ def drum_states(song: Song) -> list[str]:
     return ["thin" if x == "full" and k < full_kick - KICK_GONE_DB else x for x, k in zip(states, kick)]
 
 
+def low_drums_enter(song: Song, from_bar: int) -> int | None:
+    """The first bar from ``from_bar`` on where the song's own low drums (the kick band of its drum stem) are loud enough
+    to carry a beat (``BEAT_DRUMS_DB`` against the whole song) two bars in a row. None when they never are. For songs
+    whose drums are too few to count as their own loud bars (``drum_states`` says "none" everywhere)."""
+    low = _band(_mono(song.stems["drums"]), song.rate, *BANDS["kick"])
+    line = _song_level_db(song) + BEAT_DRUMS_DB
+    heard = [_db(low[song.at(i) : song.at(i + 1)]) >= line for i in range(song.bars)]
+    return next((b for b in range(max(from_bar, 0), song.bars - 1) if heard[b] and heard[b + 1]), None)
+
+
 def _bar_drums_db(song: Song) -> np.ndarray:
     return np.array([_db(song.stems["drums"][song.at(i) : song.at(i + 1)]) for i in range(song.bars)])
 
