@@ -47,14 +47,12 @@ def test_a_tracker_that_agrees_is_left_alone():
 
 
 @pytest.mark.parametrize("maps, wins", [
-    # the bent map doubles hits and the smooth one leaves a bar over; then the opposite case
-    ({"quantised": (0, 38, 2.8), "smooth": (1, 0, 0.3)}, "smooth"),
+    ({"followed": (0, 0, 0.3), "smooth": (25, 0, 0.8), "line": (0, 0, 0.9)}, "line"),     # several clean: the line first
+    ({"followed": (0, 0, 0.3), "line": (0, 2, 0.0), "smooth": (34, 0, 0.8)}, "followed"),  # clean beats any breach
+    ({"quantised": (0, 38, 2.8), "smooth": (1, 0, 0.3)}, "smooth"),                        # all break: the least
     ({"quantised": (0, 1, 2.8), "smooth": (9, 0, 0.3)}, "quantised"),
-    ({"followed": (0, 0, 0.3), "smooth": (0, 0, 0.8), "line": (0, 0, 0.9)}, "line"),      # a tie: the straight line first
-    ({"followed": (0, 0, 0.3), "smooth": (0, 2, 0.8)}, "smooth"),                         # not clearly better: not bent
-    ({"line": (5, 0, 0.0), "smooth": (0, 1, 0.8)}, "smooth"),
-    ({"line": (9, 0, 0.5), "followed": (0, 0, 30.0)}, "line")])                           # past the speed limit
-def test_the_map_with_the_least_damage_is_kept_and_a_bent_one_must_be_clearly_better(maps, wins):
+    ({"line": (9, 0, 0.5), "followed": (0, 0, 30.0)}, "line")])                            # past the speed limit
+def test_a_map_that_breaks_nothing_beats_one_that_does_and_the_order_settles_the_rest(maps, wins):
     def built(off, doubled, speed):
         return SimpleNamespace(report={"bar_check": {"off": [0] * off}, "max_speed_change_pct": speed,
                                        "hit_damage": {"missing": 0, "weaker": 0, "doubled": doubled},
