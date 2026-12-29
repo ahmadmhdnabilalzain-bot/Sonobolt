@@ -22,7 +22,7 @@ from .bar_check import BEATS, FAR_S, check_bars, pattern_drift
 from . import beat_one, file_check, grid_view, half_beat, hit_damage, pulse, quantise, smooth_map, two_tempo
 from .map_guard import keep_where_played
 from .groove_types import Check
-from .one_tempo import Song, remake
+from .one_tempo import CHECK_TOL_MS, Song, measure_grid, remake
 
 ROUNDS = 3
 LOW_READABLE = 1 / 3         # fewer bars judged from the low drum than this share: its drift is not a number
@@ -30,6 +30,7 @@ LEFT_BARS, LEFT_PCT = 8, 3.0   # this many bars this far from the tempo before t
 ORDER = ("line", "smooth", "eased", "mended", "quantised", "followed")
 START_BARS, MIN_TIMED_S = 16, 30.0    # a slip read this early is the start's own; shorter files are not timed
 SHIFT_MS, START_MS = 5.0, 8.0    # the seam's limits (switch_timing, grid_switch): a start further off is moved, counted
+DRUMS_OFF = "the drums are off the grid in "     # ``one_tempo``'s own words
 BENT_PCT = 1.0               # a map changing speed by more than this bends within bars: a smooth one is tried
 MAX_BUILDS = 8               # remakes of one song in all, every map and repair round counted: minutes each
 TRACKER_NEAR_MS = 60.0                   # a tracker this close to the patterns' distance confirms a far move
@@ -244,6 +245,7 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
             name = _fewest(built, seen)
     song, heard["map"] = built[name], name
     song.report["damage"] = {n: seen(s) for n, s in built.items()}
+    say_where_drums_lie(song)
     song.report["builds"] = {"made": builds, "bound_hit": builds >= MAX_BUILDS}
     source = song.report.get("source_s", []) if keep_source else song.report.pop("source_s", [])
     jumps = fast_bars(source)
@@ -447,6 +449,20 @@ def smoothed(line: Song, build: Callable[[tuple[Nudge, ...]], Song], check: Call
 
 def _speed(song) -> float:
     return float(song.report.get("max_speed_change_pct", 0.0))
+
+
+def say_where_drums_lie(song: Song) -> None:
+    """Where the drum stem reads off the grid but the beat with bass does not, the reason says so in words: the grid
+    follows the bass and the DJ judges the strokes. The reading itself and the confidence stay as they are."""
+    said = next((r for r in song.report["reasons"] if r.startswith(DRUMS_OFF)), None)
+    if said is None or "beat_bass" not in song.stems:
+        return
+    with_bass = measure_grid(song.stems["beat_bass"], song.rate, song.bpm, song.beat0, song.bars)
+    if with_bass["measured"] and not with_bass["lost"] and with_bass["worst_ms"] <= CHECK_TOL_MS:
+        bars, worst = said[len(DRUMS_OFF) :].removesuffix(" ms)").split(" (worst ")
+        song.report["reasons"][song.report["reasons"].index(said)] = (
+            f"in {bars} the drum strokes lie {worst} ms beside the bass; the beat with bass is within "
+            f"{with_bass['worst_ms']:g} ms, and the grid follows it")
 
 
 def tempo_leaves(source_s: list[float]) -> int | None:
