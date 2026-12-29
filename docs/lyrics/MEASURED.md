@@ -340,3 +340,7 @@ The cut of a long block before a break was never used: no such block over 16 bar
 audio). In the labels of these 7, 11 of 17 parts right before an instrumental are chorus (both labellings), and 4 of 58
 labelled choruses are shorter than about 8 bars. The reader finds only 7 parts that run into a wordless break.
 
+
+The owner's two rules (29 Dec): "a chorus is at least 8 bars"; "usually after a chorus there is an instrumental break
+in khaleeji music". Coordinator's count on 8 labelled originals: the sung part right before a break is the chorus in 10
+of 13 (verse 2, other 1). Paused here for LIWA 1; this is the first thing to take up on restart.
