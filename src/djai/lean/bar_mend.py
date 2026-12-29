@@ -28,7 +28,8 @@ from .one_tempo import CHECK_TOL_MS, Song, measure_grid, remake
 ROUNDS = 3
 LOW_READABLE = 1 / 3         # fewer bars judged from the low drum than this share: its drift is not a number
 LEFT_BARS, LEFT_PCT = 8, 3.0   # this many bars this far from the tempo before them: the song has changed its tempo
-ORDER = ("line", "line_other", "smooth", "eased", "mended", "quantised", "followed")
+ORDER = ("line", "line_other", "smooth", "eased", "mended", "quantised", "followed", "stretches")    # the newest map last: it
+# takes a song only from maps that break something, so that approved songs keep theirs
 START_BARS, MIN_TIMED_S = 16, 30.0    # a slip read this early is the start's own; shorter files are not timed
 SHIFT_MS, START_MS = 5.0, 8.0    # the seam's limits (switch_timing, grid_switch): a start further off is moved, counted
 DRUMS_OFF = "the drums are off the grid in "     # ``one_tempo``'s own words
@@ -470,6 +471,11 @@ def smoothed(line: Song, build: Callable[[tuple[Nudge, ...]], Song], check: Call
         bent, verdicts = checked_build((held,))
         spare -= 1
     maps = {"smooth": bent}
+    steps = smooth_map.stretches(curve, pulse.FRAME_HZ, line.beat0 / line.rate, line.bpm, len(source))[order]
+    if spare > 1 and np.any(np.abs(steps) > 0.005):      # one straight line per stretch of the recording
+        ends = np.concatenate([[-1e9], at, [1e9]]), np.pad(steps, 1, mode="edge")
+        maps["stretches"] = checked_build((ends,))[0]
+        spare -= 1
     if spare > 1 and (early := eased_start(bent, lambda more: build((held, *more)), check)):
         maps["eased"] = early
         spare -= 1

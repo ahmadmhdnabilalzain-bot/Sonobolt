@@ -41,3 +41,12 @@ def test_one_bar_is_mended_by_ramps_no_steeper_than_the_curve():
     out = smooth_map.eased(move)
     assert np.allclose(out[20:24], 0.06) and np.isclose(out[40], -0.03)
     assert np.abs(np.diff(out)).max() <= smooth_map.SLOW_STRETCH + 1e-9 and out[0] == 0 and out[-1] == 0
+
+
+def test_a_step_that_stays_gives_two_straight_stretches_and_a_short_bend_gives_one():
+    step = smooth_map.stretches(hits(lambda k: np.where(k >= 200, 0.08, 0.0)), HZ, 1.0, BPM, BEATS)
+    assert np.abs(np.diff(step)).max() <= smooth_map.SLOW_STRETCH + 1e-9
+    assert np.abs(step[:176] - step[0]).max() < 0.01 and np.abs(step[232:] - step[-1]).max() < 0.01
+    assert abs((step[-1] - step[0]) - 0.08) < 0.01
+    assert not smooth_map.stretches(hits(lambda k: np.where((k >= 200) & (k < 208), 0.08, 0.0)), HZ, 1.0, BPM, BEATS).any()
+    assert not smooth_map.stretches(hits(lambda k: 0.0 * k), HZ, 1.0, BPM, BEATS).any()
