@@ -1,9 +1,11 @@
 """Repairs of a built song that the DJ can order after his check of the finished file (DJAI-660).
 
-Five kinds, each a plain function on the engine's own shapes, none of which decides anything:
+Seven kinds, each a plain function on the engine's own shapes, none of which decides anything:
 
-* the count: ``move_count`` puts beat 1 half a beat or one, two, three beats later. Not a sample of the song changes; only where bars are counted from.
+* the count: ``move_count`` puts beat 1 any number of sixteenths earlier or later. Not a sample of the song changes; only where bars are counted from.
+* the tempo counted: ``recount`` counts the same sound at half or at twice the tempo, so that eight bars last twice or half as long.
 * the loop: ``longer_loops`` picks, among the passages the loop stage ranked, those repeated less often than the present one.
+* the opening of the intro: ``four_later`` lets a bar four bars later, the same place in the phrase, stand in for a soft first bar.
 * the join: ``ring_over`` lets a held note die away over the start of the repeat that cut it off; ``declick`` closes a lone spike.
 * the level of single bars: ``even_bars``.
 * the way out: ``ways_out`` lists the phrase lines on which no sung sound is under way.
@@ -21,20 +23,36 @@ import numpy as np
 
 from . import file_check, groove_loop
 from .groove_types import BEATS, Groove, Song
+from .tempo_grid import TempoGrid
 
+SHIFT, MOST_SHIFT = "count_shift", 8       # ``count_shift_-1``: the count so many sixteenths later (minus: earlier)
 COUNT = {"count_half_later": 0.5, "count_1_later": 1.0, "count_2_later": 2.0, "count_3_later": 3.0}
+VOICE_OFF = "leave_voice_off"
+TEMPO = {"count_at_half": 0.5, "count_at_double": 2.0}
+TEMPO_FROM, TEMPO_TO = 50.0, 200.0      # BPM a recount may end at: chosen wide, he decides which count is right
+HEADS_CLEAR = 1.15                      # new bars that begin on one kind of old bar line change this much more than on the other
 EXIT = {"leave_earlier": -1, "leave_later": 1}
 DOES = {
     "count_half_later": "count the song from half a beat later: every bar line and the entry move, and the 8 bars of intro are made anew in front of the new entry; the song itself is not touched",
     "count_1_later": "count the song from one beat later: every bar line and the entry move, and the 8 bars of intro are made anew in front of the new entry; the song itself is not touched",
     "count_2_later": "count the song from two beats later: every bar line and the entry move, and the 8 bars of intro are made anew in front of the new entry; the song itself is not touched",
     "count_3_later": "count the song from three beats later (one beat earlier): every bar line and the entry move, and the 8 bars of intro are made anew in front of the new entry; the song itself is not touched",
+    SHIFT: "count the song from any number of sixteenths later (minus: earlier), told in \"sixteenths\": 2 is half a beat, 4 a beat; every bar line and the entry move, and the 8 bars of intro are "
+           "made anew in front of the new entry; the song itself is not touched",
+    "count_at_half": "count the song at half the tempo: two of our bars become one, the 8 bars of intro last twice as many seconds and are made anew; the song's sound is not touched",
+    "count_at_double": "count the song at twice the tempo: one of our bars becomes two, the 8 bars of intro last half as many seconds and are made anew; the song's sound is not touched",
     "longer_loop": "build the intro from a passage that is repeated less often (a longer loop)",
+    "opening_four_later": "open the intro with the bars four later, the same place in the phrase, in place of its soft first bars",
     "ring_over": "let a held note that the loop's repeat cuts off die away over the repeat",
     "declick": "close a click in the intro",
     "even_bars": "bring the intro bars that are clearly louder or softer than the others to their level, bar by bar",
+    "lay_bars": "lay the bars you name again from the untouched song, each run at one speed between its two bar lines (needs \"bars\"; at most 2 % of speed; not done where the "
+                "kicks get no better, and the next sheet says so)",
+    "new_phase": "lay everything from the bar you name again from the untouched song, on its own beat one: for a song that from one bar on is played a part of a beat beside our "
+                 "count, to its end (needs \"bars\" with that one bar; the seam is looked for within two bars of it; what lies before it stays)",
     "leave_earlier": "hand over at the phrase line before, where no sung sound is under way",
-    "leave_later": "hand over at the next phrase line where no sung sound is under way"}
+    "leave_later": "hand over at the next phrase line where no sung sound is under way",
+    VOICE_OFF: "hand over at the same line with the voice taken off: it stops where the last sung sound before the line ends, and the song's instruments go on to the line"}
 RING_BEATS, RING_DB = 1.5, -30.0       # a cut note rings on this long and falls by this much
 EVEN_FROM_DB, EVEN_MOST_DB = 1.0, 6.0  # a bar this far from the usual one is turned, by this much at most
 EVEN_RAMP_S = 0.03                     # before the bar line, so that a hit on the 1 has its new level
@@ -44,21 +62,104 @@ LINE_CLEAR_S = 0.06                    # a word that ends this shortly before a 
 MIN_BODY_BARS, PHRASE_BARS = 16, 4     # as ``groove_deck``
 
 
+LEAVE = (*EXIT, VOICE_OFF)              # orders about the way out: the finished file stays as it is
+
+
+def shift_name(sixteenths: int) -> str:
+    return f"{SHIFT}_{sixteenths}"
+
+
+def count_beats(action: str) -> float | None:
+    """Beats an order moves the count by, None for any other order."""
+    if action in COUNT:
+        return COUNT[action]
+    head, _, told = action.rpartition("_")
+    return int(told) / 4 if head == SHIFT and told.lstrip("-").isdigit() else None
+
+
+def of_the_song(action: str) -> bool:
+    """An order about the song itself or where it is left, not about its intro."""
+    return count_beats(action) is not None or action in TEMPO or action in EXIT or action == VOICE_OFF
+
+
 # --------------------------------------------------------------------------- the count
+def _change(song: Song, beat0: int, bpm: float, beats: float, factor: float = 1.0) -> dict:
+    """The song's tempo change told by a new count: ``beats`` later in both tempos, or ``factor`` times as fast. The bar cut short by it, if any, is the last one before."""
+    if not (after := song.report.get("tempo_after")):
+        return {}
+    at = float(after["at_s"]) + beats * 60.0 / float(after["bpm"])
+    bar = int(np.ceil((at - beat0 / song.rate) / (240.0 / bpm) - 0.25))
+    return {"tempo_after": {"bar": max(bar, 1) + 1, "bpm": float(after["bpm"]) * factor, "at_s": round(at, 6)}}
+
+
+def _counted(song: Song) -> Song:
+    """``song`` with the number of full bars its own grid gives."""
+    if not song.report.get("tempo_after"):
+        return replace(song, bars=int((len(song.mix) - song.beat0) / song.bar))
+    return replace(song, bars=song.grid.bars_until(len(song.mix) / song.rate))
+
+
 def move_count(song: Song, beats: float) -> Song:
     """``song`` counted from ``beats`` later. ``report["moved_count"]`` adds up what was moved."""
     beat = song.bar / BEATS
     beat0 = int(round(song.beat0 + beats * beat))
     while beat0 - song.bar >= 0:                             # the first full bar the audio holds
         beat0 = int(round(beat0 - song.bar))
-    bars = int((len(song.mix) - beat0) / song.bar)
+    if beat0 < 0:
+        beat0 = int(round(beat0 + song.bar))
+    after = _change(song, beat0, song.bpm, beats)
     moved = float(song.report.get("moved_count") or 0.0) + beats
-    report = {**song.report, "moved_count": moved}
+    report = {**song.report, "moved_count": moved, **after}
     if one := report.get("beat_one"):                        # what was read stays read, told from the new bar line
         whole = float(beats).is_integer()
         report["beat_one"] = {**one, "shift_beats": int((one["shift_beats"] - beats) % BEATS) if whole else one["shift_beats"], "known": bool(one["known"] and whole),
                               "first_choices": {k: int((v - beats) % BEATS) for k, v in one.get("first_choices", {}).items()} if whole else {}}
-    return replace(song, beat0=beat0, bars=bars, report=report)
+    return _counted(replace(song, beat0=beat0, report=report))
+
+
+def _heads(song: Song) -> tuple[int, float]:
+    """Which of our bar lines, the even (0) or the odd (1), begin the longer bars, and how clearly: the sound changes more over them (chords, sections)."""
+    mono, notes = song.instrumental.mean(axis=1).astype(np.float64), []
+    for k in range(song.bars):
+        x = mono[song.at(k):song.at(k + 1)]
+        power = np.abs(np.fft.rfft(x * np.hanning(len(x)))) ** 2 if len(x) else np.zeros(1)
+        hz = np.fft.rfftfreq(max(len(x), 1), 1 / song.rate)
+        keep = (hz >= 55) & (hz <= 1760)
+        place = np.round(12 * np.log2(hz[keep] / 55)).astype(int)
+        notes.append(np.sqrt(np.bincount(place, power[keep], 61)[:61]))
+    turns = np.array([float(np.linalg.norm(b - a) / (np.linalg.norm(a) + np.linalg.norm(b) + 1e-9)) for a, b in zip(notes, notes[1:])])
+    even, odd = (float(turns[k::2].mean()) if len(turns[k::2]) else 0.0 for k in (1, 0))
+    return int(odd > even), max(even, odd) / max(min(even, odd), 1e-9)
+
+
+def recount(song: Song, factor: float) -> Song:
+    """``song`` counted at ``factor`` (half or double) times its tempo. Not a sample changes. At half, one bar line in two stays: the kind over which the
+    song changes more; where neither does clearly, the first stays and beat 1 is no longer called known."""
+    if factor not in (0.5, 2.0):
+        raise ValueError("a song is counted anew at half or at double")
+    report = {**song.report, "recounted": {"from_bpm": song.bpm, "from_bars": song.bars}}
+    if "native_bpm" in report:
+        report["native_bpm"] = report["native_bpm"] * factor
+    beat0, sure = song.beat0, True
+    if factor == 0.5:
+        side, lead = _heads(song)
+        sure = lead >= HEADS_CLEAR
+        beat0 = song.at(side if sure else 0)
+        report["recounted"].update(began_on="odd" if sure and side else "even", lead=round(lead, 2), sure=sure)
+    new = replace(song, bpm=song.bpm * factor, report=report)
+    while beat0 - new.bar >= 0:
+        beat0 = int(round(beat0 - new.bar))
+    if one := report.get("beat_one"):
+        moved = one["shift_beats"] * factor
+        whole = float(moved).is_integer()
+        report["beat_one"] = {**one, "shift_beats": int(moved) % BEATS, "known": bool(one["known"] and sure and whole),
+                              "first_choices": {k: int(v * factor) % BEATS for k, v in one.get("first_choices", {}).items() if float(v * factor).is_integer()}}
+    if laid := report.get("laid_bars"):                      # the runs are told by the new count
+        def told(line: int) -> float:
+            return (song.at(line) - beat0) / new.bar
+        report["laid_bars"] = [{**x, "bars": [int(round(told(x["bars"][0] - 1) - 0.25)) + 1, max(1, int(np.ceil(told(x["bars"][1]) - 0.01)))]} for x in laid]
+    report.update(_change(song, beat0, new.bpm, 0.0, factor))
+    return _counted(replace(new, beat0=beat0))
 
 
 # --------------------------------------------------------------------------- the loop
@@ -78,6 +179,33 @@ def longer_loops(ranked: list[dict], groove: Groove) -> list[dict]:
     """The ranked passages with fewer joins than ``groove``, in their order; none when it has no join."""
     now = len(runs(groove.report.get("segments") or []))
     return [c for c in ranked if c.get("segments") and len(runs(c["segments"])) < now]
+
+
+SOFT_DB, SOFT_MOST = 2.0, 4             # the first bars this far under the usual bar of the intro are too soft to open it (as ``file_check``); no more than one phrase of them
+
+
+def four_later(groove: Groove, bar: float) -> dict | None:
+    """The passage of ``groove`` with its soft first bars replaced by those four bars later, the same place in the phrase; None when it does not open softly, when the bars
+    four later are as soft, or when the intro has no bars of the song. Bars go in pairs: a chord that takes two is not halved."""
+    held = [((groove.entry_bar - int(k) if source == "lead" else int(w)) + i, source) for w, k, source in groove.report.get("segments") or [] for i in range(int(k))]
+    if len(held) != groove.n_bars or groove.n_bars < 8:
+        return None
+    edges = [int(round(k * bar)) for k in range(groove.n_bars + 1)]
+    level = np.array([10 * np.log10(np.mean(np.square(groove.audio[a:b], dtype=np.float64)) + 1e-12) for a, b in zip(edges, edges[1:])])
+    away = level - np.median(level[:-1])
+    soft = next((k for k, x in enumerate(away) if x > -SOFT_DB), len(away))
+    count = soft + soft % 2
+    if not 0 < count <= SOFT_MOST or (away[4:4 + count] <= -SOFT_DB).any():
+        return None
+    new = [(w + 4, "mix" if source == "lead" else source) for w, source in held[:count]] + held[count:]
+    segments: list[list] = []
+    for w, source in new:
+        if segments and segments[-1][2] == source and segments[-1][0] + segments[-1][1] == w:
+            segments[-1][1] += 1
+        else:
+            segments.append([w, 1, source])
+    kept = {k: groove.report[k] for k in ("tier",) if k in groove.report}
+    return {**kept, "segments": segments, "window_bar": segments[0][0], "window_bars": segments[0][1], "source": groove.source}
 
 
 # --------------------------------------------------------------------------- the joins
@@ -196,11 +324,11 @@ def voice_at(voice: np.ndarray, line_s: float) -> tuple[bool, float | None]:
     return bool(voice[max(at - clear, 0):at].any()), ago
 
 
-def ways_out(vocals: np.ndarray, rate: int, bar_s: float, beat1_s: float, first_bar: int, bars: int) -> list[int]:
-    """The bars (counted from 0 at ``beat1_s``) a song that comes in at ``first_bar`` can be left at: phrase lines, after ``MIN_BODY_BARS``, over which nobody sings."""
+def ways_out(vocals: np.ndarray, rate: int, grid: TempoGrid, first_bar: int, bars: int) -> list[int]:
+    """The bars (counted from 0 by ``grid``) a song that comes in at ``first_bar`` can be left at: phrase lines, after ``MIN_BODY_BARS``, over which nobody sings."""
     voice = sung(vocals, rate)
     lines = range(first_bar + MIN_BODY_BARS, bars + 1, PHRASE_BARS)
-    return [bar for bar in lines if not voice_at(voice, beat1_s + bar * bar_s)[0]]
+    return [bar for bar in lines if not voice_at(voice, grid.time_of(bar))[0]]
 
 
 def leave(ways: list[int], now: int, step: int) -> int | None:
@@ -212,13 +340,41 @@ def leave(ways: list[int], now: int, step: int) -> int | None:
 CLEAR_WITHIN = 16                      # bars either way
 
 
-def clear_line(vocals: np.ndarray, rate: int, bar_s: float, beat1_s: float, first_bar: int, bars: int, now: int) -> tuple[int, str | None]:
+def clear_line(vocals: np.ndarray, rate: int, grid: TempoGrid, first_bar: int, bars: int, now: int) -> tuple[int, str | None]:
     """``(the bar to hand over at, why it moved)``. ``now`` stays when nobody sings over it, and when no phrase line within ``CLEAR_WITHIN`` bars is free: the fault then stands
     for the DJ. Else the nearest free phrase line, the later one of two as near: more of the song is heard."""
-    if not voice_at(sung(vocals, rate), beat1_s + now * bar_s)[0]:
+    if not voice_at(sung(vocals, rate), grid.time_of(now))[0]:
         return now, None
-    near = [b for b in ways_out(vocals, rate, bar_s, beat1_s, first_bar, bars) if b != now and abs(b - now) <= CLEAR_WITHIN]
+    near = [b for b in ways_out(vocals, rate, grid, first_bar, bars) if b != now and abs(b - now) <= CLEAR_WITHIN]
     if not near:
         return now, None
     best = min(near, key=lambda b: (abs(b - now), -b))
     return best, f"a sung sound ran over bar {now}: moved to the nearest phrase line nobody sings over"
+
+
+REST_S, OFF_FADE_S, OFF_BARS = 0.12, 0.05, 8      # a silence this long is a rest; the voice is faded out over this long in it; and it is off for this many bars at most
+
+
+def voice_off(vocals: np.ndarray, rate: int, grid: TempoGrid, bar: int) -> tuple[float | None, str | None]:
+    """``(the second the voice stops at, None)`` so that nobody sings over the line of ``bar``: the end of the last sung sound that a rest follows before it.
+    ``(None, why not)`` where nobody sings over the line anyway, or where the voice does not rest within ``OFF_BARS``."""
+    voice, line = sung(vocals, rate), grid.time_of(bar)
+    if not voice_at(voice, line)[0]:
+        return None, "nobody sings over the line"
+    rest, stop = int(REST_S * 100), int(max(grid.time_of(max(bar - OFF_BARS, 0)), 0.0) * 100)
+    for k in range(int(line * 100) - rest, stop, -1):
+        if voice[k - 1] and not voice[k:k + rest].any():
+            return k / 100, None
+    return None, f"the voice does not rest in the {OFF_BARS} bars before the line"
+
+
+def without_voice(mix: np.ndarray, vocals: np.ndarray, rate: int, from_s: float) -> tuple[np.ndarray, np.ndarray]:
+    """``mix`` and ``vocals`` with the voice faded out from ``from_s`` on. ``vocals`` is the voice as it sounds in ``mix``."""
+    a, n = int(from_s * rate), int(OFF_FADE_S * rate)
+    keep = np.zeros(len(vocals) - a, np.float32)
+    keep[:n] = np.linspace(1.0, 0.0, n, dtype=np.float32)[:len(keep)]
+    gone = vocals[a:] * (1 - keep)[:, None]
+    mix, vocals = mix.copy(), vocals.copy()
+    mix[a:a + len(gone)] -= gone[:len(mix) - a]
+    vocals[a:] -= gone
+    return mix, vocals

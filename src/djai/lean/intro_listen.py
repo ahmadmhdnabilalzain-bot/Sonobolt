@@ -96,7 +96,8 @@ def adopt(song_path: Path, out_dir: Path, stems_dir: Path | None) -> None:
         "song": intro_ear.song_key(song_path), "source": str(song_path.resolve()),
         "stems": None if stems_dir is None else str(stems_dir.resolve()), "beats": None,
         "request": {"n_bars": int(bars), "number": None, "suffix": mp3.endswith(" (Intro).mp3"),
-                    "intro": rep.get("intro_choice"), "mend": True, "sections": True},
+                    "intro": rep.get("intro_choice"), "mend": True, "sections": True,
+                    "four_parts": "inputs" not in rep or rep.get("grid_final") is False},          # built without them, or before the played files were asked for: again the same way
         "actions": [], "history": [], "label": rep.get("chosen") or "first", "mp3": mp3, "tonic": None,
         "can": [a for a in decide.DOES if a not in decide.LEVEL], "unmet": unmet, "issues": [rest] if rest else [],
         "edit": {"bpm": bpm, "beat0": int(round(first * SAMPLE_RATE)), "entry": int(round(entry * SAMPLE_RATE)),

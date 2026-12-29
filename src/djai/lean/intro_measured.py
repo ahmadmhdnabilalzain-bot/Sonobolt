@@ -194,7 +194,7 @@ def _load(song_path: Path, out_dir: Path, stems_root: Path | None) -> dict:
     if made is None and stems_root is not None and song_path.is_file():
         with tempfile.TemporaryDirectory() as tmp:              # built again only to learn what it is made from
             groove_build.build_song(song_path, stems_root / song_path.stem, tmp, n_bars=edit.intro_bars,
-                                    intro=rep.get("intro_choice"), listen=False)
+                                    intro=rep.get("intro_choice"), listen=False, four_parts=True)       # only compared, never delivered
             made = _of_build(Path(tmp) / f"{song_path.stem}_work")
             if made is not None and not _same(edit, made):
                 edit, note = _finished(Path(tmp), song_path.stem)[0], OTHER_BUILD

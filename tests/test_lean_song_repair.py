@@ -8,6 +8,7 @@ pytest.importorskip("librosa")
 
 from djai.lean import file_check, groove_loop, song_repair as fix  # noqa: E402
 from djai.lean.groove_types import Groove, Song  # noqa: E402
+from djai.lean.tempo_grid import Anchor, TempoGrid  # noqa: E402
 
 RATE, BPM = 44100, 120.0
 BAR = 2 * RATE
@@ -121,13 +122,36 @@ def test_a_bar_that_is_too_soft_is_brought_to_the_others_and_only_that_one():
 # --------------------------------------------------------------------------- the way out
 def test_a_way_out_is_a_phrase_line_nobody_sings_over():
     rate, bar = 8000, 2.0
+    grid = TempoGrid((Anchor(0, 0.0, 120.0),))
     rng = np.random.default_rng(3)
     voice = np.zeros(int(48 * bar * rate))
     for a, b in ((8, 23.5), (24, 28.2), (28.6, 31.98), (32, 39)):           # bars: runs over line 28, and ends right on line 32
         voice[int(a * bar * rate):int(b * bar * rate)] = 0.2 * rng.standard_normal(int(b * bar * rate) - int(a * bar * rate))
-    ways = fix.ways_out(voice, rate, bar, 0.0, 8, 48)
+    ways = fix.ways_out(voice, rate, grid, 8, 48)
     assert ways == [24, 40, 44, 48]                                        # 28 is sung over, 32 ends too near, 36 is in a line
     assert fix.leave(ways, 32, -1) == 24 and fix.leave(ways, 32, 1) == 40 and fix.leave(ways, 48, 1) is None
     over, ago = fix.voice_at(fix.sung(voice, rate), 40 * bar)
     assert not over and ago == pytest.approx(2.0, abs=0.03)
-    assert fix.ways_out(np.zeros(rate * 80), rate, bar, 0.0, 8, 32) == [24, 28, 32]
+    assert fix.ways_out(np.zeros(rate * 80), rate, grid, 8, 32) == [24, 28, 32]
+
+
+# --------------------------------------------------------------------------- a soft opening
+def _intro(levels, segments, entry=16):
+    bar = 400
+    audio = np.concatenate([np.full((bar, 2), 0.1 * 10 ** (db / 20), np.float32) for db in levels])
+    return Groove(audio, 8, entry, "mix", segments[0][0], segments[0][1], report={"segments": segments, "tier": "o"}), bar
+
+
+@pytest.mark.parametrize("levels, segments, want", [
+    ([-3.2, 0, 0, 0, 0, 0, 0, 0], [[2, 8, "mix"]], [[6, 2, "mix"], [4, 6, "mix"]]),                 # as on a real song: bars 6-7, then 4-9
+    ([-3, -3, -3, 0, 0, 0, 0, 0], [[2, 8, "mix"]], None),                                           # half the intro soft: which is the usual bar?
+    ([-4, 0, 0, 0, 0, 0, 0, 0], [[8, 8, "lead"]], [[12, 2, "mix"], [10, 6, "lead"]]),
+    ([0, -4, 0, 0, 0, 0, 0, 0], [[2, 8, "mix"]], None),                                             # a soft bar inside is no soft opening
+    ([-4, 0, 0, 0, -4, 0, 0, 0], [[2, 8, "mix"]], None)])                                           # four later is as soft
+def test_a_soft_first_bar_gives_way_to_the_one_four_later(levels, segments, want):
+    groove, bar = _intro(levels, segments)
+    got = fix.four_later(groove, bar)
+    if levels[:3] == [-3, -3, -3]:
+        assert got is None or got["segments"][0] == [6, 4, "mix"]
+        return
+    assert (got and got["segments"]) == want

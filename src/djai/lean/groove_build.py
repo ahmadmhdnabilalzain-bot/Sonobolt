@@ -38,7 +38,7 @@ from pathlib import Path
 import numpy as np
 from scipy.signal import resample_poly
 
-from . import SAMPLE_RATE, audio_io, owner_gate
+from . import SAMPLE_RATE, audio_io, owner_gate, tempo_grid
 from .groove_types import BEATS, Check, Edit, Groove, Song
 
 N_BARS = 8  # the reference edits' usual intro length
@@ -66,6 +66,7 @@ HELPS = {
     "next_window": {
         "intro_vocal", "grid_switch", "switch_timing", "intro_end",
         "switch_on_bar", "intro_level", "intro_bass", "intro_steady", "intro_gaps", "clicks", "mono_bass"},
+    "opening_four_later": {"intro_steady", "intro_gaps"},
     "straight": {"intro_steady", "intro_gaps", "clicks", "true_peak"},
     "added_beat": {"intro_level", "intro_steady", "intro_gaps"},
     "unvoiced": {"intro_vocal"},
@@ -411,9 +412,9 @@ def _decide_entry(song: Song, result: dict) -> str:
     return note
 
 
-def section_map(song: Song, song_path: Path, work: Path, length_s: float, trace: list, warnings: list) -> None:
+def section_map(song: Song, song_path: Path, work: Path, length_s: float, trace: list, warnings: list, *, one_answer: bool = False) -> None:
     """``song_map`` on the remade song (verse 1 from lyrics matched to the file), its result in ``song.report``. The
-    transcribed words are cached in ``work`` by the hash of the vocal audio. A map that fails or is missing is no error:
+    transcribed words are cached in ``work`` by the hash of the vocal audio; ``one_answer``: the map too, for the builds of one round. A map that fails or is missing is no error:
     verse 1 is then the first sustained sung phrase."""
     words, unread = None, None                  # ``unread``: why no words could be read at all
     try:
@@ -437,7 +438,17 @@ def section_map(song: Song, song_path: Path, work: Path, length_s: float, trace:
                     words, unread = [], type(exc).__name__
             starts = [song.at(k) / song.rate for k in range(song.bars)]
             names = {"title": song.report.get("title", ""), "artist": song.report.get("artist", ""), "duration_s": length_s}
-            result = maps.song_map(mix, vocals, starts, words=words, **names)
+
+            def mapped(words: list) -> dict:             # the lyrics index may answer otherwise the next time: one answer for one question
+                asked = json.dumps([digest, starts, words, names], default=_plain)
+                kept = work / f"map_{hashlib.sha1(asked.encode()).hexdigest()[:16]}.json"
+                if one_answer and kept.is_file():
+                    return json.loads(kept.read_text(encoding="utf-8"))
+                found = maps.song_map(mix, vocals, starts, words=words, **names)
+                if one_answer and not str((found.get("lyrics") or {}).get("status")).startswith("lookup failed"):
+                    kept.write_text(json.dumps(found, default=_plain), encoding="utf-8")
+                return found
+            result = mapped(words)
             if (result.get("lyrics") or {}).get("status") != "not looked up":
                 begins = result.get("first_line")
                 until = begins["s"] if begins else length_s / 2
@@ -446,7 +457,7 @@ def section_map(song: Song, song_path: Path, work: Path, length_s: float, trace:
                 more = gap_words(stem, song.rate, gaps, work, digest, warnings) if gaps else []
                 if more:
                     words = sorted([*words, *more], key=lambda w: w["start"])
-                    result = maps.song_map(mix, vocals, starts, words=words, **names)
+                    result = mapped(words)
                 song.report["gap_words"] = {"stretches": gaps, "words": len(more)}
             heard_s = round(time.perf_counter() - started, 1)
             mix.unlink(missing_ok=True)
@@ -1046,14 +1057,42 @@ def grid_checks(path_or_audio, edit: Edit) -> tuple[dict | None, list]:
     unjudged checks, never silence."""
     try:
         view = _module("grid_view")
-        measured = view.measure(path_or_audio, bpm=edit.bpm, beat1_s=edit.beat0 / edit.rate, intro_bars=edit.intro_bars,
-                                rate=edit.rate)
-        checks = view.verdict(measured)
+        if edit.one_tempo_until_s is None:
+            measured = view.measure(path_or_audio, bpm=edit.bpm, beat1_s=edit.beat0 / edit.rate, intro_bars=edit.intro_bars,
+                                    rate=edit.rate)
+            checks = view.verdict(measured)
+        else:
+            sound = path_or_audio if isinstance(path_or_audio, np.ndarray) else audio_io.load(path_or_audio, edit.rate)
+            measured, checks = _by_part(sound, edit.grid, edit.rate, edit.intro_bars)
     except Exception as exc:
         why = f"Not judged: the grid measurement failed ({type(exc).__name__}: {exc})."
         return None, [Check(name, False, None, None, why, judged=False) for name in GRID_CHECKS]
     return measured, [replace(c, judged=False) if c.value is None and c.why.startswith("Not judged") else c
                       for c in checks]
+
+
+def _by_part(sound: np.ndarray, grid: tempo_grid.TempoGrid, rate: int, intro_bars: int, drums: bool = False) -> tuple[dict, list]:
+    """``grid_view`` on each stretch of one tempo. The measurement of the first is returned, and its checks; where a later stretch
+    fails a check the first passes, that failure stands, named with its bar."""
+    view = _module("grid_view")
+    first, *later = grid.parts(len(sound) / rate)
+
+    def read(part: tempo_grid.Part, intro: int) -> dict:
+        from_s = max(part.start_s - (0.05 if part is not first else 0.0), 0.0)            # its first hit whole
+        cut = sound[int(from_s * rate):int(part.end_s * rate)]
+        return view.measure(cut, bpm=part.anchor.bpm, beat1_s=part.anchor.at_s - from_s, intro_bars=intro, rate=rate, **({"drums": cut} if drums else {}))
+    measured = read(first, intro_bars)
+    checks = {c.name: c for c in view.verdict(measured)}
+    for part in later:
+        try:
+            found = {c.name: c for c in view.verdict(read(part, 0))}
+        except ValueError:                                # a last stretch too short to be timed
+            continue
+        for name in ("grid_drift", "grid_offset"):
+            c, had = found.get(name), checks.get(name)
+            if c and had and c.judged and not c.passed and c.value is not None and had.passed:
+                checks[name] = replace(c, why=f"From bar {part.first_bar + 1} on, at {part.anchor.bpm:g} BPM: {c.why}", bar=part.first_bar + 1, at_s=part.start_s)
+    return measured, list(checks.values())
 
 
 def level_stems(mix: np.ndarray, stems: dict, trace: list, warnings: list) -> dict:
@@ -1112,14 +1151,65 @@ def song_drift(song: Song) -> Check:
     stem. Silent or sparse drums cannot be timed and are not judged."""
     try:
         view = _module("grid_view")
-        measured = view.measure(song.stems["drums"], bpm=song.bpm, beat1_s=song.beat0 / song.rate, intro_bars=0,
-                                drums=song.stems["drums"], rate=song.rate)
-        drift = next(c for c in view.verdict(measured) if c.name == "grid_drift")
+        if song.report.get("tempo_after"):
+            checks = _by_part(song.stems["drums"], song.grid, song.rate, 0, drums=True)[1]
+        else:
+            checks = view.verdict(view.measure(song.stems["drums"], bpm=song.bpm, beat1_s=song.beat0 / song.rate, intro_bars=0,
+                                               drums=song.stems["drums"], rate=song.rate))
+        drift = next(c for c in checks if c.name == "grid_drift")
     except Exception as exc:
         why = f"Not judged: the drums could not be timed ({type(exc).__name__}: {exc})."
         return Check("song_drift", False, None, None, why, judged=False)
     judged = drift.judged and drift.value is not None
     return replace(drift, name="song_drift", why=f"In the song's own drums: {drift.why}", judged=judged)
+
+
+def _notes_timing(song: Song, entry_bar: int, trace: list) -> dict | None:
+    from .song_check import notes                             # deferred: only a song without readable drums needs it
+    try:
+        with _stage(trace, "notes_timing") as line:
+            found = notes.read(song.stems, song.rate, np.array([song.grid.time_of(k) for k in range(entry_bar, song.bars + 1)]))
+            line.update(decision=f"{found.worst_ms} ms at most" if found.judged else "not judged", reason=found.why or None)
+            return found.as_dict()
+    except Exception:  # recorded in the trace by _stage: the sheet then says that nothing timed the song
+        return None
+
+
+def _count_read(song: Song) -> Song:
+    """``song`` with ``report["count_place"]``: where in the beat its bass and chords fall. Without the reading nothing is claimed."""
+    try:
+        found = _module("count_place").read(song.stems, song.rate, np.array([song.grid.time_of(k) for k in range(song.bars + 1)]), song.report.get("beat_one")).as_dict()
+    except Exception as exc:  # noqa: BLE001 - one reading fewer, and the sheet says so
+        found = {"state": "not known", "sixteenths": 0, "chooses": False, "why": f"it could not be read ({type(exc).__name__})", "parts": {}}
+    return replace(song, report={**song.report, "count_place": found})
+
+
+def _counted_anew(song: Song, beats_later: float) -> Song:
+    """``song`` with its count moved, and which beat is the 1 read again on the new count."""
+    song = _module("song_repair").move_count(song, beats_later)
+    beat0, beat = song.beat0 / song.rate, 60.0 / song.bpm
+    one, side = (_module(m).read(song.stems, song.rate, beat0, beat, song.bars) for m in ("beat_one", "half_beat"))
+    said = {"beat_one": {"shift_beats": one.shift, "margin": one.margin, "known": one.known, "first_choices": one.first_choices}, "half_beat": {"verdict": side.verdict, "leans": side.leans}}
+    return _count_read(replace(song, report={**song.report, **said}))
+
+
+def _count_chosen(song: Song) -> Song:
+    """The first build's count, moved where the bass and the chords agree on another place in every block and beat 1 then carries the chords (``count_place``): by sixteenths, and then by
+    whole beats where the chords turn on another beat. The DJ sees it and may undo it."""
+    song = _count_read(song)
+    moves, before = [], song.report["count_place"]
+    while (found := song.report["count_place"])["chooses"] and len(moves) < 2:
+        moved = _counted_anew(song, found["sixteenths"] / 4)
+        after = moved.report["count_place"]
+        if after["state"] != "on" and not after["chooses"] or after["sixteenths"] == -found["sixteenths"]:      # it did not bring them there: the count stays
+            break
+        moves.append(found)
+        song = moved
+    if not moves:
+        return song
+    total, why = sum(f["sixteenths"] for f in moves), "; then ".join(f["why"] for f in moves)
+    return replace(song, report={**song.report, "count_chosen": {"sixteenths": total, "why": why, "before": {k: v["share"] for k, v in before["parts"].items()}},
+                                 "reasons": [*song.report.get("reasons", []), f"the count was moved by {total:+d} sixteenths: {why}"]})
 
 
 def sung_from(song: Song, groove: Groove, loop: Groove | None) -> tuple[bool, float | None]:
@@ -1181,6 +1271,8 @@ def score(checks: list) -> tuple:
 
 def ladder(song: Song, groove: Groove, loop: Groove | None, trace: list, seed: int):
     """``(label, groove maker, shape)`` of the attempts after the first one fails, in the order they are tried."""
+    if song is not None and loop is not None and (opening := _module("song_repair").four_later(groove, song.bar)) is not None:      # the smallest change first
+        yield ("opening_four_later", lambda: _with_beat(song, _cleaned(song, _window_groove(song, loop, opening), trace), trace, seed, swap=False), "auto")
     if loop is not None:
         own = _window_key(loop)
         others = [c for c in loop.report.get("candidates", []) if _window_key(c) != own]
@@ -1242,11 +1334,14 @@ def _finished(label: str, laid: Groove, amount: float, shape: str, song: Song, s
         line.update(decision="thinned" if room["cuts_db"] else "left", reason=str(room))
     with _stage(trace, f"groove_finish:{label}") as line:
         edit = _module("groove_finish").finish(laid, sounding, shape=shape, seed=seed, level_nudge_db=level_db)
+        if song.report.get("tempo_after"):
+            edit = replace(edit, grid=tempo_grid.of_file(song.grid, groove.entry_bar, edit.beat0 / edit.rate, edit.intro_bars))
         line.update(decision=edit.report.get("shape", shape), reason=edit.report.get("reason"))
     with _stage(trace, f"file_check:{label}") as line:
         checks = _module("file_check").check(
             edit.audio, bpm=edit.bpm, intro_bars=edit.intro_bars, rate=edit.rate, source=song.mix, source_at_s=edit.source_at_s,
             loudness_capped=edit.report.get("loudness", {}).get("capped", False),
+            **({} if edit.one_tempo_until_s is None else {"one_tempo_until_s": edit.one_tempo_until_s}),
         )
         checks = [*soften(checks, song, groove), vocal_check(sounding, laid), *grid_checks(edit.audio, edit)[1]]
         checks = _decided(checks, edit.audio, edit, song, groove, laid)
@@ -1532,6 +1627,10 @@ class Rebuilder:
         if action == "longer_loop":
             make = self._window(_module("song_repair").longer_loops(ranked, groove))
             return None if make is None else (make, shape, level)
+        if action == "opening_four_later":
+            opening = _module("song_repair").four_later(groove, self.song.bar) if self.loop is not None else None
+            make = None if opening is None else self._window([opening])
+            return None if make is None else (make, shape, level)
         if action in ("ring_over", "declick", "even_bars"):
             fix = _module("song_repair")
             mended = (fix.ring_over(self.song, groove) if action == "ring_over" else fix.declick(groove, self.song.rate) if action == "declick"
@@ -1542,7 +1641,7 @@ class Rebuilder:
     def repairs(self, current: dict) -> list[str]:
         """Which of ``song_repair``'s ways to change the intro lead somewhere on ``current``. Asking uses no window up."""
         used, found = set(self.windows), []
-        for action in ("longer_loop", "ring_over", "declick", "even_bars"):
+        for action in ("longer_loop", "opening_four_later", "ring_over", "declick", "even_bars"):
             if self.plan(action, current) is not None:
                 found.append(action)
             self.windows = set(used)
@@ -1825,6 +1924,9 @@ def build_song(
     keep: bool = True,
     rebuild: bool = False,
     replay: dict | None = None,
+    remade: str | Path | None = None,
+    four_parts: bool = False,
+    new_phase: int | None = None,
 ) -> dict:
     """``song_path`` + stems -> ``NN - Artist - Title.mp3`` and ``<stem>_qa.json`` in ``out_dir``. ``beats``:
     ``(beats_s, downbeats_s)`` to skip the tracker. ``debug``: each stage's audio as WAV in ``<stem>_debug/``.
@@ -1835,6 +1937,9 @@ def build_song(
     audio leaves and the ear says "not heard: waiting for the owner".
     ``review``: a second role hears the version and may ask for another (``reviewer.py``; off: nothing of it is
     measured). A dict is handed to ``reviewer.review_intro`` (``references``). Its account is ``rep["review"]``.
+    ``four_parts``: the caller has only drums, bass, vocals and other: without this a folder lacking the splitter's
+    instrumental and beat_bass is refused, as is a file of another length than the song.
+    ``new_phase``: the DJ's order to lay the song again from this bar, on its own beat one (``new_phase``).
     ``deck``: also save the song as a deck for the mixer (``groove_deck.save``) in ``<stem>_deck/``, named in ``rep["deck"]``.
     ``listen``: have ``ear_audit`` hear the MP3 (it has its own switch for whether anything may be sent).
     ``status``: ``ok`` (every check passed on the MP3 and the ear heard no fault), ``ok_with_issues`` (file written,
@@ -1849,6 +1954,8 @@ def build_song(
     A song the DJ agent has decided (DJAI-655, ``hear_song``) is not built again: its report is returned as it is,
     unless ``rebuild``. ``replay``: build again what was kept (``intro_state``): ``{"beats", "actions", "history"}``,
     the tracked beats and the versions the DJ asked for, in turn.
+    ``remade``: a folder (``remade.py``) the song at its tempo is kept in: read when it is there, else made and saved, so that a repair
+    starts from the same samples as the build it repairs.
     ``mend``: check every bar of the remade song against what is played and put the ones off back (``bar_mend``,
     DJAI-538). On for every new build; False builds as before. An approved intro's file is kept, never built again."""
     song_path, out_dir = Path(song_path), Path(out_dir)
@@ -1890,6 +1997,9 @@ def build_song(
             **({"replay": replay} if replay is not None else {}),
             **({"intro": intro, "intro_list": intro_list} if intro is not None or intro_list else {}),
             **({} if mend else {"mend": False}),
+            **({} if remade is None else {"remade": Path(remade)}),
+            **({"four_parts": True} if four_parts else {}),
+            **({"new_phase": new_phase} if new_phase is not None else {}),
         )
     except (
         Exception
@@ -2021,6 +2131,9 @@ def _build(
     intro_list: int = 0,
     mend: bool = True,
     replay: dict | None = None,
+    remade: Path | None = None,
+    four_parts: bool = False,
+    new_phase: int | None = None,
 ) -> None:
     trace, warnings = rep["trace"], rep["warnings"]
     files = find_stems(stems_dir)
@@ -2035,6 +2148,10 @@ def _build(
             }
         )
         return
+    if why := _module("played_cuts").problem(song_path, stems_dir, files, four_parts):
+        rep["reason"] = f"incomplete_stems: {why}"
+        trace.append({"stage": "load", "seconds": 0.0, "decision": "failed", "reason": rep["reason"]})
+        return
     with _stage(trace, "load") as line:
         mix, stems = load_audio(song_path, files)
         line.update(decision=f"{len(mix) / SAMPLE_RATE:.1f} s")
@@ -2044,32 +2161,74 @@ def _build(
     if debug:
         debug_dir = out_dir / f"{song_path.stem}_debug"
         debug_dir.mkdir(exist_ok=True)
+    ordered = [*([_module("new_phase").name(new_phase)] if new_phase is not None else []), *(replay["actions"] if replay is not None else [])]
+    asked = list(ordered)
+    if any(w.startswith("beat_tracker_failed") for w in warnings):
+        rep["grid_final"] = False
+        warnings.append("the beat tracker failed: the grid is not final")
     with _stage(trace, "one_tempo") as line:
-        if mend:
+        song = _module("remade").load(remade) if remade is not None else None
+        kept = song is not None
+        if not kept and mend:
             track = None if beats is not None else _module("grid").estimate_beats
-            song = _module("bar_mend").remake_mended(mix, stems, times, downs, SAMPLE_RATE, track=track)
-        else:
+            cuts = _module("played_cuts").read(stems_dir, mix, stems["vocals"])      # as the DJ's deck reads them
+            rep["inputs"] = _module("played_cuts").digests(song_path, stems_dir)
+            if cuts is None:
+                warnings.append("built without the played files: grid not final")
+                rep["grid_final"] = False
+            song = _module("bar_mend").remake_mended(mix, stems, times, downs, SAMPLE_RATE, extra=cuts, track=track)
+            for name in cuts or ():          # read for the grid only: what follows works on the four stems
+                song.stems.pop(name, None)
+        elif not kept:
             song = _module("one_tempo").remake(mix, stems, times, downs, SAMPLE_RATE)
+        if not kept:
+            song = _count_chosen(song)
+        if remade is not None and not kept:
+            _module("remade").save(remade, song)
+            if replay is not None:
+                warnings.append("the song was put on its tempo again for this repair: bars outside the repair may differ from the build before")
         line.update(
-            decision=f"{song.bpm:g} BPM, {song.bars} bars, confidence {song.report.get('confidence')}",
+            decision=f"{song.bpm:g} BPM, {song.bars} bars, confidence {song.report.get('confidence')}" + (", kept from the build before" if kept else ""),
             reason="; ".join(song.report.get("reasons", [])) or None,
         )
-    asked = list(replay["actions"]) if replay is not None else []
+    laid = None                                          # the song with the bars laid again; ``song`` stays without them, for its intro
     if asked:                                            # what the DJ orders of the song itself comes before its intro
-        fix = _module("song_repair")
-        for action in [a for a in asked if a in fix.COUNT]:
-            song = fix.move_count(song, fix.COUNT[action])
+        fix, bars, phase = _module("song_repair"), _module("lay_bars"), _module("new_phase")
+        for action in asked:                             # in his order: bars are named by the count he read them on
+            if (beats_later := fix.count_beats(action)) is not None:
+                song = _counted_anew(song, beats_later)
+            elif action in fix.TEMPO:
+                song = fix.recount(song, fix.TEMPO[action])
+            elif runs := bars.runs_of(action):
+                with _stage(trace, "lay_bars") as line:
+                    done = bars.lay(replace(song, **laid) if laid else song, mix, stems, runs)
+                    laid, song = {"mix": done.mix, "stems": done.stems}, replace(song, report=done.report)
+                    line.update(decision=f"{sum(x['done'] for x in song.report['laid_bars'][-len(runs):])} of {len(runs)} runs laid again")
+            elif (from_bar := phase.bar_of(action)) is not None:
+                with _stage(trace, "new_phase") as line:
+                    cuts = _module("played_cuts").read(stems_dir, mix, stems["vocals"])
+                    done = phase.lay(song, from_bar, _module("bar_mend").remake_mended, mix, stems, times, downs, extra=cuts)
+                    if done.bar is not None:
+                        if laid:                         # what was laid by hand before the seam stays
+                            laid = phase.with_rest(replace(song, **laid), done)
+                        else:
+                            laid = {"mix": done.after.mix, "stems": done.after.stems}
+                    song = done.before
+                    line.update(decision=song.report["new_phases"][-1]["why"])
+        if any(a in fix.TEMPO or phase.bar_of(a) is not None for a in asked):      # read again on the song as it now is
+            song = replace(song, report=_count_read(replace(song, **laid) if laid else song).report)
         song.report["leave_steps"] = sum(fix.EXIT.get(a, 0) for a in asked)
-        asked = [a for a in asked if a not in fix.COUNT and a not in fix.EXIT]
+        song.report["leave_voice_off"] = fix.VOICE_OFF in asked
+        asked = [a for a in asked if not fix.of_the_song(a) and bars.runs_of(a) is None and phase.bar_of(a) is None]
     song.report.update(tag_hints(song_path, warnings))
     with _stage(trace, "song_drift") as line:
-        drift = song_drift(song)
+        drift = song_drift(replace(song, **laid) if laid else song)
         line.update(decision="not judged" if not drift.judged else "pass" if drift.passed else "failed", reason=drift.why)
     length_s = len(mix) / SAMPLE_RATE
     del mix, stems  # the remade copies are the only ones needed from here
     work = out_dir / f"{song_path.stem}_work"           # words, every exported attempt and what the ear drew for it
     if sections:
-        section_map(song, song_path, work / "map", length_s, trace, warnings)
+        section_map(song, song_path, work / "map" if remade is None else remade / "map", length_s, trace, warnings, one_answer=remade is not None)
     warnings += [f"one_tempo: {r}" for r in song.report.get("reasons", [])]
     rep["one_tempo"] = song.report
     rep["exact"] = song.report.get("exact")              # a warning, never a failure of the file
@@ -2100,9 +2259,25 @@ def _build(
         return
     if intro is not None:
         rep["intro_choice"] = intro
-    best, tried, loop = best_edit(song, trace, n_bars=n_bars, seed=seed, debug=debug_dir, intro=intro)
-    if asked:
-        best, tried = _asked_versions(best, tried, loop, asked, song, trace, seed, debug_dir)
+
+    def versions(of: Song) -> tuple[dict, list, Groove | None]:
+        best, tried, loop = best_edit(of, trace, n_bars=n_bars, seed=seed, debug=debug_dir, intro=intro)
+        if asked:
+            best, tried = _asked_versions(best, tried, loop, asked, of, trace, seed, debug_dir)
+        return best, tried, loop
+
+    best, tried, loop = versions(song)
+    if laid:                                             # an order changes the bars it names: the intro stays, unless it plays them
+        after, bars, phases = replace(song, **laid), _module("lay_bars"), [x["bar"] for x in song.report.get("new_phases") or [] if x["done"]]
+        if phases and sections and best["groove"].entry_bar + 1 >= min(phases):      # the words lie elsewhere now: the entry is chosen on the song as it is
+            section_map(after, song_path, work / "map" if remade is None else remade / "map", length_s, trace, warnings, one_answer=remade is not None)
+        changed = [*(song.report.get("laid_bars") or []), *({"done": True, "bars": (first, song.bars)} for first in phases)]
+        if copies := bars.played(changed, [*_source_bars(best["groove"]), best["groove"].entry_bar - 1]):
+            best, tried, loop = versions(after)
+        else:
+            best = {**best, "edit": bars.into(best["edit"], song, after, best["groove"].entry_bar)}
+        song = after
+        song.report["laid_in_intro"] = copies
     slim = [{k: t[k] for k in ("label", "score", "checks", "groove")} for t in tried]     # without their whole-song audio
     state = {"song": song, "best": best, "tried": slim, "loop": loop, "drift": drift, "seed": seed, "debug_dir": debug_dir,
              "number": number, "suffix": suffix, "rep": rep, "meta": None}
@@ -2111,8 +2286,8 @@ def _build(
             "song": _module("intro_ear").song_key(song_path), "source": str(song_path.resolve()),
             "stems": str(stems_dir.resolve()), "beats": [times.tolist(), downs.tolist()],
             "request": {"n_bars": n_bars, "number": number, "suffix": suffix, "intro": intro, "mend": mend,
-                        "sections": sections},
-            "actions": list(replay["actions"]) if replay else [], "history": list(replay["history"]) if replay else []}
+                        "sections": sections, **({"four_parts": True} if four_parts else {})},
+            "actions": ordered, "history": list(replay["history"]) if replay else []}
         if replay is None:
             _module("intro_state").note(work, state["meta"])
     _hear(state, song_path, out_dir, listen, decide, deck, gate, review, caps)
@@ -2185,7 +2360,15 @@ def _deliver(state: dict, rep: dict, song: Song, best: dict, tried: list, song_p
                            else (laid.report.get("entry") or {}).get("verse_source", "first sustained sung phrase"))
     rep["beat_added"] = beat_added(laid)
     rep["beat1_s"], rep["entry_s"] = edit.beat0 / edit.rate, edit.entry / edit.rate
-    rep["beat_s"], rep["bar_s"] = 60.0 / edit.bpm, BEATS * 60.0 / edit.bpm
+    rep["beat_s"], rep["bar_s"] = 60.0 / edit.bpm, BEATS * 60.0 / edit.bpm          # of the first tempo: bars are placed by ``tempo_grid``
+    if not drift.judged:                                  # its drums cannot say whether it keeps its place: its notes may
+        rep["notes_timing"] = _notes_timing(song, attempt["groove"].entry_bar, trace)
+    rep["entry_source_s"] = song.source_at(song.at(attempt["groove"].entry_bar) / song.rate)
+    lies = edit.grid or tempo_grid.TempoGrid((tempo_grid.Anchor(0, rep["beat1_s"], float(edit.bpm)),))
+    rep["tempo_grid"] = lies.as_dict()
+    beats = out_dir / f"{song_path.stem}_beats.json"
+    beats.write_text(json.dumps(tempo_grid.beat_data(lies, target.name, len(edit.audio) / edit.rate), indent=1, ensure_ascii=False), encoding="utf-8")
+    rep["beat_data"] = str(beats)
     seen = {t["label"] for t in tried}
     rep["attempts"] = [summarise(t) for t in tried] + [summarise(h["attempt"]) for h in heard
                                                         if h["attempt"]["label"] not in seen]

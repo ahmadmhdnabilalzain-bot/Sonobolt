@@ -1,6 +1,9 @@
 """``intros build --engine groove`` from the command line: no option is dropped in silence, no file overwrites another."""
 from __future__ import annotations
 
+import inspect
+import re
+
 import pytest
 
 pytest.importorskip("librosa")
@@ -57,3 +60,9 @@ def test_set_refuses_inputs_its_planner_cannot_find_before_any_analysis(tmp_path
 
 def test_set_accepts_numbered_songs_in_a_tracks_folder(tmp_path):
     assert cli.set_input_error([tmp_path / "01.mp3", tmp_path / "42.flac"], tmp_path / "tracks") is None
+
+
+def test_every_switch_main_sets_is_put_back_between_tests(_no_switch_of_the_command_line_stays_on):
+    """A money cap left in ``cli`` failed a test of another file, only when both ran on one worker (29 December 2026)."""
+    lines = re.findall(r"^    global (.+)$", inspect.getsource(cli._run), re.M)
+    assert lines and {name for line in lines for name in line.split(", ")} == set(_no_switch_of_the_command_line_stays_on)

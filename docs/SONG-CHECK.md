@@ -24,6 +24,51 @@
 What he can order: another passage, a longer loop, a cleaner voice-free passage, a straight shape, more beat, a clearer kick, more or less melody, a level step where a reading asks for
 it, a cut note ringing out over the join, a click closed, the whole count half a beat or one, two, three beats later (once, and only while a reading doubts the 1), the phrase line before or after
 as the way out, or the song's own opening (`song_repair.py`). Each has a test that it cures a fault made for it and changes nothing else. Bars off the grid are mended by the build itself.
+   He can also name bars (`"repair": "lay_bars", "bars": [[62, 66], [41, 41]]`, up to 8 runs, numbers of the file): `lay_bars.py` lays each run again from the untouched song, from its own bar line
+   to its own bar line at one speed. It is refused above 2 % of speed, where the lines cannot be found, or where the kicks are no better than before; nothing outside the run changes. The next sheet has a line
+   `laid_bars`: done or not and why, speed, wrong kicks before and after, and how far the worst bar inside the run lies from its beats. Shown on a made-up song through the real builder with damage made on purpose
+   (15 wrong kicks before, 0 after; healthy bars refused). Limits: up to 1.2 % the pitch moves with the speed; compared by low hits, not by ear; a count moved after the order can shift the told bar by one.
+   Every repair starts from the samples of the first build's song at its tempo (`remade.py`), so that bars outside it stay as they were; the kept song goes when the round is over.
+   The same words and section answer serve the whole round. For laid bars the intro is built on the song as it was and only the laid bars are put into the file; an intro that itself plays laid bars is made again, and the sheet says so.
+   Shown on the made-up song: 0 of the 52 other bars changed.
+   `kicks` compares loudness and is nearly deaf to a hit beside a kick: of 20 second hits planted 6 dB under it, 30 to 90 ms late, it named 2 to 11. Two lines stand beside it.
+   `low_sixteenths` decides: the low end of file and recording, a sixteenth at a time, at one level for the whole song. It is the hand reading that named the doubled places of three real songs; where nothing was laid
+   the two differ by 0.3 dB at most in two bars of each of four real songs, and by 1 to 2 dB on the loudest kicks of a whole clean song. Named from 2 dB, a fault from 4 dB (chosen). The intro is not compared.
+   After it a difference is a fault where nothing was laid and where a beat was laid although the song's own drums play (its drum part has a strong low stroke in that bar); where the song has no drums of its
+   own the laid beat is named without blame. It cannot see a second hit within a kick's own sixteenth.
+   `added_hits` (`residue.py`) sees those: it lays the recording under the file, takes it out and names what is left, each find fitted once more for itself. On made-up songs played faster it named hits down to
+   14 dB under a kick and none that was not there; its first version was wrong on real songs, so it never says more than unsure until the repaired one was read on them.
+   Two questions are asked of the DJ and kept apart: whether the FILE is approved (no fault among its lines), and the WAY OUT of a later mix (`way_out`: chosen or open, bar, voice on or off). Lines under "mix points" never stand
+   against the file. With an approved file he may still order another way out; it is taken only if the MP3 stays byte for byte the same.
+   Where the singing begins is told by the voice stem when it contradicts the words: a published line is matched where it is heard best, which can be a repeat. If the voice sings at full level for two bars or more
+   before the first matched line, `lyric_before_entry` says "voice here, words not matched", names the later line as later, and checks against the recording's own voice whether anything is cut; a part called intro or
+   break in which a voice sings is unsure. This is read from a finished build. New builds also look for the opening lines again before the place found (`song_map`). Tested on made-up words and voices only.
+   Where the drums cannot time a song (`song_drift` not judged), `notes.py` reads the starts of its bass and melody notes against the sixteenths, 16 bars at a time, each part against its own middle
+   (line `notes_timing`: up to 12 ms ok, over 20 ms a fault when both parts say so, else unsure). On 12 made-up drumless songs the largest false reading was 4.5 ms and stretches moved by 10 to 40 ms were found in
+   their place within about 3 ms; on one real song moves of 25 and 40 ms were never read as ok (13 to 48 ms), of 15 ms in two of five blocks they were; few of them were faults, for bass and melody seldom both say so. A song beside the grid as a whole is not seen. When neither drums nor notes can time a song, it is never approved, and without
+   the DJ it ends as open.
+   Where the song lies in its recording comes from the build's own clock (`source_map`, `entry_source_s`), never from a search. A build that kept none is still compared by its sound; if that fits badly
+   (under 0.9) the line `kicks` is unsure and says it may be comparing other bars.
+   Where no phrase line to the end is free of a voice, `mix_out` says so and offers `leave_voice_off`: the same line, the voice stopped at its last rest before it (within 8 bars). Only the mixer's copy changes, not the MP3.
+   A song that jumps to a second tempo (the engine's `tempo_after`): `tempo_grid.py` is the one place that turns bars into seconds. Each stretch is read by its own tempo (bars, kicks, sung lines, laid bars), the
+   sheet's line `two_tempos` says "110 BPM until bar 142, from there 127 BPM", the way out is a phrase line at least a bar before the change unless he orders `leave_later`, and the tempo tag is the first tempo.
+   `<song>_beats.json` beside the file holds both anchors (bar, second, BPM) for a player; it is new and nothing reads it yet. Tested on a made-up song of 110 and 127 BPM, through the real builder from a song put together
+   by hand. The engine finds the change in it since 4b87ee30, with its switch on: 317 low hits of both parts compared, none wrong; at the join it leaves out 0.8 s of the recording. Its two-tempo output is off by default (`DJAI_TWO_TEMPOS=1` turns it on).
+   And the tempo counted: `count_at_half` and `count_at_double` count the same sound at half or twice the tempo and make the 8 bars of intro anew (once a song, 50 to 200 BPM; no rule of ours says which is right).
+   The sheet's line `count` gives him the tempo used, both others, after how many of our beats kick and clap come round, where they fall in our bar (`pattern.py`), and what 8 bars last in seconds at each.
+   At half, the bar lines over which the song's chords and sections change more are kept; where that is not clear, beat 1 is no longer called known. Tried through the real builder on one made-up song.
+   Limits: the pattern is the mean of the whole song; the clap band also holds what a guitar or a synth strikes.
+   The count itself: `count_place.py` folds the starts of the bass, the chord changes (with and without the bass), sung lines, melody and drums on the sixteenths of our beat, over the song and by 16 bars. The line
+   `count_place` is a fault where bass and chords agree on another place in every block, unsure where they are split. The build then moves its first count by itself, if beat 1 carries the chords afterwards and the low
+   drum does not clearly hold our beat; by whole beats only where the reading of beat 1 hears harmony and bass on that same beat. The sheet tells the move, and the DJ can undo it or order his own:
+   `"repair": "count_shift", "sixteenths": -1` (from -8 to 8). Tried by their folded numbers on six real songs (one moved, five left) and on a made-up song counted beside its beat; the limits are chosen.
+   A file whose beat 1 stays open ends as `usable, beat 1 open`: held, not finished.
+   `--intro-only` (sheet and round): the file is wanted as the same track with an intro. The ways out, the key, part names after the first verse and the published lyrics are then told as `for a mix only`, neither fault nor hole.
+   From one bar on to the end he can order `"repair": "new_phase", "bars": [[41, 41]]`: a recording may be cut so that from there on everything is played a part of a beat beside our count. `new_phase.py` looks for the
+   seam within two bars (`two_tempo.seam`), builds the rest as a song of its own on its own beat one and joins it on the bar line. What lies before stays, but for the volume of the whole file (on the made-up song: song bars before the seam alike to 52 dB under their level, intro bars to 39 dB, both through the MP3). It is refused, with the
+   reason, where the beat does not move, where the rest runs at another tempo, or with less than eight bars left. The sheet suspects such a place (`new_phase`) where the last eight or more readable bars lie beside
+   our beat by the same distance, and never calls it a fault by itself. Up to half a bar of the recording is heard twice or not at all at the seam: `seam_check.py` measures the join (level, spectrum and break against all other bar lines of the song, a sound cut in voice, bass or melody, the drum strokes on both sides), and the line `phase_laid` is ok, a fault with its reasons, or unsure where something could not be read.
+   A soft first bar of the intro (`intro_steady` fails) can be replaced by the bars four later, the same place in the phrase (`opening_four_later`); the build tries it first by itself.
 
 Sheets of songs already built: `python -m djai.lean.song_check BUILD_FOLDER --out SHEETS_FOLDER` (numbers only; the list of names stays beside the folder and must not be sent).
 
@@ -116,3 +161,18 @@ Built here with the real builder; beat 1 is known exactly, because the songs wer
 - A low hit is a kick, a bass note or a hand drum. The kicks of a made intro have no source to be compared with; its loop, gap and click checks stand for them.
 - Whether a kick sounds right: its tone, punch and click are not judged. A second hit closer than about 20 ms, or much quieter than the first, can pass.
 - All four songs were made on a machine at one whole tempo. **A live recording, a hand-drum rhythm or a real customer's file has not been tried.**
+
+## The final run
+
+`tools/ops/final_run.py` builds, measures and judges a list of songs by one engine commit, one song at a time, and can be split over machines:
+
+```
+python tools/ops/final_run.py run OUT --songs LIST.txt --share 3/10 --commit <sha> --also 123 --approved 123=<sha256> --most-usd 5
+python tools/ops/final_run.py table OUT
+python -m djai.lean.cli intros pack OUT/finished --approvals OUT/finished --names intro-inputs.json --out part-03.zip
+```
+
+`--share i/n` gives every n-th number of the ordered list from the i-th on: the same list and 1/10 to 10/10 cover it once. A song with a fault on the sheet (`--intro-only`) is recorded and held, never mended there; the
+others go to the DJ, whose round may order repairs. It goes on where it stopped, and it refuses another commit, changed files, or a switch that changes a build. What it leaves: `finished` (approved), `held`, `sheets`, and `records`
+with numbers only. It stops under 6 GB of free disk, at its money limit, when the DJ is silent twice in a row, and when the test song of the machine (`--also`) comes out as other bytes than the owner approved; any other approved song (`--approved`) that does so is held and reported. Exactly the approved bytes are finished by the owner's word, recorded `by` "owner" beside the sheet, without asking the DJ. Two store numbers of one recording are built once: `intros pack --same 130=110` puts the one file in under both names. The song file keeps its original name while it is built,
+because the build takes its random seed from it. Tried with stand-ins for the release and the DJ, and once through the real builder on a made-up song without the DJ; not yet with the private release.

@@ -4,6 +4,7 @@ The builder and the DJ are stand-ins, and the finished file is a made-up click t
 """
 from __future__ import annotations
 
+import dataclasses
 import hashlib
 import json
 import shutil
@@ -15,7 +16,7 @@ import pytest
 pytest.importorskip("librosa")
 sf = pytest.importorskip("soundfile")
 
-from djai.lean import SAMPLE_RATE, groove_export, written  # noqa: E402
+from djai.lean import SAMPLE_RATE, groove_export, written, tempo_grid  # noqa: E402
 from djai.lean.song_check import __main__ as command, dj, engine, loop, needs, plain, sheet as sheets  # noqa: E402
 
 LINE = sheets.Line("bass", "intro_bass", sheets.FAULT, "the bass is thin", "on the finished MP3", -3.4, -3.0)
@@ -30,7 +31,7 @@ def _sheet(*lines, bars=56):
 
 def _said(**k):
     return {"heard": False, "ready_to_mix": False, "approved": False, "why": "the bass is thin", "faults": [{"line": "intro_bass", "bar": None, "what": "thin", "weight": "blocks"}],
-            "repair": "level_up", "repair_why": "more bass", "needs": [], **k}
+            "repair": "level_up", "repair_why": "more bass", "needs": [], "way_out": {"state": "open", "bar": None, "voice": None, "why": "not looked at"}, **k}
 
 
 READY = _said(ready_to_mix=True, why="nothing is against it", faults=[], repair="none", repair_why="nothing left to mend")
@@ -87,6 +88,7 @@ def test_no_file_is_no_pass():
 
 # --------------------------------------------------------------------------- the file in another program
 needs_ffmpeg = pytest.mark.skipif(not (shutil.which("ffmpeg") and shutil.which("ffprobe")), reason="needs ffmpeg")
+GRID = tempo_grid.TempoGrid((tempo_grid.Anchor(0, 0.0, 120.0),))
 RATE, BAR = SAMPLE_RATE, 2.0                                     # 120 BPM
 
 
@@ -274,7 +276,7 @@ def test_the_sung_lines_say_whether_the_count_is_half_a_beat_off(monkeypatch, la
     walk = tuple((16.0 + 2.0 * k, 10.0 + 2.0 * k, 2.0, 1.0) for k in range(12))
     rows = [{"start_s": 10.0 + late + 2.0 * k, "end_s": 11.5 + 2.0 * k, "certainty": "sure", "text": "x"} for k in range(10)]
     monkeypatch.setattr(sheets.sung, "lines_and_bars", lambda folder: {"lines": rows, "verses": [], "choruses": []})
-    assert _named(sheets._sung({"origin": {"structure": "x"}, "beat1_s": 0.0, "bar_s": 2.0}, walk, None))["lines_on_beat"].state == state
+    assert _named(sheets._sung({"origin": {"structure": "x"}, "beat1_s": 0.0, "bar_s": 2.0}, walk, None, GRID))["lines_on_beat"].state == state
 
 
 @pytest.mark.parametrize("off, state", [(0.0, sheets.OK), (0.25, sheets.UNSURE), (0.5, sheets.FAULT)])
@@ -283,9 +285,9 @@ def test_a_voice_without_words_says_it_too(off, state):
     for k in range(10):
         a = int((8 + 8 * k + off) * RATE / 2)
         voice[a:a + int(1.4 * RATE)] = 0.1
-    got = sheets._voice_starts(type("Deck", (), {"vocals": voice, "bpm": 120.0})())
+    got = sheets._voice_starts(type("Deck", (), {"vocals": voice, "bpm": 120.0, "info": {}})())
     assert got.state == state and got.name == "lines_on_beat"
-    assert sheets._voice_starts(type("Deck", (), {"vocals": voice[:20 * RATE], "bpm": 120.0})()) is None
+    assert sheets._voice_starts(type("Deck", (), {"vocals": voice[:20 * RATE], "bpm": 120.0, "info": {}})()) is None
 
 
 def test_sung_lines_are_told_in_bars_of_the_file_without_a_word(monkeypatch):
@@ -295,12 +297,12 @@ def test_sung_lines_are_told_in_bars_of_the_file_without_a_word(monkeypatch):
     part = {"number": 1, "start_bar": 0, "end_bar": 4, "start_s": 10.0, "end_s": 20.0, "certainty": "sure"}
     monkeypatch.setattr(sheets.sung, "lines_and_bars", lambda folder: {"lines": rows, "verses": [part], "choruses": []})
     report = {"origin": {"structure": "x"}, "beat1_s": 0.0, "bar_s": 2.0}
-    got = _named(sheets._sung(report, walk, 24.0))                                   # bar 13 of the file, inside the second line
+    got = _named(sheets._sung(report, walk, 24.0, GRID))                                   # bar 13 of the file, inside the second line
     assert "from bar 9.0 to bar 13.0" in got["sung_verses_1"].says and "9.0 to 10.6, 11.0 to 13.5 (likely)" in got["sung_lines"].says and got["sung_lines"].value == 2
-    assert got["mix_out_line"].state == sheets.FAULT and _named(sheets._sung(report, walk, 28.0))["mix_out_line"].state == sheets.OK
+    assert got["mix_out_line"].state == sheets.FAULT and _named(sheets._sung(report, walk, 28.0, GRID))["mix_out_line"].state == sheets.OK
     assert got["mix_out_part"].state == sheets.OK and "end of verse 1" in got["mix_out_part"].says    # the verse has just ended
-    assert _named(sheets._sung(report, walk, 20.0))["mix_out_part"].state == sheets.FAULT             # bar 11, in the middle of it
-    assert "secret" not in "".join(x.says + x.how for x in got.values()) and sheets._sung({"origin": {}}, walk, None) == []
+    assert _named(sheets._sung(report, walk, 20.0, GRID))["mix_out_part"].state == sheets.FAULT             # bar 11, in the middle of it
+    assert "secret" not in "".join(x.says + x.how for x in got.values()) and sheets._sung({"origin": {}}, walk, None, GRID) == []
 
 
 # --------------------------------------------------------------------------- his answer
@@ -370,6 +372,9 @@ class Engine:
     def offers(self, report, actions):
         return self._offers
 
+    def action(self, said, report):
+        return said["repair"]
+
 
 def _run(answers, sheet_of, **kw):
     eng, left, asked = Engine(), list(answers), []
@@ -386,7 +391,7 @@ def _run(answers, sheet_of, **kw):
 
 def test_a_repaired_song_is_checked_again_and_then_ready():
     got, eng, asked = _run([_said(), READY], {(): _sheet(LINE)})
-    assert (got["outcome"], got["by"], got["file"]) == (loop.READY, "DJ", "f/level_up") and eng.built == [(), ("level_up",)]
+    assert (got["outcome"], got["by"], got["file"]) == (loop.HELD, "DJ", "f/level_up") and eng.built == [(), ("level_up",)]
     assert "it was done" in asked[1] and [bool(r["answer"]) for r in got["rounds"]] == [True, True]
 
 
@@ -416,9 +421,10 @@ def test_the_record_names_the_very_file_he_approved(tmp_path):
         def build(self, actions):
             return {"key": (), "output": {"path": str(mp3)}}
     got = loop.check_song("07", One(), lambda label, brief, q, check: check(yes), lambda r: _sheet(*SETTLED))
-    assert got["verdict"] == {"decision": "approved", "by": "DJ", "counts": True, "mp3_sha256": hashlib.sha256(b"the file").hexdigest(), "beat_one": "settled"}
+    assert got["verdict"] == {"decision": "approved", "by": "DJ", "counts": True, "mp3_sha256": hashlib.sha256(b"the file").hexdigest(), "beat_one": "settled",
+                              "way_out": {"state": "open", "bar": None, "voice": None, "why": "not looked at"}}
     got = loop.check_song("07", One(), None, lambda r: _sheet(*SETTLED[1:]))
-    assert (got["verdict"]["decision"], got["verdict"]["counts"], got["verdict"]["beat_one"]) == ("usable", False, "not settled")
+    assert (got["verdict"]["decision"], got["verdict"]["counts"], got["verdict"]["beat_one"]) == ("usable, beat 1 open", False, "not settled")
     empty = [sheets.Line("intro", "beat_one", sheets.MISSING, "cannot be told", "x"), SETTLED[0], sheets.Line("every bar", "lines_on_beat", sheets.OK, "", "x")]
     assert dj.beat_one_open(_sheet(*empty)) == []                            # a 1 left empty on purpose
 
@@ -455,7 +461,7 @@ def test_only_a_file_without_usable_sound_is_left_out():
     assert _run([], {(): broken})[0]["outcome"] == loop.OWN
 
 
-@pytest.mark.parametrize("sheet, outcome", [(_sheet(LINE), loop.OWN), (_sheet(FINE, HOLE), loop.READY)])
+@pytest.mark.parametrize("sheet, outcome", [(_sheet(LINE), loop.OWN), (_sheet(FINE, HOLE), loop.HELD), (_sheet(*SETTLED, HOLE), loop.READY)])
 def test_no_order_waits_for_an_answer_that_does_not_come(sheet, outcome):
     got, _, _ = _run([RuntimeError("out of reach")], {(): sheet})
     assert (got["outcome"], got["by"]) == (outcome, "measurement") and "no usable answer" in got["why"] and got["rounds"][0]["no_answer"] == "RuntimeError"
@@ -474,7 +480,7 @@ def test_a_run_by_hand_stops_at_the_question_and_goes_on_with_the_answer(tmp_pat
         _run([], seen, ask=ask)
     [asked] = tmp_path.glob("*.question.txt")
     (tmp_path / asked.name.replace(".question.txt", ".answer.json")).write_text(json.dumps(READY))
-    assert _run([], seen, ask=ask)[0]["outcome"] == loop.READY and (tmp_path / "brief.txt").is_file()
+    assert _run([], seen, ask=ask)[0]["outcome"] == loop.HELD and (tmp_path / "brief.txt").is_file()
 
 
 # --------------------------------------------------------------------------- what he lacked
@@ -504,7 +510,7 @@ def test_only_what_the_builder_can_do_is_offered(tmp_path):
 
 def test_the_count_can_be_moved_once_and_only_while_the_1_is_in_doubt(tmp_path):
     builder = engine.Builder(tmp_path / "a.wav", tmp_path, tmp_path)
-    counts = ["count_half_later", "count_1_later", "count_2_later", "count_3_later"]
+    counts = ["count_half_later", "count_1_later", "count_2_later", "count_3_later", "count_shift"]
     start = {"name": "beat_one", "judged": True, "passed": True, "advisory": False, "value": 2.0}
     for one in (None, {"known": False, "shift_beats": 0}, {"known": True, "shift_beats": 2}):
         report = {"one_tempo": {"beat_one": one}, "checks": [start]}
@@ -514,7 +520,7 @@ def test_the_count_can_be_moved_once_and_only_while_the_1_is_in_doubt(tmp_path):
 def test_another_way_out_is_offered_only_where_there_is_one(tmp_path, monkeypatch):
     voice = np.zeros((40 * 2 * RATE, 2), np.float32)
     voice[16 * RATE:49 * RATE] = 0.1                                        # sung from bar 9 into bar 25
-    deck = type("Deck", (), {"vocals": voice, "bpm": 120.0, "bar_frames": list(range(41)), "exit_bar": 28})()
+    deck = type("Deck", (), {"vocals": voice, "bpm": 120.0, "info": {}, "bar_frames": list(range(41)), "exit_bar": 28})()
     monkeypatch.setattr(engine.groove_deck, "load", lambda folder: deck)
     assert engine._exits({"deck": "x"}) == ["leave_later"]
     deck.exit_bar = 40
@@ -537,7 +543,122 @@ def test_a_repair_is_built_with_the_beats_of_the_first_build(tmp_path, monkeypat
     assert calls.pop()[1]["replay"]["actions"] == ["count_2_later"]          # what was mended of the song itself stays
     assert [c[0] for c in calls] == ["build", "build-add_beat", "own_opening"]
     assert calls[1][1]["replay"] == {"beats": [[0.0], [0.0]], "actions": ["add_beat"], "history": []} and calls[2][1]["intro"] == engine.OWN
-    assert all(kw["listen"] is False for _, kw in calls)
+    assert all(kw["listen"] is False and kw["remade"] == tmp_path / "out" / "remade" for _, kw in calls)
+
+
+# --------------------------------------------------------------------------- bars laid again from the untouched song
+def test_he_names_the_bars_he_wants_laid_again():
+    sheet, offers = _sheet(LINE), {**OFFERS, "lay_bars": "x"}
+    got = dj.checked(_said(repair="lay_bars", bars=[[41, 41], [20, 24]]), sheet, offers)
+    assert got.bars == ((41, 41), (20, 24)) and dj.checked(_said(bars=[[1, 2]]), sheet, offers).bars == ()
+    for bars in (None, [], [[5, 9]], [[50, 57]], [[24, 20]], [[20, 24], [24, 30]], [[20]], [["20", 24]]):
+        with pytest.raises(ValueError, match="bars"):
+            dj.checked(_said(repair="lay_bars", bars=bars), sheet, offers)
+
+
+def test_his_bars_are_the_files_and_the_build_counts_the_songs(tmp_path):
+    builder = engine.Builder(tmp_path / "a.wav", tmp_path, tmp_path)
+    action = builder.action({"repair": "lay_bars", "bars": [(62, 66), (41, 41)]}, {"entry_bar": 1})
+    assert action == "lay_bars_55-59_34-34" and engine.lay_bars.runs_of(action) == [(55, 59), (34, 34)] and engine.lay_bars.runs_of("level_up") is None
+    assert builder.action({"repair": "level_up"}, {}) == "level_up"
+    row = {"bars": [55, 59], "done": True, "why": "laid again", "speed_pct": 0.4, "before": 9, "after": 1, "drift_ms": 31.0}
+    [told] = sheets._laid({"entry_bar": 1, "one_tempo": {"laid_bars": [row]}})
+    assert "nothing else was changed" in told.says
+    assert "the intro plays bars 11 too" in sheets._laid({"entry_bar": 1, "one_tempo": {"laid_bars": [row], "laid_in_intro": [4]}})[0].says
+    assert told.state == sheets.UNSURE and "bars 62 to 66: done at +0.4 % speed, wrong kicks 9 before and 1 after" in told.says and "Shorter runs" in told.says
+    [told] = sheets._laid({"entry_bar": 1, "one_tempo": {"laid_bars": [{**row, "done": False, "why": "its kicks are no better"}]}})
+    assert sheets._laid({"entry_bar": 1, "one_tempo": {"laid_bars": [{**row, "done": False, "before": 0}]}})[0].state == sheets.OK      # nothing was wrong there
+    assert told.state == sheets.UNSURE and "NOT done, its kicks are no better" in told.says and sheets._laid({"entry_bar": 1}) == []
+
+
+def test_named_bars_can_be_tried_without_asking_him(tmp_path, monkeypatch, capsys):
+    from djai.lean.song_check import round as one_round
+    built, song = [], tmp_path / "a.wav"
+    song.write_bytes(b"x")
+
+    class Fake(engine.Builder):
+        def build(self, actions):
+            built.append(actions)
+            return {"entry_bar": 8, "beat_added": "under bars 1-11" if actions else "none"}
+    monkeypatch.setattr(one_round.engine, "Builder", Fake)
+    monkeypatch.setattr(one_round.sheet, "of_build", lambda report, song: _sheet(sheets.Line("the song", "kicks", "ok", "none is missing", "x")))
+    assert one_round.main([str(song), "--stems", str(tmp_path), "--out", str(tmp_path), "--number", "69", "--lay-bars", "62-66, 41"]) == 0
+    said = capsys.readouterr().out
+    assert built == [[], ["lay_bars_62-66_41-41"]] and "after kicks [ok] none is missing" in said
+    assert "chosen otherwise by the second build: made beat: none before, under bars 1-11 after" in said
+
+
+def test_bars_that_changed_outside_the_named_ones_are_told():
+    from types import SimpleNamespace as Deck
+
+    from djai.lean.song_check import round as one_round
+    x = np.random.default_rng(5).normal(0, 0.1, (400, 2))
+    y, z = x.copy(), x.copy()
+    y[100:200] *= 0.5
+    z[100:200] *= 0.5
+    z[300:] *= 0.9
+    lines = [0, 100, 200, 300, 400]
+    a, b, c = (Deck(mix=m, bar_frames=lines, bpm=100.0) for m in (x, y, z))
+    assert one_round.changed(a, b, [(2, 2)]).startswith("0 of 3 bars") and "1 of 3 bars outside the named ones changed: bars 4;" in one_round.changed(a, c, [(2, 2)])
+    louder = one_round.changed(a, Deck(mix=2 * y, bar_frames=lines, bpm=100.0), [(2, 2)])
+    assert louder.startswith("0 of 3 bars") and "+6.0 dB" in louder
+    assert "not the same" in one_round.changed(a, Deck(mix=x, bar_frames=lines[:-1], bpm=100.0), [(2, 2)])
+
+
+# --------------------------------------------------------------------------- the file and the way out are two questions
+SUNG_OVER = sheets.Line("mix points", "mix_out", sheets.FAULT, "a sung sound runs over that line", "x", bars=(33,))
+CLEAN = dict(ready_to_mix=True, approved=True, faults=[], repair="none", repair_why="", why="nothing is wrong with the file")
+CHOSEN = {"state": "chosen", "bar": 33, "voice": "off", "why": "the last line is sung over it"}
+
+
+def test_a_way_out_that_is_sung_over_does_not_stand_against_the_file():
+    sheet = _sheet(*SETTLED, SUNG_OVER)
+    assert dj.against_approval(sheet) == [] and dj.way_out_open(sheet) == ["mix_out: a sung sound runs over that line"]
+    asked = dj.question(sheet, OFFERS)
+    assert "OPEN ABOUT THE WAY OUT" in asked and "nothing on the sheet: it is your judgement" in asked
+    got = dj.checked(_said(**{**CLEAN, "faults": [{"line": "mix_out", "bar": 33, "what": "sung over", "weight": "blocks"}]}, way_out=CHOSEN), sheet, OFFERS)
+    assert got.approved and got.way_out == CHOSEN
+    with pytest.raises(ValueError, match="fault that blocks|not to be approved"):
+        dj.checked(_said(**{**CLEAN, "faults": [{"line": "intro_bass", "bar": None, "what": "thin", "weight": "blocks"}]}, way_out=CHOSEN), _sheet(*SETTLED, LINE, SUNG_OVER), OFFERS)
+
+
+@pytest.mark.parametrize("told", [None, {"state": "maybe", "why": "x"}, {**CHOSEN, "bar": 9}, {**CHOSEN, "bar": 58}, {**CHOSEN, "voice": None}, {"state": "open", "why": ""}])
+def test_a_way_out_without_a_plan_or_a_word_is_sent_back(told):
+    with pytest.raises(ValueError, match="way out|way_out"):
+        dj.checked(_said(way_out=told), _sheet(*SETTLED, LINE), OFFERS)
+
+
+class _Files(Engine):
+    """Builds real files: an order about the way out leaves the bytes, another does not."""
+
+    def __init__(self, folder, changes=False):
+        super().__init__()
+        self.folder, self.changes = folder, changes
+
+    def build(self, actions):
+        path = self.folder / f"{len(actions)}.mp3"
+        path.write_bytes(b"other" if actions and self.changes else b"song")
+        return {"key": tuple(actions), "output": {"path": str(path)}}
+
+
+@pytest.mark.parametrize("changes", [False, True])
+def test_he_approves_the_file_and_orders_the_way_out_in_one_answer(tmp_path, changes):
+    offers = {**OFFERS, "leave_voice_off": "x"}
+    engine_ = _Files(tmp_path, changes)
+    engine_.offers = lambda report, actions: offers
+    done = {"mix_out": sheets.OK}
+    measure = lambda r: _sheet(*SETTLED, dataclasses.replace(SUNG_OVER, state=done["mix_out"] if r["key"] else sheets.FAULT))      # noqa: E731
+    said = _said(**{**CLEAN, "repair": "leave_voice_off", "repair_why": "the voice runs over the line"}, way_out=CHOSEN)
+    record = loop.check_song("69", engine_, lambda s, b, q, check: check(said), measure)
+    assert record["outcome"] == "approved" and record["verdict"]["counts"] and record["file"].endswith("0.mp3" if changes else "1.mp3")
+    assert record["verdict"]["way_out"]["state"] == ("open" if changes else "chosen") and record["verdict"]["way_out"]["bar"] == 33
+
+
+def test_an_open_way_out_is_shown_as_open_and_the_measurements_decide_none():
+    record = loop.check_song("69", Engine(), lambda s, b, q, check: check(_said(**CLEAN)), lambda r: _sheet(*SETTLED, SUNG_OVER))
+    assert record["outcome"] == "approved" and record["verdict"]["way_out"]["state"] == "open"
+    record = loop.check_song("69", Engine(), None, lambda r: _sheet(*SETTLED))
+    assert record["verdict"]["way_out"] == {"state": "open", "bar": None, "voice": None, "why": "the DJ did not decide it"}
 
 
 # --------------------------------------------------------------------------- one command for the whole round
@@ -550,15 +671,19 @@ def test_the_whole_round_is_one_command_and_goes_on_where_it_waited(tmp_path, mo
     class Built(Engine):
         def __init__(self, source, parts, out, **kw):
             super().__init__()
+
+        def close(self):
+            closed.append(1)
+    closed = []
     monkeypatch.setattr(whole.engine, "Builder", Built)
     monkeypatch.setattr(whole.sheet, "of_build", lambda report, **k: _sheet(*SETTLED, *([] if report["key"] else [LINE])))
     call = [str(song), "--stems", str(stems), "--out", str(tmp_path / "out"), "--number", "97", "--by-files"]
     answers = [_said(), _said(ready_to_mix=True, approved=True, faults=[], repair="none", repair_why="")]
     for answer in answers:
-        assert whole.main(call) == 2
+        assert whole.main(call) == 2 and not closed                                  # the kept song waits with him
         [asked] = [p for p in (tmp_path / "out" / "97" / "questions").glob("*.question.txt") if not (p.parent / p.name.replace(".question.txt", ".answer.json")).exists()]
         (asked.parent / asked.name.replace(".question.txt", ".answer.json")).write_text(json.dumps(answer))
-    assert whole.main(call) == 0
+    assert whole.main(call) == 0 and closed
     record = json.loads((tmp_path / "out" / "97" / "97_checked.json").read_text())
     assert record["outcome"] == "approved" and [r["actions"] for r in record["rounds"]] == [[], ["level_up"]] and (tmp_path / "out" / "97" / "sheet-2.txt").is_file()
     said = capsys.readouterr().out
@@ -566,3 +691,20 @@ def test_the_whole_round_is_one_command_and_goes_on_where_it_waited(tmp_path, mo
     monkeypatch.delenv(dj.MODEL, raising=False)
     with pytest.raises(SystemExit):
         whole.main(call[:-1])                                                 # nobody to ask: said at once, before anything is built
+
+
+def test_a_sheet_for_the_intro_alone_tells_a_mix_as_notes(tmp_path):
+    whole, alone = sheets.of_build(_file(tmp_path)), sheets.of_build(_file(tmp_path), intro_only=True)
+    assert [x.name for x in whole.lines] == [x.name for x in alone.lines] and not any(x.state == sheets.NOTE for x in whole.lines)
+    for a, b in zip(whole.lines, alone.lines):
+        assert b.state == (sheets.NOTE if b.heading in ("mix points", "key") else a.state)
+    lines = [sheets.Line("words and sections", n, sheets.UNSURE, "", "") for n in ("verse_1", "chorus_2", "lyrics")] + [sheets.Line("mix points", "mix_out", sheets.FAULT, "", "")]
+    assert [x.state for x in sheets._for_intro(lines)] == [sheets.UNSURE, sheets.NOTE, sheets.NOTE, sheets.NOTE]
+    assert "NOT FOR A MIX" in dj.brief(True) and "NOT FOR A MIX" not in dj.brief() and "for a mix only]" in sheets.as_text(alone)
+
+
+def test_a_file_whose_beat_1_is_open_is_held():
+    said = {**CLEAN, "approved": False}
+    held = loop.check_song("07", Engine(), lambda s, b, q, check: check(_said(**said, repair_why="nothing to order")), lambda r: _sheet(FINE))
+    assert held["outcome"] == loop.HELD and held["verdict"]["decision"] == loop.HELD and not held["verdict"]["counts"] and any("beat 1" in x for x in held["open"])
+    assert loop.check_song("07", Engine(), lambda s, b, q, check: check(_said(**said, repair_why="nothing to order")), lambda r: _sheet(*SETTLED))["outcome"] == loop.READY

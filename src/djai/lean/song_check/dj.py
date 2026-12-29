@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 
-from .. import knowledge, written
+from .. import knowledge, lay_bars, new_phase, song_repair, written
 from ..structure import dj_doors
 from . import sheet as sheets
 
@@ -51,19 +51,32 @@ a working DJ plays records without a proof for every bar. A fault blocks when a 
 other's place, a 1 in the wrong place, a cut word, a hole. A line that is only [not measured] or [unsure] blocks when other lines point the same way, not by itself: \
 say what it leaves open, put it under "needs", and let the song pass when all that was measured speaks for it.
 - When you pass a song with something left open, name it in "why", so that the mix can take a change there that does not lean on it.
+- Two things are asked of you, and they are not one. The FILE is the intro and the whole song: the owner gets it as it is. The WAY OUT is your plan for a later mix, where the next \
+song takes over; it changes nothing in the file. Lines under "mix points" are about the way out alone: they never stand against "approved", and a doubt about the way out is said under \
+"way_out", not as a fault that blocks. Choose the bar and whether the voice is on or off there, or leave it open and say what you lack.
 - There are two words. "ready_to_mix" means usable: the mix may play it. "approved" means perfect, without a single mistake, as far as it was measured: the file goes to \
 the owner as finished. Approve only what is usable, has no [fault] line, a settled beat 1 and a settled entry; the question lists what stands against it. A song may be usable \
 and not approved: then order the repair that brings it nearer, if there is one."""
+INTRO_ONLY = """THIS TIME THE FILE IS NOT FOR A MIX. The owner asked for the same track with an intro in front, nothing else. Where the rules above speak of mixing, read: a DJ outside this house \
+gets the file and plays it. Judge the tempo and its tag, every bar, beat 1, the drift, the 8 bars, the entry (verse 1 not skipped, no word cut, no voice left in the intro), beats laid over the song's own \
+drums, the low end, clicks, level and peak, and whether the song otherwise sounds as in the original. Lines marked [for a mix only] are told for later: they are no fault and no reason to hold the file or to \
+build it again. "way_out" is {"state": "open", ...} with "not asked" as its why."""
 FORM = """Answer with one JSON object and nothing else:
 {{"heard": false,                      # always false: you read, you did not hear
  "ready_to_mix": true or false,         # usable
  "approved": true or false,             # without a single measured mistake
  "why": "one or two plain sentences",
  "faults": [{{"line": "name of the line on the sheet", "bar": 9, "what": "plain words", "weight": "{weights}"}}],   # bar null when it is not one bar; [] if none
- "repair": "one name from the list, or none",
+ "way_out": {{"state": "chosen" or "open", "bar": 57, "voice": "on" or "off", "why": "plain words"}},   # the bar of this file the next song takes over at; bar and voice null while it is open
+ "repair": "one name from the list, or none",       # with "approved": true only an order about the way out: it leaves the file as it is
+ "bars": [[first, last]],               # with lay_bars: the runs of bars of this file, both included, most needed first; with new_phase: [[bar, bar]], the bar it begins at; else []
+ "sixteenths": null,                    # with count_shift: how many sixteenths later the count begins, minus is earlier, from -{most} to {most}; else null
  "repair_why": "what it should mend, or why none can",
  "needs": [{{"kind": "one of: {needs}", "what": "what you lack, in plain words, without any title or word of the song", "blocks": true or false}}]}}
 "blocks" in needs: without it you cannot judge or repair this song. [] if you lack nothing."""
+
+
+WAY_OUT = "mix points"                 # the heading of the sheet's lines about a later mix
 
 
 @dataclass(frozen=True)
@@ -75,12 +88,15 @@ class Answer:
     repair: str | None
     repair_why: str
     needs: tuple[dict, ...]
+    bars: tuple[tuple[int, int], ...] = ()
+    sixteenths: int | None = None
+    way_out: dict | None = None             # {"state", "bar", "voice", "why"}
 
 
 @cache
-def brief() -> str:
+def brief(intro_only: bool = False) -> str:
     entries = [e for e in knowledge.pool() if STAGES & set(e.stages)]
-    return "\n\n".join((RULES, knowledge.mentality(), "WHAT THE PROFESSION AND YOUR EMPLOYER KNOW, on intros, analysis and finishing\n\n"
+    return "\n\n".join((RULES, *([INTRO_ONLY] if intro_only else []), knowledge.mentality(), "WHAT THE PROFESSION AND YOUR EMPLOYER KNOW, on intros, analysis and finishing\n\n"
                         + knowledge.review_brief(entries)))
 
 
@@ -94,12 +110,44 @@ def beat_one_open(sheet: sheets.Sheet) -> list[str]:
     return found
 
 
+def of_the_file(sheet: sheets.Sheet) -> list[sheets.Line]:
+    """The lines about what the owner gets. Where a later mix may leave the song changes nothing in it."""
+    return [x for x in sheet.lines if x.heading != WAY_OUT]
+
+
+def way_out_open(sheet: sheets.Sheet) -> list[str]:
+    """What the sheet leaves open about the way out."""
+    return [f"{x.name}: {x.says}" for x in sheet.lines if x.heading == WAY_OUT and x.state not in (sheets.OK, sheets.NOTE)]
+
+
+def _way_out(told, sheet: sheets.Sheet) -> dict:
+    if not isinstance(told, dict) or told.get("state") not in ("chosen", "open"):
+        raise ValueError('"way_out" has a state: chosen or open')
+    why = _text(told.get("why"), "why the way out is so")
+    if told["state"] == "open":
+        return {"state": "open", "bar": None, "voice": None, "why": why}
+    bar = told.get("bar")
+    if type(bar) is not int or not sheets.INTRO_BARS + 1 < bar <= sheet.bars + 1:
+        raise ValueError(f"the way out is a bar from {sheets.INTRO_BARS + 2} to {sheet.bars + 1}, where the next song takes over")
+    if told.get("voice") not in ("on", "off"):
+        raise ValueError('the voice at the way out is "on" or "off"')
+    return {"state": "chosen", "bar": bar, "voice": told["voice"], "why": why}
+
+
+def untimed(sheet: sheets.Sheet) -> bool:
+    """Neither drums nor notes could say that the song keeps its place: then few faults prove nothing."""
+    by = {x.name: x.state for x in sheet.lines}
+    return by.get("song_drift") == sheets.MISSING and by.get("notes_timing", sheets.MISSING) == sheets.MISSING
+
+
 def against_approval(sheet: sheets.Sheet) -> list[str]:
     """What the sheet itself puts in the way of "approved", whatever he thinks of it: a failed check, a beat 1 or an entry that is not settled."""
     by = {x.name: x for x in sheet.lines}
-    found = [f"{x.name} is a fault" for x in sheet.lines if x.state == sheets.FAULT] + beat_one_open(sheet)
+    found = [f"{x.name} is a fault" for x in of_the_file(sheet) if x.state == sheets.FAULT] + beat_one_open(sheet)
     if not any(n in by and by[n].state == sheets.OK for n in ("switch_timing", "grid_switch")):
         found.append("the timing of the entry was not read (switch_timing, grid_switch)")
+    if untimed(sheet):
+        found.append("nothing could time the song itself (song_drift, notes_timing): that it has few faults proves nothing")
     return found
 
 
@@ -109,16 +157,31 @@ def question(sheet: sheets.Sheet, offers: dict[str, str], before: list[str] = ()
                                                                                   or "- nothing more: no repair is left")]
     stands = against_approval(sheet)
     parts.append("AGAINST \"APPROVED\"\n" + ("\n".join(f"- {x}" for x in stands) or "- nothing on the sheet: it is your judgement"))
+    left = way_out_open(sheet)
+    parts.append("OPEN ABOUT THE WAY OUT (does not stand against the file)\n" + ("\n".join(f"- {x}" for x in left) or "- nothing on the sheet"))
     if before:
         parts.append("WHAT WAS DONE BEFORE\n" + "\n".join(f"- {b}" for b in before))
     parts.append("KINDS OF NEEDS\n" + "\n".join(f"- {k}: {v}" for k, v in NEEDS.items()))
-    return "\n\n".join((*parts, FORM.format(weights=" | ".join(WEIGHTS), needs=", ".join(NEEDS))))
+    return "\n\n".join((*parts, FORM.format(most=song_repair.MOST_SHIFT, weights=" | ".join(WEIGHTS), needs=", ".join(NEEDS))))
 
 
 def _text(value, what: str, least: int = 1) -> str:
     if not isinstance(value, str) or len(value.strip()) < least:
         raise ValueError(f"{what} is missing")
     return value.strip()[:1200]
+
+
+def _bars(told, sheet: sheets.Sheet, order: str) -> tuple[tuple[int, int], ...]:
+    first = sheets.INTRO_BARS + 1
+    runs = told if isinstance(told, list) else []
+    if not 1 <= len(runs) <= lay_bars.MOST_RUNS or any(not isinstance(r, list) or len(r) != 2 or any(type(b) is not int for b in r) or not first <= r[0] <= r[1] <= sheet.bars for r in runs):
+        raise ValueError(f'"bars" names 1 to {lay_bars.MOST_RUNS} runs as [first, last], from bar {first} (the intro is made anew by other repairs) to {sheet.bars}')
+    if order == new_phase.ORDER and (len(runs) != 1 or runs[0][0] != runs[0][1]):
+        raise ValueError('with new_phase "bars" names one bar, as [[bar, bar]]: where the new phase begins')
+    ordered = sorted(runs)
+    if any(a[1] >= b[0] for a, b in zip(ordered, ordered[1:])):
+        raise ValueError("the runs of bars overlap")
+    return tuple((r[0], r[1]) for r in runs)
 
 
 def checked(answer: dict, sheet: sheets.Sheet, offers) -> Answer:
@@ -141,17 +204,22 @@ def checked(answer: dict, sheet: sheets.Sheet, offers) -> Answer:
     repair = answer.get("repair")
     if repair not in (*offers, "none"):
         raise ValueError(f"repair is one of: {', '.join((*offers, 'none'))}")
+    bars = _bars(answer.get("bars"), sheet, repair) if repair in (lay_bars.ORDER, new_phase.ORDER) else ()
+    sixteenths = answer.get("sixteenths") if repair == song_repair.SHIFT else None
+    if repair == song_repair.SHIFT and (type(sixteenths) is not int or not 1 <= abs(sixteenths) <= song_repair.MOST_SHIFT):
+        raise ValueError(f'with count_shift "sixteenths" is a whole number from -{song_repair.MOST_SHIFT} to {song_repair.MOST_SHIFT}, not 0')
     ready, approved = answer["ready_to_mix"], answer.get("approved")
     if not isinstance(approved, bool):
         raise ValueError('"approved" is true or false')
-    if ready and any(f["weight"] == "blocks" for f in faults):
+    plan = {x.name for x in sheet.lines if x.heading == WAY_OUT}
+    if ready and any(f["weight"] == "blocks" and f["line"] not in plan for f in faults):
         raise ValueError("a song that is ready has no fault that blocks")
-    if approved and (not ready or repair != "none"):
-        raise ValueError("an approved song is ready and needs no repair")
+    if approved and (not ready or repair != "none" and repair not in song_repair.LEAVE):
+        raise ValueError("an approved song is ready and needs no repair but one of the way out")
     if approved and (stands := against_approval(sheet)):
         raise ValueError("not to be approved: " + "; ".join(stands))
     return Answer(ready, approved, _text(answer.get("why"), "why"), tuple(faults), None if repair == "none" else repair,
-                  _text(answer.get("repair_why"), "repair_why") if repair != "none" or not approved else "", tuple(needs))
+                  _text(answer.get("repair_why"), "repair_why") if repair != "none" or not approved else "", tuple(needs), bars, sixteenths, _way_out(answer.get("way_out"), sheet))
 
 
 # --------------------------------------------------------------------------- the ways to him

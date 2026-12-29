@@ -161,6 +161,7 @@ def test_a_song_is_remade_a_bounded_number_of_times(monkeypatch):
 
     bad = [{"bar": 1, "state": "off", "off_ms": 50.0}]
     monkeypatch.setattr(bar_mend, "remake", remake)
+    monkeypatch.setattr(bar_mend.two_tempo, "heard", lambda *a: None)
     monkeypatch.setattr(bar_mend, "MAX_BUILDS", 2)
     monkeypatch.setattr(bar_mend, "checked", lambda song, track=None: bad)
     monkeypatch.setattr(bar_mend, "nudge", lambda *a: None)
@@ -171,7 +172,72 @@ def test_a_song_is_remade_a_bounded_number_of_times(monkeypatch):
     monkeypatch.setattr(bar_mend, "_drift", lambda song: 0.0)
     monkeypatch.setattr(bar_mend.quantise, "read", lambda *a: SimpleNamespace(p95_ms=0.0, missed_bars=()))
     monkeypatch.setattr(bar_mend.pulse, "score_at", lambda *a: 2.0)
+    monkeypatch.setattr(bar_mend.half_beat, "read", lambda *a: SimpleNamespace(verdict="on", leans={}))
     monkeypatch.setattr(bar_mend.beat_one, "read", lambda *a: SimpleNamespace(shift=0, margin=0.3, known=True,
                                                                               first_choices={}))
+    monkeypatch.setattr(bar_mend, "damage", lambda *a: (0, 0))
     song = bar_mend.remake_mended(None, {"drums": None}, [], [], 100)
     assert len(made) == 2 and song.report["builds"] == {"made": 2, "bound_hit": True}
+    monkeypatch.setattr(bar_mend.half_beat, "read", lambda *a: SimpleNamespace(verdict="off", leans={}))
+    monkeypatch.setattr(bar_mend, "summary", lambda v, n: {"off": [], "disputed": [], "not_judged": [], "verdict": "not proven"})
+    failed = bar_mend.remake_mended(None, {"drums": None}, [], [], 100).report
+    assert failed["bar_check"]["verdict"] == "off" and "the followed map sits between the beats, half a beat off" in failed["reasons"]
+
+
+def test_a_drift_of_the_patterns_is_read_over_stretches_of_bars():
+    bars = [{"lags_ms": {"high": -10.0 if i < 32 else 8.0, "notes": 1.0, "tracker": 90.0}} for i in range(64)]
+    assert bar_check.pattern_drift(bars) == 18.0
+    assert bar_check.pattern_drift([{"lags_ms": {"high": 0.0}}] * 8) is None
+    one = [{"lags_ms": {"high": 0.0} if i % 16 else {}} for i in range(64)]
+    one[3] = {"lags_ms": {"high": 300.0}}                                # one odd bar is not a drift
+    assert bar_check.pattern_drift(one) == 0.0
+
+
+def test_drum_strokes_beside_a_beat_that_is_on_the_grid_are_said_in_words(monkeypatch):
+    from types import SimpleNamespace
+    said = "the drums are off the grid in bars 1-16 (worst 19.8 ms)"
+    for worst, words in ((0.0, "in bars 1-16 the drum strokes lie 19.8 ms beside the bass; the beat with bass is within 0 ms, "
+                               "and the grid follows it"), (22.0, said)):
+        monkeypatch.setattr(bar_mend, "measure_grid", lambda *a, worst=worst: {"measured": 1, "lost": 0, "worst_ms": worst})
+        song = SimpleNamespace(report={"reasons": [said]}, stems={"beat_bass": None}, rate=1, bpm=92.0, beat0=0, bars=16)
+        bar_mend.say_where_drums_lie(song)
+        assert song.report["reasons"] == [words]
+
+
+def test_the_last_ring_of_a_song_is_its_ending_not_a_bar():
+    rate, bar_s = 1000, 2.0
+    x = np.zeros(10 * rate, np.float32)
+    x[: 8 * rate] = np.sin(np.arange(8 * rate) * 0.3)
+    x[8 * rate :] = 0.001 * np.sin(np.arange(2 * rate) * 0.3)                        # -60 dB: a ring
+    assert bar_check.ending({"drums": x}, rate, 0.0, bar_s, 5) == [4]
+    x[8 * rate :] *= 100                                                              # -20 dB: played
+    assert bar_check.ending({"drums": x}, rate, 0.0, bar_s, 5) == []
+    assert bar_check.ending({"drums": np.zeros(10 * rate)}, rate, 0.0, bar_s, 5) == []
+
+
+def test_a_song_half_way_between_two_whole_tempos_is_built_at_both(monkeypatch):
+    from types import SimpleNamespace
+    asked = []
+
+    def remake(*args, **kwargs):
+        asked.append(kwargs.get("bpm"))
+        return SimpleNamespace(bpm=kwargs.get("bpm") or 104.0, rate=100, beat0=0, bars=1, stems={"drums": np.zeros((100, 2))},
+                               report={"source_s": [0.0, 0.5], "reasons": [], "confidence": "high", "native_bpm": 104.5})
+
+    monkeypatch.setattr(bar_mend, "remake", remake)
+    monkeypatch.setattr(bar_mend, "lined", lambda *a: (np.zeros(2), np.zeros(1)))
+    monkeypatch.setattr(bar_mend, "checked", lambda song, track=None: [])
+    monkeypatch.setattr(bar_mend, "summary", lambda v, n: {"off": [], "disputed": [], "not_judged": [], "verdict": "ok"})
+    monkeypatch.setattr(bar_mend, "steadied", lambda *a: (np.zeros(2), np.zeros(1),
+                        {"used": True, "steady": True, "score": 2.0, "bpm": 104.5, "tracked_bpm": 104.5}))
+    monkeypatch.setattr(bar_mend.two_tempo, "heard", lambda *a: None)
+    monkeypatch.setattr(bar_mend, "_drift", lambda song: 0.0)
+    monkeypatch.setattr(bar_mend, "damage", lambda song, mix, drums: (0, 0 if song.bpm == 105.0 else 3))   # the other is cleaner
+    monkeypatch.setattr(bar_mend, "eased_start", lambda *a: None)
+    monkeypatch.setattr(bar_mend.quantise, "read", lambda *a: SimpleNamespace(p95_ms=0.0, missed_bars=()))
+    monkeypatch.setattr(bar_mend.pulse, "score_at", lambda *a: 2.0)
+    monkeypatch.setattr(bar_mend.pulse, "same_tempo", lambda *a: True)
+    monkeypatch.setattr(bar_mend.half_beat, "read", lambda *a: SimpleNamespace(verdict="on", leans={}))
+    monkeypatch.setattr(bar_mend.beat_one, "read", lambda *a: SimpleNamespace(shift=0, margin=0.3, known=True, first_choices={}))
+    song = bar_mend.remake_mended(None, {"drums": None}, [], [], 100)
+    assert asked == [None, 105.0] and song.bpm == 105.0 and song.report["pulse"]["map"] == "line_other"

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
 
@@ -44,22 +46,20 @@ def test_a_tracker_that_agrees_is_left_alone():
     assert not told["used"] and np.array_equal(beats, at)
 
 
-@pytest.mark.parametrize("line, followed, wins", [
-    ((0, 1, 8.0), (0, 2, 32.0), True),        # far steadier on a plain grid, one bar more unconfirmed
-    ((0, 1, 8.0), (0, 0, 32.0), True),
-    ((2, 0, 6.0), (0, 0, 30.0), True),        # a bar or two off, mended afterwards or named
-    ((9, 0, 6.0), (0, 0, 30.0), False),       # the line has lost the place
-    ((0, 0, 30.0), (0, 0, 6.0), False),
-    ((0, 3, 9.0), (0, 1, 8.0), False),        # alike in drift: the readings decide
-])
-def test_on_a_steady_song_the_smaller_drift_decides_first(monkeypatch, line, followed, wins):
-    class Built:
-        def __init__(self, off, unsure, drift):
-            self.drift = drift
-            self.report = {"max_speed_change_pct": 1.0, "bar_check": {"off": [0] * off, "disputed": [0] * unsure, "not_judged": []}}
+@pytest.mark.parametrize("maps, wins", [
+    ({"followed": (0, 0, 0.3), "smooth": (25, 0, 0.8), "line": (0, 0, 0.9)}, "line"),     # several clean: the line first
+    ({"followed": (0, 0, 0.3), "line": (0, 2, 0.0), "smooth": (34, 0, 0.8)}, "followed"),  # clean beats any breach
+    ({"quantised": (0, 38, 2.8), "smooth": (1, 0, 0.3)}, "smooth"),                        # all break: the least
+    ({"quantised": (0, 1, 2.8), "smooth": (9, 0, 0.3)}, "quantised"),
+    ({"line": (9, 0, 0.5), "followed": (0, 0, 30.0)}, "line")])                            # past the speed limit
+def test_a_map_that_breaks_nothing_beats_one_that_does_and_the_order_settles_the_rest(maps, wins):
+    def built(off, doubled, speed):
+        return SimpleNamespace(report={"bar_check": {"off": [0] * off}, "max_speed_change_pct": speed,
+                                       "hit_damage": {"missing": 0, "weaker": 0, "doubled": doubled},
+                                       "drift_over": {"song_drift": 0, "grid_drift": 0}})
 
-    monkeypatch.setattr(bar_mend, "_drift", lambda built: built.drift)
-    assert bar_mend._plainer(Built(*line), Built(*followed)) is wins
+    found = {name: built(*figures) for name, figures in maps.items()}
+    assert bar_mend._fewest(found, lambda song: bar_mend.damage(song, None, None)) == wins
 
 
 def test_a_bar_that_runs_far_beside_the_usual_beat_is_named():
@@ -81,3 +81,13 @@ def test_a_grid_starts_its_bars_on_the_beat_the_tracker_calls_one():
     assert pulse.named_one(beats, beats[2::4][:3]) is None             # too few to say
     assert pulse.named_one(beats, beats[2::4] + 0.25) is None          # half a beat off every grid beat
     assert pulse.named_one(beats, None) is None
+
+
+def test_the_bar_where_a_song_leaves_its_tempo_is_named():
+    steady = np.arange(0, 400) * 0.5
+    faster = np.concatenate([steady[:257], steady[256] + 0.43 * np.arange(1, 144)])      # from bar 65 on, 16 % faster
+    assert bar_mend.tempo_leaves(faster) == 65
+    assert bar_mend.tempo_leaves(steady) is None
+    one_odd_bar = steady.copy()
+    one_odd_bar[200:] += 0.3
+    assert bar_mend.tempo_leaves(one_odd_bar) is None

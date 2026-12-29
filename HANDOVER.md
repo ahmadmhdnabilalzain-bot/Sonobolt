@@ -1,6 +1,6 @@
 # Sonobolt (code name DJAI): handover
 
-> **Latest: read [`docs/handover/2026-12-28.md`](docs/handover/2026-12-28.md) first, then [`docs/handover/2026-12-27.md`](docs/handover/2026-12-27.md), [`docs/handover/2026-12-22.md`](docs/handover/2026-12-22.md)**, **then the conversation in [`docs/handover/CHAT-20261221.md`](docs/handover/CHAT-20261221.md)**. Sections 3 to 6 and 9 below date from November; where they differ, the new file is right. Older: `docs/handover/2026-12-04-intros.md`, `2026-11-16.md`, `2026-11-10-evening.md`.
+> **Latest: read [`docs/handover/2026-12-29.md`](docs/handover/2026-12-29.md) first: the owner moved to another account that day, and it holds the state, every song and the next commands. Then [`docs/handover/2026-12-28.md`](docs/handover/2026-12-28.md), [`docs/handover/2026-12-27.md`](docs/handover/2026-12-27.md), [`docs/handover/2026-12-22.md`](docs/handover/2026-12-22.md)**, **then the conversation in [`docs/handover/CHAT-20261221.md`](docs/handover/CHAT-20261221.md)**. Sections 3 to 6 and 9 below date from November; where they differ, the new file is right. Older: `docs/handover/2026-12-04-intros.md`, `2026-11-16.md`, `2026-11-10-evening.md`.
 
 
 Written 5 November 2026. This file is the entry point and the source of truth for where the work stands (DJAI-187). It replaces `CLAUDE_HANDOVER_20261016.md` and `CLAUDE_HANDOVER_20261104.md`, now in `docs/archive/`. A cloud session, a local session or a new developer should be able to carry on from here. Facts below were checked against `main` and GitHub on 5 November; anything not checked says so.
@@ -166,6 +166,13 @@ Full detail, sizes and commands: `docs/SETUP.md`, sections 5 to 7. Draft release
 - Nothing is backed up on the server side, because there is no server.
 
 ## Latest results
+
+**29 Dec 2026, 07:10 UTC.** Song numbers here are store numbers. The owner's order now: LIWA 1 intros only (DJAI-669, 672); no mix, key, lyric or chorus line holds an intro back (`--intro-only`).
+- **Listening accepted by the owner (VirtualDJ, 29 Dec):** 123 (sha256 867a439f..) and 69 (3f30cf75..), DJAI-673, 675. Both must come out byte for byte the same after every change; both do on this code.
+- **Also approved by the DJ with 0 faults, not yet heard by the owner:** 97, 111.
+- **Implemented:** the song check compares by likeness, so false faults of about 20 ms are gone; the build moves a count that bass and chords place elsewhere; borrowed drums keep out of the song's own; one command for the final run (`tools/ops/final_run.py`, docs/SONG-CHECK.md); 34 corrected knowledge notes.
+- **Measured so far on the 56 songs never built before:** more than half checked, most with one or two faults. Causes: the grid slides (most often), our beat over the song's own drums, beat 1 on another beat, intro too loud or too quiet, loud hits flattened by the limiter, leftover voice. Repairs are general rules on their own branches, not in this change.
+- **Next:** those repairs proven and joined, all 99 built again from zero with nobody stepping in, the DJ checks each, one zip (DJAI-662).
 
 **28 Dec 2026, 22:25 UTC.** Song numbers here are store numbers.
 - **Implemented:** the DJ checks each finished song himself in rounds (`python -m djai.lean.song_check.round`, DJAI-660): sheet, his orders, rebuild, sheet, at most three questions. Intro checks that find the intro's chords in the finished file; the way out moves off a sung sound; the zip builder `intros pack` (DJAI-662).

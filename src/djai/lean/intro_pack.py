@@ -1,13 +1,14 @@
 """The owner's zip: the finished intros the DJ approved, and only those.
 
-    python -m djai.lean.cli intros pack BUILDS --approvals DIR --names LIST --out FILE.zip [--originals DIR] [--need 99]
+    python -m djai.lean.cli intros pack BUILDS --approvals DIR --names LIST --out FILE.zip [--originals DIR] [--need 99] [--same 130=110]
 
 BUILDS: the build folders (every ``*_qa.json`` or ``NN-qa.json`` in them, with its MP3 beside it). DIR: the DJ's records,
 JSON files (``song_check``'s ``NN_checked.json``) whose ``verdict`` holds ``decision``, ``counts``, ``mp3_sha256`` and
 ``beat_one``: a song goes in only when a record says "approved", counted, for exactly the bytes of its MP3, and none says
-otherwise about them. The records hold titles: they are read, never packed. LIST: the originals' names, as
+otherwise about them. A record of a file the owner approved by ear says ``by`` "owner". The records hold titles: they are read, never packed. LIST: the originals' names, as
 ``intro-inputs.json`` (``files``: ``order``, ``filename``, ``sha256``) or one name a line. Two names of one file (the same
-``sha256``) both go in, under each name. ORIGINALS: the original files, to compare title and artist with; without it the
+``sha256``) both go in, under each name; so do two the list holds as different files of one recording, when ``--same`` names
+them: song 130 then takes the finished file of 110. ORIGINALS: the original files, to compare title and artist with; without it the
 tags the build copied from them (in its report) are compared.
 
 Every file is checked again before it goes in: it decodes to the end, beat 1 is at its start (``file_check``; where that
@@ -35,7 +36,7 @@ from pathlib import Path, PurePosixPath
 
 from .filehash import sha256_file
 
-APPROVED, SETTLED = "approved", "settled"
+APPROVED, SETTLED, OWNER = "approved", "settled", "owner"          # what the owner approved by ear starts where he heard it start
 OTHERS = ("usable", "open points", "own opening", "no usable sound", "rejected", "undecided")     # said of a file, not "yes"
 
 
@@ -105,7 +106,7 @@ def read_records(root: Path) -> dict[str, list[tuple[str, bool, bool]]]:
             said = json.loads(path.read_text(encoding="utf-8"))["verdict"]
             if said["mp3_sha256"]:
                 out.setdefault(str(said["mp3_sha256"]).lower(), []).append(
-                    (str(said["decision"]), said.get("counts") is True, said.get("beat_one") == SETTLED))
+                    (str(said["decision"]), said.get("counts") is True, said.get("beat_one") == SETTLED or said.get("by") == OWNER))
         except (OSError, ValueError, KeyError, TypeError):
             continue
     return out
@@ -178,8 +179,11 @@ def check_file(build: Build, original: dict | None, settled: bool = False) -> st
 
 # ------------------------------------------------------------------ choosing and packing
 def choose(entries: list[Entry], builds: list[Build], records: dict, check: Callable[[Entry, Build, bool], str | None],
-           digest: Callable[[Path], str] = sha256_file) -> tuple[list[tuple[Entry, Build]], list[tuple[int, str]], list[int]]:
-    """``(what goes in, held back with why, missing)``. Pure but for ``check`` and ``digest``."""
+           digest: Callable[[Path], str] = sha256_file, same: dict[int, int] | None = None) -> tuple[list[tuple[Entry, Build]], list[tuple[int, str]], list[int]]:
+    """``(what goes in, held back with why, missing)``. Pure but for ``check`` and ``digest``. ``same``: a number -> the number whose finished file is also its own."""
+    names = {e.number: e.name for e in entries}
+    if unknown := sorted({n for pair in (same or {}).items() for n in pair} - names.keys()):
+        raise ValueError(f"not in the list: {unknown}")
     by_name: dict[str, list[Build]] = {}
     for b in builds:
         by_name.setdefault(_same(PurePosixPath(b.report["song"]).name), []).append(b)
@@ -190,7 +194,7 @@ def choose(entries: list[Entry], builds: list[Build], records: dict, check: Call
     taken: set[str] = set()
     packed, held, missing = [], [], []
     for e in entries:
-        candidates = by_name.get(_same(e.name)) or by_source.get(e.source or "", [])
+        candidates = by_name.get(_same(e.name)) or by_source.get(e.source or "", []) or by_name.get(_same(names.get((same or {}).get(e.number), "")), [])
         if not candidates:
             missing.append(e.number)
             continue
@@ -229,7 +233,8 @@ def _write_zip(out: Path, packed: list[tuple[Entry, Build]]) -> None:
         Path(part).unlink(missing_ok=True)
 
 
-def pack(builds: Path, approvals: Path, names: Path, out: Path, originals: Path | None = None, need: int = 0) -> Result:
+def pack(builds: Path, approvals: Path, names: Path, out: Path, originals: Path | None = None, need: int = 0,
+         same: dict[int, int] | None = None) -> Result:
     """With fewer than ``need`` songs no zip is written (and an older ``out`` is left as it was)."""
     from .groove_export import read_tags
 
@@ -247,7 +252,7 @@ def pack(builds: Path, approvals: Path, names: Path, out: Path, originals: Path 
         except Exception as exc:  # noqa: BLE001 -- the type only: a message may hold a name
             return f"the check failed ({type(exc).__name__})"
 
-    packed, held, missing = choose(entries, read_builds(builds), read_records(approvals), check)
+    packed, held, missing = choose(entries, read_builds(builds), read_records(approvals), check, same=same)
     written = bool(packed) and len(packed) >= need
     if written:
         _write_zip(out, packed)
@@ -276,12 +281,17 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--originals", type=Path)
     ap.add_argument("--need", type=int, default=0)
+    ap.add_argument("--same", action="append", default=[], metavar="NUMBER=OTHER", help="NUMBER is the same recording as OTHER: it gets OTHER's finished file, under its own name")
     a = ap.parse_args(argv)
+    try:
+        same = {int(x): int(y) for x, _, y in (pair.partition("=") for pair in a.same)}
+    except ValueError:
+        ap.error("--same is NUMBER=OTHER")
     for what, path in (("builds", a.builds), ("approvals", a.approvals), ("originals", a.originals)):
         if path is not None and not path.is_dir():
             ap.error(f"{what} is not a folder")
     try:
-        result = pack(a.builds, a.approvals, a.names, a.out, a.originals, a.need)
+        result = pack(a.builds, a.approvals, a.names, a.out, a.originals, a.need, same)
     except (OSError, ValueError, KeyError, TypeError) as exc:       # the type only: a message may hold a name
         ap.error(f"the list could not be read or the zip not written ({type(exc).__name__})")
     print(report(result, a.need))

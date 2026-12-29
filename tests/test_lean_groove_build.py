@@ -50,7 +50,7 @@ class Stubs:
         self.beats = beats
         return Song(mix, stems, BPM, 0, 4, rate, self.confidence)
 
-    def remake_mended(self, mix, stems, beats, downbeats, rate, *, track=None):
+    def remake_mended(self, mix, stems, beats, downbeats, rate, *, extra=None, track=None):
         self.mended += 1          # as the real one: it remakes with ``one_tempo.remake``
         return sys.modules["djai.lean.one_tempo"].remake(mix, stems, beats, downbeats, rate)
 
@@ -218,6 +218,7 @@ def _run(song, tmp_path, **kw):
     path, stems = song
     kw.setdefault("owner_heard", True)          # synthetic audio and a fake ear; closed is in test_lean_owner_gate
     kw.setdefault("hear_rebuilds", True)
+    kw.setdefault("four_parts", True)           # these folders hold the four parts only
     return groove_build.build_song(
         path,
         stems,
@@ -1103,7 +1104,8 @@ def test_the_report_does_not_say_heard_for_what_only_code_measured():
 
 def test_a_build_can_leave_a_deck_for_the_mixer(stubs, song, tmp_path):
     """The deck holds the delivered version; a file the mixer cannot take is still delivered, and the report says why."""
-    rep = groove_build.build_song(*song, tmp_path / "out", beats=(np.arange(16) * 0.5, np.arange(4) * 2.0), n_bars=8, deck=True)
+    rep = groove_build.build_song(*song, tmp_path / "out", beats=(np.arange(16) * 0.5, np.arange(4) * 2.0), n_bars=8, deck=True,
+                                  four_parts=True)
     deck = groove_deck.load(rep["deck"])
     assert deck.name == song[0].stem and deck.bar_frames[8] == round(8 * 4 * 60 / BPM * RATE)
     assert deck.info["exit"]["policy"].startswith("no chorus found")
@@ -1117,3 +1119,33 @@ def test_a_new_build_is_checked_bar_by_bar_unless_switched_off(stubs, song, tmp_
     assert stubs.mended == 1
     _run(song, tmp_path, mend=False)
     assert stubs.mended == 1 and stubs.beats is not None
+
+
+def test_a_repair_starts_from_the_samples_of_the_build_before(stubs, song, tmp_path):
+    """On two real songs a second remake gave other bars; so the song at its tempo is made once and read again (DJAI-660)."""
+    from djai.lean import remade
+    kept = tmp_path / "remade"
+    first = _run(song, tmp_path, remade=kept)
+    assert stubs.mended == 1 and (kept / remade.NOTE).is_file()
+    mix = remade.load(kept).mix
+    again = _run(song, tmp_path, remade=kept, replay={"beats": [[0.0], [0.0]], "actions": [], "history": []})
+    assert stubs.mended == 1 and np.array_equal(remade.load(kept).mix, mix) and again["one_tempo"]["confidence"] == first["one_tempo"]["confidence"]
+    assert not any("again for this repair" in w for w in again["warnings"])
+    remade.drop(kept)
+    lost = _run(song, tmp_path, remade=kept, replay={"beats": [[0.0], [0.0]], "actions": [], "history": []})
+    assert stubs.mended == 2 and any("again for this repair" in w for w in lost["warnings"])
+    (kept / remade.NOTE).unlink()                                          # broken off while it was written
+    assert remade.load(kept) is None
+
+
+def test_one_round_asks_the_section_map_once(stubs, song, tmp_path):
+    for _ in range(2):
+        rep = _run(song, tmp_path, remade=tmp_path / "remade", sections=True)
+    assert len(stubs.mapped) == 1 and not any("no section map" in w for w in rep["warnings"])
+
+
+def test_a_build_leaves_the_beats_of_its_file_for_a_player(stubs, song, tmp_path):
+    rep = _run(song, tmp_path)
+    data = json.loads((tmp_path / "out" / "09 - tune_beats.json").read_text(encoding="utf-8"))
+    assert data["anchors"] == rep["tempo_grid"]["anchors"] == [{"bar": 1, "at_s": round(rep["beat1_s"], 6), "bpm": rep["bpm"]}]
+    assert data["file"] == rep["output"]["name"]

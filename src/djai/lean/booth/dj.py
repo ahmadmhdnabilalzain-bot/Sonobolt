@@ -26,9 +26,9 @@ import tempfile
 from collections.abc import Callable
 from pathlib import Path
 
-from .. import knowledge, scratch
+from .. import knowledge
 from .marks import grid_marks
-from . import heard, library, mode, preflight, rehearse, run as booth_run, score as booth_score, sections, sheet, song as deck_song, sounds, soundshot, turntable, wordfinder, workshop
+from . import facts, heard, library, mode, preflight, rehearse, run as booth_run, score as booth_score, sections, sheet, song as deck_song, sounds, soundshot, turntable, wordfinder, workshop
 
 Ask = Callable[[str, str], str]
 ROUNDS = 6
@@ -66,19 +66,10 @@ def whole_pool(competition: bool = False) -> str:
                         "WORKED EXAMPLES", examples))
 
 
-def scratches() -> str:
-    """Every scratch the turntable plays by name, with its length: the names are in his hands, so he is told them."""
-    length = lambda parts: sum(scratch.TECHNIQUES[p.technique].steps * p.scale * p.repeats for p in parts) / 4  # noqa: E731
-    return ("SCRATCHES BY NAME, written as \"spec\": {\"pattern\": name, \"beats\": n}\n"
-            "techniques (beats of one cycle; on its own, or to fill all but the last beat, which is then released): "
-            + ", ".join(f"{n} ({t.steps / 4:g})" for n, t in scratch.TECHNIQUES.items())
-            + "\nphrases (beats, fixed): " + ", ".join(f"{n} ({length(p):g})" for n, p in scratch.PHRASES.items()))
-
-
 def system(competition: bool = False) -> str:
     """What he has before him at every turn, whatever the songs."""
     return "\n\n".join((knowledge.mentality(), whole_pool(competition), knowledge.ways(), "THE BOOTH\n\n" + booth_score.manual(),
-                        "THE TURNTABLE (the \"spec\" of a scratch)\n\n" + turntable.__doc__.strip(), scratches(),
+                        "THE TURNTABLE (the \"spec\" of a scratch)\n\n" + turntable.__doc__.strip(), facts.scratches(),
                         workshop.manual(), preflight.MANUAL, *filter(None, [soundshot.manual()]), ANSWER))
 
 
