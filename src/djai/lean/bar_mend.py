@@ -265,8 +265,10 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
             built["eased"] = eased
             name = _fewest(built, seen)
     best = built[name]
-    if builds < MAX_BUILDS and seen(best) and (best.report.get("drift_over") or {}).get("song_drift") and line is not None:
-        if bent := trimmed(best, builders[id(line)], lambda done: checked(done, track)):
+    # built as that map was: the straight line's builder made the smooth, eased and stretch maps
+    remade = builders.get(id(best)) or (builders.get(id(line)) if line is not None else None)
+    if builds < MAX_BUILDS and remade and seen(best) and (best.report.get("drift_over") or {}).get("song_drift"):
+        if bent := trimmed(best, remade, lambda done: checked(done, track)):
             built["trimmed"] = bent
             name = _fewest(built, seen)
     counts = {n: seen(s) for n, s in built.items()}
