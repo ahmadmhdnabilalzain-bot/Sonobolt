@@ -8,6 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
+from .. import played_cuts
 from ..loudness import short_term_lufs
 from ..setplan import estimate_key
 from .kicks import low_loud
@@ -15,7 +16,7 @@ from .kicks import low_loud
 # A song is PLAYED from three files (DJAI-626): the full song (mix), the instrumental and the beat and bass. The DJ's controls are
 # made of them here and nowhere else: voice = full - instrumental, music = instrumental - beat and bass, beat = beat and bass.
 CONTROLS = ("voice", "music", "beat")
-FILES = ("instrumental", "beat_bass")       # beside mix.npy
+FILES = played_cuts.NAMES                   # beside mix.npy
 SAMPLES = (*CONTROLS, "instrumental", "mix")        # what a scratch or a shot may take
 # The separate parts are READ only (checks, sheet, rehearsal), never played: the checker's word for each, and its stem.
 PARTS = {"drums": "drums", "bass": "bass", "voice": "vocals", "melody": "other"}

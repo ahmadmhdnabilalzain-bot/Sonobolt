@@ -1859,7 +1859,10 @@ def _build(
     with _stage(trace, "one_tempo") as line:
         if mend:
             track = None if beats is not None else _module("grid").estimate_beats
-            song = _module("bar_mend").remake_mended(mix, stems, times, downs, SAMPLE_RATE, track=track)
+            cuts = _module("played_cuts").read(stems_dir, mix, stems["vocals"])      # as the DJ's deck reads them
+            song = _module("bar_mend").remake_mended(mix, stems, times, downs, SAMPLE_RATE, extra=cuts, track=track)
+            for name in cuts or ():          # read for the grid only: what follows works on the four stems
+                song.stems.pop(name, None)
         else:
             song = _module("one_tempo").remake(mix, stems, times, downs, SAMPLE_RATE)
         line.update(
