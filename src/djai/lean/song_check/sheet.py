@@ -406,10 +406,8 @@ def _low_sixteenths(report: dict, source: np.ndarray, drums: np.ndarray | None, 
 
 
 def _drums_play(drums: np.ndarray | None, walk: tuple) -> dict[int, bool]:
-    """Bar of the walk, from 0: does the song's own low drum strike in it? A stroke counts from half a usual strong one (``plain.STRONG``). By strokes and not by the level of the part: on two
-    real songs the levels ran through every border without a gap. Empty without a drum part, or when it has no low strokes at all."""
-    hits = np.zeros(0) if drums is None else plain.low_hits(drums)[0]
-    return {k: bool(((hits >= there - plain.EDGE_S) & (hits < there + long - plain.EDGE_S)).any()) for k, (_, there, long, _) in enumerate(walk)} if len(hits) else {}
+    """Bar of the walk, from 0: does the song's own low drum strike in it (``plain.strikes_in``)?"""
+    return {} if drums is None else plain.strikes_in(drums, [(there, there + long) for _, there, long, _ in walk])
 
 
 def _is_laid_kick(x: residue.Sixteenth) -> bool:

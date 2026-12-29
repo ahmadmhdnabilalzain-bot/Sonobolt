@@ -223,3 +223,12 @@ def test_a_beat_is_laid_beside_its_own_sound_and_not_beside_the_louder_hit_after
         x[k * n:][:len(kick)] += (0.05 if k % 2 else 1.0) * kick                       # a soft beat right before every loud one
     walk = tuple((k * 4 * beat, k * 4 * beat, 4 * beat, 1.0) for k in range(1, 18))
     assert max(abs(r.over) for r in residue.sixteenths(x, x, walk, RATE)) < 0.1
+
+
+def test_a_stroke_is_counted_with_the_bar_it_opens():
+    from djai.lean.song_check import plain
+    t, drums = np.arange(int(0.12 * RATE)) / RATE, np.zeros(RATE * 40, np.float32)
+    for k in range(18):
+        drums[int((k * 2.0 + (0.98 if k % 2 else 1.0)) * RATE):][:len(t)] += np.sin(2 * np.pi * 55 * t) * np.exp(-t / 0.04)       # some 20 ms early
+    assert plain.strikes_in(drums, [(1.0 + 2 * k, 2.0 + 2 * k) for k in range(18)]) == dict.fromkeys(range(18), True)
+    assert not any(plain.strikes_in(drums, [(2.0 + 2 * k, 3.0 + 2 * k) for k in range(17)]).values())
