@@ -1205,28 +1205,67 @@ def _counted_anew(song: Song, beats_later: float) -> Song:
     return _count_read(replace(song, report={**song.report, **said}))
 
 
-def _most_say(choices: dict[str, int]) -> int | None:
-    """The beat most of the build's readers of beat 1 begin the bar on, two at least and alone; a kick against a clap
-    speaks for both beats of its pair. None without one."""
+def _votes(choices: dict[str, int]) -> list[int]:
+    """How many of the build's readers of beat 1 begin the bar on each beat; a kick against a clap speaks for both beats of
+    its pair."""
     votes = [0] * BEATS
     for name, beat in choices.items():
         for k in ((beat, (beat + 2) % BEATS) if name == "kick_and_clap" else (beat,)):
             votes[k] += 1
+    return votes
+
+
+def _most_say(choices: dict[str, int]) -> int | None:
+    """The beat most readers name, two at least and alone. None without one."""
+    votes = _votes(choices)
     most = max(votes)
     return votes.index(most) if most >= 2 and votes.count(most) == 1 else None
+
+
+def _halves(choices: dict[str, int]) -> tuple[int, int | None] | None:
+    """``(beat, the beat most readers name or None)`` where the readers are split between ``beat`` and the one half a bar on:
+    those two lead the others, and both are named. None otherwise."""
+    votes = _votes(choices)
+    top = sorted(range(BEATS), key=lambda k: -votes[k])[:2]
+    most = _most_say(choices)
+    beat = most if most is not None else min(top)
+    other = (beat + 2) % BEATS
+    split = votes[beat] >= 2 and votes[other] >= 2 and max(votes[(beat + 1) % BEATS], votes[(beat + 3) % BEATS]) < votes[other]
+    return (beat, most) if split else None
+
+
+def _bar_halves_read(song: Song) -> Song:
+    """``song`` with ``report["bar_half"]``: the rarer events on the beats of its present count (``bar_half``). Recorded for
+    every song, so that songs whose 1 is certain show what it would have said."""
+    stems = {k: song.stems.get(k) for k in ("drums", "bass", "vocals", "other")}
+    if any(v is None for v in stems.values()):
+        return song
+    try:
+        found = {"counts": _module("bar_half").counts(stems, song.rate, song.beat0 / song.rate, 60.0 / song.bpm)}
+    except Exception as exc:  # noqa: BLE001 - one witness fewer, and the record says so
+        found = {"counts": {}, "why": f"it could not be read ({type(exc).__name__})"}
+    return replace(song, report={**song.report, "bar_half": found})
 
 
 def _settled(song: Song) -> Song:
     """A reading of beat 1 that is not sure, settled where the chords, block by block (``count_place.block_witness``),
     begin the bar on the beat most readers name. No limit of the reading itself is lowered."""
+    song = _bar_halves_read(song)
     one = song.report.get("beat_one") or {}
-    most = _most_say(one.get("first_choices") or {})
-    if one.get("known") or most is None:
+    if one.get("known"):
         return song
+    choices = one.get("first_choices") or {}
+    most = _most_say(choices)
     witness = _module("count_place").block_witness(song.report.get("count_place") or {})
     if witness is None or witness[0] != most:
+        witness = None
+        if (halves := _halves(choices)) and (found := (song.report.get("bar_half") or {}).get("counts")):
+            verdict, why = _module("bar_half").judge(found, halves[0])
+            if verdict is not None and halves[1] in (None, verdict):       # never against the beat most readers name
+                witness = (verdict, why)
+    if witness is None:
         return song
-    said = {**one, "shift_beats": most, "known": True, "settled_by": witness[1]}
+    said = {**one, "shift_beats": witness[0], "known": True, "settled_by": witness[1]}
     return replace(song, report={**song.report, "beat_one": said})
 
 
