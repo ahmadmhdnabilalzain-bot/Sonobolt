@@ -728,3 +728,6 @@ Includes track analysis.
 - [ ] DJAI-661 Customer page: upload, terms, status with songs analysed so far, notification and email when the mix is ready; all else by the DJ and the engine.
 - [ ] DJAI-662 One zip with all 99 finished LIWA 1 songs, approved by the DJ, grid and kick right in rekordbox and other programs.
 - [ ] DJAI-663 Prove the DJ is ready without waiting for a mix: controls against real players, mixers and controllers (docs/BOOTH-VS-HARDWARE.md), and a drill of every control.
+- [x] DJAI-664 RunPod pay per run; no permanent workspace.
+- [ ] DJAI-665 Repairs as general engine rules; proof by building all 99 from zero with nobody stepping in, then 100 unseen songs.
+- [ ] DJAI-666 The DJ runs through the sessions for now; an API key is asked for only before launch.
