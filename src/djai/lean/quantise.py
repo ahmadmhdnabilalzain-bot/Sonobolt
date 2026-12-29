@@ -13,6 +13,7 @@ import numpy as np
 from scipy.signal import butter, sosfiltfilt
 
 from .one_tempo import attacks
+from .smooth_map import limited
 
 NEAR_BEATS = 0.08          # a low hit this close to a grid line is that beat's kick
 SMOOTH_BEATS = 5           # the wander is what holds over this many beats
@@ -59,8 +60,4 @@ def wander(late_ms: np.ndarray, bpm: float) -> np.ndarray:
     half = SMOOTH_BEATS // 2
     smooth = np.array([float(np.median(late_ms[known[max(i - half, 0) : i + half + 1]])) for i in range(len(known))])
     out = np.interp(np.arange(len(late_ms)), known, smooth) * bpm / 60000.0
-    for i in range(1, len(out)):
-        out[i] = np.clip(out[i], out[i - 1] - MAX_STRETCH, out[i - 1] + MAX_STRETCH)
-    for i in range(len(out) - 2, -1, -1):
-        out[i] = np.clip(out[i], out[i + 1] - MAX_STRETCH, out[i + 1] + MAX_STRETCH)
-    return out
+    return limited(out, MAX_STRETCH)

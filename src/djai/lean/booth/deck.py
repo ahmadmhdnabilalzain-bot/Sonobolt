@@ -35,14 +35,12 @@ from pathlib import Path
 
 import numpy as np
 
-from .. import SAMPLE_RATE, groove_build
+from .. import SAMPLE_RATE, groove_build, played_cuts
 from ..setplan import estimate_key
 from ..structure import prepare as lyrics_reader
 from . import heard, notes, sections as section_file, sheet, song as deck_song
-from .song import FILES
 
 SCALE = 1.5 / 32767          # int16 with 3.5 dB of room over full scale: separated stems can exceed it
-PLAYED_AS = (".flac", ".wav", ".mp3", ".m4a", ".ogg")
 MIN_KEY_S = 10.0             # a section shorter than this gets no key of its own: too little to estimate from
 
 
@@ -52,13 +50,6 @@ def _int16(x: np.ndarray) -> tuple[np.ndarray, int]:
     return np.clip(np.rint(v), -32767, 32767).astype(np.int16), over
 
 
-def _level(mix: np.ndarray, whole: np.ndarray) -> float:
-    """The one gain that puts the instrumental and the voice together at the recording's level (least squares)."""
-    total = whole.mean(axis=1, dtype=np.float64)
-    power = float(np.dot(total, total))
-    return float(np.clip(np.dot(mix.mean(axis=1, dtype=np.float64), total) / power, 0.25, 4.0)) if power > 0 else 1.0
-
-
 def read_files(recording: str | Path, stems_dir: str | Path, trace: list, warnings: list) -> tuple:
     """``(mix, measuring stems, the files to play)`` at the recording's level. ``stems_dir``: the splitter's folder, with
     ``instrumental`` and ``beat_bass`` files and the measuring stems beside them or under ``measuring/``."""
@@ -66,14 +57,12 @@ def read_files(recording: str | Path, stems_dir: str | Path, trace: list, warnin
     files = groove_build.find_stems(parts / "measuring" if (parts / "measuring").is_dir() else parts)
     if files is None:
         raise ValueError("drums, bass, vocals and other (or melody) stems are needed, to read")
-    played = {name: next((p for p in sorted(parts.glob(f"{name}.*")) if p.suffix.lower() in PLAYED_AS), None) for name in FILES}
-    if missing := [name for name, path in played.items() if path is None]:
-        raise ValueError(f"the files to play are needed beside the recording: {', '.join(missing)}")
     mix, stems = groove_build.load_audio(Path(recording), files)
-    _, three = groove_build.load_audio(Path(recording), played)
     stems = groove_build.level_stems(mix, stems, trace, warnings)
-    gain = _level(mix, three["instrumental"] + stems["vocals"])          # the splitter writes its files a little lower
-    return mix, stems, {name: x * np.float32(gain) for name, x in three.items()}
+    three = played_cuts.read(parts, mix, stems["vocals"])
+    if three is None:
+        raise ValueError(f"the files to play are needed beside the recording: {', '.join(played_cuts.NAMES)}")
+    return mix, stems, three
 
 
 def make(recording: str | Path, stems_dir: str | Path, out: str | Path, no: str, *, beats=None,
