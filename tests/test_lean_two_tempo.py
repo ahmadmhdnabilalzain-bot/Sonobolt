@@ -66,6 +66,7 @@ def test_the_parts_are_joined_on_the_bar_line_and_named():
     beats, downs = beats_at((64, 120.0), (40, 150.0))
 
     def build(mix, stems, beats_s, downs_s, rate, **kwargs):
+        assert kwargs["split"] is False and kwargs["keep_source"]             # a part is never cut again
         bpm = round(60.0 / float(np.median(np.diff(beats_s))), 1)
         first = float(downs_s[0])
         return Built(mix.copy(), {k: v.copy() for k, v in stems.items()}, bpm, int(round(first * rate)), int((len(mix) / rate - first) * bpm / 240),

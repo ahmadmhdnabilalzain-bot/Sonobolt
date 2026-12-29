@@ -127,7 +127,7 @@ def make(build: Callable[..., Song], mix: np.ndarray, stems: dict[str, np.ndarra
         sliced = lambda arrays: {name: x[a:b] for name, x in arrays.items()}      # noqa: E731
         inside = lambda t: t[(t >= from_s - 0.05) & (t < to_s)] - a / rate         # noqa: E731
         return build(mix[a:b], sliced(stems), inside(beats), inside(downs), rate,
-                     extra=sliced(extra) if extra else None, keep_source=True, **kwargs)
+                     extra=sliced(extra) if extra else None, keep_source=True, split=False, **kwargs)
 
     one = part(0, reach, 0.0, reach / rate)
     start = max(cut - int(0.05 * rate), 0)
