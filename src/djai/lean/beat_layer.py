@@ -106,6 +106,7 @@ BREAK_UNDER_DB = 12.0  # a beat this far under the song's loud beats (75th perce
 FILL_OVER_DB = 6.0  # a beat of the drum stem this far over the song's full drum bars (and able to carry a beat) ...
 FILL_STROKES = 3  # ... with at least this many strokes in it is a fill; a lone big stroke is not
 OWN_DRUMS_UNDER_DB = 24.0  # a bar's drum stem no further than this under the mix is the song's drums, not leakage ...
+OWN_DRUM_GAP = 3  # bars without them between bars with them: ours stays out too, it does not flicker in and out
 OWN_DRUM_STROKES = 2  # ... when it has low strokes on at least this many of its four beats: then nothing of ours plays
 HOLE_DB = 10.0  # an intro beat this far under both its neighbours is a hole ...
 CARRY_MOST = 4.0  # ... and the layer's beat carried into it is lifted at most this much (12 dB)
@@ -1559,7 +1560,11 @@ def stays_out(song: Song, bars: list[int], *, borrowed: bool) -> list[int]:
     song keeps its own time on any instrument (they are its own strokes a second time)."""
     if borrowed and bars and _keeps_time(song, max(song.at(bars[0]), 0), min(song.at(bars[-1] + 1), len(song.mix))):
         return list(bars)
-    return [b for b in bars if drums_there(song, b)]
+    theirs = [b for b in bars if drums_there(song, b)]
+    for a, b in zip(theirs[:], theirs[1:]):
+        if 1 < b - a <= OWN_DRUM_GAP + 1:
+            theirs += range(a + 1, b)
+    return sorted(b for b in set(theirs) if b in bars)
 
 
 def carry_through_stops(layer: np.ndarray, under: np.ndarray, song: Song, held: list[int]) -> int:

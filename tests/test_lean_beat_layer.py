@@ -563,3 +563,10 @@ def test_after_the_entry_nothing_of_ours_plays_where_the_song_has_its_own_drums(
     assert not laid["audio"][here.at(2) + edge : here.at(4) - edge].any()          # the song as it is
     assert np.abs(laid["audio"][here.at(4) + edge : here.at(5)]).max() > 0.01      # no drums there: the beat goes on
     assert np.abs(laid["plain"][here.at(2) : here.at(4)]).max() > 0.01             # the intro is rendered as before
+
+
+def test_ours_does_not_flicker_where_the_songs_drums_come_and_go(monkeypatch):
+    there = {2, 3, 6, 12}
+    monkeypatch.setattr(bl, "drums_there", lambda song, bar: bar in there)
+    assert bl.stays_out(None, list(range(2, 16)), borrowed=False) == [2, 3, 4, 5, 6, 12]
+    assert bl.stays_out(None, list(range(8, 12)), borrowed=False) == []
