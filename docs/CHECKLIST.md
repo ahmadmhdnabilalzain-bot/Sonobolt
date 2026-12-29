@@ -737,3 +737,4 @@ Includes track analysis.
 - [ ] DJAI-670 Section names: a chorus is at least 8 bars; repeated words alone never decide.
 - [ ] DJAI-671 Section names, Khaleeji: the sung part before an instrumental break is usually the chorus; measure, then use.
 - [ ] DJAI-672 LIWA 1: same tracks with intros only; mixing lines are information, not faults, for this delivery.
+- [x] DJAI-673 LIWA 1 song 74 accepted by the owner by ear (sha 867a439f6eac..); must not change.
