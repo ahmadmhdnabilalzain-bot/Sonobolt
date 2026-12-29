@@ -768,10 +768,11 @@ def _run(argv) -> None:
     ip = sub.add_parser("intros", help="intros v2 (docs/products/INTROS-V2.md); `intros plan` prints where each song "
                                        "enters, no audio written; `intros build` writes the edit WAV and its QA report; "
                                        "`intros listen --engine groove` hears a built one without building it again; "
-                                       "`intros trap SONG_1 SONG_2 --engine groove` tries the listener on made faults; "
+                                       "`intros trap SONG_1 SONG_2 --engine groove` tries the listener on made faults "
+                                       "(`intros trap --pairs`: as a choice between two clips of made songs); "
                                        "`intros pack` zips the approved files (intro_pack.py)")
     ip.add_argument("action", choices=("plan", "build", "listen", "trap"))
-    ip.add_argument("songs", nargs="+", type=Path)
+    ip.add_argument("songs", nargs="*", type=Path)
     ip.add_argument("--stems", type=Path, default=None,
                     help="DIR/<song stem>/ holds drums.* and vocals.* (build also bass.* and other.*)")
     ip.add_argument("--out", type=Path, default=None, help="build: directory for <stem>_edit.wav, _qa.json, _qa.png")
@@ -796,6 +797,9 @@ def _run(argv) -> None:
     ip.add_argument("--measured", action="store_true",
                     help="trap: the same made faults, and half-strength ones, through the measured checks only; asks and "
                          "sends nothing, needs no caps, takes two songs or more")
+    ip.add_argument("--pairs", action="store_true",
+                    help="trap: the listener picks between two clips, asked both ways round, on two made songs "
+                         "(intro_pairs.py); takes no songs, needs --out and --run-cap-usd of 1 at most")
     ip.add_argument("--explain", action="store_true",
                     help="trap --measured: for each alarm on an untouched file also its reading there, the song's own reading "
                          "at the same spot, and what the build did to that bar")
@@ -910,6 +914,20 @@ def _run(argv) -> None:
             ap.error("--by-sheet asks no listener: --review does not go with it")
         if dj_approves and DECIDE:
             ap.error("--decide is not used with --dj-approves: another version is built only on the DJ's written word")
+        if args.pairs:
+            if args.action != "trap" or args.measured or args.songs or args.out is None:
+                ap.error("--pairs is for intros trap, with --out and no songs and no --measured")
+            from . import intro_pairs, intro_trap      # deferred: as groove_build
+            try:
+                found = intro_pairs.run(args.out, CAPS.get("run_cap_usd", 0.0))
+            except intro_trap.Refused as exc:
+                ap.error(str(exc))
+            log.info("%s", intro_pairs.table(found))
+            if not found["passed"]:
+                raise SystemExit(NEEDS_ATTENTION)
+            return
+        if not args.songs:
+            ap.error("name at least one song")
         if args.explain and not args.measured:
             ap.error("--explain is for intros trap --measured")
         if args.measured and args.action != "trap":

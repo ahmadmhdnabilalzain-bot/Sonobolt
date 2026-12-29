@@ -33,7 +33,11 @@ SPENT = "budget"
 class Ledger:
     """The money stop of one song within a run, in ``path`` (JSON, shared by all songs of the run)."""
 
-    def __init__(self, path: str | Path, song: str, song_cap_usd: float = 0.0, run_cap_usd: float = 0.0):
+    def __init__(self, path: str | Path, song: str, song_cap_usd: float = 0.0, run_cap_usd: float = 0.0,
+                 over_goes_on: bool = False):
+        """``over_goes_on``: a reply dearer than its reservation is recorded and does not stop the run; later requests
+        then reserve at least what it cost, and the caps still hold."""
+        self.over_goes_on = over_goes_on
         self.path, self.song = Path(path), song
         self.song_cap, self.run_cap = float(song_cap_usd or 0.0), float(run_cap_usd or 0.0)
 
@@ -61,6 +65,8 @@ class Ledger:
                 raise listen_api.ListenerOff(
                     "the run is stopped: a reply cost more than was reserved for it (over_worst in the spending record); "
                     "check the bill, then --accept-overrun")
+            if self.over_goes_on:
+                worst_usd = max([worst_usd, *(o["cost_usd"] for o in data.get("over_worst", []))])
             for name, spent, cap in (("song", entry["usd"], self.song_cap), ("run", data["run_usd"], self.run_cap)):
                 if not spent + worst_usd <= cap:
                     raise listen_api.ListenerOff(
@@ -82,7 +88,7 @@ class Ledger:
                 entry["unconfirmed_usd"].remove(reserved)
             if usd > reserved + 1e-9:
                 data.setdefault("over_worst", []).append({"song": self.song, "reserved_usd": reserved, "cost_usd": usd})
-                data["stopped"] = True
+                data["stopped"] = data.get("stopped", False) or not self.over_goes_on
             entry["usd"] += usd - reserved
             data["run_usd"] += usd - reserved
             entry["requests"] -= 0 if sent else 1

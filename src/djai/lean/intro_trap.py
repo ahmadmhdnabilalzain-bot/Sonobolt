@@ -62,7 +62,7 @@ def mark(intro_bars: list[int]) -> dict:
             "kinds": {k: list(v) for k, v in KINDS.items()},
             "bars": [{k: list(bars_of(k, n)) for k in FAULTS} for n in intro_bars],
             "question": [hashlib.sha256(decide.question(100, n).encode()).hexdigest()[:12] for n in intro_bars],
-            "model": intro_ear.MODEL}
+            "model": intro_ear.model_name()}
 
 
 def bars_of(name: str, intro_bars: int) -> tuple[int, int]:
@@ -251,7 +251,7 @@ def run(first: str | Path, second: str | Path, out_dir: str | Path, song_cap_usd
         (folder / f"{clip}.wav").write_bytes(wav)
         heard, why = None, ""
         try:
-            answer, usage = doors[song].ask(intro_ear.MODEL, wav, decide.question(edit.bpm, edit.intro_bars), tries=1,
+            answer, usage = doors[song].ask(intro_ear.model_name(), wav, decide.question(edit.bpm, edit.intro_bars), tries=1,
                                             read=decide.read_answer, tag=f"{KEY}:{song}:{name}")
             heard = decide.opinion(answer, usage)
         except ear_audit.EarUnavailable as exc:

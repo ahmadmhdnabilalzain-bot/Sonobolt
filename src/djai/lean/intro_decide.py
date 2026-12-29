@@ -156,7 +156,7 @@ def playing(got: np.ndarray, song: Song, intro_bars: int, beat: np.ndarray | Non
 
     bar, zero = song.bar / step, song.beat0 / step
     size = int(bar)
-    refs = [thin(x.mean(axis=1)) for x in (song.mix, song.instrumental)]
+    refs = [thin(x.mean(axis=1)) for x in (song.mix, song.voiceless)]
     file = thin(got[:int(round((intro_bars + 1) * song.bar))])
     if beat is not None and len(beat) and np.any(beat):
         under = thin(beat)

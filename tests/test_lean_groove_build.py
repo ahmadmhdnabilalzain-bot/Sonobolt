@@ -150,6 +150,8 @@ class Stubs:
     def residue_db(self, audio, vocals, rate):
         return self.residue(float(audio[len(audio) // 2, 0]))
 
+    voice_left = residue_db
+
     def measure(self, audio, *, bpm, beat1_s, intro_bars, rate, drums=None):
         self.measured.append(audio if isinstance(audio, str) else "array")
         if drums is not None:
@@ -181,7 +183,7 @@ def stubs(monkeypatch):
     names = {
         "one_tempo": ("remake",),
         "bar_mend": ("remake_mended",),
-        "groove_loop": ("build", "render_loop", "choose_entry", "render_like", "beat_under", "sung_between"),
+        "groove_loop": ("build", "render_loop", "choose_entry", "render_like", "beat_under", "sung_between", "voice_left"),
         "beat_layer": ("needs", "reinforce", "make_beat"),
         "groove_finish": ("finish",),
         "file_check": ("check",),
@@ -1149,3 +1151,32 @@ def test_a_build_leaves_the_beats_of_its_file_for_a_player(stubs, song, tmp_path
     data = json.loads((tmp_path / "out" / "09 - tune_beats.json").read_text(encoding="utf-8"))
     assert data["anchors"] == rep["tempo_grid"]["anchors"] == [{"bar": 1, "at_s": round(rep["beat1_s"], 6), "bpm": rep["bpm"]}]
     assert data["file"] == rep["output"]["name"]
+
+
+@pytest.mark.parametrize("stems_leak, cuts_leak, made", [(False, False, [False]), (True, False, [False, True]), (True, True, [False, True])])
+def test_the_played_cuts_make_the_intro_only_where_a_voice_is_left_in_it(stubs, song, tmp_path, monkeypatch, stems_leak, cuts_leak, made):
+    """DJAI-680: heard for every song, the played cuts changed an intro the owner had approved. They wait for the alarm."""
+    plain, real, tried = stubs.remake_mended, groove_build.best_edit, []
+
+    def mended(mix, stems, *args, extra=None, **kw):
+        out = plain(mix, stems, *args)
+        return replace(out, stems={**out.stems, **{name: np.zeros_like(mix) for name in groove_build._module("played_cuts").NAMES}})
+
+    def best_edit(of, *args, **kw):
+        tried.append(bool(of.played))
+        assert set(of.stems) == {"drums", "bass", "other", "vocals"}                 # what measures is the four stems, always
+        stubs.residue = lambda level: -5.0 if (cuts_leak if of.played else stems_leak) else -40.0
+        return real(of, *args, **kw)
+
+    cuts = groove_build._module("played_cuts")
+    monkeypatch.setattr(cuts, "read", lambda folder, mix, vocals: {name: np.zeros_like(mix) for name in cuts.NAMES})
+    monkeypatch.setattr(sys.modules["djai.lean.bar_mend"], "remake_mended", mended)
+    monkeypatch.setattr(groove_build, "best_edit", best_edit)
+    rep = _run(song, tmp_path, remade=tmp_path / "remade")
+    assert tried == made
+    said = [t["decision"] for t in rep["trace"] if t["stage"] == "played_cuts"]
+    assert said == ([] if not stems_leak else [f"the intro {'stays made of the stems' if cuts_leak else 'is made of the played cuts'}"])
+    tried.clear()                                    # a repair starts from the kept song and hears the same cuts
+    _run(song, tmp_path, remade=tmp_path / "remade", replay={"beats": [[0.0], [0.0]], "actions": [], "history": []})
+    assert tried == made
+
