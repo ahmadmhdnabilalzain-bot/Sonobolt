@@ -221,7 +221,7 @@ import numpy as np
 from ..daw.timeline import TempoMap
 from ..stretch import (R3_MISSING, SIGNALSMITH_MISSING, STRETCHERS, VARISPEED_MAX, has_r3_cli,
                        has_signalsmith)
-from . import crossfader
+from . import crossfader, facts
 from .colour import KINDS as COLOURS, SWEPT
 from . import chains
 from . import fx_registry
@@ -841,4 +841,5 @@ def _moves(moves: dict, at: float, n: float) -> list[str]:
 
 def manual() -> str:
     """The booth as the DJ reads it: the score format above and the effects there are."""
-    return "\n\n".join(t for t in (__doc__.strip(), fx_registry.manual(), chains.manual()) if t)
+    return "\n\n".join(t for t in (__doc__.strip(), fx_registry.manual(), facts.manual(fx_registry.effects(), KINDS, MEANT),
+                                   chains.manual()) if t)

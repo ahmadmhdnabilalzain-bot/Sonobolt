@@ -1,0 +1,201 @@
+# Deck and mixer controls the rest of the pool does not speak of. Format: djai/lean/knowledge/__init__.py
+
+[[entry]]
+id = "deck.start-inside"
+stages = ["set", "mix"]
+symptoms = ["too_long", "weak_opening", "dull"]
+when = "A song's opening is long or plain and a later point, such as a verse, chorus or break, is the better way in."
+unless = "The opening is what people know the song by, or the later point starts in the middle of a word or line."
+do = "Set the play's \"from\" to the first bar of that section, land it on a phrase line of the running mix, and let it play at least through that section. It must not cut off the sung pickup just before the bar."
+because = "The song arrives at the energy wanted and the long opening is skipped."
+listen_for = "Does it sound like a section beginning, or like a needle dropped mid-thought?"
+basis = "practice"
+source = "https://www.native-instruments.com/blogs/blog/cue-points-djing"
+own = "The phrase line, how long it plays, the pickup, and the exception for a known opening."
+limit = "The regular transition brings the new song's intro in (DJAI-521); after its own intro the song's order is preserved (DJAI-020)."
+
+[[entry]]
+id = "deck.lead-in-and-ring-out"
+stages = ["set", "mix"]
+symptoms = ["cut_phrase", "abrupt_change", "weak_ending", "weak_opening"]
+when = "The file holds a pickup or breath before its first bar, or a last note that rings after its last bar, typically at the start or end of the mix."
+unless = "What lies there is silence, noise or talk, or it would sit under another song's words."
+do = "Put \"from\" a bar or less before bar 1, or run \"bars\" past the last bar, only as far as the sound lasts. It must not cover the next song's first word or its beat 1."
+because = "A record that is allowed to finish gives the listener time to take it in."
+listen_for = "A clipped onset or a chopped last note; or dead air where nothing is left."
+basis = "practice"
+source = "https://djtechtools.com/2013/04/30/value-added-mixing-when-to-dj-more-and-when-to-do-less/"
+own = "All about the pickup, the file's edges, the bar counts and the reason given; the page only asks for songs to be left to play longer."
+
+[[entry]]
+id = "deck.wide"
+stages = ["set", "mix", "effects"]
+symptoms = ["tempo_gap", "key_clash", "sounds_artificial"]
+when = "A key or tempo far past normal is wanted, and the strange sound itself is the point."
+unless = "It is only there to force two songs to fit: cross the gap another way."
+do = "Set \"wide\": true for one short play, a break or a single phrase, and come back to a normal setting on a phrase line. Keep it off the singing people know."
+because = "One DJ teacher keeps tempo changes within about 4 or 5 percent; the further, the likelier the stretch is heard."
+listen_for = "A chipmunk or slurred voice, smeared drum hits. If it sounds like a fault and not a choice, drop it."
+basis = "practice"
+source = "https://www.digitaldjtips.com/7-insider-tips-making-exciting-tempo-changes-djing/"
+own = "Using it on purpose as an effect, its length and place, and keeping it off a known voice; the page speaks only of small tempo changes."
+limit = "Neighbouring songs stay within 10 BPM (DJAI-053)."
+
+[[entry]]
+id = "deck.stretcher"
+stages = ["mix", "analysis"]
+symptoms = ["sounds_artificial"]
+when = "A voice or held chord sounds watery, doubled or grainy after a change of tempo or key."
+unless = "The play is near its own tempo and key and sounds clean: leave \"stretcher\" out."
+do = "Render the same passage with \"stretcher\": \"signalsmith\" and with \"standard\", and keep the cleaner for the whole play. If both fail, move tempo or key less."
+because = "Stretch methods differ audibly on the same material."
+listen_for = "Compare the held notes, the consonants and the drum hits of the two renders."
+basis = "vendor"
+source = "https://djtechtools.com/2014/03/16/keylock-in-dj-softwares-compared-serato-dj-traktor-pro-virtual-dj/"
+own = "Everything about these two methods: the page compares other programs. Neither has been judged by ear here."
+
+[[entry]]
+id = "deck.own-tempo"
+stages = ["set", "mix"]
+symptoms = ["tempo_gap", "sounds_artificial"]
+when = "A voice or a beatless break should keep its own tempo while nothing needs to stay beat matched with it."
+unless = "Another deck's drums run under it for more than a hit: the two will drift."
+do = "Give that play \"bpm\" for a phrase at most where drums are down, such as a break or an a cappella opening, then start the next beat on its 1. Its \"beat\" must not run against another kick."
+because = "Cutting to a voice or a break without beats lets the tempo change with no matching at all."
+listen_for = "Galloping kicks, or a stumble where the new beat starts."
+basis = "practice"
+source = "https://www.digitaldjtips.com/7-insider-tips-making-exciting-tempo-changes-djing/"
+own = "The phrase length and the control of the drifting beat."
+limit = "Songs are remade to one exact tempo and neighbours stay within 10 BPM (DJAI-468, DJAI-053)."
+
+[[entry]]
+id = "deck.bend"
+stages = ["mix", "scratch"]
+symptoms = ["off_beat", "grid_offset", "effect_unmotivated"]
+when = "Two beats sit apart and a hand on the platter would pull them together, or a short audible drag or push is wanted as a gesture."
+unless = "The gap is the same all along (use \"nudge_ms\") or grows slowly (use \"ride\"), neither of which bends the pitch as hard."
+do = "Use \"bend\" for a beat or less, where drums cover it, and check where the record ends up: it stays ahead or behind. Keep it off a held note or sung line."
+because = "A nudge is a brief change of speed that shifts where the record is without changing its tempo afterwards."
+listen_for = "A wobble in pitch, and kicks still doubled after it."
+basis = "vendor"
+source = "https://www.digitaldjtips.com/nudge-tempo-slider-pitch-bend/"
+own = "When to prefer the other two controls, the length, the gesture and the places to avoid."
+
+[[entry]]
+id = "deck.eq-crossover"
+stages = ["mix", "mastering"]
+symptoms = ["bass_clash", "muddy", "voice_leak"]
+when = "Cutting low or high does not take what it should: bass stays in after a low cut, or a low voice goes with it."
+unless = "The usual points already do the job, or one part (voice, beat) can be moved instead."
+do = "Set \"eq_hz\" for that play before the join and hold it: raise the first number if bass is left over, lower it if body or voice is lost. One play, one setting."
+because = "The crossover points decide what each of low, mid and high actually turns."
+listen_for = "With low right down: any bass note left, or a voice gone thin."
+basis = "vendor"
+source = "https://www.ableton.com/en/manual/live-audio-effect-reference/"
+own = "All the advice on when and which way to move them; the reference, on a three-band DJ-style EQ, only says that the two frequencies set where the bands meet."
+
+[[entry]]
+id = "deck.soft-start"
+stages = ["set", "mix"]
+symptoms = ["abrupt_change", "clicks", "weak_opening"]
+when = "A play starts in the middle of a sound: a ringing chord, a pad, a voice's tail or the mix's very first moment."
+unless = "It starts on a drum hit or a word on the 1: a soft start blunts it."
+do = "Set \"fade_in_ms\": some tens of milliseconds only takes off a click, a beat or a bar lets a pad swell in. The fade must be over before the first hit or word that matters."
+because = "A hard edge inside a held sound is heard as a cut."
+listen_for = "A click at the start, or a first kick that sounds weak."
+basis = "judgement"
+source = "docs/KNOWLEDGE-SENIOR-20261227.md"
+own = "No good source found; our own reasoning."
+
+[[entry]]
+id = "deck.spinup"
+stages = ["effects", "mix", "scratch"]
+symptoms = ["effect_unmotivated", "weak_opening", "dull"]
+when = "The arrival of a song is itself the event, at the opening or after a stop."
+unless = "The change should pass unnoticed, the song starts on a soft voice, or it was done already in this mix."
+do = "Give the play \"spinup\" of a beat or two that reaches speed on a phrase's 1. It must not run over a sung line of the other song."
+because = "The rising sound points at the downbeat; used often it stops meaning anything."
+listen_for = "Full speed exactly on the 1, not a sluggish start that sounds like a power fault."
+basis = "vendor"
+source = "https://www.mixgraph.io/glossary/spin-in"
+own = "The length and the voice rule. The page describes a record spun forward by hand; ours starts from standstill."
+
+[[entry]]
+id = "deck.compressor-one-deck"
+stages = ["mix", "mastering"]
+symptoms = ["uneven", "too_empty", "sounds_artificial"]
+when = "One song jumps between very quiet and very loud hits, so that it sinks under its neighbour in places."
+unless = "It is already dense from mastering, or it only needs level: use \"trim_db\" or a level move."
+do = "Put \"compressor\" on that play alone, gently, and compare with the dry song at matched level. It must not flatten the song's own breaks and lifts."
+because = "The source ties audible pumping to the threshold and release settings, so a gentle setting is safer; a mastered record has little range left to take."
+listen_for = "Pumping on the bass, noise and tails coming up, flat drum hits."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/how-when-use-mix-compression"
+own = "Applying a studio engineer's cautions to one deck, the point about mastered records, and every choice about when and how."
+
+[[entry]]
+id = "deck.reverse"
+stages = ["effects", "mix"]
+symptoms = ["effect_unmotivated", "dull", "cut_phrase"]
+when = "A drumless break, held chord or vocal tail should turn back on itself for a moment."
+unless = "The words must be understood, or drums are running: reversed hits sound off the beat."
+do = "Write a short play with \"reverse\": true, a bar or two at the end of a phrase, and go forward again on the 1. A little echo or reverb helps it sit."
+because = "A DJ TechTools editor uses reverse to stretch a section without drums."
+listen_for = "Does the 1 after it land cleanly, or did the count get lost?"
+basis = "practice"
+source = "https://djtechtools.com/2017/03/27/use-reverse-cdjs-creative-dj-mixes/"
+own = "The length, returning on the 1 and the exception for words."
+
+[[entry]]
+id = "deck.bring-old-back"
+stages = ["mix", "set"]
+symptoms = ["energy_drop", "set_flat", "abrupt_change"]
+when = "After the change, a known line of the old song would answer the new one or fill its gap."
+unless = "The keys rub, the new song's voice is singing, or the old song has said goodbye already."
+do = "Keep the old play running and lift its \"level\" (in \"moves\") for a bar or two on a phrase line, low still down, then take it out on a bar line. It must not cover the new hook."
+because = "A short return is heard as call and answer; a long one as not having let go."
+listen_for = "Two singers at once, two basses, or a change that now sounds undone."
+basis = "judgement"
+source = "docs/KNOWLEDGE-SENIOR-20261227.md"
+own = "No good source found; our own reasoning."
+limit = "Never two full basses together (DJAI-055)."
+
+[[entry]]
+id = "deck.one-part-move"
+stages = ["mix", "effects"]
+symptoms = ["voice_leak", "too_full", "voice_sudden", "cut_phrase"]
+when = "Only one part is in the way or should leave in style, such as a singer who must step back while the drums carry on."
+unless = "The separated part sounds broken when exposed: move the whole deck."
+do = "Write the move on the part (\"voice.lp\", \"voice.echo\") over the last bar or two of its phrase, and reset it where it next enters. It must not dull the words people came to hear."
+because = "The source says separating a part can leave artifacts and that too much effect sounds busy, so a small move on one part is the safe one."
+listen_for = "Bubbling or ghost remains of the part, and a mix that has grown busy."
+basis = "vendor"
+source = "https://virtualdj.com/articles/real-time-stem-mixing-for-better-dj-sets"
+own = "The length, the reset, the filter, carrying a voice out by echo and the example of muffling the singer."
+
+[[entry]]
+id = "deck.move-shape"
+stages = ["mix", "effects"]
+symptoms = ["abrupt_change", "energy_drop", "uneven", "too_long"]
+when = "A level or filter move sounds late, early or mechanical as a straight line."
+unless = "The straight line already sounds even: leave the shape out."
+do = "Over the same bars, try \"slow\" for a sweep that should bite near the end, \"fast\" to clear room at once, \"scurve\" for a hand easing in and out. The end point stays on its bar line."
+because = "The shape decides when in the phrase the change is noticed."
+listen_for = "A hole in the middle of a crossfade, or nothing happening and then a jump."
+basis = "judgement"
+source = "docs/KNOWLEDGE-SENIOR-20261227.md"
+own = "No good source found; our own reasoning."
+
+[[entry]]
+id = "deck.crossfader-chops"
+stages = ["mix", "scratch"]
+symptoms = ["dull", "set_sameness", "effect_unmotivated"]
+when = "Two beat-matched songs with strong short hits or words can be traded in rhythm, to build tension before the change."
+unless = "The songs are smooth and sustained, the grids are unsure, or a long sung line would be chopped."
+do = "Use \"crossfader\" with curve \"cut\": switch by the beat over the last bars of a phrase, halves only near its end, and stay on the new song from the 1. This crossfader always leaves one song sounding; where a gap is wanted make it on the play, with \"gate\" or fx \"slice.chop\". Do not cut into the key word."
+because = "Cuts held to a repeating pattern build tension that the landing releases; strategic gaps are part of it."
+listen_for = "Switches off the beat, clicks, or a chop that goes on after the point is made."
+basis = "practice"
+source = "https://www.digitaldjtips.com/fader-cut-fundamentals-free-lesson/ and https://www.digitaldjtips.com/questions-whats-difference-crossfader-line-fader-gains/"
+own = "Trading two songs this way, the place in the phrase, the exceptions and how a gap is made here; the lesson cuts with the channel faders."
+limit = "Something keeps sounding (DJAI-405)."
