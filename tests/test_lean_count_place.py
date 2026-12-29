@@ -124,3 +124,32 @@ def test_his_answer_names_the_sixteenths(told, good):
     else:
         with pytest.raises(ValueError, match="sixteenths"):
             dj.checked(answer, paper, [song_repair.SHIFT])
+
+
+def test_after_a_count_move_the_lines_are_set_on_the_hits_again(monkeypatch):
+    from types import SimpleNamespace
+    from dataclasses import dataclass
+
+    @dataclass
+    class Built:
+        report: dict
+        stems: dict
+        rate: int = 100
+        bpm: float = 120.0
+        beat0: int = 0
+
+    place = lambda chooses, state: {"chooses": chooses, "state": state, "sixteenths": -1 if chooses else 0, "why": "w",  # noqa: E731
+                                    "parts": {}}
+    moved: list[float] = []
+    monkeypatch.setattr(groove_build, "_count_read", lambda s: Built({**s.report, "count_place": place(True, "off")}, s.stems))
+
+    def counted(song, beats):
+        moved.append(beats)
+        return Built({**song.report, "count_place": place(False, "on")}, song.stems)
+
+    monkeypatch.setattr(groove_build, "_counted_anew", counted)
+    real = groove_build._module
+    monkeypatch.setattr(groove_build, "_module", lambda name: SimpleNamespace(grid_offset=lambda *a: 0.024)
+                        if name == "one_tempo" else real(name))
+    groove_build._count_chosen(Built({}, {"drums": None}))
+    assert moved == [-0.25, pytest.approx(0.048)]

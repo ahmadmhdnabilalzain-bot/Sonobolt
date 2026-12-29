@@ -1209,6 +1209,10 @@ def _count_chosen(song: Song) -> Song:
         song = moved
     if not moves:
         return song
+    # a move by whole sixteenths leaves what the hits sit off a sixteenth: the lines are set on them again
+    late = _module("one_tempo").grid_offset(song.stems["drums"], song.rate, song.bpm, song.beat0)
+    if late:
+        song = _counted_anew(song, late * song.bpm / 60.0)
     total, why = sum(f["sixteenths"] for f in moves), "; then ".join(f["why"] for f in moves)
     return replace(song, report={**song.report, "count_chosen": {"sixteenths": total, "why": why, "before": {k: v["share"] for k, v in before["parts"].items()}},
                                  "reasons": [*song.report.get("reasons", []), f"the count was moved by {total:+d} sixteenths: {why}"]})
