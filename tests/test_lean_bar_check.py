@@ -174,6 +174,7 @@ def test_a_song_is_remade_a_bounded_number_of_times(monkeypatch):
     monkeypatch.setattr(bar_mend.half_beat, "read", lambda *a: SimpleNamespace(verdict="on", leans={}))
     monkeypatch.setattr(bar_mend.beat_one, "read", lambda *a: SimpleNamespace(shift=0, margin=0.3, known=True,
                                                                               first_choices={}))
+    monkeypatch.setattr(bar_mend, "damage", lambda *a: 0)
     song = bar_mend.remake_mended(None, {"drums": None}, [], [], 100)
     assert len(made) == 2 and song.report["builds"] == {"made": 2, "bound_hit": True}
 
