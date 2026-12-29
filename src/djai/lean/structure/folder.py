@@ -29,7 +29,7 @@ import numpy as np
 
 from .. import lyrics_agent, lyrics_ref
 from ..lyrics_agent import Finding
-from . import dj_names, find, labelled, naming, offset
+from . import breaks, dj_names, find, labelled, naming, offset
 from .acoustic import RATE, silence_gate
 from .borders import Borders, Music, finder, from_music
 from .parts import Grid, Line, Part, certainty, on_borders, phrase_phase, rename, sections
@@ -200,10 +200,12 @@ def named(parts: list[Part], lines: Sequence[Line], music: Music) -> list[Part]:
     out = []
     # how the words come back helps outside Arabic only (on Arabic singing it named a little worse)
     returns = naming.by_return() and language_of_text(" ".join(line.key for line in lines)) != "ar"
-    for part, row in zip(parts, naming.chances(heard_parts(parts, lines, music), returns=returns)):
+    chances = naming.chances(heard_parts(parts, lines, music), returns=returns)
+    weighed = breaks.weigh(parts, chances) if breaks.enabled() else chances
+    for part, row, before in zip(parts, weighed, chances):
         chance = float(row.max())
         label = naming.KINDS[int(row.argmax())]
-        sure = chance >= naming.SURE and (not part.lines or part.certainty == "sure")
+        sure = chance >= naming.SURE and (not part.lines or part.certainty == "sure") and np.allclose(row, before)
         grade = "sure" if sure else "likely" if chance >= naming.LIKELY else "unsure"
         out.append(replace(part, label=_NAMES.get(label, label), certainty=grade,
                            why=(*part.why, f"named with chance {chance:.2f}")))
@@ -277,6 +279,8 @@ def analyse(voice: np.ndarray, grid: Grid, bar_levels_db: Sequence[Sequence[floa
         try:
             music = borders([{"start": w["start_s"], "end": w["end_s"], "word": w["w"]} for r in rows for w in r["words"]])
             spoken = on_borders(lines, grid, music.borders, phase if clear >= PHASE_CLEAR else None)
+            if breaks.enabled():
+                spoken = breaks.split(spoken, lines, grid, music)
             parts = named(spoken, lines, music)
             if namer and text and parts and language_of_text(" ".join(r["text"] for r in rows)) != "ar":
                 parts, his = namer(spoken, parts, lines, grid, heard_parts(parts, lines, music))

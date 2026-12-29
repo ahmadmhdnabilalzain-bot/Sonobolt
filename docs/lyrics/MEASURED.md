@@ -323,3 +323,20 @@ The owner's order: only LIWA 1 now. 7 Arabic development songs, each left out of
   Files over `huggingface.co` need `HF_HUB_DISABLE_XET=1`: the other download host is refused by the network settings.
 - Not started: All-In-One's vote, the web search provider "claude".
 
+## The owner's two Khaleeji rules in the naming, 29 Dec 2026 (switch, off)
+
+`DJAI_LYRICS_BREAKS=on`, `structure/breaks.py`. 7 Arabic development songs, borders and name classifier with the song
+left out. "Where A=B": the 70 % of the time the two labellings agree. The chorus weight (10 to 3) is from a count on 8
+other originals of the owner, not fitted on these.
+
+| | against A / B | where A=B | songs better / worse (where A=B) |
+|---|---|---|---|
+| off | 62.4 / 59.5 % | 75.3 % | |
+| both rules | 62.2 / 59.3 % | 75.0 % | 1 / 1 (+4.6 and -10.2 points) |
+| break weight only | 63.0 / 60.1 % | 76.1 % | 1 / 0 |
+| 8-bar minimum only | 61.7 / 58.7 % | 74.2 % | 0 / 1 |
+
+The cut of a long block before a break was never used: no such block over 16 bars on these songs (untested on real
+audio). In the labels of these 7, 11 of 17 parts right before an instrumental are chorus (both labellings), and 4 of 58
+labelled choruses are shorter than about 8 bars. The reader finds only 7 parts that run into a wordless break.
+
