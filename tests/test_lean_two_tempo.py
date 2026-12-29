@@ -29,6 +29,13 @@ def test_beats_read_on_a_trackers_frames_still_show_the_jump():
     assert found is not None and abs(found.bpm - 110) < 0.5 and abs(found.then_bpm - 127) < 1.0
 
 
+def test_a_few_missed_beats_in_a_short_second_part_do_not_hide_the_jump():
+    beats, _ = beats_at((160, 110.0), (192, 127.0))
+    thinned = np.delete(beats, [200, 260])                # the tracker missed two
+    found = two_tempo.find(thinned, beats[::4])
+    assert found is not None and abs(found.at_s - 160 * 60 / 110) < 0.01 and abs(found.then_bpm - 127) < 0.5
+
+
 def test_a_slide_a_steady_song_and_a_short_ending_are_not_jumps():
     assert two_tempo.find(*beats_at((320, 110.0))) is None
     assert two_tempo.find(*beats_at(*[(8, bpm) for bpm in np.linspace(148, 138, 40)])) is None

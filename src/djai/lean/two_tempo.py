@@ -18,6 +18,7 @@ BEATS = 4
 JUMP = 0.06                # tempos further apart than this are two tempos, not a drift
 HELD = 0.02                # each part keeps its own tempo this closely (the middle half of its beats)
 HELD_BEATS = 16
+LONE = 4                   # beats on each side a missed or doubled beat is told from
 LEAST_BEATS = 32           # eight bars: a shorter part is an ending, not a second tempo to lay a grid on
 JOIN_S = 0.005
 TAIL_BEATS = 8             # of the second part given to the first build, so that its last bar is whole
@@ -30,12 +31,18 @@ class Change:
     then_bpm: float
 
 
+def _whole(spans: np.ndarray) -> np.ndarray:
+    """``spans`` with a lone missed or doubled beat read as its neighbours: one such would spoil every window it is in."""
+    near = np.array([np.median(spans[max(i - LONE, 0) : i + LONE + 1]) for i in range(len(spans))])
+    return np.where((spans > 1.5 * near) | (spans < 0.6 * near), near, spans)
+
+
 def find(beats_s: np.ndarray, downbeats_s: np.ndarray) -> Change | None:
     """Where a tracker's beats go over to another tempo for good; None where they do not."""
     beats, downs = np.asarray(beats_s, float), np.asarray(downbeats_s, float)
     if len(beats) < 2 * LEAST_BEATS or not len(downs):
         return None
-    spans = np.diff(beats)
+    spans = _whole(np.diff(beats))
     # read over ``HELD_BEATS``: a tracker's beats are a frame early or late, which one beat alone would show as change
     over = np.convolve(spans, np.ones(HELD_BEATS) / HELD_BEATS, mode="valid")      # over[i]: spans i .. i+HELD_BEATS-1
 
