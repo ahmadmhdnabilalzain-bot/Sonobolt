@@ -53,6 +53,14 @@ def test_a_run_of_half_length_beats_near_the_end_does_not_hide_the_jump():
     assert found is not None and found.sure and abs(found.at_s - 160 * 60 / 110) < 2 and abs(found.then_bpm - 127) < 0.5
 
 
+def test_uneven_beats_right_after_the_change_do_not_move_the_cut_a_bar_late():
+    spans = np.concatenate([np.full(160, 60 / 110.0), np.full(192, 60 / 127.0)])
+    spans[161], spans[163] = 0.58, 0.62                   # two odd readings just after the change
+    beats = np.concatenate([[0.0], np.cumsum(spans)])
+    found = two_tempo.find(beats, beats[::4])
+    assert found is not None and abs(found.at_s - 160 * 60 / 110) < 0.1
+
+
 def test_a_slide_a_steady_song_and_a_short_ending_are_not_jumps():
     assert two_tempo.find(*beats_at((320, 110.0))) is None
     assert two_tempo.find(*beats_at(*[(8, bpm) for bpm in np.linspace(148, 138, 40)])) is None
