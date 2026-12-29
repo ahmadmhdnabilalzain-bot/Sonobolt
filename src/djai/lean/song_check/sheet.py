@@ -741,12 +741,13 @@ def _one_of_the_song(report: dict) -> Line:
         return Line("every bar", "song_beat_one", MISSING, "which beat of the bar is the 1 was not read", how)
     backers = ", ".join(f"{k.replace('_', ' ')} says beat {int(v) + 1}" for k, v in (read.get("first_choices") or {}).items()) or "the build did not note which readings said so"
     if not read["known"]:
-        state, says = UNSURE, "which beat of the bar is the 1 is not known"
+        state, says = UNSURE, "which beat of the bar is the 1 is not known" + (f": {read['open']}" if read.get("open") else "")
     elif read["shift_beats"]:
         state, says = FAULT, f"the 1 is heard {read['shift_beats']} beats after our bar line"
     else:
         state, says = OK, "the 1 is heard on our bar line"
-    return Line("every bar", "song_beat_one", state, f"{says} ({backers}; lead {read['margin']:g})", how, read["shift_beats"] if read["known"] else None, 0)
+    by_blocks = f"; its readers did not lead by the limit, settled because {read['settled_by']}" if read.get("settled_by") else ""
+    return Line("every bar", "song_beat_one", state, f"{says} ({backers}; lead {read['margin']:g}{by_blocks})", how, read["shift_beats"] if read["known"] else None, 0)
 
 
 def _one_run(line: Line, segments: list) -> Line:

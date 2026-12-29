@@ -305,7 +305,7 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
         repeats = pulse.score_at(song.stems["drums"], song.rate, song.bpm, song.stems.get("bass"))
         song.report["pulse"] = {**heard, "finished_score": round(repeats, 2)}
         one = beat_one.read(song.stems, song.rate, song.beat0 / song.rate, 60.0 / song.bpm, song.bars,
-                            song.report.pop("tracked_downbeats", None))
+                            song.report.get("tracked_downbeats"))       # kept: a move of the 1 reads with them again
         song.report["beat_one"] = {"shift_beats": one.shift, "margin": one.margin, "known": one.known,
                                    "first_choices": one.first_choices}
         side = half_beat.read(song.stems, song.rate, song.beat0 / song.rate, 60.0 / song.bpm, song.bars)

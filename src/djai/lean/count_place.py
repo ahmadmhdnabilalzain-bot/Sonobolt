@@ -34,6 +34,7 @@ SPEAKS, TIMES = 0.40, 1.5          # share of the fullest place; another place t
 HOLDS = 2.0                       # another part holds our beat when it falls there this many times as often as on the other place
 CARRIES, HALF_WAY = 1.5, 0.8       # beat 1 against beats 2 and 4, and against beat 3, in chord changes
 SILENCE_S, SUNG_S = 0.24, 0.2
+LEAST_BLOCKS, BLOCKS_AGREE = 3, 2 / 3   # the witness for beat 1 needs this many blocks, and this share of them on one beat
 MOVES = {0: (0,), 1: (1,), 2: (2, -2), 3: (-1,)}      # sixteenths the count moves by, for each place in the beat
 SAYS = ("on the beat", "a sixteenth after it", "half a beat beside it", "a sixteenth before it")
 
@@ -207,6 +208,42 @@ def judge(parts: dict[str, Part], one: dict | None = None) -> Place:
     move, held = _carried(chords, place), low is not None and low.share[0] >= max(SPEAKS, HOLDS * low.share[place])
     why = f"the bass and the chords fall {SAYS[place]}, in every block" + ("; the low drum holds our beat" if held else "") + ("" if move is not None else "; moved there, beat 1 would not carry the chords")
     return answer("off", why, MOVES[place][0] if move is None else move, move is not None and not held)
+
+
+def turns_against(place: dict, beat: int) -> str | None:
+    """Do the chords clearly turn on another beat of our bar than ``beat`` (from 0)? ``place``: ``Place.as_dict``. Either
+    reading of them is enough, for it only ever stops a move of beat 1."""
+    for name in CHORDS:
+        part = (place.get("parts") or {}).get(name)
+        if not part or part["n"] < MIN_EVENTS[name]:
+            continue
+        on = part["beats"][0]
+        best = int(np.argmax(on))
+        if best != beat and on[best] >= CARRIES * max(n for k, n in enumerate(on) if k != best):
+            return f"the {name} turn on beat {best + 1} of our bar, not on beat {beat + 1}"
+    return None
+
+
+def block_witness(place: dict) -> tuple[int, str] | None:
+    """The beat of our bar (from 0) the chords change on, block by block over the whole song, by both readings of them: a
+    witness for beat 1 that does not rest on the song's totals. A block speaks for the beat that carries ``CARRIES`` times
+    the changes of the next; ``BLOCKS_AGREE`` of all readable blocks must speak for one beat, ``LEAST_BLOCKS`` at least.
+    None otherwise. ``place``: ``Place.as_dict``. Limit: a song whose chords change on beats 1 and 3 alike gives none."""
+    found, told = set(), []
+    for name in CHORDS:
+        blocks = [at for *_, at in ((place.get("parts") or {}).get(name) or {}).get("blocks", ()) if sum(at) >= MIN_IN_BLOCK[name]]
+        if len(blocks) < LEAST_BLOCKS:
+            return None
+        clear = [int(np.argmax(at)) for at in blocks if max(at) >= CARRIES * sorted(at)[-2]]
+        beat = max(range(BEATS), key=clear.count)
+        if clear.count(beat) < BLOCKS_AGREE * len(blocks):
+            return None
+        found.add(beat)
+        told.append(f"{clear.count(beat)} of {len(blocks)}")
+    if len(found) != 1:
+        return None
+    beat = found.pop()
+    return beat, f"the chords change on beat {beat + 1} of our bar in {' and '.join(told)} blocks of {BLOCK} bars (with the bass and without it)"
 
 
 def read(stems: dict[str, np.ndarray], rate: int, line_s: np.ndarray, one: dict | None = None) -> Place:
