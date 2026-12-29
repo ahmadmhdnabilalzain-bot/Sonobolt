@@ -33,11 +33,13 @@ import zlib
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import asdict, replace
+from collections.abc import Callable
 from pathlib import Path
 
 import numpy as np
 from scipy.signal import resample_poly
 
+from . import map_retry
 from . import SAMPLE_RATE, audio_io, owner_gate, tempo_grid
 from .groove_types import BEATS, Check, Edit, Groove, Song
 
@@ -1193,6 +1195,17 @@ def _counted_anew(song: Song, beats_later: float) -> Song:
     return _count_read(replace(song, report={**song.report, **said}))
 
 
+def _offset_s(song: Song) -> float:
+    """Seconds the drums sit after the grid lines (``grid_view``'s median, as the finished file's ``grid_offset``); 0 where
+    it cannot be read."""
+    try:
+        read = _module("grid_view").measure(song.stems["drums"], bpm=song.bpm, beat1_s=song.beat0 / song.rate, intro_bars=0,
+                                            drums=song.stems["drums"], rate=song.rate)["median_offset_ms"]
+    except ValueError:
+        return 0.0
+    return 0.0 if read is None else float(read) / 1000.0
+
+
 def _count_chosen(song: Song) -> Song:
     """The first build's count, moved where the bass and the chords agree on another place in every block and beat 1 then carries the chords (``count_place``): by sixteenths, and then by
     whole beats where the chords turn on another beat. The DJ sees it and may undo it."""
@@ -1207,6 +1220,12 @@ def _count_chosen(song: Song) -> Song:
         song = moved
     if not moves:
         return song
+    # a move by whole sixteenths leaves what the hits sit off a sixteenth: the lines are set on them again
+    late = _offset_s(song)
+    if late:       # moved once, by the reading the sheet makes, and kept only if that reading then stands nearer
+        again = _counted_anew(song, late * song.bpm / 60.0)
+        if abs(_offset_s(again)) < abs(late):
+            song = again
     total, why = sum(f["sixteenths"] for f in moves), "; then ".join(f["why"] for f in moves)
     return replace(song, report={**song.report, "count_chosen": {"sixteenths": total, "why": why, "before": {k: v["share"] for k, v in before["parts"].items()}},
                                  "reasons": [*song.report.get("reasons", []), f"the count was moved by {total:+d} sixteenths: {why}"]})
@@ -1899,6 +1918,7 @@ def _track(
     return np.asarray(times, float), np.asarray(downs, float)
 
 
+@map_retry.on_grid_faults
 def build_song(
     song_path: str | Path,
     stems_dir: str | Path,
@@ -1927,6 +1947,7 @@ def build_song(
     remade: str | Path | None = None,
     four_parts: bool = False,
     new_phase: int | None = None,
+    grid_map: list | Callable | None = None,
 ) -> dict:
     """``song_path`` + stems -> ``NN - Artist - Title.mp3`` and ``<stem>_qa.json`` in ``out_dir``. ``beats``:
     ``(beats_s, downbeats_s)`` to skip the tracker. ``debug``: each stage's audio as WAV in ``<stem>_debug/``.
@@ -1999,6 +2020,7 @@ def build_song(
             **({} if mend else {"mend": False}),
             **({} if remade is None else {"remade": Path(remade)}),
             **({"four_parts": True} if four_parts else {}),
+            **({"grid_map": grid_map} if grid_map is not None else {}),
             **({"new_phase": new_phase} if new_phase is not None else {}),
         )
     except (
@@ -2134,6 +2156,7 @@ def _build(
     remade: Path | None = None,
     four_parts: bool = False,
     new_phase: int | None = None,
+    grid_map: list | Callable | None = None,
 ) -> None:
     trace, warnings = rep["trace"], rep["warnings"]
     files = find_stems(stems_dir)
@@ -2176,7 +2199,9 @@ def _build(
             if cuts is None:
                 warnings.append("built without the played files: grid not final")
                 rep["grid_final"] = False
-            song = _module("bar_mend").remake_mended(mix, stems, times, downs, SAMPLE_RATE, extra=cuts, track=track)
+            song = grid_map() if callable(grid_map) else _module("bar_mend").remake_mended(
+                mix, stems, times, downs, SAMPLE_RATE, extra=cuts, track=track,
+                **({} if grid_map is None else {"others": grid_map}))
             for name in cuts or ():          # read for the grid only: what follows works on the four stems
                 song.stems.pop(name, None)
         elif not kept:

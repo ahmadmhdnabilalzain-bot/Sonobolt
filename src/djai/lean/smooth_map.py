@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import numpy as np
 
+STRETCH_BEATS, STEP_S = 32, 0.010   # a stretch holds 8 bars at least; a step smaller than this is not one
+BEATS = 4
 WINDOW_BEATS = 8           # a reading this long is short enough for the hits in it to still lie together
 STEP_BEATS = 2
 SMOOTH_WINDOWS = 9         # the median and then the mean of this many readings: shorter bends are not the player's drift
@@ -45,6 +47,57 @@ def eased(move: np.ndarray, step: float = SLOW_STRETCH) -> np.ndarray:
     later = np.max(np.maximum(move, 0) - far, axis=1, initial=0.0)
     earlier = np.max(np.maximum(-move, 0) - far, axis=1, initial=0.0)
     return later - earlier
+
+
+def stretches(onsets: np.ndarray, frame_hz: float, beat1_s: float, bpm: float, beats: int) -> np.ndarray:
+    """Beats late per beat where the song is one straight line per stretch: each stretch holds the hits' usual place, a new
+    one starts only where ``STRETCH_BEATS`` of them on each side stand more than ``STEP_S`` apart, and the step between
+    is taken at ``SLOW_STRETCH`` a beat. All zeros where the song is one stretch."""
+    if beats < 2 * STRETCH_BEATS:
+        return np.zeros(max(beats, 0))
+    period = 60.0 / bpm * frame_hz
+    at = np.arange(len(onsets), dtype=float)
+    shifts = np.arange(-0.25, 0.25, 0.005)
+    found = np.full(beats // WINDOW_BEATS, np.nan)                 # per window: the shift that holds the most
+    for n in range(len(found)):
+        places = beat1_s * frame_hz + (np.arange(n * WINDOW_BEATS, (n + 1) * WINDOW_BEATS)[None, :] + shifts[:, None]) * period
+        held = np.interp(places, at, onsets, left=0.0, right=0.0).sum(axis=1)
+        if held.max() > 0:
+            found[n] = float(shifts[held >= held.max() * (1 - 1e-9)].mean())
+    side = STRETCH_BEATS // WINDOW_BEATS
+
+    def usual(a: int, b: int) -> float:
+        part = found[a:b][~np.isnan(found[a:b])]
+        return float(np.median(part)) if len(part) else 0.0
+
+    cuts = [0]
+    n = side
+    while n + side <= len(found):
+        apart = [(abs(usual(k, k + side) - usual(k - side, k)), k) for k in range(n, min(n + side, len(found) - side + 1))]
+        step, k = max(apart)
+        if step * 60.0 / bpm > STEP_S:
+            cuts.append(k)
+            n = k + side
+        else:
+            n += side
+    if len(cuts) == 1:
+        return np.zeros(beats)
+    late = np.zeros(len(found))
+    for a, b in zip(cuts, [*cuts[1:], len(found)]):
+        late[a:b] = usual(a, b)
+    late = late - usual(0, len(found))
+    return limited(np.interp(np.arange(beats), (np.arange(len(found)) + 0.5) * WINDOW_BEATS, late), SLOW_STRETCH)
+
+
+def trim(bars: list[int], late_ms: list[float], window_bars: int, bpm: float, beats: int) -> np.ndarray:
+    """Beats late per beat from the offsets a finished build reads over stretches of ``window_bars`` starting on ``bars``
+    (from 1): each held at its stretch's middle, straight between, taken no faster than ``SLOW_STRETCH`` a beat; the
+    usual offset is left where it is. All zeros with fewer than two readings."""
+    if len(bars) < 2:
+        return np.zeros(beats)
+    middle = (np.asarray(bars, float) - 1 + window_bars / 2) * BEATS
+    late = (np.asarray(late_ms, float) - float(np.median(late_ms))) * bpm / 60000.0
+    return limited(np.interp(np.arange(beats), middle, late), SLOW_STRETCH)
 
 
 def course(onsets: np.ndarray, frame_hz: float, beat1_s: float, bpm: float, beats: int) -> np.ndarray:
