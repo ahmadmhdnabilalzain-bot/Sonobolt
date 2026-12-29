@@ -1860,6 +1860,10 @@ def _build(
         if mend:
             track = None if beats is not None else _module("grid").estimate_beats
             cuts = _module("played_cuts").read(stems_dir, mix, stems["vocals"])      # as the DJ's deck reads them
+            rep["inputs"] = _module("played_cuts").digests(song_path, stems_dir)
+            if cuts is None:
+                warnings.append("the grid was read without the splitter's instrumental and beat_bass: it may differ from "
+                                "a build that has them")
             song = _module("bar_mend").remake_mended(mix, stems, times, downs, SAMPLE_RATE, extra=cuts, track=track)
             for name in cuts or ():          # read for the grid only: what follows works on the four stems
                 song.stems.pop(name, None)

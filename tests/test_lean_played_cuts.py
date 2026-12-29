@@ -42,3 +42,11 @@ def test_the_customers_build_hands_the_cuts_to_the_grid(tmp_path, monkeypatch):
     beats = np.arange(0, 4, 0.5)
     groove_build.build_song(song, stems, tmp_path / "out", beats=(beats, beats[::4]), sections=False, listen=False)
     assert set(given.get("extra") or {}) == set(played_cuts.NAMES)
+
+
+def test_the_inputs_of_a_build_are_told_by_their_digests(tmp_path):
+    song, stems = folder(tmp_path)
+    whole = played_cuts.digests(song, stems)
+    assert {"recording", "instrumental.wav", "beat_bass.wav", "drums.wav"} <= set(whole) and len(whole["recording"]) == 16
+    (stems / "beat_bass.wav").unlink()
+    assert "beat_bass.wav" not in played_cuts.digests(song, stems)
