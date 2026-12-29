@@ -14,7 +14,7 @@ import tempfile
 from collections.abc import Callable
 from pathlib import Path
 
-LIMITS = ("one_tempo", "grid_drift", "song_drift", "tempo_tag", "switch_timing")     # the sheet's grid checks
+LIMITS = ("one_tempo", "grid_drift", "song_drift", "tempo_tag", "switch_timing", "bars_off")     # the sheet's grid checks
 
 
 def faults(rep: dict) -> list[dict]:
@@ -25,7 +25,7 @@ def faults(rep: dict) -> list[dict]:
         if check.get("name") in LIMITS and (not check.get("passed") or check.get("judged") is False):
             out.append({"name": check["name"], "value": check.get("value"), "limit": check.get("limit")})
     off = (((rep.get("one_tempo") or {}).get("bar_check") or {}).get("off")) or []
-    if off:
+    if off and not any(check.get("name") == "bars_off" for check in rep.get("checks") or []):     # the file's own reading wins
         out.append({"name": "bars_off", "value": len(off), "limit": 0})
     return out
 
