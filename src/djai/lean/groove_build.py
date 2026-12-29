@@ -1865,6 +1865,9 @@ def _build(
     if debug:
         debug_dir = out_dir / f"{song_path.stem}_debug"
         debug_dir.mkdir(exist_ok=True)
+    if any(w.startswith("beat_tracker_failed") for w in warnings):
+        rep["grid_final"] = False
+        warnings.append("the beat tracker failed: the grid is not final")
     with _stage(trace, "one_tempo") as line:
         if mend:
             track = None if beats is not None else _module("grid").estimate_beats
