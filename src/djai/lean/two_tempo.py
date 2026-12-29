@@ -159,16 +159,18 @@ def make(build: Callable[..., Song], mix: np.ndarray, stems: dict[str, np.ndarra
     cut = int(round(change.at_s * rate))
     reach = min(len(mix), cut + int(TAIL_BEATS * 60.0 / change.bpm * rate))
 
-    def part(a: int, b: int, from_s: float, to_s: float, split: bool = False) -> Song:
+    def part(a: int, b: int, from_s: float, to_s: float, split: bool = False, **more) -> Song:
         sliced = lambda arrays: {name: x[a:b] for name, x in arrays.items()}      # noqa: E731
         inside = lambda t: t[(t >= from_s - 0.05) & (t < to_s)] - a / rate         # noqa: E731
         return build(mix[a:b], sliced(stems), inside(beats), inside(downs), rate,
-                     extra=sliced(extra) if extra else None, keep_source=True, split=split, **kwargs)
+                     extra=sliced(extra) if extra else None, keep_source=True, split=split, **kwargs, **more)
 
     one = part(0, reach, 0.0, reach / rate)
     start = max(cut - int(0.05 * rate), 0)
     # after an ordered new phase the rest may still jump to a second tempo of its own
-    two = part(start, len(mix), change.at_s, len(mix) / rate, split=change.ordered)
+    # ... at the first part's whole tempo: a song half way between two would else be rounded one way here, one there
+    two = part(start, len(mix), change.at_s, len(mix) / rate, split=change.ordered,
+               **({"tempo": one.bpm} if change.ordered else {}))
     source = np.asarray(one.report["source_s"], float)
     lines = np.arange(0, len(source), BEATS)
     bar = int(np.argmin(np.abs(source[lines] - change.at_s)))                      # bars of the first part

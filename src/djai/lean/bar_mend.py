@@ -192,12 +192,13 @@ def mend(build: Callable[[tuple[Nudge, ...]], Song], check: Callable[[Song], lis
 
 def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbeats_s, rate: int, *,
                   extra: dict[str, np.ndarray] | None = None, track: Callable[[str], tuple] | None = None,
-                  keep_source: bool = False, split: bool = True, new_phase: int | None = None) -> Song:
+                  keep_source: bool = False, split: bool = True, new_phase: int | None = None,
+                  tempo: float | None = None) -> Song:
     """``one_tempo.remake`` with the per-bar check and repair; ``track`` as in ``checked``. Where the raw drums and
     bass hold one clear pulse and the tracker counted another, the pulse sets the tempo; where they count alike, a
     straight line at the pulse is built too and the one that reads better kept (``report["pulse"]["map"]``). The finished file must repeat at
     its own tempo (``report["pulse"]``). A pulse grid is built as one straight line: no step bends it. A song that jumps
-    to a second tempo is built as two (``two_tempo``), unless ``split`` is off: a part is never cut again.
+    to a second tempo is built as two (``two_tempo``), unless ``split`` is off: a part is never cut again. ``tempo``: the whole BPM every map is built at.
     ``new_phase``: a bar of the song from which it is laid again, on its own beat one (an order, never found here). ``keep_source``: leave ``report["source_s"]``."""
     if new_phase is not None:
         whole = remake_mended(mix, stems, beats_s, downbeats_s, rate, extra=extra, track=track, keep_source=True,
@@ -224,7 +225,7 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
         def build(nudges: tuple[Nudge, ...]) -> Song:
             nonlocal builds
             builds += 1
-            forced = {"bpm": bpm} if bpm else {}
+            forced = {"bpm": bpm or tempo} if bpm or tempo else {}
             return remake(mix, stems, beats, downs, rate, extra=extra, nudges=nudges, clock=True, **forced,
                           guard=None if line else keep_where_played, one_line=line)
 

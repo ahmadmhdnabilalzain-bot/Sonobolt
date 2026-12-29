@@ -137,3 +137,20 @@ def test_the_seam_is_found_near_the_ordered_bar():
     for ordered in (39, 41, 43):
         assert two_tempo.seam(curve, hz, 0.0, bpm, ordered) == 41
     assert two_tempo.seam(curve, hz, 0.0, bpm, 20) == 20     # nothing changes there: the order stands
+
+
+def test_after_an_ordered_phase_the_second_part_keeps_the_first_parts_tempo():
+    asked = []
+
+    def build(mix, stems, beats_s, downs_s, rate, **kwargs):
+        asked.append(kwargs.get("tempo"))
+        return Built(mix.copy(), {k: v.copy() for k, v in stems.items()}, 105.0 if not asked[:-1] else kwargs.get("tempo") or 104.0,
+                     0, int(len(mix) / rate * 105 / 240), rate,
+                     {"source_s": list(np.arange(0, len(mix) / rate, 60 / 105)), "reasons": [], "confidence": "high",
+                      "bar_check": {"verdict": "ok"}})
+
+    mix = np.zeros(200 * RATE, dtype=np.float32)
+    beats = np.arange(0, 200, 60 / 104.5)
+    change = two_tempo.Change(60 * 240 / 105, 105.0, 105.0, ordered=True)
+    song = two_tempo.make(build, mix, {"drums": mix}, beats, beats[::4], RATE, change)
+    assert asked == [None, 105.0] and song.report["new_phase"]["bpm"] == 105.0
