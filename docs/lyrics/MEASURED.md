@@ -301,3 +301,25 @@ Where they went: 66 placed somewhere else, 50 not placed, 19 placed 0.5 to 1.5 s
 applies: held or drawn-out singing 18, two lines sung at once 12, very short line 11, voice part nearly silent 4,
 fast rap 3; **87 show no reason from the text or the level: the two models do not hear them**. Three songs hold 45 %
 of all misses. Miss rates by tag: held 24 %, two at once 29 %, short 35 %, against 10 % overall.
+
+## Where the work paused, 29 Dec 2026
+
+The owner's order: only LIWA 1 now. 7 Arabic development songs, each left out of the fit; labellings A / B.
+
+- **Folding repeats before counting returns** (back-to-back line blocks folded; neighbouring parts with the same words as
+  one block): no gain. Names right 60.8 % now, 58.6 to 61.2 % with it. 21 of 44 verse parts still come back after other
+  words.
+- **The two labellings disagree on exactly those.** Of the verse labels on blocks that return, only 2 have both saying
+  verse (the other says chorus 10, pre-chorus 7). Where A and B agree (68 % of the time) the present names are right
+  **75.4 %**, against 61 % when each labelling is scored; 6 wrong parts, mostly one-offs.
+- **No threshold shipped.** "Voice share under 0.5 is never chorus or verse" gave 81.0 %, read off a single part.
+- **Published labels**, matched by hand by the coordinator on one song: 10 of 10 parts placed. The reader now takes such
+  a text (`structure/labelled.py`); not tried on a real one.
+- **Second listener** (CohereLabs cohere-transcribe-2.0, Apache-2.0 per its card; pinned e7a14c47, nano d99838e2; needs
+  transformers 5.27.1): unfinished. Only nano on 3 Arabic songs is scored: word error 41.9 %, it heard 60.2 % of the
+  text's words, 65.1 % of its own words right (truth: the published text as the reader timed it). The large model has
+  heard 1 of the 3, Whisper none. To go on (scripts and models are in the session's scratch, not in Git):
+  `ONLY=01,02,04 python asr/hear.py large`, the same with `whisper`, then `python asr/score.py Arabic=01,02,04`.
+  Files over `huggingface.co` need `HF_HUB_DISABLE_XET=1`: the other download host is refused by the network settings.
+- Not started: All-In-One's vote, the web search provider "claude".
+
