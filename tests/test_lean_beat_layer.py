@@ -1,5 +1,7 @@
 """The intro beat layer on synthetic drums: pattern reading, exact length, hit placement, need and reinforcement."""
 
+import dataclasses
+
 import numpy as np
 import pytest
 
@@ -423,3 +425,77 @@ def test_the_added_layer_itself_sounds_on_every_drum_attack(library, early):
     hits = [int(round((k * song.bar / 2))) for k in range(1, 16)]
     level = [bl._db(np.concatenate([x[a : a + 3528] for a in hits])) for x in (low[0], low[0] + low[1])]
     assert 0.5 < level[1] - level[0] < 2.3, "the kick rises to 3 dB under the music, from 4.7 dB under"
+
+
+def _quiet_song(bars=8, stroke_s=None, stroke_gain=0.02, stop=()):
+    """No drums at all: a held chord, a low pluck ``stroke_s`` after beats 1 and 3, and the beats in ``stop`` silent."""
+    song = _song(kick=(), snare=(), bars=bars, music=0.05)
+    mix = song.mix.copy()
+    beat = int(round(song.bar / 4))
+    u = np.arange(int(0.12 * song.rate)) / song.rate
+    pluck = (stroke_gain * np.sin(2 * np.pi * 60 * u) * np.exp(-u / 0.04))[:, None].astype(np.float32)
+    if stroke_s is not None:
+        for k in range(0, bars * 4, 2):
+            a = song.beat0 + k * beat + int(stroke_s * song.rate)
+            mix[a : a + len(pluck)] += pluck[: max(len(mix) - a, 0)]
+    for k in stop:
+        mix[song.beat0 + k * beat : song.beat0 + (k + 1) * beat] *= 0.001
+    return dataclasses.replace(song, mix=mix, stems={**song.stems, "drums": np.zeros_like(mix)})
+
+
+def _made(song, library):
+    return bl.underlay(song, list(range(song.bars)), library=library)
+
+
+@pytest.mark.parametrize("stroke_s,gain", [(0.025, 0.4), (0.0, 0.4)])
+def test_a_made_kick_does_not_land_beside_the_songs_own_low_stroke(library, stroke_s, gain):
+    song = _quiet_song(stroke_s=stroke_s, stroke_gain=gain)
+    laid = _made(song, library)
+    info = laid["report"]["runs"][0]
+    assert info["source"] == "made" and info["kicks_left_out"] >= song.bars
+    heard = bl._band(bl._mono(song.mix + laid["audio"]), song.rate, *bl.SONG_STROKE_HZ)
+    beat = song.bar / 4
+    for k in range(4, 24, 2):                                # one low stroke on beats 1 and 3: the song's own
+        at = int(song.beat0 + k * beat)
+        got = bl._low_stroke(heard, at, song.rate)
+        own = bl._low_stroke(bl._band(bl._mono(song.mix), song.rate, *bl.SONG_STROKE_HZ), at, song.rate)
+        assert got and own and abs(got[0] - own[0]) <= 0.010 * song.rate
+
+
+def test_a_faint_low_note_keeps_the_made_kick_and_a_song_with_none_is_bit_for_bit(library):
+    faint, none = _quiet_song(stroke_s=0.025, stroke_gain=0.002), _quiet_song()
+    for song in (faint, none):
+        laid = _made(song, library)
+        assert laid["report"]["runs"][0]["kicks_left_out"] == 0 == laid["report"]["runs"][0]["kicks_moved"]
+        assert np.array_equal(laid["audio"], laid["plain"])
+
+
+def test_nothing_is_laid_where_the_song_stops_and_the_beat_comes_back(library):
+    song = _quiet_song(stop=(17, 18, 19))
+    laid = _made(song, library)
+    beat = int(round(song.bar / 4))
+    a = lambda k: song.beat0 + k * beat
+    inside = slice(a(17) + 200, a(20) - 200)
+    assert np.abs(laid["audio"][inside]).max() == 0 and np.abs(laid["plain"][inside]).max() > 0.01
+    assert np.array_equal(laid["audio"][a(4) : a(17) - 200], laid["plain"][a(4) : a(17) - 200])
+    assert np.array_equal(laid["audio"][a(22) :], laid["plain"][a(22) :])      # from the next kick after the return on
+    assert np.abs(laid["audio"][a(22) : a(24)]).max() > 0.01
+    soft = song.mix.copy()                                    # quiet but sounding: an instrument alone keeps its beat
+    soft[a(8) : a(12)] *= 0.4
+    under = _made(dataclasses.replace(song, mix=np.where(np.arange(len(soft))[:, None] < a(16), soft, song.mix).astype(np.float32)), library)
+    assert np.abs(under["audio"][a(9) : a(11)]).max() > 0.01
+
+
+def test_where_a_made_kick_is_left_out_the_songs_own_drum_stroke_stays(library):
+    song = _quiet_song(stroke_s=0.025, stroke_gain=0.4)
+    beat = int(round(song.bar / 4))
+    drums = np.zeros_like(song.mix)
+    for k in range(32):                                       # the song's own soft tick on every beat
+        a = song.beat0 + k * beat
+        drums[a : a + 200] = 0.01
+    song = dataclasses.replace(song, mix=song.mix + drums, stems={**song.stems, "drums": drums})
+    laid = _made(song, library)
+    assert laid["report"]["runs"][0]["source"] == "made" and laid["report"]["runs"][0]["kicks_left_out"] >= 8
+    back = laid["audio"] - laid["plain"]                      # what differs: our kicks gone, the song's ticks given back
+    tick = back[song.beat0 + 9 * beat + 20 : song.beat0 + 9 * beat + 180]      # a beat after a left-out kick has died
+    assert np.allclose(tick, 0.01, atol=0.002)

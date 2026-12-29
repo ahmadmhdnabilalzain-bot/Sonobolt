@@ -809,8 +809,8 @@ def beat_under(song: Song, groove: Groove) -> dict:
     if not bars:
         return {"intro": zero, "song": np.zeros((len(song.mix), 2), np.float32), "report": {"runs": []}}
     under = beat_layer.underlay(song, bars, phase_bar=groove.entry_bar)
-    layer = under["audio"]
-    intro = render_like(layer, song, groove) if report["needs_beat_bars"] else zero
+    layer = under["audio"]      # the song's own places: the made beat listens to it there; the intro is rendered without that
+    intro = render_like(under.get("plain", layer), song, groove) if report["needs_beat_bars"] else zero
     if _drumless(beat_layer.drum_states(song)):
         _carry_music(layer, song, groove, under["report"])
     return {"intro": intro, "song": layer, "report": under["report"]}
