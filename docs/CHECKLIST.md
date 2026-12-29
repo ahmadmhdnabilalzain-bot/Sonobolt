@@ -738,3 +738,4 @@ Includes track analysis.
 - [ ] DJAI-671 Section names, Khaleeji: the sung part before an instrumental break is usually the chorus; measure, then use.
 - [ ] DJAI-672 LIWA 1: same tracks with intros only; mixing lines are information, not faults, for this delivery.
 - [x] DJAI-673 LIWA 1 song 74 accepted by the owner, tested by him in VirtualDJ (sha 867a439f6eac..); must not change.
+- [ ] DJAI-674 Next version of our splitter: as clean as VirtualDJ's by the owner's ear, and faster; after LIWA 1.
