@@ -177,6 +177,10 @@ def test_a_song_is_remade_a_bounded_number_of_times(monkeypatch):
     monkeypatch.setattr(bar_mend, "damage", lambda *a: 0)
     song = bar_mend.remake_mended(None, {"drums": None}, [], [], 100)
     assert len(made) == 2 and song.report["builds"] == {"made": 2, "bound_hit": True}
+    monkeypatch.setattr(bar_mend.half_beat, "read", lambda *a: SimpleNamespace(verdict="off", leans={}))
+    monkeypatch.setattr(bar_mend, "summary", lambda v, n: {"off": [], "disputed": [], "not_judged": [], "verdict": "not proven"})
+    failed = bar_mend.remake_mended(None, {"drums": None}, [], [], 100).report
+    assert failed["bar_check"]["verdict"] == "off" and "the followed map sits between the beats, half a beat off" in failed["reasons"]
 
 
 def test_a_drift_of_the_patterns_is_read_over_stretches_of_bars():

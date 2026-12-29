@@ -256,8 +256,9 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
     side = half_beat.read(song.stems, song.rate, song.beat0 / song.rate, 60.0 / song.bpm, song.bars)
     song.report["half_beat"] = {"verdict": side.verdict, "leans": side.leans}
     if side.verdict == "off":
-        song.report["reasons"].append("the grid may sit between the beats, half a beat off")
+        song.report["reasons"].append(f"the {heard['map']} map sits between the beats, half a beat off")
         song.report["confidence"] = "low"
+        song.report["bar_check"]["verdict"] = "off"      # the song fails by name, so that the DJ sees it
     another = heard["score"] >= pulse.CLEAR and heard["steady"] and not pulse.same_tempo(song.bpm, heard["bpm"])
     if repeats < REPEATS_AT_LEAST or another:
         song.report["reasons"].append(f"the finished file does not repeat at its own tempo (score {repeats:.2f}, raw "
