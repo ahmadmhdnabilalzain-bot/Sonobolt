@@ -741,4 +741,5 @@ Includes track analysis.
 - [x] DJAI-675 LIWA 1 song 24 accepted by the owner (sha 3f30cf755cda..); must not change.
 - [ ] DJAI-676 The DJ hears every finished song he judges, always on, beside the measurements; within US$8 in all for the first folder; cost per song reported; listener made reliable.
 - [ ] DJAI-677 The DJ uses every resource (further measurements, hearing, comparing with the original, pictures, knowledge) to reach a confirmed answer; tests: store songs 122, 137, 60 (beat 1 open).
+- [ ] DJAI-678 Trial of Google's strongest listening model for the DJ, at most US$1, made songs only.
 - [ ] DJAI-674 Next version of our splitter: as clean as VirtualDJ's by the owner's ear, and faster; not now, maybe next month, when he says so.
