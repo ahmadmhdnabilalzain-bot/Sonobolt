@@ -33,3 +33,11 @@ def test_a_steady_song_is_left_on_the_line_and_a_short_bend_is_not_followed():
     bend = smooth_map.course(hits(lambda k: np.where((k >= 200) & (k < 203), 0.2, 0.0)), HZ, 1.0, BPM, BEATS)
     assert np.abs(bend).max() * 500 < 10
     assert not smooth_map.course(np.zeros(1000), HZ, 1.0, BPM, 40).any()
+
+
+def test_one_bar_is_mended_by_ramps_no_steeper_than_the_curve():
+    move = np.zeros(64)
+    move[20:24], move[40] = 0.06, -0.03
+    out = smooth_map.eased(move)
+    assert np.allclose(out[20:24], 0.06) and np.isclose(out[40], -0.03)
+    assert np.abs(np.diff(out)).max() <= smooth_map.SLOW_STRETCH + 1e-9 and out[0] == 0 and out[-1] == 0

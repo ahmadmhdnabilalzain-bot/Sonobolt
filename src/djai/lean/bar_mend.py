@@ -226,9 +226,7 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
                 built["quantised"] = held
     name = _fewest(built, seen)
     if line is not None and builds < MAX_BUILDS and (_drift(built[name]) > DRIFT_MS or _speed(built[name]) > BENT_PCT):
-        bent = smoothed(line, builders[id(line)], lambda done: checked(done, track))
-        if bent is not None:
-            built["smooth"] = bent
+        built.update(smoothed(line, builders[id(line)], lambda done: checked(done, track), MAX_BUILDS - builds))
     name = _fewest(built, seen)
     song, heard["map"] = built[name], name
     song.report["damage"] = {n: seen(s) for n, s in built.items()}
@@ -342,22 +340,36 @@ def quantised(song: Song, build: Callable[[tuple[Nudge, ...]], Song], check: Cal
     return song
 
 
-def smoothed(line: Song, build: Callable[[tuple[Nudge, ...]], Song], check: Callable[[Song], list[dict]]) -> Song | None:
-    """The straight line bent along the slow course of its own hits (``smooth_map``), with the line's bar starts, so beat
-    one is the same played beat; None where the hits keep the line."""
+def smoothed(line: Song, build: Callable[[tuple[Nudge, ...]], Song], check: Callable[[Song], list[dict]],
+             spare: int = 1) -> dict[str, Song]:
+    """``smooth``: the straight line bent along the slow course of its own hits (``smooth_map``), with the line's bar
+    starts, so beat one is the same played beat. ``mended``: where that leaves bars off and a build is ``spare``, those bars
+    moved by ramps no steeper than the curve's own. Nothing where the hits keep the line."""
     source = np.asarray(line.report.get("source_s", []), float)
     if not len(source):
-        return None
+        return {}
     curve = pulse.onsets(line.stems["drums"], line.rate, line.stems.get("bass"))
     late = smooth_map.course(curve, pulse.FRAME_HZ, line.beat0 / line.rate, line.bpm, len(source))
     if not np.any(np.abs(late) > 0.005):
-        return None
+        return {}
     order = np.argsort(source, kind="stable")
     at, late = source[order], late[order]
     held = (np.concatenate([[-1e9], at, [1e9]]), np.concatenate([late[:1], late, late[-1:]]))    # no step at the ends
-    song = build((held,))
-    song.report["bar_check"] = summary(check(song), 0)
-    return song
+
+    def checked_build(nudges: tuple[Nudge, ...]) -> tuple[Song, list[dict]]:
+        song = build(nudges)
+        verdicts = check(song)
+        song.report["bar_check"] = summary(verdicts, 0)
+        return song, verdicts
+
+    bent, verdicts = checked_build((held,))
+    maps = {"smooth": bent}
+    if spare > 1 and any(_to_move(v) for v in verdicts):
+        where, move = nudge(verdicts, bent.report["source_s"], 60.0 / bent.bpm)
+        if len(where):
+            ends = np.concatenate([[-1e9], where, [1e9]]), np.pad(smooth_map.eased(move), 1, mode="edge")
+            maps["mended"] = checked_build((held, ends))[0]
+    return maps
 
 
 def _speed(song) -> float:

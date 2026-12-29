@@ -27,6 +27,26 @@ def limited(move: np.ndarray, step: float = MAX_STRETCH) -> np.ndarray:
     return out
 
 
+def _by_neighbours(values: np.ndarray, middle) -> np.ndarray:
+    """``middle`` of each value and its neighbours, up to ``SMOOTH_WINDOWS`` of them, as many on each side: fewer towards
+    an end, so that the curve's ends are tied to the first and last hits instead of running free."""
+    n, half = len(values), SMOOTH_WINDOWS // 2
+    out = np.empty(n)
+    for i in range(n):
+        reach = min(half, max(i, 1), max(n - 1 - i, 1))
+        out[i] = middle(values[max(i - reach, 0) : i + reach + 1])
+    return out
+
+
+def eased(move: np.ndarray, step: float = SLOW_STRETCH) -> np.ndarray:
+    """``move`` kept in full where it is asked for, and reached and left by ramps of ``step`` a beat on both sides."""
+    move = np.asarray(move, float)
+    far = np.abs(np.subtract.outer(np.arange(len(move)), np.arange(len(move)))) * step
+    later = np.max(np.maximum(move, 0) - far, axis=1, initial=0.0)
+    earlier = np.max(np.maximum(-move, 0) - far, axis=1, initial=0.0)
+    return later - earlier
+
+
 def course(onsets: np.ndarray, frame_hz: float, beat1_s: float, bpm: float, beats: int) -> np.ndarray:
     """Beats the hits come late at every beat from bar 1, less the song's usual lateness (the line's own offset and bar
     starts stay). ``onsets``: a rise-of-energy curve of the drums at ``frame_hz``."""
@@ -52,10 +72,7 @@ def course(onsets: np.ndarray, frame_hz: float, beat1_s: float, bpm: float, beat
             late.append(last)
     if not late:
         return np.zeros(beats)
-    half = SMOOTH_WINDOWS // 2
-    padded = np.pad(late, half, mode="reflect", reflect_type="odd")          # a drift runs on at both ends
-    steadied = [float(np.median(padded[i : i + SMOOTH_WINDOWS])) for i in range(len(late))]
-    padded = np.pad(steadied, half, mode="reflect", reflect_type="odd")
-    late_at = np.convolve(padded, np.ones(SMOOTH_WINDOWS) / SMOOTH_WINDOWS, mode="valid")
+    steadied = _by_neighbours(np.asarray(late), np.median)
+    late_at = _by_neighbours(steadied, np.mean)
     late_at = late_at - float(np.median(late_at))
     return limited(np.interp(np.arange(beats), centres, late_at), SLOW_STRETCH)
