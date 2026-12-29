@@ -30,6 +30,7 @@ INTRO_BARS = 8
 PART = {"verses": "verse", "choruses": "chorus"}
 PHRASE = 4
 COUNTED, RIVAL_COUNT = (68, 140), 0.8      # BPM a song is usually counted at; a rival count repeats nearly as well
+SURE_LIKE = 0.9                     # bars that match the recording less than this on the whole may be compared with the wrong ones
 MIN_LINES, ON_BEAT, REST_BEATS = 8, 0.2, 1.0         # sung lines needed to say anything of the beat; beats either way that count as on it
 MOST_BARS = 2 / 3                   # confirmed bars from which "steady" is said of the song
 ON_FILE, BY_BUILD = "on the finished MP3", "by the build, not on the finished file"
@@ -274,8 +275,10 @@ def _against_source(report: dict, path: str, grid: tempo_grid.TempoGrid) -> tupl
     song = report["one_tempo"]
     natives = [float(song["native_bpm"]), *(float((song.get("second_part") or {}).get("native_bpm") or a.bpm) for a in grid.anchors[1:])]
     mono = [audio_io.load(p).mean(axis=1) if p else None for p in (origin["source"], origin["drums"])]
-    found = plain.compare_song(plain.decode(path, trimmed=True), *mono, grid=grid, from_bar=INTRO_BARS, natives=natives,
-                               about_s=origin["first_beat_s"] + int(report["entry_bar"]) * 60.0 * BEATS / natives[0])
+    at = report.get("entry_source_s")                              # the build's own clock: where the recording plays what the file has at bar 9
+    found = plain.compare_song(plain.decode(path, trimmed=True), *mono, grid=grid, from_bar=INTRO_BARS, natives=natives, placed=at is not None,
+                               about_s=origin["first_beat_s"] + int(report["entry_bar"]) * 60.0 * BEATS / natives[0] if at is None else float(at))
+    how += "; the song's place in it as the build noted it" if at is not None else "; the build did not note the song's place in it, so it was looked for by its sound"
     bad = tuple(sorted({*found.gone, *found.weak, *found.extra}))
     blind = f"; {len(found.blind)} bars found no match in the song and were not compared, which says nothing of their sound: {bar_mend.bar_names(list(found.blind))}" if found.blind else ""
     if not found.compared:
@@ -287,7 +290,10 @@ def _against_source(report: dict, path: str, grid: tempo_grid.TempoGrid) -> tupl
         says += (f"; {len(found.thin)} more have their stroke but a weaker low end ({bar_mend.bar_names(sorted(set(found.thin)))}): kick and bass can thin each other out when a song is "
                  "stretched, or only a hat is left there")
     says += f". The bars match the untouched song by {found.like:.2f} (1 is the same)"
-    state = FAULT if bad else UNSURE if found.blind or found.thin else OK
+    lost = at is None and found.like < SURE_LIKE
+    if lost:                                                       # compared with the wrong bars, every kick is suspect and none is proven wrong
+        says += ". The build did not note where the song lies in the recording and the place found by sound fits badly: this comparison may be of other bars and proves nothing"
+    state = UNSURE if lost else FAULT if bad else UNSURE if found.blind or found.thin else OK
     lines = [Line(head, "kicks", state, says + blind, how, len(found.gone) + len(found.weak) + len(found.extra), 0,
                   bad or tuple(sorted(set(found.thin))) or found.blind)]
     pace = (f"; the song's bars were {100 * found.pace[0]:.1f} to {100 * found.pace[1]:.1f} % as long as its usual bar before they were put on one tempo" if found.pace else "")
@@ -315,7 +321,7 @@ def _voice_starts(deck) -> Line | None:
     return _on_beats([grid.bar_at(k / 100) * BEATS for k in starts], f"of the {len(starts)} places where singing begins after a rest", "the song's voice stem at the level of the finished file; no words were needed")
 
 
-def _sung(report: dict, walk: tuple, exit_s: float | None, grid: tempo_grid.TempoGrid) -> list[Line]:
+def _sung(report: dict, walk: tuple, exit_s: float | None, grid: tempo_grid.TempoGrid, voice_off_s: float | None = None) -> list[Line]:
     """The song's sung lines and parts (``structure.sung``, by the seconds of the untouched song), told in bars of the finished file."""
     folder = (report.get("origin") or {}).get("structure")
     found = sung.lines_and_bars(folder) if folder and walk else None
@@ -344,8 +350,13 @@ def _sung(report: dict, walk: tuple, exit_s: float | None, grid: tempo_grid.Temp
     if exit_s is not None:
         at = grid.bar_at(exit_s) + 1
         over = [(a, z) for a, z, _ in placed if a < at - 0.05 and z > at + 0.02]
-        lines.append(Line("mix points", "mix_out_line", FAULT if over else OK, f"a sung line runs from bar {over[0][0]:.1f} to {over[0][1]:.1f}, over the way out" if over
-                          else "no sung line runs over the way out", how, None, None, (int(at),) if over else ()))
+        if over and voice_off_s is not None:
+            lines.append(Line("mix points", "mix_out_line", OK if over[0][0] > grid.bar_at(voice_off_s) + 1 - 0.1 else UNSURE,
+                              f"the line sung from bar {over[0][0]:.1f} to {over[0][1]:.1f} runs over the way out, but the voice is off from bar {grid.bar_at(voice_off_s) + 1:.1f} on"
+                              + ("" if over[0][0] > grid.bar_at(voice_off_s) + 1 - 0.1 else ": the line stops at a rest inside it"), how))
+        else:
+            lines.append(Line("mix points", "mix_out_line", FAULT if over else OK, f"a sung line runs from bar {over[0][0]:.1f} to {over[0][1]:.1f}, over the way out" if over
+                              else "no sung line runs over the way out", how, None, None, (int(at),) if over else ()))
         ends = [(z, name, part["number"]) for name in ("verses", "choruses") for part in found[name] if (z := bar(part["end_s"] - 0.05)) is not None]
         inside = [(name, part["number"]) for name in ("verses", "choruses") for part in found[name]
                   if (a := bar(part["start_s"])) is not None and (z := bar(part["end_s"] - 0.05)) is not None and a < at - 1 and z > at + 1]
@@ -395,6 +406,14 @@ def _points(report: dict, deck) -> list[Line]:
     voice = ("a sung sound runs over that line" if over else "nothing is sung before it" if ago is None else
              f"the last sung sound before it ends {ago:.1f} s ({ago / bar_s * BEATS:.1f} beats) earlier, held notes included")
     heard = "the song's voice stem at the level of the finished file"
+    if (off := leave.get("voice_off_s")) is not None:
+        voice = (f"the DJ ordered the voice off: it ends with the last sung sound before that line, at bar {grid.bar_at(off) + 1:.1f}, and the song goes on to the line without it. This is so "
+                 "in the mixer's copy, not in the MP3; what the separator leaves of the voice in the other parts stays")
+    elif leave.get("voice_off_why"):
+        voice += f". He ordered the voice off, it was not done: {leave['voice_off_why']}"
+    if over and not song_repair.ways_out(deck.vocals, audio_io.SAMPLE_RATE, grid, INTRO_BARS, len(deck.bar_frames) - 1):
+        voice += (f". There is NO phrase line without a voice from bar {INTRO_BARS + song_repair.MIN_BODY_BARS + 1} to the end, so no other line is better. The way out can be played with the voice taken off "
+                  f"(\"{song_repair.VOICE_OFF}\"): it stops where the last sung sound before the line ends")
     return [Line("mix points", "mix_in", OK, f"another song can leave over bars 1 to {INTRO_BARS}; this one comes in at bar {INTRO_BARS + 1}", BY_BUILD),
             Line("mix points", "mix_out", OK if on_phrase and not over else FAULT if over else UNSURE,
                  f"it hands over after bar {out}, {'on' if on_phrase else 'NOT on'} a phrase of {PHRASE} bars; {voice}", heard, out),
@@ -494,12 +513,13 @@ def of_build(report: dict, *, song: str | None = None, track: Track | None = Non
     intro = Line("intro", "intro_bars", OK if report["intro_bars"] == INTRO_BARS else FAULT, f"the intro is {report['intro_bars']} bars long", BY_BUILD,
                  report["intro_bars"], INTRO_BARS)
     source, walk = _against_source(report, str(path), grid)
+    off = (deck.info.get("exit") or {}).get("voice_off_s") if deck is not None else None
     leaves = grid.time_of(int(deck.exit_bar)) if deck is not None and deck.exit_bar is not None else None
     lines = [*_elsewhere(report, str(path), until), *_tempos(grid, None if deck is None else deck.exit_bar), *source,
              _count(str(path), bpm, pattern.read(_no_voice(audio, deck)[:None if until is None else int(until * rate)], rate, grid.time_of(INTRO_BARS), bpm), until), *bars, _one_of_the_song(report), intro, *_made_from(report), *_laid(report), *(_in_file_bars(_one_run(_checked(c), (report.get("groove") or {}).get("segments")), int(report["entry_bar"])) for c in report.get("checks", [])), *_words(report, count), *_points(report, deck), _key(deck)]
     if deck is not None and (heard := _voice_starts(deck)) is not None:
         lines.append(heard)
-    known = {x.name: x for x in _sung(report, walk, leaves, grid)}              # the song's own words know more of the way out than the build
+    known = {x.name: x for x in _sung(report, walk, leaves, grid, None if off is None else off + float(report["beat1_s"]))}              # the song's own words know more of the way out than the build
     lines = [*(x for x in lines if x.name not in known and not (known and x.name == "sections" and x.state == MISSING)), *known.values()]
     if report.get("exact") is False:
         lines.append(Line("tempo", "exact_tempo", UNSURE, "the build could not confirm that the whole-number tempo is exact", BY_BUILD))

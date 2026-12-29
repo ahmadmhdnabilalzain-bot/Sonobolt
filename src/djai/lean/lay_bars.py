@@ -151,8 +151,10 @@ def lay(song: Song, mix: np.ndarray, stems: dict[str, np.ndarray], runs: list[tu
     grid = song.grid
     natives = [native, *(float((song.report.get("second_part") or {}).get("native_bpm") or a.bpm) for a in grid.anchors[1:])]
 
+    at = song.source_at(song.beat0 / rate)
+
     def kicks(of: Song) -> plain.Kicks:
-        return plain.compare_song(_mono(of.mix), source, drums, grid=grid, from_bar=0, natives=natives, about_s=of.beat0 / rate * song.bpm / native)
+        return plain.compare_song(_mono(of.mix), source, drums, grid=grid, from_bar=0, natives=natives, about_s=of.beat0 / rate * song.bpm / native if at is None else at, placed=at is not None)
     told, now = [], kicks(song)
     for first, last in runs:
         def no(why: str, **more) -> None:

@@ -104,7 +104,9 @@ def make(build: Callable[..., Song], mix: np.ndarray, stems: dict[str, np.ndarra
     report["tempo_after"] = {"bar": bar + 1, "bpm": two.bpm, "at_s": round(end / one.rate, 3)}
     report["reasons"] = [*one.report["reasons"], *(f"from bar {bar + 1}: {r}" for r in two.report["reasons"]),
                          f"{one.bpm:g} BPM until bar {bar + 1}, then {two.bpm:g}: leave before it"]
-    report["second_part"] = {k: v for k, v in two.report.items() if k != "source_s"}
+    report["source_map"] = [*((report.get("source_map") or [])[:bar]),
+                            *([round(s + (end - two.beat0) / one.rate, 4), round(t + start / rate, 4)] for s, t in two.report.get("source_map") or [])]
+    report["second_part"] = {k: v for k, v in two.report.items() if k not in ("source_s", "source_map")}
     if two.report.get("confidence") == "low":
         report["confidence"] = "low"
     return replace(one, mix=joined(one.mix, two.mix), stems={n: joined(one.stems[n], two.stems[n]) for n in one.stems},

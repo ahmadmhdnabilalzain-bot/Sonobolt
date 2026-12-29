@@ -248,6 +248,8 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
     say_where_drums_lie(song)
     song.report["builds"] = {"made": builds, "bound_hit": builds >= MAX_BUILDS}
     source = song.report.get("source_s", []) if keep_source else song.report.pop("source_s", [])
+    # where every bar line of the song lies in the recording, ``[seconds of the song, seconds of the recording]``: whoever compares the two reads it here
+    song.report["source_map"] = [[round(song.beat0 / song.rate + k * 60.0 / song.bpm, 4), round(float(at), 4)] for k, at in enumerate(source) if k % BEATS == 0]
     jumps = fast_bars(source)
     if not heard["steady"] and (bar := tempo_leaves(source)):
         song.report["reasons"].append(f"the song changes its tempo: one tempo until bar {bar}, leave before it")

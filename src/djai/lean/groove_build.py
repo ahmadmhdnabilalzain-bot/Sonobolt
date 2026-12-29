@@ -2127,7 +2127,8 @@ def _build(
                     laid, song = {"mix": done.mix, "stems": done.stems}, replace(song, report=done.report)
                     line.update(decision=f"{sum(x['done'] for x in song.report['laid_bars'][-len(runs):])} of {len(runs)} runs laid again")
         song.report["leave_steps"] = sum(fix.EXIT.get(a, 0) for a in asked)
-        asked = [a for a in asked if a not in fix.COUNT and a not in fix.TEMPO and a not in fix.EXIT and bars.runs_of(a) is None]
+        song.report["leave_voice_off"] = fix.VOICE_OFF in asked
+        asked = [a for a in asked if not fix.of_the_song(a) and bars.runs_of(a) is None]
     song.report.update(tag_hints(song_path, warnings))
     with _stage(trace, "song_drift") as line:
         drift = song_drift(replace(song, **laid) if laid else song)
@@ -2266,6 +2267,7 @@ def _deliver(state: dict, rep: dict, song: Song, best: dict, tried: list, song_p
     rep["beat_added"] = beat_added(laid)
     rep["beat1_s"], rep["entry_s"] = edit.beat0 / edit.rate, edit.entry / edit.rate
     rep["beat_s"], rep["bar_s"] = 60.0 / edit.bpm, BEATS * 60.0 / edit.bpm          # of the first tempo: bars are placed by ``tempo_grid``
+    rep["entry_source_s"] = song.source_at(song.at(attempt["groove"].entry_bar) / song.rate)
     lies = edit.grid or tempo_grid.TempoGrid((tempo_grid.Anchor(0, rep["beat1_s"], float(edit.bpm)),))
     rep["tempo_grid"] = lies.as_dict()
     beats = out_dir / f"{song_path.stem}_beats.json"

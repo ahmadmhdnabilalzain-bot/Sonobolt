@@ -208,9 +208,16 @@ def deck_of(name: str, song: Song, edit: Edit, *, entry_bar: int, pickup_beats: 
     deck.exit_bar = INTRO_BARS + out - entry_bar
     deck.info["exit"] = {"source_bar": out, "prepared_bar": deck.exit_bar, "policy": why, "style": "groove",
                          "planned_source_bar": planned, "moved": moved}
+    if song.report.get("leave_voice_off"):               # ... or this one, with the voice off
+        off, why = song_repair.voice_off(deck.vocals, song.rate, grid, deck.exit_bar)
+        deck.info["exit"].update(voice_off_s=off, voice_off_why=why)
+        if off is not None:
+            deck.mix, deck.vocals = song_repair.without_voice(deck.mix, deck.vocals, song.rate, off)
     deck.info["known"] = known(song, entry_bar, out)
     beat = song.bar / BEATS
     leave = edge_words.leaving(song.words, song.stems["vocals"], song.at(out), beat, song.rate)
+    if deck.info["exit"].get("voice_off_s") is not None:
+        leave = None                                     # no word of a voice that is off
     enter = edge_words.entering(song.words, song.at(entry_bar), beat, song.rate)
     deck.info["words"] = {side: {**w, "at": w["at"] - shift} if w else None for side, w in (("leave", leave), ("enter", enter))}
     try:

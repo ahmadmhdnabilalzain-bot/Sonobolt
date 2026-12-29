@@ -25,6 +25,7 @@ from .groove_types import BEATS, Groove, Song
 from .tempo_grid import TempoGrid
 
 COUNT = {"count_half_later": 0.5, "count_1_later": 1.0, "count_2_later": 2.0, "count_3_later": 3.0}
+VOICE_OFF = "leave_voice_off"
 TEMPO = {"count_at_half": 0.5, "count_at_double": 2.0}
 TEMPO_FROM, TEMPO_TO = 50.0, 200.0      # BPM a recount may end at: chosen wide, he decides which count is right
 HEADS_CLEAR = 1.15                      # new bars that begin on one kind of old bar line change this much more than on the other
@@ -43,7 +44,8 @@ DOES = {
     "lay_bars": "lay the bars you name again from the untouched song, each run at one speed between its two bar lines (needs \"bars\"; at most 2 % of speed; not done where the "
                 "kicks get no better, and the next sheet says so)",
     "leave_earlier": "hand over at the phrase line before, where no sung sound is under way",
-    "leave_later": "hand over at the next phrase line where no sung sound is under way"}
+    "leave_later": "hand over at the next phrase line where no sung sound is under way",
+    VOICE_OFF: "hand over at the same line with the voice taken off: it stops where the last sung sound before the line ends, and the song's instruments go on to the line"}
 RING_BEATS, RING_DB = 1.5, -30.0       # a cut note rings on this long and falls by this much
 EVEN_FROM_DB, EVEN_MOST_DB = 1.0, 6.0  # a bar this far from the usual one is turned, by this much at most
 EVEN_RAMP_S = 0.03                     # before the bar line, so that a hit on the 1 has its new level
@@ -51,6 +53,11 @@ PATCH_S = 0.0015                       # either side of a click
 VOICE_UNDER_DB = 25.0                  # under the usual level of the singing: silence, or the separator's spill
 LINE_CLEAR_S = 0.06                    # a word that ends this shortly before a bar line, or later, runs over it
 MIN_BODY_BARS, PHRASE_BARS = 16, 4     # as ``groove_deck``
+
+
+def of_the_song(action: str) -> bool:
+    """An order about the song itself or where it is left, not about its intro."""
+    return action in COUNT or action in TEMPO or action in EXIT or action == VOICE_OFF
 
 
 # --------------------------------------------------------------------------- the count
@@ -292,3 +299,31 @@ def clear_line(vocals: np.ndarray, rate: int, grid: TempoGrid, first_bar: int, b
         return now, None
     best = min(near, key=lambda b: (abs(b - now), -b))
     return best, f"a sung sound ran over bar {now}: moved to the nearest phrase line nobody sings over"
+
+
+REST_S, OFF_FADE_S, OFF_BARS = 0.12, 0.05, 8      # a silence this long is a rest; the voice is faded out over this long in it; and it is off for this many bars at most
+
+
+def voice_off(vocals: np.ndarray, rate: int, grid: TempoGrid, bar: int) -> tuple[float | None, str | None]:
+    """``(the second the voice stops at, None)`` so that nobody sings over the line of ``bar``: the end of the last sung sound that a rest follows before it.
+    ``(None, why not)`` where nobody sings over the line anyway, or where the voice does not rest within ``OFF_BARS``."""
+    voice, line = sung(vocals, rate), grid.time_of(bar)
+    if not voice_at(voice, line)[0]:
+        return None, "nobody sings over the line"
+    rest, stop = int(REST_S * 100), int(max(grid.time_of(max(bar - OFF_BARS, 0)), 0.0) * 100)
+    for k in range(int(line * 100) - rest, stop, -1):
+        if voice[k - 1] and not voice[k:k + rest].any():
+            return k / 100, None
+    return None, f"the voice does not rest in the {OFF_BARS} bars before the line"
+
+
+def without_voice(mix: np.ndarray, vocals: np.ndarray, rate: int, from_s: float) -> tuple[np.ndarray, np.ndarray]:
+    """``mix`` and ``vocals`` with the voice faded out from ``from_s`` on. ``vocals`` is the voice as it sounds in ``mix``."""
+    a, n = int(from_s * rate), int(OFF_FADE_S * rate)
+    keep = np.zeros(len(vocals) - a, np.float32)
+    keep[:n] = np.linspace(1.0, 0.0, n, dtype=np.float32)[:len(keep)]
+    gone = vocals[a:] * (1 - keep)[:, None]
+    mix, vocals = mix.copy(), vocals.copy()
+    mix[a:a + len(gone)] -= gone[:len(mix) - a]
+    vocals[a:] -= gone
+    return mix, vocals

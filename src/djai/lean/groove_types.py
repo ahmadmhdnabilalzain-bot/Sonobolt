@@ -45,6 +45,16 @@ class Song:
     def grid(self) -> tempo_grid.TempoGrid:
         return tempo_grid.of_song(self.bpm, self.beat0 / self.rate, self.report)
 
+    def source_at(self, t: float) -> float | None:
+        """The second of the untouched recording that plays at second ``t`` of the song, by the clock of the build itself; None when it kept none."""
+        clock = self.report.get("source_map") or []
+        if len(clock) < 2:
+            return None
+        (a, b), (c, d) = (clock[0], clock[1]) if t < clock[0][0] else (clock[-2], clock[-1])
+        if t < clock[0][0] or t > clock[-1][0]:                       # outside the counted bars: on at the pace of the nearest one
+            return float(b + (t - a) * (d - b) / (c - a))
+        return float(np.interp(t, [x for x, _ in clock], [y for _, y in clock]))
+
     @property
     def instrumental(self) -> np.ndarray:
         return self.stems["drums"] + self.stems["bass"] + self.stems["other"]
