@@ -55,7 +55,8 @@ def test_a_tracker_that_agrees_is_left_alone():
 def test_the_map_with_the_least_damage_is_kept(bent, smooth, wins):
     def built(figures):
         return SimpleNamespace(report={"bar_check": {"off": [0] * figures["off"]}, "max_speed_change_pct": figures["speed"],
-                                       "hit_damage": {"missing": 0, "weaker": 0, "doubled": figures["doubled"]}})
+                                       "hit_damage": {"missing": 0, "weaker": 0, "doubled": figures["doubled"]},
+                                       "drift_over": {"song_drift": 0, "grid_drift": 0}})
 
     maps = {"bent": built(bent), "smooth": built(smooth)}
     assert bar_mend._fewest(maps, lambda song: bar_mend.damage(song, None, None)) == wins

@@ -18,7 +18,7 @@ import numpy as np
 import soundfile as sf
 
 from .bar_check import BEATS, FAR_S, check_bars, pattern_drift
-from . import beat_one, half_beat, hit_damage, pulse, quantise, smooth_map
+from . import beat_one, grid_view, half_beat, hit_damage, pulse, quantise, smooth_map
 from .map_guard import keep_where_played
 from .one_tempo import Song, remake
 
@@ -276,15 +276,35 @@ def _standing(song: Song) -> tuple[int, int]:
 
 def damage(song: Song, mix: np.ndarray, drums: np.ndarray) -> int:
     """What is wrong with a build against the untouched song, counted: bars off, low hits missing, weaker or doubled, and
-    each whole millisecond its patterns wander past ``DRIFT_MS``."""
+    each started millisecond the finished file drifts past its limits (``drift_over``)."""
     found = song.report["bar_check"]
     if "hit_damage" not in song.report:
         source = np.asarray(song.report["source_s"], float)
         at = song.beat0 / song.rate + 60.0 / song.bpm * np.arange(len(source))
         song.report["hit_damage"] = asdict(hit_damage.read(song.mix, mix, drums, song.rate, source, at))
-    hits = song.report["hit_damage"]
-    drift = song.report.get("pattern_drift_ms")
-    return len(found["off"]) + hits["missing"] + hits["weaker"] + hits["doubled"] + max(int((drift or 0.0) - DRIFT_MS), 0)
+    if "drift_over" not in song.report:
+        song.report["drift_over"] = drift_over(song)
+    hits, over = song.report["hit_damage"], song.report["drift_over"]
+    return len(found["off"]) + hits["missing"] + hits["weaker"] + hits["doubled"] + sum(over.values())
+
+
+def drift_over(song: Song) -> dict[str, int]:
+    """Milliseconds past the limit, rounded up, of the two drift readings the finished file is judged by
+    (``grid_view.verdict``): on the song's own drums (``song_drift``) and on the whole file (``grid_drift``). 0 where a
+    reading cannot be taken: it says nothing for or against a map."""
+    over = {}
+    for name, drums in (("song_drift", song.stems["drums"]), ("grid_drift", None)):
+        over[name] = 0
+        try:
+            measured = grid_view.measure(song.mix, bpm=song.bpm, beat1_s=song.beat0 / song.rate, intro_bars=0,
+                                         drums=drums, rate=song.rate)
+            found = next(c for c in grid_view.verdict(measured) if c.name == "grid_drift")
+        except ValueError as exc:
+            logging.getLogger(__name__).warning("%s not read: %s", name, exc)
+            continue
+        if found.judged and found.value is not None:
+            over[name] = max(int(np.ceil(found.value - found.limit)), 0)
+    return over
 
 
 def _fewest(built: dict[str, Song], counted: Callable[[Song], int]) -> str:
