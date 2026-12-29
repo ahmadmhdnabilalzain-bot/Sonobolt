@@ -1186,6 +1186,16 @@ def _count_read(song: Song) -> Song:
     return replace(song, report={**song.report, "count_place": found})
 
 
+def _one_read(song: Song, witnesses: dict) -> Song:
+    """``song`` with beat 1 read on its present count by every witness the grid stage had: the played parts and the
+    tracker's downbeats, where the build has them."""
+    stems = {**song.stems, **witnesses.get("stems", {})}
+    one = _module("beat_one").read(stems, song.rate, song.beat0 / song.rate, 60.0 / song.bpm, song.bars,
+                                   witnesses.get("downbeats"))
+    said = {"shift_beats": one.shift, "margin": one.margin, "known": one.known, "first_choices": one.first_choices}
+    return replace(song, report={**song.report, "beat_one": said})
+
+
 def _counted_anew(song: Song, beats_later: float) -> Song:
     """``song`` with its count moved, and which beat is the 1 read again on the new count."""
     song = _module("song_repair").move_count(song, beats_later)
@@ -1195,7 +1205,46 @@ def _counted_anew(song: Song, beats_later: float) -> Song:
     return _count_read(replace(song, report={**song.report, **said}))
 
 
-def _count_chosen(song: Song) -> Song:
+def _one_moved(song: Song, witnesses: dict) -> Song:
+    """The count moved by whole beats onto the 1 the build's own reading hears elsewhere, where that reading leads by its
+    limit and the chords do not turn against it; kept only if beat 1 then reads "on our bar line". ``report["one_move"]``
+    says what was tried."""
+    one = song.report.get("beat_one") or {}
+    shift = one.get("shift_beats")
+    if not shift or not one.get("known"):
+        return song
+    tried = {"beats": shift, "done": False}
+    if against := _module("count_place").turns_against(song.report.get("count_place") or {}, shift):
+        return replace(song, report={**song.report, "one_move": {**tried, "why": against}})
+    moved = _counted_anew(song, shift if shift <= BEATS // 2 else shift - BEATS)
+    late = _module("one_tempo").grid_offset(moved.stems["drums"], moved.rate, moved.bpm, moved.beat0)
+    if late:
+        moved = _counted_anew(moved, late * moved.bpm / 60.0)
+    moved = _one_read(moved, witnesses)
+    new = moved.report["beat_one"]
+    if not new["known"] or new["shift_beats"]:
+        why = "moved there, the new reading does not say on our bar line: the count stays"
+        return replace(song, report={**song.report, "one_move": {**tried, "why": why, "after": new}})
+    why = f"the 1 was heard {shift} beat(s) after our bar line: the count was moved onto it"
+    return replace(moved, report={**moved.report, "one_move": {**tried, "done": True, "why": why, "before": one},
+                                  "reasons": [*moved.report.get("reasons", []), why]})
+
+
+def one_unsettled(report: dict) -> str | None:
+    """Why beat 1 is not settled, from the song's final readings, or None. Such a song is held."""
+    one = report.get("beat_one") or {}
+    if shift := one.get("shift_beats"):
+        tried = (report.get("one_move") or {}).get("why")
+        sure = "" if one.get("known") else " (its readers do not agree)"
+        return f"beat 1 is not settled: the 1 is heard {shift} beat(s) after our bar line{sure}" + (f"; {tried}" if tried else "")
+    place = report.get("count_place") or {}
+    turn = place.get("sixteenths") or 0
+    if place.get("state") == "off" and turn and turn % BEATS == 0:          # whole beats: the chords begin the bar elsewhere
+        return f"beat 1 is not settled: {place.get('why')}"
+    return None
+
+
+def _count_chosen(song: Song, witnesses: dict | None = None) -> Song:
     """The first build's count, moved where the bass and the chords agree on another place in every block and beat 1 then carries the chords (``count_place``): by sixteenths, and then by
     whole beats where the chords turn on another beat. The DJ sees it and may undo it."""
     song = _count_read(song)
@@ -1207,15 +1256,19 @@ def _count_chosen(song: Song) -> Song:
             break
         moves.append(found)
         song = moved
+    witnesses = {**(witnesses or {}), "downbeats": song.report.pop("tracked_downbeats", None)}
     if not moves:
-        return song
+        return _one_moved(song, witnesses)
     # a move by whole sixteenths leaves what the hits sit off a sixteenth: the lines are set on them again
     late = _module("one_tempo").grid_offset(song.stems["drums"], song.rate, song.bpm, song.beat0)
     if late:
         song = _counted_anew(song, late * song.bpm / 60.0)
     total, why = sum(f["sixteenths"] for f in moves), "; then ".join(f["why"] for f in moves)
-    return replace(song, report={**song.report, "count_chosen": {"sixteenths": total, "why": why, "before": {k: v["share"] for k, v in before["parts"].items()}},
+    song = replace(song, report={**song.report, "count_chosen": {"sixteenths": total, "why": why, "before": {k: v["share"] for k, v in before["parts"].items()}},
                                  "reasons": [*song.report.get("reasons", []), f"the count was moved by {total:+d} sixteenths: {why}"]})
+    if witnesses.get("stems") or witnesses["downbeats"] is not None:
+        song = _one_read(song, witnesses)                  # the moves above read beat 1 without these witnesses
+    return _one_moved(song, witnesses)
 
 
 def sung_from(song: Song, groove: Groove, loop: Groove | None) -> tuple[bool, float | None]:
@@ -2179,6 +2232,7 @@ def _build(
     with _stage(trace, "one_tempo") as line:
         song = _module("remade").load(remade) if remade is not None else None
         kept = song is not None
+        witnesses: dict = {}
         if not kept and mend:
             track = None if beats is not None else _module("grid").estimate_beats
             cuts = _module("played_cuts").read(stems_dir, mix, stems["vocals"])      # as the DJ's deck reads them
@@ -2189,12 +2243,12 @@ def _build(
             song = grid_map() if callable(grid_map) else _module("bar_mend").remake_mended(
                 mix, stems, times, downs, SAMPLE_RATE, extra=cuts, track=track,
                 **({} if grid_map is None else {"others": grid_map}))
-            for name in cuts or ():          # read for the grid only: what follows works on the four stems
-                song.stems.pop(name, None)
+            # read for the grid only: what follows works on the four stems, and a move of beat 1 listens to these again
+            witnesses = {"stems": {name: song.stems.pop(name) for name in cuts or () if name in song.stems}}
         elif not kept:
             song = _module("one_tempo").remake(mix, stems, times, downs, SAMPLE_RATE)
         if not kept:
-            song = _count_chosen(song)
+            song = _count_chosen(song, witnesses)
         if remade is not None and not kept:
             _module("remade").save(remade, song)
             if replay is not None:
@@ -2232,6 +2286,7 @@ def _build(
         song.report["leave_steps"] = sum(fix.EXIT.get(a, 0) for a in asked)
         song.report["leave_voice_off"] = fix.VOICE_OFF in asked
         asked = [a for a in asked if not fix.of_the_song(a) and bars.runs_of(a) is None and phase.bar_of(a) is None]
+    song.report.pop("tracked_downbeats", None)          # a song laid again brings them along; no reader left needs them
     song.report.update(tag_hints(song_path, warnings))
     with _stage(trace, "song_drift") as line:
         drift = song_drift(replace(song, **laid) if laid else song)
@@ -2434,12 +2489,16 @@ def _deliver(state: dict, rep: dict, song: Song, best: dict, tried: list, song_p
     rep["reason"] = "; ".join(failed) or None
     if decide or review:
         rep["deliver"], rep["deliver_reason"] = deliverable(rep["status"], rep["reason"] or (WAITING if decide and not gate.get("owner_heard") else None), unmet)
+    unsettled = one_unsettled(song.report)
+    if unsettled:                                        # written for the sheet, never delivered
+        rep.update(reason="; ".join(filter(None, [unsettled, rep.get("reason")])), deliver="hold", deliver_reason=unsettled)
+        rep["status"] = "ok_with_issues" if rep["status"] == "ok" else rep["status"]
     missing = song.report.get("words_missing")
     if missing:                                          # the file is written, but it is not a normal build
         rep.update(status="needs_words", reason="; ".join([missing, *failed]), deliver="hold", deliver_reason=missing)
     if review:
         rep["deliver"], rep["deliver_reason"] = _module("reviewer").delivery(rep, rep["deliver"], rep["deliver_reason"])
-    unmet = [*unmet, *([missing] if missing else [])]
+    unmet = [*unmet, *([unsettled] if unsettled else []), *([missing] if missing else [])]
     rep["verdict"] = approve.verdict(attempt["label"], found, unmet, None)
     approve.apply_trap(rep, out_dir, False)
     if (meta := state["meta"]) is not None:

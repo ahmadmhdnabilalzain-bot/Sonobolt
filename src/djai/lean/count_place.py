@@ -209,6 +209,20 @@ def judge(parts: dict[str, Part], one: dict | None = None) -> Place:
     return answer("off", why, MOVES[place][0] if move is None else move, move is not None and not held)
 
 
+def turns_against(place: dict, beat: int) -> str | None:
+    """Do the chords clearly turn on another beat of our bar than ``beat`` (from 0)? ``place``: ``Place.as_dict``. Either
+    reading of them is enough, for it only ever stops a move of beat 1."""
+    for name in CHORDS:
+        part = (place.get("parts") or {}).get(name)
+        if not part or part["n"] < MIN_EVENTS[name]:
+            continue
+        on = part["beats"][0]
+        best = int(np.argmax(on))
+        if best != beat and on[best] >= CARRIES * max(n for k, n in enumerate(on) if k != best):
+            return f"the {name} turn on beat {best + 1} of our bar, not on beat {beat + 1}"
+    return None
+
+
 def read(stems: dict[str, np.ndarray], rate: int, line_s: np.ndarray, one: dict | None = None) -> Place:
     """``stems`` of a song at its tempo, ``line_s`` its bar lines on the same clock."""
     line_s = np.asarray(line_s, float)
