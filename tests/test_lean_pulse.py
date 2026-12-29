@@ -85,7 +85,7 @@ def test_a_grid_starts_its_bars_on_the_beat_the_tracker_calls_one():
 
 def test_the_bar_where_a_song_leaves_its_tempo_is_named():
     steady = np.arange(0, 400) * 0.5
-    faster = np.concatenate([steady[:256], steady[255] + 0.43 * np.arange(1, 145)])      # from bar 65 on, 16 % faster
+    faster = np.concatenate([steady[:257], steady[256] + 0.43 * np.arange(1, 144)])      # from bar 65 on, 16 % faster
     assert bar_mend.tempo_leaves(faster) == 65
     assert bar_mend.tempo_leaves(steady) is None
     one_odd_bar = steady.copy()
