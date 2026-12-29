@@ -24,6 +24,7 @@ from .one_tempo import Song, remake
 
 ROUNDS = 3
 LOW_READABLE = 1 / 3         # fewer bars judged from the low drum than this share: its drift is not a number
+LEFT_BARS, LEFT_PCT = 8, 3.0   # this many bars this far from the tempo before them: the song has changed its tempo
 BENT_PCT = 1.0               # a map changing speed by more than this bends within bars: a smooth one is tried
 MAX_BUILDS = 8               # remakes of one song in all, every map and repair round counted: minutes each
 TRACKER_NEAR_MS = 60.0                   # a tracker this close to the patterns' distance confirms a far move
@@ -231,7 +232,12 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
     song, heard["map"] = built[name], name
     song.report["damage"] = {n: seen(s) for n, s in built.items()}
     song.report["builds"] = {"made": builds, "bound_hit": builds >= MAX_BUILDS}
-    jumps = fast_bars(song.report.pop("source_s", []))
+    source = song.report.pop("source_s", [])
+    jumps = fast_bars(source)
+    if not heard["steady"] and (bar := tempo_leaves(source)):
+        song.report["reasons"].append(f"the song changes its tempo: one tempo until bar {bar}, leave before it")
+        song.report["one_tempo_until_bar"] = bar
+        song.report["confidence"] = "low"
     if _speed(song) > MAX_SPEED_PCT:
         where = f" in {bar_names(jumps)}" if jumps else ""
         song.report["reasons"].append(f"the speed changes by {_speed(song):.0f} %{where}: hits can be lost there")
@@ -374,6 +380,17 @@ def smoothed(line: Song, build: Callable[[tuple[Nudge, ...]], Song], check: Call
 
 def _speed(song) -> float:
     return float(song.report.get("max_speed_change_pct", 0.0))
+
+
+def tempo_leaves(source_s: list[float]) -> int | None:
+    """The first bar from which the recording itself runs at another tempo and stays there: ``LEFT_BARS`` bars whose
+    usual length in the source differs from that of the bars before by more than ``LEFT_PCT``. None where it never does."""
+    bars = np.diff(np.asarray(source_s, float)[::BEATS])
+    for i in range(LEFT_BARS, len(bars) - LEFT_BARS + 1):
+        before, after = np.median(bars[:i]), bars[i : i + LEFT_BARS]
+        if np.all(np.abs(after / before - 1.0) > LEFT_PCT / 100):
+            return i + 1
+    return None
 
 
 def fast_bars(source_s: list[float]) -> list[int]:
