@@ -1,4 +1,4 @@
-import sys,time,json,traceback
+import sys,time,traceback
 from pathlib import Path
 from djai.lean import groove_build
 n=sys.argv[1]; root=Path(sys.argv[2])
