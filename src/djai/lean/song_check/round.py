@@ -51,15 +51,25 @@ def run(song: Path, stems: Path, out: Path, number: str, ask: dj.Ask | None, spe
 
 
 def changed(before: groove_deck.Deck, after: groove_deck.Deck, named: list[tuple[int, int]]) -> str:
-    """The bars of the two files outside the named ones that differ by more than ``SAME_DB`` under their own level."""
+    """The bars of the two files outside the named ones that differ by more than ``SAME_DB`` under their own level, once the one volume change
+    of the whole file is taken out (a file is levelled as a whole: louder bars laid softer turn all the others up)."""
     if list(before.bar_frames) != list(after.bar_frames):
         return f"the bar lines themselves are not the same: {len(before.bar_frames) - 1} bars at {before.bpm:g} BPM before, {len(after.bar_frames) - 1} at {after.bpm:g} after"
-    other = []
-    for bar, (a, b) in enumerate(zip(before.bar_frames, before.bar_frames[1:]), 1):
-        x, y = (np.asarray(d.mix[a:b], np.float64) for d in (before, after))
-        if not any(p <= bar <= q for p, q in named) and np.sqrt(((x - y) ** 2).mean()) > 10 ** (SAME_DB / 20) * np.sqrt((x ** 2).mean()) + 1e-6:
-            other.append(bar)
-    return f"{len(other)} bars outside the named ones changed" + (f": {bar_mend.bar_names(other)}" if other else "")
+    pairs = {bar: tuple(np.asarray(d.mix[a:b], np.float64) for d in (before, after)) for bar, (a, b) in enumerate(zip(before.bar_frames, before.bar_frames[1:]), 1)
+             if not any(p <= bar <= q for p, q in named)}
+    gains = [float((x * y).sum() / (x ** 2).sum()) for x, y in pairs.values() if (x ** 2).mean() > 1e-8]
+    gain = float(np.median(gains)) if gains else 1.0
+    other = [bar for bar, (x, y) in pairs.items() if np.sqrt(((gain * x - y) ** 2).mean()) > 10 ** (SAME_DB / 20) * gain * np.sqrt((x ** 2).mean()) + 1e-6]
+    return (f"{len(other)} of {len(pairs)} bars outside the named ones changed" + (f": {bar_mend.bar_names(other)}" if other else "")
+            + f"; the whole file is {20 * np.log10(max(gain, 1e-6)):+.1f} dB against before")
+
+
+def choices(report: dict) -> dict:
+    """What the build chose by itself, each a place where two builds of one song can part: the tempo map, the entry, the passage, a made beat under bars of the song."""
+    song, groove = report.get("one_tempo") or {}, report.get("groove") or {}
+    return {"tempo map": (song.get("pulse") or {}).get("map"), "own tempo": song.get("native_bpm"), "bar_shifts": song.get("bar_shifts"), "entry bar": report.get("entry_bar"),
+            "entry by": report.get("entry_source"), "version": report.get("chosen"), "intro source": report.get("source"), "passage": groove.get("segments"),
+            "made beat": report.get("beat_added")}
 
 
 def lay(song: Path, stems: Path, out: Path, number: str, bars: list[tuple[int, int]], *, sections: bool = True) -> str:
@@ -71,7 +81,9 @@ def lay(song: Path, stems: Path, out: Path, number: str, bars: list[tuple[int, i
     names = ("kicks", "source_bars", "lines_on_beat", "laid_bars")
     decks = [groove_deck.load(report["deck"]) for report in (first, second) if report.get("deck")]
     outside = changed(*decks, bars) if len(decks) == 2 else "not compared: a deck is missing"
-    return f"outside: {outside}\n" + "\n".join(f"{when} {line.name} [{line.state}] {line.says}" for when, report in (("before", first), ("after", second))
+    was, now = choices(first), choices(second)
+    parted = "; ".join(f"{k}: {was[k]} before, {now[k]} after" for k in was if was[k] != now[k]) or "none"
+    return f"outside: {outside}\nchosen otherwise by the second build: {parted}\n" + "\n".join(f"{when} {line.name} [{line.state}] {line.says}" for when, report in (("before", first), ("after", second))
                      for line in sheet.of_build(report, song=number).lines if line.name in names)
 
 

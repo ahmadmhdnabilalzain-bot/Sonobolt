@@ -574,11 +574,13 @@ def test_named_bars_can_be_tried_without_asking_him(tmp_path, monkeypatch, capsy
     class Fake(engine.Builder):
         def build(self, actions):
             built.append(actions)
-            return {"entry_bar": 8}
+            return {"entry_bar": 8, "beat_added": "under bars 1-11" if actions else "none"}
     monkeypatch.setattr(one_round.engine, "Builder", Fake)
     monkeypatch.setattr(one_round.sheet, "of_build", lambda report, song: _sheet(sheets.Line("the song", "kicks", "ok", "none is missing", "x")))
     assert one_round.main([str(song), "--stems", str(tmp_path), "--out", str(tmp_path), "--number", "69", "--lay-bars", "62-66, 41"]) == 0
-    assert built == [[], ["lay_bars_62-66_41-41"]] and "after kicks [ok] none is missing" in capsys.readouterr().out
+    said = capsys.readouterr().out
+    assert built == [[], ["lay_bars_62-66_41-41"]] and "after kicks [ok] none is missing" in said
+    assert "chosen otherwise by the second build: made beat: none before, under bars 1-11 after" in said
 
 
 def test_bars_that_changed_outside_the_named_ones_are_told():
@@ -592,7 +594,9 @@ def test_bars_that_changed_outside_the_named_ones_are_told():
     z[300:] *= 0.9
     lines = [0, 100, 200, 300, 400]
     a, b, c = (Deck(mix=m, bar_frames=lines, bpm=100.0) for m in (x, y, z))
-    assert one_round.changed(a, b, [(2, 2)]).startswith("0 bars") and one_round.changed(a, c, [(2, 2)]) == "1 bars outside the named ones changed: bars 4"
+    assert one_round.changed(a, b, [(2, 2)]).startswith("0 of 3 bars") and "1 of 3 bars outside the named ones changed: bars 4;" in one_round.changed(a, c, [(2, 2)])
+    louder = one_round.changed(a, Deck(mix=2 * y, bar_frames=lines, bpm=100.0), [(2, 2)])
+    assert louder.startswith("0 of 3 bars") and "+6.0 dB" in louder
     assert "not the same" in one_round.changed(a, Deck(mix=x, bar_frames=lines[:-1], bpm=100.0), [(2, 2)])
 
 
