@@ -28,10 +28,8 @@ ROUNDS = 3
 LOW_READABLE = 1 / 3         # fewer bars judged from the low drum than this share: its drift is not a number
 LEFT_BARS, LEFT_PCT = 8, 3.0   # this many bars this far from the tempo before them: the song has changed its tempo
 ORDER = ("line", "smooth", "eased", "mended", "quantised", "followed")
-BENT = ("quantised", "followed")    # maps that move beat by beat
-BENT_MARGIN = 3                 # ... and must beat a straighter one by more than this much damage
-SHIFT_MS, START_MS = 5.0, 8.0    # the seam's limits (switch_timing, grid_switch): a start further off is moved, counted
 START_BARS, MIN_TIMED_S = 16, 30.0    # a slip read this early is the start's own; shorter files are not timed
+SHIFT_MS, START_MS = 5.0, 8.0    # the seam's limits (switch_timing, grid_switch): a start further off is moved, counted
 BENT_PCT = 1.0               # a map changing speed by more than this bends within bars: a smooth one is tried
 MAX_BUILDS = 8               # remakes of one song in all, every map and repair round counted: minutes each
 TRACKER_NEAR_MS = 60.0                   # a tracker this close to the patterns' distance confirms a far move
@@ -360,12 +358,13 @@ def eased_start(line: Song, build: Callable[[tuple[Nudge, ...]], Song], check: C
 
 
 def _fewest(built: dict[str, Song], counted: Callable[[Song], int]) -> str:
-    """The build with the least damage, of those within the speed limit where any is. On a tie the earlier of ``ORDER``:
-    the straight line is what a DJ program draws, so a ``BENT`` map wins only by more than ``BENT_MARGIN``."""
+    """The build to keep, of those within the speed limit where any is. ``counted`` is what a build breaks (0: nothing):
+    of the builds that break nothing the earliest of ``ORDER``, the straight line first as it is what a DJ program draws;
+    where every build breaks something, the one that breaks least."""
     fit = {n: s for n, s in built.items() if _speed(s) <= MAX_SPEED_PCT} or built
     if len(fit) == 1:
         return next(iter(fit))
-    return min(sorted(fit, key=ORDER.index), key=lambda n: counted(fit[n]) + (BENT_MARGIN if n in BENT else 0))
+    return min(sorted(fit, key=ORDER.index), key=lambda n: counted(fit[n]))
 
 
 def quantised(song: Song, build: Callable[[tuple[Nudge, ...]], Song], check: Callable[[Song], list[dict]],
