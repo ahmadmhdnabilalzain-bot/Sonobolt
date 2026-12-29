@@ -126,3 +126,14 @@ def test_an_ordered_new_phase_cuts_at_the_named_bar_and_keeps_the_tempo():
     for bar in (1, 95):
         with pytest.raises(ValueError, match="new_phase"):
             two_tempo.at_bar(one, bar)
+
+
+def test_the_seam_is_found_near_the_ordered_bar():
+    hz, bpm = 200.0, 120.0                                   # a beat is 100 frames, a bar 400
+    curve = np.zeros(400 * 64)
+    for beat in range(4 * 64):
+        late = 30 if beat >= 4 * 40 else 0                   # from bar 41 the hits sit 0.3 beat later
+        curve[beat * 100 + late] = 1.0
+    for ordered in (39, 41, 43):
+        assert two_tempo.seam(curve, hz, 0.0, bpm, ordered) == 41
+    assert two_tempo.seam(curve, hz, 0.0, bpm, 20) == 20     # nothing changes there: the order stands

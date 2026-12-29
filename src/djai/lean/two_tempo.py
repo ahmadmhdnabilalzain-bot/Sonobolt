@@ -22,6 +22,7 @@ HELD_BEATS = 16
 STRAY_SHARE, SUSPECT_SHARE = 0.1, 0.4     # of the second part's readings off its tempo: sure up to, suspected up to
 HEARD_S, HEARD_STEP_S, NEAR_S = 20.0, 5.0, 6.0      # windows the hits are read over for an ending of its own tempo
 REPLACE = 16               # beats each side of the fitted change the cut is looked for
+SEAM_BARS, SIDE_BARS, SEAM_GAIN = 2, 8, 1.02   # an ordered bar is looked around this far; another must read clearly better
 LONE = 8                   # beats on each side a missed or doubled beat is told from
 LEAST_BEATS = 32           # eight bars: a shorter part is an ending, not a second tempo to lay a grid on
 JOIN_S = 0.005
@@ -123,6 +124,22 @@ def heard(drums: np.ndarray, rate: int, bass: np.ndarray | None, downbeats_s: np
     if (length - at) * then / 60.0 < LEAST_BEATS:
         return None
     return Change(at, float(whole.bpm), then)
+
+
+def seam(onsets: np.ndarray, frame_hz: float, beat1_s: float, bpm: float, bar: int) -> int:
+    """The bar within ``SEAM_BARS`` of the ordered one where the hits' place in the beat changes: each bar's hits give a
+    direction round the beat, and the cut is the one that leaves the ``SIDE_BARS`` on each side agreeing best."""
+    beat_at = (np.arange(len(onsets)) / frame_hz - beat1_s) * bpm / 60.0
+    turn = onsets * np.exp(2j * np.pi * beat_at)
+    of_bar = np.floor(beat_at / BEATS).astype(int) + 1                    # bars from 1
+
+    def agree(first: int, last: int) -> float:
+        return float(abs(turn[(of_bar >= first) & (of_bar < last)].sum()))
+
+    near = [k for k in range(bar - SEAM_BARS, bar + SEAM_BARS + 1) if k > 1]
+    score = {k: agree(k - SIDE_BARS, k) + agree(k, k + SIDE_BARS) for k in near}
+    best = max(score, key=lambda k: (score[k], -abs(k - bar)))
+    return best if score[best] > score.get(bar, 0.0) * SEAM_GAIN else bar
 
 
 def at_bar(one: Song, bar: int) -> Change:

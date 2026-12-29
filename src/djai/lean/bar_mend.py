@@ -202,8 +202,15 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
     if new_phase is not None:
         whole = remake_mended(mix, stems, beats_s, downbeats_s, rate, extra=extra, track=track, keep_source=True,
                               split=False)
-        change = two_tempo.at_bar(whole, new_phase)
-        return two_tempo.make(remake_mended, mix, stems, beats_s, downbeats_s, rate, change, extra=extra, track=track)
+        two_tempo.at_bar(whole, new_phase)                              # an order out of range stops here
+        curve = pulse.onsets(whole.stems["drums"], whole.rate, whole.stems.get("bass"))
+        taken = two_tempo.seam(curve, pulse.FRAME_HZ, whole.beat0 / whole.rate, whole.bpm, new_phase)
+        change = two_tempo.at_bar(whole, taken)
+        song = two_tempo.make(remake_mended, mix, stems, beats_s, downbeats_s, rate, change, extra=extra, track=track)
+        if taken != new_phase:
+            song.report["reasons"].append(f"the new phase was ordered at bar {new_phase}; the seam was found at bar {taken}")
+        song.report["new_phase"]["ordered_bar"] = new_phase
+        return song
     change = split and (two_tempo.find(beats_s, downbeats_s)
                         or two_tempo.heard(stems["drums"], rate, stems.get("bass"), downbeats_s))
     if change:
