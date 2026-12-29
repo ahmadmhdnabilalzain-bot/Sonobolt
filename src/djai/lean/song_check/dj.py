@@ -96,12 +96,20 @@ def beat_one_open(sheet: sheets.Sheet) -> list[str]:
     return found
 
 
+def untimed(sheet: sheets.Sheet) -> bool:
+    """Neither drums nor notes could say that the song keeps its place: then few faults prove nothing."""
+    by = {x.name: x.state for x in sheet.lines}
+    return by.get("song_drift") == sheets.MISSING and by.get("notes_timing", sheets.MISSING) == sheets.MISSING
+
+
 def against_approval(sheet: sheets.Sheet) -> list[str]:
     """What the sheet itself puts in the way of "approved", whatever he thinks of it: a failed check, a beat 1 or an entry that is not settled."""
     by = {x.name: x for x in sheet.lines}
     found = [f"{x.name} is a fault" for x in sheet.lines if x.state == sheets.FAULT] + beat_one_open(sheet)
     if not any(n in by and by[n].state == sheets.OK for n in ("switch_timing", "grid_switch")):
         found.append("the timing of the entry was not read (switch_timing, grid_switch)")
+    if untimed(sheet):
+        found.append("nothing could time the song itself (song_drift, notes_timing): that it has few faults proves nothing")
     return found
 
 

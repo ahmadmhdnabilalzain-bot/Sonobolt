@@ -135,6 +135,15 @@ def of_report(report: dict) -> TempoGrid:
     return TempoGrid((Anchor(0, float(report["beat1_s"]), float(report["bpm"])),))
 
 
+def source_at(clock: list | None, t: float) -> float | None:
+    """The second of the recording that plays at second ``t`` of the song. ``clock``: the engine's ``source_map``, ``[song second, recording second]`` a bar. None without one."""
+    if not clock or len(clock) < 2:
+        return None
+    after = min(max(next((k for k, (s, _) in enumerate(clock) if s > t), len(clock) - 1), 1), len(clock) - 1)
+    (a, b), (c, d) = clock[after - 1], clock[after]                       # outside the counted bars: on at the pace of the nearest one
+    return float(b + (t - a) * (d - b) / (c - a))
+
+
 def beat_data(grid: TempoGrid, name: str, seconds: float) -> dict:
     """What a player reads beside the file: the anchors, and how long the file is. Seconds count from the first sample of the sound, the encoder's start delay cut off."""
     return {**grid.as_dict(), "file": name, "seconds": round(seconds, 3), "clock": "from the first sample, with the MP3 encoder's delay cut off"}

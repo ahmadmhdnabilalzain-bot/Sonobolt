@@ -47,13 +47,7 @@ class Song:
 
     def source_at(self, t: float) -> float | None:
         """The second of the untouched recording that plays at second ``t`` of the song, by the clock of the build itself; None when it kept none."""
-        clock = self.report.get("source_map") or []
-        if len(clock) < 2:
-            return None
-        (a, b), (c, d) = (clock[0], clock[1]) if t < clock[0][0] else (clock[-2], clock[-1])
-        if t < clock[0][0] or t > clock[-1][0]:                       # outside the counted bars: on at the pace of the nearest one
-            return float(b + (t - a) * (d - b) / (c - a))
-        return float(np.interp(t, [x for x, _ in clock], [y for _, y in clock]))
+        return tempo_grid.source_at(self.report.get("source_map"), t)
 
     @property
     def instrumental(self) -> np.ndarray:

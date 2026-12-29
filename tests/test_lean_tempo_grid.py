@@ -106,3 +106,16 @@ def test_the_count_and_laid_bars_know_the_change(two):
     good, across = done.report["laid_bars"]
     assert good["done"] and good["after"] == 0 and good["drift_ms"] < 12 and not across["done"] and "changes its tempo" in across["why"]
     assert np.array_equal(done.mix[:a], mix[:a]) and np.array_equal(done.mix[b:], mix[b:])
+
+
+def test_a_later_part_is_looked_for_where_the_build_says_it_is(two):
+    """The recording holds two beats more before the second part than the file plays: the end of the first part is the wrong place to look."""
+    mono, drums = two.mix.mean(axis=1), two.stems["drums"].mean(axis=1)
+    cut, more = two.at(32), int(2 * 60 / 110 * RATE)
+    source, hits = (np.concatenate((x[:cut], x[cut - more:cut], x[cut:])) for x in (mono, drums))
+    given = {"grid": two.grid, "from_bar": 8, "natives": [110.0, 127.0], "about_s": two.grid.time_of(8), "placed": True}
+    lost = plain.compare_song(mono, source, hits, **given)
+    found = plain.compare_song(mono, source, hits, **given, later_s=[CHANGE_S + more / RATE])
+    assert len(found.walk) == 72 and not (found.blind or found.gone or found.extra) and found.like > lost.like
+    clock = [[0.0, 0.0], [CHANGE_S - 2, CHANGE_S - 2], [CHANGE_S, CHANGE_S + more / RATE], [CHANGE_S + 2, CHANGE_S + 2 + more / RATE]]
+    assert tempo_grid.source_at(clock, CHANGE_S) == pytest.approx(CHANGE_S + more / RATE)

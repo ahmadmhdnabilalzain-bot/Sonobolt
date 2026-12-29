@@ -1163,6 +1163,17 @@ def song_drift(song: Song) -> Check:
     return replace(drift, name="song_drift", why=f"In the song's own drums: {drift.why}", judged=judged)
 
 
+def _notes_timing(song: Song, entry_bar: int, trace: list) -> dict | None:
+    from .song_check import notes                             # deferred: only a song without readable drums needs it
+    try:
+        with _stage(trace, "notes_timing") as line:
+            found = notes.read(song.stems, song.rate, np.array([song.grid.time_of(k) for k in range(entry_bar, song.bars + 1)]))
+            line.update(decision=f"{found.worst_ms} ms at most" if found.judged else "not judged", reason=found.why or None)
+            return found.as_dict()
+    except Exception:  # recorded in the trace by _stage: the sheet then says that nothing timed the song
+        return None
+
+
 def sung_from(song: Song, groove: Groove, loop: Groove | None) -> tuple[bool, float | None]:
     """``(known, vocal_onset_bar)`` as ``groove_loop`` found it; None when the song is not sung.
 
@@ -2267,6 +2278,8 @@ def _deliver(state: dict, rep: dict, song: Song, best: dict, tried: list, song_p
     rep["beat_added"] = beat_added(laid)
     rep["beat1_s"], rep["entry_s"] = edit.beat0 / edit.rate, edit.entry / edit.rate
     rep["beat_s"], rep["bar_s"] = 60.0 / edit.bpm, BEATS * 60.0 / edit.bpm          # of the first tempo: bars are placed by ``tempo_grid``
+    if not drift.judged:                                  # its drums cannot say whether it keeps its place: its notes may
+        rep["notes_timing"] = _notes_timing(song, attempt["groove"].entry_bar, trace)
     rep["entry_source_s"] = song.source_at(song.at(attempt["groove"].entry_bar) / song.rate)
     lies = edit.grid or tempo_grid.TempoGrid((tempo_grid.Anchor(0, rep["beat1_s"], float(edit.bpm)),))
     rep["tempo_grid"] = lies.as_dict()

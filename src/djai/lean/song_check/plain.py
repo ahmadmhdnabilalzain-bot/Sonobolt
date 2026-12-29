@@ -282,11 +282,14 @@ def compare_kicks(file: np.ndarray, source: np.ndarray, drums: np.ndarray | None
 
 
 def compare_song(file: np.ndarray, source: np.ndarray, drums: np.ndarray | None, *, grid: TempoGrid, from_bar: int, natives: list[float], about_s: float,
-                 placed: bool = False) -> Kicks:
+                 placed: bool = False, later_s: list[float] = ()) -> Kicks:
     """``compare_kicks`` over a file of one tempo or more, stretch by stretch: ``grid`` of the file, its song part from ``from_bar`` (from 0) on, and the recording's own
-    tempo in each stretch (``natives``). ``about_s``: where the recording has that bar (``placed``: known, not believed); a later stretch is looked for where the one before it ended."""
+    tempo in each stretch (``natives``). ``about_s``: where the recording has that bar (``placed``: known, not believed); a later stretch begins at its
+    second in ``later_s``, or, where the build did not say, where the one before it ended."""
     found: list[Kicks] = []
-    for part, native in zip(grid.parts(len(file) / RATE), [*natives, *natives[-1:] * len(grid.anchors)]):
+    for k, (part, native) in enumerate(zip(grid.parts(len(file) / RATE), [*natives, *natives[-1:] * len(grid.anchors)])):
+        if found and k <= len(later_s):
+            about_s = later_s[k - 1]
         if part.first_bar + part.bars <= from_bar:
             continue
         first = max(part.first_bar, from_bar)
