@@ -161,6 +161,7 @@ def test_a_song_is_remade_a_bounded_number_of_times(monkeypatch):
 
     bad = [{"bar": 1, "state": "off", "off_ms": 50.0}]
     monkeypatch.setattr(bar_mend, "remake", remake)
+    monkeypatch.setattr(bar_mend.two_tempo, "heard", lambda *a: None)
     monkeypatch.setattr(bar_mend, "MAX_BUILDS", 2)
     monkeypatch.setattr(bar_mend, "checked", lambda song, track=None: bad)
     monkeypatch.setattr(bar_mend, "nudge", lambda *a: None)

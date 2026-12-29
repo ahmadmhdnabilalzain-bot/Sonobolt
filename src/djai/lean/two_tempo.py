@@ -12,6 +12,7 @@ from dataclasses import dataclass, replace
 
 import numpy as np
 
+from . import pulse
 from .one_tempo import Song
 
 BEATS = 4
@@ -19,6 +20,7 @@ JUMP = 0.06                # tempos further apart than this are two tempos, not 
 HELD = 0.02                # each part keeps its own tempo this closely (the middle half of its beats)
 HELD_BEATS = 16
 STRAY_SHARE, SUSPECT_SHARE = 0.1, 0.4     # of the second part's readings off its tempo: sure up to, suspected up to
+HEARD_S, HEARD_STEP_S, NEAR_S = 20.0, 5.0, 6.0      # windows the hits are read over for an ending of its own tempo
 LONE = 4                   # beats on each side a missed or doubled beat is told from
 LEAST_BEATS = 32           # eight bars: a shorter part is an ending, not a second tempo to lay a grid on
 JOIN_S = 0.005
@@ -72,6 +74,46 @@ def find(beats_s: np.ndarray, downbeats_s: np.ndarray) -> Change | None:
         return None
     at = float(downs[int(np.argmin(np.abs(downs - beats[found])))])
     return Change(at, tempo(spans[:found]), tempo(spans[found:]), sure_found)
+
+
+def heard(drums: np.ndarray, rate: int, bass: np.ndarray | None, downbeats_s: np.ndarray) -> Change | None:
+    """The same from the drum and bass hits themselves, for songs a tracker miscounts: an ending that keeps another tempo,
+    every reading of it alike, after a song of one clear pulse. The join is put on the tracked downbeat nearest the place
+    where the second tempo begins to read better than the first."""
+    whole = pulse.read(drums, rate, bass)
+    length = len(drums) / rate
+    if whole.score < pulse.CLEAR or length < 2 * HEARD_S:
+        return None
+
+    def part(x: np.ndarray, a: float, seconds: float) -> np.ndarray:
+        return x[int(a * rate) : int((a + seconds) * rate)]
+
+    ending: list[float] = []
+    a = length - HEARD_S
+    while a > HEARD_S:
+        found = pulse.read(part(drums, a, HEARD_S), rate, None if bass is None else part(bass, a, HEARD_S))
+        other = found.score >= pulse.CLEAR and not pulse.same_tempo(found.bpm, whole.bpm, JUMP)
+        if not other or (ending and abs(found.bpm / ending[0] - 1.0) > pulse.AGREE):
+            break
+        ending.append(found.bpm)
+        a -= HEARD_STEP_S
+    if not ending:
+        return None
+    then = float(np.median(ending))
+
+    def reads(t: float, bpm: float) -> float:
+        return pulse.score_at(part(drums, t, NEAR_S), rate, bpm, None if bass is None else part(bass, t, NEAR_S))
+
+    t = a      # the last start whose window did not read the second tempo; walk on from it
+    while t < length - NEAR_S and reads(t, then) <= reads(t, whole.bpm):
+        t += 0.5
+    at = t + NEAR_S / 2
+    downs = np.asarray(downbeats_s, float)
+    if len(downs) and np.min(np.abs(downs - at)) < NEAR_S / 2:
+        at = float(downs[int(np.argmin(np.abs(downs - at)))])
+    if (length - at) * then / 60.0 < LEAST_BEATS:
+        return None
+    return Change(at, float(whole.bpm), then)
 
 
 def make(build: Callable[..., Song], mix: np.ndarray, stems: dict[str, np.ndarray], beats_s: np.ndarray,

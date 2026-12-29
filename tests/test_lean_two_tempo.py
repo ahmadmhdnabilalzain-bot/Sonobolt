@@ -79,3 +79,22 @@ def test_the_parts_are_joined_on_the_bar_line_and_named():
     np.testing.assert_allclose(song.mix[:31000], mix[:31000])
     np.testing.assert_allclose(song.mix[32000:], mix[32000:])                    # nothing stretched or moved across it
     assert "120 BPM until bar 17, then 150: leave before it" in song.report["reasons"]
+
+
+def hits(*parts, rate=8000):
+    """A kick on every beat and a clap on the second and fourth, parts given as ``(seconds, bpm)``."""
+    out = []
+    for seconds, bpm in parts:
+        x = np.zeros(int(seconds * rate), np.float32)
+        for first, every, gain, hz in ((0, 1, 1.0, 60.0), (1, 2, 0.6, 2500.0)):
+            for t in np.arange(first * 60 / bpm, seconds - 0.1, every * 60 / bpm):
+                n = int(0.05 * rate)
+                x[int(t * rate) : int(t * rate) + n] += gain * np.sin(2 * np.pi * hz * np.arange(n) / rate) * np.hanning(n)
+        out.append(x)
+    return np.concatenate(out)
+
+
+def test_an_ending_at_its_own_tempo_is_heard_from_the_hits_without_a_tracker():
+    found = two_tempo.heard(hits((180, 122.5), (50, 142.8)), 8000, None, np.zeros(0))
+    assert found is not None and abs(found.at_s - 180) < 4 and abs(found.bpm - 122.5) < 0.3 and abs(found.then_bpm - 142.8) < 0.5
+    assert two_tempo.heard(hits((230, 122.5)), 8000, None, np.zeros(0)) is None
