@@ -34,12 +34,16 @@ import subprocess
 import sys
 import tempfile
 import time
+import zipfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 _spec = importlib.util.spec_from_file_location("gpu_test_driver", HERE.parent / "qa/gpu_test/driver.py")
 D = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(D)
+_pspec = importlib.util.spec_from_file_location("runpod_public", HERE / "public.py")
+PUB = importlib.util.module_from_spec(_pspec)
+_pspec.loader.exec_module(PUB)
 
 POD_PREFIX = "sonobolt-run-"          # cleanup touches only pods whose name starts with this
 HARD_MAX_PER_RUN = 6.00               # the owner's per-run cap; budget.json cannot raise it
@@ -48,11 +52,12 @@ SAFETY_S = 5 * 60                     # off the money-derived life: billing gran
 BOOT_LIMIT_S = 15 * 60
 JOB_LIMIT_S = 340 * 60                # the paid step's timeout in the workflow
 FETCH_S = 10 * 60                     # time kept at the end of a pod's life to copy its outputs back
-DISK_USD_PER_GB_MONTH = 0.10          # RunPod container disk while running (stemlab: 120 GB ~ US$0.02/h)
+DISK_USD_PER_GB_MONTH = 0.10          # RunPod container disk while running (120 GB ~ US$0.02/h)
 TEXT_EXT = {".json", ".jsonl", ".txt", ".log", ".csv", ".tsv", ".md", ".yaml", ".yml"}
 TEXT_MAX_BYTES, ARTIFACT_MAX_BYTES = 5 << 20, 50 << 20
 ASSET_MAX_BYTES = 2 << 30             # GitHub's per-asset limit
-OUT = Path("runpod-out")
+OUT = Path("runpod-out")                  # PUBLIC: printed and uploaded as the workflow artifact (public.py)
+PRIVATE = Path("runpod-private")          # the full text outputs, for the private draft release only
 NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,40}")
 RELEASE = re.compile(r"djai-private-[a-z0-9-]{1,80}")
 VERSION = re.compile(r"[a-z0-9][a-z0-9-]{0,19}")
@@ -62,7 +67,7 @@ REPO = D.REPO
 # sees what passed), at most DIGEST_MAX_BYTES in all; and the release that holds a zip of each run's text outputs.
 DIGEST_FILES = ("status.json", "steps.jsonl", "fetch_summary.json", "gate0_summary.json", "gate0_skipped.json",
                 "clips_skipped.json", "preflight.json", "resume_check.json", "train_summary.json", "pilot_summary.json", "gpu.txt",
-                "scoreboard_heldout.md", "scoreboard.md", "scoreboard_parts.md", "tune.md", "batch.json")
+                "splitter_bench.json", "equal.json", "scoreboard_heldout.md", "scoreboard.md", "scoreboard_parts.md", "tune.md", "batch.json")
 DIGEST_MAX_BYTES = 60_000
 OUT_RELEASE = "djai-private-runpod-out"
 
@@ -239,6 +244,11 @@ def validate_job(name: str, jobs: dict, exists=lambda path: True) -> dict:
     inp = job.get("inputs")
     if inp is not None and (not RELEASE.fullmatch(str(inp.get("release", ""))) or not inp.get("patterns")):
         raise Refused(f"job {name}: inputs needs a djai-private-... release and patterns")
+    if inp is not None and inp.get("member") is not None and not MEMBER.fullmatch(str(inp["member"])):
+        raise Refused(f"job {name}: inputs.member must be one file name, like vocals.flac")
+    for more in job.get("extra_inputs") or []:          # further private draft releases, same folder on the pod
+        if not RELEASE.fullmatch(str(more.get("release", ""))) or not more.get("patterns"):
+            raise Refused(f"job {name}: each of extra_inputs needs a djai-private-... release and patterns")
     vers = job.get("versions")
     if vers is not None and not (isinstance(vers, list) and vers and all(isinstance(v, str) and VERSION.fullmatch(v) for v in vers)):
         raise Refused(f"job {name}: versions must be a list of [a-z0-9-] names")
@@ -262,7 +272,7 @@ def git_has(path: str) -> bool:
 
 # ------------------------------------------------------------------ money
 def disk_usd_per_hr(disk_gb: float) -> float:
-    """Rounded up to the cent: 40 GB -> 0.01, 120 GB -> 0.02 (stemlab's figures)."""
+    """Rounded up to the cent: 40 GB -> 0.01, 120 GB -> 0.02 (RunPod's figures)."""
     return math.ceil(disk_gb * DISK_USD_PER_GB_MONTH / 720 * 100) / 100
 
 
@@ -342,6 +352,7 @@ class Api:
     pods = staticmethod(lambda: D.list_pods())
     create = staticmethod(lambda body: create_pod(body))
     create_check = staticmethod(lambda: graphql_create_check())
+    idle_costs = staticmethod(lambda: idle_costs())
     terminate = staticmethod(lambda pid: D.terminate(pid))
     gone = staticmethod(lambda pid: D.pod_gone(pid))
     address = staticmethod(lambda pid, limit_s: D.ssh_address(pid, limit_s))
@@ -349,8 +360,7 @@ class Api:
 
 # The pod's start command: gpu_test's (self-deletion at POD_EXPIRES_AT, key-only SSH) up to the point where it waits
 # for its work; then the job's entry, killed FETCH_S before the pod's end, its exit code, a wait for the runner to fetch, self-deletion.
-_HEAD = D.BOOT.split("until [ -f /root/in/go ]")[0]
-BOOT = _HEAD + r'''mkdir -p /root/in/out /root/in/work /root/in/inputs
+BOOT = D.BOOT + r'''mkdir -p /root/in/out /root/in/work /root/in/inputs
 until [ -f /root/in/go ]; do sleep 2; done
 cd /root/in/work && tar xzf /root/in/code.tgz
 ENTRY_S=$(( POD_EXPIRES_AT - FETCH_S - $(date +%s) )); [ "$ENTRY_S" -gt 60 ] || ENTRY_S=60
@@ -410,9 +420,22 @@ def release_assets(tag: str, run=None, strict: bool = False) -> list[str] | None
     return [str(a["name"]) for a in rel.get("assets") or [] if a.get("state", "uploaded") == "uploaded"]
 
 
-def download_release_assets(tag: str, patterns: list[str], dest: Path, run=None) -> list[str]:
+NUMBERED = "intro-inputs.json"           # a store with this index names every song ``NN-<sha12>.<ext>`` (NN = its order)
+
+
+def song_patterns(patterns: list[str], songs: str | None) -> list[list[str]]:
+    """What a run needs of a numbered store: its other files, then one list of patterns a song. Everything else stays
+    there: on 28 December the whole store (1.6 GB, 244 songs) no longer reached a pod within the time of the copy."""
+    if not songs or NUMBERED not in patterns:
+        return [patterns]
+    kinds = [p for p in patterns if p.startswith("*.")]
+    return [[p for p in patterns if p not in kinds]] + [
+        [f"{n:02d}-{k}" for k in kinds] for n in sorted({int(n) for n in songs.split(",")})]
+
+
+def download_release_assets(tag: str, patterns: list[str], dest: Path, run=None, songs: str | None = None) -> list[str]:
     """Download the assets of release `tag` (a draft too) whose names match one of `patterns`, by asset id. Raises Refused when the release
-    cannot be listed, does not exist, or nothing matches."""
+    cannot be listed, does not exist, or nothing matches. ``songs``: of a numbered store only these; each must be there."""
     run = run or subprocess.run
     try:
         rel = find_release(tag, run, strict=True)
@@ -421,8 +444,12 @@ def download_release_assets(tag: str, patterns: list[str], dest: Path, run=None)
     if rel is None:
         raise Refused(f"the release {tag} does not exist")
     dest.mkdir(parents=True, exist_ok=True)
-    wanted = [a for a in rel.get("assets") or [] if a.get("state", "uploaded") == "uploaded"
-              and any(fnmatch.fnmatch(str(a["name"]), pat) for pat in patterns)]
+    there = [a for a in rel.get("assets") or [] if a.get("state", "uploaded") == "uploaded"]
+    parts = [[a for a in there if any(fnmatch.fnmatch(str(a["name"]), pat) for pat in part)]
+             for part in song_patterns(patterns, songs)]
+    if any(not part for part in parts[1:]):
+        raise Refused(f"the release {tag} lacks {sum(not p for p in parts[1:])} of the {len(parts) - 1} songs asked for")
+    wanted = [a for part in parts for a in part]
     if not wanted:                          # as `gh release download --pattern`: it is an error only when nothing at all matches
         raise Refused(f"the release {tag} has no asset matching {', '.join(patterns)}")
     got: list[str] = []
@@ -430,8 +457,53 @@ def download_release_assets(tag: str, patterns: list[str], dest: Path, run=None)
         with open(dest / a["name"], "wb") as f:
             r = run(["gh", "api", "-H", "Accept: application/octet-stream", f"repos/{REPO}/releases/assets/{a['id']}"], stdout=f)
         if r.returncode != 0:
-            raise Refused(f"could not download {a['name']} from the release {tag}")
+            raise Refused(f"could not download {PUB.name(a['name'])} from the release {tag}")
         got.append(a["name"])
+    return got
+
+
+MEMBER = re.compile(r"[a-z0-9_-]{1,40}\.(flac|wav)")            # inputs.member: one file out of each NN-*.zip
+STEM_ZIP = re.compile(r"(?:batch__)?([0-9]{1,3})-.*\.zip")
+
+
+def download_members(tag: str, patterns: list[str], member: str, songs: str | None, dest: Path, run=None) -> list[str]:
+    """For a release of one ``NN-title.zip`` of stems per song: only ``member`` of each asked song, saved as
+    ``NN.<ext>``. The names hold song titles and the run log is public, so messages say numbers only."""
+    run = run or subprocess.run
+    try:
+        rel = find_release(tag, run, strict=True)
+    except ReleaseListError as e:
+        raise Refused(f"cannot list releases (gh api failed: {e})") from None
+    if rel is None:
+        raise Refused(f"the release {tag} does not exist")
+    zips = {}
+    for a in rel.get("assets") or []:
+        name = str(a["name"])
+        m = STEM_ZIP.fullmatch(name)
+        if m and a.get("state", "uploaded") == "uploaded" and any(fnmatch.fnmatch(name, p) for p in patterns):
+            zips[int(m.group(1))] = a["id"]
+    wanted = sorted({int(n) for n in songs.split(",")}) if songs else sorted(zips)
+    if missing := [n for n in wanted if n not in zips]:
+        raise Refused(f"the release {tag} has no stems for song(s) {', '.join(map(str, missing))}")
+    if not wanted:
+        raise Refused(f"the release {tag} has no zip of stems")
+    dest.mkdir(parents=True, exist_ok=True)
+    got = []
+    for n in wanted:
+        with tempfile.TemporaryDirectory() as tmp:
+            z = Path(tmp) / "song.zip"
+            with open(z, "wb") as f:
+                r = run(["gh", "api", "-H", "Accept: application/octet-stream", f"repos/{REPO}/releases/assets/{zips[n]}"],
+                        stdout=f)
+            if r.returncode != 0:
+                raise Refused(f"could not download the stems of song {n}")
+            with zipfile.ZipFile(z) as zf:
+                found = [i for i in zf.namelist() if i.rsplit("/", 1)[-1] == member]
+                if len(found) != 1:
+                    raise Refused(f"the stems of song {n} hold no {member}")
+                out = dest / f"{n:02d}{Path(member).suffix}"
+                out.write_bytes(zf.read(found[0]))
+        got.append(out.name)
     return got
 
 
@@ -448,7 +520,7 @@ def inputs_problem(job: dict, assets=None) -> str | None:
         return f"the input release {inp['release']} does not exist: upload the songs first"
     index = [p for p in inp["patterns"] if p.endswith(".json")]
     missing = [p for p in index if p not in names]
-    audio = [n for n in names if n.lower().endswith(AUDIO_EXT)]
+    audio = [n for n in names if (STEM_ZIP.fullmatch(n) if inp.get("member") else n.lower().endswith(AUDIO_EXT))]
     if missing or not audio:
         return (f"the input release {inp['release']} is empty or incomplete: "
                 + (f"no {', '.join(missing)}; " if missing else "") + ("no audio files" if not audio else f"{len(audio)} audio file(s)"))
@@ -463,8 +535,13 @@ def prepare(job: dict, workdir: Path) -> tuple[str, str]:
     subprocess.run(["git", "archive", "--format=tar.gz", "-o", str(workdir / "code.tgz"), "HEAD", *job["ship"]], check=True)
     inputs = workdir / "inputs"
     inputs.mkdir(exist_ok=True)
-    if job.get("inputs"):
-        download_release_assets(job["inputs"]["release"], job["inputs"]["patterns"], inputs)
+    if job.get("inputs") and job["inputs"].get("member"):
+        download_members(job["inputs"]["release"], job["inputs"]["patterns"], job["inputs"]["member"], job.get("songs"),
+                         inputs)
+    elif job.get("inputs"):
+        download_release_assets(job["inputs"]["release"], job["inputs"]["patterns"], inputs, songs=job.get("songs"))
+    for more in job.get("extra_inputs") or []:
+        download_release_assets(more["release"], more["patterns"], inputs)
     extra = (job.get("version_inputs") or {}).get(job.get("version"))
     if extra:
         download_release_assets(job["weights_release"], extra, inputs)
@@ -491,7 +568,44 @@ def fetch_out(box, dest: Path) -> bool:
         return False
 
 
-def drive(box, workdir: Path, limit_s: float, gone=lambda: False) -> tuple[str, int | None, Path]:
+class Early:
+    """A job with ``upload_early``: each finished song's zip goes to its private draft release while the pod is still
+    working, so a stop loses no finished song. An uploaded file is deleted on the pod. Messages carry numbers only."""
+
+    def __init__(self, job: dict, workdir: Path, run=None):
+        self.job, self.run, self.tag = job, run or subprocess.run, listen_tag(job)
+        self.folder, self.sent = workdir / "early", {}          # rel -> size
+        self.ready = False
+
+    def poll(self, box, listing=None, pull=None) -> None:
+        if not (self.job.get("upload_early") and self.tag):
+            return
+        listing = listing or (lambda: ssh_out(box, "cd /root/in/out && ls batch/*.zip 2>/dev/null").split())
+        pull = pull or (lambda rel, dest: subprocess.run(
+            ["scp", *box.o, "-P", box.port, f"{box.target}:/root/in/out/{rel}", str(dest)],
+            capture_output=True, timeout=FETCH_S).returncode == 0)
+        for rel in listing():
+            if rel in self.sent or not re.fullmatch(r"batch/[0-9]{2,3}-song\.zip", rel):
+                continue
+            try:
+                self.ready = self.ready or release_is_draft(self.tag, create=True)
+                if not self.ready:
+                    return
+                self.folder.mkdir(parents=True, exist_ok=True)
+                dest = self.folder / rel.replace("/", "__")
+                if not pull(rel, dest):
+                    continue
+                r = self.run(["gh", "release", "upload", self.tag, str(dest), "--clobber", "-R", REPO], capture_output=True)
+                if r.returncode == 0:                          # else it stays on the pod for the copy at the end
+                    self.sent[rel] = dest.stat().st_size
+                    box.ssh(f"rm -f /root/in/out/{rel}")
+                    print(f"uploaded song {PUB.name(rel.split('/')[1])} ({len(self.sent)} so far)", flush=True)
+                dest.unlink(missing_ok=True)
+            except (OSError, subprocess.SubprocessError) as e:
+                print(f"early upload failed for one song ({type(e).__name__})", flush=True)
+
+
+def drive(box, workdir: Path, limit_s: float, gone=lambda: False, early: Early | None = None) -> tuple[str, int | None, Path]:
     """Push the work, wait for the entry, bring OUT_DIR back. Returns (why it ended, entry exit code, local out)."""
     start, got = time.time(), workdir / "pod-out"
     while not box.ssh("test -d /root/in/out"):
@@ -507,6 +621,8 @@ def drive(box, workdir: Path, limit_s: float, gone=lambda: False) -> tuple[str, 
     why, last = None, 0.0
     while why is None:
         time.sleep(30)
+        if early:
+            early.poll(box)
         if box.ssh("test -f /root/in/done"):
             why = "done"
         elif time.time() - start > limit_s:
@@ -516,7 +632,9 @@ def drive(box, workdir: Path, limit_s: float, gone=lambda: False) -> tuple[str, 
         elif time.time() - last > 300:
             last = time.time()
             tail = ssh_out(box, "tail -n 3 /root/in/out/entry.log").strip()
-            print(f"{round(time.time() - start)} s:", tail[-400:] or "(no log yet)", flush=True)
+            print(f"{round(time.time() - start)} s:", PUB.log(tail)[-400:] or "(no log yet)", flush=True)
+    if early:
+        early.poll(box)
     fetched = fetch_out(box, got)
     box.ssh("touch /root/in/fetched")
     print("===== outputs digest\n" + digest(got) + "===== end of digest", flush=True)
@@ -561,9 +679,11 @@ def digest(src: Path) -> str:
             continue
         if f == log:
             text = "\n".join(text.splitlines()[-40:])
-        block = f"----- {f.relative_to(src).as_posix()}\n{text.rstrip()}\n"
+        rel = PUB.name(f.relative_to(src).as_posix())
+        text = PUB.text(f.name, text)
+        block = f"----- {rel}\n{text.rstrip()}\n"
         if used + len(block) > DIGEST_MAX_BYTES:
-            parts.append(f"----- {f.relative_to(src).as_posix()}: not printed (digest limit)\n")
+            parts.append(f"----- {rel}: not printed (digest limit)\n")
             continue
         parts.append(block)
         used += len(block)
@@ -583,12 +703,15 @@ def release_is_draft(tag: str, create: bool) -> bool:
 
 def deliver(sorted_out: dict, job: dict, run_id: str, dest: Path, upload: bool) -> dict:
     """Text files into the artifact folder; weights to the draft release when `upload`; a record of everything."""
-    rec = {"text": [], "weights": [], "listen": [], "dropped": [[rel, size] for _, rel, size in sorted_out["dropped"]]}
+    rec = {"text": [], "weights": [], "listen": [], "dropped": [[PUB.name(rel), size] for _, rel, size in sorted_out["dropped"]]}
     dest.mkdir(parents=True, exist_ok=True)
     for f, rel, size in sorted_out["text"]:
-        (dest / rel).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(f, dest / rel)
-        rec["text"].append([rel, size])
+        shown = PUB.name(rel)
+        (dest / shown).parent.mkdir(parents=True, exist_ok=True)
+        (dest / shown).write_text(PUB.text(f.name, f.read_text(encoding="utf-8", errors="replace")), encoding="utf-8")
+        (PRIVATE / dest.name / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(f, PRIVATE / dest.name / rel)
+        rec["text"].append([shown, size])
     tag = job.get("weights_release")
     ok_release = bool(upload and tag and sorted_out["weights"]) and release_is_draft(tag, create=True)
     for f, rel, size in sorted_out["weights"]:
@@ -601,7 +724,7 @@ def deliver(sorted_out: dict, job: dict, run_id: str, dest: Path, upload: bool) 
             f.rename(staged)
             r = subprocess.run(["gh", "release", "upload", tag, str(staged), "--clobber", "-R", REPO], capture_output=True)
             state = f"in draft release {tag}" if r.returncode == 0 else f"upload failed (exit {r.returncode})"
-        rec["weights"].append([rel, size, asset, state])
+        rec["weights"].append([PUB.name(rel), size, PUB.name(rel), state])
     ltag = listen_tag(job)
     ok_listen = bool(upload and ltag and sorted_out["listen"]) and release_is_draft(ltag, create=True)
     for f, rel, size in sorted_out["listen"]:
@@ -612,7 +735,7 @@ def deliver(sorted_out: dict, job: dict, run_id: str, dest: Path, upload: bool) 
             f.rename(staged)
             r = subprocess.run(["gh", "release", "upload", ltag, str(staged), "--clobber", "-R", REPO], capture_output=True)
             state = f"in draft release {ltag}" if r.returncode == 0 else f"upload failed (exit {r.returncode})"
-        rec["listen"].append([rel, size, asset, state])
+        rec["listen"].append([PUB.name(rel), size, PUB.name(rel), state])
     return rec
 
 
@@ -660,6 +783,29 @@ def check() -> int:
     return 0
 
 
+# What an account can be billed for with no pod running. One query per question, so a field RunPod does not serve costs
+# only its own line. Field names are RunPod's GraphQL schema as we know it, not yet seen answering. No names are asked for.
+IDLE_QUERIES = {
+    "spend_per_hr": "query { myself { currentSpendPerHr } }",
+    "network_volumes": "query { myself { networkVolumes { size dataCenterId } } }",
+    "pods": "query { myself { pods { desiredStatus costPerHr volumeInGb containerDiskInGb } } }",
+    "serverless": "query { myself { endpoints { workersMin workersMax } } }",
+}
+
+
+def idle_costs(gql=None) -> dict:
+    """Read-only: the answer to each of IDLE_QUERIES, or why there is none. Public log: numbers only."""
+    gql = gql or D.gql
+    got = {}
+    for name, query in IDLE_QUERIES.items():
+        try:
+            me = gql(query)["myself"]
+            got[name] = next(iter(me.values()))
+        except (OSError, RuntimeError, KeyError, TypeError, StopIteration) as e:
+            got[name] = f"not readable ({type(e).__name__}: {str(e)[:200]})"
+    return got
+
+
 def dryrun(api=Api) -> int:
     budget = load("budget.json")
     job = job_from_env(lambda p: True)          # read-only also reports a job whose entry is not merged yet
@@ -695,6 +841,11 @@ def dryrun(api=Api) -> int:
         print("inputs: present in", job["inputs"]["release"])
     ours = [p for p in api.pods() if str(p.get("name", "")).startswith(POD_PREFIX)]
     print("pods named", POD_PREFIX + "*:", len(ours))
+    idle = getattr(api, "idle_costs", None)
+    if idle:
+        rep["idle_costs"] = idle()
+        for name, value in rep["idle_costs"].items():
+            print(f"idle cost check, {name}: {json.dumps(value)}")
     check = getattr(api, "create_check", None)
     if check:          # the GraphQL create is a fallback for when rest.runpod.io does not resolve: say whether it could work
         try:
@@ -800,7 +951,9 @@ def run_pod(api, job, g, life, disk, keys, workdir) -> dict | None:
                 why = "no public SSH address within the boot limit"
             else:
                 left = life - (time.time() - created_at) - 4 * 60
-                why, code, got = drive(D.Box(k, *addr), workdir, left, lambda: api.gone(pid))
+                early = Early(job, workdir)
+                why, code, got = drive(D.Box(k, *addr), workdir, left, lambda: api.gone(pid), early)
+                rec["uploaded_early"] = [PUB.name(r) for r in early.sent]
                 rec["outputs"] = deliver(sort_outputs(got, job), job, os.environ.get("GITHUB_RUN_ID", "local"),
                                          OUT / job["name"], upload=True)
     except Exception as e:          # noqa: BLE001 - recorded; the pod is still terminated below
@@ -855,7 +1008,12 @@ def mirror(run=subprocess.run) -> int:
     if not NAME.fullmatch(os.environ.get("JOB", "job")):
         name = f"runpod-job-{os.environ.get('GITHUB_RUN_ID', 'local')}"
     z = Path(tempfile.mkdtemp()) / name
-    archive = shutil.make_archive(str(z), "zip", OUT)
+    source = OUT
+    if PRIVATE.exists():                                     # the records of OUT, and the full texts over the public ones
+        source = Path(tempfile.mkdtemp()) / "out"
+        shutil.copytree(OUT, source)
+        shutil.copytree(PRIVATE, source, dirs_exist_ok=True)
+    archive = shutil.make_archive(str(z), "zip", source)
     if not release_is_draft(OUT_RELEASE, create=True):
         print(f"mirror: {OUT_RELEASE} is not a draft release and could not be made one; not copied")
         return 0

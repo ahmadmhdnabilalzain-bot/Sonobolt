@@ -1,0 +1,50 @@
+name: Splitter image
+
+# Builds deploy/splitter/Dockerfile and checks that it starts its imports and refuses to run without a key. Build only:
+# nothing is pushed, no weights are put in (FETCH_WEIGHTS=0), no secret is used. Not a required check.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'deploy/splitter/**'
+      - 'src/djai/lean/splitter_service/**'
+      - '.github/workflows/splitter-image.yml'
+  pull_request:
+    paths:
+      - 'deploy/splitter/**'
+      - 'src/djai/lean/splitter_service/**'
+      - '.github/workflows/splitter-image.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: splitter-image-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Free runner disk
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+      - name: Build the image (no weights, no push)
+        run: DOCKER_BUILDKIT=1 docker build --build-arg FETCH_WEIGHTS=0 -f deploy/splitter/Dockerfile -t splitter:ci .
+      - name: The service's libraries import
+        run: >
+          docker run --rm --entrypoint python splitter:ci -c
+          "import torch, librosa, einops, rotary_embedding_torch, yaml, fastapi, uvicorn;
+          import djai.lean.splitter_service.web, djai.lean.splitter_service.__main__,
+          djai.lean.bs_roformer.bs_roformer; print(torch.__version__)"
+      - name: No start without a key
+        run: |
+          set +e
+          out=$(docker run --rm splitter:ci 2>&1)
+          code=$?
+          echo "$out" | tail -n 3
+          [ "$code" -ne 0 ] && echo "$out" | grep -q SPLITTER_KEY

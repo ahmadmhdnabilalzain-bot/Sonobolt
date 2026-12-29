@@ -261,7 +261,7 @@ def _mel_db(x):
 
 
 def bleed_full(est, ref) -> dict:
-    """Bleedless and fullness in the style MVSEP/MSST publish: mel power in dB, estimate minus truth, both floored
+    """Bleedless and fullness in the style MSST publishes: mel power in dB, estimate minus truth, both floored
     80 dB under the truth's peak; bleedless = 100 / (1 + mean of the positive differences), fullness = 100 / (1 +
     mean size of the negative ones). Re-implemented from their description, not their code, so compare these only
     with each other, not with published numbers. 100 = no excess (bleedless) or nothing missing (fullness)."""
@@ -276,7 +276,7 @@ def bleed_full(est, ref) -> dict:
 def truth_scores(est: dict, true: dict, rate: int = SAMPLE_RATE, block_s: float = 2.0) -> dict:
     """Per stem against true stems in the same layout (J1).
 
-    * ``sdr_db``: global SDR as MDX and MVSEP report it, one number over the whole clip and both channels
+    * ``sdr_db``: global SDR as MDX reports it, one number over the whole clip and both channels
       (10 log10 of truth power over error power); not museval's BSS Eval SDR (framewise, distortion filter,
       median over frames), so do not compare it with SiSEC tables. ``si_sdr_db``: scale-invariant, the same way.
     * ``bleedless``, ``fullness``: see ``bleed_full``.

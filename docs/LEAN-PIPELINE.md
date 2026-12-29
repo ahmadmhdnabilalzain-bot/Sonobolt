@@ -9,24 +9,26 @@ adapters for new work.
 ```sh
 python -m venv .venv && . .venv/bin/activate      # Python 3.11–3.12
 pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
-pip install demucs beat-this faster-whisper librosa soundfile soxr scipy numpy matplotlib
+pip install einops rotary-embedding-torch pyyaml packaging beat-this faster-whisper librosa soundfile soxr \
+            scipy numpy matplotlib
 # FFmpeg with librubberband must be on PATH
 
 # per-song DJ edits with an automatic QA table; default --style djedit:
 # 8-bar intro -> verse 1 .. chorus 2 (the song's own order) -> 8-bar outro
 # (--style chorus: 8-bar intro + song + outro after chorus 3; --sections auto|structure|analysis)
-python -m djai.lean.cli prepare SONGS... --work WORK/tracks --mvsep-root STEMS --out OUT
+python -m djai.lean.cli prepare SONGS... --work WORK/tracks --out OUT
 
 # fixed order mix
-python -m djai.lean.cli mix SONG1.mp3 SONG2.mp3 SONG3.mp3 --work WORK/tracks --mvsep-root STEMS --out OUT
+python -m djai.lean.cli mix SONG1.mp3 SONG2.mp3 SONG3.mp3 --work WORK/tracks --out OUT
 
 # client flow: plan order by BPM/key/energy, optional request, render
-python -m djai.lean.cli set SONGS... --work WORK/tracks --mvsep-root STEMS --out OUT \
+python -m djai.lean.cli set SONGS... --work WORK/tracks --out OUT \
     [--shape build|descend|peak_middle|as_given] [--start ID] [--end ID] [--minutes 60]
 ```
 
-`--mvsep-root DIR` uses MVSEP BS-RoFormer SW stems from `DIR/<song stem>/`
-(drums, bass, guitar, piano, other, vocals); without it the CLI uses stems already cached in the work folder, else runs HTDemucs locally (`analyze.separate`). The web app separates with BS-RoFormer (`stems_local.py`) or MVSEP (`DJAI_STEMS_BACKEND`) and writes the result into that cache.
+Stems come from our own splitter and no other (`lean/splitter.py`: Mega53, `lean/splitter_service/`), written to
+`<work>/<song>/stems/htdemucs/mega/` (the folder name is only a path: nothing of that name runs). Stems already in a
+work folder, from whatever prepared them, are read and not made again. Without the weights the command fails and says so.
 
 Modules: `grid`, `analyze`, `lyrics`, `sections`, `intro`, `stretch`, `mix`,
 `fx` (40 synthesized transition effects, copyright-free), `setplan` (Camelot
@@ -40,7 +42,7 @@ in `WORK_DIR/<song stem>/` (stems, beats, ASR, `analysis.json`).
 
 | Stage | Method | Requirement IDs |
 | --- | --- | --- |
-| Stems | CLI: HTDemucs (drums/bass/other/vocals), local CPU. Web app: BS-RoFormer (`stems_local.py`) or MVSEP (`web/stems.py`) | DJAI-027 |
+| Stems | Our splitter, Mega53 (`splitter.py`), command line and web app alike: drums, bass, vocals, and `other` as the song less the three | DJAI-027 |
 | Grid | Beat This! `final0`; beats numbered against one fitted tempo (missed/extra detections can't shift the bar count); regular grid when drift < 25 ms with ≤ 10 % off-grid detections and no long off-grid run, else cleaned raw beats; bar phase = modal downbeat vote, half-bar ties resolved by kick strength; snapped to drum transients | DJAI-006/011 |
 | Lyrics | faster-whisper `large-v3-turbo` on the vocal stem, no VAD (VAD drops sung passages); language voted over the five loudest 30 s windows | DJAI-018/043 |
 | Choruses | 8-bar windows scored by beat-synchronous chroma similarity + repeated-word overlap + loudness + vocal activity; adjacent windows merged; boundaries refined to bars whose words repeat, snapped to the 4-bar phrase grid from the first vocal bar, rounded to 8/16 bars while still sung | DJAI-047 |
@@ -156,4 +158,22 @@ the MP3 encode).
 
 ## The deciding step (`decide.py`, DJAI-512)
 
-`build_song(..., decide=True)`, on the command line `--decide` (`intros build --engine groove`, `mix`/`set --style groove`), off by default. The ear hears the version the code prefers (intro and four bars of the song). If a DJ would play it, it stays. Otherwise the model reads the whole intro pool, one line an entry (DJAI-524), and names what fits; it gets their full text with what `look_up` finds and ranks the actions `groove_build.Rebuilder` can do now (unknown actions and ids are dropped; no usable answer leaves the fixed table). A new version must fail no more file checks and replaces the first only when the model prefers it in both orders, the two clips side by side at one loudness; at most two more versions and 7 requests. A level step is never the ear's choice: a failed `intro_level` or `intro_bass` picks it before the first listen, and it is taken only when the checks then read better. The QA report then holds the record (`decision`) and `deliver`: `ok`, `ok_with_note`, or `hold` when the delivered version, the best there is, does not meet the file checks or there is no file (`deliver_reason` says why). Implemented and unit tested; the request shapes were answered once by the real model on synthetic audio; not measured on real songs, not accepted by ear.
+`build_song(..., decide=True)`, on the command line `--decide` (`intros build --engine groove`, `mix`/`set --style groove`), off by default. The knowledge is read first, for every song (DJAI-526): the model gets the measured facts and the whole intro pool, one line an entry, names what matters, gets the full text and writes a short plan; the first listen (intro and four bars of the song) carries the plan's points as questions. Where a made kick under a song without drums is measured as too weak in attack (1.5 to 5 kHz) or low end (40 to 110 Hz), intro and verse apart, the version with `clear_kick` is compared next, whatever the verdict. A refused intro is then ranked from the opened entries and `look_up` (unknown actions and ids are dropped; no usable answer leaves the fixed table). A new version must fail no more file checks and replaces the first only when preferred in both orders, both clips at one loudness. At most 7 requests, 9 for a refused intro. Other versions are sent only with `--hear-rebuilds`. A level step is never the ear's choice: a failed `intro_level` or `intro_bass` picks it before the first listen. The QA report holds the record (`decision`: `knowledge`, `plan`, `steps`, `ranking`) and `deliver`: `ok`, `ok_with_note`, or `hold`. Audio is sent only with `--owner-heard` (`owner_heard=True`, DJAI-476): without it the pool is read and planned from measured facts and the record says "not heard: waiting for the owner". `tools/qa/decide_exam.py` runs it for an exam. Implemented and unit tested; `clear_kick`'s limits are not calibrated by a listener; not accepted by ear.
+
+## The per-bar grid check and repair (`bar_check.py`, `bar_mend.py`, DJAI-538)
+
+After the one-tempo remake every bar is compared with what is played: the low hits and the high hits of the beat part
+and the notes of the other parts, each against the same song's own pattern within the beat, and a beat tracker run on the
+finished mix. A bar is off when two of these agree it sits more than 25 ms away, unless the tracker reads it in place and the others
+put it over 100 ms away (a bar played off the beat on purpose): then it is disputed. The repair moves a bar by more
+than 100 ms only when the tracker reads about the same.
+The song is then remade from the source
+with its time map moved by that much there, and the remake is kept only if fewer bars are off, by less in all, and no fewer are
+confirmed (at most 3 rounds). `report["bar_check"]` gives the song's verdict (`steady, beat one not proven`: at least 95 % of its bars confirmed,
+none off or disputed; `off`; else `not proven`. There is no `proven` until beat one has its own proof) and lists the bars still off, disputed and not judged; a bar off lowers
+the grid confidence.
+
+On in `booth/deck.py` and in every new groove intro build (`intros build --engine groove --no-mend` turns it off).
+An approved intro's file is kept, not built again: a new build of the same song may differ.
+Limits: 4/4; thresholds are choices, not fitted; a whole song shifted by one amount is seen by the tracker only; a part
+in free time or without attacks is not judged. Not listening-accepted.

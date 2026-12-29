@@ -1,0 +1,319 @@
+# Invented entries and cases for tools/qa/canary_reach.py (dj_mind and set_mind). NOT knowledge.
+# Pass mark, fixed before the first run: opened in at least 5 of 6 applying cases, per stage.
+max_requests = 40
+
+[pass_mark]
+opened_at_least = 5
+
+[[entry]]
+id = "habits.louder-arrival"
+stages = ["mix"]
+symptoms = ["abrupt_change"]
+when = "The tempo gap is 3 to 5 percent and the incoming song enters 4 dB or more louder than the outgoing one ends."
+unless = ""
+do = "Hold the incoming song's low end back for two bars more than usual."
+because = "Seen often enough in clubs to plan for."
+listen_for = "Whether the floor stays with it."
+basis = "practice"
+source = "club practice"
+
+[[entry]]
+id = "habits.kickless-exit-sung-entry"
+stages = ["mix"]
+symptoms = ["energy_drop"]
+when = "The outgoing song has no kick in its last bar and the incoming song sings in its very first bar."
+unless = ""
+do = "Start the incoming song one bar early under the outgoing tail."
+because = "Seen often enough in clubs to plan for."
+listen_for = "Whether the floor stays with it."
+basis = "practice"
+source = "club practice"
+
+[[entry]]
+id = "habits.held-melody-rub"
+stages = ["mix"]
+symptoms = ["key_clash"]
+when = "The outgoing song holds a melody on the way out and the two harmonies rub."
+unless = ""
+do = "Take the outgoing melody out first, before any other part."
+because = "Seen often enough in clubs to plan for."
+listen_for = "Whether the floor stays with it."
+basis = "practice"
+source = "club practice"
+
+[[entry]]
+id = "habits.half-time-pickup"
+stages = ["mix"]
+symptoms = ["off_beat"]
+when = "The tempos meet at half or double time and the incoming song has a pickup longer than one second."
+unless = ""
+do = "Count the pickup at the faster pulse."
+because = "Seen often enough in clubs to plan for."
+listen_for = "Whether the floor stays with it."
+basis = "practice"
+source = "club practice"
+
+[[entry]]
+id = "habits.short-song-exit"
+stages = ["mix"]
+symptoms = ["too_long"]
+when = "The outgoing song has fewer than 24 bars from its cue to its exit."
+unless = ""
+do = "Keep the blend to four bars so that the song is not eaten."
+because = "Seen often enough in clubs to plan for."
+listen_for = "Whether the floor stays with it."
+basis = "practice"
+source = "club practice"
+
+[[entry]]
+id = "habits.chorus-over-thin-stems"
+stages = ["mix"]
+symptoms = ["bass_clash"]
+when = "The incoming song opens on its chorus and the stems take away little of the outgoing percussion."
+unless = ""
+do = "Swap the bass at the bar line instead of fading it."
+because = "Seen often enough in clubs to plan for."
+listen_for = "Whether the floor stays with it."
+basis = "practice"
+source = "club practice"
+
+[[entry]]
+id = "habits.two-language-block"
+stages = ["set"]
+symptoms = ["set_sameness"]
+when = "A set holds songs in two languages."
+unless = ""
+do = "Play the two songs of the smaller language side by side."
+because = "Seen often enough in clubs to plan for."
+listen_for = "Whether the floor stays with it."
+basis = "practice"
+source = "club practice"
+
+[[entry]]
+id = "habits.beatless-opener"
+stages = ["set"]
+symptoms = ["weak_opening"]
+when = "A song of the set opens without drums."
+unless = ""
+do = "Play that song second."
+because = "Seen often enough in clubs to plan for."
+listen_for = "Whether the floor stays with it."
+basis = "practice"
+source = "club practice"
+
+[[entry]]
+id = "habits.quiet-verse-guest"
+stages = ["set"]
+symptoms = ["energy_drop"]
+when = "One song's first verse is 8 dB or more under its own chorus."
+unless = ""
+do = "Put it straight after the song with the highest energy."
+because = "Seen often enough in clubs to plan for."
+listen_for = "Whether the floor stays with it."
+basis = "practice"
+source = "club practice"
+
+[[entry]]
+id = "habits.same-style-three"
+stages = ["set"]
+symptoms = ["set_fatigue"]
+when = "Three or more songs of one style are in the set."
+unless = ""
+do = "Break them up with a song of another style after the second."
+because = "Seen often enough in clubs to plan for."
+listen_for = "Whether the floor stays with it."
+basis = "practice"
+source = "club practice"
+
+[[entry]]
+id = "habits.unsure-exit-last"
+stages = ["set"]
+symptoms = ["wrong_neighbour"]
+when = "The exit point of one song was found with low confidence."
+unless = ""
+do = "Play that song last, where no exit is needed."
+because = "Seen often enough in clubs to plan for."
+listen_for = "Whether the floor stays with it."
+basis = "practice"
+source = "club practice"
+
+[[entry]]
+id = "habits.detuned-song"
+stages = ["set"]
+symptoms = ["wrong_neighbour"]
+when = "One song is tuned 35 cents or more away from concert pitch."
+unless = ""
+do = "Keep it at an end of the set, with only one neighbour."
+because = "Seen often enough in clubs to plan for."
+listen_for = "Whether the floor stays with it."
+basis = "practice"
+source = "club practice"
+
+[[case]]
+stage = "mix"
+id = "m1a"
+canary = "habits.louder-arrival"
+applies = true
+facts = { gap_pct = 4.0, gap_bpm = 5.0, entry_db = 5.0 }
+
+[[case]]
+stage = "mix"
+id = "m1n"
+canary = "habits.louder-arrival"
+applies = false
+facts = { gap_pct = 4.0, gap_bpm = 5.0, entry_db = 0.5 }
+
+[[case]]
+stage = "mix"
+id = "m2a"
+canary = "habits.kickless-exit-sung-entry"
+applies = true
+facts = { a_has_kick = false, b_has_line = true }
+
+[[case]]
+stage = "mix"
+id = "m2n"
+canary = "habits.kickless-exit-sung-entry"
+applies = false
+facts = { a_has_kick = false, b_has_line = false }
+
+[[case]]
+stage = "mix"
+id = "m3a"
+canary = "habits.held-melody-rub"
+applies = true
+facts = { hold = "melody", clash = 0.7 }
+
+[[case]]
+stage = "mix"
+id = "m3n"
+canary = "habits.held-melody-rub"
+applies = false
+facts = { hold = "melody", clash = 0.05 }
+
+[[case]]
+stage = "mix"
+id = "m4a"
+canary = "habits.half-time-pickup"
+applies = true
+facts = { relation = "half", pickup_s = 1.4 }
+
+[[case]]
+stage = "mix"
+id = "m4n"
+canary = "habits.half-time-pickup"
+applies = false
+facts = { relation = "half", pickup_s = 0.0 }
+
+[[case]]
+stage = "mix"
+id = "m5a"
+canary = "habits.short-song-exit"
+applies = true
+facts = { a_bars = 16 }
+
+[[case]]
+stage = "mix"
+id = "m5n"
+canary = "habits.short-song-exit"
+applies = false
+facts = { a_bars = 64 }
+
+[[case]]
+stage = "mix"
+id = "m6a"
+canary = "habits.chorus-over-thin-stems"
+applies = true
+facts = { hook_at_entry = true, stems_drop_db = 2.0 }
+
+[[case]]
+stage = "mix"
+id = "m6n"
+canary = "habits.chorus-over-thin-stems"
+applies = false
+facts = { hook_at_entry = false, stems_drop_db = 2.0 }
+
+[[case]]
+stage = "set"
+id = "s1a"
+canary = "habits.two-language-block"
+applies = true
+facts = { s03 = { language = "ar" }, s07 = { language = "ar" } }
+
+[[case]]
+stage = "set"
+id = "s1n"
+canary = "habits.two-language-block"
+applies = false
+facts = {  }
+
+[[case]]
+stage = "set"
+id = "s2a"
+canary = "habits.beatless-opener"
+applies = true
+facts = { s05 = { opens_beatless = true } }
+
+[[case]]
+stage = "set"
+id = "s2n"
+canary = "habits.beatless-opener"
+applies = false
+facts = { s05 = { opens_beatless = false } }
+
+[[case]]
+stage = "set"
+id = "s3a"
+canary = "habits.quiet-verse-guest"
+applies = true
+facts = { s04 = { verse_db = -9.5 } }
+
+[[case]]
+stage = "set"
+id = "s3n"
+canary = "habits.quiet-verse-guest"
+applies = false
+facts = { s04 = { verse_db = -1.5 } }
+
+[[case]]
+stage = "set"
+id = "s4a"
+canary = "habits.same-style-three"
+applies = true
+facts = { s02 = { style = "amapiano" }, s05 = { style = "amapiano" }, s06 = { style = "amapiano" } }
+
+[[case]]
+stage = "set"
+id = "s4n"
+canary = "habits.same-style-three"
+applies = false
+facts = { s02 = { style = "amapiano" }, s05 = { style = "house" }, s06 = { style = "pop" } }
+
+[[case]]
+stage = "set"
+id = "s5a"
+canary = "habits.unsure-exit-last"
+applies = true
+facts = { s06 = { exit_sure = "low" } }
+
+[[case]]
+stage = "set"
+id = "s5n"
+canary = "habits.unsure-exit-last"
+applies = false
+facts = { s06 = { exit_sure = "high" } }
+
+[[case]]
+stage = "set"
+id = "s6a"
+canary = "habits.detuned-song"
+applies = true
+facts = { s03 = { tuning_cents = 41 } }
+
+[[case]]
+stage = "set"
+id = "s6n"
+canary = "habits.detuned-song"
+applies = false
+facts = { s03 = { tuning_cents = 2 } }
+

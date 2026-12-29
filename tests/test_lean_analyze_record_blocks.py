@@ -47,7 +47,7 @@ def _offline(monkeypatch):
         raise AssertionError("cached work was redone")
     for name in ("transcribe", "estimate_beats"):
         monkeypatch.setattr(A, name, nope)
-    monkeypatch.setattr(A.subprocess, "run", nope)
+    monkeypatch.setattr(A.splitter, "mega", nope)
     monkeypatch.setattr(A, "snap_grid_to_drums", lambda grid, drums, rate: (grid, {"applied": False}))   # needs librosa
 
     def feats(mix, harmonic, vocals, grid, rate):                    # needs librosa

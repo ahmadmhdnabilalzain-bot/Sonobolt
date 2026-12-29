@@ -97,7 +97,7 @@ def path_class(rel: tuple[str, ...]) -> str:
     if name == "error.txt":
         return "error_file"
     if top == "work":
-        return "temp" if "tmp" in rel[1:-1] else "stem" if ("stems" in rel[1:-1] or "mvsep" in rel[1:-1]) else "work"
+        return "temp" if "tmp" in rel[1:-1] else "stem" if "stems" in rel[1:-1] else "work"
     if top == "out":
         return "mix" if name == "mix.mp3" else "record" if name in RECORD_NAMES else "work"
     return "record" if name in RECORD_NAMES else "work"
@@ -304,7 +304,7 @@ def log_deletion(path: Path, reason: str, *, job: str | None = None, kind: str |
                  remove=remove) -> None:
     """Delete ``path`` (a file or a folder) and write one line for each file really gone: hashed first where the
     class is hashed, logged after, so a file that would not go is never claimed. Raises what ``remove`` raises. The
-    one door for code that deletes audio or its derivatives: the job manager, MVSEP, the accounts code (reason
+    one door for code that deletes audio or its derivatives: the job manager, the accounts code (reason
     ``account_deleted``). ``log`` defaults to the running app's."""
     if reason not in REASONS:
         raise ValueError(f"unknown deletion reason {reason!r}")

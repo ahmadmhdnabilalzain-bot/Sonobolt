@@ -714,6 +714,56 @@ def test_a_break_of_the_song_is_its_own_even_half_an_analysis_sample_away(loop, 
     assert not _by_name(ours, source=source)["song_gaps"].passed
 
 
+def _broken_song(loop, beat_under: bool):
+    """``(file, source, source_at_s)``: a song that breaks off for three beats at bar 15, with or without a made beat laid
+    under it up to that break and again after it; the source starts 3 s earlier and is louder."""
+    rng = np.random.default_rng(5)
+    song = loop + np.repeat(rng.normal(0, 0.05, len(loop))[:, None], 2, axis=1).astype(np.float32)
+    at = (14 * 4 + 1) * BEAT
+    song[at : at + 3 * BEAT] *= 0.1
+    source = np.concatenate([np.zeros((3 * RATE, 2), np.float32), song]) / 0.7
+    made = song.copy()
+    if beat_under:
+        t = np.arange(BEAT // 2) / RATE
+        kick = (0.8 * np.sin(2 * np.pi * 60 * t) * np.exp(-t * 18) * np.minimum(1, t / 0.003)).astype(np.float32)
+        for k in [*range(8 * 4, 14 * 4 + 1), *range(15 * 4, BARS * 4)]:
+            made[k * BEAT : k * BEAT + len(kick)] += kick[:, None]
+    switch = 8 * 4 * BEAT / RATE
+    return made, source, (switch, switch + 3.0)
+
+
+def test_a_break_beside_a_laid_beat_is_the_songs_own_where_the_build_knows_the_place(loop):
+    made, source, at = _broken_song(loop, True)
+    assert not _by_name(made, source=source)["song_gaps"].passed                       # searched for: not found under the beat
+    check = _by_name(made, source=source, source_at_s=at)["song_gaps"]
+    assert check.judged and check.passed
+    made, source, at = _broken_song(loop, False)                                       # without one both ways find it
+    assert _by_name(made, source=source)["song_gaps"].passed
+    assert _by_name(made, source=source, source_at_s=at)["song_gaps"].passed
+
+
+@pytest.mark.parametrize("beat_under", [True, False])
+@pytest.mark.parametrize("seconds", [0.2, BEAT / RATE])
+@pytest.mark.parametrize("where", ["before the break", "in the break", "the bar before", "elsewhere"])
+def test_a_hole_of_ours_fails_beside_the_songs_break_and_anywhere_else(loop, beat_under, seconds, where):
+    made, source, at = _broken_song(loop, beat_under)
+    n, line = int(seconds * RATE), (14 * 4 + 1) * BEAT
+    start = {"before the break": line - n, "in the break": line + BEAT, "the bar before": line - 4 * BEAT,
+             "elsewhere": line + 20 * BEAT}[where]
+    made[start : start + n] = 0.0
+    check = _by_name(made, source=source, source_at_s=at)["song_gaps"]
+    assert check.judged and not check.passed, check.why
+
+
+def test_a_map_that_does_not_hold_is_not_believed(loop):
+    """The place is only the build's word: where the song from the switch on does not lie there, it is searched as before."""
+    made, source, at = _broken_song(loop, False)
+    rng = np.random.default_rng(8)
+    other = rng.normal(0, 0.1, source.shape).astype(np.float32)
+    assert not _by_name(made, source=other, source_at_s=at)["song_gaps"].passed
+    assert _by_name(made, source=source, source_at_s=(at[0], at[1] + 0.31))["song_gaps"].passed
+
+
 def test_loudness_is_a_note_and_never_fails_the_file(loop):
     quiet = loop * 0.1
     check = _by_name(quiet)["loudness"]

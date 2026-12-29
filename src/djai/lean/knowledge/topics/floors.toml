@@ -1,0 +1,129 @@
+# Playing for a certain floor: the occasion and the dances. Format: djai/lean/knowledge/__init__.py
+# Gulf and Maghreb sets: no working DJ was found describing the order; what is said here comes from neighbours and says so.
+
+[[entry]]
+id = "floors.turkish-blocks"
+stages = ["set", "genre"]
+symptoms = ["wrong_neighbour", "set_sameness", "abrupt_change"]
+when = "Turkish party or wedding songs: halay, roman havası, çiftetelli, horon, pop."
+unless = "Only one or two such songs: place them by energy."
+do = "Begin with dances everyone shares (çiftetelli, Misket). In the middle give each region its own block: a halay block from slow to fast, a roman block. Close with whatever gets most people dancing. Never change from halay to roman havası inside a block, and never put a fast halay straight after a zeybek, which is watched rather than joined."
+because = "An Istanbul drum and zurna group describes the craft as order and not as knowing songs: in a wrong change the circle breaks, and blocks are bridged by tempo."
+listen_for = "Could a line of people keep holding hands through this join?"
+basis = "practice"
+source = "https://istanbul-davulzurna.com/blog/yorelere-gore-oyun-havalari"
+styles = ["turkish"]
+
+[[entry]]
+id = "floors.turkish-nine"
+stages = ["set", "mix", "analysis"]
+symptoms = ["off_beat", "phrase_out_of_step", "wrong_neighbour"]
+when = "A roman havası counts in nine."
+unless = "The song is a pop version in four."
+do = "Count it: often 2+2+2+3, the long step last; listen where the long one is. Never blend it with a song in four: finish a phrase and start clean on the 1. Keep the songs in nine side by side."
+because = "A beat in four slides across the long last step."
+listen_for = "Step it: short, short, short, long. Does the join land after the long one?"
+basis = "vendor"
+source = "https://www.melodigging.com/genre/oyun-havasi"
+styles = ["turkish"]
+limit = "A cut on the 1 between metres."
+own = "The advice never to blend with four, keeping nines side by side, the reason and the listening check."
+
+[[entry]]
+id = "floors.latin-in-blocks"
+stages = ["set", "genre"]
+symptoms = ["set_sameness", "wrong_neighbour", "abrupt_change"]
+when = "Latin songs among other music."
+unless = "The song is reggaeton or Latin pop at a common tempo, which mixes like other pop."
+do = "Play Latin songs as blocks: for example bachata to set the mood, salsa to raise the energy, reggaeton to open the floor to everyone, then back. Change between blocks at the end of a phrase, with a technique that suits both tempos."
+because = "A DJ of Latin nights builds the evening this way."
+listen_for = "Is there time to ask someone to dance before the style changes?"
+basis = "practice"
+source = "https://djalevibes.com/en/differences-cles-salsa-bachata-reggaeton-mix-dj/"
+styles = ["latin"]
+own = "The exception for reggaeton and Latin pop."
+
+[[entry]]
+id = "floors.salsa-is-cut-not-blended"
+stages = ["mix", "genre"]
+symptoms = ["off_beat", "too_full", "abrupt_change"]
+when = "A salsa meets another song."
+unless = ""
+do = "Use a short join or a clean cut at the end of a phrase, or an echo, at a natural place such as verse to chorus or an instrumental passage. Do not lay a drum loop over the clave. Reggaeton at half the tempo can carry it: a salsa near 180 BPM stands on a reggaeton at 90."
+because = "Two Latin DJ pages agree that salsa, much of it recorded live, can change tempo, so ordinary beatmatching does not always work; one puts it at about 160 to 220 BPM. That a loop hides the clave is our own reasoning."
+listen_for = "Do the dancers keep their count across the change?"
+basis = "practice"
+source = "https://djalevibes.com/en/differences-cles-salsa-bachata-reggaeton-mix-dj/ and https://latinvideoremix.com/%F0%9F%8E%B6-como-mezclar-salsa-como-un-dj-profesional-tecnicas-y-consejos-esenciales-para-djs-latinos/"
+styles = ["salsa", "bachata"]
+limit = "Under a salsa the added layer stays off the clave."
+own = "Not laying a drum loop over the clave."
+
+[[entry]]
+id = "floors.egyptian-party"
+stages = ["set", "genre"]
+symptoms = ["set_flat", "wrong_neighbour", "set_fatigue"]
+when = "A list with Egyptian pop, slow songs, shaabi and mahraganat."
+unless = "A single mahraganat song among other music: place it by energy."
+do = "The zaffa opens the reception. The great slow singers (tarab) come early for the seated elders, shaabi is the dance engine in the middle of the night, pop peaks and a mahraganat block come late. Ask the customer whether mahraganat is wanted."
+because = "A page of a DJ company that plays Egyptian weddings describes this order. It is an offer to customers, not a study."
+listen_for = "Did the elders get their tarab before the late blocks?"
+basis = "vendor"
+source = "https://djvirginia.com/egyptian-wedding-dj-northern-virginia/"
+styles = ["mahraganat", "shaabi"]
+own = "Placing a single mahraganat song by energy, and using the order for a playlist."
+limit = "Nobody is asked about a song the customer put on the list: it plays (DJAI-539)."
+
+[[entry]]
+id = "floors.bachata-blends-with-bachata"
+stages = ["mix", "genre"]
+symptoms = ["abrupt_change", "tempo_gap", "key_clash"]
+when = "Two bachatas follow each other, or a bachata meets another Latin style."
+unless = "A traditional recording whose tempo moves."
+do = "Bachata into bachata: a long blend, the tempo moved only slightly and the keys matched; or echo out, bring in the new percussion through a filter and drop the full beat on the voice. Into salsa or reggaeton: cut or echo out at the end of a phrase."
+because = "One page asks for the long blend, the other for the echo and the drop on the voice. Modern bachata keeps a steady beat, about 120 to 140 BPM by one page and 125 to 130 by the other."
+listen_for = "Does the guitar of the old song still sound when the new one sings?"
+basis = "practice"
+source = "https://djalevibes.com/en/differences-cles-salsa-bachata-reggaeton-mix-dj/ and https://latinvideoremix.com/%F0%9F%8E%A7-how-to-mix-bachata-like-a-professional-dj-secrets-no-one-tells-you/"
+styles = ["bachata"]
+limit = "8 bars is the longest overlap (DJAI-003)."
+
+[[entry]]
+id = "floors.latin-keep-it-whole"
+stages = ["mix", "genre"]
+symptoms = ["cut_phrase", "effect_unmotivated"]
+when = "Scratches, sirens or tricks are planned over Latin songs."
+unless = "A show or a remix set."
+do = "Leave the song nearly as it is: scratching and sirens are not needed, and no change in the middle of a verse. Mix over the conga or drum intro, where the key matters less; otherwise watch the keys, since the music is full of melody."
+because = "Several DJs of Latin parties say the same in a forum: people want the song left alone, and a jump from 112 to 170 BPM is not blended but ended, echoed out or talked over."
+listen_for = "Would a dancer notice the DJ at all?"
+basis = "practice"
+source = "https://serato.com/forum/discussion/487621"
+styles = ["latin"]
+
+[[entry]]
+id = "floors.maghreb-evening"
+stages = ["set", "genre"]
+symptoms = ["set_flat", "wrong_neighbour", "abrupt_change"]
+when = "A list of Maghrebi music, such as malouf, chaabi and raï."
+unless = "Only a few such songs among other music: place them by energy and rhythm."
+do = "Put malouf at solemn moments or behind dinner, open the festivities with chaabi, let raï take over in the evening, and quicken the tempo as dinner turns into dancing. With mixed company alternate blocks of 20 to 30 minutes with music everybody knows."
+because = "One French DJ company that plays these weddings describes this order. It is an offer to customers, not a study."
+listen_for = "Is there a step up from each block to the next?"
+basis = "vendor"
+source = "https://djdadicool.com/playlist-mariage-oriental-2026/ and https://djdadicool.com/mariage-marocain-a-paris-animation-dj-chaabi-et-programme-musical/"
+styles = ["maghrebi"]
+own = "Placing a few such songs by energy and rhythm."
+
+[[entry]]
+id = "floors.line-dance-climbs"
+stages = ["set", "genre"]
+symptoms = ["set_flat", "energy_drop"]
+when = "Several dabke or halay songs follow each other."
+unless = "One such song alone."
+do = "Order the block from slow to fast: first the ones the older people join, faster ones once the circle stands. Keep the change of song on a phrase line and leave the step alone."
+because = "A Turkish wedding group builds halay this way, and an Arab wedding DJ in Las Vegas describes the same arc for dabke."
+listen_for = "Can the circle take in new people during the first song, and is it still whole in the last?"
+basis = "practice"
+source = "https://istanbul-davulzurna.com/blog/yorelere-gore-oyun-havalari and https://lasvegasdj.us/arab/ (search extract)"
+styles = ["dabke", "turkish"]
+own = "The phrase line, and applying the order to dabke: only a search extract speaks of that."

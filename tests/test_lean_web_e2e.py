@@ -17,7 +17,8 @@ pytest.importorskip("httpx")
 from fastapi.testclient import TestClient  # noqa: E402
 
 from djai.lean import ModelError  # noqa: E402
-from djai.lean.web import compliance, jobs, retention, stems, views  # noqa: E402
+from djai.lean import splitter
+from djai.lean.web import compliance, jobs, retention, views  # noqa: E402
 from djai.lean.web.app import create_app  # noqa: E402
 from djai.lean.web.jobs import MAX_ATTEMPTS, JobManager, Settings  # noqa: E402
 from djai.lean.web.routes import orders  # noqa: E402
@@ -167,11 +168,11 @@ class FlakyEngine(FakeEngine):
         super().__init__()
         self.exc, self.calls = exc, 0
 
-    def analyze(self, source, track_dir, mvsep_dir):
+    def analyze(self, source, track_dir):
         self.calls += 1
         if self.calls == 1:
             raise self.exc
-        return super().analyze(source, track_dir, mvsep_dir)
+        return super().analyze(source, track_dir)
 
 
 def test_a_failed_step_is_retried_once(tmp_path):
@@ -191,15 +192,16 @@ def test_bad_input_is_not_retried(tmp_path):
     assert eng.calls == 3                           # 1 + the two good songs: the bad one once
 
 
-def test_step_that_keeps_failing_refuses_the_song_and_the_message_hides_the_engine_text(tmp_path):
+def test_a_step_that_keeps_failing_keeps_the_songs_and_hides_the_engine_text(tmp_path):
     class Broken(FakeEngine):
-        def analyze(self, source, track_dir, mvsep_dir):
+        def analyze(self, source, track_dir):
             raise RuntimeError(f"C:/secret/path {SECRET_WORDS}")
 
     client, _ = make(tmp_path, Broken())
     with client:
         j = wait_for(client, post(client, THREE[:2]).json()["id"], done)
-    assert j["status"] == "failed"
+    assert j["status"] == "done", j.get("error")                     # DJAI-658: two songs that fail do not end it
+    assert [p["reason"] for p in j["result"]["played_plain"]] == ["analysis failed (RuntimeError)"] * 2
     text = job_file(tmp_path, j["id"]).read_text(encoding="utf-8")
     assert SECRET_WORDS not in text and "secret/path" not in text
 
@@ -424,30 +426,12 @@ def test_the_site_pages_call_only_their_own_host(tmp_path):
             assert "connect-src 'self'" in client.get(path).headers["content-security-policy"]
 
 
-def test_stems_backend_switch(tmp_path, monkeypatch):
-    monkeypatch.delenv("DJAI_STEMS_BACKEND", raising=False)
-    monkeypatch.delenv("MVSEP_ENABLED", raising=False)
-    assert stems.backend() is stems.local
-    monkeypatch.setenv("DJAI_STEMS_BACKEND", "nonsense")
-    with pytest.raises(ValueError, match="nonsense"):
-        stems.backend()
-    with pytest.raises(ValueError):                 # a bad setting stops the server at start
-        JobManager(Settings(data_dir=tmp_path / "d", cleanup_interval_s=0), FakeEngine()).start()
-
+def test_the_job_splits_with_our_splitter_and_no_setting_changes_that(tmp_path, monkeypatch):
     calls = []
-    monkeypatch.setitem(stems.BACKENDS, "local", lambda src, d, dur, *, log, progress: calls.append(src) or {
-        "stems": "local", "mvsep_dir": None})
-    monkeypatch.setenv("DJAI_STEMS_BACKEND", "local")
-    out = jobs.LeanEngine().separate("s.mp3", tmp_path, 1.0, log=print, progress=print)
-    assert out["stems"] == "local" and calls == ["s.mp3"]
-
-
-def test_mvsep_stays_off_without_the_opt_in(tmp_path, monkeypatch):
-    monkeypatch.delenv("MVSEP_ENABLED", raising=False)
-    monkeypatch.setenv("MVSEP_API_KEY", "not-a-real-key")
-    monkeypatch.setenv("DJAI_STEMS_BACKEND", "mvsep")
-    monkeypatch.setitem(stems.__dict__, "local", lambda *a, **k: {"stems": "local", "mvsep_dir": None})
-    assert stems.backend()("s.mp3", tmp_path, 1.0, log=print, progress=print)["stems"] == "local"
+    monkeypatch.setattr(splitter, "mega", lambda source, out, *, log, progress: calls.append((source, out)))
+    monkeypatch.setenv("DJAI_STEMS_BACKEND", "nonsense")          # an old setting left on a server is not read
+    out = jobs.LeanEngine().separate("s.mp3", tmp_path, 1.0, log=print, progress=lambda f: None)
+    assert out == {"stems": "mega"} and calls == [("s.mp3", tmp_path / "stems")]
 
 
 # ---------------------------------------------------------------- withdrawal
@@ -639,36 +623,26 @@ def test_a_weights_failure_blames_nobody_to_the_customer_and_tells_admins_the_tr
     assert "SHA-256" in saved["error"] and "damaged" not in json.dumps(saved["songs"])
 
 
-@pytest.mark.parametrize("rate, runs_locally", [("100000", False), ("0.001", True)])
-def test_mvsep_refusing_a_song_goes_through_the_cpu_check_first(tmp_path, monkeypatch, rate, runs_locally):
+@pytest.mark.parametrize("rate, runs", [("100000", False), ("0.001", True)])
+def test_the_jobs_own_cpu_check_stops_before_the_splitter(tmp_path, monkeypatch, rate, runs):
     from djai.lean import stems_local
 
     class Engine(FakeEngine):
-        before_local = None
         separate = jobs.LeanEngine.separate
         stems_seconds = jobs.LeanEngine.stems_seconds
-
-    class Refusing:
-        def __init__(self, key):
-            pass
-
-        def fetch_stems(self, *a, **k):
-            raise stems.mvsep.MvsepRefused("not enough MVSEP credits")
     ran = []
-
-    def fake_local(source, track_dir, duration_s, *, log, progress):
-        ran.append(source)
-        return {"stems": "local", "mvsep_dir": None}
-    monkeypatch.delenv("DJAI_STEMS_BACKEND", raising=False)
+    monkeypatch.setattr(splitter, "mega", lambda source, out, *, log, progress: ran.append(source))
     monkeypatch.setenv("DJAI_STEM_CPU_RATE", rate)
-    monkeypatch.setattr(stems.mvsep, "api_key", lambda: "key")
-    monkeypatch.setattr(stems.mvsep, "MvsepClient", Refusing)
-    monkeypatch.setattr(stems, "local", fake_local)
     monkeypatch.setattr(stems_local, "pick_device", lambda s=None: "cpu")
-    assert stems.seconds_needed(60.0) is None                    # MVSEP may still take it: nothing to refuse yet
     client, _ = make(tmp_path, Engine())
     with client:
-        j = wait_for(client, post(client, THREE[:2]).json()["id"], done)
-    assert bool(ran) is runs_locally
-    if not runs_locally:
+        r = post(client, THREE[:2])
+        if not runs and r.status_code != 201:          # refused before payment: the order's own check
+            assert not ran
+            return
+        j = wait_for(client, r.json()["id"], done)
+    assert bool(ran) is runs
+    if not runs:
         assert j["status"] == "failed" and "hours on this server" in views.public_job(j)["message"]
+
+

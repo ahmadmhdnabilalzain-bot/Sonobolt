@@ -10,7 +10,7 @@ time), opens the invoice and sees the tracklist with transition times.
 
 Code: `src/djai/lean/web/` (`app.py` HTTP, `jobs.py` queue + engine adapter (incl. the
 Full-songs deck adapter), `pricing.py` prices/presets/song estimates, `invoices.py`,
-`retention.py` audio deletion (songs when the mix is ready, the mix 24 h after its email) + IP hash, `stems.py` the stem separator switch, `mvsep.py` optional cloud stems,
+`retention.py` audio deletion (songs when the mix is ready, the mix 24 h after its email) + IP hash, `stems.py` the stem step (our splitter, `lean/splitter.py`),
 `request_parse.py` request text, `static/index.html`).
 
 ## Orders (ledger DJAI-064)
@@ -62,7 +62,7 @@ Full-songs deck adapter), `pricing.py` prices/presets/song estimates, `invoices.
 ```sh
 python -m venv .venv && . .venv/bin/activate          # Python 3.11–3.12
 pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
-pip install demucs beat-this faster-whisper librosa soundfile soxr scipy numpy matplotlib \
+pip install einops rotary-embedding-torch pyyaml packaging beat-this faster-whisper librosa soundfile soxr scipy numpy matplotlib \
             pyloudnorm requests fastapi uvicorn python-multipart
 # FFmpeg with librubberband on PATH (`ffmpeg -filters | grep rubberband`)
 
@@ -119,7 +119,7 @@ no usable download fails; it never ships without the table. Nothing is looked up
 * **Numba:** each worker process uses its own `DATA_DIR/numba-cache/worker-<pid>`, whatever `NUMBA_CACHE_DIR` says;
   a shared cache crashed the engine with access violations.
 * **Ceiling:** the worker is a thread in the web process, so a crash in native code also takes the API down until the
-  restart. Outside a container, a killed server can leave its demucs child running until that song ends.
+  restart. Outside a container, a killed server can leave a child process (FFmpeg) running until it ends.
 
 ## Environment variables
 
@@ -127,20 +127,15 @@ no usable download fails; it never ships without the table. Nothing is looked up
 | --- | --- | --- |
 | `DJAI_DATA` | `./djai-data` | Jobs (`jobs/<id>/`, originals kept in `uploads/`) and the analysis cache (`cache/<sha256>/`). Put it on persistent disk. |
 | `DJAI_ALLOWED_ORIGINS` | unset | Comma-separated website origins allowed to call the API from a browser (see "Website on Cloudflare Pages"). Unset: same host only. `*` is ignored. |
-| `DJAI_STEMS_BACKEND` | `local` | An entry of `stems.BACKENDS` (`local`, `htdemucs`, `mvsep`). An unknown name stops the server at start. Licence risk of `local`: `third_party/bs-roformer/NOTICE.md`. |
-| `DJAI_STEM_WEIGHTS` | `~/.cache/djai/stem_weights` | Where `local` keeps its 1.9 GB of pinned weights. Download them at setup with `python -m djai.lean.stems_local --fetch`; otherwise the first job does. |
-| `DJAI_STEM_DEVICE` | unset | `cpu` or `cuda` for `local`. Unset: the GPU when torch sees one, else the CPU. A GPU needs the image built with `--build-arg TORCH_INDEX=` a CUDA wheel index and `docker run --gpus all`; its speed is not measured yet. |
-| `DJAI_STEM_CPU_RATE` | `30` | Minutes per audio minute for `local` on a CPU: 1.5 times the launch recipe's 20 measured end to end on one shared laptop, from per-chunk timings of the cascade; the cascade itself is not yet timed end to end. On a CPU a job whose songs would take over 90% of `DJAI_MAX_JOB_AGE_HOURS` fails at once with a void invoice, so about 43 minutes of songs at the defaults (0.9 x 24 h / 30; about 12 songs of 3.5 minutes, a DJ mix of about 18 minutes). The order page refuses such an order before payment (`pipeline.stems_overrun_hours`), with nothing held. The songs of every queued or running job are added to the sum: behind a backlog the order is refused with 503 "We are busy right now" (English and Arabic, `Retry-After` one hour), also before payment. Orders still awaiting payment are not counted. With the 24 hour limit real orders need a GPU host; on a GPU nothing is measured, so nothing is refused up front. Three times this rate, ten minutes at the least, is the hard limit on one song on any device. Set it after measuring your server. |
+| `DJAI_STEM_WEIGHTS` | `~/.cache/djai/stem_weights` | Where the splitter keeps its 1.4 GB of pinned Mega53 weights. Download them at setup with `python -m djai.lean.stems_local --fetch`; otherwise the first job does. Missing and not downloadable, or unloadable, fails the job and says so: there is no other splitter. Licence risk: `third_party/bs-roformer/NOTICE.md`. |
+| `DJAI_STEM_DEVICE` | unset | `cpu` or `cuda` for the splitter. Unset: the GPU when torch sees one, else the CPU. A GPU needs the image built with `--build-arg TORCH_INDEX=` a CUDA wheel index and `docker run --gpus all`; its speed is not measured yet. |
+| `DJAI_STEM_CPU_RATE` | `30` | Minutes per audio minute for the splitter on a CPU, for the time check. 30 was estimated for the three-model recipe that the splitter replaced; Mega53 alone has not been timed on a CPU, so it is kept as a ceiling. On a CPU a job whose songs would take over 90% of `DJAI_MAX_JOB_AGE_HOURS` fails at once with a void invoice, so about 43 minutes of songs at the defaults (0.9 x 24 h / 30; about 12 songs of 3.5 minutes, a DJ mix of about 18 minutes). The order page refuses such an order before payment (`pipeline.stems_overrun_hours`), with nothing held. The songs of every queued or running job are added to the sum: behind a backlog the order is refused with 503 "We are busy right now" (English and Arabic, `Retry-After` one hour), also before payment. Orders still awaiting payment are not counted. With the 24 hour limit real orders need a GPU host; on a GPU nothing is measured, so nothing is refused up front. Three times this rate, ten minutes at the least, is the hard limit on one song on any device. Set it after measuring your server. |
 | `DJAI_JOB_STALL_S` | `7200` | A running job silent this long makes the process exit (checked with the cleanup, so needs `DJAI_CLEANUP_INTERVAL_S` > 0). |
 | `DJAI_MAX_JOB_AGE_HOURS` | `24` | A job still queued or running after this fails: the invoice goes void, the card hold is released and the songs are deleted. The owner's rule is that no order takes longer than 24 hours, so production refuses to start above 24. |
 | `DJAI_ALERT_EMAIL` | `management@quotesdone.com` | Where the operator alerts go (`alerts.py`): a job failed (except a withdrawal or an abandoned checkout), is past 1.5 times its mix length, or reaches 20 h; a payment could not be captured; songs could not be deleted; the deletion log has a gap. One plain-text email per job and kind (kept in the job record, so a restart never repeats it), at most 20 an hour and then one summary; no customer name, email address or file name in it. Sent with the same SMTP settings as customer mail. Empty turns alerts off; production refuses to start without an address. |
 | `DJAI_ALERT_INTERVAL_S` | `30` | How often the background loop looks for failed, late and old jobs and sends what is pending: the alert emails, the customer's receipt at payment (with a copy to `DJAI_ALERT_EMAIL`, else support: same text plus job and account id, no customer address, audio or download link) and the one reminder to a customer whose mix has not been downloaded and whose link closes within 4 hours (never after it closed). 0 stops all of it. Downloads of the emailed link are counted in the job record (`downloads`: count, first and last time) and logged as `mix_downloaded`, without address or link. |
 | `DJAI_MIN_FREE_GB` | `5` | Disk to keep free, see Reliability. |
 | `DJAI_JOBS_PER_HOUR` | `20` | Orders per client address per hour (429 beyond it). |
-| `MVSEP_ENABLED` | unset | `1` plus `MVSEP_API_KEY` turns MVSEP on. Off for customers (DJAI-110, 114; Terms 9.5). |
-| `MVSEP_API_KEY` | unset | With `MVSEP_ENABLED=1`, stems come from MVSEP (BS-RoFormer SW 6-stem, model 63, MP3 output); otherwise the local BS-Roformer separator runs. Never logged or stored. |
-| `MVSEP_MAX_USD_PER_SONG` | `0.10` | Cost guard. MVSEP charges `max(1, floor(seconds/60))` credits; at $10/600 credits the default allows ≤ 6 credits (songs under 7 min). Longer songs (and anything over 10 min) use the local separator instead. |
-| `MVSEP_ORIGIN` | `https://de2.mvsep.com` | API host (the one the repo's acquisition client uses). |
 | `DJAI_MAX_UPLOAD_MB` | `100` | Per-file limit. |
 | `DJAI_MAX_TOTAL_MB` | `8000` | Per-request limit (also checked from `Content-Length`). |
 | `DJAI_MAX_FILES` | `250` | Songs per mix, a zip's contents included (an 8 h DJ mix needs ≈220). |
@@ -225,7 +220,7 @@ What the code does, and what only the host can do. Terms 9.4 and Privacy 7 promi
 | Method | Path | |
 | --- | --- | --- |
 | `GET` | `/` | the page |
-| `GET` | `/api/config` | limits, allowed types, stage names, `mvsep_enabled` |
+| `GET` | `/api/config` | limits, allowed types, stage names |
 | `POST` | `/api/parse` | `{"text", "titles": [filenames]}` → what the request means (live preview) |
 | `POST` | `/api/quote` | `{"preset", "hours", "clean", "uploaded", "song_minutes"}` → `{"quote", "estimate"}`; 400 for clean + Full songs or a bad length |
 | `POST` | `/api/jobs` | multipart: `files` (repeat), `preset` (`dj`/`full`), `hours` (or `minutes`), `clean`, `rights` `age` `residence` `terms` (required), `statements_sha256` (from `/api/config`), `name`, `email`, `request`, `song_minutes` → `201 {"id", "status_url", "job", "quote", "estimate", "invoice"}`; 400/403/409/413/415/451/503 with `{"detail"}` |
@@ -256,7 +251,7 @@ What the code does, and what only the host can do. Terms 9.4 and Privacy 7 promi
      djai-web
    ```
 
-   Then `docker exec djai python -m djai.lean.stems_local --fetch` downloads the 1.9 GB of stem weights into the volume. The first mix also downloads ~2.5 GB of other model weights there.
+   Then `docker exec djai python -m djai.lean.stems_local --fetch` downloads the 1.4 GB of splitter weights into the volume. The first mix also downloads ~2.5 GB of other model weights there.
 
 3. Caddy (automatic HTTPS) — `/etc/caddy/Caddyfile`, with DNS `mix.example.com` → the VPS:
 
@@ -312,33 +307,28 @@ The page is one static file; the browser uploads straight to the engine, so noth
 The API has no cookies, so CORS allows no credentials. The admin header is not allowed from browsers. Nothing here
 has been deployed.
 
-## Plugging in another stem separator
-
-`stems.py`: write one function with the signature in its docstring, add one line to `BACKENDS`, set
-`DJAI_STEMS_BACKEND`. HTDemucs and MVSEP sit behind the same interface. The Dockerfile must install what it needs.
-
 ## Processing time
 
 Measured 5 Nov 2026, real job over HTTP (`tools/qa/e2e_job.py`), 3 songs (2.6 to 3.5 min) into a 5-minute DJ mix, 8-core
-desktop CPU shared with other work, no GPU: **21.5 min in all**. Per song: stems 108 s, analysis 243 s (mostly Whisper),
+desktop CPU shared with other work, no GPU: **21.5 min in all**. Per song, with the separator then in use: stems 108 s, analysis 243 s (mostly Whisper),
 upgrade 17 s, structure 9 s, profile 5 s. Per mix: render with MP3 122 s, critic 11 s. Other runs of the same job took 26
 to 31 min under heavier load.
 
 Per **new** song on 4 vCPU — estimates, to be replaced by measurements:
 
-| Step | Local stems | With MVSEP |
-| --- | --- | --- |
-| Stems | 2–5 min | 1–4 min waiting for MVSEP + download |
-| Beats + lyrics (Beat This!, faster-whisper large-v3-turbo) + choruses | 1–3 min | same |
-| Key/energy profile | < 15 s | same |
-| Render (intro, beat check, stretch, mix), per song in the mix | 20–60 s | same |
+| Step | Time |
+| --- | --- |
+| Stems | not measured on a CPU for Mega53 alone |
+| Beats + lyrics (Beat This!, faster-whisper large-v3-turbo) + choruses | 1–3 min |
+| Key/energy profile | < 15 s |
+| Render (intro, beat check, stretch, mix), per song in the mix | 20–60 s |
 
 Multi-hour orders: a 3–4 h DJ mix needs ≈80–110 new songs, i.e. roughly 8–15 hours of
 processing on 4 vCPU (estimate, not measured). The renderer holds the whole mix in
 memory (float32 stereo at 48 kHz ≈ 1.4 GB per hour, plus the master copy), so 3–4 h
 mixes need more than the 8 GB box above — not yet tested at that length.
 
-So a first 10-song mix is roughly 30–80 minutes locally (20–60 with MVSEP);
+So a first 10-song mix was estimated at roughly 30–80 minutes with the earlier separator (not re-measured);
 a mix of songs that were all analysed before only needs the render, about
 5–10 minutes. The first-ever job adds the model downloads. 8 GB RAM fits
 Whisper and the stem model for one song at a time; very long sets (> 25 songs) may need

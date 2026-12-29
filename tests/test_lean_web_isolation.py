@@ -1,5 +1,5 @@
 """The "deleted after 24 hours" promise (docs/legal/LEGAL-BRIEF.md 1.6 rows 7-8): jobs share
-no files, an expired job leaves no trace of its audio, MVSEP needs an explicit opt-in."""
+no files, an expired job leaves no trace of its audio."""
 from __future__ import annotations
 
 import json
@@ -14,10 +14,10 @@ pytest.importorskip("fastapi")
 pytest.importorskip("httpx")
 from fastapi.testclient import TestClient  # noqa: E402
 
-from djai.lean.web import mvsep, retention, stems  # noqa: E402
+from djai.lean.web import retention  # noqa: E402
 from djai.lean.web.app import create_app  # noqa: E402
-from djai.lean.web.jobs import LeanEngine, Settings  # noqa: E402
-from test_lean_web import THREE, FakeEngine, sign_in, FakeSession, critic_report, keep_songs, post, detail, wait_for  # noqa: E402
+from djai.lean.web.jobs import Settings  # noqa: E402
+from test_lean_web import THREE, FakeEngine, sign_in, critic_report, keep_songs, post, detail, wait_for  # noqa: E402
 
 H = 3600.0
 SONGS = THREE[:2]
@@ -120,37 +120,6 @@ def test_expiring_one_job_leaves_no_trace_of_its_audio_while_the_other_still_wor
         assert client.get(f"/api/jobs/{new}/mix.mp3").status_code == 200
 
 
-def test_mvsep_is_not_used_by_default_even_with_a_key(tmp_path, monkeypatch):
-    used = []
-
-    class Client:
-        def __init__(self, key):
-            used.append(key)
-
-        def fetch_stems(self, source, dest, duration_s, **kw):
-            return dest
-
-    def local(source, track_dir, duration_s, *, log, progress):
-        used.append("local")
-        return {"stems": "local", "mvsep_dir": None}
-
-    monkeypatch.setattr(mvsep, "MvsepClient", Client)
-    monkeypatch.setitem(stems.BACKENDS, "local", local)
-    monkeypatch.setenv("MVSEP_API_KEY", "a-key")
-    monkeypatch.delenv("MVSEP_ENABLED", raising=False)
-
-    def separate():
-        return LeanEngine().separate(tmp_path / "s.mp3", tmp_path, 200.0, log=lambda m: None,
-                                     progress=lambda f: None)
-
-    assert separate() == {"stems": "local", "mvsep_dir": None} and used == ["local"]
-    client, _, _ = make(tmp_path)
-    with client:
-        used.clear()
-        monkeypatch.setenv("MVSEP_ENABLED", "1")                   # the opt-in, and only it, turns it on
-        assert separate()["stems"] == "mvsep" and used == ["a-key"]
-
-
 def test_held_mix_nobody_decides_on_is_declined_and_deleted(tmp_path):
     eng = ArtefactEngine(critique=critic_report(1.0, "reject"))
     client, mgr, clock = make(tmp_path, eng)
@@ -185,18 +154,6 @@ def test_a_file_that_cannot_be_deleted_is_retried_not_reported_as_deleted(tmp_pa
         assert not (mgr.job_dir(jid) / "out" / "mix.mp3").exists()
 
 
-def test_the_mvsep_upload_copy_is_in_a_folder_the_sweep_knows(tmp_path, monkeypatch):
-    seen = []
-    source = tmp_path / "big.wav"
-    source.write_bytes(b"x")
-    client = mvsep.MvsepClient("key", session=FakeSession(), sleep=lambda s: None)
-    monkeypatch.setattr(mvsep, "MAX_UPLOAD_BYTES", 0)
-    monkeypatch.setattr(mvsep.subprocess, "run", lambda cmd, check: Path(cmd[-1]).write_bytes(b"ID3"))
-    monkeypatch.setattr(client, "create", lambda audio: seen.append(audio.parent.name) or "abc123.mp3")
-    client.fetch_stems(source, tmp_path / "stems", 200)
-    assert seen[0].startswith("mvsep_")
-
-
 def test_what_no_job_record_covers_goes_after_24_hours(tmp_path, monkeypatch):
     client, mgr, _ = make(tmp_path)
     temp = tmp_path / "temp"
@@ -204,8 +161,8 @@ def test_what_no_job_record_covers_goes_after_24_hours(tmp_path, monkeypatch):
     old = time.time() - 49 * H
     with client:
         monkeypatch.setattr(tempfile, "tempdir", str(temp))          # after start, which points it at DATA_DIR/tmp
-        stale = [mgr.jobs_dir / ("a" * 32), mgr.data / "cache", temp / "ears_killed", temp / "mvsep_killed"]
-        fresh = [mgr.jobs_dir / ("b" * 32), temp / "ears_running", temp / "mvsep_running"]
+        stale = [mgr.jobs_dir / ("a" * 32), mgr.data / "cache", temp / "ears_killed"]
+        fresh = [mgr.jobs_dir / ("b" * 32), temp / "ears_running"]
         for d in stale + fresh:
             d.mkdir()
             (d / "song.wav").write_bytes(SONG_MARKER)

@@ -60,23 +60,15 @@ def test_restricted_sets_are_refused_with_a_clear_message(path):
 
 
 def test_every_stems_tool_refuses_a_musdb_path():
-    import stems_heldout as H
     with pytest.raises(SystemExit) as e:
         CJ.main(["train", r"D:\datasets\musdb18hq", "out"])
     assert "MUSDB" in str(e.value)
     with pytest.raises(SystemExit):
         CJ.main(["test", "root", r"E:\work\musdb18hq-cal"])
-    with pytest.raises(SystemExit) as e:
-        H.main([r"D:\datasets\musdb18hq\musdb18hq.zip", "out"])        # the old call: zip first
-    assert "MUSDB" in str(e.value)
-    with pytest.raises(SystemExit):
-        H.main(["out", "--root", r"D:\musdb18hq"])
-    with pytest.raises(SystemExit):
-        H.main(["clips.zip"])
 
 
 def test_no_stems_code_path_reads_a_zip_or_names_a_musdb_constant():
-    for f in ("tools/qa/stembench/calibrate_judge.py", "tools/qa/stems_heldout.py", "tools/qa/stembench/licence_safe.py", "tools/qa/stembench/licence_safe_build.py"):
+    for f in ("tools/qa/stembench/calibrate_judge.py", "tools/qa/stembench/licence_safe.py", "tools/qa/stembench/licence_safe_build.py"):
         src = (ROOT / f).read_text(encoding="utf-8")
         assert "zipfile" not in src and "USED_BY_PR204" not in src, f
     cal = json.loads((ROOT / "src/djai/lean/ears/stemcheck_calibration.json").read_text(encoding="utf-8"))

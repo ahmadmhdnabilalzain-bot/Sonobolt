@@ -1,0 +1,4 @@
+{"bars": 3, "tempo": [[1, 128]], "plays": [],
+ "scratches": [
+  {"at": 1.375, "song": "09", "part": "voice", "cue_bar": 119.9997, "level": 0, "fx": [{"kind": "filter.drive", "at": 1.375, "beats": 2.5, "hz": 5000}], "spec": {"beats": 2.5, "moves": [{"at": 1, "beats": 0.625, "from_ms": 0, "to_ms": 293, "shape": "motor"}, {"at": 1.625, "beats": 0.25, "from_ms": 293, "to_ms": 80, "shape": "hand"}, {"at": 1.875, "beats": 0.25, "from_ms": 80, "to_ms": 185, "shape": "hand"}, {"at": 2.125, "beats": 0.25, "from_ms": 185, "to_ms": 80, "shape": "hand"}, {"at": 2.375, "beats": 0.5, "from_ms": 80, "to_ms": 270, "shape": "hand"}, {"at": 2.875, "beats": 0.5, "from_ms": 270, "to_ms": 80, "shape": "hand"}], "fader": [[1, 1.5625], [2, 2.3125], [2.5, 2.8125], [3, 3.3125]], "human": 0.1, "seed": 5}}
+ ]}

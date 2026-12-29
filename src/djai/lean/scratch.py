@@ -35,6 +35,7 @@ from .fx import loudest_window_rms
 # --- gesture, Knowledge 2 and 9
 NOMINAL_DEG_S = 200.0   # 33 1/3 rpm: 1 degree is 5 ms of record at nominal
 LEAD_S = 0.051          # the record starts this long before the note it makes (Hansen 2011, mean, SD 34-37 ms)
+INTO_S = 0.002          # of record: what a hand moving at a tenth of its speed would take 20 ms to cross
 LEAD_MAX_SHARE = 0.4    # ... but the fader must open before the stroke's peak at 0.5 (derived), so short strokes lead less
 MEAN_SPEED = 0.94       # 170 deg/s against 180 nominal (Hansen 2011)
 RETURN_RATIO = 1.11     # the return is this much faster, and the forward stroke takes the longer share of the time
@@ -65,7 +66,9 @@ HIT_CLEAR_S = 0.03      # a word onset this far from a drum hit isn't hiding one
 LIFT_S, EDGE_S = 0.002, 0.005    # the cut-out's own edges: the groove around it is blank, so they mustn't click
 # --- rule, Knowledge 6
 PASSAGES_PER_MIN = 0.28 # long play (docs/TRANSITION-STUDY.md 6)
-PASSAGE_MAX_S = 2.7     # p90 of the measured passages
+BAR_BEATS = 4           # the phrase when a caller knows none: one bar
+PHRASE_MAX_BEATS = 64   # a guard for memory, as the booth's turntable has it, not a rule of taste: no scratch is refused for its length
+                        # (DJAI-639). A note, not a limit: measured passages last 1.2 s in the middle, 0.4 to 2.7 s p10 to p90
 
 
 @dataclass(frozen=True)
@@ -128,6 +131,8 @@ TECHNIQUES = {t.name: t for t in (
     _T("crab", _pair(6), _open_home(3, (.5, 1, 1.5, 2), 0.125), 10),
     # a crab of two fingers, late in the stroke
     _T("twiddle", _pair(4), _open_home(2, (1, 1.5), 0.125), 6),
+    # tiny quick strokes with the fader open, about 20 degrees (100 ms of record) each way, 16 turns a second at 120 BPM
+    _T("scribble", _pair(1, 1.6), ((0, 1),), 2),
     # a released forward to end a phrase: no return, the fader shuts on the one
     _T("release", (Stroke(4, 1.0, "release"),), ((0, 4),), 1, lead=True, hit_ok=True),
     _T("slow_down", (Stroke(4, 1.0, "fall"),), ((0, 4),), 1),
@@ -212,8 +217,17 @@ class Curves:
     rate: int
 
 
-def curves(parts: tuple[Part, ...], bpm: float, rate: int = SR) -> Curves:
-    """Lay the parts on the grid. Strokes of one part may overlap the next part's lead: the speeds add, as gestures blend."""
+def curves(parts: tuple[Part, ...], bpm: float, rate: int = SR, ahead_s: float = 0.0, first_s: float = 0.0,
+           knots: tuple[tuple[float, float], ...] = (), fit: tuple[float, float] = (1.0, 0.0),
+           vary: tuple[float, int] = (0.0, 0)) -> Curves:
+    """Lay the parts on the grid. Strokes of one part may overlap the next part's lead: the speeds add, as gestures blend.
+    So that a soft start is HEARD on the grid: ``ahead_s``, every stroke of the record runs this much ahead of the fader (a stroke
+    from rest is heard this long after it turns); ``first_s``, the very first stroke starts this much earlier still, to be moving
+    when it reaches the cue. ``knots``: (seconds from the first grid point, seconds the record runs ahead there), between them
+    in a line, so that one turn can be early and the next not. ``fit``: (scale, shift in source seconds) of the record's place,
+    to keep the hand inside a short sound; the times stay. ``vary``: (share, seed): each reach of the hand goes up to that share
+    further or shorter, the same for the same seed; the times stay."""
+    hand = np.random.default_rng(vary[1])
     # ponytail: every cycle repeats exactly. Real hands drift (1 DJ: 25 % of pairs return to the same spot) but no source gives a
     # jitter figure on the grid, so none is invented. Add a seeded one if the owner hears it as dead (Knowledge 10).
     step = 60.0 / bpm / 4
@@ -224,12 +238,23 @@ def curves(parts: tuple[Part, ...], bpm: float, rate: int = SR) -> Curves:
     for p in parts:
         t = TECHNIQUES[p.technique]
         first = t.strokes[0]
-        lead = _lead_s(first.steps * p.scale * step) if t.lead else 0.0
-        behind = _travel(first, first.steps * p.scale * step, lead) if t.lead and first.speed else 0.0
+        T = first.steps * p.scale * step
+        base = _lead_s(T) if t.lead else 0.0
+        lead = base + ahead_s
+        # where the record turns: only a pattern's own lead puts that behind the cue, so that a turn there is not a crawl through
+        # the word's attack
+        behind = _travel(first, T, base) if base and first.speed else 0.0
         plans.append((t, p, at, lead, behind))
         at += t.steps * p.scale * p.repeats
     total_steps = at
     pos = -plans[0][4]
+    reach_back = 0.0                        # the first stroke's own start behind that, when it starts early (``first_s``)
+    t, p, _, lead, behind = plans[0]
+    opening = t.strokes[0]
+    if first_s and opening.speed and opening.shape in ("hand", "fall"):
+        T = opening.steps * p.scale * step
+        share = _travel(Stroke(0.0, 1.0, opening.shape), T + first_s, lead + first_s) / _travel(Stroke(0.0, 1.0, opening.shape), T + first_s)
+        reach_back = share * (_travel(opening, T) + behind) / (1 - share) - behind if share < 1 else 0.0
     for k, (t, p, at, lead, behind) in enumerate(plans):
         next_behind = plans[k + 1][4] if k + 1 < len(plans) else behind
         for r in range(p.repeats):
@@ -241,12 +266,22 @@ def curves(parts: tuple[Part, ...], bpm: float, rate: int = SR) -> Curves:
                     last = r == p.repeats - 1 and all(x.speed == 0 for x in t.strokes[i + 1:])
                     to = -next_behind if last else cycle_from
                     s = Stroke(s.steps, (to - pos) / T, s.shape)
+                elif vary[0] and s.speed and s.shape == "hand":
+                    s = Stroke(s.steps, s.speed * (1 + hand.uniform(-vary[0], vary[0])), s.shape)
+                if k == 0 and r == 0 and i == 0 and first_s and s.shape in ("hand", "fall"):
+                    top = pos + _travel(s, T)                      # it ends where it would have
+                    unit = _travel(Stroke(0.0, 1.0, s.shape), T + first_s)
+                    placed.append((Stroke(s.steps, (top - pos + reach_back + behind) / unit, s.shape),
+                                   moved * step - lead - first_s, T + first_s))
+                    pos = top
+                    moved += s.steps * p.scale
+                    continue
                 placed.append((s, moved * step - lead, T))
                 pos += _travel(s, T)
                 moved += s.steps * p.scale
             opened += [(start * step + a * p.scale * step, start * step + b * p.scale * step, t.silent_turns) for a, b in t.open]
     end_s = total_steps * step
-    pre = int(np.ceil(max(pl[3] for pl in plans) * rate))
+    pre = int(np.ceil((max(pl[3] for pl in plans) + first_s) * rate))
     n = pre + int(round(end_s * rate))
     v = np.zeros(n)
     t_s = (np.arange(n) - pre + 0.5) / rate       # the speed over each frame, taken at its middle
@@ -257,7 +292,20 @@ def curves(parts: tuple[Part, ...], bpm: float, rate: int = SR) -> Curves:
     if np.abs(v).max() > MAX_SPEED:
         raise ValueError(f"needs {np.abs(v).max():.1f}x, over the {MAX_SPEED}x a needle holds: too slow a tempo for these strokes")
     p = np.concatenate(([0.0], np.cumsum(v)[:-1])) / rate      # integrate: speed over each frame moves the needle to the next
-    p -= p[pre]                                                 # the needle sits on the cue when the first note is due
+    if ahead_s or first_s:
+        p -= plans[0][4] + reach_back - INTO_S                  # from where the first stroke starts: its turns stay at the cue,
+                                                                # a hair inside it, or a slow hand reads its attack late
+    else:
+        p -= p[pre]                                             # the needle sits on the cue when the first note is due
+    if knots:
+        t_all = (np.arange(n) - pre) / rate
+        kt, ka = zip(*sorted(knots))
+        p = np.interp(t_all + np.interp(t_all, kt, ka), t_all, p)
+        v = np.append(np.diff(p) * rate, 0.0)
+        if np.abs(v).max() > MAX_SPEED:
+            raise ValueError(f"needs {np.abs(v).max():.1f}x, over the {MAX_SPEED}x a needle holds")
+    if fit != (1.0, 0.0):
+        p, v = fit[1] + fit[0] * p, fit[0] * v
     d = _direction(v)
     turns = np.flatnonzero(d[:-1] * d[1:] < 0) + 1
     gain, notes = _fader(opened, (turns - pre) / rate, end_s, pre, n, rate)
@@ -511,15 +559,17 @@ def choose_sample(stem: np.ndarray, kind: str, stem_numbers: dict | None, rate: 
 WORD_ORDER = ("chirp", "flare_1", "transformer", "orbit", "baby", "tear", "drag", "crab", "twiddle")    # a first guess, by ear later
 HIT_ORDER = ("stab", "chirp", "forward")
 SOURCES = ("Knowledge 6: DJ.Studio on where a scratch goes and on overuse (single source); DJAI-058 on ending on the one; "
-           "docs/TRANSITION-STUDY.md 6 for the rate and length")
+           "docs/TRANSITION-STUDY.md 6 for the rate; DJAI-639 on length")
 
 
-def scratch_decision(bpm: float, shape: str, a_sings: bool, b_sings: bool, vocals_cuttable: bool, seconds_since_last: float | None,
-                     joins_since_last: int | None, last_technique: str | None, sample_a: Choice | None, sample_b: Choice | None) -> dict:
+def scratch_decision(shape: str, a_sings: bool, b_sings: bool, vocals_cuttable: bool, seconds_since_last: float | None,
+                     joins_since_last: int | None, last_technique: str | None, sample_a: Choice | None, sample_b: Choice | None,
+                     phrase_beats: int = BAR_BEATS) -> dict:
     """Does a scratch belong on this join, and how. Plain data; ``reason/rules.py`` owns the rulebook.
 
     ``shape``: the join's energy, as ``transition_fx`` reads it: rise, level, drop or cut. ``a_sings``/``b_sings``: over the phrase.
     ``vocals_cuttable``: clean stems let the vocal come out for the phrase. ``sample_a``/``sample_b``: ``choose_sample`` per song.
+    ``phrase_beats``: how long the phrase to fill is; the scratch is as long, whatever that is.
     What sits under it, what is cut and the low cut are proposals: no source gives them for a scratch (Knowledge 6)."""
     def no(why: str) -> dict:
         return {"use": False, "because": why, "source": SOURCES, "strength": "practitioner"}
@@ -536,8 +586,7 @@ def scratch_decision(bpm: float, shape: str, a_sings: bool, b_sings: bool, vocal
         return no("neither song's stem gives a clean sample: refused, not faked with a foreign one")
     order = HIT_ORDER if chosen.sample.kind == "hit" else WORD_ORDER
     technique = next(t for t in order if t != last_technique)
-    beats = 4 if 4 * 60.0 / bpm <= PASSAGE_MAX_S else 2
-    return {"use": True, "technique": technique, "beats": beats, "sample_from": source, "sample": chosen.reason,
+    return {"use": True, "technique": technique, "beats": min(phrase_beats, PHRASE_MAX_BEATS), "sample_from": source, "sample": chosen.reason,
             "ends": "on the one of the join (DJAI-058): the last frame is just before it",
             "because": ("nobody sings here" if not (a_sings or b_sings) else "the vocal comes out for the phrase")
                        + ", so a scratch has the room to point at what's coming: "

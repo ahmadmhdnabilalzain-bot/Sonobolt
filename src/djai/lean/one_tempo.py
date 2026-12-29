@@ -25,6 +25,10 @@ a passage without drums is interpolated, not measured; which beat is "1" is a vo
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+
+import os
 import shutil
 import subprocess
 import tempfile
@@ -41,6 +45,7 @@ from scipy.sparse.linalg import spsolve
 from . import SAMPLE_RATE, file_check, grid_view
 from .grid import comb_fit, dominant_period, phase_segments
 from .groove_types import BEATS, STEMS, Song
+from .heard_once import heard_once
 
 BPM_RANGE = (
     70,
@@ -70,6 +75,16 @@ VARISPEED_MAX = 0.012  # largest local |speed-1| resampled; 1.2 % is 21 cents, a
 OVERSAMPLE = 4  # cubic reading of a 4x signal is below -90 dB error
 PHASE_SWITCH_COST = 6.0  # downbeats that must disagree before the bar line is allowed to move
 MIN_SEGMENT_BEATS = 32  # 8 bars on each side of a bar-line shift, or it is not trusted
+REPEAT_BEATS = 16  # window compared for repetition around a bar-line shift
+PLACE_BEATS = 8  # window that finds where the shift happens
+REPEAT_MIN = 0.5  # likeness that counts as a repeat (heuristic, as tools/qa/bar_proof.py)
+DRUM_CONTRAST = 0.1  # kick or snare must differ this much between the beats of a bar before the drums may veto
+PLACE_MIN = 0.75  # likeness a window needs to say where the shift is: weaker ones sit in music heard nowhere else
+REPEAT_MARGIN = 0.05  # one lag (mod 4) must beat the next by this for a window to say anything (heuristic)
+REPEAT_WINDOWS = 4  # windows that must speak
+REPEAT_SHARE = 0.75  # and this share of them must name the same lag
+SUNG_BELOW_DB = 25.0  # vocals within this of their loud level (95th percentile) are a voice
+JOINT_S = 0.15  # each side of a joint looked at for a voice
 CUT_FADE_S = 0.012  # crossfade of a beat cut, ending on the beat so the new attack stays whole
 CHECK_BARS = 16  # self-check window
 CHECK_TOL_MS = 15.0  # acceptance rule 1
@@ -87,6 +102,12 @@ SLIDE_STEP = 0.08  # beats the lag may move between windows 4 beats apart: 2 % o
 HALF_TONAL = 0.08  # correlation gained half a beat over, in bass + other, before a passage counts as shifted
 HALF_DRUMS = 0.02  # ... and the drums (hats look nearly the same either way) must not say the opposite by more
 HALF_WINDOWS = 8  # 16-beat windows in a row, 4 beats apart
+JUMP_PART = (0.35, 0.65)  # a jump of this share of a beat is a half-beat one
+JUMP_REACH, JUMP_TRIES, JUMPS_MOST = 40, 3, 1  # beats searched each side of it; bar lines tried; jumps repaired
+TWO_WIN, TWO_STEP, TWO_LIMIT, TWO_NEED = 32, 16, 0.02, 4  # two_part_edits: window, step, both scores over, in a row
+PLACE_GAP = 1.0           # beats: a silence this long near the change holds the cut
+PLACE_NEAR = 8            # beats each side of the change point looked at for it (two bars)
+JUMP_DOWNS = 4            # tracked downbeats that must agree on each side
 SLIDE_MAX = 0.03  # beats of lag taken up per beat at most: a faster change would be heard as a lurch
 JUMP_MAX = 0.35  # beats: a sudden offset up to here is followed; nearer half a beat it could be the other hats
 JUMP_GAIN = 0.1  # correlation a jump must win by, two windows running
@@ -128,6 +149,11 @@ SECTION_PEAKS = 10  # the biggest changes of level or harmony, taken as section 
 PAD_MAX_S = 0.1  # a first downbeat this little before the file gets silence in front
 
 
+# windows and frames worked on at a time: few enough to stay in the processor's cache; the numbers are the same for any
+FLUX_ROWS, READ_FRAMES = 256, 1 << 14
+STRETCH_AT_ONCE = 4  # stems given to Rubber Band side by side
+
+
 # ------------------------------------------------------------------ attacks
 def onset_envelope(x: np.ndarray, rate: int) -> tuple[np.ndarray, np.ndarray]:
     """Log-spectral flux every ~1 ms. Returns (envelope, time of every value in seconds)."""
@@ -140,8 +166,8 @@ def onset_envelope(x: np.ndarray, rate: int) -> tuple[np.ndarray, np.ndarray]:
     flux = np.zeros(n)
     prev = None
     view = np.lib.stride_tricks.sliding_window_view(mono, ATTACK_WIN)[::ATTACK_HOP]
-    for a in range(0, n, 4096):
-        mag = np.log1p(20 * np.abs(np.fft.rfft(view[a : a + 4096] * win, axis=1)))
+    for a in range(0, n, FLUX_ROWS):
+        mag = np.log1p(20 * np.abs(np.fft.rfft(view[a : a + FLUX_ROWS] * win, axis=1)))
         d = np.diff(np.concatenate((mag[:1] if prev is None else prev, mag)), axis=0)
         flux[a : a + len(mag)] = np.maximum(d, 0).sum(axis=1)
         prev = mag[-1:]
@@ -150,6 +176,7 @@ def onset_envelope(x: np.ndarray, rate: int) -> tuple[np.ndarray, np.ndarray]:
     return flux, times
 
 
+@heard_once
 def attacks(x: np.ndarray, rate: int) -> tuple[np.ndarray, np.ndarray]:
     """(times, strengths) of the attacks in ``x``; times are sub-frame (parabola through the envelope peak)."""
     env, times = onset_envelope(x, rate)
@@ -448,6 +475,7 @@ def _rises(mono: np.ndarray, rate: int) -> list[np.ndarray]:
     return out
 
 
+@heard_once
 def drum_hits(drums: np.ndarray, rate: int) -> np.ndarray:
     """Times of the clear drum hits: the 3 ms rise in dB summed over low, mid and high (so one sustained voice
     cannot win), the strongest 2 % of the file. Finer than ``attacks`` for timing single hits."""
@@ -584,6 +612,131 @@ def slide(u: np.ndarray, strength: np.ndarray, n_beats: int, kick: tuple | None 
     return np.interp(np.arange(n_beats), centres[seen], lag)  # across a break the change is spread over it
 
 
+def place_jump(parts: tuple, rate: int, start: float, beat: float, near: float, reach: int,
+               downs: np.ndarray | None = None) -> float:
+    """Where the cut for a half-beat jump found near ``near`` (beat) goes, in beats: the half beat ``[at - 0.5, at]`` is
+    what ``apply_edits`` takes out or plays again.
+
+    The change point is where the tracked downbeats stop being whole beats apart, when they show it (two on each side
+    agreeing, half a beat between the sides). Else: beat by beat, each part's attacks against its own template of the bars well before (in place
+    against half a beat over), and the beat that best splits the two, both parts together. Then the longest silence of
+    both parts within ``PLACE_NEAR`` beats of it: if it is at least ``PLACE_GAP`` beats the cut goes in its middle, so
+    nothing that sounds is squeezed; else on the bar line at the change point. Limits: a fill that already leans half a
+    beat over moves the change point; a silence that is not the break (a stop just before it) would be taken."""
+    lo, hi = max(int(near) - reach, 0), int(near) + reach
+    value = np.zeros(hi - lo)
+    every = []
+    for x in parts:
+        times, strength = attacks(x, rate)
+        u = (times - start) / beat
+        if not len(u):
+            continue
+        every.append(u[strength >= 0.25 * np.median(strength)])
+        ref = (u >= near - reach - 64) & (u < near - reach)
+        if ref.sum() < 32:
+            ref = u < max(near - 16, 32)
+        template = _fold(u[ref], strength[ref])
+        template = template - template.mean()
+        template /= np.linalg.norm(template) + 1e-12
+        over = np.roll(template, len(template) // 2) - template  # positive: that phase says half a beat over
+        at_phase = over[np.floor((u % 1.0) * len(over)).astype(int) % len(over)]
+        for b in range(lo, hi):
+            sel = (u >= b - 0.25) & (u < b + 0.75)
+            if sel.any():
+                value[b - lo] += float((at_phase[sel] * strength[sel]).sum() / strength[sel].sum())
+    cum = np.concatenate(([0.0], np.cumsum(value)))
+    split = lo + int(np.argmax(cum[-1] - 2 * cum))  # most "in place" before it and "half over" after it
+    tracked = _downbeat_break(downs, lo, hi, near)
+    if tracked is not None:
+        split = tracked
+    heard = np.sort(np.concatenate(every)) if every else np.zeros(0)
+    heard = heard[(heard >= split - PLACE_NEAR - 4) & (heard <= split + PLACE_NEAR + 4)]
+    if len(heard) > 1:
+        silences = np.diff(heard)
+        mids = (heard[1:] + heard[:-1]) / 2
+        silences = np.where(np.abs(mids - split) <= PLACE_NEAR, silences, 0.0)
+        i = int(np.argmax(silences))
+        if silences[i] >= PLACE_GAP:
+            return float(mids[i] + 0.25)
+    return float(BEATS * round(split / BEATS)) if tracked is None else float(round(split))
+
+
+def _downbeat_break(downs: np.ndarray | None, lo: float, hi: float, near: float) -> float | None:
+    """The middle of the step, nearest ``near`` inside [lo, hi], where the downbeats before and after lie half a beat
+    apart (two on each side, each pair agreeing). None where the tracker shows no such place."""
+    if downs is None:
+        return None
+    d = np.sort(np.asarray(downs, float))
+
+    def apart(a: float, b: float) -> float:  # how far b is from whole beats after a, 0 to 0.5
+        return abs((b - a + 0.5) % 1.0 - 0.5)
+
+    found = [
+        (d[i] + d[i + 1]) / 2
+        for i in range(1, len(d) - 2)
+        if apart(d[i], d[i + 1]) > 0.3 and apart(d[i - 1], d[i]) < 0.2 and apart(d[i + 1], d[i + 2]) < 0.2
+        and lo <= (d[i] + d[i + 1]) / 2 <= hi
+    ]
+    return float(min(found, key=lambda c: abs(c - near))) if found else None
+
+
+def two_part_edits(done: dict[str, np.ndarray], rate: int, start: float, beat: float, downs: np.ndarray) -> list:
+    """A second rule beside ``half_beat_edits``, which asks one part to be very sure: here TWO parts must each lean half
+    a beat over only a little, but for ``TWO_NEED`` windows in a row. The parts are the beat and bass file and the rest
+    of the instrumental where the three-file cuts are there, else the drums and bass + other. Template: the first three
+    quarters of the song, so it sees a jump only when most of the song lies before it (on synthetic songs it missed one
+    early, and one with 64 beats after it). Its edit is kept only if the file check then hears no jump it did not hear
+    before. Limits were set on the owner's 30 songs; no false alarm on 88 open and synthetic songs."""
+    if "beat_bass" in done and "instrumental" in done:
+        parts = (done["beat_bass"], done["instrumental"] - done["beat_bass"])
+    else:
+        parts = (done["drums"], done["bass"] + done["other"])
+    scores = []
+    for x in parts:
+        times, strength = attacks(x, rate)
+        u = (times - start) / beat
+        if len(u) < 64:
+            return []
+        first = u < 0.75 * u[-1]
+        template = _fold(u[first], strength[first])
+        template = template - template.mean()
+        template /= np.linalg.norm(template) + 1e-12
+        lean = []
+        for a in range(0, int(u[-1]) - TWO_WIN // 2, TWO_STEP):
+            sel = (u >= a) & (u < a + TWO_WIN)
+            h = _fold(u[sel], strength[sel])
+            h = h - h.mean()
+            h /= np.linalg.norm(h) + 1e-12
+            gain = float(np.roll(template, len(template) // 2) @ h - template @ h)
+            lean.append(gain if sel.sum() >= TWO_WIN // 2 else 0.0)
+        scores.append(np.asarray(lean))
+    n = min(len(s) for s in scores)
+    on = (scores[0][:n] > TWO_LIMIT) & (scores[1][:n] > TWO_LIMIT)
+    i = next((i for i in range(n - TWO_NEED + 1) if on[i : i + TWO_NEED].all()), None)
+    if i is None:
+        return []
+    j = i
+    while j < n and on[j]:
+        j += 1
+    at = i * TWO_STEP
+    downs = np.asarray(downs, float)
+    before, after = downs[downs < at], downs[downs >= at]
+    delta = -0.5
+    if len(before) and len(after):
+        phase = float(np.angle(np.exp(2j * np.pi * before / BEATS).sum()) / (2 * np.pi) * BEATS)
+        delta = min((0.5, -0.5), key=lambda d: np.abs((after + d - phase + BEATS / 2) % BEATS - BEATS / 2).mean())
+    edits = [(place_jump(parts, rate, start, beat, at + TWO_WIN // 2, TWO_WIN, downs), delta)]
+    if j < n - 1:  # the song comes back
+        edits.append((place_jump(parts, rate, start, beat, j * TWO_STEP + TWO_WIN // 2, TWO_WIN, downs), -delta))
+
+    def jumps(x: np.ndarray) -> int:
+        r = file_check.timing(resample_poly(x.astype(np.float64).mean(axis=1), 1, rate // file_check.ASR), 60 / beat)
+        return int(bool(r.get("jump")))
+
+    made = apply_edits(done["mix"], edits, start * rate, beat * rate, rate)
+    return edits if jumps(made) <= jumps(done["mix"]) else []
+
+
 def half_beat_edits(done: dict[str, np.ndarray], rate: int, start: float, beat: float, downs: np.ndarray) -> list:
     """Passages that sit half a beat off the rest of the song (an odd-length break), as beat edits of -0.5 or +0.5.
     Hats alone look the same half a beat over, so bass + other must clearly say so and the drums not object, for
@@ -646,6 +799,66 @@ def half_beat_edits(done: dict[str, np.ndarray], rate: int, start: float, beat: 
             edits.append((seam(returns_at * LAG_STEP), -delta))
             j = returns_at
         i = j
+    return edits
+
+
+def jump_edits(mix: np.ndarray, rate: int, target: float, start: float, beat: float, downs: np.ndarray) -> list:
+    """A half-beat jump still heard in the finished MIX, as beat edits of -0.5 or +0.5 (the same form as
+    ``half_beat_edits``). That function needs the separated drums not to object and the music parts to say so, and
+    separators differ in both; this takes nothing from the separated parts: the file check's jump test says there is
+    one, and the tracker's downbeats (tracked on the recording) say where it starts and which way to take it out. An
+    edit is returned only if the file check finds no jump of any size once it is made. ``start``: time of grid beat 0;
+    ``beat``: seconds; ``downs``: tracked downbeats in beats. Limits: jumps of about half a beat only, at most
+    ``JUMPS_MOST``; the cut is on a bar line, so the half bar around the real break may sound odd."""
+
+    def heard(x: np.ndarray) -> tuple[float, float] | None:
+        r = file_check.timing(resample_poly(x.astype(np.float64).mean(axis=1), 1, rate // file_check.ASR), target)
+        if not r.get("jump"):  # none heard, or too little steady beat to judge (a short file)
+            return None
+        return float(r["t"][r["step"]]), float(r["jump"])
+
+    edits: list[tuple[int, float]] = []
+    x, at = mix, np.sort(np.asarray(downs, float))
+    found = heard(x) if len(at) >= 2 * JUMP_DOWNS else None
+    while found is not None and len(edits) < JUMPS_MOST:
+        if not JUMP_PART[0] <= abs(found[1]) / 1000 / beat <= JUMP_PART[1]:
+            break
+        near = (found[0] - start) / beat
+        before = at[at < near - JUMP_REACH]
+        if len(before) < JUMP_DOWNS:
+            break
+        # where the bars lie before the break, as they stand: that part may itself sit half a beat off the grid
+        phase = float(np.angle(np.exp(2j * np.pi * before / BEATS).sum()) / (2 * np.pi) * BEATS)
+
+        def on_the_one(d: np.ndarray) -> np.ndarray:
+            return np.abs((d - phase + BEATS / 2) % BEATS - BEATS / 2) < 0.25
+
+        fits = []
+        for delta in (0.5, -0.5):
+            for c in range(int(near) - JUMP_REACH, int(near) + JUMP_REACH + 1):
+                if c % BEATS != int(np.floor(phase + 0.25)) % BEATS:
+                    continue
+                after = at[(at >= c - 0.75) & (at < c + 4 * JUMP_REACH)]
+                won = int(on_the_one(after + delta).sum())
+                if won >= JUMP_DOWNS and won > 0.5 * len(after):
+                    score = int(on_the_one(at[at < c - 0.75]).sum()) + int(on_the_one(at[at >= c - 0.75] + delta).sum())
+                    fits.append((-score, c, delta))
+        made = None
+        best = sorted(fits)[:JUMP_TRIES]
+        if best:  # the downbeats give the side and the neighbourhood; the attacks give the place
+            placed = place_jump((x,), rate, start, beat, best[0][1], JUMP_REACH, at)
+            best = [(0, placed, best[0][2]), *best]
+        for _, c, delta in best:
+            trial = apply_edits(x, [(c, delta)], start * rate, beat * rate, rate)
+            if heard(trial) is None:
+                made = (c, delta, trial)
+                break
+        if made is None:
+            break
+        edits.append((made[0], made[1]))
+        x = made[2]
+        at = np.where(at >= made[0] - 0.75, at + made[1], at)
+        found = None
     return edits
 
 
@@ -962,8 +1175,8 @@ def read_at(x: np.ndarray, pos: np.ndarray, rate: int) -> np.ndarray:
         )
     )
     out = np.zeros((len(pos), x.shape[1]), np.float32)
-    for a in range(0, len(pos), 1 << 19):
-        p = pos[a : a + (1 << 19)] * OVERSAMPLE + 2
+    for a in range(0, len(pos), READ_FRAMES):
+        p = pos[a : a + READ_FRAMES] * OVERSAMPLE + 2
         i = np.clip(np.floor(p).astype(np.int64), 1, len(up) - 3)
         f = (p - i).astype(np.float32)[:, None]
         inside = ((p >= 2) & (p < len(up) - 4))[:, None]
@@ -1011,14 +1224,25 @@ def keyframe_stretch(x: np.ndarray, frames: list[tuple[int, int]], rate: int, n_
     return out
 
 
+def stretch_each(cuts: dict[str, np.ndarray], frames: list[tuple[int, int]], rate: int, n_out: int) -> dict[str, np.ndarray]:
+    """``keyframe_stretch`` of every cut. Each is a run of its own and knows nothing of the others, so as many go at once as
+    this process may use cores (``STRETCH_AT_ONCE`` at most, for the memory); the samples are the same as one after another."""
+    cores = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count() or 1
+    with ThreadPoolExecutor(max(1, min(cores, STRETCH_AT_ONCE, len(cuts)))) as pool:
+        made = pool.map(lambda x: keyframe_stretch(x, frames, rate, n_out), cuts.values())
+        return dict(zip(cuts, made))
+
+
 def render(
     arrays: dict[str, np.ndarray],
     out_t: np.ndarray,
     src_t: np.ndarray,
     rate: int,
     straight: bool,
+    apart: tuple[str, ...] = (),
 ) -> tuple[dict[str, np.ndarray], dict]:
-    """Every array through the same map: source time ``src_t`` plays at output time ``out_t`` (both from 0 s)."""
+    """Every array through the same map: source time ``src_t`` plays at output time ``out_t`` (both from 0 s). ``apart``:
+    other cuts of the same song, each inside the one before it and all inside the mix (instrumental, beat and bass: DJAI-626)."""
     n_src = len(next(iter(arrays.values())))
     n_out = int(round(float(np.interp(n_src / rate, src_t, out_t)) * rate))
     speed = np.diff(src_t) / np.diff(out_t)
@@ -1037,15 +1261,26 @@ def render(
         ]
         info["method"] = "rubberband_timemap"
         # separate runs do not keep each other's phase: the mix is rebuilt from the stretched stems, so both agree
-        parts = {name: x for name, x in arrays.items() if name != "mix"}
-        done = {
-            name: (keyframe_stretch(x, keys, rate, n_out) if np.any(x) else np.zeros((n_out, 2), np.float32))
-            for name, x in parts.items()
-        }
+        parts = {name: x for name, x in arrays.items() if name != "mix" and name not in apart}
+        cuts = {name: x for name, x in parts.items() if np.any(x)}
+        if apart:
+            cuts |= {f"layer of {name}": arrays[name] if inside is None else arrays[name] - arrays[inside]
+                     for name, inside in zip(("mix", *apart), (*apart, None))}
+        elif stem_residual_db(arrays["mix"], parts) > RESIDUAL_MIN_DB:
+            cuts["left"] = arrays["mix"] - sum(parts.values())
+        made = stretch_each(cuts, keys, rate, n_out)
+        done = {name: made[name] if name in made else np.zeros((n_out, 2), np.float32) for name in parts}
+        if apart:
+            # what each cut holds more than the one inside it (voice, music, beat) is stretched once and the cuts are built
+            # up again from that: subtracting one from another still gives the voice or the music alone
+            built = None
+            for name in reversed(("mix", *apart)):
+                layer = made[f"layer of {name}"]
+                done[name] = built = layer if built is None else built + layer
+            return done, info
         done["mix"] = sum(done.values())
-        if stem_residual_db(arrays["mix"], parts) > RESIDUAL_MIN_DB:
-            left = arrays["mix"] - sum(parts.values())
-            done["mix"] = done["mix"] + keyframe_stretch(left, keys, rate, n_out)
+        if "left" in made:
+            done["mix"] = done["mix"] + made["left"]
         return done, info
     pos = np.interp(np.arange(n_out) / rate, out_t, src_t) * rate
     info["method"] = "varispeed" if peak <= VARISPEED_MAX else "varispeed_no_rubberband"
@@ -1080,9 +1315,9 @@ def beat_features(drums: np.ndarray, rate: int, times: np.ndarray) -> np.ndarray
     return np.stack((kick_weight(drums, rate, times), snare), axis=1)
 
 
-def drum_shift(feat: np.ndarray, at: int, shift: int, reach: int = MIN_SEGMENT_BEATS) -> bool:
-    """True when the drum pattern after beat ``at`` matches the pattern before it rotated by ``shift`` beats
-    better than by any other rotation."""
+def drum_scores(feat: np.ndarray, at: int, reach: int = MIN_SEGMENT_BEATS) -> list[float] | None:
+    """How well the drum pattern after beat ``at`` matches the pattern before it rotated by 0 to 3 beats; None when
+    either side is shorter than ``reach``."""
 
     def profile(a: int, b: int) -> np.ndarray:
         seg, pos = feat[a:b], np.arange(a, b) % BEATS
@@ -1091,43 +1326,203 @@ def drum_shift(feat: np.ndarray, at: int, shift: int, reach: int = MIN_SEGMENT_B
         return p / (np.linalg.norm(p, axis=0) + 1e-12)
 
     if at - reach < 0 or at + reach > len(feat):
-        return False
+        return None
     before, after = profile(at - reach, at), profile(at, at + reach)
-    score = [float((np.roll(before, r, axis=0) * after).sum()) for r in range(BEATS)]
-    others = max(s for r, s in enumerate(score) if r != shift % BEATS)
-    return score[shift % BEATS] > others + 0.1
+    return [float((np.roll(before, r, axis=0) * after).sum()) for r in range(BEATS)]
 
 
-def bar_edits(downs: np.ndarray, feat: np.ndarray) -> tuple[list[tuple[int, int]], list[dict], int, list[int]]:
-    """From the downbeats' beat numbers and the drums' per-beat features: edits ``(beat, delta)`` (delta < 0: cut the
-    ``-delta`` beats before ``beat``; +1: repeat the beat before it), the shifts found, the first segment's phase and
-    the phase votes."""
+def drum_shift(feat: np.ndarray, at: int, shift: int, reach: int = MIN_SEGMENT_BEATS) -> bool:
+    """True when the drum pattern after beat ``at`` matches the pattern before it rotated by ``shift`` beats
+    better than by any other rotation."""
+    score = drum_scores(feat, at, reach)
+    if score is None:
+        return False
+    return score[shift % BEATS] > max(s for r, s in enumerate(score) if r != shift % BEATS) + 0.1
+
+
+def _drum_winner(feat: np.ndarray, before_to: int, after_from: int, shift: int) -> int | None:
+    """The rotation other than ``shift`` that the drums put clearly (0.1) above ``shift``, or None. Read on the last
+    32 beats with drums before beat ``before_to`` and the first 32 from ``after_from``: a break has no pattern, only
+    noise. Drums that hit all four beats alike name nothing either."""
+    strong = np.percentile(feat, 75, axis=0) + 1e-12
+    drummed = np.nonzero((feat / strong).max(axis=1) >= FAINT)[0]
+    profiles = []
+    for beats in (drummed[drummed < before_to][-MIN_SEGMENT_BEATS:], drummed[drummed >= after_from][:MIN_SEGMENT_BEATS]):
+        if len(beats) < MIN_SEGMENT_BEATS or len(set(beats % BEATS)) < BEATS:
+            return None
+        by_beat = np.stack([feat[beats[beats % BEATS == i]].mean(axis=0) for i in range(BEATS)])
+        if (by_beat.std(axis=0) / (by_beat.mean(axis=0) + 1e-12)).max() < DRUM_CONTRAST:
+            return None
+        p = by_beat - by_beat.mean(axis=0)
+        profiles.append(p / (np.linalg.norm(p, axis=0) + 1e-12))
+    score = [float((np.roll(profiles[0], r, axis=0) * profiles[1]).sum()) for r in range(BEATS)]
+    best = int(np.argmax(score))
+    return best if best != shift % BEATS and score[best] > score[shift % BEATS] + 0.1 else None
+
+
+def _likeness(chroma: np.ndarray, feat: np.ndarray, width: int) -> np.ndarray:
+    """``out[i, j]``: how alike the ``width`` beats from ``i`` and from ``j`` are, in harmony and drums half each.
+    A part that is the same on every beat says nothing and is left out."""
+    n = min(len(chroma), len(feat))
+    drums = feat[:n] / (feat[:n].std(axis=0) + 1e-9)  # kick and snare weigh alike
+    parts = []
+    for raw, x in ((chroma[:n], chroma[:n]), (feat[:n], drums)):
+        if raw.std(axis=0).max(initial=0.0) > 1e-6:
+            x = x - x.mean(axis=0)
+            x = x / (np.linalg.norm(x, axis=1, keepdims=True) + 1e-9)
+            parts.append(x @ x.T)
+    total = sum(parts) / len(parts) if parts else np.zeros((n, n))
+    size = max(n - width + 1, 0)
+    out = np.zeros((size, size))
+    for k in range(width):
+        out += total[k : k + size, k : k + size]
+    return out / width
+
+
+def _by_lag(like: np.ndarray, i: int, lo: int, end: int, width: int) -> list[float]:
+    """Best likeness of the window at ``i`` with a window inside [``lo``, ``end``), per lag ``(i - j) % 4``."""
+    best = [-1.0] * BEATS
+    for j in range(lo, end - width + 1):
+        r = (i - j) % BEATS
+        best[r] = max(best[r], float(like[i, j]))
+    return best
+
+
+def repeat_shift(chroma: np.ndarray, feat: np.ndarray, lo: int, at: int, hi: int, shift: int) -> dict:
+    """What repetition says about ``shift`` extra beats at beat ``at``: every window of [``at``, ``hi``) looks for its
+    likeness in [``lo``, ``at``) at lags of 4n, 4n+1, 4n+2 and 4n+3 beats. ``confirms`` when the lags name ``shift``,
+    ``contradicts`` when they clearly name another one (0: nothing was inserted)."""
+    like = _likeness(chroma, feat, REPEAT_BEATS)
+    named = [0] * BEATS
+    for i in range(at, min(hi - REPEAT_BEATS + 1, len(like)), BEATS):
+        best = _by_lag(like, i, lo, at, REPEAT_BEATS)
+        first, second = sorted(best)[::-1][:2]
+        if first >= REPEAT_MIN and first - second >= REPEAT_MARGIN:
+            named[int(np.argmax(best))] += 1
+    total = sum(named)
+    top = int(np.argmax(named))
+    clear = total >= REPEAT_WINDOWS and named[top] >= REPEAT_SHARE * total
+    return {
+        "windows_by_lag": named,
+        "confirms": bool(clear and top == shift % BEATS),
+        "contradicts": bool(clear and top != shift % BEATS),
+    }
+
+
+def shift_span(chroma: np.ndarray, feat: np.ndarray, lo: int, at: int, hi: int, shift: int) -> tuple[int, int]:
+    """The beats between which the shift happens: from the end of the last short window clearly still in phase with
+    what came before to the end of the first one clearly ``shift`` beats out."""
+    width = PLACE_BEATS
+    like = _likeness(chroma, feat, width)
+    end = max(lo + 2 * width, at - MIN_SEGMENT_BEATS)
+    state = {}
+    for i in range(end, min(hi - width + 1, len(like))):
+        best = _by_lag(like, i, lo, end, width)
+        kept, moved = best[0], best[shift % BEATS]
+        if max(best) >= PLACE_MIN and abs(kept - moved) >= REPEAT_MARGIN:
+            state[i] = moved > kept
+    out = [i for i, m in state.items() if m]
+    first = next((i for i in out if sum(state.get(k, False) for k in range(i, i + width)) >= width // 2), None)
+    last = max((i for i, m in state.items() if not m and (first is None or i < first)), default=None)
+    if first is None or last is None:
+        return max(at - width, lo), min(at + width, hi)
+    return min(last + width, first), min(first + width, hi)
+
+
+def quiet_joint(
+    mix: np.ndarray, vocals: np.ndarray, rate: int, first: float, beat: float, span: tuple[int, int], change: int, phase: int
+) -> int | None:
+    """The beat of ``span`` where cutting ``-change`` beats before it (or repeating one, ``change`` 1) is heard least:
+    never inside a word of the vocal stem, then the smallest level step and voice, then the start of a bar. None when
+    every joint would fall inside a word."""
+    reach = int(JOINT_S * rate)
+
+    def db(x: np.ndarray, a: int, b: int) -> float:
+        seg = x[max(a, 0) : max(b, 0)]
+        return float(10 * np.log10(np.mean(seg**2) + 1e-9)) if len(seg) else -90.0
+
+    hop = max(1, int(0.05 * rate))
+    loud = [db(vocals, a, a + hop) for a in range(0, len(vocals) - hop, hop)]
+    sung = max(float(np.percentile(loud, 95)) - SUNG_BELOW_DB, -55.0) if loud else -55.0
+    best = None
+    for c in range(span[0], span[1] + 1):
+        stop = int(round(first + (c + min(change, 0)) * beat))  # the two places apply_edits joins
+        resume = int(round(first + (c - max(change, 0)) * beat))
+        if stop - reach < 0 or resume - reach < 0 or max(stop, resume) + reach > len(mix):
+            continue
+        if any(min(db(vocals, f - reach, f), db(vocals, f, f + reach)) > sung for f in (stop, resume)):
+            continue
+        step = abs(db(mix, stop - int(beat), stop) - db(mix, resume, resume + int(beat)))
+        voice = max(0.0, max(db(vocals, stop - reach, stop), db(vocals, resume, resume + reach)) - sung)
+        place = (c + min(change, 0) - phase) % BEATS
+        cost = step + 0.2 * voice + (0.0 if place == 0 else 1.0 if place == 2 else 2.0)
+        if best is None or cost < best[0]:
+            best = (cost, c)
+    return None if best is None else best[1]
+
+
+def bar_edits(
+    downs: np.ndarray, feat: np.ndarray, chroma: np.ndarray | None = None, joint=None
+) -> tuple[list[tuple[int, int]], list[dict], int, list[int]]:
+    """From the downbeats' beat numbers, the drums' per-beat features and the per-beat harmony: edits ``(beat, delta)``
+    (delta < 0: cut the ``-delta`` beats before ``beat``; +1: repeat the beat before it), the shifts found, the first
+    segment's phase and the phase votes. A shift is applied when the drums or repetition confirm it and the other does
+    not contradict it. ``joint(span, change, phase)`` places a cut only repetition confirms (see ``quiet_joint``)."""
     n = len(feat)
     votes = np.bincount(downs % BEATS, minlength=BEATS) if len(downs) else np.zeros(BEATS, int)
     segs = phase_segments(downs, n, BEATS, PHASE_SWITCH_COST)
     solid = [s for s in segs if s["end_beat"] - s["start_beat"] >= MIN_SEGMENT_BEATS and s["votes"] >= 0.7 * s["downbeats"]]
     phase = solid[0]["phase"] if solid else int(votes.argmax())
-    edits, shifts, cur, removed = [], [], phase, 0
-    for s in solid[1:]:
+    edits, shifts, cur, lo = [], [], phase, 0
+    for number, s in enumerate(solid[1:], 1):
         delta = (s["phase"] - cur) % BEATS
         if not delta:
             continue
         inside = downs[(downs >= s["start_beat"]) & (downs % BEATS == s["phase"])]
         at = int(inside[0]) if len(inside) else int(s["start_beat"])
         change = 1 if delta == 3 else -delta
-        ok = drum_shift(feat, at, delta)
+        score = drum_scores(feat, at)
+        drums_yes = drum_shift(feat, at, delta)
+        later = [t["start_beat"] for t in solid[number + 1 :] if t["phase"] != s["phase"]]
+        hi = int(later[0]) if later else n
+        heard = None if chroma is None else repeat_shift(chroma, feat, lo, at, hi, delta)
+        repeats_yes = bool(heard and heard["confirms"])
+        repeats_no = bool(heard and heard["contradicts"])
+        cut, note, span = None, "drums do not confirm the shift: left as played", None
+        if repeats_yes and not drums_yes:
+            span = shift_span(chroma, feat, lo, at, hi, delta)
+        # One reading of 32 beats at one place is not stable enough to overrule repetition: the drums contradict it
+        # only when they name the same other lag at the tracker's beat and where the repeats put the shift.
+        other = None if span is None else _drum_winner(feat, at, at, delta)
+        drums_no = other is not None and other == _drum_winner(feat, span[0], span[1], delta)
+        if drums_yes and not repeats_no:
+            cut, note = at, "bar line regularised"
+        elif drums_yes:
+            note = "drums confirm the shift but repetition contradicts it: left as played"
+        elif repeats_yes and not drums_no:
+            cut = at if joint is None else joint(span, change, cur)
+            note = (
+                f"bar line regularised: repetition confirms it, cut placed between beats {span[0]} and {span[1]}"
+                if cut is not None
+                else "repetition confirms the shift but every joint falls inside a word: left as played"
+            )
+        elif repeats_yes:
+            note = "repetition confirms the shift but the drums contradict it: left as played"
         shifts.append(
             {
                 "beat": at,
                 "extra_beats": int(delta),
-                "applied": bool(ok),
-                "note": ("bar line regularised" if ok else "drums do not confirm the shift: left as played"),
+                "applied": cut is not None,
+                "cut_beat": None if cut is None else int(cut),
+                "drum_scores": None if score is None else [round(v, 3) for v in score],
+                "repetition": heard,
+                "note": note,
             }
         )
         cur = s["phase"]
-        if ok:
-            edits.append((at, change))
-            removed += change
+        if cut is not None:
+            edits.append((int(cut), change))
+            lo = int(cut)
     return edits, shifts, int(phase), [int(v) for v in votes]
 
 
@@ -1406,8 +1801,19 @@ def remake(
     rate: int = SAMPLE_RATE,
     *,
     bpm: float | None = None,
+    extra: dict[str, np.ndarray] | None = None,
+    nudges: tuple[tuple[np.ndarray, np.ndarray], ...] = (),
+    clock: bool = False,
+    guard: Callable | None = None,
+    one_line: bool = False,
 ) -> Song:
-    """The whole song at one exact tempo (``bpm`` forces it; else the nearest whole number to the song's own).
+    """``extra``: more cuts of the same song (instrumental, beat and bass), moved in time exactly as it is and returned in
+    ``stems`` too; nothing is measured on them. ``nudges``: ``(source times s, beats late)`` corrections of the time
+    map, applied in turn (``bar_mend``). ``guard``: ``map_guard.keep_where_played``, which keeps the followed map where
+    a later step would lay bars beside what is played. ``one_line``: ``beats_s`` is a steady grid (``pulse``): the map is
+    the straight line through it and no step bends it. ``clock``: report ``source_s``, the source time of every beat of every bar.
+
+    The whole song at one exact tempo (``bpm`` forces it; else the nearest whole number to the song's own).
     Never raises for musical reasons: a doubtful result has ``report["confidence"] == "low"`` and a reason.
     """
     reasons: list[str] = []
@@ -1448,11 +1854,14 @@ def remake(
                        f"and pulse at {dotted['bpm']:g} BPM, so the song was counted there")
     ks, beat_t, map_info = beat_map(k, t, times, strength, duration, period)
     weight = map_info.pop("weight")
+    followed = beat_t.copy()
     inside = (beat_t >= 0) & (beat_t <= duration)
     if (weight[inside] > 0).mean() < 0.3 / LAG_STEP:
         reasons.append("the drum pattern could be followed in less than a third of the song")
 
     slope, icpt, departure = straight_line(ks, beat_t, weight)
+    if one_line:
+        (slope, icpt), departure = np.polyfit(k, t, 1), 0.0
     straight = departure <= STRAIGHT_S
     steady = None if straight else steady_tempo(ks, beat_t, weight, times, strength)
     if steady:
@@ -1488,6 +1897,8 @@ def remake(
     # a last part at its own tempo is a tempo, not a lurch: it may be taken up as fast as it runs
     ramp = abs(tail_info["value"]) if tail_info and tail_info["kind"] == "ramp" else 0.0
     step = max(SLIDE_MAX, ramp) * out_beat
+    if one_line:
+        behind, tail_info = np.zeros_like(behind), None
     jumps = np.nonzero(np.abs(np.diff(behind)) > step)[0]
     jump_at = float(out_t[jumps[0]]) if len(jumps) else None
     behind = limit_slope(behind, step)
@@ -1496,18 +1907,48 @@ def remake(
         straight = False
     hits = np.interp(drum_hits(stems["drums"], rate), beat_t, out_t)
     late, drift_info = drift_correction(hits, out_t)
+    if one_line:
+        drift_info = {**drift_info, "applied": False}
     if drift_info["applied"]:  # beat j plays what was heard ``late`` seconds after it
         beat_t = np.maximum.accumulate(np.interp(out_t + late, out_t, beat_t) + np.arange(len(out_t)) * 1e-9)
-    arrays = {"mix": mix, **{name: stems[name] for name in STEMS}}
+    kept: list[int] = []
+    if guard:
+        tracked = np.asarray(beats, float)
+        beat_t, kept = guard({**stems, **(extra or {})}, rate, tracked, followed, beat_t, out_beat)
+        straight = straight and not kept
+    for at_s, beats_late in nudges:  # beat j plays what the file before played ``beats_late`` beats after it
+        j = np.arange(len(out_t))
+        moved_j = j + np.interp(beat_t, at_s, beats_late, left=0.0, right=0.0)
+        first, last = beat_t[1] - beat_t[0], beat_t[-1] - beat_t[-2]     # past either end the map runs on, not flat
+        wide_j = np.concatenate([[j[0] - 8], j, [j[-1] + 8]])
+        wide_t = np.concatenate([[beat_t[0] - 8 * first], beat_t, [beat_t[-1] + 8 * last]])
+        beat_t = np.maximum.accumulate(np.interp(moved_j, wide_j, wide_t) + j * 1e-9)
+        straight = False
+    arrays = {"mix": mix, **{name: stems[name] for name in STEMS}, **(extra or {})}
     before = stem_residual_db(mix, {n: stems[n] for n in STEMS})
-    done, render_info = render(arrays, out_t, beat_t, rate, straight and not drift_info["applied"])
+    done, render_info = render(arrays, out_t, beat_t, rate, straight and not drift_info["applied"], tuple(extra or ()))
+    if clock:  # the source time of every sample: the edits and moves below carry it with the audio
+        heard = np.interp(np.arange(len(done["mix"])) / rate, out_t, beat_t).astype(np.float32)
+        done["clock"] = np.column_stack((heard, heard))
     src_down = np.interp(downbeats, beat_t, out_t) if len(downbeats) else np.zeros(0)
     halves = half_beat_edits(done, rate, float(out_t[0]), out_beat, (src_down - out_t[0]) / out_beat)
+    if not halves:
+        halves = two_part_edits(done, rate, float(out_t[0]), out_beat, (src_down - out_t[0]) / out_beat)
     if halves:
         done = {n: apply_edits(x, halves, out_t[0] * rate, out_beat * rate, rate) for n, x in done.items()}
+    # second evidence, from the mix alone: what the separated parts did not show must not stay in the file
+    seen_downs = (src_down - out_t[0]) / out_beat
+    for at, delta in halves:  # the tracked downbeats as they lie after the edits already made
+        seen_downs = np.where(seen_downs >= at, seen_downs + delta, seen_downs)
+    later = jump_edits(done["mix"], rate, target, float(out_t[0]), out_beat, seen_downs)
+    for edit in later:  # each was found on the file with the ones before it made: applied one at a time
+        done = {n: apply_edits(x, [edit], out_t[0] * rate, out_beat * rate, rate) for n, x in done.items()}
+    halves = halves + later
+    for at, delta in later:  # the downbeats as they lie after every edit: the bar count below is read from them
+        seen_downs = np.where(seen_downs >= at, seen_downs + delta, seen_downs)
     # closed loop: what is still off in the audio itself (Rubber Band places key frames only roughly) is read out of it
     late, again = drift_correction(drum_hits(done["drums"], rate), out_t)
-    if again["applied"]:
+    if again["applied"] and not one_line:
         now = np.arange(len(done["mix"])) / rate
         pos = np.interp(now, out_t, out_t + late) * rate
         done = {n: read_at(x, pos, rate) for n, x in done.items()}
@@ -1522,11 +1963,22 @@ def remake(
         done = {n: np.concatenate((np.zeros((pad, 2), np.float32), x)) for n, x in done.items()}
         grid_t = grid_t + pad / rate
     first = float(grid_t[0] * rate)
-    src_down = np.interp(downbeats, beat_t, out_t) + pad / rate if len(downbeats) else np.zeros(0)
+    src_down = out_t[0] + seen_downs * out_beat + pad / rate if len(downbeats) else np.zeros(0)
     downs = np.round((src_down - grid_t[0]) / out_beat).astype(int)
     downs = np.unique(downs[(downs >= 0) & (downs < len(grid_t))])
     feat = beat_features(done["drums"], rate, grid_t)
-    edits, shifts, phase, votes = bar_edits(downs, feat)
+    chroma = beat_harmony(done, rate, first, out_beat * rate)[0]
+
+    def joint(span: tuple[int, int], change: int, at_phase: int) -> int | None:
+        return quiet_joint(done["mix"], done["vocals"], rate, first, out_beat * rate, span, change, at_phase)
+
+    edits, shifts, phase, votes = bar_edits(downs, feat, chroma, joint)
+    moved = 0
+    for shift in (s for s in shifts if s["applied"]):
+        change = 1 if shift["extra_beats"] == 3 else -shift["extra_beats"]
+        at_s = (first + (shift["cut_beat"] + moved + min(change, 0)) * out_beat * rate) / rate
+        shift["cut_s"] = round(float(at_s), 2)  # in the song returned, before any silence put in front of it
+        moved += change
     if edits:
         done = {n: apply_edits(x, edits, first, out_beat * rate, rate) for n, x in done.items()}
     half = (phase + 2) % BEATS
@@ -1554,7 +2006,10 @@ def remake(
     if beat0 < 0:  # the first downbeat lies before the file: silence in front keeps the grid where the drums are
         done = {n: np.concatenate((np.zeros((-beat0, 2), np.float32), x)) for n, x in done.items()}
         beat0 = 0
-    done, polish_info = polish(done, rate, target, beat0)
+    if one_line:      # nothing may bend a steady grid: the drum readings are reported, not followed
+        polish_info = polish(done, rate, target, beat0)[1] | {"applied": False}
+    else:
+        done, polish_info = polish(done, rate, target, beat0)
     bars = max(0, int((len(done["mix"]) - beat0 + 0.05 * rate) // (BEATS * out_beat * rate)))
     check = measure_grid(done["drums"], rate, target, beat0, bars)
     if check["measured"] == 0:
@@ -1603,6 +2058,7 @@ def remake(
         "grid_view_pass": polish_info,
         "exact": exact,
         "tail_change": tail_info,
+        "map_kept_from_beat": kept,
         "grid_moved_ms": round(1000 * offset, 1),
         "slide_followed_ms": round(1000 * float(np.abs(behind).max()), 1),
         "half_beat_edits": [{"at_s": round(float(out_t[0] + at * out_beat), 1), "beats": d} for at, d in halves],
@@ -1613,9 +2069,12 @@ def remake(
         "confidence": "low" if reasons else "ok",
         "reasons": reasons,
     }
+    if clock:
+        at = beat0 + np.arange(BEATS * bars) * (out_beat * rate)
+        report["source_s"] = done["clock"][np.clip(at.astype(int), 0, len(done["clock"]) - 1), 0].astype(float).tolist()
     return Song(
         mix=done["mix"],
-        stems={n: done[n] for n in STEMS},
+        stems={n: done[n] for n in (*STEMS, *(extra or ()))},
         bpm=target,
         beat0=beat0,
         bars=bars,

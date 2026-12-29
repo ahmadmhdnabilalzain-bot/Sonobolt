@@ -2,14 +2,12 @@
 from __future__ import annotations
 
 import json
-import subprocess
-import sys
 from pathlib import Path
 
 import numpy as np
 from scipy.signal import correlate
 
-from . import SAMPLE_RATE, structure, upgrade
+from . import SAMPLE_RATE, splitter, structure, upgrade
 from .analysis import source_quality, spectrum, tempo_level
 from .analysis.preflight import preflight
 from .audio_io import load, save_wav, write_json
@@ -23,64 +21,13 @@ STEMS = ("drums", "bass", "other", "vocals")
 LOSSLESS_SUFFIXES = (".wav", ".flac", ".aif", ".aiff")      # containers that can hold a lossless master
 
 
-MVSEP_PARTS = {"drums": ("drums",), "bass": ("bass",), "vocals": ("vocals",),
-               "other": ("other", "guitar", "piano")}
-
-
-def _lag(ref: np.ndarray, est: np.ndarray, rate: int, max_lag: int = 8192) -> int:
-    """Samples by which ``est`` is delayed relative to ``ref`` (FFT xcorr, mono)."""
-    n = min(len(ref), len(est), rate * 60)
-    a = ref[:n].mean(axis=1).astype(np.float64)
-    b = est[:n].mean(axis=1).astype(np.float64)
-    size = 1 << int(np.ceil(np.log2(2 * n)))
-    xc = np.fft.irfft(np.fft.rfft(b, size) * np.conj(np.fft.rfft(a, size)), size)
-    lags = np.concatenate((np.arange(0, max_lag + 1), np.arange(-max_lag, 0)))
-    vals = np.concatenate((xc[:max_lag + 1], xc[-max_lag:]))
-    return int(lags[np.argmax(vals)])
-
-
-def import_mvsep(src: Path, mix: np.ndarray, work: Path) -> tuple[dict[str, Path], dict]:
-    """Use provider stems (MVSEP BS-RoFormer SW 6-stem: drums, bass, guitar, piano,
-    other, vocals) as four groups, aligned to the original by cross-correlation of
-    the stem sum against the mix (MP3 encoder delay differs between files)."""
-    out = work / "stems" / "mvsep"
-    out.mkdir(parents=True, exist_ok=True)
-    raw = {f.stem: load(f) for f in sorted(src.glob("*.mp3")) if f.stem != "source"}
-    total = sum(raw.values()) if raw else None
-    if total is None or not all(k in raw for parts in MVSEP_PARTS.values() for k in parts):
-        raise FileNotFoundError(f"incomplete MVSEP stems in {src}")
-    n = min(len(x) for x in raw.values())
-    total = sum(x[:n] for x in raw.values())
-    lag = _lag(mix, total, SAMPLE_RATE)
-    paths = {}
-    aligned_sum = np.zeros_like(mix)
-    for name, parts in MVSEP_PARTS.items():
-        x = sum(raw[k][:n] for k in parts)
-        y = np.zeros_like(mix)
-        if lag >= 0:
-            seg = x[lag:lag + len(mix)]
-        else:
-            seg = np.concatenate((np.zeros((-lag, 2), np.float32), x))[:len(mix)]
-        y[:len(seg)] = seg
-        aligned_sum += y
-        p = out / f"{name}.wav"
-        save_wav(p, y)
-        paths[name] = p
-    err = mix - aligned_sum
-    info = {"provider": "MVSEP", "model": "BS-RoFormer SW 6-stem (bs6stem)", "lag_samples": lag,
-            "reconstruction_error_db": float(10 * np.log10(np.mean(err.astype(np.float64) ** 2) /
-                                                       (np.mean(mix.astype(np.float64) ** 2) + 1e-12)))}
-    write_json(out / "import.json", info)
-    return paths, info
-
-
 def separate(path: Path, work: Path) -> dict[str, Path]:
+    """The four stems of ``path``: those already under ``work/stems``, else made by our splitter."""
     out = work / "stems"
-    found = {s: next(iter(out.glob(f"htdemucs/*/{s}.wav")), None) for s in STEMS}
+    found = {s: next(iter(out.glob(f"{splitter.FOLDER}/*/{s}.wav")), None) for s in STEMS}
     if not all(found.values()):
-        subprocess.run([sys.executable, "-m", "demucs", "-n", "htdemucs", "-j", "2",
-                        "-o", str(out), str(path)], check=True)
-        found = {s: next(iter(out.glob(f"htdemucs/*/{s}.wav"))) for s in STEMS}
+        splitter.mega(path, out)
+        found = {s: next(iter(out.glob(f"{splitter.FOLDER}/*/{s}.wav"))) for s in STEMS}
     return found
 
 
@@ -103,8 +50,8 @@ def align_stems(mix: np.ndarray, stems: dict, rate: int = SAMPLE_RATE, *,
     """Stems lined up sample-exactly with the mix they were separated from.
 
     The stems sum back to the mix, so the waveform cross-correlation of the two
-    (30 s from a third of the way in, +-``max_ms``) gives their offset. Local
-    HTDemucs stems of the 31-40 MP3s were 25 ms (1105 samples, the MP3 encoder
+    (30 s from a third of the way in, +-``max_ms``) gives their offset. An earlier
+    separator's stems of the 31-40 MP3s were 25 ms (1105 samples, the MP3 encoder
     delay) late against the decoded mix: every intro bed (made from stems) then sat
     25 ms behind its own body and the outgoing song (the 25-30 ms flams), and the
     vocal stem subtracted from the mix (``mix._deck_mix``) missed the vocal. Shifted
@@ -154,8 +101,8 @@ def align_to_mix(mix: np.ndarray, paths: dict[str, Path], work: Path) -> tuple[d
 
 
 def stems_aligned(record: dict) -> bool:
-    """Was this record computed on stems lined up with the mix? MVSEP stems always
-    were (``import_mvsep``); others say so in ``stems.alignment``."""
+    """Was this record computed on stems lined up with the mix? Records prepared from MVSEP stems
+    (``stems.provider``; they are read, no longer made) always were; others say so in ``stems.alignment``."""
     s = record.get("stems") or {}
     return s.get("provider") == "MVSEP" or "alignment" in s
 
@@ -168,10 +115,9 @@ def _words_off_the_late_stem(asr: dict, lag_s: float) -> dict:
 
 
 def stem_model_name(paths: dict[str, Path]) -> str:
-    """What made the stems ``separate`` found: ``web.stems.local`` leaves them in the HTDemucs layout."""
-    if Path(paths["drums"]).parent.name == "local":
-        return "local: SYH Mel-Band vocals, BS-Roformer 4-stem drums on the mix minus them, Mega53 bass"
-    return "htdemucs"
+    """What made the stems ``separate`` found, told by their folder."""
+    folder = Path(paths["drums"]).parent.name
+    return "Mega53 (our splitter)" if folder == "mega" else f"prepared earlier (stems folder {folder!r})"
 
 
 def ensure_stem_check(record: dict, path: Path, work: Path) -> dict:
@@ -237,7 +183,7 @@ def choose_tempo_level(raw: dict, mix: np.ndarray, rate: int) -> dict:
 
 def analyze(path: str | Path, work: str | Path, *, asr_model: str = "large-v3-turbo",
             language: str | None = None, force: bool = False,
-            mvsep_dir: str | Path | None = None, given_stems: dict[str, Path] | None = None) -> dict:
+            given_stems: dict[str, Path] | None = None) -> dict:
     """``given_stems``: ``{drums, bass, other, vocals: path}`` the caller already separated (``intros build --stems``): they are
     aligned to the mix and used as they are, and nothing is separated again."""
     path, work = Path(path), Path(work)
@@ -247,8 +193,6 @@ def analyze(path: str | Path, work: str | Path, *, asr_model: str = "large-v3-tu
     refresh = old is not None and not force
     if refresh and stems_aligned(old):
         return ensure_stem_check(old, path, work)
-    if refresh:
-        mvsep_dir = None           # same cached stems, only lined up
     rate = SAMPLE_RATE
     try:                                   # flags on the source before load() makes it stereo (never blocks the job)
         pre = preflight(path)
@@ -256,18 +200,9 @@ def analyze(path: str | Path, work: str | Path, *, asr_model: str = "large-v3-tu
         pre = None
     mix = load(path)
     duration = len(mix) / rate
-    stem_info = {"model": "htdemucs"}
-    if mvsep_dir is not None and Path(mvsep_dir).is_dir():
-        imported = work / "stems" / "mvsep" / "import.json"
-        if imported.exists():
-            stem_paths = {k: work / "stems" / "mvsep" / f"{k}.wav" for k in MVSEP_PARTS}
-            stem_info = json.loads(imported.read_text())
-        else:
-            stem_paths, stem_info = import_mvsep(Path(mvsep_dir), mix, work)
-    else:
-        found = given_stems or separate(path, work)
-        stem_info["model"] = "given by the caller" if given_stems else stem_model_name(found)
-        stem_paths, stem_info["alignment"] = align_to_mix(mix, found, work)
+    found = given_stems or separate(path, work)
+    stem_info = {"model": "given by the caller" if given_stems else stem_model_name(found)}
+    stem_paths, stem_info["alignment"] = align_to_mix(mix, found, work)
     stems = load_stems(stem_paths, len(mix))
 
     beats_path = work / "beats.json"
@@ -286,8 +221,8 @@ def analyze(path: str | Path, work: str | Path, *, asr_model: str = "large-v3-tu
                       min_bar_s=raw["tempo_level"]["min_bar_s"])
     grid, snap = snap_grid_to_drums(grid, stems["drums"], SAMPLE_RATE)
 
-    asr_path = work / ("asr.json" if stem_info.get("provider") != "MVSEP" else "asr_mvsep.json")
-    shift = stem_info.get("alignment", {})
+    asr_path = work / "asr.json"
+    shift = stem_info["alignment"]
     if asr_path.exists():
         asr = json.loads(asr_path.read_text())
         if shift.get("applied") and not asr.get("stems_aligned"):

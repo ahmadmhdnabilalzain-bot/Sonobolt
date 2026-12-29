@@ -14,7 +14,7 @@ A sweep moves only the bass here, and a fade counts 4 beats to the bar. Clash us
 roughness is left out, and nothing is rescaled for it: rescaling is what read 29 points over the render, as roughness is about 0
 on real joins (0.001-0.07 of 1 on 9). What is left of the gap is that saved chroma is other + bass, where the critic's chroma also
 hears the drums and the voice, which flatten it: up to 14 points. A bed without its melody reads as if it had one. A word cut reads
-the vocal stem's level at the bar line, per beat, not ASR word edges: those miss a held note or a tail. Stems are HTDemucs readings and no threshold here has been heard. A trust below ``TRUST_MIN`` makes the
+the vocal stem's level at the bar line, per beat, not ASR word edges: those miss a held note or a tail. Stems are a separator's readings and no threshold here has been heard. A trust below ``TRUST_MIN`` makes the
 answer "unknown", and an unknown never rejects a plan. Chords carry their validated root accuracy, words and the grid only
 heuristic numbers (median ASR probability, the grid's bar confidence), which are not probabilities.
 """

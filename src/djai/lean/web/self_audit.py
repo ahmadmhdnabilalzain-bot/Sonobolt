@@ -68,7 +68,7 @@ def scan(manager, now: float) -> tuple[list[dict], dict]:
     temp = Path(tempfile.gettempdir())
     roots = [data]
     if not temp.resolve().is_relative_to(data.resolve()):          # development: only our own prefixes in the system temp
-        roots += [p for pat in ("ears_*", "mvsep_*") for p in temp.glob(pat)]
+        roots += [p for p in temp.glob("ears_*")]
     for root in roots:
         for d, dirs, names in os.walk(root, followlinks=False):
             dirs[:] = [x for x in dirs if not (Path(d) == data and x in SKIP_DIRS)]

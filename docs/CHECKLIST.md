@@ -594,3 +594,137 @@ Includes track analysis.
 - [ ] DJAI-527 A reviewer agent, separate from the DJ, with access to the knowledge; measured on his verdicts first.
 - [ ] DJAI-528 A kick that can be heard in songs without drums (song 51 first, by his ear); his ear never proves a grid.
 - [ ] DJAI-529 Beat grid of all accepted songs measured and reported, failures included.
+- [x] DJAI-530 Owner, 27 Dec: songs 33, 36, 44 accepted by ear.
+- [ ] DJAI-531 Owner, 27 Dec: song 36 with a thinner melody; intros still too full after the normal strength are thinned further, and the DJ agent decides it.
+- [ ] DJAI-532 Owner, 27 Dec: song 34 rejected; a short opening with a doubled bar must not pass; rebuild 34.
+- [ ] DJAI-533 Owner, 27 Dec: the agent chooses each song's intro from several candidates; no rule or score changed because of one song.
+- [x] DJAI-534 Owner, 27 Dec: rebuilt 50 and 42 accepted by ear.
+- [ ] DJAI-535 Owner, 27 Dec: the agent may hear new versions of his test songs before he does; not the old builds; customer songs stay closed.
+- [ ] DJAI-536 Owner, 27 Dec, rule number 1: he does not listen from now on; the agent decides, the reviewer challenges, no listening questions to him.
+- [ ] DJAI-537 Owner, 27 Dec: bring the DJ agent to the level of a senior international DJ, and prove it against him.
+- [ ] DJAI-538 Owner, 27 Dec: no more songs until his four questions (agent level, engine against DJ software, number of agents, access to knowledge) are proven.
+- [ ] DJAI-539 Owner, 27 Dec: the agent's set is the customer's playlist, not a venue; upgrade and exam follow it.
+- [ ] DJAI-540 Owner, 27 Dec: the bar for the agent is the winners of the top international DJ competitions, proven by blind scoring of finished mixes.
+- [ ] DJAI-541 Owner, 27 Dec: written work of the DJ agent by Opus, Gemini only listens; the exam runs on Opus.
+- [ ] DJAI-542 Owner, 27 Dec: exactly the Opus version he named, pinned and checked on every run.
+- [ ] DJAI-543 Owner, 27 Dec: closed-book exam, nothing but the knowledge pool, no internet.
+- [ ] DJAI-544 Owner, 27 Dec: the exam is at the level of an international DJ championship winner, not about our own rules.
+- [ ] DJAI-545 Owner, 27 Dec: do not rely only on the files he shared; wide research of our own.
+- [ ] DJAI-546 Owner, 27 Dec: his own verdicts are not the answer key; judge the agent on his reasons.
+- [ ] DJAI-547 Owner, 27 Dec: he sees the exam before the agent takes it.
+- [ ] DJAI-548 Owner, 27 Dec: too early for mixing; first the agent himself, then intros.
+- [ ] DJAI-549 Owner, 27 Dec: no room for faults; every step proven before the next one starts.
+- [ ] DJAI-550 Owner, 27 Dec: the tools the agent needs to carry out what he knows.
+- [ ] DJAI-551 Owner, 27 Dec: the agent himself says what he needs from the engine (asked; matching with the engine open).
+- [ ] DJAI-552 Owner, 27 Dec: the DJ agent sorts the songs himself; the solver only checks.
+- [ ] DJAI-553 Owner, 27 Dec: no playlist for the agent until the owner is confident he is a senior DJ.
+- [ ] DJAI-554 Owner, 27 Dec: a mixer and a virtual turntable with fader for the agent, so that he can scratch.
+- [ ] DJAI-555 Owner, 27 Dec: scratching is not off; the agent may use it once he is shown to do it well (supersedes DJAI-438).
+- [ ] DJAI-556 Owner, 27 Dec: build every tool the agent needs; he makes a 10 minute mix from the tracks we have; the owner judges it.
+- [ ] DJAI-557 Owner, 27 Dec: the 10 minute mix has at least 15 songs and is made like a competition entry.
+- [ ] DJAI-558 Owner, 27 Dec: no next step before the knowledge upgrade and all his tools are merged on main and green.
+- [ ] DJAI-559 Owner, 27 Dec: use RunPod where it helps; a workspace there with all tools installed for good.
+- [ ] DJAI-560 Owner, 27 Dec: our own DJ program with the best of ours and Mixxx, then Mixxx is deleted (no code copied: GPL).
+- [ ] DJAI-561 Owner, 27 Dec: our DJ program is called Sonobolt.
+- [ ] DJAI-562 Owner, 27 Dec: before any Google test: (1) knowledge, (2) tools and engine, (3) Sonobolt with the agent happy and Mixxx deleted, each on main and green; then the exact breakdown to him.
+- [ ] DJAI-563 Owner, 27 Dec: the listener may be any maker's model; choose the best ear by our own fault test.
+- [ ] DJAI-564 Owner, 27 Dec: Qwen3.8-Omni-Flash is the listener; it takes the fault test first, other models only if it fails.
+- [ ] DJAI-565 Owner, 27 Dec: song list with BPM, key and details on the Sonobolt screen, and each song's lyrics by intro, verse, chorus; the agent reads the same.
+- [ ] DJAI-566 Owner, 27 Dec: the screen gets what rekordbox, Serato and VirtualDJ show and a DJ needs, scratching first; the agent gets the same facts.
+- [x] DJAI-567 Owner, 27 Dec: better looks with Nano Banana: dropped by DJAI-568, nothing generated.
+- [ ] DJAI-568 Owner, 27 Dec: the booth screen is not for customers, so its looks are fine as they are; the facts for the DJ still come.
+- [ ] DJAI-569 Owner, 27 Dec: a lyrics agent, automatic for every song: browses for the breakdown, lays it on the uploaded recording, also for remixes; proven on known answers.
+- [ ] DJAI-570 Owner, 27 Dec: keep the lyrics lookup simple: song name, open the page, read the breakdown. Genius itself is closed to this workspace.
+- [ ] DJAI-571 Owner, 27 Dec: lyrics tested in Arabic, all dialects; the search works in both scripts.
+- [ ] DJAI-572 Owner, 27 Dec: lyrics as a permanent step of the engine for any uploaded song, not a fix for the present ones.
+- [ ] DJAI-573 Owner, 27 Dec: the agent has all knowledge for the whole mix, not only intros.
+- [ ] DJAI-574 Owner, 27 Dec: he works like a real DJ: tries the next song against the playing one before he commits, and hears it once the listener is allowed.
+- [ ] DJAI-575 Owner, 27 Dec: the standard to beat is rekordbox, Serato and VirtualDJ, not Mixxx; "better" only with their results on the same songs or a named published test.
+- [ ] DJAI-576 Owner, 27 Dec: every function of those three that is relevant to a DJ is in Sonobolt and usable by the agent; what is left out is listed with its reason.
+- [ ] DJAI-577 Owner, 27 Dec: feature list for Sonobolt answered; energy, mood, genre, vocal density, groove and likeness of songs reach the DJ's song list.
+- [ ] DJAI-578 Owner, 27 Dec: our own key finder, at least as good as Essentia, from published methods and without its code.
+- [ ] DJAI-579 Owner, 27 Dec: everything with a licence problem is replaced by our own version and deleted, once ours is at least as good in a test.
+- [ ] DJAI-580 Owner, 27 Dec: a paid stem separator is fine if our own takes long; offer with price per song first.
+- [ ] DJAI-581 Owner, 27 Dec: useful functions of the shared repositories are rebuilt as our own: sections, key, beats, effects, phrase transitions.
+- [ ] DJAI-582 Owner, 27 Dec: paying for stems is agreed; show service, checked price per song and handling of songs for the final yes.
+- [ ] DJAI-583 Owner, 27 Dec: he sends no more links; own research finds what is useful.
+- [ ] DJAI-584 Owner, 27 Dec: mixes are played, also offline, only inside the platform.
+- [ ] DJAI-585 Owner, 27 Dec: mixes do not leave, songs may go to the stem service; Terms and privacy text to be changed before launch.
+- [ ] DJAI-586 Owner, 27 Dec: AudioShake as the stem service; test with free credits, written permission and price first.
+- [ ] DJAI-587 Owner, 27 Dec: keep the stem step short; AudioShake test stopped at his word, an app needs its partner agreement, price unknown.
+- [ ] DJAI-588 Owner, 27 Dec: no AudioShake, an alternative; Music.AI proposed, waiting for his yes.
+- [ ] DJAI-589 Owner, 27 Dec: no more accounts for trying out; only options with proven terms.
+- [x] DJAI-590 Owner, 27 Dec: Aiode on his song 66: "fine but not great".
+- [ ] DJAI-591 Owner, 27 Dec: other options than Aiode; no comparison with our own splitter.
+- [x] DJAI-592 Owner, 27 Dec: Music.AI gave no access; GitHub options (none confirmed).
+- [ ] DJAI-593 Owner, 27 Dec: licence clear before any trial; old scores out. SAM Audio not cleared.
+- [x] DJAI-594 Owner, 27 Dec: Spleeter on song 66, he compares with Aiode. Answered under DJAI-597: Aiode is better.
+- [ ] DJAI-595 Owner, 27 Dec: our own splitter (DJAI-329 to 332), on hold since 4 Dec; asked whether to resume.
+- [x] DJAI-596 Own splitter: training explained and offered in two steps; not started, his yes is missing.
+- [x] DJAI-597 Spleeter out by his ear; Mega53 alone split on song 66 for him to compare with Aiode.
+- [~] DJAI-598 Mega53 unchanged: permission yes, training audio open; lawyer's question before launch.
+- [~] DJAI-599 Aiode is the best by his ear; one splitter interface with Aiode behind it; plan (from US$10 a month) not bought, his decision.
+- [~] DJAI-600 MVSEP open again: terms allow paid use, break-in of October is the risk; he compares song 66 on their website.
+- [~] DJAI-601 MVSEP best by his ear, terms allow paid use; written answer on app use still to get. Mega53: run 20 s pieces, choose drums or percussion head per song.
+- [ ] DJAI-602 No lawyer has cleared a splitter. Proposed: Aiode for customers, Mega53 for tests only, written answer from Aiode, one lawyer meeting before launch (question sheet from us). Waits for his yes.
+- [~] DJAI-603 One splitter for everything, no switching; re-split the 30 prepared songs with it.
+- [~] DJAI-604 Own splitter from clean data, two-hour attempt in parallel; paid run needs his yes.
+- [~] DJAI-605 Own splitter: real recordings only, tested on the songs he sends, by his ear.
+- [x] DJAI-606 Internet searched for a splitter solution; no recordings are bought for training.
+- [~] DJAI-607 Two-hour push on the own splitter: data, tests, code.
+- [ ] DJAI-608 Delete the training audio once the splitter is finished; keep the list with licences and credits.
+- [ ] DJAI-609 No email to Aiode. Splitter service on our own server from his brief: only the needed windows, clean-up, headroom, no third party; which model goes inside waits for his choice.
+- [~] DJAI-610 Splitter service on our own server: free part being built; paid speed test waits for his yes.
+- [ ] DJAI-611 Test the splitter service on an Arabic, a Bollywood and a Latin song; card runs only while splitting.
+- [~] DJAI-612 Safest splitter within US$10: service test up to 2, own from-zero model up to 8, in steps.
+- [ ] DJAI-613 No guarantee possible: paid splitter runs wait for his yes with that said.
+- [~] DJAI-614 Splitter service proceeds with the one model file its own author put under MIT; the notice goes in with it.
+- [~] DJAI-615 Mega53 service: 24 GB card for the test, only the windows the DJ needs, four parts that add up to the song.
+- [~] DJAI-616 Paid splitter test approved (up to US$2): Arabic, Latin, Bollywood, Afrobeat, pop.
+- [x] DJAI-617 Splitter test without Bollywood: four songs split 28 Dec, parts sent to him; his judgement is open.
+- [ ] DJAI-618 Focus on real work: report finished results he can hear or use.
+- [~] DJAI-619 Drum hits leaking into the melody part: cure before the 30 songs are split again.
+- [~] DJAI-620 Three parts: beat and bass, melody, vocals; no overlap.
+- [~] DJAI-621 Melody part clear and bright, without the drums; beat and bass, and vocals, accepted on the clips.
+- [~] DJAI-622 Melody recipe B is the standard; whole songs still to be split and heard.
+- [~] DJAI-623 Melody formula: no vocals, 200 Hz cut, no kick, snare or percussion; bass and hi-hats out too, to be confirmed by ear.
+- [~] DJAI-624 The DJ's own answer on the three stems.
+- [x] DJAI-625 Ask the DJ: one stem (instrumental) in place of four?
+- [x] DJAI-626 Three files per song: full song, instrumental, beat and bass. Splitter, engine, DJ manual, then the 30 songs. Done 28 Dec: splitter, booth and all 30 songs.
+- [x] DJAI-627 Split the 30 songs in full (approved, at most US$1.50), then two full songs to the owner. Done 28 Dec: run 52218897187, US$1.20.
+- [x] DJAI-628 Our splitter is the only one: default everywhere; htdemucs, the old cascade, MVSEP and Aiode out of the product code. Done 28 Dec: PR #500.
+- [~] DJAI-629 Unused keys gone: AudioShake, Aiode, MVSEP (owner removes them). 28 Dec: AudioShake and Aiode still saved in the environment; MVSEP is a GitHub secret.
+- [~] DJAI-630 Booth screen and the functions behind it (pads, loops, effects, faders, tempo) at the level of Serato, VirtualDJ and rekordbox, own design.
+- [~] DJAI-631 The DJ decides what he wants and what is missing; the booth is built by his list.
+- [x] DJAI-632 Sound library for the DJ, free for commercial use, by the list he gives.
+- [x] DJAI-633 The DJ knows the level expected of him, from the professional mix the owner shared.
+- [ ] DJAI-634 The DJ can do everything in the 16-songs-in-5-minutes mix; proof: a showcase with 16 of our songs, judged by the owner.
+- [x] DJAI-635 The DJ hears that mix and says what he needs to do all of it (waits for the recording).
+- [ ] DJAI-636 The competition mix: about ten minutes, at least 15 songs, "a perfect mix that will amaze me".
+- [x] DJAI-637 The DJ listens to the 16-songs mix himself, says yes or no to "on that level", and names what to build, upgrade or practise. He said no, not on that level; his needs are in docs/research.
+- [x] DJAI-638 The DJ checks the breakdown the owner sent, claim by claim, by ear.
+- [x] DJAI-639 No length limit on scratches anywhere (pool, checks, DJ text); how they sound is what counts, with the 16-songs mix as the example. Done 28 Dec: PR #496 and the booth.
+- [~] DJAI-640 A 30-second sample of 3 songs by the DJ alone, in the style of the 16-songs mix. First sample rejected (DJAI-643); stays open, no tests now (DJAI-647).
+- [~] DJAI-641 The DJ's ears stay on: he hears the songs and every try of his own mixes. Built; off since DJAI-647.
+- [x] DJAI-642 The two songs of our splitter are accepted by ear; the DJ's crate is rebuilt from the 30 new splits. Done 28 Dec: 30 songs rebuilt, 23 with a confirmed grid, 7 held back.
+- [~] DJAI-643 First sample rejected. The next one is compared by the DJ side by side with the 16-songs mix and is sent only once signed. Comparison tool on main; the listener may reject, never approve. Next sample waits for DJAI-647.
+- [~] DJAI-644 Songs are tuned to each other before they sound together; the DJ sees the tuning and a check refuses a mismatch; the failed change is redone. Built 28 Dec: one tuning for the whole mix, check and pre-flight. The change is not redone: no tests now.
+- [~] DJAI-645 Word play only within one language: in the knowledge, the word finder and the checks. In the knowledge and the pre-flight; word finder open; language of each song to note.
+- [~] DJAI-646 The DJ plans an hour with about 10 normal blends, 5 scratched beat matched changes, 3 vocal loops over the next intro and 2 word plays, as a guide; each kind is proven on real songs in that order. In the knowledge, in this order; none proven on real songs yet.
+- [~] DJAI-647 No mixing tests; upgrades finished and merged green; full handover written; then wait for the owner. Handover: docs/handover/2026-12-28.md.
+- [ ] DJAI-648 No lawyer: the coordinator prepares the legal protection of the website (terms, privacy, copyright, take-down, proof of consent) when the website is built.
+- [~] DJAI-649 No song left out: the seven unconfirmed grids mended by a general repair, all 30 checked bar by bar.
+- [~] DJAI-650 Lyrics: section names and borders, Arabic, and the customers' path. 28 Dec: 8 Arabic songs, words 98 %, names 65 %, borders within a bar 72 % (answer sheets' offset corrected); Arabic names open.
+- [~] DJAI-651 An intro for each of the 99 songs of set L1.
+- [~] DJAI-652 The 99 songs split for at most US$5 in all.
+- [ ] DJAI-653 An intro for each of the 95 songs of the second folder (set L2); splitting waits for his yes to the cost.
+- [ ] DJAI-654 He hears intros of the first folder before anything is spent on the second.
+- [~] DJAI-655 The DJ hears and approves every intro of the first folder; the owner is not asked to judge.
+- [~] DJAI-656 The DJ has a worked-out way across every gap between two given songs; no pair ends in "refused".
+- [x] DJAI-657 The DJ hears the first folder's intros through Qwen: at most US$8, trap test first, stop if he fails it. Failed on 28 December: 3 of 8 planted faults named, 4 of 4 clean clips faulted, US$0.11 spent; no more paid listening without a new yes.
+- [ ] DJAI-658 No song is rejected unless its quality is horrible: a held intro no longer drops the song from a mix; customer songs are refused only when they cannot be decoded, hold no audio or pass a limit told before paying (28 Dec, synthetic tests).
+- [ ] DJAI-659 Intros first: finished, approved by the DJ, then checked by the owner; no mixing before that.
+- [ ] DJAI-660 The DJ checks every whole finished song, names faults and needs, the engine repairs, he checks again; inside the customer product, with nobody approving. On main today the customer path has no DJ agent, and a rejected mix waits for a person.
+- [ ] DJAI-661 Customer page: upload, terms, status with songs analysed so far, notification and email when the mix is ready; all else by the DJ and the engine.
+- [ ] DJAI-662 One zip with all 99 finished LIWA 1 songs, approved by the DJ, grid and kick right in rekordbox and other programs.
+- [ ] DJAI-663 Prove the DJ is ready without waiting for a mix: controls against real players, mixers and controllers (docs/BOOTH-VS-HARDWARE.md), and a drill of every control.

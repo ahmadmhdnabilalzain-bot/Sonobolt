@@ -10,6 +10,9 @@ caller allows them, the loop roll, the word loop and the scratch. The best two o
 to the listening model two at a time, in both orders. A challenger plays only when it wins both times; a tie, no answer or an
 error keeps the rulebook's choice. Every step is written into the account.
 
+A version of a join is newly made audio, so it is compared by ear only with ``owner_heard`` and ``hear_rebuilds``
+(``owner_gate``, DJAI-476). Without them no audio is sent: the pool is still read in words and the rulebook's choice plays.
+
 By default only the owner's regular transition plays (DJAI-521): the versions compared are its riser sound and level, and a
 pair it cannot serve as asked is reported with the measured reason, never given another technique by the DJ.
 
@@ -33,7 +36,7 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from . import SAMPLE_RATE, chooser, ear_audit, knowledge
+from . import SAMPLE_RATE, chooser, ear_audit, knowledge, mind, owner_gate
 from .mix import deck as md
 from .mix.deck import Deck, Shape
 from .reason import rules
@@ -67,8 +70,8 @@ JSON only: {{"version1":"what you hear","version2":"what you hear","better":1 or
 advice you used"]}}"""
 
 
-CONSULT = """You are a demanding club DJ preparing one transition between two songs. No audio is needed for this answer (the clip \
-attached is silent). Below are what is measured about the join, what the rulebook refused and why, the versions that can \
+CONSULT = """You are a demanding club DJ preparing one transition between two songs. This is a question in words: no audio is \
+attached. Below are what is measured about the join, what the rulebook refused and why, the versions that can \
 be played, and one line for every entry of your knowledge. Name the ids of the entries that bear on this join, the most \
 important first, at most {limit}. Name only ids from the list.
 
@@ -237,13 +240,16 @@ def read_named(data: dict) -> dict:
 
 
 def hear_gemini(wav: bytes | None, prompt: str, read: Callable[[dict], dict] = read_answer, **limits) -> tuple[dict, int]:
-    """``(answer, requests)``: one request to the listening model, ``wav`` None for a question in words only; ``limits``
-    go to ``ear_audit.ask_gemini``, which decides whether anything may leave."""
+    """``(answer, requests)``: one request, to the listening model when ``wav`` is a clip and to the mind (``mind.think``)
+    when it is None; ``limits`` go to ``ear_audit.ask_gemini``, which decides whether anything may leave."""
     allowed, reason = ear_audit.sending_allowed()
     if not allowed:
         raise NotHeard(reason)
     try:
-        answer, usage = ear_audit.ask_gemini(ear_audit.MODEL, wav, prompt, tries=1, read=read, **limits)
+        if wav is None:
+            answer, usage = mind.think(prompt, read, tries=1, **limits)
+        else:
+            answer, usage = ear_audit.ask_gemini(ear_audit.MODEL, wav, prompt, tries=1, read=read, **limits)
     except ear_audit.EarUnavailable as exc:
         raise NotHeard(str(exc), 1) from exc
     return answer, int(usage.get("attempts", 1))
@@ -258,8 +264,9 @@ def pair_wav(first: np.ndarray, second: np.ndarray, rate: int) -> bytes:
 class _Listening:
     """The ear and its budget for one mix."""
 
-    def __init__(self, hear: Callable[..., tuple[dict, int]], rate: int):
+    def __init__(self, hear: Callable[..., tuple[dict, int]], rate: int, deaf: str = ""):
         self.hear, self.rate, self.sent, self.off = hear, rate, 0, ""
+        self.deaf = deaf                  # why no audio may be sent; questions in words still go
 
     def ask(self, wav: bytes, prompt: str, read: Callable[[dict], dict]) -> dict:
         """One question, counted. Raises ``NotHeard``."""
@@ -307,6 +314,49 @@ def mixer_would(decks: list[Deck], rate: int, overlap: int) -> list[tuple[str, i
     return [("tempo_cut", 0) if cut else ("regular", int(s.overlap)) for s, cut in zip(planned["shapes"], planned["cuts"])]
 
 
+def cut_joins(decks: list[Deck], planned: dict, *, rate: int = SAMPLE_RATE, overlap: int = 8) -> list[dict]:
+    """Every join ``planned`` cuts although the regular transition was asked: the pair, the mixer's measured reason, and
+    which other songs of the set the mixer would blend in that place. Neighbours are judged by the mixer alone (tempo, meter,
+    length, voices): not by key or the rulebook, and moving a song changes its other joins too."""
+    from .mix import plan          # deferred: as ``join_clip``
+
+    def blends(a: Deck, b: Deck) -> bool:
+        try:
+            got = plan([replace(d, info=copy.deepcopy(d.info)) for d in (a, b)], overlap=overlap, allow_cuts=True,
+                       techniques=[md.REGULAR], rate=rate)
+        except ValueError:
+            return False
+        return not got["cuts"][0] and int(got["shapes"][0].overlap) == overlap
+
+    found = []
+    for k, cut in enumerate(planned.get("cuts") or []):
+        if not cut:
+            continue
+        a, b, why = decks[k], decks[k + 1], planned["joins"][k]
+        after = [c.name for c in decks if c is not a and c is not b and blends(a, c)]
+        before = [c.name for c in decks if c is not a and c is not b and c.exit_bar is not None and blends(c, b)]
+        found.append({"join": k, "from": a.name, "to": b.name, "reason": why.get("reason", "the mixer cut it"),
+                      "exit_entry_bpm": why.get("exit_entry_bpm"), "would_blend_after_leaving": after,
+                      "would_blend_before_next": before,
+                      "not_checked": [c.name for c in decks if c.exit_bar is None and c is not b]})
+    return found
+
+
+def attention_lines(cut: list[dict]) -> list[str]:
+    """``cut_joins`` in words, one line a join."""
+    lines = []
+    for c in cut:
+        ways = []
+        if c["would_blend_after_leaving"]:
+            ways.append(f"{', '.join(c['would_blend_after_leaving'])} would blend after {c['from']}")
+        if c["would_blend_before_next"]:
+            ways.append(f"{', '.join(c['would_blend_before_next'])} would blend before {c['to']}")
+        lines.append(f"NEEDS ATTENTION: join {c['join'] + 1}, {c['from']} -> {c['to']}, was cut, not the regular transition: "
+                     f"{c['reason']}. " + ("Order: " + "; ".join(ways) + " (tempo and length only, other joins move too)."
+                                           if ways else "No other song of this set would blend in that place."))
+    return lines
+
+
 def _measured(f: rules.JoinFacts, found: dict) -> str:
     return "; ".join(found.values()) or f"tempo gap {f.gap_pct:g} %, the next song enters {f.entry_db:+g} dB against the leaving one"
 
@@ -326,7 +376,7 @@ def consult(ear: _Listening, f: rules.JoinFacts, songs: str, refused: list[dict]
         facts=json.dumps({k: v for k, v in asdict(f).items() if k not in ("a", "b")}),
         refused="; ".join(f"{r['technique']}: {rules.BY_ID[r['rule']].because}" for r in refused) or "nothing")
     try:
-        answer = ear.ask(ear_audit.wav_bytes(np.zeros(ear.rate, np.float32), ear.rate, 0.0, 1.0), prompt, read_named)
+        answer = ear.ask(None, prompt, read_named)
     except NotHeard as exc:
         record["why"] = f"no answer, look_up only: {exc}"
         return [], record
@@ -347,6 +397,8 @@ def compare_by_ear(options: list[tuple[str, Shape]], clip: Callable[[Shape], np.
     options = options[:MAX_CANDIDATES]
     if len(options) < 2:
         return 0, heard, "only one version is possible here"
+    if ear.deaf:
+        return 0, heard, f"chosen from facts and knowledge, not by ear: {ear.deaf}"
     if ear.off:
         return 0, heard, f"not heard: {ear.off}"
     best, clips = 0, {}
@@ -375,7 +427,8 @@ def compare_by_ear(options: list[tuple[str, Shape]], clip: Callable[[Shape], np.
 # --------------------------------------------------------------------------- the set
 def think(decks: list[Deck], *, hear: Callable[..., tuple[dict, int]] = hear_gemini, allowed=frozenset(),
           regular_only: bool = True, rate: int = SAMPLE_RATE, overlap: int = 8, clip: Callable[..., np.ndarray] = join_clip,
-          plan: Callable[..., tuple] | None = None, **chooser_args) -> tuple[list[Deck], list[Shape], dict]:
+          plan: Callable[..., tuple] | None = None, owner_heard: bool = False, hear_rebuilds: bool = False,
+          **chooser_args) -> tuple[list[Deck], list[Shape], dict]:
     """``(decks, shapes, account)`` in the shape of ``chooser.plan_transitions``, which it starts from. The account is the
     chooser's, its rows saying what plays, plus ``dj_mind``: one written entry per join."""
     allowed = frozenset(allowed)
@@ -384,7 +437,8 @@ def think(decks: list[Deck], *, hear: Callable[..., tuple[dict, int]] = hear_gem
     if allowed and regular_only:
         raise ValueError("an extra technique cannot be allowed while only the regular transition plays")
     decks, shapes, acct = (plan or chooser.plan_transitions)(decks, rate=rate, **chooser_args)
-    shapes, ear = list(shapes), _Listening(hear, rate)
+    blocked = owner_gate.refusal(owner_heard, new_audio=True, hear_rebuilds=hear_rebuilds) or ""
+    shapes, ear = list(shapes), _Listening(hear, rate, blocked)
     previous: list[str] = []          # what the rulebook's set history sees: the extras are long blends to it
     played: list[str] = []
     bass_run = 0
@@ -428,7 +482,9 @@ def think(decks: list[Deck], *, hear: Callable[..., tuple[dict, int]] = hear_gem
     acct["bass_held_joins"] = f"{sum(s.bass_in_bars > 0 for s in shapes)} of {len(shapes)}"
     acct["dj_mind"] = {"allowed": sorted(allowed), "regular_only": regular_only, "requests": ear.sent, "joins": notes,
                        "not_served": [n["join"] for n in notes if not n.get("served", True)],
-                       "note": "A listening model's preference between two renders of a join, not an acceptance by ear."}
+                       "not_heard": blocked,
+                       "note": (f"Chosen from facts and knowledge, no audio sent: {blocked}." if blocked else
+                                "A listening model's preference between two renders of a join, not an acceptance by ear.")}
     return decks, shapes, acct
 
 

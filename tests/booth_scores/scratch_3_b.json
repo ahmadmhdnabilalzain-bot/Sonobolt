@@ -1,0 +1,4 @@
+{"bars": 3, "tempo": [[1, 128]], "plays": [],
+ "scratches": [
+  {"at": 1.375, "song": "09", "part": "voice", "cue_bar": 119.9997, "level": 0, "fx": [{"kind": "filter.drive", "at": 1.375, "beats": 2.5, "hz": 5000}], "spec": {"pattern": "chain", "beats": 2.5, "chain": [["chirp", 1], ["transformer", 1], ["release", 1]], "seed": 5}, "cue": "onset"}
+ ]}

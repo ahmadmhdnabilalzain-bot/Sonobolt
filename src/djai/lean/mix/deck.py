@@ -80,6 +80,9 @@ class Shape:
 
 
 FIXED_BLEND = Shape()
+# nothing of one song under the other (DJAI-658): the song that leaves fades over its last bar, the next one comes in.
+# For a song with no measured beat or no separated parts
+FADE = Shape(technique="fade", family="quick_cut", overlap=0, sweep_bars=0, echo=False, effect=False)
 # the owner's regular transition (DJAI-501): 8 bars, the bass changes hands gradually across all of them (owner, 27 Dec),
 # a low-pass and a small echo on the song that leaves, a riser into the next one's first line
 REGULAR = Shape(technique="regular", overlap=8, low_pass_bars=2, fade_beats=1.0, bass_gradual=True, riser="uplifter")

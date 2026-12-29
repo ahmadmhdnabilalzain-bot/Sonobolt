@@ -61,6 +61,29 @@ _AR = """من في على الى إلى عن مع هذا هذه ذلك تلك ا
 _BASE_STOP = frozenset(fold(w) for w in f"{_EN} {_AR}".split()) | VOCABLES       # code-switching is common: always on
 _LANG_STOP = {lang: frozenset(fold(w) for w in text.split()) for lang, text in (("es", _ES), ("fr", _FR))}
 
+_STOPS = {"English": frozenset(fold(w) for w in _EN.split()), "Spanish": _LANG_STOP["es"], "French": _LANG_STOP["fr"]}
+LANGUAGE_LEAST = 8          # different small words of one language, under which nothing is said: "la", "el" and "ya" are also Arabic in
+                            # Latin letters, so a few of them, however often, tell nothing
+
+
+def content_word(word: str, language: str | None = None) -> str | None:
+    """The folded word when it says something by itself, else ``None``: small words and sung syllables link nothing."""
+    tok = fold(_bare(word)).strip(".,!?\"'")
+    small = _STOPS.get((language or "").strip().title(), frozenset())
+    return tok if len(tok) >= 3 and tok not in _BASE_STOP and tok not in small else None
+
+
+def language_of(words: list[str]) -> str | None:
+    """English, Spanish, French or Arabic, by script and small words; ``None`` where that is not clear. A reading of the whole text: a
+    song that changes language, or one of a language not listed here, comes out as its larger part or as nothing."""
+    letters = [c for w in words for c in w if c.isalpha()]
+    if letters and sum("\u0600" <= c <= "\u06ff" for c in letters) > len(letters) / 2:
+        return "Arabic"
+    told = {fold(w) for w in words}
+    counts = sorted(((sum(w in own for w in told), name) for name, own in _STOPS.items()), reverse=True)
+    return counts[0][1] if counts[0][0] >= max(LANGUAGE_LEAST, 2 * counts[1][0]) else None
+
+
 # English spellings that don't settle the sound: love/move, bear/fear, head/bead, now/know, good/food, come/home.
 _AMBIGUOUS_RIMES = frozenset("ough ove ood ear ead own ow ost omb ind eak ould oot ea eat ome one ose ive ave ere oul".split())
 _INFLECTIONS = ("ing", "ed", "es", "er", "ly", "s", "y")      # a shared ending alone is not a rhyme

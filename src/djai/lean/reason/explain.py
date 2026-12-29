@@ -49,7 +49,7 @@ def reasons(report: dict, set_plan: dict | None) -> dict:
     if fixed and not joins:
         joins = [{"from": h["from"], "to": h["to"], "plays": fixed, "rule": "fixed", "reason": "The same transition plays on every join."}
                  for h in report.get("handovers", [])]
-    return {"order": (set_plan or {}).get("order"), "opening": why.get("opening"),
+    return {"needs_attention": report.get("needs_attention", []), "order": (set_plan or {}).get("order"), "opening": why.get("opening"),
             "pairings": [{"from": p["from"], "to": p["to"], "reason": p["sentence"]} for p in why.get("pairs", [])],
             "unavoidable": why.get("unavoidable", []), "joins": joins,
             "facts_missing_everywhere": (report.get("manifest", {}).get("transition_chooser") or {}).get("facts_missing_everywhere", []),
@@ -58,6 +58,8 @@ def reasons(report: dict, set_plan: dict | None) -> dict:
 
 def _markdown(acct: dict, comparison: dict | None, scratch: list | None) -> str:
     out = ["# Why this mix", "", "Nobody has listened to this mix. These are the engine's reasons, not a judgement of how it sounds.", ""]
+    if acct.get("needs_attention"):
+        out += [f"**{line}**" for line in acct["needs_attention"]] + [""]
     if acct.get("facts_missing_everywhere"):
         out += ["**No join had these facts, so the rules that need them could not fire: " + ", ".join(acct["facts_missing_everywhere"]) + ".**", ""]
     if acct.get("order"):
@@ -150,7 +152,7 @@ def scratch_report(report: dict, tracks: str | Path) -> list[dict]:
         at = float(h.get("handover_s") or 0.0)
         entry = float(f.get("entry_db") or 0.0)
         step = "cut" if r["chosen"] not in ("short_blend", "long_blend") else "rise" if entry > 1 else "drop" if entry < -1 else "level"
-        proposal = scratch_decision(float(report["tracks"][k + 1]["bpm"]), step, f.get("hold") == "vocal" or not f.get("exit_line_clean", True),
+        proposal = scratch_decision(step, f.get("hold") == "vocal" or not f.get("exit_line_clean", True),
                                     bool(f.get("b_has_line")), all(c is not None and c.clean for c in clean),
                                     None if last_at is None else at - last_at, None if last_join is None else k - last_join, last_tech,
                                     _sample_of(a, cache), _sample_of(b, cache))

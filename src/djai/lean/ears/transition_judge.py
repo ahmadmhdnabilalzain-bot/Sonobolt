@@ -27,7 +27,7 @@ Study rules (``critic_rules`` in ``reference_transitions.json``, table in ``docs
 row names its measure, value, limit and evidence and is labelled provisional, because the limits come from 5 sets and no
 ear. A flagged rule costs the join ``study_rule_cost`` (big-gap rules ``study_rule_cost_big_gap``); advisory rules and
 ``key_soft`` cost nothing, and no study finding can block a mix on its own. Our joins are measured with the study's own
-detectors, except that bass and drums are the harmonic and percussive parts of the mix (bass: below 150 Hz), not HTDemucs
+detectors, except that bass and drums are the harmonic and percussive parts of the mix (bass: below 150 Hz), not separated stems
 stems, so a kick with a long tail reads as bass. ``exit_low_end`` reads the mix as the study's reference numbers did,
 which holds both songs: a bed's bass counts, and the outgoing deck alone is reported next to it. ``kick_gap_bars`` is
 our own reading of a kick gap, because the study left no definition to reuse. ``cut_on_beat`` reads the render's planned

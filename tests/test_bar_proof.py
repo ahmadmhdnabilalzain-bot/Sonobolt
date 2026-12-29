@@ -149,3 +149,104 @@ def test_a_looped_intro_is_left_out_of_the_stem_reading():
 def test_the_line_names_both_answers():
     text = bp.line("07", BPM, judged(*song(extra_at=16)), "stems")
     assert text.startswith("07 INSERTED yes at ") and "| HALF " in text and "votes: " in text
+
+
+def beat_events(shift=0.0, clap_shift=0.0, bars=32):
+    """A kick between the lines, claps on 2 and 4, chords and sections on the bar; ``shift`` moves all but the kick."""
+    bar = 4 * 60 / BPM
+    at = lambda beats, b: b * bar + (beats * 60 / BPM)
+    hits = lambda places: np.array([(at(p, b), 1.0, 0.05) for b in range(bars) for p in places])
+    moved = lambda places: hits([p + shift for p in places])
+    return {"kick": hits([0.5, 2.5]), "snare": moved([1 + clap_shift, 3 + clap_shift]), "hat": hits([0, .5, 1, 1.5]),
+            "chords": np.array([at(shift, b) for b in range(0, bars, 2)]),
+            "sections": np.array([at(shift, b) for b in range(0, bars, 8)])}
+
+
+def test_offbeat_kicks_with_the_backbeat_on_the_lines_are_ok():
+    m = bp.judge_beat(beat_events(), BPM, 0.0)
+    assert m["beat"] == "ok" and m["slots"]["kick"]["count"][1::2].sum() == 64, m["votes"]
+
+
+def test_a_grid_half_a_beat_off_is_named():
+    m = bp.judge_beat(beat_events(shift=0.5), BPM, 0.0)
+    assert m["beat"] == "half off", m["votes"]
+    assert bp.beat_line("21", BPM, m, "stems", detail=True).startswith("21 BEAT half off")
+
+
+def test_claps_between_the_lines_against_chords_on_them_are_not_settled():
+    assert bp.judge_beat(beat_events(clap_shift=0.5), BPM, 0.0)["beat"] == "not settled"
+
+
+def test_attacks_are_found_at_their_start_and_long_ones_are_longer():
+    rng = np.random.default_rng(5)
+    y = np.zeros(SR * 6, np.float32)
+    for t, decay in ((1.0, .01), (2.0, .01), (3.0, .2), (4.0, .2)):
+        n = np.arange(int(SR * .5)) / SR
+        y[int(t * SR):][:len(n)] += (rng.standard_normal(len(n)) * np.exp(-n / decay)).astype(np.float32)
+    got = bp.band_attacks(y, *bp.DRUM_BANDS["hat"])
+    assert np.allclose(got[:, 0], [1, 2, 3, 4], atol=.01)
+    assert got[2, 2] > bp.OPEN_S > got[0, 2]
+
+
+def test_a_stem_entering_on_the_line_is_placed_there_and_a_rest_is_not_a_section():
+    y = np.zeros(SR * 32, np.float32)
+    for i in range(64, 128):                       # eighths of 0.25 s: enters at 16 s, every 7th eighth silent
+        if i % 7:
+            y[int(i * .25 * SR):int((i + 1) * .25 * SR)] = .2
+    assert bp.level_steps(y, BPM, 0.0, 128).tolist() == [16.0]
+
+
+def drum_events(bars=64, shift_at=None, shift=1, kicks=(0, 3, 4), new_pattern_from=None, gap=8):
+    """Kick and snare attacks: snare on 2 and 4; ``shift`` extra beats before bar ``shift_at``, after ``gap`` silent bars."""
+    beat, kick, snare, extra = 60 / BPM, [], [], 0.0
+    for bar in range(bars):
+        if bar == shift_at:
+            extra = shift * beat
+        if shift_at is not None and shift_at - gap <= bar < shift_at:
+            continue
+        changed = new_pattern_from is not None and bar >= new_pattern_from
+        t = bar * 4 * beat + extra
+        kick += [(t + e * beat / 2, 1.0, .05) for e in ((1, 2, 7) if changed else kicks)]
+        snare += [(t + e * beat / 2, 1.0, .05) for e in ((5,) if changed else (2, 6))]
+    return np.array(kick), np.array(snare), bars * 4 * beat + extra
+
+
+def shifted(**kw):
+    kick, snare, length = drum_events(**kw)
+    return bp.judge_shift(kick, snare, BPM, length)
+
+
+def test_a_steady_song_has_no_shift():
+    assert shifted()["shift"] == 0
+
+
+def test_an_extra_beat_after_a_break_is_found_and_placed():
+    for extra in (1, 2, 3):
+        m = shifted(shift_at=40, shift=extra)
+        assert m["shift"] == extra, m
+        assert m["from_s"] <= 72 and m["to_s"] >= 80, m       # the break runs from 64 s to 80 s
+    assert bp.shift_line("24", shifted(shift_at=40)).startswith("24 SHIFT +1 beat between ")
+
+
+def test_a_changed_pattern_is_not_a_shift():
+    assert shifted(new_pattern_from=32)["shift"] is None
+
+
+def test_a_pattern_that_repeats_every_beat_is_not_settled():
+    beat = 60 / BPM
+    hits = np.array([(i * beat, 1.0, .05) for i in range(256)])
+    assert bp.judge_shift(hits, hits, BPM, 256 * beat)["shift"] is None
+
+
+def test_a_tempo_that_moves_is_not_settled():
+    kick, snare, length = drum_events()
+    for ev in (kick, snare):
+        ev[:, 0] *= 1 + 0.02 * ev[:, 0] / length
+    assert bp.judge_shift(kick, snare, BPM, length * 1.02)["shift"] is None
+
+
+def test_none_is_not_said_about_an_ending_no_block_speaks_for():
+    kick, snare, length = drum_events(new_pattern_from=48)        # the last quarter is another pattern
+    m = bp.judge_shift(kick, snare, BPM, length)
+    assert m["shift"] is None, m
+

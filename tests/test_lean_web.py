@@ -16,7 +16,7 @@ pytest.importorskip("fastapi")
 pytest.importorskip("httpx")
 from fastapi.testclient import TestClient  # noqa: E402
 
-from djai.lean.web import mvsep  # noqa: E402
+from djai.lean.decode_check import DecodeFault  # noqa: E402
 from djai.lean.web.app import READS_PER_HOUR, create_app  # noqa: E402
 from djai.lean.web.jobs import Settings  # noqa: E402
 from djai.lean.web.planning import build_tracklist, plan_set  # noqa: E402
@@ -70,9 +70,9 @@ class FakeEngine:
         self.separated.append(Path(track_dir).name)
         log("fake separation")
         progress(0.5)
-        return {"stems": "htdemucs", "mvsep_dir": None}
+        return {"stems": "mega"}
 
-    def analyze(self, source, track_dir, mvsep_dir):
+    def analyze(self, source, track_dir):
         p = Path(track_dir) / "analysis.json"
         data = Path(source).read_bytes()
         n = _field(data, "CH", int)
@@ -338,11 +338,11 @@ def test_songs_refused_in_pipeline_are_reported(tmp_path):
         assert j["status"] == "done", j["error"]
         res = j["result"]
         reasons = {s["title"]: s["reason"] for s in res["skipped"]}
-        assert set(reasons) == {"Too Long", "No Chorus", "Corrupt"}
+        assert set(reasons) == {"Too Long", "Corrupt"}              # DJAI-658: over the stated limit, or not audio
         assert "longer than 10 minutes" in reasons["Too Long"]
-        assert "no chorus" in reasons["No Chorus"]
         assert "could not read the audio" in reasons["Corrupt"]
-        assert {t["title"] for t in res["tracklist"]} == {"Alpha - Song", "Beta Track", "Gamma", "Too Fast"}
+        assert {t["title"] for t in res["tracklist"]} == {"Alpha - Song", "Beta Track", "Gamma", "Too Fast", "No Chorus"}
+        assert [(p["title"], p["reason"]) for p in res["played_plain"]] == [("No Chorus", "no chorus found")]
         # the real planner placed it with one tempo cut; the render's cut reaches the client in words
         plan = json.loads((tmp_path / "data" / "jobs" / jid / "out" / "set_plan.json").read_text())["plan"]
         assert plan["unplaced"] == [] and len(plan["tempo_cuts"]) == 1
@@ -542,102 +542,98 @@ def test_a_429_on_the_preview_does_not_block_the_order(tmp_path):
         assert r.status_code == 201 and r.json()["quote"]["minutes"]
 
 
-# ---------------------------------------------------------------- MVSEP client (fake HTTP)
+class Balky(FakeEngine):
+    """A renderer that cannot play song 02's edit; told to play it plainly, it can (or never, with ``always``)."""
 
-def test_mvsep_cost_guard():
-    assert mvsep.cost_plan(239)["credits"] == 3
-    assert mvsep.cost_plan(419)["usd"] <= 0.10
-    with pytest.raises(mvsep.MvsepRefused, match="cost"):
-        mvsep.cost_plan(430)                          # 7 credits > $0.10
-    with pytest.raises(mvsep.MvsepRefused, match="10 minutes"):
-        mvsep.cost_plan(601, max_usd=1.0)
+    def __init__(self, always=False, **kw):
+        super().__init__(**kw)
+        self.always, self.asked = always, []
 
-
-class _Resp:
-    def __init__(self, status=200, body=None, content=b""):
-        self.status_code, self._body, self._content = status, body, content
-
-    def json(self):
-        return self._body
-
-    def iter_content(self, n):
-        yield self._content
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *a):
-        return False
+    def render(self, songs, work, out, version=None, plain=None, fade_all=False):
+        self.asked.append((sorted(plain or {}), fade_all))
+        if self.always or "02" not in (plain or {}):
+            raise ValueError("02: only 3 bars between entry and exit")
+        return super().render(songs, work, out)
 
 
-class FakeSession:
-    def __init__(self, polls=("waiting", "processing", "done")):
-        self.polls, self.calls, self.posts = list(polls), [], 0
-
-    def request(self, method, url, **kw):
-        self.calls.append((method, url))
-        if url.endswith("/api/app/user"):
-            return _Resp(body={"success": True, "data": {"premium_minutes": 100}})
-        if url.endswith("/api/separation/create"):
-            self.posts += 1
-            return _Resp(body={"success": True, "data": {"hash": "abc123.mp3"}})
-        if url.endswith("/api/separation/get"):
-            st = self.polls.pop(0) if self.polls else "done"
-            body = {"success": True, "status": st}
-            if st == "done":
-                body["data"] = {"files": [{"type": r.capitalize(), "url": f"https://de2.mvsep.com/storage/p/x_{r}.mp3"}
-                                          for r in (*mvsep.ROLES, "instrum")]}
-            return _Resp(body=body)
-        raise AssertionError(url)
-
-    def get(self, url, **kw):
-        self.calls.append(("GET", url))
-        return _Resp(content=b"ID3stem-" + url.rsplit("_", 1)[-1].encode())
+def test_a_song_the_renderer_refuses_plays_plainly_instead_of_being_dropped(tmp_path):
+    eng = Balky()
+    client, _ = make_client(tmp_path, eng)
+    with client:
+        j = wait_for(client, post(client, THREE).json()["id"], lambda j: j["status"] in ("done", "failed"))
+    assert j["status"] == "done", j["error"]
+    assert len(j["result"]["tracklist"]) == 3 and j["result"]["skipped"] == []
+    assert eng.asked == [([], False), (["02"], False)] and [p["id"] for p in j["result"]["played_plain"]] == ["02"]
 
 
-def test_mvsep_fetch_stems_and_never_leaks_key(tmp_path):
-    src = tmp_path / "source.mp3"
-    src.write_bytes(song())
-    logs = []
-    sess = FakeSession()
-    key = "SECRET-KEY-123"
-    c = mvsep.MvsepClient(key, session=sess, sleep=lambda s: None)
-    dest = c.fetch_stems(src, tmp_path / "mvsep", 200, log=logs.append)
-    assert sorted(p.name for p in dest.glob("*.mp3")) == sorted(f"{r}.mp3" for r in mvsep.ROLES)
-    assert not (dest / "instrum.mp3").exists()                 # import_mvsep sums every mp3
-    assert sess.posts == 1
-    assert key not in " ".join(logs) and key not in repr(c)
-    assert key not in (dest / "mvsep_job.json").read_text()
-    # cached: no new requests
-    n = len(sess.calls)
-    c.fetch_stems(src, dest, 200)
-    assert len(sess.calls) == n
+def test_a_renderer_that_refuses_everything_fails_after_the_all_plain_try(tmp_path):
+    eng = Balky(always=True)
+    client, _ = make_client(tmp_path, eng)
+    with client:
+        j = wait_for(client, post(client, THREE).json()["id"], lambda j: j["status"] in ("done", "failed"))
+    assert j["status"] == "failed" and "Rendering failed" in j["error"]
+    assert eng.asked[-1] == (["01", "02", "03"], True) and len(eng.asked) <= 4
 
 
-def test_mvsep_resumes_saved_job_without_paying_twice(tmp_path):
-    src = tmp_path / "source.mp3"
-    src.write_bytes(song())
-    dest = tmp_path / "mvsep"
-    dest.mkdir()
-    (dest / "mvsep_job.json").write_text(json.dumps({"status": "created", "hash": "abc123.mp3"}))
-    sess = FakeSession(polls=("processing", "done"))
-    mvsep.MvsepClient("k", session=sess, sleep=lambda s: None).fetch_stems(src, dest, 200)
-    assert sess.posts == 0 and mvsep.stems_present(dest)
+def test_one_song_whose_parts_cannot_be_separated_stays_in_the_mix(tmp_path):
+    tried = []
+
+    class OneBad(FakeEngine):
+        def separate(self, source, track_dir, duration_s, **kw):
+            if Path(track_dir).name == "02":
+                tried.append(1)
+                raise RuntimeError("bad file")
+            return super().separate(source, track_dir, duration_s, **kw)
+
+    eng = OneBad()
+    client, _ = make_client(tmp_path, eng)
+    with client:
+        j = wait_for(client, post(client, THREE).json()["id"], lambda j: j["status"] in ("done", "failed"))
+    assert j["status"] == "done", j["error"]
+    assert len(j["result"]["tracklist"]) == 3 and "02" not in eng.analyzed
+    assert len(tried) == 2                                  # once more on its own before it plays plainly
+    assert [p["id"] for p in j["result"]["played_plain"]] == ["02"]
 
 
-def test_mvsep_refuses_long_song_before_upload(tmp_path):
-    src = tmp_path / "source.mp3"
-    src.write_bytes(song())
-    sess = FakeSession()
-    with pytest.raises(mvsep.MvsepRefused):
-        mvsep.MvsepClient("k", session=sess, sleep=lambda s: None).fetch_stems(src, tmp_path / "m", 500)
-    assert sess.posts == 0
+@pytest.mark.parametrize("step", ["probe", "decoded_seconds"])
+def test_our_own_decode_failure_fails_the_job_without_blaming_a_song(tmp_path, step):
+    class Loaded(FakeEngine):
+        priced = False
+
+        def probe(self, path):
+            if step == "probe" and self.priced:                # the order's own reading of the lengths went well
+                raise DecodeFault("the decoder did not finish (exit -9)")
+            return super().probe(path)
+
+        def decoded_seconds(self, path):
+            if step == "decoded_seconds":
+                raise DecodeFault("the decoder did not finish (exit -9)")
+            return FakeEngine.probe(self, path)
+
+        def separate(self, *a, **kw):
+            raise AssertionError("no work on a job whose songs could not be read")
+
+    eng = Loaded()
+    client, app = make_client(tmp_path, eng)
+    submit = app.state.manager.submit
+
+    def priced_then(*a, **kw):
+        eng.priced = True
+        return submit(*a, **kw)
+
+    app.state.manager.submit = priced_then
+    with client:
+        j = wait_for(client, post(client, THREE).json()["id"], lambda j: j["status"] in ("done", "failed"))
+    assert j["status"] == "failed" and "no fault of theirs" in j["error"]
+    assert all(s["status"] != "refused" for s in j["songs"])
 
 
-def test_mvsep_transport_error_hides_key(tmp_path):
-    class Boom:
-        def request(self, *a, **kw):
-            raise RuntimeError("https://x/?api_token=SECRET-KEY-123")
-    with pytest.raises(mvsep.MvsepRefused) as e:
-        mvsep.MvsepClient("SECRET-KEY-123", session=Boom()).balance()
-    assert "SECRET" not in str(e.value) and e.value.__cause__ is None
+def test_an_order_is_asked_to_come_back_when_a_song_cannot_be_read_just_now(tmp_path):
+    class Loaded(FakeEngine):
+        def probe(self, path):
+            raise DecodeFault("the decoder did not finish (TimeoutExpired)")
+
+    client, _ = make_client(tmp_path, Loaded())
+    with client:
+        r = post(client, THREE)
+    assert r.status_code == 503 and "Retry-After" in r.headers

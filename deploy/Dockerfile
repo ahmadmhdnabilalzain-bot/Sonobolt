@@ -8,12 +8,12 @@
 # in front of it: deploy/Caddyfile. Smoke test without those: -e DJAI_PRODUCTION=0 and curl :8000/health.
 #
 # On a GPU server: --build-arg TORCH_INDEX=https://download.pytorch.org/whl/cu124, run with --gpus all.
-# Only the stem separator (BS-Roformer, stems_local.py) uses the GPU; beat tracking and Whisper stay on the CPU.
+# Only the stem splitter (Mega53, splitter.py) uses the GPU; beat tracking and Whisper stay on the CPU.
 #
 # Model weights (Beat This! final0, faster-whisper large-v3-turbo,
 # ~2.5 GB together) are NOT baked in: each downloads on its first use into the
-# /data volume (TORCH_HOME, HF_HOME) and is reused afterwards. The local stem weights
-# (1.9 GB, DJAI_STEM_WEIGHTS): `docker exec djai python -m djai.lean.stems_local --fetch` at setup.
+# /data volume (TORCH_HOME, HF_HOME) and is reused afterwards. The stem splitter's weights
+# (1.4 GB, DJAI_STEM_WEIGHTS): `docker exec djai python -m djai.lean.stems_local --fetch` at setup.
 # Country table for the order check (B5): DB-IP "IP to Country Lite" (CC BY 4.0, third_party/dbip/NOTICE.md) is downloaded
 # in the first stage, as of the build month (the previous month if this one is not published yet), checked, and
 # placed at /opt/geoip/dbip-country-lite.csv (DJAI_GEOIP_DB). A monthly re-publish refreshes it (deploy/README.md):
@@ -42,6 +42,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     TORCH_HOME=/data/models/torch \
     HF_HOME=/data/models/huggingface \
     DJAI_STEM_WEIGHTS=/data/models/stems \
+    DJAI_ALIGN_WEIGHTS=/data/models/align \
     XDG_CACHE_HOME=/data/models/cache \
     OMP_NUM_THREADS=4 \
     DJAI_PRODUCTION=1 \
@@ -62,12 +63,11 @@ RUN apt-get update \
 RUN pip install --index-url "$TORCH_INDEX" "torch==2.15.0" "torchaudio==2.11.1"
 
 # Engine + web dependencies: the versions of the real end-to-end job (tools/qa/e2e_job.py, Python 3.11).
-# No demucs: the default separator is BS-Roformer (stems_local.py), so this image cannot run
-# DJAI_STEMS_BACKEND=htdemucs. Add "demucs==4.1.0" here if that backend is ever wanted.
 RUN pip install \
       "beat-this==1.1.0" "faster-whisper==1.2.1" "ctranslate2==4.8.5" \
-      "librosa==0.11.0" "numba==0.68.1" "soundfile==0.14.0" "soxr==1.1.0" "scipy==1.17.1" "numpy==2.4.6" \
+      "librosa==0.11.0" "numba==0.68.1" "soundfile==0.14.0" "soxr==1.1.0" "python-stretch==0.3.1" "scipy==1.17.1" "numpy==2.4.6" \
       "matplotlib==3.11.2" "pyloudnorm==0.2.0" "einops==0.8.2" "rotary-embedding-torch==0.9.1" "pyyaml==6.0.3" \
+      "transformers==5.27.1" "anthropic==2.25.0" \
       "requests==2.34.2" "fastapi==0.162.0" "uvicorn==0.54.0" "python-multipart==0.0.33"
 
 WORKDIR /app

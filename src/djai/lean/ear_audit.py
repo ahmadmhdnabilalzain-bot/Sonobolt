@@ -48,6 +48,7 @@ from scipy.ndimage import uniform_filter1d
 from scipy.signal import butter, sosfiltfilt, spectrogram
 
 from . import SAMPLE_RATE, audio_io
+from .stem_clean import NFFT, residue_db
 
 ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
 KEY_ENV = "DJAI_GEMINI_API_KEY"
@@ -81,7 +82,8 @@ QUIET_DB, LOUD_DB = (
 )  # intro against the song (references: 0.6 to 3.8 dB under)
 BASS_DB = -4.0  # intro bass against the song's
 MUFFLED_DB = -6.0  # share of energy above 6 kHz, intro against the song
-VOCAL_DB = -20.0  # vocal stem against the mix (acceptance rule 5)
+VOCAL_DB = -20.0  # vocal against the file (acceptance rule 5): what is left of it, or its stem at a cut word
+LEAK_S, LEAK_STEP_S = 1.2, 0.4  # window and step in which a leftover voice is measured in the finished audio
 RISER_DB = 6.0  # top-end rise over the intro's usual level
 SILENT_DB = -90.0  # mean level under this is no sound at all
 JUMP_DB = 6.0  # last intro bar to first song bar (references reach 6.4)
@@ -215,7 +217,7 @@ ACTIONS = {"off_beat": "retime", "double_kick": "retime", "loop_seam": "try_next
 
 PROMPT = """You check a DJ intro edit before a working DJ plays it in a club. Listen to the whole clip.
 Tempo {bpm:g} BPM, 4 beats per bar. {times}
-Report only faults you can really HEAR. Most good edits have none: an empty list is a normal answer. A riser, a short
+Report only faults you can really HEAR, or an empty list. A riser, a short
 deliberate stop before the song, vocal chops used as a teaser and the arrangement changing when the song
 starts are NOT faults.
 Fault types: {types}
@@ -768,10 +770,9 @@ def _jump(mono, rate, geo) -> dict | None:
 def _vocal(mono, vocals, rate, geo, kind, window) -> dict | None:
     if vocals is None:
         return None
-    if kind == "vocal_cut":
-        start, end = geo.switch_s - 0.1, geo.switch_s
-    else:
-        start, end = max(window[0], geo.beat0_s), min(window[1], geo.switch_s)
+    if kind == "leftover_vocal":
+        return _leftover(mono, vocals, rate, max(window[0], geo.beat0_s), min(window[1], geo.switch_s))
+    start, end = geo.switch_s - 0.1, geo.switch_s
     starts = np.arange(start, max(start + 1e-3, end - 0.099), 0.1)
     levels = []
     for t in starts:
@@ -787,6 +788,22 @@ def _vocal(mono, vocals, rate, geo, kind, window) -> dict | None:
         "at_s": float(starts[i]),
         "text": f"vocal stem {levels[i]:+.0f} dB against the mix",
     }
+
+
+def _leftover(mono, vocals, rate, start, end) -> dict:
+    """The most voice the finished audio itself holds between ``start`` and ``end``: what the vocal stem explains of it
+    (``stem_clean.residue_db``), so a voice taken out of the intro is not reported however loud its stem is. A long
+    unchanging note reads as chance, and a voice the separator left out of the stem cannot be seen."""
+    size = min(len(mono), len(vocals))
+    last = max(start, end - LEAK_S)
+    levels = []
+    for t in (*np.arange(start, last, LEAK_STEP_S), last):
+        a, b = max(0, int(t * rate)), min(size, int(min(t + LEAK_S, end) * rate))
+        found = residue_db(mono[a:b, None], vocals[a:b, None], rate) if b - a >= NFFT else -60.0
+        levels.append((found, float(t)))
+    value, at = max(levels, key=lambda v: (v[0], -v[1]))
+    return {"value": round(value, 1), "unit": "dB of voice heard in the intro's audio", "limit": VOCAL_DB,
+            "hit": value > VOCAL_DB, "at_s": at, "text": f"leftover voice {value:+.0f} dB against the intro's audio"}
 
 
 def check(
