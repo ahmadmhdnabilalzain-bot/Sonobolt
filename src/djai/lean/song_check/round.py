@@ -16,8 +16,13 @@ import argparse
 import sys
 from pathlib import Path
 
-from .. import grid, lay_bars, written
+import numpy as np
+
+from .. import bar_mend, grid, groove_deck, lay_bars, written
 from . import dj, engine, loop, sheet
+
+
+SAME_DB = -40.0                     # a bar that differs by less than this under its own level is the same bar
 
 
 def run(song: Path, stems: Path, out: Path, number: str, ask: dj.Ask | None, spent=lambda: 0.0, *, rounds: int = loop.ROUNDS, cap_usd: float = loop.CAP_USD,
@@ -45,6 +50,18 @@ def run(song: Path, stems: Path, out: Path, number: str, ask: dj.Ask | None, spe
     return record
 
 
+def changed(before: groove_deck.Deck, after: groove_deck.Deck, named: list[tuple[int, int]]) -> str:
+    """The bars of the two files outside the named ones that differ by more than ``SAME_DB`` under their own level."""
+    if list(before.bar_frames) != list(after.bar_frames):
+        return f"the bar lines themselves are not the same: {len(before.bar_frames) - 1} bars at {before.bpm:g} BPM before, {len(after.bar_frames) - 1} at {after.bpm:g} after"
+    other = []
+    for bar, (a, b) in enumerate(zip(before.bar_frames, before.bar_frames[1:]), 1):
+        x, y = (np.asarray(d.mix[a:b], np.float64) for d in (before, after))
+        if not any(p <= bar <= q for p, q in named) and np.sqrt(((x - y) ** 2).mean()) > 10 ** (SAME_DB / 20) * np.sqrt((x ** 2).mean()) + 1e-6:
+            other.append(bar)
+    return f"{len(other)} bars outside the named ones changed" + (f": {bar_mend.bar_names(other)}" if other else "")
+
+
 def lay(song: Path, stems: Path, out: Path, number: str, bars: list[tuple[int, int]], *, sections: bool = True) -> str:
     """The song built, the named bars of the file laid again, and what the sheet says of its kicks before and after. Nobody is asked, nothing is paid."""
     builder = engine.Builder(song, stems, Path(out) / number, sections=sections)
@@ -52,7 +69,9 @@ def lay(song: Path, stems: Path, out: Path, number: str, bars: list[tuple[int, i
     second = builder.build([builder.action({"repair": lay_bars.ORDER, "bars": bars}, first)])
     builder.close()
     names = ("kicks", "source_bars", "lines_on_beat", "laid_bars")
-    return "\n".join(f"{when} {line.name} [{line.state}] {line.says}" for when, report in (("before", first), ("after", second))
+    decks = [groove_deck.load(report["deck"]) for report in (first, second) if report.get("deck")]
+    outside = changed(*decks, bars) if len(decks) == 2 else "not compared: a deck is missing"
+    return f"outside: {outside}\n" + "\n".join(f"{when} {line.name} [{line.state}] {line.says}" for when, report in (("before", first), ("after", second))
                      for line in sheet.of_build(report, song=number).lines if line.name in names)
 
 

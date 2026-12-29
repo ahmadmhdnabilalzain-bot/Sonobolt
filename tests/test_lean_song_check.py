@@ -581,6 +581,21 @@ def test_named_bars_can_be_tried_without_asking_him(tmp_path, monkeypatch, capsy
     assert built == [[], ["lay_bars_62-66_41-41"]] and "after kicks [ok] none is missing" in capsys.readouterr().out
 
 
+def test_bars_that_changed_outside_the_named_ones_are_told():
+    from types import SimpleNamespace as Deck
+
+    from djai.lean.song_check import round as one_round
+    x = np.random.default_rng(5).normal(0, 0.1, (400, 2))
+    y, z = x.copy(), x.copy()
+    y[100:200] *= 0.5
+    z[100:200] *= 0.5
+    z[300:] *= 0.9
+    lines = [0, 100, 200, 300, 400]
+    a, b, c = (Deck(mix=m, bar_frames=lines, bpm=100.0) for m in (x, y, z))
+    assert one_round.changed(a, b, [(2, 2)]).startswith("0 bars") and one_round.changed(a, c, [(2, 2)]) == "1 bars outside the named ones changed: bars 4"
+    assert "not the same" in one_round.changed(a, Deck(mix=x, bar_frames=lines[:-1], bpm=100.0), [(2, 2)])
+
+
 # --------------------------------------------------------------------------- one command for the whole round
 def test_the_whole_round_is_one_command_and_goes_on_where_it_waited(tmp_path, monkeypatch, capsys):
     from djai.lean.song_check import round as whole
