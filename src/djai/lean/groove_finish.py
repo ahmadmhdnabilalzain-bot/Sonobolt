@@ -1140,16 +1140,36 @@ def _back_to_the_song(frames: int, rate: int) -> np.ndarray:
     return ramp[:, None].astype(np.float32)
 
 
-def _to_standard(audio: np.ndarray, entry: int, rate: int) -> tuple[np.ndarray, dict, float]:
+def _to_standard(audio: np.ndarray, entry: int, rate: int, bpm: float) -> tuple[np.ndarray, dict, float]:
+    """``_at_standard``; when the file it makes has lost low hits by the sheet's own check, the same with the limiter
+    held off them (the loudness target gives way, not the song's hits). A file without that alarm is left as it is."""
+    out, level, tamed = _at_standard(audio, entry, rate)
+    if not loses_low_hits(audio * np.float32(10 ** (level["gain_db"] / 20)), out, entry, rate, bpm):
+        return out, level, tamed
+    return _at_standard(audio, entry, rate, hit_cap=True)
+
+
+def loses_low_hits(made: np.ndarray, done: np.ndarray, entry: int, rate: int, bpm: float) -> bool:
+    """Whether the song of ``done`` has lost or weakened low hits against ``made`` (the same file at the same gain,
+    not limited), read by the function and limits of the sheet's ``kicks`` line."""
+    from .song_check import plain  # the sheet's reading; it imports the file checks
+
+    bar = BEATS * 60.0 / bpm
+    found = plain.compare_kicks(done.mean(axis=1), made.mean(axis=1), None, entry_s=entry / rate, bar_s=bar,
+                                their_bar_s=bar, about_s=entry / rate, intro_bars=int(round(entry / rate / bar)))
+    return bool(found.gone or found.weak)
+
+
+def _at_standard(audio: np.ndarray, entry: int, rate: int, *, hit_cap: bool = False) -> tuple[np.ndarray, dict, float]:
     """``to_standard``; when peaks keep the file under the target and the intro's hits are the highest of them, once more
     with those tamed, so a drum intro neither holds the whole song down nor sinks under it in the limiter. Kept only when
     it is worth it (``TAME_WORTH_LU``). The last value is ``tame_hits``' dB."""
-    out, level = to_standard(audio, rate)
+    out, level = to_standard(audio, rate, hit_cap=hit_cap) if hit_cap else to_standard(audio, rate)
     if not level["capped"] or true_peak_db(audio[:entry]) <= true_peak_db(audio[entry:]):
         return out, level, 0.0
     fits = CEILING_DBTP - CODEC_MARGIN_DB - (TARGET_LUFS - level["before_lufs"])  # needs no limiting at the target
     tamed, over = tame_hits(audio, entry, rate, fits)
-    after, reached = to_standard(tamed, rate)
+    after, reached = to_standard(tamed, rate, hit_cap=hit_cap) if hit_cap else to_standard(tamed, rate)
     if reached["after_lufs"] - level["after_lufs"] < TAME_WORTH_LU:
         return out, level, 0.0
     return after, reached, over
@@ -1161,7 +1181,7 @@ def publish(edit: Edit, level_nudge_db: float = 0.0) -> Edit:
     bar = BEATS * 60.0 / edit.bpm * rate
     if level_nudge_db:
         audio = nudge_intro(audio, entry, bar / BEATS, level_nudge_db)
-    audio, level, tamed = _to_standard(audio, entry, rate)
+    audio, level, tamed = _to_standard(audio, entry, rate, edit.bpm)
     measured, fit = _measure(audio, rate, edit.bpm, entry, bar, pre)
     was, last = edit.report["level"], entry - int(round(bar))
     warnings = list(edit.report["warnings"])

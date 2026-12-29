@@ -777,3 +777,11 @@ def test_an_intro_ending_louder_than_the_song_begins_is_turned_down_on_the_finis
     end = file_check.check_intro_end(out.audio.mean(axis=1)[:: RATE // file_check.ASR], BPM, 8)
     assert out.report["intro_end_turned_down_db"] > 0 and end.value <= file_check.END_STEP_DB + 0.1
     np.testing.assert_array_equal(out.audio[out.entry:], loud[done.entry:])  # the song is untouched
+
+
+@pytest.mark.parametrize("hit_db, lost", [(0.0, False), (-6.0, True)])
+def test_the_hits_are_held_only_where_the_sheets_reading_says_one_was_lost(hit_db, lost):
+    made = _song().mix
+    done = made * 0.7                                                    # one gain for all loses nothing
+    done[10 * BAR : 10 * BAR + BEAT // 2] *= 10 ** (hit_db / 20)         # one hit of the song pushed down
+    assert gf.loses_low_hits(made, done, 8 * BAR, RATE, BPM) is lost
