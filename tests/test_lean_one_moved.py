@@ -151,3 +151,18 @@ def test_a_settled_reading_elsewhere_is_moved_and_must_be_settled_again(heard):
     song = _song(_unsure(harmony=2, bass=2, voice=1, tracker=0), _blocks(THIRD, THIRD, THIRD))
     made = groove_build._one_moved(groove_build._settled(song), {})
     assert heard.moves == [2] and made.report["one_move"]["done"]
+
+
+@pytest.mark.parametrize("choices, known", [
+    ({"harmony": 2, "voice": 0, "tracker": 0}, False),                       # a reader still says beat 3
+    ({"bass": 2, "harmony": 0, "voice": 0}, False),
+    ({"harmony": 0, "voice": 0, "tracker": 0, "kick_and_clap": 0}, True),
+    ({"harmony": 0, "voice": 0, "kick_and_clap": 2}, True),                  # the pair's other beat says nothing
+    ({"harmony": 1, "voice": 0, "tracker": 0}, True)])
+def test_a_move_leaves_the_one_open_where_a_reader_says_beat_three(choices, known):
+    read = {"shift_beats": 0, "margin": 0.2, "known": True, "first_choices": choices, "settled_by": "blocks"}
+    after = groove_build._open_after_move(read)
+    assert after["known"] is known and ("open" in after) is not known and ("settled_by" in after) is known
+    sheet = groove_build._module("song_check.sheet")
+    line = sheet._one_of_the_song({"one_tempo": {"beat_one": after}})
+    assert (line.state == sheet.OK) is known and (known or "the 1 or the 3 of the bar is open" in line.says)

@@ -1269,6 +1269,16 @@ def _settled(song: Song) -> Song:
     return replace(song, report={**song.report, "beat_one": said})
 
 
+def _open_after_move(one: dict) -> dict:
+    """``one``, the reading after a move, kept open where a reader still begins the bar half a bar from our line: the move
+    proves the pair of beats, not which of the two is the 1. A kick against a clap names both, so it does not count."""
+    half = [k.replace("_", " ") for k, v in (one.get("first_choices") or {}).items() if v == BEATS // 2 and k != "kick_and_clap"]
+    if not half:
+        return one
+    why = f"half a bar from our line by {', '.join(half)}: the 1 or the 3 of the bar is open"
+    return {**{k: v for k, v in one.items() if k != "settled_by"}, "known": False, "open": why}
+
+
 def _one_moved(song: Song, witnesses: dict) -> Song:
     """The count moved by whole beats onto the 1 the build's own reading hears elsewhere, where that reading leads by its
     limit and the chords do not turn against it; kept only if beat 1 then reads "on our bar line". ``report["one_move"]``
@@ -1290,7 +1300,8 @@ def _one_moved(song: Song, witnesses: dict) -> Song:
         why = "moved there, the new reading does not say on our bar line: the count stays"
         return replace(song, report={**song.report, "one_move": {**tried, "why": why, "after": new}})
     why = f"the 1 was heard {shift} beat(s) after our bar line: the count was moved onto it"
-    return replace(moved, report={**moved.report, "one_move": {**tried, "done": True, "why": why, "before": one},
+    return replace(moved, report={**moved.report, "beat_one": _open_after_move(new),
+                                  "one_move": {**tried, "done": True, "why": why, "before": one},
                                   "reasons": [*moved.report.get("reasons", []), why]})
 
 
