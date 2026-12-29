@@ -9,11 +9,13 @@ import hashlib
 from pathlib import Path
 
 import numpy as np
+import soundfile as sf
 
-from . import audio_io
+from . import SAMPLE_RATE, audio_io
 
 NAMES = ("instrumental", "beat_bass")
 TYPES = (".flac", ".wav", ".mp3", ".m4a", ".ogg")
+LENGTH_S = 0.5             # a splitter's file this far from the recording's length is another file, or a broken one
 
 
 def _level(mix: np.ndarray, whole: np.ndarray) -> float:
@@ -21,6 +23,34 @@ def _level(mix: np.ndarray, whole: np.ndarray) -> float:
     total = whole.mean(axis=1, dtype=np.float64)
     power = float(np.dot(total, total))
     return float(np.clip(np.dot(mix.mean(axis=1, dtype=np.float64), total) / power, 0.25, 4.0)) if power > 0 else 1.0
+
+
+def problem(recording: str | Path, stems_dir: str | Path, measuring: dict[str, Path], four_parts: bool) -> str | None:
+    """Why a build must not go on with these files, or None: a played file missing (unless the caller says it has only
+    the ``four_parts``), or any file empty, unreadable or more than ``LENGTH_S`` shorter or longer than the recording."""
+    folder = Path(stems_dir)
+    folders = [folder, folder.parent] if folder.name == "measuring" else [folder]
+    played = {name: next((p for place in folders for p in sorted(place.glob(f"{name}.*")) if p.suffix.lower() in TYPES), None)
+              for name in NAMES}
+    if (missing := [name for name, path in played.items() if path is None]) and not four_parts:
+        return f"{', '.join(missing)} not among the stems"
+    try:
+        whole = sf.info(str(recording)).duration
+    except sf.LibsndfileError:                            # a format only FFmpeg reads: decode it
+        whole = len(audio_io.load(recording)) / SAMPLE_RATE
+    for name, path in [*measuring.items(), *((n, p) for n, p in played.items() if p)]:
+        try:
+            seconds = sf.info(str(path)).duration
+        except sf.LibsndfileError:
+            try:
+                seconds = len(audio_io.load(path)) / SAMPLE_RATE
+            except Exception as exc:                      # FFmpeg's own errors: the file is no audio
+                return f"{name} cannot be read ({type(exc).__name__})"
+        if seconds == 0:
+            return f"{name} is empty"
+        if abs(seconds - whole) > LENGTH_S:
+            return f"{name} is {seconds:.1f} s long, the song {whole:.1f} s"
+    return None
 
 
 def digests(recording: str | Path, stems_dir: str | Path) -> dict[str, str]:

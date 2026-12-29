@@ -1745,6 +1745,7 @@ def build_song(
     intro: dict | None = None,
     intro_list: int = 0,
     mend: bool = True,
+    four_parts: bool = False,
 ) -> dict:
     """``song_path`` + stems -> ``NN - Artist - Title.mp3`` and ``<stem>_qa.json`` in ``out_dir``. ``beats``:
     ``(beats_s, downbeats_s)`` to skip the tracker. ``debug``: each stage's audio as WAV in ``<stem>_debug/``.
@@ -1755,6 +1756,8 @@ def build_song(
     audio leaves and the ear says "not heard: waiting for the owner".
     ``review``: a second role hears the version and may ask for another (``reviewer.py``; off: nothing of it is
     measured). A dict is handed to ``reviewer.review_intro`` (``references``). Its account is ``rep["review"]``.
+    ``four_parts``: the caller has only drums, bass, vocals and other: without this a folder lacking the splitter's
+    instrumental and beat_bass is refused, as is a file of another length than the song.
     ``deck``: also save the song as a deck for the mixer (``groove_deck.save``) in ``<stem>_deck/``, named in ``rep["deck"]``.
     ``listen``: have ``ear_audit`` hear the MP3 (it has its own switch for whether anything may be sent).
     ``status``: ``ok`` (every check passed on the MP3 and the ear heard no fault), ``ok_with_issues`` (file written,
@@ -1795,6 +1798,7 @@ def build_song(
             review,
             **({"intro": intro, "intro_list": intro_list} if intro is not None or intro_list else {}),
             **({} if mend else {"mend": False}),
+            **({"four_parts": True} if four_parts else {}),
         )
     except (
         Exception
@@ -1833,6 +1837,7 @@ def _build(
     intro: dict | None = None,
     intro_list: int = 0,
     mend: bool = True,
+    four_parts: bool = False,
 ) -> None:
     trace, warnings = rep["trace"], rep["warnings"]
     files = find_stems(stems_dir)
@@ -1846,6 +1851,10 @@ def _build(
                 "reason": rep["reason"],
             }
         )
+        return
+    if why := _module("played_cuts").problem(song_path, stems_dir, files, four_parts):
+        rep["reason"] = f"incomplete_stems: {why}"
+        trace.append({"stage": "load", "seconds": 0.0, "decision": "failed", "reason": rep["reason"]})
         return
     with _stage(trace, "load") as line:
         mix, stems = load_audio(song_path, files)
@@ -1862,8 +1871,8 @@ def _build(
             cuts = _module("played_cuts").read(stems_dir, mix, stems["vocals"])      # as the DJ's deck reads them
             rep["inputs"] = _module("played_cuts").digests(song_path, stems_dir)
             if cuts is None:
-                warnings.append("the grid was read without the splitter's instrumental and beat_bass: it may differ from "
-                                "a build that has them")
+                warnings.append("built without the played files: grid not final")
+                rep["grid_final"] = False
             song = _module("bar_mend").remake_mended(mix, stems, times, downs, SAMPLE_RATE, extra=cuts, track=track)
             for name in cuts or ():          # read for the grid only: what follows works on the four stems
                 song.stems.pop(name, None)
