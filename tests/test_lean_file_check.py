@@ -157,6 +157,31 @@ def test_quiet_entry_is_judged_on_the_fullest_part(loop):
     assert found["intro_bass"].passed
 
 
+def _rising(loop, intro_db=0.0, step_db=12.0):
+    """The song: level through the entry, up by ``step_db`` eight bars later. The file: the same, its intro ``intro_db`` off."""
+    song = loop.copy() * 0.15
+    song[16 * 4 * BEAT:] *= 10 ** (step_db / 20)
+    made = song.copy()
+    made[: 8 * 4 * BEAT] *= 10 ** (intro_db / 20)
+    return made, song
+
+
+def test_a_rise_the_song_makes_itself_is_no_fault_of_the_intro(loop):
+    made, song = _rising(loop)
+    assert not _by_name(made)["intro_level"].passed  # without the untouched song nothing shows whose step it is
+    check = _by_name(made, source=song)["intro_level"]
+    assert check.passed and "the song itself rises by 1" in check.why and "at bar 17" in check.why
+
+
+@pytest.mark.parametrize("step_db, made_step_db", [(0.0, 0.0), (12.0, 12.0), (0.0, 12.0)])
+def test_an_intro_too_quiet_before_the_entry_stays_a_fault(loop, step_db, made_step_db):
+    made, _ = _rising(loop, -5.0, made_step_db)          # 5 dB under the bars it runs into, or a step the song lacks
+    _, song = _rising(loop, 0.0, step_db)
+    if made_step_db != step_db:
+        made, _ = _rising(loop, 0.0, made_step_db)
+    assert not _by_name(made, source=song)["intro_level"].passed
+
+
 def test_muted_beat_and_gap(loop):
     x = loop.copy()
     x[9 * BEAT : 10 * BEAT] = 0.0

@@ -830,12 +830,49 @@ def check_intro_end(mono: np.ndarray, bpm: float, intro_bars: int, source: np.nd
     return result(value <= limit, value, limit, f"{text}; the song itself {said}.")
 
 
-def check_level(mono: np.ndarray, bpm: float, intro_bars: int) -> list[Check]:
+def _first_full_db(body: np.ndarray, switch: int, bar: float) -> float | None:
+    """The level of the first full bars from frame ``switch``, read as ``check_intro_end`` reads it."""
+    parts = (body[int(switch + k * bar):int(switch + (k + 1) * bar)] for k in range(8))
+    found = [float(_db(np.mean(p**2))) for p in parts if len(p) > 0.9 * bar]
+    full = [v for v in found if v >= max(found) + GAP_DB][:END_BARS] if found else []
+    return float(np.median(full)) if full else None
+
+
+def _rises_itself(mono: np.ndarray, body: np.ndarray, source: np.ndarray, switch: int, bar: float, top: int, size: int) -> tuple[float, int] | None:
+    """``(dB, k)`` when the untouched ``source`` too goes from its first full bars after the entry up to its fullest
+    ``size`` bars (from bar ``top`` after the entry): the song's own rise, which begins ``k`` bars after the entry."""
+    places = source_places(source, mono[switch:int(switch + END_BARS * bar)])   # unfiltered, as the source is
+    if not places:
+        return None
+
+    def rise(y, at):
+        first = _first_full_db(y, at, bar)
+        fullest = y[int(at + top * bar):int(at + (top + size) * bar)]
+        return None if first is None or len(fullest) < 0.9 * size * bar else (float(_db(np.mean(fullest**2))) - first, first)
+
+    ours = rise(body, switch)
+    if ours is None or ours[0] <= 0:
+        return None
+    theirs_y = sosfilt(butter(2, 30, "highpass", fs=ASR, output="sos"), source)
+    same = [v for at in places if (v := rise(theirs_y, at)) is not None and v[0] >= ours[0] - END_STEP_SLACK_DB]
+    if not same:                        # a looped opening is found more than once: one place must rise as the file does
+        return None
+    theirs = same[0]
+    for k in range(top + size):
+        part = body[int(switch + k * bar):int(switch + (k + 1) * bar)]
+        if float(_db(np.mean(part**2))) >= ours[1] + ours[0] / 2:
+            return theirs[0], k
+    return None
+
+
+def check_level(mono: np.ndarray, bpm: float, intro_bars: int, source: np.ndarray | None = None) -> list[Check]:
     """Intro level (whole and bass) against the song's fullest 8 bars and the 8 bars after the switch, and steadiness
     of bars 1 to 6. An intro level with the bars it runs into passes (down to ``FULL_FLOOR_DB`` under the fullest part).
     Otherwise, only when the song enters too quietly to match both, the fullest part decides: at most ``FULL_UNDER_DB``
     under it. Over the fullest part by more than ``AFTER_RANGE_DB`` never passes. The bass is compared with the bars it
-    runs into; where the verse itself drops the song's bass, an intro at the fullest part's bass is right too."""
+    runs into; where the verse itself drops the song's bass, an intro at the fullest part's bass is right too.
+    A step that is in the untouched ``source`` (mono at ``ASR``) is not ours: an intro too far under the fullest part
+    passes when it is within ``FULL_UNDER_DB`` of the first full bars it runs into and the song rises later itself."""
     bar = 240.0 / bpm * ASR
     body = sosfilt(butter(2, 30, "highpass", fs=ASR, output="sos"), mono)
     low = sosfilt(butter(4, 120, "lowpass", fs=ASR, output="sos"), body)
@@ -872,7 +909,16 @@ def check_level(mono: np.ndarray, bpm: float, intro_bars: int) -> list[Check]:
         text += " The song enters too quietly to match both, so only the fullest part counts."
     value, limit = ((full, -floor if full < 0 else AFTER_RANGE_DB) if not full_ok or after_ok
                     else (after, float(np.sign(after)) * AFTER_RANGE_DB))
-    out = [Check("intro_level", bool(full_ok and after_ok), value, limit, text, switch_s, intro_bars + 1)]
+    passed = bool(full_ok and after_ok)
+    if not passed and source is not None and value is not None and value < 0:
+        switch = int(intro_bars * bar)
+        first = _first_full_db(body, switch, bar)
+        if first is not None and float(_db(np.mean(body[:end] ** 2))) - first >= -FULL_UNDER_DB:
+            own = _rises_itself(mono, body, source, switch, bar, top, size)
+            if own is not None:
+                passed = True
+                text += f" It runs into the bars after the entry at their level; the song itself rises by {own[0]:.0f} dB at bar {intro_bars + own[1] + 1}."
+    out = [Check("intro_level", passed, value, limit, text, switch_s, intro_bars + 1)]
     bass_full, bass_after = against(low, bass)
     thin_verse = bass_after - bass_full > BASS_RANGE_DB and abs(bass_after) > BASS_RANGE_DB
     bass_diff, name = ((bass_full, where) if thin_verse or (quiet_entry and not runs_on)
@@ -1572,7 +1618,7 @@ def check(
         else (round(found) if abs(found - round(found)) < 0.2 else found)
     )
     checks = [tempo, check_start(mono, grid), check_switch(mono, grid, intro_bars)]
-    checks += check_level(mono, grid, intro_bars)
+    checks += check_level(mono, grid, intro_bars, song)
     checks += [check_phrase(mono, grid, intro_bars), check_crop(mono, grid, intro_bars)]
     checks += [
         check_switch_timing(mono, grid, intro_bars),

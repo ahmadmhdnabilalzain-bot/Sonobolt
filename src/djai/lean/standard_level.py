@@ -11,8 +11,8 @@ Method: loudness is ``loudness._lufs`` (ITU-R BS.1770-5 integrated, gated), true
 ceiling because MP3 encoding moves peaks.
 
 Limits: integrated loudness says nothing about how loud single sections feel. Limiting changes the balance between
-parts by at most ``RARE_LIMIT_DB``. The limiter never takes more than ``HIT_LIMIT_DB`` off a low drum hit (the
-customer gets the same track, so its own hits are not flattened): a file whose hits would lose more stays quieter. The later MP3 encode can move loudness and peak slightly; the delivered file is
+parts by at most ``RARE_LIMIT_DB``. With ``hit_cap`` the limiter also takes no more than ``HIT_LIMIT_DB`` off a low drum
+hit, and the file stays quieter instead: the finish asks for it only where the sheet's own check says hits were lost. The later MP3 encode can move loudness and peak slightly; the delivered file is
 measured again by ``file_check``. A silent or too-short file has no loudness and passes through unchanged.
 """
 
@@ -39,7 +39,7 @@ SETTLED_LU = 0.1  # the gain search stops this close to the target
 MAX_STEPS = 8  # ... or after this many tries
 
 
-def to_standard(audio: np.ndarray, rate: int) -> tuple[np.ndarray, dict]:
+def to_standard(audio: np.ndarray, rate: int, *, hit_cap: bool = False) -> tuple[np.ndarray, dict]:
     """``(audio at the published level, report)`` for stereo ``(frames, 2)`` audio; the input is not changed.
 
     The report holds ``before_lufs``, ``after_lufs``, ``gain_db`` (the static gain), ``max_limiter_reduction_db``,
@@ -52,7 +52,7 @@ def to_standard(audio: np.ndarray, rate: int) -> tuple[np.ndarray, dict]:
         return audio, _report(None, None, 0.0, None, limiter.true_peak_db(audio), why)
 
     envelope = limiter.peak_envelope(audio)
-    hits = _low_hits(audio, rate)
+    hits = _low_hits(audio, rate) if hit_cap else np.zeros(len(audio), bool)
     out, report, reduction = _level(audio, rate, before, envelope, MAX_LIMIT_DB, hits)
     if report["capped"]:
         deeper = _level(audio, rate, before, envelope, RARE_LIMIT_DB, hits)
@@ -71,7 +71,7 @@ def _low_hits(audio: np.ndarray, rate: int) -> np.ndarray:
     return np.repeat(loud, size)[: len(audio)]
 
 
-def _level(audio: np.ndarray, rate: int, before: float, envelope: np.ndarray, limit_db: float, hits: np.ndarray | None = None) -> tuple:
+def _level(audio: np.ndarray, rate: int, before: float, envelope: np.ndarray, limit_db: float, hits: np.ndarray) -> tuple:
     """``(audio, report, limiter gain or None)`` at the target, or as near as ``limit_db`` of limiting allows."""
     ceiling_db = CEILING_DBTP - CODEC_MARGIN_DB
     ceiling = 10 ** (ceiling_db / 20)
@@ -79,7 +79,6 @@ def _level(audio: np.ndarray, rate: int, before: float, envelope: np.ndarray, li
     max_gain_db = ceiling_db + limit_db - float(20 * np.log10(envelope.max()))
 
     wanted_db = TARGET_LUFS - before
-    hits = _low_hits(audio, rate) if hits is None else hits
     held = False                       # the low hits, not the limiter's cap, set the gain
     for _ in range(MAX_STEPS):
         gain_db = min(wanted_db, max_gain_db)
