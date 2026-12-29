@@ -1175,6 +1175,43 @@ def _notes_timing(song: Song, entry_bar: int, trace: list) -> dict | None:
         return None
 
 
+def _count_read(song: Song) -> Song:
+    """``song`` with ``report["count_place"]``: where in the beat its bass and chords fall. Without the reading nothing is claimed."""
+    try:
+        found = _module("count_place").read(song.stems, song.rate, np.array([song.grid.time_of(k) for k in range(song.bars + 1)]), song.report.get("beat_one")).as_dict()
+    except Exception as exc:  # noqa: BLE001 - one reading fewer, and the sheet says so
+        found = {"state": "not known", "sixteenths": 0, "chooses": False, "why": f"it could not be read ({type(exc).__name__})", "parts": {}}
+    return replace(song, report={**song.report, "count_place": found})
+
+
+def _counted_anew(song: Song, beats_later: float) -> Song:
+    """``song`` with its count moved, and which beat is the 1 read again on the new count."""
+    song = _module("song_repair").move_count(song, beats_later)
+    beat0, beat = song.beat0 / song.rate, 60.0 / song.bpm
+    one, side = (_module(m).read(song.stems, song.rate, beat0, beat, song.bars) for m in ("beat_one", "half_beat"))
+    said = {"beat_one": {"shift_beats": one.shift, "margin": one.margin, "known": one.known, "first_choices": one.first_choices}, "half_beat": {"verdict": side.verdict, "leans": side.leans}}
+    return _count_read(replace(song, report={**song.report, **said}))
+
+
+def _count_chosen(song: Song) -> Song:
+    """The first build's count, moved where the bass and the chords agree on another place in every block and beat 1 then carries the chords (``count_place``): by sixteenths, and then by
+    whole beats where the chords turn on another beat. The DJ sees it and may undo it."""
+    song = _count_read(song)
+    moves, before = [], song.report["count_place"]
+    while (found := song.report["count_place"])["chooses"] and len(moves) < 2:
+        moved = _counted_anew(song, found["sixteenths"] / 4)
+        after = moved.report["count_place"]
+        if after["state"] != "on" and not after["chooses"] or after["sixteenths"] == -found["sixteenths"]:      # it did not bring them there: the count stays
+            break
+        moves.append(found)
+        song = moved
+    if not moves:
+        return song
+    total, why = sum(f["sixteenths"] for f in moves), "; then ".join(f["why"] for f in moves)
+    return replace(song, report={**song.report, "count_chosen": {"sixteenths": total, "why": why, "before": {k: v["share"] for k, v in before["parts"].items()}},
+                                 "reasons": [*song.report.get("reasons", []), f"the count was moved by {total:+d} sixteenths: {why}"]})
+
+
 def sung_from(song: Song, groove: Groove, loop: Groove | None) -> tuple[bool, float | None]:
     """``(known, vocal_onset_bar)`` as ``groove_loop`` found it; None when the song is not sung.
 
@@ -2144,6 +2181,8 @@ def _build(
                 song.stems.pop(name, None)
         elif not kept:
             song = _module("one_tempo").remake(mix, stems, times, downs, SAMPLE_RATE)
+        if not kept:
+            song = _count_chosen(song)
         if remade is not None and not kept:
             _module("remade").save(remade, song)
             if replay is not None:
@@ -2156,8 +2195,8 @@ def _build(
     if asked:                                            # what the DJ orders of the song itself comes before its intro
         fix, bars, phase = _module("song_repair"), _module("lay_bars"), _module("new_phase")
         for action in asked:                             # in his order: bars are named by the count he read them on
-            if action in fix.COUNT:
-                song = fix.move_count(song, fix.COUNT[action])
+            if (beats_later := fix.count_beats(action)) is not None:
+                song = _counted_anew(song, beats_later)
             elif action in fix.TEMPO:
                 song = fix.recount(song, fix.TEMPO[action])
             elif runs := bars.runs_of(action):
@@ -2176,6 +2215,8 @@ def _build(
                             laid = {"mix": done.after.mix, "stems": done.after.stems}
                     song = done.before
                     line.update(decision=song.report["new_phases"][-1]["why"])
+        if any(a in fix.TEMPO or phase.bar_of(a) is not None for a in asked):      # read again on the song as it now is
+            song = replace(song, report=_count_read(replace(song, **laid) if laid else song).report)
         song.report["leave_steps"] = sum(fix.EXIT.get(a, 0) for a in asked)
         song.report["leave_voice_off"] = fix.VOICE_OFF in asked
         asked = [a for a in asked if not fix.of_the_song(a) and bars.runs_of(a) is None and phase.bar_of(a) is None]

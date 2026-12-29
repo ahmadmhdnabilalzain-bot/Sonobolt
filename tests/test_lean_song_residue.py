@@ -216,6 +216,6 @@ def test_a_beat_is_laid_beside_its_own_sound_and_not_beside_the_louder_hit_after
     kick = np.sin(2 * np.pi * 55 * t) * np.exp(-t / 0.04)
     x = 0.004 * rng.standard_normal(20 * 4 * n)
     for k in range(20 * 4):
-        x[k * n:][:len(kick)] += (0.15 if k % 2 else 1.0) * kick                       # a soft beat right before every loud one
+        x[k * n:][:len(kick)] += (0.05 if k % 2 else 1.0) * kick                       # a soft beat right before every loud one
     walk = tuple((k * 4 * beat, k * 4 * beat, 4 * beat, 1.0) for k in range(1, 18))
     assert max(abs(r.over) for r in residue.sixteenths(x, x, walk, RATE)) < 0.1

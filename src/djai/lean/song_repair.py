@@ -2,7 +2,7 @@
 
 Seven kinds, each a plain function on the engine's own shapes, none of which decides anything:
 
-* the count: ``move_count`` puts beat 1 half a beat or one, two, three beats later. Not a sample of the song changes; only where bars are counted from.
+* the count: ``move_count`` puts beat 1 any number of sixteenths earlier or later. Not a sample of the song changes; only where bars are counted from.
 * the tempo counted: ``recount`` counts the same sound at half or at twice the tempo, so that eight bars last twice or half as long.
 * the loop: ``longer_loops`` picks, among the passages the loop stage ranked, those repeated less often than the present one.
 * the opening of the intro: ``four_later`` lets a bar four bars later, the same place in the phrase, stand in for a soft first bar.
@@ -25,6 +25,7 @@ from . import file_check, groove_loop
 from .groove_types import BEATS, Groove, Song
 from .tempo_grid import TempoGrid
 
+SHIFT, MOST_SHIFT = "count_shift", 8       # ``count_shift_-1``: the count so many sixteenths later (minus: earlier)
 COUNT = {"count_half_later": 0.5, "count_1_later": 1.0, "count_2_later": 2.0, "count_3_later": 3.0}
 VOICE_OFF = "leave_voice_off"
 TEMPO = {"count_at_half": 0.5, "count_at_double": 2.0}
@@ -36,6 +37,8 @@ DOES = {
     "count_1_later": "count the song from one beat later: every bar line and the entry move, and the 8 bars of intro are made anew in front of the new entry; the song itself is not touched",
     "count_2_later": "count the song from two beats later: every bar line and the entry move, and the 8 bars of intro are made anew in front of the new entry; the song itself is not touched",
     "count_3_later": "count the song from three beats later (one beat earlier): every bar line and the entry move, and the 8 bars of intro are made anew in front of the new entry; the song itself is not touched",
+    SHIFT: "count the song from any number of sixteenths later (minus: earlier), told in \"sixteenths\": 2 is half a beat, 4 a beat; every bar line and the entry move, and the 8 bars of intro are "
+           "made anew in front of the new entry; the song itself is not touched",
     "count_at_half": "count the song at half the tempo: two of our bars become one, the 8 bars of intro last twice as many seconds and are made anew; the song's sound is not touched",
     "count_at_double": "count the song at twice the tempo: one of our bars becomes two, the 8 bars of intro last half as many seconds and are made anew; the song's sound is not touched",
     "longer_loop": "build the intro from a passage that is repeated less often (a longer loop)",
@@ -62,9 +65,21 @@ MIN_BODY_BARS, PHRASE_BARS = 16, 4     # as ``groove_deck``
 LEAVE = (*EXIT, VOICE_OFF)              # orders about the way out: the finished file stays as it is
 
 
+def shift_name(sixteenths: int) -> str:
+    return f"{SHIFT}_{sixteenths}"
+
+
+def count_beats(action: str) -> float | None:
+    """Beats an order moves the count by, None for any other order."""
+    if action in COUNT:
+        return COUNT[action]
+    head, _, told = action.rpartition("_")
+    return int(told) / 4 if head == SHIFT and told.lstrip("-").isdigit() else None
+
+
 def of_the_song(action: str) -> bool:
     """An order about the song itself or where it is left, not about its intro."""
-    return action in COUNT or action in TEMPO or action in EXIT or action == VOICE_OFF
+    return count_beats(action) is not None or action in TEMPO or action in EXIT or action == VOICE_OFF
 
 
 # --------------------------------------------------------------------------- the count
@@ -90,6 +105,8 @@ def move_count(song: Song, beats: float) -> Song:
     beat0 = int(round(song.beat0 + beats * beat))
     while beat0 - song.bar >= 0:                             # the first full bar the audio holds
         beat0 = int(round(beat0 - song.bar))
+    if beat0 < 0:
+        beat0 = int(round(beat0 + song.bar))
     after = _change(song, beat0, song.bpm, beats)
     moved = float(song.report.get("moved_count") or 0.0) + beats
     report = {**song.report, "moved_count": moved, **after}

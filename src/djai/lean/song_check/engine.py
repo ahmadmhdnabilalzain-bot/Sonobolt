@@ -81,6 +81,8 @@ class Builder:
 
     def action(self, said: dict, report: dict) -> str:
         """His order as the build takes it. Bars are told by the finished file and laid by the song's own count."""
+        if said["repair"] == song_repair.SHIFT:
+            return song_repair.shift_name(said["sixteenths"])
         if said["repair"] not in (lay_bars.ORDER, new_phase.ORDER):
             return said["repair"]
         shift = int(report["entry_bar"]) - groove_deck.INTRO_BARS
@@ -113,12 +115,14 @@ class Builder:
 
 def _counts(report: dict, actions: list[str]) -> list[str]:
     """The count can be moved while any reading doubts where the 1 is, and once only: a second move would be a guess on a guess."""
-    if any(a in song_repair.COUNT for a in actions):
+    if any(song_repair.count_beats(a) is not None for a in actions):
         return []
     start = next((c for c in report.get("checks", []) if c["name"] == "beat_one"), None)
     one = (report.get("one_tempo") or {}).get("beat_one")
     sure = start is not None and start["judged"] and start["passed"] and one is not None and one["known"] and not one["shift_beats"]
-    return [] if sure else list(song_repair.COUNT)
+    told = report.get("one_tempo") or {}
+    doubted = bool(told.get("count_chosen")) or (told.get("count_place") or {}).get("state") in ("off", "split")
+    return [] if sure and not doubted else [*song_repair.COUNT, song_repair.SHIFT]
 
 
 def _tempos(report: dict, actions: list[str]) -> list[str]:
