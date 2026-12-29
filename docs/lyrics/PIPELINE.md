@@ -84,7 +84,6 @@ In order of expected effect on what a customer sees:
 | Setting | Where | Chosen on | What a re-choice on the owner's songs needs |
 |---|---|---|---|
 | Decoder: jump 3, skip 2, blank bias 4 | `structure/ctc_decode.py` | 14 JamendoLyrics songs, tune half (4 of them later found to be the exam's) | line starts of known time on the owner's songs: none exist, someone has to mark some |
-| Wrong-song gate: 4 lines and 25 % | `structure/folder.py` | the same 14 songs | no labels: each of the 16 songs against its own text and the other 15; can be done now |
 | Second look over unconfirmed stretches, stretch of 4 s | `structure/place.py` | 34 JamendoLyrics songs, tune half, with moved parts | marked line starts, as for the decoder |
 | Filler margin 2; voice gate -35 dB, cost 10 | `ctc_decode.py`, `acoustic.py` | not recorded apart; in use since the first 14 songs | as for the decoder |
 | "sure" within 0.1 s, "likely" within 0.5 s | `structure/place.py` | no choice recorded; 0.5 s is the pass mark's tolerance | marked line starts, to read how often each grade is right |
@@ -92,7 +91,7 @@ In order of expected effect on what a customer sees:
 | Line-start cue weights (`line_starts_dp`) | `structure/asr_lines.py` (same reader) | 40 songs: 01-30 with LRCLIB lines, 31-40 JamendoLyrics | line breaks of the owner's songs from their published texts; can be done now for those with text |
 | Key finder's weights | `analysis/key_model.py` | tuning halves of Freesound Loop Dataset (CC0 / CC BY 3.0) and AAM and others, `docs/analysis/measurements/key.md`: free for commercial use, but research sets | key labels for the owner's songs from somebody who can tell |
 
-Chosen on the owner's songs, so not open: the border finder's and the name classifier's weights, the line-end settings.
+Chosen on the owner's songs, so not open: the wrong-song gate (re-chosen 28 Dec, 4 lines and 20 %), the border finder's and the name classifier's weights, the line-end settings.
 `HEARD_MIN` (`structure/find.py`, 0.25) has no recorded source. The stem-quality gates (`stem_gates.py`) name a
 "tune half" of true stems; which set, I did not check.
 

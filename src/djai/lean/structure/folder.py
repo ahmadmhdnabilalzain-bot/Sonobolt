@@ -16,6 +16,8 @@ heard are used (when a transcriber is given) and nothing is called sure.
 from __future__ import annotations
 
 import argparse
+import ctypes
+import gc
 import json
 import logging
 import re
@@ -27,7 +29,7 @@ import numpy as np
 
 from .. import lyrics_agent, lyrics_ref
 from ..lyrics_agent import Finding
-from . import dj_names, find, naming
+from . import dj_names, find, naming, offset
 from .acoustic import RATE, silence_gate
 from .borders import Borders, Music, finder, from_music
 from .parts import Grid, Line, Part, certainty, on_borders, phrase_phase, rename, sections
@@ -38,7 +40,7 @@ log = logging.getLogger("djai.lean.structure.folder")     # not __name__: under 
 
 VERSION = 2
 FILE = "structure.json"
-GATE_SHARE, GATE_LINES = 0.25, 4       # measured: docs/lyrics/MEASURED.md
+GATE_SHARE, GATE_LINES = 0.20, 4       # chosen on the owner's 16 songs, our splitter (docs/lyrics/MEASURED.md)
 SONG_SURE_SHARE = 0.5
 TRY_TEXTS = 3                          # this many published texts are tried before giving up
 UNTEXTED_WORDS = 4                 # fewer words than this outside the text are ad-libs or mishearings
@@ -186,7 +188,9 @@ def named(parts: list[Part], lines: Sequence[Line], music: Music) -> list[Part]:
     if not parts or not music.level_db:
         return parts
     out = []
-    for part, row in zip(parts, naming.chances(heard_parts(parts, lines, music))):
+    # how the words come back helps outside Arabic only (on Arabic singing it named a little worse)
+    returns = naming.by_return() and language_of_text(" ".join(line.key for line in lines)) != "ar"
+    for part, row in zip(parts, naming.chances(heard_parts(parts, lines, music), returns=returns)):
         chance = float(row.max())
         label = naming.KINDS[int(row.argmax())]
         sure = chance >= naming.SURE and (not part.lines or part.certainty == "sure")
@@ -237,6 +241,9 @@ def analyse(voice: np.ndarray, grid: Grid, bar_levels_db: Sequence[Sequence[floa
                  "words": _words(s, text.lines[s.line])} for s in sung]
         lines = [Line(" ".join(tokenize(r["text"])), s.start_s, s.end_s, s.certainty, text.stanzas[s.line])
                  for r, s in zip(rows, sung)]
+        moved = offset.moved_by(voice, RATE, [r["start_s"] for r in rows if r["certainty"] != "unsure"])
+        if moved is not None:
+            warnings.append(f"the line times seem to be off by {moved:+.1f} s against the voice: check them")
         if transcribe:
             more, more_rows = untexted(words_once(voice), sung)
             merged = sorted(zip([*lines, *more], [*rows, *more_rows]), key=lambda x: x[0].start_s)
@@ -320,29 +327,38 @@ def load_folder(folder: Path, rate: int = 44100) -> tuple[np.ndarray, Grid, list
 
 
 def models(language_of: Callable[[np.ndarray], str], w2v_root: Path | None = None) -> Hear:
-    """The product's witnesses: the all-language model, and the language's own (downloaded on first use)."""
+    """The product's witnesses: the all-language model, and the language's own (downloaded on first use). Each is
+    loaded, heard and freed before the next: held together with the transcriber they took 6.5 GB of a 15 GB server."""
     from .acoustic import Omnilingual, Wav2Vec2, fetch_language, spell
 
-    omni = Omnilingual()
-    own: dict[str, Wav2Vec2] = {}
+    def listen(load: Callable, voice: np.ndarray, text: str) -> Witness:
+        model = load()
+        emissions = model.emissions(voice, set(spell(text, model.vocabulary)) | {" "})
+        return Witness(silence_gate(emissions, voice), model.vocabulary)
 
     def hear(voice: np.ndarray, text: str) -> list[Witness]:
-        found = [omni]
         language = language_of(voice)
         try:
             folder = fetch_language(language, w2v_root)
         except Exception as exc:       # no network or a wrong hash: one witness, so nothing will be called sure
             log.warning("second model not available (%s)", type(exc).__name__)
             folder = None
-        if folder:
-            found.append(own.setdefault(language, Wav2Vec2(folder)))
-        out = []
-        for model in found:
-            emissions = model.emissions(voice, set(spell(text, model.vocabulary)) | {" "})
-            out.append(Witness(silence_gate(emissions, voice), model.vocabulary))
-        return out
+        found = []
+        for load in [Omnilingual] + ([lambda: Wav2Vec2(folder)] if folder else []):
+            found.append(listen(load, voice, text))
+            release()
+        return found
 
     return hear
+
+
+def release() -> None:
+    """Freed memory back to the system (glibc keeps it otherwise, and the next model is loaded on top)."""
+    gc.collect()
+    try:
+        ctypes.CDLL("libc.so.6").malloc_trim(0)
+    except (OSError, AttributeError):          # another C library: nothing to do
+        pass
 
 
 def write(folder: Path, record: dict) -> Path:

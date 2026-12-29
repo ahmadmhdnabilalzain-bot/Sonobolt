@@ -146,7 +146,7 @@ class JobRun:
                 if not s.get("stems"):
                     self.separate_again(s)
                 s["clean"] = str(self.step("clean version", make, self.source(s), self.tracks / sid, self.heard(s), song=sid))
-                self.play_plain(s, "a clean version")        # an edit would be cut from the full recording
+                self.play_plain(s, "a clean version")        # an edit would be cut from the recording with every word in it
                 kept.append(sid)
             except Exception as exc:          # noqa: BLE001 - the type only
                 self.refuse(s, f"its words could not be checked or taken out for the clean version ({type(exc).__name__})")
