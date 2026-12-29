@@ -1,0 +1,221 @@
+section	control name	page	what it does
+channel	Input selector switch (CH 1-4)	24	Chooses which source feeds each channel strip.
+channel	Input position: Bluetooth	25	Feeds the channel from a wirelessly paired computer or mobile device.
+channel	Input position: USB A / B	25	Feeds the channel from a computer on either USB port.
+channel	Input position: DIGITAL	25	Takes the coaxial digital input, normally from a multi player.
+channel	Input position: LINE	25	Takes the analogue line-level input.
+channel	Input position: PHONO	25	Takes the turntable input.
+channel	Input position: RETURN	25	Brings the external effects unit's return onto this channel.
+channel	Input position: mobile USB	25	Brings the MULTI I/O mobile device's effected sound onto this channel.
+channel	TRIM knob	25	Sets the channel's input gain.
+channel	Channel level meter	25	Shows signal level ahead of the channel fader.
+channel	EQ/ISO HI knob	25	Cuts or boosts highs, listed as -26 to +6 dB.
+channel	EQ/ISO MID knob	25	Cuts or boosts mids, listed as -26 to +6 dB.
+channel	EQ/ISO LOW knob	25	Cuts or boosts lows, listed as -26 to +6 dB.
+channel	CUE A button	32	Sends the channel to headphone output A for monitoring.
+channel	CUE B button	32	Sends the channel to headphone output B for monitoring.
+channel	Beat FX indicator (channel)	25	Lit on whichever channel Beat FX is assigned to.
+channel	Channel fader	25	Sets channel output volume, up louder, following the selected curve.
+crossfader/fader curve	CROSSFADER ASSIGN switch: A	25	Routes the channel to the left side of the crossfader.
+crossfader/fader curve	CROSSFADER ASSIGN switch: THRU	26	Makes the channel ignore the crossfader.
+crossfader/fader curve	CROSSFADER ASSIGN switch: B	26	Routes the channel to the right side of the crossfader.
+crossfader/fader curve	Crossfader	26	Blends the channels assigned to sides A and B.
+crossfader/fader curve	CH FADER curve switch	26	Picks how channel volume rises over fader travel.
+crossfader/fader curve	Channel curve: late rise	26	Most of the volume increase happens near the top of travel.
+crossfader/fader curve	Channel curve: even rise	26	Volume increases progressively across the whole travel.
+crossfader/fader curve	Channel curve: early rise	26	Volume increases sharply just off the bottom position.
+crossfader/fader curve	CROSSFADER curve switch	26	Picks how the two crossfader sides trade level.
+crossfader/fader curve	Crossfader curve: sharp cut	26	Opposite side comes in abruptly as soon as the fader leaves an end.
+crossfader/fader curve	Crossfader curve: intermediate	27	Behaviour halfway between the gradual blend and the sharp cut.
+crossfader/fader curve	Crossfader curve: gradual blend	27	One side fades up while the other fades down smoothly.
+isolator/EQ	EQ CURVE switch	26	Makes the three band knobs act as isolator or equaliser for the channels.
+isolator/EQ	EQ CURVE: ISO	47	Isolator mode; panel drawing marks full cut (minus infinity) on the band knobs.
+isolator/EQ	EQ CURVE: EQ	47	Equaliser mode; cut stops at -26 dB, boost reaches +6 dB.
+master	MASTER LEVEL knob	26	Sets main output volume.
+master	CLIP indicator	26	Warns that the analogue master outputs are overloading.
+master	Master level meter	26	Shows level going to both analogue and digital master outputs.
+booth	BOOTH EQ HI knob	33	Booth monitor treble, -12 to +6 dB.
+booth	BOOTH EQ LOW knob	33	Booth monitor bass, -12 to +6 dB.
+booth	BOOTH LEVEL knob	33	Sets booth monitor volume.
+headphones	LINK CUE button (A and B)	31	Monitors the Link Monitor feed from rekordbox or a player.
+headphones	MONO SPLIT button (A and B)	31	Lit: cue left, master right. Unlit: cued channel in stereo.
+headphones	MIX knob (A and B)	31	Balances cued sound against master in the headphones.
+headphones	Headphone LEVEL knob (A and B)	31	Sets headphone volume.
+headphones	CUE button press-again off	32	Pressing an active cue button a second time stops monitoring it.
+mic	MIC 1 LEVEL knob	34	Volume of microphone input 1.
+mic	MIC 2 LEVEL knob	34	Volume of microphone input 2.
+mic	MIC EQ HI knob	34	Microphone treble, -12 to +12 dB.
+mic	MIC EQ LOW knob	34	Microphone bass, -12 to +12 dB.
+mic	TALKOVER button	34	Toggles ducking of other channels while someone speaks into the mic.
+mic	MIC FX: ECHO button	35	Adds repeating, decaying echoes to the voice.
+mic	MIC FX: PITCH button	35	Shifts the voice's pitch.
+mic	MIC FX: MEGAPHONE button	35	Makes the voice sound like a megaphone.
+mic	MIC FX PARAMETER knob	35	Sets the amount for the chosen mic effect.
+mic	MIC REVERB button	35	Toggles reverb on the microphone.
+mic	MIC REVERB PARAMETER knob	35	Sets the reverb amount.
+mic	MIC BEAT FX indicator	35	Lit when Beat FX targets the mic; blinks while processing it.
+mic	MIC on/off button	35	Tap toggles the mic; holding gives push-to-talk.
+mic	MIC 1 PHANTOM ON/OFF button	35	Hold to switch 48 V phantom power on XLR mic 1.
+sound color fx	SPACE button	40	Reverb: left feeds mids and lows, right mids and highs; PARAMETER is feedback.
+sound color fx	DUB ECHO button	40	Decaying echo: left on mids, right on highs; PARAMETER is feedback.
+sound color fx	SWEEP button	40	Left widens a notch, right narrows a bandpass; PARAMETER sets centre frequency.
+sound color fx	NOISE button	41	Adds filtered white noise; COLOR moves cutoff, PARAMETER sets noise volume, EQ shapes noise.
+sound color fx	CRUSH button	41	Left crushes; right high-passes the crushed sound; PARAMETER sets crush effect.
+sound color fx	FILTER button	41	Left sweeps low-pass, right sweeps high-pass; PARAMETER sets resonance.
+sound color fx	Sound Color FX selection behaviour	39	One effect at once across CH 1-4; press the active button again to disable.
+sound color fx	PARAMETER knob	38	Adjusts the selected effect's secondary amount.
+sound color fx	COLOR knob (per channel)	38	Drives the selected effect on that channel; direction changes the character.
+sound color fx	CENTER LOCK switch	38	When ON, a fast turn to centre holds the COLOR knob until released.
+sound color fx	CENTER LOCK indicator	38	Lit while centre locking is enabled.
+beat fx	DELAY	52	Single repeat; main parameter delay time (1-4000 ms). Beats 1/16,1/8,1/4,1/3,1/2,2/3,3/4,1,2,4,8,16.
+beat fx	ECHO	52	Fading repeats; main parameter delay time (1-4000 ms). Beats 1/16,1/8,1/4,1/3,1/2,2/3,3/4,1,2,4,8,16.
+beat fx	PING PONG	52	Fading left/right-offset echoes; delay time 10-4000 ms. Beats 1/16,1/8,1/4,1/3,1/2,2/3,3/4,1,2,4,8,16.
+beat fx	SPIRAL	53	Reverberant repeats; delay time 10-4000 ms, depth also sets feedback. Beats 1/16,1/8,1/4,1/3,1/2,2/3,3/4,1,2,4,8,16.
+beat fx	HELIX	53	Loops captured audio; effect time 10-4000 ms, depth sets overlay. Beats 1/16,1/8,1/4,1/2,1,2,4,8,16.
+beat fx	REVERB	53	Reverb; BEAT/TIME set amount 1-100%, X-PAD filter cutoff. Stored: 1,10,20,30,40,50,60,70,80,90,100.
+beat fx	FLANGER	54	Tempo-synced flange; main parameter sweep period 10-32000 ms. Beats 1/16,1/8,1/4,1/2,1,2,4,8,16,32,64.
+beat fx	PHASER	54	Tempo-synced phasing; main parameter sweep period 10-32000 ms. Beats 1/16,1/8,1/4,1/2,1,2,4,8,16,32,64.
+beat fx	FILTER	54	Cutoff sweeps in tempo; main parameter sweep period 10-32000 ms. Beats 1/16,1/8,1/4,1/2,1,2,4,8,16,32,64.
+beat fx	TRIPLET FILTER	55	Triplet-based filter sweep; period 10-32000 ms. Beats 1/12,1/6,1/3,2/3,4/3,8/3,12/3.
+beat fx	TRANS	55	Rhythmic gating; time 10-16000 ms, depth also sets duty. Beats 1/16,1/8,1/4,1/2,1,2,4,8,16.
+beat fx	ROLL	55	Captures at ON and repeats; loop time 10-4000 ms. Beats 1/16,1/8,1/4,1/2,1,2,4,8,16.
+beat fx	TRIPLET ROLL	56	Captures at ON and repeats in triplets; loop 10-4000 ms. Beats 1/12,1/6,1/3,2/3,4/3,8/3,12/3.
+beat fx	MOBIUS	56	Endlessly rising/falling oscillator; period sign sets direction. Beats 1/16 to 64, plus negatives.
+beat fx	MOBIUS extra controls	56	LEVEL/DEPTH sets oscillator volume; X-PAD changes its waveform; negative time to -32000 ms.
+beat fx	HELIX overlay trick	53	Depth fully left then right changes decay; fully right freezes the output.
+beat fx	Effect tail and cue footnote	56	Delay-type and reverb tails survive fader at zero; channel effects cannot be pre-cued.
+beat fx	Beat FX selector switch	48	Rotary choosing one of fourteen effects.
+beat fx	CH SELECT: 1-4	48	Applies Beat FX to one of the four channels.
+beat fx	CH SELECT: MIC	48	Applies Beat FX to the microphone.
+beat fx	CH SELECT: CF.A / CF.B	48	Applies Beat FX to a crossfader side.
+beat fx	CH SELECT: MST	48	Applies Beat FX to the master mix.
+beat fx	TIME knob	48	Adjusts the effect's time or period value.
+beat fx	LEVEL/DEPTH knob	48	Sets effect amount; fully left leaves the original sound.
+beat fx	ON/OFF button	48	Toggles Beat FX; blinks while active.
+beat fx	BEAT left/right buttons	47	Steps the beat fraction; also shows parameters for some effects.
+beat fx	TAP button	47	Tap repeatedly to enter tempo by hand.
+beat fx	AUTO/TAP button	48	Switches automatic BPM detection (70-180) or manual; auto at power-on.
+beat fx	BPM entry by TIME knob	51	Holding TAP and turning TIME sets tempo manually.
+beat fx	BPM fine adjust	51	Holding TAP with AUTO/TAP or BEAT buttons changes tempo in 0.1 steps.
+beat fx	QUANTIZE/UTILITY (WAKE UP) button	47	Press toggles quantize or wakes unit; hold opens utility menu.
+beat fx	Quantize (PRO DJ LINK)	46	Snaps effect timing to the track's rekordbox beat grid.
+beat fx	FX FREQUENCY LOW button	48	Includes or excludes the low band from Beat FX processing.
+beat fx	FX FREQUENCY MID button	48	Includes or excludes the mid band from Beat FX processing.
+beat fx	FX FREQUENCY HI button	48	Includes or excludes the high band from Beat FX processing.
+beat fx	Beat FX indicator	47	Marks the assigned channel; blinks while the effect runs.
+x-pad	X-PAD	47	Touch engages effect, release stops; sliding changes time or amount.
+x-pad	X-PAD per-effect mapping	52	Controls delay/loop/cycle time; reverb cutoff and Mobius waveform differ.
+send/return	INSERT SOURCE switch	44	Chooses RETURN jacks or mobile USB as the insert effect's source.
+send/return	SEND CH switch	44	Assigns MULTI I/O to a channel, mic, crossfader side or master.
+send/return	SEND LEVEL knob	44	Sets how much signal goes to the external processor.
+send/return	INSERT button	44	Toggles insert routing; blinks when active.
+send/return	Mobile device USB port	44	Connects a phone or tablet running effect apps.
+send/return	Mobile USB indicator	44	Solid for a compatible device, blinking for an incompatible one.
+send/return	Insert method	42	Effected signal replaces the original in the chosen path.
+send/return	Return method	43	Effect comes back on a separate channel to blend with the dry one.
+send/return	MULTI I/O automatic off	45	Disables itself when the send and RETURN selections would feed each other.
+usb/midi	MIDI ON/OFF button	58	Toggles sending of controller messages to DJ software.
+usb/midi	MIDI START/STOP button	58	Alternately sends start and stop, even with MIDI off.
+usb/midi	MIDI timing clock	58	Tempo clock is transmitted regardless of the MIDI button.
+usb/midi	USB connection indicator	57	Blinks with computer connected; slower blink means driver software missing.
+usb/midi	USB A and B port pairs	57	Each side has Type-B and Type-C; only the first connected works.
+bluetooth	BLUETOOTH PAIRING button	59	Hold about two seconds to pair; short press reconnects a known device.
+bluetooth	Bluetooth status light	59	Blinking while waiting, steady once connected.
+bluetooth	Single Bluetooth pairing	60	Remembers one device; pairing another replaces it.
+settings	L/R BALANCE	29	Shifts stereo balance on all outputs; L128 to R127, X-PAD adjustable.
+settings	Master peak limiter	76	Limits analogue master: off, 21, 18, 15 or 12 dB; default 21.
+settings	Master ATT	76	Lowers analogue master outputs, 0 to -12 dB in 3 dB steps.
+settings	Master MONO/STEREO	76	Sums or keeps stereo on analogue master; default stereo.
+settings	Digital master reference level	76	Sets dBFS matching meter zero, -30 to -6; default -21.
+settings	Digital master sampling rate	76	44.1, 48, 88.2 or 96 kHz; default 96.
+settings	Digital master peak limiter	77	Reduces distortion on digital output; default on.
+settings	Digital master MONO/STEREO	77	Mono or stereo digital output; default stereo.
+settings	Booth ATT	77	Lowers booth output, 0 to -12 dB.
+settings	Booth MONO/STEREO	77	Mono or stereo booth output; default stereo.
+settings	Booth mute when mic on	77	Silences booth while the mic is live; default off.
+settings	Mic to master peak limiter	77	Limiter for mic in master, 0-21 dB steps or off (default).
+settings	Mic to booth attenuation	77	Mic level in booth, silent to 0 dB; default 0.
+settings	Mic to booth peak limiter	78	Limiter for mic in booth, 0-21 dB steps or off.
+settings	Exclude mic from REC OUT	78	When on, recordings omit the microphone; default off.
+settings	Mic phantom lock	78	Disables the phantom power button until unlocked; locked by default.
+settings	Mixer settings lock	78	Prevents changes to mixer settings; default unlocked.
+settings	Owner setting save	78	Stores mixer and personal settings as the power-on defaults.
+settings	Owner setting load	78	Recalls the stored owner settings.
+settings	Load stored Beat FX setting	79	Resets beats and FX frequency bands to saved personal defaults.
+settings	Store Beat FX setting	79	Saves current beats and frequency bands as personal defaults.
+settings	Headphones A default mode	79	Stereo (default), mono split, or none meaning unchanged on import.
+settings	Headphones B default mode	79	Stereo, mono split, or none (default) meaning unchanged on import.
+settings	Beat FX quantize default	79	Quantize on or off for Beat FX; default on.
+settings	Mic low cut	80	Removes mic lows; off or on for MC use (default).
+settings	Mic echo beats	80	Echo timing 1/8,1/4,1/2,3/4,1,2,4,8 beats; default 1.
+settings	Talkover mode	80	Advanced (default) ducks only mids; normal ducks everything else.
+settings	Talkover level	80	Ducking depth: silent, -24, -18 (default), -12 or -6 dB.
+settings	MIDI channel	80	Chooses channel 1-16.
+settings	MIDI button type	80	Buttons send toggle (default) or trigger messages.
+settings	Stored default: DELAY/ECHO/PING PONG/SPIRAL	81	Default beat (1) and per-band on/off for these four effects.
+settings	Stored default: HELIX/TRANS/ROLL	81	Default beat (1) and per-band on/off.
+settings	Stored default: REVERB	81	Default level (50) and per-band on/off.
+settings	Stored default: FLANGER/PHASER/FILTER	81	Default beat (4) and per-band on/off.
+settings	Stored default: TRIPLET FILTER	82	Default beat (4/3) and per-band on/off.
+settings	Stored default: TRIPLET ROLL	82	Default beat (1/3) and per-band on/off.
+settings	Stored default: MOBIUS	82	Default signed beat (4) and per-band on/off.
+setup/display	Power button	10	Switches the unit on and off; located on the rear.
+setup/display	RETURN jacks	10	Quarter-inch inputs from external effects; left alone feeds both channels.
+setup/display	SIGNAL GND terminal	10	Turntable earth connection to reduce hum.
+setup/display	PHONO inputs (RCA)	11	Turntable inputs for moving-magnet cartridges; fit shorting plugs when unused.
+setup/display	LINE inputs (RCA)	11	Line-level inputs for players.
+setup/display	MIC 1 input (XLR/TRS)	11	First microphone socket, phantom-capable on XLR.
+setup/display	MIC 2 input (TRS)	11	Second microphone socket.
+setup/display	Kensington slot	11	Anti-theft cable lock point.
+setup/display	AC IN	11	Mains power inlet.
+setup/display	SEND jacks	11	Outputs to external effects; left only gives mono.
+setup/display	REC OUT (RCA)	11	Output to a recorder.
+setup/display	MASTER 2 (RCA)	11	Unbalanced main output.
+setup/display	MASTER 1 (XLR)	11	Balanced main output only.
+setup/display	BOOTH jacks	11	Balanced booth monitor outputs; left only gives mono.
+setup/display	DIGITAL MASTER OUT (RCA)	12	Coaxial S/PDIF copy of the master.
+setup/display	DIGITAL CH IN (RCA)	12	Coaxial digital inputs from players.
+setup/display	LINK (LAN) port	12	Network connection to rekordbox computers and multi players.
+setup/display	Wireless antenna	12	Raise for Wi-Fi or Bluetooth.
+setup/display	Antenna attach/detach	62	Screw-on antenna; remove for transport.
+setup/display	PHONES A jacks	31	Headphone sockets (quarter-inch and mini) for monitor bus A.
+setup/display	PHONES B jacks (front)	10	Front-panel headphone sockets for monitor bus B.
+setup/display	USB top ports A/B	22	Computer audio and control connections.
+setup/display	Beat FX screen	49	Shows effect, tempo, beat value and pad position.
+setup/display	Screen: QUANTIZE status	49	Red when on, grey without grid data, hidden when off.
+setup/display	Screen: AUTO/TAP status	49	Shows tempo mode; BPM blinks if auto detection is unreliable.
+setup/display	Screen: BPM value	49	Current tempo readout.
+setup/display	Screen: effect name	49	Names the selected Beat FX.
+setup/display	Screen: beat/parameter	49	Highlights chosen beat and its time; blinks when out of range.
+setup/display	Screen: X-PAD status	49	Shows the touched position.
+setup/display	UTILITY screen	74	Menu with Wi-Fi strength, lock marker and page number.
+setup/display	Utility navigation	75	TIME or BEAT scrolls, TAP confirms, AUTO/TAP cancels, UTILITY closes.
+setup/display	Power management	84	Sleeps after 20 minutes without audio or link; default on.
+setup/display	Power management wake	84	Press QUANTIZE/UTILITY to leave sleep mode.
+setup/display	Display brightness	81	Touch screen brightness 1-5 (default 5) or white.
+setup/display	Indicator brightness	81	LED brightness 1-3; default 3.
+setup/display	MY SETTINGS save to storage	85	Writes personal preferences to a USB drive or rekordbox.
+setup/display	MY SETTINGS load from storage	86	Imports preferences from a player's drive or rekordbox over PRO DJ LINK.
+setup/display	Sound check: source	84	White noise (default) or sine; X-PAD picks sine frequency.
+setup/display	Sound check: stereo side	84	Test signal left, right or both.
+setup/display	Sound check: volume	84	Level of the test signal.
+setup/display	Sound check: output	84	Chooses which output gets the test signal.
+setup/display	Sound check: start/stop	87	TAP starts and stops the test tone.
+setup/display	Factory reset	88	Hold UTILITY while pressing power, confirm, then switch off.
+setup/display	Wi-Fi on/off	64	Enables wireless networking; default off, reconnects to known access points.
+setup/display	Wi-Fi WPS push-button	65	Joins using the router's WPS button.
+setup/display	Wi-Fi WPS PIN	66	Joins by entering the mixer's code into the router.
+setup/display	Wi-Fi SSID search	68	Pick a found network, encryption type and password.
+setup/display	Wi-Fi manual entry	70	Type network name, encryption and password.
+setup/display	Wi-Fi information	72	Shows network name, IP and MAC addresses.
+setup/display	Wired LAN information	73	Shows wired IP and MAC addresses.
+setup/display	PRO DJ LINK	7	Networks up to four players and two computers through a switch.
+setup/display	Link Monitor	7	Preview tracks from rekordbox or players in headphones.
+setup/display	On-air status	7	Shares channel on-air state with players.
+setup/display	Stagehand app	8	Tablet status viewing and remote control.
+setup/display	Driver / Setting Utility install	13	Windows gets driver and utility; Mac gets utility only.
+setup/display	Utility: MIXER INPUT tab	15	Shows the positions of the input selectors.
+setup/display	Utility: audio output routing	19	Assigns mixer signals to computer USB channel pairs.
+setup/display	Utility: USB Output Level	16	Sets level sent to the computer.
+setup/display	Utility: ASIO buffer (Windows)	17	Trades dropout safety against latency.
+setup/display	Utility: About tab	18	Shows firmware and software versions.

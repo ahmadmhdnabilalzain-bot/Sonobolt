@@ -1,0 +1,251 @@
+deck	TEMPO slider	41	Changes track speed; toward plus is faster, minus is slower.
+deck	KEY LOCK button	43	Toggles keeping the original pitch while tempo changes; lit when active.
+deck	SYNC button	44	Matches this deck's tempo and beat position to the other deck.
+deck	SHIFT + SYNC	44	Switches Beat Sync off.
+deck	TEMPO RANGE button	42	Cycles the slider's span through 8, 16 and 50 percent.
+deck	RESET button	42	Returns the track to original speed, whatever the slider position.
+deck	SLIP button	65	Toggles Slip; blinks while slipping; loading a track also cancels it.
+deck	SLIP button (WAKE UP), left deck	101	Wakes the unit from its power-saving Off mode.
+deck	CENSOR button	42	Plays backwards while held, then resumes where playback would have been.
+deck	SHIFT + CENSOR (reverse)	42	Latches reverse playback and jog direction; repeat the combination to restore normal.
+deck	KEY - button	41	Adjusts the track's musical key downward.
+deck	KEY + button	41	Adjusts the track's musical key upward.
+deck	SHIFT + KEY - (Key Sync)	45	Matches this deck's key to a compatible key of the other deck.
+deck	SHIFT + KEY + (key reset)	45	Restores the track's original key.
+deck	START/STOP button	42	Plays or pauses the loaded track; platter spins during playback.
+deck	STOP TIME knob	44	Sets how long playback and platter take to halt; clockwise is longer.
+deck	PITCH BEND - button	41	Temporarily lowers pitch while adjusting a mix.
+deck	PITCH BEND + button	41	Temporarily raises pitch while adjusting a mix.
+deck	SHIFT + PITCH BEND - / +	16	Zooms the detailed waveform on the jog screen out or in.
+jog	Jog wheel platter (motorised)	43	Touch the top and turn during playback to scratch; release to resume.
+jog	SHIFT + jog top (Jog Skip)	43	Skips quickly through the track in the turning direction.
+jog	Jog wheel in loop adjust mode	48	Turning finely moves the selected loop-in or loop-out point.
+jog	33 button	43	Sets platter rotation to 33 rpm.
+jog	45 button	43	Sets platter rotation to 45 rpm.
+jog	SHIFT + 33 or 45	15	Changes jog screen view: waveform, virtual deck, artwork or DJ logo.
+jog	33 or 45 pressed twice	16	Shows or hides the rotating digital position marker, hidden by default.
+jog	Motor torque setting (MOTOR TORQUE)	99	Utility choice of low or high platter torque; high is factory.
+jog	Start time (fixed specification)	106	Platter reaches 33 rpm in 0.7 seconds; no adjustment is described.
+jog	Stop time (STOP TIME knob)	44	Braking length is set per deck with this knob.
+jog	Electronic brake and direct drive	106	Servo direct-drive brushless motor, electronic braking, 207 mm aluminium platter.
+jog	Slip sheets under top plate	103	Swap sheets, with power off, to change platter feel when scratching.
+jog	Marking sticker	7	Stick-on platter marker showing playback position.
+browse	Rotary selector turn	38	Scrolls up and down through library or crates.
+browse	Rotary selector press	38	Switches panes, opens file levels, or steps to the right category.
+browse	BACK button	38	Moves between library and crates, opens subcrates, or goes back a level.
+browse	SHIFT + BACK (VIEW)	38	Changes the Serato screen layout.
+browse	BACK button held	97	Opens or closes the settings menu on the jog screen.
+browse	LOAD button	39	Loads the highlighted track onto this deck.
+browse	LOAD pressed twice (Instant Doubles)	39	Copies the other deck's track here at the same position.
+browse	SHIFT + LOAD	39	Sends the track to Serato's Prepare pane.
+loop	AUTO LOOP button	46	Starts a set-length loop or Auto Beat Loop, depending on utility setting.
+loop	SHIFT + AUTO LOOP	46	Turns a loop on or off.
+loop	1/2X button	47	Halves the current loop length.
+loop	SHIFT + 1/2X during playback	47	Sets the loop-in point.
+loop	2X button	47	Doubles the current loop length.
+loop	SHIFT + 2X during playback	47	Sets the loop-out point and starts looping.
+loop	SHIFT + 1/2X during a loop	48	Enters loop-in adjustment; exits on repeat press or ten idle seconds.
+loop	SHIFT + 2X during a loop	48	Enters loop-out adjustment using the jog wheel.
+performance pads	PARAMETER 1 left/right buttons	49	Change the active pad mode's main parameter.
+performance pads	SHIFT + PARAMETER 1 (PARAMETER 2)	55	Changes a second parameter in modes such as Pitch Play and Slicer.
+performance pads	SHIFT button	49	Held with other controls to reach their secondary functions.
+performance pads	SAMPLER VOLUME knob	49	Sets sampler loudness.
+performance pads	HOT CUE mode (HOT CUE button)	50	Eight pads set cues on empty pads and play from stored ones.
+performance pads	HOT CUE mode: SHIFT + pad	50	Deletes that pad's cue.
+performance pads	PITCH PLAY mode (SHIFT + HOT CUE)	54	Pads replay a chosen cue at different semitone pitches; needs Pitch 'n Time.
+performance pads	PITCH PLAY: SHIFT + pad	54	Chooses which stored cue the mode plays.
+performance pads	PITCH PLAY: PARAMETER 1	54	Cycles upper, middle and lower pitch ranges.
+performance pads	PITCH PLAY: SHIFT + PARAMETER 1	55	Moves the pitch range by one semitone.
+performance pads	ROLL mode (ROLL button)	51	Holding a pad loop-rolls its beat length; release rejoins the running track.
+performance pads	ROLL: PARAMETER 1	51	Shifts pad lengths among sets spanning 1/32 up to 32 beats.
+performance pads	ROLL: 1/2X or 2X while rolling	51	Changes the current roll length.
+performance pads	SLICER LOOP mode (SHIFT + ROLL)	55	Splits a beat range into eight slices; held pad loops one.
+performance pads	SLICER LOOP: SHIFT + PARAMETER 1	55	Sets the sliced range from 2 to 64 beats.
+performance pads	SLICER LOOP: PARAMETER 1	56	Sets how much of a slice loops: 1/8, 1/4, 1/2 or whole.
+performance pads	SLICER LOOP exit	57	Pressing ROLL, HOT CUE or SAMPLER leaves the mode.
+performance pads	SAVED LOOP mode (SAVED LOOP button)	52	Pads store the playing loop to eight slots and recall them.
+performance pads	SAVED LOOP: SHIFT + filled pad	52	Plays the stored loop from its start.
+performance pads	SAVED LOOP: press active pad again	52	Cancels the playing loop.
+performance pads	SAVED LOOP: PARAMETER 1 during loop	52	Changes loop length and overwrites the saved version.
+performance pads	SAVED LOOP: SHIFT + 1/2X or 2X	52	Moves the loop without resizing it, overwriting the save.
+performance pads	SAVED FLIP mode (SHIFT + SAVED LOOP)	57	Pads save recorded cue sequences and play them; needs purchased Serato Flip.
+performance pads	SAVED FLIP: pad during Flip	58	Restarts the playing Flip from its beginning.
+performance pads	SAVED FLIP: SHIFT + pad	58	Queues a Flip until its start point, or cancels one already playing.
+performance pads	SAMPLER mode (SAMPLER button)	53	Eight pads trigger sampler slots.
+performance pads	SAMPLER: PARAMETER 1	53	Switches among sample banks A to D.
+performance pads	SAMPLER: SHIFT + pad	54	Stops that sample slot.
+performance pads	SCRATCH BANK mode (SHIFT + SAMPLER)	59	Pads load one of eight scratch bank slots onto the deck.
+performance pads	SCRATCH BANK: SHIFT + pad	59	Reloads the previously loaded track.
+performance pads	FX TRIGGER mode	94	Without a computer or in Instant Scratch, held pads fire Beat FX at preset beats.
+performance pads	Pad mode button pressed twice (option)	28	Utility option allowing mode changes by double-pressing a mode button.
+deck pads	SLOT/PAD 1-4 buttons	60	Four deck-side buttons acting on the selected deck pad mode.
+deck pads	HOT CUE mode (deck HOT CUE button)	60	SLOT/PAD buttons set and play Hot Cues 1 to 4.
+deck pads	Deck HOT CUE: SHIFT + SLOT/PAD	60	Deletes that cue.
+deck pads	SAVED LOOP mode (SHIFT + deck HOT CUE)	62	SLOT/PAD buttons store loops in slots 1 to 4.
+deck pads	Deck SAVED LOOP: SHIFT + SLOT/PAD	62	Plays the stored loop from its start; pressing again cancels.
+deck pads	SCRATCH BANK mode (SCRATCH BANK button)	61	SLOT/PAD buttons load scratch bank slots 1 to 4.
+deck pads	Deck SCRATCH BANK: SHIFT + SLOT/PAD	61	Reloads the previously loaded track.
+deck pads	SAMPLER mode (SHIFT + SCRATCH BANK)	63	SLOT/PAD buttons play sampler slots 1 to 4.
+deck pads	Deck SAMPLER: SHIFT + SLOT/PAD	63	Stops that sample slot.
+instant scratch	INSTANT SCRATCH button	66	Toggles the built-in scratch sound mode; lit when on.
+instant scratch	SLOT/PAD 1-4 in Instant Scratch	67	Load one of four internal scratch sounds, looping if deck is running.
+instant scratch	START/STOP in Instant Scratch	67	Starts looping the loaded scratch sound; requires input switch set to A or B.
+instant scratch	Instant Scratch fixed limits	66	Range 8 percent; key lock, sync, slip, reverse, deck pads, Silent Cue, Smooth Echo disabled.
+slip	Slip Pause	64	Pausing keeps the track position advancing silently.
+slip	Slip Braking	64	Braked stops also keep position advancing underneath.
+slip	Slip Scratch	64	Track position advances while you scratch.
+slip	Slip Loop	64	After looping, playback resumes where the track would be.
+slip	Slip Reverse	64	Reverse play returns to the forward position afterwards.
+slip	Slip Hot Cue	64	Held cue pad plays from cue, then returns to the running position.
+mixer	Input selector switch (per channel)	69	Chooses computer A, computer B, or the external phono/line input.
+mixer	TRIM knob	69	Sets channel input level.
+mixer	HI knob	69	Channel treble isolator, from full cut to plus 6 dB.
+mixer	MID knob	69	Channel mid isolator, from full cut to plus 6 dB.
+mixer	LOW knob	69	Channel bass isolator, from full cut to plus 6 dB.
+mixer	SILENT CUE button	69	Mutes the deck's track; press again to unmute.
+mixer	Silent Cue release by Hot Cue	70	Triggering a cue also unmutes a silenced deck.
+mixer	Channel fader	69	Sets channel output level following the chosen curve.
+mixer	Channel level indicator	69	Meters channel level before the fader.
+mixer	CH 1/2 CURVE knob	71	Chooses how volume rises along each channel fader.
+mixer	CH fader REVERSE switch	71	Inverts channel fader direction.
+mixer	MASTER LEVEL knob	69	Sets master output volume.
+mixer	CLIP indicator	69	Blinks when master output is overdriven.
+mixer	Master level indicator	70	Meters the master output.
+crossfader	Crossfader	69	Balances decks 1 and 2 from left to right.
+crossfader	CURVE knob	72	Sets crossfader response from gradual blend to sharp cut.
+crossfader	FEELING ADJUST knob	72	Changes how heavy the crossfader feels mechanically.
+crossfader	Crossfader REVERSE switch	72	Swaps crossfader direction.
+crossfader	Crossfader cut range (utility software)	28	Sets silent dead zone width at both ends; ignored if both channels external.
+crossfader	Crossfader volume smoothing (utility software)	28	Sets ramp time softening abrupt level jumps; disabled in some two-computer or external setups.
+headphones	Headphones LEVEL knob	74	Sets headphone volume.
+headphones	Headphones MIX knob	74	Balances cued channel against master in headphones.
+headphones	Headphones cue fader	74	Blends channel 1 and channel 2 in the cue signal.
+booth	BOOTH LEVEL knob	75	Sets booth monitor volume.
+microphone	OFF/ON/TALKOVER switch	77	Disables mic, enables it, or enables it while ducking other audio when speaking.
+microphone	MIC indicator	77	Dark is off, steady is on, blinking is talkover.
+microphone	MIC 1 LEVEL knob	77	Sets microphone 1 volume.
+microphone	MIC 2 LEVEL knob	77	Sets microphone 2 volume.
+microphone	MIC EQ HI knob	78	Boosts or cuts mic treble by up to 12 dB.
+microphone	MIC EQ LOW knob	78	Boosts or cuts mic bass by up to 12 dB.
+microphone	ECHO knob (microphone)	78	Adds echo to the microphone.
+microphone	ATT. knobs (rear)	14	Trim microphone input level to suit the microphone used.
+aux and external	AUX OFF/LINE/PORTABLE switch	80	Mutes aux, or selects line source or mobile device input level.
+aux and external	AUX LEVEL knob	80	Sets aux input volume.
+aux and external	LINE/PHONO selector switches (rear)	79	Match each external input to line source or MM turntable.
+aux and external	External mixing without computer	79	Channels set to PHONO/LINE mix connected players or turntables standalone.
+filter effects	FILTER knob (per channel)	81	Controls the filter or effect currently assigned to that channel.
+filter effects	FILTER effect	82	Low-pass turning left, high-pass turning right; second setting is resonance.
+filter effects	DUB ECHO effect	82	Echo on mids turning left, highs turning right; second setting feedback.
+filter effects	NOISE effect	82	Mixes in filtered white noise swept by the knob; second setting noise level.
+filter effects	PITCH effect	83	Lowers or raises pitch; second setting limits range, up to two octaves.
+filter effects	WIDE FILTER effect	83	Stronger low/high-pass that fully silences at the extremes; second setting resonance.
+effects	FX SELECT: ECHO	84	Selects the effect on this button, Echo by default.
+effects	SHIFT + ECHO (BEAT FX)	86	Switches the buttons to built-in Beat FX.
+effects	FX SELECT: SPIN	84	Selects the effect on this button, Spin by default.
+effects	SHIFT + SPIN (SOFTWARE FX)	86	Switches the buttons to Serato software effects.
+effects	FX SELECT: FLANGER	84	Selects the effect on this button, Flanger by default.
+effects	FX SELECT: REVERB	84	Selects the effect on this button, Reverb by default.
+effects	FX SELECT: BRAKE	84	Selects the effect on this button, Brake by default.
+effects	SHIFT + BRAKE (BANK A)	93	Loads effect bank A.
+effects	FX SELECT: DUCK DOWN	84	Selects the effect on this button, Duck Down by default.
+effects	SHIFT + DUCK DOWN (BANK B)	93	Loads effect bank B.
+effects	Multiple software effects	86	One Beat FX plus up to five software effects can run together.
+effects	FX SELECT held + rotary selector	27	Changes the effect assigned to that button; unavailable with two computers.
+effects	Effect lever ON (per channel)	84	Applies effect only while held; springs back to centre.
+effects	Effect lever LOCK ON	85	Keeps effect applied until lever is returned to centre.
+effects	LEVEL/DEPTH knob	85	Sets effect amount; fully left leaves the sound dry.
+effects	Beat left/right buttons	85	Step the effect's beat length or value.
+effects	SHIFT + beat left/right (PARAMETER)	87	Adjusts the effect's secondary parameter.
+effects	TAP button	86	Sets tempo manually by tapping.
+effects	SHIFT + TAP (AUTO BPM)	86	Returns to automatic tempo detection.
+beat fx	ECHO	87	Fading beat-timed repeats, 1/32 to 16 beats; high-pass secondary; not cue-monitored.
+beat fx	TIME SWEEP ECHO	87	Echo whose delay stretches to the chosen beat value; rate secondary.
+beat fx	DUCKING ECHO	87	Echo emerging when faders mute the sound; high-pass secondary.
+beat fx	ECHO OUT	88	Cuts the input and leaves fading echoes; high-pass secondary.
+beat fx	FILL OUT	88	Plays a rhythmic roll fill, mutes input, then echoes out; seven fills or random.
+beat fx	SPIRAL	88	Reverberant delay, 1/16 to 16 beats; speed secondary.
+beat fx	HELIX	89	Layers a repeating captured loop; full-right knob freezes it; speed secondary.
+beat fx	HELIX OUT	89	Captured repeats rising in speed and pitch like reverb; fade-out secondary.
+beat fx	DELAY	89	Single beat-timed repeat, 1/32 to 4 beats; swing secondary.
+beat fx	REVERB	90	Adds room reverb, 1 to 100 percent; high-pass secondary.
+beat fx	ONE-SHOT SPIN	90	Fast backspin on the playing sound, 1/16 to 64 beats; brake speed secondary.
+beat fx	ONE-SHOT BRAKE	90	Gradually slows to a stop, 1/16 to 64 beats; spin speed secondary.
+beat fx	DUCK DOWN	90	Roll that fades while pitch falls, up to 2 beats or random.
+beat fx	FLANGER	91	Beat-cycled flanging, 1/16 to 64 beats; depth secondary.
+beat fx	PHASER	91	Beat-cycled phasing, 1/16 to 64 beats; depth secondary.
+beat fx	HP FILTER	91	High-pass sweeping in time with the beat; fine cycle secondary.
+beat fx	LP FILTER	91	Low-pass sweeping in time with the beat; fine cycle secondary.
+beat fx	TRANS	92	Rhythmically chops the sound, 1/16 to 16 beats; duty secondary.
+beat fx	ROLL	92	Captures audio at activation and repeats it, 1/16 to 16 beats.
+beat fx	FADER SYNTH (SINE)	92	Sine tone generator, pitch level -3 to +3; scale secondary; fader can't adjust.
+beat fx	FADER SYNTH (SAW)	92	Sawtooth version of the synth, with nine selectable scales.
+beat fx	FADER SYNTH (SQUARE)	92	Square-wave version of the synth, with nine selectable scales.
+smooth echo	SMOOTH ECHO ON button	95	Arms automatic echo on chosen trigger actions; lit when on.
+smooth echo	SHIFT + SMOOTH ECHO (SAMPLER FX label)	12	Panel label shows Sampler FX; manual text never explains it.
+utility	Settings menu navigation	97	Hold BACK, turn and press selector to edit; BACK cancels or closes.
+utility	SMOOTH ECHO trigger: CROSSFADER	98	Echo when crossfader mutes the deck; on by default.
+utility	SMOOTH ECHO trigger: CH FADER	98	Echo when channel fader mutes; on by default.
+utility	SMOOTH ECHO trigger: HOT CUE	98	Echo when a cue fires; off by default.
+utility	SMOOTH ECHO trigger: SILENT CUE	98	Echo when Silent Cue is used; on by default.
+utility	SMOOTH ECHO trigger: LOAD	98	Echo when a track loads; on by default.
+utility	SMOOTH ECHO BEATS	98	Echo length from 1/8 to 8 beats, default 1/4.
+utility	SMOOTH ECHO number of beats to trigger (crossfader)	98	Sets 0 to 4 beats for crossfader triggering, default 0.
+utility	SMOOTH ECHO LEVEL	98	Echo volume, steps 0 to 36, default 18.
+utility	MIC ECHO BEATS	98	Microphone echo timing, 1/8 to 8 beats, default 1.
+utility	POWER MANAGEMENT	99	Idle auto-off, on by default.
+utility	DEMO/S.SAVER	99	Disabled, demo after 1, 5 or 10 minutes, or screen saver; default 10.
+utility	MOTOR TORQUE	99	Platter torque low or high (default).
+utility	TALKOVER MODE	99	Advanced ducks only mids (default); normal ducks everything.
+utility	TALKOVER LEVEL	99	Ducking depth 6, 12, 18 (default) or 24 dB.
+utility	MIC LOW CUT	99	Removes microphone low frequencies; on by default.
+utility	PHONES OUT	99	Headphones stereo (default) or split mono.
+utility	MIC TO BOOTH	99	Sends mic to booth output; on by default.
+utility	MIC LMT (MSTR)	99	Limits mic in master output; on by default.
+utility	MIC LMT (BOOTH)	100	Limits mic in booth output; on by default.
+utility	MASTER OUT	100	Master stereo (default) or mono.
+utility	MASTER ATT.	100	Master attenuation 0 (default), -6 or -12 dB.
+utility	MASTER LIMITER	100	Master distortion protection; on by default.
+utility	BOOTH OUT	100	Booth stereo (default) or mono.
+utility	BOOTH ATT.	100	Booth attenuation 0 (default), -6 or -12 dB.
+setup/display	JOG DISP. BRT.	100	Jog screen brightness 1 to 5, default 5.
+setup/display	LED BRIGHTNESS	100	Brightness of buttons, pads and effect screen, 1 to 3, default 3.
+setup/display	SLIP FLASHING	100	Whether slip-capable buttons blink on pressing SLIP; enabled by default.
+setup/display	SLIP LIT TYPE	101	SLIP lamp steady, blinking during slip (default), or blinking whenever enabled.
+setup/display	MIDI MODE	101	Auto controller behaviour for Serato (default) or always generic MIDI.
+setup/display	FACTORY RESET	101	Restores factory settings.
+setup/display	Power Management behaviour	101	Off mode after 20 silent idle minutes; left SLIP button wakes.
+setup/display	Jog screen: waveform view	15	Shows speed, tempo, key, time, loop, both detailed waveforms and marker.
+setup/display	Jog screen: virtual deck view	17	Shows times, speed, key shift, Slip, Key Sync, Hot Cue and playback point.
+setup/display	Jog screen: artwork view	18	Shows track artwork with speed, time, loop, BPM and key.
+setup/display	Jog screen: DJ logo view	19	Shows a custom logo with track figures.
+setup/display	Effect section display	85	Small screen showing bank, effect name, BPM mode, BPM, beats and sub-parameter.
+setup/display	Setting Utility: DDJ INPUT tab	23	Checks input selector positions from the computer.
+setup/display	Setting Utility: DDJ OUTPUT audio routing	24	Chooses which signals go to the computer over each USB pair.
+setup/display	Setting Utility: USB Output Level	24	Raises level sent to computer; too high distorts.
+setup/display	Setting Utility: ASIO buffer size	25	Windows buffer slider trading dropouts against latency.
+setup/display	Setting Utility: FX BANK editor	26	Assigns FILTER and FX button effects into banks A or B.
+setup/display	FX bank option: HOLD PARAMETER	27	Keeps parameter changes made after loading a bank.
+setup/display	FX bank option: SMOOTHING	27	Fades back to dry gradually when an effect stops.
+setup/display	Preference: LOOP options	28	Chooses fixed-length loop or Auto Beat Loop for the AUTO LOOP button.
+setup/display	Preference: Time Mode	28	Elapsed or remaining time in waveform, artwork and logo views.
+setup/display	Preference: Display HOT CUE INDICATOR	29	Checked shows the cue indicator; unchecked mirrors Serato's virtual deck cue information.
+setup/display	Preference: DJ LOGO DISPLAY image	29	Transfers or deletes a custom bmp, jpeg, png or gif logo.
+setup/display	Setting Utility: About tab	29	Shows firmware and software versions.
+setup/display	USB audio output options	30	Routable feeds include record mixes, post-fader, crossfader sides, mic and aux.
+setup/display	USB FX send channels	30	USB channels 4 and 5 are fixed as effect sends.
+setup/display	USB ports A and B	14	Connect up to two computers.
+setup/display	MASTER 1 outputs (XLR)	13	Balanced main output to amplifier or speakers.
+setup/display	MASTER 2 outputs (RCA)	14	Unbalanced main output.
+setup/display	BOOTH outputs (TRS)	14	Balanced booth monitor output.
+setup/display	PHONES jacks (6.3 and 3.5 mm)	13	Front headphone outputs.
+setup/display	CH 1 inputs (RCA)	14	External line or phono source for channel 1.
+setup/display	CH 2 inputs (RCA)	14	External line or phono source for channel 2.
+setup/display	Signal GND terminal	14	Turntable ground wire connection.
+setup/display	AUX inputs (RCA)	14	Line-level auxiliary source.
+setup/display	MIC 1 input (XLR/TRS combo)	14	First microphone connection.
+setup/display	MIC 2 input (TRS)	14	Second microphone connection.
+setup/display	Power button (rear)	14	Turns the unit on and off.
+setup/display	DC IN terminal	14	Power from the supplied AC adapter.
+setup/display	Cord hook	32	Secures the adapter cable against accidental unplugging.
+setup/display	Kensington security slot	13	Attaches a cable lock.
+setup/display	Use with other DJ software (MIDI)	105	Works as a MIDI controller; some buttons may not be usable.

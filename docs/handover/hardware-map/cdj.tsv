@@ -1,0 +1,191 @@
+transport	PLAY/PAUSE button	46	Starts the loaded track when paused, pauses it when playing.
+transport	PLAY/PAUSE button (Slip on, Vinyl mode)	64	Pauses audibly while the hidden playback position keeps advancing.
+transport	SEARCH back/forward buttons	47	Held during play, rewinds or fast-forwards until released.
+transport	SEARCH back/forward buttons (paused)	47	Moves the paused position in fine steps.
+transport	TRACK SEARCH next button	47	Jumps to the start of the following track.
+transport	TRACK SEARCH previous button	47	Returns to current track start; press twice for the previous track.
+transport	DIRECTION lever: FWD	14	Normal forward playback position of the lever.
+transport	DIRECTION lever: REV	46	Plays the track backwards, also reversing jog rotation behaviour.
+transport	DIRECTION lever: SLIP REV	64	Reverses while hidden playback continues forward, even with Slip mode off.
+jog	JOG MODE button	49	Toggles between Vinyl and CDJ jog behaviour.
+jog	Vinyl mode	49	Touching the platter top stops audio; turning while touching scratches.
+jog	CDJ mode	49	Platter never stops or scratches; used mainly for bending speed.
+jog	Jog outer ring turn (playing)	49	Temporarily speeds up clockwise or slows counterclockwise.
+jog	Jog top turn (CDJ mode, playing)	49	Bends pitch the same way as turning the outer ring.
+jog	Jog top press (Vinyl mode)	49	Holds playback; releasing lets the track run normally again.
+jog	Jog top press and turn (Vinyl mode)	49	Scratches the track by hand.
+jog	Jog top scratch with Slip on	64	Scratching while the underlying track position keeps running silently.
+jog	Jog turn (paused)	49	Frame search: nudges the paused position finely.
+jog	Jog turn while holding SEARCH	49	Winds through the track much faster.
+jog	Jog turn while holding TRACK SEARCH	49	Skips quickly through tracks in the direction turned.
+jog	JOG ADJUST knob	50	Sets platter resistance; clockwise makes it heavier.
+jog	VINYL SPEED ADJ. TOUCH/BRAKE knob	50	Sets slow-down and/or restart ramp speed, depending on the utility choice.
+cue	CUE button (paused)	51	Stores the current paused position as the cue point.
+cue	CUE button (playing)	51	Jumps back to the cue point and pauses there.
+cue	CUE button (hold at cue point)	52	Cue sampler: plays from the cue only while held.
+cue	LOOP IN/CUE button (playing, set cue)	51	Marks a new cue point on the fly, replacing the previous one.
+cue	CUE/LOOP CALL back/forward buttons	52	Steps to a saved cue or loop point.
+cue	MEMORY button (cue)	52	Saves the current cue point to storage.
+cue	DELETE button (cue)	53	Erases the saved cue point currently called up.
+cue	TIME MODE/AUTO CUE button (hold)	53	Toggles automatic cueing at the first sound, skipping leading silence.
+loop	LOOP IN/CUE button (loop start)	54	Marks where a manual loop begins.
+loop	LOOP OUT button	54	Marks the loop end and starts looping.
+loop	LOOP IN/CUE button (during loop)	55	IN ADJUST: fine-tune loop start with jog or SEARCH; press again to resume.
+loop	LOOP OUT button (during loop)	55	OUT ADJUST: fine-tune loop end with jog or SEARCH; press again to resume.
+loop	4 BEAT LOOP button (playing)	54	Instantly loops four beats from the press point.
+loop	4 BEAT LOOP (1/2X) button (during loop)	56	Halves the loop length with each press.
+loop	8 BEAT LOOP button (playing)	54	Instantly loops eight beats from the press point.
+loop	8 BEAT LOOP (2X) button (during loop)	56	Doubles the loop length with each press.
+loop	CUE/LOOP CALL back button (during loop)	56	Halves the active loop.
+loop	CUE/LOOP CALL forward button (during loop)	56	Doubles the active loop.
+loop	LOOP RELOOP/EXIT button (during loop)	56	Leaves the loop and carries on playing.
+loop	LOOP RELOOP/EXIT button (after exit)	56	Returns to the loop start and loops again.
+loop	MEMORY button (loop)	57	Saves the set loop points.
+loop	CUE/LOOP CALL buttons (saved loop)	57	Recalls a stored loop on the loaded track.
+loop	DELETE button (loop)	57	Erases the recalled saved loop.
+loop	Active Loop	56	A rekordbox-flagged saved loop engages automatically when playback passes it.
+loop	Emergency Loop	57	Auto-loops if the next track fails to start; load a track to cancel.
+loop	Touch screen BEAT LOOP	55	Opens beat-length choices; touching one starts that loop.
+loop	Touch screen BEAT LOOP (Slip on, hold)	64	Loops while the number is held, then rejoins the hidden position.
+loop	Loop playback with Slip on	64	Underlying track keeps advancing silently while looping.
+hot cue	HOT CUE A-H buttons (empty pad)	58	Stores the current point, up to eight per track.
+hot cue	HOT CUE A-H buttons (empty pad, during loop)	58	Stores the running loop on the pad.
+hot cue	HOT CUE A-H buttons (set pad)	59	Jumps to the stored point and plays.
+hot cue	HOT CUE A-H buttons (Slip on, hold)	64	Plays from the point while held, then returns to the hidden position.
+hot cue	CALL/DELETE + HOT CUE pad	59	Clears that pad's stored hot cue.
+hot cue	CALL/DELETE button (auto load off)	60	Enters recall mode; stored pads blink until pressed or mode exits.
+hot cue	Blinking HOT CUE pad (recall mode)	60	Loads that saved hot cue onto the pad.
+hot cue	HOT CUE pad lights	58	Colour shows cue or loop content; unlit means empty.
+hot cue	LOOP RELOOP/EXIT button (hot cue loop)	59	Exits a loop launched from a pad.
+hot cue	Hot Cue Bank selection	42	Choosing a rekordbox bank loads its points onto pads A-H; not editable here.
+performance	SLIP button	65	Toggles Slip; lit when on, blinks while in use, loading a track cancels.
+performance	QUANTIZE button	61	Toggles snapping of cue, loop and hot cue points to the nearest beat.
+performance	BEAT JUMP back/forward buttons (playing)	62	Jumps the preset number of beats backwards or forwards.
+performance	BEAT JUMP buttons (during loop)	62	Shifts the whole loop by the preset beats.
+performance	CALL/DELETE + BEAT JUMP buttons	62	Changes the jump size in beats.
+performance	Touch screen BEAT JUMP	62	Opens size choices; touching one jumps that many beats, moving any loop.
+performance	MASTER button	66	Makes this player the tempo and beat reference for sync.
+performance	BEAT SYNC/INST.DOUBLES button (press)	66	Toggles matching tempo and beat position to the sync master.
+performance	BEAT SYNC/INST.DOUBLES button (hold)	67	Copies the master's track and position onto this player.
+performance	KEY SYNC button	69	Shifts key to the nearest compatible match with the master; press again resets.
+performance	Touch screen KEY SHIFT minus/plus	70	Moves the key down or up one semitone per press.
+performance	Touch screen KEY SHIFT RESET	70	Restores the original key.
+tempo	TEMPO slider	47	Raises playback speed toward plus, lowers it toward minus.
+tempo	TEMPO slider (after sync turned off)	66	Stays inactive until moved to match the current BPM.
+tempo	TEMPO range button	47	Cycles range 6, 10, 16 percent and WIDE (up to 100).
+tempo	TEMPO RESET button	47	Plays at original speed regardless of slider position.
+tempo	MASTER TEMPO button	48	Keeps pitch constant while tempo changes; press again to disable.
+tempo	MASTER TEMPO button (after Key Sync)	69	Returns the track to its original key.
+waveform screen	Touch overall waveform (paused or platter held)	46	Plays from the touched spot; slide to move quickly.
+waveform screen	Touch overall waveform (playing)	48	Touch Cue: previews that spot in headphones without changing main output.
+waveform screen	Touch overall waveform (countdown)	21	Shows bars and beats from playhead to the touched spot.
+waveform screen	Touch waveform/phase meter area	22	Switches between beat waveform and phase meter.
+waveform screen	Track info (i) icon	22	Shows detailed information about the loaded track.
+waveform screen	Rotary selector turn (Zoom mode)	22	Zooms the waveform in or out.
+waveform screen	Rotary selector hold	68	Toggles between Zoom and Grid Adjust modes.
+waveform screen	Rotary selector turn (Grid Adjust)	68	Shifts the beatgrid.
+waveform screen	Touch SNAP GRID(CUE)	68	Moves the grid's first beat onto a cue point.
+waveform screen	Touch SHIFT GRID	68	Applies adjustments made during sync, such as pitch bend, to the grid.
+waveform screen	Touch half-beat grid arrows	68	Moves the grid half a beat either way.
+waveform screen	Touch grid RESET	68	Restores the original beatgrid.
+browse	SOURCE button	35	Lists connected devices so one can be chosen.
+browse	BROWSE button	19	Opens the library browser.
+browse	TAG LIST button	19	Opens the tag list view.
+browse	PLAYLIST button	19	Opens the playlists view.
+browse	SEARCH button	36	Opens keyword search with on-screen keyboard; rekordbox libraries only.
+browse	Rotary selector turn (lists)	24	Moves the highlight.
+browse	Rotary selector press	24	Confirms: opens a folder or loads the highlighted track.
+browse	Rotary selector hold (alphabetical list)	37	Alphabet Jump: turning skips by first character.
+browse	Rotary selector hold (other lists)	37	Page Jump: turning skips page by page.
+browse	BACK button (press)	25	Goes up one level.
+browse	BACK button (hold)	25	Returns to the top level.
+browse	Touch list item	25	First touch highlights, second opens folder or offers LOAD.
+browse	Touch LOAD	25	Loads the highlighted track.
+browse	Touch back arrow	19	Goes up one level.
+browse	Touch PREVIEW	19	Shows or hides preview waveforms in the list.
+browse	Touch preview waveform	40	Auditions the track from that point in headphones before loading.
+browse	Touch font size	19	Changes list text size.
+browse	Touch INFO	20	Shows or hides details of the highlighted track.
+browse	Touch list title row	20	Sorts the list.
+browse	Touch sub-column icon	20	Picks which extra column is shown.
+browse	MENU/UTILITY button (press on waveform screen)	36	Opens or closes the recently played track list.
+browse	MENU/UTILITY button (playlist category)	41	Can turn track names green as played, adding them to History.
+browse	MENU/UTILITY button (History list)	41	Opens deletion menu: remove selected history or all.
+browse	TRACK FILTER/EDIT button (press)	38	Applies the current filter to the track list.
+browse	TRACK FILTER/EDIT button (hold)	39	Opens the filter editor.
+browse	Filter: MASTER PLAYER	39	Copies BPM and key from the master player's track.
+browse	Filter: check boxes	39	Enable individual filter conditions.
+browse	Filter: BPM buttons and RESET	39	Steps target BPM by 1 or 10; reset gives 130.
+browse	Filter: RANGE	39	Sets BPM tolerance from 0 to 6 percent.
+browse	Filter: KEY	39	Limits results to related keys.
+browse	Filter: RATING	39	Limits results by star rating.
+browse	Filter: COLOR	39	Limits results by colour label.
+browse	Filter: My Tag AND/OR	39	Sets how tags within one category combine; categories always combine with AND.
+browse	Filter: My Tag selection	39	Picks rekordbox tags to filter by.
+browse	Filter: RESET (hold)	39	Returns all filter conditions to defaults.
+browse	Filter: BPM/KEY and MY TAG tabs	39	Switch between the two filter types.
+browse	TAG TRACK/REMOVE button (press)	43	Adds highlighted or loaded track to the tag list (maximum 100).
+browse	TAG TRACK/REMOVE button (press, already tagged)	44	Removes the track from the tag list from browse or waveform screens.
+browse	TAG TRACK/REMOVE button (hold, tag list screen)	43	Removes the highlighted track from the tag list.
+browse	TAG LIST MENU: REMOVE ALL TRACKS	44	Empties the tag list; reached via MENU/UTILITY.
+browse	TAG LIST MENU: CREATE PLAYLIST	45	Turns tagged rekordbox tracks into a playlist.
+browse	History recording	41	Automatically logs tracks played about a minute to the storage device.
+utility	MENU/UTILITY button (hold)	73	Opens the utility settings screen; a press closes it.
+utility	SHORTCUT button	79	Opens or closes the quick settings screen.
+utility	LOAD LOCK	74	Optionally blocks loading a new track while one plays.
+utility	QUANTIZE BEAT VALUE	74	Snap resolution: 1/8, 1/4, 1/2 or 1 beat.
+utility	BEAT JUMP BEAT VALUE	74	Jump size from half a beat to 64 beats.
+utility	HOT CUE AUTO LOAD	59	Recalls hot cues on load: always, per rekordbox flag, or never.
+utility	AUTO CUE LEVEL	74	Silence threshold for auto cue, or use the earliest saved cue.
+utility	VINYL SPEED ADJUST	50	Chooses whether the knob affects stopping, restarting, or both.
+utility	PLAY MODE	75	Stop after each track, or continue to the next automatically.
+setup/display	HOT CUE COLOR	74	Toggles custom pad colours versus the standard ones.
+setup/display	TIME MODE/AUTO CUE button (press)	15	Switches time readout between elapsed and remaining.
+setup/display	USB STOP button (hold)	34	Safely stops the USB device before removal.
+setup/display	Power button	17	Turns the unit on or off.
+setup/display	SD memory card slot	33	Holds an SD card with music and data.
+setup/display	SD memory card indicator	15	Blinks during card access; do not remove then.
+setup/display	USB port (top)	34	Connects a USB storage device.
+setup/display	USB indicator	15	Blinks during USB access or over-current fault.
+setup/display	SOURCE indicator	15	Lights in the device's colour, or in standby.
+setup/display	VINYL/CDJ indicator	16	Shows which jog mode is active.
+setup/display	TEMPO RESET indicator	16	Lit while tempo reset is on.
+setup/display	Jog ring illumination	16	Light ring around the jog wheel.
+setup/display	Jog display	26	Shows artwork, playhead position, cue markers, and Slip, Sync, Vinyl, Master status.
+setup/display	Waveform screen readouts	21	Shows waveforms, beat countdown, time, BPM, key, tempo and status indicators.
+setup/display	AUDIO OUT L/R terminals	17	Analogue RCA stereo output.
+setup/display	DIGITAL OUT terminal	17	Coaxial digital audio output.
+setup/display	AC IN	17	Mains power input.
+setup/display	LINK terminal	17	LAN connection for PRO DJ LINK.
+setup/display	USB port (rear)	17	Cable connection to a computer.
+setup/display	Kensington security slot	17	Anchor point for a lock cable.
+setup/display	SOURCE screen CONTROL MODE	72	Uses the unit to control computer DJ software over MIDI/HID.
+setup/display	SOURCE screen BACKGROUND COLOR	18	Colour-codes a storage device on icons and indicators.
+setup/display	SOURCE screen MY SETTINGS LOAD	18	Recalls settings saved on the storage device.
+setup/display	SHORTCUT: WAVEFORM/PHASE METER	80	Chooses which display appears on the waveform screen.
+setup/display	SHORTCUT: HOT CUE AUTO LOAD, brightness, beat values	80	Quick access to the matching utility settings.
+setup/display	SHORTCUT: Device information	80	Shows the selected device and its name.
+setup/display	SHORTCUT: WAVEFORM COLOR	80	Blue, RGB or three-band waveform colouring.
+setup/display	SHORTCUT: WAVEFORM CURRENT POSITION	80	Places the playhead centre or left.
+setup/display	SHORTCUT: MY SETTINGS SAVE	81	Writes current settings to SD or USB.
+setup/display	SHORTCUT: MY SETTINGS LOAD	82	Applies saved settings; not possible while a track plays.
+setup/display	LCD BRIGHTNESS	75	Touchscreen brightness, five levels.
+setup/display	JOG LCD BRIGHTNESS	75	Jog display brightness, five levels.
+setup/display	LANGUAGE	75	Chooses the interface language.
+setup/display	SCREEN SAVER	75	Toggles the idle screen saver.
+setup/display	TOUCH DISPLAY CALIBRATION	75	Recalibrates touch position by touching on-screen crosses.
+setup/display	SLIP FLASHING	76	Whether Slip-capable buttons blink when Slip is enabled.
+setup/display	ON AIR DISPLAY	76	Toggles on-air indication with a compatible mixer.
+setup/display	JOG RING BRIGHTNESS	76	Ring light off, dim or bright.
+setup/display	JOG RING INDICATOR	76	Ring blinks when the track is nearly over.
+setup/display	PLAYER No.	76	Player ID, auto or 1-6; locked while storage is inserted.
+setup/display	DUPLICATION	76	Copies settings to other linked players that are not playing.
+setup/display	MIDI CHANNEL	76	MIDI channel 1-16 for software control.
+setup/display	AUTO STANDBY	78	Sleeps after four idle hours with no devices or links.
+setup/display	OUTPUT ATT.	77	Lowers output level by up to 12 dB.
+setup/display	HISTORY NAME	77	Names history lists, up to 32 characters.
+setup/display	DEFAULT	77	Restores factory values for copyable settings; unavailable during playback.
+setup/display	VERSION No.	77	Shows software version.
+setup/display	IP ADDRESS	77	Shows network address.
+setup/display	SERIAL No.	77	Shows serial number.
+setup/display	LICENSE	77	Shows licence information.

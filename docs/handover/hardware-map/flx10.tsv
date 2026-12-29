@@ -1,0 +1,267 @@
+section	control name	printed page	what it does
+browse	Rotary selector: turn	11	Moves the library cursor up and down.
+browse	Rotary selector: SHIFT+turn	11	Zooms the enlarged waveform in or out; right enlarges.
+browse	Rotary selector: press	11	Loads highlighted track to deck, or opens folder or list.
+browse	Rotary selector: press twice	11	Copies the other deck's track here; if playing, same position (instant double).
+browse	BACK button: press	12	Moves cursor between folder tree and track list (Serato: library and crates).
+browse	BACK button: SHIFT+press	12	rekordbox: shows or hides the playlist palette.
+browse	BACK button: SHIFT+press (Serato)	13	Sends a track to the Prepare panel.
+browse	BACK button: hold	154	Opens Utilities mode; unavailable while connected to running rekordbox (Serato entry: page 13).
+browse	VIEW button: press	12	rekordbox: enlarges browser and shrinks decks; press again to restore.
+browse	VIEW button: hold	12	rekordbox: adds or removes selected track from Tag List.
+browse	VIEW button: SHIFT+press	12	rekordbox: jumps cursor to Related Tracks.
+browse	VIEW button: press (Serato)	13	Changes the Serato screen layout.
+browse	VIEW button: SHIFT+press (Serato)	13	Cycles the Serato panel display.
+deck	CUE/LOOP CALL left: press	14	Calls a stored cue or loop point.
+deck	CUE/LOOP CALL left: SHIFT+press	14	Saves the current cue or loop point.
+deck	CUE/LOOP CALL right: press	14	Calls a stored cue or loop point.
+deck	CUE/LOOP CALL right: SHIFT+press	15	Deletes the called cue or loop point.
+deck	CUE/LOOP CALL left/right: press (Serato)	24	Chooses a loop slot.
+deck	CUE/LOOP CALL left: SHIFT+press (Serato)	24	Locks the loop slot.
+deck	CUE/LOOP CALL right: SHIFT+press (Serato)	24	Deletes the loop slot.
+deck	QUANTIZE button: press	16	Toggles Quantize.
+deck	QUANTIZE button: SHIFT+tap	16	Tap tempo for that deck.
+deck	QUANTIZE button (left deck): press in Off mode	16	Wakes the unit from automatic power-off.
+deck	SLIP button: press	16	Toggles Slip mode; underlying playback keeps advancing during scratches, loops, hot cues.
+deck	SLIP button: SHIFT+press	16	Toggles Vinyl mode.
+deck	JOG FEEL knob	16	Sets jog wheel resistance; clockwise is heavier.
+deck	BEAT SYNC button: press	16	Matches tempo and beatgrid to master deck (Serato: syncs multiple decks).
+deck	BEAT SYNC button: press while synced	16	Turns Beat Sync off.
+deck	BEAT SYNC button: hold while synced	16	rekordbox Sync Rate: playing deck at original, double or half BPM.
+deck	BEAT SYNC button: SHIFT+press	17	rekordbox: makes this deck the master.
+deck	BEAT SYNC button: SHIFT+press (Serato)	25	Turns Sync off.
+deck	TEMPO slider	17	Changes playback speed.
+deck	KEY SYNC button: press	17	Shifts track key to match the other deck.
+deck	KEY SYNC button: SHIFT+press	17	Returns playing track to its original key.
+deck	TEMPO RESET button: press	17	Restores original speed regardless of slider position.
+deck	TEMPO RESET button: SHIFT+press	17	Cycles tempo range: rekordbox 6, 10, 16, WIDE; Serato 8, 16, 50 (percent).
+deck	PLAY/PAUSE button: press	19	Starts or pauses the track.
+deck	PLAY/PAUSE button: SHIFT+press (Serato)	28	Stutter: restarts playback from the temporary cue.
+deck	CUE button: press	19	Sets cue when paused; returns and pauses when playing; hold to preview.
+deck	CUE button: SHIFT+press	19	Jumps to the start of the track.
+deck	4 BEAT JUMP left/right: press	19	Jumps back or forward four beats in rhythm.
+deck	4 BEAT JUMP left/right: hold	19	Fast-reverses or fast-forwards until released.
+deck	4 BEAT JUMP left/right: SHIFT+press	19	Jumps 16 beats.
+deck	SHIFT button: hold	20	Gives other controls their secondary functions.
+deck	SHIFT button: press twice	20	Shows or hides the Digital Marker on the jog display.
+deck	DECK SELECT button: press	20	Switches the deck this side controls (1/3 or 2/4).
+deck	DECK SELECT button: SHIFT+press	20	Toggles Dual Deck mode.
+deck	SLIP REVERSE button: press and hold	21	Momentary reverse with slip return; ends automatically after eight beats.
+deck	SLIP REVERSE button: SHIFT+press	21	Latched reverse; SHIFT+press again cancels.
+deck	LOOP IN 1/2X button: press	21	Sets the loop start.
+deck	LOOP IN 1/2X button: press during loop	21	Halves loop length.
+deck	LOOP IN 1/2X button: SHIFT+press during loop	21	Lets the jog wheel move the loop start.
+deck	LOOP OUT 2X button: press	21	Sets loop end and starts looping.
+deck	LOOP OUT 2X button: press during loop	21	Doubles loop length.
+deck	LOOP OUT 2X button: SHIFT+press	22	Returns to last loop start and resumes looping.
+deck	LOOP OUT 2X button: SHIFT+press during loop	22	Lets the jog wheel move the loop end.
+deck	4 BEAT/EXIT button: press	22	Starts a four-beat auto loop.
+deck	4 BEAT/EXIT button: press during loop	22	Exits the loop.
+deck	4 BEAT/EXIT button: SHIFT+press	22	Toggles the loop's active state (Active Loop).
+jog	Jog wheel: top, Vinyl on	20	Scratches the track.
+jog	Jog wheel: outer ring, or top with Vinyl off	20	Pitch bend: nudges speed faster or slower.
+jog	Jog wheel: SHIFT+turn top	20	Adjusts beatgrid spacing.
+jog	Jog wheel: SHIFT+turn side	20	Slides the whole beatgrid earlier or later.
+jog	Jog wheel: with 4 BEAT JUMP held	20	Faster search in the turning direction (Serato: Skip mode).
+pads	Performance pads (8 per side)	19	Trigger the functions of the selected pad mode.
+pads	HOT CUE mode button: press	17	Selects Hot Cue mode.
+pads	HOT CUE mode button: SHIFT+press	17	rekordbox: selects Keyboard mode.
+pads	HOT CUE mode button: hold (Serato)	26	Selects Saved Flip mode.
+pads	HOT CUE mode button: SHIFT+press (Serato)	26	Selects Pitch Play mode.
+pads	PAD FX1 mode button: press	17	Selects Pad FX mode 1 (Serato: Pad FX).
+pads	PAD FX1 mode button: SHIFT+press	18	rekordbox: selects Pad FX mode 2.
+pads	PAD FX1 mode button: SHIFT+press (Serato)	27	Selects Roll mode.
+pads	BEAT JUMP mode button: press	18	Selects Beat Jump mode.
+pads	BEAT JUMP mode button: SHIFT+press	18	rekordbox: selects Beat Loop mode.
+pads	BEAT JUMP mode button: SHIFT+press (Serato)	27	Selects Auto Loop mode.
+pads	SAMPLER mode button: press	18	Selects Sampler mode.
+pads	SAMPLER mode button: SHIFT+press	18	Selects Key Shift mode.
+pads	PAGE left/right: press	18	rekordbox: changes pad page; Serato: adjusts mode parameter (page 27).
+pads	PAGE left/right: hold	18	Shows pad assignments on the jog display.
+pads	PAGE left/right: SHIFT+press	18	rekordbox: changes jog display screen.
+pads	PAGE left/right: SHIFT+hold (Serato)	27	Changes jog display screen.
+pads	Pad mode: Hot Cue (rekordbox)	78	Sets or plays hot cues; pages A-H and I-P; loops storable.
+pads	Pad mode: Hot Cue, SHIFT+pad	79	Clears the hot cue or loop on that pad.
+pads	Pad mode: Hot Cue (Serato)	126	Sets or plays eight hot cues; SHIFT+pad clears.
+pads	Pad mode: Saved Flip (Serato, expansion)	134	Saves and plays recorded hot cue sequences in six slots.
+pads	Pad mode: Saved Flip, SHIFT+pad	135	Starts Flip when playback reaches its start; during Flip playback, cancels it.
+pads	Pad mode: Keyboard (rekordbox, SHIFT+HOT CUE)	84	Plays one hot cue at semitone pitches; PAGE changes pitch set.
+pads	Pad mode: Pitch Play (Serato, expansion)	129	Plays chosen hot cue at different pitches; PAGE changes range.
+pads	Pad mode: Pitch Play, SHIFT+pad	129	Chooses which hot cue is pitched.
+pads	Pad mode: Pitch Play, SHIFT+PAGE	130	Moves the pitch range by semitones.
+pads	Pad mode: Pad FX 1 (rekordbox)	80	Hold pad for effect; pages A-H and I-P.
+pads	Pad mode: Pad FX 2 (rekordbox, SHIFT+PAD FX1)	81	Second effect bank, Q-X and Y-AF.
+pads	Pad mode: Pad FX Release FX (rekordbox)	82	While holding an effect, tap a Release FX pad to end with it.
+pads	Pad mode: Pad FX (Serato)	127	Effect A-H sounds while pad held.
+pads	Pad mode: Roll (Serato, SHIFT+PAD FX1)	131	Hold for loop roll, 1/8 to 16 beats; track continues underneath.
+pads	Pad mode: Beat Jump (rekordbox)	82	Pads jump 1, 2, 4, 8 beats backward or forward; PAGE changes sizes.
+pads	Pad mode: Beat Jump (Serato)	128	Jump left/right, halve or double size, previous track, search, censor.
+pads	Pad mode: Beat Loop (rekordbox, SHIFT+BEAT JUMP)	85	Latching loops 1/64 to 2 beats; same pad cancels; PAGE changes sizes.
+pads	Pad mode: Auto Loop (Serato, SHIFT+BEAT JUMP)	132	Loops 1/8 to 16 beats; same pad cancels; PAGE halves or doubles.
+pads	Pad mode: Auto Loop, SHIFT+PAGE	132	Shifts the loop by its own length.
+pads	Pad mode: Sampler (rekordbox)	82	Plays 16 slots per bank across decks; PAGE changes bank.
+pads	Pad mode: Sampler, SHIFT+pad (rekordbox)	83	Loads selected track into slot; during playback stops it (page 84).
+pads	Pad mode: Sampler (Serato)	128	Plays slots in four banks of eight; PAGE changes bank.
+pads	Pad mode: Sampler, SHIFT+pad (Serato)	129	Stops the playing slot.
+pads	Pad mode: Key Shift (rekordbox, SHIFT+SAMPLER)	86	Changes playing track's key by semitones; SHIFT+KEY SYNC restores.
+pads	Pad mode: Key Shift (Serato, expansion)	133	Changes track key; PAGE cycles up, middle and down ranges.
+stems	ACTIVE PART DRUMS: press	22	Mutes or solos drums, per software setting (Serato: mute).
+stems	ACTIVE PART DRUMS: SHIFT+press twice	22	Doubles track to other deck: drums only here, drums muted there.
+stems	ACTIVE PART VOCAL: press	23	Mutes or solos vocals, per software setting (Serato: mute).
+stems	ACTIVE PART VOCAL: SHIFT+press twice	23	Doubles track to other deck: vocals only here, vocals muted there.
+stems	ACTIVE PART INST: press	23	Mutes or solos instrumental (Serato: mutes bass and melody).
+stems	ACTIVE PART INST: SHIFT+press twice	23	Doubles track to other deck: instrumental only here, muted there.
+stems	EQ knobs in Part ISO mode	51	Set part levels: rekordbox HI=inst, MID=vocal, LOW=drums; Serato HI=vocal, MID=bass/melody.
+stems	Headphones CUE (channel): SHIFT+press	52	Switches that channel's EQ knobs between EQ and Part ISO.
+stems	FX PART SELECT VOCAL	54	Applies Beat and Colour FX to vocals when lit; combinable.
+stems	FX PART SELECT DRUMS	54	Applies Beat and Colour FX to drums when lit; combinable.
+stems	FX PART SELECT INST	54	Applies Beat and Colour FX to instrumental when lit; all three lit means everything.
+mix point	MIX POINT SELECT left: press	15	rekordbox: picks mix point from the other deck's cue or hot cues.
+mix point	MIX POINT SELECT left: SHIFT+press	15	Cancels Mix Point Link.
+mix point	MIX POINT SELECT right: press	15	rekordbox: picks mix point from the other deck's cue or hot cues.
+mix point	MIX POINT SELECT right: SHIFT+press	15	Chooses which playing deck to mix with.
+mix point	MIX POINT SELECT left: press (Serato)	24	Lowers track key.
+mix point	MIX POINT SELECT right: press (Serato)	24	Raises track key.
+mix point	MIX POINT SELECT right: SHIFT+press (Serato)	24	Changes the other deck shown in jog waveform view.
+mix point	MIX POINT LINK button: press	15	rekordbox: opens and confirms linked automatic start; press again cancels or relinks (page 103).
+mix point	MIX POINT LINK button: SHIFT+press	15	Silent: mutes incoming track from its start until the chosen point; toggles.
+mix point	MIX POINT LINK button: press (Serato)	24	Toggles Key Lock.
+mixer	Input selector A/LINE/B (channels without phono)	50	Chooses deck A side, line input or deck B side.
+mixer	Input selector A/PHONO-LINE/B (CH3/CH4)	50	Chooses deck A side, rear phono/line input or deck B side.
+mixer	TRIM knobs (4)	51	Set each channel's input gain.
+mixer	Channel level meters (4)	51	Show channel level before the fader.
+mixer	EQ HI knobs (4)	51	Boost or cut highs per channel (EQ mode).
+mixer	EQ MID knobs (4)	51	Boost or cut mids per channel (EQ mode).
+mixer	EQ LOW knobs (4)	51	Boost or cut lows per channel (EQ mode).
+mixer	Channel faders (4)	52	Set each channel's volume.
+mixer	Headphones CUE buttons (4 channels)	52	Send that channel to headphones.
+mixer	Headphones CUE button (master)	52	Sends master to headphones.
+mixer	MASTER LEVEL knob	51	Sets master output volume.
+mixer	BOOTH LEVEL knob	51	Sets booth output volume.
+mixer	CLIP indicator	51	Flashes slowly near distortion, fast when distorting.
+mixer	Master level meter	51	Shows master output level.
+mixer	HEADPHONES LEVEL knob	52	Sets headphone volume.
+mixer	HEADPHONES MIX knob	52	Balances cued channels against master in headphones.
+mixer	SAMPLER VOL knob	52	Sets sampler volume.
+mixer	SAMPLER CUE button	53	Sends sampler to headphones.
+mixer	Channel fader start: SHIFT+fader	91	Raising starts from cue; lowering returns and pauses; software setting applies.
+mic	MIC OFF/ON/TALKOVER switch	53	Turns mics on or off; talkover ducks music while you speak.
+mic	MIC indicator	104	Lit for ON, flashing for TALKOVER.
+mic	MIC EQ HI knob	105	Cuts or boosts mic highs, 12 dB range at 10 kHz.
+mic	MIC EQ LOW knob	105	Cuts or boosts mic lows, 12 dB range at 100 Hz.
+mic	MIC1 LEVEL knob	53	Sets microphone 1 volume.
+mic	MIC2 LEVEL knob	53	Sets microphone 2 volume.
+mic	MIC FX reverb (rekordbox screen)	105	Software-only reverb for the microphone.
+crossfader	Crossfader assign switches (A/THRU/B)	52	Routes each channel to crossfader side A, side B, or bypass.
+crossfader	Crossfader	52	Blends channels assigned to sides A and B.
+crossfader	Crossfader Start: SHIFT+crossfader	91	Moving from end starts from cue; moving back returns and pauses.
+crossfader	Crossfader curve (rekordbox)	108	Software setting: gradual or sharp rise.
+crossfader	Crossfader curve (Serato)	153	Set in Serato mixer tab, slow to fast.
+crossfader	Crossfader Cut Lag (rekordbox)	109	Silent zone at each edge, 0.3 to 5.5 mm; default 1.0 mm.
+crossfader	Utility CR FDR CUT LAG	157	Edge silent zone, steps 0 to 52; default 7.
+beat fx	Effects section display	54	Shows effect name, AUTO/TAP, BPM, channel and parameter (detail page 92).
+beat fx	BEAT left: press	54	Shortens the Beat FX beat value.
+beat fx	BEAT left: SHIFT+press	54	Auto BPM mode.
+beat fx	BEAT right: press	55	Lengthens the Beat FX beat value.
+beat fx	BEAT right: SHIFT+press	55	Tap BPM mode; tap to enter tempo.
+beat fx	BEAT FX select knob	55	Chooses the Beat FX.
+beat fx	BEAT FX CH select knob	55	Targets sampler, mic, channel 1-4 or master.
+beat fx	BEAT FX LEVEL/DEPTH knob	55	Adjusts effect amount or parameter.
+beat fx	BEAT FX ON/OFF button: press	55	Toggles the effect; flashes while on.
+beat fx	BEAT FX ON/OFF button: SHIFT+press	55	rekordbox: toggles Release FX.
+beat fx	BEAT FX indicators	55	Show target channels; flash when effect is on.
+beat fx	Beat FX: LOW CUT ECHO	94	Fading repeats with low end removed; 1/16-16 beats.
+beat fx	Beat FX: ECHO	94	Fading beat-timed repeats; 1/16-16 beats.
+beat fx	Beat FX: MULTI TAP DELAY	94	Up to seven delays in eighth-beat units.
+beat fx	Beat FX: SPIRAL	95	Reverberant delay whose pitch bends when time changes.
+beat fx	Beat FX: REVERB	95	Reverb; BEAT sets size 1-100 percent, LEVEL/DEPTH the mix.
+beat fx	Beat FX: TRANS	95	Rhythmically chops the sound.
+beat fx	Beat FX: ENIGMA JET	95	Flanger with endlessly rising or falling pitch.
+beat fx	Beat FX: FLANGER	96	One-cycle flanger sweep, 1/16-64 beats.
+beat fx	Beat FX: PHASER	96	Beat-timed phaser sweep, 1/16-64 beats.
+beat fx	Beat FX: STRETCH	96	Records input and plays it time-stretched.
+beat fx	Beat FX: SLIP ROLL	96	Repeats a captured slice; recaptures when length changes.
+beat fx	Beat FX: ROLL	97	Repeats a slice captured at switch-on.
+beat fx	Beat FX: MOBIUS (SAW)	97	Mixes in endlessly rising or falling saw tone; works without input.
+beat fx	Beat FX: MOBIUS (TRI)	98	Same endless sweep using a triangle tone.
+colour fx	COLOR knobs (4)	55	Set Sound Color FX amount and direction per channel.
+colour fx	SOUND COLOR FX buttons	56	Choose one effect for all channels; press flashing button to cancel (page 99).
+colour fx	Colour FX: SPACE	99	Reverb; left favours lows and mids, right mids and highs.
+colour fx	Colour FX: DUB ECHO	100	Echo; left on mids, right on highs.
+colour fx	Colour FX: CRUSH	100	Crushing distortion; right side adds high-pass.
+colour fx	Colour FX: PITCH	100	Lowers pitch leftward, raises it rightward.
+colour fx	Colour FX: NOISE	100	Adds filtered white noise; knob sweeps its cutoff.
+colour fx	Colour FX: FILTER	101	Low-pass to the left, high-pass to the right.
+setup/display	MASTER 1 output (XLR)	58	Balanced main output.
+setup/display	MASTER 2 output (RCA)	58	Unbalanced main output.
+setup/display	BOOTH output (1/4 inch TRS)	58	Balanced booth monitor output.
+setup/display	SIGNAL GND terminal	58	Turntable ground wire connection.
+setup/display	LINE/PHONO switches (CH3/CH4, rear)	59	Match the input to turntable or line source.
+setup/display	LINE/PHONO input terminals	59	Turntable or line source for CH3/CH4.
+setup/display	LINE input terminals	59	Line-level source inputs.
+setup/display	DMX output	59	Drives lighting fixtures from rekordbox.
+setup/display	USB-B port	59	Computer connection.
+setup/display	USB-A port	60	Computer connection via USB Type-A socket.
+setup/display	MIC 1 input	60	Microphone socket.
+setup/display	MIC 2 input	60	Second microphone socket.
+setup/display	Power switch	60	Turns the unit on or off.
+setup/display	DC IN	60	Supplied AC adapter socket.
+setup/display	Cord hook	60	Secures the power cord against accidental unplugging.
+setup/display	Kensington slot	58	Anti-theft cable lock point.
+setup/display	PHONES outputs (6.35 mm and 3.5 mm)	61	Front headphone sockets; 32 ohms or higher.
+setup/display	Jog display: Deck Info mode (rekordbox)	33	BPM, key, markers, time, speed, sync, stem status and waveform.
+setup/display	Jog display: Virtual Deck mode (Serato)	43	BPM, speed, loop, times, key, hot cue and position.
+setup/display	Jog display: Waveform mode	36	Enlarged waveforms of this deck and the mix deck (Serato page 45).
+setup/display	Jog display: Artwork mode	40	Track artwork with deck status (Serato page 47).
+setup/display	Jog display: DJ Logo mode	41	Logo with deck status (Serato page 48).
+setup/display	Jog display: pad function view	42	Pad mode, pad assignments, colours and time (Serato page 49).
+setup/display	rekordbox Ring Brightness	107	Jog ring light off or levels 1-3.
+setup/display	rekordbox Ring Color	107	Ring colour follows active part (two styles) or fixed custom colour.
+setup/display	rekordbox Display Brightness (jog)	107	On Jog Display brightness 1-5.
+setup/display	rekordbox Time Mode	108	Elapsed or remaining time on jog display.
+setup/display	rekordbox Slip Mode Flashing	108	Enables flashing of slip-capable buttons.
+setup/display	rekordbox Slip button LED	108	SLIP light steady or always blinking in Slip mode.
+setup/display	rekordbox Fader Start	108	Enables SHIFT-based fader and crossfader start.
+setup/display	rekordbox Booth Output: mic	109	Allows or blocks mic in booth output.
+setup/display	rekordbox Talkover Mode	109	Advanced ducks mids only; Normal ducks everything (page 110).
+setup/display	rekordbox Talkover Level	110	Ducking depth: -6, -12, -18 or -24 dB.
+setup/display	rekordbox Headphones output	110	Stereo or mono split, with optional left/right swap.
+setup/display	rekordbox Display Brightness (effects)	110	Effects display brightness 1-3.
+setup/display	rekordbox Master attenuator	111	Master output 0, -6 or -12 dB.
+setup/display	rekordbox Master mono/stereo	111	Master output mode.
+setup/display	rekordbox Booth attenuator	111	Booth output 0, -6 or -12 dB.
+setup/display	rekordbox Booth mono/stereo	111	Booth output mode.
+setup/display	rekordbox Peak Limiter: Master/Booth	111	Guards main and booth outputs against digital clipping.
+setup/display	rekordbox Peak Limiter: mic (master)	111	Limits mic added to master.
+setup/display	rekordbox Peak Limiter: mic (booth)	112	Limits mic added to booth.
+setup/display	rekordbox REC OUT	112	Includes mic in recording output.
+setup/display	rekordbox Demo/Screen saver	112	Demo after 1, 5, 10 minutes, saver after 30, or disabled.
+setup/display	rekordbox Power Management	113	Auto power-off after 20 idle minutes.
+setup/display	Utility POWER MANAGEMENT	155	Auto power-off on or off; default on (details page 157).
+setup/display	Utility DEMO/S.SAVER	155	Demo delay, screen saver or disabled; default demo at 10 minutes.
+setup/display	Utility TALKOVER MODE	155	Advanced (default) or Normal ducking (explained page 158).
+setup/display	Utility TALKOVER LEVEL	155	Ducking depth -6 to -24 dB; default -18.
+setup/display	Utility PHONES OUT	155	Stereo (default) or mono split headphones.
+setup/display	Utility SPLIT CUE OUTPUT	155	Normal or swapped sides in mono split.
+setup/display	Utility MIC TO BOOTH	155	Mic in booth output on (default) or off.
+setup/display	Utility MIC LMT (MSTR)	156	Mic limiter on master; default on.
+setup/display	Utility MIC LMT (BOOTH)	156	Mic limiter on booth; default on.
+setup/display	Utility MASTER ATT.	156	Master attenuation 0, -6 or -12 dB.
+setup/display	Utility MASTER OUT	156	Master stereo (default) or mono.
+setup/display	Utility MASTER LIMITER	156	Reduces master distortion; default on.
+setup/display	Utility BOOTH ATT.	156	Booth attenuation 0, -6 or -12 dB.
+setup/display	Utility BOOTH OUT	156	Booth stereo (default) or mono.
+setup/display	Utility JOG RING BRT.	156	Ring light off or 1-3.
+setup/display	Utility JOG DISP. BRT.	156	Jog display brightness 1-5.
+setup/display	Utility DISPLAY BRT.	157	Effects display brightness 1-3.
+setup/display	Utility FACTORY RESET	157	Restores factory settings.
+setup/display	Setting Utility: ASIO buffer size	160	Windows: trades latency against dropout risk.
+setup/display	Setting Utility: Software	161	Chooses which software's preference items are listed.
+setup/display	Setting Utility: Slip Mode Flashing	161	Serato: enables flashing of slip-related lights.
+setup/display	Setting Utility: Slip button LED	162	Serato: SLIP light steady or blinking.
+setup/display	Setting Utility: Fader Start options	162	Serato/other: enables fader start, optionally with Sync.
+setup/display	Setting Utility: JOG RING COLOR	162	Serato: ring colour mode 1, 2 or 3.
+setup/display	Setting Utility: Time Mode	162	Serato: elapsed or remaining on jog waveform screen.
+setup/display	Setting Utility: Display HOT CUE INDICATOR	162	Serato: hot cue display style in Virtual Deck view.
+setup/display	Setting Utility: REC OUT	162	Serato/other: record with or without mic.
+setup/display	Setting Utility: DJ Logo image	163	Transfers a custom picture to the jog displays; can delete (page 164).
