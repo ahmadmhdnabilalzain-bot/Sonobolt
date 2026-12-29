@@ -150,6 +150,8 @@ class Stubs:
     def residue_db(self, audio, vocals, rate):
         return self.residue(float(audio[len(audio) // 2, 0]))
 
+    voice_left = residue_db
+
     def measure(self, audio, *, bpm, beat1_s, intro_bars, rate, drums=None):
         self.measured.append(audio if isinstance(audio, str) else "array")
         if drums is not None:
@@ -181,7 +183,7 @@ def stubs(monkeypatch):
     names = {
         "one_tempo": ("remake",),
         "bar_mend": ("remake_mended",),
-        "groove_loop": ("build", "render_loop", "choose_entry", "render_like", "beat_under", "sung_between"),
+        "groove_loop": ("build", "render_loop", "choose_entry", "render_like", "beat_under", "sung_between", "voice_left"),
         "beat_layer": ("needs", "reinforce", "make_beat"),
         "groove_finish": ("finish",),
         "file_check": ("check",),

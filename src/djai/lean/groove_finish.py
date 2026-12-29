@@ -343,8 +343,11 @@ def preroll(groove: Groove, song: Song, n: int) -> np.ndarray:
         lead = np.array(song.mix[a - n : a], np.float32)
     else:
         names = [k for k in STEMS if k != "vocals" and (k in groove.layers or not groove.layers)]
-        lead = sum(song.stems[k][a - n : a] for k in names or ("drums", "bass", "other"))
-        lead = lead * np.float32(groove.report.get("stem_gain") or 1.0)  # the loop stage may have rescaled the stems
+        if song.played and np.any(groove.layers.get("other", 1.0)):
+            lead = np.array(song.voiceless[a - n : a], np.float32)
+        else:
+            lead = sum(song.stems[k][a - n : a] for k in names or ("drums", "bass", "other"))
+            lead = lead * np.float32(groove.report.get("stem_gain") or 1.0)  # the loop stage may have rescaled the stems
     for name, layer in groove.layers.items():
         if name not in STEMS and name != "rest":  # a beat laid on top carries on from the end of its own loop
             lead = lead + layer[-n:]
@@ -496,13 +499,18 @@ def _bar_gains(groove: Groove, level: list[float]) -> dict[int, float]:
 
 
 def even_bars(groove: Groove, song: Song) -> tuple[Groove, dict]:
-    """``groove`` with its fallen-out bars raised (every layer alike, ramped inside the bar's first and last 1/8 beat)."""
+    """``groove`` with its fallen-out bars raised (every layer alike, ramped inside the bar's first and last 1/8 beat).
+    A raise lifts the bar, not the intro's highest peak: a hit that would stand over every peak the loop had is held at
+    that height, or the whole intro would be turned down for it (``MAX_INTRO_GR_DB``)."""
     n, bar = groove.n_bars, song.bar
     cuts = [int(round(k * bar)) for k in range(n + 1)]
     gains = _bar_gains(groove, [levels(groove.audio[a:b], song.rate)["rms"] for a, b in zip(cuts, cuts[1:])])
     if not gains:
         return groove, {}
-    return turn_bars(groove, song, gains), {f"bar {k + 1}": round(float(db), 1) for k, db in sorted(gains.items())}
+    raised = turn_bars(groove, song, gains)
+    hold = smooth_gain(peak_envelope(raised.audio), float(peak_envelope(groove.audio).max()), song.rate)[:, None]
+    raised = replace(raised, audio=raised.audio * hold, layers={name: x * hold for name, x in raised.layers.items()})
+    return raised, {f"bar {k + 1}": round(float(db), 1) for k, db in sorted(gains.items())}
 
 
 def turn_bars(groove: Groove, song: Song, gains: dict[int, float]) -> Groove:
@@ -542,7 +550,7 @@ def hand_over(groove: Groove, song: Song) -> tuple[Groove, list]:
     out = turn_bars(groove, song, env)
     w = info.get("fallen_bed_bar")
     if w is not None:
-        bed = {s: groove_loop.render_loop(song.stems[s], song, w, 4, n) for s in ("bass", "other")}
+        bed = {s: groove_loop.render_loop(x, song, w, 4, n) for s, x in (("bass", song.stems["bass"]), ("other", song.melody))}
         gain = 10 ** ((usual - groove_loop.BED_UNDER_DB - _db(bed["bass"] + bed["other"])) / 20)
         ramp = np.zeros(total, np.float32)
         for k in fallen:
@@ -795,6 +803,9 @@ def lead_audio(song: Song, groove: Groove, f: dict, beats: int, head: int) -> tu
     if pickup:
         gate[-pickup:] = 1.0
         gate[-pickup : len(gate) - pickup + k] = np.linspace(0.0, 1.0, k)
+    if song.played:                                 # the voice's stem is not all of the voice: the cut without it is
+        bare = np.pad(song.voiceless[max(0, a) : line], ((max(0, -a), 0), (0, 0))).astype(np.float32)
+        return bare + (mix - bare) * gate[:, None], "instrumental and pickup"
     return mix - voice * (1.0 - gate)[:, None], "instrumental and pickup"
 
 

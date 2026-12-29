@@ -101,6 +101,7 @@ VOCAL_CUT_S = 0.1       # as ``ear_audit``'s "vocal_cut" looks before the switch
 LINE_TOL_BEATS = 0.5    # ... and the same allowance in the check that no lyric line is before the entry
 START_LIMIT_BARS = 9  # beat 1 to the first sung phrase (DJAI-478): our 8 bars and one of pickup
 WHISPER_MODEL = "large-v3-turbo"  # song_map's own default
+PICKUP_BREAK_DB = 20.0  # a voice this far under the pick-up's own level is a pause: what is sung before it is not the pick-up
 VOCAL_LIMIT_DB = -20.0  # leftover vocal per intro bar, dB under the groove (INTROS-V3 acceptance 5)
 NEEDS = ("none", "reinforce", "beat")        # beat_layer.needs()["action"]
 MAX_RELISTENS = 1  # one rebuild is heard again: each listen is paid for, so two ``verify`` calls a track at most
@@ -755,6 +756,8 @@ def _cleaned(song: Song, groove: Groove, trace: list) -> Groove:
     left alone; a cleaner that fails leaves the plain sum and says so in the trace."""
     if "rest" in groove.layers or groove.window_bar is None or groove.report.get("continuous"):
         return groove
+    if song.played:
+        return _without_leak(song, groove, trace)
     try:
         with _stage(trace, "stem_clean") as line:
             gain = np.float32(groove.report.get("stem_gain", 1.0))
@@ -778,6 +781,22 @@ def _cleaned(song: Song, groove: Groove, trace: list) -> Groove:
     return replace(groove, audio=audio, layers=layers, report={**groove.report, "stem_clean": made["report"]})
 
 
+def _without_leak(song: Song, groove: Groove, trace: list) -> Groove:
+    """A loop made of the played cuts, which are the song without its voice already: only what the splitter left of the
+    voice is taken out, and only where a short stretch of it can be heard (``groove_loop.voice_left``)."""
+    loops = _module("groove_loop")
+    voice = loops.render_like(song.stems["vocals"], song, groove) * np.float32(groove.report.get("stem_gain", 1.0))
+    left = loops.voice_left(groove.audio, voice, song.rate)
+    if left <= loops.VOICE_LEFT_DB:
+        return groove
+    with _stage(trace, "stem_clean") as line:
+        audio = _module("stem_clean").cancel_leak(groove.audio, voice).astype(np.float32)
+        after = loops.voice_left(audio, voice, song.rate)
+        line.update(decision="played cuts, leak cancelled", reason=f"voice left {left:.1f} dB, now {after:.1f} dB")
+    layers = {**groove.layers, "other": groove.layers.get("other", 0.0) + (audio - groove.audio)}
+    return replace(groove, audio=audio, layers=layers)
+
+
 def _pickup_frames(song: Song, groove: Groove) -> int:
     """The end of a continuous intro where the song's own vocal pickup is heard."""
     beats = groove.report.get("pickup_in_audio_beats") or 0.0
@@ -788,13 +807,13 @@ def _pickup_frames(song: Song, groove: Groove) -> int:
 
 
 def _vocal_residues(song: Song, groove: Groove) -> list[float]:
-    """Every intro bar's leftover vocal (``stem_clean.residue_db``: what the vocal stem explains of the groove)."""
+    """Every intro bar's leftover vocal: the most any short stretch of the bar holds (``groove_loop.voice_left``), as the
+    finished file is read. A sum over the bar hid the end of a sung line that stops in its first half."""
     if groove.window_bar is None:
         return []
     loops = _module("groove_loop")
     vocals = loops.render_like(song.stems["vocals"], song, groove)
     vocals = vocals * np.float32(groove.report.get("stem_gain", 1.0))
-    residue_db = _module("stem_clean").residue_db
     out = []
     for i in range(groove.n_bars):
         a, b = int(round(i * song.bar)), int(round((i + 1) * song.bar))
@@ -803,7 +822,7 @@ def _vocal_residues(song: Song, groove: Groove) -> list[float]:
             if b - a < song.bar / BEATS:                          # all of the bar is that voice: nothing is left over in it
                 out.append(NO_VOICE_DB)
                 continue
-        out.append(residue_db(groove.audio[a:b], vocals[a:b], song.rate))
+        out.append(loops.voice_left(groove.audio[a:b], vocals[a:b], song.rate))
     return out
 
 
@@ -832,8 +851,7 @@ def _file_passes(song: Song, groove: Groove, *, bass: bool = True) -> bool:
 
 
 def vocal_check(song: Song, groove: Groove) -> Check:
-    """The worst intro bar's leftover vocal (``stem_clean.residue_db``: what the vocal stem explains of the groove),
-    against ``VOCAL_LIMIT_DB``. The chosen pickup is added later by finishing and is not part of the groove. It cannot
+    """The worst intro bar's leftover vocal (``_vocal_residues``: what the vocal stem explains of the groove), against ``VOCAL_LIMIT_DB``. The chosen pickup is added later by finishing and is not part of the groove. It cannot
     see a voice the separator left out of the vocal stem."""
     worst, bar_no = -60.0, 1
     residues = _vocal_residues(song, groove)
@@ -1413,7 +1431,22 @@ def _kept_voice_frames(song: Song, groove: Groove, edit: Edit) -> int:
     beats = min(float(groove.report.get("pickup_beats") or 0.0), getattr(_module("groove_finish"), "PICKUP_MAX_BEATS", 2.0))
     pad = getattr(_module("groove_loop"), "PICKUP_PAD_BEATS", 0.0)
     laid = int(round((beats + pad) * edit.rate * 60.0 / edit.bpm)) if beats > 0 else 0
-    return min(max(laid, _pickup_frames(song, groove)), edit.entry - edit.beat0)
+    kept = max(laid, _pickup_frames(song, groove))
+    if kept and groove.report.get("continuous"):
+        kept += _sung_on(song, song.at(groove.entry_bar) - kept, song.at(groove.entry_bar))
+    return min(kept, edit.entry - edit.beat0)
+
+
+def _sung_on(song: Song, start: int, entry: int) -> int:
+    """How many frames before ``start`` the pick-up ``[start, entry)`` is already being sung, without a break: it is placed
+    by beats and can begin up to one beat before the beat that was counted. A voice with a pause after it is not of it."""
+    step, stop = int(0.02 * song.rate), max(start - int(song.bar / BEATS), 0)
+    voice = song.stems["vocals"]
+    least = float(np.mean(np.square(voice[max(start, 0):entry], dtype=np.float64))) * 10 ** (-PICKUP_BREAK_DB / 10)
+    a = start
+    while a - step >= stop and least > 0 and float(np.mean(np.square(voice[a - step:a], dtype=np.float64))) > least:
+        a -= step
+    return start - a
 
 
 def vocal_track(song: Song, groove: Groove, edit: Edit, trim_db: float) -> np.ndarray:
@@ -2058,6 +2091,26 @@ def _not_heard(song_path: Path, reason: str) -> dict:
             "deliver": "hold", "deliver_reason": reason}
 
 
+def _inputs(song_path: Path, files: dict, stems_dir: Path, warnings: list) -> dict:
+    """``{what: {"sha256", "bytes"}}`` of every file this build reads, so that two builds can be told apart by what they were
+    given. A stems folder without the splitter's played files is said out loud: the build goes on, but its grid can come out
+    another one and its intro thinner (DJAI-626)."""
+    cuts = _module("played_cuts")
+    places = [stems_dir, stems_dir.parent] if stems_dir.name == "measuring" else [stems_dir]
+    found = {name: next((p for place in places for p in sorted(place.glob(f"{name}.*")) if p.suffix.lower() in cuts.TYPES), None)
+             for name in cuts.NAMES}
+    missing = [name for name, path in found.items() if path is None]
+    if missing:
+        warnings.append(f"PLAYED FILES MISSING: no {' and no '.join(missing)} beside the stems. This build is not the one the full "
+                        "set gives: the song's grid may differ and an intro made without the voice sounds thinner")
+    paths = {"song": song_path, **files, **{name: path for name, path in found.items() if path is not None}}
+    out = {}
+    for name, path in paths.items():
+        with open(path, "rb") as f:
+            out[name] = {"sha256": hashlib.file_digest(f, "sha256").hexdigest(), "bytes": Path(path).stat().st_size}
+    return out
+
+
 def _build(
     song_path: Path,
     stems_dir: Path,
@@ -2098,6 +2151,7 @@ def _build(
     with _stage(trace, "load") as line:
         mix, stems = load_audio(song_path, files)
         line.update(decision=f"{len(mix) / SAMPLE_RATE:.1f} s")
+        rep["inputs"] = _inputs(song_path, files, Path(stems_dir), warnings)
     stems = level_stems(mix, stems, trace, warnings)
     times, downs = _track(song_path, beats if replay is None else replay["beats"], trace, warnings)
     debug_dir = None
@@ -2112,14 +2166,14 @@ def _build(
             track = None if beats is not None else _module("grid").estimate_beats
             cuts = _module("played_cuts").read(stems_dir, mix, stems["vocals"])      # as the DJ's deck reads them
             song = _module("bar_mend").remake_mended(mix, stems, times, downs, SAMPLE_RATE, extra=cuts, track=track)
-            for name in cuts or ():          # read for the grid only: what follows works on the four stems
-                song.stems.pop(name, None)
         elif not kept:
             song = _module("one_tempo").remake(mix, stems, times, downs, SAMPLE_RATE)
         if remade is not None and not kept:
             _module("remade").save(remade, song)
             if replay is not None:
                 warnings.append("the song was put on its tempo again for this repair: bars outside the repair may differ from the build before")
+        # what follows measures and chooses on the four stems; these two are what is heard (``Song.played``)
+        song.played = {name: song.stems.pop(name) for name in _module("played_cuts").NAMES if name in song.stems}
         line.update(
             decision=f"{song.bpm:g} BPM, {song.bars} bars, confidence {song.report.get('confidence')}" + (", kept from the build before" if kept else ""),
             reason="; ".join(song.report.get("reasons", [])) or None,

@@ -29,6 +29,9 @@ class Song:
     rate: int = SAMPLE_RATE
     report: dict = field(default_factory=dict)  # what was done to get here, JSON-able
     words: list[dict] = field(default_factory=list, repr=False)  # heard words {word, start, end} (s); memory only, never in ``report``
+    played: dict[str, np.ndarray] = field(default_factory=dict, repr=False)  # ``played_cuts.NAMES`` on this song's clock at
+    # the mix's level, or empty: the cuts to LISTEN to. The stems do not add up to the song (sounds that belong to no one
+    # stem are in none of them): they measure and choose; what is heard is taken from here where it is given
 
     @property
     def bar(self) -> float:
@@ -51,7 +54,18 @@ class Song:
 
     @property
     def instrumental(self) -> np.ndarray:
+        """The stems' sum: for measuring."""
         return self.stems["drums"] + self.stems["bass"] + self.stems["other"]
+
+    @property
+    def voiceless(self) -> np.ndarray:
+        """The song without its voice, to be heard."""
+        return self.played.get("instrumental", self.instrumental)
+
+    @property
+    def melody(self) -> np.ndarray:
+        """The song without its voice, beat and bass, to be heard."""
+        return self.played["instrumental"] - self.played["beat_bass"] if self.played else self.stems["other"]
 
 
 @dataclass

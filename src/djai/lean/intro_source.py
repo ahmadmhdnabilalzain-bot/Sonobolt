@@ -115,7 +115,7 @@ def taken(song: Song, groove: Groove, lead_beats: int = 0, laid: np.ndarray | No
     plan = laid if laid is not None else groove.audio
     if groove.source != "mix" and plan is not None:
         made["parts"] = replace(found, audio=np.concatenate([
-            cut(song.instrumental, range(len(found.rows) - 1)), cut(mix, [len(found.rows) - 1])]))
+            cut(song.voiceless, range(len(found.rows) - 1)), cut(mix, [len(found.rows) - 1])]))
         mono = plan.mean(axis=1) if plan.ndim == 2 else plan
 
         def near(one: Taken) -> float:
