@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import numpy as np
+import pytest
 import soundfile as sf
 
 from djai.lean import SAMPLE_RATE as R
@@ -42,3 +43,35 @@ def test_the_customers_build_hands_the_cuts_to_the_grid(tmp_path, monkeypatch):
     beats = np.arange(0, 4, 0.5)
     groove_build.build_song(song, stems, tmp_path / "out", beats=(beats, beats[::4]), sections=False, listen=False)
     assert set(given.get("extra") or {}) == set(played_cuts.NAMES)
+
+
+def test_the_inputs_of_a_build_are_told_by_their_digests(tmp_path):
+    song, stems = folder(tmp_path)
+    whole = played_cuts.digests(song, stems)
+    assert {"recording", "instrumental.wav", "beat_bass.wav", "drums.wav"} <= set(whole) and len(whole["recording"]) == 16
+    (stems / "beat_bass.wav").unlink()
+    assert "beat_bass.wav" not in played_cuts.digests(song, stems)
+
+
+@pytest.mark.parametrize("spoil, why", [
+    (lambda s: (s / "beat_bass.wav").unlink(), "beat_bass not among the stems"),
+    (lambda s: (s / "instrumental.wav").unlink(), "instrumental not among the stems"),
+    (lambda s: sf.write(s / "drums.wav", np.zeros((0, 2), np.float32), R), "drums is empty"),
+    (lambda s: sf.write(s / "bass.wav", np.zeros((R, 2), np.float32), R), "bass is 1.0 s long, the song 4.0 s")])
+def test_a_build_with_a_missing_empty_or_short_file_stops_and_says_why(tmp_path, spoil, why):
+    song, stems = folder(tmp_path)
+    spoil(stems)
+    beats = np.arange(0, 4, 0.5)
+    rep = groove_build.build_song(song, stems, tmp_path / "out", beats=(beats, beats[::4]), sections=False, listen=False)
+    assert rep["reason"] == f"incomplete_stems: {why}" and not list((tmp_path / "out").glob("*.mp3"))
+
+
+def test_a_caller_with_four_parts_says_so_and_is_told_the_grid_is_not_final(tmp_path, monkeypatch):
+    song, stems = folder(tmp_path)
+    for name in played_cuts.NAMES:
+        (stems / f"{name}.wav").unlink()
+    monkeypatch.setattr(bar_mend, "remake_mended", lambda *a, **k: (_ for _ in ()).throw(ValueError("stopped here")))
+    beats = np.arange(0, 4, 0.5)
+    rep = groove_build.build_song(song, stems, tmp_path / "out", beats=(beats, beats[::4]), sections=False, listen=False,
+                                  four_parts=True)
+    assert "built without the played files: grid not final" in rep["warnings"]

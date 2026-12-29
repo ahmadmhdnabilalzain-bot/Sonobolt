@@ -23,6 +23,7 @@ HELD = 0.02                # each part keeps its own tempo this closely (the mid
 HELD_BEATS = 16
 STRAY_SHARE, SUSPECT_SHARE = 0.1, 0.4     # of the second part's readings off its tempo: sure up to, suspected up to
 HEARD_S, HEARD_STEP_S, NEAR_S = 20.0, 5.0, 6.0      # windows the hits are read over for an ending of its own tempo
+REPLACE = 16               # beats each side of the fitted change the cut is looked for
 LONE = 8                   # beats on each side a missed or doubled beat is told from
 LEAST_BEATS = 32           # eight bars: a shorter part is an ending, not a second tempo to lay a grid on
 JOIN_S = 0.005
@@ -79,7 +80,14 @@ def find(beats_s: np.ndarray, downbeats_s: np.ndarray) -> Change | None:
             best, found, sure_found = fit, i, sure
     if found is None:
         return None
-    at = float(downs[int(np.argmin(np.abs(downs - beats[found])))])
+    # the fit can place the change a few bars late where the first beats of the new tempo are read unevenly: the cut is
+    # the beat near it that leaves the fewest spans on the wrong side, each span counted for the tempo it is nearer
+    then_s, first_s = 60.0 / tempo(spans[found:]), 60.0 / tempo(spans[:found])
+    second = np.abs(spans - then_s) < np.abs(spans - first_s)
+    low, high = max(found - REPLACE, 0), min(found + REPLACE, len(spans))
+    wrong = [int(second[low:i].sum()) + int((~second[i:high]).sum()) for i in range(low, high + 1)]
+    place = low + int(np.argmin(wrong))
+    at = float(downs[int(np.argmin(np.abs(downs - beats[place])))])
     return Change(at, tempo(spans[:found]), tempo(spans[found:]), sure_found)
 
 
