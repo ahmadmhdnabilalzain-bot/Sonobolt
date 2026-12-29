@@ -499,3 +499,43 @@ def test_where_a_made_kick_is_left_out_the_songs_own_drum_stroke_stays(library):
     back = laid["audio"] - laid["plain"]                      # what differs: our kicks gone, the song's ticks given back
     tick = back[song.beat0 + 9 * beat + 20 : song.beat0 + 9 * beat + 180]      # a beat after a left-out kick has died
     assert np.allclose(tick, 0.01, atol=0.002)
+
+
+def _rolled(strokes: int, gain: float = 0.5):
+    """A song with no drums but a loud stretch in beat 2 of bar 5 with ``strokes`` hits in it."""
+    song = _quiet_song()
+    beat = int(round(song.bar / 4))
+    drums = np.zeros_like(song.mix)
+    u = np.arange(int(0.05 * song.rate)) / song.rate
+    hit = (gain * np.sin(2 * np.pi * 80 * u) * np.exp(-u / 0.01))[:, None].astype(np.float32)
+    at = song.beat0 + 17 * beat
+    for k in range(strokes):
+        a = at + k * beat // strokes
+        drums[a : a + len(hit)] += hit
+    return dataclasses.replace(song, mix=song.mix + drums, stems={**song.stems, "drums": drums}), (at, at + beat)
+
+
+def test_a_roll_of_the_songs_own_drums_stays_and_a_lone_stroke_does_not(library):
+    song, (a, b) = _rolled(4)
+    laid = _made(song, library)
+    assert laid["report"]["runs"][0]["own_fills_s"] and np.abs(laid["audio"][a + 100 : b - 100]).max() == 0
+    assert np.abs(laid["plain"][a + 100 : b - 100]).max() == 0                    # in the intro too
+    song, _ = _rolled(1)
+    assert "own_fills_s" not in _made(song, library)["report"]["runs"][0]
+
+
+def test_an_intro_keeps_its_beat_through_the_songs_own_stop():
+    song = _quiet_song(stop=(5,))
+    beat = int(round(song.bar / 4))
+    base = np.zeros((8 * beat, 2), np.float32)
+    base[:] = 0.05
+    base[5 * beat : 6 * beat] = 0.0005                        # the hole: the song's own stop, its voice taken out
+    song = dataclasses.replace(song, mix=np.roll(song.mix, 0, axis=0))
+    layer = np.zeros_like(base)
+    for k in range(8):
+        if k != 5:
+            layer[k * beat : k * beat + 2000] = 0.1
+    assert bl.carry_through_stops(layer, base, song, [0, 1]) == 1
+    assert np.abs(layer[5 * beat : 6 * beat]).max() > 0.05
+    again = np.zeros_like(base)
+    assert bl.carry_through_stops(again, base, song, [0, 1]) == 0 and not again.any()      # no beat to carry: nothing
