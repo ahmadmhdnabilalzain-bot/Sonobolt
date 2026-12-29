@@ -35,6 +35,8 @@ def _no_audio_leaves_the_machine(monkeypatch):
 def _no_switch_of_the_command_line_stays_on(monkeypatch):
     """``cli.main`` keeps its switches in the module. In the product each command is its own process; in a test run the next
     test on the same worker would get them, so which test failed hung on the order (27 December 2026)."""
+    start = {"DECIDE": False, "REVIEW": False, "OWNER_HEARD": False, "HEAR_REBUILDS": False, "SECTIONS": "auto", "CAPS": {}}
     if cli := sys.modules.get("djai.lean.cli"):
-        for name in ("DECIDE", "REVIEW", "OWNER_HEARD", "HEAR_REBUILDS"):
-            monkeypatch.setattr(cli, name, False)
+        for name, value in start.items():
+            monkeypatch.setattr(cli, name, value)
+    return start
