@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
+import pytest
 
 from djai.lean import two_tempo
 
@@ -115,3 +116,13 @@ def test_an_ending_at_its_own_tempo_is_heard_from_the_hits_without_a_tracker():
     found = two_tempo.heard(hits((180, 122.5), (50, 142.8)), 8000, None, np.zeros(0))
     assert found is not None and abs(found.at_s - 180) < 4 and abs(found.bpm - 122.5) < 0.3 and abs(found.then_bpm - 142.8) < 0.5
     assert two_tempo.heard(hits((230, 122.5)), 8000, None, np.zeros(0)) is None
+
+
+def test_an_ordered_new_phase_cuts_at_the_named_bar_and_keeps_the_tempo():
+    source = 0.5 * np.arange(400)
+    one = Built(np.zeros(1), {}, 120.0, 0, 100, RATE, {"source_s": list(source)})
+    change = two_tempo.at_bar(one, 41)
+    assert change.ordered and change.at_s == source[160] and change.bpm == change.then_bpm == 120.0
+    for bar in (1, 95):
+        with pytest.raises(ValueError, match="new_phase"):
+            two_tempo.at_bar(one, bar)

@@ -34,6 +34,7 @@ class Change:
     bpm: float
     then_bpm: float
     sure: bool = True      # False: the tempos differ but a part does not read cleanly; built the same way, failed by name
+    ordered: bool = False  # a new phase the DJ ordered: the tempo may be the same, the second part finds its own beats
 
 
 def _whole(spans: np.ndarray) -> np.ndarray:
@@ -124,6 +125,16 @@ def heard(drums: np.ndarray, rate: int, bass: np.ndarray | None, downbeats_s: np
     return Change(at, float(whole.bpm), then)
 
 
+def at_bar(one: Song, bar: int) -> Change:
+    """The change an order names: a new phase from ``bar`` (from 1) of a one-tempo build, at its own tempo. ``one``
+    reports ``source_s``, the recording's second of every beat."""
+    source = np.asarray(one.report["source_s"], float)
+    last = len(source) // BEATS - LEAST_BEATS // BEATS + 1
+    if not 1 < bar <= last:
+        raise ValueError(f"new_phase must be a bar from 2 to {last}, not {bar}")
+    return Change(float(source[(bar - 1) * BEATS]), one.bpm, one.bpm, ordered=True)
+
+
 def make(build: Callable[..., Song], mix: np.ndarray, stems: dict[str, np.ndarray], beats_s: np.ndarray,
          downbeats_s: np.ndarray, rate: int, change: Change, *, extra: dict[str, np.ndarray] | None = None, **kwargs) -> Song:
     """Both parts built by ``build`` (``bar_mend.remake_mended``, reporting ``source_s``) and joined on the bar line."""
@@ -158,7 +169,8 @@ def make(build: Callable[..., Song], mix: np.ndarray, stems: dict[str, np.ndarra
     report.pop("source_s", None)
     report["tempo_after"] = {"bar": bar + 1, "bpm": two.bpm, "at_s": round(end / one.rate, 3)}
     report["reasons"] = [*one.report["reasons"], *(f"from bar {bar + 1}: {r}" for r in two.report["reasons"]),
-                         f"{one.bpm:g} BPM until bar {bar + 1}, then {two.bpm:g}: leave before it"]
+                         f"a new phase from bar {bar + 1}, as ordered: listen to the join" if change.ordered
+                         else f"{one.bpm:g} BPM until bar {bar + 1}, then {two.bpm:g}: leave before it"]
     report["second_part"] = {k: v for k, v in two.report.items() if k != "source_s"}
     if not change.sure:
         report["reasons"].append(f"a change of tempo is suspected at bar {bar + 1} but not sure: listen before using")

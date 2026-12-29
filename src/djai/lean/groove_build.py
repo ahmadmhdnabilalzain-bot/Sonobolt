@@ -1746,6 +1746,7 @@ def build_song(
     intro_list: int = 0,
     mend: bool = True,
     four_parts: bool = False,
+    new_phase: int | None = None,
 ) -> dict:
     """``song_path`` + stems -> ``NN - Artist - Title.mp3`` and ``<stem>_qa.json`` in ``out_dir``. ``beats``:
     ``(beats_s, downbeats_s)`` to skip the tracker. ``debug``: each stage's audio as WAV in ``<stem>_debug/``.
@@ -1758,6 +1759,7 @@ def build_song(
     measured). A dict is handed to ``reviewer.review_intro`` (``references``). Its account is ``rep["review"]``.
     ``four_parts``: the caller has only drums, bass, vocals and other: without this a folder lacking the splitter's
     instrumental and beat_bass is refused, as is a file of another length than the song.
+    ``new_phase``: the DJ's order to lay the song again from this bar, on its own beat one (``two_tempo.at_bar``).
     ``deck``: also save the song as a deck for the mixer (``groove_deck.save``) in ``<stem>_deck/``, named in ``rep["deck"]``.
     ``listen``: have ``ear_audit`` hear the MP3 (it has its own switch for whether anything may be sent).
     ``status``: ``ok`` (every check passed on the MP3 and the ear heard no fault), ``ok_with_issues`` (file written,
@@ -1799,6 +1801,7 @@ def build_song(
             **({"intro": intro, "intro_list": intro_list} if intro is not None or intro_list else {}),
             **({} if mend else {"mend": False}),
             **({"four_parts": True} if four_parts else {}),
+            **({"new_phase": new_phase} if new_phase is not None else {}),
         )
     except (
         Exception
@@ -1838,6 +1841,7 @@ def _build(
     intro_list: int = 0,
     mend: bool = True,
     four_parts: bool = False,
+    new_phase: int | None = None,
 ) -> None:
     trace, warnings = rep["trace"], rep["warnings"]
     files = find_stems(stems_dir)
@@ -1876,7 +1880,8 @@ def _build(
             if cuts is None:
                 warnings.append("built without the played files: grid not final")
                 rep["grid_final"] = False
-            song = _module("bar_mend").remake_mended(mix, stems, times, downs, SAMPLE_RATE, extra=cuts, track=track)
+            song = _module("bar_mend").remake_mended(mix, stems, times, downs, SAMPLE_RATE, extra=cuts, track=track,
+                                                     **({"new_phase": new_phase} if new_phase is not None else {}))
             for name in cuts or ():          # read for the grid only: what follows works on the four stems
                 song.stems.pop(name, None)
         else:
