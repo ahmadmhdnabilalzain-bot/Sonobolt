@@ -25,6 +25,9 @@ from .one_tempo import Song, remake
 ROUNDS = 3
 LOW_READABLE = 1 / 3         # fewer bars judged from the low drum than this share: its drift is not a number
 LEFT_BARS, LEFT_PCT = 8, 3.0   # this many bars this far from the tempo before them: the song has changed its tempo
+ORDER = ("line", "smooth", "mended", "quantised", "followed")
+BENT = ("quantised", "followed")    # maps that move beat by beat
+BENT_MARGIN = 3                 # ... and must beat a straighter one by more than this much damage
 BENT_PCT = 1.0               # a map changing speed by more than this bends within bars: a smooth one is tried
 MAX_BUILDS = 8               # remakes of one song in all, every map and repair round counted: minutes each
 TRACKER_NEAR_MS = 60.0                   # a tracker this close to the patterns' distance confirms a far move
@@ -226,7 +229,7 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
             if held.report["quantised"]["rounds"]:
                 built["quantised"] = held
     name = _fewest(built, seen)
-    if line is not None and builds < MAX_BUILDS and (_drift(built[name]) > DRIFT_MS or _speed(built[name]) > BENT_PCT):
+    if line is not None and builds < MAX_BUILDS and seen(line) and (_drift(built[name]) > DRIFT_MS or _speed(built[name]) > BENT_PCT):
         built.update(smoothed(line, builders[id(line)], lambda done: checked(done, track), MAX_BUILDS - builds))
     name = _fewest(built, seen)
     song, heard["map"] = built[name], name
@@ -312,11 +315,12 @@ def drift_over(song: Song) -> dict[str, int]:
 
 
 def _fewest(built: dict[str, Song], counted: Callable[[Song], int]) -> str:
-    """The build with the least damage, of those within the speed limit where any is; the smaller speed change on a tie."""
+    """The build with the least damage, of those within the speed limit where any is. On a tie the earlier of ``ORDER``:
+    the straight line is what a DJ program draws, so a ``BENT`` map wins only by more than ``BENT_MARGIN``."""
     fit = {n: s for n, s in built.items() if _speed(s) <= MAX_SPEED_PCT} or built
     if len(fit) == 1:
         return next(iter(fit))
-    return min(fit, key=lambda n: (counted(fit[n]), _speed(fit[n])))
+    return min(sorted(fit, key=ORDER.index), key=lambda n: counted(fit[n]) + (BENT_MARGIN if n in BENT else 0))
 
 
 def quantised(song: Song, build: Callable[[tuple[Nudge, ...]], Song], check: Callable[[Song], list[dict]],

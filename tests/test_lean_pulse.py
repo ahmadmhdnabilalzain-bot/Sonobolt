@@ -46,20 +46,22 @@ def test_a_tracker_that_agrees_is_left_alone():
     assert not told["used"] and np.array_equal(beats, at)
 
 
-@pytest.mark.parametrize("bent, smooth, wins", [
+@pytest.mark.parametrize("maps, wins", [
     # the bent map doubles hits and the smooth one leaves a bar over; then the opposite case
-    ({"off": 0, "doubled": 38, "speed": 2.8}, {"off": 1, "doubled": 0, "speed": 0.3}, "smooth"),
-    ({"off": 0, "doubled": 1, "speed": 2.8}, {"off": 4, "doubled": 0, "speed": 0.3}, "bent"),
-    ({"off": 0, "doubled": 0, "speed": 0.8}, {"off": 0, "doubled": 0, "speed": 0.3}, "smooth"),      # a tie
-    ({"off": 9, "doubled": 0, "speed": 0.5}, {"off": 0, "doubled": 0, "speed": 30.0}, "bent")])      # past the limit
-def test_the_map_with_the_least_damage_is_kept(bent, smooth, wins):
-    def built(figures):
-        return SimpleNamespace(report={"bar_check": {"off": [0] * figures["off"]}, "max_speed_change_pct": figures["speed"],
-                                       "hit_damage": {"missing": 0, "weaker": 0, "doubled": figures["doubled"]},
+    ({"quantised": (0, 38, 2.8), "smooth": (1, 0, 0.3)}, "smooth"),
+    ({"quantised": (0, 1, 2.8), "smooth": (9, 0, 0.3)}, "quantised"),
+    ({"followed": (0, 0, 0.3), "smooth": (0, 0, 0.8), "line": (0, 0, 0.9)}, "line"),      # a tie: the straight line first
+    ({"followed": (0, 0, 0.3), "smooth": (0, 2, 0.8)}, "smooth"),                         # not clearly better: not bent
+    ({"line": (5, 0, 0.0), "smooth": (0, 1, 0.8)}, "smooth"),
+    ({"line": (9, 0, 0.5), "followed": (0, 0, 30.0)}, "line")])                           # past the speed limit
+def test_the_map_with_the_least_damage_is_kept_and_a_bent_one_must_be_clearly_better(maps, wins):
+    def built(off, doubled, speed):
+        return SimpleNamespace(report={"bar_check": {"off": [0] * off}, "max_speed_change_pct": speed,
+                                       "hit_damage": {"missing": 0, "weaker": 0, "doubled": doubled},
                                        "drift_over": {"song_drift": 0, "grid_drift": 0}})
 
-    maps = {"bent": built(bent), "smooth": built(smooth)}
-    assert bar_mend._fewest(maps, lambda song: bar_mend.damage(song, None, None)) == wins
+    found = {name: built(*figures) for name, figures in maps.items()}
+    assert bar_mend._fewest(found, lambda song: bar_mend.damage(song, None, None)) == wins
 
 
 def test_a_bar_that_runs_far_beside_the_usual_beat_is_named():
