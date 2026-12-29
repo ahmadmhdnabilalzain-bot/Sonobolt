@@ -1,6 +1,6 @@
 """The one door from the intro builder to a model (DJAI-564, 541).
 
-Audio goes to the listener of ``listen_api`` (Qwen) under its switches and the money stop of ``song_budget.Ledger``;
+Audio goes to the listener of ``listen_api`` (Qwen, or Google with ``DJAI_LISTENER=google``) under its switches and the money stop of ``song_budget.Ledger``;
 words go to the DJ agent's files (``written``). No other request leaves the intro path.
 
 The listener takes one file a question, so several clips are joined with a short silence and the prompt says so. A heard
@@ -13,6 +13,7 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import os
 from collections.abc import Callable
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -22,10 +23,10 @@ import numpy as np
 import soundfile as sf
 
 from . import ear_audit, listen_api, written
-from .listen_api import qwen
+from .listen_api import google, qwen
 from .song_budget import Ledger
 
-MODEL = qwen.MODEL
+MODEL = qwen.MODEL              # Qwen's; ``model_name()`` gives the chosen listener's
 GAP_S = 1.5                     # silence between joined clips
 MAX_FILE_S = 180.0              # one question's audio; with the next line it bounds a request's worst cost
 MAX_PROMPT_BYTES = 20_000
@@ -39,9 +40,22 @@ def song_key(path: Path) -> str:
         return hashlib.file_digest(handle, "sha256").hexdigest()[:12]
 
 
+def _chosen():
+    """The adapter ``DJAI_LISTENER`` names; Qwen's otherwise, which refuses unless it is the one named."""
+    return google if os.environ.get(listen_api.NAME_ENV, "").strip() == google.Google.name else qwen
+
+
+def model_name() -> str:
+    return _chosen().MODEL
+
+
+def _listener() -> listen_api.Listener:
+    return google.Google() if _chosen() is google else qwen.Qwen()
+
+
 def worst_request_usd() -> float:
     """The most one request of this door can cost."""
-    return qwen.Qwen().worst_cost_usd(MAX_FILE_S, "x" * MAX_PROMPT_BYTES)
+    return _listener().worst_cost_usd(MAX_FILE_S, "x" * MAX_PROMPT_BYTES)
 
 
 def _joined(wavs: list[bytes], prompt: str) -> tuple[np.ndarray, int, str]:
@@ -57,10 +71,11 @@ def _joined(wavs: list[bytes], prompt: str) -> tuple[np.ndarray, int, str]:
 class Door:
     """One song's door. ``out``: the run's folder. Without both caps no audio is sent."""
 
-    def __init__(self, out: str | Path, key: str, label: str, song_cap_usd: float = 0.0, run_cap_usd: float = 0.0):
+    def __init__(self, out: str | Path, key: str, label: str, song_cap_usd: float = 0.0, run_cap_usd: float = 0.0,
+                 over_goes_on: bool = False):
         self.out, self.label = Path(out), label
-        self.ledger = Ledger(self.out / LEDGER, key, song_cap_usd, run_cap_usd)
-        self.listener = qwen.Qwen()
+        self.ledger = Ledger(self.out / LEDGER, key, song_cap_usd, run_cap_usd, over_goes_on)
+        self.listener = _listener()
         self._counted: set[str] = set()                 # answers whose cost this door has already reported
 
     def words(self, question: str, check: Callable[[dict], dict]) -> dict:
@@ -72,7 +87,7 @@ class Door:
         ``model`` is the caller's label; the listener's model is what answers. ``tag`` is never sent: the same audio and
         question under another tag is asked (and paid) again. Raises ``ear_audit.EarUnavailable``."""
         wavs = [wav] if isinstance(wav, bytes) else list(wav)
-        parts = [MODEL.encode(), prompt.encode(), *wavs, *([tag.encode()] if tag else [])]
+        parts = [model_name().encode(), prompt.encode(), *wavs, *([tag.encode()] if tag else [])]
         digest = hashlib.sha256(b"\0".join(parts)).hexdigest()
         kept = self.out / "heard" / f"{digest}.json"
         if kept.exists():

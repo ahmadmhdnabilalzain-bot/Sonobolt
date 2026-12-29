@@ -60,8 +60,8 @@ LOG = logging.getLogger(__name__)
 # It costs about 3x as much.
 MODEL = "gemini-4-neon"
 # USD per million tokens (input, output with thinking), public price page, 21 Dec 2026. The page lists "gemini-helium"; the
-# same price is ASSUMED for "gemini-4-helium". Unknown models get no cost.
-PRICES = {"gemini-4-helium": (1.5, 7.5), "gemini-4-neon": (3.0, 15.0)}
+# same price is ASSUMED for "gemini-4-helium". "gemini-4-carbon": sources in ``listen_api/google.py``. Unknown models get no cost.
+PRICES = {"gemini-4-helium": (1.5, 7.5), "gemini-4-neon": (3.0, 15.0), "gemini-4-carbon": (4.0, 20.0)}
 EAR_RATE = 24000  # mono rate sent to the model
 TAIL_S, MAX_CLIP_S = 12.0, 40.0  # song heard after the switch; longest clip ever sent
 MAX_CALLS = 2  # requests per file, retries included: the open listen, then one to confirm what code cannot measure

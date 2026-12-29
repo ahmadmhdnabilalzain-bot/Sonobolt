@@ -587,10 +587,10 @@ def _metered(ask: Ask | None, budget: SongBudget) -> Ask:
     """``ask`` (None: the listener, through ``intro_ear``) within the song's budget, its tokens counted there."""
     def real(wav: bytes, prompt: str, read):
         def send(tries: int):
-            return intro_ear.current().ask(intro_ear.MODEL, wav, prompt, tries=tries, read=read)
+            return intro_ear.current().ask(intro_ear.model_name(), wav, prompt, tries=tries, read=read)
 
         try:
-            answer, usage = budget.ask("reviewer", intro_ear.MODEL, send, tries=1)
+            answer, usage = budget.ask("reviewer", intro_ear.model_name(), send, tries=1)
         except ear_audit.EarUnavailable as exc:
             raise NotHeard(str(exc), 1) from exc
         return answer, int(usage.get("attempts", 1))
@@ -673,7 +673,7 @@ def review_intro(best: dict, rebuild, rep: dict, *, ask: Ask | None = None, owne
                                propose=lambda f: decide.DOES[decide.ACTIONS.get(f.symptom, decide.OTHER_PASSAGE)])
             line.update(decision=found["end"], reason=found["why"])
         chosen = found.pop("version").handle or best
-        rep["review"] = {**found, "version": chosen["label"], "model": intro_ear.MODEL if ask is None else model()}
+        rep["review"] = {**found, "version": chosen["label"], "model": intro_ear.model_name() if ask is None else model()}
         return chosen
     except Exception as exc:  # noqa: BLE001 - the reviewer never takes the build down
         LOG.error("reviewer failed (%s)", type(exc).__name__)

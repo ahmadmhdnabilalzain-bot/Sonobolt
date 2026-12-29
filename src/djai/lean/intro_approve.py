@@ -15,8 +15,7 @@ import json
 from collections.abc import Callable
 from pathlib import Path
 
-from . import decide, ear_audit
-from .listen_api import qwen
+from . import decide, ear_audit, intro_ear
 
 APPROVED, REJECTED, UNDECIDED = "approved", "rejected", "undecided"
 MAX_VERSIONS = 3                    # the delivered build and two more the DJ asked for
@@ -145,7 +144,7 @@ def verdict_unheard(label: str, found: list[str], unmet: list[str], written: dic
 
 def _mark() -> str:
     """What a trap-set pass holds for: the listener and the DJ's question."""
-    return hashlib.sha256(f"{qwen.MODEL}\0{decide.QUESTION}".encode()).hexdigest()[:12]
+    return hashlib.sha256(f"{intro_ear.model_name()}\0{decide.QUESTION}".encode()).hexdigest()[:12]
 
 
 def record_trap(out_dir: str | Path, passed: bool) -> None:

@@ -10,9 +10,14 @@ songs gives five pairs with a planted fault, the same five without one, and one 
 ``mark.json`` before the first request; a folder whose mark differs is refused. A request that was paid for is never
 sent again in the same folder, whether or not it was answered.
 
+With Google's listener (``DJAI_LISTENER=google``) two things differ, and its mark says so. After ``PRICE_REQUESTS``
+requests the trial goes on only if their cost plus the dearer of them for each of the others stays under ``MAX_RUN_USD``
+and the cap. A reply dearer than its reservation does not stop the run: later requests reserve at least
+that much, and go out while they fit under the cap. ``PROBE`` and ``PROBE_USD`` hold for both listeners.
+
 Money: one request at most per question; ``song_budget.Ledger`` reserves each request's worst before it goes out, under
 a cap of ``MAX_RUN_USD`` at most per folder. The trial stops after ``PROBE`` requests if one of them cost over
-``PROBE_USD``. A reply dearer than its reservation is still billed, and stops the run.
+``PROBE_USD``. A reply dearer than its reservation is still billed, and stops the run (Qwen).
 
 Limits: two made songs and one draw, so a pass is weak evidence and says nothing about real recordings. By chance alone
 an answer at random of three confirms a given clip in one pair of nine.
@@ -26,6 +31,7 @@ import re
 from pathlib import Path
 
 from . import ear_audit, intro_ear, intro_pair_set, intro_trap
+from .listen_api import google
 
 KINDS = {"voice": "In which recording is a voice singing?",
          "level": "In which recording is the sound clearly louder?",
@@ -40,6 +46,7 @@ CHOICES = ("1", "2", "neither")
 CONFIRMED, NOT_CONFIRMED = "confirmed", "not_confirmed"
 MAX_RUN_USD = 1.0
 PROBE, PROBE_USD = 4, 0.02
+PRICE_REQUESTS = 2                               # Google only: after these the whole trial's cost is projected
 FOLDER = "pairs"
 ORDERS = ("ab", "ba")                            # which clip is recording 1
 IDENTICAL = ("voice_left_in", "beat_cut")        # the question of each song's clip-with-itself pair
@@ -63,7 +70,7 @@ def read_choice(data: dict) -> dict:
 
 def _ask(door: intro_ear.Door, kind: str, first: bytes, second: bytes, tag: str) -> tuple[str, dict]:
     """``(choice, usage)``. Raises ``ear_audit.EarUnavailable``."""
-    answer, usage = door.ask(intro_ear.MODEL, [first, second], prompt(kind), tries=1, read=read_choice, tag=tag)
+    answer, usage = door.ask(intro_ear.model_name(), [first, second], prompt(kind), tries=1, read=read_choice, tag=tag)
     return answer["choice"], usage
 
 
@@ -113,11 +120,16 @@ def pairs(made: list[dict]) -> list[dict]:
     return out
 
 
+def _google() -> bool:
+    return intro_ear.model_name() == google.MODEL
+
+
 def mark(trial: list[dict]) -> dict:
     """Everything that may not change once an answer is in."""
-    return {"passes_when": MARK, "model": intro_ear.MODEL, "gap_s": intro_ear.GAP_S, "joined": intro_ear.JOINED,
+    return {"passes_when": MARK, "model": intro_ear.model_name(), "gap_s": intro_ear.GAP_S, "joined": intro_ear.JOINED,
             "questions": {kind: prompt(kind) for kind in KINDS}, "orders": list(ORDERS),
-            "money": {"max_run_usd": MAX_RUN_USD, "probe_requests": PROBE, "probe_usd": PROBE_USD},
+            "money": {"max_run_usd": MAX_RUN_USD, "probe_requests": PROBE, "probe_usd": PROBE_USD,
+                      **({"price_requests": PRICE_REQUESTS, "over_reservation": "goes on"} if _google() else {})},
             "pairs": [{**{k: p[k] for k in ("id", "kind", "group", "want")},
                        **{k: hashlib.sha256(p[k]).hexdigest()[:16] for k in ("a", "b")}} for p in trial]}
 
@@ -139,6 +151,18 @@ def _spent(folder: Path) -> tuple[int, float]:
 
 def _dear(records: list[dict]) -> bool:
     return len(records) >= PROBE and any(r["cost_usd"] > PROBE_USD for r in records[:PROBE])
+
+
+def _stop(records: list[dict], total: int, cap: float) -> str:
+    """Why no further request goes out, or "". ``total``: the requests of the whole trial."""
+    if _dear(records):
+        return f"one of the first {PROBE} requests cost over US${PROBE_USD:g}"
+    if _google() and len(records) >= PRICE_REQUESTS:                 # from those requests alone: judged once
+        first = [r["cost_usd"] for r in records[:PRICE_REQUESTS]]
+        projected = sum(first) + (total - PRICE_REQUESTS) * max(first)
+        if projected >= min(cap, MAX_RUN_USD):
+            return f"the whole trial is projected at US${projected:.2f}, not under US${min(cap, MAX_RUN_USD):g}"
+    return ""
 
 
 def score(pair: dict, answers: dict) -> dict:
@@ -180,10 +204,10 @@ def run(out_dir: str | Path, run_cap_usd: float = 0.0, rng: random.Random | None
         request = f"{pair['id']}:{o}"
         if request in done:
             continue
-        if _dear(records):
-            stopped = f"one of the first {PROBE} requests cost over US${PROBE_USD:g}"
+        stopped = _stop(records, len(order), run_cap_usd)
+        if stopped:
             break
-        door = intro_ear.Door(folder, pair["id"], "pairs", run_cap_usd, run_cap_usd)
+        door = intro_ear.Door(folder, pair["id"], "pairs", run_cap_usd, run_cap_usd, over_goes_on=_google())
         before, choice, why, cost = _spent(folder), None, "", 0.0
         try:
             choice, usage = _ask(door, pair["kind"], pair[o[0]], pair[o[1]], request)
@@ -199,11 +223,12 @@ def run(out_dir: str | Path, run_cap_usd: float = 0.0, rng: random.Random | None
         records.append({"request": request, "choice": choice, "cost_usd": round(cost, 6), "why": why})
         done[request] = choice
         _write(log, records)
-    if not stopped and _dear(records) and len(done) < len(order):
-        stopped = f"one of the first {PROBE} requests cost over US${PROBE_USD:g}"
+    if not stopped and len(done) < len(order):
+        stopped = _stop(records, len(order), run_cap_usd)
     rows = [score(p, {o: done.get(f"{p['id']}:{o}") for o in ORDERS}) for p in trial]
     found = {"passed": not stopped and passes(rows), "stopped": stopped, "rows": rows, "requests": len(records),
-             "cost_usd": round(_spent(folder)[1], 6), "records": records}
+             "cost_usd": round(_spent(folder)[1], 6), "records": records,
+             "choices": {c: sum(r["choice"] == c for r in records) for c in CHOICES}}
     _write(folder / "result.json", found)
     return found
 
@@ -224,6 +249,7 @@ def table(found: dict) -> str:
     lines.append(f"coarse faults confirmed {sum(r['ok'] for r in coarse)} of {len(coarse)}; findings on clean pairs "
                  f"{sum(r['confirmed'] for r in clean)} of {len(clean)}; not heard {sum(not r['heard'] for r in rows)}")
     lines.append(f"apart from the pass: late beat confirmed {sum(r['ok'] for r in late)} of {len(late)}")
+    lines.append("answers given: " + ", ".join(f'"{c}" {n}' for c, n in found["choices"].items()))
     lines.append(f"requests {found['requests']}; cost US${found['cost_usd']:.4f}"
                  + (f"; stopped: {found['stopped']}" if found["stopped"] else ""))
     lines.append("PASSED" if found["passed"] else "NOT PASSED")
