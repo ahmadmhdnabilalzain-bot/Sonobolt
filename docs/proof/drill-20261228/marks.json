@@ -1,0 +1,5094 @@
+[
+ {
+  "id": "start-mid-bar",
+  "control": "from",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "it sounds from the 1 of mix bar 1",
+    true,
+    "-18.1"
+   ],
+   [
+    "its word waits for beat 3",
+    true,
+    "-108.0 / -16.5"
+   ],
+   [
+    "and again a bar later",
+    true,
+    ""
+   ],
+   [
+    "it goes on for eight bars",
+    true,
+    ""
+   ]
+  ],
+  "use": "I would use this when a song's phrase or pickup really starts on beat 3, so that its own downbeat has to fall in the middle of our bar. I would not use it under another song with a clear 1, because the two bar counts would then argue all the way through."
+ },
+ {
+  "id": "bring-in-earlier",
+  "control": "at",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "nothing of the new song before bar 15",
+    true,
+    "-54.0"
+   ],
+   [
+    "its bass from bar 15",
+    true,
+    "-18.4"
+   ],
+   [
+    "its first word on the 1 of 15",
+    true,
+    "-16.5"
+   ],
+   [
+    "still there in bar 24",
+    true,
+    ""
+   ],
+   [
+    "old song undisturbed",
+    true,
+    ""
+   ]
+  ],
+  "use": "I would bring a song in earlier when its intro needs more time under the old one, or when its verse should land on a certain phrase line. I would not do it when that puts two voices or two basses on top of each other, or starts the new song in the middle of a phrase, unless the bass is swapped and one voice is held back."
+ },
+ {
+  "id": "cut-short",
+  "control": "bars",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "old song whole up to the end of bar 20",
+    true,
+    "-18.2"
+   ],
+   [
+    "old song gone from bar 21",
+    true,
+    "-43.6"
+   ],
+   [
+    "new song goes on",
+    true,
+    ""
+   ]
+  ],
+  "use": "I would use a clean cut on a phrase line when the old line has finished and the new song already carries the drums and the bass. I would not use it in the middle of a word, or when the new song is still too thin to hold the floor alone."
+ },
+ {
+  "id": "hold-first-beat",
+  "control": "loop",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "the first beat comes on every beat, bars 9 to 12",
+    true,
+    "-16.5"
+   ],
+   [
+    "bar 8 as written",
+    true,
+    "-16.5 / -159.6 / -153.1 / -159.6"
+   ],
+   [
+    "bar 13 on again as written",
+    true,
+    "-16.5 / -159.6 / -153.1 / -159.6"
+   ],
+   [
+    "never a hole",
+    true,
+    ""
+   ]
+  ],
+  "use": "I would hold one beat like this to build tension before a drop, or to keep a plain pulse while the next song gets ready; the song then goes on where it would have been. I would not hold it for four bars when the beat has a sung word in it, as here, because the word comes back sixteen times and soon annoys."
+ },
+ {
+  "id": "ring-out-the-record",
+  "control": "pickup_before_bar_1",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "drums for exactly the last two bars",
+    true,
+    "1.250, 1.750, 2.250, 2.750"
+   ],
+   [
+    "the record rings on after the last drum",
+    true,
+    "-18.4"
+   ],
+   [
+    "and is over half a bar later",
+    true,
+    "-180.0"
+   ]
+  ],
+  "use": "I would use this for the last song of a mix, so that its final chord or cymbal rings out instead of being chopped at the bar line. I would not use it between two songs that can be blended, because the floor loses its beat during the ring-out."
+ },
+ {
+  "id": "two-down",
+  "control": "key",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "bass two semitones down",
+    true,
+    "74.0"
+   ],
+   [
+    "voice two semitones down",
+    true,
+    "890.9"
+   ],
+   [
+    "chord two semitones down",
+    true,
+    "-29.1 / -72.4"
+   ],
+   [
+    "speed unchanged",
+    true,
+    ""
+   ]
+  ],
+  "use": "I would use this for a short passage or an instrumental that has to fit the notes of the song beside it, when no better place or neighbour solves the clash. I would not use it on a well-known voice for a whole song, because two semitones down is easily heard as a different singer; there I would stay within one semitone or join over drums."
+ },
+ {
+  "id": "up-a-fifth",
+  "control": "wide",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "bass a fifth up",
+    true,
+    "123.0"
+   ],
+   [
+    "voice a fifth up",
+    true,
+    "1498.3"
+   ],
+   [
+    "chord a fifth up",
+    true,
+    "-29.1 / -76.5"
+   ],
+   [
+    "speed unchanged",
+    true,
+    ""
+   ]
+  ],
+  "use": "For a short, obvious effect, such as a voice or riff thrown up a fifth for a few bars before a drop, where sounding processed is the point. Not to make two songs fit in key, and not on a well-known singer for a whole verse: there I stay within one semitone."
+ },
+ {
+  "id": "other-algorithm",
+  "control": "stretcher",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "two semitones down",
+    true,
+    "74.0 / -29.2"
+   ],
+   [
+    "as loud as ever",
+    true,
+    "-17.2 / -17.1"
+   ],
+   [
+    "not the sound the usual engine gives",
+    true,
+    "0.882"
+   ]
+  ],
+  "use": "When a key or tempo move leaves an exposed voice or a wide pad sounding worked on, and I want to compare the other algorithm at the same level. Not as a blind default, since nobody has judged it by ear yet, and not for the bass, which is stretched the same way under both."
+ },
+ {
+  "id": "half-time",
+  "control": "time",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "a song bar over two mix bars: word on 1, 3, 5, 7",
+    true,
+    "-16.5 / -81.9 / -16.5 / -81.9 / -16.5 / -81.9 / -16.5 / -81.9"
+   ],
+   [
+    "ticks every 1.2 s from 0.6 s (its own speed)",
+    true,
+    "0.600, 1.800, 3.000, 4.200, 5.400, 6.600, 7.800, 9.000"
+   ],
+   [
+    "at its own pitch",
+    true,
+    "110.0"
+   ]
+  ],
+  "use": "When one tempo is about double the other, such as 87 under 174, so the slow song keeps its natural speed and one of its bars lies over two of the fast one. Not when the backbeats argue although the numbers fit; then only one side keeps its drums."
+ },
+ {
+  "id": "sync-off",
+  "control": "bpm",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "song 03 at 100 from mix bar 5",
+    true,
+    "8.599, 9.800, 10.999, 12.200, 13.400, 14.599, 15.800, 16.999, 18.200, 19.400, 20.599, 21.800, 22.999"
+   ],
+   [
+    "at its own pitch",
+    true,
+    "110.0"
+   ],
+   [
+    "the old song stays on the grid",
+    true,
+    "8.499, 9.499, 10.499, 11.499, 12.499, 13.499, 14.499, 15.499, 16.499, 17.499, 18.499, 19.499, 20.499, 21.499, 22.499, 23.499"
+   ]
+  ],
+  "use": "For a beatless intro, a free voice or an atmosphere that should float over the floor at its own speed, with its beat taken down. Not with two full drum parts as here: the kicks drift apart, so in a real mix I would match the tempos or cut."
+ },
+ {
+  "id": "platter-push",
+  "control": "bend",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "on the grid before bar 9",
+    true,
+    "-0.001, -0.001, -0.001, -0.001, -0.022, -0.021, -0.021, -0.021, -0.021, -0.021, -0.021, -0.021"
+   ],
+   [
+    "20 ms ahead afterwards, and staying there",
+    true,
+    "-0.001, -0.001, -0.001, -0.001, -0.022, -0.021, -0.021, -0.021, -0.021, -0.021, -0.021, -0.021"
+   ],
+   [
+    "pitch up with the push",
+    true,
+    "85.3"
+   ],
+   [
+    "pitch back after it",
+    true,
+    "81.9"
+   ]
+  ],
+  "use": "To catch up a deck that sits a little late against the other one: one beat at 4 percent moves it about 20 ms ahead at 120 BPM, and it stays there. Not on a deck that is already in time, and not under a held note or voice, where the pitch bend is heard."
+ },
+ {
+  "id": "ride-late-and-back",
+  "control": "ride",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "ticks 0 ms late in bars 2 to 4",
+    true,
+    "-0.001, -0.001, -0.001, -0.001, -0.001, -0.001"
+   ],
+   [
+    "ticks 40 ms late in bars 9 to 12",
+    true,
+    "0.039, 0.039, 0.039, 0.039, 0.039, 0.039, 0.039, 0.039"
+   ],
+   [
+    "ticks 0 ms late in bars 18 to 23",
+    true,
+    "-0.001, -0.001, -0.001, -0.001, -0.001, -0.001, -0.001, -0.001, -0.001, -0.001, -0.001, -0.001"
+   ],
+   [
+    "half way there in bar 7: eased, not jumped",
+    true,
+    "0.022, 0.027"
+   ]
+  ],
+  "use": "To hold two records together through a long overlap when one of them drifts, following it slowly and coming back to the grid after the join. Not to cover a wrong grid, which is repaired first, and not when the kicks already sit together, because 40 ms apart is heard as a flam."
+ },
+ {
+  "id": "nudge-later",
+  "control": "nudge_ms",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "new song's ticks 30 ms late",
+    true,
+    "0.030, 0.030, 0.030, 0.030, 0.030, 0.030"
+   ],
+   [
+    "old song where it was",
+    true,
+    "-0.001, -0.001, -0.001, -0.001, -0.001, -0.001, -0.001, -0.001, -0.001, -0.001, -0.001, -0.001"
+   ]
+  ],
+  "use": "When two sure grids sit a constant few milliseconds apart and the kicks flam by the same amount from start to end of the overlap. Not when the gap grows or shrinks: that is drift and needs a ride or a repaired grid."
+ },
+ {
+  "id": "speed-up",
+  "control": "tempo",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "every tick where a mix ramping 120 to 126 over bars 9 to 17 puts it",
+    true,
+    "44 of 44, worst 5 ms"
+   ]
+  ],
+  "use": "To travel a few BPM towards the next song under a passage that holds the ear, so that nobody notices the climb. Not across a gap of more than 10 BPM, where the ride becomes obvious and a clean start at the new tempo is better."
+ },
+ {
+  "id": "echo-dotted",
+  "control": "echo_beats",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "the snare comes back at bars [17.125, 17.5, 17.875]",
+    true,
+    "17.125, 17.500, 17.875, 18.250"
+   ],
+   [
+    "and nowhere else there",
+    true,
+    "-167.9 / -169.9"
+   ],
+   [
+    "the song itself has stopped",
+    true,
+    ""
+   ]
+  ],
+  "use": "To leave a song on one clear hit at a phrase end when the next one cannot be blended, with the repeats keeping a pulse alive. Not when the next song starts at once with a voice or a busy beat that the repeats would cover."
+ },
+ {
+  "id": "echo-once",
+  "control": "echo_feedback",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "the snare comes back at bars [17.125]",
+    true,
+    "17.125"
+   ],
+   [
+    "and nowhere else there",
+    true,
+    "-180.0 / -180.0"
+   ],
+   [
+    "the song itself has stopped",
+    true,
+    ""
+   ]
+  ],
+  "use": "For a single dry answer to the last hit when the next song needs the space straight afterwards. Not when the echo has to carry the pulse over an empty bar: one repeat is too little for that."
+ },
+ {
+  "id": "echo-left-right",
+  "control": "echo_pingpong",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "three repeats heard",
+    true,
+    "-26.2 / -31.4 / -36.6"
+   ],
+   [
+    "each from the other side",
+    true,
+    "153.8 / -148.6 / 143.4"
+   ],
+   [
+    "the song itself stays in the middle",
+    true,
+    ""
+   ]
+  ],
+  "use": "For a way out with width in a sparse moment, on headphones or a true stereo system. Not where the gesture depends on the movement, since a phone or a mono club system folds the sides together."
+ },
+ {
+  "id": "screaming-low-cut",
+  "control": "resonance",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "low cut on in bars 9 to 12: bass gone",
+    true,
+    ""
+   ],
+   [
+    "the filter whistles: 440 stands up",
+    true,
+    "-26.0 / -8.0"
+   ],
+   [
+    "and only for those bars",
+    true,
+    ""
+   ]
+  ],
+  "use": "As a sharp, thin tension effect before the full low end slams back on a phrase line, in club music that can take it. Not over a sung line or a melody, because the whistle has a pitch of its own and four bars without bass is long."
+ },
+ {
+  "id": "huge-hall",
+  "control": "reverb_size",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "a tail after the song has stopped",
+    true,
+    "-49.9"
+   ],
+   [
+    "a long one: still ringing over a bar later",
+    true,
+    "-72.9"
+   ],
+   [
+    "the song itself has stopped",
+    true,
+    ""
+   ]
+  ],
+  "use": "To let a song dissolve into a breakdown, a beatless opening or a big tempo change, where the tail holds the room. Not when the next song enters in another key or with a voice on the 1, because the tail would smear over it."
+ },
+ {
+  "id": "dark-tail",
+  "control": "reverb_damping",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "a tail after the song has stopped",
+    true,
+    "-39.5"
+   ],
+   [
+    "the highs die out of it",
+    true,
+    "-39.5 / -72.1"
+   ],
+   [
+    "the song itself has stopped",
+    true,
+    ""
+   ]
+  ],
+  "use": "When a tail should sit behind the next song and leave its hats and consonants clear. Not when the next song's low mids are already full, because a dull tail adds mud there, and not when the tail itself must be noticed on a phone."
+ },
+ {
+  "id": "pump-under-kick",
+  "control": "duck",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "old song goes down about 9 dB on the new kick",
+    true,
+    "-8.7"
+   ],
+   [
+    "not before the new song is in",
+    true,
+    "0.0"
+   ],
+   [
+    "the new song does not go down",
+    true,
+    ""
+   ]
+  ],
+  "use": "In house and other dance styles where pumping is normal, to let the new kick own the beat while the old song's chords or voice stay on. Not in ballads, played or older music, where the pumping sounds like a fault."
+ },
+ {
+  "id": "gain-down",
+  "control": "trim_db",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "new song's bass 6 dB down",
+    true,
+    "-6.0"
+   ],
+   [
+    "new song's chord 6 dB down",
+    true,
+    "-6.0"
+   ],
+   [
+    "new song's snare 6 dB down",
+    true,
+    "-6.0"
+   ],
+   [
+    "new song's voice 6 dB down",
+    true,
+    "-6.0"
+   ],
+   [
+    "old song untouched",
+    true,
+    "-0.1"
+   ]
+  ],
+  "use": "When a whole song sits too loud against its neighbour even after the automatic level. Not when only one band or one part is too strong: then cut that part and leave the song's weight alone."
+ },
+ {
+  "id": "move-the-split",
+  "control": "eq_hz",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "bass gone in bars 9 to 12",
+    true,
+    "-145.5"
+   ],
+   [
+    "the 440 of the chord gone with it",
+    true,
+    "-26.0 / -114.4"
+   ],
+   [
+    "the voice stays",
+    true,
+    "-16.5"
+   ],
+   [
+    "back from bar 13",
+    true,
+    ""
+   ]
+  ],
+  "use": "When the bass line reaches high into the low mids and a normal low kill leaves half of it standing against the other song's bass. Not when the song must keep its body, because a cut up to 600 Hz also takes the warmth of chords and voice."
+ },
+ {
+  "id": "phase-cancel",
+  "control": "polarity",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "silent from 9 to the end of 12",
+    true,
+    "-180.0"
+   ],
+   [
+    "both copies sounding before and after",
+    true,
+    "-10.9 / -10.9"
+   ]
+  ],
+  "use": "Flipping polarity is mainly a repair, for two copies or a layered kick that thin each other out; as a trick it suits a showcase with two identical copies, and then for a beat or two. Not in a customer's mix, where four bars of silence sound like a broken system, and it does not work between two different recordings."
+ },
+ {
+  "id": "slow-fade-in",
+  "control": "fade_in_ms",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "about -18 dB at bar 17.25",
+    true,
+    "-17.5"
+   ],
+   [
+    "about -6 dB at bar 18",
+    true,
+    "-5.9"
+   ],
+   [
+    "about -2 dB at bar 18.5",
+    true,
+    "-2.4"
+   ],
+   [
+    "about 0 dB at bar 20",
+    true,
+    "0.1"
+   ]
+  ],
+  "use": "For a new song that opens on a pad, a held chord or a soft groove and should slip in under the old one. Not for a song whose first beat or first word is the point: that one has to land whole on the 1."
+ },
+ {
+  "id": "slow-fade-out",
+  "control": "fade_out_ms",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "about 0 dB at bar 20",
+    true,
+    "0.3"
+   ],
+   [
+    "about -2 dB at bar 22",
+    true,
+    "-2.0"
+   ],
+   [
+    "about -6 dB at bar 23",
+    true,
+    "-5.3"
+   ],
+   [
+    "about -12 dB at bar 24",
+    true,
+    "-10.4"
+   ]
+  ],
+  "use": "To let an old song go quietly once the new one already holds the drums, the bass and the ear. Not while the old song is still in the middle of a sung line, and not when nothing else is carrying the floor, because the level sags."
+ },
+ {
+  "id": "equal-power-out",
+  "control": "fade_shape",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "about 0 dB at bar 20",
+    true,
+    "0.3"
+   ],
+   [
+    "about -3 dB at bar 23",
+    true,
+    "-2.5"
+   ],
+   [
+    "about -8 dB at bar 24",
+    true,
+    "-7.4"
+   ]
+  ],
+  "use": "For a crossfade between two different songs, where a straight line would leave a dip in the middle. Not between two copies of the same sound in phase, where it makes a bump, and not with both basses left in."
+ },
+ {
+  "id": "stutter",
+  "control": "roll",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "the snare stutters in eighths on beats 2 and 3 of bar 16, then the song is where it was",
+    true,
+    "16.250, 16.375, 16.500, 16.625, 16.750, 17.250, 17.750"
+   ],
+   [
+    "song goes on",
+    true,
+    ""
+   ]
+  ],
+  "use": "As a short stutter at the end of a phrase, to wake the ear just before a new section or a drop. Not across a sung line people are following, and not at every phrase end, or it stops being an event."
+ },
+ {
+  "id": "chop",
+  "control": "gate",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "sounds in the first half of every half beat, bars 9 and 10",
+    true,
+    "-19.6"
+   ],
+   [
+    "shut in the other half",
+    true,
+    "-180.0"
+   ],
+   [
+    "untouched before and after",
+    true,
+    ""
+   ]
+  ],
+  "use": "To turn a held chord, a pad or a long vowel into a pulse for a bar or two in a break or a build. Not over a verse whose words would be chopped, and not on a groove that is already busy."
+ },
+ {
+  "id": "hit-stop",
+  "control": "brake",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "the song right up to bar 16",
+    true,
+    ""
+   ],
+   [
+    "its word sags",
+    true,
+    "950.0"
+   ],
+   [
+    "and keeps sinking",
+    true,
+    "725.1"
+   ],
+   [
+    "the bass has left its note by the second half",
+    true,
+    "-38.9"
+   ],
+   [
+    "still grinding before the stop",
+    true,
+    "-19.6"
+   ],
+   [
+    "dead from bar 17",
+    true,
+    "-180.0"
+   ]
+  ],
+  "use": "To end a song on purpose in the last bar of a phrase, for example before a big tempo change, with the next song ready on the following 1. Not through a melody or a word that is still going, not twice in one set, and not with an empty hole after it."
+ },
+ {
+  "id": "rewind",
+  "control": "spinback",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "untouched up to beat 3 of bar 16",
+    true,
+    ""
+   ],
+   [
+    "thrown backwards: the pitch leaps up",
+    true,
+    "-63.1 / -24.9"
+   ],
+   [
+    "over in two beats",
+    true,
+    "-180.0"
+   ]
+  ],
+  "use": "As a rare, loud goodbye on the last two beats of a phrase, with the new song hitting on the next 1; it suits hip hop, dancehall and party sets. Not over a lead voice, not in a tender song, and not when a plain blend would do."
+ },
+ {
+  "id": "dead-platter-start",
+  "control": "spinup",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "the chord starts low",
+    true,
+    "131.0"
+   ],
+   [
+    "something is moving from the start",
+    true,
+    "-12.6"
+   ],
+   [
+    "at pitch from beat 3",
+    true,
+    "81.9"
+   ],
+   [
+    "and in time",
+    true,
+    "1.750, 2.250, 2.750"
+   ]
+  ],
+  "use": "To open a set or restart after a full stop, so that people hear the record come to life. Not on a song whose first word or first beat is what everyone waits for, because the start bends it, and not over another song's running beat."
+ },
+ {
+  "id": "squash-one-deck",
+  "control": "compressor",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "old song held down",
+    true,
+    "-17.9"
+   ],
+   [
+    "it breathes: the chord dips on every kick",
+    true,
+    "-5.2"
+   ],
+   [
+    "the new song is left alone",
+    true,
+    "0.0"
+   ]
+  ],
+  "use": "For a wild, uneven recording whose peaks jump out over the other deck, or as a deliberately flattened sound. Not on a finished modern record: settings this hard take the punch out of the kick and snare and can make the song pump."
+ },
+ {
+  "id": "leave-it-sharp",
+  "control": "tune_off",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "song 04 as cut, 35 cents sharp",
+    true,
+    "74.5 / 1275.5"
+   ],
+   [
+    "song 01 at concert pitch",
+    true,
+    "82.0"
+   ]
+  ],
+  "use": "When a record's own pitch is part of its character and it plays alone or over drums only. Not while held notes of both songs sound together, as they do here: 35 cents apart is heard as sour."
+ },
+ {
+  "id": "tune-the-night-to-it",
+  "control": "tune_to",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "song 01 brought up 35 cents",
+    true,
+    "84.0 / 1020.5"
+   ],
+   [
+    "song 04 left where it was cut",
+    true,
+    "74.5"
+   ]
+  ],
+  "use": "When one song must keep its pitch, such as a famous voice or an old recording that suffers when moved, and the others can bear a small shift to blend with it. Not when that song's tuning reading is unsure, or when moving the one odd song is less harm than moving all the rest."
+ },
+ {
+  "id": "bass-swap",
+  "control": "moves.low",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "old bass there before bar 17",
+    true,
+    "-18 dB"
+   ],
+   [
+    "old bass gone from bar 17",
+    true,
+    "-44 dB"
+   ],
+   [
+    "new bass from bar 17",
+    true,
+    "-54 then -18 dB"
+   ],
+   [
+    "old voice still there",
+    true,
+    ""
+   ]
+  ],
+  "use": "For a bass swap on the 1 of a phrase, so that one song owns the low end while the old voice sings on over the new groove. Not when the new song has no bass of its own at that point, because the floor drops out, and not as a cure for clashing keys, since the old chords and the upper part of the bass stay."
+ },
+ {
+  "id": "echo-out",
+  "control": "moves.echo",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "repeats after the song has stopped",
+    true,
+    "-27 dB"
+   ],
+   [
+    "they die away",
+    true,
+    "-43 dB"
+   ],
+   [
+    "the song itself has stopped",
+    true,
+    ""
+   ]
+  ],
+  "use": "To leave a song on a clear last word when the next one cannot be blended, with only the voice in the echo so no kick or bass smears. Not when the next singer or a new beat 1 comes in under the repeats: then the tail has to end at the bar line."
+ },
+ {
+  "id": "reverse",
+  "control": "reverse",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "the word ends bar 8 instead of starting it",
+    true,
+    "-104 / -16 dB"
+   ],
+   [
+    "bar 7 is forwards",
+    true,
+    ""
+   ],
+   [
+    "bar 9 is forwards",
+    true,
+    ""
+   ]
+  ],
+  "use": "Once in a set, as a surprise in the last bar of a phrase, so that the next 1 lands harder. Not over a line people are singing along to, and not while another song's drums are running, because the backwards kicks would fight them."
+ },
+ {
+  "id": "fx-pulse",
+  "control": "fx.slice.gate",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "untouched before bar 9",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "untouched from bar 13",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "the chords pulse in eighths",
+    true,
+    "on at least -26, off at most -120 dB"
+   ],
+   [
+    "drums and voice are whole",
+    true,
+    "kick -0.0, voice -0.0 dB"
+   ]
+  ],
+  "use": "To give a held pad or chord a pulse in a break or a build while the drums and the singer carry on. Not on music that is already choppy or busy, where the gate only makes holes."
+ },
+ {
+  "id": "fx-new-groove",
+  "control": "fx.slice.chop",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "untouched before bar 9",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "untouched from bar 13",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "cut into sixteenths, some on and some off",
+    true,
+    "x..x..x.x..x..x."
+   ],
+   [
+    "uneven, not a plain pulse",
+    true,
+    ""
+   ],
+   [
+    "the same groove every bar",
+    true,
+    ""
+   ]
+  ],
+  "use": "To make a plain, sustained groove new for a few bars, in a showcase or before the full record returns on a phrase line. Not over a verse, whose words it would cut up, and not on a groove people came to dance to as it is."
+ },
+ {
+  "id": "fx-tighten",
+  "control": "fx.slice.stutter",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "untouched before bar 8",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "untouched from bar 9",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "every beat repeats a bit of itself",
+    true,
+    "beats come round after [0.5, 0.25, 0.25, 0.125]"
+   ],
+   [
+    "the bits get shorter",
+    true,
+    "[0.5, 0.25, 0.25, 0.125]"
+   ],
+   [
+    "each beat starts from its own place in the song",
+    true,
+    "0.000"
+   ]
+  ],
+  "use": "As a build in the last bar of a phrase when something bigger lands on the next 1. Not before a quiet verse, where the tension is never paid off, and not across a sung pickup."
+ },
+ {
+  "id": "fx-drag",
+  "control": "fx.slice.retro",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "untouched before bar 9",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "untouched from bar 11",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "each word drags twice as long",
+    true,
+    "-20 -20 -20"
+   ],
+   [
+    "half as many words go by",
+    true,
+    "-61 -58 -61"
+   ],
+   [
+    "at its own note",
+    true,
+    "1004 Hz, below it -44 dB"
+   ]
+  ],
+  "use": "For a short old-school moment in hip hop, jungle or breaks, on a phrase that people already know, with the full groove straight after it. Not while another record is beat matched to this one, because its drums drag until the effect ends."
+ },
+ {
+  "id": "fx-catch-word",
+  "control": "fx.slice.roll",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "untouched before bar 8",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "untouched from bar 9",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "the word is looped to the end of the bar",
+    true,
+    "-16 -16 -16 -16 -16 -16 -16 -16"
+   ],
+   [
+    "the drums and the rest go on",
+    true,
+    ""
+   ],
+   [
+    "the same bit each time",
+    true,
+    "likeness 1.00"
+   ]
+  ],
+  "use": "To turn the start of a strong word into a rhythm at the end of a phrase while the floor keeps its beat. Not when the voice stem is dirty, or when the rest of the line matters and would be lost under the loop."
+ },
+ {
+  "id": "fx-jet-steps",
+  "control": "fx.mod.flanger",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "untouched before bar 9",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "untouched from bar 13",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "a new place on every beat",
+    true,
+    "7.2 dB from beat to beat"
+   ],
+   [
+    "and it holds still inside the beat",
+    true,
+    "0.0 dB inside a beat"
+   ]
+  ],
+  "use": "Over a bare drum loop or a held passage in electronic music that needs movement locked to the beat. Not on a full chorus or over bright hats and a lead voice, where it soon sounds harsh."
+ },
+ {
+  "id": "fx-soften",
+  "control": "fx.mod.chorus",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "untouched before bar 9",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "untouched from bar 13",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "spread between the speakers",
+    true,
+    "sides -31 dB"
+   ],
+   [
+    "the chords still there, no louder",
+    true,
+    "-0.6 dB"
+   ],
+   [
+    "the drums left alone",
+    true,
+    ""
+   ]
+  ],
+  "use": "In a breakdown with thin or narrow chords that should feel wider and softer without a jump in level. Not while another song's melody plays over it, because the wavering pitch makes both sound out of tune."
+ },
+ {
+  "id": "fx-robot",
+  "control": "fx.mod.ring",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "untouched before bar 8",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "untouched from bar 9",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "the voice no longer at its own note",
+    true,
+    "-83 dB"
+   ],
+   [
+    "but something metallic in its place",
+    true,
+    "2 dB"
+   ],
+   [
+    "the drums left alone",
+    true,
+    ""
+   ]
+  ],
+  "use": "For one bar on a spoken or chanted word in electro or a showcase, as a surprise before the clean voice returns. Not on a sung melody people love, and not over exposed chords, because its clang belongs to no key."
+ },
+ {
+  "id": "fx-endless-up",
+  "control": "fx.mod.barber",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "untouched before bar 9",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "untouched from bar 17",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "notches move through the chord",
+    true,
+    "12 dB"
+   ],
+   [
+    "it comes round every two bars",
+    true,
+    "likeness 1.00"
+   ],
+   [
+    "it goes upwards: the higher note is met later",
+    true,
+    "later 0.99, earlier 0.54"
+   ]
+  ],
+  "use": "Under a long build of eight bars or more in house or techno, where the tension should keep rising without a sweep that turns round. Not when nothing bigger arrives at the end, and not on a song whose voice should stay natural."
+ },
+ {
+  "id": "fx-lift",
+  "control": "fx.macro.build",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "untouched before bar 7",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "untouched from bar 9",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "the bass has left before the top",
+    true,
+    "-80 dB"
+   ],
+   [
+    "a hiss grows",
+    true,
+    "-40 then -27 dB"
+   ],
+   [
+    "one beat of nothing",
+    true,
+    "-180 dB"
+   ],
+   [
+    "the record is back on the 1, nothing added",
+    true,
+    "-180 dB"
+   ]
+  ],
+  "use": "Before the one big drop of a set, when the section after it comes back at full weight. Not before a soft verse or at join after join, and not in a customer's mix as it stands: there something must keep sounding through the gap."
+ },
+ {
+  "id": "fx-crash-change",
+  "control": "fx.macro.merge",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "untouched before bar 15",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "a hiss grows out of the old song",
+    true,
+    "-40 then -27 dB"
+   ],
+   [
+    "a breath of silence",
+    true,
+    "-180 dB"
+   ],
+   [
+    "a crash on the 1 of bar 17",
+    true,
+    "-18 dB"
+   ],
+   [
+    "that dies away",
+    true,
+    "-51 dB"
+   ],
+   [
+    "the new song is whole",
+    true,
+    ""
+   ]
+  ],
+  "use": "For a change between two songs that cannot overlap, when the new one starts strongly enough to pay off the build. Not when a plain blend works, not over a line that is still being sung, and not twice in one set."
+ },
+ {
+  "id": "fx-delay-darker",
+  "control": "fx.delay.dub",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "nothing before the word of bar 8",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "the word comes back after a beat and a half",
+    true,
+    "-21 dB"
+   ],
+   [
+    "still going after the song has stopped",
+    true,
+    "-29 dB"
+   ],
+   [
+    "each return quieter",
+    true,
+    "-21 then -29 dB"
+   ],
+   [
+    "each return darker",
+    true,
+    "top against body -14.9 then -25.9 dB"
+   ]
+  ],
+  "use": "To leave a song on its last clear word when the next one cannot be blended, or in a dubby breakdown. Not when another voice comes in at once, because the repeats still count as singing."
+ },
+ {
+  "id": "fx-delay-sag",
+  "control": "fx.delay.tape",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "nothing before the hit",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "the hit is heard again and again",
+    true,
+    "[(-63, -27, 696), (-52, -34, 522)]"
+   ],
+   [
+    "its note sags under 1000 Hz",
+    true,
+    "696, 522 Hz"
+   ]
+  ],
+  "use": "To let the energy sink into a break or a slower song after a hard stop. Not over pitched music that goes on, since the falling note soon leaves the key."
+ },
+ {
+  "id": "fx-delay-suck",
+  "control": "fx.delay.reverse",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "nothing before bar 8",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "the word arrives at the end of bar 9",
+    true,
+    "-18 dB"
+   ],
+   [
+    "not at the start of bar 9",
+    true,
+    "-180 dB"
+   ],
+   [
+    "the song goes on under it",
+    true,
+    ""
+   ]
+  ],
+  "use": "To pull the ear into a new section or a drop with the song's own word, where the bar before it has room. Not where the singer is busy in that bar, because the backwards word would cover the line."
+ },
+ {
+  "id": "fx-delay-climb",
+  "control": "fx.delay.pitch",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "nothing before bar 8",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "first return higher than the word",
+    true,
+    "1189 Hz"
+   ],
+   [
+    "second higher again",
+    true,
+    "1416 Hz"
+   ]
+  ],
+  "use": "As a playful way out on one short word or hit when nothing pitched sounds underneath. Not over the next song's chords, because equal steps upward soon leave any key."
+ },
+ {
+  "id": "fx-delay-pile",
+  "control": "fx.delay.rising",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "nothing before bar 7",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "repeats from bar 7",
+    true,
+    "-16 dB"
+   ],
+   [
+    "still crowding at the top of the climb",
+    true,
+    "-24 dB"
+   ],
+   [
+    "the low end drains out of them",
+    true,
+    "-38 then -71 dB"
+   ],
+   [
+    "so they get thinner",
+    true,
+    "1244 then 2622 Hz"
+   ],
+   [
+    "the song still under them",
+    true,
+    ""
+   ]
+  ],
+  "use": "For the last bars before a drop or a big new section, so that the full low end feels like a return. Not before a quiet verse, where the build promises more than what arrives, and not over an important line."
+ },
+ {
+  "id": "fx-delay-written",
+  "control": "fx.delay.taps",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "nothing before the hit",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "repeats 3/4, 2 and 2 3/4 beats after the hit",
+    true,
+    "0.75: -19, 2.0: -21, 2.75: -25"
+   ],
+   [
+    "nothing between or after them",
+    true,
+    "0.0: -180, 1.35: -180, 3.4: -180, 4.0: -180, 4.75: -180"
+   ]
+  ],
+  "use": "When a stab or word should answer in a rhythm that fits the drums and then be gone before the next phrase. Not over a busy drum pattern with other accents, where the copies sound like mistakes."
+ },
+ {
+  "id": "fx-delay-switch",
+  "control": "fx.delay.beat",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "nothing before bar 8",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "a repeat every beat from bar 8",
+    true,
+    "on -18, -20; between -180 dB"
+   ],
+   [
+    "a repeat every half beat from bar 10",
+    true,
+    "-18, -21 dB"
+   ],
+   [
+    "no bend in its note",
+    true,
+    "1000 Hz"
+   ]
+  ],
+  "use": "To keep a pulse going through a gap and tighten it towards the next downbeat, on a very short clean sound. Not on a long word or a full mix, where the faster repeats run into each other."
+ },
+ {
+  "id": "fx-reverb-leave",
+  "control": "fx.reverb.hall",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "nothing before bar 8",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "the sound hangs after the song stops",
+    true,
+    "-31 dB"
+   ],
+   [
+    "still there a second and a half on",
+    true,
+    "-41 dB"
+   ],
+   [
+    "and it fades",
+    true,
+    ""
+   ]
+  ],
+  "use": "To end a set, or to step into a beatless moment before a new tempo. Not when the next song starts straight away in another key, because the wash would blur its first bar."
+ },
+ {
+  "id": "fx-reverb-sheen",
+  "control": "fx.reverb.plate",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "nothing before bar 9",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "a shine on the ticks",
+    true,
+    "-53 dB"
+   ],
+   [
+    "no weight added",
+    true,
+    "low -114 dB"
+   ],
+   [
+    "short: gone soon after bar 12",
+    true,
+    "-173 dB"
+   ],
+   [
+    "the kick goes on",
+    true,
+    ""
+   ]
+  ],
+  "use": "To lift a dry, plain drum passage for a few bars without touching its weight. Not on a record whose snare already has its own room, or under a dense, bright chorus where it only adds hiss."
+ },
+ {
+  "id": "fx-reverb-boing",
+  "control": "fx.reverb.spring",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "nothing before the hit",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "a splash after the hit",
+    true,
+    "-31 dB"
+   ],
+   [
+    "it dies",
+    true,
+    ""
+   ]
+  ],
+  "use": "On a single stab or word in reggae, dub or dancehall, with space after it. Not on a whole mix or in a polished pop blend, where it sounds like a fault."
+ },
+ {
+  "id": "fx-reverb-backwards-room",
+  "control": "fx.reverb.inverse",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "nothing before bar 8",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "the room grows after the word",
+    true,
+    "-61 up to -25 dB"
+   ],
+   [
+    "and is cut off after the 1 of bar 9",
+    true,
+    "-180 dB"
+   ]
+  ],
+  "use": "To fill a bar without drums and push into a strong first beat, a drop or a new song landing on the 1. Not when nothing bigger arrives there, or when a sung pickup needs that last beat."
+ },
+ {
+  "id": "fx-reverb-slam",
+  "control": "fx.reverb.gated",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "nothing before bar 9",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "a room round the hit in bar 9",
+    true,
+    "-43 dB"
+   ],
+   [
+    "shut before the next beat in bar 9",
+    true,
+    "-70 dB"
+   ],
+   [
+    "a room round the hit in bar 11",
+    true,
+    "-43 dB"
+   ],
+   [
+    "shut before the next beat in bar 11",
+    true,
+    "-70 dB"
+   ]
+  ],
+  "use": "I would use it for a few bars on a sparse drum break, or on an eighties-style song where a big snare that shuts at once belongs. I would not use it on busy or fast drums, or under a dense verse, where the bursts fill every gap and blur the groove."
+ },
+ {
+  "id": "fx-reverb-halo",
+  "control": "fx.reverb.shimmer",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "nothing before bar 9",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "the chord sounds an octave up",
+    true,
+    "-41 dB"
+   ],
+   [
+    "the chord itself still there",
+    true,
+    ""
+   ]
+  ],
+  "use": "I would use it in a breakdown with held chords and space above them, so the rest feels lifted instead of empty. I would not use it over fast chord changes, over maqam melodies, or while another song's tune is sounding, because the octave wash smears and rubs."
+ },
+ {
+  "id": "fx-reverb-release",
+  "control": "fx.reverb.drop",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "nothing before bar 7",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "the space opens wider",
+    true,
+    "-36 then -28 dB"
+   ],
+   [
+    "the song itself has left by the end of bar 8",
+    true,
+    "its bass -19 dB down"
+   ],
+   [
+    "its wash hangs on there",
+    true,
+    "-31 dB"
+   ],
+   [
+    "the song is back on bar 9",
+    true,
+    ""
+   ]
+  ],
+  "use": "I would use it once before a real drop or a strong first line, so that the dry, full 1 hits harder after the wash. I would not use it when the next section is smaller than this one, or across a sung line whose last words must stay clear."
+ },
+ {
+  "id": "oneshot-air-climb",
+  "control": "effect.uplifter",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "nothing before bar 7",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "nothing after the 1 of bar 9",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "it grows into bar 9",
+    true,
+    "-72 -51 -38 -29"
+   ],
+   [
+    "air, no note",
+    true,
+    "7"
+   ],
+   [
+    "climbing in height",
+    true,
+    "1631 to 6877 Hz"
+   ]
+  ],
+  "use": "I would use it to announce a new section or a new song that arrives at least as big as what came before, kept under the record. I would not use it into a quiet verse, or with the same sound at two joins in a row."
+ },
+ {
+  "id": "oneshot-pass",
+  "control": "effect.whoosh",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "nothing before bar 7",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "nothing after the 1 of bar 9",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "it grows into bar 9",
+    true,
+    "-55 -38 -29 -26"
+   ],
+   [
+    "air, no note",
+    true,
+    "9"
+   ],
+   [
+    "across the speakers",
+    true,
+    "sides -22 dB"
+   ]
+  ],
+  "use": "I would use it to carry the ear over a change that needs movement more than tension, such as a plain cut or a change of colour. I would not rely on it for a phone or a mono system, where the side-to-side movement is lost, or lay it over an important line."
+ },
+ {
+  "id": "oneshot-cymbal-back",
+  "control": "effect.reverse_swell",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "nothing before bar 7",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "nothing after the 1 of bar 9",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "it grows into bar 9",
+    true,
+    "-75 -57 -42 -27"
+   ],
+   [
+    "barely there until late, then it rushes up",
+    true,
+    "-75 -57 -42 -27"
+   ]
+  ],
+  "use": "I would use it before a voice or a downbeat hit in a middle-energy or played song, where a club riser would sound foreign. I would not use it over a sung pickup, because its loudest moment is exactly where those words are."
+ },
+ {
+  "id": "oneshot-climbing-note",
+  "control": "effect.tonal_riser",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "nothing before bar 7",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "nothing after the 1 of bar 9",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "it grows into bar 9",
+    true,
+    "-56 -41 -33 -28"
+   ],
+   [
+    "a note, not air",
+    true,
+    "1.00"
+   ],
+   [
+    "the note climbs",
+    true,
+    "604 to 850 Hz"
+   ]
+  ],
+  "use": "I would use it in electronic music with a steady harmony, going into a drop, after checking the note against the key of the song that arrives. I would not use it over a melody or a held sung note, or with maqam songs, where a gliding pitch sounds like a wrong note."
+ },
+ {
+  "id": "oneshot-everything-up",
+  "control": "effect.combo",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "nothing before bar 7",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "nothing after the 1 of bar 9",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "it grows into bar 9",
+    true,
+    "-69 -48 -36 -27"
+   ],
+   [
+    "a note in it",
+    true,
+    "1240584"
+   ],
+   [
+    "and air round the note",
+    true,
+    "0.22"
+   ],
+   [
+    "climbing",
+    true,
+    ""
+   ]
+  ],
+  "use": "I would save it for the one biggest landing of a set, where kick, bass and hook all come back on the 1. I would not use it at an ordinary join or before a small verse, because it promises more than would arrive."
+ },
+ {
+  "id": "oneshot-gulp",
+  "control": "effect.sucker",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "nothing before bar 7",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "nothing after the 1 of bar 9",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "next to nothing at first",
+    true,
+    "-180 -68 -44 -26"
+   ],
+   [
+    "then a fast rush up into bar 9",
+    true,
+    ""
+   ]
+  ],
+  "use": "I would use it when the last bars should stay clean and the change should come as a late surprise, best where the record thins out just before the 1. I would not use it under a full, loud last bar that hides the short rush, or over a pickup."
+ },
+ {
+  "id": "oneshot-faster-hits",
+  "control": "effect.roll",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "nothing before bar 7",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "nothing after the 1 of bar 9",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "it grows into bar 9",
+    true,
+    "-58 -44 -33 -25"
+   ],
+   [
+    "strikes, coming thicker",
+    true,
+    "3 then 15 strikes a beat pair"
+   ]
+  ],
+  "use": "I would use it in fast dance music with a sharp snare, going into a clear lift. I would not use it in ballads, in songs with their own hand-drum figures, or over a bar that already has a fill, because the two sets of hits collide."
+ },
+ {
+  "id": "oneshot-fall-away",
+  "control": "effect.downlifter",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "nothing before the 1 of bar 9",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "gone after bar 10",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "loud on the 1",
+    true,
+    "-29 dB"
+   ],
+   [
+    "and dying over the two bars",
+    true,
+    "-29 -38 -49 -67"
+   ],
+   [
+    "falling in height",
+    true,
+    ""
+   ]
+  ],
+  "use": "I would use it when the new section is thinner or calmer than the one before, to let the energy out gently after the change. I would not use it where the new song's first words start on the 1, because it would sit over them."
+ },
+ {
+  "id": "fx-jet",
+  "control": "fx.colour.flanger",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "untouched before bar 7",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "untouched from bar 9",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "the notes swirl in and out",
+    "True",
+    "12.5 dB of movement"
+   ],
+   [
+    "the same in both speakers",
+    true,
+    ""
+   ]
+  ],
+  "use": "I would use it on a loop or an instrumental stretch that needs movement before a change, once and slowly. I would not use it on a lead vocal people are following, or on a record that is already bright with hats and synths, where it turns harsh."
+ },
+ {
+  "id": "fx-soft-turn",
+  "control": "fx.colour.phaser",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "untouched before bar 9",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "untouched from bar 13",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "the notes swirl",
+    true,
+    "9.4 dB of movement"
+   ],
+   [
+    "the same turn every bar",
+    "True",
+    "likeness 1.00"
+   ]
+  ],
+  "use": "To give a held loop or an instrumental stretch some lift while the next song gets ready. Not under a lead voice people are following, and not on bright, busy hats and synths, where the swirl turns to mush."
+ },
+ {
+  "id": "fx-walk",
+  "control": "fx.colour.autopan",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "untouched before bar 9",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "untouched from bar 13",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "one side, then the other, every bar",
+    true,
+    "-5/+5 -5/+5 -5/+5 -5/+5"
+   ]
+  ],
+  "use": "On a break or a thin loop for headphone listeners, better on the music or voice alone than on the kick and bass. Not where the floor needs a steady low end, and not as the only gesture for a phone or mono system, where the movement is lost."
+ },
+ {
+  "id": "fx-crush",
+  "control": "fx.colour.bitcrusher",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "untouched before bar 9",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "untouched from bar 13",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "harsh new grit up top",
+    true,
+    "-74 then -34 dB"
+   ],
+   [
+    "about as loud",
+    true,
+    "+0.0 dB"
+   ],
+   [
+    "the notes do not waver",
+    true,
+    "0.00 Hz"
+   ]
+  ],
+  "use": "For a short break in hip hop, electro or anything with a machine sound, so that the clean return feels bigger. Not on a ballad, an acoustic recording or a tender vocal, where it sounds like a broken file."
+ },
+ {
+  "id": "fx-grit-push",
+  "control": "fx.colour.distortion",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "untouched before bar 7",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "untouched from bar 9",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "it pushes louder",
+    true,
+    "+12.0 dB"
+   ],
+   [
+    "and dirtier",
+    true,
+    "the bass grew an overtone by 42 dB"
+   ]
+  ],
+  "use": "For the last two bars before a drop that is itself big and full, so that the clean 1 lands with weight. Not before a quiet verse, because the drop in level would make the new section sound small, and not on a master that is already dense."
+ },
+ {
+  "id": "fx-fold-in",
+  "control": "fx.colour.width",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "as it was before bar 9",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "as it was from bar 13",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "dead centre",
+    true,
+    "sides -180 dB"
+   ],
+   [
+    "still walking outside",
+    true,
+    ""
+   ],
+   [
+    "and still heard",
+    true,
+    ""
+   ]
+  ],
+  "use": "To narrow the running record while a new voice or a wide sound comes in, then open it again for contrast. Not at a peak, where the record should be at its widest, and not on a song whose stereo parts cancel when the two sides are summed."
+ },
+ {
+  "id": "fx-slice-of-sound",
+  "control": "fx.filter.sweep",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "untouched before bar 9",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "untouched from bar 13",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "the window moves from the low notes to the high",
+    true,
+    "-17 then 24 dB"
+   ],
+   [
+    "only a slice: the bass is away at the top",
+    true,
+    "-46 dB"
+   ]
+  ],
+  "use": "On a loop or a break leading into a full return, where the thin slice makes the whole record feel huge when it comes back. Not while this record is the only one holding the low end in the middle of a dance stretch, since the floor loses its bass for bars."
+ },
+ {
+  "id": "fx-hollow",
+  "control": "fx.filter.notch",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "untouched before bar 9",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "untouched from bar 13",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "a hole passes the low notes",
+    "True",
+    "-24 dB"
+   ],
+   [
+    "and later the voice above them",
+    "True",
+    "-18 dB, steps 6 then 16"
+   ],
+   [
+    "everything else stays",
+    true,
+    "bass -0.0 dB"
+   ]
+  ],
+  "use": "For quiet movement in a long groove when the kick and bass must stay whole. Not when the moment needs a gesture everybody notices, and not across an important sung line, because the gap passes through the words."
+ },
+ {
+  "id": "fx-scream",
+  "control": "fx.filter.peak",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "untouched before bar 9",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "untouched from bar 13",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "a note jumps out as the bump passes",
+    "True",
+    "+12 dB"
+   ],
+   [
+    "higher ones later",
+    "True",
+    "+13 dB, steps 3 then 18"
+   ],
+   [
+    "nothing cut away",
+    "True",
+    "bass +0.0 dB"
+   ]
+  ],
+  "use": "For an acid-like build in house or techno that ends on a real drop. Not over a singer or on an already bright record, since a ringing bump around 2 to 5 kHz hurts quickly on a loud system."
+ },
+ {
+  "id": "fx-talking",
+  "control": "fx.filter.formant",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "untouched before bar 9",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "untouched from bar 13",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "the whole record speaks through a mouth",
+    true,
+    "bass -18 dB"
+   ],
+   [
+    "its mouth closes from ah to oo",
+    "True",
+    "-10 -13 -8 3 15 22 14 3"
+   ],
+   [
+    "heard all the way",
+    true,
+    ""
+   ]
+  ],
+  "use": "Once in a set, on a held chord or a synth loop in a break, as a playful moment people can retell. Not over real singing, where two mouths fight, and not on a song whose natural sound is the point."
+ },
+ {
+  "id": "fx-muffled-dirt",
+  "control": "fx.filter.drive",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "untouched before bar 7",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "untouched from bar 9",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "muffled",
+    true,
+    "top -24 dB"
+   ],
+   [
+    "dirty",
+    true,
+    "the bass grew an overtone by 27 dB"
+   ],
+   [
+    "no louder or softer",
+    true,
+    "+0.6 dB"
+   ]
+  ],
+  "use": "To close a heavy electronic or hip hop section down into its break, so that the tops feel fresh when they return. Not while a sung line still has to be understood, and not with another bass running, because the growl fills the low mids."
+ },
+ {
+  "id": "fx-wind",
+  "control": "fx.filter.noise",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "untouched before bar 9",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "untouched from bar 13",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "a wind through all four bars",
+    true,
+    "-36 -31 -31 -36"
+   ],
+   [
+    "it is air, not notes",
+    true,
+    "0.30"
+   ],
+   [
+    "its height climbs",
+    true,
+    "845 to 6435 Hz"
+   ],
+   [
+    "and falls back",
+    true,
+    "808 Hz"
+   ],
+   [
+    "the song is left whole",
+    true,
+    ""
+   ]
+  ],
+  "use": "Under a plain loop or a long blend that needs some air and a sense of rising and settling, with the record left alone. Not where a drop follows, since the wind sinks away before the landing, and not in acoustic or old recordings, where hiss sounds like a fault."
+ },
+ {
+  "id": "fx-flat-tops",
+  "control": "fx.dist.hard",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "untouched before bar 7",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "clean again from bar 9",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "crunched",
+    true,
+    "the bass grew an overtone by 30 dB"
+   ],
+   [
+    "no louder",
+    true,
+    "+0.4 dB"
+   ]
+  ],
+  "use": "For the end of a build in hard electronic music, when the tension should come from the sound and the level must stay put for the drop. Not on soft, sung or already heavily limited songs, where clipping sounds like an overloaded system."
+ },
+ {
+  "id": "fx-torn",
+  "control": "fx.dist.fuzz",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "untouched before bar 9",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "clean again from bar 13",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "the bass is torn",
+    true,
+    "its octave grew by 35 dB"
+   ],
+   [
+    "no louder",
+    true,
+    "+0.1 dB"
+   ],
+   [
+    "the voice is left clean",
+    true,
+    ""
+   ]
+  ],
+  "use": "To give a plain bass line four bars of menace before a drop or in a second half that needs a new colour; it sits on the lows of beat and bass only, so the kick's low end gets dirty too. Not while another song's bass is coming in, and not on a bass that is already distorted."
+ },
+ {
+  "id": "fx-worn",
+  "control": "fx.dist.lofi",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "a hiss under the intro",
+    true,
+    "-83 then -40 dB"
+   ],
+   [
+    "the notes waver",
+    true,
+    "3.20 Hz"
+   ],
+   [
+    "clean from bar 5",
+    true,
+    "largest change 0.0000"
+   ]
+  ],
+  "use": "For an opening or a breakdown in soul, hip hop or an older song, so that the clean sound on bar 5 feels like a curtain going up. Not under a blend with another tuned song, because the waver makes the two sound out of tune."
+ },
+ {
+  "id": "fx-climb-into",
+  "control": "fx.pitch.sweep",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "untouched before bar 7",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "back on bar 9",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "the voice climbs",
+    true,
+    "1044 then 1476 Hz"
+   ],
+   [
+    "in time",
+    true,
+    ""
+   ],
+   [
+    "the next word on the 1 as written",
+    true,
+    ""
+   ]
+  ],
+  "use": "As a riser made from the record itself, on a held chord or a loop just before a drop that really lands. Not over a sung line people know, and not while another song's notes are sounding."
+ },
+ {
+  "id": "fx-heavy-half",
+  "control": "fx.pitch.halftime",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "untouched before bar 8",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "back on bar 9",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "the voice an octave down",
+    true,
+    "500 Hz"
+   ],
+   [
+    "the low end with it",
+    true,
+    "41 Hz"
+   ]
+  ],
+  "use": "Once in a set, on the last bar of a phrase, to make the floor feel heavy before the beat returns at full speed. Not over an important line of the voice, and not with a second song running on top, since its beat would argue with the half-speed one."
+ },
+ {
+  "id": "fx-chords-die",
+  "control": "fx.pitch.brake",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "untouched before bar 8",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "back on bar 9",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "the chords start to drag from near their own note",
+    true,
+    "411 Hz, -24 dB"
+   ],
+   [
+    "they sink as they slow",
+    true,
+    "411 down to 253 Hz"
+   ],
+   [
+    "standing by the last beat",
+    true,
+    "-100 dB"
+   ],
+   [
+    "the drums go on",
+    true,
+    "kick +0.6 dB"
+   ]
+  ],
+  "use": "At a phrase end where the chords should fall away while the drums hold the floor, so the next 1 opens up again. Not when the voice is holding a long note over those chords, because the sinking pitch makes the singer sound wrong."
+ },
+ {
+  "id": "fx-bounce-away",
+  "control": "fx.pitch.rollout",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "untouched before bar 9",
+    true,
+    "largest change 0.0000"
+   ],
+   [
+    "at least three bounces",
+    true,
+    "9"
+   ],
+   [
+    "further and further apart",
+    true,
+    "0.62 0.75 0.87 1.00 1.12 1.25 1.38 0.99"
+   ],
+   [
+    "quieter and quieter",
+    true,
+    "-16 -19 -22 -25"
+   ]
+  ],
+  "use": "To leave a song on one clear word or hit when the next one cannot be blended, for example across a big tempo gap. Not under a new beat, because the widening bounces fall off the grid and would flam with its kicks."
+ },
+ {
+  "id": "hands-baby",
+  "control": "scratch.baby",
+  "answered": true,
+  "used": false,
+  "plays": true,
+  "measured": false,
+  "findings": [
+   [
+    "number of sounds",
+    true,
+    "9, asked 9"
+   ],
+   [
+    "each starts in its place",
+    true,
+    ""
+   ],
+   [
+    "each ends in its place",
+    false,
+    "9: 3.22 not 3.00"
+   ],
+   [
+    "directions",
+    true,
+    "fbfbfbfbf"
+   ],
+   [
+    "speeds",
+    true,
+    ""
+   ]
+  ],
+  "use": "The baby scratch: a relaxed rub over a hip hop or funk groove that ends by saying the coming song's word. Not for longer than about a bar without a change, and not on a sound whose whole point is its hard attack."
+ },
+ {
+  "id": "hands-forward",
+  "control": "scratch.forward",
+  "answered": true,
+  "used": false,
+  "plays": true,
+  "measured": false,
+  "findings": [
+   [
+    "number of sounds",
+    true,
+    "3, asked 3"
+   ],
+   [
+    "each starts in its place",
+    true,
+    ""
+   ],
+   [
+    "each ends in its place",
+    false,
+    "3: 3.23 not 3.00"
+   ],
+   [
+    "directions",
+    true,
+    "fff"
+   ],
+   [
+    "speeds",
+    true,
+    ""
+   ]
+  ],
+  "use": "The forward cut: the plainest way to announce a song by its first word, twice clipped and then whole, in the last bar before it enters. Not while the leaving singer is still in a line, and not with a word that means nothing when it is cut short."
+ },
+ {
+  "id": "hands-backward",
+  "control": "scratch.backward",
+  "answered": true,
+  "used": false,
+  "plays": true,
+  "measured": false,
+  "findings": [
+   [
+    "number of sounds",
+    true,
+    "3, asked 3"
+   ],
+   [
+    "each starts in its place",
+    true,
+    ""
+   ],
+   [
+    "each ends in its place",
+    false,
+    "3: 3.21 not 3.00"
+   ],
+   [
+    "directions",
+    true,
+    "bbf"
+   ],
+   [
+    "speeds",
+    true,
+    ""
+   ]
+  ],
+  "use": "The backward cut: off-beat answers between the kicks, good as a reply to a phrase of forward cuts. Not as the only figure, because a word heard only in reverse tells nobody which song is coming."
+ },
+ {
+  "id": "hands-drag",
+  "control": "scratch.drag",
+  "answered": true,
+  "used": false,
+  "plays": true,
+  "measured": false,
+  "findings": [
+   [
+    "number of sounds",
+    true,
+    "5, asked 5"
+   ],
+   [
+    "each starts in its place",
+    true,
+    ""
+   ],
+   [
+    "each ends in its place",
+    false,
+    "5: 3.22 not 3.00"
+   ],
+   [
+    "directions",
+    true,
+    "fbfbf"
+   ],
+   [
+    "speeds",
+    true,
+    ""
+   ]
+  ],
+  "use": "The drag: a heavy, lazy pull that builds tension on a slow groove before the word is let go. Not with a low or thin sound, which turns to mud an octave down, and not over a fast, busy beat."
+ },
+ {
+  "id": "hands-tear",
+  "control": "scratch.tear",
+  "answered": true,
+  "used": false,
+  "plays": true,
+  "measured": false,
+  "findings": [
+   [
+    "number of sounds",
+    true,
+    "7, asked 7"
+   ],
+   [
+    "each starts in its place",
+    true,
+    ""
+   ],
+   [
+    "each ends in its place",
+    false,
+    "7: 3.22 not 3.00"
+   ],
+   [
+    "directions",
+    true,
+    "fbbfbbf"
+   ],
+   [
+    "speeds",
+    true,
+    ""
+   ]
+  ],
+  "use": "The tear: a laid-back three-note answer with a long vowel, when a plain rub needs more rhythm but fader cuts would be too sharp. Not with a short drum hit, which has no body left for the second half of the way back."
+ },
+ {
+  "id": "hands-chirp",
+  "control": "scratch.chirp",
+  "answered": true,
+  "used": false,
+  "plays": true,
+  "measured": false,
+  "findings": [
+   [
+    "number of sounds",
+    true,
+    "9, asked 9"
+   ],
+   [
+    "each starts in its place",
+    true,
+    ""
+   ],
+   [
+    "each ends in its place",
+    false,
+    "9: 3.21 not 3.00"
+   ],
+   [
+    "directions",
+    true,
+    "fbfbfbfbf"
+   ],
+   [
+    "speeds",
+    true,
+    ""
+   ]
+  ],
+  "use": "The chirp: crisp, even notes that lock to the hats and lead into the new song's word on the last bar before a change, at hip hop, funk or reggaeton tempos. Not over a singing voice, and not bar after bar without a rest, where it becomes a machine."
+ },
+ {
+  "id": "hands-stab",
+  "control": "scratch.stab",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "number of sounds",
+    true,
+    "3, asked 3"
+   ],
+   [
+    "each starts in its place",
+    true,
+    ""
+   ],
+   [
+    "each ends in its place",
+    true,
+    ""
+   ],
+   [
+    "directions",
+    true,
+    "fff"
+   ],
+   [
+    "speeds",
+    true,
+    ""
+   ]
+  ],
+  "use": "Two stabs and the word as a hard pickup before a drop or a cut, with a sharp hit or a short word. Not with a soft or slow attack, and not over a singer. The release lasts one beat, so here it is cut on beat 4; to cut on the bar's 1 in a mix, start the figure one beat later."
+ },
+ {
+  "id": "hands-transformer",
+  "control": "scratch.transformer",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "number of sounds",
+    true,
+    "9, asked 9"
+   ],
+   [
+    "each starts in its place",
+    true,
+    ""
+   ],
+   [
+    "each ends in its place",
+    true,
+    ""
+   ],
+   [
+    "directions",
+    true,
+    "ffbbffbbf"
+   ],
+   [
+    "speeds",
+    true,
+    ""
+   ]
+  ],
+  "use": "To cut a rhythm into a long vowel, horn or held chord as a build into a join. Not on a short or already choppy sound, and not for bars on end, where it turns into a gate effect. The release lasts one beat, so here it is cut on beat 4."
+ },
+ {
+  "id": "hands-flare-1",
+  "control": "scratch.flare_1",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "number of sounds",
+    true,
+    "9, asked 9"
+   ],
+   [
+    "each starts in its place",
+    true,
+    ""
+   ],
+   [
+    "each ends in its place",
+    true,
+    ""
+   ],
+   [
+    "directions",
+    true,
+    "ffbbffbbf"
+   ],
+   [
+    "speeds",
+    true,
+    ""
+   ]
+  ],
+  "use": "When a phrase should roll faster than plain rocking while the hand stays calm, for a beat or two before the new song. Not at very high tempos, where the clicks blur, and not under a lead vocal. The release lasts one beat, so here it is cut on beat 4."
+ },
+ {
+  "id": "hands-orbit",
+  "control": "scratch.orbit",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "number of sounds",
+    true,
+    "13, asked 13"
+   ],
+   [
+    "each starts in its place",
+    true,
+    ""
+   ],
+   [
+    "each ends in its place",
+    true,
+    ""
+   ],
+   [
+    "directions",
+    true,
+    "fffbbbfffbbbf"
+   ],
+   [
+    "speeds",
+    true,
+    ""
+   ]
+  ],
+  "use": "As the busy last bar of a showcase phrase over plain drums, where its three-against-four roll pulls into the 1. Not in a relaxed party set or over a busy chorus, where a plain figure says more."
+ },
+ {
+  "id": "hands-crab",
+  "control": "scratch.crab",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "number of sounds",
+    true,
+    "21, asked 21"
+   ],
+   [
+    "each starts in its place",
+    true,
+    ""
+   ],
+   [
+    "each ends in its place",
+    true,
+    ""
+   ],
+   [
+    "directions",
+    true,
+    "fffffbbbbbfffffbbbbbf"
+   ],
+   [
+    "speeds",
+    true,
+    ""
+   ]
+  ],
+  "use": "As a short rattling peak at the end of a scratch phrase, mostly for judges or other DJs. Not as the main figure, not under a voice, and in a normal mix hardly longer than a beat."
+ },
+ {
+  "id": "hands-twiddle",
+  "control": "scratch.twiddle",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "number of sounds",
+    true,
+    "13, asked 13"
+   ],
+   [
+    "each starts in its place",
+    true,
+    ""
+   ],
+   [
+    "each ends in its place",
+    true,
+    ""
+   ],
+   [
+    "directions",
+    true,
+    "fffbbbfffbbbf"
+   ],
+   [
+    "speeds",
+    true,
+    ""
+   ]
+  ],
+  "use": "As a quick ornament that answers a plain baby or chirp and lifts the last beats before a join. Not with a very short sample or in a dense passage, where the double click smears. The release lasts one beat, so here it is cut on beat 4."
+ },
+ {
+  "id": "hands-scribble",
+  "control": "scratch.scribble",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "number of sounds",
+    true,
+    "17, asked 17"
+   ],
+   [
+    "each starts in its place",
+    true,
+    ""
+   ],
+   [
+    "each ends in its place",
+    true,
+    ""
+   ],
+   [
+    "directions",
+    true,
+    "fbfbfbfbfbfbfbfbf"
+   ],
+   [
+    "speeds",
+    true,
+    ""
+   ]
+  ],
+  "use": "For a flash of tension on an accent or just before a drop, usually a beat at most. Not for long stretches, where it sounds like a fault in the file, and not in a calm song. The release lasts one beat, so here it is cut on beat 4."
+ },
+ {
+  "id": "hands-release",
+  "control": "scratch.release",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "number of sounds",
+    true,
+    "1, asked 1"
+   ],
+   [
+    "each starts in its place",
+    true,
+    ""
+   ],
+   [
+    "each ends in its place",
+    true,
+    ""
+   ],
+   [
+    "directions",
+    true,
+    "f"
+   ],
+   [
+    "speeds",
+    true,
+    ""
+   ]
+  ],
+  "use": "As the full stop of a scratch phrase, or to announce the next song with one clear word on the last beat before its 1. Not while someone else is singing, and not with a word that makes no sense when it is cut after a beat."
+ },
+ {
+  "id": "hands-slow-down",
+  "control": "scratch.slow_down",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "number of sounds",
+    true,
+    "1, asked 1"
+   ],
+   [
+    "each starts in its place",
+    true,
+    ""
+   ],
+   [
+    "each ends in its place",
+    true,
+    ""
+   ],
+   [
+    "directions",
+    true,
+    "f"
+   ],
+   [
+    "speeds",
+    true,
+    ""
+   ]
+  ],
+  "use": "To end a phrase or a song on purpose, just before a hard cut or a large tempo change, with the next 1 ready. Not in the middle of a sung line or melody, and not more than once in a set."
+ },
+ {
+  "id": "hands-spin-back",
+  "control": "scratch.spin_back",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "number of sounds",
+    true,
+    "4, asked 4"
+   ],
+   [
+    "each starts in its place",
+    true,
+    ""
+   ],
+   [
+    "each ends in its place",
+    true,
+    ""
+   ],
+   [
+    "directions",
+    true,
+    "bbbb"
+   ],
+   [
+    "speeds",
+    true,
+    ""
+   ]
+  ],
+  "use": "To throw a song out at the end of its phrase when the next one enters with a hard cut, above all in hip hop or dancehall. Not at the song's peak, over a line people are singing, or where a plain blend works."
+ },
+ {
+  "id": "hands-chirp-out",
+  "control": "scratch.chirp_out",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "number of sounds",
+    true,
+    "13, asked 13"
+   ],
+   [
+    "each starts in its place",
+    true,
+    ""
+   ],
+   [
+    "each ends in its place",
+    true,
+    ""
+   ],
+   [
+    "directions",
+    true,
+    "fbfbfbfbfbfbf"
+   ],
+   [
+    "speeds",
+    true,
+    ""
+   ]
+  ],
+  "use": "As a crisp one-bar lead-in over running drums, with the next song's word landing on beat 4 just before its 1. Not over a singer, and not with a sample so short that nothing is left between the cuts."
+ },
+ {
+  "id": "hands-baby-out",
+  "control": "scratch.baby_out",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "number of sounds",
+    true,
+    "13, asked 13"
+   ],
+   [
+    "each starts in its place",
+    true,
+    ""
+   ],
+   [
+    "each ends in its place",
+    true,
+    ""
+   ],
+   [
+    "directions",
+    true,
+    "fbfbfbfbfbfbf"
+   ],
+   [
+    "speeds",
+    true,
+    ""
+   ]
+  ],
+  "use": "For a relaxed, easily followed bar that rocks with a hip hop or funk groove and then says the word. Not for longer than about a bar without a change, where it sounds like practice, and not with a hit that lives from its attack."
+ },
+ {
+  "id": "hands-transform-out",
+  "control": "scratch.transform_out",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "number of sounds",
+    true,
+    "13, asked 13"
+   ],
+   [
+    "each starts in its place",
+    true,
+    ""
+   ],
+   [
+    "each ends in its place",
+    true,
+    ""
+   ],
+   [
+    "directions",
+    true,
+    "ffbbffbbffbbf"
+   ],
+   [
+    "speeds",
+    true,
+    ""
+   ]
+  ],
+  "use": "I would use this in the last bar before a new song, when its word has a long vowel or held sound that the fader can cut into a rhythm. I would leave it out if the word is very short or already choppy, or if someone is still singing."
+ },
+ {
+  "id": "hands-orbit-triplets",
+  "control": "scratch.orbit_triplets",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "number of sounds",
+    true,
+    "19, asked 19"
+   ],
+   [
+    "each starts in its place",
+    true,
+    ""
+   ],
+   [
+    "each ends in its place",
+    true,
+    ""
+   ],
+   [
+    "directions",
+    true,
+    "fffbbbfffbbbfffbbbf"
+   ],
+   [
+    "speeds",
+    true,
+    ""
+   ]
+  ],
+  "use": "I would use this as a rolling showpiece bar over a swung or triplet-friendly beat, or in a routine for judges. I would not use it over straight, busy hats, where the triplets argue with the 16ths, or at a tempo so fast that the six notes blur."
+ },
+ {
+  "id": "hands-combo",
+  "control": "scratch.combo",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "number of sounds",
+    true,
+    "13, asked 13"
+   ],
+   [
+    "each starts in its place",
+    true,
+    ""
+   ],
+   [
+    "each ends in its place",
+    true,
+    ""
+   ],
+   [
+    "directions",
+    true,
+    "fbfbfbfbffbbf"
+   ],
+   [
+    "speeds",
+    true,
+    ""
+   ]
+  ],
+  "use": "I would use this to lead into the next song's 1, because the figure changes every beat and ends on the whole word. I would not use it over a sung line or a crowded chorus, where so many changes cannot be followed."
+ },
+ {
+  "id": "hands-two-beat-tease",
+  "control": "scratch.two_beat_tease",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "number of sounds",
+    true,
+    "5, asked 5"
+   ],
+   [
+    "each starts in its place",
+    true,
+    ""
+   ],
+   [
+    "each ends in its place",
+    true,
+    ""
+   ],
+   [
+    "directions",
+    true,
+    "fbfbf"
+   ],
+   [
+    "speeds",
+    true,
+    ""
+   ]
+  ],
+  "use": "I would use this on beats 3 and 4 before a change, as a short pointer to the coming song that hardly disturbs the groove. I would not use it across a singer's pickup, or at one join after another."
+ },
+ {
+  "id": "hands-chain",
+  "control": "scratch.chain",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "number of sounds",
+    true,
+    "8, asked 8"
+   ],
+   [
+    "each starts in its place",
+    true,
+    ""
+   ],
+   [
+    "each ends in its place",
+    true,
+    ""
+   ],
+   [
+    "directions",
+    true,
+    "fbbfbfbf"
+   ],
+   [
+    "speeds",
+    true,
+    ""
+   ]
+  ],
+  "use": "I would use this as a three-beat answer to a drum fill or a vocal line, starting on beat 2 so that the word ends on the 1. I would not use it when the sample has a hard attack in its middle, which the stop in the first beat would smear."
+ },
+ {
+  "id": "hands-level",
+  "control": "scratch.level",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "number of sounds",
+    true,
+    "1, asked 1"
+   ],
+   [
+    "each starts in its place",
+    true,
+    ""
+   ],
+   [
+    "each ends in its place",
+    true,
+    ""
+   ],
+   [
+    "directions",
+    true,
+    "f"
+   ],
+   [
+    "speeds",
+    true,
+    ""
+   ],
+   [
+    "9 dB under the booth's own loudness",
+    true,
+    "-9.0 dB"
+   ]
+  ],
+  "use": "I would use this when the word is only a hint behind a thin or quiet passage and would stick out at full level. I would not use it over a full beat, where a scratch this far down gets lost."
+ },
+ {
+  "id": "hands-part",
+  "control": "scratch.part",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "the chords sound",
+    true,
+    "-26 dB"
+   ],
+   [
+    "no voice",
+    true,
+    "-161 dB"
+   ],
+   [
+    "no kick or bass",
+    true,
+    "-68 dB"
+   ],
+   [
+    "on the 1 of bar 2 for one beat",
+    true,
+    ""
+   ]
+  ],
+  "use": "I would use this to announce a song by its chord when it has no clean word, over drums or over music in a key that fits. I would not use it when the chord rubs with what is playing or drum spill can be heard in it."
+ },
+ {
+  "id": "hands-first-word",
+  "control": "scratch.cue_onset",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "number of sounds",
+    true,
+    "1, asked 1"
+   ],
+   [
+    "each starts in its place",
+    true,
+    ""
+   ],
+   [
+    "each ends in its place",
+    true,
+    ""
+   ],
+   [
+    "directions",
+    true,
+    "f"
+   ],
+   [
+    "speeds",
+    true,
+    ""
+   ]
+  ],
+  "use": "I would use this when I know roughly where a word is but not its exact start, so that its attack is not clipped. I would not use it when I need one particular word and another sound might come first; then I would set the exact cue."
+ },
+ {
+  "id": "hands-own-push",
+  "control": "turntable.hand",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "one sound over the beat",
+    true,
+    "0.06 to 0.97"
+   ],
+   [
+    "how far the record goes",
+    true,
+    "399 ms"
+   ],
+   [
+    "a quarter through",
+    true,
+    "0.10 of the way"
+   ],
+   [
+    "three quarters through",
+    true,
+    "0.90 of the way"
+   ],
+   [
+    "speed at the end",
+    true,
+    "0.11x"
+   ]
+  ],
+  "use": "I would use this as one slow, vocal swoop in a gap, or as contrast after clipped notes. I would not use it where the word must be understood or must hit hard on the beat, because it starts from rest and speaks late."
+ },
+ {
+  "id": "hands-platter-caught",
+  "control": "turntable.motor",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "one sound over the beat",
+    true,
+    "0.02 to 1.00"
+   ],
+   [
+    "how far the record goes",
+    true,
+    "449 ms"
+   ],
+   [
+    "a quarter through",
+    true,
+    "0.22 of the way"
+   ],
+   [
+    "three quarters through",
+    true,
+    "0.78 of the way"
+   ],
+   [
+    "speed at the end",
+    true,
+    "0.69x"
+   ]
+  ],
+  "use": "I would use this to let a word be recognised in the middle of a phrase and still have the record in my hand for the next stroke. I would not use it as the last sound before a hard landing, where a clean fader cut is firmer than a record slowing down."
+ },
+ {
+  "id": "hands-let-go",
+  "control": "turntable.release",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "one sound over the beat",
+    true,
+    "0.02 to 1.00"
+   ],
+   [
+    "how far the record goes",
+    true,
+    "463 ms"
+   ],
+   [
+    "a quarter through",
+    true,
+    "0.21 of the way"
+   ],
+   [
+    "three quarters through",
+    true,
+    "0.75 of the way"
+   ],
+   [
+    "speed at the end",
+    true,
+    "1.00x"
+   ]
+  ],
+  "use": "I would use this as the full stop of a scratch phrase: after bent notes the word plays at its own speed and is gone as the new song lands. I would not use it if the word is longer than the beat, because the cut would then chop it, or if the new voice starts before the 1."
+ },
+ {
+  "id": "hands-held-still",
+  "control": "turntable.stop",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "number of sounds",
+    true,
+    "2, asked 2"
+   ],
+   [
+    "each starts in its place",
+    true,
+    ""
+   ],
+   [
+    "each ends in its place",
+    true,
+    ""
+   ],
+   [
+    "directions",
+    true,
+    "ff"
+   ],
+   [
+    "speeds",
+    true,
+    ""
+   ],
+   [
+    "the record waits where it was",
+    true,
+    "110 then 110 ms"
+   ]
+  ],
+  "use": "I would use this to split a word into two rhythmic pieces around a snare, with the rest itself as the accent. I would not use it on a word people need to hear whole, or in a bare passage where the hold could sound like a dropout."
+ },
+ {
+  "id": "hands-mixer-pattern",
+  "control": "turntable.fader",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "number of sounds",
+    true,
+    "3, asked 3"
+   ],
+   [
+    "each starts in its place",
+    true,
+    ""
+   ],
+   [
+    "each ends in its place",
+    true,
+    ""
+   ],
+   [
+    "directions",
+    true,
+    "fff"
+   ],
+   [
+    "speeds",
+    true,
+    ""
+   ]
+  ],
+  "use": "To cut a rhythm into a held word of the coming song while its pitch stays natural, for example in the last beat or two before a change. Not on a very short word, which is over before the later cuts, and not over somebody singing."
+ },
+ {
+  "id": "hands-part-open",
+  "control": "turntable.part_open",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "number of sounds",
+    true,
+    "1, asked 1"
+   ],
+   [
+    "each starts in its place",
+    true,
+    ""
+   ],
+   [
+    "each ends in its place",
+    true,
+    ""
+   ],
+   [
+    "directions",
+    true,
+    "f"
+   ],
+   [
+    "speeds",
+    true,
+    ""
+   ],
+   [
+    "first half fully open",
+    true,
+    "-0.3 dB"
+   ],
+   [
+    "second half a quarter open: about 12 dB down",
+    true,
+    "-12.1 dB"
+   ]
+  ],
+  "use": "To let a word speak and then step back behind the drums or the next voice without being chopped off, as a soft end to a scratch phrase. Not where a hard, crisp cut is wanted, or over a busy passage where the quiet half would be lost."
+ },
+ {
+  "id": "hands-loose",
+  "control": "turntable.human",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "eight strokes, there and back, on the 16ths",
+    true,
+    "8 sounds"
+   ],
+   [
+    "the pushes do not all go equally far",
+    "True",
+    "7% apart"
+   ]
+  ],
+  "use": "As a relaxed answer to the drums in a hip hop or funk groove, or as the plain start of a phrase that then gets busier. Not for bars on end, where it sounds like practice, and not on a drum hit whose point is its attack."
+ },
+ {
+  "id": "voice-out",
+  "control": "moves.voice",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "singing gone in bar 9",
+    true,
+    "-88.5 dB"
+   ],
+   [
+    "singing gone in bar 12",
+    true,
+    "-88.5 dB"
+   ],
+   [
+    "bass stays",
+    true,
+    "+0.0 dB"
+   ],
+   [
+    "instruments stay",
+    true,
+    "+0.0 dB"
+   ],
+   [
+    "kick stays",
+    true,
+    "+0.0 dB"
+   ],
+   [
+    "singing in bar 8",
+    true,
+    "-0.0 dB"
+   ],
+   [
+    "singing back in bar 13",
+    true,
+    "-0.0 dB"
+   ]
+  ],
+  "use": "To clear the lead so that another song's voice or a scratch can be heard over this band, with the edges at line ends. Not in the middle of a sung line, and not in a verse or chorus people are singing along to."
+ },
+ {
+  "id": "instruments-out",
+  "control": "moves.music",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "instruments gone",
+    true,
+    "-57.9 dB"
+   ],
+   [
+    "bass stays",
+    true,
+    "+0.0 dB"
+   ],
+   [
+    "kick stays",
+    true,
+    "-0.0 dB"
+   ],
+   [
+    "singing stays",
+    true,
+    "-0.0 dB"
+   ],
+   [
+    "instruments before",
+    true,
+    "-0.0 dB"
+   ],
+   [
+    "instruments after",
+    true,
+    "+0.0 dB"
+   ]
+  ],
+  "use": "When two songs' melodies or chords rub in an overlap, or to strip a verse down so the return of the instruments lifts. Not when the bass itself clashes with the other song, because the bass stays in, and not when the riff is what people know the song by."
+ },
+ {
+  "id": "acapella",
+  "control": "moves.beat",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "kick gone",
+    true,
+    "-110.3 dB"
+   ],
+   [
+    "tick gone",
+    true,
+    "-50.4 dB"
+   ],
+   [
+    "bass gone",
+    true,
+    "-113.5 dB"
+   ],
+   [
+    "music gone",
+    true,
+    "-79.8 dB"
+   ],
+   [
+    "singing stays",
+    true,
+    "-0.0 dB"
+   ],
+   [
+    "bass before",
+    true,
+    "-0.0 dB"
+   ],
+   [
+    "bass back",
+    true,
+    "+0.0 dB"
+   ]
+  ],
+  "use": "Before a big return of the beat, or to let a known line cross alone to a song in another tempo. Not with a voice that is full of gaps or carries drum spill, and not so often that the floor keeps losing its beat."
+ },
+ {
+  "id": "old-song-back",
+  "control": "moves.level",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "old bass down 12 dB",
+    true,
+    "-11.4 dB"
+   ],
+   [
+    "old voice down 12 dB",
+    true,
+    "-12.0 dB"
+   ],
+   [
+    "new song untouched",
+    true,
+    "-0.0 dB"
+   ],
+   [
+    "old before",
+    true,
+    "-0.0 dB"
+   ],
+   [
+    "old back at 21",
+    true,
+    "+0.0 dB"
+   ]
+  ],
+  "use": "To let a new song lead for a phrase while the old one stays underneath as a bed, then bring the old one back. Not as the cure for two basses or two voices at once: those need the low EQ or the voice taken out, because 12 dB down they still muddy each other."
+ },
+ {
+  "id": "scoop",
+  "control": "moves.mid",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "singing gone",
+    true,
+    "-110.6 dB"
+   ],
+   [
+    "instruments gone",
+    true,
+    "-99.1 dB"
+   ],
+   [
+    "bass stays",
+    true,
+    "-0.0 dB"
+   ],
+   [
+    "hats stay",
+    true,
+    "-0.0 dB"
+   ],
+   [
+    "instruments back",
+    true,
+    "+0.0 dB"
+   ]
+  ],
+  "use": "To hollow a song out so that another song's voice or melody can sit in the gap while kick and hats keep the floor moving. Not when the song is alone and its tune or singer carries the moment, since most of both goes with the knob."
+ },
+ {
+  "id": "top-off",
+  "control": "moves.high",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "hats gone",
+    true,
+    "-110.6 dB"
+   ],
+   [
+    "bass stays",
+    true,
+    "+0.0 dB"
+   ],
+   [
+    "singing stays",
+    true,
+    "+0.0 dB"
+   ],
+   [
+    "instruments stay",
+    true,
+    "+0.0 dB"
+   ],
+   [
+    "hats back",
+    true,
+    "+0.0 dB"
+   ]
+  ],
+  "use": "When two songs' hats fight in a blend, or to dull a song for a phrase so the top coming back feels like a lift. Not under an exposed vocal, which loses its consonants and air, and not when these hats are the only thing keeping time."
+ },
+ {
+  "id": "thin-out",
+  "control": "moves.hp",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "bass filtered off",
+    true,
+    "-38.7 dB"
+   ],
+   [
+    "kick filtered off",
+    true,
+    "-55.9 dB"
+   ],
+   [
+    "instruments stay",
+    true,
+    "+0.2 dB"
+   ],
+   [
+    "singing stays",
+    true,
+    "+0.0 dB"
+   ],
+   [
+    "hats stay",
+    true,
+    "+0.0 dB"
+   ],
+   [
+    "bass back",
+    true,
+    "+0.0 dB"
+   ]
+  ],
+  "use": "To make room for the coming song's bass, or to thin a phrase so the low end lands hard on the 1. Not for several bars on a full floor when no other song holds the bottom, because it then sounds like a loss of power."
+ },
+ {
+  "id": "next-door",
+  "control": "moves.lp",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "singing gone",
+    true,
+    "-59.6 dB"
+   ],
+   [
+    "instruments gone",
+    true,
+    "-30.9 dB"
+   ],
+   [
+    "hats gone",
+    true,
+    "-100.3 dB"
+   ],
+   [
+    "bass stays",
+    true,
+    "+0.1 dB"
+   ],
+   [
+    "open again",
+    true,
+    "+0.0 dB"
+   ]
+  ],
+  "use": "For a breakdown or an intro that opens up on a drop, since the kick and bass keep the pulse while everything else waits. Not over another song that has its own bass, and not for long on small speakers, where almost nothing is left to hear."
+ },
+ {
+  "id": "last-word-hall",
+  "control": "moves.reverb",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "the word still hangs after the song has stopped",
+    true,
+    "-42 dB"
+   ],
+   [
+    "it dies away",
+    true,
+    "-69 dB"
+   ],
+   [
+    "a smooth tail, no separate repeats",
+    true,
+    "lowest -49 dB"
+   ],
+   [
+    "the song itself has stopped",
+    true,
+    ""
+   ],
+   [
+    "dry before the last bar",
+    true,
+    "-98 dB"
+   ]
+  ],
+  "use": "To end a song on a finished last word, or to hold the air before a song in another tempo, because a wash has no beat that can clash. Not when the next singer comes in at once, or when the next song is in a key that rubs with the ringing note."
+ },
+ {
+  "id": "muffled-singer",
+  "control": "moves.part.control",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "the singing's second overtone is down",
+    true,
+    "-14.8 dB"
+   ],
+   [
+    "the third too",
+    true,
+    "-29.0 dB"
+   ],
+   [
+    "the singing's note stays",
+    true,
+    "+0.2 dB"
+   ],
+   [
+    "hats stay bright",
+    true,
+    "+0.0 dB"
+   ],
+   [
+    "instruments stay",
+    true,
+    "+0.0 dB"
+   ],
+   [
+    "clear again after",
+    true,
+    ""
+   ]
+  ],
+  "use": "To push a singer into the background for a phrase, so that the return of the clear voice feels like a lift, while the drums keep their brightness. Not on a first verse or a key line, where people need the words."
+ },
+ {
+  "id": "late-drop",
+  "control": "moves.shapes",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "nearly full a quarter in",
+    true,
+    "-1.9 dB"
+   ],
+   [
+    "still strong half way",
+    true,
+    "-7.3 dB"
+   ],
+   [
+    "far down at the end",
+    true,
+    "-28.6 dB"
+   ],
+   [
+    "gone after 21",
+    true,
+    "-25.4 dB"
+   ],
+   [
+    "new song untouched",
+    true,
+    "-0.0 dB"
+   ]
+  ],
+  "use": "When the old song still has something to say while the new one settles in, and should then leave quickly at the phrase line. Not when both songs carry a full bass or a voice in those bars, because the old one stays loud for most of the overlap."
+ },
+ {
+  "id": "room-down",
+  "control": "master.moves",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "old bass down 12 dB",
+    true,
+    "-12.0 dB"
+   ],
+   [
+    "new bass down 12 dB",
+    true,
+    "-12.0 dB"
+   ],
+   [
+    "the held note down 12 dB",
+    true,
+    "-12.0 dB"
+   ],
+   [
+    "as it was before",
+    true,
+    "difference -167 dB"
+   ],
+   [
+    "as it was after",
+    true,
+    "difference -167 dB"
+   ]
+  ],
+  "use": "For a short, deliberate dip before a hook, so that the return hits harder without playing louder than before. Not in the middle of an ordinary blend, where it sounds like a fault in the sound system."
+ },
+ {
+  "id": "glue",
+  "control": "master.compressor",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "bar 9 held down",
+    true,
+    "-10.2 dB"
+   ],
+   [
+    "bar 9: the hits held more than the quiet",
+    true,
+    "hit -12.2, between -7.7 dB"
+   ],
+   [
+    "bar 19 held down",
+    true,
+    "-12.7 dB"
+   ],
+   [
+    "bar 19: the hits held more than the quiet",
+    true,
+    "hit -14.2, between -10.1 dB"
+   ]
+  ],
+  "use": "When songs of very different density have to sound like one record and an audible squeeze suits the style. Not on finished, already loud masters or dynamic old recordings: this fast and this deep it dulls the kicks and can pump."
+ },
+ {
+  "id": "room-swings",
+  "control": "master.colour",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "old song swings across bar 19",
+    true,
+    "-32 then +32 dB"
+   ],
+   [
+    "old song swings across bar 20",
+    true,
+    "-32 then +32 dB"
+   ],
+   [
+    "new song swings across bar 19",
+    true,
+    "-32 then +32 dB"
+   ],
+   [
+    "new song swings across bar 20",
+    true,
+    "-32 then +32 dB"
+   ],
+   [
+    "still before",
+    true,
+    "difference -166 dB"
+   ],
+   [
+    "still after",
+    true,
+    "difference -166 dB"
+   ]
+  ],
+  "use": "For a bar or two of movement in a break, best for headphone listeners. Not under a full groove in a club: the kick and bass leave the centre, and on a mono system the walk is lost."
+ },
+ {
+  "id": "fader-chops",
+  "control": "crossfader.cut",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "beat 1: only song 01",
+    true,
+    "-0 / -54 dB"
+   ],
+   [
+    "beat 2: only song 02",
+    true,
+    "+0 / -51 dB"
+   ],
+   [
+    "beat 3: only song 01",
+    true,
+    "-0 / -54 dB"
+   ],
+   [
+    "beat 4: only song 02",
+    true,
+    "+0 / -51 dB"
+   ],
+   [
+    "beat 5: only song 01",
+    true,
+    "-0 / -54 dB"
+   ],
+   [
+    "beat 6: only song 02",
+    true,
+    "+0 / -51 dB"
+   ],
+   [
+    "beat 7: only song 01",
+    true,
+    "-0 / -54 dB"
+   ],
+   [
+    "beat 8: only song 02",
+    true,
+    "+0 / -51 dB"
+   ],
+   [
+    "old gone from 19",
+    true,
+    "-25.4 dB"
+   ],
+   [
+    "new from 19",
+    true,
+    "-0.0 dB"
+   ],
+   [
+    "old alone before 17",
+    true,
+    "+0.0 dB"
+   ]
+  ],
+  "use": "As a showy one-off change between two songs at the same tempo with tight grids and strong drums, so that the two seem to answer each other. Not while either one is singing a line, because every cut would chop the words."
+ },
+ {
+  "id": "fader-ride",
+  "control": "crossfader.blend",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "start: old full, new shut",
+    true,
+    ""
+   ],
+   [
+    "half way both about 3 dB down",
+    true,
+    "-3.0 / -3.0 dB"
+   ],
+   [
+    "a quarter in: old ahead of new",
+    true,
+    "-0.9 / -8.3 dB"
+   ],
+   [
+    "end: only new",
+    true,
+    ""
+   ]
+  ],
+  "use": "For a plain, even handover between two songs that match in tempo, key and energy, with one of them thin or without a voice. Not when both have a full bass or a singer, because half way across both are heard equally and need the EQ as well."
+ },
+ {
+  "id": "silent-bar",
+  "control": "stops",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "bar 16 is silent",
+    true,
+    "-180 dB"
+   ],
+   [
+    "bar 15 as it was",
+    true,
+    "difference -163 dB"
+   ],
+   [
+    "bar 17 as it was",
+    true,
+    "difference -166 dB"
+   ],
+   [
+    "the booth's judge: level_jump",
+    true,
+    "The level jumps 0.0 dB from bar 1 to bar 2 more than the songs do themselves."
+   ],
+   [
+    "the booth's judge: hole",
+    true,
+    "The sound drops away for 0.00 s."
+   ]
+  ],
+  "use": "In a showcase, once, right before the biggest landing, when the crowd already knows where the 1 is. Not in a customer's mix, where something should always keep sounding: a full bar of nothing there reads as a playback fault."
+ },
+ {
+  "id": "bass-wall",
+  "control": "meant",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "old bass runs to 21",
+    true,
+    "-0.0 dB"
+   ],
+   [
+    "new bass runs to 21",
+    true,
+    "-0.0 dB"
+   ],
+   [
+    "old bass out from 21",
+    true,
+    "-25.4 dB"
+   ],
+   [
+    "new bass stays",
+    true,
+    "-0.0 dB"
+   ],
+   [
+    "the booth's judge: two_basses",
+    true,
+    "Two basses play together for 8.0 s within 4 bars. Meant: A wall of bass on purpose: both basses run together for four bars, then the old song's bass leaves on the 1 of bar 21."
+   ]
+  ],
+  "use": "Only as a rare effect when both basses hold the same notes, are in tune and their kicks sit exactly together. Not in a normal blend: two bass lines turn to mud and eat the headroom, so one should hand over to the other."
+ },
+ {
+  "id": "held-note",
+  "control": "tones",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "an E3 sounds from 17 to 21",
+    true,
+    "-19 dB"
+   ],
+   [
+    "soft start",
+    true,
+    "-50 dB"
+   ],
+   [
+    "not before",
+    true,
+    "-107 dB"
+   ],
+   [
+    "not after",
+    true,
+    "-103 dB"
+   ],
+   [
+    "in both halves",
+    true,
+    ""
+   ],
+   [
+    "songs carry on",
+    true,
+    "-0.0 dB"
+   ]
+  ],
+  "use": "To tie two songs together across a change when the note belongs to the chords of both, or to hold a thin break. Not when either song's key or tuning is unsure, or when its harmony moves away from the note."
+ },
+ {
+  "id": "throw-word",
+  "control": "shots",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "the word lands on 9 and 11",
+    true,
+    "-16 / -16"
+   ],
+   [
+    "nowhere else",
+    true,
+    "-119 / -119 / -119"
+   ],
+   [
+    "only the singing: no bass of that song",
+    true,
+    "-75 dB"
+   ],
+   [
+    "old song carries on",
+    true,
+    "+0.0 dB"
+   ]
+  ],
+  "use": "To tease the coming song with its best-known word a few bars before it arrives, in a gap where the old singer is silent. Not on top of a sung line, because two voices at once hide each other."
+ },
+ {
+  "id": "word-tune",
+  "control": "shots.key",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "hit 1 is 0 semitones up",
+    true,
+    "1400 Hz, -16 dB"
+   ],
+   [
+    "hit 2 is 3 semitones up",
+    true,
+    "1665 Hz, -16 dB"
+   ],
+   [
+    "hit 3 is 5 semitones up",
+    true,
+    "1869 Hz, -16 dB"
+   ],
+   [
+    "hit 4 is 7 semitones up",
+    true,
+    "2098 Hz, -16 dB"
+   ]
+  ],
+  "use": "As a short showcase moment that plays a tune people can name, from a clean word with a clear pitch, in the key of the song underneath, just before the real song lands. Not with a noisy or gliding word, or when the notes fall outside the key: then it is only random blips."
+ },
+ {
+  "id": "fit-phrase",
+  "control": "shots.time",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "first word on bar 9",
+    true,
+    "-27 dB"
+   ],
+   [
+    "second word on the 1 of bar 10",
+    true,
+    "-29 dB"
+   ],
+   [
+    "not late",
+    true,
+    "-143 dB"
+   ],
+   [
+    "its pitch is kept",
+    true,
+    ""
+   ],
+   [
+    "only the singing",
+    true,
+    ""
+   ]
+  ],
+  "use": "I would use it to tease a known line from a slower song over a stretch where the running song has no singing, so the phrase sits in our bars at its own pitch. I would not use it where the running song sings too, as two voices fight, or on a voice that sounds rushed at a fifth faster."
+ },
+ {
+  "id": "phone-word",
+  "control": "shots.filter_echo",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "thin: the bottom of the word is gone",
+    true,
+    "-29 against -22 dB"
+   ],
+   [
+    "it repeats after the word, every three quarters of a beat",
+    true,
+    "-26 / -31 / -37"
+   ],
+   [
+    "the repeats die away",
+    true,
+    ""
+   ],
+   [
+    "old song carries on",
+    true,
+    "-0.0 dB"
+   ]
+  ],
+  "use": "I would use it to hint at the next song in a gap between two sung lines, because the thin sound stays clear of the bass and the running voice. I would not use it when a new line starts right after it, since the repeats would run over the words."
+ },
+ {
+  "id": "colour-flanger",
+  "control": "colour.flanger",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "changed in bars 9 to 12",
+    true,
+    "difference -4 dB"
+   ],
+   [
+    "as it was before",
+    true,
+    "difference -163 dB"
+   ],
+   [
+    "as it was after",
+    true,
+    "difference -163 dB"
+   ],
+   [
+    "it moves",
+    true,
+    "18 dB"
+   ],
+   [
+    "the same again after two bars",
+    true,
+    "0.0 dB"
+   ],
+   [
+    "both sides alike",
+    true,
+    ""
+   ],
+   [
+    "each sweep starts with the word's note all but cancelled (a copy half a millisecond late)",
+    true,
+    "-33 / -33"
+   ]
+  ],
+  "use": "I would use it over a drum loop or the last four bars of a build, where a slow sweep adds movement before a landing. I would not use it at full strength over a verse people sing along to, or on a song already bright with hats and synths."
+ },
+ {
+  "id": "colour-phaser",
+  "control": "colour.phaser",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "changed in bars 9 to 12",
+    true,
+    "difference -3 dB"
+   ],
+   [
+    "as it was before",
+    true,
+    "difference -163 dB"
+   ],
+   [
+    "as it was after",
+    true,
+    "difference -163 dB"
+   ],
+   [
+    "it moves",
+    true,
+    "29 dB"
+   ],
+   [
+    "the same again after two bars",
+    true,
+    "0.0 dB"
+   ],
+   [
+    "both sides alike",
+    true,
+    ""
+   ],
+   [
+    "softer: the word's note is thinned, not cancelled, as each sweep starts",
+    true,
+    "-9 / -9"
+   ]
+  ],
+  "use": "I would use it on a held chord, a guitar or a plain loop in a breakdown that needs slow movement without the drama of a flanger. I would not use it where the song already moves by itself, or straight after another sweep effect."
+ },
+ {
+  "id": "colour-autopan",
+  "control": "colour.autopan",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "changed in bars 9 to 12",
+    true,
+    "difference -6 dB"
+   ],
+   [
+    "as it was before",
+    true,
+    "difference -163 dB"
+   ],
+   [
+    "as it was after",
+    true,
+    "difference -163 dB"
+   ],
+   [
+    "one side then the other, once a bar",
+    true,
+    "-32 +32 -32 +32 -32 +32 -32 +32"
+   ]
+  ],
+  "use": "I would use it for a few bars of a break or on a single part, mostly for headphone listeners. I would not swing a whole song with its kick and bass on a dance floor, because half the room loses the beat, and in mono the walk is gone."
+ },
+ {
+  "id": "colour-bitcrusher",
+  "control": "colour.bitcrusher",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "changed in bars 9 to 12",
+    true,
+    "difference -4 dB"
+   ],
+   [
+    "as it was before",
+    true,
+    "difference -163 dB"
+   ],
+   [
+    "as it was after",
+    true,
+    "difference -163 dB"
+   ],
+   [
+    "the sound goes in steps, as at a low sample rate",
+    true,
+    "0.95 held"
+   ],
+   [
+    "new grit up top",
+    true,
+    "+38 dB"
+   ]
+  ],
+  "use": "I would use it on a short break or the last bars before a drop, so that the clean sound coming back feels huge. I would not use it fully crushed over a voice, a ballad or a long stretch, where it soon sounds like a broken file."
+ },
+ {
+  "id": "colour-distortion",
+  "control": "colour.distortion",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "changed in bars 9 to 12",
+    true,
+    "difference 7 dB"
+   ],
+   [
+    "as it was before",
+    true,
+    "difference -163 dB"
+   ],
+   [
+    "as it was after",
+    true,
+    "difference -163 dB"
+   ],
+   [
+    "the peaks are flattened hard",
+    true,
+    "0.67 of the time at the ceiling"
+   ],
+   [
+    "thicker and louder",
+    true,
+    "+9.6 dB"
+   ],
+   [
+    "smooth, not stepped",
+    true,
+    ""
+   ]
+  ],
+  "use": "I would use it to push a drum break or a bass riff into a drop in hip hop, rock or hard electronic music. I would not use it flat out on a dense full mix or a tender voice, where chords turn to mush and the ear tires."
+ },
+ {
+  "id": "colour-width",
+  "control": "colour.width",
+  "answered": true,
+  "used": true,
+  "plays": true,
+  "measured": true,
+  "findings": [
+   [
+    "bars 9 and 10 swing as before",
+    true,
+    "4 4 4 4"
+   ],
+   [
+    "bars 11 and 12 swing about twice as wide",
+    true,
+    "9 9 9 9"
+   ],
+   [
+    "untouched before 11",
+    true,
+    "difference -162 dB"
+   ],
+   [
+    "untouched after",
+    true,
+    "difference -163 dB"
+   ]
+  ],
+  "use": "I would use it to let a break open up in its last two bars, with the width after the pan so that it enlarges the sway itself. I would not use it on a song with wide bass or for a mono system, where the extra width disappears or thins the sound."
+ }
+]
