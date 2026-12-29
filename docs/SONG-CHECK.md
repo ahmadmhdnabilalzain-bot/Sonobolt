@@ -162,6 +162,19 @@ Built here with the real builder; beat 1 is known exactly, because the songs wer
 - Whether a kick sounds right: its tone, punch and click are not judged. A second hit closer than about 20 ms, or much quieter than the first, can pass.
 - All four songs were made on a machine at one whole tempo. **A live recording, a hand-drum rhythm or a real customer's file has not been tried.**
 
+## The listener beside the sheet
+
+`song_check/hearing.py` (DJAI-676): before the DJ is asked about a file, the house's listener (`listen_api`, Qwen) hears it: the whole intro through eight bars after the entry, and in a second request the end of the file and
+up to six places the sheet is unsure of. Mono sound goes out with one fixed question; no title, no words of the song and no reason why a place is sent. The DJ reads the answer as his block HEARD and may ask for up to two runs of
+four bars more before he decides (`"listen"`); he may claim to have heard only what stands there (`"heard": [1, 3]`).
+
+A lead is no fault. Each place is measured again: a fault line of the sheet at that place confirms it, or after the entry a sixteenth that differs from the recording by 4 dB or more in the low, middle or high band and by clearly
+more than the song's own do. Confirmed after the entry, it becomes the fault line `heard_confirmed`; else it is noted and holds nothing back. Hearing nothing clears no fault. The listener failed its trap test on 28 December 2026
+(3 of 8 planted faults named, 4 of 4 clean clips faulted), and the DJ is told so.
+
+Two tries, then the record says `heard: false` and why. Money: `--listen-usd` a song and `--most-listen-usd` over all songs of the folder, kept in `listening.json`; a file once heard is not sent again. It needs `DJAI_LISTENER=qwen`,
+`DJAI_QWEN_API_KEY` and `DJAI_QWEN_ENDPOINT`; `--no-listen` leaves it out. Tried with a stand-in listener only: the cost of a real song is not measured.
+
 ## The final run
 
 `tools/ops/final_run.py` builds, measures and judges a list of songs by one engine commit, one song at a time, and can be split over machines:
@@ -174,5 +187,5 @@ python -m djai.lean.cli intros pack OUT/finished --approvals OUT/finished --name
 
 `--share i/n` gives every n-th number of the ordered list from the i-th on: the same list and 1/10 to 10/10 cover it once. A song with a fault on the sheet (`--intro-only`) is recorded and held, never mended there; the
 others go to the DJ, whose round may order repairs. It goes on where it stopped, and it refuses another commit, changed files, or a switch that changes a build. What it leaves: `finished` (approved), `held`, `sheets`, and `records`
-with numbers only. It stops under 6 GB of free disk, at its money limit, when the DJ is silent twice in a row, and when the test song of the machine (`--also`) comes out as other bytes than the owner approved; any other approved song (`--approved`) that does so is held and reported. Exactly the approved bytes are finished by the owner's word, recorded `by` "owner" beside the sheet, without asking the DJ. Two store numbers of one recording are built once: `intros pack --same 130=110` puts the one file in under both names. The song file keeps its original name while it is built,
+with numbers only. The listener hears every file the DJ is asked about; `table` names the songs that were judged without being heard. It stops under 6 GB of free disk, at its money limit, when the DJ is silent twice in a row, and when the test song of the machine (`--also`) comes out as other bytes than the owner approved; any other approved song (`--approved`) that does so is held and reported. Exactly the approved bytes are finished by the owner's word, recorded `by` "owner" beside the sheet, without asking the DJ. Two store numbers of one recording are built once: `intros pack --same 130=110` puts the one file in under both names. The song file keeps its original name while it is built,
 because the build takes its random seed from it. Tried with stand-ins for the release and the DJ, and once through the real builder on a made-up song without the DJ; not yet with the private release.

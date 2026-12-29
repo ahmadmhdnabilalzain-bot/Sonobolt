@@ -62,7 +62,8 @@ gets the file and plays it. Judge the tempo and its tag, every bar, beat 1, the 
 drums, the low end, clicks, level and peak, and whether the song otherwise sounds as in the original. Lines marked [for a mix only] are told for later: they are no fault and no reason to hold the file or to \
 build it again. "way_out" is {"state": "open", ...} with "not asked" as its why."""
 FORM = """Answer with one JSON object and nothing else:
-{{"heard": false,                      # always false: you read, you did not hear
+{{"heard": false,                      # false, or the numbers of the leads under HEARD you lean on, as [1, 3]: nothing else of this file was heard
+ "listen": [],                          # [] or up to {most_listen} runs of bars [first, last], {listen_bars} bars at most each, you want listened to before you decide; then the rest of this answer is asked again
  "ready_to_mix": true or false,         # usable
  "approved": true or false,             # without a single measured mistake
  "why": "one or two plain sentences",
@@ -76,6 +77,12 @@ FORM = """Answer with one JSON object and nothing else:
 "blocks" in needs: without it you cannot judge or repair this song. [] if you lack nothing."""
 
 
+HEARD = """HEARD (by a listening model, not by you)
+{text}
+How much that weighs: the model is a weak witness. Tested on 28 December 2026 it named 3 of 8 planted faults, and it found faults in 4 of 4 clean clips. A lead marked CONFIRMED was measured again and stands. \
+One that is not confirmed is only a lead: order a repair for it or ask for that place under "listen" if other lines point the same way, else let it go; it holds no song back. That it heard nothing clears no \
+fault of the sheet."""
+MOST_LISTEN, LISTEN_BARS = 2, 4
 WAY_OUT = "mix points"                 # the heading of the sheet's lines about a later mix
 
 
@@ -90,6 +97,8 @@ class Answer:
     needs: tuple[dict, ...]
     bars: tuple[tuple[int, int], ...] = ()
     sixteenths: int | None = None
+    listen: tuple[tuple[int, int], ...] = ()
+    heard: tuple[int, ...] = ()              # the leads he leans on
     way_out: dict | None = None             # {"state", "bar", "voice", "why"}
 
 
@@ -159,10 +168,11 @@ def question(sheet: sheets.Sheet, offers: dict[str, str], before: list[str] = ()
     parts.append("AGAINST \"APPROVED\"\n" + ("\n".join(f"- {x}" for x in stands) or "- nothing on the sheet: it is your judgement"))
     left = way_out_open(sheet)
     parts.append("OPEN ABOUT THE WAY OUT (does not stand against the file)\n" + ("\n".join(f"- {x}" for x in left) or "- nothing on the sheet"))
+    parts.append(HEARD.format(text=sheet.heard.text() if sheet.heard else "NOT HEARD: nobody has listened to this file."))
     if before:
         parts.append("WHAT WAS DONE BEFORE\n" + "\n".join(f"- {b}" for b in before))
     parts.append("KINDS OF NEEDS\n" + "\n".join(f"- {k}: {v}" for k, v in NEEDS.items()))
-    return "\n\n".join((*parts, FORM.format(most=song_repair.MOST_SHIFT, weights=" | ".join(WEIGHTS), needs=", ".join(NEEDS))))
+    return "\n\n".join((*parts, FORM.format(most_listen=MOST_LISTEN, listen_bars=LISTEN_BARS, most=song_repair.MOST_SHIFT, weights=" | ".join(WEIGHTS), needs=", ".join(NEEDS))))
 
 
 def _text(value, what: str, least: int = 1) -> str:
@@ -184,9 +194,22 @@ def _bars(told, sheet: sheets.Sheet, order: str) -> tuple[tuple[int, int], ...]:
     return tuple((r[0], r[1]) for r in runs)
 
 
+def _heard(answer: dict, sheet: sheets.Sheet) -> tuple[tuple[int, ...], tuple[tuple[int, int], ...]]:
+    """The leads he leans on and the bars he wants listened to. He may claim nothing beside what stands under HEARD."""
+    leads = {x.number for x in sheet.heard.leads} if sheet.heard and sheet.heard.heard else set()
+    told, runs = answer.get("heard"), answer.get("listen") or []
+    if told is not False and not (isinstance(told, list) and told and all(type(n) is int and n in leads for n in told)):
+        raise ValueError('"heard" is false, or a list of numbers that stand under HEARD: you have heard nothing else of this file')
+    if not isinstance(runs, list) or len(runs) > MOST_LISTEN or any(not isinstance(r, list) or len(r) != 2 or any(type(b) is not int for b in r) or not 1 <= r[0] <= r[1] <= sheet.bars
+                                                                 or r[1] - r[0] >= LISTEN_BARS for r in runs):
+        raise ValueError(f'"listen" is [] or up to {MOST_LISTEN} runs of bars [first, last], {LISTEN_BARS} bars at most each, from 1 to {sheet.bars}')
+    if runs and not (sheet.heard and sheet.heard.heard):
+        raise ValueError('nobody can listen now: "listen" is []')
+    return tuple(told or ()), tuple((r[0], r[1]) for r in runs)
+
+
 def checked(answer: dict, sheet: sheets.Sheet, offers) -> Answer:
-    if answer.get("heard") is not False:
-        raise ValueError('"heard" is false: you have not heard this file')
+    leans, listen = _heard(answer, sheet)
     if not isinstance(answer.get("ready_to_mix"), bool):
         raise ValueError('"ready_to_mix" is true or false')
     names, faults, needs = {x.name for x in sheet.lines}, [], []
@@ -219,7 +242,7 @@ def checked(answer: dict, sheet: sheets.Sheet, offers) -> Answer:
     if approved and (stands := against_approval(sheet)):
         raise ValueError("not to be approved: " + "; ".join(stands))
     return Answer(ready, approved, _text(answer.get("why"), "why"), tuple(faults), None if repair == "none" else repair,
-                  _text(answer.get("repair_why"), "repair_why") if repair != "none" or not approved else "", tuple(needs), bars, sixteenths, _way_out(answer.get("way_out"), sheet))
+                  _text(answer.get("repair_why"), "repair_why") if repair != "none" or not approved else "", tuple(needs), bars, sixteenths, listen, leans, _way_out(answer.get("way_out"), sheet))
 
 
 # --------------------------------------------------------------------------- the ways to him

@@ -10,6 +10,7 @@ the song at one tempo with its own first bars in place of an intro, ``engine.off
 * ``outcome``: ``approved`` (usable and without a measured mistake: for the owner), ``usable`` (the mix may play it),
   ``usable, beat 1 open`` (nothing else is wrong, but where its 1 is was not settled: it is held, not finished), ``open points``, ``own opening`` (it goes into the mix without a made intro) or ``no usable sound``. The last is for a
   file that cannot be read or is silent or broken: the one reason to leave a song out.
+* ``hear``: a listener hears every file the DJ is asked about before he is asked, and once more the bars he names. ``record["heard"]`` says what was heard of the file it ends with.
 * When the DJ cannot be reached or gives no usable answer, the song goes the same way, by the measurements alone, and the record says that he did
   not judge it. No order waits for anybody.
 
@@ -28,7 +29,7 @@ from pathlib import Path
 from typing import Protocol
 
 from .. import song_repair
-from . import dj, sheet as sheets
+from . import dj, hearing, sheet as sheets
 
 log = logging.getLogger("djai.lean.song_check")
 ROUNDS, CAP_USD = 3, 0.50
@@ -48,6 +49,7 @@ class Engine(Protocol):
 
 
 Measure = Callable[[dict], sheets.Sheet]
+Hear = Callable[[dict, sheets.Sheet, tuple[tuple[int, int], ...]], hearing.Hearing]
 
 
 def _digest(path: str | None) -> str | None:
@@ -80,19 +82,30 @@ def _in_the_intro(sheet: sheets.Sheet, names: list[str]) -> bool:
 
 
 def _note(sheet: sheets.Sheet) -> dict:
-    return {"faults": [x.name for x in sheet.faults()], "open": [x.name for x in sheet.open()], "lines": [asdict(x) for x in sheet.lines]}
+    return {"faults": [x.name for x in sheet.faults()], "open": [x.name for x in sheet.open()], "lines": [asdict(x) for x in sheet.lines], **({"heard": sheet.heard.as_dict()} if sheet.heard else {})}
 
 
 def check_song(song: str, engine: Engine, ask: dj.Ask | None, measure: Measure, *, rounds: int = ROUNDS, cap_usd: float = CAP_USD,
-               spent: Callable[[], float] = lambda: 0.0) -> dict:
+               spent: Callable[[], float] = lambda: 0.0, hear: Hear | None = None) -> dict:
     """The record of one song: ``{song, outcome, by, why, file, rounds: [{actions, sheet, answer}], usd, verdict}``."""
     actions: list[str] = []
     report = engine.build(actions)
-    best = measure(report)
+    record: dict = {"song": song, "outcome": None, "by": None, "why": "", "file": None, "open": [], "rounds": [], "usd": 0.0, "listen_usd": 0.0}
+
+    def seen_and_heard(report: dict) -> sheets.Sheet:
+        """The sheet of a file the DJ will be asked about: a listener hears it first (DJAI-676)."""
+        found = measure(report)
+        if hear is None or ask is None or _broken(found):
+            return found
+        return listened(report, found, hear(report, found, ()))
+
+    def listened(report: dict, found: sheets.Sheet, now: hearing.Hearing) -> sheets.Sheet:
+        record["listen_usd"] = round(record["listen_usd"] + now.usd, 5)
+        return hearing.onto(found, hearing.together(found.heard, now))
+    best = seen_and_heard(report)
     best_report, best_actions = report, []
     told: list[str] = []
     refused: set[str] = set()                               # repairs that made it worse: not offered again
-    record: dict = {"song": song, "outcome": None, "by": None, "why": "", "file": None, "open": [], "rounds": [], "usd": 0.0}
     started = spent()
     usable: tuple[str, dict, sheets.Sheet] | None = None                  # the last file he called usable, and why
 
@@ -102,6 +115,7 @@ def check_song(song: str, engine: Engine, ask: dj.Ask | None, measure: Measure, 
         if outcome in (READY, OWN) and (beat := dj.beat_one_open(seen)):
             outcome, record["open"] = HELD if outcome == READY else outcome, [*record["open"], *beat]
         file = (of.get("output") or {}).get("path")
+        record["heard"] = seen.heard.as_dict() if seen.heard else {"heard": False, "why": "nobody was asked to listen to this file"}
         record.update(outcome=outcome, by=by, why=why, file=file, usd=round(spent() - started, 4), verdict=verdict(outcome, by, file, seen, plan if by == "DJ" else None))
         return record
 
@@ -144,13 +158,24 @@ def check_song(song: str, engine: Engine, ask: dj.Ask | None, measure: Measure, 
             log.warning("song %s: the DJ gave no answer (%s)", song, type(exc).__name__)
             entry["no_answer"] = type(exc).__name__
             return alone("the DJ gave no usable answer")
+        if said["listen"] and hear is not None:              # he wants to know more before he decides: the places are listened to and he is asked once more
+            entry["first_answer"] = said
+            best = listened(best_report, best, hear(best_report, best, said["listen"]))
+            entry["sheet"] = _note(best)
+            told.append(f"round {number}: bars {', '.join(f'{a} to {b}' for a, b in said['listen'])} were listened to, as you asked")
+            try:
+                said = ask(song, dj.brief(best.intro_only), dj.question(best, offers, told), lambda a: asdict(dj.checked(a, best, offers)))
+            except Exception as exc:  # noqa: BLE001 - as above
+                log.warning("song %s: the DJ gave no answer (%s)", song, type(exc).__name__)
+                entry["no_answer"] = type(exc).__name__
+                return alone("the DJ gave no usable answer")
         entry["answer"] = said
         plan = said.get("way_out")
         if said["approved"] and said["repair"]:                 # the file is finished; only where a later mix leaves it is ordered otherwise
             moved = engine.build([*best_actions, engine.action(said, best_report)])
             now, was = (_digest((r.get("output") or {}).get("path")) for r in (moved, best_report))
             if now is not None and now == was:
-                best_report, best = moved, measure(moved)
+                best_report, best = moved, hearing.onto(measure(moved), best.heard) if best.heard else measure(moved)
             else:
                 plan = {**(plan or {}), "state": "open", "why": f"{(plan or {}).get('why', '')} ({said['repair']} was ordered and would have changed the file, so it was left)"}
         if said["approved"]:
@@ -170,7 +195,7 @@ def check_song(song: str, engine: Engine, ask: dj.Ask | None, measure: Measure, 
         action = engine.action(said, best_report)
         actions = [*best_actions, action]
         report = engine.build(actions)
-        sheet = measure(report)
+        sheet = seen_and_heard(report)
         if _broken(sheet) or _weight(sheet) > _weight(best):
             refused.update({said["repair"]} - AGAIN)
             told.append(f"round {number}: you asked for {said['repair']}. The new file is worse ({len(sheet.faults())} faults: "

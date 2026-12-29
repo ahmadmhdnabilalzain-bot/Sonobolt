@@ -312,7 +312,7 @@ def test_an_answer_in_the_form_is_taken():
     assert dj.checked(READY, _sheet(FINE), OFFERS).ready
 
 
-@pytest.mark.parametrize("change, why", [({"heard": True}, "have not heard"), ({"heard": None}, "have not heard"), ({"ready_to_mix": "yes"}, "true or false"),
+@pytest.mark.parametrize("change, why", [({"heard": True}, "have heard nothing else"), ({"heard": None}, "have heard nothing else"), ({"ready_to_mix": "yes"}, "true or false"),
                                          ({"repair": "make it better"}, "repair is one of"), ({"faults": [{"line": "made_up", "weight": "blocks", "what": "x"}]}, "a line of the sheet"),
                                          ({"faults": [{"line": "intro_bass", "bar": 99, "weight": "blocks", "what": "x"}]}, "from 1 to 56"), ({"faults": None}, "a line of the sheet"),
                                          ({"needs": [{"kind": "money", "what": "x", "blocks": True}]}, "every need"), ({"ready_to_mix": True}, "no fault that blocks"), ({"approved": None}, "true or false"), ({"approved": True}, "ready and needs no repair"), ({"why": ""}, "why is missing")])
@@ -335,7 +335,7 @@ def test_the_model_is_asked_once_more_with_the_reason():
         return said.pop(0)
     check = lambda a: dj.checked(a, _sheet(LINE), OFFERS)  # noqa: E731
     assert dj.by_model(door)("07", "brief", "question", check).repair == "level_up"
-    assert "NOT TAKEN" in asked[1] and "have not heard" in asked[1]
+    assert "NOT TAKEN" in asked[1] and "have heard nothing else" in asked[1]
     with pytest.raises(RuntimeError, match="no usable answer"):
         dj.by_model(lambda *_: "no")("07", "brief", "question", check)
 

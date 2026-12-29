@@ -19,14 +19,15 @@ from pathlib import Path
 import numpy as np
 
 from .. import bar_mend, grid, groove_deck, lay_bars, written
-from . import dj, engine, loop, sheet
+from . import dj, engine, hearing, loop, sheet
 
 
 SAME_DB = -40.0                     # a bar that differs by less than this under its own level is the same bar
 
 
 def run(song: Path, stems: Path, out: Path, number: str, ask: dj.Ask | None, spent=lambda: 0.0, *, rounds: int = loop.ROUNDS, cap_usd: float = loop.CAP_USD,
-        sections: bool = True, structure: Path | None = None, tracker: bool = True, four_parts: bool = False, intro_only: bool = False) -> dict:
+        sections: bool = True, structure: Path | None = None, tracker: bool = True, four_parts: bool = False, intro_only: bool = False,
+        ears: hearing.Ears | None = None) -> dict:
     folder = Path(out) / number
     folder.mkdir(parents=True, exist_ok=True)
     read: dict[str, tuple] = {}
@@ -44,7 +45,7 @@ def run(song: Path, stems: Path, out: Path, number: str, ask: dj.Ask | None, spe
         return found
 
     builder = engine.Builder(song, stems, folder, sections=sections, structure=structure, four_parts=four_parts)
-    record = loop.check_song(number, builder, ask, measure, rounds=rounds, cap_usd=cap_usd, spent=spent)
+    record = loop.check_song(number, builder, ask, measure, rounds=rounds, cap_usd=cap_usd, spent=spent, hear=None if ears is None else ears.hear)
     loop.write(record, folder)
     builder.close()
     return record
@@ -104,6 +105,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--no-tracker", action="store_true")
     ap.add_argument("--four-parts", action="store_true", help="the folder has no played files (instrumental, beat_bass): build all the same, the grid is then not final")
     ap.add_argument("--intro-only", action="store_true", help="the file is wanted as the same track with an intro: what matters to a mix alone is told and holds nothing back")
+    ap.add_argument("--listen-usd", type=float, default=hearing.SONG_USD, help="most the listener may cost for this song (default %(default)s)")
+    ap.add_argument("--most-listen-usd", type=float, default=hearing.RUN_USD, help="most he may cost for all songs of OUT together (default %(default)s)")
+    ap.add_argument("--no-listen", action="store_true", help="nobody listens; the record then says that the file was not heard")
     ap.add_argument("--by-files", action="store_true", help="his answers come from files, nobody is called")
     ap.add_argument("--lay-bars", type=_runs, metavar="62-66,41", help="only lay these bars of the file again and print the kicks before and after; nobody is asked")
     args = ap.parse_args(argv)
@@ -120,9 +124,10 @@ def main(argv: list[str] | None = None) -> int:
         ask, spent = dj.from_environment()
         if ask is None:
             ap.error(f"the DJ cannot be asked: set {dj.MODEL} (and DJAI_DJ_VIA=api with ANTHROPIC_API_KEY for the other door), or use --by-files")
+    ears = None if args.no_listen else hearing.from_environment(args.out / "listening.json", args.number, args.listen_usd, args.most_listen_usd, kept=args.out / args.number / "heard")
     try:
         record = run(args.song, args.stems, args.out, args.number, ask, spent, rounds=args.rounds, cap_usd=args.cap_usd, sections=not args.no_sections,
-                     structure=args.structure, tracker=not args.no_tracker, four_parts=args.four_parts, intro_only=args.intro_only)
+                     structure=args.structure, tracker=not args.no_tracker, four_parts=args.four_parts, intro_only=args.intro_only, ears=ears)
     except written.Waiting as wait:
         print(f"song {args.number}: {wait}")
         return 2
@@ -131,7 +136,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"  {k}: built with {', '.join(entry['actions']) or 'nothing ordered'}; faults: {', '.join(entry['sheet']['faults']) or 'none'}; "
               + (f"he says {'approved' if said.get('approved') else 'usable' if said.get('ready') else 'not usable'}, orders {said.get('repair') or 'nothing'}" if said
                  else entry.get("no_answer") or "not asked"))
-    print(f"song {args.number}: {record['outcome']} by {record['by']}, ${record['usd']:.2f}, {len(record['rounds'])} round(s)")
+    print(f"song {args.number}: {record['outcome']} by {record['by']}, ${record['usd']:.2f}, {'heard' if record['heard']['heard'] else 'NOT HEARD'} (${record['listen_usd']:.3f}), {len(record['rounds'])} round(s)")
     return 0
 
 

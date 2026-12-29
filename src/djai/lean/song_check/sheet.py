@@ -85,6 +85,7 @@ class Sheet:
     bars: int
     lines: tuple[Line, ...]
     intro_only: bool = False          # delivered as the same track with an intro: nothing of a later mix is asked
+    heard: object = None              # a ``hearing.Hearing``, when somebody listened
 
     def faults(self) -> list[Line]:
         return [x for x in self.lines if x.state == FAULT]
@@ -335,21 +336,35 @@ def _made_from(report: dict) -> list[Line]:
     return [Line("intro", "intro_from", OK, f"intro bar {told}; the song itself goes on with its bar {int(report['entry_bar']) + 1}", how)]
 
 
+def _placed(report: dict, file: np.ndarray, mono: list, grid: tempo_grid.TempoGrid) -> plain.Kicks:
+    """The finished file against the recording (``mono``: it and its drums), from bar 9 on, at the places the build noted."""
+    song, origin = report["one_tempo"], report["origin"]
+    natives = [float(song["native_bpm"]), *(float((song.get("second_part") or {}).get("native_bpm") or a.bpm) for a in grid.anchors[1:])]
+    at = report.get("entry_source_s")                              # the build's own clock: where the recording plays what the file has at bar 9
+    change = song.get("tempo_after")
+    later = [] if grid.one or not change or (there := tempo_grid.source_at(song.get("source_map"), float(change["at_s"]))) is None else [there]
+    return plain.compare_song(file, *mono, grid=grid, from_bar=INTRO_BARS, natives=natives, placed=at is not None, later_s=later, seams=new_phase.seams(song, INTRO_BARS - int(report["entry_bar"])),
+                              about_s=origin["first_beat_s"] + int(report["entry_bar"]) * 60.0 * BEATS / natives[0] if at is None else float(at))
+
+
+def beside_the_recording(report: dict, file: np.ndarray, grid: tempo_grid.TempoGrid) -> tuple[np.ndarray, tuple] | None:
+    """The recording (mono at ``plain.RATE``) and where each bar of the song part of ``file`` lies in it; None when it is not at hand."""
+    origin = report.get("origin")
+    if not origin or not (report.get("one_tempo") or {}).get("native_bpm"):
+        return None
+    mono = [audio_io.load(p).mean(axis=1) if p else None for p in (origin["source"], origin["drums"])]
+    return mono[0], _placed(report, file, mono, grid).walk
+
+
 def _against_source(report: dict, path: str, grid: tempo_grid.TempoGrid) -> tuple[list[Line], tuple]:
     """Every low drum hit of the source against the same place of the file, and how much of the source each bar takes; and where each bar lies in it."""
     head, origin = "the song", report.get("origin")
     if not origin or not (report.get("one_tempo") or {}).get("native_bpm"):
         return [Line(head, "kicks", MISSING, "the kicks were not compared: the untouched song was not at hand", "not read")], ()
     how = f"the low end of the finished MP3 against the untouched song, from bar {INTRO_BARS + 1} on, at every low drum hit" + (" of its drums" if origin["drums"] else "")
-    song = report["one_tempo"]
-    natives = [float(song["native_bpm"]), *(float((song.get("second_part") or {}).get("native_bpm") or a.bpm) for a in grid.anchors[1:])]
     mono = [audio_io.load(p).mean(axis=1) if p else None for p in (origin["source"], origin["drums"])]
-    at = report.get("entry_source_s")                              # the build's own clock: where the recording plays what the file has at bar 9
-    change = song.get("tempo_after")
-    later = [] if grid.one or not change or (there := tempo_grid.source_at(song.get("source_map"), float(change["at_s"]))) is None else [there]
-    file = plain.decode(path, trimmed=True)
-    found = plain.compare_song(file, *mono, grid=grid, from_bar=INTRO_BARS, natives=natives, placed=at is not None, later_s=later, seams=new_phase.seams(song, INTRO_BARS - int(report["entry_bar"])),
-                               about_s=origin["first_beat_s"] + int(report["entry_bar"]) * 60.0 * BEATS / natives[0] if at is None else float(at))
+    at, file = report.get("entry_source_s"), plain.decode(path, trimmed=True)
+    found = _placed(report, file, mono, grid)
     how += "; the song's place in it as the build noted it" if at is not None else "; the build did not note the song's place in it, so it was looked for by its sound"
     bad = tuple(sorted({*found.gone, *found.weak, *found.extra}))
     blind = f"; {len(found.blind)} bars found no match in the song and were not compared, which says nothing of their sound: {bar_mend.bar_names(list(found.blind))}" if found.blind else ""
@@ -807,7 +822,7 @@ def of_build(report: dict, *, song: str | None = None, track: Track | None = Non
     if intro_only:
         lines = _for_intro(lines)
     lines.sort(key=lambda x: HEADINGS.index(x.heading))
-    return Sheet(number, str(path), bpm, count, tuple(lines), intro_only)
+    return Sheet(number, str(path), bpm, count, tuple(lines), intro_only=intro_only)
 
 
 def as_text(sheet: Sheet) -> str:
