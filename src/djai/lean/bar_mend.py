@@ -16,19 +16,22 @@ from pathlib import Path
 
 import numpy as np
 import soundfile as sf
+from scipy.signal import resample_poly
 
 from .bar_check import BEATS, FAR_S, check_bars, pattern_drift
-from . import beat_one, grid_view, half_beat, hit_damage, pulse, quantise, smooth_map, two_tempo
+from . import beat_one, file_check, grid_view, half_beat, hit_damage, pulse, quantise, smooth_map, two_tempo
 from .map_guard import keep_where_played
+from .groove_types import Check
 from .one_tempo import Song, remake
 
 ROUNDS = 3
 LOW_READABLE = 1 / 3         # fewer bars judged from the low drum than this share: its drift is not a number
 LEFT_BARS, LEFT_PCT = 8, 3.0   # this many bars this far from the tempo before them: the song has changed its tempo
-ORDER = ("line", "smooth", "mended", "quantised", "followed")
+ORDER = ("line", "eased", "smooth", "mended", "quantised", "followed")
 BENT = ("quantised", "followed")    # maps that move beat by beat
 BENT_MARGIN = 3                 # ... and must beat a straighter one by more than this much damage
 SHIFT_MS, START_MS = 5.0, 8.0    # the seam's limits (switch_timing, grid_switch): a start further off is moved, counted
+START_BARS, MIN_TIMED_S = 16, 30.0    # a slip read this early is the start's own; shorter files are not timed
 BENT_PCT = 1.0               # a map changing speed by more than this bends within bars: a smooth one is tried
 MAX_BUILDS = 8               # remakes of one song in all, every map and repair round counted: minutes each
 TRACKER_NEAR_MS = 60.0                   # a tracker this close to the patterns' distance confirms a far move
@@ -237,6 +240,10 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
     if line is not None and builds < MAX_BUILDS and seen(line) and (_drift(built[name]) > DRIFT_MS or _speed(built[name]) > BENT_PCT):
         built.update(smoothed(line, builders[id(line)], lambda done: checked(done, track), MAX_BUILDS - builds))
     name = _fewest(built, seen)
+    if name == "line" and builds < MAX_BUILDS and seen(built[name]):
+        if eased := eased_start(line, builders[id(line)], lambda done: checked(done, track)):
+            built["eased"] = eased
+            name = _fewest(built, seen)
     song, heard["map"] = built[name], name
     song.report["damage"] = {n: seen(s) for n, s in built.items()}
     song.report["builds"] = {"made": builds, "bound_hit": builds >= MAX_BUILDS}
@@ -316,7 +323,40 @@ def drift_over(song: Song) -> dict[str, int]:
             continue
         if found.judged and found.value is not None:
             over[name] = max(int(np.ceil(found.value - found.limit)), 0)
+    slip = tempo_reading(song)
+    over["one_tempo"] = max(int(np.ceil(slip.value - slip.limit)), 0) if _in_ms(slip) else 0
     return over
+
+
+def tempo_reading(song: Song) -> Check:
+    """``file_check``'s ``one_tempo`` on the finished audio, as the one-tempo stage reads it."""
+    if len(song.mix) <= MIN_TIMED_S * song.rate:
+        return Check("one_tempo", True, None, None, "Not judged: too short.", judged=False)
+    mono = resample_poly(np.asarray(song.mix, float).reshape(len(song.mix), -1).mean(axis=1), 1, song.rate // 22050)
+    return file_check.check_tempo(mono, song.bpm)[0]
+
+
+def _in_ms(check: Check) -> bool:
+    """A failed reading of a slip or a jump (its other failures are in other units, or have no size)."""
+    return (check.judged and not check.passed and check.value is not None
+            and check.limit in (file_check.DRIFT_LIMIT_MS, file_check.STEP_LIMIT_MS))
+
+
+def eased_start(line: Song, build: Callable[[tuple[Nudge, ...]], Song], check: Callable[[Song], list[dict]]) -> Song | None:
+    """The line with its first bars moved where ``one_tempo`` reads them slipped early in the song: the bars up to the
+    reading get the slip, and a ramp no steeper than the smooth curve's leaves them. None where nothing slips there."""
+    slip = tempo_reading(line)
+    source = np.asarray(line.report.get("source_s", []), float)
+    if not (_in_ms(slip) and slip.limit == file_check.DRIFT_LIMIT_MS and slip.bar and slip.bar <= START_BARS and len(source)):
+        return None
+    late = 1.0 if "ms late" in slip.why else -1.0
+    move = np.zeros(len(source))
+    move[: BEATS * slip.bar] = late * slip.value / 1000 * line.bpm / 60.0
+    order = np.argsort(source, kind="stable")
+    at, move = source[order], smooth_map.eased(move)[order]
+    song = build(((np.concatenate([[-1e9], at, [1e9]]), np.pad(move, 1, mode="edge")),))
+    song.report["bar_check"] = summary(check(song), 0)
+    return song
 
 
 def _fewest(built: dict[str, Song], counted: Callable[[Song], int]) -> str:
