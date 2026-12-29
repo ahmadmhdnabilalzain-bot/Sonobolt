@@ -95,3 +95,10 @@ Chosen on the owner's songs, so not open: the wrong-song gate (re-chosen 28 Dec,
 `HEARD_MIN` (`structure/find.py`, 0.25) has no recorded source. The stem-quality gates (`stem_gates.py`) name a
 "tune half" of true stems; which set, I did not check.
 
+## A published text with part labels (DJAI-668)
+
+`structure/labelled.py`: plain text with a label line per part (`[Verse]`, `Pre-Chorus:`, `المذهب`), an optional line of
+who sings, then the words; from any source. `python -m djai.lean.structure.folder SONG --lyrics FILE` uses the labels:
+each sung line is matched to one published line in order (repeats and cuts allowed), and the label names the part. Parts
+with no matched line keep the reader's name and say so. Tested on made-up songs only.
+

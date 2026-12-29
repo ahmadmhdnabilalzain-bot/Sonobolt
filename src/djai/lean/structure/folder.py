@@ -29,7 +29,7 @@ import numpy as np
 
 from .. import lyrics_agent, lyrics_ref
 from ..lyrics_agent import Finding
-from . import dj_names, find, naming, offset
+from . import dj_names, find, labelled, naming, offset
 from .acoustic import RATE, silence_gate
 from .borders import Borders, Music, finder, from_music
 from .parts import Grid, Line, Part, certainty, on_borders, phrase_phase, rename, sections
@@ -96,6 +96,16 @@ def text_of(record: dict, source: str) -> Text | None:
         stanzas = [None] * len(lines)
     return Text(tuple(lines), tuple(stanzas), source, record.get("trackName") or "", record.get("artistName") or "",
                 record.get("albumName") or "")
+
+
+def labelled_text(body: str, source: str) -> tuple[list[Text], list[labelled.Block]]:
+    """A text with part labels as the reader's text (one stanza a block) and its blocks; ([], []) without labels."""
+    blocks = labelled.parse(body)
+    lines = tuple(line for block in blocks for line in block.lines)
+    if len({block.name for block in blocks}) < 2 or not lines:
+        return [], []
+    stanzas = tuple(n for n, block in enumerate(blocks) for _ in block.lines)
+    return [Text(lines, stanzas, source)], blocks
 
 
 def lookup(title: str, artist: str, duration_s: float, heard: str = "") -> list[Text]:
@@ -221,9 +231,11 @@ def _section(part: Part, number: int, grid: Grid, rows: Sequence[dict]) -> dict:
 
 def analyse(voice: np.ndarray, grid: Grid, bar_levels_db: Sequence[Sequence[float]], texts: Sequence[Text],
             hear: Hear, transcribe: Transcribe | None = None, finding: Finding | None = None,
-            borders: Borders | None = None, namer: dj_names.Namer | None = None) -> dict:
+            borders: Borders | None = None, namer: dj_names.Namer | None = None,
+            published: Sequence[labelled.Block] = ()) -> dict:
     """The record of one recording. ``voice``: the voice part, mono float32 at ``RATE``. ``finding``: what the browsing
-    agent reported; its part names are used where the sung words open the same way."""
+    agent reported; its part names are used where the sung words open the same way. ``published``: the labelled blocks
+    of the published text, when it has labels: they name the parts wherever their lines are sung."""
     warnings: list[str] = []
     heard: list[dict] | None = None
 
@@ -273,6 +285,8 @@ def analyse(voice: np.ndarray, grid: Grid, bar_levels_db: Sequence[Sequence[floa
         except Exception as exc:          # the words' own borders and names stand
             log.warning("music borders failed (%s)", type(exc).__name__)
             warnings.append("borders from the music not read: they fall where the words do")
+    if published:
+        parts = labelled.apply(parts, lines, published, grid)
     if finding:
         parts = rename(parts, lines, [(kind, " ".join(tokenize(opening))) for kind, opening in finding.parts])
         if song:
@@ -421,16 +435,19 @@ def main(argv: list[str] | None = None) -> int:
         if not title and a.recording:
             title, named = find.from_file_name(a.recording)
             artist = artist or named
+        published: list[labelled.Block] = []
         if a.lyrics:
             body = a.lyrics.read_text(encoding="utf-8")
-            record = {"syncedLyrics": body} if lyrics_ref.parse_lrc(body) else {"plainLyrics": body}
-            texts = [t for t in [text_of(record, "given with the song")] if t]
+            texts, published = labelled_text(body, "given with the song")
+            if not published:
+                record = {"syncedLyrics": body} if lyrics_ref.parse_lrc(body) else {"plainLyrics": body}
+                texts = [t for t in [text_of(record, "given with the song")] if t]
         else:
             texts = _ask(title, artist, duration, folder.name)
         finding = lyrics_agent.browse(lyrics_agent.Clues(title, artist, duration), lyrics_agent.configured())
         words = None if a.no_transcribe else words_of
         music, namer = folder_borders(folder), dj_names.of_folder(folder)
-        record = analyse(voice, grid, levels, texts, hear, words, finding, music, namer)
+        record = analyse(voice, grid, levels, texts, hear, words, finding, music, namer, published)
         if record["song"] is None and not a.lyrics and finding and finding.title and (
                 finding.title.casefold(), finding.artist.casefold()) != (title.casefold(), artist.casefold()):
             again = _ask(finding.title, finding.artist, duration, folder.name)    # the gate judges this one too
