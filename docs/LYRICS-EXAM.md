@@ -147,3 +147,20 @@ part.
 (`tools/lyrics_exam/public_sections.py`); 303 borders. Section names and borders only, marks as in the table above. The
 annotations are the benchmark's, not ours. **No Arabic part:** no section-annotated Arabic set with audio was found, and
 labels derived from lyric stanzas would test the method against itself; it needs a person's labels.
+
+## Sections, fresh set, all 30 songs (29 December 2026): not passed
+
+Lyrics branch `a0a13628`, 303 borders (`tools/lyrics_exam/sections_run.py`, then `sections_report.py`).
+
+| measure | DJ naming off | DJ naming on | mark |
+|---|---|---|---|
+| names right, by time (lyrics looked up) | 56 % | 66 % | 80 |
+| verse / chorus | 74 % / 44 % | 86 % / 63 % | |
+| borders within a bar / a beat | 64 % / 43 % | the same | 80 / 60 |
+| claimed borders real | 59 % | the same | 70 |
+| "sure" but wrong | 0 of 14 parts | 4 % of 55 | 5 |
+
+Heard words only: names right 46 %. Lyrics matched 21 of 30; 21 DJ calls, one a song, none out of form. Songs with DJ
+on: 14 better, 5 worse, 11 unchanged. Where DJ and classifier agree the name is wrong 16 % of the time. Limits: one
+annotation a song; chart songs the DJ may know by heart; some of the benchmark's audio is rebuilt. The `return` naming
+signal (`5af75f39`) was not compared: the owner stopped new work.
