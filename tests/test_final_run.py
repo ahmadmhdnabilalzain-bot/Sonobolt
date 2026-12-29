@@ -83,11 +83,11 @@ def _judged(kind=None):
     return judged
 
 
-def _go(out, songs, store=None, *, kind=None, room=lambda _: 50.0, approved=None, most=100.0, ask=object()):
+def _go(out, songs, store=None, *, kind=None, room=lambda _: 50.0, approved=None, most=100.0, ask=object(), tests=()):
     lines, store = [], store or FakeStore()
     out.mkdir(exist_ok=True)
     try:
-        F.go(songs, out, COMMIT, store, ask, lambda: 0.0, cap_usd=0.5, most_usd=most, least_free=6.0, approved=approved or {}, tools={}, room=room, judged=_judged(kind), say=lines.append)
+        F.go(songs, out, COMMIT, store, ask, lambda: 0.0, cap_usd=0.5, most_usd=most, least_free=6.0, approved=approved or {}, tools={}, tests=tests, room=room, judged=_judged(kind), say=lines.append)
     except F.Stop as stop:
         return lines, store, stop
     return lines, store, None
@@ -109,7 +109,7 @@ def test_what_a_run_leaves_and_that_it_goes_on(tmp_path):
 
 
 def test_it_stops_for_room_for_money_for_other_bytes_and_for_a_silent_dj(tmp_path):
-    for more, code, asked in (({"room": lambda _: 5.0}, F.NO_ROOM, []), ({"most": 0.4}, F.STOPPED, []), ({"approved": {1: "867a439f"}}, F.STOPPED, [1]),
+    for more, code, asked in (({"room": lambda _: 5.0}, F.NO_ROOM, []), ({"most": 0.4}, F.STOPPED, []), ({"approved": {1: "867a439f"}, "tests": (1,)}, F.STOPPED, [1]),
                               ({"kind": {1: "silent", 2: "silent"}}, F.STOPPED, [1, 2])):
         out = tmp_path / str(len(list(tmp_path.iterdir())))
         _, store, stop = _go(out, [1, 2, 3], **more)
@@ -118,6 +118,13 @@ def test_it_stops_for_room_for_money_for_other_bytes_and_for_a_silent_dj(tmp_pat
     assert _go(tmp_path / "good", [1], approved=F.approvals([f"1={good}"]))[2] is None
     with pytest.raises(ValueError):
         F.approvals(["1=xyz"])
+
+
+def test_an_approved_song_that_comes_out_otherwise_is_held_and_the_run_goes_on(tmp_path):
+    lines, store, stop = _go(tmp_path / "o", [1, 2], approved={1: "3f30cf75"})
+    assert stop is None and store.asked == [1, 2] and "NOT the bytes the owner approved" in lines[0]
+    assert (tmp_path / "o/held/01-intro.mp3").is_file() and [p.name for p in sorted((tmp_path / "o/finished").glob("*.mp3"))] == ["02-intro.mp3"]
+    assert not F.record_of(tmp_path / "o", 1).counts and "other bytes here: 1" in F.table([tmp_path / "o"])[0]
 
 
 def test_the_table_sees_two_engines_and_other_bytes(tmp_path):

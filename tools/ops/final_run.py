@@ -18,10 +18,12 @@ the DJ approved, as ``intros pack OUT/finished --approvals OUT/finished`` reads 
 ``OUT/records/NN.json``: numbers only (outcome, sha256, faults, commit, minutes, dollars): these may be shown to anybody.
 The reports in ``finished`` and ``held`` hold titles: OUT must lie outside the repository.
 
-**It stops** (exit 3) under ``--free-gb`` of free disk, (exit 4) when an owner-approved song comes out as other bytes or
-the DJ cannot be asked any more, and refuses to start (exit 2) on a checkout that is not exactly ``--commit``, with changed
+**It stops** (exit 3) under ``--free-gb`` of free disk, (exit 4) when a song named with both ``--also`` and
+``--approved`` comes out as other bytes than the owner approved (the machine is not like the others) or the DJ cannot be asked any more, and refuses to start (exit 2) on a checkout that is not exactly ``--commit``, with changed
 or new files in ``src``, with a ``DJAI_`` switch set that changes a build, or in a folder begun at another commit. Started
 again it goes on: a recorded song is skipped, one that failed to be fetched or built (outcome ``error``) is tried again.
+
+An approved song that is only in the share and comes out as other bytes is held and reported, whatever the DJ said of it; the run goes on.
 
 Limits: words and lyrics are looked up over the network while building, so two machines can still choose another entry for
 one song. The approved songs are the test of that: give one to every machine with ``--also``. Only numbers are printed.
@@ -279,9 +281,10 @@ def judge(number: int, recording: Path, parts: Path, folder: Path, ask, spent: C
     return {**record, "report": reports.get(str(record["file"]), first)}
 
 
-def put_away(number: int, said: dict, original: str, out: Path) -> str | None:
-    """The file, its report under the original's name and the DJ's record, to ``finished`` or ``held``. Its sha256."""
-    good = bool(said["verdict"]["counts"])
+def put_away(number: int, said: dict, original: str, out: Path, approved: str = "") -> str | None:
+    """``approved``: the only bytes that may count as finished, when the owner approved this song. The file, its report under the original's name and the DJ's record, to ``finished`` or ``held``. Its sha256."""
+    here = Path(said["file"]) if said.get("file") else None
+    good = bool(said["verdict"]["counts"]) and here is not None and here.is_file() and sha256(here).startswith(approved)
     folder, name = out / ("finished" if good else "held"), f"{number:02d}"
     folder.mkdir(exist_ok=True)
     file = Path(said["file"]) if said.get("file") else None
@@ -313,7 +316,8 @@ def note(out: Path, record: Record) -> None:
     os.replace(part, folder / f"{record.song:02d}.json")
 
 
-def one(number: int, out: Path, commit: str, store, ask, spent: Callable[[], float], *, cap_usd: float, tools: dict[str, str], approved: dict[int, str], judged: Callable = judge) -> Record:
+def one(number: int, out: Path, commit: str, store, ask, spent: Callable[[], float], *, cap_usd: float, tools: dict[str, str], approved: dict[int, str], judged: Callable = judge, test: bool = False) -> Record:
+    """``test``: this song tests the machine; other bytes than the approved end the run."""
     started, paid = time.monotonic(), spent()
     work, folder = out / "work" / f"{number:02d}", out / "build" / f"{number:02d}"
     shutil.rmtree(work, ignore_errors=True)
@@ -324,7 +328,7 @@ def one(number: int, out: Path, commit: str, store, ask, spent: Callable[[], flo
         said = judged(number, recording, parts, folder, ask, spent, cap_usd)
         if any(r.get("no_answer") for r in said["rounds"]):       # a file he did not judge is not done
             raise LookupError(SILENT)
-        digest = put_away(number, said, store.original_name(number, work), out)
+        digest = put_away(number, said, store.original_name(number, work), out, approved.get(number, ""))
         sheet_now = said["rounds"][-1]["sheet"] if said["rounds"] else {"faults": [], "open": []}
         record = Record(number, said["outcome"], commit, digest, bool(said["verdict"]["counts"]), said["verdict"]["beat_one"], sheet_now["faults"], list(said["open"]),
                         [a for a in (said["rounds"][-1]["actions"] if said["rounds"] else [])], said["report"].get("bpm"), tools=tools)
@@ -340,9 +344,9 @@ def one(number: int, out: Path, commit: str, store, ask, spent: Callable[[], flo
     record.minutes, record.usd = round((time.monotonic() - started) / 60, 1), round(spent() - paid, 4)
     wrong = number in approved and record.outcome != ERROR and not (record.sha256 or "").startswith(approved[number])
     if wrong:
-        record.why = "NOT the bytes the owner approved"
+        record.why, record.counts = "NOT the bytes the owner approved: held", False
     note(out, record)
-    if wrong:
+    if wrong and test:
         raise Stop(f"song {number}: {record.why} ({(record.sha256 or 'no file')[:12]} here)", STOPPED)
     return record
 
@@ -353,7 +357,7 @@ def told(r: Record) -> str:
 
 
 def go(songs: list[int], out: Path, commit: str, store, ask, spent: Callable[[], float], *, cap_usd: float, most_usd: float, least_free: float, approved: dict[int, str],
-       tools: dict[str, str], room: Callable[[Path], float] = free_gb, judged: Callable = judge, say: Callable[[str], None] = print) -> None:
+       tools: dict[str, str], tests: tuple[int, ...] = (), room: Callable[[Path], float] = free_gb, judged: Callable = judge, say: Callable[[str], None] = print) -> None:
     silent = 0
     before = sum(r.usd for n in songs if (r := record_of(out, n)))            # what this folder's songs cost when it ran before
     for number in songs:
@@ -364,7 +368,7 @@ def go(songs: list[int], out: Path, commit: str, store, ask, spent: Callable[[],
             raise Stop(f"less than {least_free:g} GB free: stopped before song {number}", NO_ROOM)
         if ask is not None and before + spent() + cap_usd > most_usd:
             raise Stop(f"the next song could pass ${most_usd:g} on this machine: stopped before song {number}", STOPPED)
-        record = one(number, out, commit, store, ask, spent, cap_usd=cap_usd, tools=tools, approved=approved, judged=judged)
+        record = one(number, out, commit, store, ask, spent, cap_usd=cap_usd, tools=tools, approved=approved, judged=judged, test=number in tests)
         say(told(record))
         silent = silent + 1 if record.why == SILENT else 0
         if silent == 2:
@@ -379,6 +383,8 @@ def table(folders: list[Path]) -> tuple[str, bool]:
     commits, twice = {r.commit for r in rows}, sorted({r.song for r in rows if sum(x.song == r.song for x in rows) > 1})
     differ = [n for n in twice if len({r.sha256 for r in rows if r.song == n}) > 1]
     kinds = {o: sum(r.outcome == o for r in rows) for o in sorted({r.outcome for r in rows})}
+    if moved := sorted({r.song for r in rows if r.why.startswith("NOT the bytes")}):
+        lines.append(f"approved by the owner and other bytes here: {', '.join(map(str, moved))}")
     lines.append(f"{len({r.song for r in rows})} songs: " + ", ".join(f"{n} {o}" for o, n in kinds.items()) + f"; ${sum(r.usd for r in rows):.2f}, {sum(r.minutes for r in rows) / 60:.1f} machine hours")
     if len(commits) > 1:
         lines.append(f"NOT ONE ENGINE: {', '.join(c[:12] for c in sorted(commits))}")
@@ -399,7 +405,7 @@ def parser() -> argparse.ArgumentParser:
         p.add_argument("--also", default="", help="numbers this machine builds first, whatever its share: an approved song, as a test of the machine")
         if name == "run":
             p.add_argument("--commit", required=True, help="the engine commit of the run")
-            p.add_argument("--approved", action="append", default=[], metavar="NUMBER=SHA256", help="a file the owner approved: other bytes stop the run")
+            p.add_argument("--approved", action="append", default=[], metavar="NUMBER=SHA256", help="a file the owner approved: other bytes are held and reported, and stop the run when the song is in --also")
             p.add_argument("--cap-usd", type=float, default=0.50, help="most the DJ may cost for one song (default %(default)s)")
             p.add_argument("--most-usd", type=float, help="most he may cost on this machine; needed unless --no-dj")
             p.add_argument("--free-gb", type=float, default=FREE_GB)
@@ -450,7 +456,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"refused: {exc}")
         return REFUSED
     try:
-        go(songs, args.out, commit, Store(), ask, spent, cap_usd=args.cap_usd, most_usd=args.most_usd or 0.0, least_free=args.free_gb, approved=approved, tools=tool_versions())
+        go(songs, args.out, commit, Store(), ask, spent, cap_usd=args.cap_usd, most_usd=args.most_usd or 0.0, least_free=args.free_gb, approved=approved, tools=tool_versions(), tests=tuple(numbers(args.also)) if args.also else ())
     except Stop as exc:
         print(f"STOPPED: {exc}")
         return exc.code
