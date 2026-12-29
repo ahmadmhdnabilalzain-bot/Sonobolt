@@ -135,13 +135,11 @@ def _trial(monkeypatch, tmp_path, out_tokens):
 
 
 def test_two_requests_measure_the_price_and_a_dear_projection_ends_the_trial(service, tmp_path, monkeypatch):
-    monkeypatch.setattr(intro_pairs, "PROBE_USD", 1.0)                       # the older stop, out of the way
     found, sent = _trial(monkeypatch, tmp_path, lambda n: 1200)              # US$0.0244 a request, 1.07 for 44
     assert sent == 2 and "projected" in found["stopped"] and not found["passed"]
 
 
 def test_a_reply_over_its_reservation_does_not_end_the_trial_and_the_cap_holds(service, tmp_path, monkeypatch):
-    monkeypatch.setattr(intro_pairs, "PROBE_USD", 1.0)
     found, sent = _trial(monkeypatch, tmp_path, lambda n: 3000 if n == 5 else 100)    # reserved for 2048 at most
     assert sent == 44 and not found["stopped"] and found["choices"] == {"1": 0, "2": 0, "neither": 44}
     spend = json.loads((tmp_path / "pairs" / intro_ear.LEDGER).read_text())
@@ -150,6 +148,30 @@ def test_a_reply_over_its_reservation_does_not_end_the_trial_and_the_cap_holds(s
 
 
 def test_the_cap_still_ends_it_when_replies_stay_dear(service, tmp_path, monkeypatch):
-    monkeypatch.setattr(intro_pairs, "PROBE_USD", 1.0)
     found, sent = _trial(monkeypatch, tmp_path, lambda n: 100 if n < 5 else 4000)     # US$0.08 each from the fifth
     assert sent < 44 and "cap" in found["stopped"] and found["cost_usd"] <= 1.0
+
+
+def test_one_long_first_answer_does_not_end_the_trial(service, tmp_path, monkeypatch):
+    found, sent = _trial(monkeypatch, tmp_path, lambda n: 2000 if n == 1 else 100)    # US$0.04, then 0.0024
+    assert sent == 44 and not found["stopped"] and found["cost_usd"] < 1.0
+
+
+@pytest.mark.parametrize("status", [401, 403, 404])
+def test_a_refused_request_ends_the_trial_at_once(service, tmp_path, monkeypatch, status):
+    clip = ear_audit.wav_bytes(TONE, 44100, 0.0, 1.0)
+    monkeypatch.setattr(intro_pair_set, "build",
+                        lambda: [{g: dict.fromkeys(intro_pairs.KIND_OF, clip)
+                                  for g in ("reference", "untouched", "faulted")} for _ in range(2)])
+    service["status"] = status
+    found = intro_pairs.run(tmp_path, 1.0)
+    assert found["stopped"] == f"HTTP {status}" and len(service["seen"]) == 1
+
+
+def test_too_many_requests_is_waited_out(service, monkeypatch):
+    waits = []
+    monkeypatch.setattr(google.time, "sleep", waits.append)
+    service["status"] = 429
+    with pytest.raises(listen_api.ListenerFailed, match="HTTP 429"):
+        _ask()
+    assert waits == list(google.RATE_WAITS_S) and len(service["seen"]) == len(google.RATE_WAITS_S) + 1

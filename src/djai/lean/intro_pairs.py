@@ -10,14 +10,15 @@ songs gives five pairs with a planted fault, the same five without one, and one 
 ``mark.json`` before the first request; a folder whose mark differs is refused. A request that was paid for is never
 sent again in the same folder, whether or not it was answered.
 
-With Google's listener (``DJAI_LISTENER=google``) two things differ, and its mark says so. After ``PRICE_REQUESTS``
-requests the trial goes on only if their cost plus the dearer of them for each of the others stays under ``MAX_RUN_USD``
-and the cap. A reply dearer than its reservation does not stop the run: later requests reserve at least
-that much, and go out while they fit under the cap. ``PROBE`` and ``PROBE_USD`` hold for both listeners.
+With Google's listener (``DJAI_LISTENER=google``) the money rules differ, and its mark says so. After
+``PRICE_REQUESTS`` requests the trial goes on only if their cost plus the cheaper of them for each of the others stays
+under ``MAX_RUN_USD`` and the cap, so one long answer does not end it. A reply dearer than its reservation does not stop
+the run: later requests reserve at least that much, and go out while they fit under the cap. A refused request (HTTP 4xx)
+ends the run, as does a first answer that cannot be read or names another model.
 
 Money: one request at most per question; ``song_budget.Ledger`` reserves each request's worst before it goes out, under
 a cap of ``MAX_RUN_USD`` at most per folder. The trial stops after ``PROBE`` requests if one of them cost over
-``PROBE_USD``. A reply dearer than its reservation is still billed, and stops the run (Qwen).
+``PROBE_USD`` (Qwen). A reply dearer than its reservation is still billed, and stops the run (Qwen).
 
 Limits: two made songs and one draw, so a pass is weak evidence and says nothing about real recordings. By chance alone
 an answer at random of three confirms a given clip in one pair of nine.
@@ -47,6 +48,7 @@ CONFIRMED, NOT_CONFIRMED = "confirmed", "not_confirmed"
 MAX_RUN_USD = 1.0
 PROBE, PROBE_USD = 4, 0.02
 PRICE_REQUESTS = 2                               # Google only: after these the whole trial's cost is projected
+NO_ANSWER_EVER = ("the answer came from another model", "the answer could not be read")   # of the first request
 FOLDER = "pairs"
 ORDERS = ("ab", "ba")                            # which clip is recording 1
 IDENTICAL = ("voice_left_in", "beat_cut")        # the question of each song's clip-with-itself pair
@@ -128,8 +130,9 @@ def mark(trial: list[dict]) -> dict:
     """Everything that may not change once an answer is in."""
     return {"passes_when": MARK, "model": intro_ear.model_name(), "gap_s": intro_ear.GAP_S, "joined": intro_ear.JOINED,
             "questions": {kind: prompt(kind) for kind in KINDS}, "orders": list(ORDERS),
-            "money": {"max_run_usd": MAX_RUN_USD, "probe_requests": PROBE, "probe_usd": PROBE_USD,
-                      **({"price_requests": PRICE_REQUESTS, "over_reservation": "goes on"} if _google() else {})},
+            "money": {"max_run_usd": MAX_RUN_USD,
+                      **({"price_requests": PRICE_REQUESTS, "over_reservation": "goes on"} if _google()
+                         else {"probe_requests": PROBE, "probe_usd": PROBE_USD})},
             "pairs": [{**{k: p[k] for k in ("id", "kind", "group", "want")},
                        **{k: hashlib.sha256(p[k]).hexdigest()[:16] for k in ("a", "b")}} for p in trial]}
 
@@ -155,11 +158,11 @@ def _dear(records: list[dict]) -> bool:
 
 def _stop(records: list[dict], total: int, cap: float) -> str:
     """Why no further request goes out, or "". ``total``: the requests of the whole trial."""
-    if _dear(records):
-        return f"one of the first {PROBE} requests cost over US${PROBE_USD:g}"
-    if _google() and len(records) >= PRICE_REQUESTS:                 # from those requests alone: judged once
+    if not _google():
+        return f"one of the first {PROBE} requests cost over US${PROBE_USD:g}" if _dear(records) else ""
+    if len(records) >= PRICE_REQUESTS:                               # from those requests alone: judged once
         first = [r["cost_usd"] for r in records[:PRICE_REQUESTS]]
-        projected = sum(first) + (total - PRICE_REQUESTS) * max(first)
+        projected = sum(first) + (total - PRICE_REQUESTS) * min(first)
         if projected >= min(cap, MAX_RUN_USD):
             return f"the whole trial is projected at US${projected:.2f}, not under US${min(cap, MAX_RUN_USD):g}"
     return ""
@@ -223,6 +226,9 @@ def run(out_dir: str | Path, run_cap_usd: float = 0.0, rng: random.Random | None
         records.append({"request": request, "choice": choice, "cost_usd": round(cost, 6), "why": why})
         done[request] = choice
         _write(log, records)
+        if _google() and (why.startswith("HTTP 4") or (len(records) == 1 and why in NO_ANSWER_EVER)):
+            stopped = why
+            break
     if not stopped and len(done) < len(order):
         stopped = _stop(records, len(order), run_cap_usd)
     rows = [score(p, {o: done.get(f"{p['id']}:{o}") for o in ORDERS}) for p in trial]

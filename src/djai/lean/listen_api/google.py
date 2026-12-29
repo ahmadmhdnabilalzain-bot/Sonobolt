@@ -20,7 +20,7 @@ session that wrote this), so all of it is to be confirmed on the first allowed c
   https://ai.google.dev/gemini-api/docs/tokens (32 audio tokens a second; the Cloud audio page says 25; 32 is assumed)
 
 Output is billed as ``total_tokens - prompt_tokens``, so thinking that ``completion_tokens`` leaves out is counted. A
-reply cut off at the cap is paid and is no answer. ``DJAI_GEMINI_API_KEY`` holds the key (behind a proxy that puts in the
+reply cut off at the cap is paid and is no answer. HTTP 429 (too many requests, not billed) is waited out. ``DJAI_GEMINI_API_KEY`` holds the key (behind a proxy that puts in the
 real one, any value). **Never run against the live service**: tests use a stand-in.
 """
 from __future__ import annotations
@@ -28,6 +28,7 @@ from __future__ import annotations
 import base64
 import math
 import os
+import time
 
 import requests
 
@@ -39,6 +40,7 @@ URL = ear_audit.ENDPOINT
 TOKENS_PER_SECOND = 32
 MAX_OUTPUT_TOKENS, REASONING_EFFORT = 2048, "low"       # thinking and answer together; thinking counts as output
 TIMEOUT_S = 180
+RATE_WAITS_S = (15, 30, 60, 60)                        # between tries of one request while the service says 429
 
 
 def _cost(tokens_in: int, tokens_out: int) -> float:
@@ -64,8 +66,12 @@ class Google:
                 "max_tokens": MAX_OUTPUT_TOKENS, "reasoning_effort": REASONING_EFFORT}
         try:
             # no redirects: a 307 or 308 would send the audio on to whatever host the answer names
-            response = requests.post(URL, json=body, headers={"Authorization": f"Bearer {key}"}, timeout=TIMEOUT_S,
-                                     allow_redirects=False)
+            for wait in (*RATE_WAITS_S, None):
+                response = requests.post(URL, json=body, headers={"Authorization": f"Bearer {key}"},
+                                         timeout=TIMEOUT_S, allow_redirects=False)
+                if response.status_code != 429 or wait is None:
+                    break
+                time.sleep(wait)
             if response.status_code != 200:
                 raise ListenerFailed(f"HTTP {response.status_code}", 1)
             data = response.json()
