@@ -20,6 +20,7 @@ OVERSAMPLE = 4  # BS.1770 true peak
 LOOKAHEAD_MS = 5.0
 RELEASE_MS = 80.0
 SMOOTH_MS = 2.0  # rounds the gain's attack; shorter than the look-ahead, so the ceiling holds
+PEAK_TAPS = 16  # samples each side for the interpolation of the finished file's peak
 
 
 def gain_curve(pcm: np.ndarray, ceiling: float, rate: int, *, lookahead_ms: float = 5.0,
@@ -81,3 +82,19 @@ def limit(mix: np.ndarray, vocals: np.ndarray, ceiling: float, rate: int) -> tup
     return ((mix * g[:, None]).astype(np.float32), (vocals * g[:, None]).astype(np.float32),
             {"ceiling": ceiling, "max_gain_reduction_db": round(gr_db, 2),
              "fraction_limited": round(active, 4)})
+
+
+def true_peak_dbtp(x: np.ndarray) -> tuple[float, int]:
+    """Four-times interpolated peak in dBTP and the frame it is at. Every sample is looked at: in a clipped master
+    millions share the top level, and the peak between two of them can be anywhere."""
+    taps = np.arange(-PEAK_TAPS, PEAK_TAPS + 1)
+    window = np.kaiser(len(taps) + 2, 6.0)[1:-1]
+    best, frame = 0.0, 0
+    for channel in x.T:
+        padded = np.pad(np.asarray(channel, dtype=np.float64), PEAK_TAPS)
+        for offset in (0.0, 0.25, 0.5, 0.75):
+            peaks = np.abs(np.convolve(padded, (np.sinc(taps - offset) * window)[::-1], "valid"))
+            k = int(np.argmax(peaks))
+            if peaks[k] > best:
+                best, frame = float(peaks[k]), k
+    return float(20 * np.log10(best + 1e-12)), frame
