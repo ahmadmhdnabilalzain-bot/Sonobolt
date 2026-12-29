@@ -39,7 +39,6 @@ VOICE_THERE, VOICE_GONE = 0.5, 0.2                           # the voice's share
 FULL_VOICE_DB, FULL_VOICE, CUT_BEATS = 12.0, 0.35, 0.5       # under the usual singing; the share of a bar sung; beats of singing that may be missing
 PHASE_BARS, PHASE_ALIKE = 8, 0.8                             # bars to the end of the song that must lie beside our beat, and the share of them that must agree (both chosen)
 NAMED_DB, PLAIN_OVER_DB = 2.0, 4.0                         # dB a sixteenth may differ before it is named (a clean real song reaches 1 to 2 on its loudest kicks), and plainly
-DRUMS_DB = 12.0                                            # under its middle bar the song's drum part is this much softer: it does not play there
 KICK_DB, ALONE_DB = -9.0, 15.0                             # a hit of the laid beat as strong as a kick, this far over what the song has there: a beat of its own, not a second hit
 ONTO_DB, ONTO_RISE_DB = -8.0, 2.0                          # half a kick more on a hit of the song, and heard as louder: a second hit laid onto it
 ON_HIT_S, BESIDE, NAMED = 0.03, 0.35, 8                      # as near as this is the hit itself; beats from a hit that are beside it; places named one by one
@@ -382,7 +381,7 @@ def _low_sixteenths(report: dict, source: np.ndarray, drums: np.ndarray | None, 
     The coordinator's rule (29 December 2026): the eight bars of intro are not compared, our beat is meant to be there; after them a difference is a fault where nothing was laid and where
     a beat was laid although the song's own drums play; where the song has no drums of its own the laid beat is what was wanted, and its places are named without blame."""
     how = (f"the low end (under 150 Hz) of the finished MP3 against the untouched song from bar {INTRO_BARS + 1} on, every sixteenth at one level for the whole song; the song's drums play in a bar "
-           f"when its drum part is there no more than {DRUMS_DB:g} dB under its middle bar")
+           "when its own drum part has a strong low stroke there")
     read = residue.sixteenths(file, source, walk, plain.RATE)
     if not read:
         return Line("the song", "low_sixteenths", MISSING, "the file could not be laid beside the untouched song", how)
@@ -407,12 +406,10 @@ def _low_sixteenths(report: dict, source: np.ndarray, drums: np.ndarray | None, 
 
 
 def _drums_play(drums: np.ndarray | None, walk: tuple) -> dict[int, bool]:
-    """Bar of the walk, from 0: do the song's own drums really play in it? By the level of its drum part there against the middle one of all its bars. Empty without a drum part."""
-    if drums is None or not walk:
-        return {}
-    level = [10 * np.log10(np.mean(np.square(drums[max(int(there * plain.RATE), 0):max(int((there + long) * plain.RATE), 1)], dtype=np.float64)) + 1e-12) for _, there, long, _ in walk]
-    middle = float(np.median(level))
-    return {k: db >= middle - DRUMS_DB for k, db in enumerate(level)}
+    """Bar of the walk, from 0: does the song's own low drum strike in it? A stroke counts from half a usual strong one (``plain.STRONG``). By strokes and not by the level of the part: on two
+    real songs the levels ran through every border without a gap. Empty without a drum part, or when it has no low strokes at all."""
+    hits = np.zeros(0) if drums is None else plain.low_hits(drums)[0]
+    return {k: bool(((hits >= there - plain.EDGE_S) & (hits < there + long - plain.EDGE_S)).any()) for k, (_, there, long, _) in enumerate(walk)} if len(hits) else {}
 
 
 def _is_laid_kick(x: residue.Sixteenth) -> bool:

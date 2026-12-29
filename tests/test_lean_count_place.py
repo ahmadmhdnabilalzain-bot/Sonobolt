@@ -33,15 +33,15 @@ REAL = {
            "lines": _part(16, .75, 0, .12, .12), "melody": _part(1148, .30, .20, .30, .20), "low drum": _part(719, .31, .26, .22, .22)}, "on", 0, False),
     123: ({"bass": _part(277, .47, .05, .27, .21), "chords": _part(51, .16, .18, .35, .31, beats=(4, 14, 0, 0), place=2), "chords without bass": _part(45, .24, 0, .31, .44, beats=(8, 5, 0, 7), place=3),
            "lines": _part(21, 0, .76, .05, .19), "melody": _part(736, .43, .04, .29, .24), "low drum": _part(267, .36, .14, .22, .28)}, "on", 0, False),
-    111: ({"bass": _part(561, .25, .17, .20, .38), "chords": _part(41, .49, .24, .02, .24), "chords without bass": _part(41, .49, .24, .02, .24), "lines": _part(32, .03, .84, .12, 0),
+    111: ({"bass": _part(561, .25, .17, .20, .38), "chords": _part(41, .49, .24, .02, .24), "chords without bass": _part(42, .50, .07, .07, .36, beats=(15, 1, 4, 1)), "lines": _part(32, .03, .84, .12, 0),
            "melody": _part(1392, .26, .14, .34, .26), "low drum": _part(1118, .22, .28, .27, .24)}, "on", 0, False),
-    69: ({"bass": _part(300, .39, .01, .29, .31), "chords": _part(26, .92, .03, .03, .02, beats=(19, 1, 3, 1)), "chords without bass": _part(26, .92, .03, .03, .02, beats=(19, 1, 3, 1))}, "on", 0, False)}
+    69: ({"bass": _part(300, .39, .01, .29, .31), "chords": _part(26, .92, .03, .03, .02, beats=(19, 1, 3, 1)), "chords without bass": _part(20, .45, .35, .05, .15, beats=(7, 0, 2, 0))}, "on", 0, False)}
 EARLY = REAL[57][0]
 
 
 @pytest.mark.parametrize("number", REAL)
 def test_six_real_songs_by_their_folded_numbers(number):
-    parts, state, move, chooses = REAL[number]                                            # 111's and 69's chords without the bass were not told: taken as with it
+    parts, state, move, chooses = REAL[number]
     found = count_place.judge(parts)
     assert (found.state, found.sixteenths, found.chooses) == (state, move, chooses), found.why
 

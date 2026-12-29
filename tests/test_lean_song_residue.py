@@ -195,12 +195,16 @@ def test_a_hit_the_file_has_lost_is_a_fault_and_a_place_silent_in_both_is_not_re
     assert all(max(x.file_db, x.song_db) > -30 for x in residue.sixteenths(song["mono"], song["mono"], walk, RATE))
 
 
-def test_the_songs_drums_play_by_the_level_of_its_drum_part():
-    drums = 0.1 * np.random.default_rng(1).standard_normal(RATE * 20).astype(np.float32)
-    drums[:RATE * 4] *= 0.1
-    drums[RATE * 6:RATE * 8] *= 0.5
+def test_the_songs_drums_play_by_their_low_strokes_and_not_by_their_level():
+    t = np.arange(int(0.12 * RATE)) / RATE
+    kick, drums = np.sin(2 * np.pi * 55 * t) * np.exp(-t / 0.04), 0.0005 * np.random.default_rng(1).standard_normal(RATE * 20)
+    for bar in range(10):
+        for beat in {0: (), 1: (), 6: (2,)}.get(bar, range(4)):                         # bar 7 has one kick, bars 1 and 2 only a loud shaker
+            drums[int((bar * 2 + beat * 0.5) * RATE):][:len(kick)] += kick
+    drums[:RATE * 4] += 0.2 * np.diff(np.random.default_rng(2).standard_normal(RATE * 4 + 1))
     walk = tuple((k * 2.0, k * 2.0, 2.0, 1.0) for k in range(10))
-    assert [k for k, plays in sheet._drums_play(drums, walk).items() if not plays] == [0, 1] and sheet._drums_play(None, walk) == {}
+    assert [k for k, plays in sheet._drums_play(drums.astype(np.float32), walk).items() if not plays] == [0, 1]
+    assert sheet._drums_play(None, walk) == {} and sheet._drums_play(np.zeros(RATE * 20, np.float32), walk) == {}
 
 
 def test_a_soft_low_hit_of_a_laid_beat_is_read_from_the_sound(song, tmp_path):
