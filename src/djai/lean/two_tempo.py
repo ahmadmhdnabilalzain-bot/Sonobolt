@@ -7,6 +7,7 @@ second tempo. A slow slide is not a jump and is left to the one-tempo maps.
 """
 from __future__ import annotations
 
+import os
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 
@@ -14,6 +15,7 @@ import numpy as np
 
 from .one_tempo import Song
 
+SWITCH = "DJAI_TWO_TEMPOS"
 BEATS = 4
 JUMP = 0.06                # tempos further apart than this are two tempos, not a drift
 HELD = 0.02                # each part keeps its own tempo this closely (the middle half of its beats)
@@ -22,6 +24,11 @@ LONE = 4                   # beats on each side a missed or doubled beat is told
 LEAST_BEATS = 32           # eight bars: a shorter part is an ending, not a second tempo to lay a grid on
 JOIN_S = 0.005
 TAIL_BEATS = 8             # of the second part given to the first build, so that its last bar is whole
+
+
+def switched_on() -> bool:
+    """``DJAI_TWO_TEMPOS=1``. Off by default until a jump is found on every song it is there; off, such a song is built at one tempo as before."""
+    return os.environ.get(SWITCH, "0").strip() == "1"
 
 
 @dataclass(frozen=True)

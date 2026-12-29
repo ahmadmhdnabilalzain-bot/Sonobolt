@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
+import pytest
 
 from djai.lean import two_tempo
 
@@ -70,3 +71,16 @@ def test_the_parts_are_joined_on_the_bar_line_and_named():
     np.testing.assert_allclose(song.mix[:31000], mix[:31000])
     np.testing.assert_allclose(song.mix[32000:], mix[32000:])                    # nothing stretched or moved across it
     assert "120 BPM until bar 17, then 150: leave before it" in song.report["reasons"]
+
+
+def test_two_grids_are_built_only_with_the_switch_on(monkeypatch):
+    from djai.lean import bar_mend
+    beats, downs = beats_at((64, 120.0), (40, 150.0))
+    asked = []
+    monkeypatch.setattr(two_tempo, "make", lambda *a, **k: asked.append(1) or "two")
+    monkeypatch.setattr(bar_mend, "steadied", lambda *a: (_ for _ in ()).throw(RuntimeError("one tempo, as before")))
+    monkeypatch.delenv(two_tempo.SWITCH, raising=False)
+    with pytest.raises(RuntimeError, match="as before"):
+        bar_mend.remake_mended(np.zeros(9), {}, beats, downs, RATE)
+    monkeypatch.setenv(two_tempo.SWITCH, "1")
+    assert bar_mend.remake_mended(np.zeros(9), {}, beats, downs, RATE) == "two" and asked == [1]

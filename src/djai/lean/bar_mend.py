@@ -193,8 +193,8 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
     bass hold one clear pulse and the tracker counted another, the pulse sets the tempo; where they count alike, a
     straight line at the pulse is built too and the one that reads better kept (``report["pulse"]["map"]``). The finished file must repeat at
     its own tempo (``report["pulse"]``). A pulse grid is built as one straight line: no step bends it. A song that jumps
-    to a second tempo is built as two (``two_tempo``). ``keep_source``: leave ``report["source_s"]``."""
-    if change := two_tempo.find(beats_s, downbeats_s):
+    to a second tempo is built as two (``two_tempo``, only with its switch on). ``keep_source``: leave ``report["source_s"]``."""
+    if two_tempo.switched_on() and (change := two_tempo.find(beats_s, downbeats_s)):
         return two_tempo.make(remake_mended, mix, stems, beats_s, downbeats_s, rate, change, extra=extra, track=track)
     steady_beats, steady_downs, heard = steadied(stems, rate, beats_s, downbeats_s)
 
