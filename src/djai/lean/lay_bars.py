@@ -105,7 +105,7 @@ def _drift_ms(song: Song, first: int, last: int) -> float | None:
     """How far the bar of the run that lies worst is from our beats: the middle one of its low hits near a beat, against where the song's low hits lie on its beats.
     One stray hit is not a drift."""
     times, _ = plain.low_hits(_mono(song.stems["drums"]) if "drums" in song.stems else _mono(song.mix))
-    beats = (times - song.beat0 / song.rate) * song.bpm / 60.0
+    beats = np.array([song.grid.bar_at(t) * BEATS for t in times])
     away = beats - np.round(beats)
     on, bar = np.abs(away) < plain.ON_LINE, np.floor((beats + 0.5) / BEATS)
     inside = on & (bar >= first) & (bar <= last)
@@ -113,7 +113,7 @@ def _drift_ms(song: Song, first: int, last: int) -> float | None:
         return None
     usual = float(np.median(away[on & ~inside]))
     bars = [abs(float(np.median(away[inside & (bar == k)])) - usual) for k in range(first, last + 1) if (inside & (bar == k)).sum() >= 2]
-    return round(max(bars) * 60000.0 / song.bpm, 1) if bars else None
+    return round(max(bars) * 60000.0 / song.grid.of_bar(first).bpm, 1) if bars else None
 
 
 def played(laid: list[dict], bars: list[int]) -> list[int]:
@@ -148,11 +148,11 @@ def lay(song: Song, mix: np.ndarray, stems: dict[str, np.ndarray], runs: list[tu
     rate, source = song.rate, _mono(mix)
     drums = _mono(stems["drums"]) if "drums" in stems else None
     native = float(song.report.get("native_bpm") or song.bpm)
-    their_bar, bar_s = 60.0 * BEATS / native, song.bar / rate
+    grid = song.grid
+    natives = [native, *(float((song.report.get("second_part") or {}).get("native_bpm") or a.bpm) for a in grid.anchors[1:])]
 
     def kicks(of: Song) -> plain.Kicks:
-        return plain.compare_kicks(_mono(of.mix), source, drums, entry_s=of.beat0 / rate, bar_s=bar_s, their_bar_s=their_bar,
-                                   about_s=of.beat0 / rate * song.bpm / native, intro_bars=0)
+        return plain.compare_song(_mono(of.mix), source, drums, grid=grid, from_bar=0, natives=natives, about_s=of.beat0 / rate * song.bpm / native)
     told, now = [], kicks(song)
     for first, last in runs:
         def no(why: str, **more) -> None:
@@ -161,7 +161,10 @@ def lay(song: Song, mix: np.ndarray, stems: dict[str, np.ndarray], runs: list[tu
             no(f"the song has bars 1 to {song.bars}")
             continue
         a, b = song.at(first - 1), song.at(last)
-        walk = {k + 1: row for k, row in enumerate(now.walk)}
+        if grid.of_bar(first - 1) != grid.of_bar(last - 1):
+            no(f"the song changes its tempo inside it: {grid.told()}")
+            continue
+        walk = {int(round(grid.bar_at(row[0]))) + 1: row for row in now.walk}
         before, after = walk.get(first - 1) or walk.get(first), walk.get(last + 1)
         if before is None or (first > 1 and before[3] < plain.MIN_LIKE) or (after is not None and after[3] < plain.MIN_LIKE):
             no("the bars beside it do not match the recording, so its lines cannot be found there")

@@ -274,6 +274,7 @@ def _as_another_tree_built_it(song, tmp_path):
     _built(song, tmp_path)
     work, out = _work(tmp_path), tmp_path / "out"
     shutil.rmtree(work)
+    (out / "09 - tune_beats.json").unlink()                 # such a build wrote none
     report = out / "09 - tune_qa.json"
     rep = json.loads(report.read_text())
     for name in ("verdict", "decided_by"):

@@ -1539,11 +1539,13 @@ def check(
     source: np.ndarray | None = None,
     source_at_s: tuple[float, float] | None = None,
     loudness_capped: bool = False,
+    one_tempo_until_s: float | None = None,
 ) -> list[Check]:
     """Every check on a finished file. ``bpm`` is the tempo the file claims; without it a whole number is expected.
     ``source`` is the untouched song at ``rate``, mono or ``(frames, channels)``, at the file's tempo.
     ``source_at_s``: ``(seconds of the file, seconds of source)`` that play together from the switch on (``Edit.source_at_s``).
-    ``loudness_capped``: the file was reported as kept under the published level by the limiter's cap."""
+    ``loudness_capped``: the file was reported as kept under the published level by the limiter's cap.
+    ``one_tempo_until_s``: where the song goes over to a second tempo (``tempo_grid``): the tempo is read up to there."""
     if isinstance(audio_or_path, (str, Path)):
         x = audio_io.load(audio_or_path, rate)
     else:
@@ -1570,7 +1572,7 @@ def check(
         song = np.asarray(source, dtype=np.float64)
         song = song.mean(axis=1) if song.ndim == 2 else song
         song = resample_poly(song, ASR // g, rate // g) if rate != ASR else song
-    tempo, found = check_tempo(mono, bpm)
+    tempo, found = check_tempo(mono if one_tempo_until_s is None else mono[: int(one_tempo_until_s * ASR)], bpm)
     grid = (
         bpm
         if bpm is not None

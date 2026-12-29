@@ -26,6 +26,7 @@ from scipy.signal import butter, sosfiltfilt, stft
 
 from .. import audio_io, bar_check
 from ..groove_types import BEATS
+from ..tempo_grid import TempoGrid
 
 RATE = audio_io.SAMPLE_RATE
 LOW_HZ = (35.0, 150.0)
@@ -277,6 +278,34 @@ def compare_kicks(file: np.ndarray, source: np.ndarray, drums: np.ndarray | None
                  tuple(n for (n, db), stroke in zip(lost, whole, strict=True) if GONE_DB < db <= WEAK_DB and not stroke),
                  tuple(n for (n, db), stroke in zip(lost, whole, strict=True) if db <= WEAK_DB and stroke), tuple(sorted(extra)), tuple(blind),
                  tuple(intro_bars + 1 + k for k in odd_bars(walk)), pace(walk), float(min((db for _, db in lost if GONE_DB < db <= WEAK_DB), default=0.0)), float(np.median([like for *_, like in walk])), tuple(walk))
+
+
+def compare_song(file: np.ndarray, source: np.ndarray, drums: np.ndarray | None, *, grid: TempoGrid, from_bar: int, natives: list[float], about_s: float) -> Kicks:
+    """``compare_kicks`` over a file of one tempo or more, stretch by stretch: ``grid`` of the file, its song part from ``from_bar`` (from 0) on, and the recording's own
+    tempo in each stretch (``natives``). ``about_s``: where the recording is believed to have that bar; a later stretch is looked for where the one before it ended."""
+    found: list[Kicks] = []
+    for part, native in zip(grid.parts(len(file) / RATE), [*natives, *natives[-1:] * len(grid.anchors)]):
+        if part.first_bar + part.bars <= from_bar:
+            continue
+        first = max(part.first_bar, from_bar)
+        end = len(file) if part.end_s >= len(file) / RATE else int((part.end_s + 0.02) * RATE)          # the last bar whole
+        one = compare_kicks(file[:end], source, drums, entry_s=grid.time_of(first), bar_s=part.anchor.bar_s, their_bar_s=60.0 * BEATS / native, about_s=about_s,
+                            intro_bars=first)
+        found.append(one)
+        if one.walk:
+            about_s = one.walk[-1][1] + one.walk[-1][2]
+    if len(found) == 1:
+        return found[0]
+    if not found:
+        return Kicks(0, (), (), (), (), (), (), None)
+
+    def all_of(name: str) -> tuple:
+        return tuple(x for k in found for x in getattr(k, name))
+    paces = [k.pace for k in found if k.pace]
+    walk = all_of("walk")
+    return Kicks(sum(k.compared for k in found), *(all_of(n) for n in ("gone", "weak", "thin", "extra", "blind", "odd")),
+                 (min(a for a, _ in paces), max(b for _, b in paces)) if paces else None, min(k.weakest_db for k in found),
+                 float(np.median([like for *_, like in walk])) if walk else 0.0, walk)
 
 
 def in_file(walk: tuple[Bar, ...], source_s: float) -> float | None:

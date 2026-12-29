@@ -128,5 +128,5 @@ def _exits(report: dict) -> list[str]:
     deck = groove_deck.load(report["deck"]) if report.get("deck") else None
     if deck is None or deck.exit_bar is None:
         return []
-    ways = song_repair.ways_out(deck.vocals, audio_io.SAMPLE_RATE, 240.0 / deck.bpm, 0.0, groove_deck.INTRO_BARS, len(deck.bar_frames) - 1)
+    ways = song_repair.ways_out(deck.vocals, audio_io.SAMPLE_RATE, groove_deck.grid_of(deck), groove_deck.INTRO_BARS, len(deck.bar_frames) - 1)
     return [a for a, step in song_repair.EXIT.items() if song_repair.leave(ways, int(deck.exit_bar), step) is not None]

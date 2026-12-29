@@ -22,6 +22,7 @@ import numpy as np
 
 from . import file_check, groove_loop
 from .groove_types import BEATS, Groove, Song
+from .tempo_grid import TempoGrid
 
 COUNT = {"count_half_later": 0.5, "count_1_later": 1.0, "count_2_later": 2.0, "count_3_later": 3.0}
 TEMPO = {"count_at_half": 0.5, "count_at_double": 2.0}
@@ -53,20 +54,36 @@ MIN_BODY_BARS, PHRASE_BARS = 16, 4     # as ``groove_deck``
 
 
 # --------------------------------------------------------------------------- the count
+def _change(song: Song, beat0: int, bpm: float, beats: float, factor: float = 1.0) -> dict:
+    """The song's tempo change told by a new count: ``beats`` later in both tempos, or ``factor`` times as fast. The bar cut short by it, if any, is the last one before."""
+    if not (after := song.report.get("tempo_after")):
+        return {}
+    at = float(after["at_s"]) + beats * 60.0 / float(after["bpm"])
+    bar = int(np.ceil((at - beat0 / song.rate) / (240.0 / bpm) - 0.25))
+    return {"tempo_after": {"bar": max(bar, 1) + 1, "bpm": float(after["bpm"]) * factor, "at_s": round(at, 6)}}
+
+
+def _counted(song: Song) -> Song:
+    """``song`` with the number of full bars its own grid gives."""
+    if not song.report.get("tempo_after"):
+        return replace(song, bars=int((len(song.mix) - song.beat0) / song.bar))
+    return replace(song, bars=song.grid.bars_until(len(song.mix) / song.rate))
+
+
 def move_count(song: Song, beats: float) -> Song:
     """``song`` counted from ``beats`` later. ``report["moved_count"]`` adds up what was moved."""
     beat = song.bar / BEATS
     beat0 = int(round(song.beat0 + beats * beat))
     while beat0 - song.bar >= 0:                             # the first full bar the audio holds
         beat0 = int(round(beat0 - song.bar))
-    bars = int((len(song.mix) - beat0) / song.bar)
+    after = _change(song, beat0, song.bpm, beats)
     moved = float(song.report.get("moved_count") or 0.0) + beats
-    report = {**song.report, "moved_count": moved}
+    report = {**song.report, "moved_count": moved, **after}
     if one := report.get("beat_one"):                        # what was read stays read, told from the new bar line
         whole = float(beats).is_integer()
         report["beat_one"] = {**one, "shift_beats": int((one["shift_beats"] - beats) % BEATS) if whole else one["shift_beats"], "known": bool(one["known"] and whole),
                               "first_choices": {k: int((v - beats) % BEATS) for k, v in one.get("first_choices", {}).items()} if whole else {}}
-    return replace(song, beat0=beat0, bars=bars, report=report)
+    return _counted(replace(song, beat0=beat0, report=report))
 
 
 def _heads(song: Song) -> tuple[int, float]:
@@ -110,7 +127,8 @@ def recount(song: Song, factor: float) -> Song:
         def told(line: int) -> float:
             return (song.at(line) - beat0) / new.bar
         report["laid_bars"] = [{**x, "bars": [int(round(told(x["bars"][0] - 1) - 0.25)) + 1, max(1, int(np.ceil(told(x["bars"][1]) - 0.01)))]} for x in laid]
-    return replace(new, beat0=beat0, bars=int((len(song.mix) - beat0) / new.bar))
+    report.update(_change(song, beat0, new.bpm, 0.0, factor))
+    return _counted(replace(new, beat0=beat0))
 
 
 # --------------------------------------------------------------------------- the loop
@@ -248,11 +266,11 @@ def voice_at(voice: np.ndarray, line_s: float) -> tuple[bool, float | None]:
     return bool(voice[max(at - clear, 0):at].any()), ago
 
 
-def ways_out(vocals: np.ndarray, rate: int, bar_s: float, beat1_s: float, first_bar: int, bars: int) -> list[int]:
-    """The bars (counted from 0 at ``beat1_s``) a song that comes in at ``first_bar`` can be left at: phrase lines, after ``MIN_BODY_BARS``, over which nobody sings."""
+def ways_out(vocals: np.ndarray, rate: int, grid: TempoGrid, first_bar: int, bars: int) -> list[int]:
+    """The bars (counted from 0 by ``grid``) a song that comes in at ``first_bar`` can be left at: phrase lines, after ``MIN_BODY_BARS``, over which nobody sings."""
     voice = sung(vocals, rate)
     lines = range(first_bar + MIN_BODY_BARS, bars + 1, PHRASE_BARS)
-    return [bar for bar in lines if not voice_at(voice, beat1_s + bar * bar_s)[0]]
+    return [bar for bar in lines if not voice_at(voice, grid.time_of(bar))[0]]
 
 
 def leave(ways: list[int], now: int, step: int) -> int | None:
@@ -264,12 +282,12 @@ def leave(ways: list[int], now: int, step: int) -> int | None:
 CLEAR_WITHIN = 16                      # bars either way
 
 
-def clear_line(vocals: np.ndarray, rate: int, bar_s: float, beat1_s: float, first_bar: int, bars: int, now: int) -> tuple[int, str | None]:
+def clear_line(vocals: np.ndarray, rate: int, grid: TempoGrid, first_bar: int, bars: int, now: int) -> tuple[int, str | None]:
     """``(the bar to hand over at, why it moved)``. ``now`` stays when nobody sings over it, and when no phrase line within ``CLEAR_WITHIN`` bars is free: the fault then stands
     for the DJ. Else the nearest free phrase line, the later one of two as near: more of the song is heard."""
-    if not voice_at(sung(vocals, rate), beat1_s + now * bar_s)[0]:
+    if not voice_at(sung(vocals, rate), grid.time_of(now))[0]:
         return now, None
-    near = [b for b in ways_out(vocals, rate, bar_s, beat1_s, first_bar, bars) if b != now and abs(b - now) <= CLEAR_WITHIN]
+    near = [b for b in ways_out(vocals, rate, grid, first_bar, bars) if b != now and abs(b - now) <= CLEAR_WITHIN]
     if not near:
         return now, None
     best = min(near, key=lambda b: (abs(b - now), -b))

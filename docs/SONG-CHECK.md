@@ -31,6 +31,10 @@ as the way out, or the song's own opening (`song_repair.py`). Each has a test th
    Every repair starts from the samples of the first build's song at its tempo (`remade.py`), so that bars outside it stay as they were; the kept song goes when the round is over.
    The same words and section answer serve the whole round. For laid bars the intro is built on the song as it was and only the laid bars are put into the file; an intro that itself plays laid bars is made again, and the sheet says so.
    Shown on the made-up song: 0 of the 52 other bars changed.
+   A song that jumps to a second tempo (the engine's `tempo_after`): `tempo_grid.py` is the one place that turns bars into seconds. Each stretch is read by its own tempo (bars, kicks, sung lines, laid bars), the
+   sheet's line `two_tempos` says "110 BPM until bar 142, from there 127 BPM", the way out is a phrase line at least a bar before the change unless he orders `leave_later`, and the tempo tag is the first tempo.
+   `<song>_beats.json` beside the file holds both anchors (bar, second, BPM) for a player; it is new and nothing reads it yet. Tested on a made-up song of 110 and 127 BPM, through the real builder from a song put together
+   by hand: the engine's own two-tempo remake is not in this branch yet.
    And the tempo counted: `count_at_half` and `count_at_double` count the same sound at half or twice the tempo and make the 8 bars of intro anew (once a song, 50 to 200 BPM; no rule of ours says which is right).
    The sheet's line `count` gives him the tempo used, both others, after how many of our beats kick and clap come round, where they fall in our bar (`pattern.py`), and what 8 bars last in seconds at each.
    At half, the bar lines over which the song's chords and sections change more are kept; where that is not clear, beat 1 is no longer called known. Tried through the real builder on one made-up song.

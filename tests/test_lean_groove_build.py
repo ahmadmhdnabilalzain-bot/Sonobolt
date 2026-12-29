@@ -1140,3 +1140,10 @@ def test_one_round_asks_the_section_map_once(stubs, song, tmp_path):
     for _ in range(2):
         rep = _run(song, tmp_path, remade=tmp_path / "remade", sections=True)
     assert len(stubs.mapped) == 1 and not any("no section map" in w for w in rep["warnings"])
+
+
+def test_a_build_leaves_the_beats_of_its_file_for_a_player(stubs, song, tmp_path):
+    rep = _run(song, tmp_path)
+    data = json.loads((tmp_path / "out" / "09 - tune_beats.json").read_text(encoding="utf-8"))
+    assert data["anchors"] == rep["tempo_grid"]["anchors"] == [{"bar": 1, "at_s": round(rep["beat1_s"], 6), "bpm": rep["bpm"]}]
+    assert data["file"] == rep["output"]["name"]
