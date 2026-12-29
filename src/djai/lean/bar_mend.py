@@ -28,7 +28,7 @@ from .one_tempo import CHECK_TOL_MS, Song, measure_grid, remake
 ROUNDS = 3
 LOW_READABLE = 1 / 3         # fewer bars judged from the low drum than this share: its drift is not a number
 LEFT_BARS, LEFT_PCT = 8, 3.0   # this many bars this far from the tempo before them: the song has changed its tempo
-ORDER = ("line", "line_other", "smooth", "eased", "mended", "quantised", "followed", "stretches")    # the newest map last: it
+ORDER = ("line", "line_other", "smooth", "eased", "mended", "quantised", "followed", "stretches", "trimmed")    # the newest map last: it
 # takes a song only from maps that break something, so that approved songs keep theirs
 START_BARS, MIN_TIMED_S = 16, 30.0    # a slip read this early is the start's own; shorter files are not timed
 SHIFT_MS, START_MS = 5.0, 8.0    # the seam's limits (switch_timing, grid_switch): a start further off is moved, counted
@@ -219,8 +219,10 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
             nonlocal builds
             builds += 1
             forced = {"bpm": bpm} if bpm else {}
-            return remake(mix, stems, beats, downs, rate, extra=extra, nudges=nudges, clock=True, **forced,
+            song = remake(mix, stems, beats, downs, rate, extra=extra, nudges=nudges, clock=True, **forced,
                           guard=None if line else keep_where_played, one_line=line)
+            song.report["nudges"] = nudges           # what this build was bent by, for one more correction on top
+            return song
 
         rounds = min(ROUNDS, max(MAX_BUILDS - builds - 1, 0))
         built = mend(build, lambda song_: checked(song_, track), rounds, keep_source=True)
@@ -262,6 +264,11 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
         if eased := eased_start(line, builders[id(line)], lambda done: checked(done, track)):
             built["eased"] = eased
             name = _fewest(built, seen)
+    best = built[name]
+    if builds < MAX_BUILDS and seen(best) and (best.report.get("drift_over") or {}).get("song_drift") and line is not None:
+        if bent := trimmed(best, builders[id(line)], lambda done: checked(done, track)):
+            built["trimmed"] = bent
+            name = _fewest(built, seen)
     counts = {n: seen(s) for n, s in built.items()}
     heard_first = dict(heard)
 
@@ -269,6 +276,7 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
         heard = dict(heard_first)                # each candidate tells its own story
         song, heard["map"] = built[name], name
         song.report["damage"] = dict(counts)
+        song.report.pop("nudges", None)
         say_where_drums_lie(song)
         song.report["builds"] = {"made": builds, "bound_hit": builds >= MAX_BUILDS}
         source = song.report.get("source_s", []) if keep_source else song.report.pop("source_s", [])
@@ -440,6 +448,26 @@ def start_offset_ms(song: Song) -> float | None:
         return None
     first = windows[0]["offset_ms"] if windows else None
     return None if first is None else float(first)
+
+
+def trimmed(song: Song, build: Callable[[tuple[Nudge, ...]], Song], check: Callable[[Song], list[dict]]) -> Song | None:
+    """``song`` with each stretch's offset on its own drums, as ``song_drift`` reads it, taken out of its own map. None
+    where too few stretches can be read, or they all agree."""
+    source = np.asarray(song.report.get("source_s", []), float)
+    try:
+        windows = grid_view.measure(song.stems["drums"], bpm=song.bpm, beat1_s=song.beat0 / song.rate, intro_bars=0,
+                                    drums=song.stems["drums"], rate=song.rate)["windows"]
+    except ValueError:
+        return None
+    read = [(w["bar"], w["offset_ms"]) for w in windows if w["offset_ms"] is not None]
+    late = smooth_map.trim([b for b, _ in read], [o for _, o in read], grid_view.WIN_BARS, song.bpm, len(source))
+    if not np.any(np.abs(late) > 0.005):
+        return None
+    order = np.argsort(source, kind="stable")
+    ends = np.concatenate([[-1e9], source[order], [1e9]]), np.pad(late[order], 1, mode="edge")
+    done = build((*song.report.get("nudges", ()), ends))
+    done.report["bar_check"] = summary(check(done), 0)
+    return done
 
 
 def smoothed(line: Song, build: Callable[[tuple[Nudge, ...]], Song], check: Callable[[Song], list[dict]],
