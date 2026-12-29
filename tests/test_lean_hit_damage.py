@@ -40,3 +40,11 @@ def test_the_finished_files_own_drift_readings_past_their_limits_count():
         song = SimpleNamespace(mix=x, stems={"drums": x}, bpm=BPM, beat0=int(BEAT1 * R), rate=R)
         found = bar_mend.drift_over(song)
         assert (found["song_drift"] > 0 and found["grid_drift"] > 0) is over, found
+
+
+def test_a_song_whose_first_bars_sit_off_the_grid_is_read_and_counted():
+    for late in (0.0, 20.0):
+        x = _drums(lambda bar: late if bar < 16 else 0.0)
+        song = SimpleNamespace(mix=x, stems={"drums": x}, bpm=BPM, beat0=int(BEAT1 * R), rate=R)
+        assert abs(bar_mend.start_offset_ms(song) - late) < 3
+        assert bar_mend.drift_over(song)["grid_start"] == (0 if late == 0 else int(np.ceil(bar_mend.start_offset_ms(song) - 8)))
